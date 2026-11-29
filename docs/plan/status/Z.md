@@ -1,34 +1,38 @@
 card: Z
-branch: claude/plan-z-sitting-75
-prs: this PR (tag 6880, Z's fifth block 6880 to 6899: its four older ones used up), the only line
+branch: claude/plan-z-sitting-76
+prs: this PR (tag 6881, Z's fifth block 6880 to 6899), line 2 of the list
 state: ready
 
-## Done (sitting 75, main 46740533; 11-28's second sitting, a READING)
-- No PR open: nothing listed, nothing rehearsed.
-- Read the fast lane's seven merges on the top model (finish.md part 8
-  rule 4): #2435 UI4 Combat, #2438 `?comboaim`, #2437 `?bighud`, card MN's
-  #2439 shell, #2440 Bag, #2441 Quests, #2442 Power. Condition 1 held for
-  each (their `server/` files only suites importing `src/game` rules).
-## BUGS IN BEHAVIOUR, mends owed on main (the orchestrator's)
-1 MN Power: `src/ui/menus3/Menus3Power.jsx`:165-185: a point the worker
-  takes after the 3 s wait is called refused and stays in the draft; the
-  next Apply sends it again (two spent for one staged; the free Reset undoes).
-2 MN Quests: `src/ui/menus3/menus3Wire.js`:190-199 (`dashNav.js`:115): a
-  quest's link to Codex, the band's "Menu", then X: the Quests panel reopens.
-3 MN keys: `src/game/deskKeys.js`:76-80: I (the Bro button wears it), P, L,
-  K, U, O open today's pages with the new panel still open (card MN flagged P).
-4 MN drawer (sideways, computer; by reading): `Menus3Gear.jsx`:44 and
-  `WorldMapOverlay.jsx`:225 at z 45 over the panel layer's 40
-  (`game.css`:7308): the gear over the Bag; a click under the minimap opens
-  the World map.
-5 UI4 `?bighud`: `src/game/bigHud.js`:64 reads `swValue`, never `sw()`:
-  with `?padskin=0` the HUD still grows (`switches.js`:372 NEEDS unread).
-6 MN Power (minor): `Menus3Power.jsx`:272-280: a timeout after leaving
-  shows a stale "refused" note on the next opening.
-## Judged debts
-deskKeys' UI import cosmetic; the Bag's pictures main's own; camera-follow
-and gear-socket allows narrow; systems.mjs lines and menus3-bag 7c honest;
-Power's queue: no double send by a tap, a render, a reconnect or leaving.
+## Done (sitting 76, main 1f27e819, tree 92206d9e; 11-29's first)
+- LISTED: card MN's Counter stack as ONE merge, #2456 claude/mn-gems
+  a88f9f6d (carries #2455 7ba7c4f7, #2452 685822a2 and main): tree after
+  8180940a; GitHub then shows #2452 and #2455 merged. Then this PR. No
+  merge deploys (the stack's one server/ file a suite importing src/game).
+- HELD: the Card #2453 (6c2c4322), a bug in behaviour: `menus3.css`:306
+  `.m3-card` after Power's own `.m3-card` (:102, `Menus3Power.jsx`:403):
+  under `?menus3` every Power card a bordered column. Cure: rename the
+  Card's classes. Its mend after the stack: the list (tree 4b8ba546).
+- Rehearsed gatekeeper.mjs on 4b8ba546 (the stack, the Card's mend):
+  precheck 0 FAIL 1 WARN, switches-thrown --whole, claims-gain --whole,
+  build, questline 187/187 PASS; heldsweep 5/6; the stack alone 6/6, 4/6,
+  main alone 5/6, a different job each: noise, main's own. Phone (a
+  helper): menus3card 14/14, make 23/23, benches 28/28, gems 29/29,
+  membudget 12/12 (201.9 MB; heap 42.5 of 42.5). No line raised.
+- Review (top model): no bug in money in either; MN names no dodges for
+  steps 3, 13, 13b, 13c: green plants are next jobs (debts.md 76).
+## BUGS IN BEHAVIOUR ON MAIN, mends owed (the orchestrator's)
+Sitting 75's six all CURED (#2445, #2446, #2444, #2454).
+1 MN Power: `src/game/menus3Power.js`:300-331: a point lost in the 3 s
+  wait is watched for ever: that stat's stages held, Apply sends 0 until a
+  reload, a Reset or another stat's point.
+2 MN keys: B (the picker keeps `_chatTicket`), O (`deskKeys.js`:84 leaves
+  it), the picker shut (`menus3Wire.js`:305-311): the panel reopens over
+  the band's Menu.
+3 MN Chat (minor): `Menus3Chat.jsx`:268, :289: the party breaking while
+  on Party drops the tab to All silently; the next line goes to all.
 ## Found
-- debts.md (75): the green plants, a line a card. QuestCoach.jsx:780
-  (sitting 73) not re-read.
+- FOR THE OWNER (the Card): today's party invite blocks nothing; the Card
+  is an inert dim at z 42 over the stick, up to 60 s.
+- The week: this session's `rate_limit_info` seven_day `allowed_warning`.
+- Helper session_01LccHammjfJEewGur5Jw9nk ran the five phone tests, then
+  sat idle on a second job sent as a message: the sample was run here.
