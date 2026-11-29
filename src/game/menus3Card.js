@@ -33,7 +33,8 @@ import { SAY as PETS } from '../data/say/pets.js';
 export const CARD_MAX_ANSWERS = 2;
 
 /** The two answers' names.  `no` is the quiet one on the left (Esc presses
- *  it: data-esc), `yes` the lead one on the right (Enter: data-enter). */
+ *  it: data-esc), `yes` the lead one on the right (Enter: data-enter) --
+ *  on a card that holds the screen (`keys`). */
 export const CARD_ANSWERS = Object.freeze(['no', 'yes']);
 
 /* a string arg, never an object or a forged long one */
@@ -113,7 +114,10 @@ export function cardOf(kind, args) {
   /* v2.3.6871: the dim.  Every kind waits behind an inert dim (a stray tap answers nothing), as
      today's duel and clan cards do -- save the party invite, which today blocks nothing for its
      whole minute: it floats over the world, which plays on under it (the gatekeeper, sitting 76) */
-  return { kind, title: w.title, line: w.line || '', fine: w.fine || '', answers, dim: kind !== 'party.invite' };
+  const dim = kind !== 'party.invite';
+  /* `keys`: Esc and Enter answer it only where it holds the screen (the dim); a floating invite
+     leaves them to whatever is open (the gatekeeper, sitting 77) */
+  return { kind, title: w.title, line: w.line || '', fine: w.fine || '', answers, dim, keys: dim };
 }
 
 /** Is this prompt the card's now (under the new menus)? */

@@ -18,7 +18,9 @@
  *   2. SIDEWAYS (B turned to 844 x 390): a second challenge's Card fits the
  *      screen, its answers 44+; Decline;
  *   3. A COMPUTER (1280 x 800, `wide: true`): A's challenge -- Esc presses
- *      Decline; A's party invite -- Enter presses Join (a party of three).
+ *      Decline; A's party invite floats and takes no key (Esc and Enter
+ *      leave it be: they are the open panel's); a click on Join (a party
+ *      of three).
  *
  * Pictures (deviceScaleFactor 1): tools/qa/out/menus3card-*.png. */
 import path from 'node:path';
@@ -83,7 +85,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('upright: the invite is the one Card, in today\'s words', got && !!c && c.title === 'Party Invite' && /Carda invites you/.test(c.text), c);
     rec.ok('upright: the Card in the middle of the screen, at most 330 wide', centred(c) && c.w <= 330, c);
     rec.ok('upright: its two answers on one row, Decline then Join, each 44+', twoInRow(c) && c.ans[0].t === 'Decline' && c.ans[1].t === 'Join', c && c.ans);
-    rec.ok('upright: today\'s hook still finds it (data-party-invite)', !!(await box(B, '[data-party-invite] .m3-ask')), null);
+    /* v2.3.6871 (sitting 77): the hook on the CARD, never the full-screen dim (No man's land's
+       "Attack?" window measures it to stand under it) */
+    const hook = await B.page.evaluate(() => { const els = document.querySelectorAll('[data-party-invite]'); const r = els.length === 1 ? els[0].getBoundingClientRect() : null; return { n: els.length, card: els.length === 1 && els[0].classList.contains('m3-ask'), h: r ? Math.round(r.height) : 0, vh: innerHeight }; });
+    rec.ok('upright: today\'s hook (data-party-invite) is on the card itself, not the whole screen', hook.n === 1 && hook.card && hook.h > 0 && hook.h < hook.vh / 2, hook);
     await shot(B, 'upright-invite');
     /* v2.3.6871: the party invite floats with no dim (today's blocked nothing): the world under it takes taps */
     const light = await B.page.evaluate(() => { const el = document.querySelector('[data-menus3-card]'); return !!el && el.classList.contains('is-light') && getComputedStyle(el).pointerEvents === 'none'; });
@@ -146,11 +151,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await sendAs(A, 'party_invite', { target: dId });
       got = await waitCard(D, 'party.invite');
       rec.ok('computer: the party invite is the Card', got, null);
+      /* v2.3.6871 (sitting 77): the floating invite wears no key -- Esc and Enter are the open panel's */
+      const keys = await D.page.evaluate(() => { const el = document.querySelector('[data-menus3-card="party.invite"]'); return el ? el.querySelectorAll('[data-esc], [data-enter]').length : -1; });
+      await D.page.keyboard.press('Escape');
       await D.page.keyboard.press('Enter');
+      await D.page.waitForTimeout(800);
+      const kept = await card(D);
+      rec.ok('computer: the floating invite takes no key: Esc and Enter leave it be', keys === 0 && !!kept && kept.kind === 'party.invite', { keys, kept: kept && kept.kind });
+      await tap(D, '[data-menus3-card-answer="yes"]', false);
       const cardGone = await gone(D);
       /* the computer's own party (A's already counts B, who has left: wait on D's) */
       const dIn = await H.waitFor(D, (S) => !!(S._party && S._party.state === 'open'), (v) => v === true, { timeout: 15000, label: 'the computer joined' }).catch(() => false);
-      rec.ok('computer: Enter presses Join: the Card goes, the computer is in the party', cardGone && dIn === true, { cardGone, dIn });
+      rec.ok('computer: a click on Join: the Card goes, the computer is in the party', cardGone && dIn === true, { cardGone, dIn });
     } finally { await D.page.context().close().catch(() => {}); }
   } finally {
     await B.page.context().close().catch(() => {});

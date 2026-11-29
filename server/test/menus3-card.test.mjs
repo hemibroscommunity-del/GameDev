@@ -20,7 +20,8 @@
  *      listed with today's file, each 'card' row a kind this module draws,
  *      each 'today' row with its reason; the long forged arg is cut;
  *   8. THE DIM: the party invite floats (today's blocked nothing), every
- *      other kind waits behind the inert dim.
+ *      other kind waits behind the inert dim; Esc and Enter answer only a
+ *      card behind its dim (a floating invite leaves them to the panel).
  */
 import { CARD_KINDS, CARD_ANSWERS, CARD_MAX_ANSWERS, cardOf, cardTakes, cardAnswer } from '../../src/game/menus3Card.js';
 import { existsSync } from 'node:fs';
@@ -122,6 +123,8 @@ check('7f. an object for a name is no name', cardOf('party.invite', { fromName: 
 console.log('8. the dim');
 check('8a. the party invite floats with no dim (today\'s blocked nothing)', cardOf('party.invite', { fromName: 'A' }).dim === false);
 check('8b. every other kind waits behind the inert dim', ['duel.invite', 'clan.invite', 'pet.release'].every((k) => cardOf(k, { fromName: 'A', name: 'B' }).dim === true));
+
+check('8c. Esc and Enter answer only a card that holds the screen: never the floating invite', cardOf('party.invite', { fromName: 'A' }).keys === false && ['duel.invite', 'clan.invite', 'pet.release'].every((k) => cardOf(k, { fromName: 'A', name: 'B' }).keys === true));
 
 console.log(`\nmenus3-card: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);
