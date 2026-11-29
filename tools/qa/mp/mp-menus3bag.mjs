@@ -254,6 +254,28 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await tap(P, '[data-menus3-back]', true);
       } else rec.ok('upright: the seeded pet is listed', false, await rpg(P));
 
+      /* v2.3.6878 (the owner, 03:00 UTC 11-29: "Yes", Log out off the top bar into Settings): no door on the bar;
+         Settings · Account holds the game's own door (the same address, its confirm), 44+ tall */
+      ps = await pstate(P);
+      if (ps.open) await tap(P, '[data-menus3-x]', true);
+      rec.ok('upright: the top bar has no Log out under the new menus', !(await box(P, '.bt-zone-header__logout')), null);
+      await P.page.evaluate(() => window.__btMenus3.go('hud.gear'));
+      /* Settings is its own script, loaded when first opened: wait for its rail, then its Account page */
+      await P.page.waitForSelector('[data-m3-srail="account"]', { timeout: 15000 }).catch(() => {});
+      await tap(P, '[data-m3-srail="account"]', true);
+      await P.page.waitForSelector('[data-account-door]', { timeout: 15000 }).catch(() => {});
+      const door = await box(P, '[data-account-door]');
+      rec.ok('upright: Settings \u00b7 Account holds Log out, 44+ tall', !!door && door.h >= 44, door);
+      if (door) {
+        await tap(P, '[data-account-door]', true);
+        rec.ok('upright: ...and it asks first (its confirm)', !!(await box(P, '[data-account-confirm]')), null);
+        await shot(P, 'upright-logout');
+        await P.page.evaluate(() => { const c = document.querySelector('[data-account-confirm]'); if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+        await P.page.waitForTimeout(400);
+      }
+      await tap(P, '[data-menus3-x]', true);
+      await openBag(P, true);
+
       /* the world's tap closes, swallowed: the bro does not walk */
       const at = await P.page.evaluate(() => { const x = 195, y = 200; const el = document.elementFromPoint(x, y); return { x, y, tag: el ? el.tagName : null }; });
       const p0 = await H.readState(P, (S) => ({ x: Math.round(S.player.x), y: Math.round(S.player.y), sw: S._swingCount || 0 }));
