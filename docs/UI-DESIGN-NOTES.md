@@ -2949,6 +2949,26 @@ Screens: menus3-gemcut, menus3-gemset
 
 **Flagged to the owner:** today's window PREDICTED the amulet's gem (the gem off the bag, the amulet renamed, the XP, at the tap); the Counter waits for the worker's amulet instead and then says today's "+n", plays its sound and sets its quest flag. A run of more than 50 cracks plays the reveal of its last piece only. The SPEC's "Repeat Last" and lit-item auto-sort stay flags (as the other benches).
 
+## The new menus' Counter and Trade: Diego (v2.3.6874, card MN step 14)
+Screens: menus3-trade, menus3-trade-buyback
+
+**What it is for:** the Counter's second mode, Trade, at its model station Diego (the owner's placement map: *"Diego (Buys materials, sells back lost tools & shield): `Counter: Trade`"*): selling the bag's things and buying back what was lost, under the card's decided 6 (tap to select, a footer with the count and the total, ONE commit; no quick-tap sale, no Undo).
+
+**Decisions, and why:**
+- **His drawer's doors open the Counter** (under `?menus3`): Diego has no window id of today's; his tap and a quest's "shop" step both call `shopBus.setOpen(true)`, so the gate is there once (`shopBus.setGate`, `menus3Wire.js menus3ShopGate`, rule `counterStation('diego')`): the panel opens as "Diego · Trade" with the gold and the X, his drawer stays shut. `?menus3=0`: his drawer, untouched.
+- **Sell / Buy back are header tabs** (decided 6). Sell is the bag because he trades with it: the things he buys first, each tile his offer for one (his own `shop_state` line), the things he does not buy dimmed under "He does not buy these". Buy back is his shelf exactly as today's drawer shows it: the lost tools and the Pine Shield first (one each, only to someone it is sold to), then his staples, then the public pile.
+- **A tap SELECTS** (the whole stack he takes at once on Sell, one on Buy back); a second tap on a chosen tile puts it in the ONE quantity picker (`Menus3Qty`); a third lets it go. The chosen tiles are ringed in gold with the count taken; the picker's brighter.
+- **"All common" only FILLS the selection** (decided 6's batch button): everything he buys that is not Rare. A Rare is chosen by hand.
+- **Every number is the worker's**: the foot's total is the sum of `shop_quote` answers by key, count and side (his offer decays as his pile grows, so a stack is not unit price times N: today's drawer's rule); until every one has answered the foot says "…" and the commit waits. A quote of nothing (a tool you hold, a pile now full) lets that one go, with his reason in one line.
+- **The forced review** (decided 6): a Rare chosen, or a total over 1,000 gold, turns the commit into a review first: every line, "Rare" marked, the total, Back or the commit (`data-enter`).
+- **Two money holds mended (sitting 77, v2.3.6874)**: ONE price asked at a time and never asked again while it is out (`quotePump`): the worker's answer names the key and side but not the count asked, so a late answer for 5 was once taken as 100's price; an answer is taken once and never for more than was asked (`quoteTake`). The review's commit is armed only 0.7 s after the review opened (`reviewArmed`), so a double tap or a held Enter on Sell never confirms it. A run stopped by a silence keeps the next run waiting for that late answer (or a rejoin), so it is never taken as the next run's.
+- **The queue**: the commit is today's `shop_sell` / `shop_buy`, one a kind, ONE in flight, each waiting for the worker's answer (`shopBus.answers`, counted on every answer, a refusal too); a refusal is said in his words and stops the rest; a silence stops it too; the line says how many of how many and the gold the purse moved. Leaving (the X, the dock, another station) sends nothing more; a dropped line comes back sending nothing again (`shopBus.joins`, counted now with the drawer shut too).
+- **Protected = what the bro wears** (the owner, 2026-11-28: "Do recommended"): never selectable. At Diego it never arises: worn gear is not in the bag's map, and he buys bag keys only.
+
+**Flagged to the owner:** the owner's two tabs name the lost tools and the shield; his shelf also sells his staples and the public pile, which no line of the document places: they are under Buy back so nothing is lost. One sale moves at most 100 of a thing (the worker's own cap), so a stack of 250 is chosen as 100 and sold again. "Rare" for a bag thing is its name (the essences of the three grades, the rare gem, the rare fish): bag keys carry no quality. Long-press for the Item page (SPEC) is not built.
+
+Sources: src/game/menus3Trade.js; src/game/menus3Counter.js (the station); src/ui/menus3/Menus3Trade.jsx, Menus3Counter.jsx, Menus3Panel.jsx (the header), menus3Wire.js (menus3ShopGate), menus3.css; src/ui/mobile/shopBus.js (gate, answers, joins); server/test/menus3-trade.test.mjs; tools/qa/mp/mp-menus3trade.mjs.
+
 ## The new menus' Chat and Ranks (v2.3.6870, card MN step 11)
 Screens: menus3-chat, menus3-ranks
 

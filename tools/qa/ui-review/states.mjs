@@ -1063,6 +1063,40 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
+  /* v2.3.6874 (card MN step 14, `?menus3`): the Counter, in Trade, at Diego */
+  { id: 'menus3-trade', group: 'Dashboard', title: 'The new menus: the Counter, Diego (Sell)', about: 'The owner\'s new menus, step 14 (docs/design/menus3/): Diego\'s tap opens the new panel as the Counter, in Trade, "Diego · Trade" with the gold. Under it the header tabs Sell and Buy back, "All common", and the bag as tiles four across: the things he buys first, each his offer for one, the things he does not buy dimmed after. A tap selects (no quick-tap sale); the foot: how many chosen, the worker\'s total, the one quantity picker for the chosen one in focus, one commit. A Rare or over 1,000 gold opens a review first.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 2000);
+      await evalIn(P, () => { window.__broShopBus.setOpen(true); });
+      await wait(P, 2500);
+    },
+    after: async ({ P }) => {
+      await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
+  /* v2.3.6874 (card MN step 14, `?menus3`): the Counter, in Trade, at Diego */
+  { id: 'menus3-trade-buyback', group: 'Dashboard', title: 'The new menus: the Counter, Diego (Buy back)', about: 'The owner\'s new menus, step 14: Diego\'s Buy back tab: his shelf as today\'s drawer shows it, the lost tools and the Pine Shield first (one each, to someone it is sold to), then his staples, then the public pile, each tile his price. A tap selects; the foot is the count, the worker\'s total and one commit.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 2000);
+      await evalIn(P, () => { window.__broShopBus.setOpen(true); });
+      await wait(P, 2500);
+      await evalIn(P, () => { const t = document.querySelector('[data-menus3-trade-tab="buyback"]'); if (t) { t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } });
+      await wait(P, 1500);
+    },
+    after: async ({ P }) => {
+      await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
   /* v2.3.6861 (card MN step 4, `?menus3`): Bro · Bag in the new panel, and its Item page */
   { id: 'menus3-bag', group: 'Dashboard', title: 'The new menus: Bro, the Bag', about: 'The owner\'s new menus, step 4 (docs/design/menus3/): the Bro button opens the new panel on the Bag, always. Bro\'s tabs Bag, Gear, Power, Skills on a dark strip, the chosen one filled gold (v2.3.6878, the owner\'s look on their iPhone). The Bag\'s flat filter row (All, Weapons, Armor, Use, Mats, Pets; the bag\'s count, or the weapon bag\'s fill, said once under it) over a grid three across, a tile its picture at 48 straight on it, its name on up to two lines and its count in the corner. Upright the panel is 48% of the screen above the dock, the fight controls hidden and the world\'s view moved up; sideways and on a computer a right drawer 40% wide with the fight controls left of it.',
     run: async ({ P }) => {
