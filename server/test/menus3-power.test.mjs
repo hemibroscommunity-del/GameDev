@@ -32,12 +32,20 @@
  *      stage leaves the draft (it was kept and sent twice: two spent for one
  *      staged); while it is unanswered one stage of its kind is held from
  *      Apply; a later landing proves an earlier silence a refusal; a reset
- *      ends a watch; leaving sends nothing more. */
+ *      ends a watch; leaving sends nothing more;
+ *      v2.3.6879 (sitting 76): a watch ENDS -- its honest time after the
+ *      send, a reconnect, leaving the page -- and the point is never sent
+ *      again by it (8v-8z). */
 import {
   POWER_LANES, powerLane, laneOfHeld, powerPools, powerWaiting, powerStartLane, draftOf, draftReplay, draftStage,
   draftUnstage, draftClear, draftCount, draftPrune, draftDraws, draftSends, draftLeft, sendLanded, queueStep, statSteps, POWER_DRAFT_MAX,
   queueFresh, queueBegin, queueSend, queueRead, queueEnd, queueCut, queueSendable, queueHeld, QUEUE_LATE_MAX,
 } from '../../src/game/menus3Power.js';
+/* v2.3.6879: the watch's end (read as a namespace, so on a main without it the cases fail, not the import) */
+import * as POWER from '../../src/game/menus3Power.js';
+const QUEUE_WATCH_MS = POWER.QUEUE_WATCH_MS;
+const queueSync = POWER.queueSync || ((q) => ({ q, ended: 0 }));
+const queueWatchEnds = POWER.queueWatchEnds || (() => undefined);
 import { MENUS3_BUILT, menus3Route } from '../../src/game/menus3Router.js';
 
 let failures = 0, passes = 0;
@@ -271,6 +279,47 @@ const froms = (d, ctx) => draftReplay(d, ctx).map((s) => s.from);
   for (let i = 0; i < QUEUE_LATE_MAX + 10; i++) { q6 = queueBegin(q6, [A]); q6 = queueSend(q6, pts).q; q6 = queueEnd(q6).q; }
   check('8t the watches are bounded', q6.late.length === QUEUE_LATE_MAX);
   check('8u everything frozen', Object.isFrozen(q6) && Object.isFrozen(q6.late) && Object.isFrozen(q6.late[0]) && Object.isFrozen(r.draft));
+}
+
+/* ── 8v-8z. v2.3.6879: THE WATCH ENDS (the gatekeeper's sitting 76 on #2445).
+   A point lost in the wait was watched for ever, and the page's queue outlives
+   the page: that stat's stages held, Apply sent 0, until a reload.  A watch
+   ends on its honest time, a reconnect and leaving -- and NEVER by sending the
+   point again (sitting 75's bug: two spent for one staged). ── */
+{
+  const held = Object.create(null);
+  const pts = (l, st) => held[l + '|' + st] || 0;
+  const B = { lane: 'body', stat: 'hp', cat: 'sword' };
+  const T0 = 1000000;
+  const watched = () => { let q = queueBegin(queueFresh(), [B]); q = queueSend(q, pts, T0).q; return queueEnd(q).q; };
+  const d = draftOf([{ lane: 'body', stat: 'hp' }, { lane: 'body', stat: 'hp' }]);
+  /* its honest time: still held just before, freed after, and nothing sent */
+  let q = watched();
+  check('8v a lost point is held while its time runs', queueSendable(d, q, T0 + QUEUE_WATCH_MS - 1).length === 1 && queueRead(q, d, pts, T0 + QUEUE_WATCH_MS - 1).q.late.length === 1);
+  let r = queueRead(q, d, pts, T0 + QUEUE_WATCH_MS);
+  check('8w ...and past it the watch ends: its stage is free, the draft kept, nothing sent', r.q.late.length === 0 && queueSendable(r.draft, r.q, T0 + QUEUE_WATCH_MS).length === 2
+    && queueSendable(d, q, T0 + QUEUE_WATCH_MS).length === 2 && r.landed.length === 0 && !r.q.on && !r.q.out && queueSend(r.q, pts, T0 + QUEUE_WATCH_MS).send === null, r);
+  check('8w2 ...honest: past the connection\'s own watches on a spend (7 s silent, 15 s dead)', QUEUE_WATCH_MS >= 15000 && QUEUE_WATCH_MS <= 60000 && queueWatchEnds(q) === T0 + QUEUE_WATCH_MS && queueWatchEnds(queueFresh()) === null);
+  /* a late landing inside its time still counts once (sitting 75's mend kept) */
+  held['body|hp'] = 1;
+  r = queueRead(q, d, pts, T0 + QUEUE_WATCH_MS - 1);
+  check('8x a point landing inside its time still counts, its stage leaves', r.landed.length === 1 && r.draft.length === 1 && r.q.placed === 1 && r.q.late.length === 0, r);
+  held['body|hp'] = 0;
+  /* a reconnect: the worker's record is the truth */
+  q = watched();
+  let y = queueSync(q);
+  check('8y a reconnect ends every watch: the stage free, nothing sent again', y.q.late.length === 0 && y.ended === 1 && queueSendable(d, y.q).length === 2 && queueSend(y.q, pts).send === null, y);
+  let q7 = queueBegin(queueFresh(), [B, B]); q7 = queueSend(q7, pts, T0).q;
+  y = queueSync(q7);
+  check('8y2 ...a run going stops with its point out let go, never re-sent', !y.q.on && !y.q.out && y.ended === 1 && queueSend(y.q, pts).send === null && queueSync(queueFresh()).ended === 0, y);
+  /* leaving the page */
+  q = watched();
+  const c = queueCut(q);
+  check('8z leaving ends the watches: the next visit\'s stages are not held', c.late.length === 0 && queueSendable(d, c).length === 2 && queueHeld(d, c) === 0 && queueSend(c, pts).send === null, c);
+  let q8 = queueBegin(queueFresh(), [B, B]); q8 = queueSend(q8, pts, T0).q; q8 = queueEnd(q8).q;
+  q8 = queueBegin(q8, [B, B]); q8 = queueSend(q8, pts, T0 + 5).q;
+  const c8 = queueCut(q8);
+  check('8z2 ...a run going keeps only its point out (with its own time), the old watch ended', c8.on && c8.items.length === 1 && c8.out && c8.out.at === T0 + 5 && c8.late.length === 0, c8);
 }
 
 console.log(`menus3-power: ${passes} passed, ${failures} failed`);

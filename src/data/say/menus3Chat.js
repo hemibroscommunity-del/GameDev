@@ -33,6 +33,7 @@ export const SAY = Object.freeze({
   'menus3Chat.unread': '{n} new',
   'menus3Chat.thread': 'Messages',
   'menus3Chat.offline': 'Not connected: nothing is sent.',
+  'menus3Chat.partyEnded': 'You are no longer in a party: a message here is not sent.',   /* v2.3.6879: the Party tab outlives its party */
   'menus3Chat.ranksGroupsAria': 'Kinds of leaderboard',
   'menus3Chat.ranksBoardsAria': 'Leaderboards',
   'menus3Chat.ranksNone': 'No leaderboards yet.',

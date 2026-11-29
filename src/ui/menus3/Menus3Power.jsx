@@ -39,7 +39,7 @@ import { act } from '@/game/actions.js';
 import {
   POWER_LANES, POWER_WEAPONS, powerPools, powerWaiting, powerStartLane, draftOf, draftReplay, draftStage,
   draftUnstage, draftClear, draftCount, draftPrune, draftSends, draftLeft, statSteps,
-  queueFresh, queueBegin, queueSend, queueRead, queueEnd, queueCut, queueSendable, queueHeld,
+  queueFresh, queueBegin, queueSend, queueRead, queueEnd, queueCut, queueSendable, queueHeld, queueSync, queueWatchEnds,
 } from '@/game/menus3Power.js';
 import { weaponProgress } from '@/game/progression.js';
 import { combatLevel, weaponAttributes, sharedAttributes } from '@/game/combatHub.js';
@@ -146,13 +146,31 @@ let _focus = null;           /* { lane, stat }: the card last touched (the previ
    the page keeps only the clock, the reader and the redraw.  `bump` null: the
    page is gone, and a run's end says nothing (no note outlives its page). */
 let Q = queueFresh();
-const QH = { timer: 0, getS: null, bump: null };
+const QH = { timer: 0, getS: null, bump: null, watch: 0, caps: null };   /* v2.3.6879: `watch` the next watch's end, `caps` the state_sync seen */
 function ptsNow() {
   const S = QH.getS ? QH.getS() : null;
   const R = (S && S.rpg) || {};
   return (lane, stat) => statPts(R, lane, stat);
 }
 function clearWait() { if (QH.timer) { clearTimeout(QH.timer); QH.timer = 0; } }
+/* v2.3.6879: a watch ends at its honest time even with no new reading of the
+   character: the page reads again then (queueWatchEnds), so no stage is held
+   past it.  With no page there is nothing held to show. */
+function armWatch() {
+  if (QH.watch) { clearTimeout(QH.watch); QH.watch = 0; }
+  const at = queueWatchEnds(Q);
+  if (at == null || !QH.bump) return;
+  QH.watch = setTimeout(() => { QH.watch = 0; queueCheck(false); }, Math.max(0, at - Date.now()) + 50);
+}
+/* v2.3.6879: a reconnect is a new state_sync (wsClient.js writes S._serverCaps
+   there and nowhere else): its character is the worker's truth, so the
+   watches end after this reading has counted what rose in it (queueSync) */
+function syncSeen(S) {
+  const caps = S ? S._serverCaps : null;
+  const was = QH.caps;
+  QH.caps = caps || null;
+  return !!(was && caps && caps !== was);
+}
 function queueSay(note) {
   if (!QH.bump) return;
   if (note) _note = note;
@@ -170,10 +188,11 @@ function queueNext() {
     try { if (ch && ch.reconnectNow) ch.reconnectNow(); } catch (e) { /* best effort */ }
     clearWait();
     Q = queueEnd(Q).q;
+    armWatch();
     queueSay({ kind: 'offline', text: say(SAY, 'menus3.offline', { n: Q.placed }) });
     return;
   }
-  const r = queueSend(Q, ptsNow());
+  const r = queueSend(Q, ptsNow(), Date.now());
   Q = r.q;
   if (r.step === 'done') { clearWait(); queueSay({ kind: 'applied', text: say(SAY, 'menus3.applied', { n: Q.placed }) }); return; }
   if (r.step !== 'send') return;
@@ -184,9 +203,21 @@ function queueNext() {
 }
 /** Called on every new reading of the character (and at the wait's end). */
 function queueCheck(timedOut) {
-  const r = queueRead(Q, _draft, ptsNow());
+  const lateWas = Q.late.length;
+  const r = queueRead(Q, _draft, ptsNow(), Date.now());
   Q = r.q;
   if (r.draft !== _draft) _draft = r.draft;
+  /* v2.3.6879: a reconnect: what did not rise in the worker's record never landed */
+  if (syncSeen(QH.getS ? QH.getS() : null)) {
+    const wasOn = Q.on;
+    const y = queueSync(Q);
+    Q = y.q;
+    if (y.ended || wasOn) {
+      clearWait(); armWatch();
+      queueSay(wasOn ? { kind: 'offline', text: say(SAY, 'menus3.offline', { n: Q.placed }) } : null);
+      return;
+    }
+  }
   /* a point the wait gave up on landed after all: its refused note says so */
   const late = r.landed.find((x) => x.late);
   if (late && _note && _note.kind === 'refused') queueSay({ kind: 'applied', text: say(SAY, 'menus3.lateLanded', { stat: statWord(late.lane, late.stat), n: Q.placed }) });
@@ -195,14 +226,17 @@ function queueCheck(timedOut) {
   if (timedOut && Q.on && Q.out) {
     const e = queueEnd(Q);
     Q = e.q;
+    armWatch();
     queueSay({ kind: 'refused', text: say(SAY, 'menus3.refused', { stat: statWord(e.held.lane, e.held.stat), n: Q.placed }) });
     return;
   }
-  if (r.landed.length) queueSay(null);
+  armWatch();
+  if (r.landed.length || Q.late.length !== lateWas) queueSay(null);   /* v2.3.6879: a watch that ended frees its stage on screen */
 }
 function queueStart(getS, items) {
   if (Q.on || !items.length) return;
   QH.getS = getS;
+  syncSeen(getS ? getS() : null);   /* v2.3.6879: the state_sync this run starts on */
   Q = queueBegin(Q, items);
   _note = null;
   queueNext();
@@ -282,6 +316,7 @@ export function Menus3Power({ R, getS, top, root }) {
   /* a new reading of the character: the queue looks for its point; the draft keeps what the worker would still take */
   useEffect(() => {
     if (Q.on || Q.late.length) queueCheck(false);   /* v2.3.6866: a late point is the character's to settle */
+    else syncSeen(getS ? getS() : null);   /* v2.3.6879: the state_sync the page reads now */
     if (Q.on) return;
     const d = draftPrune(_draft, ctx);
     if (d !== _draft) { _draft = d; bump(); }
@@ -292,7 +327,8 @@ export function Menus3Power({ R, getS, top, root }) {
   useEffect(() => () => {
     const S2 = getSRef.current ? getSRef.current() : null;
     const cut = Q.on && Q.items.length > Q.i + 1;
-    Q = queueCut(Q);   /* the point in flight finishes; nothing more is sent */
+    Q = queueCut(Q);   /* the point in flight finishes; nothing more is sent; v2.3.6879: the watches end */
+    if (QH.watch) { clearTimeout(QH.watch); QH.watch = 0; }
     if ((_draft.length && !Q.on) || cut) quietLine(S2, say(SAY, 'menus3.dropped'));
     _draft = draftOf([]); _note = null; _focus = null;
     QH.bump = null;
@@ -302,8 +338,8 @@ export function Menus3Power({ R, getS, top, root }) {
   const left = draftLeft(_draft, ctx);
   const waitLeft = powerWaiting(left);
   /* v2.3.6866: a stage held for a point still unanswered is never sent twice */
-  const sendable = queueSendable(_draft, Q);
-  const heldN = queueHeld(_draft, Q);
+  const sendable = queueSendable(_draft, Q, Date.now());   /* v2.3.6879: a watch past its time holds nothing */
+  const heldN = queueHeld(_draft, Q, Date.now());
   const total = draftReplay(sendable, ctx).filter((s) => s.from).length;
 
   /* the QA probe (tools/qa/mp/mp-menus3power.mjs) */
@@ -312,9 +348,9 @@ export function Menus3Power({ R, getS, top, root }) {
       /* read now, not the render's: a queue may have moved the draft in an effect above this one */
       const rNow = draftReplay(_draft, ctx);
       window.__btMenus3Power = {
-        lane, page, draft: rNow.map((s) => ({ lane: s.lane, stat: s.stat, from: s.from })), total: draftReplay(queueSendable(_draft, Q), ctx).filter((s) => s.from).length,
+        lane, page, draft: rNow.map((s) => ({ lane: s.lane, stat: s.stat, from: s.from })), total: draftReplay(queueSendable(_draft, Q, Date.now()), ctx).filter((s) => s.from).length,
         waiting: { ...waitingNow }, left: { by: { ...left.by }, shared: left.shared, spare: left.spare },
-        queue: { on: Q.on, i: Q.i, n: Q.items.length, placed: Q.placed, late: Q.late.length }, held: queueHeld(_draft, Q), note: _note ? { ..._note } : null,
+        queue: { on: Q.on, i: Q.i, n: Q.items.length, placed: Q.placed, late: Q.late.length }, held: queueHeld(_draft, Q, Date.now()), note: _note ? { ..._note } : null,
       };
     } catch (e) { /* no window */ }
   });
