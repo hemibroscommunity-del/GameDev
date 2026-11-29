@@ -224,7 +224,7 @@ const STOCK = [
   const shop = read('server/src/shop.js');
   check('6b one sale\'s hold is the worker\'s', new RegExp('MAX_QTY_PER_OP: ' + PER_TRADE + ',').test(shop));
   const wire = read('src/ui/menus3/menus3Wire.js');
-  check('6c the gate is on shopBus, once', (wire.match(/shopBus\.gate = /g) || []).length === 1 && /counterStation\('diego', _on/.test(wire));
+  check('6c the gate is on shopBus, once', (wire.match(/shopBus\.setGate\(menus3ShopGate\)/g) || []).length === 1 && /counterStation\('diego', _on/.test(wire));
   const bus = read('src/ui/mobile/shopBus.js');
   check('6d the bus: its gate shuts the drawer, every answer is counted, a rejoin counted shut',
     /if \(took\) \{ if \(this\.open\) this\.setOpen\(false\); return; \}/.test(bus) && /this\.answers = \(this\.answers \+ 1\)/.test(bus)

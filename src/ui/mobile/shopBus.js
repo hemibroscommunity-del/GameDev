@@ -63,6 +63,7 @@ export const shopBus = {
      here, so the gate is here, once: `gate` (menus3Wire.js) answers true when
      it opened the Counter instead, and the drawer stays shut. */
   gate: null,
+  setGate(fn) { this.gate = typeof fn === 'function' ? fn : null; },
   setOpen(v) {
     if (v && typeof this.gate === 'function') {
       let took = false;

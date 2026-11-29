@@ -475,7 +475,7 @@ export function menus3ShopGate() {
   menus3Bus.counter(st);
   return true;
 }
-shopBus.gate = menus3ShopGate;
+shopBus.setGate(menus3ShopGate);
 
 /** v2.3.6861 (card MN step 4): the camera's shift while the new panel is open
     upright, in the world's px for a world `H` tall (src/game/menus3Panel.js

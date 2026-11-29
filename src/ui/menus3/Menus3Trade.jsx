@@ -234,8 +234,8 @@ export function Menus3Trade({ R, getS }) {
   const lit = rows.filter((r) => r.max > 0);
   const dim = rows.filter((r) => !(r.max > 0));
   const reasons = review ? reviewWhy(sel, rows, tot.total) : [];
-  const verb = side === 'sell' ? 'menus3Counter.sellGo' : 'menus3Counter.buyGo';
-  const goWords = say(SAY, verb, { n: size.items, gold: tot.priced ? tot.total.toLocaleString() : '…' });
+  const goWords = side === 'sell' ? say(SAY, 'menus3Counter.sellGo', { n: size.items, gold: tot.priced ? tot.total.toLocaleString() : '…' })
+    : say(SAY, 'menus3Counter.buyGo', { n: size.items, gold: tot.priced ? tot.total.toLocaleString() : '…' });
 
   return (
     <div className="m3-page m3-trade" data-menus3-trade={tab}>
@@ -286,7 +286,7 @@ export function Menus3Trade({ R, getS }) {
             })}
             {reasons.indexOf('gold') >= 0 ? <div className="m3-why">{say(SAY, 'menus3Counter.reviewGold')}</div> : null}
             <div className="m3-make-go">
-              <Ui2Action intent="secondary" style={{ flex: '1 1 40%', minHeight: 44 }} label={say(SAY, 'menus3Counter.reviewBack')}
+              <Ui2Action intent="adjust" style={{ flex: '1 1 40%', minHeight: 44 }} label={say(SAY, 'menus3Counter.reviewBack')}
                 data-menus3-trade-back="" onClick={() => setReview(false)} />
               <Ui2Action intent="commit" style={{ flex: '1 1 60%', minHeight: 44 }} label={goWords} disabled={!canGo}
                 data-enter="" data-menus3-trade-confirm="" onClick={go} />
