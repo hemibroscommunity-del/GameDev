@@ -70,7 +70,7 @@ async function seed(P, wsPort, ore, slime, ess) {
   if (ore) await H.grant(wsPort, me, 'item', { invKey: 'ore_copper_ore', count: ore });
   if (slime) await H.grant(wsPort, me, 'item', { invKey: 'slime-remnants', count: slime });
   if (ess) await H.grant(wsPort, me, 'item', { invKey: ESS, count: ess });
-  await H.waitFor(P, (S) => { const I = (S.rpg && S.rpg.inventory) || {}; return [I.ore_copper_ore || 0, I['slime-remnants'] || 0, I[ESS] || 0]; }, (v) => v[0] >= ore && v[1] >= slime && v[2] >= ess, { timeout: 15000, label: 'the seed' }).catch(() => null);
+  await H.waitFor(P, (S) => { const I = (S.rpg && S.rpg.inventory) || {}; return [I.ore_copper_ore || 0, I['slime-remnants'] || 0, I.essence_rare_iron || 0]; }, (v) => v[0] >= ore && v[1] >= slime && v[2] >= ess, { timeout: 15000, label: 'the seed' }).catch(() => null);
   return me;
 }
 async function openDiego(P) {
@@ -140,7 +140,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('upright: Back sells nothing', (await bag(P)).ess === 1 && !(await box(P, '[data-menus3-trade-review]')), null);
       await tap(P, '[data-menus3-trade-go]', true);
       await tap(P, '[data-menus3-trade-confirm]', true);
-      const b2 = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {})[ESS] || 0, (v) => v === 0, { timeout: 15000, label: 'the Rare sold' }).catch(() => null);
+      const b2 = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).essence_rare_iron || 0, (v) => v === 0, { timeout: 15000, label: 'the Rare sold' }).catch(() => null);
       rec.ok('upright: the review\'s commit sells it', b2 === 0, b2);
       /* Buy back: his pile holds what was sold; one ore bought back */
       await lineDone(P);
