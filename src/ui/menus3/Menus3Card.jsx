@@ -27,13 +27,15 @@ export function Menus3Card({ kind, args, onAnswer, mark }) {
   if (!card || typeof document === 'undefined') return null;
   const answer = (id) => { const a = cardAnswer(card, id); if (a && onAnswer) onAnswer(a); };
   return createPortal(
-    <div className={'m3-card-dim ' + ui2RootClass()} data-menus3-card={card.kind} {...(mark || {})}
-      onClick={stop} onPointerDown={stop}>
-      <div className="m3-card" role="alertdialog" aria-label={card.title}>
-        <b className="m3-card-title" data-menus3-card-title="">{card.title}</b>
-        {card.line ? <div className="m3-card-line">{card.line}</div> : null}
-        {card.fine ? <div className="m3-card-fine">{card.fine}</div> : null}
-        <div className="m3-card-row">
+    /* v2.3.6871: the wheel stopped too -- a portal's events still bubble up React's tree to the
+       game's own wheel, which steps through the weapons (the gatekeeper, sitting 76) */
+    <div className={'m3-ask-dim ' + (card.dim ? '' : 'is-light ') + ui2RootClass()} data-menus3-card={card.kind} {...(mark || {})}
+      onClick={stop} onPointerDown={stop} onWheel={stop}>
+      <div className="m3-ask" role="alertdialog" aria-label={card.title}>
+        <b className="m3-ask-title" data-menus3-card-title="">{card.title}</b>
+        {card.line ? <div className="m3-ask-line">{card.line}</div> : null}
+        {card.fine ? <div className="m3-ask-fine">{card.fine}</div> : null}
+        <div className="m3-ask-row">
           {card.answers.map((a) => (
             <Ui2Action key={a.id} intent={a.role} label={a.label} style={{ flex: '1 1 0', minHeight: 44 }}
               data-menus3-card-answer={a.id} {...(a.id === 'no' ? { 'data-esc': '' } : { 'data-enter': '' })}

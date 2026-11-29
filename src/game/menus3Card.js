@@ -110,7 +110,10 @@ export function cardOf(kind, args) {
     { id: 'no', label: w.no, role: 'adjust' },
     { id: 'yes', label: w.yes, role: w.role === 'danger' ? 'danger' : 'commit' },
   ].filter((x) => !!x.label).slice(0, CARD_MAX_ANSWERS);
-  return { kind, title: w.title, line: w.line || '', fine: w.fine || '', answers };
+  /* v2.3.6871: the dim.  Every kind waits behind an inert dim (a stray tap answers nothing), as
+     today's duel and clan cards do -- save the party invite, which today blocks nothing for its
+     whole minute: it floats over the world, which plays on under it (the gatekeeper, sitting 76) */
+  return { kind, title: w.title, line: w.line || '', fine: w.fine || '', answers, dim: kind !== 'party.invite' };
 }
 
 /** Is this prompt the card's now (under the new menus)? */

@@ -18,7 +18,10 @@
  *   6. THE SWITCH: under `?menus3=0` (on=false) no prompt is the card's;
  *   7. THE LIST: every prompt the owner's document places on the card is
  *      listed with today's file, each 'card' row a kind this module draws,
- *      each 'today' row with its reason; the long forged arg is cut. */
+ *      each 'today' row with its reason; the long forged arg is cut;
+ *   8. THE DIM: the party invite floats (today's blocked nothing), every
+ *      other kind waits behind the inert dim.
+ */
 import { CARD_KINDS, CARD_ANSWERS, CARD_MAX_ANSWERS, cardOf, cardTakes, cardAnswer } from '../../src/game/menus3Card.js';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +118,10 @@ check('7d. every file named exists', CARD_TODAY.every((x) => existsSync(path.joi
 const long = cardOf('party.invite', { fromName: 'x'.repeat(500) });
 check('7e. a forged long name is cut', long.line.length < 80, long.line.length);
 check('7f. an object for a name is no name', cardOf('party.invite', { fromName: { toString: () => 'evil' } }).line === ' invites you');
+
+console.log('8. the dim');
+check('8a. the party invite floats with no dim (today\'s blocked nothing)', cardOf('party.invite', { fromName: 'A' }).dim === false);
+check('8b. every other kind waits behind the inert dim', ['duel.invite', 'clan.invite', 'pet.release'].every((k) => cardOf(k, { fromName: 'A', name: 'B' }).dim === true));
 
 console.log(`\nmenus3-card: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

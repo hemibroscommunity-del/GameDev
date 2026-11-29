@@ -8,10 +8,11 @@
  *      from the Roster's row; B gets the Card (kind party.invite, today's
  *      words "Party Invite", "<A> invites you"), in the middle of the screen,
  *      at most 330 wide, its two answers on one row (Decline left, Join
- *      right), each 44 x 44 or more; the dim is inert (a tap on it answers
+ *      right), each 44 x 44 or more; it has no dim (today's blocked
  *      nothing); Join makes a party of two and the Card goes.  A challenges
  *      B to a duel (no wager): the Card (duel.invite, "Duel Challenge", the
- *      no-wager rules); Decline: the Card goes, no duel;
+ *      no-wager rules) behind the inert dim (a tap on it answers nothing);
+ *      Decline: the Card goes, no duel;
  *   2. SIDEWAYS (B turned to 844 x 390): a second challenge's Card fits the
  *      screen, its answers 44+; Decline;
  *   3. A COMPUTER (1280 x 800, `wide: true`): A's challenge -- Esc presses
@@ -31,7 +32,7 @@ const box = (P, sel) => P.page.evaluate((s) => { const el = document.querySelect
 const card = (P) => P.page.evaluate(() => {
   const el = document.querySelector('[data-menus3-card]');
   if (!el) return null;
-  const c = el.querySelector('.m3-card');
+  const c = el.querySelector('.m3-ask');
   const r = c.getBoundingClientRect();
   const t = el.querySelector('[data-menus3-card-title]');
   const ans = Array.from(el.querySelectorAll('[data-menus3-card-answer]')).map((b) => { const q = b.getBoundingClientRect(); return { id: b.getAttribute('data-menus3-card-answer'), t: b.textContent.trim(), x: Math.round(q.left), y: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height) }; });
@@ -80,12 +81,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('upright: the invite is the one Card, in today\'s words', got && !!c && c.title === 'Party Invite' && /Carda invites you/.test(c.text), c);
     rec.ok('upright: the Card in the middle of the screen, at most 330 wide', centred(c) && c.w <= 330, c);
     rec.ok('upright: its two answers on one row, Decline then Join, each 44+', twoInRow(c) && c.ans[0].t === 'Decline' && c.ans[1].t === 'Join', c && c.ans);
-    rec.ok('upright: today\'s hook still finds it (data-party-invite)', !!(await box(B, '[data-party-invite] .m3-card')), null);
+    rec.ok('upright: today\'s hook still finds it (data-party-invite)', !!(await box(B, '[data-party-invite] .m3-ask')), null);
     await shot(B, 'upright-invite');
-    /* the dim is inert: a tap near the top of the screen answers nothing */
-    await B.page.touchscreen.tap(20, 60);
-    await B.page.waitForTimeout(700);
-    rec.ok('upright: a tap on the dim answers nothing', !!(await card(B)) && (await partyOf(A)) === 0, null);
+    /* v2.3.6871: the party invite floats with no dim (today's blocked nothing): the world under it takes taps */
+    const light = await B.page.evaluate(() => { const el = document.querySelector('[data-menus3-card]'); return !!el && el.classList.contains('is-light') && getComputedStyle(el).pointerEvents === 'none'; });
+    rec.ok('upright: the party invite has no dim; the world plays on under it', light, null);
     await tap(B, '[data-menus3-card-answer="yes"]', true);
     const pa = await H.waitFor(A, (S) => (S._party && S._party.state === 'open' ? S._party.members.length : 0), (n) => n === 2, { timeout: 15000, label: 'a party of two' }).catch(() => null);
     rec.ok('upright: Join sends today\'s accept: a party of two, the Card gone', pa === 2 && (await gone(B)), { pa });
@@ -96,6 +96,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     c = await card(B);
     rec.ok('upright: a challenge without a wager is the Card: "Duel Challenge", the no-wager rules, Decline / Accept', got && !!c && c.title === 'Duel Challenge' && /Carda challenges you!/.test(c.text) && /No wager/.test(c.text) && twoInRow(c) && c.ans[1].t === 'Accept', c);
     await shot(B, 'upright-duel');
+    /* a challenge waits behind the inert dim: a tap on it (the world's top middle, no control there) answers nothing */
+    await B.page.touchscreen.tap(195, 470 - 300);
+    await B.page.waitForTimeout(700);
+    const still = await card(B);
+    rec.ok('upright: a tap on the duel card\'s dim answers nothing', !!still && still.kind === 'duel.invite', still && still.kind);
     await tap(B, '[data-menus3-card-answer="no"]', true);
     const dq = await H.readState(B, (S) => !!S._duelPending || !!S._inDuel);
     rec.ok('upright: Decline: the Card goes, no duel', (await gone(B)) && !dq, { dq });
