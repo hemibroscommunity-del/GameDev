@@ -696,6 +696,17 @@ Screens: chat
 
 Sources: CLAUDE.md, docs/specs/chat-lanes.md, docs/specs/chat-moderation.md, docs/specs/chat-guard.md, docs/specs/emotes.md, docs/specs/emote-moves.md, docs/specs/dash-tabs.md, docs/FUN-SOCIAL-PLAN.md, src/ui/mobile/ChatBubble.jsx, src/ui/mobile/WorldChatFeed.jsx, src/ui/mobile/notifBus.js, src/ui/mobile/dash/NotificationsPanel.jsx, src/ui/mobile/ChatChannelChips.jsx, src/ui/mobile/modalGuardBus.js, src/ui/mobile/BottomDashboard.jsx, src/ui/mobile/dash/SettingsPanel.jsx, src/ui/panels/ChatPanel.jsx, src/ui/panels/EmotePanel.jsx, src/game/chatChannel.js, src/rendering/systems/effectsRenderer.js
 
+## The former dashboard, the default (v2.3.6920, card OG)
+Screens: former-look
+
+**What it is for:** The owner's own words decided the game's default menus on 2026-11-29 (about 12:40 to 13:10 UTC): *"I just want to restore the original dashboard (3 panel and shorter) with the navigation buttons on top."*; shown `?ui2=0&menus3=0&padskin=0&bighud=0&manual=4`, they narrowed it: *"Only revert the menu style to what you showed but keep new features like controller etc"*.
+
+**Decisions, and why:**
+- **A phone with nothing remembered plays `?ui2=0`** (`src/game/switches.js FORMER_LOOK`): the page's switches (`switches.js switchAddress`) read `ui2=0` unless the address names it or the phone chose the new frame. So: the old dashboard frame -- the nav row on top (Close, Gear, Bro, Quests, Codex, More, Ranks), Gear as three panels (the bag, one card, Equipped), the shorter band ("Tried before" under the next section). The new menus (`?menus3`) draw only inside the new frame, so they go with it.
+- **Every other new feature stays the default** (*"keep new features like controller etc"*): the controller (`?padskin`), its steel, the big sizes (`?bighud`), the rim sprint, the character HUD, the controls a phone chose (the two buttons included). Harvesting is its own change (card OG, tag 6922).
+- **Nothing of the new frame or menus is deleted.** `?ui2=1` brings them back on that phone, remembered (`bt_newlook`); `?ui2=0` forgets the choice.
+- **The phone tests** were written for the new frame, so the harness pins them to `ui2=1` in its ONE place (as `menus3=0` and `manual=0`); `mp-formerlook` plays the default (`lookDefault: true`).
+
 ## The dashboard: band, five buttons and pages
 Screens: hud-band, dash-*, more-*
 

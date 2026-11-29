@@ -176,7 +176,7 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   check('5d ?menus3=1 back', (await wanted('?menus3=1')) === true && !store.has('bt_menus3') && (await wanted('')) === true);
   delete globalThis.location;
   const h = src('tools/qa/mp/harness.mjs');
-  check('5e the harness pins the old scenarios to menus3=0', /const _oldMenus = [^;]*'menus3=0'/.test(h) && /_oldCombat, _oldMenus\]/.test(h));
+  check('5e the harness pins the old scenarios to menus3=0', /const _oldMenus = [^;]*'menus3=0'/.test(h) && /_oldCombat, _oldMenus[,\]]/.test(h)   /* v2.3.6920: + card OG's _newLook after it */);
   const w = src('src/ui/menus3/menus3Wire.js');
   const start = w.slice(w.indexOf('export function startMenus3'));
   check('5f off: startMenus3 returns before any listener or fold', start.indexOf('if (!_on) return;') > 0
