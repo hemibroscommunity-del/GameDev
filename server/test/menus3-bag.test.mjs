@@ -30,7 +30,7 @@ import { MENUS3_NAV, navStart, navTop, navCanBack, navPush, navBack, navKeep, na
 import { readFileSync } from 'node:fs';
 import { MENUS3_COUNTERS, MENUS3_RAIL, MENUS3_RAIL_KINDS, MENUS3_SLOTS, railId, railEntries, railCounts, gridCols, slotCandidates, counterActions } from '../../src/game/menus3Bag.js';
 import { menus3CamOffset, MENUS3_PANEL } from '../../src/game/menus3Panel.js';
-import { MENUS3_BUILT, menus3Route } from '../../src/game/menus3Router.js';
+import { MENUS3, MENUS3_BUILT, menus3Route } from '../../src/game/menus3Router.js';   /* v2.3.6878: + MENUS3 (Bro's four tabs) */
 import { followCamera } from '../../src/game/cameraFollow.js';
 
 let failures = 0, passes = 0;
@@ -69,7 +69,10 @@ function check(name, cond, detail) {
 
 /* ── 2. the rail ── */
 {
-  check('2a the owner\'s seven, in order', MENUS3_RAIL.join() === 'all,gear,weapons,armor,consumables,materials,pets');
+  /* v2.3.6878 (the owner, 2026-11-29: "gear isn't really a filter like the other buttons in the ribbon"):
+     Gear left the row for Bro's own tab; the row is the Bag's six filters */
+  check('2a the Bag\'s six filters, in order, Gear not one of them', MENUS3_RAIL.join() === 'all,weapons,armor,consumables,materials,pets' && MENUS3_RAIL.indexOf('gear') < 0);
+  check('2a2 a stored Gear rail (yesterday\'s) opens All', railId('gear') === 'all');
   const E = [
     { kind: 'item', key: 'wood_oak', gcat: 'wood' }, { kind: 'item', key: 'cooked_fish_cod', gcat: 'food' },
     { kind: 'stashWeapon', index: 0, gcat: 'sword' }, { kind: 'stashArmor', index: 0, gcat: 'chest' },
@@ -82,7 +85,7 @@ function check(name, cond, detail) {
   check('2e Armor only armour', railEntries(E, 'armor').length === 1 && railEntries(E, 'armor')[0].kind === 'stashArmor');
   check('2f Consumables food and potions', railEntries(E, 'consumables').map((e) => e.gcat).sort().join() === 'food,potion');
   check('2g Materials ore and wood here', railEntries(E, 'materials').map((e) => e.gcat).sort().join() === 'ore,wood');
-  check('2h Gear and Pets draw their own pages', railEntries(E, 'gear').length === 0 && railEntries(E, 'pets').length === 0);
+  check('2h Pets draws its own page; a stored Gear rail is All', railEntries(E, 'pets').length === 0 && railEntries(E, 'gear').length === E.length);
   check('2i no kind is under two filters', (() => { const seen = new Set(); for (const k of Object.keys(MENUS3_RAIL_KINDS)) for (const g of MENUS3_RAIL_KINDS[k]) { if (seen.has(g)) return false; seen.add(g); } return true; })());
   const c = railCounts(E, 3, 140, 2);
   check('2j the counts are the game\'s: All its length, Weapons the weapon bag against its cap', c.all === E.length && c.weapons === 3 && c.weaponsMax === 140 && c.pets === 2);
@@ -92,9 +95,11 @@ function check(name, cond, detail) {
 
 /* ── 3. the grid ── */
 {
-  check('3a four across upright', gridCols(390) === 4 && gridCols(375) === 4 && gridCols(320) === 4);
-  check('3b never fewer than four', gridCols(0) === 4 && gridCols(200) === 4);
-  check('3c a computer\'s wide drawer more whole tiles', gridCols(1440 * 0.4) === 5 && gridCols(1920 * 0.4) >= 7);
+  /* v2.3.6878 (the owner on their 430 px iPhone, 2026-11-29: "A lot of descriptions get cut off and
+     thumbnail image a bit small"): three across upright, on every phone the game plays upright */
+  check('3a three across upright (the owner\'s 430, a 390, a 375, a 320)', [430, 414, 393, 390, 375, 320].every((w) => gridCols(w) === 3));
+  check('3b never fewer than three', gridCols(0) === 3 && gridCols(200) === 3);
+  check('3c a computer\'s wide drawer more whole tiles', gridCols(1440 * 0.4) === 4 && gridCols(1920 * 0.4) >= 6);
 }
 
 /* ── 4. gear ── */
@@ -140,7 +145,10 @@ function check(name, cond, detail) {
   check('7b the Bro button opens the panel on the Bag, always', r.road === 'panel' && r.section === 'bag' && r.menu === 'bro');
   /* v2.3.6862 (card MN step 5): Power is built now (menus3-power.test 7); v2.3.6865 (step 6): and
      Skills (menus3-skills.test 5): all three of Bro's sections are the panel's */
-  check('7c Bro\'s three are built', ['bag', 'power', 'skills'].every((s) => MENUS3_BUILT.includes(s)));
+  check('7c Bro\'s four are built', ['bag', 'gear', 'power', 'skills'].every((s) => MENUS3_BUILT.includes(s)));
+  /* v2.3.6878: Bro's tabs are Bag | Gear | Power | Skills (Gear its own tab, beside the Bag) */
+  check('7d Bro\'s tabs: Bag, Gear, Power, Skills', MENUS3.bro.join() === 'bag,gear,power,skills');
+  check('7e the Bro button still opens the Bag, never Gear', menus3Route('dock.bro', { built: MENUS3_BUILT }).section === 'bag');
 }
 
 console.log(`menus3-bag: ${passes} passed, ${failures} failed`);

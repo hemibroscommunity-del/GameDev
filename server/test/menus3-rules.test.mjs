@@ -67,8 +67,8 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
 /* ── 2. the router ── */
 {
-  check('2a three menus of three', MENUS3_DOCK.length === 3 && MENUS3_DOCK.every((m) => MENUS3[m].length === 3));
-  check('2b nine distinct sections', new Set([].concat(MENUS3.bro, MENUS3.world, MENUS3.people)).size === 9);
+  check('2a three menus: Bro four (v2.3.6878: Gear its own tab), World and People three', MENUS3_DOCK.length === 3 && MENUS3.bro.length === 4 && MENUS3.world.length === 3 && MENUS3.people.length === 3);
+  check('2b ten distinct sections (v2.3.6878: + Bro\'s Gear tab)', new Set([].concat(MENUS3.bro, MENUS3.world, MENUS3.people)).size === 10);
   const first = { 'dock.bro': 'bag', 'dock.world': 'quests', 'dock.people': 'roster' };
   for (const e of Object.keys(first)) {
     const r = menus3Route(e);

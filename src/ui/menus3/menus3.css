@@ -16,6 +16,25 @@
 .m3-tile { min-width: 0; min-height: 66px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .m3-tile-art { width: 40px; height: 40px; display: block; pointer-events: none; }
 .m3-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+/* v2.3.6878 (the owner on their iPhone, 2026-11-29: "A lot of descriptions get cut off and thumbnail
+   image a bit small"): three across (menus3Bag.js gridCols), the picture 48 straight on the tile (the
+   kit's socket, BagTile's u2-slot, loses its dark well and edge here: a rare or better piece edges the
+   TILE in its grade instead), crisp; the name on up to two lines; the count in the tile's corner.  The
+   kit's control is one row tall (its fixed height): the tile grows with its two lines. */
+.m3-body .u2-ctl.m3-tile { height: auto; white-space: normal; position: relative; justify-content: flex-start; gap: 3px; padding: 6px 4px 6px; min-height: 92px; }
+.m3-tile .m3-tile-art { width: 48px; height: 48px; flex: none; }
+.ui2 .m3-tile .m3-tile-art .u2-slot { background: none; border-color: transparent; box-shadow: none; }
+.m3-tile .m3-tile-art img { width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+.m3-tile .m3-tile-art .bt-item-qty { display: none; }
+.m3-tile .m3-tile-name { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  font-size: 11.5px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.m3-tile-count { position: absolute; top: 3px; right: 4px; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: rgba(8, 17, 22, .9); border: 1px solid var(--ui2-line, #4B6275); color: var(--ui2-text-ivory, #F1F0E9);
+  font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ui2 .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='rare']) { border-color: var(--ui2-grade-rare, #5B99DE); }
+.ui2 .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='elite']) { border-color: var(--ui2-grade-elite, #E8893A); }
+.ui2 .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='godly']) { border-color: var(--ui2-text-gold, #EAC474); }
+.m3-railnote { margin: -2px 2px 6px; font-size: 11.5px; color: var(--ui2-text-muted, #BCC8CC); opacity: .85; }
 .m3-geargrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .m3-slot { min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; text-align: left; }
 .m3-slot-art { flex: none; pointer-events: none; }
@@ -47,6 +66,40 @@
 .m3-cmp { display: flex; flex-direction: column; gap: 2px; }
 /* the wireframe's tiles and rows are squared (7 px corners), the kit's control a pill: the shape only */
 .m3-body :is(.m3-tile, .m3-slot, .m3-row, .m3-counter, .m3-door, .m3-petrow) { border-radius: 8px; }
+/* ═══ v2.3.6878: THREE TIERS THAT LOOK DIFFERENT (the owner, 2026-11-29: "it's difficult to tell what
+   submenu you're looking at unless you look from top of dashboard down") -- for every section ═══
+   (a) the DOCK (Menus3Dock.jsx): a solid dark bar, the open menu lit by a gold bar on its top and a
+       warm fill (more than the kit's thin underline);
+   (b) the SECTION TABS (Menus3Panel.jsx): tabs standing on a darker header strip, the chosen one a
+       FILLED gold tab with dark words, its foot on the strip's gold line;
+   (c) the FILTER rows (every .m3-rail: the Bag's, the Codex's shelves, Quests', Feats', Ranks',
+       Roster's, Chat's, Settings'): flat words, no face, the chosen one underlined with a low warm tag
+       (34 tall to the eye, 44 to the finger); a row that scrolls fades at its right edge.
+   The Today strip's chips (Quests, .m3-chip) are places with a dot, not a filter: they keep their face. */
+.m3-dockbar { background: #0B141B; border: 1px solid rgba(0, 0, 0, .6); border-top-color: rgba(234, 196, 116, .35); border-radius: 10px; padding: 3px; }
+.ui2 .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] { color: #141D22; border-color: var(--ui2-text-gold, #EAC474);
+  background: linear-gradient(180deg, #F0CF86, #D9A955); box-shadow: inset 0 3px 0 #FFF1C7, 0 0 8px rgba(234, 196, 116, .45); }
+.ui2 .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] .u2-tile-label { color: #141D22; text-decoration: none; }
+.ui2 .m3-head { background: #0E1A23; border-bottom: 2px solid var(--ui2-text-gold, #EAC474); }
+.ui2 .m3-head .m3-title, .ui2 .m3-head [data-menus3-back] { align-self: center; margin-bottom: 2px; }
+.ui2 .m3-head [data-menus3-x] { margin-bottom: 2px; }
+.ui2 .m3-head .u2-raised.u2-ctl.m3-tab { border-radius: 9px 9px 0 0; border: 1px solid rgba(150, 195, 230, .16); border-bottom: none; box-shadow: none; transform: none;
+  background: rgba(255, 255, 255, .05); color: var(--ui2-text-muted, #BCC8CC); font-weight: 700; }
+.ui2 .m3-head .u2-raised.u2-ctl.m3-tab::before { display: none; }
+.ui2 .m3-head .u2-raised.u2-ctl.m3-tab[aria-pressed='true'] { background: linear-gradient(180deg, #F0CF86, var(--ui2-text-gold, #EAC474)); border-color: var(--ui2-text-gold, #EAC474);
+  color: #141D22; text-decoration: none; }
+.ui2 .m3-head .m3-tab[aria-pressed='true'] .m3-dot { background: #141D22; }
+.m3-body .m3-rail:not(:has(> .m3-chip)) { position: relative; gap: 2px; padding: 0; margin-bottom: 6px; border-bottom: 1px solid rgba(150, 195, 230, .14); }
+.m3-body .m3-rail:not(:has(> .m3-chip))::after { content: ''; flex: 0 0 24px; align-self: stretch; position: sticky; right: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(20, 35, 47, 0), var(--ui2-page, #14232F) 80%); }
+.ui2 .m3-body .m3-rail > .u2-raised.u2-ctl.m3-pill:not(.m3-chip) { min-height: 44px; height: 44px; padding: 0 10px; border: none; border-radius: 0; transform: none;
+  background: none; box-shadow: none; color: var(--ui2-text-muted, #BCC8CC); font-size: 14px; font-weight: 700; }
+.ui2 .m3-body .m3-rail > .u2-raised.u2-ctl.m3-pill:not(.m3-chip)::before { display: none; }
+.ui2 .m3-body .m3-rail > .u2-raised.u2-ctl.m3-pill:not(.m3-chip):is([aria-selected='true'], [aria-pressed='true'], .is-selected) {
+  color: var(--ui2-text-gold, #EAC474); text-decoration: none;
+  background: linear-gradient(rgba(234, 196, 116, .14), rgba(234, 196, 116, .14)) center / 100% 34px no-repeat;
+  box-shadow: inset 0 -3px 0 var(--ui2-text-gold, #EAC474); }
+.ui2 .m3-body .m3-rail > .u2-raised.u2-ctl.m3-pill.is-small:not(.m3-chip) { font-size: 12.5px; }
 /* v2.3.6863 (card MN step 7): World · Quests -- the Today strip's places (the rail's pills, a lit one
    with its dot), their words under them, the rows with a Map beside (44 x 64: the wireframe's 39-wide
    "Go" mended), a quest's links as rows; today's quest page drawn as it is (questsUi2.css) */

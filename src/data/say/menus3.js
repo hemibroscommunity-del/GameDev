@@ -4,12 +4,13 @@ export const SAY = Object.freeze({
   'menus3.bro': 'Bro',
   'menus3.world': 'World',
   'menus3.people': 'People',
-  'menus3.broAria': 'Bro: your bag, power and skills',
+  'menus3.broAria': 'Bro: your bag, gear, power and skills',   /* v2.3.6878: + Gear, Bro's own tab */
   'menus3.worldAria': 'World: quests, codex and feats',
   'menus3.peopleAria': 'People: your party, friends, chat and ranks',
   'menus3.settings': 'Settings',
   'menus3.close': 'Close',
   'menus3.bag': 'Bag',
+  'menus3.gear': 'Gear',   /* v2.3.6878: Bro's tab (was the Bag's rail's "Gear (9)") */
   'menus3.power': 'Power',
   'menus3.skills': 'Skills',
   'menus3.quests': 'Quests',
@@ -20,13 +21,16 @@ export const SAY = Object.freeze({
   'menus3.ranks': 'Ranks',
   /* v2.3.6861 (card MN step 4): Bro · Bag, its Item, slot and pet pages */
   'menus3.back': 'Back',
-  'menus3.railAll': 'All ({n})',
-  'menus3.railGear': 'Gear (9)',
-  'menus3.railWeapons': 'Weapons ({n}/{max})',
+  /* v2.3.6878 (the owner's look, 2026-11-29): short labels, no count in a filter; the count said
+     ONCE, quietly, under the row where it is true (railNote*) */
+  'menus3.railAll': 'All',
+  'menus3.railWeapons': 'Weapons',
   'menus3.railArmor': 'Armor',
-  'menus3.railConsumables': 'Consumables',
-  'menus3.railMaterials': 'Materials',
-  'menus3.railPets': 'Pets ({n})',
+  'menus3.railConsumables': 'Use',
+  'menus3.railMaterials': 'Mats',
+  'menus3.railPets': 'Pets',
+  'menus3.railNoteAll': '{n} in your bag',
+  'menus3.railNoteWeapons': 'Weapon bag {n} / {max}',
   'menus3.railAria': 'Show',
   'menus3.emptyAll': 'Your bag is empty.',
   'menus3.emptyRail': 'Nothing here yet.',
