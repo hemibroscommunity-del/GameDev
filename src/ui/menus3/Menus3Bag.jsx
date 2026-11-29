@@ -23,7 +23,15 @@
  * greyed with where (menus3Bag.js counterActions).
  *
  * The pictures are the game's own item art, the same files today's Gear
- * draws (BagTile); the pets' the sheet the loading screen fetched. */
+ * draws (BagTile); the pets' the sheet the loading screen fetched.
+ *
+ * v2.3.6878 (the owner on their iPhone, 2026-11-29: "A lot of descriptions
+ * get cut off and thumbnail image a bit small and gear isn't really a filter
+ * like the other buttons in the ribbon"): the grid three across, a tile's
+ * picture straight on the tile at 48 (no dark box round it), its name on two
+ * lines and its count in the tile's top-right corner; Gear is Bro's own tab
+ * (the panel's section 'gear' draws GearTab here); the filter row short words
+ * with the count said once under it, where it is true. */
 import React from 'react';
 import { Ui2Slot, Ui2Group, Ui2Value, Ui2Action, Ui2Comparison, ui2RootClass } from '@/ui/kit/index.js';
 import { getBagEntries } from '@/ui/mobile/dash/bagModel.js';
@@ -90,17 +98,23 @@ function findEntry(entries, arg) {
   return null;
 }
 
-/* the words of a rail place */
-function railWord(id, c) {
+/* the words of a rail place: short, no count (v2.3.6878: "Weapons (3/140)" cut the row off) */
+function railWord(id) {
   switch (id) {
-    case 'all': return say(SAY, 'menus3.railAll', { n: c.all });
-    case 'gear': return say(SAY, 'menus3.railGear');
-    case 'weapons': return say(SAY, 'menus3.railWeapons', { n: c.weapons, max: c.weaponsMax });
+    case 'all': return say(SAY, 'menus3.railAll');
+    case 'weapons': return say(SAY, 'menus3.railWeapons');
     case 'armor': return say(SAY, 'menus3.railArmor');
     case 'consumables': return say(SAY, 'menus3.railConsumables');
     case 'materials': return say(SAY, 'menus3.railMaterials');
-    default: return say(SAY, 'menus3.railPets', { n: c.pets });
+    default: return say(SAY, 'menus3.railPets');
   }
+}
+/* v2.3.6878: the count said ONCE, quietly, under the row where it is true: All the bag's count (the bag
+   has no cap: no total is made up), Weapons the weapon bag against the worker's cap; none elsewhere */
+function railNote(id, c) {
+  if (id === 'all') return say(SAY, 'menus3.railNoteAll', { n: c.all });
+  if (id === 'weapons') return say(SAY, 'menus3.railNoteWeapons', { n: c.weapons, max: c.weaponsMax });
+  return '';
 }
 
 const COUNTER_WORD = {
@@ -108,14 +122,20 @@ const COUNTER_WORD = {
   setGem: () => say(SAY, 'menus3.counterSetGem'), harden: () => say(SAY, 'menus3.counterHarden'), bank: () => say(SAY, 'menus3.counterBank'),
 };
 
-/* ── a tile: the game's own picture (BagTile), its name under it ── */
+/* ── a tile: the game's own picture (BagTile), its name under it ──
+   v2.3.6878: the picture at 48 straight on the tile (menus3.css takes the socket's dark box off; a
+   rare or better piece edges the TILE in its grade), the name on up to two lines, the count pinned
+   to the tile's top-right corner (BagTile's own badge, over the picture, hidden here) */
+const TILE_ART = 48;
 function Tile({ e, onOpen }) {
   const name = nameOf(e);
+  const n = Math.max(0, Math.floor(Number(e.count) || 0));
   return (
     <button type="button" className="u2-raised u2-ctl m3-tile" data-m3-tile={entryArg(e)} data-m3-kind={e.gcat || ''}
-      aria-label={name} onClick={() => onOpen(e)}>
-      <span className="m3-tile-art" aria-hidden="true"><BagTile kit entry={e} selected={false} style={{ width: 40, height: 40 }} /></span>
-      <span className="m3-tile-name">{name}</span>
+      aria-label={n > 1 ? name + ', ' + n : name} onClick={() => onOpen(e)}>
+      <span className="m3-tile-art" aria-hidden="true"><BagTile kit entry={e} selected={false} style={{ width: TILE_ART, height: TILE_ART }} /></span>
+      <span className="m3-tile-name" data-m3-tile-name="">{name}</span>
+      {n > 1 ? <span className="m3-tile-count" data-m3-count={n} aria-hidden="true">{n}</span> : null}
     </button>
   );
 }
@@ -146,7 +166,7 @@ function GearTab({ R, S, open }) {
         })}
       </div>
       <button type="button" className="u2-raised u2-ctl m3-petrow" data-m3-petrow={pet ? String(pet.id) : ''}
-        onClick={() => { if (pet && pet.id != null && petbookOn(S)) open('pet', String(pet.id)); else open('pets'); }}>
+        onClick={() => { if (pet && pet.id != null && petbookOn(S)) open('pet', String(pet.id)); else menus3Bus.open('bro', 'bag', 'pets'); }}>
         <span className="m3-petrow-art" aria-hidden="true">{pet ? <PetPortrait pet={pet} size={30} /> : null}</span>
         <span>{say(SAY, 'menus3.activePet')} · {pet ? worldSafeText(petDisplayName(pet)) : say(SAY, 'menus3.noPet')}</span>
       </button>
@@ -165,7 +185,7 @@ function PetsRail({ S, open }) {
     <div data-m3-pets={list.length}>
       {!live ? <p className="m3-line">{say(SAY, 'menus3.petsOff')}</p> : null}
       {live && !list.length ? <p className="m3-line" data-m3-empty="">{say(SAY_P, 'pets.emptyHow', { trap: say(SAY_P, 'pets.trapButton') })}</p> : null}
-      <div className="m3-grid" style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 4), minmax(0, 1fr))' }}>
+      <div className="m3-grid" style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 3), minmax(0, 1fr))' }}>
         {list.map((p) => (
           <button key={String(p.id)} type="button" className={'u2-raised u2-ctl m3-tile' + (out && out.id === p.id ? ' is-selected' : '')}
             data-m3-pet={String(p.id)} onClick={() => open('pet', String(p.id))}>
@@ -199,21 +219,22 @@ function BagRoot({ R, S, top, open }) {
     if (x > 0) beforeDraw(() => { const el = railRef.current; if (el) el.scrollLeft = x; });
   }, []);
   const pick = (id) => { menus3Bus.keep({ rail: id, scroll: 0 }); menus3Bus.bump(); };
-  const shown = rail === 'gear' || rail === 'pets' ? null : railEntries(entries, rail);
+  const shown = rail === 'pets' ? null : railEntries(entries, rail);
+  const note = railNote(rail, counts);
   return (
     <div data-m3-bag={rail}>
       <div className="m3-rail" ref={railRef} role="tablist" aria-label={say(SAY, 'menus3.railAria')}
         onScroll={() => keepRailX(railRef)}>
         {MENUS3_RAIL.map((id) => (
           <button key={id} type="button" role="tab" aria-selected={id === rail} className={'u2-raised u2-ctl m3-pill' + (id === rail ? ' is-selected' : '')}
-            data-m3-rail={id} onClick={() => pick(id)}>{railWord(id, counts)}</button>
+            data-m3-rail={id} onClick={() => pick(id)}>{railWord(id)}</button>
         ))}
       </div>
-      {rail === 'gear' ? <GearTab R={R} S={S} open={open} /> : null}
+      {note ? <p className="m3-railnote" data-m3-railnote={rail}>{note}</p> : null}
       {rail === 'pets' ? <PetsRail S={S} open={open} /> : null}
       {shown ? (
         shown.length ? (
-          <div className="m3-grid" data-m3-grid={shown.length} style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 4), minmax(0, 1fr))' }}>
+          <div className="m3-grid" data-m3-grid={shown.length} style={{ gridTemplateColumns: 'repeat(var(--m3-cols, 3), minmax(0, 1fr))' }}>
             {shown.map((e) => <Tile key={entryArg(e)} e={e} onOpen={(x) => open('item', entryArg(x))} />)}
           </div>
         ) : <p className="m3-line" data-m3-empty="">{say(SAY, rail === 'all' ? 'menus3.emptyAll' : 'menus3.emptyRail')}</p>
@@ -376,6 +397,7 @@ export function Menus3Bag({ R, getS, top }) {
   if (top.page === 'item') body = <ItemPage3 R={R} arg={top.arg} />;
   else if (top.page === 'slot') body = <SlotPage R={R} slot={top.arg} open={open} />;
   else if (top.page === 'pet') body = <div className="m3-petpage" data-m3-petpage={top.arg}><PetOne getS={getS} id={top.arg} /></div>;
+  else if (top.section === 'gear') body = <GearTab R={R} S={S} open={open} />;   /* v2.3.6878: Bro's Gear tab */
   else body = <BagRoot R={R} S={S} top={top} open={open} />;
   return <div className="m3-bag" style={style} data-m3-page={top.page}>{body}</div>;
 }

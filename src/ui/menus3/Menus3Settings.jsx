@@ -176,7 +176,7 @@ function Account() {
   if (restart.showing) return <div className="m3-set-restart" data-m3-set="restartScreen"><RestartScreen r={restart} /></div>;
   return (
     <>
-      <div className="m3-set-account" data-m3-set="account"><AccountPanel /></div>
+      <div className="m3-set-account" data-m3-set="account"><AccountPanel alwaysLogout /></div>   {/* v2.3.6878: a true Log out, never Switch Bro (menus3Settings.js accountDoorKind) */}
       <Row name={say(SAY, 'menus3Settings.restart')} sub={say(SAY, 'menus3Settings.restartSub')} hook="restart">
         <Go word={say(SAY, 'menus3Settings.restartGo')} hook="restart" danger onTap={() => restart.setResetStage('confirm')} />
       </Row>

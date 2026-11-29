@@ -96,7 +96,8 @@ async function panelCheck(P, rec, who, shape, vw, vh, touch) {
   }
   const tabs = await boxes(P, '[data-menus3-tab]');
   const x = await box(P, '[data-menus3-x]');
-  rec.ok(`${who}: the panel's three sections and its X, each 44+`, tabs.length === 3 && !!x && x.w >= 44 && x.h >= 44, { tabs: tabs.length, x });
+  /* v2.3.6878 (the owner's look, 2026-11-29): Bro's four (Bag, Gear, Power, Skills), each 44+ */
+  rec.ok(`${who}: Bro's four sections and its X, each 44+`, tabs.length === 4 && tabs.every((t) => t.w >= 44 && t.h >= 44) && !!x && x.w >= 44 && x.h >= 44, { tabs, x });
   await shot(P, who + '-panel');
   if (touch) await press(P, '[data-menus3-x]', true);
   else { await P.page.keyboard.press('Escape'); await P.page.waitForTimeout(400); }

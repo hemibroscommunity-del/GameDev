@@ -117,7 +117,7 @@ const R = {
 /* ── 5. the road ── */
 {
   check('5a Skills is built', MENUS3_BUILT.includes('skills'));
-  check('5b Bro\'s three are the panel\'s', MENUS3.bro.every((s) => MENUS3_BUILT.includes(s)));
+  check('5b Bro\'s sections are all the panel\'s', MENUS3.bro.every((s) => MENUS3_BUILT.includes(s)));
   const r = menus3Route('dock.bro', { built: MENUS3_BUILT });
   check('5c Bro still opens on the Bag (the owner\'s rule 1)', r.road === 'panel' && r.section === 'bag');
   const h = navPush(navStart('skills'), 'skill', 'fishing', { scroll: 30 });
