@@ -28,6 +28,13 @@
  *      more across; Esc closes it; a click on the world that closes it is no
  *      swing.
  *
+ * v2.3.6878 (the owner re-decided on their iPhone, 2026-11-29): Bro's tabs
+ * Bag | Gear | Power | Skills (Gear its own tab: tapped as one); the row
+ * the Bag's six short filters, the count said once under it; the grid three
+ * across, the picture 48 with no dark box, no name cut (the bag's, and the
+ * owner's own names set into a tile), a count in its tile's corner; the three
+ * tiers (dock, tabs, filters) look different.
+ *
  * Measured from OUTSIDE the game (this test's evaluate).  Pictures
  * (deviceScaleFactor 1): tools/qa/out/menus3bag-*.png. */
 import path from 'node:path';
@@ -106,14 +113,58 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('upright: the fight controls hidden while it is open', await P.page.evaluate(() => document.documentElement.classList.contains('bt-menus3-hide-ctl')), null);
       const rail = await attrs(P, '[data-m3-rail]', 'data-m3-rail');
       const railB = await boxes(P, '[data-m3-rail]');
-      rec.ok('upright: the rail\'s seven, in order, each 44+ tall', rail.join() === 'all,gear,weapons,armor,consumables,materials,pets' && railB.every((b) => b.h >= 44), { rail, railB: railB.slice(0, 2) });
-      const allWord = await P.page.evaluate(() => (document.querySelector('[data-m3-rail="all"]') || {}).textContent || '');
+      /* v2.3.6878 (the owner's look, 2026-11-29): Gear left the row for Bro's own tab; short words, no count in a filter */
+      rec.ok('upright: the Bag\'s six filters, in order, no Gear, each 44+ tall', rail.join() === 'all,weapons,armor,consumables,materials,pets' && railB.every((b) => b.h >= 44), { rail, railB: railB.slice(0, 2) });
+      const words = await P.page.evaluate(() => Array.from(document.querySelectorAll('[data-m3-rail]')).map((el) => el.textContent.trim()));
+      rec.ok('upright: the filters\' short words, no count in one', words.join() === 'All,Weapons,Armor,Use,Mats,Pets', words);
+      const tabs = await attrs(P, '[data-menus3-tab]', 'data-menus3-tab');
+      const tabB = await boxes(P, '[data-menus3-tab]');
+      const xB = await box(P, '[data-menus3-x]');
+      rec.ok('upright: Bro\'s tabs Bag, Gear, Power, Skills and the X, each 44+ and on the screen', tabs.join() === 'bag,gear,power,skills' && tabB.length === 4 && tabB.every((b) => b.w >= 44 && b.h >= 44 && b.x >= 0 && b.x + b.w <= 390) && !!xB && xB.w >= 44 && xB.x + xB.w <= 390, { tabs, tabB, xB });
+      const note = await P.page.evaluate(() => (document.querySelector('[data-m3-railnote]') || {}).textContent || '');
       const tiles = await boxes(P, '[data-m3-tile]');
       const cnt = await P.page.evaluate(() => Number((document.querySelector('[data-m3-grid]') || {}).getAttribute && document.querySelector('[data-m3-grid]').getAttribute('data-m3-grid')));
-      rec.ok('upright: All says the bag\'s own count, no cap', /^All \(\d+\)$/.test(allWord.trim()) && allWord.includes('(' + cnt + ')'), { allWord, cnt });
+      rec.ok('upright: the bag\'s own count said once, quietly, under the row (no cap)', note.trim() === cnt + ' in your bag', { note, cnt });
       const rowY = tiles.length ? tiles[0].y : 0;
       const perRow = tiles.filter((t) => t.y === rowY).length;
-      rec.ok('upright: the grid four across, its tiles 44+', perRow === Math.min(4, tiles.length) && tiles.every((t) => t.h >= 44 && t.w >= 44), { perRow, n: tiles.length, t0: tiles[0] });
+      rec.ok('upright: the grid three across, its tiles 44+', perRow === Math.min(3, tiles.length) && tiles.every((t) => t.h >= 44 && t.w >= 44), { perRow, n: tiles.length, t0: tiles[0] });
+      /* the tile: the picture 48 straight on it (no dark well), the name on two lines, the count in its corner */
+      const look = await P.page.evaluate(() => {
+        const t = document.querySelector('[data-m3-tile]');
+        const art = t && t.querySelector('.m3-tile-art');
+        const slot = art && art.querySelector('.u2-slot');
+        const img = art && art.querySelector('img');
+        const r = art ? art.getBoundingClientRect() : null;
+        const cs = slot ? getComputedStyle(slot) : null;
+        return { w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0, bg: cs ? cs.backgroundImage : null, shadow: cs ? cs.boxShadow : null, crisp: img ? getComputedStyle(img).imageRendering : null };
+      });
+      rec.ok('upright: the picture 48 straight on the tile, no dark box, crisp', look.w >= 44 && look.w <= 52 && look.bg === 'none' && look.shadow === 'none' && /pixelated|crisp/.test(String(look.crisp)), look);
+      const counts = await P.page.evaluate(() => Array.from(document.querySelectorAll('[data-m3-count]')).map((c) => {
+        const t = c.closest('[data-m3-tile]').getBoundingClientRect(), r = c.getBoundingClientRect(), a = c.closest('[data-m3-tile]').querySelector('.m3-tile-art').getBoundingClientRect();
+        return { right: Math.round(t.right - r.right), top: Math.round(r.top - t.top), overArt: r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top };
+      }));
+      rec.ok('upright: a count sits in its tile\'s top-right corner, off the picture', counts.length > 0 && counts.every((c) => c.right <= 8 && c.top <= 8 && !c.overArt), counts.slice(0, 4));
+      const cut = await P.page.evaluate(() => Array.from(document.querySelectorAll('[data-m3-tile-name]')).filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent));
+      rec.ok('upright: no name in the bag is cut (two lines hold each)', cut.length === 0, cut);
+      /* the owner's own bag's names (their picture, 2026-11-29), set into a tile of the real page and measured */
+      const OWNER = ['Albino Minnow', 'Raw Water Gem', 'Raw Venom Gem', 'Raw Frost Gem', 'Fire Goblin Remains', 'Snowman Remains', 'Slime Remains', 'Black Steel Ore', 'Black Steel Bars', 'Black Steel Greaves', 'Woodcutting Axe', 'Mining Pickaxe', 'Test Greatsword', 'Copper Ore', 'Fishing Pole', 'Pine Staff', 'Pine Log'];
+      const ownerCut = await P.page.evaluate((names) => {
+        const el = document.querySelector('[data-m3-tile-name]');
+        if (!el) return ['(no tile)'];
+        const was = el.textContent, out = [];
+        for (const n of names) { el.textContent = n; if (el.scrollHeight > el.clientHeight + 1) out.push(n); }
+        el.textContent = was;
+        return out;
+      }, OWNER);
+      rec.ok('upright: none of the owner\'s bag\'s names is cut at 390 wide (' + OWNER.length + ' names)', ownerCut.length === 0, ownerCut);
+      /* the three tiers look different: the dock's Bro lit, the chosen tab filled, the chosen filter flat */
+      const tiers = await P.page.evaluate(() => {
+        const bg = (el) => (el ? getComputedStyle(el).backgroundImage + '|' + getComputedStyle(el).backgroundColor : null);
+        const on = document.querySelector('[data-menus3-tab="bag"]'), off = document.querySelector('[data-menus3-tab="power"]');
+        const f = document.querySelector('[data-m3-rail="all"]');
+        return { dock: !!document.querySelector('[data-menus3-dock="bro"][data-menus3-dock-on]'), tabOn: bg(on), tabOff: bg(off), tabColor: on ? getComputedStyle(on).color : null, filterBorder: f ? getComputedStyle(f).borderTopWidth : null, filterRadius: f ? getComputedStyle(f).borderTopLeftRadius : null };
+      });
+      rec.ok('upright: three tiers: the dock\'s Bro lit, the Bag tab filled (dark words), the filter flat', tiers.dock && tiers.tabOn !== tiers.tabOff && tiers.tabColor === 'rgb(20, 29, 34)' && tiers.filterBorder === '0px' && tiers.filterRadius === '0px', tiers);
       const kindsAll = await attrs(P, '[data-m3-tile]', 'data-m3-kind');
       rec.ok('upright: All holds no pet', !(await box(P, '[data-m3-grid] [data-m3-pet]')), kindsAll);
       await shot(P, 'upright-bag');
@@ -158,10 +209,24 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* Gear: nine slots and the pet row; a slot's page */
       ps = await pstate(P);
       if (ps.page !== 'root') await tap(P, '[data-menus3-back]', true);
-      await tap(P, '[data-m3-rail="gear"]', true);
+      await tap(P, '[data-menus3-tab="gear"]', true);   /* v2.3.6878: Bro's own tab (was the Bag's rail) */
+      ps = await pstate(P);
+      rec.ok('upright: the Gear tab opens Bro\'s Gear', ps.open && ps.menu === 'bro' && ps.section === 'gear' && ps.page === 'root', ps);
       const slots = await attrs(P, '[data-m3-slot]', 'data-m3-slot');
       const slotB = await boxes(P, '[data-m3-slot]');
       rec.ok('upright: Gear\'s nine slots, 44+, and the pet row', slots.join() === 'sword,bow,staff,chest,legs,cape,shield,amulet,gem' && slotB.every((b) => b.h >= 44) && !!(await box(P, '[data-m3-petrow]')), slots);
+      /* the lines each name needs, counted on an unclamped copy of the same width (the clamped box's own
+         scrollHeight reads one px over in a flex column even for "Empty") */
+      const slotCut = await P.page.evaluate(() => Array.from(document.querySelectorAll('.m3-slot-name')).filter((el) => {
+        const c = el.cloneNode(true);
+        c.style.cssText = 'display:block;-webkit-line-clamp:unset;line-clamp:none;position:absolute;visibility:hidden;white-space:normal;width:' + el.getBoundingClientRect().width + 'px';
+        el.parentNode.appendChild(c);
+        const lines = c.scrollHeight / parseFloat(getComputedStyle(el).lineHeight);
+        c.remove();
+        el.__l = { t: el.textContent, lines: Math.round(lines * 100) / 100 };
+        return lines > 2.5;   /* two lines read about 2.1 (the box rounds up a px), three about 3.1 */
+      }).map((el) => el.__l));
+      rec.ok('upright: no worn piece\'s name is cut (two lines)', slotCut.length === 0, slotCut);
       await shot(P, 'upright-gear');
       await tap(P, '[data-m3-slot="sword"]', true);
       ps = await pstate(P);
@@ -171,7 +236,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await shot(P, 'upright-slot');
       await tap(P, '[data-menus3-back]', true);
       ps = await pstate(P);
-      rec.ok('upright: Back from the slot to Gear', ps.page === 'root' && ps.rail === 'gear', ps);
+      rec.ok('upright: Back from the slot to Gear', ps.page === 'root' && ps.section === 'gear', ps);
+      await tap(P, '[data-menus3-tab="bag"]', true);
 
       /* Pets: a pet opens its page (today's, with Take out) */
       /* the rail's last place sits past the screen's edge: the rail scrolls it in, as a thumb would */
@@ -188,6 +254,33 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await tap(P, '[data-menus3-back]', true);
       } else rec.ok('upright: the seeded pet is listed', false, await rpg(P));
 
+      /* v2.3.6878 (the owner, 03:00 UTC 11-29: "Yes", Log out off the top bar into Settings): no door on the bar;
+         Settings · Account holds the game's own door (the same address, its confirm), 44+ tall */
+      ps = await pstate(P);
+      if (ps.open) await tap(P, '[data-menus3-x]', true);
+      rec.ok('upright: the top bar has no Log out under the new menus', !(await box(P, '.bt-zone-header__logout')), null);
+      /* two bros on the phone (mp-switchbro's fixture): Settings' door still logs out, never "Switch Bro" (sitting 77) */
+      await P.page.evaluate(() => { try { const now = Date.now(); localStorage.setItem('bt_chars', JSON.stringify({ v: 1, list: [0, 1].map((i) => ({ phrase: 'bl-key-' + i, id: 'bp_bl' + i, name: 'Bro' + i, level: 3, at: now - i * 1000, looked: true })) })); } catch (e) { /* the check says */ } });
+      const bros = await P.page.evaluate(() => { try { return (window.__btRoster.read() || []).length; } catch (e) { return -1; } });
+      await P.page.evaluate(() => window.__btMenus3.go('hud.gear'));
+      /* Settings is its own script, loaded when first opened: wait for its rail, then its Account page */
+      await P.page.waitForSelector('[data-m3-srail="account"]', { timeout: 15000 }).catch(() => {});
+      await tap(P, '[data-m3-srail="account"]', true);
+      await P.page.waitForSelector('[data-account-door]', { timeout: 15000 }).catch(() => {});
+      const door = await box(P, '[data-account-door]');
+      rec.ok('upright: Settings \u00b7 Account holds Log out, 44+ tall', !!door && door.h >= 44, door);
+      const doorKind = await P.page.evaluate(() => { const d = document.querySelector('[data-account-door]'); return d ? d.getAttribute('data-account-door') : null; });
+      rec.ok('upright: ...a true Log out with ' + bros + ' bros on the phone (never Switch Bro)', bros >= 2 && doorKind === 'logout', { bros, doorKind });
+      if (door) {
+        await tap(P, '[data-account-door]', true);
+        rec.ok('upright: ...and it asks first (its confirm, Log out\'s)', (await P.page.evaluate(() => { const c = document.querySelector('[data-account-confirm]'); return c ? c.getAttribute('data-account-confirm') : null; })) === 'logout', null);
+        await shot(P, 'upright-logout');
+        await P.page.evaluate(() => { const c = document.querySelector('[data-account-confirm]'); if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+        await P.page.waitForTimeout(400);
+      }
+      await tap(P, '[data-menus3-x]', true);
+      await openBag(P, true);
+
       /* the world's tap closes, swallowed: the bro does not walk */
       const at = await P.page.evaluate(() => { const x = 195, y = 200; const el = document.elementFromPoint(x, y); return { x, y, tag: el ? el.tagName : null }; });
       const p0 = await H.readState(P, (S) => ({ x: Math.round(S.player.x), y: Math.round(S.player.y), sw: S._swingCount || 0 }));
@@ -199,6 +292,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
         rec.ok('upright: a tap on the world closes the panel', !ps.open && (await P.page.evaluate(() => window.__btMenus3.why())) === 'world', ps);
         rec.ok('upright: ...and is swallowed (the bro did not move)', Math.abs(p1.x - p0.x) <= 2 && Math.abs(p1.y - p0.y) <= 2, { p0, p1 });
       } else rec.ok(`LISTED upright: the world tap not played: ${at.tag} at ${at.x},${at.y}`, true, null);
+
+      /* v2.3.6878 (the gatekeeper's sitting 77): where the gear is not drawn (the farm), the bar keeps Log out */
+      const until = async (fn, pred, ms) => { const t0 = Date.now(); let v = null; while (Date.now() - t0 < ms) { v = await fn().catch(() => null); if (v && pred(v)) return v; await P.page.waitForTimeout(400); } return null; };
+      await P.page.evaluate(() => { try { window._uiPanels.building('farm'); } catch (e) { /* the check says */ } });
+      const visit = await until(() => P.page.evaluate(() => { const b = document.querySelector('[data-farm-visit]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), (v) => !!v, 8000);
+      if (visit) await P.page.touchscreen.tap(visit.x, visit.y);
+      const onFarm = await until(() => H.readState(P, (S) => ({ zone: S.currentZone, veil: !!document.querySelector('.bt-zone-loading') })), (v) => v.zone === 'farm_home' && !v.veil, 30000);
+      await P.page.waitForTimeout(1200);
+      const farmBar = { farm: !!onFarm, gear: !!(await box(P, '[data-menus3-gear]')), logout: !!(await box(P, '.bt-zone-header__logout')) };
+      rec.ok('upright: on the farm (no gear) the top bar keeps Log out', farmBar.farm && !farmBar.gear && farmBar.logout, farmBar);
+      await shot(P, 'upright-farm');
     }
   } finally { await P.page.context().close().catch(() => {}); }
 
@@ -213,6 +317,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const disc = await Q.page.evaluate(() => { const el = document.querySelector('.bt-rjoy-zone'); if (!el) return null; const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2; const hit = document.elementFromPoint(cx, cy); return { x: Math.round(r.left), r: Math.round(r.right), vis: getComputedStyle(el).visibility, under: !!(hit && hit.closest && hit.closest('[data-menus3-panel]')), hit: hit ? (hit.getAttribute('data-joyzone') || hit.className || hit.tagName) : null }; });
       /* idle the disc is see-through and lets a tap fall to the right zone under it (TouchControls v2.3.2246): "uncovered" is no drawer over it */
       rec.ok('sideways: the attack disc stands left of the drawer, uncovered', !!disc && !!pb && disc.r <= pb.x + 2 && disc.vis !== 'hidden' && !disc.under, { disc, pb });
+      const qt = await boxes(Q, '[data-menus3-tab]');
+      rec.ok('sideways: Bro\'s four tabs fit the drawer, each 44+', qt.length === 4 && qt.every((b) => b.w >= 44 && b.h >= 44 && b.x >= pb.x - 1 && b.x + b.w <= 845), qt);
       await shot(Q, 'sideways-bag');
       await tap(Q, '[data-menus3-x]', true);
       const disc2 = await Q.page.evaluate(() => { const el = document.querySelector('.bt-rjoy-zone'); if (!el) return null; const r = el.getBoundingClientRect(); return Math.round(r.right); });
@@ -229,7 +335,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('computer: Bro opens the drawer on the Bag', ps.open && ps.section === 'bag' && !!pb, { ps, pb });
       const tiles = await boxes(D, '[data-m3-tile]');
       const perRow = tiles.length ? tiles.filter((t) => t.y === tiles[0].y).length : 0;
-      rec.ok('computer: the grid four or more across', tiles.length === 0 || perRow >= Math.min(4, tiles.length), { perRow, n: tiles.length });
+      rec.ok('computer: the grid three or more across', tiles.length === 0 || perRow >= Math.min(3, tiles.length), { perRow, n: tiles.length });
+      const dtabs = await attrs(D, '[data-menus3-tab]', 'data-menus3-tab');
+      rec.ok('computer: Bro\'s tabs Bag, Gear, Power, Skills', dtabs.join() === 'bag,gear,power,skills', dtabs);
       await shot(D, 'computer-bag');
       /* a click on the world closes it, and is no swing */
       const sw0 = await H.readState(D, (S) => ({ a: S.isSwinging ? 1 : 0, t: S.swingTimer || 0 }));

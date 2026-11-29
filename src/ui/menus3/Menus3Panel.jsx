@@ -56,7 +56,9 @@ const Menus3Ranks = lazyPanel(() => import('./Menus3Ranks.jsx'), 'Menus3Ranks');
 
 const BOX = { position: 'absolute', display: 'flex', flexDirection: 'column', pointerEvents: 'auto', touchAction: 'manipulation',
   background: 'var(--ui2-page, #193145)', borderTop: '2px solid var(--ui2-edge, #b89b63)', boxShadow: '0 -5px 16px rgba(0,0,0,.45)' };
-const HEAD = { display: 'flex', alignItems: 'center', gap: 4, minHeight: 48, padding: '2px 4px', flex: '0 0 auto', touchAction: 'manipulation' };
+/* v2.3.6878 (the owner's look, 2026-11-29): the header is a darker strip the tabs stand on (.m3-head,
+   menus3.css): the section tabs are tier two, filled when chosen, between the dock and the filter rows */
+const HEAD = { display: 'flex', alignItems: 'flex-end', gap: 4, minHeight: 48, padding: '4px 4px 0', flex: '0 0 auto', touchAction: 'manipulation' };
 const TAB = { flex: '1 1 0', minHeight: 44, minWidth: 44 };
 const BACK = { flex: '0 0 auto', minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', gap: 4, padding: '0 10px' };
 const X = { flex: '0 0 44px', width: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' };
@@ -66,7 +68,7 @@ function menuWord(m) {
   return m === 'world' ? say(SAY, 'menus3.world') : m === 'people' ? say(SAY, 'menus3.people') : say(SAY, 'menus3.bro');
 }
 const SECTION_WORD = {
-  bag: () => say(SAY, 'menus3.bag'), power: () => say(SAY, 'menus3.power'), skills: () => say(SAY, 'menus3.skills'),
+  bag: () => say(SAY, 'menus3.bag'), gear: () => say(SAY, 'menus3.gear'), power: () => say(SAY, 'menus3.power'), skills: () => say(SAY, 'menus3.skills'),
   quests: () => say(SAY, 'menus3.quests'), codex: () => say(SAY, 'menus3.codex'), feats: () => say(SAY, 'menus3.feats'),
   roster: () => say(SAY, 'menus3.roster'), chat: () => say(SAY, 'menus3.chat'), ranks: () => say(SAY, 'menus3.ranks'),
 };
@@ -169,7 +171,7 @@ export function Menus3Panel({ rpgState, stateRef }) {
   return createPortal(
     <div className="bt-menus3-layer" data-menus3-layer="">
       <section className={ui2RootClass()} style={box} data-menus3-panel={shape} data-menus3-menu={st.menu} role="dialog" aria-label={st.section === 'settings' ? say(SAY, 'menus3.settings') : st.section === 'counter' ? counterTitle(st) : menuWord(st.menu)}>
-        <div style={HEAD} data-menus3-head="">
+        <div style={HEAD} className="m3-head" data-menus3-head="">
           {deep ? (
             <>
               <button type="button" className="u2-raised u2-ctl" style={BACK} data-menus3-back=""
@@ -186,7 +188,7 @@ export function Menus3Panel({ rpgState, stateRef }) {
           ) : st.section === 'settings' ? (
             <span className="m3-title" data-menus3-title="">{say(SAY, 'menus3.settings')}</span>   /* v2.3.6869: the wireframe's header, its title and X */
           ) : sections.map((s) => (
-            <button key={s} type="button" className={'u2-raised u2-ctl' + (s === st.section ? ' is-selected' : '')} style={TAB}
+            <button key={s} type="button" className={'u2-raised u2-ctl m3-tab' + (s === st.section ? ' is-selected' : '')} style={TAB}
               data-menus3-tab={s} aria-pressed={s === st.section} {...frameTap(() => menus3Bus.section(s))}>
               {sectionWord(s)}
               {s === 'power' && powerDot(rpgState, getS()) ? <i className="m3-dot" data-menus3-dot="power" aria-hidden="true" /> : null}
@@ -204,7 +206,7 @@ export function Menus3Panel({ rpgState, stateRef }) {
           onScroll={keepScroll}>
           {/* v2.3.6867: a Codex page is the Codex's wherever it opened (a quest's link opens it on the quest's history) */}
           {body === 'codex' ? <Menus3Codex R={rpgState} getS={getS} top={top} /> : null}
-          {body === 'bag' ? <Menus3Bag R={rpgState} getS={getS} top={top} /> : null}
+          {body === 'bag' || body === 'gear' ? <Menus3Bag R={rpgState} getS={getS} top={top} /> : null}   {/* v2.3.6878: + Bro's Gear tab (the Bag's pages draw it) */}
           {body === 'power' ? <Menus3Power R={rpgState} getS={getS} top={top} root={st.nav ? st.nav[0] : null} /> : null}
           {body === 'quests' ? <Menus3Quests R={rpgState} getS={getS} top={top} /> : null}
           {body === 'skills' ? <Menus3SkillsLazy R={rpgState} getS={getS} top={top} /> : null}

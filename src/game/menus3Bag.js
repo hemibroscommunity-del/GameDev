@@ -21,6 +21,9 @@
  * Quest items and Other (a ticket, the daily chest, a tool) belong to no
  * rail of the owner's six: they are in All, as every item is.
  *
+ * v2.3.6878 (the owner re-decided on their phone, 2026-11-29): Gear is Bro's
+ * own tab, no longer the rail's second place; the grid three across upright.
+ *
  * COUNTER ACTIONS (SPEC "Counter actions"): what is done at a town counter is
  * shown on the Item page greyed, with WHERE (the card: "A counter-only action
  * is shown greyed with where to go"): selling at a shop, banking, and the
@@ -28,10 +31,15 @@
  *
  * No imports: node's suite reads this (server/test/menus3-bag.test.mjs). */
 
-export const MENUS3_RAIL = Object.freeze(['all', 'gear', 'weapons', 'armor', 'consumables', 'materials', 'pets']);
+/* v2.3.6878 (the owner's look at Bro · Bag on their iPhone, 2026-11-29: "gear isn't really a filter like
+   the other buttons in the ribbon"): Gear LEFT the filter row and is a tab of Bro (menus3Router.js MENUS3.bro:
+   Bag | Gear | Power | Skills); the row is the Bag's filters alone, said short on the page (All, Weapons,
+   Armor, Use, Mats, Pets: src/data/say/menus3.js), the kinds unchanged.  A stored or forged 'gear' rail is
+   now 'all' (railId). */
+export const MENUS3_RAIL = Object.freeze(['all', 'weapons', 'armor', 'consumables', 'materials', 'pets']);
 
-/* each rail's kinds (itemCategory.js's `gcat`); All takes every entry, Gear
-   and Pets draw their own pages */
+/* each rail's kinds (itemCategory.js's `gcat`); All takes every entry, Pets
+   draws its own page (Gear is Bro's tab since v2.3.6878) */
 export const MENUS3_RAIL_KINDS = Object.freeze({
   weapons: Object.freeze(['sword', 'bow', 'staff']),
   armor: Object.freeze(['chest', 'legs', 'cape', 'shield', 'amulet']),
@@ -50,7 +58,7 @@ export function railId(id) {
 }
 
 /** The entries a rail shows, in the bag's own order (pinned first, then the
- *  newest).  'gear' and 'pets' have pages of their own: no entry. */
+ *  newest).  'pets' has a page of its own: no entry. */
 export function railEntries(entries, rail) {
   const list = Array.isArray(entries) ? entries : [];
   const r = railId(rail);
@@ -74,10 +82,15 @@ export function railCounts(entries, weaponBag, weaponMax, pets) {
   });
 }
 
-/** The grid's columns: four upright (the wireframe), and a wide drawer (a
- *  computer's) as many whole 96 px tiles as its width holds, never fewer
- *  than four.  `w` the panel's width (px, a kept size: no measuring). */
-export const MENUS3_GRID = Object.freeze({ MIN_COLS: 4, TILE: 96, GAP: 5, PAD: 8 });
+/** The grid's columns: three upright, and a wide drawer (a computer's) as
+ *  many whole tiles as its width holds, never fewer than three.  `w` the
+ *  panel's width (px, a kept size: no measuring).
+ *  v2.3.6878 (the owner, 2026-11-29: "A lot of descriptions get cut off and
+ *  thumbnail image a bit small"): four across (96 px tiles) cut most names to
+ *  "Albino Min..." on their 430 px iPhone; three across, a tile 120 px at the
+ *  least, holds the picture at 48 and a name on two lines.  The drawer's rule
+ *  is the same in spirit: whole tiles of the new least width. */
+export const MENUS3_GRID = Object.freeze({ MIN_COLS: 3, TILE: 120, GAP: 6, PAD: 8 });
 export function gridCols(w) {
   const W = Math.max(0, Number(w) || 0);
   const g = MENUS3_GRID;

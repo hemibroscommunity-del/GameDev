@@ -1082,7 +1082,7 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6861 (card MN step 4, `?menus3`): Bro · Bag in the new panel, and its Item page */
-  { id: 'menus3-bag', group: 'Dashboard', title: 'The new menus: Bro, the Bag', about: 'The owner\'s new menus, step 4 (docs/design/menus3/): the Bro button opens the new panel on the Bag, always. The rail (All with the bag\'s count, Gear (9), Weapons with the weapon bag\'s fill, Armor, Consumables, Materials, Pets) over a grid four across, a tile its picture, name and count. Upright the panel is 48% of the screen above the dock, the fight controls hidden and the world\'s view moved up; sideways and on a computer a right drawer 40% wide with the fight controls left of it.',
+  { id: 'menus3-bag', group: 'Dashboard', title: 'The new menus: Bro, the Bag', about: 'The owner\'s new menus, step 4 (docs/design/menus3/): the Bro button opens the new panel on the Bag, always. Bro\'s tabs Bag, Gear, Power, Skills on a dark strip, the chosen one filled gold (v2.3.6878, the owner\'s look on their iPhone). The Bag\'s flat filter row (All, Weapons, Armor, Use, Mats, Pets; the bag\'s count, or the weapon bag\'s fill, said once under it) over a grid three across, a tile its picture at 48 straight on it, its name on up to two lines and its count in the corner. Upright the panel is 48% of the screen above the dock, the fight controls hidden and the world\'s view moved up; sideways and on a computer a right drawer 40% wide with the fight controls left of it.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
@@ -1090,6 +1090,24 @@ export const STATES = [
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.bro'); });
       await wait(P, 1200);
+    },
+    after: async ({ P }) => {
+      await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
+  /* v2.3.6878 (the owner's look, 2026-11-29: "gear isn't really a filter like the other buttons in the ribbon"): Bro · Gear, its own tab */
+  { id: 'menus3-gear', group: 'Dashboard', title: 'The new menus: Bro, Gear', about: 'Bro\'s Gear tab (the second of Bag, Gear, Power, Skills; it was the Bag\'s filter row\'s "Gear (9)"): the nine slots, each what is worn, and the pet out with you. A slot opens its page, what is worn and what in the bag fits, each with Equip.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 2000);
+      await evalIn(P, () => { window.__btMenus3.go('dock.bro'); });
+      await wait(P, 1000);
+      await evalIn(P, () => { const t = document.querySelector('[data-menus3-tab="gear"]'); if (t) t.click(); });
+      await wait(P, 1000);
     },
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });

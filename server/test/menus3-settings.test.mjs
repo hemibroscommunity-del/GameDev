@@ -21,7 +21,7 @@
  *      (dash/settingsParts.jsx): today's page no longer writes the sound's
  *      keys or sends the restart itself. */
 import { readFileSync } from 'node:fs';
-import { SETTINGS_RAIL, SETTINGS_ROWS, SETTINGS_TODAY, SETTINGS_PAGES, settingsRailId, settingsRows, settingsRailOf } from '../../src/game/menus3Settings.js';
+import { SETTINGS_RAIL, SETTINGS_ROWS, SETTINGS_TODAY, SETTINGS_PAGES, settingsRailId, settingsRows, settingsRailOf, logoutOnBar, accountDoorKind } from '../../src/game/menus3Settings.js';
 import { MENUS3_BUILT, menus3Route } from '../../src/game/menus3Router.js';
 import { DASH_HUBS } from '../../src/game/dashDests.js';
 
@@ -91,7 +91,20 @@ check('3d the other rails show all', settingsRows('alerts', {}).join() === 'sile
   check('5a the sound\'s keys are written in settingsParts only', /brotown_vol_music/.test(parts) && /brotown_audio_off/.test(parts) && !/brotown_vol_music|brotown_audio_off/.test(page + mine));
   check('5b the restart\'s request is settingsParts\'', /act\('character_reset'/.test(parts) && !/character_reset/.test(page + mine));
   check('5c both pages call the shared writers', /from '\.\/settingsParts\.jsx'/.test(page) && /settingsParts\.jsx'/.test(mine));
-  check('5d Account is today\'s page whole (its log out, key, login)', /<AccountPanel \/>/.test(mine) && !/loginkeys|devicelock|verify\.js/.test(mine));
+  check('5d Account is today\'s page whole (its log out, key, login)', /<AccountPanel alwaysLogout \/>/.test(mine) && !/loginkeys|devicelock|verify\.js/.test(mine));
+}
+
+/* ── 6. v2.3.6878: Log out off the top bar only where the gear is; Settings' door always Log out ── */
+{
+  check('6a the old menus: the bar keeps Log out everywhere', logoutOnBar(false, true) === true && logoutOnBar(false, false) === true);
+  check('6b the new menus in the Wheel (the gear drawn): no Log out on the bar', logoutOnBar(true, true) === false);
+  check('6c the new menus with no gear (a dungeon, the farm): the bar keeps Log out', logoutOnBar(true, false) === true);
+  check('6d Settings\' door is Log out with two bros on the phone', accountDoorKind(true, true) === 'logout' && accountDoorKind(true, false) === 'logout');
+  check('6e today\'s Account page keeps its rule (Switch Bro with several)', accountDoorKind(false, true) === 'switch' && accountDoorKind(false, false) === 'logout');
+  const zh = readFileSync(new URL('../../src/ui/mobile/ZoneHeader.jsx', import.meta.url), 'utf8');
+  check('6f the bar asks the rule with the gear\'s own test (the Wheel and its map)', /logoutOnBar\(menus3On\(\),\s*!!\(isWheelTrialZone\(S\.currentZone\) && wheelMapInfo\(\)\)\)/.test(zh));
+  const mine = readFileSync(new URL('../../src/ui/menus3/Menus3Settings.jsx', import.meta.url), 'utf8');
+  check('6g Settings asks Account for the true Log out', /<AccountPanel alwaysLogout \/>/.test(mine));
 }
 
 console.log(`menus3-settings: ${passes} passed, ${failures} failed`);
