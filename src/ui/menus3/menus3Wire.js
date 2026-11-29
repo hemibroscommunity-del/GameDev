@@ -33,6 +33,7 @@ import { navStart, navPush, navBack, navKeep, navPrune, navTop, awayStep } from 
 import { menus3CloseWhy } from '../../game/menus3Close.js';
 import { counterStation } from '../../game/menus3Counter.js';   /* v2.3.6872: the Counter (card MN step 13) */
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';
+import { shopBus } from '../mobile/shopBus.js';   /* v2.3.6874: Diego's drawer's gate (card MN step 14) */
 import { dashMinBus } from '../mobile/dashMinBus.js';
 import { bandSideways } from '../mobile/bandSideways.js';
 import { winVw, winVh } from '../mobile/playViewport.js';
@@ -462,6 +463,19 @@ export function menus3StationGate(set, caps) {
   if (typeof caps === 'function') g.caps = caps;
   return g;
 }
+
+/* ═══ v2.3.6874: DIEGO'S DRAWER OPENS HIS COUNTER (card MN step 14) ═══
+   Diego has no window id: every door of his (his tap, a quest's "shop" step)
+   calls shopBus.setOpen(true), so the gate is on the bus, once.  Under
+   ?menus3 the Counter's Trade opens in the panel and his drawer stays shut;
+   ?menus3=0 opens his drawer as it did. */
+export function menus3ShopGate() {
+  const st = counterStation('diego', _on, null);
+  if (!st) return false;
+  menus3Bus.counter(st);
+  return true;
+}
+shopBus.gate = menus3ShopGate;
 
 /** v2.3.6861 (card MN step 4): the camera's shift while the new panel is open
     upright, in the world's px for a world `H` tall (src/game/menus3Panel.js

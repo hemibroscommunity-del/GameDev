@@ -360,3 +360,29 @@ button.m3-cname { min-height: 44px; min-width: 44px; display: inline-flex; align
 .m3-dmline.is-mine > span { border-color: var(--ui2-gold, #E4BA68); }
 .m3-pill.is-small { font-size: 12px; padding: 3px 10px; }
 .m3-rstand { flex: 1 1 auto; min-height: 0; display: flex; }
+/* v2.3.6874 (card MN step 14): the Counter's Trade, Diego -- the bag as tiles four across (a tap SELECTS:
+   the card's Decided 6, no quick-tap), the chosen ones ringed in gold with the count taken, the one in the
+   picker a brighter ring, a Rare the bag's blue edge, the ones he will not buy dimmed; the foot: the count
+   and the worker's total, the picker, one commit; the review in its place for a Rare or over 1,000 gold */
+.m3-trade-batch { display: flex; justify-content: flex-end; }
+.m3-trade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.m3-trade-tile { position: relative; min-height: 64px; aspect-ratio: 1 / 1.1; padding: 4px 2px 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; border-radius: 8px; background: var(--ui2-well, #111E23);
+  border: 1px solid var(--ui2-line, #4B6275); color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.m3-trade-tile.is-rare { border: 2px solid #5B99DE; }
+.m3-trade-tile.is-chosen { box-shadow: 0 0 0 2px var(--ui2-gold, #E4BA68); background: rgba(234,198,117,.12); }
+.m3-trade-tile.is-focus { box-shadow: 0 0 0 3px #F4D58A; }
+.m3-trade-tile.is-dim { opacity: .45; cursor: default; }
+.m3-trade-pic { flex: 1 1 auto; width: 100%; display: grid; place-items: center; pointer-events: none; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-trade-pic img { width: 74%; height: auto; max-height: 100%; object-fit: contain; }
+.m3-trade-have, .m3-trade-take { position: absolute; font-style: normal; font-size: 11px; font-weight: 800; padding: 0 4px; border-radius: 6px; pointer-events: none; }
+.m3-trade-have { right: 3px; top: 3px; background: var(--ui2-page, #193145); }
+.m3-trade-take { left: 3px; top: 3px; background: var(--ui2-gold, #E4BA68); color: #172126; }
+.m3-trade-price { flex: none; height: 16px; line-height: 16px; font-size: 11px; font-weight: 700; color: var(--ui2-gold, #E7C46A); font-variant-numeric: tabular-nums; pointer-events: none; }
+.m3-trade-foot { display: flex; flex-direction: column; gap: 6px; }
+.m3-trade-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.m3-trade-sum b { color: var(--ui2-gold, #E7C46A); font-variant-numeric: tabular-nums; }
+.m3-trade-fname { flex: 1 1 auto; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3-trade-review { display: flex; flex-direction: column; gap: 4px; }
+.m3-trade-rline { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.m3-trade-rare { color: #8FC0F0; font-size: 12px; }

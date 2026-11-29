@@ -11,8 +11,9 @@
  *     which mode, and whether its Counter is built.  Step 13 builds Make for
  *     the Blacksmith (`forge`); v2.3.6873 the Woodworker (`woodwork`) and
  *     the Cookhouse (`cook`); v2.3.6877 the Gem Works (`gemcut`,
- *     `enchant`), against a worker that settles every gem ask; Trade, Keep and Play
- *     (card MN steps 14 and 15) add their rows.
+ *     `enchant`), against a worker that settles every gem ask; v2.3.6874 Trade at
+ *     Diego (`diego`, step 14: his drawer's gate, not a window id); Keep and
+ *     Play (step 15) add their rows.
  *   - THE BLACKSMITH'S TABS.  Today's six (SmithyPanel.jsx), each shown only
  *     against a worker that settles it, read off the same caps; the Amulet
  *     tab only to someone holding gold for it (forgeTabs.js).
@@ -37,6 +38,9 @@ export const COUNTER_STATIONS = Object.freeze({
   gemcut: Object.freeze({ mode: 'make', bench: 'gemworks', built: true, needs: 'gems' }),
   enchant: Object.freeze({ mode: 'make', bench: 'gemworks', built: true, needs: 'gems' }),
   cook: Object.freeze({ mode: 'make', bench: 'cookhouse', built: true }),   /* v2.3.6873: built (card MN step 13b) */
+  /* v2.3.6874: built (card MN step 14): Diego, Trade.  No window id of today's: his drawer opens
+     by shopBus.setOpen (his tap, a quest's step), gated there (menus3Wire.js menus3ShopGate) */
+  diego: Object.freeze({ mode: 'trade', bench: 'diego', built: true }),
 });
 
 /** Does today's window `id` open the Counter (under ?menus3, `on`; `caps`

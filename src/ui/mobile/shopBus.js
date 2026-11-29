@@ -58,7 +58,17 @@ export const shopBus = {
     return null;
   },
 
+  /* v2.3.6874 (card MN step 14): under ?menus3 Diego's window is the Counter's
+     Trade -- every door (his tap, a quest's "shop" step) opens his drawer
+     here, so the gate is here, once: `gate` (menus3Wire.js) answers true when
+     it opened the Counter instead, and the drawer stays shut. */
+  gate: null,
   setOpen(v) {
+    if (v && typeof this.gate === 'function') {
+      let took = false;
+      try { took = !!this.gate(); } catch (e) { took = false; }
+      if (took) { if (this.open) this.setOpen(false); return; }
+    }
     this.open = !!v;
     if (!v) { this.note = ''; this.busy = false; this.sel = null; this.quote = null; }
     emit();
@@ -90,10 +100,15 @@ export const shopBus = {
      re-ask for the bag's per-slot quotes once the bag has actually changed.
      A counter rather than a boolean: two sales in a row must be two events. */
   settled: 0,
+  /* v2.3.6874 (card MN step 14): bumped on EVERY answer to a sale or a buy,
+     a refusal too (`noteOk` false): the Counter's queue waits for the next
+     answer, never a guess at the clock */
+  answers: 0,
   setNote(text, ok) {
     this.note = text || '';
     this.noteOk = ok !== false;
     this.busy = false;
+    this.answers = (this.answers + 1) % 1000000;
     if (ok !== false) this.settled = (this.settled + 1) % 1000000;
     emit();
   },
@@ -120,8 +135,10 @@ export const shopBus = {
    * only, never a spend). */
   joins: 0,
   rejoined() {
-    if (!this.open) return;
+    /* v2.3.6874: counted with the drawer shut too -- the Counter's Trade
+       (menus3) reads it: its list asked again, its queue cut, nothing sent again */
     this.joins = (this.joins + 1) % 1000000;
+    if (!this.open) { emit(); return; }
     this.busy = false;
     this.quote = null;
     emit();

@@ -79,8 +79,10 @@ function counterTitle(st) {
   const station = !s ? '' : s.bench === 'blacksmith' ? say(SAY_SM, 'smithy.title')
     : s.bench === 'woodworker' ? say(SAY_C, 'menus3Counter.stationWoodworker')
       : s.bench === 'cookhouse' ? say(SAY_C, 'menus3Counter.stationCookhouse')
-        : s.bench === 'gemworks' ? say(SAY_C, 'menus3Counter.stationGemWorks') : '';   /* v2.3.6877 */
-  return say(SAY_C, 'menus3Counter.title', { station, mode: say(SAY_C, 'menus3Counter.make') });
+        : s.bench === 'gemworks' ? say(SAY_C, 'menus3Counter.stationGemWorks')   /* v2.3.6877 */
+          : s.bench === 'diego' ? say(SAY_C, 'menus3Counter.stationDiego') : '';   /* v2.3.6874 (card MN step 14) */
+  const mode = s && s.mode === 'trade' ? say(SAY_C, 'menus3Counter.trade') : say(SAY_C, 'menus3Counter.make');   /* v2.3.6874 */
+  return say(SAY_C, 'menus3Counter.title', { station, mode });
 }
 function CounterGold({ n }) {
   const v = Math.max(0, Math.floor(Number(n) || 0));
