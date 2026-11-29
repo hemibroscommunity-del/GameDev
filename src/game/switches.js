@@ -94,6 +94,7 @@ const FORMS = {
   'create': '1',
   'crowd': '*',
   'ctxbuttons': '0',
+  'ctxharvest': '1',
   'dashgrow': '0',
   'dbltap': '0',
   'deathbig': '*',

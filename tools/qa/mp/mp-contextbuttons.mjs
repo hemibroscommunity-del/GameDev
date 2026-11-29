@@ -24,6 +24,9 @@
  *      and its touch starts the chop;
  *   4. `&ctxbuttons=0`: no button; Attack is HARVEST's again (the skill's
  *      picture) and a press starts the chop;
+ *   4b. v2.3.6922 (card OG; the owner, 2026-11-29: "Yes to 2 button controls.
+ *      Yes harvest back to attack button"): THE DEFAULT plays 4 -- the brass
+ *      button under a node only with `?ctxharvest=1`, which 1 to 3 name;
  *   5. MODE 4 (`?manual=4`): unchanged -- no button, Attack the harvest's;
  *   6. no page errors.
  *
@@ -176,7 +179,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const errs = [];
   try {
     /* ── 1-2: upright, mode 5 ── */
-    const A = await player(browser, wsPort, webPort, 'Ctxbro', UPRIGHT, 'manual=5', errs);
+    const A = await player(browser, wsPort, webPort, 'Ctxbro', UPRIGHT, 'manual=5&ctxharvest=1', errs);
     players.push(A.P);
     rec.ok('upright: in the Wheel, mode 5 (guard)', A.ok && (await A.P.page.evaluate(() => window.__btManual && window.__btManual.mode())) === 5);
     if (A.ok) {
@@ -264,7 +267,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }
 
     /* ── 3: sideways, mode 5 ── */
-    const B = await player(browser, wsPort, webPort, 'Sidectx', SIDEWAYS, 'manual=5', errs);
+    const B = await player(browser, wsPort, webPort, 'Sidectx', SIDEWAYS, 'manual=5&ctxharvest=1', errs);
     players.push(B.P);
     if (B.ok) {
       const bt = await byTree(B.P), t = bt.t;
@@ -281,7 +284,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else rec.ok('3. sideways: in the Wheel (guard)', false);
 
     /* ── 4-5: the switch off, and mode 4 ── */
-    for (const [label, q, mode] of [['4. `&ctxbuttons=0`', 'manual=5&ctxbuttons=0', 5], ['5. mode 4', 'manual=4', 4]]) {
+    for (const [label, q, mode] of [['4. `&ctxbuttons=0`', 'manual=5&ctxbuttons=0', 5], ['4b. the default since v2.3.6922 (card OG)', 'manual=5', 5], ['5. mode 4', 'manual=4', 4]]) {
       const C = await player(browser, wsPort, webPort, mode === 4 ? 'Fourctx' : 'Offctx', UPRIGHT, q, errs);
       players.push(C.P);
       if (!C.ok) { rec.ok(`${label}: in the Wheel (guard)`, false); continue; }

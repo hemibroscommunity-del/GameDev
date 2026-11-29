@@ -65,6 +65,32 @@ export function ctxButtonsLive() {
   return twoButtonsLive() && ctxButtonsOn();
 }
 
+/* ═══ v2.3.6922: HARVEST BACK ON ATTACK IN THE TWO BUTTONS (card OG) ═══
+   The owner, 2026-11-29: "the former contextual gestures for resource
+   harvesting were better"; asked "Do you want to keep the two-button
+   controls, with only harvesting moved back onto the Attack button?": "Yes
+   to 2 button controls. Yes harvest back to attack button. Keep magic and bow
+   as joystick in place of attack button".  So in the two buttons the button
+   under a node (CHOP, MINE, FISH, COOK and the beat's word) is gone by
+   default: Attack is the harvest button again beside a node (its picture,
+   its press, the beat on it), as under `?ctxbuttons=0`.  TALK under a
+   townsperson STAYS (the owner asked for it on 2026-11-24 and has not asked
+   for it to go), so this is its own switch, not `ctxbuttons`: `?ctxharvest=1`
+   brings the button under the node back (v2.3.6550 to v2.3.6921).  The bow's
+   and the staff's stick (rangedStick.js) are untouched: a harvest needs its
+   tool in hand. */
+/** The button under a node wanted: only with `?ctxharvest=1`.  `search`
+ *  reads that address instead of the page's (the suite's). */
+export function ctxHarvestOn(search) {
+  return typeof search === 'string' ? readerFor(search).sw('ctxharvest') : sw('ctxharvest');
+}
+
+/** Is the harvest the button under the node's (and not Attack's) now: the
+ *  buttons under things live, and `?ctxharvest=1`. */
+export function ctxHarvestLive() {
+  return ctxButtonsLive() && ctxHarvestOn();
+}
+
 /** The skill a node is worked with (a campfire cooks): the four kinds
  *  Attack's press started before v2.3.6550, and null for any other. */
 export function ctxSkillOf(node, campfire) {
@@ -100,7 +126,8 @@ export function ctxExtractionNode(S, ex) {
  * The one button this frame, or null.
  *   S     the state: S.player, S.rpg.hp, S._uiBusy, S._extraction,
  *         S._btnHarvest, S._nearNode, S._campfire, S.gatherNodes, S.npcs
- *   o     { live: the switch and mode 5 (ctxButtonsLive), busy: a lock held or
+ *   o     { live: the switch and mode 5 (ctxButtonsLive), harvest: false when
+ *         Attack is the harvest button (v2.3.6922: ctxHarvestLive), busy: a lock held or
  *         a monster in the perimeter, npcsHere: townsfolk talk in this zone,
  *         shown: the controls are on screen }
  * Returns { kind, thing, word, skill }: kind 'beat' (a harvest under way),
@@ -114,6 +141,9 @@ export function ctxPick(S, o) {
   if (S.rpg && typeof S.rpg.hp === 'number' && S.rpg.hp <= 0) return null;
   const P = S.player;
   const ex = S._extraction;
+  /* v2.3.6922: `o.harvest` false (ctxHarvestLive): Attack is the harvest
+     button, so nothing stands under a node, and nothing during the work */
+  if (ex && o.harvest === false) return null;
   if (ex) {
     const n = ctxExtractionNode(S, ex);
     if (!n) return null;
@@ -121,7 +151,7 @@ export function ctxPick(S, o) {
     return { kind: 'beat', thing: n, word: word, skill: ex.skill || ctxSkillOf(n, S._campfire) };
   }
   let best = null, bestD = Infinity;
-  const sk = (S._btnHarvest && S._nearNode) ? ctxSkillOf(S._nearNode, S._campfire) : null;
+  const sk = (o.harvest !== false && S._btnHarvest && S._nearNode) ? ctxSkillOf(S._nearNode, S._campfire) : null;   /* v2.3.6922: + o.harvest */
   if (sk) {
     const n = S._nearNode;
     best = { kind: 'node', thing: n, word: sk === 'cooking' ? CTX_NODE_WORDS.campfire : CTX_NODE_WORDS[n.nodeType], skill: sk };

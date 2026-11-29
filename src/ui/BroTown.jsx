@@ -467,7 +467,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
-import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom } from '@/game/stickZones.js'; import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
+import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom } from '@/game/stickZones.js'; import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
 import { accTrack } from '@/game/accuracy.js';   /* v2.3.4545: the shot counts that ride the track */
 import { noteMade } from '@/debug/madeLog.js';   /* v2.3.4400: a job between frames says its name and its time */
@@ -6147,7 +6147,7 @@ export var BroTown = function BroTown(_ref0) {
         {
           var _lbl = rLabelRef.current, _ring = rRingRef.current;
           var _hint = rHintRef.current;   /* v2.3.2384 */
-          var _ctxOn = ctxButtonsLive(); var _ex = _ctxOn ? null : S._extraction;   /* v2.3.6550: in mode 5 the harvest is the button under the node's, and Attack wears none of it (card CT part 17) */
+          var _ctxOn = ctxButtonsLive(); var _ctxHv = ctxHarvestLive(); var _ex = _ctxHv ? null : S._extraction;   /* v2.3.6550: in mode 5 the harvest is the button under the node's, and Attack wears none of it (card CT part 17); v2.3.6922: only with ?ctxharvest=1, Attack harvests again (card OG) */
           var _cands = S._targetCands || [];
           /* Priority (control-redesign.md §5.10, revised while building):
              a resource IN REACH beats a monster merely IN THE PERIMETER --
@@ -6200,7 +6200,7 @@ export var BroTown = function BroTown(_ref0) {
             }
           }
           S._btnHarvest = !!(S._nearNode && !_lockHeld && !_monNear);
-          var _harvestCtx = S._btnHarvest && !_ctxOn;   /* v2.3.6550: today's condition stays S._btnHarvest (the button under the node reads it); Attack's look leaves it in mode 5 */
+          var _harvestCtx = S._btnHarvest && !_ctxHv;   /* v2.3.6922: _ctxHv */   /* v2.3.6550: today's condition stays S._btnHarvest (the button under the node reads it); Attack's look leaves it in mode 5 */
           /* ═══ v2.3.3105: WHEN A TAP WOULD JUMP, THE STICK SAYS SO ═══
              The owner, with their JUMP button picture: shown "on the right
              joystick" whenever a tap would jump.  Not while you harvest or
@@ -6267,7 +6267,7 @@ export var BroTown = function BroTown(_ref0) {
             var _showWant = _ex ? '1' : '0';
             if (_lbl.getAttribute('data-show') !== _showWant) _lbl.setAttribute('data-show', _showWant);
           }
-          ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false });   /* v2.3.6550: the button under the one nearest thing (game/contextButton.js; card CT part 17) */
+          ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false });   /* v2.3.6550: the button under the one nearest thing (game/contextButton.js; card CT part 17) */
           /* ═══ v2.3.2760: THE CUE -- A MINI TOOL, STILL AND FLASHING UNTIL YOU MOVE ═══
              Owner: "before the player performs the gesture the starting spot of
              the cue should be static but flash.  An effect should show you
@@ -11640,7 +11640,7 @@ export var BroTown = function BroTown(_ref0) {
          STARTS the harvest -- exactly what the old shell's tap did.
          Otherwise it is Attack. */
       var Sb = stateRef.current;
-      var _ctxPress = ctxButtonsLive();   /* v2.3.6550: mode 5's Attack never takes the harvest branch: the button under the node does (card CT part 17) */
+      var _ctxPress = ctxHarvestLive();   /* v2.3.6550: mode 5's Attack never takes the harvest branch: the button under the node does (card CT part 17); v2.3.6922: only with ?ctxharvest=1 (card OG) */
       if (Sb && Sb._extraction && !_ctxPress) { bSwipe.harvest = true; return; }
       bSwipe.harvest = false;
       if (Sb && Sb._btnHarvest && Sb._nearNode && !_ctxPress) {
