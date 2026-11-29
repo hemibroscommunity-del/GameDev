@@ -202,14 +202,34 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await D.page.waitForTimeout(600);
       st = await pstate(D);
       rec.ok('computer: Esc closes it', !st.open, st);
-      /* one menu at a time: a key that still opens today's page (K, the Codex) shuts the new panel first */
+      /* one menu at a time (O, a key that still opens today's page, is played below with B's picker) */
       await D.page.keyboard.press('KeyL');
       await D.page.waitForTimeout(600);
       await D.page.keyboard.press('KeyK');
       await D.page.waitForTimeout(800);
       st = await pstate(D);
       const band = await D.page.evaluate(() => { try { const n = window.__broDashPanelBus.nav(); return !!n.shown; } catch (e) { return null; } });
-      rec.ok('computer: K (today\'s Codex) with Skills open: the new panel shuts first, one menu at a time', !st.open && band !== false, { st, band });
+      /* v2.3.6879: since v2.3.6876 K is World · Codex IN the panel (menus3-skills 6e): the panel moves there, today's band stays shut */
+      rec.ok('computer: K with Skills open: the panel goes to World · Codex, today\'s band shut, one menu at a time', st.open && st.section === 'codex' && band === false, { st, band });
+      /* v2.3.6879 (the gatekeeper's sitting 76): B steps the panel aside for today's emote picker; O then
+         opens today's Menu; the picker's shut must NOT bring the panel back over it (two menus) */
+      await D.page.keyboard.press('Escape'); await D.page.waitForTimeout(300);
+      await D.page.keyboard.press('Escape'); await D.page.waitForTimeout(300);
+      await D.page.keyboard.press('KeyL');
+      await D.page.waitForTimeout(600);
+      await D.page.keyboard.press('KeyB');
+      await D.page.waitForTimeout(600);
+      const picker = await D.page.evaluate(() => !!document.querySelector('[data-emote-picker]'));
+      if (picker) {
+        await D.page.keyboard.press('KeyO');
+        await D.page.waitForTimeout(700);
+        const bandO = await D.page.evaluate(() => { try { return !!window.__broDashPanelBus.nav().shown; } catch (e) { return null; } });
+        await D.page.evaluate(() => { const d = document.querySelector('[data-emote-dismiss]'); if (d) d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+        await D.page.waitForTimeout(700);
+        st = await pstate(D);
+        const gone = await D.page.evaluate(() => !document.querySelector('[data-emote-picker]'));
+        rec.ok('computer: B (the picker) then O (today\'s Menu), then the picker shut: the new panel stays shut, one menu at a time', bandO !== false && gone && !st.open, { bandO, gone, st });
+      } else rec.ok('LISTED computer: no emotes in this world (B\'s picker)', true, null);
     }
   } finally { await D.page.context().close().catch(() => {}); }
 }

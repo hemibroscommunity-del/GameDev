@@ -43,7 +43,7 @@ import { emotesLive } from '@/game/emotes.js';
 import { dictationClose, dictationOwns } from '@/game/dictation.js';
 import { act } from '@/game/actions.js';
 import { deskWords } from '@/game/deskWords.js';
-import { chatTabs, chatTab, chatLines, lineDoor, lineKind, newsUnread, newsNewest, dmRows, whisperTo, MENUS3_CHAT_SENDS } from '@/game/menus3Chat.js';
+import { chatTabs, chatTabNow, chatLines, lineDoor, lineKind, newsUnread, newsNewest, dmRows, whisperTo, MENUS3_CHAT_SENDS, MENUS3_CHAT_TABS } from '@/game/menus3Chat.js';   /* v2.3.6879: + chatTabNow, the tabs' order */
 import { Ui2Action } from '@/ui/kit/Action.jsx';
 import { menus3Bus, menus3AwayChat } from './menus3Wire.js';
 import { menus3OpenPlayer } from './Menus3Roster.jsx';
@@ -265,7 +265,9 @@ function ChatRoot({ top, getS }) {
   const caps = (S && S._serverCaps) || {};
   const tabs = chatTabs({ caps, inParty: inParty(S) });
   const aimed = top && top.page === 'whisper' ? String(top.arg || '') : null;
-  const tab = chatTab(top && top.rail ? top.rail : aimed != null ? 'whispers' : 'all', tabs);
+  /* v2.3.6879: a Party tab whose party broke up stays on Party, said ended: a line typed for the party never goes to All */
+  const now = chatTabNow(top && top.rail ? top.rail : aimed != null ? 'whispers' : 'all', tabs, caps);
+  const tab = now.tab;
   const [to, setTo] = useState(() => (aimed != null ? aimed : chatChannelBus.mode() === 'whisper' ? chatChannelBus.to() : ''));
   const [drafts, setDrafts] = useState({});
   const value = drafts[tab] || '';
@@ -292,12 +294,14 @@ function ChatRoot({ top, getS }) {
       chatChannelBus.setTo(w.to);
     }
     try { sendChatMessage(S, text, { setChatLog: () => chatLogBus.bump() }); } catch (e) { return false; }
+    /* v2.3.6879: the party's road refused it in today's words ("not sent. Switched to All."): All shows, as they say */
+    if (now.ended) pick('all');
     return true;
   };
   return (
     <div className="m3-chat" data-m3-chat={tab}>
       <div className="m3-rail" role="tablist" aria-label={say(SAY, 'menus3Chat.tabsAria')}>
-        {tabs.map((t) => (
+        {(now.ended ? MENUS3_CHAT_TABS.filter((t) => t === 'party' || tabs.indexOf(t) >= 0) : tabs).map((t) => (
           <button key={t} type="button" role="tab" className={'u2-raised u2-ctl m3-pill' + (t === tab ? ' is-selected' : '')} data-m3-ctab={t}
             aria-selected={t === tab} onClick={() => pick(t)}>
             {(t === 'news' && news > 0 && tab !== 'news') || (t === 'whispers' && dms > 0 && tab !== 'whispers') ? <span className="m3-chip-dot" data-m3-ctab-dot={t} aria-hidden="true" /> : null}
@@ -312,6 +316,7 @@ function ChatRoot({ top, getS }) {
           aria-label={say(SAY, 'menus3Chat.whisperToAria')} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false"
           onChange={(e) => setTo(e.target.value)} />
       ) : null}
+      {now.ended ? <p className="m3-why" data-m3-cended="">{say(SAY, 'menus3Chat.partyEnded')}</p> : null}
       {S && !S.channel ? <p className="m3-why">{say(SAY, 'menus3Chat.offline')}</p> : null}
       {tab === 'news' ? (
         <div className="m3-cnews">
