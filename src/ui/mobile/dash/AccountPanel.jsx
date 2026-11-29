@@ -4,6 +4,7 @@ import { AccountKeyCard } from '../../account/AccountKeyCard.jsx';
 import { AccountLoginForm } from '../../account/AccountLoginForm.jsx';
 import { rosterCount } from '../../../networking/charRoster.js';   /* v2.3.4172: one bro or more, as the top bar's door asks */
 import { keptQuery } from '../../keepSwitches.js';                 /* v2.3.4172: the door's address, as GameApp's */
+import { accountDoorKind } from '../../../game/menus3Settings.js';   /* v2.3.6878 */
 import { swallowTapClick } from '../../swallowTapClick.js';
 import { SAY } from '@/data/say/accountPanel.js';   /* v2.3.6354: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
@@ -104,9 +105,12 @@ const LogoutConfirm = ({ many, onCancel }) => (
   </div>
 );
 
-export const AccountPanel = () => {
+/* v2.3.6878: `alwaysLogout` (the new menus' Settings, where it is the only door off the top bar): a true
+   Log out with today's confirm and address, never "Switch Bro" (the owner, 11-03: "logout ... not switch
+   character"); without it today's rule stands (src/game/menus3Settings.js accountDoorKind) */
+export const AccountPanel = ({ alwaysLogout = false } = {}) => {
   const [confirming, setConfirming] = useState(false);
-  const many = manyBros();
+  const many = accountDoorKind(alwaysLogout, manyBros()) === 'switch';
   return (
     <div style={panelStyle}>
       <div style={{ paddingTop: 4 }}>

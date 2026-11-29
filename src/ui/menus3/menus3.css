@@ -20,22 +20,23 @@
    image a bit small"): three across (menus3Bag.js gridCols), the picture 48 straight on the tile (the
    kit's socket, BagTile's u2-slot, loses its dark well and edge here: a rare or better piece edges the
    TILE in its grade instead), crisp; the name on up to two lines; the count in the tile's corner.  The
-   kit's control is one row tall (its fixed height): the tile grows with its two lines. */
-.m3-body .u2-ctl.m3-tile { height: auto; white-space: normal; position: relative; justify-content: flex-start; gap: 3px; padding: 6px 4px 6px; min-height: 92px; }
-.m3-tile .m3-tile-art { width: 48px; height: 48px; flex: none; }
-[data-menus3-panel] .m3-tile .m3-tile-art .u2-slot { background: none; border-color: transparent; box-shadow: none; }
+   kit's control is one row tall (its fixed height): the tile grows with its two lines.  The Bag's own
+   tiles only (.m3-bag: the Codex's monster tiles keep their look; the gatekeeper's sitting 77). */
+.m3-bag .u2-ctl.m3-tile { height: auto; white-space: normal; position: relative; justify-content: flex-start; gap: 3px; padding: 6px 4px 6px; min-height: 92px; }
+.m3-bag .m3-tile .m3-tile-art { width: 48px; height: 48px; flex: none; }
+[data-menus3-panel] .m3-bag .m3-tile .m3-tile-art .u2-slot { background: none; border-color: transparent; box-shadow: none; }
 /* BagTile's img writes `image-rendering: auto` inline: !important is the only way past it */
-.m3-tile .m3-tile-art img { width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
-.m3-tile .m3-tile-art .bt-item-qty { display: none; }
-.m3-tile .m3-tile-name { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+.m3-bag .m3-tile .m3-tile-art img { width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
+.m3-bag .m3-tile .m3-tile-art .bt-item-qty { display: none; }
+.m3-bag .m3-tile .m3-tile-name { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   font-size: 11.5px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 /* the kit's `.ui2 .u2-raised > * { position: relative }` would hold it in the column: the panel's scope wins */
-[data-menus3-panel] .m3-tile > .m3-tile-count { position: absolute; top: 3px; right: 4px; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px;
+[data-menus3-panel] .m3-bag .m3-tile > .m3-tile-count { position: absolute; top: 3px; right: 4px; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px;
   background: rgba(8, 17, 22, .9); border: 1px solid var(--ui2-line, #4B6275); color: var(--ui2-text-ivory, #F1F0E9);
   font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
-[data-menus3-panel] .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='rare']) { border-color: var(--ui2-grade-rare, #5B99DE); }
-[data-menus3-panel] .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='elite']) { border-color: var(--ui2-grade-elite, #E8893A); }
-[data-menus3-panel] .m3-body .u2-raised.m3-tile:has(.u2-slot[data-grade='godly']) { border-color: var(--ui2-text-gold, #EAC474); }
+[data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='rare']) { border-color: var(--ui2-grade-rare, #5B99DE); }
+[data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='elite']) { border-color: var(--ui2-grade-elite, #E8893A); }
+[data-menus3-panel] .m3-bag .u2-raised.m3-tile:has(.u2-slot[data-grade='godly']) { border-color: var(--ui2-text-gold, #EAC474); }
 .m3-railnote { margin: -2px 2px 6px; font-size: 11.5px; color: var(--ui2-text-muted, #BCC8CC); opacity: .85; }
 .m3-geargrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .m3-slot { min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; text-align: left; }

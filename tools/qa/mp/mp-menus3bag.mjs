@@ -259,6 +259,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       ps = await pstate(P);
       if (ps.open) await tap(P, '[data-menus3-x]', true);
       rec.ok('upright: the top bar has no Log out under the new menus', !(await box(P, '.bt-zone-header__logout')), null);
+      /* two bros on the phone (mp-switchbro's fixture): Settings' door still logs out, never "Switch Bro" (sitting 77) */
+      await P.page.evaluate(() => { try { const now = Date.now(); localStorage.setItem('bt_chars', JSON.stringify({ v: 1, list: [0, 1].map((i) => ({ phrase: 'bl-key-' + i, id: 'bp_bl' + i, name: 'Bro' + i, level: 3, at: now - i * 1000, looked: true })) })); } catch (e) { /* the check says */ } });
+      const bros = await P.page.evaluate(() => { try { return (window.__btRoster.read() || []).length; } catch (e) { return -1; } });
       await P.page.evaluate(() => window.__btMenus3.go('hud.gear'));
       /* Settings is its own script, loaded when first opened: wait for its rail, then its Account page */
       await P.page.waitForSelector('[data-m3-srail="account"]', { timeout: 15000 }).catch(() => {});
@@ -266,9 +269,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForSelector('[data-account-door]', { timeout: 15000 }).catch(() => {});
       const door = await box(P, '[data-account-door]');
       rec.ok('upright: Settings \u00b7 Account holds Log out, 44+ tall', !!door && door.h >= 44, door);
+      const doorKind = await P.page.evaluate(() => { const d = document.querySelector('[data-account-door]'); return d ? d.getAttribute('data-account-door') : null; });
+      rec.ok('upright: ...a true Log out with ' + bros + ' bros on the phone (never Switch Bro)', bros >= 2 && doorKind === 'logout', { bros, doorKind });
       if (door) {
         await tap(P, '[data-account-door]', true);
-        rec.ok('upright: ...and it asks first (its confirm)', !!(await box(P, '[data-account-confirm]')), null);
+        rec.ok('upright: ...and it asks first (its confirm, Log out\'s)', (await P.page.evaluate(() => { const c = document.querySelector('[data-account-confirm]'); return c ? c.getAttribute('data-account-confirm') : null; })) === 'logout', null);
         await shot(P, 'upright-logout');
         await P.page.evaluate(() => { const c = document.querySelector('[data-account-confirm]'); if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
         await P.page.waitForTimeout(400);
@@ -287,6 +292,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
         rec.ok('upright: a tap on the world closes the panel', !ps.open && (await P.page.evaluate(() => window.__btMenus3.why())) === 'world', ps);
         rec.ok('upright: ...and is swallowed (the bro did not move)', Math.abs(p1.x - p0.x) <= 2 && Math.abs(p1.y - p0.y) <= 2, { p0, p1 });
       } else rec.ok(`LISTED upright: the world tap not played: ${at.tag} at ${at.x},${at.y}`, true, null);
+
+      /* v2.3.6878 (the gatekeeper's sitting 77): where the gear is not drawn (the farm), the bar keeps Log out */
+      const until = async (fn, pred, ms) => { const t0 = Date.now(); let v = null; while (Date.now() - t0 < ms) { v = await fn().catch(() => null); if (v && pred(v)) return v; await P.page.waitForTimeout(400); } return null; };
+      await P.page.evaluate(() => { try { window._uiPanels.building('farm'); } catch (e) { /* the check says */ } });
+      const visit = await until(() => P.page.evaluate(() => { const b = document.querySelector('[data-farm-visit]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), (v) => !!v, 8000);
+      if (visit) await P.page.touchscreen.tap(visit.x, visit.y);
+      const onFarm = await until(() => H.readState(P, (S) => ({ zone: S.currentZone, veil: !!document.querySelector('.bt-zone-loading') })), (v) => v.zone === 'farm_home' && !v.veil, 30000);
+      await P.page.waitForTimeout(1200);
+      const farmBar = { farm: !!onFarm, gear: !!(await box(P, '[data-menus3-gear]')), logout: !!(await box(P, '.bt-zone-header__logout')) };
+      rec.ok('upright: on the farm (no gear) the top bar keeps Log out', farmBar.farm && !farmBar.gear && farmBar.logout, farmBar);
+      await shot(P, 'upright-farm');
     }
   } finally { await P.page.context().close().catch(() => {}); }
 
