@@ -490,6 +490,18 @@ function page() {
 }
 
 export function sw(name) { return page().sw(name); }
-export function swHas(name) { return page().swHas(name); }
+/* v2.3.6920 (card OG PR 1): whether the address WRITES a name is asked of the
+   address as written, never of the former look's added words (report.js
+   rampsOf sends only names the address writes itself: report.test 15.11) */
+let _raw = null;
+let _rawAt = null;
+function rawPage() {
+  const s = pageAddress();
+  if (_raw && s === _rawAt) return _raw;
+  _rawAt = s;
+  _raw = readerFor(s);
+  return _raw;
+}
+export function swHas(name) { return rawPage().swHas(name); }
 export function swValue(name) { return page().swValue(name); }
 export function thrown() { return page().thrown(); }
