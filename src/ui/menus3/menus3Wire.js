@@ -27,10 +27,11 @@
  * section opens it yet: only the QA probe (`__btMenus3.panel(menu)`) does,
  * so its shape and its closes are tested before step 4 fills it. */
 import { menus3On } from './menus3Switch.js';
-import { menus3Route, MENUS3_BUILT, MENUS3_TODAY } from '../../game/menus3Router.js';
+import { menus3Route, MENUS3_BUILT, MENUS3_TODAY, MENUS3, MENUS3_DOCK } from '../../game/menus3Router.js';   /* v2.3.6876: + a section's menu (the keys) */
 import { menus3Shape, menus3CamOffset } from '../../game/menus3Panel.js';
 import { navStart, navPush, navBack, navKeep, navPrune, navTop, awayStep } from '../../game/menus3Nav.js';   /* v2.3.6861: the one Back (card MN step 4) */
 import { menus3CloseWhy } from '../../game/menus3Close.js';
+import { counterStation } from '../../game/menus3Counter.js';   /* v2.3.6872: the Counter (card MN step 13) */
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';
 import { dashMinBus } from '../mobile/dashMinBus.js';
 import { bandSideways } from '../mobile/bandSideways.js';
@@ -85,6 +86,12 @@ export const menus3Bus = {
     if (n !== _panel.nav) { _panel = Object.freeze({ ..._panel, nav: n }); emit(); }
   },
   top() { return _panel.nav ? navTop(_panel.nav) : null; },
+  /* v2.3.6872 (card MN step 13): a town station's Counter (src/game/menus3Counter.js), no dock menu's: its title, the gold, the X */
+  counter(station) {
+    if (bandShown()) { try { dashboardPanelBus.go({ type: 'close' }); } catch (e) { /* no band */ } }
+    _panel = Object.freeze({ open: true, menu: null, section: 'counter', station, nav: navStart('counter', null) });
+    stamp(); emit();
+  },
   bump() { if (_panel.open) emit(); },
   close() { if (!_panel.open) return; _panel = SHUT; stamp(); emit(); },
   subscribe(fn) { _subs.add(fn); return () => _subs.delete(fn); },
@@ -182,13 +189,39 @@ export function menus3Go(entry, ctx) {
    too: with Power or Skills showing it goes to the Bag).  True when it went. */
 export function menus3Key(section) {
   if (!_on) return false;
-  if (section !== 'bag' && section !== 'power' && section !== 'skills') return false;
+  /* v2.3.6876 (card MN's keys): any built section of a dock menu (K the Codex, U the Ranks, C the Chat), its own menu */
+  const menu = MENUS3_DOCK.find((m) => MENUS3[m].indexOf(section) >= 0) || null;
+  if (!menu) return false;
   if (!isBuilt(section)) return false;
   if (_panel.open && _panel.section === section) { menus3Close('key'); return true; }
   _ticket = null;
+  _chatTicket = null;
   if (bandShown()) { try { dashboardPanelBus.go({ type: 'close' }); } catch (e) { /* no band */ } }
-  menus3Bus.open('bro', section);
+  menus3Bus.open(menu, section);
   return true;
+}
+
+/* ═══ v2.3.6876 (card MN's keys): C AND B UNDER ?menus3 ═══
+   C opened today's chat box: it opens People · Chat (the one chat box), C again shuts it, and the box
+   takes the typing (focused once the page is drawn: its script loads the first time).  B opened today's
+   emote picker, and still does: with the panel open it steps aside for the picker and comes back when the
+   picker shuts (the Chat smiley's way, menus3AwayChat). */
+export function menus3ChatKey() {
+  if (!_on || !menus3Key('chat')) return false;
+  if (_panel.open && _panel.section === 'chat' && typeof document !== 'undefined') {
+    let n = 0;
+    const tryFocus = () => {
+      const el = document.querySelector('[data-m3-cinput]');
+      if (el) { try { el.focus(); } catch (e) { /* no focus */ } return; }
+      if (++n < 30) setTimeout(tryFocus, 100);
+    };
+    setTimeout(tryFocus, 50);
+  }
+  return true;
+}
+export function menus3EmoteKey(open) {
+  if (!_on || !_panel.open || typeof open !== 'function') return false;
+  return menus3AwayChat(() => { open(); return true; });
 }
 
 /* ═══ v2.3.6867: M, THE MAP'S KEY (card MN step 8) ═══
@@ -402,6 +435,33 @@ export function startMenus3() {
 }
 
 export function menus3Active() { return _on; }
+/* ═══ v2.3.6872: A STATION'S DOOR OPENS ITS COUNTER (card MN step 13) ═══
+   Every bench opens by today's window setter (BroTown's setBuildingPanel:
+   its door, its keeper, the town board), so the gate is on the setter, once:
+   a window whose Counter is built (src/game/menus3Counter.js counterStation)
+   opens the Counter in the panel instead, today's window shut; every other
+   id, and everything under ?menus3=0, goes to today's setter untouched.  The
+   wrapper is kept per setter, so it is the same function every render. */
+const _gates = new WeakMap();
+/* v2.3.6877 (card MN step 13c): `caps` reads the worker's caps when a door opens (the Gem
+   Works' Counter only against a worker that settles every gem ask; counterStation) */
+export function menus3StationGate(set, caps) {
+  if (typeof set !== 'function') return set;
+  let g = _gates.get(set);
+  if (!g) {
+    g = (p) => {
+      let c = null;
+      try { c = typeof g.caps === 'function' ? g.caps() : null; } catch (e) { c = null; }
+      const st = typeof p === 'string' ? counterStation(p, _on, c) : null;
+      if (!st) { set(p); return; }
+      set(null);
+      menus3Bus.counter(st);
+    };
+    _gates.set(set, g);
+  }
+  if (typeof caps === 'function') g.caps = caps;
+  return g;
+}
 
 /** v2.3.6861 (card MN step 4): the camera's shift while the new panel is open
     upright, in the world's px for a world `H` tall (src/game/menus3Panel.js
