@@ -1123,3 +1123,57 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
 - `mp-contextbuttons` 5 ("mode 4: a press of Attack starts the chop, as
   before") is red on `main` d42e48ac (26/27): the press lands on Attack's
   disc and no chop starts in 5 s. Card CT's files (68).
+
+## The PRs of sitting 77 (card MN's Card and Trade, both HELD; the fast lane's #2459 and #2458; v2.3.6882)
+
+Read on the top model at main 26e7365e. Both listed PRs HELD for bugs in
+behaviour (the list's lines); the green plants below are each one's next
+job, held with the PR until it lands (held).
+
+- MN (#2453, the Card, 1283a461; held): sitting 76's `.m3-card` hold is
+  CURED (`.m3-ask*` only). New bugs (the hold): the party invite's
+  `data-party-invite` sits on the full-screen dim (`Menus3Card.jsx`:32), so
+  `NmlAskCard.jsx`:110 `clearOfTopCards` puts No man's land's "Attack?"
+  window off the screen's foot while an invite floats; the no-dim invite
+  wears `data-esc` and `data-enter` (`frontControl`, `deskKeys.js`:127): on
+  a computer Esc meant for a panel declines it, Enter joins the party.
+  Green: `pet-pages.test.mjs`:337 holds only the literal `'yes'` (`if (a
+  !== 'yes')`, `if ('yes' === 'yes')`); :322 follows only the name
+  `sendPetRelease` (an alias `const go = sendPetRelease`, a computed
+  `({r: sendPetRelease})['r']`); nothing guards `PetsPage.jsx`:264's
+  `menus3Active()` gate; nothing holds `DuelRequestPanel.jsx` cardArgs to
+  `duelRequest.wager` (`wager: 0` green in duel-pending and menus3-card);
+  duel-pending 2z (:122) a regex over the file (Accept and Decline's
+  onClick swapped: green). The wheel stop (`onWheel`) does nothing: the
+  canvas's own onWheel is not its React ancestor (harmless).
+- MN (#2460, Trade, bcdafe34; held): no double send, nothing sent after a
+  close, the dock or a rejoin; worn gear never in the bag; `?menus3=0`
+  Diego's drawer as it was. Bugs (the hold): a late `shop_quote` answer is
+  taken for a newer count (`Menus3Trade.jsx`:98-117, `menus3Trade.js`
+  `quoteTake`:238 matches key and mode, never qty): the total shown is the
+  old count's, the gold review skipped, the commit sells the new count
+  (`tradePlan` sends `sel.n`); a double tap on Sell opens the forced review
+  and its Confirm (:291, where Sell was, :310) takes the second tap. Minor:
+  a `shop_result` landing after a queue's 4 s silence is the next queue's
+  first answer. Green in menus3-trade (the page held by text only): go()
+  reading `q.on` not qRef; commit skipping the review after "All common";
+  a total worked out on the page; noteOk ignored; the subscriber never
+  unsubscribed; a worn guard dropped in tap(); a quick-tap sale by a
+  computed name `act(['shop', side].join('_'))` (action-door green too).
+  `sellRows` is called with no worn list (:150): the protection is never
+  exercised at Diego.
+- MN (#2459, the mends of 76; on main): all three CURED. Gaps: no phone
+  scenario plays Power's watch ending or a reconnect (`menus3-power`
+  8v-8z only); `Menus3Chat.jsx` clears the typed line on the party
+  road's refusal.
+- MN (#2458, the Bag's look, 9d1d13a5; READ BEFORE IT LANDED): a bug in
+  behaviour (the list's top): under `?menus3` the top bar's Logout is gone
+  (`ZoneHeader.jsx`:223) and Settings opens only from the gear, drawn only
+  in the Wheel (`WorldMapOverlay.jsx`:169, :239): in a dungeon or on the
+  farm no way to log out. Account's door (`AccountPanel.jsx`:46, :108-126)
+  says "Switch Bro" and opens the list of bros when a phone holds more
+  than one (the owner, 11-03: "logout ... not switch character"). Minor:
+  `menus3.css`:24-30 gives every `.m3-tile` the Bag's look (Codex's
+  monster tiles 92 tall, the portrait off centre); :98-108's flat rail
+  reaches the Counter's bench tabs and Chat's friend row; the Gear tab's
+  empty pet row goes to Pets with no Back to Gear (`Menus3Bag.jsx`:217).

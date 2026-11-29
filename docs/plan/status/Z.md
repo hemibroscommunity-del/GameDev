@@ -1,38 +1,38 @@
 card: Z
-branch: claude/plan-z-sitting-76
-prs: this PR (tag 6881, Z's fifth block 6880 to 6899), line 2 of the list
+branch: claude/plan-z-sitting-77
+prs: this PR (tag 6882, Z's fifth block 6880 to 6899), the list's one line
 state: ready
 
-## Done (sitting 76, main 1f27e819, tree 92206d9e; 11-29's first)
-- LISTED: card MN's Counter stack as ONE merge, #2456 claude/mn-gems
-  a88f9f6d (carries #2455 7ba7c4f7, #2452 685822a2 and main): tree after
-  8180940a; GitHub then shows #2452 and #2455 merged. Then this PR. No
-  merge deploys (the stack's one server/ file a suite importing src/game).
-- HELD: the Card #2453 (6c2c4322), a bug in behaviour: `menus3.css`:306
-  `.m3-card` after Power's own `.m3-card` (:102, `Menus3Power.jsx`:403):
-  under `?menus3` every Power card a bordered column. Cure: rename the
-  Card's classes. Its mend after the stack: the list (tree 4b8ba546).
-- Rehearsed gatekeeper.mjs on 4b8ba546 (the stack, the Card's mend):
-  precheck 0 FAIL 1 WARN, switches-thrown --whole, claims-gain --whole,
-  build, questline 187/187 PASS; heldsweep 5/6; the stack alone 6/6, 4/6,
-  main alone 5/6, a different job each: noise, main's own. Phone (a
-  helper): menus3card 14/14, make 23/23, benches 28/28, gems 29/29,
-  membudget 12/12 (201.9 MB; heap 42.5 of 42.5). No line raised.
-- Review (top model): no bug in money in either; MN names no dodges for
-  steps 3, 13, 13b, 13c: green plants are next jobs (debts.md 76).
-## BUGS IN BEHAVIOUR ON MAIN, mends owed (the orchestrator's)
-Sitting 75's six all CURED (#2445, #2446, #2444, #2454).
-1 MN Power: `src/game/menus3Power.js`:300-331: a point lost in the 3 s
-  wait is watched for ever: that stat's stages held, Apply sends 0 until a
-  reload, a Reset or another stat's point.
-2 MN keys: B (the picker keeps `_chatTicket`), O (`deskKeys.js`:84 leaves
-  it), the picker shut (`menus3Wire.js`:305-311): the panel reopens over
-  the band's Menu.
-3 MN Chat (minor): `Menus3Chat.jsx`:268, :289: the party breaking while
-  on Party drops the tab to All silently; the next line goes to all.
+## Done (sitting 77, main 26e7365e, tree 729a5567; 11-29's second)
+- LISTED: this PR only (documents and tag-blocks.json: card MN's second
+  block, 6900 to 6919; nextBlock 6920). Deploys nothing.
+- HELD: the Card #2453 (1283a461): sitting 76's `.m3-card` hold CURED;
+  new bug in behaviour: `data-party-invite` on the full-screen dim
+  (`Menus3Card.jsx`:32) puts No man's land's "Attack?" off the screen
+  (`NmlAskCard.jsx`:110); the no-dim invite takes Esc and Enter on a
+  computer (`deskKeys.js`:127). Its three small mends read: the wheel stop
+  harmless (does nothing), the no-dim invite as today's but for the keys,
+  duel-pending a fair rewrite (2z weak).
+- HELD: Trade #2460 (bcdafe34), two bugs in money: a late quote taken for
+  a newer count (`menus3Trade.js` `quoteTake`:238 never checks qty): the
+  total shown is not the worker's, the gold review skipped; a double tap
+  on Sell opens the review and confirms it (`Menus3Trade.jsx`:291, :310).
+  No double send, nothing after a close; worn never sellable; `=0` as it was.
+- Mends written out for the next sitting (the Card first): the Card after
+  the Bag's look: MN.md step 3 the Card's, step 4 main's (tree dad0f39c);
+  then Trade: MN.md and DECISIONS.md keep both, the Bag's 13 and 14 first,
+  Trade's "13. Protected" renumbered 15; states.mjs the Card's entry, then
+  Trade's two; systems.mjs `menus3Trade` after `menus3Card`, before
+  `menus3Chat`; SYSTEMS.md by `systems.test.mjs --write` (tree 40365518).
+  Trade alone after the Bag's look: the two decision lists only (a6f4ddfb).
+- Rehearsal of 40365518 and a helper's phone sample: see below (sent
+  after the list).
+## BUGS IN BEHAVIOUR (the fast lane)
+- #2459 (on main): sitting 76's three CURED.
+- #2458 the Bag's look (read at 9d1d13a5 BEFORE it landed): under
+  `?menus3` no Logout in a dungeon or on the farm (the gear only in the
+  Wheel, `WorldMapOverlay.jsx`:169, :239; the bar's chip gone,
+  `ZoneHeader.jsx`:223); Account's door is "Switch Bro" with several bros
+  (`AccountPanel.jsx`:46). If it lands as is: a mend owed on main.
 ## Found
-- FOR THE OWNER (the Card): today's party invite blocks nothing; the Card
-  is an inert dim at z 42 over the stick, up to 60 s.
-- The week: this session's `rate_limit_info` seven_day `allowed_warning`.
-- Helper session_01LccHammjfJEewGur5Jw9nk ran the five phone tests, then
-  sat idle on a second job sent as a message: the sample was run here.
+- Next jobs: debts.md (77).
