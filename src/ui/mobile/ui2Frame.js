@@ -11,7 +11,7 @@
  * old side column keeps its own ways.
  * v2.3.6920 (card OG PR 1; the owner, 2026-11-29: "I just want to restore the
  * original dashboard"): the page's switches read `ui2=0` unless this phone
- * chose `?ui2=1` (src/game/formerLook.js), so the frame is OFF by default and
+ * chose `?ui2=1` (src/game/switches.js FORMER_LOOK), so the frame is OFF by default and
  * `?ui2=1` brings it (and the new menus) back, remembered. */
 import { sw, swValue } from '../../game/switches.js';   /* relative: node's suites import this file */
 import { oneBandActive } from '../oneBand.js';

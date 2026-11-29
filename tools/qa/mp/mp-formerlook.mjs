@@ -3,7 +3,7 @@
  * The owner, 2026-11-29: "I just want to restore the original dashboard (3
  * panel and shorter) with the navigation buttons on top."; "Only revert the
  * menu style to what you showed but keep new features like controller etc".
- * A phone with nothing remembered plays `?ui2=0` (src/game/formerLook.js).
+ * A phone with nothing remembered plays `?ui2=0` (src/game/switches.js FORMER_LOOK).
  *
  *   1. UPRIGHT (390 x 844, touch), nothing named (`lookDefault`: the harness
  *      pins every other scenario to the new frame), a phone that remembered

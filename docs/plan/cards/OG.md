@@ -19,7 +19,7 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 ## PR 1, tag 6920, `claude/og-former-look`: THE FORMER DASHBOARD IS THE DEFAULT
 
-- [x] A phone with nothing remembered plays `?ui2=0` (`src/game/formerLook.js`; `switches.js switchAddress`); `?ui2=1` the new frame and menus, remembered (`bt_newlook`); `?ui2=0` forgets.
+- [x] A phone with nothing remembered plays `?ui2=0` (`src/game/switches.js FORMER_LOOK`; `switches.js switchAddress`); `?ui2=1` the new frame and menus, remembered (`bt_newlook`); `?ui2=0` forgets.
 - [x] Nothing of the new menus or frame deleted; padskin, bighud, rimsprint and the controls untouched.
 - [x] The phone tests pinned to the new frame in ONE place (`harness.mjs` `_newLook`; `lookDefault: true` plays the default).
 - [x] Suite `server/test/former-look.test.mjs`; phone test `mp-formerlook`; the switch table; `states.mjs` (`former-look`); UI-DESIGN-NOTES "The former dashboard, the default"; DECISIONS.md's dated line.

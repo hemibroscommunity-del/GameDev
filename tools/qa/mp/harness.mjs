@@ -636,7 +636,7 @@ export async function newPlayer(browser, { name, wsPort, webPort, guest = false,
      old menus (`menus3=0`, yesterday's game) unless it names `menus3=` itself: the ONE place they are
      pinned (card MN "The switch"); mp-menus3shell plays the new. */
   const _oldMenus = (/(?:^|&)menus3=/.test(query) || /(?:^|&)menus3=/.test(_env)) ? '' : 'menus3=0';
-  /* v2.3.6920 (card OG PR 1): the FORMER dashboard frame is the game's default now (src/game/formerLook.js;
+  /* v2.3.6920 (card OG PR 1): the FORMER dashboard frame is the game's default now (src/game/switches.js FORMER_LOOK;
      the owner, 2026-11-29: "restore the original dashboard", "Only revert the menu style"), and the
      scenarios were written for the new frame, so a scenario plays it (`ui2=1`) unless it names `ui2=`
      itself: the ONE place it is pinned; `lookDefault: true` plays the game's default (mp-formerlook). */

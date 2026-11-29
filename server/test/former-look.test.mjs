@@ -1,4 +1,4 @@
-/* ═══ v2.3.6920: THE FORMER DASHBOARD IS THE DEFAULT (card OG PR 1; src/game/formerLook.js) ═══
+/* ═══ v2.3.6920: THE FORMER DASHBOARD IS THE DEFAULT (card OG PR 1; src/game/switches.js FORMER_LOOK) ═══
  *
  * The owner, 2026-11-29: "I just want to restore the original dashboard (3
  * panel and shorter) with the navigation buttons on top."; "Only revert the
@@ -21,8 +21,7 @@
  *   4. THE HARNESS pins the scenarios to the new frame in its one place, the
  *      names this module turns. */
 import { readFileSync } from 'node:fs';
-import { FORMER_LOOK, formerAddress, newLookChosen } from '../../src/game/formerLook.js';
-import { readerFor } from '../../src/game/switches.js';
+import { FORMER_LOOK, formerAddress, newLookChosen, readerFor } from '../../src/game/switches.js';
 import { bigHudWanted } from '../../src/game/bigHud.js';
 import { manualMode } from '../../src/game/manualCombat.js';
 

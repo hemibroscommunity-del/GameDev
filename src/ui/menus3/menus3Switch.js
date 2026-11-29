@@ -10,7 +10,7 @@
  * keep their own ways and nothing here runs.  The phone tests written for the
  * old menus are pinned to `menus3=0` in ONE place (tools/qa/mp/harness.mjs).
  * v2.3.6920 (card OG PR 1): the frame is off by default now (`?ui2=1` brings
- * it: src/game/formerLook.js), so the new menus are too; this switch is
+ * it: src/game/switches.js FORMER_LOOK), so the new menus are too; this switch is
  * unchanged under it. */
 import { sw, swValue } from '../../game/switches.js';   /* relative: node's suites import this file */
 import { ui2FrameOn } from '../mobile/ui2Frame.js';
