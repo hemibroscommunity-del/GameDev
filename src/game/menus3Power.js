@@ -248,14 +248,32 @@ export function queueStep(q) {
  * q { on, items: [{ lane, stat, cat }], i, out: { lane, stat, cat, before } | null,
  *     placed, late: [{ lane, stat, before }] }; ptsOf(lane, stat) the points now. */
 export const QUEUE_LATE_MAX = 40;   /* a bound on the watches: far past any run of timeouts */
+/* v2.3.6879: THE WATCH ENDS (the gatekeeper's sitting 76 on #2445).  A point
+ * lost in the wait (a dropped line, a worker that said no) was watched FOR
+ * EVER, and the page's queue outlives the page: every later stage of that
+ * stat was held ("1 staged waiting") and Apply sent 0 until a reload.  Now a
+ * watch ends, and never by sending the point again --
+ *   QUEUE_WATCH_MS after it was SENT: past the connection's own watches on a
+ *            spend (wsClient.js SETTLE_SILENT_MS 7 s of silence after one, a
+ *            dead pipe at 15 s: either rejoins), so a point still not risen
+ *            by then on a line that did not rejoin was answered, and not with
+ *            a rise: refused.  (The worker's refusal is only the build sent
+ *            back, prog3.js _refusalEcho: no sign the page can tell apart.)
+ *   a reconnect (queueSync): state_sync's character is the worker's truth;
+ *            what had not risen in it never landed;
+ *   leaving the page (queueCut): its draft goes with it, so there is no
+ *            stage left to send twice. */
+export const QUEUE_WATCH_MS = 20000;
 const keyOf = (w) => w.lane + '|' + w.stat;
+/* a watch past its honest time (no clock given: none is, the suite's old cases) */
+const watchOver = (w, now) => Number.isFinite(now) && now - num(w.at) >= QUEUE_WATCH_MS;
 function freezeQ(o) {
-  const w = (x) => Object.freeze({ lane: x.lane, stat: x.stat, before: num(x.before) });
+  const w = (x) => Object.freeze({ lane: x.lane, stat: x.stat, before: num(x.before), at: num(x.at) });
   return Object.freeze({
     on: !!o.on,
     items: Object.freeze((Array.isArray(o.items) ? o.items : []).map((x) => Object.freeze({ lane: x.lane, stat: x.stat, cat: x.cat }))),
     i: num(o.i),
-    out: o.out ? Object.freeze({ lane: o.out.lane, stat: o.out.stat, cat: o.out.cat, before: num(o.out.before) }) : null,
+    out: o.out ? Object.freeze({ lane: o.out.lane, stat: o.out.stat, cat: o.out.cat, before: num(o.out.before), at: num(o.out.at) }) : null,
     placed: num(o.placed),
     late: Object.freeze((Array.isArray(o.late) ? o.late : []).slice(-QUEUE_LATE_MAX).map(w)),
   });
@@ -276,8 +294,9 @@ export function queueBegin(q, items) {
 
 /** The next move with nothing out: { q, step, send }.  'send': `send` is the
  *  request's payload { stat, cat } and the point is out, its stat's points now
- *  kept; 'done': the run is over; 'wait' (a point is out) and 'idle': no change. */
-export function queueSend(q, ptsOf) {
+ *  kept (and `now`, the clock it went at: its watch's time runs from it);
+ *  'done': the run is over; 'wait' (a point is out) and 'idle': no change. */
+export function queueSend(q, ptsOf, now) {
   const Q = q || queueFresh();
   if (!Q.on) return { q: Q, step: queueStep({ idle: true }), send: null };
   if (Q.out) return { q: Q, step: queueStep({ waiting: true }), send: null };
@@ -285,7 +304,7 @@ export function queueSend(q, ptsOf) {
   if (step === 'done') return { q: freezeQ({ ...Q, on: false }), step, send: null };
   const it = Q.items[Q.i];
   return {
-    q: freezeQ({ ...Q, out: { ...it, before: ptsCall(ptsOf, it) } }),
+    q: freezeQ({ ...Q, out: { ...it, before: ptsCall(ptsOf, it), at: num(now) } }),
     step, send: Object.freeze({ stat: it.stat, cat: it.cat }),
   };
 }
@@ -297,10 +316,10 @@ export function queueSend(q, ptsOf) {
  *  one stat count one rise once, the earlier first.  `landed` lists them
  *  ({ lane, stat, late }).  `step` is queueStep's for the point out ('send'
  *  the next, 'done', 'wait'), 'idle' with no run. */
-export function queueRead(q, draft, ptsOf) {
+export function queueRead(q, draft, ptsOf, now) {
   const Q = q || queueFresh();
-  const ws = Q.late.map((w) => ({ lane: w.lane, stat: w.stat, before: w.before, late: true }));
-  if (Q.out) ws.push({ lane: Q.out.lane, stat: Q.out.stat, before: Q.out.before, late: false });
+  const ws = Q.late.map((w) => ({ lane: w.lane, stat: w.stat, before: w.before, at: w.at, late: true }));
+  if (Q.out) ws.push({ lane: Q.out.lane, stat: Q.out.stat, before: Q.out.before, at: Q.out.at, late: false });
   let d = draftOf(draft);
   let cut = false, lastLanded = -1;
   const landed = [];
@@ -316,7 +335,8 @@ export function queueRead(q, draft, ptsOf) {
     } else if (now < w.before && w.late) w.gone = true;   /* a reset under it */
   }
   /* sent before one that landed and not risen: refused (the worker answers in order) */
-  const late = ws.filter((w, k) => w.late && !w.landed && !w.gone && !(k < lastLanded));
+  /* v2.3.6879: and one past its honest time: refused (QUEUE_WATCH_MS) */
+  const late = ws.filter((w, k) => w.late && !w.landed && !w.gone && !(k < lastLanded) && !watchOver(w, now));
   const outW = Q.out ? ws[ws.length - 1] : null;
   const next = { ...Q, late, placed: Q.placed + landed.length };
   let step = queueStep(Q.on ? { waiting: true } : { idle: true });
@@ -340,20 +360,45 @@ export function queueEnd(q) {
   };
 }
 
-/** Leaving the page: the point out finishes; nothing more is sent. */
+/** Leaving the page: the point out finishes; nothing more is sent.
+ *  v2.3.6879: and the watches end (the draft goes with the page: no stage is
+ *  left to send twice; a watch kept held the next visit's stages for ever).
+ *  The point out keeps its own honest time. */
 export function queueCut(q) {
   const Q = q || queueFresh();
-  return Q.on ? freezeQ({ ...Q, items: Q.items.slice(0, Q.i + 1) }) : Q;
+  if (!Q.on && !Q.late.length) return Q;
+  return freezeQ({ ...Q, items: Q.on ? Q.items.slice(0, Q.i + 1) : Q.items, late: [] });
+}
+
+/** v2.3.6879: a reconnect -- state_sync's character replaced the page's copy
+ *  (read it with queueRead FIRST: what rose in it landed).  Every watch ends,
+ *  and a run going stops with its point out ended, NEVER sent again: what had
+ *  not risen in the worker's own record never landed.  { q, ended } (`ended`
+ *  the watches and the point out it let go). */
+export function queueSync(q) {
+  const Q = q || queueFresh();
+  const ended = Q.late.length + (Q.out ? 1 : 0);
+  if (!Q.on && !ended) return { q: Q, ended: 0 };
+  return { q: freezeQ({ ...Q, on: false, out: null, late: [] }), ended };
+}
+
+/** v2.3.6879: when the next watch runs out (a clock), or null with none:
+ *  the page reads the character again then, so a hold never outlives it. */
+export function queueWatchEnds(q) {
+  const Q = q || queueFresh();
+  const ats = Q.late.map((w) => num(w.at) + QUEUE_WATCH_MS);
+  return ats.length ? Math.min(...ats) : null;
 }
 
 /** The draft Apply may send: one stage of its kind held for each watched
- *  send (the LAST of that kind: the draft's order is kept for the rest). */
-export function queueSendable(draft, q) {
+ *  send (the LAST of that kind: the draft's order is kept for the rest).
+ *  v2.3.6879: a watch past its honest time (`now`) holds nothing. */
+export function queueSendable(draft, q, now) {
   const d = draftOf(draft);
   const Q = q || queueFresh();
   if (!Q.late.length) return d;
   const hold = Object.create(null);
-  for (const w of Q.late) hold[keyOf(w)] = (hold[keyOf(w)] || 0) + 1;
+  for (const w of Q.late) if (!watchOver(w, now)) hold[keyOf(w)] = (hold[keyOf(w)] || 0) + 1;
   const out = [];
   for (let i = d.length - 1; i >= 0; i--) {
     const k = keyOf(d[i]);
@@ -363,7 +408,7 @@ export function queueSendable(draft, q) {
   return Object.freeze(out);
 }
 /** How many stages are held for a watched send. */
-export function queueHeld(draft, q) { return draftOf(draft).length - queueSendable(draft, q).length; }
+export function queueHeld(draft, q, now) { return draftOf(draft).length - queueSendable(draft, q, now).length; }
 
 /** A stat's filled steps for its card: { filled, staged, cap, steps }.  With
  *  no per-stat cap (caps.nostatcap: the storage bound is no number to show)

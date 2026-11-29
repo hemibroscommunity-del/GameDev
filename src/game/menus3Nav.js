@@ -118,3 +118,23 @@ export function awayStep(tk, nav) {
   }
   return { tk: null, verdict: i < 0 && tk.top === true ? 'back' : 'drop' };
 }
+
+/** v2.3.6879: THE CHAT'S WAY BACK, ASKED WHEN THE PICKER SHUTS (the
+ * gatekeeper's sitting 76 on #2454 with #2444).  B with the panel open steps
+ * it aside for today's emote picker and keeps a ticket; the picker's shut
+ * brought the panel back unasked.  So O pressed meanwhile shut the panel's
+ * place and opened today's Menu -- and the picker's shut then opened the
+ * panel OVER it: two menus.  Every road that opens another menu now drops
+ * the ticket (deskKeys.js's page keys, menus3Go, menus3Key, the map's M), and
+ * the shut asks this too, so a road that forgets is caught: one menu at a
+ * time.  `tk` the ticket (or null); `now` { panelOpen, bandShown, mapUp }
+ * when the picker shut.  'none' no ticket; 'drop' another menu is up (the
+ * band's page, the World map) or the panel came back some other road: the
+ * panel stays as it is; 'back' nothing else came up: the panel opens again
+ * where it was. */
+export function chatAwayStep(tk, now) {
+  if (!tk || typeof tk !== 'object') return 'none';
+  const n = now || {};
+  if (n.panelOpen || n.bandShown || n.mapUp) return 'drop';
+  return 'back';
+}

@@ -26,8 +26,13 @@
  *      otherwise; the kept string round trips;
  *   9. THE ROAD: Chat and Ranks are built; the chat lines open the panel on
  *      Chat; a Message's whisper is pushed over the Player page and Back
- *      returns to it. */
+ *      returns to it;
+ *   1g-1k, v2.3.6879: the Party tab outlives its party: it stays on Party,
+ *      said ended, and a line there takes the party's road, where today's
+ *      chat refuses it in its own words; never All. */
 import { MENUS3_CHAT_TABS, MENUS3_CHAT_SENDS, MENUS3_CHAT_KEEP, MENUS3_CHAT_PAGES, chatTabs, chatTab, lineKind, chatLines, lineDoor, newsUnread, newsNewest, peopleDot, whisperTo, dmRows, ranksRail, ranksPick, ranksKeep } from '../../src/game/menus3Chat.js';
+import * as CHAT from '../../src/game/menus3Chat.js';   /* v2.3.6879: the Party tab's rule (a namespace: on a main without it the cases fail, not the import) */
+import { chatChannelBus } from '../../src/game/chatChannel.js';   /* today's chat's composer: its party refusal */
 import { MENUS3_BUILT, menus3Route } from '../../src/game/menus3Router.js';
 import { navStart, navPush, navBack, navTop } from '../../src/game/menus3Nav.js';
 
@@ -51,6 +56,29 @@ const laneOf = (n) => { for (const [m, lane] of MARKS) if (n.startsWith(m)) retu
   check('1e Whispers with the friends\' messages alone', chatTabs({ caps: { friends: true } }).join() === 'all,whispers,news');
   const t = chatTabs({ caps: {} });
   check('1f a forged or absent tab is All', chatTab('party', t) === 'all' && chatTab('__proto__', t) === 'all' && chatTab(null, t) === 'all' && chatTab('news', t) === 'news');
+}
+
+/* ── 1g-1k. v2.3.6879: the Party tab outlives its party (the gatekeeper's sitting 76 on #2451).
+   The party broke up while the player was on Party: the tab dropped to All silently, and the next
+   line typed for the party went to everyone.  It stays on Party, said ended, and a line sent there
+   takes the party's road, where today's chat refuses it in its own words. ── */
+{
+  /* on a main without the rule, the page's own reading then: chatTab, nothing ended */
+  const now = CHAT.chatTabNow || ((w, tabs) => ({ tab: chatTab(w, tabs), ended: false }));
+  const caps = { areaChat: true, partyChat: true, whisper: true, friends: true };
+  const gone = chatTabs({ caps, inParty: false });
+  const n = now('party', gone, caps);
+  check('1g on Party when the party breaks up: the tab stays on Party, said ended', n.tab === 'party' && n.ended === true, n);
+  check('1h ...so a line typed there never takes All\'s road: the party\'s, which today\'s chat refuses', MENUS3_CHAT_SENDS[n.tab] === 'party', n);
+  /* today's refusal, in today's words (chatChannel.js compose: with no party the Party lane is none) */
+  chatChannelBus.setMode('party');
+  const c = chatChannelBus.compose('see you at the gate');
+  check('1i today\'s chat refuses a party line with no party: not sent, its words, then All', !c.text && typeof c.refuse === 'string' && /no longer in a party/.test(c.refuse) && /not sent/.test(c.refuse) && chatChannelBus.mode() === 'all', c);
+  chatChannelBus.setMode('all');
+  check('1j in a party it is plain Party; a tab never shown is All as ever', now('party', chatTabs({ caps, inParty: true }), caps).ended === false
+    && now('party', chatTabs({ caps, inParty: true }), caps).tab === 'party' && now('area', gone, caps).tab === 'area' && now('__proto__', gone, caps).tab === 'all');
+  const old = chatTabs({ caps: { whisper: true }, inParty: false });
+  check('1k with no party chat from the worker there was never a Party tab: All', now('party', old, { whisper: true }).tab === 'all' && now('party', old, null).tab === 'all');
 }
 
 /* ── 2. what a tab sends ── */

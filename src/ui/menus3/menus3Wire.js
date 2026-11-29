@@ -29,7 +29,7 @@
 import { menus3On } from './menus3Switch.js';
 import { menus3Route, MENUS3_BUILT, MENUS3_TODAY, MENUS3, MENUS3_DOCK } from '../../game/menus3Router.js';   /* v2.3.6876: + a section's menu (the keys) */
 import { menus3Shape, menus3CamOffset } from '../../game/menus3Panel.js';
-import { navStart, navPush, navBack, navKeep, navPrune, navTop, awayStep } from '../../game/menus3Nav.js';   /* v2.3.6861: the one Back (card MN step 4) */
+import { navStart, navPush, navBack, navKeep, navPrune, navTop, awayStep, chatAwayStep } from '../../game/menus3Nav.js';   /* v2.3.6879: + the chat's way back, asked */   /* v2.3.6861: the one Back (card MN step 4) */
 import { menus3CloseWhy } from '../../game/menus3Close.js';
 import { counterStation } from '../../game/menus3Counter.js';   /* v2.3.6872: the Counter (card MN step 13) */
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';
@@ -130,6 +130,7 @@ export function menus3Open() {
 export function menus3Close(why) {
   if (!_on || !menus3Open()) return false;
   _lastWhy = why || null;
+  _chatTicket = null;   /* v2.3.6879: a menu closed on purpose: the picker's shut brings nothing back */
   if (_panel.open) menus3Bus.close();
   if (bandShown()) { try { dashboardPanelBus.go({ type: 'close' }); } catch (e) { /* no band */ } }
   return true;
@@ -201,6 +202,17 @@ export function menus3Key(section) {
   return true;
 }
 
+/** v2.3.6879: a page key that still opens TODAY's page (O the Menu, and any
+    key whose section is not built: menus3KeyRoad's `shut`): the panel shuts
+    first, one menu at a time, and BOTH ways back go with it, as menus3Go's
+    and menus3Key's do (the gatekeeper's sitting 76: B's picker kept its
+    ticket over O, and its shut opened the panel over today's Menu). */
+export function menus3ShutToday() {
+  _ticket = null;
+  _chatTicket = null;
+  if (_panel.open) menus3Bus.close();
+}
+
 /* ═══ v2.3.6876 (card MN's keys): C AND B UNDER ?menus3 ═══
    C opened today's chat box: it opens People · Chat (the one chat box), C again shuts it, and the box
    takes the typing (focused once the page is drawn: its script loads the first time).  B opened today's
@@ -235,6 +247,7 @@ export function menus3MapKey(toggle) {
   let was = false;
   try { was = !!document.querySelector('[data-world-map]'); } catch (e) { was = false; }
   const ok = toggle();
+  if (ok && _on && !was) _chatTicket = null;   /* v2.3.6879: the map opened: the picker's shut brings no panel over it */
   if (ok && _on && !was && _panel.open) {
     _ticket = null;
     _lastRoute = menus3Route('hud.minimap', { built: MENUS3_BUILT });
@@ -313,7 +326,10 @@ export function menus3ChatShut() {
   const tk = _chatTicket;
   if (!tk) return;
   _chatTicket = null;
-  if (_panel.open) return;
+  /* v2.3.6879: asked (menus3Nav.js chatAwayStep): another menu up since -- today's band, the map -- keeps the panel shut */
+  let mapUp = false;
+  try { mapUp = typeof document !== 'undefined' && !!document.querySelector('[data-world-map]'); } catch (e) { mapUp = false; }
+  if (chatAwayStep(tk, { panelOpen: _panel.open, bandShown: bandShown(), mapUp }) !== 'back') return;
   _panel = Object.freeze({ open: true, menu: tk.menu, section: tk.section, nav: tk.nav });
   stamp(); emit();
 }
