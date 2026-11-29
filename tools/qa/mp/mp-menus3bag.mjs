@@ -215,6 +215,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const slots = await attrs(P, '[data-m3-slot]', 'data-m3-slot');
       const slotB = await boxes(P, '[data-m3-slot]');
       rec.ok('upright: Gear\'s nine slots, 44+, and the pet row', slots.join() === 'sword,bow,staff,chest,legs,cape,shield,amulet,gem' && slotB.every((b) => b.h >= 44) && !!(await box(P, '[data-m3-petrow]')), slots);
+      /* the lines each name needs, counted on an unclamped copy of the same width (the clamped box's own
+         scrollHeight reads one px over in a flex column even for "Empty") */
+      const slotCut = await P.page.evaluate(() => Array.from(document.querySelectorAll('.m3-slot-name')).filter((el) => {
+        const c = el.cloneNode(true);
+        c.style.cssText = 'display:block;-webkit-line-clamp:unset;line-clamp:none;position:absolute;visibility:hidden;white-space:normal;width:' + el.getBoundingClientRect().width + 'px';
+        el.parentNode.appendChild(c);
+        const lines = c.scrollHeight / parseFloat(getComputedStyle(el).lineHeight);
+        c.remove();
+        el.__l = { t: el.textContent, lines: Math.round(lines * 100) / 100 };
+        return lines > 2.5;   /* two lines read about 2.1 (the box rounds up a px), three about 3.1 */
+      }).map((el) => el.__l));
+      rec.ok('upright: no worn piece\'s name is cut (two lines)', slotCut.length === 0, slotCut);
       await shot(P, 'upright-gear');
       await tap(P, '[data-m3-slot="sword"]', true);
       ps = await pstate(P);
