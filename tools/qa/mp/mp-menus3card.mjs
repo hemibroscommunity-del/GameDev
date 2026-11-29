@@ -13,6 +13,8 @@
  *      B to a duel (no wager): the Card (duel.invite, "Duel Challenge", the
  *      no-wager rules) behind the inert dim (a tap on it answers nothing);
  *      Decline: the Card goes, no duel;
+ *      And Power's upgrade cards keep their own row (.m3-card is theirs; the
+ *      Card's classes are .m3-ask*);
  *   2. SIDEWAYS (B turned to 844 x 390): a second challenge's Card fits the
  *      screen, its answers 44+; Decline;
  *   3. A COMPUTER (1280 x 800, `wide: true`): A's challenge -- Esc presses
@@ -104,6 +106,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tap(B, '[data-menus3-card-answer="no"]', true);
     const dq = await H.readState(B, (S) => !!S._duelPending || !!S._inDuel);
     rec.ok('upright: Decline: the Card goes, no duel', (await gone(B)) && !dq, { dq });
+
+    /* v2.3.6871: Power's upgrade cards keep their own look (.m3-card is theirs; the Card is .m3-ask*:
+       the clash the gatekeeper caught, sitting 76) */
+    await A.page.evaluate(() => window.__btMenus3.go('hud.face'));
+    await A.page.waitForFunction(() => !!document.querySelector('.m3-cards .m3-card'), null, { timeout: 15000 }).catch(() => {});
+    await A.page.waitForTimeout(800);
+    const pc = await A.page.evaluate(() => { const el = document.querySelector('.m3-cards .m3-card'); if (!el) return null; const c = getComputedStyle(el); return { dir: c.flexDirection, max: c.maxWidth, pad: c.paddingTop, border: c.borderTopWidth, n: document.querySelectorAll('.m3-cards .m3-card').length }; });
+    rec.ok('upright: Power\'s upgrade cards keep their row (no Card border, padding or 330 cap)', !!pc && pc.n > 0 && pc.dir === 'row' && pc.max === 'none' && pc.pad === '0px' && pc.border === '0px', pc);
+    await shot(A, 'upright-power');
+    await tap(A, '[data-menus3-x]', true);
 
     /* ── 2. sideways ── */
     await B.page.setViewportSize({ width: 844, height: 390 });
