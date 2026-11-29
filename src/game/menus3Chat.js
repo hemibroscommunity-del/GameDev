@@ -65,6 +65,23 @@ export function chatTab(want, tabs) {
   return MENUS3_CHAT_TABS.indexOf(t) >= 0 && list.indexOf(t) >= 0 ? t : 'all';
 }
 
+/** v2.3.6879: THE PARTY TAB OUTLIVES ITS PARTY (the gatekeeper's sitting 76
+ *  on #2451).  The tab the player is on, `want`, held to the tabs there are:
+ *  { tab, ended }.  A Party tab whose party broke up while the player was on
+ *  it dropped to All SILENTLY, so the next line meant for the party went to
+ *  everyone and today's refusal never ran.  Now it STAYS on Party, `ended`
+ *  (the page says so), and a line sent there goes the party's road, where
+ *  today's chat refuses it in its own words (chatChannel.js compose: "You are
+ *  no longer in a party -- not sent. Switched to All.") and nothing is sent;
+ *  the page then shows All, as those words say.  Only with the worker's
+ *  party chat (`caps.partyChat`): with none there was never a Party tab.
+ *  Anything else is chatTab's. */
+export function chatTabNow(want, tabs, caps) {
+  const list = Array.isArray(tabs) ? tabs : MENUS3_CHAT_TABS;
+  if (str(want) === 'party' && list.indexOf('party') < 0 && caps && caps.partyChat) return Object.freeze({ tab: 'party', ended: true });
+  return Object.freeze({ tab: chatTab(want, list), ended: false });
+}
+
 /** A log line's kind: 'news' | 'party' | 'area' | 'whisper' | 'all', or null
  *  for no line.  `laneOf(name)` -> { lane } or null (chatLaneOf). */
 export function lineKind(m, laneOf) {

@@ -20,7 +20,10 @@
  *      worker that pays it (caps.guilds) and with a channel; else "Not open
  *      yet" or offline -- never a mint; the step the answer moves;
  *   5. THE ROAD: Skills is built; Bro's three are the panel's; its pages
- *      stack with Back. */
+ *      stack with Back;
+ *   6. THE KEYS; v2.3.6879: and B's picker's way back asked when it shuts:
+ *      another menu up meanwhile (O's Menu, today's pages, the map) keeps
+ *      the panel shut (6g-6l). */
 import { MENUS3_SKILL_PAGES, isLifeSkill, skillsGrid, skillPage, skillLadder, skillGuild, guildClaim, guildStep, guildQuoteKey, guildTitles, skillsKey } from '../../src/game/menus3Skills.js';
 import { LIFE_SKILLS, LIFE_SKILL_XP } from '../../src/data/lifeSkills.js';
 /* the guild quests' first two, as the game's table holds them (the guilds' GUILD_QUESTS; this suite
@@ -32,6 +35,7 @@ const GUILD_QUESTS = [
 const GUILD_QUESTS_N = 8;
 import { MENUS3_BUILT, MENUS3, menus3Route, menus3KeyRoad } from '../../src/game/menus3Router.js';
 import { navStart, navPush, navBack, navTop } from '../../src/game/menus3Nav.js';
+import * as NAV from '../../src/game/menus3Nav.js';   /* v2.3.6879: the chat's way back (a namespace: on a main without it the cases fail, not the import) */
 
 let failures = 0, passes = 0;
 function check(name, cond, detail) {
@@ -132,6 +136,23 @@ const R = {
   check('6e K opens World · Codex, U People · Ranks, in the panel', r('encyclopedia').road === 'panel' && r('encyclopedia').section === 'codex' && r('leaderboard').road === 'panel' && r('leaderboard').section === 'ranks');
   check('6f K and U before their steps: today\'s road', menus3KeyRoad('encyclopedia', ['bag']).road === 'today' && menus3KeyRoad('leaderboard', ['bag']).road === 'today');
   check('6d a section not built goes today\'s road, the panel shut', menus3KeyRoad('skills', ['bag']).road === 'today' && menus3KeyRoad('skills', ['bag']).shut);
+}
+
+/* ── 6g-6l. v2.3.6879: B's picker and its way back (the gatekeeper's sitting 76 on #2454 with #2444).
+   With the panel open B steps it aside for today's emote picker, a ticket kept; O then opened
+   today's Menu, and the picker's shut opened the panel OVER it.  When the picker shuts, the way
+   back is asked: every road that brought up another menu meanwhile keeps the panel shut. ── */
+{
+  /* on a main without the rule, the shut's own rule then: back unless the panel was open */
+  const step = NAV.chatAwayStep || ((tk, n) => (!tk ? 'none' : (n && n.panelOpen ? 'drop' : 'back')));
+  const tk = { menu: 'people', section: 'chat', nav: null };
+  const r = (id) => menus3KeyRoad(id, MENUS3_BUILT);
+  check('6g O (today\'s Menu) pressed under the picker: the band is up, the panel stays shut', r('more').shut === true && step(tk, { bandShown: true }) === 'drop');
+  check('6h any page key still on today\'s road (a section not built): the same', menus3KeyRoad('skills', ['bag']).shut === true && step(tk, { bandShown: true, panelOpen: false }) === 'drop');
+  check('6i M, the World map, opened under the picker: the panel stays shut', step(tk, { mapUp: true }) === 'drop');
+  check('6j a road that brought the panel back meanwhile (a dock button, I P L K U C): left as it is', step(tk, { panelOpen: true }) === 'drop');
+  check('6k nothing else came up (the picker\'s own shut, its dismiss): the panel opens again where it was', step(tk, { panelOpen: false, bandShown: false, mapUp: false }) === 'back' && step(tk, null) === 'back');
+  check('6l no ticket: nothing', step(null, { bandShown: true }) === 'none' && step(undefined, {}) === 'none');
 }
 
 console.log(`menus3-skills: ${passes} passed, ${failures} failed`);
