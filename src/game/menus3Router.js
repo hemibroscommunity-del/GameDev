@@ -24,7 +24,9 @@
  * B the emotes), so step 1 adds no key.  No imports: node's suite reads it. */
 
 export const MENUS3 = Object.freeze({
-  bro: Object.freeze(['bag', 'power', 'skills']),
+  /* v2.3.6878 (the owner, 2026-11-29: "gear isn't really a filter like the other buttons in the
+     ribbon"): Gear is Bro's own tab, beside the Bag (it was the Bag's rail's second place) */
+  bro: Object.freeze(['bag', 'gear', 'power', 'skills']),
   world: Object.freeze(['quests', 'codex', 'feats']),
   people: Object.freeze(['roster', 'chat', 'ranks']),
 });
@@ -33,6 +35,7 @@ export const MENUS3_DOCK = Object.freeze(['bro', 'world', 'people']);
 /* Today's road for every section and overlay (step 1). */
 export const MENUS3_TODAY = Object.freeze({
   bag: Object.freeze({ road: 'gear' }),
+  gear: Object.freeze({ road: 'gear' }),   /* v2.3.6878: Bro's Gear tab; today's road is Gear's root, as the Bag's */
   power: Object.freeze({ road: 'page', page: 'hero' }),
   skills: Object.freeze({ road: 'page', page: 'skills' }),
   quests: Object.freeze({ road: 'page', page: 'quests' }),
@@ -51,6 +54,7 @@ export const MENUS3_TODAY = Object.freeze({
    v2.3.6863 (card MN step 7): + World's Quests (Codex and Feats still today's).
    v2.3.6864 (card MN step 10): + People's Roster (Chat and Ranks still today's). */
 export const MENUS3_BUILT = Object.freeze(['bag',
+  'gear',   /* v2.3.6878: Bro's Gear tab (the nine slots, the pet out: the Bag's old Gear page, Menus3Bag.jsx) */
   'quests',
   'power',   /* v2.3.6862 (card MN step 5): + Power */
   'skills',   /* v2.3.6865 (card MN step 6): + Skills -- all three of Bro's sections are the panel's now */

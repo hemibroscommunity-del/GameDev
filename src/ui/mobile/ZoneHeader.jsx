@@ -15,6 +15,10 @@ import { SAY } from '@/data/say/zoneHeader.js';   /* v2.3.6346: its words, in th
 import { say } from '@/game/say.js';
 import { topGoldOn, topGoldModel, topGoldChange } from '../../game/topGold.js';   /* v2.3.6786: the gold on the bar, between BroTown and the spin */
 import { coinArtFor } from '../../game/coinArt.js';                              /* v2.3.6786: its coin, Gear's pile */
+import { menus3On } from '../menus3/menus3Switch.js';   /* v2.3.6878: under the new menus Log out is Settings' (card MN decided 14) */
+import { logoutOnBar } from '../../game/menus3Settings.js';   /* v2.3.6878: ...only where the gear is drawn */
+import { isWheelTrialZone } from '../../game/worldTrial.js';
+import { wheelMapInfo } from '../../game/wheelTrial.js';
 
 /* ═══ v2.3.2892 -> v2.3.3974: THE HOUR'S ICON IS GONE ═══
    v2.3.2892 put a day/night icon beside the zone name (the owner: "Add a time
@@ -216,7 +220,12 @@ export const ZoneHeader = ({ onExit }) => {
     <>
       <header className="bt-zone-header" aria-label={say(SAY, 'zoneHeader.bar')}>
         <div className="bt-zone-header__left">
-        <button
+        {/* v2.3.6878 (the owner, 03:00 UTC 2026-11-29, asked "should the Logout button move from the top bar
+            into Settings now?": "Yes"): under `?menus3` the door leaves the bar WHERE THE GEAR IS (the Wheel,
+            WorldMapOverlay.jsx's own test); Settings · Account holds it (dash/AccountPanel.jsx alwaysLogout: the
+            same address, a confirm, 44 tall).  A dungeon or the farm has no gear, so the bar keeps its door
+            there (the gatekeeper's sitting 77).  `?menus3=0` keeps it everywhere. */}
+        {!logoutOnBar(menus3On(), !!(isWheelTrialZone(S.currentZone) && wheelMapInfo())) ? null : <button
           type="button"
           className="bt-chisel bt-chisel--chip bt-zone-header__logout"
           aria-label={say(SAY, 'zoneHeader.logOut')}
@@ -225,7 +234,7 @@ export const ZoneHeader = ({ onExit }) => {
           onClick={() => setConfirming(true)}
         >
           {say(SAY, 'zoneHeader.logoutChip')}
-        </button>
+        </button>}
         {/* v2.3.3553-v2.3.4183: your AP and the owner's medal stood here; they
             are on the Bro card now, and a rise is a "+5 AP" word under the
             bar's right end (above) */}

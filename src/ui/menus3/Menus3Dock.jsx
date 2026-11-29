@@ -18,11 +18,12 @@
  *
  * Keys: Bro wears I and World J (the band's own keys today, deskKeys.js
  * NAV_KEYS); People none: the owner's R is Whirlwind's (a flag, not a change). */
+import { useEffect, useState } from 'react';
 import { Ui2Tile } from '@/ui/kit/Tile.jsx';
 import { NAV_KEYS } from '@/game/deskKeys.js';
 import { SAY } from '@/data/say/menus3.js';
 import { say } from '@/game/say.js';
-import { menus3Go } from './menus3Wire.js';
+import { menus3Go, menus3Bus } from './menus3Wire.js';
 import { bandSideways } from '@/ui/mobile/bandSideways.js';
 
 const DOCK = [
@@ -34,16 +35,30 @@ const DOCK = [
 /* `tap` is the band header's own press (DashHeader.jsx frameTap), handed in so
    the two files do not import each other */
 /* v2.3.6870 (card MN step 11): `people` People's dot (menus3People.js chatPeopleDot: a friend's message, the news) */
+/* v2.3.6878 (the owner, 2026-11-29: "it's difficult to tell what submenu you're looking at unless you
+   look from top of dashboard down"): the dock is the FIRST of three tiers that look different -- a solid
+   dark bar, the open menu's button lit (a gold bar on its top and a warm fill: .m3-dock-on, menus3.css),
+   over the section tabs (filled) and the filter rows (flat).  Labels only: the kit draws no icon for the
+   three (no new art, no text glyph; flagged to the owner). */
+function useOpenMenu() {
+  const [m, setM] = useState(() => (menus3Bus.state.open ? menus3Bus.state.menu : null));
+  useEffect(() => menus3Bus.subscribe((st) => setM(st && st.open ? st.menu : null)), []);
+  return m;
+}
+
 export function Menus3Dock({ mark, tap, people }) {
   const side = bandSideways();
+  const openMenu = useOpenMenu();
   const m = mark || {};
   const peopleLit = !!people;
   return (
-    <div data-menus3-dockrow={side ? 'side' : 'row'}
+    <div data-menus3-dockrow={side ? 'side' : 'row'} className="m3-dockbar"
       style={{ display: 'flex', gap: 8, width: '100%', alignItems: 'center', justifyContent: side ? 'center' : 'stretch' }}>
       {DOCK.map((d) => (
         <Ui2Tile key={d.id} intent="go" size="primary" label={d.word()} aria-label={d.aria()}
           data-menus3-dock={d.id} data-key={d.key}
+          className={openMenu === d.id ? 'm3-dock-on' : undefined} data-menus3-dock-on={openMenu === d.id ? '1' : undefined}
+          aria-current={openMenu === d.id ? 'true' : undefined}
           /* the Menu's marks (points, a ready quest, requests) ride Bro until
              each section's own dot arrives (decided 7) */
           badge={d.id === 'bro' ? m.count : undefined} dot={d.id === 'bro' ? m.dot : d.id === 'people' ? peopleLit || undefined : undefined}

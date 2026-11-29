@@ -94,3 +94,18 @@ export function settingsRailOf(row) {
   for (const r of SETTINGS_RAIL) if (SETTINGS_ROWS[r].indexOf(row) >= 0) return r;
   return null;
 }
+
+/* ═══ v2.3.6878: LOG OUT, OFF THE TOP BAR ONLY WHERE THE GEAR IS (the owner, 03:00 UTC 2026-11-29: "Yes") ═══
+   Under ?menus3 Log out is Settings' (Account), and Settings opens from the gear, which is drawn only in
+   the Wheel beside its minimap (WorldMapOverlay.jsx).  So the bar keeps its door wherever the gear is NOT
+   drawn (a dungeon, the farm: the gatekeeper's sitting 77, "a player in a dungeon ... has NO way to log
+   out"), and Settings' door is always a true Log out, never "Switch Bro" (the owner, 11-03: "logout ...
+   not switch character"). */
+/** Is the top bar's Log out drawn: always without the new menus, else only where the gear is not. */
+export function logoutOnBar(menus3, gearShown) {
+  return !menus3 || !gearShown;
+}
+/** Settings' Account door: 'logout' always under the new menus; today's rule ('switch' with several bros) elsewhere. */
+export function accountDoorKind(alwaysLogout, manyBros) {
+  return alwaysLogout || !manyBros ? 'logout' : 'switch';
+}
