@@ -88,7 +88,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Tradephone', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, query: 'menus3=1' });
   try {
     if (await inWorld(P, rec, 'upright')) {
-      await seed(P, wsPort, 7, 10, 1);
+      const me = await seed(P, wsPort, 7, 10, 1);
       let ps = await openDiego(P);
       rec.ok('upright: Diego\'s door opens the Counter, in Trade', ps.open && ps.section === 'counter' && ps.station === 'diego' && ps.menu === null, ps);
       rec.ok('upright: ...and NOT his drawer', !(await box(P, '[data-shop-panel]')) && (await P.page.evaluate(() => window.__broShopBus.open)) === false, null);
@@ -142,6 +142,44 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await tap(P, '[data-menus3-trade-confirm]', true);
       const b2 = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).essence_rare_iron || 0, (v) => v === 0, { timeout: 15000, label: 'the Rare sold' }).catch(() => null);
       rec.ok('upright: the review\'s commit sells it', b2 === 0, b2);
+      /* v2.3.6874 (sitting 77's hold): a DOUBLE TAP on Sell with a Rare chosen opens the review and sells nothing */
+      await lineDone(P);
+      await H.grant(wsPort, me, 'item', { invKey: 'essence_rare_iron', count: 1 });
+      await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).essence_rare_iron || 0, (v) => v === 1, { timeout: 15000, label: 'a second Rare' }).catch(() => null);
+      await P.page.waitForSelector(tile(ESS) + '[data-menus3-trade-lit="1"]', { timeout: 10000 }).catch(() => {});
+      await tap(P, tile(ESS), true);
+      await priced(P);
+      const gb = await box(P, '[data-menus3-trade-go]');
+      if (gb) { await P.page.touchscreen.tap(gb.x + gb.w / 2, gb.y + gb.h / 2); await P.page.waitForTimeout(90); await P.page.touchscreen.tap(gb.x + gb.w / 2, gb.y + gb.h / 2); }
+      await P.page.waitForTimeout(1500);
+      const dbl = { ess: (await bag(P)).ess, review: await attr(P, '[data-menus3-trade-review]', 'data-menus3-trade-review') };
+      rec.ok('upright: a double tap on Sell with a Rare chosen opens the review and sells NOTHING', !!gb && dbl.ess === 1 && !!dbl.review, dbl);
+      await tap(P, '[data-menus3-trade-confirm="1"]', true);
+      const b2b = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).essence_rare_iron || 0, (v) => v === 0, { timeout: 15000, label: 'the second Rare sold' }).catch(() => null);
+      rec.ok('upright: ...a separate tap on the armed commit sells it', b2b === 0, b2b);
+      /* v2.3.6874 (sitting 77's hold): a SLOW quote while the picker moves: the total is the worker's for the count shown */
+      await lineDone(P);
+      await P.page.evaluate(() => {
+        const bus = window.__broShopBus; window.__qaQuotes = [];
+        bus.__qaSet = bus.setQuote;
+        bus.setQuote = function (q) { window.__qaQuotes.push(q); setTimeout(() => bus.__qaSet.call(bus, q), 2500); };
+      });
+      const oreNow = (await bag(P)).ore;
+      await tap(P, tile('ore_copper_ore'), true);
+      await tap(P, '[data-menus3-qty="minus"]', true);
+      const want = Number(await attr(P, tile('ore_copper_ore'), 'data-menus3-trade-chosen'));
+      await P.page.waitForTimeout(7000);
+      const slow = await P.page.evaluate((n) => {
+        const f = document.querySelector('[data-menus3-trade-foot]');
+        const a = (window.__qaQuotes || []).filter((q) => q && q.key === 'ore_copper_ore' && q.qty === n).pop();
+        return { total: f ? f.getAttribute('data-menus3-trade-total') : null, theirs: a ? a.total : null, asked: (window.__qaQuotes || []).length, go: (document.querySelector('[data-menus3-trade-go]') || {}).textContent || '' };
+      }, want);
+      await P.page.evaluate(() => { const bus = window.__broShopBus; bus.setQuote = bus.__qaSet; delete bus.__qaSet; });
+      rec.ok(`upright: a slow price while the picker moved (${oreNow} then ${want}): the total is the worker's answer for ${want}`, want === oreNow - 1 && slow.theirs !== null && String(slow.theirs) === slow.total && slow.go.indexOf('Sell ' + want + ' ') === 0, slow);
+      const b5 = await bag(P);
+      await tap(P, '[data-menus3-trade-go]', true);
+      const b6 = await H.waitFor(P, (S) => { const R = S.rpg || {}; return { ore: (R.inventory || {}).ore_copper_ore || 0, coins: R.coins || 0 }; }, (v) => v.ore === b5.ore - want, { timeout: 15000, label: 'sold the count shown' }).catch(() => null);
+      rec.ok('upright: ...and the commit sells that count for that total', !!b6 && b6.coins === b5.coins + Number(slow.total), { b5, b6, total: slow.total });
       /* Buy back: his pile holds what was sold; one ore bought back */
       await lineDone(P);
       await tap(P, '[data-menus3-trade-tab="buyback"]', true);

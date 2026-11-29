@@ -37,9 +37,9 @@ import { SAY } from '@/data/say/menus3Counter.js';
 import { SAY as SAY_SK } from '@/data/say/shopkeeper.js';
 import { say } from '@/game/say.js';
 import {
-  TRADE_TABS, TRADE_WAIT_MS, QUOTE_WAIT_MS, QUOTE_TRIES,
+  TRADE_TABS, TRADE_WAIT_MS, REVIEW_GUARD_MS, reviewArmed, quotePump,
   sellRows, buyRows, selNone, selTap, selCount, selFill, selPrune, selDrop, selSize,
-  quoteNeed, quoteTake, selTotal, reviewWhy, tradePlan,
+  quoteTake, selTotal, reviewWhy, tradePlan,
   queueIdle, queueBegin, queueSend, queueHeard, queueSilent, queueCut,
 } from '@/game/menus3Trade.js';
 
@@ -87,39 +87,44 @@ function Tile({ row, side, chosen, focus, onTap }) {
 }
 
 /* ── the worker's prices for what is chosen: one ask at a time ── */
+/* v2.3.6874 (sitting 77's hold, "a late quote is taken for a newer count"): ONE ask in flight,
+   never asked again while it is out (quotePump); an answer is taken once (the bus's quote object
+   seen once) and only as the ask in flight's (quoteTake: its key, its side, no more than its
+   count); a flight made stale (his pile moved) is let go by its own answer, unstored; a rejoin
+   drops it (the old line's answers never come).  No answer: the foot says "…" and Sell waits. */
 function useQuotes(sel, side, joins) {
   const [, bump] = React.useState(0);
   const quotes = React.useRef(new Map());
-  const ask = React.useRef(null);
-  const tries = React.useRef(Object.create(null));
+  const flight = React.useRef(null);
+  const seen = React.useRef(shopBus.quote);
   const stockSeen = React.useRef(shopBus.stock);
   const pump = React.useCallback(() => {
-    const now = Date.now();
-    if (ask.current && now - ask.current.at < QUOTE_WAIT_MS) return;
-    const need = quoteNeed(sel, quotes.current, side);
-    if (!need) { ask.current = null; return; }
-    const t = (tries.current[need.id] || 0) + 1;
-    if (t > QUOTE_TRIES) { ask.current = null; return; }
-    tries.current[need.id] = t;
-    ask.current = { key: need.key, qty: need.qty, id: need.id, at: now };
-    try { act('shop_quote', { key: need.key, qty: need.qty, mode: side }); } catch (e) { /* offline: asked again */ }
+    const need = quotePump(flight.current, sel, quotes.current, side);
+    if (!need) return;
+    flight.current = { key: need.key, qty: need.qty, id: need.id, side, stale: false };
+    try { act('shop_quote', { key: need.key, qty: need.qty, mode: side }); } catch (e) { flight.current = null; }
   }, [sel, side]);
-  /* a quote answers the ask in flight; a new pile (his list moved) makes every price stale */
   React.useEffect(() => shopBus.subscribe(() => {
     if (shopBus.stock !== stockSeen.current) {
       stockSeen.current = shopBus.stock;
-      quotes.current = new Map(); tries.current = Object.create(null); ask.current = null;
+      quotes.current = new Map();
+      if (flight.current) flight.current.stale = true;   /* its answer prices the old pile: let go, unstored */
       bump((n) => n + 1);
-      return;
     }
-    const a = ask.current;
-    const got = a ? quoteTake(a, shopBus.quote, side) : null;
-    if (got) { quotes.current.set(a.id, got); ask.current = null; bump((n) => n + 1); }
+    if (shopBus.quote === seen.current) return;
+    seen.current = shopBus.quote;
+    const a = flight.current;
+    const got = a ? quoteTake(a, shopBus.quote, a.side) : null;
+    if (!got) return;
+    flight.current = null;
+    if (!a.stale && a.side === side) quotes.current.set(a.id, got);
+    bump((n) => n + 1);
   }), [side]);
-  React.useEffect(() => { quotes.current = new Map(); tries.current = Object.create(null); ask.current = null; bump((n) => n + 1); }, [side, joins]);
+  React.useEffect(() => { quotes.current = new Map(); if (flight.current) flight.current.stale = true; bump((n) => n + 1); }, [side]);
+  React.useEffect(() => { flight.current = null; quotes.current = new Map(); bump((n) => n + 1); }, [joins]);
   React.useEffect(() => {
     pump();
-    const id = setInterval(pump, 400);
+    const id = setInterval(pump, 300);
     return () => clearInterval(id);
   }, [pump, joins]);
   return quotes.current;
@@ -135,7 +140,18 @@ export function Menus3Trade({ R, getS }) {
   const [tab, setTab] = React.useState(TRADE_TABS[0]);
   const side = tab === 'sell' ? 'sell' : 'buy';
   const [sel0, setSel] = React.useState(selNone);
-  const [review, setReview] = React.useState(false);
+  /* v2.3.6874 (sitting 77's hold, "a double tap on Sell skips the forced review"): the review is
+     the time it opened; its commit is armed only REVIEW_GUARD_MS later (reviewArmed), so the tap,
+     the double tap or the Enter that raised it never confirms it */
+  const [reviewAt, setReviewAt] = React.useState(0);
+  const review = reviewAt > 0;
+  const setReview = (on) => setReviewAt(on ? Date.now() : 0);
+  const [, tick] = React.useState(0);
+  React.useEffect(() => {
+    if (!reviewAt) return undefined;
+    const t = setTimeout(() => tick((n) => n + 1), REVIEW_GUARD_MS + 30);
+    return () => clearTimeout(t);
+  }, [reviewAt]);
   const joins = shopBus.joins;
 
   /* his list, asked with every key you carry (today's drawer's ask), again when the bag's keys
@@ -168,6 +184,9 @@ export function Menus3Trade({ R, getS }) {
   const job = React.useRef(null);
   const timer = React.useRef(0);
   const put = (x) => { qRef.current = x; setQ(x); };
+  /* v2.3.6874 (sitting 77): an answer owed to a run stopped by its silence (the answers counted
+     then): the next run waits for it, or for the line to come back, so it is never taken as theirs */
+  const owe = React.useRef(null);
   const clear = () => { if (timer.current) { clearTimeout(timer.current); timer.current = 0; } };
   const sendNext = (cur) => {
     if (!S.channel) { put(queueSilent(cur)); return; }
@@ -176,9 +195,15 @@ export function Menus3Trade({ R, getS }) {
     put(r.q);
     try { act(r.send.type, { key: r.send.key, qty: r.send.qty }); } catch (e) { put(queueSilent(r.q)); return; }
     clear();
-    timer.current = setTimeout(() => { timer.current = 0; if (qRef.current.on && qRef.current.waiting) put(queueSilent(qRef.current)); }, TRADE_WAIT_MS);
+    timer.current = setTimeout(() => {
+      timer.current = 0;
+      if (!(qRef.current.on && qRef.current.waiting)) return;
+      owe.current = shopBus.answers;   /* its answer may still come: it is never the next run's */
+      put(queueSilent(qRef.current));
+    }, TRADE_WAIT_MS);
   };
   React.useEffect(() => shopBus.subscribe(() => {
+    if (owe.current !== null && shopBus.answers !== owe.current) { owe.current = null; force((n) => n + 1); }
     const cur = qRef.current;
     if (!cur.on || !cur.waiting) return;
     const r = queueHeard(cur, shopBus.answers, shopBus.noteOk, shopBus.note);
@@ -191,6 +216,7 @@ export function Menus3Trade({ R, getS }) {
   React.useEffect(() => {
     if (joins === joinsSeen.current) return;
     joinsSeen.current = joins;
+    owe.current = null;
     clear();
     if (qRef.current.on) put(queueCut(qRef.current, 'lost'));
   }, [joins]);
@@ -198,8 +224,10 @@ export function Menus3Trade({ R, getS }) {
   React.useEffect(() => () => { clear(); qRef.current = queueCut(qRef.current, 'cut'); }, []);
   const busy = q.on;
 
+  const owing = owe.current !== null && shopBus.answers === owe.current;
   const go = () => {
-    if (qRef.current.on || !S.channel || !size.kinds || !tot.priced) return;
+    if (qRef.current.on || owing || !S.channel || !size.kinds || !tot.priced) return;
+    if (reviewWhy(sel, rows, tot.total).length && !reviewArmed(reviewAt, Date.now())) return;   /* only the review's armed commit */
     const plan = tradePlan(sel, side === 'sell' ? 'shop_sell' : 'shop_buy');
     job.current = { side, kinds: plan.length, coins };
     setReview(false); setWhy(null); setSel(selNone());
@@ -211,7 +239,8 @@ export function Menus3Trade({ R, getS }) {
     go();
   };
   const tooPoor = side === 'buy' && tot.priced && tot.total > coins;
-  const canGo = !busy && size.kinds > 0 && tot.priced && !tooPoor;
+  const canGo = !busy && !owing && size.kinds > 0 && tot.priced && !tooPoor;
+  const armed = reviewArmed(reviewAt, Date.now());
 
   /* the run's line, in plain words; the gold moved read off the purse */
   let line = null;
@@ -288,8 +317,8 @@ export function Menus3Trade({ R, getS }) {
             <div className="m3-make-go">
               <Ui2Action intent="adjust" style={{ flex: '1 1 40%', minHeight: 44 }} label={say(SAY, 'menus3Counter.reviewBack')}
                 data-menus3-trade-back="" onClick={() => setReview(false)} />
-              <Ui2Action intent="commit" style={{ flex: '1 1 60%', minHeight: 44 }} label={goWords} disabled={!canGo}
-                data-enter="" data-menus3-trade-confirm="" onClick={go} />
+              <Ui2Action intent="commit" style={{ flex: '1 1 60%', minHeight: 44 }} label={goWords} disabled={!canGo || !armed}
+                data-enter="" data-menus3-trade-confirm={armed ? '1' : '0'} onClick={go} />
             </div>
           </div>
         ) : size.kinds ? (

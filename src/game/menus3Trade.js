@@ -42,9 +42,9 @@ export const PER_TRADE = 100;
 export const REVIEW_GOLD = 1000;
 /* a send's answer not heard in this long stops the queue (the worker always answers shop_result) */
 export const TRADE_WAIT_MS = 4000;
-/* a quote not answered in this long is asked again (a read: harmless), at most this many times */
-export const QUOTE_WAIT_MS = 1500;
-export const QUOTE_TRIES = 3;
+/* v2.3.6874 (sitting 77's hold): the review's commit is armed only this long after the review
+   opened, so the tap (or a double tap, or Enter held) that raised it never also confirms it */
+export const REVIEW_GUARD_MS = 700;
 
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
@@ -233,10 +233,24 @@ export function selTotal(sel, quotes, side) {
   return { total, priced, refused, short };
 }
 
+/** The next price to ask (v2.3.6874, sitting 77's hold: "a late quote is
+ *  taken for a newer count"): `flight` the ask in flight, or null.  ONE ask
+ *  at a time and never asked again while it is out: the worker's answer
+ *  carries the key and side but not the count asked (it says the count he
+ *  TAKES, which can be fewer), so an answer is only ever the one ask's.  An
+ *  answer that never comes holds the foot on "…" (Sell waits) until the line
+ *  comes back (the page clears the flight on a rejoin). */
+export function quotePump(flight, sel, quotes, side) {
+  if (flight) return null;
+  return quoteNeed(sel, quotes, side);
+}
+
 /** An answer (`shop_quoted`'s payload) for the ask in flight `ask` ({ key,
- *  qty, id }): the entry to keep, or null when it answers another ask. */
+ *  qty, id }): the entry to keep, or null when it answers another ask (a
+ *  count over the one asked is never this ask's). */
 export function quoteTake(ask, ans, side) {
   if (!ask || !ans || ans.ok === false || ans.key !== ask.key) return null;
+  if (whole(ans.qty) > whole(ask.qty)) return null;
   const mode = ans.mode === 'buy' ? 'buy' : 'sell';
   if ((side === 'buy' ? 'buy' : 'sell') !== mode) return null;
   return Object.freeze({ qty: whole(ans.qty), total: whole(ans.total), why: typeof ans.why === 'string' ? ans.why : null });
@@ -252,6 +266,14 @@ export function reviewWhy(sel, rows, total) {
   if (s.keys.some((k) => by[k] && by[k].rare)) out.push('rare');
   if (whole(total) > REVIEW_GOLD) out.push('gold');
   return Object.freeze(out);
+}
+
+/** Is the review's commit armed?  `openedAt` when the review opened, `now`
+ *  the clock: only a separate, later press confirms (REVIEW_GUARD_MS). */
+export function reviewArmed(openedAt, now) {
+  const t = Number(openedAt), n = Number(now);
+  if (!(t > 0) || !(n >= t)) return false;
+  return n - t >= REVIEW_GUARD_MS;
 }
 
 /* ── the queue: the selection's requests, one after another ── */

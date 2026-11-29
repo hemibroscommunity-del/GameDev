@@ -24,16 +24,18 @@
  *      requests, through act(); PER_TRADE is the worker's MAX_QTY_PER_OP.
  *
  * Mutants (every operator of every code line of the module flipped, one at a
- * time: 185): all killed but nine EQUIVALENT ones, each the same behaviour --
- * `return null` made `return null && null` (five: lineFor twice, quoteNeed,
- * quoteTake twice), `.concat(x)` made `.concat([], x)` (three: an empty list
- * adds nothing), and queueSend's `q.at >= q.plan.length` made `>` (the last
- * answer turns the queue off, so `at` never equals the length while it is on).
+ * time: 198): all killed but twelve EQUIVALENT ones, each the same behaviour
+ * -- `return null` made `return null && null` (seven: lineFor twice,
+ * quoteNeed, quotePump, quoteTake three times), `.concat(x)` made
+ * `.concat([], x)` (three: an empty list adds nothing), queueSend's
+ * `q.at >= q.plan.length` made `>` (the last answer turns the queue off, so
+ * `at` never equals the length while it is on), and reviewArmed's `n >= t`
+ * made `n > t` (at n === t the guard, over 0, refuses either way).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  TRADE_TABS, PER_TRADE, REVIEW_GOLD, TRADE_WAIT_MS, QUOTE_TRIES, tradeRare, sellRows, buyRows,
+  TRADE_TABS, PER_TRADE, REVIEW_GOLD, REVIEW_GUARD_MS, TRADE_WAIT_MS, tradeRare, quotePump, reviewArmed, sellRows, buyRows,
   selNone, selTap, selCount, selFill, selPrune, selDrop, selSize, quoteId, quoteNeed, selTotal, quoteTake,
   reviewWhy, tradePlan, queueIdle, queueBegin, queueSend, queueHeard, queueSilent, queueCut,
 } from '../../src/game/menus3Trade.js';
@@ -149,7 +151,7 @@ const STOCK = [
   check('3e another key\'s, another side\'s, a failed one: not this ask\'s', quoteTake(ask, { ok: true, key: 'b', qty: 5, mode: 'sell', total: 1 }, 'sell') === null
     && quoteTake(ask, { ok: true, key: 'a', qty: 5, mode: 'buy', total: 1 }, 'sell') === null && quoteTake(ask, { ok: false, key: 'a' }, 'sell') === null
     && quoteTake(null, { ok: true, key: 'a' }, 'sell') === null && quoteTake(ask, null, 'sell') === null
-    && quoteTake({ key: 'a' }, { ok: true, key: 'a', qty: 1, total: 3 }, 'sell').total === 3 && quoteTake({ key: 'a' }, { ok: true, key: 'a', qty: 1, mode: 'buy', total: 3 }, 'buy').total === 3);
+    && quoteTake({ key: 'a', qty: 1 }, { ok: true, key: 'a', qty: 1, total: 3 }, 'sell').total === 3 && quoteTake({ key: 'a', qty: 1 }, { ok: true, key: 'a', qty: 1, mode: 'buy', total: 3 }, 'buy').total === 3);
   Q.set('sell|a|5', got);
   check('3f the next unpriced', quoteNeed(s, Q, 'sell').key === 'b');
   Q.set('sell|b|2', { qty: 1, total: 9, why: null });
@@ -158,7 +160,15 @@ const STOCK = [
   Q.set('sell|b|2', { qty: 0, total: 0, why: 'have' });
   t = selTotal(s, Q, 'sell');
   check('3h a quote of nothing is refused with its reason, and counts no gold', t.priced && t.total === 41 && t.refused.length === 1 && t.refused[0].key === 'b' && t.refused[0].why === 'have' && t.short.length === 0);
-  check('3i a quote\'s reason in its words', quoteTake({ key: 'x' }, { ok: true, key: 'x', qty: 0, mode: 'buy', total: 0, why: 'quest' }, 'buy').why === 'quest');
+  /* v2.3.6874 (sitting 77's hold, "a late quote is taken for a newer count"): red on bcdafe34 */
+  check('3j an answer for MORE than was asked is never this ask\'s (the worker says what he takes, never more than asked)',
+    quoteTake({ key: 'a', qty: 5 }, { ok: true, key: 'a', qty: 100, mode: 'sell', total: 2000 }, 'sell') === null
+    && quoteTake({ key: 'a', qty: 100 }, { ok: true, key: 'a', qty: 5, mode: 'sell', total: 90 }, 'sell').qty === 5);
+  const s5 = selTap(selNone(), { key: 'a', max: 100 }, 'sell');
+  check('3k ONE ask in flight: nothing more is asked while it is out, not even for a newer count',
+    quotePump({ key: 'a', qty: 5, id: 'sell|a|5' }, selCount(s5, 'a', 100, 100), new Map(), 'sell') === null
+    && quotePump(null, s5, new Map(), 'sell').id === 'sell|a|100' && quotePump(null, s5, new Map([['sell|a|100', { qty: 100, total: 1 }]]), 'sell') === null);
+  check('3i a quote\'s reason in its words', quoteTake({ key: 'x', qty: 1 }, { ok: true, key: 'x', qty: 0, mode: 'buy', total: 0, why: 'quest' }, 'buy').why === 'quest');
 }
 
 /* ── 4. the review ── */
@@ -170,6 +180,10 @@ const STOCK = [
   check('4b over 1,000 gold', reviewWhy(a, rows, 1001).join() === 'gold');
   check('4c a Rare chosen', reviewWhy(r, rows, 10).join() === 'rare' && reviewWhy(r, rows, 5000).join() === 'rare,gold');
   check('4d junk is nothing', reviewWhy(null, null, 'x').length === 0);
+  /* v2.3.6874 (sitting 77's hold, "a double tap on Sell skips the forced review"): red on bcdafe34 */
+  check('4e the review\'s commit is armed only a guard after it opened (the tap that raised it never confirms it)',
+    reviewArmed(1000, 1000) === false && reviewArmed(1000, 1000 + REVIEW_GUARD_MS - 1) === false && reviewArmed(1000, 1000 + REVIEW_GUARD_MS) === true
+    && reviewArmed(0, 5000) === false && reviewArmed(1000, 900) === false && reviewArmed(null, 5000) === false && reviewArmed(1000, 'x') === false);
 }
 
 /* ── 5. the queue ── */
@@ -213,7 +227,7 @@ const STOCK = [
     && queueSilent(stopped) === stopped && queueHeard(w, 0, true).q === w);
   check('5t begun and nothing sent: an answer is not this queue\'s', queueHeard(queueBegin(plan), 1, true).then === 'wait');
   check('5s every stop leaves nothing waiting', stopped.waiting === false && si.waiting === false && queueCut(w).waiting === false && queueCut(w).on === false);
-  check('5o the waits', TRADE_WAIT_MS >= 3000 && QUOTE_TRIES >= 1);
+  check('5o the waits', TRADE_WAIT_MS >= 3000 && REVIEW_GUARD_MS >= 500);
 }
 
 /* ── 6. the wiring ── */
@@ -241,6 +255,10 @@ const STOCK = [
     && /act\('shop_list', \{ keys:/.test(mine) && /send\(selSide === 'bro' \? 'shop_buy' : 'shop_sell', \{ key: selKey, qty: clamped \}\)/.test(today));
   check('6h no quick-tap, no Undo: a tile only selects, one commit', !/undo/i.test(mine.replace(/no Undo/gi, '')) && (mine.match(/data-menus3-trade-go=/g) || []).length === 1
     && /onTap=\{\(\) => tap\(r\)\}/.test(mine) && !/onTap=\{\(\) => (go|commit)/.test(mine));
+  check('6j the page: one quote in flight (quotePump), each answer taken once; the commit refuses an unarmed review; the review\'s button armed by the guard; a silenced run\'s answer owed',
+    /quotePump\(flight\.current, sel, quotes\.current, side\)/.test(mine) && /if \(shopBus\.quote === seen\.current\) return;/.test(mine)
+    && /if \(reviewWhy\(sel, rows, tot\.total\)\.length && !reviewArmed\(reviewAt, Date\.now\(\)\)\) return;/.test(mine)
+    && /disabled=\{!canGo \|\| !armed\}/.test(mine) && /owe\.current = shopBus\.answers;/.test(mine) && /const canGo = !busy && !owing/.test(mine));
   const panel = read('src/ui/menus3/Menus3Panel.jsx');
   check('6i the header: "Diego · Trade"', /s\.bench === 'diego' \? say\(SAY_C, 'menus3Counter\.stationDiego'\)/.test(panel) && /s\.mode === 'trade' \? say\(SAY_C, 'menus3Counter\.trade'\)/.test(panel));
 }
