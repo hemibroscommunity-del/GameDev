@@ -114,8 +114,12 @@ const geTo = GE.indexOf("case 'pvp_threat':", geFrom);
 const duelCases = GE.slice(geFrom, geTo);
 const PANEL = src('src/ui/panels/DuelRequestPanel.jsx');
 const accIdx = PANEL.indexOf("act('duel_accept'");   /* v2.3.5190: the send goes through the action door (act) */
-const onClickIdx = PANEL.lastIndexOf('onClick: function onClick()', accIdx);
+/* v2.3.6871 (card MN step 3): the Accept is a named handler now (the one Card's yes calls it too), its body today's */
+const onClickIdx = PANEL.lastIndexOf('var accept = function accept()', accIdx) >= 0 ? PANEL.lastIndexOf('var accept = function accept()', accIdx) : PANEL.lastIndexOf('onClick: function onClick()', accIdx);
 const acceptBody = cutBraces(PANEL, onClickIdx);
+/* v2.3.6871: and the button and the Card's yes are tied to that named Accept (a body read here
+   that nothing calls would test nothing) */
+const acceptTied = PANEL.indexOf('var accept = function accept()') < 0 || (/onClick: accept\b/.test(PANEL) && /if \(a === 'yes'\) accept\(\); else decline\(\);/.test(PANEL));
 
 const popups = [];
 const ctx = vm.createContext({
@@ -154,6 +158,7 @@ const SETTLE = (P.DUEL_PENDING && P.DUEL_PENDING.SETTLE_MS) || 8000;
   const S = phone();
   const t0 = Date.now();
   accept(S);
+  check('2z the Accept button and the Card\'s yes call the named Accept read here (v2.3.6871)', acceptTied);
   check('2a the tap sends the accept and shows the duel at once (DUEL!, the lock)',
     S.sent.length === 1 && S.sent[0].event === 'duel_accept' && S._inDuel && S._inDuel.opponent === FOE
     && S.lockedTarget && S.lockedTarget.id === FOE && popups.includes('DUEL!'), { inDuel: S._inDuel, popups });

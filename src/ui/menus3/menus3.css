@@ -390,6 +390,22 @@ html.bt-menus3-drawer-open :is([data-world-map-open], [data-menus3-gear]) { visi
 .m3-qty-btn { flex: none; width: 44px; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .m3-qty-btn.is-word { width: auto; padding: 0 10px; font-size: 13px; }
 .m3-qty-n { min-width: 28px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* v2.3.6871 (card MN step 3): THE ONE CARD (its classes .m3-ask*: .m3-card is Power's upgrade card) -- the wireframe's .modalcard: a dim over the whole screen
+   (inert: a stray tap answers nothing, as today's duel card), the card in the middle at most 330 wide,
+   its title bold, a muted line, the two answers on one row, each 44 tall.  Over the new panel (40). */
+.m3-ask-dim { position: fixed; inset: 0; z-index: 42; display: grid; place-items: center; padding: 15px;
+  background: rgba(21, 23, 19, 0.5); pointer-events: auto; touch-action: manipulation; }
+.m3-ask { width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 6px; padding: 12px;
+  background: var(--ui2-page, #193145); border: 2px solid var(--ui2-edge, #b89b63); border-radius: 10px;
+  box-shadow: 0 8px 25px rgba(23, 21, 14, 0.6); text-align: left; }
+.m3-ask-title { font-size: 15px; font-weight: 700; color: var(--ui2-text-ivory, #F1F0E9); }
+.m3-ask-line { font-size: 13px; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-ask-fine { font-size: 11px; color: var(--ui2-text-muted, #BCC8CC); opacity: .85; }
+.m3-ask-row { display: flex; gap: 8px; margin-top: 4px; }
+.m3-ask-row > button { touch-action: manipulation; }
+/* v2.3.6871: the party invite floats over the world, no dim, the world playing on under it (today's blocked nothing) */
+.m3-ask-dim.is-light { background: transparent; pointer-events: none; }
+.m3-ask-dim.is-light .m3-ask { pointer-events: auto; }
 /* v2.3.6870 (card MN step 11): People · Chat -- the wireframe's channels' rail, its log (lines 5 apart,
    13.5 px, the name gold and bold before the words) and its composer (the smiley at the left, the box
    44 tall, Send at the right); the page fills the panel and only the log scrolls, drawn bottom up so the
