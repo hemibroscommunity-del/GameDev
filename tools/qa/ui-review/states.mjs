@@ -938,6 +938,22 @@ export const STATES = [
   /* v2.3.6843 (card UI4 PR 4, the owner's V17:55): Bro leads with the three weapons (sheet/BroV17.jsx; ?v17bro=0 the six tiles) */
   { id: 'ui4-bro', group: 'Dashboard', title: 'Bro: the three weapons first (V17)', about: 'The Menu\'s Bro tile with ?v17bro on (the default; v2.3.6843, the owner\'s V17: "Bro presents recognizable Sword/Bow/Staff artwork, levels/progress and available points first, then Character stats and Pets, with active weapon damage and health afterward"): Sword, Bow and Staff first, each the game\'s picture, its level, its XP bar, its state in words (In hand, framed; Worn; Not worn) and its points ONLY while it has some (no plus at zero); one tap opens that weapon\'s page. Under them the Shared Attributes door (its points by the same rule) and Pets, and quieter, flat, the held weapon\'s DPS and Max HP. Then ONE quiet strip: Equipment, Life Skills, Feats, Journey, AP, Quests, Clan, Guilds, whole entries only, a "more" control (1/2) where the width does not hold them all. Sideways ONE row; on a computer the weapons, the doors and the facts in one row and the strip whole. No portrait, name or combat level (the HUD has them).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); }); } },
+  /* v2.3.6920 (card OG PR 1): THE FORMER LOOK, the game's default (src/game/formerLook.js); the
+     harness pins the review to the new look (=1), so this state takes the three off and puts them back */
+  { id: 'former-look', group: 'Dashboard', title: 'The former look: the default since card OG', about: 'What a phone with nothing remembered plays since v2.3.6920 (the owner, 2026-11-29: "I just want to restore the original dashboard (3 panel and shorter) with the navigation buttons on top"; "the former contextual gestures for resource harvesting were better and the buttons"): the old dashboard frame -- the row of Close, Gear, Bro, Quests, Codex, More and Ranks on top of the band, Gear in three panels (the bag, one card, Equipped) -- the older gold-ringed buttons each in its own place, the HUD and Attack at their old sizes, the character HUD at the top left kept, the default controls (at a resource Attack turns into the tool). ?ui2=1, ?padskin=1 and ?bighud=1 (remembered) bring back the new frame and menus, the controller and the big sizes.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); for (const n of ['ui2', 'padskin', 'bighud']) u.searchParams.set(n, '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 3000);
+      await unfoldBand(P);
+    },
+    after: async ({ P }) => {
+      await foldBand(P).catch(() => {});
+      const u = new URL(P.page.url()); for (const n of ['ui2', 'padskin', 'bighud']) u.searchParams.set(n, '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
   /* v2.3.6860 (card MN step 1, `?menus3`): the owner's new menus' shell -- the dock on the band's resting row, the gear by the minimap */
   { id: 'menus3-dock', group: 'Dashboard', title: 'The new menus: the dock and the gear', about: 'The owner\'s new menus, step 1 (docs/design/menus3/): the band\'s resting row is the dock -- Bro, World, People -- where yesterday\'s Gear and Menu sat; each opens its first section (the Bag, the Quests, the Roster), today\'s screen in today\'s band until its step rebuilds it. A round gear left of the minimap opens Settings. Sideways the three buttons sit compact in the middle of the row, the corners under the stick and the Attack cluster left empty. Upright the fight controls step aside while a menu is open; a tap on the world, a swipe down on the header, Esc, the X and a hit outside a safe place close it. ?menus3=0 (remembered) is yesterday\'s game.',
     run: async ({ P }) => {

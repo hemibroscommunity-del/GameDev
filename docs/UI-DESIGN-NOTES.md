@@ -696,6 +696,18 @@ Screens: chat
 
 Sources: CLAUDE.md, docs/specs/chat-lanes.md, docs/specs/chat-moderation.md, docs/specs/chat-guard.md, docs/specs/emotes.md, docs/specs/emote-moves.md, docs/specs/dash-tabs.md, docs/FUN-SOCIAL-PLAN.md, src/ui/mobile/ChatBubble.jsx, src/ui/mobile/WorldChatFeed.jsx, src/ui/mobile/notifBus.js, src/ui/mobile/dash/NotificationsPanel.jsx, src/ui/mobile/ChatChannelChips.jsx, src/ui/mobile/modalGuardBus.js, src/ui/mobile/BottomDashboard.jsx, src/ui/mobile/dash/SettingsPanel.jsx, src/ui/panels/ChatPanel.jsx, src/ui/panels/EmotePanel.jsx, src/game/chatChannel.js, src/rendering/systems/effectsRenderer.js
 
+## The former look, the default (v2.3.6920, card OG)
+Screens: former-look
+
+**What it is for:** The owner's own words decided the game's default look on 2026-11-29 (about 12:40 to 13:10 UTC): *"I just want to restore the original dashboard (3 panel and shorter) with the navigation buttons on top."*; *"Also the former contextual gestures for resource harvesting were better and the buttons"*; shown `?ui2=0&menus3=0&padskin=0&bighud=0&manual=4`, they answered *"Keep hud but ..."* (the rest is card OG PR 2: the HUD's own changes).
+
+**Decisions, and why:**
+- **A phone with nothing remembered plays that link** (`src/game/formerLook.js`): the page's switches (`switches.js switchAddress`, and the big HUD's `bigHudOn`) read `ui2=0`, `padskin=0` and `bighud=0` unless the address names them or the phone chose the new side. So: the old dashboard frame (the nav row on top: Close, Gear, Bro, Quests, Codex, More, Ranks; Gear as three panels: the bag, one card, Equipped; "Tried before" under the next section); the older gold-ringed buttons, each in its own place, and their gold (padgold needs padskin); the HUD and Attack at their old sizes. The new menus (`?menus3`) draw only inside the new frame, so they go with it. The character HUD at the top left stays (*"Keep hud"*).
+- **Harvesting is the default controls'**: at a resource Attack turns into the skill's tool and the gesture is made on it (**Harvesting**, below). A phone that remembered the two-button trial (`?manual=5`: the brass CHOP / MINE / FISH / COOK / TALK button) is put back on the default controls ONCE (`trialBackOnce`, `bt_manual5back`); `?manual=5` still chooses it, and is kept from then on.
+- **The Sprint button is not back**: the link plays the stick's rim sprint (the owner, 2026-11-26: *"remove sprint button"*); `?rimsprint=0` still gives the button.
+- **Nothing of the new look is deleted.** Each comes back on that phone with `?name=1`, remembered (`bt_newlook`); `?name=0` forgets the choice: `?ui2=1` the new frame and the new menus, `?padskin=1` the controller, `?bighud=1` with `?padskin=1` the big sizes (it needs padskin).
+- **The phone tests** were written for the new frame, the controller and the big sizes, so the harness pins them to `ui2=1`, `padskin=1` and `bighud=1` in its ONE place (as `menus3=0` and `manual=0`); `mp-formerlook` plays the default.
+
 ## The dashboard: band, five buttons and pages
 Screens: hud-band, dash-*, more-*
 

@@ -33,7 +33,7 @@
  *
  * No DOM here (node tests it: tools/guards/big-hud.test.mjs).
  */
-import { readerFor, pageAddress, sw, swValue } from './switches.js';
+import { readerFor, switchAddress, sw, swValue } from './switches.js';   /* v2.3.6920: switchAddress, the former look's (card OG) */
 
 export const BIG_HUD = Object.freeze({
   /* the owner's "about twice" */
@@ -56,7 +56,9 @@ export const BIG_HUD = Object.freeze({
   SIDE_K: 0.92,
 });
 
-/* ═══ THE SWITCH: on unless `?bighud=0` (remembered under BIG_HUD_KEY; `?bighud=1` forgets) ═══ */
+/* ═══ THE SWITCH: on unless `?bighud=0` (remembered under BIG_HUD_KEY; `?bighud=1` forgets) ═══
+   v2.3.6920 (card OG PR 1): the page reads it with the former look's
+   `bighud=0` unless the phone chose `?bighud=1` (formerLook.js): off by default. */
 export const BIG_HUD_KEY = 'bt_bighud';
 
 /** Are the bigger Attack and HUD wanted on this device?  `search`, `store` for tests.
@@ -84,7 +86,7 @@ export function bigHudWanted(search, store) {
 const _big = { at: null, on: null };
 /** The page's: bigger on? */
 export function bigHudOn() {
-  const s = pageAddress();
+  const s = switchAddress();   /* v2.3.6920 (card OG PR 1): the switches' address, the former look's `bighud=0` with it unless chosen new */
   if (_big.at !== s) { _big.at = s; _big.on = bigHudWanted(s); }
   return _big.on;
 }

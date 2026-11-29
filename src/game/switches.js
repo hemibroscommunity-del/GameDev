@@ -24,10 +24,14 @@
  * `=1`, `=off`, `=false`, a value, and the name inside a longer one.
  *
  * NO IMPORTS: node tests it (switch-reader.test), and any file may ask it.
+ * v2.3.6920: one, formerLook.js, itself import-free (card OG: the former
+ * look's defaults, switchAddress below).
  * The forms and needs below are the table's, written by
  * `node tools/guards/switches.test.mjs --write` between the markers and held
  * equal by the guard: one source (the plan's rule 2).  Never edited by hand.
  */
+
+import { formerAddress } from './formerLook.js';   /* v2.3.6920 (card OG PR 1) */
 
 /* ── made by tools/guards/switches.test.mjs --write: the page's forms (the
    words that throw a switch; '' its presence; '*' a value: read by swValue)
@@ -459,8 +463,26 @@ export function pageAddress() {
   } catch (e) { return ''; }
 }
 
-function page() {
+/** v2.3.6920 (card OG PR 1): the address the page's SWITCHES read: its own,
+ *  plus the former look's `name=0` for each turned switch it does not name
+ *  and the phone has not chosen new (formerLook.js: the owner's "restore the
+ *  original dashboard", 2026-11-29).  Only on a page (a document): a node
+ *  suite's stubbed address reads as written.  pageAddress() stays the
+ *  address as written, for the rules handed it. */
+let _swAt = null;
+let _swAddr = '';
+export function switchAddress() {
   const s = pageAddress();
+  if (s === _swAt) return _swAddr;
+  _swAt = s;
+  let ls = null;
+  try { ls = typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { ls = null; }
+  _swAddr = typeof document !== 'undefined' ? formerAddress(s, ls) : s;
+  return _swAddr;
+}
+
+function page() {
+  const s = switchAddress();
   if (_page && s === _search) return _page;
   _search = s;
   _page = readerFor(s);
