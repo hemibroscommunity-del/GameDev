@@ -1,0 +1,19 @@
+# Sitting 77's list (received by part 46 at 04:28 UTC 2026-11-29 from the gatekeeper session_01LccHajccS3RP9i4R4dtX6E, 18 minutes after its start; its operative lines kept). BOTH PRs HELD. Notes PR #2461, tag 6882.
+
+MAIN FOR THE LIST: 26e7365e42d8d2bdaa66410f4042b2177c61b077, tree 729a5567. NO MERGE DEPLOYS.
+
+- LINE 1 (OWED: merge when its `test` is green; in progress at 04:32): Z #2461 claude/plan-z-sitting-77 c7cc3238189752891541447814d5b4896521728c (base main, a draft). Files: docs/plan/debts.md, log.md, status/Z.md, tools/dev/tag-blocks.json (MN's SECOND BLOCK 6900 to 6919; nextBlock 6920). FINAL TREE 0c2b20b11df6e0b355e22163fd6f8911aa9830c1 on 26e7365e; if #2458 lands first it merges clean and the tree is 5c4935828f64149fbc9ee0767d9e3cf715a6ff72.
+
+BEFORE THE BAG'S LOOK LANDS (#2458, read at 9d1d13a5): A BUG IN BEHAVIOUR. Under ?menus3 the top bar's Logout is gone (ZoneHeader.jsx:223) and Settings opens only from the gear, drawn only in the Wheel (WorldMapOverlay.jsx:169, :239): in a dungeon or on the farm there is NO way to log out. And Account's door (AccountPanel.jsx:46, :108-126) says "Switch Bro" and opens the list of bros when the phone holds more than one (the owner, 11-03: "logout ... not switch character"). Minor (debts): menus3.css:24-30 gives every .m3-tile the Bag's look (Codex's monster tiles 92 tall, the portrait off centre).
+
+HELD: THE CARD #2453 claude/mn-card 1283a461. Sitting 76's hold is CURED. NEW BUG: Menus3Card.jsx:32 spreads `mark` ({'data-party-invite': ''}, PartyHUD.jsx:143) onto the FULL-SCREEN dim; NmlAskCard.jsx:110 clearOfTopCards measures [data-party-invite]: No man's land's "Attack?" window raised while an invite floats goes off screen for up to 60 s. Cure: the mark on the .m3-ask card, not the dim. Minor, same PR: the no-dim invite wears data-esc/data-enter and frontControl (deskKeys.js:127) picks it (Esc declines the invite, Enter joins): none when there is no dim. The wheel stop does nothing (harmless); duel-pending 2z is a weak regex (debts).
+
+HELD: TRADE #2460 claude/mn-trade bcdafe34. TWO BUGS IN MONEY: (1) a late quote is taken for a newer count (useQuotes asks again after 1.5 s with a new id, Menus3Trade.jsx:96-117; quoteTake, menus3Trade.js:238, matches key and mode, never qty): the footer shows 5's price for 100, the gold review is skipped, the commit sells 100; (2) a double tap on Sell skips the forced review (its Confirm, :291, sits where Sell was, :310, armed at once). The rest holds. Minor (debts): a shop_result after a queue's 4 s silence counts as the next queue's first answer; the page is held by text only (seven green plants: debts.md 77).
+
+THE MENDS OF THE MERGE, WRITTEN OUT FOR THE NEXT SITTING (the Card first; each after the Bag's look lands):
+- The Card: only docs/plan/cards/MN.md conflicts: step 3's line from the Card, step 4's from main (the Bag's look). Tree after: dad0f39c (on the heads of 04:28: new heads give new trees).
+- Then Trade, five files: MN.md and docs/design/menus3/DECISIONS.md keep both, main's 13 and 14 first, Trade's "13. **Protected" renumbered 15; tools/qa/ui-review/states.mjs main's side whole then Trade's two entries (menus3-trade, menus3-trade-buyback) right after menus3-card's; tools/guards/lib/systems.mjs main's ui line with f('src/game', 'menus3Trade') + its comment after menus3Card's and before menus3Chat; docs/SYSTEMS.md `node tools/guards/systems.test.mjs --write`. Tree after both: 40365518 (the old heads).
+- Trade alone after the Bag's look: only MN.md and DECISIONS.md conflict, the same rule (a6f4ddfb, the old heads).
+
+FAST LANE READ: #2459: sitting 76's three are all CURED; condition 1 held.
+REHEARSAL: gatekeeper.mjs on 40365518 was RUNNING at 04:28; a phone sample by the helper session_01LccHaizG9ojGLyaeesvdNB (menus3card, menus3trade, membudget, menus3power, menus3bag, menus3settings, menus3make): the totals go into status/Z.md on #2461, no second message.
