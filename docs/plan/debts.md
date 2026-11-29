@@ -986,6 +986,79 @@ dodge for any of the seven; every plant below is the review's own.
   no node suite holds the real one. menus3-bag 7c's dropped half is held by
   menus3-power 7b: honest.
 
+## The PRs of sitting 76 (card MN's Counter stack and the Card; v2.3.6881)
+
+Read on the top model at main 1f27e819. Card MN's steps 3, 13, 13b and 13c
+name no dodges by name: the plants below are each step's own rules and the
+review's own, so none holds. The Card (#2453) is HELD for a bug in
+behaviour (the list's line; `menus3.css`:306 `.m3-card` over Power's
+`.m3-card`, :102, `Menus3Power.jsx`:403).
+
+- MN (#2452, #2455, #2456, the Counter): no bug in money. Green in
+  menus3-counter: Forge's number not capped by the weapon bag
+  (`Menus3Make.jsx`), a bow's or staff's the same (`Menus3Wood.jsx`), the
+  Cookhouse predicting the dish into the bag, the amulet's gem predicted at
+  the tap; and the review's four: a silence resends once instead of
+  stopping (the Bench timer: sitting 75's Power bug), the commit's guard
+  reading the render's copy of the queue, not the ref
+  (`Menus3Bench.jsx`:125), forge_armor through an alias
+  (`const ch = S.channel; ch.send(...)`; 5f matches the text
+  `channel.send`), the cleanup that cuts the queue removed
+  (`Menus3Bench.jsx`:123). No suite reads `useMakeQueue`; the three phone
+  tests never refuse, time out, close mid-run or double-tap. Minor: a make
+  landing after the 3.5 s wait says "stopped, k of n" for k+1; Harden and
+  Take out read the coins for their answer (`Menus3Make.jsx`:181, :200: a
+  market sale in the wait ends it early, Take out's "done" false); the Gem
+  Works' 3.5 s against the crack's 4 s pending (a re-tap says "stopped").
+- MN (#2453, the Card): green in menus3-card, duel-pending, pet-pages: the
+  panel dropping the wager from `cardArgs` (a wagered duel on the Card,
+  Accept sending a stake never shown); the duel's yes not today's
+  `accept`; party, clan and pet showing the Card under `?menus3=0`; both
+  party answers sending accept; an alias with `Object.assign` zeroing the
+  wager; a computed key swapping `data-esc` and `data-enter`;
+  `onAnswer: accept.bind(null)`. The guards read the rule module only.
+  `duel-pending.test.mjs`:117-118 runs the named `accept`, so nothing ties
+  the window's button to it (the window's onClick made decline: green).
+  `mp-menus3card` never sends a wager, never accepts through the Card,
+  never tries the clan, the pet or `=0`. Lost `.bt-inspect` on the duel and
+  clan cards (the wheel cycles weapons under them, `BroTown.jsx`:13351;
+  `PinCards.jsx`:52 blind); the party mark on the full-screen dim pushes
+  NmlAskCard's "Attack?" off the screen (`NmlAskCard.jsx`:110, :166). FOR
+  THE OWNER: today's party invite blocks nothing; the Card is an inert dim
+  at z 42 over the stick (up to 60 s, `gameEvents.js`:5168).
+
+## The fast lane read at sitting 76 (finish.md part 8 rule 4; v2.3.6881)
+
+Sitting 75's six bugs: all CURED on main 1f27e819 (#2445: Power's late
+point watched, the ticket dropped by `awayStep`, the gear and the minimap's
+button hidden under the drawer, `queueSay` silent after leaving; #2446:
+`bigHud.js`:70-79 `r.sw('bighud')`; #2444 and #2454: `deskKeys.js`:81-85).
+Condition 1 held for all nine. The BUGS IN BEHAVIOUR are mends owed on main
+(the list's top): Power's watch never ends for a point lost in the wait
+(`menus3Power.js`:300-331); B then O then the picker shut reopens the panel
+over the band's Menu (`deskKeys.js`:84 leaves `_chatTicket`); Chat's Party
+tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
+
+- MN (#2445): menus3-power section 8 has no case for a watch that never
+  ends. `Menus3Skills.jsx`:117-135: Claim back on after 6 s with the step
+  unmoved (a second `guild_quest_turn_in`; today's window the same).
+- MN (#2454): `deskKeys.js`:31 two version comments run together
+  (cosmetic).
+- MN (#2451, Chat and Ranks): menus3-chat never checks the one sender
+  (`Menus3Chat.jsx` `sendChatMessage(`, no direct `act('chat'|...)`); no
+  case for the party breaking on Party; each send overwrites `bt_chat_lane`
+  (the HUD's composer starts on the panel's tab, `=0` too);
+  `Menus3Ranks.jsx`:44 redraws every second with no boards (TRAPS §343);
+  the composer at the panel's foot not tried on an iPhone under the soft
+  keyboard (`ChatBubble.jsx`:404-408), its box 13 px (`menus3.css`:295)
+  against 16. Memory: `buffers` 25.4 to 25.5 said in its body; its list of
+  what stays in the first script misses `menus3People.js` pulling
+  `menus3Chat.js` and its say table.
+- MN (#2448, #2450): Feats' Ranks button (`Menus3Feats.jsx`:95) and
+  Settings' News row (`Menus3Settings.jsx`:168) still open today's pages,
+  not the built People sections.
+- MN (#2447, #2449): no bug, purposes met.
+
 ## Found (no card's debt)
 
 - FOR THE OWNER (72), a bug on `main` today: the phone's gear bag
