@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "20f993ddebb848053a5600cf8bc5c76533f507a8",
+  "tree": "d2140d19358c6d4327669104acaaef66758149bc",
+  "committedAt": "2026-11-28T21:09:37-08:00",
+  "subject": "Merge pull request #2458 from hemibroscommunity-del/claude/mn-baglook",
+  "files": 9566,
+  "bytes": 1132806841,
+  "listingSha256": "edbd33778c883f212df45c888a98aab8201e9c2e70fd765cfe0878005c1749ab",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
