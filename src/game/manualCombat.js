@@ -139,7 +139,6 @@
  * a sword's stroke now also says which way and how fast the thumb went
  * (mcSwipeMove: `stroke`), so the cut's arc can follow it.
  */
-import { trialBackOnce } from './formerLook.js';   /* v2.3.6920 (card OG PR 1): the two-button trial put back once */
 
 export var MANUAL = {
   /* a swipe: this far (CSS px) ... */
@@ -236,15 +235,9 @@ export function manualMode(search, store) {
   if (m) {
     /* v2.3.5018: 4 (the default) forgets; every other choice is remembered */
     try { if (ls) { if (m[1] === '4') ls.removeItem(MANUAL.KEY); else ls.setItem(MANUAL.KEY, m[1]); } } catch (e) { /* a private window: the address still decides this visit */ }
-    if (m[1] === '5') trialBackOnce(null, true, ls);   /* v2.3.6920: a deliberate 5 is kept from now on */
     return +m[1];
   }
   /* v2.3.4655: nothing remembered was the trial (3); v2.3.5018: it is the held combat (4) */
-  /* v2.3.6920 (card OG PR 1; the owner, 2026-11-29: "the former contextual
-     gestures for resource harvesting were better"): a phone that remembers
-     the two-button trial (5) is put back on the default controls ONCE
-     (formerLook.js trialBackOnce); `?manual=5` still chooses it. */
-  try { if (ls && ls.getItem(MANUAL.KEY) === '5' && trialBackOnce('5', false, ls)) ls.removeItem(MANUAL.KEY); } catch (e) { /* no storage: nothing remembered */ }
   try { var v = ls ? ls.getItem(MANUAL.KEY) : null; return v === '0' ? 0 : v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : v === '5' ? 5 : 4; } catch (e) { return 4; }   /* v2.3.6540: + 5 */
 }
 /** Is manual combat wanted on this device (any kind)?  Yes for the swipes

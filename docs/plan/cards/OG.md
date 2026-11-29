@@ -1,4 +1,4 @@
-# Card OG: the original look (the owner's three messages of 2026-11-29)
+# Card OG: the original look (the owner's messages of 2026-11-29)
 
 Written by the orchestrator (part 47, 2026-11-29), committed by its session in PR 1. Block OG [[6920, 6939]] (`tools/dev/tag-blocks.json`, nextBlock 6940). The strong model. Each PR: ONE draft PR to main, its Pages PREVIEW to the orchestrator at once (line 5 of `docs/plan/status/ORC.md` on `claude/plan-orc`), then the READY line (the full head, the files, the four checks: test, playable, memory-budget, lint-build; what gave way; flags in plain words). The session does not merge. Status: `docs/plan/status/OG.md` (rides the work's commit).
 
@@ -8,20 +8,25 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 2. *"Also the former contextual gestures for resource harvesting were better and the buttons"*
 3. (after the orchestrator gave the link https://brotown.net/?ui2=0&menus3=0&padskin=0&bighud=0&manual=4 and asked what is right and what they miss) *"Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"*
 
+4. (about 13:05 UTC, narrowing the first) *"Only revert the menu style to what you showed but keep new features like controller etc"*
+5. (about 13:10 UTC, asked "Do you want to keep the two-button controls, with only harvesting moved back onto the Attack button?") *"Yes to 2 button controls. Yes harvest back to attack button. Keep magic and bow as joystick in place of attack button"*
+
 ## The readings (a lane's, checked in the code by PR 1)
 
 - "The original dashboard" is `?ui2=0`: the nav row on top (Close, Gear, Bro, Quests, Codex, More, Ranks), Gear in three panels (bag | one card | Equipped). `menus3On()` needs `ui2FrameOn()`, so the new menus go with it (checked: `menus3Switch.js`). Not `?menus3=0` alone, not `?oneband=0`.
-- "The former harvesting" is the default controls (mode 4): at a node Attack turns into the skill's tool (checked: UI-DESIGN-NOTES "Harvesting"). The two-button trial (`?manual=5`, remembered) is what the owner's phone had.
-- "The buttons": the link's: the older gold-ringed buttons (`?padskin=0`, and `padgold` through its NEEDS) at their old sizes (`?bighud=0`). The link plays the stick's rim sprint (no Sprint button; the owner removed it 2026-11-26): kept so; `?rimsprint=0` gives the button.
-- "Keep hud": the top-left character HUD stays on.
+- The fourth message keeps every other new feature as today's default: the controller (`?padskin`), the big sizes (`?bighud`), the rim sprint, the HUD, the controls a phone chose.
+- The fifth: the two-button controls stay (a phone's remembered choice never reset; the bow and the staff keep the stick where Attack is); in them the Attack button is the harvest button again (the orchestrator's reading: `ctxbuttons` off by default, its switch the way back; what that does to the TALK pill is checked and said).
 
-## PR 1, tag 6920, `claude/og-former-look`: THE FORMER LOOK IS THE DEFAULT
+## PR 1, tag 6920, `claude/og-former-look`: THE FORMER DASHBOARD IS THE DEFAULT
 
-- [x] A phone with nothing remembered plays the link (`src/game/formerLook.js`; `switches.js switchAddress`; `bigHud.js bigHudOn`); `?ui2=1`, `?padskin=1`, `?bighud=1` the new, remembered (`bt_newlook`); `=0` forgets.
-- [x] A phone that remembers the trial is put back on mode 4 once (`trialBackOnce`, `bt_manual5back`); `?manual=5` still chooses it.
-- [x] Nothing of the new menus, frame or controller deleted.
-- [x] The phone tests pinned to the new look in ONE place (`harness.mjs` `_newLook`; `lookDefault: true` plays the default).
-- [x] Suite `server/test/former-look.test.mjs`; phone test `mp-formerlook`; the switch table; `states.mjs` (`former-look`); UI-DESIGN-NOTES "The former look, the default"; DECISIONS.md's dated line.
+- [x] A phone with nothing remembered plays `?ui2=0` (`src/game/formerLook.js`; `switches.js switchAddress`); `?ui2=1` the new frame and menus, remembered (`bt_newlook`); `?ui2=0` forgets.
+- [x] Nothing of the new menus or frame deleted; padskin, bighud, rimsprint and the controls untouched.
+- [x] The phone tests pinned to the new frame in ONE place (`harness.mjs` `_newLook`; `lookDefault: true` plays the default).
+- [x] Suite `server/test/former-look.test.mjs`; phone test `mp-formerlook`; the switch table; `states.mjs` (`former-look`); UI-DESIGN-NOTES "The former dashboard, the default"; DECISIONS.md's dated line.
+
+## PR 1b, tag 6922: HARVESTING BACK ON THE ATTACK BUTTON IN THE TWO BUTTONS (the fifth message)
+
+- [ ] In two-button mode the Attack button is the harvest button again, the gesture on it; no separate CHOP / MINE / FISH / COOK button. The TALK pill: checked and said. Its own small PR after PR 1's preview; the fast lane's kind.
 
 ## PR 2, tag 6921, `claude/og-hud`: THE HUD (the third message, point by point)
 

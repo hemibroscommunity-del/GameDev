@@ -636,12 +636,11 @@ export async function newPlayer(browser, { name, wsPort, webPort, guest = false,
      old menus (`menus3=0`, yesterday's game) unless it names `menus3=` itself: the ONE place they are
      pinned (card MN "The switch"); mp-menus3shell plays the new. */
   const _oldMenus = (/(?:^|&)menus3=/.test(query) || /(?:^|&)menus3=/.test(_env)) ? '' : 'menus3=0';
-  /* v2.3.6920 (card OG PR 1): the FORMER look is the game's default now (src/game/formerLook.js: the
-     old dashboard frame, the older buttons, the old sizes; the owner, 2026-11-29: "restore the original
-     dashboard"), and the scenarios were written for the new frame, the controller and the big sizes, so
-     a scenario plays those (`ui2=1`, `padskin=1`, `bighud=1`) unless it names one itself: the ONE place
-     they are pinned; `lookDefault: true` plays the game's default (mp-formerlook). */
-  const _newLook = lookDefault ? '' : ['ui2', 'padskin', 'bighud'].filter((n) => !new RegExp('(?:^|&)' + n + '=').test(query) && !new RegExp('(?:^|&)' + n + '=').test(_env)).map((n) => n + '=1').join('&');
+  /* v2.3.6920 (card OG PR 1): the FORMER dashboard frame is the game's default now (src/game/formerLook.js;
+     the owner, 2026-11-29: "restore the original dashboard", "Only revert the menu style"), and the
+     scenarios were written for the new frame, so a scenario plays it (`ui2=1`) unless it names `ui2=`
+     itself: the ONE place it is pinned; `lookDefault: true` plays the game's default (mp-formerlook). */
+  const _newLook = lookDefault ? '' : ['ui2'].filter((n) => !new RegExp('(?:^|&)' + n + '=').test(query) && !new RegExp('(?:^|&)' + n + '=').test(_env)).map((n) => n + '=1').join('&');
   const _q = [guest ? 'guest=1' : '', query, _env, _laneQ, _world, _narrow, _noSpin, _oldCombat, _oldMenus, _newLook].filter(Boolean).join('&');
   /* v2.3.3312: `host` -- the page's own address, for a scenario that needs a
      page somewhere else (mp-originlock: a copy of the game on another site,

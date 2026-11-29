@@ -1,44 +1,30 @@
-/* ═══ v2.3.6920: THE FORMER LOOK IS THE DEFAULT (card OG PR 1) ═══
+/* ═══ v2.3.6920: THE FORMER DASHBOARD IS THE DEFAULT (card OG PR 1) ═══
  *
- * The owner, 2026-11-29, about 12:40 to 13:10 UTC: "I just want to restore
- * the original dashboard (3 panel and shorter) with the navigation buttons
- * on top."  "Also the former contextual gestures for resource harvesting
- * were better and the buttons".  Shown
- * https://brotown.net/?ui2=0&menus3=0&padskin=0&bighud=0&manual=4 and asked
- * what is right, the owner answered about the HUD only ("Keep hud but ...":
- * card OG PR 2).  So a phone with nothing remembered plays what that link
- * plays:
- *   - `ui2=0`     the old dashboard frame: the nav row on top (Close, Gear,
- *                 Bro, Quests, Codex, More, Ranks), Gear in three panels;
- *                 the new menus (menus3On needs ui2FrameOn) go with it;
- *   - `padskin=0` the older gold-ringed buttons, each in its own place (and
- *                 through the switch table's NEEDS, `padgold` and `bighud`);
- *   - `bighud=0`  the HUD and Attack at their old sizes;
- *   - `manual=4`  the default controls (two sticks; at a node Attack turns
- *                 into the skill's tool): a phone that remembered the
- *                 two-button trial (`?manual=5`) is put back ONCE
- *                 (trialBackOnce, below; manualCombat.js manualMode).
- * The character HUD stays (`?hud` is not touched).
+ * The owner, 2026-11-29: "I just want to restore the original dashboard (3
+ * panel and shorter) with the navigation buttons on top."  Then, narrowing
+ * it (about 13:05 UTC): "Only revert the menu style to what you showed but
+ * keep new features like controller etc".  So a phone with nothing
+ * remembered plays `?ui2=0`: the old dashboard frame -- the nav row on top
+ * (Close, Gear, Bro, Quests, Codex, More, Ranks), Gear in three panels, the
+ * shorter band -- and the new menus (menus3On needs ui2FrameOn) go with it.
+ * Everything else new stays the default: the controller look (`?padskin`),
+ * the rim sprint, the big sizes (`?bighud`), the controls (`?manual`).
  *
- * HOW: the switches' reader (switches.js page()) and the big HUD's
- * (bigHud.js bigHudOn) read the page's address with `name=0` added for
- * each TURNED switch the address does not name and the phone has not chosen
- * new.  Nothing of the new frame, menus or controller is deleted: each
- * comes back on its own with `?name=1`, remembered on that phone (this
- * module's KEY), and `?name=0` forgets the choice.  `?ui2=1` gives the new
- * frame and the new menus; `?padskin=1` the controller's look; `?bighud=1`
- * (with `?padskin=1`: bighud needs padskin) the big sizes.
+ * HOW: the switches' reader (switches.js page(), through switchAddress)
+ * reads the page's address with `name=0` added for each TURNED switch the
+ * address does not name and the phone has not chosen new.  Nothing of the
+ * new frame or menus is deleted: `?ui2=1` brings them back, remembered on
+ * that phone (this module's KEY), and `?ui2=0` forgets the choice.  TURNED
+ * is a list so a later turn is one word; today it is one.
  *
  * Pure (no imports): `search` the page's own address, `store` a
  * localStorage or null; the suite is server/test/former-look.test.mjs. */
 
 export const FORMER_LOOK = Object.freeze({
-  /* the switches whose default is turned round, in the link's order */
-  TURNED: Object.freeze(['ui2', 'padskin', 'bighud']),
+  /* the switches whose default is turned round */
+  TURNED: Object.freeze(['ui2']),
   /* the turned switches this phone chose new (`?name=1`), comma-separated */
   KEY: 'bt_newlook',
-  /* set once the two-button trial's memory was put back (or chosen again) */
-  TRIAL_BACK_KEY: 'bt_manual5back',
 });
 
 function params(search) {
@@ -81,18 +67,4 @@ export function formerAddress(search, store) {
   if (!add.length) return s;
   const body = s.replace(/^\?/, '');
   return '?' + (body ? body + '&' : '') + add.join('&');
-}
-
-/** The two-button trial put back once: a phone that remembers `5` (the
- *  `bt_manual` value `stored`) and was never put back is answered `true`
- *  (forget it: the default controls) and marked, so a later deliberate
- *  `?manual=5` stays remembered.  `chosen5` an address that names
- *  `manual=5` now (marks, answers false). */
-export function trialBackOnce(stored, chosen5, store) {
-  let done = false;
-  try { done = !!(store && store.getItem(FORMER_LOOK.TRIAL_BACK_KEY) === '1'); } catch (e) { done = false; }
-  if (done) return false;
-  if (!chosen5 && stored !== '5') return false;   /* nothing to put back, nothing to mark */
-  try { if (store) store.setItem(FORMER_LOOK.TRIAL_BACK_KEY, '1'); } catch (e) { /* no storage: nothing remembered either */ }
-  return !chosen5;
 }

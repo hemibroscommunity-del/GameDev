@@ -1,21 +1,19 @@
-/* ═══ v2.3.6920: THE FORMER LOOK IS THE DEFAULT, PLAYED (card OG PR 1) ═══
+/* ═══ v2.3.6920: THE FORMER DASHBOARD IS THE DEFAULT, PLAYED (card OG PR 1) ═══
  *
  * The owner, 2026-11-29: "I just want to restore the original dashboard (3
- * panel and shorter) with the navigation buttons on top."  "Also the former
- * contextual gestures for resource harvesting were better and the buttons".
- * A phone with nothing remembered plays what
- * ?ui2=0&menus3=0&padskin=0&bighud=0&manual=4 plays (src/game/formerLook.js).
+ * panel and shorter) with the navigation buttons on top."; "Only revert the
+ * menu style to what you showed but keep new features like controller etc".
+ * A phone with nothing remembered plays `?ui2=0` (src/game/formerLook.js).
  *
  *   1. UPRIGHT (390 x 844, touch), nothing named (`lookDefault`: the harness
- *      pins every other scenario to the new look), a phone that remembered
- *      the two-button trial: the old nav row on top (Close, Gear, Bro,
- *      Quests, Codex, More, Ranks), not the new frame's header; no new menus;
- *      no controller housings; the character HUD kept; the big sizes off
- *      (bt_bighud '0'); the default controls (mode 4), the trial put back
- *      once; Gear opened: its three panels' picture;
+ *      pins every other scenario to the new frame), a phone that remembered
+ *      the two-button controls: the old nav row on top, not the new frame's
+ *      header; no new menus; the controller kept (its housings); the
+ *      character HUD kept; the two buttons kept (mode 5); Gear opened: its
+ *      three panels' picture;
  *   2. SIDEWAYS (844 x 390): the old row still;
- *   3. THE WAY BACK: `?ui2=1&padskin=1&bighud=1` the new frame, remembered
- *      (a visit naming none keeps it); `?ui2=0` the old frame again;
+ *   3. THE WAY BACK: `?ui2=1` the new frame, remembered (a visit naming none
+ *      keeps it); `?ui2=0` the old frame again, the choice forgotten;
  *   4. A COMPUTER (1280 x 800, `wide: true`): the old row.
  *
  * Measured from OUTSIDE the game (this test's evaluate).  Pictures
@@ -51,13 +49,13 @@ const look = (P) => P.page.evaluate(() => {
     housing: !!document.querySelector('[data-padhousing]'),
     hud: !!document.querySelector('[data-hudart-face], [data-hudart-badge], [data-hudart-bar]'),
     mode: window.__btManual ? window.__btManual.mode() : null,
-    manualKept: ls('bt_manual'), trialBack: ls('bt_manual5back'),
+    manualKept: ls('bt_manual'),
     bighud: ls('bt_bighud'), newLook: ls('bt_newlook'), ui2: ls('bt_ui2'),
   };
 });
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  /* the two-button trial remembered, as the owner's phone had it (once a tab) */
+  /* the two-button controls remembered, as the owner's phone has them (once a tab) */
   const init = () => { try { if (!sessionStorage.getItem('og-seed')) { sessionStorage.setItem('og-seed', '1'); localStorage.setItem('bt_manual', '5'); } } catch (e) { /* none */ } };
   const P = await H.newPlayer(browser, { name: 'Oldlook', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: 'manual=default', init });
   try {
@@ -66,10 +64,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('upright: the old nav row on top, not the new frame', a.rail && !a.frame, a);
       rec.ok('upright: the row\'s buttons ' + JSON.stringify(a.navs), a.navs.length >= 5, a.navs);
       rec.ok('upright: no new menus', !a.menus3, a);
-      rec.ok('upright: the older buttons (no controller housings)', !a.housing, a);
+      rec.ok('upright: the controller kept (its housings)', a.housing, a);
       rec.ok('upright: the character HUD kept', a.hud, a);
-      rec.ok('upright: the old sizes (bighud off, remembered by its own read)', a.bighud === '0', a.bighud);
-      rec.ok('upright: the default controls, the two-button trial put back once', a.mode === 4 && a.manualKept === null && a.trialBack === '1', a);
+      rec.ok('upright: the big sizes not turned off', a.bighud !== '0', a.bighud);
+      rec.ok('upright: the two-button controls kept', a.mode === 5 && a.manualKept === '5', a);
       await shot(P, 'upright-rest');
       await H.unfoldBand(P);
       await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
@@ -87,22 +85,22 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
       /* ── 3. the way back, remembered ── */
       const u = new URL(P.page.url());
-      for (const n of ['ui2', 'padskin', 'bighud']) u.searchParams.set(n, '1');
+      u.searchParams.set('ui2', '1');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await inWorld(P, rec, '=1');
       const c = await look(P);
-      rec.ok('=1: the new frame, remembered', c.frame && !c.rail && c.newLook === 'ui2,padskin,bighud', c);
-      for (const n of ['ui2', 'padskin', 'bighud']) u.searchParams.delete(n);
+      rec.ok('=1: the new frame, remembered', c.frame && !c.rail && c.newLook === 'ui2', c);
+      u.searchParams.delete('ui2');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await inWorld(P, rec, 'kept');
       const d = await look(P);
       rec.ok('a visit naming none keeps the new frame', d.frame && !d.rail, d);
-      rec.ok('and the trial stays put back', d.mode === 4, d.mode);
+      rec.ok('and the two buttons still kept', d.mode === 5, d.mode);
       u.searchParams.set('ui2', '0');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await inWorld(P, rec, '=0');
       const e = await look(P);
-      rec.ok('=0: the old frame again, the choice forgotten', e.rail && !e.frame && e.newLook === 'padskin,bighud', e);
+      rec.ok('=0: the old frame again, the choice forgotten', e.rail && !e.frame && e.newLook === null, e);
     }
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
