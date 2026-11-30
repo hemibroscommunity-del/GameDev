@@ -25,7 +25,10 @@
  *      reads `_ex = _ctxOn ? null : S._extraction` and `_harvestCtx =
  *      S._btnHarvest && !_ctxOn` (today's condition kept whole in
  *      S._btnHarvest); ONE frame call; the gesture's anchor prefers the
- *      button while it shows.
+ *      button while it shows.  v2.3.6922 (card OG): the press and the stamp
+ *      ask ctxHarvestLive (`_ctxHv`), the frame passes `harvest: _ctxHv`;
+ *  10. HARVEST BACK ON ATTACK (v2.3.6922): with `harvest: false` nothing
+ *      under a node or during the work, TALK stays; `?ctxharvest=1` only.
  *   7. THE LOOK (ctxLook, v2.3.6552, card CT part 19: the owner's "use the
  *      left icon I attached here instead"): TALK draws the owner's pill and
  *      NO word, no plate, named "Talk"; every harvest kind (CHOP, MINE, FISH,
@@ -75,7 +78,7 @@
 import { readSystem } from './lib/filesOf.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { ctxButtonsOn, ctxPick, ctxScreen, ctxTap, ctxExtractionNode, ctxSkillOf, ctxLook, CTX_TALK_REACH, CTX_BELOW_CSS,
+import { ctxButtonsOn, ctxHarvestOn, ctxPick, ctxScreen, ctxTap, ctxExtractionNode, ctxSkillOf, ctxLook, CTX_TALK_REACH, CTX_BELOW_CSS,
   ctxPlateTop, ctxTalkBelow, CTX_PLATE_CSS, CTX_QUEST_CSS, CTX_TALK_GAP, CTX_QUEST_OFFER,
   CTX_NODE_WORDS, CTX_BEAT_WORDS, CTX_TALK_W, CTX_TALK_H, CTX_TOUCH, CTX_TALK_PIC } from '../../src/game/contextButton.js';
 import { TALK_PILL_DATA, TALK_PILL_W, TALK_PILL_H } from '../../src/data/talkPill.js';
@@ -234,19 +237,20 @@ const base = (over) => Object.assign({ player: { x: 100, y: 100 }, rpg: { hp: 50
     const ast = B.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
     const decl = Object.create(null), ifs = [], frames = [], assigns = [];
     B.traverse(ast, {
-      VariableDeclarator(p) { if (p.node.id.type === 'Identifier' && ['_ctxPress', '_ctxOn', '_ex', '_harvestCtx'].includes(p.node.id.name) && p.node.init) (decl[p.node.id.name] = decl[p.node.id.name] || []).push(gen(p.node.init)); },
+      VariableDeclarator(p) { if (p.node.id.type === 'Identifier' && ['_ctxPress', '_ctxOn', '_ctxHv', '_ex', '_harvestCtx'].includes(p.node.id.name) && p.node.init) (decl[p.node.id.name] = decl[p.node.id.name] || []).push(gen(p.node.init)); },
       IfStatement(p) { const t = gen(p.node.test); if (/_extraction|_btnHarvest/.test(t) && /^Sb /.test(t)) ifs.push(t); },
       CallExpression(p) { if (p.node.callee.type === 'Identifier' && p.node.callee.name === 'ctxButtonFrame') frames.push(gen(p.node)); },
       AssignmentExpression(p) { if (gen(p.node.left) === 'S._btnHarvest') assigns.push(gen(p.node.right)); },
     });
-    check('6a. Attack\'s press: `_ctxPress = ctxButtonsLive()`, and BOTH harvest branches gated on `!_ctxPress`',
-      (decl._ctxPress || []).join() === 'ctxButtonsLive()' && ifs.includes('Sb && Sb._extraction && !_ctxPress') && ifs.includes('Sb && Sb._btnHarvest && Sb._nearNode && !_ctxPress')
+    /* v2.3.6922 (card OG): the press and the stamp ask ctxHarvestLive (the button under the node only with ?ctxharvest=1) */
+    check('6a. Attack\'s press: `_ctxPress = ctxHarvestLive()`, and BOTH harvest branches gated on `!_ctxPress`',
+      (decl._ctxPress || []).join() === 'ctxHarvestLive()' && ifs.includes('Sb && Sb._extraction && !_ctxPress') && ifs.includes('Sb && Sb._btnHarvest && Sb._nearNode && !_ctxPress')
       && !ifs.includes('Sb && Sb._extraction') && !ifs.includes('Sb && Sb._btnHarvest && Sb._nearNode'), { press: decl._ctxPress, ifs });
-    check('6b. Attack\'s stamp: `_ex = _ctxOn ? null : S._extraction`, `_harvestCtx = S._btnHarvest && !_ctxOn`, today\'s condition whole in S._btnHarvest',
-      (decl._ctxOn || []).join() === 'ctxButtonsLive()' && (decl._ex || []).includes('_ctxOn ? null : S._extraction')
-      && (decl._harvestCtx || []).join() === 'S._btnHarvest && !_ctxOn' && assigns.join() === '!!(S._nearNode && !_lockHeld && !_monNear)', { decl, assigns });
+    check('6b. Attack\'s stamp: `_ex = _ctxHv ? null : S._extraction`, `_harvestCtx = S._btnHarvest && !_ctxHv`, today\'s condition whole in S._btnHarvest',
+      (decl._ctxOn || []).join() === 'ctxButtonsLive()' && (decl._ctxHv || []).join() === 'ctxHarvestLive()' && (decl._ex || []).includes('_ctxHv ? null : S._extraction')
+      && (decl._harvestCtx || []).join() === 'S._btnHarvest && !_ctxHv' && assigns.join() === '!!(S._nearNode && !_lockHeld && !_monNear)', { decl, assigns });
     check('6c. ONE frame call, with the fight, the zone and the controls\' showing',
-      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
+      frames.length === 1 && frames[0] === 'ctxButtonFrame(ctxBtnRef.current, S, { live: _ctxOn, harvest: _ctxHv, busy: !!(_lockHeld || _monNear), npcsHere: _npcZone(S.currentZone), shown: S._rBtnShown !== false })', frames);
     let esl = '';
     for (const [file, text] of readSystem('ui')) if (text.includes('export function buttonCueScreenPos')) esl = text;
     check('6d. the beat\'s anchor: the button under the node while it shows, else the Attack disc',
@@ -285,6 +289,20 @@ const base = (over) => Object.assign({ player: { x: 100, y: 100 }, rpg: { hp: 50
   check('8c. its shape the drawn one at 3 device pixels a point (' + w + 'x' + h + ' for ' + CTX_TALK_W + 'x' + CTX_TALK_H + ')',
     w === CTX_TALK_W * 3 && Math.round(h / 3) === CTX_TALK_H && w === TALK_PILL_W && h === TALK_PILL_H, { w, h });
   check('8d. the touch box round it past 44, the picture inside it', CTX_TOUCH >= 44 && CTX_TALK_W <= CTX_TOUCH && CTX_TALK_H <= CTX_TOUCH, { CTX_TOUCH });
+}
+
+/* 10. v2.3.6922 (card OG; the owner, 2026-11-29: "Yes to 2 button controls. Yes harvest back to attack
+   button"): with `harvest: false` (the default: ctxHarvestLive off) nothing stands under a node and
+   nothing during the work, TALK stays; `?ctxharvest=1` brings the button under the node back */
+{
+  const H0 = Object.assign({}, O, { harvest: false });
+  check('10a. harvest off: nothing under a node', ctxPick(base({ _btnHarvest: true, _nearNode: tree }), H0) === null);
+  const ex = { nodeId: 't1', skill: 'woodcutting', status: 'ready' };
+  check('10b. harvest off: nothing during the work', ctxPick(base({ _extraction: ex, npcs: [{ name: 'Mo', x: 100, y: 110, alive: true }] }), H0) === null);
+  const t = ctxPick(base({ _btnHarvest: true, _nearNode: tree, npcs: [{ name: 'Mo', x: 100, y: 150, alive: true }] }), H0);
+  check('10c. harvest off: TALK stays, beside a node too', !!t && t.kind === 'talk', t && t.kind);
+  check('10d. harvest on: the node\'s button as before', (ctxPick(base({ _btnHarvest: true, _nearNode: tree }), Object.assign({}, O, { harvest: true })) || {}).kind === 'node');
+  check('10e. the switch: off by default, on with ?ctxharvest=1 only', ctxHarvestOn('') === false && ctxHarvestOn('?ctxharvest=1') === true && ctxHarvestOn('?ctxharvest=0') === false);
 }
 
 /* 9. the panel and the preload, off the syntax tree */

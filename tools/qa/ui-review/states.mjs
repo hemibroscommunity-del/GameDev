@@ -2309,11 +2309,13 @@ export const STATES = [
      the one nearest thing to do -- CHOP under a pine with the axe held, TALK
      under a townsperson -- and Attack keeps its sword */
   {
-    id: 'two-buttons-ctx-tree', group: 'Fighting', title: 'The two buttons, beside a tree: CHOP under it',
+    id: 'two-buttons-ctx-tree', group: 'Fighting', title: 'The two buttons, beside a tree: CHOP under it (?ctxharvest=1)',
     about: 'The two-button trial beside a pine with the axe in the bag: a brass CHOP button (the axe\'s picture and the word) stands just under the tree, and the Attack button keeps its sword (the owner: "Attack button always stays attack"). A tap on CHOP starts the chop; during it the same button wears the beat (CHOP), and the strokes are made on it. The same at an ore vein (MINE), a fishing spot (FISH) and a campfire (COOK). ?ctxbuttons=0 gives the old Attack, which turned into the harvest button.',
     views: ['portrait', 'landscape'],
     settle: 800,
     run: async ({ P, wsPort, myId }) => {
+      /* v2.3.6922 (card OG): the button under a node is `?ctxharvest=1`'s now (read at each ask) */
+      await evalIn(P, () => { const u = new URL(location.href); u.searchParams.set('ctxharvest', '1'); history.replaceState(history.state, '', u.toString()); });
       await evalIn(P, () => { window.__btManual.set(5); });
       await H.leaveNpc(P, 'mayor_bro').catch(() => {});
       await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});
@@ -2332,7 +2334,7 @@ export const STATES = [
       }
       return 'no CHOP button beside the tree';
     },
-    after: async ({ P }) => { await evalIn(P, () => { window.__btManual.set(4); }).catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await evalIn(P, () => { window.__btManual.set(4); const u = new URL(location.href); u.searchParams.delete('ctxharvest'); history.replaceState(history.state, '', u.toString()); }).catch(() => {}); await wait(P, 400); },   /* v2.3.6922: and ctxharvest dropped */
   },
   {
     /* v2.3.6552 (card CT part 19): TALK is the owner's pill, the picture alone;
