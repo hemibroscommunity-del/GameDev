@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "afb27f5301dde9792ea7cd062e482cd4f816c6aa",
+  "tree": "9ecd8c296db3dd0a55d5be796dacc5b00de27545",
+  "committedAt": "2026-11-30T15:02:45-08:00",
+  "subject": "Merge pull request #2464 from hemibroscommunity-del/claude/og-hud",
+  "files": 9577,
+  "bytes": 1132934357,
+  "listingSha256": "a0dbdb8953d80a9b22f32e6a00a87a3badac7637bb9938ade4f91c1badd2c931",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
