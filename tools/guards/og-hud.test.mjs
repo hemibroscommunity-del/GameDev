@@ -1,4 +1,4 @@
-/* ═══ v2.3.6921: THE HUD AS THE OWNER LAID IT OUT UNDER THE FORMER LOOK (card OG, PR 2) ═══
+/* ═══ v2.3.6923: THE HUD AS THE OWNER LAID IT OUT UNDER THE FORMER LOOK (card OG, PR 2) ═══
  *
  * The owner, 2026-11-29: "Keep hud but move settings to top left bar. Move
  * stat resource bars below hud. Move player name below hud. Instead of to

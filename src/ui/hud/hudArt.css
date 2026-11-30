@@ -53,7 +53,7 @@
 /* sideways (a short screen): the whole group at 92 % (UI3-hud's media query:
    with the one band html[data-orient] never says sideways) */
 @media (max-height:480px){.bt-hudart{--ha-k:.92}}
-/* ═══ v2.3.6921: THE NAME AND THE BARS UNDER THE FACE (card OG PR 2; HudBelow.jsx, game/ogHud.js) ═══
+/* ═══ v2.3.6923: THE NAME AND THE BARS UNDER THE FACE (card OG PR 2; HudBelow.jsx, game/ogHud.js) ═══
    Every place and size inline (the module's numbers times the group's scale);
    here only the looks: a trough as VitalBar.jsx draws it, the fill a
    transform (never animated: over the WebGL canvas, TRAPS section 42), the

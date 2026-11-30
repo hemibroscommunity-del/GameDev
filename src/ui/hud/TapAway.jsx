@@ -1,4 +1,4 @@
-/* ═══ v2.3.6921: DISPLAYS A TAP TAKES AWAY, AND THE BELL THAT BRINGS THEM BACK (card OG, PR 2; `?tapaway=0` none) ═══
+/* ═══ v2.3.6923: DISPLAYS A TAP TAKES AWAY, AND THE BELL THAT BRINGS THEM BACK (card OG, PR 2; `?tapaway=0` none) ═══
  *
  * The owner, 2026-11-29, shown the former dashboard: "Make on screen displays
  * like party count, quests, fully removable by tapping (can bring back in
@@ -45,7 +45,6 @@ export function useTapAway(id) {
   return on && isHidden(id);
 }
 
-const WHAT = Object.freeze({ party: 'ogHud.party', quests: 'ogHud.quests' });
 const stop = (e) => e.stopPropagation();
 
 /** The x a display wears (null with the tap-away off); `at` places it
@@ -60,8 +59,8 @@ export function HideX({ id, at }) {
   };
   return (
     <button type="button" data-hide-display={id}
-      aria-label={say(SAY, 'ogHud.hide', { what: say(SAY, WHAT[id] || 'ogHud.party') })}
-      title={say(SAY, 'ogHud.hide', { what: say(SAY, WHAT[id] || 'ogHud.party') })}
+      aria-label={say(SAY, 'ogHud.hide', { what: say(SAY, id === 'quests' ? 'ogHud.quests' : 'ogHud.party') })}
+      title={say(SAY, 'ogHud.hide', { what: say(SAY, id === 'quests' ? 'ogHud.quests' : 'ogHud.party') })}
       onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onClick={hide}
       style={{ flex: 'none', width: 28, height: 28, padding: 0, margin: 0, border: 0, background: 'transparent',
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'manipulation',
@@ -93,19 +92,14 @@ function BellIcon() {
   );
 }
 
-function liveS() {
-  try { return (window._gameState && window._gameState.current) || null; } catch (e) { return null; }
-}
-
-const ROWS = Object.freeze({ party: 'ogHud.rowParty', quests: 'ogHud.rowQuests' });
 const BTN = { minWidth: 64, height: 36, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(238,242,235,.24)',
   background: '#2B3940', color: '#F7F2E7', fontSize: 13, fontWeight: 700, cursor: 'pointer', touchAction: 'manipulation' };
 
-function BellWindow({ box, onClose }) {
+function BellWindow({ box, onClose, getS }) {
   const [, setTick] = useState(0);
   useEffect(() => notifBus.subscribe(() => setTick((n) => n + 1)), []);
   const hidden = hiddenNow();
-  const unread = notifUnread(liveS());
+  const unread = notifUnread(getS());
   const row = (key, label, shown, toggle) => (
     <div key={key} data-bell-row={key} data-bell-shown={shown ? '1' : '0'}
       style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
@@ -131,7 +125,7 @@ function BellWindow({ box, onClose }) {
           style={{ width: 44, height: 44, marginRight: -10, padding: 0, border: 0, background: 'transparent', color: '#E5EDE9', fontSize: 20, cursor: 'pointer', touchAction: 'manipulation' }}>✕</button>
       </div>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'rgba(238,242,235,.6)' }}>{say(SAY, 'ogHud.onScreen')}</div>
-      {TAP_AWAY.map((id) => row(id, say(SAY, ROWS[id]), hidden.indexOf(id) < 0, () => setDisplayHidden(id, hidden.indexOf(id) < 0)))}
+      {TAP_AWAY.map((id) => row(id, say(SAY, id === 'quests' ? 'ogHud.rowQuests' : 'ogHud.rowParty'), hidden.indexOf(id) < 0, () => setDisplayHidden(id, hidden.indexOf(id) < 0)))}
       {row('chat', say(SAY, 'ogHud.rowChat'), !notifBus.shut, () => notifBus.setShut(!notifBus.shut))}
       <div style={{ fontSize: 11, color: 'rgba(238,242,235,.6)', margin: '2px 0 8px' }}>{say(SAY, 'ogHud.howHide')}</div>
       <button type="button" data-bell-all="1"
@@ -144,8 +138,10 @@ function BellWindow({ box, onClose }) {
   );
 }
 
-/** The bell under the minimap (`mini`, `plate`: the minimap's kept boxes). */
-export function AlertsBell({ mini, plate }) {
+/** The bell under the minimap (`mini`, `plate`: the minimap's kept boxes;
+ *  `stateRef` the game's state, handed in: its chat log's unread count). */
+export function AlertsBell({ mini, plate, stateRef }) {
+  const getS = () => (stateRef && stateRef.current) || null;
   const on = tapAwayOn();
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
@@ -157,7 +153,7 @@ export function AlertsBell({ mini, plate }) {
   }, [on]);
   /* QA only: the bell's place and number, for mp-oghud */
   const box = on ? bellBox(mini, plate, winVh() <= 480) : null;   /* sideways beside it (hudArt.css's own short screen) */
-  const n = box ? bellMark(notifUnread(liveS())) : 0;
+  const n = box ? bellMark(notifUnread(getS())) : 0;
   useEffect(() => {
     try { window.__btBell = () => (box ? { ...box, n, open } : null); } catch (e) { /* QA only */ }
     return () => { try { delete window.__btBell; } catch (e) { /* QA only */ } };
@@ -184,7 +180,7 @@ export function AlertsBell({ mini, plate }) {
             fontVariantNumeric: 'tabular-nums', pointerEvents: 'none' }}>{n > 99 ? '99+' : n}</span>
         ) : null}
       </button>
-      {open ? <BellWindow box={box} onClose={() => setOpen(false)} /> : null}
+      {open ? <BellWindow box={box} getS={getS} onClose={() => setOpen(false)} /> : null}
     </>,
     document.body,
   );

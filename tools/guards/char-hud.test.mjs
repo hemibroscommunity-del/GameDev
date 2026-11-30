@@ -338,7 +338,7 @@ function xpOnAsks(src) {
       const i = p.node.init;
       ok = !!i && i.type === 'LogicalExpression' && i.operator === '&&' && i.left.type === 'UnaryExpression' && i.left.operator === '!'
         && ((i.left.argument.type === 'CallExpression' && i.left.argument.callee.name === 'charHudOn')
-          /* v2.3.6921 (card OG PR 2): `!hudHasBar`, the HUD up WITH its weapon's bar (under the former
+          /* v2.3.6923 (card OG PR 2): `!hudHasBar`, the HUD up WITH its weapon's bar (under the former
              look the HUD has none, HudBelow.jsx): hudHasBar's own init must be `charHudOn() && ...` */
           || (i.left.argument.type === 'Identifier' && i.left.argument.name === 'hudHasBar' && hasBar));
     },
@@ -390,7 +390,7 @@ check('9c ZoneHeader\'s xpOn asks !charHudOn() first: the weapon\'s XP is never 
 check('9d nothing under src/ui/hud/ imports characterPortrait.js (the dashboard\'s one bake)', portraitImports(hudFiles()).length === 0, portraitImports(hudFiles()));
 check('9e QuestCard\'s one line cannot wrap (nowrap, hidden, ellipsis, drawn in it)', lineNoWrap(qcSrc));
 const pt = partyTops(phSrc);
-/* v2.3.6921 (card OG PR 2): three: the chip, the list, and the chip's pair with its x (PARTY_AT) */
+/* v2.3.6923 (card OG PR 2): three: the chip, the list, and the chip's pair with its x (PARTY_AT) */
 check('9f PartyHUD\'s chip and list stand at --bt-party-top (92 as before under ?hud=0), never top: 92', pt.n92 === 0 && pt.nVar === 3, JSON.stringify(pt));
 {
   const css = read('src/styles/game.css');

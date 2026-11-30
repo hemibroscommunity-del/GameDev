@@ -1,4 +1,4 @@
-/* ═══ v2.3.6921: THE HUD AS THE OWNER LAID IT OUT, UNDER THE FORMER LOOK -- ITS RULES (card OG, PR 2) ═══
+/* ═══ v2.3.6923: THE HUD AS THE OWNER LAID IT OUT, UNDER THE FORMER LOOK -- ITS RULES (card OG, PR 2) ═══
  *
  * The owner, 2026-11-29 (about 12:50 UTC, in the orchestrator's session,
  * shown the former dashboard), on an iPhone: "Keep hud but move settings to

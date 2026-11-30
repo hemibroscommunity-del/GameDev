@@ -954,11 +954,11 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
-  /* v2.3.6921 (card OG PR 2): THE HUD AS THE OWNER LAID IT OUT under the former look: the face alone, the
+  /* v2.3.6923 (card OG PR 2): THE HUD AS THE OWNER LAID IT OUT under the former look: the face alone, the
      name and the HP, MP and EN bars under it, the gear at the top bar's left end, the bell under the minimap
      (its window open: each display's Show / Hide).  The harness pins the review to the new frame (ui2=1), so
      this state takes it off and puts it back */
-  { id: 'og-hud', group: 'The world (HUD)', title: 'The HUD, the gear and the bell under the former look', about: 'Since v2.3.6921 (the owner, 2026-11-29: "Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"): the face ring and its level badge at the top left, the name and the HP, MP and EN bars under it; the weapon\'s XP shows in the top bar\'s middle while you earn; a gear at the top bar\'s left end opens Settings; the party chip and the quest tracker wear a small x that hides them on this phone; the bell under the minimap (open here) brings them back and opens all notifications. ?hudbelow=0, ?topgear=0 and ?tapaway=0 each give back what was.',
+  { id: 'og-hud', group: 'The world (HUD)', title: 'The HUD, the gear and the bell under the former look', about: 'Since v2.3.6923 (the owner, 2026-11-29: "Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"): the face ring and its level badge at the top left, the name and the HP, MP and EN bars under it; the weapon\'s XP shows in the top bar\'s middle while you earn; a gear at the top bar\'s left end opens Settings; the party chip and the quest tracker wear a small x that hides them on this phone; the bell under the minimap (open here) brings them back and opens all notifications. ?hudbelow=0, ?topgear=0 and ?tapaway=0 each give back what was.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });

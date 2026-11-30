@@ -19,7 +19,7 @@ import { menus3On } from '../menus3/menus3Switch.js';   /* v2.3.6878: under the 
 import { logoutOnBar } from '../../game/menus3Settings.js';   /* v2.3.6878: ...only where the gear is drawn */
 import { isWheelTrialZone } from '../../game/worldTrial.js';
 import { wheelMapInfo } from '../../game/wheelTrial.js';
-import { topGearLive, hudBelowLive } from '../../game/ogHud.js';   /* v2.3.6921 (card OG PR 2): Settings at the bar's left end; the weapon's XP here again */
+import { topGearLive, hudBelowLive } from '../../game/ogHud.js';   /* v2.3.6923 (card OG PR 2): Settings at the bar's left end; the weapon's XP here again */
 import { ui2FrameOn } from './ui2Frame.js';
 import { hudArtOn } from '../../game/hudArt.js';
 import { GearIcon } from '../menus3/Menus3Gear.jsx';
@@ -197,7 +197,7 @@ export const ZoneHeader = ({ onExit }) => {
   /* v2.3.6781: while the character HUD is up (top left, ui/hud/) the weapon's
      XP moves in ITS bar, so this slot -- which only ever showed weapon XP --
      is quiet (never both); `?hud=0` brings it back */
-  /* v2.3.6921 (card OG PR 2; the owner, 2026-11-29: "Move weapon xp bar somewhere else"): under the
+  /* v2.3.6923 (card OG PR 2; the owner, 2026-11-29: "Move weapon xp bar somewhere else"): under the
      former look the HUD has no weapon's bar (HudBelow.jsx), so the weapon's XP is shown HERE again while
      you earn, as before the HUD (never both); `?hudbelow=0` gives the HUD its bar back and this its quiet */
   const hudHasBar = charHudOn() && !(hudArtOn() && hudBelowLive(ui2FrameOn()));
@@ -230,7 +230,7 @@ export const ZoneHeader = ({ onExit }) => {
     <>
       <header className="bt-zone-header" aria-label={say(SAY, 'zoneHeader.bar')}>
         <div className="bt-zone-header__left">
-        {/* ═══ v2.3.6921: SETTINGS AT THE BAR'S LEFT END (card OG PR 2; `?topgear=0` none) ═══
+        {/* ═══ v2.3.6923: SETTINGS AT THE BAR'S LEFT END (card OG PR 2; `?topgear=0` none) ═══
             The owner, 2026-11-29, shown the former dashboard: "Keep hud but move settings to top left
             bar."  A gear (the new menus' own picture, Menus3Gear.jsx) before the log-out door, opening
             today's Settings in the band by More's own road (More, then Settings: Back goes to More).

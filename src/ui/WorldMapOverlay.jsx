@@ -46,7 +46,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { menus3On } from './menus3/menus3Switch.js';   /* v2.3.6860 */
 import { Menus3Gear } from './menus3/Menus3Gear.jsx';   /* v2.3.6860 */
-import { AlertsBell } from './hud/TapAway.jsx';   /* v2.3.6921 (card OG PR 2): the bell under the minimap */
+import { AlertsBell } from './hud/TapAway.jsx';   /* v2.3.6923 (card OG PR 2): the bell under the minimap */
 import { menus3Go } from './menus3/menus3Wire.js';   /* v2.3.6867: the minimap is the new menus' Map entry (card MN step 8) */
 import { mapLit, mapEdge, MENUS3_MAP } from '../game/menus3Map.js';   /* v2.3.6867: the tracked quest lit on opening */
 import { createPortal } from 'react-dom';
@@ -146,7 +146,7 @@ function plateTop() {
   try { const p = window.__btWheelPlate; return p && p.top > 0 ? p.top : 0; } catch (e) { return 0; }
 }
 
-/* v2.3.6921: the plate's whole kept box (a field, no measuring), for the bell under it */
+/* v2.3.6923: the plate's whole kept box (a field, no measuring), for the bell under it */
 function plateBox() {
   try { const p = window.__btWheelPlate; return p && p.height > 0 ? p : null; } catch (e) { return null; }
 }
@@ -243,10 +243,10 @@ export function WorldMapOverlay({ stateRef }) {
           minimap as the wireframe draws it -- placed off the minimap's own
           kept box (no new measuring); under ?menus3 only */}
       {rect && !open && menus3On() ? <Menus3Gear left={rect.left} top={rect.top} h={rect.h} foot={plateTop()} /> : null}
-      {/* v2.3.6921 (card OG PR 2; the owner, 2026-11-29: "can bring back in alerts button notification
+      {/* v2.3.6923 (card OG PR 2; the owner, 2026-11-29: "can bring back in alerts button notification
           bell - put it below minimap"): under the former look the bell stands under the minimap, placed
           off its kept box and its plate's (no new measuring); `?tapaway=0` none */}
-      {rect && !open ? <AlertsBell mini={rect} plate={plateBox()} /> : null}
+      {rect && !open ? <AlertsBell mini={rect} plate={plateBox()} stateRef={stateRef} /> : null}
       {open && <WorldMap stateRef={stateRef} onClose={() => setOpen(false)} />}
       <PinAskCard stateRef={stateRef} mapOpen={open} />{/* v2.3.4045: "You reached the blue pin", "Remove the red pin?" */}
     </>,

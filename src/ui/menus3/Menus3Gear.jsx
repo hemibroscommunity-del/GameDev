@@ -22,7 +22,7 @@ import { swallowTapClick } from '@/ui/swallowTapClick.js';
 
 const SIZE = 44, GAP = 8;
 
-/* v2.3.6921: exported, the top bar's gear under the former look draws the same (ZoneHeader.jsx; card OG PR 2) */
+/* v2.3.6923: exported, the top bar's gear under the former look draws the same (ZoneHeader.jsx; card OG PR 2) */
 export function GearIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">

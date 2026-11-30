@@ -101,7 +101,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
  *  minimap (and, sideways, as tall as the room above the stick's lobe), never
  *  under today's.  { k, w, h, today, want, wide, tall }: the scale, the drawn
  *  box (px), today's scale, the asked scale, and the room each way allows. */
-/* v2.3.6921 (card OG PR 2): `hudH` the group's height at scale 1 for the room
+/* v2.3.6923 (card OG PR 2): `hudH` the group's height at scale 1 for the room
    sideways (ogHud.js: the face with its name and bars under it, 113), today's 52 by default */
 export function hudScale({ worldW, worldL = 0, short = false, worldH = 0, on = true, hudH = BIG_HUD.HUD_H } = {}) {
   const B = BIG_HUD;

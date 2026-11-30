@@ -6,7 +6,7 @@ state: working
 Done:
 - PR 1 (tag 6920, #2462, merged): the old dashboard frame is the default (`?ui2=0`; src/game/switches.js FORMER_LOOK); `?ui2=1` the new frame and menus, remembered.
 - PR 1b (tag 6922, #2463, merged): harvest back on Attack in the two buttons; `?ctxharvest=1` the brass harvest button back; TALK stays.
-- PR 2 (tag 6921, `claude/og-hud`): the owner's third message, under the former look only (the new frame keeps its own HUD):
+- PR 2 (tag 6923: 6921 reads as used on main, PR 1b's prose cites it; `claude/og-hud`): the owner's third message, under the former look only (the new frame keeps its own HUD):
   (a) a gear at the top bar's left end opens Settings (`?topgear=0`);
   (b) (c) the face alone, the name and the HP, MP, EN bars under it (`?hudbelow=0`);
   (d) the weapon's XP on the top bar's middle while you earn (part of `?hudbelow`);

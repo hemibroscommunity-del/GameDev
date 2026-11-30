@@ -1,4 +1,4 @@
-/* v2.3.6921: the words of the HUD laid out as the owner asked under the former
+/* v2.3.6923: the words of the HUD laid out as the owner asked under the former
    look (card OG PR 2; src/game/ogHud.js): the top bar's gear, the x on each
    display, the bell under the minimap and its window (docs/specs/player-words.md).
    say() makes "Tap" "Click" on a computer. */

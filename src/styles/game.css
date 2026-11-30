@@ -2290,7 +2290,7 @@ html[data-orient="landscape"]{--bt-bar-k:1.3}
    `auto` in the grid now (it was the door's fixed 38px), min-width keeping
    the old 38 so a worker without achievements lays the bar out as before. */
 .bt-zone-header__left{min-width:calc(38px * var(--zk));display:flex;align-items:center;gap:2px}
-/* v2.3.6921 (card OG PR 2): the gear at the bar's left end, Settings (ZoneHeader.jsx; `?topgear=0` none):
+/* v2.3.6923 (card OG PR 2): the gear at the bar's left end, Settings (ZoneHeader.jsx; `?topgear=0` none):
    the log-out door's chip, square, its picture the new menus' gear; 4 px to the door.  The door's column
    is the purse's width (--bt-bar-side, 117 x --zk upright), and the gear and the door take about 108 x --zk */
 .bt-zone-header__gear{width:calc(34px * var(--zk));height:calc(34px * var(--zk));flex:none;display:flex;
@@ -2586,7 +2586,7 @@ html[data-charhud="1"][data-questline="1"]{--bt-status-top:calc(var(--bt-hud-top
 @media (max-height:480px){html[data-charhud="1"]{--bt-charhud-h:52px;
   --bt-party-top:var(--bt-hud-base);--bt-party-left:192px}
   html[data-charhud="1"][data-questline="1"]{--bt-status-top:calc(var(--bt-hud-top) + 34px)}}
-/* v2.3.6921 (card OG PR 2): under the former look the HUD is the face with its name and three bars
+/* v2.3.6923 (card OG PR 2): under the former look the HUD is the face with its name and three bars
    under it (src/ui/hud/HudBelow.jsx, html[data-oghud="1"]), about 113 px tall: it writes the stack's
    height itself (--bt-charhud-h), and sideways, where that leaves no room over the stick, the status
    chips stand BESIDE it at the bar's foot, and the party chip under their two rows, beside it too

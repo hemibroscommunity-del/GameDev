@@ -1,4 +1,4 @@
-/* ═══ v2.3.6921: THE HUD, THE NAME AND THE BARS UNDER IT (card OG, PR 2; `?hudbelow=0` the HUD as it was) ═══
+/* ═══ v2.3.6923: THE HUD, THE NAME AND THE BARS UNDER IT (card OG, PR 2; `?hudbelow=0` the HUD as it was) ═══
  *
  * The owner, 2026-11-29, shown the former dashboard: "Keep hud but ... Move
  * stat resource bars below hud. Move player name below hud. Instead of to

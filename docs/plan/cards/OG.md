@@ -28,7 +28,7 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 - [x] In two-button mode the Attack button is the harvest button again, the gesture on it; no separate CHOP / MINE / FISH / COOK button (`src/game/contextButton.js ctxHarvestLive`). The TALK pill: `?ctxbuttons=0` would take it away too, so harvest got its OWN switch, `?ctxharvest=1` (the brass button back); TALK stays. Suite `context-button` §10; `mp-contextbuttons` 4b plays the default.
 
-## PR 2, tag 6921, `claude/og-hud`: THE HUD (the third message, point by point)
+## PR 2, tag 6923 (6921 reads as used on main: PR 1b's prose cites it), `claude/og-hud`: THE HUD (the third message, point by point)
 
 - [x] (a) Settings from a button at the top bar's left end: a gear before LOGOUT (ZoneHeader.jsx; `?topgear=0`); More's road to Settings.
 - [x] (b) the health, stamina and mana bars BELOW the character HUD: HP, MP, EN as Gear's card shows them (src/ui/hud/HudBelow.jsx; `?hudbelow=0`); kept in Gear's card too (flagged).

@@ -707,7 +707,7 @@ Screens: former-look
 - **Nothing of the new frame or menus is deleted.** `?ui2=1` brings them back on that phone, remembered (`bt_newlook`); `?ui2=0` forgets the choice.
 - **The phone tests** were written for the new frame, so the harness pins them to `ui2=1` in its ONE place (as `menus3=0` and `manual=0`); `mp-formerlook` plays the default (`lookDefault: true`).
 
-## The HUD under the former look: the name and bars under the face, Settings top left, the bell (v2.3.6921, card OG)
+## The HUD under the former look: the name and bars under the face, Settings top left, the bell (v2.3.6923, card OG)
 Screens: og-hud
 
 **What it is for:** The owner, 2026-11-29 (about 12:50 UTC), shown the former dashboard on their iPhone: *"Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"*. Each point is the default under the former look (`?ui2=0`, the game's default since v2.3.6920), each with its switch; the new frame (`?ui2=1`) keeps its own HUD and gear. The rules: src/game/ogHud.js, its suite tools/guards/og-hud.test.mjs, the phone test tools/qa/mp/mp-oghud.mjs.
