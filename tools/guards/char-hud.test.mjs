@@ -326,14 +326,21 @@ function hudPress(src) {
 }
 /* ZoneHeader: `const xpOn = !charHudOn() && (...)` */
 function xpOnAsks(src) {
-  let ok = false, seen = false;
+  let ok = false, seen = false, hasBar = false;
   B.traverse(parse(src), {
     VariableDeclarator(p) {
+      if (p.node.id && p.node.id.name === 'hudHasBar') {
+        const h = p.node.init;
+        hasBar = !!h && h.type === 'LogicalExpression' && h.operator === '&&' && h.left.type === 'CallExpression' && h.left.callee.name === 'charHudOn';
+      }
       if (!p.node.id || p.node.id.name !== 'xpOn') return;
       seen = true;
       const i = p.node.init;
       ok = !!i && i.type === 'LogicalExpression' && i.operator === '&&' && i.left.type === 'UnaryExpression' && i.left.operator === '!'
-        && i.left.argument.type === 'CallExpression' && i.left.argument.callee.name === 'charHudOn';
+        && ((i.left.argument.type === 'CallExpression' && i.left.argument.callee.name === 'charHudOn')
+          /* v2.3.6921 (card OG PR 2): `!hudHasBar`, the HUD up WITH its weapon's bar (under the former
+             look the HUD has none, HudBelow.jsx): hudHasBar's own init must be `charHudOn() && ...` */
+          || (i.left.argument.type === 'Identifier' && i.left.argument.name === 'hudHasBar' && hasBar));
     },
   });
   return seen && ok;
@@ -383,7 +390,8 @@ check('9c ZoneHeader\'s xpOn asks !charHudOn() first: the weapon\'s XP is never 
 check('9d nothing under src/ui/hud/ imports characterPortrait.js (the dashboard\'s one bake)', portraitImports(hudFiles()).length === 0, portraitImports(hudFiles()));
 check('9e QuestCard\'s one line cannot wrap (nowrap, hidden, ellipsis, drawn in it)', lineNoWrap(qcSrc));
 const pt = partyTops(phSrc);
-check('9f PartyHUD\'s chip and list stand at --bt-party-top (92 as before under ?hud=0), never top: 92', pt.n92 === 0 && pt.nVar === 2, JSON.stringify(pt));
+/* v2.3.6921 (card OG PR 2): three: the chip, the list, and the chip's pair with its x (PARTY_AT) */
+check('9f PartyHUD\'s chip and list stand at --bt-party-top (92 as before under ?hud=0), never top: 92', pt.n92 === 0 && pt.nVar === 3, JSON.stringify(pt));
 {
   const css = read('src/styles/game.css');
   check('9g game.css: the base, the top built on it, and the stack variables set only while the HUD is up',
@@ -513,13 +521,14 @@ await plantModule('the HUD on under ?hud=0', "    return v === '1';\n", '    ret
 await plantModule('a quest line that keeps its newlines', "const oneLine = (s) => String(s == null ? '' : s).replace(/\\s+/g, ' ').trim();", "const oneLine = (s) => String(s == null ? '' : s);", '');
 plantSrc('the HUD reads hp', hudSrc, "const xb = (S && S._xpBar)", "const hp = (S && S.hp) || 0; const xb = (S && S._xpBar)", (s) => hudReadsHealth(s).length === 0);
 plantSrc('the HUD reads energy', hudSrc, "const rpg = (S && S.rpg)", "const e = rpgState && rpgState.energy; const rpg = (S && S.rpg)", (s) => hudReadsHealth(s).length === 0);
-plantSrc('xpOn without !charHudOn()', zhSrc, 'const xpOn = !charHudOn() && (', 'const xpOn = (', xpOnAsks);
-plantSrc('xpOn asking it the wrong way round', zhSrc, 'const xpOn = !charHudOn() && (', 'const xpOn = charHudOn() && (', xpOnAsks);
+plantSrc('xpOn without !charHudOn()', zhSrc, 'const xpOn = !hudHasBar && (', 'const xpOn = (', xpOnAsks);
+plantSrc('xpOn asking it the wrong way round', zhSrc, 'const xpOn = !hudHasBar && (', 'const xpOn = hudHasBar && (', xpOnAsks);
+plantSrc('hudHasBar not asking charHudOn()', zhSrc, 'const hudHasBar = charHudOn() && ', 'const hudHasBar = true && ', xpOnAsks);
 check('10 plant red: a second portrait bake under src/ui/hud/',
   portraitImports([...hudFiles(), ['src/ui/hud/Face.jsx', "import { portraitDataUrl } from '@/rendering/characterPortrait.js';\n"]]).length === 1);
 plantSrc('the line without nowrap', qcSrc, "whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };", "overflow: 'hidden', textOverflow: 'ellipsis' };", lineNoWrap);
 plantSrc('the party chip still at top: 92 under the HUD', phSrc, "position: 'absolute', top: 'var(--bt-party-top, 92px)', left: 'var(--bt-party-left, 8px)', zIndex: 16, height: 32,",
-  "position: 'absolute', top: 92, left: 'var(--bt-party-left, 8px)', zIndex: 16, height: 32,", (s) => { const t = partyTops(s); return t.n92 === 0 && t.nVar === 2; });
+  "position: 'absolute', top: 92, left: 'var(--bt-party-left, 8px)', zIndex: 16, height: 32,", (s) => { const t = partyTops(s); return t.n92 === 0 && t.nVar === 3; });
 plantSrc('a face that acts on pointerup', hudSrc, '      onClick={open}\n', '      onPointerUp={open}\n      onClick={open}\n',
   (s) => { const p = hudPress(s); return p.click && p.hero && p.stopDown && p.stopMouse && p.up.length === 0; });
 plantSrc('a face that does not stop the press (a click on a computer swings)', hudSrc, '      onMouseDown={stop}\n', '',

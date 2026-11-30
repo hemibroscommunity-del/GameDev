@@ -30,12 +30,12 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 ## PR 2, tag 6921, `claude/og-hud`: THE HUD (the third message, point by point)
 
-- [ ] (a) Settings from a button at the top bar's left end.
-- [ ] (b) the health, stamina and mana bars BELOW the character HUD.
-- [ ] (c) the player's name BELOW the HUD, not to its right.
-- [ ] (d) the weapon's XP bar leaves the HUD: ONE place, said where and why, in the preview.
-- [ ] (e) the on-screen displays (the party's count, the quest tracker, the others of their kind: listed in the status) each go away with a tap and stay away.
-- [ ] (f) an alerts bell BELOW THE MINIMAP brings them back (today's bell and feed reused if there is one).
+- [x] (a) Settings from a button at the top bar's left end: a gear before LOGOUT (ZoneHeader.jsx; `?topgear=0`); More's road to Settings.
+- [x] (b) the health, stamina and mana bars BELOW the character HUD: HP, MP, EN as Gear's card shows them (src/ui/hud/HudBelow.jsx; `?hudbelow=0`); kept in Gear's card too (flagged).
+- [x] (c) the player's name BELOW the HUD, not to its right (HudBelow.jsx).
+- [x] (d) the weapon's XP bar leaves the HUD: the top bar's middle while you earn (ZoneHeader.jsx's slot of v2.3.3695, the owner's own design; never both).
+- [x] (e) the on-screen displays (the party's count, the quest tracker, the others of their kind: listed in the status) each go away with a tap and stay away (an x on each; `bt_hidden_displays`; `?tapaway=0`).
+- [x] (f) an alerts bell BELOW THE MINIMAP brings them back (today's bell and feed reused if there is one): src/ui/hud/TapAway.jsx; notifBus's unread count and switch, More's Notifications page; sideways beside the minimap (no room under it).
 - Upright AND sideways, a computer too (`data-esc`; `deskKeys.js` only if a key is added). Rules a module under `src/game/` with a suite; a phone test (`world: 'wheel'`, its lane). The fast lane's kind.
 
 ## What never changes

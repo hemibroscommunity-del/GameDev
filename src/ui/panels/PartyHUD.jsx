@@ -11,6 +11,7 @@ import { act } from '@/game/actions.js';   /* v2.3.5190: the page's requests lea
 import { SAY } from '@/data/say/partyHud.js';   /* v2.3.6342: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
 import { menus3Active, menus3Go } from '../menus3/menus3Wire.js';   /* v2.3.6864: under ?menus3 the chip opens People · Roster (card MN step 10) */
+import { useTapAway, tapAwayOn, withHideX } from '@/ui/hud/TapAway.jsx';   /* v2.3.6921 (card OG PR 2): a tap takes the chip away, the bell brings it back */
 /* v2.3.3279: the window's marks were emoji (🎟️ 👑 💀 📍), drawn differently on
    every phone; the owner drew them (tools/ui/cut-small-icons.py). */
 function partyMark(src, size, title) {
@@ -63,7 +64,22 @@ var _btnBase = {
   fontFamily: 'inherit'
 };
 
+/* ═══ v2.3.6921: THE PARTY'S CHIP, TAKEN AWAY WITH A TAP (card OG PR 2; `?tapaway=0` as before) ═══
+   The owner, 2026-11-29: "Make on screen displays like party count, quests, fully removable by tapping
+   (can bring back in alerts button notification bell - put it below minimap)".  Under the former look the
+   chip (and its list) wears a small x beside it (ui/hud/TapAway.jsx): a tap hides it on this phone, the
+   bell under the minimap brings it back.  An invite is a question, never hidden. */
+var PAIR_AT = { position: 'relative', top: 'auto', left: 'auto' };
+var PARTY_AT = { top: 'var(--bt-party-top, 92px)', left: 'var(--bt-party-left, 8px)', zIndex: 16 };
 export function PartyHUD(props) {
+  var hid = useTapAway('party');
+  var party = props.party;
+  if (!party || party.invite || !party.members || !party.members.length) return React.createElement(PartyHUDInner, props);
+  if (hid) return null;
+  if (!tapAwayOn()) return React.createElement(PartyHUDInner, props);
+  return withHideX('party', React.createElement(PartyHUDInner, Object.assign({}, props, { inPair: true })), PARTY_AT);
+}
+function PartyHUDInner(props) {
   var party = props.party,
     setParty = props.setParty,
     stateRef = props.stateRef;
@@ -256,7 +272,7 @@ export function PartyHUD(props) {
         border: '1px solid rgba(238,242,235,.24)', borderRadius: 16,
         boxShadow: '0 8px 18px rgba(4,7,9,.32)',
         fontSize: 12, fontWeight: 700, color: '#D8A85F', fontVariantNumeric: 'tabular-nums'
-      })
+      }, props.inPair ? PAIR_AT : null)   /* v2.3.6921: beside its x, the pair at the chip's place */
     }, partyMark(SMALL_ICON.partyMember, 16, 'party'),
     /* the tag of an alliance or a former clan; nothing for a plain party
        (the mark says party) -- data-party-head as the list's head says it */
@@ -280,14 +296,14 @@ export function PartyHUD(props) {
   return /*#__PURE__*/React.createElement("div", {
     'data-party-chip': 'open',
     'data-party-open': pinned ? 'you' : 'attention',
-    style: {
+    style: Object.assign({
       position: 'absolute', top: 'var(--bt-party-top, 92px)', left: 'var(--bt-party-left, 8px)', zIndex: 16, width: 164,
       /* v2.3.1232: world card; blur removed */
       background: 'linear-gradient(180deg, rgba(35,48,57,.94), rgba(17,25,29,.94))',
       border: '1px solid rgba(238,242,235,.24)',
       borderRadius: 12, padding: '5px 6px 6px',
       boxShadow: '0 14px 30px rgba(4,7,9,.38)'
-    }
+    }, props.inPair ? PAIR_AT : null)   /* v2.3.6921 */
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',

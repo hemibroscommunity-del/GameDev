@@ -707,6 +707,32 @@ Screens: former-look
 - **Nothing of the new frame or menus is deleted.** `?ui2=1` brings them back on that phone, remembered (`bt_newlook`); `?ui2=0` forgets the choice.
 - **The phone tests** were written for the new frame, so the harness pins them to `ui2=1` in its ONE place (as `menus3=0` and `manual=0`); `mp-formerlook` plays the default (`lookDefault: true`).
 
+## The HUD under the former look: the name and bars under the face, Settings top left, the bell (v2.3.6921, card OG)
+Screens: og-hud
+
+**What it is for:** The owner, 2026-11-29 (about 12:50 UTC), shown the former dashboard on their iPhone: *"Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"*. Each point is the default under the former look (`?ui2=0`, the game's default since v2.3.6920), each with its switch; the new frame (`?ui2=1`) keeps its own HUD and gear. The rules: src/game/ogHud.js, its suite tools/guards/og-hud.test.mjs, the phone test tools/qa/mp/mp-oghud.mjs.
+
+**Decisions, and why:**
+- **(a) Settings: a gear at the top bar's left end**, before the log-out door (ZoneHeader.jsx), the new menus' own gear picture, the door's chip square. It opens today's Settings in the band by More's own road (More, then Settings, so Back goes to More). The gear and the door fit the door's column, which matches the purse's width (about 108 of its 117 x the bar's scale upright). Never drawn under the new menus, whose gear stands by the minimap. `?topgear=0`: none.
+- **(b) (c) The name and the HP, MP and EN bars under the face** (src/ui/hud/HudBelow.jsx): the owner's face ring and its combat-level badge as before, and under them, at the same left edge, the name on one line, then the Gear card's three bars in its order (HP on the display scale, MP and EN as they are), each with its picture, its letters and its numbers inside. The group is 124 x 113 at scale 1, drawn at the face's scale (bigHud.js: upright the face as big as before; sideways as tall as the room over the stick allows, never under 0.7). The bars stay in Gear's card too (the owner said "move"; kept there until they say otherwise). The face, the name and the bars are one button: a tap opens Bro, as the face did. They redraw only when a number they show changes.
+- **(d) The weapon's XP bar left the HUD for the top bar's middle**, where it showed what you earn before the HUD (v2.3.3695, the owner's own: "an XP Popup and an Xp bar to appear with the icon of whatever primary combat skill you're earning Xp in ... Then disappears again"): the skill's picture, its level, the bar and "45 / 120", for its seconds after each gain, then the logo back. Why there: it is the one place that already exists for exactly this, it never covers the world, and the HUD stays small. Never in both places. The weapon's page is still a tap on the face (Bro, then Combat).
+- `?hudbelow=0` gives back the HUD as it was (the face, the name to its right over the weapon's bar).
+- **(e) The displays a tap takes away**: the party's chip (and its list) and the quest tracker (when `?questline=1` or `?hud=0` draws it) each wear a small x just right of them; a tap hides that display on this phone (`bt_hidden_displays`), whatever reloads. The World Chat feed already folded with one tap (v2.3.2325, remembered). Never hidden: a question (a party invite, a trade, a duel), the coach's lessons, the status chips (the trap's button is one).
+- **(f) The bell under the minimap** (src/ui/hud/TapAway.jsx, placed off the minimap's and its plate's kept boxes, right-aligned, 6 px under): the unread chat count on it, as on More. A tap opens its window: each display with Show / Hide, the World Chat feed's own switch (today's "Show on screen"), and All notifications (today's page, More, Notifications). Its x takes Escape on a computer (`data-esc`). It hides under any window, as the old bell did. `?tapaway=0`: no x and no bell.
+- Sideways the status chips and the party chip stand BESIDE the HUD (right of its bars), since the bars under the face leave no room over the stick.
+
+**Still open (the owner's call):**
+- Whether the HP, MP and EN bars should also leave Gear's middle card ("Move" could mean that); kept there.
+- The weapon's bar shows only while you earn; if you want to see it all the time, say where.
+- "quests" was read as the quest tracker, which is hidden by default since v2.3.6790 ("Leave only character hud in top left corner"); the coach's lesson cards and the "1 quest available" words over townsfolk were not made hideable.
+- The bell sits where the first lesson's card docks under the minimap: during the tutorial the card covers it.
+
+**Please don't suggest:**
+- Hiding a question (an invite, a trade, a duel) with the x: it would be missed.
+- The weapon's XP in two places at once.
+
+Sources: src/game/ogHud.js, src/ui/hud/HudBelow.jsx, src/ui/hud/TapAway.jsx, src/ui/hud/CharacterHud.jsx, src/ui/hud/hudArt.css, src/ui/mobile/ZoneHeader.jsx, src/ui/panels/PartyHUD.jsx, src/ui/QuestCard.jsx, src/ui/WorldMapOverlay.jsx, src/data/say/ogHud.js, src/styles/game.css, tools/guards/og-hud.test.mjs, tools/qa/mp/mp-oghud.mjs
+
 ## The dashboard: band, five buttons and pages
 Screens: hud-band, dash-*, more-*
 

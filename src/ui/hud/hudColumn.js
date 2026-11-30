@@ -15,7 +15,7 @@
 const COLUMN = Object.freeze({
   position: 'absolute',
   top: 'var(--bt-status-top, calc(var(--bt-hud-top, 56px) - 12px))',
-  left: 8,
+  left: 'var(--bt-status-left, 8px)',   /* v2.3.6921 (card OG PR 2): sideways under the former look, beside the HUD (game.css html[data-oghud]) */
   zIndex: 18,
   fontSize: 11,
   fontWeight: 700,

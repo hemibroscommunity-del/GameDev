@@ -36,6 +36,9 @@ import { SAY } from '@/data/say/charHud.js';
 import { say } from '@/game/say.js';
 import { hudArtOn } from '@/game/hudArt.js';   /* v2.3.6787: the owner's pictures (card UI3 PR 8) */
 import HudArt from './HudArt.jsx';
+import HudBelow from './HudBelow.jsx';   /* v2.3.6921 (card OG PR 2): the name and the bars under the face, under the former look */
+import { hudBelowLive } from '@/game/ogHud.js';
+import { ui2FrameOn } from '@/ui/mobile/ui2Frame.js';
 import './charHud.css';
 import { menus3On } from '@/ui/menus3/menus3Switch.js';   /* v2.3.6862 (card MN step 5) */
 import { menus3Go } from '@/ui/menus3/menus3Wire.js';
@@ -87,6 +90,11 @@ export default function CharacterHud({ rpgState, live }) {
   /* v2.3.6787 (the mend of sitting 72): handed the three fields it reads, never
      the model whole, so char-hud 9i still sees every model.level under
      model.ready (the badge's number: hud-art.test 6i) */
+  /* v2.3.6921 (card OG PR 2; the owner, 2026-11-29: "Move stat resource bars below hud. Move player name
+     below hud. Instead of to right of it. Move weapon xp bar somewhere else."): under the former look the
+     face alone, the name and the HP, MP and EN bars under it (HudBelow.jsx); the weapon's XP on the top bar
+     (ZoneHeader.jsx).  `?hudbelow=0` the HUD as it was. */
+  if (hudArtOn() && hudBelowLive(ui2FrameOn())) return <HudBelow live={S} rpg={rpg} hud={{ ready: model.ready, level: model.ready ? model.level : null, name: model.name }} />;
   if (hudArtOn()) return <HudArt live={S} rpg={rpg} hud={{ ready: model.ready, level: model.ready ? model.level : null, name: model.name }} xb={xb} />;
 
   const open = (e) => {
