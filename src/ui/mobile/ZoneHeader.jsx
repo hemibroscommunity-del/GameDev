@@ -19,6 +19,12 @@ import { menus3On } from '../menus3/menus3Switch.js';   /* v2.3.6878: under the 
 import { logoutOnBar } from '../../game/menus3Settings.js';   /* v2.3.6878: ...only where the gear is drawn */
 import { isWheelTrialZone } from '../../game/worldTrial.js';
 import { wheelMapInfo } from '../../game/wheelTrial.js';
+import { topGearLive, hudBelowLive } from '../../game/ogHud.js';   /* v2.3.6923 (card OG PR 2): Settings at the bar's left end; the weapon's XP here again */
+import { ui2FrameOn } from './ui2Frame.js';
+import { hudArtOn } from '../../game/hudArt.js';
+import { GearIcon } from '../menus3/Menus3Gear.jsx';
+import { dashboardPanelBus } from './dashboardPanelBus.js';
+import { SAY as OG } from '../../data/say/ogHud.js';
 
 /* ═══ v2.3.2892 -> v2.3.3974: THE HOUR'S ICON IS GONE ═══
    v2.3.2892 put a day/night icon beside the zone name (the owner: "Add a time
@@ -191,7 +197,11 @@ export const ZoneHeader = ({ onExit }) => {
   /* v2.3.6781: while the character HUD is up (top left, ui/hud/) the weapon's
      XP moves in ITS bar, so this slot -- which only ever showed weapon XP --
      is quiet (never both); `?hud=0` brings it back */
-  const xpOn = !charHudOn() && (xpBarShown(xb, Date.now()) || (!!xb && typeof window !== 'undefined' && window.__btXpHold === true));
+  /* v2.3.6923 (card OG PR 2; the owner, 2026-11-29: "Move weapon xp bar somewhere else"): under the
+     former look the HUD has no weapon's bar (HudBelow.jsx), so the weapon's XP is shown HERE again while
+     you earn, as before the HUD (never both); `?hudbelow=0` gives the HUD its bar back and this its quiet */
+  const hudHasBar = charHudOn() && !(hudArtOn() && hudBelowLive(ui2FrameOn()));
+  const xpOn = !hudHasBar && (xpBarShown(xb, Date.now()) || (!!xb && typeof window !== 'undefined' && window.__btXpHold === true));
 
   const doExit = () => {
     /* v2.3.785/786 lineage (moved from the retired bt-exit-fab):
@@ -220,6 +230,23 @@ export const ZoneHeader = ({ onExit }) => {
     <>
       <header className="bt-zone-header" aria-label={say(SAY, 'zoneHeader.bar')}>
         <div className="bt-zone-header__left">
+        {/* ═══ v2.3.6923: SETTINGS AT THE BAR'S LEFT END (card OG PR 2; `?topgear=0` none) ═══
+            The owner, 2026-11-29, shown the former dashboard: "Keep hud but move settings to top left
+            bar."  A gear (the new menus' own picture, Menus3Gear.jsx) before the log-out door, opening
+            today's Settings in the band by More's own road (More, then Settings: Back goes to More).
+            Not under the new menus, whose gear stands by the minimap (game/ogHud.js topGearLive). */}
+        {topGearLive(ui2FrameOn(), menus3On()) ? <button
+          type="button"
+          className="bt-chisel bt-chisel--chip bt-zone-header__gear"
+          data-top-gear="1"
+          aria-label={say(OG, 'ogHud.settings')}
+          title={say(OG, 'ogHud.settings')}
+          style={{ touchAction: 'manipulation' }}
+          onClick={(e) => {
+            e.stopPropagation();
+            try { dashboardPanelBus.open('more'); dashboardPanelBus.push('settings'); } catch (e2) { /* the band not mounted yet */ }
+          }}
+        ><GearIcon /></button> : null}
         {/* v2.3.6878 (the owner, 03:00 UTC 2026-11-29, asked "should the Logout button move from the top bar
             into Settings now?": "Yes"): under `?menus3` the door leaves the bar WHERE THE GEAR IS (the Wheel,
             WorldMapOverlay.jsx's own test); Settings · Account holds it (dash/AccountPanel.jsx alwaysLogout: the

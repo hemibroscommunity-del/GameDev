@@ -169,7 +169,7 @@ await plantModule('the HUD twice whatever the room', [['    k = Math.max(today, 
 await plantModule('the HUD under today\'s on a narrow phone', [['    k = Math.max(today, Math.min(want, wide, tall));', '    k = Math.min(want, wide, tall);']]);
 await plantModule('the HUD past twice', [['    k = Math.max(today, Math.min(want, wide, tall));', '    k = Math.max(today, Math.min(want * 1.5, wide, tall));']]);
 await plantModule('the minimap\'s air forgotten', [['worldW - B.MINI - B.AIR - B.LEFT)', 'worldW - B.MINI + B.AIR - B.LEFT)']]);
-await plantModule('sideways taller than the room', [['      tall = (worldH - lobe - B.AIR - B.BASE) / B.HUD_H;', '      tall = Infinity;']]);
+await plantModule('sideways taller than the room', [['      tall = (worldH - lobe - B.AIR - B.BASE) / hudH;', '      tall = Infinity;']]);
 await plantModule('Attack twice whatever the room', [['  const d = Math.max(a.d, Math.min(target, room));', '  const d = target;']]);
 await plantModule('Attack over the big button', [['  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2);', '  const cx = big.box.x + 20;']]);
 await plantModule('Attack over the top row', [['    top = Math.min(top, w.y - w.d / 2 - 1);', '    top = Math.min(top, w.y + w.d / 2);']]);

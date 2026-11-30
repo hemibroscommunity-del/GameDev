@@ -29,11 +29,9 @@ import React from 'react';
 
    The old file stays where it is: it is genuinely a health-with-vitals mark
    and may be wanted as one later. */
-export const VITAL_ICONS = {
-  hp:      '/icons/ui/hero/hp-heart.webp?v=2.3.1922',
-  stamina: '/icons/ui/hero/stamina.webp?v=2.3.1311',
-  mana:    '/icons/ui/hero/mana.webp?v=2.3.1311',
-};
+/* v2.3.6923 (card OG PR 2): the three addresses moved to src/data/vitalIcons.js (no React), so the
+   loading screen warms them for the bars under the HUD (rendering/controlsPreload.js); the same object */
+export { VITAL_ICONS } from '../../../data/vitalIcons.js';
 
 /* v2.3.1883: the short names the owner's reference labels the bars with
    ("HP / EN / MP").  They live beside the icons rather than in the one screen
@@ -55,6 +53,8 @@ const FILL = {
   stamina: 'linear-gradient(180deg, #E9BF77 0%, #D8A85F 55%, #B98A44 100%)',
   mana:    'linear-gradient(180deg, #74ACE8 0%, #5B99DE 55%, #4479B8 100%)',
 };
+/* v2.3.6923 (card OG PR 2): the same fills for the bars under the HUD (src/ui/hud/HudBelow.jsx) */
+export const VITAL_FILL = FILL;
 
 /* `inset` (v2.3.1922) is anything to draw INSIDE the trough — the compact
    vitals put their "84 / 120" there rather than beside the bar.  It lives on

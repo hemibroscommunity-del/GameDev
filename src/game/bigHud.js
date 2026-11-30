@@ -101,7 +101,9 @@ const r2 = (v) => Math.round(v * 100) / 100;
  *  minimap (and, sideways, as tall as the room above the stick's lobe), never
  *  under today's.  { k, w, h, today, want, wide, tall }: the scale, the drawn
  *  box (px), today's scale, the asked scale, and the room each way allows. */
-export function hudScale({ worldW, worldL = 0, short = false, worldH = 0, on = true } = {}) {
+/* v2.3.6923 (card OG PR 2): `hudH` the group's height at scale 1 for the room
+   sideways (ogHud.js: the face with its name and bars under it, 113), today's 52 by default */
+export function hudScale({ worldW, worldL = 0, short = false, worldH = 0, on = true, hudH = BIG_HUD.HUD_H } = {}) {
   const B = BIG_HUD;
   const today = short ? B.SIDE_K : 1;
   const want = today * B.WANT;
@@ -111,7 +113,7 @@ export function hudScale({ worldW, worldL = 0, short = false, worldH = 0, on = t
     if (short && worldH > 0) {
       const s = Math.min(worldW > 0 ? worldW : B.REF_VW, B.REF_VW) / B.REF_W;
       const lobe = (B.REF_H - B.LOBE_TOP) * s;   /* the stick lobe's top over the band */
-      tall = (worldH - lobe - B.AIR - B.BASE) / B.HUD_H;
+      tall = (worldH - lobe - B.AIR - B.BASE) / hudH;
     }
     k = Math.max(today, Math.min(want, wide, tall));
   }

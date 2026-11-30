@@ -57,6 +57,7 @@ import { cornerQuest } from '@/game/hudCorner.js';   /* v2.3.6790: the corner ho
 import { SAY as HUD_SAY } from '@/data/say/charHud.js';
 import { menus3On } from '@/ui/menus3/menus3Switch.js';   /* v2.3.6863 (card MN step 7): the quest line opens its quest in the new panel */
 import { menus3Go } from '@/ui/menus3/menus3Wire.js';
+import { useTapAway, HideX, XAT_RIGHT } from '@/ui/hud/TapAway.jsx';   /* v2.3.6923 (card OG PR 2) */
 
 const GOLD = '#D8A94D';
 const GREEN = '#59BF91';
@@ -119,12 +120,18 @@ export default function QuestCard({ rpgState, live }) {
   const [folded, setFolded] = useState(readFold);
   /* v2.3.6790: 'card' (no HUD), 'line' (?questline=1) or 'none' (the HUD alone) */
   const corner = cornerQuest();
+  /* v2.3.6923 (card OG PR 2; the owner, 2026-11-29: "Make on screen displays like party count, quests,
+     fully removable by tapping"): under the former look the tracker wears a small x just right of it
+     (ui/hud/TapAway.jsx); a tap hides it on this phone, the bell under the minimap brings it back */
+  const hid = useTapAway('quests');
   useEffect(() => {
-    if (corner !== 'line') return undefined;
+    if (corner !== 'line' || hid) return undefined;
     try { document.documentElement.setAttribute('data-questline', '1'); } catch (e) { /* no page */ }
     return () => { try { document.documentElement.removeAttribute('data-questline'); } catch (e) { /* no page */ } };
-  }, [corner]);
+  }, [corner, hid]);
+  if (hid) return null;   /* v2.3.6923: taken away with its x, the bell brings it back */
   if (!rpgState || corner === 'none') return null;
+  const x = <HideX id="quests" at={XAT_RIGHT} />;   /* v2.3.6923: null with the tap-away off */
   const liveRpg = (live && live.rpg) || rpgState;
   let active = Object.entries(rpgState._quests || {})
     .filter(([, status]) => status === QUEST_STATUS.active)
@@ -152,6 +159,7 @@ export default function QuestCard({ rpgState, live }) {
               </span>
             )}
           </div>
+          {x}
         </div>
       );
     }
@@ -169,6 +177,7 @@ export default function QuestCard({ rpgState, live }) {
             {say(SAY, 'questCard.more', { more: to.more })}
           </div>
         )}
+        {x}
       </div>
     );
   }
@@ -212,6 +221,7 @@ export default function QuestCard({ rpgState, live }) {
             {charHudQuestLine(w, null)}
           </span>
         </div>
+        {x}
       </div>
     );
   }
@@ -278,6 +288,7 @@ export default function QuestCard({ rpgState, live }) {
           {say(SAY, 'questCard.open')}
         </div>
       )}
+      {x}
     </div>
   );
 }

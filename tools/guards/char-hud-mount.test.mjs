@@ -111,7 +111,7 @@ check('3. the status column\'s wrapper takes its style from hudColumnStyle() (sr
   const HC = await import(new URL('../../src/ui/hud/hudColumn.js', import.meta.url).href);
   const st = HC.hudColumnStyle();
   check('3b ...the place it gives: today\'s as the fallback, the HUD\'s stack while it is up; the rest as before',
-    st.top === 'var(--bt-status-top, calc(var(--bt-hud-top, 56px) - 12px))' && st.position === 'absolute' && st.left === 8 && st.zIndex === 18
+    st.top === 'var(--bt-status-top, calc(var(--bt-hud-top, 56px) - 12px))' && st.position === 'absolute' && st.left === 'var(--bt-status-left, 8px)' /* v2.3.6923: sideways beside the HUD under the former look (card OG PR 2); 8 as before */ && st.zIndex === 18
       && st.fontSize === 11 && st.fontWeight === 700 && st.color === 'rgba(255,255,255,.6)' && HC.hudColumnStyle() === st);
 }
 
