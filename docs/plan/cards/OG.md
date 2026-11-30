@@ -24,9 +24,9 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] The phone tests pinned to the new frame in ONE place (`harness.mjs` `_newLook`; `lookDefault: true` plays the default).
 - [x] Suite `server/test/former-look.test.mjs`; phone test `mp-formerlook`; the switch table; `states.mjs` (`former-look`); UI-DESIGN-NOTES "The former dashboard, the default"; DECISIONS.md's dated line.
 
-## PR 1b, tag 6922: HARVESTING BACK ON THE ATTACK BUTTON IN THE TWO BUTTONS (the fifth message)
+## PR 1b, tag 6922, `claude/og-harvest`: HARVESTING BACK ON THE ATTACK BUTTON IN THE TWO BUTTONS (the fifth message)
 
-- [ ] In two-button mode the Attack button is the harvest button again, the gesture on it; no separate CHOP / MINE / FISH / COOK button. The TALK pill: checked and said. Its own small PR after PR 1's preview; the fast lane's kind.
+- [x] In two-button mode the Attack button is the harvest button again, the gesture on it; no separate CHOP / MINE / FISH / COOK button (`src/game/contextButton.js ctxHarvestLive`). The TALK pill: `?ctxbuttons=0` would take it away too, so harvest got its OWN switch, `?ctxharvest=1` (the brass button back); TALK stays. Suite `context-button` §10; `mp-contextbuttons` 4b plays the default.
 
 ## PR 2, tag 6921, `claude/og-hud`: THE HUD (the third message, point by point)
 

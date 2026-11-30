@@ -1,16 +1,17 @@
 card: OG
-branch: claude/og-former-look
-prs: PR 1 (working)
+branch: claude/og-harvest
+prs: #2462 (merged), PR 1b (working)
 state: working
 
 Done:
-- PR 1 (tag 6920): the old dashboard frame is the default (`?ui2=0`; src/game/switches.js FORMER_LOOK); `?ui2=1` the new frame and menus, remembered. Narrowed by the owner's fourth message to the menu style only: padskin, bighud, rimsprint and the controls untouched.
+- PR 1 (tag 6920, #2462, merged): the old dashboard frame is the default (`?ui2=0`; src/game/switches.js FORMER_LOOK); `?ui2=1` the new frame and menus, remembered.
+- PR 1b (tag 6922): harvest back on Attack in the two buttons; `?ctxharvest=1` the brass harvest button back; TALK stays; the two-button choice and the ranged stick untouched.
 
 Next:
-- PR 1's push and preview; then tag 6922 (harvesting on Attack in the two buttons); then PR 2 (tag 6921, the HUD).
+- PR 1b's checks; then PR 2 (tag 6921, `claude/og-hud`, the HUD).
 
 Found:
-- (none)
+- `?ctxbuttons=0` takes TALK away with the harvest button (src/game/contextButton.js ctxPick): why harvest has its own switch.
 
 Needs:
 - (none)
