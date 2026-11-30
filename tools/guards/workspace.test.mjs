@@ -201,6 +201,10 @@ for (const [p, c, what, M] of PLANTS) {
   const keepDoc = globalThis.document;
   /* the frame's switch is ui2Wanted() && the one band's class on the page (src/ui/mobile/ui2Frame.js) */
   globalThis.document = { documentElement: { classList: { contains: () => frame, toggle() {} } } };
+  /* v2.3.6920 (card OG PR 1): the old frame is the default now; this part plays the frame (`?ui2=1`) */
+  const hadLoc = 'location' in globalThis;
+  const keepLoc = globalThis.location;
+  globalThis.location = { search: '?ui2=1' };
   try {
     const { gearTabBus } = await import('../../src/ui/mobile/dash/gearTabBus.js');
     const { dashMinBus } = await import('../../src/ui/mobile/dashMinBus.js');
@@ -225,6 +229,7 @@ for (const [p, c, what, M] of PLANTS) {
     check('8. the bus loads in node', false, e && e.stack || e);
   } finally {
     if (hadDoc) globalThis.document = keepDoc; else delete globalThis.document;
+    if (hadLoc) globalThis.location = keepLoc; else delete globalThis.location;
   }
 }
 

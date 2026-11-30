@@ -473,7 +473,7 @@ export async function stopWorker(w, { keepState = false } = {}) {
    "passed" three assertions about marks that were never drawn.)  isMobile
    flips the emulated pointer to coarse and turns on the meta viewport, which
    together are the closest this harness gets to the primary platform. */
-export async function newPlayer(browser, { name, wsPort, webPort, guest = false, viewport, touch = false, phrase = null, dpr = null, init = null, chestOffer = false, nmlOnce = false, query = '', world = null, host = 'localhost', device = null, wide = false }) {
+export async function newPlayer(browser, { name, wsPort, webPort, guest = false, viewport, touch = false, phrase = null, dpr = null, init = null, chestOffer = false, nmlOnce = false, query = '', world = null, host = 'localhost', device = null, wide = false, lookDefault = false }) {
   /* ═══ v2.3.3552: THE OLD MAP IS RETIRED -- NEVER PLAYED BY ACCIDENT ═══
      The owner: "Hold on you're in the old map (this was retired).  You keep
      making that mistake so flag it in a way you won't accidentally do that
@@ -636,7 +636,12 @@ export async function newPlayer(browser, { name, wsPort, webPort, guest = false,
      old menus (`menus3=0`, yesterday's game) unless it names `menus3=` itself: the ONE place they are
      pinned (card MN "The switch"); mp-menus3shell plays the new. */
   const _oldMenus = (/(?:^|&)menus3=/.test(query) || /(?:^|&)menus3=/.test(_env)) ? '' : 'menus3=0';
-  const _q = [guest ? 'guest=1' : '', query, _env, _laneQ, _world, _narrow, _noSpin, _oldCombat, _oldMenus].filter(Boolean).join('&');
+  /* v2.3.6920 (card OG PR 1): the FORMER dashboard frame is the game's default now (src/game/switches.js FORMER_LOOK;
+     the owner, 2026-11-29: "restore the original dashboard", "Only revert the menu style"), and the
+     scenarios were written for the new frame, so a scenario plays it (`ui2=1`) unless it names `ui2=`
+     itself: the ONE place it is pinned; `lookDefault: true` plays the game's default (mp-formerlook). */
+  const _newLook = lookDefault ? '' : ['ui2'].filter((n) => !new RegExp('(?:^|&)' + n + '=').test(query) && !new RegExp('(?:^|&)' + n + '=').test(_env)).map((n) => n + '=1').join('&');
+  const _q = [guest ? 'guest=1' : '', query, _env, _laneQ, _world, _narrow, _noSpin, _oldCombat, _oldMenus, _newLook].filter(Boolean).join('&');
   /* v2.3.3312: `host` -- the page's own address, for a scenario that needs a
      page somewhere else (mp-originlock: a copy of the game on another site,
      its browser launched to find that name at 127.0.0.1) */
