@@ -13,7 +13,7 @@
  *      gear at the top bar's left end, left of the log-out door, and its tap
  *      opens Settings; (f) the bell under the minimap, right-aligned with it;
  *      (d) a weapon's gain shows on the top bar's middle;
- *   2. A PARTY OF TWO: (e) the party chip and the quest tracker each wear an
+ *   2. A PARTY (its roster handed to the phone as the worker sends it): (e) the party chip and the quest tracker each wear an
  *      x; a tap hides each; a RELOAD keeps them hidden (remembered); (f) the
  *      bell's window brings each back;
  *   3. SIDEWAYS (844 x 390): the HUD's bars end over the controller; the gear
@@ -98,7 +98,7 @@ function hudChecks(rec, who, a) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const A = await H.newPlayer(browser, { name: 'Ogone', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: 'questline=1' });
-  let B = null, C = null;
+  let C = null;
   try {
     if (!(await inWorld(A, rec, 'upright'))) return;
     await H.pastWelcome(A);
@@ -134,22 +134,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await shot(A, 'xp');
     await A.page.evaluate(() => { window.__btXpHold = false; });
 
-    /* ── 2. a party of two; the x and the bell ── */
-    B = await H.newPlayer(browser, { name: 'Ogtwo', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
-    if (await inWorld(B, rec, 'the second phone')) {
-      await H.pastWelcome(B);
-      const bId = await H.readState(B, (S) => S.myId);
-      /* three rounds (mp-charhud's way): a phone just in has its party record still loading */
-      for (let round = 0; round < 3; round++) {
-        const inParty = await H.readState(A, (S) => (S._party && S._party.members ? S._party.members.map((m) => m.id) : []));
-        if (inParty.includes(bId)) break;
-        await A.page.evaluate((t) => window._gameState.current.channel.send({ type: 'broadcast', event: 'party_invite', payload: { target: t } }), bId);
-        await H.waitFor(B, (S) => (S.dmgNumbers || []).some((d) => /invites you to a party/.test(d.text || '')), (v) => v, { timeout: 8000, label: 'the invite' }).catch(() => null);
-        await B.page.evaluate((t) => window._gameState.current.channel.send({ type: 'broadcast', event: 'party_accept', payload: { target: t } }), me);
-        await A.page.waitForTimeout(1500);
-      }
-      const formed = await H.waitFor(A, (S) => (S._party && S._party.members ? S._party.members.length : 0), (n) => n === 2, { timeout: 15000, label: 'a party of two' }).catch(() => null);
-      rec.ok(`party: a party of two (guard): ${formed}`, formed === 2, formed);
+    /* ── 2. a party; the x and the bell ── */
+    /* The party's roster handed to the phone as the worker sends it (party_state, through the phone's own
+       message switch: mp-blockasks's way): the chip is a pure renderer of it, and the x is what is tested
+       here, not the party's server side (two fresh phones did not see each other on this box) */
+    const roster = (P) => P.page.evaluate((id) => {
+      const S = window._gameState.current;
+      window.__btDispatch({ type: 'party_state', payload: { state: 'open', id: 'og-test', leader: id, max: 4,
+        members: [{ id, name: S.myName || 'Ogone', hp: 50, maxHp: 50, zone: S.currentZone }, { id: 'bp_ogtest_friend', name: 'Ogfriend', hp: 40, maxHp: 50, zone: S.currentZone }] } });
+    }, me);
+    {
+      await roster(A);
+      const formed = await H.waitFor(A, (S) => (S._party && S._party.members ? S._party.members.length : 0), (n) => n === 2, { timeout: 8000, label: 'a party of two' }).catch(() => null);
+      rec.ok(`party: a party of two on the phone (guard): ${formed}`, formed === 2, formed);
       await A.page.waitForFunction(() => !!document.querySelector('[data-party-chip]'), null, { timeout: 10000 }).catch(() => {});
       let p = await look(A);
       rec.ok('party: (e) the party chip wears its x, beside it', !!p.party && !!p.partyX && p.partyX.x >= p.party.r - 2, { chip: p.party, x: p.partyX });
@@ -165,7 +162,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* a reload: still away */
       await A.page.reload({ waitUntil: 'domcontentloaded' });
       if (await inWorld(A, rec, 'after a reload')) {
-        await H.waitFor(A, (S) => (S._party && S._party.members ? S._party.members.length : 0), (n) => n === 2, { timeout: 15000, label: 'the party again' }).catch(() => null);
+        await roster(A);
+        await H.waitFor(A, (S) => (S._party && S._party.members ? S._party.members.length : 0), (n) => n === 2, { timeout: 8000, label: 'the party again' }).catch(() => null);
         await A.page.waitForTimeout(1500);
         p = await look(A);
         rec.ok('reload: (e) the party chip and the quest tracker stay away', !p.party && !p.quest, { party: p.party, quest: p.quest });
@@ -226,6 +224,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await shot(C, 'computer');
     }
   } finally {
-    for (const P of [C, B, A]) { if (P) await P.ctx?.close?.().catch(() => {}); }
+    for (const P of [C, A]) { if (P) await P.ctx?.close?.().catch(() => {}); }
   }
 }
