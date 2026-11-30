@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "52cff43ccbd950b19575f1f860277766993cea40",
+  "tree": "181c473c5d79b32b12d0261f70e3256f5507e172",
+  "committedAt": "2026-11-30T13:24:30-08:00",
+  "subject": "Merge pull request #2463 from hemibroscommunity-del/claude/og-harvest",
+  "files": 9570,
+  "bytes": 1132844108,
+  "listingSha256": "b8a2b0a84905bab8c63bdffc6e73df8e6d316686aad91daacd942519772ae55d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
