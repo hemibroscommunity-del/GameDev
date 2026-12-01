@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "83f0118037613dc1388a34575df21f9e94b5c40d",
+  "tree": "099e65cf9c907de9a12b064c10c356e282fcd278",
+  "committedAt": "2026-11-30T20:39:55-08:00",
+  "subject": "Merge pull request #2468 from hemibroscommunity-del/claude/og-skillpics",
+  "files": 9588,
+  "bytes": 1133054797,
+  "listingSha256": "5d12e997cb85ba0dbbd8d710c2cc4586363711af12d954c14abe644c0c1ba73a",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
