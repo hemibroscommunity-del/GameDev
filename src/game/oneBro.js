@@ -72,6 +72,41 @@ export function oneBroRail(ids, live) {
 }
 /** The row's button a page lights or marks under the one tab: Bro's pages light the one tab. */
 export function oneBroRailId(id, live) { return live && id === 'hero' ? 'dashboard' : id; }
+/* v2.3.6932 (card OG part 12): the coach, the points arrow and the points' bubbles aimed at Bro's own button
+   ([data-nav="hero"]) after the one tab took it off the row, and fell to the fold handle or to nothing (the
+   tutorial's "Your quest" step, and the Login Key after it, could never come).  Which button IS Bro's is this one
+   rule; nobody types the selector again.  `live`: the one tab drawn (oneBroLive: wanted, and not the new frame,
+   where the Menu button wears [data-nav="hero"]). */
+/** The id of the row's button that is Bro's now: Gear's ('dashboard', named Bro) under the one tab, else 'hero'. */
+export function oneBroNavId(live) { return oneBroRailId('hero', !!live); }
+/** ...and its selector. */
+export function oneBroNavSel(live) { return '[data-nav="' + oneBroNavId(live) + '"]'; }
+
+/* v2.3.6932 (card OG part 12): WHERE THE POINTS WINDOW'S x RETURNS TO.  Opened from a weapon's page in the one
+   tab, its x puts the band back at rest; opened on Bro's page, its x goes back to the page.  It was a flag set at
+   the chip and cleared only by that x: left by a rail tab or Close it stayed, and Points opened LATER from the
+   Bro page shut the whole band on its x.  Now ONE field with ONE transition: set at the open, consumed at the
+   close, dropped when the window is left by any other road.
+     { open: 'onebro' }  opened from the one tab's chip;
+     { open: 'page' }    opened on Bro's page;
+     { close: true }     its x (the caller reads the field first);
+     { left: true }      left by any other road (a rail tab, Close, the page shut, another window). */
+export function pointsBackTo(st, act) {
+  const s = st === 'onebro' ? 'onebro' : null;
+  if (!act || typeof act !== 'object') return s;
+  if (act.open === 'onebro') return 'onebro';
+  if (act.open || act.close || act.left) return null;
+  return s;
+}
+/** The field's store: `go` returns the field as it was (so a close reads where it returns to). */
+export function makePointsBack() {
+  let back = null;
+  return {
+    get state() { return back; },
+    go(act) { const was = back; back = pointsBackTo(back, act); return was; },
+  };
+}
+export const pointsBack = makePointsBack();
 
 /** The card's start: Info, no page open. */
 export const ONE_BRO_START = Object.freeze({ tab: 'info', page: null });

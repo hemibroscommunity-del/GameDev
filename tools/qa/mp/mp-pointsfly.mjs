@@ -24,6 +24,9 @@
  */
 import * as H from './harness.mjs';
 export const lane = 'full';
+/* v2.3.6932 (card OG part 12): Bro's button by the page's own rule: under ?ui2=0 the one Bro tab's ('dashboard'),
+   under the frame the Menu's ('hero') */
+const BRO_OLD = H.broNav('ui2=0'), BRO_FRAME = H.broNav('');
 
 const fly = (P) => P.page.evaluate(() => {
   const q = window.__btQuestFly || { flown: 0, landed: 0, last: [] };
@@ -85,7 +88,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`1. ...glowing circles, no picture (${JSON.stringify(a.bubbleLook)})`, !!a.bubbleLook && a.bubbleLook.tag === 'SPAN' && a.bubbleLook.radius === '50%'
       && /gradient/.test(a.bubbleLook.img) && a.bubbleLook.shadow, a.bubbleLook);
     rec.ok(`1. ...and every one lands on the Character button (${pts.slice(-n).map((x) => x.to).join(', ')})`,
-      a.landed - before.landed >= n && pts.length >= n && pts.slice(-n).every((x) => x.to === 'hero'), { pts, before, a });
+      a.landed - before.landed >= n && pts.length >= n && pts.slice(-n).every((x) => x.to === BRO_OLD.id), { pts, before, a });
 
     /* ── 2. the Character page open ── */
     /* (the kit gave several levels: every medallion of theirs done first) */
@@ -137,10 +140,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const t = await levelFrame(D, 'sword', 2);
     const e = await landed(D, t);
     const pts = e.last.filter((x) => x.kind === 'points').slice(-(e.pf ? e.pf.sent : 0));
-    const col = await D.page.evaluate(() => { const r = document.getElementById('root').getBoundingClientRect(); const h = document.querySelector('[data-nav="hero"]'); const b = h && h.getBoundingClientRect();
-      return { l: r.left, r: r.right, hero: b ? { x: b.left + b.width / 2 } : null }; });
+    const col = await D.page.evaluate((sel) => { const r = document.getElementById('root').getBoundingClientRect(); const h = document.querySelector(sel); const b = h && h.getBoundingClientRect();
+      return { l: r.left, r: r.right, hero: b ? { x: b.left + b.width / 2 } : null }; }, BRO_OLD.sel);
     rec.ok(`5. a computer: they land on its Character button (${pts.map((x) => x.to).join(', ')}), inside the game's column`,
-      pts.length >= 5 && pts.every((x) => x.to === 'hero') && !!col.hero && col.hero.x > col.l && col.hero.x < col.r, { pf: e.pf, pts, col });
+      pts.length >= 5 && pts.every((x) => x.to === BRO_OLD.id) && !!col.hero && col.hero.x > col.l && col.hero.x < col.r, { pf: e.pf, pts, col });
     rec.ok('the computer: no page errors', derr.length === 0, derr.slice(0, 4));
   } finally {
     stopD();
@@ -165,7 +168,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const np = na.last.filter((x) => x.kind === 'points');
     const nn = na.pf ? na.pf.sent : 0;
     rec.ok(`7a. under the frame a level-up sends its bubbles (${nn}) and every one lands on the Bro button (${np.slice(-nn).map((x) => x.to).join(', ')})`,
-      nn >= 5 && nn <= 7 && na.landed - nb.landed >= nn && np.length >= nn && np.slice(-nn).every((x) => x.to === 'hero'), { np, nb, na });
+      nn >= 5 && nn <= 7 && na.landed - nb.landed >= nn && np.length >= nn && np.slice(-nn).every((x) => x.to === BRO_FRAME.id), { np, nb, na });
     for (let i = 0; i < 80; i++) {
       const busy = await N.page.evaluate(() => document.querySelectorAll('[data-levelup-kind]').length + document.querySelectorAll('.bt-qw-bubble').length);
       if (!busy) break;

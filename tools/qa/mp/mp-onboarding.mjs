@@ -51,14 +51,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
     null, { timeout: 15000, polling: 200 }).then(() => true).catch(() => false);
   rec.ok('the intro clip lifts on its own (never traps the player)', lifted);
 
-  const railTappable = await page.locator('.bt-navrail [data-nav="hero"]').first()
+  /* v2.3.6932 (card OG part 12): Bro's button by the page's own rule (the one Bro tab's under ?ui2=0) */
+  const railTappable = await page.locator('.bt-navrail ' + H.broNav('ui2=0').sel).first()
     .click({ timeout: 8000 }).then(() => true).catch(() => false);
   rec.ok('the nav rail is usable as soon as the intro lifts', railTappable);
 
   await page.waitForTimeout(400);
   /* Hero's section tabs are icon-only (v2.3.1657), so assert on content
      the panel actually renders as text rather than on tab captions. */
-  const opened = await page.evaluate(() => /Your stats|Damage|DPS/.test(document.body.innerText || ''));
+  /* v2.3.6932 (card OG part 12): under the one Bro tab the first tap opens Bro's one tab (its Info and Skills tabs) */
+  const opened = await page.evaluate(() => /Your stats|Damage|DPS/.test(document.body.innerText || '') || !!document.querySelector('[data-onebro-tabs]'));
   rec.ok('the first tap actually opens a screen', opened);
 
   await ctx.close().catch(() => {});

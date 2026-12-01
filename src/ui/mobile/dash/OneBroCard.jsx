@@ -31,7 +31,7 @@ import { heroSectionBus } from '../sheet/heroSectionBus.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { infoPopupBus } from '../infoPopupBus.js';
 import { profileFromSelf } from '../../panels/playerProfile.js';
-import { oneBroBus, ONE_BRO_CHIPS, skillTileFit, xpFrac } from '@/game/oneBro.js';
+import { oneBroBus, ONE_BRO_CHIPS, skillTileFit, xpFrac, pointsBack } from '@/game/oneBro.js';   /* v2.3.6932: + pointsBack (card OG part 12) */
 import { SAY } from '@/data/say/oneBro.js';
 import { SAY as CARD } from '@/data/say/broCard.js';
 import { say } from '@/game/say.js';
@@ -53,17 +53,17 @@ const Thin = ({ frac, h = 3 }) => (
   </span>
 );
 
-/* the points the Bro page's Points window opens on, for a weapon's lane; its close comes back here */
-let _pointsFromOneBro = false;
+/* the points the Bro page's Points window opens on, for a weapon's lane; its close comes back here.
+   v2.3.6932 (card OG part 12): where its x returns to is ONE field (oneBro.js pointsBack), not a flag that
+   outlived the window: HeroExpanded drops it when Points is left by any other road. */
 function openPoints(skillKey) {
-  _pointsFromOneBro = true;
   heroSectionBus.request('Build', skillKey || undefined);
   dashboardPanelBus.open('hero');
+  pointsBack.go({ open: 'onebro' });   /* after the open: the page's own Points (dropped on a leave) is not this one */
 }
 /** HeroExpanded's close of the Points window: true when it was opened from the one tab (the band back at rest). */
 export function oneBroPointsBack() {
-  if (!_pointsFromOneBro) return false;
-  _pointsFromOneBro = false;
+  if (pointsBack.go({ close: true }) !== 'onebro') return false;
   try { dashboardPanelBus.toBar(); } catch (e) { /* the page stays */ }
   return true;
 }

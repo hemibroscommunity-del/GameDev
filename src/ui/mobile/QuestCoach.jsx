@@ -28,6 +28,7 @@ import { coachMarkTooBig } from '@/game/coachMarkSize.js'; /* v2.3.4155: the siz
    lesson in this file follows -- no hook is pushed into the fold button. */
 import { dashMinBus } from './dashMinBus.js';
 import { dashboardPanelBus } from './dashboardPanelBus.js';
+import { oneBroLive, oneBroNavSel } from '../../game/oneBro.js';   /* v2.3.6932: Bro's button now (card OG part 12) */
 import { playIsLandscape } from './playViewport.js';
 import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the layer's own box -- a computer's is the game's column (TRAPS §232) */
 import { deskWords } from '@/game/deskWords.js'; /* v2.3.3615: "tap" reads "click" on a computer */
@@ -92,6 +93,9 @@ import { cornerBox, cornerSpan } from '@/game/hudCorner.js';   /* v2.3.6781: the
    quest dialogue" is enforced by the reachability rule below rather than by
    the z-ladder.  */
 
+/* v2.3.6932 (card OG part 12): Bro's button as the page draws it now (oneBro.js oneBroNavSel: the one tab's under
+   the former look, else [data-nav="hero"], which the new frame's Menu wears), asked when a step looks for it */
+const broNav = () => { let frame = false; try { frame = dashboardPanelBus.frameOn(); } catch (e) { frame = false; } return oneBroNavSel(oneBroLive(frame)); };
 const LS_KEY = 'bt_coach_v1';
 
 /* Lantern Slate: brass is focus/selection, and a coach mark IS focus. */
@@ -777,7 +781,8 @@ const LESSONS = [
                 body: 'Your quest, and how far along you are.' },
               /* v2.3.6790 (card UI3 PR 10): with the character HUD alone in the top left (no quest card drawn: game/hudCorner.js)
                  the Menu button, where the Quests door and its ready dot are; never unreachable, so the Login Key still comes */
-              { sel: '[data-nav="hero"]', reach: '[data-nav="hero"]', body: say(SAY, 'questCoach.questsMenu') }],
+              /* v2.3.6932 (card OG part 12): Bro's button as it is now (the one tab's, or the Menu under the frame) */
+              { get sel() { return broNav(); }, get reach() { return broNav(); }, body: say(SAY, 'questCoach.questsMenu') }],
     label: 'Your quest',
     live: function (rpg) { return inTutorial(rpg) && firstGearOn(rpg); },
     done: null,     /* shown, then timed -- see the info tracker below */
@@ -1084,7 +1089,7 @@ const LESSONS = [
         body: function (S) { return say(GUIDE, 'dashGuide.pointsBro', { n: pointsWaiting(S && S.rpg).total }); } },
       { sel: '[data-dash-ctl="menu"]', reach: '[data-dash-ctl="menu"]',
         body: function (S) { return say(GUIDE, 'dashGuide.pointsMenu', { n: pointsWaiting(S && S.rpg).total }); } },
-      { sel: '[data-nav="hero"]', reach: '[data-nav="hero"]',
+      { get sel() { return broNav(); }, get reach() { return broNav(); },   /* v2.3.6932: Bro's button now */
         body: function (S) { return pointsTipWords('nav', S && S.rpg); } },
       { sel: '[data-dash-fold="min"]', reach: '[data-dash-fold]',
         body: function (S) { return pointsTipWords(bandGripOn() ? 'fold' : 'side', S && S.rpg); } },   /* v2.3.6697: 'fold' says "Tap the handle": only while it is drawn */

@@ -38,7 +38,8 @@ import { tmpdir } from 'node:os';
 import { QUEST_REWARDS as _QR, QUEST_FIRST as _QF } from '../../../server/src/data.js';   /* v2.3.3525: FIRST_LAND */
 import { OLD_MAP_LEGACY, oldMapRefusal, OLD_MAP_STAMP_ID, stampOn, stampOff } from './oldMap.mjs';   /* v2.3.3552: the old map is retired */
 import { TEST_LANE, laneParts, withLane as _withLane, profileLane } from '../lane.mjs';   /* v2.3.5223: every page names its lane (card O PR 3) */
-import { applyProfile } from '../profiles.mjs';   /* v2.3.5860: BT_QA_PROFILE (card O2 PR 1) */
+import { applyProfile } from '../profiles.mjs';
+import { oneBroLive, oneBroNavId, oneBroNavSel } from '../../../src/game/oneBro.js';   /* v2.3.6932: Bro's button (card OG part 12) */   /* v2.3.5860: BT_QA_PROFILE (card O2 PR 1) */
 /* v2.3.5860 (card O2 PR 1): BT_QA_PROFILE=<name> (budget-android, hotel-laptop)
    writes its knobs -- BT_QA_CPU_THROTTLE and BT_QA_SLOW -- before anything
    below reads them, and plays its lane on every page; an unknown name throws
@@ -66,6 +67,15 @@ export function setScenario(name, opts) {
 /** v2.3.5223: the game's address with this scenario's lane on it -- for a
  *  scenario that opens the game's page itself (not through newPlayer). */
 export function withLane(url) { return _withLane(url, _lane, _govern); }
+/* v2.3.6932 (card OG part 12): Bro's rail button as the page draws it, by the page's own rule (oneBro.js
+   oneBroNavSel): under the former look (`ui2=0`) the one Bro tab's [data-nav="dashboard"], unless `onebro=0`;
+   under the new frame (newPlayer's default `ui2=1`) the Menu's [data-nav="hero"].  `query`: the page's address. */
+export function broNav(query = '', { lookDefault = false } = {}) {
+  const q = String(query || '').replace(/^\?/, '');
+  const frame = /(?:^|&)ui2=0(?:&|$)/.test(q) ? false : /(?:^|&)ui2=1(?:&|$)/.test(q) ? true : !lookDefault;
+  const live = oneBroLive(frame, '?' + q);
+  return { id: oneBroNavId(live), sel: oneBroNavSel(live) };
+}
 /* v2.3.5223: every page of the game the browser LOADED in this scenario (a
    navigation, not a history rewrite): run.mjs fails one with no lane */
 const _loaded = [];
@@ -1426,6 +1436,9 @@ export async function dashMenuRoot(P, { timeout = 6000 } = {}) {
 export async function dashOpen(P, id, { timeout = 6000 } = {}) {
   if (!(await frameUp(P))) {
     const old = id === 'more' || id === 'dashboard' || id === 'hero' || id === 'quests' || id === 'leaderboard' || id === 'encyclopedia';
+    /* v2.3.6932 (card OG part 12): under the one Bro tab Bro's own button is off the row; his page ('hero') opens
+       from the face, as a player opens it (the HUD's face: CharacterHud/HudBelow, or HudArt's) */
+    if (id === 'hero' && !(await P.page.$('[data-nav="hero"]'))) { await tapTop(P.page, '[data-charhud-level], [data-hudart-face="1"]', timeout); return true; }
     if (old) { await tapTop(P.page, `[data-nav="${id}"]`, timeout); return true; }
     return openDest(P, OLD_MORE_WORD[id] || id, { timeout });   /* More's tile, by openDest's own road */
   }
