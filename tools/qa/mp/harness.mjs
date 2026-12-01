@@ -1436,6 +1436,9 @@ export async function dashMenuRoot(P, { timeout = 6000 } = {}) {
 export async function dashOpen(P, id, { timeout = 6000 } = {}) {
   if (!(await frameUp(P))) {
     const old = id === 'more' || id === 'dashboard' || id === 'hero' || id === 'quests' || id === 'leaderboard' || id === 'encyclopedia';
+    /* v2.3.6932 (card OG part 12): under the one Bro tab Bro's own button is off the row; his page ('hero') opens
+       from the face, as a player opens it (the HUD's face: CharacterHud/HudBelow, or HudArt's) */
+    if (id === 'hero' && !(await P.page.$('[data-nav="hero"]'))) { await tapTop(P.page, '[data-charhud-level], [data-hudart-face="1"]', timeout); return true; }
     if (old) { await tapTop(P.page, `[data-nav="${id}"]`, timeout); return true; }
     return openDest(P, OLD_MORE_WORD[id] || id, { timeout });   /* More's tile, by openDest's own road */
   }

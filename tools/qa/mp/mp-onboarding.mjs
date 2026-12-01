@@ -59,7 +59,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   await page.waitForTimeout(400);
   /* Hero's section tabs are icon-only (v2.3.1657), so assert on content
      the panel actually renders as text rather than on tab captions. */
-  const opened = await page.evaluate(() => /Your stats|Damage|DPS/.test(document.body.innerText || ''));
+  /* v2.3.6932 (card OG part 12): under the one Bro tab the first tap opens Bro's one tab (its Info and Skills tabs) */
+  const opened = await page.evaluate(() => /Your stats|Damage|DPS/.test(document.body.innerText || '') || !!document.querySelector('[data-onebro-tabs]'));
   rec.ok('the first tap actually opens a screen', opened);
 
   await ctx.close().catch(() => {});
