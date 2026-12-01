@@ -128,6 +128,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`${t}: six tiles and a card (${v && v.name}, ${v && v.pager})`, !!v && v.tab === t && v.tiles === 6 && !!v.card, v);
       flat(rec, t, v);
       await shot(P, t);
+      /* v2.3.6939 (card OG part 19): a townsperson's Quests opens the Quests tab ON their quest */
+      if (t === 'folk' && await P.page.evaluate(() => !!document.querySelector('[data-cx-quests]'))) {
+        const who = v.name;
+        await click(P, '[data-cx-quests]');
+        await P.page.waitForSelector('[data-quests-page="cards"] [data-quest-card]', { timeout: 8000 }).catch(() => {});
+        const qo = await P.page.evaluate(() => { const r = document.querySelector('[data-quests-page]'); const sub = document.querySelector('[data-quest-card-sub]'); return { open: r && r.dataset.questOpen, view: r && r.dataset.questView, sub: sub ? sub.textContent.trim() : '' }; });
+        rec.ok(`folk: ${who}'s Quests opens their quest (${qo.view} ${qo.open}, "${qo.sub}")`, !!qo.open && qo.sub.indexOf(who) === 0, qo);
+        await shot(P, 'folk-quest');
+        await openCodex(P);
+        for (let w = 0; w < 6000 && !(await look(P)); w += 500) await P.page.waitForTimeout(500);
+      }
     }
     /* More: today's monster page, its All back here */
     await click(P, '[data-cx-tab="monsters"]');

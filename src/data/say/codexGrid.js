@@ -15,6 +15,8 @@ export const SAY = Object.freeze({
   'codexGrid.prevPage': 'Previous page',
   'codexGrid.nextPage': 'Next page',
   'codexGrid.back': '‹ Back',
+  /* v2.3.6939 (card OG part 19): Back when it returns to the quest card you came from (the wireframe's "‹ Quest") */
+  'codexGrid.backQuest': '‹ Quest',
   /* a monster's card */
   'codexGrid.kills': 'Kills {n}',
   'codexGrid.lootTable': 'Loot table',

@@ -22,7 +22,10 @@
  * weakness of a monster, a respawn, a rarity word, a sell price, the Map
  * button; the census notes, docs/plan/census/OG-codexv95.md).  A loot chip
  * opens its item; an item's source opens its monster or gathering; Back
- * returns.  A townsperson's Quests opens the Quests tab.  Today's monster page
+ * returns.  A townsperson's Quests opens the Quests tab (v2.3.6939, card OG
+ * part 19: ON their quest, Active, else Untaken, else Done; a quest card's
+ * Codex opens here ON its monster, gathering or item, and "‹ Quest" goes
+ * back to that card).  Today's monster page
  * (what it does, its fight, where it lives, its story: none of the four tabs)
  * stays one tap away, "More ›" on a met monster's card, drawn by today's
  * MonsterCodex.jsx (its stage loads on its Info tab and is freed on leaving,
@@ -42,7 +45,11 @@ import { MonsterCodex } from './MonsterCodex.jsx';
 import { PetPortrait } from '@/ui/petPortrait.jsx';
 import { codexCounts, codexFresh, codexSeen, takeCodexOpen } from '@/game/monsterCodex.js';
 import { killRollLive } from '@/game/killRoll.js';
-import { gridPage, chipPage, pagerWords, stepPage, chosenOf, pageOfIndex, backPush, backPop, CODEX_GRID_SIZE } from '@/game/codexGrid.js';
+import { gridPage, chipPage, pagerWords, stepPage, chosenOf, pageOfIndex, backPush, backPop, CODEX_GRID_SIZE, codexAimEntry, takeCodexAt } from '@/game/codexGrid.js';
+import { folkQuestPick } from '@/game/questCards.js';   /* v2.3.6939 (card OG part 19): the deep links */
+import { QUEST_CARDS } from './QuestCards.jsx';
+import { openQuestOnPages } from './QuestPages.jsx';
+import { questJournalList, questById } from '../sheet/questJournalModel.js';
 import { codexMonsters, codexGathers, codexItems } from '@/game/codexBook.js';
 import { codexFolk } from './codexFolk.js';
 import { thumbFor, ITEM_NAMES } from './InventoryPanel.jsx';
@@ -212,6 +219,14 @@ export function CodexGrid({ getS }) {
   useEffect(() => {
     const k = takeCodexOpen(getS());
     if (k) { setFull(null); setBack([]); goTo('monsters', k); }
+    /* v2.3.6939 (card OG part 19): a quest card's Codex: its entry, Back's first stop the quest */
+    const at = takeCodexAt();
+    if (at) {
+      const to = codexAimEntry(at.aim, lists);
+      setFull(null);
+      setBack(at.from ? backPush([], { tab: 'quest', id: at.from }) : []);
+      if (to) goTo(to.tab, to.id);
+    }
   });
 
   const list = lists[tab] || [];
@@ -233,7 +248,23 @@ export function CodexGrid({ getS }) {
   const pickEntry = (id) => { setSel((m) => ({ ...m, [tab]: id })); setChip(0); };
   const stepGrid = (dir) => { setPage((m) => ({ ...m, [tab]: stepPage(g.page, dir, g.pages) })); setChip(0); setSel((m) => ({ ...m, [tab]: null })); };
   const link = (t, id) => { setBack((b) => backPush(b, { tab, id: cur && cur.id })); goTo(t, id); };
-  const goBack = () => { const r = backPop(back); setBack(r.stack); if (r.to) goTo(r.to.tab, r.to.id); };
+  const goBack = () => {
+    const r = backPop(back);
+    setBack(r.stack);
+    if (!r.to) return;
+    /* v2.3.6939: back to the quest card the Codex was opened from (the Quests tab takes it on mount) */
+    if (r.to.tab === 'quest') { openQuestOnPages(r.to.id); try { dashboardPanelBus.open('quests'); } catch (err) { /* no dashboard */ } return; }
+    goTo(r.to.tab, r.to.id);
+  };
+  /* v2.3.6939: a townsperson's Quests: the Quests tab ON their quest (the rail and card only:
+     under `?questcards=0` the tab opens plainly, as before) */
+  const openFolkQuest = (name) => {
+    if (QUEST_CARDS) {
+      const qid = safe(() => folkQuestPick(questJournalList(getS()), name, (id) => { const q = questById(id); return q ? q.npc : null; }), null);
+      if (qid) openQuestOnPages(qid);
+    }
+    try { dashboardPanelBus.open('quests'); } catch (err) { /* no dashboard */ }
+  };
 
   const side = room.short;
   return (
@@ -264,14 +295,14 @@ export function CodexGrid({ getS }) {
             <button type="button" style={pagerBtn(g.page >= g.pages - 1)} disabled={g.page >= g.pages - 1} aria-label={say(SAY, 'codexGrid.nextPage')} onClick={() => stepGrid(1)}>{'›'}</button>
           </div>
         </div>
-        {cur ? <Card tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} onBack={goBack} link={link} onFull={setFull} /> : null}
+        {cur ? <Card tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} /> : null}
       </div>
     </div>
   );
 }
 
-function Card({ tab, e, side, chip, setChip, back, onBack, link, onFull }) {
-  const backBtn = back ? <button type="button" style={miniBtn} data-cx-back onClick={onBack}>{say(SAY, 'codexGrid.back')}</button> : null;
+function Card({ tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest }) {
+  const backBtn = back ? <button type="button" style={miniBtn} data-cx-back={backQuest ? 'quest' : ''} onClick={onBack}>{say(SAY, backQuest ? 'codexGrid.backQuest' : 'codexGrid.back')}</button> : null;
   const head = (art, sub, extra) => (
     <div style={S_HDR}>
       <div style={S_THUMB}>{art}</div>
@@ -339,7 +370,7 @@ function Card({ tab, e, side, chip, setChip, back, onBack, link, onFull }) {
           {e.quests ? (
             <div style={{ display: 'flex', gap: 4 }}>
               <button type="button" style={S_ACT} data-cx-quests aria-label={say(SAY, 'codexGrid.questsAria')}
-                onClick={() => { try { dashboardPanelBus.open('quests'); } catch (err) { /* no dashboard */ } }}>{say(SAY, 'codexGrid.quests')}</button>
+                onClick={() => onFolkQuest(e.name)}>{say(SAY, 'codexGrid.quests')}</button>
             </div>
           ) : <span style={{ fontSize: 11, color: COL.muted }}>{say(SAY, 'codexGrid.noQuests')}</span>}
         </div>
