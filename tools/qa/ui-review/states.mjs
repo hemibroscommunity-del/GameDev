@@ -954,6 +954,27 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
+  /* v2.3.6924 (card OG part 3): ONE BRO TAB under the former look -- Info (the bro, three chips) and Skills (the ten) */
+  ...[['one-bro', 'info', 'The one Bro tab: Info', 'Gear and Bro as ONE tab, "Bro" (the owner, 2026-12-01: "I really like the system prototyped here where "bro" is consolidated into one menu"): the row Close, Bro, Quests, Ranks, Codex, More; the bag at the left, Equipped at the right with a Pet bar under the nine, and the middle card on Info: the bro wearing his gear, his name and Lv, and beneath him three chips, Sword, Bow and Staff, each Lv N and a thin XP bar. ?onebro=0 the two tabs.'],
+    ['one-bro-skills', 'skills', 'The one Bro tab: Skills', 'The middle card\'s Skills folder tab: the ten life skills two across and five down, each its short name, its picture, its level and a thin XP bar; a tap opens that skill\'s page in the card, a back arrow out.']].map(([id, tab, title, about]) => ({
+    id, group: 'Dashboard', title, about,
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 3000);
+      await unfoldBand(P);
+      await evalIn(P, (t) => { const b = document.querySelector('[data-onebro-tab="' + t + '"]'); if (b) b.click(); }, tab);
+      await wait(P, 600);
+      if (!(await has(P, '[data-onebro-card="' + tab + '"]'))) return 'the one Bro tab is not on ' + tab;
+    },
+    after: async ({ P }) => {
+      await evalIn(P, () => { const b = document.querySelector('[data-onebro-tab="info"]'); if (b) b.click(); }).catch(() => {});
+      await foldBand(P).catch(() => {});
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } })),
   /* v2.3.6923 (card OG PR 2): THE HUD AS THE OWNER LAID IT OUT under the former look: the face alone, the
      name and the HP, MP and EN bars under it, the gear at the top bar's left end, the bell under the minimap
      (its window open: each display's Show / Hide).  The harness pins the review to the new frame (ui2=1), so

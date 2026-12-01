@@ -205,11 +205,11 @@ Quests, achievements, the codex, pets' book, points.
 Parties, clans, guilds, friends, chat, emotes, duels, the arena, races, boards.
 
 - **Files**: `src/rendering/tables/`: social
-- **Files**: `server/src/`: party, clanparty, clans, guilds, alliance, friends, chatlanes, chatmod, chatguard, reservednames, silence, emotes, boards, arena, gladiator, duel, spar, race, leaderboard, power, statboards, lookform
-- **Files**: `src/game/`: lookForm, alliance, allyDrafts, duelDoor, partyDoor, arenaDoor, skullDoor, chat, chatChannel, chatColor, chatMute, emotes, emoteMoves, gesturePose, friendErrors, duelLock, duelPending, partyChip, partyEq, partyMarks, partyRows, peerDot, race, raceDoor, spar, sparTargets, bubbleSkins, boardBumps, dictation, ranksPage
+- **Files**: `server/src/`: party, clanparty, clans, guilds, alliance, friends, chatlanes, chatmod, chatguard, reservednames, silence, emotes, boards, arena, gladiator, duel, spar, race, leaderboard, power, statboards, lookform, sheet
+- **Files**: `src/game/`: lookForm, alliance, allyDrafts, duelDoor, partyDoor, arenaDoor, skullDoor, chat, chatChannel, chatColor, chatMute, emotes, emoteMoves, gesturePose, friendErrors, duelLock, duelPending, partyChip, partyEq, partyMarks, partyRows, peerDot, race, raceDoor, spar, sparTargets, bubbleSkins, boardBumps, dictation, ranksPage, playerSheet
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#social)
-- **Words**: `party`, `clan`, `guild`, `alliance`, `friend`, `chat`, `emote`, `duel`, `arena`, `gladiator`, `spar`, `race`, `board`, `leaderboard`, `social`
+- **Words**: `party`, `clan`, `guild`, `alliance`, `friend`, `chat`, `emote`, `duel`, `arena`, `gladiator`, `spar`, `race`, `board`, `leaderboard`, `social`, `player-sheet`
 - **Traps**: `social`
 
 ## world
@@ -399,6 +399,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: menus3Roster
 - **Files**: `src/game/`: menus3Counter, menus3Qty
 - **Files**: `src/game/`: menus3Chat
+- **Files**: `src/game/`: oneBro
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide

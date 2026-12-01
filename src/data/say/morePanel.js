@@ -19,6 +19,7 @@ export const SAY = Object.freeze({
   'morePanel.labelFeedback': 'Feedback',
   'morePanel.labelAbout': 'About',
   'morePanel.labelPets': 'Pets',
+  'morePanel.labelHomestead': 'Homestead',   /* v2.3.6924: the one Bro tab's Homestead door (card OG part 3) */
   /* a tile's tooltip: its label and its live line */
   'morePanel.tileTitle': '{label} — {status}',
   /* the live lines (statusFor) */

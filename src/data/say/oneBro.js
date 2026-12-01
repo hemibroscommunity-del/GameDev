@@ -1,0 +1,20 @@
+/* v2.3.6924: the one Bro tab's words (src/ui/mobile/dash/OneBroCard.jsx; card OG part 3) */
+export const SAY = Object.freeze({
+  'oneBro.info': 'Info',
+  'oneBro.skills': 'Skills',
+  'oneBro.back': 'Back',
+  'oneBro.lv': 'Lv {n}',
+  'oneBro.xp': '{prog} / {thresh} XP',
+  'oneBro.xpMax': 'Max level',
+  'oneBro.noWeapon': 'No {weapon} worn',
+  'oneBro.chipAria': '{weapon}, level {n}: its stats and points',
+  'oneBro.chipAriaPts': '{weapon}, level {n}, {pts} points to spend: its stats and points',
+  'oneBro.skillAria': '{name}, level {n}',
+  'oneBro.skillAriaNew': '{name}, level {n}, a new level',
+  'oneBro.next': 'Next:',
+  'oneBro.nextAt': 'Lv {lvl}: {name}',
+  'oneBro.noLadder': 'No unlocks by level',
+  'oneBro.allReached': 'All reached',
+  'oneBro.more': 'More',
+  'oneBro.homestead': 'Homestead',
+});

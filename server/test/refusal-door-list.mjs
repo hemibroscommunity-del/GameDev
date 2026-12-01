@@ -480,10 +480,6 @@ export const ALLOW = {
     "if (!info)": "shape",
     "if (!this.playerState[pid] || (book.rec.u[info.raw] || 0) <= 0)": "norec shape",
   },
-  '_handleSheetAsk': {   /* v2.3.6925 (card OG part 4): no socket or no session is no one to answer; no id names no player to answer about (the phone always sends one) */
-    "if (!pid || !ws)": "norec",
-    "if (!id)": "shape",
-  },
   '_handleAccRequest': {
     "if (!ws)": "norec",
   },

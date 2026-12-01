@@ -62,7 +62,7 @@ there either.
   tick and nothing is written. A join clears `session._sheetSent`, so a
   reconnect sends the numbers again.
 - **Inspecting.** The asked id must belong to a live session (`gone`
-  otherwise, including `__proto__`). No id means nothing is answered. The
+  otherwise, including `__proto__`). No id is answered `gone` too. The
   asks are paced at 8 at once and then one every 3 s (`SHEET.PACE`, lane
   `sheet`); past that the answer is `busy`. A fetch on a tap, never a stamp
   on every peer's blob.

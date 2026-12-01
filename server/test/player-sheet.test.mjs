@@ -17,7 +17,7 @@
  *   3. INSPECTING: `sheet_ask {id}` answers one player in the world -- the
  *      three styles, weapon levels, the ten life skills, the nine slots in
  *      their public form (no bag, no gold, no gid); a stranger's id, an id
- *      of '__proto__' and no id; past the pace `busy`; nothing stored;
+ *      of '__proto__' and no id: `gone`; past the pace `busy`; nothing stored;
  *   4. THE SWITCH: caps.sheet at the index's version; `sheet: false`
  *      un-advertises it, sends no power_sheet, answers `off`;
  *   5. THE WIRE AND THE PHONE: the rows, the router, the action door, the
@@ -193,7 +193,7 @@ const b = await join('bp_sheet_b', 'Bea');
   const last2 = sheets(a, 'player_sheet').slice(nBefore);
   check('3i. a stranger\'s id and __proto__: refused gone', last2.length === 2 && last2.every((m) => m.payload.refused === 'gone'), last2);
   await send(a, { type: 'sheet_ask', payload: {} });
-  check('3j. no id: nothing answered', sheets(a, 'player_sheet').length === nBefore + 2);
+  check('3j. no id: refused gone (the phone keeps no answer without an id)', sheets(a, 'player_sheet').length === nBefore + 3 && sheets(a, 'player_sheet').pop().payload.refused === 'gone');
   check('3k. nothing stored by an ask', state._puts.length === putsBefore || state._puts.slice(putsBefore).every((k) => !/sheet/i.test(k)), state._puts.slice(putsBefore));
   /* the pace: a burst, then busy */
   const c = await join('bp_sheet_c', 'Cy');

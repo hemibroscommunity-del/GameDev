@@ -135,7 +135,7 @@ export const WIRE_IN = [
      stranger's id `gone`, past the pace `busy`, under the switch `off` */
   { name: 'sheet_ask', dir: 'in', at: 'sheet.js _handleSheetAsk', wayIn: 'socket', envelope: 'frame',
     phase: ['session:joined'], mayStart: 'person', doesWhat: ['reads'], reqId: 'harmless',
-    trust: { id: 'request' }, form: { id: 'id' }, absent: 'dropped: no id', bad: ['refused'],
+    trust: { id: 'request' }, form: { id: 'id' }, absent: 'refused: no id is gone', bad: ['refused'],
     answer: 'player_sheet', fight: 'open:moves no goods', pace: 'sheet', flag: 'sheet' },
   /* fight: v2.3.4545: your own accuracy, read (accuracy.js) */
   { name: 'acc_request', dir: 'in', at: 'accuracy.js _handleAccRequest', wayIn: 'socket', envelope: 'frame',

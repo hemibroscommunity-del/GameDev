@@ -32,5 +32,7 @@ Needs (the owner's, flagged in the PR):
 - The weapon's XP bar shows on the top bar only while you earn: all the time, somewhere?
 - "quests" read as the quest tracker (hidden by default since v2.3.6790); the tutorial's cards were not made hideable.
 
+## Part 3 (tag 6924, `claude/og-onebro`): ONE BRO TAB, step 1 of 3 -- working (draft PR)
+- Row: Close, Bro (Gear's `dashboard`, your face), Quests, Ranks, Codex, More; `?onebro=0` two tabs (game/oneBro.js). Middle card: Info (bro, name, Lv, chips Sword/Bow/Staff: the game's words and order) | Skills (the ten, 2x5); a chip or skill opens its page in the card (dash/OneBroCard.jsx); Pet bar under the nine (not in the short sideways band). More gains Achievements (Titles) and Homestead; title/clan/AP did not fit under the name: under More. Suite one-bro, phone test mp-onebro, states one-bro(-skills), UI-DESIGN-NOTES section.
 ## Part 4, tag 6925, `claude/og-atkdef`: ATK, DEF and ELO; a player's sheet on request
 - [x] ELO = the power index (`powerOf`), unchanged; ATK and DEF = the two sides of its fight vs the control (`power.js sheetOf`: control 482/343/399 ATK, 1800 DEF); own numbers `power_sheet` at the join and on a build change; `sheet_ask {id}` -> `player_sheet` (or gone/busy/off). Cap and switch `sheet`. Phone keeper `src/game/playerSheet.js`. Suite `player-sheet`, spec `docs/specs/player-sheet.md`. Outside part 4's files: one CAP_GATES line in `src/ui/panels/DevPanel.jsx`.

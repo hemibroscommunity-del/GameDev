@@ -27,6 +27,10 @@ import { UnrevealedMark } from '@/ui/reveal/UnrevealedMark.jsx';   /* v2.3.4151:
 import { beforeDraw } from '@/game/framePacer.js';   /* v2.3.6289: the bag's edges read at the top of the frame (card HB2 PR 10) */
 import { AFTER_PAINT } from '@/ui/afterPaint.js';   /* v2.3.6281: the first measure off the commit (card HB2 PR 2); v2.3.6283: the tab's redraw beside the game's (PR 4) */
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
+import { OneBroCard, PetBar } from './OneBroCard.jsx';   /* v2.3.6924: the one Bro tab's middle card and Pet bar (card OG part 3) */
+import { oneBroLive } from '@/game/oneBro.js';
+/* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
+const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
 
 /* ═══ v2.3.4151: THE GEAR TAB -- YOUR BAG, ONE CARD, YOUR GEAR ═══
  *
@@ -478,6 +482,7 @@ const GearTab = ({ R: Rin, desk }) => {
     beforeDraw(() => { edgeAskRef.current = false; if (bagRef.current) readEdge(); });
   });
 
+  const S = getState();   /* v2.3.6924: read once for the tab (the card's name; the Pet bar's pet, card OG part 3) */
   const st = gearTabBus.state;
   const allEntries = groupSpare(getBagEntries(Rin));
   const fid = st.filter.id;
@@ -676,13 +681,18 @@ const GearTab = ({ R: Rin, desk }) => {
 
   /* ═════ EQUIPMENT ═════ */
   const hand = R.activeSlot || 'melee';
+  /* v2.3.6924: the Pet bar's height: what the panel has left under the nine (none in the short band, or under 16 px) */
+  const petRoom = sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg - 2;
+  const petH = ONE_BRO && !short && petRoom >= 16 ? Math.min(26, petRoom) : 0;
   const equipment = (
     <div data-gear-pane="equip" style={panel({ width: sideW, height: sideH, flex: 'none', padding: `${pp}px ${pp + padX}px`, alignItems: 'center', justifyContent: 'flex-start' })}>
       {/* the mockup's "Equipped" head */}
       <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${t}px)`, gridAutoRows: `${t}px`, gap: gg, marginTop: Math.max(0, Math.min(hdr + gg - EQ_HEAD, Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg) / 2))) }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${t}px)`, gridAutoRows: `${t}px`, gap: gg, marginTop: petH ? 0 : Math.max(0, Math.min(hdr + gg - EQ_HEAD, Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg) / 2))) }}>
         {GEAR_CELLS.map((c) => <GearCellView key={c.id} c={c} R={R} slots={slots} selCell={selCell} hand={hand} t={t} />)}
       </div>
+      {/* v2.3.6924 (card OG part 3): the Pet bar under the nine, the Bro page's Pet door, where the panel has the room */}
+      {petH ? <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'flex-end', paddingTop: 2 }}><PetBar h={petH} S={S} /></div> : null}
     </div>
   );
 
@@ -908,7 +918,6 @@ const GearTab = ({ R: Rin, desk }) => {
        tiles and their XP bars leave for the Bro page (Lane B, PR #1386); the
        XP that flies in after a kill floats and fades while no card is on
        screen (xpLanding xpCardPoint). */
-    const S = getState();
     const who = (S && S.myName) || 'You';
     const lvl = charLevel(R);
     const handWpn = R[HAND_FIELD[R.activeSlot || 'melee']] || null;
@@ -992,6 +1001,14 @@ const GearTab = ({ R: Rin, desk }) => {
         {inner}
       </div>
     );
+    /* v2.3.6924 (card OG part 3): the one Bro tab -- Info (the bro, his name, three chips) and Skills (the ten) */
+    if (ONE_BRO) {
+      body = (
+        <div data-gear-stats="mine" data-gear-arrangement={short ? 'short' : 'centred'} style={{ height: '100%', boxSizing: 'border-box' }}>
+          <OneBroCard R={R} figure={figure} nameLine={nameLine} cw={cw} ch={ch} short={short} />
+        </div>
+      );
+    }
   }
 
   /* the card: data-gear-pane="bro" since v2.3.4151's first layout (mp-revealbag

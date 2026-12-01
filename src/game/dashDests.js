@@ -112,6 +112,7 @@ export const MORE_ROADS = Object.freeze({
   notifications: 'hub:settingsHub',
   feedback: 'hub:settingsHub',
   about: 'hub:settingsHub',
+  homestead: 'menu:homestead',   /* v2.3.6924 (card OG part 3): More's Homestead tile under the one Bro tab; the Menu's own door under the frame */
 });
 
 /** The door of the Menu (or of a hub) whose page this is, or null. */

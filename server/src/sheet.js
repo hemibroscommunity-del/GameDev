@@ -137,12 +137,12 @@ export const sheetMethods = {
   },
 
   /* ═══ sheet_ask {id} (index.js's router) ═══ */
+  /* the router calls it with a joined session on its own socket */
   _handleSheetAsk(ws, session, p) {
-    const pid = session && session.id;
-    if (!pid || !ws) return;
+    const pid = session.id;
     const id = p && typeof p.id === 'string' ? p.id : '';
-    if (!id) return;   /* deny by default: no id, nothing answered */
     const no = (why) => this._send(ws, { type: 'player_sheet', payload: { id, refused: why } });
+    if (!id) return no('gone');   /* deny by default: no id names no one in the world */
     if (!this._sheetOn()) return no('off');
     if (!this._paceTake('sheet', pid, SHEET.PACE)) return no('busy');
     /* in the world: a live session and its state (a Map lookup on the room's

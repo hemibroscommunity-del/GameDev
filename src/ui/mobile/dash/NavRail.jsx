@@ -342,7 +342,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
               position: 'absolute', inset: 1, overflow: 'hidden', borderRadius: 9, pointerEvents: 'none',
               opacity: on ? 1 : 0.9,
             }}>
-              {d.id === 'hero' && profilePortrait ? (
+              {(d.id === 'hero' || d.face) && profilePortrait ? (   /* v2.3.6924: the one Bro tab wears your face (`face`) */
                 <img src={profilePortrait} alt="" draggable={false}
                   style={{ position: 'absolute', left: '50%', top: 0, height: '100%', aspectRatio: '1', transform: 'translateX(-50%)', maxWidth: 'none', objectFit: 'contain', imageRendering: 'pixelated' }} />
               ) : (() => {
@@ -383,7 +383,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 Before the badge in the DOM so the count stays on top of the
                 light; the icon underneath takes a gentle gold wash with it.
                 game.css .bt-pts-glow. */}
-            {d.id === 'hero' && typeof count === 'number' && count > 0 ? (
+            {(d.id === 'hero' || d.face) && typeof count === 'number' && count > 0 ? (
               <span className="bt-pts-glow" data-pts-glow="nav" aria-hidden="true" />
             ) : null}
             {count ? (

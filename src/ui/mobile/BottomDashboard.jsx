@@ -101,6 +101,7 @@ import { SAY } from '@/data/say/bottomDashboard.js';   /* v2.3.6344: its words, 
 import { say } from '@/game/say.js';
 import { tradeBagBus } from './tradeBagBus.js';
 import { startGearFlash } from './gearFlash.js';   /* v2.3.3049: the first quest's gear flashes until it is on */
+import { oneBroWanted, oneBroRail } from '@/game/oneBro.js';   /* v2.3.6924: Gear and Bro, one tab (card OG part 3) */
 import { stampSheetH, unstampSheetH } from './sheetStamp.js'; /* v2.3.2197: one --sheet-h formula, shared with resize() + the watchdog */ /* v2.3.2119: fold the band to the identity row */
 
 // Bottom-of-screen dashboard.  Replaces the radial UtilityWheel.
@@ -723,9 +724,17 @@ const DESTINATIONS = [
    390 where they were 58 (sheetGeometry RAIL_COUNT; six were 44 at 390 from
    v2.3.3215 to v2.3.4172), the words still under the pictures. */
 const RAIL_ORDER = ['hero', 'quests', 'leaderboard', 'encyclopedia', 'more'];
+/* ═══ v2.3.6924: ONE BRO TAB (card OG part 3; the owner, 2026-12-01: "I really like the system prototyped here
+   where "bro" is consolidated into one menu") ═══
+   Under the former look the row is Close, Bro, Quests, Ranks, Codex, More: Gear's button ('dashboard', the id kept
+   for the tests, the coach and the guide arrow) is named Bro and wears your face and Bro's points glow; Bro's own
+   button ('hero') leaves the row, its page still reached by name (the Points window).  `?onebro=0` the two tabs. */
+const ONE_BRO_ROW = (() => { try { return oneBroWanted(); } catch (e) { return false; } })();
 const RAIL_ITEMS = [
-  { id: 'dashboard', label: say(SAY, 'bottomDashboard.navGear'), icon: '/icons/ui/nav-dashboard.png?v=2.3.3784' },   /* v2.3.3784: the bag and its three fights; v2.3.4172: "Gear" */
-  ...RAIL_ORDER.map(id => DESTINATIONS.find(d => d.id === id)).filter(Boolean),
+  ONE_BRO_ROW
+    ? { id: 'dashboard', label: say(SAY, 'bottomDashboard.navBro'), icon: '/icons/ui/nav-dashboard.png?v=2.3.3784', face: true }
+    : { id: 'dashboard', label: say(SAY, 'bottomDashboard.navGear'), icon: '/icons/ui/nav-dashboard.png?v=2.3.3784' },   /* v2.3.3784: the bag and its three fights; v2.3.4172: "Gear" */
+  ...oneBroRail(RAIL_ORDER, ONE_BRO_ROW).map(id => DESTINATIONS.find(d => d.id === id)).filter(Boolean),
 ];
 
 /* v2.3.1350 (owner): the COMPACT_VIEWS registry and the six compact
@@ -1225,6 +1234,8 @@ export const BottomDashboard = () => {
        light the dot every day for players who never gamble. */
     quests: readyQuestCount(Sb) > 0 || rewardsWaiting(Sb) > 0,
     hero: _pts > 0 ? _pts : (_skillsNew ? true : 0),
+    /* v2.3.6924: the one Bro tab carries Bro's mark */
+    ...(ONE_BRO_ROW ? { dashboard: _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
     more: notifUnread(Sb),
     /* v2.3.3215: the monsters whose codex page has something you have not
        looked at yet -- the cards' NEW (game/monsterCodex.js), counted */
