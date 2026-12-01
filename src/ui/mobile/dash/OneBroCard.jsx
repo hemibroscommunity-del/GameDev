@@ -107,14 +107,16 @@ function useOwnSheet(S) {
    Slate's #5D93D2): warm for what you deal, cool for what you take. */
 const ATK_EDGE = '#9A643B', ATK_FILL = 'rgba(154, 100, 59, 0.38)', ATK_INK = '#F0B47A';
 const DEF_EDGE = '#5D93D2', DEF_FILL = 'rgba(93, 147, 210, 0.24)', DEF_INK = '#9CC2EE';
-function EloLine({ row, h }) {
+function EloLine({ row, h, bare }) {
   return (
     <div data-sheet-elo={row.elo} data-sheet-style={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })}
       style={{ flex: 'none', height: h, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
       <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, letterSpacing: '.03em' }}>{say(SHEET, 'sheetDraw.elo')}</span>
-      <span aria-hidden="true" style={{ flex: 1, minWidth: 8, height: 4, borderRadius: 4, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
-        <span style={{ display: 'block', height: '100%', width: (eloFrac(row.elo) * 100).toFixed(1) + '%', background: COL.accent }} />
-      </span>
+      {bare ? null : (
+        <span aria-hidden="true" style={{ flex: 1, minWidth: 8, height: 4, borderRadius: 4, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
+          <span style={{ display: 'block', height: '100%', width: (eloFrac(row.elo) * 100).toFixed(1) + '%', background: COL.accent }} />
+        </span>
+      )}
       <b style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(row.elo)}</b>
     </div>
   );
@@ -379,8 +381,9 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
           {row ? (
             /* v2.3.6933: sideways, ELO and ATK | DEF share the name line's one row */
             <div data-sheet-short="" style={{ flex: 'none', display: 'flex', gap: 4, alignItems: 'center', minWidth: 0 }}>
-              <div style={{ flex: '1 1 0', minWidth: 0 }}><EloLine row={row} h={18} /></div>
-              <div style={{ flex: '1.4 1 0', minWidth: 0 }}><AtkDef row={row} h={18} dot={heldDot} /></div>
+              {/* the short row is narrow: "ELO n" without its line, ATK | DEF the rest */}
+              <div style={{ flex: 'none', minWidth: 0 }}><EloLine row={row} h={18} bare /></div>
+              <div style={{ flex: 1, minWidth: 0 }}><AtkDef row={row} h={18} dot={heldDot} /></div>
             </div>
           ) : nameLine(false)}
           <Chips R={R} h={Math.max(26, Math.min(32, bodyH - 18))} compact />
