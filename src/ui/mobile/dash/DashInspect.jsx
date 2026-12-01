@@ -179,15 +179,15 @@ const PeerSheetRow = ({ row, short }) => {
   const box = (kind, n, edge, fill, ink) => (
     <span key={kind} data-sheet-peer={kind} data-n={n} style={{ flex: 1, minWidth: 0, height: short ? 18 : 18, boxSizing: 'border-box', borderRadius: 7, border: `1px solid ${edge}`, background: fill,
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-      <span style={{ color: ink }}>{say(SHEET, kind === 'atk' ? 'sheet.atk' : 'sheet.def')}</span>
+      <span style={{ color: ink }}>{say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def')}</span>
       <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(n)}</span>
     </span>
   );
   return (
-    <div data-sheet-peer-row={row.style} role="img" aria-label={say(SHEET, 'sheet.peerAria', { weapon, elo: sheetNum(row.elo), atk: sheetNum(row.atk), def: sheetNum(row.def) })}
+    <div data-sheet-peer-row={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.peerAria', { weapon, elo: sheetNum(row.elo), atk: sheetNum(row.atk), def: sheetNum(row.def) })}
       style={{ flex: 'none', display: 'flex', flexDirection: short ? 'row' : 'column', gap: 3, minWidth: 0 }}>
       <div data-sheet-peer="elo" data-n={row.elo} style={{ flex: short ? '1 1 0' : 'none', height: 14, display: 'flex', alignItems: 'center', justifyContent: short ? 'flex-start' : 'center', gap: 4, minWidth: 0, fontSize: FONT, fontWeight: 900, whiteSpace: 'nowrap' }}>
-        <span style={{ color: COL.accent }}>{say(SHEET, 'sheet.elo')}</span>
+        <span style={{ color: COL.accent }}>{say(SHEET, 'sheetDraw.elo')}</span>
         <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(row.elo)}</span>
         <span data-sheet-peer-weapon={row.cat} style={{ color: COL.muted, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' }}>{weapon}</span>
       </div>
@@ -209,7 +209,7 @@ const PeerSkills = ({ who, w, h }) => {
     <div data-inspect-life="" data-onebro-cols={fit.cols} style={{ height: '100%', display: 'grid', gridTemplateColumns: `repeat(${fit.cols}, ${fit.tile}px)`, gridAutoRows: `${fit.tile}px`, gap, justifyContent: 'center', alignContent: 'center' }}>
       {tiles.map((t) => (
         <div key={t.key} role="img" data-inspect-skill={t.key} data-life-lv={t.level == null ? '' : t.level} title={t.name}
-          aria-label={say(SHEET, 'sheet.skillAria', { name: t.name, n: t.level == null ? '-' : t.level })}
+          aria-label={say(SHEET, 'sheetDraw.skillAria', { name: t.name, n: t.level == null ? '-' : t.level })}
           style={{ position: 'relative', width: fit.tile, height: fit.tile, boxSizing: 'border-box', borderRadius: 6, border: `1px solid ${TILE_EDGE}`, background: COL.tile, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <img src={t.art} alt="" draggable={false} style={{ flex: 'none', width: '130%', height: '130%', objectFit: 'contain', pointerEvents: 'none' }} />
           <span className="bt-item-qty" style={badge}>{t.level == null ? '-' : t.level}</span>
@@ -389,7 +389,7 @@ export function DashInspect({ g, S }) {
                 onClick={stop(() => setTab(id))}
                 style={{ ...btn, flex: 1, height: tabsH, borderRadius: '7px 7px 0 0', border: `1px solid ${on ? COL.edgeWarm : COL.border}`, borderBottomColor: on ? 'transparent' : COL.border,
                   background: on ? COL.wellSoft : 'transparent', color: on ? COL.accent : COL.muted, lineHeight: 1 }}>
-                {say(SHEET, id === 'skills' ? 'sheet.skills' : 'sheet.info')}
+                {say(SHEET, id === 'skills' ? 'sheetDraw.skills' : 'sheetDraw.info')}
               </button>
             );
           })}

@@ -28,7 +28,7 @@
  * A page's back arrow wears data-esc.  No new art: every picture is one the
  * Bro and Life Skills pages already show.  Inline styles, as the Gear tab. */
 import React from 'react';
-import { COL, getState } from './common.js';
+import { COL } from './common.js';
 import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
 import { BRO_WEAPONS, broWeaponStats } from '../sheet/broStats.js';
 import { lifeTiles, lifeSkillProgress, lifeSkillFacts, lifeSkillOf } from '@/game/lifeProfile.js';
@@ -94,11 +94,11 @@ function useOneBro() {
 }
 
 /* v2.3.6933: your own sheet, redrawn when the worker sends a new one (subscribeSheet: a change, never a clock) */
-function useOwnSheet() {
+function useOwnSheet(S) {
   const [, tick] = React.useReducer((n) => (n + 1) % 1000000, 0);
   React.useEffect(() => subscribeSheet(() => tick()), []);
   let live = false;
-  try { live = sheetLive(getState()); } catch (e) { live = false; }
+  try { live = sheetLive(S); } catch (e) { live = false; }
   return { sheet: sheetOwn(), live };
 }
 
@@ -109,9 +109,9 @@ const ATK_EDGE = '#9A643B', ATK_FILL = 'rgba(154, 100, 59, 0.38)', ATK_INK = '#F
 const DEF_EDGE = '#5D93D2', DEF_FILL = 'rgba(93, 147, 210, 0.24)', DEF_INK = '#9CC2EE';
 function EloLine({ row, h }) {
   return (
-    <div data-sheet-elo={row.elo} data-sheet-style={row.style} role="img" aria-label={say(SHEET, 'sheet.eloAria', { n: sheetNum(row.elo) })}
+    <div data-sheet-elo={row.elo} data-sheet-style={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })}
       style={{ flex: 'none', height: h, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-      <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, letterSpacing: '.03em' }}>{say(SHEET, 'sheet.elo')}</span>
+      <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, letterSpacing: '.03em' }}>{say(SHEET, 'sheetDraw.elo')}</span>
       <span aria-hidden="true" style={{ flex: 1, minWidth: 8, height: 4, borderRadius: 4, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: (eloFrac(row.elo) * 100).toFixed(1) + '%', background: COL.accent }} />
       </span>
@@ -122,14 +122,14 @@ function EloLine({ row, h }) {
 function AtkDef({ row, h, dot }) {
   const one = (kind, n, edge, fill, ink, go) => (
     <button key={kind} type="button" data-sheet-atk={kind === 'atk' ? n : undefined} data-sheet-def={kind === 'def' ? n : undefined}
-      aria-label={say(SHEET, kind === 'atk' ? 'sheet.atkAria' : 'sheet.defAria', { n: sheetNum(n) })}
+      aria-label={say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) })}
       onClick={stop(go)}
       style={{
         ...btn, position: 'relative', flex: 1, height: h, padding: '0 3px', borderRadius: 7,
         border: `1px solid ${edge}`, background: fill, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
         fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden',
       }}>
-      <span style={{ color: ink, letterSpacing: '.03em' }}>{say(SHEET, kind === 'atk' ? 'sheet.atk' : 'sheet.def')}</span>
+      <span style={{ color: ink, letterSpacing: '.03em' }}>{say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def')}</span>
       <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(n)}</span>
       {kind === 'atk' && dot ? <span data-onebro-dot="atk" aria-hidden="true" style={{ position: 'absolute', top: 1, right: 1, width: 6, height: 6, borderRadius: 6, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
     </button>
@@ -347,10 +347,11 @@ function LifePage({ R, skill }) {
  *   nameLine   (center) => "<name> Lv N", as GearTab draws it
  *   cw, ch     the card's inner box
  *   short      the sideways band's short row
+ *   S          the game's state (v2.3.6933: the worker's caps, for the sheet's row)
  */
-export function OneBroCard({ R, figure, nameLine, cw, ch, short }) {
+export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
   const st = useOneBro();
-  const own = useOwnSheet();
+  const own = useOwnSheet(S);   /* S: the game's state, handed in (the cap), never read from the window */
   const row = ownRow(own.sheet, R && R.activeSlot, own.live);   /* v2.3.6933: null: no row drawn */
   let heldDot = false;
   if (row) { try { const c = chipStates(R).find((x) => x.cat === row.cat); heldDot = !!(c && c.k && c.k.unspent > 0); } catch (e) { heldDot = false; } }
