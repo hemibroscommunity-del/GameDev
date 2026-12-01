@@ -1,0 +1,2033 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BroTown · v9.5 (Zero-Scroll Codex: Monsters, Loot Tables &amp; NPCs)</title>
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS & BASE RESET (Dark Slate Tactical RPG Palette)
+   ========================================================================== */
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --outer-bg:#070c14;
+  --bg-deep:#0f172a;
+  --panel:#141f33;
+  --panel-deep:#0c1322;
+  --surface:#1e293b;
+  --surface-hi:#26354d;
+  --tile:#172235;
+  --ink:#f8fafc;
+  --muted:#94a3b8;
+  --accent:#f59e0b;
+  --accent-hi:#fbbf24;
+  --accent-ink:#181003;
+  --accent-soft:#f59e0b26;
+  --good:#10b981;
+  --good-hi:#34d399;
+  --good-bg:#0d2e24;
+  --atk:#f97316;
+  --atk-bg:#381e10;
+  --def:#38bdf8;
+  --def-bg:#0f2a3d;
+  --bad:#ef4444;
+  --bad-hi:#fca5a5;
+  --bad-bg:#3b181b;
+  --r-common:#94a3b8;
+  --r-uncommon:#22c55e;
+  --r-rare:#38bdf8;
+  --r-epic:#c084fc;
+  --r-legend:#f59e0b;
+  --line:#334155;
+  --line-soft:#243044;
+  --radius:9px;
+  --radius-sm:6px;
+  --shadow:0 -6px 24px #00000099;
+  --font:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+
+html,body{
+  margin:0;padding:0;background:var(--outer-bg);color:var(--ink);
+  font:13px/1.22 var(--font);-webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;max-width:100vw;
+}
+button,input,select{font:inherit;color:inherit}
+button{
+  cursor:pointer;touch-action:manipulation;min-height:26px;font-size:11px;
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--ink);padding:3px 7px;
+  transition:background .12s ease,border-color .12s ease,transform .08s ease;
+}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent-hi);outline-offset:-2px}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:linear-gradient(#12b881,#0d9468);border-color:#6ee7b7;color:#f0fdf4;font-weight:800}
+button.gold-btn{background:linear-gradient(#f59e0b,#d97706);border-color:#fde68a;color:#1a1102;font-weight:850}
+button.warn-btn{background:var(--bad-bg);color:var(--bad-hi);border-color:#b91c1c;font-weight:750}
+button.quiet{background:var(--panel-deep);border-color:var(--line);color:var(--ink)}
+button.sel{border-color:var(--accent-hi);background:var(--surface-hi);color:var(--accent-hi)}
+
+/* Utility Helpers */
+.row{display:flex;align-items:center;gap:4px;min-width:0}
+.row>*{min-width:0}
+.spread{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:3px;min-width:0}
+.muted{color:var(--muted)}.accent{color:var(--accent-hi)}.good{color:var(--good-hi)}.bad{color:var(--bad-hi)}.rare{color:var(--r-rare)}.epic{color:var(--r-epic)}
+.atk-c{color:var(--atk)}.def-c{color:var(--def)}
+.bold{font-weight:750}.num{font-variant-numeric:tabular-nums}
+.sm{font-size:11px}.xs{font-size:10px}.xxs{font-size:9px}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{display:inline-block;width:14px;height:14px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round}
+.ic.xs{width:10.5px;height:10.5px;stroke-width:2.1}
+.ic.sm{width:12.5px;height:12.5px}
+.sp{display:inline-block;width:24px;height:24px;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 1px #000000aa)}
+.sp.xs{width:14px;height:14px}
+.sp.sm{width:18px;height:18px}
+.sp.md{width:28px;height:28px}
+.sp.lg{width:32px;height:32px}
+
+/* ==========================================================================
+   2. COLLAPSIBLE TOP LAB BAR & LIVE DOM AUDIT PILL
+   ========================================================================== */
+.lab-top{
+  position:sticky;top:0;z-index:60;width:100%;max-width:960px;margin:0 auto;
+  background:#0a111f;border-bottom:1px solid #243247;padding:5px 8px;
+  display:flex;flex-direction:column;gap:5px;
+}
+.lab-bar{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.lab-brand{display:flex;align-items:center;gap:5px;font-weight:850;font-size:12px;white-space:nowrap;min-width:0}
+.lab-brand .vtag{font-size:9.5px;padding:1px 6px;border-radius:999px;background:#1e293b;color:#fbbf24;border:1px solid #475569}
+.lab-right{display:flex;align-items:center;gap:4px;flex:none}
+.audit-pill{
+  min-height:24px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;
+  background:#0d2e24;border:1px solid #10b981;color:#6ee7b7;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-family:var(--mono);
+}
+.audit-pill.warn{background:#38250a;border-color:#f59e0b;color:#fde68a}
+.audit-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.dial-btn{
+  min-height:24px;padding:2px 8px;font-size:10.5px;font-weight:800;border-radius:6px;
+  background:#1e293b;border:1px solid #475569;color:#f8fafc;white-space:nowrap;
+}
+.dial-btn.open{border-color:#fbbf24;color:#fbbf24;background:#2b2210}
+
+.lab-drawer{display:flex;flex-direction:column;gap:5px;padding-top:5px;border-top:1px solid #1e293b}
+.lab-drawer[hidden]{display:none}
+.dial-box{
+  background:#111a2d;border:1px solid #283548;border-radius:7px;
+  padding:4px 6px;display:flex;flex-direction:column;gap:3px;
+}
+.dial-box .dlbl{font-size:8.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:800}
+.seg-mini{display:flex;gap:3px}
+.seg-mini button{
+  flex:1;min-height:24px;padding:2px 5px;font-size:10px;font-weight:750;
+  background:#1e293b;border:1px solid #334155;color:#cbd5e1;white-space:nowrap;
+}
+.seg-mini button.on{background:#362810;border-color:#fbbf24;color:#fbbf24}
+.sim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sim-grid button{
+  min-height:25px;padding:2px 4px;font-size:9.5px;font-weight:750;
+  background:#182336;border:1px solid #334155;color:#e2e8f0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sim-grid button.pk{background:#36260c;border-color:#f59e0b;color:#fde68a}
+.sim-grid button.cu{background:#0f2a3d;border-color:#38bdf8;color:#bae6fd}
+.sim-grid button.em{background:#0d2e24;border-color:#10b981;color:#6ee7b7}
+
+/* ==========================================================================
+   3. PHONE STAGE & VIEWPORT (390×780 Default & 360×660 Compact)
+   ========================================================================== */
+.stage{display:flex;justify-content:center;align-items:flex-start;padding:8px 8px 16px;width:100%}
+.game{
+  position:relative;flex:none;overflow:hidden;isolation:isolate;
+  width:390px;max-width:100%;height:780px;max-height:calc(100dvh - 46px);min-height:540px;
+  border:2px solid #3f526d;border-radius:18px;background:#5e7844;
+  font-family:var(--font);color:var(--ink);
+  /* LOCKED 34.5% EQUAL-HEIGHT DASHBOARD ACROSS EVERY TAB */
+  --dashH:34.5%;
+  --navH:34px;
+}
+.game.compact-360{width:360px;height:660px;max-height:none;min-height:520px;--navH:32px}
+
+@keyframes hitFlash{0%{opacity:0}25%{opacity:.8}100%{opacity:0}}
+.dmg-flash{position:absolute;inset:0;z-index:45;pointer-events:none;opacity:0;box-shadow:inset 0 0 38px 12px #ef4444}
+.dmg-flash.go{animation:hitFlash .35s ease-out}
+
+/* ==========================================================================
+   4. TOP 65.5% — 2D PIXEL-INSPIRED VILLAGE WORLD, GOLD ROAD & HUD
+   ========================================================================== */
+.scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(155deg,#5a743d,#728a52 50%,#5f7844)}
+.scene svg.world{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .2s ease}
+.game.dash-open .scene svg.world{transform:translateY(-4%)}
+
+@keyframes goldMarch{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.gold-road-path{
+  fill:none;stroke:#fbbf24;stroke-width:4.5;stroke-linecap:round;
+  stroke-dasharray:6 6;animation:goldMarch .65s linear infinite;
+  filter:drop-shadow(0 0 5px #f59e0b);
+}
+.gold-road-glow{fill:none;stroke:#fde68a;stroke-width:9;stroke-linecap:round;opacity:.28}
+
+.gr-banner{
+  position:absolute;top:114px;left:50%;transform:translateX(-50%);z-index:7;
+  background:#1c1607eb;border:1.5px solid #fbbf24;color:#fef3c7;border-radius:999px;
+  padding:2.5px 9px;font-size:10px;font-weight:850;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 14px #00000088;
+}
+.gr-banner[hidden]{display:none}
+.gr-banner button{
+  min-height:17px;height:17px;width:17px;padding:0;border-radius:50%;
+  background:#382a0d;border:1px solid #f59e0b;color:#fde68a;font-size:9.5px;display:grid;place-items:center;
+}
+
+/* Persistent Top HUD (NO Logout button!) */
+.hud{
+  position:absolute;top:calc(7px + var(--sat));left:7px;right:7px;z-index:6;
+  display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+}
+.hud-left{display:flex;flex-direction:column;gap:4px;pointer-events:auto;max-width:62%}
+.hud-top-row{display:flex;align-items:flex-start;gap:6px}
+.hud-portrait{
+  width:44px;height:44px;min-height:44px;padding:2px;position:relative;flex:none;
+  border-radius:50%;background:var(--bg-deep);border:2px solid var(--accent-hi);
+  display:grid;place-items:center;box-shadow:0 3px 10px #00000080;
+}
+.hud-lvl{
+  position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fbbf24;border:1.5px solid #fbbf24;border-radius:999px;
+  padding:0 5px;font-size:9px;font-weight:900;line-height:1.3;white-space:nowrap;
+}
+.hud-vitals{display:flex;flex-direction:column;gap:2px;width:118px}
+.hud-pname{font-size:11px;font-weight:850;color:#fffbeb;text-shadow:0 1px 3px #000;line-height:1.05}
+.vbar{
+  display:flex;align-items:center;gap:3.5px;background:#0c1322e8;
+  border:1px solid #334155;border-radius:7px;padding:1px 5px;
+}
+.vbar .vlbl{font-size:7.5px;font-weight:900;width:13px;color:#94a3b8}
+.vbar .track{flex:1;height:4.5px;border-radius:4px;overflow:hidden;background:#060a12}
+.vbar .track i{display:block;height:100%;transition:width .2s ease}
+.vbar.hp .track i{background:linear-gradient(90deg,#dc2626,#f87171)}
+.vbar.mp .track i{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+.vbar.en .track i{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.vbar .vnum{font-size:8px;font-weight:800;min-width:42px;text-align:right;color:#f1f5f9;font-variant-numeric:tabular-nums}
+
+.hud-quest-pill{
+  min-height:22px;padding:2px 8px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;max-width:194px;
+  font-size:9.5px;font-weight:800;box-shadow:0 3px 10px #00000077;
+  background:#1f190ae8;border:1.5px solid #f59e0b;color:#fef3c7;
+}
+.hud-quest-pill.ready{background:#0b2b21f0;border-color:#34d399;color:#a7f3d0}
+
+.hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:auto}
+.hud-gold{
+  padding:2px 8px;border-radius:999px;background:#0f172aeb;border:1.5px solid #b45309;
+  color:#fbbf24;font-size:10.5px;font-weight:850;display:inline-flex;align-items:center;gap:4px;
+  font-variant-numeric:tabular-nums;
+}
+.minimap-box{
+  width:80px;padding:0;min-height:0;border-radius:9px;overflow:hidden;
+  background:#0f172aeb;border:1.5px solid #475569;box-shadow:0 3px 10px #00000077;
+}
+.minimap-art{height:42px;position:relative;background:#4e6b3f}
+.minimap-lbl{
+  padding:1.5px 4px;font-size:8px;font-weight:850;text-align:center;
+  background:#0c1322;color:#f8fafc;border-top:1px solid #334155;white-space:nowrap;
+}
+.minimap-lbl span{color:#34d399}
+
+/* Clickable World Entities */
+.world-ent{
+  position:absolute;z-index:4;min-height:0;padding:2px 7px 2px 4px;border-radius:999px;
+  background:#0f172ae8;border:1.5px solid #64748b;color:#f8fafc;
+  display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;
+  box-shadow:0 3px 10px #00000077;white-space:nowrap;
+}
+.world-ent:hover{border-color:#fbbf24;background:#1e293b}
+.world-ent.player-ent{border-color:#fbbf24}
+.world-ent.slime-ent{background:transparent;border:0;box-shadow:none;padding:2px;flex-direction:column;gap:1px}
+.world-ent.slime-ent .s-lbl{
+  font-size:8.5px;font-weight:850;background:#0f172ae0;border:1px solid #10b981;
+  color:#a7f3d0;padding:0.5px 5px;border-radius:999px;
+}
+@keyframes slimeBounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.12,.9)}70%{transform:translateY(0) scale(.95,1.06)}}
+.slime-hit{animation:slimeBounce .28s ease-out}
+@keyframes floatDmg{0%{opacity:1;transform:translate(-50%,0) scale(.9)}30%{opacity:1;transform:translate(-50%,-16px) scale(1.18)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+.dmg-pop{
+  position:absolute;z-index:20;pointer-events:none;font-size:15px;font-weight:950;
+  color:#fde047;text-shadow:0 2px 4px #000,0 0 8px #f97316;
+  animation:floatDmg .7s ease-out forwards;
+}
+
+/* Grounded Controls Directly Above 34.5% Dashboard */
+.controls{
+  position:absolute;left:0;right:0;z-index:6;pointer-events:none;
+  bottom:calc(var(--dashH) + var(--sab) + 5px);
+  display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px;
+  transition:bottom .18s ease;
+}
+.game:not(.dash-open) .controls{bottom:calc(44px + var(--sab) + 8px)}
+.ctrl-left{display:flex;align-items:flex-end;gap:5px}
+.dpad{
+  width:46px;height:46px;border-radius:50%;background:#0f172acc;border:2px solid #64748b;
+  display:grid;place-items:center;pointer-events:auto;position:relative;box-shadow:0 3px 10px #00000077;
+}
+.dpad::after{content:'';width:18px;height:18px;border-radius:50%;background:#334155;border:1.5px solid #94a3b8}
+.dpad .arr{position:absolute;width:0;height:0;border:3.5px solid transparent}
+.dpad .a-u{top:4px;border-bottom-color:#fbbf24}.dpad .a-d{bottom:4px;border-top-color:#fbbf24}
+.dpad .a-l{left:4px;border-right-color:#fbbf24}.dpad .a-r{right:4px;border-left-color:#fbbf24}
+
+.wpn-swap{
+  display:inline-flex;gap:2.5px;padding:2.5px;border-radius:999px;
+  background:#0f172ae6;border:1.5px solid #475569;pointer-events:auto;
+}
+.wpn-swap button{
+  width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;
+  background:#1e293b;border:1px solid transparent;display:grid;place-items:center;color:#94a3b8;
+}
+.wpn-swap button.active{border-color:#fbbf24;background:#362810;color:#fbbf24}
+
+.ctrl-right{display:flex;align-items:flex-end;gap:4px}
+.ctrl-right button{
+  width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;
+  background:#0f172ae6;border:1.5px solid #64748b;display:grid;place-items:center;
+  pointer-events:auto;box-shadow:0 3px 8px #00000077;position:relative;
+}
+.ctrl-right button.skate.on{border-color:#c084fc;background:#2e1d45;color:#e9d5ff}
+.ctrl-right button.atk{width:42px;height:42px;min-height:42px;background:#7c2d12;border-color:#fbbf24;color:#fef3c7}
+.ctrl-right button.heal{border-radius:9px;background:#0d2e24eb;border-color:#34d399}
+.ctrl-right .qcnt{
+  position:absolute;right:-3px;bottom:-3px;background:#0c1322;border:1px solid #34d399;
+  color:#fff;font-size:8px;font-weight:900;padding:0 3.5px;border-radius:5px;line-height:1.3;
+}
+
+/* ==========================================================================
+   5. LOCKED 34.5% EQUAL-HEIGHT DASHBOARD & 6-BUTTON TOP NAV
+   ========================================================================== */
+.dashboard{
+  position:absolute;left:0;right:0;bottom:0;z-index:10;
+  height:calc(var(--dashH) + var(--sab));
+  padding-bottom:var(--sab);
+  background:var(--panel);border-top:2px solid #475569;
+  box-shadow:var(--shadow);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.game:not(.dash-open) .dashboard{display:none}
+
+.closed-bar{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));z-index:10;display:none;
+}
+.game:not(.dash-open) .closed-bar{display:flex}
+.closed-bar button{
+  min-height:34px;padding:4px 20px;font-size:11.5px;font-weight:850;border-radius:999px;
+  background:#0f172af0;border:1.5px solid #fbbf24;color:#fbbf24;box-shadow:0 4px 14px #00000099;
+}
+
+/* 6-Button Single-Row Nav Bar: CLOSE | Bro | Quests | Ranks | Codex | More */
+.dash-nav{
+  height:var(--navH);flex:none;padding:3px 4px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2.5px;
+  background:var(--panel-deep);border-bottom:1px solid var(--line-soft);
+}
+.dash-nav button{
+  min-height:26px;height:27px;padding:0 2px;border-radius:5px;
+  background:var(--panel);border:1px solid var(--line-soft);
+  display:inline-flex;align-items:center;justify-content:center;gap:2.5px;
+  font-size:9px;font-weight:800;color:var(--muted);position:relative;white-space:nowrap;
+}
+.dash-nav button.active{
+  border-color:var(--accent-hi);background:var(--surface-hi);color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--accent-soft);
+}
+.dash-nav button.active .ic{color:var(--accent-hi)}
+.dash-nav .ndot{
+  position:absolute;top:2px;right:2px;width:5.5px;height:5.5px;border-radius:50%;
+  background:var(--accent-hi);box-shadow:0 0 4px var(--accent);
+}
+.dash-nav .ndot.em{background:var(--good-hi);box-shadow:0 0 4px var(--good)}
+
+.sub-nav{
+  height:var(--navH);flex:none;padding:3px 6px;
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  background:var(--panel-deep);border-bottom:1px solid var(--line-soft);
+}
+.sub-nav .back-btn{min-height:24px;height:24px;padding:0 8px;font-size:10px;font-weight:800;flex:none}
+.sub-nav .sub-title{font-size:10.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-nav .flex-pill{
+  font-size:9px;font-weight:850;padding:1.5px 7px;border-radius:999px;
+  background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-hi);white-space:nowrap;flex:none;
+}
+.sub-nav .flex-pill.cu{background:var(--def-bg);border-color:var(--def);color:var(--def)}
+
+.dash-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* ==========================================================================
+   6. UNIFIED FLUSH STRUCTURAL FOLDER TABS (Codex, Bro, Quests, More)
+   ========================================================================== */
+.folder-tabs{
+  display:grid;width:100%;flex:none;
+  background:var(--panel-deep);border-bottom:1px solid var(--line);
+}
+.folder-tabs.cols-2{grid-template-columns:1fr 1fr}
+.folder-tabs.cols-3{grid-template-columns:repeat(3,1fr)}
+.folder-tabs.cols-4{grid-template-columns:repeat(4,1fr)}
+.folder-tab{
+  position:relative;min-height:26px;height:26px;padding:0 3px;margin:0;
+  border:0;border-right:1px solid var(--line-soft);border-radius:0;
+  background:transparent;color:var(--muted);
+  font-size:10px;font-weight:750;
+  display:inline-flex;align-items:center;justify-content:center;gap:3.5px;
+  white-space:nowrap;
+}
+.folder-tab:last-child{border-right:0}
+.folder-tab:not(.active):hover{background:#ffffff0a;color:var(--ink)}
+.folder-tab:not(.active):active{transform:none;background:#ffffff14}
+.folder-tab.active{
+  background:var(--surface);color:var(--ink);font-weight:850;
+  margin-bottom:-1px;padding-bottom:1px;z-index:2;
+}
+.folder-tab.active::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-hi)}
+.folder-tab.active .ic{color:var(--accent-hi)}
+.folder-tab .tcnt{
+  font-size:8.5px;font-weight:850;padding:0.5px 4px;border-radius:999px;
+  background:#0f172a;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.folder-tab.active .tcnt{background:#2c220e;color:var(--accent-hi)}
+.folder-tab .tab-dot{width:5px;height:5px;border-radius:50%;background:var(--accent-hi);flex:none}
+.folder-tab .tab-dot.em{background:var(--good-hi)}
+
+/* ==========================================================================
+   7. STAR FEATURE: STRICT ZERO-SCROLL CODEX (Monsters | NPCs | Gather | Items)
+   ========================================================================== */
+.codex-split{
+  flex:1;min-height:0;display:flex;gap:5px;padding:5px;
+  background:var(--surface);overflow:hidden;
+}
+
+/* LEFT PANEL: Zero-Scroll 2×3 Paged Icon Grid + Compact Pager */
+.codex-left{
+  width:104px;flex:none;display:flex;flex-direction:column;gap:4px;
+  min-height:0;overflow:hidden;
+}
+.cx-grid-2x3{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);
+  gap:3.5px;overflow:hidden;
+}
+.cx-tile{
+  min-height:0;min-width:0;padding:1px;border-radius:var(--radius-sm);
+  background:var(--tile);border:1.5px solid var(--line);
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+}
+.cx-tile.active{border-color:var(--accent-hi);background:var(--surface-hi);box-shadow:0 0 0 1px var(--accent-soft)}
+.cx-tile.empty{border-style:dashed;opacity:.3;pointer-events:none}
+.cx-tile.locked{background:#0b111e;border-style:dashed;border-color:#475569}
+.cx-tile .cx-b{
+  position:absolute;bottom:1px;right:1px;font-size:7.5px;font-weight:900;
+  padding:0 3px;border-radius:3px;line-height:1.25;background:#070c14eb;color:#e2e8f0;
+  font-variant-numeric:tabular-nums;
+}
+.cx-tile .cx-b.boss{background:#7c2d12;color:#fde68a}
+.cx-tile .cx-dot{
+  position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;
+  border:1px solid #070c14;
+}
+.cx-tile .cx-qdot{
+  position:absolute;top:2px;left:2px;width:6px;height:6px;border-radius:50%;
+  background:#10b981;box-shadow:0 0 4px #10b981;
+}
+
+.cx-pager{
+  height:22px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:2px;
+  background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:5px;padding:0 2px;
+}
+.cx-pager button{
+  min-height:18px;height:18px;width:22px;padding:0;border:0;background:transparent;
+  color:var(--ink);font-size:12px;font-weight:900;display:grid;place-items:center;
+}
+.cx-pager button:hover:not(:disabled){color:var(--accent-hi)}
+.cx-pager span{font-size:9px;font-weight:850;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* RIGHT PANEL: Zero-Scroll Structured Detail Card */
+.codex-card{
+  flex:1;min-width:0;min-height:0;overflow:hidden;
+  background:var(--panel-deep);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;gap:3.5px;
+}
+
+/* Row 1: Header */
+.cx-hdr{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+.cx-thumb{
+  width:38px;height:38px;min-height:38px;flex:none;border-radius:7px;
+  background:var(--surface);border:1.5px solid var(--line);
+  display:grid;place-items:center;overflow:hidden;
+}
+.cx-thumb.boss{border-color:#f59e0b;box-shadow:0 0 8px #f59e0b33}
+.cx-thumb.r-common{border-color:var(--r-common)}
+.cx-thumb.r-uncommon{border-color:var(--r-uncommon)}
+.cx-thumb.r-rare{border-color:var(--r-rare)}
+.cx-thumb.r-epic{border-color:var(--r-epic)}
+.cx-thumb.r-legend{border-color:var(--r-legend);box-shadow:0 0 8px #f59e0b44}
+
+.cx-hmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cx-name{font-size:12px;font-weight:850;line-height:1.12;color:var(--ink)}
+.cx-sub{font-size:9.5px;color:var(--muted);line-height:1.12}
+.cx-sub b{color:#cbd5e1}
+.cx-hacts{display:flex;align-items:center;gap:3px;flex:none}
+.cx-mini-btn{
+  min-height:24px;height:24px;padding:0 6px;font-size:9.5px;font-weight:850;
+  display:inline-flex;align-items:center;gap:3px;white-space:nowrap;
+}
+
+/* Row 2: Stat Strip / Quote / Item Effect */
+.cx-stats{
+  display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow:hidden;flex:none;
+}
+.cx-stat{
+  display:inline-flex;align-items:center;gap:2px;padding:1.5px 4.5px;border-radius:4px;
+  background:var(--surface);border:1px solid var(--line-soft);
+  font-size:8.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.cx-stat.weak{background:#381e10;border-color:#9a3412;color:#fdba74}
+.cx-stat.kills{background:#0f2a3d;border-color:#0369a1;color:#bae6fd}
+
+.cx-quote{
+  background:var(--surface);border-left:2px solid var(--accent-hi);border-radius:0 4px 4px 0;
+  padding:3px 6px;font-size:9.5px;font-style:italic;color:#fef3c7;line-height:1.2;flex:none;
+}
+
+/* Row 3: Zero-Scroll 2×2 Loot / Source / Yield Grid */
+.cx-sec-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;
+}
+.cx-sec-lbl{font-size:8px;font-weight:900;letter-spacing:.45px;color:var(--muted);text-transform:uppercase}
+.cx-loot-pager{
+  display:inline-flex;align-items:center;gap:2px;
+  background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 3px;
+}
+.cx-loot-pager button{
+  min-height:16px;height:16px;width:16px;padding:0;border:0;background:transparent;
+  color:var(--accent-hi);font-size:10.5px;font-weight:900;display:grid;place-items:center;
+}
+.cx-loot-pager span{font-size:8.5px;font-weight:850;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.loot-2x2{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  gap:3.5px;overflow:hidden;
+}
+.loot-chip{
+  min-height:0;min-width:0;padding:2px 5px;border-radius:5px;
+  background:var(--surface);border:1px solid var(--line-soft);border-left-width:3px;
+  display:flex;align-items:center;justify-content:space-between;gap:3px;
+  text-align:left;overflow:hidden;
+}
+.loot-chip:hover{background:var(--surface-hi);border-color:var(--accent-hi)}
+.loot-chip.r-common{border-left-color:var(--r-common)}
+.loot-chip.r-uncommon{border-left-color:var(--r-uncommon)}
+.loot-chip.r-rare{border-left-color:var(--r-rare)}
+.loot-chip.r-epic{border-left-color:var(--r-epic)}
+.loot-chip.r-legend{border-left-color:var(--r-legend)}
+.loot-chip .lc-l{display:flex;align-items:center;gap:3.5px;min-width:0;flex:1}
+.loot-chip .lc-nm{font-size:9px;font-weight:750;color:var(--ink)}
+.loot-chip .lc-pct{
+  font-size:8px;font-weight:900;padding:1px 4px;border-radius:4px;
+  background:var(--panel-deep);color:var(--accent-hi);flex:none;font-variant-numeric:tabular-nums;
+}
+.loot-chip.empty-slot{opacity:.25;pointer-events:none;border-style:dashed;border-left-width:1px}
+
+/* NPC Services & Quest Action Rows (Zero Scroll) */
+.npc-chips{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow:hidden;flex:none}
+.svc-chip{
+  font-size:8.5px;font-weight:750;padding:2px 5px;border-radius:4px;
+  background:var(--surface);border:1px solid var(--line);color:#cbd5e1;white-space:nowrap;
+}
+.npc-act-row{display:flex;gap:4px;flex:none}
+.npc-act-btn{
+  flex:1;min-height:26px;height:26px;padding:2px 6px;font-size:9.5px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;
+  overflow:hidden;
+}
+
+/* ==========================================================================
+   8. PRESERVED v9.4 QUESTS, v9.3 BRO, POINTS, INSPECT, RANKS & MORE
+   ========================================================================== */
+.split-2p{flex:1;min-height:0;display:flex;gap:5px;padding:5px;background:var(--surface);overflow:hidden}
+.icon-rail{width:60px;flex:none;display:flex;flex-direction:column;gap:4px;overflow-y:auto;align-items:center}
+.rail-tile{
+  width:48px;height:48px;min-height:48px;flex:none;padding:2px;
+  border-radius:var(--radius-sm);background:var(--tile);border:1.5px solid var(--line);
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.rail-tile.active{border-color:var(--accent-hi);background:var(--surface-hi)}
+.rail-tile.ready-tile{border-color:var(--good);background:#102b22}
+.rail-tile .r-badge{
+  position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
+  font-size:8px;font-weight:900;padding:0 4px;border-radius:4px;line-height:1.3;
+  background:#090f1ce6;color:#e2e8f0;white-space:nowrap;
+}
+.rail-tile .r-badge.ready{background:#10b981;color:#052e16}
+.rail-tile .r-badge.open{background:#f59e0b;color:#1a1102}
+.rail-tile .r-star{position:absolute;top:1px;right:2px;font-size:9.5px;color:#fbbf24}
+
+.quest-card{
+  flex:1;min-width:0;min-height:0;background:var(--panel-deep);
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;
+  gap:3.5px;position:relative;overflow:hidden;
+}
+.q-hdr{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+.npc-thumb{
+  width:44px;height:44px;min-height:44px;flex:none;padding:2px;border-radius:8px;
+  background:var(--surface);border:2px solid var(--line);position:relative;display:grid;place-items:center;
+}
+.npc-thumb.ready-glow{border-color:#34d399;box-shadow:0 0 10px #10b98166}
+.track-star{
+  width:34px;height:34px;min-height:34px;flex:none;padding:0;border-radius:7px;
+  background:var(--surface);border:1px solid var(--line);color:#64748b;font-size:15px;display:grid;place-items:center;
+}
+.track-star.on{border-color:#fbbf24;background:#362810;color:#fbbf24}
+.speech-pop{
+  position:absolute;top:48px;left:7px;right:7px;z-index:12;
+  background:#0f172af8;border:1.5px solid #fbbf24;border-radius:7px;
+  padding:5px 7px;font-size:10px;color:#fef3c7;box-shadow:0 8px 18px #000000cc;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:5px;
+}
+.q-prog-track{height:5.5px;border-radius:999px;background:#070c14;border:1px solid #1e293b;overflow:hidden}
+.q-prog-track i{display:block;height:100%;background:linear-gradient(90deg,#d97706,#fbbf24)}
+.q-prog-track.ready i{background:linear-gradient(90deg,#059669,#34d399)}
+.rew-row{display:flex;align-items:center;gap:4px;overflow:hidden;flex:none}
+.rew-chip{
+  display:inline-flex;align-items:center;gap:3px;padding:1.5px 5px;border-radius:4px;
+  background:var(--surface);border:1px solid var(--line);font-size:9px;font-weight:800;white-space:nowrap;
+}
+.rew-chip.gold{color:#fbbf24;border-color:#785314}.rew-chip.xp{color:#7dd3fc;border-color:#1e4d6b}
+.q-foot{display:flex;gap:5px;flex:none}
+.q-foot button{flex:1;min-height:28px;height:28px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+
+/* Bro 3-Panel & Points */
+.bro-wrap{flex:1;min-height:0;padding:4px 5px;display:flex;flex-direction:column}
+.three-col{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr) minmax(0,1fr);gap:5px}
+.col-pane{background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:var(--radius-sm);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.col-pane.center{background:var(--surface);border-color:var(--line);padding:0}
+.col-hdr{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:2px 4px;border-bottom:1px solid var(--line-soft);background:var(--panel);flex:none}
+.col-hdr b{font-size:9.5px}
+.col-hdr select{background:transparent;border:0;color:var(--ink);font-size:9.5px;font-weight:750;outline:none;max-width:58%}
+.col-hdr select option{background:var(--panel);color:var(--ink)}
+.center-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:2.5px;padding:4px 5px;overflow:hidden}
+.grid-3x3{flex:1;min-height:0;padding:3px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:3px}
+.itile{min-height:0;min-width:0;padding:1px;border-radius:5px;background:var(--tile);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;position:relative}
+.itile.sel{border:2px solid var(--accent-hi);background:var(--surface-hi)}
+.itile.rare{border-color:var(--r-rare)}.itile.epic{border-color:var(--r-epic)}.itile.empty{border-style:dashed;opacity:.35}
+.itile .qty{position:absolute;right:1px;bottom:1px;font-size:8px;font-weight:850;background:#070c14e6;color:#fff;padding:0 2.5px;border-radius:3px}
+.itile .htag{position:absolute;left:1px;top:1px;font-size:7.5px;font-weight:900;background:#070c14e6;color:var(--accent-hi);padding:0 2.5px;border-radius:3px}
+.pet-bar{padding:2px 3px;border-top:1px solid var(--line-soft);background:var(--panel);flex:none}
+.pet-bar button{width:100%;min-height:19px;padding:1px 5px;font-size:8.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;background:var(--tile)}
+.elo-bar{display:flex;align-items:center;justify-content:center;gap:5px;flex:none;padding:2px 8px;border-radius:5px;background:var(--panel-deep);border:1px solid var(--line-soft);font-size:10px;font-weight:900}
+.lever-row{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:none}
+.lever-btn{min-height:24px;padding:2px 5px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;font-size:9.5px;position:relative}
+.lever-btn.atk-tab{background:var(--atk-bg);border-color:#9a3412}.lever-btn.def-tab{background:var(--def-bg);border-color:#0369a1}
+.lever-btn .pdot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--accent-hi)}
+.hero-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c3-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;flex:none}
+.c3-chip{min-height:23px;padding:1px 2px 3px;border-radius:5px;background:var(--panel-deep);border:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.c3-chip .c3-xp{position:absolute;left:2px;right:2px;bottom:1px;height:2px;background:#060a12}.c3-chip .c3-xp i{display:block;height:100%;background:var(--good-hi)}
+.skills-10-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);gap:2.5px}
+.sk-cell{min-height:0;padding:1px 4px 3px;border-radius:4px;background:var(--panel-deep);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+.sk-cell .sk-xp{position:absolute;left:2px;right:2px;bottom:1px;height:2px;background:#060a12}.sk-cell .sk-xp i{display:block;height:100%;background:var(--good-hi)}
+.sub-hdr{display:flex;align-items:center;justify-content:space-between;flex:none}
+.src-badge{font-size:8px;font-weight:900;padding:1px 5px;border-radius:4px;text-transform:uppercase}
+.src-badge.bag{background:#36260c;color:#fde68a;border:1px solid #d97706}.src-badge.eq{background:#0d2e24;color:#6ee7b7;border:1px solid #10b981}
+.x-close{min-width:20px;width:20px;min-height:19px;height:19px;padding:0;background:var(--panel-deep);border:1px solid var(--line-soft);display:grid;place-items:center}
+.d-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:4px;padding:2px 5px;font-size:9px}
+
+/* Points & Practice Slime */
+.pts-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px 5px}
+.pts-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.pts-band{flex:1;min-height:0;display:flex;align-items:stretch;gap:4px;background:var(--panel-deep);border:1.5px solid var(--line-soft);border-radius:var(--radius-sm);padding:4px}
+.pts-band.hi-atk{border-color:var(--accent-hi)}.pts-band.hi-def{border-color:var(--def)}
+.wpn-stack{width:40px;flex:none;display:flex;flex-direction:column;gap:2px}
+.wpn-sel{flex:1;min-height:0;padding:1px 3px;border-radius:4px;background:var(--tile);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:850}
+.wpn-sel.active{border-color:var(--accent-hi);background:#362810;color:var(--accent-hi)}
+.char-pool{width:40px;flex:none;border-radius:5px;background:var(--tile);border:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px}
+.cards-6{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.cards-7{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2.5px}
+.p-card{min-height:0;min-width:0;padding:3px 1px;border-radius:5px;background:#111a2c;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.p-card .pc-lbl{font-size:7px;font-weight:850;color:#cbd5e1}.p-card .pc-num{font-size:13.5px;font-weight:900;color:#fff}
+.st-range{border-color:#22d3ee}.st-power{border-color:#f97316}.st-speed{border-color:#38bdf8}.st-luck{border-color:#94a3b8}.st-special{border-color:#eab308}.st-elem{border-color:#ef4444}
+.st-hp{border-color:#ef4444}.st-def{border-color:#94a3b8}.st-mp{border-color:#3b82f6}.st-stam{border-color:#eab308}.st-dodge{border-color:#f59e0b}.st-move{border-color:#22d3ee}.st-resist{border-color:#e11d48}
+
+.slime-backdrop{position:absolute;inset:0;z-index:35;background:#070c14cc;display:grid;place-items:center;padding:12px}
+.slime-backdrop[hidden]{display:none}
+.slime-card{width:100%;max-width:334px;background:#141f33;border:1.5px solid #475569;border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px;max-height:94%;overflow-y:auto}
+.sm-stage{background:#0c1322;border:1px solid #2b3a52;border-radius:9px;overflow:hidden}
+.sm-pane{position:relative;height:70px;padding:6px 14px;display:flex;align-items:center;justify-content:space-between}
+.sm-pane.top{border-bottom:1px solid #1e293b}
+.sm-badge{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;padding:1px 7px;border-radius:999px;background:#1e293b;color:#cbd5e1}
+.sm-badge.plus{background:#0d2e24;color:#6ee7b7}
+
+/* Inspect, Ranks & More */
+.insp-lvl-3{display:flex;flex-direction:column;gap:2.5px;padding:3px 4px}
+.insp-lrow{background:var(--tile);border:1px solid var(--line-soft);border-radius:4px;padding:2px 5px;display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:800}
+.social-2x2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:0 4px 3px}
+.social-2x2 button{min-height:0;padding:2px;font-size:9px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.list-pad{flex:1;min-height:0;background:var(--surface);padding:6px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.card-row{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:6px;padding:5px 8px}
+.card-row.you{border-color:#10b981;background:#0d2e24}
+.vol-range{width:104px;accent-color:var(--accent-hi)}
+
+.modal-wrap{position:absolute;inset:0;z-index:36;background:#070c14c4;display:grid;place-items:center;padding:14px}
+.modal-wrap[hidden]{display:none}
+.modal-card{width:100%;max-width:290px;background:var(--panel);border:2px solid var(--accent-hi);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:8px}
+.toast{
+  position:absolute;left:10px;right:10px;z-index:42;
+  bottom:calc(var(--dashH) + var(--sab) + 52px);
+  background:#0d2e24f5;border:1px solid #34d399;color:#ecfdf5;
+  border-radius:8px;padding:6px 10px;font-size:11px;font-weight:750;
+  text-align:center;box-shadow:0 4px 12px #00000099;display:none;
+}
+.game:not(.dash-open) .toast{bottom:calc(50px + var(--sab) + 52px)}
+.toast.show{display:block}
+
+/* ==========================================================================
+   9. COMPACT 360×660 ZERO-SCROLL & ZERO-CLIPPING STRESS-TEST RULES
+   ========================================================================== */
+.game.compact-360 .dash-nav button{height:25px;min-height:25px;font-size:8.5px}
+.game.compact-360 .folder-tab{min-height:23px;height:23px;font-size:9.5px}
+.game.compact-360 .codex-split{padding:4px;gap:4px}
+.game.compact-360 .codex-left{width:92px;gap:3px}
+.game.compact-360 .cx-grid-2x3{gap:2.5px}
+.game.compact-360 .cx-pager{height:20px}
+.game.compact-360 .codex-card{padding:4px 5px;gap:2.5px}
+.game.compact-360 .cx-thumb{width:32px;height:32px;min-height:32px}
+.game.compact-360 .cx-name{font-size:10.5px}
+.game.compact-360 .cx-sub{font-size:8.5px}
+.game.compact-360 .cx-mini-btn{min-height:21px;height:21px;padding:0 5px;font-size:8.5px}
+.game.compact-360 .cx-stat{padding:1px 3.5px;font-size:7.5px}
+.game.compact-360 .cx-quote{padding:2px 5px;font-size:8.5px}
+.game.compact-360 .loot-2x2{gap:2.5px}
+.game.compact-360 .loot-chip{padding:1.5px 4px}
+.game.compact-360 .loot-chip .lc-nm{font-size:8px}
+.game.compact-360 .loot-chip .lc-pct{font-size:7.5px;padding:0.5px 3px}
+.game.compact-360 .svc-chip{font-size:7.5px;padding:1.5px 4px}
+.game.compact-360 .npc-act-btn{min-height:22px;height:22px;font-size:8.5px}
+.game.compact-360 .sp{width:19px;height:19px}
+.game.compact-360 .sp.md{width:24px;height:24px}
+
+@media(max-width:440px){
+  .stage{padding:4px 0 8px}
+  .game{border-radius:0;border-left:0;border-right:0;max-height:calc(100dvh - 42px)}
+  .game.compact-360{border-left:1px solid #3f526d;border-right:1px solid #3f526d}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     COLLAPSIBLE TOP LAB BAR & LIVE DOM AUDIT PILL
+     ======================================================================== -->
+<header class="lab-top">
+  <div class="lab-bar">
+    <div class="lab-brand">BroTown <span class="vtag">v9.5 · Zero-Scroll Codex</span></div>
+    <div class="lab-right">
+      <div id="auditPill" class="audit-pill" aria-live="polite"><span class="dot"></span><span id="auditText">34.5% · 0px Scroll · 0 Clip</span></div>
+      <button type="button" id="btnDials" class="dial-btn" aria-expanded="false">Dials ▾</button>
+    </div>
+  </div>
+
+  <div id="labDrawer" class="lab-drawer" hidden>
+    <div class="dial-box">
+      <span class="dlbl">Viewport Stress Test</span>
+      <div class="seg-mini">
+        <button type="button" id="vp390" class="on">390×780 Portrait</button>
+        <button type="button" id="vp360">360×660 Compact</button>
+      </div>
+    </div>
+    <div class="dial-box">
+      <span class="dlbl">Quick Jumps &amp; Progression Sim</span>
+      <div class="sim-grid">
+        <button type="button" id="simPeak" class="pk">+1 Peak Lv (+6)</button>
+        <button type="button" id="simBow" class="cu">+1 Bow Catch-up</button>
+        <button type="button" id="jGoo" class="em">Jump: Goo King</button>
+        <button type="button" id="jNpcs">Jump: NPCs</button>
+        <button type="button" id="jMira">Inspect Mira</button>
+        <button type="button" id="qReset">Reset</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ========================================================================
+     MOBILE PHONE VIEWPORT STAGE
+     ======================================================================== -->
+<div class="stage">
+  <main id="game" class="game dash-open" aria-label="BroTown v9.5 Interactive Wireframe">
+    <div id="dmgFlash" class="dmg-flash"></div>
+
+    <!-- TOP 65.5% — 2D PIXEL-INSPIRED VILLAGE WORLD -->
+    <div class="scene" id="scene">
+      <svg class="world" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <pattern id="grass" width="36" height="28" patternUnits="userSpaceOnUse">
+            <path d="M5 13l3-3 1 4m18 9 2-4 2 3" stroke="#3c5732" opacity=".42" fill="none"/>
+            <circle cx="19" cy="7" r="1.1" fill="#cdd68d" opacity=".48"/>
+          </pattern>
+          <pattern id="roof" width="12" height="8" patternUnits="userSpaceOnUse">
+            <path d="M0 7H12M6 0v7" stroke="#543b28" opacity=".45"/>
+          </pattern>
+        </defs>
+        <rect width="390" height="780" fill="url(#grass)"/>
+        <!-- Winding River -->
+        <path d="M68 -10 Q92 175 62 350 T84 790" fill="none" stroke="#2c8ab0" stroke-width="56"/>
+        <path d="M68 -10 Q92 175 62 350 T84 790" fill="none" stroke="#5bc0e6" stroke-width="32" opacity=".55"/>
+        <!-- Wooden Bridge -->
+        <rect x="22" y="336" width="84" height="42" rx="4" fill="#9c6c42" stroke="#573a21" stroke-width="3"/>
+        <path d="M22 348H106M22 360H106M22 372H106" stroke="#6b4628" stroke-width="2"/>
+        <!-- Dirt Crossroads -->
+        <path d="M106 356 Q200 335 274 368 T415 335 L415 432 Q290 450 190 416 L106 380 Z" fill="#c4aa78" stroke="#998055" stroke-width="4"/>
+        <path d="M188 115 L234 780" stroke="#c4aa78" stroke-width="60"/>
+        <!-- Wooden Fence -->
+        <path d="M220 232 H326 M232 224 V238 M254 224 V238 M276 224 V238 M298 224 V238 M320 224 V238" stroke="#785030" stroke-width="3" stroke-linecap="round"/>
+        <!-- Barn -->
+        <g transform="translate(222 126)">
+          <path d="M0 40H108V100H0Z" fill="#9e4d38" stroke="#4f2218" stroke-width="3.5"/>
+          <path d="M-10 42L54 0 118 42Z" fill="#457848" stroke="#264728" stroke-width="3.5"/>
+          <path d="M-10 42L54 0 118 42Z" fill="url(#roof)"/>
+          <rect x="42" y="64" width="24" height="36" fill="#4a3322"/>
+          <rect x="13" y="54" width="16" height="16" fill="#fde68a" stroke="#4d4530" stroke-width="2.5"/>
+          <rect x="79" y="54" width="16" height="16" fill="#fde68a" stroke="#4d4530" stroke-width="2.5"/>
+        </g>
+        <!-- Glowing Copper Vein -->
+        <g transform="translate(324 274)">
+          <path d="M0 44 Q18 6 54 12 L64 54 L0 54 Z" fill="#475569" stroke="#1e293b" stroke-width="3"/>
+          <path d="M16 32 L26 22 L34 34 L24 42 Z" fill="#f97316"/>
+          <path d="M36 28 L46 22 L50 34 L40 38 Z" fill="#fb923c"/>
+        </g>
+        <!-- Animated Gold Road SVG Layer -->
+        <g id="goldRoadLayer"></g>
+        <!-- Sunburn Sprite -->
+        <g transform="translate(195 316)">
+          <ellipse cx="0" cy="22" rx="14" ry="5.5" fill="#3d3927" opacity=".7"/>
+          <path d="M-6 5L-6 20M6 5L6 20" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M-10 -10L-10 8H10V-10Z" fill="#2c3a4f" stroke="#0f172a" stroke-width="2"/>
+          <circle cy="-18" r="8.5" fill="#9c5438" stroke="#52291a" stroke-width="1.8"/>
+          <path d="M-11 -20 Q-12 -32 0 -31 Q12 -32 11 -20 Q8 -24 0 -24 Q-8 -24 -11 -20 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+        </g>
+      </svg>
+
+      <!-- Floating Gold Road Banner -->
+      <div id="grBanner" class="gr-banner" hidden>
+        <span id="grText">Gold Road → Goo Grotto</span>
+        <button type="button" onclick="clearGoldRoad()" aria-label="Clear Gold Road">✕</button>
+      </div>
+
+      <!-- Interactive World Entities -->
+      <button type="button" id="entDiego" class="world-ent" style="top:23%;left:20%" aria-label="Diego"></button>
+      <button type="button" id="entFarmer" class="world-ent" style="top:24%;right:14%" aria-label="Farmer Bro"></button>
+      <button type="button" id="entMira" class="world-ent player-ent" style="top:33%;left:6%" aria-label="Inspect Mira"></button>
+      <button type="button" id="entOak" class="world-ent player-ent" style="top:34%;right:4%" aria-label="Inspect OakBro"></button>
+      <button type="button" id="entSlime" class="world-ent slime-ent" style="top:46%;right:13%" aria-label="Attack Green Slime"></button>
+    </div>
+
+    <!-- PERSISTENT TOP HUD (NO Logout button!) -->
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-top-row">
+          <button type="button" id="hudPortrait" class="hud-portrait" aria-label="Open Bro Tab"></button>
+          <div class="hud-vitals" id="hudVitals"></div>
+        </div>
+        <button type="button" id="hudQuestPill" class="hud-quest-pill" aria-label="Open Tracked Quest"></button>
+      </div>
+      <div class="hud-right">
+        <div class="hud-gold" id="hudGold"></div>
+        <button type="button" id="hudMap" class="minimap-box" aria-label="BroTown Minimap">
+          <div class="minimap-art" id="minimapArt"></div>
+          <div class="minimap-lbl">BroTown · <span>safe</span></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- GROUNDED LIVE CONTROLS DIRECTLY ABOVE 34.5% DASHBOARD -->
+    <div class="controls">
+      <div class="ctrl-left">
+        <div class="dpad" role="img" aria-label="Movement D-pad">
+          <span class="arr a-u"></span><span class="arr a-d"></span>
+          <span class="arr a-l"></span><span class="arr a-r"></span>
+        </div>
+        <div class="wpn-swap" id="wpnSwap"></div>
+      </div>
+      <div class="ctrl-right" id="ctrlRight"></div>
+    </div>
+
+    <!-- LOCKED 34.5% EQUAL-HEIGHT BOTTOM DASHBOARD -->
+    <section id="dashboard" class="dashboard" aria-label="BroTown 34.5% Equal-Height Dashboard">
+      <div id="dashNavHost"></div>
+      <div id="dashBody" class="dash-body"></div>
+    </section>
+
+    <div class="closed-bar"><button type="button" onclick="reopenDash()">☰ MENU</button></div>
+
+    <!-- Practice Slime Modal, Confirmation Modal & Toast -->
+    <div id="slimeBackdrop" class="slime-backdrop" hidden></div>
+    <div id="modalWrap" class="modal-wrap" hidden></div>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+</div>
+
+<script>
+/* ==========================================================================
+   1. DOM HELPERS, INLINE SVG ICONS, SPRITES & NPC PORTRAITS
+   ========================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ICONS={
+  sword:'<path d="M5 19l3-3m-2-4 6 6M9 15 20 4l1 1-2 8-7 5"/><path d="M3 21l3-3"/>',
+  bow:'<path d="M5 3Q22 6 19 21M5 3 19 21M5 19 20 4m-5 0h5v5"/>',
+  staff:'<path d="M5 21 16 8M15 7l-1-4 4-2 4 3-2 5-4-1"/>',
+  body:'<circle cx="12" cy="5.5" r="3"/><path d="M5 21v-4q0-5 7-5t7 5v4"/>',
+  shield:'<path d="M12 2 21 6v6q-1 6-9 10Q4 18 3 12V6Z"/><path d="M12 6v12m-5-6h10"/>',
+  pick:'<path d="M14 4q5 2 6 7M4 20 15 9M9 5l10 10"/>',
+  ore:'<path d="m3 16 3-9 7-4 8 6 1 8-9 4Z"/>',
+  log:'<path d="m4 9 12-5 4 7-12 6Z"/>',
+  fish:'<path d="M2 12q8-10 15 0l5-5v10l-5-5Q10 22 2 12Z"/>',
+  plant:'<path d="M12 21V7M12 15Q4 16 4 8q8-1 8 7Zm0-4Q13 3 20 4q0 8-8 7Z"/>',
+  food:'<path d="M12 7q-6-6-8 1-3 8 4 12 4 2 4-1 6 3 8-6 2-7-8-6Z"/>',
+  hammer:'<path d="m4 20 10-10M10 4l5-2 6 6-4 5Z"/>',
+  craft:'<path d="M3 16 17 4l4 4-14 12-4-4Zm5-1 2 2m3-4 2 2"/>',
+  gem:'<path d="m2 8 5-5h10l5 5-10 14Zm0 0h20"/>',
+  trap:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6v12m8-12v12M4 12h16"/>',
+  flask:'<path d="M9 2h6v5l4 8q1 6-7 6t-7-6l4-8V2Z"/>',
+  pet:'<circle cx="5" cy="8" r="2.2"/><circle cx="10" cy="5" r="2.2"/><circle cx="15" cy="5" r="2.2"/><circle cx="19.5" cy="8.5" r="2.2"/><path d="M6.5 16q5.5-8 11 0t-5.5 4q-8.5 3-5.5-4Z"/>',
+  scroll:'<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 5h6m-6 4h6m-6 4h4"/>',
+  book:'<path d="M12 5Q7 2 3 4v15q4-2 9 1 5-3 9-1V4q-4-2-9 1Zm0 0v15"/>',
+  more:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  check:'<path d="m5 12 4.5 4.5L19 7"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
+  lock:'<rect x="5" y="10" width="14" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  jump:'<circle cx="13" cy="4" r="2"/><path d="m4 11 7-3 5 4 5-3M11 8l-2 8-6 4m6-4 7 2 2 4"/>',
+  skate:'<path d="M3 13h18m-15 0-2-2m15 2 2-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M15 7h-4q-4 0-4 3t4 3h2q4 0 4 3t-4 3H9m3-14v16"/>',
+  trophy:'<path d="M7 4h10v6a5 5 0 0 1-10 0V4Zm-3 2h3v3H4V6Zm13 0h3v3h-3V6Zm-5 9v5m-4 0h8"/>',
+  users:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20v-3q0-4 7-4t7 4v3m2-7q4 0 4 4v3"/>',
+  chat:'<path d="M3 4h18v12H9l-5 4v-4H3V4Z"/>',
+  trade:'<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',
+  range:'<path d="M4 20 20 4m-8 0h8v8"/>',
+  power:'<path d="M12 2c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7Z"/>',
+  speed:'<path d="M3 8h11M6 12h15M3 16h9"/>',
+  luck:'<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/>',
+  special:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3"/>',
+  elem:'<path d="M12 3q5 5 5 10a5 5 0 0 1-10 0q0-5 5-10Z"/>',
+  heart:'<path d="M12 20 3.5 11.5a5 5 0 0 1 8.5-3.5 5 5 0 0 1 8.5 3.5L12 20Z"/>',
+  drop:'<path d="M12 3q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11Z"/>',
+  dodge:'<path d="M5 17q2-8 10-8h4m-4-4 4 4-4 4"/>',
+  boot:'<path d="M7 4v9l-3 3v4h16v-4l-4-2-2-10H7Z"/>',
+  resist:'<path d="M12 2 20 6v6q-1 6-8 10-7-4-8-10V6Z"/><path d="M12 8v5m0 3h.01"/>'
+};
+function ic(name,cls=''){return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]||ICONS.bolt}</svg>`}
+
+/* Crisp Multi-Color RPG Sprites for Monsters, Gather Nodes & Items */
+const SPRITES={
+  /* Monsters */
+  m_slime:'<path d="M4 19Q3 7 12 6q9 1 8 13-4 2-8 2t-8-2Z" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/><ellipse cx="9" cy="10.5" rx="2.2" ry="1.2" fill="#dcfce7" opacity=".75"/><circle cx="9.5" cy="14" r="1.2" fill="#052e16"/><circle cx="14.5" cy="14" r="1.2" fill="#052e16"/>',
+  m_king:'<path d="M3 20Q2 8 12 7q10 1 9 13-4 2-9 2t-9-2Z" fill="#22c55e" stroke="#14532d" stroke-width="1.5"/><path d="M7 8 8.5 3 12 6 15.5 3 17 8Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.2"/><circle cx="9" cy="14.5" r="1.4" fill="#052e16"/><circle cx="15" cy="14.5" r="1.4" fill="#052e16"/><path d="M9.5 17.5h5" stroke="#052e16" stroke-width="1.4"/>',
+  m_bat:'<path d="M2 11q4-5 7-1l3-2 3 2q3-4 7 1-3 3-5 2l-2 4-3-2-3 2-2-4q-2 1-5-2Z" fill="#6366f1" stroke="#312e81" stroke-width="1.3"/><circle cx="10.5" cy="11" r="1" fill="#fde047"/><circle cx="13.5" cy="11" r="1" fill="#fde047"/>',
+  m_goblin:'<path d="M3 10l4 1m14-1-4 1" stroke="#4d7c0f" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="13" r="6.5" fill="#65a30d" stroke="#365314" stroke-width="1.4"/><circle cx="9.5" cy="12" r="1.3" fill="#fef08a"/><circle cx="14.5" cy="12" r="1.3" fill="#fef08a"/><path d="M9.5 16h5" stroke="#1a2e05" stroke-width="1.4"/>',
+  m_golem:'<rect x="5" y="5" width="14" height="14" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="1.6"/><path d="M5 11h14M12 5v14" stroke="#334155" stroke-width="1.2"/><circle cx="9" cy="9.5" r="1.4" fill="#38bdf8"/><circle cx="15" cy="9.5" r="1.4" fill="#38bdf8"/>',
+  m_archer:'<circle cx="12" cy="11" r="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.4"/><circle cx="10" cy="10.5" r="1.4" fill="#0f172a"/><circle cx="14" cy="10.5" r="1.4" fill="#0f172a"/><path d="M9 18h6M16 4q5 7 0 14" fill="none" stroke="#d97706" stroke-width="1.8"/>',
+  m_imp:'<path d="M7 8 5 3l4 3m8 2 2-5-4 3" fill="#dc2626"/><circle cx="12" cy="13" r="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.4"/><circle cx="10" cy="12" r="1.2" fill="#fde047"/><circle cx="14" cy="12" r="1.2" fill="#fde047"/>',
+  m_shadow:'<path d="M6 20 Q6 5 12 4 Q18 5 18 20 L15 18 12 20 9 18 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.4" stroke-dasharray="2 2"/><text x="12" y="15" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="900">?</text>',
+  /* Gather Nodes */
+  g_copper:'<path d="m3 16 3-9 7-4 8 6 1 8-9 4Z" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/><path d="M7 10l5-3 3 5-4 3Z" fill="#f97316"/><path d="M14 13l4-2 1 4-4 1Z" fill="#fb923c"/>',
+  g_silver:'<path d="m3 16 3-9 7-4 8 6 1 8-9 4Z" fill="#475569" stroke="#1e293b" stroke-width="1.4"/><path d="M7 10l5-3 3 5-4 3Z" fill="#e2e8f0"/><path d="M14 13l4-2 1 4-4 1Z" fill="#bae6fd"/>',
+  g_wheat:'<path d="M6 20 18 5" stroke="#ca8a04" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="14" cy="7" rx="2.3" ry="3.6" fill="#fde047" stroke="#a16207" stroke-width="1" transform="rotate(-25 14 7)"/><ellipse cx="11" cy="11" rx="2.3" ry="3.6" fill="#facc15" stroke="#a16207" stroke-width="1" transform="rotate(-25 11 11)"/>',
+  g_pine:'<path d="M12 3 5 13h4l-3 6h12l-3-6h4Z" fill="#16a34a" stroke="#14532d" stroke-width="1.4"/><rect x="10.5" y="19" width="3" height="3" fill="#78350f"/>',
+  g_bass:'<path d="M2 12q8-9 15 0l5-5v10l-5-5Q10 21 2 12Z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4"/><circle cx="6.5" cy="11" r="1.3" fill="#082f49"/>',
+  g_herb:'<path d="M12 20V8M12 15Q5 16 5 9q7-1 7 6Zm0-3Q13 4 19 5q0 7-7 7Z" fill="#34d399" stroke="#065f46" stroke-width="1.3"/>',
+  /* Items */
+  i_gel:'<path d="M12 4Q8 9 6 13q-3 7 6 7t6-7Q16 9 12 4Z" fill="#4ade80" stroke="#15803d" stroke-width="1.4"/><path d="M9 13l2-3" stroke="#dcfce7" stroke-width="1.4"/>',
+  i_coin:'<circle cx="12" cy="12" r="8" fill="#f59e0b" stroke="#92400e" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fde68a" stroke-width="1.1"/>',
+  i_ring:'<circle cx="12" cy="13" r="6" fill="none" stroke="#fbbf24" stroke-width="2.5"/><circle cx="12" cy="6.5" r="2.6" fill="#22c55e" stroke="#14532d" stroke-width="1.2"/>',
+  i_frost:'<path d="m4 9 4-5h8l4 5-8 12Z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4"/><path d="M4 9h16L12 21" fill="none" stroke="#e0f2fe" stroke-width="1.1"/>',
+  i_crown:'<path d="M3 18 5 7l4.5 5L12 5l2.5 7L19 7l2 11Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/><circle cx="12" cy="14" r="1.6" fill="#22c55e"/>',
+  i_ruby:'<path d="m4 9 4-5h8l4 5-8 12Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.4"/><path d="M4 9h16L12 21" fill="none" stroke="#fecaca" stroke-width="1.1"/>',
+  i_coal:'<path d="m4 16 3-8 6-3 7 5-1 8-8 3Z" fill="#334155" stroke="#0f172a" stroke-width="1.4"/>',
+  i_geode:'<circle cx="12" cy="12" r="8" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2"/>',
+  iron_sword:'<path d="M4 20l4-4 2 2-4 4Z" fill="#785030"/><path d="M8 15 19 4l2-1-1 4-9 10Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.3"/><path d="M5 13l7 7 2-2-7-7Z" fill="#fbbf24"/>',
+  bronze_sword:'<path d="M4 20l4-4 2 2-4 4Z" fill="#5e3e22"/><path d="M8 15 19 4l2-1-1 4-9 10Z" fill="#d97706" stroke="#78350f" stroke-width="1.3"/><path d="M5 13l7 7 2-2-7-7Z" fill="#b45309"/>',
+  bow:'<path d="M5 3Q21 7 18 21" fill="none" stroke="#d97706" stroke-width="2.6"/><path d="M5 3 18 21M5 19 19 5m-4 0h4v4" stroke="#fef3c7" stroke-width="1.4" fill="none"/>',
+  staff:'<path d="M5 21 15 9" stroke="#a16207" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="7" r="4" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.4"/>',
+  plate:'<path d="m5 4 4-2 3 3 3-3 4 2 3 6-4 2v9H6v-9l-4-2Z" fill="#94a3b8" stroke="#334155" stroke-width="1.4"/><path d="M9 6v13m6-13v13" stroke="#f1f5f9" stroke-width="1.2"/>',
+  armor:'<path d="m5 4 4-2 3 3 3-3 4 2 3 6-4 2v9H6v-9l-4-2Z" fill="#85583a" stroke="#3f2718" stroke-width="1.4"/>',
+  greaves:'<path d="M6 3h12l2 18h-6l-2-10-2 10H4Z" fill="#78583c" stroke="#362415" stroke-width="1.4"/>',
+  cape:'<path d="M8 2h8l4 19-8-3-8 3Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.4"/>',
+  shield:'<path d="M12 2 20 5.5v6q-1 6-8 10.5Q5 17.5 4 11.5v-6Z" fill="#a16207" stroke="#fbbf24" stroke-width="1.5"/>',
+  amulet:'<path d="M7 4q5 4 10 0" fill="none" stroke="#fbbf24" stroke-width="2"/><circle cx="12" cy="14" r="5" fill="#d97706" stroke="#78350f" stroke-width="1.4"/>',
+  potion:'<path d="M9 2h6v5l4 8q1.5 6-7 6t-7-6l4-8Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/><path d="M5.5 14h13l.8 3.5q-2.5 3.5-7.3 3.5t-7.3-3.5Z" fill="#ef4444"/>'
+};
+function sp(key,cls=''){return `<svg class="sp ${cls}" viewBox="0 0 24 24" aria-hidden="true">${SPRITES[key]||SPRITES.g_copper}</svg>`}
+
+/* Custom NPC Portraits (8 distinct characters matching BroTown art) */
+function npcSvg(id, size=36){
+  const p={
+    farmer:'<rect width="48" height="48" rx="8" fill="#1e3a29"/><rect x="11" y="31" width="26" height="17" rx="5" fill="#2563eb"/><rect x="17" y="31" width="14" height="17" fill="#dc2626"/><circle cx="24" cy="23" r="9" fill="#e6b88a"/><circle cx="20.5" cy="22.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="22.5" r="1.4" fill="#1e1b18"/><ellipse cx="24" cy="14" rx="17" ry="4" fill="#facc15" stroke="#a16207" stroke-width="1.4"/><path d="M13 14 Q24 4 35 14 Z" fill="#fde047" stroke="#a16207" stroke-width="1.4"/>',
+    diego:'<rect width="48" height="48" rx="8" fill="#1e293b"/><rect x="10" y="31" width="28" height="17" rx="5" fill="#0f766e"/><circle cx="24" cy="22" r="9" fill="#d49a6a"/><path d="M15 24 Q24 35 33 24 Q28 29 24 28 Q20 29 15 24 Z" fill="#1e293b"/><circle cx="20.5" cy="21" r="1.4" fill="#0f172a"/><circle cx="27.5" cy="21" r="1.4" fill="#0f172a"/><rect x="14" y="12" width="20" height="4.5" rx="2" fill="#fbbf24"/>',
+    forge:'<rect width="48" height="48" rx="8" fill="#331a12"/><rect x="10" y="31" width="28" height="17" rx="5" fill="#475569"/><rect x="16" y="32" width="16" height="16" fill="#78350f"/><circle cx="24" cy="22" r="9" fill="#d49a6a"/><circle cx="20.5" cy="21" r="1.4" fill="#0f172a"/><circle cx="27.5" cy="21" r="1.4" fill="#0f172a"/><circle cx="19" cy="14" r="3" fill="#fb923c" stroke="#cbd5e1" stroke-width="1.2"/><circle cx="29" cy="14" r="3" fill="#fb923c" stroke="#cbd5e1" stroke-width="1.2"/>',
+    sal:'<rect width="48" height="48" rx="8" fill="#2e1d3b"/><rect x="11" y="31" width="26" height="17" rx="5" fill="#7c3aed"/><circle cx="24" cy="22" r="9" fill="#f1c7a0"/><circle cx="20.5" cy="21.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="21.5" r="1.4" fill="#1e1b18"/><path d="M13 15 Q24 6 35 15 Z" fill="#f59e0b"/>',
+    guild:'<rect width="48" height="48" rx="8" fill="#2c1d0f"/><rect x="9" y="31" width="30" height="17" rx="5" fill="#7c2d12"/><path d="M16 31 L24 41 L32 31" fill="#fbbf24"/><circle cx="24" cy="22" r="9" fill="#e2b48a"/><circle cx="20.5" cy="21.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="21.5" r="1.4" fill="#1e1b18"/><path d="M14 14 Q24 5 34 14 Z" fill="#991b1b" stroke="#fbbf24" stroke-width="1.5"/>',
+    mira:'<rect width="48" height="48" rx="8" fill="#1e1b4b"/><rect x="11" y="31" width="26" height="17" rx="5" fill="#5b21b6"/><circle cx="24" cy="22" r="9" fill="#e4bc92"/><circle cx="20.5" cy="21.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="21.5" r="1.4" fill="#1e1b18"/><path d="M12 15 Q24 4 36 15 L39 24 H9 Z" fill="#3730a3" stroke="#60a5fa" stroke-width="1.3"/>',
+    oak:'<rect width="48" height="48" rx="8" fill="#143322"/><rect x="10" y="31" width="28" height="17" rx="5" fill="#166534"/><circle cx="24" cy="22" r="9" fill="#d4a278"/><circle cx="20.5" cy="21.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="21.5" r="1.4" fill="#1e1b18"/><path d="M13 14 Q24 5 35 14 Z" fill="#15803d" stroke="#4ade80" stroke-width="1.4"/>',
+    fisher:'<rect width="48" height="48" rx="8" fill="#0f293d"/><rect x="10" y="32" width="28" height="16" rx="5" fill="#0284c7"/><circle cx="24" cy="23" r="9" fill="#e3b186"/><path d="M16 25 Q24 37 32 25 Z" fill="#f1f5f9"/><circle cx="20.5" cy="21.5" r="1.4" fill="#0f172a"/><circle cx="27.5" cy="21.5" r="1.4" fill="#0f172a"/><ellipse cx="24" cy="15" rx="16" ry="3.6" fill="#d6c096"/>'
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${p[id]||p.farmer}</svg>`;
+}
+
+function heroSvg(eq, size=50, variant='sunburn', wpnType='Sword', extendWeapon=false){
+  const skin={sunburn:'#a4593d',mira:'#e4bc92',oak:'#d4a278'}[variant]||'#a4593d';
+  const tunic=eq?.Torso?(variant==='mira'?'#5b21b6':variant==='oak'?'#64748b':'#2c3a4f'):'#475569';
+  const sw=eq?.Sword, sh=eq?.Shield, st=eq?.Staff, bw=eq?.Bow;
+  let wpnDraw='';
+  if(wpnType==='Staff'&&st) wpnDraw=`<g transform="translate(48 34) rotate(${extendWeapon?48:14})"><rect x="-1.6" y="-20" width="3.2" height="24" fill="#a16207"/><circle cx="0" cy="-21" r="4" fill="#60a5fa"/></g>`;
+  else if(wpnType==='Bow'&&bw) wpnDraw=`<g transform="translate(47 34)"><path d="M-2 -14 Q10 0 -2 14" fill="none" stroke="#d97706" stroke-width="2.6"/><line x1="-2" y1="-14" x2="-2" y2="14" stroke="#f8fafc" stroke-width="1"/></g>`;
+  else if(sw) wpnDraw=`<g transform="translate(47 33) rotate(${extendWeapon?56:20})"><rect x="-2.2" y="${extendWeapon?-25:-18}" width="4.4" height="${extendWeapon?28:20}" rx="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.3"/><rect x="-5.5" y="0" width="11" height="3" rx="1" fill="#fbbf24"/></g>`;
+  const hair=variant==='sunburn'?'<path d="M21 15 Q19 4 32 4 Q45 4 43 15 Q39 11 32 11 Q25 11 21 15 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>':variant==='mira'?'<path d="M21 12 Q32 2 43 12 L46 21 L18 21 Z" fill="#3730a3" stroke="#60a5fa" stroke-width="1.3"/>':'<path d="M21 12 Q32 3 43 12 Z" fill="#166534" stroke="#4ade80" stroke-width="1.3"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 68" aria-hidden="true">
+    <ellipse cx="32" cy="62" rx="16" ry="4.5" fill="#000" opacity=".42"/>
+    <rect x="23" y="44" width="7" height="16" rx="3" fill="#1e293b"/><rect x="34" y="44" width="7" height="16" rx="3" fill="#1e293b"/>
+    <rect x="19" y="25" width="26" height="21" rx="5" fill="${tunic}" stroke="#fbbf24" stroke-width="1.5"/>
+    <circle cx="32" cy="16" r="8.8" fill="${skin}" stroke="#4a271a" stroke-width="1.6"/>
+    <circle cx="29" cy="16" r="1.3" fill="#181410"/><circle cx="35" cy="16" r="1.3" fill="#181410"/>
+    ${hair}${wpnDraw}
+    ${sh?'<path d="M12 31 L20 34 V41 Q19 46 12 49 Q5 46 4 41 V34 Z" fill="#b45309" stroke="#fbbf24" stroke-width="1.5"/>':''}
+  </svg>`;
+}
+
+function slimeSvg(size=36, hurt=false){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 44" aria-hidden="true">
+    <ellipse cx="24" cy="39" rx="17" ry="4" fill="#000" opacity=".42"/>
+    <path d="M8 36 Q7 12 24 10 Q41 12 40 36 Q32 40 24 40 Q16 40 8 36 Z" fill="${hurt?'#86efac':'#22c55e'}" stroke="#14532d" stroke-width="2"/>
+    <circle cx="19" cy="25" r="2.2" fill="#052e16"/><circle cx="29" cy="25" r="2.2" fill="#052e16"/>
+  </svg>`;
+}
+
+/* ==========================================================================
+   2. FULL ZERO-SCROLL CODEX DATABASE (MONSTERS, NPCS, GATHER, ITEMS)
+   ========================================================================== */
+const WORLD_COORDS={
+  sunburn:{x:195,y:316,label:'Sunburn'},
+  farmer:{x:274,y:198,label:'Farmer Bro'},
+  diego:{x:132,y:194,label:'Diego'},
+  slime:{x:306,y:380,label:'Goo Grotto'},
+  mine:{x:344,y:304,label:'Copper Vein'},
+  mira:{x:82,y:252,label:'North Gate'},
+  oak:{x:312,y:266,label:'East Bridge'},
+  creek:{x:64,y:348,label:'Creek Dock'}
+};
+
+const CODEX_MONSTERS=[
+  {
+    id:'green_slime',name:'Green Slime',lv:4,zone:'Goo Grotto',type:'Neutral',sp:'m_slime',
+    hp:120,atk:18,def:12,xp:45,weak:'🔥 Fire',kills:24,avgGold:'12g',spawn:'slime',
+    drops:[
+      {itemId:'slime_gel',pct:'100%'},{itemId:'bronze_coin',pct:'80%'},
+      {itemId:'goo_ring',pct:'12%'},{itemId:'frost_shard',pct:'4%'}
+    ]
+  },
+  {
+    id:'goo_king',name:'Goo King',lv:18,zone:'Goo Depths',type:'Boss',boss:true,sp:'m_king',
+    hp:1450,atk:92,def:68,xp:680,weak:'🔥 Fire',kills:3,avgGold:'185g',spawn:'slime',
+    drops:[
+      {itemId:'slime_gel',pct:'100%'},{itemId:'bronze_coin',pct:'100%'},
+      {itemId:'goo_ring',pct:'45%'},{itemId:'frost_shard',pct:'22%'},
+      {itemId:'crown_of_goo',pct:'6%'},{itemId:'iron_great_sword',pct:'14%'}
+    ]
+  },
+  {
+    id:'cave_bat',name:'Cave Bat',lv:8,zone:'Mine Edge',type:'Aggro',sp:'m_bat',
+    hp:190,atk:32,def:18,xp:85,weak:'🏹 Bow',kills:19,avgGold:'22g',spawn:'mine',
+    drops:[
+      {itemId:'bronze_coin',pct:'90%'},{itemId:'copper_ore',pct:'35%'},
+      {itemId:'rough_ruby',pct:'6%'},{itemId:'frost_shard',pct:'5%'}
+    ]
+  },
+  {
+    id:'moss_goblin',name:'Moss Goblin',lv:11,zone:'East Woods',type:'Aggro',sp:'m_goblin',
+    hp:310,atk:46,def:30,xp:130,weak:'🔥 Fire',kills:14,avgGold:'38g',spawn:'oak',
+    drops:[
+      {itemId:'bronze_coin',pct:'95%'},{itemId:'copper_ore',pct:'40%'},
+      {itemId:'iron_great_sword',pct:'8%'},{itemId:'goo_ring',pct:'5%'}
+    ]
+  },
+  {
+    id:'iron_golem',name:'Iron Golem',lv:24,zone:'Deep Ridge',type:'Boss',boss:true,sp:'m_golem',
+    hp:2100,atk:118,def:165,xp:920,weak:'❄️ Frost',kills:2,avgGold:'240g',spawn:'mine',
+    drops:[
+      {itemId:'copper_ore',pct:'100%'},{itemId:'golem_plate',pct:'18%'},
+      {itemId:'rough_ruby',pct:'30%'},{itemId:'ancient_geode',pct:'9%'}
+    ]
+  },
+  {
+    id:'bone_archer',name:'Bone Archer',lv:15,zone:'Old Ruins',type:'Aggro',sp:'m_archer',
+    hp:420,atk:74,def:36,xp:210,weak:'⚔️ Sword',kills:11,avgGold:'54g',spawn:'oak',
+    drops:[
+      {itemId:'bronze_coin',pct:'90%'},{itemId:'bone_bow',pct:'15%'},
+      {itemId:'coal_chunk',pct:'40%'},{itemId:'rough_ruby',pct:'7%'}
+    ]
+  },
+  {
+    id:'ember_imp',name:'Ember Imp',lv:20,zone:'Ash Rim',type:'Aggro',sp:'m_imp',
+    hp:640,atk:104,def:48,xp:340,weak:'❄️ Frost',kills:5,avgGold:'78g',spawn:'mine',
+    drops:[
+      {itemId:'coal_chunk',pct:'85%'},{itemId:'rough_ruby',pct:'22%'},
+      {itemId:'frost_shard',pct:'12%'},{itemId:'crown_of_goo',pct:'2%'}
+    ]
+  },
+  {
+    id:'shadow_stalker',name:'???',lv:35,zone:'Deep Wild',type:'Locked',locked:true,sp:'m_shadow',
+    hp:'???',atk:'???',def:'???',xp:'???',weak:'???',kills:0,avgGold:'???',spawn:'mine',
+    drops:[]
+  }
+];
+
+const CODEX_NPCS=[
+  {
+    id:'farmer',name:'Farmer Bro',role:'Quest Giver',loc:'Town Square',sp:'farmer',spawn:'farmer',
+    quote:'"Fresh wheat! Bring it back before the chickens unionize."',
+    services:['Daily Orders','Wheat Patch','Crop Rewards'],
+    actions:[{lbl:'Harvest Delivery ✓',type:'quest',val:'harvest'},{lbl:'Slime Trouble 6/10',type:'quest',val:'slime_trouble'}]
+  },
+  {
+    id:'diego',name:'Diego',role:'Banker',loc:'Vault Hall',sp:'diego',spawn:'diego',
+    quote:'"Your gold is safe with me. Mostly because I forgot the combination."',
+    services:['Vault 60 Slots','Gold Storage','Batch Deposit'],
+    actions:[{lbl:'Open Bank',type:'toast',val:'Opened Diego’s 60-Slot Town Vault!'},{lbl:'Copper Run 2/5',type:'quest',val:'copper_run'}]
+  },
+  {
+    id:'forge',name:'Forge Bro',role:'Blacksmith',loc:'Anvil Row',sp:'forge',spawn:'diego',
+    quote:'"Hit hot metal until it glows. If it melts, call it modern art."',
+    services:['Hardening H1–H5','Gem Slotting','Smelting'],
+    actions:[{lbl:'Open Forge',type:'toast',val:'Forge Bro: Hardening H1–H5 ready!'}]
+  },
+  {
+    id:'sal',name:'Merchant Sal',role:'General Shop',loc:'Market',sp:'sal',spawn:'farmer',
+    quote:'"No refunds, no exchanges, and no asking where the potions came from."',
+    services:['Potions','Gathering Tools','Sell Junk'],
+    actions:[{lbl:'Open Shop',type:'toast',val:'Merchant Sal: Health Potions 12g!'}]
+  },
+  {
+    id:'guild',name:'Guild Master',role:'Skill Rewards',loc:'Guild Hall',sp:'guild',spawn:'farmer',
+    quote:'"Level your life skills, claim your gold, and stop eating raw slime."',
+    services:['Skill Tiers','Guild Gold','Daily Spin'],
+    actions:[{lbl:'Daily Spin',type:'quest',val:'daily_spin'}]
+  },
+  {
+    id:'mira',name:'Mira',role:'Arena Rival',loc:'North Gate',sp:'mira',spawn:'mira',
+    quote:'"Glass cannon? Please. I just prefer winning before you swing."',
+    services:['1v1 Duels','Arena Queue','Magic Pure'],
+    actions:[{lbl:'Inspect Mira',type:'inspect',val:'mira'}]
+  },
+  {
+    id:'oak',name:'Captain Oak',role:'Wild Guide',loc:'East Bridge',sp:'oak',spawn:'oak',
+    quote:'"Step past the bridge and your ELO is the only friend you’ve got."',
+    services:['PvP Brackets','Wilderness Lore','Tank Build'],
+    actions:[{lbl:'Inspect OakBro',type:'inspect',val:'oak'}]
+  },
+  {
+    id:'fisher',name:'Old Fisher',role:'Angler',loc:'Creek Dock',sp:'fisher',spawn:'creek',
+    quote:'"Saw a bass big enough to bench-press a goblin right under this dock."',
+    services:['Fishing Rods','Bait Shop','Trophy Board'],
+    actions:[{lbl:'River Catch',type:'quest',val:'river_catch'}]
+  }
+];
+
+const CODEX_GATHER=[
+  {
+    id:'copper_vein',name:'Copper Vein',skill:'Mining Lv 1',lv:1,zone:'Mine Edge',xp:'18 XP',respawn:'12s',sp:'g_copper',spawn:'mine',
+    drops:[{itemId:'copper_ore',pct:'100%'},{itemId:'coal_chunk',pct:'25%'},{itemId:'rough_ruby',pct:'4%'},{itemId:'ancient_geode',pct:'1%'}]
+  },
+  {
+    id:'wheat_patch',name:'Wheat Patch',skill:'Farming Lv 1',lv:1,zone:'Farmstead',xp:'14 XP',respawn:'15s',sp:'g_wheat',spawn:'farmer',
+    drops:[{itemId:'slime_gel',pct:'10%'},{itemId:'bronze_coin',pct:'30%'},{itemId:'goo_ring',pct:'1%'},{itemId:'rough_ruby',pct:'1%'}]
+  },
+  {
+    id:'pine_tree',name:'Pine Tree',skill:'Woodcut Lv 1',lv:1,zone:'East Woods',xp:'16 XP',respawn:'14s',sp:'g_pine',spawn:'oak',
+    drops:[{itemId:'coal_chunk',pct:'20%'},{itemId:'bronze_coin',pct:'15%'},{itemId:'bone_bow',pct:'2%'},{itemId:'ancient_geode',pct:'1%'}]
+  },
+  {
+    id:'river_bass',name:'River Bass',skill:'Fishing Lv 4',lv:4,zone:'Creek Dock',xp:'28 XP',respawn:'10s',sp:'g_bass',spawn:'creek',
+    drops:[{itemId:'bronze_coin',pct:'45%'},{itemId:'frost_shard',pct:'5%'},{itemId:'goo_ring',pct:'3%'},{itemId:'ancient_geode',pct:'2%'}]
+  },
+  {
+    id:'herb_bush',name:'Herb Bush',skill:'Alchemy Lv 2',lv:2,zone:'Town Edge',xp:'20 XP',respawn:'18s',sp:'g_herb',spawn:'farmer',
+    drops:[{itemId:'slime_gel',pct:'35%'},{itemId:'frost_shard',pct:'6%'},{itemId:'rough_ruby',pct:'3%'},{itemId:'coal_chunk',pct:'15%'}]
+  },
+  {
+    id:'silver_vein',name:'Silver Vein',skill:'Mining Lv 12',lv:12,zone:'Deep Ridge',xp:'52 XP',respawn:'22s',sp:'g_silver',spawn:'mine',
+    drops:[{itemId:'copper_ore',pct:'100%'},{itemId:'rough_ruby',pct:'14%'},{itemId:'coal_chunk',pct:'45%'},{itemId:'ancient_geode',pct:'5%'}]
+  }
+];
+
+const CODEX_ITEMS=[
+  {id:'slime_gel',name:'Slime Gel',rarity:'common',type:'Material',sell:'6g',sp:'i_gel',effect:'Alchemy & Quest material · Stacks ×99'},
+  {id:'bronze_coin',name:'Bronze Coin',rarity:'common',type:'Currency',sell:'1g',sp:'i_coin',effect:'Standard BroTown trade currency'},
+  {id:'goo_ring',name:'Goo Ring',rarity:'uncommon',type:'Accessory',sell:'65g',sp:'i_ring',effect:'+12 DEF · +4% Dodge · Slime Set'},
+  {id:'frost_shard',name:'Frost Shard',rarity:'rare',type:'Gem',sell:'220g',sp:'i_frost',effect:'+8 ATK · Socket for Frost Burst Slow'},
+  {id:'crown_of_goo',name:'Crown of Goo',rarity:'legend',type:'Helm',sell:'850g',sp:'i_crown',effect:'+48 DEF · +12 Luck · Boss Trophy'},
+  {id:'copper_ore',name:'Copper Ore',rarity:'common',type:'Material',sell:'12g',sp:'g_copper',effect:'Smelt into Copper Bars at Forge Bro'},
+  {id:'rough_ruby',name:'Rough Ruby',rarity:'rare',type:'Gem',sell:'260g',sp:'i_ruby',effect:'+10 ATK · Socket for Fire Cleave'},
+  {id:'iron_great_sword',name:'Iron Great Sword',rarity:'uncommon',type:'Weapon',sell:'140g',sp:'iron_sword',effect:'+76 ATK · Heavy Cleave · Sword Lv 12'},
+  {id:'bone_bow',name:'Bone Bow',rarity:'rare',type:'Weapon',sell:'210g',sp:'bow',effect:'+68 ATK · +12% Tempo · Bow Lv 14'},
+  {id:'golem_plate',name:'Golem Plate',rarity:'epic',type:'Torso',sell:'540g',sp:'plate',effect:'+145 DEF · +10% Physical Resist'},
+  {id:'coal_chunk',name:'Coal Chunk',rarity:'common',type:'Material',sell:'10g',sp:'i_coal',effect:'Forge fuel for Iron & Steel smelting'},
+  {id:'ancient_geode',name:'Ancient Geode',rarity:'epic',type:'Cache',sell:'400g',sp:'i_geode',effect:'Crack at Forge Bro for rare gems'}
+];
+
+const RARITY_COLOR={common:'var(--r-common)',uncommon:'var(--r-uncommon)',rare:'var(--r-rare)',epic:'var(--r-epic)',legend:'var(--r-legend)'};
+
+/* Quests, Bag, Gear & Other Players */
+const INITIAL_QUESTS=[
+  {id:'harvest',cat:'Active',title:'Harvest Delivery',npcId:'farmer',npcName:'Farmer Bro',loc:'Town Square',quote:'"Fresh wheat! Bring it back before the chickens unionize."',targetSp:'g_wheat',obj:'Deliver 3 wheat to Farmer Bro',cur:3,max:3,tracked:false,goldTarget:'farmer',codexTab:'Gather',codexId:'wheat_patch',rewards:[{t:'gold',v:'120g'},{t:'xp',v:'250 XP'}]},
+  {id:'slime_trouble',cat:'Active',title:'Slime Trouble',npcId:'farmer',npcName:'Farmer Bro',loc:'Goo Grotto',quote:'"Those slimes chewed through half my fence. Thin ’em out!"',targetSp:'m_slime',obj:'Defeat Green Slimes in Goo Grotto',cur:6,max:10,tracked:true,goldTarget:'slime',codexTab:'Monsters',codexId:'green_slime',rewards:[{t:'gold',v:'200g'},{t:'xp',v:'420 XP'}]},
+  {id:'copper_run',cat:'Active',title:'Copper Run',npcId:'diego',npcName:'Diego',loc:'Mine Edge',quote:'"Grab 5 raw copper from the east ridge!"',targetSp:'g_copper',obj:'Mine Copper Ore at Mine Edge',cur:2,max:5,tracked:false,goldTarget:'mine',codexTab:'Gather',codexId:'copper_vein',rewards:[{t:'gold',v:'150g'},{t:'xp',v:'300 XP'}]},
+  {id:'daily_spin',cat:'Daily',title:'Free Daily Spin',npcId:'guild',npcName:'Guild Master',loc:'Guild Hall',quote:'"Zero gold entry, 100% questionable odds."',targetSp:'i_coin',obj:'Claim your free daily spin',cur:1,max:1,tracked:false,claimed:false,goldTarget:'farmer',rewards:[{t:'gold',v:'150g'}]},
+  {id:'river_catch',cat:'Open',title:'Big River Catch',npcId:'fisher',npcName:'Old Fisher',loc:'Creek Dock',quote:'"Reel in 2 River Bass under the bridge!"',targetSp:'g_bass',obj:'Catch 2 River Bass at Creek Dock',cur:0,max:2,tracked:false,goldTarget:'creek',codexTab:'Gather',codexId:'river_bass',rewards:[{t:'gold',v:'160g'},{t:'xp',v:'290 XP'}]},
+  {id:'welcome',cat:'Done',title:'Welcome to BroTown',npcId:'guild',npcName:'Guild Master',loc:'Town Square',quote:'"Already top 10%."',targetSp:'bronze_sword',obj:'Equip your first weapon',cur:1,max:1,tracked:false,goldTarget:'farmer',rewards:[{t:'gold',v:'50g'}]}
+];
+
+const SLOT_DEFS=[
+  {slot:'Sword',sp:'bronze_sword'},{slot:'Bow',sp:'bow'},{slot:'Staff',sp:'staff'},
+  {slot:'Torso',sp:'armor'},{slot:'Greaves',sp:'greaves'},{slot:'Cape',sp:'cape'},
+  {slot:'Shield',sp:'shield'},{slot:'Amulet',sp:'amulet'},{slot:'Jewel',sp:'i_frost'}
+];
+
+const INITIAL_BAG=[
+  {id:'iron_sword',name:'Iron Great Sword',type:'Weapons',sp:'iron_sword',qty:1,value:140,slot:'Sword',atk:76,def:0,h:'H2',desc:'Forged iron greatsword.'},
+  {id:'oak_shield',name:'Oak Tower Shield',type:'Armor',sp:'shield',qty:1,value:95,slot:'Shield',atk:0,def:112,h:'H2',desc:'Heavy tower shield.'},
+  {id:'potion',name:'Health Potion',type:'Use',sp:'potion',qty:3,value:12,action:'Drink',heal:65,desc:'Restores 65 HP immediately.'},
+  {id:'ore',name:'Copper Ore',type:'Mats',sp:'g_copper',qty:8,value:12,desc:'Smelt at Forge Bro.'},
+  {id:'frost_gem',name:'Frost Shard',type:'Mats',sp:'i_frost',qty:1,value:220,rarity:'rare',desc:'Socket for Frost Burst.'}
+];
+
+const INITIAL_EQUIPPED={
+  Sword:{id:'bronze_sword',name:'Bronze Sword',sp:'bronze_sword',h:'H2',slot:'Sword',atk:64,def:0},
+  Bow:{id:'hunt_bow',name:'Hunting Bow',sp:'bow',h:'H1',slot:'Bow',atk:50,def:0},
+  Staff:{id:'oak_staff',name:'Oak Staff',sp:'staff',h:'H1',slot:'Staff',atk:46,def:8},
+  Torso:{id:'vest',name:'Leather Vest',sp:'armor',h:'H2',slot:'Torso',atk:0,def:48},
+  Greaves:{id:'legs',name:'Leather Legs',sp:'greaves',h:'H1',slot:'Greaves',atk:0,def:32},
+  Cape:{id:'trail_cape',name:'Trail Cape',sp:'cape',h:'H1',slot:'Cape',atk:0,def:16},
+  Shield:{id:'wood_shield',name:'Wood Shield',sp:'shield',h:'H1',slot:'Shield',atk:0,def:38},
+  Amulet:{id:'copper_amulet',name:'Copper Amulet',sp:'amulet',h:'H2',slot:'Amulet',atk:4,def:20},
+  Jewel:{id:'eq_frost',name:'Frost Shard',sp:'i_frost',h:'H2',slot:'Jewel',atk:6,def:12}
+};
+
+const INITIAL_LIFE10=[
+  {id:'Mining',short:'Mining',ic:'ore',lv:12,xp:78,reward:true},
+  {id:'Woodcutting',short:'Wood',ic:'log',lv:8,xp:45,reward:false},
+  {id:'Fishing',short:'Fish',ic:'fish',lv:6,xp:32,reward:false},
+  {id:'Farming',short:'Farm',ic:'plant',lv:10,xp:82,reward:false},
+  {id:'Cooking',short:'Cook',ic:'food',lv:4,xp:60,reward:false},
+  {id:'Smithing',short:'Smith',ic:'hammer',lv:7,xp:35,reward:false},
+  {id:'Crafting',short:'Craft',ic:'craft',lv:5,xp:52,reward:false},
+  {id:'Gemcraft',short:'Gem',ic:'gem',lv:3,xp:64,reward:false},
+  {id:'Trapping',short:'Trap',ic:'trap',lv:4,xp:40,reward:false},
+  {id:'Alchemy',short:'Alch',ic:'flask',lv:2,xp:24,reward:false}
+];
+
+const ROW1_STATS=[
+  {key:'range',lbl:'RANGE',name:'Range',ic:'range',cls:'st-range',max:50,desc:'Hit from farther away.',fmt:v=>(16.8+v*1.1).toFixed(1)+'%'},
+  {key:'power',lbl:'POWER',name:'Power',ic:'power',cls:'st-power',max:60,desc:'Increases base hit damage & ATK.',fmt:v=>'+'+(v*3)+' dmg'},
+  {key:'speed',lbl:'SPEED',name:'Speed',ic:'speed',cls:'st-speed',max:50,desc:'Attack faster for higher ATK.',fmt:v=>(1.0+v*0.03).toFixed(2)+'/s'},
+  {key:'luck',lbl:'LUCK',name:'Luck',ic:'luck',cls:'st-luck',max:50,desc:'Boosts crit & rare drops.',fmt:v=>(4+v*0.8).toFixed(1)+'%'},
+  {key:'special',lbl:'SPEC',name:'Special',ic:'special',cls:'st-special',max:50,desc:'Boosts weapon specials.',fmt:v=>'+'+(v*3)+'%'},
+  {key:'elem',lbl:'ELEM',name:'Element',ic:'elem',cls:'st-elem',max:50,desc:'Boosts elemental bursts.',fmt:v=>'+'+(v*5)+'%'}
+];
+const ROW2_STATS=[
+  {key:'hp',lbl:'HP',name:'Max HP',ic:'heart',cls:'st-hp',max:60,desc:'Raises max health & DEF.',fmt:v=>(112+v*16)+' HP'},
+  {key:'def',lbl:'DEF',name:'Armor DEF',ic:'shield',cls:'st-def',max:60,desc:'Reduces physical damage.',fmt:v=>(v*1.4).toFixed(1)+'%'},
+  {key:'mp',lbl:'MP',name:'Max MP',ic:'drop',cls:'st-mp',max:50,desc:'More mana for specials.',fmt:v=>(95+v*8)+' MP'},
+  {key:'stam',lbl:'STAM',name:'Stamina',ic:'bolt',cls:'st-stam',max:50,desc:'More energy for rolls & sprint.',fmt:v=>(94+v*6)+' EN'},
+  {key:'dodge',lbl:'DODGE',name:'Dodge',ic:'dodge',cls:'st-dodge',max:50,desc:'Chance to evade hits.',fmt:v=>(v*0.9).toFixed(1)+'%'},
+  {key:'move',lbl:'MOVE',name:'Move',ic:'boot',cls:'st-move',max:40,desc:'Strafe faster in combat.',fmt:v=>'1'+(v<10?'0':'')+v+'%'},
+  {key:'resist',lbl:'RES',name:'Resist',ic:'resist',cls:'st-resist',max:50,desc:'Reduces magic damage.',fmt:v=>(v*1.3).toFixed(1)+'%'}
+];
+
+const OTHER_PLAYERS={
+  mira:{
+    id:'mira',name:'Mira',variant:'mira',lvl:24,levels:{Sword:1,Staff:24,Bow:1},atk:218,def:384,elo:1615,
+    equipped:{Sword:null,Bow:null,Staff:{name:'Frost Scepter',sp:'staff',h:'H4',atk:114,def:0},Torso:{name:'Silk Robe',sp:'armor',h:'H2',atk:16,def:48},Greaves:{name:'Light Treads',sp:'greaves',h:'H1',atk:0,def:30},Cape:{name:'Arcane Cloak',sp:'cape',h:'H2',atk:12,def:24},Shield:null,Amulet:{name:'Ruby Charm',sp:'amulet',h:'H3',atk:18,def:18},Jewel:{name:'Frost Shard',sp:'i_frost',h:'H3',atk:20,def:12}},
+    life10:[['Mining','ore',6,40],['Wood','log',5,25],['Fish','fish',18,70],['Farm','plant',11,55],['Cook','food',22,85],['Smith','hammer',4,20],['Craft','craft',12,34],['Gem','gem',26,88],['Trap','trap',9,45],['Alch','flask',24,72]]
+  },
+  oak:{
+    id:'oak',name:'OakBro',variant:'oak',lvl:24,levels:{Sword:24,Staff:1,Bow:12},atk:104,def:918,elo:1628,
+    equipped:{Sword:{name:'Iron Sword',sp:'iron_sword',h:'H2',atk:48,def:22},Bow:{name:'Oak Bow',sp:'bow',h:'H1',atk:32,def:0},Staff:null,Torso:{name:'Golem Plate',sp:'plate',h:'H4',atk:0,def:165},Greaves:{name:'Heavy Greaves',sp:'greaves',h:'H3',atk:0,def:110},Cape:{name:'Bulwark Cloak',sp:'cape',h:'H3',atk:0,def:62},Shield:{name:'Tower Shield',sp:'shield',h:'H4',atk:0,def:155},Amulet:{name:'Guardian Charm',sp:'amulet',h:'H2',atk:0,def:58},Jewel:{name:'Earth Core',sp:'i_geode',h:'H2',atk:0,def:46}},
+    life10:[['Mining','ore',31,72],['Wood','log',26,64],['Fish','fish',14,45],['Farm','plant',22,60],['Cook','food',16,35],['Smith','hammer',34,82],['Craft','craft',28,62],['Gem','gem',19,48],['Trap','trap',21,54],['Alch','flask',10,30]]
+  }
+};
+
+let state={};
+let toastTimer=null;
+
+function resetState(){
+  state={
+    viewport:'390',
+    dashOpen:true,
+    activeTab:'Codex',        // Default open tab: Zero-Scroll Codex -> Monsters -> Green Slime
+    subView:null,             // null | 'Points' | 'Inspect'
+    /* Zero-Scroll Codex State */
+    codexTab:'Monsters',      // 'Monsters' | 'NPCs' | 'Gather' | 'Items'
+    codexPage:{Monsters:0,NPCs:0,Gather:0,Items:0},
+    codexSel:{Monsters:'green_slime',NPCs:'farmer',Gather:'copper_vein',Items:'slime_gel'},
+    lootPage:0,
+    codexBack:null,           // null | {type:'quest', id} | {type:'codex', tab, id}
+    /* Quests & World */
+    questTab:'Active',
+    selectedQuestId:'slime_trouble',
+    speechOpen:false,
+    goldRoad:null,
+    quests:JSON.parse(JSON.stringify(INITIAL_QUESTS)),
+    /* Bro & Points */
+    centerTab:'info',
+    centerDrill:null,
+    pointsFocus:null,
+    pointsWeapon:'Sword',
+    slimeModal:null,
+    bagFilter:'All',
+    activeWeapon:'Sword',
+    quickSlotId:'potion',
+    skateOn:false,
+    /* Inspect & More */
+    inspectId:'mira',
+    inspectTab:'info',
+    inspectGearSlot:null,
+    musicVol:70,
+    sfxVol:85,
+    /* Progression */
+    gold:2196,
+    peakLv:24,
+    flexPts:6,
+    levels:{Sword:24,Staff:1,Bow:1},
+    xp:{Sword:68,Staff:12,Bow:15},
+    wpnStats:{Sword:{range:12,power:17,speed:11,luck:14,special:12,elem:3},Staff:{range:0,power:0,speed:0,luck:0,special:0,elem:0},Bow:{range:0,power:0,speed:0,luck:0,special:0,elem:0}},
+    charStats:{hp:21,def:16,mp:5,stam:2,dodge:14,move:6,resist:5},
+    hp:448,mp:135,en:106,
+    bag:JSON.parse(JSON.stringify(INITIAL_BAG)),
+    equipped:JSON.parse(JSON.stringify(INITIAL_EQUIPPED)),
+    life10:JSON.parse(JSON.stringify(INITIAL_LIFE10))
+  };
+  $('slimeBackdrop').hidden=true;
+  $('modalWrap').hidden=true;
+  render();
+}
+
+function showToast(msg){
+  const el=$('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);
+}
+
+/* ==========================================================================
+   3. PROGRESSION MATH & SOURCE LOOKUP HELPERS
+   ========================================================================== */
+function sumObj(o){return Object.values(o).reduce((a,b)=>a+b,0)}
+function getPeakWeapon(){return ['Sword','Staff','Bow'].sort((a,b)=>state.levels[b]-state.levels[a])[0]}
+function getWeaponCatchUpPts(w){
+  const peakW=getPeakWeapon();if(w===peakW)return 0;
+  const lv=state.levels[w];if(lv<=1||state.peakLv<=1)return 0;
+  return Math.max(0, Math.floor(sumObj(state.wpnStats[peakW])*((lv-1)/(state.peakLv-1))) - sumObj(state.wpnStats[w]));
+}
+function getSpendableForWeapon(w){return getWeaponCatchUpPts(w) + (state.levels[w]>=state.peakLv?state.flexPts:0)}
+function calcVitals(cs=state.charStats){return {maxHp:112+cs.hp*16,maxMp:95+cs.mp*8,maxEn:94+cs.stam*6}}
+function computeMetrics(wpnMap=state.wpnStats,cs=state.charStats,eq=state.equipped,wOv=null){
+  const focusW=wOv||state.activeWeapon||getPeakWeapon(), ws=wpnMap[focusW];
+  const ptsAtk=Math.round(7+ws.power*2.2+ws.speed*1.3+ws.luck*0.8+ws.special*0.7+ws.elem*1.0);
+  let gearAtk=(eq[focusW]?.atk||0);
+  Object.entries(eq).forEach(([sl,it])=>{if(it&&!['Sword','Bow','Staff'].includes(sl)&&it.atk)gearAtk+=it.atk});
+  const atk=Math.round(ptsAtk+gearAtk);
+  const vit=calcVitals(cs);
+  let gearDef=0;Object.values(eq).forEach(it=>{if(it&&it.def)gearDef+=it.def});
+  const def=Math.round(vit.maxHp*(0.715+cs.def*0.0082+cs.dodge*0.0052+cs.resist*0.0058)+gearDef);
+  const elo=Math.round(atk*5.1+def*0.88+(cs.mp*5+cs.stam*5+cs.move*6)+state.peakLv*5);
+  return {atk,def,elo,vit};
+}
+function getItemById(id){return CODEX_ITEMS.find(x=>x.id===id)||CODEX_ITEMS[0]}
+function getSourcesForItem(itemId){
+  const res=[];
+  CODEX_MONSTERS.forEach(m=>{
+    if(m.locked)return;
+    const d=m.drops.find(x=>x.itemId===itemId);
+    if(d) res.push({tab:'Monsters',id:m.id,name:m.name,sp:m.sp,pct:d.pct});
+  });
+  CODEX_GATHER.forEach(g=>{
+    const d=g.drops.find(x=>x.itemId===itemId);
+    if(d) res.push({tab:'Gather',id:g.id,name:g.name,sp:g.sp,pct:d.pct});
+  });
+  return res;
+}
+
+/* ==========================================================================
+   4. STAR FEATURE: STRICT ZERO-SCROLL CODEX RENDERER
+   ========================================================================== */
+function renderCodexTab(){
+  const tabsHtml=`
+    <div class="folder-tabs cols-4" role="tablist" aria-label="Codex Categories">
+      ${['Monsters','NPCs','Gather','Items'].map(t=>`
+        <button type="button" role="tab" aria-selected="${state.codexTab===t}" class="folder-tab ${state.codexTab===t?'active':''}" onclick="setCodexTab('${t}')">${t}</button>`).join('')}
+    </div>`;
+
+  const tab=state.codexTab;
+  const dataset=tab==='Monsters'?CODEX_MONSTERS:tab==='NPCs'?CODEX_NPCS:tab==='Gather'?CODEX_GATHER:CODEX_ITEMS;
+  const totalPages=Math.max(1, Math.ceil(dataset.length/6));
+  const curPage=Math.min(state.codexPage[tab]||0, totalPages-1);
+  state.codexPage[tab]=curPage;
+
+  const pageSlice=dataset.slice(curPage*6, curPage*6+6);
+  const padded=Array.from({length:6},(_,i)=>pageSlice[i]||null);
+  const selId=state.codexSel[tab];
+  const selObj=dataset.find(x=>x.id===selId)||pageSlice[0];
+  if(selObj) state.codexSel[tab]=selObj.id;
+
+  // LEFT PANEL: Strict Zero-Scroll 2×3 Paged Grid + Pinned Pager
+  const leftHtml=`
+    <div class="codex-left" data-codex-noscroll="1">
+      <div class="cx-grid-2x3">
+        ${padded.map(entry=>{
+          if(!entry) return `<div class="cx-tile empty" aria-hidden="true"></div>`;
+          const isAct=selObj&&selObj.id===entry.id;
+          if(tab==='Monsters'){
+            return `
+              <button type="button" class="cx-tile ${isAct?'active':''} ${entry.locked?'locked':''}" onclick="selectCodexEntry('Monsters','${entry.id}')" aria-label="${esc(entry.name)}">
+                ${sp(entry.sp)}
+                <span class="cx-b ${entry.boss?'boss':''}">${entry.locked?'???':(entry.boss?'★'+entry.lv:'Lv'+entry.lv)}</span>
+              </button>`;
+          }
+          if(tab==='NPCs'){
+            const hasQ=entry.actions.some(a=>a.type==='quest');
+            return `
+              <button type="button" class="cx-tile ${isAct?'active':''}" onclick="selectCodexEntry('NPCs','${entry.id}')" aria-label="${esc(entry.name)}">
+                ${npcSvg(entry.sp, state.viewport==='360'?26:32)}
+                ${hasQ?'<span class="cx-qdot" title="Linked Quest"></span>':''}
+              </button>`;
+          }
+          if(tab==='Gather'){
+            return `
+              <button type="button" class="cx-tile ${isAct?'active':''}" onclick="selectCodexEntry('Gather','${entry.id}')" aria-label="${esc(entry.name)}">
+                ${sp(entry.sp)}
+                <span class="cx-b">Lv${entry.lv}</span>
+              </button>`;
+          }
+          return `
+            <button type="button" class="cx-tile ${isAct?'active':''}" onclick="selectCodexEntry('Items','${entry.id}')" aria-label="${esc(entry.name)}">
+              ${sp(entry.sp)}
+              <span class="cx-dot" style="background:${RARITY_COLOR[entry.rarity]||'#94a3b8'}"></span>
+            </button>`;
+        }).join('')}
+      </div>
+      <div class="cx-pager">
+        <button type="button" onclick="pageCodex(-1)" ${curPage<=0?'disabled':''} aria-label="Previous page">‹</button>
+        <span>${curPage+1} / ${totalPages}</span>
+        <button type="button" onclick="pageCodex(1)" ${curPage>=totalPages-1?'disabled':''} aria-label="Next page">›</button>
+      </div>
+    </div>`;
+
+  // RIGHT PANEL: Zero-Scroll Structured Detail Card
+  let rightHtml='';
+  const backBtn=state.codexBack
+    ?`<button type="button" class="quiet cx-mini-btn" onclick="codexGoBack()">‹ ${state.codexBack.type==='quest'?'Quest':'Back'}</button>`:'';
+
+  if(tab==='Monsters'){
+    const m=selObj;
+    if(m.locked){
+      rightHtml=`
+        <div class="codex-card" data-codex-noscroll="1">
+          <div class="cx-hdr">
+            <div class="cx-thumb">${sp(m.sp,'md')}</div>
+            <div class="cx-hmeta">
+              <div class="cx-name">Shadow Stalker (???)</div>
+              <div class="cx-sub">Lv 35 · Deep Wild · Undiscovered</div>
+            </div>
+            <div class="cx-hacts">${backBtn}</div>
+          </div>
+          <div class="cx-quote">Defeat this creature in Deep Wild to unlock its combat stats and loot table.</div>
+          <div class="loot-2x2">
+            <div class="loot-chip empty-slot"><span class="lc-nm muted">???</span></div>
+            <div class="loot-chip empty-slot"><span class="lc-nm muted">???</span></div>
+            <div class="loot-chip empty-slot"><span class="lc-nm muted">???</span></div>
+            <div class="loot-chip empty-slot"><span class="lc-nm muted">???</span></div>
+          </div>
+        </div>`;
+    }else{
+      const lPages=Math.max(1, Math.ceil(m.drops.length/4));
+      const lp=Math.min(state.lootPage, lPages-1);
+      state.lootPage=lp;
+      const dropsSlice=m.drops.slice(lp*4, lp*4+4);
+      const dropSlots=Array.from({length:4},(_,i)=>dropsSlice[i]||null);
+
+      rightHtml=`
+        <div class="codex-card" data-codex-noscroll="1">
+          <div class="cx-hdr">
+            <div class="cx-thumb ${m.boss?'boss':''}">${sp(m.sp,'md')}</div>
+            <div class="cx-hmeta">
+              <div class="cx-name trunc" data-audit="cxname">${esc(m.name)}</div>
+              <div class="cx-sub trunc"><b>Lv ${m.lv}</b> · ${esc(m.zone)} · <span class="${m.boss?'accent':'muted'}">${m.type}</span></div>
+            </div>
+            <div class="cx-hacts">
+              ${backBtn}
+              <button type="button" class="gold-btn cx-mini-btn" onclick="activateGoldRoad('${m.spawn}','${esc(m.name)}')">${ic('map','xs')}Map</button>
+            </div>
+          </div>
+
+          <div class="cx-stats">
+            <span class="cx-stat">HP <b>${m.hp}</b></span>
+            <span class="cx-stat atk-c">ATK <b>${m.atk}</b></span>
+            <span class="cx-stat def-c">DEF <b>${m.def}</b></span>
+            <span class="cx-stat good">XP <b>${m.xp}</b></span>
+            <span class="cx-stat weak">${m.weak}</span>
+            <span class="cx-stat kills">Kills ${m.kills}</span>
+          </div>
+
+          <div class="cx-sec-hdr">
+            <span class="cx-sec-lbl">LOOT TABLE · Avg <b class="accent">${m.avgGold}</b></span>
+            ${lPages>1?`
+              <div class="cx-loot-pager">
+                <button type="button" onclick="pageLoot(-1)" ${lp<=0?'disabled':''} aria-label="Prev loot">‹</button>
+                <span>${lp+1}/${lPages}</span>
+                <button type="button" onclick="pageLoot(1)" ${lp>=lPages-1?'disabled':''} aria-label="Next loot">›</button>
+              </div>`:''}
+          </div>
+
+          <div class="loot-2x2">
+            ${dropSlots.map(d=>{
+              if(!d) return `<div class="loot-chip empty-slot" aria-hidden="true"></div>`;
+              const it=getItemById(d.itemId);
+              return `
+                <button type="button" class="loot-chip r-${it.rarity}" onclick="jumpCodexItem('${it.id}','Monsters','${m.id}')" aria-label="${esc(it.name)} ${d.pct}">
+                  <span class="lc-l">${sp(it.sp,'xs')}<span class="lc-nm trunc">${esc(it.name)}</span></span>
+                  <span class="lc-pct">${d.pct}</span>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+  }else if(tab==='NPCs'){
+    const n=selObj;
+    rightHtml=`
+      <div class="codex-card" data-codex-noscroll="1">
+        <div class="cx-hdr">
+          <div class="cx-thumb">${npcSvg(n.sp, state.viewport==='360'?30:36)}</div>
+          <div class="cx-hmeta">
+            <div class="cx-name trunc" data-audit="cxname">${esc(n.name)}</div>
+            <div class="cx-sub trunc"><b class="accent">${esc(n.role)}</b> · ${esc(n.loc)}</div>
+          </div>
+          <div class="cx-hacts">
+            ${backBtn}
+            <button type="button" class="gold-btn cx-mini-btn" onclick="activateGoldRoad('${n.spawn}','${esc(n.name)}')">${ic('map','xs')}Map</button>
+          </div>
+        </div>
+
+        <div class="cx-quote trunc">${esc(n.quote)}</div>
+
+        <div class="stack" style="gap:2px;flex:none">
+          <span class="cx-sec-lbl">SERVICES</span>
+          <div class="npc-chips">
+            ${n.services.map(s=>`<span class="svc-chip">${esc(s)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="stack" style="gap:2px;flex:none">
+          <span class="cx-sec-lbl">QUESTS &amp; ACTIONS</span>
+          <div class="npc-act-row">
+            ${n.actions.map(a=>`
+              <button type="button" class="${a.type==='inspect'?'gold-btn':a.type==='quest'?'primary':'quiet'} npc-act-btn" onclick="runNpcCodexAction('${a.type}','${esc(a.val)}')">
+                <span class="trunc">${esc(a.lbl)}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }else if(tab==='Gather'){
+    const g=selObj;
+    const dropSlots=Array.from({length:4},(_,i)=>g.drops[i]||null);
+    rightHtml=`
+      <div class="codex-card" data-codex-noscroll="1">
+        <div class="cx-hdr">
+          <div class="cx-thumb">${sp(g.sp,'md')}</div>
+          <div class="cx-hmeta">
+            <div class="cx-name trunc" data-audit="cxname">${esc(g.name)}</div>
+            <div class="cx-sub trunc"><b class="good">${esc(g.skill)}</b> · ${esc(g.zone)}</div>
+          </div>
+          <div class="cx-hacts">
+            ${backBtn}
+            <button type="button" class="gold-btn cx-mini-btn" onclick="activateGoldRoad('${g.spawn}','${esc(g.name)}')">${ic('map','xs')}Map</button>
+          </div>
+        </div>
+
+        <div class="cx-stats">
+          <span class="cx-stat good">XP <b>${g.xp}</b></span>
+          <span class="cx-stat">Respawn <b>${g.respawn}</b></span>
+          <span class="cx-stat kills">Node · Gather</span>
+        </div>
+
+        <div class="cx-sec-hdr"><span class="cx-sec-lbl">YIELD &amp; BONUS DROPS</span></div>
+
+        <div class="loot-2x2">
+          ${dropSlots.map(d=>{
+            if(!d) return `<div class="loot-chip empty-slot"></div>`;
+            const it=getItemById(d.itemId);
+            return `
+              <button type="button" class="loot-chip r-${it.rarity}" onclick="jumpCodexItem('${it.id}','Gather','${g.id}')">
+                <span class="lc-l">${sp(it.sp,'xs')}<span class="lc-nm trunc">${esc(it.name)}</span></span>
+                <span class="lc-pct">${d.pct}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }else{
+    // ITEMS TAB with 2×2 "DROPPED BY / SOURCE" reverse lookup!
+    const it=selObj;
+    const sources=getSourcesForItem(it.id).slice(0,4);
+    const srcSlots=Array.from({length:4},(_,i)=>sources[i]||null);
+
+    rightHtml=`
+      <div class="codex-card" data-codex-noscroll="1">
+        <div class="cx-hdr">
+          <div class="cx-thumb r-${it.rarity}">${sp(it.sp,'md')}</div>
+          <div class="cx-hmeta">
+            <div class="cx-name trunc" data-audit="cxname">${esc(it.name)}</div>
+            <div class="cx-sub trunc"><b style="color:${RARITY_COLOR[it.rarity]}">${it.rarity.toUpperCase()}</b> · ${it.type} · <span class="accent">${it.sell}</span></div>
+          </div>
+          <div class="cx-hacts">${backBtn}</div>
+        </div>
+
+        <div class="cx-quote trunc" style="font-style:normal;border-left-color:${RARITY_COLOR[it.rarity]}">${esc(it.effect)}</div>
+
+        <div class="cx-sec-hdr"><span class="cx-sec-lbl">DROPPED BY / SOURCE</span></div>
+
+        <div class="loot-2x2">
+          ${srcSlots.map(s=>{
+            if(!s) return `<div class="loot-chip empty-slot"></div>`;
+            return `
+              <button type="button" class="loot-chip r-common" onclick="jumpCodexSource('${s.tab}','${s.id}','${it.id}')">
+                <span class="lc-l">${sp(s.sp,'xs')}<span class="lc-nm trunc">${esc(s.name)}</span></span>
+                <span class="lc-pct">${s.pct}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  return `${tabsHtml}<div class="codex-split" data-codex-noscroll="1">${leftHtml}${rightHtml}</div>`;
+}
+
+/* ==========================================================================
+   5. PRESERVED v9.4 QUESTS, v9.3 BRO, POINTS, INSPECT, RANKS & MORE
+   ========================================================================== */
+function renderQuestsTab(){
+  const tabsHtml=`
+    <div class="folder-tabs cols-4" role="tablist">
+      ${['Active','Daily','Open','Done'].map(t=>`
+        <button type="button" class="folder-tab ${state.questTab===t?'active':''}" onclick="state.questTab='${t}';state.speechOpen=false;const f=state.quests.find(q=>q.cat==='${t}');state.selectedQuestId=f?f.id:null;render()">${t}</button>`).join('')}
+    </div>`;
+
+  const list=state.quests.filter(q=>q.cat===state.questTab);
+  const sel=list.find(q=>q.id===state.selectedQuestId)||list[0]||null;
+  if(sel) state.selectedQuestId=sel.id;
+
+  const railHtml=`
+    <div class="icon-rail">
+      ${list.map(q=>{
+        const rdy=q.cat==='Active'&&q.cur>=q.max;
+        return `
+          <button type="button" class="rail-tile ${sel?.id===q.id?'active':''} ${rdy?'ready-tile':''}" onclick="state.selectedQuestId='${q.id}';state.speechOpen=false;render()">
+            ${sp(q.targetSp)}
+            ${q.tracked?'<span class="r-star">★</span>':''}
+            <span class="r-badge ${rdy?'ready':q.cat==='Open'?'open':''}">${rdy?'✓':q.cat==='Open'?'!':q.cur+'/'+q.max}</span>
+          </button>`;
+      }).join('')}
+    </div>`;
+
+  let cardHtml='<div class="quest-card" style="justify-content:center;align-items:center"><b class="xs muted">No quests here</b></div>';
+  if(sel){
+    const rdy=sel.cat==='Active'&&sel.cur>=sel.max;
+    const pct=Math.min(100,Math.round(sel.cur/Math.max(1,sel.max)*100));
+    cardHtml=`
+      <div class="quest-card">
+        ${state.speechOpen?`<div class="speech-pop"><span><b class="accent">${esc(sel.npcName)}:</b> ${esc(sel.quote)}</span><button type="button" onclick="state.speechOpen=false;render()" style="border:0;background:transparent;min-height:18px;padding:0">✕</button></div>`:''}
+        <div class="q-hdr">
+          <button type="button" class="npc-thumb ${rdy?'ready-glow':''}" onclick="state.speechOpen=!state.speechOpen;render()">${npcSvg(sel.npcId,38)}</button>
+          <div class="grow stack" style="gap:1px">
+            <b class="sm trunc">${esc(sel.title)}</b>
+            <span class="xxs muted trunc">${esc(sel.npcName)} · ${esc(sel.loc)}</span>
+          </div>
+          <button type="button" class="track-star ${sel.tracked?'on':''}" onclick="toggleTrack('${sel.id}')">${sel.tracked?'★':'☆'}</button>
+        </div>
+        <div class="stack" style="gap:2px">
+          <div class="row spread xxs"><span class="trunc ${rdy?'good bold':''}">${rdy?'Ready! Return to '+sel.npcName:esc(sel.obj)}</span><b class="num">${sel.cur}/${sel.max}</b></div>
+          <div class="q-prog-track ${rdy?'ready':''}"><i style="width:${pct}%"></i></div>
+        </div>
+        <div class="rew-row">${sel.rewards.map(r=>`<span class="rew-chip ${r.t}">${esc(r.v)}</span>`).join('')}</div>
+        <div class="q-foot">
+          ${rdy?`<button type="button" class="primary" onclick="turnInQuest('${sel.id}')">Turn In</button>`:`<button type="button" class="gold-btn" onclick="activateGoldRoad('${sel.goldTarget}','${esc(sel.title)}')">${ic('map','xs')}Gold Road</button>`}
+          ${sel.codexId?`<button type="button" class="quiet" onclick="openCodexFromQuest('${sel.codexTab}','${sel.codexId}','${sel.id}')">${ic('book','xs')}Codex</button>`:''}
+        </div>
+      </div>`;
+  }
+  return `${tabsHtml}<div class="split-2p">${railHtml}${cardHtml}</div>`;
+}
+
+function renderBroTab(){
+  const m=computeMetrics();
+  const filtered=state.bag.filter(x=>x.qty>0&&(state.bagFilter==='All'||x.type===state.bagFilter));
+  const bagSlots=Array.from({length:9},(_,i)=>filtered[i]||null);
+
+  const leftHtml=`
+    <div class="col-pane">
+      <div class="col-hdr">
+        <select onchange="state.bagFilter=this.value;render()">${['All','Weapons','Armor','Use','Mats'].map(f=>`<option value="${f}" ${state.bagFilter===f?'selected':''}>${f==='All'?'All ▾':f}</option>`).join('')}</select>
+        <span class="xxs accent bold">${state.gold.toLocaleString()}</span>
+      </div>
+      <div class="grid-3x3">
+        ${bagSlots.map(it=>it?`<button type="button" class="itile ${state.centerDrill?.type==='bag'&&state.centerDrill.id===it.id?'sel':''}" onclick="state.centerTab='info';state.centerDrill={type:'bag',id:'${it.id}'};render()">${sp(it.sp)}${it.qty>1?`<span class="qty">${it.qty}</span>`:''}</button>`:`<div class="itile empty"></div>`).join('')}
+      </div>
+    </div>`;
+
+  const rightHtml=`
+    <div class="col-pane">
+      <div class="col-hdr"><b>Equipped</b><span class="xxs muted">9</span></div>
+      <div class="grid-3x3">
+        ${SLOT_DEFS.map(sd=>{
+          const eq=state.equipped[sd.slot];
+          return eq?`<button type="button" class="itile ${state.centerDrill?.type==='gear'&&state.centerDrill.slot===sd.slot?'sel':''}" onclick="state.centerTab='info';state.centerDrill={type:'gear',slot:'${sd.slot}'};render()">${sp(eq.sp)}${eq.h?`<span class="htag">${eq.h}</span>`:''}</button>`:`<div class="itile empty">${sp(sd.sp,'sm')}</div>`;
+        }).join('')}
+      </div>
+      <div class="pet-bar"><button type="button" onclick="showToast('Forest Fox: +5% Loot Luck')"><span>Fox</span><span class="good">+5%</span></button></div>
+    </div>`;
+
+  const roofHtml=`
+    <div class="folder-tabs cols-2">
+      <button type="button" class="folder-tab ${state.centerTab==='info'?'active':''}" onclick="state.centerTab='info';state.centerDrill=null;render()">${ic('shield','xs')}<span>Info</span></button>
+      <button type="button" class="folder-tab ${state.centerTab==='skills'?'active':''}" onclick="state.centerTab='skills';state.centerDrill=null;render()">${ic('pick','xs')}<span>Skills</span></button>
+    </div>`;
+
+  let bodyHtml='';
+  if(state.centerTab==='skills'){
+    bodyHtml=`<div class="skills-10-grid">${state.life10.map(sk=>`<div class="sk-cell"><span class="row" style="gap:2px">${ic(sk.ic,'xs')}<span class="xxs trunc">${sk.short}</span></span><b class="xxs">${sk.lv}</b><span class="sk-xp"><i style="width:${sk.xp}%"></i></span></div>`).join('')}</div>`;
+  }else if(state.centerDrill?.type==='bag'){
+    const it=state.bag.find(x=>x.id===state.centerDrill.id);
+    bodyHtml=it?`<div class="sub-hdr"><span class="src-badge bag">In Bag</span><button type="button" class="x-close" onclick="state.centerDrill=null;render()">✕</button></div><b class="xs trunc">${esc(it.name)}</b><span class="xxs muted">${esc(it.desc)}</span><button type="button" class="primary" style="min-height:24px" onclick="showToast('${it.slot?'Equipped':'Used'} ${esc(it.name)}');state.centerDrill=null;render()">${it.slot?'Equip':it.action||'Use'}</button>`:'';
+  }else if(state.centerDrill?.type==='gear'){
+    const eq=state.equipped[state.centerDrill.slot];
+    bodyHtml=eq?`<div class="sub-hdr"><span class="src-badge eq">Equipped</span><button type="button" class="x-close" onclick="state.centerDrill=null;render()">✕</button></div><b class="xs trunc">${esc(eq.name)}</b><div class="d-row"><span>ATK</span><b class="atk-c">+${eq.atk||0}</b></div><div class="d-row"><span>DEF</span><b class="def-c">+${eq.def||0}</b></div>`:'';
+  }else{
+    bodyHtml=`
+      <div class="elo-bar"><span class="xxs muted">ELO</span><span class="accent">${m.elo.toLocaleString()}</span></div>
+      <div class="lever-row">
+        <button type="button" class="lever-btn atk-tab" onclick="openPoints('atk')"><span class="atk-c">ATK</span><b class="atk-c">${m.atk}</b>${state.flexPts?'<span class="pdot"></span>':''}</button>
+        <button type="button" class="lever-btn def-tab" onclick="openPoints('def')"><span class="def-c">DEF</span><b class="def-c">${m.def}</b>${state.flexPts?'<span class="pdot"></span>':''}</button>
+      </div>
+      <div class="hero-stage">${heroSvg(state.equipped, state.viewport==='360'?46:54, 'sunburn', state.activeWeapon)}</div>
+      <div class="c3-row">
+        ${[['Sword','Swd','sword'],['Staff','Stf','staff'],['Bow','Bow','bow']].map(([id,sh,i])=>`<button type="button" class="c3-chip" onclick="openPoints('atk','${id}')"><span class="row" style="gap:2px">${ic(i,'xs')}<span class="xxs bold">${sh} ${state.levels[id]}</span></span><span class="c3-xp"><i style="width:${state.xp[id]}%"></i></span></button>`).join('')}
+      </div>`;
+  }
+  return `<div class="bro-wrap"><div class="three-col">${leftHtml}<div class="col-pane center">${roofHtml}<div class="center-body">${bodyHtml}</div></div>${rightHtml}</div></div>`;
+}
+
+function renderPointsView(){
+  const w=state.pointsWeapon, ws=state.wpnStats[w], cs=state.charStats;
+  return `<div class="pts-wrap"><div class="pts-rows">
+    <div class="pts-band ${state.pointsFocus==='atk'?'hi-atk':''}">
+      <div class="wpn-stack">${[['Sword','sword'],['Staff','staff'],['Bow','bow']].map(([id,i])=>`<button type="button" class="wpn-sel ${w===id?'active':''}" onclick="state.pointsWeapon='${id}';render()">${ic(i,'xs')}<span>${getSpendableForWeapon(id)}</span></button>`).join('')}</div>
+      <div class="cards-6">${ROW1_STATS.map(s=>`<button type="button" class="p-card ${s.cls}" onclick="openSlimeModal(1,'${s.key}')"><span class="pc-lbl">${s.lbl}</span>${ic(s.ic,'sm')}<span class="pc-num">${ws[s.key]}</span></button>`).join('')}</div>
+    </div>
+    <div class="pts-band ${state.pointsFocus==='def'?'hi-def':''}">
+      <div class="char-pool">${ic('body','sm')}<b class="xs accent">${state.flexPts}</b></div>
+      <div class="cards-7">${ROW2_STATS.map(s=>`<button type="button" class="p-card ${s.cls}" onclick="openSlimeModal(2,'${s.key}')"><span class="pc-lbl">${s.lbl}</span>${ic(s.ic,'sm')}<span class="pc-num">${cs[s.key]}</span></button>`).join('')}</div>
+    </div>
+  </div></div>`;
+}
+
+function openSlimeModal(row,key){
+  state.slimeModal={row,key};
+  const isR1=row===1, meta=(isR1?ROW1_STATS:ROW2_STATS).find(x=>x.key===key), w=state.pointsWeapon;
+  const cur=isR1?state.wpnStats[w][key]:state.charStats[key], avail=isR1?getSpendableForWeapon(w):state.flexPts;
+  $('slimeBackdrop').innerHTML=`
+    <div class="slime-card">
+      <div class="row spread"><b class="sm accent">${meta.name}</b><button type="button" class="quiet" style="min-height:24px" onclick="$('slimeBackdrop').hidden=true">✕</button></div>
+      <div class="xs muted">${meta.desc} (${meta.fmt(cur)} → <b class="good">${meta.fmt(cur+1)}</b>)</div>
+      <div class="sm-stage">
+        <div class="sm-pane top"><span class="sm-badge">NOW</span>${heroSvg(state.equipped,48,'sunburn',w,false)}${slimeSvg(34,false)}</div>
+        <div class="sm-pane bot"><span class="sm-badge plus">+1 PREVIEW</span>${heroSvg(state.equipped,48,'sunburn',w,true)}${slimeSvg(34,true)}</div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary grow" onclick="spendPt()" ${avail<=0?'disabled':''}>Spend Point (${avail} left)</button>
+        <button type="button" class="quiet" onclick="$('slimeBackdrop').hidden=true">Close</button>
+      </div>
+    </div>`;
+  $('slimeBackdrop').hidden=false;
+}
+function spendPt(){
+  const {row,key}=state.slimeModal, w=state.pointsWeapon;
+  if(row===1){
+    const cu=getWeaponCatchUpPts(w);state.wpnStats[w][key]++;if(cu<=0&&state.flexPts>0)state.flexPts--;
+  }else if(state.flexPts>0){state.charStats[key]++;state.flexPts--;}
+  render();openSlimeModal(row,key);
+}
+
+function renderInspectView(){
+  const op=OTHER_PLAYERS[state.inspectId]||OTHER_PLAYERS.mira;
+  const topW=['Sword','Staff','Bow'].sort((a,b)=>op.levels[b]-op.levels[a])[0];
+  const left=`<div class="col-pane"><div class="insp-lvl-3"><div class="insp-lrow"><span>Swd</span><b>${op.levels.Sword}</b></div><div class="insp-lrow"><span>Stf</span><b>${op.levels.Staff}</b></div><div class="insp-lrow"><span>Bow</span><b>${op.levels.Bow}</b></div></div><div class="social-2x2"><button type="button" class="primary" onclick="showToast('Trade sent')">Trade</button><button type="button" class="quiet" onclick="showToast('Party sent')">Party</button><button type="button" class="warn-btn" onclick="showToast('Duel sent')">Duel</button><button type="button" class="quiet" onclick="showToast('Chat opened')">Chat</button></div></div>`;
+  const roof=`<div class="folder-tabs cols-2"><button type="button" class="folder-tab ${state.inspectTab==='info'?'active':''}" onclick="state.inspectTab='info';render()">Info</button><button type="button" class="folder-tab ${state.inspectTab==='skills'?'active':''}" onclick="state.inspectTab='skills';render()">Skills</button></div>`;
+  const body=state.inspectTab==='skills'
+    ?`<div class="skills-10-grid">${op.life10.map(([nm,i,lv,xp])=>`<div class="sk-cell"><span class="xxs">${nm}</span><b class="xxs">${lv}</b><span class="sk-xp"><i style="width:${xp}%"></i></span></div>`).join('')}</div>`
+    :`<div class="row spread"><b class="xs">${op.name}</b><span class="xxs accent">Lv ${op.lvl}</span></div><div class="elo-bar"><span class="xxs muted">ELO</span><span class="accent">${op.elo}</span></div><div class="lever-row"><div class="lever-btn atk-tab"><span class="atk-c">ATK</span><b class="atk-c">${op.atk}</b></div><div class="lever-btn def-tab"><span class="def-c">DEF</span><b class="def-c">${op.def}</b></div></div><div class="hero-stage">${heroSvg(op.equipped,46,op.variant,topW)}</div>`;
+  const right=`<div class="col-pane"><div class="col-hdr"><b>Equipped</b></div><div class="grid-3x3">${SLOT_DEFS.map(sd=>op.equipped[sd.slot]?`<div class="itile">${sp(op.equipped[sd.slot].sp)}</div>`:`<div class="itile empty"></div>`).join('')}</div></div>`;
+  return `<div class="bro-wrap"><div class="three-col">${left}<div class="col-pane center">${roof}<div class="center-body">${body}</div></div>${right}</div></div>`;
+}
+
+function renderRanksTab(){
+  const myM=computeMetrics();
+  const rows=[{name:'OakBro',elo:1628,id:'oak'},{name:'Mira',elo:1615,id:'mira'},{name:'Sunburn',elo:myM.elo,id:null}].sort((a,b)=>b.elo-a.elo);
+  return `<div class="list-pad">${rows.map((r,i)=>`<div class="card-row ${r.id===null?'you':''}"><b class="xs">${i+1}. ${r.name} · <span class="accent">ELO ${r.elo}</span></b>${r.id?`<button type="button" class="quiet" onclick="openInspect('${r.id}')">Inspect</button>`:'<span class="xxs good bold">YOU</span>'}</div>`).join('')}</div>`;
+}
+
+function renderMoreTab(){
+  return `<div class="list-pad">
+    <div class="card-row"><span class="xs bold">Music</span><input class="vol-range" type="range" min="0" max="100" value="${state.musicVol}" oninput="state.musicVol=+this.value"></div>
+    <div class="card-row"><span class="xs bold">SFX</span><input class="vol-range" type="range" min="0" max="100" value="${state.sfxVol}" oninput="state.sfxVol=+this.value"></div>
+    <div class="card-row" style="border-color:#b91c1c;background:var(--bad-bg)"><div><b class="xs">Session</b><div class="xxs muted">Safely tucked inside More</div></div><button type="button" class="warn-btn" onclick="showToast('Logged out safely (demo)')">Log Out</button></div>
+  </div>`;
+}
+
+/* ==========================================================================
+   6. MAIN RENDER & LIVE DOM AUDIT (Checking 34.5% Height, 0px Codex Scroll, 0 Clip)
+   ========================================================================== */
+function render(){
+  const game=$('game');
+  game.classList.toggle('compact-360', state.viewport==='360');
+  game.classList.toggle('dash-open', state.dashOpen);
+
+  const vit=calcVitals();
+  $('hudPortrait').innerHTML=`${heroSvg(state.equipped,32,'sunburn',state.activeWeapon)}<span class="hud-lvl">${state.peakLv}</span>`;
+  $('hudVitals').innerHTML=`
+    <div class="hud-pname">Sunburn</div>
+    <div class="vbar hp"><span class="vlbl">HP</span><div class="track"><i style="width:${Math.round(state.hp/vit.maxHp*100)}%"></i></div><span class="vnum">${state.hp}/${vit.maxHp}</span></div>
+    <div class="vbar mp"><span class="vlbl">MP</span><div class="track"><i style="width:${Math.round(state.mp/vit.maxMp*100)}%"></i></div><span class="vnum">${state.mp}/${vit.maxMp}</span></div>
+    <div class="vbar en"><span class="vlbl">EN</span><div class="track"><i style="width:${Math.round(state.en/vit.maxEn*100)}%"></i></div><span class="vnum">${state.en}/${vit.maxEn}</span></div>`;
+
+  const tq=state.quests.find(q=>q.tracked&&q.cat==='Active')||state.quests.find(q=>q.cat==='Active');
+  const qPill=$('hudQuestPill');
+  if(tq){
+    const rdy=tq.cur>=tq.max;
+    qPill.hidden=false;qPill.classList.toggle('ready',rdy);
+    qPill.innerHTML=`<span>★</span><span class="trunc">${esc(tq.title)}</span><span>· ${tq.cur}/${tq.max}${rdy?' ✓':''}</span>`;
+  }else qPill.hidden=true;
+
+  $('hudGold').innerHTML=`${ic('coin','xs')} ${state.gold.toLocaleString()}`;
+  $('entDiego').innerHTML=`${npcSvg('diego',18)}<span>Diego</span>`;
+  $('entFarmer').innerHTML=`${npcSvg('farmer',18)}<span>Farmer Bro</span>`;
+  $('entMira').innerHTML=`${heroSvg(OTHER_PLAYERS.mira.equipped,18,'mira','Staff')}<span>Mira</span>`;
+  $('entOak').innerHTML=`${heroSvg(OTHER_PLAYERS.oak.equipped,18,'oak','Sword')}<span>OakBro</span>`;
+  $('entSlime').innerHTML=`${slimeSvg(32,false)}<span class="s-lbl">Green Slime</span>`;
+
+  // World Gold Road + Minimap
+  const gr=state.goldRoad, layer=$('goldRoadLayer'), banner=$('grBanner');
+  let mmLine='';
+  if(gr&&WORLD_COORDS[gr.targetKey]){
+    const s=WORLD_COORDS.sunburn, t=WORLD_COORDS[gr.targetKey];
+    const d=`M ${s.x} ${s.y} Q ${(s.x+t.x)/2} ${(s.y+t.y)/2-22} ${t.x} ${t.y}`;
+    layer.innerHTML=`<path d="${d}" class="gold-road-glow"/><path d="${d}" class="gold-road-path"/><circle cx="${t.x}" cy="${t.y}" r="10" fill="none" stroke="#fbbf24" stroke-width="2.5"/>`;
+    $('grText').textContent=`Gold Road → ${gr.label}`;banner.hidden=false;
+    const tx=Math.round(t.x/390*80), ty=Math.round(t.y/540*42);
+    mmLine=`<line x1="40" y1="22" x2="${tx}" y2="${ty}" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${tx}" cy="${ty}" r="3" fill="#fbbf24"/>`;
+  }else{layer.innerHTML='';banner.hidden=true;}
+  $('minimapArt').innerHTML=`<svg width="80" height="42" viewBox="0 0 80 42"><rect width="80" height="42" fill="#4f6d40"/><path d="M14 0 Q18 21 14 42" fill="none" stroke="#38bdf8" stroke-width="8" opacity=".7"/><path d="M16 22 H80 M40 4 V42" stroke="#b59d6e" stroke-width="5.5"/>${mmLine}<circle cx="40" cy="22" r="2.8" fill="#fff" stroke="#0f172a" stroke-width="1.2"/></svg>`;
+
+  // Controls
+  $('wpnSwap').innerHTML=['Sword','Bow','Staff'].map(w=>`<button type="button" class="${state.activeWeapon===w?'active':''}" onclick="state.activeWeapon='${w}';render()">${ic(w.toLowerCase(),'xs')}</button>`).join('');
+  const pot=state.bag.find(x=>x.id==='potion'), qQty=pot?pot.qty:0;
+  $('ctrlRight').innerHTML=`
+    <button type="button" class="skate ${state.skateOn?'on':''}" onclick="state.skateOn=!state.skateOn;render()">${ic('skate','sm')}</button>
+    <button type="button" onclick="showToast('Jump!')">${ic('jump','sm')}</button>
+    <button type="button" class="heal" onclick="useQuickEat()" ${qQty<1?'disabled':''}>${sp('potion','sm')}<span class="qcnt">${qQty}</span></button>
+    <button type="button" class="atk" onclick="attackSlime()">${ic(state.activeWeapon.toLowerCase())}</button>`;
+
+  // Dashboard Header
+  if(state.subView==='Points'){
+    const pm=computeMetrics(state.wpnStats,state.charStats,state.equipped,state.pointsWeapon);
+    $('dashNavHost').innerHTML=`<div class="sub-nav"><button type="button" class="quiet back-btn" onclick="state.subView=null;render()">‹ Back</button><span class="sub-title"><span class="atk-c">ATK ${pm.atk}</span> · <span class="def-c">DEF ${pm.def}</span></span><span class="flex-pill">${state.flexPts} flex</span></div>`;
+  }else if(state.subView==='Inspect'){
+    const op=OTHER_PLAYERS[state.inspectId];
+    $('dashNavHost').innerHTML=`<div class="sub-nav"><button type="button" class="quiet back-btn" onclick="state.subView=null;render()">‹ Back</button><span class="sub-title">Inspect · ${op.name}</span><button type="button" class="quiet back-btn" onclick="state.dashOpen=false;render()">✕</button></div>`;
+  }else{
+    const navs=[['Close','CLOSE','close'],['Bro','Bro','body'],['Quests','Quests','scroll'],['Ranks','Ranks','trophy'],['Codex','Codex','book'],['More','More','more']];
+    $('dashNavHost').innerHTML=`<nav class="dash-nav">${navs.map(([id,lbl,i])=>`<button type="button" class="${state.activeTab===id?'active':''}" onclick="tapNav('${id}')">${ic(i,'xs')}<span>${lbl}</span></button>`).join('')}</nav>`;
+  }
+
+  if(state.dashOpen){
+    $('dashBody').innerHTML=state.subView==='Points'?renderPointsView():state.subView==='Inspect'?renderInspectView():(
+      state.activeTab==='Codex'?renderCodexTab():
+      state.activeTab==='Quests'?renderQuestsTab():
+      state.activeTab==='Bro'?renderBroTab():
+      state.activeTab==='Ranks'?renderRanksTab():
+      renderMoreTab()
+    );
+  }
+
+  $('vp390').classList.toggle('on',state.viewport==='390');
+  $('vp360').classList.toggle('on',state.viewport==='360');
+  requestAnimationFrame(runLiveAudit);
+}
+
+function runLiveAudit(){
+  const g=$('game'), d=$('dashboard'), pill=$('auditPill');
+  if(!g||!pill)return;
+  const gH=Math.max(1,g.getBoundingClientRect().height);
+  const dH=state.dashOpen?d.getBoundingClientRect().height:0;
+  const pct=Math.round((dH/gH)*1000)/10;
+
+  let scrollPx=0, clips=0;
+  if(state.dashOpen){
+    d.querySelectorAll('[data-codex-noscroll="1"]').forEach(el=>{
+      const diff=Math.max(0, el.scrollHeight - el.clientHeight);
+      if(diff>2) scrollPx=Math.max(scrollPx, Math.round(diff));
+    });
+    d.querySelectorAll('[data-audit]').forEach(el=>{
+      if(el.offsetParent!==null && el.scrollWidth>el.clientWidth+2) clips++;
+    });
+  }
+  const warn=scrollPx>0||clips>0;
+  pill.classList.toggle('warn',warn);
+  $('auditText').textContent=`${pct}% · ${scrollPx}px Scroll · ${clips} Clip`;
+}
+
+/* ==========================================================================
+   7. INTERACTION & DEEP-LINKING HANDLERS
+   ========================================================================== */
+function tapNav(id){if(id==='Close'){state.dashOpen=false;render();return;}state.activeTab=id;state.subView=null;state.dashOpen=true;if(id!=='Codex')state.codexBack=null;render();}
+function reopenDash(){state.dashOpen=true;render();}
+function setCodexTab(t){state.codexTab=t;state.lootPage=0;state.codexBack=null;render();}
+function selectCodexEntry(tab,id){state.codexSel[tab]=id;state.lootPage=0;render();}
+function pageCodex(dir){
+  const tab=state.codexTab;
+  const len=(tab==='Monsters'?CODEX_MONSTERS:tab==='NPCs'?CODEX_NPCS:tab==='Gather'?CODEX_GATHER:CODEX_ITEMS).length;
+  const maxP=Math.max(0,Math.ceil(len/6)-1);
+  state.codexPage[tab]=Math.max(0,Math.min(maxP,(state.codexPage[tab]||0)+dir));
+  render();
+}
+function pageLoot(dir){state.lootPage=Math.max(0,state.lootPage+dir);render();}
+
+function jumpCodexItem(itemId, fromTab, fromId){
+  const idx=CODEX_ITEMS.findIndex(x=>x.id===itemId);
+  state.codexBack={type:'codex',tab:fromTab,id:fromId};
+  state.codexTab='Items';
+  state.codexPage.Items=Math.max(0,Math.floor(idx/6));
+  state.codexSel.Items=itemId;
+  render();
+}
+function jumpCodexSource(targetTab, targetId, fromItemId){
+  const arr=targetTab==='Monsters'?CODEX_MONSTERS:CODEX_GATHER;
+  const idx=arr.findIndex(x=>x.id===targetId);
+  state.codexBack={type:'codex',tab:'Items',id:fromItemId};
+  state.codexTab=targetTab;
+  state.codexPage[targetTab]=Math.max(0,Math.floor(idx/6));
+  state.codexSel[targetTab]=targetId;
+  state.lootPage=0;
+  render();
+}
+function openCodexFromQuest(tab, id, questId){
+  const arr=tab==='Monsters'?CODEX_MONSTERS:tab==='NPCs'?CODEX_NPCS:CODEX_GATHER;
+  const idx=arr.findIndex(x=>x.id===id);
+  state.codexBack={type:'quest',id:questId};
+  state.codexTab=tab;
+  state.codexPage[tab]=Math.max(0,Math.floor(idx/6));
+  state.codexSel[tab]=id;
+  state.lootPage=0;
+  state.activeTab='Codex';state.subView=null;state.dashOpen=true;
+  render();
+}
+function codexGoBack(){
+  const b=state.codexBack;state.codexBack=null;
+  if(!b){render();return;}
+  if(b.type==='quest'){
+    const q=state.quests.find(x=>x.id===b.id);
+    if(q){state.questTab=q.cat;state.selectedQuestId=q.id;}
+    state.activeTab='Quests';
+  }else{
+    const arr=b.tab==='Monsters'?CODEX_MONSTERS:b.tab==='Gather'?CODEX_GATHER:b.tab==='NPCs'?CODEX_NPCS:CODEX_ITEMS;
+    const idx=arr.findIndex(x=>x.id===b.id);
+    state.codexTab=b.tab;state.codexPage[b.tab]=Math.max(0,Math.floor(idx/6));state.codexSel[b.tab]=b.id;
+  }
+  render();
+}
+function runNpcCodexAction(type, val){
+  if(type==='quest'){
+    const q=state.quests.find(x=>x.id===val);
+    if(q){state.questTab=q.cat;state.selectedQuestId=q.id;state.activeTab='Quests';state.subView=null;render();}
+  }else if(type==='inspect'){openInspect(val);}
+  else{showToast(val);}
+}
+
+function activateGoldRoad(targetKey, label){state.goldRoad={targetKey,label};render();showToast(`Gold Road → ${label}`);}
+function clearGoldRoad(){state.goldRoad=null;render();}
+function toggleTrack(id){state.quests.forEach(q=>q.tracked=(q.id===id?!q.tracked:false));render();}
+function turnInQuest(id){
+  const q=state.quests.find(x=>x.id===id);if(!q)return;
+  q.cat='Done';q.tracked=false;state.gold+=120;
+  const next=state.quests.find(x=>x.cat==='Active');if(next)next.tracked=true;
+  render();showToast(`✓ ${q.title} turned in! +120g`);
+}
+function openPoints(focus,wOpt=null){state.pointsFocus=focus;state.pointsWeapon=wOpt||state.activeWeapon;state.subView='Points';state.dashOpen=true;render();}
+function openInspect(id){state.inspectId=id;state.inspectTab='info';state.subView='Inspect';state.dashOpen=true;render();}
+function useQuickEat(){
+  const p=state.bag.find(x=>x.id==='potion');if(!p||p.qty<1)return;
+  p.qty--;state.hp=Math.min(calcVitals().maxHp,state.hp+65);render();showToast('Quick-Eat: +65 HP');
+}
+function attackSlime(){
+  const btn=$('entSlime'), dmg=38+Math.floor(Math.random()*9);
+  btn.classList.remove('slime-hit');void btn.offsetWidth;btn.classList.add('slime-hit');
+  const pop=document.createElement('div');pop.className='dmg-pop';pop.textContent=`-${dmg}`;
+  pop.style.left=(btn.offsetLeft+btn.offsetWidth/2)+'px';pop.style.top=(btn.offsetTop-4)+'px';
+  $('scene').appendChild(pop);setTimeout(()=>pop.remove(),700);
+  const m=CODEX_MONSTERS[0];m.kills++;
+  const sq=state.quests.find(q=>q.id==='slime_trouble');
+  if(sq&&sq.cat==='Active'&&sq.cur<sq.max)sq.cur++;
+  render();
+}
+
+/* Lab Bar & World Bindings */
+$('btnDials').onclick=()=>{
+  const d=$('labDrawer'), open=d.hidden;d.hidden=!open;
+  $('btnDials').classList.toggle('open',open);$('btnDials').setAttribute('aria-expanded',String(open));
+  $('btnDials').textContent=open?'Dials ▴':'Dials ▾';
+};
+$('vp390').onclick=()=>{state.viewport='390';render()};
+$('vp360').onclick=()=>{state.viewport='360';render()};
+$('simPeak').onclick=()=>{state.peakLv++;state.levels.Sword=state.peakLv;state.flexPts+=6;render();showToast(`Peak Lv ${state.peakLv}! +6 Flex Pts`);};
+$('simBow').onclick=()=>{state.levels.Bow=Math.min(state.peakLv,state.levels.Bow+1);render();showToast(`Bow Lv ${state.levels.Bow} Catch-up!`);};
+$('jGoo').onclick=()=>{state.activeTab='Codex';state.subView=null;state.codexTab='Monsters';state.codexPage.Monsters=0;state.codexSel.Monsters='goo_king';state.lootPage=0;state.dashOpen=true;render();};
+$('jNpcs').onclick=()=>{state.activeTab='Codex';state.subView=null;state.codexTab='NPCs';state.codexPage.NPCs=0;state.codexSel.NPCs='farmer';state.dashOpen=true;render();};
+$('jMira').onclick=()=>openInspect('mira');
+$('qReset').onclick=()=>{resetState();showToast('Prototype reset')};
+
+$('hudPortrait').onclick=()=>{state.activeTab='Bro';state.subView=null;state.dashOpen=true;render()};
+$('hudQuestPill').onclick=()=>{state.activeTab='Quests';state.subView=null;state.dashOpen=true;render()};
+$('hudMap').onclick=()=>showToast('BroTown Safe Zone');
+$('entFarmer').onclick=()=>{state.activeTab='Codex';state.subView=null;state.codexTab='NPCs';state.codexSel.NPCs='farmer';state.dashOpen=true;render()};
+$('entDiego').onclick=()=>{state.activeTab='Codex';state.subView=null;state.codexTab='NPCs';state.codexSel.NPCs='diego';state.dashOpen=true;render()};
+$('entMira').onclick=()=>openInspect('mira');
+$('entOak').onclick=()=>openInspect('oak');
+$('entSlime').onclick=attackSlime;
+$('slimeBackdrop').onclick=e=>{if(e.target===$('slimeBackdrop'))$('slimeBackdrop').hidden=true};
+
+window.addEventListener('resize',()=>requestAnimationFrame(runLiveAudit));
+resetState();
+</script>
+</body>
+</html>
