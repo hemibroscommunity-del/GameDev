@@ -31,3 +31,13 @@ Needs (the owner's, flagged in the PR):
 - Should the HP, MP, EN bars also leave Gear's middle card ("Move")? Kept there.
 - The weapon's XP bar shows on the top bar only while you earn: all the time, somewhere?
 - "quests" read as the quest tracker (hidden by default since v2.3.6790); the tutorial's cards were not made hideable.
+
+## Part 4, tag 6925, `claude/og-atkdef`: ATK, DEF and ELO, and a player's sheet on request (the worker and the wire)
+
+- [x] ELO is the power index's score, unchanged (`powerOf`). ATK and DEF come from the same fight against the control (`power.js sheetOf`). ATK is what of your damage lands a second, x10 (the control reads 482/343/399). DEF is your effective health in the control's own health (the control reads 1800). Odds = ATK/ATK0 x DEF/DEF0, so the three never disagree. No weapon in a style gives 0.
+- [x] Your own: `power_sheet` at the join and when your build changed (a fingerprint checked at `_sendPlayerState`; about 2.7 ms to work it out again, only on a change). Nothing on the tick, nothing saved.
+- [x] Inspecting: `sheet_ask {id}` gets `player_sheet` back (three styles, weapon levels, ten life skills, nine worn slots in public form), or `gone`/`busy`/`off`.
+- [x] The cap `sheet` (own line in join.js, CAP_GATES), the live switch `sheet`, the wire rows, the action door row, the direct switch, the switch table.
+- [x] The phone's keeper `src/game/playerSheet.js` (`sheetOwn`, `sheetPeer`, `askSheet`, `subscribeSheet`, probe `__btSheet`). No drawing.
+- [x] Suite `server/test/player-sheet.test.mjs`; spec `docs/specs/player-sheet.md`.
+- One line outside part 4's own files: `src/ui/panels/DevPanel.jsx`'s CAP_GATES (`'sheet'`). The rule requires it, and it is not under `src/ui/mobile/`.

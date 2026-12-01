@@ -131,6 +131,12 @@ export const WIRE_IN = [
     trust: { on: 'request' }, absent: 'dropped: on absent or not a boolean is ignored',
     bad: ['dropped:shape'], answer: 'tick',
     fight: 'open:moves no goods' },
+  /* fight: v2.3.6925 (card OG part 4): one player's sheet, read (sheet.js) -- a
+     stranger's id `gone`, past the pace `busy`, under the switch `off` */
+  { name: 'sheet_ask', dir: 'in', at: 'sheet.js _handleSheetAsk', wayIn: 'socket', envelope: 'frame',
+    phase: ['session:joined'], mayStart: 'person', doesWhat: ['reads'], reqId: 'harmless',
+    trust: { id: 'request' }, form: { id: 'id' }, absent: 'dropped: no id', bad: ['refused'],
+    answer: 'player_sheet', fight: 'open:moves no goods', pace: 'sheet', flag: 'sheet' },
   /* fight: v2.3.4545: your own accuracy, read (accuracy.js) */
   { name: 'acc_request', dir: 'in', at: 'accuracy.js _handleAccRequest', wayIn: 'socket', envelope: 'frame',
     phase: ['session:joined'], mayStart: 'helper', doesWhat: ['reads'], reqId: 'harmless', trust: {},

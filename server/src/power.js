@@ -357,3 +357,53 @@ export const powerMethods = {
     try { return cleanPowerIndex(powerOf(this, ps)); } catch (e) { return null; }
   },
 };
+
+/* ═══ v2.3.6925: ATK, DEF AND ELO -- THE SAME FIGHT, READ BOTH WAYS (card OG part 4) ═══
+   The owner, 2026-12-01, of a dashboard prototype: "I like the concept of
+   ATK and DEF and ELO"; asked whether ELO should be the strength number
+   (this file's index) or a rating from wins and losses: "Build it and yes
+   make elo be your strength number".  So, a style each:
+     ELO  the style's score above, unchanged (score of the same ratio
+          ratioOf makes: the control's time to beat you over yours);
+     ATK  your side of that fight: what of your damage LANDS on the control
+          a second (its full bar over your time to beat it, the burst of
+          specials included), x SHEET_SCALE.ATK, whole -- the control reads
+          482 melee, 343 bow, 399 magic;
+     DEF  the other side: your effective health, in the control's own
+          health -- the bar a fighter built like the control would need to
+          last as long against it as you do (its bar x its time to beat you
+          over its time to beat itself), whole -- the control reads 1,800 in
+          each style (its bar).
+   So the odds are exactly (ATK / the control's ATK) x (DEF / the control's
+   DEF), and ELO = 3,000 + 400 x ALPHA x log10 of that: the three can never
+   disagree (player-sheet.test §1 holds it).  No weapon in a hand: 0, 0, 0,
+   as the index.  Public like the index (nothing in hidden.js: power's own
+   numbers are not there).  Spec: docs/specs/player-sheet.md. */
+export const SHEET_SCALE = Object.freeze({ ATK: 10 });
+
+const wholeCap = (x) => (Number.isFinite(x) && x > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.round(x)) : 0);
+
+/** A player's sheet: `{power, v, melee: {atk, def, elo}, bow, magic}`, or
+ *  null for a player the worker holds no trained skills for.  Nine sides of
+ *  the fight (yours, the control's on you, the control's on itself), about
+ *  three times one board report's work. */
+export function sheetOf(room, ps) {
+  const f = fighterOf(room, ps);
+  if (!f) return null;
+  const ctl = fighterOf(room, controlBuild());
+  const out = { power: 0, v: POWER.V };
+  for (const s of POWER.STYLES) {
+    const you = sideOf(room, f, ctl, s);
+    if (!Number.isFinite(you.ttk) || !(you.ttk > 0)) { out[s] = { atk: 0, def: 0, elo: 0 }; continue; }
+    const it = sideOf(room, ctl, f, s);
+    const self = sideOf(room, ctl, ctl, s);
+    const elo = score(it.ttk / you.ttk, POWER.ALPHA);
+    out[s] = {
+      atk: Math.max(elo > 0 ? 1 : 0, wholeCap(SHEET_SCALE.ATK * ctl.maxHp * 1000 / you.ttk)),
+      def: Math.max(elo > 0 ? 1 : 0, wholeCap(ctl.maxHp * it.ttk / self.ttk)),
+      elo,
+    };
+    if (elo > out.power) out.power = elo;
+  }
+  return out;
+}

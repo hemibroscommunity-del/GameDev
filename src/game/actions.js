@@ -178,6 +178,9 @@ export const ACTIONS = Object.freeze({
   spin_board_request: A('alone'),
   /* v2.3.4545: the Journey page's ask (game/accuracy.js askAccuracy) -> accuracy.js.  TRAPS #18. */
   acc_request: A('alone'),
+  /* v2.3.6925 (card OG part 4): one player's sheet, on a tap (game/playerSheet.js askSheet) ->
+     sheet.js _handleSheetAsk.  TRAPS #18: without this the ask never leaves the browser. */
+  sheet_ask: A('alone'),
   /* v2.3.4453: the chest's ask (game/climbActions.js openRiseChest) -> risechest.js.  TRAPS #18. */
   rise_chest_open: A('alone'),
   /* v2.3.3187: a gem into the shield (game/shieldGem.js) -> shieldgem.js.

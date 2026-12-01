@@ -207,6 +207,19 @@ export const WIRE_OUT = [
     wayIn: ['socket', 'room'], envelope: 'direct', phase: ['none checked'], mayStart: 'system',
     doesWhat: ['reads'], reqId: 'none', trust: {},
     absent: 'dropped: no payload is ignored; default: no on is off', bad: ['clamped'], answer: 'none' },
+  /* v2.3.6925 (card OG part 4): your own ATK, DEF and ELO a style
+     (sheet.js), to you only; and one player's sheet, to the one who asked.
+     Forged, they would write numbers the worker never worked out. */
+  { name: 'power_sheet', dir: 'out', at: 'sheet.js _sheetOwnSend; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
+    reqId: 'none', trust: {},
+    absent: 'dropped: no payload is ignored; default: a missing style or number is 0', bad: ['clamped'],
+    answer: 'none' },
+  { name: 'player_sheet', dir: 'out', at: 'sheet.js _handleSheetAsk; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads', 'speaks'],
+    reqId: 'none', trust: { name: 'words' },
+    absent: 'dropped: no payload or no id is ignored; default: a missing style or number is 0, a missing slot empty',
+    bad: ['clamped'], answer: 'none' },
   /* v2.3.4545: your own accuracy (accuracy.js), to you only.  Forged, it
      would write another player's numbers on your Journey page. */
   { name: 'acc_state', dir: 'out', at: 'accuracy.js _handleAccRequest; phone: wsClient direct',

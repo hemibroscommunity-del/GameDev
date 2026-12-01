@@ -1050,6 +1050,7 @@ export const joinMethods = {
     session.wheelNear = this._wheelNearFor(session, msg);
     session._wheelWhole = null; session._wheelSeen = null;
     session.lastPlayerStateSent = {};
+    session._sheetSent = null;   /* v2.3.6925: a join sends your own ATK, DEF and ELO again (sheet.js) */
     // v2.3.1178: mint this session's HTTP economy-endpoint token
     // (delivered in state_sync below; validated by _httpAuthCheck --
     // see httpauth.js).  After the eviction loop above so exactly one
@@ -2121,6 +2122,8 @@ export const joinMethods = {
         /* v2.3.6443 (card DG PR 4): THE WIRE DOOR HOLDS A FIELD TO ITS FORM (wire/door.js WIRE_FORM): a named field out of its form (`n: "5"`, `-5`, a 15,000-character id) is refused before any handler.  The page sends only fields in form, so it gates nothing on this: the Test panel reads it (CAP_GATES).  2 while the door only counts (`wireform: 'count'`), gone with `wireform: false` -- lower case, a kill switch */
         wireForm: this._wireFormMode() === 'on' ? 1 : (this._wireFormMode() === 'count' ? 2 : undefined),
         shieldshop: this._shieldShopOff() ? undefined : 1 /* v2.3.6800 (card SHOP): DIEGO SELLS A LOST PINE SHIELD (shop.js SHIELD_KEY) -- one, 100 coins, to a player a quest gave one who owns none; `shop_result` carries the piece.  `shieldshop: false` in the live flags un-advertises it, takes it off the shelf and refuses every buy. */,
+        /* v2.3.6925 (card OG part 4): A PLAYER'S SHEET (sheet.js): your own ATK, DEF and ELO a style come as `power_sheet` (the join, then a build's change), and `sheet_ask {id}` answers `player_sheet` for one player in the world.  The index's version (POWER.V); `sheet: false` in the live flags un-advertises it -- lower case, a kill switch */
+        sheet: this._sheetCap(),
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },
       // v2.3.1178: this session's private economy-endpoint token.
       // state_sync goes to the joining socket ONLY -- never broadcast.

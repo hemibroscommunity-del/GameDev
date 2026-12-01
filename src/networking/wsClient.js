@@ -43,6 +43,7 @@ import { onFishWeight, onFishBoard } from '@/game/fishWeigh.js'; /* v2.3.4036: a
 import { onRiseChest } from '@/game/climbActions.js'; /* v2.3.4453: the chest on a rise answers (server/src/risechest.js) */
 import { onSpinBoard } from '@/game/spinBoard.js'; /* v2.3.4393: the daily spin's biggest wins and losses (server/src/boards.js) */
 import { onAccState, accReset } from '@/game/accuracy.js'; /* v2.3.4545: your own accuracy (server/src/accuracy.js) */
+import { onPowerSheet, onPlayerSheet, sheetPeerGone, sheetReset } from '@/game/playerSheet.js'; /* v2.3.6925: ATK, DEF and ELO; a player's sheet on request (server/src/sheet.js) */
 import { fishCatchWords } from '@/data/fishVariants.js'; /* v2.3.4036: "An albino Trout!" */
 import { onRaceState, onRaceCheckpoint, onRaceEnd } from '@/game/race.js'; /* v2.3.3525: Lil Bro's race (server/src/race.js) */
 import { onBankState } from '@/game/bank.js'; /* v2.3.3785: the Bank's vault (server/src/bank.js) */
@@ -1666,6 +1667,7 @@ export function setupWebSocket(ctx) {
                  the legacy client-side credit paths stay in place but
                  only run when the server hasn't claimed the job. */
               accReset(S);   /* v2.3.4545: the shot counts begin again with every state_sync, as the worker's copy does */
+              try { sheetReset(); } catch (_sr) { /* v2.3.6925: the sheets come again after state_sync (playerSheet.js) */ }
               S._serverCaps = msg.caps || {};
               _capsHere = true;
               reportJoined(S);   /* v2.3.5122: the field report (debug/report.js): sent only to a worker that takes one */
@@ -2332,6 +2334,12 @@ export function setupWebSocket(ctx) {
             { if (msg.from) break; try { onSpinBoard(S, msg.payload); } catch (_se) { /* display only */ } break; }
           /* v2.3.4545: your own accuracy (server accuracy.js), for the Journey page.  Private and PRIVILEGED there;
              a relayed copy (`from`) is never taken. */
+          /* v2.3.6925 (card OG part 4): your own ATK, DEF and ELO, and one player's sheet
+             (server sheet.js).  Private and PRIVILEGED there; a relayed copy (`from`) is never taken. */
+          case 'power_sheet':
+            { if (msg.from) break; try { onPowerSheet(msg.payload); } catch (_ps) { /* display only */ } break; }
+          case 'player_sheet':
+            { if (msg.from) break; try { onPlayerSheet(msg.payload); } catch (_ps) { /* display only */ } break; }
           case 'acc_state':
             { if (msg.from) break; try { onAccState(S, msg.payload); } catch (_ae) { /* display only */ } break; }
           /* v2.3.4453: the chest on a rise (server risechest.js): its prize, or why not.  Private and
@@ -4049,6 +4057,7 @@ export function setupWebSocket(ctx) {
           case 'player_leave':
             {
               delete S.others[msg.id];
+              try { sheetPeerGone(msg.id); } catch (_sg) { /* v2.3.6925: their sheet goes with them (playerSheet.js) */ }
               setPlayerCount(function (prev) {
                 return Math.max(1, prev - 1);
               });
