@@ -15,8 +15,9 @@
  *           Weapon mastery, broStats BRO_WEAPONS), each "Lv N" and a thin XP
  *           bar; a tap opens that weapon's page in the card (its XP, its
  *           combat stats, the way to Points), a back arrow out;
- *   Skills  the ten life skills (data/lifeSkills.js LIFE_SKILLS) two across,
- *           five down; a tap opens that skill's page in the card.
+ *   Skills  the ten life skills (data/lifeSkills.js LIFE_SKILLS) as picture
+ *           tiles, as many across as fits them largest (skillTileFit,
+ *           v2.3.6928); a tap opens that skill's page in the card.
  * A pick in the bag or the gear shows today's item card, as before.
  * What Bro's own page held that the one tab has no room for (Achievements
  * with its Titles, Homestead) are tiles under More; Clan and Pets were there.
@@ -37,14 +38,32 @@ export const ONE_BRO_TABS = Object.freeze(['info', 'skills']);
 /** The More tiles the one tab sends Bro's other doors to (Clan and Pets have theirs). */
 export const ONE_BRO_MORE = Object.freeze(['achievements', 'homestead']);
 /** The life skills' grid: two across, five down. */
-export const ONE_BRO_GRID = Object.freeze({ cols: 2, rows: 5 });
+/* v2.3.6928 (card OG part 7): the ten life skills are PICTURE TILES, as the bag's beside them.  The owner,
+   2026-12-01, after playing the grid on their iPhone: "I think improvements can be made to skills by making large
+   picture representing that skill instead of labels and the skill on top of the thumbnail as a number."  The two by
+   five grid of short names ("Woodw...", and sideways only a 12 px icon, a number and a bar: nobody could tell which
+   skill was which) gave way to square tiles, as many across as gives the LARGEST square in the card's box, no
+   scrolling.  The short names went with the labels (the full name is each tile's title and spoken label, and on
+   its page). */
 
-/** A life skill's short name for a cell 60 px wide (the full name is its aria-label). */
-const SHORT = Object.freeze({
-  woodcutting: 'Woodcut', fishing: 'Fishing', mining: 'Mining', farming: 'Farming', trapping: 'Trapping',
-  cooking: 'Cooking', blacksmithing: 'Smithing', woodworking: 'Woodwork', gemCutting: 'Gems', enchanting: 'Enchant',
-});
-export function lifeShort(key, name) { return SHORT[key] || String(name || key || ''); }
+/**
+ * The skills' tiles in a box `w` x `h` (the card's inner box, given by the band: no layout read): the columns,
+ * rows and side in whole px of the largest square tile that fits `n` with `gap` between them.  A tie keeps the
+ * fewer empty cells, then the fewer rows.
+ */
+export function skillTileFit(w, h, n = 10, gap = 3) {
+  const W = Math.max(0, Number(w) || 0), Hh = Math.max(0, Number(h) || 0), N = Math.max(1, Math.floor(Number(n) || 1));
+  let best = null;
+  for (let cols = 1; cols <= N; cols++) {
+    const rows = Math.ceil(N / cols);
+    const tile = Math.max(0, Math.floor(Math.min((W - gap * (cols - 1)) / cols, (Hh - gap * (rows - 1)) / rows)));
+    const empty = cols * rows - N;
+    if (!best || tile > best.tile || (tile === best.tile && (empty < best.empty || (empty === best.empty && rows < best.rows)))) {
+      best = { cols, rows, tile, empty };
+    }
+  }
+  return Object.freeze({ cols: best.cols, rows: best.rows, tile: best.tile });
+}
 
 /** The row's ids under the one tab: Bro's own button ('hero') leaves; Gear ('dashboard') is Bro. */
 export function oneBroRail(ids, live) {

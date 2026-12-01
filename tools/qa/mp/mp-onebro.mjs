@@ -36,6 +36,20 @@ const look = (P) => P.page.evaluate(() => {
     open: card ? card.getAttribute('data-onebro-open') : null,
     chips: Array.from(document.querySelectorAll('[data-onebro-chip]')).map((el) => el.getAttribute('data-onebro-chip')),
     skills: document.querySelectorAll('[data-onebro-skill]').length,
+    /* v2.3.6928: the picture tiles: across, side, every tile a loaded picture, its words only its level, inside the card */
+    tiles: (() => {
+      const g = q('[data-onebro-life]');
+      if (!g) return null;
+      const ts = Array.from(g.querySelectorAll('[data-onebro-skill]'));
+      const box = g.getBoundingClientRect();
+      return {
+        cols: Number(g.getAttribute('data-onebro-cols')), side: Number(g.getAttribute('data-onebro-tile')),
+        pics: ts.filter((t) => { const i = t.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length,
+        words: ts.filter((t) => !/^[0-9-]+$/.test((t.textContent || '').trim())).map((t) => t.textContent),
+        named: ts.filter((t) => t.getAttribute('title') && t.getAttribute('aria-label')).length,
+        inside: ts.every((t) => { const r = t.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1; }),
+      };
+    })(),
     pet: !!q('[data-onebro-pet]'),
     weapon: q('[data-onebro-weapon]') ? q('[data-onebro-weapon]').getAttribute('data-onebro-weapon') : null,
     life: q('[data-onebro-life-skill]') ? q('[data-onebro-life-skill]').getAttribute('data-onebro-life-skill') : null,
@@ -127,6 +141,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(700);
     a = await look(P);
     rec.ok('Skills: the ten', a.card === 'skills' && a.skills === 10, a);
+    rec.ok('upright: ten picture tiles, no words, named, inside the card ' + JSON.stringify(a.tiles),
+      a.tiles && a.tiles.pics === 10 && a.tiles.words.length === 0 && a.tiles.named === 10 && a.tiles.inside && a.tiles.side >= 24, a.tiles);
     await shot(P, 'skills');
     await click(P, '[data-onebro-skill="fishing"]');
     await P.page.waitForTimeout(700);
@@ -155,7 +171,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
       await Q.page.waitForTimeout(1500);
       const a = await look(Q);
-      if (!query) rec.ok('sideways: the card is Info with its chips', a.card === 'info' && a.chips.length === 3, a);
+      if (!query) {
+        rec.ok('sideways: the card is Info with its chips', a.card === 'info' && a.chips.length === 3, a);
+        await click(Q, '[data-onebro-tab="skills"]');
+        await Q.page.waitForTimeout(900);
+        const b = await look(Q);
+        rec.ok('sideways: ten picture tiles, no words, inside the card ' + JSON.stringify(b.tiles),
+          b.skills === 10 && b.tiles && b.tiles.pics === 10 && b.tiles.words.length === 0 && b.tiles.inside && b.tiles.side >= 20, b.tiles);
+        await shot(Q, 'sideways-skills');
+        await click(Q, '[data-onebro-tab="info"]');
+        await Q.page.waitForTimeout(400);
+      }
       else if (query === 'onebro=0') rec.ok('?onebro=0: Bro\'s own button back, no one-tab card', a.navs.some((n) => n.indexOf('hero:') === 0) && !a.card, a);
       if (query !== 'onebro=0') checkMarks(rec, who, await gearMarks(Q), query ? 'fill' : 'line', vp[0] < vp[1]);
       await shot(Q, query === 'onebro=0' ? 'sideways-off' : query ? (vp[0] < vp[1] ? 'fill' : 'fill-sideways') : 'sideways');
