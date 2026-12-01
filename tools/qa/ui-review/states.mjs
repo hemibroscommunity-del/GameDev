@@ -894,7 +894,7 @@ export const STATES = [
     },
   },
   /* v2.3.6693 (card UI2-codex): the Codex under the new dashboard */
-  dash('encyclopedia', 'Codex', 'The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
+  dash('encyclopedia', 'Codex', 'v2.3.6938 (card OG part 18, the owner\'s wireframe v9.5), under the former look (the default): the zero-scroll Codex. Four folder tabs (Monsters, Townsfolk, Gather, Items); on the left six picture tiles two by three (a monster\'s kills or "???", a spare slot dashed) and the pager "1 / 2"; on the right one card: the monster\'s picture, name, "Lv 1-40 · land · type", More, its element and kills, and its LOOT TABLE four chips two by two with a small pager past four. Nothing scrolls. `?cxgrid=0`: today\'s nine cards. Under the new frame (?ui2=1): The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
   {
     id: 'dash-codex-monster', group: 'Dashboard', title: 'Codex: a monster',
     about: "A monster's showcase (v2.3.6693; the header its name, Back Codex): the monster large in its idle strip on the left, four doors on the right each with its summary (Combat: its special; Loot: its count of drops; Habitat: its land and levels; Story: its elder form), its essentials flat under them (levels, element, type, your kills, Strength By level). `?ui2=0`: today's page with its Drops, Info and Locations tabs.",
@@ -907,6 +907,24 @@ export const STATES = [
       if (!ok) return 'no monster card to open';
     },
   },
+  /* v2.3.6938 (card OG part 18): the zero-scroll Codex's other three tabs, a met monster on each */
+  { id: 'dash-codex-grid-folk', group: 'Dashboard', title: 'Codex: Townsfolk',
+    about: 'The zero-scroll Codex\'s Townsfolk tab (v2.3.6938): six portraits two by three, a green dot on a quest giver, the pager; the card their name, "role · building", one of their lines, SERVICES (the building they keep, Diego\'s shop) and QUESTS & ACTIONS (Quests opens the Quests tab).',
+    run: async ({ P }) => { const e = await bus(P, 'open', 'encyclopedia'); if (e) return e; await wait(P, 600); return tapSel(P, '[data-cx-tab="folk"]'); } },
+  { id: 'dash-codex-grid-gather', group: 'Dashboard', title: 'Codex: Gather',
+    about: 'The zero-scroll Codex\'s Gather tab (v2.3.6938): each grown tier of mining, woodcutting and fishing, its picture and "Lv N" (the level it asks); the card "Mining Lv 5 · Ore", the XP a harvest starts from, and its YIELD (a tap opens the item).',
+    run: async ({ P }) => { const e = await bus(P, 'open', 'encyclopedia'); if (e) return e; await wait(P, 600); return tapSel(P, '[data-cx-tab="gather"]'); } },
+  { id: 'dash-codex-grid-item', group: 'Dashboard', title: 'Codex: an item and its sources',
+    about: 'The zero-scroll Codex (v2.3.6938): a met monster\'s loot chip opened (the Iron Great Sword): the Items tab with it chosen, its kind and line, DROPPED BY / SOURCE four monsters two by two with the small pager, and Back in the header to the monster.',
+    run: async ({ P, wsPort, myId }) => {
+      await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
+      await wait(P, 800);
+      const e = await bus(P, 'open', 'encyclopedia'); if (e) return e;
+      await wait(P, 800);
+      const n = await tapSel(P, '[data-cx-chip-pager] button:last-of-type'); if (n) return n;   /* the sword is on the loot's second page */
+      await wait(P, 400);
+      return tapSel(P, '[data-cx-drop="iron_greatsword"]');
+    } },
   dash('more', 'Menu (More under ?ui2=0)', 'v2.3.6681 (card UI2-frame): the Menu\'s root, the directory -- eight equal tiles four by two (Bro, Quests, Social, Ranks, Codex, Homestead, Map, Settings), each its picture and one word, under the one header (\u2039 Gear, Menu, Close); v2.3.6784 (card UI3-menus): each picture the largest the tile holds, 58 px upright and 35 sideways (src/game/menuTile.js), on a tile of 2 px padding, every word in the header\'s type. Under ?ui2=0 the old More page: its fifteen tiles.'),
   /* v2.3.6681 (card UI2-frame): the new frame's own screens */
   { id: 'dash-frame-closed', group: 'Dashboard', title: 'The dashboard closed: Gear and Menu', about: 'The band closed: the slim row keeps two buttons, Gear and Menu (a count on Menu while points wait); the handle on its edge.',

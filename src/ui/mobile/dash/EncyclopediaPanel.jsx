@@ -4,6 +4,8 @@ import { MonsterCodex } from './MonsterCodex.jsx';   /* v2.3.3209: the monster c
 import { takeCodexOpen, codexOpenWaiting } from '@/game/monsterCodex.js';   /* v2.3.3336: the NEW MONSTER card's tap */
 import { CodexPage } from './CodexPage.jsx';   /* v2.3.6693: the Codex under the new dashboard (card UI2-codex) */
 import { ui2FrameOn } from '../ui2Frame.js';
+import { CodexGrid } from './CodexGrid.jsx';   /* v2.3.6938: the zero-scroll Codex, the owner's wireframe v9.5 (card OG part 18) */
+import { sw } from '@/game/switches.js';
 
 /* v2.3.3209: 'Bestiary' -> 'Monsters', the monster codex (MonsterCodex.jsx).
    The old tab listed `rpg._seenMonsters || rpg.killedMonsters`, which nothing
@@ -63,8 +65,13 @@ const chip = (active) => ({
 const EncyclopediaChoice = () => {
   const frameOn = (() => { try { return ui2FrameOn(); } catch (e) { return false; } })();
   if (frameOn) return <CodexPage getS={getState} />;
-  return <EncyclopediaWas getS={getState} />;   /* the game's state handed down: the page's own reaches fell 3 -> 2 (open-hand.test) */
+  return <EncyclopediaFormer getS={getState} />;   /* the game's state handed down: the page's own reaches fell 3 -> 2 (open-hand.test) */
 };
+/* v2.3.6938 (card OG part 18; the owner, 2026-12-01, with the wireframe v9.5: "Modify the
+   structures of quest and codex to be like this wireframe mockup"): under the former look the
+   Codex is four folder tabs, a 2 x 3 paged grid and one card, nothing scrolling
+   (dash/CodexGrid.jsx); `?cxgrid=0` today's tabs and MonsterCodex.jsx, below */
+const EncyclopediaFormer = ({ getS }) => (sw('cxgrid') ? <EncyclopediaWas getS={getS} /> : <CodexGrid getS={getS} />);
 export { EncyclopediaChoice as EncyclopediaPanel };
 
 /* today's Codex (`?ui2=0`) */

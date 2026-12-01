@@ -1241,6 +1241,24 @@ Screens: dash-encyclopedia, dash-codex-monster, dash-codex-loot, dash-codex-item
 
 Sources: CLAUDE.md, docs/specs/monster-codex.md
 
+## The zero-scroll Codex (v2.3.6938, card OG part 18)
+Screens: dash-codex-grid-folk, dash-codex-grid-gather, dash-codex-grid-item
+
+**What it is for:** the Codex under the former look (the default; `?cxgrid=0` keeps the page in the section above), re-laid as the owner's wireframe of 2026-12-01 ("BroTown v9.5 (Zero-Scroll Codex: Monsters, Loot Tables & NPCs)"; the owner: *"Modify the structures of quest and codex to be like this wireframe mockup."*), in the dashboard's frame and height as they were. Its own words: "STRICT ZERO-SCROLL CODEX (Monsters | NPCs | Gather | Items)", "LEFT PANEL: Zero-Scroll 2x3 Paged Icon Grid + Compact Pager", "RIGHT PANEL: Zero-Scroll Structured Detail Card".
+
+**Decisions, and why:**
+- **Four folder tabs: Monsters, Townsfolk, Gather, Items.** "Townsfolk" is the game's word for the wireframe's NPCs.
+- **Six tiles a page, two by three, and the pager "‹ 1 / N ›"; spare slots dashed** (src/game/codexGrid.js). A card's section shows four chips two by two, with its own small pager past four; one or two chips take the whole width, so a name is not cut beside an empty half. Nothing scrolls upright at 390 x 844 (mp-codexgrid measures it). Sideways the band is short: the Codex keeps its least height and scrolls inside the panel, as the old Codex did there.
+- **Only what the page holds** (src/game/codexBook.js, dash/codexFolk.js). A monster: its tile your kills ("×3", "???" not met), its card "Lv 1–40 · land · type", its element and status, Kills, its LOOT TABLE from the one drop table (the chances the worker's, held by the mirror audit). A gathering: each grown tier, "Lv N" the level it asks, XP the base a harvest starts from, its YIELD. An item: its kind and line, DROPPED BY / SOURCE turned round from the monsters' tables and the gatherings. A townsperson: the dialogue portrait, a green dot for a quest giver, "role · building", their first line, SERVICES (Diego's shop, the building a keeper opens), Quests (opens the Quests tab).
+- **Left out, and asked of the owner** (census: docs/plan/census/OG-codexv95.md): a monster's HP, ATK, DEF, XP and weakness (none is held on the page; no monster has its own health or damage number, and the game has no weaknesses), a gathering's respawn and bonus drops, an item's rarity word and sell price, and the Map button on every card (the world map's road follows only a tracked quest).
+- **Cross-links:** a loot chip opens its item on Items, a source opens its monster or gathering, "‹ Back" in the card's header returns (up to eight steps).
+- **Today's whole monster page stays one tap away:** More › on a met monster's card opens it (what it does, its fight, where it lives, its story; its stage loads on Info and is freed on leaving, as before); its "‹ All" comes back to the grid.
+- **Pictures:** a monster's is the pet sheet's twin the loading screen fetched (nothing loads); an item's and a harvest's the bag's own small icon; a townsperson's the dialogue window's 96 px head.
+
+**Please don't suggest:** a list that scrolls upright, or numbers the page does not hold (they wait on the owner's answer and a worker change).
+
+Sources: docs/design/owner-2026-12-01-quests-codex/WIREFRAME-v9.5.html, docs/plan/census/OG-codexv95.md
+
 ## The bag and item cards
 Screens: dash-bag, item-card
 
