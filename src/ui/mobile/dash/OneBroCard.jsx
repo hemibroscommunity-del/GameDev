@@ -25,6 +25,17 @@
  * stats, by the chips' own road (pointsBack).  No sheet yet, the cap off, or
  * no weapon of that style: the row is not drawn.  The "<name> Lv N" line gives
  * way to it upright (the HUD and the name plate carry the name).
+ * v2.3.6935 (card OG part 15), the owner: "Make tapping on ATK and DEF instead
+ * highlight the items and points contributing to that stat instead of taking
+ * to points allocation screen. Change 3 primary combat stats to icons within
+ * bro preview."  The three are picture badges ON the bro's preview
+ * (dash/StatBadges.jsx: ELO top left, ATK bottom left, DEF bottom right), and
+ * the "<name> Lv N" line is back over him (the rows' room freed).  A tap on
+ * ATK or DEF lights what feeds it (src/game/statTap.js): the Equipped pieces
+ * (GearTab's cells) and, in the chips' place, the points (a tap there opens
+ * Points at its lane); a second tap, a tap anywhere else, a tab or a page puts
+ * it out.  The unspent-points dots stay on the Sword, Bow and Staff chips.
+ * Sideways the preview is a sliver: the three stand in a row beside it.
  * A page's back arrow wears data-esc.  No new art: every picture is one the
  * Bro and Life Skills pages already show.  Inline styles, as the Gear tab. */
 import React from 'react';
@@ -43,8 +54,9 @@ import { SAY } from '@/data/say/oneBro.js';
 import { SAY as CARD } from '@/data/say/broCard.js';
 import { say } from '@/game/say.js';
 import { sheetOwn, sheetLive, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: ELO, ATK and DEF (card OG part 13) */
-import { ownRow, sheetNum, eloFrac, STYLE_LANE, SHARED_LANE_KEY } from '@/game/sheetDraw.js';
-import { SAY as SHEET } from '@/data/say/sheetDraw.js';
+import { ownRow } from '@/game/sheetDraw.js';
+import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
+import { StatBadges, LitPoints } from './StatBadges.jsx';
 
 const FONT = 11;            /* the owner's floor for anything in the card */
 const TAB_H = 20;           /* the folder tabs */
@@ -102,46 +114,24 @@ function useOwnSheet(S) {
   return { sheet: sheetOwn(), live };
 }
 
-/* ── v2.3.6933 (card OG part 13): ELO, ATK and DEF ──
-   The attack disc's ember (game.css .bt-skin[data-tone="ember"], its face #9A643B) and the Info blue (Lantern
-   Slate's #5D93D2): warm for what you deal, cool for what you take. */
-const ATK_EDGE = '#9A643B', ATK_FILL = 'rgba(154, 100, 59, 0.38)', ATK_INK = '#F0B47A';
-const DEF_EDGE = '#5D93D2', DEF_FILL = 'rgba(93, 147, 210, 0.24)', DEF_INK = '#9CC2EE';
-function EloLine({ row, h, bare }) {
-  return (
-    <div data-sheet-elo={row.elo} data-sheet-style={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })}
-      style={{ flex: 'none', height: h, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-      <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, letterSpacing: '.03em' }}>{say(SHEET, 'sheetDraw.elo')}</span>
-      {bare ? null : (
-        <span aria-hidden="true" style={{ flex: 1, minWidth: 8, height: 4, borderRadius: 4, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
-          <span style={{ display: 'block', height: '100%', width: (eloFrac(row.elo) * 100).toFixed(1) + '%', background: COL.accent }} />
-        </span>
-      )}
-      <b style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(row.elo)}</b>
-    </div>
-  );
-}
-function AtkDef({ row, h, dot }) {
-  const one = (kind, n, edge, fill, ink, go) => (
-    <button key={kind} type="button" data-sheet-atk={kind === 'atk' ? n : undefined} data-sheet-def={kind === 'def' ? n : undefined}
-      aria-label={say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) })}
-      onClick={stop(go)}
-      style={{
-        ...btn, position: 'relative', flex: 1, height: h, padding: '0 3px', borderRadius: 7,
-        border: `1px solid ${edge}`, background: fill, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
-        fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden',
-      }}>
-      <span style={{ color: ink, letterSpacing: '.03em' }}>{say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def')}</span>
-      <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(n)}</span>
-      {kind === 'atk' && dot ? <span data-onebro-dot="atk" aria-hidden="true" style={{ position: 'absolute', top: 1, right: 1, width: 6, height: 6, borderRadius: 6, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
-    </button>
-  );
-  return (
-    <div data-sheet-row="" style={{ flex: 'none', display: 'flex', gap: 3, height: h, minWidth: 0 }}>
-      {one('atk', row.atk, ATK_EDGE, ATK_FILL, ATK_INK, () => openPoints(STYLE_LANE[row.style]))}
-      {one('def', row.def, DEF_EDGE, DEF_FILL, DEF_INK, () => openPoints(SHARED_LANE_KEY))}
-    </div>
-  );
+/* v2.3.6935 (card OG part 15): the lit badge, kept by the store (a change, never a clock); put out when the card
+   leaves, a tab or a page changes, or a finger lands anywhere but a badge or the lit points */
+function useStatTap(st) {
+  const [lit, setLit] = React.useState(statTapBus.state);
+  React.useEffect(() => statTapBus.subscribe(setLit), []);
+  React.useEffect(() => () => { statTapBus.go({ clear: true }); }, []);
+  React.useEffect(() => { statTapBus.go({ clear: true }); }, [st.tab, st.page]);
+  React.useEffect(() => {
+    if (!lit) return undefined;
+    const away = (e) => {
+      const t = e && e.target;
+      if (t && t.closest && (t.closest('[data-stat-badge]') || t.closest('[data-stat-points]'))) return;
+      statTapBus.go({ clear: true });
+    };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, [lit]);
+  return lit;
 }
 
 /* ── the folder tabs on the card's top edge ── */
@@ -429,8 +419,10 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
   const st = useOneBro();
   const own = useOwnSheet(S);   /* S: the game's state, handed in (the cap), never read from the window */
   const row = ownRow(own.sheet, R && R.activeSlot, own.live);   /* v2.3.6933: null: no row drawn */
-  let heldDot = false;
-  if (row) { try { const c = chipStates(R).find((x) => x.cat === row.cat); heldDot = !!(c && c.k && c.k.unspent > 0); } catch (e) { heldDot = false; } }
+  const lit = useStatTap(st);   /* v2.3.6935: null, or { kind, cat } */
+  const feeds = lit && row ? statFeeds(R, lit.kind, lit.cat) : null;
+  const tapStat = (kind) => statTapBus.go({ tap: kind, cat: row ? row.cat : 'sword' });
+  const openLit = (lane) => { statTapBus.go({ clear: true }); openPoints(lane); };
   /* a life skill's new level is looked at when the Skills tab opens: read the dots first, then mark them seen
      (the Life Skills page's own order, v2.3.3522) */
   const [fresh, setFresh] = React.useState([]);
@@ -447,32 +439,27 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
   else if (st.page && st.page.kind === 'life') body = <LifePage R={R} skill={st.page.key} short={short} />;
   else if (st.tab === 'skills') body = <SkillsGrid R={R} fresh={fresh} w={cw} h={bodyH} />;
   else if (short) {
+    /* v2.3.6935: sideways the preview is a sliver, so the three badges stand in a row beside it, over the chips */
     const fw = Math.max(28, Math.round(bodyH * 0.52) + 4);
+    const chipH = Math.max(26, Math.min(32, bodyH - 18));
     body = (
       <div style={{ display: 'flex', gap: 6, height: '100%', alignItems: 'stretch' }}>
         {figure(fw, bodyH)}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
-          {row ? (
-            /* v2.3.6933: sideways, ELO and ATK | DEF share the name line's one row */
-            <div data-sheet-short="" style={{ flex: 'none', display: 'flex', gap: 4, alignItems: 'center', minWidth: 0 }}>
-              {/* the short row is narrow: "ELO n" without its line, ATK | DEF the rest */}
-              <div style={{ flex: 'none', minWidth: 0 }}><EloLine row={row} h={18} bare /></div>
-              <div style={{ flex: 1, minWidth: 0 }}><AtkDef row={row} h={18} dot={heldDot} /></div>
-            </div>
-          ) : nameLine(false)}
-          <Chips R={R} h={Math.max(26, Math.min(32, bodyH - 18))} compact />
+          {row ? <StatBadges row={row} inline onTap={tapStat} lit={feeds ? lit.kind : null} /> : nameLine(false)}
+          {feeds ? <LitPoints feeds={feeds} h={chipH} onOpen={openLit} /> : <Chips R={R} h={chipH} compact />}
         </div>
       </div>
     );
   } else {
-    /* v2.3.6933: with the sheet, the prototype's order: ELO, ATK | DEF, the bro, the chips (the name line gives way) */
-    const eloH = 14, adH = 20, chipH = 34;
-    const top = row ? eloH + adH + 3 : 16;
+    /* v2.3.6935: the name line, the bro with ELO, ATK and DEF on him, the chips (the lit points in their place) */
+    const chipH = 34;
+    const fh = Math.max(24, bodyH - 16 - chipH - 6);
     body = (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {row ? <><EloLine row={row} h={eloH} /><AtkDef row={row} h={adH} dot={heldDot} /></> : nameLine(true)}
-        {figure(cw, Math.max(24, bodyH - top - chipH - 6))}
-        <Chips R={R} h={chipH} />
+        {nameLine(true)}
+        <StatBadges row={row} figure={figure(cw, fh)} bw={cw} bh={fh} onTap={tapStat} lit={feeds ? lit.kind : null} />
+        {feeds ? <LitPoints feeds={feeds} h={chipH} onOpen={openLit} /> : <Chips R={R} h={chipH} />}
       </div>
     );
   }

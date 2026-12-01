@@ -31,7 +31,8 @@ import { OneBroCard, PetBar } from './OneBroCard.jsx';   /* v2.3.6924: the one B
 import { oneBroLive } from '@/game/oneBro.js';
 import { DashInspect } from './DashInspect.jsx';   /* v2.3.6926: another player's panels in this tab's place (card OG part 5) */
 import { dashInspectBus } from '@/game/dashInspect.js';
-import { wornMarks, wornLook } from '@/game/wornLook.js';   /* v2.3.6929: green for worn (card OG part 8) */
+import { wornMarks } from '@/game/wornLook.js';   /* v2.3.6929: green for worn (card OG part 8); v2.3.6935: the green ground only (card OG part 15) */
+import { statTapBus, statFeeds, cellLight } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
 /* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
 const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
 
@@ -382,6 +383,19 @@ const FitName = ({ name, quality, size, lines }) => {
    `cellContent > getEquipContribs` in them.  As a component each cell is a
    piece of its own.  The cell is drawn exactly as before (the same body; its
    key moved to the element that names it). */
+/* v2.3.6935 (card OG part 15): the lit look -- a gold ring and glow outside the slot, its share a small tag along
+   the slot's foot; the store read by each cell (nine listeners; a change, never a clock) */
+const STAT_LIT_RING = '0 0 0 2px #FFD66B, 0 0 10px 2px rgba(255, 214, 107, 0.8)';
+const STAT_SHARE_TAG = {
+  position: 'absolute', left: '50%', bottom: -2, transform: 'translateX(-50%)', zIndex: 1, padding: '0 3px', borderRadius: 5,
+  background: 'rgba(12, 16, 20, 0.88)', border: '1px solid #FFD66B', color: '#FFE7A3', fontSize: FONT_MIN, fontWeight: 900,
+  lineHeight: '12px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', pointerEvents: 'none',
+};
+function useStatTap() {
+  const [st, setSt] = React.useState(statTapBus.state);
+  React.useEffect(() => statTapBus.subscribe(setSt), []);
+  return st;
+}
 const EQ_TILE = ['sword', 'bow', 'staff', 'chest', 'legs', 'cape', 'shield', 'amulet', 'gem'];
 const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
   const ct = cellContent(R, c.id, slots);
@@ -394,12 +408,20 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
      still show) */
   /* v2.3.6929 (card OG part 8), the owner: "a green border around each equipped item or a green background for
      equipped items ... Probably green outline but I'd need to see both": a slot that holds an item is green
-     (src/game/wornLook.js; `?wornlook=line` the outline, the default, `?wornlook=fill` the ground); an empty
-     slot stays plain.  The hand's gold ring stays innermost and its glow outside; the grade's colour (the rare
-     blue, the elite orange) is kept, a ring inside the green line (or the border, in the fill look). */
+     (src/game/wornLook.js); an empty slot stays plain.  v2.3.6935 (card OG part 15), the owner: "I like green
+     background better": the green ground behind the item, the one look; the hand's gold ring and glow and the
+     grade's border (the rare blue, the elite orange) as they always were. */
   const tile0 = (!filled || (c.id === 'gem' && !(ct.els && ct.els.length))) && EQ_TILE.includes(c.id);
-  const wm = wornMarks({ worn: filled && !tile0, held: gold, grade: edge.w > 1 && edge.c !== 'transparent' ? edge.c : null });
-  const ring = [gold ? `inset 0 0 0 2px ${COL.focus}` : null, ...wm.insets, gold && !blue ? '0 0 9px rgba(234, 198, 117, 0.55)' : null, blue ? GEAR_SEL_RING : null].filter(Boolean).join(', ');
+  const wm = wornMarks({ worn: filled && !tile0 });
+  /* v2.3.6935 (card OG part 15), the owner: "Make tapping on ATK and DEF instead highlight the items and points
+     contributing to that stat": while a badge on Bro's Info is lit, a piece that feeds it wears a gold ring and
+     glow OUTSIDE the slot (apart from the green ground and the hand's inner gold) and its own stat under it (a
+     weapon's damage, an armour's cut: the cell's first row); every other slot dims.  src/game/statTap.js says
+     which feed which, from the worker's own sheet. */
+  const tap = useStatTap();
+  const light = tap ? cellLight(tap, statFeeds(R, tap.kind, tap.cat), c.id) : null;
+  const share = light === 'lit' && ct.rows && ct.rows[0] ? String(ct.rows[0].v) : '';
+  const ring = [gold ? `inset 0 0 0 2px ${COL.focus}` : null, ...wm.insets, gold && !blue && !light ? '0 0 9px rgba(234, 198, 117, 0.55)' : null, blue ? GEAR_SEL_RING : null, light === 'lit' ? STAT_LIT_RING : null].filter(Boolean).join(', ');
   /* v2.3.4151, the owner: "remove the points badges and thin xp lines from
      those" -- a weapon cell is its picture (and the hand's gold) only; the
      level and the XP live on the Bro page's skill tiles (v2.3.4191) */
@@ -414,7 +436,7 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
   return (
     <div data-eqslot={c.id} data-gear-cell={c.id}
       data-gear-sel={blue ? '1' : undefined} data-gear-active={gold ? '1' : undefined}
-      data-gear-filled={filled ? '1' : '0'} data-gear-worn={wm.border || wm.background ? wornLook() : undefined}
+      data-gear-filled={filled ? '1' : '0'} data-gear-worn={wm.background ? 'fill' : undefined} data-stat-light={light || undefined}
       className={edge.cls || undefined}
       role="button" aria-pressed={blue} aria-label={c.label + (filled ? ': ' + ct.name : ', empty')}
       title={c.label + (filled ? ' — ' + ct.name : '')}
@@ -422,10 +444,11 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
       style={{
         width: t, height: t, boxSizing: 'border-box', position: 'relative', flex: 'none',
         background: tile ? 'transparent' : wm.background || (filled ? COL.slot : COL.wellSoft),
-        border: tile ? 'none' : wm.border ? `2px solid ${wm.border}` : `${filled ? edge.w : 1}px solid ${gold ? COL.accent : filled ? edge.c : COL.border}`, borderRadius: tile ? 0 : 8,
-        boxShadow: ring || undefined,
+        border: tile ? 'none' : `${filled ? edge.w : 1}px solid ${gold ? COL.accent : filled ? edge.c : COL.border}`, borderRadius: tile ? 0 : 8,
+        boxShadow: ring || undefined, opacity: light === 'dim' ? 0.32 : undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'manipulation',
       }}>
+      {share ? <span data-stat-share={c.id} aria-hidden="true" style={STAT_SHARE_TAG}>{share}</span> : null}
       {tile ? (
         <img src={tile} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
       ) : c.id === 'gem' ? (
