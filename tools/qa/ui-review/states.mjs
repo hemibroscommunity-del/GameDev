@@ -973,15 +973,15 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6924 (card OG part 3): ONE BRO TAB under the former look -- Info (the bro, three chips) and Skills (the ten) */
-  ...[['one-bro', 'info', 'The one Bro tab: Info', 'Gear and Bro as ONE tab, "Bro" (the owner, 2026-12-01: "I really like the system prototyped here where "bro" is consolidated into one menu"): the row Close, Bro, Quests, Ranks, Codex, More; the bag at the left, Equipped at the right with a Pet bar under the nine, and the middle card on Info: the bro wearing his gear, his name and Lv, and beneath him three chips, Sword, Bow and Staff, each Lv N and a thin XP bar. Over the bro (v2.3.6933, card OG part 13), once the worker sends your sheet: ELO, a slim line with its number, then ATK and DEF side by side, all three of the weapon in your hand (a tap on ATK opens Points at its lane, on DEF the shared stats); his name line gives way to them. ?onebro=0 the two tabs.'],
+  ...[['one-bro', 'info', 'The one Bro tab: Info', 'Gear and Bro as ONE tab, "Bro" (the owner, 2026-12-01: "I really like the system prototyped here where "bro" is consolidated into one menu"): the row Close, Bro, Quests, Ranks, Codex, More; the bag at the left, Equipped at the right with a Pet bar under the nine, and the middle card on Info: the bro wearing his gear, his name and Lv, and beneath him three chips, Sword, Bow and Staff, each Lv N and a thin XP bar. On the bro (v2.3.6935, card OG part 15), once the worker sends your sheet: ELO (the Ranks trophy) top left, ATK (a blade) bottom left, DEF (a shield) bottom right, each its picture and number, all three of the weapon in your hand; his name and Lv over him. ?onebro=0 the two tabs.'],
     ['one-bro-skills', 'skills', 'The one Bro tab: Skills', 'The middle card\'s Skills folder tab: the ten life skills as picture tiles (v2.3.6928: the bag\'s frame, the skill\'s own picture filling the square, its level the count badge, a thin XP bar along the bottom, no word; as many across as fits them largest, three upright, five in two rows sideways); a tap opens that skill\'s page in the card, a back arrow out.'],
-    /* v2.3.6929 (card OG part 8): the two worn looks, for the owner to choose ("I'd need to see both") */
-    ['one-bro-worn-line', 'info', 'The one Bro tab: worn slots outlined', 'The owner, 2026-12-01: the bag\'s next row peeks under the third, cut off and shaded (no empty strip); the nine Equipped slots centred between the title and the Pet bar; every slot that holds an item outlined in the game\'s green, the hand\'s gold ring inside it, a piece\'s grade colour a thin ring inside the green; empty slots plain. ?wornlook=line, the default.', 'line'],
-    ['one-bro-worn-fill', 'info', 'The one Bro tab: worn slots filled green', 'As the outlined look, but every slot that holds an item has a green ground behind the item instead (its grade border and the hand\'s gold as before). ?wornlook=fill.', 'fill']].map(([id, tab, title, about, worn]) => ({
+    /* v2.3.6929 (card OG part 8): green for worn; v2.3.6935 (card OG part 15): the owner chose the green ground,
+       the one look (`?wornlook` gone), and a tap on ATK lights what feeds it */
+    ['one-bro-worn', 'info', 'The one Bro tab: worn slots filled green', 'The owner, 2026-12-01: the bag\'s next row peeks under the third, cut off and shaded (no empty strip); the nine Equipped slots centred between the title and the Pet bar; every slot that holds an item has the game\'s green behind the item ("I like green background better"), its grade border and the hand\'s gold as before; empty slots plain.'],
+    ['one-bro-lit', 'info', 'The one Bro tab: ATK lit', 'A tap on the ATK badge on the bro (v2.3.6935, card OG part 15: "highlight the items and points contributing to that stat instead of taking to points allocation screen"): the weapon in hand wears a gold ring and glow outside its green, its damage on a small tag under it, every other slot dimmed; the three chips under the bro give way to the lit points (each spent point that adds to ATK, its picture and +n; a tap opens Points at that lane). A second tap or a tap anywhere else puts it out.', 'atk']].map(([id, tab, title, about, lit]) => ({
     id, group: 'Dashboard', title, about,
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      if (worn) u.searchParams.set('wornlook', worn); else u.searchParams.delete('wornlook');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
@@ -989,11 +989,16 @@ export const STATES = [
       await evalIn(P, (t) => { const b = document.querySelector('[data-onebro-tab="' + t + '"]'); if (b) b.click(); }, tab);
       await wait(P, 600);
       if (!(await has(P, '[data-onebro-card="' + tab + '"]'))) return 'the one Bro tab is not on ' + tab;
+      if (lit) {
+        await evalIn(P, (k) => { const b = document.querySelector('[data-stat-badge="' + k + '"]'); if (b) b.click(); }, lit);
+        await wait(P, 600);
+        if (!(await has(P, '[data-stat-points="' + lit + '"]'))) return 'nothing lit (no sheet yet?)';
+      }
     },
     after: async ({ P }) => {
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-tab="info"]'); if (b) b.click(); }).catch(() => {});
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1'); u.searchParams.delete('wornlook');
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } })),

@@ -1,0 +1,142 @@
+/* ═══ v2.3.6935: ELO, ATK AND DEF AS PICTURE BADGES INSIDE THE BRO'S PREVIEW (card OG part 15) ═══
+ *
+ * The owner, 2026-12-01: "Change 3 primary combat stats to icons within bro
+ * preview."  So the text rows over the bro (v2.3.6933) become three small
+ * badges set ON the preview, a trading card's corners: ELO top left (the
+ * Ranks trophy, the bottom bar's own picture), ATK bottom left (the hero
+ * sheet's blade), DEF bottom right (the Defense shield) -- the bro stands
+ * between them, readable.  Each badge is its picture and its number on a dark
+ * glass chip edged in its colour (ELO the lantern gold, ATK the attack disc's
+ * ember, DEF the Info blue: the colours v2.3.6933 gave them).  No new art.
+ *
+ * On your own Info, ATK and DEF are buttons: a tap lights what feeds it
+ * (src/game/statTap.js), a second tap puts it out.  A player you inspect gets
+ * the same three, read-only, with their best style's weapon picture by ELO.
+ * The lit row of points (LitPoints) stands where the three weapon chips stood
+ * under the bro while a badge is lit.  Inline styles, as the Gear tab. */
+import React from 'react';
+import { COL } from './common.js';
+import { HERO_PILL_ICON } from '../sheet/heroStatPills.js';
+import { PROG3_ATK_META, PROG3_BODY_META } from '../../../data/prog3.js';
+import { sheetNum } from '@/game/sheetDraw.js';
+import { feedPointsTotal } from '@/game/statTap.js';
+import { SAY as SHEET } from '@/data/say/sheetDraw.js';
+import { say } from '@/game/say.js';
+
+const FONT = 11;   /* the owner's floor for anything in the card */
+/* the pictures: already on the page (the bottom bar's Ranks trophy; the hero sheet's blade and shield) */
+export const STAT_BADGE_ICON = Object.freeze({
+  elo: '/icons/ui/panel-leaderboard.webp?v=2.3.1224',
+  atk: HERO_PILL_ICON.damage,
+  def: HERO_PILL_ICON.def,
+});
+const TONE = Object.freeze({
+  elo: COL.accent,
+  atk: '#C98551',   /* the attack disc's ember (#9A643B), lifted to read on glass */
+  def: '#5D93D2',   /* Lantern Slate's Info blue */
+});
+const LIT = '#FFD66B';
+const PLACE = Object.freeze({
+  elo: { top: 2, left: 2 },
+  atk: { bottom: 2, left: 2 },
+  def: { bottom: 2, right: 2 },
+});
+const BADGE_H = 20;
+
+function Badge({ kind, n, onTap, lit, aria, extra, inline }) {
+  const tone = TONE[kind];
+  const style = {
+    ...(inline ? { position: 'relative', flex: '0 1 auto', minWidth: 0, overflow: 'hidden' } : { position: 'absolute', ...PLACE[kind], zIndex: 2 }), height: BADGE_H, boxSizing: 'border-box', padding: '0 4px 0 2px',
+    display: 'flex', alignItems: 'center', gap: 2, borderRadius: 7, margin: 0,
+    background: 'rgba(10, 14, 18, 0.74)', border: `${lit ? 2 : 1}px solid ${lit ? LIT : tone}`,
+    boxShadow: lit ? `0 0 8px 1px rgba(255, 214, 107, 0.75)` : '0 1px 2px rgba(0, 0, 0, 0.6)',
+    color: COL.text, fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+    touchAction: 'manipulation',
+  };
+  const body = (
+    <>
+      <img src={STAT_BADGE_ICON[kind]} alt="" draggable={false} style={{ flex: 'none', width: 15, height: 15, objectFit: 'contain', pointerEvents: 'none' }} />
+      {extra}
+      <span>{sheetNum(n)}</span>
+    </>
+  );
+  const data = { 'data-stat-badge': kind, 'data-n': n, 'data-lit': lit ? '1' : undefined };
+  if (!onTap) return <span {...data} role="img" aria-label={aria} style={style}>{body}</span>;
+  return (
+    <button type="button" {...data} aria-pressed={!!lit} aria-label={aria}
+      onClick={(e) => { e.stopPropagation(); onTap(kind); }}
+      style={{ ...style, cursor: 'pointer', font: 'inherit', fontSize: FONT, fontWeight: 900, color: COL.text }}>
+      {body}
+    </button>
+  );
+}
+
+/**
+ * The bro's preview with the three badges on it.
+ *   row      sheetDraw's row ({ style, cat, elo, atk, def }); null: the preview alone
+ *   figure   the preview (an element exactly bw x bh)
+ *   onTap    (kind) => ... for ATK and DEF (your own); none: read-only (a player you inspect)
+ *   lit      'atk' | 'def' | null
+ *   styleIcon  a small picture by ELO (the weapon of a peer's best style), or none
+ *   weapon     that weapon's word (spoken)
+ */
+export function StatBadges({ row, figure, bw, bh, onTap, lit, styleIcon, weapon, inline }) {
+  if (!row) return figure || null;
+  const extra = styleIcon ? <img src={styleIcon} alt="" draggable={false} style={{ flex: 'none', width: 13, height: 13, objectFit: 'contain', pointerEvents: 'none' }} /> : null;
+  const aria = (kind, n) => (onTap ? say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) })
+    : say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def') + ' ' + sheetNum(n));
+  const three = [
+    <Badge key="elo" kind="elo" n={row.elo} extra={extra} inline={inline}
+      aria={weapon ? say(SHEET, 'sheetDraw.peerAria', { weapon, elo: sheetNum(row.elo), atk: sheetNum(row.atk), def: sheetNum(row.def) }) : say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />,
+    <Badge key="atk" kind="atk" n={row.atk} onTap={onTap} lit={lit === 'atk'} inline={inline} aria={aria('atk', row.atk)} />,
+    <Badge key="def" kind="def" n={row.def} onTap={onTap} lit={lit === 'def'} inline={inline} aria={aria('def', row.def)} />,
+  ];
+  /* sideways the preview is a sliver beside the chips: the three stand in a row beside it instead (inline) */
+  if (inline) return <div data-stat-badges={row.style} data-inline="1" style={{ flex: 'none', display: 'flex', gap: 3, minWidth: 0, height: BADGE_H }}>{three}</div>;
+  return (
+    <div data-stat-badges={row.style} style={{ position: 'relative', flex: 'none', width: bw, height: bh }}>
+      {figure}
+      {three}
+    </div>
+  );
+}
+
+/* a point's picture and word: the Points window's own rows (prog3.js PROG3_ATK_META / PROG3_BODY_META) */
+const META = (() => {
+  const m = Object.create(null);
+  for (const r of [].concat(PROG3_ATK_META, PROG3_BODY_META)) if (r && r.key && !m[r.key]) m[r.key] = r;
+  return m;
+})();
+
+/**
+ * While ATK or DEF is lit, in the three chips' place: each spent point that feeds it, its picture and "+n",
+ * lit gold; a tap opens Points at its lane (the weapon's for ATK, the shared for DEF) -- the way to Points the
+ * badges no longer are.
+ *   feeds   statFeeds(...)   h  the chips' height   onOpen  (lane) => ...
+ */
+export function LitPoints({ feeds, h, onOpen }) {
+  const stat = say(SHEET, feeds.kind === 'def' ? 'sheetDraw.def' : 'sheetDraw.atk');
+  const total = feedPointsTotal(feeds);
+  const list = feeds.points.map((p) => ((META[p.stat] && META[p.stat].label) || p.stat) + ' ' + p.n).join(', ');
+  return (
+    <button type="button" data-stat-points={feeds.kind} data-n={total} data-lane={feeds.lane}
+      aria-label={total ? say(SHEET, 'sheetDraw.litPts', { stat, list }) : say(SHEET, 'sheetDraw.litNone', { stat })}
+      onClick={(e) => { e.stopPropagation(); onOpen(feeds.lane); }}
+      style={{
+        flex: 'none', height: h, width: '100%', boxSizing: 'border-box', margin: 0, padding: '1px 4px', borderRadius: 7, cursor: 'pointer',
+        border: `2px solid ${LIT}`, background: 'rgba(255, 214, 107, 0.12)', boxShadow: '0 0 8px 1px rgba(255, 214, 107, 0.55)',
+        display: 'flex', alignItems: 'center', gap: 3, color: COL.text, font: 'inherit', fontSize: FONT, fontWeight: 900, lineHeight: 1,
+        touchAction: 'manipulation', overflow: 'hidden',
+      }}>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '1px 5px', overflow: 'hidden', maxHeight: '100%' }}>
+        {total ? feeds.points.map((p) => (
+          <span key={p.stat} data-stat-point={p.stat} data-n={p.n} style={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: '#FFE7A3' }}>
+            {META[p.stat] && META[p.stat].iconSrc ? <img src={META[p.stat].iconSrc} alt="" draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', pointerEvents: 'none' }} /> : null}
+            {'+' + p.n}
+          </span>
+        )) : <span style={{ color: COL.muted, fontWeight: 800 }}>{say(SHEET, 'sheetDraw.noPts')}</span>}
+      </span>
+      <span aria-hidden="true" style={{ flex: 'none', color: LIT }}>{'›'}</span>
+    </button>
+  );
+}

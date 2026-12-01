@@ -6,15 +6,17 @@
  * inspected player's (DashInspect) wear them.  Fails:
  *   W1  the green not the game's own "positive" (src/styles/game.css
  *       --ui-positive), or the fill not that same green;
- *   W2  the switch: anything but `fill` is the default outline;
- *   W3  an empty slot marked (it stays plain), or a worn one unmarked in
- *       either look; the grade's colour or the hand's place lost in the line;
+ *   W2  (v2.3.6935, card OG part 15: the owner, "I like green background
+ *       better") the `?wornlook` switch back, or the outline;
+ *   W3  an empty slot marked (it stays plain), or a worn one without the
+ *       green ground;
  *   W4  a cell that does not ask: GearTab.jsx's GearCellView or
  *       DashInspect.jsx's known cell not calling wornMarks.
  * Run: node tools/guards/worn-look.test.mjs */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WORN_GREEN, WORN_FILL, wornLookOf, wornMarks } from '../../src/game/wornLook.js';
+import * as WL from '../../src/game/wornLook.js';
+import { WORN_GREEN, WORN_FILL, wornMarks } from '../../src/game/wornLook.js';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -30,25 +32,19 @@ ok('W1 the green is game.css --ui-positive, the fill the same green', () => {
   assert.ok(WORN_FILL.startsWith(`rgba(${rgb}, `), WORN_FILL + ' is not ' + WORN_GREEN);
 });
 
-ok('W2 only "fill" is the fill; anything else the default line', () => {
-  assert.equal(wornLookOf('fill'), 'fill');
-  assert.equal(wornLookOf(' FILL '), 'fill');
-  for (const v of [null, undefined, '', 'line', '0', '1', 'green', '__proto__']) assert.equal(wornLookOf(v), 'line');
+ok('W2 one look, no switch: the green ground only', () => {
+  assert.equal(WL.wornLook, undefined, 'the ?wornlook reader is gone');
+  assert.equal(WL.wornLookOf, undefined);
+  assert.doesNotMatch(read('src/game/switches.js'), /'wornlook'/, 'the switch is gone from the page\'s list');
+  assert.doesNotMatch(read('tools/guards/lib/switches.mjs'), /'\?wornlook'/, 'and from the switch table');
 });
 
-ok('W3 empty plain; worn green in both looks; grade and hand kept', () => {
-  for (const look of ['line', 'fill']) {
-    const e = wornMarks({ worn: false, look });
-    assert.equal(e.border, null); assert.equal(e.background, null); assert.equal(e.insets.length, 0);
+ok('W3 empty plain; worn on the green ground, its own border kept', () => {
+  const e = wornMarks({ worn: false });
+  assert.equal(e.border, null); assert.equal(e.background, null); assert.equal(e.insets.length, 0);
+  for (const m of [wornMarks({ worn: true }), wornMarks({ worn: true, held: true, grade: '#5B99DE' })]) {
+    assert.equal(m.background, WORN_FILL); assert.equal(m.border, null); assert.equal(m.insets.length, 0);
   }
-  const l = wornMarks({ worn: true, look: 'line' });
-  assert.equal(l.border, WORN_GREEN); assert.equal(l.background, null);
-  const f = wornMarks({ worn: true, look: 'fill' });
-  assert.equal(f.background, WORN_FILL); assert.equal(f.border, null);
-  const g = wornMarks({ worn: true, look: 'line', grade: '#5B99DE' });
-  assert.deepEqual(g.insets, ['inset 0 0 0 2px #5B99DE']);
-  const gh = wornMarks({ worn: true, look: 'line', grade: '#5B99DE', held: true });
-  assert.deepEqual(gh.insets, ['inset 0 0 0 4px #5B99DE'], 'the grade ring sits inside the hand\'s 2 px gold');
 });
 
 ok('W4 both grids ask wornMarks', () => {
@@ -56,7 +52,6 @@ ok('W4 both grids ask wornMarks', () => {
   const cell = gear.slice(gear.indexOf('const GearCellView'), gear.indexOf('const GearTabChoice'));
   assert.match(cell, /wornMarks\(\{ worn: filled && !tile0/);
   assert.match(cell, /wm\.background \|\|/);
-  assert.match(cell, /wm\.border \?/);
   const insp = read('src/ui/mobile/dash/DashInspect.jsx');
   assert.match(insp, /wornMarks\(\{ worn: true \}\)/);
 });

@@ -764,7 +764,6 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?v17wide` | page | switch | v2.3.6842 | 2026-11-27 | =0 (remembered; =1 forgets) | logic |  | no | A computer's (or a tablet's) open band is the 480 px centred block again, not V17's 840 (card UI4, PR 3): the nav row, the open page and the resting columns narrower, the same entries in fewer to a row; a phone is the same either way, and the band's height, the world and the camera never change, on this device. |
 | `?wdgeterror` | page | switch | v2.3.3450 | 2026-10-18 | present | logic |  | no | The world map's thumbnail asks the chip for errors every time, as before. |
 | `?windowdoor` | page | switch | v2.3.5526 | 2026-11-17 | =0 | logic |  | no | What is open over the world is written to its old fields alone (S._uiBusy, S._npcProxLatch), as the lines before the window door; S._windows is not kept (nothing reads it to draw). |
-| `?wornlook` | page | value | v2.3.6929 |  | line or fill | logic |  | no | How a worn piece is marked green in the one Bro tab's Equipped slots (and an inspected player's): `line` a green outline round the slot (the default), `fill` a green ground behind the item; an empty slot stays plain (src/game/wornLook.js; card OG part 8, the owner of 2026-12-01: "Probably green outline but I'd need to see both"). |
 
 ## wire
 

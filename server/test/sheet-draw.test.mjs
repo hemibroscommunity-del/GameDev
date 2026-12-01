@@ -8,8 +8,9 @@
  *   2. A PEER: their best style (the one whose ELO is their power; the first on a tie); a refusal, nothing, or
  *      another player's sheet: no row;
  *   3. A NUMBER: whole with commas, short past 9,999 ("12.4K");
- *   4. THE SCREENS: the card draws the row only from ownRow (no zeros), follows subscribeSheet, ATK and DEF open
- *      Points through the card's own road (pointsBack), and no "% of" line; the inspect asks once an open;
+ *   4. THE SCREENS: the card draws the row only from ownRow (no zeros), follows subscribeSheet, ATK and DEF light
+ *      what feeds them in place (v2.3.6935, card OG part 15: no Points from a badge; the lit points open it), and no
+ *      "% of" line; the inspect asks once an open;
  *   5. THE WORD: Ranks says "ELO" for the number. */
 import { readFileSync } from 'node:fs';
 import { heldStyle, bestStyle, sheetRow, ownRow, peerRow, sheetNum, eloFrac, STYLE_CAT, STYLE_LANE } from '../../src/game/sheetDraw.js';
@@ -52,7 +53,13 @@ check('3b the ELO line fills by its scale', eloFrac(3000) === 0.5 && eloFrac(0) 
 /* 4. the screens */
 const card = src('src/ui/mobile/dash/OneBroCard.jsx');
 check('4a the card draws its row from ownRow, follows the sheet on a change', /ownRow\(/.test(card) && /subscribeSheet\(/.test(card) && !/setInterval/.test(card));
-check('4b ATK and DEF open Points by the card\'s own road', /data-sheet-atk/.test(card) && /data-sheet-def/.test(card) && /openPoints\(STYLE_LANE\[/.test(card) && /openPoints\(SHARED_LANE_KEY\)/.test(card));
+/* v2.3.6935 (card OG part 15), the owner: "Make tapping on ATK and DEF instead highlight the items and points
+   contributing to that stat instead of taking to points allocation screen" */
+const badges = src('src/ui/mobile/dash/StatBadges.jsx');
+check('4b ATK and DEF are badges that light in place; Points from the lit points only', /<StatBadges /.test(card) && /onTap=\{tapStat\}/.test(card)
+  && /statTapBus\.go\(\{ tap: kind/.test(card) && /data-stat-badge/.test(badges) && /<LitPoints /.test(card)
+  && /openLit = \(lane\) => \{ statTapBus\.go\(\{ clear: true \}\); openPoints\(lane\); \}/.test(card)
+  && (card.match(/openPoints\(/g) || []).length === 3);
 check('4c no "% of" line', !/%\s*of/i.test(card));
 const ins = src('src/ui/mobile/dash/DashInspect.jsx');
 check('4d the inspect asks once an open (an effect keyed by the player), follows the sheet', /askSheet\(/.test(ins) && /subscribeSheet\(/.test(ins) && !/setInterval/.test(ins));
