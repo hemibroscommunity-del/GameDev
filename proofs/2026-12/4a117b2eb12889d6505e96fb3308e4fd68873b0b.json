@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4a117b2eb12889d6505e96fb3308e4fd68873b0b",
+  "tree": "0d4b487f6708c98504ebd3d3eca8bb9adb96da40",
+  "committedAt": "2026-12-01T01:58:00-08:00",
+  "subject": "Merge pull request #2475 from hemibroscommunity-del/claude/og-statstap",
+  "files": 9623,
+  "bytes": 1134150866,
+  "listingSha256": "628d7e0f3ad17520d815acabd8fd1fbb7efd96ea64acd69ba38cf6e32169e99d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
