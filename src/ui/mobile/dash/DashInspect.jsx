@@ -38,11 +38,13 @@ import { drawCharacterPortrait, portraitOptsFromPeer, portraitHasSubject } from 
 import { cropWidth, cropShift } from '../sheet/CharacterView.jsx';
 import { GEAR_CELLS } from './itemCategory.js';
 import { BRO_WEAPONS } from '../sheet/broStats.js';   /* the three's words, the Bro page's */
+import { WEAPON_SKILLS } from './combatSkill.js';   /* v2.3.6935: a style's picture, by its ELO badge */
+import { StatBadges } from './StatBadges.jsx';   /* v2.3.6935: ELO, ATK and DEF as badges on the bro (card OG part 15) */
 import { SAY } from '@/data/say/dashInspect.js';
 import { say } from '@/game/say.js';
-import { wornMarks, wornLook } from '@/game/wornLook.js';   /* v2.3.6929: green for worn, as your own Equipped (card OG part 8) */
+import { wornMarks } from '@/game/wornLook.js';   /* v2.3.6929: green for worn, as your own Equipped (card OG part 8); v2.3.6935: the green ground only */
 import { askSheet, sheetPeer, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: their sheet (card OG part 13) */
-import { peerRow, peerSheetFor, sheetNum, sheetGearGrid, sheetCombat, sheetLifeWho } from '@/game/sheetDraw.js';
+import { peerRow, peerSheetFor, sheetGearGrid, sheetCombat, sheetLifeWho } from '@/game/sheetDraw.js';
 import { SAY as SHEET } from '@/data/say/sheetDraw.js';
 import { lifeTiles } from '@/game/lifeProfile.js';
 import { skillTileFit } from '@/game/oneBro.js';
@@ -137,8 +139,6 @@ const ItemCard = ({ profile, row, short }) => {
 };
 
 /* ── v2.3.6933 (card OG part 13): what their sheet draws ── */
-const ATK_EDGE = '#9A643B', ATK_FILL = 'rgba(154, 100, 59, 0.38)', ATK_INK = '#F0B47A';   /* OneBroCard's, the attack disc's ember */
-const DEF_EDGE = '#5D93D2', DEF_FILL = 'rgba(93, 147, 210, 0.24)', DEF_INK = '#9CC2EE';   /* ...and the Info blue */
 const TILE_EDGE = 'rgba(139, 150, 149, 0.55)';   /* the bag's normal item, as the one Bro tab's skill tiles */
 /* a sheet piece's picture and words, as your own Gear's cells draw them (gearCells.js, equipModel.js) */
 function sheetPieceLook(cell, p) {
@@ -173,30 +173,12 @@ const SheetItemCard = ({ cell, piece, short }) => {
     </div>
   );
 };
-/* their ELO (and which weapon it is), then ATK | DEF: read-only */
-const PeerSheetRow = ({ row, short }) => {
-  const weapon = (BRO_WEAPONS.find((x) => x.cat === row.cat) || {}).label || row.cat;
-  const box = (kind, n, edge, fill, ink) => (
-    <span key={kind} data-sheet-peer={kind} data-n={n} style={{ flex: 1, minWidth: 0, height: short ? 18 : 18, boxSizing: 'border-box', borderRadius: 7, border: `1px solid ${edge}`, background: fill,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-      <span style={{ color: ink }}>{say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def')}</span>
-      <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(n)}</span>
-    </span>
-  );
-  return (
-    <div data-sheet-peer-row={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.peerAria', { weapon, elo: sheetNum(row.elo), atk: sheetNum(row.atk), def: sheetNum(row.def) })}
-      style={{ flex: 'none', display: 'flex', flexDirection: short ? 'row' : 'column', gap: 3, minWidth: 0 }}>
-      <div data-sheet-peer="elo" data-n={row.elo} style={{ flex: short ? '1 1 0' : 'none', height: 14, display: 'flex', alignItems: 'center', justifyContent: short ? 'flex-start' : 'center', gap: 4, minWidth: 0, fontSize: FONT, fontWeight: 900, whiteSpace: 'nowrap' }}>
-        <span style={{ color: COL.accent }}>{say(SHEET, 'sheetDraw.elo')}</span>
-        <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(row.elo)}</span>
-        <span data-sheet-peer-weapon={row.cat} style={{ color: COL.muted, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' }}>{weapon}</span>
-      </div>
-      <div style={{ flex: short ? '1.4 1 0' : 'none', display: 'flex', gap: 3, minWidth: 0 }}>
-        {box('atk', row.atk, ATK_EDGE, ATK_FILL, ATK_INK)}
-        {box('def', row.def, DEF_EDGE, DEF_FILL, DEF_INK)}
-      </div>
-    </div>
-  );
+/* v2.3.6935 (card OG part 15): their ELO, ATK and DEF as your own Info's badges, on their bro, read-only; the weapon
+   of their best style its picture by ELO (and its word in the spoken label) */
+const peerStyleLook = (row) => {
+  const w = BRO_WEAPONS.find((x) => x.cat === row.cat) || {};
+  const sk = WEAPON_SKILLS.find((x) => x.key === w.skill);
+  return { weapon: w.label || row.cat, icon: sk ? sk.iconSrc : null };
 };
 /* their ten life skills: the one Bro tab's picture tiles, the level on each, read-only (the sheet has levels only) */
 const PeerSkills = ({ who, w, h }) => {
@@ -337,21 +319,23 @@ export function DashInspect({ g, S }) {
   } else if (short && prow) {
     /* v2.3.6933: sideways, their ELO | ATK | DEF in the facts' place under the name */
     const fw = Math.max(28, Math.round((ch - tabsH) * 0.52) + 4);
+    const pl = peerStyleLook(prow);
     inner = (
       <div style={{ display: 'flex', gap: 6, height: '100%', alignItems: 'stretch' }}>
         <PeerFigure o={o} bw={fw} bh={Math.max(24, ch - tabsH - 3)} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>{nameLine}<PeerSheetRow row={prow} short /></div>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>{nameLine}<StatBadges row={prow} inline styleIcon={pl.icon} weapon={pl.weapon} /></div>
       </div>
     );
   } else if (prow) {
     /* v2.3.6933: upright, the name, their ELO and ATK | DEF, the bro (the small facts give way to the numbers:
-       "..." still has them) */
-    const nh = 16, rh = 14 + 18 + 3;
+       "..." still has them).  v2.3.6935: the three are badges on the bro, so he has the rows' room */
+    const nh = 16;
+    const fh = Math.max(24, ch - tabsH - nh - 6);
+    const pl = peerStyleLook(prow);
     inner = (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
         {nameLine}
-        <PeerSheetRow row={prow} />
-        <PeerFigure o={o} bw={cw} bh={Math.max(24, ch - tabsH - nh - rh - 9)} />
+        <StatBadges row={prow} figure={<PeerFigure o={o} bw={cw} bh={fh} />} bw={cw} bh={fh} styleIcon={pl.icon} weapon={pl.weapon} />
       </div>
     );
   } else if (short) {
@@ -419,11 +403,10 @@ export function DashInspect({ g, S }) {
              (the phone knows no grade or hand for a peer's piece) */
           const wm = wornMarks({ worn: true });
           return (
-            <button key={cell} type="button" data-inspect-cell={cell} data-known="1" aria-pressed={on} data-gear-worn={wornLook()}
+            <button key={cell} type="button" data-inspect-cell={cell} data-known="1" aria-pressed={on} data-gear-worn={wm.background ? 'fill' : undefined}
               aria-label={say(SAY, 'dashInspect.cellAria', { slot: label, name: row.name || label })}
               onClick={stop(() => dashInspectBus.go({ item: cell }))}
               style={{ ...btn, width: t, height: t, padding: 0, background: wm.background || COL.slot || COL.wellSoft,
-                ...(wm.border ? { border: `2px solid ${wm.border}` } : null),
                 ...(on ? { boxShadow: '0 0 0 2px #8CC4FF' } : null) }}>
               <img src={row.iconSrc} alt="" draggable={false} style={{ width: '82%', height: '82%', objectFit: 'contain', pointerEvents: 'none' }} />
             </button>

@@ -12,8 +12,13 @@
  *   2. SIDEWAYS (844 x 390): the card still Info with its chips.
  *   3. (v2.3.6929, card OG part 8) the bag's next row peeking under the third,
  *      no empty strip; the nine centred between "Equipped" and the Pet bar;
- *      every worn slot green, empty ones plain: the outline (the default)
- *      and `?wornlook=fill`, upright and sideways.
+ *      every worn slot green, empty ones plain, upright and sideways
+ *      (v2.3.6935, card OG part 15: the green ground, the one look).
+ *   4. (v2.3.6935, card OG part 15) ELO, ATK and DEF are badges ON the bro's
+ *      preview (sideways, a row beside it); a tap on ATK lights the held
+ *      weapon's cell and dims the rest, the lit points stand in the chips'
+ *      place, no Points opened; DEF switches it; a second tap, or a tap
+ *      elsewhere, puts it out; the lit points open Points.
  * Pictures (deviceScaleFactor 1): tools/qa/out/onebro-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -78,12 +83,12 @@ const gearMarks = (P) => P.page.evaluate(() => {
     cells,
   };
 });
-function checkMarks(rec, who, m, lookWord, upright) {
+function checkMarks(rec, who, m, upright) {
   const green = 'rgb(85, 185, 138)';
   const worn = m.cells.filter((c) => c.filled === '1' && !c.tile);
   const plain = m.cells.filter((c) => !(c.filled === '1' && !c.tile));
   rec.ok(`${who}: at least one worn slot to mark`, worn.length > 0, m.cells);
-  rec.ok(`${who}: every worn slot green (${lookWord})`, worn.every((c) => c.worn === lookWord && (lookWord === 'line' ? c.border === green : c.bg.indexOf('rgba(85, 185, 138') === 0)), worn);
+  rec.ok(`${who}: every worn slot on the green ground`, worn.every((c) => c.worn === 'fill' && c.bg.indexOf('rgba(85, 185, 138') === 0 && c.border !== green), worn);
   rec.ok(`${who}: empty slots plain`, plain.every((c) => !c.worn), plain);
   if (upright) {
     rec.ok(`${who}: the bag's next row peeks (no empty strip under it)`, m.peek >= 6 && m.strip !== null && m.strip <= 6, m);
@@ -103,17 +108,38 @@ async function wearSome(P, wsPort) {
   await P.page.waitForTimeout(2500);
 }
 
-/* v2.3.6933 (card OG part 13): your ELO, ATK and DEF on Info, and the worker's own numbers beside them */
+/* v2.3.6933 (card OG part 13): your ELO, ATK and DEF on Info, and the worker's own numbers beside them;
+   v2.3.6935 (card OG part 15): read off the badges, and where they sit */
 const sheetLook = (P) => P.page.evaluate(() => {
   const q = (s) => document.querySelector(s);
-  const e = q('[data-onebro-card] [data-sheet-elo]'), a = q('[data-sheet-atk]'), d = q('[data-sheet-def]');
+  const box = q('[data-onebro-card] [data-stat-badges]');
+  const e = q('[data-onebro-card] [data-stat-badge="elo"]'), a = q('[data-onebro-card] [data-stat-badge="atk"]'), d = q('[data-onebro-card] [data-stat-badge="def"]');
+  const fig = box ? box.querySelector('[data-gear-figure]') : null;
+  const r = (el) => (el ? el.getBoundingClientRect() : null);
+  const fr = r(fig);
+  const inside = !!fr && [e, a, d].every((el) => { const b = r(el); return b && b.left >= fr.left - 1 && b.right <= fr.right + 1 && b.top >= fr.top - 1 && b.bottom <= fr.bottom + 1; });
+  const pics = [e, a, d].every((el) => { const im = el && el.querySelector('img'); return !!(im && im.complete && im.naturalWidth > 0); });
   const S = window._gameState.current;
   return {
-    elo: e ? Number(e.getAttribute('data-sheet-elo')) : null, style: e ? e.getAttribute('data-sheet-style') : null,
-    atk: a ? Number(a.getAttribute('data-sheet-atk')) : null, def: d ? Number(d.getAttribute('data-sheet-def')) : null,
-    name: !!q('[data-onebro-card] [data-gear-name], [data-onebro-card] [data-hero-name]'),
-    short: !!q('[data-sheet-short]'),
+    elo: e ? Number(e.getAttribute('data-n')) : null, style: box ? box.getAttribute('data-stat-badges') : null,
+    atk: a ? Number(a.getAttribute('data-n')) : null, def: d ? Number(d.getAttribute('data-n')) : null,
+    inside, pics, words: [e, a, d].map((el) => (el ? el.textContent : '')).join('|'),
+    name: !!q('[data-onebro-card] [data-gear-who]'),
+    short: !!q('[data-onebro-card] [data-stat-badges][data-inline]'),
     own: window.__btSheet ? window.__btSheet().own : null, slot: S && S.rpg ? S.rpg.activeSlot : null,
+  };
+});
+/* v2.3.6935: what is lit */
+const litLook = (P) => P.page.evaluate(() => {
+  const cells = {};
+  for (const el of document.querySelectorAll('[data-gear-cell]')) cells[el.getAttribute('data-gear-cell')] = el.getAttribute('data-stat-light') || '';
+  const pts = document.querySelector('[data-stat-points]');
+  return {
+    cells, pts: pts ? pts.getAttribute('data-stat-points') : null, lane: pts ? pts.getAttribute('data-lane') : null,
+    chips: document.querySelectorAll('[data-onebro-chip]').length,
+    atk: !!document.querySelector('[data-stat-badge="atk"][data-lit]'), def: !!document.querySelector('[data-stat-badge="def"][data-lit]'),
+    share: Array.from(document.querySelectorAll('[data-stat-share]')).map((el) => el.getAttribute('data-stat-share') + ':' + el.textContent),
+    shown: window.__btHeroSection ? window.__btHeroSection.shown : null,
   };
 });
 async function waitSheet(P, ok, ms = 8000) {
@@ -157,15 +183,50 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await holdSlot(P, 'ranged');
     sv = await waitSheet(P, (x) => x.style === 'bow');
     rec.ok(`a swap to the bow: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def}, the bow's`, agrees(sv, 'bow'), sv);
-    await click(P, '[data-sheet-atk]');
+    /* v2.3.6935: the three are picture badges on the bro, the name line back over him */
+    rec.ok(`upright: ELO, ATK and DEF are pictures with numbers inside the bro's preview (${sv.words})`, sv.inside && sv.pics && !sv.short, sv);
+    rec.ok('upright: the name and level line is back over the bro', sv.name, sv);
+    /* v2.3.6935: a tap on ATK lights the bow's cell, dims the rest, the lit points in the chips' place, no Points */
+    const shown0 = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
+    await click(P, '[data-stat-badge="atk"]');
+    await P.page.waitForTimeout(700);
+    let lt = await litLook(P);
+    rec.ok('ATK lights the held bow, dims the rest, its points in the chips\' place ' + JSON.stringify(lt),
+      lt.atk && lt.cells.bow === 'lit' && lt.cells.sword === 'dim' && lt.cells.shield === 'dim' && lt.pts === 'atk' && lt.lane === 'bow' && lt.chips === 0 && lt.share.some((x) => x.indexOf('bow:') === 0), lt);
+    rec.ok('ATK opens nothing (no Points)', lt.shown === shown0, { shown0, now: lt.shown });
+    await shot(P, 'lit-atk');
+    await click(P, '[data-stat-badge="def"]');
+    await P.page.waitForTimeout(700);
+    lt = await litLook(P);
+    rec.ok('DEF switches it: no weapon, no shield lit, its points the shared ones ' + JSON.stringify(lt),
+      lt.def && !lt.atk && lt.cells.bow === 'dim' && lt.cells.shield === 'dim' && lt.pts === 'def' && lt.lane === 'shared', lt);
+    await shot(P, 'lit-def');
+    await click(P, '[data-stat-badge="def"]');
+    await P.page.waitForTimeout(600);
+    lt = await litLook(P);
+    rec.ok('a second tap puts it out, the chips back', !lt.def && !lt.atk && !lt.pts && lt.chips === 3 && Object.values(lt.cells).every((v) => !v), lt);
+    await click(P, '[data-stat-badge="atk"]');
+    await P.page.waitForTimeout(500);
+    const away = await P.page.evaluate(() => { const el = document.querySelector('[data-gear-eqhead]'); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    if (away) await P.page.touchscreen.tap(away.x, away.y);
+    await P.page.waitForTimeout(600);
+    lt = await litLook(P);
+    rec.ok('a tap elsewhere puts it out', !!away && !lt.atk && !lt.pts && lt.chips === 3, { away, lt });
+    /* the lit points are the way to Points now */
+    await click(P, '[data-stat-badge="atk"]');
+    await P.page.waitForTimeout(500);
+    await click(P, '[data-stat-points]');
     await P.page.waitForTimeout(900);
     const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
-    rec.ok(`ATK opens Points (${shown})`, shown === 'Build', shown);
-    await shot(P, 'sheet-atk-points');
+    rec.ok(`the lit points open Points (${shown})`, shown === 'Build', shown);
+    await shot(P, 'lit-points');
+    /* out of Points by its x, a player's road (it closes back to the band), then the one tab again */
+    await click(P, '[data-bro-popup-close="Build"]');
+    await P.page.waitForTimeout(700);
     await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
     await holdSlot(P, 'melee');
     await P.page.waitForTimeout(900);
-    checkMarks(rec, 'upright', await gearMarks(P), 'line', true);
+    checkMarks(rec, 'upright', await gearMarks(P), true);
     await shot(P, 'info');
     await click(P, '[data-onebro-chip="sword"]');
     await P.page.waitForTimeout(700);
@@ -200,8 +261,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways, from a fresh load; and `?onebro=0` beside it (a picture only) ── */
-  /* v2.3.6929: and the green ground (`?wornlook=fill`), upright and sideways (pictures onebro-fill*.png) */
-  for (const [who, query, vp] of [['Onebroside', '', [844, 390]], ['Twotabside', 'onebro=0', [844, 390]], ['Onebrofill', 'wornlook=fill', [390, 844]], ['Onebrofillside', 'wornlook=fill', [844, 390]]]) {
+  /* v2.3.6935: the green ground is the one look (`?wornlook` gone), so no second pair of runs */
+  for (const [who, query, vp] of [['Onebroside', '', [844, 390]], ['Twotabside', 'onebro=0', [844, 390]]]) {
     const Q = await H.newPlayer(browser, { name: who, wsPort, webPort, world: 'wheel', viewport: { width: vp[0], height: vp[1] }, touch: true, lookDefault: true, query });
     try {
       if (!(await inWorld(Q, rec, who))) continue;
@@ -213,7 +274,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (!query) {
         rec.ok('sideways: the card is Info with its chips', a.card === 'info' && a.chips.length === 3, a);
         const sv = await waitSheet(Q, (x) => x.elo > 0);   /* v2.3.6933 */
-        rec.ok(`sideways: ELO, ATK and DEF in the name line's row (${sv.elo}, ${sv.atk}, ${sv.def})`, sv.short && sv.elo > 0 && agrees(sv, sv.style), sv);
+        rec.ok(`sideways: ELO, ATK and DEF a row of badges beside the bro (${sv.words})`, sv.short && sv.pics && sv.elo > 0 && agrees(sv, sv.style), sv);
         await click(Q, '[data-onebro-tab="skills"]');
         await Q.page.waitForTimeout(900);
         const b = await look(Q);
@@ -224,8 +285,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await Q.page.waitForTimeout(400);
       }
       else if (query === 'onebro=0') rec.ok('?onebro=0: Bro\'s own button back, no one-tab card', a.navs.some((n) => n.indexOf('hero:') === 0) && !a.card, a);
-      if (query !== 'onebro=0') checkMarks(rec, who, await gearMarks(Q), query ? 'fill' : 'line', vp[0] < vp[1]);
-      await shot(Q, query === 'onebro=0' ? 'sideways-off' : query ? (vp[0] < vp[1] ? 'fill' : 'fill-sideways') : 'sideways');
+      if (query !== 'onebro=0') checkMarks(rec, who, await gearMarks(Q), vp[0] < vp[1]);
+      await shot(Q, query === 'onebro=0' ? 'sideways-off' : 'sideways');
     } finally { await Q.ctx?.close?.().catch(() => {}); }
   }
 }
