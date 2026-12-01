@@ -144,16 +144,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
     if (sc.owner) {
       /* the owner's screen shape: the bro and the drawn canvas, said as numbers.  Folded, 430 x 775
          css, the scale is VIEW_OUT x 775 / 1024; the bro 105.7 world px x that (63.3 CSS px at 0.79,
-         61.7 at 0.77 -- 2.6% more).  The canvas is drawn at the phone's own 1.5 pixels a CSS pixel
-         (renderRes.js PHONE_RES, the owner's "1.5 looks fine nothing below that", v2.3.6503, not the
-         screen's 3): 645 x 1163 device px, the same at either view; the pixel budget (4.30 million
-         at 0.79) is nowhere near reached by 0.75 million. */
+         61.7 at 0.77 -- 2.6% more).  The canvas is drawn at the phone's own 2 pixels a CSS pixel
+         (renderRes.js PHONE_RES, v2.3.6931: the owner's "Make 2x the default"; 1.5 from v2.3.6503,
+         not the screen's 3): 860 x 1550 device px, the same at either view; the pixel budget (4.30
+         million at 0.79) is nowhere near reached by 1.33 million. */
       const VO = sc.viewOut || OWNER_VIEW;
       const want = BRO_WORLD_PX * VO * g.canvasH / 1024;
       rec.ok(`${sc.tag}: the canvas is ${g.canvasW}x${g.canvasH} css, the bro ${g.bodyCss} CSS px tall (${want.toFixed(1)} wanted: ${BRO_WORLD_PX} world px x ${VO} x ${g.canvasH} / 1024)`,
         g.canvasW === 430 && g.canvasH >= 770 && g.canvasH <= 780 && near(g.bodyCss, want, 1), g);
-      rec.ok(`${sc.tag}: the canvas is drawn at ${g.bufW}x${g.bufH} device px (a phone's 1.5 a CSS px: ${Math.round(g.canvasW * 1.5)}x${Math.round(g.canvasH * 1.5)}, on a ${g.dpr}x screen)`,
-        near(g.bufW, g.canvasW * 1.5, 2) && near(g.bufH, g.canvasH * 1.5, 3), g);
+      rec.ok(`${sc.tag}: the canvas is drawn at ${g.bufW}x${g.bufH} device px (a phone's 2 a CSS px, v2.3.6931: ${Math.round(g.canvasW * 2)}x${Math.round(g.canvasH * 2)}, on a ${g.dpr}x screen)`,
+        near(g.bufW, g.canvasW * 2, 2) && near(g.bufH, g.canvasH * 2, 3), g);
     }
     table.push({ screen: sc.tag, canvas: `${g.canvasW}x${g.canvasH}`,
       before: off && `${off.W}x${off.H} ${(area(off) / 1e6).toFixed(2)}M @${off.scale}`,
