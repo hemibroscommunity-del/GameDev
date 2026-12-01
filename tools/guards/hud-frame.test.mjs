@@ -16,6 +16,13 @@
  *   5. the spin on More: a tile only while a spin is ready, with no bar;
  *   6. the frame loads behind the loading screen (controlsPreload.js), and
  *      the old ring's pieces do not with it.
+ *   8. v2.3.6934 (card OG part 14; the owner: "Connect them all to the right
+ *      of it and give them more room by lengthening them and making font
+ *      larger"): the bars out by default (`?barsout=0` back in the frame);
+ *      the face's frame is the picture's own top mirrored (no slots), its
+ *      window as tall; the bars sit right of the face, inside the room up to
+ *      the minimap's air, longer than the slots were, their numbers bigger;
+ *      the plate tucks under the face's frame; your plate a third lower.
  *   node tools/guards/hud-frame.test.mjs
  */
 import fs from 'node:fs';
@@ -118,7 +125,7 @@ check('5f More\'s badge counts it', /more: notifUnread\(Sb\) \+ spinOnMore\(Sb, 
 /* ── 6. loaded behind the loading screen ── */
 const pre = read('src/rendering/controlsPreload.js');
 check('6a the frame is warmed with the controls; the ring\'s pieces only without it',
-  /if \(hudFrameLive\(ui2FrameOn\(\)\)\) urls\.push\(HUD_FRAME_URL\);\s*else urls\.push\(\.\.\.HUD_ART_URLS\);/.test(pre));
+  /if \(hudFrameLive\(ui2FrameOn\(\)\)\) urls\.push\(barsOutLive\(\) \? HUD_FACE_URL : HUD_FRAME_URL\);\s*else urls\.push\(\.\.\.HUD_ART_URLS\);/.test(pre));   /* v2.3.6934: face.png with the bars out */
 check('6b the URL names the file', M.HUD_FRAME_URL.split('?')[0] === '/ui/hud/frame.png');
 
 /* ── 7. the bar's stand-in ── */
@@ -128,6 +135,36 @@ check('7b the minimap and the death strip measure the top edge with no bar',
   read('src/rendering/systems/minimapRenderer.js').includes("querySelector('.bt-zone-header, [data-top-edge]')")
   && read('src/ui/mobile/deathStripPlace.js').includes("querySelector('.bt-zone-header, [data-top-edge]')"));
 check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /hold\.held\(\)/.test(hf));
+
+/* ── 8. the bars out to the right (v2.3.6934) ── */
+{
+  const { HUD_FACE_ART: FA } = await import(path.join(ROOT, 'src', 'data', 'hudFaceArt.js'));
+  const FX = await import(path.join(ROOT, 'src', 'rendering', 'ownPlateFx.js')).catch(() => null);
+  check('8a the bars out by default; ?barsout=0 puts them back', M.barsOutLive('') === true && M.barsOutLive('?barsout=0') === false);
+  check('8b the face\'s frame: the frame\'s width, its window as tall and wide, no slots', FA.w === ART.w && FA.css.w === ART.css.w && FA.css.h < ART.css.h
+    && FA.window.w === ART.window.w && Math.abs(FA.window.h - ART.window.h) < 0.5 && FA.window.y === ART.window.y && FA.css.h === FA.h / 2, FA);
+  const png = fs.readFileSync(path.join(ROOT, 'public', 'ui', 'hud', 'face.png'));
+  check('8c face.png is the data\'s size, a palette PNG', png.readUInt32BE(16) === FA.w && png.readUInt32BE(20) === FA.h && png[25] === 3 && png.length === FA.bytes, { w: png.readUInt32BE(16), h: png.readUInt32BE(20), t: png[25] });
+  for (const [who, vw] of [['iPhone 390', 390], ['iPhone 430', 430], ['small 360', 360]]) {
+    const avail = vw - 132 - 16;
+    const k = M.frameScale({ worldW: vw, short: false, worldH: 700, on: true, h: M.HUD_FACE.H }, (await import(path.join(ROOT, 'src', 'game', 'bigHud.js'))).hudScale).k;
+    const g = M.barsGroup({ k, avail });
+    const old = ART.slots[0].w * k;
+    check(`8d ${who}: the group inside the room to the minimap (${g.w} <= ${avail}), the bars longer than the slots were (${g.bars[0].w} > ${old.toFixed(1)})`,
+      g.w <= avail + 0.01 && g.bars[0].w > old && g.bars.every((b) => b.x >= g.faceW), { g: { w: g.w, k: g.k, bars: g.bars } });
+    const oldFs = Math.max(8, ART.slots[0].h * k * 1.3);
+    check(`8e ${who}: the numbers bigger (${g.fs} > ${oldFs.toFixed(1)} px) and inside their bars`, g.fs > oldFs && g.fs <= g.bars[0].h, { fs: g.fs, h: g.bars[0].h });
+  }
+  const g = M.barsGroup({ k: 1, avail: Infinity });
+  check('8f with room to spare the run is RUN_MAX; three bars inside the window\'s height, top to bottom',
+    g.w === M.HUD_FACE.W + M.HUD_BARS.RUN_MAX && g.bars[2].y + g.bars[2].h <= M.HUD_FACE.WINDOW.y + M.HUD_FACE.WINDOW.h && g.bars[0].y >= M.HUD_FACE.WINDOW.y && g.bars[0].y < g.bars[1].y, g);
+  check('8g the plate starts under the face\'s frame (past its corner) and ends at the group\'s right', g.plate.x < g.faceW - 12.5 && g.plate.x + g.plate.w === g.w, g.plate);
+  check('8h a fill is a share of its bar, whole half-pixels', M.barFillPx(g.bars[0], 0.5) === Math.round(g.bars[0].w * 0.5 * 2) / 2 && M.barFillPx(g.bars[0], 2) === g.bars[0].w && M.barFillPx(g.bars[0], -1) === 0);
+  check('8i sideways the chips stand beside the whole group', M.groupBesideLeft(g) === Math.round(16 + g.w) && M.groupStack(g) === Math.round(g.h + 4));
+  const hf8 = read('src/ui/hud/HudFrame.jsx');
+  check('8j the HUD draws the plate first (under the face) and face.png over it', hf8.indexOf('<Bars g={g}') < hf8.indexOf('bt-hudframe__window" data-hudframe-face') && /src=\{HUD_FACE_URL\}/.test(hf8));
+  check('8k your plate a third of its height lower under the feet', !!FX || /ownPlateFeetY/.test(read('src/rendering/ownPlateFx.js')));
+}
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -16,12 +16,23 @@
  * 1.2 s hold opens the owner's Test panel (devDoor.js: it was the top bar's
  * title's).
  *
+ * v2.3.6934 (card OG part 14; the owner, 2026-12-01: "Changed my mind on
+ * keeping resource bars inside the hud. Connect them all to the right of it
+ * and give them more room by lengthening them and making font larger and
+ * easier to read"): the frame holds the face alone (face.png, no slots) and
+ * the three bars run out to its right in a steel plate cut from the same
+ * picture (a 9-slice, its left end under the frame: one piece of steel), as
+ * far as the minimap's air (game/topBar.js barsGroup), their numbers bigger.
+ * `?barsout=0` the bars back in the frame's slots, as above.
+ *
  * NOTHING IS MEASURED: the scale is read from kept sizes (HudBelow.jsx's
  * way); the fills are drawn again only when a value they show moves (a memo
  * on whole pixels), their widths a style, never animated (TRAPS section 42).
  */
 import React, { useEffect, useMemo } from 'react';
 import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, frameScale, slotFillPx } from '@/game/topBar.js';
+import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
+import { wheelMiniBox } from '@/ui/wheelMiniSize.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
 import { portraitSrc } from '@/ui/mobile/sheet/portraitStore.js';
@@ -42,15 +53,18 @@ const F = HUD_FRAME;
 const px = (n, k) => Math.round(n * k * 100) / 100 + 'px';
 
 /* the scale: HudBelow.jsx's way, for THIS group */
-function scaleNow() {
+function scaleNow(out) {
   const short = winVh() <= 480;   /* hudArt.css's own media query, max-height 480 */
-  const big = bigHudOn() && !fineInput() ? (() => {
-    const col = playVw();
-    const cw = canvasCssW();
-    const worldW = cw > 0 && cw < col ? cw : col;
-    return frameScale({ worldW, worldL: Math.max(0, (col - worldW) / 2), short, worldH: canvasCssH(), on: true }, hudScale);
-  })() : null;
-  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short };
+  const col = playVw();
+  const cw = canvasCssW();
+  const worldW = cw > 0 && cw < col ? cw : col;
+  const worldL = Math.max(0, (col - worldW) / 2);
+  const big = bigHudOn() && !fineInput()
+    ? frameScale({ worldW, worldL, short, worldH: canvasCssH(), on: true, h: out ? HUD_FACE.H : HUD_FRAME.H }, hudScale)
+    : null;
+  /* v2.3.6934: the room from the HUD's left to the minimap's air (bigHud.js hudScale's own sum; kept sizes, never measured) */
+  const avail = worldW > 0 ? worldL + worldW - wheelMiniBox() - 16 : Infinity;
+  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short, avail };
 }
 
 /* QA only: what the HUD shows and where, for mp-hudframe */
@@ -89,6 +103,39 @@ const Nums = React.memo(function Nums({ fills, k }) {
   });
 }, (a, b) => a.k === b.k && a.nkey === b.nkey);
 
+/* v2.3.6934: the three long bars in their plate (barsGroup's places), each a trough with a silver rim,
+   its fill a transform (never animated: TRAPS section 42), its numbers on it, bigger.  Drawn again only
+   when a whole half-pixel of a fill or a number moves, or the group's size does. */
+const Bars = React.memo(function Bars({ g, fills, nums }) {
+  const P = g.plate;
+  return (
+    <>
+      <span className="bt-hudframe__plate" data-hudframe-plate="1" style={{ left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px' }}>
+        <span className="bt-hudframe__floor" style={{ top: P.floor.t + 'px', right: P.floor.r + 'px', bottom: P.floor.b + 'px', borderRadius: '0 ' + P.floor.rad + 'px ' + P.floor.rad + 'px 0' }} />
+        <span className="bt-hudframe__steel"
+          style={{ borderWidth: P.edge + 'px ' + P.edge + 'px ' + P.edge + 'px 0', borderImageSource: 'url(' + HUD_FACE_URL + ')', borderImageSlice: String(HUD_FACE.SLICE) }} />
+      </span>
+      {fills.map((f, i) => {
+        const b = g.bars[i];
+        const sx = b.w > 0 ? Math.round(f.w / b.w * 1000) / 1000 : 0;
+        return (
+          <span key={f.kind} className="bt-hudframe__bar" data-hudframe-vital={f.kind} data-vital-cur={f.cur} data-vital-max={f.max}
+            style={{ left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px', borderRadius: b.h / 2 + 'px' }}>
+            <span className="bt-hudframe__fill" style={{ transform: 'scaleX(' + sx + ')', background: VITAL_FILL[f.kind] }} />
+          </span>
+        );
+      })}
+      {nums ? fills.map((f, i) => {
+        const b = g.bars[i];
+        return (
+          <span key={f.kind} className="bt-hudframe__num bt-hudframe__num--out" data-hudframe-num={f.kind}
+            style={{ left: b.x + 'px', top: b.y + b.h / 2 + 'px', width: b.w + 'px', fontSize: g.fs + 'px', lineHeight: g.fs + 'px', marginTop: (-g.fs / 2) + 'px' }}>{f.cur}/{f.max}</span>
+        );
+      }) : null}
+    </>
+  );
+}, (a, b) => a.gkey === b.gkey && a.fkey === b.fkey && a.nkey === b.nkey && a.nums === b.nums);
+
 export default function HudFrame({ live, rpg, hud }) {
   useEffect(() => () => {
     _seen = null;
@@ -97,10 +144,12 @@ export default function HudFrame({ live, rpg, hud }) {
   usePadWidth();   /* redrawn when the world's width moves (a turn, a fold: told, never measured) */
   const hold = useMemo(() => devHold(), []);
   useEffect(() => hold.stop, [hold]);
-  const sc = scaleNow();
-  const k = sc.k;
-  const stackPx = frameStack(k);
-  const besideLeft = sc.short ? frameBesideLeft(k) : null;
+  const out = barsOutLive();   /* v2.3.6934: the bars to the right (`?barsout=0` in the frame) */
+  const sc = scaleNow(out);
+  const g = out ? barsGroup({ k: sc.k, avail: sc.avail }) : null;
+  const k = g ? g.k : sc.k;
+  const stackPx = g ? groupStack(g) : frameStack(k);
+  const besideLeft = sc.short ? (g ? groupBesideLeft(g) : frameBesideLeft(k)) : null;
   useEffect(() => {
     /* the stack under the HUD moves down under it; sideways the status chips
        and the party chip stand beside it (game.css html[data-oghud="1"], the
@@ -118,11 +167,14 @@ export default function HudFrame({ live, rpg, hud }) {
   const vit = ogVitals(rpg, toDisplayHp);
   const fills = FRAME_VITALS.map((kind, i) => {
     const v = vit ? vit.find((b) => b.kind === kind) : null;
-    return { kind, cur: v ? v.cur : 0, max: v ? v.max : 0, frac: v ? v.frac : 0, w: slotFillPx(F.SLOTS[i], v ? v.frac : 0, k) };
+    const frac = v ? v.frac : 0;
+    return { kind, cur: v ? v.cur : 0, max: v ? v.max : 0, frac, w: g ? barFillPx(g.bars[i], frac) : slotFillPx(F.SLOTS[i], frac, k) };
   });
   const fkey = fills.map((f) => f.w).join(',');
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
-  publish({ k, big: sc.big, w: Math.round(F.W * k * 100) / 100, h: Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
+  const gkey = g ? [g.w, g.h, g.fs].join(',') : '';
+  publish({ k, big: sc.big, out, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
+    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
   const openBro = (e) => {
@@ -131,12 +183,13 @@ export default function HudFrame({ live, rpg, hud }) {
     try { dashboardPanelBus.open('hero'); } catch (e2) { /* the dashboard not mounted yet */ }
   };
   const stop = (e) => e.stopPropagation();
-  const W = F.WINDOW;
+  const W = g ? HUD_FACE.WINDOW : F.WINDOW;
 
   return (
     <div
       className="bt-hudart bt-hudframe"
-      style={{ '--ha-k': String(k), width: px(F.W, k), height: px(F.H, k) }}
+      style={{ '--ha-k': String(k), width: g ? g.w + 'px' : px(F.W, k), height: g ? g.h + 'px' : px(F.H, k) }}
+      data-hudframe-out={out ? '1' : '0'}
       data-charhud-box="1"
       data-hudframe="1"
       data-dev-door="1"
@@ -152,13 +205,17 @@ export default function HudFrame({ live, rpg, hud }) {
       onMouseDown={stop}
       onClick={openBro}
     >
+      {/* v2.3.6934: the plate first, so its left end lies under the face and the frame */}
+      {g ? <Bars g={g} gkey={gkey} fills={fills} fkey={fkey} nkey={nkey} nums={!!vit} /> : null}
       <span className="bt-hudframe__window" data-hudframe-face="1"
         style={{ left: px(W.x, k), top: px(W.y, k), width: px(W.w, k), height: px(W.h, k), borderRadius: px(W.r, k) }}>
         <img src={portraitSrc(live)} alt="" draggable={false} />
       </span>
-      <Fills fills={fills} fkey={fkey} k={k} />
-      <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />
-      {vit ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
+      {g ? null : <Fills fills={fills} fkey={fkey} k={k} />}
+      {g
+        ? <img className="bt-hudframe__pic" src={HUD_FACE_URL} alt="" draggable={false} style={{ width: g.faceW + 'px', height: g.faceH + 'px' }} />
+        : <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />}
+      {vit && !g ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
     </div>
   );
 }
