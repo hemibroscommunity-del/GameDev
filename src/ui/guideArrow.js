@@ -49,6 +49,7 @@ import { onAfterFrame, framesRunning, onDevicePx } from './afterFrame.js';   /* 
 import { sw } from '../game/switches.js';   /* v2.3.5306: the page's one reader (card T) */
 import { SAY as GUIDE } from '../data/say/dashGuide.js';   /* v2.3.6682: the words under the new frame (card UI2-frame PR 2) */
 import { say } from '../game/say.js';
+import { oneBroLive, oneBroNavSel } from '../game/oneBro.js';   /* v2.3.6932: Bro's button now (card OG part 12) */
 import { beforeDraw } from '../game/framePacer.js';   /* v2.3.6286: the tick at the top of the game's frame (card HB2 PR 7) */
 import { clearOf, fromTop } from '../game/tutorClear.js';
 import { winVh } from './mobile/playViewport.js';
@@ -188,7 +189,9 @@ export function guideTargets(id, rpg, shown) {
        the Menu, each with its own words; asked only while the frame is drawn
        (a [data-dash-ctl] on screen), so under ?ui2=0 the list is today's */
     if (shown('[data-dash-ctl]')) return ['[data-section="Build"]', '[data-dest="hero"]', '[data-dash-ctl="menu"]', '[data-dash-fold="min"]', '[data-land-fold="min"]'];
-    return ['[data-section="Build"]', '[data-nav="hero"]', '[data-dash-fold="min"]', '[data-land-fold="min"]'];
+    /* v2.3.6932 (card OG part 12): no frame drawn: Bro's button is the one tab's while it is live (oneBroNavSel),
+       or the arrow pointed at a button gone from the row and fell to the handle */
+    return ['[data-section="Build"]', oneBroNavSel(oneBroLive(false)), '[data-dash-fold="min"]', '[data-land-fold="min"]'];
   }
   if (id === 'forge') {
     /* v2.3.4196: only while the Smithy is open on another tab; on the Forge tab: nothing */
@@ -227,6 +230,7 @@ export function guideWords(id, sel, computer) {
   let s = 'Tap here';
   if (/data-smithy-tab/.test(sel)) s = 'Tap Forge';   /* v2.3.4196 */
   else if (/data-dash-fold|data-land-fold/.test(sel)) s = 'Tap to open';
+  else if (id === 'points' && (sel === oneBroNavSel(true) || sel === oneBroNavSel(false))) s = 'Tap Bro: points to spend';   /* v2.3.6932: the one tab's button is Bro's */
   else if (/data-nav="dashboard"/.test(sel)) s = 'Tap Gear';
   else if (/data-gear/.test(sel)) s = 'Tap to equip';
   else if (/data-dest="hero"/.test(sel)) s = say(GUIDE, 'dashGuide.arrowBro');   /* v2.3.6682: Bro's tile on the Menu's root */

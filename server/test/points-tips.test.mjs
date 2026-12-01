@@ -118,7 +118,8 @@ const coach = readFileSync(new URL('../../src/ui/mobile/QuestCoach.jsx', import.
   const body = coach.slice(at, coach.indexOf('\n  },', at));
   check('6: ...anytime (it runs past the Mayor\'s tutorial)', /anytime:\s*true/.test(body));
   const anchors = ['[data-prog3-band="lane"] [data-prog3-lane]', '[data-section="Build"]', '[data-nav="hero"]', '[data-dash-fold="min"]', '[data-land-fold="min"]'];
-  const pos = anchors.map((a) => body.indexOf("sel: '" + a + "'"));
+  /* v2.3.6932 (card OG part 12): Character is Bro's button as the page draws it now (oneBro.js oneBroNavSel) */
+  const pos = anchors.map((a) => body.indexOf(a === '[data-nav="hero"]' ? 'get sel() { return broNav(); }' : "sel: '" + a + "'"));
   check('6: ...its anchors most specific first: the grid, the tab, Character, OPEN, the sideways chip',
     pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), pos);
   check('6: ...live and done from game/pointsTips.js', /pointsTipWanted\(rpg, S\)/.test(body) && /pointsTipDone\(rpg\)/.test(body));

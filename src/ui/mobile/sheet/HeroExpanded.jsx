@@ -48,6 +48,7 @@ import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
 import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
+import { pointsBack } from '../../../game/oneBro.js';      /* v2.3.6932: Points left by another road (card OG part 12) */
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
 import { sw } from '@/game/switches.js';   /* v2.3.5741: the page's one reader (card T2) */
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
@@ -316,6 +317,9 @@ export const HeroExpanded = () => {
   /* v2.3.4172: the card, or the window open over it */
   const section = KNOWN.has(sectionState) ? sectionState : 'Card';
   heroSectionBus.shown = section;
+  /* v2.3.6932 (card OG part 12): Points left by any road but its x (a rail tab, Close, the page shut, the card's
+     other window) drops where its x would have returned to, so Points opened later on this page closes back here */
+  useEffect(() => (section === 'Build' ? () => { pointsBack.go({ left: true }); } : undefined), [section]);
   const d = deriveHeroStats(R);
   /* ═══ v2.3.3687: ON A COMPUTER THE COLUMN IS TALL ═══
      The owner: "Every menu needs to look like it fits the space."  A computer

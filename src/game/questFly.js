@@ -15,6 +15,7 @@
  * the corner it lives in (the purse top right, the dashboard bottom left), so
  * nothing about the reward itself depends on a picture arriving.  Reduced
  * motion skips the flights entirely. */
+import { oneBroNavSel } from './oneBro.js';   /* v2.3.6932: Bro's button now (card OG part 12) */
 
 var FLY_Z = 1200;
 
@@ -59,11 +60,17 @@ export var QUEST_FLY_TARGETS = {
   item: ['[data-tut="coach-gear"]', '[data-dash-fold]', '[data-nav="dashboard"]'],
   /* v2.3.4172: the Bro card's Points row, or the Points window's title when
      that window is open over the card */
-  points: ['[data-section="Build"]', '[data-bro-popup-head="Build"]', '[data-nav="hero"]', '[data-dash-fold]'],
+  /* v2.3.6932 (card OG part 12): the Bro button is the one the page draws now (pointsFlySels) */
+  points: pointsFlySels(false),
 };
-export function questFlyTarget(kind) {
+/** v2.3.6932 (card OG part 12): the points' targets, Bro's button as the page draws it (`broLive`: the one Bro tab
+ *  drawn, oneBro.js oneBroLive): the bubbles flew at a button gone from the row and fell to the fold handle. */
+export function pointsFlySels(broLive) {
+  return ['[data-section="Build"]', '[data-bro-popup-head="Build"]', oneBroNavSel(broLive), '[data-dash-fold]'];
+}
+export function questFlyTarget(kind, broLive) {
   if (typeof document === 'undefined') return null;
-  var sels = QUEST_FLY_TARGETS[kind] || QUEST_FLY_TARGETS.item;
+  var sels = kind === 'points' ? pointsFlySels(broLive) : (QUEST_FLY_TARGETS[kind] || QUEST_FLY_TARGETS.item);
   for (var i = 0; i < sels.length; i++) {
     var els = document.querySelectorAll(sels[i]);
     for (var j = 0; j < els.length; j++) if (shownRect(els[j])) return els[j];
@@ -109,7 +116,7 @@ export function flyPicture(src, from, kind, opts) {
     if (typeof document === 'undefined' || (!src && !o.bubble) || reducedMotion()) return false;
     var a = from && from.getBoundingClientRect ? from.getBoundingClientRect() : from;
     if (!a) return false;
-    var toEl = questFlyTarget(kind);
+    var toEl = questFlyTarget(kind, !!o.broLive);   /* v2.3.6932: `broLive`, the points' Bro button */
     var b = shownRect(toEl) || fallbackRect(kind);
     var size = o.size || 34;
     var img = document.createElement(o.bubble ? 'span' : 'img');
