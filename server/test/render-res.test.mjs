@@ -31,6 +31,11 @@
  *      the owner saw); never lower by the pixel rungs; an explicit `?res=`
  *      replaces it; `?phoneres=0` the screen's own (the old look, §2 and §6's
  *      phones); a tablet and a computer untouched; one number (PHONE_RES).
+ *      v2.3.6931 (card OG part 10), NOW AT 2 (the owner, 2026-12-01: "Make 2x
+ *      the default"): 7a-7c read 2 where they read 1.5; the soft mark is the
+ *      ratio's as before (on at 2 on a 3x screen, the picture `?res=2` showed
+ *      the owner; on at `?res=1.5`, the way back; off on a phone whose own
+ *      ratio is 2, 7g); the ladder's deepest rung keeps 2 (7c).
  *   Break proof (7, tried 2026-11-24): renderDpr's `else if (phone) r = Math.min(r, PHONE_RES);`
  *   taken out -> FAIL 7a, 7b, 7c; the floor (`Math.min(r, floor)` as `0`) -> FAIL 7c (1.06).
  *   Break proof (6, tried 2026-11-14): renderDpr's `if (f < 1) r *= Math.sqrt(f);`
@@ -324,7 +329,7 @@ let worldViewport;
   check('6f. the pixels are read through the lanes\' one reader (laneKnob(\'pixels\')), told by onKnob', /laneKnob\('pixels'\)/.test(rr) && /onKnob\('pixels', /.test(rr));
 }
 
-/* ── 7. v2.3.6503 (card PH PR 4): a phone draws at 1.5 ──────────────── */
+/* ── 7. v2.3.6503 (card PH PR 4): a phone draws at PHONE_RES (v2.3.6931: 2, was 1.5) ── */
 {
   const { PHONE_RES } = RR;
   const { setRung, AXES } = await import(srcUrl('game/drawLanes.js'));
@@ -334,25 +339,29 @@ let worldViewport;
   globalThis.document = { documentElement: { attrs: {}, setAttribute(k) { this.attrs[k] = ''; }, removeAttribute(k) { delete this.attrs[k]; } } };
   const look = (dpr, search, w, h, dev) => { page(dpr, search, w, h, dev); setRenderResLive(0); return { dpr: renderDpr(), soft: soft(), lowered: renderResLowered() }; };
   const phones = [[390, 844, PHONE(390, 844)], [844, 390, PHONE(390, 844)], [440, 956, PHONE(440, 956)]].map(([w, h, d]) => look(3, '', w, h, d));
-  check('7a. an iPhone draws at 1.5 canvas pixels a CSS pixel (a quarter of its own 3\'s), upright, sideways and the biggest: one number, PHONE_RES',
-    PHONE_RES === 1.5 && phones.every((x) => x.dpr === 1.5 && x.lowered), phones);
-  const res15 = look(3, '?res=1.5&phoneres=0', 390, 844, PHONE(390, 844));
+  check('7a. an iPhone draws at 2 canvas pixels a CSS pixel (v2.3.6931, the owner\'s 2x; 4/9 of its own 3\'s), upright, sideways and the biggest: one number, PHONE_RES',
+    PHONE_RES === 2 && phones.every((x) => x.dpr === 2 && x.lowered), phones);
+  const res2 = look(3, '?res=2&phoneres=0', 390, 844, PHONE(390, 844));
   const def = look(3, '', 390, 844, PHONE(390, 844));
-  check('7b. ...the very picture `?res=1.5` showed the owner: the same ratio, stretched smoothly up the same way ([data-res-soft])',
-    def.dpr === res15.dpr && def.soft && res15.soft, { def, res15 });
+  check('7b. ...the very picture `?res=2` showed the owner: the same ratio, stretched smoothly up to the 3x screen the same way ([data-res-soft])',
+    def.dpr === res2.dpr && def.soft && res2.soft, { def, res2 });
+  const back = look(3, '?res=1.5', 390, 844, PHONE(390, 844));
+  check('7b2. v2.3.6931: `?res=1.5` is the way back to the old look on one phone (1.5, soft)', back.dpr === 1.5 && back.soft, back);
   const at = (n) => AXES.pixels.findIndex((r) => r.knob === 'pixels' && r.to === n) + 1;
   page(3, '', 390, 844, PHONE(390, 844));
   setRung(0, 0, at(2)); runBeforeDraw();
   const deep = renderDpr();
   setRung(0, 0, 0); runBeforeDraw();
-  check('7c. never lower: the ladder\'s deepest pixel rung keeps a phone at 1.5 ("nothing below that")', deep === 1.5, deep);
-  const asked = [look(3, '?res=3', 390, 844, PHONE(390, 844)), look(3, '?res=2', 390, 844, PHONE(390, 844)), look(3, '?phoneres=0', 390, 844, PHONE(390, 844))];
-  check('7d. an explicit `?res=` replaces it (3, 2), and `?phoneres=0` is the screen\'s own: the old look, unsoftened',
-    asked[0].dpr === 3 && !asked[0].soft && asked[1].dpr === 2 && asked[2].dpr === 3 && !asked[2].soft, asked);
+  check('7c. never lower: the ladder\'s deepest pixel rung keeps a phone at PHONE_RES, 2 (v2.3.6931; "nothing below that")', deep === 2, deep);
+  const asked = [look(3, '?res=3', 390, 844, PHONE(390, 844)), look(3, '?res=1', 390, 844, PHONE(390, 844)), look(3, '?phoneres=0', 390, 844, PHONE(390, 844))];
+  check('7d. an explicit `?res=` replaces it (3, 1: v2.3.6931, 2 is the default now), and `?phoneres=0` is the screen\'s own: the old look, unsoftened',
+    asked[0].dpr === 3 && !asked[0].soft && asked[1].dpr === 1 && asked[1].soft && asked[2].dpr === 3 && !asked[2].soft, asked);
   const others = [look(2, '', 1194, 834, TABLET(1194, 834)), look(1, '', 1920, 920, undefined), look(2, '', 1440, 900, undefined)];
-  check('7e. a tablet and a computer as before (their budgets, never PHONE_RES)', others[0].dpr !== 1.5 && others[1].dpr === 1 && others[2].dpr !== 1.5, others);
+  check('7e. a tablet and a computer as before (their budgets, never PHONE_RES)', others[0].dpr < 2 && others[1].dpr === 1 && others[2].dpr < 2, others);
   const lowP = look(1, '', 390, 844, PHONE(390, 844));
-  check('7f. a phone whose screen is below 1.5 keeps its own', lowP.dpr === 1 && !lowP.lowered, lowP);
+  check('7f. a phone whose screen is below PHONE_RES keeps its own', lowP.dpr === 1 && !lowP.lowered, lowP);
+  const twoP = look(2, '', 390, 844, PHONE(390, 844));
+  check('7g. v2.3.6931: a phone whose own ratio is 2 draws at it, nothing stretched: no soft mark', twoP.dpr === 2 && !twoP.lowered && !twoP.soft, twoP);
   globalThis.document = hadDoc;
 }
 
