@@ -751,6 +751,25 @@ Screens: one-bro, one-bro-skills
 
 Sources: src/game/oneBro.js, src/ui/mobile/dash/OneBroCard.jsx, src/ui/mobile/dash/GearTab.jsx, src/ui/mobile/BottomDashboard.jsx, src/ui/mobile/dash/MorePanel.jsx, server/test/one-bro.test.mjs, tools/qa/mp/mp-onebro.mjs
 
+## Another player, inside the dashboard (v2.3.6926, card OG part 5)
+Screens: dash-inspect
+
+**What it is for:** The owner, 2026-12-01, of a prototype they uploaded: *"I really like the system prototyped here where "bro" is consolidated into one menu and "inspect" players just changes the dashboard instead of a new overlay menu."*; then *"Build it"*. Step 2 of the orchestrator's three: a tap on another player (in the world, or inspect from Friends) shows THEIR panels in the band, where a window over the world opened before.
+
+**Decisions, and why:**
+- **The band opens on Bro** (if it was folded or on another page) and shows three panels in the one Bro tab's sizes (GearTab's own geometry: `dash/DashInspect.jsx` draws in its place), upright and sideways (the short band lays each panel in two rows).
+- **Left, where your bag is:** their Sword, Bow and Staff levels (the one Bro tab's words and order; "Lv -" until their record reaches the phone, about two seconds); Party, Trade, Duel and Add friend; **"..."**, today's whole player card for them (Clan invite, Mute, Block, Report, the Inspect card behind its portrait), whose close comes back to the band; **"< Back to Bro"** (`data-esc`).
+- **The buttons are the card's own handlers**: InspectPlayerPanel stays the one place they live and serves them to the band (`dash/dashInspectServe.js`); the band sends nothing itself. Party, Trade and Duel end the view as they closed the card; Add friend stays and turns to "Friend" (a tap removes the friend, as the card's tile does). A party mate's Party reads "In party" and takes no tap; a worker without parties shows no Party.
+- **Middle:** their name and Lv, their bro full-body in what they wear, drawn by the portrait compositor from the look the world draws them from (`portraitOptsFromPeer`, with their chest, legs, weapon and shield), and under it what fits of the card's facts: title, clan tag, AP. The rest (quests, kills, the Hemi Bro count, pet, homestead) stays behind "...".
+- **Right, "Equipped":** the six pieces the phone knows of them (the card's six, `profileFromPeer`) at their cells of Gear's nine, the weapon at its hand's cell (bow, staff or sword by their weapon's type); a cell the phone does not know is plain and takes no tap. A known piece shows the one item page's read-only card in the middle (its picture, its name, whose it is): the phone knows only its name and picture, not its numbers. No "% of total", no Equip, no Unequip.
+- **It ends** with Back to Bro, any tab of the nav row, Close (the fold), another page opening, or the player leaving the world (BroTown's half-second tick asks: `src/game/dashInspect.js dashInspectCheck`). While it shows, your own gold, bag and points are not in the band.
+- **In the band it is play, not a window:** the world's "a panel is open" state does not count it (you can walk and fight with it up, as with any band page); "..." is a window again.
+- **`?dashinspect=0`** brings today's card back as the tap's answer; the new frame (`?ui2=1`) keeps the card either way; your own card (`__broInspectSelf`) is always the card.
+
+**Please don't suggest:** a window over the world for a tap on a player; a "% of total" or any number the phone does not have on a peer's piece; your own bag or gold beside their panels.
+
+Sources: src/game/dashInspect.js, src/ui/mobile/dash/DashInspect.jsx, src/ui/mobile/dash/dashInspectServe.js, src/ui/panels/InspectPlayerPanel.jsx, src/ui/mobile/dash/GearTab.jsx, src/ui/mobile/dash/NavRail.jsx, server/test/dash-inspect.test.mjs, tools/qa/mp/mp-dashinspect.mjs
+
 ## The dashboard: band, five buttons and pages
 Screens: hud-band, dash-*, more-*
 

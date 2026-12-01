@@ -2055,8 +2055,33 @@ export const STATES = [
       await wait(P, 800);
       const ok = await evalIn(P, (cid) => !!(window.__broInspectPlayer && window.__broInspectPlayer(cid)), id);
       if (!ok) return 'the card did not open';
+      /* v2.3.6926 (card OG part 5): the tap shows them in the band; the card is its "..." */
+      await wait(P, 700);
+      await evalIn(P, () => { const b = document.querySelector('[data-dash-inspect] [data-inspect-act="more"]'); if (b) b.click(); });
     },
     after: async ({ P, wsPort, myId }) => {
+      await H.devOp(wsPort, 'spar', myId, { clear: true }).catch(() => {});
+      await wait(P, 1000);
+    },
+  },
+  /* v2.3.6926 (card OG part 5): what a tap on another player shows now: their panels in the band */
+  {
+    id: 'dash-inspect', group: 'Other players', title: 'Another player, in the dashboard',
+    about: 'What a tap on another player (or inspect from Friends) shows: no window over the world, the band shows THEIR three panels in the Bro tab\'s place (the owner, 2026-12-01: ""inspect" players just changes the dashboard instead of a new overlay menu").  Left: their Sword, Bow and Staff levels, Party, Trade, Duel and Add friend, "..." (the whole player card: clan, mute, block, report) and Back to Bro.  Middle: their name, Lv and full-body bro, their title, clan and AP where they fit.  Right: Equipped, the pieces the phone knows of them at their cells, the rest plain.  The player here is a sparring clone of you.  ?dashinspect=0 the card instead.',
+    settle: 1500,
+    run: async ({ P, wsPort, myId }) => {
+      const r = await H.devOp(wsPort, 'spar', myId, { add: 'sword', skill: 'dummy' }).catch((e) => ({ error: String(e) }));
+      if (r && r.ok === false) return 'no clone: ' + (r.error || JSON.stringify(r));
+      const id = await sparCloneId(P);
+      if (!id) return 'no clone came';
+      await wait(P, 800);
+      const ok = await evalIn(P, (cid) => !!(window.__broInspectPlayer && window.__broInspectPlayer(cid)), id);
+      if (!ok) return 'the player was not shown';
+      await wait(P, 700);
+      if (!(await has(P, '[data-dash-inspect]'))) return 'the band did not show them (the new frame, or ?dashinspect=0)';
+    },
+    after: async ({ P, wsPort, myId }) => {
+      await evalIn(P, () => { const b = document.querySelector('[data-dash-inspect] [data-inspect-act="back"]'); if (b) b.click(); }).catch(() => {});
       await H.devOp(wsPort, 'spar', myId, { clear: true }).catch(() => {});
       await wait(P, 1000);
     },

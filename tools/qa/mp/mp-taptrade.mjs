@@ -180,15 +180,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       return { zone: S.currentZone, nml: S._nmlLevel || 0, apart: o ? Math.round(Math.hypot(o.renderX - S.player.x, o.renderY - S.player.y)) : null };
     });
     await tapPeer(A, idB);
-    await A.page.waitForSelector('.bt-inspect-card', { timeout: 6000 }).catch(() => null);
-    const t1 = await spotOf(A, '.bt-inspect-card [data-act="trade"]');
+    /* v2.3.6926 (card OG part 5): the tap shows Tradee in the band (`?dashinspect=0` the card): its Trade is the card's */
+    const TRADE1 = '.bt-inspect-card [data-act="trade"], [data-dash-inspect] [data-inspect-act="trade"]';
+    await A.page.waitForSelector(TRADE1, { timeout: 6000 }).catch(() => null);
+    const t1 = await spotOf(A, TRADE1);
     const chat1 = await A.page.evaluate(() => [...document.querySelectorAll('input, textarea')].some((e) => /Say something/i.test(e.placeholder || '') && e.getBoundingClientRect().width > 0));
     await shot(A, '1-town-card');
     rec.ok(`1. in BroTown (No man's land ${bar1.nml}), Tradee ${bar1.apart} px beside: a tap on Tradee opens the player card (not the chat: ${chat1}), its Trade on the screen and on top (${t1 && t1.w}x${t1 && t1.h} at ${t1 && t1.t}-${t1 && t1.b} of ${t1 && t1.vh})`,
       bar1.zone === 'wheel' && bar1.nml === 0 && bar1.apart != null && bar1.apart <= 48 && !!t1 && t1.onScreen && t1.onTop && !chat1, { bar1, t1, chat1 });
 
     /* ── 2. its Trade ── */
-    await press(A, '.bt-inspect-card [data-act="trade"]');
+    await press(A, TRADE1);
     const asked2 = await acceptTrade(B);
     const v2a = await waitTrade(A, (v) => /^Trading with/.test(v.title));
     const v2b = await waitTrade(B, (v) => /^Trading with/.test(v.title));
