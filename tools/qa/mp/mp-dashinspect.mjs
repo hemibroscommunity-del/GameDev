@@ -80,7 +80,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   try {
     const idA = await H.readState(A, (S) => S.myId);
     const idB = await H.readState(B, (S) => S.myId);
-    await H.devOp(wsPort, 'kit', idB, { what: 'weapons' }).catch(() => {});   /* v2.3.6933: a weapon, so Peer has an ELO */
+    /* v2.3.6933: Peer holds a bow (armWorker: the kit, then the equip, as mp-onebro arms), so Peer has an ELO */
+    await H.armWorker(B, wsPort, idB, ['bow']).catch(() => null);
+    await B.page.waitForTimeout(1500);
     await H.devOp(wsPort, 'vitals', idA, { heal: true, god: true, godMinutes: 10 }).catch(() => {});
     await A.page.addStyleTag({ content: '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]), [data-new-monster] { visibility: hidden !important; }' }).catch(() => {});
     /* Peer beside Looker, as two players stand */
