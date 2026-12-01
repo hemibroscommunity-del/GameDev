@@ -1,0 +1,7 @@
+# Card OG part 4 (v2.3.6925): ATK, DEF and ELO; a player's sheet on request
+
+Kept here, not in status/OG.md: that file is at its 40-line cap (docs/plan/README.md), and other parts of OG write to it.
+
+- Part 4, tag 6925, `claude/og-atkdef`, ATK, DEF and ELO; a player's sheet on request (draft PR #2466): ELO = the power index (`powerOf`), unchanged; ATK and DEF = the two sides of its fight vs the control (`power.js sheetOf`: control 482/343/399 ATK, 1800 DEF); own numbers `power_sheet` at the join and on a build change; `sheet_ask {id}` -> `player_sheet` (or gone/busy/off). Cap and switch `sheet`. Phone keeper `src/game/playerSheet.js`. Suite `player-sheet`, spec `docs/specs/player-sheet.md`. Outside part 4's files: one CAP_GATES line in `src/ui/panels/DevPanel.jsx`.
+- Mends (part 11, the gatekeeper's sitting 78): an ask for your own id `self`; a lingering or leaving player `gone` (ps.lingering, session phase); the phone's refusal list and the spec gain `self`. Main merged; these notes kept here (status/OG.md at its cap).
+- Tests that go red on their dodge (each planted once by hand): the reply's keys exactly, all nine slots' public form, an unrevealed piece with no grade, the pace the asker's over nine different players, the switch thrown after the join, the clock and twelve ticks sending nothing, both protocols' power_sheet before player_state, `sheetLive` gated on `caps.sheet`.
