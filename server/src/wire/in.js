@@ -132,7 +132,7 @@ export const WIRE_IN = [
     bad: ['dropped:shape'], answer: 'tick',
     fight: 'open:moves no goods' },
   /* fight: v2.3.6925 (card OG part 4): one player's sheet, read (sheet.js) -- a
-     stranger's id `gone`, past the pace `busy`, under the switch `off` */
+     stranger's id `gone`, past the pace `busy`, under the switch `off`, your own id `self` (v2.3.6925) */
   { name: 'sheet_ask', dir: 'in', at: 'sheet.js _handleSheetAsk', wayIn: 'socket', envelope: 'frame',
     phase: ['session:joined'], mayStart: 'person', doesWhat: ['reads'], reqId: 'harmless',
     trust: { id: 'request' }, form: { id: 'id' }, absent: 'refused: no id is gone', bad: ['refused'],

@@ -31,8 +31,9 @@
  *     weapon levels (`wl`), the ten life skills' levels (`skills`), and the nine worn slots in
  *     a public form (names, kinds, materials, grade, the gems: no bag, no
  *     gold, no weapon id, nothing of a login).  Refused, with why, for an id
- *     that is not in the world (`gone`), past the pace (`busy`, SHEET.PACE)
- *     and under the switch (`off`).  A fetch on the tap, never a stamp on
+ *     that is not in the world (`gone`; a lingering body or a leaving session
+ *     too), your own id (`self`: yours come as power_sheet), past the pace
+ *     (`busy`, SHEET.PACE: the asker's) and under the switch (`off`).  A fetch on the tap, never a stamp on
  *     every peer's blob: messages cost money.
  *
  * KILL SWITCH `sheet: false` in the live flags: `caps.sheet` is not
@@ -144,11 +145,20 @@ export const sheetMethods = {
     const no = (why) => this._send(ws, { type: 'player_sheet', payload: { id, refused: why } });
     if (!id) return no('gone');   /* deny by default: no id names no one in the world */
     if (!this._sheetOn()) return no('off');
+    /* v2.3.6925 (the gatekeeper's sitting 78): the card's ask is ONE OTHER
+       player; your own numbers come as power_sheet, so your own id is refused */
+    if (id === pid) return no('self');
+    /* the pace is the ASKER's (keyed by their id in flood.js's Map), never the target's */
     if (!this._paceTake('sheet', pid, SHEET.PACE)) return no('busy');
-    /* in the world: a live session and its state (a Map lookup on the room's
-       own records: the id is a client's, never a key into a plain object) */
+    /* in the world: a live session and its state (an own-key lookup on the
+       room's records: the id is a client's, never a key into a plain object).
+       v2.3.6925: LIVE -- a body left standing after its socket went (a
+       linger, linger.js) or a session in the middle of its leave (phase
+       'gone', leave.js) answers `gone`, as the player has left the world */
     const ps = this.playerState && has(this.playerState, id) ? this.playerState[id] : null;
-    if (!ps || !this._wsBySessionId(id)) return no('gone');
+    const tws = ps && !ps.lingering ? this._wsBySessionId(id) : null;
+    const ts = tws && this.sessions.get(tws);
+    if (!ts || ts.phase === 'gone') return no('gone');
     const payload = { id, name: String(this._laneNameOf ? this._laneNameOf(id) : (ps.name || 'Bro')).slice(0, SHEET.STR_MAX), ...styles(this._sheetFor(ps)) };
     const sk = ps.prog3 && ps.prog3.sk ? ps.prog3.sk : Object.create(null);
     payload.wl = Object.create(null);

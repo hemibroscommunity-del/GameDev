@@ -50,7 +50,7 @@ there either.
 | --- | --- | --- | --- |
 | `power_sheet` | worker → you | `{v, power, melee: {atk, def, elo}, bow, magic}`: your own numbers | `caps.sheet` |
 | `sheet_ask` | phone → worker | `{id}`: one player in the world (action door row `sheet_ask`, way `alone`) | `caps.sheet` |
-| `player_sheet` | worker → the asker | `{id, name, v, power, melee, bow, magic, wl: {sword, bow, staff}, skills: {ten life skills}, worn: {sword, bow, staff, chest, legs, cape, shield, amulet, gem}}`, or `{id, refused: 'gone' \| 'busy' \| 'off'}` | |
+| `player_sheet` | worker → the asker | `{id, name, v, power, melee, bow, magic, wl: {sword, bow, staff}, skills: {ten life skills}, worn: {sword, bow, staff, chest, legs, cape, shield, amulet, gem}}`, or `{id, refused: 'gone' \| 'busy' \| 'off' \| 'self'}` | |
 
 - **When your own numbers go.** At the join, then only when they changed.
   The check rides `_sendPlayerState` (persistence.js), which every handler
@@ -62,9 +62,13 @@ there either.
   tick and nothing is written. A join clears `session._sheetSent`, so a
   reconnect sends the numbers again.
 - **Inspecting.** The asked id must belong to a live session (`gone`
-  otherwise, including `__proto__`). No id is answered `gone` too. The
+  otherwise, including `__proto__`, a body lingering after its socket went
+  and a session in the middle of its leave). No id is answered `gone` too;
+  your own id `self` (one OTHER player: your own numbers come as
+  `power_sheet`; v2.3.6925, the gatekeeper's sitting 78). The
   asks are paced at 8 at once and then one every 3 s (`SHEET.PACE`, lane
-  `sheet`); past that the answer is `busy`. A fetch on a tap, never a stamp
+  `sheet`, the ASKER's: nine different players asked still meet it); past
+  that the answer is `busy`. A fetch on a tap, never a stamp
   on every peer's blob.
 - **The public form of a worn piece** (`publicPiece`) has the words `name`,
   `type`, `gearBase`, `mat`, `quality`, `tier`, `gem`, `element1` and

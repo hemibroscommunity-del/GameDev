@@ -13,7 +13,7 @@
  *                  power, at, melee, bow, magic, wl: {sword, bow, staff},
  *                  skills: {<ten life skills>: level}, worn: {sword, bow,
  *                  staff, chest, legs, cape, shield, amulet, gem} } -- or
- *                  { id, refused: 'gone' | 'busy' | 'off', at }, or null;
+ *                  { id, refused: 'gone' | 'busy' | 'off' | 'self', at }, or null;
  *                  dropped when that player leaves (wsClient's player_leave)
  *                  and at every state_sync;
  *   askSheet(S, id)  asks for one player's (sheet_ask, through the action
@@ -32,7 +32,7 @@ import { act } from './actions.js';
 export const SHEET_STYLES = Object.freeze(['melee', 'bow', 'magic']);
 export const SHEET_WEAPONS = Object.freeze(['sword', 'bow', 'staff']);
 export const SHEET_SLOTS = Object.freeze(['sword', 'bow', 'staff', 'chest', 'legs', 'cape', 'shield', 'amulet', 'gem']);
-export const SHEET_REFUSALS = Object.freeze(['gone', 'busy', 'off']);
+export const SHEET_REFUSALS = Object.freeze(['gone', 'busy', 'off', 'self']);   /* v2.3.6925: 'self', your own id */
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const whole = (v) => {
