@@ -230,12 +230,11 @@ export function guideWords(id, sel, computer) {
   let s = 'Tap here';
   if (/data-smithy-tab/.test(sel)) s = 'Tap Forge';   /* v2.3.4196 */
   else if (/data-dash-fold|data-land-fold/.test(sel)) s = 'Tap to open';
-  else if (id === 'points' && (sel === oneBroNavSel(true) || sel === oneBroNavSel(false))) s = 'Tap Bro: points to spend';   /* v2.3.6932: the one tab's button is Bro's */
+  else if (/data-nav="hero"/.test(sel) || (id === 'points' && sel === oneBroNavSel(true))) s = 'Tap Bro: points to spend';   /* v2.3.6932: the one tab's button is Bro's (card OG part 12) */
   else if (/data-nav="dashboard"/.test(sel)) s = 'Tap Gear';
   else if (/data-gear/.test(sel)) s = 'Tap to equip';
   else if (/data-dest="hero"/.test(sel)) s = say(GUIDE, 'dashGuide.arrowBro');   /* v2.3.6682: Bro's tile on the Menu's root */
   else if (/data-dash-ctl="menu"/.test(sel)) s = say(GUIDE, 'dashGuide.arrowMenuBro');   /* v2.3.6682: the Menu button, the road to Bro */
-  else if (/data-nav="hero"/.test(sel)) s = 'Tap Bro: points to spend';
   else if (/data-section="Build"/.test(sel)) s = 'Tap Points';   /* v2.3.4172: the Bro card's Points row */
   return deskWords(s, computer);
 }
