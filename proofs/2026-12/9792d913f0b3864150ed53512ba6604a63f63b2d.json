@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9792d913f0b3864150ed53512ba6604a63f63b2d",
+  "tree": "d87cd04cce6c5736baa20baa95f85c2110166c1f",
+  "committedAt": "2026-11-30T19:26:54-08:00",
+  "subject": "Merge pull request #2467 from hemibroscommunity-del/claude/og-dashinspect",
+  "files": 9588,
+  "bytes": 1133044952,
+  "listingSha256": "e6f68e0193ade2b3b7daf6b6601dfbade7ecca14277b46c8ff652b1a3183ea03",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
