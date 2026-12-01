@@ -1,7 +1,7 @@
 card: Z
 branch: claude/plan-z-sitting-78
 prs: this PR (tag 6883, Z's fifth block 6880 to 6899)
-state: working
+state: ready
 
 ## Done (sitting 78, 2026-12-01; main 83f01180, tree 099e65cf; one urgent PR)
 - HELD: #2466 claude/og-atkdef 8be7a87d (card OG part 4, ATK, DEF and ELO;
@@ -16,9 +16,9 @@ state: working
   (3l asks one id); (4) the switch read at the join only; (5) a `Date.now()`
   stamp (the clock frozen), a send on the tick; (7) v1-only `power_sheet`
   (the suite joins v1 only), the phone's cap gate (5i passes through
-  `act()`). Mends a-f sent; card OG part 11 is making them; the orchestrator
-  forwards the new head for one re-check here (the same plants; precheck and
-  build on the merged tree).
+  `act()`). Re-check at b4e645e9 (OG part 11's mends): 25 plants RED; HELD
+  by one: `_sheetOwnSend` in `_tickPlayerRegen` green (2e3 runs 12 ticks,
+  regen at 30); its mend one line. Merge clean on d4aea8c6: tree 8d5f939f.
 - Rehearsal (gatekeeper.mjs on 9792d913): precheck, switches-thrown
   --whole, claims-gain --whole, build, questline 187/187 PASS; heldsweep
   FAIL by one line (`other: _sprite > _source` 16.7 ms > 12, town, twice;

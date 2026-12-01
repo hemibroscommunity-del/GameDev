@@ -1195,6 +1195,11 @@ Read at main 9792d913 and 83f01180 (#2468 landed during the sitting).
   third of its ~3 ms); the new wsClient cases orphan acc_state's comment.
   `hardness` and `tierMult` stay public on the sheet (the orchestrator's
   choice, the owner told). power.test steady on its head (3 of 3).
+  Re-check at b4e645e9: held by the tick plant (`_sheetOwnSend` in
+  `_tickPlayerRegen`, index.js:3347: 2e3 runs 12 ticks, `REGEN_TICKS` 30).
+  New hole: the ask gate dropped in `askSheet` (`playerSheet.js`:126) with
+  `_asked` set after a good `act()` is green (5i passes: `act()` is false in
+  node; no check calls the gate itself).
 - OG (#2465, the one Bro tab; on main): BUGS in behaviour owed on main
   (the second message's top): under the default one tab Bro's own rail
   button (`[data-nav="hero"]`) is gone (`oneBro.js` `oneBroRail`:71), but
