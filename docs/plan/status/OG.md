@@ -14,7 +14,11 @@ Done:
   (f) the bell under the minimap (sideways beside it) brings them back; its window: each display, the World Chat feed's switch, All notifications.
   Rules src/game/ogHud.js, suite tools/guards/og-hud.test.mjs, phone test tools/qa/mp/mp-oghud.mjs, states.mjs `og-hud`, UI-DESIGN-NOTES section.
 
-The displays of (e), listed: `docs/plan/census/OG-displays.md`.
+The displays of (e), listed:
+- the party's chip and its list (PartyHUD.jsx): hideable;
+- the quest tracker (QuestCard.jsx: the line under `?questline=1`, the card under `?hud=0`; none by default since v2.3.6790): hideable;
+- the World Chat feed: already folded with one tap (notifBus, remembered); the bell's window has its switch;
+- NOT hideable, on purpose: a party invite, a trade, a duel (questions); the coach's lesson cards (the tutorial); the status chips (the trap's button is one).
 
 Next:
 - PR 2's checks; its READY line to the orchestrator.
@@ -34,5 +38,3 @@ Needs (the owner's, flagged in the PR):
 - Flags: a peer's piece card is picture, name, whose (no numbers on the phone); full-body figure drawn. Harness `openInspect` reaches the card through "..."; mp-taptrade step 1 reads the band's Trade. Suite dash-inspect; mp-dashinspect 12/12 upright + sideways; states `dash-inspect`; notes section; switch row.
 ## Part 7 (tag 6928, `claude/og-skillpics`): LIFE SKILLS AS PICTURE TILES -- working (draft PR)
 - The owner, 2026-12-01: "making large picture representing that skill instead of labels and the skill on top of the thumbnail as a number." The Skills tab's ten are the bag's tiles: the skill's own picture (roster iconSrc, 256 px, warmed and held by the level-up burst's preload: no new art, no new load) filling the square at 130%, the level the bag's count badge, a thin XP bar at the bottom, no word (title + aria-label carry the name). `oneBro.js skillTileFit` picks the largest square: upright 3 across x 4 rows (35 px), sideways 5 x 2 (25 px). Press: game.css `.bt-bag-art` under `[data-onebro-skill]:active`. ONE_BRO_GRID and lifeShort retired. DashInspect draws no skills grid (nothing to follow). Suite one-bro (every skill a picture, the file exists, the same URL in LEVELUP_ICON_URLS, ten different, the fit is the largest); mp-onebro 16/16 (upright + sideways tiles: loaded pictures, no words, inside the card); states one-bro-skills; notes section. Flags: none blank; the pictures are the skill icons (no item stand-in needed). Sideways squares are small (25 px): the short band is the limit.
-## Part 8 (tag 6929, `claude/og-gearlook`): THE BAG'S PEEK ROW, THE NINE CENTRED, GREEN FOR WORN -- working (draft PR)
-- Bag: the 4th row peeks under the 3rd, shaded (no empty strip); upright the nine centred above the Pet bar (sideways no slack); worn slots green (game/wornLook.js, `?wornlook=line` default / `=fill`, the game's `--ui-positive`; the blue border was a RARE piece's edge: kept as a ring inside the line, the border in the fill; the hand's gold kept), DashInspect too. Checks: build, precheck, worn-look.test, mp-onebro 32/32.
