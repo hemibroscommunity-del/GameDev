@@ -34,6 +34,7 @@ import { filesOf } from '../../tools/guards/lib/filesOf.mjs';
 import { GameRoom, PRIVILEGED_EVENTS } from '../src/index.js';
 import { POWER, powerOf, sheetOf, controlBuild, SHEET_SCALE } from '../src/power.js';
 import { SHEET, sheetFingerprint, publicPiece } from '../src/sheet.js';
+import { REGEN_TICKS } from '../src/tick.js';
 import { LIFE_SKILL_KEYS } from '../src/migrations.js';
 import { makeRoom, seed, randomBuild } from './power-sim.mjs';
 import * as DOOR from '../../src/game/actions.js';
@@ -171,7 +172,9 @@ const b = await join('bp_sheet_b', 'Bea');
   room._sendPlayerState(a, 'bp_sheet_a');
   check('2e2. the clock moved, no build change: still one sheet, not two', sheets(a, 'power_sheet').length === 2, sheets(a, 'power_sheet').length);
   room._sheetFor = realFor;
-  /* v2.3.6925: N ticks with no change: the tick neither sends nor checks (it is player_state's, never the tick's) */
+  /* v2.3.6925: N ticks with no change: the tick neither sends nor checks (it is player_state's, never the tick's).
+     REGEN_TICKS + 1 of them, so the tick's every slot runs at least once (the regen slot first runs at tick
+     REGEN_TICKS: twelve ticks missed a sheet sent from _tickPlayerRegen; the gatekeeper's re-check) */
   {
     let tickFn = null, ownCalls = 0;
     const realSI = globalThis.setInterval;
@@ -180,10 +183,11 @@ const b = await join('bp_sheet_b', 'Bea');
     const realOwn = room._sheetOwnSend;
     room._sheetOwnSend = function (...args) { ownCalls++; return realOwn.apply(this, args); };
     const before = [sheets(a, 'power_sheet').length, sheets(b, 'power_sheet').length];
-    for (let i = 0; i < 12 && tickFn; i++) { try { tickFn(); } catch (e) {} await settle(); clock += 100; }
+    const N = REGEN_TICKS + 1;
+    for (let i = 0; i < N && tickFn; i++) { try { tickFn(); } catch (e) {} await settle(); clock += 100; }
     room._sheetOwnSend = realOwn;
     clearInterval(room.tickInterval); room.tickInterval = null;
-    check('2e3. twelve ticks with no change: no power_sheet, no check on the tick', !!tickFn && ownCalls === 0
+    check('2e3. REGEN_TICKS + 1 ticks with no change (every slot of the tick, regen included): no power_sheet, no check on the tick', !!tickFn && REGEN_TICKS >= 1 && ownCalls === 0
       && sheets(a, 'power_sheet').length === before[0] && sheets(b, 'power_sheet').length === before[1], [!!tickFn, ownCalls, before]);
   }
   check('2f. the sheet goes to its own player only', sheets(b, 'power_sheet').every((m) => m.payload && m.payload.melee) && sheets(b, 'power_sheet').length === 1);
