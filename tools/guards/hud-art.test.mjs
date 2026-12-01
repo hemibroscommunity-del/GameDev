@@ -212,7 +212,8 @@ function pngOf(file) {
     if (p.type !== 3 || !(p.plte > 0 && p.plte <= 256)) out.push(`${name}: colour type ${p.type}, ${p.plte} colours (a palette of 256 at most)`);
   }
   /* v2.3.6930: frame.png is the framed HUD's (src/data/hudFrameArt.js, tools/guards/hud-frame.test.mjs holds it) */
-  const extra = fs.readdirSync(path.join(ROOT, 'public/ui/hud')).filter((f) => f !== 'frame.png' && !Object.prototype.hasOwnProperty.call(DATA.HUD_ART_PIECES, f.replace(/\.png$/, '')));
+  /* v2.3.6934: face.png is the face's own frame with the bars out (src/data/hudFaceArt.js, hud-frame.test section 8) */
+  const extra = fs.readdirSync(path.join(ROOT, 'public/ui/hud')).filter((f) => f !== 'frame.png' && f !== 'face.png' && !Object.prototype.hasOwnProperty.call(DATA.HUD_ART_PIECES, f.replace(/\.png$/, '')));
   if (extra.length) out.push('files no piece names: ' + extra.join(', '));
   if (total !== DATA.HUD_ART_BYTES) out.push(`the bytes ${total}, hudArt.js says ${DATA.HUD_ART_BYTES}`);
   check(`5a. the ${Object.keys(DATA.HUD_ART_PIECES).length} pictures are the sizes src/data/hudArt.js says, palette PNGs of 256 colours at most (${total} bytes)`, out.length === 0, out.join('; '));
