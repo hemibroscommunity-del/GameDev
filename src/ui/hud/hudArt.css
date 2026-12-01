@@ -87,3 +87,16 @@
 .bt-hudframe__num{position:absolute;display:block;text-align:center;white-space:nowrap;color:#FFFFFF;
   font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;
   text-shadow:-1px 0 0 #0B1620,1px 0 0 #0B1620,0 -1px 0 #0B1620,0 1px 0 #0B1620,0 0 3px rgba(0,0,0,.8)}
+/* ═══ v2.3.6934: THE BARS OUT TO THE RIGHT (card OG part 14; HudFrame.jsx Bars, game/topBar.js barsGroup) ═══
+   The owner: "Connect them all to the right of it and give them more room by lengthening them and making
+   font larger and easier to read".  The plate: the window's navy floor under the face's own steel as a
+   9-slice (face.png; no left edge: that end lies under the face's frame), each bar a dark trough with a
+   silver rim like the frame's slots, its fill a transform (never animated), its numbers on it. */
+.bt-hudframe__plate{position:absolute;display:block}
+.bt-hudframe__floor{position:absolute;left:0;display:block;background:#102536}
+.bt-hudframe__steel{position:absolute;left:0;top:0;right:0;bottom:0;display:block;border-style:solid;border-color:transparent;
+  border-image-repeat:stretch;box-sizing:border-box}
+.bt-hudframe__bar{position:absolute;display:block;overflow:hidden;background:#0A1822;
+  box-shadow:0 0 0 1px rgba(214,226,236,.85),inset 0 1px 2px rgba(0,0,0,.7)}
+.bt-hudframe__bar .bt-hudframe__fill{box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.18)}
+.bt-hudframe__num--out{letter-spacing:.02em}
