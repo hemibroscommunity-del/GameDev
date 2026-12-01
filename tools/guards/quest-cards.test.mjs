@@ -10,8 +10,11 @@
  *   5. the giver's line is the giver's own window's choice (start, progress,
  *      complete), '' when the quest has none;
  *   6. "giver · place", the giver not said twice;
- *   7. Gold Road only where the map can show it; Codex always; never a Turn In;
- *   8. the page draws it by default, `?questcards=0` today's pages (QuestsPanel's choice).
+ *   7. Gold Road only where the map can show it; Codex unless told none (§9); never a Turn In;
+ *   8. the page draws it by default, `?questcards=0` today's pages (QuestsPanel's choice);
+ *   9. v2.3.6939 (card OG part 19): the deep links: a quest's Codex aim from its own data (its
+ *      bag key, else a gathering step; none: no Codex door), and a townsperson's quest (Active,
+ *      else Untaken, else Done).
  * Lives in tools/guards (it reads the page's code: a file in server/test/ deploys the worker, TRAPS §277).
  * Run: node tools/guards/quest-cards.test.mjs
  */
@@ -20,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechKey, speechLine, cardSubline, cardActions,
+  questCodexAim, folkQuestPick,
 } from '../../src/game/questCards.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -85,6 +89,29 @@ const cards = fs.readFileSync(path.join(ROOT, 'src/ui/mobile/dash/QuestCards.jsx
 check('8a. QuestsPanel draws the cards before today\'s pages, without the frame', /ui2FrameOn\(\) \? <QuestsLanding[^:]*: QUEST_CARDS \? <QuestCards[^:]*: QUEST_PAGES \? <QuestPages/.test(panel));
 check('8b. on by default, off by ?questcards=0, and only where today\'s pages are', /QUEST_PAGES && !sw\('questcards'\)/.test(cards));
 check('8c. the old mark stays (quests-mount: today\'s tab carries data-quests-page)', cards.includes('data-quests-page="cards"') && !cards.includes('data-quests-ui2'));
+
+/* 9. v2.3.6939: the deep links */
+/* the quests' shapes as gameSystems.js QUEST_CHAINS holds them (tests-by-system: a suite names no big file;
+   mp-questcards plays tut_1 for real) */
+const QUEST_CHAINS = {
+  tut_1: { id: 'tut_1', npc: 'Mayor Bro', need: { key: 'slime-remnants', n: 4 } },
+  tut_2: { id: 'tut_2', npc: 'Mayor Bro', need: { key: 'snowman', n: 4 } },
+  smith_1: { id: 'smith_1', npc: 'Blacksmith Bro', need: { key: 'ore_copper_ore', n: 2 }, steps: [{ label: 'x', node: 'oreVein' }] },
+  smith_2: { id: 'smith_2', npc: 'Blacksmith Bro', way: 'door:blacksmith' },
+  fish_1: { id: 'fish_1', npc: 'Diego', steps: [{ label: 'x', node: 'fishSpot' }, { label: 'y', node: 'tree' }, { label: 'z' }] },
+  race_1: { id: 'race_1', npc: 'Lil Bro', need: { progress: true, n: 4 }, steps: [{ label: 'x', way: 'door:post' }] },
+};
+const aimOf = (id) => JSON.stringify(questCodexAim(QUEST_CHAINS[id]));
+check('9a. a remains quest aims at its bag key', aimOf('tut_2') === '{"key":"snowman"}' && aimOf('tut_1') === '{"key":"slime-remnants"}', [aimOf('tut_2'), aimOf('tut_1')]);
+check('9b. an ore or log quest at its bag key; a fish quest at its gathering step', aimOf('smith_1') === '{"key":"ore_copper_ore"}' && aimOf('fish_1') === '{"node":"fishSpot"}', [aimOf('smith_1'), aimOf('fish_1')]);
+check('9c. a quest naming nothing the Codex holds: no aim', questCodexAim(QUEST_CHAINS.smith_2) === null && questCodexAim(QUEST_CHAINS.race_1) === null && questCodexAim(null) === null);
+check('9d. no aim: no Codex door; the plain door kept when not asked', cardActions({ where: { map: true } }, false).join(',') === 'road' && cardActions({ where: null }, true).join(',') === 'codex');
+const LF = { active: [{ id: 'a1', npc: 'Diego' }], available: [{ id: 'o1', npc: 'Diego' }, { id: 'o2', npc: 'Farmer Bro' }], done: [{ id: 'd1' }, { id: 'd2' }] };
+const doneNpc = (id) => ({ d1: 'Mayor Bro', d2: 'Farmer Bro' })[id] || null;
+check('9e. a townsperson\'s quest: held first, then on offer, then done; none: null',
+  folkQuestPick(LF, 'Diego', doneNpc) === 'a1' && folkQuestPick(LF, 'Farmer Bro', doneNpc) === 'o2'
+  && folkQuestPick(LF, 'Mayor Bro', doneNpc) === 'd1' && folkQuestPick(LF, 'Nobody', doneNpc) === null && folkQuestPick(null, 'Diego') === null);
+check('9f. the card hands the aim to the Codex, and `?cxgrid=0` keeps the plain door', /codexOpenAt\(aim, page\.id\)/.test(cards) && /cxGrid \? !!aim : true/.test(cards));
 
 console.log(failed ? `\n${failed} FAILED` : '\nall green');
 process.exit(failed ? 1 : 0);

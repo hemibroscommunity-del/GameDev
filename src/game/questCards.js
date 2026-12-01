@@ -105,10 +105,49 @@ export function cardSubline(giver, whereText) {
  *  journal's WHERE says so), and the Codex door always.  The game hands a
  *  quest in only at its giver, in the world, so there is no Turn In here: a
  *  ready quest's card says "Ready! Return to <giver>" and its Gold Road leads
- *  to them. */
-export function cardActions(page) {
+ *  to them.  v2.3.6939: `codex` false leaves the Codex door out. */
+export function cardActions(page, codex) {
   const out = [];
   if (page && page.where && page.where.map) out.push('road');
-  out.push('codex');
+  /* v2.3.6939 (card OG part 19): the Codex door only where the quest names something the Codex
+     holds (questCodexAim), as the owner's wireframe draws it (its button only when the quest has a
+     codexId); `codex` left out (or `?cxgrid=0`'s plain door) keeps it always */
+  if (codex !== false) out.push('codex');
   return out;
+}
+
+/* ═══ v2.3.6939: THE DEEP LINKS BETWEEN QUESTS AND THE CODEX (card OG part 19) ═══
+ * The owner, 2026-12-01, asked "the quest card's 'Codex' button currently just opens the Codex.
+ * Shall I have it jump straight to that quest's monster, and a townsperson's Quests button jump
+ * to their quest, as your wireframe shows? I recommend yes": "Yes do your recommended". */
+
+/* the three gatherings a quest's step can name (codexBook.js GATHERS' nodes) */
+const AIM_NODES = Object.freeze(['oreVein', 'tree', 'fishSpot']);
+
+/** What a quest's Codex button aims at: { key } (the bag key the quest asks you to bring: a
+ *  monster's remains, an ore, a log) or { node } (a step at a gathering), else null (the quest
+ *  names nothing the Codex holds: a forge, a visit, a race).  The Codex turns it into its entry
+ *  (codexGrid.js codexAimEntry): the quest's own data only, nothing guessed from its words. */
+export function questCodexAim(quest) {
+  if (!quest) return null;
+  const need = quest.need;
+  if (need && typeof need.key === 'string' && need.key) return { key: need.key };
+  const steps = Array.isArray(quest.steps) ? quest.steps : [];
+  for (const st of steps) if (st && AIM_NODES.includes(st.node)) return { node: st.node };
+  return null;
+}
+
+/** A townsperson's quest for their Codex card's Quests button: the one of theirs you hold
+ *  (Active) first, else one on offer (Untaken), else one handed in (Done, the latest first, as
+ *  the list holds them); null when none.  `npcOf(id)` names a done quest's giver (the journal's
+ *  done rows carry no giver). */
+export function folkQuestPick(L, npc, npcOf) {
+  if (!L || typeof npc !== 'string' || !npc) return null;
+  const a = (L.active || []).find((r) => r && r.npc === npc);
+  if (a) return a.id;
+  const o = (L.available || []).find((r) => r && r.npc === npc);
+  if (o) return o.id;
+  const giver = typeof npcOf === 'function' ? npcOf : () => null;
+  const d = (L.done || []).find((r) => { try { return r && giver(r.id) === npc; } catch (e) { return false; } });
+  return d ? d.id : null;
 }

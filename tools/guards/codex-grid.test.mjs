@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pagesOf, pageSlice, gridPage, chipPage, pagerWords, stepPage, pageOfIndex, chosenOf, backPush, backPop, CODEX_BACK_CAP } from '../../src/game/codexGrid.js';
+import { pagesOf, pageSlice, gridPage, chipPage, pagerWords, stepPage, pageOfIndex, chosenOf, backPush, backPop, CODEX_BACK_CAP, codexAimEntry, codexOpenAt, takeCodexAt } from '../../src/game/codexGrid.js';
 import { codexMonsters, codexGathers, codexItems, harvestKey } from '../../src/game/codexBook.js';
 import { codexFolk, folkPlace } from '../../src/ui/mobile/dash/codexFolk.js';
 import { codexDropsFor } from '../../src/data/codexDrops.js';
@@ -107,6 +107,26 @@ for (const door of ['store', 'gambling', 'blacksmith', 'townhall', 'woodworker',
   if (name !== folkPlace(door)) wrong.push(door + ': ' + folkPlace(door) + ' vs ' + name);
 }
 check('F1c each place the world plan\'s own name', wrong.length === 0, wrong.join('; '));
+
+/* L. v2.3.6939 (card OG part 19): a quest card's Codex lands on what the quest names */
+{
+  const mons = codexMonsters({}), gath = codexGathers({});
+  const L3 = { monsters: mons, gather: gath, items: codexItems({ monsters: mons, gathers: gath }) };
+  /* each quest's aim (questCards.js questCodexAim, held by quest-cards.test §9) */
+  const AIMS = { tut_1: { key: 'slime-remnants' }, tut_2: { key: 'snowman' }, tut_4: { key: 'fire-goblin-remnants' },
+    smith_1: { key: 'ore_copper_ore' }, wood_1: { key: 'wood_pine_log' }, fish_1: { node: 'fishSpot' } };
+  const at = (id) => { const e = codexAimEntry(AIMS[id], L3); return e ? e.tab + ':' + e.id : 'none'; };
+  check('L1 a remains one monster drops: that monster', at('tut_2') === 'monsters:snowling' && at('tut_4') === 'monsters:gobling', [at('tut_2'), at('tut_4')]);
+  check('L2 a remains several drop: its item card (which lists them)', at('tut_1') === 'items:slime-remnants', at('tut_1'));
+  check('L3 an ore, a log, a fishing step: the gathering\'s first tier', at('smith_1') === 'gather:oreVein:1' && at('wood_1') === 'gather:tree:1' && at('fish_1') === 'gather:fishSpot:1', [at('smith_1'), at('wood_1'), at('fish_1')]);
+  check('L4 nothing the lists hold: null', codexAimEntry({ key: 'no_such' }, L3) === null && codexAimEntry(null, L3) === null);
+  codexOpenAt({ key: 'snowman' }, 'tut_2');
+  const t1 = takeCodexAt(), t2 = takeCodexAt();
+  check('L5 the handoff is taken once', !!t1 && t1.from === 'tut_2' && t1.aim.key === 'snowman' && t2 === null);
+  const grid = fs.readFileSync(path.join(ROOT, 'src/ui/mobile/dash/CodexGrid.jsx'), 'utf8');
+  check('L6 Back\'s first stop is the quest, and it returns to the Quests tab on it', /backPush\(\[\], \{ tab: 'quest', id: at\.from \}\)/.test(grid) && /r\.to\.tab === 'quest'\) \{ openQuestOnPages\(r\.to\.id\)/.test(grid));
+  check('L7 a townsperson\'s Quests opens their quest (the rail and card only)', /if \(QUEST_CARDS\) \{[\s\S]{0,200}folkQuestPick\(/.test(grid));
+}
 
 console.log(failed ? `\n${failed} FAILED` : '\nall ok');
 process.exit(failed ? 1 : 0);

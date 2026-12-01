@@ -26,6 +26,10 @@
  * Read-only, as today's pages: the same journal (questJournalList,
  * questJournalPage), Track the phone's own (setTrackedQuest), the map
  * today's (showQuestOnMap); nothing on the wire, no quest's state touched.
+ * v2.3.6939 (card OG part 19): Codex opens the Codex ON what the quest names
+ * (its monster, gathering or item: questCodexAim), "‹ Quest" there coming
+ * back to this card; a quest that names nothing it holds draws no Codex (the
+ * wireframe's way); under `?cxgrid=0` the plain door, always, as before.
  * Taking and handing in stay with the givers, in the world.  The rules are
  * src/game/questCards.js.  `?questcards=0` gives back today's pages
  * (QuestPages.jsx), and QuestsPanel.jsx chooses.
@@ -47,8 +51,9 @@ import { dailyRewardsBus, questsLive, spinLive } from '@/game/dailyRewards.js';
 import { folkDisplayName } from '@/data/folkNames.js';
 import { rewardTiles } from '@/game/questPages.js';
 import {
-  QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechLine, cardSubline, cardActions,
+  QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechLine, cardSubline, cardActions, questCodexAim,
 } from '@/game/questCards.js';
+import { codexOpenAt } from '@/game/codexGrid.js';   /* v2.3.6939 (card OG part 19): the Codex button's deep link */
 import { SAY } from '@/data/say/questCards.js';
 import { SAY as SAY_J } from '@/data/say/questJournal.js';
 import { SAY as SAY_P } from '@/data/say/questPages.js';
@@ -262,7 +267,10 @@ export const QuestCards = ({ getS }) => {
     const ready = page.status === 'ready';
     const doing = ready ? say(SAY, 'questCards.ready', { npc: giver }) : deskWords(now ? now.text : '');
     const tiles = rewardTiles(page.reward);
-    const acts = cardActions(page);
+    /* v2.3.6939: the zero-scroll Codex takes the aim; `?cxgrid=0`'s Codex (EncyclopediaPanel.jsx) does not */
+    const cxGrid = (() => { try { return !sw('cxgrid'); } catch (_e) { return true; } })();
+    const aim = cxGrid ? questCodexAim(quest) : null;
+    const acts = cardActions(page, cxGrid ? !!aim : true);
     card = (
       <div data-quest-card={page.id} data-journal-focus={page.id} data-journal-status={page.status} style={cardBox}>
         {speech && line ? (
@@ -333,10 +341,12 @@ export const QuestCards = ({ getS }) => {
                 background: COL.accentFill, border: `1px solid ${COL.accent}`, color: COL.accent, fontSize: 14, fontWeight: 800,
               }}><span style={ONE_LINE}>{say(SAY, 'questCards.goldRoad')}</span></button>
           ) : null}
-          <button type="button" data-quest-codex="" {...tap(() => dashboardPanelBus.open('encyclopedia'))} style={{
+          {acts.includes('codex') ? (
+          <button type="button" data-quest-codex={aim ? (aim.key || aim.node) : ''} {...tap(() => { if (aim) codexOpenAt(aim, page.id); dashboardPanelBus.open('encyclopedia'); })} style={{
             ...BTN, flex: 1, minWidth: 0, height: 34, padding: '0 6px', borderRadius: 8,
             background: COL.wellSoft, border: `1px solid ${COL.borderStrong}`, color: COL.text, fontSize: 14, fontWeight: 800,
           }}><span style={ONE_LINE}>{say(SAY, 'questCards.codex')}</span></button>
+          ) : null}
         </div>
       </div>
     );

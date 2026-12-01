@@ -142,7 +142,18 @@ async function body({ P, wsPort, rec, OUT }) {
   await tapEl('[data-quest-codex]');
   const cx = await P.page.evaluate(() => !document.querySelector('[data-quests-page]'));
   rec.ok('5. Codex leaves Quests for the Codex tab', cx);
+  /* v2.3.6939 (card OG part 19): ON the quest's thing (Slime Remains: three monsters drop it, so its
+     item card), and "‹ Quest" back to this quest's card */
+  await P.page.waitForSelector('[data-codex-grid="items"] [data-cx-card="slime-remnants"]', { timeout: 8000 }).catch(() => {});
+  const on = await P.page.evaluate(() => {
+    const c = document.querySelector('[data-cx-card]'), b = document.querySelector('[data-cx-back]'), g = document.querySelector('[data-codex-grid]');
+    return { tab: g && g.dataset.codexGrid, card: c && c.dataset.cxCard, back: b && b.dataset.cxBack, word: b && b.textContent.trim() };
+  });
+  rec.ok(`5. the Codex opens on the quest's item (${on.tab} ${on.card}), Back reading "${on.word}"`, on.tab === 'items' && on.card === 'slime-remnants' && on.back === 'quest' && /Quest/.test(on.word || ''), on);
   await shot('04-codex');
+  await tapEl('[data-cx-back="quest"]');
+  const home = await P.page.waitForSelector('[data-quests-page="cards"] [data-quest-card="tut_1"]', { timeout: 6000 }).then(() => true).catch(() => false);
+  rec.ok('5. "‹ Quest" comes back to the quest\'s card', home);
 
   /* ── 6. sideways ── */
   await P.page.setViewportSize({ width: 844, height: 390 });
