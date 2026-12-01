@@ -742,7 +742,7 @@ export class MinimapRenderer {
     let inset = 0;
     try {
       const cv = canvas || document.querySelector('canvas');
-      const hdr = document.querySelector('.bt-zone-header');
+      const hdr = document.querySelector('.bt-zone-header, [data-top-edge]');   /* v2.3.6930: with no top bar, the notch's edge (ui/hud/NoTopBar.jsx) */
       this._watchInset(hdr);
       if (cv && hdr) {
         const c = cv.getBoundingClientRect();

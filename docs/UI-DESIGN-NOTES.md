@@ -733,6 +733,30 @@ Screens: og-hud
 
 Sources: src/game/ogHud.js, src/ui/hud/HudBelow.jsx, src/ui/hud/TapAway.jsx, src/ui/hud/CharacterHud.jsx, src/ui/hud/hudArt.css, src/ui/mobile/ZoneHeader.jsx, src/ui/panels/PartyHUD.jsx, src/ui/QuestCard.jsx, src/ui/WorldMapOverlay.jsx, src/data/say/ogHud.js, src/styles/game.css, tools/guards/og-hud.test.mjs, tools/qa/mp/mp-oghud.mjs
 
+## No top bar, the framed HUD and your name plate (v2.3.6930, card OG part 9)
+Screens: hud-frame
+
+**What it is for:** The owner, 2026-12-01, with one picture (assets/icons-source/owner-2026-12-01-hudframe/sheet.png): *"remove the whole top bar and move its controls into More. The logo and logout button take up valuable screen space, while settings are easy to reach from a menu. Coin count is already shown in inventory. Use this for the player HUD and just fill the resource bars. Put the player name and level back as the name plate below your character (I think it was below the character before). You don't have to use the new nameplate in this sprite sheet use the old one"*. The default under the former look (`?ui2=0`); the new frame (`?ui2=1`) keeps its bar and HUD. The rules: src/game/topBar.js, its suite tools/guards/hud-frame.test.mjs, the phone test tools/qa/mp/mp-hudframe.mjs.
+
+**Decisions, and why:**
+- **No top bar.** Its controls are More's: Settings (a tile already), Log out (Account's door, which now always says Log out, never Switch Bro, as under the new menus: it is the only way out), and the **Free daily spin**, a tile that shows first in More only while a spin is ready, wearing a 1 that More's own badge counts too; a tap opens the wheel as the bar's button did. The coins are the bag's; the logo is gone from play. ZoneHeader.jsx still runs (the "+12 gold" and "+5 AP" words, the spin's state) and draws only src/ui/hud/NoTopBar.jsx: an empty strip as tall as the notch (the minimap and the "You died" strip measure it, so nothing sits under the island), the zone's name off the Wheel (a dungeon has no minimap plate to name it; the zone banner docks there), and TEST MODE while the owner's switch is on.
+- **The weapon's XP bar** lived on the bar's middle while you earned: it has no home now and is not shown floating. The Bro tab's three weapon chips show each weapon's XP; the floating "+N XP" and the level-up are untouched.
+- **The HUD is the owner's frame** (src/ui/hud/HudFrame.jsx): the steel frame drawn OVER your face (today's portrait, in its window, cropped to the head) and three fills, HP, MP and EN top to bottom in the Gear card's colours, each clipped to its slot's round ends, its width the value's share, and its numbers on it ("448/448", centred, over the steel: the owner, told the bars would be plain fills, 04:45 UTC: *"Keep the numbers on the bars"*). The words HP / MP / EN and the pictures would crowd the numbers at a slot's 7 px: the numbers win, the colours say which is which. The frame is 100 x 112 at scale 1 (v2.3.6923's face, name and bars were 124 x 113) and grows with `?bighud` as before. The picture's window and slots were measured from the picture by tools/art/cut-hudframe.mjs (the slots' navy keyed see-through), written to src/data/hudFrameArt.js, never typed. A tap opens Bro.
+- **The Test panel**: its door was a 1.2 s hold on the bar's title; it is a 1.2 s hold on the HUD now (src/ui/hud/devDoor.js), the tap still Bro.
+- **Your name plate** is back under your bro: the old plate every player wears (your name and the level in its circle, the gold rim), hung under your feet as the townsfolk's are, not on the band over your head. It hides when it always did (your HP bar up in a fight, a chat bubble, dying, while you gather).
+- **`?topbar=1`** gives back all of today's: the bar, v2.3.6923's HUD with its name and bars, no plate under you. `?hudbelow=0` and `?topgear=0` mean something only with it; `?tapaway=0` (the x and the bell) works either way.
+
+**Still open (the owner's call):**
+- The weapon's XP bar has no place on screen (the chips in Bro show it).
+- The bars carry their numbers but not the words HP / MP / EN (no room).
+- The bars' order HP, MP, EN is the Gear card's (the owner's word "HP, MP, EN").
+
+**Please don't suggest:**
+- The picture's gold name plate (the owner: "use the old one").
+- The coins back on screen (they are in the bag).
+
+Sources: src/game/topBar.js, src/ui/hud/HudFrame.jsx, src/ui/hud/NoTopBar.jsx, src/ui/hud/devDoor.js, src/ui/hud/hudArt.css, src/data/hudFrameArt.js, tools/art/cut-hudframe.mjs, src/game/ownPlate.js, src/rendering/ownPlateFx.js, src/ui/mobile/ZoneHeader.jsx, src/ui/mobile/dash/MorePanel.jsx, src/ui/mobile/dash/AccountPanel.jsx, src/styles/game.css, tools/guards/hud-frame.test.mjs, tools/qa/mp/mp-hudframe.mjs
+
 ## The one Bro tab: Info and Skills (v2.3.6924, card OG part 3)
 Screens: one-bro, one-bro-skills, one-bro-worn-line, one-bro-worn-fill
 

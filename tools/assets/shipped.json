@@ -2755,6 +2755,7 @@
     {"path":"public/ui/hud/badge.png","bytes":1690,"sha256":"b79ada5e09d465be2fb8f90ccad625e2d82058c6f9a942edba13b4c1e29a55d7","family":"ui-hud","kind":"made"},
     {"path":"public/ui/hud/face-ring.png","bytes":3768,"sha256":"e33c16d7b9a8e684d95344bac3f7e2c37cc041ffae7f12864a88ab3ede526146","family":"ui-hud","kind":"made"},
     {"path":"public/ui/hud/fill.png","bytes":2175,"sha256":"cfc7825643a926f95cf08c1d053255b54d57f01f225345adeeac12028ef9ed51","family":"ui-hud","kind":"made"},
+    {"path":"public/ui/hud/frame.png","bytes":11771,"sha256":"0bed32087a55defc9cd35bfd4abf39de2a022d08047d461bf341bea4a94a1d52","family":"ui-hud","kind":"made"},
     {"path":"public/ui/hud/pill.png","bytes":2463,"sha256":"7d939bc2d06aaf3bd20a489b52ab473fe2828ba47c3b0b90047499b94824d114","family":"ui-hud","kind":"made"},
     {"path":"public/ui/hud/track.png","bytes":5441,"sha256":"8eb923845632c76d21ce781a019432f4c3df3ce9460014b02ccae9a915b1d788","family":"ui-hud","kind":"made"},
     {"path":"public/ui/hud/wicon-sword.png","bytes":1184,"sha256":"95cc2231624ca1fc20e6a759115ff909b9dc7f78e56f62195f912ea3559879a2","family":"ui-hud","kind":"made"},

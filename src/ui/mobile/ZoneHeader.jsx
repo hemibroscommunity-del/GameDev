@@ -25,6 +25,9 @@ import { hudArtOn } from '../../game/hudArt.js';
 import { GearIcon } from '../menus3/Menus3Gear.jsx';
 import { dashboardPanelBus } from './dashboardPanelBus.js';
 import { SAY as OG } from '../../data/say/ogHud.js';
+import { topBarLive } from '../../game/topBar.js';   /* v2.3.6930 (card OG part 9): no top bar; its stand-in */
+import NoTopBar from '../hud/NoTopBar.jsx';
+import { onDevDoor } from '../hud/devDoor.js';
 
 /* ═══ v2.3.2892 -> v2.3.3974: THE HOUR'S ICON IS GONE ═══
    v2.3.2892 put a day/night icon beside the zone name (the owner: "Add a time
@@ -137,6 +140,7 @@ export const ZoneHeader = ({ onExit }) => {
     if (holdRef.current) { clearTimeout(holdRef.current); holdRef.current = null; }
   };
   useEffect(() => holdEnd, []);
+  useEffect(() => onDevDoor(openDev), []);   /* v2.3.6930 (card OG part 9): the HUD's 1.2 s hold opens it too (ui/hud/devDoor.js) */
   /* v2.3.3695: the XP bar shows the moment XP lands (game/xpBar.js tells
      us), not on the next 500 ms beat below */
   useEffect(() => onXpBar(() => force((v) => v + 1)), []);
@@ -226,6 +230,21 @@ export const ZoneHeader = ({ onExit }) => {
     requestAnimationFrame(() => setTimeout(onExit, 30));
   };
 
+  /* ═══ v2.3.6930: NO TOP BAR (card OG part 9; `?topbar=1` the bar) ═══
+     The owner, 2026-12-01: "remove the whole top bar and move its controls into More".  This still runs
+     (the gold and AP words, the Test panel, the spin's state) and draws only the stand-in
+     (src/ui/hud/NoTopBar.jsx): the notch's edge, the zone's name off the Wheel, TEST MODE, the panel. */
+  if (!topBarLive(ui2FrameOn())) {
+    return (
+      <NoTopBar
+        title={S.currentZone === 'wheel' ? '' : placeName(S)}
+        testTag={testModeOn(S) ? say(SAY, 'zoneHeader.testMode') : ''}
+        testWhy={say(SAY, 'zoneHeader.testModeWhy')}
+        dev={showDev && DevPanelC ? <DevPanelC onClose={() => setShowDev(false)} /> : null}
+      />
+    );
+  }
+
   return (
     <>
       <header className="bt-zone-header" aria-label={say(SAY, 'zoneHeader.bar')}>
@@ -286,6 +305,7 @@ export const ZoneHeader = ({ onExit }) => {
              restyle is free to rename, and the banner measures this box from
              outside React. */
           data-zone-title="1"
+          data-dev-door="1"   /* v2.3.6930: the Test panel's door, as the HUD is with no bar (ui/hud/devDoor.js) */
           onPointerDown={holdStart}
           onPointerUp={holdEnd}
           onPointerLeave={holdEnd}

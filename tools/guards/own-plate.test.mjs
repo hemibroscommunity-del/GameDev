@@ -101,21 +101,28 @@ function behave(M) {
   /* 3. the page's answer, and how often it asks */
   const hadLoc = Object.getOwnPropertyDescriptor(globalThis, 'location');
   try {
-    globalThis.location = { search: '?pg=1' };
+    /* v2.3.6930 (card OG part 9): with no top bar (the default) the framed HUD has no name, so your plate is
+       drawn; these read ?topbar=1's HUD (the name on it), where the rule is v2.3.6788's */
+    globalThis.location = { search: '?pg=1&topbar=1' };
     const a1 = safe(() => M.selfNameDrawn());
     const k1 = M.nameDrawnAsks();
     for (let i = 0; i < 1000; i++) M.selfNameDrawn();
     const k2 = M.nameDrawnAsks();
     globalThis.location = { search: '?hud=0' };
     const a2 = safe(() => M.selfNameDrawn());
-    globalThis.location = { search: '?ownplate=1' };
+    globalThis.location = { search: '?ownplate=1&topbar=1' };
     const a3 = safe(() => M.selfNameDrawn());
-    globalThis.location = { search: '?pg=2' };
+    globalThis.location = { search: '?pg=2&topbar=1' };
     const a4 = safe(() => M.selfNameDrawn());
     const k3 = M.nameDrawnAsks();
+    globalThis.location = { search: '?pg=3' };
+    const a5 = safe(() => M.selfNameDrawn());
+    globalThis.location = { search: '?pg=3&hudart=0' };
+    const a6 = safe(() => M.selfNameDrawn());
     t('3a the page\'s answer follows its address (no storage in node: nothing remembered)', a1 === false && a2 === true && a3 === true && a4 === false);
     t('3b a thousand frames on one address ask the rule no more', k2 === k1);
     t('3c each new address asks it once', k3 === k2 + 3);
+    t('3d v2.3.6930: the default (no top bar, the framed HUD): your plate drawn; the drawn panel (?hudart=0) has the name: not', a5 === true && a6 === false);
   } finally {
     if (hadLoc) Object.defineProperty(globalThis, 'location', hadLoc); else delete globalThis.location;
   }
@@ -281,8 +288,8 @@ plantEr('another player\'s figure asking it', '  _attachNamePill(container, 14, 
   });
   /* the survivors, each with why it changes nothing a player sees */
   const SURVIVORS = Object.freeze({
-    '41:37 !==>===': 'the page\'s own storage when none is handed in: node has none, and either way a store that is not there reads as none (the tests hand theirs in)',
-    '68:13 true>false': 'the page\'s answer before its first ask: every ask reads the address first (the first ask always differs from null)',
+    '43:37 !==>===': 'the page\'s own storage when none is handed in: node has none, and either way a store that is not there reads as none (the tests hand theirs in)',
+    '74:13 true>false': 'the page\'s answer before its first ask: every ask reads the address first (the first ask always differs from null)',
   });
   const survived = [];
   let killed = 0;

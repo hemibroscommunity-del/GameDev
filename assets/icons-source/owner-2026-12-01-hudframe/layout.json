@@ -1,0 +1,44 @@
+{
+ "note": "v2.3.6930: written by tools/art/cut-hudframe.mjs. The frame on sheet.png (px, fitted to its own alpha), its window and its three slots (px in the frame), K CSS px a sheet px.",
+ "frameBox": {
+  "x": 177,
+  "y": 91,
+  "w": 635,
+  "h": 711
+ },
+ "window": {
+  "x": 57,
+  "y": 61,
+  "w": 524,
+  "h": 372,
+  "r": 80,
+  "n": 189699
+ },
+ "slots": [
+  {
+   "x": 67,
+   "y": 463,
+   "w": 505,
+   "h": 44,
+   "r": 17,
+   "n": 20973
+  },
+  {
+   "x": 65,
+   "y": 533,
+   "w": 508,
+   "h": 42,
+   "r": 21,
+   "n": 19937
+  },
+  {
+   "x": 66,
+   "y": 601,
+   "w": 506,
+   "h": 39,
+   "r": 18,
+   "n": 18928
+  }
+ ],
+ "K": 0.15752461322081576
+}

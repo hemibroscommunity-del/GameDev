@@ -1,0 +1,164 @@
+/* ═══ v2.3.6930: THE FRAMED HUD (card OG, part 9; `?topbar=1` v2.3.6923's HUD) ═══
+ *
+ * The owner, 2026-12-01, with one picture: "Use this for the player HUD and
+ * just fill the resource bars."  Their steel frame (public/ui/hud/frame.png,
+ * cut by tools/art/cut-hudframe.mjs) drawn OVER the face and three fills: the
+ * face in its window, HP, MP and EN in its three slots, top to bottom, in the
+ * Gear card's colours (VitalBar.jsx's), each fill clipped to its slot's
+ * rounded hole and its width the value's share (a transform, on whole half-pixels),
+ * its numbers on it (the owner's later word: "Keep the numbers on the bars"; no
+ * words or pictures, there is no room).  The name and the level are the plate
+ * under your bro now (game/ownPlate.js).  Every place is the picture's own
+ * measured hole (src/data/hudFrameArt.js) times the group's scale.
+ *
+ * ONE BUTTON: a tap opens Bro, as the face did (`click` only, the press
+ * stopped: a tap never walks the bro, a computer's click never swings).  A
+ * 1.2 s hold opens the owner's Test panel (devDoor.js: it was the top bar's
+ * title's).
+ *
+ * NOTHING IS MEASURED: the scale is read from kept sizes (HudBelow.jsx's
+ * way); the fills are drawn again only when a value they show moves (a memo
+ * on whole pixels), their widths a style, never animated (TRAPS section 42).
+ */
+import React, { useEffect, useMemo } from 'react';
+import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, frameScale, slotFillPx } from '@/game/topBar.js';
+import { ogVitals } from '@/game/ogHud.js';
+import { hudScale } from '@/game/bigHud.js';
+import { portraitSrc } from '@/ui/mobile/sheet/portraitStore.js';
+import { VITAL_FILL } from '@/ui/mobile/sheet/VitalBar.jsx';
+import { toDisplayHp } from '@/data/gameSystems.js';
+import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';
+import { SAY } from '@/data/say/charHud.js';
+import { say } from '@/game/say.js';
+import { bigHudOn } from '@/game/bigHud.js';
+import { usePadWidth } from '@/ui/panels/padSpot.js';
+import { canvasCssW, canvasCssH } from '@/game/renderRes.js';
+import { playVw, winVh } from '@/ui/mobile/playViewport.js';
+import { fineInput } from '@/game/deviceProfile.js';
+import { devHold } from './devDoor.js';
+import './hudArt.css';
+
+const F = HUD_FRAME;
+const px = (n, k) => Math.round(n * k * 100) / 100 + 'px';
+
+/* the scale: HudBelow.jsx's way, for THIS group */
+function scaleNow() {
+  const short = winVh() <= 480;   /* hudArt.css's own media query, max-height 480 */
+  const big = bigHudOn() && !fineInput() ? (() => {
+    const col = playVw();
+    const cw = canvasCssW();
+    const worldW = cw > 0 && cw < col ? cw : col;
+    return frameScale({ worldW, worldL: Math.max(0, (col - worldW) / 2), short, worldH: canvasCssH(), on: true }, hudScale);
+  })() : null;
+  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short };
+}
+
+/* QA only: what the HUD shows and where, for mp-hudframe */
+let _seen = null;
+function publish(o) {
+  _seen = o;
+  try { if (typeof window !== 'undefined') window.__btHudFrame = () => (_seen ? { ..._seen, fills: _seen.fills.map((f) => ({ ...f })) } : null); } catch (e) { /* QA only */ }
+}
+
+/* the three fills: drawn again only when a whole pixel of one moves */
+const Fills = React.memo(function Fills({ fills, k }) {
+  return fills.map((f, i) => {
+    const s = F.SLOTS[i];
+    return (
+      <span key={f.kind} className="bt-hudframe__slot" data-hudframe-vital={f.kind} data-vital-cur={f.cur} data-vital-max={f.max}
+        style={{ left: px(s.x, k), top: px(s.y, k), width: px(s.w, k), height: px(s.h, k), borderRadius: px(s.h / 2, k) }}>
+        <span className="bt-hudframe__fill" style={{ transform: 'scaleX(' + (s.w * k > 0 ? Math.round(f.w / (s.w * k) * 1000) / 1000 : 0) + ')', background: VITAL_FILL[f.kind] }} />
+      </span>
+    );
+  });
+}, (a, b) => a.k === b.k && a.fkey === b.fkey);
+
+/* v2.3.6930: the owner, 04:45 UTC 2026-12-01, told the bars would be plain fills: "Keep the numbers on the
+   bars".  Each slot's "448/448", centred on it, OVER the steel (a slot is 6-7 px tall at scale 1, so the
+   number is a little taller than its hole: never clipped by it), white on a dark edge.  The words HP / MP /
+   EN and the pictures would crowd the numbers at this size: the numbers win, the colours say which is which.
+   Drawn again only when a number moves. */
+const Nums = React.memo(function Nums({ fills, k }) {
+  return fills.map((f, i) => {
+    const s = F.SLOTS[i];
+    const fs = Math.max(8, Math.round(s.h * k * 1.3 * 10) / 10);
+    return (
+      <span key={f.kind} className="bt-hudframe__num" data-hudframe-num={f.kind}
+        style={{ left: px(s.x, k), top: px(s.y + s.h / 2, k), width: px(s.w, k), fontSize: fs + 'px', lineHeight: fs + 'px', marginTop: (-fs / 2) + 'px' }}>{f.cur}/{f.max}</span>
+    );
+  });
+}, (a, b) => a.k === b.k && a.nkey === b.nkey);
+
+export default function HudFrame({ live, rpg, hud }) {
+  useEffect(() => () => {
+    _seen = null;
+    try { if (typeof window !== 'undefined') delete window.__btHudFrame; } catch (e) { /* QA only */ }
+  }, []);
+  usePadWidth();   /* redrawn when the world's width moves (a turn, a fold: told, never measured) */
+  const hold = useMemo(() => devHold(), []);
+  useEffect(() => hold.stop, [hold]);
+  const sc = scaleNow();
+  const k = sc.k;
+  const stackPx = frameStack(k);
+  const besideLeft = sc.short ? frameBesideLeft(k) : null;
+  useEffect(() => {
+    /* the stack under the HUD moves down under it; sideways the status chips
+       and the party chip stand beside it (game.css html[data-oghud="1"], the
+       same rule as v2.3.6923's group): a write, never a read */
+    let st = null;
+    try { st = document.documentElement.style; } catch (e) { return undefined; }
+    try { document.documentElement.setAttribute('data-oghud', '1'); } catch (e) { /* no page */ }
+    st.setProperty('--bt-charhud-h', stackPx + 'px');
+    if (besideLeft) st.setProperty('--bt-party-left', besideLeft + 'px'); else st.removeProperty('--bt-party-left');
+    return () => {
+      try { st.removeProperty('--bt-charhud-h'); st.removeProperty('--bt-party-left'); document.documentElement.removeAttribute('data-oghud'); } catch (e) { /* no page */ }
+    };
+  }, [stackPx, besideLeft]);
+
+  const vit = ogVitals(rpg, toDisplayHp);
+  const fills = FRAME_VITALS.map((kind, i) => {
+    const v = vit ? vit.find((b) => b.kind === kind) : null;
+    return { kind, cur: v ? v.cur : 0, max: v ? v.max : 0, frac: v ? v.frac : 0, w: slotFillPx(F.SLOTS[i], v ? v.frac : 0, k) };
+  });
+  const fkey = fills.map((f) => f.w).join(',');
+  const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
+  publish({ k, big: sc.big, w: Math.round(F.W * k * 100) / 100, h: Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
+    fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
+
+  const openBro = (e) => {
+    e.stopPropagation();
+    if (hold.held()) return;   /* the release after a hold that opened the Test panel */
+    try { dashboardPanelBus.open('hero'); } catch (e2) { /* the dashboard not mounted yet */ }
+  };
+  const stop = (e) => e.stopPropagation();
+  const W = F.WINDOW;
+
+  return (
+    <div
+      className="bt-hudart bt-hudframe"
+      style={{ '--ha-k': String(k), width: px(F.W, k), height: px(F.H, k) }}
+      data-charhud-box="1"
+      data-hudframe="1"
+      data-dev-door="1"
+      data-charhud-level={hud.ready ? hud.level : ''}
+      role="button"
+      title={say(SAY, 'charHud.open')}
+      aria-label={say(SAY, 'charHud.aria', { name: hud.name, n: hud.ready ? hud.level : '' })}
+      onPointerDown={(e) => { stop(e); hold.onPointerDown(e); }}
+      onPointerUp={hold.onPointerUp}
+      onPointerLeave={hold.onPointerLeave}
+      onPointerCancel={hold.onPointerCancel}
+      onContextMenu={hold.onContextMenu}
+      onMouseDown={stop}
+      onClick={openBro}
+    >
+      <span className="bt-hudframe__window" data-hudframe-face="1"
+        style={{ left: px(W.x, k), top: px(W.y, k), width: px(W.w, k), height: px(W.h, k), borderRadius: px(W.r, k) }}>
+        <img src={portraitSrc(live)} alt="" draggable={false} />
+      </span>
+      <Fills fills={fills} fkey={fkey} k={k} />
+      <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />
+      {vit ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
+    </div>
+  );
+}
