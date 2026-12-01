@@ -108,9 +108,28 @@
  *   - The frames it gains are measured on the owner's phone by one Speed
  *     test card only (finish.md part 5 rule 4): its 1.5 row waits on the
  *     owner.
+ *
+ * ═══ v2.3.6931 (card OG part 10): A PHONE DRAWS AT 2 ═══
+ *
+ * The owner, 2026-12-01: "Also character looks a bit soft I might go back to
+ * 2x from the current 1.5x. Try increasing resolution I'll see if performance
+ * takes a hit"; after https://brotown.net/?res=2 on their phone: "Make 2x the
+ * default".  So PHONE_RES is 2: the art's own 2 px a game px, 1.78 times the
+ * 1.5's pixels (still 4/9 of an iPhone's own 3's).  Everything above holds
+ * with 2 for 1.5:
+ *   - the floor is 2: the ladder's pixel rungs never take a phone below it,
+ *     so the 2x the owner sees is honestly 2x, and a cost in frames shows
+ *     on the Speed test rather than hiding behind a rung;
+ *   - the soft mark follows the ratio as before ([data-res-soft] when below
+ *     the screen's own): on a 3x iPhone 2 is still a 1.5x stretch to the
+ *     screen, so it is soft, the very picture `?res=2` showed the owner (a
+ *     1.5x nearest-neighbour stretch is the "gritty" look v2.3.3339 mended);
+ *     on a phone whose own ratio is 2 nothing is stretched and it is not set;
+ *   - `?res=1.5` brings the old 1.5 look back on one phone; `?phoneres=0` the
+ *     screen's own; tablets and computers as before.
  */
-/* v2.3.6503: the phone's default canvas pixels a CSS pixel (the owner's 1.5, "nothing below that") */
-export const PHONE_RES = 1.5;
+/* v2.3.6931: the phone's default canvas pixels a CSS pixel (the owner's 2x, "Make 2x the default"; was 1.5, v2.3.6503) */
+export const PHONE_RES = 2;
 
 import { VIEW_CAP } from './viewCap.js';   /* v2.3.5140: the reference area of world (no imports: node reads it too) */
 import { phoneScreen } from './deviceProfile.js';   /* v2.3.5140: the budget's class */
@@ -235,7 +254,7 @@ function readPixels() {
 export function renderDpr() {
   let r = deviceRatio();
   const u = urlRes();
-  /* v2.3.6503: a phone's 1.5 (PHONE_RES), unless the address names a ratio of its own */
+  /* v2.3.6503: a phone's PHONE_RES (v2.3.6931: 2, was 1.5), unless the address names a ratio of its own */
   const phone = !u && _phone && phoneResOn();
   if (u) r = Math.min(r, u);
   else if (phone) r = Math.min(r, PHONE_RES);
