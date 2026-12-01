@@ -42,7 +42,7 @@ const PHONE = { width: 390, height: 844 };
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
-  const P = await H.newPlayer(browser, { name: 'Pages', wsPort, webPort, viewport: PHONE, touch: true, dpr: 2, world: 'wheel', query: 'ui2=0' });
+  const P = await H.newPlayer(browser, { name: 'Pages', wsPort, webPort, viewport: PHONE, touch: true, dpr: 2, world: 'wheel', query: 'ui2=0&questcards=0' });
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 300)));
   const stopAlive = H.keepAlive(P);
@@ -239,7 +239,7 @@ async function body({ P, wsPort, webPort, browser, rec, OUT }) {
   await P.page.waitForTimeout(800);
 
   /* ── 9a. a computer (the judges play on computers): the band is the same pages, the words say "click" ── */
-  const D = await H.newPlayer(browser, { name: 'DeskPages', wsPort, webPort, viewport: { width: 1280, height: 800 }, dpr: 2, world: 'wheel', wide: true, query: 'ui2=0' });
+  const D = await H.newPlayer(browser, { name: 'DeskPages', wsPort, webPort, viewport: { width: 1280, height: 800 }, dpr: 2, world: 'wheel', wide: true, query: 'ui2=0&questcards=0' });
   try {
     await H.enterWorld(D);
     await H.waitFor(D, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: 'computer: in the world' }).catch(() => null);

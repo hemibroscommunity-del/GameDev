@@ -757,6 +757,27 @@ Screens: hud-frame
 
 Sources: src/game/topBar.js, src/ui/hud/HudFrame.jsx, src/ui/hud/NoTopBar.jsx, src/ui/hud/devDoor.js, src/ui/hud/hudArt.css, src/data/hudFrameArt.js, tools/art/cut-hudframe.mjs, src/game/ownPlate.js, src/rendering/ownPlateFx.js, src/ui/mobile/ZoneHeader.jsx, src/ui/mobile/dash/MorePanel.jsx, src/ui/mobile/dash/AccountPanel.jsx, src/styles/game.css, tools/guards/hud-frame.test.mjs, tools/qa/mp/mp-hudframe.mjs
 
+## Quests as the owner's wireframe: four folder tabs, the rail, one card (v2.3.6937, card OG part 17)
+Screens: og-quest-cards
+
+**What it is for:** your quests at a glance, in the owner's own layout. The owner, 2026-12-01, with their wireframe (`docs/design/owner-2026-12-01-quests-codex/WIREFRAME-v9.5.html`): *"Modify the structures of quest and codex to be like this wireframe mockup."* This is the Quests half (the Codex is its own card).
+
+**Decisions, and why** (dash/QuestCards.jsx; the rules src/game/questCards.js):
+- **The STRUCTURE is the wireframe's, the content the game's**: four folder tabs (Active | Daily | Open | Done); on the left a 60 px rail of 48 px quest tiles (the thing the quest asks for, the bag's own picture, else the giver's face; a gold star on the one you track; a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer, a tick on one handed in); on the right ONE card: the giver's face (a tap shows their line in a bubble, its x shuts it), the quest's name, "giver · place", the star (Track: at once, the phone's own, with today's five-second note); what to do with its count and bar; the reward chips; Gold Road and Codex. The badges and numbers are the journal's: none where the game holds no number.
+- **Today's band and its height are kept** (the wireframe's 34.5% frame and its nav row are not this card's): the card fits the band's 191 px on an upright iPhone (390 x 844) with no scrolling; the rail scrolls past three tiles. What to do is one line in that band (two where the band is taller).
+- **Gold Road is today's Map** (the world map's gold road, `showQuestOnMap`), shown only where the journal says the map can show it. **There is no Turn In**: the game hands a quest in only at its giver, in the world, so a ready quest's card says "Ready! Return to <giver>" and its Gold Road leads to them.
+- **Open is the quests on offer** (the journal knows them: today's "On offer"); their card says to talk to the giver.
+- **Daily is today's daily rewards card** (the game's daily is its spin and rewards, not quests); with that card off, "No quests here".
+- **Codex opens the Codex tab** (a plain open; a deep link to the quest's monster waits for the new Codex).
+- **The giver's line** is the one their own window would say now (offered: what they said offering it; in hand: their progress line; ready or done: their thanks: `QuestPanel.jsx`'s choice).
+- **Sideways** (a band about 82 px) the tabs and the card's head show and the card scrolls inside itself; a computer plays the upright layout.
+- **Gone from this layout, kept under `?questcards=0`**: today's journey page (the steps behind you) and the rewards page with the next quest.
+- Under the new dashboard (`?ui2=1`) Quests stays the landing and its pages; `?questcards=0` gives today's pages, `?questpages=0` the older list.
+
+**Flagged to the owner:** no Turn In button (handing in is the giver's); Daily is the rewards card, not daily quests; the journey and next-quest pages are not in the wireframe (kept under the switch); sideways the card scrolls.
+
+Sources: src/game/questCards.js; src/ui/mobile/dash/QuestCards.jsx, QuestsPanel.jsx (the choice), QuestPages.jsx (takeQuestOpen); src/data/say/questCards.js; tools/guards/quest-cards.test.mjs, quests-mount.test.mjs; tools/qa/mp/mp-questcards.mjs.
+
 ## The one Bro tab: Info and Skills (v2.3.6924, card OG part 3)
 Screens: one-bro, one-bro-skills, one-bro-worn-line, one-bro-worn-fill
 
