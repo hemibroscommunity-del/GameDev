@@ -12,13 +12,18 @@
  *   3. THE CARD'S ONE STATE: the folder tabs, a chip's page (on Info), a life
  *      skill's page (on Skills), back keeps the tab, nonsense changes nothing
  *      (the same object), the store tells its listeners once a change;
- *   4. THE CHIPS are the game's three weapons in its order, the grid the ten
- *      life skills, two by five, each with a short name;
+ *   4. THE CHIPS are the game's three weapons in its order; the ten life
+ *      skills are PICTURE TILES (v2.3.6928, card OG part 7): each its own
+ *      picture, a file that exists and that the loading screen warms (the
+ *      level-up burst's), the largest square that fits the card, no word;
  *   5. NOTHING NEW ON AN ITEM'S CARD: no "% of" line in the card's file. */
 import { readFileSync } from 'node:fs';
 import { oneBroWanted, oneBroLive, oneBroRail, oneBroRailId, oneBroTo, makeOneBroBus, ONE_BRO_START, ONE_BRO_CHIPS,
-  ONE_BRO_GRID, ONE_BRO_MORE, lifeShort, xpFrac } from '../../src/game/oneBro.js';
+  skillTileFit, ONE_BRO_MORE, xpFrac } from '../../src/game/oneBro.js';
 import { LIFE_SKILLS } from '../../src/data/lifeSkills.js';
+import { lifeTiles } from '../../src/game/lifeProfile.js';
+import { LEVELUP_ICON_URLS } from '../../src/ui/levelUpIcons.js';
+import { existsSync } from 'node:fs';
 
 let failures = 0, passes = 0;
 function check(name, cond, detail) {
@@ -74,8 +79,36 @@ check('3o unsubscribed: told no more', told === 2 && bus.state.page === null);
 
 /* ── 4. the chips and the grid ── */
 check('4a the chips: Sword, Bow, Staff (the game\'s order)', JSON.stringify(ONE_BRO_CHIPS) === JSON.stringify(['sword', 'bow', 'staff']));
-check('4b the grid holds the ten', ONE_BRO_GRID.cols * ONE_BRO_GRID.rows === LIFE_SKILLS.length && ONE_BRO_GRID.cols === 2);
-for (const k of LIFE_SKILLS) check('4c a short name for ' + k, lifeShort(k).length > 0 && lifeShort(k).length <= 8, lifeShort(k));
+/* v2.3.6928: the ten as picture tiles.  The picture a tile shows is lifeTiles' `art` (the roster's iconSrc) */
+const TILES = lifeTiles({}, null, []);
+check('4b a tile a life skill', TILES.length === LIFE_SKILLS.length && LIFE_SKILLS.every((k) => TILES.some((t) => t.key === k)), TILES.map((t) => t.key));
+const ARTS = new Set();
+for (const t of TILES) {
+  const file = String(t.art || '').split('?')[0];
+  check('4c ' + t.key + ' has a picture', /^\/icons\/.+\.(webp|png)$/.test(file), t.art);
+  check('4d ' + t.key + '\'s picture exists', !!file && existsSync(new URL('../../public' + file, import.meta.url)), file);
+  check('4e ' + t.key + '\'s picture is warmed behind the loading screen (the same URL)', LEVELUP_ICON_URLS.indexOf(t.art) >= 0, t.art);
+  ARTS.add(t.art);
+}
+check('4f ten different pictures', ARTS.size === TILES.length, [...ARTS]);
+/* the fit: the largest square, no scrolling (rows x side within the box) */
+const fits = (f, w, h, g = 3) => f.cols * f.rows >= 10 && f.cols * f.tile + (f.cols - 1) * g <= w && f.rows * f.tile + (f.rows - 1) * g <= h;
+for (const [w, h] of [[120, 150], [150, 130], [260, 60], [300, 48], [200, 200]]) {
+  const f = skillTileFit(w, h, 10, 3);
+  check(`4g ${w}x${h} fits ` + JSON.stringify(f), fits(f, w, h) && f.tile > 0, f);
+  for (let c = 1; c <= 10; c++) {
+    const r = Math.ceil(10 / c);
+    const t = Math.floor(Math.min((w - 3 * (c - 1)) / c, (h - 3 * (r - 1)) / r));
+    check(`4h ${w}x${h}: ${c} across is no larger`, t <= f.tile, { c, t, f });
+  }
+}
+check('4i a tall box stacks, a wide one lies flat', skillTileFit(120, 400).cols <= 3 && skillTileFit(500, 60).rows <= 2, [skillTileFit(120, 400), skillTileFit(500, 60)]);
+check('4j a box of nothing draws nothing', skillTileFit(0, 0).tile === 0);
+/* no word on a tile: the grid's file draws no name in the tile (the name is its title and label) */
+const GRID = src('src/ui/mobile/dash/OneBroCard.jsx');
+const gridFn = GRID.slice(GRID.indexOf('function SkillsGrid'), GRID.indexOf('function LifePage'));
+check('4k the tile wears its name as title and label', /title=\{t\.name\}/.test(gridFn) && /aria-label=/.test(gridFn));
+check('4l no word drawn on the tile', !/\{t\.name\}<|lifeShort/.test(gridFn));
 check('4d More takes Achievements and Homestead', ONE_BRO_MORE.indexOf('achievements') >= 0 && ONE_BRO_MORE.indexOf('homestead') >= 0);
 check('4e the XP bar\'s fill', xpFrac({ prog: 5, thresh: 10 }) === 0.5 && xpFrac(null) === 1 && xpFrac({ prog: 99, thresh: 10 }) === 1 && xpFrac({ prog: 1, thresh: 0 }) === 0);
 

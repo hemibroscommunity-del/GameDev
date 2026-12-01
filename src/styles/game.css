@@ -6081,7 +6081,8 @@ body:has([data-trade-drawer]) [data-coach]{display:none}
   transition:transform 180ms cubic-bezier(.3,1.55,.5,1)}
 /* press: the item gives under the finger and springs back (spec: press
    feedback starts on pointerdown, 90ms) */
-html:not(.bt-calm) [data-bag-key]:active .bt-bag-art{transform:scale(.88);
+html:not(.bt-calm) [data-bag-key]:active .bt-bag-art,
+html:not(.bt-calm) [data-onebro-skill]:active .bt-bag-art{transform:scale(.88);   /* v2.3.6928: the one Bro tab's skill tiles press as the bag's */
   transition:transform 90ms cubic-bezier(.2,.8,.2,1)}
 .bt-bag-fx{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:visible}
 /* the glint: a four-point star crossing the upper-right corner */
