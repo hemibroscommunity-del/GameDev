@@ -26,7 +26,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const M = await import(path.join(ROOT, 'src', 'game', 'topBar.js'));
 const PLATE = await import(path.join(ROOT, 'src', 'game', 'ownPlate.js'));
 const CUT = await import(path.join(ROOT, 'tools', 'art', 'cut-hudframe.mjs'));
-const { readRgba } = await import(path.join(ROOT, 'tools', 'assets', 'finish.mjs'));
+import { inflateSync } from 'node:zlib';
 const { HUD_FRAME_ART: ART } = await import(path.join(ROOT, 'src', 'data', 'hudFrameArt.js'));
 
 let failed = 0;
@@ -43,7 +43,29 @@ check('1c ?topbar=0 is the default', M.topBarLive(false, '?topbar=0') === false)
 check('1d the new frame keeps its bar', M.topBarLive(true, '') === true && M.hudFrameLive(true, '') === false);
 
 /* ── 2. the layout is the picture's ── */
-const s = readRgba(path.join(ROOT, CUT.SRC));
+/* the sheet read here, not through finish.mjs readRgba (it asks ffprobe, which CI's box has not): an
+   8-bit RGBA PNG, not interlaced (the owner's sheet; anything else is said, not guessed) */
+function readSheet(file) {
+  const b = fs.readFileSync(file);
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  if (b[24] !== 8 || b[25] !== 6 || b[28] !== 0) throw new Error(`the sheet: depth ${b[24]}, colour type ${b[25]}, interlace ${b[28]} (8-bit RGBA, not interlaced, wanted)`);
+  const parts = [];
+  for (let at = 8; at + 8 <= b.length;) { const n = b.readUInt32BE(at), t = b.toString('latin1', at + 4, at + 8); if (t === 'IDAT') parts.push(b.subarray(at + 8, at + 8 + n)); at += 12 + n; }
+  const raw = inflateSync(Buffer.concat(parts)), st = w * 4, d = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (st + 1)], row = y * (st + 1) + 1;
+    for (let x = 0; x < st; x++) {
+      const a = x >= 4 ? d[y * st + x - 4] : 0, up = y > 0 ? d[(y - 1) * st + x] : 0, c = x >= 4 && y > 0 ? d[(y - 1) * st + x - 4] : 0;
+      const v = raw[row + x];
+      let o;
+      if (f === 0) o = v; else if (f === 1) o = v + a; else if (f === 2) o = v + up; else if (f === 3) o = v + ((a + up) >> 1);
+      else { const pp = a + up - c, pa = Math.abs(pp - a), pb = Math.abs(pp - up), pc = Math.abs(pp - c); o = v + (pa <= pb && pa <= pc ? a : pb <= pc ? up : c); }
+      d[y * st + x] = o & 255;
+    }
+  }
+  return { w, h, d };
+}
+const s = readSheet(path.join(ROOT, CUT.SRC));
 const sv = CUT.survey(s);
 const K = CUT.FRAME_CSS_H / sv.p.h;
 const css = (v) => Math.round(v * K * 10) / 10;
