@@ -50,7 +50,7 @@ there either.
 | --- | --- | --- | --- |
 | `power_sheet` | worker → you | `{v, power, melee: {atk, def, elo}, bow, magic}`: your own numbers | `caps.sheet` |
 | `sheet_ask` | phone → worker | `{id}`: one player in the world (action door row `sheet_ask`, way `alone`) | `caps.sheet` |
-| `player_sheet` | worker → the asker | `{id, name, v, power, melee, bow, magic, wl: {sword, bow, staff}, life: {ten skills}, worn: {sword, bow, staff, chest, legs, cape, shield, amulet, gem}}`, or `{id, refused: 'gone' \| 'busy' \| 'off'}` | |
+| `player_sheet` | worker → the asker | `{id, name, v, power, melee, bow, magic, wl: {sword, bow, staff}, skills: {ten life skills}, worn: {sword, bow, staff, chest, legs, cape, shield, amulet, gem}}`, or `{id, refused: 'gone' \| 'busy' \| 'off'}` | |
 
 - **When your own numbers go.** At the join, then only when they changed.
   The check rides `_sendPlayerState` (persistence.js), which every handler

@@ -11,7 +11,7 @@
  *                  change of your build);
  *   sheetPeer()    the LAST inspected player, one at a time: { id, name, v,
  *                  power, at, melee, bow, magic, wl: {sword, bow, staff},
- *                  life: {<ten life skills>: level}, worn: {sword, bow,
+ *                  skills: {<ten life skills>: level}, worn: {sword, bow,
  *                  staff, chest, legs, cape, shield, amulet, gem} } -- or
  *                  { id, refused: 'gone' | 'busy' | 'off', at }, or null;
  *                  dropped when that player leaves (wsClient's player_leave)
@@ -111,13 +111,13 @@ export function onPlayerSheet(p) {
   }
   const wl = {};
   for (const k of SHEET_WEAPONS) wl[k] = Math.max(1, whole(has(p.wl, k) ? p.wl[k] : 1));
-  const life = {};
-  if (p.life && typeof p.life === 'object') {
-    for (const k of Object.keys(p.life)) if (/^[A-Za-z]{1,24}$/.test(k)) life[k] = Math.max(1, whole(p.life[k]));
+  const skills = {};
+  if (p.skills && typeof p.skills === 'object') {
+    for (const k of Object.keys(p.skills)) if (/^[A-Za-z]{1,24}$/.test(k)) skills[k] = Math.max(1, whole(p.skills[k]));
   }
   const worn = {};
   for (const k of SHEET_SLOTS) worn[k] = piece(has(p.worn, k) ? p.worn[k] : null);
-  _peer = Object.freeze({ id: p.id, name: word(p.name) || 'Bro', ...styles(p), wl, life, worn, at: Date.now() });
+  _peer = Object.freeze({ id: p.id, name: word(p.name), ...styles(p), wl, skills, worn, at: Date.now() });
   emit();
 }
 

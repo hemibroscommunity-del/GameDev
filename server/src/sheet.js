@@ -28,7 +28,7 @@
  *
  *   ANOTHER'S, `sheet_ask {id}` -> `player_sheet`: one player in the world
  *     (a live session), on a tap -- the three styles' numbers, the three
- *     weapon levels, the ten life skills' levels, and the nine worn slots in
+ *     weapon levels (`wl`), the ten life skills' levels (`skills`), and the nine worn slots in
  *     a public form (names, kinds, materials, grade, the gems: no bag, no
  *     gold, no weapon id, nothing of a login).  Refused, with why, for an id
  *     that is not in the world (`gone`), past the pace (`busy`, SHEET.PACE)
@@ -137,10 +137,9 @@ export const sheetMethods = {
   },
 
   /* ═══ sheet_ask {id} (index.js's router) ═══ */
-  _handleSheetAsk(ws, session, msg) {
+  _handleSheetAsk(ws, session, p) {
     const pid = session && session.id;
     if (!pid || !ws) return;
-    const p = msg && typeof msg.payload === 'object' && msg.payload ? msg.payload : msg;
     const id = p && typeof p.id === 'string' ? p.id : '';
     if (!id) return;   /* deny by default: no id, nothing answered */
     const no = (why) => this._send(ws, { type: 'player_sheet', payload: { id, refused: why } });
@@ -151,12 +150,14 @@ export const sheetMethods = {
     const ps = this.playerState && has(this.playerState, id) ? this.playerState[id] : null;
     if (!ps || !this._wsBySessionId(id)) return no('gone');
     const payload = { id, name: String(this._laneNameOf ? this._laneNameOf(id) : (ps.name || 'Bro')).slice(0, SHEET.STR_MAX), ...styles(this._sheetFor(ps)) };
-    const sk = ps.prog3 && ps.prog3.sk ? ps.prog3.sk : {};
-    payload.wl = {};
+    const sk = ps.prog3 && ps.prog3.sk ? ps.prog3.sk : Object.create(null);
+    payload.wl = Object.create(null);
     for (const cat of ['sword', 'bow', 'staff']) payload.wl[cat] = Math.max(1, Math.floor(Number(sk[cat] && sk[cat].level) || 1));
-    payload.life = {};
-    const ls = ps.lifeSkills && typeof ps.lifeSkills === 'object' ? ps.lifeSkills : {};
-    for (const k of LIFE_SKILL_KEYS) payload.life[k] = Math.max(1, Math.floor(Number(has(ls, k) && ls[k] && ls[k].level) || 1));
+    /* the ten life skills' levels, named `skills` (`life` is the life phase's word: the life door) */
+    const skills = Object.create(null);
+    const ls = ps.lifeSkills && typeof ps.lifeSkills === 'object' ? ps.lifeSkills : Object.create(null);
+    for (const k of LIFE_SKILL_KEYS) skills[k] = Math.max(1, Math.floor(Number(has(ls, k) && ls[k] && ls[k].level) || 1));
+    payload.skills = skills;
     const worn = {};
     for (const [slot, key] of Object.entries(SHEET.SLOTS)) worn[slot] = publicPiece(ps[key]);
     const cape = typeof this._capeWornBy === 'function' ? this._capeWornBy(id) : null;

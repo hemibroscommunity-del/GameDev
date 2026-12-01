@@ -25,6 +25,7 @@
  *      time, dropped when they leave, an answer to an older tap ignored).
  */
 import { readFileSync } from 'node:fs';
+import { filesOf } from '../../tools/guards/lib/filesOf.mjs';
 import { GameRoom, PRIVILEGED_EVENTS } from '../src/index.js';
 import { POWER, powerOf, sheetOf, controlBuild, SHEET_SCALE } from '../src/power.js';
 import { SHEET, sheetFingerprint, publicPiece } from '../src/sheet.js';
@@ -177,7 +178,7 @@ const b = await join('bp_sheet_b', 'Bea');
   const want = sheetOf(room, room.playerState.bp_sheet_b);
   check('3b. the three styles\' ATK, DEF and ELO', p && POWER.STYLES.every((k) => p[k] && p[k].elo === want[k].elo && p[k].atk === want[k].atk && p[k].def === want[k].def), [p, want]);
   check('3c. the weapon levels', p && p.wl && ['sword', 'bow', 'staff'].every((k) => Number.isInteger(p.wl[k]) && p.wl[k] >= 1));
-  check('3d. the ten life skills', p && p.life && LIFE_SKILL_KEYS.length === 10 && LIFE_SKILL_KEYS.every((k) => Number.isInteger(p.life[k])) && p.life.fishing === 7, p && p.life);
+  check('3d. the ten life skills', p && p.skills && LIFE_SKILL_KEYS.length === 10 && LIFE_SKILL_KEYS.every((k) => Number.isInteger(p.skills[k])) && p.skills.fishing === 7, p && p.skills);
   check('3e. the nine slots', p && p.worn && SHEET_SLOTS.every((k) => Object.prototype.hasOwnProperty.call(p.worn, k)) && SHEET_SLOTS.length === 9, p && p.worn);
   check('3f. a piece in its public form: name, kind, material, grade, gem -- no gid, no crafter', p && p.worn.sword && p.worn.sword.name === 'Iron Great Sword'
     && p.worn.sword.quality === 'rare' && p.worn.sword.gearBase === 'iron' && !('gid' in p.worn.sword) && !('crafter' in p.worn.sword)
@@ -219,8 +220,8 @@ const b = await join('bp_sheet_b', 'Bea');
 
 // ── 5. the wire and the phone ──
 {
-  const idx = src('server/src/index.js'), jn = src('server/src/join.js'), dev = src('src/ui/panels/DevPanel.jsx'), ws = src('src/networking/wsClient.js');
-  check('5a. the router handles sheet_ask on purpose, awaited', /case 'sheet_ask':\s*\n\s*if \(session\.id\) await this\._handleSheetAsk\(ws, session, msg\);/.test(idx));
+  const idx = src('server/src/index.js'), jn = src('server/src/join.js'), dev = src('src/ui/panels/DevPanel.jsx'), ws = filesOf('wire').filter((f) => /^src\/networking\/.*Client\.js$/.test(f)).map(src).join('\n');
+  check('5a. the router handles sheet_ask on purpose, awaited', /case 'sheet_ask':\s*\n\s*if \(session\.id\) await this\._handleSheetAsk\(ws, session, msg\.payload \|\| msg\);/.test(idx));
   check('5b. the cap on its own line in join.js', /^\s*sheet: this\._sheetCap\(\),\s*$/m.test(jn));
   check('5c. the cap in CAP_GATES', /const CAP_GATES = \[[\s\S]*'sheet'[\s\S]*\];/.test(dev));
   check('5d. the action door\'s row', DOOR.actionRow('sheet_ask') && DOOR.actionWay('sheet_ask') === 'alone');
@@ -233,9 +234,9 @@ const b = await join('bp_sheet_b', 'Bea');
   const o = sheetOwn();
   check('5h. your own kept, held to whole numbers, power the best', o && o.melee.atk === 482 && o.bow.def === 0 && o.magic.elo === 0 && o.power === 3000, o);
   check('5i. no ask without caps.sheet', askSheet({ _serverCaps: {} }, 'bp_x') === false && sheetLive({ _serverCaps: { sheet: 2 } }));
-  onPlayerSheet({ id: 'bp_x', name: 'Xi', v: 2, melee: { atk: 1, def: 2, elo: 3 }, wl: { sword: 4 }, life: { fishing: 7, __proto__: 1 }, worn: { sword: { name: 'Blade', gid: 'no' }, bogus: {} } });
+  onPlayerSheet({ id: 'bp_x', name: 'Xi', v: 2, melee: { atk: 1, def: 2, elo: 3 }, wl: { sword: 4 }, skills: { fishing: 7, __proto__: 1 }, worn: { sword: { name: 'Blade', gid: 'no' }, bogus: {} } });
   const pe = sheetPeer();
-  check('5j. a peer kept: the nine slots, a piece without its gid', pe && pe.id === 'bp_x' && pe.wl.sword === 4 && pe.wl.bow === 1 && pe.life.fishing === 7
+  check('5j. a peer kept: the nine slots, a piece without its gid', pe && pe.id === 'bp_x' && pe.wl.sword === 4 && pe.wl.bow === 1 && pe.skills.fishing === 7
     && Object.keys(pe.worn).length === 9 && pe.worn.sword.name === 'Blade' && !('gid' in pe.worn.sword) && !('bogus' in pe.worn), pe);
   sheetPeerGone('bp_other');
   check('5k. another\'s leaving keeps it', sheetPeer() && sheetPeer().id === 'bp_x');

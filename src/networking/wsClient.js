@@ -1667,8 +1667,8 @@ export function setupWebSocket(ctx) {
                  the legacy client-side credit paths stay in place but
                  only run when the server hasn't claimed the job. */
               accReset(S);   /* v2.3.4545: the shot counts begin again with every state_sync, as the worker's copy does */
-              try { sheetReset(); } catch (_sr) { /* v2.3.6925: the sheets come again after state_sync (playerSheet.js) */ }
               S._serverCaps = msg.caps || {};
+              try { sheetReset(); } catch (_sr) { /* v2.3.6925: the sheets come again after state_sync (playerSheet.js) */ }
               _capsHere = true;
               reportJoined(S);   /* v2.3.5122: the field report (debug/report.js): sent only to a worker that takes one */
               setWeaponStashMax(S._serverCaps.bagWeapons);   /* v2.3.4224: the weapon bag's size follows the worker (caps.bagWeapons; absent = 8) */

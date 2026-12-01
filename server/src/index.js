@@ -5962,7 +5962,7 @@ export class GameRoom {
         break;
       /* v2.3.6925 (card OG part 4): one player's sheet, on a tap (sheet.js).  Handled on purpose (deny by default): no id, nothing answered; a stranger's id `gone` */
       case 'sheet_ask':
-        if (session.id) await this._handleSheetAsk(ws, session, msg);
+        if (session.id) await this._handleSheetAsk(ws, session, msg.payload || msg);
         break;
       /* v2.3.4545: your own accuracy, for the Journey page (accuracy.js) */
       case 'acc_request':
