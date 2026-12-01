@@ -16,10 +16,16 @@
  *      skills are PICTURE TILES (v2.3.6928, card OG part 7): each its own
  *      picture, a file that exists and that the loading screen warms (the
  *      level-up burst's), the largest square that fits the card, no word;
- *   5. NOTHING NEW ON AN ITEM'S CARD: no "% of" line in the card's file. */
+ *   5. NOTHING NEW ON AN ITEM'S CARD: no "% of" line in the card's file;
+ *   6. (v2.3.6932, card OG part 12) BRO'S BUTTON IS ONE RULE: oneBroNavSel, and the coach, the points arrow and
+ *      the points' bubbles ask it (none types [data-nav="hero"] as a target again);
+ *   7. (v2.3.6932) WHERE POINTS' x RETURNS TO is one field: chip, Points, leave by a rail tab, Points from the
+ *      page, x: back to Bro, the band still open;
+ *   8. (v2.3.6932) BRO'S PAGE LIGHTS THE ONE TAB'S BUTTON on the rail. */
 import { readFileSync } from 'node:fs';
 import { oneBroWanted, oneBroLive, oneBroRail, oneBroRailId, oneBroTo, makeOneBroBus, ONE_BRO_START, ONE_BRO_CHIPS,
-  skillTileFit, ONE_BRO_MORE, xpFrac } from '../../src/game/oneBro.js';
+  skillTileFit, ONE_BRO_MORE, xpFrac, oneBroNavId, oneBroNavSel, pointsBackTo, makePointsBack } from '../../src/game/oneBro.js';
+import { pointsFlySels } from '../../src/game/questFly.js';   /* v2.3.6932 */
 import { LIFE_SKILLS } from '../../src/data/lifeSkills.js';
 import { lifeTiles } from '../../src/game/lifeProfile.js';
 import { LEVELUP_ICON_URLS } from '../../src/ui/levelUpIcons.js';
@@ -117,6 +123,45 @@ const card = src('src/ui/mobile/dash/OneBroCard.jsx');
 check('5a no "% of" line in the one tab', !/% of/.test(card));
 check('5b a back arrow wears data-esc', /data-esc="" data-onebro-back/.test(card));
 check('5c the switch has its row', /name: '\?onebro'/.test(src('tools/guards/lib/switches.mjs')));
+
+/* ── 6. v2.3.6932: Bro's button is one rule ── */
+check('6a the one tab live: Gear\'s button, named Bro', oneBroNavId(true) === 'dashboard' && oneBroNavSel(true) === '[data-nav="dashboard"]');
+check('6b two tabs (or the frame\'s Menu): Bro\'s own', oneBroNavId(false) === 'hero' && oneBroNavSel(false) === '[data-nav="hero"]');
+check('6c the rule is the row\'s (the button oneBroRail keeps)', oneBroRail(['hero', 'quests'], true).concat('dashboard').indexOf(oneBroNavId(true)) >= 0
+  && oneBroRail(['hero', 'quests'], false).indexOf(oneBroNavId(false)) >= 0);
+check('6d the points\' bubbles fly to it', pointsFlySels(true)[2] === oneBroNavSel(true) && pointsFlySels(false)[2] === oneBroNavSel(false));
+const noHeroTarget = (txt) => !/['"]\[data-nav="hero"\]['"]/.test(txt.split('\n').filter((l) => !/^\s*(\/\*|\*|\/\/)/.test(l)).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''));
+for (const f of ['src/ui/mobile/QuestCoach.jsx', 'src/ui/guideArrow.js', 'src/game/questFly.js'])
+  check('6e ' + f + ' types no [data-nav="hero"] target', noHeroTarget(src(f)));
+const coachSrc = src('src/ui/mobile/QuestCoach.jsx');
+check('6f the coach asks the rule, frame and all', /oneBroNavSel\(oneBroLive\(frame\)\)/.test(coachSrc) && (coachSrc.match(/get sel\(\) \{ return broNav\(\); \}/g) || []).length === 2);
+check('6g the arrow and the bubbles ask it', /oneBroNavSel\(oneBroLive\(false\)\)/.test(src('src/ui/guideArrow.js')) && /broLive = oneBroLive\(ui2FrameOn\(\)\)/.test(src('src/ui/pointsFly.js')));
+check('6h the harness asks it', /oneBroNavSel/.test(src('tools/qa/mp/harness.mjs')));
+
+/* ── 7. v2.3.6932: where Points' x returns to ── */
+{
+  const B = makePointsBack();
+  /* chip, Points, its x: the band to rest */
+  B.go({ open: 'onebro' });
+  check('7a chip then x: back to rest', B.go({ close: true }) === 'onebro' && B.state === null);
+  /* chip, Points, leave by a rail tab (HeroExpanded drops it), Points from the page, x */
+  B.go({ open: 'onebro' });
+  B.go({ left: true });
+  check('7b left by a rail tab: nothing kept', B.state === null);
+  check('7c Points from the page, x: back to Bro, the band still open', B.go({ close: true }) === null);
+  B.go({ open: 'onebro' }); B.go({ open: 'page' });
+  check('7d a page open overrides', B.state === null);
+  check('7e nonsense keeps it', pointsBackTo('onebro', null) === 'onebro' && pointsBackTo('onebro', { x: 1 }) === 'onebro' && pointsBackTo('zz', {}) === null);
+  const hx = src('src/ui/mobile/sheet/HeroExpanded.jsx');
+  check('7f the page drops it when Points is left by any road', /section === 'Build' \? \(\) => \{ pointsBack\.go\(\{ left: true \}\); \}/.test(hx));
+  check('7g the x consumes it', /setSection\('Card'\); if \(section === 'Build'\) oneBroPointsBack\(\);/.test(hx)
+    && /pointsBack\.go\(\{ close: true \}\) !== 'onebro'/.test(card) && /pointsBack\.go\(\{ open: 'onebro' \}\)/.test(card));
+  check('7h no flag left', !/_pointsFromOneBro/.test(card) && !/_pointsFromOneBro/.test(src('src/state/ui.js')));
+}
+
+/* ── 8. v2.3.6932: Bro's page lights the one tab's button ── */
+check('8a the rail lights through the rule', /const litId = litRoot && oneBroRailId\(litRoot, ONE_BRO_ROW\);/.test(src('src/ui/mobile/BottomDashboard.jsx')));
+check('8b the page \'hero\' lights the one tab\'s button, a button on the row its own', oneBroRailId('hero', true) === 'dashboard' && oneBroRailId('quests', true) === 'quests' && oneBroRailId('dashboard', true) === 'dashboard');
 
 console.log(`one-bro: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

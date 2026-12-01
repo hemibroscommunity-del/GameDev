@@ -14,7 +14,12 @@
  * ([data-dash-fold]).  Each lands with the small pop the quest rewards' target
  * gives (.bt-qw-landed).  Feedback only: the points are the worker's.
  *
- * Off with ?pointsfly=0 (one tab). */
+ * Off with ?pointsfly=0 (one tab).
+ *
+ * v2.3.6932 (card OG part 12): "the Character button" is Bro's as the page draws it (oneBro.js oneBroNavSel: the one
+ * Bro tab's [data-nav="dashboard"] while it is live), or the bubbles fell to the fold handle. */
+import { oneBroLive } from '../game/oneBro.js';
+import { ui2FrameOn } from './mobile/ui2Frame.js';
 import { flyPicture } from '@/game/questFly.js';
 import { POINTS_FLY_SKILLS, pointsFlyOn, pointsBubbleCount } from '@/game/pointsBubbles.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
@@ -28,13 +33,14 @@ export function flyPointsBubbles(from, skill, level) {
     if (typeof window !== 'undefined' && !pointsFlyOn(pageAddress())) return 0;
     var r = from.getBoundingClientRect ? from.getBoundingClientRect() : from;
     if (!r || r.width < 2) return 0;
-    var n = pointsBubbleCount(level), sent = 0;
+    var n = pointsBubbleCount(level), sent = 0, broLive = false;
+    try { broLive = oneBroLive(ui2FrameOn()); } catch (e) { broLive = false; }
     for (var i = 0; i < n; i++) {
       var off = i - (n - 1) / 2;
       /* each from a point round the medallion's middle, so they leave as a
          little cloud rather than one dot */
       var at = { left: r.left + r.width / 2 + off * 9 - 2, top: r.top + r.height / 2 + (i % 2 ? 8 : -8) - 2, width: 4, height: 4 };
-      if (flyPicture(null, at, 'points', { bubble: true, size: 10 + (i % 3) * 2, delay: i * 70, dur: 820 + (i % 3) * 60,
+      if (flyPicture(null, at, 'points', { bubble: true, broLive: broLive, size: 10 + (i % 3) * 2, delay: i * 70, dur: 820 + (i % 3) * 60,
         drift: off * 18, lift: 60 + (i % 3) * 18 })) sent++;
     }
     if (typeof window !== 'undefined') window.__btPointsFly = { sent: sent, skill: skill, at: Date.now() };

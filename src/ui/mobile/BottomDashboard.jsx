@@ -104,7 +104,7 @@ import { SAY } from '@/data/say/bottomDashboard.js';   /* v2.3.6344: its words, 
 import { say } from '@/game/say.js';
 import { tradeBagBus } from './tradeBagBus.js';
 import { startGearFlash } from './gearFlash.js';   /* v2.3.3049: the first quest's gear flashes until it is on */
-import { oneBroWanted, oneBroRail } from '@/game/oneBro.js';   /* v2.3.6924: Gear and Bro, one tab (card OG part 3) */
+import { oneBroWanted, oneBroRail, oneBroRailId } from '@/game/oneBro.js';   /* v2.3.6924: Gear and Bro, one tab (card OG part 3); v2.3.6932: + oneBroRailId (part 12) */
 import { stampSheetH, unstampSheetH } from './sheetStamp.js'; /* v2.3.2197: one --sheet-h formula, shared with resize() + the watchdog */ /* v2.3.2119: fold the band to the identity row */
 
 // Bottom-of-screen dashboard.  Replaces the radial UtilityWheel.
@@ -1209,7 +1209,7 @@ export const BottomDashboard = () => {
      detail...) rather than at a destination's root — the condition the old
      in-flow header rendered on, now read by the toolbar row instead. */
   const drill = mode === 'expanded' && stack.length > 1;
-  const litId = mode === 'bar' ? null
+  const litRoot = mode === 'bar' ? null
     /* v2.3.2176: 'dashboard' is a real destination sideways (PANELS.dashboard,
        the 2x4 column) but it is not in DESTINATIONS, so it fell through to the
        legacy-root branch and lit MORE -- the wrong button entirely, on the one
@@ -1218,6 +1218,9 @@ export const BottomDashboard = () => {
     : DESTINATIONS.map(d => d.id).includes(rootId) ? rootId
     /* legacy drill roots (inventory push, tutorial ids...) light More */
     : (rootId ? 'more' : 'bag');
+  /* v2.3.6932 (card OG part 12): Bro's page ('hero': the P key, the face, Ranks' own row) lit no button under
+     the one tab, its own having left the row: it lights the one Bro tab's (oneBroRailId) */
+  const litId = litRoot && oneBroRailId(litRoot, ONE_BRO_ROW);
   const Sb = (typeof window !== 'undefined') && window._gameState && window._gameState.current;
   /* v2.3.1296 (round-5): actionable badges only — skills: unviewed
      level-ups; quests: READY turn-ins (v2.3.1298); hero: the GLOBAL
