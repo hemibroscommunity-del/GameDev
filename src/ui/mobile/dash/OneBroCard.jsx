@@ -1,0 +1,333 @@
+/* ═══ v2.3.6924: THE ONE BRO TAB'S MIDDLE CARD AND ITS PET BAR (card OG part 3; `?onebro=0` as before) ═══
+ *
+ * The owner, 2026-12-01: "I really like the system prototyped here where
+ * "bro" is consolidated into one menu ... Also the tab to change views to
+ * life skills. The 3 primary skills beneath the character are also good."
+ * The rules (the switch, the card's one state and its transition) are
+ * src/game/oneBro.js; this draws them inside the Gear tab's middle card
+ * (GearTab.jsx: its figure and its name line are handed in, so the bro is
+ * drawn exactly as Gear drew him).  Two small folder tabs on the card's top
+ * edge, Info and Skills:
+ *   Info    the bro, his name and Lv, and beneath him the three chips (Sword,
+ *           Bow, Staff: each "Lv N" and a thin XP bar, a dot while that
+ *           weapon has points to spend).  A chip opens its weapon's page in
+ *           the card: its XP, its combat stats (broStats, the Bro page's own
+ *           reader) and Points (the Bro page's Points window, as before);
+ *   Skills  the ten life skills, two across and five down (lifeProfile's
+ *           tiles, the Life Skills page's own reader); a tap opens that
+ *           skill's page in the card: its level, its XP, its next unlock, and
+ *           "More" to today's Life Skills page on that skill.
+ * A page's back arrow wears data-esc.  No new art: every picture is one the
+ * Bro and Life Skills pages already show.  Inline styles, as the Gear tab. */
+import React from 'react';
+import { COL } from './common.js';
+import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
+import { BRO_WEAPONS, broWeaponStats } from '../sheet/broStats.js';
+import { lifeTiles, lifeSkillProgress, lifeSkillFacts, lifeSkillOf } from '@/game/lifeProfile.js';
+import { unseenSkillKeys, markSkillsSeen, hasUnseenLevelUps } from '../sheet/skillsModel.js';
+import { skillDetailBus } from '../sheet/skillDetailBus.js';
+import { heroSectionBus } from '../sheet/heroSectionBus.js';
+import { dashboardPanelBus } from '../dashboardPanelBus.js';
+import { infoPopupBus } from '../infoPopupBus.js';
+import { profileFromSelf } from '../../panels/playerProfile.js';
+import { oneBroBus, ONE_BRO_CHIPS, ONE_BRO_GRID, lifeShort, xpFrac } from '@/game/oneBro.js';
+import { SAY } from '@/data/say/oneBro.js';
+import { SAY as CARD } from '@/data/say/broCard.js';
+import { say } from '@/game/say.js';
+
+const FONT = 11;            /* the owner's floor for anything in the card */
+const TAB_H = 20;           /* the folder tabs */
+const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
+const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
+const stop = (fn) => (e) => { e.stopPropagation(); fn(e); };
+const btn = {
+  fontFamily: 'inherit', cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
+  boxSizing: 'border-box', minWidth: 0, minHeight: 0, color: COL.text,
+};
+
+/* a thin bar: `frac` 0..1 */
+const Thin = ({ frac, h = 3 }) => (
+  <span aria-hidden="true" style={{ display: 'block', height: h, borderRadius: h, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
+    <span style={{ display: 'block', height: '100%', width: (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%', background: XP_FILL }} />
+  </span>
+);
+
+/* the points the Bro page's Points window opens on, for a weapon's lane; its close comes back here */
+let _pointsFromOneBro = false;
+function openPoints(skillKey) {
+  _pointsFromOneBro = true;
+  heroSectionBus.request('Build', skillKey || undefined);
+  dashboardPanelBus.open('hero');
+}
+/** HeroExpanded's close of the Points window: true when it was opened from the one tab (the band back at rest). */
+export function oneBroPointsBack() {
+  if (!_pointsFromOneBro) return false;
+  _pointsFromOneBro = false;
+  try { dashboardPanelBus.toBar(); } catch (e) { /* the page stays */ }
+  return true;
+}
+
+/** Homestead's door, as the Bro page's (BroCard farmInfo): what is ready, in a popup. */
+export function openFarmInfo(S) {
+  let plots = 0;
+  try { const p = profileFromSelf(S); plots = p && p.homestead ? Math.max(0, Number(p.homestead.plotsReady) || 0) : 0; } catch (e) { plots = 0; }
+  try {
+    infoPopupBus.open({ title: say(CARD, 'broCard.homestead'), body: plots > 0 ? say(CARD, 'broCard.farmReady', { n: plots }) : say(CARD, 'broCard.farmNone') });
+  } catch (e) { /* no popup */ }
+}
+
+function useOneBro() {
+  const [, tick] = React.useReducer((n) => (n + 1) % 1000000, 0);
+  React.useEffect(() => oneBroBus.subscribe(() => tick()), []);
+  return oneBroBus.state;
+}
+
+/* ── the folder tabs on the card's top edge ── */
+function Tabs({ st, skillsDot, h }) {
+  const tab = (id, word, dot) => {
+    const on = st.tab === id;
+    return (
+      <button key={id} type="button" role="tab" aria-selected={on} data-onebro-tab={id}
+        onClick={stop(() => oneBroBus.go({ tab: id }))}
+        style={{
+          ...btn, position: 'relative', flex: 1, height: h, padding: '0 4px', borderRadius: '7px 7px 0 0',
+          border: `1px solid ${on ? COL.edgeWarm : COL.border}`, borderBottomColor: on ? 'transparent' : COL.border,
+          background: on ? COL.wellSoft : 'transparent', color: on ? COL.accent : COL.muted,
+          fontSize: FONT, fontWeight: 800, lineHeight: 1, letterSpacing: '.02em',
+        }}>
+        {word}
+        {dot ? <span data-onebro-dot="skills" aria-hidden="true" style={{ position: 'absolute', top: 2, right: 3, width: 6, height: 6, borderRadius: 6, background: COL.danger }} /> : null}
+      </button>
+    );
+  };
+  return (
+    <div role="tablist" data-onebro-tabs="" style={{ flex: 'none', display: 'flex', gap: 3 }}>
+      {tab('info', say(SAY, 'oneBro.info'), false)}
+      {tab('skills', say(SAY, 'oneBro.skills'), skillsDot)}
+    </div>
+  );
+}
+
+/* ── a page's head: the back arrow and its title ── */
+function Head({ title, right, icon }) {
+  return (
+    <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, height: 24 }}>
+      <button type="button" data-esc="" data-onebro-back="" aria-label={say(SAY, 'oneBro.back')}
+        onClick={stop(() => oneBroBus.go({ back: true }))}
+        style={{ ...btn, flex: 'none', width: 28, height: 24, padding: 0, borderRadius: 7, border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft, fontSize: 15, fontWeight: 900, lineHeight: 1 }}>
+        {'‹'}
+      </button>
+      {icon ? <img src={icon} alt="" draggable={false} style={{ flex: 'none', width: 18, height: 18, objectFit: 'contain' }} /> : null}
+      <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+      {right ? <span style={{ flex: 'none', fontSize: FONT, fontWeight: 800, color: COL.accent, fontVariantNumeric: 'tabular-nums' }}>{right}</span> : null}
+    </div>
+  );
+}
+
+/* ── the three chips beneath the bro ── */
+function chipStates(R) {
+  return ONE_BRO_CHIPS.map((cat) => {
+    const w = BRO_WEAPONS.find((x) => x.cat === cat);
+    const s = WEAPON_SKILLS.find((x) => x.key === (w && w.skill));
+    const k = s ? combatSkillState(R, s) : null;
+    return { cat, w, s, k };
+  });
+}
+function Chips({ R, h, compact }) {
+  return (
+    <div data-onebro-chips="" style={{ flex: 'none', display: 'flex', gap: 2, height: h }}>
+      {chipStates(R).map(({ cat, w, k }) => {
+        const lvl = k ? k.lvl : 1;
+        const dot = !!(k && k.unspent > 0);
+        return (
+          <button key={cat} type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
+            {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
+            aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: w.label, n: lvl, pts: k ? k.unspent : 0 })}
+            onClick={stop(() => oneBroBus.go({ open: { kind: 'weapon', cat } }))}
+            style={{
+              ...btn, position: 'relative', flex: 1, height: h, padding: compact ? '1px 2px' : '2px 1px', borderRadius: 7,
+              border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft,
+              display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2,
+            }}>
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: compact ? 1 : 1.05, minWidth: 0 }}>
+              <span style={{ fontSize: FONT, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{w.label}</span>
+              <span style={{ fontSize: FONT, fontWeight: 800, color: COL.accent, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{say(SAY, 'oneBro.lv', { n: lvl })}</span>
+            </span>
+            <Thin frac={k ? xpFrac(k.xp) : 0} />
+            {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── a weapon's page: its XP, its combat stats, Points ── */
+function WeaponPage({ R, cat }) {
+  const c = chipStates(R).find((x) => x.cat === cat) || chipStates(R)[0];
+  const k = c.k;
+  const stats = broWeaponStats(R, cat);
+  const xpWords = !k ? '' : k.xp ? say(SAY, 'oneBro.xp', { prog: fmt(k.xp.prog), thresh: fmt(k.xp.thresh) }) : say(SAY, 'oneBro.xpMax');
+  const n = k ? k.unspent : 0;
+  return (
+    <div data-onebro-page="weapon" data-onebro-weapon={cat} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
+      <Head title={c.w.label} right={say(SAY, 'oneBro.lv', { n: k ? k.lvl : 1 })} icon={c.s ? c.s.iconSrc : null} />
+      <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span data-onebro-xp={k && k.xp ? `${Math.round(k.xp.prog)}/${Math.round(k.xp.thresh)}` : 'max'} style={{ fontSize: FONT, fontWeight: 700, color: COL.muted, fontVariantNumeric: 'tabular-nums' }}>{xpWords}</span>
+        <Thin frac={k ? xpFrac(k.xp) : 0} h={4} />
+      </div>
+      {!stats.has ? <span data-onebro-noweapon={cat} style={{ flex: 'none', fontSize: FONT, color: COL.muted }}>{say(SAY, 'oneBro.noWeapon', { weapon: c.w.label.toLowerCase() })}</span> : null}
+      <div data-onebro-stats="" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
+        {stats.rows.map((r) => (
+          <div key={r.key} data-bro-stat={r.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 4, fontSize: FONT, lineHeight: 1.3, borderBottom: `1px solid ${COL.divider}` }}>
+            <span style={{ color: COL.muted, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.info}</span>
+            <b style={{ flex: 'none', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{r.value}</b>
+          </div>
+        ))}
+      </div>
+      <button type="button" data-onebro-points={n} data-section="Build" className={n > 0 ? 'is-live' : undefined}
+        aria-label={say(CARD, 'broCard.points') + ': ' + (n > 0 ? say(CARD, 'broCard.pointsSub', { n: fmt(n) }) : say(CARD, 'broCard.pointsSpent'))}
+        onClick={stop(() => openPoints(c.s ? c.s.key : null))}
+        style={{
+          ...btn, position: 'relative', flex: 'none', height: 26, borderRadius: 7, padding: '0 6px',
+          border: `1px solid ${n > 0 ? COL.accent : COL.borderStrong}`, background: COL.wellSoft,
+          fontSize: 12, fontWeight: 800, color: n > 0 ? COL.accent : COL.text,
+        }}>
+        {n > 0 ? <span className="bt-pts-glow" data-pts-glow="tab" aria-hidden="true" /> : null}
+        {say(CARD, 'broCard.points')}{n > 0 ? ' ' + fmt(n) : ''} {'›'}
+      </button>
+    </div>
+  );
+}
+
+/* ── the ten life skills, two across and five down ── */
+function SkillsGrid({ R, fresh }) {
+  const tiles = lifeTiles(R, null, fresh);
+  return (
+    <div data-onebro-life="" style={{
+      height: '100%', display: 'grid', gridTemplateColumns: `repeat(${ONE_BRO_GRID.cols}, minmax(0, 1fr))`,
+      gridTemplateRows: `repeat(${ONE_BRO_GRID.rows}, minmax(0, 1fr))`, gap: 2,
+    }}>
+      {tiles.map((t) => (
+        <button key={t.key} type="button" data-onebro-skill={t.key} data-life-lv={t.level}
+          aria-label={say(SAY, t.dot ? 'oneBro.skillAriaNew' : 'oneBro.skillAria', { name: t.name, n: t.level })}
+          onClick={stop(() => oneBroBus.go({ open: { kind: 'life', key: t.key } }))}
+          style={{
+            ...btn, position: 'relative', padding: '1px 3px', borderRadius: 6, border: `1px solid ${COL.border}`, background: COL.wellSoft,
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, overflow: 'hidden',
+          }}>
+          {/* the short name the cell's whole width; its picture beside the level under it */}
+          <span style={{ minWidth: 0, fontSize: FONT, fontWeight: 800, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', letterSpacing: '-.01em' }}>{lifeShort(t.key, t.name)}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 3, lineHeight: 1 }}>
+            <img src={t.art} alt="" draggable={false} style={{ flex: 'none', width: 12, height: 12, objectFit: 'contain' }} />
+            <span style={{ flex: 'none', fontSize: FONT, fontWeight: 800, color: COL.accent, fontVariantNumeric: 'tabular-nums' }}>{t.level}</span>
+            <span style={{ flex: 1, minWidth: 0 }}><Thin frac={t.frac == null ? 1 : t.frac} /></span>
+          </span>
+          {t.dot ? <span data-skill-new="1" aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 6, height: 6, borderRadius: 6, background: COL.danger }} /> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ── a life skill's page: its level, its XP, its next unlock, and today's page ── */
+function LifePage({ R, skill }) {
+  const sd = lifeSkillOf(skill);
+  if (!sd) return null;
+  const p = lifeSkillProgress(R, skill, null);
+  const f = lifeSkillFacts(skill, p.level);
+  const xpWords = p.xpNow == null ? say(SAY, 'oneBro.xpMax') : say(SAY, 'oneBro.xp', { prog: fmt(p.xpNow), thresh: fmt(p.xpNeed) });
+  const next = !f.ladder ? say(SAY, 'oneBro.noLadder') : f.next ? say(SAY, 'oneBro.nextAt', { lvl: f.next.lvl, name: f.next.name }) : say(SAY, 'oneBro.allReached');
+  const more = () => { try { skillDetailBus.open(skill); } catch (e) { /* the page opens on its list */ } dashboardPanelBus.open('skills'); };
+  return (
+    <div data-onebro-page="life" data-onebro-life-skill={skill} data-life-level={p.level} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
+      <Head title={sd.name} right={say(SAY, 'oneBro.lv', { n: p.level })} icon={sd.iconSrc} />
+      <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ fontSize: FONT, fontWeight: 700, color: COL.muted, fontVariantNumeric: 'tabular-nums' }}>{xpWords}</span>
+        <Thin frac={p.frac == null ? 1 : p.frac} h={4} />
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', fontSize: FONT, lineHeight: 1.3 }}>
+        <span style={{ color: COL.muted, fontWeight: 700 }}>{say(SAY, 'oneBro.next')} </span>
+        <span data-onebro-next="" style={{ color: f.next ? COL.accent : COL.text, fontWeight: 700 }}>{next}</span>
+      </div>
+      <button type="button" data-onebro-more={skill} onClick={stop(more)}
+        style={{ ...btn, flex: 'none', height: 26, borderRadius: 7, padding: '0 6px', border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft, fontSize: 12, fontWeight: 800 }}>
+        {say(SAY, 'oneBro.more')} {'›'}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The middle card under the one tab, in place of the Gear card's overview.
+ *   R          the rpg
+ *   figure     (w, h) => the bro, as GearTab draws him
+ *   nameLine   (center) => "<name> Lv N", as GearTab draws it
+ *   cw, ch     the card's inner box
+ *   short      the sideways band's short row
+ */
+export function OneBroCard({ R, figure, nameLine, cw, ch, short }) {
+  const st = useOneBro();
+  /* a life skill's new level is looked at when the Skills tab opens: read the dots first, then mark them seen
+     (the Life Skills page's own order, v2.3.3522) */
+  const [fresh, setFresh] = React.useState([]);
+  React.useEffect(() => {
+    if (st.tab !== 'skills') return;
+    try { setFresh(unseenSkillKeys(R || {})); markSkillsSeen(R || {}); } catch (e) { /* no dots */ }
+  }, [st.tab]);
+  let skillsDot = false;
+  try { skillsDot = st.tab !== 'skills' && hasUnseenLevelUps(R || {}); } catch (e) { skillsDot = false; }
+  const tabH = short ? 16 : TAB_H;
+  const bodyH = Math.max(20, ch - tabH - 2);
+  let body;
+  if (st.page && st.page.kind === 'weapon') body = <WeaponPage R={R} cat={st.page.cat} />;
+  else if (st.page && st.page.kind === 'life') body = <LifePage R={R} skill={st.page.key} />;
+  else if (st.tab === 'skills') body = <SkillsGrid R={R} fresh={fresh} />;
+  else if (short) {
+    const fw = Math.max(28, Math.round(bodyH * 0.52) + 4);
+    body = (
+      <div style={{ display: 'flex', gap: 6, height: '100%', alignItems: 'stretch' }}>
+        {figure(fw, bodyH)}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
+          {nameLine(false)}
+          <Chips R={R} h={Math.max(26, Math.min(32, bodyH - 18))} compact />
+        </div>
+      </div>
+    );
+  } else {
+    const nh = 16, chipH = 34;
+    body = (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {nameLine(true)}
+        {figure(cw, Math.max(24, bodyH - nh - chipH - 6))}
+        <Chips R={R} h={chipH} />
+      </div>
+    );
+  }
+  return (
+    <div data-onebro-card={st.tab} data-onebro-open={st.page ? st.page.kind : ''} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
+      <Tabs st={st} skillsDot={skillsDot} h={tabH} />
+      <div style={{ flex: 1, minHeight: 0 }}>{body}</div>
+    </div>
+  );
+}
+
+/** The Pet bar under the nine worn slots: today's Pet door (the Bro page's), opening the Pets page. */
+export function PetBar({ h, S }) {
+  let pet = null;
+  try { const p = profileFromSelf(S); pet = p && p.pet; } catch (e) { pet = null; }
+  const words = pet ? pet.customName : say(CARD, 'broCard.noPet');
+  return (
+    <button type="button" data-onebro-pet="" aria-label={say(CARD, 'broCard.pet') + ': ' + words}
+      onClick={stop(() => dashboardPanelBus.open('pets'))}
+      style={{
+        ...btn, flex: 'none', width: '100%', height: h, marginTop: 'auto', padding: '0 5px', borderRadius: 7,
+        border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft,
+        display: 'flex', alignItems: 'center', gap: 4, fontSize: FONT, fontWeight: 800, lineHeight: 1,
+      }}>
+      <img src="/icons/ui/pets-paw.webp?v=2.3.3526" alt="" draggable={false} style={{ flex: 'none', width: h - 6, height: h - 6, objectFit: 'contain' }} />
+      <span style={{ flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{words}</span>
+      <span aria-hidden="true" style={{ flex: 'none', color: COL.muted }}>{'›'}</span>
+    </button>
+  );
+}

@@ -38,6 +38,7 @@ export const SAY = Object.freeze({
   'bottomDashboard.navRanksTitle': 'Leaderboards',
   'bottomDashboard.navMore': 'More',
   'bottomDashboard.navGear': 'Gear',
+  'bottomDashboard.navBro': 'Bro',   /* v2.3.6924: the one Bro tab (Gear's button, card OG part 3) */
   /* the drilled page's back button */
   'bottomDashboard.back': 'Back',
   'bottomDashboard.backFrom': 'Back from {title}',

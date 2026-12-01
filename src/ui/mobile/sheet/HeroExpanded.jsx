@@ -47,6 +47,7 @@ import { deskWideActive } from '../../deskWide.js';                             
 import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            /* v2.3.3324: a stat's name whole or short, never cut */
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
+import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
 import { sw } from '@/game/switches.js';   /* v2.3.5741: the page's one reader (card T2) */
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
@@ -920,7 +921,7 @@ export const HeroExpanded = () => {
         </span>
         <button type="button" data-esc="" data-bro-popup-close={section}
           aria-label={say(SAY, 'heroExpanded.closeAria', { window: popupLabel })} title={say(SAY, 'heroExpanded.close')}
-          onClick={(e) => { e.stopPropagation(); setSection('Card'); }}
+          onClick={(e) => { e.stopPropagation(); setSection('Card'); if (section === 'Build') oneBroPointsBack(); }}   /* v2.3.6924: Points opened from the one Bro tab closes back to it */
           style={{
             flex: 'none', width: 44, height: HERO_TAB_H, padding: 0, margin: '0 -4px 0 0',
             display: 'flex', alignItems: 'center', justifyContent: 'center',

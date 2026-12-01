@@ -733,6 +733,24 @@ Screens: og-hud
 
 Sources: src/game/ogHud.js, src/ui/hud/HudBelow.jsx, src/ui/hud/TapAway.jsx, src/ui/hud/CharacterHud.jsx, src/ui/hud/hudArt.css, src/ui/mobile/ZoneHeader.jsx, src/ui/panels/PartyHUD.jsx, src/ui/QuestCard.jsx, src/ui/WorldMapOverlay.jsx, src/data/say/ogHud.js, src/styles/game.css, tools/guards/og-hud.test.mjs, tools/qa/mp/mp-oghud.mjs
 
+## The one Bro tab: Info and Skills (v2.3.6924, card OG part 3)
+Screens: one-bro, one-bro-skills
+
+**What it is for:** The owner, 2026-12-01, of a prototype they uploaded: *"I really like the system prototyped here where "bro" is consolidated into one menu and "inspect" players just changes the dashboard instead of a new overlay menu. I like the concept of ATK and DEF and ELO. Also the tab to change views to life skills. The 3 primary skills beneath the character are also good. I don't want everything exactly as this prototype has it (like tapping an item worn shows % of attack total and I don't want that)."*; then *"Build it"*. This is step 1 of the orchestrator's three: Gear and Bro become ONE tab, "Bro" (inspecting inside the dashboard and ATK / DEF / ELO are later steps).
+
+**Decisions, and why:**
+- **The row is Close, Bro, Quests, Ranks, Codex, More** (`src/game/oneBro.js oneBroRail`). Gear's button keeps its id `dashboard` (the tests, the coach and the guide arrow find it) and is named Bro, wearing your face and Bro's points glow; Bro's own button (`hero`) leaves the row. Its page is still reached by name: the Points window opens over it and its close comes back to the one tab. The row's button size did not change (sheetGeometry `RAIL_COUNT` stays 6), so the band keeps its height.
+- **Bro is today's Gear in three panels**: the bag at the left as before; Equipped at the right, the nine as before, and under them a **Pet bar** (the Bro page's Pet door, opening the Pets page) where the panel has room (none in the short sideways band, where More's Pets tile is the door); in the middle ONE card with two folder tabs on its top edge, **Info** and **Skills** (dash/OneBroCard.jsx; its one state and transition `oneBroTo`).
+- **Info**: the full-body bro wearing his gear, his name and Lv, as Gear's card drew them, and beneath him three chips in the game's own words and order, **Sword, Bow, Staff** (the Bro page's Weapon mastery, broStats `BRO_WEAPONS`; not the old tiles' Melee / Bow / Magic), each "Lv N" and a thin XP bar, a red dot while that weapon has points to spend. The chips take the place of the HP, MP and EN bars in this card: those are under the face on the HUD since v2.3.6923. A chip opens that weapon's page in the card, with a back arrow (`data-esc`): its XP, its combat stats (broStats, the Bro page's reader; the list scrolls inside the card) and Points.
+- **Skills**: the ten life skills (`LIFE_SKILLS`) two across and five down, each its short name (the whole cell's width; the full name is its spoken label), its picture beside its level and a thin XP bar; opening the tab marks new levels seen, as the Life Skills page did. A tap opens that skill's page in the card: its level, its XP, its next unlock, and "More" to today's Life Skills page on that skill (its unlocks and how it works do not fit the card).
+- **A pick in the bag or the gear** shows today's item card in the middle, unchanged: no "% of total" line (the owner's word).
+- **Bro's other doors are on More**: Achievements (its Titles are chosen on its rows) and Homestead (the Bro page's popup of what is ready) join the eleven; Clan (Party) and Pets were there. Thirteen tiles, seven across upright. The title, clan and AP line of Bro's left panel did not fit under the name: they are under More with those doors.
+- **`?onebro=0`** brings Gear and Bro back as two tabs. The new frame (`?ui2=1`) and the new menus are untouched.
+
+**Please don't suggest:** a "% of total" or any new line on an item's card; the HP, MP and EN bars back in the card (they are on the HUD); a taller band for the card.
+
+Sources: src/game/oneBro.js, src/ui/mobile/dash/OneBroCard.jsx, src/ui/mobile/dash/GearTab.jsx, src/ui/mobile/BottomDashboard.jsx, src/ui/mobile/dash/MorePanel.jsx, server/test/one-bro.test.mjs, tools/qa/mp/mp-onebro.mjs
+
 ## The dashboard: band, five buttons and pages
 Screens: hud-band, dash-*, more-*
 
