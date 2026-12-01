@@ -31,6 +31,7 @@ import { OneBroCard, PetBar } from './OneBroCard.jsx';   /* v2.3.6924: the one B
 import { oneBroLive } from '@/game/oneBro.js';
 import { DashInspect } from './DashInspect.jsx';   /* v2.3.6926: another player's panels in this tab's place (card OG part 5) */
 import { dashInspectBus } from '@/game/dashInspect.js';
+import { wornMarks, wornLook } from '@/game/wornLook.js';   /* v2.3.6929: green for worn (card OG part 8) */
 /* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
 const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
 
@@ -391,7 +392,14 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
   /* the weapon in hand gold-edged and glowing, as the mockups draw it (a
      ring inside, so a rarity edge and the blue pick ring outside can both
      still show) */
-  const ring = [gold ? `inset 0 0 0 2px ${COL.focus}` : null, gold && !blue ? '0 0 9px rgba(234, 198, 117, 0.55)' : null, blue ? GEAR_SEL_RING : null].filter(Boolean).join(', ');
+  /* v2.3.6929 (card OG part 8), the owner: "a green border around each equipped item or a green background for
+     equipped items ... Probably green outline but I'd need to see both": a slot that holds an item is green
+     (src/game/wornLook.js; `?wornlook=line` the outline, the default, `?wornlook=fill` the ground); an empty
+     slot stays plain.  The hand's gold ring stays innermost and its glow outside; the grade's colour (the rare
+     blue, the elite orange) is kept, a ring inside the green line (or the border, in the fill look). */
+  const tile0 = (!filled || (c.id === 'gem' && !(ct.els && ct.els.length))) && EQ_TILE.includes(c.id);
+  const wm = wornMarks({ worn: filled && !tile0, held: gold, grade: edge.w > 1 && edge.c !== 'transparent' ? edge.c : null });
+  const ring = [gold ? `inset 0 0 0 2px ${COL.focus}` : null, ...wm.insets, gold && !blue ? '0 0 9px rgba(234, 198, 117, 0.55)' : null, blue ? GEAR_SEL_RING : null].filter(Boolean).join(', ');
   /* v2.3.4151, the owner: "remove the points badges and thin xp lines from
      those" -- a weapon cell is its picture (and the hand's gold) only; the
      level and the XP live on the Bro page's skill tiles (v2.3.4191) */
@@ -402,19 +410,19 @@ const GearCellView = ({ c, R, slots, selCell, hand, t }) => {
      tile (its own steel-and-gold frame is the cell's border, so no second
      frame); 128 px webps, 256 colours, cut from the owner's sheet, loaded
      as plain <img> like the slot-*.webp ghosts they replace */
-  const tile = (!filled || (c.id === 'gem' && !(ct.els && ct.els.length))) && EQ_TILE.includes(c.id) ? assetUrl(`/icons/bag/equip-${c.id}.webp`) : null;   /* v2.3.6743: its file's version, not ?v=2.3.4199 */
+  const tile = tile0 ? assetUrl(`/icons/bag/equip-${c.id}.webp`) : null;   /* v2.3.6743: its file's version, not ?v=2.3.4199 */
   return (
     <div data-eqslot={c.id} data-gear-cell={c.id}
       data-gear-sel={blue ? '1' : undefined} data-gear-active={gold ? '1' : undefined}
-      data-gear-filled={filled ? '1' : '0'}
+      data-gear-filled={filled ? '1' : '0'} data-gear-worn={wm.border || wm.background ? wornLook() : undefined}
       className={edge.cls || undefined}
       role="button" aria-pressed={blue} aria-label={c.label + (filled ? ': ' + ct.name : ', empty')}
       title={c.label + (filled ? ' — ' + ct.name : '')}
       onPointerUp={(e) => { e.stopPropagation(); gearTabBus.tapCell(c.id); }}
       style={{
         width: t, height: t, boxSizing: 'border-box', position: 'relative', flex: 'none',
-        background: tile ? 'transparent' : filled ? COL.slot : COL.wellSoft,
-        border: tile ? 'none' : `${filled ? edge.w : 1}px solid ${gold ? COL.accent : filled ? edge.c : COL.border}`, borderRadius: tile ? 0 : 8,
+        background: tile ? 'transparent' : wm.background || (filled ? COL.slot : COL.wellSoft),
+        border: tile ? 'none' : wm.border ? `2px solid ${wm.border}` : `${filled ? edge.w : 1}px solid ${gold ? COL.accent : filled ? edge.c : COL.border}`, borderRadius: tile ? 0 : 8,
         boxShadow: ring || undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'manipulation',
       }}>
@@ -571,7 +579,14 @@ const GearTab = ({ R: Rin, desk }) => {
   const sideW = side(t) + 2 * padX;
   const gridH = sideH - 2 * pp - 2 - hdr - gg;
   const rowsIn = Math.max(1, Math.min(rows, Math.floor((gridH + gg) / (t + gg))));
-  const viewH = rowsIn * t + (rowsIn - 1) * gg;
+  /* v2.3.6929 (card OG part 8), the owner: "show the next row of the inventory slots as shadowed cutoff. Looks like
+     there's a pill shaped strip at the bottom that's just taking up room for no reason": the room under the whole
+     rows (the panel's empty strip) shows the top of the NEXT row, cut off by the panel's edge and darkened into it
+     (the bottom shade grows to cover it).  The squares keep their size; the bag scrolls as before, and at its end
+     the last row sits whole at the bottom (no peek).  Not in the short band (one row, no slack). */
+  const peek = short ? 0 : Math.max(0, gridH - (rowsIn * t + (rowsIn - 1) * gg));
+  const viewH = rowsIn * t + (rowsIn - 1) * gg + (peek >= 6 ? peek : 0);
+  const shadeH = peek >= 6 ? Math.max(16, peek + Math.round(t * 0.35)) : 16;
   /* v2.3.4233, the owner: "the shadowed effect for additional inventory slots
      ... you should be able to scroll within the inventory container downwards":
      every slot shows, empty ones too -- at least one empty row past the last
@@ -673,7 +688,7 @@ const GearTab = ({ R: Rin, desk }) => {
         </div>
         {/* v2.3.4233: the soft inner shadows: below while more slots lie
             further down, above once scrolled down; they take no touches */}
-        <span data-gear-bag-shade="bot" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 16, pointerEvents: 'none', borderRadius: '0 0 6px 6px', background: 'linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0))', opacity: bagEdge.bot ? 1 : 0, transition: 'opacity 120ms' }} />
+        <span data-gear-bag-shade="bot" data-gear-peek={peek >= 6 ? peek : undefined} aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: shadeH, pointerEvents: 'none', borderRadius: '0 0 6px 6px', background: peek >= 6 ? `linear-gradient(to top, ${COL.well} 0%, rgba(0,0,0,.55) ${Math.round(100 * Math.min(0.5, (peek * 0.45) / shadeH))}%, rgba(0,0,0,0) 100%)` : 'linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0))', opacity: bagEdge.bot ? 1 : 0, transition: 'opacity 120ms' }} />
         <span data-gear-bag-shade="top" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 16, pointerEvents: 'none', borderRadius: '6px 6px 0 0', background: 'linear-gradient(to bottom, rgba(0,0,0,.55), rgba(0,0,0,0))', opacity: bagEdge.top ? 1 : 0, transition: 'opacity 120ms' }} />
         </div>
       )}
@@ -691,11 +706,16 @@ const GearTab = ({ R: Rin, desk }) => {
     <div data-gear-pane="equip" style={panel({ width: sideW, height: sideH, flex: 'none', padding: `${pp}px ${pp + padX}px`, alignItems: 'center', justifyContent: 'flex-start' })}>
       {/* the mockup's "Equipped" head */}
       <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
+      {/* v2.3.6929 (card OG part 8), the owner: "move the 9 equipment slots down a little bit to them vertically
+          centered in that space": with the Pet bar, the nine sit in the middle of the room between "Equipped" and
+          the bar (they sat high under the title) */}
+      <div data-gear-eqroom="" style={petH ? { flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' } : { display: 'contents' }}>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${t}px)`, gridAutoRows: `${t}px`, gap: gg, marginTop: petH ? 0 : Math.max(0, Math.min(hdr + gg - EQ_HEAD, Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg) / 2))) }}>
         {GEAR_CELLS.map((c) => <GearCellView key={c.id} c={c} R={R} slots={slots} selCell={selCell} hand={hand} t={t} />)}
       </div>
+      </div>
       {/* v2.3.6924 (card OG part 3): the Pet bar under the nine, the Bro page's Pet door, where the panel has the room */}
-      {petH ? <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'flex-end', paddingTop: 2 }}><PetBar h={petH} S={S} /></div> : null}
+      {petH ? <div style={{ flex: 'none', width: '100%', display: 'flex', alignItems: 'flex-end', paddingTop: 2 }}><PetBar h={petH} S={S} /></div> : null}
     </div>
   );
 

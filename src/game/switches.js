@@ -368,6 +368,7 @@ const FORMS = {
   'wirereset': '0',
   'worldicons': '0',
   'worldreset': '0',
+  'wornlook': '*',
   'xpfly': '0',
   'zindexall': '',
   'zoom': '*',

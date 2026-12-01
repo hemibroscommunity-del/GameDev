@@ -14,11 +14,7 @@ Done:
   (f) the bell under the minimap (sideways beside it) brings them back; its window: each display, the World Chat feed's switch, All notifications.
   Rules src/game/ogHud.js, suite tools/guards/og-hud.test.mjs, phone test tools/qa/mp/mp-oghud.mjs, states.mjs `og-hud`, UI-DESIGN-NOTES section.
 
-The displays of (e), listed:
-- the party's chip and its list (PartyHUD.jsx): hideable;
-- the quest tracker (QuestCard.jsx: the line under `?questline=1`, the card under `?hud=0`; none by default since v2.3.6790): hideable;
-- the World Chat feed: already folded with one tap (notifBus, remembered); the bell's window has its switch;
-- NOT hideable, on purpose: a party invite, a trade, a duel (questions); the coach's lesson cards (the tutorial); the status chips (the trap's button is one).
+The displays of (e), listed: `docs/plan/census/OG-displays.md`.
 
 Next:
 - PR 2's checks; its READY line to the orchestrator.
@@ -38,3 +34,6 @@ Needs (the owner's, flagged in the PR):
 ## Part 5 (tag 6926, `claude/og-dashinspect`): INSPECT A PLAYER INSIDE THE DASHBOARD, step 2 of 3 -- working (draft PR)
 - A tap on a player (world, or Friends' inspect) opens the band on Bro with THEIR three panels in Gear's sizes (dash/DashInspect.jsx; rules game/dashInspect.js): left Sword/Bow/Staff, Party/Trade/Duel/Add friend (the pop-up's OWN handlers, served by InspectPlayerPanel via dash/dashInspectServe.js), "..." = today's pop-up (closes back to the band), "< Back to Bro"; middle name, Lv, full-body bro, title/clan/AP; right the six known pieces in the nine. Ends on Back, a nav tab, Close, another page, or the player leaving. Own bag/gold not drawn. `?dashinspect=0` the pop-up; the new frame keeps it.
 - Flags: a peer's piece card is picture, name, whose (no numbers on the phone); full-body figure drawn. Harness `openInspect` reaches the card through "..."; mp-taptrade step 1 reads the band's Trade. Suite dash-inspect; mp-dashinspect 12/12 upright + sideways; states `dash-inspect`; notes section; switch row.
+
+## Part 8 (tag 6929, `claude/og-gearlook`): THE BAG'S PEEK ROW, THE NINE CENTRED, GREEN FOR WORN -- working (draft PR)
+- Bag: the 4th row peeks under the 3rd, shaded (no empty strip); upright the nine centred above the Pet bar (sideways no slack); worn slots green (game/wornLook.js, `?wornlook=line` default / `=fill`, the game's `--ui-positive`; the blue border was a RARE piece's edge: kept as a ring inside the line, the border in the fill; the hand's gold kept), DashInspect too. Checks: build, precheck, worn-look.test, mp-onebro 32/32.
