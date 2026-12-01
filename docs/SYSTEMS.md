@@ -400,6 +400,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: menus3Counter, menus3Qty
 - **Files**: `src/game/`: menus3Chat
 - **Files**: `src/game/`: oneBro
+- **Files**: `src/game/`: dashInspect
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide

@@ -29,6 +29,8 @@ import { AFTER_PAINT } from '@/ui/afterPaint.js';   /* v2.3.6281: the first meas
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 import { OneBroCard, PetBar } from './OneBroCard.jsx';   /* v2.3.6924: the one Bro tab's middle card and Pet bar (card OG part 3) */
 import { oneBroLive } from '@/game/oneBro.js';
+import { DashInspect } from './DashInspect.jsx';   /* v2.3.6926: another player's panels in this tab's place (card OG part 5) */
+import { dashInspectBus } from '@/game/dashInspect.js';
 /* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
 const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
 
@@ -454,6 +456,7 @@ const GearTab = ({ R: Rin, desk }) => {
   React.useEffect(() => gearTabBus.subscribe(() => tick()), []);
   React.useEffect(() => shopBus.subscribe(() => tick()), []);   /* v2.3.2059: the bag is half the shop */
   React.useEffect(() => itemDetailBus.subscribe(() => tick()), []);
+  React.useEffect(() => dashInspectBus.subscribe(() => tick()), []);   /* v2.3.6926: a player shown or gone */
   /* v2.3.4191: no XP count-up here any more (the skills' tiles left for the
      Bro page), so no frame loop either */
   const bro = React.useRef(null);
@@ -1101,7 +1104,10 @@ const GearTab = ({ R: Rin, desk }) => {
         height: '100%', minHeight: 0, width: '100%', boxSizing: 'border-box', padding: rp,
         display: 'flex', flexDirection: 'column', gap: rg,
       }}>
-      {box.w === 0 ? null : (
+      {box.w === 0 ? null : dashInspectBus.state.id != null ? (
+        /* v2.3.6926 (card OG part 5): another player's three panels in these panels' sizes; your gold, bag and points not drawn */
+        <DashInspect S={S} g={{ wide, short, sideW, sideH, broW, broH, t, gg, pp, padX, cols, rg, gap: GAP, panel }} />
+      ) : (
         <>
           {wide ? (
             <div style={{ flex: 'none', display: 'flex', gap: GAP, justifyContent: 'center', alignItems: 'flex-start' }}>
