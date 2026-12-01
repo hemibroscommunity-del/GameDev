@@ -267,6 +267,7 @@ const FORMS = {
   'popupworld': '',
   'portraitgentle': '0|off|false',
   'posedoor': '0',
+  'questcards': '0',
   'questline': '1',
   'questpages': '0',
   'questpath': '',
