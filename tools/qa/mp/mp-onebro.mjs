@@ -103,6 +103,29 @@ async function wearSome(P, wsPort) {
   await P.page.waitForTimeout(2500);
 }
 
+/* v2.3.6933 (card OG part 13): your ELO, ATK and DEF on Info, and the worker's own numbers beside them */
+const sheetLook = (P) => P.page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const e = q('[data-onebro-card] [data-sheet-elo]'), a = q('[data-sheet-atk]'), d = q('[data-sheet-def]');
+  const S = window._gameState.current;
+  return {
+    elo: e ? Number(e.getAttribute('data-sheet-elo')) : null, style: e ? e.getAttribute('data-sheet-style') : null,
+    atk: a ? Number(a.getAttribute('data-sheet-atk')) : null, def: d ? Number(d.getAttribute('data-sheet-def')) : null,
+    name: !!q('[data-onebro-card] [data-gear-name], [data-onebro-card] [data-hero-name]'),
+    short: !!q('[data-sheet-short]'),
+    own: window.__btSheet ? window.__btSheet().own : null, slot: S && S.rpg ? S.rpg.activeSlot : null,
+  };
+});
+async function waitSheet(P, ok, ms = 8000) {
+  let v = await sheetLook(P);
+  for (let t = 0; t < ms && !ok(v); t += 400) { await P.page.waitForTimeout(400); v = await sheetLook(P); }
+  return v;
+}
+const agrees = (v, style) => !!v.own && !!v.own[style] && v.style === style && v.elo === v.own[style].elo && v.atk === v.own[style].atk && v.def === v.own[style].def && v.elo > 0;
+const holdSlot = (P, slot) => P.page.evaluate((sl) => {
+  const S = window._gameState.current; S.channel.send({ type: 'set_active_slot', payload: { slot: sl } }); S.rpg.activeSlot = sl; S._userCycledSlot = true;
+}, slot);
+
 async function inWorld(P, rec, who) {
   await H.enterWorld(P);
   const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
@@ -126,6 +149,22 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the first button is Bro (Gear\'s id)', a.navs[0] === 'dashboard:Bro', a.navs[0]);
     rec.ok('the card is Info with Sword, Bow, Staff', a.card === 'info' && JSON.stringify(a.chips) === '["sword","bow","staff"]', a);
     rec.ok('the Pet bar under the nine', a.pet, a);
+    /* v2.3.6933: ELO, ATK and DEF of the weapon in hand; a swap changes all three; ATK opens Points */
+    await holdSlot(P, 'melee');
+    let sv = await waitSheet(P, (x) => x.style === 'melee' && x.elo > 0);
+    rec.ok(`your ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def} over the bro, the sword's, the worker's numbers`, agrees(sv, 'melee'), sv);
+    await shot(P, 'sheet-melee');
+    await holdSlot(P, 'ranged');
+    sv = await waitSheet(P, (x) => x.style === 'bow');
+    rec.ok(`a swap to the bow: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def}, the bow's`, agrees(sv, 'bow'), sv);
+    await click(P, '[data-sheet-atk]');
+    await P.page.waitForTimeout(900);
+    const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
+    rec.ok(`ATK opens Points (${shown})`, shown === 'Build', shown);
+    await shot(P, 'sheet-atk-points');
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await holdSlot(P, 'melee');
+    await P.page.waitForTimeout(900);
     checkMarks(rec, 'upright', await gearMarks(P), 'line', true);
     await shot(P, 'info');
     await click(P, '[data-onebro-chip="sword"]');
@@ -173,6 +212,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const a = await look(Q);
       if (!query) {
         rec.ok('sideways: the card is Info with its chips', a.card === 'info' && a.chips.length === 3, a);
+        const sv = await waitSheet(Q, (x) => x.elo > 0);   /* v2.3.6933 */
+        rec.ok(`sideways: ELO, ATK and DEF in the name line's row (${sv.elo}, ${sv.atk}, ${sv.def})`, sv.short && sv.elo > 0 && agrees(sv, sv.style), sv);
         await click(Q, '[data-onebro-tab="skills"]');
         await Q.page.waitForTimeout(900);
         const b = await look(Q);

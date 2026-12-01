@@ -2,7 +2,7 @@
 export const SAY = Object.freeze({
   /* the dash's Leaderboards: the boards' names in the list and the chips (and the long name a pill's tooltip reads) */
   'leaderboard.overallBoard': 'Overall',
-  'leaderboard.overallFull': 'Overall power',
+  'leaderboard.overallFull': 'Overall ELO',   /* v2.3.6933: one number, one name: the sheet's ELO (card OG part 13) */
   'leaderboard.meleeBoard': 'Melee',
   'leaderboard.bowBoard': 'Bow',
   'leaderboard.magicBoard': 'Magic',
@@ -47,8 +47,8 @@ export const SAY = Object.freeze({
   'leaderboard.podiumGone': ', a deleted character',
   /* the Power head's one-line reading (the owner's, 2026-11-14) */
   'leaderboard.powerHint': '400 points ahead = 10× likelier to win',
-  'leaderboard.powerHintLine': 'Power: {hint}',
-  'leaderboard.powerHintButton': 'What Power means',
+  'leaderboard.powerHintLine': 'ELO: {hint}',   /* v2.3.6933 */
+  'leaderboard.powerHintButton': 'What ELO means',   /* v2.3.6933 */
   /* the head's tooltips and the narrow table's swap button */
   'leaderboard.meleeTitle': 'Melee',
   'leaderboard.bowTitle': 'Bow',
@@ -88,7 +88,7 @@ export const SAY = Object.freeze({
   'leaderboard.pickerHead': 'Boards',
   'leaderboard.pickerClose': 'Close the list of boards',
   'leaderboard.spanAllTime': 'All-time leaderboard',
-  'leaderboard.powerHead': 'Power',
+  'leaderboard.powerHead': 'ELO',   /* v2.3.6933: the Ranks page's column, as Bro's card says it */
   'leaderboard.youWord': 'You',
   'leaderboard.youRank': 'Rank {rank}',
   'leaderboard.deletedRow': '{name}, a deleted character',

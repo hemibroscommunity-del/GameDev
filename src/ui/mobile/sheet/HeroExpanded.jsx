@@ -298,7 +298,9 @@ export const HeroExpanded = () => {
        that stays collapsed -- the request means "show me this", and honouring
        half of it is worse than ignoring it. */
     if (_req.cat) {
-      setBuildCat(_req.cat); setLaneClosed(false);
+      /* v2.3.6933 (card OG part 13): Bro's DEF asks for the shared stats ('shared'), a category of the Points grid
+         but no weapon's lane: it opens that card and leaves the lane the held weapon's */
+      if (_req.cat !== 'shared') { setBuildCat(_req.cat); setLaneClosed(false); }
       /* v2.3.2593: ...and OPEN that column, or a COMBAT pill would deep-link
          you to a closed strip.  v2.3.2594: through the same one-weapon rule
          the header taps take, so arriving from the dashboard leaves the

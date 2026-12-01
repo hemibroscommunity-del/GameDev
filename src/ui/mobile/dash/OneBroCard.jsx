@@ -18,6 +18,13 @@
  *           v2.3.6928, card OG part 7); a tap opens that
  *           skill's page in the card: its level, its XP, its next unlock, and
  *           "More" to today's Life Skills page on that skill.
+ * v2.3.6933 (card OG part 13): on Info, over the bro, YOUR ELO, ATK and DEF
+ * of the weapon in your hand (sheetDraw.js ownRow): ELO a slim line with its
+ * number, then "ATK n" (the attack disc's ember) and "DEF n" (the Info blue)
+ * side by side; ATK opens Points at the held weapon's lane, DEF at the shared
+ * stats, by the chips' own road (pointsBack).  No sheet yet, the cap off, or
+ * no weapon of that style: the row is not drawn.  The "<name> Lv N" line gives
+ * way to it upright (the HUD and the name plate carry the name).
  * A page's back arrow wears data-esc.  No new art: every picture is one the
  * Bro and Life Skills pages already show.  Inline styles, as the Gear tab. */
 import React from 'react';
@@ -35,6 +42,9 @@ import { oneBroBus, ONE_BRO_CHIPS, skillTileFit, xpFrac, pointsBack } from '@/ga
 import { SAY } from '@/data/say/oneBro.js';
 import { SAY as CARD } from '@/data/say/broCard.js';
 import { say } from '@/game/say.js';
+import { sheetOwn, sheetLive, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: ELO, ATK and DEF (card OG part 13) */
+import { ownRow, sheetNum, eloFrac, STYLE_LANE, SHARED_LANE_KEY } from '@/game/sheetDraw.js';
+import { SAY as SHEET } from '@/data/say/sheetDraw.js';
 
 const FONT = 11;            /* the owner's floor for anything in the card */
 const TAB_H = 20;           /* the folder tabs */
@@ -81,6 +91,57 @@ function useOneBro() {
   const [, tick] = React.useReducer((n) => (n + 1) % 1000000, 0);
   React.useEffect(() => oneBroBus.subscribe(() => tick()), []);
   return oneBroBus.state;
+}
+
+/* v2.3.6933: your own sheet, redrawn when the worker sends a new one (subscribeSheet: a change, never a clock) */
+function useOwnSheet(S) {
+  const [, tick] = React.useReducer((n) => (n + 1) % 1000000, 0);
+  React.useEffect(() => subscribeSheet(() => tick()), []);
+  let live = false;
+  try { live = sheetLive(S); } catch (e) { live = false; }
+  return { sheet: sheetOwn(), live };
+}
+
+/* ── v2.3.6933 (card OG part 13): ELO, ATK and DEF ──
+   The attack disc's ember (game.css .bt-skin[data-tone="ember"], its face #9A643B) and the Info blue (Lantern
+   Slate's #5D93D2): warm for what you deal, cool for what you take. */
+const ATK_EDGE = '#9A643B', ATK_FILL = 'rgba(154, 100, 59, 0.38)', ATK_INK = '#F0B47A';
+const DEF_EDGE = '#5D93D2', DEF_FILL = 'rgba(93, 147, 210, 0.24)', DEF_INK = '#9CC2EE';
+function EloLine({ row, h, bare }) {
+  return (
+    <div data-sheet-elo={row.elo} data-sheet-style={row.style} role="img" aria-label={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })}
+      style={{ flex: 'none', height: h, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+      <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, letterSpacing: '.03em' }}>{say(SHEET, 'sheetDraw.elo')}</span>
+      {bare ? null : (
+        <span aria-hidden="true" style={{ flex: 1, minWidth: 8, height: 4, borderRadius: 4, background: 'rgba(0,0,0,.45)', overflow: 'hidden' }}>
+          <span style={{ display: 'block', height: '100%', width: (eloFrac(row.elo) * 100).toFixed(1) + '%', background: COL.accent }} />
+        </span>
+      )}
+      <b style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(row.elo)}</b>
+    </div>
+  );
+}
+function AtkDef({ row, h, dot }) {
+  const one = (kind, n, edge, fill, ink, go) => (
+    <button key={kind} type="button" data-sheet-atk={kind === 'atk' ? n : undefined} data-sheet-def={kind === 'def' ? n : undefined}
+      aria-label={say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) })}
+      onClick={stop(go)}
+      style={{
+        ...btn, position: 'relative', flex: 1, height: h, padding: '0 3px', borderRadius: 7,
+        border: `1px solid ${edge}`, background: fill, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
+        fontSize: FONT, fontWeight: 900, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden',
+      }}>
+      <span style={{ color: ink, letterSpacing: '.03em' }}>{say(SHEET, kind === 'atk' ? 'sheetDraw.atk' : 'sheetDraw.def')}</span>
+      <span style={{ color: COL.text, fontVariantNumeric: 'tabular-nums' }}>{sheetNum(n)}</span>
+      {kind === 'atk' && dot ? <span data-onebro-dot="atk" aria-hidden="true" style={{ position: 'absolute', top: 1, right: 1, width: 6, height: 6, borderRadius: 6, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+    </button>
+  );
+  return (
+    <div data-sheet-row="" style={{ flex: 'none', display: 'flex', gap: 3, height: h, minWidth: 0 }}>
+      {one('atk', row.atk, ATK_EDGE, ATK_FILL, ATK_INK, () => openPoints(STYLE_LANE[row.style]))}
+      {one('def', row.def, DEF_EDGE, DEF_FILL, DEF_INK, () => openPoints(SHARED_LANE_KEY))}
+    </div>
+  );
 }
 
 /* ── the folder tabs on the card's top edge ── */
@@ -288,9 +349,14 @@ function LifePage({ R, skill }) {
  *   nameLine   (center) => "<name> Lv N", as GearTab draws it
  *   cw, ch     the card's inner box
  *   short      the sideways band's short row
+ *   S          the game's state (v2.3.6933: the worker's caps, for the sheet's row)
  */
-export function OneBroCard({ R, figure, nameLine, cw, ch, short }) {
+export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
   const st = useOneBro();
+  const own = useOwnSheet(S);   /* S: the game's state, handed in (the cap), never read from the window */
+  const row = ownRow(own.sheet, R && R.activeSlot, own.live);   /* v2.3.6933: null: no row drawn */
+  let heldDot = false;
+  if (row) { try { const c = chipStates(R).find((x) => x.cat === row.cat); heldDot = !!(c && c.k && c.k.unspent > 0); } catch (e) { heldDot = false; } }
   /* a life skill's new level is looked at when the Skills tab opens: read the dots first, then mark them seen
      (the Life Skills page's own order, v2.3.3522) */
   const [fresh, setFresh] = React.useState([]);
@@ -312,17 +378,26 @@ export function OneBroCard({ R, figure, nameLine, cw, ch, short }) {
       <div style={{ display: 'flex', gap: 6, height: '100%', alignItems: 'stretch' }}>
         {figure(fw, bodyH)}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
-          {nameLine(false)}
+          {row ? (
+            /* v2.3.6933: sideways, ELO and ATK | DEF share the name line's one row */
+            <div data-sheet-short="" style={{ flex: 'none', display: 'flex', gap: 4, alignItems: 'center', minWidth: 0 }}>
+              {/* the short row is narrow: "ELO n" without its line, ATK | DEF the rest */}
+              <div style={{ flex: 'none', minWidth: 0 }}><EloLine row={row} h={18} bare /></div>
+              <div style={{ flex: 1, minWidth: 0 }}><AtkDef row={row} h={18} dot={heldDot} /></div>
+            </div>
+          ) : nameLine(false)}
           <Chips R={R} h={Math.max(26, Math.min(32, bodyH - 18))} compact />
         </div>
       </div>
     );
   } else {
-    const nh = 16, chipH = 34;
+    /* v2.3.6933: with the sheet, the prototype's order: ELO, ATK | DEF, the bro, the chips (the name line gives way) */
+    const eloH = 14, adH = 20, chipH = 34;
+    const top = row ? eloH + adH + 3 : 16;
     body = (
       <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {nameLine(true)}
-        {figure(cw, Math.max(24, bodyH - nh - chipH - 6))}
+        {row ? <><EloLine row={row} h={eloH} /><AtkDef row={row} h={adH} dot={heldDot} /></> : nameLine(true)}
+        {figure(cw, Math.max(24, bodyH - top - chipH - 6))}
         <Chips R={R} h={chipH} />
       </div>
     );

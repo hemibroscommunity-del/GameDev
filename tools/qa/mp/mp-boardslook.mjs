@@ -320,7 +320,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const Ov = await look(A);
     const ov = await colsNow();
     rec.ok(`4 Overall on an upright phone: #, Player, Lv, Power -- the rating in full (${(ov[0] || []).join(' | ')}), the podium's ribbons the Power, an older index "-"`,
-      JSON.stringify(Ov.head) === JSON.stringify(['#', 'Player', 'Lv', 'Power']) && Ov.swap === 'total'
+      JSON.stringify(Ov.head) === JSON.stringify(['#', 'Player', 'Lv', 'ELO'])   /* v2.3.6933: the number's one name */ && Ov.swap === 'total'
       && ov.length === 6 && ov[0][0] === '4,712' && ov[4][0] === '240' && ov[5][0] === '-'
       && Ov.podium.length === 3 && Ov.podium.find((p) => p.place === 1).value === '4,712', { head: Ov.head, ov, podium: Ov.podium });
     await tap(A, '[data-lb-swap]');
@@ -334,7 +334,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await A.page.waitForTimeout(400);
     const hint = await A.page.evaluate(() => ((document.querySelector('[data-lb-power-hint]') || {}).textContent || '').trim());
     await shot(A, 'power');
-    rec.ok('4c a tap on the "?" by the head says what Power means: "400 points ahead = 10× likelier to win"', hint === 'Power: 400 points ahead = 10× likelier to win', hint);
+    rec.ok('4c a tap on the "?" by the head says what Power means: "400 points ahead = 10× likelier to win"', hint === 'ELO: 400 points ahead = 10× likelier to win', hint);
     await tap(A, '[data-lb-power-head]');
     await A.page.unroute(/\/api\/leaderboard\/top\?category=power/);
     /* the damage points' board: headed "Damage", the record the points */

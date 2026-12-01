@@ -1028,7 +1028,7 @@ const GearTab = ({ R: Rin, desk }) => {
     if (ONE_BRO) {
       body = (
         <div data-gear-stats="mine" data-gear-arrangement={short ? 'short' : 'centred'} style={{ height: '100%', boxSizing: 'border-box' }}>
-          <OneBroCard R={R} figure={figure} nameLine={nameLine} cw={cw} ch={ch} short={short} />
+          <OneBroCard R={R} S={S} figure={figure} nameLine={nameLine} cw={cw} ch={ch} short={short} />
         </div>
       );
     }
