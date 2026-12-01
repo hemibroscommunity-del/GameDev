@@ -232,6 +232,7 @@ const FORMS = {
   'npcprox': '',
   'oneband': '0',
   'onebatch': '*',
+  'onebro': '0',
   'onepic': '0',
   'onepicnear': '*',
   'orebreakms': '*',

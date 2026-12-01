@@ -1,0 +1,115 @@
+/* ═══ v2.3.6924: ONE BRO TAB (card OG part 3; `?onebro=0` the two tabs, Gear and Bro, as before) ═══
+ *
+ * The owner, 2026-12-01, of a prototype: "I really like the system prototyped
+ * here where "bro" is consolidated into one menu ... Also the tab to change
+ * views to life skills. The 3 primary skills beneath the character are also
+ * good. I don't want everything exactly as this prototype has it (like tapping
+ * an item worn shows % of attack total and I don't want that)."
+ *
+ * Under the former look (`?ui2=0`, the default) Gear and Bro become ONE tab,
+ * "Bro": the Gear tab's three panels (the bag | one card | Equipped, a Pet bar
+ * under the nine), the middle card with two small folder tabs, Info and
+ * Skills:
+ *   Info    the full-body bro, his name and Lv, and beneath him three chips,
+ *           Sword, Bow, Staff (the game's own words and order: BroPages'
+ *           Weapon mastery, broStats BRO_WEAPONS), each "Lv N" and a thin XP
+ *           bar; a tap opens that weapon's page in the card (its XP, its
+ *           combat stats, the way to Points), a back arrow out;
+ *   Skills  the ten life skills (data/lifeSkills.js LIFE_SKILLS) two across,
+ *           five down; a tap opens that skill's page in the card.
+ * A pick in the bag or the gear shows today's item card, as before.
+ * What Bro's own page held that the one tab has no room for (Achievements
+ * with its Titles, Homestead) are tiles under More; Clan and Pets were there.
+ *
+ * Pure rules, no page imports (node tests them: server/test/one-bro.test.mjs).
+ * The card's state is ONE field with ONE transition (`oneBroTo`), kept in a
+ * small store the card subscribes to (`oneBroBus`). */
+import { readerFor, sw } from './switches.js';
+
+/** Wanted: not turned off by `?onebro=0` (on by default). */
+export function oneBroWanted(search) { return !(typeof search === 'string' ? readerFor(search).sw('onebro') : sw('onebro')); }
+/** Live: wanted, and the former look (the new frame has its own Bro). */
+export function oneBroLive(frame, search) { return !frame && oneBroWanted(search); }
+
+/** The three chips, in the game's order (broStats BRO_WEAPONS: Sword, Bow, Staff). */
+export const ONE_BRO_CHIPS = Object.freeze(['sword', 'bow', 'staff']);
+export const ONE_BRO_TABS = Object.freeze(['info', 'skills']);
+/** The More tiles the one tab sends Bro's other doors to (Clan and Pets have theirs). */
+export const ONE_BRO_MORE = Object.freeze(['achievements', 'homestead']);
+/** The life skills' grid: two across, five down. */
+export const ONE_BRO_GRID = Object.freeze({ cols: 2, rows: 5 });
+
+/** A life skill's short name for a cell 60 px wide (the full name is its aria-label). */
+const SHORT = Object.freeze({
+  woodcutting: 'Woodcut', fishing: 'Fishing', mining: 'Mining', farming: 'Farming', trapping: 'Trapping',
+  cooking: 'Cooking', blacksmithing: 'Smithing', woodworking: 'Woodwork', gemCutting: 'Gems', enchanting: 'Enchant',
+});
+export function lifeShort(key, name) { return SHORT[key] || String(name || key || ''); }
+
+/** The row's ids under the one tab: Bro's own button ('hero') leaves; Gear ('dashboard') is Bro. */
+export function oneBroRail(ids, live) {
+  if (!live) return ids.slice();
+  return ids.filter((id) => id !== 'hero');
+}
+/** The row's button a page lights or marks under the one tab: Bro's pages light the one tab. */
+export function oneBroRailId(id, live) { return live && id === 'hero' ? 'dashboard' : id; }
+
+/** The card's start: Info, no page open. */
+export const ONE_BRO_START = Object.freeze({ tab: 'info', page: null });
+
+const okPage = (p) => !!p && ((p.kind === 'weapon' && ONE_BRO_CHIPS.indexOf(p.cat) >= 0)
+  || (p.kind === 'life' && typeof p.key === 'string' && p.key.length > 0));
+
+/**
+ * The card's one transition.  `act`:
+ *   { tab: 'info' | 'skills' }       a folder tab (its page closed);
+ *   { open: { kind: 'weapon', cat } } a chip's page (on Info);
+ *   { open: { kind: 'life', key } }   a life skill's page (on Skills);
+ *   { back: true }                   the page closed, the tab kept;
+ *   { reset: true }                  the start.
+ * Anything else leaves the state as it is (the same object).
+ */
+export function oneBroTo(st, act) {
+  const s = st && ONE_BRO_TABS.indexOf(st.tab) >= 0 ? st : ONE_BRO_START;
+  if (!act || typeof act !== 'object') return s;
+  if (act.reset) return ONE_BRO_START;
+  if (act.back) return s.page ? Object.freeze({ tab: s.tab, page: null }) : s;
+  if (typeof act.tab === 'string') {
+    if (ONE_BRO_TABS.indexOf(act.tab) < 0) return s;
+    return s.tab === act.tab && !s.page ? s : Object.freeze({ tab: act.tab, page: null });
+  }
+  if (act.open) {
+    const p = act.open;
+    if (!okPage(p)) return s;
+    const tab = p.kind === 'weapon' ? 'info' : 'skills';
+    const page = p.kind === 'weapon' ? Object.freeze({ kind: 'weapon', cat: p.cat }) : Object.freeze({ kind: 'life', key: p.key });
+    return Object.freeze({ tab, page });
+  }
+  return s;
+}
+
+/** The card's store: one state, one way to change it, and its listeners. */
+export function makeOneBroBus() {
+  let state = ONE_BRO_START;
+  const ls = new Set();
+  return {
+    get state() { return state; },
+    go(act) {
+      const n = oneBroTo(state, act);
+      if (n === state) return state;
+      state = n;
+      ls.forEach((fn) => { try { fn(state); } catch (e) { /* a listener's own fault */ } });
+      return state;
+    },
+    subscribe(fn) { ls.add(fn); return () => ls.delete(fn); },
+  };
+}
+export const oneBroBus = makeOneBroBus();
+
+/** A thin bar's fill, 0..1, from { prog, thresh } (null at the cap: full). */
+export function xpFrac(xp) {
+  if (!xp) return 1;
+  const t = Number(xp.thresh) || 0;
+  if (!(t > 0)) return 0;
+  return Math.max(0, Math.min(1, (Number(xp.prog) || 0) / t));
+}

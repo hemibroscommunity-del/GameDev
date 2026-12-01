@@ -20,6 +20,8 @@ import { openWorldMap } from '../../WorldMapOverlay.jsx';   /* v2.3.4172: More -
 import { notifUnread } from '../notifBus.js';               /* v2.3.4172: the bell's count, on its tile */
 import { SAY } from '@/data/say/morePanel.js';   /* v2.3.6344: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+import { oneBroWanted } from '@/game/oneBro.js';   /* v2.3.6924: Bro's other doors, More's tiles (card OG part 3) */
+import { openFarmInfo } from './OneBroCard.jsx';
 
 // v2.3.1224: swapped to the UI Bible icon set (docs/UI-BIBLE.md Part 4,
 // sliced by tools/process_icon_sheets.py); every tile has a real icon.
@@ -108,6 +110,8 @@ export const TILES = [
      the review page's card 11, "Sheet's is clearer"; tools/ui/cut-owner-icons.py)
      -- the brown one was muddy at 30 px on the dark tile */
   { id: 'pets',        src: '/icons/ui/pets-paw.webp?v=2.3.3526',          label: say(SAY, 'morePanel.labelPets'),     glyph: '🐾', group: 'Progress',  iconScale: 1 },
+  /* v2.3.6924 (card OG part 3): the one Bro tab's Homestead door (the Bro page's: what is ready, in a popup) */
+  { id: 'homestead',   src: '/icons/ui/bldg-farm.webp',                    label: say(SAY, 'morePanel.labelHomestead'), glyph: '🏡', group: 'Progress', iconScale: 1 },
 ];
 
 /* v2.3.1299 (round-6): one short LIVE status line per destination —
@@ -268,10 +272,13 @@ const Icon = ({ t, px }) => t.svg ? (
    at once, the tabs pinned over a stage that fits under them), and a drill's
    "◂ CODEX" header would take 32 px of it. */
 const OWN_BUTTON = new Set(['encyclopedia']);
+/* v2.3.6924: the one Bro tab's doors on More (`?onebro=0` the eleven) */
+const ONE_BRO_MORE = (() => { try { return oneBroWanted(); } catch (e) { return false; } })();
 /* v2.3.4172: Map is the World map over the game (the minimap's), so the
    dashboard steps aside for it; where there is no world map (an old land, no
    overlay mounted) it opens the Map page as it always could */
-const open = (id) => {
+const open = (id, S) => {
+  if (id === 'homestead') { openFarmInfo(S); return; }   /* v2.3.6924 */
   if (id === 'map') {
     dashboardPanelBus.toBar();
     if (!openWorldMap()) dashboardPanelBus.open('map');
@@ -357,7 +364,7 @@ export const MorePanel = () => {
            keeps its five-across one-screen grid (v2.3.1648). */
         /* v2.3.3120: six across -- Pets made eleven, and a third row of one
            would have shrunk every tile to fit it (the rows stretch, 1fr) */
-        gridTemplateColumns: narrow || desk ? 'repeat(2, 1fr)' : 'repeat(6, 1fr)',
+        gridTemplateColumns: narrow || desk ? 'repeat(2, 1fr)' : (ONE_BRO_MORE ? 'repeat(7, 1fr)' : 'repeat(6, 1fr)'),
         gridAutoRows: narrow ? undefined : '1fr',
         gap: desk ? 6 : 4,
         height: narrow ? undefined : '100%', boxSizing: 'border-box',
@@ -382,8 +389,12 @@ export const MorePanel = () => {
             the row.  Six and five upright (the twelfth cell empty at the
             end, the tiles the size they were); sideways and on a computer
             five rows of two and one more. */}
-        {['map', 'social', 'clan', 'guild', 'pets', 'journey',
-          'settings', 'account', 'notifications', 'feedback', 'about'].map(id => {
+        {/* v2.3.6924 (card OG part 3): under the one Bro tab, Bro's doors the tab has no room for come here:
+            Achievements (its Titles on its rows) and Homestead; Clan and Pets were here.  Thirteen: seven
+            across upright (moreCols), the rows as tall as before. */}
+        {(ONE_BRO_MORE ? ['achievements', 'homestead', 'map', 'social', 'clan', 'guild', 'pets', 'journey',
+          'settings', 'account', 'notifications', 'feedback', 'about'] : ['map', 'social', 'clan', 'guild', 'pets', 'journey',
+          'settings', 'account', 'notifications', 'feedback', 'about']).map(id => {
           const t = tile(id);
           if (!t) return null;
           /* v2.3.4172: the bell's unread count rides its tile, as on the More
@@ -397,7 +408,7 @@ export const MorePanel = () => {
                  renamed label does not fail loudly, it quietly finds nothing
                  and asserts nothing. */
               data-more-tile={id}
-              onPointerUp={(e) => { e.stopPropagation(); open(id); }}
+              onPointerUp={(e) => { e.stopPropagation(); open(id, S); }}
               title={say(SAY, 'morePanel.tileTitle', { label: labelFor(t, S), status: statusFor(id, S) })}
               style={{
                 ...cardBase,
