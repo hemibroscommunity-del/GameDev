@@ -99,6 +99,7 @@ const FORMS = {
   'ctxbuttons': '0',
   'ctxharvest': '1',
   'dashgrow': '0',
+  'dashinspect': '0',
   'dbltap': '0',
   'deathbig': '*',
   'deathkind': '*',

@@ -44,6 +44,7 @@ import { say } from '@/game/say.js';
 import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 import { profileItemSource } from '@/game/gearShowcase.js';   /* v2.3.6689 (card UI2-gear PR 3): the equipment row's road */
 import { openItemPage } from '../mobile/dash/itemPageOpen.js';   /* v2.3.6689: the one item page */
+import { useDashInspectServe } from '../mobile/dash/dashInspectServe.js';   /* v2.3.6926: the band shows the player (card OG part 5) */
 
 /* v2.3.1917: mirrors GameRoom.OPEN_PVP (server/src/index.js).  While it is
    false the worker refuses pvp_threat and every non-consensual hit, so the
@@ -133,7 +134,16 @@ export function InspectPlayerPanel(props) {
      guard had only ever been pushed by the three trade panels, so the chat
      composer's full-play-area dismiss layer stayed live over a PLAYER menu --
      which is one of the two the owner named. */
-  useModalGuard(React);
+  /* ═══ v2.3.6926: THE BAND SHOWS THEM, NOT A WINDOW (card OG part 5; `?dashinspect=0`) ═══
+     The owner, 2026-12-01: ""inspect" players just changes the dashboard instead of a new
+     overlay menu".  With `inspectDash` (BroTown: src/game/dashInspect.js dashInspectLive) this
+     panel draws nothing over the world: it serves the band (dash/dashInspectServe.js) its
+     handlers below, unchanged, and the band's panels call them (dash/DashInspect.jsx).  The
+     band's "..." sets `popup`: then this is today's whole pop-up again, and its close comes
+     back to the band.  Your own card (`self`) is always the window. */
+  var _dashOn = !!props.inspectDash && !!props.inspectPlayer && !props.inspectPlayer.self;
+  var _popped = !!(props.inspectPlayer && props.inspectPlayer.popup);
+  useModalGuard(React, !_dashOn || _popped);
   var stateRef = props.stateRef,
     inspectPlayer = props.inspectPlayer,
     blockedList = props.blockedList,
@@ -181,6 +191,7 @@ export function InspectPlayerPanel(props) {
   React.useEffect(function () {
     var alive = true;
     setGenPortrait(null);
+    if (_dashOn && !_popped) return undefined;   /* v2.3.6926: the band draws their whole bro instead */
     var o = null;
     try {
       o = inspectPlayer && stateRef.current && stateRef.current.others ? stateRef.current.others[inspectPlayer.id] : null;
@@ -246,6 +257,8 @@ export function InspectPlayerPanel(props) {
   var showClanInvite = clanData && !((_inspectPlayer$rpgDat = inspectPlayer.rpgData) !== null && _inspectPlayer$rpgDat !== void 0 && _inspectPlayer$rpgDat.clanTag) && !reportOpen
     && !clanPartyOn(stateRef.current);   /* v2.3.3321: clans are parties now -- Invite to Party is the way in */
   var closeCard = function onClick() {
+    /* v2.3.6926: the band's "..." pop-up closes back to the band */
+    if (_dashOn) return setInspectPlayer(Object.assign({}, inspectPlayer, { popup: false }));
     return setInspectPlayer(null);
   };
   /* v2.3.6689 (card UI2-gear PR 3): a worn slot of the card's equipment row opens the ONE item page
@@ -304,6 +317,48 @@ export function InspectPlayerPanel(props) {
     pushDmgPopup(S, S.player.x, S.player.y - 30, say(SAY, 'inspectPlayer.duelSent'), '#a78bfa');
     setInspectPlayer(null);
   };
+  /* v2.3.6926: the Friend tile's handler, hoisted verbatim (the tile and the band's Add friend run it) */
+  var toggleFriend = function onClick() {
+    if (isFriend) {
+      var updated = friendsList.filter(function (f) {
+        return f.id !== inspectPlayer.id;
+      });
+      setFriendsList(updated);
+      try {
+        localStorage.setItem('bt_friends', JSON.stringify(updated));
+      } catch (e) {}
+      pushDmgPopup(stateRef.current, stateRef.current.player.x, stateRef.current.player.y - 30, say(SAY, 'inspectPlayer.friendRemoved'), '#D95C54');
+    } else {
+      var _updated = [].concat(_toConsumableArray(friendsList), [{
+        id: inspectPlayer.id,
+        name: inspectPlayer.name,
+        color: inspectPlayer.color,
+        addedAt: Date.now()
+      }]);
+      setFriendsList(_updated);
+      try {
+        localStorage.setItem('bt_friends', JSON.stringify(_updated));
+      } catch (e) {}
+      /* v2.3.1324: with a friends-capable server this ALSO sends a
+         real friend_request — accepted requests become mutual
+         server friendships (requests + DMs).  The local write above
+         stays as the legacy-path fallback (rule 19). */
+      try {
+        var _S9 = stateRef.current;
+        if (_S9 && _S9._serverCaps && _S9._serverCaps.friends && _S9.channel) {
+          act('friend_request', { target: inspectPlayer.id, name: inspectPlayer.name });   /* v2.3.5190: through the action door (actions.js) */
+        }
+      } catch (e) {}
+      pushDmgPopup(stateRef.current, stateRef.current.player.x, stateRef.current.player.y - 30, say(SAY, 'inspectPlayer.friendSent'), '#59BF91');
+      BT_AUDIO.beep(600, 0.06, 0.08, 'sine');
+    }
+  };
+  /* v2.3.6926 (card OG part 5): the band's panels call these, by name; nothing else changes */
+  useDashInspectServe(React, _dashOn, { ip: inspectPlayer, rel: { friend: isFriend, party: _partyMate }, partyCap: hasPartyCap }, {
+    party: sendPartyInvite, trade: openTrade, duel: sendDuel, friend: toggleFriend,
+    more: function () { setInspectPlayer(Object.assign({}, inspectPlayer, { popup: true })); },
+    close: function () { setInspectPlayer(null); },
+  }, String(inspectPlayer.id) + '|' + isFriend + '|' + _partyMate + '|' + hasPartyCap);
   /* v2.3.1235: Checkpoint B — portrait chain: generated pixel portrait →
      inspectPlayer.avatar img → letter tile.  v2.3.2926: built once and
      shown by both the card and the Inspect card. */
@@ -329,6 +384,7 @@ export function InspectPlayerPanel(props) {
       background: drawColor(inspectPlayer.color, undefined)   /* v2.3.5807 (card RV, S2) */
     }
   }, inspectPlayer.name.charAt(0).toUpperCase());
+  if (_dashOn && !_popped) return null;   /* v2.3.6926: the band shows them (dash/DashInspect.jsx) */
   return React.createElement("div", {
     className: "bt-inspect",
     style: {
@@ -395,9 +451,7 @@ export function InspectPlayerPanel(props) {
   }, /*#__PURE__*/React.createElement("button", {
     className: "bt-inspect-close",
     "aria-label": say(SAY, 'inspectPlayer.close'),
-    onClick: function onClick() {
-      return setInspectPlayer(null);
-    }
+    onClick: closeCard   /* v2.3.6926: the same as the scrim (the band's "..." comes back to the band) */
   }, /*#__PURE__*/React.createElement("img", {
     src: "/icons/ui/soc-close.webp",
     alt: "",
@@ -499,41 +553,7 @@ export function InspectPlayerPanel(props) {
     "data-act": "friend",
     "aria-pressed": isFriend ? "true" : "false",
     title: isFriend ? say(SAY, 'inspectPlayer.friendsTitle') : say(SAY, 'inspectPlayer.addFriendTitle'),
-    onClick: function onClick() {
-      if (isFriend) {
-        var updated = friendsList.filter(function (f) {
-          return f.id !== inspectPlayer.id;
-        });
-        setFriendsList(updated);
-        try {
-          localStorage.setItem('bt_friends', JSON.stringify(updated));
-        } catch (e) {}
-        pushDmgPopup(stateRef.current, stateRef.current.player.x, stateRef.current.player.y - 30, say(SAY, 'inspectPlayer.friendRemoved'), '#D95C54');
-      } else {
-        var _updated = [].concat(_toConsumableArray(friendsList), [{
-          id: inspectPlayer.id,
-          name: inspectPlayer.name,
-          color: inspectPlayer.color,
-          addedAt: Date.now()
-        }]);
-        setFriendsList(_updated);
-        try {
-          localStorage.setItem('bt_friends', JSON.stringify(_updated));
-        } catch (e) {}
-        /* v2.3.1324: with a friends-capable server this ALSO sends a
-           real friend_request — accepted requests become mutual
-           server friendships (requests + DMs).  The local write above
-           stays as the legacy-path fallback (rule 19). */
-        try {
-          var _S9 = stateRef.current;
-          if (_S9 && _S9._serverCaps && _S9._serverCaps.friends && _S9.channel) {
-            act('friend_request', { target: inspectPlayer.id, name: inspectPlayer.name });   /* v2.3.5190: through the action door (actions.js) */
-          }
-        } catch (e) {}
-        pushDmgPopup(stateRef.current, stateRef.current.player.x, stateRef.current.player.y - 30, say(SAY, 'inspectPlayer.friendSent'), '#59BF91');
-        BT_AUDIO.beep(600, 0.06, 0.08, 'sine');
-      }
-    }
+    onClick: toggleFriend   /* v2.3.6926: hoisted, verbatim, so the band's Add friend runs the same */
   }, socIcon('friend', isFriend ? '💚' : '🙂'), /*#__PURE__*/React.createElement("span", {
     className: "bt-pcard-lb"
   }, say(SAY, isFriend ? 'inspectPlayer.friendTile' : 'inspectPlayer.addFriend'))), /*#__PURE__*/React.createElement("button", {

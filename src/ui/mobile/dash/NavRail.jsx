@@ -5,6 +5,7 @@ import { COL } from './common.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { dashMinBus } from '../dashMinBus.js'; /* v2.3.3897: the bag button unfolds the band */
 import { playIsLandscape } from '../playViewport.js'; /* v2.3.2158: the tap decides by shape */
+import { leaveDashInspect } from './dashInspectServe.js';   /* v2.3.6926 (card OG part 5) */
 import { navButtonSize } from '../sheet/sheetGeometry.js';
 import { NAV_KEYS } from '@/game/deskKeys.js'; /* v2.3.3407: each button's key, shown on a computer */
 
@@ -230,6 +231,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                  duplicate SOUND -- and if the delegate ever regresses, the
                  rail is the one thing that does not go quiet with it. */
               BT_AUDIO.uiClickNow();
+              leaveDashInspect();   /* v2.3.6926: a tab leaves another player's panels first (card OG part 5) */
               /* ═══ v2.3.2158: SIDEWAYS, THE DASHBOARD BUTTON IS THE BAG ═══
                  Owner, on a real iPhone in landscape: "The one thing I don't
                  understand is where my bag went.  I see the thin bar at the

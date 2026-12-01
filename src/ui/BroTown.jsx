@@ -636,6 +636,8 @@ import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest car
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
 import { fineInput, computerFrame } from '../game/deviceProfile.js';   /* v2.3.4804: the device profile */
 import { act } from '@/game/actions.js';   /* v2.3.5192: the page's requests leave through the action door (card K PR 7, the last of the family) */
+import { dashInspectLive, inspectIsWindow, dashInspectCheck } from '@/game/dashInspect.js';   /* v2.3.6926: a tapped player in the band, not a window (card OG part 5) */
+import { ui2FrameOn } from './mobile/ui2Frame.js';   /* v2.3.6926: the new frame keeps today's pop-up */
 
 /* ═══ v2.3.2062: THE MANA DRAUGHT'S FLOOR, IN CLIENT FRAMES ═══
  * The server holds the surge as a flat amount PER REGEN TICK (660 ms); this
@@ -3454,7 +3456,7 @@ export var BroTown = function BroTown(_ref0) {
     || showStatScreen || showShop || showEncyclopedia || showLeaderboard || showSocialPanel
     || showClanPanel || showGuildPanel || showFeedback || showPetHouse || showFurniture
     || showPlayerList || showDungeonCreator || showTrade || incomingTrade || trade2
-    || duelRequest || threatIncoming || inspectPlayer || chatOpen || showEmotes || showInfo
+    || duelRequest || threatIncoming || inspectIsWindow(inspectPlayer, dashInspectLive(ui2FrameOn())) /* v2.3.6926: in the band it is play, not a window */ || chatOpen || showEmotes || showInfo
     || showIntro || showWelcome || showMayorGreeting || showTourPrompt || showNameModal);   /* v2.3.3481: `|| cookMinigame` went with the Cookhouse's fish game */
   windowTo(stateRef.current, 'panel', _anyPanelOpen);   /* v2.3.5526: the window door (S._uiBusy for its readers) */
   /* v2.3.2085: and out to the chrome mounted OUTSIDE this tree.  GameApp's
@@ -9048,6 +9050,7 @@ export var BroTown = function BroTown(_ref0) {
          (v2.3.3527: the achievement check that ran with it is gone). */
       /* v2.3.4884: the rows are built here only while the panel is open (and once on its open, by the effect at the ref). */
       if (showPlayerListRef.current) setPlayerList(_buildPlayerList(S));
+      dashInspectCheck(S.others);   /* v2.3.6926: the player the band shows left the world: back to Bro (card OG part 5) */
       /* Save the player's stats (this was "Check achievements") */
       var S2 = stateRef.current;
       if (S2.stats) {
@@ -14554,7 +14557,7 @@ export var BroTown = function BroTown(_ref0) {
         color: '#ea580c',        animation: timeLeft < 10 ? 'promptPulse 0.5s ease-in-out infinite' : 'none'
       }
     }, "\uD83D\uDC80 ", itemCount, " items scattered in ", ((_ZONES$nearest$zone = ZONES[nearest.zone]) === null || _ZONES$nearest$zone === void 0 ? void 0 : _ZONES$nearest$zone.name) || nearest.zone, " \u2014 ", timeLeft, "s to recover!");
-  }(), showPlayerList && /*#__PURE__*/React.createElement(PlayerListPanel, { playerList: playerList, setInspectPlayer: setInspectPlayer, setShowPlayerList: setShowPlayerList }), inspectPlayer && /*#__PURE__*/React.createElement(InspectPlayerPanel, { stateRef: stateRef, inspectPlayer: inspectPlayer, blockedList: blockedList, clanData: clanData, friendsList: friendsList, mutedList: mutedList, setBlockedList: setBlockedList, setFriendsList: setFriendsList, setInspectPlayer: setInspectPlayer, setMutedList: setMutedList, setShowTrade: setShowTrade, setTradeOffer: setTradeOffer, setTradeTarget: setTradeTarget }), false && ((_stateRef$current40 = stateRef.current) === null || _stateRef$current40 === void 0 ? void 0 : _stateRef$current40.currentZone) === 'frost' && rpgState && /*#__PURE__*/React.createElement("div", {
+  }(), showPlayerList && /*#__PURE__*/React.createElement(PlayerListPanel, { playerList: playerList, setInspectPlayer: setInspectPlayer, setShowPlayerList: setShowPlayerList }), inspectPlayer && /*#__PURE__*/React.createElement(InspectPlayerPanel, { stateRef: stateRef, inspectPlayer: inspectPlayer, blockedList: blockedList, clanData: clanData, friendsList: friendsList, mutedList: mutedList, setBlockedList: setBlockedList, setFriendsList: setFriendsList, setInspectPlayer: setInspectPlayer, setMutedList: setMutedList, setShowTrade: setShowTrade, setTradeOffer: setTradeOffer, setTradeTarget: setTradeTarget, inspectDash: dashInspectLive(ui2FrameOn()) /* v2.3.6926 */ }), false && ((_stateRef$current40 = stateRef.current) === null || _stateRef$current40 === void 0 ? void 0 : _stateRef$current40.currentZone) === 'frost' && rpgState && /*#__PURE__*/React.createElement("div", {
     style: {
       position: 'absolute',
       /* v2.3.1205: was bottom:130 / zIndex:19 — inside + under the

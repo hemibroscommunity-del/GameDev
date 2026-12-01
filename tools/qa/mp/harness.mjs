@@ -905,6 +905,8 @@ export async function joinPair(browser, { wsPort, webPort, nameA = 'Alpha', name
      a card it never asked for (the sweep of 2026-10-18). */
   for (const P of [A, B]) {
     await P.page.evaluate(() => { for (const b of document.querySelectorAll('.bt-pcard .bt-inspect-close')) b.click(); }).catch(() => {});
+    /* v2.3.6926 (card OG part 5): a tap shows the player in the band now (its "..." pop-up closes back to it): back to Bro */
+    await P.page.evaluate(() => { for (const b of document.querySelectorAll('[data-dash-inspect] [data-inspect-act="back"]')) b.click(); }).catch(() => {});
   }
   await A.page.waitForTimeout(300).catch(() => {});
   return { A, B };
@@ -1020,7 +1022,14 @@ export async function openInspect(P, peerId, { timeout = 30000 } = {}) {
          and a box drawing three phones in software runs ~2-4 of them a second
          (one check took 2 s with two pages) -- the card was up, the wait was
          not long enough to see it (mp-pvpnumbers, mp-pvpextras). */
-      const shown = await P.page.waitForSelector('.bt-inspect-card', { timeout: 8000 })
+      /* v2.3.6926 (card OG part 5): the tap shows the player in the band (`?dashinspect=0` the
+         pop-up); its "..." is today's whole pop-up, the one every scenario here drives */
+      const where = await P.page.waitForSelector('.bt-inspect-card, [data-dash-inspect] [data-inspect-act="more"]', { timeout: 8000 })
+        .then((el) => el.evaluate((e) => (e.matches('.bt-inspect-card') ? 'card' : 'band'))).catch(() => null);
+      if (where === 'band') {
+        await P.page.locator('[data-dash-inspect] [data-inspect-act="more"]').first().click().catch(() => {});
+      }
+      const shown = where === 'card' || await P.page.waitForSelector('.bt-inspect-card', { timeout: 8000 })
         .then(() => true).catch(() => false);
       if (shown) return true;
     }
