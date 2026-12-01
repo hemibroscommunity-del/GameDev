@@ -220,6 +220,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
     rec.ok(`the lit points open Points (${shown})`, shown === 'Build', shown);
     await shot(P, 'lit-points');
+    /* out of Points by its x, a player's road (it closes back to the band), then the one tab again */
+    await click(P, '[data-bro-popup-close="Build"]');
+    await P.page.waitForTimeout(700);
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await holdSlot(P, 'melee');
+    await P.page.waitForTimeout(900);
     checkMarks(rec, 'upright', await gearMarks(P), true);
     await shot(P, 'info');
     await click(P, '[data-onebro-chip="sword"]');
