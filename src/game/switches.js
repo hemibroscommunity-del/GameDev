@@ -68,6 +68,7 @@ const FORMS = {
   'bandgrip': '1',
   'banners': 'all',
   'barretry': '0',
+  'barsout': '0',
   'beathold': '0',
   'beltstandin': '0|off|false',
   'bighud': '0',

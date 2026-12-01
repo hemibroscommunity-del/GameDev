@@ -33,6 +33,11 @@ const OWN_PLATE_CSS = 15;
    figure about 52 world px tall), never on the band over your head (`?topbar=1`'s `?ownplate=1` keeps
    the band).  The plate's top, world px under the feet; asked once an address. */
 export const OWN_PLATE_FEET_Y = 16;
+/* v2.3.6934 (card OG part 14; the owner, 2026-12-01, of the plate under the feet: "Move nameplate down a bit
+   more"): a third of the plate's own drawn height more gap under the feet (its zoom with the world's, so
+   the gap reads the same at every zoom); nothing else moves.  The plate's top, world px under the feet. */
+export const OWN_PLATE_DROP = 1 / 3;
+export function ownPlateFeetY(plateH) { return Math.round(OWN_PLATE_FEET_Y + (plateH > 0 ? plateH : 0) * OWN_PLATE_DROP); }
 let _belowFor = null;
 let _below = false;
 export function ownPlateBelow() {
