@@ -103,7 +103,7 @@ async function body({ P, wsPort, rec, OUT }) {
   await P.page.waitForSelector('[data-quests-page="cards"] [data-quest-card="tut_1"]', { timeout: 8000 }).catch(() => {});
   let L = await look(P);
   rec.ok(`1. the tabs: ${L && L.tabs.map((t) => t.word + (t.lit === 'true' ? '*' : '')).join(' | ')}`,
-    !!L && L.mode === 'cards' && L.tabs.map((t) => t.word).join('|') === 'Active|Daily|Open|Done' && L.tabs[0].lit === 'true', L && { mode: L.mode, tabs: L.tabs });
+    !!L && L.mode === 'cards' && L.tabs.map((t) => t.word).join('|') === 'Active|Daily|Untaken|Done' && L.tabs[0].lit === 'true', L && { mode: L.mode, tabs: L.tabs });
   rec.ok(`1. the rail: ${L && L.tiles.map((t) => t.id + ' ' + t.badge).join(', ')}`, !!L && L.tiles.length >= 1 && L.tiles[0].id === 'tut_1' && L.tiles[0].badge === '0/4', L && L.tiles);
   rec.ok(`1. the card whole, no scrolling (card ${L && L.card && L.card.sh + '/' + L.card.ch}, band ${L && L.root.sh + '/' + L.root.ch}, bottom ${L && L.root.b}/${L && L.vh})`,
     !!L && !!L.card && L.card.sh <= L.card.ch + 1 && L.root.sh <= L.root.ch + 1 && L.root.b <= L.vh + 1, L && { card: L.card, root: L.root });
@@ -134,7 +134,7 @@ async function body({ P, wsPort, rec, OUT }) {
   rec.ok(`4. Done with nothing handed in: "${L && L.none}"`, !!L && L.view === 'done' && L.none === 'No quests here' && L.tiles.length === 0, L && { view: L.view, none: L.none, tiles: L.tiles });
   await tapEl('[data-quest-tab="open"]');
   L = await look(P);
-  rec.ok(`4. Open: ${L && L.tiles.length} on offer, each "!" (or the line)`, !!L && L.view === 'open' && (L.tiles.length ? L.tiles.every((t) => t.badge === '!') && !!L.card : L.none === 'No quests here'), L && { tiles: L.tiles, none: L.none });
+  rec.ok(`4. Untaken: ${L && L.tiles.length} on offer, each "!" (or the line)`, !!L && L.view === 'open' && (L.tiles.length ? L.tiles.every((t) => t.badge === '!') && !!L.card : L.none === 'No quests here'), L && { tiles: L.tiles, none: L.none });
   await shot('03-open');
   await tapEl('[data-quest-tab="active"]');
 

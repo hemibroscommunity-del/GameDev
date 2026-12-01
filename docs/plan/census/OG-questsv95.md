@@ -13,7 +13,7 @@ The owner, 2026-12-01: "Modify the structures of quest and codex to be like this
 |---|---|---|
 | "Turn In" on a ready quest | No Turn In: the page cannot hand in (only the giver, in the world). The card says "Ready! Return to <giver>" and Gold Road leads to them. | A Turn In that opens the giver's window from the card (new behaviour). |
 | Daily = daily quests | Daily is today's daily rewards card (the game's daily); "No quests here" when it is off. Tab always shown, as drawn. | Hide the Daily tab when the rewards card is off (today's pages do). |
-| Open = quests not yet taken | Built: the journal knows the offers (today's "On offer"). | — |
+| Open = quests not yet taken | Built: the journal knows the offers (today's "On offer"); labelled "Untaken" (the owner, 2026-12-01: "Switch 'open' label to 'untaken' for quest wireframe"). | — |
 | Done badge "1/1" | A tick: the page holds no count for a handed-in quest. | No badge. |
 | No journey / next-quest pages | Not in the card; kept under `?questcards=0`. | Tap on the objective opens today's journey page. |
 | Codex button on quests with a codex entry | Always shown, opens the Codex tab (plain open). | Deep link to the monster once part 18's Codex lands. |

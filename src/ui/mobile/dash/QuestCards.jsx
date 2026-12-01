@@ -6,7 +6,9 @@
  *
  * In today's band (its frame and height kept: the owner, earlier, "No don't
  * change todays dashboard height", about 190 px on an upright iPhone):
- *   the four folder tabs   Active | Daily | Open | Done;
+ *   the four folder tabs   Active | Daily | Untaken | Done (the wireframe's
+ *                          "Open": the owner, 2026-12-01, "Switch \"open\"
+ *                          label to \"untaken\" for quest wireframe");
  *   the rail (60 px)       a tile a quest: the thing's picture (the giver's
  *                          face where the bag has none), a star on the one
  *                          you track, a corner badge ("6/10", a tick when it

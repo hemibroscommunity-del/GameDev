@@ -5,7 +5,8 @@ export const SAY = Object.freeze({
   /* the four folder tabs (the wireframe's words) */
   'questCards.tabActive': 'Active',
   'questCards.tabDaily': 'Daily',
-  'questCards.tabOpen': 'Open',
+  /* v2.3.6937: the owner, 2026-12-01: "Switch \"open\" label to \"untaken\" for quest wireframe" */
+  'questCards.tabOpen': 'Untaken',
   'questCards.tabDone': 'Done',
   'questCards.tabsAria': 'Your quests',
   'questCards.railAria': 'The quests in this tab',
