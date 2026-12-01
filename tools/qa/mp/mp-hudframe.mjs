@@ -5,7 +5,7 @@
  * the player name and level back as the name plate below your character".
  * Plays the game's default (`lookDefault`: the former look):
  *   1. UPRIGHT (390 x 844, touch): no top bar; the owner's frame at the top
- *      left, its three fills HP, MP, EN matching the worker's numbers, and
+ *      left, its three fills HP, MP, EN (their numbers on them) matching the worker's numbers, and
  *      following a change; clear of the minimap; your plate under your bro
  *      with your name; More holds Settings, Account's Log out and (a new
  *      character has one) the Free daily spin, which opens the wheel; a 1.2 s
@@ -61,7 +61,7 @@ async function framedChecks(P, rec, who) {
   const L = await look(P);
   rec.ok(`${who}: no top bar (the stand-in's top edge instead)`, !L.bar && L.edge && L.notopbar === '1', { bar: L.bar, edge: L.edge });
   rec.ok(`${who}: the owner's frame at the top left, in view, clear of the minimap`, !!L.frame && L.frame.x < L.vw / 3 && inView(L.frame, L) && apart(L.frame, L.mini), { frame: L.frame, mini: L.mini });
-  rec.ok(`${who}: its three slots filled HP, MP, EN, no words or numbers`, L.fills.join(',') === 'hp,mana,stamina' && L.words.length === 0, { fills: L.fills, words: L.words });
+  rec.ok(`${who}: its three slots filled HP, MP, EN, each with its numbers (${L.words.join(' ')})`, L.fills.join(',') === 'hp,mana,stamina' && L.words.length === 3 && L.words.every((w) => /^\d+\/\d+$/.test(w)), { fills: L.fills, words: L.words });
   return L;
 }
 

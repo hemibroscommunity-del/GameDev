@@ -5,8 +5,9 @@
  * cut by tools/art/cut-hudframe.mjs) drawn OVER the face and three fills: the
  * face in its window, HP, MP and EN in its three slots, top to bottom, in the
  * Gear card's colours (VitalBar.jsx's), each fill clipped to its slot's
- * rounded hole and its width the value's share (a transform, on whole half-pixels).  No words and no numbers on
- * the bars (the owner's "just fill"); the name and the level are the plate
+ * rounded hole and its width the value's share (a transform, on whole half-pixels),
+ * its numbers on it (the owner's later word: "Keep the numbers on the bars"; no
+ * words or pictures, there is no room).  The name and the level are the plate
  * under your bro now (game/ownPlate.js).  Every place is the picture's own
  * measured hole (src/data/hudFrameArt.js) times the group's scale.
  *
@@ -72,6 +73,22 @@ const Fills = React.memo(function Fills({ fills, k }) {
   });
 }, (a, b) => a.k === b.k && a.fkey === b.fkey);
 
+/* v2.3.6930: the owner, 04:45 UTC 2026-12-01, told the bars would be plain fills: "Keep the numbers on the
+   bars".  Each slot's "448/448", centred on it, OVER the steel (a slot is 6-7 px tall at scale 1, so the
+   number is a little taller than its hole: never clipped by it), white on a dark edge.  The words HP / MP /
+   EN and the pictures would crowd the numbers at this size: the numbers win, the colours say which is which.
+   Drawn again only when a number moves. */
+const Nums = React.memo(function Nums({ fills, k }) {
+  return fills.map((f, i) => {
+    const s = F.SLOTS[i];
+    const fs = Math.max(8, Math.round(s.h * k * 1.3 * 10) / 10);
+    return (
+      <span key={f.kind} className="bt-hudframe__num" data-hudframe-num={f.kind}
+        style={{ left: px(s.x, k), top: px(s.y + s.h / 2, k), width: px(s.w, k), fontSize: fs + 'px', lineHeight: fs + 'px', marginTop: (-fs / 2) + 'px' }}>{f.cur}/{f.max}</span>
+    );
+  });
+}, (a, b) => a.k === b.k && a.nkey === b.nkey);
+
 export default function HudFrame({ live, rpg, hud }) {
   useEffect(() => () => {
     _seen = null;
@@ -104,6 +121,7 @@ export default function HudFrame({ live, rpg, hud }) {
     return { kind, cur: v ? v.cur : 0, max: v ? v.max : 0, frac: v ? v.frac : 0, w: slotFillPx(F.SLOTS[i], v ? v.frac : 0, k) };
   });
   const fkey = fills.map((f) => f.w).join(',');
+  const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
   publish({ k, big: sc.big, w: Math.round(F.W * k * 100) / 100, h: Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
@@ -140,6 +158,7 @@ export default function HudFrame({ live, rpg, hud }) {
       </span>
       <Fills fills={fills} fkey={fkey} k={k} />
       <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />
+      {vit ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
     </div>
   );
 }

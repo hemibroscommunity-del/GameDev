@@ -11,7 +11,7 @@
  *      typed by hand), the window above three slots inside the frame, top to
  *      bottom HP, MP, EN; the file is 2 px a CSS px, 256 colours or fewer;
  *   3. the fills: a value's share of its slot, whole half-pixels, 0 to full;
- *      and no words, no numbers in the HUD's drawing ("just fill");
+ *      the numbers on them (the owner's later word), no words or pictures;
  *   4. your plate: drawn with the framed HUD, not under `?topbar=1`'s HUD;
  *   5. the spin on More: a tile only while a spin is ready, with no bar;
  *   6. the frame loads behind the loading screen (controlsPreload.js), and
@@ -73,7 +73,7 @@ check('3a empty is 0, full is the slot', M.slotFillPx(sl, 0, 1) === 0 && M.slotF
 check('3b out of range held, not drawn past', M.slotFillPx(sl, 2, 1) === 80 && M.slotFillPx(sl, -1, 1) === 0 && M.slotFillPx(sl, NaN, 1) === 0);
 check('3c half-pixels: a tiny change that moves no pixel draws nothing new', M.slotFillPx(sl, 0.5, 1) === M.slotFillPx(sl, 0.501, 1));
 const hf = read('src/ui/hud/HudFrame.jsx');
-check('3d no words and no numbers on the bars ("just fill")', !/>\s*\{(f\.)?(cur|max)\}|VITAL_LABEL|VITAL_ICONS/.test(hf));
+check('3d the numbers on the bars (the owner: "Keep the numbers on the bars"), no words or pictures', />\{f\.cur\}\/\{f\.max\}</.test(hf) && !/VITAL_LABEL|VITAL_ICONS/.test(hf));
 check('3e the fills are a transform', /transform: 'scaleX\(/.test(hf) && !/width: f\.w/.test(hf));
 check('3f the frame drawn OVER the face and the fills (last)', hf.lastIndexOf('HUD_FRAME_URL') > hf.lastIndexOf('<Fills') && hf.lastIndexOf('<Fills') > hf.indexOf('data-hudframe-face'));
 
