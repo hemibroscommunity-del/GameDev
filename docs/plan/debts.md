@@ -1177,3 +1177,68 @@ job, held with the PR until it lands (held).
   monster tiles 92 tall, the portrait off centre); :98-108's flat rail
   reaches the Counter's bench tabs and Chat's friend row; the Gear tab's
   empty pet row goes to Pets with no Back to Gear (`Menus3Bag.jsx`:217).
+
+## The PR of sitting 78 (card OG part 4, HELD) and the fast lane read (v2.3.6883)
+
+Read at main 9792d913 and 83f01180 (#2468 landed during the sitting).
+
+- OG (#2466, ATK, DEF and ELO, 8be7a87d; held, its mends a-f with card OG
+  part 11): the card's dodges green, the list's lines. Next jobs (not
+  holds): `playerSheet.js` `onPlayerSheet`:106 keeps any answer while
+  `_asked` is null, and a `busy` refusal replaces a shown sheet (no screen
+  reads it yet); `sheetReset()` at state_sync (`wsClient.js`:1672) has no
+  `REJOIN_SLOTS` row (the worker re-sends, so it behaves; rejoin-resend §6
+  does not see it); the fingerprint (`sheet.js` `sheetFingerprint`) leaves
+  out the live flags `_prog3Recompute` reads (a flag flip leaves your sheet
+  stale until a build change); `power_sheet` goes to old phones that cannot
+  read it; the control's fighter is rebuilt on every cold `sheetOf` (about a
+  third of its ~3 ms); the new wsClient cases orphan acc_state's comment.
+  `hardness` and `tierMult` stay public on the sheet (the orchestrator's
+  choice, the owner told). power.test steady on its head (3 of 3).
+- OG (#2465, the one Bro tab; on main): BUGS in behaviour owed on main
+  (the second message's top): under the default one tab Bro's own rail
+  button (`[data-nav="hero"]`) is gone (`oneBro.js` `oneBroRail`:71), but
+  the points arrow (`guideArrow.js`:191; its "Tap Bro" words :234 never
+  show), the points bubbles (`pointsFly.js`:13) and the quest coach still
+  aim at it: the coach's "Your quest" step (`QuestCoach.jsx`:780, "never
+  unreachable, so the Login Key still comes") has no anchor when no quest
+  card is drawn, and its points tip (:1087) none either; the arrow and the
+  bubbles fall to the fold handle. Points opened from a chip
+  (`OneBroCard.jsx`:57-69 `_pointsFromOneBro`) and left by a rail tab or
+  Close keeps the flag: Points opened later from the Bro page closes the
+  whole band on its ✕. Minor: the 'hero' page (P, the face, Ranks' row)
+  lights no rail button (`oneBroRailId`:74 is never called);
+  `mp-onboarding.mjs`:54 and `mp-pointsfly.mjs`:140 still ask for
+  `.bt-navrail [data-nav="hero"]`; `markSkillsSeen` on every Skills open
+  (`OneBroCard.jsx`:297). The guard change (dash-nav 2e: 15 tiles -> 16,
+  Homestead) is not weaker.
+- OG (#2463, harvest on Attack; on main): no bug. The owner's question:
+  with a bow or staff in hand, a stick press near a node (no monster near)
+  harvests and takes the shot (`BroTown.jsx`:11649-11652 before
+  `discPress`; the owner: "keep magic and bow as joystick in place of
+  attack"): ask before any change. `ctxHarvestLive` reads inverted to its
+  switch's name (`contextButton.js`:68-93).
+- OG (#2464, the HUD; on main): no bug. `HudBelow.jsx`'s bars refresh only
+  when `CharacterHud` re-renders (mp-oghud checks no bar after a change);
+  no bell outside the Wheel (`TapAway.jsx`:178, no minimap rect): a hidden
+  chip comes back only in the Wheel; the bell's window reopens after a
+  silencing; the quest tracker's x (`left: 100%`) not clamped; the gear's
+  open swallowed by a bare catch before the band mounts (`ZoneHeader.jsx`
+  :246).
+- OG (#2462, the former look the default; on main): no bug.
+  `ui2Frame.js`:1, :22 still say "on by default"; two stores (`bt_ui2`,
+  `bt_newlook`) agree only because `?ui2=1` clears the first.
+- OG (#2467, inspect in the band; on main): no bug. `openInspect` now
+  drives the "..." pop-up only: the scenarios that use it no longer play
+  the band (mp-dashinspect alone does); `openBandOnBro`
+  (`dashInspectServe.js`) under `?onebro=0` or another lit tab unconfirmed;
+  `dashInspect.js`:188 `touch()` compares by identity (a redraw each half
+  second if the net layer replaces them); the leave check closes on a
+  reconnect or zone change. Its three users run on 83f01180: blockasks
+  13/13, tradebag 15/15, achvtitle 8/9 (step 4, the forged look's relay,
+  no `openInspect`: a red named before in status/UI2-feats.md).
+- MN (#2458, the Bag's look; on main): sitting 77's bug CURED (the bar's
+  Log out outside the Wheel, `ZoneHeader.jsx`:255; Account says Log out,
+  `Menus3Settings.jsx`:179); `.m3-tile` scoped to the Bag. Minor: while the
+  world map is open in the Wheel under `?menus3` the bar has no Log out
+  and the gear is not drawn (`WorldMapOverlay.jsx`:245 `rect && !open`).
