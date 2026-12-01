@@ -63,6 +63,7 @@ export const COUNTS = Object.freeze({
   dungeonLands: 'how many lands have a dungeon',
   farmCrops: 'how many crops the farm grows',
   power: 'the power index\'s version',
+  sheet: 'the power index\'s version, as power (v2.3.6925: a player\'s sheet)',
   rejoinResend: 'how many slots the worker says again after state_sync',
   report: 'the field report\'s version',
   statboards: 'how many stat boards',

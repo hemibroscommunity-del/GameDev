@@ -738,6 +738,8 @@ export const persistenceMethods = {
   _sendPlayerState(ws, playerId) {
     const ps = this.playerState[playerId];
     if (!ps || !ws) return;
+    /* v2.3.6925: your own ATK, DEF and ELO, when your build moved (sheet.js): every handler that changes a build sends player_state, so this is the one place; it sends nothing when nothing changed */
+    try { if (this._sheetOwnSend) this._sheetOwnSend(ws, playerId, ps); } catch (e) { /* a display, never the state */ }
     try {
       const full = {
           /* v2.3.2027: the owner's OWN cape, from the ledger.  Without this the
