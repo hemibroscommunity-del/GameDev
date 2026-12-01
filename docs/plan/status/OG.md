@@ -20,9 +20,6 @@ The displays of (e), listed:
 - the World Chat feed: already folded with one tap (notifBus, remembered); the bell's window has its switch;
 - NOT hideable, on purpose: a party invite, a trade, a duel (questions); the coach's lesson cards (the tutorial); the status chips (the trap's button is one).
 
-Next:
-- PR 2's checks; its READY line to the orchestrator.
-
 Found:
 - `?ctxbuttons=0` takes TALK away with the harvest button (src/game/contextButton.js ctxPick): why harvest has its own switch.
 - Sideways there is no room under the minimap (the controller's right lobe rises there): the bell stands just left of it.
@@ -38,3 +35,6 @@ Needs (the owner's, flagged in the PR):
 ## Part 5 (tag 6926, `claude/og-dashinspect`): INSPECT A PLAYER INSIDE THE DASHBOARD, step 2 of 3 -- working (draft PR)
 - A tap on a player (world, or Friends' inspect) opens the band on Bro with THEIR three panels in Gear's sizes (dash/DashInspect.jsx; rules game/dashInspect.js): left Sword/Bow/Staff, Party/Trade/Duel/Add friend (the pop-up's OWN handlers, served by InspectPlayerPanel via dash/dashInspectServe.js), "..." = today's pop-up (closes back to the band), "< Back to Bro"; middle name, Lv, full-body bro, title/clan/AP; right the six known pieces in the nine. Ends on Back, a nav tab, Close, another page, or the player leaving. Own bag/gold not drawn. `?dashinspect=0` the pop-up; the new frame keeps it.
 - Flags: a peer's piece card is picture, name, whose (no numbers on the phone); full-body figure drawn. Harness `openInspect` reaches the card through "..."; mp-taptrade step 1 reads the band's Trade. Suite dash-inspect; mp-dashinspect 12/12 upright + sideways; states `dash-inspect`; notes section; switch row.
+
+## Part 9 (tag 6930, `claude/og-hudframe`): NO TOP BAR; THE FRAMED HUD; YOUR PLATE BACK -- working (draft PR)
+- No bar under the former look (ZoneHeader runs, draws hud/NoTopBar.jsx: notch edge, zone name off the Wheel, TEST MODE, Test panel); HUD = owner's frame (hud/HudFrame.jsx, cut by tools/art/cut-hudframe.mjs, data src/data/hudFrameArt.js); your plate under your feet (ownPlate.js `framed`, ownPlateFx.js ownPlateBelow); More: spin tile while ready (+1 badge), Account always "Log out"; Test panel = 1.2 s hold on the HUD; `?topbar=1` all of today's. Rules game/topBar.js; suite hud-frame; mp-hudframe; states `hud-frame`.

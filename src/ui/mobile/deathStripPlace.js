@@ -12,7 +12,7 @@
  * phone or a resized window moves it. */
 export function deathStripPlace() {
   try {
-    const bar = document.querySelector('.bt-zone-header');
+    const bar = document.querySelector('.bt-zone-header, [data-top-edge]');   /* v2.3.6930: with no top bar, the notch's edge (NoTopBar.jsx) */
     const b = bar ? bar.getBoundingClientRect() : null;
     if (b && b.width > 0 && b.height > 0 && getComputedStyle(bar).display !== 'none') {
       return { left: Math.round(b.left), top: Math.max(0, Math.round(b.bottom)), w: Math.round(b.width), at: 'bar' };

@@ -981,7 +981,7 @@ export const STATES = [
      this state takes it off and puts it back */
   { id: 'og-hud', group: 'The world (HUD)', title: 'The HUD, the gear and the bell under the former look', about: 'Since v2.3.6923 (the owner, 2026-11-29: "Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"): the face ring and its level badge at the top left, the name and the HP, MP and EN bars under it; the weapon\'s XP shows in the top bar\'s middle while you earn; a gear at the top bar\'s left end opens Settings; the party chip and the quest tracker wear a small x that hides them on this phone; the bell under the minimap (open here) brings them back and opens all notifications. ?hudbelow=0, ?topgear=0 and ?tapaway=0 each give back what was.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0'); u.searchParams.set('topbar', '1');   /* v2.3.6930: the bar and this HUD are ?topbar=1's */
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
@@ -991,6 +991,21 @@ export const STATES = [
     },
     after: async ({ P }) => {
       await P.page.evaluate(() => { const b = document.querySelector('[data-bell-close]'); if (b) b.click(); }).catch(() => {});
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1'); u.searchParams.delete('topbar');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
+  /* v2.3.6930 (card OG part 9): no top bar; the owner's framed HUD; your name plate under your bro; the spin on More */
+  { id: 'hud-frame', group: 'The world (HUD)', title: 'No top bar, the framed HUD and your name plate', about: 'Since v2.3.6930 (the owner, 2026-12-01: "remove the whole top bar and move its controls into More ... Use this for the player HUD and just fill the resource bars. Put the player name and level back as the name plate below your character"): no top bar; at the top left the owner\'s steel frame, your face in its window and the HP, MP and EN bars filled in its three slots (no words, no numbers); your name and level on the old name plate under your bro; Settings, Log out and (while one is ready) the Free daily spin in More. ?topbar=1 gives back the bar and the HUD of og-hud.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0'); u.searchParams.delete('topbar');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 3000);
+      await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
+      await wait(P, 600);
+    },
+    after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);

@@ -38,6 +38,8 @@ import { hudArtOn } from '@/game/hudArt.js';   /* v2.3.6787: the owner's picture
 import HudArt from './HudArt.jsx';
 import HudBelow from './HudBelow.jsx';   /* v2.3.6923 (card OG PR 2): the name and the bars under the face, under the former look */
 import { hudBelowLive } from '@/game/ogHud.js';
+import HudFrame from './HudFrame.jsx';   /* v2.3.6930 (card OG part 9): the owner's frame, no top bar */
+import { hudFrameLive } from '@/game/topBar.js';
 import { ui2FrameOn } from '@/ui/mobile/ui2Frame.js';
 import './charHud.css';
 import { menus3On } from '@/ui/menus3/menus3Switch.js';   /* v2.3.6862 (card MN step 5) */
@@ -94,6 +96,10 @@ export default function CharacterHud({ rpgState, live }) {
      below hud. Instead of to right of it. Move weapon xp bar somewhere else."): under the former look the
      face alone, the name and the HP, MP and EN bars under it (HudBelow.jsx); the weapon's XP on the top bar
      (ZoneHeader.jsx).  `?hudbelow=0` the HUD as it was. */
+  /* v2.3.6930 (card OG part 9; the owner, 2026-12-01: "Use this for the player HUD and just fill the resource
+     bars"): with no top bar, the owner's frame (HudFrame.jsx): the face in its window, HP, MP and EN filled in
+     its slots; the name and level are the plate under your bro.  `?topbar=1` the bar and the HUD below. */
+  if (hudArtOn() && hudFrameLive(ui2FrameOn())) return <HudFrame live={S} rpg={rpg} hud={{ ready: model.ready, level: model.ready ? model.level : null, name: model.name }} />;
   if (hudArtOn() && hudBelowLive(ui2FrameOn())) return <HudBelow live={S} rpg={rpg} hud={{ ready: model.ready, level: model.ready ? model.level : null, name: model.name }} />;
   if (hudArtOn()) return <HudArt live={S} rpg={rpg} hud={{ ready: model.ready, level: model.ready ? model.level : null, name: model.name }} xb={xb} />;
 

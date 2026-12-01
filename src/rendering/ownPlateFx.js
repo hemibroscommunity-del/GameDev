@@ -16,6 +16,8 @@
  * plate stays: the HP bar, the skull, the spend bars.
  */
 import { nameDrawnAsks } from '../game/ownPlate.js';
+import { hudFrameNow } from '../game/topBar.js';   /* v2.3.6930 */
+import { pageAddress } from '../game/switches.js';
 /* the renderer asks the page's answer through this file's one import line */
 export { selfNameDrawn } from '../game/ownPlate.js';
 import { PLATE_H_RATIO } from './tables/ui.js';
@@ -23,6 +25,21 @@ import { PLATE_H_RATIO } from './tables/ui.js';
 /* your plate's name size: yours one step above your peers' (15 against their
    14 CSS px, since v2.3.1681; entityRenderer.js createPlayerDisplay's note) */
 const OWN_PLATE_CSS = 15;
+
+/* ═══ v2.3.6930: UNDER YOUR FEET (card OG part 9) ═══
+   The owner, 2026-12-01: "Put the player name and level back as the name plate below your character (I
+   think it was below the character before)".  With the framed HUD (no top bar, game/topBar.js) your plate
+   hangs under your feet, as the townsfolk's do (their gap: tables/townsfolk.js NPC_PLATE_DROP_FRAC of a
+   figure about 52 world px tall), never on the band over your head (`?topbar=1`'s `?ownplate=1` keeps
+   the band).  The plate's top, world px under the feet; asked once an address. */
+export const OWN_PLATE_FEET_Y = 16;
+let _belowFor = null;
+let _below = false;
+export function ownPlateBelow() {
+  const s = pageAddress();
+  if (_belowFor !== s) { _belowFor = s; _below = hudFrameNow(s); }
+  return _below;
+}
 
 /* v2.3.2513 (entityRenderer.js's setPlateZoom note): a plate's zoom is its
    lift over the figure's chain times the world's scale, clamped.  The clamp

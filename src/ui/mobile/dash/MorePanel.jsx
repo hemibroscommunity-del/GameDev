@@ -20,6 +20,10 @@ import { openWorldMap } from '../../WorldMapOverlay.jsx';   /* v2.3.4172: More -
 import { notifUnread } from '../notifBus.js';               /* v2.3.4172: the bell's count, on its tile */
 import { SAY } from '@/data/say/morePanel.js';   /* v2.3.6344: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+import { spinOnMore } from '@/game/topBar.js';   /* v2.3.6930: the spin's tile, with no top bar (card OG part 9) */
+import { loginSpinBus } from '@/game/loginSpinWheel.js';
+import { LOGIN_SPIN_URLS } from '@/rendering/loginSpinPreload.js';
+import { ui2FrameOn } from '../ui2Frame.js';
 import { oneBroWanted } from '@/game/oneBro.js';   /* v2.3.6924: Bro's other doors, More's tiles (card OG part 3) */
 import { openFarmInfo } from './OneBroCard.jsx';
 
@@ -103,6 +107,10 @@ export const TILES = [
   { id: 'map',         src: '/icons/ui/nav-map.webp?v=2.3.1224',          label: say(SAY, 'morePanel.labelMap'),      glyph: '🗺', group: 'World',     iconScale: 1 },
   { id: 'notifications', svg: 'bell',                                     label: say(SAY, 'morePanel.labelNotifications'), soft: say(SAY, 'morePanel.softNotifications'), glyph: '🔔', group: 'System', iconScale: 1 },
   { id: 'feedback',    src: '/icons/ui/panel-feedback.webp?v=2.3.1232',   label: say(SAY, 'morePanel.labelFeedback'), glyph: '📝', group: 'System',    iconScale: 1 },
+  /* v2.3.6930 (card OG part 9; the owner, 2026-12-01: "remove the whole top bar and move its controls into
+     More"): the bar's Free daily spin, a tile only while a spin is ready (game/topBar.js spinOnMore), its
+     picture the bar's button's (preloaded, loginSpinPreload.js); a tap opens the wheel as the button did */
+  { id: 'spin',        src: LOGIN_SPIN_URLS[2],                           label: say(SAY, 'morePanel.labelSpin'),     glyph: '🎡', group: 'System',    iconScale: 1 },
   { id: 'about',       svg: 'about',                                      label: say(SAY, 'morePanel.labelAbout'),    glyph: 'ℹ', group: 'System',    iconScale: 1 },
   /* v2.3.3120: the Pets page (docs/PET-TRAPPING-PLAN.md: "More -> Pets, with
      the paw-print icon"), beside Life Skills, whose Trapping it belongs to */
@@ -202,6 +210,7 @@ function statusFor(id, S) {
     }
     case 'feedback': return say(SAY, 'morePanel.feedback');
     case 'about': return say(SAY, 'morePanel.about');
+    case 'spin': return say(SAY, 'morePanel.spin');
     case 'account': {
       try { return getBtPassphrase() ? say(SAY, 'morePanel.accountKey') : say(SAY, 'morePanel.accountGuest'); }
       catch (_e) { return say(SAY, 'morePanel.accountKey'); }
@@ -278,6 +287,7 @@ const ONE_BRO_MORE = (() => { try { return oneBroWanted(); } catch (e) { return 
    dashboard steps aside for it; where there is no world map (an old land, no
    overlay mounted) it opens the Map page as it always could */
 const open = (id, S) => {
+  if (id === 'spin') { loginSpinBus.open(); return; }   /* v2.3.6930: the wheel, as the bar's button opened it */
   if (id === 'homestead') { openFarmInfo(S); return; }   /* v2.3.6924 */
   if (id === 'map') {
     dashboardPanelBus.toBar();
@@ -392,14 +402,15 @@ export const MorePanel = () => {
         {/* v2.3.6924 (card OG part 3): under the one Bro tab, Bro's doors the tab has no room for come here:
             Achievements (its Titles on its rows) and Homestead; Clan and Pets were here.  Thirteen: seven
             across upright (moreCols), the rows as tall as before. */}
-        {(ONE_BRO_MORE ? ['achievements', 'homestead', 'map', 'social', 'clan', 'guild', 'pets', 'journey',
+        {/* v2.3.6930 (card OG part 9): the Free daily spin first, while one is ready, with no top bar */}
+        {(spinOnMore(S, ui2FrameOn(), loginSpinBus.get()) ? ['spin'] : []).concat(ONE_BRO_MORE ? ['achievements', 'homestead', 'map', 'social', 'clan', 'guild', 'pets', 'journey',
           'settings', 'account', 'notifications', 'feedback', 'about'] : ['map', 'social', 'clan', 'guild', 'pets', 'journey',
           'settings', 'account', 'notifications', 'feedback', 'about']).map(id => {
           const t = tile(id);
           if (!t) return null;
           /* v2.3.4172: the bell's unread count rides its tile, as on the More
              button (the owner: "retaining an unread badge") */
-          const badge = id === 'notifications' ? notifUnread(S) : 0;
+          const badge = id === 'notifications' ? notifUnread(S) : (id === 'spin' ? 1 : 0);
           return (
             <button key={id} className="bt-more-card"
               /* v2.3.2038: a hook that is the destination ID, not the label.

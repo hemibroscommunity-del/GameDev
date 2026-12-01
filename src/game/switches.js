@@ -331,6 +331,7 @@ const FORMS = {
   'thumbarc': '0',
   'tod': '*',
   'toolsolid': '0|off|false',
+  'topbar': '1',
   'topgear': '0',
   'topgold': '0',
   'townchat': '0',

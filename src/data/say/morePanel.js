@@ -19,6 +19,7 @@ export const SAY = Object.freeze({
   'morePanel.labelFeedback': 'Feedback',
   'morePanel.labelAbout': 'About',
   'morePanel.labelPets': 'Pets',
+  'morePanel.labelSpin': 'Daily spin',   /* v2.3.6930: the top bar's Free daily spin, on More while one is ready (card OG part 9) */
   'morePanel.labelHomestead': 'Homestead',   /* v2.3.6924: the one Bro tab's Homestead door (card OG part 3) */
   /* a tile's tooltip: its label and its live line */
   'morePanel.tileTitle': '{label} — {status}',
@@ -51,6 +52,7 @@ export const SAY = Object.freeze({
   'morePanel.notifNone': 'World chat and the game’s news',
   'morePanel.feedback': 'Tell the developer what you think',
   'morePanel.about': 'About the game, privacy, rules and credits',
+  'morePanel.spin': 'A free spin is ready',
   'morePanel.accountKey': 'Log out · switch bro · save your Login Key',
   'morePanel.accountGuest': 'Log out · guest tab, no key',
 });

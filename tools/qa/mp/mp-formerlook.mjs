@@ -47,7 +47,7 @@ const look = (P) => P.page.evaluate(() => {
     frame: !!document.querySelector('[data-dash-frame]'),
     menus3: !!document.querySelector('[data-menus3-dock]') || document.documentElement.classList.contains('bt-menus3'),
     housing: !!document.querySelector('[data-padhousing]'),
-    hud: !!document.querySelector('[data-hudart-face], [data-hudart-badge], [data-hudart-bar]'),
+    hud: !!document.querySelector('[data-hudart-face], [data-hudart-badge], [data-hudart-bar], [data-hudframe-face]'),   /* v2.3.6930: or the owner's frame (no top bar) */
     mode: window.__btManual ? window.__btManual.mode() : null,
     manualKept: ls('bt_manual'),
     bighud: ls('bt_bighud'), newLook: ls('bt_newlook'), ui2: ls('bt_ui2'),

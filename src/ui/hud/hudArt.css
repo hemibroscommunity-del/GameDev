@@ -69,3 +69,17 @@
 .bt-ogbar__word{letter-spacing:.02em}
 .bt-ogbar__gap{flex:1}
 .bt-ogbar__num{font-variant-numeric:tabular-nums}
+/* ═══ v2.3.6930: THE FRAMED HUD (card OG part 9; HudFrame.jsx, game/topBar.js) ═══
+   The owner's steel frame over the face and the three fills, every place
+   inline (the picture's measured holes times the group's scale).  Each slot a
+   trough in the frame's own navy (the hole shows it when the bar is low),
+   its fill a transform clipped to the slot's round ends (never animated:
+   over the WebGL canvas, TRAPS section 42).  The face fills the window,
+   cropped to the head's height. */
+.bt-hudframe{cursor:pointer;-webkit-touch-callout:none}
+.bt-hudframe *{pointer-events:none}
+.bt-hudframe__window{position:absolute;display:block;overflow:hidden;background:#102536}
+.bt-hudframe__window img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 30%}
+.bt-hudframe__slot{position:absolute;display:block;overflow:hidden;background:#102536}
+.bt-hudframe__fill{position:absolute;left:0;top:0;width:100%;height:100%;display:block;transform-origin:0 50%}
+.bt-hudframe .bt-hudframe__pic{position:absolute;left:0;top:0;width:100%;height:100%;display:block}

@@ -76,6 +76,9 @@ import { AboutPanel }        from './dash/AboutPanel.jsx';   /* v2.3.2820 */
 import { AccountPanel }      from './dash/AccountPanel.jsx';
 import { NotificationsPanel } from './dash/NotificationsPanel.jsx';   /* v2.3.4172: the bell's page */
 import { notifUnread } from './notifBus.js';                         /* v2.3.4172: the bell's unread count on More */
+import { spinOnMore } from '../../game/topBar.js';   /* v2.3.6930: a ready spin on More's badge, with no top bar (card OG part 9) */
+import { loginSpinBus } from '../../game/loginSpinWheel.js';
+import { ui2FrameOn } from './ui2Frame.js';
 import { BandGrip, BandClose } from './dash/BandGrip.jsx';           /* v2.3.4172: the slim handle on the band's edge, and CLOSE at the row's left */
 import { bandGripOn, foldHook } from './dash/bandGripSwitch.js';  /* v2.3.6697: the handle gone (?bandgrip=1 brings it back); the fold's hook on the row's own control */
 import { QuestsPanel }        from './dash/QuestsPanel.jsx';
@@ -1236,7 +1239,7 @@ export const BottomDashboard = () => {
     hero: _pts > 0 ? _pts : (_skillsNew ? true : 0),
     /* v2.3.6924: the one Bro tab carries Bro's mark */
     ...(ONE_BRO_ROW ? { dashboard: _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
-    more: notifUnread(Sb),
+    more: notifUnread(Sb) + spinOnMore(Sb, ui2FrameOn(), loginSpinBus.get()),   /* v2.3.6930: + a ready spin, with no top bar */
     /* v2.3.3215: the monsters whose codex page has something you have not
        looked at yet -- the cards' NEW (game/monsterCodex.js), counted */
     encyclopedia: codexFreshCount(Sb),

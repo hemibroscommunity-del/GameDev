@@ -27,6 +27,8 @@
  * plate is drawn as before whatever this switch says.
  */
 import { charHudOn } from './charHud.js';
+import { hudArtOn } from './hudArt.js';
+import { hudFrameNow } from './topBar.js';   /* v2.3.6930 (card OG part 9) */
 import { pageAddress, readerFor, swValue } from './switches.js';
 
 /* the switch's memory on this device (`?ownplate=1` remembered; `=0` forgets) */
@@ -53,10 +55,14 @@ let _asks = 0;
 /** THE RULE: is this figure's name plate drawn on this screen?
  *  `self` it is the player holding this phone; `hudOn` the character HUD is
  *  showing (charHudOn); `ownPlate` the switch (ownPlateWanted). */
-export function nameDrawn({ self, hudOn, ownPlate } = {}) {
+export function nameDrawn({ self, hudOn, ownPlate, framed } = {}) {
   _asks++;
   if (!self) return true;
   if (!hudOn) return true;
+  /* v2.3.6930 (card OG part 9; the owner, 2026-12-01: "Put the player name and level back as the name
+     plate below your character"): the framed HUD (no top bar, game/topBar.js) has no name and no level,
+     so your plate is drawn again, the old one other players wear.  `?topbar=1` today's: no plate. */
+  if (framed) return true;
   return !!ownPlate;
 }
 
@@ -72,7 +78,7 @@ export function selfNameDrawn() {
   const s = pageAddress();
   if (_for !== s) {
     _for = s;
-    _drawn = nameDrawn({ self: true, hudOn: charHudOn(), ownPlate: ownPlateWanted(s) });
+    _drawn = nameDrawn({ self: true, hudOn: charHudOn(), ownPlate: ownPlateWanted(s), framed: charHudOn() && hudArtOn() && hudFrameNow(s) });
   }
   return _drawn;
 }

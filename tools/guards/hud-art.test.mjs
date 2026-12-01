@@ -211,7 +211,8 @@ function pngOf(file) {
     if (p.w !== m.w || p.h !== m.h || p.bytes !== m.bytes) out.push(`${name}: ${p.w}x${p.h} ${p.bytes} bytes, hudArt.js says ${m.w}x${m.h} ${m.bytes}`);
     if (p.type !== 3 || !(p.plte > 0 && p.plte <= 256)) out.push(`${name}: colour type ${p.type}, ${p.plte} colours (a palette of 256 at most)`);
   }
-  const extra = fs.readdirSync(path.join(ROOT, 'public/ui/hud')).filter((f) => !Object.prototype.hasOwnProperty.call(DATA.HUD_ART_PIECES, f.replace(/\.png$/, '')));
+  /* v2.3.6930: frame.png is the framed HUD's (src/data/hudFrameArt.js, tools/guards/hud-frame.test.mjs holds it) */
+  const extra = fs.readdirSync(path.join(ROOT, 'public/ui/hud')).filter((f) => f !== 'frame.png' && !Object.prototype.hasOwnProperty.call(DATA.HUD_ART_PIECES, f.replace(/\.png$/, '')));
   if (extra.length) out.push('files no piece names: ' + extra.join(', '));
   if (total !== DATA.HUD_ART_BYTES) out.push(`the bytes ${total}, hudArt.js says ${DATA.HUD_ART_BYTES}`);
   check(`5a. the ${Object.keys(DATA.HUD_ART_PIECES).length} pictures are the sizes src/data/hudArt.js says, palette PNGs of 256 colours at most (${total} bytes)`, out.length === 0, out.join('; '));
@@ -518,7 +519,7 @@ plantSrc('the model written (art.level = art.weaponLevel)', artSrc, '  const art
 plantSrc('the weapon\'s level drawn beside the badge\'s number', artSrc, BADGE, BADGE + '{art.weaponLevel}', slotsOk);
 plantSrc('the badge\'s words saying the weapon\'s level', artSrc, "say(SAY, 'charHud.artLevel', { n: art.level })", "say(SAY, 'charHud.artLevel', { n: art.weaponLevel })", slotsOk);
 plantSrc('the pill\'s mark moved off its number', artSrc, PILL, 'data-x="1">{art.ready ? art.level : \'\'}</span>', slotsOk);
-plantSrc('the pictures not warmed', preSrc, '  urls.push(...HUD_ART_URLS);\n', '', preloads);
+plantSrc('the pictures not warmed', preSrc, '  else urls.push(...HUD_ART_URLS);\n', '', preloads);   /* v2.3.6930: only without the framed HUD */
 
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* the system's */ }
 console.log(`\nhud-art: ${failed ? failed + ' FAILED' : 'all passed'}`);
