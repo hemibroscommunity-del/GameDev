@@ -10,6 +10,7 @@ import { useBoxSize, sideBySide, FOOT_FADE, railHeading } from './railKit.js';  
 /* v2.3.6620 (card QP): the pills, the quest path switch, Done and Daily are questParts.jsx's, shared with the pages */
 import { PathSwitch, FaceIcon, PinIcon, pillStyle, pillHit, DonePane, DailyPane } from './questParts.jsx';
 import { QuestPages, QUEST_PAGES } from './QuestPages.jsx';
+import { QuestCards, QUEST_CARDS } from './QuestCards.jsx';   /* v2.3.6937 (card OG part 17): the rail and one card */
 import { QuestsLanding } from './QuestsLanding.jsx';   /* v2.3.6691: the frame's landing (card UI2-quests) */
 import { ui2FrameOn } from '../ui2Frame.js';   /* v2.3.6620: the Quests tab in pages; `?questpages=0` this page */
 import { dailyRewardsBus, questsLive, spinLive } from '@/game/dailyRewards.js';
@@ -239,4 +240,6 @@ const OldQuestsPanel = ({ getS }) => {
 /* v2.3.6691 (card UI2-quests): under the new dashboard the landing, your quests as rows (QuestsLanding.jsx);
    today's tab only under `?ui2=0`, where `?questpages=0` still gives the older list.  Chosen at render, by the
    frame's ONE switch (tools/guards/quests-mount.test.mjs follows it by the syntax tree) */
-export const QuestsPanel = () => (ui2FrameOn() ? <QuestsLanding getS={getState} /> : QUEST_PAGES ? <QuestPages getS={getState} /> : <OldQuestsPanel getS={getState} />);
+/* v2.3.6937 (card OG part 17): without the frame, the owner's wireframe of 2026-12-01 (QuestCards.jsx: the four
+   folder tabs, the rail, one card); `?questcards=0` today's pages, `?questpages=0` the older list, as before */
+export const QuestsPanel = () => (ui2FrameOn() ? <QuestsLanding getS={getState} /> : QUEST_CARDS ? <QuestCards getS={getState} /> : QUEST_PAGES ? <QuestPages getS={getState} /> : <OldQuestsPanel getS={getState} />);

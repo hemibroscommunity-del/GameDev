@@ -71,6 +71,8 @@ let lastAt = questPagesStart();
 let pendingOpen = null;
 /** Open `qid` on page 1 the next time the tab draws (QuestDetailPanel.jsx). */
 export function openQuestOnPages(qid) { pendingOpen = typeof qid === 'string' ? qid : null; }
+/** v2.3.6937 (card OG part 17): the rail and card (QuestCards.jsx) take the same road's quest, once. */
+export function takeQuestOpen() { const q = pendingOpen; pendingOpen = null; return q; }
 
 const GREEN = '#59BF91', GREEN_TEXT = '#7FD6AC';
 const STATUS_TONE = { ready: COL.accent, active: '#7FB0EC', available: COL.text2, done: GREEN, locked: COL.muted };

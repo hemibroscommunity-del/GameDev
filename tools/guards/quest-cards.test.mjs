@@ -1,0 +1,90 @@
+/* ═══ v2.3.6937: THE QUESTS TAB AS A RAIL AND ONE CARD: ITS RULES (card OG part 17) ═══
+ *
+ * src/game/questCards.js (the drawing is src/ui/mobile/dash/QuestCards.jsx):
+ *   1. the four tabs in the wireframe's order;
+ *   2. the tab opens on your quests in hand, else on an offer, else on Done;
+ *   3. a rail's badge: a tick when ready, "have/n" while it counts, none where
+ *      the game holds no number, "!" on offer, a tick for one handed in;
+ *      Daily has no rail;
+ *   4. the card keeps the quest chosen while it is in the rail, else the first;
+ *   5. the giver's line is the giver's own window's choice (start, progress,
+ *      complete), '' when the quest has none;
+ *   6. "giver · place", the giver not said twice;
+ *   7. Gold Road only where the map can show it; Codex always; never a Turn In;
+ *   8. the page draws it by default, `?questcards=0` today's pages (QuestsPanel's choice).
+ * Lives in tools/guards (it reads the page's code: a file in server/test/ deploys the worker, TRAPS §277).
+ * Run: node tools/guards/quest-cards.test.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechKey, speechLine, cardSubline, cardActions,
+} from '../../src/game/questCards.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+let failed = 0;
+function check(name, ok, detail) {
+  if (ok) console.log('ok   ' + name);
+  else { failed++; console.log('FAIL ' + name + (detail === undefined ? '' : '\n     ' + JSON.stringify(detail).slice(0, 600))); }
+}
+
+const L = {
+  active: [
+    { id: 'a1', title: 'One', npc: 'Mayor Bro', ready: false, tracked: true },
+    { id: 'a2', title: 'Two', npc: 'Diego', ready: true, tracked: false },
+    { id: 'a3', title: 'Three', npc: 'Diego', ready: false, tracked: false },
+  ],
+  available: [{ id: 'o1', title: 'Offer', npc: 'Old Fisher', where: 'Creek' }],
+  done: [{ id: 'd1', title: 'Done one', ap: 5 }],
+};
+
+check('1. the tabs: Active | Daily | Open | Done', QUEST_CARD_TABS.join(',') === 'active,daily,open,done');
+
+check('2a. quests in hand: Active', cardTabStart(L) === 'active');
+check('2b. none in hand, one on offer: Open', cardTabStart({ active: [], available: L.available, done: L.done }) === 'open');
+check('2c. only handed in: Done', cardTabStart({ active: [], available: [], done: L.done }) === 'done');
+check('2d. nothing: Active', cardTabStart({ active: [], available: [], done: [] }) === 'active' && cardTabStart(null) === 'active');
+check('2e. a road names a quest: its tab', cardTabOf(L, 'a2') === 'active' && cardTabOf(L, 'o1') === 'open' && cardTabOf(L, 'd1') === 'done' && cardTabOf(L, 'zz') === null && cardTabOf(L, '__proto__') === null);
+
+const counts = Object.create(null);
+counts.a1 = { have: 6, n: 10 };
+const act = cardRail(L, 'active', counts);
+check('3a. Active keeps the journal\'s order', act.map((r) => r.id).join(',') === 'a1,a2,a3');
+check('3b. counting: "6/10"', act[0].badge && act[0].badge.kind === 'count' && act[0].badge.text === '6/10', act[0]);
+check('3c. ready: a tick', act[1].badge && act[1].badge.kind === 'ready' && act[1].badge.text === '✓');
+check('3d. no number held: no badge (never invented)', act[2].badge === null);
+check('3e. the star rides on the tracked one', act[0].tracked && !act[1].tracked);
+const open = cardRail(L, 'open', counts);
+check('3f. on offer: "!"', open.length === 1 && open[0].badge.kind === 'open' && open[0].badge.text === '!' && open[0].group === 'available');
+const done = cardRail(L, 'done', counts);
+check('3g. handed in: a tick of its own', done.length === 1 && done[0].badge.kind === 'done');
+check('3h. Daily has no rail', cardRail(L, 'daily', counts).length === 0);
+const protoCounts = Object.create(null);
+check('3i. a count keyed __proto__ is not read from a prototype', cardRail({ active: [{ id: '__proto__', title: 'x' }] }, 'active', protoCounts)[0].badge === null);
+
+check('4a. the chosen quest stays', cardPick(act, 'a3') === 'a3');
+check('4b. a choice gone: the first', cardPick(act, 'zz') === 'a1' && cardPick(act, null) === 'a1');
+check('4c. an empty rail: none', cardPick([], 'a1') === null);
+
+check('5a. the giver\'s window\'s choice', speechKey('available') === 'start' && speechKey('active') === 'progress' && speechKey('ready') === 'complete' && speechKey('done') === 'complete');
+const q = { dialogue: { start: ' Hello ', progress: 'Still need it', complete: 'Thanks' } };
+check('5b. the line, trimmed', speechLine(q, 'available') === 'Hello' && speechLine(q, 'active') === 'Still need it' && speechLine(q, 'done') === 'Thanks');
+check('5c. no dialogue: no bubble', speechLine({}, 'active') === '' && speechLine(null, 'active') === '' && speechLine({ dialogue: { progress: ['a'] } }, 'active') === '');
+
+check('6a. giver · place', cardSubline('Farmer Bro', 'Goo Grotto') === 'Farmer Bro · Goo Grotto');
+check('6b. a hand-in names the giver once', cardSubline('Mayor Bro', 'Mayor Bro, Town Hall') === 'Mayor Bro, Town Hall');
+check('6c. no place: the giver', cardSubline('Mayor Bro', '') === 'Mayor Bro');
+
+check('7a. the map can show it: Gold Road and Codex', cardActions({ where: { text: 'x', map: true } }).join(',') === 'road,codex');
+check('7b. it cannot: Codex alone', cardActions({ where: { text: 'x', map: false } }).join(',') === 'codex' && cardActions({ where: null }).join(',') === 'codex');
+check('7c. never a Turn In (handing in stays with the giver)', !cardActions({ status: 'ready', where: { map: true } }).includes('turnin'));
+
+const panel = fs.readFileSync(path.join(ROOT, 'src/ui/mobile/dash/QuestsPanel.jsx'), 'utf8');
+const cards = fs.readFileSync(path.join(ROOT, 'src/ui/mobile/dash/QuestCards.jsx'), 'utf8');
+check('8a. QuestsPanel draws the cards before today\'s pages, without the frame', /ui2FrameOn\(\) \? <QuestsLanding[^:]*: QUEST_CARDS \? <QuestCards[^:]*: QUEST_PAGES \? <QuestPages/.test(panel));
+check('8b. on by default, off by ?questcards=0, and only where today\'s pages are', /QUEST_PAGES && !sw\('questcards'\)/.test(cards));
+check('8c. the old mark stays (quests-mount: today\'s tab carries data-quests-page)', cards.includes('data-quests-page="cards"') && !cards.includes('data-quests-ui2'));
+
+console.log(failed ? `\n${failed} FAILED` : '\nall green');
+process.exit(failed ? 1 : 0);

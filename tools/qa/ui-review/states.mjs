@@ -1004,6 +1004,23 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
+  /* v2.3.6937 (card OG part 17): the Quests tab as the owner's wireframe of 2026-12-01 draws it (dash/QuestCards.jsx; ?questcards=0 today's pages) */
+  { id: 'og-quest-cards', group: 'Dashboard', title: 'Quests: the four folder tabs, the rail and one card', about: 'Since v2.3.6937 (the owner, 2026-12-01, with their wireframe: "Modify the structures of quest and codex to be like this wireframe mockup."): the Quests tab in today\'s band is four folder tabs (Active | Daily | Untaken | Done); on the left a 60 px rail of quest tiles (the thing\'s picture, a gold star on the one you track, a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer); on the right ONE card: the giver\'s face (a tap shows their line in a bubble), the quest\'s name, "giver · place", the star (Track); what to do with its count and bar ("Ready! Return to <giver>" once it is all there); the reward chips; Gold Road (the world map\'s gold road, only where the map can show it) and Codex (the Codex tab). The card never scrolls on an upright phone. Daily is today\'s daily rewards card; an empty tab says "No quests here". ?questcards=0 gives back today\'s pages.',
+    run: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
+      await wait(P, 3000);
+      const e = await bus(P, 'open', 'quests');
+      if (e) return e;
+      await wait(P, 800);
+      if (!(await has(P, '[data-quests-page="cards"]'))) return 'the rail and card did not open';
+    },
+    after: async ({ P }) => {
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await wait(P, 1500);
+    } },
   /* v2.3.6930 (card OG part 9): no top bar; the owner's framed HUD; your name plate under your bro; the spin on More */
   { id: 'hud-frame', group: 'The world (HUD)', title: 'No top bar, the framed HUD and your name plate', about: 'Since v2.3.6930 (the owner, 2026-12-01: "remove the whole top bar and move its controls into More ... Use this for the player HUD and just fill the resource bars. Put the player name and level back as the name plate below your character"): no top bar; at the top left the owner\'s steel frame, your face in its window and the HP, MP and EN bars filled in its three slots (no words, no numbers); your name and level on the old name plate under your bro; Settings, Log out and (while one is ready) the Free daily spin in More. ?topbar=1 gives back the bar and the HUD of og-hud.',
     run: async ({ P }) => {

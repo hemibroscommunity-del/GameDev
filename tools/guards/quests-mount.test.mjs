@@ -127,7 +127,8 @@ const PLANTS = [
   ['P3', 'both mounted under the frame', swap(PANEL, '(ui2FrameOn() ? <QuestsLanding getS={getState} /> :', '(ui2FrameOn() ? <><QuestsLanding getS={getState} /><QuestPages getS={getState} /></> :')],
   ['P4', 'the choice turned round', swap(PANEL, '(ui2FrameOn() ? <QuestsLanding getS={getState} /> :', '(!ui2FrameOn() ? <QuestsLanding getS={getState} /> :')],
   ['P5', 'the landing a PANELS row of its own, quests still QuestsPanel returning <QuestPages>', both(
-    swap(PANEL, '(ui2FrameOn() ? <QuestsLanding getS={getState} /> : QUEST_PAGES ?', '(QUEST_PAGES ?'),
+    /* v2.3.6937 (card OG part 17): today's tab is the rail and card first (QUEST_CARDS), then the pages */
+    swap(PANEL, '(ui2FrameOn() ? <QuestsLanding getS={getState} /> : QUEST_CARDS ?', '(QUEST_CARDS ?'),
     swap(DASH, "  quests:       { title: say(SAY, 'bottomDashboard.titleQuests'),      Component: QuestsPanel },",
       "  quests:       { title: say(SAY, 'bottomDashboard.titleQuests'),      Component: QuestsPanel },\n  questsUi2: { title: say(SAY, 'bottomDashboard.titleQuests'), Component: QuestsLanding },"))],
   ['D1', 'QuestDetailPanel drawing today\'s drill again under the frame', swap(DETAIL, '(ui2FrameOn() ? <QuestPage key={questPageAt()} getS={getState} /> :', '(ui2FrameOn() ? <OldQuestDetailPanel getS={getState} /> :')],
