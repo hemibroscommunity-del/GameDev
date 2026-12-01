@@ -238,6 +238,7 @@ const OLD_FRAMES = [
     ace_flip_request: { stake: 'count' },
     jackpot_deposit: { amount: 'count' },
     trade2_cancel: { id: 'id' },
+    sheet_ask: { id: 'id' },   /* v2.3.6925 (card OG part 4): the player asked about */
   };
   const held = Object.create(null);
   for (const r of [...WIRE_IN, ...WIRE_RELAY]) if (Object.prototype.hasOwnProperty.call(r, 'form')) held[r.name] = r.form;
