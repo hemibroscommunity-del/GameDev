@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f706c6b4d71ce4bc0e8c6281f1fc3cb5bb6095ec",
+  "tree": "fe8ba35582fdce82deaaf1d3cacd7d6bce93985d",
+  "committedAt": "2026-12-01T10:42:05-08:00",
+  "subject": "Merge pull request #2480 from hemibroscommunity-del/claude/og-deeplinks",
+  "files": 9639,
+  "bytes": 1134426112,
+  "listingSha256": "ff24538f57e144c76ab2a44fd5645e4e3c466fc5f938a24e4d19dd0c7fdfa9d8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
