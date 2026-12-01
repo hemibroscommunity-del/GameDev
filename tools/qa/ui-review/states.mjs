@@ -956,10 +956,14 @@ export const STATES = [
     } },
   /* v2.3.6924 (card OG part 3): ONE BRO TAB under the former look -- Info (the bro, three chips) and Skills (the ten) */
   ...[['one-bro', 'info', 'The one Bro tab: Info', 'Gear and Bro as ONE tab, "Bro" (the owner, 2026-12-01: "I really like the system prototyped here where "bro" is consolidated into one menu"): the row Close, Bro, Quests, Ranks, Codex, More; the bag at the left, Equipped at the right with a Pet bar under the nine, and the middle card on Info: the bro wearing his gear, his name and Lv, and beneath him three chips, Sword, Bow and Staff, each Lv N and a thin XP bar. ?onebro=0 the two tabs.'],
-    ['one-bro-skills', 'skills', 'The one Bro tab: Skills', 'The middle card\'s Skills folder tab: the ten life skills as picture tiles (v2.3.6928: the bag\'s frame, the skill\'s own picture filling the square, its level the count badge, a thin XP bar along the bottom, no word; as many across as fits them largest, three upright, five in two rows sideways); a tap opens that skill\'s page in the card, a back arrow out.']].map(([id, tab, title, about]) => ({
+    ['one-bro-skills', 'skills', 'The one Bro tab: Skills', 'The middle card\'s Skills folder tab: the ten life skills as picture tiles (v2.3.6928: the bag\'s frame, the skill\'s own picture filling the square, its level the count badge, a thin XP bar along the bottom, no word; as many across as fits them largest, three upright, five in two rows sideways); a tap opens that skill\'s page in the card, a back arrow out.'],
+    /* v2.3.6929 (card OG part 8): the two worn looks, for the owner to choose ("I'd need to see both") */
+    ['one-bro-worn-line', 'info', 'The one Bro tab: worn slots outlined', 'The owner, 2026-12-01: the bag\'s next row peeks under the third, cut off and shaded (no empty strip); the nine Equipped slots centred between the title and the Pet bar; every slot that holds an item outlined in the game\'s green, the hand\'s gold ring inside it, a piece\'s grade colour a thin ring inside the green; empty slots plain. ?wornlook=line, the default.', 'line'],
+    ['one-bro-worn-fill', 'info', 'The one Bro tab: worn slots filled green', 'As the outlined look, but every slot that holds an item has a green ground behind the item instead (its grade border and the hand\'s gold as before). ?wornlook=fill.', 'fill']].map(([id, tab, title, about, worn]) => ({
     id, group: 'Dashboard', title, about,
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
+      if (worn) u.searchParams.set('wornlook', worn); else u.searchParams.delete('wornlook');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
@@ -971,7 +975,7 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-tab="info"]'); if (b) b.click(); }).catch(() => {});
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1'); u.searchParams.delete('wornlook');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } })),

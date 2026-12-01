@@ -10,6 +10,10 @@
  *      its page; the Pet bar under the nine; More holds Achievements and
  *      Homestead;
  *   2. SIDEWAYS (844 x 390): the card still Info with its chips.
+ *   3. (v2.3.6929, card OG part 8) the bag's next row peeking under the third,
+ *      no empty strip; the nine centred between "Equipped" and the Pet bar;
+ *      every worn slot green, empty ones plain: the outline (the default)
+ *      and `?wornlook=fill`, upright and sideways.
  * Pictures (deviceScaleFactor 1): tools/qa/out/onebro-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -54,6 +58,51 @@ const look = (P) => P.page.evaluate(() => {
   };
 });
 
+/* v2.3.6929 (card OG part 8): the bag's peek row, the nine centred, green for worn -- read off the page */
+const gearMarks = (P) => P.page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const r = (el) => (el ? el.getBoundingClientRect() : null);
+  const inv = r(q('[data-gear-pane="inv"]')), bag = r(q('[data-gear-bag]'));
+  const head = r(q('[data-gear-eqhead]')), room = q('[data-gear-eqroom]');
+  const grid = room ? r(room.querySelector('div[style*="grid"]') || room.firstElementChild) : null;
+  const pet = r(q('[data-onebro-pet]'));
+  const cells = Array.from(document.querySelectorAll('[data-gear-cell]')).map((el) => {
+    const cs = getComputedStyle(el);
+    return { id: el.getAttribute('data-gear-cell'), filled: el.getAttribute('data-gear-filled'), worn: el.getAttribute('data-gear-worn'), tile: !!el.querySelector('img[src*="/icons/bag/equip-"]'), border: cs.borderTopColor, bg: cs.backgroundColor, hand: el.getAttribute('data-gear-active') };
+  });
+  return {
+    peek: q('[data-gear-peek]') ? Number(q('[data-gear-peek]').getAttribute('data-gear-peek')) : 0,
+    strip: inv && bag ? Math.round(inv.bottom - bag.bottom) : null,
+    above: head && grid ? Math.round(grid.top - head.bottom) : null,
+    below: grid && pet ? Math.round(pet.top - grid.bottom) : null,
+    cells,
+  };
+});
+function checkMarks(rec, who, m, lookWord, upright) {
+  const green = 'rgb(85, 185, 138)';
+  const worn = m.cells.filter((c) => c.filled === '1' && !c.tile);
+  const plain = m.cells.filter((c) => !(c.filled === '1' && !c.tile));
+  rec.ok(`${who}: at least one worn slot to mark`, worn.length > 0, m.cells);
+  rec.ok(`${who}: every worn slot green (${lookWord})`, worn.every((c) => c.worn === lookWord && (lookWord === 'line' ? c.border === green : c.bg.indexOf('rgba(85, 185, 138') === 0)), worn);
+  rec.ok(`${who}: empty slots plain`, plain.every((c) => !c.worn), plain);
+  if (upright) {
+    rec.ok(`${who}: the bag's next row peeks (no empty strip under it)`, m.peek >= 6 && m.strip !== null && m.strip <= 6, m);
+    rec.ok(`${who}: the nine centred between the title and the Pet bar`, m.above !== null && m.below !== null && Math.abs(m.above - m.below) <= 3, m);
+  }
+}
+
+/* the weapons worn and a shield (devtools.js kits), so there are worn slots to mark (mp-equipgreen's seed) */
+async function wearSome(P, wsPort) {
+  const id = await H.readState(P, (S) => S.myId);
+  await H.armWorker(P, wsPort, id, ['bow', 'staff']).catch(() => null);
+  await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch(() => null);
+  await P.page.waitForTimeout(1200);
+  const r0 = await P.page.evaluate(() => !!(window._gameState.current.rpg || {}).weapon);
+  if (!r0) { await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch(() => null); await P.page.waitForTimeout(1500); }
+  await H.devOp(wsPort, 'kit', id, { what: 'shield' }).catch(() => null);
+  await P.page.waitForTimeout(2500);
+}
+
 async function inWorld(P, rec, who) {
   await H.enterWorld(P);
   const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
@@ -68,6 +117,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Onebro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
   try {
     if (!(await inWorld(P, rec, 'upright'))) return;
+    await wearSome(P, wsPort);
     await H.unfoldBand(P);
     await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
     await P.page.waitForTimeout(1500);
@@ -76,6 +126,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the first button is Bro (Gear\'s id)', a.navs[0] === 'dashboard:Bro', a.navs[0]);
     rec.ok('the card is Info with Sword, Bow, Staff', a.card === 'info' && JSON.stringify(a.chips) === '["sword","bow","staff"]', a);
     rec.ok('the Pet bar under the nine', a.pet, a);
+    checkMarks(rec, 'upright', await gearMarks(P), 'line', true);
     await shot(P, 'info');
     await click(P, '[data-onebro-chip="sword"]');
     await P.page.waitForTimeout(700);
@@ -110,10 +161,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways, from a fresh load; and `?onebro=0` beside it (a picture only) ── */
-  for (const [who, query] of [['Onebroside', ''], ['Twotabside', 'onebro=0']]) {
-    const Q = await H.newPlayer(browser, { name: who, wsPort, webPort, world: 'wheel', viewport: { width: 844, height: 390 }, touch: true, lookDefault: true, query });
+  /* v2.3.6929: and the green ground (`?wornlook=fill`), upright and sideways (pictures onebro-fill*.png) */
+  for (const [who, query, vp] of [['Onebroside', '', [844, 390]], ['Twotabside', 'onebro=0', [844, 390]], ['Onebrofill', 'wornlook=fill', [390, 844]], ['Onebrofillside', 'wornlook=fill', [844, 390]]]) {
+    const Q = await H.newPlayer(browser, { name: who, wsPort, webPort, world: 'wheel', viewport: { width: vp[0], height: vp[1] }, touch: true, lookDefault: true, query });
     try {
       if (!(await inWorld(Q, rec, who))) continue;
+      if (query !== 'onebro=0') await wearSome(Q, wsPort);
       await H.unfoldBand(Q);
       await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
       await Q.page.waitForTimeout(1500);
@@ -129,8 +182,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await click(Q, '[data-onebro-tab="info"]');
         await Q.page.waitForTimeout(400);
       }
-      else rec.ok('?onebro=0: Bro\'s own button back, no one-tab card', a.navs.some((n) => n.indexOf('hero:') === 0) && !a.card, a);
-      await shot(Q, query ? 'sideways-off' : 'sideways');
+      else if (query === 'onebro=0') rec.ok('?onebro=0: Bro\'s own button back, no one-tab card', a.navs.some((n) => n.indexOf('hero:') === 0) && !a.card, a);
+      if (query !== 'onebro=0') checkMarks(rec, who, await gearMarks(Q), query ? 'fill' : 'line', vp[0] < vp[1]);
+      await shot(Q, query === 'onebro=0' ? 'sideways-off' : query ? (vp[0] < vp[1] ? 'fill' : 'fill-sideways') : 'sideways');
     } finally { await Q.ctx?.close?.().catch(() => {}); }
   }
 }

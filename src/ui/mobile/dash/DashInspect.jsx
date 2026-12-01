@@ -32,6 +32,7 @@ import { GEAR_CELLS } from './itemCategory.js';
 import { BRO_WEAPONS } from '../sheet/broStats.js';   /* the three's words, the Bro page's */
 import { SAY } from '@/data/say/dashInspect.js';
 import { say } from '@/game/say.js';
+import { wornMarks, wornLook } from '@/game/wornLook.js';   /* v2.3.6929: green for worn, as your own Equipped (card OG part 8) */
 
 const FONT = 11;   /* the owner's floor */
 const DIR = 'southwest';   /* Gear's bro faces the same way */
@@ -249,11 +250,15 @@ export function DashInspect({ g, S }) {
             return <div key={cell} data-inspect-cell={cell} data-known="0" aria-label={say(SAY, 'dashInspect.cellNone', { slot: label })} role="img"
               style={{ width: t, height: t, boxSizing: 'border-box', borderRadius: 8, background: COL.wellSoft, border: `1px solid ${COL.border}` }} />;
           }
+          /* v2.3.6929 (card OG part 8): every piece the phone knows of them is worn: green, as your own slots
+             (the phone knows no grade or hand for a peer's piece) */
+          const wm = wornMarks({ worn: true });
           return (
-            <button key={cell} type="button" data-inspect-cell={cell} data-known="1" aria-pressed={on}
+            <button key={cell} type="button" data-inspect-cell={cell} data-known="1" aria-pressed={on} data-gear-worn={wornLook()}
               aria-label={say(SAY, 'dashInspect.cellAria', { slot: label, name: row.name || label })}
               onClick={stop(() => dashInspectBus.go({ item: cell }))}
-              style={{ ...btn, width: t, height: t, padding: 0, background: COL.slot || COL.wellSoft,
+              style={{ ...btn, width: t, height: t, padding: 0, background: wm.background || COL.slot || COL.wellSoft,
+                ...(wm.border ? { border: `2px solid ${wm.border}` } : null),
                 ...(on ? { boxShadow: '0 0 0 2px #8CC4FF' } : null) }}>
               <img src={row.iconSrc} alt="" draggable={false} style={{ width: '82%', height: '82%', objectFit: 'contain', pointerEvents: 'none' }} />
             </button>
