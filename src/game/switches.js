@@ -99,6 +99,7 @@ const FORMS = {
   'crowd': '*',
   'ctxbuttons': '0',
   'ctxharvest': '1',
+  'cxgrid': '0',
   'dashgrow': '0',
   'dashinspect': '0',
   'dbltap': '0',

@@ -411,7 +411,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: v17Gear
 - **Files**: `src/game/`: lifeProfile
 - **Files**: `src/game/`: feats
-- **Files**: `src/game/`: codexView, entityInspect, lootRows
+- **Files**: `src/game/`: codexView, entityInspect, lootRows, codexGrid, codexBook
 - **Files**: `src/game/`: ownPlate
 - **Files**: `src/game/`: hudArt
 - **Files**: `src/game/`: bigHud
