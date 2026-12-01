@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a3b987776f2c5b5fae5f72afa266ef4cc15ce65f",
+  "tree": "5f59d8d9e4cd23b1526b118e66fe4ac1a1839d9d",
+  "committedAt": "2026-11-30T22:47:12-08:00",
+  "subject": "Merge pull request #2472 from hemibroscommunity-del/claude/og-hudframe",
+  "files": 9605,
+  "bytes": 1133983597,
+  "listingSha256": "e67a3db2196121712499a06af25bb0232d54a84e2ef30ad7cfb0aff899cc5e19",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
