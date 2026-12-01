@@ -112,6 +112,7 @@ export const MORE_ROADS = Object.freeze({
   notifications: 'hub:settingsHub',
   feedback: 'hub:settingsHub',
   about: 'hub:settingsHub',
+  spin: 'bar',   /* v2.3.6930 (card OG part 9): the Free daily spin's tile, only with no top bar; the new frame keeps its bar's button */
   homestead: 'menu:homestead',   /* v2.3.6924 (card OG part 3): More's Homestead tile under the one Bro tab; the Menu's own door under the frame */
 });
 

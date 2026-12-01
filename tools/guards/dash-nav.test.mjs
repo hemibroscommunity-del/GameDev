@@ -212,12 +212,15 @@ for (const r of real) check(r.name, r.ok, r.detail);
   const more = fs.readFileSync(path.join(ROOT, 'src/ui/mobile/dash/MorePanel.jsx'), 'utf8');
   const tiles = [...more.matchAll(/^\s*\{\s*id:\s*'([a-z]+)'/gm)].map((m) => m[1]);
   const roadless = tiles.filter((t) => !MORE_ROADS[t]);
-  /* v2.3.6924: sixteen, More's Homestead (card OG part 3) */
-  check(`2e every one of More's ${tiles.length} pages has its new road`, tiles.length === 16 && roadless.length === 0, `${tiles.join(',')} | without: ${roadless.join(',')}`);
+  /* v2.3.6924: sixteen, More's Homestead (card OG part 3); v2.3.6930: seventeen, the Free daily spin (card OG part 9) */
+  check(`2e every one of More's ${tiles.length} pages has its new road`, tiles.length === 17 && roadless.length === 0, `${tiles.join(',')} | without: ${roadless.join(',')}`);
   /* v2.3.6782 (card UI3-bro): Journey is a tile of the one Bro page (road 'bro'); the passport's road
      'bro:character' is gone.  A function of the roads, so its plant runs the same check */
   const lostOf = (roads) => Object.entries(roads).filter(([id, road]) => {
     if (road === 'bro') return !['skills', 'achievements', 'pets', 'journey'].includes(id);
+    /* v2.3.6930 (card OG part 9): the Free daily spin's tile is More's only with no top bar; under the new
+       frame its road is the bar's own button */
+    if (road === 'bar') return id !== 'spin';
     if (road.startsWith('menu:')) return !MENU_DESTS.some((d) => d.id === road.slice(5));
     if (road.startsWith('hub:')) return !(DASH_HUBS[road.slice(4)] || []).some((d) => d.page === id);
     return true;

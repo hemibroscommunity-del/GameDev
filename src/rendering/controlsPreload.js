@@ -35,6 +35,8 @@ import { OWNER_ICON } from '../data/ownerIcons.js';   /* v2.3.3481: the trade re
 import { warmOnce } from './warmOnce.js';   /* v2.3.4652 */
 import { HUD_ART_URLS } from '../game/hudArt.js';   /* v2.3.6787: the character HUD's pieces */
 import { VITAL_ICONS } from '../data/vitalIcons.js';   /* v2.3.6923: the bars under the HUD (card OG PR 2) */
+import { HUD_FRAME_URL, hudFrameLive } from '../game/topBar.js';   /* v2.3.6930: the framed HUD (card OG part 9) */
+import { ui2FrameOn } from '../ui/mobile/ui2Frame.js';
 /* v2.3.3120: the TRAP pop-up's picture (TrapButton.jsx uses the same string)
    v2.3.3281: the owner's box trap (tools/ui/cut-bag-icons.py), no longer the
    Trapping skill's icon -- the same picture in the bag, on the Woodworker's
@@ -86,7 +88,10 @@ export function controlsPreloadUrls() {
   urls.push(...PAD_ART_URLS);
   /* v2.3.6787: the character HUD's seven pieces (card UI3 PR 8; public/ui/hud/,
      19 kB of files, 128 colours): on screen from the first frame of play */
-  urls.push(...HUD_ART_URLS);
+  /* v2.3.6930 (card OG part 9): with no top bar the HUD is the owner's frame (src/ui/hud/HudFrame.jsx;
+     public/ui/hud/frame.png, 12 kB, 128 colours), and the seven pieces above are not drawn: not loaded */
+  if (hudFrameLive(ui2FrameOn())) urls.push(HUD_FRAME_URL);
+  else urls.push(...HUD_ART_URLS);
   /* v2.3.6923 (card OG PR 2): the HP, MP and EN bars' pictures, under the HUD from the first frame of play
      under the former look (src/ui/hud/HudBelow.jsx; 76 kB of files, small pictures) */
   urls.push(VITAL_ICONS.hp, VITAL_ICONS.mana, VITAL_ICONS.stamina);

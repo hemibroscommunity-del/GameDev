@@ -8,6 +8,7 @@ import { accountDoorKind } from '../../../game/menus3Settings.js';   /* v2.3.687
 import { swallowTapClick } from '../../swallowTapClick.js';
 import { SAY } from '@/data/say/accountPanel.js';   /* v2.3.6354: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+import { hudFrameNow } from '../../../game/topBar.js';   /* v2.3.6930: no top bar, Account's door always logs out (card OG part 9) */
 
 /* v2.3.1143: Account panel (More -> Account).  Two jobs: show this
    device's Login Key so the player can save it, and accept a key from
@@ -110,7 +111,8 @@ const LogoutConfirm = ({ many, onCancel }) => (
    character"); without it today's rule stands (src/game/menus3Settings.js accountDoorKind) */
 export const AccountPanel = ({ alwaysLogout = false } = {}) => {
   const [confirming, setConfirming] = useState(false);
-  const many = accountDoorKind(alwaysLogout, manyBros()) === 'switch';
+  /* v2.3.6930 (card OG part 9): with no top bar this is the only door off the world, as under the new menus */
+  const many = accountDoorKind(alwaysLogout || hudFrameNow(), manyBros()) === 'switch';
   return (
     <div style={panelStyle}>
       <div style={{ paddingTop: 4 }}>

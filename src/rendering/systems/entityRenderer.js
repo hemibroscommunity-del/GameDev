@@ -151,7 +151,7 @@ import { SMALL_TEX, elemSmallKey } from '@/data/smallIcons.js';   /* v2.3.3279: 
 import { QUEST_PIN, QUEST_PIN_WORLD } from '@/data/ownerIcons.js';   /* v2.3.3481: the owner's quest pins over a townsperson */
 import { broBadgeOf } from '../../networking/broWallet.js';   /* v2.3.3255: the Hemi Bro checkmark -- the worn Bro verified, or a wallet holding one or more */
 import { plateNameWithTag, myAllyTag } from '../../game/alliance.js';   /* v2.3.3313: an alliance member's plate says [TAG] before the name */
-import { selfNameDrawn, ownPlateBuild, ownPlateSync, ownPlateBandHalf, ownPlateProbeArm, plateZoomFor } from '../ownPlateFx.js';   /* v2.3.6788: your own plate, only while the HUD does not say your name (game/ownPlate.js's rule), built or destroyed on a change */
+import { selfNameDrawn, ownPlateBuild, ownPlateSync, ownPlateBandHalf, ownPlateProbeArm, ownPlateBelow, OWN_PLATE_FEET_Y, plateZoomFor } from '../ownPlateFx.js';   /* v2.3.6788: your own plate, only while the HUD does not say your name (game/ownPlate.js's rule), built or destroyed on a change */
 import { isLiveClone } from '../../game/sparTargets.js';   /* v2.3.3481: a clone you spar with lifts its plate off yours (it imports nothing) */
 import { clipHair, hairClippedBy } from '../hairClip.js';   /* v2.3.3459: the hair clipped through the stencil, not a pass of its own */
 import { heapTrimOn } from '../heapTrim.js';   /* v2.3.5007: the heap trim's switch */
@@ -14911,7 +14911,8 @@ export class EntityRenderer {
     if (display._namePill) {
       const _pH = (display._pillCss || 15) * PLATE_H_RATIO;
       const _pS = display._pillZoom || 1;
-      const _pY = Math.round(PLAYER_BAND_Y - (_pH * _pS) / 2);
+      /* v2.3.6930 (card OG part 9): under your feet with the framed HUD (ownPlateFx.js ownPlateBelow) */
+      const _pY = ownPlateBelow() ? OWN_PLATE_FEET_Y : Math.round(PLAYER_BAND_Y - (_pH * _pS) / 2);
       if (display._namePill.y !== _pY) display._namePill.y = _pY;
       const _barA = Math.max(0, Math.min(1, display._hudHpAlpha || 0));
       /* The plate NEVER fades -- it is full strength whenever it is up at all.

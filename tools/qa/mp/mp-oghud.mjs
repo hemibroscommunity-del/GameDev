@@ -97,7 +97,7 @@ function hudChecks(rec, who, a) {
 }
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  const A = await H.newPlayer(browser, { name: 'Ogone', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: 'questline=1' });
+  const A = await H.newPlayer(browser, { name: 'Ogone', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: 'questline=1&topbar=1' });   /* v2.3.6930: this HUD and the bar are ?topbar=1's now */
   let C = null;
   try {
     if (!(await inWorld(A, rec, 'upright'))) return;
@@ -217,7 +217,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }
 
     /* ── 5. a computer ── */
-    C = await H.newPlayer(browser, { name: 'Ogdesk', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true, lookDefault: true });
+    C = await H.newPlayer(browser, { name: 'Ogdesk', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true, lookDefault: true, query: 'topbar=1' });
     if (await inWorld(C, rec, 'a computer')) {
       const c = await look(C);
       hudChecks(rec, 'a computer', c);
