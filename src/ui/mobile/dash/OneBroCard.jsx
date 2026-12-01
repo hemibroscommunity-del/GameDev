@@ -13,8 +13,9 @@
  *           weapon has points to spend).  A chip opens its weapon's page in
  *           the card: its XP, its combat stats (broStats, the Bro page's own
  *           reader) and Points (the Bro page's Points window, as before);
- *   Skills  the ten life skills, two across and five down (lifeProfile's
- *           tiles, the Life Skills page's own reader); a tap opens that
+ *   Skills  the ten life skills as picture tiles, the bag's own frame and
+ *           press (lifeProfile's tiles, the Life Skills page's own reader;
+ *           v2.3.6928, card OG part 7); a tap opens that
  *           skill's page in the card: its level, its XP, its next unlock, and
  *           "More" to today's Life Skills page on that skill.
  * A page's back arrow wears data-esc.  No new art: every picture is one the
@@ -30,7 +31,7 @@ import { heroSectionBus } from '../sheet/heroSectionBus.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { infoPopupBus } from '../infoPopupBus.js';
 import { profileFromSelf } from '../../panels/playerProfile.js';
-import { oneBroBus, ONE_BRO_CHIPS, ONE_BRO_GRID, lifeShort, xpFrac } from '@/game/oneBro.js';
+import { oneBroBus, ONE_BRO_CHIPS, skillTileFit, xpFrac } from '@/game/oneBro.js';
 import { SAY } from '@/data/say/oneBro.js';
 import { SAY as CARD } from '@/data/say/broCard.js';
 import { say } from '@/game/say.js';
@@ -200,30 +201,52 @@ function WeaponPage({ R, cat }) {
   );
 }
 
-/* ── the ten life skills, two across and five down ── */
-function SkillsGrid({ R, fresh }) {
+/* ── the ten life skills as picture tiles (v2.3.6928, card OG part 7) ──
+   The owner, 2026-12-01: "making large picture representing that skill instead of labels and the skill on top of the
+   thumbnail as a number."  Each tile is the bag's tile (its frame, COL.tile, the normal item's edge; its press, the
+   picture giving under the finger: game.css .bt-bag-art), filled by the game's own picture for the skill (the
+   roster's iconSrc, 256 px: the same file the level-up burst warms and HOLDS behind the loading screen,
+   levelUpBurstPreload.js, so nothing new loads), the level the bag's count badge (.bt-item-qty, lifted over the
+   bar), a thin XP bar along the bottom edge.  No word on the tile: the name is its title (a computer's hover) and
+   its spoken label, and heads the skill's page a tap opens.  The size is the card's box (cw, bodyH, given: no
+   layout read), as many across as gives the largest square (skillTileFit). */
+const TILE_GAP = 3;
+const TILE_EDGE = 'rgba(139, 150, 149, 0.55)';   /* the bag's normal item (InventoryPanel ItemTile) */
+function SkillsGrid({ R, fresh, w, h }) {
   const tiles = lifeTiles(R, null, fresh);
+  /* a short box (the sideways band) gives a pixel of each gap back to the squares */
+  let gap = TILE_GAP, fit = skillTileFit(w, h, tiles.length, gap);
+  if (fit.tile < 30) { gap = 2; fit = skillTileFit(w, h, tiles.length, gap); }
+  const bar = fit.tile >= 40 ? 4 : 3;
+  /* the bag's count badge, a size down on a small square so the picture shows round it */
+  const small = fit.tile < 34;
+  const badge = small
+    ? { bottom: bar, right: 1, minWidth: 11, height: 11, padding: '0 2px', fontSize: 9, borderRadius: 5 }
+    : { bottom: bar + 2 };
   return (
-    <div data-onebro-life="" style={{
-      height: '100%', display: 'grid', gridTemplateColumns: `repeat(${ONE_BRO_GRID.cols}, minmax(0, 1fr))`,
-      gridTemplateRows: `repeat(${ONE_BRO_GRID.rows}, minmax(0, 1fr))`, gap: 2,
+    <div data-onebro-life="" data-onebro-cols={fit.cols} data-onebro-tile={fit.tile} style={{
+      height: '100%', display: 'grid', gridTemplateColumns: `repeat(${fit.cols}, ${fit.tile}px)`, gridAutoRows: `${fit.tile}px`,
+      gap, justifyContent: 'center', alignContent: 'center',
     }}>
       {tiles.map((t) => (
         <button key={t.key} type="button" data-onebro-skill={t.key} data-life-lv={t.level}
+          title={t.name}
           aria-label={say(SAY, t.dot ? 'oneBro.skillAriaNew' : 'oneBro.skillAria', { name: t.name, n: t.level })}
           onClick={stop(() => oneBroBus.go({ open: { kind: 'life', key: t.key } }))}
           style={{
-            ...btn, position: 'relative', padding: '1px 3px', borderRadius: 6, border: `1px solid ${COL.border}`, background: COL.wellSoft,
-            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, overflow: 'hidden',
+            ...btn, position: 'relative', width: fit.tile, height: fit.tile, padding: 0, borderRadius: 6,
+            border: `1px solid ${TILE_EDGE}`, background: COL.tile, overflow: 'hidden',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-          {/* the short name the cell's whole width; its picture beside the level under it */}
-          <span style={{ minWidth: 0, fontSize: FONT, fontWeight: 800, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', letterSpacing: '-.01em' }}>{lifeShort(t.key, t.name)}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3, lineHeight: 1 }}>
-            <img src={t.art} alt="" draggable={false} style={{ flex: 'none', width: 12, height: 12, objectFit: 'contain' }} />
-            <span style={{ flex: 'none', fontSize: FONT, fontWeight: 800, color: COL.accent, fontVariantNumeric: 'tabular-nums' }}>{t.level}</span>
-            <span style={{ flex: 1, minWidth: 0 }}><Thin frac={t.frac == null ? 1 : t.frac} /></span>
+          {/* the pictures are 256 px with about a sixth of each side clear: drawn at 130% (the tile clips the clear
+              edge) so the skill itself fills the square */}
+          <img src={t.art} alt="" draggable={false} className="bt-bag-art"
+            style={{ flex: 'none', width: '130%', height: '130%', marginBottom: bar, objectFit: 'contain', pointerEvents: 'none' }} />
+          <span className="bt-item-qty" data-onebro-skill-lv="" style={badge}>{t.level == null ? '-' : t.level}</span>
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bar, background: 'rgba(0,0,0,.55)' }}>
+            <span style={{ display: 'block', height: '100%', width: (Math.max(0, Math.min(1, t.frac == null ? 1 : t.frac)) * 100).toFixed(1) + '%', background: XP_FILL }} />
           </span>
-          {t.dot ? <span data-skill-new="1" aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 6, height: 6, borderRadius: 6, background: COL.danger }} /> : null}
+          {t.dot ? <span data-skill-new="1" aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(8,14,18,.9)' }} /> : null}
         </button>
       ))}
     </div>
@@ -282,7 +305,7 @@ export function OneBroCard({ R, figure, nameLine, cw, ch, short }) {
   let body;
   if (st.page && st.page.kind === 'weapon') body = <WeaponPage R={R} cat={st.page.cat} />;
   else if (st.page && st.page.kind === 'life') body = <LifePage R={R} skill={st.page.key} />;
-  else if (st.tab === 'skills') body = <SkillsGrid R={R} fresh={fresh} />;
+  else if (st.tab === 'skills') body = <SkillsGrid R={R} fresh={fresh} w={cw} h={bodyH} />;
   else if (short) {
     const fw = Math.max(28, Math.round(bodyH * 0.52) + 4);
     body = (
