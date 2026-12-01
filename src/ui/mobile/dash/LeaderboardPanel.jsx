@@ -278,6 +278,7 @@ const WEAPON_ICON = { melee: '/icons/ui/hero/melee.webp?v=2.3.1311', bow: '/icon
    phone on its side) shows them all.  With the power index the Power is a
    rating in full ("4,712") and each weapon's score short ("2.7k"). */
 const WIDE_TABLE = 330;
+const POWER_HEAD = say(SAY, 'leaderboard.powerHead');   /* v2.3.6933: "ELO", the number's one name (card OG part 13) */
 const tableOf = (board, power, narrow, view) => {
   if (board.table !== 'power') {
     /* a skill's record is its level, a plain number under the skill's name:
@@ -285,7 +286,7 @@ const tableOf = (board, power, narrow, view) => {
        rule, BoardRow.jsx) */
     return [['lv', say(SAY, 'leaderboard.lvHead'), 32], ['record', board.id === 'ap' ? say(SAY, 'leaderboard.apHead') : board.id === 'kills' ? say(SAY, 'leaderboard.killsHead') : board.label, board.id === 'ap' || board.id === 'kills' ? 54 : 66]];
   }
-  const total = ['total', power ? 'Power' : 'Total', power ? 40 : 36];
+  const total = ['total', power ? POWER_HEAD : 'Total', power ? 40 : 36];   /* v2.3.6933: the number's one name, "ELO" (card OG part 13) */
   const styles = [['melee', 'melee', power ? 26 : 24], ['bow', 'bow', power ? 26 : 24], ['magic', 'magic', power ? 26 : 24]];
   if (!narrow) return [['lv', say(SAY, 'leaderboard.lvHead'), 32], total, ...styles];
   return view === 'styles' ? [['lv', say(SAY, 'leaderboard.lvHead'), 32], ...styles] : [['lv', say(SAY, 'leaderboard.lvHead'), 32], total];
@@ -444,7 +445,7 @@ function HeadCell({ k, head, hint, setHint }) {
       </span>
     );
   }
-  if (head === 'Power' && setHint) {
+  if (head === POWER_HEAD && setHint) {
     return (
       <button type="button" data-lb-head-col={k} data-lb-power-head="" aria-expanded={!!hint} title={POWER_HINT}
         onClick={() => setHint(!hint)} style={{

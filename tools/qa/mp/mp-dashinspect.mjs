@@ -13,6 +13,10 @@
  *      leaves it;
  *   5. SIDEWAYS (844 x 390): shown again, the panels in the short band;
  *      Peer leaving the world takes the band back to Bro.
+ * v2.3.6933 (card OG part 13): 1s. THEIR SHEET fills the panels: their best
+ * style's ELO, ATK and DEF (the worker's numbers), all nine cells from it,
+ * the Skills tab their ten levels; 4s. a refusal (the `sheet` switch off:
+ * 'off') leaves today's panels, no row, no words; sideways the row too.
  * Pictures (deviceScaleFactor 1): tools/qa/out/dashinspect-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -43,6 +47,14 @@ const look = (P) => P.page.evaluate(() => {
     known: document.querySelectorAll('[data-inspect-cell][data-known="1"]').length,
     bag: !!q('[data-gear-bag]'), gold: !!q('[data-gear-gold]'),
     bro: !!q('[data-onebro-card]'),
+    /* v2.3.6933: their sheet */
+    sheet: q('[data-inspect-pane="mid"]') ? q('[data-inspect-pane="mid"]').getAttribute('data-inspect-sheet') : null,
+    row: q('[data-sheet-peer-row]') ? q('[data-sheet-peer-row]').getAttribute('data-sheet-peer-row') : null,
+    elo: q('[data-sheet-peer="elo"]') ? Number(q('[data-sheet-peer="elo"]').getAttribute('data-n')) : null,
+    atk: q('[data-sheet-peer="atk"]') ? Number(q('[data-sheet-peer="atk"]').getAttribute('data-n')) : null,
+    def: q('[data-sheet-peer="def"]') ? Number(q('[data-sheet-peer="def"]').getAttribute('data-n')) : null,
+    tabs: document.querySelectorAll('[data-inspect-tab]').length,
+    peer: window.__btSheet ? window.__btSheet().peer : null,
     panes: ['left', 'mid', 'right'].map((p) => { const el = q('[data-inspect-pane="' + p + '"]'); if (!el) return null; const r = el.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }),
   };
 });
@@ -68,6 +80,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   try {
     const idA = await H.readState(A, (S) => S.myId);
     const idB = await H.readState(B, (S) => S.myId);
+    await H.devOp(wsPort, 'kit', idB, { what: 'weapons' }).catch(() => {});   /* v2.3.6933: a weapon, so Peer has an ELO */
     await H.devOp(wsPort, 'vitals', idA, { heal: true, god: true, godMinutes: 10 }).catch(() => {});
     await A.page.addStyleTag({ content: '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]), [data-new-monster] { visibility: hidden !important; }' }).catch(() => {});
     /* Peer beside Looker, as two players stand */
@@ -87,6 +100,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`1. middle: "${v.name}", their bro drawn (${v.figure}); right: ${v.cells} cells, ${v.known} known; your bag ${v.bag}, gold ${v.gold}`,
       v.name === 'Peer' && v.figure === 'body' && v.cells === 9 && !v.bag && !v.gold, v);
 
+    /* ── 1s. v2.3.6933: their sheet fills the panels ── */
+    v = await waitLook(A, (x) => !!x.row);
+    const best = v.peer && !v.peer.refused ? ['melee', 'bow', 'magic'].reduce((b, s) => (v.peer[s].elo > (b ? v.peer[b].elo : 0) ? s : b), null) : null;
+    rec.ok(`1s. their sheet: ELO ${v.elo}, ATK ${v.atk}, DEF ${v.def} of their best (${v.row}; the worker's best ${best}), the numbers the worker's`,
+      !!v.row && v.row === best && v.peer[best].elo === v.elo && v.peer[best].atk === v.atk && v.peer[best].def === v.def && v.elo > 0, { ...v, peer: undefined, best });
+    rec.ok(`1s. all nine cells from the sheet (${v.cells}, sheet ${v.sheet}), Info | Skills (${v.tabs})`, v.cells === 9 && !!v.sheet && v.tabs === 2, v);
+    await shot(A, '1s-sheet');
+    await click(A, '[data-inspect-tab="skills"]');
+    await A.page.waitForTimeout(600);
+    const sk = await A.page.evaluate(() => Array.from(document.querySelectorAll('[data-inspect-skill]')).map((e) => e.getAttribute('data-life-lv')));
+    await shot(A, '1s-skills');
+    rec.ok(`1s. Skills: their ten, a level on each (${sk.join(',')})`, sk.length === 10 && sk.every((l) => Number(l) >= 1), sk);
+    await click(A, '[data-inspect-tab="info"]');
+    await A.page.waitForTimeout(400);
     /* ── 2. "..." is today's card; its close comes back to the band ── */
     await click(A, '[data-inspect-act="more"]');
     v = await waitLook(A, (x) => x.card);
@@ -105,10 +132,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
     v = await waitLook(A, (x) => !x.shown && x.bro);
     rec.ok(`3. Back to Bro: your own Bro again (bro ${v.bro}, bag ${v.bag})`, !v.shown && v.bro && v.bag, v);
 
-    /* ── 4. Friends' road; a tab leaves it ── */
+    /* ── 4. Friends' road; a tab leaves it.  v2.3.6933, 4s: under the sheet's switch off the answer is a
+       refusal ('off'): today's panels, no row, no tabs, no words ── */
+    await H.liveFlag(wsPort, 'sheet', false).catch(() => {});
     const f = await A.page.evaluate((id) => !!(window.__broInspectPlayer && window.__broInspectPlayer(id)), idB);
-    v = await waitLook(A, (x) => !!x.shown);
+    v = await waitLook(A, (x) => !!x.shown && !!x.peer && !!x.peer.refused);
+    await A.page.waitForTimeout(500);
+    v = await look(A);
+    await H.liveFlag(wsPort, 'sheet', null).catch(() => {});
     rec.ok(`4. inspect from Friends shows them too (${f}, ${!!v.shown})`, f && v.shown === String(idB) && !v.card, v);
+    rec.ok(`4s. a refusal (${v.peer && v.peer.refused}): today's panels (no row ${!v.row}, no tabs ${v.tabs === 0}, nine cells ${v.cells}, their bro ${v.figure})`,
+      !!v.peer && v.peer.refused === 'off' && !v.row && v.tabs === 0 && v.sheet === '' && v.cells === 9 && v.figure === 'body', { ...v, peer: v.peer });
+    await shot(A, '4s-refused');
     const tab = await A.page.evaluate(() => { const b = document.querySelector('.bt-navrail [data-nav="quests"]'); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); return true; });
     v = await waitLook(A, (x) => !x.shown);
     rec.ok(`4. a tab of the row (Quests: ${tab}) leaves it (${!v.shown})`, tab && !v.shown, v);
@@ -119,7 +154,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await A.page.waitForTimeout(2500);
     await A.page.evaluate((id) => window.__broInspectPlayer && window.__broInspectPlayer(id), idB);
     v = await waitLook(A, (x) => !!x.shown && x.figure === 'body');
+    v = await waitLook(A, (x) => !!x.row, 5000);   /* v2.3.6933: the sheet's row sideways too */
     await shot(A, '5-sideways');
+    rec.ok(`5s. sideways: their ELO, ATK and DEF (${v.elo}, ${v.atk}, ${v.def})`, !!v.row && v.elo > 0, { ...v, peer: undefined });
     rec.ok(`5. sideways: shown in the band (${!!v.shown}, on screen ${v.onScreen}), panes ${v.panes.join(' | ')}; ${v.chips.length} chips, ${v.acts.join(', ')}`,
       v.shown === String(idB) && v.onScreen && v.panes.every(Boolean) && v.chips.length === 3 && ['trade', 'duel', 'friend', 'more', 'back'].every((a) => v.acts.includes(a)), v);
     await B.page.close().catch(() => {});
