@@ -160,9 +160,9 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?ladderpix` | page | switch | v2.3.5225 | 2026-11-14 | =0, off, false | chip | `govern` | no | The pixel rungs are off: every pixel the screen and the budget allow, whatever the rung. |
 | `?lane` | page | lever | v2.3.5221 |  | =full, =light or =thirty | none |  | no | This page draws in the named lane, whatever its device's facts pick. |
 | `lookpalette` | both | switch | v2.3.3716 | 2026-10-28 | off_lookpalette: true; ?lookpalette=0 (=1 builds it anyway) | chip |  | onWindows, onMac (v2.3.5228: the look's overrides, drawLanes.js) in src/game/deviceProfile.js | Each look's copy is baked on first sight again, not coloured on the chip. |
-| `?phoneres` | page | switch | v2.3.6503 | 2026-11-24 | =0 | chip |  | no | A phone draws at its screen's own ratio again (3 canvas pixels a CSS pixel on an iPhone), not the owner's 1.5; the pixel rungs take it lower as before. |
+| `?phoneres` | page | switch | v2.3.6503 | 2026-11-24 | =0 | chip |  | no | A phone draws at its screen's own ratio again (3 canvas pixels a CSS pixel on an iPhone), not the owner's 2 (v2.3.6931; 1.5 before); the pixel rungs take it lower as before. |
 | `?pixbudget` | page | switch | v2.3.5140 | 2026-11-14 | =0 (off), or a number: the budget to try | chip |  | no | The drawing resolution is no longer held to the pixel budget. |
-| `?res` | page | value | v2.3.3339 |  | a number: the drawing resolution | chip |  | no | Sets the drawing resolution by hand. |
+| `?res` | page | value | v2.3.3339 |  | a number: the drawing resolution | chip |  | no | Sets the drawing resolution by hand. On a phone it replaces the default 2 (v2.3.6931): `?res=1.5` is the way back to the old 1.5 look on one phone. |
 | `?speedms` | page | lever | v2.3.3339 |  | a number of ms | none |  | no | The Speed test measures for this long, not 4 s. |
 | `viewcap` | both | switch | v2.3.4054 | 2026-11-03 | off_viewcap: true; ?viewcap=0 (=1 forces it) | logic |  | no | A wide screen sees its old wider view of the world. |
 | `?zoom` | page | value | v2.3.2997 |  | a number | chip |  | no | Sets how far out the camera sees (in place of the view cap's). |
