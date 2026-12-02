@@ -13,7 +13,8 @@
  *   §4 the switches: `?lit=0` and `?litportrait=0` flat; their rows;
  *   §5 the compositor: once, on the finished figure, a step a slice, only
  *      when lit, before the blit;
- *   §6 the time on numbers (a portrait, the Bro window's 3x figure).
+ *   §6 the work cut small (bands of rows, the figure's box); the time printed
+ *      (judged on the page, in play, by mp-litportrait).
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-8.md):
  *   D1 the light from the wrong side (the slope's y not turned): §3a;
@@ -173,7 +174,10 @@ check('§5c the grid is the figure\'s art px, read off the body\'s own transform
   check('§3f the shape over the figure\'s box alone gives the bands of the whole grid', diff === 0, diff);
 }
 
-/* §6 the time, on numbers (this box; the page's own read and write not here) */
+/* §6 the work is cut small (the page's 12 ms line is a step's, in play: the
+   phone test mp-litportrait times it on the page.  v2.3.6967: a wall-clock
+   line here was red on CI's shared runner, four suites at a time -- the
+   time is printed, never judged here) */
 const time = (W, p) => {
   const d = disc(W, W, W * 0.3, [150, 100, 80]);
   const t0 = process.hrtime.bigint();
@@ -183,8 +187,19 @@ const time = (W, p) => {
 time(256, 2.2);
 const ms1 = Math.min(time(256, 2.2), time(256, 2.2), time(256, 2.2));
 const ms3 = Math.min(time(768, 6.6), time(768, 6.6));
-console.log(`  (a 256 portrait ${ms1.toFixed(2)} ms; the Bro window's 768 ${ms3.toFixed(2)} ms, every step together)`);
-check('§6 a portrait\'s light is a few ms (under 12 at 3x, every step together)', ms1 < 6 && ms3 < 12, { ms1, ms3 });
+console.log(`  (this box: a 256 portrait ${ms1.toFixed(2)} ms; the Bro window's 768 ${ms3.toFixed(2)} ms, every step together)`);
+{
+  /* the Bro window's figure: a standing figure's width in a 768 canvas */
+  const W = 768, d = new Uint8ClampedArray(W * W * 4);
+  for (let y = 60; y < 700; y++) for (let x = 300; x < 470; x++) { const i = (y * W + x) * 4; d[i] = 150; d[i + 1] = 100; d[i + 2] = 80; d[i + 3] = 255; }
+  const st = {};
+  P.lightPortrait(d, W, W, 6.6, st);
+  const g = P.portraitGrid(d, W, W, 6.6);
+  check('§6a the read and the write cut into bands of rows: a 256 portrait one band, the 768 figure nine or more',
+    Math.ceil(256 / P.portraitBandRows(256)) === 1 && Math.ceil(768 / P.portraitBandRows(768)) >= 9);
+  check('§6b the shape works over the figure\'s box, not the whole picture (a standing figure: under half its cells)',
+    st.cells > 0 && st.cells < 0.5 * g.gw * g.gh, { cells: st.cells, all: g.gw * g.gh });
+}
 
 console.log(`\nlit-portrait: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
