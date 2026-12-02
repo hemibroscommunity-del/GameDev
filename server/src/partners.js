@@ -142,12 +142,13 @@ export const partnerMethods = {
     if (!w) return false;
     const lane = laneOf(cat);
     /* the rung a weapon's gate asks of a lane depends on that lane's level
-       alone (gear.js _prog3EquipOk): kept by lane and level, a fresh list
-       whenever the live flags change (the power index rolls a few thousand
-       hits a score: a gate probed each time was a seventh of its cost) */
+       alone (gear.js _prog3EquipOk: a weapon's gate reads no live flag; the
+       `gearlevel` switch is armour's): kept by lane and level (the power
+       index rolls a few thousand hits a score, and a gate probed each time
+       was a seventh of its cost) */
     const sk = ps.prog3 && ps.prog3.sk && ps.prog3.sk[lane];
     const lvl = Math.max(1, Math.min(100, Math.floor(Number(sk && sk.level) || 1)));
-    if (!this._pwRung || this._pwRung.flags !== this._liveFlags) this._pwRung = { flags: this._liveFlags, sword: [], bow: [], staff: [] };
+    if (!this._pwRung) this._pwRung = { sword: [], bow: [], staff: [] };
     const rungs = this._pwRung[lane];
     let want = rungs[lvl];
     if (want === undefined) {
