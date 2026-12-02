@@ -1,0 +1,344 @@
+# Six points a level, each stat with its partner (card PTS, design)
+
+v2.3.6980, card PTS part 1: a DESIGN and its simulator. No game code
+changes here; the build is the five PRs of (g).
+
+The owner, about 06:25 UTC 2026-12-02: *"Also planning to allow 6 points
+per combat level to allocate however you want between character and the
+leveled up primary combat skill. But each allocable skill should have a
+reason why it could be the most preferred. I don't want anything to just be
+inherently better than another thing. It could reach full synergy potential
+with certain items equipped or combinations of things and remain somewhat
+underpowered until then though."* And, 2026-10-21: *"I value SIMPLICITY
+and INTELLIGIBILITY"*.
+
+## (a) The rule, in five lines
+
+1. When your level goes up, you get **6 points**.
+2. Spend them as you like: on your **7 character stats**, or on the **6 stats
+   of the weapon that went up**.
+3. A weapon **below your best** still gives 3 points a level, for its own 6
+   stats only (as today).
+4. Every stat has a **partner** (a thing you wear, or one pairing). Without
+   it, the stat gives **four fifths** of what it gives with it.
+5. Today's characters get **every point back once**, free, to place again.
+
+(Your level is your best weapon's level. A one-weapon character holds the
+same number of points as today, 6 a level: today they come as 3 for the
+weapon and 3 for the character, in two pots. The change is that you choose
+the split.)
+
+## (b) The 13 stats
+
+| Stat | A point buys | Why someone puts it FIRST | Its partner (full strength) | Without it |
+|---|---|---|---|---|
+| **Power** | more damage on every hit (5 points: +42%) | the steady one: it grows every hit, crit, special and (new) the burn. The bow's pick (its narrow swing gives small crits); first in a pack a little above your level | **a weapon of your level** (the best rung your skill can wear) | 4/5 of its bonus |
+| **Luck** | crit chance and crit size | the staff's pick: its wide swing makes a crit about three times a hit; first on an early staff | **a hardened weapon** (H1 or more, the Blacksmith) | 4/5 |
+| **Special** | special damage | when specials do the killing: packs and dungeons (the sword's spin hits every monster in the ring) | **a mana bar of 6 blocks** (a pairing: Magic levels and Max Mana points) | 4/5 |
+| **Elemental** | the burn (and root, thorn, collisions) | against a defender: Dodge and Defense do not touch it, only Resist does. The staff's duel pick | **a gem in the weapon** (any). With no gem it still burns (the smoulder, new) | 4/5 (the smoulder) |
+| **Speed** | attacks come sooner | fighting above your level: it never fades with the level gap, as Power, Luck, Special and Elemental do | **a storm gem** in that weapon | 4/5 |
+| **Range** | longer reach (swing, arrow, bolt) | a bow or staff keeping a sword off in a duel; a sword's ring catching more of a pack | **a wind gem** in that weapon | 4/5 |
+| **Max HP** | +40 to the bar | the stat that never fades: above your level, against base and elemental hits alike; and the rest after a fight is a share of the bar | **a meal eaten** (its buff running) | 4/5 |
+| **Defense** | a cut on every base hit | standing and taking it: ordinary swings, a fighter with a shield | **chest armour** | 4/5 of the hits it saves |
+| **Dodge** | a base hit misses outright, and nothing rides it (no burn, poison, daze) | monsters whose hits carry a status; the free-handed fighter; duels | **no shield** (a free off hand) | 4/5 |
+| **Resist** | a cut on elemental hits | the answer to Elemental: duels against a burner, the Flame Fields, the Poison Forest | **a pet out with you** (pets already ward their element) | 4/5 |
+| **Stamina** | a bigger stamina bar, and (new) it refills faster | the shield-holder against a burner (a blocked hit carries no burn); the traveller's sprint | **a shield** | 4/5 |
+| **Max Mana** | more mana, and a block every 10 points (new) | more specials: packs and dungeons | **an amulet** (any) | 4/5 |
+| **Move Speed** | faster walking | the grind (at full points, walking is most of a kill's time); a bow or staff kiting a sword | **greaves** (leg armour) | 4/5 |
+
+So Defense and Dodge, the same curve today, split: **Dodge wants your off
+hand free, Stamina wants a shield in it.** A shield fighter and an evasive
+fighter are two real ways to play.
+
+The **"why first"** column is what the simulator found, not a wish: each
+stat is the best next point somewhere (e).
+
+## (c) The item hooks this needs (few, all existing things)
+
+1. **The partner rule** (one table, one factor: 4/5). It reads things the
+   worker already holds: the weapon's rung, its hardness and its gem; the
+   chest piece, greaves and shield; the amulet; the pet out; the meal
+   running; the mana bar's blocks. **No new item, no set bonuses.**
+2. **The gem's colour** completes one more stat: a storm gem makes Speed
+   full, a wind gem makes Range full (beside its own status, as today). The
+   gem slot exists; nothing new to craft.
+3. **The smoulder**: Elemental with no gem burns anyway, with no element
+   (no matchup, no collisions, no gem's own 5) at 4/5. Today Elemental with
+   no gem does NOTHING, the one stat that broke the owner's rule.
+
+"Four fifths of what it buys", stat by stat (one sentence for the player, a
+line each for the build):
+
+| Stat kind | Without its partner |
+|---|---|
+| Power, Special, Range, Move Speed, Elemental | the bonus x 0.8 (+42% reads +34%) |
+| Luck | both halves x 0.8 (chance and size) |
+| Speed | the extra attacks x 0.8 |
+| Max HP, Stamina, Max Mana | each point counts 0.8 |
+| Defense, Dodge, Resist | the extra hits you survive x 0.8 (a 38% cut reads 33%) |
+
+## (d) The numbers changed from today, each with why
+
+| # | Today | The design | Why |
+|---|---|---|---|
+| 1 | a level-up of your best weapon: 3 weapon points + 3 character points, two pots | **6 points, one pot**: the 7 character stats or that weapon's 6 | the owner's rule |
+| 2 | Elemental's burn is flat: 5 + 0.3 x P every half second | P counts as **P x (your hit after Power / 80)** | flat, 5 Elemental points are about four fifths of a level-5 sword's damage a second and under a twentieth of a level-40 one; now about a fifth at every level |
+| 3 | no gem: Elemental does nothing | **the smoulder** (4/5, no element) | "never useless" |
+| 4 | Luck's crit size heads for x3.5 (1.5 + 2.0 on the curve) | **x3.0** (1.5 + 1.5) | Luck paid twice per point (chance AND size) and beat Power on every weapon at every count; now Power leads on the bow, Luck on the staff |
+| 5 | the mana bar gets a block every 20 invested (Magic levels + Max Mana points) | **Max Mana points count double** (a block every 10); Magic levels as today | a bigger bar costs a bigger block, so Max Mana bought ONLY blocks: 19 of 20 points did nothing |
+| 6 | stamina refills a flat 7 a tick | **7% of the bar a tick** (7 for a new character, as today) | today a bigger bar refilled at the same 7 and made every roll cost more: Stamina points made rolling worse |
+
+Unchanged: every curve's top and speed (but Luck's size), the edge, the
+combined floor, armour, the monsters, the costs of specials and rolls (one
+block), the free points reset.
+
+## (e) The proof: `node tools/balance/points-sim.mjs`
+
+The simulator (`tools/balance/points-sim.mjs`, node, under a second) reads
+the worker's own tables from `server/src` (the curve and edge, every stat's
+top and speed, monster health and hits with the one formula's stamp, the
+forge's tiers, weapon bases, hardening, the special multipliers, max HP, the
+dungeon's waves and boss) and holds its model of a hit to the worker's own
+roll: a real GameRoom rolls 6,000 hits and blows, and the model must land
+within 3% or it fails (part 0). The fight is a MODEL (assumptions below).
+
+It plays 16 builds (all damage, all defence, balanced, even, and one leaning
+35% on each stat), each with a typical kit and a full kit, at levels 10, 25
+and 40, with the sword, bow and staff, in 12 situations: the grind in three
+lands (kills an hour), two dungeons (clears an hour), a pack of six two
+levels up in two lands, a brute five levels up, and duels against each
+weapon's balanced build and against a staff leaning on Elemental.
+
+**THE PASS RULE**: every one of the 13 stats is the best next point
+somewhere (its next 3 points gain 1% or more and beat the runner-up by half
+a point); no build is within 5% of the best in all 12 situations; a stat
+without its partner sits 15 to 30% under its completed self.
+
+The run (short):
+
+```
+0. CALIBRATION -- the model against the worker's own roll and sink (6,000 each)
+   sword L10 plain hit        worker    101.9  model    102.6  0.7 %
+   bow L25 plain hit          worker    290.7  model    288.9  0.6 %
+   staff L40 plain hit        worker    861.3  model    864.4  0.4 %
+   brute L25 blow on a tank   worker     30.2  model     30.8  2.0 %
+   max HP L25                 worker   1450.0  model   1450.0  0.0 %
+
+2. EVERY STAT'S BEST NEXT POINT
+   stat        | weapon level build (kit)        | situation      | its gain | ahead by | cases it wins
+   Power       | bow 10 lean-special (full)      | pack-stone-up2 |    6.1 % |    1.1 % | 2
+   Luck        | staff 10 lean-move (full)       | grind-stone    |    2.3 % |    0.6 % | 3
+   Special     | bow 40 def (typical)            | pack-flame-up2 |   27.9 % |   22.3 % | 443
+   Elemental   | staff 25 def (typical)          | duel-staff     |   27.4 % |   14.3 % | 49
+   Speed       | sword 25 lean-move (typical)    | brute-up5      |    1.1 % |    0.8 % | 11
+   Range       | bow 40 lean-move (typical)      | duel-sword     |   15.2 % |    9.4 % | 13
+   Max HP      | bow 10 bal (full)               | duel-burner    |   14.3 % |    3.5 % | 81
+   Defense     | sword 10 even (typical)         | duel-staff     |   27.7 % |    3.4 % | 240
+   Dodge       | bow 40 dmg (typical)            | duel-staff     |   43.8 % |   31.5 % | 355
+   Resist      | staff 25 lean-def (typical)     | duel-burner    |    8.1 % |    2.2 % | 20
+   Stamina     | staff 40 bal (typical)          | duel-burner    |    4.1 % |    0.5 % | 2
+   Max Mana    | bow 40 lean-special (typical)   | dungeon-flame  |    8.4 % |    5.5 % | 20
+   Move Speed  | bow 40 lean-range (full)        | duel-sword     |   35.5 % |   29.1 % | 1797
+   (3036 cases have a real winner)
+
+3. NO BUILD BEST EVERYWHERE: none, at every weapon and level
+
+4. THE PARTNER (each stat's own effect from its points, without its partner / with it)
+   all 13 at 0.80 (pass: 0.70 to 0.85)
+
+5. TODAY (3 + 3 points, no partners, Elemental flat and gem-bound, ladders of 20)
+   never the best next point anywhere: Power, Elemental, Defense, Resist, Stamina, Max Mana
+
+PASS
+```
+
+| Archetype, full kit | At-level brute: seconds to kill | Its blows you survive | Duel vs a balanced sword / bow / staff (> 0 wins) |
+|---|---|---|---|
+| sword 25, all damage | 0.5 | 26 | -1.28 / -1.99 / -1.97 |
+| sword 25, all defence | 0.7 | 129 | -0.41 / -1.17 / -0.74 |
+| sword 25, balanced | 0.5 | 94 | 0.00 / -0.73 / -0.33 |
+| bow 25, balanced | 0.6 | 94 | 0.73 / 0.00 / 0.40 |
+| staff 25, balanced | 0.9 | 94 | 0.33 / -0.40 / 0.00 |
+
+(`node tools/balance/points-sim.mjs` prints all 27 rows; `--why <weapon>
+<level> <build>` prints every stat's next 3 points in every situation;
+`--today` the calibration only; `--json` for a test;
+`PTS_TRY='{"LUCK_DMG_MAX":2}'` tries a variant without editing the file.)
+
+**What the run says, plainly (findings, flagged):**
+
+- **At-level monsters die in about a second at full points.** A fully spent
+  character kills an at-level brute in 0.5 to 2 s, so the grind is mostly
+  WALKING: Move Speed is the grind's best pick (1,797 of 3,036 cases). It is
+  not best in a duel against a sword, a dungeon or a fight up. See (h) 3.
+- **In a duel the defences lead until the floor.** Defense and Dodge together
+  stop at 10% (the combined floor); after that, Elemental (which only Resist
+  stops), Max HP and damage come back. A loop: Defense and Dodge beat damage,
+  Elemental beats Defense and Dodge, Resist (and a shield's block) beats
+  Elemental. Under today's two pots this never showed: weapon points could
+  not buy defence.
+- **Power, Luck and Stamina win few cases** (2, 3 and 2): their place is
+  narrow but real (Power: the bow in a pack above its level; Luck: the early
+  staff; Stamina: the shield against a burner). Every archetype already holds
+  plenty of Power, which is why its NEXT point is rarely the best.
+- **The bow is the strongest duellist** with these numbers (+0.73 against a
+  balanced sword at 25): its fast draw lands the most specials (the perfect
+  draw's mana). Not this card's question; noted for the owner's balance list.
+
+**The model's assumptions** (each a line of the file): an average player
+tries to block or roll half the blows; half of full swings and draws are
+perfect (an eighth of a block back each); a ranged player opens from 300 px
+(150 in a dungeon's arena) times Range and kites at 0.6 of the walk; a sword
+opens with the lunge (1.6 s stun) and stands in reach; a sword's plain swing
+catches 1 + Range squared of a pack of six, its spin all of them; the bar's
+blocks are counted smoothly (the expected rung); the next monster is 300 px
+away; rest is the Wheel's 1% of the bar a tick after 6 s; a death costs a
+minute; a sword's killing blow gives back 90% of that monster's damage; a duel
+is a race of expected damage a second, the sword in reach 70% of the time
+against a bow or staff, plus or minus Move and Range; a shield takes up to
+half a player's hits as far as stamina pays. The fight is not the worker's
+code: the numbers it reads are.
+
+## (f) What today's characters get
+
+**Every point back, once, free** (the one-level re-deal's way, v2.3.3538):
+
+- the free pool: **6 x (level - 1)**, stamped to your best weapon;
+- each other weapon: **3 x (its level - 1)**, for its own stats;
+- placed points cleared; levels, XP, gear, gold and everything else kept;
+- once a character (a stamp, `sxr`), by a migration and again at login in
+  case it failed.
+
+The total is the same however the levels were earned (a weapon that was your
+best and then was passed): 3 x (every weapon level past 1) + 3 x (your level
+past 1). So a returning character holds exactly what a new one reaching the
+same levels holds. The owner is the only player.
+
+## (g) The build, as PRs for later sessions
+
+One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this design is its PR 1, 6980).
+
+1. **6981, the worker: six points a level.** `server/src/prog3.js`
+   (`PROG3.FREE_POINTS_PER_LEVEL: 6`; the level-up mints the free pool
+   `free` and `freeBy[cat]` stamped to the weapon that raised your level; a
+   weapon below your best mints 3 lane points as today; the spend: a weapon
+   stat draws its lane points, then that weapon's free points; a character
+   stat draws the old shared pool, then the free points of the weapon in
+   hand, else the largest; `prog3RespecPoints` deals by (f)); the re-deal
+   `prog3SixRedeal` (migration v19 and the join's heal, stamp `sxr`);
+   `server/src/skillpoints.js` (`POINT_FIELDS` free, freeBy; `DEAL_FIELDS`;
+   `POINT_ROADS` `level_free`, `level_free_by`, `place_free`,
+   `place_free_by`, `six_redeal`); `join.js` the cap `sixPoints` on its own
+   new line; `liveops.js` the switch `sixpoints` (off: today's 3 + 3; free
+   points already minted stay spendable); `src/ui/panels/DevPanel.jsx`
+   `CAP_GATES`; the storage key registry if `sxr` needs a row. Tests: a new
+   `server/test/six-points.test.mjs`; `skillpoints-door.test` EXPECT lines;
+   `migrations.test` v19; `one-level`, `points-reset`, `prog3` updated.
+   **Done when**: a best-weapon level-up mints 6 free points stamped to it; a
+   lower weapon's mints 3 lane points; free points place on that weapon's six
+   or the seven and nowhere else; the re-deal runs once and the totals match
+   a fresh character's at every level 1 to 100 for every order of training;
+   the switch thrown mints 3 + 3 again; the whole server suite green.
+2. **6982, the page: one pot on the Points window.** `src/data/prog3.js`
+   mirror; the Points tab's headers ("6 points: Character or Melee"), the
+   level-up banner and the dashboard's badge read `free`, gated on
+   `caps.sixPoints`; `mirror-audit` §12; `mp-prog3` updated; a section in
+   `docs/UI-DESIGN-NOTES.md`; `states.mjs` if a new state. **Done when**:
+   the owner on an iPhone, upright and sideways, places a level's 6 points
+   all on Character, all on the weapon, or split; an old worker shows today's
+   two pots.
+3. **6983, the worker: the partners.** A new `server/src/partners.js`
+   (`STAT_PARTNERS`, the 13 rows of (b); `_statPartner(ps, stat, cat)`
+   returning 1 or `PARTNER_SHARE` 0.8) read at every place a stat is turned
+   into a number: `prog3.js` (`_prog3PowerMult`, `_prog3CritChance`,
+   `_prog3CritMult`, `_prog3SpecialMult`, `_prog3DodgePct`, `_prog3DefMult`,
+   `_prog3ElemResistMult`, `_prog3MoveMult`, the pools in `_prog3Recompute`),
+   `elemental.js` (`elemAttackStat`), `combat.js` (only through those
+   readers); the cut's form "4/5 of the hits it saves" in one helper. A
+   partner only LOWERS a number, so no anticheat ceiling moves (they read
+   edge 1 and full strength). Cap `partners`, switch `partners` (off: every
+   stat full, as today). Tests: `server/test/partners.test.mjs` (each of 13
+   with and without, through the real roll and sink), the move bound
+   unchanged. **Done when**: each stat reads 4/5 without its partner and full
+   with it in the worker's own readout; the switch off gives today's numbers
+   exactly.
+4. **6984, the worker: the numbers of (d) 2 to 6.** `prog3.js` (Luck
+   `dmgMax` 1.5; the Elemental scale; the smoulder in `elemental.js`, a burn
+   with no element); `abilities.js` (`blocksAt`: Max Mana points count
+   double, Magic as today); `index.js` stamina regen (7% of the bar a tick,
+   `staminaregen.js`); the anticheat ceiling for Luck's size (it falls: the
+   ceiling may stay) and for the burn (bounded as today by the collision
+   cap); each its own lower-case switch (`elemscale`, `smoulder`,
+   `lucksize`, `manarung`, `stamregen`) and caps where the page predicts;
+   the client mirrors (`src/data/prog3.js`, `src/data/abilities.js`) and
+   `mirror-audit`. **Done when**: `points-sim` reads these numbers from
+   `server/src` (its PTS block shrinks to what is not yet built) and still
+   passes; each switch puts today's number back.
+5. **6985, the page: the partners shown.** The Points window's row for each
+   stat says its partner and whether you have it ("Full: you wear chest
+   armour" or "4/5: wear chest armour for full"); the stat pills read the
+   worker's numbers (already do); `docs/UI-DESIGN-NOTES.md`; `states.mjs`;
+   one phone test (`mp-partners`, `world: 'wheel'`). **Done when**: the
+   owner sees on a phone, for each of the 13, what completes it and that a
+   stat jumps when they put it on.
+
+Each PR runs `node tools/dev/precheck.mjs`, the server suite and
+`points-sim` (it must still PASS).
+
+## (h) Open choices for the owner (at most three; the recommendation first)
+
+1. **Max Mana's partner is an amulet, and an amulet needs gold nuggets (one
+   in 10,000 kills).** So Max Mana sits at 4/5 for nearly everyone.
+   **Recommended: keep it** (the late partner; 4/5 still pays). Other ways:
+   make a Simple amulet a quest reward, or make the partner the staff in your
+   staff slot.
+2. **A weapon below your best: 3 points for its own stats** (as today).
+   **Recommended: keep.** The other way, 6 free points for every weapon's
+   level, would let a character train all three weapons for character
+   points: three times the character stats for the same level.
+3. **Move Speed wins most of the grind** (walking is most of a kill's time at
+   full points). **Recommended: leave it** (it wins nothing in duels against
+   a sword, dungeons or fights up). The other way: lower its top from +35%
+   to +25%.
+
+## FLAGS: what I chose / the other way
+
+- **Stamped free points** (they buy the weapon that earned them, or the
+  character) / unstamped (any weapon). The owner's words name "the leveled
+  up primary combat skill".
+- **One factor, 4/5, for every partner** / a factor a stat. One number to
+  learn.
+- **Partners from gear that exists** / a new set-bonus system.
+- **Dodge: no shield** / greaves. It makes the shield a real fork (Stamina
+  full, Dodge 4/5) instead of a free extra.
+- **Resist: a pet** / a gem in the shield. Pets already ward their land's
+  element; the shield's gem stays unused (the server reads none today).
+- **Luck: a hardened weapon** / a pet. Hardening's first step is cheap (500
+  gold, one bar, 80%); a pet is a 1% catch.
+- **Power: a weapon of your level** / hardening. Rungs past obsidian have no
+  ore yet, so the "best rung" is capped at what the forge makes.
+- **Special: a pairing** (6 mana blocks) / an item. The stat cannot fire
+  without mana; the pairing says so.
+- **Elemental grows with your hit after Power** / flat as today. Power then
+  grows everything you deal, which is Power's reason to come first.
+- **Luck's size x3.0** / today's x3.5. **Stamina regen 7% of the bar** /
+  flat 7. **Max Mana points count double on the ladder** / Magic levels too
+  (that would also give a staff more blocks).
+- **The re-deal: every point back, free, once** / keep placed points and add.
+- **The orchestrator's reading, corrected from the code**: the count of
+  points for the best weapon is already 6 today (3 + 3); Elemental with no
+  gem does nothing (not "somewhat underpowered"); a shield's own stats and an
+  amulet's gems other than flame, storm and wind are not read by the worker;
+  armour multiplies after Defense (outside the combined floor); the free
+  reset is refused in a fight and within a minute of the last.
+- **The model, not the worker, decides the fight**: the simulator proves the
+  DESIGN against a model of play whose hit and sink are the worker's own
+  (part 0). PR 4 makes it read the new numbers from `server/src`.
+
+*Sources: server/src/prog3.js (PROG3, prog3Curve, prog3Edge, _prog3AwardXp,
+_handleProg3Allocate, prog3RespecPoints), skillpoints.js, pointsreset.js,
+combat.js (_computeAttackDamage, _applyDamage, _armorDrMult), abilities.js
+(BLOCKS), elemental.js, oneformula.js, data.js, hardening.js,
+wheeldungeon.js, index.js (stamina regen); docs/GDD-AS-BUILT.md part 3 and
+5; docs/specs/one-level.md, progression-v3.md, relative-points.md,
+stat-families.md, no-stat-cap.md, points-reset.md, skillpoints-door.md.*
