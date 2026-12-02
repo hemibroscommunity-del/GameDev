@@ -138,6 +138,9 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/derive_body_tops.py', sources: 'public/sprites/player/<pose>-<dir>.png', draw: 'data', loader: 'src/rendering/systems/entityRenderer.js' }),
   fam('player-handles-stale', 'data', 'public/sprites/player/handles.json',
     { tool: 'public/tools/weapon-anchor.html', draw: 'none', note: 'a stale copy: the game reads weapons/handles.json' }),
+  /* v2.3.7081: the bro proof page's way (B), made from today's standing sprite (card ART part 2) */
+  fam('bro-proof-pictures', 'made', 'public/tools/bro-proof/{tidy,smooth}.png',
+    { tool: 'tools/art/bro-proof.py', sources: 'public/sprites/player/stand-south.png', draw: 'none', px: 'frame 256x256', note: 'the tool page /tools/bro-proof/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',
