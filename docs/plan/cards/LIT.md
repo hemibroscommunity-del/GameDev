@@ -24,6 +24,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 15. **6974**: a computer's species piece, stand-ins and weapons (the owner, 2026-12-02: *"let me know when your charger should be working in lit 2d and when the whole lit 2d thing is finished"*; the judges play on computers). **Built** (notes: `docs/plan/census/LIT-15.md`): on a Windows or Mac computer the monkey's and alien's face piece (`?litspecies=0` both halves now), the sword's and bow's stand-in figures (body, torso, the jog's legs) and the bow's draw lit by the figure program's lit form, their shapes beside the body's (`?litdeskkit=0` the off-ramp). Left: a computer's armour and a sword in a metal (both drawn by the shine's program, which has no lit form); the armour's unused full copies (a memory saver).
 
+15b. **6975**: a computer's armour (its own PR, on top of 6974). **Built** (notes: `docs/plan/census/LIT-15.md`, part 15b): the shine's program (`lightfx/sheenBatch.js`) has a lit form on a computer, the light once after the shine; the chest plate, greaves and full set, walking and in the combat and work poses, told their sheet in `gear` or `gearwalk`; a sword in a metal lit with them. `?litdeskarmour=0` the off-ramp. Left: a computer's gathering figures; the armour's unused full copies (a memory saver).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)

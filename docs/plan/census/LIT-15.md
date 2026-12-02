@@ -106,20 +106,59 @@ pieces (LIT 9). Not told, so flat:
   was the `standinlegs` set's own shapes (17 KB more file, about 0.1 MB on
   the chip) for a figure that is the same but its legs.
 
+## Part 15b (v2.3.6975, its own PR): a computer's armour
+
+The third job, landed as its own PR on top of 6974.
+
+- **What was flat**: on a computer every piece of metal (the chest plate, the
+  greaves, the full steel set, and a sword in a metal) is drawn by the
+  shine's own program (`lightfx/sheenBatch.js`), which had no light.
+- **The shine's lit form**: where the figure's lit form draws (`litDeskOn`,
+  decided once before any batcher is made), the shine's batcher is built as
+  the figure's is: two units fewer for pictures (the directory and the
+  shapes bound after them), the frame's entry in its vertex's texture id
+  (`packSheenQuad`'s `id`), the sharp read, the shine's lift, then the light
+  ONCE at the very end (`LIT_DESK_AFTER_BIT`: the shade over the metal's
+  lift). A frame with no entry is drawn exactly as the flat program draws it
+  (the self-test's picture has none). It lights the swing's blade too
+  (told by 6974).
+- **The armour told** (`litDeskTagGear`): a strip by its slot, the art that
+  ships (steel plate, steel greaves, the full steel set, the tee in the
+  combat poses), its pose and facing: `gear` (swing, bowshot, chop, cook,
+  fire, the farmer's) or `gearwalk` (stand, jog, hit, dodge, mine, fish,
+  pickup). Where they are cut: `gearSheets.js _buildSheet` and its worker
+  (the walking layers; a drawn shirt is its own picture, told nothing) and
+  `effectsRenderer.js _gearStripFrame` (the combat and work poses' layers).
+  The shapes were on file (`gear.png`, `gearwalk.png`). `?litdeskarmour=0`
+  the off-ramp (a new row).
+- **Measured** (`mp-litlook desk-armour`, a computer's window, the owner's
+  look in iron plate and greaves): 7 sets, 221 sheets' shapes (991 KB), 77
+  strips told, 76 armour frames packed into the shine's lit form; the bro
+  lit against the same instant unlit: 1,329 pixels changed, 407 lighter on
+  his left, 242 on his right. `desk-armour-off`: nothing told, 1,124
+  changed (the shine's own sun side), 409 left, 394 right. Picture:
+  `docs/shots/lit-desk-armour.webp` (off-ramp left, lit right: the plate's
+  right side in shade). A sword in a metal: its blade is told (6974) and goes to
+  this lit form; not photographed.
+- **MB**: a computer's shapes texture 467 KB -> 991 KB, **+0.50 MB on the
+  chip and +0.50 MB in the page**; two manifests (45 and 66 KB) fetched once
+  behind the loading screen and let go of. A phone: nothing.
+- **ms**: no draw call added; an armour piece's batch reads two more
+  texels' worth of directory and nine of shape a pixel, as the figure's.
+- **The dodges** (`lit-desk-armour`): D1 the light before the shine (§3a);
+  D2 the lit form with all the units, the directory in a picture's slot
+  (§4a); D3 the walking tee told a sheet (§2b); D4 the light on the wrong
+  side (`mp-litlook desk-armour`, by reading).
+- **FLAGS**: the light after the shine (the other option: before it, as the
+  figure's lit form puts it after its chain; the lift would brighten the
+  shade back). The combat poses' armour on the gathering figures (chop,
+  cook, fire, farm) is told too, over a figure still flat (left item 1).
+
 ## Left flat (each a part of its own; hour guesses)
 
-1. **A computer's armour, and a sword in a metal** (LIT-13's item 3): drawn
-   by the shine's own program (`lightfx/sheenBatch.js`), which has no lit
-   form; a told frame drawn there is flat. The armour's shapes are baked
-   (`gear.png`, `gearwalk.png`); the swing's blade is told already (this
-   part). What a next part needs: a lit form of the sheen program as
-   `litDesk.js` made of the sharp one (two units more: the directory and
-   the shapes; a frame's entry riding in its texture id, decoded beside the
-   sheen's own 21 floats a vertex; the light once after the shine), the
-   gear sets in `DESK_SETS`, and the computer's armour strips told where
-   they are made (`effectsRenderer.js _gearStripFrame`'s RGBA path,
-   `entityRenderer.js`'s walking armour). 2 to 3 hours.
-2. **A computer's gathering figures** (found by this part): the
+With both PRs landed (6974 and 6975):
+
+1. **A computer's gathering figures** (found by this part): the
    woodcutter's, the cook's and the farmer's (the set `skills`, its shapes
    on file: `skills.png`) and the fire-lighter's (no set) are cut by their
    own bakes (`_bakeChopStrip`, the cook's and the farmer's
@@ -127,7 +166,10 @@ pieces (LIT 9). Not told, so flat:
    cells against the bakes' crops (the woodcutter's twelve played frames)
    checked, then tagged as this part's kit. About 1 to 2 hours; the
    fire-lighter needs a bake first.
-3. **The armour's unused full copies** for a lit look with drawings (LIT-12's
+2. **The armour's unused full copies** for a lit look with drawings (LIT-12's
    item 4, a memory saver on the phone, not a light). About 1 hour.
+
+If only 6974 lands: also **a computer's armour, and a sword in a metal**
+(part 15b above).
 
 Not checked by this part: the shield on the arm, on a computer.
