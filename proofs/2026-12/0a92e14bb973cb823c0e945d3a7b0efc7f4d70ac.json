@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0a92e14bb973cb823c0e945d3a7b0efc7f4d70ac",
+  "tree": "e0ff463656b95cbba67ef7234faf6916f2cbbb5e",
+  "committedAt": "2026-12-02T13:20:23-08:00",
+  "subject": "Merge pull request #2537 from hemibroscommunity-del/claude/lit-species",
+  "files": 9998,
+  "bytes": 1164940720,
+  "listingSha256": "4fae840e07e01463ba61fd766c57acb27dee24b685ff7ce4cc49462622d9ac96",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
