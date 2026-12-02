@@ -33,8 +33,15 @@ Now **each wood has its own tree**, and it is the same picture in every land:
 - **The land is not in the picture.** The plan is to show it with effects
   drawn in code (snow drifting down, embers rising), for all ten elemental
   zones. That is a later round (below).
-- **The hardwood tree is not an oak.** The commons already has scenery oaks
-  you can't chop.
+- **The hardwood tree is not an oak.** The commons had scenery oaks you
+  couldn't chop. v2.3.7040 (card TRE): it has none now. The owner,
+  2026-12-02: *"The trees close to Brotown can't be cut down and get
+  confusing to replace oak tree props in town with all pine trees"*. Every
+  oak the town's grounds and the commons put down (`placing.js` `nodeTrees`)
+  is a pine you cut, on the oak's own foot: 38 a Wheel (8 in the town, six of
+  them the old grove, and 30 on the commons), the last 38 of the commons'
+  nodes (`bake-wheel-spawns.mjs` `addNodeTrees`). Near BroTown a tree is a
+  pine or an orchard tree, and a pine can be cut.
 
 ## How it works
 

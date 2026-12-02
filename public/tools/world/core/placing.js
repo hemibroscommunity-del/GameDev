@@ -57,7 +57,35 @@ import { gridInfo } from './grid.js';
 import { wheelInfo } from './wheel.js';
 import { objectCatalog } from '../../objects/catalog.js';
 
-export const PLACING = 'v2.3.3540';   /* v2.3.3540: + MOUTH_CLEAR (below) */
+export const PLACING = 'v2.3.7040';   /* v2.3.3540: + MOUTH_CLEAR (below); v2.3.7040: + nodeTrees */
+
+/* ═══ v2.3.7040: NEAR BROTOWN A TREE IS A PINE, AND A PINE CAN BE CUT ═══
+   The owner, 2026-12-02: "The trees close to Brotown can't be cut down and
+   get confusing to replace oak tree props in town with all pine trees".  An
+   oak was scenery; the trees you could cut there were the commons' pines.
+   So every oak the town's grounds (the old grove, the gardens) or the
+   commons' scatter puts down is NOT drawn: its place is returned in
+   `nodeTrees`, and the spawn bake makes each a tier-1 tree node (the pine,
+   /sprites/trees/wood-pine.png), which blocks, is cut, shows its stump and
+   grows back as every node does.  Its foot stays reserved here, so every
+   other thing is placed exactly where it was.  The kind stays in the
+   catalog (`keepNodeTrees: true` draws them as before, for a study).
+   docs/plan/cards/TRE.md. */
+export const NODE_TREE_KIND = 'oak';
+
+/* v2.3.7040: a placing's objects with its node trees put back as the oaks
+   they were -- for the spawn bake's clear-of-objects checks and the dig
+   mask, which keep what they kept clear of before (a node's trunk stands
+   where the oak's did, and nobody digs or grows a vein under it) */
+export function withNodeTrees(placed) {
+  const t = placed && placed.nodeTrees, m = t ? t.x.length : 0;
+  const k = placed ? placed.kinds.indexOf(NODE_TREE_KIND) : -1;
+  if (!m || k < 0) return placed;
+  const grow = (a, Ctor, fill) => { const b = new Ctor(a.length + m); b.set(a); for (let i = 0; i < m; i++) b[a.length + i] = fill(i); return b; };
+  return { ...placed, n: placed.n + m,
+    kind: grow(placed.kind, Uint8Array, () => k), piece: grow(placed.piece, Uint8Array, () => 0), flip: grow(placed.flip, Uint8Array, () => 0),
+    x: grow(placed.x, Float32Array, (i) => t.x[i]), y: grow(placed.y, Float32Array, (i) => t.y[i]) };
+}
 
 /* ═══ v2.3.3540: A DUNGEON'S MOUTH IS NEVER UNDER A PICTURE ═══
    A landmark with a tier is a dungeon's way in (tools/world/
@@ -816,12 +844,27 @@ export function placeObjects(plan, bp, opts = {}) {
   };
 
   const out = { kind: [], piece: [], flip: [], x: [], y: [] };
+  /* v2.3.7040: the town's and the commons' oaks, given to the spawn bake as
+     trees you cut (NODE_TREE_KIND, below) */
+  const nodeTrees = { x: [], y: [] };
   const counts = Object.create(null);
   const put = (id, x, y, piece, flip, r = 30) => {
     const e = byId[id];
     if (!e) return false;
     /* v2.3.3994: ...and no foot in an islet's keep-out, whatever placed it */
     for (const b of isl) if (x >= b.x0 * cellPx && x < b.x1 * cellPx && y >= b.y0 * cellPx && y < b.y1 * cellPx) return false;
+    /* v2.3.7040: an oak on the town's or the commons' ground is not drawn:
+       its place goes to the spawn bake as a pine you can cut, and its foot
+       stays reserved below, so nothing else placed moves an inch */
+    if (id === NODE_TREE_KIND && !opts.keepNodeTrees) {
+      const c = cellOf(x, y);
+      if (c >= 0 && (bp.reg[c] === townR || bp.reg[c] === commonsR)) {
+        nodeTrees.x.push(Math.round(x * 2) / 2);
+        nodeTrees.y.push(Math.round(y * 2) / 2);
+        noteFoot(x, y, r);
+        return true;
+      }
+    }
     out.kind.push(e.k);
     out.piece.push(((piece | 0) % (e.count || 1) + (e.count || 1)) % (e.count || 1));
     out.flip.push(flip ? 1 : 0);
@@ -1152,6 +1195,13 @@ export function placeObjects(plan, bp, opts = {}) {
      instantly know 'this is the center'") */
   const hs = (T && T.hallScale) || 1, hallId = T && T.hallLot && T.hallLot.id;
   if (bk !== 1 || hs !== 1) cat.forEach((e, k) => { if (e.kind === 'building') kindScale[k] = bk * (e.id === hallId ? hs : 1); });
+  /* v2.3.7040: the counts are of what is DRAWN: the oaks that went to the
+     bake are counted as the trees you cut they became */
+  if (nodeTrees.x.length) {
+    counts[NODE_TREE_KIND] = (counts[NODE_TREE_KIND] || 0) - nodeTrees.x.length;
+    if (!counts[NODE_TREE_KIND]) delete counts[NODE_TREE_KIND];
+    counts.nodeTree = nodeTrees.x.length;
+  }
   const res = {
     version: opts.v === 2 ? PLACING_V2 : PLACING, kinds, kindScale, n, worldW, worldH,
     /* v2.3.2982: the buildings standing, of the catalog's (the big-town
@@ -1160,6 +1210,10 @@ export function placeObjects(plan, bp, opts = {}) {
     kind: Uint8Array.from(out.kind), piece: Uint8Array.from(out.piece), flip: Uint8Array.from(out.flip),
     x: Float32Array.from(out.x), y: Float32Array.from(out.y),
     town: placedTown, fences: fences.length, counts, ms: Date.now() - t0,
+    /* v2.3.7040: where the town's and the commons' oaks stood -- each a pine
+       you cut now (bake-wheel-spawns.mjs: the end of the commons' nodes);
+       never drawn, its foot reserved as the oak's was */
+    nodeTrees: { x: Float32Array.from(nodeTrees.x), y: Float32Array.from(nodeTrees.y) },
   };
   return res;
 }

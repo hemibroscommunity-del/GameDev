@@ -38,7 +38,7 @@ import { PLAN, PLAN5, WHEEL_LONG } from '../../public/tools/world/plan.js';
 import { buildBlueprint, C } from '../../public/tools/world/core/layout.js';
 import { wheelInfo, axisDist } from '../../public/tools/world/core/wheel.js';
 import { gridInfo } from '../../public/tools/world/core/grid.js';
-import { placeObjects, footprintOf, MOUTH_CLEAR, islBoxes, doorSpots, mayorSpot } from '../../public/tools/world/core/placing.js';
+import { placeObjects, footprintOf, MOUTH_CLEAR, islBoxes, doorSpots, mayorSpot, withNodeTrees } from '../../public/tools/world/core/placing.js';
 import { objectCatalog } from '../../public/tools/objects/catalog.js';
 import { materialMap, walkBits, composeGround } from '../../public/tools/world/core/ground.js';   /* v2.3.3012: the game's own walk grid; v2.3.3401: and its drawn shore */
 import { PIXEL } from '../../public/tools/style/bible.js';
@@ -200,7 +200,12 @@ export function bakeWheelSpawns(plan = PLAN, rules = SPAWN_RULES, nodeRules = NO
   /* what stands on the land -- placing.js's trees, rocks and props, sized from
      the catalog as the placer sizes them (its positions never depend on which
      pictures exist, and so neither does this), in a 128 px hash */
-  const placed = placeObjects(plan, bp);
+  /* v2.3.7040: the town's and the commons' oaks are trees you cut now
+     (placing.js nodeTrees): every check below still sees an oak's foot and
+     picture where each stands, so nothing baked moves, and the dig mask
+     keeps its trunk closed */
+  const placedRaw = placeObjects(plan, bp);
+  const placed = withNodeTrees(placedRaw);
   const catById = Object.create(null);
   for (const e of objectCatalog()) catById[e.id] = e;
   const HB = 128, hcols = Math.ceil(placed.worldW / HB) + 1;
@@ -387,6 +392,7 @@ export function bakeWheelSpawns(plan = PLAN, rules = SPAWN_RULES, nodeRules = NO
     mouths.push({ x0: mx + MOUTH_CLEAR.left, x1: mx + MOUTH_CLEAR.right, y0: my + MOUTH_CLEAR.top, y1: my + MOUTH_CLEAR.bottom });
   }
   const nodes = bakeWheelNodes({ bp, W, ri, cellG, cxG, cyG, dHaz, dRoad, dist, nearObject, coveredAt, gameX, gameY, spawns: out, safeR, blocked, groundCells, drawnWater, mouths }, nodeRules);
+  addNodeTrees(nodes, placedRaw, nodeRules);
   /* ═══ v2.3.3016: THE DUNGEONS' MOUTHS ═══
      Each land's landmark (layout.js pass 8: the Great Cave, the Foundry
      Dome, the Buried City) is the way into its dungeon (server/src/
@@ -532,6 +538,28 @@ export function drawnWaterOf(plan, bp, mm) {
     const out = composeGround(plan, bp, mm, rect, {}, { scale: K });
     return f.map(([fx, fy]) => out.mat[(fy - rect.y * K) * out.w + (fx - rect.x * K)] === mm.water);
   };
+}
+
+/* ═══ v2.3.7040: THE TOWN'S OAKS, PINES YOU CUT (card TRE) ═══
+   The owner, 2026-12-02: "The trees close to Brotown can't be cut down and
+   get confusing to replace oak tree props in town with all pine trees".
+   Every oak placing.js put on the town's or the commons' ground (the old
+   grove, the gardens, the commons' scatter) is a tree node at the commons'
+   tier now -- the pine, /sprites/trees/wood-pine.png -- standing on the
+   oak's own foot.  They go at the END of the commons' list, so every node
+   that was there keeps its id (wheelzone.js: 'wn-commons-' + its index),
+   and in the placing's order, so a re-bake gives each the same id again.
+   Nothing else is moved for them: the checks above still saw an oak there
+   (withNodeTrees), and the commons' own copper, pines and fishing spots are
+   where they were. */
+export function addNodeTrees(nodes, placed, rules = NODE_RULES) {
+  const t = placed && placed.nodeTrees;
+  if (!t || !t.x.length) return 0;
+  const band = rules.bands.find((b) => b.id === 'commons');
+  const lvl = band ? band.tierLvl : 1;
+  const list = nodes.commons || (nodes.commons = []);
+  for (let i = 0; i < t.x.length; i++) list.push(['t', Math.round(t.x[i]), Math.round(t.y[i]), lvl]);
+  return t.x.length;
 }
 
 export function bakeWheelNodes(ctx, rules = NODE_RULES) {
