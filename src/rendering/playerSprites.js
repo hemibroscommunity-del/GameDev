@@ -22,6 +22,7 @@ import { laterRounds } from './retryLooks.js';   /* v2.3.3882 */
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { upscaleToFrameHeight, bakeDisplayCanvas, DISPLAY_DS, stripDetachedComponents } from './spriteScale.js'; /* v2.3.1108: upscale downscaled-on-disk sheets back to the 256px logical frame; v2.3.1120: downscale the final DISPLAY texture for VRAM; v2.3.1237: bakeDisplayCanvas smooths nearest-upscaled sheets at DISPLAY_DS=1 (jog-shimmer fix) */
 import { sliceCropped } from './gearSheets.js';   /* v2.3.2791: the body sheets are cropped */
+import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
 import { loadWebpOrPng } from './webpImage.js'; /* v2.3.1122: prefer lossless WebP, fall back to PNG */
 import { recolorToolKeyCanvas, recordFishRodMask, TOOL_SPECS } from './toolRecolor.js'; /* v2.3.2761: the fishing rod's pine */
 import { jogPace, legSyncOn, jogStridePx, LEG_WALK_SPEED } from '../game/legSync.js';   /* v2.3.4077: the legs keep pace with the feet */
@@ -275,7 +276,7 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
        the body.  `orig` is the whole frame, so every Sprite lands where it did;
        the readers that cut or copy body pixels by position go through
        subTexture / drawGearFrame (entityRenderer, TRAPS §106). */
-    const out = sliceCropped(small, fw, fh, frames);
+    const out = litDeskTag(sliceCropped(small, fw, fh, frames), 'body', pose + '-' + dir);   /* v2.3.6965: its look sheet's shape, on a computer */
     const source = out[0].source;
     source.scaleMode = 'linear';
     source.autoGenerateMipmaps = true;
