@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "aeac0c5253cfedddcf326ec3b6082ee78761ee3f",
+  "tree": "06200efbfc49ae2b4ed8c16c3cf81bd0f4fb906a",
+  "committedAt": "2026-12-02T07:39:13-08:00",
+  "subject": "Merge pull request #2518 from hemibroscommunity-del/claude/og-folkwork",
+  "files": 9907,
+  "bytes": 1157672573,
+  "listingSha256": "7a95cf965359bf7639237bd1169e76d99f1da77350ad14bacab6395fa189bf2e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
