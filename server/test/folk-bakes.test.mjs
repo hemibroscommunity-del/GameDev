@@ -11,7 +11,8 @@
  *   1. folkDayPoses: standing and walking in all eight facings, each job
  *      facing south, each once;
  *   2. folkBakeJobs: every townsperson with a day, as a quest giver and as
- *      not; the blacksmith's hammer is in it;
+ *      not; Old Man Reel's cast is in it (v2.3.6955: the blacksmith's
+ *      hammer was, till he stood at his forge);
  *   3. every pose the day itself can put him in (folkAt, walked round the
  *      whole loop) is in his jobs -- so nothing of a day is first met on the
  *      street;
@@ -60,8 +61,13 @@ const jobs = folkBakeJobs();
   const names = new Set(jobs.map((j) => j.name));
   check('2. every townsperson with a day is in the jobs', Object.keys(FOLK_DAYS).every((n) => names.has(n)) && names.size === Object.keys(FOLK_DAYS).length, [...names].length);
   const of = (n) => jobs.filter((j) => j.name === n).map((j) => j.pose + '|' + j.facing);
-  const bs = of('Blacksmith Bro');
-  check('2b. the blacksmith: his hammer (the mining swing, south) and the jog every way', bs.includes('mine|south') && bs.filter((k) => k.startsWith('jog|')).length === 8, bs);
+  /* v2.3.6955 (card OG): the blacksmith stands at his forge now (his swing
+     struck the air: game/folkWorkPlaces.js), so no swing is baked for him --
+     Old Man Reel's cast is the job checked, and the jog every way */
+  const bs = of('Blacksmith Bro'), reel = of('Old Man Reel');
+  check('2b. Old Man Reel: his cast (south) and the jog every way; the blacksmith no swing (he stands at his forge), still walked every way',
+    reel.includes('fish|south') && reel.filter((k) => k.startsWith('jog|')).length === 8
+      && !bs.includes('mine|south') && bs.filter((k) => k.startsWith('jog|')).length === 8, { bs, reel });
   check('2c. no job twice for one townsperson', new Set(jobs.map((j) => j.name + '|' + j.pose + '|' + j.facing)).size === jobs.length);
 }
 /* 3: walk each day round its whole loop on the clock, as a giver and as not: the pose and facing it puts him in */

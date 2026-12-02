@@ -226,7 +226,7 @@ export const SYSTEMS = Object.freeze({
   },
   townsfolk: {
     what: 'the townspeople: their days, walks, talk and reactions',
-    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor')],
+    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor|folkWorkPlaces')],
     words: ['townsfolk', 'npc', 'mayor', 'folk'],
     traps: [],
     doors: [],

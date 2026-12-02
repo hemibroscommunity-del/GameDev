@@ -538,6 +538,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.6949 (card OG part 29): the owner's arrow on the band's fold chip, one file (CLOSE is it turned by CSS; `?foldarrow=0` the words) */
   fam('ui-foldarrow', 'made', 'public/ui/dashboard/fold-arrow.png',
     { tool: 'tools/art/cut-foldarrow.mjs', sources: 'docs/design/owner-2026-12-02-controller-tray/arrow-up.png', draw: 'dom', loader: 'src/ui/mobile/dash/foldArrowSwitch.js' }),
+  /* v2.3.6954 (card OG part 34): the owner's plus (folded) and minus (open) in the arrow's place, two files (`?plusminus=0` the arrow) */
+  fam('ui-foldplusminus', 'made', 'public/ui/dashboard/fold-{plus,minus}.png',
+    { tool: 'tools/art/cut-plusminus.mjs', sources: 'docs/design/owner-2026-12-02-plusminus/plus-minus-transparent.png', draw: 'dom', loader: 'src/ui/mobile/dash/foldArrowSwitch.js' }),
   /* v2.3.6787: the character HUD's pieces (card UI3 PR 8), from the owner's sheet of 2026-11-26 */
   fam('ui-hud', 'made', 'public/ui/hud/*.png',
     { tool: 'tools/art/cut-hud.mjs', sources: 'assets/icons-source/owner-2026-11-26-hud/sheet.png', draw: 'dom', loader: 'src/game/hudArt.js' }),

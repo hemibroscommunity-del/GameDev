@@ -4072,6 +4072,59 @@ console.log("the buildings' doors (v2.3.3032)");
     && /export function warpToFarm\(S\) \{[\s\S]{0,200}?rememberFarmTrip\(S\);/.test(readSrc('../../src/game/farmTrip.js')) && /warpToFarm\(/.test(townSrc), {});
 }
 
+/* ── v2.3.6955: A TOWNSPERSON WORKS ONLY AT THE THING HIS WORK NEEDS (card OG) ──
+   The owner, 2026-12-02: "the tasks NPCs currently do don't match. Fishing
+   in the ground. Hammering an anvil in thin air."  Every work stop of every
+   day (src/game/townsfolkWalk.js FOLK_DAYS) is asked of the LIVE Wheel (the
+   long one, plan.js PLAN5: its water, its placed objects with a picture, its
+   ground) whether what its pose needs is drawn where the tool lands
+   (src/game/folkWorkPlaces.js): the fisher's line in water, a swing on a
+   rock, a pan over a fire, an axe on a stump, the farmer on soil.  A stop
+   that has it not plays no such pose.  Break proof: put Old Man Reel's cast
+   back at his spot ([0, 0, 10000, 'fish']), or Chef Blaze's 'cook' back. */
+console.log('the townsfolk work at what their work needs (v2.3.6955)');
+{
+  const { PLAN5 } = await import('../../public/tools/world/plan.js');
+  const { placeObjects, doorSpots, objectFootprints, mayorSpot } = await import('../../public/tools/world/core/placing.js');
+  const { WHEEL_TOWNSFOLK } = await import('../../src/data/wheelBuildingDoors.js');
+  const { FOLK_DAYS, FOLK_WORK_POSES } = await import('../../src/game/townsfolkWalk.js');
+  const { FOLK_WORK_NEEDS, FOLK_WORK_FREE, folkWorkMisfit } = await import('../../src/game/folkWorkPlaces.js');
+  const { FISH_SEAT_DX } = await import('../../src/data/constants.js');
+  const fs = await import('node:fs');
+  const man = JSON.parse(fs.readFileSync(new URL('../../public/world/objects/manifest.json', import.meta.url), 'utf8'));
+  const P5 = PLAN5, WPA = P5.worldPxPerArtPx;
+  const bp5 = buildBlueprint(P5), placed = placeObjects(P5, bp5);
+  placed.present = objectFootprints(placed, man).present;
+  const byDoor = Object.fromEntries(doorSpots(P5, bp5, placed).map((d) => [d.id, d]));
+  const mm5 = materialMap(P5, bp5);
+  const cg = WPA * bp5.scale;
+  const ci = (x, y) => Math.floor(y / cg) * bp5.w + Math.floor(x / cg);
+  const wet = (c) => c === C.water || c === C.river || c === C.ocean;
+  const world = {
+    isWater: (x, y) => wet(bp5.cls[ci(x, y)]),
+    objectsNear: (x, y, r) => { const o = []; for (let k = 0; k < placed.n; k++) if (placed.present[placed.kind[k]] && Math.hypot(placed.x[k] - x, placed.y[k] - y) < r) o.push(placed.kinds[placed.kind[k]]); return o; },
+    groundAt: (x, y) => mm5.ids[mm5.mat[ci(x, y)]],
+  };
+  const ms5 = mayorSpot(P5, bp5);
+  const all = [{ name: 'Mayor Bro', x: ms5.x, y: ms5.y }, ...WHEEL_TOWNSFOLK.map((f) => ({ name: f.name, x: byDoor[f.door].x + f.dx, y: byDoor[f.door].y + f.dy }))];
+  const misfits = [], worked = [];
+  for (const q of all) for (const st of (FOLK_DAYS[q.name] ? FOLK_DAYS[q.name].stops : [])) {
+    if (!st[3]) continue;
+    worked.push(`${q.name}:${st[3]}`);
+    const why = folkWorkMisfit(st[3], q.x + st[0], q.y + st[1], world);
+    if (why) misfits.push([q.name, st[3], st[0], st[1], why]);
+  }
+  ok(`every work stop has what its pose needs drawn where the tool lands, on the live Wheel (${worked.length} stops): no line in the ground, no swing or pan or axe at nothing`,
+    misfits.length === 0 && worked.length > 0, misfits);
+  ok('...every work pose either names what it needs (folkWorkPlaces.js) or is one that needs nothing beside him (the pickup), and the fisher\'s line falls where the player\'s does (FISH_SEAT_DX)',
+    FOLK_WORK_POSES.every((p) => !!FOLK_WORK_NEEDS[p] !== FOLK_WORK_FREE.includes(p)) && FOLK_WORK_NEEDS.fish.water.some(([dx]) => dx === -FISH_SEAT_DX),
+    FOLK_WORK_POSES.filter((p) => !!FOLK_WORK_NEEDS[p] === FOLK_WORK_FREE.includes(p)));
+  /* the rule bites: the cast at his old spot, and the cook at Chef Blaze's */
+  const reel = all.find((q) => q.name === 'Old Man Reel'), chef = all.find((q) => q.name === 'Chef Blaze');
+  ok('...and it bites: Old Man Reel casting at his own spot (224 px from the river) and Chef Blaze cooking at his (no fire drawn) are both refused',
+    !!folkWorkMisfit('fish', reel.x, reel.y, world) && !!folkWorkMisfit('cook', chef.x, chef.y, world) && !folkWorkMisfit('pickup', chef.x, chef.y, world), {});
+}
+
 /* ── v2.3.3062: the gate signposts (src/data/wheelSignposts.js) ──
    The owner's "Continue building recommended": Brotown's four signposts (their
    boards blank) say the lands their roads lead to.  The table against the

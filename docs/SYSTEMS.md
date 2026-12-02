@@ -240,7 +240,7 @@ Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 The townspeople: their days, walks, talk and reactions.
 
 - **Files**: `src/rendering/tables/`: townsfolk
-- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor
+- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#townsfolk)
 - **Words**: `townsfolk`, `npc`, `mayor`, `folk`
