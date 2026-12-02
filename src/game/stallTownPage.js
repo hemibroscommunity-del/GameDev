@@ -1,0 +1,31 @@
+/* ═══ v2.3.7060: THE STALL TOWN ON THE PAGE (`?stalltown`; card STL) ═══
+ *
+ * The page's side of the stall town's rule (game/stallTown.js, pure): whether
+ * this page is the preview, and where a townsperson stands in it, so the big
+ * files gain calls and no logic (finish.md part 5, rule 5): BroTown.jsx
+ * _spawnWheelNpcs asks stallMayorAt and folkSpotAt; townsfolkDay.js's
+ * folkWalkWanted is false here (they stand still at their stalls).
+ */
+import { swHas } from './switches.js';
+import { stallSpots, STALL_MAYOR_NAME } from './stallTown.js';
+
+const ON = (() => { try { return swHas('stalltown'); } catch (e) { return false; } })();
+
+/** This page is the stall town (`?stalltown`, read once). */
+export function stallTownOn() { return ON; }
+
+/** Mayor Bro's spot: in the stall town the square's middle's own place for
+ *  him (`mid`, the ground worker's `objects.mayor` there), else `mid` as it
+ *  is (the live town's: beside the Town Hall's steps). */
+export function stallMayorAt(mid, on = ON) {
+  return on && mid ? stallSpots(mid).get(STALL_MAYOR_NAME) || mid : mid;
+}
+
+/** Where a WHEEL_TOWNSFOLK row `f` stands: in the stall town his stall
+ *  (from the square's middle `mid`), else his door's foot (`doors`, the
+ *  town's door list) plus his offset; null with neither (no door: skipped). */
+export function folkSpotAt(f, doors, mid, on = ON) {
+  if (on) return (mid && stallSpots(mid).get(f.name)) || null;
+  const door = (doors || []).filter((d) => d.id === f.door)[0];
+  return door ? { x: door.x + f.dx, y: door.y + f.dy } : null;
+}
