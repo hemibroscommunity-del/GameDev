@@ -343,6 +343,7 @@ const FORMS = {
   'threatblock': '0',
   'thumbarc': '0',
   'tod': '*',
+  'toolface': '0',
   'toolsolid': '0|off|false',
   'topbar': '1',
   'topgear': '0',
