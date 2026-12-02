@@ -20,8 +20,9 @@
  * show tree cut icon above tree as if you have axe but just make message pop
  * up saying you need the axe if you try."  So a seen pine also carries its
  * label (the axe's badge, nodeLabels.js, as for a player with the axe), and a
- * TAP on it is taken: it floats NEED_AXE_WORD over the pine and sends nothing
- * to the worker (BroTown.jsx _tapHarvestAtCss).
+ * TAP on it is taken: tryWithoutTool floats "You need the axe"
+ * (src/data/say/seenPines.js) over the pine and nothing is sent to the
+ * worker (BroTown.jsx _tapHarvestAtCss).
  * Every other land's resources keep v2.3.1680's rule whole.
  *
  * WHICH NODES.  The worker names a world node `wn-<area>-<k>`
@@ -34,10 +35,6 @@
  *
  * No imports, so node can test it (tools/guards/node-seen.test.mjs).
  */
-
-/** The word a try at a seen pine with no axe floats over it (the owner's
- *  "you need the axe"; no tap named, so a computer reads the same). */
-export const NEED_AXE_WORD = 'You need the axe';
 
 /** The world's area whose trees everyone sees. */
 export const SEEN_AREA = 'commons';
@@ -53,4 +50,22 @@ export function seenByAll(node) {
 export function nodeSeen(node, hasTool, on = true) {
   if (hasTool) return true;
   return on !== false && seenByAll(node);
+}
+
+/** v2.3.7041: a TRY at a node (a tap on it in reach) by a player.  Taken --
+ *  true, start nothing, send nothing -- when it is a pine everyone sees and
+ *  `hasTool` is false: the word floats over it, once a second a pine
+ *  (`deps.float`, game/tooFar.js tooFarWord, with `deps.text` its word; placed
+ *  by `deps.place` tooFarPlace over `deps.box` nodeWorldBox).  Anything else,
+ *  false: the try goes on as before (a campfire, a node with its tool). */
+export function tryWithoutTool(S, node, hasTool, now, deps) {
+  if (hasTool || !seenByAll(node) || !deps) return false;
+  try {
+    const at = deps.place(deps.box ? deps.box(S, node) : null, node);
+    if (deps.float(S, 'tool:' + node.id, at.x, at.y, now, { push: deps.push, word: deps.text })
+      && typeof window !== 'undefined' && window.__btProbe) {
+      window.__btNeedTool = { kind: node.nodeType, id: node.id, at: now };   /* QA: mp-townpines */
+    }
+  } catch (e) { /* the word's own trouble: the try is still taken */ }
+  return true;
 }

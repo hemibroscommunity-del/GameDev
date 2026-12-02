@@ -633,7 +633,7 @@ import { burningAt } from '@/rendering/buildingFire.js'; /* v2.3.3748: ...where 
 import { playerGroundDy, preloadTraits } from '@/rendering/systems/entityRenderer.js'; /* v2.3.2748: how far below your position your boots are; v2.3.3689: + the head pieces' preload, again for the server's look */
 import { deskWords, onComputer } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too far away" over a resource out of reach */
-import { NEED_AXE_WORD } from '@/game/nodeSeen.js';   /* v2.3.7041: a tap on a town pine with no axe (card TRE part 2) */
+import { tryWithoutTool } from '@/game/nodeSeen.js'; import { say } from '@/game/say.js'; import { SAY as SEEN_SAY } from '@/data/say/seenPines.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
@@ -9718,21 +9718,14 @@ export var BroTown = function BroTown(_ref0) {
     /* Already harvesting: leave it alone -- you are doing the thing the tap
        would start.  Still consumed, so the caller does not fall through to
        clearing the lock or opening chat under the finger. */
-    if (_S._extraction) return true;
-    /* ═══ v2.3.7041: A PINE YOU HAVE NO AXE FOR SAYS SO ═══
+    /* ═══ v2.3.7041: ...AND A PINE YOU HAVE NO AXE FOR SAYS SO ═══
        The owner, about 14:05 UTC 2026-12-02: "just make message pop up saying
        you need the axe if you try".  The town's and the commons' pines are
        drawn for everyone (game/nodeSeen.js); a tap on one in reach with no
        axe floats the word over it (tooFarWord's way, once a second) and is
        taken -- nothing is sent to the worker, which would refuse it. */
-    if (_tapNodeBest.nodeType && !hasGatherTool(_S.rpg, _tapNodeBest.nodeType)) {
-      var _np = tooFarPlace(nodeWorldBox(_S, _tapNodeBest), _tapNodeBest);
-      if (tooFarWord(_S, 'tool:' + _tapNodeBest.id, _np.x, _np.y, Date.now(), { push: pushDmgPopup, word: NEED_AXE_WORD })
-        && typeof window !== 'undefined' && window.__btProbe) {
-        window.__btNeedTool = { kind: _tapNodeBest.nodeType, id: _tapNodeBest.id, at: Date.now() };
-      }
-      return true;
-    }
+    if (_S._extraction || tryWithoutTool(_S, _tapNodeBest, hasGatherTool(_S.rpg, _tapNodeBest.nodeType), Date.now(),
+      { float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say(SEEN_SAY, 'seenPines.needAxe') })) return true;
     try {
       var _tn = _tapNodeBest;
       if (_tn.nodeType === 'fishSpot') _startExtraction(_tn, 'fishing');

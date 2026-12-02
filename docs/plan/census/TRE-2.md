@@ -19,9 +19,12 @@ The gatekeeper's, one line with #2508.
   should still show tree cut icon above tree as if you have axe but just make
   message pop up saying you need the axe if you try."* So the label
   (`nodeLabels.js`, untouched) shows over a seen pine, and `_tapHarvestAtCss`
-  asks the tool before any start: with none it floats `NEED_AXE_WORD` ("You
-  need the axe", `nodeSeen.js`) through `tooFarWord` (a `deps.word` added,
-  `tooFar.js`) and takes the tap; nothing is sent. Probe `__btNeedTool`.
+  asks `nodeSeen.js` `tryWithoutTool` before any start: a seen pine with no
+  axe floats "You need the axe" (`src/data/say/seenPines.js`) through
+  `tooFarWord` (a `deps.word` added, `tooFar.js`) and takes the tap; nothing
+  is sent. A campfire or a node with its tool goes on as before. Probe
+  `__btNeedTool`. Folded into the existing `_S._extraction` line, so
+  BroTown's statement lines (four-lines) do not move.
 - Unchanged, still the tool's rule: the Attack button's nearest node
   (6090-6270, left to OG part 32: its try is NOT built here), the minimap,
   the World map's faint glyph, a quest's road.
@@ -50,8 +53,9 @@ The gatekeeper's, one line with #2508.
 - `mp-townpines`: a no-axe case first (a character from the worker's
   defaults): the town pine drawn with the axe's badge, no minimap mark, the
   walk stops at its trunk, a tap floats "You need the axe" and starts nothing.
-  Then the old axe case. Two runs (the first before the owner's change of
-  rows): 17 of 17 each; the second 142 s. Pictures `townpines-noaxe.png`,
+  Then the old axe case. Three runs (the first before the owner's change of
+  rows, the third after the tap's step moved into nodeSeen.js): 17 of 17
+  each; the last 199 s. Pictures `townpines-noaxe.png`,
   `townpines-needaxe.png`.
 - `tools/qa/qa-node-collision.mjs` holds all three tools and its own `qa` id:
   untouched.

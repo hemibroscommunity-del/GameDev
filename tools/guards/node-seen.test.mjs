@@ -15,30 +15,35 @@
  *   4. nodeShown for a bag: a fresh bag sees the commons' pines and no other
  *      resource; an axe sees every tree; and hasGatherTool (a target, a cut,
  *      a mark) still says no to a commons pine without the axe;
- *   5. the wiring, read from the source: the renderer draws nodeShown's, the
- *      walk is stopped by nodeShown's, a tap takes what is drawn and, with no
- *      tool, floats "You need the axe" and starts nothing (the owner, about
- *      14:05 UTC: "just make message pop up saying you need the axe if you
- *      try"), the Attack button's node, the minimap and a quest's road still
- *      ask the tool, the label is left to show (the owner: "still show tree
- *      cut icon above tree as if you have axe"), the switch is `seenpines`,
- *      and the page keeps the worker's id on its node.
+ *   5. a try (a tap in reach): a seen pine with no axe is taken and floats
+ *      the owner's word (about 14:05 UTC: "just make message pop up saying
+ *      you need the axe if you try"); with the axe, a campfire, another
+ *      land's tree or a rock, not taken and no word;
+ *   6. the wiring, read by system: the renderer draws nodeShown's, the walk
+ *      is stopped by nodeShown's, a tap takes what is drawn and asks
+ *      tryWithoutTool before any start, the Attack button's node, the
+ *      minimap and a quest's road still ask the tool, the label is left to
+ *      show (the owner: "still show tree cut icon above tree as if you have
+ *      axe"), the switch is `seenpines`, the page keeps the worker's id;
+ *   7. `?seenpines=0` thrown: a pine hidden from a bag with no axe again.
  *
  * BREAK PROOF, each tried by hand, 2026-12-02:
- *   a. seenByAll true for any tree                -> FAIL 1c, 2b, 3b, 4a, 4b
- *   b. nodeSeen ignores `on`                      -> FAIL 2c
- *   c. the renderer's filter back to hasGatherTool -> FAIL 5a
- *   d. the walk's ellipse back to hasGatherTool    -> FAIL 5b
- *   e. the tap scan back to hasGatherTool          -> FAIL 5c
- *   f. the word's early return taken out           -> FAIL 5c
- *   g. the label hidden without the tool           -> FAIL 5d
+ *   a. seenByAll true for any tree                -> FAIL 1c, 2b, 3b, 4a, 4b, 5b
+ *   b. nodeSeen ignores `on`                      -> FAIL 2c, 7a
+ *   c. the renderer's filter back to hasGatherTool -> FAIL 6a
+ *   d. the walk's ellipse back to hasGatherTool    -> FAIL 6b
+ *   e. the tap scan back to hasGatherTool          -> FAIL 6c
+ *   f. tryWithoutTool ignores hasTool              -> FAIL 5b
+ *   g. the label hidden without the tool           -> FAIL 6d
  *
  * Run from the repository's root: node tools/guards/node-seen.test.mjs
  */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seenByAll, nodeSeen, SEEN_AREA, NEED_AXE_WORD } from '../../src/game/nodeSeen.js';
+import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool } from '../../src/game/nodeSeen.js';
+import { SAY as SEEN_SAY } from '../../src/data/say/seenPines.js';
+import { readSystem } from './lib/filesOf.mjs';
 import { nodeShown, hasGatherTool } from '../../src/data/lifeSkills.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -94,27 +99,54 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
   check('4d: the cut is still the tool\'s: no axe, no target', !hasGatherTool(fresh, 'tree') && hasGatherTool(axe, 'tree'));
 }
 
-/* ── 5: the wiring ── */
+/* ── 5: a try (a tap in reach) ── */
 {
-  const fx = read('src/rendering/systems/effectsRenderer.js');
-  check('5a: the renderer draws nodeShown\'s, not the tool\'s', /const nodes = _allNodes\.filter\(\(n\) => nodeShown\(_rpg, n\) && \(!_near \|\| _near\(n\)\)\);/.test(fx) && !/hasGatherTool\(/.test(fx));
-  const bt = read('src/ui/BroTown.jsx');
-  const ell = (bt.match(/function nodeBlockEllipse\(S, n\) \{[\s\S]*?\n\}/) || [''])[0];
-  check('5b: what is drawn stops the walk (nodeBlockEllipse reads nodeShown)', /if \(!nodeShown\(S && S\.rpg, n\)\) return null;/.test(ell) && !/hasGatherTool\(/.test(ell), ell.slice(0, 200));
-  const tap = (bt.match(/var _tapHarvestAtCss = useCallback\(function \(cssX, cssY\) \{[\s\S]*?\n  \}, \[\]\);/) || [''])[0];
-  const word = tap.indexOf('word: NEED_AXE_WORD'), start = tap.indexOf('_startExtraction(');
-  check('5c: a tap takes what is drawn; with no tool it floats the word and returns before any start; the Attack button\'s node still asks the tool',
-    /if \(n !== _S\._campfire && n\.nodeType && !nodeShown\(_S\.rpg, n\)\) return;/.test(bt)
-    && /if \(_tapNodeBest\.nodeType && !hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\)\) \{/.test(tap)
-    && word > 0 && start > word && /window\.__btNeedTool = [^\n]*\n\s*\}\n\s*return true;\n\s*\}/.test(tap)
-    && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(bt), { word, start });
-  check('5c2: the word is the owner\'s', NEED_AXE_WORD === 'You need the axe');
-  const nl = read('src/rendering/nodeLabels.js');
-  check('5d: the label is not held to the tool (the badge shows over a seen pine)', !/hasGatherTool\(/.test(nl));
-  check('5e: the minimap and a quest\'s road still ask the tool', /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(read('src/rendering/systems/wheelMinimap.js')) && /!hasGatherTool\(rpg, want\)/.test(read('src/game/questRoute.js')));
-  check('5f: the switch is `seenpines`, read once', /const SEEN_PINES_ON = \(\(\) => \{ try \{ return !sw\('seenpines'\); \}/.test(read('src/data/lifeSkills.js')));
-  const ws = read('src/networking/wsClient.js'), ns = read('src/networking/nodeSync.js');
-  check('5g: the page keeps the worker\'s id on its node (every applier)', (ws.match(/local\.id = n\.id;/g) || []).length >= 2 && /local\.id = n\.id;/.test(ns));
+  const words = [];
+  const deps = { float: (S, key, x, y, now, d) => { words.push({ key, text: d.word, push: typeof d.push }); return true; },
+    place: (box, n) => ({ x: n.x, y: n.y - 40 }), box: () => null, push: () => {}, text: SEEN_SAY['seenPines.needAxe'] };
+  const S = {};
+  check('5a: a seen pine tried with no axe is taken, and its word floats (the owner\'s)', tryWithoutTool(S, tree('wn-commons-7'), false, 1, deps) === true
+    && words.length === 1 && words[0].key === 'tool:wn-commons-7' && words[0].text === 'You need the axe', words);
+  check('5b: with the axe, a campfire, another land\'s tree, a rock: not taken, no word', tryWithoutTool(S, tree('wn-commons-7'), true, 2, deps) === false
+    && tryWithoutTool(S, { nodeType: 'campfire', x: 0, y: 0 }, false, 3, deps) === false
+    && tryWithoutTool(S, tree('wn-frost-1'), false, 4, deps) === false
+    && tryWithoutTool(S, { id: 'wn-commons-2', nodeType: 'oreVein' }, false, 5, deps) === false && words.length === 1, words);
+  const bad = { ...deps, place: () => { throw new Error('x'); } };
+  check('5c: the word\'s own trouble still takes the try', tryWithoutTool(S, tree('wn-commons-7'), false, 6, bad) === true);
+}
+
+/* ── 6: the wiring, read by system ── */
+{
+  const UI = [...readSystem('ui').values()].join('\n');
+  const RENDER = [...readSystem('render').values()].join('\n');
+  check('6a: the renderer draws nodeShown\'s', /const nodes = _allNodes\.filter\(\(n\) => nodeShown\(_rpg, n\) && \(!_near \|\| _near\(n\)\)\);/.test(RENDER));
+  const ell = (UI.match(/function nodeBlockEllipse\(S, n\) \{[\s\S]*?\n\}/) || [''])[0];
+  check('6b: what is drawn stops the walk (nodeBlockEllipse reads nodeShown)', /if \(!nodeShown\(S && S\.rpg, n\)\) return null;/.test(ell) && !/hasGatherTool\(/.test(ell), ell.slice(0, 200));
+  const tap = (UI.match(/var _tapHarvestAtCss = useCallback\(function \(cssX, cssY\) \{[\s\S]*?\n  \}, \[\]\);/) || [''])[0];
+  const tried = tap.indexOf('tryWithoutTool('), start = tap.indexOf('_startExtraction(');
+  check('6c: a tap takes what is drawn; a try without the tool returns before any start; the Attack button\'s node still asks the tool',
+    /if \(n !== _S\._campfire && n\.nodeType && !nodeShown\(_S\.rpg, n\)\) return;/.test(UI)
+    && /if \(_S\._extraction \|\| tryWithoutTool\(_S, _tapNodeBest, hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\), Date\.now\(\),\s*\{ float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say\(SEEN_SAY, 'seenPines\.needAxe'\) \}\)\) return true;/.test(tap)
+    && tried > 0 && start > tried
+    && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(UI), { tried, start });
+  const nl = readSystem('render');
+  const labels = [...nl.entries()].filter(([f]) => /nodeLabels\.js$/.test(f)).map(([, t]) => t).join('');
+  check('6d: the label is not held to the tool (the badge shows over a seen pine)', labels.length > 0 && !/hasGatherTool\(/.test(labels));
+  check('6e: the minimap and a quest\'s road still ask the tool', /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(RENDER) && /!hasGatherTool\(rpg, want\)/.test([...readSystem('quests').values()].join('\n')));
+  check('6f: the switch is `seenpines`, read once', /const SEEN_PINES_ON = \(\(\) => \{ try \{ return !sw\('seenpines'\); \}/.test([...readSystem('data').values()].join('\n')));
+  const WIRE = [...readSystem('wire').values()].join('\n');
+  check('6g: the page keeps the worker\'s id on its node (every applier)', (WIRE.match(/local\.id = n\.id;/g) || []).length >= 3);
+}
+
+/* ── 7: ?seenpines=0, thrown: the old rule ── */
+{
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { value: { search: '?seenpines=0' }, configurable: true, writable: true });
+  const L = await import('../../src/data/lifeSkills.js?seenpines-thrown');
+  if (was) Object.defineProperty(globalThis, 'location', was); else delete globalThis.location;
+  check('7a: ?seenpines=0: a commons pine is hidden from a bag with no axe again', !L.nodeShown({ inventory: {} }, tree('wn-commons-40')));
+  check('7b: ...and drawn for the axe, as every tree', L.nodeShown({ inventory: { woodcutting_axe: 1 } }, tree('wn-commons-40')));
+  check('7c: unthrown, this suite\'s own copy still sees it', nodeShown({ inventory: {} }, tree('wn-commons-40')));
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall ok');
