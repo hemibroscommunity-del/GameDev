@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9eed0cb07492726624fb0b5ba90e8418f72beb0e",
+  "tree": "136e8b27c49563f0137ccd77e3592adc370d42e5",
+  "committedAt": "2026-12-01T20:35:33-08:00",
+  "subject": "Merge pull request #2485 from hemibroscommunity-del/claude/og-ranklabels",
+  "files": 9690,
+  "bytes": 1142679278,
+  "listingSha256": "141ef974022b54f6379eef84989d5fc156ff532915ab5081bff877a84fe8269d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
