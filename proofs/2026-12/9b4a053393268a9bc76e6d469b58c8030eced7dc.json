@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9b4a053393268a9bc76e6d469b58c8030eced7dc",
+  "tree": "17824506753f5382edbd5957eb879498fb5b2f8b",
+  "committedAt": "2026-12-01T19:38:18-08:00",
+  "subject": "Merge pull request #2483 from hemibroscommunity-del/claude/og-nameplate2",
+  "files": 9684,
+  "bytes": 1139111438,
+  "listingSha256": "a964d075665aee33dd332a705ec9b37f5a9eb585419f87a82a7c2ad5b114c3da",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
