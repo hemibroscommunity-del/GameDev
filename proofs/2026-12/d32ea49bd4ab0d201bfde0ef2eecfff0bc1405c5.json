@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d32ea49bd4ab0d201bfde0ef2eecfff0bc1405c5",
+  "tree": "ee729bb7b78bcc4acea28cfd5c1ff311e39b8c86",
+  "committedAt": "2026-12-02T04:19:34-08:00",
+  "subject": "Merge pull request #2504 from hemibroscommunity-del/claude/lit-ground",
+  "files": 9871,
+  "bytes": 1150985914,
+  "listingSha256": "8ad7bc69a11303cc0a8323837a045be076d8929d341260c9b6b42b99bb4ce5ab",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
