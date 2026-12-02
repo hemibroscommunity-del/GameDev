@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "5b648998422ccb5af9e843a536d881bbeaa52d1a",
+  "tree": "98c5bbeac73bf7a1ac8122d88f5434e257ebe91b",
+  "committedAt": "2026-12-02T14:55:58-08:00",
+  "subject": "Merge pull request #2546 from hemibroscommunity-del/claude/lit-floors",
+  "files": 10031,
+  "bytes": 1167730837,
+  "listingSha256": "f0efc4fb80b160d366d1b00b29ea4806fb83fa528ff1cb070fc5c76193b26183",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
