@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "7b2b884cb99a5a7b25892fed419e4c8f6b33cec3",
+  "tree": "f8300646d43585a01172e9d89e151e4a74a101f8",
+  "committedAt": "2026-12-01T22:57:06-08:00",
+  "subject": "Merge pull request #2487 from hemibroscommunity-del/claude/frm-design",
+  "files": 9748,
+  "bytes": 1143298747,
+  "listingSha256": "0879ca2b8c9de0aadca2fd7daac759cfd081c669cc4fee3a9feee422aad724d0",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
