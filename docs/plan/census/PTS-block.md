@@ -74,7 +74,7 @@ place. Ways out (the orchestrator's, with the owner):
 
 ## Checks (on this branch)
 
-- `server/test/block-by-hit.test.mjs`: 36 checks; 8 planted faults each red
+- `server/test/block-by-hit.test.mjs`: 38 checks; 8 planted faults each red
   (BASE 12, FLOOR 1, MAX_BAR_SHARE 1, the stored tierMult read, the rail left
   out, the duel priced by the claim, the switch inverted, the page's
   SHIELD_EXP 0.6).

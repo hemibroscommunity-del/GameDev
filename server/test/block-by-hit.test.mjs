@@ -108,7 +108,7 @@ const ref = (ps) => room._blockRefHit(ps);
   B.shield = { gearBase: 'diamond', name: 'x' };
   check('1. ...whatever shield is worn', blow(50).cost === BLOCK_STAMINA_COST);
   B.shield = null;
-  check('1. ...and the price is Bulwark\'s, as before (1 on prog3)', room._blockCost(B, 999) === Math.max(1, Math.round(BLOCK_STAMINA_COST * room._blockStaminaMult(B))));
+  check('1. ...and the price is Bulwark\'s, as before (1 on prog3)', room._blockHitCost(B, 999) === Math.max(1, Math.round(BLOCK_STAMINA_COST * room._blockStaminaMult(B))));
   room._liveFlags = {};
 }
 
@@ -216,7 +216,7 @@ const ref = (ps) => room._blockRefHit(ps);
     !!weak.hit && weak.hit.blocked && !!hard.hit && hard.hit.blocked && weak.cost >= BLOCK_HIT.FLOOR && hard.cost > weak.cost
       && weak.hit.staminaDrain === weak.cost && hard.hit.staminaDrain === hard.cost && B.hp === 5000, { weak: weak.cost, hard: hard.cost });
   check('7. ...priced by the worker\'s own roll of the blow it stopped (the claim\'s dmgBase 20 reads nothing)',
-    hard.cost === room._blockCost(B, hard.hit.dmgBase), { cost: hard.cost, roll: hard.hit.dmgBase, price: room._blockCost(B, hard.hit.dmgBase) });
+    hard.cost === room._blockHitCost(B, hard.hit.dmgBase), { cost: hard.cost, roll: hard.hit.dmgBase, price: room._blockHitCost(B, hard.hit.dmgBase) });
   /* an ability's blow through the door for a server-rolled hit */
   const strike = (raw) => {
     B.stamina = 100; B.hp = 5000; B._guardBrokenUntil = 0; B.blocking = true; B.ba = Math.PI; B.blockStartT = NOW - 1000; B._rollUntil = 0;
@@ -263,6 +263,17 @@ const ref = (ps) => room._blockRefHit(ps);
       && PG.shieldOrdinaryCost({ gearBase: 'diamond' }) === 7 && PG.shieldSavingPct({ gearBase: 'diamond' }) === 32);
   PG.setBlockByHitEnabled(false);
   check('9. with no cap the page says the worker does not price by the hit', PG.isBlockByHitOn() === false);
+}
+
+/* ── 11. one name each: the bar's block (prog3.js _blockCost, a roll's and a
+   special's price) is not this file's (the first cut named its price
+   _blockCost and the mixin replaced prog3's: every roll and special priced
+   as a blocked hit -- precheck's potions suite caught it) ── */
+{
+  const { prog3Methods } = await import('../src/prog3.js');
+  check('11. GameRoom._blockCost is still prog3\'s (a roll and a special pay a block of the bar)', GameRoom.prototype._blockCost === prog3Methods._blockCost);
+  const mine = ['_blockByHitOn', '_blockHitCost', '_blockRefHit'];
+  check('11. ...and this file\'s three names are its own', mine.every((k) => typeof GameRoom.prototype[k] === 'function' && !Object.prototype.hasOwnProperty.call(prog3Methods, k)));
 }
 
 /* ── 10. nothing new is written ── */

@@ -153,7 +153,7 @@ import {
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
 import { PROV_MINTED } from './gearprov.js'; /* v2.3.2664: godly armour needs a ledger row */ // v2.3.1451: t2Accel/T2_UNITS reads replaced by the ps.t2Flat accumulator
-import { BLOCK_COSTS_STAMINA } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too (v2.3.6987: its price is blockhit.js _blockCost)
+import { BLOCK_COSTS_STAMINA } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too (v2.3.6987: its price is blockhit.js _blockHitCost)
 import { LIVEOPS } from './liveops.js';
 import { PROG3 } from './prog3.js'; // v2.3.1659: the trained-skill combat rebuild config
 import { WHEEL_ZONE, WHEEL } from './wheelzone.js'; /* v2.3.2978 */
@@ -2647,7 +2647,7 @@ export const combatMethods = {
         } else {
           _would = dmgBase * this.PVP_TUNING.DMG_SCALE * (100 / (100 + Math.min(this.PVP_TUNING.DEF_CAP, Math.max(0, targetPs.def || 0))));
         }
-        const _cost0 = this._blockCost(targetPs, _would);
+        const _cost0 = this._blockHitCost(targetPs, _would);
         /* v2.3.4520: a free swing's share of it, the fraction carried */
         const _cost = _fsShare ? this._fsTake(_fsCarry, 'sc', _cost0, _fsK) : _cost0;
         targetPs.stamina = Math.max(0, targetPs.stamina - _cost);

@@ -145,7 +145,7 @@ export const blockHitMethods = {
      `flat` the row's own flat cost (BLOCK_STAMINA_COST; 0 = a free block,
      the snowball's and the volley's, which stays free).  Off: today's flat
      cost exactly. */
-  _blockCost(ps, hit, flat) {
+  _blockHitCost(ps, hit, flat) {
     const c0 = flat === undefined ? BLOCK_STAMINA_COST : Number(flat) || 0;
     if (!(c0 > 0)) return 0;
     const bw = this._blockStaminaMult(ps);

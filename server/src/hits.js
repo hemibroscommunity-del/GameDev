@@ -342,10 +342,10 @@ export const hitMethods = {
        the stamina back instead of spent */
     const parried = B.parry && this._parryOpen(ps, now);
     if (parried) this._applyParry(zoneId, m, pid, ps, now);
-    /* v2.3.6987: by the blow (blockhit.js _blockCost); `blockbyhit: false`
+    /* v2.3.6987: by the blow (blockhit.js _blockHitCost); `blockbyhit: false`
        is the row's flat cost x Bulwark, at least 1, as before */
     const cost = (BLOCK_COSTS_STAMINA && !parried && B.cost > 0)
-      ? this._blockCost(ps, wouldBe, B.cost)
+      ? this._blockHitCost(ps, wouldBe, B.cost)
       : 0;
     if (cost > 0 && typeof ps.stamina === 'number') {
       ps.stamina = Math.max(0, ps.stamina - cost);
