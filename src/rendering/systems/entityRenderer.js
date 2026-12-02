@@ -94,6 +94,7 @@ import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalo
 import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip */
 import { getCape } from '../traits/capeCatalog.js'; /* v2.3.2023 */
 import { getHairColor, getColoredHairTextures, coloredHairReady } from '../traits/hairColorCatalog.js';   /* v2.3.3520: + the gate waits for yours */
+import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9): a computer's head pieces lit */
 import { getHatColor, getColoredHatTextures, coloredHatReady } from '../traits/hatColorCatalog.js';
 import { getFacialHairColor, getColoredFacialHairTextures, coloredFacialHairReady } from '../traits/facialHairColorCatalog.js';
 import { getShirt } from '../traits/shirtCatalog.js';
@@ -983,7 +984,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];
-      e.tex[dir] = t;
+      e.tex[dir] = litDeskTagFacing(t, category, id, dir);   /* v2.3.6968 (card LIT, PR 9): a computer's lit form finds its shape */
       if (t && t.source) {
         /* match body's linear scaleMode + mipmaps so Lanczos
            downscale artifacts blend out the same way. */
