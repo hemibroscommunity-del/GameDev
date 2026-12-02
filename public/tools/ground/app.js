@@ -64,6 +64,7 @@ import { blobToCanvas, seamless, resize, buildPalette, ownPalette, hardenAndMap,
 import { loadSprites, EFFECT_PALETTE } from '../style/scene.js';
 import { promptFor, edgePromptFor, hasEdgePieces, blendPromptFor } from './prompts.js';
 import { STEP_SOUNDS, STEP_LABELS, stepOf, cleanSteps } from '../world/core/footsteps.js';
+import { MAKE_AGAIN } from './audit-list.js';   /* v2.3.7082: the ground audit's verdicts on the cards */
 
 const TILE = PIXEL.groundTile, GPA = PIXEL.gamePxPerArtPx;   /* 1024 px a swatch, 0.5 game px a px */
 const K = Math.round(PLAN.worldPxPerArtPx / GPA);               /* ground px per plan art px: 3 */
@@ -698,11 +699,17 @@ function renderSwatch(e) {
     return r && (r.brief ? r.brief !== e.brief && !(e.accepts || []).includes(r.brief) : !!e.revised);
   });
   if (stale.length) {
-    const why = e.laid === 'planks' ? 'to plain boards that run one way, which the game turns to lie across every boardwalk and bridge' : 'so that nothing in it runs one way (ruts, long planks, ripples look wrong wherever the road turns)';
+    /* v2.3.7082: a brief rewritten so that nothing in it stands up says so
+       (7083: the plan's ten, in their own PR as they re-bake the worlds) */
+    const why = e.laid === 'planks' ? 'to plain boards that run one way, which the game turns to lie across every boardwalk and bridge'
+      : (e.revised === 'v2.3.7082' || e.revised === 'v2.3.7083') ? 'so that nothing in it stands up (rubble, ferns, coral and the like stood beside the real rocks)'
+      : 'so that nothing in it runs one way (ruts, long planks, ripples look wrong wherever the road turns)';
     const note = el('div', 'sw-stale', `Made from an older prompt. It was rewritten${e.revised ? ` in ${e.revised}` : ''} ${why}. Make ${stale.length > 1 ? 'these' : 'this one'} again with the prompt below.`);
     note.dataset.stale = e.id;
     box.appendChild(note);
   }
+  const audit = auditNote(e);
+  if (audit) box.appendChild(audit);
   const det = el('details');
   det.appendChild(el('summary', null, 'The prompt'));
   const ta = el('textarea');
@@ -753,6 +760,31 @@ function renderSwatch(e) {
   see.addEventListener('click', () => { const sp = spotFor(e.id); setSpot(sp.x, sp.y, `${e.name}, on the map`); $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const r1 = el('div', 'row'); r1.appendChild(see); box.appendChild(r1);
   if (PIECES && hasEdgePieces(e)) box.appendChild(edgeBlock(e));
+}
+
+/* ═══ v2.3.7082: THE GROUND AUDIT ON THE CARD (card ART, part 3) ═══
+   Part 1 judged every picture the game lays (audit.html, audit-list.js): 55
+   to make again, for boulders, slabs with side walls, ferns or crystals
+   painted in, a view from straight above, or a copy of another ground.  The
+   card of each says which version and why, beside the prompt that makes it
+   again -- mended first (style/bible.js GROUND_STYLE; the plan's briefs that
+   asked for standing things).  A version this browser has made since the
+   audit is the owner's new picture, and the verdict no longer speaks of it. */
+const AUDIT_AT = Date.parse('2026-12-02T00:00:00Z');
+function auditNote(e) {
+  const again = VERS.filter((ver) => {
+    if (!MAKE_AGAIN.has(kv(e.id, ver))) return false;
+    const r = S.raw.get(kv(e.id, ver));
+    return !(r && r.at && r.at > AUDIT_AT);
+  });
+  if (!again.length) return null;
+  const words = again.map((ver) => `version ${ver}: ${MAKE_AGAIN.get(kv(e.id, ver)).w}`).join('; ');
+  const note = el('div', 'sw-stale', `The ground audit says make ${again.length > 1 ? 'both versions' : `version ${again[0]}`} again (${words}). The prompt below is the mended one: flat ground in the buildings' view, with nothing standing.`);
+  note.dataset.audit = e.id;
+  const a = el('a', null, ' See the audit.');
+  a.href = './audit.html';
+  note.appendChild(a);
+  return note;
 }
 
 /* ═══ v2.3.2968: WHAT THE GROUND SOUNDS LIKE UNDERFOOT ═══
