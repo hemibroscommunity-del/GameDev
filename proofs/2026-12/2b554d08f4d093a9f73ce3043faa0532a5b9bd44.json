@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "2b554d08f4d093a9f73ce3043faa0532a5b9bd44",
+  "tree": "4a26b90ce03233b512a1a5de562d4d7a54112ee0",
+  "committedAt": "2026-12-02T04:25:49-08:00",
+  "subject": "Merge pull request #2501 from hemibroscommunity-del/claude/og-tray",
+  "files": 9875,
+  "bytes": 1151147568,
+  "listingSha256": "4fb13cfb557ec1c7d9dcf9b4706ad1b3309226431a6c3aec58576b0221278ec9",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
