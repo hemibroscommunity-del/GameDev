@@ -30,6 +30,12 @@ The short Wheel (the previews `?bigtown`, `?plaintown`, `?placing=2`) has the
 river 240 px further west of the town: there Old Man Reel's new stop is on
 the commons' grass with no water beside it. The previews are not the world.
 
+Found on the way, not this card's: **Diego** walks to his pickup stop by the
+General Store and is drawn STANDING there (his figure never plays the
+pickup; his day and drawing are unchanged here, so the same on main). He
+stands at a stop, which matches nothing wrong; `mp-folkwork` part 9 reads it
+as known.
+
 ## Art the owner could supply (nothing drawn for these now)
 
 1. **An anvil in front of the blacksmith** (or the blacksmith hammering

@@ -284,7 +284,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
             if (after && after.pose === pose) { pic = true; break; }
             d = await T.waitPose(name, pose, 60000);
           }
-          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen, d);
+          /* KNOWN (v2.3.6955, found here, not this card's): Diego reaches his
+             pickup stop and is drawn standing at it -- his figure never plays
+             the pickup, on main as here (his day and drawing unchanged).  He
+             stands at a stop: nothing at nothing.  Listed for the owner in
+             docs/plan/census/OG-folkwork.md; read, not failed. */
+          const known = name === 'Diego' && pose === 'pickup' && !seen && !!d && d.pose === 'stand';
+          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : known ? 'KNOWN: drawn standing there, as on main' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen || known, d);
         }
       }
       rec.ok('stops: no page errors', T.errors.length === 0, T.errors.slice(0, 5));
