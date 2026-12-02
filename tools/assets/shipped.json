@@ -2748,6 +2748,7 @@
     {"path":"public/ui/daily-spin/title.png","bytes":30637,"sha256":"388ce7427a620b670c71edf5827f637f8b90c9be08bc5ebb3d4e195a69b2ddee","family":"ui-daily-spin","kind":"made"},
     {"path":"public/ui/daily-spin/wheel-plain.png","bytes":78600,"sha256":"c60ce6e1bcd8f870888c4353d7ad724f0dc5d6b0c8c4e0a61d470da890155940","family":"ui-daily-spin","kind":"made"},
     {"path":"public/ui/daily-spin/wheel.png","bytes":95199,"sha256":"659131ff6afe5dbf8a58b74afbc47e3634db7db29edc0c88abd008e4b288a1f3","family":"ui-daily-spin","kind":"made"},
+    {"path":"public/ui/dashboard/fold-arrow.png","bytes":10209,"sha256":"f0c23ff36bbc016f8c3b1ff8feaeeca3477b91e2495041549f17d1a28cdc70ae","family":"ui-foldarrow","kind":"made"},
     {"path":"public/ui/dashboard/header-circuit.webp","bytes":1456,"sha256":"e2e3f8409eee09cc327d88dcdef04b679bd8203f3d79e90698a839dc069747cf","family":"ui-welcome","kind":"made"},
     {"path":"public/ui/dashboard/header-leather.webp","bytes":10372,"sha256":"45bf80ec0fc97e939bc3c50cc4f2d79b5677b8f6cd0be91c86ba3c5790e9e01b","family":"ui-welcome","kind":"made"},
     {"path":"public/ui/dashboard/header-scratches.webp","bytes":4608,"sha256":"1d79d277fbb676323ed7bc05522e582338e56ec3c86db5b8cd044cafae5d2880","family":"ui-welcome","kind":"made"},
