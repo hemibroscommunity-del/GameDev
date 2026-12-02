@@ -24,6 +24,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 14. **6973**: the world's last pieces (part 11's list). **Built** (notes: `docs/plan/census/LIT-14.md`): the bow's pine arrow and the box trap read whole as 256-colour twins with their shapes while the world is lit (p256.js `lit-pieces`), the white-hot special's frames read from the arrow's colour numbers, the trap's numbers kept in the page for its break; the blue slime's orb and splat were lit already (the retint carries the shape; `mp-recolour` now checks it). `?litfx=0` the off-ramp. Left: the farm's ground (about 20 min) and the dungeons' floor (a TilingSprite: about 1.5 to 2 h).
 
+16. **6977**: the farm's ground and the dungeons' floor (part 14's left). **Built** (notes: `docs/plan/census/LIT-16.md`): the farm's ground lit by its own colours (as the Wheel's, part 4); a Wheel dungeon's floor read as colour numbers while lit and laid as a grid of sprites the programs can draw, lit the same way. `?litfx=0` the off-ramp. Left of the world's ground: nothing.
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
