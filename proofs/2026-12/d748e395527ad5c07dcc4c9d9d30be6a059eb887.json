@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d748e395527ad5c07dcc4c9d9d30be6a059eb887",
+  "tree": "b705686c35f1185c4247a2f3975c98b558e0a05f",
+  "committedAt": "2026-12-02T04:26:34-08:00",
+  "subject": "Merge pull request #2502 from hemibroscommunity-del/claude/og-questwords",
+  "files": 9878,
+  "bytes": 1155109759,
+  "listingSha256": "f833f97dad60d87525824e66df068c8dc1ff46673f2f14f738f1765f1c2c0421",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
