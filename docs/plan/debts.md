@@ -1328,3 +1328,9 @@ hole (not the card's dodge as written), so the card's next job.
   not overlap), #2490. Fast-lane condition 1 held for all 25.
 - The reading was a SAMPLE of each card's dodges (sitting 79's lanes, one
   a card), not all.
+- Main's own reds seen this sitting (not a PR's): `mp-twobuttons` on
+  a232a979 64/79 (2b x7, 2c x2, 3b, 3g, 3h, 6a, 7d; sideways 2), 5c
+  green: likely card OG's controller (#2482, #2491), a question about the
+  TEST first (TRAPS §177); `mp-doublejump` 11/13 on a232a979 (2, 5) and on
+  #2493's head (4, 7): its timing checks red on this box; heldsweep's
+  `server-message` hold leaves no note (`holdNames.js` MADE_AS), on main.
