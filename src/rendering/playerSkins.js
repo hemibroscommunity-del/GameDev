@@ -36,7 +36,8 @@ import { getEyeStyle, onEyeStyleChange } from './traits/eyeStyleCatalog.js';   /
    that is where the pants pixels and the bare skin actually are. */
 import { getArt, artHasInk, artHash, artIsSymmetric, onArtChange, sideForDir, emptyArt } from './traits/playerArt.js';   /* v2.3.2042: sideForDir/emptyArt -- a face tattoo does not revolve to the back of a head */
 import { getPattern, parsePattern, patternKey, onPatternChange } from './traits/patternCatalog.js';   /* v2.3.1941 */
-import { lookPaletteWanted, lookPose, getLookFrame, preloadLookSheets, registerLookSheets, lookHas, getLookPartFrames } from './lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0` */
+import { lookPaletteWanted, lookPose, getLookFrame, preloadLookSheets, registerLookSheets, lookHas, getLookPartFrames, lookLitDrawing } from './lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.6966: + lookLitDrawing */
+import { whenLitKnown } from './litShape.js';   /* v2.3.6966: a body's drawings baked once lit or flat is known */
 import { installLookProbe } from './lookPaletteProbe.js';   /* v2.3.3716: QA, `?lookpalette=1` / `?lookprobe` only */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';   /* v2.3.4930: the bake on a worker */
 import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
@@ -389,7 +390,8 @@ function buildBodySheet(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT, eyeT
   _bodySheets[sheetKey] = 'loading';
   const bust = round > 0 ? `&g=${round}` : '';
   const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS)), fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
-  const job = { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects: EYE_MASK[`${pose}-${dir}`] || null, art: dirArt, eyeBlank: eyeBlank || null };
+  const job = { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects: EYE_MASK[`${pose}-${dir}`] || null, art: dirArt, eyeBlank: eyeBlank || null,
+    marks: isMarksKey(sheetKey) };   /* v2.3.6966: the drawings alone, by its key */
   return bakeOnWorker('body', spriteUrls(`/sprites/player/${pose}-${dir}.png?v=${SPRITE_VERSION}${bust}`), job, fw, fh).then((r) => {
     if (_bodySheets[sheetKey] !== 'loading') { if (r) { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } } return; }   /* let go of meanwhile (_dropArtSheets) */
     /* the file did not load: the page's own second try after its backoff, as
@@ -441,7 +443,8 @@ function _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT,
     /* v2.3.4930: the recolour and the rod's pine are bodyRecolor.js
        bakeBodyFull, moved there verbatim with their notes: the body bake's
        worker (bodyBakeWorker.js) runs the very same steps */
-    const full = bakeBodyFull(img, { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects: EYE_MASK[`${pose}-${dir}`], art, eyeBlank });
+    const marks = isMarksKey(sheetKey);   /* v2.3.6966: the drawings alone, by its key */
+    const full = bakeBodyFull(img, { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects: EYE_MASK[`${pose}-${dir}`], art, eyeBlank, marks });
     /* v2.3.1120: count frames at full 256-space width, then downscale the DISPLAY
        texture to 256/DISPLAY_DS px (the figure shows ~100px on a phone).  Mipmaps
        off -- renders ~1:1 post-downscale, so the mip chain is wasted VRAM. */
@@ -480,7 +483,7 @@ function _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT,
        this custom-skin bake too; strip them here so a recolored player jogging
        NE/NW has no trailing outline either.  Topology-only (keep the largest
        opaque blob per frame) -> the recolored body + outline are untouched. */
-    if (pose === 'jog' && dir === 'northeast') cv = stripDetachedComponents(cv, frames);
+    if (pose === 'jog' && dir === 'northeast' && !marks) cv = stripDetachedComponents(cv, frames);   /* v2.3.6966: not the drawings alone (it keeps one blob a frame) */
     const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS));
     const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
     /* v2.3.2791: cropped (gearSheets.sliceCropped), like the default sheets in
@@ -519,7 +522,7 @@ function _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT,
    segment and there are five prewarm sites besides getBodyFrame; a key built by
    hand in six places is a bug waiting for the sixth to be missed, and a
    prewarmed sheet under a key nobody asks for is silently wasted work. */
-export function bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eyeKey, pose, dir, art, eyeBlankKey) {
+export function bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eyeKey, pose, dir, art, eyeBlankKey, marks) {
   art = artForFacing(art, dir);   /* v2.3.2042: see artForFacing -- key and bake must agree */
   return (skinId || 'default') + '/' + (pantsId || 'default') + '/' + (shoesId || 'default')
     + '/' + (shirtT ? (shirtKey || 'shirt') : 'none') + '/' + (eyeKey || 'none')
@@ -531,6 +534,7 @@ export function bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eyeKey,
        eyes at all. */
     + (eyeBlankKey ? '/es:' + eyeBlankKey : '')
     + bodyArtSeg(art)
+    + (marks ? MARKS_SEG : '')   /* v2.3.6966: the drawings alone (getLookMarksFrame) */
     + '|' + pose + '/' + dir;
 }
 /* v2.3.1940: the drawings' contribution to the key, and DELIBERATELY EMPTY when
@@ -884,6 +888,73 @@ export function getLookBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, 
   const eye = eyeFor(pose, dir, eyeId);
   return getLookFrame(pose, dir, frameIdx, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId),
     shoesTarget(shoesId), eye ? eye.t : null);
+}
+
+/* ═══ v2.3.6966: A BODY WITH DRAWINGS, LIT (card LIT, PR 7) ═══
+   The owner, 2026-12-02, on the iPhone: "I don't see lit 2d effect on my bro
+   character yet".  His look wears the One Eye style and checked boots, and
+   getLookBodyFrame refuses both (an eye style's erase, a drawing): his whole
+   body was the full-colour copy above, drawn by Pixi's flat program, which
+   the light never reaches.  While the LIT look program draws, such a body is
+   drawn from the shared colour numbers (lit, as every other look's) and only
+   what the drawings change -- the pattern, the print, the tattoo, the eye's
+   erase -- is baked, alone, and laid over it (bodyRecolor.js marksOnly;
+   entityRenderer.js _placeLookMarks): a sheet of its own, MARKS_SEG in its
+   key, baked by the same worker behind the same loading screen
+   (preloadBodyAll).  Not fishing (its sheet carries its drawings unmirrored
+   and the rod), not in a baked shirt, not under chest or leg armour (the
+   masked frames read the full copy, as before).  Until its sheet is in, null:
+   the old path draws the frame, as it always has.  `?lit=0` (and a computer,
+   and a software chip): never asked, today's picture exactly. */
+export const MARKS_SEG = '/mk';
+export function isMarksKey(k) { return String(k || '').indexOf(MARKS_SEG + '|') !== -1; }
+/** Is this pose drawn from the numbers with its drawings laid over it? */
+export function lookMarksWanted(pose, dir, art, eyeStyleId) {
+  if (pose === 'fish' || !lookPaletteWanted() || !lookPose(pose) || !lookLitDrawing()) return false;
+  return lookBodyRefused(pose, dir, art, eyeStyleId);
+}
+/* the drawings' own sheet (baked when first asked for), or null while it bakes */
+function _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId) {
+  const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);
+  const eye = eyeFor(pose, dir, eyeId);
+  const blank = eyeBlankFor(pose, dir, eyeStyleId);
+  const da = artForFacing(art, dir);
+  const a = bodyArtSeg(da) ? da : null;
+  const key = bodySheetKey(skinId, pantsId, shoesId, null, null, eye && eye.id, pose, dir, a, blank && blank.id, true);
+  const entry = _bodySheets[key];
+  if (entry === undefined) {
+    const bp = buildBodySheet(key, pose, dir, skinT, pantsT, shoesT, null, eye && eye.t, a, blank && blank.rects);
+    if (_buildSink) _buildSink.push(bp);
+    return bp;
+  }
+  if (entry === 'loading' || !entry.length) { if (entry !== 'loading') _bodyLater.due(key); return null; }
+  return entry;
+}
+/** v2.3.6966: { body, marks } -- the body's frame from the numbers (lit) and
+ *  the drawings' frame to lay over it -- or null: the old path. */
+const _marksStats = { asked: 0, shirt: 0, notWanted: 0, baking: 0, noBody: 0, drawn: 0, last: null };
+export function getLookMarksFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, eyeId, art, eyeStyleId) {
+  _marksStats.asked++;
+  if (shirtT) { _marksStats.shirt++; return null; }
+  if (!lookMarksWanted(pose, dir, art, eyeStyleId)) { _marksStats.notWanted++; return null; }
+  const sheet = _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId);
+  if (!Array.isArray(sheet)) { _marksStats.baking++; return null; }
+  const eye = eyeFor(pose, dir, eyeId);
+  const body = getLookFrame(pose, dir, frameIdx, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId),
+    shoesTarget(shoesId), eye ? eye.t : null);
+  if (!body) { _marksStats.noBody++; return null; }
+  _marksStats.drawn++;
+  _marksStats.last = pose + '-' + dir;
+  return { body, marks: sheet[((frameIdx % sheet.length) + sheet.length) % sheet.length] };
+}
+/* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
+if (typeof window !== 'undefined') {
+  window.__btLookMarks = () => {
+    const keys = Object.keys(_bodySheets).filter(isMarksKey);
+    const mb = (ks) => { let b = 0; for (const k of ks) { const e = _bodySheets[k], src = Array.isArray(e) && e[0] && e[0].source; if (src) b += src.pixelWidth * src.pixelHeight * 4 * 4 / 3; } return +(b / 1048576).toFixed(2); };   /* RGBA and its mips */
+    return { ..._marksStats, lit: lookLitDrawing(), sheets: keys.map((k) => k.split('|')[1] + (/m\/mk\|/.test(k) ? ' (mirrored)' : '') + ' ' + (Array.isArray(_bodySheets[k]) ? _bodySheets[k].length : _bodySheets[k])),
+      gpuMB: mb(keys), copiesMB: mb(Object.keys(_bodySheets).filter((k) => !isMarksKey(k))) };   /* the drawings' sheets; every full-colour copy */
+  };
 }
 
 /* v2.3.3752: the same look as getLookBodyFrame's, as the row entries the
@@ -1334,13 +1405,17 @@ export function preloadBodyAll() {
      flash the painted orange while it baked (animation-preload law). */
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
+  const marksAsk = [];   /* v2.3.6966 */
   const bake = (pose, dir, a) => {
     const sT = poseSkinTarget(skinT, pose);   /* v2.3.2861 */
     if (plain && !sT) return;             /* v2.3.2861: the default combo bakes only those three */
     const eye = eyeFor(pose, dir, getEyeColor());   /* local player */
     const blank = eyeBlankFor(pose, dir, styleId);   /* v2.3.2643 */
     const key = bodySheetKey(skinId, pantsId, shoesId, null, null, eye && eye.id, pose, dir, a, blank && blank.id);
-    if (_bodySheets[key] === undefined) tasks.push(buildBodySheet(key, pose, dir, sT, pantsT, shoesT, null, eye && eye.t, a, blank && blank.rects));
+    const full = () => (_bodySheets[key] === undefined ? buildBodySheet(key, pose, dir, sT, pantsT, shoesT, null, eye && eye.t, a, blank && blank.rects) : null);
+    /* v2.3.6966: a look with drawings or an eye style waits for lit or flat (below) */
+    if ((blank || a) && lookPaletteWanted()) marksAsk.push([pose, dir, a, full]);
+    else tasks.push(full());
   };
   /* v2.3.1940: a drawn player needs the MIRRORED bake of the three flippable
      facings too (west/northwest/southeast are drawn by flipping east/northeast/
@@ -1418,6 +1493,17 @@ export function preloadBodyAll() {
      The bakes above are kept as they were: the armour's masked frames and the
      south block read the body's own pixels (getLookBodyFrame) */
   if (lookPaletteWanted()) tasks.push(preloadLookSheets());
+  /* v2.3.6966 (card LIT, PR 7): a body with drawings or an eye style, drawn
+     lit from the numbers, has its drawings' own sheets baked here INSTEAD of
+     its full-colour copies (getLookMarksFrame; the copies' 6 to 7 MB on the
+     chip for the owner's look, never drawn while he is bare) -- once the
+     renderer has said lit or flat and the numbers are in.  Flat (`?lit=0`, a
+     computer, a software chip), or a pose the numbers do not draw: the full
+     copy, as before.  Armour bakes its own copies (prewarmMaskedBodyFrames) */
+  if (marksAsk.length) {
+    tasks.push(Promise.all([whenLitKnown(), preloadLookSheets()]).catch(() => null).then(() => Promise.all(marksAsk.map(([pose, dir, a, full]) =>
+      (lookMarksWanted(pose, dir, a, styleId) ? _marksSheet(skinId, pantsId, shoesId, pose, dir, getEyeColor(), a, styleId) : full())))));
+  }
   return Promise.all(tasks);
 }
 
