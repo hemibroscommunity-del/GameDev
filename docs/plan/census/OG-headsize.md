@@ -42,4 +42,9 @@ frame, the air to the minimap grows (17.5 px at 430); sideways the party chip be
 - `tools/guards/hud-frame.test.mjs` 10: 430, 390, 360 and sideways, the short and the long bars: the face and the
   head 0.85, from the top left; the bars' size, row and lead kept; the group narrower by the freed width; the
   plate from under the face, its end rounded; `?headsize=0` exactly today's; the wiring. Nine plants, each red.
-- `mp-hudframe` (the real game, BroTown): below.
+- `mp-hudframe` (the real game, BroTown, on main ac903324 with LIT 8's lit portraits; the test box): upright 390 x 844
+  with a 47 px notch: the face's frame drawn 85 x 66 (today's 100 x 78), at the HUD's top left, hard in the corner;
+  the bars 62 x 16, 4 px from the frame as before; the lit head 75 px wide (89 under `?headsize=0`), out of the
+  window, its top above it; `?headsize=0` the frame 100 x 78; `?topbar=1`, `?hudshort=0`, `?hudflush=0` as before.
+  Picture: `docs/shots/og-headsize-before-after.png` (deviceScaleFactor 2; the MP 31/102 after is the test's own
+  change of the mana, not this).
