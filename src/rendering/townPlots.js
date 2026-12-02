@@ -54,7 +54,9 @@ import { digCellCentre, digCellRect, digCellsNear, townInSight, nextStageAt } fr
 import { drawStore, drawNow } from '../game/drawOnChange.js';
 import { wheelLong } from '../game/wheelSize.js';
 import { whenPaletteDecided } from './p256.js';
+import { timeLimit, laterRounds } from './retryLooks.js';
 import { SHADE } from './formShade.js';
+import { FONT } from './farmWorld.js';   /* the farm's labels' face */
 import { setWheelUnderPlots, wheelUnderPlotsCount, wheelObjectsIn } from './wheelObjects.js';
 import { WHEEL_DIG } from '../data/wheelDig.js';
 
@@ -66,7 +68,6 @@ const STEP = 160;
 const SOILS = Object.freeze(['bed-dug', 'bed-wet', 'bed-fed', 'bed-wetfed']);
 /* the fed soils near black, as on the farm (farmWorld.js SOIL_TINT, v2.3.3960) */
 const SOIL_TINT = Object.freeze({ 'bed-fed': 0x4C4C4C, 'bed-wetfed': 0x404040 });
-const FONT = 'Source Sans 3, sans-serif';
 const SCALE_MIN = 0.25, SCALE_MAX = 4;
 
 /* ── the pictures ── */
@@ -83,27 +84,43 @@ export function townArtNames() {
 const _tex = new Map();
 let _loadP = null;
 export const townPlotStats = { loaded: 0, failed: 0, ms: null };
+/* a picture that will not load, or does not answer in LOAD_MS (TRAPS §257),
+   is asked for again later while a plot wants it (retryLooks.js: 5 s, 10,
+   20, 40, then each minute, ten rounds; `?retrylooks=0` never) */
+const LOAD_MS = 20000;
+const _later = laterRounds('retrylooks');   /* the shared switch alone: no switch of its own (the planning session's no-new-row rule) */
+function loadOne(n, round) {
+  const url = townArtUrl(n) + (round ? '&g=' + round : '');
+  const keep = (t) => { if (_tex.has(n)) Assets.unload(url).catch(() => {}); else { _tex.set(n, t); townPlotStats.loaded++; } };
+  return timeLimit(Assets.load(url), LOAD_MS, keep).then(keep, () => {
+    townPlotStats.failed++;
+    _loadP = null;   /* the latch lets a failure go (TRAPS §268): the next ask loads what is missing */
+    _later.gaveUp(n, (r) => { loadOne(n, r); });
+  });
+}
 /** Behind the login screen (preloadAnimations.js preloadWorldAnimations):
  *  once the renderer has said whether pictures are drawn as colour numbers
- *  here (p256.js; paletteLoad.js then reads them so), every picture. */
+ *  here (p256.js; paletteLoad.js then reads them so), every picture not in. */
 export function preloadTownPlotArt() {
   if (_loadP) return _loadP;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  _loadP = whenPaletteDecided().then(() => Promise.all(townArtNames().map((n) =>
-    Assets.load(townArtUrl(n)).then((t) => { _tex.set(n, t); townPlotStats.loaded++; }, () => { townPlotStats.failed++; }),
-  ))).then(() => {
-    townPlotStats.ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
-  });
-  return _loadP;
+  const p = whenPaletteDecided().then(() => Promise.all(townArtNames().filter((n) => !_tex.has(n)).map((n) => loadOne(n, 0))))
+    .then(() => { townPlotStats.ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0); });
+  _loadP = p;
+  return p;
 }
+/* a picture a plot wants and has not got: its next later round, if due */
+function want(n) { const t = _tex.get(n); if (!t) _later.due(n); return t || null; }
 
-/* the Wheel the page draws: its centre (mirror-audited, noMansLandRings.js)
-   and its safe ground's radius (zones.js, from the worker's caps) */
+/* the Wheel the page draws: its length, its centre (mirror-audited,
+   noMansLandRings.js) and its safe ground's radius (zones.js, from the
+   worker's caps) -- one object, filled in place (nothing made a frame) */
+const _here = { long: 0, centre: null, safeR: 0 };
 function wheelHere() {
-  const long = wheelLong();
-  const centre = NML_CENTRES[long] || null;
-  const safeR = ZONES.wheel && ZONES.wheel.safeR;
-  return { long, centre, safeR };
+  _here.long = wheelLong();
+  _here.centre = NML_CENTRES[_here.long] || null;
+  _here.safeR = (ZONES.wheel && ZONES.wheel.safeR) || 0;
+  return _here;
 }
 
 let _live = null;
@@ -200,7 +217,7 @@ export class TownPlots {
     D.p = p;
     const soilName = soilOf(p);
     if (D.soilName !== soilName) {
-      const t = _tex.get(soilName);
+      const t = want(soilName);
       if (t) {
         if (!D.soil || D.soil.destroyed) {
           D.soil = new Sprite(t);
@@ -217,7 +234,7 @@ export class TownPlots {
     }
     const cropName = p.s === 'planted' && p.crop ? p.crop + '-' + cropStageOf(p, sNow) : '';
     if (D.cropName !== cropName) {
-      const t = cropName ? _tex.get(cropName) : null;
+      const t = cropName ? want(cropName) : null;
       if (!t) {
         if (D.crop) { try { D.crop.destroy(); } catch (e) { /* gone */ } D.crop = null; }
         if (!cropName) D.cropName = '';
@@ -318,7 +335,7 @@ if (typeof window !== 'undefined') {
      first ({ c, x, y, d, under }), read off the page's own grid and the Wheel's
      centre -- never a written coordinate (spec §9) */
   window.__btDigCells = (r = 600) => {
-    const S = (_live && _live._S) || (window._gameState && window._gameState.current);
+    const S = _live && _live._S;   /* the state the renderer was handed (never the open hand) */
     const W = wheelHere();
     if (!S || !S.player || !W.centre) return [];
     const dig = WHEEL_DIG[W.long] || null;

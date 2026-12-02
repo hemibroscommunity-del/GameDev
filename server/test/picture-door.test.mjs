@@ -200,6 +200,7 @@ const DOOR_CALLS = ['loadSetLater', 'startFetch', 'loadTraitImg'];
 const DOOR_BODIES = { 'src/rendering/traits/traitImg.js': 'loadTraitImg', 'public/tools/world/core/startFetch.js': 'startFetch' };
 const TIMED_AND_RETRIED = {
   'src/rendering/systems/entityRenderer.js': "the hat's hair mask (_loadHairMaskDir): its catch sets the next round (HAIR_MASK_ROUNDS, TRAIT_RETRY_LATER_MS)",
+  'src/rendering/townPlots.js': "v2.3.7004 (card FRM PR 4): the town's plot pictures (loadOne): 20 s, and its failure gives the picture to laterRounds, asked again while a plot wants it (want)",
 };
 
 /** Every picture load in one file: [{ line, owner, what, door }] (door: the door it goes through, or null). */
@@ -595,12 +596,12 @@ await section(3, async () => {
   const doorFiles = [...found].filter(([, l]) => l.some((s) => s.door)).map(([f, l]) => f + ':' + l.filter((s) => s.door).map((s) => s.door).join('+')).sort();
   /* v2.3.5004: and the level-up burst's colour numbers (levelUpBurstNumbers.js, a fetch inside loadSetLater);
      v2.3.5256: and the slime's hit still for the stat window's films (slimeSprites.js loadHitStill, a fetch inside loadSetLater) */
-  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still',
+  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the town\'s plots',
     JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater', 'src/rendering/shieldSprites.js:loadSetLater',
-      'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
+      'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
   const timed = [...texts].filter(([, t]) => /(?<![\w$.])timeLimit\s*\(/.test(blank(t))).map(([f]) => f).filter((f) => f !== 'src/rendering/retryLooks.js').sort();
   check('3e. the callers of timeLimit are the known ones (a new one says where its retry is, in TIMED_AND_RETRIED, or its loads go on the list)',
-    JSON.stringify(timed) === JSON.stringify(['src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js']), timed);
+    JSON.stringify(timed) === JSON.stringify(['src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js' /* v2.3.7004: the town's plots (card FRM PR 4) */]), timed);
 });
 
 /* 4: the shared loaders' callers */

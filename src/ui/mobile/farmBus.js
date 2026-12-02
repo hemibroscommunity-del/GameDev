@@ -164,6 +164,15 @@ export const farmBus = {
 
   /* ── v2.3.7004: the town's plots (card FRM PR 4) ── */
 
+  /* wsClient's one case for both (four-lines): a farm_state to apply(), true
+     (its moment follows: farmFeedback); a farm_spots to the town's copy,
+     false (no moment of its own) */
+  take(type, payload) {
+    if (type === 'farm_spots') { this.applySpots(payload); return false; }
+    this.apply(payload);
+    return true;
+  },
+
   /* the grid of the Wheel the copy is of, or null */
   townDig() { return WHEEL_DIG[this.town.long] || null; },
 

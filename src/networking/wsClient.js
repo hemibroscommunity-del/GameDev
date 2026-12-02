@@ -2502,6 +2502,14 @@ export function setupWebSocket(ctx) {
               } catch (e) { /* storage full: the old key still works on this device, and the next join is handed another */ }
               break;
             }
+          /* v2.3.7004 (card FRM PR 4): + farm_spots, the town's plots (server
+             farmspots.js) -- the whole town to a farm_look, or a change another
+             player made within sight -- into the bus's town copy (farmBus.take
+             routes it; rendering/townPlots.js draws it), never the moment's
+             popups.  Here, as farm_state: a relayed copy would paint plots and
+             ripe crops the worker never settled.  One case (four-lines: the
+             switch's statements only fall). */
+          case 'farm_spots':
           case 'farm_state':
             {
               /* v2.3.3127: the farm (server farm.js) -- the beds, what grows in
@@ -2521,20 +2529,7 @@ export function setupWebSocket(ctx) {
                  on every screen in the room (review finding).  The smelt
                  receipt above lives here for the same reason.  No caps gate:
                  the login answer comes before state_sync. */
-              farmBus.apply(msg.payload);
-              farmFeedback(S, msg.payload, { setChatLog: setChatLog });
-              break;
-            }
-          case 'farm_spots':
-            {
-              /* v2.3.7004 (card FRM PR 4): the town's plots (server
-                 farmspots.js) -- the whole town to a farm_look, or a change
-                 another player made within sight.  Into the bus (the town's
-                 copy, ui/mobile/farmBus.js); the renderer draws it
-                 (rendering/townPlots.js).  Here in the direct switch, as
-                 farm_state: a relayed copy would paint plots and ripe crops
-                 the worker never settled. */
-              farmBus.applySpots(msg.payload);
+              if (farmBus.take(msg.type, msg.payload)) farmFeedback(S, msg.payload, { setChatLog: setChatLog });
               break;
             }
           case 'alliance_rows':
