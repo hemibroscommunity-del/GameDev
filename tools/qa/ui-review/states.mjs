@@ -694,6 +694,20 @@ export const STATES = [
       return 'no arrow showed (the sword and shield not in the bag, or already worn)';
     },
   },
+  /* v2.3.6953 (card OG part 33): a quest's tasks done -- the card that stays 8 s with the giver's face, the Quests button flashing (ui/panels/QuestDonePop.jsx) */
+  {
+    id: 'quest-ready-card', group: 'Talking to characters', title: 'A quest\'s tasks done: the card',
+    about: 'The moment every task of a quest is done (the owner, 2026-12-02: "quest completion messages appear briefly on the screen then disappear and it\'s not effective"): a card at the top of the screen for 8 s, "QUEST COMPLETE", the quest\'s name and "Return to <giver>" beside the giver\'s face, while the Quests button flashes (sideways at rest the chip that opens the dashboard); a tap puts it away. The two gold words over your bro\'s head stay. ?questdone=0: the words alone, as before.',
+    settle: 400,
+    run: async ({ P, wsPort, myId }) => {
+      await H.grant(wsPort, myId, 'item', { invKey: 'slime-remnants', count: 4 }).catch(() => {});
+      for (let i = 0; i < 40; i++) {
+        if (await has(P, '[data-quest-done]')) return undefined;
+        await wait(P, 250);
+      }
+      return 'no card showed (Into the Blue not in hand, or its remains not granted)';
+    },
+  },
 
   /* ═══ THE DASHBOARD ═══ */
   /* v2.3.3773: two tabs, Equipment and Points (Journey is More's page).
@@ -1023,7 +1037,7 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6937 (card OG part 17): the Quests tab as the owner's wireframe of 2026-12-01 draws it (dash/QuestCards.jsx; ?questcards=0 today's pages) */
-  { id: 'og-quest-cards', group: 'Dashboard', title: 'Quests: the four folder tabs, the rail and one card', about: 'Since v2.3.6937 (the owner, 2026-12-01, with their wireframe: "Modify the structures of quest and codex to be like this wireframe mockup."): the Quests tab in today\'s band is four folder tabs (Active | Daily | Untaken | Done); on the left a 60 px rail of quest tiles (the thing\'s picture, a gold star on the one you track, a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer); on the right ONE card: the giver\'s face (a tap shows their line in a bubble), the quest\'s name, "giver · place", the star (Track); what to do with its count and bar ("Ready! Return to <giver>" once it is all there); the reward chips; Gold Road (the world map\'s gold road, only where the map can show it) and Codex (the Codex tab). The card never scrolls on an upright phone. Daily is today\'s daily rewards card; an empty tab says "No quests here". ?questcards=0 gives back today\'s pages.',
+  { id: 'og-quest-cards', group: 'Dashboard', title: 'Quests: one list (a word beside each giver) and one card', about: 'Since v2.3.6951 (the owner, 2026-12-02: "They don\'t realize which one they\'re on"): no tab row; ONE list on the left, every quest in it (in hand, the tracked one first; the daily rewards as one entry; untaken; done, dimmed), each the giver\'s picture with its kind\'s word beside it (Active gold, Daily blue, Untaken lavender, Done green) and its name under the word; the card\'s top says the same word (?questwords=0: the four tabs). Since v2.3.6937 (the owner, 2026-12-01, with their wireframe: "Modify the structures of quest and codex to be like this wireframe mockup."): the Quests tab in today\'s band is four folder tabs (Active | Daily | Untaken | Done); on the left a 60 px rail of quest tiles (the thing\'s picture, a gold star on the one you track, a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer); on the right ONE card: the giver\'s face (a tap shows their line in a bubble), the quest\'s name, "giver · place", the star (Track); what to do with its count and bar ("Ready! Return to <giver>" once it is all there); the reward chips; Gold Road (the world map\'s gold road, only where the map can show it) and Codex (the Codex tab). The card never scrolls on an upright phone. Daily is today\'s daily rewards card; an empty tab says "No quests here". ?questcards=0 gives back today\'s pages.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });

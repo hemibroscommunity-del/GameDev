@@ -49,6 +49,7 @@ import { deathCrumble } from './deathCrumble.js';
 import { frameBounds } from './gearSheets.js';   /* v2.3.2870: a cropped monster's whole-cell box */
 import { jumpActive } from '@/game/jump.js';
 import { setLitFrame, litOn } from './litShape.js';   /* v2.3.6960: the hour and the lamps, for lit 2D (card LIT) */     /* v2.3.3017: no steps in the air, a puff where you land */
+import { forEachWheelLamp } from './wheelObjects.js';   /* v2.3.6964: the Wheel's lamp posts light the night (card LIT, PR 5) */
 
 const rgbHex = (r, g, b) => ((Math.max(0, Math.min(255, Math.round(r * 255))) << 16)
   | (Math.max(0, Math.min(255, Math.round(g * 255))) << 8)
@@ -549,6 +550,23 @@ export class WorldFx {
             r: pl.r * b.height * sk * 0.32, c: PROP_LIGHT_TINT[pl.k], a: 0.42 * fl * L.lamp });
         }
       }
+    }
+    /* v2.3.6964 (card LIT, PR 5): THE WORLD'S LAMP POSTS LIGHT THE NIGHT.
+       PROP_LIGHTS above is the old map's; the Wheel's lamp posts were never
+       in the night's light (it was held at daylight).  Each lights a pool
+       round its glass (near the top of the post), shines there over the
+       night, and lights the shapes round it as a lamp */
+    if (S.currentZone === 'wheel') {
+      forEachWheelLamp((fx, fy, hh) => {
+        if (!(hh > 0)) return;
+        const gx = fx, gy = fy - hh * 0.8;
+        if (gx < cx - 300 || gx > cx + viewW + 300 || gy < cy - 300 || gy > cy + viewH + 300) return;
+        const r = 0.55 * hh;
+        const fl = 0.95 + 0.05 * Math.sin(now / 400 + fx * 0.01);
+        lights.push({ tex: 'glow', x: (gx - cx) * k, y: (gy - cy) * k, w: r * 2 * k, h: r * 2 * k, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
+        if (litOn()) litLamps.push({ x: (gx - cx) * cssK, y: (gy - cy) * cssK, r: r * 1.5 * cssK, a: 0.9 * fl * L.lamp, d: 2 });
+        halos.push({ x: gx, y: gy, r: r * 0.32, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: 0.42 * fl * L.lamp });
+      });
     }
     this._drawHalos(halos);
     /* v2.3.6960: your lantern first, then the lamps nearest the middle of

@@ -151,3 +151,52 @@ export function folkQuestPick(L, npc, npcOf) {
   const d = (L.done || []).find((r) => { try { return r && giver(r.id) === npc; } catch (e) { return false; } });
   return d ? d.id : null;
 }
+
+/* ═══ v2.3.6951: THE QUESTS IN ONE LIST, A WORD BESIDE EACH GIVER (card OG part 31) ═══
+ * The owner, about 11:10 UTC 2026-12-02, with a screenshot of this page on their iPhone: "This
+ * screen is confusing people on the top row of tabs. They don't realize which one they're on.
+ * Figure out a method that allows them to navigate quests like maybe just words next to the
+ * quest giver image m to categorize what type it is".  So the four tabs go: ONE list holds every
+ * quest, each entry the giver's picture with its kind's word beside it ("Active", "Daily",
+ * "Untaken", "Done"), and nobody has to know which tab they are on.  `?questwords=0` gives the
+ * four tabs back. */
+
+/** The one entry the daily rewards card takes in the list (no quest's id: the journal's ids are
+ *  the game's quest ids, none of which starts with a colon). */
+export const DAILY_ENTRY = ':daily';
+
+/** The kinds, in the list's order (the tabs' own ids: 'open' is "Untaken"). */
+export const QUEST_WORD_KINDS = QUEST_CARD_TABS;
+
+/** The one list: [{ id, kind, npc, title, ready, tracked, group, badge }], in this order: the
+ *  quests in hand (the tracked one first), the daily rewards as ONE entry (only while that card is
+ *  on: `dailyOn`), the ones on offer, the ones handed in.  Each row is the tab's own rail row
+ *  (cardRail: its badge, its hooks' group) with its kind. */
+export function questWordList(L, counts, dailyOn) {
+  if (!L) return dailyOn ? [{ id: DAILY_ENTRY, kind: 'daily', npc: '', title: '', ready: false, tracked: false, group: 'daily', badge: null }] : [];
+  const act = cardRail(L, 'active', counts).map((r) => ({ ...r, kind: 'active' }));
+  /* the journal already leads with the tracked one; held here too, so the rule does not lean on it */
+  const t = act.findIndex((r) => r.tracked);
+  if (t > 0) act.unshift(act.splice(t, 1)[0]);
+  const out = act;
+  if (dailyOn) out.push({ id: DAILY_ENTRY, kind: 'daily', npc: '', title: '', ready: false, tracked: false, group: 'daily', badge: null });
+  for (const r of cardRail(L, 'open', counts)) out.push({ ...r, kind: 'open' });
+  for (const r of cardRail(L, 'done', counts)) out.push({ ...r, kind: 'done' });
+  return out;
+}
+
+/** The entry the list opens on: the tracked quest, else the first in hand, else the first on
+ *  offer, else the daily rewards, else the first handed in; null for an empty list. */
+export function questWordStart(list) {
+  if (!list || !list.length) return null;
+  const by = (f) => { const r = list.find(f); return r ? r.id : null; };
+  return by((r) => r.kind === 'active' && r.tracked) || by((r) => r.kind === 'active') || by((r) => r.kind === 'open')
+    || by((r) => r.kind === 'daily') || by((r) => r.kind === 'done');
+}
+
+/** The entry the card shows: the one chosen while it is still in the list, else the start. */
+export function questWordPick(list, chosen) {
+  if (!list || !list.length) return null;
+  if (typeof chosen === 'string' && list.some((r) => r.id === chosen)) return chosen;
+  return questWordStart(list);
+}

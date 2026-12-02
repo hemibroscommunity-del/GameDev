@@ -111,13 +111,20 @@ export const FOLK_DAYS = Object.freeze({
   'Mayor Bro': { tether: true, stops: TETHER },
   'Lil Bro': { tether: true, stops: [[0, 0, 6000], [-14, 6, 4000], [0, 0, 5000], [14, 10, 4000]] },
   'Beastmaster Bro': { tether: true, stops: [[0, 0, 7000], [14, 8, 4000], [0, 0, 6000], [-16, 6, 4000]] },
-  /* the forge's hammer at his anvil: the mining swing */
-  'Blacksmith Bro': { tether: true, stops: [[0, 0, 8000, 'mine'], [18, 8, 4000], [0, 0, 7000, 'mine'], [-16, 10, 4000]] },
+  /* at his forge, standing (v2.3.6955, card OG: he swung the mining swing
+     here, at a rock painted under his boots -- the owner's "hammering an
+     anvil in thin air": the forge's anvil is drawn on its porch, BEHIND a
+     figure that faces south.  folkWorkPlaces.js `mine` needs a rock or an
+     anvil under the swing; the art that would bring his hammer back is the
+     owner's list, docs/specs/townsfolk-work.md) */
+  'Blacksmith Bro': { tether: true, stops: [[0, 0, 8000], [18, 8, 4000], [0, 0, 7000], [-16, 10, 4000]] },
   /* the store's shelves: the pickup */
   'Diego': { tether: true, stops: [[0, 0, 7000], [14, 8, 5000, 'pickup'], [0, 0, 6000], [-12, 10, 4000]] },
-  /* at his bench, chopping: the lumberjack's swing, his axe (v2.3.5462; it
-     was the mining swing's pickaxe until v2.3.5460, then a plank lifted) */
-  'Woodworker Bro': { tether: true, stops: [[0, 0, 8000, 'chop'], [16, 8, 4000], [0, 0, 6000, 'chop'], [-14, 8, 4000]] },
+  /* a plank off the pile (v2.3.6955, card OG: the pickup again, as v2.3.5460
+     had it; v2.3.5462's chop swung his axe at nothing -- the Woodworker's
+     chopping stump is drawn on its porch, behind him, and folkWorkPlaces.js
+     `chop` needs a stump, log or tree where the axe falls) */
+  'Woodworker Bro': { tether: true, stops: [[0, 0, 8000, 'pickup'], [16, 8, 4000], [0, 0, 6000], [-14, 8, 4000]] },
   /* by the Feed & Seed: on his knees in the soil, hoeing, then watering
      (v2.3.5462: the farmer's own three moves; it was the mining swing's
      pickaxe until v2.3.5460, then he stood -- the pickup's sheet blanks his
@@ -128,7 +135,11 @@ export const FOLK_DAYS = Object.freeze({
   'Ace': { stops: [[0, 0, 7000], [-120, 40, 5000], [-40, 90, 4000], [60, 40, 5000]] },
   'Sterling': { stops: [[0, 0, 6000], [-150, 50, 5000], [-70, 90, 7000, 'pickup'], [60, 40, 4000]] },   /* stacking his coins */
   'Slim': { stops: [[0, 0, 7000], [120, 40, 5000], [60, 90, 5000], [-80, 50, 4000]] },
-  'Chef Blaze': { stops: [[0, 0, 8000, 'cook'], [140, 30, 4000], [60, 80, 4000], [-60, 40, 5000]] },   /* cooking, his pan (v2.3.5462; the mining swing until v2.3.5460, "hammer like an anvil", then the pickup) */
+  /* at his counter, the pickup (v2.3.6955, card OG: v2.3.5462's cook stirred
+     his pan over bare ground -- the Cookhouse's oven is drawn on its porch,
+     behind him, and folkWorkPlaces.js `cook` needs a fire or stove in front;
+     the mining swing until v2.3.5460, "hammer like an anvil", then this) */
+  'Chef Blaze': { stops: [[0, 0, 8000, 'pickup'], [140, 30, 4000], [60, 80, 4000], [-60, 40, 5000]] },
   'Glint': { stops: [[0, 0, 6000], [120, 30, 6000, 'pickup'], [40, 60, 4000], [-110, 30, 5000]] },   /* a gem held up to the light */
   'Postmaster Pete': { stops: [[0, 0, 7000, 'pickup'], [-120, 60, 4000], [-40, 120, 5000], [80, 60, 4000]] },   /* a parcel */
   'Deed Dave': { stops: [[0, 0, 6000], [-150, 40, 7000, 'pickup'], [-70, 60, 4000], [110, 30, 5000]] },   /* planting a SOLD sign */
@@ -137,7 +148,11 @@ export const FOLK_DAYS = Object.freeze({
   'Sheriff Buck': { stops: [[0, 0, 5000], [160, 50, 4000], [160, 140, 4000], [-40, 140, 4000], [-60, 40, 4000]] },   /* his beat */
   'Gavel Greg': { stops: [[0, 0, 8000, 'pickup'], [-140, 30, 5000], [-60, 80, 5000], [50, 10, 4000]] },   /* holding up a lot (v2.3.5460: was the mining swing, a pickaxe for a gavel; a gavel's bang is new art) */
   /* the locals */
-  'Old Man Reel': { stops: [[0, 0, 10000, 'fish'], [30, -110, 6000], [10, -50, 3000]] },   /* by the river */
+  /* v2.3.6955 (card OG): he casts at the river's bank, his line in the
+     water (folkWorkPlaces.js `fish`, held to the live world's water by
+     test-world-core): he cast from his spot, 224 px from it -- the owner's
+     "fishing in the ground" */
+  'Old Man Reel': { stops: [[0, 0, 4000], [-126, -176, 10000, 'fish'], [30, -110, 6000], [10, -50, 3000]] },
   'Bean': { stops: [[0, 0, 5000], [-100, -40, 4000], [-160, 60, 5000], [-40, 120, 4000]] },   /* the square, toward where you arrive (on an upright phone's screen there) */
   'Tourist Terry': { stops: [[0, 0, 4000], [-120, -80, 4000], [120, -120, 5000], [200, 20, 4000], [60, 60, 4000]] },
 });

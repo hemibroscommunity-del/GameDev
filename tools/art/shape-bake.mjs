@@ -205,6 +205,14 @@ export const SHAPE = Object.freeze({
      keeps the hide's texture, and the brightest parts (lum M_GLOW and over:
      fire, glowing eyes, snow) take none */
   M_RISE: 0.5, M_GRAIN: 2, M_GLOW: 0.62,
+  /* v2.3.6964 (card LIT, PR 5): THE TREES' STAR RIDGES.  The distance to the
+     edge of a lobed crown is a star: it peaks along a ridge down the middle
+     of every lobe and meets in the centre, and the light drew each ridge as a
+     hard line, lit on one side and shaded on the other.  An object's (not a
+     building's, not a monster's) distance is now held under its own mean
+     over a box of RIDGE_K of the radius, twice (a tent): the ridges round
+     off and the middle swells to one crown, the edge keeps its fall */
+  RIDGE_K: 0.45,
 });
 
 /* one frame's height (art px) into the page-sized field */
@@ -221,8 +229,9 @@ function frameHeight(dec, fr, building, field, pw, Rgiven, mon) {
       lum[y * w + x] = (0.299 * rgb[c * 3] + 0.587 * rgb[c * 3 + 1] + 0.114 * rgb[c * 3 + 2]) / 255;
     }
   }
-  const dist = distanceOf(mask, w, h);
+  let dist = distanceOf(mask, w, h);
   const R = Rgiven > 0 ? Rgiven : building ? SHAPE.R_BUILDING : Math.max(SHAPE.R_MIN, Math.min(SHAPE.R_MAX, SHAPE.R_FRAC * Math.min(w, h)));
+  if (!building && !mon) dist = ridgesRounded(dist, mask, w, h, Math.max(2, Math.round(R * SHAPE.RIDGE_K)));   /* v2.3.6964 */
   /* the neighbourhood's brightness, over solid pixels only */
   const blurL = boxBlur(lum, w, h, SHAPE.GRAIN_R), blurM = boxBlur(Float32Array.from(mask), w, h, SHAPE.GRAIN_R);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -235,6 +244,20 @@ function frameHeight(dec, fr, building, field, pw, Rgiven, mon) {
     hh += grain * (lum[i] - mean) * Math.min(1, dist[i] / 3);   /* no grain on the very edge */
     field[(fy + y) * pw + fx + x] = Math.max(0, hh);
   }
+}
+
+/* v2.3.6964 (card LIT, PR 5): the distance held under its mean over the
+   solid pixels of a box of radius r, twice (SHAPE.RIDGE_K) */
+function ridgesRounded(dist, mask, w, h, r) {
+  const m = boxBlur(Float32Array.from(mask), w, h, r);
+  let d = dist;
+  for (let pass = 0; pass < 2; pass++) {
+    const b = boxBlur(d, w, h, r);
+    const out = new Float32Array(w * h);
+    for (let i = 0; i < out.length; i++) out[i] = mask[i] ? Math.min(dist[i], m[i] > 0 ? b[i] / m[i] : 0) : 0;
+    d = out;
+  }
+  return d;
 }
 
 /* v2.3.6961: the widest a frame's body gets (art px from its edge), 0 for an empty frame */

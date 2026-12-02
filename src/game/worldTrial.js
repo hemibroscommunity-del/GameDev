@@ -67,7 +67,7 @@ import { ZONES } from '../data/zones.js';
 import { WORLDVIEW_EXITS, WORLDVIEW_ARRIVAL } from '../data/effects.js';
 import { wheelStart, wheelRetryIn, wheelWarm, wheelStop, wheelRunning, wheelWalkGrid, wheelOverview, wheelHere, wheelMade, wheelEdges, wheelBlends, wheelResetCounts, wheelStats, wheelStepAt, wheelGroundAt, wheelMapInfo, wheelObjectStats, wheelObjectsInfo, wheelObjectsOn, wheelBigTown, wheelBuildingScale } from './wheelTrial.js';
 import { swimFeet } from './wheelSwim.js';   /* v2.3.3003: the footstep's ground is at your boots, and the water's while you swim */
-import { setAlwaysDay } from './timeOfDay.js';
+import { setAlwaysDay, nightHeld } from './timeOfDay.js';   /* v2.3.6964: + the night's off-ramp */
 import { setClosedDoorZones, setWheelDoorsOpen } from '../data/gameSystems.js';   /* v2.3.3029: today's town's doors, out of reach with no way back; v2.3.3032: and the Wheel's own */
 import { wheelArtStats } from '../rendering/wheelMonsterArt.js';   /* v2.3.2989: the monsters' looks, loaded as you walk toward them */
 import { wheelLong, onWheelLong, wheelSizeTold } from './wheelSize.js';   /* v2.3.3315: which Wheel the room plays */
@@ -481,8 +481,11 @@ function syncWheel(S, inTrial, now) {
     if (S._tiledWalkable[WORLD_TRIAL_ZONE] !== grid) S._tiledWalkable[WORLD_TRIAL_ZONE] = grid;
     if (S._tiledWalkable[WHEEL_ZONE] !== grid) S._tiledWalkable[WHEEL_ZONE] = grid;
   }
-  /* v2.3.2963: daylight only in the Wheel, for now (timeOfDay.js setAlwaysDay) */
-  setAlwaysDay(inTrial || coming);
+  /* v2.3.2963: daylight only in the Wheel, for now (timeOfDay.js setAlwaysDay).
+     v2.3.6964 (card LIT, PR 5): NIGHT BACK ON -- the world takes the
+     40-minute day again, now that lit 2D gives the night its moon, lamps and
+     glowing fire; `?night=0` holds the Wheel at daylight as before */
+  setAlwaysDay((inTrial || coming) && nightHeld());
   if (inTrial || coming) { _wheelAwayAt = 0; return; }
   if (!wheelRunning()) return;
   if (!_wheelAwayAt) { _wheelAwayAt = now; return; }

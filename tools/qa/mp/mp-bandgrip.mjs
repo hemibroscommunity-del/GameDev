@@ -25,6 +25,11 @@
  *      no word on it, its box at least 44 px; `?foldarrow=0` the words.
  *      BT_SHOTS_DIR=dir saves the 390 px band folded and open (the owner's
  *      picture: docs/shots/).
+ *      v2.3.6954 (card OG part 34; the owner, 2026-12-02: "Swap out arrows
+ *      for expanded minimize icons of plus and minus"): by default the chip
+ *      is the owner's PLUS folded and MINUS open (two files, neither turned),
+ *      upright AND sideways (844 x 390); `?plusminus=0` the arrow as above.
+ *      BT_FOLDARROW_ONLY=1 runs step 5 alone.
  *
  *   node tools/qa/mp/run.mjs bandgrip
  */
@@ -147,14 +152,14 @@ const chip = (P) => P.page.evaluate(() => {
   const r = c.getBoundingClientRect();
   const img = c.querySelector('img');
   return {
-    state: c.getAttribute('data-dash-close'), dir: c.getAttribute('data-fold-arrow'),
+    state: c.getAttribute('data-dash-close'), dir: c.getAttribute('data-fold-arrow'), face: c.getAttribute('data-fold-face'),
     text: (c.textContent || '').trim(), aria: c.getAttribute('aria-label'),
     w: Math.round(r.width), h: Math.round(r.height), ta: getComputedStyle(c).touchAction,
     img: img ? { src: img.getAttribute('src'), loaded: img.complete && img.naturalWidth > 0, turn: getComputedStyle(img).transform } : null,
   };
 });
-async function arrow(browser, wsPort, webPort, rec, { label, query, words }) {
-  const P = await H.newPlayer(browser, { name: 'Arrow' + label.replace(/[^a-z0-9]/gi, '').slice(0, 6), wsPort, webPort, viewport: SIZES[0], touch: true, world: 'wheel', query });
+async function arrow(browser, wsPort, webPort, rec, { label, query, words, plusminus, viewport }) {
+  const P = await H.newPlayer(browser, { name: 'Arrow' + label.replace(/[^a-z0-9]/gi, '').slice(0, 6), wsPort, webPort, viewport: viewport || SIZES[0], touch: true, world: 'wheel', query });
   const errs = [];
   P.page.on('pageerror', (e) => errs.push(String(e && e.message || e).slice(0, 200)));
   const shots = process.env.BT_SHOTS_DIR;
@@ -164,13 +169,23 @@ async function arrow(browser, wsPort, webPort, rec, { label, query, words }) {
       if (want === 'min') await H.foldBand(P); else await H.unfoldBand(P);
       await P.page.waitForTimeout(600);
       const c = await chip(P);
-      if (words) {
+      if (plusminus) {
+        /* v2.3.6954: the plus folded, the minus open, two files, neither turned */
+        const pic = want === 'min' ? 'plus' : 'minus';
+        rec.ok(`5. ${label} ${want}: the chip is the owner's ${pic}, loaded, not turned (${c && c.img && c.img.turn}), no word, ${c && c.w}x${c && c.h}`,
+          !!c && c.state === want && c.dir === (want === 'min' ? 'up' : 'down') && c.face === pic && c.text === '' && !!c.aria
+          && !!c.img && c.img.loaded && new RegExp('fold-' + pic + '\\.png(\\?|$)').test(c.img.src) && c.img.turn === 'none'
+          /* sideways the band's row is 40 px tall and the chip is as tall as the buttons beside it (its box
+             unchanged since the words): 40 there, 44 upright */
+          && c.w >= 44 && c.h >= (viewport && viewport.width > viewport.height ? 40 : 44) && c.ta === 'manipulation', c);
+        if (shots) await P.page.screenshot({ path: `${shots}/plusminus-${label.replace(/[^a-z0-9]/gi, '')}-${want === 'min' ? 'plus-folded' : 'minus-open'}.png` });
+      } else if (words) {
         rec.ok(`5. ${label} ${want}: the chip reads its word (${c && c.text}), no picture`,
           !!c && c.state === want && c.text === (want === 'min' ? 'OPEN' : 'CLOSE') && !c.img && !c.dir, c);
       } else {
         rec.ok(`5. ${label} ${want}: the chip is the owner's arrow, loaded, ${want === 'min' ? 'up' : 'turned down'} (${c && c.img && c.img.turn}), no word, ${c && c.w}x${c && c.h}`,
-          !!c && c.state === want && c.dir === (want === 'min' ? 'up' : 'down') && c.text === '' && !!c.aria
-          && !!c.img && c.img.loaded && /fold-arrow\.png$/.test(c.img.src)
+          !!c && c.state === want && c.dir === (want === 'min' ? 'up' : 'down') && c.face === 'arrow' && c.text === '' && !!c.aria
+          && !!c.img && c.img.loaded && /fold-arrow\.png(\?|$)/.test(c.img.src)
           && (want === 'min' ? c.img.turn === 'none' : /^matrix\(1, 0, 0, -1, 0, 0\)$/.test(c.img.turn))
           && c.w >= 44 && c.h >= 44 && c.ta === 'manipulation', c);
         if (shots) await P.page.screenshot({ path: `${shots}/foldarrow-${want === 'min' ? 'up-folded' : 'down-open'}.png` });
@@ -187,7 +202,9 @@ async function arrow(browser, wsPort, webPort, rec, { label, query, words }) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   /* the game's default look (`ui2=0`: the harness plays the new frame unless a scenario names it) */
-  await arrow(browser, wsPort, webPort, rec, { label: 'arrow', query: 'ui2=0', words: false });
+  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus', query: 'ui2=0', plusminus: true });   /* v2.3.6954 */
+  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus sideways', query: 'ui2=0', plusminus: true, viewport: { width: 844, height: 390 } });
+  await arrow(browser, wsPort, webPort, rec, { label: 'plusminus=0', query: 'ui2=0&plusminus=0', words: false });
   await arrow(browser, wsPort, webPort, rec, { label: 'foldarrow=0', query: 'ui2=0&foldarrow=0', words: true });
   if (process.env.BT_FOLDARROW_ONLY) return;
   await oneSetup(browser, wsPort, webPort, rec, { label: 'frame', query: '', ui2: true });

@@ -688,3 +688,48 @@ The plausible wrong builds, and what fails each:
   `sprint_pool` on every step, `_regenDirty`): §2; the correction unpaced:
   §11.
 - **No quarter restart** (`p.ms > 0` alone): §5, and page §2.
+
+## v2.3.7022: the pool's arc round the left stick (card SPR, PR 3)
+
+The owner, 2026-12-02 (06:45 UTC), to "it shows as a thin arc around the
+left stick, no fourth HUD bar": *"Go on both"*. Since the controller's last
+change (#2491) nothing on the left stick showed a sprint: this arc is the
+sign.
+
+### What the player sees
+
+- A **thin arc** (3 px, 2 px out from the stick's well) round the left
+  stick, drawn whether or not a thumb is on it (the controller's resting
+  stick is always drawn). Gone while the pool is full and no sprint is on.
+- **Running**: a bright pale-blue arc, emptying clockwise from the top.
+- **Refilling** (stopped or walking): the same arc, fainter, filling back;
+  it fades out once full.
+- **Spent** (ran dry, a walk until about a quarter is back): the arc is
+  **red** on a red track, with a small white notch at the quarter it must
+  reach. Past the quarter it turns back to the faint blue.
+- Blue, never the stick's gold (it would vanish on the housing's ring) nor
+  orange (the owner, OG part 25: "a strange orangish effect after I use the
+  left joystick remove that").
+- The **Sprint button** (Settings' Sprint: Button, or `?rimsprint=0`): its
+  rim is the pool and it fades (tired) only while the pool is spent. Against
+  a worker without the pool (or the `sprintpool` kill switch), stamina, as
+  before; the stick's arc is then not drawn.
+- **A computer** has no stick (Shift sprints): no arc is drawn there.
+- Upright and sideways alike: the arc rings the stick's own well
+  (`padSkin.js padLayout`, the one band at the bottom), else the old corner
+  disc (`?padskin=0`).
+
+### How
+
+- `src/game/sprintArc.js`: `sprintArcView(S, now)` (from
+  `sprintPool(S, now)` alone; its key the phase and the share in 40ths),
+  `sprintArcBox(d)`, `sprintFuel(S, now)` (the button's rim and fade).
+- `src/ui/panels/SprintArc.jsx`, mounted in `TouchControls.jsx` beside the
+  stick: it looks every 100 ms and draws only on a change
+  (`drawOnChange.js`; TRAPS 343), the redraw a transition. A full, idle pool
+  costs no render. The DOM says `data-sprint-pool` (off, draining,
+  refilling, spent) and `data-pool-frac`.
+- Tests: `server/test/sprint-arc.test.mjs` (page rules only; §5 holds the
+  page's ONE pool field: a `S._poolSpent` beside `_poolPhase`, or a field
+  grown on `S._sprint`, fails it, whoever writes it); `mp-sprint`,
+  `mp-rimsprint`, `mp-twobuttons` play the pool now (no `sprintpool: false`).

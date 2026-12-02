@@ -83,7 +83,7 @@ import { laneKnob, pinOf, askingAs } from '../game/drawLanes.js';   /* v2.3.5228
 import { readerFor, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?onebatch` through the page's one reader */
 import { selfDraw, selfDrop, selfQueue, selfSkip, selfPending, selfIdx, selfPalBytes, selfRgba, selfSharpWant, selfTestOn, SELF_SIZE } from './selfTest.js';   /* v2.3.5234: the self-test at the door (card O PR 14a); v2.3.5236 the sharp read's answer (14b) */
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
-import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY, litBlendText } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
+import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, litHotRow, hotArt, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY, litBlendText } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
 export { isPaletteSource, drawSourceRect, paletteRegionRGBA } from './paletteDraw.js';
 
 export const PAL_BATCHER = 'bt-palette';
@@ -142,6 +142,7 @@ function takeRow(rgba) {
 }
 function giveRow(row) {
   if (!_atlas || row < 0) return;
+  litHotRow(row, false);   /* v2.3.6964: no longer holds fire (litShape.js) */
   _atlas.free.push(row);
   _atlas.used--;
 }
@@ -165,10 +166,14 @@ export function paletteStride(w) { return (w + 3) & ~3; }
  * already premultiplied), so the blend is the one it always was.  Null when
  * the atlas is full: the caller then draws it the old way.
  */
-export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0, litColours = false }) {
+export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0, litColours = false, hot = false }) {
   const st = stride || paletteStride(w);
   const row = takeRow(rgba);
   if (row < 0) return null;
+  /* v2.3.6964 (card LIT, PR 5): a picture that holds fire (its file, or
+     `hot`: the Flame Fields' ground) marks its row; its fire's colours then
+     glow (litShape.js litLight).  Never while the flat programs draw */
+  if (litOn() && (hot || hotArt(label))) litHotRow(row, true);
   /* v2.3.6960 (card LIT): `shapeRows`, the picture's shape laid under its
      own rows (litLayout.js): the texture is that much taller, the picture
      (`_btPal.h`, what the CPU readers read) is not */
@@ -1347,6 +1352,7 @@ export function paletteRowGive(row) { giveRow(row); }
  *  `rgba` is that row's colours, as the CPU readers read them (paletteDraw). */
 export function makePaletteSourceOnRow({ idx, w, h, stride, row, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0 }) {
   if (row < 0) return null;
+  if (litOn() && hotArt(label)) litHotRow(row, true);   /* v2.3.6964: as makePaletteSource's (a bundle's row: given back by giveRow) */
   const st = stride || paletteStride(w);
   /* v2.3.6961 (card LIT, PR 2): a monster strip's shape under its rows, as makePaletteSource's (litLayout.js) */
   const sr = shapeRows > 0 && idx && idx.length >= st * (h + shapeRows) ? shapeRows : 0;

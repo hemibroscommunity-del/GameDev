@@ -1076,6 +1076,21 @@ export function forEachWheelSwayer(fn) {
   }
 }
 
+/* v2.3.6964 (card LIT, PR 5): every drawn lamp post, for the night's light
+   (worldFx.js _renderLightMap): fn(footX, footY, height) in world px.  Asked
+   only by night; the kind is read once a sprite */
+export function forEachWheelLamp(fn) {
+  const live = _live, ix = _idx;
+  if (!live || live.dead || !ix || !live.sprites.size) return;
+  const o = ix.o;
+  for (const [i, s] of live.sprites) {
+    if (!s || s.destroyed || !s.visible) continue;
+    let lamp = s._btLamp;
+    if (lamp === undefined) lamp = s._btLamp = /^lamp(-|$)/.test(String(o.kinds[o.kind[i]] || ''));
+    if (lamp && !isWheelBroken(i)) fn(o.x[i], o.y[i], ix.h[ix.pk[i]]);
+  }
+}
+
 /* v2.3.3382: every drawn building's waving flag (wheelLife.js FLAG), for
    worldLife to wave with its clock and wind: fn(life, footX, footY) */
 export function forEachWheelFlag(fn) {

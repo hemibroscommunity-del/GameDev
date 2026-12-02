@@ -179,7 +179,7 @@ Gold, the bag, the bank, the market and shops, trades, drops, chests and daily r
 The life skills: gathering, cooking, smithing, the farm, fishing, trapping.
 
 - **Files**: `src/rendering/tables/`: skills
-- **Files**: `server/src/`: gathering, cooking, smelting, armorforge, forgeladder, farm, farmorders, fishlog, trapping, hardening, hardenedwood, drawgather, firetrail, gscopper, shardcrack, gems
+- **Files**: `server/src/`: gathering, cooking, smelting, armorforge, forgeladder, farm, farmorders, farmspots, fishlog, trapping, hardening, hardenedwood, drawgather, firetrail, gscopper, shardcrack, gems
 - **Files**: `src/game/`: smithing, forgeTabs, farmFeedback, farmTrip, farmWalk, farmWork, fishWeigh, trapping, tierOre, tierTrees, drawGather, lifeSkillRewards, harvestDoor, quickEat, fightFood, mastery, shardCrack, fireRefuse
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#skills)
@@ -194,7 +194,7 @@ Quests, achievements, the codex, pets' book, points.
 - **Files**: `server/src/`: skillpoints
 - **Files**: `server/src/`: xp
 - **Files**: `server/src/`: queststate
-- **Files**: `src/game/`: quests, questCard, questCards, questComplete, questFly, questHandIn, questJournal, questKept, questPages, questPins, questRoute, questTrailStyle, questWays, trackedQuest, achievements, petBook, petPages, petFetch, pointsBubbles, pointsReset, pointsTips, tour, levelCelebration, xpBar, xpPop, welcomeBanner
+- **Files**: `src/game/`: quests, questCard, questCards, questComplete, questDone, questFly, questHandIn, questJournal, questKept, questPages, questPins, questRoute, questTrailStyle, questWays, trackedQuest, achievements, petBook, petPages, petFetch, pointsBubbles, pointsReset, pointsTips, tour, levelCelebration, xpBar, xpPop, welcomeBanner
 - **Doors**: `pointsGive` in `server/src/skillpoints.js` (POINT_ROADS: every change to a player's build points (pointsGive, pointsTake, pointsSet, pointsDeal; v2.3.5283, card R)); `xpGive` in `server/src/xp.js` (XP_ROADS: every change to a character's experience and levels (xpGive, xpLevelUp, xpSet, xpMake; v2.3.5289, card R)); `questStateSet` in `server/src/queststate.js` (QUEST_ROADS: every change to a quest's state, progress, flags and kept lists (seven verbs; v2.3.5284, card R))
 - **Switches**: [its rows in the switch table](SWITCHES.md#quests)
 - **Words**: `quest`, `achievement`, `codex`, `pet`, `points`, `tour`, `xp`, `level`
@@ -229,7 +229,7 @@ The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props
 Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 
 - **Files**: `server/src/`: movement, movepath, steadymovers, sprint, sprintpool, rest, ride, staminaregen, safeheal
-- **Files**: `src/game/`: sprint, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
+- **Files**: `src/game/`: sprint, sprintArc, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#movement)
 - **Words**: `move`, `sprint`, `jump`, `climb`, `ride`, `swim`, `rest`, `stamina`, `walk`, `step`
@@ -240,7 +240,7 @@ Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 The townspeople: their days, walks, talk and reactions.
 
 - **Files**: `src/rendering/tables/`: townsfolk
-- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor
+- **Files**: `src/game/`: townsfolkDay, townsfolkReact, townsfolkWalk, townChatter, mayorTalk, interactions, poseDoor, folkWorkPlaces
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#townsfolk)
 - **Words**: `townsfolk`, `npc`, `mayor`, `folk`
@@ -273,7 +273,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, blockCue, tutorClear
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, blockCue, tutorClear, gatherFace
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)

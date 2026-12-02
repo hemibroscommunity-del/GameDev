@@ -10,7 +10,7 @@
    off; it never adds one.  Never add a line by hand: a new loader is
    reached from the loading screen, or its PR says why not. */
 export const KNOWN = Object.freeze({
-  'src/rendering/fireGoblinSprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
+  'src/rendering/fireGoblinSprites.js': [2, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read.  v2.3.6964 (card LIT, PR 5): + its fireball, moved from loadTracked (which this census does not count) to the strip door to be lit: loaded where and when it always was, in loadFireGoblinSprites beside the death strip'],
   'src/rendering/fxStrips.js': [2, 'the portal beam and the owner\'s strips, whose promises fxStripsReady() (on the loading screen) may await: not read'],
   'src/rendering/gearLookProbe.js': [2, 'a QA probe of the gear\'s looks: not read'],
   'src/rendering/lookSets/gear.js': [1, 'a look set\'s loader (the palette bakes): not read'],

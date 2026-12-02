@@ -79,6 +79,10 @@
  *  24. v2.3.5810 (card RV PR 10, the owner's "Yes to all"): a daily spin
  *      payout writes ONE row more with `paidmark` on (the default), the
  *      daily record in the credit's own run; the login spin's none;
+ *  25. v2.3.7002 (card FRM PR 2): the town's plots (farmspots.js): a dig, a
+ *      water or a fill writes ONE row (its sector); a plant, a feed or a
+ *      harvest TWO (its sector and `rpg:`); a look none, and a room's first
+ *      look reads sixteen keys once;
  * A line here may move when a feature really needs the rows: say so in the
  * PR, in plain words, as the memory budget asks (CLAUDE.md).
  */
@@ -1003,6 +1007,48 @@ const FAST = 110;
   console.log('     24. a daily spin payout: off ' + JSON.stringify(offS) + ', on ' + JSON.stringify(onS) + '; the login spin: off ' + JSON.stringify(offL) + ', on ' + JSON.stringify(onL));
   check(`24. paidmark on (the default): a daily spin payout writes ONE row more, the daily record in the pay's run (${offS.writes} -> ${onS.writes})`, offS.paid === 100 && onS.paid === 100 && onS.writes === offS.writes + 1 && onS.daily === offS.daily + 1, { offS, onS });
   check(`24. ...and the login spin's payout no row more (${offL.writes} -> ${onL.writes})`, offL.paid === 60 && onL.paid === 60 && onL.writes === offL.writes, { offL, onL });
+}
+
+/* ── 25. the town's plots (v2.3.7002, card FRM PR 2; farmspots.js) ─────── */
+{
+  const { room, state } = await makeRoom();
+  const { wheelTable } = await import('../src/wheeltables.js');
+  const { digOpen, digCells, spotCentre } = await import('../src/farmspots.js');
+  const T = wheelTable(room._wheelLongNow());
+  let cell = -1;
+  for (let c = 0; c < digCells(T.WHEEL_DIG) && cell < 0; c++) if (digOpen(T.WHEEL_DIG, c)) cell = c;
+  const pid = 'cg_plot';
+  state.store.set('rpg:' + pid, { _v: 22, coins: 50, level: 5, inventory: { farming_shovel: 1, seed_carrot: 2, compost: 2 } });
+  const p = await join(room, pid);
+  const [x, y] = spotCentre(T, cell);
+  Object.assign(room.playerState[pid], { z: 'wheel', x, y });
+  let keys = 0;
+  const g = state.storage.get;
+  state.storage.get = function (k) { if (Array.isArray(k) && k.some((x) => String(x).startsWith('farmhub:'))) keys += k.length; return g.call(this, k); };
+  const rows = async (m) => {
+    room._farmRate = new Map();
+    const w0 = state.writes.length;
+    await send(room, p, m);
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 2));
+    return byPrefix(state.writes.slice(w0));
+  };
+  const look1 = await rows({ type: 'farm_look', payload: {} });
+  const look2 = await rows({ type: 'farm_look', payload: {} });
+  const dig = await rows({ type: 'farm_act', payload: { op: 'dig', spots: [cell] } });
+  const plant = await rows({ type: 'farm_act', payload: { op: 'plant', spots: [cell], crop: 'carrot' } });
+  const water = await rows({ type: 'farm_act', payload: { op: 'water', spots: [cell] } });
+  const feed = await rows({ type: 'farm_act', payload: { op: 'feed', spots: [cell] } });
+  NOW += 60 * 60000;
+  const harvest = await rows({ type: 'farm_act', payload: { op: 'harvest', spots: [cell] } });
+  const fill = await rows({ type: 'farm_act', payload: { op: 'fill', spots: [cell] } });
+  state.storage.get = g;
+  const all = { look1, look2, dig, plant, water, feed, harvest, fill, keys };
+  console.log('     25. the town\'s plots: ' + JSON.stringify(all));
+  const one = (o) => JSON.stringify(o) === '{"farmhub":1}';
+  const two = (o) => JSON.stringify(o) === '{"farmhub":1,"rpg":1}';
+  check('25. a look writes nothing, and a room\'s first reads the sixteen sectors once', JSON.stringify(look1) === '{}' && JSON.stringify(look2) === '{}' && keys === 16, all);
+  check('25. a dig, a water and a fill write ONE row each (the sector)', one(dig) && one(water) && one(fill), all);
+  check('25. a plant, a feed and a harvest write TWO (the sector and rpg:)', two(plant) && two(feed) && two(harvest), all);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

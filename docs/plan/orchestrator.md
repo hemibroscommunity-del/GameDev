@@ -53,7 +53,15 @@ and the gatekeeper.
 
 1. **Understand it.** Ask the owner at most one question, in plain words,
    and only when the answer changes what gets built. Otherwise choose, and
-   say what was chosen.
+   say what was chosen. The ask stands on its own (owner, 2026-12-02,
+   about 13:45 UTC: *"Every ask from me gets buried in mountains of text I
+   don't follow each play by play update I leave for hours at a time.
+   Always when you ask me something provide enough context for the full
+   ask to make sense"*): it is the last thing in its message, set apart,
+   and says what it is about in the game, what would change, your
+   recommendation and the reply wanted, so it reads with nothing else
+   read; repeat it whole while it is open. A report is a few lines of what
+   changed for them (v2.3.6899).
 2. **Check what is already running.** The start-up brief lists the
    `claude/*` branches; read `docs/plan/status/*.md` on each, and part 11's
    "never side by side". If the request needs a file a running session is
@@ -141,6 +149,8 @@ fills up you can just create new sessions as orchestrator yourself"*.
 ## What it does not do
 
 - Ask the owner about files, tags, cards or order.
+- Send the owner play-by-play updates, or an ask that needs an earlier
+  message to make sense.
 - Write game code for a request bigger than one PR, merge, or comment on a
   pull request.
 - Start a second session for work a card already holds.
