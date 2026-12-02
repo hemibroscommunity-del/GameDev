@@ -8623,3 +8623,19 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
 
 /* v2.3.4800: the timing bar's styles (v2.3.4550-4656) are gone with
    the bar: readiness is shown on the weapon itself (docs/specs/sword-feel.md) */
+
+/* ═══ v2.3.6947: THE BLOCK BUTTON FLASHES WHEN A PARRY IS ON (card OG part 27) ═══
+   The owner, 2026-12-02: "have the block button flash for a moment so if you
+   time it right you can block incoming attacks".  Set by blockFlash.js on a
+   change only, for FLASH_MS (src/game/blockCue.js: the same 200 here, held by
+   block-cue.test 1c): a white-gold bloom over the face and a bright ring,
+   swelling in, brightest at about a third, then fading -- the worker's parry
+   window opens at its brightest and closes ~140 ms after it is gone.
+   Transform and opacity only (the compositor's), no filter (the iOS grain
+   hazard over the canvas), no picture.  Over the face, never under a thumb's
+   touch (pointer-events: none). */
+.bt-blockflash::after{content:'';position:absolute;inset:-5px;border-radius:50%;pointer-events:none;z-index:2;
+  background:radial-gradient(circle,rgba(255,252,232,.92) 0%,rgba(255,226,130,.62) 42%,rgba(255,206,84,0) 72%);
+  box-shadow:0 0 0 3px rgba(255,240,180,.95),0 0 14px 4px rgba(255,214,102,.75);
+  opacity:0;transform:scale(.9);animation:bt-blockflash 200ms ease-out forwards}
+@keyframes bt-blockflash{0%{opacity:0;transform:scale(.9)}30%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1.14)}}

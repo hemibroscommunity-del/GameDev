@@ -12,6 +12,7 @@ import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the contr
 import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press (the gatekeeper's sitting 67) */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
+import { blockFlashEl } from './blockFlash.js';   /* v2.3.6947: the flash when a parry is on (card OG part 27) */
 
 /* ═══ v2.3.2242: THE SHIELD BUTTON ═══
  *
@@ -922,6 +923,10 @@ export function ShieldButton(props) {
 
   return React.createElement('div', {
     className: 'bt-desktop-hide',
+    /* v2.3.6947 (card OG part 27): handed to the flash's wiring, which sets
+       `bt-blockflash` on it on a change (blockFlash.js); React never writes
+       this className again, so the class it adds stays until it is taken off */
+    ref: blockFlashEl,
     'data-shield': on ? 'up' : 'down',
     'aria-label': on ? 'Shield up' : 'Block',
     onTouchStart: press,
