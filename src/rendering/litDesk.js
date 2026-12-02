@@ -37,8 +37,10 @@
  * set has (stand, jog, hit, dodge, mine, fish, pickup): the default sheets
  * (playerSprites.js) and every look's recoloured copy (playerSkins.js, the
  * page's bake and the worker's), the tee baked into it.  The townsfolk wear
- * the same sheets.  Not yet: the heads and hats, the armour (its shine is
- * its own program), the stand-ins and weapons (docs/plan/census/LIT-6.md).
+ * the same sheets.  v2.3.6968 (PR 9): the head pieces too (hair, hats,
+ * beards, glasses, eye styles: litDeskTagFacing).  Not yet: the armour (its
+ * shine is its own program), the stand-ins and weapons
+ * (docs/plan/census/LIT-6.md, LIT-9.md).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -56,7 +58,7 @@ import { LIT, litChoice, litUniforms, LIT_VERT_DECL, LIT_FRAG_DECL } from './lit
 import { lookShapeOffsets, LOOK_SHAPE_FILE_W } from './lookUnpack.js';
 import { readLookShapes } from './stripRead.js';
 import { assetUrl } from '../game/assetUrl.js';
-import { swValue } from '../game/switches.js';
+import { swValue, sw } from '../game/switches.js';
 import { lookPaletteChoice } from '../game/lookPaletteChoice.js';
 import { timeLimit } from './retryLooks.js';
 
@@ -68,7 +70,9 @@ const DIR_ROWS = 8;                /* 2048 entries; slot + 16 x 2049 inside Pixi
 const DIR_W = DIR_PER_ROW * 3;
 const DIR_CAP = DIR_PER_ROW * DIR_ROWS;
 /* the sets lit here, by their manifest (the look sets' own) */
-const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }]);
+/* v2.3.6968 (card LIT, PR 9): + the head pieces ('heads': hair, hats, beards,
+   glasses, eye styles; one picture a facing), behind `?litheads=0` */
+const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }, { id: 'heads', manifest: '/sprites/look/heads/roles.json', sw: 'litheads' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -81,7 +85,7 @@ export function litDeskChoice(lit, look, v) {
 }
 let _on = false;
 let _decided = false;
-const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, lit: 0 };
+const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0 };
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -135,6 +139,24 @@ export function litDeskTag(frames, set, sheet) {
   return frames;
 }
 
+/* ═══ v2.3.6968 (card LIT, PR 9): A HEAD PIECE'S FACING ═══
+   The head pieces come one picture a facing (entityRenderer.js
+   _loadTraitDir: the shipped picture, cropped; the colour catalogs' copies,
+   whole), never a strip: a picture is told its piece's sheet in the 'heads'
+   set and its FACING's name, and finds its cell by the sheet's own list of
+   facings when packed (a piece may lack one: the beard has no north).
+   Nothing where the lit form never draws, nor with `?litheads=0`. */
+let _headsMaybe = null;
+export function litDeskTagFacing(t, cat, id, dir) {
+  if (!t || !id || !litDeskMaybe()) return t;
+  if (_headsMaybe === null) _headsMaybe = !sw('litheads');
+  if (!_headsMaybe) return t;
+  t._btLitD = 'heads/' + cat + '-' + id;
+  t._btLitDir = dir;
+  _stats.headsTagged++;
+  return t;
+}
+
 /* ── the shapes and the directory ── */
 const _sheets = new Map();         /* 'body/jog-east' -> { base, qw, qh, fw, cells } */
 let _shapeSrc = null;
@@ -152,6 +174,7 @@ export function litDeskReady() {
     const got = [];
     let total = 0;
     for (const s of DESK_SETS) {
+      if (s.sw && sw(s.sw)) continue;   /* v2.3.6968: a set's own off-ramp */
       try {
         /* the look sets' own 60 s limit (lookPalette.js manifestOf), no retry: a set that
            failed is drawn flat (the loading screen waits for this, never for ever) */
@@ -172,7 +195,7 @@ export function litDeskReady() {
       for (const [sheet, [o]] of g.off.at) {
         const e = g.m.sheets[sheet];
         const ds = e.ds || 1;
-        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: g.m.fw || 128, cells: e.cells || [] });
+        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: g.m.fw || 128, cells: e.cells || [], dirs: e.dirs || null });
         _stats.sheets++;
       }
       _stats.sets++;
@@ -208,7 +231,10 @@ function entryOf(t) {
   const info = _sheets.get(t._btLitD);
   const src = t._source;
   if (!info || !src || !_dir) return 0;
-  const g = litDeskGeometry(info, t.__btIx | 0, t.frame, t.trim, t.orig, src.width, src.height);
+  /* v2.3.6968: a head piece's facing by its name in the sheet's list */
+  const ix = t._btLitDir ? (info.dirs ? info.dirs.indexOf(t._btLitDir) : -1) : (t.__btIx | 0);
+  if (ix < 0) return 0;
+  const g = litDeskGeometry(info, ix, t.frame, t.trim, t.orig, src.width, src.height);
   if (!g) return 0;
   const key = t._btLitD + '|' + g.srcW + 'x' + g.srcH + '|' + g.kd + '|' + g.ox + ',' + g.oy;
   let e = _entries.get(key);
@@ -219,6 +245,7 @@ function entryOf(t) {
     const at = ((e / DIR_PER_ROW | 0) * DIR_W + (e % DIR_PER_ROW) * 3) * 4;
     _dir.set([g.srcW, g.srcH, g.kd, 0, g.ox, g.oy, 0, 0, g.base, g.qw, g.qh, 0], at);
     _stats.entries = _entries.size;
+    if (t._btLitDir) _stats.headEntries++;   /* v2.3.6968 */
     _dirSrc.update();
   }
   t._btLitDE = e + 1;
