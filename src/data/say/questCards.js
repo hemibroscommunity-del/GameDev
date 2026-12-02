@@ -10,6 +10,9 @@ export const SAY = Object.freeze({
   'questCards.tabDone': 'Done',
   'questCards.tabsAria': 'Your quests',
   'questCards.railAria': 'The quests in this tab',
+  /* v2.3.6951 (card OG part 31): the one list in place of the tabs (the four words above name each entry's kind) */
+  'questCards.listAria': 'Your quests',
+  'questCards.dailyTitle': 'Daily rewards',
   /* an empty tab */
   'questCards.none': 'No quests here',
   /* the card */

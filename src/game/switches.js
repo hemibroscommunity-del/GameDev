@@ -275,6 +275,7 @@ const FORMS = {
   'questline': '1',
   'questpages': '0',
   'questpath': '',
+  'questwords': '0',
   'racedoor': '0',
   'rangedstick': '0',
   'ranksdrum': '0',

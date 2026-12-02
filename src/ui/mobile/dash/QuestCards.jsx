@@ -33,6 +33,10 @@
  * Taking and handing in stay with the givers, in the world.  The rules are
  * src/game/questCards.js.  `?questcards=0` gives back today's pages
  * (QuestPages.jsx), and QuestsPanel.jsx chooses.
+ * v2.3.6951 (card OG part 31): the four tabs are gone (the owner, 2026-12-02,
+ * "They don't realize which one they're on"): ONE list (118 px) holds every
+ * quest, the giver's picture with its kind's word beside it, the card's top
+ * saying the same word; `?questwords=0` the tabs as above.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COL, panelStyle } from './common.js';
@@ -52,7 +56,9 @@ import { folkDisplayName } from '@/data/folkNames.js';
 import { rewardTiles } from '@/game/questPages.js';
 import {
   QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechLine, cardSubline, cardActions, questCodexAim,
+  questWordList, questWordPick, DAILY_ENTRY,
 } from '@/game/questCards.js';
+import { OWNER_ICON } from '@/data/ownerIcons.js';
 import { codexOpenAt } from '@/game/codexGrid.js';   /* v2.3.6939 (card OG part 19): the Codex button's deep link */
 import { SAY } from '@/data/say/questCards.js';
 import { SAY as SAY_J } from '@/data/say/questJournal.js';
@@ -62,9 +68,24 @@ import { say } from '@/game/say.js';
 /* everyone's by default, under today's pages' own switch (CLAUDE.md §7: a trial becomes the default, with its switch) */
 export const QUEST_CARDS = (function () { try { return QUEST_PAGES && !sw('questcards'); } catch (_e) { return QUEST_PAGES; } })();
 
-/* what is shown while the game runs: the tab, and the quest chosen in each */
+/* v2.3.6951 (card OG part 31): the owner, about 11:10 UTC 2026-12-02: "This screen is confusing people on
+   the top row of tabs. They don't realize which one they're on. Figure out a method that allows them to
+   navigate quests like maybe just words next to the quest giver image m to categorize what type it is".
+   The tab row goes: ONE list, the giver's picture with its kind's word beside it (the rule:
+   questCards.js questWordList).  Everyone's by default; `?questwords=0` gives the four tabs back. */
+export const QUEST_WORDS = (function () { try { return !sw('questwords'); } catch (_e) { return true; } })();
+
+/* what is shown while the game runs: the tab, and the quest chosen in each (the tabs);
+   the entry chosen in the one list (v2.3.6951) */
 let lastTab = null;
 const lastSel = Object.create(null);
+let lastWordSel = null;
+
+/* v2.3.6951: each kind its own colour, the word and the card's top saying the same (green is done:
+   UI-DESIGN-NOTES; gold the quests in hand, the game's accent; blue the daily, as the XP chip;
+   lavender the ones on offer) */
+const KIND_COL = Object.freeze({ active: COL.accent, daily: '#9DB8FA', open: '#C3A6F5', done: '#7FD6AC' });
+const WORD_RAIL_W = 118, WORD_ROW_H = 44, WORD_PIC = 40;
 
 const GREEN = '#59BF91', GREEN_TEXT = '#7FD6AC';
 const TOP_H = 30, RAIL_W = 60, TILE = 48, GAP = 3;
@@ -146,24 +167,33 @@ export const QuestCards = ({ getS }) => {
   const dailyOn = !!dailyRewardsBus.get() && (questsLive() || spinLive());
 
   const setTab = (t) => { lastTab = t; setTabRaw(t); setSpeech(false); };
-  const choose = (t, id) => { lastSel[t] = id; setSelRaw(id); setSpeech(false); };
+  const choose = (t, id) => {
+    if (QUEST_WORDS) lastWordSel = id; else lastSel[t] = id;
+    setSelRaw(id); setSpeech(false);
+  };
 
   /* the tab opened: on the quest a road named (the pinned card's "Open quest", handed here by
      QuestDetailPanel.jsx), else where it was, else your quests in hand */
   useLayoutEffect(() => {
     const qid = takeQuestOpen();
     const named = qid && questById(qid) ? cardTabOf(L, qid) : null;
+    if (QUEST_WORDS) { if (named) { lastWordSel = qid; setSelRaw(qid); } return; }
     if (named) { lastSel[named] = qid; setTab(named); setSelRaw(qid); return; }
     if (!lastTab) setTab(cardTabStart(L));
   }, []);
   useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
 
-  const shownTab = tab || cardTabStart(L);
-  const rail = cardRail(L, shownTab, counts);
-  const pickId = cardPick(rail, sel != null && rail.some((r) => r.id === sel) ? sel : lastSel[shownTab]);
+  /* v2.3.6951: the one list (every quest, a kind each) in place of a tab's rail; the card draws the
+     chosen entry's kind as the tab's ('daily' the daily rewards card) */
+  const list = QUEST_WORDS ? questWordList(L, counts, dailyOn) : null;
+  const tabNow = tab || cardTabStart(L);
+  const rail = list || cardRail(L, tabNow, counts);
+  const pickId = list ? questWordPick(list, sel != null && list.some((r) => r.id === sel) ? sel : lastWordSel)
+    : cardPick(rail, sel != null && rail.some((r) => r.id === sel) ? sel : lastSel[tabNow]);
   const item = pickId ? rail.find((r) => r.id === pickId) : null;
+  const shownTab = list ? (item ? item.kind : 'active') : tabNow;
   let page = null;
-  try { page = pickId ? questJournalPage(S, pickId, ctx) : null; } catch (_e) { page = null; }
+  try { page = pickId && pickId !== DAILY_ENTRY ? questJournalPage(S, pickId, ctx) : null; } catch (_e) { page = null; }
   const quest = pickId ? questById(pickId) : null;
   const inHand = !!page && (page.status === 'active' || page.status === 'ready');
   const tracked = inHand && trackedQuestId() === page.id;
@@ -177,8 +207,8 @@ export const QuestCards = ({ getS }) => {
     force((v) => (v + 1) % 1e9);
   };
 
-  /* ── the four folder tabs ── */
-  const tabs = (
+  /* ── the four folder tabs (only under `?questwords=0`, v2.3.6951) ── */
+  const tabs = list ? null : (
     <div role="tablist" aria-label={say(SAY, 'questCards.tabsAria')} style={{ display: 'flex', gap: 3, height: TOP_H, flex: 'none' }}>
       {QUEST_CARD_TABS.map((t) => {
         const lit = t === shownTab;
@@ -198,7 +228,7 @@ export const QuestCards = ({ getS }) => {
   );
 
   /* ── the rail ── */
-  const railEl = (
+  const railEl = list ? null : (
     <div role="tablist" aria-orientation="vertical" aria-label={say(SAY, 'questCards.railAria')} data-quest-rail="" style={{
       flex: 'none', width: RAIL_W, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '1px 0 4px', boxSizing: 'border-box',
@@ -234,7 +264,61 @@ export const QuestCards = ({ getS }) => {
     </div>
   );
 
+  /* ── v2.3.6951: the one list, the giver's picture and its kind's word beside it ── */
+  const wordEl = list ? (
+    <div role="tablist" aria-orientation="vertical" aria-label={say(SAY, 'questCards.listAria')} data-quest-rail="" data-quest-words="" style={{
+      flex: 'none', width: WORD_RAIL_W, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y',
+      display: 'flex', flexDirection: 'column', gap: 4, padding: '1px 0 4px', boxSizing: 'border-box',
+    }}>
+      {list.map((r) => {
+        const lit = r.id === pickId;
+        const daily = r.kind === 'daily';
+        const done = r.kind === 'done';
+        /* the giver's face (the owner's "quest giver image"), else the thing it asks for; the daily, its wheel */
+        const face = !daily && r.npc ? npcPortrait(r.npc) : null;
+        const pic = daily ? { src: OWNER_ICON.prizeWheel.src, face: false } : face ? { src: face, face: true } : tilePic(r.id);
+        const hooks = daily ? { 'data-quest-nav': 'daily', 'data-quest-daily-row': '' }
+          : r.group === 'active' ? { 'data-quest-row': r.id, 'data-quest-row-ready': r.ready ? '1' : '0', 'data-quest-row-track': r.tracked ? 'on' : 'off' }
+            : r.group === 'available' ? { 'data-quest-offer-row': r.id } : { 'data-quest-done-row': r.id };
+        const b = r.badge;
+        const word = tabWord(r.kind);
+        const title = daily ? say(SAY, 'questCards.dailyTitle') : r.title;
+        return (
+          <button key={r.id} type="button" role="tab" aria-selected={lit} aria-label={word + ': ' + title} title={title} data-quest-kind={r.kind} {...hooks}
+            {...tap(() => choose(null, r.id))} style={{
+              ...BTN, flex: 'none', position: 'relative', width: '100%', height: WORD_ROW_H, padding: '1px 3px 1px 1px',
+              display: 'flex', alignItems: 'center', gap: 4, borderRadius: 8, textAlign: 'left',
+              background: r.ready ? 'rgba(89, 191, 145, 0.16)' : lit ? COL.raised : COL.wellSoft,
+              border: `${lit ? 2 : 1.5}px solid ${lit ? COL.accent : r.ready ? GREEN : COL.tileBor}`,
+              opacity: done && !lit ? 0.62 : 1,
+            }}>
+            <span style={{ flex: 'none', position: 'relative', width: WORD_PIC - 2, height: WORD_PIC - 2, display: 'grid', placeItems: 'center' }}>
+              {pic ? <img src={pic.src} alt="" draggable={false} style={{ width: pic.face ? 36 : 30, height: pic.face ? 36 : 30, objectFit: 'contain', imageRendering: 'pixelated' }} /> : null}
+              {r.tracked ? <span aria-hidden="true" data-quest-tile-star="" style={{ position: 'absolute', top: -2, right: -2, fontSize: 13, lineHeight: '14px', color: COL.accent }}>★</span> : null}
+              {/* the count or the tick on the picture, as the tiles wore it ("!" and Done's tick: the word says it) */}
+              {b && (b.kind === 'count' || b.kind === 'ready') ? (
+                <span data-quest-badge={b.kind} style={{
+                  position: 'absolute', bottom: -1, left: '50%', transform: 'translateX(-50%)', padding: '0 3px', borderRadius: 4,
+                  fontSize: 13, fontWeight: 900, lineHeight: '15px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+                  background: b.kind === 'ready' ? GREEN : 'rgba(9, 15, 28, 0.9)', color: b.kind === 'ready' ? '#10222A' : COL.text,
+                }}>{b.text}</span>
+              ) : null}
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <span data-quest-word={r.kind} style={{ ...ONE_LINE, display: 'block', fontSize: 13.5, fontWeight: 900, lineHeight: '17px', color: KIND_COL[r.kind] }}>{word}</span>
+              <span data-quest-word-title="" style={{ ...ONE_LINE, display: 'block', fontSize: 13, fontWeight: 700, lineHeight: '16px', color: COL.text2 }}>{title}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+
   /* ── the card ── */
+  /* v2.3.6951: the card's top says the chosen entry's kind in its word and colour (read in two places) */
+  const kindTop = list && item ? (
+    <span data-quest-card-kind={item.kind} style={{ ...ONE_LINE, display: 'block', flex: 'none', fontSize: 13, fontWeight: 900, lineHeight: '15px', letterSpacing: 0.4, textTransform: 'uppercase', color: KIND_COL[item.kind] }}>{tabWord(item.kind)}</span>
+  ) : null;
   const short = room.short;
   const roomy = room.h >= 215;
   const cardBox = {
@@ -248,6 +332,7 @@ export const QuestCards = ({ getS }) => {
   if (shownTab === 'daily') {
     card = (
       <div data-quest-card="daily" style={{ ...cardBox, justifyContent: 'flex-start', overflowY: 'auto', touchAction: 'pan-y' }}>
+        {kindTop}
         {dailyOn ? <DailyPane /> : <div data-quest-card-none="" style={{ margin: 'auto', fontSize: 14, fontWeight: 800, color: COL.text2 }}>{say(SAY, 'questCards.none')}</div>}
       </div>
     );
@@ -273,9 +358,10 @@ export const QuestCards = ({ getS }) => {
     const acts = cardActions(page, cxGrid ? !!aim : true);
     card = (
       <div data-quest-card={page.id} data-journal-focus={page.id} data-journal-status={page.status} style={cardBox}>
+        {kindTop}
         {speech && line ? (
           <div data-quest-speech="" role="dialog" style={{
-            position: 'absolute', top: 44, left: 6, right: 6, zIndex: 2, display: 'flex', alignItems: 'flex-start', gap: 4,
+            position: 'absolute', top: kindTop ? 61 : 44, left: 6, right: 6, zIndex: 2, display: 'flex', alignItems: 'flex-start', gap: 4,
             padding: '5px 4px 5px 8px', borderRadius: 8, background: COL.well, border: `1.5px solid ${COL.accent}`, boxShadow: '0 8px 18px rgba(0,0,0,0.8)',
           }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: '16px', color: COL.text, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -357,8 +443,8 @@ export const QuestCards = ({ getS }) => {
       ...panelStyle, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 0, padding: '2px 4px 0', WebkitMaskImage: 'none', maskImage: 'none',
     }}>
       {tabs}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 5, padding: '4px 0 2px' }}>
-        {shownTab === 'daily' ? null : railEl}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 5, padding: list ? '2px 0 2px' : '4px 0 2px' }}>
+        {list ? wordEl : shownTab === 'daily' ? null : railEl}
         {card}
       </div>
     </div>
