@@ -23,6 +23,9 @@
  *   public/tools/world/plan.js: the Blacksmith's `name` one letter changed -> FAIL 1 and 2
  *   src/data/treeArt.js: a tree's `foot` one pixel wider                  -> FAIL 2
  *   server/src/wheelspawns1.js: WHEEL_SPAWNS_HASH one digit changed       -> FAIL 3
+ * v2.3.7001 (card FRM PR 1), the dig mask, tried by hand 2026-12-02:
+ *   server/src/wheelspawns.js: one character of WHEEL_DIG's bits changed   -> FAIL 3
+ *   src/data/wheelBuildingDoors.js: Diego's spot one px further west      -> FAIL 2
  */
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';

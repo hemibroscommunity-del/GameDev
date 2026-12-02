@@ -33,12 +33,12 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { PLAN, PLAN5, WHEEL_LONG } from '../../public/tools/world/plan.js';
 import { buildBlueprint, C } from '../../public/tools/world/core/layout.js';
 import { wheelInfo, axisDist } from '../../public/tools/world/core/wheel.js';
 import { gridInfo } from '../../public/tools/world/core/grid.js';
-import { placeObjects, footprintOf, MOUTH_CLEAR, islBoxes } from '../../public/tools/world/core/placing.js';
+import { placeObjects, footprintOf, MOUTH_CLEAR, islBoxes, doorSpots, mayorSpot } from '../../public/tools/world/core/placing.js';
 import { objectCatalog } from '../../public/tools/objects/catalog.js';
 import { materialMap, walkBits, composeGround } from '../../public/tools/world/core/ground.js';   /* v2.3.3012: the game's own walk grid; v2.3.3401: and its drawn shore */
 import { PIXEL } from '../../public/tools/style/bible.js';
@@ -47,6 +47,12 @@ import { SWIM_PROBES, SWIM_IN } from '../../src/game/wheelSwim.js';
 /* v2.3.3401: each tier's tree and rock as the game draws them (bakeWheelNodes `hidden`) */
 import { treeGeom, treeChopOffset } from '../../src/game/tierTrees.js';
 import { oreGeom } from '../../src/game/tierOre.js';
+/* v2.3.7001: where people stand, which a plot keeps clear of (bakeWheelDig) */
+import { WHEEL_TOWNSFOLK } from '../../src/data/wheelBuildingDoors.js';
+import { folkStops } from '../../src/game/townsfolkWalk.js';
+import { RACE } from '../../server/src/race.js';
+import { LAST_PLACE } from '../../server/src/lastplace.js';
+import { encodePNG } from './png.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /* v2.3.3315: the live Wheel's (WHEEL_LONG times longer, plan.js PLAN5), and the
@@ -54,6 +60,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
    kill switch `wheel5x: false` (wheelzone.js) */
 const OUT = path.join(ROOT, 'server/src/wheelspawns.js');
 const OUT1 = path.join(ROOT, 'server/src/wheelspawns1.js');
+/* v2.3.7001: the page's copy of both Wheels' dig masks, and the owner's picture of it */
+export const OUT_DIG = path.join(ROOT, 'src/data/wheelDig.js');
+export const OUT_DIG_SHOT = path.join(ROOT, 'docs/shots/farm-anywhere-dig-mask.png');
 
 /* The rules, in game px. */
 /* v2.3.3016: the way back out of a dungeon, tried in turn round its mouth
@@ -403,8 +412,15 @@ export function bakeWheelSpawns(plan = PLAN, rules = SPAWN_RULES, nodeRules = NO
     }
     doors[p.region] = { name: lm.name, tier: lm.tier, levels: W.levels(lm.tier), at: [x, y], back: back || [x, y + DOOR_BACK[0][1]] };
   }
-  return { spawns: out, nodes, doors, hash: bp.hash, world: [Math.round(bp.w * cellG), Math.round(bp.h * cellG)], centre: [Math.round(cxG), Math.round(cyG)],
+  /* v2.3.7001: where a plot may be dug in the town and the commons (card FRM PR 1) */
+  const centre = [Math.round(cxG), Math.round(cyG)];
+  const digCtx = { plan, bp, mm, blocked, cellG, centre, safeR, placed, catById, nodes, doors, ri };
+  const dig = bakeWheelDig(digCtx);
+  const res = { spawns: out, nodes, doors, dig, hash: bp.hash, world: [Math.round(bp.w * cellG), Math.round(bp.h * cellG)], centre,
     safeR };
+  /* (the mask's inputs, for --shot and test-world-core's audit; never written) */
+  Object.defineProperty(res, 'digCtx', { value: digCtx, enumerable: false });
+  return res;
 }
 
 /* ═══ v2.3.3012: WHERE THE WHEEL'S RESOURCES GROW ═══
@@ -896,6 +912,344 @@ export function bakeWheelNodes(ctx, rules = NODE_RULES) {
   return result;
 }
 
+/* ═══ v2.3.7001: THE DIG MASK -- where a plot may be dug (card FRM PR 1) ═══
+ *
+ * The owner, 2026-12-02: "I'm thinking of allowing farming anywhere in
+ * Brotown just dig up wherever with a shovel and do normal planting
+ * process." -- and, asked whether the town and its safe commons only or the
+ * whole world: "Yees go recommended" (the town and the commons).
+ * docs/specs/farm-anywhere.md §1 is the design; this is its table.
+ *
+ * The worker has no map (above), so WHERE a plot may go is baked here, once,
+ * from the plan, as the monsters' places are.  The town and the commons are
+ * cut into a grid of plots, DIG_RULES.cellW x cellH game px each (a farm bed
+ * is 100 x 72: the rest is room to stand at a plot's back and for a tall crop
+ * to rise), over the square round the centre that holds the safe ground; a
+ * cell's number is j * cols + i, its corner WHEEL_CENTRE + origin + (i, j) x
+ * cell -- an OFFSET from the centre, so no code or test writes a Wheel
+ * coordinate.  One bit a cell: 1 where a plot may be dug, when ALL four of
+ * the rules below hold (each a named function, each with its audit in
+ * tools/world/test-world-core.mjs, "the dig mask").
+ *
+ * Nothing reads the mask yet (PR 1 of card FRM): the worker's town plots
+ * (PR 2) and the page's dig square (PR 5) will.  A re-bake that turns a
+ * cell off strands a plot already dug there, never deletes it (the spec). */
+export const DIG_RULES = Object.freeze({
+  cellW: 128,          /* game px across a plot */
+  cellH: 112,          /* ...and down */
+  edge: 64,            /* rule 1: every corner this far inside WHEEL_SAFE_R */
+  /* rule 2: the ground's own pictures a plot may be dug on: the commons'
+     grass (in the town too, between its blocks) and the town's packed-earth
+     yards.  Never a street, road, footpath, the square, the railway's gravel,
+     a bridge's boards, a spoke's land, sand or water (none is listed) */
+  allow: Object.freeze(['commons', 'town-yard']),
+  /* ...on the plan's open ground only: never a path, street, plaza, bridge,
+     landmark, obstacle or water.  The town's yards are its building plots'
+     ground round the buildings (layout.js `lot`), so a plot of the TOWN is
+     allowed too (its building kept clear by rule 3, its steps by rule 4);
+     a camp's or a place's plot out in the commons never is */
+  classes: Object.freeze(['ground']),
+  townClasses: Object.freeze(['lot']),
+  /* ...in the town or the commons, never a spoke's land that bleeds over the
+     safe circle (its first stage starts at the commons' edge) */
+  regions: Object.freeze(['commons', 'town']),
+  clearObject: 24,     /* rule 3: game px from anything placed, round its footprint */
+  /* rule 3's one exception (the orchestrator for the owner, 2026-12-02: "dig
+     up wherever"; build C, keeping anything that blocks walking): a thing
+     you walk through (no footprint: placing.js FOOT null -- in the hub, the
+     flowers) is dug over; card FRM's PR 4 hides it under the plot while the
+     plot stands, and it comes back on 'Fill in'.  Everything with a
+     footprint still refuses, 24 px round: stones, bushes, stumps, haystacks,
+     trees, fences, props, buildings (each stops your walk). */
+  digOverWalkThrough: true,
+  clearSpot: 192,      /* rule 4: game px from a door, a townsperson's spot, a node... */
+  clearStop: 64,       /* ...and from a stop on a townsperson's walk (a body's room) */
+});
+
+/* Rule 4's named places of the hub: every one the plan names in the town or
+   the commons (a pond, a bridge, a place's plot, the commons' landmark, a
+   rise), by `digPlaceKey`.  test-world-core's census fails a named place of
+   the hub that is not on this list -- a new place in the commons must be
+   kept clear (or listed on purpose) in the same PR.  A place kept clear: its
+   circle (r) or its box, grown by clearSpot. */
+export const DIG_KEEP_CLEAR = Object.freeze([
+  'pond:bro-pond',          /* Bro Pond: its shore and its fishing jetty */
+  'bridge:west-bridge',     /* the Mill Bridge over the Sweetwater */
+  'bridge:bog-trail-bridge', /* the Snake Bridge (in the hub on the live Wheel only) */
+  'place:depot',            /* the Rail Depot */
+  'place:mill',             /* the Old Mill */
+  'place:arena',            /* the Arena's ring */
+  'landmark:commons',       /* Prospector's Circle */
+  'rise:bluff-terrace',     /* the Town Bluff's jump course, its ledge on top (the long Wheel only) */
+]);
+
+/* A named place's key: its kind and id (a bridge's id ends in the cell it
+   crosses at, which a plan change moves: dropped). */
+export function digPlaceKey(kind, id) {
+  return `${kind}:${kind === 'bridge' ? String(id).replace(/-\d+$/, '') : id}`;
+}
+
+/* The plan's named places in the hub (any part within the safe circle), in
+   game px: { key, name, x, y, r } for a round one, { key, name, box } for a
+   rise's. */
+export function digNamedPlaces(plan, bp, centre, safeR) {
+  const WPA = plan.worldPxPerArtPx, cellG = bp.scale * WPA, out = [];
+  for (const p of bp.pois || []) {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+    const x = (p.x - bp.x0) * WPA, y = (p.y - bp.y0) * WPA, r = (p.r || 0) * WPA;
+    if (Math.hypot(x - centre[0], y - centre[1]) - r >= safeR) continue;
+    out.push({ key: digPlaceKey(p.kind, p.id), name: p.name, x, y, r });
+  }
+  for (const b of islBoxes(plan, bp)) {
+    const box = { x0: b.x0 * cellG, y0: b.y0 * cellG, x1: b.x1 * cellG, y1: b.y1 * cellG };
+    const dx = Math.max(box.x0 - centre[0], 0, centre[0] - box.x1), dy = Math.max(box.y0 - centre[1], 0, centre[1] - box.y1);
+    if (Math.hypot(dx, dy) >= safeR) continue;
+    out.push({ key: digPlaceKey(String(b.id).startsWith('lagoon-islet') ? 'islet' : 'rise', b.id), name: b.id, box });
+  }
+  return out;
+}
+
+/* The grid over the hub: the square round the centre that holds the safe
+   circle, whole cells, its corner as an offset from the centre. */
+export function digGrid(safeR, rules = DIG_RULES) {
+  const cols = Math.ceil((2 * safeR) / rules.cellW), rows = Math.ceil((2 * safeR) / rules.cellH);
+  return { cellW: rules.cellW, cellH: rules.cellH, cols, rows, origin: [-(cols * rules.cellW) / 2, -(rows * rules.cellH) / 2] };
+}
+
+/* The spots rule 4 keeps a plot's centre clear of, in game px: each a point
+   with the distance kept, and what it is (the picture and the audit name
+   them).  Everyone who stands somewhere, and everything you work there. */
+export function digSpots(ctx, rules = DIG_RULES) {
+  const { plan, bp, placed, nodes, doors, centre } = ctx;
+  const out = [];
+  const at = (kind, name, x, y, r) => { if (Number.isFinite(x) && Number.isFinite(y)) out.push({ kind, name, x, y, r }); };
+  /* the foot of every building's steps (placing.js doorSpots: every
+     building placed, its picture or not) */
+  const steps = Object.create(null);
+  for (const d of doorSpots(plan, bp, placed)) { steps[d.id] = d; at('door', d.id, d.x, d.y, rules.clearSpot); }
+  /* Mayor Bro, beside the Town Hall's steps; every townsperson's spot by his
+     door, and the stops of his walk */
+  const ms = mayorSpot(plan, bp);
+  if (ms) {
+    at('folk', 'Mayor Bro', ms.x, ms.y, rules.clearSpot);
+    for (const [dx, dy] of folkStops('Mayor Bro', true) || []) at('stop', 'Mayor Bro', ms.x + dx, ms.y + dy, rules.clearStop);
+  }
+  for (const t of WHEEL_TOWNSFOLK) {
+    const d = steps[t.door];
+    if (!d) continue;
+    const x = d.x + t.dx, y = d.y + t.dy;
+    at('folk', t.name, x, y, rules.clearSpot);
+    for (const [dx, dy] of folkStops(t.name, false) || []) at('stop', t.name, x + dx, y + dy, rules.clearStop);
+  }
+  /* where a login and a death put you (lastplace.js _wheelArrival) */
+  at('arrival', 'the arrival', centre[0], centre[1] + LAST_PLACE.ARRIVAL_DY, rules.clearSpot);
+  /* Lil Bro's race: its flags (the finish is his spot) */
+  RACE.FLAGS.forEach(([dx, dy], k) => at('race', `flag ${k + 1}`, centre[0] + dx, centre[1] + dy, rules.clearSpot));
+  /* every resource spot (the commons' copper, pines and fishing spots; a
+     fishing seat is 52 px from its spot) */
+  for (const [land, list] of Object.entries(nodes || {})) for (const p of list) at('node', `${land} ${p[0]}`, p[1], p[2], rules.clearSpot);
+  /* a dungeon's mouth and its way back out (out on the spokes today) */
+  for (const [land, d] of Object.entries(doors || {})) {
+    at('mouth', land, d.at[0], d.at[1], rules.clearSpot);
+    at('mouth', `${land} way out`, d.back[0], d.back[1], rules.clearSpot);
+  }
+  return out;
+}
+
+/* ── the four rules, each a cell's rectangle { x0, y0, x1, y1 } in game px ── */
+
+/* 1. the whole plot inside the safe ground, `edge` to spare: a plot never
+      straddles its edge */
+export function digInsideSafe(rect, centre, safeR, rules = DIG_RULES) {
+  const R = safeR - rules.edge;
+  for (const x of [rect.x0, rect.x1]) for (const y of [rect.y0, rect.y1]) if (Math.hypot(x - centre[0], y - centre[1]) > R) return false;
+  return true;
+}
+
+/* 2. every blueprint cell under it the town's or the commons' open ground,
+      on a picture of the allowed list, and walkable by the game's own walk
+      grid (a bank, a shore, an islet's keep-out are not) */
+export function digGroundOk(rect, ctx, rules = DIG_RULES) {
+  const { bp, mm, blocked, cellG } = ctx;
+  const allow = ctx._digAllow || (ctx._digAllow = {
+    mat: new Set(rules.allow.map((id) => mm.index[id]).filter((k) => k != null)),
+    cls: new Set(rules.classes.map((k) => C[k])),
+    townCls: new Set((rules.townClasses || []).map((k) => C[k])),
+    town: bp.regionIds.indexOf('town'),
+    reg: new Set(rules.regions.map((id) => bp.regionIds.indexOf(id)).filter((k) => k >= 0)),
+  });
+  const bx0 = Math.floor(rect.x0 / cellG), bx1 = Math.ceil(rect.x1 / cellG) - 1;
+  const by0 = Math.floor(rect.y0 / cellG), by1 = Math.ceil(rect.y1 / cellG) - 1;
+  if (bx0 < 0 || by0 < 0 || bx1 >= bp.w || by1 >= bp.h) return false;
+  for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+    const i = by * bp.w + bx;
+    const clsOk = allow.cls.has(bp.cls[i]) || (bp.reg[i] === allow.town && allow.townCls.has(bp.cls[i]));
+    if (!clsOk || !allow.reg.has(bp.reg[i]) || !allow.mat.has(mm.mat[i]) || blocked(i)) return false;
+  }
+  return true;
+}
+
+/* The hub's placed things as boxes (their footprints, placing.js
+   footprintOf, sized from the catalog as the placer sizes them; a BUILDING
+   its whole picture, so no plot sits behind its roof, hidden; a thing with
+   no footprint, the flowers, none while DIG_RULES.digOverWalkThrough, else
+   its foot as a point), in a 128 px hash. */
+export function digObjectBoxes(ctx, margin = 600, rules = DIG_RULES) {
+  const { placed, catById, centre, safeR } = ctx;
+  const HB = 128, list = [];
+  for (let k = 0; k < placed.n; k++) {
+    const x = placed.x[k], y = placed.y[k];
+    if (Math.hypot(x - centre[0], y - centre[1]) > safeR + margin) continue;
+    const id = placed.kinds[placed.kind[k]], e = catById[id];
+    if (!e) continue;
+    const ks = (placed.kindScale && placed.kindScale[placed.kind[k]]) || 1;
+    const h = (e.fit === 'w' ? e.size / (e.ar || 1) : e.size) * ks, w = (e.fit === 'w' ? e.size : e.size * (e.ar || 1)) * ks;
+    const fp = e.kind === 'building' ? [{ x0: x - w / 2, y0: y - h, x1: x + w / 2, y1: y }] : footprintOf(id, e.kind, x, y, w, h);
+    if (fp.length) for (const b of fp) list.push({ id, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+    else if (!rules.digOverWalkThrough) list.push({ id, x0: x, y0: y, x1: x, y1: y });
+  }
+  const hash = new Map();
+  for (const b of list) {
+    for (let j = Math.floor(b.y0 / HB); j <= Math.floor(b.y1 / HB); j++) for (let i = Math.floor(b.x0 / HB); i <= Math.floor(b.x1 / HB); i++) {
+      const key = j * 100003 + i;
+      let a = hash.get(key);
+      if (!a) hash.set(key, (a = []));
+      a.push(b);
+    }
+  }
+  return { list, near(x0, y0, x1, y1) {
+    const seen = new Set();
+    for (let j = Math.floor(y0 / HB); j <= Math.floor(y1 / HB); j++) for (let i = Math.floor(x0 / HB); i <= Math.floor(x1 / HB); i++) {
+      for (const b of hash.get(j * 100003 + i) || []) seen.add(b);
+    }
+    return seen;
+  } };
+}
+
+/* 3. nothing placed within `clearObject` of it: no building, tree, rock,
+      bush, fence or prop in or beside a plot (a flower is dug over:
+      DIG_RULES.digOverWalkThrough) */
+export function digClearOfObjects(rect, objs, rules = DIG_RULES) {
+  const m = rules.clearObject;
+  for (const b of objs.near(rect.x0 - m, rect.y0 - m, rect.x1 + m, rect.y1 + m)) {
+    const dx = Math.max(b.x0 - rect.x1, 0, rect.x0 - b.x1), dy = Math.max(b.y0 - rect.y1, 0, rect.y0 - b.y1);
+    if (Math.hypot(dx, dy) < m) return false;
+  }
+  return true;
+}
+
+/* 4. its centre clear of every spot (digSpots: its own distance each) and
+      every named place of the hub on DIG_KEEP_CLEAR (its circle or box,
+      grown by clearSpot) */
+export function digClearOfSpots(rect, spots, places, rules = DIG_RULES) {
+  const cx = (rect.x0 + rect.x1) / 2, cy = (rect.y0 + rect.y1) / 2;
+  for (const s of spots) if (Math.hypot(s.x - cx, s.y - cy) < s.r) return false;
+  for (const p of places) {
+    if (!DIG_KEEP_CLEAR.includes(p.key)) continue;
+    if (p.box) {
+      const dx = Math.max(p.box.x0 - cx, 0, cx - p.box.x1), dy = Math.max(p.box.y0 - cy, 0, cy - p.box.y1);
+      if (Math.hypot(dx, dy) < rules.clearSpot) return false;
+    } else if (Math.hypot(p.x - cx, p.y - cy) < p.r + rules.clearSpot) return false;
+  }
+  return true;
+}
+
+/* One Wheel's mask: { cellW, cellH, cols, rows, origin, count, bits } --
+   `bits` base64, bit c of the mask in byte c >> 3 at 1 << (c & 7). */
+export function bakeWheelDig(ctx, rules = DIG_RULES) {
+  const { centre, safeR } = ctx;
+  const grid = digGrid(safeR, rules);
+  const objs = digObjectBoxes(ctx, 600, rules);
+  const spots = digSpots(ctx, rules);
+  const places = digNamedPlaces(ctx.plan, ctx.bp, centre, safeR);
+  const bytes = new Uint8Array((grid.cols * grid.rows + 7) >> 3);
+  let count = 0;
+  for (let j = 0; j < grid.rows; j++) for (let i = 0; i < grid.cols; i++) {
+    const x0 = centre[0] + grid.origin[0] + i * grid.cellW, y0 = centre[1] + grid.origin[1] + j * grid.cellH;
+    const rect = { x0, y0, x1: x0 + grid.cellW, y1: y0 + grid.cellH };
+    if (!digInsideSafe(rect, centre, safeR, rules) || !digGroundOk(rect, ctx, rules)
+      || !digClearOfObjects(rect, objs, rules) || !digClearOfSpots(rect, spots, places, rules)) continue;
+    const c = j * grid.cols + i;
+    bytes[c >> 3] |= 1 << (c & 7);
+    count++;
+  }
+  return { ...grid, count, bits: Buffer.from(bytes).toString('base64') };
+}
+
+/* A mask's bit (the worker's and the page's readers, PRs 2 and 4, read the
+   same way; test-world-core and mirror-audit use this one). */
+export function digBit(dig, c) {
+  if (!(c >= 0 && c < dig.cols * dig.rows)) return 0;
+  const b = Buffer.from(dig.bits, 'base64');
+  return (b[c >> 3] >> (c & 7)) & 1;
+}
+
+function digLine(d) {
+  return `{ cellW: ${d.cellW}, cellH: ${d.cellH}, cols: ${d.cols}, rows: ${d.rows}, origin: [${d.origin.join(', ')}], count: ${d.count},\n    bits: '${d.bits}' }`;
+}
+
+/* src/data/wheelDig.js: the page's copy, both Wheels keyed by their length
+   (WHEEL_LONG); server/test/mirror-audit.test.mjs holds it to the worker's. */
+export function wheelDigSource(byLong) {
+  const longs = Object.keys(byLong).map(Number).sort((a, b) => b - a);
+  return `/* GENERATED by tools/world/bake-wheel-spawns.mjs from public/tools/world/plan.js --
+ * do not edit by hand: run the tool again.  tools/world/test-world-core.mjs
+ * fails when this is stale; server/test/mirror-audit.test.mjs holds it to the
+ * worker's WHEEL_DIG (server/src/wheelspawns.js, wheelspawns1.js).
+ *
+ * v2.3.7001 (card FRM PR 1): where a plot may be dug in BroTown and the
+ * commons, per Wheel by its length (${longs.join(' the live one, ')} the short one: the
+ * previews).  A cell is cellW x cellH game px; cell c = j * cols + i has its
+ * corner at WHEEL_CENTRE + origin + (i * cellW, j * cellH); its bit is byte
+ * c >> 3 of the base64 \`bits\`, at 1 << (c & 7): 1 where a plot may be dug.
+ * docs/specs/farm-anywhere.md §1.  ${longs.map((l) => Math.ceil((byLong[l].cols * byLong[l].rows) / 8)).join(' and ')} bytes of bits; nothing reads
+ * this yet (the page's dig square comes with card FRM's later PRs). */
+export const WHEEL_DIG = {
+${longs.map((l) => `  ${l}: ${digLine(byLong[l])},`).join('\n')}
+};
+`;
+}
+
+/* The owner's picture (written only by --shot): the hub, from the plan's own
+   ground colours, every placed thing's footprint dark, the cells a plot may
+   be dug on green, the spots kept clear red, the safe ground's edge white. */
+export function digShotPng(b, scale = 6) {
+  const { bp, mm, cellG, centre, safeR } = b.digCtx;
+  const dig = b.dig;
+  const half = safeR + 96, x0 = centre[0] - half, y0 = centre[1] - half;
+  const W = Math.ceil((2 * half) / scale), H = W;
+  const px = new Uint8Array(W * H * 4);
+  const cat = mm.catalog;
+  const put = (i, rgb, a = 1) => { for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.round(px[i * 4 + k] * (1 - a) + rgb[k] * a); px[i * 4 + 3] = 255; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const gx = x0 + (x + 0.5) * scale, gy = y0 + (y + 0.5) * scale;
+    const bi = Math.floor(gy / cellG) * bp.w + Math.floor(gx / cellG);
+    const e = cat[mm.mat[bi]];
+    put(y * W + x, mm.mat[bi] === mm.water || (e && e.water) ? [64, 128, 200] : (e && e.color) || [0, 0, 0]);
+    const blockedHere = b.digCtx.blocked(bi);
+    if (blockedHere && !(e && e.water)) put(y * W + x, [60, 60, 60], 0.35);
+  }
+  const box = (bx0, by0, bx1, by1, rgb, a) => {
+    for (let y = Math.max(0, Math.floor((by0 - y0) / scale)); y < Math.min(H, Math.ceil((by1 - y0) / scale)); y++)
+      for (let x = Math.max(0, Math.floor((bx0 - x0) / scale)); x < Math.min(W, Math.ceil((bx1 - x0) / scale)); x++) put(y * W + x, rgb, a);
+  };
+  for (const o of digObjectBoxes(b.digCtx).list) box(o.x0 - 2, o.y0 - 2, o.x1 + 2, o.y1 + 2, [40, 30, 25], 0.85);
+  /* the cells: green, a darker line round each so a field shows its plots */
+  for (let j = 0; j < dig.rows; j++) for (let i = 0; i < dig.cols; i++) {
+    if (!digBit(dig, j * dig.cols + i)) continue;
+    const cx0 = centre[0] + dig.origin[0] + i * dig.cellW, cy0 = centre[1] + dig.origin[1] + j * dig.cellH;
+    box(cx0, cy0, cx0 + dig.cellW, cy0 + dig.cellH, [20, 120, 30], 0.75);
+    box(cx0 + scale, cy0 + scale, cx0 + dig.cellW - scale, cy0 + dig.cellH - scale, [70, 220, 80], 0.75);
+  }
+  for (const s of digSpots(b.digCtx)) if (s.kind !== 'stop') box(s.x - 18, s.y - 18, s.x + 18, s.y + 18, s.kind === 'door' ? [230, 40, 40] : [250, 130, 40], 1);
+  /* the safe ground's edge */
+  for (let k = 0; k < 4000; k++) {
+    const a = (k / 4000) * Math.PI * 2, x = Math.round((centre[0] + Math.cos(a) * safeR - x0) / scale), y = Math.round((centre[1] + Math.sin(a) * safeR - y0) / scale);
+    if (x >= 0 && y >= 0 && x < W && y < H) put(y * W + x, [255, 255, 255], 1);
+  }
+  return encodePNG(W, H, px);
+}
+
 export function wheelSpawnsSource(b, plan = PLAN) {
   const long = (plan.wheel && plan.wheel.tierZones) || 1;
   /* v2.3.3013: a land's deeper stretches follow its first, one a line */
@@ -950,6 +1304,14 @@ ${Object.entries(b.nodes || {}).map(([id, list]) => `  ${id}: [${list.map((p) =>
 export const WHEEL_DOORS = {
 ${Object.entries(b.doors || {}).map(([id, d]) => `  ${id}: { name: ${JSON.stringify(d.name)}, tier: ${d.tier}, levels: [${d.levels.join(', ')}], at: [${d.at.join(', ')}], back: [${d.back.join(', ')}] },`).join('\n')}
 };
+
+/* v2.3.7001: where a plot may be dug in the town and the commons (card FRM;
+ * docs/specs/farm-anywhere.md §1): cellW x cellH game px a cell, cell
+ * c = j * cols + i with its corner at WHEEL_CENTRE + origin + (i * cellW,
+ * j * cellH); its bit is byte c >> 3 of the base64 \`bits\`, at 1 << (c & 7).
+ * The page's copy is src/data/wheelDig.js (mirror-audit).  Nothing reads it
+ * yet: the town's plots (farm.js) come with card FRM's next PR. */
+export const WHEEL_DIG = ${digLine(b.dig)};
 `;
 }
 
@@ -988,10 +1350,18 @@ export function bakeWheelSpawnsFor(plan, long) {
 if (isMain) {
   const only = process.argv.includes('--short') ? 1 : process.argv.includes('--long') ? WHEEL_LONG : 0;
   let stale = 0;
+  /* v2.3.7001: each Wheel's dig mask, for the page's copy (a Wheel not baked
+     this run keeps the copy's own) */
+  const digs = Object.create(null);
   for (const [out, plan, long] of SPAWN_BAKES) {
     if (only && only !== long) continue;
     const t0 = Date.now();
     const b = bakeWheelSpawnsFor(plan, long);
+    digs[long] = b.dig;
+    if (process.argv.includes('--shot') && long === WHEEL_LONG) {
+      fs.writeFileSync(OUT_DIG_SHOT, digShotPng(b));
+      console.log(`-> ${path.relative(ROOT, OUT_DIG_SHOT)} (the dig mask over the live Wheel's town and commons)`);
+    }
     const src = wheelSpawnsSource(b, plan);
     if (process.argv.includes('--check')) {
       const now = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
@@ -1004,7 +1374,25 @@ if (isMain) {
         for (const d of s.deeper || []) console.log(`${''.padEnd(8)} tier ${d.tier} (Lv ${d.levels.join('-')}) band ${d.band.join('-')}  ${d.points.length} places`);
       }
       const nn = Object.values(b.nodes).reduce((a, l) => a + l.length, 0);
-      console.log(`-> ${path.relative(ROOT, out)} (${long}x: ${nn} nodes, ${Object.keys(b.doors).length} doors, safe ${b.safeR}, ${Date.now() - t0} ms)`);
+      console.log(`-> ${path.relative(ROOT, out)} (${long}x: ${nn} nodes, ${Object.keys(b.doors).length} doors, safe ${b.safeR}, ${b.dig.count} of ${b.dig.cols * b.dig.rows} cells diggable, ${Date.now() - t0} ms)`);
+    }
+  }
+  /* v2.3.7001: the page's copy of both dig masks */
+  {
+    if (only) {
+      try {
+        const kept = (await import(pathToFileURL(OUT_DIG).href)).WHEEL_DIG || {};
+        for (const [, , long] of SPAWN_BAKES) if (!digs[long] && kept[long]) digs[long] = kept[long];
+      } catch (e) { /* none yet: the next whole bake writes it */ }
+    }
+    const src = wheelDigSource(digs);
+    if (process.argv.includes('--check')) {
+      const now = fs.existsSync(OUT_DIG) ? fs.readFileSync(OUT_DIG, 'utf8') : '';
+      if (now !== src) { console.error(`${path.relative(ROOT, OUT_DIG)} is stale: run node tools/world/bake-wheel-spawns.mjs`); stale++; }
+      else console.log(`${path.relative(ROOT, OUT_DIG)} matches the plan`);
+    } else if (SPAWN_BAKES.every(([, , long]) => digs[long])) {
+      fs.writeFileSync(OUT_DIG, src);
+      console.log(`-> ${path.relative(ROOT, OUT_DIG)} (the page's copy of both dig masks)`);
     }
   }
   /* v2.3.4453: the rises' table (the long Wheel's) */

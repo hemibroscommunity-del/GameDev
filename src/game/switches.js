@@ -317,6 +317,7 @@ const FORMS = {
   'sparelater': '0',
   'specialnow': '0',
   'speedms': '*',
+  'sprint': '*',
   'stafffeel': '0',
   'standinlegs': '0',
   'starcue': '0',

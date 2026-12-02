@@ -45,7 +45,9 @@ Each is the spec's; listed so no builder guesses.
 
 - **Where**: the safe ground only (`_wheelSafeAt`), on the baked mask
   (spec §1): open grass and the town's yards; never a road, street, square,
-  footpath, bridge, sand, water, an object with 24 px round it, or within
+  footpath, bridge, sand, water, an object that stops a walk with 24 px
+  round it (a thing you walk through, the flowers, is dug over: the
+  orchestrator's reading for "dig up wherever", 2026-12-02), or within
   192 px of a door, a keeper, the mayor, a commons node, a dungeon mouth,
   the arrival point or a named place of the commons. The mask is BAKED by
   `bake-wheel-spawns.mjs` (never a map on the worker), one bit a cell, both
@@ -179,6 +181,11 @@ Each is the spec's; listed so no builder guesses.
      `tools/qa/mp/memory-budget.mjs` (the line raised by what it measures),
      `tools/qa/mp/mp-farmanywhere.mjs` part 1, the QA probe
      `window.__btDigCells` (precheck `qa-handles`).
+   - The small scatter under a dug plot (the flowers: the mask digs over
+     what you walk through, PR 1) is hidden while the plot stands and comes
+     back on 'Fill in', in the renderer's own way: no per-frame work, no
+     structural change every frame in the big layers (TRAPS §218); a plot
+     added or removed decides it.
    - Laws that bite: PRELOADING IS LAW; MEMORY IS BUDGETED (colour numbers,
      the line's MB and why in the PR body); the page's one thread (no layout
      read in a frame; nothing each frame: TRAPS §343); drawing (a plot added

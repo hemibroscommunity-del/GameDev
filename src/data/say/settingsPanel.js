@@ -20,6 +20,15 @@ export const SAY = Object.freeze({
   /* the choice rows */
   'settingsPanel.questPath': 'Quest path',
   'settingsPanel.menuSide': 'Landscape menu side',
+  /* v2.3.7021 (card SPR part 2): how the left stick asks for a sprint (sprintChoice.js holds the three ways' own words) */
+  'settingsPanel.sprint': 'Sprint',
+  'settingsPanel.sprintAddress': 'This visit follows the address: {choice}.',
+  'settingsPanel.sprintPush': 'Full push',
+  'settingsPanel.sprintPushHint': 'Push the stick all the way out to sprint. Ease off a little to walk.',
+  'settingsPanel.sprintTap': 'Tap, then push',
+  'settingsPanel.sprintTapHint': 'Tap the stick, then push at once and hold to sprint. A plain push only walks.',
+  'settingsPanel.sprintButton': 'Button',
+  'settingsPanel.sprintButtonHint': 'A Sprint button by the stick: tap it to sprint, tap again to stop.',
   /* the drill rows */
   'settingsPanel.notifSilenced': 'Notifications — SILENCED, tap to turn them back on',
   'settingsPanel.notifSilence': 'Notifications — silence all of them',

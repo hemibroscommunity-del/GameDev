@@ -694,7 +694,7 @@ export const movementMethods = {
       && (newZone !== WHEEL_ZONE || typeof msg.x !== 'number' || typeof msg.y !== 'number' || !this._wheelSafeAt(msg.x, msg.y))) {
       this._rideEnd(ps, 'edge', session.id);
     }
-    const _sprintK = typeof this._sprintK === 'function' ? this._sprintK(ps, msg, _now) : 1;
+    const _sprintK = typeof this._sprintK === 'function' ? this._sprintK(ps, msg, _now, session.id) : 1;   /* v2.3.7020: + who, for the pool's correction (sprintpool.js _poolSay) */
     let _needSprint = false;   /* v2.3.5541: the move needed the sprint's wide bound (set where it is judged; sprint.js _sprintPay) */
     let _k = _sprintK;         /* v2.3.5541: the multiplier the move is judged at: with the sprint mark, MULT only for a move it bills (below) */
     /* v2.3.3325: where this move is judged from -- the worker's own place in

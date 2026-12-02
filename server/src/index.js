@@ -81,6 +81,7 @@ import { salvageMethods } from './salvage.js'; /* v2.3.3141: salvage for bars, a
 import { fireTrailMethods } from './firetrail.js'; /* v2.3.2238 */
 import { monsterStatusMethods } from './monsterstatus.js'; /* v2.3.2996: a monster's hit carries its element */
 import { sprintMethods } from './sprint.js'; /* v2.3.3006: sprint -- stamina for 1.33x the walk */
+import { sprintPoolMethods } from './sprintpool.js'; /* v2.3.7020: the sprint's own pool (card SPR) -- a sprint no longer spends stamina */
 import { wheelDungeonMethods } from './wheeldungeon.js'; /* v2.3.3016: the Wheel's dungeons, behind its landmarks */
 import { slimeBossMethods } from './slimeboss.js'; /* v2.3.3558: the Goo Grotto's giant slime splits */
 import { dungeonRewardMethods } from './dungeonreward.js'; /* v2.3.3565: the boss's chest, and the clear's XP into the weapons used */
@@ -6527,6 +6528,7 @@ Object.assign(GameRoom.prototype, salvageMethods); /* v2.3.3141 */
 Object.assign(GameRoom.prototype, fireTrailMethods); /* v2.3.2238 */
 Object.assign(GameRoom.prototype, monsterStatusMethods); /* v2.3.2996 */
 Object.assign(GameRoom.prototype, sprintMethods); /* v2.3.3006 */
+Object.assign(GameRoom.prototype, sprintPoolMethods); /* v2.3.7020 */
 Object.assign(GameRoom.prototype, wheelDungeonMethods); /* v2.3.3016 */
 Object.assign(GameRoom.prototype, slimeBossMethods); /* v2.3.3558 */
 Object.assign(GameRoom.prototype, dungeonRewardMethods); /* v2.3.3565 */

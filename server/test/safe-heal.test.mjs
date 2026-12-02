@@ -197,10 +197,20 @@ check('0: a tick of the hub\'s heal is several of the trickle\'s (the gap this c
   ps._race = { t0: Date.now() - 90000, next: 1, lilMs: 24000, endBy: Date.now() - 1000 };
   check('6: a race left past its end time no longer holds the stamina back', tickGain().st >= HUB_ST);
   hurt(QUIET + 1000);
+  /* v2.3.7020 (card SPR): the drain wins only where a sprint spends
+     stamina -- under `sprintpool: false`; on its own pool (the default) a
+     sprint leaves stamina's refill alone (server/src/sprintpool.js) */
+  const lf0 = room._liveFlags;
+  room._liveFlags = Object.assign({}, lf0 || {}, { sprintpool: false });
   ps._sprintAt = Date.now();
   const s = tickGain();
-  check('6: sprinting on the safe ground: no stamina at all (the drain wins)', s.st === 0, s);
+  check('6: sprinting on the safe ground under `sprintpool: false`: no stamina at all (the drain wins)', s.st === 0, s);
   check('6: ...HP still heals', s.hp === HUB_HP, s);
+  room._liveFlags = lf0;
+  hurt(QUIET + 1000);
+  ps._sprintAt = Date.now();
+  const s2 = tickGain();
+  check('6: sprinting on its own pool (the default): stamina refills at the hub\'s pace', s2.st >= HUB_ST, { s2, HUB_ST });
   ps._sprintAt = 0;
 }
 

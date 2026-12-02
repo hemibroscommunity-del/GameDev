@@ -8,8 +8,9 @@ import { controlsTutorialBus } from '../controlsTutorialBus.js';
 import { installHintBus } from '../installHintBus.js'; /* v2.3.2159 */
 import { TRAIL_STYLES, getTrailStyle, setTrailStyle, GROUND_PATH } from '@/game/questTrailStyle.js'; /* v2.3.2992 GROUND_PATH */
 import { DASH_SIDES, getDashSidePref, setDashSidePref } from '@/game/dashSidePref.js'; /* v2.3.2177 */
-import { onIOS } from '../../../game/deviceProfile.js';   /* v2.3.4804: the device profile */
-import { DEV_MODE, useSoundSettings, useDebugSetting, useRestart, RestartScreen } from './settingsParts.jsx';   /* v2.3.6869 (card MN step 12): the controls that write, shared */
+import { onIOS, fineInput } from '../../../game/deviceProfile.js';   /* v2.3.4804: the device profile; v2.3.7021: fineInput, the Sprint row a touch screen's */
+import { sprintStored, setSprintChoice } from '../../../game/sprintChoice.js';   /* v2.3.7021: Settings' Sprint (card SPR part 2) */
+import { DEV_MODE, useSoundSettings, useDebugSetting, useRestart, RestartScreen, sprintOptions, sprintAddressNote } from './settingsParts.jsx';   /* v2.3.7021: + the Sprint row's chips and note */   /* v2.3.6869 (card MN step 12): the controls that write, shared */
 
 /* v2.3.1232: Lantern Slate pass (docs/LANTERN-SLATE-SPEC.md) — 44px
    setting rows, and the switch grows to a 46×26 touchable pill: track
@@ -108,6 +109,7 @@ export const SettingsPanel = () => {
      toggle owns nothing but the label. */
   const [trail, setTrail] = useState(() => getTrailStyle());
   const [dashSide, setDashSide] = useState(() => getDashSidePref());
+  const [sprint, setSprint] = useState(() => sprintStored());   /* v2.3.7021 */
   const restart = useRestart();
   const { setResetStage } = restart;
 
@@ -155,6 +157,24 @@ export const SettingsPanel = () => {
         value={dashSide}
         onChange={(id) => { setDashSide(setDashSidePref(id)); }}
       />
+      {/* ═══ v2.3.7021: SPRINT -- HOW THE LEFT STICK ASKS (card SPR part 2) ═══
+          The owner, 2026-12-02: "I don't like the automatic sprint but I also
+          don't love a sprint button ... I'd like other convenient options too";
+          a choice here: "Go on both".  Full push (the default, today's), Tap,
+          then push, or the Button (game/sprintChoice.js).  A touch screen's
+          only: a computer holds Shift.  The address (`?sprint=`, `?rimsprint=0`)
+          wins for its visit, and the line under says so. */}
+      {!fineInput() && (
+        <ChoiceRow
+          label={say(SAY, 'settingsPanel.sprint')}
+          hook="sprintway"
+          minW={56}
+          options={sprintOptions()}
+          value={sprint}
+          onChange={(id) => { setSprint(setSprintChoice(id)); }}
+          note={sprintAddressNote(sprint)}
+        />
+      )}
       {/* v2.3.1291 (ChatGPT round-3 §1): Account, Controls and Feedback
           fold in here as drill rows — they left the More launcher.  The
           panels themselves are unchanged (PANELS registry push). */}
@@ -256,7 +276,7 @@ export const SettingsPanel = () => {
    Left on a row, Right alone across the next, looking like the bigger choice.
    That row asks for 56 (three ~60 px chips in one row, "Right" ~35 px of
    it); the Quest path row's five chips ("Footprints") keep 68. */
-const ChoiceRow = ({ label, options, value, onChange, hook = 'trailstyle', minW = 68 }) => {
+const ChoiceRow = ({ label, options, value, onChange, hook = 'trailstyle', minW = 68, note = null }) => {   /* v2.3.7021: `note`, a line under the hint (the Sprint row's address) */
   const sel = options.find((o) => o.id === value) || null;
   return (
     <div style={{ padding: '10px 8px', borderBottom: `1px solid ${COL.divider}` }}>
@@ -292,6 +312,9 @@ const ChoiceRow = ({ label, options, value, onChange, hook = 'trailstyle', minW 
         <div style={{ marginTop: 8, fontSize: 12.5, color: COL.muted, lineHeight: 1.4 }}>
           {sel.hint}
         </div>
+      ) : null}
+      {note ? (
+        <div data-choice-note={hook} style={{ marginTop: 6, fontSize: 12, color: COL.text2, lineHeight: 1.4 }}>{note}</div>
       ) : null}
     </div>
   );
