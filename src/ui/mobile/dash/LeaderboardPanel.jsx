@@ -14,6 +14,7 @@ import { sw } from '@/game/switches.js';   /* v2.3.5503: `?rankstyle=0`, the pag
 import { RanksPage } from './RanksPage.jsx';   /* v2.3.5503: the Ranks page in the owner's new style (card LB, part 2) */
 import { ui2FrameOn } from '../ui2Frame.js';   /* v2.3.6692: the new dashboard's Ranks (card UI2-ranks); today's pages under ?ui2=0 */
 import { RanksUi2 } from './RanksLanding.jsx';
+import { RanksDrum } from './RanksDrum.jsx';   /* v2.3.6940: the Ranks drum, the owner's wireframe v9.8 (card OG part 20) */
 import { useRankRows } from './RankStandings.jsx';
 
 /* v2.3.1671: a TRADITIONAL HISCORES BOARD — one ranking per skill.
@@ -766,6 +767,10 @@ export const LeaderboardPanel = () => {
   if (ui2FrameOn()) return <RanksUi2 boards={boardsIn} getS={() => S} parts={{ me: { id: (S && S.myId) || '' }, useRows: useRankRows, fishWant,
     valueOf: (board, r) => valueOfRow(board, r, powerVersion(S)), emptyOf: (board) => emptyOf(board, false) }} />;
   /* v2.3.5503: the Ranks page in the owner's new style; `?rankstyle=0` the page below */
+  /* v2.3.6940 (card OG part 20; the owner, about 01:15 UTC 2026-12-02, with the wireframe v9.8: "Build high
+     score mockup like this"): the drum of boards, five rows a page and YOUR RANK (dash/RanksDrum.jsx);
+     `?ranksdrum=0` the page below */
+  if (!sw('rankstyle') && !sw('ranksdrum')) return <RanksDrum boards={boardsIn} want={catRaw} onBoard={setCat} parts={ranksParts(S, side, setSide, fishWant)} getS={() => S} fishWant={fishWant} />;
   if (!sw('rankstyle')) return <RanksPage boards={boardsIn} want={catRaw} onBoard={setCat} parts={ranksParts(S, side, setSide, fishWant)} />;
 
   const board = cur.kind === 'fish' ? <FishBoard key={fishWant || 'fish'} initial={fishWant} />

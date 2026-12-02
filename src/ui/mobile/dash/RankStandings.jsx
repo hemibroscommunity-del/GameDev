@@ -135,7 +135,8 @@ function useRanked(parts, board) {
   return { ...a, value: (r) => parts.valueOf(board, r), empty: parts.emptyOf(board) };
 }
 /* one source a board kind (the component is keyed by the board, so its hooks never change order) */
-function useSource(kind, parts, board, choice, getS) {
+/* v2.3.6940: exported for the Ranks drum (card OG part 20: RanksDrum.jsx), the same asks as these boards */
+export function useSource(kind, parts, board, choice, getS) {
   if (kind === 'spin') return useSpin(getS, choice);
   if (kind === 'flip') return useFlip(getS, choice);
   if (kind === 'fish') return useFish(getS, choice);
