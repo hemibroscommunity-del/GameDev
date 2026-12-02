@@ -192,6 +192,7 @@ const FORMS = {
   'legsync': '0',
   'lightfx': '*',
   'lit': '*',
+  'litportrait': '0',
   'locknear': '0',
   'login': '1',
   'loginspin': '*',

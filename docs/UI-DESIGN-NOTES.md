@@ -399,6 +399,7 @@ Screens: charhud, charhud-side, charhud-desk, hudart, hudart-side
 - Which weapon: the one whose next level raises the combat level soonest. With one level (the level is your best weapon's) only a weapon AT the top level can raise it, so it is the one of those with the largest share of its next level; a weapon below the top is never shown, however close it is to its own next level (a Sword at 90% of level 10 beside a Bow at 10% of level 12 shows the Bow). At the last level the bar is full and says "Max". Before the worker's record comes, the face and the name only, never a guessed "Lv 1".
 - The weapon's XP moves in the HUD's bar now, so the top bar's passing XP slot is quiet while the HUD is up (it only ever showed weapon XP): never both. A gain on another weapon shows only its "+N XP" with its small picture over the bar's end; the bar stays on its weapon. A kill's "+N XP" flies to the HUD's number.
 - The whole HUD is one button: a tap (a click on a computer, which never swings) opens Bro, the Menu's Bro page.
+- **The face is lit as the bro is in the world by day** (v2.3.6967, card LIT part 8; the owner, 2026-12-02: "the lit effect also needs to apply to the portraits"): brighter on the edge toward the sun (up and to the left), a shaded side away, in the world's few steps, never smooth. Made once by the portrait's compositor, so the Bro button, the Bro window's figure, the creator and every other player's card wear it too. The section "Your portrait, lit" below.
 - **The corner holds the HUD and nothing else that is always there** (v2.3.6790, card UI3 PR 10; the owner, 2026-11-27: "Also move stuff out of the way. Maybe just keep quests in quest area for now. Leave only character hud in top left corner."). No quest tracker is drawn over the world: the tracked quest, its steps and its "ready" are on the Quests page, and a quest ready to hand in still lights the Quests door's dot and the Menu button's (they were there already, so no new mark was added). The world's quest marks, the minimap's, the gold road and the coach's lessons are unchanged. The rule is src/game/hudCorner.js (the coach keeps its cards off the HUD alone now).
 - `?questline=1` (remembered on the device; `?questline=0` forgets) brings back the one line of v2.3.6781 under the HUD: "title · count · objective" (the owner's own "[Into the Wild · 3/5 · Defeat 5 monsters]"), never wrapping; between quests "Next: <quest> · Talk to <giver>" and "+n more"; its tap opens that quest.
 - The things that show only at times take the line's place: the status chips (the snowflake, the flame, the buffs, the trap's button) right under the HUD, the same left edge, and the party chip under their two rows; sideways the party chip stands BESIDE the HUD, under the top bar, as before. With `?questline=1` they sit under the line as v2.3.6781 had them. Nothing crosses at 375 x 667 or 667 x 375 (on the test box). Where these sit is the owner's to change.
@@ -1123,6 +1124,23 @@ townsfolk's dialogue busts are not this and stay Hemi Bros.
 - The art for the looks with no match yet.
 
 Sources: docs/specs/hemi-portrait.md, docs/specs/npc-creator-looks.md, src/rendering/hemiBust.js, src/rendering/hemiLook.js, src/rendering/hemiBustCore.js
+
+## Your portrait, lit (v2.3.6967, card LIT part 8)
+**What it is for:** the face beside your bars, on the Bro button, in the Bro window and on every card of another player looks like the bro you see walking in the world: lit 2D, the owner's word for the whole game (2026-12-02, card LIT), and on the portraits in so many words: *"the lit effect also needs to apply to the portraits"*.
+
+**Decisions, and why:**
+- **The world's daylight, never the hour's.** The sun from the upper left, as the world's drop shadows and painted light imply; no night tint and no lantern, so a portrait reads the same at any hour and on any screen.
+- **The world's own numbers.** The bands, their strengths and the sun are read from the world's lit program (src/rendering/litShape.js), so a strength tuned there moves the portraits with it; the shape is the rule the world's characters are baked by (a rounded rise from the edge, the art's own light and dark as fine relief), made from the finished figure.
+- **One silhouette for the whole figure.** The hair, the hat, the fur and the weapon are shaped together with the body (the world shapes the hair, hats and weapons on their own): one figure, one round.
+- **Every device, a computer too**: a portrait is drawn on a plain canvas, so the light asks nothing of the graphics chip.
+
+**Please don't suggest:**
+- A smooth gradient: it is pixel art, the light falls in steps.
+
+**Still open:**
+- The Hemi Bro headshot (`?hemiface=1`, off by default) is drawn flat, as is the old NFT picture a new face falls back to.
+
+Off-ramps: `?litportrait=0` (the portraits alone), `?lit=0` (with the world). Sources: src/rendering/litPortrait.js, src/rendering/characterPortrait.js, docs/plan/census/LIT-8.md.
 
 ## Quests under the new dashboard (v2.3.6691, card UI2-quests)
 Screens: ui2-quest-landing, ui2-quest-page, ui2-quest-rewards, ui2-quest-road
