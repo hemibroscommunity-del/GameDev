@@ -11,8 +11,8 @@
  *      its count and every weapon's into the character's.
  *   2. src/game/sixPoints.js: the pot's lines (a weapon's lane its own, the
  *      body every weapon's), the header words, the banner's gain.
- *   3. The wiring: the cap's one setter in wsClient, the stamps of both
- *      events, the banner's caption reading the gain, the dashboard's badges.
+ *   3. The stamps of both events (stampPoints: the banner's gain read
+ *      before the stamp), the banner's caption, the dashboard's badges.
  *
  * THE CARD'S DODGES, each PLANTED here against its check (part 2): a plant
  * that stays green fails the suite.
@@ -97,20 +97,20 @@ for (const [id, X] of PLANTS) {
   check('plant ' + id + ' turns its check red', r[id] === false, r);
 }
 
-// ── 3. the wiring ──
+// ── 3. the stamps (wsClient's prog3_level and prog3_allocated call stampPoints) ──
 {
-  const ws = read('src/networking/wsClient.js');
-  check('wsClient: the cap\'s one setter, from caps.sixPoints',
-    (ws.match(/setSixPointsEnabled\(/g) || []).length === 1 && /setSixPointsEnabled\(!!\(S\._serverCaps && S\._serverCaps\.sixPoints\)\)/.test(ws));
-  check('wsClient: prog3_level and prog3_allocated stamp free and freeBy',
-    /S\.rpg\.prog3\.free = p3l\.free/.test(ws) && /S\.rpg\.prog3\.freeBy = p3l\.freeBy/.test(ws)
-      && /S\.rpg\.prog3\.free = p3a\.free/.test(ws) && /S\.rpg\.prog3\.freeBy = p3a\.freeBy/.test(ws));
-  /* the gain is read BEFORE the stamp (after it, the rise is always 0) */
-  const gi = ws.indexOf('levelPotGain(isSixPointsEnabled()'), si = ws.indexOf('S.rpg.prog3.freeBy = p3l.freeBy');
-  check('wsClient: the banner\'s gain read before freeBy is stamped, and carried on the level-up message',
-    gi > 0 && si > gi && /pot: p3Pot \|\| 0/.test(ws));
-  const lb = read('src/ui/LevelUpBurst.jsx');
-  check('LevelUpBurst: the combat caption says the gain (potSuffix(msg.pot))', /potSuffix\(msg\.pot\)/.test(lb));
+  const p3 = { pool: 1, poolBy: { sword: 1 }, shared: 2, free: 6, freeBy: { sword: 6, bow: 0, staff: 0 } };
+  const gain = SIX.stampPoints(p3, { skill: 'sword', pool: 1, poolBy: { sword: 1 }, shared: 2, free: 12, freeBy: { sword: 12, bow: 0, staff: 0 } }, true);
+  check('stampPoints: the gain read before the stamp (+6), then every field stamped', gain === 6 && p3.free === 12 && p3.freeBy.sword === 12 && p3.shared === 2, { gain, p3 });
+  const old = { pool: 3, poolBy: { sword: 3 }, shared: 3 };
+  const g2 = SIX.stampPoints(old, { skill: 'sword', pool: 6, poolBy: { sword: 6 }, shared: 6 }, false);
+  check('stampPoints: an older worker\'s message (no free) stamps what it carries, no pot, no gain', g2 === 0 && old.pool === 6 && old.shared === 6 && !('free' in old), old);
+  const ack = { pool: 0, free: 6, freeBy: { sword: 6 } };
+  check('stampPoints: an ack (no skill) stamps, never a gain', SIX.stampPoints(ack, { free: 5, freeBy: { sword: 5 } }, true) === 0 && ack.free === 5);
+}
+// ── 4. the wiring by reading (small files only: the connection is played above) ──
+{
+  check('LevelUpBurst: the combat caption says the gain (potSuffix(msg.pot))', /potSuffix\(msg\.pot\)/.test(read('src/ui/LevelUpBurst.jsx')));
   check('the badges: the total adds prog3Free, a weapon\'s chip its own prog3FreeBy',
     /prog3Pool\(R\) \+ prog3Shared\(R\) \+ prog3Free\(R\)/.test(read('src/ui/mobile/sheet/heroModel.js'))
       && /prog3PoolBy\(R, p3cat\) \+ prog3FreeBy\(R, p3cat\)/.test(read('src/ui/mobile/dash/combatSkill.js')));

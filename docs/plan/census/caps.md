@@ -11,7 +11,7 @@ Nothing is removed by this census: no cap, no old way, no read.
 - unclear whether they settle value (`?`, never guessed): **2**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 164** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- **whose old page way is still there (old way `yes`): 165** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
 - reads on the page, all caps: **376**
 - births git could not find: **0**
@@ -182,6 +182,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
+| `sixPoints` | no | absent: today's two pots (the lane and shared counts; `free` read nowhere), the banner as before (v2.3.6982) | `sixpoints` | 6981 (d13682c) | 1 | networking/wsClient.js | yes |
 | `smelting` | no | false: hides the Smelt tab and its sends | `smelting` | 2820 (f6ad0306f) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `soakhit` | no | false: the gem card does not mention softer blows | `soakhit` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
 | `spar` | no | false: the Test panel hides the sparring buttons | `spar` | 3265 (85335835f) | 1 | ui/panels/DevPanel.jsx | yes |

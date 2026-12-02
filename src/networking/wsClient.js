@@ -15,7 +15,7 @@
    gating flags), destructured below to the original names so the moved
    body is untouched. Returns the effect cleanup (or undefined when gated
    by showNameModal/showLogin — same as the original early return). */
-import { levelPotGain } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the banner's pot */
+import { stampPoints } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the pools' stamps and the banner's pot */
 import { processGameEvent } from '@/networking/gameEvents.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door, the veils' one writer (S._netHold its `net` reason; card L) */
 import { connTo } from '@/game/connectionDoor.js';   /* v2.3.5528: the connection door, S._realtimeStatus's one writer (card L) */
@@ -3733,7 +3733,6 @@ export function setupWebSocket(ctx) {
               /* v2.3.2592: the shared pool rides the level event; stamp it so
                  the Shared column moves with the lane header, not a
                  player_state round-trip later. */
-              if (S.rpg.prog3 && typeof p3l.shared === 'number') S.rpg.prog3.shared = p3l.shared;
               /* v2.3.2620: the LANE pool and its channel breakdown, stamped the
                  same way and for the same reason.  `pool` has ridden this event
                  since v2.3.1660 and was never applied — so with `shared` landing
@@ -3744,17 +3743,13 @@ export function setupWebSocket(ctx) {
                  the dashboard's combat badge now move on the same frame as the
                  banner that announced the points.  Both are presence-gated: an
                  older worker sends neither and the flush repairs it, exactly as
-                 before (rule 19). */
-              if (S.rpg.prog3 && typeof p3l.pool === 'number') S.rpg.prog3.pool = p3l.pool;
-              if (S.rpg.prog3 && p3l.poolBy && typeof p3l.poolBy === 'object') S.rpg.prog3.poolBy = p3l.poolBy;
-              /* v2.3.6982 (card PTS PR 3): and the free points (six a level, one
-                 pot), on the same terms: presence-gated, the flush repairs an
-                 older worker's absence */
-              /* the banner's "+6 points": what this level put in the pot, read BEFORE the stamp
-                 (src/game/sixPoints.js levelPotGain: 0 without caps.sixPoints or below your best) */
-              var p3Pot = levelPotGain(isSixPointsEnabled(), p3l.skill, S.rpg.prog3 && S.rpg.prog3.freeBy, p3l);
-              if (S.rpg.prog3 && typeof p3l.free === 'number') S.rpg.prog3.free = p3l.free;
-              if (S.rpg.prog3 && p3l.freeBy && typeof p3l.freeBy === 'object') S.rpg.prog3.freeBy = p3l.freeBy;
+                 before (rule 19).
+                 v2.3.6982 (card PTS PR 3): and the free points (six a level, one
+                 pot), on the same terms; the five stamps are one call now
+                 (src/game/sixPoints.js stampPoints), which also answers the
+                 banner's "+6 points": what this level put in the pot, read
+                 BEFORE its stamp (0 without caps.sixPoints or below your best) */
+              var p3Pot = S.rpg.prog3 ? stampPoints(S.rpg.prog3, p3l, isSixPointsEnabled()) : 0;
               /* ═══ v2.3.2659: ONE PROG3 LEVEL-UP, ONE NOTIFICATION ═══
                  Owner: "for leveling up don't show both the character and the
                  skill level up anymore, just show the skill level up."
@@ -4012,11 +4007,8 @@ export function setupWebSocket(ctx) {
                   S.rpg.prog3.atk[p3a.cat][p3a.stat] = p3a.pts;
                 } else if (S.rpg.prog3.alloc) S.rpg.prog3.alloc[p3a.stat] = p3a.pts;
               }
-              if (typeof p3a.pool === 'number') S.rpg.prog3.pool = p3a.pool;
-              if (p3a.poolBy && typeof p3a.poolBy === 'object') S.rpg.prog3.poolBy = p3a.poolBy;
-              if (typeof p3a.shared === 'number') S.rpg.prog3.shared = p3a.shared; /* v2.3.2592: the shared pool's ack */
-              if (typeof p3a.free === 'number') S.rpg.prog3.free = p3a.free; /* v2.3.6982: the free points' ack (card PTS PR 3) */
-              if (p3a.freeBy && typeof p3a.freeBy === 'object') S.rpg.prog3.freeBy = p3a.freeBy;
+              /* the pools' ack: pool, poolBy, shared (v2.3.2592), and v2.3.6982 the free points (card PTS PR 3; one call, src/game/sixPoints.js) */
+              stampPoints(S.rpg.prog3, p3a, false);
               recalcDerived(S.rpg);
               setRpgState(_objectSpread({}, S.rpg));
               try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}

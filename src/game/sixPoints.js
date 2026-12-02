@@ -68,6 +68,25 @@ export function levelPotGain(on, skill, beforeFreeBy, payload) {
   return Math.max(0, num(after[skill]) - was);
 }
 
+/**
+ * The worker's pools stamped onto the page's block from prog3_level or
+ * prog3_allocated (wsClient), each field only when the message carries it
+ * (an older worker sends fewer; the player_state flush repairs them, rule
+ * 19): pool, poolBy, shared, and the free points.  Returns the banner's gain
+ * (levelPotGain), read BEFORE the stamp: after it the rise is always 0.
+ * `on` caps.sixPoints.
+ */
+export function stampPoints(p3, msg, on) {
+  if (!p3 || typeof p3 !== 'object' || !msg || typeof msg !== 'object') return 0;
+  const gain = levelPotGain(on, msg.skill, p3.freeBy, msg);
+  if (typeof msg.shared === 'number') p3.shared = msg.shared;
+  if (typeof msg.pool === 'number') p3.pool = msg.pool;
+  if (msg.poolBy && typeof msg.poolBy === 'object') p3.poolBy = msg.poolBy;
+  if (typeof msg.free === 'number') p3.free = msg.free;
+  if (msg.freeBy && typeof msg.freeBy === 'object') p3.freeBy = msg.freeBy;
+  return gain;
+}
+
 /** The banner's words for a gain: null at 0 (the banner as today). */
 export function potGainWords(n) {
   const v = num(n);

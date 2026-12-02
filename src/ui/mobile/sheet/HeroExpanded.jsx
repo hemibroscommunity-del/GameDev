@@ -2256,7 +2256,7 @@ export const HeroExpanded = () => {
             );
             /* v2.3.6982 (card PTS PR 3): the free pot's words, one a weapon holding some (src/game/sixPoints.js) */
             const potWords = POINT_LANES.filter((c) => !c.shared).map((c) => potHead(c.key, prog3FreeBy(R, c.key)))
-              .filter(Boolean).map((h) => say(SAY_SIX, h.key, { n: h.n, w: (PROG3_SKILL_META.find((k) => k.key === h.cat) || {}).label || h.cat }));
+              .filter(Boolean).map((h) => say(SAY_SIX, h.n === 1 ? 'sixPoints.headOne' : 'sixPoints.head', { n: h.n, w: (PROG3_SKILL_META.find((k) => k.key === h.cat) || {}).label || h.cat }));
             const headCell = (kind) => {
               const isLane = kind === 'lane';
               return (

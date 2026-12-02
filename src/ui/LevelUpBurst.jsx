@@ -23,7 +23,7 @@ import { POINTS_DIGIT_H, POINTS_DIGIT_W } from '../data/pointsHeadArt.js'; /* v2
    prog3_level; 0 without caps.sixPoints or below your best: nothing added, the caption as before) */
 function potSuffix(n) {
   const w = potGainWords(n);
-  return w ? ' \u00b7 ' + say(SAY_SIX, w.key, { n: w.n }) : '';
+  return w ? ' \u00b7 ' + say(SAY_SIX, w.n === 1 ? 'sixPoints.gainOne' : 'sixPoints.gain', { n: w.n }) : '';
 }
 
 /* ═══ v2.3.2591: THE LEVEL-UP NOTIFICATION, REPLACED ═══
