@@ -4642,10 +4642,11 @@ console.log('the Wheel five times longer (v2.3.3315)');
   {
     const safeOak = (o, sh) => { let k = 0; for (let i = 0; i < o.n; i++) if (o.kinds[o.kind[i]] === 'oak' && Math.hypot(o.x[i] - sh - C1, o.y[i] - sh - C1) < b5.safeR) k++; return k; };
     const L5 = live.WHEEL_NODES.commons, L1 = short.WHEEL_NODES.commons;
-    const pine = (L) => L.filter((p) => p[0] === 't' && p[3] === 1).map((p) => `${p[1] - (L === L5 ? DG : 0)}|${p[2] - (L === L5 ? DG : 0)}`);
-    const p5 = pine(L5), p1 = new Set(pine(L1));
-    ok(`no oak drawn on either Wheel's safe ground (long ${safeOak(ob, DG)}, short ${safeOak(oa, 0)}), and the long Wheel's ${p5.length} commons pines stand where the short one's do`,
-      safeOak(ob, DG) === 0 && safeOak(oa, 0) === 0 && p5.length === p1.size && p5.length >= 40 && p5.every((k) => p1.has(k)), { long: p5.length, short: p1.size });
+    /* the old oaks' pines: the tail after the commons' own picks (each Wheel picks its own six) */
+    const tailOf = (L, sh) => { const out = []; for (let k = L.length - 1; k >= 0 && L[k][0] === 't' && L[k][3] === 1; k--) out.unshift(`${L[k][1] - sh}|${L[k][2] - sh}`); return out; };
+    const p5 = tailOf(L5, DG), p1 = tailOf(L1, 0);
+    ok(`no oak drawn on either Wheel's safe ground (long ${safeOak(ob, DG)}, short ${safeOak(oa, 0)}), and the long Wheel's ${p5.length} pines where the oaks stood are the short one's, in the same order`,
+      safeOak(ob, DG) === 0 && safeOak(oa, 0) === 0 && p5.length >= 30 && p5.join() === p1.join(), { long: p5.length, short: p1.length });
   }
   /* 5. both spawn tables are their plans' (the long one the live one) */
   const b5 = bakeWheelSpawnsFor(PLAN5, WHEEL_LONG);
