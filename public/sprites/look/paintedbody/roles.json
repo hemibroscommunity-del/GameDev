@@ -1,0 +1,120 @@
+{
+ "v": 2,
+ "version": "v2.3.3737",
+ "set": "paintedbody",
+ "kind": "body",
+ "bits": 8,
+ "refScale": 1,
+ "fw": 128,
+ "fh": 128,
+ "roles": [
+  "keep",
+  "skin",
+  "pants",
+  "boots",
+  "iris",
+  "iris-skin",
+  "iris-pants",
+  "iris-boots"
+ ],
+ "roleDefs": [
+  {
+   "name": "skin",
+   "entry": 1,
+   "ref": 149,
+   "under": 0
+  },
+  {
+   "name": "pants",
+   "entry": 2,
+   "ref": 112,
+   "under": 0
+  },
+  {
+   "name": "boots",
+   "entry": 3,
+   "ref": 75,
+   "under": 0
+  },
+  {
+   "name": "iris",
+   "entry": 4,
+   "ref": 0,
+   "under": 0
+  },
+  {
+   "name": "iris-skin",
+   "entry": 4,
+   "ref": 0,
+   "under": 1
+  },
+  {
+   "name": "iris-pants",
+   "entry": 4,
+   "ref": 0,
+   "under": 2
+  },
+  {
+   "name": "iris-boots",
+   "entry": 4,
+   "ref": 0,
+   "under": 3
+  }
+ ],
+ "code": "4e3de3659636ffa5",
+ "codeFiles": [
+  "src/rendering/playerSkins.js",
+  "src/rendering/bodyRecolor.js",
+  "src/rendering/garmentConfine.js",
+  "src/rendering/spriteScale.js",
+  "src/rendering/eyeMask.json",
+  "src/rendering/playerDecal.js",
+  "src/rendering/toolRecolor.js",
+  "src/rendering/toolWood.js",
+  "src/rendering/lookSets/paintedbody.js"
+ ],
+ "sheets": {
+  "stand-south": {
+   "ds": 2,
+   "frames": 1,
+   "w": 96,
+   "h": 224,
+   "tableRows": 6,
+   "entries": 256,
+   "ends": [
+    120,
+    187,
+    236,
+    253,
+    256,
+    256,
+    256,
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     40,
+     8,
+     48,
+     112,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 2525,
+    "to": 255,
+    "meanMoved": 1.35,
+    "worstMoved": 7,
+    "over": false
+   },
+   "artFiles": [
+    "assets/painted-bro/stand-south.png"
+   ],
+   "art": "a279de13610c8848",
+   "bytes": 6804
+  }
+ }
+}

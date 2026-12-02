@@ -662,6 +662,7 @@ async function loadSet(name, planned, shaped) {
       }));
       s.manifest = m;
       _stats.sets++;
+      paintedSwap();   /* v2.3.7087: whichever of the two sets comes second */
       prewarmProgram();
       uploadSheets();
       /* v2.3.6962: each sheet holds its own shape until it is sent (shapeSent):
@@ -772,6 +773,27 @@ export function registerLookSheets(name, manifestUrl, opts) {
   return _loading ? loadSet(name) : Promise.resolve(true);
 }
 registerLookSheets('body', '/sprites/look/roles.json');
+/* ═══ v2.3.7087: THE PAINTED BRO, ONE POSE, A TRIAL (card ART) ═══
+   The owner, 2026-12-02, on the one-pose remake test: "Yes the digitally
+   painted version I liked and it passed", and asked whether to see it in
+   the game first: "See first".  `?paintedbro=1` (OFF unless thrown: a
+   change of look is the owner's call) loads the painted standing pose
+   (public/sprites/look/paintedbody/, made by the game's own role bake from
+   assets/painted-bro/stand-south.png: tools/art/painted-bro.mjs) and draws
+   it IN PLACE OF the body's stand-south: the same cells (it is held to
+   today's outline), so the armour's masks, the light's shape and every
+   look's row reach it as they reach today's.  Only that sheet: every other
+   pose and facing is today's.  Today's sheet stays loaded (the switch adds
+   its 7 KB, nothing more).  Notes: docs/plan/census/ART-painted.md. */
+const PAINTED_BRO = sw('paintedbro');
+if (PAINTED_BRO) registerLookSheets('paintedbody', '/sprites/look/paintedbody/roles.json');
+function paintedSwap() {
+  if (!PAINTED_BRO || _stats.paintedBro) return;
+  const p = _sheets['paintedbody/stand-south'];
+  if (!p || !_sheets['body/stand-south']) return;
+  _sheets['body/stand-south'] = p;
+  _stats.paintedBro = true;
+}
 /** The sheets, behind the loading screen (playerSkins.preloadBodyAll awaits
  *  this) -- and the program built there once a renderer exists.  Resolves
  *  whatever happens: a set that fails is drawn the old way. */

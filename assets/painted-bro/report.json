@@ -1,0 +1,6 @@
+{
+ "source": "stand-in: today's stand-south.png, softened (a 5 x 5 mean within each colour family) and shaded by a dome lit from the upper left (tools/art/painted-bro.mjs standIn)",
+ "standIn": true,
+ "colours": 2536,
+ "todayColours": 2545
+}
