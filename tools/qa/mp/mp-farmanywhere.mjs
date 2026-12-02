@@ -390,7 +390,10 @@ async function part2({ browser, wsPort, webPort, rec }) {
   const pos = await C.page.evaluate((c) => {
     const S = window._gameState.current, t = window.__btTownPlots().drawn.find((q) => q.c === c);
     if (!t) return null;
-    const cv = document.querySelector('canvas'), r = cv.getBoundingClientRect();
+    /* the game's canvas: the largest (the minimap and others are canvases too) */
+    const cv = [...document.querySelectorAll('canvas')].sort((p, q) => q.clientWidth * q.clientHeight - p.clientWidth * p.clientHeight)[0];
+    if (!cv) return null;
+    const r = cv.getBoundingClientRect();
     /* a point of the plot where the canvas itself is on top (never its button) */
     for (const [dx, dy] of [[0, 0], [40, 10], [-40, 10], [40, -20], [-40, -20], [0, 25]]) {
       const x = r.left + (t.x + dx - S.camera.x) * (S._worldScaleX || 1), y = r.top + (t.y + dy - S.camera.y) * (S._worldScaleY || 1);
