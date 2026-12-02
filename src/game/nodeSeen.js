@@ -34,7 +34,7 @@
  * `?seenpines=0`: the old rule, the commons' pines hidden without an axe
  * (lifeSkills.js nodeShown reads it once).
  *
- * No imports, so node can test it (tools/guards/node-seen.test.mjs).
+ * No imports, so node can test it (server/test/node-seen.test.mjs).
  */
 
 /** The world's area whose trees everyone sees. */

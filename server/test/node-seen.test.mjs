@@ -39,14 +39,14 @@
  *   h. pressWithoutTool ignores _btnFree          -> FAIL 5e
  *   g. the label hidden without the tool           -> FAIL 6d
  *
- * Run from the repository's root: node tools/guards/node-seen.test.mjs
+ * Run from the repository's root: cd server && npm test -- node-seen (or node server/test/node-seen.test.mjs)
  */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool, pressWithoutTool } from '../../src/game/nodeSeen.js';
 import { SAY as SEEN_SAY } from '../../src/data/say/seenPines.js';
-import { readSystem } from './lib/filesOf.mjs';
+import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { nodeShown, hasGatherTool } from '../../src/data/lifeSkills.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

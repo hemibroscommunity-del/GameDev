@@ -561,7 +561,7 @@ only let players with an axe cut them", the owner (about 13:58 UTC
   `_tapHarvestAtCss` asks the tool before any start. The worker is
   untouched: it sends every node and refuses a cut without the axe as before.
 - **`?seenpines=0`**: the old rule, the pines hidden without an axe.
-- **Tests**: `tools/guards/node-seen.test.mjs`; `mp-townpines`' no-axe case.
+- **Tests**: `server/test/node-seen.test.mjs`; `mp-townpines`' no-axe case.
 - The same rule for the two other readers that found hidden nodes (TRAPS §140):
   - a tap on one is a tap on the ground (`_tapHarvestAtCss`) -- no "You need a
     tool for that" over nothing; a resource out of reach lets the tap through

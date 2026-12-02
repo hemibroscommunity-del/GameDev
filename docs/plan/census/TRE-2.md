@@ -55,7 +55,7 @@ The gatekeeper's, one line with #2508.
 
 ## Tests
 
-- `tools/guards/node-seen.test.mjs` (new): the ids, the rule, both bakes, a
+- `server/test/node-seen.test.mjs` (new): the ids, the rule, both bakes, a
   bag, the wiring. Break proofs in its header.
 - `mp-townpines`: a no-axe case first (a character from the worker's
   defaults): the town pine drawn with the axe's badge, no minimap mark, the
