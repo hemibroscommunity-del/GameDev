@@ -835,6 +835,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `heaplean` | both | switch | v2.3.3717 | 2026-10-28 | off_heaplean: true; ?heaplean=0, off, false | memory |  | no | The map's leftovers are kept, not let go. |
 | `?herecells` | page | switch | v2.3.6720 | 2026-11-26 | =0 | logic |  | no | The ground under your feet keeps one answer, as before, not the last four cells' (wheelTrial.js wheelHere): standing where two cells meet is a question to the ground worker on every frame again. |
 | `?mappin` | page | switch | v2.3.3879 | 2026-10-29 | =0 | logic |  | no | No pins on the world map. |
+| `?night` | page | switch | v2.3.6964 | 2026-12-02 | =0 | logic |  | no | The world held at daylight, as from v2.3.2963 to card LIT part 5 (timeOfDay.js nightHeld): no dusk, night or dawn in the Wheel. Without it the world takes the 40-minute day again, its night lit by the moon, your lantern and what glows. |
 | `?nmlask` | page | switch | v2.3.3253 | 2026-10-14 | =0 | logic |  | no | No man's land never asks before a fight. |
 | `?nmlaskms` | page | lever | v2.3.3253 |  | a number of ms (1 to 60 s) | none |  | no | A test's own length for No man's land's question. |
 | `nmlchoice` | worker | switch | v2.3.3530 | 2026-10-20 | false | logic |  | no | The No man's land choice is ignored: the first blow starts the skulls; cap off. |

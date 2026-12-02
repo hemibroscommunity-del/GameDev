@@ -12,7 +12,7 @@
 
 import { Texture } from 'pixi.js';
 
-import { loadTracked, loadTrackedStrip, unloadBundle } from './zoneTextures.js'; /* v2.3.2272: zone art must be releasable */
+import { loadTrackedStrip, unloadBundle } from './zoneTextures.js'; /* v2.3.2272: zone art must be releasable */
 const FRAME_W = 256;
 const FRAME_H = 256;
 const SPRITE_VERSION = '2.3.63';
@@ -49,7 +49,8 @@ async function loadStrip(url, into, key) {
 
 async function loadRemnants() {
   try {
-    const tex = await loadTracked('skeleton', `/sprites/monsters/skeleton/remnants.png?v=${SPRITE_VERSION}`);
+    /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit) */
+    const [tex] = await loadTrackedStrip('skeleton', `/sprites/monsters/skeleton/remnants.png?v=${SPRITE_VERSION}`, 256, 256);
     if (tex && tex.source) remnantsTex = tex;
   } catch { /* missing -- effectsRenderer falls back to slime splat */ }
 }
