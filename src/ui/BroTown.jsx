@@ -6200,7 +6200,10 @@ export var BroTown = function BroTown(_ref0) {
              ranged player still being offered a tree with a goblin on him.
              The scan is the same shape shieldButtonLive uses for the same
              question, over the same perimeter. */
-          var _monNear = false;
+          /* v2.3.7041: S._btnFree, the harvest's gate without a node (no lock, no monster near), kept for
+             Attack beside a pine with no axe (game/nodeSeen.js pressWithoutTool); written with _monNear, in
+             these lines, BroTown's being full (four-lines) and the _btnHarvest line pinned (context-button 6b) */
+          var _monNear = (S._btnFree = !_lockHeld, false);
           if (S.monsters && S.player) {
             var _mR = DATA.TARGET_PERIMETER_PX || 220;
             for (var _mi = 0; _mi < S.monsters.length; _mi++) {
@@ -6208,12 +6211,10 @@ export var BroTown = function BroTown(_ref0) {
               if (!_mm || !_mm.alive) continue;
               if (typeof _mm.curHp === 'number' && _mm.curHp <= 0) continue;
               var _mdx = _mm.x - S.player.x, _mdy = _mm.y - S.player.y;
-              if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { _monNear = true; break; }
+              if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { S._btnFree = !(_monNear = true); break; }
             }
           }
-          /* v2.3.7041: S._btnFree, the same gate without a node, kept for Attack beside a pine with no axe
-             (game/nodeSeen.js pressWithoutTool); written in this one line, BroTown's lines being full (four-lines) */
-          S._btnHarvest = !!((S._btnFree = !_lockHeld && !_monNear) && S._nearNode);
+          S._btnHarvest = !!(S._nearNode && !_lockHeld && !_monNear);
           var _harvestCtx = S._btnHarvest && !_ctxHv;   /* v2.3.6922: _ctxHv */   /* v2.3.6550: today's condition stays S._btnHarvest (the button under the node reads it); Attack's look leaves it in mode 5 */
           /* ═══ v2.3.3105: WHEN A TAP WOULD JUMP, THE STICK SAYS SO ═══
              The owner, with their JUMP button picture: shown "on the right

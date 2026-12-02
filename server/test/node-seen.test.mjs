@@ -149,10 +149,10 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
     && tried > 0 && start > tried
     && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(UI), { tried, start });
   check('6c1: the word is the owner\'s, from its table', NEED_AXE_TEXT === 'You need the axe' && SEEN_SAY['seenPines.needAxe'] === NEED_AXE_TEXT && /text: NEED_AXE_TEXT \}\)\) return;/.test(UI));
-  check('6c2: Attack\'s press asks pressWithoutTool after the harvest\'s own branch and before the engage; the gate is kept with _btnHarvest',
+  check('6c2: Attack\'s press asks pressWithoutTool after the harvest\'s own branch and before the engage; the gate is kept with _monNear',
     /if \(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
     && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')
-    && /S\._btnHarvest = !!\(\(S\._btnFree = !_lockHeld && !_monNear\) && S\._nearNode\);/.test(UI));
+    && /var _monNear = \(S\._btnFree = !_lockHeld, false\);/.test(UI) && /\{ S\._btnFree = !\(_monNear = true\); break; \}/.test(UI));
   const nl = readSystem('render');
   const labels = [...nl.entries()].filter(([f]) => /nodeLabels\.js$/.test(f)).map(([, t]) => t).join('');
   check('6d: the label is not held to the tool (the badge shows over a seen pine)', labels.length > 0 && !/hasGatherTool\(/.test(labels));
