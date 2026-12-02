@@ -79,8 +79,10 @@ check('§3c the worker reads a whole picture\'s shape too (D1)', /const shapeP =
 
 console.log('§4 p256.js names it for the pet sheet only');
 const p = read('src/rendering/p256.js');
-check('§4a the shape asked only for the pet sheet and the anvil (D2)', /const shape = litWholeShapeUrl\(pathOf\(url\), twin\);/.test(p)
-  && /if \(!\(PET_SHEET_P\.test\(path\) \? LIT_PETS : SMITH_ANVIL_P\.test\(path\) \? LIT_FX : false\)\) return null;/.test(p));
+/* v2.3.6973 (card LIT, PR 14): and the pine arrow and the box trap (LIT_PIECES), under `?litfx` with the anvil */
+check('§4a the shape asked only for the pet sheet, the anvil and the lit pieces (D2)', /const shape = litWholeShapeUrl\(pathOf\(url\), twin\);/.test(p)
+  && /if \(!\(PET_SHEET_P\.test\(path\) \? LIT_PETS : \(SMITH_ANVIL_P\.test\(path\) \|\| LIT_PIECES\.test\(path\)\) \? LIT_FX : false\)\) return null;/.test(p)
+  && /const LIT_PIECES = \/\^\\\/\(\?:sprites\\\/projectiles\\\/arrow-pine\\\.png\|icons\\\/items\\\/trap-box\\\.webp\)\$\/;/.test(p));
 check('§4b through litShapeUrl: none while flat (`?lit=0`, a software chip)', /function litWholeShapeUrl\(path, twin\) \{[\s\S]{0,300}litShapeUrl\(twin\)/.test(p));
 check('§4c `?litpets=0` and `?litfx=0` hold them flat (D3)', /const LIT_PETS = !sw\('litpets'\);/.test(p) && /const LIT_FX = !sw\('litfx'\);/.test(p));
 check('§4d the rows handed to the page\'s numbering', /stripShapeNext\(String\(url\), m\);/.test(p));

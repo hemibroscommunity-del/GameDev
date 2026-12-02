@@ -72,6 +72,7 @@
  */
 import { Container, Sprite, Texture, Rectangle } from 'pixi.js';
 import { BOW_VOLLEY } from '@/game/bowVolley.js';   /* v2.3.2849: a volley burns for its own BURN_MS */
+import { isPaletteSource, paletteRegionRGBA } from './paletteDraw.js';   /* v2.3.6973: the arrow as colour numbers (card LIT, PR 14); imports nothing */
 
 /* World px.  = the painted special's drawn length; see the header. */
 export const HOT_LEN = 62.8;
@@ -188,11 +189,24 @@ export function buildHotArrowArt(full, noHead, headFrac, anchorX) {
     const fr = full.frame;
     if (!res || !fr) return false;
     const W = Math.round(fr.width), H = Math.round(fr.height);
-    const rc = document.createElement('canvas');
-    rc.width = W; rc.height = H;
-    const rg = rc.getContext('2d', { willReadFrequently: true });
-    rg.drawImage(res, fr.x, fr.y, fr.width, fr.height, 0, 0, W, H);
-    const px = rg.getImageData(0, 0, W, H).data;
+    /* ═══ v2.3.6973 (card LIT, PR 14): FROM THE ARROW'S COLOUR NUMBERS ═══
+       The pine arrow is read whole as its 256-colour twin while the world is lit (p256.js `lit-pieces`), its shape
+       under its numbers: its pixels are its numbers through its colours (paletteRegionRGBA: straight alpha, as a
+       canvas reads back), with no canvas drawn or read on the page.  This runs as it loads, behind the first
+       loading screen, before the numbers could be packed (p256.js packs a picture once a chip has drawn it).  A
+       picture (`?litfx=0`, the world flat) is read as before. */
+    let px = null;
+    if (isPaletteSource(full.source)) px = paletteRegionRGBA(full.source, Math.round(fr.x), Math.round(fr.y), W, H);
+    else {
+      const rc = document.createElement('canvas');
+      rc.width = W; rc.height = H;
+      const rg = rc.getContext('2d', { willReadFrequently: true });
+      rg.drawImage(res, fr.x, fr.y, fr.width, fr.height, 0, 0, W, H);
+      px = rg.getImageData(0, 0, W, H).data;
+      rc.width = 0; rc.height = 0;   /* iPhone Safari's canvas budget (v2.3.3046) */
+    }
+    if (!px) return false;
+    ART.fromNumbers = isPaletteSource(full.source);   /* QA (mp-litlook world): which way the heat was read */
     const solid = new Uint8Array(W * H), key = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) {
       const a = px[i * 4 + 3];
