@@ -102,3 +102,25 @@ memory), their shape under them, lit. The snowball stays full colour (no
 The comments that said the world has no night (litShape.js's hold,
 wheelLife.js, timeOfDay.js); the card's correction marked as corrected
 again.
+
+## The MB measured
+
+`mp-membudget` with `?lit=1` on the test box, one run (three trips): artCache
+10.7, gpu 72.8, canvases 10.2, sound 17.9, heap 40.6, buffers 27.2, workers
+18.1, total 197 (part 4: 11.2, 72.8, 10.2, 17.9, 41.2, 27.3, 21.1, 198).
+**No line raised.** The remains and the fireball as colour numbers take less
+on the chip than whole; the 34 re-baked shapes are the same size.
+
+## What looked poor, and what is left
+
+- **Lava and embers glow only by day's measure**: never shaded, a band
+  brighter by night; under the night's dark light map they still darken
+  with everything else. A hole in the light map round lava would make it
+  shine at night (a light a lava pool: the ground knows no pools).
+- **What holds fire is by file**: a page that mixes fire with fire-coloured
+  things (none today: town-1's barrels and crates are wood) would glow both.
+- **The 9 reads a shaped pixel** are not measured on a phone.
+- **Characters on a Windows or Mac computer** stay unlit (part 3's; the next
+  PR's). The smoother edge on the white tee shows on phones and tablets.
+- Not tuned on a phone; the night's colour and `GLOW_NIGHT` are the owner's
+  eye on the iPhone.
