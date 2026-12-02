@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ac90332481435e393a72588d30ec0d2536132198",
+  "tree": "a68a393b2af1454a0860875d29bf423e8ab669f6",
+  "committedAt": "2026-12-02T07:49:21-08:00",
+  "subject": "Merge pull request #2516 from hemibroscommunity-del/claude/lit-portraits",
+  "files": 9919,
+  "bytes": 1162797102,
+  "listingSha256": "debd81273e2f05a508f524ba9075b20d2191308ef0f914383e1ea18091177a33",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
