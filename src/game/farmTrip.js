@@ -23,7 +23,10 @@ import { showZoneLoadingOverlay, hideZoneLoadingOverlay, releaseLeftZoneArt, cha
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5525: the loading door (card L) */
 import { farmArtReady } from '@/rendering/farmWorld.js';
 import { isZoneMapResident } from '@/rendering/tiledMaps.js';
-import { farmFigureReady, ensureStandIn } from '@/rendering/standIns.js';   /* v2.3.7005: + the town's ask (holdTownTools) */
+import { farmFigureReady, ensureStandIn, standInMaking } from '@/rendering/standIns.js';   /* v2.3.7005: + the town's ask (holdTownTools) */
+import { gateCap } from '@/game/zoneGate.js';
+import { SAY } from '@/data/say/townPlot.js';   /* v2.3.7005: the hold's words */
+import { say } from '@/game/say.js';   /* v2.3.7005: the hold's cap, the zone gate's (TRAPS §279: slow is not hung) */
 
 export const FARM_HOLD_CAP_MS = 12000;
 let _seq = 0;
@@ -125,21 +128,21 @@ export function holdFarmUntilReady(S) {
  * this never holds.  A preloading law exception the owner chose, a
  * deliberate loading screen as a zone's own art is (CLAUDE.md §7).
  *
- * `then` runs once the moves are made, or after TOWN_TOOLS_CAP_MS whatever
- * (a failed make draws your walking body at the plot, as an older phone
- * draws another's).  False when there is nothing to wait for: the caller
+ * `then` runs once the moves are made, or at the zone gate's cap (gateCap:
+ * 15 s of nothing new, TRAPS §279) whatever (a failed make draws your walking
+ * body at the plot, as an older phone draws another's).  False when there is nothing to wait for: the caller
  * goes on at once. */
-export const TOWN_TOOLS_CAP_MS = 6000;
 let _toolsSeq = 0;
+const TOOLS_WHY = 'town';   /* the stand-in's reason (standIns.js `why`, the QA probe's) */
 export function holdTownTools(S, then) {
   if (!S) return false;
   S._townTools = true;   /* wanted: kept while you stay on the safe ground (effectsRenderer _standInTriggers) */
   if (farmFigureReady()) return false;
-  const made = Promise.resolve(ensureStandIn('farm', 'the town')).catch(() => null);
+  const made = Promise.resolve(ensureStandIn('farm', TOOLS_WHY)).catch(() => null);
   const hold = { tools: ++_toolsSeq };
   veilTo(S, 'farm', hold);
-  showZoneLoadingOverlay('Getting your tools…');
-  Promise.race([made, new Promise((r) => setTimeout(r, TOWN_TOOLS_CAP_MS))]).then(() => {
+  showZoneLoadingOverlay(say(SAY, 'townPlot.tools'));
+  Promise.race([made, gateCap(() => standInMaking('farm'))]).then(() => {
     if (S._farmArtHold !== hold) return;
     veilTo(S, 'farm', null);
     if (!S._zoneLoading && !S._townArtHold && !S._netHold && !S._wheelTripVeil && !S._avatarArtHold) hideZoneLoadingOverlay();

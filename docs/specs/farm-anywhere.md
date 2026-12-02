@@ -469,7 +469,7 @@ you working, one without draws you standing (as an older phone does today).
 - The Feed & Seed's shovel row (`caps.farmspots >= 2`): one buy at 20, "You
   have one" while the bag holds it; the bag draws the shovel with the dig
   picture. Farmer Bro's `farm_1` shows the shovel among what he hands you,
-  and his first line says what it is for.
+  and his first line names it (300 characters at most: quest-lines 1c).
 - Phone test: `mp-farmanywhere` part 2 (`QA_FA_PART=2` alone).
 
 ### 9. Tests (the card says which PR adds which)

@@ -18,6 +18,9 @@
  * this (tools/guards/town-plots.test.mjs). */
 import { swValue } from './switches.js';
 
+/* the stand-in's reason in town (standIns.js `why`) */
+export const FARM_TOOLS_TOWN = 'town';
+
 /** `?farmtools=login`: the moves made behind the login screen, kept */
 export function farmToolsAtLogin() {
   try { return swValue('farmtools') === 'login'; } catch (e) { return false; }

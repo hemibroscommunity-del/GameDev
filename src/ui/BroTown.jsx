@@ -9769,9 +9769,8 @@ export var BroTown = function BroTown(_ref0) {
   }, []);
   var _tapFarmBedAtCss = useCallback(function (cssX, cssY) {
     var _S = stateRef.current;
-    if (_S && _S.currentZone === 'wheel') return tapTownPlotAtCss(_S, cssX, cssY);   /* v2.3.7005: a plot of yours in town (game/townWork.js) */
-    var _hit = _farmBedAtCss(cssX, cssY);
-    if (!_hit) return false;
+    var _hit = _S && _S.currentZone === 'wheel' ? null : _farmBedAtCss(cssX, cssY);
+    if (!_hit) return tapTownPlotAtCss(_S, cssX, cssY);   /* v2.3.7005: off the farm, a plot of yours in town (game/townWork.js; false elsewhere) */
     var _best = _hit.best, _far = _hit.far;
     var _probe = typeof window !== 'undefined' && window.__btProbe;
     if (_best < 0) {

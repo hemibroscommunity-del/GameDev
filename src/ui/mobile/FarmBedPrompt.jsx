@@ -27,6 +27,9 @@ import { FARM } from '@/data/farmCrops.js';
 import { farmArtUrl } from '@/data/farmArtUrl.js';
 import { startFarmStep, farmSeedToPlant, farmSeedsInHand, pickFarmSeed } from '@/game/farmWalk.js';
 import { startTownStep } from '@/game/townWork.js';   /* v2.3.7005 */
+import { SAY } from '@/data/say/townPlot.js';
+import { say } from '@/game/say.js';
+import { USE_KEY } from '@/game/deskKeys.js';   /* v2.3.7005: E, worn by the town's step */
 
 const WORDS = { dig: 'Dig', plant: 'Plant', water: 'Water', feed: 'Fertilize', harvest: 'Harvest' };
 const ICON = (step) => '/ui/controls/farm-' + step + '.webp?v=2.3.3279';   /* v2.3.3279: the owner's pictures (were SVG) */
@@ -110,16 +113,16 @@ export function FarmBedPrompt({ stateRef, hidden }) {
       {/* v2.3.7005: the town's step and Fill in side by side; the farm's button as it was */}
       <div style={{ display: 'flex', gap: 8, pointerEvents: 'none' }}>
         {v.step && (
-          <button data-farm-step={v.step} data-town-why={v.why || undefined} data-key={v.town ? 'E' : undefined} onClick={go} style={BTN}>
+          <button data-farm-step={v.step} data-town-why={v.why || undefined} data-key={v.town ? USE_KEY : undefined} onClick={go} style={BTN}>
             {v.desktop && <kbd style={{ background: 'rgba(255,255,255,.2)', padding: '1px 5px', borderRadius: 3, fontSize: 11 }}>E</kbd>}
             <img src={ICON(v.step)} alt="" draggable={false} style={{ width: 22, height: 22, pointerEvents: 'none', opacity: v.why ? 0.5 : 1 }} />
-            {v.why === 'shovel' ? label + ': needs a shovel' : label}
+            {v.why === 'shovel' ? say(SAY, 'townPlot.needsShovel', { step: label }) : label}
           </button>
         )}
         {v.town && v.fill && (
           <button data-farm-step="fill" onClick={fill} style={BTN}>
             <img src={ICON('dig')} alt="" draggable={false} style={{ width: 22, height: 22, pointerEvents: 'none' }} />
-            Fill in
+            {say(SAY, 'townPlot.fill')}
           </button>
         )}
       </div>

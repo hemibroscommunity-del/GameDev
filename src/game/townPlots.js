@@ -186,19 +186,22 @@ export function digAheadCell(dig, centre, bx, by) {
  *  the shovel was granted (v2.3.7003) holds none, and would otherwise see
  *  nothing anywhere in town.  Another's plot shows nothing at all (spec §8:
  *  no step over a plot that is not yours). */
+/* the step and the word a missing shovel gives (the worker's own: farm.js OPS, farmspots.js) */
+export const STEP_DIG = 'dig';
+export const WHY_SHOVEL = 'shovel';
 export function plotChoice(dig, c, plot, o) {
   if (!digCellOk(dig, c) || !o) return null;
   const shovel = !!o.shovel;
   if (!plot) {
     if (!digBit(dig, c) || !((o.held | 0) < (o.free | 0))) return null;
-    return { c, step: 'dig', fill: false, why: shovel ? null : 'shovel', square: shovel };
+    return { c, step: STEP_DIG, fill: false, why: shovel ? null : WHY_SHOVEL, square: shovel };
   }
   if (!plot.mine) return null;
   const n = o.next || null;
   const step = n && n.step ? n.step : null;
   const notPlanted = plot.s === 'rough' || plot.s === 'tilled';
   /* every town dig needs the shovel (farmspots.js), a rough plot of yours too */
-  const why = step === 'dig' && !shovel ? 'shovel' : null;
+  const why = step === STEP_DIG && !shovel ? WHY_SHOVEL : null;
   return { c, step, fill: notPlanted && shovel, why, square: true };
 }
 

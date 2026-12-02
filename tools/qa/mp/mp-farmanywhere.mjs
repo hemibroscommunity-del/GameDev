@@ -244,7 +244,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
   /* stand at a cell's back, boots a little inside its top edge, so the cell
      your work is aimed at (a half cell in front of your boots) is it */
   const standAt = async (P, cell) => {
-    for (const dy of [-40, -60, -20, -80, 0]) {
+    for (const dy of [-56, -40, -72, -30, -90, 0]) {   /* boots in the cell's top half aim at it (the middle of that band first) */
       await H.hopTo(P, cell.x, cell.y + dy);
       await P.page.waitForTimeout(400);
       const w = await work(P);
@@ -252,7 +252,21 @@ async function part2({ browser, wsPort, webPort, rec }) {
     }
     return false;
   };
-  const tapSel = async (P, sel) => { try { await P.page.tap(sel, { timeout: 6000 }); return true; } catch (e) { console.log('  tap ' + sel + ': ' + String(e.message).slice(0, 120)); return false; } };
+  /* a real touch at the button's middle, once it is the element on top there
+     (Playwright's own tap waits for frames, and two phones' pages behind each
+     other draw few: it timed out on a button standing still) */
+  const tapSel = async (P, sel) => {
+    const at = await P.page.evaluate((q) => {
+      const b = document.querySelector(q);
+      if (!b) return null;
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const top = document.elementFromPoint(x, y);
+      return { x, y, onTop: !!top && (top === b || b.contains(top)) };
+    }, sel).catch(() => null);
+    if (!at || !at.onTop) { console.log('  tap ' + sel + ': ' + JSON.stringify(at)); return false; }
+    await P.page.touchscreen.tap(at.x, at.y);
+    return true;
+  };
 
   await H.enterWorld(C);
   await H.enterWorld(D);
@@ -290,6 +304,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
   rec.ok('2a\': a press says where to get one', s0.some((t) => /Farmer Bro gives one, the Feed & Seed sells one/.test(t)) && !(await work(C)).work, s0.slice(-2));
   await shot(C, 'noshovel');
 
+  if (process.env.QA_FA_STOP === '2a') { for (const stop of stops) stop(); return; }
   /* ── 2b: the town's square and the arrival ── */
   const bare = [];
   for (const [nm, x, y] of [['the square', G.cx, G.cy], ['the arrival', G.arrival.x, G.arrival.y]]) {
@@ -316,6 +331,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
   rec.ok('2c\'\': next: Plant and Fill in', !!w2 && (await C.page.locator('[data-farm-step="fill"]').count()) === 1, w2 && w2.near);
   await shot(C, 'dug');
 
+  if (process.env.QA_FA_STOP === '2c') { for (const stop of stops) stop(); return; }
   /* ── 2d: plant, water, fertilize ── */
   const steps = [];
   for (const [step, pred] of [['plant', (p) => p && p.s === 'planted' && p.crop === 'carrot'], ['water', (p) => p && p.water === 1], ['feed', (p) => p && p.feed === 1]]) {
@@ -378,7 +394,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
     }
     return null;
   }, far.c);
-  if (pos) await C.page.touchscreen.tap(pos.x, pos.y);
+  if (pos) { await C.page.bringToFront().catch(() => {}); await C.page.touchscreen.tap(pos.x, pos.y); }
   const tapped = await until(C, () => window.__btPlotTap || null, null, (v) => !!v && v.used, 5000, 'C plot tap');
   const p4 = await plotIs(C, far.c, (p) => p && p.s === 'planted', 'C planted by a tap', 20000);
   rec.ok('2h: sideways: a dig by the button, then a tap on the plot plants it', !!p3 && !!tapped && !!p4, { p3, pos, tapped, p4 });
@@ -399,6 +415,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
       await standAt(E, third);
       await nearIs(E, third.c, (w) => w.near.step === 'dig' && !w.near.why, 'E dig');
       const key = await E.page.locator('[data-farm-step="dig"]').first().getAttribute('data-key').catch(() => null);
+      await E.page.bringToFront().catch(() => {});
       await E.page.keyboard.press('e');
       const pe = await plotIs(E, third.c, (p) => p && p.s === 'tilled' && p.mine === 1, 'E dug', 30000);
       await nearIs(E, third.c, (w) => w.near.fill, 'E fill');

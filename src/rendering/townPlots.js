@@ -61,6 +61,8 @@ import { farmBus } from '../ui/mobile/farmBus.js';
 import { bedNext, cropStageOf, townSoilOf, farmClock } from '../game/farmWork.js';
 import { digCellCentre, digCellRect, digCellsNear, townInSight, nextStageAt, plotOrdinal } from '../game/townPlots.js';
 import { FARM } from '../data/farmCrops.js';   /* v2.3.7005: SPOTS_FREE, the words' "of 6" */
+import { SAY } from '../data/say/townPlot.js';
+import { say } from '../game/say.js';
 import { drawStore, drawNow } from '../game/drawOnChange.js';
 import { wheelLong } from '../game/wheelSize.js';
 import { whenPaletteDecided } from './p256.js';
@@ -309,8 +311,8 @@ export class TownPlots {
       if (!D.label || D.label.destroyed) continue;
       const n = bedNext(D.p, sNow);
       if (n.left != null) growing = true;
-      const words = n.left != null ? farmClock(n.left) + '\n' + (n.words || 'Growing')
-        : 'Your plot (' + plotOrdinal(mine, D.p.c) + ' of ' + FARM.SPOTS_FREE + ')\n' + n.words;
+      const words = n.left != null ? farmClock(n.left) + '\n' + (n.words || say(SAY, 'townPlot.growing'))
+        : say(SAY, 'townPlot.yours', { k: plotOrdinal(mine, D.p.c), n: FARM.SPOTS_FREE }) + '\n' + n.words;
       if (drawNow(D.st, words, false)) D.label.text = words;
       if (D.label.scale.x !== sc) D.label.scale.set(sc);
       if (D.label.resolution !== res) D.label.resolution = res;

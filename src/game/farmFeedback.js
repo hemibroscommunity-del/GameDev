@@ -20,6 +20,7 @@ import { celebrateLifeSkillLevel } from '@/game/levelCelebration.js';
 import { _flyResourceToInventory } from '@/game/lifeSkillRewards.js';   /* v2.3.3136: the crop flies to the bag */
 import { FARM_BEDS } from '@/data/farmLayout.js';
 import { farmArtUrl } from '@/data/farmArtUrl.js';   /* data only: the network imports no renderer */
+import { SAY as TOWN_SAY } from '@/data/say/townPlot.js';   /* v2.3.7005 */
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: ripe beds heard */
 
 const GOOD = '#59BF91';
@@ -46,15 +47,10 @@ export const FARM_ERR_TEXT = {
   fight: 'Not while fighting a player',   /* v2.3.3183: no planting or compost in a fight with a player (server nomansland.js) */
   'timeout-order': 'No answer yet. Checking the board',   /* v2.3.3134 (review): farmBus asks for the board */
   'orders-closed': 'The order board is closed for now',
-  /* v2.3.7005: the town's plots (server/src/farmspots.js; card FRM PR 5).
-     `newer` above serves them too: a sector a newer worker wrote is shut */
-  taken: 'Someone farms that spot already',
-  full: 'All your plots are dug: fill one in first',
-  theirs: 'That plot is someone else\'s',
-  shovel: 'You need a shovel: Farmer Bro gives one, the Feed & Seed sells one',
-  growing: 'Harvest it before you fill it in',
-  where: 'You cannot farm there',
-  have: 'You already have a shovel',
+  /* v2.3.7005: the town's plots (server/src/farmspots.js; card FRM PR 5),
+     their words in the table (data/say/townPlot.js).  `newer` above serves
+     them too: a sector a newer worker wrote is shut */
+  ...Object.fromEntries(['taken', 'full', 'theirs', 'shovel', 'growing', 'where', 'have'].map((k) => [k, TOWN_SAY['townPlot.err.' + k]])),
 };
 
 /* A bag key's name as the farm says it: "Carrot", "Carrot Seeds", "Compost".

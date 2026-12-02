@@ -55,8 +55,12 @@ import { jumpAirborne } from '@/game/jump.js';
 import { BT_AUDIO } from '@/data/index.js';
 import { playerGroundDy } from '@/rendering/systems/entityRenderer.js';
 import { farmFigureReady } from '@/rendering/standIns.js';
+import { SAY } from '@/data/say/townPlot.js';
+import { say } from '@/game/say.js';
 
 const WHEEL = 'wheel';
+const FILL = 'fill';   /* the town's op (farm.js) */
+let _lastS = null;
 /* how far the seat may slide under you before a step counts as walked away
    from (farmWalk.js's) */
 const LEAVE_PX = 10;
@@ -67,7 +71,7 @@ const AGAIN_MS = 1000;
    the worker's reach (FARM.SPOT_REACH 200, from where IT has you) by a margin */
 const TAP_REACH = 150;
 const BAD = '#D8635D';
-const SAY = '#F4F0E7';
+const WHITE = '#F4F0E7';
 
 /* the Wheel this page plays: its grid and centre (never a coordinate here) */
 function here() {
@@ -102,7 +106,7 @@ function heldCount(T) {
 }
 function sayOverPlot(S, x, y, text, color) {
   if (!S) return;
-  try { pushDmgPopup(S, x, y - 44, text, color || SAY, { ttl: 1.8 }); } catch (e) { /* words only */ }
+  try { pushDmgPopup(S, x, y - 44, text, color || WHITE, { ttl: 1.8 }); } catch (e) { /* words only */ }
   if (typeof window !== 'undefined' && window.__btProbe) {
     const log = window.__btTownSaid || (window.__btTownSaid = []);
     log.push({ text, at: Date.now() });
@@ -138,6 +142,7 @@ const same = (a, b) => (!a && !b) || (!!a && !!b && a.c === b.c && a.step === b.
  *  ground. */
 export function tickTownWork(S, now) {
   if (!S) return;
+  _lastS = S;   /* the QA probe's state: the one the loop hands here (never the open hand) */
   const W = S.currentZone === WHEEL && S.player ? here() : null;
   const onTown = !!W && onTownGround(S, W);
   /* off the safe ground the moves are let go of (effectsRenderer, through
@@ -146,6 +151,7 @@ export function tickTownWork(S, now) {
   if (!W) {
     if (S._nearPlot) S._nearPlot = null;
     S._townAim = null;
+    S._townKept = null;
     return;
   }
   const P = S.player;
@@ -173,7 +179,13 @@ export function tickTownWork(S, now) {
   /* the aimed cell is arithmetic; the plot's choice is looked at again only
      when the cell, the copy, the shovel or a second has changed */
   const fy = P.y + playerGroundDy(S.currentZone, P.x, P.y);
-  const c = digAheadCell(W.dig, W.centre, P.x, fy);
+  /* the plot you last worked stays aimed at while you stand where the step
+     left you: the hoe's spot sits low in a plot (farmLayout.js farmDigSpot),
+     so a half cell in front of your boots there is the plot below (found by
+     mp-farmanywhere 2i: after a dig, Fill in was offered for the next cell) */
+  const kept = S._townKept;
+  if (kept && Math.hypot(P.x - kept.x, P.y - kept.y) > LEAVE_PX) S._townKept = null;
+  const c = S._townKept ? S._townKept.c : digAheadCell(W.dig, W.centre, P.x, fy);
   const T = farmBus.town;
   const shovel = bagHas(S, FARM.SHOVEL) >= 1;
   const a = S._townAim;
@@ -199,23 +211,23 @@ export function startTownStep(S, what, cTap, _afterHold) {
   if (!townOn(S)) { sayOverPlot(S, near.x, near.y, FARM_ERR_TEXT.off, BAD); return true; }
   if (offlineRefused(S)) return true;   /* "Reconnecting..." */
   if (farmBus.pending) return true;     /* the last step's answer is on its way */
-  const fill = what === 'fill';
+  const fill = what === FILL;
   if (fill && !near.fill) return false;
   if (!fill && near.why === 'shovel') { sayOverPlot(S, near.x, near.y, FARM_ERR_TEXT.shovel, BAD); return true; }
-  const step = fill ? 'fill' : near.step;
+  const step = fill ? FILL : near.step;
   if (!step) {
     const p = farmBus.town.cells.get(near.c);
     const n = p ? bedNext(p, farmBus.serverNow()) : null;
-    sayOverPlot(S, near.x, near.y, n && n.left != null ? 'Growing: ' + farmClock(n.left) : 'Nothing to do yet', SAY);
+    sayOverPlot(S, near.x, near.y, n && n.left != null ? say(SAY, 'townPlot.growingFor', { time: farmClock(n.left) }) : say(SAY, 'townPlot.nothingYet'), WHITE);
     return true;
   }
   let crop = null;
   if (step === 'plant') {
     crop = farmSeedToPlant(S);
-    if (!crop) { sayOverPlot(S, near.x, near.y, 'No seeds: the Feed & Seed sells them', BAD); return true; }
+    if (!crop) { sayOverPlot(S, near.x, near.y, say(SAY, 'townPlot.noSeeds'), BAD); return true; }
   }
   if (step === 'feed' && bagHas(S, FARM.COMPOST) <= 0) {
-    sayOverPlot(S, near.x, near.y, 'No compost: the Feed & Seed sells it', BAD);
+    sayOverPlot(S, near.x, near.y, say(SAY, 'townPlot.noCompost'), BAD);
     return true;
   }
   /* the farmer's moves, the first time a town step starts in a session:
@@ -229,7 +241,7 @@ export function startTownStep(S, what, cTap, _afterHold) {
   const b = bedOf(W.dig, W.centre, near.c);
   const P = S.player;
   let bx = b.x + b.w / 2 + FARM_KNEEL_DX, by = b.y + FARM_KNEEL_DY;
-  if (step === 'dig' || step === 'fill') {
+  if (step === 'dig' || step === FILL) {
     const sp = farmDigSpot(b, FARM_ANIMS.hoe, FARM_ANIM_HEAD_WORLD / FARM_ANIM_HEAD);
     bx = sp.x; by = sp.y;
   }
@@ -244,12 +256,13 @@ export function startTownStep(S, what, cTap, _afterHold) {
   S._farmSteps = ((S._farmSteps | 0) + 1) % 100;
   S._farmWork = { town: true, bed: -1, cell: near.c, cx: b.cx, cy: b.cy, step, crop, startedAt: t0, doneAt: t0 + FARM_WORK_MS[step], x: P.x, y: P.y, n: S._farmSteps };
   S._townAim = null;   /* where you stand now is looked at afresh */
+  S._townKept = { c: near.c, x: P.x, y: P.y };   /* ...aimed at this plot until you step off (tickTownWork) */
   return true;
 }
 
 function finishTownStep(S, w) {
   const ok = farmBus.actTown(S, w.step, [w.cell], w.step === 'plant' ? w.crop : undefined);
-  if (!ok) { sayOverPlot(S, w.cx, w.cy, 'Try again', BAD); return; }
+  if (!ok) { sayOverPlot(S, w.cx, w.cy, say(SAY, 'townPlot.tryAgain'), BAD); return; }
   if (w.step === 'plant' && w.crop) S._farmLastSeed = w.crop;
   /* where a harvest's crop flies to the bag from (farmFeedback.js) */
   S._farmLastStep = { bed: -1, cell: w.cell, step: w.step, at: Date.now(), x: w.cx, y: w.cy - 16 };
@@ -293,7 +306,7 @@ export function tapTownPlotAtCss(S, cssX, cssY) {
 /** QA (mp-farmanywhere): the aimed plot, the step under way, the seed. */
 if (typeof window !== 'undefined') {
   window.__btTownWork = () => {
-    const S = window._gameState && window._gameState.current;
+    const S = _lastS;
     if (!S) return null;
     const w = S._farmWork;
     return {

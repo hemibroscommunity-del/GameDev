@@ -530,7 +530,7 @@ export async function preloadWorldAnimations() {
        screen, and kept (game/farmTools.js), the other way of the owner's
        choice 8; without it they are made behind a short hold the first time
        a town step starts (game/farmTrip.js holdTownTools) */
-    farmTools: farmToolsAtLogin() ? Promise.resolve(ensureStandIn('farm', 'login')).catch(() => {}) : Promise.resolve(),
+    farmTools: farmToolsAtLogin() ? Promise.resolve(ensureStandIn('farm', 'login')) : Promise.resolve(),   /* its own failure is the stand-in's (standIns.js): settleGroups reports a rejected group (TRAPS §303) */
     /* ═══ v2.3.2616: the stat explainer's scenes ═══
        DOM assets again, and GLOBAL: the Build sheet opens from anywhere, so
        there is no zone to scope them to.  Most of what a scene draws is

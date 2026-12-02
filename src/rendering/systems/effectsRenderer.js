@@ -189,7 +189,7 @@ export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
 import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, hasGatherTool, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, BOW_RANGE_PX, bowRangeMult /* v2.3.2448: the sight stream ends where the arrow does */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
-import { farmToolsWanted, farmMovesZone } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
+import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
 import { farmWorkFrame, farmAnimOf, farmWorkBeats, parseFarmEx, farmBeatPlay } from '@/game/farmWork.js';   /* v2.3.3439: the farmer's own moves, frame by frame; and another player's, off their `ex` */
 import { FARM_ANIMS, FARM_ANIM_HEAD } from '@/data/farmAnims.js';   /* v2.3.3439: the owner's three farm animations, cut by tools/make_farm_anims.py */
 import { FARM_ANIM_HEAD_WORLD } from '@/data/farmLayout.js';   /* v2.3.3960 */
@@ -4268,7 +4268,7 @@ export class EffectsRenderer {
          farm (under its loading screen: preloadZoneAssets asks first), not on
          the first step -- a strip loaded on first sight is a hitch (the
          preloading law); asked again here for a rebuilt renderer */
-      ensureStandIn('farm', S.currentZone === 'farm_home' ? 'the farm' : 'the town');
+      ensureStandIn('farm', S.currentZone === 'farm_home' ? 'the farm' : FARM_TOOLS_TOWN);
     } else if (this._farmFrames || this._farmProps || standInStarted('farm')) {
       /* ...and let go of off it: they are drawn nowhere else (CLAUDE.md,
          "Memory is budgeted": art is freed where it stops being used) */

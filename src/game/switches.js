@@ -123,6 +123,7 @@ const FORMS = {
   'elemicons': '0',
   'equiplook': '0',
   'equipredraw': '0',
+  'farmtools': '*',
   'figround': '1',
   'fill': '0',
   'firelegless': '0',
