@@ -42,6 +42,9 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 - [x] At a tree (rock, spot, fire) in reach the tool's picture on the weapon in hand's RAISED face, not the empty well; pressed only under a thumb; through the chop the weapon in hand's face, never the sword; the resource down or out of reach, the weapon's own face (`src/game/gatherFace.js`, `?toolface=0`; suite `gather-face`; phone test `mp-gatherbtn`; notes `docs/plan/census/OG-gatherbtn.md`).
 
+## Part 36, tag 6956, `claude/og-padfit`: THE ATTACK DISC FITS ITS FRAME (the owner, about 15:05 UTC 2026-12-02)
+
+- [x] *"Reduce size of right controller button / joystick to fit in controller body frame"*: the grown Attack disc's whole well inside the plate's leather, 2 px clear, upright and sideways, the tray and the steel (`src/game/bigHud.js` `padFitOf`, `bigAttack(L, want, fit)`; `?padfit=0`). Measured first: the well hung 10 px past the leather's BOTTOM at 430 (0.4 at the right). 78 to 67 px at 430. Suite `big-hud` 3b; phone test `mp-bighud` 5; notes `docs/plan/census/OG-padfit.md`.
 ## Part 36 job 2, tag 6957, `claude/og-headsize`: THE HUD's PORTRAIT ABOUT 15% SMALLER (the owner, about 15:05 UTC 2026-12-02)
 
 - [x] *"Shrink the portrait of character in HUD by about 15%"*: the face's frame and the head at 0.85 from the HUD's top left; the bars, numbers and plate today's size, snug against the smaller frame, the plate's bare end rounded (`src/game/topBar.js` `HEAD_SIZE`, `barsGroup` `head`; `?headsize=0`). Not the dashboard's Bro portrait. Suite `hud-frame` 10; phone test `mp-hudframe`; notes `docs/plan/census/OG-headsize.md`.
