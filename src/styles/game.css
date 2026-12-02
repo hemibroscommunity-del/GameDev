@@ -8648,8 +8648,8 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
 
 /* ═══ v2.3.6953: THE QUEST-READY CARD AND THE QUESTS BUTTON'S FLASH (card OG part 33) ═══
    src/ui/panels/QuestDonePop.jsx draws the card, src/game/questDone.js its
-   rules.  The card: centred under the HUD, a quarter of the way down upright
-   (the banners' height, above the bro), higher sideways; it rises in and
+   rules.  The card: centred, a fifth of the way down upright (under the HUD
+   and the minimap, above the bro), sideways one row under the HUD's bars; it rises in and
    fades out at --qd-out (8 s less 0.6).  The flash: opacity only (no filter,
    the iOS grain trap noted at .bt-paint-copy; no transform, which would keep
    the button from ever being "stable" to an automated tap): on the rail's
@@ -8673,9 +8673,19 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
 .bt-qdone-line{font-size:15px;font-weight:700;line-height:1.2;text-align:left;min-width:0}
 @keyframes bt-qdone-in{0%{opacity:0;transform:translate(-50%,-12px)}100%{opacity:1;transform:translate(-50%,0)}}
 @keyframes bt-qdone-out{0%{opacity:1}100%{opacity:0}}
+/* sideways: one compact row (the face beside the three lines), under the
+   HUD's bars, not over their ends: the first sideways picture had the card
+   at the top covering the mana number; here it covers the quest line's
+   "Back to <giver>", which says the same thing, for its 8 s */
 @media (orientation: landscape) and (max-height: 560px){
-  .bt-qdone{top:calc(env(safe-area-inset-top, 0px) + 56px);width:min(300px,calc(100vw - 32px));padding:8px 12px 10px}
-  .bt-qdone-face{width:40px;height:40px}
+  .bt-qdone{top:38%;width:min(320px,calc(100vw - 32px));padding:7px 12px 8px;
+    display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left}
+  .bt-qdone-row{display:contents}
+  .bt-qdone-face{grid-column:1;grid-row:1 / span 3;width:44px;height:44px}
+  .bt-qdone-head,.bt-qdone-title,.bt-qdone-line{grid-column:2}
+  .bt-qdone-head{font-size:11px}
+  .bt-qdone-title{font-size:16px;margin-top:0}
+  .bt-qdone-line{font-size:14px}
 }
 .bt-navrail [data-nav][data-qflash="1"]::before{border:2px solid #ffd35a;border-radius:10px;
   box-shadow:0 0 12px 2px rgba(255,200,80,.85),inset 0 0 8px rgba(255,214,102,.6);

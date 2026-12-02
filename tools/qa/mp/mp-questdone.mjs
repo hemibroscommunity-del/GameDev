@@ -95,14 +95,14 @@ async function body({ P, wsPort, rec, OUT }) {
   const up = await H.waitFor(P, () => { const e = document.querySelector('[data-quest-done]'); return e ? e.getAttribute('data-quest-done') : null; },
     (v) => v === 'tut_1', { timeout: 15000, label: 'the card' }).catch(() => null);
   await P.page.waitForTimeout(500);
+  await shot('upright');   /* first, while the card is surely up (this box takes a while to draw a picture) */
   let L = await look(P);
   rec.ok(`1. the card: "${L.text}"`, !!up && /Quest Complete/i.test(L.text || '') && /Into the Blue/.test(L.text || '') && /Return to Mayor Bro/.test(L.text || ''), L);
   rec.ok(`1. Mayor Bro's face in it, already loaded (${L.face && L.face.src}, ${L.face && L.face.w} px)`,
     !!L.face && /mayor-bro-head\.webp\?v=/.test(L.face.src) && L.face.done && L.face.w > 0, L.face);
   rec.ok(`1. the card on the screen, clear of its edges (${JSON.stringify(L.box)})`, !!L.box && L.box.l >= 8 && L.box.l + L.box.w <= L.vw - 8 && L.box.t > 40, L.box);
   rec.ok(`1. the Quests button flashes (${L.lit.join(', ')}; its ring "${L.ring}")`, L.lit.includes('nav:quests') && L.ring === 'bt-qflash', L);
-  await shot('upright');
-
+  
   /* ── 2. it stays, then goes ── */
   const wait = async (ms) => { const left = ms - (Date.now() - t0); if (left > 0) await P.page.waitForTimeout(left); };
   await wait(6000);
@@ -113,8 +113,13 @@ async function body({ P, wsPort, rec, OUT }) {
   const held = st && st.on !== null && st.off !== null ? st.off - st.on : -1;
   L = await look(P);
   const dot = await P.page.evaluate(() => { const n = document.querySelector('[data-nav="quests"]'); return n ? n.innerHTML.length : 0; });
-  rec.ok(`2. on the screen ${(held / 1000).toFixed(1)} s (8 s and a slow box's frame or two), then gone, the flash with it (${L.lit.join(', ') || 'none lit'})`,
-    !!gone && held >= 7900 && held <= 9500 && L.id === null && L.lit.length === 0, { st, L });
+  /* 8 s counted from the moment (the card's own `until`), so on this box,
+     whose draw of the card lags the moment by a few hundred ms, it is on the
+     screen a little under 8 s (7.7 and 8.0 seen), or over when a picture
+     taken holds the page (9.1 with the screenshot inside the 8 s); never the
+     14.7 s of a drawing that restarted its own timer */
+  rec.ok(`2. on the screen ${(held / 1000).toFixed(1)} s (8 s from the moment, give or take this box's draw), then gone, the flash with it (${L.lit.join(', ') || 'none lit'})`,
+    !!gone && held >= 7000 && held <= 10500 && L.id === null && L.lit.length === 0, { st, L });
   rec.ok('2. the Quests button still there for the dot (guard)', dot > 0);
 
   /* ── 3. sideways, folded: the Blacksmith's quest ── */
@@ -129,12 +134,12 @@ async function body({ P, wsPort, rec, OUT }) {
   const up2 = await H.waitFor(P, () => { const e = document.querySelector('[data-quest-done]'); return e ? e.getAttribute('data-quest-done') : null; },
     (v) => v === 'smith_1', { timeout: 15000, label: 'the second card' }).catch(() => null);
   await P.page.waitForTimeout(500);
+  await shot('sideways');
   L = await look(P);
   rec.ok(`3. sideways the card: "${L.text}", the face ${L.face && L.face.src}`, !!up2 && /Return to Blacksmith Bro/.test(L.text || '')
     && !!L.face && /blacksmith-bro-head\.webp/.test(L.face.src) && L.face.w > 0, L);
   rec.ok(`3. sideways the card on the screen (${JSON.stringify(L.box)})`, !!L.box && L.box.l >= 8 && L.box.l + L.box.w <= L.vw - 8 && L.box.t >= 0, L.box);
   rec.ok(`3. sideways, the Quests button (or, put away, the chip that opens the dashboard) flashes (${L.lit.join(', ')})`, L.lit.includes('landfold') || L.lit.includes('nav:quests'), L);
-  await shot('sideways');
   await P.page.tap('.bt-qdone').catch(() => {});
   await P.page.waitForTimeout(800);
   L = await look(P);
