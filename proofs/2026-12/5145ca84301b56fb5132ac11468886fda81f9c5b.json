@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "5145ca84301b56fb5132ac11468886fda81f9c5b",
+  "tree": "3290459b312635760734dcd3ebc950da198fc608",
+  "committedAt": "2026-12-02T02:40:17-08:00",
+  "subject": "Merge pull request #2496 from hemibroscommunity-del/claude/lit-characters",
+  "files": 9858,
+  "bytes": 1144470529,
+  "listingSha256": "abf46079491ecb8690e97b9dc0030c6a20256b2acc8933e88384d5ee289465a9",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
