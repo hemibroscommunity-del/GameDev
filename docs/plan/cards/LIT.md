@@ -30,6 +30,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 16. **6977**: the farm's ground and the dungeons' floor (part 14's left). **Built** (notes: `docs/plan/census/LIT-16.md`): the farm's ground lit by its own colours (as the Wheel's, part 4); a Wheel dungeon's floor read as colour numbers while lit and laid as a grid of sprites the programs can draw, lit the same way. `?litfx=0` the off-ramp. Left of the world's ground: nothing.
 
+18. **6978**: a computer's gathering figures. **Built** (notes: `docs/plan/census/LIT-15.md`, part 18): the woodcutter, the cook and the farmer (and his hoe and can) told their sheet in `skills` where their bakes cut them, lit by the figure program's lit form. `?litdeskskills=0` the off-ramp. Left: the fire-lighter on a computer (no look set: a bake first); the armour's unused full copies (a memory saver).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
