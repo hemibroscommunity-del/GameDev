@@ -141,7 +141,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `blockByHit` | no | false: the shield's card shows its old Block % and Defence, and the Points window's guard prices a blocked slime swing at the flat 10, for display | `blockbyhit` | 6987 (a628c7af6) | 1 | networking/wsClient.js | yes |
-| `stamBlock` | no | false: the Points window says Stamina buys only its bar and prices its guard without Stamina's block saving, for display | `stamblock` | 6988 (pending) | 1 | networking/wsClient.js | yes |
+| `stamBlock` | no | false: the Points window says Stamina buys only its bar and prices its guard without Stamina's block saving, for display | `stamblock` | 6988 (a294c5b6c) | 1 | networking/wsClient.js | yes |
 | `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 2 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx | yes |
 | `monstermoves` | no | false: draws no monster move warnings | `monstermoves` | 3946 (9bacd319d) | 2 | game/monsterMoves.js, networking/monsterMoveEvents.js | yes |
 | `movediet` | no | false: sends every move at the full rate | `movediet` | 3204 (7ba271a16) | 1 | networking/wsClient.js | yes |
