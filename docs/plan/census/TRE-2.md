@@ -75,3 +75,9 @@ The gatekeeper's, one line with #2508.
 - The World map still draws every node, faint without its tool (v2.3.3057),
   as before: not changed here.
 - A pine you stand behind fades (the see-through every tree has), as before.
+
+## The PR's checks
+
+- On #2523's first head (34864a5f) GitHub created no pull_request runs (Server
+  CI, Client CI, Memory): a lost event, as LIT part 7's the same day. Only
+  Cloudflare Pages ran. This notes line is the next head, for the runs.
