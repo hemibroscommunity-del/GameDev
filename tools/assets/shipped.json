@@ -2689,6 +2689,8 @@
     {"path":"public/sprites/world/ore-vein-obsidian-418.webp","bytes":18022,"sha256":"1ada523d990c75417aaff4a36a7272e78ee17e4c010aa486a8ed3018a21c8da6","family":"world-sprites-retired","kind":"made"},
     {"path":"public/sprites/world/ore-vein-titanium-418.webp","bytes":20396,"sha256":"6aba31a89db2af3b20225c246192fd51c13278e3de5c69b872ef51169f9a5400","family":"world-sprites-retired","kind":"made"},
     {"path":"public/sprites/world/ore-vein.webp","bytes":78748,"sha256":"2012d0112993707a16e27afb4edf26d4219266820e951003a0efe39e57fda931","family":"world-originals","kind":"supplied"},
+    {"path":"public/tools/bro-proof/smooth.png","bytes":1897,"sha256":"b49b8d6807b0cee89293ed35243fc2218fae8a3b28e87317e93196d37bf5233e","family":"bro-proof-pictures","kind":"made"},
+    {"path":"public/tools/bro-proof/tidy.png","bytes":1856,"sha256":"38e7e4eb72535a995f9c7228512c9b5678046fe340aa3331442b43335f40b097","family":"bro-proof-pictures","kind":"made"},
     {"path":"public/ui/banners/land-ember.webp","bytes":6984,"sha256":"514840016f4309b540090c83f1b5eb69eba6c4a10a08c02ff732c92fe4ab4d44","family":"icons-owner","kind":"made"},
     {"path":"public/ui/banners/land-frost.webp","bytes":8864,"sha256":"bfd5847e03203c5b4785023fd23749b730ef0fb8db761a75a765fd00c0c2d17d","family":"icons-owner","kind":"made"},
     {"path":"public/ui/banners/land-hollows.webp","bytes":7178,"sha256":"cc147d1a53c711ebe8c90968df290330fdc3a6e6e8a7aedeabf3d4713c1b7a1f","family":"icons-owner","kind":"made"},
