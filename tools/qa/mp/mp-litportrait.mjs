@@ -11,8 +11,9 @@
  *   2. lit, it differs from `?lit=0`'s, its lightened pixels up and to the
  *      left of its darkened ones (the sun's side and the shade's);
  *   3. `?litportrait=0` is `?lit=0`'s picture exactly;
- *   4. the owner's look (a red monkey, a white afro) drawn flat and lit
- *      (__btLitPortraitAB): the same rule; the picture for the owner, large;
+ *   4. the owner's look (a red monkey, a white afro, One Eye, checked
+ *      shoes) drawn flat and lit (__btLitPortraitAB), the head and the
+ *      whole figure: the same rule; the picture for the owner, large;
  *   5. the Bro window's figure (3x on a phone) lit; the probe's worst ms;
  *   6. no page errors.
  * Pictures: tools/qa/mp/out/litportrait-{hud-lit,hud-flat,owner}.png.
@@ -24,7 +25,9 @@ import { join } from 'node:path';
 export const lane = 'full';
 
 const PHONE = { viewport: { width: 390, height: 844 }, dpr: 3 };
-const OWNER = { skin: 'red', species: 'monkey', hair: 'afro', hairColor: [228, 228, 234], shirt: 'none' };
+/* the owner's look (IMG_3501.png; LIT part 7's reading: One Eye and checked
+   shoes, the two that make the world's look program refuse his body) */
+const OWNER = { skin: 'red', species: 'monkey', hair: 'afro', hairColor: [228, 228, 234], shirt: 'none', eyeStyle: 'one-eye', shoesPattern: 'check:3' };
 
 async function enter(P) {
   await H.enterWorld(P);
@@ -110,7 +113,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const AB = await P.page.evaluate((o) => window.__btLitPortraitAB(o, true), OWNER);
       const of = AB && AB.flat ? await pixels(P, AB.flat) : null, ol = AB && AB.lit ? await pixels(P, AB.lit) : null;
       const r4 = ab(ol, of);
-      rec.ok('the owner\'s look (a red monkey, a white afro): lit on the sun\'s side, shaded on the other', sunSide(r4), r4);
+      rec.ok('the owner\'s look (a red monkey, a white afro, One Eye, checked shoes): lit on the sun\'s side, shaded on the other', sunSide(r4), r4);
       if (AB && AB.flat && AB.lit) {
         /* the picture for the owner: flat | lit, 5x, crisp */
         const png = await P.page.evaluate(async ({ a, b }) => {
@@ -128,6 +131,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
           const u = cv.toDataURL('image/png'); cv.width = cv.height = 0; return u;
         }, { a: AB.flat, b: AB.lit });
         writeFileSync(join(OUT, 'litportrait-owner.png'), Buffer.from(png.split(',')[1], 'base64'));
+      }
+
+      /* 4b. the owner's whole figure (the shoes), flat and lit */
+      const FB = await P.page.evaluate((o) => window.__btLitPortraitAB(o, false), OWNER);
+      const ff = FB && FB.flat ? await pixels(P, FB.flat) : null, fl = FB && FB.lit ? await pixels(P, FB.lit) : null;
+      const r4b = ab(fl, ff);
+      rec.ok('the owner\'s whole figure (One Eye, checked shoes): lit on the sun\'s side, shaded on the other', sunSide(r4b), r4b);
+      if (FB && FB.flat && FB.lit) {
+        writeFileSync(join(OUT, 'litportrait-owner-figure-flat.png'), Buffer.from(FB.flat.split(',')[1], 'base64'));
+        writeFileSync(join(OUT, 'litportrait-owner-figure-lit.png'), Buffer.from(FB.lit.split(',')[1], 'base64'));
       }
 
       /* 5. the Bro window's figure (3x on a phone) */

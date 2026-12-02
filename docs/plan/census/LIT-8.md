@@ -11,8 +11,15 @@ apply to the portraits."* This part is the PORTRAITS only; the bro in the
 world is part 7's (`claude/lit-bro`).
 
 Picture for the owner: `docs/shots/lit-portrait-owner.webp` (the owner's
-look, a red monkey with a white afro, flat on the left and lit on the right,
-5x).
+look, a red monkey with a white afro and One Eye, flat on the left and lit on
+the right, 5x).
+
+**The owner's own look is lit** (LIT part 7's reading: One Eye and checked
+shoes make the world's look program refuse his body, which is drawn from a
+full-colour copy with no light). The portrait never uses the look program:
+the light is put on the finished picture, whatever drew it. `mp-litportrait`
+draws his look (a red monkey, a white afro, One Eye, checked shoes) as the
+headshot and as the whole figure, flat and lit: both lit on the sun's side.
 
 ## What is lit
 
@@ -93,9 +100,10 @@ window's 768 x 768 figure:
 |---|---|---|---|---|---|
 | the Bro window's figure | 2.4 | 0.5 | 1.3 | 0.7 | 0.6 |
 | the page's worst in play | 2.4 | 0.5 | 5.6 | 0.7 | 0.6 |
+| again, on main with LIT 6 merged | 6.1 | 0.6 | 7.6 | 0.5 | 0.5 |
 
-No step over 12 ms in play (the test's own check); the worst out of play
-(behind the loading screen, one go) 10.5 ms. On numbers (node, this box): a
+No step over 12 ms in play (the test's own check, both runs); the worst out
+of play (behind the loading screen, one go) 10.5 and 14.9 ms. On numbers (node, this box): a
 256 portrait 1.6 ms all five together, the 768 figure 5.3 ms. A ranks page of
 portraits (each a 256 headshot, about 2 ms of light, a piece of its own) adds
 no step longer than one portrait's. `tools/qa/mp/held-budget.mjs`: not
