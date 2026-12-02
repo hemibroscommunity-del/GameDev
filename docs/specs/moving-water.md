@@ -277,3 +277,26 @@ the shader's cap.
     (none calmed), and the readout saying so;
   - no page errors;
   - GIFs of the coast and the river in `tools/qa/mp/out/`.
+
+## v2.3.6963: the swell lit (card LIT, PR 4)
+
+The owner, 2026-12-02: *"I want to convert my entire game to higher graphics
+using "lit 2d""*. The swell's sway is the slope of a height (three waves
+`H = -sum (A / k) cos(phase)` sway the picture by `grad H`; a river's noise
+likewise), so the water is lit with no new reading: that slope times
+`LIT.WATER_TILT` (0.2), turned by the sun, the moon and the lamps exactly as
+the world's things are (`litShape.js litShade`: the same bands and uniforms).
+The swells' faces toward the sun step a band lighter, their backs a band
+darker, moving with them; the glints, crests and foam are laid after it and
+stay bright. Calm water (`amp` 0: the self-test's strength 0, `?nowaves`, the
+lanes' still water) is exactly as before.
+
+- Lit copies of the four programs (`bt-wheel-water-lit`, `-all-lit`,
+  `-pal-lit`, `-pal-all-lit`), built INSTEAD of the flat ones while the lit
+  programs draw (`litOn`, latched at the first build); `?lit=0` builds
+  today's text. The flat text has no version (Pixi builds it as GLSL ES
+  1.00); the lit copy is 3.00, as the palette twin always was.
+- One that does not link, or a splice that missed its line, is built flat
+  again once (`__btWaves.probe().litFallback`, `litWhy`), never still water
+  for the light's sake.
+- Checks: `server/test/lit-ground.test.mjs` §5; `mp-litlook` `ground`.

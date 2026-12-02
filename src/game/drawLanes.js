@@ -230,7 +230,7 @@ export const PROGRAMS = Object.freeze([
   { name: 'sharp', file: 'src/rendering/sharpPixels.js', built: Object.freeze(['batch-sharp']), back: 'plain pixels' },
   { name: 'clip', file: 'src/rendering/hairClip.js', built: Object.freeze(['batch-clip', 'batch-clip-alpha']), back: 'pictures to the alpha mask (colour numbers stay on the stencil)' },
   { name: 'fill', file: 'src/rendering/fillBatch.js', built: Object.freeze(['batch-fill']), back: 'no one-colour glow' },
-  { name: 'water', file: 'src/rendering/wheelWater.js', built: Object.freeze(['bt-wheel-water', 'bt-wheel-water-all', 'bt-wheel-water-pal', 'bt-wheel-water-pal-all']), back: 'still water' },
+  { name: 'water', file: 'src/rendering/wheelWater.js', built: Object.freeze(['bt-wheel-water', 'bt-wheel-water-all', 'bt-wheel-water-pal', 'bt-wheel-water-pal-all', 'bt-wheel-water-lit', 'bt-wheel-water-all-lit', 'bt-wheel-water-pal-lit', 'bt-wheel-water-pal-all-lit']), back: 'still water' },   /* v2.3.6963: + the lit forms (card LIT, PR 4) */
   { name: 'glint', file: 'src/rendering/lightfx/glint.js', built: Object.freeze(['bt-glint-filter']), back: 'the filtered pieces plain' },
   { name: 'sheen', file: 'src/rendering/lightfx/sheenBatch.js', built: Object.freeze(['batch-sheen']), back: 'its pass' },
   { name: 'shadow', file: 'src/rendering/lightfx/shadows.js', built: Object.freeze(['bt-shadow-shade', 'bt-shadow-filter']), back: 'the old pass' },

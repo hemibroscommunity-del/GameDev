@@ -11,7 +11,7 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 1. **6960**: the engine, and the world's OBJECTS (trees, rocks, ore, props, buildings of BroTown and the lands). **Landed whole** (notes: `docs/plan/census/LIT-1.md`).
 2. **6961**: the monsters (strips that load as you walk). **Built whole** (notes: `docs/plan/census/LIT-2.md`).
 3. **6962**: the characters (the bro's body, armour, gear, look pieces, traits, the townsfolk): one shape a body pose shared by what is worn over it, not one a piece. **Built** for everything the look program draws; not on a Windows or Mac computer (no look program there) nor for the few looks still drawn from full-colour copies (notes: `docs/plan/census/LIT-3.md`).
-4. **6963**: the ground and the water (detail only; no stored shape if the program can work it out).
+4. **6963**: the ground and the water (detail only; no stored shape if the program can work it out). **Built**: the Wheel's ground lit by its own colours in the palette programs (no shape stored, nothing more on the chip), the water's swell lit by its own slope; not the farm's or the dungeons' ground, nor the Wheel's small overview under the pieces (notes: `docs/plan/census/LIT-4.md`).
 5. **6964**: what casts light (spells, fire, loot beams, the torch), day and night tuned, and the clean-up.
 
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
@@ -28,6 +28,17 @@ DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night;
 - **[corrected] A software renderer stays flat by its own check** (`litChoice`, `softRenderer`), not as a row of the switch table's fallbacks (that list only shrinks: the gatekeeper's to add). `?lit=1` lights it anyway; the QA box's pictures use it.
 - **[corrected] The Settings window has no list of such toggles** (its Screen rail holds the menu's side, full screen, the controls' lesson, the quest path and debug): "Lit graphics" is not added there; `?lit=0` is the way off.
 - **[corrected] The lit variants are programs of their own** (`bt-one-batch-lit`, `bt-palette-batch-lit`, in `src/game/drawLanes.js` PROGRAMS), built INSTEAD of the flat ones, so the flat text is never touched and `?lit=0` draws exactly today.
+
+## The dodges for PR 4 (each red: `server/test/lit-ground.test.mjs`, `mp-litlook ground`)
+
+Written the ways a tired programmer would write them, planted one by one in PR 4 and each seen red:
+
+- D1: the ground's mark packed while the flat programs draw (`?lit=0` reads a row past 255: a wrong colour). §1.
+- D2: the mark kept beside a shape (a picture read as shaped AND coloured). §2.
+- D3: the flat programs' texts touched (`?lit=0` no longer today's picture). §3.
+- D4: the slope read with no gate (the swatches' grain streaks the stones and speckles the sand). §4.
+- D5: the water lit where it is calm (the self-test's strength 0 no longer exactly the picture). §5.
+- D6: the light on the wrong side (the slope's sign flipped): `mp-litlook ground`, the lighter pixels on the sun's side of their edges (0.664 right, 0.539 flipped, the line 0.55: thin, as the crop holds the town's objects, lit right).
 
 ## Rules for PR 2 to 5
 
