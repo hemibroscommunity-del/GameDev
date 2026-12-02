@@ -53,7 +53,8 @@ import { oneBroLive, oneBroNavSel } from '../game/oneBro.js';   /* v2.3.6932: Br
 import { beforeDraw } from '../game/framePacer.js';   /* v2.3.6286: the tick at the top of the game's frame (card HB2 PR 7) */
 import { clearOf, fromTop } from '../game/tutorClear.js';
 import { winVh } from './mobile/playViewport.js';
-import { AFTER_PAINT } from './afterPaint.js';   /* v2.3.6286: `?afterpaint` */
+import { AFTER_PAINT } from './afterPaint.js';
+import { foldFace } from './mobile/dash/foldArrowSwitch.js';   /* v2.3.6954: the fold chip's face, so CLOSE's lesson names what it shows (card OG part 34) */   /* v2.3.6286: `?afterpaint` */
 /* v2.3.4106: the pacing referee's answers (onboardingPace.js: is a plate up,
    was the tutorial skipped) are handed in by the coach that starts this --
    that module imports through '@/', which node (the server's test) cannot */
@@ -224,7 +225,15 @@ export function guideWords(id, sel, computer) {
   /* v2.3.4130: the swap lesson names the keys on a computer */
   if (id === 'swap') return (computer === undefined ? onComputer() : !!computer) ? 'Click a weapon or press 1 2 3' : 'Tap a weapon to switch';
   /* v2.3.4343 */
-  if (id === 'close') return deskWords('Tap CLOSE to see more of the world', computer);
+  /* v2.3.6954 (card OG part 34): the band's chip is the owner's MINUS while the band is open (the owner,
+     2026-12-02: "Swap out references to the dashboard arrows to these in quests and whatever"), so the lesson
+     names the minus; the arrow under `?plusminus=0`; CLOSE under `?foldarrow=0` and on the old side
+     column's chip (`?oneband=0`, [data-land-fold]), which still reads its word */
+  if (id === 'close') {
+    const face = /data-land-fold/.test(sel || '') ? 'words' : foldFace();
+    return deskWords(face === 'plusminus' ? 'Tap the minus to see more of the world'
+      : face === 'arrow' ? 'Tap the arrow to see more of the world' : 'Tap CLOSE to see more of the world', computer);
+  }
   if (id === 'harvest') return 'Press E to collect, or drag here';
   if (id === 'combat') return /data-shield/.test(sel) ? deskWords('Tap to raise your shield', computer) : deskWords(_armsSpecial() ? 'Tap, then attack: your special' : 'Tap for a special attack', computer);
   let s = 'Tap here';
