@@ -1875,8 +1875,9 @@ console.log("the water's pictures (v2.3.2980)");
         grass or yard, walkable (never a road, street, the square, a path, a
         bridge, the railway, water, a landmark, a spoke's land);
      B. every corner of a plot 64 px inside the safe ground;
-     C. no placed thing within 24 px of a plot (a building's whole picture,
-        a tree's or a rock's footprint, a flower's foot);
+     C. no placed thing that stops a walk within 24 px of a plot (a
+        building's whole picture, a tree's, stone's, bush's footprint...);
+        a thing you walk through (the flowers) is dug over;
      D. no door's foot, townsperson's spot, resource, arrival, race flag or
         dungeon mouth within 192 px of a plot's middle;
      E. the census: every named place of the hub on DIG_KEEP_CLEAR, and kept;
@@ -1890,7 +1891,8 @@ console.log("the water's pictures (v2.3.2980)");
                                                        the ground ends inside it)
      DIG_RULES.clearObject 0                          -> FAIL C, F, G (a tree's footprint)
      DIG_RULES.clearSpot 100 (100 px from a door)     -> FAIL D, E, G (a door's foot)
-     'place:arena' left off DIG_KEEP_CLEAR            -> FAIL E twice (the census) */
+     'place:arena' left off DIG_KEEP_CLEAR            -> FAIL E twice (the census)
+     a bush dug over as if walked through (its footprint dropped) -> FAIL C */
 const DIG_GOOD_GROUND = Object.freeze(['commons', 'town-yard']);   /* this suite's own list */
 let digShortBaked = null;
 async function digAudit(label, b, plan) {
@@ -1935,7 +1937,7 @@ async function digAudit(label, b, plan) {
   /* C: every placed thing near the hub, sized as the placer sizes it */
   const cat = Object.create(null);
   for (const e of objectCatalog()) cat[e.id] = e;
-  const things = [];
+  const things = [], walkThrough = new Set();
   for (let k = 0; k < placed.n; k++) {
     const x = placed.x[k], y = placed.y[k];
     if (Math.hypot(x - centre[0], y - centre[1]) > safeR + 600) continue;
@@ -1944,12 +1946,16 @@ async function digAudit(label, b, plan) {
     const ks = (placed.kindScale && placed.kindScale[placed.kind[k]]) || 1;
     const h = (e.fit === 'w' ? e.size / (e.ar || 1) : e.size) * ks, w = (e.fit === 'w' ? e.size : e.size * (e.ar || 1)) * ks;
     const fp = e.kind === 'building' ? [{ x0: x - w / 2, y0: y - h, x1: x + w / 2, y1: y }] : footprintOf(id, e.kind, x, y, w, h);
-    for (const q of fp.length ? fp : [{ x0: x, y0: y, x1: x, y1: y }]) things.push({ id, kind: e.kind, ...q });
+    /* (a thing you walk through, no footprint -- the flowers -- is dug over:
+       the owner's "dig up wherever", hidden under the plot by card FRM's PR 4) */
+    if (!fp.length) { walkThrough.add(id); continue; }
+    for (const q of fp) things.push({ id, kind: e.kind, ...q });
   }
   const gap = (r, q) => Math.hypot(Math.max(q.x0 - r.x1, 0, r.x0 - q.x1), Math.max(q.y0 - r.y1, 0, r.y0 - q.y1));
   const badC = [];
   for (const r of plots) for (const q of things) if (gap(r, q) < 24) { badC.push({ c: r.c, id: q.id }); break; }
-  ok(`${label}: C. no plot within 24 px of a building's picture, a tree's, rock's, fence's or prop's footprint or a flower's foot (${things.length} things near the hub)`, badC.length === 0, badC.slice(0, 4));
+  ok(`${label}: C. no plot within 24 px of a building's picture or of anything that stops a walk: a tree's, stone's, bush's, stump's, haystack's, fence's or prop's footprint (${things.length} boxes near the hub; dug over, walked through: ${[...walkThrough].join(', ') || 'none'})`,
+    badC.length === 0 && ['bush', 'stone', 'stump', 'haystack'].every((k) => things.some((q) => q.id === k)) && [...walkThrough].every((k) => !things.some((q) => q.id === k)), badC.slice(0, 4));
   /* D: who stands where, and what you work */
   const steps = Object.create(null);
   const spots = [];

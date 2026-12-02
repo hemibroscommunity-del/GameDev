@@ -125,11 +125,16 @@ short one).
      `road`, `plaza`, `gravel`, a footpath, a bridge, a landmark, sand or
      water; and every walk cell under it walkable (`walkBits`, and no
      islet's or rise's keep-out);
-  3. no placed object within its rectangle grown by 24 px: a building's
-     WHOLE picture (so no plot sits behind its roof, hidden), anything else
-     by `footprintOf` (trees, rocks, fences, props: `placeObjects`, sized
-     from the catalog as the placer sizes them), or its foot point where it
-     has none (flowers);
+  3. no placed object that stops a walk within its rectangle grown by
+     24 px: a building's WHOLE picture (so no plot sits behind its roof,
+     hidden), anything else by `footprintOf` (trees, stones, bushes, stumps,
+     haystacks, fences, props: `placeObjects`, sized from the catalog as the
+     placer sizes them). A thing you walk THROUGH (no footprint, placing.js
+     `FOOT` null: in the hub, the flowers) is dug over: the owner's "dig up
+     wherever" (the orchestrator's reading, 2026-12-02: the small scatter
+     under a plot is dug over, anything that blocks walking still refuses;
+     `DIG_RULES.digOverWalkThrough`). The page hides it under the plot while
+     the plot stands, and it comes back on 'Fill in' (§7, card FRM PR 4);
   4. none of these within 192 px of its centre: a door's foot
      (`doorSpots`: every building placed), Mayor Bro's spot (`mayorSpot`),
      every townsperson's spot (`WHEEL_TOWNSFOLK`), every resource spot
@@ -150,9 +155,11 @@ short one).
   `wheelspawns.js` / `wheelspawns1.js`, and the same into a client copy
   `src/data/wheelDig.js` (both Wheels, keyed by `WHEEL_LONG`). 46 x 53 =
   2,438 cells, 305 bytes of bits a Wheel (408 as base64): no per-tile
-  table, nothing that costs memory. As built (v2.3.7001): **92 cells on the
-  live Wheel, 99 on the short one** (the commons' scatter of bushes, stones,
-  flowers and stumps holds most of its grass). `mirror-audit` holds the two
+  table, nothing that costs memory. As built (v2.3.7001): **136 cells on
+  the live Wheel, 154 on the short one** (the commons' stones, bushes,
+  stumps and haystacks hold much of its grass: with no walk-through
+  exception 92 and 99; with stones, bushes and stumps dug over too, which
+  would also need their walk-block lifted under a plot, 238 and 258). `mirror-audit` holds the two
   copies equal; `test-world-core.mjs` ("the dig mask") audits each Wheel's
   bits against the rules worked out again with its own lists, and its
   `--check` (and the bake's) fails a stale bake; the fast guard
@@ -351,6 +358,11 @@ Then the op:
   - a crop's stage changes on ONE timer, set to the soonest next stage among
     the plots in view, never a per-frame look; the timer and next step over
     YOUR plot redraw once a second, through `drawOnChange.js`.
+- **The scatter under a plot** (a flower, dug over: §1 rule 3) is hidden
+  while the plot stands and drawn again when it is filled in, in the
+  renderer's own way: decided when a plot is added or removed (a rare
+  structural change), never each frame, and never a structural change every
+  frame in the big layers (TRAPS §218).
 - **The dig square and the Dig button** are worked out when the player's
   cell changes or the bag or the plots change, never each frame
   (`drawOnChange.js`). The cell targeted is the one a half cell in front of

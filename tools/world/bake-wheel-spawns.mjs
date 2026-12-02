@@ -954,6 +954,14 @@ export const DIG_RULES = Object.freeze({
      safe circle (its first stage starts at the commons' edge) */
   regions: Object.freeze(['commons', 'town']),
   clearObject: 24,     /* rule 3: game px from anything placed, round its footprint */
+  /* rule 3's one exception (the orchestrator for the owner, 2026-12-02: "dig
+     up wherever"; build C, keeping anything that blocks walking): a thing
+     you walk through (no footprint: placing.js FOOT null -- in the hub, the
+     flowers) is dug over; card FRM's PR 4 hides it under the plot while the
+     plot stands, and it comes back on 'Fill in'.  Everything with a
+     footprint still refuses, 24 px round: stones, bushes, stumps, haystacks,
+     trees, fences, props, buildings (each stops your walk). */
+  digOverWalkThrough: true,
   clearSpot: 192,      /* rule 4: game px from a door, a townsperson's spot, a node... */
   clearStop: 64,       /* ...and from a stop on a townsperson's walk (a body's room) */
 });
@@ -1082,10 +1090,11 @@ export function digGroundOk(rect, ctx, rules = DIG_RULES) {
 }
 
 /* The hub's placed things as boxes (their footprints, placing.js
-   footprintOf, sized from the catalog as the placer sizes them; a thing
-   with no footprint, flowers say, its foot as a point; a BUILDING its whole
-   picture, so no plot sits behind its roof, hidden), in a 128 px hash. */
-export function digObjectBoxes(ctx, margin = 600) {
+   footprintOf, sized from the catalog as the placer sizes them; a BUILDING
+   its whole picture, so no plot sits behind its roof, hidden; a thing with
+   no footprint, the flowers, none while DIG_RULES.digOverWalkThrough, else
+   its foot as a point), in a 128 px hash. */
+export function digObjectBoxes(ctx, margin = 600, rules = DIG_RULES) {
   const { placed, catById, centre, safeR } = ctx;
   const HB = 128, list = [];
   for (let k = 0; k < placed.n; k++) {
@@ -1097,7 +1106,7 @@ export function digObjectBoxes(ctx, margin = 600) {
     const h = (e.fit === 'w' ? e.size / (e.ar || 1) : e.size) * ks, w = (e.fit === 'w' ? e.size : e.size * (e.ar || 1)) * ks;
     const fp = e.kind === 'building' ? [{ x0: x - w / 2, y0: y - h, x1: x + w / 2, y1: y }] : footprintOf(id, e.kind, x, y, w, h);
     if (fp.length) for (const b of fp) list.push({ id, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
-    else list.push({ id, x0: x, y0: y, x1: x, y1: y });
+    else if (!rules.digOverWalkThrough) list.push({ id, x0: x, y0: y, x1: x, y1: y });
   }
   const hash = new Map();
   for (const b of list) {
@@ -1118,7 +1127,8 @@ export function digObjectBoxes(ctx, margin = 600) {
 }
 
 /* 3. nothing placed within `clearObject` of it: no building, tree, rock,
-      fence or prop in or beside a plot */
+      bush, fence or prop in or beside a plot (a flower is dug over:
+      DIG_RULES.digOverWalkThrough) */
 export function digClearOfObjects(rect, objs, rules = DIG_RULES) {
   const m = rules.clearObject;
   for (const b of objs.near(rect.x0 - m, rect.y0 - m, rect.x1 + m, rect.y1 + m)) {
@@ -1149,7 +1159,7 @@ export function digClearOfSpots(rect, spots, places, rules = DIG_RULES) {
 export function bakeWheelDig(ctx, rules = DIG_RULES) {
   const { centre, safeR } = ctx;
   const grid = digGrid(safeR, rules);
-  const objs = digObjectBoxes(ctx);
+  const objs = digObjectBoxes(ctx, 600, rules);
   const spots = digSpots(ctx, rules);
   const places = digNamedPlaces(ctx.plan, ctx.bp, centre, safeR);
   const bytes = new Uint8Array((grid.cols * grid.rows + 7) >> 3);

@@ -5,6 +5,6 @@
    says what each value is. */
 export const SEEN = Object.freeze({
   inputs: '41243ac7',
-  spawnsLong: '1f327bfe.d348a1d7',
-  spawnsShort: 'd943b41f.f76c949c',
+  spawnsLong: '1f327bfe.0e4484f6',
+  spawnsShort: 'd943b41f.6b92ee34',
 });
