@@ -32,10 +32,11 @@
  *      cuts a best short), `?fishcard=0` raises nothing, no weight no card;
  *      its place over the bro's head, or under his feet where the HUD leaves
  *      no room.
- *   9. THE WIRING: wsClient raises the card only against caps.fishcatchweigh,
- *      the old floaters otherwise; the drawing reuses the quest card's box,
- *      takes no touch outside itself, swallows its tap's click, clears its
- *      timer; BroTown mounts it.
+ *   9. THE WIRING: the socket hands every catch to fishCatchShow, which
+ *      raises the card only against caps.fishcatchweigh (the old floaters
+ *      otherwise); the drawing reuses the quest card's box, takes no touch
+ *      outside itself, swallows its tap's click, clears its timer; the page
+ *      mounts it once.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,6 +45,7 @@ import { GameRoom } from '../src/index.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { FISHLOG, FISHLOG_KEY } from '../src/fishlog.js';
 import { PRIVILEGED_EVENTS } from '../src/index.js';
+import { findIn, readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import {
   FISH_CARD_MS, fishCardOn, fishCardOf, fishCardRaise, fishCardNow, fishCardDrop, fishCardLeft, fishCardListen, fishCardReset, fishCardPlace,
 } from '../../src/game/fishCard.js';
@@ -305,20 +307,22 @@ async function strike(ws, ps, extra) {
 
 // ── 9. THE WIRING ────────────────────────────────────────────────────────────
 {
-  const ws = read('src/networking/wsClient.js');
-  const i = ws.indexOf("case 'harvest_credit':");
-  const body = ws.slice(i, i + 4000);
-  check('9a wsClient raises the card only against caps.fishcatchweigh, the old floaters otherwise',
-    /S\._serverCaps\.fishcatchweigh \? fishCardOf\(hc\.fish\)/.test(body) && /fishCardPlace\(canvasPlace\(\), S\.camera, S\._worldScaleY/.test(body) && /if \(_fcard && fishCardRaise\(_fcard\)\)[\s\S]{0,200}\} else if \(hc\.fish && hc\.fish\.v && S\._serverCaps && S\._serverCaps\.fishvariants\)/.test(body));
+  /* found by system, never by a big file's path (tools/guards/lib/filesOf.mjs) */
+  const call = findIn('wire', /fishCatchShow\(S, hc, pushDmgPopup, BT_AUDIO\);/);
+  check('9a the socket\'s harvest_credit hands every catch to fishCatchShow', call.length === 1, call);
+  const show = read('src/game/fishCatchShow.js');
+  check('9b ...which raises the card only against caps.fishcatchweigh, placed from the bro\'s kept place, the old floaters otherwise',
+    /caps && caps\.fishcatchweigh \? fishCardOf\(fish\)/.test(show) && /fishCardPlace\(canvasPlace\(\), S\.camera, S\._worldScaleY/.test(show)
+    && /if \(fishCardRaise\(card\)\)[\s\S]{0,120}return;[\s\S]{0,80}if \(fish\.v && caps && caps\.fishvariants/.test(show));
   const pop = read('src/ui/panels/FishCatchPop.jsx');
-  check('9b the drawing is the quest card\'s box (.bt-qdone), the layer takes no touch, a tap swallows its click, its timer cleared',
+  check('9c the drawing is the quest card\'s box (.bt-qdone), the layer takes no touch, a tap swallows its click, its timer cleared',
     /className=\{'bt-qdone bt-fishcard'/.test(pop) && /pointerEvents: 'none'/.test(pop) && /swallowTapClick\(e\)/.test(pop) && /clearTimeout\(end\)/.test(pop) && /startTransition/.test(pop));
-  const bt = read('src/ui/BroTown.jsx');
-  check('9c BroTown mounts it beside the quest card', /React\.createElement\(QuestDonePop, null\),[\s\S]{0,200}React\.createElement\(FishCatchPop, null\)/.test(bt));
-  const css = read('src/styles/game.css');
+  const mount = findIn('ui', /React\.createElement\(FishCatchPop, null\)/);
+  check('9d the page mounts it once', mount.length === 1, mount);
+  const css = [...readSystem('ui').values()].find((t) => t.indexOf('v2.3.6958: A CATCH') >= 0) || '';
   const c0 = css.indexOf('v2.3.6958: A CATCH');
   const block = css.slice(c0, c0 + 2000);
-  check('9d its CSS adds no filter or animation of its own (the quest card\'s rise and fade)', c0 > 0 && !/filter|@keyframes|animation/.test(block.replace(/^\/\*[\s\S]*?\*\//, '')));
+  check('9e its CSS adds no filter or animation of its own (the quest card\'s rise and fade)', c0 > 0 && !/filter|@keyframes|animation/.test(block.replace(/^[^*]*\*[\s\S]*?\*\//, '')));
 }
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');

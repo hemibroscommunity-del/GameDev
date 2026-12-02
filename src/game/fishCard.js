@@ -39,7 +39,7 @@
  * them the page's), so node tests it (server/test/fish-card.test.mjs).
  */
 import { sw } from './switches.js';
-import { say } from './say.js';
+import { say } from '../game/say.js';                  /* the words' one reader (node-safe; spelled from src/ for say.test) */
 import { SAY } from '../data/say/fishCard.js';
 import { fishKg, FISH_SPECIES } from '../data/fishVariants.js';
 
