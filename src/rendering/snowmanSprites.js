@@ -146,7 +146,8 @@ export function phaseFrameCount(phase) {
 
 async function loadRemnants() {
   try {
-    const tex = await loadTracked('snowman', `/sprites/monsters/snowman-remnants.png?v=${SPRITE_VERSION}`);
+    /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit) */
+    const [tex] = await loadTrackedStrip('snowman', `/sprites/monsters/snowman-remnants.png?v=${SPRITE_VERSION}`, 128, 128);
     if (tex && tex.source) remnantsTex = tex;
   } catch {
     /* missing — caller falls back to procedural coin pile */

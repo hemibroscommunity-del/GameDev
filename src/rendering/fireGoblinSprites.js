@@ -26,7 +26,7 @@
 
 import { Texture } from 'pixi.js';
 
-import { loadTracked, loadTrackedStrip, unloadBundle } from './zoneTextures.js'; /* v2.3.2272: zone art must be releasable */
+import { loadTrackedStrip, unloadBundle } from './zoneTextures.js'; /* v2.3.2272: zone art must be releasable */
 const FRAME_W = 256;
 const FRAME_H = 256;
 
@@ -133,13 +133,6 @@ export function loadFireGoblinSprites() {
   return loadPromise;
 }
 
-async function loadFireball() {
-  try {
-    const tex = await loadTracked('fireGoblin', `/sprites/monsters/fire-goblin/fireball.png?v=${SPRITE_VERSION}`);
-    if (tex && tex.source) fireballTex = tex;
-  } catch { /* missing — caller falls back to slime orb */ }
-}
-
 async function loadDeathStrip() {
   try {
     /* v2.3.2870: cropped to the art, orig = the whole cell (zoneTextures.loadTrackedStrip) */
@@ -149,9 +142,18 @@ async function loadDeathStrip() {
 
 async function loadRemnants() {
   try {
-    const tex = await loadTracked('fireGoblin', `/sprites/monsters/fire-goblin/remnants.png?v=${SPRITE_VERSION}`);
+    /* v2.3.6964 (card LIT, PR 5): through the strip door (lit), as the fireball */
+    const [tex] = await loadTrackedStrip('fireGoblin', `/sprites/monsters/fire-goblin/remnants.png?v=${SPRITE_VERSION}`, 256, 256);
     if (tex && tex.source) remnantsTex = tex;
   } catch { /* missing — caller falls back to slime remnants */ }
+}
+
+async function loadFireball() {
+  try {
+    /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit), not whole in full colour */
+    const [tex] = await loadTrackedStrip('fireGoblin', `/sprites/monsters/fire-goblin/fireball.png?v=${SPRITE_VERSION}`, 256, 256);
+    if (tex && tex.source) fireballTex = tex;
+  } catch { /* missing — caller falls back to slime orb */ }
 }
 
 function lookup(map, sheets, facing, frameIdx) {

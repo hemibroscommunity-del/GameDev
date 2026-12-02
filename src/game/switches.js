@@ -211,6 +211,7 @@ const FORMS = {
   'musicdecode': '',
   'narrow': '',
   'nearpick': '0',
+  'night': '0',
   'nmlask': '0',
   'nmlaskms': '*',
   'noauras': '',
