@@ -122,6 +122,9 @@ const SHOTS = [
   /* v2.3.6971 (card LIT, PR 12): the owner's look in iron plate and greaves, his body under them lit with his drawings over it; `?litmarks=0` its off-ramp */
   { name: 'armour-look', query: 'lit=1', lit: true, heads: true, kit: true, marksCheck: true },
   { name: 'armour-look-off', query: 'lit=1&litmarks=0', lit: true, heads: true, kit: true, marksCheck: true, marksOff: true },
+  /* v2.3.6976 (card LIT, PR 17): the same, `?litcopies=0`: the armour's readiness pass bakes his full-colour copies again
+     (never drawn while lit): measured against armour-look (copies:), the MB the part saves */
+  { name: 'armour-look-copies', query: 'lit=1&litcopies=0', lit: true, heads: true, kit: true, marksCheck: true, copiesOn: true },
   /* v2.3.6972 (card LIT, PR 13): the owner's monkey face piece (muzzle and ears, its fur in his red skin) drawn from the
      numbers and lit, standing and walking; `?litspecies=0` its off-ramp (the recoloured copy, flat, as before) */
   { name: 'species', query: 'lit=1', lit: true, species: true },
@@ -463,6 +466,30 @@ async function speciesShots(P, s, OUT, rec) {
   }
 }
 
+/* v2.3.6976 (card LIT, PR 17): the armour's copies in memory (above), after
+   the pass has run (the coverage stops climbing, or five minutes: the slow box) */
+async function armourCopies(P) {
+  const read = () => P.page.evaluate(() => {
+    const src = window.__btMaskedSources ? window.__btMaskedSources() : [];
+    let b = 0;
+    for (const x of src) b += (x.pixelWidth || x.width || 0) * (x.pixelHeight || x.height || 0) * 4;
+    const lm = window.__btLookMarks ? window.__btLookMarks() : null;
+    return { cov: window.__btMaskedCoverage ? window.__btMaskedCoverage() : null, maskedN: src.length, maskedMB: +(b / 1048576).toFixed(2),
+      sheetsMB: lm ? lm.copiesMB : null, marksMB: lm ? lm.gpuMB : null,
+      lookBookKB: window.__btLookArmour ? window.__btLookArmour().bookKB : null };   /* the lit body's masks: rows of a shared R8 atlas */
+  });
+  let r = await read(), last = -1, still = 0;
+  for (let i = 0; i < 100 && still < 3; i++) {
+    await P.page.waitForTimeout(3000);
+    r = await read();
+    const n = (r.cov ? r.cov.have : 0) * 10000 + r.maskedN;
+    still = (n === last && (!r.cov || r.cov.have === r.cov.want)) ? still + 1 : (n === last ? still + 0.5 : 0);
+    last = n;
+  }
+  if (r.cov) { r.cov.missingAll = r.cov.missing || []; r.cov.missing = r.cov.missingAll.slice(0, 6); }
+  return r;
+}
+
 /* v2.3.6968: the owner's look with the hat, the kit's iron plate and greaves
    (worn the real way, mp-ghostaudit's) and a sword in hand: a picture */
 async function kitShots(P, s, OUT, rec, wsPort) {
@@ -488,6 +515,19 @@ async function kitShots(P, s, OUT, rec, wsPort) {
     S.channel.send({ type: 'stats_update', payload: { armorRef: t, legsArmorRef: l } });
     return { t, l };
   });
+  /* v2.3.6976: the worker's kit answered "player not online" on the test box
+     (2026-12-02, a fresh character in the Wheel): the plate and greaves worn
+     by the page's own lever then (__btGearSet, what the renderer reads), so
+     the armoured pictures and the copies' MB are still taken */
+  if (!worn.t) {
+    const set = await P.page.evaluate(() => {
+      if (!window.__btGearSet) return null;
+      window.__btGearSet('chest', 'ironplate'); window.__btGearSet('legs', 'irongreaves');
+      return window.__btGearCatalog ? window.__btGearCatalog().worn : null;
+    });
+    console.log('    ' + s.name + ': the kit did not land; worn by the page\'s lever: ' + JSON.stringify(set));
+    if (set && set.chest === 'ironplate' && set.legs === 'irongreaves') { worn.t = 'page'; worn.l = 'page'; }
+  }
   await H.equipWeapon(P, 'sword', 'weapon', 'melee');
   await P.page.waitForTimeout(6000);
   const own = await ownSprites(P);
@@ -504,6 +544,21 @@ async function kitShots(P, s, OUT, rec, wsPort) {
     return { look: !!(sb && sb.look), body: sb ? sb.url : null, marks: !!(mk && mk.alpha > 0), armour: { t: !!R.armor, l: !!R.legsArmor } };
   });
   console.log('    ' + s.name + ': the body under the armour ' + JSON.stringify(body) + '; drawings ' + JSON.stringify(own.stats && { drawn: own.stats.drawn, notWanted: own.stats.notWanted, baking: own.stats.baking }));
+  /* v2.3.6976 (card LIT, PR 17): what the armour's readiness pass (re-run by
+     the equip above) left in memory once it has run its course: the body's
+     full-colour sheets and the masked full-colour copies, in MB, and how many
+     of the frames the renderer will ask for are ready */
+  const copies = await armourCopies(P);
+  console.log('    ' + s.name + ': copies: ' + JSON.stringify(copies));
+  if (s.marksCheck && !s.marksOff && !s.copiesOn) {
+    /* the pass runs pose by pose (stand, jog, hit, mine, dodge, pickup, fish): fishing, last, keeps its
+       full copy (the lit body is never asked there) and is still baking on the slow box when measured */
+    rec.ok(s.name + ': every armoured frame of his lit body is ready (decided behind the pass; only fishing\'s copies may still bake)', !!(copies.cov && copies.cov.want > 0 && copies.cov.missingAll.every((m) => /^fish\//.test(m))), copies.cov);
+  }
+  if (s.copiesOn) {
+    rec.ok(s.name + ': `?litcopies=0`: the full-colour copies baked again, his body drawn lit all the same', copies.maskedN > 0 && body.look && body.marks, { copies, body });
+    return;
+  }
   if (s.marksOff) {
     rec.ok(s.name + ': `?litmarks=0`: under armour his body the old flat copy, nothing laid over it', !body.look && !body.marks, body);
     await shotBro(P, OUT, s.name + '-day', rec);

@@ -16,7 +16,7 @@ import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
-import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks)*/
+import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, lookMarksServes } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks); v2.3.6976: + lookMarksServes (_prewarmLookEntries) */
 import { headwearBehindBeard, headwearUnderHair } from '../traits/headwearCatalog.js';
 import { lookArmourFrame, lookArmourOn, lookSheetForWorker } from '../lookArmour.js';
 import { pageAddress, sw } from '@/game/switches.js';   /* v2.3.6971: + sw (`?litmarks=0`) */
@@ -692,4 +692,29 @@ export function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock
 export function _peerLookMarks(other, eq, pose, dir, frameIdx, shirtT, bodyArt) {
   if (!_marksUnderArmour || pose === 'fish' || !_marksArmourOk(eq.chest, eq.legs, pose)) return null;
   return getLookMarksFrame(other.skin, other.pants, other.shoes, pose, dir, frameIdx, shirtT, other.eyeColor, bodyArt, other.eyeStyle);
+}
+/* ═══ v2.3.6976 (card LIT, PR 17): THE ARMOUR'S UNUSED FULL COPIES ═══
+   LIT 12's left 4.  Under chest or leg armour a body with drawings is drawn,
+   while lit, as the numbers' MASKED frame with its drawings over it
+   (_localLookMarks; the mask asked with `marks`, getLookBodyEntries).  The
+   armour's readiness pass (entityRenderer.js prewarmMaskedBodyFrames, and the
+   worn set in prewarmAltWornSets) still asked _localLookEntries, which
+   refuses such a body, so it took the old road: the body's full-colour
+   sheets built (the copies LIT 7 stopped baking for him bare) and a masked
+   full-colour copy baked for every frame -- none of it drawn.  Now, where the
+   renderer will draw the frame so (the same gate, its sheet in, the numbers
+   in: lookMarksServes), the pass decides the numbers' masked frame instead,
+   the one the renderer asks for, behind the same loading screen.  Anywhere
+   else the copy, as before: `?litcopies=0`, `?litmarks=0`, `?lit=0`, a
+   computer and a software chip (lookArmourOn false), fishing, picking up, a
+   drawings' sheet not baked yet.  (The south block draws the full copy and
+   bakes its frames on the spot, as a bare drawn player's and every
+   numbers-drawn look's under armour already did.) */
+const _copiesSkip = !sw('litcopies');
+export function _prewarmLookEntries(pose, dir, art, frameIdx) {
+  if (pose === 'fish' || pose === 'pickup') return null;
+  const le = _localLookEntries(pose, dir, art);
+  if (le || !_copiesSkip || !_marksArmourOk(getEquip('chest'), getEquip('legs'), pose)) return le;
+  if (!lookMarksServes(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, getEyeColor(), art, getEyeStyle())) return null;
+  return getLookBodyEntries(getSkin(), getPants(), getShoes(), pose, dir, null, getEyeColor(), art, getEyeStyle(), true);
 }
