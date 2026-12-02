@@ -28,6 +28,7 @@ import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { skinTarget, retintSkinPixels, poseSkinTarget } from '../playerSkins.js';   /* v2.3.2861: + poseSkinTarget */
 import { SPECIES_CATALOG } from './speciesCatalog.js';
 import { sw } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { registerLookSheets, lookManifest, lookHas, getLookPartFrames, lookLitDrawing } from '../lookPalette.js';   /* v2.3.6972 */
 
 /* This folder's own cache-buster -- bump it when the species art changes.
    Not the shared TRAIT_VER: that one moves for sweeps of the other trait art.
@@ -243,6 +244,79 @@ function _texFrom(cv) {
   return t;
 }
 
+/* ═══ v2.3.6972: THE FACE PIECE LIT, FROM COLOUR NUMBERS (card LIT, PR 13) ═══
+   The owner's bro is a monkey, and his muzzle and ears were the last flat
+   piece on his lit face: the build below is a recoloured full-colour copy a
+   skin, drawn by Pixi's flat program, which the light never reaches
+   (docs/plan/census/LIT-12.md, left flat 1).  While the LIT look program
+   draws (lookLitDrawing, latched), the piece and its per-frame overlays are
+   drawn from the set 'species' instead (tools/art/species-bake.mjs: each
+   species' art once as colour numbers, the fur on the body's own skin role,
+   entry 1 at ref 149, with its shape under it), so the chip colours the fur
+   with the wearer's skin row exactly as it colours his body, and lights it.
+   The row is the bodyheads' (the same entries and key: no row more); the hit,
+   mine and fish strips take poseSkinTarget's, as the copies did.
+   Whole or not at all: a sheet the set does not hold, or no row free, and
+   the copy is drawn, as before.  A computer, a software chip, `?lit=0`: the
+   set is never loaded (registerLookSheets litOnly) and the copy is drawn.
+   `?litspecies=0`: the copy everywhere, the set not loaded.  The copy the
+   loading screen made before the light was known is let go of once the lit
+   piece is drawn (its canvases: ~4 MB for a monkey's facings and strips). */
+const LIT_SET = 'species';
+const _litOn = !sw('litspecies');
+if (_litOn) registerLookSheets(LIT_SET, '/sprites/look/species/roles.json', { litOnly: true });
+const LIT_CAP = 24;   /* builds kept (species x skin on screen); each holds no texture of its own (lookPalette.js owns them) */
+const _litBuilds = new Map();
+const _litStats = { asked: 0, served: 0, fellBack: 0, strips: 0, stripsMissed: 0 };
+const _entriesOf = Object.create(null);   /* 'r,g,b' -> [[entry, target]] and its key, made once */
+function _skinEntries(t) {
+  const k = t ? t[0] + ',' + t[1] + ',' + t[2] : '-';
+  /* the bodyheads' key for these entries (lookPalette.js lookFrames' own form): one row for both */
+  return _entriesOf[k] || (_entriesOf[k] = { entries: [[1, t || null]], opts: { asDrawn: true, key: '1:' + k } });
+}
+function _litBuild(id, art, target, key) {
+  if (!_litOn || !lookLitDrawing() || !lookHas(LIT_SET, id)) return null;
+  const m = lookManifest(LIT_SET);
+  const e = m && m.sheets[id];
+  if (!e) return null;
+  _litStats.asked++;
+  const E = _skinEntries(target);
+  const list = getLookPartFrames(LIT_SET, id, E.entries, E.opts);
+  if (!list || list.length !== e.dirs.length) { _litStats.fellBack++; return null; }
+  let b = _litBuilds.get(key);
+  if (b) _litBuilds.delete(key);
+  else {
+    const strips = Object.keys(art.meta.frameOverlays || {});
+    /* every overlay strip in the set, or the copy whole */
+    for (const k of strips) if (!lookHas(LIT_SET, id + '@' + k)) { _litStats.fellBack++; return null; }
+    b = { meta: art.meta, tex: Object.create(null), frames: Object.create(null), lit: true, usedAt: 0 };
+    /* a strip's frames asked for when _placeSpecies reads them (the one in
+       use, each time: what keeps its row and frames alive), not every strip
+       every frame */
+    for (const k of strips) {
+      const sheet = id + '@' + k;
+      const SE = _skinEntries(poseSkinTarget(target, k.split('-')[0]));
+      const per = Object.create(null);
+      Object.defineProperty(b.frames, k, { enumerable: true, get() {
+        const se = (lookManifest(LIT_SET) || { sheets: {} }).sheets[sheet];
+        const fl = se && getLookPartFrames(LIT_SET, sheet, SE.entries, SE.opts);
+        if (!fl || fl.length !== se.frames.length) { _litStats.stripsMissed++; return undefined; }
+        for (let i = 0; i < fl.length; i++) per[se.frames[i]] = fl[i];
+        _litStats.strips++;
+        return per;
+      } });
+    }
+    if (_litBuilds.size >= LIT_CAP) _litBuilds.delete(_litBuilds.keys().next().value);
+  }
+  _litBuilds.set(key, b);
+  for (let i = 0; i < e.dirs.length; i++) b.tex[e.dirs[i]] = list[i];
+  b.usedAt = _now();
+  _litStats.served++;
+  /* the copy made before the light was known: let go of (nothing draws it now) */
+  if (_builds[key]) _releaseBuild(key);
+  return b;
+}
+
 /** The world renderer's input for (species, skin): { meta, tex: { dir: Texture },
  *  frames: { 'pose-dir': { frameIdx: Texture } } }, or null while the art is
  *  still loading (the caller hides the sprite, exactly as for a trait whose
@@ -254,6 +328,8 @@ export function getSpeciesBuild(id, skinId) {
   if (art.retryAt) _retryMissing(art);   /* v2.3.3870: a picture given up on, asked for again while drawn */
   const target = skinTarget(skinId);
   const key = id + '|' + _targetKey(target);
+  const lit = _litBuild(id, art, target, key);   /* v2.3.6972: lit, from the numbers (or null: the copy) */
+  if (lit) return lit;
   let b = _builds[key];
   if (b) {
     b.usedAt = _now();   /* v2.3.4871: drawn now -- never let go of while it is */
@@ -294,5 +370,7 @@ if (typeof window !== 'undefined') {
     builds: Object.keys(_builds),
     built: _speciesStats.built,   /* v2.3.4871: builds made since load (a churn makes them every frame) */
     strips: Object.fromEntries(Object.entries(_artReady).map(([id, a]) => [id, Object.keys(a.strips).length])),
+    /* v2.3.6972: the lit pieces (card LIT, PR 13) */
+    litOn: _litOn, litDrawing: lookLitDrawing(), litSet: !!lookManifest(LIT_SET), litBuilds: [..._litBuilds.keys()], ..._litStats,
   });
 }

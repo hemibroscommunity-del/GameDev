@@ -20,6 +20,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 12. **6971**: a body with drawings (the owner's One Eye and checked boots) lit under chest and leg armour, and other players with drawings, bare or armoured. **Built** (notes: `docs/plan/census/LIT-12.md`). `?litmarks=0` the off-ramp. Left: the monkey's face piece, a computer's stand-ins, weapons and armour.
 
+13. **6972**: the monkey's face piece and the other species' (the alien's), on a phone: baked once into colour numbers with the fur on the body's own skin role (`tools/art/species-bake.mjs`, the set `species`, loaded only where the lit program draws) and drawn lit by the look program, standing and in every pose's overlay. **Built** (notes: `docs/plan/census/LIT-13.md`). `?litspecies=0` the off-ramp. Left: a computer's species piece, stand-ins, weapons and armour; the armour's unused full copies (a memory saver).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
