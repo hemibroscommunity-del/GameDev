@@ -484,6 +484,7 @@ export const SETTLES = Object.freeze({
   spar: ['no', 'false: the Test panel hides the sparring buttons'],
   sponsor: ['no', 'false: says betting is closed; the old self-mint is gone'],
   sprint: ['no', 'false: hides the Sprint button and unmarked moves'],
+  sprintpool: ['no', 'absent: a sprint spends stamina, 11 a second, and holds its regen, as before (v2.3.7020)'],
   staffGather: ['no', 'false: the staff\'s gather feel is off'],
   store: ['no', 'false: hides the auction house Sell button and store panel'],
   storeChat: ['no', 'false: hides the store chat icon'],

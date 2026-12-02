@@ -64,7 +64,7 @@ import { poolsLand } from '@/game/guardBreak.js'; /* v2.3.6554: the pools land, 
 import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker learns which shield is on the arm */
 import { adoptStateShields } from '@/game/shieldAdopt.js'; /* v2.3.6800: the worker's shields, added to the phone's bag by id (sitting 71's hold) */
 import { adoptStateGear, gearBagPut } from '@/game/gearAdopt.js'; /* v2.3.6801: the worker's armour, legs, cosmetic and amulet lists adopted by id; every piece in by one way (card SHOP-gearbag) */
-import { sprintStepFlag } from '@/game/sprint.js'; /* v2.3.3006: a sprinting move says so */
+import { sprintStepFlag, sprintPoolSync, sprintPoolSay } from '@/game/sprint.js'; /* v2.3.3006: a sprinting move says so; v2.3.7020: + the sprint's own pool, as the worker says it */
 import { peerEntrySlim, broCountOf } from '@/networking/broWallet.js'; /* v2.3.3255: the Hemi Bro check, theirs and yours */
 import { setClientOff } from '@/game/clientOff.js'; /* v2.3.3755: each memory saver off from the Test panel */
 import '@/game/clientOffApply.js'; /* v2.3.3755: ...the sound savers switched by it */
@@ -1676,7 +1676,12 @@ export function setupWebSocket(ctx) {
               noteMoveCaps(S._serverCaps);   /* v2.3.4011: the monster moves' warnings and enrage, against a worker that has them (caps.monstermoves) */
               /* v2.3.3776: a fresh join is off the board (the worker forgot it
                  too: ride.js stores nothing) */
-              try { clearRide(S); } catch (e) { /* on foot either way */ }   /* v2.3.3254: this socket's caps (the quiet phone's bundles) */
+              /* v2.3.7020 (card SPR): and the sprint's own pool as this worker
+                 holds it -- `sprintPool` only when not full (server/src/
+                 sprintpool.js); absent, full (every join makes the player state
+                 afresh).  In the ride's try: sprintPoolSync reads its word's
+                 form and never throws (four-lines: wsClient's statements) */
+              try { sprintPoolSync(S, msg.sprintPool, Date.now()); clearRide(S); } catch (e) { /* on foot either way */ }   /* v2.3.3254: this socket's caps (the quiet phone's bundles) */
               /* v2.3.3755: the memory savers the worker has turned off (game/clientOff.js);
                  an old worker says nothing, and this phone keeps what it last heard */
               try { if (typeof S._serverCaps.clientoff === 'string') setClientOff(S._serverCaps.clientoff); } catch (e) { /* the savers as they are */ }
@@ -2365,8 +2370,13 @@ export function setupWebSocket(ctx) {
              the race's reason: a relayed copy carries `from` */
           case 'duel_resume':
             { if (!msg.from) { try { duelResume(S, msg.payload); } catch (_de) { /* the next duel message sets it */ } } break; }
+          /* v2.3.7020 (card SPR): and `sprint_pool`, the sprint's own pool,
+             said by the worker only when it refused a sprint step for it
+             (server/src/sprintpool.js _poolSay) -- the board's case shared,
+             each type its own handler (four-lines: wsClient's statements) */
           case 'ride_state':
-            { if (!msg.from) { try { rideApply(S, msg.payload, Date.now()); } catch (_re) { /* on foot */ } } break; }
+          case 'sprint_pool':
+            { if (!msg.from) { try { (msg.type === 'sprint_pool' ? sprintPoolSay : rideApply)(S, msg.payload, Date.now()); } catch (_re) { /* on foot */ } } break; }
           case 'race_cp':
             { if (!msg.from) { try { onRaceCheckpoint(S, msg.payload); } catch (_re) { /* display only */ } } break; }
           case 'race_end':

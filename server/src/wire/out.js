@@ -207,6 +207,16 @@ export const WIRE_OUT = [
     wayIn: ['socket', 'room'], envelope: 'direct', phase: ['none checked'], mayStart: 'system',
     doesWhat: ['reads'], reqId: 'none', trust: {},
     absent: 'dropped: no payload is ignored; default: no on is off', bad: ['clamped'], answer: 'none' },
+  /* v2.3.7020 (card SPR): the sprint's own pool as the worker holds it
+     (sprintpool.js _poolSay), to the one phone whose prediction ran ahead:
+     a marked move refused a sprint step for the pool alone, once each time
+     the pool runs empty.  Forged into a relay, it would stop another player's sprint or
+     hand them one the worker does not pay for. */
+  { name: 'sprint_pool', dir: 'out', at: 'sprintpool.js _poolSay; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system',
+    doesWhat: ['reads'], reqId: 'none', trust: {},
+    absent: 'dropped: no payload or a ms that is no number is ignored, and the phone\'s own prediction stands',
+    bad: ['clamped'], answer: 'none' },
   /* v2.3.6925 (card OG part 4): your own ATK, DEF and ELO a style
      (sheet.js), to you only; and one player's sheet, to the one who asked.
      Forged, they would write numbers the worker never worked out. */

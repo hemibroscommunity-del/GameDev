@@ -561,3 +561,130 @@ grunt, each recording decoded); mp-cuelevels (sprintOutBreath's promised
   `'start'` played nothing, so a sprint begun mid-walk on a computer had no
   push-off. The sprint suite checks both orders.
 
+
+## v2.3.7020: the sprint's own pool (card SPR, PR 1)
+
+The owner, 2026-12-02: *"Also I don't like the automatic sprint but I also
+don't love a sprint button ... What are the next best options?"*, then
+*"Maybe a dedicated sprint resource pool could work ?"*, and to the
+orchestrator's reading (a pool of its own, about 6 s of running, refilling in
+about 6 s a second after you ease off, a quarter back before a sprint that
+ran it dry starts again, stamina left for blocking and dodging): *"Go on
+both"*.
+
+### What the player feels
+
+- Sprinting no longer spends **stamina**. A block, a dodge and a held shield
+  have the whole bar whatever you ran.
+- A sprint spends a **pool of its own**: 6 seconds of running when full.
+- Ease off (stop, or walk) and a second later it refills: empty to full in 6
+  seconds.
+- Run it dry and the sprint drops to a walk (the run-out grunt or tired
+  breath, as before); a new sprint waits until a quarter is back (1.5 s of
+  running), so the bottom never stutters start-stop. A pool paid down but
+  never emptied starts a sprint with any amount.
+- Stamina's regen no longer pauses for a sprint. The speed (1.33x), the
+  dust, the push-off, a sprinted jump's bigger flips: all as before.
+- Nothing new is drawn in this PR: the pool's arc round the left stick is
+  card SPR PR 3's. The Sprint button's faded look still reads stamina (PR 3's
+  to move); a tap on it starts a sprint by the pool.
+
+### The numbers (one table, mirrored)
+
+`server/src/sprintpool.js SPRINT_POOL` = `src/game/sprint.js SPRINT_POOL`
+(mirror-audit pins every pair; the arithmetic, `poolAt`, is one function on
+both sides, played against each other by sprint-pool-page.test §1):
+
+| | |
+|---|---|
+| `FULL_MS` | 6000: milliseconds of sprint in a full pool |
+| `REFILL_MS` | 6000: empty to full once it refills |
+| `WAIT_MS` | 1000: the refill starts this long after the sprint's last step |
+| `RESTART` | 0.25: after running EMPTY, a sprint starts again at this share |
+
+The pool drains only while you move, by the same milliseconds the stamina
+bill measured (`_sprintBill`: the time since the previous paid step, at most
+`STEP_MAX_MS`; a run's first step bills nothing).
+
+### One phase, one function
+
+`ps._poolPhase` on the worker, `S._poolPhase` on the page: `ready` (full),
+`draining` (a step within `WAIT_MS`), `spent` (ran empty, under `RESTART`),
+`refilling`. Written only by `_poolTo` / `poolTo` (the phase table's
+`sprintpool` rows; sprint-pool.test §9 and sprint-pool-page.test §5 fail a
+second writer, and §9 a fifth `_pool...` field on a player: no second flag
+beside the phase). The value is `_poolMs` at `_poolAt` (the last paid step);
+its refill since is worked out when asked (`_poolNow`), never on a timer:
+nothing runs while a player stands, walks or sprints. The phone's move never
+names the pool: `sp: 1` stays a request; a forged field is never read.
+
+### The wire: the phone predicts, the worker corrects
+
+| what | when | shape |
+|---|---|---|
+| `caps.sprintpool` | every state_sync, its own line in join.js | `1`; absent under `sprintpool: false` or `sprint: false` |
+| `state_sync.sprintPool` | only when the pool is not full: a body kept across the join (bodytake.js, linger.js) | `{ms, ph, w}` |
+| `sprint_pool` (new `out` row, direct) | only when a move marked `sp: 1` is refused a sprint step for the pool alone, once each time the pool runs empty (`_poolSaidFor`: the step that emptied it, never a clock on the player, TRAPS §276) | `{ms, ph, w}` |
+
+`w` is the wait left before the refill starts, so the phone's refill starts
+when the worker's does. **Standing, walking and sprinting add no message and
+no write**: the pool's bill sends no `player_state` (stamina does not move),
+sets no `_regenDirty`, queues no flush (sprint-pool.test §2). An honest
+phone, whose prediction tracks the worker's, hears `sprint_pool` about
+never; it is the price of a drift (a phone that drew a frame late), and a
+phone marking every move while spent buys one message. Both protocols (v1, v2) carry the same: state_sync and a direct
+message are not protocol-versioned (sprint-pool.test §12). No tick field.
+
+### Not saved, and a rejoin
+
+The pool is not saved (handoff rules 1 and 11): it refills in seconds, so
+there is no storage key, no rpg field, no migration. Every join makes the
+player state afresh, so a rejoin is a **full pool**, and state_sync carries
+no `sprintPool`; the phone's `sprintPoolSync` sets full at every state_sync
+it hears none. A body taken back mid-fight keeps its player state and its
+pool, and state_sync says it. No `REJOIN_SLOTS` row: nothing is cleared,
+state_sync's own field sets it.
+
+### Test mode
+
+Not an honesty check: the pool is a rule of play, as stamina is (how long a
+sprint lasts, not whether the phone told the truth), and a test-mode
+character's moves are already taken where its phone says (testmode.js,
+movement.js). It asks nothing of `_testMode`.
+
+### The switches
+
+- `sprintpool: false` in the live flags (the kill switch, lower case): a
+  sprint bills stamina exactly as before this change (11 a second, 5 to
+  start, the regen held a second), the cap goes, the pool is not touched.
+  `sprint.test` plays with it thrown throughout.
+- `sprint: false` still turns the sprint off whole (and the pool's cap with
+  it).
+- Deploy order: an old worker never says `caps.sprintpool`, and the phone
+  predicts a stamina drain as before. An old phone against this worker
+  predicts a drain the worker no longer makes; the worker's player_state
+  puts the bar back, and its sprint runs on the pool.
+
+### Tests
+
+`server/test/sprint-pool.test.mjs` (the worker: caps, drain with no stamina
+and no message or write, the wait, the refill, the quarter restart, the
+regen, the kill switch, a rejoin, one writer, a forged move, the correction
+and its pace, both protocols); `server/test/sprint-pool-page.test.mjs` (the
+phone: the arithmetic against the worker's, the prediction, an old worker,
+the worker's word, one writer, the wiring, the HUD's read); mirror-audit's
+four pairs; `sprint.test` holds the stamina rule under the kill switch.
+
+### Dodges (card SPR)
+
+The plausible wrong builds, and what fails each:
+
+- **The pool decided from the phone's claim** (a `pool` or `_poolMs` on the
+  move taken, a refill on the phone's word): sprint-pool.test §10.
+- **Stamina still billed on one path** (the pool's bill, and the old
+  `ps.stamina -=` left beside it; the regen still held): §2, §6, §7.
+- **A second boolean beside the phase** (`ps._poolSpent`): §9.
+- **A message or a write while sprinting** (a `player_state` flush or a
+  `sprint_pool` on every step, `_regenDirty`): §2; the correction unpaced:
+  §11.
+- **No quarter restart** (`p.ms > 0` alone): §5, and page §2.
