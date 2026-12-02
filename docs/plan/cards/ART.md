@@ -21,6 +21,17 @@ again: `docs/plan/census/ART-grounds.md` (the table, the totals, the flags)
 and the owner's page `/tools/ground/audit.html` (linked from the Ground
 Studio). Docs and a tool page only: the fast lane.
 
+## Part 2 (tag 7081): the bro proof
+
+The owner, asked "a proof first, or regenerate everything?": *"Proof first"*.
+The page `/tools/bro-proof/` shows the bro standing and facing the camera on
+the BroTown Commons grass, at his size in play and up close: (A) today, (B1,
+B2) today's sprite cleaned by `tools/art/bro-proof.py`, (C) HD pixel and (D)
+painted, made by the owner in ChatGPT from the page's prompts (the style key
+the only picture attached) and chosen from their photos. Nothing in the game
+changes; notes `docs/plan/census/ART-proof.md`. A tool page, a script and
+docs only: the fast lane.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
