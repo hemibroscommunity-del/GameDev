@@ -77,6 +77,28 @@ node pin and docs only: the fast lane. Notes:
 `tools/art/ground-pair-measure.mjs`; the picture
 `docs/shots/ground-shared96-before-after.png`.
 
+## Part 6 (tag 7088): the run frames page
+
+The owner, about 23:00 UTC: *"I still want to redo some of the run frames
+since some of them are blurry (it came extracted from a grok imagine
+video)"*; offered a page for it, at 23:06: *"Build it"*.  `/tools/run-frames/`
+(its own folder: the bro test page is part 4's and moving) shows every frame
+of his run (the game's jog: 121 frames, five sheets of 128 px cells; west,
+northwest and southeast are east, northeast and southwest flipped) large and
+sharp by facing; a tap marks a blurry one; a frame opens beside its
+neighbours and plays in the run, slowly, in armour or not.  For a frame: its
+picture 8x on magenta, two prompts (HD pixel art first: it keeps him as
+today; painted is not decided) that ask for the same frame made sharp and
+nothing else; the remake taken back, brought to 128 keeping hard pixels,
+judged with part 4's checks (copied: `judge.js`) at the frame's own eye
+boxes and crown, shown in the steel set fitted to that frame and inside his
+run.  "Download for the game" gives one JSON file; a session lays it in with
+`tools/art/runframes-layin.mjs` (only the remade cells, their -legs and
+-head layers carried over, stale .webp twins removed, the bakes named;
+`tools/guards/runframes.test.mjs` pins every other pixel).  Nothing in the
+game changes in this part: the fast lane.  Notes:
+`docs/plan/census/ART-runframes.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
