@@ -61,6 +61,7 @@ import { SHADE } from './formShade.js';                         /* v2.3.3000: sh
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400 */
 import { readArtBottoms } from './propGround.js';               /* v2.3.3028: where each column of a picture meets the ground */
 import { pageDropDue } from './artHolds.js';                    /* v2.3.4416: a failed page is asked for again */
+import { litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
 import { drawSourceRect } from './paletteDraw.js';              /* v2.3.3190: a page kept as colour numbers, read on the CPU */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: ...and drawn so */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
@@ -264,6 +265,8 @@ function readSheet(url, image) {
   return new Promise((resolve) => {
     _pwWait.set(id, resolve);
     try {
+      const shape = image ? litShapeUrl(image) : null;   /* v2.3.6960: the page's shape (card LIT): none with lit off */
+      if (shape) w.postMessage({ shapeOf: id, shape });
       if (image) w.postMessage({ pageOf: id, image });   /* v2.3.6744: first, the page's own address (png8Worker.js) */
       w.postMessage({ id, url, bases: _basesWay() });
     } catch (e) { _pwWait.delete(id); resolve(null); }
@@ -285,8 +288,9 @@ async function loadPalettePage(url, image) {
   /* (a picture from a file is collected off the chip when idle, and comes
      back from its numbers, which this keeps) */
   const src = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba,
-    alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true });
+    alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true, shapeRows: m.shapeRows || 0 });
   if (!src) return null;
+  noteShape('page', m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
   const sheet = new Spritesheet({ texture: new Texture({ source: src }), data: m.data, cachePrefix: CACHE_PREFIX });
   sheet.parseSync();
   /* v2.3.4470: each frame's ground line came with the page, worked out on the worker from its numbers

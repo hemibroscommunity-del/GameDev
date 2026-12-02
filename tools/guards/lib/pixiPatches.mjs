@@ -51,6 +51,7 @@ export const PIXI_PATCHES = Object.freeze([
   p('lookPalette.js', 'U.upload', 'glUploadBufferImageResource.upload', 'look pages uploaded as colour numbers'),
   p('p256.js', 'P.onSourceUpdate', 'GlTextureSystem.prototype.onSourceUpdate', 'packed 256-colour pictures uploaded'),
   p('paletteTex.js', 'P.execute', 'GlBatchAdaptor.prototype.execute', 'the palette batch drawn'),
+  p('paletteTex.js', 'P.start', 'GlBatchAdaptor.prototype.start', 'v2.3.6960: the light\'s uniforms sent again at a lit batch\'s start (card LIT)'),
   p('paletteTex.js', 'P.addToBatch', 'BatcherPipe.prototype.addToBatch', 'a palette sprite to the palette batcher'),
   p('paletteTex.js', 'P.validateRenderable', 'SpritePipe.prototype.validateRenderable', 'a palette sprite kept in its batch'),
   p('paletteTex.js', 'P.validateRenderable', 'MeshPipe.prototype.validateRenderable', 'a palette mesh kept in its batch'),

@@ -1,0 +1,34 @@
+# Card LIT: lit 2D, every thing in the world shaded by light as if it had depth
+
+Tags: 6960 to 6979 (`tools/dev/tag-blocks.json`), one a PR. Written by the orchestrator (part 52), 2026-12-02; committed by PR 1 (v2.3.6960) with the corrections the code proved, marked **[corrected]**.
+
+The owner, 2026-12-02, about 04:05 UTC: *"I want to convert my entire game to higher graphics using "lit 2d" where objects appear 3 dimensional through use of lighting and I don't know if I need to reprocess all of the game art"*; about 04:11 UTC, told what it costs: *"It needs to be done and efficiently. Graphics not good enough to sustain player base"*. Standing: *"Also do minimum necessary checks after making changes. Too much checking hurts iteration speed and this is still demo"*; *"If you haves questions go recommended and I'll address them tomorrow morning. Begin building immediately"*.
+
+PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D): each picture keeps its art and gains a SHAPE (a height, from which the light's angle on each pixel is worked out), made by a tool from the art the game has. No picture is redrawn. It stays pixel art: the light falls in a few bands (stepped), never a smooth plastic gradient.
+
+## The PRs, in order, one session each, all on screen only (the fast lane's)
+
+1. **6960**: the engine, and the world's OBJECTS (trees, rocks, ore, props, buildings of BroTown and the lands). **Landed whole** (notes: `docs/plan/census/LIT-1.md`).
+2. **6961**: the monsters (strips that load as you walk).
+3. **6962**: the characters (the bro's body, armour, gear, look pieces, traits, the townsfolk): one shape a body pose shared by what is worn over it, not one a piece.
+4. **6963**: the ground and the water (detail only; no stored shape if the program can work it out).
+5. **6964**: what casts light (spells, fire, loot beams, the torch), day and night tuned, and the clean-up.
+
+DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
+
+## Where the shape lives (decided in PR 1, measured)
+
+**[corrected]** The card offered three ways (a quarter-size height with taps; one shape atlas in one texture slot; the shape riding in the art's own texture). The batcher decides it: the one program binds 15 pictures and the colours' atlas, ALL 16 of an iPhone's texture units, so a shape atlas in a slot of its own would cost a picture slot in every batch. PR 1 took the third: a height a 4 x 4 block (a quarter each way, a byte each), laid in rows UNDER the picture's own rows in the same R8 texture (`src/rendering/litLayout.js`). No unit, no batch broken, a sixteenth more of the picture; the program finds the shape from the texture's height alone. Every family after it does the same where its art is colour numbers.
+
+## Corrections the code proved (PR 1)
+
+- **[corrected] There is no night in the world.** The Wheel is held at daylight (`timeOfDay.js setAlwaysDay`, the owner 2026-10-01: *"Yeah make it daylight only for now"*), and it wins over `?tod=` and `window.__btTod`. The night's light is built (the moon, your lantern and the lamps the light map places) and photographed with a QA lever (`window.__btLitHold`, `mp-litlook`), but no player sees it until the owner lifts the daylight hold: their question, not a lit PR's.
+- **[corrected] The painted lamps are the old map's.** `worldFx.js` PROP_LIGHTS lights `er.propDisplays`, the old town's props; the Wheel's objects carry no lamp table, so at night in the world the lit program's lamps are the lanterns (yours first, then the nearest players').
+- **[corrected] OG part 23's `public/tools/lit/shape.js`** was not on the remote when PR 1 began (no `claude/og-lit` branch): the method is in `tools/art/shape-bake.mjs`.
+- **[corrected] A software renderer stays flat by its own check** (`litChoice`, `softRenderer`), not as a row of the switch table's fallbacks (that list only shrinks: the gatekeeper's to add). `?lit=1` lights it anyway; the QA box's pictures use it.
+- **[corrected] The Settings window has no list of such toggles** (its Screen rail holds the menu's side, full screen, the controls' lesson, the quest path and debug): "Lit graphics" is not added there; `?lit=0` is the way off.
+- **[corrected] The lit variants are programs of their own** (`bt-one-batch-lit`, `bt-palette-batch-lit`, in `src/game/drawLanes.js` PROGRAMS), built INSTEAD of the flat ones, so the flat text is never touched and `?lit=0` draws exactly today.
+
+## Rules for PR 2 to 5
+
+Read `docs/plan/census/LIT-1.md` first: the program, the flag, the uniforms, the bake and what looked poor. ONE family a PR; `?lit=0` stays exact; no structural change in the big layers; nothing measured on the page; a shape that loads is 256 colours or fewer, behind its family's loading screen, freed with its art.

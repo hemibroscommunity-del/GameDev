@@ -334,7 +334,7 @@ const LIST = {
   'src/rendering/petSprites.js': { loadPetSheet: ['retry', 1, "the pet's sheet: a failure is asked again at the next use; no time limit"] },
   'src/rendering/playerAnchors.js': { loadPlayerAnchors: ['once', 2, "the weapon's hand anchors and handles: asked once a page, no time limit"] },
   'src/rendering/playerDeathSprites.js': { loadPlayerDeathSprites: ['once', 1, "the player's death strip: asked once a page, no time limit"] },
-  'src/rendering/png8Worker.js': { onmessage: ['limit', 4, "the reader's worker: a strip's read is bounded by the page's 20 s (stripRead READ_MS, then the page loads it itself); the other reads (palette pictures, object pages) by nothing; no retry"] },
+  'src/rendering/png8Worker.js': { shapeUnder: ['once', 1, "a picture's shape (v2.3.6960, card LIT): any failure is no shape, the picture drawn flat as before; no time limit (its picture's read waits on it), no retry"], onmessage: ['limit', 4, "the reader's worker: a strip's read is bounded by the page's 20 s (stripRead READ_MS, then the page loads it itself); the other reads (palette pictures, object pages) by nothing; no retry"] },
   'src/rendering/rideFx.js': { preloadRideArt: ['once', 1, "the ride's effects: no time limit, no retry"] },
   'src/rendering/slimeSprites.js': { loadSheet: ['once', 1, "the slime's splat and orb (behind the first loading screen), and with ?slimewalk=0 its strips too (v2.3.5256): no time limit, no retry"] },
   'src/rendering/statDemoPreload.js': {

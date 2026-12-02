@@ -1711,9 +1711,10 @@ const SUGGESTED = {
     'rendering/paletteLoad.js': { never: '_idle _seq _w _wait stats _t0' },
     'rendering/paletteTex.js': {
       never: `
-        _renderer _ok _stats _live _atlas _batchShader _clipBatchShader _oneWanted _oneRoute _oneOk _oneStats
-        _oneR _oneShader _patched _meshShader _fillBatchShader`,
+        _renderer _ok _stats _live _atlas _batchShaders _clipBatchShader _oneWanted _oneRoute _oneOk _oneStats
+        _oneR _oneShaders _patched _meshShader _fillBatchShader _litSpliceMiss _litOk`,
     },
+    'rendering/litShape.js': { never: '_choice _on _stats _last _frames _hold _lamps _U' },
     'rendering/petSprites.js': { never: '_tex _loading _frames' },
     'rendering/picsNumbers.js': { never: '_stats _warm', zone: '_live _rows' },
     'rendering/picsOnce.js': { never: '_stats _released _loading _restorers _installed _timer _renderer' },

@@ -54,7 +54,8 @@ import { packStripNumbers } from './stripPack.js';   /* v2.3.4470: a monster's s
 import { planOnRows, remapToRow } from './stripRows.js';   /* v2.3.5044: ...and numbered for its bundle's row of colours */
 import { retintPalette } from './retintPalette.js';   /* v2.3.5044: ...a colour variant's palette retinted first (the page's own rule) */
 import { bottomsOfNumbers } from './artBottoms.js';
-import { inflateRawSync } from './inflateRaw.js';   /* v2.3.5257: a strip's pieces checked to come back, by the page's own inflater */   /* v2.3.4470: each frame's ground line, read here from the page's numbers */
+import { inflateRawSync } from './inflateRaw.js';
+import { withShape } from './litLayout.js';   /* v2.3.6960: a picture's shape laid under its rows (card LIT) */   /* v2.3.5257: a strip's pieces checked to come back, by the page's own inflater */   /* v2.3.4470: each frame's ground line, read here from the page's numbers */
 
 function imageUrlOf(sheetUrl, image) {
   const base = new URL(sheetUrl, self.location.href);
@@ -72,11 +73,34 @@ async function deflateRaw(u8) {
    posts { pageOf: id, image } just before the read { id, url, ... } that
    uses it (wheelObjects.js readSheet; a worker's messages arrive in order) */
 const _pageAt = new Map();
+const _shapeAt = new Map();   /* v2.3.6960 */
+
+/* ═══ v2.3.6960: AND ITS SHAPE (card LIT, PR 1; litLayout.js) ═══
+   `shape`: the address of the picture's shape (tools/art/shape-bake.mjs), with
+   a page's or a picture's read.  Fetched and read here, and laid under the
+   picture's own rows, so the page's thread only makes the texture.  A shape
+   that is missing, does not read or was made for another size is no shape:
+   the picture is drawn flat, as before (`shapeRows` 0). */
+async function shapeUnder(dec, url) {
+  if (!url) return 0;
+  try {
+    const r = await fetch(url);   /* (a worker resolves it against its own address) */
+    if (!r.ok) return 0;
+    const sh = await decodePng8(new Uint8Array(await r.arrayBuffer()), undefined, 1);
+    if (!sh) return 0;
+    const got = withShape(dec.idx, dec.stride, dec.h, sh.idx, sh.w, sh.h);
+    if (!got) return 0;
+    dec.idx = got.idx;
+    return got.shapeRows;
+  } catch (e) { return 0; }
+}
 self.onmessage = async (ev) => {
   const m = ev.data || {};
+  if (m.shapeOf != null && typeof m.shape === 'string') { _shapeAt.set(m.shapeOf, m.shape); return; }   /* v2.3.6960: a page's shape (card LIT) */
   if (m.pageOf != null && typeof m.image === 'string') { _pageAt.set(m.pageOf, m.image); return; }
   const ownPage = m.url && _pageAt.has(m.id) ? _pageAt.get(m.id) : null;
   if (ownPage) _pageAt.delete(m.id);
+  if (m.url && _shapeAt.has(m.id)) { m.shape = _shapeAt.get(m.id); _shapeAt.delete(m.id); }
   try {
     /* v2.3.5257: a strip's pieces, deflated and each checked to come back
        (framePack.js): the page then has nothing to unpack to pack it */
@@ -131,9 +155,10 @@ self.onmessage = async (ev) => {
       if (!pr.ok) throw new Error('picture ' + pr.status);
       const dec = await decodePng8(new Uint8Array(await pr.arrayBuffer()), undefined, 4);
       if (!dec) throw new Error('not a palette PNG');
+      const shapeRows = await shapeUnder(dec, m.shape);   /* v2.3.6960 */
       const rgb = dec.rgb.slice(), alpha = dec.alpha;
       self.postMessage({ id: m.id, ok: true, w: dec.w, h: dec.h, stride: dec.stride, n: dec.n,
-        idx: dec.idx, rgb, alpha }, [dec.idx.buffer, rgb.buffer, alpha.buffer]);
+        idx: dec.idx, rgb, alpha, shapeRows }, [dec.idx.buffer, rgb.buffer, alpha.buffer]);
       return;
     }
     const jr = await fetch(new URL(m.url, self.location.href).href);
@@ -163,14 +188,16 @@ self.onmessage = async (ev) => {
         bottoms[name] = bottomsOfNumbers(dec.idx, dec.stride, alpha, f.x, f.y, f.w, f.h);
       }
       if (all) {
+        const shapeRows = await shapeUnder(dec, m.shape);   /* v2.3.6960: after the bases, read off the picture's own rows */
         self.postMessage({ id: m.id, ok: true, data, image, w: dec.w, h: dec.h, stride: dec.stride, n: dec.n,
-          idx: dec.idx, rgb, alpha, bottoms, bytes: m.bases === 'both' ? bytes : null },
+          idx: dec.idx, rgb, alpha, bottoms, shapeRows, bytes: m.bases === 'both' ? bytes : null },
           m.bases === 'both' ? [dec.idx.buffer, rgb.buffer, alpha.buffer, bytes.buffer] : [dec.idx.buffer, rgb.buffer, alpha.buffer]);
         return;
       }
     }
+    const shapeRows = await shapeUnder(dec, m.shape);   /* v2.3.6960 */
     self.postMessage({ id: m.id, ok: true, data, image, w: dec.w, h: dec.h, stride: dec.stride, n: dec.n,
-      idx: dec.idx, rgb, alpha, bytes }, [dec.idx.buffer, rgb.buffer, alpha.buffer, bytes.buffer]);
+      idx: dec.idx, rgb, alpha, bytes, shapeRows }, [dec.idx.buffer, rgb.buffer, alpha.buffer, bytes.buffer]);
   } catch (e) {
     self.postMessage({ id: m.id, ok: false, error: String((e && e.message) || e) });
   }

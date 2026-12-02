@@ -83,6 +83,7 @@ import { laneKnob, pinOf, askingAs } from '../game/drawLanes.js';   /* v2.3.5228
 import { readerFor, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?onebatch` through the page's one reader */
 import { selfDraw, selfDrop, selfQueue, selfSkip, selfPending, selfIdx, selfPalBytes, selfRgba, selfSharpWant, selfTestOn, SELF_SIZE } from './selfTest.js';   /* v2.3.5234: the self-test at the door (card O PR 14a); v2.3.5236 the sharp read's answer (14b) */
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
+import { setLitRenderer, litOn, litOff, litUniforms, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
 export { isPaletteSource, drawSourceRect, paletteRegionRGBA } from './paletteDraw.js';
 
 export const PAL_BATCHER = 'bt-palette';
@@ -164,16 +165,20 @@ export function paletteStride(w) { return (w + 3) & ~3; }
  * already premultiplied), so the blend is the one it always was.  Null when
  * the atlas is full: the caller then draws it the old way.
  */
-export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false }) {
+export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0 }) {
   const st = stride || paletteStride(w);
   const row = takeRow(rgba);
   if (row < 0) return null;
+  /* v2.3.6960 (card LIT): `shapeRows`, the picture's shape laid under its
+     own rows (litLayout.js): the texture is that much taller, the picture
+     (`_btPal.h`, what the CPU readers read) is not */
+  const sr = shapeRows > 0 && idx && idx.length >= st * (h + shapeRows) ? shapeRows : 0;
   const src = new BufferImageSource({
-    resource: idx, width: st, height: h,
+    resource: idx, width: st, height: h + sr,
     format: 'r8unorm', scaleMode: 'linear', alphaMode: alphaMode || 'premultiplied-alpha',
     label: label || 'bt-palette', autoGarbageCollect,
   });
-  src._btPal = { row, w, h, stride: st, rgba };
+  src._btPal = { row, w, h, stride: st, rgba, lit: sr > 0, shapeRows: sr };
   _live.add(src);
   _stats.made++;
   src.once('destroy', () => {
@@ -300,27 +305,102 @@ ${BLEND}
 }
 `;
 
-let _batchShader = null;
+/* ═══ v2.3.6960: THE LIT VARIANTS (card LIT, PR 1; litShape.js) ═══
+   A copy of a program's text with the light spliced in: the shape's slope
+   read beside the four colour numbers (the same picture, the same slot), and
+   the colour stepped by the light after the blend.  Built INSTEAD of the flat
+   one where lit is on (litOn: decided as the renderer is made, before any
+   program is built); the flat text itself is never changed, so `?lit=0` and a
+   software chip draw exactly what they drew.  Every splice is checked to have
+   found its line: one that did not is the flat program (litSpliced). */
+let _litSpliceMiss = 0;
+function splice(text, anchor, add, after = true) {
+  const i = text.indexOf(anchor);
+  if (i < 0) { _litSpliceMiss++; return text; }
+  const at = after ? i + anchor.length : i;
+  return text.slice(0, at) + add + text.slice(at);
+}
+/* the vertex's place on screen, after the round-pixels snap (the last block) */
+function litVertEnd(text) {
+  const i = text.lastIndexOf('\n}');
+  if (i < 0) { _litSpliceMiss++; return text; }
+  return text.slice(0, i) + '\n' + LIT_VERT_POS.replace(/\n$/, '') + text.slice(i);
+}
+/* a slot's four numbers read (the flat chain's own lines) and, where lit,
+   the shape's slope beside them, from the same picture in the same slot */
+function chainLit() {
+  return chain().replace(/(n11 = texelFetch\(uTextures\[(\d+)\], b, 0\)\.r;\n)/g,
+    (all, line, t) => line + `        if (vLit > 0.5) litG = litGrad(uTextures[${t}], uv);\n`);
+}
+function litPalVert() {
+  let v = splice(VERT, 'flat out float vPalRow;\n', LIT_VERT_DECL);
+  /* the lit flag rides as 256 rows more (packedId) */
+  v = splice(v, '    vTextureId = tid - vPalRow * 16.0;\n', '    vLit = vPalRow > 255.5 ? 1.0 : 0.0;\n    vPalRow -= 256.0 * vLit;\n');
+  return litVertEnd(v);
+}
+const LIT_FRAG_TOP = `    highp vec2 uvDx = dFdx(vUV);\n    highp vec2 uvDy = dFdy(vUV);\n    highp vec2 litG = vec2(0.0);\n`;
+function litPalFrag() {
+  let f = splice(FRAG, 'uniform highp sampler2D uPalAtlas;\n', LIT_FRAG_DECL);
+  f = f.replace(/void main\(void\) \{\n/, (m) => m + LIT_FRAG_TOP);
+  f = f.replace(chain(), () => chainLit());
+  f = splice(f, BLEND + '\n', LIT_APPLY);
+  return f;
+}
+function litOneVert() {
+  let v = splice(ONE_VERT, 'flat out float vCode;\n', LIT_VERT_DECL);
+  /* the lit flag rides as 256 codes more (oneId) */
+  v = splice(v, `    vTextureId = tid - vCode * ${ONE_ID_K}.0;\n`, '    vLit = vCode > 257.5 ? 1.0 : 0.0;\n    vCode -= 256.0 * vLit;\n');
+  return litVertEnd(v);
+}
+function litOneFrag() {
+  let f = splice(ONE_FRAG, 'uniform highp sampler2D uPalAtlas;\n', LIT_FRAG_DECL);
+  f = splice(f, '    highp vec2 uvDy = dFdy(vUV);\n', '    highp vec2 litG = vec2(0.0);\n');
+  f = f.replace(chain(), () => chainLit());
+  f = splice(f, BLEND + '\n', LIT_APPLY);
+  return f;
+}
+/** v2.3.6960: every lit splice found its line (else the flat programs) */
+export function litSpliced() {
+  _litSpliceMiss = 0;
+  const texts = [litPalVert(), litPalFrag(), litOneVert(), litOneFrag()];
+  return _litSpliceMiss === 0 && texts[1].indexOf('litGrad(uTextures[0]') > 0 && texts[3].indexOf('litGrad(uTextures[14]') > 0;
+}
+let _litOk = null;
+const litReady = () => {
+  if (_litOk === null) _litOk = litSpliced();
+  return _litOk && litOn();
+};
+
+const _batchShaders = { flat: null, lit: null };
 function batchShader() {
-  if (_batchShader) return _batchShader;
+  const lit = litReady();
+  const k = lit ? 'lit' : 'flat';
+  if (_batchShaders[k]) return _batchShaders[k];
   const units = new Int32Array(SLOTS);
   for (let i = 0; i < SLOTS; i++) units[i] = i;
-  _batchShader = new Shader({
-    glProgram: GlProgram.from({ vertex: VERT, fragment: FRAG, name: 'bt-palette-batch' }),
-    resources: {
-      paletteSamplers: new UniformGroup({
-        uTextures: { value: units, type: 'i32', size: SLOTS },
-        uPalAtlas: { value: SLOTS, type: 'i32' },
-      }, { isStatic: true }),
-    },
+  const resources = {
+    paletteSamplers: new UniformGroup({
+      uTextures: { value: units, type: 'i32', size: SLOTS },
+      uPalAtlas: { value: SLOTS, type: 'i32' },
+    }, { isStatic: true }),
+  };
+  if (lit) resources.litUniforms = litUniforms;
+  _batchShaders[k] = new Shader({
+    glProgram: lit ? GlProgram.from({ vertex: litPalVert(), fragment: litPalFrag(), name: 'bt-palette-batch-lit' })
+      : GlProgram.from({ vertex: VERT, fragment: FRAG, name: 'bt-palette-batch' }),
+    resources,
   });
-  return _batchShader;
+  _batchShaders[k]._btLit = lit;
+  return _batchShaders[k];
 }
 
-/* the slot and the colours' row, in the vertex's 16-bit texture id */
-function packedId(el, slot) {
+/* the slot and the colours' row, in the vertex's 16-bit texture id.
+   v2.3.6960: and, for the lit program, 256 rows more for a picture with a
+   shape (rows are 0..255) */
+function packedId(el, slot, litPack) {
   const src = el.texture && el.texture._source;
-  const row = src && src._btPal ? src._btPal.row : 0;
+  const P = src && src._btPal;
+  const row = P ? P.row + (litPack && P.lit && litReady() ? 256 : 0) : 0;
   return (((slot + 16 * row) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -328,17 +408,22 @@ class PaletteBatcher extends DefaultBatcher {
   constructor() {
     super({ maxTextures: SLOTS });
     this.name = PAL_BATCHER;
-    this.shader = batchShader();
+    this._btLitPack = true;   /* v2.3.6960: the clip, hair-clip and fill batchers below draw flat */
   }
+  /* v2.3.6960: the program of the moment, lit or flat (litOn can turn off
+     after a batcher was made: a link or a self-test that failed); the
+     subclasses' own programs as they set them */
+  get shader() { return this._btOwnShader || (this._btLitPack ? batchShader() : null); }
+  set shader(v) { if (this._btLitPack === false) this._btOwnShader = v; }
   packQuadAttributes(el, f32, u32, idx, slot) {
     /* DefaultBatcher's -- and so formShade's corners (formShade.js patches it) */
     super.packQuadAttributes(el, f32, u32, idx, slot);
-    const v = packedId(el, slot);
+    const v = packedId(el, slot, this._btLitPack);
     u32[idx + 5] = v; u32[idx + 11] = v; u32[idx + 17] = v; u32[idx + 23] = v;
   }
   packAttributes(el, f32, u32, idx, slot) {
     super.packAttributes(el, f32, u32, idx, slot);
-    const v = packedId(el, slot);
+    const v = packedId(el, slot, this._btLitPack);
     for (let i = 0, n = el.attributeSize; i < n; i++) u32[idx + i * 6 + 5] = v;
   }
   /* every batch: its pictures in slots 0.., the empty texture in any left,
@@ -398,6 +483,7 @@ class PaletteClipBatcher extends PaletteBatcher {
   constructor() {
     super();
     this.name = PAL_CLIP_BATCHER;
+    this._btLitPack = false;   /* v2.3.6960: flat, its own program */
     this.shader = clipBatchShader();
   }
 }
@@ -407,6 +493,7 @@ class PaletteHairClipBatcher extends PaletteBatcher {
   constructor() {
     super();
     this.name = PAL_HAIR_CLIP_BATCHER;
+    this._btLitPack = false;   /* v2.3.6960: flat, its own program */
     this.shader = clipBatchShader({ fragment: FRAG_HAIR_CLIP, name: 'bt-palette-hairclip' });
   }
 }
@@ -526,6 +613,20 @@ export function setOneBatchLive(on) {
   return _oneRoute;
 }
 
+/* v2.3.6960 (card LIT): lit off from now on, and every draw list built again
+   so no sprite keeps the lit flag its vertices were packed with (the flat
+   programs read it as a row of colours) */
+function litFallback(why) {
+  litOff(why);
+  const mark = (c) => {
+    if (!c || c.destroyed) return;
+    if (c.renderGroup) c.renderGroup.structureDidChange = true;
+    const k = c.children;
+    if (k) for (let i = 0; i < k.length; i++) mark(k[i]);
+  };
+  try { mark((_oneR || _renderer) && (_oneR || _renderer).lastObjectRendered); } catch (e) { /* next build picks it up */ }
+}
+
 const ONE_VERT = `#version 300 es
 in vec2 aPosition;
 in vec2 aUV;
@@ -617,27 +718,37 @@ ${BLEND}
 }
 `;
 
-let _oneShader = null;
+const _oneShaders = { flat: null, lit: null };
 function oneShader() {
-  if (_oneShader) return _oneShader;
+  /* v2.3.6960: lit or flat, as batchShader (litShape.js) */
+  const lit = litReady();
+  const k = lit ? 'lit' : 'flat';
+  if (_oneShaders[k]) return _oneShaders[k];
   const units = new Int32Array(SLOTS);
   for (let i = 0; i < SLOTS; i++) units[i] = i;
-  _oneShader = new Shader({
-    glProgram: GlProgram.from({ vertex: ONE_VERT, fragment: ONE_FRAG, name: 'bt-one-batch' }),
-    resources: {
-      oneSamplers: new UniformGroup({
-        uTextures: { value: units, type: 'i32', size: SLOTS },
-        uPalAtlas: { value: SLOTS, type: 'i32' },
-      }, { isStatic: true }),
-    },
+  const resources = {
+    oneSamplers: new UniformGroup({
+      uTextures: { value: units, type: 'i32', size: SLOTS },
+      uPalAtlas: { value: SLOTS, type: 'i32' },
+    }, { isStatic: true }),
+  };
+  if (lit) resources.litUniforms = litUniforms;
+  _oneShaders[k] = new Shader({
+    glProgram: lit ? GlProgram.from({ vertex: litOneVert(), fragment: litOneFrag(), name: 'bt-one-batch-lit' })
+      : GlProgram.from({ vertex: ONE_VERT, fragment: ONE_FRAG, name: 'bt-one-batch' }),
+    resources,
   });
-  return _oneShader;
+  _oneShaders[k]._btLit = lit;
+  return _oneShaders[k];
 }
 
-/* the slot and the kind, in the vertex's 16-bit texture id */
+/* the slot and the kind, in the vertex's 16-bit texture id.  v2.3.6960: a
+   picture with a shape, for the lit program, 256 codes more (codes 2..257
+   are the 256 rows; 64 x 513 + 15 still fits Pixi's 16 bits) */
 function oneId(el, slot) {
   const src = el.texture && el.texture._source;
-  const code = (src && src._btPal && !src.destroyed) ? 2 + src._btPal.row : (el._btSharp ? 1 : 0);
+  const P = src && src._btPal;
+  const code = (P && !src.destroyed) ? 2 + P.row + (P.lit && litReady() ? 256 : 0) : (el._btSharp ? 1 : 0);
   return (((slot + ONE_ID_K * code) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -645,8 +756,10 @@ class OneBatcher extends DefaultBatcher {
   constructor() {
     super({ maxTextures: SLOTS });
     this.name = ONE_BATCHER;
-    this.shader = oneShader();
   }
+  /* v2.3.6960: the program of the moment, lit or flat (litShape.js) */
+  get shader() { return oneShader(); }
+  set shader(v) { /* always oneShader()'s */ }
   packQuadAttributes(el, f32, u32, idx, slot) {
     /* DefaultBatcher's -- and so formShade's corners (formShade.js patches it) */
     super.packQuadAttributes(el, f32, u32, idx, slot);
@@ -674,6 +787,18 @@ extensions.add(OneBatcher);
    texture again for every slot a smaller batch left after a bigger one: a
    slot it leaves kept what it had, "nothing this batch draws reads it" --
    true of what is drawn, not of what a chip checks; below.) */
+/* v2.3.6960 (card LIT): a batched program's uniforms are synced once, when
+   it is first bound (GlBatchAdaptor's _didUploadHash): the light's, which
+   change with the hour and the lamps, are sent again at each batch's start
+   -- only when litShape.js said they changed (a static group's dirty id) */
+{
+  const P = GlBatchAdaptor.prototype;
+  const start = P.start;
+  P.start = function (batchPipe, geometry, shader) {
+    start.call(this, batchPipe, geometry, shader);
+    if (shader && shader._btLit) batchPipe.renderer.shader.updateUniformGroup(litUniforms);
+  };
+}
 {
   const P = GlBatchAdaptor.prototype;
   const exec = P.execute;
@@ -927,6 +1052,9 @@ export function setPaletteRenderer(r) {
   _oneRoute = false;
   _oneOk = null;
   if (!_wanted || !webgl2(_renderer)) { _ok = false; setWheelPalette(false); selfSkip('palette', !_wanted ? 'switched off' : 'no WebGL 2'); return false; }
+  /* v2.3.6960 (card LIT): lit or flat, decided by the address and the chip's
+     name before any program is built (litShape.js) */
+  setLitRenderer(rendererName(_renderer));
   /* v2.3.5234: the self-test's picture drawn here, first, before the
      prewarm's full screen (copied behind a fence once the programs are known
      to link, below; taken at the top of a later frame) */
@@ -969,6 +1097,16 @@ export function setPaletteRenderer(r) {
     _ok = false;
     _stats.linkError = String((e && e.message) || e);
   }
+  /* v2.3.6960: the lit program would not link here: the flat one, built and
+     tried in its place (the light is lost, never the picture) */
+  if (!_ok && box && litReady()) {
+    litFallback('link');
+    try {
+      _renderer.render({ container: box });
+      _ok = programLinked(_renderer, batchShader().glProgram) && programLinked(_renderer, meshShader().glProgram);
+      if (_ok) _stats.linkError = null;
+    } catch (e) { _ok = false; _stats.linkError = String((e && e.message) || e); }
+  }
   if (!_ok && !_stats.linkError) _stats.linkError = 'the palette programs did not build on this device';
   /* ═══ v2.3.5234: THE SELF-TEST (card O PR 14a; rendering/selfTest.js) ═══
      Linked is not enough: the palette's program drew a known 16 x 16
@@ -982,6 +1120,7 @@ export function setPaletteRenderer(r) {
   else if (_ok) {
     selfQueue('palette', _renderer, testRt, selfRgba(), () => {
       _ok = false;
+      litFallback('self');   /* v2.3.6960: and flat, whatever draws next */
       _stats.linkError = 'the palette program drew the wrong picture (the self-test): whole colours';
       setWheelPalette(false);
     }, tMs);
@@ -1069,6 +1208,12 @@ export function setOneBatchRenderer(r) {
     box.alpha = 0.001;
     r.render({ container: box });
     _oneOk = programLinked(r, oneShader().glProgram);
+    /* v2.3.6960: the lit one program would not link: the flat one tried */
+    if (!_oneOk && litReady()) {
+      litFallback('link');
+      r.render({ container: box });
+      _oneOk = programLinked(r, oneShader().glProgram);
+    }
   } catch (e) {
     _oneOk = false;
     _oneStats.linkError = String((e && e.message) || e);
@@ -1089,6 +1234,7 @@ export function setOneBatchRenderer(r) {
     if (sharp) { rts.push(sharp); wants.push(selfSharpWant()); }
     selfQueue('one', r, rts, wants, () => {
       _oneOk = false;
+      litFallback('self');   /* v2.3.6960: and flat, whatever draws next */
       _oneStats.linkError = 'the one program drew the wrong picture (the self-test): the three programs';
       setOneBatchLive(false);
       /* v2.3.5236 (the gatekeeper's sitting 20, a medium): the three draw
@@ -1127,7 +1273,7 @@ if (typeof window !== 'undefined') {
     for (const s of _live) {
       if (s.destroyed || !s._btPal) continue;
       n++;
-      const b = s._btPal.stride * s._btPal.h;
+      const b = s._btPal.stride * (s._btPal.h + (s._btPal.shapeRows || 0));   /* v2.3.6960: and a shape's rows */
       bytes += b;
       /* v2.3.3464: the farm's own (paletteLoad.js) -- its ground, its
          pictures and its copies of the sheets' pages (`?farm=1`) */
@@ -1224,6 +1370,7 @@ class PaletteFillBatcher extends PaletteBatcher {
   constructor() {
     super();
     this.name = PAL_FILL_BATCHER;
+    this._btLitPack = false;   /* v2.3.6960: flat, its own program */
     this.shader = fillBatchShader();
   }
 }
