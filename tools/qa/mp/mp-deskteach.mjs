@@ -2,7 +2,7 @@
  * The owner watched a new player on a computer (2026-11-05).  On a computer
  * (1280 x 800, a mouse), in the Wheel:
  *   1. the first quest taken, the weapons on, the band open: the big arrow
- *      points at CLOSE, "Click the arrow to see more of the world" (v2.3.6952);
+ *      points at CLOSE, "Click CLOSE to see more of the world";
  *   2. a tree harvested by a tap of E: at the window a big E key by the
  *      character and the arrow at the pad; walking off without it: the toast
  *      "Almost! ..."; then E held to the end: one harvest counted;
@@ -71,7 +71,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const c1 = await until(P, (v) => v.a && v.a.lesson === 'close', 20000);
     const words = await P.page.evaluate(() => { const el = document.querySelector('[data-guide-arrow]'); return el ? el.textContent : null; });
     await shot('1-close');
-    rec.ok(`1. the first quest's steps, the band open: the big arrow points at CLOSE ("${words}")`, !!c1.a && c1.a.lesson === 'close' && /Click the arrow to see more of the world/.test(words || ''), { c1, words });
+    rec.ok(`1. the first quest's steps, the band open: the big arrow points at CLOSE ("${words}")`, !!c1.a && c1.a.lesson === 'close' && /Click CLOSE to see more of the world/.test(words || ''), { c1, words });
     await P.page.click(c1.a.sel).catch(() => {});
     const c1b = await until(P, (v) => !v.a || v.a.lesson !== 'close', 8000);
     rec.ok('1b. CLOSE clicked: the arrow is gone', !c1b.a || c1b.a.lesson !== 'close', c1b);

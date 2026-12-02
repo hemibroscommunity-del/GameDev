@@ -224,8 +224,7 @@ export function guideWords(id, sel, computer) {
   /* v2.3.4130: the swap lesson names the keys on a computer */
   if (id === 'swap') return (computer === undefined ? onComputer() : !!computer) ? 'Click a weapon or press 1 2 3' : 'Tap a weapon to switch';
   /* v2.3.4343 */
-  /* v2.3.6952 (the owner, 13:47 UTC 2026-12-02, "Yes"): the button is an arrow now, no longer the word CLOSE */
-  if (id === 'close') return deskWords('Tap the arrow to see more of the world', computer);
+  if (id === 'close') return deskWords('Tap CLOSE to see more of the world', computer);
   if (id === 'harvest') return 'Press E to collect, or drag here';
   if (id === 'combat') return /data-shield/.test(sel) ? deskWords('Tap to raise your shield', computer) : deskWords(_armsSpecial() ? 'Tap, then attack: your special' : 'Tap for a special attack', computer);
   let s = 'Tap here';
