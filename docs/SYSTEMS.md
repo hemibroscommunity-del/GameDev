@@ -228,7 +228,7 @@ The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props
 
 Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 
-- **Files**: `server/src/`: movement, movepath, steadymovers, sprint, rest, ride, staminaregen, safeheal
+- **Files**: `server/src/`: movement, movepath, steadymovers, sprint, sprintpool, rest, ride, staminaregen, safeheal
 - **Files**: `src/game/`: sprint, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#movement)

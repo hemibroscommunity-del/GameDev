@@ -35,6 +35,128 @@
 export const SPRINT_MULT = 1.33;
 export const SPRINT_DRAIN_PER_S = 11;
 export const SPRINT_MIN_START = 5;
+/* ═══ v2.3.7020: THE SPRINT'S OWN POOL (card SPR, PR 1) ═══
+   The owner, 2026-12-02: "Maybe a dedicated sprint resource pool could
+   work ?" -- and to the reading: "Go on both".  Against a worker that says
+   `caps.sprintpool` (server/src/sprintpool.js, the authority), a sprint
+   spends a pool of its own, never stamina, and holds stamina's regen off no
+   longer: stamina is for blocking and dodging.  MIRROR: server/src/
+   sprintpool.js SPRINT_POOL (mirror-audit.test.mjs pins every pair), in
+   milliseconds of sprint: FULL_MS when full; empty to full in REFILL_MS,
+   starting WAIT_MS after the sprint's last step; a pool that ran EMPTY
+   starts a sprint again only at RESTART of full, any amount otherwise.
+
+   This side PREDICTS it, as it predicted the stamina drain: the worker says
+   nothing while you stand, walk or sprint.  It speaks twice: `state_sync`'s
+   `sprintPool` when the pool is not full (sprintPoolSync; absent = full: a
+   join makes the worker's player state afresh), and `sprint_pool`, when a
+   move marked `sp: 1` was refused a sprint step for the pool alone
+   (sprintPoolSay).  Each sets this prediction to the worker's word.
+
+   ONE PHASE, ONE FUNCTION (CLAUDE.md section 5): `S._poolPhase` ('ready',
+   'draining', 'spent', 'refilling'), written only by poolTo; the value is
+   `S._sprint.poolMs` at `S._sprint.poolAt` (the last moving frame of a
+   sprint), the refill since worked out when it is read (poolAt, the
+   worker's arithmetic).  sprintPool(S, now) is what the HUD reads (card SPR
+   PR 3 draws it: nothing new is drawn here). */
+export const SPRINT_POOL = Object.freeze({
+  FULL_MS: 6000,
+  REFILL_MS: 6000,
+  WAIT_MS: 1000,
+  RESTART: 0.25,
+});
+/* the most one frame of sprint is billed for (the worker's SPRINT.STEP_MAX_MS):
+   a frame after a stall bills no more than the worker's step would */
+const POOL_STEP_MAX_MS = 1000;
+const POOL_PHASES = ['ready', 'draining', 'spent', 'refilling'];
+
+/** The pool at `now`, from its value `ms` at `at` and its phase: { ms, ph }.
+ *  Pure, the worker's arithmetic (server/src/sprintpool.js poolAt;
+ *  sprint-pool.test plays the two against each other). */
+export function poolAt(ph, ms, at, now) {
+  const P = SPRINT_POOL;
+  const base = typeof ms === 'number' && Number.isFinite(ms) ? Math.max(0, Math.min(P.FULL_MS, ms)) : P.FULL_MS;
+  if (!ph || ph === 'ready') return { ms: P.FULL_MS, ph: 'ready' };
+  const since = typeof at === 'number' && Number.isFinite(at) ? Math.max(0, now - at) : Infinity;
+  const fill = since > P.WAIT_MS ? (since - P.WAIT_MS) * (P.FULL_MS / P.REFILL_MS) : 0;
+  const cur = Math.min(P.FULL_MS, base + fill);
+  if (cur >= P.FULL_MS) return { ms: P.FULL_MS, ph: 'ready' };
+  if (ph === 'spent' && cur < P.FULL_MS * P.RESTART) return { ms: cur, ph: 'spent' };
+  if (ph === 'draining' && since <= P.WAIT_MS) return { ms: cur, ph: 'draining' };
+  return { ms: cur, ph: 'refilling' };
+}
+
+/** Does this worker pay a sprint from its own pool (caps.sprintpool)? */
+export function sprintPoolOn(S) {
+  return sprintSupported(S) && !!S._serverCaps.sprintpool;
+}
+
+/** THE ONE WRITER of S._poolPhase (the phase table's page `sprintpool` row). */
+export function poolTo(S, ph) {
+  if (!S || POOL_PHASES.indexOf(ph) < 0) return false;
+  if (S._poolPhase === ph) return false;
+  S._poolPhase = ph;
+  return true;
+}
+
+/* the pool now, the phase moved on to match */
+function poolNow(S, now) {
+  const sp = sp0(S);
+  const p = poolAt(S._poolPhase, sp.poolMs, sp.poolAt, now);
+  if (p.ph === 'ready') { sp.poolMs = SPRINT_POOL.FULL_MS; sp.poolAt = 0; }
+  poolTo(S, p.ph);
+  return p;
+}
+
+/* spent (ran empty, under RESTART) or at zero: no sprint may start */
+function poolEmpty(S, now) {
+  const p = poolNow(S, now);
+  return p.ph === 'spent' || p.ms <= 0;
+}
+
+/** What the HUD reads (card SPR PR 3 draws it): { on, ph, ms, frac }.  `on`
+ *  false against a worker without the pool (stamina pays, as before). */
+export function sprintPool(S, now) {
+  if (!S) return { on: false, ph: 'ready', ms: SPRINT_POOL.FULL_MS, frac: 1 };
+  const t = typeof now === 'number' ? now : Date.now();
+  const p = poolNow(S, t);
+  return { on: sprintPoolOn(S), ph: p.ph, ms: p.ms, frac: p.ms / SPRINT_POOL.FULL_MS };
+}
+
+/* the worker's word {ms, ph, w}, or full when there is none */
+function poolSet(S, v, now) {
+  const sp = sp0(S);
+  if (!v || typeof v !== 'object' || typeof v.ms !== 'number' || !Number.isFinite(v.ms)
+    || POOL_PHASES.indexOf(v.ph) < 0 || v.ph === 'ready') {
+    sp.poolMs = SPRINT_POOL.FULL_MS; sp.poolAt = 0; sp.poolTick = 0;
+    poolTo(S, 'ready');
+    return false;
+  }
+  const w = typeof v.w === 'number' && Number.isFinite(v.w) ? Math.max(0, Math.min(SPRINT_POOL.WAIT_MS, v.w)) : 0;
+  sp.poolMs = Math.max(0, Math.min(SPRINT_POOL.FULL_MS, v.ms));
+  sp.poolAt = now - (SPRINT_POOL.WAIT_MS - w);
+  sp.poolTick = 0;
+  poolTo(S, v.ph);
+  return true;
+}
+
+/** state_sync: the worker's pool (`sprintPool`), or full when it says none. */
+export function sprintPoolSync(S, v, now) {
+  if (!S) return false;
+  return poolSet(S, v, typeof now === 'number' ? now : Date.now());
+}
+
+/** `sprint_pool`: the worker refused a sprint step for the pool -- its word
+ *  wins, and a sprint it says is spent ends here ('empty'). */
+export function sprintPoolSay(S, v, now) {
+  if (!S || !v || typeof v !== 'object' || typeof v.ms !== 'number') return false;
+  const t = typeof now === 'number' ? now : Date.now();
+  poolSet(S, v, t);
+  const p = poolNow(S, t);
+  if (S._sprint && S._sprint.on && (p.ph === 'spent' || p.ms <= 0)) stopSprint(S, 'empty', t);
+  return true;
+}
+
 /* stand still this long and a tapped sprint ends (a turn of the stick, or a
    thumb lifted to re-grip it, is not standing still) */
 export const IDLE_STOP_MS = 700;
@@ -46,7 +168,7 @@ export const START_WAIT_MS = 2000;
 export const REGEN_PAUSE_MS = 1000;
 
 function sp0(S) {
-  if (!S._sprint) S._sprint = { on: false, how: null, at: 0, moving: false, ran: false, lastMoveAt: 0, ranAt: 0, why: null, refusedAt: 0, endedAt: 0, zone: null, key: false, n: 0 };
+  if (!S._sprint) S._sprint = { on: false, how: null, at: 0, moving: false, ran: false, lastMoveAt: 0, ranAt: 0, why: null, refusedAt: 0, endedAt: 0, zone: null, key: false, n: 0, poolMs: SPRINT_POOL.FULL_MS, poolAt: 0, poolTick: 0 };   /* v2.3.7020: + the pool's value, at, and the last moving frame */
   return S._sprint;
 }
 
@@ -78,6 +200,7 @@ export function sprintStepFlag(S) {
 
 /** Is the stamina regen held off for a sprint? */
 export function sprintHoldsRegen(S, now) {
+  if (sprintPoolOn(S)) return false;   /* v2.3.7020: the pool pays; stamina's regen goes on */
   const sp = S && S._sprint;
   return !!(sp && sp.ranAt && now - sp.ranAt < REGEN_PAUSE_MS);
 }
@@ -93,7 +216,9 @@ export function startSprint(S, now, how) {
   if (!S) return false;
   const sp = sp0(S);
   if (!sprintSupported(S)) { sp.why = 'unsupported'; return false; }
-  if (stamina(S) < SPRINT_MIN_START) { sp.why = 'tired'; sp.refusedAt = now; return false; }
+  /* v2.3.7020: with the sprint's own pool, the pool, never stamina: one
+     that ran empty waits for its RESTART share; any other amount starts one */
+  if (sprintPoolOn(S) ? poolEmpty(S, now) : stamina(S) < SPRINT_MIN_START) { sp.why = 'tired'; sp.refusedAt = now; return false; }
   sp.on = true;
   sp.how = how || 'tap';
   sp.at = now;
@@ -101,6 +226,7 @@ export function startSprint(S, now, how) {
   sp.lastMoveAt = now;
   sp.why = null;
   sp.zone = S.currentZone || null;
+  sp.poolTick = 0;   /* v2.3.7020: the first moving frame bills nothing (the worker's first step) */
   sp.n++;
   return true;
 }
@@ -205,6 +331,7 @@ export function updateSprint(S, now, f) {
   if (fr.moving) sp.lastMoveAt = now;
   else if (sp.how !== 'key' && now - sp.lastMoveAt > (sp.ran ? IDLE_STOP_MS : START_WAIT_MS)) return end('still');
   sp.moving = !!fr.moving;
+  if (!sp.moving) sp.poolTick = 0;   /* v2.3.7020: a stop ends the run: the next step bills nothing, as the worker's */
   if (sp.moving) {
     /* v2.3.3015: the first stride of this sprint: its push-off.
        v2.3.3523: ...even when it is the frame the sprint started on -- Shift
@@ -215,6 +342,20 @@ export function updateSprint(S, now, f) {
     if (!sp.ran) ev = (!ev || ev === 'start') ? 'run' : ev;
     sp.ran = true;
     sp.ranAt = now;
+    /* v2.3.7020: with the sprint's own pool, the run comes off the pool,
+       by the clock since the last moving frame (at most the worker's
+       STEP_MAX_MS), never off stamina; the worker's word (sprint_pool)
+       overwrites it */
+    if (sprintPoolOn(S)) {
+      const p = poolNow(S, now);
+      const ran = sp.poolTick ? Math.max(0, Math.min(POOL_STEP_MAX_MS, now - sp.poolTick)) : 0;
+      sp.poolTick = now;
+      sp.poolMs = Math.max(0, p.ms - ran);
+      sp.poolAt = now;
+      poolTo(S, sp.poolMs <= 0 ? 'spent' : 'draining');
+      if (sp.poolMs <= 0) return end('empty');
+      return ev;
+    }
     /* the prediction: the worker's player_state overwrites it */
     const R = S.rpg;
     if (R && typeof R.stamina === 'number') {

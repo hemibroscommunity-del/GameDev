@@ -59,6 +59,7 @@ import { CHILL_MULT as CLIENT_CHILL_MULT, ELEM_STATUSES as CLIENT_ELEM_STATUSES,
 import { PVP_EXTRAS as SRV_PVP_EXTRAS, PVP_STATUSES as SRV_PVP_STATUSES } from '../src/pvpextras.js'; /* v2.3.3264 */
 import { elementMoveMult as SRV_ELEMENT_MOVE_MULT } from '../src/elemental.js'; /* v2.3.3264 */
 import { SPRINT as SRV_SPRINT } from '../src/sprint.js'; /* v2.3.3006 */
+import { SPRINT_POOL as SRV_SPRINT_POOL } from '../src/sprintpool.js'; /* v2.3.7020: the sprint's own pool (card SPR) */
 import { RIDE as SRV_RIDE } from '../src/ride.js'; /* v2.3.3776 */
 import { RIDE_MULT as CLIENT_RIDE_MULT } from '../../src/game/ride.js'; /* v2.3.3776 */
 import { WHEEL_DUNGEON as SRV_WHEEL_DUNGEON } from '../src/wheeldungeon.js'; /* v2.3.3016 */
@@ -71,6 +72,7 @@ import { setOneFormulaEnabled as clientSetOneFormula, setOneLevelEnabled as clie
 import { recalcDerived as clientRecalcDerived } from '../../src/data/gameSystems.js';
 import { WHEEL_SPAWNS as SRV_WHEEL_SPAWNS } from '../src/wheelspawns.js'; /* v2.3.3089 */
 import { SPRINT_MULT as CLIENT_SPRINT_MULT, SPRINT_DRAIN_PER_S as CLIENT_SPRINT_DRAIN, SPRINT_MIN_START as CLIENT_SPRINT_MIN_START, REGEN_PAUSE_MS as CLIENT_SPRINT_REGEN_PAUSE } from '../../src/game/sprint.js'; /* v2.3.3006 */
+import { SPRINT_POOL as CLIENT_SPRINT_POOL } from '../../src/game/sprint.js'; /* v2.3.7020 */
 import { GATHER_PLAN_MAX as CLIENT_GATHER_PLAN_MAX /* v2.3.3251 */, GATHER_SWING as CLIENT_GATHER_SWING, gatherNodeHp as clientGatherNodeHp, gatherHitTimes as clientGatherHitTimes, GATHER_HIT_LEAD_MS as CLIENT_GATHER_HIT_LEAD_MS, GATHER_HIT_SETTLE_MS as CLIENT_GATHER_HIT_SETTLE_MS, awardSkillXp as clientAwardSkillXp /* v2.3.3041 */, createDefaultLifeSkills as clientDefaultLifeSkills /* v2.3.3041 */, migrateLifeSkills as clientMigrateLifeSkills /* v2.3.3041 */, createDefaultRpg as clientDefaultRpg /* v2.3.3138 */ } from '../../src/data/gameSystems.js';
 import { NEW_CHARACTER_COINS as SRV_NEW_CHARACTER_COINS } from '../src/join.js';   /* v2.3.3138 */
 import { GATHER_TIER_XP as SRV_GATHER_TIER_XP, harvestBaseXp as srvHarvestBaseXp } from '../src/gathering.js';   /* v2.3.3251 */
@@ -1912,6 +1914,14 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
     SRV_SPRINT.MIN_START === CLIENT_SPRINT_MIN_START, { srv: SRV_SPRINT.MIN_START, cli: CLIENT_SPRINT_MIN_START });
   check('sprint: the regen is held off for as long on both sides (REGEN_PAUSE_MS)',
     SRV_SPRINT.REGEN_PAUSE_MS === CLIENT_SPRINT_REGEN_PAUSE, { srv: SRV_SPRINT.REGEN_PAUSE_MS, cli: CLIENT_SPRINT_REGEN_PAUSE });
+  /* v2.3.7020 (card SPR): the sprint's own pool -- the phone PREDICTS it
+     from this table and the worker says nothing while you sprint, so a
+     drifted pair is a phone that stops early (or rubber-bands until the
+     worker's sprint_pool corrects it) */
+  for (const k of ['FULL_MS', 'REFILL_MS', 'WAIT_MS', 'RESTART']) {
+    check(`sprint pool: the same ${k} on both sides (sprintpool.js SPRINT_POOL = game/sprint.js SPRINT_POOL)`,
+      SRV_SPRINT_POOL[k] === CLIENT_SPRINT_POOL[k], { srv: SRV_SPRINT_POOL[k], cli: CLIENT_SPRINT_POOL[k] });
+  }
 }
 
 // ── v2.3.3089: the levels on Brotown's signposts (client

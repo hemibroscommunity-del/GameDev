@@ -100,14 +100,29 @@ export const sprintMethods = {
     return !!(f && typeof f === 'object' && own(f, 'sprint') && !f.sprint);
   },
 
-  /* May this move be a sprint step?  Everything here is the worker's own
-     state; the only thing the wire says is that the client wants one. */
-  _sprintAllowed(ps, now) {
+  /* v2.3.7020: everything but what pays for it (the stamina, or the pool):
+     not switched off, alive, not blocking, not on the board, a guard not
+     broken.  Split out so a marked move refused for the pool alone can be
+     told so (sprintpool.js _poolSay), and for nothing else. */
+  _sprintFree(ps, now) {
     if (!ps || this._sprintOff()) return false;
     if (ps.dying || ps.dead || ps.disconnected) return false;
     if (ps.blocking) return false;
     if (ps._ride) return false;   /* v2.3.3776: no sprint on the skateboard -- the board is the faster (ride.js) */
     if (ps._guardBrokenUntil && now < ps._guardBrokenUntil) return false;
+    return true;
+  },
+
+  /* May this move be a sprint step?  Everything here is the worker's own
+     state; the only thing the wire says is that the client wants one. */
+  _sprintAllowed(ps, now) {
+    if (!this._sprintFree(ps, now)) return false;
+    /* v2.3.7020: with the sprint's own pool (sprintpool.js, card SPR) the
+       pool pays, never stamina: a pool that ran empty waits for its
+       RESTART share, any other amount starts one, one under way runs to
+       zero.  `sprintpool: false` in the live flags: the stamina rule below,
+       exactly as it was */
+    if (this._sprintPoolOn()) return this._poolAllows(ps, now);
     const st = typeof ps.stamina === 'number' ? ps.stamina : 0;
     if (st <= 0) return false;
     /* a sprint under way (the move before this one a paid step) runs to
@@ -118,7 +133,7 @@ export const sprintMethods = {
   /* The bound's multiplier for this move (movement.js), BEFORE it is judged:
      MULT for a sprint step, MULT for GRACE_MS after the last one paid for,
      else 1.  Marks the move to be paid for once it is accepted. */
-  _sprintK(ps, msg, now) {
+  _sprintK(ps, msg, now, pid) {
     ps._sprintStep = false;
     /* Was the move before this one a paid sprint step?  Asked of EVERY move,
        so any other move in between -- a rest packet, a keepalive, a walk, a
@@ -134,6 +149,10 @@ export const sprintMethods = {
       d.steps++;
       return SPRINT.MULT;
     }
+    /* v2.3.7020: marked, free to sprint, and refused for the pool alone: the
+       phone's prediction ran ahead of the worker's pool, so the worker says
+       what it holds (sprintpool.js _poolSay: paced, this socket only) */
+    if (msg && msg.sp === 1 && pid && this._sprintPoolOn() && this._sprintFree(ps, now)) this._poolSay(ps, pid, now);
     if (ps._sprintAt && now - ps._sprintAt < SPRINT.GRACE_MS && !this._sprintOff() && !ps._ride) {
       /* v2.3.5541: a move on the grace's wide bound is paid for too, if it
          moves (_sprintPay: it bills nothing itself, and keeps the run going) */
@@ -164,6 +183,8 @@ export const sprintMethods = {
   _sprintBilled(ps, needed) {
     if (!ps || !ps._sprintStep || !ps._sprintPrevPaid) return false;
     if (ps._sprintStep === true) return true;
+    /* v2.3.7020: with the pool, a carry needs something in the pool */
+    if (this._sprintPoolOn()) return !!needed && this._poolNow(ps, Date.now()).ms > 0;
     return !!needed && typeof ps.stamina === 'number' && ps.stamina > 0;
   },
 
@@ -214,6 +235,9 @@ export const sprintMethods = {
     ps._sprintBilledAt = now;
     const d = ps._sprintTally;
     if (d) d.ms += ms;
+    /* v2.3.7020: with the sprint's own pool, the run comes off the pool
+       (sprintpool.js _poolDrain): no stamina, no player_state, no write */
+    if (this._sprintPoolOn()) { this._poolDrain(ps, ms, now); return; }
     ps._sprintOwed = (ps._sprintOwed || 0) + (ms / 1000) * SPRINT.DRAIN_PER_S;
     const whole = Math.floor(ps._sprintOwed);
     if (whole < 1) return;
@@ -245,6 +269,9 @@ export const sprintMethods = {
      between sparse marks refilled as it was billed: a mark every 1.4 s left
      0.4 s of each unheld (the claims' bench at the worker's 22 ms tick). */
   _sprintHoldsRegen(ps, now) {
+    /* v2.3.7020: a sprint paid from its own pool leaves stamina's regen
+       alone (sprintpool.js): stamina is for blocking and dodging */
+    if (this._sprintPoolOn()) return false;
     return !!(ps && ((ps._sprintAt && now - ps._sprintAt < SPRINT.REGEN_PAUSE_MS)
       || (ps._sprintBilledAt && now - ps._sprintBilledAt < SPRINT.REGEN_PAUSE_MS)));
   },

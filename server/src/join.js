@@ -2020,6 +2020,9 @@ export const joinMethods = {
         }).catch(() => {});
       }
     } catch (e) { /* never block a join on a cosmetic */ }
+    /* v2.3.7020 (card SPR): the sprint's pool, for state_sync below -- null
+       when full, which is every join but a body kept across it */
+    const _spw = this._poolWire(this.playerState[session.id], Date.now());
     /* v2.3.4545: the phone starts its shot counts again at every state_sync (src/game/accuracy.js accReset), so
        the worker's copy of them does too (accuracy.js) -- a reconnect never counts a shot twice */
     this._roomRowJoin(session.protocolVersion);   /* v2.3.5124: a join taken, by its protocol (roomrow.js) */
@@ -2124,6 +2127,8 @@ export const joinMethods = {
         shieldshop: this._shieldShopOff() ? undefined : 1 /* v2.3.6800 (card SHOP): DIEGO SELLS A LOST PINE SHIELD (shop.js SHIELD_KEY) -- one, 100 coins, to a player a quest gave one who owns none; `shop_result` carries the piece.  `shieldshop: false` in the live flags un-advertises it, takes it off the shelf and refuses every buy. */,
         /* v2.3.6925 (card OG part 4): A PLAYER'S SHEET (sheet.js): your own ATK, DEF and ELO a style come as `power_sheet` (the join, then a build's change), and `sheet_ask {id}` answers `player_sheet` for one player in the world.  The index's version (POWER.V); `sheet: false` in the live flags un-advertises it -- lower case, a kill switch */
         sheet: this._sheetCap(),
+        /* v2.3.7020 (card SPR PR 1): THE SPRINT'S OWN POOL (sprintpool.js): a sprint step comes off a pool of its own (SPRINT_POOL: 6 s of running, refilling in 6 s a second after the sprint ends, a quarter back after running dry), never off stamina, and holds stamina's regen off no longer.  The phone predicts the pool and stops predicting a stamina drain only against a worker that says this; `sprintpool: false` in the live flags un-advertises it and a sprint bills stamina as before.  Absent too with the sprint off whole (`sprint: false`). */
+        sprintpool: this._sprintPoolOn() ? 1 : undefined,
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },
       // v2.3.1178: this session's private economy-endpoint token.
       // state_sync goes to the joining socket ONLY -- never broadcast.
@@ -2181,6 +2186,10 @@ export const joinMethods = {
       monsterZone: joinZone,
       /* v2.3.4455: a body_place follows (bodytake.js): the phone holds its trip into the world for it */
       ...(_body ? { bodyPlace: 1 } : {}),
+      /* v2.3.7020 (card SPR): the sprint's pool, only when it is not full
+         (sprintpool.js _poolWire): a body taken back mid-fight keeps its
+         player state and its pool with it; absent, the phone's is full */
+      ...(_spw ? { sprintPool: _spw } : {}),
     });
     /* Authoritative rpg state sync -- the client overwrites its
        local R.coins / R.inventory with whatever's on the worker.

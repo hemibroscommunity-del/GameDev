@@ -360,7 +360,17 @@ async function tapRow(P) {
   return { panel: true, row: true, reads: at.reads, label: at.label, went, inW: !!inW };
 }
 
-export async function run({ browser, wsPort, webPort, rec }) {
+/* v2.3.7020 (card SPR): this scenario measures the sprint by its STAMINA
+   (the worker's bill, the bar running dry), which is the kill switch's rule
+   now: a sprint spends its own pool by default (server/src/sprintpool.js).
+   So it plays with `sprintpool: false`, set before the page joins (the cap
+   is read at state_sync) and cleared however it ends (one worker serves the
+   whole run).  The pool's own phone check is card SPR's PR 3. */
+export async function run(ctx) {
+  await H.liveFlag(ctx.wsPort, 'sprintpool', false);
+  try { return await runStamina(ctx); } finally { await H.liveFlag(ctx.wsPort, 'sprintpool', null).catch(() => null); }
+}
+async function runStamina({ browser, wsPort, webPort, rec }) {
   const players = [];
   const errs = [];
   try {

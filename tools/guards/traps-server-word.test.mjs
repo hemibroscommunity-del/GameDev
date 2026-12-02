@@ -100,6 +100,8 @@ const SCRATCH = {
     '_dg', '_dgXp', '_cookHits'],
   /* a sprint's metering (sprint.js) */
   sprint: ['_mvWalk', '_sprintAt', '_sprintBilledAt', '_sprintLastPaid', '_sprintOwed', '_sprintPrevPaid', '_sprintStep', '_sprintTally'],
+  /* v2.3.7020 (card SPR): the sprint's own pool -- refills in seconds, and a join makes it full (sprintpool.js: never saved) */
+  sprintpool: ['_poolAt', '_poolMs', '_poolPhase', '_poolSaidFor'],
   /* No man's land's choice and its last hit (nomansland.js) */
   nml: ['_nml', '_nmlAllowAt', '_nmlChoiceAt', '_nmlLastHitAt', '_nmlLastHitBy', '_nmlLockAskAt'],
   /* a rate limit of the session (a room Map keeps the ones that must

@@ -195,6 +195,16 @@ export const PHASES = [
     note: 'v2.3.5523: the door (RIDE_WAYS board, end; a board is the living\'s alone and tells a session, ps._ridePid written beside it; an end only of a ride that is on; live flag ridedoor). Every end goes through _rideEnd, the start through _handleRide. The worker stores nothing, so a join is off the board (the slot\'s why).',
   },
   {
+    name: 'sprintpool', side: 'worker', status: 'door',
+    what: 'The sprint\'s own pool (card SPR): full, paid down by a sprint, spent once it ran empty (until a quarter is back), or refilling.',
+    field: 'ps._poolPhase', states: ['ready', 'draining', 'spent', 'refilling'],
+    fn: '_poolTo', file: 'server/src/sprintpool.js',
+    clears: [{ edge: 'end', at: 'server/src/sprintpool.js _poolNow' }],
+    rejoin: 'none: never saved; every join makes the player state afresh, a full pool, and state_sync carries `sprintPool` only for a body kept across the join (sprintpool.js _poolWire)',
+    held: { suite: 'server/test/sprint-pool.test.mjs' },
+    note: 'v2.3.7020: the value is ps._poolMs at ps._poolAt (the last step paid), its refill worked out when asked (_poolNow), never on a timer. The phone\'s move is a request (`sp: 1`); nothing on it names the pool. Live flag sprintpool.',
+  },
+  {
     name: 'harvest', side: 'worker', status: 'door',
     what: 'Gathering a node: a player\'s gather record, none or started (its window opening is a time on it; a strike ends it, paid or not).',
     field: 'this.extractions', states: ['none', 'started'],
@@ -494,6 +504,16 @@ export const PHASES = [
      Each one field and one function from its first line (CLAUDE.md section
      5); nothing calls them until the card's PR 2 (the stick) and PR 3 (the
      sight and the latch), so a write found anywhere but the door fails today. */
+  {
+    name: 'sprintpool', side: 'page', status: 'door',
+    what: 'The phone\'s prediction of the sprint\'s own pool (card SPR): the worker\'s phases, predicted by the mirrored table and set to the worker\'s word when it speaks.',
+    field: 'S._poolPhase', states: ['ready', 'draining', 'spent', 'refilling'],
+    fn: 'poolTo', file: 'src/game/sprint.js',
+    clears: [{ edge: 'rejoin', at: 'src/game/sprint.js sprintPoolSync' }],
+    rejoin: 'none: state_sync carries the worker\'s pool (`sprintPool`, absent = full) and sprintPoolSync sets it there; no slot is cleared',
+    held: { suite: 'server/test/sprint-pool-page.test.mjs' },
+    note: 'v2.3.7020: the value is S._sprint.poolMs at S._sprint.poolAt; the worker\'s `sprint_pool` correction (sprintPoolSay) sets it too. Only against caps.sprintpool.',
+  },
   {
     name: 'stick', side: 'page', status: 'door',
     what: 'The left stick in the two buttons: at rest, turning the body in place, or walking.',
