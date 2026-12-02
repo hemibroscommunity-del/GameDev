@@ -603,6 +603,11 @@ export function setManaRungEnabled(on) { _manaRung = !!on; }
 export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX : PROG3.ATK.luck.dmgMax; }
 /* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
 export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POINT_WEIGHT : 1; }
+/* the three display-only caps of a state_sync in one call (wsClient.js):
+   caps.milestonesRetired, caps.luckSize, caps.manaRung */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung) {
+  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung);
+}
 
 /* The special's mana cost, client-side.  ONE definition — playerActions
    (the spend) and SpecialChargePie (the readout) must never disagree

@@ -483,11 +483,7 @@ export const pvpExtrasMethods = {
     if (o.smoulder && !o.noStatus) {
       const lvl = this._prog3OpponentLevel(targetPs);
       const p = this._smoulderPower(attackerPs, o.element, o.cat || 'sword', lvl);
-      if (p > 0) {
-        const h = this._pvpStatusHolder(targetId, targetPs, true);
-        h.level = lvl;
-        applySmoulder(h, attackerId, p, now, this._attuneMult(attackerPs));
-      }
+      if (p > 0) applySmoulder(this._pvpStatusHolder(targetId, targetPs, true), attackerId, p, now, this._attuneMult(attackerPs));
     }
     if (o.hold) {
       const held = this._pvpHold(targetPs, o.hold, now, 0);

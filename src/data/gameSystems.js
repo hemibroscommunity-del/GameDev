@@ -40,8 +40,7 @@ import {
   prog3DmgTerm,
   prog3PowerMult, prog3AspdCut, /* v2.3.2680: Power is a multiplier; Speed reads the curve */
   prog3ElemPower, isProg3ElemEnabled, /* v2.3.2512: elem per weapon; max mana as a stat */
-  legacyStaminaMult, /* v2.3.2662: the retired level-10 stamina rung, old workers only */
-  prog3ManaPointWeight, /* v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung) */
+  legacyStaminaMult, prog3ManaPointWeight, /* v2.3.2662: the retired level-10 stamina rung, old workers only; v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung) */
 } from './prog3.js';
 /* v2.3.2662: staminaMilestoneMult left this import with the milestone
    ladder; the old-worker prediction is legacyStaminaMult (imported above). */

@@ -100,7 +100,7 @@ import { toDisplayDamage } from '@/data/gameSystems.js'; /* v2.3.2520: the displ
 import { setGrottoParty, setWeaponStashMax } from '@/data/gameSystems.js'; /* v2.3.3579: the Mayor's Goo Grotto aside */
 import { WHEEL_DUNGEON_PARTY } from '@/data/wheelDungeons.js'; /* v2.3.3579 */
 import { setOneFormulaEnabled, setOneLevelEnabled, setGearOnLevel } from '@/data/oneFormula.js'; /* v2.3.3260: one formula for every fight; v2.3.3538: one level; v2.3.3544: gear on level */
-import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setElemBurstEnabled, setBlockScaleEnabled, setMilestonesRetired /* v2.3.2662 */, PROG3_SKILL_META /* v2.3.2790 */, setLuckSizeEnabled, setManaRungEnabled /* v2.3.6984 */ } from '@/data/index.js';
+import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setElemBurstEnabled, setBlockScaleEnabled, setProg3DisplayCaps /* v2.3.2662; v2.3.6984 */, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
 import { _objectSpread, _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
 import { usesClientSideMovement, MONSTER_VARIANTS, isRemnantSkull, applyZoneVariant } from '@/data/monsterVariants.js';
 import { rollMonsterShard, shardByKey } from '@/data/shards.js';
@@ -1909,14 +1909,13 @@ export function setupWebSocket(ctx) {
                    says so.  Display only: against an older worker the client
                    keeps predicting its level-6 Burst gate and its x1.25
                    stamina at level 10 (data/prog3.js setMilestonesRetired). */
-                setMilestonesRetired(!!(S._serverCaps && S._serverCaps.milestonesRetired));
-                /* v2.3.6984 (card PTS PR 5): Luck's crit size to x3.0 and a Max
-                   Mana point double on the mana ladder (server ptsnumbers.js).
-                   Display only: against an older worker, or a switch thrown,
-                   the page keeps predicting x3.5 and a block every 20 points
-                   (data/prog3.js PTS_NUMBERS). */
-                setLuckSizeEnabled(!!(S._serverCaps && S._serverCaps.luckSize));
-                setManaRungEnabled(!!(S._serverCaps && S._serverCaps.manaRung));
+                /* v2.3.6984 (card PTS PR 5): ...and, in the same one call,
+                   Luck's crit size to x3.0 and a Max Mana point double on the
+                   mana ladder (server ptsnumbers.js).  Display only: against an
+                   older worker, or a switch thrown, the page keeps predicting
+                   x3.5 and a block every 20 points (data/prog3.js PTS_NUMBERS).
+                   One statement for the three (four-lines: wsClient's). */
+                setProg3DisplayCaps(!!(S._serverCaps && S._serverCaps.milestonesRetired), !!(S._serverCaps && S._serverCaps.luckSize), !!(S._serverCaps && S._serverCaps.manaRung));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker

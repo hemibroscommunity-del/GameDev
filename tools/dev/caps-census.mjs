@@ -421,6 +421,10 @@ export const SETTLES = Object.freeze({
   loginspin: ['no', 'false: hides the daily spin button and never asks'],
   meals: ['value', 'was ?, read as value by the planning session: the old instant cook heals R.hp on the page'],
   milestonesRetired: ['no', 'false: predicts the old stamina bar and Burst gate for display'],
+  /* v2.3.6984 (card PTS PR 5) */
+  luckSize: ['no', 'false: the Points window predicts the old x3.5 crit size for display'],
+  manaRung: ['no', 'false: the bar predicts the old block ladder between echoes, for display'],
+  shortRanged: ['no', 'not read on the page yet: the page\'s 300 px reach is its own PR; the worker allows either rule'],
   monsterhold: ['no', 'false: the Enchanter and item words describe the old lock'],
   monstermoves: ['no', 'false: draws no monster move warnings'],
   movediet: ['no', 'false: sends every move at the full rate'],
