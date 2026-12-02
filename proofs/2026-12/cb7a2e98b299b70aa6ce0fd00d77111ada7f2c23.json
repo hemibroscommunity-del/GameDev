@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "cb7a2e98b299b70aa6ce0fd00d77111ada7f2c23",
+  "tree": "458213adc2540ab829d6682ce2b0b28322a40b10",
+  "committedAt": "2026-12-02T12:10:15-08:00",
+  "subject": "Merge pull request #2533 from hemibroscommunity-del/claude/art-grounds",
+  "files": 9952,
+  "bytes": 1163848496,
+  "listingSha256": "037380fc7e87057c64cb5eef2e814f2d047ec70fcbabc47ee649238e5307e455",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
