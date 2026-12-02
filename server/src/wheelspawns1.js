@@ -197,3 +197,12 @@ export const WHEEL_DOORS = {
   thunder: { name: "the Foundry Dome", tier: 6, levels: [26, 30], at: [28052, 26831], back: [28052, 26981] },
   verdant: { name: "the Goo Grotto", tier: 1, levels: [1, 5], at: [18228, 20813], back: [18228, 20963] },
 };
+
+/* v2.3.7001: where a plot may be dug in the town and the commons (card FRM;
+ * docs/specs/farm-anywhere.md §1): cellW x cellH game px a cell, cell
+ * c = j * cols + i with its corner at WHEEL_CENTRE + origin + (i * cellW,
+ * j * cellH); its bit is byte c >> 3 of the base64 `bits`, at 1 << (c & 7).
+ * The page's copy is src/data/wheelDig.js (mirror-audit).  Nothing reads it
+ * yet: the town's plots (farm.js) come with card FRM's next PR. */
+export const WHEEL_DIG = { cellW: 128, cellH: 112, cols: 46, rows: 53, origin: [-2944, -2968], count: 154,
+    bits: 'AAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAABgAAAAAAAACAAAAOAAQAAAgHCAFAAAAAMADAAAAAPABAKARAJgAAAAAAIAAAAABICAACGAACAAAAgAAAhCAAygAAAggADoBAAAIYAAQAAAAEAAGAAAABIDIAACwAQAAABAAAAAAAAQAAMAHAAAAAJABQAACEEQAAAAAAAAAAAAAAAAAAAAAAAAMMAEgBwABCAAIAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAxCAAAiPMPAB4A4hgAAAIAOAaABAcAAAEAwAAAQAAACQAABAAAAwAAAAAAAAAAAAAAAACAgAAAAAAgIAsAAAAAAAEAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' };

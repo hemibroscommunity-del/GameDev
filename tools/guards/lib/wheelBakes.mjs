@@ -34,6 +34,11 @@ import { fnv1a } from '../../../public/tools/world/core/rng.js';
 import { PLACED5, PLACED } from '../../../public/tools/world/core/placed.js';
 import { treeGeom, treeChopOffset } from '../../../src/game/tierTrees.js';
 import { oreGeom } from '../../../src/game/tierOre.js';
+/* v2.3.7001: the dig mask's own inputs besides the plans (bake-wheel-spawns.mjs digSpots) */
+import { WHEEL_TOWNSFOLK } from '../../../src/data/wheelBuildingDoors.js';
+import { FOLK_DAYS } from '../../../src/game/townsfolkWalk.js';
+import { RACE } from '../../../server/src/race.js';
+import { LAST_PLACE } from '../../../server/src/lastplace.js';
 
 export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..');
 export const SPAWN_FILES = Object.freeze({ long: 'server/src/wheelspawns.js', short: 'server/src/wheelspawns1.js' });
@@ -56,18 +61,28 @@ export function worldBakes() {
   ];
 }
 
-/** Everything the spawns bake reads that a fingerprint can say: both plans (with the catalog and the placing) and the sizes. */
-export function bakeInputs() {
-  const long = planFingerprint(PLAN5), short = planFingerprint(PLAN), sizes = sizesFingerprint();
-  return { long, short, sizes, inputs: fnv1a(long, short, sizes) };
+/** v2.3.7001: what the dig mask keeps clear besides the plan's own places: every
+ *  townsperson's spot and walk, the race's flags, the arrival (card FRM PR 1). */
+export function digFingerprint() {
+  return fnv1a(JSON.stringify([WHEEL_TOWNSFOLK, FOLK_DAYS, RACE.FLAGS, LAST_PLACE.ARRIVAL_DY]));
 }
 
-/** The hash each spawns file was baked with (WHEEL_SPAWNS_HASH), read as text. */
+/** Everything the spawns bake reads that a fingerprint can say: both plans (with the catalog and the placing), the sizes, and the dig mask's spots. */
+export function bakeInputs() {
+  const long = planFingerprint(PLAN5), short = planFingerprint(PLAN), sizes = sizesFingerprint(), dig = digFingerprint();
+  return { long, short, sizes, dig, inputs: fnv1a(long, short, sizes, dig) };
+}
+
+/** The hash each spawns file was baked with (WHEEL_SPAWNS_HASH), read as text;
+ *  v2.3.7001: and its dig mask's text (WHEEL_DIG), so a hand edit of a bit is
+ *  a file the check did not see. */
 export function spawnHashes(root = ROOT) {
   const out = {};
   for (const [k, f] of Object.entries(SPAWN_FILES)) {
-    const m = /^export const WHEEL_SPAWNS_HASH = '([0-9a-f]+)';$/m.exec(readFileSync(join(root, f), 'utf8'));
-    out[k] = m ? m[1] : null;
+    const src = readFileSync(join(root, f), 'utf8');
+    const m = /^export const WHEEL_SPAWNS_HASH = '([0-9a-f]+)';$/m.exec(src);
+    const d = /^export const WHEEL_DIG = \{[^]*?\};$/m.exec(src);
+    out[k] = m ? (d ? `${m[1]}.${fnv1a(d[0])}` : m[1]) : null;
   }
   return out;
 }
