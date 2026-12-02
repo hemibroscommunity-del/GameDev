@@ -8645,3 +8645,46 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
   box-shadow:0 0 0 3px rgba(255,240,180,.95),0 0 14px 4px rgba(255,214,102,.75);
   opacity:0;transform:scale(.9);animation:bt-blockflash 200ms ease-out forwards}
 @keyframes bt-blockflash{0%{opacity:0;transform:scale(.9)}30%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1.14)}}
+
+/* ═══ v2.3.6953: THE QUEST-READY CARD AND THE QUESTS BUTTON'S FLASH (card OG part 33) ═══
+   src/ui/panels/QuestDonePop.jsx draws the card, src/game/questDone.js its
+   rules.  The card: centred under the HUD, a quarter of the way down upright
+   (the banners' height, above the bro), higher sideways; it rises in and
+   fades out at --qd-out (8 s less 0.6).  The flash: opacity only (no filter,
+   the iOS grain trap noted at .bt-paint-copy; no transform, which would keep
+   the button from ever being "stable" to an automated tap): on the rail's
+   button a gold ring on its (already empty) ::before hit box blinks; on the
+   fold chip the chip itself blinks inside a still gold outline.  Under
+   reduced motion the ring and the outline stay, still. */
+.bt-qdone{position:absolute;left:50%;top:20%;transform:translateX(-50%);
+  width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:10px 14px 12px;
+  border-radius:14px;border:2px solid #f5c542;
+  background:linear-gradient(180deg,rgba(38,28,12,.96),rgba(22,16,8,.96));
+  box-shadow:0 6px 20px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,189,.18);
+  color:#ffe9bd;text-align:center;pointer-events:auto;touch-action:manipulation;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  animation:bt-qdone-in 320ms ease-out both,bt-qdone-out 600ms ease-in var(--qd-out,7400ms) both}
+.bt-qdone-head{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f5c542}
+.bt-qdone-title{font-size:18px;font-weight:800;line-height:1.15;color:#fff8e8;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-qdone-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.bt-qdone-face{width:48px;height:48px;flex:none;border-radius:10px;object-fit:cover;
+  border:2px solid rgba(245,197,66,.85);background:rgba(0,0,0,.35)}
+.bt-qdone-line{font-size:15px;font-weight:700;line-height:1.2;text-align:left;min-width:0}
+@keyframes bt-qdone-in{0%{opacity:0;transform:translate(-50%,-12px)}100%{opacity:1;transform:translate(-50%,0)}}
+@keyframes bt-qdone-out{0%{opacity:1}100%{opacity:0}}
+@media (orientation: landscape) and (max-height: 560px){
+  .bt-qdone{top:calc(env(safe-area-inset-top, 0px) + 56px);width:min(300px,calc(100vw - 32px));padding:8px 12px 10px}
+  .bt-qdone-face{width:40px;height:40px}
+}
+.bt-navrail [data-nav][data-qflash="1"]::before{border:2px solid #ffd35a;border-radius:10px;
+  box-shadow:0 0 12px 2px rgba(255,200,80,.85),inset 0 0 8px rgba(255,214,102,.6);
+  animation:bt-qflash 900ms ease-in-out infinite}
+[data-qflash="1"]:not([data-nav]){outline:2px solid #ffd35a;outline-offset:1px;
+  animation:bt-qflash-chip 900ms ease-in-out infinite}
+@keyframes bt-qflash{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes bt-qflash-chip{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion: reduce){
+  .bt-qdone{animation:none}
+  .bt-navrail [data-nav][data-qflash="1"]::before,[data-qflash="1"]:not([data-nav]){animation:none}
+}
