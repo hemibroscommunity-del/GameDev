@@ -40,8 +40,9 @@
  * the same sheets.  v2.3.6968 (PR 9): the head pieces too (hair, hats,
  * beards, glasses, eye styles: litDeskTagFacing).  v2.3.6974 (PR 15): the
  * species' face pieces (litDeskTagSpecies), the stand-ins and the weapons
- * (litDeskTagKit).  Not yet: the armour, and a sword in a metal (both drawn
- * by the shine's own program, sheenBatch.js; docs/plan/census/LIT-15.md).
+ * (litDeskTagKit).  v2.3.6975 (PR 15b): the armour (litDeskTagGear), drawn
+ * by the shine's program's lit form (lightfx/sheenBatch.js), which lights a
+ * sword in a metal too.
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -84,7 +85,13 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
      jog's legs under the bow) and the weapons (the swing's blade, the bow's
      draw), behind `?litdeskkit=0`: litDeskTagKit */
   { id: 'standin', manifest: '/sprites/look/standin/roles.json', sw: 'litdeskkit' },
-  { id: 'weapons', manifest: '/sprites/look/weapons/roles.json', sw: 'litdeskkit' }]);
+  { id: 'weapons', manifest: '/sprites/look/weapons/roles.json', sw: 'litdeskkit' },
+  /* v2.3.6975 (card LIT, PR 15b): + the armour (the combat poses' chest, legs
+     and shirt layers, 'gear'; the walking chest, legs and full set,
+     'gearwalk'), behind `?litdeskarmour=0`: litDeskTagGear.  Drawn by the
+     shine's program (lightfx/sheenBatch.js), which has a lit form now */
+  { id: 'gear', manifest: '/sprites/look/gear/roles.json', sw: 'litdeskarmour' },
+  { id: 'gearwalk', manifest: '/sprites/look/gearwalk/roles.json', sw: 'litdeskarmour' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -98,7 +105,7 @@ export function litDeskChoice(lit, look, v) {
 let _on = false;
 let _decided = false;
 const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
-  speciesTagged: 0, speciesEntries: 0, kitTagged: 0 };   /* v2.3.6974 */
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0 };   /* v2.3.6974; v2.3.6975: + the armour's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -228,6 +235,42 @@ export function litDeskTagKit(frames, url) {
   const at = k.indexOf('/');
   litDeskTag(frames, k.slice(0, at), k.slice(at + 1));
   _stats.kitTagged++;
+  return frames;
+}
+
+/* ═══ v2.3.6975 (card LIT, PR 15b): THE ARMOUR ═══
+   The armour a computer draws is the shipped steel art cut into frames
+   (gearSheets.js _buildSheet and its worker, the walking layers;
+   effectsRenderer.js _gearStripFrame, the combat poses' layers), the metals
+   a tint over it: one strip a (slot, pose, facing), whatever the metal.  The
+   look sets 'gear' (the combat poses: swing, bowshot, chop, cook, fire, the
+   farmer's) and 'gearwalk' (stand, jog, hit, dodge, mine, fish, pickup) keep
+   the same art, cut by the same packer; a strip is told its sheet by its
+   slot, pose and facing, its frames by their number.  Only the art that
+   ships (the steel plate, the steel greaves, the full steel set, the
+   tee in the combat poses); anything else, nothing told.  Nothing where the
+   lit form never draws, nor with `?litdeskarmour=0`. */
+const GEAR_ART = Object.freeze({ chest: 'steelplate', legs: 'steelgreaves', fullset: 'steel', shirt: 'tshirt' });
+const GEAR_WALK_POSES = new Set(['stand', 'jog', 'hit', 'dodge', 'mine', 'fish', 'pickup']);
+/** The look sheet an armour strip is, or null: pure (lit-desk-armour.test). */
+export function litDeskGearSheet(slot, item, pose, dir) {
+  if (!slot || GEAR_ART[slot] !== item || !pose || !dir) return null;
+  const walk = GEAR_WALK_POSES.has(pose);
+  if (slot === 'shirt' && walk) return null;   /* the walking tee is baked into the body (LIT 6) */
+  if (slot === 'fullset' && !walk) return null;
+  return (walk ? 'gearwalk/' : 'gear/') + slot + '-' + pose + '-' + dir;
+}
+let _gearMaybe = null;
+/** v2.3.6975: an armour strip's frames (their array, in order) told their sheet. */
+export function litDeskTagGear(frames, slot, item, pose, dir) {
+  if (!Array.isArray(frames) || !litDeskMaybe()) return frames;
+  if (_gearMaybe === null) _gearMaybe = !sw('litdeskarmour');
+  if (!_gearMaybe) return frames;
+  const k = litDeskGearSheet(slot, item, pose, dir);
+  if (!k) return frames;
+  const at = k.indexOf('/');
+  litDeskTag(frames, k.slice(0, at), k.slice(at + 1));
+  _stats.gearTagged++;
   return frames;
 }
 
@@ -380,7 +423,7 @@ highp vec2 litDeskGrad(highp vec2 uv)
 `;
 /** The texture bit: Pixi's sharp chain (sharpPixels.js), its id decoded, and
  *  the light after it.  `sampleGlsl` and `chainBit` are sharpPixels.js's own. */
-export function litDeskTextureBit(n, sharpBit) {
+export function litDeskTextureBit(n, sharpBit, after) {
   const b = sharpBit(n);
   return {
     name: 'texture-batch-bit',
@@ -402,12 +445,26 @@ ${LIT_VERT_DECL}`,
     },
     fragment: {
       header: b.fragment.header + LIT_FRAG_DECL + LIT_DESK_FRAG,
-      main: b.fragment.main + `
+      /* v2.3.6975: `after`, the light left to LIT_DESK_AFTER_BIT (the shine's
+         lit form: the light once, after the shine) */
+      main: b.fragment.main + (after ? '' : `
                 if (vLit > 0.5) outColor.rgb = min(outColor.rgb * litShade(litDeskGrad(vUV), uvDx, uvDy), vec3(outColor.a));
-            `,
+            `),
     },
   };
 }
+/** v2.3.6975: the light once at the very end, after every bit before it (the
+ *  shine's lift): on the colour drawn, premultiplied, kept under its alpha. */
+export const LIT_DESK_AFTER_BIT = Object.freeze({
+  name: 'lit-desk-after-bit',
+  fragment: {
+    end: `
+                if (vLit > 0.5) finalColor.rgb = min(finalColor.rgb * litShade(litDeskGrad(vUV), uvDx, uvDy), vec3(finalColor.a));
+            `,
+  },
+});
+/** v2.3.6975: a frame packed into the shine's lit form (the probe's count). */
+export function noteLitDeskSheen() { _stats.sheenLit++; }
 const _shaders = new Map();
 /** The lit form for `n` picture slots (its own program, 'batch-sharp-lit'). */
 export function litDeskShader(n, sharpBit) {

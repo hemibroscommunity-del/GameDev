@@ -232,7 +232,7 @@ export const PROGRAMS = Object.freeze([
   { name: 'fill', file: 'src/rendering/fillBatch.js', built: Object.freeze(['batch-fill']), back: 'no one-colour glow' },
   { name: 'water', file: 'src/rendering/wheelWater.js', built: Object.freeze(['bt-wheel-water', 'bt-wheel-water-all', 'bt-wheel-water-pal', 'bt-wheel-water-pal-all', 'bt-wheel-water-lit', 'bt-wheel-water-all-lit', 'bt-wheel-water-pal-lit', 'bt-wheel-water-pal-all-lit']), back: 'still water' },   /* v2.3.6963: + the lit forms (card LIT, PR 4) */
   { name: 'glint', file: 'src/rendering/lightfx/glint.js', built: Object.freeze(['bt-glint-filter']), back: 'the filtered pieces plain' },
-  { name: 'sheen', file: 'src/rendering/lightfx/sheenBatch.js', built: Object.freeze(['batch-sheen']), back: 'its pass' },
+  { name: 'sheen', file: 'src/rendering/lightfx/sheenBatch.js', built: Object.freeze(['batch-sheen', 'batch-sheen-lit']), back: 'its pass' },   /* v2.3.6975: + its lit form on a computer (card LIT, PR 15b) */
   { name: 'shadow', file: 'src/rendering/lightfx/shadows.js', built: Object.freeze(['bt-shadow-shade', 'bt-shadow-filter']), back: 'the old pass' },
 ]);
 export const PROGRAM_NAMES = Object.freeze(PROGRAMS.map((p) => p.name));

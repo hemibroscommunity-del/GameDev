@@ -73,6 +73,12 @@
  * its sheet in 'standin', packed lit); each by day against the same instant
  * with no light.  `desk-kit2-off`: `?litspecies=0&litdeskkit=0`, nothing
  * told.  Pictures: litlook-desk-kit2{,-off}-{stand,block}-{day,unlit}.png.
+ *
+ * v2.3.6975 (card LIT, PR 15b): A COMPUTER'S ARMOUR.  `desk-armour`: the
+ * owner's look in iron plate and greaves on a computer: the walking layers
+ * told their sheet and drawn by the shine's program's lit form, the bro by
+ * day against the same instant unlit.  `desk-armour-off`:
+ * `?litdeskarmour=0`.  Pictures: litlook-desk-armour{,-off}-{day,unlit}.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -124,6 +130,10 @@ const SHOTS = [
      whole figure the bow's stand-in: body, torso, legs), lit; `?litspecies=0&litdeskkit=0` their off-ramps */
   { name: 'desk-kit2', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskKit: true },
   { name: 'desk-kit2-off', query: 'lit=1&lookpalette=0&litspecies=0&litdeskkit=0', lit: false, desk: true, deskKit: true },
+  /* v2.3.6975 (card LIT, PR 15b): on a computer, the owner's look in iron plate and greaves (drawn by the shine's
+     program): lit; `?litdeskarmour=0` its off-ramp */
+  { name: 'desk-armour', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskArmour: true },
+  { name: 'desk-armour-off', query: 'lit=1&lookpalette=0&litdeskarmour=0', lit: false, desk: true, deskArmour: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -547,6 +557,52 @@ async function deskShots(P, s, OUT, rec) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6975 (card LIT, PR 15b): A COMPUTER'S ARMOUR ═══
+   The owner's look on a computer's whole window (`?lookpalette=0`), in iron plate and greaves (kitShots' way: the
+   kit lever, worn from the bag): the walking layers told their sheet in 'gearwalk' (`__btLitDesk().gearTagged`) and
+   drawn by the shine's program's lit form (`sheenLit`, `__btSheenBatch().packed`); the bro by day against the same
+   instant with no light, lighter on his left.  `desk-armour-off` (`?litdeskarmour=0`): nothing told, the shine flat.
+   Pictures: litlook-desk-armour{,-off}-{day,unlit}.png and their -crop.png. */
+async function deskArmourShots(P, s, OUT, rec, wsPort) {
+  await P.page.waitForTimeout(5000);
+  const myId = await H.readState(P, (S) => S.myId);
+  await H.devOp(wsPort, 'kit', myId, { what: 'armor' }).catch(() => {});
+  await P.page.waitForFunction(() => ((window._gameState.current.rpg || {}).armorStash || []).some((x) => x && x.mat === 'iron' && x.gid),
+    null, { timeout: 15000, polling: 250 }).catch(() => null);
+  const worn = await P.page.evaluate(() => {
+    const S = window._gameState.current, R = S.rpg;
+    const put = (stash, slot) => {
+      if (R[slot]) { (R[stash] = R[stash] || []).push(R[slot]); R[slot] = null; }
+      const i = (R[stash] || []).findIndex((x) => x && x.mat === 'iron' && x.gid);
+      if (i < 0) return null;
+      R[slot] = R[stash][i]; R[stash].splice(i, 1);
+      return R[slot].gid;
+    };
+    const t = put('armorStash', 'armor'), l = put('legsStash', 'legsArmor');
+    if (window.__btSyncArmorLayers) window.__btSyncArmorLayers(R);
+    S.channel.send({ type: 'stats_update', payload: { armorRef: t, legsArmorRef: l } });
+    return { t, l };
+  });
+  rec.ok(s.name + ': the iron plate and greaves worn (guard)', !!(worn.t && worn.l), worn);
+  await P.page.waitForTimeout(6000);
+  const d = await P.page.evaluate(() => ({ desk: window.__btLitDesk ? window.__btLitDesk() : null, sheen: window.__btSheenBatch ? window.__btSheenBatch() : null }));
+  console.log('    the armour: ' + JSON.stringify(d));
+  if (s.lit) rec.ok(s.name + ": the armour told its sheet and drawn by the shine's lit form", !!(d.desk && d.desk.on && d.desk.gearTagged > 0 && d.desk.sheenLit > 0 && d.desk.sets >= 7 && d.sheen && d.sheen.packed > 0), d);
+  else rec.ok(s.name + ': `?litdeskarmour=0`: no armour told, the shine flat', !!(d.desk && d.desk.gearTagged === 0 && d.desk.sheenLit === 0 && d.desk.sets <= 5), d);
+  const at = await shotBro(P, OUT, s.name + '-day', rec);
+  const day = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(1200);
+  await shotBro(P, OUT, s.name + '-unlit', rec);
+  const flat = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  const w = await broOnScreen(P).catch(() => null);
+  const ab = deskCompare(day, flat, at, (w && w.at && w.at.k) || 1);
+  console.log('    the armoured bro, lit against unlit: ' + JSON.stringify(ab));
+  if (s.lit) rec.ok(s.name + ': the armoured bro changes under the sun, lighter on his left than his right', ab.changed > 40 && ab.left > ab.right, ab);
+  else rec.ok(s.name + ': (a reading) the armoured bro with the armour\'s light off', true, ab);
+}
+
 /* ═══ v2.3.6974 (card LIT, PR 15): A COMPUTER'S FACE PIECE AND STAND-INS ═══
    The owner's look on a computer's whole window (`?lookpalette=0`, the figure program): standing, the monkey's face
    piece (speciesArt.js's copy) told its sheet in 'species' and packed lit (`__btLitDesk().speciesEntries`); then a
@@ -727,7 +783,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : s.deskKit ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey) */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour */
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
         init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
@@ -739,6 +795,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
       if (s.kit) { await kitShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6968 */
       if (s.deskKit) { await deskKitShots(P, s, OUT, rec); continue; }   /* v2.3.6974 */
+      if (s.deskArmour) { await deskArmourShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6975 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
