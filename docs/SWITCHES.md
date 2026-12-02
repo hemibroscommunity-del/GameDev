@@ -629,6 +629,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `exdoor` | worker | switch | v2.3.5213 | 2026-11-14 | false | logic |  | no | The claim on a move (cook, fire, mine, chop, fish, a farm step) takes any value a phone sends again, as the line before the cook door did; the game's own claims pass either way. |
 | `farm` | worker | switch | v2.3.3127 | 2026-10-07 | false | logic |  | no | Un-advertises the farm and answers every farm message off; beds, seeds and crops keep their times. |
 | `farmorders` | worker | switch | v2.3.3134 | 2026-10-07 | false | logic |  | no | The farm's order board is off: the cap reads false and an order is answered off. |
+| `farmspots` | worker | switch | v2.3.7002 | 2026-12-02 | false | logic | `farm` | no | Farming anywhere in BroTown is off: the cap `farmspots` goes, and `farm_look` and every town act (a farm_act with `spots`) are answered off; every town plot stays as it is in storage, and the farm's own beds are untouched. |
 | `firerefuse` | worker | switch | v2.3.4886 | 2026-11-12 | false | logic |  | no | A fire refused for its log sends only the bag back, not `firemaking_refused`. |
 | `fishheal` | worker | switch | v2.3.3260 | 2026-10-15 | false | logic |  | no | Un-advertises the fish ladder and puts the old 92 + 8 x level heal back. |
 | `fishvariants` | worker | switch | v2.3.3948 | 2026-11-03 | false | logic |  | no | No fish variant is rolled: every fish plain. |

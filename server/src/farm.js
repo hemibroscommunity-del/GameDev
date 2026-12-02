@@ -113,6 +113,19 @@ export const FARM = {
   COMPOST_PRICE: 4,
   /* Most seeds or compost one tap can buy. */
   BUY_MAX: 50,
+  /* v2.3.7002 (card FRM PR 2): FARMING ANYWHERE IN BROTOWN (farmspots.js,
+     docs/specs/farm-anywhere.md).  The bag key of the shovel every town dig
+     and fill needs (card FRM PR 3 sells and grants it); the plots a player
+     may hold in the town (everyone SPOTS_FREE today, SPOTS_MAX the Land
+     Office's later steps; the farm's beds never count); how near a cell's
+     centre a player's own x, y must be (game px; test mode skips it); and
+     how far past the safe ground's edge a player is told of a plot's change
+     (a screen and a half). */
+  SHOVEL: 'farming_shovel',
+  SPOTS_FREE: 6,
+  SPOTS_MAX: 25,
+  SPOT_REACH: 200,
+  SPOT_SEE: 1600,
   /* Farm messages a player may send in a minute.  Each action is one write
      of one small record, so this is a bound on a script, not on a person: a
      drag across every bed is ONE message, and the quickest hand tapping bed
@@ -182,9 +195,12 @@ export const FARM = {
 export const FARM_CROP_IDS = Object.freeze(Object.keys(FARM.CROPS));
 
 /* The five things a hand can do to a bed.  A null-prototype map read with
-   hasOwnProperty, so no inherited name is ever an op. */
+   hasOwnProperty, so no inherited name is ever an op.
+   v2.3.7002 (card FRM PR 2): and a sixth, `fill`, for a town plot only
+   (farmspots.js): a dug plot back to grass.  A message filling the farm's
+   beds is dropped. */
 const OPS = Object.freeze(Object.assign(Object.create(null), {
-  dig: true, plant: true, water: true, feed: true, harvest: true,
+  dig: true, plant: true, water: true, feed: true, harvest: true, fill: true,
 }));
 const STATES = Object.freeze(Object.assign(Object.create(null), {
   rough: true, tilled: true, planted: true,
@@ -442,32 +458,73 @@ export const farmMethods = {
       return null;
     }
     const rawBeds = payload && payload.beds;
-    if (!Array.isArray(rawBeds)) return null;
+    /* v2.3.7002 (card FRM PR 2): or `spots`, the town's cells (farmspots.js);
+       a message naming both is dropped, and `fill` is the town's alone */
+    const rawSpots = payload && payload.spots;
+    const town = rawSpots !== undefined;
+    if (town ? (rawBeds !== undefined || !Array.isArray(rawSpots)) : !Array.isArray(rawBeds)) return null;
+    if (op === 'fill' && !town) return null;
+    if (town && this._farmSpotsOff()) { this._farmSend(session.id, { err: 'off' }); return null; }
 
-    const { rec, newer } = await this._farmLoad(session.id);
-    if (newer) { this._farmSend(session.id, { err: 'newer' }); return null; }
-    const now = Date.now();
-    /* Bed indexes: integers inside this farm, each once, in the order given
-       (the order a finger dragged across them -- seeds run out in that
-       order).  Sliced first so a forged million-entry array costs nothing. */
-    const seen = new Set();
-    const beds = [];
-    for (const i of rawBeds.slice(0, FARM.MAX_BEDS * 2)) {
-      /* Whole numbers only: Number(null) is 0 and Number('2') is 2, and a bed
-         the client did not name must never be the one acted on. */
-      if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= rec.beds || seen.has(i)) continue;
-      seen.add(i); beds.push(i);
+    /* ═══ v2.3.7002: THE TARGETS FIRST, THEN ONE OP CODE (spec §5) ═══
+       Each target is a slot -- `get()` the plot (undefined: a town cell's
+       grass), `set(plot)` its one writer (null: grass again), `room()` a
+       plot to spare -- resolved from the farm's beds (here) or the town's
+       cells (farmspots.js _farmSpotTargets, its checks before any op), so
+       the code below plants, waters, feeds and harvests both, and the bag's
+       call sites stay one each (bag-door). */
+    let tg;
+    if (town) {
+      tg = await this._farmSpotTargets(session.id, ps, op, rawSpots);
+      if (!tg) return null;
+      if (tg.err) { this._farmSend(session.id, { err: tg.err, did: { op, n: 0 } }); return null; }
+    } else {
+      const { rec, newer } = await this._farmLoad(session.id);
+      if (newer) { this._farmSend(session.id, { err: 'newer' }); return null; }
+      /* Bed indexes: integers inside this farm, each once, in the order given
+         (the order a finger dragged across them -- seeds run out in that
+         order).  Sliced first so a forged million-entry array costs nothing. */
+      const seen = new Set();
+      const beds = [];
+      for (const i of rawBeds.slice(0, FARM.MAX_BEDS * 2)) {
+        /* Whole numbers only: Number(null) is 0 and Number('2') is 2, and a bed
+           the client did not name must never be the one acted on. */
+        if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= rec.beds || seen.has(i)) continue;
+        seen.add(i); beds.push(i);
+      }
+      if (!beds.length) return null;
+      tg = {
+        slots: beds.map((i) => ({ get: () => rec.plots[i], set: (np) => { rec.plots[i] = np; }, room: () => false })),
+        why: null,
+        commit: (withPs) => this._farmCommit(session.id, withPs, rec),
+        view: (at) => this._farmView(rec, at),
+        after: null,
+      };
     }
-    if (!beds.length) return null;
+    const slots = tg.slots;
+    const now = Date.now();
 
     const level = this._farmLevel(ps);
     const did = { op, n: 0 };
     let err = null;
 
     if (op === 'dig') {
-      for (const i of beds) {
-        if (rec.plots[i].s !== 'rough') continue;
-        rec.plots[i] = { s: 'tilled' };
+      for (const t of slots) {
+        const p = t.get();
+        /* v2.3.7002: a town cell's grass is claimed by the dig (farmspots.js
+           kept only the mask's cells); a farm bed is never grass */
+        if (p === undefined) { if (!t.room()) { err = 'full'; break; } }
+        else if (p.s !== 'rough') continue;
+        t.set({ s: 'tilled' });
+        did.n += 1;
+      }
+    } else if (op === 'fill') {
+      /* v2.3.7002: a town plot that is not planted back to grass, free again */
+      for (const t of slots) {
+        const p = t.get();
+        if (!p) continue;
+        if (p.s === 'planted') { err = 'growing'; continue; }
+        t.set(null);
         did.n += 1;
       }
     } else if (op === 'plant') {
@@ -479,11 +536,11 @@ export const farmMethods = {
         err = 'level';
       } else {
         let seeds = Math.floor(Number(ps.inventory[crop.seed]) || 0);
-        for (const i of beds) {
-          if (rec.plots[i].s !== 'tilled') continue;
+        for (const t of slots) {
+          if (t.get().s !== 'tilled') continue;
           if (seeds <= 0) { err = 'no-seeds'; break; }
           seeds -= 1;
-          rec.plots[i] = { s: 'planted', crop: cropId, plantedAt: now, readyAt: now + farmGrowMs(crop, false), water: 0, feed: 0 };
+          t.set({ s: 'planted', crop: cropId, plantedAt: now, readyAt: now + farmGrowMs(crop, false), water: 0, feed: 0 });
           did.n += 1;
         }
         if (did.n > 0) {
@@ -495,21 +552,23 @@ export const farmMethods = {
       /* Only a crop still growing: watering a ripe one would do nothing.
          Watering re-times the WHOLE crop, so it pays in full whenever it is
          done -- forgetting until later is never punished. */
-      for (const i of beds) {
-        const p = rec.plots[i];
+      for (const t of slots) {
+        const p = t.get();
         if (p.s !== 'planted' || p.water || now >= p.readyAt) continue;
         p.water = 1;
         p.readyAt = p.plantedAt + farmGrowMs(FARM.CROPS[p.crop], true);
+        t.set(p);   /* v2.3.7002: written back through its slot (a town plot's sector is marked) */
         did.n += 1;
       }
     } else if (op === 'feed') {
       let bags = Math.floor(Number(ps.inventory[FARM.COMPOST]) || 0);
-      for (const i of beds) {
-        const p = rec.plots[i];
+      for (const t of slots) {
+        const p = t.get();
         if (p.s !== 'planted' || p.feed) continue;
         if (bags <= 0) { err = 'no-compost'; break; }
         bags -= 1;
         p.feed = 1;
+        t.set(p);   /* v2.3.7002: as water's */
         did.n += 1;
       }
       if (did.n > 0) {
@@ -532,12 +591,12 @@ export const farmMethods = {
          paid twice. */
       const items = Object.create(null);
       const picked = [];
-      for (const i of beds) {
-        const p = rec.plots[i];
+      for (const t of slots) {
+        const p = t.get();
         if (p.s !== 'planted' || now < p.readyAt) continue;
         const crop = FARM.CROPS[p.crop];
         const q = farmYield(crop, !!p.feed);
-        rec.plots[i] = { s: 'rough' };
+        t.set({ s: 'rough' });
         items[crop.item] = (items[crop.item] || 0) + q;
         picked.push(crop);
         did.n += 1;
@@ -579,19 +638,23 @@ export const farmMethods = {
          one row. */
       let questMoved = false;
       try { questMoved = !!this._creditQuestObjective(session.id, 'farm', op, null, did.n); } catch (e) { /* a quest must never undo the farm */ }
-      this._farmCommit(session.id, (bagChanged || questMoved) ? ps : null, rec);
-      const view = this._farmView(rec, now);
+      tg.commit((bagChanged || questMoved) ? ps : null);
+      const view = tg.view(now);
       view.did = did;
-      if (err) view.err = err;   /* e.g. seeds ran out partway through a drag */
+      /* e.g. seeds ran out partway through a drag; v2.3.7002: or a town
+         cell of the drag skipped (farmspots.js: `taken`, `theirs`, `where`) */
+      if (err || tg.why) view.err = err || tg.why;
       this._farmSend(session.id, view);
       if (bagChanged) {
         const ws = this._wsBySessionId(session.id);
         if (ws) this._sendPlayerState(ws, session.id);
       }
+      /* v2.3.7002: a town plot's change, to the others in sight */
+      if (tg.after) tg.after();
       return view;
     }
-    const view = this._farmView(rec, now);
-    view.err = err || 'nothing';
+    const view = tg.view(now);
+    view.err = err || tg.why || 'nothing';
     view.did = did;
     this._farmSend(session.id, view);
     return view;
