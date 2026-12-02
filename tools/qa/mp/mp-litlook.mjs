@@ -35,6 +35,10 @@
  * the flat picture: the colour read as a height), the water's change.
  * `ground-off`: `?lit=0`, no ground piece marked, the flat water program.
  * Pictures: litlook-ground{,-off}-{town,water}*.png.
+ *
+ * v2.3.6964 (card LIT, PR 5): `monster` also reads the hot rows (the
+ * goblins' fire and the Flame Fields' ground marked to glow), none for
+ * `monster-off`.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -309,6 +313,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await P.page.waitForTimeout(3000);
         const lit = await P.page.evaluate(() => (window.__btLit ? window.__btLit() : null));
         if (s.lit) rec.ok(s.name + ': lit on, the monsters\' strips made with their shape', !!(lit && lit.on && lit.strips > 0), lit);
+        /* v2.3.6964 (card LIT, PR 5): the Flame Fields hold fire -- the goblins' strips' row and the ground's pieces there
+           marked hot (their fire's colours glow, litShape.js litLight); none while flat */
+        if (s.lit) rec.ok(s.name + ': the Flame Fields\' fire marked to glow (hot rows of the colours\' atlas)', !!(lit && lit.hotRows > 0), lit && lit.hotRows);
+        else rec.ok(s.name + ': lit off, no row marked hot', !!(lit && !lit.hotRows), lit && lit.hotRows);
         if (s.lit) {
           /* one frame lit and flat in the same instant: lit, and the right way out (the sun at the upper left) */
           const ab = await P.page.evaluate(() => (window.__btLitStripAB ? window.__btLitStripAB({ picture: true }) : null)).catch((e) => ({ error: String(e) }));

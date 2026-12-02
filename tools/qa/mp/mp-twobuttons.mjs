@@ -156,9 +156,9 @@
  *       stamina still on the phone and on the worker;
  *   5c. the full push (1.0 of the reach): the rim's sprint (how 'rim'),
  *       running, the turn ring lit (data-rimsprint; v2.3.6945: never in the controller), and the worker bills
- *       the moves marked `sp` (its stamina falls);
+ *       the moves marked `sp` (from its pool, v2.3.7022: its sprint time billed);
  *   5d. eased back to 0.7: it ends ('rim'), the ring dark, the walk on;
- *   5e. out again, then the worker's stamina set to 2: it runs dry
+ *   5e. out again, held until the pool runs dry (v2.3.7022; it was the stamina set to 2)
  *       ('empty'), and with the thumb still out (moved about over 0.8 of
  *       the reach, the bar mended) it does not start again; back under it,
  *       then out: it starts;
@@ -275,6 +275,7 @@ const RIMV = (P) => H.readState(P, (S) => {
   const sp = S._sprint || {};
   const b = window.__btSprintBtn ? window.__btSprintBtn() : null;
   return { on: !!sp.on, how: sp.how || null, why: sp.why || null, running: !!(sp.on && sp.moving), st: S.rpg ? S.rpg.stamina : null,
+    pool: typeof sp.poolMs === 'number' ? sp.poolMs : 6000, poolPh: S._poolPhase || 'ready',   /* v2.3.7022: the page's sprint pool */
     sx: S.stickX || 0, sy: S.stickY || 0, phase: S._stickPhase || 'rest', f: S._frameCount || 0,
     ring: !!document.querySelector('[data-rimsprint="on"]'), pad: !!document.querySelector('.bt-joystick-base[data-pad]'), btn: b, dom: !!document.querySelector('[data-sprint]') };
 });
@@ -284,6 +285,8 @@ async function frames(P, n) {
   await H.waitFor(P, (S) => S._frameCount || 0, (v) => v >= f0 + n, { timeout: 90000, label: n + ' frames' }).catch(() => null);
 }
 const srvSt = async (wsPort, id) => { const v = await H.serverPlayer(wsPort, id).catch(() => null); return v && typeof v.stamina === 'number' ? v.stamina : null; };
+/* v2.3.7022: the worker's sprint time billed (its tally's ms, paid from the pool) */
+const srvBill = async (wsPort, id) => { const v = await H.serverPlayer(wsPort, id).catch(() => null); return v && v.sprint && typeof v.sprint.ms === 'number' ? v.sprint.ms : (v ? 0 : null); };
 /* the thumb out from the disc's centre `c` to `share` of the drawn radius `R`, west, in slow steps (never a swipe) */
 async function thumbTo(P, touch, c, R, from, share) {
   const n = Math.max(1, Math.round(Math.abs(share - from) / 0.1));
@@ -360,15 +363,14 @@ async function tapRow(P) {
   return { panel: true, row: true, reads: at.reads, label: at.label, went, inW: !!inW };
 }
 
-/* v2.3.7020 (card SPR): this scenario measures the sprint by its STAMINA
-   (the worker's bill, the bar running dry), which is the kill switch's rule
-   now: a sprint spends its own pool by default (server/src/sprintpool.js).
-   So it plays with `sprintpool: false`, set before the page joins (the cap
-   is read at state_sync) and cleared however it ends (one worker serves the
-   whole run).  The pool's own phone check is card SPR's PR 3. */
+/* v2.3.7022 (card SPR part 3): the sprint spends its OWN POOL (v2.3.7020,
+   server/src/sprintpool.js), the default, so part 5 plays it: the worker's
+   bill is its sprint time billed (the tally's `ms`), the phone's bar the
+   page's pool (`_sprint.poolMs`), and 5e runs the pool dry (about 6 s)
+   rather than setting the stamina to 2.  v2.3.7020 had it play with
+   `sprintpool: false` (now the kill switch's). */
 export async function run(ctx) {
-  await H.liveFlag(ctx.wsPort, 'sprintpool', false);
-  try { return await runStamina(ctx); } finally { await H.liveFlag(ctx.wsPort, 'sprintpool', null).catch(() => null); }
+  return runStamina(ctx);
 }
 async function runStamina({ browser, wsPort, webPort, rec }) {
   const players = [];
@@ -495,16 +497,19 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
            every 800 ms (this box sideways) reads the worker's echo many frames
            late, so wait on both, by frames (the helper's first run: 100 -> 89 on
            the worker while the phone still read a late full bar) */
-        let s2 = null, c1 = null;
+        /* v2.3.7022: from the pool: the worker's billed sprint time rises, the phone's pool falls, the stamina stays */
+        const m1 = await srvBill(wsPort, me5);
+        let s2 = null, c1 = null, m2 = null;
         for (let k = 0; k < 40; k++) {
           await frames(P, 2);
-          s2 = await srvSt(wsPort, me5); c1 = await RIMV(P);
-          if (s2 != null && s1 != null && s2 < s1 - 1 && c1.st < s1 - 1) break;
+          m2 = await srvBill(wsPort, me5); s2 = await srvSt(wsPort, me5); c1 = await RIMV(P);
+          if (m2 != null && m1 != null && m2 > m1 && c1.pool < 6000 - 300) break;
         }
         /* v2.3.6945 (card OG part 25; the owner: "a strange orangish effect after I use the left joystick remove
            that"): in the controller the turn ring wears no sprint orange (RimGlow not mounted): lit only without it */
-        rec.ok(`5c. ${label}: the full push (the thumb at the reach) sprints (how ${c1.how}, running ${c1.running}), the ring ${c1.pad ? 'not lit in the controller' : 'lit'} (${c1.ring}); the worker bills the sp moves (${s1} -> ${s2}), the phone's bar falls (${c0.st} -> ${c1.st} of ${s1})`,
-          !!on && c1.on && c1.how === 'rim' && c1.running && c1.ring === !c1.pad && s2 != null && s1 != null && s2 < s1 - 1 && c1.st < s1 - 1, { c0, c1, s1, s2 });
+        rec.ok(`5c. ${label}: the full push (the thumb at the reach) sprints (how ${c1.how}, running ${c1.running}), the ring ${c1.pad ? 'not lit in the controller' : 'lit'} (${c1.ring}); the worker bills the sp moves from the pool (sprint ms ${m1} -> ${m2}; stamina ${s1} -> ${s2}), the phone's pool falls (${c0.pool} -> ${c1.pool} ms)`,
+          !!on && c1.on && c1.how === 'rim' && c1.running && c1.ring === !c1.pad && m2 != null && m1 != null && m2 > m1 && c1.pool < 6000 - 300
+            && s2 != null && s1 != null && s2 >= s1 - 0.5, { c0, c1, s1, s2, m1, m2 });
         /* 5d: eased back under 0.8 */
         await thumbTo(P, touch, c, RW, 1.0, 0.7);
         const off = await H.waitFor(P, (S) => !!(S._sprint && S._sprint.on), (v) => !v, { timeout: 20000, label: 'the rim sprint ends' }).catch(() => null);
@@ -515,10 +520,9 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         /* 5e: out, run dry, no restart with the thumb out; back in and out: again */
         await thumbTo(P, touch, c, RW, 0.7, 1.0);
         const on2 = await H.waitFor(P, (S) => !!(S._sprint && S._sprint.on), (v) => v, { timeout: 20000, label: 'the rim sprint again' }).catch(() => null);
-        await H.devOp(wsPort, 'vitals', me5, { stamina: 2 });
-        const dry = await H.waitFor(P, (S) => (S._sprint ? S._sprint.why : null), (v) => v === 'empty', { timeout: 120000, label: 'run dry (the worker\'s bar reaches a slow page late)' }).catch(() => null);
-        await H.devOp(wsPort, 'vitals', me5, { heal: true });
-        await H.waitFor(P, (S) => (S.rpg ? S.rpg.stamina : 0), (v) => v >= 50, { timeout: 120000, label: 'the bar mended on the phone' }).catch(() => null);
+        /* v2.3.7022: the pool runs dry (about 6 s held), then mends past its quarter on its own */
+        const dry = await H.waitFor(P, (S) => (S._sprint ? S._sprint.why : null), (v) => v === 'empty', { timeout: 120000, label: 'run dry (the pool)' }).catch(() => null);
+        await H.waitFor(P, (S) => S._poolPhase || 'ready', (v) => v !== 'spent', { timeout: 60000, label: 'the pool mended on the phone' }).catch(() => null);
         let restarted = false;
         let was = 1.0;
         for (const sh of [1.1, 0.85, 1.05, 0.9]) {
@@ -532,8 +536,8 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         await frames(P, 2);
         await thumbTo(P, touch, c, RW, 0.5, 1.0);
         const back = await H.waitFor(P, (S) => !!(S._sprint && S._sprint.on && S._sprint.how === 'rim'), (v) => v, { timeout: 20000, label: 'the rim sprint after coming back' }).catch(() => null);
-        rec.ok(`5e. ${label}: out again it sprints (${!!on2}); at 0 stamina it ends (${dry}); with the thumb still out and the bar mended (${e1.st}) it does not start again (${restarted}); back inside, then out: it starts (${!!back})`,
-          !!on2 && dry === 'empty' && !restarted && !e1.on && e1.st >= 5 && !!back, { e1, restarted });
+        rec.ok(`5e. ${label}: out again it sprints (${!!on2}); at 0 stamina it ends (${dry}); with the thumb still out and the pool mended (${e1.pool} ms, ${e1.poolPh}) it does not start again (${restarted}); back inside, then out: it starts (${!!back})`,
+          !!on2 && dry === 'empty' && !restarted && !e1.on && e1.poolPh !== 'spent' && !!back, { e1, restarted });
         /* 5f: lifted */
         await touch('touchEnd', [{ x: c.x - RW, y: c.y, id: 5 }]);
         const lift = await H.waitFor(P, (S) => ({ on: !!(S._sprint && S._sprint.on), why: S._sprint && S._sprint.why, phase: S._stickPhase || 'rest' }), (v) => !v.on, { timeout: 20000, label: 'lifted' }).catch(() => null);
