@@ -116,9 +116,28 @@ const { WHEEL_TOWNSFOLK } = await import('../../src/data/wheelBuildingDoors.js')
      blacksmith's pickaxe ("chef blaze should cook, not hammer like an anvil");
      v2.3.5462: each at his own trade now, in the player's skill figures, and
      Gavel Greg holds up a lot (a gavel's bang is new art: the owner's list) */
-  check('2g the owner\'s jobs: the blacksmith hammering, fishing by the river, the cook with his pan, the woodworker chopping, the farmer kneeling, hoeing and watering, Gavel Greg\'s lot (the pickup); never the pickaxe but the smith',
-    jobs['Blacksmith Bro'] === 'mine' && jobs['Old Man Reel'] === 'fish'
-      && jobs['Chef Blaze'] === 'cook' && jobs['Woodworker Bro'] === 'chop' && jobs['Farmer Bro'] === 'farmkneel,farmhoe,farmwater' && jobs['Gavel Greg'] === 'pickup', jobs);
+  /* v2.3.6955 (card OG; the owner, 2026-12-02: "Fishing in the ground.
+     Hammering an anvil in thin air"): a pose plays only where what it needs
+     is drawn (game/folkWorkPlaces.js, held to the live world by
+     tools/world/test-world-core.mjs).  The smith's anvil, the cook's fire and
+     the woodworker's stump are drawn only on their porches, BEHIND a figure
+     that faces south: the smith stands at his forge, the cook and the
+     woodworker take the pickup (as v2.3.5460 had them), Old Man Reel casts at
+     the river's bank. */
+  check('2g the jobs: Old Man Reel fishing at the river, the farmer kneeling, hoeing and watering, the cook, the woodworker and Gavel Greg lifting (the pickup), the blacksmith standing at his forge; nobody swings the pickaxe, the pan or the axe (nothing drawn for them to strike)',
+    jobs['Blacksmith Bro'] === '' && jobs['Old Man Reel'] === 'fish'
+      && jobs['Chef Blaze'] === 'pickup' && jobs['Woodworker Bro'] === 'pickup' && jobs['Farmer Bro'] === 'farmkneel,farmhoe,farmwater' && jobs['Gavel Greg'] === 'pickup'
+      && !Object.values(jobs).some((j) => /\b(mine|cook|chop)\b/.test(j)), jobs);
+  /* 2l v2.3.6955: every work pose says what it needs beside him, or is one
+     that needs nothing (folkWorkPlaces.js) -- a new pose cannot come in
+     without saying what must be drawn where its tool lands */
+  const FW = await import('../../src/game/folkWorkPlaces.js');
+  check('2l every work pose names what it needs drawn beside him (the water, the rock, the fire, the stump, the soil), or is one that needs nothing (the pickup)',
+    W.FOLK_WORK_POSES.every((p) => !!FW.FOLK_WORK_NEEDS[p] !== FW.FOLK_WORK_FREE.includes(p))
+      && FW.folkWorkMisfit('fish', 0, 0, { isWater: () => false }) !== null && FW.folkWorkMisfit('fish', 0, 0, { isWater: () => true }) === null
+      && FW.folkWorkMisfit('cook', 0, 0, { objectsNear: () => ['barrel'] }) !== null && FW.folkWorkMisfit('pickup', 0, 0, {}) === null
+      && FW.folkWorkMisfit('nosuch', 0, 0, {}) !== null,
+    W.FOLK_WORK_POSES.filter((p) => !!FW.FOLK_WORK_NEEDS[p] === FW.FOLK_WORK_FREE.includes(p)));
   check('2h a giver whose row walks (a quest given later) is held to the givers\' tether', W.folkStops('Sterling', true).every((s) => Math.hypot(s[0], s[1]) <= W.FOLK_TETHER_PX)
     && W.folkStops('Sterling', false) === W.FOLK_DAYS.Sterling.stops && W.folkStops('Nobody', false) === null && W.folkStops('__proto__', false) === null);
   const body = src('src/rendering/lookSets/body.js');
@@ -282,14 +301,18 @@ const { WHEEL_TOWNSFOLK } = await import('../../src/data/wheelBuildingDoors.js')
   check(`...nor into you (within ${W.FOLK_BUMP_PX} px of your feet he waits)`, sc.x === c0[0] && sc.y === c0[1]);
   /* at a stop: working, facing the street */
   S = mk();
-  const bs = npc('blacksmith_bro', 'Blacksmith Bro', 500, 500);
-  S.npcs.push(bs);
-  const bst = W.FOLK_DAYS['Blacksmith Bro'].stops, bseed = W.folkSeed('Blacksmith Bro');
+  /* (v2.3.6955: Old Man Reel's cast at the river; it was the blacksmith's
+     swing, which nothing drawn now answers: game/folkWorkPlaces.js) */
+  const bst = W.FOLK_DAYS['Old Man Reel'].stops, bseed = W.folkSeed('Old Man Reel');
   let tm = 0;
-  while (W.folkAt(bst, bseed, tm).work !== 'mine') tm += 100;
+  while (W.folkAt(bst, bseed, tm).work !== 'fish') tm += 100;
+  const at = W.folkAt(bst, bseed, tm);
+  const bs = npc('old_man_reel', 'Old Man Reel', 500, 500);
+  bs.x = 500 + at.dx; bs.y = 500 + at.dy;   /* already at his stop */
+  S.npcs.push(bs);
   D.townsfolkFrame(S, tm, ctx());
   D.townsfolkStep(S, bs, 16);
-  check('3i at a stop with a job he works it (the blacksmith\'s hammer), facing the street', bs._folkWork === 'mine' && bs._folkFace === 'south', bs);
+  check('3i at a stop with a job he works it (Old Man Reel\'s cast), facing the street', bs._folkWork === 'fish' && bs._folkFace === 'south', bs);
   const probe = src('src/game/townsfolkDay.js');
   check('3j the probe (window.__btFolkWalk) reads the game\'s own state', /window\.__btFolkWalk = /.test(probe) && /window\._gameState && window\._gameState\.current/.test(probe));
 }
