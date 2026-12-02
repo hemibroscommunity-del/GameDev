@@ -13,7 +13,7 @@
  * numbers.  This box draws in software, where lit stays flat unless asked
  * (TRAPS §225): every shot asks `?lit=1`.
  * Pictures: tools/qa/mp/out/paintedbro-{painted,today}-{day,unlit,night,colours,armour}{,-crop}.png
- * BT_QA_PAINTED_ONLY=painted|today takes one.
+ * BT_QA_PAINTED_ONLY=painted|today takes one; BT_QA_PAINTED_PART=bare|colours|armour one part of it.
  */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
@@ -77,12 +77,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const only = process.env.BT_QA_PAINTED_ONLY || '';
+  const part = process.env.BT_QA_PAINTED_PART || '';
+  const want = (p) => !part || part === p;
   for (const w of WAYS) {
     if (only && only !== w.name) continue;
     /* bare, by day, unlit, by night */
-    let P = await enter(browser, wsPort, webPort, rec, w.name, w.query, BARE);
-    if (!P) continue;
-    try {
+    let P = want('bare') ? await enter(browser, wsPort, webPort, rec, w.name, w.query, BARE) : null;
+    if (P) try {
       const pr = await probe(P);
       console.log('    ' + w.name + ': ' + JSON.stringify(pr));
       if (w.painted) rec.ok(w.name + ': the painted standing sheet swapped in, the body drawn from the numbers', pr.paintedBro && !!(pr.body && pr.body.look), pr);
@@ -95,12 +96,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await hold(P, null);
     } finally { await P.ctx.close().catch(() => {}); }
     /* recoloured */
-    P = await enter(browser, wsPort, webPort, rec, w.name + '-colours', w.query, COLOURS);
+    P = want('colours') ? await enter(browser, wsPort, webPort, rec, w.name + '-colours', w.query, COLOURS) : null;
     if (P) {
       try { await shot(P, OUT, w.name + '-colours'); } finally { await P.ctx.close().catch(() => {}); }
     }
     /* in iron plate and greaves (mp-litlook's kit: worn from the bag) */
-    P = await enter(browser, wsPort, webPort, rec, w.name + '-armour', w.query, BARE);
+    P = want('armour') ? await enter(browser, wsPort, webPort, rec, w.name + '-armour', w.query, BARE) : null;
     if (!P) continue;
     try {
       const myId = await H.readState(P, (S) => S.myId);
