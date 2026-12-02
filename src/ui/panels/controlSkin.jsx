@@ -174,7 +174,7 @@ export const PAD_ART_VER = '2.3.6641';   /* v2.3.6641: part 3's pieces (one shel
    button sheet, public/ui/padart/, cut by tools/art/cut-padart.mjs): the steel set's names and
    sizes, and a `-down` twin a press shows.  `?padart=0` the steel set of 2026-11-26, whole; only
    the set in use is warmed (controlsPreload.js), never both */
-export const PAD_ART2_VER = '2.3.6941';
+export const PAD_ART2_VER = '2.3.6948';   /* v2.3.6948: the tray's plate and its well (card OG part 28): a new name for the phone's cache */
 export function padArtOn() { return !sw('padart'); }
 export function padArtUrl(name) { return padArtOn() ? '/ui/padart/' + name + '.png?v=' + PAD_ART2_VER : '/ui/pad/' + name + '.png?v=' + PAD_ART_VER; }
 export const PAD_ART_URLS = padPictures(padArtOn()).map(padArtUrl);

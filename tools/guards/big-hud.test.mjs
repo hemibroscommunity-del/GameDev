@@ -78,7 +78,7 @@ function behave(M) {
     if (M.hudScale({ worldW: 1200 }).k !== 2) bad.push('2 a wide world: not twice');
     const side = M.hudScale({ worldW: 752, worldL: 46, short: true, worldH: 300 });
     if (!(side.k > 0.92) || side.k > 1.84 + 1e-9) bad.push('2 sideways: k ' + side.k + ' outside .92 to 1.84');
-    const lobe = (B.REF_H - B.LOBE_TOP) * (430 / 920);
+    const lobe = (B.REF_H - B.LOBE_TOP_ART2) * (430 / 920);   /* the plate in use (no ?padart=0 here); v2.3.6948: the owner's tray's lobe stands lower than the steel's, so the steel's line was the wrong room */
     const low = M.hudScale({ worldW: 752, worldL: 46, short: true, worldH: 250 });
     if (B.BASE + B.HUD_H * low.k > 250 - lobe - B.AIR + 0.02 && low.k > 0.92) bad.push('2 sideways: taller than the room over the stick\'s lobe');
     if (M.hudStack(1) !== 56 || M.hudStack(0.92) !== 52) bad.push('2 the stack is not today\'s at today\'s scale (' + M.hudStack(1) + ', ' + M.hudStack(0.92) + ')');

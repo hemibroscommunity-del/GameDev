@@ -14,7 +14,12 @@
  *   8. the page draws it by default, `?questcards=0` today's pages (QuestsPanel's choice);
  *   9. v2.3.6939 (card OG part 19): the deep links: a quest's Codex aim from its own data (its
  *      bag key, else a gathering step; none: no Codex door), and a townsperson's quest (Active,
- *      else Untaken, else Done).
+ *      else Untaken, else Done);
+ *  10. v2.3.6951 (card OG part 31): the one list in place of the tabs (the owner, 2026-12-02: "They
+ *      don't realize which one they're on"): in hand (tracked first), the daily as one entry, on
+ *      offer, handed in; a kind each; it opens on the tracked one, else the first in hand, else
+ *      on offer, else the daily, else done; the choice kept while it is in the list; the page draws
+ *      it by default and `?questwords=0` gives the tabs back.
  * Lives in tools/guards (it reads the page's code: a file in server/test/ deploys the worker, TRAPS §277).
  * Run: node tools/guards/quest-cards.test.mjs
  */
@@ -23,7 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   QUEST_CARD_TABS, cardTabStart, cardTabOf, cardRail, cardPick, speechKey, speechLine, cardSubline, cardActions,
-  questCodexAim, folkQuestPick,
+  questCodexAim, folkQuestPick, questWordList, questWordStart, questWordPick, DAILY_ENTRY,
 } from '../../src/game/questCards.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -112,6 +117,33 @@ check('9e. a townsperson\'s quest: held first, then on offer, then done; none: n
   folkQuestPick(LF, 'Diego', doneNpc) === 'a1' && folkQuestPick(LF, 'Farmer Bro', doneNpc) === 'o2'
   && folkQuestPick(LF, 'Mayor Bro', doneNpc) === 'd1' && folkQuestPick(LF, 'Nobody', doneNpc) === null && folkQuestPick(null, 'Diego') === null);
 check('9f. the card hands the aim to the Codex, and `?cxgrid=0` keeps the plain door', /codexOpenAt\(aim, page\.id\)/.test(cards) && /cxGrid \? !!aim : true/.test(cards));
+
+/* 10. v2.3.6951: the one list */
+const LW = {
+  active: [{ id: 'a1', title: 'One', npc: 'Mayor Bro', ready: false, tracked: false }, { id: 'a2', title: 'Two', npc: 'Diego', ready: true, tracked: true }],
+  available: [{ id: 'o1', title: 'Offer', npc: 'Old Fisher' }],
+  done: [{ id: 'd1', title: 'Done one' }],
+};
+const W = questWordList(LW, counts, true);
+check('10a. the order: in hand (tracked first), the daily once, on offer, handed in',
+  W.map((r) => r.id + ':' + r.kind).join(',') === 'a2:active,a1:active,' + DAILY_ENTRY + ':daily,o1:open,d1:done', W.map((r) => r.id + ':' + r.kind));
+check('10b. each row keeps its rail\'s badge and group (the page\'s hooks)', W[0].badge && W[0].badge.kind === 'ready' && W[3].group === 'available' && W[4].group === 'done' && W[2].group === 'daily');
+check('10c. the daily rewards off: no daily entry', !questWordList(LW, counts, false).some((r) => r.kind === 'daily'));
+check('10d. no journal: the daily alone, or nothing', questWordList(null, null, true).length === 1 && questWordList(null, null, false).length === 0);
+check('10e. it opens on the tracked quest', questWordStart(W) === 'a2');
+const noTrack = questWordList({ ...LW, active: [LW.active[0]] }, counts, true);
+check('10f. else the first in hand', questWordStart(noTrack) === 'a1');
+check('10g. else the first on offer, else the daily, else the first done, else none',
+  questWordStart(questWordList({ active: [], available: LW.available, done: LW.done }, null, true)) === 'o1'
+  && questWordStart(questWordList({ active: [], available: [], done: LW.done }, null, true)) === DAILY_ENTRY
+  && questWordStart(questWordList({ active: [], available: [], done: LW.done }, null, false)) === 'd1'
+  && questWordStart([]) === null);
+check('10h. the choice stays while it is in the list (a quest handed in stays chosen, now Done)',
+  questWordPick(W, 'd1') === 'd1' && questWordPick(W, 'zz') === 'a2' && questWordPick(W, null) === 'a2' && questWordPick([], 'a1') === null);
+check('10i. no quest id is the daily\'s', !W.filter((r) => r.kind !== 'daily').some((r) => r.id === DAILY_ENTRY) && DAILY_ENTRY.charAt(0) === ':');
+check('10j. the page draws the list by default, `?questwords=0` the tabs; each entry wears its kind and word',
+  /QUEST_WORDS = \(function \(\) \{ try \{ return !sw\('questwords'\)/.test(cards) && cards.includes('data-quest-kind={r.kind}')
+  && cards.includes('data-quest-word={r.kind}') && cards.includes('data-quest-card-kind={item.kind}') && /const tabs = list \? null :/.test(cards));
 
 console.log(failed ? `\n${failed} FAILED` : '\nall green');
 process.exit(failed ? 1 : 0);
