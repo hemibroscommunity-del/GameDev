@@ -1083,7 +1083,7 @@
     {"path":"public/sprites/look/jog-south.png","bytes":41360,"sha256":"c17def9e616ef2e73cd9133a5342f4374f0f909fb741120b9e7c408d0a11a3de","family":"look-body","kind":"data"},
     {"path":"public/sprites/look/jog-southwest.png","bytes":197770,"sha256":"818e724ae10e85cf15b4c4fed76de7e6765e7a13b27aa4adeeac69f11e12a248","family":"look-body","kind":"data"},
     {"path":"public/sprites/look/mine-south.png","bytes":132327,"sha256":"b3eff6d674511adc7e615224302a15d7f204c358343e554d1e2e58632c587919","family":"look-body","kind":"data"},
-    {"path":"public/sprites/look/paintedbody/roles.json","bytes":1690,"sha256":"1ad69b3cb0cefc0c4619c77550964d37005ea736eef1596b3dfec94b0e18a9a9","family":"look-manifests","kind":"data"},
+    {"path":"public/sprites/look/paintedbody/roles.json","bytes":1690,"sha256":"57f1492add8555ba4dd53e3ce65e8160b71c0f472aae79c594db76008090e1d5","family":"look-manifests","kind":"data"},
     {"path":"public/sprites/look/paintedbody/stand-south.png","bytes":8116,"sha256":"04c2039f01bfa3599de616d2050692919557e8fba1b131f8c2874852d0246a1e","family":"look-paintedbody","kind":"data"},
     {"path":"public/sprites/look/pickup-south.png","bytes":44845,"sha256":"680849d94d23e13ca5ad9f6d9ee98af7fcaf112231b6097f219b869dc2e043ec","family":"look-body","kind":"data"},
     {"path":"public/sprites/look/roles.json","bytes":29742,"sha256":"11d8d8c4b460643c1486b2c49571bd9b4b09995d92e9a98b5eba4b38847aa487","family":"look-manifests","kind":"data"},
