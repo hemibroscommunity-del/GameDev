@@ -4659,11 +4659,12 @@ console.log('the Wheel five times longer (v2.3.3315)');
   {
     const safeOak = (o, sh) => { let k = 0; for (let i = 0; i < o.n; i++) if (o.kinds[o.kind[i]] === 'oak' && Math.hypot(o.x[i] - sh - C1, o.y[i] - sh - C1) < b5.safeR) k++; return k; };
     const L5 = live.WHEEL_NODES.commons, L1 = short.WHEEL_NODES.commons;
-    /* the old oaks' pines: the tail after the commons' own picks (each Wheel picks its own six) */
-    const tailOf = (L, sh) => { const out = []; for (let k = L.length - 1; k >= 0 && L[k][0] === 't' && L[k][3] === 1; k--) out.unshift(`${L[k][1] - sh}|${L[k][2] - sh}`); return out; };
+    /* the old oaks' pines: the tail after the commons' own picks (each Wheel picks its own six);
+       within 1,800 px of the square, where the two Wheels' ground is the same (above), the same places */
+    const tailOf = (L, sh) => { const out = []; for (let k = L.length - 1; k >= 0 && L[k][0] === 't' && L[k][3] === 1; k--) if (Math.hypot(L[k][1] - sh - C1, L[k][2] - sh - C1) < 1800) out.unshift(`${L[k][1] - sh}|${L[k][2] - sh}`); return out; };
     const p5 = tailOf(L5, DG), p1 = tailOf(L1, 0);
-    ok(`no oak drawn on either Wheel's safe ground (long ${safeOak(ob, DG)}, short ${safeOak(oa, 0)}), and the long Wheel's ${p5.length} pines where the oaks stood are the short one's, in the same order`,
-      safeOak(ob, DG) === 0 && safeOak(oa, 0) === 0 && p5.length >= 30 && p5.join() === p1.join(), { long: p5.length, short: p1.length });
+    ok(`no oak drawn on either Wheel's safe ground (long ${safeOak(ob, DG)}, short ${safeOak(oa, 0)}), and the ${p5.length} pines where the oaks stood within 1,800 px of the square are the same on both`,
+      safeOak(ob, DG) === 0 && safeOak(oa, 0) === 0 && p5.length >= 8 && p5.join() === p1.join(), { long: p5.length, short: p1.length });
   }
   /* 5. both spawn tables are their plans' (the long one the live one) */
   const b5 = bakeWheelSpawnsFor(PLAN5, WHEEL_LONG);
