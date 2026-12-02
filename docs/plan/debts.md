@@ -1247,3 +1247,84 @@ Read at main 9792d913 and 83f01180 (#2468 landed during the sitting).
   `Menus3Settings.jsx`:179); `.m3-tile` scoped to the Bag. Minor: while the
   world map is open in the Wheel under `?menus3` the bar has no Log out
   and the gear is not drawn (`WorldMapOverlay.jsx`:245 `rect && !open`).
+
+## The PRs of sitting 79 (FRM's dig mask, SPR's pool) and the fast lane read (v2.3.6884)
+
+Read at main a232a979, b8aad154 and 2e5eae4e (#2494 and #2495 landed
+during the sitting). Both PRs listed, no hold; every plant below is a NEW
+hole (not the card's dodge as written), so the card's next job.
+
+- FRM (#2492, the dig mask, ed3aecb7): clean; both masks decoded apart from
+  the bake (136 and 154 plots, every one on commons or town ground, no
+  blocked cell, inside the safe edge, doors >= 234 px, townsfolk >= 206,
+  walk legs >= 41); the re-bake adds only `WHEEL_DIG` to each spawns file;
+  `--check` fails a stale bake. Next jobs: (1) the bake sizes objects from
+  the CATALOG (`bake-wheel-spawns.mjs`:1106), the game's walk footprints
+  from the MANIFEST (`placing.js`:1230), some bigger: live plot 1142 is
+  13.7 px from a hitch, four live and five short plots 21.9-23.4 px from an
+  oak, stone or stump (the 24 px rule); `test-world-core.mjs`:1947 shares
+  the blind spot; mend before `farm.js` reads the mask. (2) The bit order
+  (`1 << (c & 7)`) is checked only by the bake's own `digBit` (:1181): both
+  writer and reader flipped stay green in wheel-bakes, mirror-audit and
+  test-world-core; PR 2's readers (`farm.js`, the page) need a decoder
+  written apart from the bake.
+- SPR (#2493, the pool, 15cc0524): clean (no sprint past an empty pool:
+  forged `sp`, 500 moves a ms, the 25% gate, STEP_MAX_MS; `sprintpool:
+  false` today's billing on v1 and v2; old phone and old worker sprint;
+  `sprint_pool` one an empty). Next jobs: (1) `sprint-pool-page.test` §5
+  sees only `_poolPhase` writes: a page boolean `S._poolSpent = true` stays
+  green (the card, line 80, names §5 for it; the server form is red in §9);
+  (2) a computed key `ps['_pool'+'Phase'] =` in `_poolDrain` passes §9 and
+  the phase table; (3) §8 calls `_poolWire` directly, never a real
+  kept-body join (the v1 join's field unchecked); (4) `sprintpool.js`'s
+  header says the worker's player_state corrects an OLD phone's stamina
+  bar: on v2 it is a delta and stamina never moves, so an old tab's
+  predicted drain sticks until a reconnect (a comment's mend). The owner's
+  question: a rejoin or a second tab is a FULL pool (stamina comes back
+  from the record, `join.js`:1229): reconnecting refills in about a second.
+- SPR (#2495, the 'Sprint' row; on main): no bug. After #2493 the Button
+  mode's faded look and "Not enough energy!" (`SprintButton.jsx`:86-100,
+  `sprintTiredSay`) still read stamina, not the pool (card SPR PR 3, 7022,
+  moves it). `bt_sprint` is a page key (no registry row needed). The
+  builder's memory-budget red (sound 20.0 on 19.9, arrival) has nothing in
+  the diff: main's flake.
+- OG (#2494, the Block button's flash; on main): no bug (the flash claims
+  no parry; PARRY_WINDOW_MS pinned by `block-cue.test` 1a, read as text).
+  `mp-blockflash.mjs`:197-203 passes 2b as 'sampled' when no raise lands
+  inside 100 ms: nothing automated sees the worker grant a parry (the
+  owner's phone); `blockFlash.js`:36-38 tells a ball from a wind-up by a
+  50 ms guess (cosmetic).
+- OG (#2474, ELO; on main): no bug; it left `mp-ranksstyle.mjs`:188 red
+  (expects 'Power', the heading now 'ELO', `say/leaderboard.js`:91): the
+  TEST's mend, 'Power' -> 'ELO' in that line's first branch (its header
+  :9-10 and :201 say Power too).
+- OG (#2473, the one Bro tab's mends; on main): sitting 78's two owed bugs
+  CURED (`QuestCoach.jsx`:98, :785, :1092 aim at `broNav()`; Points' ✕
+  reads one `pointsBack`, `OneBroCard.jsx`:79-91, dropped by
+  `HeroExpanded.jsx`:324).
+- OG (#2481, Ranks v9.8; on main): no bug. `RanksDrum.jsx`:219 a listbox
+  with no keys (a computer has the wheel and clicks); its `touchAction:
+  'none'` stops a sideways pan starting on the drum; the directory's text
+  10-12 px under the 13 px floor (~455-460).
+- OG (#2480, Quests to Codex; on main): no bug; a Codex tap stays queued
+  (`codexGrid.js` pendingAt) if CodexGrid never mounts (the ui2 frame).
+- OG (#2491, the pad's held faces; on main): no bug; 5c (`mp-twobuttons`)
+  checks the same (ring lit only without the controller); in the
+  controller only the absence is checked. `padHeld.js`: Jump's face comes
+  up on the next poll after `JUMP_REST_MS`.
+- OG (#2470, 2x on a phone; on main): no bug (`?res=1.5`, `?phoneres=0`);
+  mp-landscape-view edited for the 2x canvas and not run; the canvas's own
+  buffer (+2.3 MB on an iPhone, the PR's estimate) is outside mp-membudget.
+- LIT (#2486, #2489, lit 2D; on main): no bug (the shape under the
+  picture's rows, read on the worker, freed with it; `?lit=0`; a failed
+  program falls back flat). The buffers line holds 0.2 MB of room (26.3 of
+  26.5): the next monster family meets it. Unconfirmed: the bilinear read
+  at a lit page's bottom edge (`paletteTex.js`) staying off the shape rows.
+  Lit remains and the fireball baked but never asked for (draw flat).
+- Read clean, nothing owed: #2468, #2469, #2472 (no top bar: Log out and
+  Settings by More and Account in a dungeon and on the farm), #2475, #2476,
+  #2477, #2478, #2479, #2482, #2483, #2484 (a tool page), #2485, #2487,
+  #2488 (docs and a read-only simulator; the blocks OG, LIT, PTS, FRM do
+  not overlap), #2490. Fast-lane condition 1 held for all 25.
+- The reading was a SAMPLE of each card's dodges (sitting 79's lanes, one
+  a card), not all.
