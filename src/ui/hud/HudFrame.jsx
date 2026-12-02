@@ -42,6 +42,7 @@ import React, { useEffect, useMemo } from 'react';
 import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, frameScale, slotFillPx } from '@/game/topBar.js';
 import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
 import { hudShortLive, barNumText, headBox } from '@/game/topBar.js';   /* v2.3.6946 */
+import { headSizeLive, headShare } from '@/game/topBar.js';   /* v2.3.6957: the portrait 15% smaller (card OG part 36) */
 import { wheelMiniBox } from '@/ui/wheelMiniSize.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
@@ -121,7 +122,10 @@ const Bars = React.memo(function Bars({ g, fills, nums }) {
   const P = g.plate;
   return (
     <>
-      <span className="bt-hudframe__plate" data-hudframe-plate="1" style={{ left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px' }}>
+      <span className="bt-hudframe__plate" data-hudframe-plate="1" style={P.clip
+        /* v2.3.6957: under a smaller face the plate's tucked end is bare: rounded off as the face's corner */
+        ? { left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px', clipPath: P.clip, WebkitClipPath: P.clip }
+        : { left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px' }}>
         <span className="bt-hudframe__floor" style={{ top: P.floor.t + 'px', right: P.floor.r + 'px', bottom: P.floor.b + 'px', borderRadius: '0 ' + P.floor.rad + 'px ' + P.floor.rad + 'px 0' }} />
         <span className="bt-hudframe__steel"
           style={{ borderWidth: P.edge + 'px ' + P.edge + 'px ' + P.edge + 'px 0', borderImageSource: 'url(' + HUD_FACE_URL + ')', borderImageSlice: String(HUD_FACE.SLICE) }} />
@@ -158,7 +162,9 @@ export default function HudFrame({ live, rpg, hud }) {
   const out = barsOutLive();   /* v2.3.6934: the bars to the right (`?barsout=0` in the frame) */
   const sc = scaleNow(out);
   const shortOn = hudShortLive();   /* v2.3.6946: half as long, the face on top (`?hudshort=0` v2.3.6934's) */
-  const g0 = out ? barsGroup({ k: sc.k, avail: sc.avail, short: shortOn }) : null;
+  /* v2.3.6957 (card OG part 36; the owner, 2026-12-02: "Shrink the portrait of character in HUD by about 15%"):
+     the face's frame and the head at 0.85, the bars as they were (`?headsize=0` today's) */
+  const g0 = out ? barsGroup({ k: sc.k, avail: sc.avail, short: shortOn, head: headShare(headSizeLive()) }) : null;
   const g = g0 ? { ...g0, short: shortOn } : null;
   const k = g ? g.k : sc.k;
   const stackPx = g ? groupStack(g) : frameStack(k);
@@ -193,11 +199,12 @@ export default function HudFrame({ live, rpg, hud }) {
   });
   const fkey = fills.map((f) => f.w).join(',');
   const W = g ? HUD_FACE.WINDOW : F.WINDOW;
-  const head = shortOn ? headBox(k, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
+  const fk = g ? g.fk : k;   /* v2.3.6957: the face's own scale (its share of the group's) */
+  const head = shortOn ? headBox(fk, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
-  const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0].join(',') : '';
+  const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0, g.plate.x, g.plate.clip].join(',') : '';   /* v2.3.6957: + the plate's tuck and its round end */
   publish({ k, big: sc.big, out, flush, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
-    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null,
+    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null, fk, faceW: g ? g.faceW : null, faceH: g ? g.faceH : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
   const openBro = (e) => {
@@ -230,7 +237,7 @@ export default function HudFrame({ live, rpg, hud }) {
       {/* v2.3.6934: the plate first, so its left end lies under the face and the frame */}
       {g ? <Bars g={g} gkey={gkey} fills={fills} fkey={fkey} nkey={nkey} nums={!!vit} /> : null}
       <span className="bt-hudframe__window" data-hudframe-face="1"
-        style={{ left: px(W.x, k), top: px(W.y, k), width: px(W.w, k), height: px(W.h, k), borderRadius: px(W.r, k) }}>
+        style={{ left: px(W.x, fk), top: px(W.y, fk), width: px(W.w, fk), height: px(W.h, fk), borderRadius: px(W.r, fk) }}>
         {head ? null : <img src={portraitSrc(live)} alt="" draggable={false} />}
       </span>
       {g ? null : <Fills fills={fills} fkey={fkey} k={k} />}
