@@ -23,8 +23,11 @@ import { blobToCanvas, keyOut, trim, mk } from '../style/process.js';
 const $ = (id) => document.getElementById(id);
 
 /* The bro's height crown to boots, in CSS px, on a 390 x 844 phone in play in
-   BroTown (measured: docs/plan/census/ART-proof.md).  PIXEL.personGamePx is
-   the same figure in game px. */
+   BroTown: the game's own measurements say 53 to 67 (src/game/worldViewport.js:
+   FIGURE_SCALE_FLOOR's table, and VIEW_OUT's "64 CSS px ... with the
+   dashboard folded"), so the middle.  Not measured live: this box's phone
+   runs did not join on 2026-12-02 (docs/plan/census/ART-proof.md).
+   PIXEL.personGamePx is the same figure in game px. */
 const PLAY_CSS = 60;
 /* today's texture: the 256 px frame held at half size */
 const TODAY_DS = 2;
@@ -170,7 +173,7 @@ function drawScene() {
     drawSharp(g, tex, Math.round(cx - dw / 2), feet - figH, dw, figH);
   });
   S.scene = cv;
-  $('sizeNote').textContent = `He is drawn ${PLAY_CSS} points tall here, his size on an iPhone in play in BroTown, in your screen's own pixels (${dpr} to a point).`;
+  $('sizeNote').textContent = `He is drawn ${PLAY_CSS} points tall here: in play in BroTown an iPhone shows him about 53 to 67 points tall, depending on the menus. Drawn in your screen's own pixels (${dpr} to a point).`;
   drawZooms();
 }
 
@@ -256,9 +259,8 @@ function promptD() {
 const CARDS = {
   A: {
     title: 'Today',
-    what: 'The game\'s own standing picture of him, drawn the way the game draws it: held at half size to save memory, then crisped by the game\'s "sharp pixels" filter. This page draws him itself; the picture below it is a real screenshot from a phone in BroTown, to check the two match.',
+    what: 'The game\'s own standing picture of him, drawn the way the game draws it: held at half size to save memory, then crisped by the game\'s "sharp pixels" filter. In play he also wears his gear, his shirt and his skin colour; here he is bare, like the others.',
     cost: 'Costs nothing: it is what you have.',
-    real: './today-phone.png',
   },
   B1: {
     title: 'Tidied by a tool',
@@ -314,13 +316,6 @@ function buildCards() {
     const h = el('h2');
     h.append(el('span', 'tag', w.id), document.createTextNode(info.title));
     card.append(h, el('p', null, info.what), el('p', 'cost', info.cost));
-    if (info.real) {
-      const im = el('img', 'real');
-      im.alt = 'A real screenshot of the bro in BroTown on a phone, made bigger';
-      im.onerror = () => im.remove();
-      im.src = info.real;
-      card.append(im);
-    }
     if (w.pick) card.append(...pickParts(w));
     host.append(card);
   });

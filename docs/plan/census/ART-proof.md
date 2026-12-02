@@ -14,7 +14,7 @@ The owner, about 19:33 UTC 2026-12-02: *"I wanted the players to look like high 
 
 Nothing enters the game: no sprite, loader, rule (bible.js) or ground changed. The page imports bible.js's words (HD_STYLE, KEY_MATCH, PIXEL, objectBackground) and process.js's key (keyOut, trim). A chosen picture is keyed out and kept in that browser's IndexedDB (`bt-bro-proof`), never uploaded. The prompts attach ONLY the style key (WORLD-BIBLE §6 rule 10, v2.3.2939): the bro is described in words.
 
-**Sizes.** His play height (PLAY_CSS in app.js) is the bro measured in play, crown to boots, on a 390 x 844 phone. The redrawn ones are held either at the world's art law (2 picture px a game px: 212 px tall, about 5x the texels of today's 94) or at today's 94 px (the same memory).
+**Sizes.** His play height (PLAY_CSS in app.js) is 60 CSS px, the middle of the game's own measurements on a 390 x 844 phone (53 to 67: `src/game/worldViewport.js`, FIGURE_SCALE_FLOOR's table and VIEW_OUT's note). It was NOT measured live: on 2026-12-02 this box's phone runs did not join the local worker (a temporary scenario timed out in `enterWorld`, and `questline` failed 67 checks from its first step, though `wrangler dev` answered a WebSocket by hand), so (A) is the sprite drawn the game's way by the page, not a phone screenshot. The redrawn ones are held either at the world's art law (2 picture px a game px: 212 px tall, about 5x the texels of today's 94) or at today's 94 px (the same memory).
 
 **Memory, in the page's words:** B costs the same as today; C and D at today's size cost the same, at the world's sharpness about five times the memory for his pictures, with the game at about 208 of its 216 MB.
 
