@@ -37,7 +37,7 @@ the split.)
 | **Special** | special damage | when specials do the killing: packs and dungeons (the sword's spin hits every monster in the ring) | **a mana bar of 6 blocks** (a pairing: Magic levels and Max Mana points) | 4/5 |
 | **Elemental** | the burn (and root, thorn, collisions) | against a defender: Dodge and Defense do not touch it, only Resist does. The staff's duel pick | **a gem in the weapon** (any). With no gem it still burns (the smoulder, new) | 4/5 (the smoulder) |
 | **Speed** | attacks come sooner | fighting above your level: it never fades with the level gap, as Power, Luck, Special and Elemental do | **a storm gem** in that weapon | 4/5 |
-| **Range** | longer reach (swing, arrow, bolt) | a bow or staff keeping a sword off in a duel; a sword's ring catching more of a pack | **a wind gem** in that weapon | 4/5 |
+| **Range** | longer reach (swing, arrow, bolt); with the bow's and staff's short default (d 7), it buys their reach back | a bow or staff keeping a sword off in a duel; a sword's ring catching more of a pack | **a wind gem** in that weapon | 4/5 |
 | **Max HP** | +40 to the bar | the stat that never fades: above your level, against base and elemental hits alike; and the rest after a fight is a share of the bar | **a meal eaten** (its buff running) | 4/5 |
 | **Defense** | a cut on every base hit | standing and taking it: ordinary swings, a fighter with a shield | **chest armour** | 4/5 of the hits it saves |
 | **Dodge** | a base hit misses outright, and nothing rides it (no burn, poison, daze) | monsters whose hits carry a status; the free-handed fighter; duels | **no shield** (a free off hand) | 4/5 |
@@ -87,8 +87,9 @@ line each for the build):
 | 4 | Luck's crit size heads for x3.5 (1.5 + 2.0 on the curve) | **x3.0** (1.5 + 1.5) | Luck paid twice per point (chance AND size) and beat Power on every weapon at every count; now Power leads on the bow, Luck on the staff |
 | 5 | the mana bar gets a block every 20 invested (Magic levels + Max Mana points) | **Max Mana points count double** (a block every 10); Magic levels as today | a bigger bar costs a bigger block, so Max Mana bought ONLY blocks: 19 of 20 points did nothing |
 | 6 | stamina refills a flat 7 a tick | **7% of the bar a tick** (7 for a new character, as today) | today a bigger bar refilled at the same 7 and made every roll cost more: Stamina points made rolling worse |
+| 7 | the bow's arrow and the staff's bolt reach **675 px**; Range adds up to +55% | **300 px**; for the bow's and staff's lanes Range adds up to **+150%** (the sword's stays +55%) | the owner, about 06:33 UTC 12-02 (*"thinking of"*, not a go): *"limiting the range of the bow and staff default range by quite a lot ... considering players can add points to range"*. Today 675 px is past an upright phone's side edge, so a shot already stops at the screen and Range points do nothing for a bow or staff (the run: Range never the best pick). See (h) 3 |
 
-Unchanged: every curve's top and speed (but Luck's size), the edge, the
+Unchanged: every curve's top and speed (but Luck's size and the ranged lanes' Range), the edge, the
 combined floor, armour, the monsters, the costs of specials and rolls (one
 block), the free points reset.
 
@@ -99,7 +100,7 @@ the worker's own tables from `server/src` (the curve and edge, every stat's
 top and speed, monster health and hits with the one formula's stamp, the
 forge's tiers, weapon bases, hardening, the special multipliers, max HP, the
 dungeon's waves and boss) and holds its model of a hit to the worker's own
-roll: a real GameRoom rolls 6,000 hits and blows, and the model must land
+roll: a real GameRoom rolls 20,000 hits and blows, and the model must land
 within 3% or it fails (part 0). The fight is a MODEL (assumptions below).
 
 It plays 16 builds (all damage, all defence, balanced, even, and one leaning
@@ -117,48 +118,60 @@ without its partner sits 15 to 30% under its completed self.
 The run (short):
 
 ```
-0. CALIBRATION -- the model against the worker's own roll and sink (6,000 each)
-   sword L10 plain hit        worker    101.9  model    102.6  0.7 %
-   bow L25 plain hit          worker    290.7  model    288.9  0.6 %
-   staff L40 plain hit        worker    861.3  model    864.4  0.4 %
-   brute L25 blow on a tank   worker     30.2  model     30.8  2.0 %
+0. CALIBRATION -- the model against the worker's own roll and sink (20,000 each)
+   sword L10 plain hit        worker    102.6  model    102.6  0.0 %
+   bow L25 plain hit          worker    287.4  model    288.9  0.5 %
+   staff L40 plain hit        worker    864.0  model    864.4  0.0 %
+   brute L25 blow on a tank   worker     30.7  model     30.6  0.2 %
    max HP L25                 worker   1450.0  model   1450.0  0.0 %
 
-2. EVERY STAT'S BEST NEXT POINT
+2. EVERY STAT'S BEST NEXT POINT -- where 3 more points in it beat 3 in any other stat by the widest margin
    stat        | weapon level build (kit)        | situation      | its gain | ahead by | cases it wins
    Power       | bow 10 lean-special (full)      | pack-stone-up2 |    6.1 % |    1.1 % | 2
    Luck        | staff 10 lean-move (full)       | grind-stone    |    2.3 % |    0.6 % | 3
-   Special     | bow 40 def (typical)            | pack-flame-up2 |   27.9 % |   22.3 % | 443
-   Elemental   | staff 25 def (typical)          | duel-staff     |   27.4 % |   14.3 % | 49
+   Special     | bow 40 def (full)               | pack-flame-up2 |   25.5 % |   16.5 % | 423
+   Elemental   | staff 25 def (typical)          | duel-staff     |   27.4 % |   14.3 % | 55
    Speed       | sword 25 lean-move (typical)    | brute-up5      |    1.1 % |    0.8 % | 11
-   Range       | bow 40 lean-move (typical)      | duel-sword     |   15.2 % |    9.4 % | 13
-   Max HP      | bow 10 bal (full)               | duel-burner    |   14.3 % |    3.5 % | 81
-   Defense     | sword 10 even (typical)         | duel-staff     |   27.7 % |    3.4 % | 240
-   Dodge       | bow 40 dmg (typical)            | duel-staff     |   43.8 % |   31.5 % | 355
-   Resist      | staff 25 lean-def (typical)     | duel-burner    |    8.1 % |    2.2 % | 20
+   Range       | bow 40 lean-move (typical)      | duel-sword     |   25.5 % |   19.7 % | 137
+   Max HP      | sword 10 bal (full)             | duel-burner    |   14.3 % |    4.0 % | 94
+   Defense     | sword 10 even (typical)         | duel-staff     |   27.7 % |    3.4 % | 274
+   Dodge       | sword 40 dmg (typical)          | duel-staff     |   43.8 % |   31.5 % | 405
+   Resist      | staff 25 lean-def (typical)     | duel-burner    |    8.1 % |    2.2 % | 22
    Stamina     | staff 40 bal (typical)          | duel-burner    |    4.1 % |    0.5 % | 2
-   Max Mana    | bow 40 lean-special (typical)   | dungeon-flame  |    8.4 % |    5.5 % | 20
-   Move Speed  | bow 40 lean-range (full)        | duel-sword     |   35.5 % |   29.1 % | 1797
-   (3036 cases have a real winner)
+   Max Mana    | bow 40 lean-special (typical)   | pack-stone-up2 |    8.4 % |    5.1 % | 20
+   Move Speed  | staff 40 lean-range (typical)   | duel-sword     |   17.0 % |   11.3 % | 1569
+   (3017 cases have a real winner: 16 builds x 2 kits x 12 situations x 3 weapons x 3 levels)
 
 3. NO BUILD BEST EVERYWHERE: none, at every weapon and level
 
 4. THE PARTNER (each stat's own effect from its points, without its partner / with it)
    all 13 at 0.80 (pass: 0.70 to 0.85)
 
-5. TODAY (3 + 3 points, no partners, Elemental flat and gem-bound, ladders of 20)
-   never the best next point anywhere: Power, Elemental, Defense, Resist, Stamina, Max Mana
+6. THE BOW'S AND THE STAFF'S DEFAULT RANGE -- today's 675 px (Range to +55 %) against the design's 300 px (Range to +150 %)
+   (a balanced build with no Range points, full kit; a shot stops at the screen, about 500 px; at-level skeletons die before they reach you either way)
+   weapon level | reach px today -> design | duel vs a balanced sword today -> design | skeletons an hour today -> design
+   bow    10  |    675 ->  300      |   0.79 ->  0.39                        |  1523 ->  1523
+   staff  10  |    675 ->  300      |   0.31 -> -0.08                        |  1352 ->  1352
+   bow    25  |    675 ->  300      |   0.73 ->  0.34                        |  1523 ->  1523
+   staff  25  |    675 ->  300      |   0.33 -> -0.06                        |  1363 ->  1363
+   bow    40  |    675 ->  300      |   0.71 ->  0.33                        |  1431 ->  1431
+   staff  40  |    675 ->  300      |   0.31 -> -0.07                        |  1278 ->  1278
+   Range points -> reach (design): 0: 300, 5: 450, 10: 525, 20: 600, 40: 660, 82 (a level-40 build leaning 35 % on it): 701
+   cases Range wins: today 0, design 137
+
+5. TODAY (3 + 3 points, no partners, Elemental flat and gem-bound, ladders of 20, ranged 675 px)
+   never the best next point anywhere: Power, Elemental, Range, Defense, Resist, Stamina, Max Mana
 
 PASS
 ```
 
 | Archetype, full kit | At-level brute: seconds to kill | Its blows you survive | Duel vs a balanced sword / bow / staff (> 0 wins) |
 |---|---|---|---|
-| sword 25, all damage | 0.5 | 26 | -1.28 / -1.99 / -1.97 |
-| sword 25, all defence | 0.7 | 129 | -0.41 / -1.17 / -0.74 |
-| sword 25, balanced | 0.5 | 94 | 0.00 / -0.73 / -0.33 |
-| bow 25, balanced | 0.6 | 94 | 0.73 / 0.00 / 0.40 |
-| staff 25, balanced | 0.9 | 94 | 0.33 / -0.40 / 0.00 |
+| sword 25, all damage | 0.5 | 26 | -1.28 / -1.61 / -1.59 |
+| sword 25, all defence | 0.7 | 129 | -0.41 / -0.76 / -0.32 |
+| sword 25, balanced | 0.5 | 94 | 0.00 / -0.34 / 0.06 |
+| bow 25, balanced | 0.6 | 94 | 0.34 / 0.00 / 0.40 |
+| staff 25, balanced | 0.9 | 94 | -0.06 / -0.40 / 0.00 |
 
 (`node tools/balance/points-sim.mjs` prints all 27 rows; `--why <weapon>
 <level> <build>` prints every stat's next 3 points in every situation;
@@ -169,8 +182,9 @@ PASS
 
 - **At-level monsters die in about a second at full points.** A fully spent
   character kills an at-level brute in 0.5 to 2 s, so the grind is mostly
-  WALKING: Move Speed is the grind's best pick (1,797 of 3,036 cases). It is
-  not best in a duel against a sword, a dungeon or a fight up. See (h) 3.
+  WALKING: Move Speed is the grind's best pick (1,569 of 3,017 cases). It is
+  not best in a dungeon or a fight up. Recommended: leave it (the other way:
+  lower its top from +35% to +25%).
 - **In a duel the defences lead until the floor.** Defense and Dodge together
   stop at 10% (the combined floor); after that, Elemental (which only Resist
   stops), Max HP and damage come back. A loop: Defense and Dodge beat damage,
@@ -181,21 +195,25 @@ PASS
   narrow but real (Power: the bow in a pack above its level; Luck: the early
   staff; Stamina: the shield against a burner). Every archetype already holds
   plenty of Power, which is why its NEXT point is rarely the best.
-- **The bow is the strongest duellist** with these numbers (+0.73 against a
-  balanced sword at 25): its fast draw lands the most specials (the perfect
-  draw's mana). Not this card's question; noted for the owner's balance list.
+- **The bow is the strongest duellist at today's 675 px** (+0.73 against a
+  balanced sword at 25): out of the sword's reach most of the time, and its
+  fast draw lands the most specials. **At 300 px it is +0.34**, and a staff
+  goes from +0.33 to -0.06 (section 6 of the run): the short default is the
+  duel's biggest single lever.
 
 **The model's assumptions** (each a line of the file): an average player
 tries to block or roll half the blows; half of full swings and draws are
-perfect (an eighth of a block back each); a ranged player opens from 300 px
-(150 in a dungeon's arena) times Range and kites at 0.6 of the walk; a sword
+perfect (an eighth of a block back each); a ranged player opens from its reach,
+as far as the screen shows (about 500 px; half in a dungeon's arena), and
+kites at 0.6 of the walk; a sword
 opens with the lunge (1.6 s stun) and stands in reach; a sword's plain swing
 catches 1 + Range squared of a pack of six, its spin all of them; the bar's
 blocks are counted smoothly (the expected rung); the next monster is 300 px
 away; rest is the Wheel's 1% of the bar a tick after 6 s; a death costs a
 minute; a sword's killing blow gives back 90% of that monster's damage; a duel
 is a race of expected damage a second, the sword in reach 70% of the time
-against a bow or staff, plus or minus Move and Range; a shield takes up to
+against a bow or staff that reaches the screen (more against a shorter reach),
+plus or minus Move and Range; a shield takes up to
 half a player's hits as far as stamina pays. The fight is not the worker's
 code: the numbers it reads are.
 
@@ -262,14 +280,18 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    unchanged. **Done when**: each stat reads 4/5 without its partner and full
    with it in the worker's own readout; the switch off gives today's numbers
    exactly.
-4. **6984, the worker: the numbers of (d) 2 to 6.** `prog3.js` (Luck
+4. **6984, the worker: the numbers of (d) 2 to 7.** `prog3.js` (Luck
    `dmgMax` 1.5; the Elemental scale; the smoulder in `elemental.js`, a burn
    with no element); `abilities.js` (`blocksAt`: Max Mana points count
    double, Magic as today); `index.js` stamina regen (7% of the bar a tick,
-   `staminaregen.js`); the anticheat ceiling for Luck's size (it falls: the
+   `staminaregen.js`); the ranged default (d 7) wherever 675 is the bow's
+   or staff's reach: `src/data/gameSystems.js` `BOW_RANGE_PX`,
+   `STAFF_RANGE_PX`, `server/src/hitproof.js` `ARROW_PX` (the honesty bound
+   follows it), `arrowblast.js`, `combat.js`'s note, and a per-lane Range
+   top in `PROG3.ATK.range`; the anticheat ceiling for Luck's size (it falls: the
    ceiling may stay) and for the burn (bounded as today by the collision
    cap); each its own lower-case switch (`elemscale`, `smoulder`,
-   `lucksize`, `manarung`, `stamregen`) and caps where the page predicts;
+   `lucksize`, `manarung`, `stamregen`, `shortranged`) and caps where the page predicts;
    the client mirrors (`src/data/prog3.js`, `src/data/abilities.js`) and
    `mirror-audit`. **Done when**: `points-sim` reads these numbers from
    `server/src` (its PTS block shrinks to what is not yet built) and still
@@ -296,10 +318,17 @@ Each PR runs `node tools/dev/precheck.mjs`, the server suite and
    **Recommended: keep.** The other way, 6 free points for every weapon's
    level, would let a character train all three weapons for character
    points: three times the character stats for the same level.
-3. **Move Speed wins most of the grind** (walking is most of a kill's time at
-   full points). **Recommended: leave it** (it wins nothing in duels against
-   a sword, dungeons or fights up). The other way: lower its top from +35%
-   to +25%.
+3. **The bow's and staff's default reach** (your question, 06:33). Today
+   both reach **675 px**: about 7 bro heights (a bro is about 100 px tall),
+   past the side edge of an upright phone (it shows about 850 x 1330 game px,
+   so a shot already stops about 400 px to the side). **Recommended: 300
+   px** (3 bro heights, a third of the screen's width: past the monsters'
+   120 px notice and the 220 px fight ring, inside the screen every way), and
+   Range for the bow and staff to **+150%**: 5 points 450 px, 10 points 525,
+   20 points 600, 40 points 660, a level-40 build leaning on Range (82
+   points) 701, past today's. Other ways: 400 px (a gentler cut; the bow stays
+   the duel's strongest), or 300 px with Range's +55% kept (Range buys back
+   only to 465, never today's).
 
 ## FLAGS: what I chose / the other way
 
@@ -321,6 +350,7 @@ Each PR runs `node tools/dev/precheck.mjs`, the server suite and
   without mana; the pairing says so.
 - **Elemental grows with your hit after Power** / flat as today. Power then
   grows everything you deal, which is Power's reason to come first.
+- **The ranged default 300 px, Range +150% for those two lanes** / 400 px, or Range kept at +55%.
 - **Luck's size x3.0** / today's x3.5. **Stamina regen 7% of the bar** /
   flat 7. **Max Mana points count double on the ladder** / Magic levels too
   (that would also give a staff more blocks).

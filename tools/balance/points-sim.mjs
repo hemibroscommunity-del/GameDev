@@ -74,6 +74,15 @@ export const PTS = Object.freeze({ ...{
   SPECIAL_BLOCKS: 6,     // Special's partner: a mana bar of 6 blocks or more
   LUCK_DMG_MAX: 1.5,     // Luck's crit size heads for x3.0 (today x3.5); its chance half unchanged
   STAM_REGEN: 0.07,      // stamina comes back at 7 % of the bar a tick (today a flat 7: the same for a new character)
+  /* the owner, about 06:33 UTC 12-02 ("thinking of", not a go): "limiting the
+     range of the bow and staff default range by quite a lot ... considering
+     players can add points to range".  Today both reach 675 px (hitproof.js
+     ARROW_PX, gameSystems.js BOW_RANGE_PX / STAFF_RANGE_PX), the Range stat
+     +55 % at most.  The design: 300 px, and for the bow's and the staff's
+     lanes Range heads for +150 % (the sword's stays +55 %), so points buy it
+     back and a build that pays for it passes today's. */
+  RANGED_BASE: 300,      // game px; today 675
+  RANGED_RANGE_MAX: 1.5, // Range's top for the bow and staff lanes; today 0.55 (the sword keeps 0.55)
   ELEM_WITH_POWER: 1,    // 1: Elemental's burn counts the hit after Power (Power grows everything you deal)
 }, ...TRY });
 
@@ -94,6 +103,14 @@ const PARTNERS = {
   mana:    { what: 'an amulet', has: (k) => !!k.amulet },
   move:    { what: 'greaves (leg armour)', has: (k) => !!k.legs },
 };
+/* what a phone shows: an upright phone sees about 850 x 1330 game px (GDD 4.1,
+   docs/specs/view-cap.md) and a shot stops 24 px short of the screen's edge,
+   so from the middle a shot reaches about 400 px to the side and 640 up or
+   down: 500 px is the model's "as far as you can aim on screen" */
+const VIEW_REACH = 500;
+const TODAY_RANGED = 675;
+/* 'design': the short default; 'today': 675 px and Range's +55 % (for the side-by-side) */
+let RANGED_MODE = 'design';
 const LANE = ['dmg', 'luck', 'special', 'elem', 'aspd', 'range'];
 const BODY = ['hp', 'def', 'dodge', 'eres', 'stam', 'mana', 'move'];
 const STATS = [...LANE, ...BODY];
@@ -171,6 +188,13 @@ function character(w, L, pts, kit, mode) {
     elemP: (edge) => PROG3.ATK.elem.max * prog3Curve((pts.elem || 0) * edge, PROG3.ATK.elem.k),
     speedCut: (() => { const s = PROG3.ATK.aspd.max * curve('aspd'); return f.aspd >= 1 ? s : 1 - 1 / (1 + f.aspd * (1 / (1 - s) - 1)); })(),
     range: 1 + f.range * PROG3.ATK.range.max * curve('range'),
+    /* the reach of a bow's arrow or a staff's bolt, px, and as far as the screen lets you aim */
+    reach: (() => {
+      if (w === 'sword') return 0;
+      const short = !today && RANGED_MODE === 'design';
+      const max = short ? PTS.RANGED_RANGE_MAX : PROG3.ATK.range.max;
+      return (short ? PTS.RANGED_BASE : TODAY_RANGED) * (1 + f.range * max * curve('range'));
+    })(),
     move: 1 + f.move * PROG3.BODY.move.max * curve('move'),
     maxHp: maxHpAt(L, f.hp * (pts.hp || 0)),
     stamMax: 100 + 3 * f.stam * (pts.stam || 0),
@@ -261,9 +285,10 @@ function fight(ch, foe, n, opt = {}) {
   const casts = (1 - part) * A.casts + part * B.casts;
   const bar = bar0;
   // contact: a sword stands in it (the lunge stuns 1.6 s); a bow or staff opens from afar and kites
-  const open = opt.arena ? 150 : 300;          // an arena is small: you open closer and kite half as well
+  /* a bow or staff opens as far as it reaches and the screen shows (an arena: half) */
+  const open = Math.min(ch.reach, VIEW_REACH) * (opt.arena ? 0.5 : 1);
   /* a pack is on you at once: the lunge's stun holds one of them only */
-  const approach = w === 'sword' ? (pack ? 0 : 1.6) : Math.max(0, (open * ch.range - 72) / foe.speed);
+  const approach = w === 'sword' ? (pack ? 0 : 1.6) : Math.max(0, (open - 72) / foe.speed);
   const kiteV = 0.6 * 150 * ch.move;
   const kite = w === 'sword' ? 0 : Math.max(0, Math.min(0.9, (kiteV - foe.speed) / kiteV)) * (opt.arena ? 0.5 : 1);
   const Tc = Math.max(0, T - approach);
@@ -368,7 +393,10 @@ function duel(a, b) {
   // uptime: a sword chases a bow or staff; Move and Range decide how much it is in reach
   const up = (x, y) => {
     if (x.w !== 'sword' || y.w === 'sword') return 1;
-    return Math.max(0.35, Math.min(1, 0.7 + 1.0 * (x.move - y.move) - 0.5 * (y.range - 1) + 0.3 * (x.range - 1)));
+    /* the sword's time in reach: 70 % against a bow or staff that reaches the
+       screen's 500 px; less as it reaches further, more as it reaches less */
+    const yr = Math.min(y.reach, VIEW_REACH) / VIEW_REACH;
+    return Math.max(0.35, Math.min(1, 0.7 + 1.0 * (x.move - y.move) - 0.6 * (yr - 1) + 0.3 * (x.range - 1)));
   };
   // the guard: a shield takes up to half a player's hits, as far as stamina pays
   // (10 a block + holding it up; the pool spread over a duel of about 12 s)
@@ -508,7 +536,7 @@ async function calibrate() {
     } else { ps.armor = null; ps.legsArmor = null; }
     room._prog3Recompute(ps);
     const ch = character(c.w, c.L, c.pts, kit, 'today');
-    const N = 6000;
+    const N = 20000;
     if (!c.sink) {
       let sum = 0;
       for (let i = 0; i < N; i++) sum += room._computeAttackDamage(ps, WEAPON[c.w].slot, false, { targetLevel: c.L }).dmg;
@@ -518,7 +546,9 @@ async function calibrate() {
       let sum = 0;
       for (let i = 0; i < N; i++) { ps.hp = ps.maxHp; sum += room._applyDamage(ps, m.dmg, false, { attackerLevel: c.L }).dmgTaken; }
       const d = ch.dodge(1), df = ch.def(1);
-      rows.push({ what: `brute L${c.L} blow on a tank`, worker: sum / N, model: m.dmg * Math.max((1 - d) * (1 - df), PROG3.FLOOR) * ch.armour });
+      /* the worker rounds after each cut (combat.js _applyDamage); the fights use the unrounded mean */
+      const cut = Math.max(1 - df, PROG3.FLOOR / Math.max(0.01, 1 - d));
+      rows.push({ what: `brute L${c.L} blow on a tank`, worker: sum / N, model: (1 - d) * Math.max(1, Math.round(Math.max(1, Math.round(m.dmg * cut)) * ch.armour)) });
       rows.push({ what: `max HP L${c.L}`, worker: ps.maxHp, model: ch.maxHp });
     }
   }
@@ -537,7 +567,7 @@ const results = { calibration: null, pass: {}, best: {}, partner: {}, archetypes
 const cal = await calibrate();
 results.calibration = cal;
 log('points-sim (card PTS) -- the worker\'s numbers from server/src, the fight a model (docs/specs/six-points.md (e))');
-log('\n0. CALIBRATION -- the model against the worker\'s own roll and sink (6,000 each)');
+log('\n0. CALIBRATION -- the model against the worker\'s own roll and sink (20,000 each)');
 let calOk = true;
 for (const r of cal) {
   log(`   ${padR(r.what, 26)} worker ${pad(fmt(r.worker, 1), 8)}  model ${pad(fmt(r.model, 1), 8)}  ${(r.off * 100).toFixed(1)} %${r.off > 0.03 ? '  <-- OFF' : ''}`);
@@ -613,7 +643,7 @@ function direct(ch, s) {
       const rate = Math.min(1 / 1.5, 0.007 / 0.67 * ch.manaBlocks + (ch.w === 'staff' ? 0 : 0.5 / per / 8));
       return hit / per + rate * (hit * SPECIAL_X[ch.w] * ch.special(1) - hit) + ch.elemDot(1);
     }
-    case 'range': return ch.range;
+    case 'range': return ch.w === 'sword' ? ch.range : Math.min(ch.reach, VIEW_REACH);
     case 'hp': return ch.maxHp;
     case 'def': return 1 / Math.max(1 - ch.def(1), PROG3.FLOOR);
     case 'dodge': return 1 / Math.max(1 - ch.dodge(1), PROG3.FLOOR);
@@ -700,6 +730,38 @@ if (!ONLY_TODAY) {
   }
   results.pass = { calibration: calOk, everyStatBest: allBest, noBuildEverywhere: noneEverywhere, partnerGap: gapOk };
   pass = pass && allBest && noneEverywhere && gapOk;
+}
+
+/* ═══ 6. THE BOW'S AND THE STAFF'S DEFAULT RANGE: short against today ═══ */
+if (!ONLY_TODAY) {
+  const rows = [];
+  for (const mode of ['today', 'design']) {
+    RANGED_MODE = mode;
+    const S = study('pts');
+    const row = { mode, rangeWins: S.wins.range || 0, moveWins: S.wins.move || 0, duel: {}, grind: {} };
+    for (const L of LEVELS) {
+      const opp = opponents(L, 'pts');
+      for (const w of ['bow', 'staff']) {
+        const ch = character(w, L, archetype('bal', L, 'pts'), kitFor('full', null, w, L), 'pts');
+        row.duel[w + L] = duel(ch, opp.sword);
+        row.grind[w + L] = grind(ch, LANDS.dunes).score;
+        row['reach' + w + L] = ch.reach;
+      }
+    }
+    rows.push(row);
+  }
+  RANGED_MODE = 'design';
+  results.ranged = rows;
+  const [T, Dn] = rows;
+  log(`\n6. THE BOW'S AND THE STAFF'S DEFAULT RANGE -- today's ${TODAY_RANGED} px (Range to +${Math.round(PROG3.ATK.range.max * 100)} %) against the design's ${PTS.RANGED_BASE} px (Range to +${Math.round(PTS.RANGED_RANGE_MAX * 100)} %)`);
+  log('   (a balanced build with no Range points, full kit; a shot stops at the screen, about 500 px; at-level skeletons die before they reach you either way)');
+  log('   weapon level | reach px today -> design | duel vs a balanced sword today -> design | skeletons an hour today -> design');
+  for (const L of LEVELS) for (const w of ['bow', 'staff']) {
+    log(`   ${padR(w, 5)} ${pad(L, 3)}  | ${pad(fmt(T['reach' + w + L], 0), 6)} -> ${pad(fmt(Dn['reach' + w + L], 0), 4)}      | ${pad(fmt(T.duel[w + L], 2), 6)} -> ${pad(fmt(Dn.duel[w + L], 2), 5)}                        | ${pad(fmt(T.grind[w + L], 0), 5)} -> ${pad(fmt(Dn.grind[w + L], 0), 5)}`);
+  }
+  const reachAt = (n) => PTS.RANGED_BASE * (1 + PTS.RANGED_RANGE_MAX * prog3Curve(n, PROG3.ATK.range.k));
+  log(`   Range points -> reach (design): 0: ${fmt(reachAt(0), 0)}, 5: ${fmt(reachAt(5), 0)}, 10: ${fmt(reachAt(10), 0)}, 20: ${fmt(reachAt(20), 0)}, 40: ${fmt(reachAt(40), 0)}, 82 (a level-40 build leaning 35 % on it): ${fmt(reachAt(82), 0)}`);
+  log(`   cases Range wins: today ${T.rangeWins}, design ${Dn.rangeWins}`);
 }
 
 /* today's rule, for the spec's (d): which stats are never the best next point now */

@@ -34,7 +34,7 @@ before and after every PR of this card).
 | 2 | 6981 | **The worker: six points a level** (`prog3.js` mint, spend, deal, the re-deal v19 `sxr`; `skillpoints.js` roads; cap `sixPoints`; switch `sixpoints`) | spec (g) 1 |
 | 3 | 6982 | **The page: one pot** on the Points window (`src/data/prog3.js` mirror, gated on `caps.sixPoints`) | spec (g) 2 |
 | 4 | 6983 | **The worker: the partners** (`server/src/partners.js`, read by every stat reader; cap and switch `partners`) | spec (g) 3 |
-| 5 | 6984 | **The worker: the numbers** (Elemental's scale and the smoulder, Luck's size, the mana ladder, stamina regen; a switch each; mirrors) | spec (g) 4; `points-sim` reads them from `server/src` |
+| 5 | 6984 | **The worker: the numbers** (Elemental's scale and the smoulder, Luck's size, the mana ladder, stamina regen, the bow's and staff's default reach of 300 px; a switch each; mirrors) | spec (g) 4; `points-sim` reads them from `server/src` |
 | 6 | 6985 | **The page: the partners shown** on each stat's row | spec (g) 5 |
 
 Order: 2 before 3 (the page gates on the cap); 4 and 5 after 2, in either
