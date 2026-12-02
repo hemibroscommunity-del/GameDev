@@ -621,6 +621,7 @@ import { wheelDoorAt, enterWheelDungeon, wheelDungeonDoorLine } from '@/game/whe
 import { wheelObjectsInfo, wheelWaterAt } from '@/game/wheelTrial.js';
 import { PET_FETCH, petFetchStep, petFetchState, petFetchHolds, petPlaceBad } from '@/game/petFetch.js';   /* v2.3.3806: the pet's fetch; v2.3.4388: petPlaceBad */
 import { wheelTownDoorAt, wheelTownDoors } from '@/game/wheelTownDoors.js';
+import { stallTownOn, stallMayorAt, folkSpotAt } from '@/game/stallTownPage.js';   /* v2.3.7060: the stall town, a preview (card STL) */
 import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   /* v2.3.3899: the town board is on the square's noticeboard */
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
@@ -1017,12 +1018,14 @@ var NPC_PROX_OPENS = (function () {
    while he stayed behind it could not be played.) */
 function _spawnWheelNpcs(S) {
   var info = wheelObjectsInfo();
-  var spot = info && info.mayor;
+  /* v2.3.7060: in the stall town (`?stalltown`, game/stallTownPage.js) each
+     at his stall, still, the Mayor in the square */
+  var spot = stallMayorAt(info && info.mayor);
   if (!spot) return null;
   var out = NPC_DATA.filter(function (n) { return n.name === 'Mayor Bro'; })
     .map(function (npc) {
       return _objectSpread(_objectSpread({}, npc), { x: spot.x, y: spot.y, spawnX: spot.x, spawnY: spot.y,
-        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y });
+        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y }, stallTownOn() ? { pathRadius: 0 } : null);
     });
   /* ═══ v2.3.3032: DIEGO KEEPS THE GENERAL STORE ═══
      "Push to main. Then after that add doors." -- the Wheel's General Store
@@ -1039,12 +1042,12 @@ function _spawnWheelNpcs(S) {
   var _capOn = function (c) { return c === 'beastmaster' ? _bmOn : !!(S && S._serverCaps && S._serverCaps[c]); };
   WHEEL_TOWNSFOLK.forEach(function (f) {
     if (f.cap && !_capOn(f.cap)) return;
-    var door = doors.filter(function (d) { return d.id === f.door; })[0];
-    if (!door) return;
+    var at = folkSpotAt(f, doors, info.mayor);   /* v2.3.7060: his door's foot and offset, or his stall */
+    if (!at) return;
     NPC_DATA.filter(function (n) { return n.name === f.name; }).forEach(function (npc) {
-      var nx = door.x + f.dx, ny = door.y + f.dy;
+      var nx = at.x, ny = at.y;
       out.push(_objectSpread(_objectSpread({}, npc), { x: nx, y: ny, spawnX: nx, spawnY: ny,
-        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0 }));
+        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0, stall: stallTownOn() }));
     });
   });
   /* ═══ v2.3.3258: THE KEEPERS ═══
