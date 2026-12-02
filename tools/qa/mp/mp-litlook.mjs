@@ -105,6 +105,9 @@ const SHOTS = [
   { name: 'kit-off', query: 'lit=0', lit: false, heads: true, kit: true, asked: true },
   { name: 'desk-kit', query: 'lit=1&lookpalette=0', lit: true, desk: true, heads: true, kit: true, asked: true },
   { name: 'desk-kit-off', query: 'lit=0&lookpalette=0', lit: false, desk: true, heads: true, kit: true, asked: true },
+  /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
+  { name: 'pet', query: 'lit=1', lit: true, pet: true },
+  { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
 ];
 const DESK = { width: 1280, height: 800 };
 
@@ -451,6 +454,77 @@ async function deskShots(P, s, OUT, rec) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6969 (card LIT, PR 10): A PET BESIDE THE BRO ═══
+   A pet out (mp-petfetch's lever), standing in BroTown: the pet sheet read with its shape under it (`__btP256().lit`),
+   the pet's crop by day against the same instant with no light (lighter on its left, the sun's side), by night;
+   `pet-off`: `?litpets=0`, the sheet read with no shape.  Pictures: litlook-pet{,-off}-{day,unlit,night}.png and
+   their -crop.png (the bro and his pet, 3x); the owner's look (OWNER_LOOK, part 7's). */
+const petOnScreen = (P) => P.page.evaluate(() => {
+  const S = window._gameState && window._gameState.current;
+  const c = window.__btCamSnap ? window.__btCamSnap() : null;
+  const k = c && c.cx ? -c.rawX / c.cx : 0;
+  const cv = document.querySelector('canvas');
+  const b = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  if (!S || typeof S._petX !== 'number' || !(k > 0)) return null;
+  return { x: b.left + c.x + S._petX * k, y: b.top + c.y + S._petY * k, k,
+    bro: S.player ? { x: b.left + c.x + S.player.x * k, y: b.top + c.y + S.player.y * k } : null };
+});
+async function petShots(P, s, OUT, rec, wsPort) {
+  const me = await H.readState(P, (S) => S.myId);
+  const made = await H.devOp(wsPort, 'trapping', me, { level: 5, pet: { home: 'frost', level: 1 } }).catch(() => null);
+  const out = !!(made && made.pet) && await P.page.waitForFunction((id) => {
+    const b = window._gameState.current._petBook;
+    return !!(b && b.active === id);
+  }, made.pet, { timeout: 10000 }).then(() => true).catch(() => false);
+  rec.ok(s.name + ': a pet out with you (guard)', out, made);
+  await P.page.waitForTimeout(5000);   /* it settles at your heels */
+  const p = await P.page.evaluate(() => (window.__btP256 ? window.__btP256() : null));
+  const pick = p ? { on: p.on, petSheet: p.petSheet, pictures: p.pictures, offPage: p.offPage, lit: p.lit, litPets: p.litPets } : null;
+  console.log('    the pet sheet: ' + JSON.stringify(pick));
+  if (s.lit) rec.ok(s.name + ': the pet sheet read with its shape under it', !!(pick && pick.litPets === 1), pick);
+  else rec.ok(s.name + ': `?litpets=0`, the pet sheet read with no shape', !!(pick && pick.litPets === 0 && pick.petSheet), pick);
+  const shoot = async (tag) => {
+    const at = await petOnScreen(P).catch(() => null);
+    await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-' + tag + '.png') });
+    if (at) {
+      const x0 = Math.min(at.x, at.bro ? at.bro.x : at.x) - 50, x1 = Math.max(at.x, at.bro ? at.bro.x : at.x) + 50;
+      const y1 = Math.max(at.y, at.bro ? at.bro.y : at.y) + 15;
+      const clip = { x: Math.max(0, Math.round(x0)), y: Math.max(0, Math.round(y1 - 150)), width: Math.round(x1 - x0), height: 150 };
+      await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-' + tag + '-crop.png'), clip });
+    }
+    return at;
+  };
+  const at = await shoot('day');
+  const day = s.lit ? H.decodePng(await P.page.screenshot()) : null;
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  await shoot('unlit');
+  const flat = s.lit ? H.decodePng(await P.page.screenshot()) : null;
+  if (s.lit && at && day && flat) {
+    /* the pet's own box (its art about 30 game px each way, standing on its place) */
+    const kk = at.k * 3;   /* the screenshot's px a game px (3x) */
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    const cx = at.x * 3, cy = at.y * 3;
+    let n = 0, changed = 0, left = 0, right = 0;
+    for (let y = Math.round(cy - 30 * kk); y < Math.round(cy); y++) {
+      for (let x = Math.round(cx - 16 * kk); x < Math.round(cx + 16 * kk); x++) {
+        const d = L(day, x, y) - L(flat, x, y);
+        n++;
+        if (Math.abs(d) < 3) continue;
+        changed++;
+        if (d > 0) { if (x < cx) left++; else right++; }
+      }
+    }
+    const ab = { n, changed, left, right };
+    console.log('    the pet, lit against unlit: ' + JSON.stringify(ab));
+    rec.ok(s.name + ': the pet changes under the sun, lighter on its left than its right', changed > n * 0.03 && left > right, ab);
+  }
+  await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.55, fy: 0.42, r: 260, a: 1 }] });
+  await P.page.waitForTimeout(1500);
+  await shoot('night');
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -460,7 +534,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const P = s.desk   /* v2.3.6965: a computer's whole window */
       ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : null })
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
-        init: s.heads ? OWNER_HAT : s.ownLook ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it */
+        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
@@ -471,6 +545,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.kit) { await kitShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6968 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
+      if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
