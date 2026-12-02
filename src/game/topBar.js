@@ -180,9 +180,13 @@ export const HEAD_SIZE = Object.freeze({
 });
 /** The plate's clip with its left end rounded `r` px (a CSS clip-path: a DOM clip, never a mask). */
 export function plateClip(r) { return 'inset(0px 0px 0px 0px round ' + r + 'px 0px 0px ' + r + 'px)'; }
-/** `?headsize=0` (this visit): the portrait and its frame at today's size. */
-export function headSizeLive(search) { return !(typeof search === 'string' ? readerFor(search).sw('headsize') : sw('headsize')); }
-/** The face's share of its size: K, or 1 under `?headsize=0`. */
+/** v2.3.6959 (card OG part 38; the owner, 19:27 UTC 2026-12-02: "Resizing of HUD isn't what I meant ... keep
+ *  everything the size it was ... but process it to make the lines look cleaner. The only re[a]son I wanted it
+ *  smaller is because it looked like low definition"): the frame and the portrait at their size BEFORE v2.3.6957
+ *  again by default, the portrait drawn clean instead (`?crisphead`, characterPortrait.js).  `?headsize=1` (this
+ *  visit): v2.3.6957's 0.85. */
+export function headSizeLive(search) { return !!(typeof search === 'string' ? readerFor(search).sw('headsize') : sw('headsize')); }
+/** The face's share of its size: K under `?headsize=1`, else 1. */
 export function headShare(live) { return live === false ? 1 : HEAD_SIZE.K; }
 
 /* ═══ v2.3.6946: THE HUD HALF AS LONG (card OG, part 26) ═══
