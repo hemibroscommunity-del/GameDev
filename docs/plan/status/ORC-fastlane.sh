@@ -4,7 +4,8 @@ set -e; R=repos/hemibroscommunity-del/gamedev; N=$1; H=$2
 git fetch -q origin main; M=$(git rev-parse origin/main); git fetch -q origin refs/pull/$N/head:refs/pr/$N; [ "$(git rev-parse refs/pr/$N)" = "$H" ] || { echo HEAD-MOVED; exit 1; }
 F=$(git diff --name-only $M...$H); echo "$F" | sed 's/^/  /' | head -60
 BAD=$(echo "$F" | grep -E '^(\.github/|src/networking/|server/)' | grep -vE '^server/test/' || true); [ -z "$BAD" ] || { echo "REFUSED PATHS: $BAD"; exit 1; }
-for t in $(echo "$F" | grep -E '^server/test/' || true); do if git show $H:$t | grep -qE "from ['\"]\.\./src/|server/src/"; then echo "WORKER IMPORT in $t"; exit 1; fi; done
+# part 54, 08:40 UTC 12-02: a real import of worker code always stops; a suite that only READS a worker file as text (to pin a mirrored number: block-cue.test, #2494) stops for a LOOK, then 'seen' (finish.md part 8 rule 1: "imports nothing from server/src/")
+for t in $(echo "$F" | grep -E '^server/test/' || true); do if git show $H:$t | grep -qE "(from|import\(|require\() *['\"]\.\./src/"; then echo "WORKER IMPORT in $t"; exit 1; fi; if git show $H:$t | grep -qE "server/src/" && [ "$3" != "seen" ]; then echo "LOOK: $t names server/src/ (a text read? re-run with 'seen'):"; git show $H:$t | grep -nE "server/src/" | cut -c1-200; exit 1; fi; done
 HITS=$(git diff $M...$H -- src | grep -E '^\+' | grep -vE '^\+\+\+' | grep -nE '_gold|bagGive|bagTake|\.coins|loginkey|wsClient|act\(|sendMsg|\.send\(|fetch\(' || true)
 if [ -n "$HITS" ] && [ "$3" != "seen" ]; then echo "LOOK AT THESE (re-run with 'seen'):"; echo "$HITS" | cut -c1-220; exit 1; fi
 C=$(gh api "$R/commits/$H/check-runs?per_page=100" --jq '[.check_runs[]|"\(.name)=\(.conclusion)"]|join(" ")'); echo "$C"
