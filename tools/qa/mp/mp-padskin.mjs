@@ -434,6 +434,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1500);
       rec.ok(`8. ${label}: the sword in hand and a shield worn (guard)`, !!inW && !!(eqS && eqS.ok) && shieldOn, { inW, eqS, shieldOn });
       if (!inW || !shieldOn) continue;
+      /* v2.3.6948 (card OG part 28): the controller before the tier (the NORMAL tray), beside pad6-specials (the EXTENDED) */
+      if (shots) await P.page.screenshot({ path: shots + '/pad6-before-' + label + '.png' });
       /* the requests the page sends, kept (the old button's is `ability`) */
       await P.page.evaluate(() => {
         const S = window._gameState.current; window.__padSent = [];

@@ -1,6 +1,7 @@
 import React from 'react';
 import { padArtUrl, padArtOn } from './controlSkin.jsx';
 import { PAD, REF, TIER_BAND, specialLayout, padArtSet } from '@/game/padSkin.js';
+import { PAD_ART2 } from '@/data/padArt2.js';   /* v2.3.6948: the tray's well (card OG part 28) */
 import { padTierBus } from './padTier.js';   /* v2.3.6642: the right lobe's tier while Whirlwind or Shield Bash shows (card PAD part 6) */
 
 /* ═══ v2.3.6641: THE CONTROLLER'S ONE SHELL (card PAD part 3; `?padskin=0` none) ═══
@@ -36,7 +37,8 @@ export function PadHousings(props) {
   }, []);
   if (!L) return null;
 
-  var H = padArtSet(padArtOn()).housing;   /* v2.3.6941: the owner's leather plate (`?padart=0` the steel); the same 860 x 262 */
+  var art2 = padArtOn();
+  var H = padArtSet(art2).housing;   /* v2.3.6941: the owner's leather plate (`?padart=0` the steel); the same 860 x 262; v2.3.6948 the owner's tray */
   var k = H.w / REF.W;   /* the picture's px a reference px */
   var cutL = Math.round(PAD.CUT_L * k), cutR = Math.round(PAD.CUT_R * k);
   var sh = L.shell;
@@ -90,7 +92,29 @@ export function PadHousings(props) {
      starts after the left cut, so they sit in a layer over the whole shell */
   tier,
   React.createElement('div', { style: { position: 'absolute', left: -sh.cutL, bottom: 0, width: sh.w, height: sh.h, pointerEvents: 'none' } },
-    pic('socket', W.mobility, 'mobility'), pic('socket', W.mid, 'mid'), pic('socket', W.special, 'special'),
-    pic('socket', W.big, 'big'), pic('socket', W.attack, 'attack'),
+    wells(pic, W, art2 ? WELL : null),
     pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb')));
+}
+
+/* ═══ v2.3.6948: THE TRAY'S WELLS (card OG part 28; tools/art/padtray.mjs) ═══
+ * The owner, 2026-12-02: "Use these two controller silhouettes for normal and
+ * extended version."  The owner's tray paints its wells in, but not where the
+ * game's buttons are (and the rail's move with the column's width), so the
+ * plate is the tray with its wells lifted out and ONE well, the tray's own,
+ * is drawn here under each button: `k` a face's size (PAD_ART2.well), its
+ * hole under the face and its ring round it, at every width exactly under
+ * the button.  The stick's well stays painted in the plate (the bend lays it
+ * under the stick's base, which never moves).  With the tray the old EMPTY
+ * well (`socket`, the blank slate sunk) is not drawn: the tray's well is the
+ * empty well, no well drawn twice.  `?padart=0`: the steel's sockets in the
+ * right lobe, as before. */
+const WELL = PAD_ART2.well;
+const RIGHT_WELLS = Object.freeze(['mobility', 'mid', 'special', 'big', 'attack']);
+const RAIL_WELLS = Object.freeze(['w1', 'w2', 'w3']);
+function wells(pic, W, well) {
+  if (!well) return RIGHT_WELLS.map(function (n) { return pic('socket', W[n], n); });
+  return RAIL_WELLS.concat(RIGHT_WELLS).map(function (n) {
+    var w = W[n];
+    return pic('well', { x: w.x, y: w.y, d: w.d * well.k }, n);
+  });
 }

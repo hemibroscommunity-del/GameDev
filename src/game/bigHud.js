@@ -52,8 +52,9 @@ export const BIG_HUD = Object.freeze({
   EDGE: 2,
   /* the stick's lobe's top in the controller's 280 reference (tutorClear.js: 27.8) */
   LOBE_TOP: 27.8, REF_H: 280, REF_W: 920, REF_VW: 430,
-  /* v2.3.6941 (card OG part 21): the owner's leather plate's stick lobe (tutorClear.js HOUSING_TOP_REF_ART2); `?padart=0` the 27.8 */
-  LOBE_TOP_ART2: 7.5,
+  /* v2.3.6941 (card OG part 21): the owner's leather plate's stick lobe (tutorClear.js HOUSING_TOP_REF_ART2); `?padart=0` the 27.8.
+     v2.3.6948 (card OG part 28): the owner's tray, its lobe 44.9 (it was 7.5) */
+  LOBE_TOP_ART2: 44.9,
   /* sideways today the HUD is drawn at .92 (hudArt.js K_SIDE) */
   SIDE_K: 0.92,
 });
