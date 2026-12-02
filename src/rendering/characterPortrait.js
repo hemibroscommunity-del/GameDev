@@ -56,6 +56,7 @@ import { hemiBustUrl } from './hemiBust.js';   /* v2.3.3999: a headshot is a Hem
 import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figure drawn a few ms at a time */
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
 const FRAME = 256;
 
@@ -943,8 +944,10 @@ export async function drawCharacterPortrait(canvas, opts) {
      superseded draw cannot leave a stale one. */
   let _figure = null;
   let _weaponPlace = null;   /* v2.3.2986: see opts.weaponOut at the weapon */
+  let _artPx = 2 * S;   /* v2.3.6967: canvas px a figure's ART px (a stand sheet's display texel: two of the body sheet's), for the light's grid */
   try {
     const _m = ctx.getTransform();
+    _artPx = 2 * Math.hypot(_m.a, _m.b);
     const _fr = FOOT_ROW[DIR] || 221;
     const _at = (x, y) => [_m.a * x + _m.c * y + _m.e, _m.b * x + _m.d * y + _m.f];
     _figure = { feet: _at(FRAME / 2, _fr), bodyPx: Math.abs(_m.d) * (_fr - crown[1] + 1), px: FRAME * S, dir: DIR, mirror: !!_mirror };
@@ -1228,6 +1231,50 @@ export async function drawCharacterPortrait(canvas, opts) {
      it, which is the whole point. */
   if (_beardOverHat) drawBeard();
   ctx.restore();
+  /* ═══ v2.3.6967: THE FIGURE LIT AS THE BRO IS IN THE WORLD BY DAY (card LIT, PR 8) ═══
+     The owner, 2026-12-02: "the lit effect also needs to apply to the
+     portraits".  Here, once, on the finished figure: every caller (the head
+     beside the bars, the Bro button, the Bro window, the creator, the inspect
+     card, the friends, the ranks) gets it.  litPortrait.js: the world's sun
+     and bands (litShape.js, imported), the bake's shape for a character made
+     from this figure's own silhouette.  Three steps, each a piece of the
+     slicing above (in play a frame is let in between).  `?lit=0` /
+     `?litportrait=0`: not a pixel read or written, today's picture exactly. */
+  if (litPortraitOn()) {
+    const _W = work.width, _H = work.height, _ms = {};
+    let _t = 0;
+    const _go = async (k) => { if (!(await _turn())) return false; _t = performance.now(); return true; };
+    const _done = (k) => { const d = performance.now() - _t; if (!(_ms[k] >= d)) _ms[k] = d; };   /* a step's longest piece */
+    if (!(await _go('get'))) return;
+    let _img = null;
+    try { _img = ctx.getImageData(0, 0, _W, _H); } catch (e) { _img = null; }   /* a tainted canvas: flat */
+    _done('get');
+    if (_img) {
+      /* the read and the write a band of rows a piece (a 256 portrait in one, the Bro window's 3x figure in nine) */
+      const _rows = portraitBandRows(_W);
+      const _grid = portraitGridStart(_W, _H, _artPx);
+      for (let _y = 0; _y < _H; _y += _rows) {
+        if (!(await _go('grid'))) return;
+        portraitGridRows(_grid, _img.data, _W, _y, Math.min(_H, _y + _rows));
+        _done('grid');
+      }
+      portraitGridEnd(_grid);
+      if (!(await _go('shape'))) return;
+      const _ls = {};
+      const _k = portraitBands(_grid, _ls);
+      _done('shape');
+      _ls.px = 0;
+      for (let _y = 0; _y < _H; _y += _rows) {
+        if (!(await _go('apply'))) return;
+        _ls.px += portraitApply(_img.data, _W, _H, _grid, _k, _y, Math.min(_H, _y + _rows));
+        _done('apply');
+      }
+      if (!(await _go('put'))) return;
+      ctx.putImageData(_img, 0, 0);
+      _done('put');
+      notePortraitLit(_ms, { w: _W, h: _H, artPx: +_artPx.toFixed(3), ..._ls }, _gentle);
+    } else notePortraitFlat();
+  }
   _piece();   /* v2.3.5042: the last piece, for __btPortraitTurns */
   if (canvas.__pseq !== seq) return;   /* a newer draw superseded this one */
   /* v2.3.1580: blit 1:1 -- `work` is already FRAME*S, so this adds no
@@ -1269,6 +1316,22 @@ export function prewarmPortraitDirs(opts) {
       loadImage(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png?v=${TRAIT_VER}`).catch(() => {});
     }
   }
+}
+
+/* v2.3.6967: QA only (mp-litportrait, the owner's picture): one look's
+   portrait drawn flat and lit, the same instant -> { flat, lit } data URLs
+   (`headshot` the HUD's crop; else the whole figure).  The page's own choice
+   is put back after. */
+if (typeof window !== 'undefined') {
+  window.__btLitPortraitAB = async (opts, headshot = true) => {
+    try {
+      litPortraitForce(false);
+      const flat = await portraitDataUrl(opts, headshot);
+      litPortraitForce(true);
+      const lit = await portraitDataUrl(opts, headshot);
+      return { flat, lit };
+    } finally { litPortraitForce(null); }
+  };
 }
 
 /* Head-and-shoulders crop box (in the zoomed 256 output) for the profile

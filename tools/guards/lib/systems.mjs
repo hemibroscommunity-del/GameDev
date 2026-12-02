@@ -180,7 +180,7 @@ export const SYSTEMS = Object.freeze({
       f('server/src', 'skillpoints'),   /* v2.3.5283 (card R): the skill points' door */
       f('server/src', 'xp'),   /* v2.3.5289 (card R): experience and levels' door */
       f('server/src', 'queststate'),   /* v2.3.5284 (card R): quest state's door */
-      f('src/game', 'quests|questCard|questCards|questComplete|questFly|questHandIn|questJournal|questKept|questPages|questPins|questRoute|questTrailStyle|questWays|trackedQuest|achievements|petBook|petPages|petFetch|pointsBubbles|pointsReset|pointsTips|tour|levelCelebration|xpBar|xpPop|welcomeBanner'),
+      f('src/game', 'quests|questCard|questCards|questComplete|questDone|questFly|questHandIn|questJournal|questKept|questPages|questPins|questRoute|questTrailStyle|questWays|trackedQuest|achievements|petBook|petPages|petFetch|pointsBubbles|pointsReset|pointsTips|tour|levelCelebration|xpBar|xpPop|welcomeBanner'),
     ],
     words: ['quest', 'achievement', 'codex', 'pet', 'points', 'tour', 'xp', 'level'],
     traps: ['quests'],
@@ -226,7 +226,7 @@ export const SYSTEMS = Object.freeze({
   },
   townsfolk: {
     what: 'the townspeople: their days, walks, talk and reactions',
-    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor')],
+    files: [f('src/rendering/tables', 'townsfolk') /* v2.3.5345: its hand-tuned tables (card M) */, f('src/game', 'townsfolkDay|townsfolkReact|townsfolkWalk|townChatter|mayorTalk|interactions|poseDoor|folkWorkPlaces')],
     words: ['townsfolk', 'npc', 'mayor', 'folk'],
     traps: [],
     doors: [],

@@ -36,6 +36,7 @@ import { townsfolkFrame, townsfolkStep, folkWalkWanted } from '@/game/townsfolkD
 import { lookFolkOn } from '@/rendering/lookFolk.js';   /* v2.3.4058: only while they are drawn live */
 import { restOn, requestRest, wellRestedLeft } from '@/game/rest.js'; /* v2.3.3539: a real rest at the Hotel or your farm's bed (server/src/rest.js) */
 import { QuestBannerLayer } from './panels/QuestBannerLayer.jsx'; /* v2.3.3030: the quest banners in the owner's art */
+import { QuestDonePop } from './panels/QuestDonePop.jsx'; /* v2.3.6953: a quest's tasks done, the card that stays (card OG part 33) */
 import { InventoryPanel } from './panels/InventoryPanel.jsx';
 import { TradePanel } from './panels/TradePanel.jsx';
 import { PartyHUD } from './panels/PartyHUD.jsx';
@@ -14226,6 +14227,8 @@ export var BroTown = function BroTown(_ref0) {
      The plate below is the welcome's alone now. */
   questMsg && Date.now() - questMsg.ts < questMsgMs(questMsg.kind) && questMsg.kind !== 'welcome'
     && React.createElement(QuestBannerLayer, { msg: questMsg, holdMs: questMsgMs(questMsg.kind) }),
+  /* v2.3.6953: the quest-ready card (game/questDone.js; draws nothing while none is up) */
+  React.createElement(QuestDonePop, null),
   questMsg && Date.now() - questMsg.ts < questMsgMs(questMsg.kind) && questMsg.kind === 'welcome' && /*#__PURE__*/React.createElement("div", {
     className: "bt-quest-banner",
     "data-quest-banner": questMsg.kind,

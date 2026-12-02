@@ -28,7 +28,7 @@ export const PACKETS = [
   { slug: 'creator-tabs', title: 'The creator\'s other tabs and the drawing editor',
     screens: ['creator-tab-eyewear', 'creator-tab-beard', 'creator-tab-shirt', 'creator-tab-pants', 'creator-tab-shoes', 'creator-paint', 'creator-paint-designs'] },   /* v2.3.4167: +two designs */
   { slug: 'arriving-and-the-world', title: 'Arriving, the world screen and talking to Mayor Bro',
-    screens: ['welcome', 'desktop-window', 'hud', 'hud-pvp', 'nml-popup', 'hud-outlaw', 'hud-band', 'hud-controls', 'near-mayor', 'mayor-dialogue', 'quest-offer', 'quest-accepted'] },
+    screens: ['welcome', 'desktop-window', 'hud', 'hud-pvp', 'nml-popup', 'hud-outlaw', 'hud-band', 'hud-controls', 'near-mayor', 'mayor-dialogue', 'quest-offer', 'quest-accepted', 'quest-ready-card'] },
   /* v2.3.4172: the owner's five buttons -- Bro (its card, the two windows over
      it, the two pages under it) is a packet of its own; Quests, the bag, the
      Codex and More share the next */

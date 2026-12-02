@@ -694,6 +694,20 @@ export const STATES = [
       return 'no arrow showed (the sword and shield not in the bag, or already worn)';
     },
   },
+  /* v2.3.6953 (card OG part 33): a quest's tasks done -- the card that stays 8 s with the giver's face, the Quests button flashing (ui/panels/QuestDonePop.jsx) */
+  {
+    id: 'quest-ready-card', group: 'Talking to characters', title: 'A quest\'s tasks done: the card',
+    about: 'The moment every task of a quest is done (the owner, 2026-12-02: "quest completion messages appear briefly on the screen then disappear and it\'s not effective"): a card at the top of the screen for 8 s, "QUEST COMPLETE", the quest\'s name and "Return to <giver>" beside the giver\'s face, while the Quests button flashes (sideways at rest the chip that opens the dashboard); a tap puts it away. The two gold words over your bro\'s head stay. ?questdone=0: the words alone, as before.',
+    settle: 400,
+    run: async ({ P, wsPort, myId }) => {
+      await H.grant(wsPort, myId, 'item', { invKey: 'slime-remnants', count: 4 }).catch(() => {});
+      for (let i = 0; i < 40; i++) {
+        if (await has(P, '[data-quest-done]')) return undefined;
+        await wait(P, 250);
+      }
+      return 'no card showed (Into the Blue not in hand, or its remains not granted)';
+    },
+  },
 
   /* ═══ THE DASHBOARD ═══ */
   /* v2.3.3773: two tabs, Equipment and Points (Journey is More's page).
