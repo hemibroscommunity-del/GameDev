@@ -31,13 +31,14 @@
  * Probe: window.__btP256(). */
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { P256_FILES } from '../data/p256Files.js';
-import { picNumbersOn, stripAsNumbers, stripRowsAsk, stripPlanAnswered, stripPlanDone } from './picsNumbers.js';   /* v2.3.6284: + the rows' plan */
+import { picNumbersOn, stripAsNumbers, stripRowsAsk, stripPlanAnswered, stripPlanDone, stripShapeNext } from './picsNumbers.js';   /* v2.3.6284: + the rows' plan */
 import { stripReadOn, readWhole, deflateOnWorker } from './stripRead.js';   /* v2.3.6284: the twin read, and its numbers packed, off the page's thread (card HB2 PR 5) */
 import { inflateRawSync } from './inflateRaw.js';   /* v2.3.6284: a raw pack unpacked where the browser has no deflate-raw */
 import { isPaletteSource } from './paletteDraw.js';
 import { paletteDecided } from './paletteTex.js';
 import { addPictureRestorer } from './picsOnce.js';
-import { pageAddress } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
+import { litShapeUrl, noteShape } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10) */
+import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 const _q = pageAddress();
@@ -183,7 +184,7 @@ const WANTED = !NO_TWINS && (ALL_TWINS || FX_MADE_ON || WORLD_ICONS_ON || FX_SHE
 /* (never while QA compares cropped strips against their files: __btTrimVerify) */
 export function p256On() { return WANTED && picNumbersOn(); }
 
-const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0 };   /* v2.3.6284: offPage, the twins read on the worker */
+const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0, lit: 0, litPets: 0 };   /* v2.3.6969: + lit, the pictures with their shape under them (the pet sheet) */   /* v2.3.6284: offPage, the twins read on the worker */
 
 function pathOf(url) {
   let p = String(url || '');
@@ -298,6 +299,20 @@ function textureOf(src, loader, url, w, h) {
   tex.once('destroy', () => { if (!src.destroyed) forget(); });
   return tex;
 }
+/* v2.3.6969 (card LIT, PR 10): a picture read whole that is lit -- the pet sheet and the smith's anvil, nothing
+   else -- and its shape's address, with the twin's version (card KEEP); null while flat (`?lit=0`, a software chip;
+   `?litpets=0` the pets, `?litfx=0` the anvil): nothing fetched, the picture as before */
+const LIT_PETS = !sw('litpets');   /* `?litpets=0`: the pets flat (the switch table's row) */
+const LIT_FX = !sw('litfx');       /* `?litfx=0`: the anvil flat */
+const SMITH_ANVIL_P = /^\/sprites\/fx\/smith-anvil\.webp$/;
+function litWholeShapeUrl(path, twin) {
+  if (!(PET_SHEET_P.test(path) ? LIT_PETS : SMITH_ANVIL_P.test(path) ? LIT_FX : false)) return null;
+  let f = null;
+  try { f = litShapeUrl(twin); } catch (e) { f = null; }
+  if (!f) return null;
+  const q = String(twin).indexOf('?');
+  return f.indexOf('?') < 0 && q >= 0 ? f + String(twin).slice(q) : f;
+}
 export const p256LoadParser = {
   name: 'btP256Load',
   id: 'bt-p256',
@@ -324,11 +339,15 @@ export const p256LoadParser = {
       const bundle = bundleOf(url);
       let rows = null, plan = null;
       try {
-        const m = await readWhole(twin, () => { rows = stripRowsAsk(bundle); return rows && rows.send; });
+        /* v2.3.6969 (card LIT, PR 10): the pet sheet's shape, read beside it on the worker and laid under its
+           numbers (litLayout.js), so every pet is lit with the monsters it was cut from; `?lit=0` asks for none */
+        const shape = litWholeShapeUrl(pathOf(url), twin);
+        const m = await readWhole(twin, () => { rows = stripRowsAsk(bundle); return rows && rows.send; }, shape);
         if (m && m.onRow && rows) { plan = m.onRow; plan.asked = rows; stripPlanAnswered(bundle, plan); }
         if (m) {
+          stripShapeNext(String(url), m);   /* v2.3.6969: the shape's rows, for the page's own numbering (none: flat) */
           src = stripAsNumbers(bundle, null, String(url), { w: m.w, h: m.h, idx: m.idx, pal: m.pal, onRow: m.onRow });
-          if (src) { w = m.w; h = m.h; _stats.offPage++; }
+          if (src) { w = m.w; h = m.h; _stats.offPage++; if (src._btPal && src._btPal.shapeRows) { _stats.lit++; if (PET_SHEET_P.test(pathOf(url))) _stats.litPets++; noteShape('picture', src._btPal.stride, src._btPal.shapeRows); } }   /* v2.3.6969: + the probe's count of lit pictures (and of them the pet sheet) */
         }
       } catch (e) { src = null; }
       if (plan) stripPlanDone(bundle, plan);

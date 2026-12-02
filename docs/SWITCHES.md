@@ -529,6 +529,8 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?lightfx` | page | switch | v2.3.2710 | 2026-09-23 (v2.3.2711) | =1, =0, on or off | chip |  | no | Turns the light effects on or off. |
 | `?lit` | page | switch | v2.3.6960 | 2026-12-02 | =0 or =1 | chip |  | no | The world's things drawn flat, as before lit 2D: no shape fetched, the flat programs (=0); or lit even on a software renderer (=1). |
 | `?litdesk` | page | switch | v2.3.6965 | 2026-12-02 | =0 | chip |  | no | A Windows or Mac computer's characters drawn flat, as before LIT part 6: the figure's flat program, no shape fetched (the world stays lit). |
+| `?litfx` | page | switch | v2.3.6969 | 2026-12-02 | =0 | chip |  | no | The lit effects drawn flat, as before LIT part 10 (today the smith's anvil: its 256-colour twin read without its shape, none fetched) while the world stays lit. `?lit=0` makes them flat with the world. |
+| `?litpets` | page | switch | v2.3.6969 | 2026-12-02 | =0 | chip |  | no | The pets drawn flat, as before LIT part 10: the pet sheet read without its shape (none fetched) while the world stays lit. `?lit=0` makes them flat with the world. |
 | `?litportrait` | page | switch | v2.3.6967 | 2026-12-02 | =0 | logic |  | no | The portraits (the head beside the bars, the Bro button, the Bro window, the creator, the inspect card, the friends and ranks) drawn flat, as before card LIT part 8, while the world stays lit. `?lit=0` makes them flat with the world. |
 | `?lookinline` | page | lever | v2.3.3752 |  | present or =1 | none |  | no | QA: looks are baked on the page, inline (the QA box's software chip). |
 | `?lootbeam` | page | switch | v2.3.3805 | 2026-10-29 | =0 | logic |  | no | No beam over a loot pile. |
