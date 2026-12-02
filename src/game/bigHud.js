@@ -52,6 +52,8 @@ export const BIG_HUD = Object.freeze({
   EDGE: 2,
   /* the stick's lobe's top in the controller's 280 reference (tutorClear.js: 27.8) */
   LOBE_TOP: 27.8, REF_H: 280, REF_W: 920, REF_VW: 430,
+  /* v2.3.6941 (card OG part 21): the owner's leather plate's stick lobe (tutorClear.js HOUSING_TOP_REF_ART2); `?padart=0` the 27.8 */
+  LOBE_TOP_ART2: 7.5,
   /* sideways today the HUD is drawn at .92 (hudArt.js K_SIDE) */
   SIDE_K: 0.92,
 });
@@ -112,7 +114,7 @@ export function hudScale({ worldW, worldL = 0, short = false, worldH = 0, on = t
     if (worldW > 0) wide = (worldL + worldW - B.MINI - B.AIR - B.LEFT) / B.HUD_W;
     if (short && worldH > 0) {
       const s = Math.min(worldW > 0 ? worldW : B.REF_VW, B.REF_VW) / B.REF_W;
-      const lobe = (B.REF_H - B.LOBE_TOP) * s;   /* the stick lobe's top over the band */
+      const lobe = (B.REF_H - (sw('padart') ? B.LOBE_TOP : B.LOBE_TOP_ART2)) * s;   /* the stick lobe's top over the band; v2.3.6941: the plate in use's */
       tall = (worldH - lobe - B.AIR - B.BASE) / hudH;
     }
     k = Math.max(today, Math.min(want, wide, tall));

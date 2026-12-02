@@ -36,6 +36,10 @@
    and the right one starts where the rail is flat), so their sloping
    shoulders are inside them: a box clears a little more than the art. */
 export const HOUSING_TOP_REF = Object.freeze({ left: 27.8, rail: 146.4, right: 0 });
+/* v2.3.6941 (card OG part 21): the owner's leather plate of 2026-12-02 (public/ui/padart/housing.png,
+   its own alpha the same way): its stick lobe stands much taller (7.5) and its rail a little (131.5).
+   `?padart=0` the steel's above (tutorSpot.js asks which) */
+export const HOUSING_TOP_REF_ART2 = Object.freeze({ left: 7.5, rail: 131.5, right: 0 });
 export const REF_H = 280;
 /* air between a message and a housing, px */
 export const AIR = 8;
@@ -46,15 +50,16 @@ export const AIR = 8;
  *  specialLayout(...).rise; 0 when none).  `x0`: the shell's left in the
  *  caller's x (0: the play column's).  [{ n, l, r, lo, hi }]: lo 0 (on the
  *  band), hi its top, px up from the band.  None when the controller is off. */
-export function housingBoxes(layout, rise, x0) {
+export function housingBoxes(layout, rise, x0, tops) {
   if (!layout || !layout.shell || !(layout.shell.w > 0)) return [];
+  const T = tops || HOUSING_TOP_REF;   /* v2.3.6941: the plate's tops (HOUSING_TOP_REF_ART2 under the owner's new art) */
   const sh = layout.shell, k = sh.h / REF_H, x = typeof x0 === 'number' ? x0 : 0;
   const up = (ref) => (REF_H - ref) * k;
   const tier = rise > 0 ? rise : 0;
   return [
-    { n: 'left', l: x, r: x + sh.cutL, lo: 0, hi: up(HOUSING_TOP_REF.left) },
-    { n: 'rail', l: x + sh.cutL, r: x + sh.w - sh.cutR, lo: 0, hi: up(HOUSING_TOP_REF.rail) },
-    { n: 'right', l: x + sh.w - sh.cutR, r: x + sh.w, lo: 0, hi: up(HOUSING_TOP_REF.right) + tier },
+    { n: 'left', l: x, r: x + sh.cutL, lo: 0, hi: up(T.left) },
+    { n: 'rail', l: x + sh.cutL, r: x + sh.w - sh.cutR, lo: 0, hi: up(T.rail) },
+    { n: 'right', l: x + sh.w - sh.cutR, r: x + sh.w, lo: 0, hi: up(T.right) + tier },
   ];
 }
 

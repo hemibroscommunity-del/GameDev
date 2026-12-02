@@ -9,7 +9,7 @@ import { Skin, RDISC_ICONS, AimReticle, WPN_PILL_ICONS } from './controlSkin.jsx
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { padAnchor, padNow, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
 import { PadHousings } from './PadHousings.jsx';
-import { padArtUrl } from './controlSkin.jsx';
+import { padArtUrl, padArtOn } from './controlSkin.jsx';
 import { twoButtonsLive } from '@/game/latch.js'; /* v2.3.6541: the two buttons' turn ring (card CT PR 2); v2.3.6542: through the one gate */
 import { turnRingRadius, rimSprintOn, rimSprinting } from '@/game/stickZones.js'; /* v2.3.6541: the turn ring's radius, CSS px (the turn's share of the disc's drawn radius; stick-zones 7b reads this call); v2.3.6545: the rim's sprint lights it */
 
@@ -264,7 +264,9 @@ export function TouchControls(props) {
     style: {
       width: stick ? stick.disc : isLandscape ? 90 : 75,
       height: stick ? stick.disc : isLandscape ? 90 : 75,
-      backgroundImage: stick ? 'url(' + padArtUrl('stick-base') + ')' : undefined,
+      backgroundImage: stick ? 'url(' + padArtUrl(padArtOn() ? 'stick-base-down' : 'stick-base') + ')' : undefined,
+      /* v2.3.6941 (card OG part 21): this stick shows only while a thumb drives it (opacity above),
+         over the housing's resting one (PadHousings): so it wears the owner's PRESSED base and knob */
       /* v2.3.949: DOCKED -- position:absolute centres the base inside its
          left-corner zone container (always visible at 50% opacity).  It no
          longer follows the finger; the knob deflects as a relative drag from
@@ -338,7 +340,7 @@ export function TouchControls(props) {
          v2.3.6640: in the controller, the owner's knob picture */
       width: stick ? stick.knob : isLandscape ? 48 : 42,
       height: stick ? stick.knob : isLandscape ? 48 : 42,
-      backgroundImage: stick ? 'url(' + padArtUrl('stick-thumb') + ')' : undefined,
+      backgroundImage: stick ? 'url(' + padArtUrl(padArtOn() ? 'stick-thumb-down' : 'stick-thumb') + ')' : undefined,
     }
   }), /*#__PURE__*/React.createElement("div", {
     /* Left-joystick weapon-swap preview overlay (v2.3.97).  Hidden by
