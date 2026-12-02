@@ -245,6 +245,8 @@ export const ASSET_FAMILIES = Object.freeze([
   /* ── pets, shields, projectiles, gathering tools, weapons ── */
   fam('pets', 'made', 'public/sprites/pets/pet-sheet.png',
     { tool: 'tools/make_pet_sheet.py', sources: 'public/sprites/monsters/** walk strips', draw: 'file', loader: 'src/rendering/petSprites.js', px: 'art law', note: 'v2.3.5563: drawn from its twin where colour numbers are drawn (pets-twins); this with ?petsheet=0, and the portrait\'s <img>' }),
+  fam('snowball-twin', 'made', 'public/sprites/monsters/snowman/snowball.p256.png',   /* v2.3.6970 (card LIT, PR 11) */
+    { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'strip', loader: 'src/rendering/snowmanSprites.js', bundle: 'snowman', px: 'frame 36x36', note: 'the snowman\'s thrown ball read through the strip door and lit (308 colours cut to 256, moved 0.0005 OKLab); ?litfx=0 the full-colour picture, flat' }),
   fam('pets-twins', 'made', 'public/sprites/pets/pet-sheet.p256.png',
     { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'v2.3.5563, card P\'s backlog: the pet sheet read from its 256-colour twin by default (79k colours cut to 256, moved 0.021 OKLab); listed in src/data/p256Files.js; ?petsheet=0' }),
   fam('shields', 'made', 'public/sprites/shields/*.png',

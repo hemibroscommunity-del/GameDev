@@ -108,6 +108,12 @@ SCOPE.push({ dir: 'icons/ui', only: /^(blocks-(mp|stam|stam-steel)|verified-bro-
    multiples of four already.  Not the arrows (arrow-pine.png has its own
    reader; arrow-special is not loaded while HOT_SPECIAL_ARROW draws it). */
 SCOPE.push({ dir: 'sprites/projectiles', only: /^(magic-bolt|magic-special|sword-slash)-v1\.webp$/, always: true });
+/* v2.3.6970 (card LIT, PR 11): the snowman's thrown snowball
+   (snowmanSprites.js loadSnowball), 36 px, 308 colours, cut to 256: read as
+   colour numbers through the strip door (zoneTextures.js loadTrackedStrip),
+   and lit with its shape (tools/art/shape-bake.mjs petSources), while the
+   world is lit (`?litfx=0`: the picture, flat, as before). */
+SCOPE.push({ dir: 'sprites/monsters/snowman', only: /^snowball\.png$/, always: true });
 /* v2.3.5564 (card P's backlog, cape-hood): a cape's hood's hair masks, cut
    from its facings (tools/cape/split-cape-hood.py): two colours, exact.  Not
    the hood halves (sitting 20, the planning session's answer (a)): a cape is
