@@ -85,17 +85,36 @@ export const PIXEL = {
    way, and a ground swatch must not (NO_DIRECTION below). */
 export const MATERIALS = 'Every material is drawn as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in soft clumps of blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from a few clear shapes and soft shading, never from noise, speckle or grain. Highlights are small clusters of pixels, never single stray ones.';
 
-/* The style paragraph every picture's prompt carries. */
-export const HD_STYLE = [
+/* The style paragraph every picture's prompt carries.
+   v2.3.7082 (card ART, part 3): as its lines, so a GROUND picture can carry
+   the same paragraph with the one line about outlines told its own way
+   (GROUND_STYLE below); HD_STYLE itself is word for word as before. */
+const OUTLINES = 'The ground has no outlines. Anything that stands up has a one-pixel outline in a darker shade of its own colour, never black, lighter on the sunlit side.';
+const STYLE_LINES = [
   'BroTown HD pixel art: crisp, modern high-definition pixel art on one clean square pixel grid, like Eastward or Sea of Stars.',
   'Every pixel is a hard-edged square: no blur, no anti-aliasing, no soft brushes and no smooth gradients.',
   'Each colour is shaded with 3 to 5 flat tones, in clusters of pixels rather than single stray ones, with shadows shifted toward cool blue-purple and highlights toward warm yellow.',
   MATERIALS,
   'Soft, even daylight from the upper left. No shadows cast on the ground, and no glow, fog or lighting effects: the game adds those.',
-  'The ground has no outlines. Anything that stands up has a one-pixel outline in a darker shade of its own colour, never black, lighter on the sunlit side.',
+  OUTLINES,
   'Moderate saturation, with the ground calm and mid-toned so characters stand out.',
   'Seen from a steep three-quarter top-down angle, with no perspective.',
-].join(' ');
+];
+export const HD_STYLE = STYLE_LINES.join(' ');
+
+/* ═══ v2.3.7082: THE STYLE PARAGRAPH OF A GROUND PICTURE ═══
+   The owner, 2026-12-02: the swatches are "the wrong perspective (top down
+   instead of 3/4 view and some of them included props like boulders that
+   look bad standing beside them)."  Part 1's audit (docs/plan/census/
+   ART-grounds.md) found the rocks' cousin too: slabs and flagstones drawn
+   with SIDE WALLS, so they stand up like boulders (hollows, ember, sky,
+   thunder: "mixed" in its table).  HD_STYLE told every ground picture how to
+   outline "anything that stands up" -- an invitation, in a picture that
+   must hold nothing standing (WALK_OVER).  So a ground's prompt says
+   instead that its stone lies level.  Objects, the Style Lab and the water
+   keep HD_STYLE. */
+export const GROUND_OUTLINES = 'The ground has no outlines, and nothing in it stands up: its stone lies flat and level, like bedrock or paving, so a slab, plate or flagstone shows its top and at most a thin darker lower edge, never a tall side wall, with a thin dark crack where it meets the next.';
+export const GROUND_STYLE = STYLE_LINES.map((l) => (l === OUTLINES ? GROUND_OUTLINES : l)).join(' ');
 
 /* Added to every GROUND picture: ground is a stage, not a scene.  Variety
    comes from two versions of each ground mixed by the game and from small

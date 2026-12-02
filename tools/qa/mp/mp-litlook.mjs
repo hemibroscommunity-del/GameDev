@@ -108,6 +108,10 @@ const SHOTS = [
   /* v2.3.6971 (card LIT, PR 12): the owner's look in iron plate and greaves, his body under them lit with his drawings over it; `?litmarks=0` its off-ramp */
   { name: 'armour-look', query: 'lit=1', lit: true, heads: true, kit: true, marksCheck: true },
   { name: 'armour-look-off', query: 'lit=1&litmarks=0', lit: true, heads: true, kit: true, marksCheck: true, marksOff: true },
+  /* v2.3.6972 (card LIT, PR 13): the owner's monkey face piece (muzzle and ears, its fur in his red skin) drawn from the
+     numbers and lit, standing and walking; `?litspecies=0` its off-ramp (the recoloured copy, flat, as before) */
+  { name: 'species', query: 'lit=1', lit: true, species: true },
+  { name: 'species-off', query: 'lit=1&litspecies=0', lit: false, species: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -391,6 +395,52 @@ async function headsShots(P, s, OUT, rec) {
   }
 }
 
+/* v2.3.6972 (card LIT, PR 13): the monkey's face piece on a phone, the
+   owner's look: standing, the piece from the species' numbers
+   ('bt-look:species/monkey') and the bro's crop changed by the sun; walking,
+   the jog's per-frame overlays from their strips' numbers
+   ('bt-look:species/monkey@jog-...').  `?litspecies=0`: the recoloured
+   copy, the set never loaded */
+async function speciesShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(8000);
+  const piece = async () => {
+    const own = await ownSprites(P);
+    return ((own.list || []).find((x) => x.indexOf('_speciesSprite ') === 0) || '').slice('_speciesSprite '.length);
+  };
+  const stand = await piece();
+  const sa = await P.page.evaluate(() => (window.__btSpeciesArt ? window.__btSpeciesArt() : null));
+  console.log('    the face piece standing: ' + stand + ' ' + JSON.stringify(sa));
+  /* walking (the stick held, mp-bodyfacing's way: a glide moves him without the jog pose): the jog's
+     overlays, read a few times along the way, south then southwest */
+  const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+  const seen = [];
+  for (const [x, y] of [[0, 1], [-0.7, 0.7]]) {
+    await stick(x, y);
+    for (let i = 0; i < 6; i++) { await P.page.waitForTimeout(350); const u = await piece(); if (u && !seen.includes(u)) seen.push(u); }
+  }
+  await stick(0, 0);
+  await P.page.waitForTimeout(900);
+  console.log('    the face piece walking: ' + JSON.stringify(seen));
+  const fromNumbers = (u) => /bt-look:species\/monkey/.test(u || '');
+  if (s.lit) {
+    rec.ok(s.name + ': the monkey\'s face piece standing drawn from the species\' numbers (lit)', fromNumbers(stand) && !!(sa && sa.litOn && sa.litSet && sa.served > 0), { stand, sa });
+    rec.ok(s.name + ': walking, the jog\'s overlays drawn from their strips\' numbers (lit)', seen.some((u) => /bt-look:species\/monkey@jog-/.test(u)) && !seen.some((u) => u && !fromNumbers(u)), seen);
+    await P.page.waitForTimeout(1500);
+    const day = await shotBro(P, OUT, s.name + '-day', rec);
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+    const flat = await shotBro(P, OUT, s.name + '-unlit', rec);
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    const ab = cropChange(day.crop, flat.crop, day.cx, day.cy);
+    console.log('    the bro\'s crop, lit against unlit: ' + JSON.stringify(ab));
+    rec.ok(s.name + ': the bro changes under the sun, lighter on his left than his right', ab.share > 3 && ab.leftLift > ab.rightLift, ab);
+  } else {
+    rec.ok(s.name + ': `?litspecies=0`: the face piece from its recoloured copy, the set never loaded, as before', !!stand && !fromNumbers(stand) && !seen.some(fromNumbers) && !!(sa && sa.litOn === false && !sa.litSet && sa.served === 0), { stand, seen, sa });
+    await P.page.waitForTimeout(1500);
+    await shotBro(P, OUT, s.name + '-day', rec);
+  }
+}
+
 /* v2.3.6968: the owner's look with the hat, the kit's iron plate and greaves
    (worn the real way, mp-ghostaudit's) and a sword in hand: a picture */
 async function kitShots(P, s, OUT, rec, wsPort) {
@@ -614,7 +664,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const P = s.desk   /* v2.3.6965: a computer's whole window */
       ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : null })
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
-        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
+        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
@@ -626,6 +676,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
+      if (s.species) { await speciesShots(P, s, OUT, rec); continue; }   /* v2.3.6972 */
       if (s.worldBits) { await worldBitsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6970 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');

@@ -138,6 +138,9 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/derive_body_tops.py', sources: 'public/sprites/player/<pose>-<dir>.png', draw: 'data', loader: 'src/rendering/systems/entityRenderer.js' }),
   fam('player-handles-stale', 'data', 'public/sprites/player/handles.json',
     { tool: 'public/tools/weapon-anchor.html', draw: 'none', note: 'a stale copy: the game reads weapons/handles.json' }),
+  /* v2.3.7081: the bro proof page's way (B), made from today's standing sprite (card ART part 2) */
+  fam('bro-proof-pictures', 'made', 'public/tools/bro-proof/{tidy,smooth}.png',
+    { tool: 'tools/art/bro-proof.py', sources: 'public/sprites/player/stand-south.png', draw: 'none', px: 'frame 256x256', note: 'the tool page /tools/bro-proof/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',
@@ -179,6 +182,9 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/art/head-bake.mjs', sources: 'public/sprites/traits/{hair,headwear,facialhair,eyewear,eyestyle}/*/<dir>.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set heads' }),
   fam('look-shirt', 'data', 'public/sprites/look/shirt/*.png',
     { tool: 'tools/art/shirt-bake.mjs', sources: 'public/sprites/gear/shirt/tshirt/{stand,jog}-<dir>.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set shirt' }),
+  /* v2.3.6972 (card LIT, PR 13): the species' face pieces and their overlay strips as numbers, drawn lit (speciesArt.js) */
+  fam('look-species', 'data', 'public/sprites/look/species/*.png',
+    { tool: 'tools/art/species-bake.mjs', sources: 'public/sprites/traits/species/*/{<dir>,frames/<pose>-<dir>}{,.fur}.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set species' }),
   /* v2.3.5462: the townsfolk's trades (card TF PR 2): the cook, the lumberjack,
      the farmer's three moves and his hoe and can, for rendering/folkSkill.js */
   fam('look-skills', 'data', 'public/sprites/look/skills/*.png',
