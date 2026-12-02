@@ -9,7 +9,7 @@ import {
    the legacy formulas stay for old workers (rule 19). */
 import {
   prog3Live, prog3Pool, prog3CritPct, prog3CritFlat, prog3DodgePct,
-  prog3Shared, prog3MoveMult, /* v2.3.2592: the shared pool; the move stat */
+  prog3Shared, prog3Free /* v2.3.6982 */, prog3MoveMult, /* v2.3.2592: the shared pool; the move stat */
   prog3CritMult, isProg3XEnabled, /* v2.3.2199: percent critDmg */
   prog3DefPct, prog3SkillLevel, prog3XpRequired, PROG3,
   PROG3_SKILL_META, /* v2.3.1848: bestWeaponProgress needs the icons */
@@ -68,7 +68,9 @@ export function unspentPointsTotal(R) {
      identity chip both show it. */
   /* v2.3.2592: TWO pools now — the lane points and the shared points — and
      the badge counts both, because both are things waiting to be spent. */
-  if (prog3Live(R)) return prog3Pool(R) + prog3Shared(R);
+  /* v2.3.6982 (card PTS PR 3): THREE -- and the free pot, six a level
+     (prog3Free: 0 without caps.sixPoints, so an older worker's badge is today's) */
+  if (prog3Live(R)) return prog3Pool(R) + prog3Shared(R) + prog3Free(R);
   return COMBAT_SKILLS.reduce((n, s) => n + buildSkillUnspent(R, s.key), 0);
 }
 

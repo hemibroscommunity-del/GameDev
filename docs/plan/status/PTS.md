@@ -1,6 +1,6 @@
 card: PTS
-branch: claude/pts-six
-prs: PR 2 (tag 6981, draft)
+branch: claude/pts-six; claude/pts-pot (PR 3, stacked on pts-six)
+prs: PR 2 (tag 6981, draft); PR 3 (tag 6982, draft, base claude/pts-six)
 state: working
 
 Done:
@@ -9,9 +9,13 @@ Done:
   - Suite `six-points` (54 checks); 26 planted faults all fail it or a neighbour.
   - `points-sim` PASS before and after.
 
+- PR 3 (tag 6982, `claude/pts-pot`, base `claude/pts-six`): THE PAGE, ONE POT. `src/data/prog3.js` (`FREE_POINTS_PER_LEVEL` 6; `setSixPointsEnabled` from `caps.sixPoints`, wsClient's one line; `prog3FreeBy` / `prog3Free` / `prog3FreeCat`, a part bounded by the whole, 0 without the cap; folded into `prog3PoolFor` (a weapon's OWN pot) and `prog3PoolShared` (every weapon's)); wsClient stamps `free`/`freeBy` from `prog3_level` and `prog3_allocated`; `src/game/sixPoints.js` (the pot's lines, header words, the banner's gain); `src/game/menus3Power.js` (the draft in the worker's order: lane, own free, spare; Body: shared, free of the weapon in hand else the most, spare); Bro · Power's points line "6 points: Body or Sword"; the old Points tab's head label and tip "6 points: Character or Melee"; the banner "Melee Level · +6 points"; the badges (`heroModel` total, `combatSkill` chip). caps-audit's `sixPoints` row deleted.
+  - Tests: mirror-audit 12b (160 blocks played stage by stage against the worker's `_handleProg3Allocate`; 7 plants red), `six-points-page` (tools/guards; D1-D4 planted, each red), `menus3-power`, `caps-audit`; `mp-menus3power` updated (the spec's "mp-prog3": no such file; this is the scenario that seeds by the worker's deal on the default Points page).
+  - `points-sim` PASS before and after.
+
 Next:
-- PR 2's checks; its READY to the orchestrator (the gatekeeper merges: it deploys the worker).
-- PR 3 (6982): the page's one pot, gated on `caps.sixPoints`; it deletes caps-audit's `sixPoints` row.
+- PR 2 and PR 3 merge TOGETHER (the gatekeeper; PR 2 deploys the worker).
+- PR 4 (6983) the partners, PR 5 (6984) the numbers, PR 6 (6985) the partners shown.
 
 Found:
 - The spec's "migration v19" is v23 (19 to 22 were taken).

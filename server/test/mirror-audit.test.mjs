@@ -85,7 +85,10 @@ import { GESTURE_FLOOR_MS as CLIENT_GESTURE_FLOOR_MS } from '../../src/game/gest
 import { LIFE_SKILL_XP_BASE as SRV_LIFE_SKILL_XP_BASE } from '../src/gathering.js'; /* v2.3.3090 */
 import { LIFE_SKILL_XP_BASE as CLIENT_LIFE_SKILL_XP_BASE, skillXpRequired as clientSkillXpRequired } from '../../src/data/items.js'; /* v2.3.3090 */
 import { LIFE_SKILL_XP as CLIENT_LIFE_SKILL_XP } from '../../src/data/lifeSkills.js'; /* v2.3.3090 */
-import { PROG3 as CLIENT_PROG3 } from '../../src/data/prog3.js';
+import { PROG3 as CLIENT_PROG3, setSixPointsEnabled as clientSetSix, setProg3SharedEnabled as clientSetShared, prog3FreeBy as clientFreeBy, prog3Free as clientFree,
+  prog3PoolFor as clientPoolFor, prog3PoolShared as clientPoolShared, prog3PoolBy as clientPoolBy, prog3PoolAny as clientPoolAny, prog3Shared as clientShared,
+  prog3ActiveCat as clientActiveCat } from '../../src/data/prog3.js';   /* v2.3.6982: + the six points' readers (check 12b) */
+import { powerPools as clientPowerPools, powerWaiting as clientPowerWaiting, draftReplay as clientDraftReplay, draftLeft as clientDraftLeft } from '../../src/game/menus3Power.js';   /* v2.3.6982 (check 12b) */
 import { NML as CLIENT_NML, NML_CENTRES as CLIENT_NML_CENTRES, nmlLevelAt as clientNmlLevelAt, nmlStepLevelAt as clientNmlStepLevelAt } from '../../src/data/noMansLandRings.js'; /* v2.3.3058; v2.3.3315 by size; v2.3.3767: + a step a monster level */
 import { NML as SRV_NML, nmlLevelAt as srvNmlLevelAt, nmlStepLevelAt as srvNmlStepLevelAt } from '../src/nomansland.js';
 /* v2.3.3120: pet trapping -- the button's odds, the Traps tab, the kinds, the name rule */
@@ -803,6 +806,92 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('...and the retired crit pair is gone from PROG3 on both sides',
     !SRV_PROG3.ATK.crit && !SRV_PROG3.ATK.critDmg && !CLIENT_PROG3.ATK.crit && !CLIENT_PROG3.ATK.critDmg);
   check('SHARED_POINTS_PER_LEVEL exists on BOTH sides', 'SHARED_POINTS_PER_LEVEL' in srv && 'SHARED_POINTS_PER_LEVEL' in cli);
+}
+
+// ── 12b. v2.3.6982: SIX POINTS A LEVEL, ONE POT (card PTS PR 3) ──
+// The page's readers of the free points (src/data/prog3.js prog3FreeBy,
+// prog3PoolFor, prog3PoolShared) and the Power page's draft (src/game/
+// menus3Power.js draftReplay) PLAYED against the worker's own spend
+// (server/src/prog3.js _handleProg3Allocate) on the same blocks: every stage
+// the page predicts lands, every one it refuses is refused, and what is left
+// is the worker's to the point.  The card's dodges: a free point predicted
+// past `free`; the + of a lower weapon lit by another weapon's free points;
+// `free` read with the cap off.  Break: menus3Power.js's weapon branch taking
+// `free` of any weapon -> FAIL; prog3FreeBy without the cap gate -> FAIL.
+{
+  check('FREE_POINTS_PER_LEVEL exists on BOTH sides, the same (six a level)',
+    'FREE_POINTS_PER_LEVEL' in SRV_PROG3 && SRV_PROG3.FREE_POINTS_PER_LEVEL === CLIENT_PROG3.FREE_POINTS_PER_LEVEL && CLIENT_PROG3.FREE_POINTS_PER_LEVEL === 6,
+    { srv: SRV_PROG3.FREE_POINTS_PER_LEVEL, cli: CLIENT_PROG3.FREE_POINTS_PER_LEVEL });
+  const room = new GameRoom({ storage: { get: async () => undefined, put: async () => {}, list: async () => new Map(), delete: async () => {} },
+    getWebSockets: () => [], acceptWebSocket: () => {} }, { LEADERBOARD: { idFromName: () => 'x', get: () => ({ fetch: async () => ({}) }) } });
+  room._liveFlags = {};
+  room._sendPlayerState = () => {};
+  const LANES = ['sword', 'bow', 'staff'];
+  const ATK = { sword: 'dmg', bow: 'dmg', staff: 'dmg' };
+  const block = (c) => {
+    const atk = {}; for (const l of LANES) atk[l] = {};
+    return { sk: { sword: { level: 60, xp: 0 }, bow: { level: 40, xp: 0 }, staff: { level: 20, xp: 0 } }, alloc: {}, atk,
+      poolBy: { ...c.by }, pool: c.by.sword + c.by.bow + c.by.staff + c.spare, shared: c.shared,
+      free: c.free.sword + c.free.bow + c.free.staff, freeBy: { ...c.free }, ppl: 3, spl: 3, olr: 1, sxr: 1, ms: 0 };
+  };
+  const pageRpg = (p3, slot) => ({ prog3: JSON.parse(JSON.stringify(p3)), activeSlot: slot });
+  const pagePools = (R) => clientPowerPools({
+    by: { sword: clientPoolBy(R, 'sword'), bow: clientPoolBy(R, 'bow'), staff: clientPoolBy(R, 'staff') },
+    shared: clientShared(R), spare: clientPoolAny(R),
+    free: { sword: clientFreeBy(R, 'sword'), bow: clientFreeBy(R, 'bow'), staff: clientFreeBy(R, 'staff') }, hand: clientActiveCat(R),
+  });
+  /* deterministic cases: pools small enough that the stages run them dry */
+  let seed = 6982;
+  const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 16) % n; };   /* 32-bit: a float multiply loses the low bits */
+  const SLOTS = ['melee', 'ranged', 'staff'];
+  const LANE_OF_STAGE = ['body', 'sword', 'bow', 'staff'];
+  clientSetShared(true);
+  clientSetSix(true);
+  const bad = [];
+  let played = 0;
+  const fromFree = { body: 0, weapon: 0, refused: 0 };
+  for (let k = 0; k < 160; k++) {
+    const c = { by: { sword: rnd(3), bow: rnd(3), staff: rnd(2) }, spare: rnd(4) === 0 ? rnd(3) : 0, shared: rnd(3),
+      free: { sword: rnd(2) ? rnd(8) : 0, bow: rnd(3) === 0 ? rnd(7) : 0, staff: rnd(4) === 0 ? rnd(5) : 0 } };
+    const slot = SLOTS[rnd(3)];
+    const ps = { prog3: block(c), activeSlot: slot, level: 60 };
+    room.playerState = { bp_mirror_six: ps };
+    const R = pageRpg(ps.prog3, slot);
+    const P = pagePools(R);
+    /* the counts the + reads: a weapon's lane its own pot only, the body every weapon's */
+    const W = clientPowerWaiting(P);
+    for (const l of LANES) if (clientPoolFor(R, l) !== W[l] || clientPoolFor(R, l) !== c.by[l] + c.free[l] + c.spare) bad.push({ k, count: l, page: clientPoolFor(R, l), want: c.by[l] + c.free[l] + c.spare });
+    if (clientPoolShared(R) !== W.body || clientPoolShared(R) !== c.shared + clientFree(R) + c.spare) bad.push({ k, count: 'body', page: clientPoolShared(R), w: W.body });
+    const draft = [];
+    for (let i = 0; i < 14; i++) { const lane = LANE_OF_STAGE[rnd(4)]; draft.push({ lane, stat: lane === 'body' ? 'hp' : ATK[lane] }); }
+    const pred = clientDraftReplay(draft, { pools: P, pts: () => 0, cap: () => Infinity });
+    for (let i = 0; i < draft.length; i++) {
+      const st = draft[i];
+      const before = st.lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk[st.lane].dmg || 0);
+      room._handleProg3Allocate({ id: 'bp_mirror_six' }, st.lane === 'body' ? { stat: 'hp', cat: 'sword' } : { stat: 'dmg', cat: st.lane });
+      const after = st.lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk[st.lane].dmg || 0);
+      const landed = after > before;
+      if (landed !== !!pred[i].from) { bad.push({ k, i, stage: st, slot, pools: c, page: pred[i], worker: landed }); break; }
+      played++;
+    }
+    const left = clientDraftLeft(draft, { pools: P, pts: () => 0, cap: () => Infinity });
+    const w3 = ps.prog3;
+    const same = LANES.every((l) => (w3.freeBy[l] || 0) === left.free[l] && (w3.poolBy[l] || 0) === left.by[l]) && (w3.shared || 0) === left.shared
+      && (w3.free || 0) === left.free.sword + left.free.bow + left.free.staff;
+    if (!same) bad.push({ k, left, worker: { free: w3.free, freeBy: w3.freeBy, poolBy: w3.poolBy, shared: w3.shared } });
+    for (const r of pred) if (r.from === 'free') fromFree[r.lane === 'body' ? 'body' : 'weapon']++; else if (!r.from) fromFree.refused++;
+  }
+  check('six points: the play reached the free pot both ways, and refusals (a play that never draws a free point proves nothing)',
+    fromFree.body > 20 && fromFree.weapon > 20 && fromFree.refused > 20, fromFree);
+  check('six points: the page predicts the worker\'s spend, stage by stage, and what is left (160 blocks, the free pot, the lanes, the shared pool, the weapon in hand)',
+    bad.length === 0 && played > 1000, { played, bad: bad.slice(0, 4) });
+  /* the cap off (an older worker, or `sixpoints: false`): free is read nowhere, the counts are today's */
+  clientSetSix(false);
+  const R0 = pageRpg(block({ by: { sword: 3, bow: 0, staff: 0 }, spare: 0, shared: 3, free: { sword: 6, bow: 6, staff: 0 } }), 'melee');
+  check('six points: without caps.sixPoints the page reads no free point (today\'s two pots exactly)',
+    clientFree(R0) === 0 && clientFreeBy(R0, 'sword') === 0 && clientPoolFor(R0, 'sword') === 3 && clientPoolFor(R0, 'bow') === 0 && clientPoolShared(R0) === 3,
+    { free: clientFree(R0), sword: clientPoolFor(R0, 'sword'), shared: clientPoolShared(R0) });
+  clientSetShared(false);
 }
 
 // ── 13. Life-skill retune mirrors (v2.3.1765).  Two numbers the owner

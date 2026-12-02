@@ -16,6 +16,15 @@
  *   spare   the rest of `pool` past the three weapons' counts, points banked
  *           before the channels existed: spent on ANYTHING (the worker's
  *           `anyPts`; combatHub.js calls it `free`).
+ * v2.3.6982 (card PTS PR 3; docs/specs/six-points.md (a)), a fourth, behind
+ * caps.sixPoints (0 without it, so the draft is today's exactly):
+ *   free    `freeBy[cat]`, the six a level-up of your LEVEL mints, stamped
+ *           to the weapon that went up: spent on THAT weapon's six or on the
+ *           body's seven, nowhere else.  A weapon upgrade takes it after
+ *           the weapon's own point and before a spare; a body upgrade after
+ *           the shared point and before a spare, from the weapon in hand
+ *           while it has some, else the weapon with the most (the first of
+ *           a tie, sword, bow, staff).
  * One `prog3_allocate` spends ONE point: a weapon upgrade takes that weapon's
  * point while it has one, else a spare; a body upgrade takes a shared point
  * while there is one, else a spare; a stat at its bound is refused.  Because
@@ -47,16 +56,37 @@ export function laneOfHeld(held) {
   return typeof held === 'string' && own(LANE_OF, held) ? LANE_OF[held] : 'sword';
 }
 
-/** The pools as the worker holds them: { by: {sword, bow, staff}, shared, spare }.
- *  `p` is the page's reading ({ by, shared, spare }); anything missing is 0. */
+/** The pools as the worker holds them: { by: {sword, bow, staff}, shared, spare,
+ *  free: {sword, bow, staff}, hand }.  `p` is the page's reading; anything
+ *  missing is 0 (v2.3.6982: `free` the six-points pot by weapon, all 0 without
+ *  caps.sixPoints; `hand` the weapon in hand's lane, whose free points a body
+ *  upgrade draws first). */
 export function powerPools(p) {
   const q = p || {};
   const by = q.by || {};
+  const fr = q.free || {};
   return Object.freeze({
     by: Object.freeze({ sword: num(by.sword), bow: num(by.bow), staff: num(by.staff) }),
     shared: num(q.shared),
     spare: num(q.spare),
+    free: Object.freeze({ sword: num(fr.sword), bow: num(fr.bow), staff: num(fr.staff) }),
+    hand: POWER_WEAPONS.indexOf(q.hand) >= 0 ? q.hand : 'sword',
   });
+}
+/** v2.3.6982: the free points in all (the one pot's whole). */
+export function powerFreeAll(pools) {
+  const P = powerPools(pools);
+  return P.free.sword + P.free.bow + P.free.staff;
+}
+/** v2.3.6982: the weapon whose free point a body upgrade draws: the weapon in
+ *  hand's while it has one, else the most (the first of a tie); null: none.
+ *  The worker's own order (server/src/prog3.js _handleProg3Allocate `pot`). */
+export function powerFreePot(free, hand) {
+  const f = free || {};
+  if (num(f[hand]) > 0) return hand;
+  let pot = null;
+  for (const c of POWER_WEAPONS) if (num(f[c]) > 0 && (!pot || num(f[c]) > num(f[pot]))) pot = c;
+  return pot;
 }
 
 /** What each lane can spend now (its own kind plus the spares): the dot's count.
@@ -64,7 +94,8 @@ export function powerPools(p) {
 export function powerWaiting(pools) {
   const P = powerPools(pools);
   return Object.freeze({
-    sword: P.by.sword + P.spare, bow: P.by.bow + P.spare, staff: P.by.staff + P.spare, body: P.shared + P.spare,
+    sword: P.by.sword + P.free.sword + P.spare, bow: P.by.bow + P.free.bow + P.spare, staff: P.by.staff + P.free.staff + P.spare,
+    body: P.shared + powerFreeAll(P) + P.spare,   /* v2.3.6982: + the free pot (a weapon's own; the body every weapon's) */
   });
 }
 
@@ -98,8 +129,8 @@ export function draftOf(d) {
  * ctx { pools (powerPools' shape), pts(lane, stat) the points the stat holds now,
  *       cap(lane, stat) the most it may hold (the worker's bound), known(lane, stat)
  *       whether the stat is one of that lane's (optional: all are) }
- * Returns a frozen array, one a stage: { lane, stat, from: 'weapon' | 'shared' | 'spare' | null,
- *   no: null | 'points' | 'cap' | 'stat' }.  `from` null is a stage the worker would refuse.
+ * Returns a frozen array, one a stage: { lane, stat, from: 'weapon' | 'shared' | 'free' | 'spare' | null,
+ *   pot: the weapon whose free point it draws (from 'free'), no: null | 'points' | 'cap' | 'stat' }.  `from` null is a stage the worker would refuse.
  * The pools left after it: draftLeft.
  */
 export function draftReplay(draft, ctx) {
@@ -114,6 +145,7 @@ function replayRun(draft, ctx) {
   const P = powerPools(c.pools);
   const by = { sword: P.by.sword, bow: P.by.bow, staff: P.by.staff };
   let shared = P.shared, spare = P.spare;
+  const free = { sword: P.free.sword, bow: P.free.bow, staff: P.free.staff };   /* v2.3.6982 */
   const placed = Object.create(null);   /* lane|stat -> points staged so far */
   const out = [];
   for (const s of draftOf(draft)) {
@@ -122,16 +154,20 @@ function replayRun(draft, ctx) {
     const have = num(typeof c.pts === 'function' ? c.pts(s.lane, s.stat) : 0) + (placed[key] || 0);
     const capV = typeof c.cap === 'function' ? Number(c.cap(s.lane, s.stat)) : Infinity;
     const cap = Number.isFinite(capV) ? Math.max(0, Math.floor(capV)) : Infinity;
-    let from = null, no = null;
+    let from = null, no = null, pot = null;
     if (!known) no = 'stat';
     else if (have >= cap) no = 'cap';
     else if (s.lane === 'body') {
-      if (shared > 0) { shared--; from = 'shared'; } else if (spare > 0) { spare--; from = 'spare'; } else no = 'points';
-    } else if (by[s.lane] > 0) { by[s.lane]--; from = 'weapon'; } else if (spare > 0) { spare--; from = 'spare'; } else no = 'points';
+      /* v2.3.6982: shared, then the free pot (the weapon in hand's, else the most), then a spare */
+      pot = shared > 0 ? null : powerFreePot(free, P.hand);
+      if (shared > 0) { shared--; from = 'shared'; } else if (pot) { free[pot]--; from = 'free'; } else if (spare > 0) { spare--; from = 'spare'; } else no = 'points';
+    } else if (by[s.lane] > 0) { by[s.lane]--; from = 'weapon'; }
+    else if (free[s.lane] > 0) { free[s.lane]--; from = 'free'; pot = s.lane; }   /* v2.3.6982: this weapon's free point, never another's */
+    else if (spare > 0) { spare--; from = 'spare'; } else no = 'points';
     if (from) placed[key] = (placed[key] || 0) + 1;
-    out.push(Object.freeze({ lane: s.lane, stat: s.stat, from, no }));
+    out.push(Object.freeze({ lane: s.lane, stat: s.stat, from, pot: from === 'free' ? pot : null, no }));
   }
-  return { out: Object.freeze(out), left: powerPools({ by, shared, spare }) };
+  return { out: Object.freeze(out), left: powerPools({ by, shared, spare, free, hand: P.hand }) };
 }
 
 /** Stage one point on `stat` of `lane`: { draft, no }.  A stage the worker
@@ -182,17 +218,20 @@ export function draftPrune(draft, ctx) {
   return Array.isArray(draft) && Object.isFrozen(draft) && draft.length === d.length ? draft : d;
 }
 
-/** What each kind of point the draft draws: { weapon: {sword, bow, staff}, shared, spare }. */
+/** What each kind of point the draft draws: { weapon: {sword, bow, staff}, shared, spare,
+ *  free: {sword, bow, staff} } (v2.3.6982: `free` by the weapon whose pot it came from). */
 export function draftDraws(draft, ctx) {
   const r = draftReplay(draft, ctx);
   const weapon = { sword: 0, bow: 0, staff: 0 };
+  const free = { sword: 0, bow: 0, staff: 0 };
   let shared = 0, spare = 0;
   for (const s of r) {
     if (s.from === 'weapon') weapon[s.lane]++;
     else if (s.from === 'shared') shared++;
+    else if (s.from === 'free') free[s.pot]++;
     else if (s.from === 'spare') spare++;
   }
-  return Object.freeze({ weapon: Object.freeze(weapon), shared, spare });
+  return Object.freeze({ weapon: Object.freeze(weapon), shared, spare, free: Object.freeze(free) });
 }
 
 /** The requests Apply sends, in the draft's order: the game's EXISTING
