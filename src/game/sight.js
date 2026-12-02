@@ -81,7 +81,7 @@ export const SIGHT_PHASES = Object.freeze(['none', 'sighted']);
 
 /* v2.3.6986 (card PTS PR 10): the shot's reach before Range, as THIS worker
    flies it: SIGHT.SHOT_PX (675) until the state_sync says caps.shortRanged,
-   then 300 (game/shortReach.js, the one caller: gameSystems.js rangedBasePx's
+   then 300 (game/shortReach.js, the one caller: data/rangedReach.js rangedBasePx's
    number).  A sight past the arrow's plant would light Block and the specials
    at a monster the arrow comes down short of.  No imports here: handed in. */
 let _shotPx = SIGHT.SHOT_PX;

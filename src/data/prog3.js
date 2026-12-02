@@ -610,6 +610,9 @@ export function setManaRungEnabled(on) { _manaRung = !!on; }
 var _shortRanged = false;
 export function setShortRangedEnabled(on) { _shortRanged = !!on; }
 export function isShortRanged() { return _shortRanged; }
+/* the bow's and staff's reach before Range, game px, as THIS worker flies it
+   (server ptsnumbers.js _rangedReachPx's base): 300 under the cap, else 675 */
+export function prog3RangedBasePx() { return _shortRanged ? PTS_NUMBERS.RANGED_PX : PTS_NUMBERS.RANGED_PX_WAS; }
 /* Range's top on the lane `cat`, as THIS worker reads it (server ptsnumbers.js
    _rangeTop): the bow's and staff's +150 % under the short default, else +55 % */
 export function prog3RangeTop(cat) {

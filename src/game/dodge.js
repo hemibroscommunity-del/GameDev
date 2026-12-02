@@ -9,7 +9,8 @@
    refs; the only external references are the module imports below. Each
    was `var X = function...` in the component; `export var` here keeps the
    bodies byte-identical and the cross-calls resolve within the module. */
-import { staffOrbLife, bowRangeMult, bowReachPx /* v2.3.3501; v2.3.6986: the worker's reach */ } from '@/data/gameSystems.js'; /* v2.3.2387; v2.3.2592: × the RANGE stat */
+import { staffOrbLife, bowRangeMult } from '@/data/gameSystems.js'; /* v2.3.2387; v2.3.2592: × the RANGE stat */
+import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.3501: BOW_RANGE_PX; v2.3.6986: the worker's reach */
 import { ZONES } from '@/data/zones.js';   /* v2.3.2790; v2.3.3266: + whether the zone is safe (peerShots.js) */
 import { shotTargetId } from '@/game/peerShots.js'; /* v2.3.3266: the player the retreat shot is aimed at, for the others' screens */
 import { BT_AUDIO, ELEMENTS, LUNGE_DAMAGE_MULT, LUNGE_DIRECTION_THRESHOLD, LUNGE_IFRAMES_MS, RETREAT_SHOT_DAMAGE_MULT, RETREAT_STAFF_CONE_RAD, applyStatus, calcWeaponDmg, getActiveWeapon, rpgBlockSize } from '@/data/index.js';

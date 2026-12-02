@@ -2993,16 +2993,16 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
 /* ═══ v2.3.6986: THE BOW'S AND STAFF'S SHORT DEFAULT, FLOWN BY THE PAGE (card PTS PR 10) ═══
    The page flies the arrow and the bolt (projectiles.js, staffOrbLife), aims
    the sight and lights the thumb buttons (sight.js, thumbSide.js) from
-   gameSystems.js rangedBasePx x its lane's Range, behind caps.shortRanged
+   data/rangedReach.js rangedBasePx x its lane's Range, behind caps.shortRanged
    (game/shortReach.js shortReachCap, wsClient.js's one call).  The worker's
    reach (ptsnumbers.js _rangedReachPx) is the same number at every Range
    point, either way the cap goes; the page never flies past what the worker
    bounds (hitproof.js _hitReachPx), and its sight never past the worker's
    reach + slack.  With no cap: today's 675 px and +55 %.
-   Break: gameSystems.js rangedBasePx reading 675 under the cap -> FAIL;
+   Break: prog3.js prog3RangedBasePx reading 675 under the cap -> FAIL;
    prog3RangeTop reading +55 % on the bow under the cap -> FAIL. */
 {
-  const GS = await import('../../src/data/gameSystems.js');
+  const GS = { ...(await import('../../src/data/gameSystems.js')), ...(await import('../../src/data/rangedReach.js')) };
   const PG = await import('../../src/data/prog3.js');
   const SR = await import('../../src/game/shortReach.js');
   const SIGHT = await import('../../src/game/sight.js');

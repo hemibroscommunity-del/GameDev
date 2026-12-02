@@ -47,7 +47,8 @@ import { peerShotFlight } from '@/game/peerShots.js'; /* v2.3.3266: another play
 import { ARROW_SPEED_PX } from '@/game/projectiles.js'; /* v2.3.3266: ...the bow's own speed */
 import { shotAimFromWire } from '@/game/shotGround.js'; /* v2.3.3501: what a peer's shot is fired at */
 import { BOW_VOLLEY } from '@/game/bowVolley.js'; /* v2.3.3266: ...and the volley's */
-import { rangedBasePx, STAFF_ORB_SPEED_PX } from '@/data/gameSystems.js'; /* v2.3.3266: ...and where an arrow comes down; v2.3.6986: as this worker flies it (caps.shortRanged: 300 px) */
+import { STAFF_ORB_SPEED_PX } from '@/data/gameSystems.js'; /* v2.3.6986: a bolt's 5 px a tick */
+import { rangedBasePx } from '@/data/rangedReach.js'; /* v2.3.3266: ...and where an arrow comes down; v2.3.6986: as this worker flies it (caps.shortRanged: 300 px) */
 /* v2.3.3266: the game's numbers peerShots.js works with, one copy of each --
    read on first use, never while the modules are still being loaded */
 var _peerShotGame = null;

@@ -36,12 +36,15 @@ const reachPx = Number((gsSrc.match(/export const BOW_RANGE_PX = (\d+(?:\.\d+)?)
 const C = { arrowPx, reachPx, volleyK: BOW_VOLLEY.SPEED_K, peerPx: BOW_VOLLEY.PEER_PX_PER_FRAME };
 {
   check('1a the bow\'s speed and reach are read off the game (ARROW_SPEED_PX 24, BOW_RANGE_PX 675)', arrowPx === 24 && reachPx === 675, { arrowPx, reachPx });
+  /* v2.3.6986: the reach is the one this worker flies (data/rangedReach.js
+     rangedBasePx: BOW_RANGE_PX, or 300 under caps.shortRanged) */
   check('1b the callers hand peerShots the game\'s own numbers (gameEvents.js)',
-    /arrowPx: ARROW_SPEED_PX, reachPx: BOW_RANGE_PX, volleyK: BOW_VOLLEY\.SPEED_K, peerPx: BOW_VOLLEY\.PEER_PX_PER_FRAME/.test(src('src/networking/gameEvents.js')));
+    /arrowPx: ARROW_SPEED_PX, reachPx: reach, volleyK: BOW_VOLLEY\.SPEED_K, peerPx: BOW_VOLLEY\.PEER_PX_PER_FRAME/.test(src('src/networking/gameEvents.js'))
+      && /var reach = rangedBasePx\(\);/.test(src('src/networking/gameEvents.js')));
   /* the shooter's own arrow: ARROW_SPEED_PX x _rangeMult a frame, to
      BOW_RANGE_PX x _rangeMult, _rangeMult = bowRangeMult x depthK */
-  check('1c the shooter\'s arrow flies ARROW_SPEED_PX x _rangeMult and comes down at BOW_RANGE_PX x _rangeMult (projectiles.js)',
-    /ARROW_SPEED_PX \* \(a\._rangeMult \|\| 1\)/.test(projSrc) && /a\.dist > BOW_RANGE_PX \* \(a\._rangeMult \|\| 1\)/.test(projSrc));
+  check('1c the shooter\'s arrow flies ARROW_SPEED_PX x _rangeMult and comes down at the reach (rangedBasePx: BOW_RANGE_PX, v2.3.6986) x _rangeMult (projectiles.js)',
+    /ARROW_SPEED_PX \* \(a\._rangeMult \|\| 1\)/.test(projSrc) && /a\.dist > rangedBasePx\(\) \* \(a\._rangeMult \|\| 1\)/.test(projSrc));
   const mc = src('src/game/monsterCombat.js');
   /* v2.3.4862: x depthK is gone with the old map's dunes (it was 1 in every live zone) */
   check('1d ...its _rangeMult is bowRangeMult, and its relay\'s life is 90 x the same (monsterCombat.js)',

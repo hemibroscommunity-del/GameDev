@@ -458,12 +458,14 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    - the screen is `menus3-partners` (states.mjs, UI-DESIGN-NOTES).
 6. **6986, the page: the short reach flown** (PTS part 10, the page half of
    (d) 7). Behind `caps.shortRanged` (wsClient.js state_sync, one call:
-   `src/game/shortReach.js shortReachCap`) the page flies the bow's arrow and
+   `partnerFacts.js prog3PageCaps` hands it to `src/game/shortReach.js
+   shortReachCap`) the page flies the bow's arrow and
    the staff's bolt from 300 px and Range on those two lanes to +150 %; with
    no cap (an older worker, or `shortranged` thrown) the page is today's
    exactly (675 px, +55 %). **Built (v2.3.6986)**:
-   - ONE number, `gameSystems.js rangedBasePx()` (300 or 675), and two
-     reaches, `bowReachPx(rpg)` / `staffReachPx(rpg)`: the arrow's plant
+   - ONE number, `prog3.js prog3RangedBasePx()` (300 or 675), and two
+     reaches, `src/data/rangedReach.js` `bowReachPx(rpg)` / `staffReachPx(rpg)`
+     (their own file: gameSystems.js is at its four-lines line): the arrow's plant
      (`projectiles.js`), the orb's life (`staffOrbLife`, 60 ticks from 135),
      the shot gates and the aiming line (`monsterCombat.js`, `dodge.js`,
      `playerActions.js`, `effectsRenderer.js` one line, BroTown's flick help),

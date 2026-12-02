@@ -65,8 +65,9 @@ import {
   calcCritChance, calcCritMult, weaponCritStatFor, weaponCritFlatFor,
   toDisplayHitDamage, toDisplayDamage, toDisplayHp, DISPLAY_SCALE_K,
   createMonster, getArmorDrPct, STATUS_DEFS, calcMoveSpeed,
-  meleeRangeMult, GS_OUTER_RADIUS, bowReachPx, staffReachPx, /* v2.3.6986: the bow's and staff's reach as the worker flies it */
+  meleeRangeMult, GS_OUTER_RADIUS,
 } from '../../../data/gameSystems.js';
+import { bowReachPx, staffReachPx } from '../../../data/rangedReach.js';   /* v2.3.6986: the bow's and staff's reach as the worker flies it */
 import {
   PROG3, prog3Live, prog3CatFor, prog3CritPct, prog3CritMult, prog3CritFlat,
   prog3SpecialMult, prog3ElemPower, prog3DodgePct, prog3DefPct, prog3EresPct,

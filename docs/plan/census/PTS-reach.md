@@ -10,7 +10,7 @@ under `server/src/`.
 
 | What | Before | Now (behind `caps.shortRanged`; absent = before) |
 |---|---|---|
-| the arrow's plant (`projectiles.js`) | `BOW_RANGE_PX x _rangeMult` | `rangedBasePx() x _rangeMult` |
+| the arrow's plant (`projectiles.js`) | `BOW_RANGE_PX x _rangeMult` | `rangedBasePx() x _rangeMult` (`src/data/rangedReach.js`) |
 | the bow's Range top (`prog3.js prog3RangeMult`) | +55 % every lane | `prog3RangeTop(cat)`: +150 % bow and staff, +55 % sword (the worker's `_rangeTop`) |
 | the staff orb's life (`staffOrbLife`) | `STAFF_LIFE (135) x Range` | `rangedBasePx() / 5 x Range` (60 x Range) |
 | the bow's sight gate and line (`monsterCombat.js _bsRange`, the basic shot's ground) | `BOW_RANGE_PX x bowRangeMult` | `bowReachPx(rpg)` |
@@ -25,8 +25,11 @@ under `server/src/`.
 | caps-audit's `shortRanged` allow row | there | gone (the page reads the cap) |
 
 One switch, one reader: `src/game/shortReach.js shortReachCap(on)` (wsClient's
-state_sync, its one call) sets `prog3.js setShortRangedEnabled` and
-`sight.js setSightShotPx(rangedBasePx())`. `BOW_RANGE_PX` / `STAFF_RANGE_PX` /
+state_sync, inside its one caps call `partnerFacts.js prog3PageCaps`: wsClient's
+`onmessage` is at its four-lines line) sets `prog3.js setShortRangedEnabled` and
+`sight.js setSightShotPx(rangedBasePx())`. The base is `prog3.js
+prog3RangedBasePx()`; `bowReachPx` / `staffReachPx` live in their own file,
+`src/data/rangedReach.js` (gameSystems.js is at its four-lines line). `BOW_RANGE_PX` / `STAFF_RANGE_PX` /
 `STAFF_LIFE` / `SIGHT.SHOT_PX` / `THUMB.SHOT_PX` stay 675: the worker's floor
 (`hitproof.js ARROW_PX`) and their pins.
 
@@ -43,6 +46,10 @@ state_sync, its one call) sets `prog3.js setShortRangedEnabled` and
 - `thumb-side` 13 (the short default's numbers; a bad reach is 675).
 - `caps-audit` green without the row; the caps census regenerated
   (`shortRanged`: read on the page, 1 file, old way `yes`).
+- Guards: `four-lines` (moved out of gameSystems.js and wsClient.js, see
+  above), `systems` (shortReach.js in combat; SYSTEMS.md made again),
+  `state-ledger` (`_shortRanged` in data, `_shotPx` in input), `peer-shots`
+  1b and 1c (they read the source: now `rangedBasePx`).
 - `mp-shortreach` (world: 'wheel', upright iPhone, touch): a bow and a staff,
   a stand-in monster 250 and 450 px straight up, the cap on, then a second
   phone after `shortranged: false`. WRITTEN, NOT RUN GREEN: on this session's
