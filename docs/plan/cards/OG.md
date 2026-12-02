@@ -38,6 +38,10 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] (f) an alerts bell BELOW THE MINIMAP brings them back (today's bell and feed reused if there is one): src/ui/hud/TapAway.jsx; notifBus's unread count and switch, More's Notifications page; sideways beside the minimap (no room under it).
 - Upright AND sideways, a computer too (`data-esc`; `deskKeys.js` only if a key is added). Rules a module under `src/game/` with a suite; a phone test (`world: 'wheel'`, its lane). The fast lane's kind.
 
+## Part 32, tag 6952, `claude/og-gatherbtn`: ATTACK'S FACE AT A RESOURCE (the owner, about 13:43 UTC 2026-12-02)
+
+- [x] At a tree (rock, spot, fire) in reach the tool's picture on the weapon in hand's RAISED face, not the empty well; pressed only under a thumb; through the chop the weapon in hand's face, never the sword; the resource down or out of reach, the weapon's own face (`src/game/gatherFace.js`, `?toolface=0`; suite `gather-face`; phone test `mp-gatherbtn`; notes `docs/plan/census/OG-gatherbtn.md`).
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

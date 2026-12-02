@@ -125,7 +125,10 @@ would have paid 10 coins for a 2-coin seed.
 | `farm_open` | client → worker | `{}` | `farm_state` with the beds. Creates the free deed on first use. |
 | `farm_act` | client → worker | `{op, beds:[i…], crop?}`: `op` is one of `dig`, `plant`, `water`, `feed` (the Fertilize tool), `harvest`; `crop` is needed for `plant` | `farm_state` with the beds, plus `did` (what happened), or `err` (why nothing did). A `player_state` follows when the bag changed (plant, feed, harvest). |
 | `farm_buy` | client → worker | `{item, count}`: a `seed_<crop>` or `compost`, `count` 1–50 | `farm_state` with `did` (`{op:'buy', item, n, cost}`) or `err`, and a `player_state`. |
-| `farm_state` | worker → client | `{beds, plots:[{s, crop?, plantedAt?, readyAt?, water?, feed?}], now, did?, err?, login?}` | — (privileged: in `PRIVILEGED_EVENTS`). |
+| `farm_state` | worker → client | `{beds, plots:[{s, crop?, plantedAt?, readyAt?, water?, feed?}], now, did?, err?, login?}`; v2.3.7002: to a town act, `{now, long, spots:[[c, s, crop, plantedAt, readyAt, water, feed, 1], ...], did?, err?}` (the asker's own town plots, all of them) in place of the beds | — (privileged: in `PRIVILEGED_EVENTS`). |
+| `farm_act` with `spots` | client → worker | v2.3.7002 (card FRM; `docs/specs/farm-anywhere.md` §4, §5): `{op, spots:[c…], crop?}`, the town's cells in place of `beds` (both named: dropped), `op` one of the five or `fill` (a town plot back to grass; `fill` on beds is dropped) | `farm_state` with `spots`, as above; `err` also `where`, `shovel`, `taken`, `theirs`, `full`, `growing`, `dead` |
+| `farm_look` | client → worker | v2.3.7002 `{}` (under `caps.farmspots`) | `farm_spots`, the whole town (farm-anywhere.md §4) |
+| `farm_spots` | worker → client | v2.3.7002 the town's plots, and each change to the others in sight (farm-anywhere.md §4) | — (privileged) |
 
 - **`did`:**
   - every op: `{op, n}`;

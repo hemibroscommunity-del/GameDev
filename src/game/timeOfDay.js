@@ -20,7 +20,7 @@
  * a full-screen flat fill cannot light a lantern, which is most of what makes
  * a night read as night rather than as a dim screen.
  */
-import { pageAddress } from './switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
+import { pageAddress, swValue } from './switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
 
 /* Forty minutes, dawn to dawn.  Long enough that a session sees one change
    rather than a strobe, short enough that someone who plays for an evening
@@ -60,17 +60,22 @@ export function zoneHasSky(zoneId, S) {
    sun shadows, lit windows) reads these keys through lightingAt, so it
    follows. */
 const KEYS = [
-  { p: 0.000, name: 'dawn',   mul: [0.62, 0.60, 0.76], lamp: 0.70 },
+  { p: 0.000, name: 'dawn',   mul: [0.68, 0.66, 0.80], lamp: 0.70 },
   { p: 0.050, name: 'dawn',   mul: [0.90, 0.80, 0.80], lamp: 0.25 },
   { p: 0.100, name: 'day',    mul: [1.00, 0.97, 0.93], lamp: 0.00 },
   { p: 0.160, name: 'day',    mul: [1.00, 1.00, 1.00], lamp: 0.00 },
   { p: 0.7575, name: 'day',   mul: [1.00, 1.00, 1.00], lamp: 0.00 },
   { p: 0.8275, name: 'golden', mul: [1.00, 0.90, 0.76], lamp: 0.00 },
   { p: 0.8775, name: 'dusk',  mul: [0.80, 0.64, 0.72], lamp: 0.35 },
-  { p: 0.9275, name: 'night', mul: [0.50, 0.54, 0.78], lamp: 1.00 },
-  { p: 0.950, name: 'night',  mul: [0.50, 0.54, 0.78], lamp: 1.00 },
-  { p: 1.000, name: 'dawn',   mul: [0.62, 0.60, 0.76], lamp: 0.70 },
+  { p: 0.9275, name: 'night', mul: [0.60, 0.64, 0.84], lamp: 1.00 },
+  { p: 0.950, name: 'night',  mul: [0.60, 0.64, 0.84], lamp: 1.00 },
+  { p: 1.000, name: 'dawn',   mul: [0.68, 0.66, 0.80], lamp: 0.70 },
 ];
+/* v2.3.6964 (card LIT, PR 5): the night a little lighter (0.50 0.54 0.78 ->
+   0.60 0.64 0.84; its dawn 0.62 0.60 0.76 -> 0.68 0.66 0.80), the same blue.
+   The owner found the Wheel's night "too dark" (2026-10-01, the daylight
+   hold); it comes back with the moon and the lamps lighting the world's
+   shapes (lit 2D), so it need not be as black to read as night */
 
 /* Named phases for the preview override and QA -- the middle of each. */
 export const NAMED_PHASES = { dawn: 0.03, morning: 0.2, day: 0.35, golden: 0.8275, dusk: 0.8825, night: 0.94 };   /* v2.3.2892: moved with the keys */
@@ -104,9 +109,15 @@ function overridePhase() {
    ground's colours in the Wheel, the sky there holds at midday; town and every
    other zone keep the 40-minute day.  Set every frame by worldTrial.js
    (syncWheel) while you are in the Wheel or walking into it, and it wins over
-   ?tod= and window.__btTod too -- "only daylight" means only daylight. */
+   ?tod= and window.__btTod too -- "only daylight" means only daylight.
+   v2.3.6964 (card LIT, PR 5): held only with `?night=0` (nightHeld below). */
 let _alwaysDay = false;
 export function setAlwaysDay(on) { _alwaysDay = !!on; }
+/* v2.3.6964 (card LIT, PR 5): the night is back in the world by default (an
+   orchestrator read the owner's "Yees go recommended", 06:33 UTC 2026-12-02,
+   as covering it and told them twice; they did not object).  `?night=0`
+   holds the Wheel at daylight, as from v2.3.2963 */
+export function nightHeld() { return swValue('night') === '0'; }
 export function alwaysDay() { return _alwaysDay; }
 
 export function dayPhase(nowMs) {

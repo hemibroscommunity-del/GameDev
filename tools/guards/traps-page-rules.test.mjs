@@ -427,6 +427,7 @@ const PROGRAM_BUILDERS = {
   program: 'wheelWater.js: the water (two: all and one)',
   shadeProgram: 'lightfx/shadows.js: the shade quad',
   sharpShader: 'sharpPixels.js: the sharp pixels batch',
+  litDeskShader: 'litDesk.js: the sharp batch\'s lit form, a computer\'s characters (v2.3.6965, card LIT PR 6): the flat chain and the light ONCE after it; NOT yet measured on a Windows computer (10.3-10.9 ms on the QA box\'s software chip, docs/plan/census/LIT-6.md): `?litdesk=0` the way back',
   sheenShader: 'lightfx/sheenBatch.js: the shine batch',
 };
 {
