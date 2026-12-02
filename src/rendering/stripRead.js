@@ -107,6 +107,11 @@ export function deflateOnWorker(pieces) {
    stripRowsAsk: the answers before it counted), and the answer carries the
    strip numbered for its row too (`onRow`: stripRows.js) */
 let _line = Promise.resolve();
+/* v2.3.6961 (card LIT, PR 2): a strip's shape's address, by the page's own
+   rule (zoneTextures.js registers it: this module imports no Pixi, so node
+   tests it); null or no rule: no shape asked for, the strip drawn flat */
+let _shapeOf = null;
+export function setStripShapeOf(fn) { _shapeOf = typeof fn === 'function' ? fn : null; }
 export function readStrip(url, fw, fh, n, rows, rgb, whole) {
   if (!stripReadOn()) return Promise.resolve(null);
   _stats.asked++;
@@ -118,6 +123,7 @@ export function readStrip(url, fw, fh, n, rows, rgb, whole) {
     if (sent) msg.rows = sent;
     if (rgb) msg.rgb = rgb;   /* v2.3.5044: a colour variant, retinted on the worker */
     if (whole) msg.whole = true;   /* v2.3.6284: a picture loaded whole (readWhole, below) */
+    else if (_shapeOf) { let shape = null; try { shape = _shapeOf(String(url)); } catch (e) { shape = null; } if (typeof shape === 'string' && shape) msg.shape = shape; }   /* v2.3.6961: its shape, read beside it on the worker (card LIT, PR 2) */
     const m = await ask(msg);
     letGoWhenIdle();
     if (!m || !m.ok || !m.idx || !m.pal) { _stats.failed++; _stats.last = (m && m.error) || 'no answer'; return null; }

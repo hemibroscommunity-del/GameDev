@@ -375,6 +375,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/world/repack-objects.mjs', draw: 'data', loader: 'src/rendering/wheelObjects.js', note: 'each page\'s frames, and which object is on which page' }),
   fam('world-shapes', 'made', 'public/world/shapes/*.png',   /* v2.3.6960 (card LIT): each picture's height, for lit 2D */
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/world/objects/*.png, public/sprites/trees/wood-*.png, public/sprites/ore/ore-*.png', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'laid under its picture\'s own rows (litLayout.js)', px: 'a quarter of its picture each way', note: 'grey palette PNGs: a colour\'s number is a height; none fetched with ?lit=0' }),
+  fam('world-shapes-monsters', 'made', ['public/world/shapes/monsters/*.png', 'public/world/shapes/monsters/*/*.png'],   /* v2.3.6961 (card LIT, PR 2): each monster strip's height, a frame at a time */
+    { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/monsters/**.png (the square-framed 256-colour strips)', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'packed with its strip\'s frames and laid under its rows (litLayout.js packShape)', px: 'a quarter of its strip each way', note: 'grey palette PNGs: a colour\'s number is a height; read beside the strip as it loads, none fetched with ?lit=0' }),
   fam('world-interiors', 'supplied', 'public/world/interiors/*.webp',
     { draw: 'dom', loader: 'src/ui/panels/buildings/BuildingRoom.jsx', px: 'picture 1152x768', note: 'tools/ui/make-room-pictures.py from the owner\'s ChatGPT pictures, not kept' }),
   fam('world-dungeons', 'made', 'public/world/dungeons/*.png',

@@ -51,7 +51,7 @@ export function picNumbersWanted() { return WANTED; }
 export function picNumbersOn() { return WANTED && paletteOn() && !(typeof window !== 'undefined' && window.__btTrimVerify === true); }
 
 const _live = new Set();   /* QA: the strips kept this way (mp-picsonce compares them) */
-const _stats = { strips: 0, canvasMB: 0, numbersMB: 0, many: 0, rowsFull: 0, rows: 0, onRow: 0, onRowStale: 0, onRowChecked: 0, onRowBad: 0, rowsMoved: 0 };   /* v2.3.5044: + the strips numbered on the reader's worker (stripRows.js) */
+const _stats = { strips: 0, canvasMB: 0, numbersMB: 0, many: 0, rowsFull: 0, rows: 0, onRow: 0, onRowStale: 0, onRowChecked: 0, onRowBad: 0, rowsMoved: 0, lit: 0 };   /* v2.3.6961: + `lit`, the strips made with their shape under them (card LIT) */   /* v2.3.5044: + the strips numbered on the reader's worker (stripRows.js) */
 /* bundle -> its rows: [{ row, map: colour -> number, n, rgba (premultiplied, the atlas's), pal (as a canvas reads back) }] */
 const _rows = new Map();
 
@@ -172,14 +172,19 @@ function _onPlannedRow(bundle, nums, plan, label) {
       if (bad) _stats.onRowBad++;
     }
   } catch (e) { _stats.onRowBad++; }
-  const src = makePaletteSourceOnRow({ idx: out, w, h, stride: st, row: r.row, rgba: r.rgba, alphaMode: 'premultiplied-alpha', label: label || 'bt-strip' });
+  /* v2.3.6961 (card LIT, PR 2): the worker laid the strip's shape under it (png8Worker.js): the texture is that
+     much taller, the picture is not; the readers' numbers (`_btNumbers`) are the texture's WHOLE, its shape's rows
+     included, so framePack.js packs and gives back every byte the chip is sent */
+  const sr = plan.shapeRows > 0 && out.length >= st * (h + plan.shapeRows) ? plan.shapeRows : 0;
+  const src = makePaletteSourceOnRow({ idx: out, w, h, stride: st, row: r.row, rgba: r.rgba, alphaMode: 'premultiplied-alpha', label: label || 'bt-strip', shapeRows: sr });
   if (!src) return null;
-  src._btNumbers = { w: st, h, idx: out, pal: r.pal };
+  src._btNumbers = { w: st, h: h + sr, idx: out, pal: r.pal };
   src._btPicNum = bundle;
   _live.add(src);
   src.once('destroy', () => _live.delete(src));
   _stats.strips++;
   _stats.onRow++;
+  if (sr) _stats.lit++;
   _stats.canvasMB = +(_stats.canvasMB + w * h * 4 / 1048576).toFixed(2);
   _stats.numbersMB = +(_stats.numbersMB + st * h / 1048576).toFixed(2);
   return src;
@@ -189,7 +194,19 @@ function _onPlannedRow(bundle, nums, plan, label) {
  *  bundle's row -- or null (more than 256 colours, no room, or not drawn this
  *  way here): the caller keeps the canvas, as before.  On success the canvas
  *  is emptied. */
+/* ═══ v2.3.6961: A STRIP'S SHAPE, HANDED OVER WITH IT (card LIT, PR 2) ═══
+   The reader's worker lays a monster strip's shape under its numbers
+   (png8Worker.js): under the numbers it put on the bundle's row (the plan's
+   `out`, `shapeRows`), and as the rows alone (`shapeTail`) for the page's own
+   numbering below.  zoneTextures.js names them just before its call, by the
+   strip's address, and the call takes them at once (nothing is kept past it). */
+const _shapeNext = new Map();
+export function stripShapeNext(label, m) {
+  if (m && m.shapeRows > 0 && m.shapeTail) _shapeNext.set(String(label), { rows: m.shapeRows, tail: m.shapeTail });
+}
 export function stripAsNumbers(bundle, canvas, label, read) {
+  const shapeGiven = _shapeNext.size ? _shapeNext.get(String(label)) || null : null;   /* v2.3.6961 */
+  if (shapeGiven) _shapeNext.delete(String(label));
   /* v2.3.4470: no canvas at all when the numbers came straight from the
      strip's own 256-colour file (stripRead.js): `read` is then the picture */
   if (!picNumbersOn() || (!canvas && !read)) return null;
@@ -242,17 +259,24 @@ export function stripAsNumbers(bundle, canvas, label, read) {
   /* rows padded to 4 bytes (WebGL's unpacking) with copies of each row's last
      pixel, so the right edge samples as the canvas's clamped edge did */
   const st = paletteStride(w);
-  const out = st === w ? idx : new Uint8Array(st * h);
+  /* v2.3.6961 (card LIT, PR 2): a strip read from its file may bring its shape's rows (png8Worker.js shapeTail):
+     set under the picture's own, the texture that much taller (litLayout.js) */
+  const tail = !canvas && read && shapeGiven && shapeGiven.tail.length === st * shapeGiven.rows ? shapeGiven.tail : null;
+  const sr = tail ? shapeGiven.rows : 0;
+  const out = st === w && !sr ? idx : new Uint8Array(st * (h + sr));
   for (let y = 0; y < h; y++) {
     const o = y * st, i0 = y * w;
     for (let x = 0; x < w; x++) out[o + x] = to[idx[i0 + x]];
     for (let x = w; x < st; x++) out[o + x] = out[o + w - 1];
   }
-  const src = makePaletteSourceOnRow({ idx: out, w, h, stride: st, row: r.row, rgba: r.rgba, alphaMode: 'premultiplied-alpha', label: label || 'bt-strip' });
+  if (tail) out.set(tail, st * h);
+  const src = makePaletteSourceOnRow({ idx: out, w, h, stride: st, row: r.row, rgba: r.rgba, alphaMode: 'premultiplied-alpha', label: label || 'bt-strip', shapeRows: sr });
   if (!src) return null;
+  if (sr) _stats.lit++;
   /* the readers' numbers (heldNumbers.js readSourceRect): the same bytes, read
-     with the row's colours as a canvas gives them back */
-  src._btNumbers = { w: st, h, idx: out, pal: r.pal };
+     with the row's colours as a canvas gives them back (v2.3.6961: and the
+     shape's rows under them, the texture whole: framePack.js) */
+  src._btNumbers = { w: st, h: h + sr, idx: out, pal: r.pal };
   src._btPicNum = bundle;
   _live.add(src);
   src.once('destroy', () => _live.delete(src));
