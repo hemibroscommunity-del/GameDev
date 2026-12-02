@@ -64,17 +64,18 @@ anchor points.  Nothing in the game changes; notes
 ## Part 5 (tag 7085): a ground's A and B on one shared palette
 
 The owner, 21:38 UTC, asked how many colours the remade grounds keep:
-*"Shared 128"*. The Ground Studio now cuts a ground's A and B, saved from
-now on, to ONE palette (`process.js` `pairPalette`, `PIXEL.groundPairColours`);
-a version not made again keeps its colours exactly, and every picture saved
-before is cut as it always was. Measured first with the game's composer on
-300 pieces of the live Wheel: at a shared 128, 261 of 300 pieces fit in 256
-colours (297 today): about +1.7 MB standing and +2.9 MB on the move, so the
-size went back to the owner (shared 96: +0.6 / +1.0 MB; shared 80: free);
-the number is 96 until they answer.
-Studio, a node pin and docs only: the fast lane. Notes:
+*"Shared 128"*. Measured first with the game's composer on 300 pieces of
+the live Wheel: at a shared 128, 261 of 300 pieces fit in 256 colours (297
+today), about +1.7 MB standing and +2.9 MB on the move; shown that, with 96
+(286 of 300, +0.6 / +1.0 MB) and 80 (free), the owner, about 22:40 UTC:
+*"Ok do 96"*. The Ground Studio now cuts a ground's A and B, saved from now
+on, to ONE palette of 96 (`process.js` `pairPalette`,
+`PIXEL.groundPairColours`); a version not made again keeps its colours
+exactly, and every picture saved before is cut as it always was. Studio, a
+node pin and docs only: the fast lane. Notes:
 `docs/plan/census/ART-shared128.md`; the measure
-`tools/art/ground-pair-measure.mjs`.
+`tools/art/ground-pair-measure.mjs`; the picture
+`docs/shots/ground-shared96-before-after.png`.
 
 ## Next parts (not started)
 

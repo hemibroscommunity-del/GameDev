@@ -739,7 +739,7 @@ export function ownPalette(d, w, h, n, perPicture = OWN_SAMPLES) {
 }
 /* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED 128 ═══
    The owner, 2026-12-02, asked how many colours the remade grounds keep:
-   *"Shared 128"*.  The pair is cut to ONE palette of `n` (bible.js
+   *"Shared 128"*, then, shown its cost, *"Ok do 96"*.  The pair is cut to ONE palette of `n` (bible.js
    PIXEL.groundPairColours, whose comment has what each size costs on the
    phone): each picture may use all of them, more than the 64 of its own a
    picture keeps today, and the pair holds no more than `n`.

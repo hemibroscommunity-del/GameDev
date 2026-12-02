@@ -1,7 +1,7 @@
 /* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED PALETTE ═══
  *
  * The owner, 2026-12-02, of the remade grounds' colours: *"Shared 128"*
- * (the size theirs again once measured: bible.js PIXEL.groundPairColours).
+ * Shown what it costs the phone: *"Ok do 96"* (bible.js PIXEL.groundPairColours).
  * The Ground Studio cuts a ground's A and B, made from now on, to ONE
  * palette (public/tools/style/process.js pairPalette, PIXEL.groundPairColours),
  * so each picture may use all of it and the pair holds no more colours than
@@ -61,7 +61,7 @@ const colourSet = (...ps) => { const u = new Set(); for (const p of ps) for (con
 const pairHolds = (a, b) => colourSet(a, b).size <= PAIR;
 
 /* 1. the numbers */
-/* (the size is the owner's: a shared 128 was asked, 96 meanwhile -- bible.js) */
+/* (the size is the owner's: a shared 128 asked, then, shown its cost, "Ok do 96" -- bible.js) */
 check(`1: a ground's pair made from now on shares ${PAIR}, more than the ${OWN} a picture made before keeps, and no more than 2 x ${OWN}`,
   OWN === 64 && Number.isInteger(PAIR) && PAIR > OWN && PAIR <= 2 * OWN, { PAIR, OWN });
 

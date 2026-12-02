@@ -98,7 +98,8 @@ const PREP_MADE = 'overlap-cut v2.3.2953';
 const OWN = PIXEL.ownColours || 0;
 /* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED PALETTE ═══
    The owner, 2026-12-02, remaking about 55 grounds, asked how many colours
-   they keep: *"Shared 128"*.  A version saved here FROM NOW ON is marked
+   they keep: *"Shared 128"*; shown what that costs the phone (bible.js),
+   *"Ok do 96"*.  A version saved here FROM NOW ON is marked
    (its 'raw' record's `cut`, PAIR_MARK) and cut together with its pair to
    ONE palette of PAIR (bible.js PIXEL.groundPairColours; process.js
    pairPalette): each picture may use all of them, and the pair holds no

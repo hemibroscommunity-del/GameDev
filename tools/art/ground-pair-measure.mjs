@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-/* ═══ v2.3.7085 (card ART, part 5): DOES A SHARED 128 A GROUND KEEP THE PIECES CHEAP? ═══
+/* ═══ v2.3.7085 (card ART, part 5): DOES A SHARED PALETTE A GROUND KEEP THE PIECES CHEAP? ═══
  *
  *   node tools/art/ground-pair-measure.mjs [--pieces 300] [--seed 7085] [--out file.json]
  *
- * The owner, 2026-12-02, chose *"Shared 128"* for the remade grounds: the
- * Ground Studio cuts a ground's A and B to ONE palette of 128 (style/
+ * The owner, 2026-12-02, chose *"Shared 128"* for the remade grounds; shown
+ * what this measured, *"Ok do 96"*.  The Ground Studio cuts a ground's A and
+ * B to ONE palette of PIXEL.groundPairColours (96; `--pair N` another) (style/
  * process.js pairPalette).  The game lays the ground in pieces of 192 game
  * px (402 x 402 px with their apron, ground-worker.js chunk) and sends a
  * piece to the graphics chip as colour numbers (one byte a pixel, 162 KB)
@@ -19,9 +20,9 @@
  *              blurs, wrapping) and cut again to 64 of its own -- today's
  *              rule on a "new" picture, the fair baseline;
  *   own128     the same, each picture on 128 of its own (no sharing);
- *   pair128    the same, A and B cut together to one shared 128 (the new rule);
+ *   pair       the same, A and B cut together to one shared palette (the new rule);
  *   mixA       A remade (softened) against B as it is: B's own colours kept,
- *              A given the rest of the 128 (the Studio's rule when only one
+ *              A given the rest of the shared palette (the Studio's rule when only one
  *              version is made again).
  *
  * and counts, for each, the pieces that fit in 256 colours, the median
@@ -107,7 +108,7 @@ const SCEN = {
   today: (id) => files[id],
   own64: (id) => { const o = {}; for (const v in soft[id]) { const t = soft[id][v]; o[v] = cutTo(t, ownPalette(t.data, t.w, t.h, OWN)); } return o; },
   own128: (id) => { const o = {}; for (const v in soft[id]) { const t = soft[id][v]; o[v] = cutTo(t, ownPalette(t.data, t.w, t.h, 2 * OWN)); } return o; },
-  pair128: (id) => {
+  pair: (id) => {
     const vs = Object.keys(soft[id]);
     const pal = pairPalette(vs.map((v) => pic(soft[id][v])), PAIR);
     const o = {};
@@ -116,7 +117,7 @@ const SCEN = {
   },
   mixA: (id) => {
     const f = files[id];
-    if (!f.A || !f.B) return SCEN.pair128(id);
+    if (!f.A || !f.B) return SCEN.pair(id);
     const pal = pairPalette([pic(soft[id].A)], PAIR, coloursOf(f.B.data, 256));
     return { A: cutTo(soft[id].A, pal), B: f.B };
   },
@@ -138,7 +139,7 @@ while (pieces.length < N_PIECES && tries++ < N_PIECES * 200) {
 }
 
 const table = {};
-const ONLY = arg('--only', '');   /* --only pair128,mixA: just those */
+const ONLY = arg('--only', '');   /* --only pair,mixA: just those */
 for (const [name, cut] of Object.entries(SCEN)) {
   if (ONLY && !ONLY.split(',').includes(name)) continue;
   const cache = Object.create(null);

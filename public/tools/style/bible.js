@@ -73,7 +73,8 @@ export const PIXEL = {
      these shared) and three grounds meet in many -- so the pieces that fit
      were 297 of 300 today, 261 at a shared 128 (about +1.7 MB standing,
      +2.9 MB on the move), 286 at 96 (+0.6 / +1.0), 296 at 80 (nothing to
-     measure).  The size went back to the owner; 96 until they answer.
+     measure).  The size went back to the owner, who answered, about
+     22:40 UTC: *"Ok do 96"*.
      A picture made before keeps its 64 (ownColours above): nothing the
      owner did not make again changes.  Edge pieces and blends keep 64. */
   groundPairColours: 96,
