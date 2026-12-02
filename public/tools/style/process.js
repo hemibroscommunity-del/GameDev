@@ -737,6 +737,41 @@ export function ownPalette(d, w, h, n, perPicture = OWN_SAMPLES) {
   }
   return medianCut(samples, n);
 }
+/* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED 128 ═══
+   The owner, 2026-12-02, asked how many colours the remade grounds keep:
+   *"Shared 128"*.  Each picture keeping 64 of its own, a ground's pair holds
+   about 128 between them; the game lays a ground in pieces that go to the
+   graphics chip as colour numbers only while a piece holds 256 colours or
+   fewer (world/core/piecePalette.js), and a piece mixes a ground's A and B
+   and its neighbours'.  So the pair is cut to ONE palette of `n` (bible.js
+   PIXEL.groundPairColours): each picture can use all 128, twice today's,
+   and the pair still holds 128 -- what two pictures of 64 hold today.
+   `pics`, the pair's new pictures (RGBA, one or two), sampled alike, so
+   neither outweighs the other; `fixed`, the colours of a version NOT made
+   again (today's file, 64 of its own), kept exactly, and the new picture
+   gets the rest of the `n` -- that old picture is never touched, and the
+   pair still holds `n` at most.  Pure, deterministic, like ownPalette. */
+export function pairPalette(pics, n, fixed = null, perPicture = OWN_SAMPLES) {
+  const keep = fixed ? fixed.slice(0, n) : [];
+  const samples = [];
+  for (const p of pics) {
+    if (!p) continue;
+    const px = p.w * p.h, step = Math.max(1, Math.floor(px / perPicture)), d = p.d;
+    for (let q = 0; q < px; q += step) {
+      const i = q * 4;
+      if (d[i + 3] >= 128) samples.push([d[i], d[i + 1], d[i + 2]]);
+    }
+  }
+  const add = n - keep.length >= 2 ? medianCut(samples, n - keep.length) : [];
+  /* one entry a colour: a new colour that is already an old one is not
+     counted twice */
+  const seen = new Set(), out = [];
+  for (const c of keep.concat(add)) {
+    const k = (c[0] << 16) | (c[1] << 8) | c[2];
+    if (!seen.has(k)) { seen.add(k); out.push(c); }
+  }
+  return out;
+}
 /* v2.3.2961: the colours a picture already has, as a palette -- null past
    `max` of them (a picture not yet on any palette) */
 export function coloursOf(d, max = 256) {
