@@ -25,6 +25,10 @@
 import { deriveQuestLog } from '@/ui/mobile/sheet/questModel.js';
 import { pushDmgPopup } from './combatHelpers.js';
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: a quest's tasks done, heard */
+/* v2.3.6953 (card OG part 33): the card that stays 8 s with the giver's face,
+   and the Quests button's flash (questDone.js; `?questdone=0` off) */
+import { questDoneCard, questDoneRaise, questDoneKeep } from './questDone.js';
+import { NPC_DATA } from '@/data/gameSystems.js';
 
 const POLL_MS = 500;
 
@@ -39,6 +43,9 @@ export function checkQuestComplete(S) {
      frame loop this is called from (same defensive posture as the panels). */
   try { ready = deriveQuestLog(S).active.filter((a) => a.ready); }
   catch (e) { return; }
+  /* v2.3.6953: the card goes when its quest stops being ready (handed in,
+     abandoned) -- on this same look, no clock of its own */
+  questDoneKeep(ready.map((a) => a && a.quest && a.quest.id));
   if (!ready.length) return;
 
   if (!S._qcSeen) S._qcSeen = new Set();
@@ -96,6 +103,13 @@ export function checkQuestComplete(S) {
     /* v2.3.3343: "Return to..." is heard -- the turn-in chime's first notes
        (this was a beep(), which plays nothing; SOUND-GAPS) */
     cue('questReady');
+    /* v2.3.6953 (card OG part 33; the owner, 2026-12-02: "quest completion
+       messages appear briefly on the screen then disappear and it's not
+       effective ... longer pop up message maybe even include npc thumbnail
+       icon in pop up) and flash the quests button"): the floaters above stay
+       over the head; the card at the top of the screen is the one that
+       stays (QuestDonePop.jsx draws it) */
+    questDoneRaise(questDoneCard(quest, NPC_DATA));
   }
 }
 
