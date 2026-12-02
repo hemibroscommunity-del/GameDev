@@ -26,6 +26,7 @@ import { register } from 'node:module';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '../../tools/png_raw.mjs';
+import { readSystem } from '../../tools/guards/lib/filesOf.mjs';   /* the renderer by its system, never its path */
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -139,7 +140,7 @@ check('§3d not decided (a phone, node): nothing tagged', !t0._btLitD && !t0._bt
 /* §4 the switch, the file, the makers */
 check('§4a `?litheads` in the switch table', /name: '\?litheads', side: 'page', system: 'render', kind: 'switch', born: 6968/.test(readFileSync(join(ROOT, 'tools/guards/lib/switches.mjs'), 'utf8')));
 check('§4b the heads set\'s shapes are on file', existsSync(join(ROOT, 'public/world/shapes/look/heads.png')));
-const er = read('rendering/systems/entityRenderer.js');
+const er = [...readSystem('render').values()].join('\n');   /* the renderer's files, by system */
 check('§4c the shipped pictures tagged where they are loaded (_loadTraitDir)', /e\.tex\[dir\] = litDeskTagFacing\(t, category, id, dir\);/.test(er));
 const copies = CATS.map(([file, , cat]) => (read('rendering/traits/' + file).match(new RegExp("tex\\[dir\\] = litDeskTagFacing\\(t, '" + cat + "', ", 'g')) || []).length);
 check('§4d every colour catalog\'s copies tagged where they are made', copies.every((x) => x === 1), copies);
