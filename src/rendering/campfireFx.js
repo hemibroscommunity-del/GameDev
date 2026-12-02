@@ -42,6 +42,9 @@
  */
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import * as ART from './campfireArt.js';
+import { litOn } from './litShape.js';   /* v2.3.6970: the logs lit (card LIT, PR 11) */
+import { bandOf } from './litPortrait.js';   /* v2.3.6970: the world's sun and bands, as the portraits' */
+import { sw } from '../game/switches.js';   /* v2.3.6970: `?litfx=0` */
 import { standFootDy } from './systems/entityRenderer.js';
 
 /* World px per art pixel: the size the fire-lighting strip draws ITS pixels at
@@ -142,7 +145,9 @@ class Pool {
 let _atlas = null;
 function atlas() {
   if (_atlas) return _atlas;
-  const { canvas, rects } = ART.mintCampfireAtlas();
+  /* v2.3.6970 (card LIT, PR 11): the logs lit by the world's sun, once, as the atlas is made (campfireArt.js
+     logShadeOf), while the world is lit; `?litfx=0` or `?lit=0` (or a chip drawn flat): flat, as before */
+  const { canvas, rects } = ART.mintCampfireAtlas(undefined, litOn() && !sw('litfx') ? bandOf : null);
   const base = Texture.from(canvas);
   /* NEAREST: a texel is an art pixel and must stay a hard square at any zoom
      -- a smooth fire is what this replaces. */

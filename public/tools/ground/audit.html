@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- ═══ v2.3.7080: THE GROUND AUDIT (card ART, part 1) ═══
+
+  The owner, about 19:33 UTC 2026-12-02: "Upgrading the graphics (especially
+  ground swatches because they're not high resolution and they're the wrong
+  perspective (top down instead of 3/4 view and some of them included props
+  like boulders that look bad standing beside them)."
+
+  Every picture in public/world/ground/ looked at and given a verdict, keep
+  or make again, for the owner to judge on a phone: the make-again ones
+  first, the worst first, each with the plain steps to make it again in the
+  Ground Studio (./index.html).  The table and the reasons behind each
+  verdict: docs/plan/census/ART-grounds.md.
+
+  STATIC and SELF-CONTAINED, like the other pages in public/tools: no game
+  code, no external scripts, styles or fonts.  It reads nothing but the
+  game's own ground pictures (../../world/ground/), lazily, as you scroll.
+  The verdicts are written into the page below (AUDIT); a new audit writes
+  them again.  Nothing here changes the game.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BroTown — Ground Audit</title>
+<style>
+  :root { --bg:#121B20; --card:#202C32; --line:rgba(238,242,235,.14); --ink:#F7F2E7;
+          --mut:#96A2A0; --brass:#D8A85F; --ok:#59BF91; --bad:#E06A5E; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); padding:20px 16px 80px;
+         font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; display:grid; gap:16px; }
+  h1 { font-size:24px; margin:0 0 2px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  p { margin:6px 0; }
+  .mut { color:var(--mut); }
+  a { color:#F3D9A2; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; padding:4px 10px; border-radius:99px; background:#34474F; color:#DDE6E1; }
+  .chip.bad { background:rgba(224,106,94,.22); color:#FFC7C0; }
+  .chip.ok { background:rgba(89,191,145,.22); color:#A9E6C8; }
+  .filter { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .filter button { appearance:none; border:1px solid var(--line); background:#2A3940; color:var(--ink); border-radius:8px;
+         padding:10px 14px; min-height:44px; font-family:inherit; font-size:14px; font-weight:600; line-height:1.2; cursor:pointer; touch-action:manipulation; }
+  .filter button[aria-pressed="true"] { background:var(--brass); color:#1b1206; border-color:var(--brass); }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+  .pic { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; min-width:0; display:flex; flex-direction:column; }
+  .pic[hidden] { display:none; }
+  .pic.again { border-color:rgba(224,106,94,.55); }
+  .pic a.img { display:block; aspect-ratio:1/1; background:#0c1215; touch-action:manipulation; }
+  .pic img { display:block; width:100%; height:100%; image-rendering:pixelated; }
+  .body { padding:12px 14px 14px; display:grid; gap:6px; }
+  .top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .name { font-weight:700; font-size:16px; line-height:1.3; }
+  .where { color:var(--mut); font-size:13px; }
+  .mark { flex:none; font-size:13px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap; }
+  .mark.again { background:var(--bad); color:#2a0c08; }
+  .mark.keep { background:var(--ok); color:#06210f; }
+  .why { font-weight:600; color:#FFC7C0; }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:13px; }
+  dt { color:var(--mut); }
+  dd { margin:0; }
+  details { border-top:1px solid var(--line); padding-top:8px; margin-top:2px; }
+  summary { cursor:pointer; font-weight:600; color:#F3D9A2; min-height:32px; display:flex; align-items:center; touch-action:manipulation; }
+  ol { margin:6px 0 0; padding-left:22px; }
+  li { margin:4px 0; }
+  code { font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#DDE6E1; }
+  .flags li { margin:8px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>Ground Audit</h1>
+    <p>Every ground picture in the game, looked at one by one, with a verdict: <b>keep</b> it, or <b>make it again</b> in the <a href="./">Ground Studio</a>. The pictures to make again come first, the worst first. Tap a picture to see it full size.</p>
+    <p class="mut">Why: all 100 were made on 2 October, seven weeks before the rule that ground is seen at the buildings' angle and holds nothing that stands up (20 November). Their prompts said "seen from directly above" and allowed rocks. Many came out with boulders, heaped slabs, ferns or crystals painted in, which stand flat and repeat beside the game's real rocks and trees.</p>
+    <div class="chips">
+      <span class="chip bad">&#9679; Make again: 55</span>
+      <span class="chip ok">&#9679; Keep: 45</span>
+      <span class="chip">100 pictures, 51 grounds</span>
+    </div>
+    <div class="filter" role="group" aria-label="Show">
+      <button type="button" data-show="all" aria-pressed="true">All</button>
+      <button type="button" data-show="again" aria-pressed="false">Make again</button>
+      <button type="button" data-show="keep" aria-pressed="false">Keep</button>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="card">
+    <h2>After you make them again</h2>
+    <ol>
+      <li>In the Ground Studio, when the pictures you want are in, tap <b>Download for the game</b>, then each <b>Save part</b>.</li>
+      <li>On GitHub: <b>Add file &rarr; Upload files</b>, choose every part, and commit.</li>
+      <li>Tell Claude they are uploaded. A session puts them in the game and re-bakes both worlds (the live one and the preview one) in the same change, then the merge updates the game's server. You do not run anything.</li>
+    </ol>
+    <p class="mut">Until then the game keeps today's pictures. You can make them a few at a time: BroTown's town square first is a good start, as every player stands on it.</p>
+  </section>
+
+  <section class="card">
+    <h2>Things found along the way</h2>
+    <ul class="flags">
+      <li><b>Seven pairs are the very same picture under two names.</b> The sage flats show the dune grass, the bog (Poison Forest, slime woods) shows the elder grove's forest floor, the BroTown yards' version B is Main Street, the lava fields have one picture twice, and a Foundry picture is a border's. They are marked "make again" above.</li>
+      <li><b>Ten ground descriptions still ask for standing things</b> (rubble, ferns, coral, barnacles, crops, copper wire, tide pools) while the same prompt says "nothing that stands up". A session can reword those first, so the new pictures come out flat. Not changed here.</li>
+      <li><b>The blurry, blocky look is in the pictures, not in how the game draws them.</b> The game shows each ground at full size, as sharp as the trees. But each picture was shrunk a little from ChatGPT's size and cut to 64 colours, which makes its stair-step edges. New pictures could keep 256 colours, which you said you would not notice.</li>
+    </ul>
+    <p class="mut">The full table, with every reason: <code>docs/plan/census/ART-grounds.md</code>.</p>
+  </section>
+</div>
+<script>
+/* v2.3.7080: the verdicts, written by the audit (docs/plan/census/ART-grounds.md):
+   f the file (public/world/ground/<f>.png), n its ground, g where, v the
+   verdict, s how bad (3 worst), w why, view, st what stands in it, sh how
+   sharp, c its colours, cp the ground it is a copy of */
+const AUDIT = [{"f":"hollows-3-A","n":"Stone Hollows: the granite canyons","g":"","v":"again","s":3,"w":"heaped slabs, standing crystals","view":"mixed: slabs from above with side walls","st":"heaped granite slabs, standing blue crystal clusters","sh":"crisp, coarser than the game's rocks","c":63,"cp":""},{"f":"hollows-3-B","n":"Stone Hollows: the granite canyons","g":"","v":"again","s":3,"w":"heaped slabs, standing crystals","view":"mixed: slabs from above with side walls","st":"heaped granite slabs, standing blue crystal clusters","sh":"crisp, coarser than the game's rocks","c":64,"cp":""},{"f":"tidal-3-A","n":"Water Caves: the sea caves","g":"","v":"again","s":3,"w":"boulders heaped over everything","view":"three-quarter lumps","st":"wet boulders heaped over the whole square, barnacle clusters","sh":"crisp","c":64,"cp":""},{"f":"tidal-3-B","n":"Water Caves: the sea caves","g":"","v":"again","s":3,"w":"boulders heaped over everything","view":"three-quarter lumps","st":"wet boulders heaped over the whole square, barnacle clusters","sh":"crisp","c":64,"cp":""},{"f":"border-ember-frost-A","n":"Flame Fields and Frost Ridge","g":"Where two lands meet","v":"again","s":3,"w":"boulders and snow mounds","view":"from above, rocks with sides","st":"black boulders and cobbles everywhere, snow mounds, steaming puddles","sh":"crisp","c":64,"cp":""},{"f":"border-ember-frost-B","n":"Flame Fields and Frost Ridge","g":"Where two lands meet","v":"again","s":3,"w":"boulders and snow mounds","view":"from above, rocks with sides","st":"black boulders and cobbles everywhere, snow mounds, steaming puddles","sh":"crisp","c":64,"cp":""},{"f":"verdant-3-A","n":"Verdant Wilds: the waterfall cliffs","g":"","v":"again","s":3,"w":"mossy boulders and big ferns","view":"three-quarter rocks","st":"mossy boulders, big ferns","sh":"crisp","c":64,"cp":""},{"f":"verdant-3-B","n":"Verdant Wilds: the waterfall cliffs","g":"","v":"again","s":3,"w":"mossy boulders and big ferns","view":"three-quarter rocks","st":"mossy boulders, big ferns","sh":"crisp","c":64,"cp":""},{"f":"plaza-A","n":"Town square","g":"BroTown","v":"again","s":3,"w":"flagstones seen from overhead","view":"straight from above","st":"flat flagstones drawn from overhead, pebbles, diagonal bands","sh":"coarse beside the buildings","c":64,"cp":""},{"f":"plaza-B","n":"Town square","g":"BroTown","v":"again","s":3,"w":"flagstones seen from overhead","view":"straight from above","st":"flat flagstones drawn from overhead, pebbles, diagonal bands","sh":"coarse beside the buildings","c":64,"cp":""},{"f":"ember-3-A","n":"Flame Fields: the lava fields","g":"","v":"again","s":3,"w":"lumpy rocks; A and B identical","view":"three-quarter lumps","st":"black basalt lumps standing all over, diagonal ash bands","sh":"crisp","c":64,"cp":""},{"f":"ember-3-B","n":"Flame Fields: the lava fields","g":"","v":"again","s":3,"w":"lumpy rocks; A and B identical","view":"three-quarter lumps","st":"black basalt lumps standing all over, diagonal ash bands","sh":"crisp","c":64,"cp":""},{"f":"hollows-4-A","n":"Stone Hollows: the deep roots","g":"","v":"again","s":3,"w":"raised slate blocks, rubble","view":"mixed","st":"raised slate blocks, rubble","sh":"crisp","c":64,"cp":""},{"f":"hollows-4-B","n":"Stone Hollows: the deep roots","g":"","v":"again","s":3,"w":"raised slate blocks, rubble","view":"mixed","st":"raised slate blocks, rubble","sh":"crisp","c":64,"cp":""},{"f":"ember-4-A","n":"Flame Fields: the volcano flanks","g":"","v":"again","s":3,"w":"slabs read as heaped rocks","view":"mixed: slabs with side walls","st":"heaped basalt slabs between lava seams","sh":"crisp","c":64,"cp":""},{"f":"ember-4-B","n":"Flame Fields: the volcano flanks","g":"","v":"again","s":3,"w":"slabs read as heaped rocks","view":"mixed: slabs with side walls","st":"heaped basalt slabs between lava seams","sh":"crisp","c":64,"cp":""},{"f":"gravel-A","n":"Railway bed","g":"Roads, rails and lava","v":"again","s":3,"w":"ballast rocks up to knee","view":"three-quarter rocks","st":"fist- to knee-high rocks all over","sh":"crisp","c":64,"cp":""},{"f":"gravel-B","n":"Railway bed","g":"Roads, rails and lava","v":"again","s":3,"w":"ballast rocks up to knee","view":"three-quarter rocks","st":"fist- to knee-high rocks all over","sh":"crisp","c":64,"cp":""},{"f":"hollows-1-A","n":"Stone Hollows: the quarry","g":"","v":"again","s":3,"w":"cut stone blocks stand up","view":"mixed","st":"blocks of cut stone, rubble","sh":"crisp","c":64,"cp":""},{"f":"hollows-1-B","n":"Stone Hollows: the quarry","g":"","v":"again","s":3,"w":"cut stone blocks stand up","view":"mixed","st":"blocks of cut stone, rubble","sh":"crisp","c":64,"cp":""},{"f":"verdant-2-A","n":"Verdant Wilds: the vine jungle","g":"","v":"again","s":3,"w":"big ferns stand up","view":"from above","st":"ferns knee- to waist-high, flowers, roots","sh":"crisp","c":64,"cp":""},{"f":"verdant-2-B","n":"Verdant Wilds: the vine jungle","g":"","v":"again","s":3,"w":"big ferns stand up","view":"from above","st":"ferns knee- to waist-high, flowers, roots","sh":"crisp","c":64,"cp":""},{"f":"lava-A","n":"Lava","g":"Roads, rails and lava","v":"again","s":2,"w":"crust lumps read as rocks","view":"mixed: crust from above, lumps with dark sides","st":"raised black crust lumps","sh":"crisp","c":64,"cp":""},{"f":"lava-B","n":"Lava","g":"Roads, rails and lava","v":"again","s":2,"w":"crust lumps read as rocks","view":"mixed: crust from above, lumps with dark sides","st":"raised black crust lumps","sh":"crisp","c":64,"cp":""},{"f":"sky-4-A","n":"Wind Dunes: the storm heights","g":"","v":"again","s":2,"w":"raised slabs in diagonal rows","view":"mixed","st":"raised pale rock slabs in diagonal rows","sh":"crisp","c":64,"cp":""},{"f":"sky-4-B","n":"Wind Dunes: the storm heights","g":"","v":"again","s":2,"w":"raised slabs in diagonal rows","view":"mixed","st":"raised pale rock slabs in diagonal rows","sh":"crisp","c":64,"cp":""},{"f":"sky-3-A","n":"Wind Dunes: the red mesas","g":"","v":"again","s":2,"w":"raised slabs, diagonal bands","view":"mixed: slabs with side walls","st":"raised sandstone slabs, pebbles, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"sky-3-B","n":"Wind Dunes: the red mesas","g":"","v":"again","s":2,"w":"raised slabs, diagonal bands","view":"mixed: slabs with side walls","st":"raised sandstone slabs, pebbles, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"thunder-3-A","n":"Electric Foundry: the coil fields","g":"","v":"again","s":2,"w":"raised chunks, wire loops","view":"mixed","st":"raised rusty plates and slate chunks, loops of wire","sh":"crisp","c":64,"cp":""},{"f":"thunder-3-B","n":"Electric Foundry: the coil fields","g":"","v":"again","s":2,"w":"raised chunks, wire loops","view":"mixed","st":"raised rusty plates and slate chunks, loops of wire","sh":"crisp","c":64,"cp":""},{"f":"tidal-4-A","n":"Water Caves: the drowned reef","g":"","v":"again","s":2,"w":"coral and rocks in rows","view":"mixed","st":"coral branches, round grey rocks, in diagonal rows","sh":"crisp","c":64,"cp":""},{"f":"tidal-4-B","n":"Water Caves: the drowned reef","g":"","v":"again","s":2,"w":"coral and rocks in rows","view":"mixed","st":"coral branches, round grey rocks, in diagonal rows","sh":"crisp","c":64,"cp":""},{"f":"frost-4-B","n":"Frost Ridge: the frozen crown","g":"","v":"again","s":2,"w":"B: ice spikes stand up","view":"from above (ice cells)","st":"A: small snow-capped stones (fine). B: standing ice spikes, snow-capped rocks","sh":"crisp","c":64,"cp":""},{"f":"frost-2-B","n":"Frost Ridge: the snowbound taiga","g":"","v":"again","s":2,"w":"B: twig bushes, capped rocks","view":"three-quarter drifts","st":"A: none. B: dead twig bushes, snow-capped rocks","sh":"soft, fine","c":60,"cp":""},{"f":"hollows-2-A","n":"Stone Hollows: the badlands","g":"","v":"again","s":2,"w":"raised slabs and rubble","view":"from above (slabs)","st":"raised flagstone slabs, rubble, moss tufts","sh":"crisp","c":64,"cp":""},{"f":"hollows-2-B","n":"Stone Hollows: the badlands","g":"","v":"again","s":2,"w":"raised slabs and rubble","view":"from above (slabs)","st":"raised flagstone slabs, rubble, moss tufts","sh":"crisp","c":64,"cp":""},{"f":"thunder-1-A","n":"Electric Foundry: the smelter yards","g":"","v":"again","s":2,"w":"coal lumps and boulders","view":"from above","st":"A: head-sized coal lumps. B: big round boulders (B is the same file as border-hollows-sky B)","sh":"crisp","c":64,"cp":""},{"f":"thunder-1-B","n":"Electric Foundry: the smelter yards","g":"","v":"again","s":2,"w":"coal lumps and boulders","view":"from above","st":"A: head-sized coal lumps. B: big round boulders (B is the same file as border-hollows-sky B)","sh":"crisp","c":64,"cp":""},{"f":"border-hollows-sky-A","n":"Stone Hollows and Wind Dunes","g":"Where two lands meet","v":"again","s":2,"w":"rocks stand up","view":"from above","st":"grey rocks up to knee-high, orange stones, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"border-hollows-sky-B","n":"Stone Hollows and Wind Dunes","g":"Where two lands meet","v":"again","s":2,"w":"rocks stand up","view":"from above","st":"grey rocks up to knee-high, orange stones, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"border-hollows-thunder-A","n":"Stone Hollows and Electric Foundry","g":"Where two lands meet","v":"again","s":2,"w":"rocks stand up","view":"from above (stone cells)","st":"grey rocks, rust flakes","sh":"crisp","c":64,"cp":""},{"f":"border-hollows-thunder-B","n":"Stone Hollows and Electric Foundry","g":"Where two lands meet","v":"again","s":2,"w":"rocks stand up","view":"from above (stone cells)","st":"grey rocks, rust flakes","sh":"crisp","c":64,"cp":""},{"f":"border-ember-sky-A","n":"Flame Fields and Wind Dunes","g":"Where two lands meet","v":"again","s":2,"w":"stones too big, diagonal bands","view":"from above","st":"head-sized grey stones in clusters, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"border-ember-sky-B","n":"Flame Fields and Wind Dunes","g":"Where two lands meet","v":"again","s":2,"w":"stones too big, diagonal bands","view":"from above","st":"head-sized grey stones in clusters, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"tidal-2-A","n":"Water Caves: the lagoons","g":"","v":"again","s":2,"w":"rocks in pools, diagonal","view":"from above","st":"tide pools with rocks and plants in them, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"tidal-2-B","n":"Water Caves: the lagoons","g":"","v":"again","s":2,"w":"rocks in pools, diagonal","view":"from above","st":"tide pools with rocks and plants in them, diagonal bands","sh":"crisp","c":64,"cp":""},{"f":"mist-3-A","n":"Poison Forest: the mangrove marsh","g":"","v":"again","s":2,"w":"grey rocks stand up","view":"from above","st":"flat roots (fine), clover, head-sized grey rocks","sh":"crisp","c":64,"cp":""},{"f":"mist-3-B","n":"Poison Forest: the mangrove marsh","g":"","v":"again","s":2,"w":"grey rocks stand up","view":"from above","st":"flat roots (fine), clover, head-sized grey rocks","sh":"crisp","c":64,"cp":""},{"f":"sky-1-A","n":"Wind Dunes: the sage flats","g":"","v":"again","s":1,"w":"a copy of the dune grass","view":"cannot tell (sand and grass)","st":"dune-grass tufts, small stones","sh":"crisp","c":63,"cp":"tidal-1"},{"f":"sky-1-B","n":"Wind Dunes: the sage flats","g":"","v":"again","s":1,"w":"a copy of the dune grass","view":"cannot tell (sand and grass)","st":"dune-grass tufts, small stones","sh":"crisp","c":64,"cp":"tidal-1"},{"f":"mist-2-A","n":"Poison Forest: the slime woods","g":"","v":"again","s":1,"w":"a copy of the elder grove","view":"from above","st":"moss, roots, low leafy plants: a jungle floor, not a bog","sh":"crisp","c":64,"cp":"verdant-4"},{"f":"mist-2-B","n":"Poison Forest: the slime woods","g":"","v":"again","s":1,"w":"a copy of the elder grove","view":"from above","st":"moss, roots, low leafy plants: a jungle floor, not a bog","sh":"crisp","c":64,"cp":"verdant-4"},{"f":"town-yard-B","n":"Brotown yards","g":"BroTown","v":"again","s":1,"w":"B: a copy of Main Street","view":"cannot tell (flat earth)","st":"A: grass sprouts, pebbles. B: straw and pebbles, no grass","sh":"A: diamond-shaped cells show","c":64,"cp":"street"},{"f":"border-thunder-tidal-A","n":"Electric Foundry and Water Caves","g":"Where two lands meet","v":"again","s":1,"w":"jagged bands run one way","view":"from above","st":"small pebbles; ash in jagged diagonal bands","sh":"blocky jagged edges","c":64,"cp":""},{"f":"border-thunder-tidal-B","n":"Electric Foundry and Water Caves","g":"Where two lands meet","v":"again","s":1,"w":"jagged bands run one way","view":"from above","st":"small pebbles; ash in jagged diagonal bands","sh":"blocky jagged edges","c":64,"cp":""},{"f":"frost-4-A","n":"Frost Ridge: the frozen crown","g":"","v":"keep","s":0,"w":"","view":"from above (ice cells)","st":"A: small snow-capped stones (fine). B: standing ice spikes, snow-capped rocks","sh":"crisp","c":63,"cp":""},{"f":"frost-2-A","n":"Frost Ridge: the snowbound taiga","g":"","v":"keep","s":0,"w":"","view":"three-quarter drifts","st":"A: none. B: dead twig bushes, snow-capped rocks","sh":"soft, fine","c":63,"cp":""},{"f":"town-yard-A","n":"Brotown yards","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (flat earth)","st":"A: grass sprouts, pebbles. B: straw and pebbles, no grass","sh":"A: diamond-shaped cells show","c":55,"cp":"street"},{"f":"ember-2-A","n":"Flame Fields: the ash plains","g":"","v":"keep","s":0,"w":"","view":"from above, low bevels","st":"cracked basalt plates, a few small lumps, embers (low enough)","sh":"crisp","c":64,"cp":""},{"f":"ember-2-B","n":"Flame Fields: the ash plains","g":"","v":"keep","s":0,"w":"","view":"from above, low bevels","st":"cracked basalt plates, a few small lumps, embers (low enough)","sh":"crisp","c":64,"cp":""},{"f":"frost-1-A","n":"Frost Ridge: the thaw line","g":"","v":"keep","s":0,"w":"","view":"cannot tell","st":"snow patches over grass, pebbles","sh":"snow edges blocky","c":64,"cp":""},{"f":"frost-1-B","n":"Frost Ridge: the thaw line","g":"","v":"keep","s":0,"w":"","view":"cannot tell","st":"snow patches over grass, pebbles","sh":"snow edges blocky","c":64,"cp":""},{"f":"frost-3-A","n":"Frost Ridge: the glacier","g":"","v":"keep","s":0,"w":"","view":"from above (ice plates)","st":"snow puffs","sh":"crisp","c":64,"cp":""},{"f":"frost-3-B","n":"Frost Ridge: the glacier","g":"","v":"keep","s":0,"w":"","view":"from above (ice plates)","st":"snow puffs","sh":"crisp","c":64,"cp":""},{"f":"thunder-2-A","n":"Electric Foundry: the foundry works","g":"","v":"keep","s":0,"w":"","view":"straight from above (a plate floor)","st":"rivets only","sh":"crisp","c":64,"cp":""},{"f":"thunder-2-B","n":"Electric Foundry: the foundry works","g":"","v":"keep","s":0,"w":"","view":"straight from above (a plate floor)","st":"rivets only","sh":"crisp","c":64,"cp":""},{"f":"thunder-4-A","n":"Electric Foundry: the storm plateau","g":"","v":"keep","s":0,"w":"","view":"from above (a plate floor)","st":"rivets, glass bits","sh":"crisp","c":64,"cp":""},{"f":"thunder-4-B","n":"Electric Foundry: the storm plateau","g":"","v":"keep","s":0,"w":"","view":"from above (a plate floor)","st":"rivets, glass bits","sh":"crisp","c":64,"cp":""},{"f":"boardwalk-A","n":"Boardwalk","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (flat planks)","st":"none","sh":"crisp","c":63,"cp":""},{"f":"boardwalk-B","n":"Boardwalk","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (flat planks)","st":"none","sh":"crisp","c":64,"cp":""},{"f":"commons-A","n":"Brotown Commons","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"short grass, small flowers, pebbles","sh":"crisp","c":64,"cp":""},{"f":"commons-B","n":"Brotown Commons","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"short grass, small flowers, pebbles","sh":"crisp","c":64,"cp":""},{"f":"street-A","n":"Main Street","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (flat dirt)","st":"pebbles, wisps of straw","sh":"crisp","c":64,"cp":""},{"f":"street-B","n":"Main Street","g":"BroTown","v":"keep","s":0,"w":"","view":"cannot tell (flat dirt)","st":"pebbles, wisps of straw","sh":"crisp","c":64,"cp":""},{"f":"road-A","n":"Road","g":"Roads, rails and lava","v":"keep","s":0,"w":"","view":"cannot tell (flat dirt)","st":"pebbles, tiny tufts","sh":"crisp","c":62,"cp":""},{"f":"road-B","n":"Road","g":"Roads, rails and lava","v":"keep","s":0,"w":"","view":"cannot tell (flat dirt)","st":"pebbles, tiny tufts","sh":"crisp","c":64,"cp":""},{"f":"ember-1-A","n":"Flame Fields: the burn line","g":"","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass clumps, a few pebbles","sh":"crisp","c":64,"cp":""},{"f":"ember-1-B","n":"Flame Fields: the burn line","g":"","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass clumps, a few pebbles","sh":"crisp","c":64,"cp":""},{"f":"sky-2-A","n":"Wind Dunes: the dunes","g":"","v":"keep","s":0,"w":"","view":"cannot tell (sand)","st":"small pebbles","sh":"soft","c":59,"cp":""},{"f":"sky-2-B","n":"Wind Dunes: the dunes","g":"","v":"keep","s":0,"w":"","view":"cannot tell (sand)","st":"small pebbles","sh":"soft","c":62,"cp":""},{"f":"tidal-1-A","n":"Water Caves: the dune grass","g":"","v":"keep","s":0,"w":"","view":"cannot tell (sand and grass)","st":"dune-grass tufts, small stones","sh":"crisp","c":63,"cp":""},{"f":"tidal-1-B","n":"Water Caves: the dune grass","g":"","v":"keep","s":0,"w":"","view":"cannot tell (sand and grass)","st":"dune-grass tufts, small stones","sh":"crisp","c":64,"cp":""},{"f":"mist-1-A","n":"Poison Forest: the blighted farm","g":"","v":"keep","s":0,"w":"","view":"cannot tell","st":"moss clumps, sprouts, pebbles","sh":"crisp","c":64,"cp":""},{"f":"mist-1-B","n":"Poison Forest: the blighted farm","g":"","v":"keep","s":0,"w":"","view":"cannot tell","st":"moss clumps, sprouts, pebbles","sh":"crisp","c":64,"cp":""},{"f":"mist-4-A","n":"Poison Forest: the spore depths","g":"","v":"keep","s":0,"w":"","view":"cannot tell (fungal mat)","st":"spore bulbs, sprouts","sh":"crisp","c":64,"cp":""},{"f":"mist-4-B","n":"Poison Forest: the spore depths","g":"","v":"keep","s":0,"w":"","view":"cannot tell (fungal mat)","st":"spore bulbs, sprouts","sh":"crisp","c":64,"cp":""},{"f":"verdant-1-A","n":"Verdant Wilds: the overgrown orchards","g":"","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass clumps, leaves, flowers","sh":"crisp","c":64,"cp":""},{"f":"verdant-1-B","n":"Verdant Wilds: the overgrown orchards","g":"","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass clumps, leaves, flowers","sh":"crisp","c":64,"cp":""},{"f":"verdant-4-A","n":"Verdant Wilds: the elder grove","g":"","v":"keep","s":0,"w":"","view":"from above","st":"moss, flat roots, low leafy plants, flowers, small stones","sh":"crisp","c":64,"cp":""},{"f":"verdant-4-B","n":"Verdant Wilds: the elder grove","g":"","v":"keep","s":0,"w":"","view":"from above","st":"moss, flat roots, low leafy plants, flowers, small stones","sh":"crisp","c":64,"cp":""},{"f":"border-frost-verdant-A","n":"Frost Ridge and Verdant Wilds","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass tufts, small flowers, a few pebbles","sh":"crisp","c":64,"cp":""},{"f":"border-frost-verdant-B","n":"Frost Ridge and Verdant Wilds","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell (grass)","st":"grass tufts, small flowers, a few pebbles","sh":"crisp","c":64,"cp":""},{"f":"border-mist-tidal-A","n":"Poison Forest and Water Caves","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell (grass and mud)","st":"grass tufts, a few small stones","sh":"mud in square cells","c":64,"cp":""},{"f":"border-mist-tidal-B","n":"Poison Forest and Water Caves","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell (grass and mud)","st":"grass tufts, a few small stones","sh":"mud in square cells","c":64,"cp":""},{"f":"border-mist-verdant-A","n":"Poison Forest and Verdant Wilds","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell","st":"grass tufts, clover, small stones, grey petals","sh":"crisp","c":64,"cp":""},{"f":"border-mist-verdant-B","n":"Poison Forest and Verdant Wilds","g":"Where two lands meet","v":"keep","s":0,"w":"","view":"cannot tell","st":"grass tufts, clover, small stones, grey petals","sh":"crisp","c":64,"cp":""},{"f":"fresh-A","n":"Fresh water","g":"Water","v":"keep","s":0,"w":"","view":"water: no view","st":"none","sh":"crisp","c":64,"cp":""},{"f":"fresh-B","n":"Fresh water","g":"Water","v":"keep","s":0,"w":"","view":"water: no view","st":"none","sh":"crisp","c":64,"cp":""},{"f":"sea-A","n":"Open sea","g":"Water","v":"keep","s":0,"w":"","view":"water: no view","st":"none","sh":"crisp","c":63,"cp":""},{"f":"shallows-A","n":"Shallows","g":"Water","v":"keep","s":0,"w":"","view":"water: no view","st":"none","sh":"crisp","c":64,"cp":""}];
+const grid = document.getElementById('grid');
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function stepsFor(p) {
+  const ver = p.f.slice(-1);
+  const ol = el('ol');
+  [
+    'Open the Ground Studio (the link at the top) and tap the group in the bar at the top, then find the card "' + p.n + '".',
+    'Tap "The prompt", then "Copy prompt". Today\'s prompt already asks for the buildings\' angle and nothing that stands up.',
+    'Start a new ChatGPT chat, paste it, and attach the style key, and only the key (the Studio\'s "Save style key" button). Not the bro.',
+    'Look before you save: no rocks, boulders, slabs with sides, ferns, crystals or anything else standing up. Ask again if there are.',
+    'Save the picture. Back in the Studio, under "Version ' + ver + '", tap "Replace…" and choose it. The Studio makes it seamless and puts it on its colours.',
+    'Tap "See it on the map" to check it at game size next to the bro.',
+  ].forEach((t) => ol.appendChild(el('li', null, t)));
+  return ol;
+}
+function card(p) {
+  const ver = p.f.slice(-1);
+  const box = el('article', 'pic ' + p.v); box.dataset.v = p.v;
+  const a = el('a', 'img'); a.href = '../../world/ground/' + p.f + '.png'; a.target = '_blank'; a.rel = 'noopener';
+  const img = el('img'); img.src = a.href; img.loading = 'lazy'; img.decoding = 'async'; img.width = 1024; img.height = 1024;
+  img.alt = p.n + ', version ' + ver;
+  a.appendChild(img); box.appendChild(a);
+  const body = el('div', 'body');
+  const top = el('div', 'top');
+  const nm = el('div'); nm.appendChild(el('div', 'name', p.n)); nm.appendChild(el('div', 'where', (p.g ? p.g + ' · ' : '') + 'version ' + ver));
+  top.appendChild(nm);
+  top.appendChild(el('span', 'mark ' + p.v, p.v === 'again' ? '● Make again' : '● Keep'));
+  body.appendChild(top);
+  if (p.w) body.appendChild(el('div', 'why', p.w));
+  const dl = el('dl');
+  [['Seen', p.view], ['In it', p.st + (p.cp ? ' (the same file as another ground\'s)' : '')], ['Sharp', p.sh + ', ' + p.c + ' colours']]
+    .forEach(([k, v]) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); });
+  body.appendChild(dl);
+  if (p.v === 'again') {
+    const det = el('details'); det.appendChild(el('summary', null, 'How to make it again'));
+    det.appendChild(stepsFor(p)); body.appendChild(det);
+  }
+  box.appendChild(body);
+  return box;
+}
+for (const p of AUDIT) grid.appendChild(card(p));
+document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => {
+  const show = b.dataset.show;
+  document.querySelectorAll('[data-show]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  grid.querySelectorAll('.pic').forEach((c) => { c.hidden = show !== 'all' && c.dataset.v !== show; });
+}));
+</script>
+</body>
+</html>

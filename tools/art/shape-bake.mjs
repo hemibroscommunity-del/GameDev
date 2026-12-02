@@ -102,6 +102,10 @@ function petSources() {
      an object's dome, as the town's props */
   const anvil = path.join(ROOT, 'public/sprites/fx/smith-anvil.p256.png');
   if (fs.existsSync(anvil) && pngHead(anvil).colourType === 3) list.push({ name: 'fx/smith-anvil', png: anvil, frames: null, building: false });
+  /* v2.3.6970 (card LIT, PR 11): the snowman's thrown snowball (snowmanSprites.js), its 256-colour twin read through
+     the strip door: one 36 px frame, the monsters' dome (a ball: the dome IS its shape) */
+  const ball = path.join(ROOT, 'public/sprites/monsters/snowman/snowball.p256.png');
+  if (fs.existsSync(ball) && pngHead(ball).colourType === 3) list.push({ name: 'monsters/snowman/snowball', png: ball, frames: null, building: false, monster: true });
   return list;
 }
 

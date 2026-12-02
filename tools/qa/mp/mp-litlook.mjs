@@ -105,9 +105,16 @@ const SHOTS = [
   { name: 'kit-off', query: 'lit=0', lit: false, heads: true, kit: true, asked: true },
   { name: 'desk-kit', query: 'lit=1&lookpalette=0', lit: true, desk: true, heads: true, kit: true, asked: true },
   { name: 'desk-kit-off', query: 'lit=0&lookpalette=0', lit: false, desk: true, heads: true, kit: true, asked: true },
+  /* v2.3.6971 (card LIT, PR 12): the owner's look in iron plate and greaves, his body under them lit with his drawings over it; `?litmarks=0` its off-ramp */
+  { name: 'armour-look', query: 'lit=1', lit: true, heads: true, kit: true, marksCheck: true },
+  { name: 'armour-look-off', query: 'lit=1&litmarks=0', lit: true, heads: true, kit: true, marksCheck: true, marksOff: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
+  /* v2.3.6970 (card LIT, PR 11): the world's pieces part 10 left flat -- the slime's orb and splat lit, and the Flame
+     Fields' own glow at night; `?litfx=0` their off-ramp */
+  { name: 'world', query: 'lit=1&tod=night', lit: true, worldBits: true },
+  { name: 'world-off', query: 'lit=1&litfx=0&tod=night', lit: false, worldBits: true },
 ];
 const DESK = { width: 1280, height: 800 };
 
@@ -414,7 +421,31 @@ async function kitShots(P, s, OUT, rec, wsPort) {
   const own = await ownSprites(P);
   console.log('    ' + s.name + ': worn ' + JSON.stringify(worn) + '; the bro on screen: ' + JSON.stringify(own.list));
   rec.ok(s.name + ': the plate worn (guard)', !!worn.t, worn);
-  await shotBro(P, OUT, s.name + '-day', rec);
+  if (!s.marksCheck) { await shotBro(P, OUT, s.name + '-day', rec); return; }
+  /* v2.3.6971 (card LIT, PR 12): his body under the plate and greaves, from
+     the numbers (a look frame, lit) with his drawings (the checks, the One
+     Eye's erase) laid over it; `?litmarks=0`: the flat copy, nothing over it */
+  const body = await P.page.evaluate(() => {
+    const list = window.__btSelfSprites ? (window.__btSelfSprites() || []) : [];
+    const sb = list.find((x) => x.name === '_spriteBody' || x.name === '_shadeRef'), mk = list.find((x) => x.name === '_lookMarks');
+    const R = (window._gameState.current.rpg) || {};
+    return { look: !!(sb && sb.look), body: sb ? sb.url : null, marks: !!(mk && mk.alpha > 0), armour: { t: !!R.armor, l: !!R.legsArmor } };
+  });
+  console.log('    ' + s.name + ': the body under the armour ' + JSON.stringify(body) + '; drawings ' + JSON.stringify(own.stats && { drawn: own.stats.drawn, notWanted: own.stats.notWanted, baking: own.stats.baking }));
+  if (s.marksOff) {
+    rec.ok(s.name + ': `?litmarks=0`: under armour his body the old flat copy, nothing laid over it', !body.look && !body.marks, body);
+    await shotBro(P, OUT, s.name + '-day', rec);
+    return;
+  }
+  rec.ok(s.name + ': under the plate and greaves his body drawn from the numbers (lit), his drawings laid over it', body.look && body.marks, body);
+  const day = await shotBro(P, OUT, s.name + '-day', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  const flat = await shotBro(P, OUT, s.name + '-unlit', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  const ab = cropChange(day.crop, flat.crop, day.cx, day.cy);
+  console.log('    the armoured bro\'s crop, lit against unlit: ' + JSON.stringify(ab));
+  rec.ok(s.name + ': the armoured bro changes under the sun, lighter on his left than his right', ab.share > 3 && ab.leftLift > ab.rightLift, ab);
 }
 
 /* v2.3.6965: a computer's characters, lit and flat */
@@ -525,6 +556,31 @@ async function petShots(P, s, OUT, rec, wsPort) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6970 (card LIT, PR 11): THE WORLD'S PIECES ═══
+   The night held (`?tod=night`).  In BroTown: the slime's splat and orb read as colour numbers with their shape laid
+   under them (`__btSlimeSingles`, loaded behind the first loading screen).  Then the Flame Fields (toMonsters): the
+   night's light map puts a warm light over each of their pieces in view (`__btWorldFx().night.embers`).
+   `world-off` (`?litfx=0`): the splat and the orb full-colour pictures as before, no ember light.
+   Pictures: litlook-world{,-off}-{town,fields}.png. */
+async function worldBitsShots(P, s, OUT, rec, wsPort) {
+  await P.page.evaluate(() => { window.__btTod = 'night'; });   /* the harness holds the day (__btTod 'day'), over ?tod= */
+  await P.page.waitForTimeout(4000);
+  const ss = await P.page.evaluate(() => (window.__btSlimeSingles ? window.__btSlimeSingles() : null));
+  console.log('    the slime\'s splat and orb: ' + JSON.stringify(ss));
+  if (s.lit) rec.ok(s.name + ': the splat and the orb as colour numbers, their shapes under them', !!(ss && ss.splat.shaped && ss.orb.shaped), ss);
+  else rec.ok(s.name + ': `?litfx=0`, the splat and the orb pictures as before', !!(ss && ss.splat.in && ss.orb.in && !ss.splat.numbers && !ss.orb.numbers), ss);
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-town.png') });
+  await toMonsters(P, wsPort, rec, s.name);
+  await P.page.waitForTimeout(3000);
+  const fx = await P.page.evaluate(() => (window.__btWorldFx ? window.__btWorldFx() : null));
+  const night = fx && fx.night;
+  console.log('    the night\'s lights in the Flame Fields: ' + JSON.stringify({ lights: fx && fx.lights, night }));
+  if (s.lit) rec.ok(s.name + ': the Flame Fields glow at night (a warm light over their pieces in view)', !!(night && night.embers > 0), night);
+  else rec.ok(s.name + ': `?litfx=0`, no ember light', !!(night && !night.embers), night);
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-fields.png') });
+  await P.page.evaluate(() => clearInterval(window.__litGate));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -546,6 +602,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
+      if (s.worldBits) { await worldBitsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6970 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];

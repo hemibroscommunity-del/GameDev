@@ -167,7 +167,7 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localLookEntries, _localWornSig, _lookArmourBody, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN) */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localLookEntries, _localWornSig, _lookArmourBody, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -434,7 +434,8 @@ if (typeof window !== 'undefined') {
             frame: [Math.round(fr.width), Math.round(fr.height)],
             devPxPerTexel: +(Math.hypot(wt.a, wt.b) * dpr / (src.resolution || 1)).toFixed(2),
             /* v2.3.4993: a look sheet in a page of the atlas is named for its sheet, not its page */
-            url: String(c.texture._btLookName || (src.resource && (src.resource.src || src.resource.currentSrc)) || src.label || '').slice(-60) });
+            url: String(c.texture._btLookName || (src.resource && (src.resource.src || src.resource.currentSrc)) || src.label || '').slice(-60),
+            look: !!c.texture._btLook, alpha: +c.alpha.toFixed(2) });   /* v2.3.6971: drawn from the numbers (a masked look frame has no name of its own) */
         }
         if (c.children && c.children.length) walk(c);
       }
@@ -2917,18 +2918,7 @@ async function _runLookBakeInline(j, keepDisplay) {
    glow is (_whirlGlow).  It stays visible while the figure is drawn this way
    and takes the empty texture on a frame with none, so a run cycle does not
    rebuild the draw list every frame (TRAPS §218). */
-/* v2.3.6966 (card LIT, PR 7): the owner's bro wears the One Eye style and
-   checked boots, which the numbers refuse (getLookBodyFrame): his whole body
-   was the full-colour copy, which the light never reaches ("I don't see lit
-   2d effect on my bro character yet").  While the lit look program draws,
-   such a body comes from the numbers too, and its drawings alone are laid
-   over it (_placeLookMarks; playerSkins.js getLookMarksFrame).  Bare only:
-   under chest or leg armour the masked frames read the full copy, as
-   before.  Null (`?lit=0`, the sheet still baking): as before */
-function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock) {
-  if (southBlock || pose === 'fish' || !_bareOf(getEquip('chest')) || !_bareOf(getEquip('legs'))) return null;
-  return getLookMarksFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, shirtT, getEyeColor(), bodyArt, getEyeStyle());
-}
+/* v2.3.6966 (card LIT, PR 7): _localLookMarks; v2.3.6971 (PR 12): + _peerLookMarks, under armour too: both in leaves/entity-look.js */
 /* v2.3.6966 (card LIT, PR 7): the same, a second sprite: a body's drawings
    over its frame from the numbers (playerSkins.js getLookMarksFrame).  Never
    with the residue (that is under armour, this bare), so the two never take
@@ -2959,7 +2949,13 @@ function _placeLookResidue(display, on, tex, forTex, slot = '_lookResidue') {
     };
   }
   g._forTex = forTex || null;
-  const bi = display.getChildIndex(sb);
+  /* v2.3.6971 (card LIT, PR 12): under armour the drawings and the residue
+     are both over the body now: the drawings next to it, the residue (the
+     belt, the steel fill) over them -- each its own place, so neither moves
+     the other every frame (TRAPS §218) */
+  const mk = slot === '_lookResidue' ? display._lookMarks : null;
+  const ref = (mk && mk.parent === display) ? mk : sb;
+  const bi = display.getChildIndex(ref);
   if (display.children[bi + 1] !== g) display.setChildIndex(g, Math.min(display.children.length - 1, display.getChildIndex(g) < bi ? bi : bi + 1));
   const t = (tex && !tex.destroyed) ? tex : Texture.EMPTY;
   if (g.texture !== t) g.texture = t;
@@ -11000,7 +10996,8 @@ export class EntityRenderer {
            v2.3.3752: under their armour too (lookArmour.js), not fishing */
         const _lookTex = (lookPaletteWanted() && ((_bareOf(_oEq.chest) && _bareOf(_oEq.legs) && (pose !== 'fish' || _bareOf(_oShirtEquip))) || (lookArmourOn() && pose !== 'fish')))
           ? getLookBodyFrame(other.skin, other.pants, other.shoes, pose, dir, frameIdx, _oShirtT, other.eyeColor, _oBodyArt, other.eyeStyle) : null;
-        let tex = _lookTex || (pose === 'fish'
+        const _oLmk = _lookTex ? null : _peerLookMarks(other, _oEq, pose, dir, frameIdx, _oShirtT, _oBodyArt);   /* v2.3.6971: THEIR drawings, lit */
+        let tex = _lookTex || (_oLmk && _oLmk.body) || (pose === 'fish'
           ? getFishFrame(_oBodyArt, frameIdx, other.skin, other.pants, other.shoes)
           : getBodyFrame(other.skin, other.pants, other.shoes, pose, dir, frameIdx, _oShirtT, _oShirtKey, other.eyeColor, _oBodyArt, other.eyeStyle));   /* v2.3.2643: THEIR style */
         if (!tex) tex = getBodyFrame(other.skin, other.pants, other.shoes, 'stand', dir, 0, _oShirtT, _oShirtKey, other.eyeColor, _oBodyArt, other.eyeStyle);   /* v2.3.2643 */
@@ -11077,6 +11074,7 @@ export class EntityRenderer {
           }
           let _rfull = false;
           let _fsR = null; /* v2.3.1389: hoisted — the trait crown override below needs it */
+          let _rla = null;   /* v2.3.6971: hoisted -- THEIR drawings ask it below */
           if (_rworn.length) {
             _rfull = pose === 'pickup' && _rlegsW && _rchestW;   // v2.3.1057: hide body, head overlay + gear render it (no bake)
             /* v2.3.1361: fullset figure for remote players too. */
@@ -11106,12 +11104,11 @@ export class EntityRenderer {
             const _rLook = !!(tex && tex._btLook);
             const _rSig = _peerArmourSig(display, other, !!_oBodyArt);
             if (_rLook) {
-              if (display._peerLookSig !== _rSig) _peerLookPrewarmIfChanged(display, _rSig, (p, d) => getLookBodyEntries(other.skin, other.pants, other.shoes, p, d, _oShirtT, other.eyeColor, _oBodyArt, other.eyeStyle), _rworn.map((w) => w.k.split(':')));
+              if (display._peerLookSig !== _rSig) _peerLookPrewarmIfChanged(display, _rSig, (p, d) => getLookBodyEntries(other.skin, other.pants, other.shoes, p, d, _oShirtT, other.eyeColor, _oBodyArt, other.eyeStyle, !!_oLmk), _rworn.map((w) => w.k.split(':')));   /* v2.3.6971: + a body with drawings */
             } else if (display._peerPrewarmSig !== _rSig) _peerPrewarmIfChanged(display, _rSig,
               (p, d, f, m) => getBodyFrame(other.skin, other.pants, other.shoes, p, d, f, _oShirtT, _oShirtKey, other.eyeColor, _remoteBodyArt(other, m), other.eyeStyle),
               _rworn.map((w) => w.k.split(':')));
-            let _rla = null;
-            if (_rLook && !_fsR && pose !== 'pickup') _rla = _lookArmourBody(getLookBodyEntries(other.skin, other.pants, other.shoes, pose, dir, _oShirtT, other.eyeColor, _oBodyArt, other.eyeStyle), _rworn, { pose, dir, frameIdx }, 0);
+            if (_rLook && !_fsR && pose !== 'pickup') _rla = _lookArmourBody(getLookBodyEntries(other.skin, other.pants, other.shoes, pose, dir, _oShirtT, other.eyeColor, _oBodyArt, other.eyeStyle, !!_oLmk), _rworn, { pose, dir, frameIdx }, 0);   /* v2.3.6971: + a body with drawings */
             const _rpd = pose + '|' + dir + '|' + (mirror ? 1 : 0) + '|' + _rwk;
             let _rOld = tex;
             if (_rLook && !_rla && !_fsR && pose !== 'pickup') _rOld = getBodyFrame(other.skin, other.pants, other.shoes, pose, dir, frameIdx, _oShirtT, _oShirtKey, other.eyeColor, _oBodyArt, other.eyeStyle);
@@ -11136,6 +11133,9 @@ export class EntityRenderer {
           }
           display._fullsetOn = !!_fsR;   /* v2.3.2864: see the local path */
           display._fullsetWaist = _fsR ? fullsetSplitY(dir, frameIdx, _rJogPhase) : 0;   /* v2.3.3953: see the local path */
+          /* v2.3.6971 (card LIT, PR 12): THEIR drawings over the numbers' body, bare or its masked frame (_peerLookMarks) */
+          { const _sbt = spriteBody.texture;
+            _placeLookMarks(display, !!_oLmk && (_sbt === tex || !!(_rla && _rla.tex && _sbt === _rla.tex)), _oLmk && _oLmk.marks, _sbt); }
           /* v2.3.1055: pickup head overlay (drawn above gear in _orderTraitsAndWeapon).
              v2.3.1116: guarded (see local path) -- a throw here must not freeze the loop. */
           try {
@@ -13059,6 +13059,7 @@ export class EntityRenderer {
         const _chestW = _worn.some(w => w.k && w.k.indexOf('chest:') === 0);
         let _bodyTex;
         let _fsT = null; /* v2.3.1389: hoisted — the trait crown override below needs it */
+        let _la = null;   /* v2.3.6971: hoisted -- the drawings ask it below */
         try {
           /* v2.3.1361: fullset figure replaces the bake when it ships for
              this (pose,dir); null -> classic masked path. */
@@ -13071,9 +13072,8 @@ export class EntityRenderer {
              residue; not yet, the plain body, as a frame the worker has not
              baked (above); unable (no row, no room), the old path's own bake
              of the old body picture */
-          let _la = null;
           if (!_fsT && _worn.length && pose !== 'pickup' && tex && tex._btLook) {
-            _la = _lookArmourBody(getLookBodyEntries(getSkin(), getPants(), getShoes(), pose, dir, _shirtT, getEyeColor(), _bodyArt, getEyeStyle()),
+            _la = _lookArmourBody(getLookBodyEntries(getSkin(), getPants(), getShoes(), pose, dir, _shirtT, getEyeColor(), _bodyArt, getEyeStyle(), !!_lmk),   /* v2.3.6971: + a body with drawings */
               _worn, { pose, dir, frameIdx }, _localEpoch + 1);
             if (_la && _la.pending) { _localEpoch++; _localBakeStats.plain++; }
           }
@@ -13090,7 +13090,7 @@ export class EntityRenderer {
           display._fullsetWaist = _fsT ? fullsetSplitY(dir, frameIdx, _jogPhase) : 0;
         } catch (e) { _bodyTex = tex; display._fullsetOn = false; }
         if (spriteBody.texture !== _bodyTex) spriteBody.texture = _bodyTex;
-        _placeLookMarks(display, !!_lmk && _bodyTex === tex, _lmk && _lmk.marks, tex);   /* v2.3.6966: the drawings over the numbers' body */
+        _placeLookMarks(display, !!_lmk && (_bodyTex === tex || !!(_la && _la.tex && _bodyTex === _la.tex)), _lmk && _lmk.marks, _bodyTex);   /* v2.3.6966: the drawings over the numbers' body; v2.3.6971: its masked frame too */
         /* v2.3.1055: pickup head overlay (drawn above gear in _orderTraitsAndWeapon).
            v2.3.1116: guarded -- the loot freeze runs every frame, so a throw here
            (a bad overlay texture, a recolor hiccup) would freeze the whole game

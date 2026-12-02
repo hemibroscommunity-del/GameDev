@@ -18,6 +18,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 9. **6968**: a character's head pieces (the owner, 2026-12-02: *"let me know when your character should be working in lit 2d"*). **Built** (notes: `docs/plan/census/LIT-9.md`): on a phone, hair, hats, beards, glasses and eye styles in their OWN colours (the Default swatch, the owner's afro and One Eye) drawn from the numbers as drawn, lit; on a computer every head piece lit by the figure program's lit form (the heads' shapes beside the body's). `?litheads=0` the off-ramp. Left for part 11: the monkey's face piece, the body under armour with drawings, other players with drawings, a computer's stand-ins and weapons (armour's shine: part 10).
 
+12. **6971**: a body with drawings (the owner's One Eye and checked boots) lit under chest and leg armour, and other players with drawings, bare or armoured. **Built** (notes: `docs/plan/census/LIT-12.md`). `?litmarks=0` the off-ramp. Left: the monkey's face piece, a computer's stand-ins, weapons and armour.
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
