@@ -31,7 +31,7 @@ side, all at one scale `k` (`barsGroup`, game/topBar.js). So the portrait could 
 |---|---|---|---|---|---|
 | 430 upright (the owner's) | 1.17 | 117 x 91.3 -> 99.5 x 77.6 | 103.5 -> 88.0 | 209.5 -> 192 | 72 x 18.7, 16.8 px numbers |
 | 390 upright | 1 | 100 x 78 -> 85 x 66.3 | 88.5 -> 75.2 | 179.5 -> 164.5 | 62 x 16, 14.4 px |
-| 844 x 390 sideways | 0.92 | 92 x 71.8 -> 78.2 x 61 | 81.4 -> 69.2 | 191.5 -> 178 | 83.5 x 14.7, 13.2 px |
+| 844 x 390 sideways (the big HUD's 1.84; the test measured it) | 1.84 | 184 x 143.5 -> 156.4 x 122 | 162.8 -> 138.4 | 383.5 -> 356 | 167.5 x 29.4, 26.5 px |
 
 What stayed the same size: the bars, their numbers, their plate (its height too), the scale, the stack under the HUD
 (its height is the plate's). Where the freed room went: nowhere: the HUD is narrower, the bars slid left with the
@@ -43,7 +43,7 @@ frame, the air to the minimap grows (17.5 px at 430); sideways the party chip be
   head 0.85, from the top left; the bars' size, row and lead kept; the group narrower by the freed width; the
   plate from under the face, its end rounded; `?headsize=0` exactly today's; the wiring. Nine plants, each red.
 - `mp-hudframe` (the real game, BroTown, on main ac903324 with LIT 8's lit portraits; the test box): upright 390 x 844
-  with a 47 px notch: the face's frame drawn 85 x 66 (today's 100 x 78), at the HUD's top left, hard in the corner;
+  with a 47 px notch (46 of 46 checks; sideways the frame 156 x 122 of 184 x 144, a computer 85 x 66 of 100 x 78): the face's frame drawn 85 x 66 (today's 100 x 78), at the HUD's top left, hard in the corner;
   the bars 62 x 16, 4 px from the frame as before; the lit head 75 px wide (89 under `?headsize=0`), out of the
   window, its top above it; `?headsize=0` the frame 100 x 78; `?topbar=1`, `?hudshort=0`, `?hudflush=0` as before.
   Picture: `docs/shots/og-headsize-before-after.png` (deviceScaleFactor 2; the MP 31/102 after is the test's own
