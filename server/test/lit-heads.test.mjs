@@ -131,7 +131,9 @@ check(`§3a every head piece's facing (shipped and copied) lands on its own cell
 const ld = read('rendering/litDesk.js');
 check('§3b the heads set beside the body, behind its own off-ramp', /\{ id: 'heads', manifest: '\/sprites\/look\/heads\/roles\.json', sw: 'litheads' \}/.test(ld) && /if \(s\.sw && sw\(s\.sw\)\) continue;/.test(ld));
 check('§3c a facing found by its NAME in its sheet\'s own list (a piece may lack one: the beard has no north)',
-  /t\._btLitDir \? \(info\.dirs \? info\.dirs\.indexOf\(t\._btLitDir\) : -1\)/.test(ld) && /dirs: e\.dirs \|\| null/.test(ld)
+  /t\._btLitDir \? \(info\.dirs \? info\.dirs\.indexOf\(t\._btLitDir\) : -1\)/.test(ld)
+  /* v2.3.6974 (LIT 15): the list is the facings, or a species strip's frame numbers */
+  && /const names = e\.dirs \|\| \(Array\.isArray\(e\.frames\) \? e\.frames\.map\(String\) : null\);/.test(ld) && /dirs: names,/.test(ld)
   && !m.sheets['facialhair-beard'].dirs.includes('north'));
 const t0 = {};
 D.litDeskTagFacing(t0, 'hair', 'afro', 'south');
