@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "71cfc647275415fe31ddbe4c65a5e32ab7a85765",
+  "tree": "b2e1496300f5e2484c92d72ae20cf691ea2cd0c9",
+  "committedAt": "2026-12-02T12:55:02-08:00",
+  "subject": "Merge pull request #2536 from hemibroscommunity-del/claude/art-prompts",
+  "files": 9954,
+  "bytes": 1163869037,
+  "listingSha256": "809160b5fed37c35cafd101ea9ffbd508199b26b73d3b72b7b18b3bec15fcc55",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
