@@ -29,13 +29,14 @@ import { pageAddress } from './switches.js';   /* v2.3.5311: the page's one read
 /* every Wheel this bundle can draw */
 export const WHEEL_SIZES_DRAWN = Object.freeze([1, 5]);
 
-/* the previews (`?bigtown`, `?plaintown`, `?placing=2`) are the short Wheel's
+/* the previews (`?bigtown`, `?plaintown`, `?placing=2`, `?stalltown`) are the short Wheel's
    whatever the room plays: their objects come from the whole map, which the
    long one is far too big for on a phone.  MIRROR of public/tools/world/
    plan.js wheelPreview (test-world-core). */
 export function wheelPreviewAddress(search) {
   const s = search || '';
-  return /(?:^|[?&])bigtown(?:=[0-9.]*)?(?:&|$)/.test(s) || /(?:^|[?&])plaintown(?:&|$)/.test(s) || /(?:^|[?&])placing=2(?:&|$)/.test(s);
+  return /(?:^|[?&])bigtown(?:=[0-9.]*)?(?:&|$)/.test(s) || /(?:^|[?&])plaintown(?:&|$)/.test(s) || /(?:^|[?&])placing=2(?:&|$)/.test(s)
+    || /(?:^|[?&])stalltown(?:&|$)/.test(s);   /* v2.3.7060: the stall town (game/stallTown.js) */
 }
 
 /* the Wheels THIS page can draw (join's `ws`): the short one alone in a
