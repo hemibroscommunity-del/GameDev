@@ -20,6 +20,10 @@
  * v2.3.6934's at the same scale and room (topBar.js barsGroup, read here in
  * node), their numbers inside the HUD; the portrait is not in the window (no
  * clip there), its top above the window's inner top, its bottom on it.
+ * v2.3.6950 (card OG part 30; the owner: "anchor HUD to top left corner of
+ * screen so there's no screen gap"): everywhere the frame on the play
+ * column's left edge and on the notch's edge (upright a 47 px notch emulated),
+ * its backing up to the screen's top taking no tap; `?hudflush=0` the 8 px.
  * Pictures (deviceScaleFactor 1): tools/qa/out/hudframe-*.png.
  */
 import path from 'node:path';
@@ -61,6 +65,11 @@ const look = (P) => P.page.evaluate(() => {
     mini: m ? { x: Math.round(m.left), y: Math.round(m.top), r: Math.round(m.left + m.width), b: Math.round(m.top + m.height) } : null,
     name: S ? S.myName : null,
     vw: window.innerWidth, vh: window.innerHeight,
+    /* v2.3.6950: hard in the corner -- the mark, the play column's box, the notch's inset, the backing */
+    flush: document.documentElement.getAttribute('data-hudflush'),
+    col: (() => { const f = q('[data-hudframe]'); return f && f.offsetParent ? r(f.offsetParent) : null; })(),
+    sat: (() => { const e = document.getElementById('bt-sab-probe'); return e ? parseFloat(getComputedStyle(e).paddingTop) || 0 : null; })(),
+    back: (() => { const f = q('[data-hudframe]'); if (!f) return null; const c = getComputedStyle(f, '::before'); return { content: c.content, top: parseFloat(c.top), h: parseFloat(c.height), w: parseFloat(c.width), pe: c.pointerEvents }; })(),
   };
 });
 const plate = (P) => P.page.evaluate(() => { const o = window.__btOwnPlate ? window.__btOwnPlate() : null; return o ? { pill: o.pill, inLayer: o.inLayer, words: o.words } : null; });
@@ -80,12 +89,22 @@ async function framedChecks(P, rec, who) {
   rec.ok(`${who}: each number inside its bar, 11 px or more (${L.nums.map((n) => n.x + '-' + n.r + ' in ' + n.bx + '-' + n.br + ' at ' + n.fs).join('; ')})`, L.nums.length === 3 && L.nums.every((n) => n.x >= n.bx - 1 && n.r <= n.br + 1 && n.fs >= 11), L.nums);
   rec.ok(`${who}: the portrait out of the window (not clipped by it), its top above the window's (${L.head && L.head.y} < ${L.face && L.face.y}), its bottom on the window's`,
     !L.headInWindow && !!L.head && !!L.face && L.head.y < L.face.y && L.head.y >= L.frame.y - 1 && L.head.x < L.face.x && L.head.r > L.face.r && L.head.r < (pr && pr.bars ? L.frame.x + pr.bars[0].x : Infinity), { head: L.head, face: L.face, frame: L.frame });
+  /* v2.3.6950 (card OG part 30; the owner: "anchor HUD to top left corner of screen so there's no screen gap"):
+     the frame on the play column's left edge and on the notch's edge; its backing up to the screen's top */
+  const k13 = 13 * (pr && pr.k ? pr.k : 1);
+  rec.ok(`${who}: the HUD hard in the corner (frame at ${L.frame && L.frame.x},${L.frame && L.frame.y}; the column's left ${L.col && L.col.x}, the notch ${L.sat})`,
+    L.flush === '1' && !!L.frame && !!L.col && Math.abs(L.frame.x - L.col.x) <= 1 && Math.abs(L.frame.y - Math.max(0, L.col.y) - (L.sat || 0)) <= 1, { frame: L.frame, col: L.col, sat: L.sat, flush: L.flush });
+  rec.ok(`${who}: its backing fills the notch's strip (${L.back && L.back.top}, ${L.back && L.back.h} px) and takes no tap`,
+    !!L.back && L.back.content !== 'none' && L.back.pe === 'none' && Math.abs(L.back.top + (L.sat || 0)) <= 1 && Math.abs(L.back.h - (L.sat || 0) - k13) <= 1.5, L.back);
   return L;
 }
 
 export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 1. upright ── */
   const P = await H.newPlayer(browser, { name: 'Framed', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
+  /* v2.3.6950: an iPhone's notch (the page is drawn under the status bar, viewport-fit=cover): 47 px on top */
+  const notch = await P.page.context().newCDPSession(P.page).then((c) => c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, left: 0, right: 0, bottom: 34 } })).then(() => true).catch(() => false);
+  console.log(`upright: the notch emulated: ${notch}`);
   try {
     if (await inWorld(P, rec, 'upright')) {
       await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
@@ -152,6 +171,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
         rec.ok(`?hudshort=0: the long bars (${pr && pr.bars && pr.bars[0].w} px) and the face in its window`,
           !!long && pr.short === false && Math.abs(pr.bars[0].w - long.bars[0].w) <= 0.5 && O.headInWindow && !O.head, { probe: pr && { bars: pr.bars, short: pr.short }, head: O.head });
         await shot(P, 'hudshort0');
+      }
+      /* ── 2c. v2.3.6950: ?hudflush=0, the 8 px back and no backing ── */
+      const u3 = new URL(P.page.url()); u3.searchParams.delete('hudshort'); u3.searchParams.set('hudflush', '0');
+      await P.page.goto(u3.toString(), { waitUntil: 'domcontentloaded' });
+      if (await inWorld(P, rec, '?hudflush=0')) {
+        await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
+        const F = await look(P);
+        rec.ok(`?hudflush=0: the frame 8 px in and 8 px under the notch (${F.frame && F.frame.x},${F.frame && F.frame.y}), no backing`,
+          F.flush == null && !!F.frame && !!F.col && Math.abs(F.frame.x - F.col.x - 8) <= 1 && Math.abs(F.frame.y - (F.sat || 0) - 8) <= 1 && !!F.back && (F.back.content === 'none' || F.back.content === 'normal'), { frame: F.frame, col: F.col, sat: F.sat, back: F.back });
+        await shot(P, 'hudflush0');
       }
     }
   } finally { await P.ctx?.close?.().catch(() => {}); }

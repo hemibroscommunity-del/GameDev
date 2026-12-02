@@ -535,6 +535,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.6941 (card OG part 21): the owner's controller of 2026-12-02, its plate and button sheet cut to the steel's names (`?padart=0` the steel) */
   fam('ui-padart', 'made', 'public/ui/padart/*.png',
     { tool: 'tools/art/cut-padart.mjs', sources: 'docs/design/owner-2026-12-02-controller/*.png', draw: 'dom', loader: 'src/ui/panels/controlSkin.jsx' }),
+  /* v2.3.6949 (card OG part 29): the owner's arrow on the band's fold chip, one file (CLOSE is it turned by CSS; `?foldarrow=0` the words) */
+  fam('ui-foldarrow', 'made', 'public/ui/dashboard/fold-arrow.png',
+    { tool: 'tools/art/cut-foldarrow.mjs', sources: 'docs/design/owner-2026-12-02-controller-tray/arrow-up.png', draw: 'dom', loader: 'src/ui/mobile/dash/foldArrowSwitch.js' }),
   /* v2.3.6787: the character HUD's pieces (card UI3 PR 8), from the owner's sheet of 2026-11-26 */
   fam('ui-hud', 'made', 'public/ui/hud/*.png',
     { tool: 'tools/art/cut-hud.mjs', sources: 'assets/icons-source/owner-2026-11-26-hud/sheet.png', draw: 'dom', loader: 'src/game/hudArt.js' }),

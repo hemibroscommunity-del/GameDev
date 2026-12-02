@@ -38,8 +38,10 @@
 export const HOUSING_TOP_REF = Object.freeze({ left: 27.8, rail: 146.4, right: 0 });
 /* v2.3.6941 (card OG part 21): the owner's leather plate of 2026-12-02 (public/ui/padart/housing.png,
    its own alpha the same way): its stick lobe stands much taller (7.5) and its rail a little (131.5).
-   `?padart=0` the steel's above (tutorSpot.js asks which) */
-export const HOUSING_TOP_REF_ART2 = Object.freeze({ left: 7.5, rail: 131.5, right: 0 });
+   `?padart=0` the steel's above (tutorSpot.js asks which).  v2.3.6948 (card OG part 28): the owner's
+   TRAY is the plate now (tools/art/padtray.mjs), its own alpha the same way: its lobe stands lower
+   (44.9: 7.5 was this morning's leather) and its rail 134.7 */
+export const HOUSING_TOP_REF_ART2 = Object.freeze({ left: 44.9, rail: 134.7, right: 0 });
 export const REF_H = 280;
 /* air between a message and a housing, px */
 export const AIR = 8;

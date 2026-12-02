@@ -78,6 +78,18 @@
    cropped to the head's height. */
 .bt-hudframe{cursor:pointer;-webkit-touch-callout:none}
 .bt-hudframe *{pointer-events:none}
+/* v2.3.6950 (card OG part 30; the owner, 2026-12-02: "anchor HUD to top left corner of screen so
+   there's no screen gap"; game/hudCorner.js): the frame ON the play column's left edge and ON the
+   notch's edge (0 on a computer and sideways, where the column already starts clear of the island),
+   not 8 px in; its backing, the frame's own dark outline, runs up to the screen's top across its width
+   (under the clock upright) and squares the frame's round corner at the screen's corner, so no world
+   shows above or left of it.  Behind the frame (its stacking context's -1), never a tap.
+   `?hudflush=0` (HudFrame.jsx then writes no html[data-hudflush]): the 8 px back. */
+html[data-hudflush="1"] .bt-hudframe{top:env(safe-area-inset-top,0px);left:0}
+html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;pointer-events:none;left:0;
+  top:calc(-1 * env(safe-area-inset-top,0px));width:100%;height:calc(env(safe-area-inset-top,0px) + 13px * var(--ha-k,1));
+  background:linear-gradient(#040D15,#040D15) 0 0/100% env(safe-area-inset-top,0px) no-repeat,
+    linear-gradient(#040D15,#040D15) 0 100%/calc(13px * var(--ha-k,1)) calc(13px * var(--ha-k,1)) no-repeat}
 .bt-hudframe__window{position:absolute;display:block;overflow:hidden;background:#102536}
 .bt-hudframe__window img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 30%}
 .bt-hudframe__slot{position:absolute;display:block;overflow:hidden;background:#102536}
