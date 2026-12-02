@@ -29,6 +29,38 @@ function check(name, cond, detail) {
   else { failed++; console.log('  FAIL ' + name + (detail !== undefined ? '  ' + JSON.stringify(detail) : '')); }
 }
 
+/* Pixi is the page's (the root's node_modules): CI's server job installs only
+   server/'s, so a do-nothing stand-in is served for 'pixi.js' (as
+   glint-peer-slots.test does), carrying every name the page imports from it
+   (read off src/ at the start, so a new import does not break this suite).
+   A made object keeps what is set on it and answers anything else with a
+   no-op (a picture's `once`, a group's `update`). */
+import { register } from 'node:module';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const SRC = new URL('../../src/', import.meta.url).pathname;
+const pixiNames = new Set();
+(function walk(d) {
+  for (const e of readdirSync(d, { withFileTypes: true })) {
+    const p = join(d, e.name);
+    if (e.isDirectory()) walk(p);
+    else if (/\.(m?js|jsx)$/.test(e.name)) {
+      for (const m of readFileSync(p, 'utf8').matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]pixi\.js['"]/g)) {
+        for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/)[0].trim(); if (/^[A-Za-z_$][\w$]*$/.test(n)) pixiNames.add(n); }
+      }
+    }
+  }
+})(SRC);
+const PIXI_STUB = 'const noop = () => {};\n'
+  + 'const made = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : (typeof k === "symbol" ? undefined : noop)) });\n'
+  + 'const P = new Proxy(function () {}, { get: (t, k) => (k === "prototype" ? t.prototype : (typeof k === "symbol" ? undefined : P)), apply: () => P, construct: () => made() });\n'
+  + [...pixiNames].map((n) => `export const ${n} = P;`).join('\n') + '\nexport default P;';
+register('data:text/javascript,' + encodeURIComponent(
+  `export async function resolve(s, c, next) {
+     if (s === 'pixi.js') return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(PIXI_STUB)}), shortCircuit: true };
+     return next(s, c);
+   }`));
+
 const T = await import('../../src/rendering/paletteTex.js');
 const L = await import('../../src/rendering/litShape.js');
 const W = await import('../../src/rendering/wheelWater.js');
