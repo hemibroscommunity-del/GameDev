@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool, pressWithoutTool } from '../../src/game/nodeSeen.js';
 import { SAY as SEEN_SAY } from '../../src/data/say/seenPines.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
-import { nodeShown, hasGatherTool } from '../../src/data/lifeSkills.js';
+import { nodeShown, hasGatherTool, NEED_AXE_TEXT } from '../../src/data/lifeSkills.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -145,9 +145,10 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
   const tried = tap.indexOf('tryWithoutTool('), start = tap.indexOf('_startExtraction(');
   check('6c: a tap takes what is drawn; a try without the tool returns before any start; the Attack button\'s node still asks the tool',
     /if \(n !== _S\._campfire && n\.nodeType && !nodeShown\(_S\.rpg, n\)\) return;/.test(UI)
-    && /if \(_S\._extraction \|\| tryWithoutTool\(_S, _tapNodeBest, hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\), Date\.now\(\),\s*\{ float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say\(SEEN_SAY, 'seenPines\.needAxe'\) \}\)\) return true;/.test(tap)
+    && /if \(_S\._extraction \|\| tryWithoutTool\(_S, _tapNodeBest, hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\), Date\.now\(\),\s*\{ float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT \}\)\) return true;/.test(tap)
     && tried > 0 && start > tried
     && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(UI), { tried, start });
+  check('6c1: the word is the owner\'s, from its table', NEED_AXE_TEXT === 'You need the axe' && SEEN_SAY['seenPines.needAxe'] === NEED_AXE_TEXT && /text: NEED_AXE_TEXT \}\)\) return;/.test(UI));
   check('6c2: Attack\'s press asks pressWithoutTool after the harvest\'s own branch and before the engage; the gate is kept with _btnHarvest',
     /if \(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
     && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')

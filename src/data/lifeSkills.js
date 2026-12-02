@@ -5,6 +5,7 @@ import { flavorName, flavorSpotName } from './elements.js';
 import { ZONE_RESOURCES, LIFE_SKILL_XP_BASE } from './items.js';
 import { nodeSeen } from '../game/nodeSeen.js';   /* v2.3.7041: the pines round BroTown, seen by all (card TRE part 2) */
 import { sw } from '../game/switches.js';   /* v2.3.7041: ?seenpines=0, through the page's one reader */
+import { SAY as SEEN_PINES_SAY } from './say/seenPines.js';   /* v2.3.7041: the word a try at a seen pine with no axe floats */
 
 /* ═══ LIFE SKILLS — §18 ═══ */
 /* v2.3.3090: on LIFE_SKILL_XP_BASE (items.js), 1000 -- twice the old 500 */
@@ -434,6 +435,11 @@ const SEEN_PINES_ON = (() => { try { return !sw('seenpines'); } catch (e) { retu
  *  DRAWN and SOLID for this player?  Every node you hold the tool for, and,
  *  without it, the town's and the commons' pines (game/nodeSeen.js).  Being
  *  a target, a label or a mark is still hasGatherTool's. */
+/** v2.3.7041: "You need the axe" (src/data/say/seenPines.js; no tap named,
+ *  so the same on a computer: say() would change nothing), for BroTown's
+ *  tap and Attack press (game/nodeSeen.js tryWithoutTool, pressWithoutTool) */
+export const NEED_AXE_TEXT = SEEN_PINES_SAY['seenPines.needAxe'];
+
 export function nodeShown(rpg, node) {
   return nodeSeen(node, hasGatherTool(rpg, node && node.nodeType), SEEN_PINES_ON);
 }

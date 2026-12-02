@@ -166,6 +166,7 @@ import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   toDisplayDamage, /* v2.3.2520: the display damage scale */
   hasGatherTool,
   nodeShown /* v2.3.7041: drawn and solid -- the tool's rule and the pines everyone sees (card TRE part 2) */,
+  NEED_AXE_TEXT /* v2.3.7041: "You need the axe" (src/data/say/seenPines.js) */,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
 import { waitForWheelArrival } from '@/game/wheelHome.js';   /* v2.3.3025: the loading screen waits for the way in */
@@ -635,7 +636,7 @@ import { burningAt } from '@/rendering/buildingFire.js'; /* v2.3.3748: ...where 
 import { playerGroundDy, preloadTraits } from '@/rendering/systems/entityRenderer.js'; /* v2.3.2748: how far below your position your boots are; v2.3.3689: + the head pieces' preload, again for the server's look */
 import { deskWords, onComputer } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too far away" over a resource out of reach */
-import { tryWithoutTool, pressWithoutTool } from '@/game/nodeSeen.js'; import { say } from '@/game/say.js'; import { SAY as SEEN_SAY } from '@/data/say/seenPines.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
+import { tryWithoutTool, pressWithoutTool } from '@/game/nodeSeen.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
@@ -9734,7 +9735,7 @@ export var BroTown = function BroTown(_ref0) {
        axe floats the word over it (tooFarWord's way, once a second) and is
        taken -- nothing is sent to the worker, which would refuse it. */
     if (_S._extraction || tryWithoutTool(_S, _tapNodeBest, hasGatherTool(_S.rpg, _tapNodeBest.nodeType), Date.now(),
-      { float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say(SEEN_SAY, 'seenPines.needAxe') })) return true;
+      { float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return true;
     try {
       var _tn = _tapNodeBest;
       if (_tn.nodeType === 'fishSpot') _startExtraction(_tn, 'fishing');
@@ -11682,7 +11683,7 @@ export var BroTown = function BroTown(_ref0) {
       /* v2.3.7041 (card TRE part 2; the owner: "just make message pop up saying you need the axe if you try"):
          beside a town or commons pine with no axe, the press says "You need the axe" and sends nothing (game/nodeSeen.js) */
       if (Sb && !_ctxPress && pressWithoutTool(Sb, bSwipe, { now: Date.now(), hasTool: hasGatherTool, reach: nodeReachDist,
-        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say(SEEN_SAY, 'seenPines.needAxe') })) return;
+        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return;
       /* ═══ v2.3.2246: THE PRESS ENGAGES BEFORE IT ATTACKS ═══
          Owner: "right button (former right joystick) should not be a
          standalone attack button anymore. After you engage with an enemy by
