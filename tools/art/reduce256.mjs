@@ -114,6 +114,13 @@ SCOPE.push({ dir: 'sprites/projectiles', only: /^(magic-bolt|magic-special|sword
    and lit with its shape (tools/art/shape-bake.mjs petSources), while the
    world is lit (`?litfx=0`: the picture, flat, as before). */
 SCOPE.push({ dir: 'sprites/monsters/snowman', only: /^snowball\.png$/, always: true });
+/* v2.3.6973 (card LIT, PR 14): the bow's pine arrow (effectsRenderer.js ARROW_PINE, 128 x 32, 965 colours, cut to
+   256) and the box trap in the world (trapFx.js, controlsPreload.js TRAP_ICON_URL, 128 px, 252 colours: exact): each read whole as colour
+   numbers with its shape (p256.js `lit-pieces`), lit while the world is lit (`?litfx=0`: the pictures, flat, as
+   before).  Their pixel readers read the numbers now (the white-hot arrow's frames, hotArrowFx.js; the trap's
+   break, wheelShatter.js), and the trap's numbers stay in the page for its break (never packed). */
+SCOPE.push({ dir: 'sprites/projectiles', only: /^arrow-pine\.png$/, always: true });
+SCOPE.push({ dir: 'icons/items', only: /^trap-box\.webp$/, always: true });
 /* v2.3.5564 (card P's backlog, cape-hood): a cape's hood's hair masks, cut
    from its facings (tools/cape/split-cape-hood.py): two colours, exact.  Not
    the hood halves (sitting 20, the planning session's answer (a)): a cape is
