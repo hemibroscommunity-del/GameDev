@@ -739,13 +739,10 @@ export function ownPalette(d, w, h, n, perPicture = OWN_SAMPLES) {
 }
 /* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED 128 ═══
    The owner, 2026-12-02, asked how many colours the remade grounds keep:
-   *"Shared 128"*.  Each picture keeping 64 of its own, a ground's pair holds
-   about 128 between them; the game lays a ground in pieces that go to the
-   graphics chip as colour numbers only while a piece holds 256 colours or
-   fewer (world/core/piecePalette.js), and a piece mixes a ground's A and B
-   and its neighbours'.  So the pair is cut to ONE palette of `n` (bible.js
-   PIXEL.groundPairColours): each picture can use all 128, twice today's,
-   and the pair still holds 128 -- what two pictures of 64 hold today.
+   *"Shared 128"*.  The pair is cut to ONE palette of `n` (bible.js
+   PIXEL.groundPairColours, whose comment has what each size costs on the
+   phone): each picture may use all of them, more than the 64 of its own a
+   picture keeps today, and the pair holds no more than `n`.
    `pics`, the pair's new pictures (RGBA, one or two), sampled alike, so
    neither outweighs the other; `fixed`, the colours of a version NOT made
    again (today's file, 64 of its own), kept exactly, and the new picture

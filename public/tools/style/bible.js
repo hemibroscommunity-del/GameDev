@@ -63,16 +63,20 @@ export const PIXEL = {
   ownColours: 64,
   /* v2.3.7085 (card ART, part 5): a ground's A and B made FROM NOW ON in
      the Ground Studio share ONE palette of this many (style/process.js
-     pairPalette).  The owner, 2026-12-02, asked 64 (as today), a shared
-     128, or 256 (about 9 to 15 MB more on the iPhone): *"Shared 128"*.
-     Twice today's colours on each picture, and the pair still holds 128,
-     what two pictures of 64 hold today -- so a piece of the ground, which
-     mixes a ground's pair and its neighbours', fits in 256 colours as
-     often as today and goes to the graphics chip as colour numbers
-     (world/core/piecePalette.js; measured: tools/art/ground-pair-measure.mjs).
+     pairPalette), so each picture may use all of them.  The owner,
+     2026-12-02, asked 64 (as today), a shared 128, or 256: *"Shared 128"*.
+     Measured before building (tools/art/ground-pair-measure.mjs: 300
+     pieces of the live Wheel, the game's own composer): the game lays the
+     ground in pieces that go to the graphics chip as colour numbers only
+     while a piece holds 256 colours or fewer (world/core/piecePalette.js),
+     and a piece often holds ONE version of a ground (64 today, all of
+     these shared) and three grounds meet in many -- so the pieces that fit
+     were 297 of 300 today, 261 at a shared 128 (about +1.7 MB standing,
+     +2.9 MB on the move), 286 at 96 (+0.6 / +1.0), 296 at 80 (nothing to
+     measure).  The size went back to the owner; 96 until they answer.
      A picture made before keeps its 64 (ownColours above): nothing the
      owner did not make again changes.  Edge pieces and blends keep 64. */
-  groundPairColours: 128,
+  groundPairColours: 96,
   /* A ground swatch, in picture px: 1024, covering 512 game px -- about a
      phone screen's width and half its height.  v2.3.2942 (the owner's idea
      above): 768 game px until then, which is what blew ChatGPT's picture

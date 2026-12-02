@@ -37,7 +37,7 @@ import { inflateRawSync } from './inflateRaw.js';   /* v2.3.6284: a raw pack unp
 import { isPaletteSource } from './paletteDraw.js';
 import { paletteDecided } from './paletteTex.js';
 import { addPictureRestorer } from './picsOnce.js';
-import { litShapeUrl, noteShape } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10) */
+import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10); v2.3.6973: + litOn (the lit pieces' twins only while lit) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
@@ -178,13 +178,27 @@ const UPLOAD_ICONS_ON = !NO_TWINS && !/[?&]uploadicons=0(&|$)/.test(_q);
    twin a picture, these with them. */
 const PROJ_SHEETS = /^\/sprites\/projectiles\/(?:magic-bolt|magic-special|sword-slash)-v1\.webp$/;
 const PROJ_SHEETS_ON = !NO_TWINS;
+/* ═══ v2.3.6973 (card LIT, PR 14), `lit-pieces`: THE ARROW AND THE BOX TRAP, LIT ═══
+   The bow's pine arrow (effectsRenderer.js ARROW_PINE: 128 x 32, 965 colours, its twin cut to 256, moved 0.0014
+   OKLab) and the box trap in the world (trapFx.js; controlsPreload.js TRAP_ICON_URL: 128 px, 252 colours, exact),
+   both behind the first loading screen for everyone and kept.  LIT-11 left them pictures because something read
+   their pixels on the page: the white-hot special's frames are made from the arrow's (hotArrowFx.js
+   buildHotArrowArt), and a missed trap breaks into pieces cut from the box's (trapFx.js _missBreak, wheelShatter.js
+   cutPicture).  Both readers read the colour numbers now (paletteDraw.js paletteRegionRGBA), and the trap's numbers
+   are never packed (`KEEP_NUMBERS`: its break comes in play, long after a pack would have emptied the page's copy --
+   the gatekeeper's sitting 9: planks in its place).  Each twin is read whole on the worker with its shape (the
+   anvil's way, litWholeShapeUrl), ONLY while the world is lit (litOn, decided with the colour-numbers program, which
+   every twin waits for): `?litfx=0`, `?lit=0` or a chip drawn flat load the pictures as before, exactly. */
+const LIT_PIECES = /^\/(?:sprites\/projectiles\/arrow-pine\.png|icons\/items\/trap-box\.webp)$/;
+const KEEP_NUMBERS = /^\/icons\/items\/trap-box\.webp$/;
+const LIT_PIECES_ON = !NO_TWINS && !/[?&]litfx=0(&|$)/.test(_q);   /* `?litfx=0`: the pictures (part 11's off-ramp, reused; this section reads only the address: p256-switches) */
 /** whether the picture at `path` (no host, no query) is read from its twin here */
-function wantedPath(path) { return !NO_TWINS && (ALL_TWINS || (FX_MADE_ON && FX_MADE.test(path)) || (WORLD_ICONS_ON && WORLD_ICONS.test(path)) || (FX_SHEETS_ON && FX_SHEETS.test(path)) || (ELEM_ICONS_ON && ELEM_ICONS.test(path)) || (HAIRMASKS_ON && HAIRMASKS.test(path)) || (PET_SHEET_ON && PET_SHEET_P.test(path)) || (CAPE_HOOD_ON && CAPE_HOOD.test(path)) || (FISH_SPOT_ON && FISH_SPOT.test(path)) || (HUD_BARS_ON && HUD_BARS.test(path)) || (PLAYER_DEATH_ON && PLAYER_DEATH.test(path)) || (UPLOAD_ICONS_ON && UPLOAD_ICONS.test(path)) || (PROJ_SHEETS_ON && PROJ_SHEETS.test(path))); }
-const WANTED = !NO_TWINS && (ALL_TWINS || FX_MADE_ON || WORLD_ICONS_ON || FX_SHEETS_ON || ELEM_ICONS_ON || HAIRMASKS_ON || PET_SHEET_ON || CAPE_HOOD_ON || FISH_SPOT_ON || HUD_BARS_ON || PLAYER_DEATH_ON || UPLOAD_ICONS_ON || PROJ_SHEETS_ON);
+function wantedPath(path) { return !NO_TWINS && (ALL_TWINS || (FX_MADE_ON && FX_MADE.test(path)) || (WORLD_ICONS_ON && WORLD_ICONS.test(path)) || (FX_SHEETS_ON && FX_SHEETS.test(path)) || (ELEM_ICONS_ON && ELEM_ICONS.test(path)) || (HAIRMASKS_ON && HAIRMASKS.test(path)) || (PET_SHEET_ON && PET_SHEET_P.test(path)) || (CAPE_HOOD_ON && CAPE_HOOD.test(path)) || (FISH_SPOT_ON && FISH_SPOT.test(path)) || (HUD_BARS_ON && HUD_BARS.test(path)) || (PLAYER_DEATH_ON && PLAYER_DEATH.test(path)) || (UPLOAD_ICONS_ON && UPLOAD_ICONS.test(path)) || (PROJ_SHEETS_ON && PROJ_SHEETS.test(path)) || (LIT_PIECES_ON && LIT_PIECES.test(path))); }   /* v2.3.6973: + the lit pieces (decided again at the load: litOn) */
+const WANTED = !NO_TWINS && (ALL_TWINS || FX_MADE_ON || WORLD_ICONS_ON || FX_SHEETS_ON || ELEM_ICONS_ON || HAIRMASKS_ON || PET_SHEET_ON || CAPE_HOOD_ON || FISH_SPOT_ON || HUD_BARS_ON || PLAYER_DEATH_ON || UPLOAD_ICONS_ON || PROJ_SHEETS_ON || LIT_PIECES_ON);   /* v2.3.6973: + lit-pieces */
 /* (never while QA compares cropped strips against their files: __btTrimVerify) */
 export function p256On() { return WANTED && picNumbersOn(); }
 
-const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0, lit: 0, litPets: 0 };   /* v2.3.6969: + lit, the pictures with their shape under them (the pet sheet) */   /* v2.3.6284: offPage, the twins read on the worker */
+const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0, lit: 0, litPets: 0, kept: 0, litPiecesFlat: 0 };   /* v2.3.6973: + kept (the trap's numbers, never packed), litPiecesFlat (a lit piece loaded as its picture: the world flat) */   /* v2.3.6969: + lit, the pictures with their shape under them (the pet sheet) */   /* v2.3.6284: offPage, the twins read on the worker */
 
 function pathOf(url) {
   let p = String(url || '');
@@ -303,10 +317,10 @@ function textureOf(src, loader, url, w, h) {
    else -- and its shape's address, with the twin's version (card KEEP); null while flat (`?lit=0`, a software chip;
    `?litpets=0` the pets, `?litfx=0` the anvil): nothing fetched, the picture as before */
 const LIT_PETS = !sw('litpets');   /* `?litpets=0`: the pets flat (the switch table's row) */
-const LIT_FX = !sw('litfx');       /* `?litfx=0`: the anvil flat */
+const LIT_FX = !sw('litfx');       /* `?litfx=0`: the anvil flat; v2.3.6973: and the arrow and the trap pictures, as before */
 const SMITH_ANVIL_P = /^\/sprites\/fx\/smith-anvil\.webp$/;
 function litWholeShapeUrl(path, twin) {
-  if (!(PET_SHEET_P.test(path) ? LIT_PETS : SMITH_ANVIL_P.test(path) ? LIT_FX : false)) return null;
+  if (!(PET_SHEET_P.test(path) ? LIT_PETS : (SMITH_ANVIL_P.test(path) || LIT_PIECES.test(path)) ? LIT_FX : false)) return null;   /* v2.3.6973: + the arrow and the trap */
   let f = null;
   try { f = litShapeUrl(twin); } catch (e) { f = null; }
   if (!f) return null;
@@ -322,6 +336,8 @@ export const p256LoadParser = {
     await whenPaletteDecided();
     const twin = p256Twin(url);
     if (!twin) return loadTextures.load(url, asset, loader);
+    /* v2.3.6973: a lit piece's twin only while the world is lit (decided with the colour-numbers program, awaited above) */
+    if (LIT_PIECES.test(pathOf(url)) && !ALL_TWINS && !litOn()) { _stats.litPiecesFlat++; return loadTextures.load(url, asset, loader); }
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     let src = null, w = 0, h = 0;
     /* ═══ v2.3.6284: THE TWIN'S OWN NUMBERS, READ OFF THE PAGE'S THREAD (card HB2 PR 5) ═══
@@ -368,7 +384,8 @@ export const p256LoadParser = {
       return loadTextures.load(url, asset, loader);
     }
     _stats.pictures++;
-    _toPack.add(src);
+    if (KEEP_NUMBERS.test(pathOf(url))) _stats.kept++;   /* v2.3.6973: the trap's numbers stay in the page, for its break (never packed) */
+    else _toPack.add(src);
     return textureOf(src, loader, String(url), w, h);
   },
   unload(texture, asset, loader) {

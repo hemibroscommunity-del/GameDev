@@ -45,6 +45,22 @@ gatekeeper's, its own PR): the ten plan briefs that asked for standing
 things reworded, both Wheels re-baked (`placed.js`'s hashes only). Notes:
 `docs/plan/census/ART-prompts.md`.
 
+## Part 4 (tag 7084): the one-pose remake test
+
+The owner, after part 2's page: the bro as he is today looks best; could
+his exact sheets be remade as HD pixel art or painted, "and it would need to
+work with recoloring and the trait picker"?  Offered a one-pose test:
+*"Test"*.  The page `/tools/bro-test/` (linked from the bro proof) hands over
+`stand-south.png` itself (and the same 4x on magenta to attach), two prompts
+that remake HIM from his own picture, takes ChatGPT's result back and judges
+it at once against the game's own numbers, today's bro as the control: (a)
+the head box (derive_body_anchors.py's, ported), the feet and the outline;
+(b) the game's own recolour (bodyRecolor.js and its imports copied byte for
+byte by `tools/art/bro-test-sync.mjs`) finding skin, trousers, boots and the
+eyes as on today's; (c) a hair, a hat and the monkey's face at the game's
+anchor points.  Nothing in the game changes; notes
+`docs/plan/census/ART-brotest.md`.  The fast lane.
+
 ## Part 5 (tag 7085): a ground's A and B on one shared palette
 
 The owner, 21:38 UTC, asked how many colours the remade grounds keep:
@@ -54,7 +70,8 @@ a version not made again keeps its colours exactly, and every picture saved
 before is cut as it always was. Measured first with the game's composer on
 300 pieces of the live Wheel: at a shared 128, 261 of 300 pieces fit in 256
 colours (297 today): about +1.7 MB standing and +2.9 MB on the move, so the
-size went back to the owner (shared 96: +0.6 / +1.0 MB; shared 80: free).
+size went back to the owner (shared 96: +0.6 / +1.0 MB; shared 80: free);
+the number is 96 until they answer.
 Studio, a node pin and docs only: the fast lane. Notes:
 `docs/plan/census/ART-shared128.md`; the measure
 `tools/art/ground-pair-measure.mjs`.

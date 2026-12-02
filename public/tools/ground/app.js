@@ -102,8 +102,8 @@ const OWN = PIXEL.ownColours || 0;
    (its 'raw' record's `cut`, PAIR_MARK) and cut together with its pair to
    ONE palette of PAIR (bible.js PIXEL.groundPairColours; process.js
    pairPalette): each picture may use all of them, and the pair holds no
-   more than two pictures of 64 do today, so the game's pieces stay colour
-   numbers about as often (tools/art/ground-pair-measure.mjs).
+   more than PAIR (what each size costs the game's pieces: bible.js and
+   tools/art/ground-pair-measure.mjs).
    - both versions marked: one cut over both;
    - one marked, the other saved here before: the old one cut as it always
      was (its own OWN), those colours kept exactly, the new one given the

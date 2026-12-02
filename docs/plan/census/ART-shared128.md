@@ -7,6 +7,11 @@ palette of 128, for pictures made from now on, so each picture carries twice
 today's colours while the ground's pieces on the phone's graphics chip stay
 colour numbers.
 
+**The size, now:** `PIXEL.groundPairColours` is **96** until the owner
+answers the question again (the orchestrator, part 68: "leaving the one
+number at 96 for now"). The tables and the Studio's rules below are the same
+code at any size; where they say 128, read the number in `bible.js`.
+
 ## Measured first (job 2): the claim does NOT hold at 128
 
 `node tools/art/ground-pair-measure.mjs` (about 100 s): 300 random land

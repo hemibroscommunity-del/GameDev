@@ -106,6 +106,12 @@ function petSources() {
      the strip door: one 36 px frame, the monsters' dome (a ball: the dome IS its shape) */
   const ball = path.join(ROOT, 'public/sprites/monsters/snowman/snowball.p256.png');
   if (fs.existsSync(ball) && pngHead(ball).colourType === 3) list.push({ name: 'monsters/snowman/snowball', png: ball, frames: null, building: false, monster: true });
+  /* v2.3.6973 (card LIT, PR 14): the bow's pine arrow (a thin shaft: the object's rounded rise across it, a rod)
+     and the box trap (a crate: the object's dome, as the town's props), their twins read whole (p256.js) */
+  for (const [name, rel] of [['fx/arrow-pine', 'sprites/projectiles/arrow-pine.p256.png'], ['fx/trap-box', 'icons/items/trap-box.p256.png']]) {
+    const f = path.join(ROOT, 'public', rel);
+    if (fs.existsSync(f) && pngHead(f).colourType === 3) list.push({ name, png: f, frames: null, building: false });
+  }
   return list;
 }
 
