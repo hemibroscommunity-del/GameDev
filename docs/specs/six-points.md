@@ -257,6 +257,26 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    or the seven and nowhere else; the re-deal runs once and the totals match
    a fresh character's at every level 1 to 100 for every order of training;
    the switch thrown mints 3 + 3 again; the whole server suite green.
+   **Built (v2.3.6981)**, as written but for these, each on purpose:
+   - the migration is **v23**, not v19 (19 to 22 were taken by then:
+     numbers are appended, never reused);
+   - a free point is spent after the narrower point a stat can take and
+     before the old unchannelled remainder (which buys anything);
+   - a tie for best weapon: the free pool goes to the first in order
+     (sword, bow, staff), the other its lane points; the same total;
+   - six points stand on one level: `onelevel: false` is the old 3 + 3
+     too (under the sum every weapon level is a level);
+   - the re-deal is a migration and reads no live flag: it deals by this
+     rule even with `sixpoints: false` (the free points stay spendable);
+   - a new character is stamped dealt at birth (its block is made from its
+     fresh state), or its second login would hand its points back;
+   - the old one-time bonuses (the defense-skill carry) are not dealt
+     again, as v18 did not;
+   - the cap `sixPoints` is in `caps-audit`'s allow list until PR 3 reads it.
+   Tests: `six-points` (54 checks; 26 planted faults, each failing it or a
+   neighbour), and `skillpoints-door`, `migrations`, `one-level`,
+   `points-reset`, `prog3` (now pinning the 3 + 3 rule behind the switch),
+   `abilities`, `stat-cap`, `weapon-id`, `xp-door`, `caps-audit`.
 2. **6982, the page: one pot on the Points window.** `src/data/prog3.js`
    mirror; the Points tab's headers ("6 points: Character or Melee"), the
    level-up banner and the dashboard's badge read `free`, gated on

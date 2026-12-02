@@ -367,6 +367,7 @@ const CAP_GATES = [
   'wireForm' /* v2.3.6443: the wire door holds a named field to its form (server/src/wire/door.js WIRE_FORM) -- lower case, a kill switch (`wireform`) */,
   'shieldshop' /* v2.3.6800 (card SHOP): Diego sells a lost Pine Shield (server/src/shop.js SHIELD_KEY): the shelf's row shows only with it -- lower case, a kill switch */,
   'sheet' /* v2.3.6925 (card OG part 4): a player's sheet (server/src/sheet.js): your own ATK, DEF and ELO, and sheet_ask for another's -- the index's version, lower case, a kill switch */,
+  'sixPoints' /* v2.3.6981 (card PTS PR 2): six points a level, one pot (server/src/prog3.js FREE_POINTS_PER_LEVEL): the Points window's one pot (card PTS PR 3) -- off with `sixpoints: false` */,
   'accuracy' /* v2.3.4545: shots and hits a weapon (server/src/accuracy.js): the phone numbers its basic shots and the Journey page shows how many hit -- lower case, a kill switch */,
 ];
 /* v2.3.3732: caps that are OFF by default on purpose -- an opt-in, not a job
