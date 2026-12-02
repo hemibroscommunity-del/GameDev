@@ -37,7 +37,7 @@ import {
   monsterBodyOffsetY, monsterMeleeHitRadius, TOWN_SPAWN /* v2.3.1777 */
 } from '@/data/index.js';
 import { prog3Live, prog3CatFor, prog3CritPct, prog3CritMult, prog3CritFlat } from '@/data/prog3.js'; /* v2.3.2218 */
-import { BOW_RANGE_PX, toDisplayDamage, staffOrbLife, meleeRangeMult, bossSizeK /* v2.3.3556: a dungeon boss's drawn size */ } from '@/data/gameSystems.js'; /* v2.3.2387: one staff range for all four spawn sites; v2.3.2473: the sight gate's reach; v2.3.2520: the display damage scale; v2.3.2592: the RANGE stat scales the orb's life and the melee envelope */
+import { bowReachPx /* v2.3.6986: BOW_RANGE_PX x Range, as this worker flies it */, toDisplayDamage, staffOrbLife, meleeRangeMult, bossSizeK /* v2.3.3556: a dungeon boss's drawn size */ } from '@/data/gameSystems.js'; /* v2.3.2387: one staff range for all four spawn sites; v2.3.2473: the sight gate's reach; v2.3.2520: the display damage scale; v2.3.2592: the RANGE stat scales the orb's life and the melee envelope */
 import { MONSTER_VARIANTS, baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.2200 */, isIntangible /* v2.3.2224 */, isFodderLike, maybeTransformMonster, usesClientSideMovement, xpMultFor } from '@/data/monsterVariants.js';
 import { monsterNewLife } from '@/game/monsterCarry.js'; /* v2.3.4910: the one new-life reset (TRAPS §245) */
 import { isWearingArmor } from '@/rendering/gearCatalog.js'; /* v2.3.1104: armoured-hit SFX check */
@@ -1564,7 +1564,7 @@ export function updateMonsterCombat(S, deps) {
                short of it.  `_bsRoom` is the flight left from the grip, and
                arrowSureReachPast how far past it the arrow's head is always
                tested.  The props were already held to it (`ground.len`). */
-            var _bsRange = BOW_RANGE_PX * (bowRangeMult(S.rpg) || 1);
+            var _bsRange = bowReachPx(S.rpg);   /* v2.3.6986: the reach THIS worker flies (caps.shortRanged: 300 px) */
             var _bsRoom = _viewEdgeDist(S, _bsX, _bsY, _bsA);
             /* v2.3.3528: the length and the ground the gate tests, named once
                for the No man's land ask below */
@@ -1883,7 +1883,7 @@ export function updateMonsterCombat(S, deps) {
                   var _sgRoom = _viewEdgeDist(S, _shotX, _shotY, arrAngle);
                   _shotGd.len = _sgRoom;
                   _shotGf = shotAimAt(S, _shotX, _shotY, arrAngle,
-                    Math.min(BOW_RANGE_PX * (bowRangeMult(S.rpg) || 1), _sgRoom + arrowSureReachPast(bowRangeMult(S.rpg) || 1)),
+                    Math.min(bowReachPx(S.rpg), _sgRoom + arrowSureReachPast(bowRangeMult(S.rpg) || 1)),   /* v2.3.6986: bowReachPx */
                     { isStaff: false, isSpecial: false, aimAt: _shotLock, ground: _shotGd });
                 } else {
                   _shotGd.len = staffOrbLife(S.rpg) * 5;

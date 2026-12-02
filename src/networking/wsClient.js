@@ -18,6 +18,7 @@
 import { processGameEvent } from '@/networking/gameEvents.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door, the veils' one writer (S._netHold its `net` reason; card L) */
 import { connTo } from '@/game/connectionDoor.js';   /* v2.3.5528: the connection door, S._realtimeStatus's one writer (card L) */
+import { shortReachCap } from '@/game/shortReach.js';   /* v2.3.6986: the bow's and staff's short default (card PTS PR 10) */
 import { prog3PageCaps } from '@/game/partnerFacts.js';   /* v2.3.6985: the display caps and each stat's partner (card PTS PR 6) */
 import { partyTo } from '@/game/partyDoor.js';   /* v2.3.5529: the party's page door (card L) */
 import { dyingTo } from '@/game/dyingDoor.js';   /* v2.3.5534: the life's page door (card L) */
@@ -1921,6 +1922,12 @@ export function setupWebSocket(ctx) {
                    (game/partnerFacts.js): still one statement here. */
                 prog3PageCaps(!!(S._serverCaps && S._serverCaps.milestonesRetired), !!(S._serverCaps && S._serverCaps.luckSize), !!(S._serverCaps && S._serverCaps.manaRung),
                   !!(S._serverCaps && S._serverCaps.partners), stateRef);
+                /* v2.3.6986 (card PTS PR 10): the bow's and staff's short
+                   default (server ptsnumbers.js `shortranged`): 300 px and
+                   Range to +150 % on those lanes, for the arrow's flight, the
+                   orb's life, the aim sight and the thumb buttons
+                   (game/shortReach.js).  Absent: today's 675 px exactly. */
+                shortReachCap(!!(S._serverCaps && S._serverCaps.shortRanged));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker

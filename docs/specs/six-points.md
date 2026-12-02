@@ -456,6 +456,37 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
      card, the whole sentence under the cards for the card touched; the old
      Points window (`?menus3=0`) shows none;
    - the screen is `menus3-partners` (states.mjs, UI-DESIGN-NOTES).
+6. **6986, the page: the short reach flown** (PTS part 10, the page half of
+   (d) 7). Behind `caps.shortRanged` (wsClient.js state_sync, one call:
+   `src/game/shortReach.js shortReachCap`) the page flies the bow's arrow and
+   the staff's bolt from 300 px and Range on those two lanes to +150 %; with
+   no cap (an older worker, or `shortranged` thrown) the page is today's
+   exactly (675 px, +55 %). **Built (v2.3.6986)**:
+   - ONE number, `gameSystems.js rangedBasePx()` (300 or 675), and two
+     reaches, `bowReachPx(rpg)` / `staffReachPx(rpg)`: the arrow's plant
+     (`projectiles.js`), the orb's life (`staffOrbLife`, 60 ticks from 135),
+     the shot gates and the aiming line (`monsterCombat.js`, `dodge.js`,
+     `playerActions.js`, `effectsRenderer.js` one line, BroTown's flick help),
+     a peer's arrow and a peer's bolt with no life (`gameEvents.js`), the
+     Stats tab's sim (`statSim.js reachOf`). `BOW_RANGE_PX` and
+     `STAFF_RANGE_PX` stay 675: the worker's honesty floor and the pins;
+   - Range's top: `prog3.js prog3RangeTop(cat)` (the worker's `_rangeTop`), so
+     `bowRangeMult` / `staffRangeMult` (the arrow's speed and reach multiple,
+     the stat pills' "+x %") are the worker's; the sword's stays +55 %;
+   - the aim sight and the thumb buttons: `sight.js setSightShotPx` (no
+     imports there: handed the number by `shortReach.js`); `thumbSide.js
+     reachRange` reads `sightShotPx()`, so Block and the specials light at the
+     arrow's reach, never past it;
+   - the hit test's refusals are unchanged, so the bow's sight gate (TRAPS
+     236) only follows the reach, which both read from `bowReachPx`;
+   - not moved: the sparring partner (`spar.js`, the worker's and the
+     page's) still shoots 675; a PvP swing's claim stays `min(250, ...)`.
+   Tests: `mirror-audit` (the page's reach, the orb's life, the sight and the
+   thumb buttons equal the worker's `_rangedReachPx` at 0 to 150 Range points,
+   both ways the cap goes, never past `_hitReachPx` + slack nor
+   `_hitRangeMult`; two planted faults each RED), `thumb-side` 13,
+   `caps-audit` (its `shortRanged` allow row gone), `mp-shortreach` (a bow
+   and a staff at 300 px and beyond, the cap on and off).
 
 Each PR runs `node tools/dev/precheck.mjs`, the server suite and
 `points-sim` (it must still PASS).

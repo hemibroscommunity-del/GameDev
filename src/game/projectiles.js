@@ -1005,7 +1005,7 @@ import {
   discoverCollision, getActiveWeapon, getCollisionDeathFX, getElementDeathFX,
   getEvasionPts, resolveCollision, rollPassiveDodge, staffAoeMult,
   monsterBodyOffsetY, monsterProceduralRadius, trainDefense, applyIronSkin, applyResilience, /* v2.3.1314 */
-  BOW_RANGE_PX, /* v2.3.2448: the arrow's plant cap, shared with the sight stream */
+  rangedBasePx, /* v2.3.2448: the arrow's plant cap, shared with the sight stream; v2.3.6986: as this worker flies it (caps.shortRanged: 300 px) */
   toDisplayDamage, /* v2.3.2520: the display damage scale */
   STAFF_BIG_BOLT_SCALE, /* v2.3.2842: the one-bolt special's drawn + hit size */
   STAFF_BIG_BOLT_BLAST_PX, /* v2.3.2849: how far its explosion reaches */
@@ -1685,7 +1685,7 @@ export function updateArrows(S, deps) {
                  aiming line read the same rule from the grip (monsterCombat) */
               var _edge = arrowEdgeRoom(S.camera, S._viewW, S._viewH, a._renderX, a._renderY, a.ang) <= 0;
               /* v2.3.1335 (owner): bow range -25% (900 -> 675). */
-              if (_edge || a.dist > BOW_RANGE_PX * (a._rangeMult || 1)) {   /* v2.3.2448: named, and the sight stream draws to the same number */
+              if (_edge || a.dist > rangedBasePx() * (a._rangeMult || 1)) {   /* v2.3.6986: the worker's reach (gameSystems.js rangedBasePx) */   /* v2.3.2448: named, and the sight stream draws to the same number */
                 a.planting = true;
                 a._plantX = a._renderX;
                 a._plantStartY = a._renderY;

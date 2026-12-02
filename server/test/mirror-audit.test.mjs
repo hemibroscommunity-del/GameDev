@@ -2990,5 +2990,68 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
 }
 
+/* ═══ v2.3.6986: THE BOW'S AND STAFF'S SHORT DEFAULT, FLOWN BY THE PAGE (card PTS PR 10) ═══
+   The page flies the arrow and the bolt (projectiles.js, staffOrbLife), aims
+   the sight and lights the thumb buttons (sight.js, thumbSide.js) from
+   gameSystems.js rangedBasePx x its lane's Range, behind caps.shortRanged
+   (game/shortReach.js shortReachCap, wsClient.js's one call).  The worker's
+   reach (ptsnumbers.js _rangedReachPx) is the same number at every Range
+   point, either way the cap goes; the page never flies past what the worker
+   bounds (hitproof.js _hitReachPx), and its sight never past the worker's
+   reach + slack.  With no cap: today's 675 px and +55 %.
+   Break: gameSystems.js rangedBasePx reading 675 under the cap -> FAIL;
+   prog3RangeTop reading +55 % on the bow under the cap -> FAIL. */
+{
+  const GS = await import('../../src/data/gameSystems.js');
+  const PG = await import('../../src/data/prog3.js');
+  const SR = await import('../../src/game/shortReach.js');
+  const SIGHT = await import('../../src/game/sight.js');
+  const TH = await import('../../src/game/thumbSide.js');
+  const { HIT_PROOF } = await import('../src/hitproof.js');
+  setPagePartners(false);   /* full strength both sides: the worker's reach reads `full` */
+  PG.setProg3Enabled(true); PG.setProg3XEnabled(true); PG.setProg3SharedEnabled(true); PG.setProg3RelEnabled(true);
+  const room = Object.create(GameRoom.prototype);
+  const mk = (n) => ({ prog3: { v: 3, sk: { sword: { level: 30 }, bow: { level: 30 }, staff: { level: 30 } },
+    atk: { sword: { range: n }, bow: { range: n }, staff: { range: n } }, alloc: {}, poolBy: {} }, activeSlot: 'ranged' });
+  for (const on of [false, true]) {
+    room._liveFlags = on ? {} : { shortranged: false };
+    SR.shortReachCap(on);
+    const name = on ? 'caps.shortRanged' : 'no cap';
+    check(`short reach (${name}): the page's base is the worker's (${on ? 300 : 675} px), the sight's and the thumb's with it`,
+      GS.rangedBasePx() === (on ? 300 : 675) && SIGHT.sightShotPx() === GS.rangedBasePx()
+        && room._rangedReachPx(mk(0), 'bow', true) === GS.rangedBasePx(),
+      { page: GS.rangedBasePx(), sight: SIGHT.sightShotPx(), worker: room._rangedReachPx(mk(0), 'bow', true) });
+    let bad = null;
+    for (const n of [0, 1, 5, 10, 20, 40, 82, 150]) {
+      const ps = mk(n);
+      for (const cat of ['bow', 'staff']) {
+        const page = cat === 'bow' ? GS.bowReachPx(ps) : GS.staffReachPx(ps);
+        const worker = room._rangedReachPx(ps, cat, true);
+        const bound = room._hitReachPx(ps, cat);
+        const fly = cat === 'bow' ? GS.bowRangeMult(ps) : GS.staffRangeMult(ps);
+        const orb = GS.staffOrbLife(ps) * GS.STAFF_ORB_SPEED_PX;
+        const sight = SIGHT.sightRange(cat === 'bow' ? 'ranged' : 'staff', fly);
+        const thumb = TH.reachRange(cat === 'bow' ? 'ranged' : 'staff', fly);
+        const slack = cat === 'bow' ? HIT_PROOF.ARROW_SLACK_PX : HIT_PROOF.STAFF_SLACK_PX;
+        const ok = Math.abs(page - worker) < 1e-9 && page <= bound + 1e-9
+          && fly <= room._hitRangeMult(ps, cat) + 1e-9
+          && (cat === 'bow' || Math.abs(orb - worker) <= GS.STAFF_ORB_SPEED_PX / 2 + 1e-9)
+          && Math.abs(sight.in - worker) < 1e-9 && sight.out <= bound + slack + 1e-9
+          && thumb.in === sight.in && thumb.out === sight.out;
+        if (!ok && !bad) bad = { n, cat, page, worker, bound, fly, orb, sight, thumb };
+      }
+    }
+    check(`short reach (${name}): the arrow's and the bolt's reach, the orb's life, the sight and the thumb buttons are the worker's at 0 to 150 Range points, never past its bounds`, bad === null, bad);
+    check(`short reach (${name}): Range's top on the bow and staff is the worker's (${on ? '+150' : '+55'} %), the sword's +55 % either way`,
+      PG.prog3RangeTop('bow') === room._rangeTop('bow') && PG.prog3RangeTop('staff') === room._rangeTop('staff')
+        && PG.prog3RangeTop('sword') === room._rangeTop('sword') && room._rangeTop('sword') === SRV_PROG3.ATK.range.max,
+      { page: [PG.prog3RangeTop('bow'), PG.prog3RangeTop('sword')], worker: [room._rangeTop('bow'), room._rangeTop('sword')] });
+  }
+  SR.shortReachCap(false);
+  check('short reach: with no cap the page is today\'s (675 px, the orb 135 ticks, the sight 675)',
+    GS.rangedBasePx() === GS.BOW_RANGE_PX && GS.BOW_RANGE_PX === 675 && GS.STAFF_RANGE_PX === 675
+      && GS.staffOrbLife({}) === GS.STAFF_LIFE && SIGHT.sightShotPx() === SIGHT.SIGHT.SHOT_PX && SIGHT.SIGHT.SHOT_PX === HIT_PROOF.ARROW_PX);
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

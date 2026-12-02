@@ -36,6 +36,7 @@ before and after every PR of this card).
 | 4 | 6983 | **The worker: the partners** (`server/src/partners.js`, read by every stat reader; cap and switch `partners`) | spec (g) 3 |
 | 5 | 6984 | **The worker: the numbers** (Elemental's scale and the smoulder, Luck's size, the mana ladder, stamina regen, the bow's and staff's default reach of 300 px; a switch each; mirrors) | spec (g) 4; `points-sim` reads them from `server/src` |
 | 6 | 6985 | **The page: the partners shown** on each stat's row | spec (g) 5 |
+| 7 | 6986 | **The page: the short reach flown** (PTS part 10): the arrow's flight, the aim sight, the thumb buttons and the staff orb's life read the worker's 300 px behind `caps.shortRanged`; caps-audit's row gone | spec (g) 6 |
 
 Order: 2 before 3 (the page gates on the cap); 4 and 5 after 2, in either
 order; 6 last. Every server PR deploys the worker: merge server PRs in

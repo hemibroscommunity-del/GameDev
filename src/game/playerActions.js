@@ -9,7 +9,7 @@
    object). raiseShield takes setShieldUp via deps (its only React
    setter). All other references are module imports below. */
 import { staffBoltK } from '@/data/oneFormula.js'; /* v2.3.3260: the big bolt's worth under the one formula */
-import { STAFF_RANGE_PX, staffRangeMult, bowRangeMult, STAFF_BIG_BOLT_ORBS, STAFF_BIG_BOLT_BAND, BOW_RANGE_PX /* v2.3.3501 */ } from '@/data/gameSystems.js'; /* v2.3.2387; v2.3.2592: the RANGE stat; v2.3.2842: the one-bolt special; v2.3.2849: its band */
+import { staffRangeMult, bowRangeMult, STAFF_BIG_BOLT_ORBS, STAFF_BIG_BOLT_BAND, rangedBasePx, staffReachPx /* v2.3.3501; v2.3.6986: the worker's reach (caps.shortRanged), for STAFF_RANGE_PX and BOW_RANGE_PX */ } from '@/data/gameSystems.js'; /* v2.3.2387; v2.3.2592: the RANGE stat; v2.3.2842: the one-bolt special; v2.3.2849: its band */
 import { ZONES } from '@/data/zones.js';   /* v2.3.2790; v2.3.3266: + whether the zone is safe (peerShots.js) */
 import { shotTargetId } from '@/game/peerShots.js'; /* v2.3.3266: the player a special is aimed at, for the others' screens */
 import { ARROW_SPEED_PX, lowAimAlong, shotAimAt, arrowSureReachPast } from '@/game/projectiles.js';   /* v2.3.2848: the volley's stagger is sized from it; v2.3.3206: + the low thing a shot is aimed at */
@@ -427,7 +427,7 @@ export function specialAttack(S) {
       var _bgAng = _sLock ? Math.atan2(_sLock.y - _bgY, _sLock.x - _bgX) : aimAng;
       var _bgRoom = arrowEdgeRoom(S.camera, S._viewW, S._viewH, _bgX, _bgY, _bgAng);
       var _bowGf = shotAimAt(S, _bgX, _bgY, _bgAng,
-        Math.min(BOW_RANGE_PX * _bowRange, _bgRoom + arrowSureReachPast(_bowStat)),
+        Math.min(rangedBasePx() * _bowRange, _bgRoom + arrowSureReachPast(_bowStat)),
         { isSpecial: true, aimAt: _sLock ? _sRef.id : null,   /* v2.3.6557: _sRef, the lock or the special's own monster */
           ground: { x: S.player.x, y: S.player.y + shotGroundDy(S), len: _bgRoom } });
       for (var bvi = 0; bvi < _bowN; bvi++) {
@@ -570,7 +570,7 @@ export function specialAttack(S) {
          the swipe cooldown, by which time the first stamp has expired. */
       /* v2.3.2387: 560 -> STAFF_RANGE_PX (675), so the special reaches exactly
          as far as the basic orb and as far as an arrow. */
-      var _ORB_RANGE_PX = STAFF_RANGE_PX * staffRangeMult(R || {}); /* v2.3.2592: × the Magic lane's RANGE stat; v2.3.2790: × your depth */
+      var _ORB_RANGE_PX = staffReachPx(R || {}); /* v2.3.2592: × the Magic lane's RANGE stat; v2.3.2790: × your depth; v2.3.6986: from the worker's reach (300 px under caps.shortRanged) */
       var _ORB_SPEED = 5;              /* the staff's own bolt speed */
       var _ORB_SPEEDS = [_ORB_SPEED, _ORB_SPEED, _ORB_SPEED];
       /* v2.3.3206: over the low things, bar the one it is aimed at (nothing

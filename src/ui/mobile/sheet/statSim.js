@@ -65,7 +65,7 @@ import {
   calcCritChance, calcCritMult, weaponCritStatFor, weaponCritFlatFor,
   toDisplayHitDamage, toDisplayDamage, toDisplayHp, DISPLAY_SCALE_K,
   createMonster, getArmorDrPct, STATUS_DEFS, calcMoveSpeed,
-  meleeRangeMult, bowRangeMult, staffRangeMult, GS_OUTER_RADIUS, BOW_RANGE_PX, STAFF_RANGE_PX,
+  meleeRangeMult, GS_OUTER_RADIUS, bowReachPx, staffReachPx, /* v2.3.6986: the bow's and staff's reach as the worker flies it */
 } from '../../../data/gameSystems.js';
 import {
   PROG3, prog3Live, prog3CatFor, prog3CritPct, prog3CritMult, prog3CritFlat,
@@ -680,8 +680,8 @@ function manaPass(off, R, slime, seed, caps) {
  *  plant cap, the bolt's flight (life x speed), each x its lane's Range. */
 export function reachOf(R, off) {
   if (!off) return 0;
-  if (off.type === 'bow') return BOW_RANGE_PX * bowRangeMult(R);
-  if (off.type === 'staff') return STAFF_RANGE_PX * staffRangeMult(R);
+  if (off.type === 'bow') return bowReachPx(R);   /* v2.3.6986: the worker's reach (caps.shortRanged: 300 px) */
+  if (off.type === 'staff') return staffReachPx(R);
   return GS_OUTER_RADIUS * meleeRangeMult(R);
 }
 /* A slime standing `dist` away: if it is past your reach the attack stops
