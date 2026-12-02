@@ -21,6 +21,19 @@ again: `docs/plan/census/ART-grounds.md` (the table, the totals, the flags)
 and the owner's page `/tools/ground/audit.html` (linked from the Ground
 Studio). Docs and a tool page only: the fast lane.
 
+## Part 3 (tags 7082 and 7083): the ground prompts mended before the remake
+
+7082 (the fast lane): a ground's prompt says its stone lies flat with no side
+walls and no longer invites outlines of standing things (`GROUND_STYLE` in
+`bible.js`; objects and water word for word as before); the dormant
+edge-piece words; the railway bed's brief; the audit's verdicts on the
+Ground Studio's cards and each picture's prompt, with Copy, on the audit
+page; 64 against 256 colours a ground measured (256: about +9 to +15 MB on
+the graphics chip, so unchanged, a question for the owner). 7083 (the
+gatekeeper's, its own PR): the ten plan briefs that asked for standing
+things reworded, both Wheels re-baked (`placed.js`'s hashes only). Notes:
+`docs/plan/census/ART-prompts.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
