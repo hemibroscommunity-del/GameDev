@@ -96,6 +96,15 @@ const SHOTS = [
   /* v2.3.6965: a computer's characters, lit and flat */
   { name: 'desk', query: 'lit=1&lookpalette=0', lit: true, desk: true },
   { name: 'desk-off', query: 'lit=1&lookpalette=0&litdesk=0', lit: false, desk: true },
+  /* v2.3.6968: the head pieces in their own colours (the owner's look, a cowboy hat in its own colours), lit and flat; on a computer */
+  { name: 'heads', query: 'lit=1', lit: true, heads: true },
+  { name: 'heads-off', query: 'lit=1&litheads=0', lit: false, heads: true },
+  { name: 'desk-heads', query: 'lit=1&lookpalette=0', lit: true, desk: true, heads: true },
+  /* v2.3.6968: the owner's look with the hat, iron armour and a sword: pictures only, asked by name */
+  { name: 'kit', query: 'lit=1', lit: true, heads: true, kit: true, asked: true },
+  { name: 'kit-off', query: 'lit=0', lit: false, heads: true, kit: true, asked: true },
+  { name: 'desk-kit', query: 'lit=1&lookpalette=0', lit: true, desk: true, heads: true, kit: true, asked: true },
+  { name: 'desk-kit-off', query: 'lit=0&lookpalette=0', lit: false, desk: true, heads: true, kit: true, asked: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -237,6 +246,9 @@ const OWNER_LOOK = `try {
   localStorage.setItem('bt-pants', 'blue'); localStorage.setItem('bt-shoes', 'blue');
   localStorage.setItem('bt-shoespat', 'check:9'); localStorage.setItem('bt-eyestyle', 'one-eye');
 } catch (e) {}`;
+/* v2.3.6968: + a cowboy hat (no colour of its own: drawn as drawn) */
+const OWNER_HAT = OWNER_LOOK + `
+try { localStorage.setItem('bt-headwear', 'cowboy-hat'); localStorage.setItem('bt-hatcolor', 'default'); localStorage.setItem('bt-haircolor', 'default'); } catch (e) {}`;
 /* v2.3.6966: what the bro on screen is drawn with: each visible piece's name
    and picture (a look sheet reads 'bt-look:...'), and the drawings' counts */
 const ownSprites = (P) => P.page.evaluate(() => {
@@ -349,6 +361,66 @@ async function toMonsters(P, wsPort, rec, name) {
   return !!(s && s.m);
 }
 
+/* v2.3.6968 (card LIT, PR 9): the head pieces in their own colours on a
+   phone: the afro, the cowboy hat and the One Eye drawn from the numbers as
+   drawn (lit); `?litheads=0`: their full-colour pictures, flat, as before */
+async function headsShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(8000);
+  const own = await ownSprites(P);
+  const of = (k) => ((own.list || []).find((x) => x.indexOf(k + ' ') === 0) || '').slice(k.length + 1);
+  const got = { hair: of('_hairSprite'), hat: of('_headwearSprite'), eye: of('_eyeStyleSprite') };
+  const hl = await P.page.evaluate(() => (window.__btHeadLook ? window.__btHeadLook() : null));
+  console.log('    the head pieces: ' + JSON.stringify(got) + ' ' + JSON.stringify(hl));
+  const fromNumbers = (u) => /^bt-look:heads\//.test(u || '');
+  if (s.lit) {
+    rec.ok(s.name + ': the afro, the cowboy hat and the One Eye in their own colours drawn from the numbers (lit)', fromNumbers(got.hair) && fromNumbers(got.hat) && fromNumbers(got.eye), { got, list: own.list });
+    const day = await shotBro(P, OUT, s.name + '-day', rec);
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+    const flat = await shotBro(P, OUT, s.name + '-unlit', rec);
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    const ab = cropChange(day.crop, flat.crop, day.cx, day.cy);
+    console.log('    the bro\'s crop, lit against unlit: ' + JSON.stringify(ab));
+    rec.ok(s.name + ': the bro changes under the sun, lighter on his left than his right', ab.share > 3 && ab.leftLift > ab.rightLift, ab);
+  } else {
+    rec.ok(s.name + ': `?litheads=0`: the afro, the hat and the One Eye from their full-colour pictures, as before', !fromNumbers(got.hair) && !fromNumbers(got.hat) && !fromNumbers(got.eye) && !!(hl && hl.litHeads === false && hl.drawnServed === 0), { got, hl });
+    await shotBro(P, OUT, s.name + '-day', rec);
+  }
+}
+
+/* v2.3.6968: the owner's look with the hat, the kit's iron plate and greaves
+   (worn the real way, mp-ghostaudit's) and a sword in hand: a picture */
+async function kitShots(P, s, OUT, rec, wsPort) {
+  await P.page.waitForTimeout(5000);
+  const myId = await H.readState(P, (S) => S.myId);
+  await H.devOp(wsPort, 'kit', myId, { what: 'armor' }).catch(() => {});
+  await H.devOp(wsPort, 'kit', myId, { what: 'weapons' }).catch(() => {});
+  await P.page.waitForFunction(() => {
+    const R = window._gameState.current.rpg || {};
+    return (R.armorStash || []).some((x) => x && x.mat === 'iron' && x.gid) && (R.weaponStash || []).some((w) => w && w.type === 'sword');
+  }, null, { timeout: 15000, polling: 250 }).catch(() => null);
+  const worn = await P.page.evaluate(() => {
+    const S = window._gameState.current, R = S.rpg;
+    const put = (stash, slot) => {
+      if (R[slot]) { (R[stash] = R[stash] || []).push(R[slot]); R[slot] = null; }
+      const i = (R[stash] || []).findIndex((x) => x && x.mat === 'iron' && x.gid);
+      if (i < 0) return null;
+      R[slot] = R[stash][i]; R[stash].splice(i, 1);
+      return R[slot].gid;
+    };
+    const t = put('armorStash', 'armor'), l = put('legsStash', 'legsArmor');
+    if (window.__btSyncArmorLayers) window.__btSyncArmorLayers(R);
+    S.channel.send({ type: 'stats_update', payload: { armorRef: t, legsArmorRef: l } });
+    return { t, l };
+  });
+  await H.equipWeapon(P, 'sword', 'weapon', 'melee');
+  await P.page.waitForTimeout(6000);
+  const own = await ownSprites(P);
+  console.log('    ' + s.name + ': worn ' + JSON.stringify(worn) + '; the bro on screen: ' + JSON.stringify(own.list));
+  rec.ok(s.name + ': the plate worn (guard)', !!worn.t, worn);
+  await shotBro(P, OUT, s.name + '-day', rec);
+}
+
 /* v2.3.6965: a computer's characters, lit and flat */
 async function deskShots(P, s, OUT, rec) {
   await P.page.waitForTimeout(6000);
@@ -360,6 +432,8 @@ async function deskShots(P, s, OUT, rec) {
   const d = await P.page.evaluate(() => ({ desk: window.__btLitDesk ? window.__btLitDesk() : null,
     look: window.__btLookPalette ? window.__btLookPalette().on : null, sharp: window.__btSharp ? window.__btSharp() : null }));
   console.log('    the computer\'s characters: ' + JSON.stringify(d));
+  /* v2.3.6968 (card LIT, PR 9): the head pieces too (the afro and its hat's facings told their sheet, packed lit) */
+  if (s.heads) rec.ok(s.name + ': the head pieces (the afro, the hat) told their sheet and packed lit', !!(d.desk && d.desk.headsTagged > 0 && d.desk.headEntries > 0 && d.desk.sets >= 2), d.desk);
   if (s.lit) rec.ok(s.name + ': the look program not drawing, the figure program\'s lit form linked, its shapes in and the body\'s frames packed lit',
     !!(d.desk && d.desk.on && d.desk.linked && d.desk.ready && d.desk.entries > 0 && d.desk.lit > 0 && !d.look), d);
   else rec.ok(s.name + ': `?litdesk=0`: the flat program, no shape fetched', !!(d.desk && !d.desk.on && !d.desk.ready && d.desk.entries === 0 && !d.look), d);
@@ -487,9 +561,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query })
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : null })
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
-        init: (s.ownLook || s.pet) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet */
+        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
@@ -497,7 +571,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
+      if (s.kit) { await kitShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6968 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
+      if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
       if (s.worldBits) { await worldBitsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6970 */
       if (s.woods) {
@@ -525,7 +601,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
           await P.page.evaluate(() => window.__btSetHairColor && window.__btSetHairColor('default'));
           await P.page.waitForTimeout(1500);
           const dh = await ownSprites(P);
-          console.log('    the afro in its Default colour is drawn from: ' + dh.hair + (/^bt-look:/.test(dh.hair || '') ? ' (lit)' : ' (a full-colour sheet: flat, named in LIT-7)'));
+          console.log('    the afro in its Default colour is drawn from: ' + dh.hair + (/^bt-look:/.test(dh.hair || '') ? ' (lit)' : ' (a full-colour sheet: flat)'));
+          /* v2.3.6968 (card LIT, PR 9): a piece in its own colours drawn from the numbers as drawn, lit */
+          rec.ok(s.name + ': the afro in its Default colour drawn from the numbers (lit), not its full-colour sheet', /^bt-look:heads\/hair-afro/.test(dh.hair || ''), dh.list);
+          const es = (dh.list || []).find((x) => /^_eyeStyleSprite /.test(x)) || '';
+          console.log('    the One Eye piece in its own colours is drawn from: ' + es);
+          rec.ok(s.name + ': the One Eye piece in its own colours drawn from the numbers (lit)', /bt-look:heads\/eyestyle-one-eye/.test(es), dh.list);
+          await shotBro(P, OUT, s.name + '-default-hair', rec);
         } else {
           rec.ok(s.name + ': lit off, the old copy exactly, nothing laid over it', !own.bodyLook && !own.marks && !!(own.stats && own.stats.drawn === 0 && own.stats.sheets.length === 0), own);
           await shotBro(P, OUT, s.name + '-day', rec);
