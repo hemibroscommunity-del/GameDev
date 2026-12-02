@@ -14912,8 +14912,11 @@ export class EntityRenderer {
       const _pH = (display._pillCss || 15) * PLATE_H_RATIO;
       const _pS = display._pillZoom || 1;
       /* v2.3.6930 (card OG part 9): under your feet with the framed HUD (ownPlateFx.js ownPlateBelow);
-         v2.3.6934: a third of its height lower (ownPlateFeetY) */
-      const _pY = ownPlateBelow() ? ownPlateFeetY(_pH * _pS) : Math.round(PLAYER_BAND_Y - (_pH * _pS) / 2);
+         v2.3.6934: a third of its height lower; v2.3.6942: clear of the drawn boots, measured (ownPlateFeetY:
+         the standing boots' row in this layer's units, the build's scale undone, and more on the board) */
+      const _pY = ownPlateBelow()
+        ? ownPlateFeetY(_feetOffsetUnits(_STAND_SOUTH) / (Math.abs(display._uiLayer.scale.y) || 1), !!(S._ride && S._ride.on))
+        : Math.round(PLAYER_BAND_Y - (_pH * _pS) / 2);
       if (display._namePill.y !== _pY) display._namePill.y = _pY;
       const _barA = Math.max(0, Math.min(1, display._hudHpAlpha || 0));
       /* The plate NEVER fades -- it is full strength whenever it is up at all.

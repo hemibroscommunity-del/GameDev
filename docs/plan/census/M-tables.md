@@ -71,8 +71,8 @@ literal wrapped in `Object.freeze` (a call).
 
 | name | file | line | why | suites that read it |
 |---|---|---|---|---|
-| `_propsDrawn` | entityRenderer.js | 383 | written: assigned (line 15585) | - |
-| `_fgDrawn` | entityRenderer.js | 389 | written: assigned (line 15684) | - |
+| `_propsDrawn` | entityRenderer.js | 383 | written: assigned (line 15590) | - |
+| `_fgDrawn` | entityRenderer.js | 389 | written: assigned (line 15689) | - |
 | `_traitCache` | entityRenderer.js | 867 | written: assigned (line 895) | - |
 | `_keepQueue` | entityRenderer.js | 2331 | written: .push() (line 2335) | - |
 | `_bakeWorkerStats` | entityRenderer.js | 2623 | written: counted (line 2704) | - |
@@ -109,7 +109,7 @@ literal wrapped in `Object.freeze` (a call).
 | `PLAYER_HP_NUM_STYLE` | entityRenderer.js | 5026 | handed on: in a literal (line 700) | - |
 | `HP_RING_MAX_STYLE` | entityRenderer.js | 5056 | handed on: in a literal (line 7166) | - |
 | `MONSTER_HP_NUM_STYLE` | entityRenderer.js | 5064 | handed on: in a literal (line 5337) | - |
-| `_STAND_SOUTH` | entityRenderer.js | 5500 | handed on: an argument (line 5502) | - |
+| `_STAND_SOUTH` | entityRenderer.js | 5500 | handed on: an argument (line 5502) | hud-frame |
 | `PLATE_BAND` | entityRenderer.js | 5743 | handed on: in a literal (line 6536) | - |
 | `_emoteIds` | effectsRenderer.js | 34 | handed on: aliased (line 9078) | - |
 | `_emoteSrcs` | effectsRenderer.js | 34 | handed on: aliased (line 9078) | - |
