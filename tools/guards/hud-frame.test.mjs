@@ -163,7 +163,14 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   check('8i sideways the chips stand beside the whole group', M.groupBesideLeft(g) === Math.round(16 + g.w) && M.groupStack(g) === Math.round(g.h + 4));
   const hf8 = read('src/ui/hud/HudFrame.jsx');
   check('8j the HUD draws the plate first (under the face) and face.png over it', hf8.indexOf('<Bars g={g}') < hf8.indexOf('bt-hudframe__window" data-hudframe-face') && /src=\{HUD_FACE_URL\}/.test(hf8));
-  check('8k your plate a third of its height lower under the feet', !!FX || /ownPlateFeetY/.test(read('src/rendering/ownPlateFx.js')));
+  /* v2.3.6942 (card OG part 22): the plate hangs from the standing boots' row, clear of the walk's lowest
+     pixel and the plate's rim (12 units at least), more on the board; the renderer passes the boots */
+  const er8 = [...(await import('./lib/filesOf.mjs')).readSystem('render').values()].join('\n');   /* read by system (tests-by-system) */
+  check('8k your plate clear under the boots (v2.3.6942: from the boots\' row, more on the board)',
+    (FX ? FX.ownPlateFeetY(42, false) >= 54 && FX.ownPlateFeetY(42, true) >= FX.ownPlateFeetY(42, false) + 10 && FX.ownPlateFeetY(50, false) > FX.ownPlateFeetY(42, false)
+      : /OWN_PLATE_CLEAR = 1[2-9]/.test(read('src/rendering/ownPlateFx.js')))
+    && /ownPlateFeetY\(_feetOffsetUnits\(_STAND_SOUTH\) \/ \(Math\.abs\(display\._uiLayer\.scale\.y\) \|\| 1\), !!\(S\._ride && S\._ride\.on\)\)/.test(er8),
+    FX ? { stand: FX.ownPlateFeetY(42, false), board: FX.ownPlateFeetY(42, true) } : 'source');
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

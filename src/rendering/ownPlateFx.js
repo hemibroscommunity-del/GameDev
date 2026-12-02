@@ -32,12 +32,28 @@ const OWN_PLATE_CSS = 15;
    hangs under your feet, as the townsfolk's do (their gap: tables/townsfolk.js NPC_PLATE_DROP_FRAC of a
    figure about 52 world px tall), never on the band over your head (`?topbar=1`'s `?ownplate=1` keeps
    the band).  The plate's top, world px under the feet; asked once an address. */
-export const OWN_PLATE_FEET_Y = 16;
+export const OWN_PLATE_FEET_Y = 16;   /* v2.3.6930's gap, retired by v2.3.6942 (below); kept for the record */
 /* v2.3.6934 (card OG part 14; the owner, 2026-12-01, of the plate under the feet: "Move nameplate down a bit
-   more"): a third of the plate's own drawn height more gap under the feet (its zoom with the world's, so
-   the gap reads the same at every zoom); nothing else moves.  The plate's top, world px under the feet. */
+   more"): a third of the plate's own drawn height more gap under the feet.  Retired by v2.3.6942 (below). */
 export const OWN_PLATE_DROP = 1 / 3;
-export function ownPlateFeetY(plateH) { return Math.round(OWN_PLATE_FEET_Y + (plateH > 0 ? plateH : 0) * OWN_PLATE_DROP); }
+/* ═══ v2.3.6942: CLEAR OF THE BOOTS, MEASURED (card OG part 22) ═══
+   The owner, 2026-12-02, the third ask: "Also move the player name plate down a little it's occluding the
+   character".  Measured (tools/qa/mp/shot-plategap.mjs, 390 x 844 at 2x, BroTown): the drawn boots reach
+   about 42 plate units (the uiLayer's, about 0.59 screen px each there) under the figure's origin, and
+   v2.3.6934's plate top was at 29, so the plate lay over the shoes by 8.8 screen px standing, 11.8
+   walking and 18.3 on the board.  The old numbers were under the ORIGIN; the boots are 52 world px below
+   it (entityRenderer playerGroundDy).  So the plate now hangs from the boots' own row: `bootsUi`, the
+   standing south-facing boots in the uiLayer's units (a tall build's too: the uiLayer undoes the build's
+   scale), one place for every pose so the plate never hops as you start to walk, then OWN_PLATE_CLEAR
+   under it: the walk's lowest pixel (about 5 units under the standing boots), the plate's rim (about
+   1.4) and a gap (6 or more).  On the board the deck is drawn under the boots (rideFx.js), about 16
+   units lower: OWN_PLATE_BOARD more while you ride.  Gap measured: about 7 screen px standing, 4
+   walking, 4 on the board.  The plate's top, uiLayer units under the figure's origin. */
+export const OWN_PLATE_CLEAR = 13;
+export const OWN_PLATE_BOARD = 11;
+export function ownPlateFeetY(bootsUi, riding) {
+  return Math.round((bootsUi > 0 ? bootsUi : 0) + OWN_PLATE_CLEAR + (riding ? OWN_PLATE_BOARD : 0));
+}
 let _belowFor = null;
 let _below = false;
 export function ownPlateBelow() {
@@ -140,4 +156,6 @@ export function ownPlateProbeArm(display, worldScale) {
   _scale = worldScale;
   window.__btSelfPlate = display._pillName ? display._pillName.text : null;
   if (!window.__btOwnPlate) window.__btOwnPlate = probe;
+  /* v2.3.6942: your figure itself, for shot-plategap's measure (the bro's lowest pixel against the plate's top) */
+  if (!window.__btOwnPlateFig) window.__btOwnPlateFig = () => _of;
 }
