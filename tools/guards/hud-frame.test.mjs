@@ -23,6 +23,13 @@
  *      window as tall; the bars sit right of the face, inside the room up to
  *      the minimap's air, longer than the slots were, their numbers bigger;
  *      the plate tucks under the face's frame; your plate a third lower.
+ *   9. v2.3.6946 (card OG part 26; the owner: "Shorten HUD resource bar and
+ *      container areas by 50% lengthwise. Make character portrait not get cut
+ *      off by container"): the bars half of v2.3.6934's on three phones and
+ *      sideways, the plate ending with them, the face's size kept; a number
+ *      that no longer fits shows the current value, never a font under 11 px;
+ *      the portrait drawn whole over the frame (its top above the window's,
+ *      its bottom on the window's, clear of the bars), `?hudshort=0` today's.
  *   node tools/guards/hud-frame.test.mjs
  */
 import fs from 'node:fs';
@@ -171,6 +178,33 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
       : /OWN_PLATE_CLEAR = 1[2-9]/.test(read('src/rendering/ownPlateFx.js')))
     && /ownPlateFeetY\(_feetOffsetUnits\(_STAND_SOUTH\) \/ \(Math\.abs\(display\._uiLayer\.scale\.y\) \|\| 1\), !!\(S\._ride && S\._ride\.on\)\)/.test(er8),
     FX ? { stand: FX.ownPlateFeetY(42, false), board: FX.ownPlateFeetY(42, true) } : 'source');
+}
+
+/* ── 9. half as long; the face on top (v2.3.6946) ── */
+{
+  const BH = await import(path.join(ROOT, 'src', 'game', 'bigHud.js'));
+  check('9a short by default; ?hudshort=0 the long bars', M.hudShortLive('') === true && M.hudShortLive('?hudshort=0') === false);
+  const cases = [['iPhone 390', 390, false], ['iPhone 430', 430, false], ['small 360', 360, false], ['sideways 844', 844, true]];
+  for (const [who, vw, side] of cases) {
+    const k = side ? 0.92 : M.frameScale({ worldW: vw, short: false, worldH: 700, on: true, h: M.HUD_FACE.H }, BH.hudScale).k;
+    const avail = side ? Infinity : vw - 132 - 16;
+    const L = M.barsGroup({ k, avail }), S = M.barsGroup({ k, avail, short: true });
+    check(`9b ${who}: the bars half as long (${L.bars[0].w} -> ${S.bars[0].w}), the face, the bars' height and the numbers' size kept`,
+      Math.abs(S.bars[0].w - L.bars[0].w / 2) <= 0.5 && S.k === L.k && S.faceW === L.faceW && S.bars[0].h === L.bars[0].h && S.fs === L.fs && S.fs >= 11, { L: L.bars[0], S: S.bars[0], fs: S.fs });
+    const tail = (M.HUD_BARS.IN_X + M.HUD_BARS.TAIL) * S.k;
+    check(`9c ${who}: the plate ends with the bars (its run ${(L.w - L.faceW).toFixed(1)} -> ${(S.w - S.faceW).toFixed(1)}), from under the face`,
+      Math.abs(S.w - (S.bars[0].x + S.bars[0].w + tail)) <= 0.5 && S.plate.x === L.plate.x && S.plate.x + S.plate.w === S.w && S.w < L.w, { w: S.w, plate: S.plate });
+  }
+  check('9d a number that fits stays "current/max"; past the bar the current value alone',
+    M.barNumText(102, 102, 62, 14.4) === '102/102' && M.barNumText(50, 50, 62, 14.4) === '50/50' && M.barNumText(1200, 1250, 62, 14.4) === '1200' && M.barNumText(1200, 1250, 91, 13.2) === '1200/1250');
+  for (const k of [0.88, 1, 1.17]) {
+    const W = M.HUD_FACE.WINDOW, h = M.headBox(k), g = M.barsGroup({ k, short: true });
+    check(`9e k ${k}: the portrait whole over the frame: its top above the window's (by ${h.over} px), inside the HUD, its clip ending on the window's bottom, clear of the bars`,
+      h.y < W.y * k && h.y >= 0 && h.over > 0 && Math.abs(h.y + h.bottom - (W.y + W.h) * k) < 0.02 && h.x >= 0 && h.x + h.w <= g.bars[0].x && h.x < W.x * k && /^polygon\(/.test(h.clip), h);
+  }
+  const hf9 = read('src/ui/hud/HudFrame.jsx');
+  check('9f the face drawn last (over face.png), its clip a polygon (no Sprite mask: a DOM picture)',
+    hf9.lastIndexOf('data-hudframe-head="1"') > hf9.indexOf('className="bt-hudframe__pic" src={HUD_FACE_URL}') && /clipPath: head\.clip/.test(hf9));
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

@@ -25,6 +25,15 @@
  * far as the minimap's air (game/topBar.js barsGroup), their numbers bigger.
  * `?barsout=0` the bars back in the frame's slots, as above.
  *
+ * v2.3.6946 (card OG part 26; the owner, 2026-12-02: "Shorten HUD resource bar and
+ * container areas by 50% lengthwise. Make character portrait not get cut off by
+ * container as it currently is and actually appear to lay in layer on top
+ * slightly"): the bars and their plate half as long (barsGroup `short`; a
+ * number that no longer fits shows the current value, barNumText), and the
+ * portrait is drawn OVER the frame, whole (game/topBar.js headBox): its hair
+ * lies over the rim, the window's navy stays behind it in the window.
+ * `?hudshort=0` v2.3.6934's.
+ *
  * NOTHING IS MEASURED: the scale is read from kept sizes (HudBelow.jsx's
  * way); the fills are drawn again only when a value they show moves (a memo
  * on whole pixels), their widths a style, never animated (TRAPS section 42).
@@ -32,6 +41,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, frameScale, slotFillPx } from '@/game/topBar.js';
 import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
+import { hudShortLive, barNumText, headBox } from '@/game/topBar.js';   /* v2.3.6946 */
 import { wheelMiniBox } from '@/ui/wheelMiniSize.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
@@ -129,7 +139,7 @@ const Bars = React.memo(function Bars({ g, fills, nums }) {
         const b = g.bars[i];
         return (
           <span key={f.kind} className="bt-hudframe__num bt-hudframe__num--out" data-hudframe-num={f.kind}
-            style={{ left: b.x + 'px', top: b.y + b.h / 2 + 'px', width: b.w + 'px', fontSize: g.fs + 'px', lineHeight: g.fs + 'px', marginTop: (-g.fs / 2) + 'px' }}>{f.cur}/{f.max}</span>
+            style={{ left: b.x + 'px', top: b.y + b.h / 2 + 'px', width: b.w + 'px', fontSize: g.fs + 'px', lineHeight: g.fs + 'px', marginTop: (-g.fs / 2) + 'px' }}>{g.short ? barNumText(f.cur, f.max, b.w, g.fs) : f.cur + '/' + f.max}</span>
         );
       }) : null}
     </>
@@ -146,7 +156,9 @@ export default function HudFrame({ live, rpg, hud }) {
   useEffect(() => hold.stop, [hold]);
   const out = barsOutLive();   /* v2.3.6934: the bars to the right (`?barsout=0` in the frame) */
   const sc = scaleNow(out);
-  const g = out ? barsGroup({ k: sc.k, avail: sc.avail }) : null;
+  const shortOn = hudShortLive();   /* v2.3.6946: half as long, the face on top (`?hudshort=0` v2.3.6934's) */
+  const g0 = out ? barsGroup({ k: sc.k, avail: sc.avail, short: shortOn }) : null;
+  const g = g0 ? { ...g0, short: shortOn } : null;
   const k = g ? g.k : sc.k;
   const stackPx = g ? groupStack(g) : frameStack(k);
   const besideLeft = sc.short ? (g ? groupBesideLeft(g) : frameBesideLeft(k)) : null;
@@ -171,10 +183,12 @@ export default function HudFrame({ live, rpg, hud }) {
     return { kind, cur: v ? v.cur : 0, max: v ? v.max : 0, frac, w: g ? barFillPx(g.bars[i], frac) : slotFillPx(F.SLOTS[i], frac, k) };
   });
   const fkey = fills.map((f) => f.w).join(',');
+  const W = g ? HUD_FACE.WINDOW : F.WINDOW;
+  const head = shortOn ? headBox(k, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
-  const gkey = g ? [g.w, g.h, g.fs].join(',') : '';
+  const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0].join(',') : '';
   publish({ k, big: sc.big, out, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
-    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null,
+    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
   const openBro = (e) => {
@@ -183,7 +197,6 @@ export default function HudFrame({ live, rpg, hud }) {
     try { dashboardPanelBus.open('hero'); } catch (e2) { /* the dashboard not mounted yet */ }
   };
   const stop = (e) => e.stopPropagation();
-  const W = g ? HUD_FACE.WINDOW : F.WINDOW;
 
   return (
     <div
@@ -209,13 +222,16 @@ export default function HudFrame({ live, rpg, hud }) {
       {g ? <Bars g={g} gkey={gkey} fills={fills} fkey={fkey} nkey={nkey} nums={!!vit} /> : null}
       <span className="bt-hudframe__window" data-hudframe-face="1"
         style={{ left: px(W.x, k), top: px(W.y, k), width: px(W.w, k), height: px(W.h, k), borderRadius: px(W.r, k) }}>
-        <img src={portraitSrc(live)} alt="" draggable={false} />
+        {head ? null : <img src={portraitSrc(live)} alt="" draggable={false} />}
       </span>
       {g ? null : <Fills fills={fills} fkey={fkey} k={k} />}
       {g
         ? <img className="bt-hudframe__pic" src={HUD_FACE_URL} alt="" draggable={false} style={{ width: g.faceW + 'px', height: g.faceH + 'px' }} />
         : <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />}
       {vit && !g ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
+      {/* v2.3.6946: the face last, over the frame's rim (its picture's own see-through pixels show the steel) */}
+      {head ? <img className="bt-hudframe__head" data-hudframe-head="1" src={portraitSrc(live)} alt="" draggable={false}
+        style={{ left: head.x + 'px', top: head.y + 'px', width: head.w + 'px', height: head.h + 'px', clipPath: head.clip, WebkitClipPath: head.clip }} /> : null}
     </div>
   );
 }

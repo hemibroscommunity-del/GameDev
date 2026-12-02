@@ -1316,15 +1316,17 @@ export function paletteRowGive(row) { giveRow(row); }
 
 /** makePaletteSource's source on a row its caller owns (paletteRowTake):
  *  `rgba` is that row's colours, as the CPU readers read them (paletteDraw). */
-export function makePaletteSourceOnRow({ idx, w, h, stride, row, rgba, alphaMode, label, autoGarbageCollect = false }) {
+export function makePaletteSourceOnRow({ idx, w, h, stride, row, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0 }) {
   if (row < 0) return null;
   const st = stride || paletteStride(w);
+  /* v2.3.6961 (card LIT, PR 2): a monster strip's shape under its rows, as makePaletteSource's (litLayout.js) */
+  const sr = shapeRows > 0 && idx && idx.length >= st * (h + shapeRows) ? shapeRows : 0;
   const src = new BufferImageSource({
-    resource: idx, width: st, height: h,
+    resource: idx, width: st, height: h + sr,
     format: 'r8unorm', scaleMode: 'linear', alphaMode: alphaMode || 'premultiplied-alpha',
     label: label || 'bt-palette', autoGarbageCollect,
   });
-  src._btPal = { row, w, h, stride: st, rgba };
+  src._btPal = { row, w, h, stride: st, rgba, lit: sr > 0, shapeRows: sr };
   _live.add(src);
   _stats.made++;
   src.once('destroy', () => {
