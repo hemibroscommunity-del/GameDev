@@ -392,7 +392,7 @@ export function bakeWheelSpawns(plan = PLAN, rules = SPAWN_RULES, nodeRules = NO
     mouths.push({ x0: mx + MOUTH_CLEAR.left, x1: mx + MOUTH_CLEAR.right, y0: my + MOUTH_CLEAR.top, y1: my + MOUTH_CLEAR.bottom });
   }
   const nodes = bakeWheelNodes({ bp, W, ri, cellG, cxG, cyG, dHaz, dRoad, dist, nearObject, coveredAt, gameX, gameY, spawns: out, safeR, blocked, groundCells, drawnWater, mouths }, nodeRules);
-  addNodeTrees(nodes, placedRaw, nodeRules);
+  const nodeTrees = addNodeTrees(nodes, placedRaw, nodeRules);   /* v2.3.7040 */
   /* ═══ v2.3.3016: THE DUNGEONS' MOUTHS ═══
      Each land's landmark (layout.js pass 8: the Great Cave, the Foundry
      Dome, the Buried City) is the way into its dungeon (server/src/
@@ -426,6 +426,7 @@ export function bakeWheelSpawns(plan = PLAN, rules = SPAWN_RULES, nodeRules = NO
     safeR };
   /* (the mask's inputs, for --shot and test-world-core's audit; never written) */
   Object.defineProperty(res, 'digCtx', { value: digCtx, enumerable: false });
+  Object.defineProperty(res, 'nodeTrees', { value: nodeTrees, enumerable: false });   /* v2.3.7040: the oaks' pines, added and dropped */
   return res;
 }
 
@@ -551,15 +552,30 @@ export function drawnWaterOf(plan, bp, mm) {
    and in the placing's order, so a re-bake gives each the same id again.
    Nothing else is moved for them: the checks above still saw an oak there
    (withNodeTrees), and the commons' own copper, pines and fishing spots are
-   where they were. */
+   where they were.
+   The oaks stood in clumps (the grove's six about 90 px apart, the commons'
+   scatter in clusters), closer than the 160 px the bake keeps between the
+   nodes it picks, so these are kept NODE_TREE_APART from every node: a
+   pine's own drawn width (tierTrees.js treeGeom: 171 picture px at 2 a game px, 86), so no
+   two pictures overlap and a tap on a trunk is that tree's.  An oak closer
+   than that to a node already standing is dropped, its ground left open
+   (its foot was reserved, so nothing moved into it). */
+export const NODE_TREE_APART = (() => { const g = treeGeom({ x: 0, y: 0, gatherLvl: 1 }); return Math.ceil(g.right - g.left); })();
 export function addNodeTrees(nodes, placed, rules = NODE_RULES) {
   const t = placed && placed.nodeTrees;
-  if (!t || !t.x.length) return 0;
+  if (!t || !t.x.length) return { added: 0, dropped: 0 };
   const band = rules.bands.find((b) => b.id === 'commons');
   const lvl = band ? band.tierLvl : 1;
   const list = nodes.commons || (nodes.commons = []);
-  for (let i = 0; i < t.x.length; i++) list.push(['t', Math.round(t.x[i]), Math.round(t.y[i]), lvl]);
-  return t.x.length;
+  const all = Object.values(nodes).flat();
+  let added = 0, dropped = 0;
+  for (let i = 0; i < t.x.length; i++) {
+    const x = Math.round(t.x[i]), y = Math.round(t.y[i]);
+    if (all.some((p) => Math.hypot(p[1] - x, p[2] - y) < NODE_TREE_APART)) { dropped++; continue; }
+    const p = ['t', x, y, lvl];
+    list.push(p); all.push(p); added++;
+  }
+  return { added, dropped };
 }
 
 export function bakeWheelNodes(ctx, rules = NODE_RULES) {
@@ -1402,7 +1418,7 @@ if (isMain) {
         for (const d of s.deeper || []) console.log(`${''.padEnd(8)} tier ${d.tier} (Lv ${d.levels.join('-')}) band ${d.band.join('-')}  ${d.points.length} places`);
       }
       const nn = Object.values(b.nodes).reduce((a, l) => a + l.length, 0);
-      console.log(`-> ${path.relative(ROOT, out)} (${long}x: ${nn} nodes, ${Object.keys(b.doors).length} doors, safe ${b.safeR}, ${b.dig.count} of ${b.dig.cols * b.dig.rows} cells diggable, ${Date.now() - t0} ms)`);
+      console.log(`-> ${path.relative(ROOT, out)} (${long}x: ${nn} nodes, ${Object.keys(b.doors).length} doors, safe ${b.safeR}, ${b.dig.count} of ${b.dig.cols * b.dig.rows} cells diggable, ${b.nodeTrees.added} pines where oaks stood (${b.nodeTrees.dropped} too near a node), ${Date.now() - t0} ms)`);
     }
   }
   /* v2.3.7001: the page's copy of both dig masks */

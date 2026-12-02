@@ -2596,10 +2596,27 @@ console.log('the designed town (v2.3.3031)');
      their places is a tier-1 tree node at the END of the commons' list (the
      old nodes keep their ids), in the placing's order, on the oak's foot */
   let safeOaks = 0; for (let i = 0; i < O.n; i++) if (idOf(i) === 'oak') { const r = bp.reg[cellOfG(O.x[i], O.y[i])]; if (r === townR || r === commonsR) safeOaks++; }
-  const nT = O.nodeTrees.x.length, comN = WHEEL_NODES.commons || [], tail = comN.slice(comN.length - nT);
-  const tailOk = nT > 0 && tail.length === nT && tail.every((p, i) => p[0] === 't' && p[3] === 1 && p[1] === Math.round(O.nodeTrees.x[i]) && p[2] === Math.round(O.nodeTrees.y[i]));
-  ok(`no oak is drawn in the town or the commons (${safeOaks}): each of their ${nT} places is a pine you cut, the last ${nT} of the commons' nodes, on the oak's own foot`,
-    safeOaks === 0 && tailOk && (O.counts.nodeTree || 0) === nT, { safeOaks, nT, tail: tail.length });
+  /* (an oak nearer a node than a pine's width is dropped, its ground left open: NODE_TREE_APART) */
+  const { NODE_TREE_APART } = await import('./bake-wheel-spawns.mjs');
+  const nT = O.nodeTrees.x.length, comN = WHEEL_NODES.commons || [], allN = Object.values(WHEEL_NODES).flat();
+  let k = comN.length; while (k > 0 && comN[k - 1][0] === 't' && comN[k - 1][3] === 1) k--;
+  const tail = comN.slice(k), want = [];
+  for (let i = 0; i < nT; i++) want.push([Math.round(O.nodeTrees.x[i]), Math.round(O.nodeTrees.y[i])]);
+  let wi = 0, dropped = 0, dropOk = true;
+  for (const p of tail) {
+    while (wi < nT && (want[wi][0] !== p[1] || want[wi][1] !== p[2])) {
+      dropped++;
+      if (!allN.some((q) => Math.hypot(q[1] - want[wi][0], q[2] - want[wi][1]) < NODE_TREE_APART)) dropOk = false;
+      wi++;
+    }
+    wi++;
+  }
+  dropped += Math.max(0, nT - wi);
+  const tailOk = nT > 0 && wi <= nT && dropOk && dropped <= 2 && tail.length + dropped === nT;
+  ok(`no oak is drawn in the town or the commons (${safeOaks}): ${tail.length} of their ${nT} places is a pine you cut, the last of the commons' nodes, on the oak's own foot (${dropped} nearer a node than a pine's width, ${NODE_TREE_APART} px, left open)`,
+    safeOaks === 0 && tailOk && (O.counts.nodeTree || 0) === nT, { safeOaks, nT, tail: tail.length, dropped, dropOk });
+  const groveNodes = tail.filter((p) => inGrove(p[1], p[2])).length;
+  ok(`...and the old grove's six are all of them standing as pines you cut (${groveNodes})`, groveNodes === 6, { groveNodes });
   const cartAt = []; for (let i = 0; i < O.n; i++) if (idOf(i) === 'minecart') { const ax = O.x[i] / WPA + bp.x0 - g0.cx; cartAt.push(ax); }
   const hay = []; for (let i = 0; i < O.n; i++) if (idOf(i) === 'haystack' && bp.reg[cellOfG(O.x[i], O.y[i])] === townR && O.x[i] / WPA + bp.x0 - g0.cx < -900) hay.push(i);
   ok(`three things you know the town by from afar: the old grove (${grove.length} pines on the east back lawn), the mine side's ore yard (a mine cart at the end of the east lawn) and the farm side's hay (${hay.length} haystacks at the west end)`,
