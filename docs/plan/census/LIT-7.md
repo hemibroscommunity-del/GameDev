@@ -149,10 +149,10 @@ was measured): a question about the test (TRAPS §177), not this part.
   code).
 - Main moved six times while the checks ran (LIT 6, OG 33 to 36, LIT 8):
   each merged in, the precheck green each time.
-- GitHub started NO Actions run for the push of head cac8c8b9 (a lost
-  push event: Cloudflare Pages alone answered it, while other branches'
-  pushes in the same minutes ran); the fast lane needs the four greens on
-  the exact head, so this note is the commit that runs them again. No
+- GitHub's Actions started late, not never: about 14 minutes after each
+  push that afternoon (head cac8c8b9 pushed 16:12, its runs began 16:26
+  and were all four green by 16:39), while the PR's `mergeable` read null.
+  An earlier note here called it a lost push event: it was a queue. No
   empty commit, no close and reopen, no manual dispatch.
 
 ## In short, for the next part (LIT part 9 starts from this branch)
