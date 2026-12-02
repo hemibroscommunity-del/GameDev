@@ -177,8 +177,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }
       console.log(`    the worker credited ${JSON.stringify(got)}`);
       rec.ok('a pine log is in the bag (read from the worker)', (got.wood_pine_log || 0) > 0, got);
-      const stump = await H.waitFor(P, (S) => { const n = (S.gatherNodes || []).find((g) => g.id === t.id); return n ? n.alive !== false : null; },
-        (v) => v === false, { timeout: 15000, label: 'the stump' }).catch(() => null);
+      /* (the page's own read, the node's id handed in: a waitFor's function runs in the page) */
+      let stump = null;
+      for (let i = 0; i < 30 && stump !== false; i++) {
+        stump = await P.page.evaluate((nid) => { const n = (window._gameState.current.gatherNodes || []).find((g) => g.id === nid); return n ? n.alive !== false : null; }, t.id);
+        if (stump !== false) await P.page.waitForTimeout(500);
+      }
       rec.ok('...and the pine is a stump, to grow back as every node does', stump === false, { stump });
       await P.page.waitForTimeout(600);
       await P.page.screenshot({ path: join(OUT, 'townpines-cut.png') });
