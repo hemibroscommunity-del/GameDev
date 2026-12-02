@@ -2,7 +2,7 @@ import React from 'react';
 import { metalIconPath, weaponMaterial } from '../../rendering/traits/materialTints.js';
 import { pageAddress, sw } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T); v2.3.6646: sw, `?padgold` */
 import { TALK_PILL_DATA } from '../../data/talkPill.js';   /* v2.3.6552: TALK_PILL_URL, below */
-import { padFace, padPictures, padAccent, padMetal, PAD_STEEL_RING } from '../../game/padSkin.js';   /* v2.3.6640: the controller's faces (card PAD); v2.3.6646: its steel */
+import { padFace, padPictures, padAccent, padMetal, PAD_STEEL_RING, padArtSet } from '../../game/padSkin.js';   /* v2.3.6640: the controller's faces (card PAD); v2.3.6646: its steel */
 
 /* ═══ v2.3.3018: ONE SKIN FOR EVERY TOUCH CONTROL ═══
  *
@@ -162,10 +162,22 @@ function sparklePath(x, y, s) {
  * state wears is padSkin.js padFace's. */
 /* v2.3.6646 (card PAD part 11): the ring's metal for an older button in the
    controller's tier, the switch read here (padSkin.js padMetal) */
-export function tierMetal(inTier) { return padMetal(!!inTier, sw('padgold')) || undefined; }
+export function tierMetal(inTier) {
+  /* v2.3.6941 (card OG part 21): under the owner's art of 2026-12-02 a tier button has no picture of
+     its own on the sheet, so it wears the sheet's BLANK button (up, and pressed under a thumb) with
+     its own glyph over it (game.css .bt-skin[data-metal="padart"]) */
+  if (inTier && padArtOn()) return 'padart';
+  return padMetal(!!inTier, sw('padgold')) || undefined;
+}
 export const PAD_ART_VER = '2.3.6641';   /* v2.3.6641: part 3's pieces (one shell) */
-export function padArtUrl(name) { return '/ui/pad/' + name + '.png?v=' + PAD_ART_VER; }
-export const PAD_ART_URLS = padPictures().map(padArtUrl);
+/* v2.3.6941 (card OG part 21): the owner's controller of 2026-12-02 (the leather plate and the
+   button sheet, public/ui/padart/, cut by tools/art/cut-padart.mjs): the steel set's names and
+   sizes, and a `-down` twin a press shows.  `?padart=0` the steel set of 2026-11-26, whole; only
+   the set in use is warmed (controlsPreload.js), never both */
+export const PAD_ART2_VER = '2.3.6941';
+export function padArtOn() { return !sw('padart'); }
+export function padArtUrl(name) { return padArtOn() ? '/ui/padart/' + name + '.png?v=' + PAD_ART2_VER : '/ui/pad/' + name + '.png?v=' + PAD_ART_VER; }
+export const PAD_ART_URLS = padPictures(padArtOn()).map(padArtUrl);
 /* v2.3.6641 (card PAD part 3): one picture an action, unavailable the same
    picture dimmed (CSS opacity: game.css .bt-pad[data-state]), the sword's
    own dimmed face for Attack; the cooldown a DARK SECTOR over the face
@@ -180,9 +192,10 @@ function PadSkin(props) {
   var attack = name === 'attack';
   var acc = padAccent(name, sw('padgold'));   /* v2.3.6646 (card PAD part 11): Attack's and Special's ready glow the steel's cold light; `?padgold=1` the gold */
   var c = face / 2, r = face * 0.37 / 2, circ = 2 * Math.PI * r;
+  var art2 = padArtOn() ? padArtSet(true) : null;   /* v2.3.6941: the owner's art of 2026-12-02 */
   var pics = attack ? [['on', 'attack-sword'], ['off', 'attack-off'], ['bow', 'attack-bow'], ['staff', 'attack-staff'], ['socket', 'socket']] : [['on', f.pic]];
   return React.createElement('span', {
-    className: 'bt-skin bt-pad', 'data-pad': name, 'data-state': props.state || 'normal',
+    className: 'bt-skin bt-pad', 'data-pad': name, 'data-state': props.state || 'normal', 'data-art': art2 ? '2' : undefined,
     'data-glow': f.glow ? '1' : '0', 'data-ring': f.ring ? '1' : '0', 'data-flash': props.flash ? '1' : undefined,
     /* v2.3.6641 (part 4): `dy`, the art drawn that much lower in a box risen off it, or a rounding's tenth higher (padSkin.js padSpot): the box's inset moved, no layer */
     style: props.dy ? { '--pad-face': face + 'px', '--pad-acc': acc, top: props.dy + 'px', bottom: -props.dy + 'px' } : { '--pad-face': face + 'px', '--pad-acc': acc },
@@ -192,6 +205,12 @@ function PadSkin(props) {
     pics.map(function (p) {
       return React.createElement('img', { key: p[0], 'data-pic': p[0], src: padArtUrl(p[1]), alt: '', draggable: false, width: face, height: face });
     }),
+    /* v2.3.6941 (card OG part 21): each face's PRESSED twin from the owner's sheet, over it and
+       hidden until a thumb is on the button (game.css img[data-down]: shown by the same
+       data-pressed the 0.96 push read; its own data-pic, so every rule choosing the face chooses it) */
+    art2 ? pics.filter(function (p) { return !!art2[p[1] + '-down']; }).map(function (p) {
+      return React.createElement('img', { key: p[0] + '-down', 'data-pic': p[0], 'data-down': '1', src: padArtUrl(p[1] + '-down'), alt: '', draggable: false, width: face, height: face });
+    }) : null,
     React.createElement('span', { className: 'bt-pad-shade' })),
   f.sweep > 0.001 ? React.createElement('svg', {
     className: 'bt-pad-arc', 'aria-hidden': 'true', 'data-skin-arc': fx(f.sweep),
@@ -266,7 +285,9 @@ export function Skin(props) {
     /* v2.3.6646: `metal: 'steel'`, the ring in the controller's steel (game.css .bt-skin[data-metal]) */
     'data-metal': props.metal || undefined,
     'data-flash': props.flash ? '1' : undefined,
-    style: { '--ring': ring + 'px' },
+    style: props.metal === 'padart'
+      ? { '--ring': ring + 'px', '--pa-up': 'url(' + padArtUrl('slot') + ')', '--pa-down': 'url(' + padArtUrl('slot-down') + ')' }   /* v2.3.6941 */
+      : { '--ring': ring + 'px' },
   },
   React.createElement('span', { className: 'bt-skin-glow' }),
   /* faceRef: the attack disc hands its rBodyRef in here, because the face is

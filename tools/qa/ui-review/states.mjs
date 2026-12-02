@@ -2355,7 +2355,7 @@ export const STATES = [
      v2.3.6641 (part 3): one shell seated on the band */
   {
     id: 'pad-controller', group: 'Fighting', title: 'The controller: one shell on the band, every control in its well',
-    about: 'The touch controls as one housing seated on the dashboard (the owner\'s redesign, 2026-11-25): the stick\'s lobe at the left, three weapon wells on the rail, the right lobe with a row of three small wells (the skateboard or Charge, the middle well, Special) over the big left button (Jump; the shield in a fight, Jump then the middle well) and Attack. A control the game hides leaves its well empty. `?padskin=0` gives the old look.',
+    about: 'The touch controls as one housing seated on the dashboard (the owner\'s redesign, 2026-11-25; since v2.3.6941 the owner\'s black leather plate and buttons of 2026-12-02, `?padart=0` the steel): the stick\'s lobe at the left, three weapon wells on the rail, the right lobe with a row of three small wells (the skateboard or Charge, the middle well, Special) over the big left button (Jump; the shield in a fight, Jump then the middle well) and Attack. A control the game hides leaves its well empty. `?padskin=0` gives the old look.',
     views: ['portrait', 'landscape'],
     settle: 1200,
     run: async ({ P }) => {

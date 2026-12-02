@@ -7881,7 +7881,15 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
 [data-pressed="1"] .bt-skin[data-metal="steel"][data-state] .bt-skin-ringc{stroke:url(#btSkinSteelPress) #354E66}
 .bt-skin[data-metal="steel"] .bt-skin-edge{stroke:rgba(4,9,14,.92)}
 .bt-skin[data-metal="steel"][data-state="normal"] .bt-skin-bevel-hi{stroke:rgba(222,235,246,.62)}
-.bt-skin[data-metal="steel"] .bt-skin-glow{background:radial-gradient(closest-side,rgba(222,235,246,0) 0,rgba(222,235,246,0) var(--glow-in),rgba(222,235,246,.78) calc(var(--glow-in) + 3%),rgba(166,189,213,.40) calc(var(--glow-in) + 16%),rgba(82,107,129,0) 100%)}
+.bt-skin:is([data-metal="steel"],[data-metal="padart"]) .bt-skin-glow{background:radial-gradient(closest-side,rgba(222,235,246,0) 0,rgba(222,235,246,0) var(--glow-in),rgba(222,235,246,.78) calc(var(--glow-in) + 3%),rgba(166,189,213,.40) calc(var(--glow-in) + 16%),rgba(82,107,129,0) 100%)}
+/* v2.3.6941 (card OG part 21): a tier button (Whirlwind, Shield Bash) under the owner's art of 2026-12-02:
+   the sheet's blank button (controlSkin tierMetal 'padart'; up, its pressed twin under a thumb) in place of
+   the drawn ring and face, its own glyph over it; the cooldown's arc and the glow as before */
+.bt-skin[data-metal="padart"]::before{content:"";position:absolute;inset:0;border-radius:50%;background:center/100% 100% no-repeat var(--pa-up)}
+[data-pressed="1"] .bt-skin[data-metal="padart"]::before{background-image:var(--pa-down)}
+.bt-skin[data-metal="padart"][data-state="disabled"]::before{opacity:.45}
+.bt-skin[data-metal="padart"] :is(.bt-skin-ringc,.bt-skin-edge,.bt-skin-bevel-hi){display:none}
+.bt-skin[data-metal="padart"] :is(.bt-skin-face,.bt-skin-sheen){visibility:hidden}
 @media (prefers-reduced-motion: reduce){
   .bt-skin,.bt-skin-face::after{transition:none}
   .bt-skin[data-flash="1"] .bt-skin-glow{animation:none}
@@ -8037,6 +8045,16 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
 .bt-pad[data-flash="1"] .bt-pad-glow{animation:bt-skin-flash 700ms ease-out 1}
 .bt-pad-arc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible;pointer-events:none}
 @media (prefers-reduced-motion: reduce){ .bt-pad-face,.bt-pad-shade,.bt-pad-glow{transition:none} .bt-pad[data-flash="1"] .bt-pad-glow{animation:none} }
+/* v2.3.6941 (card OG part 21): the owner's controller of 2026-12-02 (controlSkin padArtOn; `?padart=0` the steel).
+   Every face has its PRESSED twin from the owner's sheet over it (img[data-down], the same data-pic), hidden
+   until a thumb is on the button: the picture is the press, so the 0.96 push and the dark wash stand down.
+   Cooldown, unavailable and the glow are drawn over the new art as before.  The weapon wells the same. */
+.bt-pad-face>img[data-down]{visibility:hidden}
+[data-pressed="1"] .bt-pad .bt-pad-face>img[data-down]{visibility:visible}
+[data-pressed="1"] .bt-pad[data-art="2"] .bt-pad-face{transform:none}
+[data-pressed="1"] .bt-pad[data-art="2"] .bt-pad-shade{opacity:0}
+.bt-pad-wellpic[data-down]{visibility:hidden}
+.bt-wpill-well[data-pressed="1"] .bt-pad-wellpic[data-down]{visibility:visible}
 /* Attack (padSkin.js attackFace): the face of the weapon in hand (data-ricon:
    the bow's, the staff's, else the sword's); idle unavailable (the sword's own
    dim face, the bow and staff dimmed); hot the glow; a picture that is not an

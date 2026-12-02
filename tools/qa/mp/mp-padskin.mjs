@@ -33,6 +33,9 @@
  *   8. (part 6) Whirlwind and Shield Bash in the tier; 8g (part 11) the
  *      steel in a fight at 390 x 844, 375 x 667 and 844 x 390;
  *   9. (v2.3.6646, part 11) `&padgold=1`: the gold for one phone.
+ *  10. (v2.3.6941, card OG part 21) the owner's art of 2026-12-02: the plate and
+ *      the faces off the owner's sheet; a held thumb shows Jump's PRESSED twin.
+ *      (8g: a tier button under it wears the sheet's blank, `padart`.)
  *   PAD_SHOTS=<dir>: the pictures of the PR (town, the fight with the shield
  *   up, the band folded, sideways).
  *
@@ -176,6 +179,35 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }), [['mid', WELL(L, 'mid').x, WELL(L, 'mid').y], ['special', WELL(L, 'special').x, WELL(L, 'special').y]]);
       rec.ok(`4. ${label}: the middle and Special wells empty in town, a touch there reaches the world`,
         !L.c.block && !L.c.special && empty.every((e) => e.joyzone === 'R'), { empty });
+
+      /* 10 (v2.3.6941, card OG part 21): the owner's art of 2026-12-02 by default: the leather
+         plate, every face off the owner's sheet, and a thumb held on Jump shows its PRESSED twin
+         (the same well, the same box); lifted, the UP face again */
+      const ART = await P.page.evaluate(() => {
+        const sh = document.querySelector('[data-padhousing="shell"]');
+        const j = document.querySelector('[data-jump] .bt-pad-face>img[data-pic="on"]:not([data-down])');
+        const w = document.querySelector('[data-pad-well="w1"] img.bt-pad-wellpic');
+        return { shell: sh ? getComputedStyle(sh).borderImageSource : null, jump: j ? j.getAttribute('src') : null, well: w ? w.getAttribute('src') : null };
+      });
+      rec.ok(`10a. ${label}: the owner's art: the plate ${String(ART.shell).replace(/^.*\/ui\//, '').slice(0, 30)}, Jump ${String(ART.jump).replace(/^.*\/ui\//, '')}, the weapon well ${String(ART.well).replace(/^.*\/ui\//, '')}`,
+        /\/ui\/padart\/housing\.png/.test(String(ART.shell)) && /\/ui\/padart\/jump\.png/.test(String(ART.jump)) && /\/ui\/padart\/slot-on\.png/.test(String(ART.well)), ART);
+      if (L.c.jump) {
+        const pcdp = await P.ctx.newCDPSession(P.page);
+        const downSeen = () => P.page.evaluate(() => {
+          const b = document.querySelector('[data-jump]'), d = b && b.querySelector('img[data-down]');
+          return { pressed: !!(b && (b.getAttribute('data-pressed') === '1' || b.closest('[data-pressed="1"]'))), down: d ? getComputedStyle(d).visibility : null };
+        });
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: L.c.jump.box.x, y: L.c.jump.box.y, id: 9 }] });
+        await P.page.waitForTimeout(250);
+        const held = await downSeen();
+        await pcdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await P.page.waitForTimeout(250);
+        const lifted = await downSeen();
+        rec.ok(`10b. ${label}: a thumb held on Jump shows its pressed twin (${held.down}), lifted the face again (${lifted.down})`,
+          held.pressed && held.down === 'visible' && !lifted.pressed && lifted.down === 'hidden', { held, lifted });
+        await P.page.waitForTimeout(900);   /* the jump lands */
+        if (shots) await P.page.screenshot({ path: shots + '/padart-' + label + '.png' });
+      }
 
       /* 5 */
       const cdp = await P.ctx.newCDPSession(P.page);
@@ -552,7 +584,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       });
       /* a ring in the tier is steel, or the grey its cooldown or Disabled
          wears as before (btSkinDim, btSkinGrey), never a gold gradient */
-      const steelRing = (r) => !!r && r.metal === 'steel' && /btSkin(Steel|Dim|Grey|Quiet)/.test(String(r.stroke)) && !/btSkin(Gold|Lit|Press)\b/.test(String(r.stroke));
+      const steelRing = (r) => (!!r && r.metal === 'padart') || (!!r && r.metal === 'steel' && /btSkin(Steel|Dim|Grey|Quiet)/.test(String(r.stroke)) && !/btSkin(Gold|Lit|Press)\b/.test(String(r.stroke)));   /* v2.3.6941: under the owner's art a tier button wears the sheet's blank */
       const coldGlow = (a) => !a || (a.acc === '#DEEBF6' && /rgb\(222, 235, 246\)/.test(String(a.shadow)));
       rec.ok(`8g. ${label}: steel, not gold: the tier's rings (${ST.whirl && ST.whirl.metal}, ${ST.bash && ST.bash.metal}), Attack's glow ${ST.attack && ST.attack.acc}, Special's ${ST.special ? ST.special.acc : 'not shown'}, the energy strip ${ST.strip ? ST.strip.stamina.replace(/^.*\//, '') + (ST.strip.cut ? ' (cut)' : ' (not cut)') : 'none'}`,
         steelRing(ST.whirl) && steelRing(ST.bash) && !!ST.attack && coldGlow(ST.attack) && coldGlow(ST.special)
@@ -583,7 +615,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
        strip the owner's gold one, the controller otherwise as without it.
        PAD_ONLY=gold: this alone. ── */
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'gold' ? [] : [['upright', { width: 390, height: 844 }]])) {
-      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&padgold=1' });
+      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&padgold=1&padart=0' });   /* v2.3.6941: the gold is the steel set's; `padart=0` it */
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' gold: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -591,11 +623,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1500);
       const GD = await P.page.evaluate(() => {
         const e = document.querySelector('.bt-pad[data-pad="attack"]');
-        return { shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
+        const sh = document.querySelector('[data-padhousing="shell"]');
+        return { steel: !!sh && /\/ui\/pad\/housing\.png/.test(getComputedStyle(sh).borderImageSource), shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
           strip: window.__btBlockBars ? window.__btBlockBars() : null };
       });
-      rec.ok(`9. ${label}: &padgold=1 gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,
-        GD.shell && GD.acc === '#FFB347' && !!GD.strip && /\/blocks-stam\.webp\b/.test(GD.strip.stamina), GD);
+      rec.ok(`9. ${label}: &padgold=1 (with &padart=0, v2.3.6941: the steel set ${GD.steel}) gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,
+        GD.shell && GD.steel && GD.acc === '#FFB347' && !!GD.strip && /\/blocks-stam\.webp\b/.test(GD.strip.stamina), GD);
       await P.ctx.close().catch(() => {});
     }
   } finally {
