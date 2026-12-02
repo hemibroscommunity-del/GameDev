@@ -42,7 +42,7 @@
  * species' face pieces (litDeskTagSpecies), the stand-ins and the weapons
  * (litDeskTagKit).  v2.3.6975 (PR 15b): the armour (litDeskTagGear), drawn
  * by the shine's program's lit form (lightfx/sheenBatch.js), which lights a
- * sword in a metal too.  v2.3.6978 (PR 17): the gathering figures
+ * sword in a metal too.  v2.3.6978 (PR 18): the gathering figures
  * (litDeskTagSkill).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
@@ -93,7 +93,7 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
      shine's program (lightfx/sheenBatch.js), which has a lit form now */
   { id: 'gear', manifest: '/sprites/look/gear/roles.json', sw: 'litdeskarmour' },
   { id: 'gearwalk', manifest: '/sprites/look/gearwalk/roles.json', sw: 'litdeskarmour' },
-  /* v2.3.6978 (card LIT, PR 17): + the gathering figures ('skills': the
+  /* v2.3.6978 (card LIT, PR 18): + the gathering figures ('skills': the
      woodcutter, the cook, the farmer's three moves and his hoe and can),
      behind `?litdeskskills=0`: litDeskTagSkill */
   { id: 'skills', manifest: '/sprites/look/skills/roles.json', sw: 'litdeskskills' }]);
@@ -279,7 +279,7 @@ export function litDeskTagGear(frames, slot, item, pose, dir) {
   return frames;
 }
 
-/* ═══ v2.3.6978 (card LIT, PR 17): THE GATHERING FIGURES ═══
+/* ═══ v2.3.6978 (card LIT, PR 18): THE GATHERING FIGURES ═══
    The woodcutter, the cook and the farmer are whole pre-drawn figures
    (public/sprites/skills/), recoloured for a look by their own bakes
    (effectsRenderer.js _bakeChopStrip, the cook's split bake, the farmer's

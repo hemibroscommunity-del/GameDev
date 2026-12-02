@@ -154,7 +154,7 @@ The third job, landed as its own PR on top of 6974.
   shade back). The combat poses' armour on the gathering figures (chop,
   cook, fire, farm) is told too, over a figure still flat (left item 1).
 
-## Part 17 (v2.3.6978, its own PR): a computer's gathering figures
+## Part 18 (v2.3.6978, its own PR): a computer's gathering figures
 
 Asked by the orchestrator (part 69) after 6974 and 6975 landed: the left
 item "a computer's gathering figures".
@@ -197,7 +197,7 @@ With 6974, 6975 and 6978 landed:
    no look set (`skills` holds the woodcutter, the cook and the farmer), so
    there is no shape to read. A bake first (`tools/art/role-bake.mjs --set
    skills` with his strip, his own bake `_bakeFireSplit` as its recolour),
-   then his strips told as part 17's. About 2 hours.
+   then his strips told as part 18's. About 2 hours.
 2. **The armour's unused full copies** for a lit look with drawings (LIT-12's
    item 4, a memory saver on the phone, not a light). About 1 hour.
 

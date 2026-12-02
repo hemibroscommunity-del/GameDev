@@ -61,6 +61,23 @@ export const PIXEL = {
      stays one world through the style key and the prompts.  The shared
      palette above is now the Style Lab's and the game's effects'. */
   ownColours: 64,
+  /* v2.3.7085 (card ART, part 5): a ground's A and B made FROM NOW ON in
+     the Ground Studio share ONE palette of this many (style/process.js
+     pairPalette), so each picture may use all of them.  The owner,
+     2026-12-02, asked 64 (as today), a shared 128, or 256: *"Shared 128"*.
+     Measured before building (tools/art/ground-pair-measure.mjs: 300
+     pieces of the live Wheel, the game's own composer): the game lays the
+     ground in pieces that go to the graphics chip as colour numbers only
+     while a piece holds 256 colours or fewer (world/core/piecePalette.js),
+     and a piece often holds ONE version of a ground (64 today, all of
+     these shared) and three grounds meet in many -- so the pieces that fit
+     were 297 of 300 today, 261 at a shared 128 (about +1.7 MB standing,
+     +2.9 MB on the move), 286 at 96 (+0.6 / +1.0), 296 at 80 (nothing to
+     measure).  The size went back to the owner, who answered, about
+     22:40 UTC: *"Ok do 96"*.
+     A picture made before keeps its 64 (ownColours above): nothing the
+     owner did not make again changes.  Edge pieces and blends keep 64. */
+  groundPairColours: 96,
   /* A ground swatch, in picture px: 1024, covering 512 game px -- about a
      phone screen's width and half its height.  v2.3.2942 (the owner's idea
      above): 768 game px until then, which is what blew ChatGPT's picture

@@ -1,6 +1,6 @@
-/* ═══ v2.3.6978: LIT 2D, A COMPUTER'S GATHERING FIGURES (card LIT, PR 17) ═══
+/* ═══ v2.3.6978: LIT 2D, A COMPUTER'S GATHERING FIGURES (card LIT, PR 18) ═══
  *
- * The page's rules for part 17 of lit 2D: the woodcutter's, the cook's and
+ * The page's rules for part 18 of lit 2D: the woodcutter's, the cook's and
  * the farmer's figures (and his hoe and can) told their look sheet in
  * 'skills' (litDesk.js litDeskTagSkill) where the effects renderer cuts them,
  * so a computer's lit figure program lights them.  It imports nothing from

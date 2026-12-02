@@ -21,6 +21,9 @@
  *      read only while the world is lit; the white-hot frames from the
  *      arrow's numbers; the arrow framed by its picture;
  *   §7 the trap's numbers kept in the page for its break (never packed).
+ *   v2.3.6977 (card LIT, PR 16):
+ *   §8 the farm's ground lit by its own colours; a Wheel dungeon's floor read
+ *      as numbers while lit and laid as a grid of sprites, cut to the arena.
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-11.md):
  *   D1 the splat's bundle let go with the slime's strips: §2c;
@@ -152,6 +155,32 @@ check('§7a the bake makes both shapes', /'fx\/arrow-pine'/.test(read('tools/art
 check('§7b both twinned by the reducer, by name', /only: \/\^arrow-pine\\\.png\$\//.test(read('tools/art/reduce256.mjs')) && /only: \/\^trap-box\\\.webp\$\//.test(read('tools/art/reduce256.mjs')));
 check('§7c the trap\'s numbers never packed: its break is cut from them in play (D8)', /if \(KEEP_NUMBERS\.test\(pathOf\(url\)\)\) _stats\.kept\+\+;[^\n]*\n\s*else _toPack\.add\(src\);/.test(p256) && /const KEEP_NUMBERS = \/\^\\\/icons\\\/items\\\/trap-box\\\.webp\$\/;/.test(p256));
 check('§7d the break cuts from the numbers (drawSourceRect)', /drawSourceRect\(pg, tex\.source, fp\.x, fp\.y, FW, FH, 0, 0, FW, FH\)/.test(read('src/rendering/wheelShatter.js')));
+
+/* ═══ v2.3.6977 (card LIT, PR 16): the farm's ground and a dungeon's floor ═══
+   The dodges (each planted once and seen red, docs/plan/census/LIT-16.md):
+     D9  a dungeon's floor read as numbers with the world flat (`?lit=0` no longer today's): §8c;
+     D10 the floor's grid let go without its own frames (a leak each dungeon), or with its picture's source: §8e;
+     D11 the last column and row not cut to the arena's edge (the floor under the walls and past them): §8a;
+     D12 the colour numbers mipmapped (a mip of colour numbers is no colour): §8d. */
+console.log('§8 the farm\'s ground and a dungeon\'s floor');
+const { floorCells, isDungeonFloorPath } = await import(ROOT + 'src/rendering/floorNumbers.js');
+{
+  const cells = floorCells(1152, 1664, 1024, 1024, 0.5);
+  const last = cells[cells.length - 1];
+  const covered = cells.reduce((a, c) => a + c.fw * 0.5 * c.fh * 0.5, 0);
+  check('§8a the grid covers the arena exactly: 3 x 4 swatches, the last cut to the edge (D11)', cells.length === 12 && covered === 1152 * 1664 && last.x === 1024 && last.y === 1536 && last.fw === 256 && last.fh === 256, { n: cells.length, covered, last });
+  check('§8a2 no size, no grid', floorCells(0, 100, 1024, 1024, 0.5).length === 0 && floorCells(100, 100, 1024, 1024, 0).length === 0);
+}
+check('§8b a dungeon\'s floor swatch is named, nothing else of the ground', isDungeonFloorPath('/world/ground/hollows-4-A.png') && isDungeonFloorPath('/world/ground/verdant-3-A.png') && !isDungeonFloorPath('/world/ground/manifest.json') && !isDungeonFloorPath('/maps/farm_v2.png') && !isDungeonFloorPath('/world/ground/hollows-4-B.png'));
+const pl = read('src/rendering/paletteLoad.js');
+check('§8c the floor read as numbers only while lit, `?litfx=0` the picture (D9)', /const LIT_FLOORS = !sw\('litfx'\);/.test(pl) && /if \(LIT_FLOORS && isDungeonFloorPath\(p\) && litOn\(\)\) return \{ file: String\(url\), opaque: true, kind: 'floor' \};/.test(pl));
+check('§8c2 the farm\'s ground and the floor lit by their own colours, no shape asked', /litColours: LIT_FLOORS && \(want\.kind === 'ground' \|\| want\.kind === 'floor'\)/.test(pl) && /\(want\.kind === 'ground' \|\| want\.kind === 'floor'\) \? null : litShapeUrl\(want\.file\)/.test(pl));
+/* (the renderers' files read by system, never by path: tests-by-system) */
+const gridMade = findIn('render', /if \(tex && !tex\.destroyed && tex\.source && isPaletteSource\(tex\.source\)\) \{/).length;
+const mipsAfter = findIn('render', /\} else if \(tex && !tex\.destroyed && tex\.source\) \{/).length;
+check('§8d the numbers laid as a grid, the mipmaps only on the picture\'s road after it (D12)', gridMade === 1 && mipsAfter === 1, { gridMade, mipsAfter });
+const freed = findIn('render', /this\._floorSprite\.destroy\(this\._floorSprite\.label === 'arenaFloorGrid' \? \{ children: true, texture: true, textureSource: false \} : undefined\)/).length;
+check('§8e the grid let go with its own frames, never the picture\'s source (the floor\'s free lets that go) (D10)', freed === 1, { freed });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -80,7 +80,7 @@
  * day against the same instant unlit.  `desk-armour-off`:
  * `?litdeskarmour=0`.  Pictures: litlook-desk-armour{,-off}-{day,unlit}.png.
  *
- * v2.3.6978 (card LIT, PR 17): A COMPUTER'S GATHERING FIGURES.  `desk-skills`:
+ * v2.3.6978 (card LIT, PR 18): A COMPUTER'S GATHERING FIGURES.  `desk-skills`:
  * the owner's look chopping a tree on a computer: the woodcutter told his
  * sheet in 'skills' and packed lit.  `desk-skills-off`: `?litdeskskills=0`.
  * Pictures: litlook-desk-skills{,-off}-{day,unlit}.png (the woodcutter is
@@ -140,7 +140,7 @@ const SHOTS = [
      program): lit; `?litdeskarmour=0` its off-ramp */
   { name: 'desk-armour', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskArmour: true },
   { name: 'desk-armour-off', query: 'lit=1&lookpalette=0&litdeskarmour=0', lit: false, desk: true, deskArmour: true },
-  /* v2.3.6978 (card LIT, PR 17): on a computer, the owner's look chopping a tree (the woodcutter's figure); `?litdeskskills=0` its off-ramp */
+  /* v2.3.6978 (card LIT, PR 18): on a computer, the owner's look chopping a tree (the woodcutter's figure); `?litdeskskills=0` its off-ramp */
   { name: 'desk-skills', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskSkills: true },
   { name: 'desk-skills-off', query: 'lit=1&lookpalette=0&litdeskskills=0', lit: false, desk: true, deskSkills: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
@@ -150,6 +150,10 @@ const SHOTS = [
      Fields' own glow at night; `?litfx=0` their off-ramp */
   { name: 'world', query: 'lit=1&tod=night', lit: true, worldBits: true },
   { name: 'world-off', query: 'lit=1&litfx=0&tod=night', lit: false, worldBits: true },
+  /* v2.3.6977 (card LIT, PR 16): the farm's ground and a Wheel dungeon's floor (the Great Cave), lit by their own
+     colours; `?litfx=0` their off-ramp (the farm's ground flat, the floor the picture as before) */
+  { name: 'floors', query: 'lit=1', lit: true, floors: true },
+  { name: 'floors-off', query: 'lit=1&litfx=0', lit: false, floors: true },
 ];
 const DESK = { width: 1280, height: 800 };
 
@@ -566,7 +570,7 @@ async function deskShots(P, s, OUT, rec) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
-/* ═══ v2.3.6978 (card LIT, PR 17): A COMPUTER'S GATHERING FIGURES ═══
+/* ═══ v2.3.6978 (card LIT, PR 18): A COMPUTER'S GATHERING FIGURES ═══
    The owner's look on a computer's whole window (`?lookpalette=0`): an axe granted, walked to the nearest tier-1 tree
    (mp-gatherposes' way: the woodcutter made as a tree comes in reach), a click on the tree, and while he chops his
    figure is told its sheet in 'skills' (`__btLitDesk().skillsTagged`) and packed lit (the entries grown).  His pose
@@ -844,6 +848,81 @@ async function worldBitsShots(P, s, OUT, rec, wsPort) {
   await P.page.evaluate(() => clearInterval(window.__litGate));
 }
 
+/* ═══ v2.3.6977 (card LIT, PR 16): THE FARM'S GROUND AND A DUNGEON'S FLOOR ═══
+   Onto the farm (Visit Your Farm, as mp-farmpalette): its ground lit by its own colours (__btPaletteLoad litCol), a
+   picture lit and unlit (the light held off: __btLitHold) and their difference above the bro.  Back out by its gate,
+   then to the Great Cave's mouth and in: its floor laid as colour numbers in a grid (__btArenaFloor), lit and unlit.
+   `floors-off` (`?litfx=0`): the farm's ground flat, the floor the picture (a TilingSprite) as before.
+   Pictures: litlook-floors{,-off}-{farm,cave}{,-unlit}.png. */
+async function floorsShots(P, s, OUT, rec, wsPort) {
+  const W = 390 * 3, Hh = 844 * 3;
+  const crop = { x: 30, y: Math.round(Hh * 0.1), w: W - 60, h: Math.round(Hh * 0.28) };
+  const shoot = async (name) => H.decodePng(await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '.png') }));
+  const hold = async (on) => { await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), on ? { sunK: 0, moonK: 0, lamps: [] } : null); await P.page.waitForTimeout(900); };
+  const abHere = async (name) => {
+    await hold(true); const flat = await shoot(name + '-unlit');
+    await hold(false); const lit = await shoot(name);
+    await hold(true); const flat2 = H.decodePng(await P.page.screenshot());
+    await hold(false);
+    return abCompare(lit, flat, crop, flat2);
+  };
+  let stopAlive = false;
+  (async () => { while (!stopAlive) { await P.page.keyboard.press('Control').catch(() => {}); for (let i = 0; i < 20 && !stopAlive; i++) await P.page.waitForTimeout(500).catch(() => {}); } })();
+  try {
+    const id = await H.readState(P, (S) => S.myId);
+    await H.devOp(wsPort, 'quests', id);
+    await H.devOp(wsPort, 'vitals', id, { god: true, godMinutes: 30 });
+    /* ── the farm ── */
+    await P.page.evaluate(() => { try { window._uiPanels.building('farm'); } catch (e) { /* the check says */ } });
+    let visit = null;
+    for (let t0 = Date.now(); Date.now() - t0 < 10000 && !visit;) {
+      visit = await P.page.evaluate(() => { const b = document.querySelector('[data-farm-visit]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      if (!visit) await P.page.waitForTimeout(200);
+    }
+    if (visit) await P.page.touchscreen.tap(visit.x, visit.y);
+    const onFarm = await H.waitFor(P, (S) => ({ zone: S.currentZone, hold: !!S._farmArtHold, veil: !!document.querySelector('.bt-zone-loading') }),
+      (v) => v.zone === 'farm_home' && !v.hold && !v.veil, { timeout: 60000, label: 'onto the farm' }).catch(() => null);
+    rec.ok(s.name + ': onto the farm (guard)', !!onFarm, { visit: !!visit });
+    if (onFarm) {
+      await P.page.waitForTimeout(3000);
+      const pl = await P.page.evaluate(() => (window.__btPaletteLoad ? window.__btPaletteLoad() : null));
+      console.log('    the farm\'s pictures as numbers: ' + JSON.stringify(pl));
+      if (s.lit) rec.ok(s.name + ': the farm\'s ground read as numbers and lit by its own colours', !!(pl && pl.ground > 0 && pl.litCol > 0), pl);
+      else rec.ok(s.name + ': `?litfx=0`, the farm\'s ground as numbers, flat as before', !!(pl && pl.ground > 0 && pl.litCol === 0), pl);
+      const ab = await abHere(s.name + '-farm');
+      console.log('    the farm, lit against unlit: ' + JSON.stringify(ab));
+      if (s.lit) rec.ok(s.name + ': the farm\'s ground changes under the sun, its lighter pixels on the sun\'s side of their edges', ab.share > 1 && ab.upSunSide > 0.5, ab);
+      const { FARM_GATE } = await import(H.REPO + '/src/data/farmLayout.js');
+      await H.hopTo(P, FARM_GATE.x, 1376 - 52, { step: 80, gap: 220, tries: 60 }).catch(() => {});
+      await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
+        { timeout: 60000, label: 'back in the Wheel' }).catch(() => null);
+    }
+    /* ── the Great Cave ── */
+    const { WHEEL_DOORS } = await import(H.REPO + '/server/src/wheelspawns.js');
+    const D = WHEEL_DOORS.hollows;
+    await H.hopTo(P, D.at[0], D.at[1] + 300, { step: 100, gap: 260, tries: 260 }).catch(() => {});
+    await H.hopTo(P, D.at[0], D.at[1] + 60, { step: 60, gap: 260, tries: 20 }).catch(() => {});
+    let btn = false;
+    for (let i = 0; i < 30 && !btn; i++) {
+      btn = await P.page.evaluate(() => { const b = document.querySelector('[data-wheel-door]'); if (b) b.click(); return !!b; });
+      if (!btn) await P.page.waitForTimeout(400);
+    }
+    const inCave = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => /^dungeon:/.test(v.zone || '') && !v.loading,
+      { timeout: 60000, label: 'into the Great Cave' }).catch(() => null);
+    rec.ok(s.name + ': into the Great Cave (guard)', !!inCave, { btn });
+    if (inCave) {
+      await P.page.waitForTimeout(3000);
+      const fl = await P.page.evaluate(() => ({ floor: window.__btArenaFloor || null, load: window.__btPaletteLoad ? window.__btPaletteLoad() : null }));
+      console.log('    the Great Cave\'s floor: ' + JSON.stringify(fl));
+      if (s.lit) rec.ok(s.name + ': the cave\'s floor as colour numbers, a grid of sprites, lit by its own colours', !!(fl.floor && fl.floor.drawn && fl.floor.numbers && fl.floor.cells > 1 && fl.load && fl.load.floors > 0), fl);
+      else rec.ok(s.name + ': `?litfx=0`, the cave\'s floor the picture, tiled as before', !!(fl.floor && fl.floor.drawn && !fl.floor.numbers && fl.load && fl.load.floors === 0), fl);
+      const ab = await abHere(s.name + '-cave');
+      console.log('    the Great Cave, lit against unlit: ' + JSON.stringify(ab));
+      if (s.lit) rec.ok(s.name + ': the cave\'s floor changes under the sun, its lighter pixels on the sun\'s side of their edges', ab.share > 1 && ab.upSunSide > 0.5, ab);
+    }
+  } finally { stopAlive = true; }
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -870,6 +949,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
       if (s.species) { await speciesShots(P, s, OUT, rec); continue; }   /* v2.3.6972 */
       if (s.worldBits) { await worldBitsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6970 */
+      if (s.floors) { await floorsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6977 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
