@@ -121,12 +121,30 @@ const R = await import('../../src/rendering/bodyRecolor.js');
 /* §4 only where the numbers can stand for the body */
 {
   const gate = fnText(ER, 'function _localLookMarks(');
-  check('§4a bare only, not the south block, not fishing (D3)',
-    /if \(southBlock \|\| pose === 'fish' \|\| !_bareOf\(getEquip\('chest'\)\) \|\| !_bareOf\(getEquip\('legs'\)\)\) return null;/.test(gate)
+  /* v2.3.6971 (card LIT, PR 12): bare, or under armour masked from the numbers (_marksArmourOk; `?litmarks=0` bare only) */
+  const ok = fnText(ER, 'function _marksArmourOk(');
+  check('§4a bare or under armour masked from the numbers, not the south block, not fishing (D3)',
+    /if \(southBlock \|\| pose === 'fish' \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(gate)
+    && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && pose !== 'pickup' && lookArmourOn\(\)\)/.test(ok)
+    && /const _marksUnderArmour = !sw\('litmarks'\);/.test(ER)
     && /const _lmk = _lookTex \? null : _localLookMarks\(pose, dir, frameIdx, _shirtT, _bodyArt, _southBlock\);/.test(ER)
-    && /let tex = _lookTex \|\| \(_lmk && _lmk\.body\) \|\| /.test(ER), gate);
-  check('§4b laid over the numbers\' own frame alone (the body drawn is that frame)',
-    /_placeLookMarks\(display, !!_lmk && _bodyTex === tex, _lmk && _lmk\.marks, tex\);/.test(ER));
+    && /let tex = _lookTex \|\| \(_lmk && _lmk\.body\) \|\| /.test(ER), gate + ok);
+  check('§4b laid over the numbers\' own frame alone, bare or its masked frame (the body drawn is that frame)',
+    /_placeLookMarks\(display, !!_lmk && \(_bodyTex === tex \|\| !!\(_la && _la\.tex && _bodyTex === _la\.tex\)\), _lmk && _lmk\.marks, _bodyTex\);/.test(ER));
+  /* v2.3.6971: the masked frame from the numbers asks with `marks` (getLookBodyEntries), only for a body that IS the marks' */
+  const ent = fnText(SKINS, 'export function getLookBodyEntries(');
+  check('§4e under armour the mask is made from the numbers only for a body with drawings laid over it',
+    /if \(!\(marks && lookMarksWanted\(pose, dir, art, eyeStyleId\)\)\) \{/.test(ent)
+    && /getLookBodyEntries\(getSkin\(\), getPants\(\), getShoes\(\), pose, dir, _shirtT, getEyeColor\(\), _bodyArt, getEyeStyle\(\), !!_lmk\)/.test(ER), ent);
+  /* v2.3.6971: other players with drawings, the same gate and the same overlay */
+  check('§4f other players with drawings: their numbers\' body and their drawings over it',
+    /const _oLmk = _lookTex \? null : _peerLookMarks\(other, _oEq, pose, dir, frameIdx, _oShirtT, _oBodyArt\);/.test(ER)
+    && /let tex = _lookTex \|\| \(_oLmk && _oLmk\.body\) \|\| /.test(ER)
+    && /_placeLookMarks\(display, !!_oLmk && \(_sbt === tex \|\| !!\(_rla && _rla\.tex && _sbt === _rla\.tex\)\), _oLmk && _oLmk\.marks, _sbt\);/.test(ER)
+    && /if \(!_marksUnderArmour \|\| pose === 'fish' \|\| !_marksArmourOk\(eq\.chest, eq\.legs, pose\)\) return null;/.test(fnText(ER, 'function _peerLookMarks(')));
+  /* v2.3.6971: the residue sits over the drawings, so neither moves the other every frame (TRAPS §218) */
+  check('§4g the residue placed over the drawings, each its own place',
+    /const mk = slot === '_lookResidue' \? display\._lookMarks : null;/.test(fnText(ER, 'function _placeLookResidue(')));
   const get = fnText(SKINS, 'export function getLookMarksFrame(');
   check('§4c not in a baked shirt; nothing until its sheet is in (the old path draws)',
     /if \(shirtT\) \{[^}]*return null; \}/.test(get) && /if \(!lookMarksWanted\(pose, dir, art, eyeStyleId\)\)/.test(get) && /if \(!Array\.isArray\(sheet\)\) \{[^}]*return null; \}/.test(get), get);

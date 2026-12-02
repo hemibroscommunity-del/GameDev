@@ -902,8 +902,10 @@ export function getLookBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, 
    entityRenderer.js _placeLookMarks): a sheet of its own, MARKS_SEG in its
    key, baked by the same worker behind the same loading screen
    (preloadBodyAll).  Not fishing (its sheet carries its drawings unmirrored
-   and the rod), not in a baked shirt, not under chest or leg armour (the
-   masked frames read the full copy, as before).  Until its sheet is in, null:
+   and the rod), not in a baked shirt.  v2.3.6971 (PR 12): under chest or leg
+   armour too, where the armour is masked from the numbers (lookArmourOn:
+   getLookBodyEntries `marks`), and for every other player (entityRenderer
+   _peerLookMarks).  Until its sheet is in, null:
    the old path draws the frame, as it always has.  `?lit=0` (and a computer,
    and a software chip): never asked, today's picture exactly. */
 export const MARKS_SEG = '/mk';
@@ -962,10 +964,18 @@ if (typeof window !== 'undefined') {
    included (all null), which the bare body draws from its shipped sheet but
    whose masked frames under armour were copies like any other look's.  Null
    where getLookBodyFrame would be for any other reason: the old path. */
-export function getLookBodyEntries(skinId, pantsId, shoesId, pose, dir, shirtT, eyeId, art, eyeStyleId) {
+/* v2.3.6971 (card LIT, PR 12): `marks` -- the body IS the numbers' frame with
+   its drawings laid over it (getLookMarksFrame), under armour too: the two
+   refusals for the drawings are not this body's, so its mask is made from
+   the numbers as every other look's (lookArmour.js).  The drawings never
+   colour the mask's choice: the bake judges the body by its colours, and the
+   body under them is the numbers' own */
+export function getLookBodyEntries(skinId, pantsId, shoesId, pose, dir, shirtT, eyeId, art, eyeStyleId, marks) {
   if (!lookPaletteWanted() || !lookPose(pose) || shirtT) return null;
-  if (eyeBlankFor(pose, dir, eyeStyleId)) return null;
-  if (bodyArtSeg(artForFacing(art, dir))) return null;
+  if (!(marks && lookMarksWanted(pose, dir, art, eyeStyleId))) {
+    if (eyeBlankFor(pose, dir, eyeStyleId)) return null;
+    if (bodyArtSeg(artForFacing(art, dir))) return null;
+  }
   const eye = eyeFor(pose, dir, eyeId);
   return [[1, poseSkinTarget(skinTarget(skinId), pose)], [2, pantsTarget(pantsId)], [3, shoesTarget(shoesId)], [4, eye ? eye.t : null]];
 }
