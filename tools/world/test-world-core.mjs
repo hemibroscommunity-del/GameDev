@@ -1864,6 +1864,177 @@ console.log("the water's pictures (v2.3.2980)");
   ok(`...swimming stops where the shallows' picture gives way to the sea's (${agree} of ${cells} water cells agree)`, cells > 300 && agree / cells > 0.95, { cells, agree, bad });
 }
 
+/* ═══ v2.3.7001: THE DIG MASK (card FRM PR 1; docs/specs/farm-anywhere.md §1) ═══
+   Where a plot may be dug in the town and the commons, baked by
+   bake-wheel-spawns.mjs (bakeWheelDig) into each Wheel's table (WHEEL_DIG)
+   and the page's copy (src/data/wheelDig.js).  Each Wheel's BAKED bits are
+   held here to the rules, worked out again from the blueprint with this
+   suite's own lists (not the bake's DIG_RULES), so a bake that lets one kind
+   of ground or one kind of spot through goes red here:
+     A. every blueprint cell under a plot is the town's or the commons' open
+        grass or yard, walkable (never a road, street, the square, a path, a
+        bridge, the railway, water, a landmark, a spoke's land);
+     B. every corner of a plot 64 px inside the safe ground;
+     C. no placed thing within 24 px of a plot (a building's whole picture,
+        a tree's or a rock's footprint, a flower's foot);
+     D. no door's foot, townsperson's spot, resource, arrival, race flag or
+        dungeon mouth within 192 px of a plot's middle;
+     E. the census: every named place of the hub on DIG_KEEP_CLEAR, and kept;
+     F. each kind of place refused where it is, and open grass allowed in the
+        town and in the commons.
+     G. each rule by itself, on a square put by hand beside a real thing.
+   BREAK PROOF (rule 1 of finish.md part 5), tried by hand 2026-12-02 on the
+   short Wheel, each plant in the bake's DIG_RULES or lists, then this audit:
+     'street' added to DIG_RULES.allow and .classes  -> FAIL A, F (a plot on a street)
+     DIG_RULES.edge 0 (a corner past the safe edge)  -> FAIL G (rule 1 alone:
+                                                       the ground ends inside it)
+     DIG_RULES.clearObject 0                          -> FAIL C, F, G (a tree's footprint)
+     DIG_RULES.clearSpot 100 (100 px from a door)     -> FAIL D, E, G (a door's foot)
+     'place:arena' left off DIG_KEEP_CLEAR            -> FAIL E twice (the census) */
+const DIG_GOOD_GROUND = Object.freeze(['commons', 'town-yard']);   /* this suite's own list */
+let digShortBaked = null;
+async function digAudit(label, b, plan) {
+  const D = await import('./bake-wheel-spawns.mjs');
+  const { doorSpots, mayorSpot, footprintOf } = await import('../../public/tools/world/core/placing.js');
+  const { objectCatalog } = await import('../../public/tools/objects/catalog.js');
+  const { WHEEL_TOWNSFOLK } = await import('../../src/data/wheelBuildingDoors.js');
+  const { LAST_PLACE } = await import('../../server/src/lastplace.js');
+  const { RACE } = await import('../../server/src/race.js');
+  const { bp, mm, blocked, cellG, centre, safeR, placed, nodes, doors } = b.digCtx;
+  const dig = b.dig;
+  const townR = bp.regionIds.indexOf('town'), comR = bp.regionIds.indexOf('commons');
+  const rectOf = (c) => {
+    const i = c % dig.cols, j = (c / dig.cols) | 0;
+    const x0 = centre[0] + dig.origin[0] + i * dig.cellW, y0 = centre[1] + dig.origin[1] + j * dig.cellH;
+    return { c, x0, y0, x1: x0 + dig.cellW, y1: y0 + dig.cellH, cx: x0 + dig.cellW / 2, cy: y0 + dig.cellH / 2 };
+  };
+  const cellAtPx = (x, y) => {
+    const i = Math.floor((x - centre[0] - dig.origin[0]) / dig.cellW), j = Math.floor((y - centre[1] - dig.origin[1]) / dig.cellH);
+    return i >= 0 && j >= 0 && i < dig.cols && j < dig.rows ? j * dig.cols + i : -1;
+  };
+  const plots = [];
+  for (let c = 0; c < dig.cols * dig.rows; c++) if (D.digBit(dig, c)) plots.push(rectOf(c));
+  ok(`${label}: the dig grid is ${dig.cellW} x ${dig.cellH} px a plot over the square that holds the safe ground, its corner an offset from the centre (${dig.cols} x ${dig.rows}, ${dig.count} plots)`,
+    dig.cellW === 128 && dig.cellH === 112 && dig.cols * dig.cellW >= 2 * safeR && dig.rows * dig.cellH >= 2 * safeR
+      && dig.origin[0] === -(dig.cols * dig.cellW) / 2 && dig.origin[1] === -(dig.rows * dig.cellH) / 2 && plots.length === dig.count && dig.count > 0,
+    { cols: dig.cols, rows: dig.rows, origin: dig.origin, count: dig.count, plots: plots.length });
+  /* A */
+  const badA = [];
+  for (const r of plots) {
+    for (let by = Math.floor(r.y0 / cellG); by <= Math.ceil(r.y1 / cellG) - 1; by++) for (let bx = Math.floor(r.x0 / cellG); bx <= Math.ceil(r.x1 / cellG) - 1; bx++) {
+      const i = by * bp.w + bx, reg = bp.reg[i], cls = bp.cls[i];
+      const okCell = (reg === townR || reg === comR) && (cls === C.ground || (reg === townR && cls === C.lot))
+        && DIG_GOOD_GROUND.includes(mm.ids[mm.mat[i]]) && !blocked(i);
+      if (!okCell) { badA.push({ c: r.c, cls: CLASS_IDS[cls], reg: bp.regionIds[reg], mat: mm.ids[mm.mat[i]], blocked: blocked(i) }); break; }
+    }
+  }
+  ok(`${label}: A. no plot on a road, street, the square, a path, a bridge, the railway, water, a landmark or a spoke's land: every cell under each is the town's or the commons' grass or yard, walkable`, badA.length === 0, badA.slice(0, 4));
+  /* B */
+  const badB = plots.filter((r) => [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]].some(([x, y]) => Math.hypot(x - centre[0], y - centre[1]) > safeR - 64));
+  ok(`${label}: B. every corner of every plot 64 px inside the safe ground (${safeR})`, badB.length === 0, badB.slice(0, 3).map((r) => r.c));
+  /* C: every placed thing near the hub, sized as the placer sizes it */
+  const cat = Object.create(null);
+  for (const e of objectCatalog()) cat[e.id] = e;
+  const things = [];
+  for (let k = 0; k < placed.n; k++) {
+    const x = placed.x[k], y = placed.y[k];
+    if (Math.hypot(x - centre[0], y - centre[1]) > safeR + 600) continue;
+    const id = placed.kinds[placed.kind[k]], e = cat[id];
+    if (!e) continue;
+    const ks = (placed.kindScale && placed.kindScale[placed.kind[k]]) || 1;
+    const h = (e.fit === 'w' ? e.size / (e.ar || 1) : e.size) * ks, w = (e.fit === 'w' ? e.size : e.size * (e.ar || 1)) * ks;
+    const fp = e.kind === 'building' ? [{ x0: x - w / 2, y0: y - h, x1: x + w / 2, y1: y }] : footprintOf(id, e.kind, x, y, w, h);
+    for (const q of fp.length ? fp : [{ x0: x, y0: y, x1: x, y1: y }]) things.push({ id, kind: e.kind, ...q });
+  }
+  const gap = (r, q) => Math.hypot(Math.max(q.x0 - r.x1, 0, r.x0 - q.x1), Math.max(q.y0 - r.y1, 0, r.y0 - q.y1));
+  const badC = [];
+  for (const r of plots) for (const q of things) if (gap(r, q) < 24) { badC.push({ c: r.c, id: q.id }); break; }
+  ok(`${label}: C. no plot within 24 px of a building's picture, a tree's, rock's, fence's or prop's footprint or a flower's foot (${things.length} things near the hub)`, badC.length === 0, badC.slice(0, 4));
+  /* D: who stands where, and what you work */
+  const steps = Object.create(null);
+  const spots = [];
+  for (const d of doorSpots(plan, bp, placed)) { steps[d.id] = d; spots.push({ what: `door ${d.id}`, x: d.x, y: d.y }); }
+  const ms = mayorSpot(plan, bp);
+  if (ms) spots.push({ what: 'Mayor Bro', x: ms.x, y: ms.y });
+  for (const t of WHEEL_TOWNSFOLK) if (steps[t.door]) spots.push({ what: t.name, x: steps[t.door].x + t.dx, y: steps[t.door].y + t.dy });
+  spots.push({ what: 'the arrival', x: centre[0], y: centre[1] + LAST_PLACE.ARRIVAL_DY });
+  for (const [dx, dy] of RACE.FLAGS) spots.push({ what: 'a race flag', x: centre[0] + dx, y: centre[1] + dy });
+  for (const p of (nodes && nodes.commons) || []) spots.push({ what: `a commons node ${p[0]}`, x: p[1], y: p[2] });
+  for (const [land, d] of Object.entries(doors || {})) spots.push({ what: `${land}'s mouth`, x: d.at[0], y: d.at[1] }, { what: `${land}'s way out`, x: d.back[0], y: d.back[1] });
+  const badD = [];
+  for (const r of plots) for (const s of spots) if (Math.hypot(s.x - r.cx, s.y - r.cy) < 192) { badD.push({ c: r.c, what: s.what, d: Math.round(Math.hypot(s.x - r.cx, s.y - r.cy)) }); break; }
+  ok(`${label}: D. no door's foot, townsperson, resource, arrival, race flag or dungeon mouth within 192 px of a plot's middle (${spots.length} spots, ${Object.keys(steps).length} doors)`,
+    badD.length === 0 && Object.keys(steps).length >= 16 && !!ms, badD.slice(0, 4));
+  /* E: the census */
+  const named = D.digNamedPlaces(plan, bp, centre, safeR);
+  const unlisted = named.filter((p) => !D.DIG_KEEP_CLEAR.includes(p.key));
+  ok(`${label}: E. every named place of the town and the commons is on the dig mask's KEEP_CLEAR list (${named.map((p) => p.key).join(', ')})`,
+    unlisted.length === 0 && named.length >= 6, unlisted.map((p) => p.key));
+  const badE = [];
+  for (const p of named) for (const r of plots) {
+    const d = p.box ? Math.hypot(Math.max(p.box.x0 - r.cx, 0, r.cx - p.box.x1), Math.max(p.box.y0 - r.cy, 0, r.cy - p.box.y1)) : Math.hypot(p.x - r.cx, p.y - r.cy) - p.r;
+    if (d < 192) { badE.push({ key: p.key, c: r.c, d: Math.round(d) }); break; }
+  }
+  ok(`${label}: ...and no plot within 192 px of any of them (Bro Pond's shore, the Arena, Prospector's Circle...)`, badE.length === 0, badE.slice(0, 4));
+  /* F: each kind of place refused where it is; open grass allowed */
+  const inSafe = (x, y) => Math.hypot(x - centre[0], y - centre[1]) < safeR - 64;
+  const kinds = { road: [], square: [], path: [], bridge: [], water: [], building: [], tree: [], door: [], townsperson: [], resource: [], arrival: [], 'spoke land': [] };
+  for (let by = 0; by < bp.h; by++) for (let bx = 0; bx < bp.w; bx++) {
+    const x = (bx + 0.5) * cellG, y = (by + 0.5) * cellG;
+    if (!inSafe(x, y)) continue;
+    const i = by * bp.w + bx, cls = bp.cls[i], reg = bp.reg[i];
+    if (cls === C.street) kinds.road.push([x, y]);
+    else if (cls === C.path) (reg === townR ? kinds.path : kinds.road).push([x, y]);
+    else if (cls === C.plaza) kinds.square.push([x, y]);
+    else if (cls === C.bridge) kinds.bridge.push([x, y]);
+    else if (cls === C.water || cls === C.river) kinds.water.push([x, y]);
+    else if (cls === C.ground && reg !== townR && reg !== comR) kinds['spoke land'].push([x, y]);
+  }
+  for (const q of things) {
+    const at = [(q.x0 + q.x1) / 2, q.y1 - 1];
+    if (q.kind === 'building') kinds.building.push(at);
+    else if (q.id === 'oak' || q.id === 'orchard') kinds.tree.push(at);
+  }
+  for (const s of spots) {
+    const k = s.what.startsWith('door') ? 'door' : s.what.startsWith('a commons node') ? 'resource' : s.what === 'the arrival' ? 'arrival' : /mouth|way out|flag/.test(s.what) ? null : 'townsperson';
+    if (k) kinds[k].push([s.x, s.y]);
+  }
+  const allowedHere = (x, y) => { const c = cellAtPx(x, y); return c >= 0 && D.digBit(dig, c) === 1; };
+  const badF = Object.entries(kinds).filter(([, pts]) => !pts.length || pts.some(([x, y]) => allowedHere(x, y))).map(([k, pts]) => [k, pts.length]);
+  ok(`${label}: F. refused on every ${Object.keys(kinds).join(', ')} in the hub (${Object.values(kinds).reduce((a, p) => a + p.length, 0)} places looked at, each kind found)`, badF.length === 0, badF);
+  /* a dungeon's mouth lies out on a spoke, past the grid: the bake's own rule refuses a plot centred on one */
+  const dspots = D.digSpots(b.digCtx), places = D.digNamedPlaces(plan, bp, centre, safeR);
+  const mouthOk = Object.values(doors || {}).length > 0 && Object.values(doors).every((d) => {
+    const r = { x0: d.at[0] - 64, y0: d.at[1] - 56, x1: d.at[0] + 64, y1: d.at[1] + 56 };
+    return !D.digClearOfSpots(r, dspots, places) && !D.digInsideSafe(r, centre, safeR);
+  });
+  ok(`${label}: ...and on a dungeon's mouth (the rule itself, the mouths lying past the safe ground)`, mouthOk);
+  /* G: each rule itself, on a plot-sized square put by hand beside a real
+     thing -- so a plant in one rule goes red even where another rule
+     happens to cover for it today (the ground ends inside the safe edge,
+     so rule 1 refuses nothing rule 2 does not) */
+  const sq = (cx, cy) => ({ x0: cx - dig.cellW / 2, y0: cy - dig.cellH / 2, x1: cx + dig.cellW / 2, y1: cy + dig.cellH / 2 });
+  const R1 = safeR - 64, ang = Math.atan2(dig.cellH, dig.cellW), half = Math.hypot(dig.cellW, dig.cellH) / 2;
+  const at = (rr) => [centre[0] + Math.cos(ang) * rr, centre[1] + Math.sin(ang) * rr];
+  const poke = sq(...at(R1 - half + 8)), fits = sq(...at(R1 - half - 8));
+  const street = kinds.road.find(([x, y]) => bp.cls[Math.floor(y / cellG) * bp.w + Math.floor(x / cellG)] === C.street);
+  const tree = things.find((q) => q.id === 'oak' || q.id === 'orchard');
+  const door = spots.find((s) => s.what.startsWith('door'));
+  /* (each alone: only that tree, only that door, so no neighbour refuses it instead) */
+  const treeBox = tree && D.digObjectBoxes(b.digCtx).list.find((q) => q.id === tree.id && q.x0 === tree.x0 && q.y1 === tree.y1);
+  const objsG = { near: () => new Set(treeBox ? [treeBox] : []) };
+  const doorSpot = door && dspots.find((q) => q.kind === 'door' && q.x === door.x && q.y === door.y);
+  const g1 = !D.digInsideSafe(poke, centre, safeR) && D.digInsideSafe(fits, centre, safeR);
+  const g2 = !!street && !D.digGroundOk(sq(street[0], street[1]), b.digCtx);
+  const g3 = !!treeBox && !D.digClearOfObjects({ x0: tree.x1 + 10, y0: tree.y0 - 40, x1: tree.x1 + 10 + dig.cellW, y1: tree.y0 - 40 + dig.cellH }, objsG);
+  const g4 = !!doorSpot && !D.digClearOfSpots(sq(door.x, door.y + 100), [doorSpot], []) && D.digClearOfSpots(sq(door.x, door.y + 100), [], []);
+  ok(`${label}: G. each rule by itself: a plot whose corner pokes 8 px past the safe edge refused (one 8 px inside it not), one on a street, one 10 px from a tree's footprint, one 100 px from a door's foot`,
+    g1 && g2 && g3 && g4, { g1, g2, g3, g4 });
+  const town = plots.filter((r) => bp.reg[Math.floor(r.cy / cellG) * bp.w + Math.floor(r.cx / cellG)] === townR).length;
+  const commons = plots.filter((r) => bp.reg[Math.floor(r.cy / cellG) * bp.w + Math.floor(r.cx / cellG)] === comR).length;
+  ok(`${label}: allowed on open grass in the town (${town} plots) and in the commons (${commons})`, town >= 3 && commons >= 40 && town + commons === plots.length, { town, commons });
+}
+
 /* ── v2.3.2978: the Wheel's monsters, at the inner end of each spoke ──
    Owner, 2026-10-02: "can you place the monsters where they belong in their
    zones (on the ends closest to the central map)?"  The worker cannot build
@@ -1881,6 +2052,9 @@ console.log('monsters on the Wheel (v2.3.2978)');
   const b = bakeWheelSpawns();
   const onDisk = fs.readFileSync(new URL('../../server/src/wheelspawns1.js', import.meta.url), 'utf8');
   ok('the worker\'s copy of where they stand is the plan\'s (if not: node tools/world/bake-wheel-spawns.mjs)', onDisk === wheelSpawnsSource(b, PLAN));
+  /* v2.3.7001: the short Wheel's dig mask, audited (above, digAudit) */
+  await digAudit('the short Wheel', b, PLAN);
+  digShortBaked = b.dig;
   const HOMES = ['frost', 'ember', 'sky', 'hollows', 'thunder', 'tidal', 'mist', 'verdant'];
   const cellG = bp.scale * PLAN.worldPxPerArtPx;
   const ri = Object.create(null);
@@ -4446,6 +4620,13 @@ console.log('the Wheel five times longer (v2.3.3315)');
   const b5 = bakeWheelSpawnsFor(PLAN5, WHEEL_LONG);
   const live5 = fs.readFileSync(new URL('../../server/src/wheelspawns.js', import.meta.url), 'utf8');
   ok('the worker\'s live table is the long Wheel\'s plan\'s (if not: node tools/world/bake-wheel-spawns.mjs)', live5 === wheelSpawnsSource(b5, PLAN5) && live.WHEEL_LONG === 5 && short.WHEEL_LONG === 1);
+  /* v2.3.7001: the live Wheel's dig mask, audited; and the page's copy of both is the bake's */
+  await digAudit('the live Wheel', b5, PLAN5);
+  {
+    const { wheelDigSource, OUT_DIG } = await import('./bake-wheel-spawns.mjs');
+    ok('the page\'s copy of both Wheels\' dig masks (src/data/wheelDig.js) is the bake\'s (if not: node tools/world/bake-wheel-spawns.mjs)',
+      !!digShortBaked && fs.readFileSync(OUT_DIG, 'utf8') === wheelDigSource({ [WHEEL_LONG]: b5.dig, 1: digShortBaked }));
+  }
   const HOMES = Object.keys(live.WHEEL_SPAWNS);
   ok('every stretch of every land has places for five times its six, spread out (the worker stands 30 a stretch)',
     HOMES.length === 8 && HOMES.every((h) => live.WHEEL_SPAWNS[h].points.length >= 30 && (live.WHEEL_SPAWNS[h].deeper || []).length === 7

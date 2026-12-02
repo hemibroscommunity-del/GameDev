@@ -2868,5 +2868,36 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('names: the worker\'s refusal words are the name box\'s', JSON.stringify(SC.CHAR_NAME_WORDS) === JSON.stringify(PC.CHAR_NAME_WORDS), { worker: SC.CHAR_NAME_WORDS, page: PC.CHAR_NAME_WORDS });
 }
 
+/* ═══ v2.3.7001: THE DIG MASK (card FRM PR 1; docs/specs/farm-anywhere.md §1):
+   where a plot may be dug in the town and the commons is baked twice, the
+   worker's WHEEL_DIG in each Wheel's table (server/src/wheelspawns.js the
+   live one, wheelspawns1.js the short one) and the page's copy of both
+   (src/data/wheelDig.js, keyed by the Wheel's length), all by
+   tools/world/bake-wheel-spawns.mjs.  A hand edit of one copy, or a bake
+   written for one side only, offers a dig square the worker refuses (or
+   hides one it takes).  Every field, every bit, both Wheels.
+   Break: one character of wheelDig.js's live `bits` changed -> FAIL. */
+{
+  const L5 = await import('../src/wheelspawns.js');
+  const L1 = await import('../src/wheelspawns1.js');
+  const { WHEEL_DIG: PAGE_DIG } = await import('../../src/data/wheelDig.js');
+  for (const T of [L5, L1]) {
+    const w = T.WHEEL_DIG, p = PAGE_DIG && PAGE_DIG[T.WHEEL_LONG];
+    const same = !!(w && p) && ['cellW', 'cellH', 'cols', 'rows', 'count', 'bits'].every((k) => w[k] === p[k])
+      && Array.isArray(w.origin) && Array.isArray(p.origin) && w.origin.length === 2 && w.origin[0] === p.origin[0] && w.origin[1] === p.origin[1];
+    check(`dig mask: the page's copy of the ${T.WHEEL_LONG}x Wheel's is the worker's, field for field and bit for bit`, same,
+      { worker: w && { ...w, bits: w.bits.length }, page: p && { ...p, bits: p.bits.length } });
+    /* ...and its bits say what its count says (a copy with the right count
+       and the wrong bits is still a wrong copy) */
+    const bytes = w ? Buffer.from(w.bits, 'base64') : Buffer.alloc(0);
+    let ones = 0;
+    for (const b of bytes) for (let k = 0; k < 8; k++) ones += (b >> k) & 1;
+    check(`dig mask: the ${T.WHEEL_LONG}x Wheel's bits are one a cell, and as many set as its count (${w && w.count})`,
+      !!w && bytes.length === Math.ceil((w.cols * w.rows) / 8) && ones === w.count && w.count > 0, { bytes: bytes.length, ones, count: w && w.count });
+  }
+  check('dig mask: the page holds exactly the two Wheels the worker plays', !!PAGE_DIG && JSON.stringify(Object.keys(PAGE_DIG).sort()) === JSON.stringify([String(L1.WHEEL_LONG), String(L5.WHEEL_LONG)].sort()),
+    PAGE_DIG && Object.keys(PAGE_DIG));
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

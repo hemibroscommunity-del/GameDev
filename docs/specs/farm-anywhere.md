@@ -110,36 +110,60 @@ short one).
   Wheel coordinate: a cell's centre is `WHEEL_CENTRE + origin + (i + 0.5,
   j + 0.5) x cell`, and a cell's number is `c = j x cols + i`.
 - **The mask.** One bit a cell: 1 where a plot may be dug. A cell is 1 only
-  if ALL of these hold (the bake's own rules, each a named function with a
-  test):
+  if ALL of these hold (the bake's own rules, `DIG_RULES` and one named
+  function each, `digInsideSafe`, `digGroundOk`, `digClearOfObjects`,
+  `digClearOfSpots`; v2.3.7001, as built):
   1. its whole rectangle lies inside `WHEEL_SAFE_R - 64` of the centre (a
      plot never straddles the edge of the safe ground);
-  2. every ground cell under it is a swatch on the bake's ALLOW list: the
-     commons' grass (`commons-*`) and the town's yards (`town-yard-*`);
-     never `street`, `road`, `plaza`, `gravel`, a footpath, a bridge, sand or
-     water, and every walk cell under it walkable (`walkBits`);
-  3. no placed object (building, tree, rock, fence, prop: `placeObjects`,
-     by `footprintOf`, or its foot point where it has none) within its
-     rectangle grown by 24 px;
+  2. every ground cell under it is in the town or the commons (never a
+     spoke's land, whose first stage bleeds over the safe circle), on a
+     swatch of the bake's ALLOW list: the commons' grass (`commons`, in the
+     town too between its blocks) and the town's yards (`town-yard`); of the
+     plan's open ground (`ground`), or a building plot's ground in the TOWN
+     (`lot`: the town's yards are its plots' ground round the buildings; a
+     camp's or a place's plot in the commons never is); never `street`,
+     `road`, `plaza`, `gravel`, a footpath, a bridge, a landmark, sand or
+     water; and every walk cell under it walkable (`walkBits`, and no
+     islet's or rise's keep-out);
+  3. no placed object within its rectangle grown by 24 px: a building's
+     WHOLE picture (so no plot sits behind its roof, hidden), anything else
+     by `footprintOf` (trees, rocks, fences, props: `placeObjects`, sized
+     from the catalog as the placer sizes them), or its foot point where it
+     has none (flowers);
   4. none of these within 192 px of its centre: a door's foot
-     (`doorSpots`), the Mayor's spot (`mayorSpot`), a keeper's stand, a
-     commons node (`WHEEL_NODES.commons`), a dungeon mouth or its way back
-     (`WHEEL_DOORS`), the arrival point (where a login and a death put you),
-     the plan's named places on the commons (the race course's line, Bro
-     Pond's fishing spots, the event places of `eventplace.js`). The bake
-     keeps one KEEP_CLEAR list of these, and a census in
-     `test-world-core.mjs` fails a named place of the hub that is neither an
-     object nor on the list.
+     (`doorSpots`: every building placed), Mayor Bro's spot (`mayorSpot`),
+     every townsperson's spot (`WHEEL_TOWNSFOLK`), every resource spot
+     (`WHEEL_NODES`), a dungeon mouth and its way back (`WHEEL_DOORS`), the
+     arrival point (`lastplace.js` `_wheelArrival`: where a login and a death
+     put you), the race's flags (`race.js` `RACE.FLAGS`); and within 64 px,
+     each stop of a townsperson's walk (`townsfolkWalk.js`, a body's room).
+     And the plan's named places of the hub, each its circle (or a rise's
+     box) grown by 192 px: the bake's `DIG_KEEP_CLEAR` list (Bro Pond, the
+     Mill Bridge, the Rail Depot, the Old Mill, the Arena, Prospector's
+     Circle, and on the live Wheel the Snake Bridge and the Town Bluff). A census in
+     `test-world-core.mjs` ("the dig mask") fails a named place of the hub
+     (a pond, bridge, place, landmark or rise of the plan) that is not on the
+     list. (`eventplace.js` places events, not ground: it names no place.)
 - **What is written**, for each Wheel: `WHEEL_DIG = { cellW, cellH, cols,
-  rows, origin: [dx, dy], count, bits }` (`bits` base64, one bit a cell,
-  row by row) into `wheelspawns.js` / `wheelspawns1.js`, and the same into a
-  client copy `src/data/wheelDig.js` (both Wheels, keyed by `WHEEL_LONG`).
-  About 2,000 cells, about 250 bytes a Wheel: no per-tile table, nothing
-  that costs memory. `mirror-audit` holds the two copies equal;
-  `test-world-core.mjs --check` (the `wheel-bakes` check) fails a stale bake.
-- **A picture for the owner**: the bake also writes
-  `docs/shots/farm-anywhere-dig-mask.png`, the hub's overview with the
-  diggable cells in green (written only by `--shot`, never by the check).
+  rows, origin: [dx, dy], count, bits }` (`bits` base64, one bit a cell, row
+  by row: cell c's bit is byte `c >> 3` at `1 << (c & 7)`) into
+  `wheelspawns.js` / `wheelspawns1.js`, and the same into a client copy
+  `src/data/wheelDig.js` (both Wheels, keyed by `WHEEL_LONG`). 46 x 53 =
+  2,438 cells, 305 bytes of bits a Wheel (408 as base64): no per-tile
+  table, nothing that costs memory. As built (v2.3.7001): **92 cells on the
+  live Wheel, 99 on the short one** (the commons' scatter of bushes, stones,
+  flowers and stumps holds most of its grass). `mirror-audit` holds the two
+  copies equal; `test-world-core.mjs` ("the dig mask") audits each Wheel's
+  bits against the rules worked out again with its own lists, and its
+  `--check` (and the bake's) fails a stale bake; the fast guard
+  `wheel-bakes` fingerprints the mask's inputs (the townsfolk, their walks,
+  the race's flags, the arrival) and each table's `WHEEL_DIG` text.
+- **A picture for the owner**: `node tools/world/bake-wheel-spawns.mjs
+  --shot` also writes `docs/shots/farm-anywhere-dig-mask.png`, the live
+  Wheel's hub from the plan's ground colours, every placed thing dark, the
+  diggable cells green, the doors red and the other spots kept clear orange,
+  the safe ground's edge white (written only by `--shot`, never by the
+  check).
 - **A later re-bake** that turns a cell off (a new building where a plot
   is) STRANDS the plot, never deletes it: a stranded plot is drawn and
   worked as any other until it is filled in; once grass it cannot be dug
