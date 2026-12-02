@@ -678,3 +678,14 @@ each listens to that picture's `resize`, so one `destroy()` at a time rebuilt th
 page's list of thousands of listeners once a frame (TRAPS §341): 15.3 MB of
 garbage in a 26 s fight, inside the frame that swept. Now each picture's list is
 rebuilt once.
+
+## Lit (v2.3.6962, card LIT part 3)
+
+While the lit program draws (`litShape.js`; on by default, `?lit=0` off, a
+software chip flat), every sheet carries a SHAPE in rows of its own texture
+between its table and its header (`lookUnpack.js lookSheetRows`'s `shaped`,
+header value 70, byte 0's 32), and the look program is built lit
+(`bt-look-batch-lit`, `bt-look-sheen-batch-lit`). A look of no colours is
+then drawn from the numbers too (`lookFrames`). The how, the MB and what is
+not lit: `docs/plan/census/LIT-3.md`.
+

@@ -87,7 +87,26 @@ export function setLitRenderer(name) {
   _on = _choice.on;
   _stats.by = _choice.by;
   _stats.renderer = name || null;
+  if (_knownGive) { _knownGive(_on); _knownGive = null; }   /* v2.3.6962 */
   return _on;
+}
+/* ═══ v2.3.6962: LIT OR FLAT, WAITED FOR (card LIT, PR 3) ═══
+   The characters' sheets are planned (lookPalette.js preloadLookSheets) as
+   the loading screen starts, often before the renderer is made: a sheet's
+   shape rows are part of its place in the atlas, so the plan waits for this
+   answer -- the renderer's own word (setLitRenderer), or litNotHere when
+   there is no palette renderer.  No clock of its own (TRAPS §279: slow is
+   not hung): the renderer is made behind the same loading screen, which
+   holds to its own cap.  `?lit=0` answers at once, false. */
+let _knownGive = null;
+const _known = new Promise((res) => { _knownGive = res; });
+/** No lit program here (no palette renderer: setPaletteRenderer's own
+ *  refusals): the plan's wait answered flat at once. */
+export function litNotHere() { if (_knownGive) { _knownGive(false); _knownGive = null; } }
+export function whenLitKnown() {
+  if (swValue('lit') === '0') return Promise.resolve(false);
+  if (!_knownGive) return Promise.resolve(_on);
+  return _known;
 }
 /** Are the lit programs the ones drawing? */
 export function litOn() { return _on; }
