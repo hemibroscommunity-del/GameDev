@@ -385,6 +385,8 @@ async function part2({ browser, wsPort, webPort, rec }) {
   await nearIs(C, far.c, (w) => w.near.step === 'dig', 'C sideways dig');
   await tapSel(C, '[data-farm-step="dig"]');
   const p3 = await plotIs(C, far.c, (p) => p && p.s === 'tilled', 'C dug sideways', 30000);
+  await H.foldBand(C).catch(() => {});   /* sideways the band covers the plot: folded, the ground is the canvas */
+  await C.page.waitForTimeout(600);
   const pos = await C.page.evaluate((c) => {
     const S = window._gameState.current, t = window.__btTownPlots().drawn.find((q) => q.c === c);
     if (!t) return null;
