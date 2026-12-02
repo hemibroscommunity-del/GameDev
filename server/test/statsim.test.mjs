@@ -51,7 +51,7 @@ import {
   guardHoldMs, walkPxPerSec, specialsOnABar, slimeSwingBlockCost /* v2.3.6987 */,
 } from '../../src/ui/mobile/sheet/statSim.js';
 import { rpgBlockSize } from '../../src/data/abilities.js';
-import { setBlockByHitEnabled } from '../../src/data/blockByHit.js';   /* v2.3.6987 */
+import { setBlockByHitEnabled, setStamBlockEnabled } from '../../src/data/blockByHit.js';   /* v2.3.6987; v2.3.6988 */
 import { getAmuletBonus } from '../../src/data/items.js';
 import { withPoints, previewStatPoint, pooled, poolShown } from '../../src/ui/mobile/sheet/statPreview.js';   /* v2.3.3050: + the window's pool rows */
 
@@ -409,6 +409,28 @@ for (const b of BUILDS) {
     check('`blockbyhit` on: the slime\'s blocked swing costs the scene\'s price, the worker\'s by the hit (and less than the flat 10 at level 8)',
       !!(on.evS && on.evS.payload.blocked) && 50 - on.chS.stamina === want && want < SLIME_SWING.BLOCK_COST && on.evS.payload.staminaDrain === want,
       { stamina: on.chS.stamina, want, payload: on.evS && on.evS.payload });
+    /* v2.3.6988 (card PTS, part 10): and with Stamina's points, the Points
+       window's price is still the worker's (caps.stamBlock): a level-1
+       character (the swing is an ordinary hit's share) with 20 points */
+    setStamBlockEnabled(true);
+    const swingWith = () => {
+      const chS = makeChar({ prog3: { sk: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } }, atk: {}, alloc: { stam: 20 }, pool: 0 } });
+      room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0, blockStartT: 0, stamina: 50, shield: { gearBase: 'wood', name: 'Pine Shield', tierMult: 1 } });
+      const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
+      room.monsters.meadow = [mS];
+      room.eventBuffer = [];
+      room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
+      const ev = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+      delete room.playerState[sidS];
+      room.monsters.meadow = [];
+      return { chS, ev };
+    };
+    const st = swingWith();
+    const want2 = slimeSwingBlockCost(Object.assign(makeChar(), { level: room._prog3CharLevel(st.chS), prog3: st.chS.prog3, shield: st.chS.shield }));
+    check('`stamblock` on: 20 Stamina points on the scene\'s guard cost what the worker charges',
+      !!(st.ev && st.ev.payload.blocked) && 50 - st.chS.stamina === want2 && st.ev.payload.staminaDrain === want2,
+      { stamina: st.chS.stamina, want2, payload: st.ev && st.ev.payload });
+    setStamBlockEnabled(false);
     setBlockByHitEnabled(false);
     room._liveFlags = { blockbyhit: false };
   }

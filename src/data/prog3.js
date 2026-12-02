@@ -610,10 +610,15 @@ export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POI
 var _blockByHit = false;
 export function setBlockByHitEnabled(on) { _blockByHit = !!on; }
 export function isBlockByHitOn() { return _blockByHit; }
+/* v2.3.6988 (card PTS, part 10): caps.stamBlock -- Stamina's points make a
+   blocked hit cheaper (server/src/blockhit.js stamBlockMult) */
+var _stamBlock = false;
+export function setStamBlockEnabled(on) { _stamBlock = !!on; }
+export function isStamBlockOn() { return _stamBlock; }
 /* the display-only caps of a state_sync in one call (wsClient.js):
-   caps.milestonesRetired, caps.luckSize, caps.manaRung, caps.blockByHit (v2.3.6987) */
-export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, blockByHit) {
-  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung); setBlockByHitEnabled(blockByHit);
+   caps.milestonesRetired, caps.luckSize, caps.manaRung, caps.blockByHit (v2.3.6987), caps.stamBlock (v2.3.6988) */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, blockByHit, stamBlock) {
+  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung); setBlockByHitEnabled(blockByHit); setStamBlockEnabled(stamBlock);
 }
 
 /* The special's mana cost, client-side.  ONE definition — playerActions

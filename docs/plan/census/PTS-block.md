@@ -85,3 +85,32 @@ place. Ways out (the orchestrator's, with the owner):
 - `statsim`: the Points window's guard against a slime is the worker's, off
   and on.
 - `mirror-audit`: BLOCK_HIT both sides.
+
+## Part 10 (v2.3.6988): Stamina's second job -- the owner's (a)
+
+The owner, about 21:24 UTC 2026-12-02: *"Go your picks including A"*. Branch
+`claude/pts-stamblock`, stacked on #2539. Each Stamina point makes a blocked
+hit cheaper: the drain x (1 - STAM_SAVE_MAX x q / (q + STAM_SAVE_K)), q the
+points x its partner (a shield; 4/5 without). With the shield's saving the
+two multiply, never below SAVE_MIN.
+
+| Number | Value | Why |
+|---|---|---|
+| STAM_SAVE_MAX | 0.40 | the most Stamina takes off; with SAVE_MIN a block never falls under a third of its price |
+| STAM_SAVE_K | 10 | half of the 40 % by 10 points: the first points buy most, as every cut's curve |
+| SAVE_MIN | 0.35 | the shield's and Stamina's savings together never below 35 % of the price |
+
+The sweep against points-sim (STAM_SAVE_MAX x K; wins = cases Stamina is the
+best next point): 0.4 x 20 FAIL (0); 0.4 x 10 PASS (6, lead 1.4 %); 0.4 x 5
+PASS (59, lead 2.9 %); 0.5 x 5 PASS (130); 0.6 x 5 PASS (218). Chosen 0.4 x
+10: Stamina wins somewhere real without taking over.
+
+| Stamina points | a blocked hit's price (an ordinary hit 10; a brute's slam 26) |
+|---|---|
+| 0 | 10 / 26 |
+| 5 | 9 / 23 |
+| 10 | 8 / 21 |
+| 20 | 7 / 19 |
+| 40 | 7 / 18 |
+
+Off: `stamblock: false` (part 9's price exactly; caps.stamBlock gone).

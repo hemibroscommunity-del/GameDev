@@ -486,6 +486,23 @@ other row moves by a few tenths. Tried: no exponent on the hit from 0.5 to
 so `points-sim` FAILS on Stamina alone with this PR. Put to the orchestrator
 (part 9's READY) with the ways out.
 
+**Stamina's second job (v2.3.6988, the PTS sessions' part 10).** The owner,
+about 21:24 UTC 2026-12-02, to those ways out: *"Go your picks including
+A"*: (a), **each Stamina point makes a blocked hit a little cheaper**, so
+Stamina is the shield fighter's stat twice over: a bigger bar, and less off
+it a blow. The drain x (1 - 0.40 x curve(points x its partner, 10)), the
+curve every cut reads (the first points buy most): 5 points 13 % off, 10
+points 20 %, 20 points 27 %, 40 points 32 %, never 40 %. Its partner is the
+shield (4/5 without, as for the bar). Together with the shield's own saving
+the two multiply, never below **35 % of the price** (a block is never nearly
+free; the floor of 2 still holds). Switch `stamblock` (off: part 9's price
+exactly), cap `stamBlock` (its own line): the Points window then says
+"+3 max stamina, and blocked hits a little cheaper" and prices "Guard holds
+vs. a slime" with the saving. `points-sim` reads it (`blockhit.js`
+`stamBlockMult`) and PASSES: Stamina is the best next point in 6 cases (a
+level-40 bow's guard against a burner, 5.0 % against 3.6 %, a 1.4 % lead),
+and no build is best everywhere.
+
 ## (h) Open choices for the owner (at most three; the recommendation first)
 
 1. **Max Mana's partner is an amulet, and an amulet needs gold nuggets (one

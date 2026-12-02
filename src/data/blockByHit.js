@@ -26,7 +26,7 @@
  * Pure: relative imports of src/data only, so node tests read it. */
 import { MONSTER_DMG_CURVE, monsterStat, BLACKSMITH_TIERS, WOODWORKING_TIERS } from './gameSystems.js';
 import { monsterHitK } from './oneFormula.js';
-import { setBlockByHitEnabled, isBlockByHitOn } from './prog3.js';
+import { setBlockByHitEnabled, isBlockByHitOn, setStamBlockEnabled, isStamBlockOn, prog3Pts } from './prog3.js';
 
 const own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 
@@ -37,11 +37,17 @@ export const BLOCK_HIT = Object.freeze({
   MAX_BAR_SHARE: 0.5,
   SHIELD_EXP: 0.5,
   SHIELD_MIN: 0.5,
+  /* v2.3.6988 (card PTS, part 10): Stamina's second job -- each point makes a
+     blocked hit cheaper, on the cuts' curve, together with the shield's never
+     below SAVE_MIN (behind caps.stamBlock) */
+  STAM_SAVE_MAX: 0.4,
+  STAM_SAVE_K: 10,
+  SAVE_MIN: 0.35,
 });
 
 /* caps.blockByHit: the worker prices a block by the hit (the flag lives in
    prog3.js, set with the other display caps at state_sync) */
-export { setBlockByHitEnabled, isBlockByHitOn };
+export { setBlockByHitEnabled, isBlockByHitOn, setStamBlockEnabled, isStamBlockOn };
 
 /** An ordinary hit of `level` (a dmgMult-1.0 monster of that level). */
 export function blockRefHit(level, hitK) {
@@ -66,6 +72,27 @@ export function shieldTierMult(shield) {
 export function shieldBlockMult(shield) {
   const t = Math.max(1, shieldTierMult(shield));
   return Math.max(BLOCK_HIT.SHIELD_MIN, 1 / Math.pow(t, BLOCK_HIT.SHIELD_EXP));
+}
+
+/** v2.3.6988: what `pts` Stamina points (x `share`, its partner) do to a
+ *  blocked hit's drain (1: nothing). */
+export function stamBlockMult(pts, share) {
+  const q = Math.max(0, Number(pts) || 0) * (Number(share) > 0 ? Number(share) : 1);
+  const curve = q > 0 ? q / (q + BLOCK_HIT.STAM_SAVE_K) : 0;
+  return 1 - BLOCK_HIT.STAM_SAVE_MAX * curve;
+}
+
+/** v2.3.6988: the shield's and Stamina's savings together, never below SAVE_MIN. */
+export function blockSaveMult(shieldMult, stamMult) {
+  return Math.max(BLOCK_HIT.SAVE_MIN, (Number(shieldMult) || 1) * (Number(stamMult) || 1));
+}
+
+/** v2.3.6988: what character `R`'s Stamina points save on a blocked hit, in
+ *  percent (0 against a worker without caps.stamBlock).  Its partner (a
+ *  shield, 4/5 without) as the worker reads it: a shield the page knows. */
+export function stamSavingPct(R) {
+  if (!isStamBlockOn()) return 0;
+  return Math.round((1 - stamBlockMult(prog3Pts(R, 'stam'), R && R.shield ? 1 : 0.8)) * 100);
 }
 
 /** One blocked hit's cost: { hit, refHit, shieldMult, bulwark, maxStamina }. */
@@ -96,10 +123,13 @@ export function shieldSavingPct(shield) {
  *  blow of `hit`, priced as the worker prices it (prog3 characters: Bulwark
  *  x1).  `level` the character level. */
 export function blockCostOn(R, hit, level) {
+  const sm = shieldBlockMult(R && R.shield);
   return blockCostByHit({
     hit,
     refHit: blockRefHit(level),
-    shieldMult: shieldBlockMult(R && R.shield),
+    /* v2.3.6988: and the Stamina points, behind caps.stamBlock (the Points
+       window's "Guard holds vs. a slime" moves with a Stamina point) */
+    shieldMult: isStamBlockOn() ? blockSaveMult(sm, stamBlockMult(prog3Pts(R, 'stam'), R && R.shield ? 1 : 0.8)) : sm,
     bulwark: 1,
     maxStamina: R && R.maxStamina,
   });

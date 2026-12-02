@@ -121,6 +121,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `smoulder` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | A weapon hit that leaves no burn carries nothing again, as before card PTS PR 5: no smoulder from Elemental's points on a monster or a player. |
 | `soakhit` | worker | switch | v2.3.3518 | 2026-10-20 | false | logic |  | no | A soaked monster hits as hard as a dry one, and the cap is off. |
 | `?stafffeel` | page | switch | v2.3.4803 | 2026-11-11 | =0 (remembered; =1 forgets) | logic |  | no | The staff's old cast, not its gather, on this device. |
+| `stamblock` | worker | switch | v2.3.6988 | 2026-12-02 | false | logic |  | no | Stamina points no longer make a blocked hit cheaper: a block costs part 9's price exactly (by the hit, the shield's saving alone), and caps.stamBlock is off at the next join. |
 | `stamregen` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | Stamina refills a flat 7 a tick again, as before card PTS PR 5, whatever the bar's size. |
 | `?swingbonus` | page | switch | v2.3.4520 | 2026-11-10 | =0 (remembered; =1 forgets) | logic |  | no | The free swing without its perfect-strike bonus on this device. |
 | `swordconvert` | worker | switch | v2.3.3895 | 2026-10-30 | false | logic |  | no | Stops the sword conversion's boundary heals and the Forge's mapping. |
