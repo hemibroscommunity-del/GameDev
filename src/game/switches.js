@@ -75,6 +75,7 @@ const FORMS = {
   'bigtown': '',
   'bindfix': '0',
   'bladesoft': '*',
+  'blockflash': '0',
   'boardroll': '0|off|false',
   'bodyhere': '0',
   'bodyretry': '0',
