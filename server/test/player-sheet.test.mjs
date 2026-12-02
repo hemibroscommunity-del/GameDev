@@ -58,7 +58,16 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   const c = sheetOf(R, controlBuild());
   check('1a. the control reads its own', c && c.melee.elo === 3000 && c.bow.elo === 3000 && c.magic.elo === 3000
     && c.melee.def === 1800 && c.bow.def === 1800 && c.magic.def === 1800 && c.power === 3000 && c.v === POWER.V, c);
-  check('1b. the control\'s ATK, x10 its damage landed a second', c && c.melee.atk === 482 && c.bow.atk === 343 && c.magic.atk === 399 && SHEET_SCALE.ATK === 10, c);
+  /* v2.3.6984 (card PTS PR 5): Luck's crit size to x3.0 (ptsnumbers.js
+     `lucksize`) lowered the control's crits: 482 / 343 / 399 before (and
+     again with the switch thrown, 1b2) */
+  check('1b. the control\'s ATK, x10 its damage landed a second', c && c.melee.atk === 435 && c.bow.atk === 305 && c.magic.atk === 363 && SHEET_SCALE.ATK === 10, c);
+  {
+    const R2 = makeRoom();
+    R2._liveFlags = { ...(R2._liveFlags || {}), lucksize: false };
+    const c2 = sheetOf(R2, controlBuild());
+    check('1b2. ...and `lucksize: false` reads today\'s 482 / 343 / 399', c2 && c2.melee.atk === 482 && c2.bow.atk === 343 && c2.magic.atk === 399, c2);
+  }
   seed(11);
   let same = 0, agree = 0, n = 0;
   const bad = [];

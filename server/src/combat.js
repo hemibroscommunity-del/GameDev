@@ -148,7 +148,7 @@ export const BOW_VOLLEY_WORTH = 2;
 import { traceHitShadow } from './playtrace.js';   /* v2.3.6482: a test-mode hit judged in shadow (card WHO PR 3; the orchestrator's yes) */
 import {
   ELEMENT_STATUS, applyElementStatus, resolveElementCollision, fractureDmgMult,
-  elemAttackStat, // v2.3.2199: prog3 `elem` stat resolver for the DoT power snapshot
+  applySmoulder, // v2.3.6984: the smoulder (the `elem` resolver is read through the room's _elemPower, ptsnumbers.js)
   elementUpMult, soakHitMult, SHOCK_SPARK, // v2.3.3518: every gem pulls its weight
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
@@ -307,8 +307,16 @@ export const combatMethods = {
     if (!m || !attackerPs || !(m.hp > 0)) return false;
     if (typeof element !== 'string') return false;
     if (!Object.prototype.hasOwnProperty.call(ELEMENT_STATUS, element)) return false;
-    return applyElementStatus(m, element, sourceId, elemAttackStat(attackerPs, 'power', cat || 'sword', m.level, this._statPartner(attackerPs, 'elem', cat || 'sword')),  /* v2.3.2680: the edge */
+    return applyElementStatus(m, element, sourceId, this._elemPower(attackerPs, cat || 'sword', m.level),  /* v2.3.2680: the edge; v2.3.6984: + its scale (ptsnumbers.js) */
       now || Date.now(), this._attuneMult(attackerPs));
+  },
+  /* v2.3.6984: the lunge's smoulder (ptsnumbers.js): its hit leaves no burn
+     (no gem, or a gem whose status is not a burn), so Elemental's points
+     smoulder instead -- abilities.js calls this beside the status above */
+  _applyWeaponSmoulder(m, element, sourceId, attackerPs, now, cat) {
+    if (!m || !attackerPs || !(m.hp > 0)) return false;
+    const p = this._smoulderPower(attackerPs, element, cat || 'sword', m.level);
+    return p > 0 ? applySmoulder(m, sourceId, p, now || Date.now(), this._attuneMult(attackerPs)) : false;
   },
 
   // ═══ HP store + damage application (server-authoritative) ═══
@@ -1650,7 +1658,7 @@ export const combatMethods = {
          priced off the CATEGORY the server itself resolved (_effSlot), never
          the client's raw slot claim. */
       const _elCat = this._prog3CatFor(_effSlot === 'ranged' ? 'bow' : _effSlot);
-      applyElementStatus(m, _hitElement, session.id, elemAttackStat(attackerPs, 'power', _elCat, m.level, this._statPartner(attackerPs, 'elem', _elCat)), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem */
+      applyElementStatus(m, _hitElement, session.id, this._elemPower(attackerPs, _elCat, m.level), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem; v2.3.6984: + its scale */
         this._attuneMult(attackerPs));
       // Volatile mirrors _computeAttackDamage's slot resolution.
       const _eff = (slot === 'melee' || slot === 'ranged' || slot === 'staff')
@@ -1658,7 +1666,7 @@ export const combatMethods = {
       const _w = _eff === 'ranged' ? attackerPs.rangedWeapon
                : _eff === 'staff' ? attackerPs.staffWeapon
                : attackerPs.weapon;
-      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat, this._statPartner(attackerPs, 'elem', _elCat)); /* v2.3.2512; v2.3.3513: the worker's gem */
+      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat, this._statPartner(attackerPs, 'elem', _elCat), this._elemScale(attackerPs, _elCat, m.level)); /* v2.3.2512; v2.3.3513: the worker's gem; v2.3.6984: + the scale */
       if (col) {
         const colDmg = Math.min(col.dmg, Math.max(0, m.hp - this._monsterHpFloor(m)));   /* v2.3.3558 */
         m.hp -= colDmg;
@@ -1680,6 +1688,15 @@ export const combatMethods = {
            calls too (pvpextras.js): the mana is the attacker's either way. */
         if (attackerPs) this._collisionResonance(session.id, attackerPs, col, _now);
       }
+    }
+    /* v2.3.6984: THE SMOULDER (ptsnumbers.js, elemental.js applySmoulder): a
+       hit that left no burn -- no gem, or a gem whose status is not a burn --
+       still burns from Elemental's points, with no element.  The same gates
+       as the gem's status above (a living monster, not a light free swing). */
+    if (m.hp > 0 && attackerPs && !_fsLight) {
+      const _smCat = this._prog3CatFor(_effSlot === 'ranged' ? 'bow' : _effSlot);
+      const _smP = this._smoulderPower(attackerPs, _hitElement, _smCat, m.level);
+      if (_smP > 0) applySmoulder(m, session.id, _smP, Date.now(), this._attuneMult(attackerPs));
     }
 
     // Sticky-aggro override -- being hit pulls the monster onto its
@@ -2691,6 +2708,7 @@ export const combatMethods = {
         const _ab = this._pvpAfterBlow(attackerId, attackerPs, targetId, targetPs, dmgResult, {
           slot: kind, cat: kind === 'ranged' ? 'bow' : kind === 'staff' ? 'staff' : 'sword',
           ...(_el ? { element: _el.element, volatile: !!_el.w.isVolatile } : null),
+          smoulder: true,   /* v2.3.6984: a weapon's blow: the smoulder where it leaves no burn (pvpextras.js) */
           /* v2.3.4520: a light free swing carries no status, collision or mana */
           ...(_fsK !== null && _fsK < FREE_SWING.FULL_SWING_SHARE ? { noStatus: true } : null),
         }, Date.now());

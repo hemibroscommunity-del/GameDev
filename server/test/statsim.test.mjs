@@ -39,6 +39,7 @@ import { applyElementStatus, tickElementStatuses, elemAttackStat } from '../src/
 import {
   setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled, setProg3SharedEnabled,
   setProg3RelEnabled, setMilestonesRetired,
+  setLuckSizeEnabled, setManaRungEnabled, prog3ManaPointWeight, /* v2.3.6984: the page's six-points caps */
 } from '../../src/data/prog3.js';
 import { setGearQEnabled, recalcDerived, STAFF_BIG_BOLT_BAND } from '../../src/data/gameSystems.js';
 import { setBlockScaleEnabled } from '../../src/data/abilities.js';
@@ -70,6 +71,7 @@ function check(name, cond, detail) {
    roll being checked is the one the live game predicts. */
 setProg3Enabled(true); setProg3XEnabled(true); setProg3ElemEnabled(true);
 setProg3SharedEnabled(true); setProg3RelEnabled(true); setMilestonesRetired(true);
+setLuckSizeEnabled(true); setManaRungEnabled(true);   /* v2.3.6984: caps.luckSize, caps.manaRung (ptsnumbers.js) */
 setGearQEnabled(true); setBlockScaleEnabled(true);
 /* v2.3.3260: the worker below runs the one formula (oneformula.js), so the
    page's copy predicts with it, as wsClient sets it from caps.oneformula */
@@ -641,7 +643,9 @@ for (const b of BUILDS) {
   /* across a rung: Magic level + Max MP points 19 -> 20 is a sixth block */
   const lvl = R.prog3.sk.staff.level;
   const Rr = BUILDS[1].c();
-  Rr.prog3.alloc = Object.assign({}, Rr.prog3.alloc, { mana: 19 - lvl });
+  /* v2.3.6984: a Max MP point counts prog3ManaPointWeight() on the ladder
+     (two behind caps.manaRung, ptsnumbers.js): the last point under the rung */
+  Rr.prog3.alloc = Object.assign({}, Rr.prog3.alloc, { mana: Math.floor((19 - lvl) / prog3ManaPointWeight()) });
   recalcDerived(Rr);
   const sr = simulateStatScene(Rr, 'mana', null, 1, Rr.weapon, false, caps, 77);
   check(`mana: a point that crosses a rung of the block ladder casts once more (${casts(sr.passes[0])} -> ${casts(sr.passes[1])})`,

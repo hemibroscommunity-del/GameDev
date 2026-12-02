@@ -92,7 +92,7 @@
 
 import {
   ELEMENT_STATUS, applyElementStatus, resolveElementCollision, tickElementStatuses,
-  fractureDmgMult, elemAttackStat, thornRecoil,
+  fractureDmgMult, thornRecoil, applySmoulder, SMOULDER /* v2.3.6984 */,
 } from './elemental.js';
 import { GUST, STUCK, DAZE, SHOCK } from './monsterstatus.js';
 import { BLOCK_COSTS_STAMINA, BLOCK_STAMINA_COST } from './data.js';
@@ -365,7 +365,7 @@ export const pvpExtrasMethods = {
     if (typeof element !== 'string' || !own(ELEMENT_STATUS, element)) return null;
     const h = this._pvpStatusHolder(targetId, targetPs, true);
     h.level = this._prog3OpponentLevel(targetPs);
-    const power = elemAttackStat(attackerPs, 'power', cat, h.level, this._statPartner(attackerPs, 'elem', cat));   /* v2.3.6983: the partner */
+    const power = this._elemPower(attackerPs, cat, h.level);   /* v2.3.6983: the partner; v2.3.6984: + its scale (ptsnumbers.js) */
     if (!applyElementStatus(h, element, attackerId, power, now, this._attuneMult(attackerPs))) return null;
     const sid = ELEMENT_STATUS[element];
     const st = h.statuses[sid];
@@ -412,7 +412,7 @@ export const pvpExtrasMethods = {
     const h = targetPs._wst;
     if (!h) return null;
     h.level = this._prog3OpponentLevel(targetPs);
-    const col = resolveElementCollision(h, element, attackerPs, !!isVolatile, now, cat, this._statPartner(attackerPs, 'elem', cat));
+    const col = resolveElementCollision(h, element, attackerPs, !!isVolatile, now, cat, this._statPartner(attackerPs, 'elem', cat), this._elemScale(attackerPs, cat, h.level));   /* v2.3.6984: + the scale */
     if (col && this._collisionResonance) this._collisionResonance(attackerId, attackerPs, col, now);
     return col;
   },
@@ -475,6 +475,19 @@ export const pvpExtrasMethods = {
       const st = this._pvpApplyWeaponStatus(attackerId, attackerPs, targetId, targetPs, o.element, o.cat || 'sword', now);
       if (st) Object.assign(wire, st);
       if (!o.noCollision) col = this._pvpCollision(attackerId, attackerPs, targetId, targetPs, o.element, o.cat || 'sword', o.volatile, now);
+    }
+    /* v2.3.6984: THE SMOULDER (ptsnumbers.js): a weapon's blow (the claim
+       path says `smoulder`) that left no burn burns from Elemental's points,
+       with no element, ticked by _tickPvpStatuses like a burn.  Nothing on
+       the blow's wire: its ticks are the strikes the player sees. */
+    if (o.smoulder && !o.noStatus) {
+      const lvl = this._prog3OpponentLevel(targetPs);
+      const p = this._smoulderPower(attackerPs, o.element, o.cat || 'sword', lvl);
+      if (p > 0) {
+        const h = this._pvpStatusHolder(targetId, targetPs, true);
+        h.level = lvl;
+        applySmoulder(h, attackerId, p, now, this._attuneMult(attackerPs));
+      }
     }
     if (o.hold) {
       const held = this._pvpHold(targetPs, o.hold, now, 0);
@@ -658,8 +671,10 @@ export const pvpExtrasMethods = {
           const elem = st && st.element;
           const w = this._petWard && elem ? this._petWard(pid, ps, elem) : 0;
           const raw = Math.max(1, Math.round(ev.dmg * (w > 0 ? 1 - w : 1)));
+          /* v2.3.6984: a smoulder's tick goes out as a burn's (it is one, with
+             no element): the page draws a burn tick, never a blow (game/elemHits.js tickKind) */
           this._strikePlayer(ev.sourceId, src, pid, ps, raw,
-            { ability: ev.statusId, elemental: true, noBlock: true, dot: true, ...(elem ? { elem } : null) });
+            { ability: ev.statusId === SMOULDER.ID ? 'burn' : ev.statusId, elemental: true, noBlock: true, dot: true, ...(elem ? { elem } : null) });
         }
       }
       if (ps._wst && Object.keys(ps._wst.statuses).length === 0) this._pvpClearStatuses(pid, ps);

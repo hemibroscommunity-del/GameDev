@@ -43,7 +43,11 @@
  * (the check that fails when the worker's arithmetic changes).
  *
  * THE DESIGN'S NUMBERS are in PTS below, one place; a build PR copies them
- * into server/src/prog3.js and this file then reads them from there. */
+ * into server/src/prog3.js and this file then reads them from there.
+ * v2.3.6984 (card PTS PR 5): all of them are the worker's now (prog3.js,
+ * abilities.js, partners.js, ptsnumbers.js); part 0 also holds the burn's
+ * power, the smoulder's, the mana ladder, stamina's refill and the bow's
+ * reach to the worker's own readers. */
 
 process.removeAllListeners('warning');   // server/package.json has no "type"; the reparse warning is noise here
 const ROOT = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
@@ -56,6 +60,10 @@ const WD = await import(ROOT + '/server/src/wheeldungeon.js');
 /* v2.3.6983 (card PTS PR 4): the partners are the worker's now (partners.js):
    the share and Special's blocks are read from there, and left PTS below */
 const PN = await import(ROOT + '/server/src/partners.js');
+/* v2.3.6984 (card PTS PR 5): ...and the five numbers are the worker's too
+   (ptsnumbers.js PTS_NUMBERS, each with its switch): read from there below */
+const PX = await import(ROOT + '/server/src/ptsnumbers.js');
+const PXN = PX.PTS_NUMBERS;
 const { PROG3, prog3Curve, prog3Edge } = P3;
 const ARGS = new Set(process.argv.slice(2));
 const JSON_OUT = ARGS.has('--json');
@@ -65,26 +73,25 @@ const log = JSON_OUT ? () => {} : (...a) => console.log(...a);
 /* ═══ THE DESIGN (card PTS) ═══ */
 /* PTS_TRY='{"LUCK_DMG_MAX":1.5}' tries a variant without editing this file */
 const TRY = process.env.PTS_TRY ? JSON.parse(process.env.PTS_TRY) : {};
+/* v2.3.6984 (card PTS PR 5): every number of the design is the worker's now
+   (prog3.js, abilities.js, ptsnumbers.js); this block only names them for
+   the model, and PTS_TRY still tries a variant without an edit */
+const LADDER_STEP = AB.BLOCKS.rungs[0];   // the mana and stamina ladders: a block every 20 invested
 export const PTS = Object.freeze({ ...{
-  PER_LEVEL: 6,          // points when your LEVEL rises, one pool: the 7 character stats or the weapon that raised it
-  OFF_WEAPON: 3,         // a weapon below your best: 3 a level, its own six stats only (today's lane points)
-  ELEM_HIT_DIV: 80,      // Elemental's P counts as P x (the weapon's base hit / 40): it grows with you
-  SMOULDER: true,        // no gem: Elemental's points still burn (a burn with no element, no gem's own 5)
-  // the block ladder: Magic levels still give a block every 20; Max Mana POINTS every 10 (today 20)
-  MANA_RUNG: 10,         // Max Mana points count double on the mana ladder
-  STAM_RUNG: 20,         // stamina unchanged
-  LUCK_DMG_MAX: 1.5,     // Luck's crit size heads for x3.0 (today x3.5); its chance half unchanged
-  STAM_REGEN: 0.07,      // stamina comes back at 7 % of the bar a tick (today a flat 7: the same for a new character)
-  /* the owner, about 06:33 UTC 12-02 ("thinking of", not a go): "limiting the
-     range of the bow and staff default range by quite a lot ... considering
-     players can add points to range".  Today both reach 675 px (hitproof.js
-     ARROW_PX, gameSystems.js BOW_RANGE_PX / STAFF_RANGE_PX), the Range stat
-     +55 % at most.  The design: 300 px, and for the bow's and the staff's
-     lanes Range heads for +150 % (the sword's stays +55 %), so points buy it
-     back and a build that pays for it passes today's. */
-  RANGED_BASE: 300,      // game px; today 675
-  RANGED_RANGE_MAX: 1.5, // Range's top for the bow and staff lanes; today 0.55 (the sword keeps 0.55)
-  ELEM_WITH_POWER: 1,    // 1: Elemental's burn counts the hit after Power (Power grows everything you deal)
+  PER_LEVEL: PROG3.FREE_POINTS_PER_LEVEL,  // points when your LEVEL rises, one pool (prog3.js, card PTS PR 2)
+  OFF_WEAPON: PROG3.POINTS_PER_LEVEL,      // a weapon below your best: its own six stats only
+  ELEM_HIT_DIV: PXN.ELEM_HIT_DIV,          // Elemental's P counts as P x (the hit after Power / this)
+  SMOULDER: true,                          // no gem: Elemental's points still burn (ptsnumbers.js `smoulder`, on)
+  MANA_RUNG: LADDER_STEP / PXN.MANA_POINT_WEIGHT,   // Max Mana points: a block every 10 (Magic levels every 20)
+  STAM_RUNG: LADDER_STEP,                  // stamina unchanged
+  LUCK_DMG_MAX: PXN.LUCK_DMG_MAX,          // Luck's crit size heads for x3.0 (today x3.5)
+  STAM_REGEN: PXN.STAM_REGEN_SHARE,        // stamina comes back at 7 % of the bar a tick (today a flat 7)
+  /* the owner, about 06:33 UTC 12-02 ("thinking of", not a go; "Go
+     recommended" at 11:17): "limiting the range of the bow and staff default
+     range by quite a lot ... considering players can add points to range" */
+  RANGED_BASE: PXN.RANGED_PX,              // game px; today RANGED_PX_WAS
+  RANGED_RANGE_MAX: PXN.RANGED_RANGE_MAX,  // Range's top for the bow and staff lanes (the sword keeps PROG3.ATK.range.max)
+  ELEM_WITH_POWER: 1,                      // Elemental's burn counts the hit after Power (ptsnumbers.js _elemScale)
 }, ...TRY });
 /* built in the worker (partners.js): a stat without its partner buys PARTNER of
    what it buys with it; Special's partner is a bar of SPECIAL_BLOCKS blocks */
@@ -113,7 +120,7 @@ const PARTNERS = {
    so from the middle a shot reaches about 400 px to the side and 640 up or
    down: 500 px is the model's "as far as you can aim on screen" */
 const VIEW_REACH = 500;
-const TODAY_RANGED = 675;
+const TODAY_RANGED = PXN.RANGED_PX_WAS;   /* v2.3.6984: the worker's */
 /* 'design': the short default; 'today': 675 px and Range's +55 % (for the side-by-side) */
 let RANGED_MODE = 'design';
 const LANE = ['dmg', 'luck', 'special', 'elem', 'aspd', 'range'];
@@ -158,7 +165,7 @@ function armourMult(kit, L) {
 function character(w, L, pts, kit, mode) {
   const today = mode === 'today';
   const magicLvl = w === 'staff' ? L : 1;
-  const manaRung = today ? 20 : PTS.MANA_RUNG;   // Max Mana points; Magic levels stay at 20
+  const manaRung = today ? LADDER_STEP : PTS.MANA_RUNG;   // Max Mana points; Magic levels stay at LADDER_STEP
   const manaPts0 = pts.mana || 0;
   // the partner factor for a stat (today: always 1)
   const b = { manaBlocks: 0 };
@@ -203,7 +210,7 @@ function character(w, L, pts, kit, mode) {
     move: 1 + f.move * PROG3.BODY.move.max * curve('move'),
     maxHp: maxHpAt(L, f.hp * (pts.hp || 0)),
     stamMax: 100 + 3 * f.stam * (pts.stam || 0),
-    stamBlocks: Math.min(10, 5 + f.stam * (pts.stam || 0) / (today ? 20 : PTS.STAM_RUNG)),
+    stamBlocks: Math.min(10, 5 + f.stam * (pts.stam || 0) / (today ? LADDER_STEP : PTS.STAM_RUNG)),
     manaBlocks: b.manaBlocks,
     def: (edge) => cutAt('def', edge),
     dodge: (edge) => cutAt('dodge', edge),
@@ -256,7 +263,7 @@ const SPECIAL_X = { sword: OF.specialMultFor('greatsword', true), bow: 3.0 * 3 *
    runner-up by at least half a point (log scores) */
 const REAL = { gain: 0.01, lead: 0.005 };
 const AIM = 0.5;          // share of the blows an average player tries to block or roll
-const stamRegenPerS = (ch) => (ch.mode === 'today' ? 7 : PTS.STAM_REGEN * ch.stamMax) / 0.67;
+const stamRegenPerS = (ch) => (ch.mode === 'today' ? PXN.STAM_REGEN_WAS : PTS.STAM_REGEN * ch.stamMax) / 0.67;
 function fight(ch, foe, n, opt = {}) {
   const w = ch.w;
   const edge = prog3Edge(ch.L, foe.level);
@@ -539,12 +546,15 @@ async function calibrate() {
     const wpn = { type: WEAPON[c.w].type, tierMult: tierMult(c.w, rung), gearBase: (WEAPON[c.w].wood ? 'ww_' + WOOD_KEYS[rung] : TIER_KEYS[rung]), hardness: 1 };
     ps.weapon = c.w === 'sword' ? wpn : null; ps.rangedWeapon = c.w === 'bow' ? wpn : null; ps.staffWeapon = c.w === 'staff' ? wpn : null;
     ps.activeSlot = WEAPON[c.w].slot;
-    const kit = { weaponAtLevel: true, hardened: true, gem: null, chest: !!c.sink, legs: !!c.sink, shield: true };
+    /* v2.3.6984 (card PTS PR 5): the worker rolls the design's numbers now
+       (ptsnumbers.js: Luck's x3.0), so the model it is held to is the
+       design's, with the kit the worker is given (no shield: Dodge full) */
+    const kit = { weaponAtLevel: true, hardened: true, gem: null, chest: !!c.sink, legs: !!c.sink, shield: false };
     if (c.sink) {
       ps.armor = { tierMult: armourTM(rung), gearBase: TIER_KEYS[rung] }; ps.legsArmor = { tierMult: armourTM(rung), gearBase: TIER_KEYS[rung] };
     } else { ps.armor = null; ps.legsArmor = null; }
     room._prog3Recompute(ps);
-    const ch = character(c.w, c.L, c.pts, kit, 'today');
+    const ch = character(c.w, c.L, c.pts, kit, 'pts');
     const N = 20000;
     if (!c.sink) {
       let sum = 0;
@@ -561,6 +571,41 @@ async function calibrate() {
       rows.push({ what: `max HP L${c.L}`, worker: ps.maxHp, model: ch.maxHp });
     }
   }
+  /* v2.3.6984 (card PTS PR 5): the five numbers, the worker's own readers
+     against the model's: Elemental's power (the scale with a flame gem, the
+     smoulder at four fifths with none), the mana ladder, stamina's refill */
+  const reset = () => {
+    for (const k of PROG3.SKILLS) { ps.prog3.sk[k].level = 1; for (const s of Object.keys(PROG3.ATK)) ps.prog3.atk[k][s] = 0; }
+    for (const s of Object.keys(PROG3.BODY)) ps.prog3.alloc[s] = 0;
+    ps.armor = null; ps.legsArmor = null; ps.shield = null; ps.amulet = null;
+  };
+  for (const c of [{ w: 'staff', L: 25, gem: 'flame', pts: { dmg: 20, elem: 20 } }, { w: 'sword', L: 10, gem: null, pts: { dmg: 8, elem: 10 } }]) {
+    reset();
+    ps.prog3.sk[c.w].level = c.L;
+    for (const [s, v] of Object.entries(c.pts)) ps.prog3.atk[c.w][s] = v;
+    const rung = rungFor(c.L);
+    const wpn = { type: WEAPON[c.w].type, tierMult: tierMult(c.w, rung), gearBase: (WEAPON[c.w].wood ? 'ww_' + WOOD_KEYS[rung] : TIER_KEYS[rung]), hardness: 1, element1: c.gem || undefined };
+    ps.weapon = c.w === 'sword' ? wpn : null; ps.rangedWeapon = c.w === 'bow' ? wpn : null; ps.staffWeapon = c.w === 'staff' ? wpn : null;
+    room._prog3Recompute(ps);
+    const ch = character(c.w, c.L, c.pts, { weaponAtLevel: true, hardened: true, gem: c.gem, shield: false }, 'pts');
+    const worker = c.gem ? room._elemPower(ps, c.w, c.L) : room._smoulderPower(ps, null, c.w, c.L);
+    rows.push({ what: `${c.w} L${c.L} ${c.gem ? 'burn' : 'smoulder'}'s power`, worker, model: ch.elemP(1) * ch.f.elem * ch.hitBase * ch.power(1) / PTS.ELEM_HIT_DIV });
+  }
+  reset();
+  ps.prog3.sk.staff.level = 25; ps.prog3.alloc.mana = 30; ps.prog3.alloc.stam = 30;
+  room._prog3Recompute(ps);
+  {
+    const ch = character('staff', 25, { mana: 30, stam: 30 }, { shield: false }, 'pts');
+    rows.push({ what: 'staff L25 mana blocks', worker: ps.manaBlocks, model: Math.min(10, Math.floor(ch.manaBlocks + 1e-9)) });
+    rows.push({ what: 'stamina a regen tick', worker: room._staminaRegenBase(ps), model: PTS.STAM_REGEN * ch.stamMax });
+  }
+  /* the bow's reach with 20 Range points, no wind gem (four fifths) */
+  reset();
+  ps.prog3.sk.bow.level = 25; ps.prog3.atk.bow.range = 20;
+  ps.rangedWeapon = { type: 'bow', tierMult: 1 }; ps.weapon = null; ps.staffWeapon = null;
+  room._prog3Recompute(ps);
+  rows.push({ what: 'bow L25 reach, 20 Range', worker: room._rangedReachPx(ps, 'bow'),
+    model: character('bow', 25, { range: 20 }, { gem: null, shield: false }, 'pts').reach });
   for (const r of rows) r.off = Math.abs(r.model / r.worker - 1);
   return rows;
 }
@@ -657,7 +702,7 @@ function direct(ch, s) {
     case 'def': return 1 / Math.max(1 - ch.def(1), PROG3.FLOOR);
     case 'dodge': return 1 / Math.max(1 - ch.dodge(1), PROG3.FLOOR);
     case 'eres': return 1 / (1 - ch.eres(1));
-    case 'stam': return ch.stamMax / 0.67 * (ch.mode === 'today' ? 7 / ch.stamMax : PTS.STAM_REGEN) * 60 + ch.stamMax;   // stamina a minute: the bar and what comes back
+    case 'stam': return ch.stamMax / 0.67 * (ch.mode === 'today' ? PXN.STAM_REGEN_WAS / ch.stamMax : PTS.STAM_REGEN) * 60 + ch.stamMax;   // stamina a minute: the bar and what comes back
     case 'mana': return ch.manaBlocks + 60 * 0.007 / 0.67 * ch.manaBlocks;
     case 'move': return ch.move;
   }

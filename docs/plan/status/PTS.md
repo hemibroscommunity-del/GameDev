@@ -12,6 +12,10 @@ Done:
   - Suite `partners` (43 checks); 7 planted faults all fail it (spec (g) 3, Built).
   - `points-sim` PASS before and after (its block lost PARTNER and SPECIAL_BLOCKS; its calibration gives the worker a hardened weapon of its level).
 
+- PR 5 (tag 6984, `claude/pts-numbers`, base `claude/pts-partners`): THE WORKER, THE NUMBERS. `server/src/ptsnumbers.js` (`PTS_NUMBERS`; six switches `elemscale`, `smoulder`, `lucksize`, `manarung`, `stamregen`, `shortranged`): Elemental's scale (`_elemPower`, every weapon status and the collision), the smoulder (`elemental.js` `applySmoulder`, a status of its own, no element; the hit, the lunge, a duel's blow), Luck x3.0 (the ceiling stays x3.5), the mana ladder (a Max Mana point double), stamina 7 % of the bar, Range +150 % on the bow and staff with the worker's bounds allowing either rule; caps `luckSize`, `manaRung`, `shortRanged` (the page reads the first two: `src/data/prog3.js`; `shortRanged` in caps-audit's allow list until the page's 300 px PR).
+  - Suite `pts-numbers` (40 checks); 15 planted faults all fail it (`docs/plan/census/PTS-numbers.md`).
+  - `points-sim` PASS before and after (its PTS block names the worker's numbers; part 0 holds five more to the worker's readers).
+
 Next:
 - PR 2's checks; its READY to the orchestrator (the gatekeeper merges: it deploys the worker).
 - PR 3 (6982): the page's one pot, gated on `caps.sixPoints`; it deletes caps-audit's `sixPoints` row.
@@ -27,4 +31,4 @@ Found:
 - (for PR 5's builder) the sprint has its own pool since #2493: Stamina's reason in the spec ("the traveller's sprint") is out of date.
 
 Needs (the owner's, through the orchestrator):
-- none
+- (PR 5) Stamina's reason to be someone's first pick, now the sprint has its own pool.

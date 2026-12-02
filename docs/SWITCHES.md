@@ -81,6 +81,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?combatreset` | page | switch | v2.3.5206 | 2026-11-14 | =0 | logic |  | no | A fight you picked, a roll or a lunge, the hit marks on the ground, a kill's XP still waiting and another player's damage numbers still queued carry over a change of place again, each ending on its own clock or its own check, not at the zone door. |
 | `disable_threats` | worker | switch | v2.3.1150 | 2026-07-03 | true | logic |  | no | Thrown, every relayed threat handshake is dropped. |
 | `duelpace` | worker | switch | v2.3.5805 | 2026-11-17 | false | logic |  | no | Every duel challenge is relayed (the relay bucket its only bound), to anyone, muted or not, and a decline of nothing with its reason, as before (S1, S4). |
+| `elemscale` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | Elemental's burn, root, thorn and collisions price off its points flat, as before card PTS PR 5: no x (the hit after Power / 80). |
 | `elemup` | worker | switch | v2.3.3518 | 2026-10-20 | false | logic |  | no | Un-advertises the element bonus and takes it away. |
 | `fightdoor` | worker | switch | v2.3.5538 | 2026-11-17 | false | logic |  | no | A fight clock can be written under an id that is no string, as the lines before the fight door could have; every caller passes a session's id. |
 | `fightlockarmor` | worker | switch | v2.3.4582 | 2026-11-11 | false | logic |  | no | Armour put on or taken off in a fight is no longer refused. |
@@ -95,6 +96,8 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?guarddoor` | page | switch | v2.3.5521 | 2026-11-16 | =0 | logic |  | no | Your shield on the phone takes any raise or drop its own code asks again (a raise over a raised one, with no shield or in the cooldown, a drop of none), as the lines before the page door could have; raiseShieldToggle and dropShield still check each first. |
 | `killroll` | worker | switch | v2.3.3209 | 2026-10-13 | false | logic |  | no | Every drop on its own roll again, nothing sent over the monster. |
 | `?locknear` | page | switch | v2.3.6820 | 2026-11-26 | =0 | logic |  | no | The sword's automatic lock picks as before (card LOCK): a rival takes it only when 12% nearer at every distance, and the stick chooses nothing (game/lockPick.js near: false). |
+| `lucksize` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | Luck's crit size heads for x3.5 again (1.5 + 2.0 on the curve), as before card PTS PR 5, and caps.luckSize is off at the next join; the anticheat ceiling never moved. |
+| `manarung` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | A Max Mana point counts one on the mana ladder again (a block every 20), as before card PTS PR 5, and caps.manaRung is off at the next join. |
 | `?manual` | page | value | v2.3.4357 |  | =0 to =5 (remembered on the device) | logic |  | no | Picks the combat mode on this device: 0 the old, 1 to 4 the manual trials, 5 the two buttons (v2.3.6540, card CT). |
 | `monsterguardbreak` | worker | switch | v2.3.4393 | 2026-11-10 | false | logic |  | no | A monster's hit on no stamina no longer breaks the guard. |
 | `monsterhold` | worker | switch | v2.3.3513 | 2026-10-20 | false | logic |  | no | The element hold rule off: monsters move as before real gems. |
@@ -112,9 +115,12 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `shieldgem` | worker | switch | v2.3.3187 | 2026-10-12 | false | logic |  | no | Un-advertises the shield gem and refuses every ask. |
 | `shieldwear` | worker | switch | v2.3.3091 | 2026-10-06 | false | logic |  | no | Un-advertises shield wear, ignores every report, and No man's land takes no shield on a loss. |
 | `shockspark` | worker | switch | v2.3.3518 | 2026-10-20 | false | logic |  | no | Un-advertises the storm gem's spark and sparks nothing. |
+| `shortranged` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | Range on the bow's and staff's lanes heads for +55 % again and the worker tells the page today's 675 px reach (caps.shortRanged off at the next join), as before card PTS PR 5; the worker's bounds allowed either rule all along. |
 | `slimeshove` | worker | switch | v2.3.3747 | 2026-10-28 | false | logic |  | no | No slime shove. |
+| `smoulder` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | A weapon hit that leaves no burn carries nothing again, as before card PTS PR 5: no smoulder from Elemental's points on a monster or a player. |
 | `soakhit` | worker | switch | v2.3.3518 | 2026-10-20 | false | logic |  | no | A soaked monster hits as hard as a dry one, and the cap is off. |
 | `?stafffeel` | page | switch | v2.3.4803 | 2026-11-11 | =0 (remembered; =1 forgets) | logic |  | no | The staff's old cast, not its gather, on this device. |
+| `stamregen` | worker | switch | v2.3.6984 | 2026-12-02 | false | logic |  | no | Stamina refills a flat 7 a tick again, as before card PTS PR 5, whatever the bar's size. |
 | `?swingbonus` | page | switch | v2.3.4520 | 2026-11-10 | =0 (remembered; =1 forgets) | logic |  | no | The free swing without its perfect-strike bonus on this device. |
 | `swordconvert` | worker | switch | v2.3.3895 | 2026-10-30 | false | logic |  | no | Stops the sword conversion's boundary heals and the Forge's mapping. |
 | `?swordfeel` | page | switch | v2.3.4800 | 2026-11-11 | =0 (remembered; =1 forgets) | logic |  | no | The sword's look before its feel (no dimming, glint, arc or weight), on this device. |

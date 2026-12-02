@@ -25,7 +25,7 @@
  */
 import { calcDisplayDps, getActiveWeapon, weaponForCat, recalcDerived /* v2.3.3050 */, toDisplayHp /* v2.3.3050 */ } from '../../../data/gameSystems.js';
 import { PROG3, PROG3_LEGACY_ATK, PROG3_LINEAR, prog3Pts, prog3AtkPts, prog3IsAtkStat, isProg3XEnabled,
-  isProg3RelEnabled, prog3StatAmount, prog3Curve /* v2.3.2680: the curve */, prog3Live /* v2.3.3050 */ } from '../../../data/prog3.js';
+  isProg3RelEnabled, prog3StatAmount, prog3Curve /* v2.3.2680: the curve */, prog3Live /* v2.3.3050 */, prog3LuckDmgMax /* v2.3.6984 */ } from '../../../data/prog3.js';
 
 /* The weapon a DPS readout should speak for.
  *
@@ -66,7 +66,7 @@ function statTotal(pts, cfg, stat) {
 /* v2.3.2680: Luck's crit-DAMAGE half, the bonus on the ×1.5 multiplier. */
 function luckDmgBonus(pts) {
   return isProg3RelEnabled()
-    ? PROG3.ATK.luck.dmgMax * prog3Curve(pts, PROG3.ATK.luck.k)
+    ? prog3LuckDmgMax() * prog3Curve(pts, PROG3.ATK.luck.k)   /* v2.3.6984: the size's top as this worker rolls it (caps.luckSize) */
     : Math.min(PROG3_LINEAR.luck.cap, pts) * PROG3_LINEAR.luck.dmgPer;
 }
 

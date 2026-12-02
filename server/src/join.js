@@ -2133,6 +2133,12 @@ export const joinMethods = {
         sixPoints: this._prog3SixOn() ? 1 : undefined,
         /* v2.3.6983 (card PTS PR 4): EVERY STAT HAS A PARTNER (partners.js STAT_PARTNERS): without its partner (a thing worn, or one pairing) a stat buys four fifths of what it buys with it -- in the worker's rolls, cuts and bars; the ceilings and honesty bounds read full strength.  The page shows each stat's partner only against a worker that says this (card PTS PR 6).  `partners: false` in the live flags puts every stat at full strength, as before, and un-advertises it. */
         partners: this._partnersOn() ? 1 : undefined,
+        /* v2.3.6984 (card PTS PR 5): LUCK'S CRIT SIZE heads for x3.0, not x3.5 (ptsnumbers.js LUCK_DMG_MAX): the page's crit size (its Points window and its prediction) reads it only from a worker that says this.  `lucksize: false` in the live flags: x3.5 again, and un-advertised. */
+        luckSize: this._luckSizeOn() ? 1 : undefined,
+        /* v2.3.6984 (card PTS PR 5): A MAX MANA POINT COUNTS DOUBLE ON THE MANA LADDER (ptsnumbers.js MANA_POINT_WEIGHT: a block every 10 points; Magic levels every 20, as before): the page's blocks between echoes count it so only from a worker that says this.  `manarung: false`: every 20, and un-advertised. */
+        manaRung: this._manaRungOn() ? 1 : undefined,
+        /* v2.3.6984 (card PTS PR 5): THE BOW'S AND STAFF'S SHORT DEFAULT (ptsnumbers.js RANGED_PX 300, Range on those lanes to +150 %): the page flies its arrow and bolt that far only for a worker that says this; the worker's bounds allow either rule (hitproof.js _hitReachPx).  `shortranged: false`: 675 px and +55 %, and un-advertised. */
+        shortRanged: this._shortRangedOn() ? 1 : undefined,
         /* v2.3.7002 (card FRM PR 2): FARMING ANYWHERE IN BROTOWN (farmspots.js, docs/specs/farm-anywhere.md): `farm_look` answers `farm_spots` (the town's plots, everyone's), and `farm_act` takes `spots` (the town's cells) beside `beds`, with `fill`.  A COUNT (TRAPS §9): 1 the town's plots; 2 (card FRM PR 3) the shovel sold at the Feed & Seed too.  `farmspots: false` in the live flags (or the farm off whole) un-advertises it, and every plot stays as it is in storage. */
         farmspots: this._farmSpotsCap(),
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },

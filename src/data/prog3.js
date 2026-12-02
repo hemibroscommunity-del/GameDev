@@ -573,6 +573,37 @@ export function legacyStaminaMult(charLevel) {
   return (!_milestonesRetired && charLevel >= 10) ? 1.25 : 1;
 }
 
+/* ═══ v2.3.6984: THE NUMBERS OF SIX POINTS A LEVEL (card PTS PR 5) ═══
+   MIRROR server/src/ptsnumbers.js PTS_NUMBERS (mirror-audit holds every
+   field).  Each is the worker's only behind its cap: an older worker, or one
+   with the switch thrown, says nothing and the page keeps predicting today's
+   number (rule 19).  Display only: nothing is ever sent on them.
+     caps.luckSize   Luck's crit size heads for x3.0 (1.5 + LUCK_DMG_MAX), not x3.5;
+     caps.manaRung   a Max Mana point counts MANA_POINT_WEIGHT on the mana ladder;
+     caps.shortRanged  the bow's and staff's default reach RANGED_PX and Range to
+                     +RANGED_RANGE_MAX on those lanes (the page flies it in its
+                     own PR; the worker allows either rule meanwhile).
+   The burn's scale, the smoulder and stamina's refill are the worker's alone
+   (the page draws what it is sent). */
+export const PTS_NUMBERS = Object.freeze({
+  ELEM_HIT_DIV: 80,
+  LUCK_DMG_MAX: 1.5,
+  MANA_POINT_WEIGHT: 2,
+  STAM_REGEN_SHARE: 0.07,
+  STAM_REGEN_WAS: 7,
+  RANGED_PX: 300,
+  RANGED_PX_WAS: 675,
+  RANGED_RANGE_MAX: 1.5,
+});
+var _luckSize = false;
+export function setLuckSizeEnabled(on) { _luckSize = !!on; }
+var _manaRung = false;
+export function setManaRungEnabled(on) { _manaRung = !!on; }
+/* Luck's crit-size top, as THIS worker rolls it */
+export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX : PROG3.ATK.luck.dmgMax; }
+/* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
+export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POINT_WEIGHT : 1; }
+
 /* The special's mana cost, client-side.  ONE definition — playerActions
    (the spend) and SpecialChargePie (the readout) must never disagree
    about it, which is precisely how the 5-segment contract rotted into a
@@ -830,7 +861,7 @@ export function prog3CritPct(rpg, cat, mlvl) {
    v2.3.2592: and the multiplier is LUCK's `dmgPer` half on a folded worker. */
 export function prog3CritMult(rpg, cat, mlvl) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3shared && _prog3rel) return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680 */
+  if (_prog3shared && _prog3rel) return 1.5 + prog3LuckDmgMax() * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680; v2.3.6984: the size's top as this worker rolls it */
   if (_prog3shared) return 1.5 + _linPts(rpg, 'luck', c) * PROG3_LINEAR.luck.dmgPer;
   if (!_prog3x) return 1.5;
   return 1.5 + prog3AtkPts(rpg, c, 'critDmg') * PROG3_LEGACY_ATK.critDmg.per;

@@ -184,6 +184,34 @@ export function applyElementStatus(m, element, sourceId, power, now, durMult) {
   return true;
 }
 
+/* ═══ v2.3.6984: THE SMOULDER (card PTS PR 5, ptsnumbers.js `smoulder`) ═══
+ * A weapon hit that leaves no burn still burns, from Elemental's points: a
+ * status of its own (SMOULDER.ID, so it never merges with a flame gem's burn,
+ * which may be someone else's), timed as a burn (STATUS_DEFS.burn), ticking
+ * PER_POWER x its power every half second -- a burn's arithmetic with no
+ * gem's own 5.  It has NO element: no matchup, no ward, never the setup of a
+ * collision (resolveElementCollision skips a status without one), no hold.
+ * A tick that rounds under 1 deals nothing. */
+export const SMOULDER = Object.freeze({ ID: 'smoulder', PER_POWER: 0.3 });
+export function applySmoulder(m, sourceId, power, now, durMult) {
+  if (!m || typeof m !== 'object' || !(power > 0)) return false;
+  const def = STATUS_DEFS.burn;
+  const dm = durMult || 1;
+  if (!m.statuses) m.statuses = Object.create(null);
+  const existing = m.statuses[SMOULDER.ID];
+  if (existing) {
+    existing.remaining = Math.min(existing.remaining + def.refresh, existing.maxDur || def.maxDur);
+    existing.sourceId = sourceId;
+    existing.power = power;
+    return true;
+  }
+  m.statuses[SMOULDER.ID] = {
+    id: SMOULDER.ID, element: null, remaining: def.dur * dm, maxDur: (def.maxDur || def.dur) * dm,
+    stacks: 1, sourceId, power, appliedAt: now, lastTick: now,
+  };
+  return true;
+}
+
 /* ═══ v2.3.3513: THE HOLD RULE FOR MONSTERS ═══
  * The owner's decision 8 (docs/GEM-PLAN.md): "Stopped for 1.5 s, then 3 s
  * before another stop; bosses half".  A freeze or a root stopped a monster
@@ -309,13 +337,14 @@ export function tickElementStatuses(m, dtSec, now) {
   const events = [];
   for (const [id, st] of Object.entries(m.statuses)) {
     st.remaining -= dtSec;
-    const def = STATUS_DEFS[id];
+    const def = id === SMOULDER.ID ? STATUS_DEFS.burn : STATUS_DEFS[id];   /* v2.3.6984: the smoulder ticks as a burn */
     if (def && def.tick && now - st.lastTick >= def.tick * 1000) {
       st.lastTick = now;
       let dot = 0;
       if (id === 'burn') dot = 5 + (st.power || 0) * 0.3;
       if (id === 'root') dot = 3 + (st.power || 0) * 0.15;
-      if (dot > 0) events.push({ dmg: Math.round(dot), sourceId: st.sourceId, statusId: id });
+      if (id === SMOULDER.ID) dot = (st.power || 0) * SMOULDER.PER_POWER;   /* v2.3.6984: no gem's 5 */
+      if (dot > 0 && Math.round(dot) >= 1) events.push({ dmg: Math.round(dot), sourceId: st.sourceId, statusId: id });
     }
     if (st.remaining <= 0) delete m.statuses[id];
   }
@@ -330,7 +359,10 @@ export function tickElementStatuses(m, dtSec, now) {
  * clamped to COLLISION_BURST_CAP x raw. */
 /* v2.3.2512: `cat` rides through to elemAttackStat — a collision is priced
    off the elemental power of the weapon that TRIGGERED it. */
-export function resolveElementCollision(m, triggerElement, attackerPs, isVolatile, now, cat, share) {   /* v2.3.6983: + Elemental's partner (elemAttackStat) */
+/* v2.3.6984: `scale` is Elemental's scale (ptsnumbers.js _elemScale: the
+   hit after Power / 80; 1 with `elemscale: false`); anything but a positive
+   number reads 1.  The cap below binds the scaled raw, as before. */
+export function resolveElementCollision(m, triggerElement, attackerPs, isVolatile, now, cat, share, scale) {   /* v2.3.6983: + Elemental's partner (elemAttackStat) */
   if (!m.statuses || !triggerElement) return null;
   let setup = null;
   let oldest = Infinity;
@@ -342,7 +374,8 @@ export function resolveElementCollision(m, triggerElement, attackerPs, isVolatil
   if (!setup) return null;
   const collision = lookupCollision(setup.element, triggerElement);
   if (!collision) return null;
-  const statValue = elemAttackStat(attackerPs, collision.stat, cat, m.level, share); // v2.3.2199: prog3 reads `elem`; v2.3.2512: per weapon; v2.3.2680: + edge
+  const statValue = elemAttackStat(attackerPs, collision.stat, cat, m.level, share)   // v2.3.2199: prog3 reads `elem`; v2.3.2512: per weapon; v2.3.2680: + edge
+    * ((typeof scale === 'number' && Number.isFinite(scale) && scale > 0) ? scale : 1);   /* v2.3.6984: the scale */
   const raw = collision.base + statValue * collision.coeff;
   let dmg = raw;
   let resonating = false;
