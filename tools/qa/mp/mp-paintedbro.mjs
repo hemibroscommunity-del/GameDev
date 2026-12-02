@@ -61,6 +61,12 @@ async function enter(browser, wsPort, webPort, rec, name, query, init) {
     { timeout: 90000, label: 'into the world (' + name + ')' }).catch(() => null);
   rec.ok(name + ': in the world (guard)', !!ok, ok);
   if (!ok) return null;
+  /* a new character's welcome card, put away (it dims the screen over him: mp-townboard's skipTutorial) */
+  for (let i = 0; i < 10; i++) {
+    const hit = await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find((q) => /Skip tutorial/.test(q.textContent || '')); if (b) { b.click(); return true; } return false; });
+    if (hit) break;
+    await P.page.waitForTimeout(300);
+  }
   await P.page.waitForTimeout(6000);
   const here = await P.page.evaluate(() => { const t = document.body.innerText || ''; return { brotown: /BroTown/.test(t), oldTown: /(^|\n)Town(\n|$)/.test(t) }; });
   rec.ok(name + ': BroTown, not the old map', here.brotown && !here.oldTown, here);

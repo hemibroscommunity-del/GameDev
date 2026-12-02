@@ -82,9 +82,9 @@
    "tableRows": 6,
    "entries": 256,
    "ends": [
-    120,
-    187,
-    236,
+    111,
+    185,
+    221,
     253,
     256,
     256,
@@ -104,17 +104,17 @@
    ],
    "split": 0,
    "quant": {
-    "from": 2525,
+    "from": 4610,
     "to": 255,
-    "meanMoved": 1.35,
-    "worstMoved": 7,
+    "meanMoved": 1.97,
+    "worstMoved": 10,
     "over": false
    },
    "artFiles": [
     "assets/painted-bro/stand-south.png"
    ],
-   "art": "a279de13610c8848",
-   "bytes": 6804
+   "art": "0df38a832a8decaa",
+   "bytes": 8116
   }
  }
 }
