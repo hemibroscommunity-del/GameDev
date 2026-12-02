@@ -308,7 +308,7 @@ console.log('\n8. the cap');
 console.log('\n9. `partners: false`: today\'s arithmetic, every stat, both kits');
 {
   room._liveFlags = { partners: false };
-  /* the readers as they stood before this version (v2.3.6982) */
+  /* the readers as they stood before this version (card PTS PR 4) */
   const v = (ps, s, cat, ml) => prog3StatValue(ps, s, cat, ml);
   const TODAY = {
     dmg: (ps) => 1 + PROG3.ATK.dmg.max * v(ps, 'dmg', 'sword', L),
