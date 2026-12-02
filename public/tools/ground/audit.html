@@ -117,7 +117,7 @@
     <h2>Things found along the way</h2>
     <ul class="flags">
       <li><b>Seven pairs are the very same picture under two names.</b> The sage flats show the dune grass, the bog (Poison Forest, slime woods) shows the elder grove's forest floor, the BroTown yards' version B is Main Street, the lava fields have one picture twice, and a Foundry picture is a border's. They are marked "make again" above.</li>
-      <li><b>The prompts are mended</b> (2 December, the change after this audit): every ground prompt now says its stone lies flat and level, with no side walls, and no longer mentions outlining "anything that stands up"; the ground descriptions that asked for standing things (rubble, ferns, coral, barnacles, crops, copper wire, tide pools) ask for flat things instead. Each card's prompt below is the mended one.</li>
+      <li><b>The prompts are mended</b> (2 December, the change after this audit): every ground prompt now says its stone lies flat and level, with no side walls, and no longer mentions outlining "anything that stands up"; the railway bed asks for small stones packed flat. The ten ground descriptions that asked for standing things (rubble, ferns, coral, barnacles, crops, copper wire, tide pools) are reworded to flat things in a second change of their own (v2.3.7083, as it re-bakes the worlds); each card's prompt below shows whichever words are in the game today.</li>
       <li><b>The blurry, blocky look is in the pictures, not in how the game draws them.</b> The game shows each ground at full size, as sharp as the trees. But each picture was shrunk a little from ChatGPT's size and cut to 64 colours, which makes its stair-step edges. Keeping 256 colours a ground was measured: it would cost a phone about 9 to 15 MB more, so it is a question for you, not changed.</li>
     </ul>
     <p class="mut">The full table, with every reason: <code>docs/plan/census/ART-grounds.md</code>.</p>
@@ -142,7 +142,7 @@ function stepsFor(p) {
     'Copy its prompt: "Copy prompt" just below these steps, or "The prompt" on the Studio\'s card (the same words). It asks for the buildings\' angle, flat stone and nothing that stands up.',
     'Start a new ChatGPT chat, paste it, and attach the style key, and only the key (the Studio\'s "Save style key" button). Not the bro.',
     'Look before you save: no rocks, boulders, slabs with sides, ferns, crystals or anything else standing up. Ask again if there are.',
-    'Save the picture. Back in the Studio, under "Version ' + ver + '", tap "Replace…" and choose it. The Studio makes it seamless and puts it on its colours.',
+    'Save the picture. Back in the Studio, under "Version ' + ver + '", tap "Replace…" (or "Add picture") and choose it. The Studio makes it seamless and puts it on its colours.',
     'Tap "See it on the map" to check it at game size next to the bro.',
   ].forEach((t) => ol.appendChild(el('li', null, t)));
   return ol;
