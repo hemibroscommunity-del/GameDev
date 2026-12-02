@@ -61,7 +61,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.enterWorld(P);
     const inW = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }),
       (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'into the world' }).catch(() => null);
-    rec.ok('a computer in the world (guard)', !!inW, inW);
+    const why = inW ? null : await P.page.evaluate(() => { const S = window._gameState && window._gameState.current; return S ? { z: S.currentZone, l: !!S._zoneLoading, ws: S._ws && S._ws.readyState, txt: document.body.innerText.slice(0, 200) } : { noState: true, txt: document.body.innerText.slice(0, 200) }; }).catch((e) => String(e));
+    rec.ok('a computer in the world (guard)', !!inW, inW || why);
     if (!inW) return;
     await H.closeNpcDialogue(P).catch(() => {});
     const me = await H.readState(P, (S) => S.myId);
