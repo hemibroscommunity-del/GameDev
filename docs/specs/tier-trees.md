@@ -38,10 +38,12 @@ Now **each wood has its own tree**, and it is the same picture in every land:
   2026-12-02: *"The trees close to Brotown can't be cut down and get
   confusing to replace oak tree props in town with all pine trees"*. Every
   oak the town's grounds and the commons put down (`placing.js` `nodeTrees`)
-  is a pine you cut, on the oak's own foot: 38 a Wheel (8 in the town, six of
-  them the old grove, and 30 on the commons), the last 38 of the commons'
-  nodes (`bake-wheel-spawns.mjs` `addNodeTrees`). Near BroTown a tree is a
-  pine or an orchard tree, and a pine can be cut.
+  is a pine you cut, on the oak's own foot: 37 a Wheel (8 in the town, six of
+  them the old grove, and 29 on the commons), the last 37 of the commons'
+  nodes (`bake-wheel-spawns.mjs` `addNodeTrees`). Each is kept a pine's drawn
+  width (86 px, `NODE_TREE_APART`) from every node: the 38th oak stood 63 px
+  from another and is left open grass. Near BroTown a tree is a pine or an
+  orchard tree, and a pine can be cut.
 
 ## How it works
 
