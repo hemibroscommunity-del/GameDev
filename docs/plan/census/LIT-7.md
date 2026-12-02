@@ -105,7 +105,19 @@ this part (the default look never asks: `_lmk` is null when the numbers
 draw the body). For his look: the body moved from the one program's sharp
 read to the look program, and the drawings' sprite is one more quad in the
 one program, beside the head pieces: at most one more batch a figure.
-<!-- frame numbers: below -->
+
+| stop | JS work a frame, mean ms (p95) | frames a second |
+|---|---|---|
+| BroTown, standing | 8.68 (12.7) | 1.9 |
+| BroTown, walking | 9.47 (15.1) | 1.8 |
+| Flame Fields, fighting | 7.36 (12.0) | 5.2 |
+| Flame Fields, walking | 7.03 (9.6) | 4.7 |
+
+One run on this box's software chip, this branch only (no main run this
+sitting: the default look never reaches the new code, so the line is
+LIT-3's own numbers' neighbourhood, 7.4 to 9.5). Its guard "reached the
+Flame Fields' first monsters" was red (the glide stopped short; every scene
+was measured): a question about the test (TRAPS §177), not this part.
 
 ## Left (named, not mended here: one family a PR)
 
