@@ -165,6 +165,7 @@ const FORMS = {
   'harvestdoor': '0',
   'headframes': '',
   'headlook': '0|off|false',
+  'headsize': '0',
   'healms': '*',
   'heaptrim': '0|off|false',
   'held': '0',
