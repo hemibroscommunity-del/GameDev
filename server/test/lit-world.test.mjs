@@ -25,6 +25,19 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
+import { register } from 'node:module';
+
+/* Server CI installs only server/'s packages: pixi.js (litShape.js, under litPortrait.js's sun) is stood in for, as
+   lit-portrait.test does */
+const PIXI_STUB = 'const noop = () => {};\n'
+  + 'const made = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : (typeof k === "symbol" ? undefined : noop)) });\n'
+  + 'const P = new Proxy(function () {}, { get: (t, k) => (k === "prototype" ? t.prototype : (typeof k === "symbol" ? undefined : P)), apply: () => P, construct: () => made() });\n'
+  + 'export const UniformGroup = P;\nexport default P;';
+register('data:text/javascript,' + encodeURIComponent(
+  `export async function resolve(s, c, next) {
+     if (s === 'pixi.js') return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(PIXI_STUB)}), shortCircuit: true };
+     return next(s, c);
+   }`));
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
