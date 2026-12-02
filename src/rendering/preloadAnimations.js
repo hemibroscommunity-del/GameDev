@@ -83,6 +83,7 @@ import { ensureStandIn } from './standIns.js';   /* v2.3.3136: the farmer kneels
 import { preloadMonsterShots } from './monsterShotFx.js'; /* v2.3.2732: the monsters' goo and fire, minted in code */
 import { preloadWorldLife, loadWorldLifeParts } from './worldLife.js';        /* v2.3.2811: the buildings' swinging and waving pieces; v2.3.5983: their pieces with the retired town's scenery */
 import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skateboard */
+import { preloadTownPlotArt } from './townPlots.js';      /* v2.3.7004: the town's plots (card FRM PR 4) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
 
 /* v2.3.1405 (owner: "per zone loading instead of one long pregame loading
@@ -513,6 +514,13 @@ export async function preloadWorldAnimations() {
        worn by the board button.  GLOBAL: another rider can roll up to you
        on the first frame you are in town; three ~1 KB pictures. */
     rideArt: preloadRideArt(),
+    /* ═══ v2.3.7004: the town's plots (card FRM PR 4; townPlots.js) ═══
+       The farm's soils and every crop's four stages, at the town's own
+       address, as colour numbers (paletteLoad.js): anyone's plot in BroTown
+       can be on screen the moment the loading screen lifts, and turn to any
+       stage while you watch.  GLOBAL: BroTown is where every player starts.
+       ~1.4 MB of numbers (docs/MEMORY-MAP.md "town plots"). */
+    townPlots: preloadTownPlotArt(),
     /* ═══ v2.3.2616: the stat explainer's scenes ═══
        DOM assets again, and GLOBAL: the Build sheet opens from anywhere, so
        there is no zone to scope them to.  Most of what a scene draws is

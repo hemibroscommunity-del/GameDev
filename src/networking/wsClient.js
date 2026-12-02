@@ -2525,6 +2525,18 @@ export function setupWebSocket(ctx) {
               farmFeedback(S, msg.payload, { setChatLog: setChatLog });
               break;
             }
+          case 'farm_spots':
+            {
+              /* v2.3.7004 (card FRM PR 4): the town's plots (server
+                 farmspots.js) -- the whole town to a farm_look, or a change
+                 another player made within sight.  Into the bus (the town's
+                 copy, ui/mobile/farmBus.js); the renderer draws it
+                 (rendering/townPlots.js).  Here in the direct switch, as
+                 farm_state: a relayed copy would paint plots and ripe crops
+                 the worker never settled. */
+              farmBus.applySpots(msg.payload);
+              break;
+            }
           case 'alliance_rows':
           case 'alliance_error':
           case 'alliance_war_end':
