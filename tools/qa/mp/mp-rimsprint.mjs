@@ -23,7 +23,7 @@
  *       is within 34 px of an edge, past 18 px, the floor: on the glass): the
  *       phone sprints (how 'rim') by then and not before about the drawn
  *       radius or the room (a part push walks), and THE WORKER bills the
- *       moves (its stamina falls: the worker's word, not the page's wish).
+ *       moves (its sprint time billed, from the pool since v2.3.7022: the worker's word, not the page's wish).
  *       RED on main 17124fc8 going west and south from the disc (its line
  *       lay past the margin);
  *   f2. (390 x 844) a full push held until the bar empties: the run ends
@@ -79,7 +79,8 @@ async function frames(P, n) {
   const f0 = await H.readState(P, (S) => S._frameCount || 0);
   await H.waitFor(P, (S) => S._frameCount || 0, (v) => v >= f0 + n, { timeout: 90000, label: n + ' frames' }).catch(() => null);
 }
-const srvSt = async (wsPort, id) => { const v = await H.serverPlayer(wsPort, id).catch(() => null); return v && typeof v.stamina === 'number' ? v.stamina : null; };
+/* v2.3.7022: the worker's sprint time billed (its tally's ms, paid from the pool) */
+const srvBill = async (wsPort, id) => { const v = await H.serverPlayer(wsPort, id).catch(() => null); return v && v.sprint && typeof v.sprint.ms === 'number' ? v.sprint.ms : (v ? 0 : null); };
 const tourMove = (P) => P.page.evaluate(() => {
   const t = window.__btTourWords ? window.__btTourWords() : [];
   const m = t.find((x) => x.key === 'move');
@@ -142,15 +143,14 @@ function room(D, x, y, a) {
   return Math.max(0, Math.min(tx, ty));
 }
 
-/* v2.3.7020 (card SPR): this scenario measures the sprint by its STAMINA
-   (the worker's bill, the bar running dry), which is the kill switch's rule
-   now: a sprint spends its own pool by default (server/src/sprintpool.js).
-   So it plays with `sprintpool: false`, set before the page joins (the cap
-   is read at state_sync) and cleared however it ends (one worker serves the
-   whole run).  The pool's own phone check is card SPR's PR 3. */
+/* v2.3.7022 (card SPR part 3): the sprint spends its OWN POOL (v2.3.7020,
+   server/src/sprintpool.js), the default, so this scenario plays it: the
+   worker's bill is its sprint time billed (the tally's `ms`: the pool's,
+   never the stamina), and f2's bar is the pool, held until it runs out
+   (about 6 s), then pinned spent on the phone for the three pushes.
+   v2.3.7020 had it play with `sprintpool: false` (now the kill switch's). */
 export async function run(ctx) {
-  await H.liveFlag(ctx.wsPort, 'sprintpool', false);
-  try { return await runStamina(ctx); } finally { await H.liveFlag(ctx.wsPort, 'sprintpool', null).catch(() => null); }
+  return runStamina(ctx);
 }
 async function runStamina({ browser, wsPort, webPort, rec }) {
   const players = [];
@@ -229,20 +229,20 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
             if (v.on && v.how === 'rim') { first = d; if (d < want - STEP - 1) early = true; break; }
           }
           const pos = first == null ? null : { x: +(x0 + Math.cos(ang) * first).toFixed(1), y: +(y0 + Math.sin(ang) * first).toFixed(1) };
-          const s0 = await srvSt(wsPort, me);
+          const s0 = await srvBill(wsPort, me);
           let s1 = s0, v1 = null;
           for (let k = 0; k < 40 && first != null; k++) {
             await frames(P, 2);
-            s1 = await srvSt(wsPort, me); v1 = await RIMV(P);
-            if (s0 != null && s1 != null && s1 < s0 - 1) break;
+            s1 = await srvBill(wsPort, me); v1 = await RIMV(P);
+            if (s0 != null && s1 != null && s1 > s0) break;
           }
           await touch('touchEnd', [{ x: x0 + Math.cos(ang) * d, y: y0 + Math.sin(ang) * d, id: 5 }]);
           await frames(P, 3);
           const floorCase = rm < FLOOR;
           const onGlass = !!pos && pos.x >= 0 && pos.y <= D.bandTop;
           const inMargin = !!pos && pos.x >= EDGE - 1 && pos.x <= D.vw - EDGE + 1 && pos.y <= D.bandTop - EDGE + 1 && pos.y >= EDGE - 1;
-          rec.ok(`f1. ${label}, ${where} (${x0}, ${y0}), ${way}: the phone sprints at ${first == null ? 'NEVER' : first.toFixed(1) + ' px'} (the room ${rm.toFixed(1)}, the full push ${want.toFixed(1)}; the thumb at ${pos ? pos.x + ', ' + pos.y : '-'}, ${floorCase ? 'the floor\'s case, on the glass' : 'inside the edge less ' + EDGE}), walking before it; the worker bills it (${s0} -> ${s1})`,
-            first != null && !early && walked && (floorCase ? onGlass : inMargin) && s0 != null && s1 != null && s1 < s0 - 1,
+          rec.ok(`f1. ${label}, ${where} (${x0}, ${y0}), ${way}: the phone sprints at ${first == null ? 'NEVER' : first.toFixed(1) + ' px'} (the room ${rm.toFixed(1)}, the full push ${want.toFixed(1)}; the thumb at ${pos ? pos.x + ', ' + pos.y : '-'}, ${floorCase ? 'the floor\'s case, on the glass' : 'inside the edge less ' + EDGE}), walking before it; the worker bills it from the pool (sprint ms ${s0} -> ${s1})`,
+            first != null && !early && walked && (floorCase ? onGlass : inMargin) && s0 != null && s1 != null && s1 > s0,
             { first, want, rm, pos, early, walked, s0, s1, v1, D });
         }
       }
@@ -253,8 +253,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         await goHome();
         const x0 = Math.round(D.x), y0 = Math.round(D.y), lim = Math.max(room(D, x0, y0, Math.PI), FLOOR);
         await COUNT_TIRED(P);
-        await H.devOp(wsPort, 'vitals', me, { stamina: 14 });
-        await H.waitFor(P, (S) => (S.rpg ? S.rpg.stamina : 100), (v) => v <= 15, { timeout: 20000, label: 'the low bar' }).catch(() => null);
+        /* v2.3.7022: the pool runs dry (about 6 s held, less after f1's pushes) */
         await H.readState(P, (S) => {
           clearInterval(window.__rimRec);
           const R0 = window.__rimRecS = { starts: 0, stops: 0, was: !!(S._sprint && S._sprint.on) };
@@ -276,10 +275,11 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         const rs = await H.readState(P, () => Object.assign({}, window.__rimRecS));
         rec.ok(`f2. ${label}: a full push held: it sprints (${!!ran}), the bar empties (${empty}), the bro walks on at full speed (${h.sx.toFixed(2)}), never sprinting again while held (starts ${rs.starts}, stops ${rs.stops}: no flicker), no words (${h.tired - w0})`,
           !!ran && empty === 'empty' && h.sx < -0.99 && !h.on && rs.starts === 1 && rs.stops === 1 && h.tired - w0 === 0, { h, rs });
-        /* tired: the phone's bar held at 0 (the worker refills a walking bro's faster than a slow page's push) */
-        await H.devOp(wsPort, 'vitals', me, { stamina: 0 });
-        await H.readState(P, (S) => { clearInterval(window.__rimPin); window.__rimPin = setInterval(() => { if (S.rpg) S.rpg.stamina = 0; }, 5); return true; });
-        await H.waitFor(P, (S) => (S.rpg ? S.rpg.stamina : 100), (v) => v < 1, { timeout: 20000, label: 'the bar held at 0' }).catch(() => null);
+        /* tired: the phone's pool held spent (it refills a quarter in 2.5 s, faster than a slow page's three pushes;
+           v2.3.7022: the pool's value, its time and its phase pinned: a test's pin, as the stamina's was; a late
+           worker word, or the refill past the quarter during the 30 frames above, would otherwise let a push start) */
+        await H.readState(P, (S) => { clearInterval(window.__rimPin); window.__rimPin = setInterval(() => { if (S._sprint) { S._sprint.poolMs = 0; S._sprint.poolAt = Date.now(); S._poolPhase = 'spent'; } }, 5); return true; });
+        await H.waitFor(P, (S) => S._poolPhase || 'ready', (v) => v === 'spent', { timeout: 20000, label: 'the pool held spent' }).catch(() => null);
         const rsT = await H.readState(P, () => Object.assign({}, window.__rimRecS));
         for (let k = 0; k < 3; k++) {
           await touch('touchMove', [{ x: x0 - 0.4 * lim, y: y0, id: 5 }]); await frames(P, 2);

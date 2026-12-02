@@ -480,12 +480,16 @@ export const devToolsMethods = {
      The kit's posture (header): an operator HTTP call behind ADMIN_KEY, never
      a socket message a client could say. */
   async _devFarmRipe(playerId) {
+    /* v2.3.7002 (card FRM PR 2): and the player's plots in the town
+       (farmspots.js _farmSpotsRipe: their sectors put, the player and the
+       others in sight told), counted in `ripened` and alone in `spots` */
+    const spots = this._farmSpotsRipe ? await this._farmSpotsRipe(playerId) : 0;
     const stored = await this.state.storage.get('farm:' + playerId);
     /* ok with nothing done, not a 404: the panel reads every 404 as "is that
        character online?", which is not the question here. */
-    if (!stored) return { ok: true, ripened: 0, note: 'no farm yet' };
+    if (!stored) return { ok: true, ripened: spots, spots, note: 'no farm yet' };
     /* v2.3.3127: never rewrite a newer worker's record (farm.js FARM.V) */
-    if (this._farmNewer(stored)) return { ok: true, ripened: 0, note: 'farm record from a newer worker' };
+    if (this._farmNewer(stored)) return { ok: true, ripened: spots, spots, note: 'farm record from a newer worker' };
     const rec = this._farmHeal(stored);
     const now = Date.now();
     let ripened = 0;
@@ -494,7 +498,7 @@ export const devToolsMethods = {
     }
     await this.state.storage.put('farm:' + playerId, rec);
     this._farmSend(playerId, this._farmView(rec, now));
-    return { ok: true, ripened };
+    return { ok: true, ripened: ripened + spots, spots };
   },
 
   /* ═══ v2.3.3229: A LIFE SKILL AT ANY LEVEL, TO FEEL THE HIT LADDER ═══

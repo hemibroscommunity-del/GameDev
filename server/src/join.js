@@ -2133,6 +2133,8 @@ export const joinMethods = {
         sixPoints: this._prog3SixOn() ? 1 : undefined,
         /* v2.3.6983 (card PTS PR 4): EVERY STAT HAS A PARTNER (partners.js STAT_PARTNERS): without its partner (a thing worn, or one pairing) a stat buys four fifths of what it buys with it -- in the worker's rolls, cuts and bars; the ceilings and honesty bounds read full strength.  The page shows each stat's partner only against a worker that says this (card PTS PR 6).  `partners: false` in the live flags puts every stat at full strength, as before, and un-advertises it. */
         partners: this._partnersOn() ? 1 : undefined,
+        /* v2.3.7002 (card FRM PR 2): FARMING ANYWHERE IN BROTOWN (farmspots.js, docs/specs/farm-anywhere.md): `farm_look` answers `farm_spots` (the town's plots, everyone's), and `farm_act` takes `spots` (the town's cells) beside `beds`, with `fill`.  A COUNT (TRAPS §9): 1 the town's plots; 2 (card FRM PR 3) the shovel sold at the Feed & Seed too.  `farmspots: false` in the live flags (or the farm off whole) un-advertises it, and every plot stays as it is in storage. */
+        farmspots: this._farmSpotsCap(),
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },
       // v2.3.1178: this session's private economy-endpoint token.
       // state_sync goes to the joining socket ONLY -- never broadcast.

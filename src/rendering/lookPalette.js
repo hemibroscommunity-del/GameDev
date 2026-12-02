@@ -1303,18 +1303,20 @@ highp vec2 lookLitGrad(highp vec2 P)
 {
     highp int qw = (sDisp.x + 3) / 4;
     highp int qh = (sDisp.y + 3) / 4;
-    highp vec2 p = P * 0.25 - 0.5;
-    highp vec2 fl = floor(p);
-    highp vec2 f = p - fl;
+    /* v2.3.6964 (card LIT, PR 5): the slope with no staircase (litShape.js
+       litSlope9: the 3 x 3 blocks round the nearest block's middle), at the
+       display texel's middle -- the white tee's shaded band no longer steps
+       in 4 px blocks */
+    highp vec2 p = (floor(P) + 0.5) * 0.25 - 0.5;
+    highp vec2 c = floor(p + 0.5);
+    highp ivec2 ci = ivec2(c);
     highp ivec2 mx = ivec2(qw - 1, qh - 1);
-    highp ivec2 a = clamp(ivec2(fl), ivec2(0), mx);
-    highp ivec2 b = clamp(ivec2(fl) + 1, ivec2(0), mx);
-    highp float h00 = lookLitQ(qw, a.x, a.y);
-    highp float h10 = lookLitQ(qw, b.x, a.y);
-    highp float h01 = lookLitQ(qw, a.x, b.y);
-    highp float h11 = lookLitQ(qw, b.x, b.y);
-    highp vec2 g = vec2(mix(h10 - h00, h11 - h01, f.y), mix(h01 - h00, h11 - h10, f.x));
-    return g * (255.0 / ${LIT.UNIT}.0 / 4.0);
+    highp float q[9];
+    for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+        highp ivec2 k = clamp(ci + ivec2(i - 1, j - 1), ivec2(0), mx);
+        q[j * 3 + i] = lookLitQ(qw, k.x, k.y);
+    }
+    return litSlope9(q, p - c) * (255.0 / ${LIT.UNIT}.0 / 4.0);
 }
 `;
 /* the shape's first row (its declaration, then read with the header in

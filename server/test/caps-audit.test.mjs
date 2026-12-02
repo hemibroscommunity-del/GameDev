@@ -49,6 +49,10 @@ function check(name, cond, detail) {
  * client-side.  Every entry needs a WHY; an entry whose flag gains a
  * real client gate must be deleted (checked below). */
 const CAPS_ALLOWLIST = new Map([
+  /* v2.3.7002 (card FRM PR 2): the worker's half lands first (either side
+     ships first); card FRM PR 4 (the page that draws the town's plots) reads
+     it and takes this row away */
+  ['farmspots', 'the town\'s plots (farmspots.js): the worker ships first; card FRM PR 4\'s page reads _serverCaps.farmspots and removes this row'],
   /* v2.3.5900 (card K4 PR 1): `harvestGrade` stood here (the Test panel's
      only); v2.3.5902: the phone reads it (wsClient.js harvest_credit: the
      grade paid), so its row is gone */
