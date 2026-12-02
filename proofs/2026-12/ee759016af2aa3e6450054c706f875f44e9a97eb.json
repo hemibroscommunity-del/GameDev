@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ee759016af2aa3e6450054c706f875f44e9a97eb",
+  "tree": "8f72781a14e27f5b1e3325425f2d3ed21880906d",
+  "committedAt": "2026-12-02T13:52:40-08:00",
+  "subject": "Merge pull request #2542 from hemibroscommunity-del/claude/art-brotest",
+  "files": 10012,
+  "bytes": 1165287031,
+  "listingSha256": "73839eef56847d5b4b904cf616ebc0625ba9580c38414a2229e8d54c3a6319a7",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
