@@ -269,6 +269,7 @@ const FORMS = {
   'plaintown': '',
   'platelayer': '0',
   'playvwlive': '1',
+  'plusminus': '0',
   'pointsfly': '0',
   'poolkeep': '',
   'popupworld': '',
