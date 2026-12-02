@@ -197,6 +197,7 @@ const FORMS = {
   'litdesk': '0',
   'litdeskarmour': '0',
   'litdeskkit': '0',
+  'litdeskskills': '0',
   'litfx': '0',
   'litheads': '0',
   'litmarks': '0',

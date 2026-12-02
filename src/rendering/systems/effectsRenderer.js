@@ -159,7 +159,7 @@ function _bakeChopStrip(img, keyMask, skinT, art, statKey, keepCanvas, clothes) 
   /* v2.3.2775: every stand-in bake is cropped to its art and the full canvas
      released -- see _sliceStandIn.  `keepCanvas` for a caller that still has
      to measure it (the skin probe); it zeroes the canvas itself afterwards. */
-  return { arr: _sliceStandIn(cv, FW, FH, COUNT, statKey, keepCanvas), cv };
+  return { arr: litDeskTagSkill(_sliceStandIn(cv, FW, FH, COUNT, statKey, keepCanvas), 'chop-west'), cv };   /* v2.3.6978: a computer's lit form finds its shape (litDesk.js) */
 }
 
 /* v2.3.6220: COOK_FW, COOK_FH (read by a leaf there) moved verbatim to ../leaves/effects-skills.js (card FX) */
@@ -236,7 +236,7 @@ import { AIM_CARET, AIM_CARET_EDGE } from '../aimCaret.js'; /* v2.3.1799 */
 import { rangedAimAngle, bowGripPoint, orbCrashFx /* v2.3.2991: the staff's crash, filmed for the stat scene */, isPlayerDead /* v2.3.2996 */ } from '@/game/combatHelpers.js'; /* v2.3.2320: the bow sight line uses the SAME ladder the arrow does; v2.3.2543: ...from the same ORIGIN, too */
 import { backShieldPlacement, applyBackShield, BACK_SHIELD_PX } from '../backShield.js'; /* v2.3.1784 */
 import { registerLookSheets, lookPaletteOn, lookHas, preloadLookSheets, whenLookKnown } from '../lookPalette.js';   /* v2.3.3757: the stand-ins from the numbers */
-import { litDeskTagKit, litDeskTagGear } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit; v2.3.6975: + the armour */
+import { litDeskTagKit, litDeskTagGear, litDeskTagSkill } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit; v2.3.6975: + the armour */
 import { gearStripFrames, gearLookDecided } from '../gearLookFrame.js';   /* v2.3.4998: the combat poses' armour from the numbers */
 import { gearDrawFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the jogging greaves from the numbers */
 import { weaponStripFrames, weaponLookDecided, weaponLookWanted } from '../weaponLookFrame.js';   /* v2.3.5002: the swing's blade and the bow's draw from the numbers */
@@ -534,14 +534,14 @@ function _bakeFireSplit(img, skinT, art, clothes, opts) {
    loads, its frame size and the split bake.  The cook's variant is its legless
    strip; the fire-lighter has none. */
 const STANDIN_INK = Object.freeze({
-  cook: { fw: COOK_FW, fh: COOK_FH, url: (v) => (v ? COOK_URL.legless : COOK_URL.body), bake: _bakeCookSplit },
+  cook: { fw: COOK_FW, fh: COOK_FH, url: (v) => (v ? COOK_URL.legless : COOK_URL.body), bake: _bakeCookSplit, lit: 'cook-south' },   /* v2.3.6978: + its look sheet (litDesk.js) */
   fire: { fw: FIRE_FW, fh: FIRE_FH, url: () => FIRE_URL, bake: _bakeFireSplit },
   /* v2.3.3439: the farmer's three moves, for another player working a bed
      (_peerFarmFigure): their colours and their drawings in the one bake, as
      the lumberjack's are, and under greaves the body cut for them */
   ...Object.fromEntries(Object.keys(FARM_ANIMS).map((a) => {
     const A = FARM_ANIMS[a];
-    return ['farm' + a, { fw: A.fw, fh: A.fh, url: (under) => (under ? A.under : A.url),
+    return ['farm' + a, { fw: A.fw, fh: A.fh, lit: A.pose + '-south' /* v2.3.6978 */, url: (under) => (under ? A.under : A.url),
       bake: (img, skinT, art, clothes) => ({ cv: recolorStandInSkin(img, skinT, A.fh,
         { frameW: A.fw, minBlob: FARM_MIN_BLOB, art, regions: A.ink, patK: STANDIN_GARB_K.farm, ...(clothes || {}) }), ink: null }) }];   /* v2.3.4037: + patK */
   })),
@@ -4622,7 +4622,7 @@ export class EffectsRenderer {
       const n = Math.max(1, Math.round(cv.width / FW));
       if (!inkOnly) {
         _old.push(this[key]);
-        const arr = this._own(_sliceStandIn(cv, FW, FH, n, key, true));   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned */
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, FW, FH, n, key, true)), 'cook-south');   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned; v2.3.6978: + its sheet, for a computer's light */
         this[key] = arr;
         _probeStandInSkin('/sprites/skills/cook' + (key === '_cookFrames' ? '' : '-legless') + '-strip.webp', cv);   /* v2.3.2500 */
         if (arr.cropped) { cv.width = 0; cv.height = 0; }   /* v2.3.2775 */
@@ -4631,7 +4631,7 @@ export class EffectsRenderer {
         cv.width = 0; cv.height = 0;
       }
       _old.push(this[key + 'Ink']);
-      this[key + 'Ink'] = ink ? this._gpuOnly(this._own(_sliceStandIn(ink, FW, FH, n, key + 'Ink', false))) : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      this[key + 'Ink'] = ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, FW, FH, n, key + 'Ink', false))), 'cook-south') : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6978: + its sheet (the drawings over him, lit as he is) */
     }
     /* v2.3.3314: the colours the figure now wears -- a peer in the same ones
        is drawn from it (_peerFigure).  A drawing's re-bake leaves it alone. */
@@ -4701,7 +4701,7 @@ export class EffectsRenderer {
       const { cv, ink } = spec.bake(img, skinT, { ...art, mirror: false }, undefined, { noWood: true });   /* v2.3.3660: the figure is thrown away, so its log is left */
       const n = Math.max(1, Math.round(cv.width / spec.fw));
       cv.width = 0; cv.height = 0;   /* the figure is the shared one; only the layer is kept */
-      cache.set(key, { arr: ink ? this._gpuOnly(this._own(_sliceStandIn(ink, spec.fw, spec.fh, n, null, false))) : [], used: now });   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      cache.set(key, { arr: ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, spec.fw, spec.fh, n, null, false))), spec.lit) : [], used: now });   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6978: + its sheet */
     }).catch(() => { /* the shared figure keeps drawing, bare */ })
       .then(() => { pending[kind] = false; });
     return null;
@@ -4754,7 +4754,7 @@ export class EffectsRenderer {
       const { cv } = spec.bake(img, c.skinT, art ? { ...art, mirror: false } : null,
         { pantsT: c.pantsT, shoesT: c.shoesT, garb: legless ? null : c.garb, ...(kind === 'fire' && legless ? { legless: true } : {}) });   /* v2.3.4037: + their garb, none under greaves (_bakeChopStrips) */
       const n = Math.max(1, Math.round(cv.width / spec.fw));
-      const arr = this._own(_sliceStandIn(cv, spec.fw, spec.fh, n, null, false));
+      const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, spec.fw, spec.fh, n, null, false)), spec.lit);   /* v2.3.6978: + its sheet, for a computer's light */
       cache.set(key, { arr, used: Date.now(), bytes: _figBytes(arr) });
       this._gpuOnly(arr);
     }).catch(() => { failed[kind] = Date.now(); /* their walking body keeps drawing */ })
@@ -16507,6 +16507,7 @@ export class EffectsRenderer {
             if (gen !== this._farmGen || this._destroyed) { Assets.unload(A.prop).catch(() => {}); return; }
             const arr = [];
             for (let i = 0; i < A.n; i++) arr.push(new Texture({ source: tex.source, frame: new Rectangle(i * A.fw, 0, A.fw, A.fh) }));
+            litDeskTagSkill(arr, A.pose + '-prop-south');   /* v2.3.6978: the hoe's and the can's shape, on a computer */
             (this._farmProps || (this._farmProps = Object.create(null)))[a] = arr;
           }));
         }
@@ -16573,7 +16574,7 @@ export class EffectsRenderer {
         const A = FARM_ANIMS[a];
         const cv = recolorStandInSkin(imgs[i], skinT, A.fh, { frameW: A.fw, minBlob: FARM_MIN_BLOB, pantsT, shoesT, garb: under ? null : garb, patK: STANDIN_GARB_K.farm, probe: 'farm-' + a, art, regions: A.ink });
         _probeStandInSkin('farm-' + a, cv);
-        const arr = this._own(_sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false));
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
         frames[a] = this._gpuOnly(arr);
       });
