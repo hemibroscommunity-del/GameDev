@@ -624,6 +624,12 @@
 .bt-skill-app .bt-skill-app-tile{transition:transform 90ms cubic-bezier(.2,.8,.2,1)}
 .bt-skill-app:active .bt-skill-app-tile{transform:scale(.94)}
 @media (prefers-reduced-motion: reduce){ .bt-skill-app .bt-skill-app-tile{transition:none} }
+/* v2.3.6949 (card OG part 29): the band's fold chip as the owner's arrow (dash/BandGrip.jsx BandClose;
+   `?foldarrow=0` the words): a press dips and darkens the picture, the skill tile's 90 ms press; the
+   picture's turn (up to open, down to close) is its own, on the img, so the dip never undoes the flip */
+.bt-band-close--arrow .bt-fold-arrow-face{transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 90ms linear}
+.bt-band-close--arrow:active .bt-fold-arrow-face{transform:translateY(1px) scale(.92);filter:brightness(.78)}
+@media (prefers-reduced-motion: reduce){ .bt-band-close--arrow .bt-fold-arrow-face{transition:none} .bt-band-close--arrow:active .bt-fold-arrow-face{transform:none} }
 .bt-back-link::after{content:'';position:absolute;top:-4px;left:-6px;right:-36px;bottom:-10px}
 .bt-navrail [data-nav]::before{content:'';position:absolute;top:-4px;bottom:-4px;left:-2px;right:-2px}
 /* v2.3.1326 (owner correction of v2.3.1325: "shrink the icons again
@@ -8076,8 +8082,22 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    its face are whole there, save the ghost (a monster's body under it, v2.3.2472), which still fades it */
 .bt-rjoy-base[data-pad]:not([data-rstate="ghost"]),.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]) [data-rbody]{opacity:1!important}
 .bt-rjoy-base[data-pad][data-rstate="hot"] .bt-pad-glow{opacity:.85}
-.bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
-.bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
+.bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
+.bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
+/* v2.3.6952 (card OG part 32; the owner, 2026-12-02: "Tree cutting showed depressed button without pushing it yet
+   and switched to sword icon though I was wielding staff"): at a resource (its tool the picture) and through the
+   chop, data-rtool (game/gatherFace.js) keeps the face of the weapon IN HAND (data-rweapon: the sword's, the bow's
+   or the staff's), RAISED -- not the empty well above, a dark pit that read as pressed in, nor the sword's face that
+   data-ricon "none" gave while cutting -- with its glyph under a plain cap of the face's own red (.bt-pad-cap; its
+   pressed twin's darker red under a thumb), the tool's picture over it.  `?toolface=0`: no data-rtool, the well */
+.bt-rjoy-base[data-pad][data-rtool] .bt-pad-face>img{display:none}
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="sword"] .bt-pad-face>img[data-pic="on"],
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="bow"] .bt-pad-face>img[data-pic="bow"],
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="staff"] .bt-pad-face>img[data-pic="staff"]{display:block}
+.bt-pad-cap{display:none;position:absolute;left:14%;top:14%;width:72%;height:72%;border-radius:50%;pointer-events:none;touch-action:manipulation;
+  background:radial-gradient(circle at 40% 34%,#e2433b 0,#c22725 30%,#a51c1b 52%,#8f1515 74%,rgba(131,17,17,0) 100%)}
+.bt-rjoy-base[data-pad][data-rtool] .bt-pad-cap{display:block}
+.bt-rjoy-base[data-pad][data-rtool][data-pressed="1"] .bt-pad-cap{background:radial-gradient(circle at 46% 42%,#a21f20 0,#771112 46%,#681011 74%,rgba(95,15,15,0) 100%)}
 /* the stick: the owner's base and thumb (the shell draws them at rest) */
 .bt-joystick-base[data-pad]{background:center/100% 100% no-repeat;box-shadow:none}
 .bt-joystick-base[data-pad]>.bt-joystick-arrows{display:none}

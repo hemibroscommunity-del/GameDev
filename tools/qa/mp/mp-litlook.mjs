@@ -24,6 +24,32 @@
  * (`__btLookPalette().litShaped`).  `bro-off`: `?lit=0`, no shape fetched, no
  * row added.  Each picture also cropped round the bro, 4x
  * (litlook-bro-*-crop.png).
+ *
+ * v2.3.6963 (card LIT, PR 4): AND THE GROUND AND THE WATER.  `ground`:
+ * BroTown's ground lit by its own colours (the probe's `grounds`: pieces made
+ * to be lit, no shape) and the commons' water at the nearest fishing spot
+ * (`__btWaves.probe().lit`: the swell lit), each by day, the same instant with
+ * no light (the flat picture through the lit programs) and by night (the
+ * lever); the day against the unlit picture: the ground's pixels change, the
+ * lighter ones on the sun's side of an edge (brighter below-right of them in
+ * the flat picture: the colour read as a height), the water's change.
+ * `ground-off`: `?lit=0`, no ground piece marked, the flat water program.
+ * Pictures: litlook-ground{,-off}-{town,water}*.png.
+ *
+ * v2.3.6964 (card LIT, PR 5): `monster` also reads the hot rows (the
+ * goblins' fire and the Flame Fields' ground marked to glow), none for
+ * `monster-off`.
+ *
+ * v2.3.6965 (card LIT, PR 6): A COMPUTER'S CHARACTERS.  `desk`: a computer's
+ * whole window (`wide: true`, 1280 x 800, a mouse), its characters drawn as
+ * a Windows or Mac computer draws them -- full-colour sheets, the three
+ * programs, no look program (`?lookpalette=0`: this Linux box would build the
+ * look program; its software chip keeps the three) -- by the figure
+ * program's lit form (src/rendering/litDesk.js): the probe's frames packed
+ * lit, the bro's crop changed by the sun against the same instant with no
+ * light, lighter on his left; by night (the lever).  `desk-off`:
+ * `?litdesk=0`, the flat program, nothing fetched.
+ * Pictures: litlook-desk-{day,unlit,night}{,-crop}.png, litlook-desk-off-day.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,7 +72,137 @@ const SHOTS = [
   /* v2.3.6962: the characters, lit and flat */
   { name: 'bro', query: 'lit=1', lit: true, bro: true },
   { name: 'bro-off', query: 'lit=0', lit: false, bro: true },
+  /* v2.3.6963: the ground and the water, lit and flat */
+  { name: 'ground', query: 'lit=1', lit: true, ground: true },
+  { name: 'ground-off', query: 'lit=0', lit: false, ground: true },
+  /* v2.3.6965: a computer's characters, lit and flat */
+  { name: 'desk', query: 'lit=1&lookpalette=0', lit: true, desk: true },
+  { name: 'desk-off', query: 'lit=1&lookpalette=0&litdesk=0', lit: false, desk: true },
 ];
+const DESK = { width: 1280, height: 800 };
+
+/* v2.3.6965: the bro's crop, two pictures of the same instant: how many of
+   its solid pixels the light changed, and the lighter share on his left half */
+function deskCompare(lit, flat, at, k) {
+  const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+  const x0 = Math.round(at.x - 40 * k), x1 = Math.round(at.x + 40 * k), y0 = Math.round(at.y - 70 * k), y1 = Math.round(at.y);
+  let n = 0, changed = 0, left = 0, right = 0;
+  for (let y = Math.max(0, y0); y < y1; y++) {
+    for (let x = Math.max(0, x0); x < x1; x++) {
+      const d = L(lit, x, y) - L(flat, x, y);
+      n++;
+      if (Math.abs(d) < 3) continue;
+      changed++;
+      if (d > 0) { if (x < at.x) left++; else right++; }
+    }
+  }
+  return { n, changed, left, right };
+}
+
+/* v2.3.6963: two pictures of the same instant set side by side over a crop
+   (screen px): how many pixels the light changed, and of those made lighter,
+   how many lie on the sun's side of an edge -- the flat picture brighter
+   below-right of them than above-left (the colour read as a height rises
+   that way, so the pixel faces the sun at the upper left) */
+function abCompare(lit, flat, crop, flat2) {
+  const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+  const D = 4;
+  let n = 0, changed = 0, up = 0, upRight = 0, down = 0, downRight = 0;
+  for (let y = crop.y + D; y < crop.y + crop.h - D; y++) {
+    for (let x = crop.x + D; x < crop.x + crop.w - D; x++) {
+      const a = L(lit, x, y), b = L(flat, x, y);
+      /* a pixel that changed between two flat pictures (a hint popping up, a
+         townsperson walking) is not the light's: left out */
+      if (flat2 && Math.abs(L(flat2, x, y) - b) >= 3) continue;
+      n++;
+      if (Math.abs(a - b) < 3) continue;
+      changed++;
+      const rise = L(flat, x + D, y + D) - L(flat, x - D, y - D);
+      if (a > b) { up++; if (rise > 0) upRight++; } else { down++; if (rise < 0) downRight++; }
+    }
+  }
+  return { n, changed, share: +(100 * changed / Math.max(1, n)).toFixed(2), up, down,
+    upSunSide: +(upRight / Math.max(1, up)).toFixed(3), downShadeSide: +(downRight / Math.max(1, down)).toFixed(3) };
+}
+
+/* v2.3.6963: the ground and the water: BroTown, then the commons' nearest fishing spot */
+async function groundShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(6000);
+  const here = await P.page.evaluate(() => {
+    const t = document.body.innerText || '';
+    return { brotown: /BroTown/.test(t), oldTown: /(^|\n)Town(\n|$)/.test(t) };
+  });
+  rec.ok(s.name + ': BroTown, not the old map', here.brotown && !here.oldTown, here);
+  const lit = await P.page.evaluate(() => (window.__btLit ? window.__btLit() : null));
+  if (s.lit) rec.ok(s.name + ': lit on, the ground\'s pieces made to be lit by their colours (no shape)', !!(lit && lit.on && lit.grounds > 0), lit);
+  else rec.ok(s.name + ': lit off, no ground piece marked', !!(lit && !lit.on && lit.grounds === 0), lit);
+  const W = 390 * 3, Hh = 844 * 3;
+  /* above the bro, across the screen: the town's ground and its buildings
+     (the HUD's band lies below the bro, from about 0.55 of the height) */
+  const crop = { x: 30, y: Math.round(Hh * 0.12), w: W - 60, h: Math.round(Hh * 0.24) };
+  const shoot = async (name) => {
+    const buf = await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '.png') });
+    return H.decodePng(buf);
+  };
+  /* the flat picture before and after the lit one: only what holds still
+     between the two flat ones is compared (abCompare's flat2) */
+  const unlit = async () => {
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+  };
+  const flatTown = s.lit ? (await unlit(), await shoot(s.name + '-town-unlit')) : null;
+  if (s.lit) { await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null)); await P.page.waitForTimeout(800); }
+  const dayTown = await shoot(s.name + '-town');
+  if (s.lit) {
+    await unlit();
+    const flatTown2 = H.decodePng(await P.page.screenshot());
+    const ab = abCompare(dayTown, flatTown, crop, flatTown2);
+    console.log('    BroTown\'s ground, lit against unlit (the crop above the bro): ' + JSON.stringify(ab));
+    rec.ok(s.name + ': BroTown\'s ground changes under the sun, its lighter pixels on the sun\'s side of their edges',
+      ab.share > 1 && ab.upSunSide > 0.55 && ab.downShadeSide > 0.55, ab);
+    await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.5, fy: 0.42, r: 260, a: 1 }] });
+    await P.page.waitForTimeout(800);
+    await shoot(s.name + '-town-night');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  }
+  /* the water: the commons' nearest fishing spot (the angler's seat, on the bank) */
+  const { WHEEL_NODES } = await import(H.REPO + '/server/src/wheelspawns.js');
+  const home = await P.page.evaluate(() => { const S = window._gameState && window._gameState.current; return S && S.player ? { x: S.player.x, y: S.player.y } : null; });
+  const spots = (WHEEL_NODES.commons || []).filter((n) => n[0] === 'f').map((n) => ({ x: n[1], y: n[2] }));
+  if (home) spots.sort((p, q) => Math.hypot(p.x - home.x, p.y - home.y) - Math.hypot(q.x - home.x, q.y - home.y));
+  rec.ok(s.name + ': a fishing spot near town to stand at (guard)', !!(home && spots[0]), { n: spots.length });
+  if (!home || !spots[0]) return;
+  /* on the bank a little east of the seat (its water lies west): standing,
+     not swimming, so the camera holds still between the pictures */
+  await H.glideTo(P, Math.round(spots[0].x) + 70, Math.round(spots[0].y)).catch(() => null);
+  await P.page.waitForTimeout(6000);
+  await P.page.evaluate(() => { if (window.__btWaves) window.__btWaves.hold(41.5); });
+  await P.page.waitForTimeout(800);
+  const wv = await P.page.evaluate(() => (window.__btWaves ? window.__btWaves.probe() : null));
+  const wpick = wv && { ok: wv.ok, lit: wv.lit, litFallback: wv.litFallback, litWhy: wv.litWhy, meshes: wv.meshes, still: wv.still, linkError: wv.linkError };
+  console.log('    the water: ' + JSON.stringify(wpick));
+  if (s.lit) rec.ok(s.name + ': the moving water is drawn by its lit program', !!(wpick && wpick.ok && wpick.lit === true && wpick.meshes > 0 && !wpick.litFallback), wpick);
+  else rec.ok(s.name + ': lit off, the flat water program', !!(wpick && wpick.ok && wpick.lit === false && wpick.meshes > 0), wpick);
+  const whole = { x: 30, y: Math.round(Hh * 0.10), w: W - 60, h: Math.round(Hh * 0.44) };
+  const dayWater = await shoot(s.name + '-water');
+  if (s.lit) {
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+    const flatWater = await shoot(s.name + '-water-unlit');
+    /* the floor: the same unlit picture again (whatever moves on its own
+       between two pictures: a leaf, a ring, the camera's settling) */
+    await P.page.waitForTimeout(800);
+    const floor = abCompare(H.decodePng(await P.page.screenshot()), flatWater, whole);
+    const ab = abCompare(dayWater, flatWater, whole);
+    console.log('    the water\'s edge, lit against unlit: ' + JSON.stringify(ab) + '  unlit against itself: ' + floor.share + '%');
+    rec.ok(s.name + ': the water and its bank change under the sun (more than the unlit picture changes against itself)', ab.share > floor.share + 2, { ab, floor: floor.share });
+    await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.5, fy: 0.42, r: 260, a: 1 }] });
+    await P.page.waitForTimeout(800);
+    await shoot(s.name + '-water-night');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  }
+  await P.page.evaluate(() => { if (window.__btWaves) window.__btWaves.hold(null); });
+}
 
 /* v2.3.6962: the bro's place on the screen (CSS px), for a crop round him */
 const broOnScreen = (P) => P.page.evaluate(() => {
@@ -132,19 +288,58 @@ async function toMonsters(P, wsPort, rec, name) {
   return !!(s && s.m);
 }
 
+/* v2.3.6965: a computer's characters, lit and flat */
+async function deskShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(6000);
+  const here = await P.page.evaluate(() => {
+    const t = document.body.innerText || '';
+    return { brotown: /BroTown/.test(t), oldTown: /(^|\n)Town(\n|$)/.test(t) };
+  });
+  rec.ok(s.name + ': BroTown, not the old map', here.brotown && !here.oldTown, here);
+  const d = await P.page.evaluate(() => ({ desk: window.__btLitDesk ? window.__btLitDesk() : null,
+    look: window.__btLookPalette ? window.__btLookPalette().on : null, sharp: window.__btSharp ? window.__btSharp() : null }));
+  console.log('    the computer\'s characters: ' + JSON.stringify(d));
+  if (s.lit) rec.ok(s.name + ': the look program not drawing, the figure program\'s lit form linked, its shapes in and the body\'s frames packed lit',
+    !!(d.desk && d.desk.on && d.desk.linked && d.desk.ready && d.desk.entries > 0 && d.desk.lit > 0 && !d.look), d);
+  else rec.ok(s.name + ': `?litdesk=0`: the flat program, no shape fetched', !!(d.desk && !d.desk.on && !d.desk.ready && d.desk.entries === 0 && !d.look), d);
+  const shoot = async (name) => {
+    const buf = await shotBro(P, OUT, name, rec);
+    return buf;
+  };
+  const at = await shoot(s.name + '-day');
+  if (!s.lit) return;
+  const day = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  await shoot(s.name + '-unlit');
+  const flat = H.decodePng(await P.page.screenshot());
+  const w = await broOnScreen(P).catch(() => null);
+  const ab = deskCompare(day, flat, at, (w && w.at && w.at.k) || 1);
+  console.log('    the bro, lit against unlit: ' + JSON.stringify(ab));
+  rec.ok(s.name + ': the bro changes under the sun, lighter on his left than his right', ab.changed > 40 && ab.left > ab.right, ab);
+  await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.6, fy: 0.36, r: 260, a: 1 }] });
+  await P.page.waitForTimeout(800);
+  await shoot(s.name + '-night');
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const only = process.env.BT_QA_LIT_ONLY || '';
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
-    const P = await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query });
+    const P = s.desk   /* v2.3.6965: a computer's whole window */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query })
+      : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query });
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
         { timeout: 90000, label: 'into the world (' + s.name + ')' }).catch(() => null);
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
+      if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
+      if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
@@ -189,6 +384,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         await P.page.waitForTimeout(3000);
         const lit = await P.page.evaluate(() => (window.__btLit ? window.__btLit() : null));
         if (s.lit) rec.ok(s.name + ': lit on, the monsters\' strips made with their shape', !!(lit && lit.on && lit.strips > 0), lit);
+        /* v2.3.6964 (card LIT, PR 5): the Flame Fields hold fire -- the goblins' strips' row and the ground's pieces there
+           marked hot (their fire's colours glow, litShape.js litLight); none while flat */
+        if (s.lit) rec.ok(s.name + ': the Flame Fields\' fire marked to glow (hot rows of the colours\' atlas)', !!(lit && lit.hotRows > 0), lit && lit.hotRows);
+        else rec.ok(s.name + ': lit off, no row marked hot', !!(lit && !lit.hotRows), lit && lit.hotRows);
         if (s.lit) {
           /* one frame lit and flat in the same instant: lit, and the right way out (the sun at the upper left) */
           const ab = await P.page.evaluate(() => (window.__btLitStripAB ? window.__btLitStripAB({ picture: true }) : null)).catch((e) => ({ error: String(e) }));

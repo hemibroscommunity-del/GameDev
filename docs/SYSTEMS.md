@@ -229,7 +229,7 @@ The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props
 Moving: steps, sprinting, jumping, climbing, riding, swimming, resting.
 
 - **Files**: `server/src/`: movement, movepath, steadymovers, sprint, sprintpool, rest, ride, staminaregen, safeheal
-- **Files**: `src/game/`: sprint, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
+- **Files**: `src/game/`: sprint, sprintArc, jump, jumpActions, tapJump, climb, climbActions, ride, rideGround, rest, wheelSwim, moveDiet, legSync, orientationSync, avatarHold
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#movement)
 - **Words**: `move`, `sprint`, `jump`, `climb`, `ride`, `swim`, `rest`, `stamina`, `walk`, `step`
@@ -273,7 +273,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, blockCue, tutorClear
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, blockCue, tutorClear, gatherFace
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)

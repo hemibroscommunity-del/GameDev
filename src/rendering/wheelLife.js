@@ -16,8 +16,9 @@
  *   flag    v2.3.3382: the Town Hall's flag waving from its pole (FLAG below)
  *
  * SUBTLE ON PURPOSE: low alphas, a handful of sprites a building, nothing
- * that moves fast.  The Wheel is always daylight for now (timeOfDay.js), so a
- * lamp's glow is a breath of warmth, not a pool of light.
+ * that moves fast.  A lamp's glow is a breath of warmth, not a pool of light.
+ * (v2.3.6964: the Wheel has its night again, `?night=0` off; the night's
+ * light map lights the lantern you carry and the lit 2D program's lamps.)
  *
  * THE DRAWING: each building that has life is drawn as a Container -- its
  * picture, then its life over it -- standing at its foot like any other prop,
