@@ -24,7 +24,9 @@ const PIXI_NAMES = ['Filter', 'Matrix', 'Rectangle', 'Sprite', 'Texture', 'Defau
   'vertexGlTemplate', 'fragmentGlTemplate', 'globalUniformsBitGl', 'colorBitGl', 'colorBit', 'roundPixelsBitGl',
   'roundPixelsBit', 'generateTextureBatchBit', 'getBatchSamplersUniformGroup', 'getMaxTexturesPerBatch', 'BatcherPipe',
   /* v2.3.5236: the self-test's pictures (sharpPixels.js, sheenBatch.js: card O PR 14b) */
-  'BufferImageSource', 'RenderTexture'];
+  'BufferImageSource', 'RenderTexture',
+  /* v2.3.6965: a computer's characters lit (litDesk.js, imported by sharpPixels.js: card LIT PR 6) */
+  'UniformGroup'];
 const PIXI_STUB = 'const P = new Proxy(function () {}, { get: (t, k) => (k === "prototype" ? t.prototype : (typeof k === "symbol" ? undefined : P)), apply: () => P, construct: () => ({}) });\n'
   + PIXI_NAMES.map((n) => `export const ${n} = P;`).join('\n');
 register('data:text/javascript,' + encodeURIComponent(
