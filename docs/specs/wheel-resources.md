@@ -550,8 +550,10 @@ only let players with an axe cut them", the owner (about 13:58 UTC
   worker's `no-tool` refusal is never asked. NOT marked on the minimap or by a
   quest's road (those mark what you can harvest). The World map's faint glyph
   for a node without its tool is as before (v2.3.3057). The Attack button
-  beside a pine keeps the weapon's picture (its try is left to the button's
-  rewrite, OG part 32).
+  beside a pine keeps the weapon in hand's face (OG part 32's
+  `gatherFace.js`, rows 3 and 4), and its PRESS, under the harvest's gate (no
+  lock, no monster near), floats the same word and sends nothing
+  (`nodeSeen.js` `pressWithoutTool`).
 - **Where**: `src/game/nodeSeen.js` (the rule, no imports), `src/data/
   lifeSkills.js` `nodeShown(rpg, node)` (its one reading for a bag); read by
   the renderer's filter (`effectsRenderer.js`) and the walk

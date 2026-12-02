@@ -20,9 +20,9 @@
  * axe, as the character the worker made (no axe): a town pine is drawn with
  * the axe's badge over it (the owner, about 14:05 UTC: "still show tree cut
  * icon above tree as if you have axe"), the minimap marks no resource, the
- * walk stops at its trunk, and a tap on it floats "You need the axe" and
- * starts nothing ("just make message pop up saying you need the axe if you
- * try").
+ * walk stops at its trunk, and a tap on it, or Attack pressed beside it,
+ * floats "You need the axe" and starts nothing ("just make message pop up
+ * saying you need the axe if you try").
  * Pictures: tools/qa/mp/out/townpines-noaxe.png, townpines-needaxe.png, townpines-cut.png.
  *
  *   node tools/qa/mp/run.mjs townpines
@@ -196,6 +196,24 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.screenshot({ path: join(OUT, 'townpines-needaxe.png') });
       rec.ok(`...and a tap on it says "You need the axe" and starts nothing (no chop, nothing sent) (${JSON.stringify(after.pops)})`,
         tapped === false && !after.ex && !!(after.word && after.word.id === lone.id), { tapped, after });
+      /* v2.3.7041: and Attack pressed beside it (OG part 32's button, a thumb on its disc):
+         the same word, no chop (game/nodeSeen.js pressWithoutTool) */
+      await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; S.lockedTarget = null; window.__btNeedTool = null; });
+      await P.page.waitForTimeout(1300);   /* the word's once a second a pine */
+      const disc = (k) => P.page.evaluate((kind) => {
+        const el = document.querySelector('.bt-rjoy-base');
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        const t = new Touch({ identifier: 43, target: el, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 });
+        el.dispatchEvent(new TouchEvent(kind, { bubbles: true, cancelable: true, touches: kind === 'touchend' ? [] : [t], changedTouches: [t] }));
+        return true;
+      }, k);
+      const pressed = await disc('touchstart');
+      await P.page.waitForTimeout(300);
+      await disc('touchend');
+      await P.page.waitForTimeout(400);
+      const atk = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null, free: S._btnFree }; });
+      rec.ok('...and Attack pressed beside it says "You need the axe" too, and starts no chop', pressed && !atk.ex && !!(atk.word && atk.word.id === lone.id), { pressed, atk });
     }
 
     await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});

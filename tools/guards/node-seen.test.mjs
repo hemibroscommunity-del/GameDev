@@ -19,6 +19,8 @@
  *      the owner's word (about 14:05 UTC: "just make message pop up saying
  *      you need the axe if you try"); with the axe, a campfire, another
  *      land's tree or a rock, not taken and no word;
+ *      Attack pressed beside one (5d-5f): the nearest seen pine in reach,
+ *      only under the harvest's gate and when nothing else is the button's;
  *   6. the wiring, read by system: the renderer draws nodeShown's, the walk
  *      is stopped by nodeShown's, a tap takes what is drawn and asks
  *      tryWithoutTool before any start, the Attack button's node, the
@@ -34,6 +36,7 @@
  *   d. the walk's ellipse back to hasGatherTool    -> FAIL 6b
  *   e. the tap scan back to hasGatherTool          -> FAIL 6c
  *   f. tryWithoutTool ignores hasTool              -> FAIL 5b
+ *   h. pressWithoutTool ignores _btnFree          -> FAIL 5e
  *   g. the label hidden without the tool           -> FAIL 6d
  *
  * Run from the repository's root: node tools/guards/node-seen.test.mjs
@@ -41,7 +44,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool } from '../../src/game/nodeSeen.js';
+import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool, pressWithoutTool } from '../../src/game/nodeSeen.js';
 import { SAY as SEEN_SAY } from '../../src/data/say/seenPines.js';
 import { readSystem } from './lib/filesOf.mjs';
 import { nodeShown, hasGatherTool } from '../../src/data/lifeSkills.js';
@@ -115,6 +118,22 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
   check('5c: the word\'s own trouble still takes the try', tryWithoutTool(S, tree('wn-commons-7'), false, 6, bad) === true);
 }
 
+/* ── 5d-5g: Attack pressed beside a pine, no axe ── */
+{
+  const words = [];
+  const mk = (over) => ({ now: 10, hasTool: (rpg, t) => !!(rpg && rpg.axe) && t === 'tree', reach: (S, n) => (n.far ? null : Math.abs(n.x)),
+    float: (S, key) => { words.push(key); return true; }, place: (b, n) => ({ x: n.x, y: n.y }), box: () => null, push: () => {}, text: 'You need the axe', ...over });
+  const pine = (k, x, extra) => ({ ...tree('wn-commons-' + k), x, ...extra });
+  const S = (over) => ({ rpg: {}, _btnFree: true, gatherNodes: [pine(1, 50), pine(2, 20), pine(3, 5, { far: true }), pine(4, 1, { alive: false }), { ...tree('wn-frost-1'), x: 0 }], ...over });
+  const sw = {};
+  check('5d: the press takes the nearest seen pine in reach (not one out of reach, cut down, or another land\'s), floats the word, marks the swipe a harvest',
+    pressWithoutTool(S(), sw, mk()) === true && words[0] === 'tool:wn-commons-2' && sw.harvest === true, { words, sw });
+  check('5e: not taken under a lock or a monster near (no _btnFree), while a harvest runs or is offered, or with the axe',
+    !pressWithoutTool(S({ _btnFree: false }), {}, mk()) && !pressWithoutTool(S({ _extraction: {} }), {}, mk())
+    && !pressWithoutTool(S({ _btnHarvest: true }), {}, mk()) && !pressWithoutTool(S({ rpg: { axe: 1 } }), {}, mk()) && words.length === 1, words);
+  check('5f: no seen pine in reach: not taken', !pressWithoutTool(S({ gatherNodes: [pine(3, 5, { far: true })] }), {}, mk()));
+}
+
 /* ── 6: the wiring, read by system ── */
 {
   const UI = [...readSystem('ui').values()].join('\n');
@@ -129,6 +148,10 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
     && /if \(_S\._extraction \|\| tryWithoutTool\(_S, _tapNodeBest, hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\), Date\.now\(\),\s*\{ float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say\(SEEN_SAY, 'seenPines\.needAxe'\) \}\)\) return true;/.test(tap)
     && tried > 0 && start > tried
     && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(UI), { tried, start });
+  check('6c2: Attack\'s press asks pressWithoutTool after the harvest\'s own branch and before the engage; the gate is kept with _btnHarvest',
+    /if \(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
+    && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')
+    && /S\._btnHarvest = !!\(\(S\._btnFree = !_lockHeld && !_monNear\) && S\._nearNode\);/.test(UI));
   const nl = readSystem('render');
   const labels = [...nl.entries()].filter(([f]) => /nodeLabels\.js$/.test(f)).map(([, t]) => t).join('');
   check('6d: the label is not held to the tool (the badge shows over a seen pine)', labels.length > 0 && !/hasGatherTool\(/.test(labels));

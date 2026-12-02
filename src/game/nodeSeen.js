@@ -22,7 +22,8 @@
  * label (the axe's badge, nodeLabels.js, as for a player with the axe), and a
  * TAP on it is taken: tryWithoutTool floats "You need the axe"
  * (src/data/say/seenPines.js) over the pine and nothing is sent to the
- * worker (BroTown.jsx _tapHarvestAtCss).
+ * worker (BroTown.jsx _tapHarvestAtCss); and the Attack button pressed
+ * beside one does the same (pressWithoutTool), its face the weapon's.
  * Every other land's resources keep v2.3.1680's rule whole.
  *
  * WHICH NODES.  The worker names a world node `wn-<area>-<k>`
@@ -67,5 +68,31 @@ export function tryWithoutTool(S, node, hasTool, now, deps) {
       window.__btNeedTool = { kind: node.nodeType, id: node.id, at: now };   /* QA: mp-townpines */
     }
   } catch (e) { /* the word's own trouble: the try is still taken */ }
+  return true;
+}
+
+/** v2.3.7041: ATTACK pressed beside a pine everyone sees, with no axe (the
+ *  orchestrator's row: "a try is at least a tap on the pine", and the Attack
+ *  button's try once OG part 32 was on main).  Under the harvest's own gate
+ *  (`S._btnFree`: no lock held, no monster near -- BroTown's frame) and only
+ *  when nothing else is the button's (no harvest running or offered): the
+ *  nearest such pine in reach (`deps.reach`, nodeReachDist) floats the word
+ *  (tryWithoutTool) and the press is taken -- no swing, nothing sent.
+ *  `swipe.harvest` is set so the release is not read as a flick.  The
+ *  button's FACE is unchanged: the weapon in hand's (game/gatherFace.js rows
+ *  3 and 4).  True when it took the press. */
+export function pressWithoutTool(S, swipe, deps) {
+  if (!S || !deps || S._extraction || S._btnHarvest || S._btnFree !== true || !Array.isArray(S.gatherNodes)) return false;
+  const now = deps.now || 0;
+  let best = null, bd = Infinity;
+  for (const n of S.gatherNodes) {
+    if (!seenByAll(n) || n.alive === false || (n.respawnAt && now < n.respawnAt)) continue;
+    if (deps.hasTool(S.rpg || null, n.nodeType)) continue;
+    const d = deps.reach(S, n);
+    if (d != null && d < bd) { bd = d; best = n; }
+  }
+  if (!best) return false;
+  tryWithoutTool(S, best, false, now, deps);
+  if (swipe) swipe.harvest = true;
   return true;
 }

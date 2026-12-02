@@ -25,9 +25,16 @@ The gatekeeper's, one line with #2508.
   is sent. A campfire or a node with its tool goes on as before. Probe
   `__btNeedTool`. Folded into the existing `_S._extraction` line, so
   BroTown's statement lines (four-lines) do not move.
-- Unchanged, still the tool's rule: the Attack button's nearest node
-  (6090-6270, left to OG part 32: its try is NOT built here), the minimap,
-  the World map's faint glyph, a quest's road.
+- The Attack button (after main was merged with OG part 32, #2511): its face
+  is gatherFace.js's, unchanged (with no axe the pine is not `_nearNode`, so
+  the face is the weapon in hand's: its rows 3 and 4). Its PRESS asks
+  `nodeSeen.js` `pressWithoutTool` after the harvest's own branch: the
+  nearest seen pine in reach, under the harvest's gate (`S._btnFree`: no
+  lock, no monster near, folded into the `_btnHarvest` line so BroTown's
+  lines hold), floats the word and takes the press; no swing, nothing sent.
+- Unchanged, still the tool's rule: the minimap, the World map's faint
+  glyph, a quest's road, a computer's E key (desktopControls.js reads
+  `_nearNode`/`_proxNode`; a computer's CLICK on the pine says the word).
 - `?seenpines` row in the switch table (`tools/guards/lib/switches.mjs`,
   `docs/SWITCHES.md`, the reader's forms).
 - `docs/specs/wheel-resources.md`: the new section.
@@ -53,17 +60,17 @@ The gatekeeper's, one line with #2508.
 - `mp-townpines`: a no-axe case first (a character from the worker's
   defaults): the town pine drawn with the axe's badge, no minimap mark, the
   walk stops at its trunk, a tap floats "You need the axe" and starts nothing.
-  Then the old axe case. Three runs (the first before the owner's change of
-  rows, the third after the tap's step moved into nodeSeen.js): 17 of 17
-  each; the last 199 s. Pictures `townpines-noaxe.png`,
+  Attack pressed beside it says the same. Then the old axe case. Four runs
+  (the first before the owner's change of rows): the last, after main's
+  merge, 18 of 18 (146 s). `mp-gatherbtn` (OG part 32's button, whose
+  `_btnHarvest` line this folds) 16 of 16. Pictures `townpines-noaxe.png`,
   `townpines-needaxe.png`.
 - `tools/qa/qa-node-collision.mjs` holds all three tools and its own `qa` id:
   untouched.
 
 ## Left
 
-- The Attack button's try beside a pine with no axe (the word): waits for OG
-  part 32's rule module on main (the orchestrator's order).
+- A computer's E key beside a pine with no axe does what it did (no word).
 
 - The World map still draws every node, faint without its tool (v2.3.3057),
   as before: not changed here.

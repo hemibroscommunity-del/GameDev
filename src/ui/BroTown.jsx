@@ -634,7 +634,7 @@ import { burningAt } from '@/rendering/buildingFire.js'; /* v2.3.3748: ...where 
 import { playerGroundDy, preloadTraits } from '@/rendering/systems/entityRenderer.js'; /* v2.3.2748: how far below your position your boots are; v2.3.3689: + the head pieces' preload, again for the server's look */
 import { deskWords, onComputer } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too far away" over a resource out of reach */
-import { tryWithoutTool } from '@/game/nodeSeen.js'; import { say } from '@/game/say.js'; import { SAY as SEEN_SAY } from '@/data/say/seenPines.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
+import { tryWithoutTool, pressWithoutTool } from '@/game/nodeSeen.js'; import { say } from '@/game/say.js'; import { SAY as SEEN_SAY } from '@/data/say/seenPines.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
@@ -6209,7 +6209,9 @@ export var BroTown = function BroTown(_ref0) {
               if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { _monNear = true; break; }
             }
           }
-          S._btnHarvest = !!(S._nearNode && !_lockHeld && !_monNear);
+          /* v2.3.7041: S._btnFree, the same gate without a node, kept for Attack beside a pine with no axe
+             (game/nodeSeen.js pressWithoutTool); written in this one line, BroTown's lines being full (four-lines) */
+          S._btnHarvest = !!((S._btnFree = !_lockHeld && !_monNear) && S._nearNode);
           var _harvestCtx = S._btnHarvest && !_ctxHv;   /* v2.3.6922: _ctxHv */   /* v2.3.6550: today's condition stays S._btnHarvest (the button under the node reads it); Attack's look leaves it in mode 5 */
           /* ═══ v2.3.3105: WHEN A TAP WOULD JUMP, THE STICK SAYS SO ═══
              The owner, with their JUMP button picture: shown "on the right
@@ -11676,6 +11678,10 @@ export var BroTown = function BroTown(_ref0) {
         bSwipe.harvest = true;
         return;
       }
+      /* v2.3.7041 (card TRE part 2; the owner: "just make message pop up saying you need the axe if you try"):
+         beside a town or commons pine with no axe, the press says "You need the axe" and sends nothing (game/nodeSeen.js) */
+      if (Sb && !_ctxPress && pressWithoutTool(Sb, bSwipe, { now: Date.now(), hasTool: hasGatherTool, reach: nodeReachDist,
+        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: say(SEEN_SAY, 'seenPines.needAxe') })) return;
       /* ═══ v2.3.2246: THE PRESS ENGAGES BEFORE IT ATTACKS ═══
          Owner: "right button (former right joystick) should not be a
          standalone attack button anymore. After you engage with an enemy by
