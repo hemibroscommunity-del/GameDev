@@ -3014,6 +3014,21 @@ Screens: menus3-power
 
 Sources: src/game/menus3Power.js, menus3Router.js; src/ui/menus3/Menus3Power.jsx, Menus3Panel.jsx, menus3Wire.js, menus3.css; src/ui/mobile/sheet/StatTree.jsx (`at`); src/ui/hud/HudArt.jsx, CharacterHud.jsx; server/test/menus3-power.test.mjs; tools/qa/mp/mp-menus3power.mjs.
 
+## Each stat's partner on its Power card (v2.3.6985, card PTS PR 6)
+Screens: menus3-partners
+
+**What it is for:** telling you, on the card where you place points, what makes each stat full. The owner, 2026-12-02: *"each allocable skill should have a reason why it could be the most preferred ... It could reach full synergy potential with certain items equipped or combinations of things and remain somewhat underpowered until then though."* Every one of the 13 stats has one partner (a thing worn, or one pairing); without it the stat buys four fifths (`docs/specs/six-points.md` (b)).
+
+**Decisions, and why:**
+- **One short line on the card, under its points**: "Full · no shield" in gold when you have the partner, "4/5 · chest armour" muted when you do not. The cards are two across on an upright phone, so the line is the partner's short name (at most about 20 letters) and cut with an ellipsis rather than wrapped; four fifths reads "4/5", the spec's own words.
+- **The whole sentence under the cards**, for the card last touched (the focus line that already said its number now -> after): "4/5 now: full with chest armour on." / "Full, with a free off hand (no shield)." It says what to get, in the game's own words for it (a hardened weapon, the Blacksmith, H1 or more).
+- **The card changes the moment the thing is on**: the answer is the page's own copy of the worker's rule (`src/data/partners.js`, held to the worker's by `mirror-audit`), read at every draw from what you wear, the weapon's rung, hardness and gems, your mana blocks, a meal running and the pet out. The numbers move with it: the preview's now -> after, the DPS line, the bars and the walk all read the same share the worker rolls.
+- **Shown only while the worker says `caps.partners`**: an older worker, or the switch `partners: false`, rolls every stat full, and a card saying "4/5" there would tell a number the wire does not pay.
+- **Stamina's partner reads "a shield"** (the shield fighter's stat, the recommendation while the owner's question about the sprint is open): the other answer is a change of the words in `src/data/say/partners.js` only.
+- **Only the new menus' Power** (`?menus3`, the owner's): the old Points window under `?menus3=0` shows no partner line.
+
+Sources: src/data/partners.js, partnerRung.js; src/game/partnerFacts.js; src/ui/menus3/Menus3Partner.jsx, Menus3Power.jsx, menus3.css; src/data/say/partners.js; server/test/mirror-audit.test.mjs; tools/qa/mp/mp-partners.mjs.
+
 ## The new menus' Skills: the ten, a skill's page, its guild inline (v2.3.6865, card MN step 6)
 Screens: menus3-skills, menus3-skill
 

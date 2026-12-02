@@ -425,6 +425,8 @@ export const SETTLES = Object.freeze({
   luckSize: ['no', 'false: the Points window predicts the old x3.5 crit size for display'],
   manaRung: ['no', 'false: the bar predicts the old block ladder between echoes, for display'],
   shortRanged: ['no', 'not read on the page yet: the page\'s 300 px reach is its own PR; the worker allows either rule'],
+  /* v2.3.6985 (card PTS PR 6) */
+  partners: ['no', 'false: the page predicts every stat at full strength and shows no partner line on the Points cards, for display'],
   monsterhold: ['no', 'false: the Enchanter and item words describe the old lock'],
   monstermoves: ['no', 'false: draws no monster move warnings'],
   movediet: ['no', 'false: sends every move at the full rate'],

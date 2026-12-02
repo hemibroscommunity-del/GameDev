@@ -427,6 +427,30 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    one phone test (`mp-partners`, `world: 'wheel'`). **Done when**: the
    owner sees on a phone, for each of the 13, what completes it and that a
    stat jumps when they put it on.
+   **Built (v2.3.6985)**, as written but for these, each on purpose:
+   - the page LEARNS the partners, not only shows them: `src/data/partners.js`
+     is the worker's rule (held by `mirror-audit`'s PARTNERS check, every row
+     over a ladder of kits and every rung), and the page's readers
+     (`prog3.js`: Power, Luck's two halves, Special, Elemental, Range, Move
+     Speed, Speed, Defense, Dodge, Resist; `gameSystems.js recalcDerived`: the
+     three bars) take the share behind `caps.partners`. So Range and Move
+     Speed now bite (the page's reach and walk: the worker still bounds them
+     at full), the preview's now -> after is the worker's, and the eight
+     suites' `_partnersOff` lines are gone: the mirror suites hold the page
+     to the worker with the partners in, the worker-only checks give their
+     characters the partner (a meal, a shield, an amulet, a storm gem) or
+     read the four fifths;
+   - the meal and the pet out are not on the character the readers get: the
+     page hands them over from S (`src/game/partnerFacts.js`: the bread's
+     `rest`, `regen`, `resist` and `xp` timers, as `cooking.js _mealRunning`;
+     `petBook.js activePet`); Power's rung asks the page's equip gate
+     (`src/data/partnerRung.js`, `canEquipItem`), registered so `partners.js`
+     imports nothing that imports it;
+   - the row is on the owner's menus (`?menus3`, Bro · Power's cards,
+     `Menus3Partner.jsx`): "Full · chest armour" / "4/5 · chest armour" on the
+     card, the whole sentence under the cards for the card touched; the old
+     Points window (`?menus3=0`) shows none;
+   - the screen is `menus3-partners` (states.mjs, UI-DESIGN-NOTES).
 
 Each PR runs `node tools/dev/precheck.mjs`, the server suite and
 `points-sim` (it must still PASS).

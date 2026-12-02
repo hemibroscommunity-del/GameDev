@@ -27,14 +27,16 @@
  *      meets today's sword exactly;
  *  12. the state is small, and the speed stat shortens the cycle. */
 import { GameRoom } from '../src/index.js';
-/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
-   for itself (its mirrors, its cycle, its bar) to the worker's, at full
-   strength.  The page learns the partners (partners.js) in card PTS PR 6;
-   until then the suite reads every stat at full strength, as the page does
-   (partners.test holds the partners).  PR 6 takes this line out. */
-GameRoom.prototype._partnersOff = () => true;
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 import { FREE_SWING } from '../src/freeswing.js';
 import { PROG3, prog3StatValue } from '../src/prog3.js';
+import { partnerCut, PARTNER_SHARE } from '../src/partners.js';   /* v2.3.6985: Speed's partner */
 import { BLOCK_STAMINA_COST } from '../src/data.js';
 import { flagNameOk } from '../src/liveops.js';
 
@@ -493,9 +495,18 @@ check('12. a new character\'s sword cycle is the untried 600 ms', cycle === 600,
   const was = ps.prog3 && ps.prog3.atk ? JSON.parse(JSON.stringify(ps.prog3.atk)) : null;
   ps.prog3.atk = ps.prog3.atk || {};
   ps.prog3.atk.sword = Object.assign({}, ps.prog3.atk.sword, { aspd: 999 });
+  /* v2.3.6985 (card PTS PR 6): Speed's partner is a storm gem in the weapon
+     (partners.js): without it the cut saves four fifths of the hits it saves
+     (partnerCut); with it, the whole cut */
+  const cut = PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'sword', null);
+  const slow = room._fsCycleMs(ps);
+  const wantSlow = 600 * Math.max(0.5, 1 - partnerCut(cut, PARTNER_SHARE));
+  check('12. without its partner (no storm gem) the Speed stat shortens the cycle by four fifths of the hits its cut saves', !ps.weapon.element1 && Math.abs(slow - wantSlow) < 1e-9 && slow > 366, { slow, wantSlow });
+  ps.weapon.element1 = 'storm';
   const fast = room._fsCycleMs(ps);
-  const want = 600 * Math.max(0.5, 1 - PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'sword', null));
-  check('12. the Speed stat shortens the cycle as it shortens the untried sword\'s (366 ms at its asymptote)', Math.abs(fast - want) < 1e-9 && fast >= 366 && fast < 400, { fast, want });
+  const want = 600 * Math.max(0.5, 1 - cut);
+  check('12. the Speed stat shortens the cycle as it shortens the untried sword\'s (366 ms at its asymptote; v2.3.6985: with a storm gem)', Math.abs(fast - want) < 1e-9 && fast >= 366 && fast < 400 && fast < slow, { fast, want });
+  delete ps.weapon.element1;
   if (was) ps.prog3.atk = was; else delete ps.prog3.atk;
   const legacy = { weaponSpecs: { sword: { tempo: 60 } } };
   check('12. an older character\'s Tempo channel: 60 points, 420 ms', Math.abs(room._fsCycleMs(legacy) - 420) < 1e-9, room._fsCycleMs(legacy));
