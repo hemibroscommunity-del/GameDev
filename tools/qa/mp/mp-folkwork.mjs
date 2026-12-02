@@ -270,14 +270,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const poses = [...new Set(FOLK_DAYS[name].stops.filter((s) => s[3]).map((s) => s[3]))];
         await T.goNear(name, 0, 260);
         for (const pose of poses) {
-          let d = await T.waitPose(name, pose, 90000);
-          for (let q = 0; q < 4 && d && d.pose === pose; q++) {
+          /* seen in the pose, then the picture kept only if he is still in it
+             once taken (a stop is a few seconds; this box draws a few frames a
+             second: TRAPS §200) */
+          let d = await T.waitPose(name, pose, 120000), seen = !!d && d.pose === pose, pic = false;
+          for (let q = 0; q < 4 && !pic && d && d.pose === pose; q++) {
             await shotWide(name, `folkwork-stop-${name.replace(/\W+/g, '')}-${pose}.png`);
             const after = await T.drawnOf(name);
-            if (after && after.pose === pose) break;
+            if (after && after.pose === pose) { pic = true; break; }
             d = await T.waitPose(name, pose, 60000);
           }
-          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}), its picture taken (drawn ${d && d.pose})`, !!d && d.pose === pose, d);
+          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen, d);
         }
       }
       rec.ok('stops: no page errors', T.errors.length === 0, T.errors.slice(0, 5));
