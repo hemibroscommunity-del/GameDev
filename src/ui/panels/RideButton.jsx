@@ -9,6 +9,7 @@ import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { Skin, pressOn, pressOff } from './controlSkin.jsx';
 import { padAnchor, padLive, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
 import { ctxFor } from '@/game/padSkin.js';
+import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the face held down while riding (card OG part 25) */
 import { chargeShowing } from './ChargeButton.jsx';
 import { RIDE_ICON_URL } from '@/rendering/rideFx.js';
 import { thumbArcLive } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc */
@@ -196,7 +197,7 @@ export function RideButton(props) {
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
   },
-  React.createElement(Skin, { size: size, tone: on ? 'warm' : 'slate', state: on ? 'on' : (view.asking ? 'cooldown' : 'normal'), pad: at.pad ? 'skate' : null, face: at.face, dy: at.dy },
+  React.createElement(Skin, { size: size, tone: on ? 'warm' : 'slate', state: on ? 'on' : (view.asking ? 'cooldown' : 'normal'), pad: at.pad ? 'skate' : null, face: at.face, dy: at.dy, held: padHeld('skate', { riding: on }) },   /* v2.3.6945: held down while riding (padHeld.js; `on` is in the poll's key) */
     /* the board from above, turned across the button: the owner's own
        picture (public/sprites/ride/skateboard-top.png), loaded with the
        rider's art behind the loading screen (rideFx.js preloadRideArt) */

@@ -36,6 +36,9 @@
  *  10. (v2.3.6941, card OG part 21) the owner's art of 2026-12-02: the plate and
  *      the faces off the owner's sheet; a held thumb shows Jump's PRESSED twin.
  *      (8g: a tier button under it wears the sheet's blank, `padart`.)
+ *  11. (v2.3.6945, card OG part 25) a face stays PRESSED while what it does is active (Jump through its
+ *      cycle, Skate while riding); Attack full colour and up at rest for every weapon; nothing orange
+ *      left on the left stick after a push.  PAD_ONLY=hold: this alone.
  *   PAD_SHOTS=<dir>: the pictures of the PR (town, the fight with the shield
  *   up, the band folded, sideways).
  *
@@ -629,6 +632,159 @@ export async function run({ browser, wsPort, webPort, rec }) {
       });
       rec.ok(`9. ${label}: &padgold=1 (with &padart=0, v2.3.6941: the steel set ${GD.steel}) gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,
         GD.shell && GD.steel && GD.acc === '#FFB347' && !!GD.strip && /\/blocks-stam\.webp\b/.test(GD.strip.stamina), GD);
+      await P.ctx.close().catch(() => {});
+    }
+    /* ── 11 (v2.3.6945, card OG part 25; the owner, 2026-12-02: "New beveled buttons should stay depressed
+       while active. All primary weapon type attack buttons are darkened when they should be in full color and
+       beveled by default. Skateboarding button depressed while skateboard active. Jump button depressed until
+       jump cycle is complete ... also there's a strange orangish effect after I use the left joystick remove
+       that"), upright, the owner's art, the two buttons (`manual=5`, where the orange was: the sprint's ring):
+         11a. Attack at rest, nothing in reach, for the sword, the bow and the staff: the weapon's own face, full
+              colour (the disc, its face and the picture at opacity 1), UP (its PRESSED twin hidden);
+         11b. Jump tapped: its PRESSED twin shown with no thumb on it through the air, and UP again once the
+              jump's cycle is over (a press may jump again);
+         11c. Skate: on the board, its PRESSED twin shown with no thumb on it; off it, UP;
+         11d. the left stick pushed to its rim and let go: nothing orange left on the stick (the sprint's
+              colour on the turn ring, the groove's warm edge, the rod's gold) a moment after.
+       PAD_ONLY=hold: this alone. ── */
+    for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'hold' ? [] : [['upright', UPRIGHT]])) {
+      const P = await H.newPlayer(browser, { name: 'Padhold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'manual=5&wheelwhole&tapms=4000&jumpms=3000' + (process.env.PAD_HOLD_Q ? '&' + process.env.PAD_HOLD_Q : '') });   /* PAD_HOLD_Q: more of the address (manual=5, the two buttons), by hand; jumpms: a 3 s jump, so this slow box reads it in the air */
+      players.push(P);
+      P.page.on('pageerror', (e) => errs.push(label + ' hold: ' + String((e && e.message) || e).slice(0, 200)));
+      await H.enterWorld(P);
+      const inW = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 150000, label: 'in the Wheel' }).catch(() => null);
+      const me = inW ? await H.readState(P, (S) => S.myId) : null;
+      const armed = me ? await H.armWorker(P, wsPort, me, ['bow', 'staff']).catch(() => []) : [];
+      const eqS = me ? await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch((e) => ({ ok: false, why: String(e) })) : null;
+      await H.unfoldBand(P).catch(() => null);
+      await P.page.waitForTimeout(2000);
+      rec.ok(`11. ${label}: in the Wheel, a sword, a bow and a staff owned (${armed.join(' ')}; guard)`, !!inW && !!(eqS && eqS.ok) && armed.includes('bow') && armed.includes('staff'), { inW, eqS, armed });
+      if (!inW) continue;
+      const cdp = await P.ctx.newCDPSession(P.page);
+      const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      const tap = async (b, id) => { await touch('touchStart', [{ x: b.x, y: b.y, id }]); await P.page.waitForTimeout(70); await touch('touchEnd', []); };
+      /* a face's look: which picture shows, its PRESSED twin's visibility, and every opacity on the way up */
+      const FACEOF = (sel) => P.page.evaluate((sel) => {
+        const b = document.querySelector(sel);
+        if (!b) return null;
+        const pad = b.querySelector('.bt-pad');
+        const up = [...b.querySelectorAll('.bt-pad-face>img:not([data-down])')].find((i) => getComputedStyle(i).display !== 'none');
+        const dn = up ? b.querySelector('.bt-pad-face>img[data-down][data-pic="' + up.getAttribute('data-pic') + '"]') : null;
+        let op = 1;
+        for (let e = up; e && e !== document.body; e = e.parentElement) op *= +getComputedStyle(e).opacity;
+        return { pic: up ? up.getAttribute('src').replace(/^.*\/ui\//, '').replace(/\?.*$/, '') : null, held: pad ? pad.getAttribute('data-held') : null,
+          down: dn ? getComputedStyle(dn).visibility : null, op: Math.round(op * 100) / 100, pressed: !!b.closest('[data-pressed="1"]') || b.getAttribute('data-pressed') === '1',
+          rstate: b.getAttribute('data-rstate') };
+      }, sel);
+
+      /* 11a: the three weapons at rest */
+      const A = {};
+      for (const [k, slot, well] of [['sword', 'melee', 'w1'], ['bow', 'ranged', 'w2'], ['staff', 'staff', 'w3']]) {
+        const L0 = await LOOK(P);
+        if (L0.c[well]) await tap(L0.c[well].box, 20);
+        await H.waitFor(P, (S) => S.rpg && S.rpg.activeSlot, (v) => v === slot, { timeout: 6000, label: k + ' in hand' }).catch(() => null);
+        await P.page.waitForTimeout(700);
+        A[k] = await FACEOF('.bt-rjoy-base');
+      }
+      const okA = (k) => A[k] && A[k].pic === 'padart/attack-' + k + '.png' && A[k].op === 1 && A[k].down === 'hidden';
+      rec.ok(`11a. ${label}: Attack at rest is the weapon's own face, full colour and up: sword ${A.sword && A.sword.pic} ${A.sword && A.sword.op}, bow ${A.bow && A.bow.pic} ${A.bow && A.bow.op}, staff ${A.staff && A.staff.pic} ${A.staff && A.staff.op} (${A.sword && A.sword.rstate})`,
+        okA('sword') && okA('bow') && okA('staff'), A);
+      if (shots) await P.page.screenshot({ path: shots + '/padhold-rest.png' });
+      { const L0 = await LOOK(P); if (L0.c.w1) await tap(L0.c.w1.box, 21); await P.page.waitForTimeout(500); }
+
+      /* 11b: Jump, tapped, read in the page every 50 ms with no thumb on it (this box answers an evaluate in
+         about a second: the sampler runs in the page and is read once) */
+      const L1 = await LOOK(P);
+      let jumpSeen = [];
+      if (L1.c.jump) {
+        await P.page.evaluate(() => {
+          const out = window.__padJumpSeen = []; const t0 = Date.now();
+          const id = setInterval(() => {
+            const S = window._gameState.current, now = Date.now(), b = document.querySelector('[data-jump]');
+            const pad = b && b.querySelector('.bt-pad'), up = b && b.querySelector('.bt-pad-face>img[data-pic="on"][data-down]');
+            out.push({ t: now - t0, air: !!(S._jump && now - S._jump.t0 < S._jump.dur), rest: !!(S._jumpLandAt && now - S._jumpLandAt < 120),
+              down: up ? getComputedStyle(up).visibility : null, held: pad ? pad.getAttribute('data-held') : null, pressed: !!(b && b.closest('[data-pressed="1"]')) });
+            if (now - t0 > 6000) clearInterval(id);
+          }, 50);
+        });
+        await tap(L1.c.jump.box, 22);
+        await P.page.waitForTimeout(5500);
+        jumpSeen = await P.page.evaluate(() => window.__padJumpSeen || []);
+        /* from the first read in the air on */
+        const i0 = jumpSeen.findIndex((v) => v.air);
+        jumpSeen = i0 >= 0 ? jumpSeen.slice(i0) : [];
+        /* the reads once the cycle is over, 300 ms after it (the button's poll is 80 ms; a slow box draws late) */
+        const iEnd = jumpSeen.findIndex((v) => !v.air && !v.rest);
+        if (iEnd >= 0) jumpSeen = jumpSeen.slice(0, iEnd).concat(jumpSeen.slice(iEnd).filter((v, k, a) => v.t - a[0].t >= 300).slice(0, 1));
+      }
+      const inAir = jumpSeen.filter((v) => v.air && !v.pressed);
+      const after = jumpSeen[jumpSeen.length - 1];
+      rec.ok(`11b. ${label}: Jump stays pressed through its cycle with no thumb on it (${inAir.filter((v) => v.down === 'visible').length} of ${inAir.length} reads in the air), up again once it can jump again (${after && after.down})`,
+        inAir.length >= 2 && inAir.every((v) => v.down === 'visible') && !!after && !after.air && after.down === 'hidden', jumpSeen.slice(0, 40));
+
+      /* 11c: Skate (a click: the button's mouse way, as 5b) */
+      const L2 = await LOOK(P);
+      let rideOn = null, rideDown = null, rideOff = null, rideUp = null;
+      if (L2.c.skate) {
+        await P.page.mouse.click(L2.c.skate.box.x, L2.c.skate.box.y);
+        rideOn = await H.waitFor(P, (S) => !!(S._ride && S._ride.on), (v) => v, { timeout: 8000, label: 'on the board' }).catch(() => null);
+        await P.page.waitForTimeout(600);
+        rideDown = await FACEOF('[data-ride]');
+        if (shots) await P.page.screenshot({ path: shots + '/padhold-riding.png' });
+        await P.page.mouse.click(L2.c.skate.box.x, L2.c.skate.box.y);
+        rideOff = await H.waitFor(P, (S) => !(S._ride && S._ride.on), (v) => v, { timeout: 8000, label: 'off the board' }).catch(() => null);
+        await P.page.waitForTimeout(600);
+        rideUp = await FACEOF('[data-ride]');
+      }
+      rec.ok(`11c. ${label}: Skate stays pressed while riding (${rideDown && rideDown.down}, held ${rideDown && rideDown.held}), up off the board (${rideUp && rideUp.down})`,
+        !!rideOn && !!rideDown && rideDown.down === 'visible' && !rideDown.pressed && !!rideOff && !!rideUp && rideUp.down === 'hidden', { skate: !!L2.c.skate, rideOn, rideDown, rideOff, rideUp });
+
+      /* 11d: the left stick pushed to its rim, held, let go */
+      const ORANGE = () => P.page.evaluate(() => {
+        const z = document.querySelector('.bt-joystick-zone');
+        if (!z) return { none: true };
+        const zr = z.getBoundingClientRect();
+        const warm = (str) => { const out = []; String(str || '').replace(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/g, (m, r, g, b, a) => { if (+r >= 200 && +g >= 100 && +g <= 215 && +b <= 140 && (a == null || +a > 0.15)) out.push(m); return m; }); return out; };
+        const hits = [];
+        for (const el of [z, ...z.querySelectorAll('*')]) {
+          let op = 1, shown = true;
+          for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') { shown = false; break; } op *= +c.opacity; }
+          if (!shown || op < 0.05) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1 || r.right < zr.left || r.left > zr.right) continue;
+          const c = getComputedStyle(el);
+          const w = [...warm(c.borderTopColor && parseFloat(c.borderTopWidth) > 0 ? c.borderTopColor : ''), ...warm(c.boxShadow), ...warm(c.backgroundColor), ...warm(c.backgroundImage), ...warm(el.textContent && el.children.length === 0 ? c.textShadow : ''), ...warm(el.textContent && el.children.length === 0 ? c.color : '')];
+          if (w.length) hits.push({ el: (el.getAttribute('data-rod') ? 'rod' : '') + (el.getAttribute('data-rimsprint') ? 'rimsprint' : '') + (el.className && el.className.baseVal == null ? String(el.className) : el.tagName), op: Math.round(op * 100) / 100, w: w.slice(0, 2) });
+        }
+        return { hits };
+      });
+      const L3 = await LOOK(P);
+      let O0 = null, Ohold = null, Oafter = [];
+      if (L3.c.stick) {
+        const sx = L3.c.stick.box.x, sy = L3.c.stick.box.y, R0 = L3.c.stick.box.w / 2;
+        O0 = await ORANGE();
+        await touch('touchStart', [{ x: sx, y: sy, id: 30 }]);
+        for (let i = 1; i <= 8; i++) { await touch('touchMove', [{ x: sx + R0 * 1.3 * i / 8, y: sy - 4, id: 30 }]); await P.page.waitForTimeout(40); }
+        await P.page.waitForTimeout(1400);
+        Ohold = await ORANGE();
+        if (shots) await P.page.screenshot({ path: shots + '/padhold-stick-held.png' });
+        await touch('touchEnd', []);
+        for (const ms of [80, 400, 1500]) {
+          await P.page.waitForTimeout(ms === 80 ? 80 : ms - 80);
+          Oafter.push(Object.assign({ ms }, await ORANGE()));
+          if (shots) await P.page.screenshot({ path: shots + '/padhold-stick-after-' + ms + '.png' });
+        }
+        /* ...and a TAP on it (a double tap's first: the weapon-swap window) */
+        await P.page.waitForTimeout(1200);
+        await tap({ x: sx, y: sy }, 31);
+        for (const ms of [150, 600]) {
+          await P.page.waitForTimeout(ms === 150 ? 150 : 450);
+          Oafter.push(Object.assign({ ms: 'tap+' + ms }, await ORANGE()));
+          if (shots) await P.page.screenshot({ path: shots + '/padhold-stick-tap-' + ms + '.png' });
+        }
+      }
+      rec.ok(`11d. ${label}: the left stick pushed to its rim and let go leaves nothing orange on it (held: ${Ohold && Ohold.hits ? Ohold.hits.length : '?'}; after: ${Oafter.map((o) => o.hits ? o.hits.length : '?').join(' ')})`,
+        !!O0 && Oafter.length === 5 && Oafter.every((o) => o.hits && o.hits.length === 0) && !!Ohold && Ohold.hits && Ohold.hits.length === 0, { O0, Ohold, Oafter });
       await P.ctx.close().catch(() => {});
     }
   } finally {
