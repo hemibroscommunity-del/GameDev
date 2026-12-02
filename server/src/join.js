@@ -2129,6 +2129,8 @@ export const joinMethods = {
         sheet: this._sheetCap(),
         /* v2.3.7020 (card SPR PR 1): THE SPRINT'S OWN POOL (sprintpool.js): a sprint step comes off a pool of its own (SPRINT_POOL: 6 s of running, refilling in 6 s a second after the sprint ends, a quarter back after running dry), never off stamina, and holds stamina's regen off no longer.  The phone predicts the pool and stops predicting a stamina drain only against a worker that says this; `sprintpool: false` in the live flags un-advertises it and a sprint bills stamina as before.  Absent too with the sprint off whole (`sprint: false`). */
         sprintpool: this._sprintPoolOn() ? 1 : undefined,
+        /* v2.3.7002 (card FRM PR 2): FARMING ANYWHERE IN BROTOWN (farmspots.js, docs/specs/farm-anywhere.md): `farm_look` answers `farm_spots` (the town's plots, everyone's), and `farm_act` takes `spots` (the town's cells) beside `beds`, with `fill`.  A COUNT (TRAPS §9): 1 the town's plots; 2 (card FRM PR 3) the shovel sold at the Feed & Seed too.  `farmspots: false` in the live flags (or the farm off whole) un-advertises it, and every plot stays as it is in storage. */
+        farmspots: this._farmSpotsCap(),
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },
       // v2.3.1178: this session's private economy-endpoint token.
       // state_sync goes to the joining socket ONLY -- never broadcast.

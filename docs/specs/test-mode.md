@@ -52,6 +52,7 @@ switch allows it.
 | A bow's claim held to an arrow seen (v2.3.5550, `bowshot`) | combat.js `_handleMonsterDamage`, bowshot.js | none |
 | The order of the first quests ('first', 'order') | quests.js `_questBarred` | any order |
 | The dodge-roll window against a player's blow | movement.js `_rollOn` | the phone's `dodging` is believed |
+| A town plot's reach: each cell's centre within `FARM.SPOT_REACH` (200 game px) of the worker's own x, y (v2.3.7002, card FRM) | farmspots.js `_farmSpotTargets` | any cell of the grid (another's plot, the mask, the shovel and the safe ground still refuse) |
 
 ### What stays on, for everyone
 
