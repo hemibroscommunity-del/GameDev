@@ -2774,6 +2774,8 @@ Screens: dash-item-page
 
 Sources: src/game/itemInspect.js, src/data/say/itemInspect.js, src/ui/mobile/dash/ItemPage.jsx, itemPageOpen.js, itemPage.css, gearCells.js, GearPanels.jsx (the summary's Details), BottomDashboard.jsx (PANELS.item), tools/guards/item-inspect.test.mjs, tools/qa/mp/mp-ui2gear.mjs, docs/shots/ui2-gear-*.png.
 
+- **A shield's numbers are what a block costs** (v2.3.6987, card PTS part 9; the owner, 2026-12-02: "One bar": the Energy bar is the shield's hp, a blocked hit drains it by how hard it hits, a better shield loses less). Against a worker that says `caps.blockByHit`, every shield reader (the Gear tab's rows and comparison, the item page's comparison, the item card's delta, the equipment sheet's card and totals) shows "Block cost: N Energy a hit" (an ordinary hit of your level; lower is better, so a comparison greens a cheaper one) and "Saves N%" when the shield saves anything, never the Block % and Defence nothing in a fight reads (`src/data/blockByHit.js`; docs/specs/six-points.md (i)). Its Stamina +N row is unchanged (display only too; flagged). Against any other worker, the old rows.
+
 ## Gear's two panels (v2.3.6688, card UI2-gear PR 2)
 Screens: dash-gear-panels, dash-gear-look-bag, dash-gear-look-worn
 

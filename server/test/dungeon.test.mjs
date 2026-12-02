@@ -422,6 +422,10 @@ check('out-of-range player untouched by the AoE', psV1.hp === 500, psV1.hp);
 check('cooldown re-armed after execute', bossB._abilityPhase === null && bossB._nextAbilityAt >= tExec + BOSS_ABILITIES.COOLDOWN_MS - 5, bossB._nextAbilityAt - tExec);
 
 // ── 16. blocked ability: full negation + stamina cost ──
+/* v2.3.6987: the flat cost pinned here is `blockbyhit: false`'s (blockhit.js;
+   by the blow when on: block-by-hit.test) */
+const _bbh16 = room._liveFlags;
+room._liveFlags = Object.assign(Object.create(null), _bbh16 || {}, { blockbyhit: false });
 psA.blocking = true; psA.stamina = 100; psA.hp = 500;
 bossB._abilityPattern = 0; bossB._nextAbilityAt = 0; bossB.dmg = 40;
 const t1 = tExec + 5000;
@@ -442,6 +446,7 @@ check(BLOCK_COSTS_STAMINA
      a literal 15 that v2.3.1731 missed (hit-door.md decision 1) */
   && (BLOCK_COSTS_STAMINA ? psA.stamina === 100 - BLOCK_STAMINA_COST : psA.stamina === 100),
   { stamina: psA.stamina, blk: blk.map((b) => b.payload) });
+room._liveFlags = _bbh16;
 psA.blocking = false;
 
 // ── 17. charge: lunge + contact damage ──

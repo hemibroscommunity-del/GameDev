@@ -64,6 +64,12 @@ const PN = await import(ROOT + '/server/src/partners.js');
    (ptsnumbers.js PTS_NUMBERS, each with its switch): read from there below */
 const PX = await import(ROOT + '/server/src/ptsnumbers.js');
 const PXN = PX.PTS_NUMBERS;
+/* v2.3.6987 (card PTS, part 9): a blocked hit's price is by the hit now
+   (blockhit.js, `blockbyhit`): read from there; 'today' keeps the flat 10 */
+const BH = await import(ROOT + '/server/src/blockhit.js');
+const blockPrice = (ch, hit) => (ch.mode === 'today' ? BH.BLOCK_HIT.BASE
+  : BH.blockCostByHit({ hit, refHit: BH.blockRefHit(ch.L, OF.monsterHitK(ch.L, true)), maxStamina: ch.stamMax }));
+const HOLD_PER_BLOCK = 7.5;   // holding the shield up, a blocked blow's share of it (the model's 17.5 was 10 + this)
 const { PROG3, prog3Curve, prog3Edge } = P3;
 const ARGS = new Set(process.argv.slice(2));
 const JSON_OUT = ARGS.has('--json');
@@ -308,9 +314,9 @@ function fight(ch, foe, n, opt = {}) {
   const aoe = pack && w === 'sword' ? Math.min(1, (reachN - 1) / (n - 1) * 0.5 + 0.5 * Math.min(1, casts * 1.5 / T)) : 0;
   const alive = n === 1 ? 1 : (n + 1) / 2 + (n - (n + 1) / 2) * aoe;
   const blowsPerS = alive * (1 - kite) / 1.5;
-  // blocks (a shield: 10 a blocked hit + holding it up) or rolls (one stamina block each)
+  // blocks (a shield: the blow's price + holding it up) or rolls (one stamina block each)
   const shield = !!ch.kit.shield;
-  const cost = shield ? 17.5 : ch.stamMax / ch.stamBlocks;
+  const cost = shield ? HOLD_PER_BLOCK + blockPrice(ch, foe.dmg) : ch.stamMax / ch.stamBlocks;
   const regen = stamRegenPerS(ch) * (shield ? 0.5 : 1);
   const slipPerS = Math.min(AIM * blowsPerS, regen / cost + (ch.stamMax / cost) / Math.max(1, Tc));
   const landedPerS = blowsPerS - slipPerS;
@@ -398,7 +404,11 @@ function duelSide(a, b) {
   const castsPerS = 0.007 / 0.67 * a.manaBlocks + (a.w === 'staff' ? 0 : 0.5 / per / 8);
   const dps = (hit / per + Math.min(1 / 1.5, castsPerS) * (specHit - hit)) * through
     + a.elemDot(1) * (1 - eres) * b.armour;
-  return { dps, startCasts: a.manaBlocks, specHit: specHit * through };
+  /* v2.3.6987: the average blow a shield meets, its specials in it (they
+     replace plain hits at the rate the dps above counts them) -- what a
+     block is priced by now (blockhit.js) */
+  const blow = hit + Math.min(1, Math.min(1 / 1.5, castsPerS) * per) * (specHit - hit);
+  return { dps, startCasts: a.manaBlocks, specHit: specHit * through, hit: blow };
 }
 function duel(a, b) {
   const ab = duelSide(a, b), ba = duelSide(b, a);
@@ -411,11 +421,11 @@ function duel(a, b) {
     return Math.max(0.35, Math.min(1, 0.7 + 1.0 * (x.move - y.move) - 0.6 * (yr - 1) + 0.3 * (x.range - 1)));
   };
   // the guard: a shield takes up to half a player's hits, as far as stamina pays
-  // (10 a block + holding it up; the pool spread over a duel of about 12 s)
-  const guard = (x, rate) => (x.kit.shield ? 0.5 * Math.min(1, (stamRegenPerS(x) * 0.5 + x.stamMax / 12) / (17.5 * Math.max(0.1, rate))) : 0);
+  // (the blow's price + holding it up; the pool spread over a duel of about 12 s)
+  const guard = (x, rate, hitIn) => (x.kit.shield ? 0.5 * Math.min(1, (stamRegenPerS(x) * 0.5 + x.stamMax / 12) / ((HOLD_PER_BLOCK + blockPrice(x, hitIn)) * Math.max(0.1, rate))) : 0);
   const rateA = up(a, b) / periodS(a), rateB = up(b, a) / periodS(b);
-  const dA = ab.dps * up(a, b) * (1 - guard(b, rateA));
-  const dB = ba.dps * up(b, a) * (1 - guard(a, rateB));
+  const dA = ab.dps * up(a, b) * (1 - guard(b, rateA, ab.hit));
+  const dB = ba.dps * up(b, a) * (1 - guard(a, rateB, ba.hit));
   // the opening bars: each side's start casts land early
   const tA = Math.max(0.5, (b.maxHp - Math.min(ab.startCasts, 3) * ab.specHit * 0.5) / Math.max(1e-6, dA));
   const tB = Math.max(0.5, (a.maxHp - Math.min(ba.startCasts, 3) * ba.specHit * 0.5) / Math.max(1e-6, dB));

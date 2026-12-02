@@ -1914,8 +1914,11 @@ export function setupWebSocket(ctx) {
                    mana ladder (server ptsnumbers.js).  Display only: against an
                    older worker, or a switch thrown, the page keeps predicting
                    x3.5 and a block every 20 points (data/prog3.js PTS_NUMBERS).
-                   One statement for the three (four-lines: wsClient's). */
-                setProg3DisplayCaps(!!(S._serverCaps && S._serverCaps.milestonesRetired), !!(S._serverCaps && S._serverCaps.luckSize), !!(S._serverCaps && S._serverCaps.manaRung));
+                   One statement for the three (four-lines: wsClient's).
+                   v2.3.6987 (card PTS, part 9): and a fourth, a block priced
+                   by the hit (server blockhit.js; data/blockByHit.js): the
+                   shield's card and the Points window's guard say so. */
+                setProg3DisplayCaps(!!(S._serverCaps && S._serverCaps.milestonesRetired), !!(S._serverCaps && S._serverCaps.luckSize), !!(S._serverCaps && S._serverCaps.manaRung), !!(S._serverCaps && S._serverCaps.blockByHit));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker

@@ -2943,5 +2943,21 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
 }
 
+/* ═══ v2.3.6987: A BLOCK PRICED BY THE HIT (card PTS, part 9) ═══
+   The page says what a blocked hit costs (the shield's card, the Points
+   window's guard) from its copy of the worker's BLOCK_HIT
+   (src/data/blockByHit.js), behind caps.blockByHit.  Every field, both sides;
+   the ordinary hit at every level and the shield's multiplier on every tier
+   are block-by-hit.test's (its section 9).
+   Break: the page's FLOOR 2 -> 3 -> FAIL. */
+{
+  const { BLOCK_HIT: SRV_BH } = await import('../src/blockhit.js');
+  const PB = await import('../../src/data/blockByHit.js');
+  const keys = Object.keys(SRV_BH).sort();
+  check('a block priced by the hit: the page\'s BLOCK_HIT is the worker\'s, field for field',
+    JSON.stringify(keys) === JSON.stringify(Object.keys(PB.BLOCK_HIT).sort()) && keys.every((k) => SRV_BH[k] === PB.BLOCK_HIT[k]),
+    { worker: SRV_BH, page: PB.BLOCK_HIT });
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -412,11 +412,20 @@ check('12. a new character\'s sword cycle is the untried 600 ms', cycle === 600,
   for (const [name, every] of [['1x', 600], ['2x', 300], ['4x', 150], ['floor', 100]]) runs[name] = duel(every, 6000).dmg;
   check('10. damage on a player over 6 s is the same at every rate (within 1)', Object.values(runs).every((d) => Math.abs(d - one.dmg * 11) <= 1),
     { want: one.dmg * 11, runs });
-  /* the blocker's stamina */
+  /* the blocker's stamina (v2.3.6987: the flat 10 is `blockbyhit: false`'s;
+     by the blow, the share is the same rule: 10b) */
+  room._liveFlags = { blockbyhit: false };
   const blk1 = duel(600, 0, { block: true });
   check('10. a blocked full swing costs its 10 stamina (guard)', blk1.stamina === Math.max(1, Math.round(BLOCK_STAMINA_COST * room._blockStaminaMult(B.ps))), blk1);
   const blk = duel(150, 6000, { block: true });
   check('10. blocked at 4x for 6 s, the stamina is what blocking every cycle costs (within 1)', Math.abs(blk.stamina - blk1.stamina * 11) <= 1, { blk, want: blk1.stamina * 11 });
+  room._liveFlags = {};
+  /* 10b. v2.3.6987: priced by the blow, a light swing still pays its share
+     of a full one's price, so the rate buys nothing (within the rounding of
+     11 shares) */
+  const bb1 = duel(600, 0, { block: true });
+  const bb = duel(150, 6000, { block: true });
+  check('10b. `blockbyhit` on: blocked at 4x for 6 s costs what blocking every full swing costs (within 2)', bb1.stamina > 0 && Math.abs(bb.stamina - bb1.stamina * 11) <= 2, { bb, want: bb1.stamina * 11 });
   /* no status from a light swing; the bonus never on a player */
   room._liveFlags = { weapongem: false };
   arm(A); target(); room._pvpHitLanes = new Map(); T += 10000;

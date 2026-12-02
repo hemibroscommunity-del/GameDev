@@ -373,6 +373,7 @@ const CAP_GATES = [
   'luckSize' /* v2.3.6984 (card PTS PR 5): Luck's crit size to x3.0 (server/src/ptsnumbers.js LUCK_DMG_MAX): the page's crit size reads it (src/data/prog3.js) -- lower case, a kill switch (`lucksize`) */,
   'manaRung' /* v2.3.6984 (card PTS PR 5): a Max Mana point counts double on the mana ladder (server/src/ptsnumbers.js MANA_POINT_WEIGHT): the page's blocks (src/data/gameSystems.js recalcDerived) -- lower case, a kill switch (`manarung`) */,
   'shortRanged' /* v2.3.6984 (card PTS PR 5): the bow's and staff's default reach 300 px, Range to +150 % on those lanes (server/src/ptsnumbers.js RANGED_PX): the page's arrow and bolt (src/data/gameSystems.js) -- lower case, a kill switch (`shortranged`) */,
+  'blockByHit' /* v2.3.6987 (card PTS, part 9): a block costs stamina by the hit (server/src/blockhit.js BLOCK_HIT): the page's guard on the Points window and the shield's saving on its card (src/data/blockByHit.js) -- lower case, a kill switch (`blockbyhit`) */,
   'accuracy' /* v2.3.4545: shots and hits a weapon (server/src/accuracy.js): the phone numbers its basic shots and the Journey page shows how many hit -- lower case, a kill switch */,
 ];
 /* v2.3.3732: caps that are OFF by default on purpose -- an opt-in, not a job

@@ -603,10 +603,17 @@ export function setManaRungEnabled(on) { _manaRung = !!on; }
 export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX : PROG3.ATK.luck.dmgMax; }
 /* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
 export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POINT_WEIGHT : 1; }
-/* the three display-only caps of a state_sync in one call (wsClient.js):
-   caps.milestonesRetired, caps.luckSize, caps.manaRung */
-export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung) {
-  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung);
+/* v2.3.6987 (card PTS, part 9): caps.blockByHit -- the worker prices a
+   blocked hit by how hard it hits (server/src/blockhit.js); the page's copy
+   and its readers are src/data/blockByHit.js, which reads this flag (kept
+   here so that file imports this one, never the other way: no cycle) */
+var _blockByHit = false;
+export function setBlockByHitEnabled(on) { _blockByHit = !!on; }
+export function isBlockByHitOn() { return _blockByHit; }
+/* the display-only caps of a state_sync in one call (wsClient.js):
+   caps.milestonesRetired, caps.luckSize, caps.manaRung, caps.blockByHit (v2.3.6987) */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, blockByHit) {
+  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung); setBlockByHitEnabled(blockByHit);
 }
 
 /* The special's mana cost, client-side.  ONE definition — playerActions

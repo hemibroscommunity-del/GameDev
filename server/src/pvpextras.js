@@ -95,7 +95,7 @@ import {
   fractureDmgMult, thornRecoil, applySmoulder, SMOULDER /* v2.3.6984 */,
 } from './elemental.js';
 import { GUST, STUCK, DAZE, SHOCK } from './monsterstatus.js';
-import { BLOCK_COSTS_STAMINA, BLOCK_STAMINA_COST } from './data.js';
+import { BLOCK_COSTS_STAMINA } from './data.js';   /* v2.3.6987: the price is blockhit.js _blockCost */
 import { STAFF_BOLT, STAFF_SPLASH, LIFESTEAL_REFUND } from './combat.js';
 
 export const PVP_EXTRAS = Object.freeze({
@@ -527,7 +527,8 @@ export const pvpExtrasMethods = {
         parried = true;
         this._pvpParry(attackerId, attackerPs, targetId, targetPs, now);
       } else if (BLOCK_COSTS_STAMINA && typeof targetPs.stamina === 'number') {
-        drain = Math.max(1, Math.round(BLOCK_STAMINA_COST * this._blockStaminaMult(targetPs)));
+        /* v2.3.6987: by the blow it stopped (blockhit.js); `blockbyhit: false`: the flat cost */
+        drain = this._blockCost(targetPs, (raw || 0) * (o.fracture ? this._pvpFractureMult(targetPs) : 1));
         targetPs.stamina = Math.max(0, targetPs.stamina - drain);
         if (targetPs.stamina <= 0) {
           this._guardTo(targetPs, 'break', now);   /* v2.3.5536: the guard door */

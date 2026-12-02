@@ -5,6 +5,7 @@ import { displayWeapon } from './statPreview.js'; /* v2.3.1766: one weapon-for-d
 import { gearIdIcon, armorIconFor } from '@/rendering/gearVariants.js'; /* v2.3.1758: one armour art table */
 import { weaponMaterial, metalIconPath } from '@/rendering/traits/materialTints.js'; /* v2.3.1760 */
 import { getShieldStats, getAmuletBonus } from '../../../data/items.js';
+import { isBlockByHitOn, shieldOrdinaryCost, shieldSavingPct } from '../../../data/blockByHit.js';   /* v2.3.6987 */
 import { getEquip } from '../../../rendering/gearCatalog.js';
 import { getCape, CAPE_CATALOG } from '@/rendering/traits/capeCatalog.js'; /* v2.3.2105 */
 import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
@@ -344,6 +345,9 @@ export function getEquipContribs(R) {
   const range = wpn ? calcDisplayDmgRange(R, wpn) : null;
   const dps = range ? calcDisplayDps(R, wpn) : 0;
   const ss = R && R.shield ? getShieldStats(R.shield) : null;
+  const byHit = isBlockByHitOn();   /* v2.3.6987: caps.blockByHit */
+  const blockCost = ss && byHit ? shieldOrdinaryCost(R.shield) : null;
+  const blockSave = ss && byHit ? shieldSavingPct(R.shield) : 0;
   /* v2.3.1697: each worn piece's OWN reduction for its card, and the
      multiplicatively-stacked total for the totals grid — the same split
      the server makes inside _armorDrMult. */
@@ -419,7 +423,22 @@ export function getEquipContribs(R) {
       ].filter(Boolean),
       bonuses: wpnBonuses,
     } : null,
-    shield: ss ? {
+    /* v2.3.6987 (card PTS, part 9): against a worker that prices a block by
+       the hit (caps.blockByHit), the card says what an ordinary blocked hit
+       of your level costs with this shield, and what it saves when it saves
+       anything -- never the BLOCK % and DEFENCE nothing in a fight reads
+       (data/blockByHit.js) */
+    shield: ss && byHit ? {
+      title: String((R.shield && R.shield.name) || 'Shield').toUpperCase(),
+      primary: { k: 'BLOCK COST', v: blockCost + ' ⚡' },
+      secondary: ss.gemBonus ? gemOf(ss.gemBonus) : { k: 'STAM', v: '+' + ss.staminaBonus },
+      rows: [
+        { k: 'BLOCK COST', v: blockCost + ' Energy a hit' },
+        blockSave > 0 ? { k: 'SAVES', v: blockSave + '%' } : null,
+        { k: 'STAMINA', v: '+' + ss.staminaBonus },
+      ].filter(Boolean),
+      bonuses: ss.gemBonus ? [`+${fmt1(ss.gemBonus.value)}${ss.gemBonus.unit || ''} ${GEM_SHORT[ss.gemBonus.stat] || 'GEM'}`] : [],
+    } : ss ? {
       /* v2.3.1845: the shield's own name (PINE SHIELD), not the bare slot
          word.  Its `gearBase` is 'wood' by design, so composing from the tier
          the way weapons do would print WOOD SHIELD — see weaponDisplayName. */
@@ -458,7 +477,7 @@ export function getEquipContribs(R) {
   const totals = [
     { k: 'DMG',   v: dmgText || D },
     { k: 'DPS',   v: range ? fmt1(dps) : D },
-    { k: 'BLOCK', v: ss ? '+' + fmt1(ss.blockBonus) + '%' : D },
+    byHit ? { k: 'BLOCK COST', v: ss ? blockCost + ' ⚡' : D } : { k: 'BLOCK', v: ss ? '+' + fmt1(ss.blockBonus) + '%' : D },   /* v2.3.6987 */
     { k: 'ARMOUR', v: armorDr ? fmt1(armorDr * 100) + '%' : D },
     { k: 'GEM',   v: am ? '+' + fmt1(am.value) + (am.unit || '') : D },
     { k: 'STAM',  v: ss ? '+' + ss.staminaBonus : D },

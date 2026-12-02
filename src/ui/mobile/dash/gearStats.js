@@ -23,6 +23,7 @@ import {
   WEAPON_TYPES, SWING_RANGE, bowRangeMult, meleeRangeMult, staffRangeMult, toDisplayHp,
 } from '../../../data/gameSystems.js';
 import { getShieldStats } from '../../../data/items.js';
+import { isBlockByHitOn, shieldOrdinaryCost, shieldSavingPct } from '../../../data/blockByHit.js';   /* v2.3.6987 */
 import { TILE } from '../../../data/constants.js';
 import { prog3Live, prog3MoveMult, prog3CharLevel } from '../../../data/prog3.js';
 import { combinedDamageCut } from '../sheet/heroStatPills.js';
@@ -71,6 +72,23 @@ export function weaponRows(R, wpn) {
 export function shieldRows(sh) {
   if (!sh) return [];
   const ss = safe(() => getShieldStats(sh), null);
+  /* ═══ v2.3.6987 (card PTS, part 9): WHAT A BLOCK COSTS, NOT A BLOCK % ═══
+     The owner, 2026-12-02: "One bar" -- the Energy bar is the shield's hp, a
+     blocked hit drains it by how hard it hits, a better shield loses less.
+     Against a worker that says so (caps.blockByHit) the card shows what an
+     ordinary blocked hit of your level costs with this shield (lower is
+     better: `lo`), and what it saves against the full price when it saves
+     anything -- never the Block % and Defence, which nothing in a fight
+     reads (a blocked hit is stopped whole). */
+  if (isBlockByHitOn()) {
+    const cost = safe(() => shieldOrdinaryCost(sh), null);
+    const save = safe(() => shieldSavingPct(sh), 0);
+    const out = [];
+    if (cost != null) out.push({ k: 'Block cost', v: cost + ' Energy a hit', n: cost, lo: 1 });
+    if (save > 0) out.push({ k: 'Saves', v: save + '%', n: save, u: '%' });
+    if (ss && ss.staminaBonus) out.push({ k: 'Stamina', v: '+' + ss.staminaBonus, n: ss.staminaBonus });
+    return out;
+  }
   const block = safe(() => calcBlockReduction(0, sh), 0);
   const rows = [{ k: 'Block', v: Math.round(block * 100) + '%', n: Math.round(block * 100), u: '%' }];
   if (ss && ss.staminaBonus) rows.push({ k: 'Stamina', v: '+' + ss.staminaBonus, n: ss.staminaBonus });
@@ -107,7 +125,7 @@ export function rowsFor(R, t) {
 export function gainRows(oldRows, newRows) {
   const have = Object.create(null);
   for (const r of oldRows || []) have[r.k] = 1;
-  const zeros = (newRows || []).filter((r) => !have[r.k] && Number.isFinite(r.n)).map((r) => ({ k: r.k, v: '0', n: 0, d: r.d, u: r.u }));
+  const zeros = (newRows || []).filter((r) => !have[r.k] && Number.isFinite(r.n) && !r.lo).map((r) => ({ k: r.k, v: '0', n: 0, d: r.d, u: r.u }));
   return compareRows([...(oldRows || []), ...zeros], newRows);
 }
 
@@ -122,7 +140,8 @@ export function compareRows(oldRows, newRows) {
     const dec = r.d || (o && o.d) || 0;
     const step = dec ? 10 : 1;
     const diffN = o ? Math.round((r.n - o.n) * step) / step : null;
-    const tone = diffN == null ? 0 : diffN > 0 ? 1 : diffN < 0 ? -1 : 0;
+    const tone0 = diffN == null ? 0 : diffN > 0 ? 1 : diffN < 0 ? -1 : 0;
+    const tone = (r.lo || (o && o.lo)) ? -tone0 : tone0;   /* v2.3.6987: a cost (`lo`) is better lower */
     /* v2.3.4191: the change reads like its value -- the value's own
        formatter (fmt1: no ".0") and its unit (`u`: '%', '/s'), so "42%"
        shows "+42%", never "+42.0" */
