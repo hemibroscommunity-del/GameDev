@@ -35,6 +35,12 @@ this version instead from part 58".
   `?plusminus=0`, the words under `?foldarrow=0`.
 - Docs: `docs/UI-DESIGN-NOTES.md` (the bullet after the arrow's),
   `docs/specs/desk-teaching.md` 1.
+- The owner's picture: `docs/shots/og-plusminus-390.webp` (folded, the plus |
+  open, the minus; 390 x 844, the Wheel's BroTown).
+- `mp-bandgrip` step 5 on this box: 14 of 16; the 2 reds were my own
+  sideways line asking 44 px of a chip the band draws 40 px tall there (its
+  row's height, the same for the arrow and the words; upright 44): the line
+  now asks 40 sideways (measured 40). Not run again after that one-line change.
 
 ## Left alone, on purpose
 

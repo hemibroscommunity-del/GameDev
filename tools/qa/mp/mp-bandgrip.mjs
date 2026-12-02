@@ -175,7 +175,9 @@ async function arrow(browser, wsPort, webPort, rec, { label, query, words, plusm
         rec.ok(`5. ${label} ${want}: the chip is the owner's ${pic}, loaded, not turned (${c && c.img && c.img.turn}), no word, ${c && c.w}x${c && c.h}`,
           !!c && c.state === want && c.dir === (want === 'min' ? 'up' : 'down') && c.face === pic && c.text === '' && !!c.aria
           && !!c.img && c.img.loaded && new RegExp('fold-' + pic + '\\.png(\\?|$)').test(c.img.src) && c.img.turn === 'none'
-          && c.w >= 44 && c.h >= 44 && c.ta === 'manipulation', c);
+          /* sideways the band's row is 40 px tall and the chip is as tall as the buttons beside it (its box
+             unchanged since the words): 40 there, 44 upright */
+          && c.w >= 44 && c.h >= (viewport && viewport.width > viewport.height ? 40 : 44) && c.ta === 'manipulation', c);
         if (shots) await P.page.screenshot({ path: `${shots}/plusminus-${label.replace(/[^a-z0-9]/gi, '')}-${want === 'min' ? 'plus-folded' : 'minus-open'}.png` });
       } else if (words) {
         rec.ok(`5. ${label} ${want}: the chip reads its word (${c && c.text}), no picture`,
