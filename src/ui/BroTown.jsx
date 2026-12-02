@@ -163,6 +163,7 @@ import { pageIsPinchZoomed } from '@/data/joinGate.js';   /* v2.3.2388 */
 import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   toDisplayDamage, /* v2.3.2520: the display damage scale */
   hasGatherTool,
+  nodeShown /* v2.3.7041: drawn and solid -- the tool's rule and the pines everyone sees (card TRE part 2) */,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
 import { waitForWheelArrival } from '@/game/wheelHome.js';   /* v2.3.3025: the loading screen waits for the way in */
@@ -840,8 +841,12 @@ function nodeBlockEllipse(S, n) {
      each vein stopped you dead.  The Wheel's objects already keep this rule
      (wheelObjects.js: "what you can see is what stops you"); the resources
      now do too, and the moment the tool is in the bag the node is drawn and
-     solid on the same frame. */
-  if (!hasGatherTool(S && S.rpg, n.nodeType)) return null;
+     solid on the same frame.
+     v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): solid as it is
+     DRAWN -- the town's and the commons' pines are drawn for everyone, so they
+     stop everyone (lifeSkills.js nodeShown); a tap or a cut is still the
+     tool's (the tap scan below, the Attack button's nearest node). */
+  if (!nodeShown(S && S.rpg, n)) return null;
   /* v2.3.3012: the Wheel's fishing spots stand in its real water -- water
      you swim in (v2.3.3003), its fish under you, or with ?noswim a wall the
      walk grid already keeps -- so the pond's ellipse would only take a bite
@@ -9654,6 +9659,9 @@ export var BroTown = function BroTown(_ref0) {
          tap there is a tap on the ground it looks like -- which also lets a
          visible resource beside it win the tap.  The tap then goes on to
          what it would do with nothing under it: let go of a lock, or jump. */
+      /* v2.3.7041: a town or commons pine is drawn for a player with no axe
+         (lifeSkills.js nodeShown), and is still passed over here: a tap on
+         it starts nothing, no refused strike goes to the worker */
       if (n !== _S._campfire && n.nodeType && !hasGatherTool(_S.rpg, n.nodeType)) return;
       if ((nodeReachDist(_S, n) == null) !== !!far) return;
       var _nb = nodeWorldBox(_S, n);

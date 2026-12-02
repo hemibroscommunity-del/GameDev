@@ -60,7 +60,7 @@
  * picture.
  */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { gatherNeed } from '../data/lifeSkills.js';
+import { gatherNeed, hasGatherTool /* v2.3.7041 */ } from '../data/lifeSkills.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 /* The bag's tool pictures, and each one's opaque box in its own pixels
@@ -279,6 +279,7 @@ export function nodeNameNode(S, nodes) {
   let best = null, bd = NODE_NAME_R * NODE_NAME_R;
   for (const n of nodes) {
     if (!n || !n.alive) continue;
+    if (!hasGatherTool(S.rpg || null, n.nodeType)) continue;   /* v2.3.7041: a pine drawn for a player with no axe says nothing */
     const dx = n.x - P.x, dy = n.y - P.y;
     const d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = n; }
@@ -294,7 +295,11 @@ export function nodeNameNode(S, nodes) {
 export function updateNodeLabel(layer, node, S, at, full = true) {
   if (!layer || !node) return;
   let root = node._pixiLabel;
-  if (!at || (!full && NAME_PLATE_ONLY.has(node.nodeType))) { if (root && !root.destroyed) root.visible = false; return; }
+  /* v2.3.7041 (card TRE part 2): the town's and the commons' pines are drawn
+     for everyone (lifeSkills.js nodeShown), but a label marks what you can
+     work, as the minimap does: none over a pine you have no axe for, and no
+     Text made for it */
+  if (!at || (!full && NAME_PLATE_ONLY.has(node.nodeType)) || !hasGatherTool((S && S.rpg) || null, node.nodeType)) { if (root && !root.destroyed) root.visible = false; return; }
   if (!root || root.destroyed) {
     root = _build(node);
     node._pixiLabel = root;
