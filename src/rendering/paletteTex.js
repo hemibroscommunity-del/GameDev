@@ -83,7 +83,7 @@ import { laneKnob, pinOf, askingAs } from '../game/drawLanes.js';   /* v2.3.5228
 import { readerFor, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?onebatch` through the page's one reader */
 import { selfDraw, selfDrop, selfQueue, selfSkip, selfPending, selfIdx, selfPalBytes, selfRgba, selfSharpWant, selfTestOn, SELF_SIZE } from './selfTest.js';   /* v2.3.5234: the self-test at the door (card O PR 14a); v2.3.5236 the sharp read's answer (14b) */
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
-import { setLitRenderer, litOn, litOff, litUniforms, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
+import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
 export { isPaletteSource, drawSourceRect, paletteRegionRGBA } from './paletteDraw.js';
 
 export const PAL_BATCHER = 'bt-palette';
@@ -1051,7 +1051,7 @@ export function setPaletteRenderer(r) {
      setOneBatchRenderer has tried it on this renderer */
   _oneRoute = false;
   _oneOk = null;
-  if (!_wanted || !webgl2(_renderer)) { _ok = false; setWheelPalette(false); selfSkip('palette', !_wanted ? 'switched off' : 'no WebGL 2'); return false; }
+  if (!_wanted || !webgl2(_renderer)) { _ok = false; setWheelPalette(false); selfSkip('palette', !_wanted ? 'switched off' : 'no WebGL 2'); litNotHere(); return false; }   /* v2.3.6962: + the looks' plan told at once */
   /* v2.3.6960 (card LIT): lit or flat, decided by the address and the chip's
      name before any program is built (litShape.js) */
   setLitRenderer(rendererName(_renderer));

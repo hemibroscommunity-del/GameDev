@@ -83,6 +83,20 @@ export function readPaletteBlob(blob) {
   });
 }
 
+/** v2.3.6962 (card LIT, PR 3): a look set's shapes (tools/art/shape-bake.mjs:
+ *  one grey palette PNG a set, its numbers the heights) fetched and read on
+ *  the same worker, with the shapes' own limit there (png8Worker.js
+ *  readShape: 5 s of silence is no shape), never on the page.  Behind the
+ *  loading screen with the set's sheets (lookPalette.js).
+ *  -> { w, h, idx } (idx w x h bytes) or null: the set drawn flat. */
+export function readLookShapes(url) {
+  if (!stripReadOn() || !url) return Promise.resolve(null);
+  return ask({ lookShape: url }).then((m) => {
+    letGoWhenIdle();
+    return m && m.ok && m.idx && m.w > 0 && m.h > 0 ? { w: m.w, h: m.h, idx: m.idx } : null;
+  });
+}
+
 /** v2.3.5257: pieces of a strip's colour numbers DEFLATED on the same
  *  worker (framePack.js: a monster strip's numbers kept a frame at a time
  *  once the chip has it), off the page's thread, and each checked there to

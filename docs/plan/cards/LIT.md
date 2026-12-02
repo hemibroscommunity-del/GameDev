@@ -10,7 +10,7 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 1. **6960**: the engine, and the world's OBJECTS (trees, rocks, ore, props, buildings of BroTown and the lands). **Landed whole** (notes: `docs/plan/census/LIT-1.md`).
 2. **6961**: the monsters (strips that load as you walk). **Built whole** (notes: `docs/plan/census/LIT-2.md`).
-3. **6962**: the characters (the bro's body, armour, gear, look pieces, traits, the townsfolk): one shape a body pose shared by what is worn over it, not one a piece.
+3. **6962**: the characters (the bro's body, armour, gear, look pieces, traits, the townsfolk): one shape a body pose shared by what is worn over it, not one a piece. **Built** for everything the look program draws; not on a Windows or Mac computer (no look program there) nor for the few looks still drawn from full-colour copies (notes: `docs/plan/census/LIT-3.md`).
 4. **6963**: the ground and the water (detail only; no stored shape if the program can work it out).
 5. **6964**: what casts light (spells, fire, loot beams, the torch), day and night tuned, and the clean-up.
 

@@ -16,6 +16,14 @@
  * light); the probe's strips with their shape under them.  `monster-off`:
  * the same with `?lit=0`, no shape fetched.
  * Pictures: litlook-monster-{day,night,hit}.png, litlook-monster-off-day.png.
+ *
+ * v2.3.6962 (card LIT, PR 3): AND THE CHARACTERS.  `bro`: the bro standing
+ * in BroTown with the townsfolk round him, by day, the same instant with no
+ * light (every weight 0: the flat picture through the lit program), by night
+ * (the lever), and walking; the look sheets made with their shape rows
+ * (`__btLookPalette().litShaped`).  `bro-off`: `?lit=0`, no shape fetched, no
+ * row added.  Each picture also cropped round the bro, 4x
+ * (litlook-bro-*-crop.png).
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -35,7 +43,31 @@ const SHOTS = [
   /* v2.3.6961: a monster, lit and flat */
   { name: 'monster', query: 'lit=1', lit: true, monster: true },
   { name: 'monster-off', query: 'lit=0', lit: false, monster: true },
+  /* v2.3.6962: the characters, lit and flat */
+  { name: 'bro', query: 'lit=1', lit: true, bro: true },
+  { name: 'bro-off', query: 'lit=0', lit: false, bro: true },
 ];
+
+/* v2.3.6962: the bro's place on the screen (CSS px), for a crop round him */
+const broOnScreen = (P) => P.page.evaluate(() => {
+  const S = window._gameState && window._gameState.current;
+  const c = window.__btCamSnap ? window.__btCamSnap() : null;
+  const me = S && S.player ? { x: S.player.x, y: S.player.y } : null;
+  /* the world's scale from the camera as drawn (worldContainer at -camera x scale) */
+  const k = c && c.cx ? -c.rawX / c.cx : 0;
+  const cv = document.querySelector('canvas');
+  const b = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  return { me, at: me && k > 0 ? { x: b.left + c.x + me.x * k, y: b.top + c.y + me.y * k, k } : null };
+});
+async function shotBro(P, OUT, name, rec) {
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '.png') });
+  /* a crop round the bro (his feet at his place), at the phone's own 3x */
+  const w = await broOnScreen(P).catch(() => null);
+  const at = w && w.at ? w.at : { x: 195, y: 420 };
+  const clip = { x: Math.max(0, Math.round(at.x - 60)), y: Math.max(0, Math.round(at.y - 130)), width: 120, height: 150 };
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '-crop.png'), clip });
+  return at;
+}
 
 /* v2.3.6961: the nearest live monster, and where the player is (mp-membudget's) */
 const near = (P) => P.page.evaluate(() => {
@@ -117,6 +149,40 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
         await H.glideTo(P, at[0], at[1]);
+      }
+      if (s.bro) {
+        await P.page.waitForTimeout(6000);
+        const lp = await P.page.evaluate(() => (window.__btLookPalette ? window.__btLookPalette() : null));
+        const pick = lp ? { on: lp.on, ok: lp.ok, lit: lp.lit, litSheets: lp.litSheets, litShaped: lp.litShaped, litShapeSets: lp.litShapeSets,
+          litShapeKB: +(lp.litShapeBytes / 1024).toFixed(1), litShapeMiss: lp.litShapeMiss, litFallback: lp.litFallback, litHeld: lp.litHeld, litWaitMs: lp.litWaitMs, looks: lp.looks, drawn: lp.drawn, sheets: lp.sheets, pageMB: lp.atlas && lp.atlas.pageMB, linkError: lp.linkError } : null;
+        console.log('    the look sheets: ' + JSON.stringify(pick));
+        if (s.lit) rec.ok(s.name + ': the look program lit, the character sheets made with their shapes', !!(pick && pick.ok && pick.lit === true && pick.litShaped > 100 && !pick.litShapeMiss), pick);
+        else rec.ok(s.name + ': lit off, no character shape fetched or laid', !!(pick && pick.ok && !pick.lit && pick.litSheets === 0 && pick.litShapeSets === 0), pick);
+        await shotBro(P, OUT, s.name + '-day', rec);
+        if (s.lit) {
+          /* one frame of each family, lit and flat in the same instant, off screen (lookPalette.js __btLitLookAB) */
+          for (const [set, sheet, frame] of [['body', 'jog-south', 3], ['body', 'stand-east', 0], ['shirt', 'jog-south', 3], ['gearwalk', 'chest-jog-south', 3], ['heads', 'hair-afro', 3], ['standin', 'sword-east-torso', 4], ['skills', 'cook-south', 2], ['weapons', 'swing-east', 4]]) {
+            const ab = await P.page.evaluate((q) => (window.__btLitLookAB ? window.__btLitLookAB(q) : null), { set, sheet, frame, picture: true }).catch((e) => ({ error: String(e) }));
+            if (ab && ab.picture) { writeFileSync(join(OUT, 'litlook-ab-' + set + '-' + sheet + '.png'), Buffer.from(ab.picture.split(',')[1], 'base64')); delete ab.picture; }
+            console.log('    ' + set + '/' + sheet + ', lit against flat: ' + JSON.stringify(ab));
+            rec.ok(s.name + ': ' + set + '/' + sheet + ' changes under the sun, lighter on its left than its right',
+              !!(ab && ab.ok && ab.changed > ab.solid * 0.1 && ab.left > ab.right), ab);
+          }
+          await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+          await P.page.waitForTimeout(800);
+          await shotBro(P, OUT, s.name + '-unlit', rec);
+          await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.62, fy: 0.36, r: 260, a: 1 }] });
+          await P.page.waitForTimeout(800);
+          await shotBro(P, OUT, s.name + '-night', rec);
+          await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+          const me = await broOnScreen(P);
+          if (me && me.me) {
+            await H.glideTo(P, me.me.x + 30, me.me.y + 120).catch(() => null);
+            await P.page.waitForTimeout(500);
+            await shotBro(P, OUT, s.name + '-after-walk', rec);
+          }
+        }
+        continue;
       }
       if (s.monster) {
         await toMonsters(P, wsPort, rec, s.name);

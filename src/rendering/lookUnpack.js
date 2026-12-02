@@ -22,6 +22,15 @@
  *        sheet's book offset already in it) */
 export function unpackLookSheet(px, spec) {
   const { W, n, E, rows, bits, head } = spec;
+  const out = unpackNumbers(px, spec);
+  /* v2.3.6962 (card LIT, PR 3): the sheet's shape, a byte a 4 x 4 block of
+     display texels, in the rows between its table and its header (the red
+     byte of each texel); none yet: those rows stay 0, flat */
+  if (spec.shapeAt > 0 && spec.shape) layLookShape(out, spec, spec.shape);
+  return out;
+}
+function unpackNumbers(px, spec) {
+  const { W, n, E, rows, bits, head } = spec;
   const bpt = bits === 8 ? 1 : 2;
   const out = new Uint8Array(W * rows * bpt);
   for (let q = 0; q < W * n; q++) { out[q * bpt] = px[q * 4]; if (bpt === 2) out[q * 2 + 1] = px[q * 4 + 1]; }
@@ -73,6 +82,59 @@ export function lookHeadRows(spec) {
   return { y0, hr, bytes: out };
 }
 
+/* ═══ v2.3.6962: A SHEET'S LIT SHAPE (card LIT, PR 3) ═══
+   tools/art/shape-bake.mjs bakes each look sheet a height a 4 x 4 block of
+   its DISPLAY texels (qw x qh bytes, the look program's own grid) into one
+   file a set (LOOK_SHAPE_FILE_W bytes a row, the sheets one after another
+   in the manifest's order).  The game lays a sheet's in rows of its own
+   texture between its table and its header (lookSheetRows' `shaped`), a
+   byte a texel (the red byte; a 16-bit sheet's green stays 0), and tells
+   the look program where in the header: value 70 the shape's first row,
+   and byte 0's 32 (lookPalette.js's lit program).  Only when the lit
+   program draws (litShape.js): `?lit=0` makes the sheets byte for byte as
+   before, header and rows. */
+export const LOOK_SHAPE_FILE_W = 1024;
+/** The shape's grid for a sheet W x n texels at scale ds: { qw, qh }. */
+export function lookShapeQ(W, n, ds) {
+  return { qw: Math.ceil(W / ds / 4), qh: Math.ceil(n / ds / 4) };
+}
+/** Rows of the sheet's texture its shape takes (a byte a texel). */
+export function lookShapeRows(W, n, ds) {
+  const { qw, qh } = lookShapeQ(W, n, ds);
+  return Math.ceil((qw * qh) / W);
+}
+/** Each sheet's shape in its set's file: sheet -> [offset, length], in the
+ *  manifest's order (the bake's). */
+export function lookShapeOffsets(m) {
+  const out = new Map();
+  let o = 0;
+  for (const sheet of Object.keys((m && m.sheets) || {})) {
+    const e = m.sheets[sheet];
+    const { qw, qh } = lookShapeQ(e.w, e.h, e.ds || 1);
+    out.set(sheet, [o, qw * qh]);
+    o += qw * qh;
+  }
+  return { at: out, total: o };
+}
+/** The shape's rows alone, as they lie in the sheet's texture from row
+ *  spec.shapeAt: { y0, hr, bytes } (W x hr texels), or null. */
+export function lookShapeBand(spec, shape) {
+  if (!(spec.shapeAt > 0) || !shape) return null;
+  const { W, bits } = spec;
+  const bpt = bits === 8 ? 1 : 2;
+  const hr = spec.shapeRows;
+  const out = new Uint8Array(W * hr * bpt);
+  const n = Math.min(shape.length, W * hr);
+  for (let i = 0; i < n; i++) out[i * bpt] = shape[i];
+  return { y0: spec.shapeAt, hr, bytes: out };
+}
+function layLookShape(out, spec, shape) {
+  const band = lookShapeBand(spec, shape);
+  if (!band) return;
+  const bpt = spec.bits === 8 ? 1 : 2;
+  out.set(band.bytes, spec.shapeAt * spec.W * bpt);
+}
+
 /** FNV-1a of the bytes (QA: the worker's and the page's compared). */
 export function lookBytesHash(b) {
   let h = 2166136261 >>> 0;
@@ -98,22 +160,28 @@ const HEAD_VALUES = 5 + 16 + 3 * LOOK_MAX_ROLES + 4;
 /** A sheet's rows on the chip: its numbers, its table (two RG texels an
  *  entry at 16 bits, four R texels at 8), its header in the last row(s); the
  *  stand's texture (resolution 2) an even number of rows. */
-export function lookSheetRows(W, n, E, bits, ds) {
+/* v2.3.6962: `shaped`, a lit sheet: its shape's rows after the table, and
+   one header value more (70: the shape's first row) */
+export function lookSheetRows(W, n, E, bits, ds, shaped) {
   const bpt = bits === 8 ? 1 : 2;
   const tRows = Math.ceil((E * 4 / bpt) / W);
-  const hRows = Math.ceil((HEAD_VALUES * 2 / bpt) / W);
-  let rows = n + tRows + hRows;
+  const hRows = Math.ceil(((HEAD_VALUES + (shaped ? 1 : 0)) * 2 / bpt) / W);
+  let rows = n + tRows + hRows + (shaped ? lookShapeRows(W, n, ds) : 0);
   if (ds === 2 && (rows & 1)) rows++;
   return rows;
 }
 /** The spec unpackLookSheet takes, from the sheet's manifest row `m` (w, h,
  *  tableRows, entries, bits, ds, mip, ends, refScale, kind), its set's
- *  `roles` and its offset in the armour's book. */
-export function lookSheetSpec(m, roles, book = 0) {
+ *  `roles` and its offset in the armour's book.
+ *  v2.3.6962: `lit` (card LIT, PR 3), a lit sheet: { on, shape } -- its rows
+ *  hold a shape (null: not yet, 0s), and `on` marks it for the lit program
+ *  (byte 0's 32; false after the lit program fell back to flat: the same
+ *  rows, unmarked).  Omitted: the sheet exactly as before. */
+export function lookSheetSpec(m, roles, book = 0, lit = null) {
   const W = m.w, n = m.h, T = m.tableRows, E = m.entries;
   const bits = m.bits === 8 ? 8 : 16;
-  const rows = lookSheetRows(W, n, E, bits, m.ds);
-  const head = new Array(HEAD_VALUES).fill(0);
+  const rows = lookSheetRows(W, n, E, bits, m.ds, !!lit);
+  const head = new Array(HEAD_VALUES + (lit ? 1 : 0)).fill(0);
   head[0] = m.ds | (bits === 8 ? 128 : 0) | (m.mip === false ? 64 : 0);   /* v2.3.3757: 64, a sheet drawn without mipmaps (the stand-ins) */ head[1] = n; head[2] = n; head[3] = bits; head[4] = roles.length;
   const ends = m.ends || [];
   for (let r = 0; r < 16; r++) head[5 + r] = ends[Math.min(r, ends.length - 1)] != null ? ends[Math.min(r, ends.length - 1)] : E;
@@ -121,5 +189,13 @@ export function lookSheetSpec(m, roles, book = 0) {
   head[66] = Math.max(1, Math.round(m.refScale || 1));
   head[67] = LOOK_KIND_IDS[m.kind] || 0;
   head[68] = book & 65535; head[69] = Math.floor(book / 65536) & 65535;
+  if (lit) {
+    const bpt = bits === 8 ? 1 : 2;
+    const shapeAt = n + Math.ceil((E * 4 / bpt) / W);
+    const shapeRows = lookShapeRows(W, n, m.ds || 1);
+    head[70] = shapeAt;
+    if (lit.on) head[0] |= 32;
+    return { W, n, T, E, rows, bits, head, shapeAt, shapeRows, shape: lit.shape || null };
+  }
   return { W, n, T, E, rows, bits, head };
 }
