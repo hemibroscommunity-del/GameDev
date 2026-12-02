@@ -740,6 +740,30 @@ async function worldBitsShots(P, s, OUT, rec, wsPort) {
   console.log('    the slime\'s splat and orb: ' + JSON.stringify(ss));
   if (s.lit) rec.ok(s.name + ': the splat and the orb as colour numbers, their shapes under them', !!(ss && ss.splat.shaped && ss.orb.shaped), ss);
   else rec.ok(s.name + ': `?litfx=0`, the splat and the orb pictures as before', !!(ss && ss.splat.in && ss.orb.in && !ss.splat.numbers && !ss.orb.numbers), ss);
+  /* v2.3.6973 (card LIT, PR 14): the pine arrow and the box trap, read whole as colour numbers with their shapes (p256.js
+     `lit-pieces`); the white-hot special's frames read from the arrow's numbers; the trap's break still cut (from its
+     numbers, kept in the page: never packed); each lit on the sun's side.  `?litfx=0`: the pictures, as before. */
+  /* drawn once first (the A/B sends both to the chip), then, a pack's while later, the break cut: the trap's numbers
+     must still be in the page (p256.js packs a picture once a chip has it; the trap's is never packed) */
+  const lp = await P.page.evaluate(() => (window.__btLitPieces ? window.__btLitPieces({ ab: true, picture: true }) : null));
+  await P.page.waitForTimeout(4000);
+  const cutNow = await P.page.evaluate(() => ({ cut: window.__btLitPieces ? window.__btLitPieces({ cut: true }) : null, p256: window.__btP256 ? window.__btP256() : null }));
+  if (lp && cutNow.cut) { lp.trapCut = cutNow.cut.trapCut; lp.cutError = cutNow.cut.cutError; }
+  if (lp && cutNow.p256) lp.p256 = { kept: cutNow.p256.kept, litPiecesFlat: cutNow.p256.litPiecesFlat, packedNow: cutNow.p256.pack && cutNow.p256.pack.packedNow };
+  const pics = {};
+  for (const k of ['arrowAB', 'trapAB']) if (lp && lp[k] && lp[k].picture) { pics[k] = lp[k].picture; delete lp[k].picture; }
+  console.log('    the arrow and the box trap: ' + JSON.stringify(lp));
+  for (const k of Object.keys(pics)) writeFileSync(join(OUT, 'litlook-' + s.name + '-' + k.replace('AB', '') + '.png'), Buffer.from(pics[k].split(',')[1], 'base64'));
+  if (s.lit) {
+    rec.ok(s.name + ': the arrow and the box trap as colour numbers, their shapes under them', !!(lp && lp.arrow.shaped && lp.trap.shaped), lp);
+    rec.ok(s.name + ': the white-hot special\'s frames read from the arrow\'s numbers', !!(lp && lp.hot.ready && lp.hot.fromNumbers), lp && lp.hot);
+    rec.ok(s.name + ': a missed trap still breaks into pieces of the box, cut from its numbers (' + (lp && lp.trapCut) + ')', !!(lp && lp.trapCut > 2), lp);
+    const lit = (r) => !!(r && r.changed > r.solid * 0.1 && r.upperLeft > r.lowerRight);
+    rec.ok(s.name + ': the arrow and the box lit by the sun, lighter on their upper left than their lower right', !!(lp && lit(lp.arrowAB) && lit(lp.trapAB)), lp && { arrow: lp.arrowAB, trap: lp.trapAB });
+  } else {
+    rec.ok(s.name + ': `?litfx=0`, the arrow and the box trap pictures as before, the heat read from the picture', !!(lp && lp.arrow.in && lp.trap.in && !lp.arrow.numbers && !lp.trap.numbers && lp.hot.ready && !lp.hot.fromNumbers), lp);
+    rec.ok(s.name + ': `?litfx=0`, a missed trap breaks as before (' + (lp && lp.trapCut) + ')', !!(lp && lp.trapCut > 2), lp);
+  }
   await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-town.png') });
   await toMonsters(P, wsPort, rec, s.name);
   await P.page.waitForTimeout(3000);

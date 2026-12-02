@@ -195,6 +195,7 @@ import { FARM_ANIM_HEAD_WORLD } from '@/data/farmLayout.js';   /* v2.3.3960 */
 import { treeArtSources, treeArtLevelFor, treeGeom, treeMarkY, behindTree, TREE_PX, TREE_FOOT_DY, TREE_FADE, TREE_SEE_ALPHA, TREE_SEE_MS } from '@/game/tierTrees.js';   /* v2.3.3345: each wood its own tree */
 import { oreArtSources, oreArtLevelFor, oreGeom, ORE_PX } from '@/game/tierOre.js';   /* v2.3.3345: each metal its own rock */
 import { WheelShatter } from '../wheelShatter.js';
+import { setLitPieces } from '../litPiecesQa.js';   /* v2.3.6973: QA only, __btLitPieces (card LIT, PR 14) */
 import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees asked for once pictures-as-numbers is decided, read as their numbers */
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
@@ -1235,7 +1236,10 @@ const ARROW_PINE = {
 };
 _fxLoad('/sprites/projectiles/arrow-pine.png?v=2.3.1881').then((tex) => {
   if (!tex || !tex.source) return;
-  const w = tex.source.width, h = tex.source.height;
+  /* v2.3.6973 (card LIT, PR 14): the picture's own size, not its source's: read as colour numbers with its
+     shape (p256.js `lit-pieces`), the source is two rows taller (the shape's, under the picture: litLayout.js), and
+     the arrow was drawn with them -- a speckled line under it.  A picture's size IS its source's. */
+  const w = Math.round(tex.width), h = Math.round(tex.height);   /* (a Texture's size is its picture's: .orig) */
   ARROW_PINE.full = new Texture({ source: tex.source, frame: new Rectangle(0, 0, w, h) });
   {
     const cut = Math.max(1, Math.min(w - 1, Math.round(w * ARROW_PINE.snapFrac)));
@@ -1252,6 +1256,7 @@ _fxLoad('/sprites/projectiles/arrow-pine.png?v=2.3.1881').then((tex) => {
      with no fetch of their own. */
   if (HOT_SPECIAL_ARROW) buildHotArrowArt(ARROW_PINE.full, ARROW_PINE.noHead, ARROW_PINE.headFrac, ARROW_PINE.anchor.x);
 }).catch((err) => console.warn('[pine-arrow] load failed', err));
+setLitPieces(() => ARROW_PINE.full, () => _trapArt);   /* v2.3.6973: QA only (mp-litlook world: litPiecesQa.js) */
 /* v2.3.2923b: the world scale _drawStuckArrow gives the headless stub
    (11/17.5 of the arrow, see there), for the baked path to draw it the same
    size.  `pk` is the monster's depth scale. */
