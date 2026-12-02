@@ -42,11 +42,14 @@
  *      accept, never two; the Feed & Seed sells one (20 coins, one whatever
  *      `count` asks), refused `have` with one in the bag (no gold); `coins`;
  *      the kill switch stops the sale; a death keeps it (No man's land's
- *      takes it); the cap counts 2.
+ *      takes it); the cap counts 2; the bank keeps it out (`kept`, in
+ *      `noBank`), so a deposit and a second buy or farm_1's grant never
+ *      give two (sitting 80's hold).
  */
 import { readFileSync } from 'node:fs';
 import { GameRoom } from '../src/index.js';
 import { FARM, farmGrowMs } from '../src/farm.js';
+import { BANK } from '../src/bank.js';   /* v2.3.7003: the Bank's door, for §13's two-shovel check */
 import { digOpen, digCells, spotSector, spotCentre, hubKey, FARM_HUB_SECTORS } from '../src/farmspots.js';
 import { wheelTable } from '../src/wheeltables.js';
 import { LAST_PLACE } from '../src/lastplace.js';
@@ -588,6 +591,48 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
   check('13. ...and No man\'s land\'s loss takes it with the rest (`all`)', !nml.farming_shovel, nml);
   /* the cap counts 2: the shovel's sale */
   check('13. caps.farmspots counts 2 now (the shovel\'s sale)', room._farmSpotsCap() === 2, room._farmSpotsCap());
+
+  /* v2.3.7003 (sitting 80's hold): NEVER TWO THROUGH THE BANK.  The sale's
+     `have` and farm_1's `max: 1` read only the bag, so a shovel in the vault
+     was a second for the asking: buy, deposit, buy again, withdraw -- the
+     gatekeeper's steps, on the real handlers.  The shovel stays out of the
+     vault as the gathering tools do (`_bankKept`), and the page's `noBank`
+     list says so. */
+  const S4 = 'bp_fs_s4', S5 = 'bp_fs_s5';
+  seed(st, S4);
+  seed(st, S5);
+  const w4 = await join(room, S4), w5 = await join(room, S5);
+  const atBank = (id) => {
+    const c = room._wheelT().WHEEL_CENTRE;
+    Object.assign(ps(id), { z: 'wheel', x: c[0] + BANK.DOOR[0], y: c[1] + BANK.DOOR[1] + 150, dead: false, dying: false });
+  };
+  let bop = 0;
+  const bank = async (ws, type, n) => {
+    const sent = await say(ws, type, { kind: 'item', id: FARM.SHOVEL, n: n || 1, opId: 'fs-shovel-' + (++bop) });
+    const all = sent.filter((m) => m.type === 'bank_state');
+    return all.length ? all[all.length - 1].payload : null;
+  };
+  atBank(S4);
+  c0 = ps(S4).coins;
+  v = await buy(w4, FARM.SHOVEL, 1);
+  const dep = await bank(w4, 'bank_deposit');
+  check('13. the bank refuses the shovel (`kept`): it stays in the bag', !!dep && dep.last && dep.last.ok === false && dep.last.err === 'kept'
+    && ps(S4).inventory.farming_shovel === 1 && !(dep.items || []).some((i) => i.key === FARM.SHOVEL), { dep, inv: ps(S4).inventory });
+  check('13. ...and the page\'s `noBank` list names it (the bag row drawn dim)', !!dep && Array.isArray(dep.noBank) && dep.noBank.includes(FARM.SHOVEL), dep && dep.noBank);
+  v = await buy(w4, FARM.SHOVEL, 1);
+  await bank(w4, 'bank_withdraw');
+  check('13. buy, deposit, buy again, withdraw: ONE shovel and 20 coins, never two', ps(S4).inventory.farming_shovel === 1 && ps(S4).coins === c0 - 20,
+    { inv: ps(S4).inventory, coins: ps(S4).coins, c0 });
+  /* farm_1's grant the same way: a shovel bought, an attempt to bank it,
+     then the quest -- the grant's `max: 1` still finds it in the bag */
+  atBank(S5);
+  await buy(w5, FARM.SHOVEL, 1);
+  await bank(w5, 'bank_deposit');
+  ps(S5)._quests.tut_1 = 'turnedIn';
+  await say(w5, 'quest_accept', { questId: 'farm_1' });
+  await bank(w5, 'bank_withdraw');
+  check('13. buy, deposit, accept farm_1, withdraw: ONE shovel, never two', ps(S5)._quests.farm_1 === 'active' && ps(S5).inventory.farming_shovel === 1,
+    { q: ps(S5)._quests.farm_1, inv: ps(S5).inventory });
 }
 
 check('3. no look and no act of this suite listed storage (handoff rule 9)', farmLists === 0, farmLists);
