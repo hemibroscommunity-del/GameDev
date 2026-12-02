@@ -14,7 +14,7 @@ Nothing is removed by this census: no cap, no old way, no read.
 - **whose old page way is still there (old way `yes`): 164** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **3**
 - reads on the page, all caps: **376**
-- births git could not find: **1**
+- births git could not find: **0**
 
 ## The caps
 
@@ -186,7 +186,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `soakhit` | no | false: the gem card does not mention softer blows | `soakhit` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
 | `spar` | no | false: the Test panel hides the sparring buttons | `spar` | 3265 (85335835f) | 1 | ui/panels/DevPanel.jsx | yes |
 | `sprint` | no | false: hides the Sprint button and unmarked moves | `sprint` | 3003 (e8155369e) | 1 | game/sprint.js | yes |
-| `sprintpool` | no | absent: a sprint spends stamina, 11 a second, and holds its regen, as before (v2.3.7020) | `sprintpool` | unknown | 2 | game/sprint.js, state/phases.js | yes |
+| `sprintpool` | no | absent: a sprint spends stamina, 11 a second, and holds its regen, as before (v2.3.7020) | `sprintpool` | 7020 (4440ed3e5) | 2 | game/sprint.js, state/phases.js | yes |
 | `staffGather` | no | false: the staff's gather feel is off | `staffgather` | 4801 (c96969dc7) | 3 | game/staffFeel.js ×2, networking/wsClient.js | yes |
 | `statboards` | no | counts: how many stat boards | `statboards` | 5484 (eb2b1e8e9) | 1 | ui/mobile/dash/LeaderboardPanel.jsx | count |
 | `storeGear` | no | false: hides the gear Sell buttons in the auction house | `storeGear` | 2528 (98a0d0d04) | 1 | ui/storeApi.js | yes |
