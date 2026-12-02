@@ -8,9 +8,8 @@
  * The owner, about 02:20 UTC 2026-12-02, with two pictures: "Also replace the
  * controller housing and buttons with these."  Kept byte for byte in
  * docs/design/owner-2026-12-02-controller/ (never shipped):
- *   housing.png  ONE plate, black pebbled leather in a brushed grey rim: a
- *                tall round lobe at the left, a low flat dip, a taller block
- *                at the right (the same three parts as the steel shell);
+ *   housing.png  ONE plate, black pebbled leather in a brushed grey rim
+ *                (v2.3.6948: replaced by the tray, THE PLATE below);
  *   buttons.png  24 round buttons, 3 rows of 8, in PAIRS: the left of a pair
  *                UP, the right the same button PRESSED (BOXES below).
  * Cut into the steel set's OWN NAMES and SIZES (tools/art/cut-pad.mjs
@@ -20,15 +19,13 @@
  * rest: crop (a disc by its circle), glyph (a weapon lifted off its red face,
  * the weapon wells' icons), dim (the sword greyed: Attack unavailable).
  *
- * THE PLATE is drawn into the reference's 920 x 280 (padSkin.js REF) in SIX
- * horizontal pieces, each its own scale (HOUSING_KNOTS): the left lobe's top
- * over the stick's centre (118), the dip's flat from 255 to 505 (the steel's
- * cuts at 260 and 500 sit inside it: a stretched rail never smears a
- * shoulder), the right block's shoulder to 605, its flat top to 870, its
- * corner.  The owner's lobe, shoulder and corner are rounder than the
- * steel's for their height, so the lobe is drawn about 0.8 as wide as tall,
- * the shoulder and the corner a little narrower too: what gave way so that
- * no control moves (padart.test 4: every well inside it at every screen).
+ * THE PLATE (v2.3.6948, card OG part 28): the owner's TRAY of about 11:00
+ * UTC (docs/design/owner-2026-12-02-controller-tray/), its painted wells
+ * lifted out and bent into the reference's 920 x 280 (tools/art/padtray.mjs:
+ * the why, the knots, the leather laid back); `well`, the tray's own well,
+ * cut whole and drawn under each button.  Part 21's plate (housing.png
+ * above, cut into SIX horizontal pieces) is no longer cut: kept with the
+ * buttons' sheet, never shipped.
  *
  * THE DOOR (the art law): 128 colours a picture (quant256.js reduce256, the
  * style pipeline's own colour step: public/tools/style/process.js), a
@@ -43,7 +40,8 @@ import { fileURLToPath } from 'node:url';
 import { readRgba, encodePng, verifyPng } from '../assets/finish.mjs';
 import { reduce256 } from '../../public/tools/style/quant256.js';
 import { scaleArea } from '../ui/cut-talk-pill.mjs';
-import { PIECES as STEEL, crop, glyph, dim, inside } from './cut-pad.mjs';
+import { PIECES as STEEL, crop, glyph, dim } from './cut-pad.mjs';
+import { TRAY_DIR, TRAY_NORMAL, TRAY_TALL, repaint, bend, trayInside, WELL_CUT, WELL_K, WELL_RING, WELL_PX } from './padtray.mjs';   /* v2.3.6948: the owner's tray (card OG part 28) */
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SRC_DIR = 'docs/design/owner-2026-12-02-controller';
@@ -102,32 +100,12 @@ export const MAP = Object.freeze({
    empty well have none (an icon rides its well; nothing presses the rest) */
 export const PRESSED = Object.freeze(['stick-base', 'stick-thumb', 'slot', 'slot-on', 'skate', 'charge', 'special', 'shield', 'jump', 'attack-sword', 'attack-bow', 'attack-staff']);
 
-/* the plate: [reference x, the owner's picture's x] for each knot, and the
-   rows of its top and bottom edges (its own alpha) */
-export const HOUSING_KNOTS = Object.freeze([[0, 20], [118, 320], [255, 660], [505, 1240], [605, 1500], [870, 2000], [920, 2157]]);
-const HOUSING_ROWS = [61, 633];
-
 function button(sheet, key, down, share) {
   const [r, c] = BUTTONS[key];
   const b = COL_BOXES[r][c + (down ? 1 : 0)];
   const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
   const side = Math.round(SIDE * (share || 1));
   return crop(sheet, [Math.round(cx - side / 2), Math.round(cy - side / 2), side, side], true);
-}
-
-function plate(src, W, H) {
-  const out = new Uint8Array(W * H * 4);
-  const [y0, y1] = HOUSING_ROWS;
-  let X = 0;
-  for (let k = 1; k < HOUSING_KNOTS.length; k++) {
-    const [r0, s0] = HOUSING_KNOTS[k - 1], [r1, s1] = HOUSING_KNOTS[k];
-    const X1 = k === HOUSING_KNOTS.length - 1 ? W : Math.round(r1 * W / 920);
-    const part = crop(src, [s0, y0, s1 - s0, y1 - y0], false);
-    const sc = scaleArea(part, X1 - X, H);
-    for (let y = 0; y < H; y++) out.set(sc.d.subarray(y * sc.w * 4, (y + 1) * sc.w * 4), (y * W + X) * 4);
-    X = X1;
-  }
-  return { w: W, h: H, d: out };
 }
 
 /** an icon fitted inside its box, its shape kept, centred (cut-pad's) */
@@ -165,35 +143,27 @@ function mainParts(pic) {
 }
 const FIXED = Object.freeze({ 'icon-sword': [49, 50], 'icon-bow': [49, 56], 'icon-staff': [49, 54] });
 
-/** the leather's inside, for cut-pad's inside(): it reads the steel's NAVY;
- *  the leather is near black, so it is tinted a hair blue for the measure
- *  only (the picture written is the owner's) */
-function forMeasure(pic) {
-  const d = new Uint8Array(pic.d);
-  for (let i = 0; i < d.length; i += 4) {
-    const m = Math.max(d[i], d[i + 1], d[i + 2]);
-    if (m < 75) d[i + 2] = Math.min(119, Math.max(d[i], d[i + 2]));
-  }
-  return { w: pic.w, h: pic.h, d };
-}
-
 async function main(argv) {
   const dry = argv.includes('--dry');
   const at = argv.indexOf('--png');
   const pngDir = at >= 0 ? argv[at + 1] : null;
   const sheet = readRgba(path.join(REPO, SRC_DIR, 'buttons.png'));
-  const shell = readRgba(path.join(REPO, SRC_DIR, 'housing.png'));
+  /* v2.3.6948: the plate is the owner's tray (padtray.mjs): its painted wells lifted out, bent into the reference */
+  const tray = readRgba(path.join(REPO, TRAY_DIR, TRAY_NORMAL));
+  const plain = repaint(tray, readRgba(path.join(REPO, TRAY_DIR, TRAY_TALL)));
   const outDir = path.join(REPO, OUT_DIR);
   if (!dry) fs.mkdirSync(outDir, { recursive: true });
   const meta = Object.create(null);
   let total = 0;
   const names = [];
   for (const n of Object.keys(STEEL)) { names.push(n); if (PRESSED.includes(n)) names.push(n + '-down'); }
+  names.push('well');   /* v2.3.6948: the tray's own well, drawn under each button (PadHousings.jsx) */
   for (const name of names) {
     const down = name.endsWith('-down'), base = down ? name.slice(0, -5) : name;
-    const [rw, rh] = STEEL[base];
+    const [rw, rh] = base === 'well' ? [WELL_PX / K, WELL_PX / K] : STEEL[base];
     let W = Math.round(rw * K), H = Math.round(rh * K), pic;
-    if (base === 'housing') pic = plate(shell, W, H);
+    if (base === 'housing') pic = bend(plain, W, H);
+    else if (base === 'well') { const [cx, cy, r] = WELL_CUT; pic = scaleArea(crop(tray, [cx - r, cy - r, 2 * r, 2 * r], true), W, H); }
     else {
       const m = MAP[base];
       if (!m) throw new Error(`cut-padart: ${base} has no row in MAP`);
@@ -206,7 +176,8 @@ async function main(argv) {
     await verifyPng(png, r.idx, r.pal, W, H, name);
     total += png.length;
     const row = { w: W, h: H, bytes: png.length };
-    if (base === 'housing') row.inside = inside(forMeasure(pic), rw, rh);
+    if (base === 'housing') row.inside = trayInside(plain.dist, plain.w, plain.h, 10);
+    if (base === 'well') { row.k = WELL_K; row.ring = WELL_RING; }
     meta[name] = row;
     console.log(`${name}: ${W}x${H}, ${r.n} colours, ${png.length} bytes`);
     if (!dry) fs.writeFileSync(path.join(outDir, name + '.png'), png);
@@ -214,11 +185,13 @@ async function main(argv) {
   }
   console.log(`total ${total} bytes`);
   if (dry) return;
-  fs.writeFileSync(path.join(REPO, DATA_OUT), `/* GENERATED by tools/art/cut-padart.mjs (v2.3.6941, card OG part 21): never by hand.
+  fs.writeFileSync(path.join(REPO, DATA_OUT), `/* GENERATED by tools/art/cut-padart.mjs (v2.3.6941, card OG part 21; v2.3.6948 the tray, part 28): never by hand.
    The owner's controller of 2026-12-02 (public/ui/padart/<name>.png), cut from
    ${SRC_DIR}: the steel set's names and sizes (src/data/padArt.js), a
-   \`-down\` twin for each pressed face, and the plate's dark inside in the
-   reference's units (920 x 280): game/padSkin.js checks the wells against it. */
+   \`-down\` twin for each pressed face; the plate from ${TRAY_DIR}
+   (tools/art/padtray.mjs) and its leather inside in the reference's units
+   (920 x 280): game/padSkin.js checks the wells against it; \`well\`, the
+   tray's own well, drawn \`k\` a face's size, its ring \`ring\` round it. */
 export const PAD_ART2 = ${JSON.stringify(meta)};
 export const PAD_ART2_BYTES = ${total};
 `);
