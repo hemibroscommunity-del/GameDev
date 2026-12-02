@@ -14,7 +14,14 @@
  *      upright at 390 both larger than today's;
  *   3. `?bighud=0`: today's exactly (the HUD 184 x 52, 169 x 48 sideways; the
  *      disc padLayout's own face), and remembered after a reload without it;
- *   4. no page errors.
+ *   4. no page errors;
+ *   5. v2.3.6956 (card OG part 36; the owner, 2026-12-02, "Reduce size of
+ *      right controller button / joystick to fit in controller body
+ *      frame"): the Attack disc's drawn well (`[data-well-pic="attack"]`)
+ *      inside the plate's leather (padArt2.js inside, the shell's own box),
+ *      at least 0.5 px clear, upright and sideways, at 430 x 932 too (the
+ *      owner's width); a third phone with `?padfit=0` prints the old growth's
+ *      well and, at 430, sees it hang past the leather (the bug, measured).
  * Pictures (deviceScaleFactor 2): the system's temp folder, bighud-raw/ (each
  * size, before and after); tools/qa/mp/bighud-shots.py puts 390 x 844 and
  * 844 x 390 side by side in docs/shots/bighud-before-after.png.
@@ -28,6 +35,7 @@ export const lane = 'full';
 /* the raw pictures stay out of the repository (eight full screens): only the pair is kept */
 const RAW = process.env.BT_BIGHUD_RAW || join(tmpdir(), 'bighud-raw');
 const SIZES = [
+  { id: '430x932', vp: { width: 430, height: 932 } },   /* v2.3.6956: the owner's width */
   { id: '390x844', vp: { width: 390, height: 844 } },
   { id: '375x667', vp: { width: 375, height: 667 } },
   { id: '320x568', vp: { width: 320, height: 568 } },
@@ -49,6 +57,7 @@ const look = (P) => P.page.evaluate((sel) => {
   const ctl = {};
   for (const n of Object.keys(sel)) { const e = document.querySelector(sel[n]); ctl[n] = e && vis(e) ? r(e) : null; }
   const stick = document.querySelector('[data-well-pic="stick"]');
+  const pad = window.__btPad && window.__btPad.layout;   /* v2.3.6956: the plate's scale */
   const cs = getComputedStyle(document.documentElement);
   const band = parseFloat(cs.getPropertyValue('--sheet-h')) || parseFloat(cs.getPropertyValue('--dash-h')) || 0;
   return {
@@ -64,6 +73,7 @@ const look = (P) => P.page.evaluate((sel) => {
     status: (() => { const c = document.querySelector('[data-elem-chips]'); let col = c; while (col && col.parentElement && getComputedStyle(col).position !== 'absolute') col = col.parentElement; return c ? r(col) : null; })(),
     probe: window.__btBigHud ? window.__btBigHud() : null,
     stack: cs.getPropertyValue('--bt-charhud-h').trim() || null,
+    well: r(document.querySelector('[data-well-pic="attack"]')), padS: pad ? pad.s : null,
   };
 }, SEL);
 
@@ -92,14 +102,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
   watch(B, 'today');
   await H.enterWorld(B);
   await H.pastWelcome(B);
+  /* v2.3.6956: the old growth (?padfit=0), for the well's before */
+  const C = await H.newPlayer(browser, { name: 'Oldfitbro', wsPort, webPort, viewport: SIZES[0].vp, touch: true, dpr: 2, world: 'wheel', query: 'padfit=0' });
+  watch(C, 'padfit0');
+  await H.enterWorld(C);
+  await H.pastWelcome(C);
+  const { PAD_ART2 } = await import(H.REPO + '/src/data/padArt2.js');
+  const INS = PAD_ART2.housing.inside;
+  /* the air between a drawn well and the plate's leather: right and bottom (px; negative past it) */
+  const air = (x) => (x && x.well && x.shell && x.padS ? { right: n1(x.shell.r - INS.right * x.padS - x.well.r), bottom: n1(x.shell.b - INS.bottom * x.padS - x.well.b) } : null);
   const hide = '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]) { visibility: hidden !important; }';
-  for (const P of [A, B]) await P.page.addStyleTag({ content: hide }).catch(() => {});
+  for (const P of [A, B, C]) await P.page.addStyleTag({ content: hide }).catch(() => {});
 
   const table = [];
   for (const Z of SIZES) {
-    for (const P of [A, B]) await P.page.setViewportSize(Z.vp);
+    for (const P of [A, B, C]) await P.page.setViewportSize(Z.vp);
     await A.page.waitForTimeout(1500);
-    const a = await settle(A), b = await settle(B);
+    const a = await settle(A), b = await settle(B), c = await settle(C);
     for (const [P, who] of [[A, 'after'], [B, 'before']]) await P.page.screenshot({ path: join(RAW, Z.id + '-' + who + '.png') }).catch(() => {});
     /* 1. the numbers */
     const row = { size: Z.id,
@@ -125,8 +144,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const small = [['attack', a.attack]].concat(others.map((n) => [n, a.ctl[n]])).filter(([, x]) => x && (x.w < 43.5 || x.h < 43.5)).map(([n, x]) => n + ' ' + dims(x));
     rec.ok(`2. ${Z.id}: every control's box at least 44 x 44${small.length ? ': ' + small.join(', ') : ''}`, small.length === 0, small);
     if (Z.id === '390x844') {
-      rec.ok(`2. 390x844: both larger than today's (the HUD ${n1(b.hud && b.hud.w)} -> ${n1(a.hud && a.hud.w)} wide, Attack ${n1(b.attack && b.attack.w)} -> ${n1(a.attack && a.attack.w)})`,
-        !!a.hud && !!b.hud && a.hud.w > b.hud.w + 1 && a.attack.w > b.attack.w + 1, null);
+      /* v2.3.6956: Attack only as big as its plate holds (card OG part 36): at least today's, the HUD larger */
+      rec.ok(`2. 390x844: the HUD larger than today's (${n1(b.hud && b.hud.w)} -> ${n1(a.hud && a.hud.w)} wide), Attack at least today's (${n1(b.attack && b.attack.w)} -> ${n1(a.attack && a.attack.w)})`,
+        !!a.hud && !!b.hud && a.hud.w > b.hud.w + 1 && a.attack.w >= b.attack.w - 0.5, null);
+    }
+    /* 5. v2.3.6956: the disc's well inside its plate */
+    const fitA = air(a), fitC = air(c);
+    rec.ok(`5. ${Z.id}: Attack's well ${dims(a.well)} inside the plate's leather (air right ${fitA ? fitA.right : '-'}, bottom ${fitA ? fitA.bottom : '-'} px); ?padfit=0 drew ${dims(c.well)} (air right ${fitC ? fitC.right : '-'}, bottom ${fitC ? fitC.bottom : '-'}); the face ${dims(c.attackFace)} -> ${dims(a.attackFace)}`,
+      !!fitA && fitA.right >= 0.5 && fitA.bottom >= 0.5, { fitA, fitC, well: a.well, shell: a.shell, s: a.padS });
+    row.wellAfter = dims(a.well); row.wellBefore = dims(c.well); row.airAfter = fitA; row.airBefore = fitC; row.faceOld = dims(c.attackFace);
+    if (Z.id === '430x932') {
+      rec.ok(`5. 430x932: the measured bug: ?padfit=0's well hangs past the leather (air bottom ${fitC ? fitC.bottom : '-'} px)`, !!fitC && fitC.bottom < 0, fitC);
+      for (const [P, who] of [[A, 'fit'], [C, 'padfit0']]) await P.page.screenshot({ path: join(RAW, Z.id + '-' + who + '.png') }).catch(() => {});
     }
     /* 3. ?bighud=0: today's exactly */
     const L = PS.padLayout(!!Z.side, b.canvas ? Math.round(b.canvas.w) : Z.vp.width);
