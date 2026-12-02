@@ -22,7 +22,13 @@
  *      coming back exactly from blockDown; the signature reading a half
  *      see-through pixel's colour (a browser rounds it);
  *   5. the page's tables: a frame count that is not its sheet's (a re-cut
- *      sheet needs node tools/art/runframes-sync.mjs).
+ *      sheet needs node tools/art/runframes-sync.mjs);
+ *   6. the head box's neck: today's frame not measured exactly as before;
+ *      a remake's row within a pixel of its neck's width (a tie) taking the
+ *      box's bottom from the row nearest today's neck (ART 4 saw it jump 24
+ *      px on the owner's painted picture, every other number passing);
+ *   7. a remake held to today's outline: a pixel not taking today's alpha,
+ *      a pixel outside him kept, or an edge he left not filled.
  * No browser: the page's own judge is checked by hand (the census). */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -164,6 +170,51 @@ check('5. the run is 121 frames', SHEETS.reduce((n, s) => n + s.frames, 0) === 1
   const kept = files.filter((n) => n.endsWith('.webp') && !changed.has(n.replace(/\.webp$/, '.png')));
   check('2. the unchanged sheets keep their .webp twins', kept.every((n) => fs.existsSync(path.join(dir, n))) && kept.length > 0, kept.length);
   fs.rmSync(dir, { recursive: true, force: true });
+}
+
+
+/* ---- 6. the neck's tie (the orchestrator, 23:15 UTC: ART 4 saw the bottom jump 24 px) ---- */
+{
+  const F = 64;
+  /* a head 30 wide (rows 0-11, the widest), a neck 8 wide (12-13), a body
+     20 wide (14-29), then a waist (30-35) whose width each case sets */
+  const shapeHead = (waist) => {
+    const m = new Uint8Array(F * F);
+    const row = (y, w) => { for (let x = 32 - (w >> 1); x < 32 - (w >> 1) + w; x++) m[y * F + x] = 1; };
+    for (let y = 0; y < 12; y++) row(y, 30);
+    for (let y = 12; y < 14; y++) row(y, 8);
+    for (let y = 14; y < 30; y++) row(y, 20);
+    for (let y = 30; y < 36; y++) row(y, waist);
+    return m;
+  };
+  const today = FR.headBoxOf(shapeHead(8), F);
+  check('6. today\'s frame keeps the rule exactly: the first row of the least width (the neck)', today && today.bottom === 12, today);
+  const old = FR.headBoxOf(shapeHead(7), F);
+  check('6. ...and without today\'s neck a lower row one px narrower takes it (the jump ART 4 saw)', old && old.bottom === 30, old);
+  const b = FR.headBoxOf(shapeHead(7), F, today.bottom), c = FR.headBoxOf(shapeHead(6), F, today.bottom);
+  check('6. a remake whose lower row is ONE px narrower keeps today\'s neck', b && b.bottom === 12, b);
+  check('6. ...TWO px narrower (the tie) still keeps it', c && c.bottom === 12, c);
+  const d = FR.headBoxOf(shapeHead(5), F, today.bottom);
+  check('6. a lower row MORE than the tie narrower is the neck (a real change, still seen)', d && d.bottom === 30, d);
+  const lowNeck = FR.headBoxOf(shapeHead(7), F, 30);
+  check('6. the tie goes to the row nearest today\'s neck, whichever side', lowNeck && lowNeck.bottom === 30, lowNeck);
+}
+
+/* ---- 7. held to today's outline (ART 4's rule) ---- */
+{
+  const today = FR.cellOf(readImg(path.join(PLAYER, 'jog-southwest.png')), 4);
+  /* the remake: today's colours shifted one px right, solid, a stray pixel far off */
+  const pic = FR.blank(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 1; x < 128; x++) {
+    const j = (y * 128 + x - 1) * 4, i = (y * 128 + x) * 4;
+    if (today.data[j + 3] > 128) { pic.data.set(today.data.subarray(j, j + 3), i); pic.data[i + 3] = 255; }
+  }
+  pic.data.set([255, 0, 0, 255], (2 * 128 + 2) * 4);
+  const h = FR.holdToOutline(pic, today);
+  let alphaSame = true, inside = 0;
+  for (let p = 0; p < 128 * 128; p++) { if (h.img.data[p * 4 + 3] !== today.data[p * 4 + 3]) alphaSame = false; if (today.data[p * 4 + 3]) inside++; }
+  check('7. held: every pixel takes today\'s alpha exactly', alphaSame);
+  check('7. held: the stray pixel outside him is dropped, the edge he left is filled', h.dropped >= 1 && h.filled > 0 && h.kept + h.filled === inside, { kept: h.kept, filled: h.filled, dropped: h.dropped, inside });
 }
 
 if (failed) { console.log(`runframes: ${failed} failed`); process.exit(1); }

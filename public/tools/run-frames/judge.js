@@ -3,8 +3,9 @@
  * The checks and bars are the bro test page's (public/tools/bro-test/app.js,
  * v2.3.7084; why each: docs/plan/census/ART-brotest.md), COPIED here, not
  * rewritten: that page's app.js starts itself when imported, so its functions
- * cannot be imported.  maskOf, headBox, feetOf, edgesOf, distTo and rolesOf
- * are its lines unchanged; what differs, and why:
+ * cannot be imported.  maskOf, feetOf, edgesOf, distTo and rolesOf
+ * are its lines unchanged (headBox is frames.js headBoxOf: the same, with the
+ * neck's tie mended); what differs, and why:
  *   - the frame: a run frame is 128 x 128 on disk; the game recolours it
  *     doubled to 256 (spriteScale.js upscaleToFrameHeight, nearest), and every
  *     number the game keeps for it (body-anchors.json, body-tops.json,
@@ -24,6 +25,7 @@
  */
 import { mk } from '../style/process.js';
 import { recolorBodyToCanvas } from '../bro-test/game/src/rendering/bodyRecolor.js';
+import { headBoxOf } from './frames.js';
 
 export const F = 256;
 const A_MIN = 32;
@@ -70,29 +72,9 @@ function maskOf(d) {
   return m;
 }
 
-function headBox(m) {
-  let top = -1;
-  for (let y = 0; y < F && top < 0; y++) for (let x = 0; x < F; x++) if (m[y * F + x]) { top = y; break; }
-  if (top < 0) return null;
-  const end = Math.min(top + 90, F);
-  const widths = [];
-  for (let r = top; r < end; r++) {
-    let x0 = -1, x1 = -1;
-    for (let x = 0; x < F; x++) if (m[r * F + x]) { if (x0 < 0) x0 = x; x1 = x; }
-    if (x0 >= 0) widths.push([r, x1 - x0 + 1]);
-  }
-  if (!widths.length) return null;
-  let peakW = 0, peakI = 0;
-  widths.forEach(([, w], i) => { if (w > peakW) { peakW = w; peakI = i; } });
-  const after = widths.slice(peakI);
-  let bottom;
-  if (after.length < 2) bottom = widths[widths.length - 1][0];
-  else { let best = after[0]; for (const a of after) if (a[1] < best[1]) best = a; bottom = best[0]; }
-  let left = F, right = 0;
-  for (let r = top; r <= bottom; r++) for (let x = 0; x < F; x++) if (m[r * F + x]) { if (x < left) left = x; if (x > right) right = x; }
-  if (right < left) return null;
-  return { top, bottom, left, right, cx: (left + right) >> 1, width: right - left + 1, height: bottom - top + 1 };
-}
+/* the head box: frames.js headBoxOf, the bro test page's with the neck's
+   tie mended (a remake's near-tied rows resolve to the one nearest today's neck) */
+const headBox = (m, near) => headBoxOf(m, F, near);
 
 function feetOf(m) {
   let sole = -1;
@@ -183,11 +165,11 @@ function rolesOf(c, eyes) {
   return { role, opaque, unexplained, iris, onPupil };
 }
 
-/** c: the frame DOUBLED (256 x 256) */
-export function analyse(c, eyes) {
+/** c: the frame DOUBLED (256 x 256); today: today's analysis, when c is a remake */
+export function analyse(c, eyes, today) {
   const d = pixels(c);
   const m = maskOf(d);
-  return { c, m, head: headBox(m), feet: feetOf(m), edge: edgesOf(m), roles: rolesOf(c, eyes) };
+  return { c, m, head: headBox(m, today && today.head ? today.head.bottom : null), feet: feetOf(m), edge: edgesOf(m), roles: rolesOf(c, eyes) };
 }
 
 /** the 128 frame's pixels (y * 128 + x) whose doubled pixels any rule fails to explain */

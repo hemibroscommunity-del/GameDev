@@ -90,9 +90,10 @@ neighbours and plays in the run, slowly, in armour or not.  For a frame: its
 picture 8x on magenta, two prompts (HD pixel art first: it keeps him as
 today; painted is not decided) that ask for the same frame made sharp and
 nothing else; the remake taken back, brought to 128 keeping hard pixels,
-judged with part 4's checks (copied: `judge.js`) at the frame's own eye
-boxes and crown, shown in the steel set fitted to that frame and inside his
-run.  "Download for the game" gives one JSON file; a session lays it in with
+judged with part 4's checks (copied: `judge.js`; the neck's tie mended
+against today's neck) at the frame's own eye boxes and crown, held to
+today's outline (part 4's painted-bro rule), shown in the steel set fitted
+to that frame and inside his run.  "Download for the game" gives one JSON file; a session lays it in with
 `tools/art/runframes-layin.mjs` (only the remade cells, their -legs and
 -head layers carried over, stale .webp twins removed, the bakes named;
 `tools/guards/runframes.test.mjs` pins every other pixel).  Nothing in the

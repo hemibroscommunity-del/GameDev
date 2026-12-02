@@ -22,7 +22,7 @@ import { blobToCanvas, keyOut, mk } from '../style/process.js';
 import { HD_STYLE, objectBackground } from '../style/bible.js';
 import { SKIN_CATALOG, PANTS_CATALOG, SHOES_CATALOG, COPIED as RECOLOUR_COPIED } from '../bro-test/game/tables.js';
 import { SHEETS, CELL } from './tables.js';
-import { cellOf, sigBytes, blockDown, mendPixels, PACK_KIND, PACK_V } from './frames.js';
+import { cellOf, sigBytes, blockDown, mendPixels, holdToOutline, PACK_KIND, PACK_V } from './frames.js';
 import { analyse, compare, doubled, fitOf, recolour, unexplainedCells, BAR, ROLE_NAME } from './judge.js';
 
 const $ = (id) => document.getElementById(id);
@@ -530,7 +530,7 @@ async function process(key, blob, lineUp) {
   const crown = S.tops[`${sheet}-${i}`] || null;
   let src = imgOf(sq);
   let small = blockDown(src, CELL, CELL, mode);
-  let an = analyse(doubled(canvasFrom(small)), meta.eyes[i]);
+  let an = analyse(doubled(canvasFrom(small)), meta.eyes[i], o);
   if (!an.head) {
     if (stat) stat.textContent = 'Nothing was left after the background was cut away: is he on one flat magenta background?';
     return null;
@@ -546,25 +546,42 @@ async function process(key, blob, lineUp) {
     g.drawImage(sq, 0, 0);
     src = imgOf(moved);
     small = blockDown(src, CELL, CELL, mode);
-    an = analyse(doubled(canvasFrom(small)), meta.eyes[i]);
+    an = analyse(doubled(canvasFrom(small)), meta.eyes[i], o);
     notes.push(`Lined up by the page: moved ${fit.dx} px across and ${fit.dy} px down, at ${Math.round(fit.s * 100)}% of its size.`);
   }
   /* pixels the recolour cannot read take a neighbour's colour (role-bake
      fails a sheet on one) */
-  let mended = 0;
-  for (let pass = 0; pass < 4; pass++) {
-    const { bad, n } = unexplainedCells(an);
-    if (!n) break;
-    const m = mendPixels(small, bad);
-    if (!m) break;
-    mended += m;
-    an = analyse(doubled(canvasFrom(small)), meta.eyes[i]);
+  const mend = (img) => {
+    let n = 0, a = analyse(doubled(canvasFrom(img)), meta.eyes[i], o);
+    for (let pass = 0; pass < 4; pass++) {
+      const { bad, n: nb } = unexplainedCells(a);
+      if (!nb) break;
+      const m = mendPixels(img, bad);
+      if (!m) break;
+      n += m;
+      a = analyse(doubled(canvasFrom(img)), meta.eyes[i], o);
+    }
+    return { an: a, n };
+  };
+  let mm = mend(small);
+  an = mm.an;
+  let mended = mm.n;
+  const res = compare(o, an, crown);
+  /* a remake whose shape passed is HELD to today's outline (frames.js
+     holdToOutline, ART 4's rule): what goes in the game keeps his armour's,
+     his layers' and his hats' fit exactly.  The verdict above judged the
+     remake as it came; the recolour is checked again on the held frame */
+  let out = small, held = null, unexplained = an.roles.unexplained;
+  if (res.a.pass) {
+    held = holdToOutline(small, imgOf(S.sheets[meta.dir].frames[i]));
+    mm = mend(held.img);
+    out = held.img; mended += mm.n; unexplained = mm.an.roles.unexplained;
+    notes.push(`Held to today's outline, so his armour and hats fit exactly as today: ${held.filled} edge pixel${held.filled === 1 ? '' : 's'} filled from the remake, ${held.dropped} dropped (${held.farthest} px at most).`);
   }
   if (mended) notes.push(`${mended} pixel${mended === 1 ? '' : 's'} the game's recolour could not read took the colour of the pixel beside ${mended === 1 ? 'it' : 'them'}.`);
-  const res = compare(o, an, crown);
-  const smallC = canvasFrom(small);
-  S.remakes[key] = { small: smallC, an, res, fit, lineUp: !!lineUp, notes, mended, unexplained: an.roles.unexplained };
-  S.verdicts[key] = res.pass && !an.roles.unexplained ? 'pass' : 'fail';
+  const smallC = canvasFrom(out);
+  S.remakes[key] = { small: smallC, raw: canvasFrom(small), an, res, fit, lineUp: !!lineUp, notes, mended, unexplained, held: held && { filled: held.filled, dropped: held.dropped, farthest: held.farthest } };
+  S.verdicts[key] = res.pass && !unexplained ? 'pass' : 'fail';
   if (S.verdicts[key] !== 'pass' && S.use.has(key)) { S.use.delete(key); saveUse(); }
   saveVerdicts();
   S.seq++;
@@ -681,7 +698,7 @@ function renderVerdict(key) {
   /* (a) */
   host.append(el('h3', null, '(a) Does he line up?'));
   const pa = el('div', 'trio');
-  pa.append(pic(zoomed(D.frames[i], D.crop, 3), 'Today'), pic(zoomed(R.small, D.crop, 3), 'Remake'), pic(zoomed(differencePicture(o, R.an), D.crop, 3), 'Difference'));
+  pa.append(pic(zoomed(D.frames[i], D.crop, 3), 'Today'), pic(zoomed(R.raw, D.crop, 3), 'Remake'), pic(zoomed(differencePicture(o, R.an), D.crop, 3), 'Difference'));
   host.append(pa);
   const key2 = el('p', 'key');
   key2.innerHTML = 'Difference: <span class="sw" style="background:#ff4d4d"></span>only today\'s <span class="sw" style="background:#38d9f5"></span>only the remake <span class="sw" style="background:#5c6260"></span>both';
@@ -722,11 +739,12 @@ function renderVerdict(key) {
   const pc = el('div', 'pair');
   pc.append(pic(zoomed(armoured(D.frames[i], D, i), D.crop, 4), 'Today, in armour'), pic(zoomed(armoured(R.small, D, i), D.crop, 4), 'Remake, in armour'));
   host.append(pc);
-  const po = pokeOut(D.frames[i], R.small, D, i);
+  const po = pokeOut(D.frames[i], R.raw, D, i);
   const uc = el('ul', 'nums');
   li(uc, po.out || po.gone
-    ? `${po.out} pixel${po.out === 1 ? '' : 's'} of him now show past the armour where today's frame did not, and ${po.gone} that showed are gone. Small numbers are a pixel of outline here and there; look at the pictures.`
-    : 'Outside the armour he covers exactly the same pixels as today.');
+    ? `As ChatGPT drew it, ${po.out} pixel${po.out === 1 ? '' : 's'} of him showed past the armour where today's frame does not, and ${po.gone} that show were gone.`
+    : 'As ChatGPT drew it, outside the armour he covered exactly the same pixels as today.');
+  if (R.held) li(uc, 'What goes in the game (drawn here) is held to today\'s outline, so his outline under and around the armour is exactly today\'s: look at what shows through it, the face, the hands and the boots.');
   host.append(uc);
   host.append(el('p', 'mut', 'His run with the remake in place plays above, beside today\'s (In his run). Try it in armour too.'));
 }
@@ -796,7 +814,7 @@ async function start() {
     marks: () => [...S.marks],
     seq: () => S.seq,
     use: () => [...S.use],
-    result: (key) => { const R = S.remakes[key]; return R ? { pass: R.res.pass && !R.unexplained, why: R.res.why, a: R.res.a, b: { dice: R.res.b.dice, eyeCheck: R.res.b.eyeCheck, irisShare: R.res.b.irisShare }, c: R.res.c, mended: R.mended, unexplained: R.unexplained, lineUp: R.lineUp, fit: R.fit && { dx: R.fit.dx, dy: R.fit.dy, s: R.fit.s } } : null; },
+    result: (key) => { const R = S.remakes[key]; return R ? { pass: R.res.pass && !R.unexplained, why: R.res.why, a: R.res.a, b: { dice: R.res.b.dice, eyeCheck: R.res.b.eyeCheck, irisShare: R.res.b.irisShare }, c: R.res.c, mended: R.mended, unexplained: R.unexplained, held: R.held, lineUp: R.lineUp, fit: R.fit && { dx: R.fit.dx, dy: R.fit.dy, s: R.fit.s } } : null; },
     control: (key) => { const [sheet, si] = key.split(':'); const meta = SHEETS.find((s) => s.sheet === sheet); const o = todayOf(meta, +si); const res = compare(o, o, S.tops[key.replace(':', '-')]); return { pass: res.pass, unexplained: o.roles.unexplained, iris: o.roles.iris }; },
     prompt: (key, look) => { const [sheet, si] = key.split(':'); return promptFor(SHEETS.find((s) => s.sheet === sheet), +si, look); },
     frameSig: async (key) => { const [sheet, si] = key.split(':'); const meta = SHEETS.find((s) => s.sheet === sheet); return sha256Hex(sigBytes(imgOf(S.sheets[meta.dir].frames[+si]))); },

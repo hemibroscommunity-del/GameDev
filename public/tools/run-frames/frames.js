@@ -130,8 +130,88 @@ export function mendPixels(img, bad) {
     }
     if (best != null) fixes.push([p, best]);
   }
-  for (const [p, k] of fixes) { const i = p * 4; d[i] = k >> 16; d[i + 1] = (k >> 8) & 255; d[i + 2] = k & 255; d[i + 3] = 255; }
+  for (const [p, k] of fixes) { const i = p * 4; d[i] = k >> 16; d[i + 1] = (k >> 8) & 255; d[i + 2] = k & 255; }   /* its own alpha kept (a rim stays a rim) */
   return fixes.length;
+}
+
+/* === held to today's outline (ART 4's rule: tools/art/painted-bro.mjs holdToOutline) ===
+   Everything fitted to a run frame -- the armour cut for it, its -legs and
+   -head layers, the hats' crown, the eye boxes -- was measured on TODAY'S
+   silhouette.  A remake that passed the check (within 2 px of 256) keeps its
+   colours, and takes today's silhouette: a pixel today's frame does not draw
+   is dropped, one it draws and the remake left clear takes the colour of the
+   remake's nearest drawn pixel, and every pixel takes today's alpha (his soft
+   rim exactly as the masks know it).  Returns { img, kept, filled, dropped,
+   farthest } (farthest: the longest fill, in pixels across plus down). */
+export function holdToOutline(pic, today) {
+  const { w, h } = today, N = w * h, p = pic.data, t = today.data;
+  const out = blank(w, h), o = out.data;
+  const src = new Int32Array(N).fill(-1);
+  const q = [];
+  for (let i = 0; i < N; i++) if (p[i * 4 + 3] > 128) { src[i] = i; q.push(i); }
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k], x = i % w, y = (i / w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const j = ny * w + nx;
+      if (src[j] < 0) { src[j] = src[i]; q.push(j); }
+    }
+  }
+  let kept = 0, filled = 0, dropped = 0, farthest = 0;
+  for (let i = 0; i < N; i++) {
+    const ta = t[i * 4 + 3], pa = p[i * 4 + 3];
+    if (!ta) { if (pa > 128) dropped++; continue; }
+    const s = pa > 128 ? i : src[i];
+    if (s < 0) continue;
+    if (s !== i) { filled++; farthest = Math.max(farthest, Math.abs((s % w) - (i % w)) + Math.abs(((s / w) | 0) - ((i / w) | 0))); } else kept++;
+    o[i * 4] = p[s * 4]; o[i * 4 + 1] = p[s * 4 + 1]; o[i * 4 + 2] = p[s * 4 + 2]; o[i * 4 + 3] = ta;
+  }
+  return { img: out, kept, filled, dropped, farthest };
+}
+
+/* === the head box: tools/derive_body_anchors.py head_box(), as the bro test page has it, with ONE mend ===
+   m: a 0/1 mask, F x F.  The box's bottom is the neck: the narrowest row
+   after the head's widest one, the FIRST of the least width.  Two rows a
+   pixel apart in width but far apart in height (the neck, and a narrow spot
+   lower down; or a jaw tapering into the neck) trade places on a one-pixel
+   change: ART 4 measured the bottom jumping 24 px on the owner's painted
+   standing picture, every other number passing (the orchestrator, 23:15 UTC).
+   So a REMAKE is measured against today's neck: of its rows within NECK_TIE
+   px of its least width, the one nearest `near` (today's bottom row) is its
+   neck.  Today's own frame (no `near`) keeps the rule exactly, so its box is
+   still body-anchors.json's way.  The guard pins a tying row both ways
+   (tools/guards/runframes.test.mjs 6). */
+export const NECK_TIE = 2;   /* 2 px of 256: one pixel of the 128 sheet */
+export function headBoxOf(m, F, near = null) {
+  let top = -1;
+  for (let y = 0; y < F && top < 0; y++) for (let x = 0; x < F; x++) if (m[y * F + x]) { top = y; break; }
+  if (top < 0) return null;
+  const end = Math.min(top + 90, F);
+  const widths = [];
+  for (let r = top; r < end; r++) {
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < F; x++) if (m[r * F + x]) { if (x0 < 0) x0 = x; x1 = x; }
+    if (x0 >= 0) widths.push([r, x1 - x0 + 1]);
+  }
+  if (!widths.length) return null;
+  let peakW = 0, peakI = 0;
+  widths.forEach(([, w], i) => { if (w > peakW) { peakW = w; peakI = i; } });
+  const after = widths.slice(peakI);
+  let bottom;
+  if (after.length < 2) bottom = widths[widths.length - 1][0];
+  else if (near == null) { let best = after[0]; for (const a of after) if (a[1] < best[1]) best = a; bottom = best[0]; }
+  else {
+    let least = Infinity;
+    for (const a of after) if (a[1] < least) least = a[1];
+    let best = null;
+    for (const a of after) if (a[1] <= least + NECK_TIE && (!best || Math.abs(a[0] - near) < Math.abs(best[0] - near))) best = a;
+    bottom = best[0];
+  }
+  let left = F, right = 0;
+  for (let r = top; r <= bottom; r++) for (let x = 0; x < F; x++) if (m[r * F + x]) { if (x < left) left = x; if (x > right) right = x; }
+  if (right < left) return null;
+  return { top, bottom, left, right, cx: (left + right) >> 1, width: right - left + 1, height: bottom - top + 1 };
 }
 
 /* === the layers cut from a frame, carried over to its remake ===

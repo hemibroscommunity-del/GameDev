@@ -37,9 +37,14 @@ The bro test page's (`docs/plan/census/ART-brotest.md`), COPIED into `judge.js` 
 
 - a frame whose eyes do not show (no iris box: north, northeast, some east frames) has no eye check;
 - where hats are pinned: measured against today's head as well as `body-tops.json` (some crowns there are from an earlier cut: what must hold is that the remake moves no further than today's frame does); the head pieces are not drawn (on the run they take per-facing tunes the page does not copy);
+- **the head box's neck** (its bottom row), the orchestrator's finding from ART 4 at 23:15 UTC: the bro test page takes the first row of the least width, so a row a pixel narrower lower down (or a jaw tapering into the neck) takes the bottom on a one-pixel change; ART 4 saw it jump 24 px on the owner's painted picture with every other number passing. Here (`frames.js headBoxOf`) today's frame keeps that rule exactly, and a REMAKE's rows within 2 px (of 256) of its least width resolve to the one nearest today's neck; a row more than that narrower still takes it (a real change is still seen). A first try (the first row within the tie, without today's neck) failed today's own frame sent back through the page (the jaw tied with the neck: 4 px), so it was dropped. Pinned by the guard's 6, both ways;
 - **pixels the recolour cannot read** must be NONE, not 0.5%: `role-bake.mjs` refuses a sheet with any. Each takes the commonest colour of its readable neighbours (the v2.3.2174 de-fringe's rule) before the verdict, and the page says how many.
 
 **The control**: all 121 of today's frames pass their own checks with 0 unreadable pixels (headless Chromium, 1.1 s for all).
+
+## Held to today's outline
+
+A remake whose shape passes is then HELD to today's outline (`frames.js holdToOutline`, ART 4's rule from `tools/art/painted-bro.mjs` on claude/art-painted, where the real bakes accepted the result): it keeps its colours and takes today's silhouette and alpha exactly; a pixel outside today's is dropped, an edge it left is filled from its nearest drawn pixel; the page says how many. So the armour cut for the frame, its -legs and -head layers, the hats' crown and the eye boxes fit exactly as today. The verdict's (a) judges the remake as ChatGPT drew it; the recolour (no unreadable pixel) is checked again on the held frame, which is what the download carries. Measured: the round trip's legs layer then leaves out 6 pixels (no new skin) instead of 103.
 
 ## Bringing ChatGPT's picture to the frame
 
@@ -56,6 +61,8 @@ Cut out with the studios' key (`process.js keyOut`), its middle square if not sq
 - **Its own folder**, not the bro test page grown: that page is one pose and part 4's; this imports its recolour copy and style tools and edits none of it. The other option: one page with a tab for the run.
 - **The checks are copied**, not imported (that page starts itself on import). The other option: move them into a module both pages import, which means editing part 4's page.
 - **Bringing the picture down: the commonest colour of each block**, not the bro test page's smooth shrink (which at 8 to 1 is blur). The painted look averages. Chosen by the page's look setting, not by the picture.
+- **Held to today's outline** (ART 4's rule), not the remake's own: the other option is the remake's silhouette, which would mean re-cutting the armour and layers.
+- **The neck's tie** is mended in this page's copy only; the bro test page (part 4's) still has the first-row rule.
 - **Unreadable pixels are mended** (a neighbour's colour) before judging, because the bake refuses any; the page says how many. The other option: fail the frame and ask for another remake.
 - **Line him up** is offered when only his place is off (the bro test page only reports it): ChatGPT rarely keeps a picture's exact placement.
 - **The layers are carried over, not cut again**: their cutters are marked "do not rerun as is" (`build_jog_legs.mjs` still slices at 256). The other option: mend the cutters first.
