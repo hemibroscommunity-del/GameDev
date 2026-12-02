@@ -28,7 +28,10 @@ const unworn = { _quests: { tut_1: 'active' }, weaponStash: [{ type: 'sword' }],
 check('1a CLOSE wanted while the first quest is active, weapons on', G.guideState('close', worn, null, 0, 0).want === true);
 check('1b not while the weapons wait in the bag (the bag is needed), nor before the quest, nor after it', G.guideState('close', unworn, null, 0, 0).want === false && G.guideState('close', { _quests: {} }, null, 0, 0).want === false && G.guideState('close', { ...worn, _quests: { tut_1: 'turnedIn' } }, null, 0, 0).want === false);
 check('1c done once the band is closed (not wanted after showing) or after CLOSE_MS', G.guideState('close', { _quests: {} }, null, 500, 0).done === true && G.guideState('close', worn, null, G.CLOSE_MS, 0).done === true && G.guideState('close', worn, null, 500, 0).done === false);
-check('1d it points at the open band\'s CLOSE, in the owner\'s words, said "click" on a computer', G.guideTargets('close', worn, () => true)[0] === '[data-dash-close="open"]' && G.guideWords('close', '[data-dash-close="open"]', true) === 'Click CLOSE to see more of the world');
+check('1d it points at the open band\'s CLOSE, in the owner\'s words, said "click" on a computer', G.guideTargets('close', worn, () => true)[0] === '[data-dash-close="open"]' && G.guideWords('close', '[data-dash-close="open"]', true) === 'Click the minus to see more of the world');
+/* v2.3.6954 (card OG part 34): the chip is the owner's minus while the band is open, so the lesson names it;
+   the old side column's chip ([data-land-fold], `?oneband=0`) still reads CLOSE */
+check('1d2 the old side column\'s chip keeps CLOSE', G.guideWords('close', '[data-land-fold="open"]', false) === 'Tap CLOSE to see more of the world');
 
 /* 2: the harvest */
 const S0 = { myId: 'bp_t1', _extraction: { status: 'ready' } };

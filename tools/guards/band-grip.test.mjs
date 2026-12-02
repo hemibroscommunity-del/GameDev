@@ -25,6 +25,11 @@
  *      while open (CLOSE), read off BandClose's tree; a palette PNG of 256
  *      colours at most, small, with no second (down) file beside it; warmed
  *      on the loading screen behind the switch; its switch row; its press.
+ *      v2.3.6954 (card OG part 34): the owner's PLUS (folded) and MINUS
+ *      (open) in place of the arrow: on with no address, `?plusminus=0` the
+ *      arrow, `?foldarrow=0` the words over both; TWO files, never turned,
+ *      the img's src and turn foldPicture(min)'s; both warmed; its row;
+ *      the guide's CLOSE lesson names the minus (7i).
  * Its plants, each must turn its own check red (the ways a tired programmer
  * would write them):
  *   G1 the grip drawn again with only `!land` in front of it
@@ -34,8 +39,8 @@
  *   G4 CLOSE's hook written without the switch (both it and the handle wear it)
  *   G5 the header handed a constant true (the handle and Gear both wear it)
  *   G6 a coach line saying "Tap the handle" with no switch in front of it
- *   G7 the arrow never turned (CLOSE pointing up: the img's turn a constant)
- *   G8 the arrow's preload dropped (blank at the first fold: the preloading law)
+ *   G7 the picture never follows the state (the plus while open: foldPicture(true))
+ *   G8 the pictures' preload dropped (blank at the first fold: the preloading law)
  *   G9 the picture's direction read the wrong way round (up while open)
  */
 import fs from 'node:fs';
@@ -43,7 +48,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from './lib/writesOf.mjs';
 import { bandGripOn, foldHook } from '../../src/ui/mobile/dash/bandGripSwitch.js';
-import { foldArrowOn, foldArrowTurn, FOLD_ARROW_URL } from '../../src/ui/mobile/dash/foldArrowSwitch.js';   /* v2.3.6949 */
+import { foldArrowOn, foldArrowTurn, FOLD_ARROW_URL, foldPlusMinusOn, foldFace, foldPicture, foldPictureUrls, FOLD_PLUS_URL, FOLD_MINUS_URL } from '../../src/ui/mobile/dash/foldArrowSwitch.js';   /* v2.3.6949; v2.3.6954 */
+import { guideWords } from '../../src/ui/guideArrow.js';   /* v2.3.6954: the CLOSE lesson's words */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -185,6 +191,17 @@ check('7a no address: the arrow; ?foldarrow=0 the words; =1 and a longer name th
   at('', () => foldArrowOn()) === true && at('?foldarrow=0', () => foldArrowOn()) === false
   && at('?foldarrow=1', () => foldArrowOn()) === true && at('?foldarrowx=0', () => foldArrowOn()) === true);
 check('7b the turn: none folded (up = OPEN), scaleY(-1) open (down = CLOSE)', foldArrowTurn(true) === 'none' && foldArrowTurn(false) === 'scaleY(-1)');
+/* v2.3.6954: the plus and minus over the arrow */
+check('7a2 no address: the plus and minus; ?plusminus=0 the arrow; ?foldarrow=0 the words over both',
+  at('', () => foldPlusMinusOn() && foldFace()) === 'plusminus' && at('?plusminus=0', () => foldFace()) === 'arrow'
+  && at('?foldarrow=0', () => foldFace()) === 'words' && at('?foldarrow=0&plusminus=1', () => foldPlusMinusOn()) === false
+  && at('?plusminusx=0', () => foldFace()) === 'plusminus');
+{
+  const p = at('', () => foldPicture(true)), m = at('', () => foldPicture(false)), a = at('?plusminus=0', () => foldPicture(false));
+  check('7b2 folded the plus, open the minus, neither turned; ?plusminus=0 the arrow turned down while open',
+    p.src === FOLD_PLUS_URL && p.turn === 'none' && p.face === 'plus' && m.src === FOLD_MINUS_URL && m.turn === 'none' && m.face === 'minus'
+    && a.src === FOLD_ARROW_URL && a.turn === 'scaleY(-1)' && a.face === 'arrow', JSON.stringify({ p, m, a }));
+}
 /* BandClose's tree: the img's src is the one picture, its transform foldArrowTurn(min), and
    data-fold-arrow 'up' while min */
 function check7c(code) {
@@ -196,9 +213,9 @@ function check7c(code) {
       if (m.type === 'JSXElement' && elName(m) === 'img') {
         img++;
         const a = attrOf(m, 'src');
-        if (!a || !/^\{\s*FOLD_ARROW_URL\s*\}$/.test(src(code, a.value))) bad.push('the img is not FOLD_ARROW_URL');
+        if (!a || !/^\{\s*pic\.src\s*\}$/.test(src(code, a.value))) bad.push('the img is not pic.src');
         const st = attrOf(m, 'style');
-        if (!st || !/transform:\s*foldArrowTurn\(\s*min\s*\)/.test(src(code, st.value))) bad.push('the img is not turned by foldArrowTurn(min)');
+        if (!st || !/transform:\s*pic\.turn\b/.test(src(code, st.value))) bad.push('the img is not turned by pic.turn');
       }
       if (m.type === 'JSXAttribute' && m.name && m.name.name === 'data-fold-arrow') {
         dir++;
@@ -207,33 +224,49 @@ function check7c(code) {
     });
   });
   if (img !== 1) bad.push(img + ' img(s) in BandClose, not one');
+  /* v2.3.6954: the picture is foldPicture(min)'s (the plus folded, the minus open; the arrow under ?plusminus=0) */
+  if (!/const pic = arrow \? foldPicture\(min\) : null;/.test(code)) bad.push('pic is not foldPicture(min)');
   if (dir !== 1) bad.push('data-fold-arrow worn ' + dir + ' times');
   return bad;
 }
 {
   const b7 = check7c(grip);
-  check('7c BandClose draws the one picture, turned by foldArrowTurn(min), data-fold-arrow up while folded (off its tree)', b7.length === 0, b7.join('; '));
+  check('7c BandClose draws foldPicture(min), its src and turn, data-fold-arrow up while folded (off its tree)', b7.length === 0, b7.join('; '));
   const file = path.join(ROOT, 'public', FOLD_ARROW_URL);
-  let ok = false, why = 'missing';
-  try {
-    const b = fs.readFileSync(file);
-    const type = b[25];
-    const plte = b.indexOf(Buffer.from('PLTE'));
-    const n = plte > 0 ? b.readUInt32BE(plte - 4) / 3 : 0;
-    ok = type === 3 && n > 0 && n <= 256 && b.length <= 32 * 1024;
-    why = `colour type ${type}, ${n} colours, ${b.length} bytes`;
-  } catch (e) { /* missing */ }
-  check('7d the picture is a palette PNG of 256 colours at most, 32 kB at most (the art law)', ok, why);
+  const bytes = {};
+  for (const url of [FOLD_ARROW_URL, FOLD_PLUS_URL, FOLD_MINUS_URL]) {
+    let ok = false, why = 'missing';
+    try {
+      const b = fs.readFileSync(path.join(ROOT, 'public', url));
+      bytes[url] = b;
+      const type = b[25];
+      const plte = b.indexOf(Buffer.from('PLTE'));
+      const n = plte > 0 ? b.readUInt32BE(plte - 4) / 3 : 0;
+      ok = type === 3 && n > 0 && n <= 256 && b.length <= 32 * 1024;
+      why = `colour type ${type}, ${n} colours, ${b.length} bytes`;
+    } catch (e) { /* missing */ }
+    check(`7d ${url} is a palette PNG of 256 colours at most, 32 kB at most (the art law)`, ok, why);
+  }
   const twins = fs.readdirSync(path.dirname(file)).filter((f) => /fold-arrow/.test(f));
-  check('7e ONE picture: no turned twin beside it (CSS turns it)', twins.length === 1, twins.join(', '));
+  check('7e ONE arrow: no turned twin beside it (CSS turns it)', twins.length === 1, twins.join(', '));
+  check('7e2 the plus and the minus are two pictures (a minus is not a plus turned)',
+    !!bytes[FOLD_PLUS_URL] && !!bytes[FOLD_MINUS_URL] && !bytes[FOLD_PLUS_URL].equals(bytes[FOLD_MINUS_URL]));
 }
 function check7f(code) {
-  return /import \{[^}]*\bFOLD_ARROW_URL\b[^}]*\} from '\.\.\/ui\/mobile\/dash\/foldArrowSwitch\.js'/.test(code)
-    && /if \(foldArrowOn\(\)\) urls\.push\(FOLD_ARROW_URL\);/.test(code);
+  return /import \{[^}]*\bfoldPictureUrls\b[^}]*\} from '\.\.\/ui\/mobile\/dash\/foldArrowSwitch\.js'/.test(code)
+    && /urls\.push\(\.\.\.foldPictureUrls\(\)\);/.test(code);
 }
 const preload = read('src/rendering/controlsPreload.js');
-check('7f the loading screen warms it, behind the switch (controlsPreload.js)', check7f(preload));
+check('7f the loading screen warms them, behind the switches (controlsPreload.js)', check7f(preload));
+check('7f2 what it warms: the plus and minus; ?plusminus=0 the arrow; ?foldarrow=0 nothing',
+  at('', () => foldPictureUrls()).join() === [FOLD_PLUS_URL, FOLD_MINUS_URL].join() && at('?plusminus=0', () => foldPictureUrls()).join() === FOLD_ARROW_URL
+  && at('?foldarrow=0', () => foldPictureUrls()).length === 0);
 check('7g ?foldarrow is a switch row of the table', /name: '\?foldarrow', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=0'/.test(read('tools/guards/lib/switches.mjs')));
+check('7g2 ?plusminus is a switch row of the table', /name: '\?plusminus', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=0'/.test(read('tools/guards/lib/switches.mjs')));
+check('7i the CLOSE lesson names what the chip shows: the minus; ?plusminus=0 the arrow; ?foldarrow=0 CLOSE',
+  at('', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the minus to see more of the world'
+  && at('?plusminus=0', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap the arrow to see more of the world'
+  && at('?foldarrow=0', () => guideWords('close', '[data-dash-close="open"]', false)) === 'Tap CLOSE to see more of the world');
 check('7h a press dips the picture (game.css .bt-band-close--arrow:active)', /\.bt-band-close--arrow:active \.bt-fold-arrow-face\{transform:/.test(read('src/styles/game.css')));
 
 /* ── the plants: each must turn its own check red ── */
@@ -250,9 +283,9 @@ check('7h a press dips the picture (game.css .bt-band-close--arrow:active)', /\.
   check('plant G5 the header handed a constant: turns 3b red', dash.includes(headHook) && check34(dash.replace(headHook, 'foldHook={true}')).length > 0);
   const g6 = coach.replace(/body: function \(\) \{ return bandGripOn\(\) \? ('Mayor Bro paid you in gear\. Tap the handle to find it\.') : [^}]*\} \},/, 'body: $1 },');
   check('plant G6 a coach line saying "Tap the handle" unswitched: turns 6 red', g6 !== coach && check6(g6).length > 0);
-  const turn = 'transform: foldArrowTurn(min)';
-  check('plant G7 the arrow never turned: turns 7c red', grip.includes(turn) && check7c(grip.replace(turn, "transform: 'none'")).length > 0);
-  const warm = 'if (foldArrowOn()) urls.push(FOLD_ARROW_URL);';
+  const turn = 'const pic = arrow ? foldPicture(min) : null;';
+  check('plant G7 the picture never follows the state: turns 7c red', grip.includes(turn) && check7c(grip.replace(turn, 'const pic = arrow ? foldPicture(true) : null;')).length > 0);
+  const warm = 'urls.push(...foldPictureUrls());';
   check('plant G8 the preload dropped: turns 7f red', preload.includes(warm) && !check7f(preload.replace(warm, '')));
   const dirAttr = "min ? 'up' : 'down'";
   check('plant G9 the direction the wrong way round: turns 7c red', grip.includes(dirAttr) && check7c(grip.replace(dirAttr, "min ? 'down' : 'up'")).length > 0);
