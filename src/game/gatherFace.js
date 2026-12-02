@@ -73,7 +73,7 @@ export function facePressed(thumb) {
  */
 export function gatherFace(o) {
   const i = o || {};
-  const at = !i.ex && i.harvest === true && nodeUp(i.node, i.now || 0) && !!i.skill;
+  const at = i.harvest === true && nodeUp(i.node, i.now || 0) && !!i.skill;   /* a running chop wins below (ex first) */
   const ricon = i.ex ? 'none' : at ? String(i.skill) : i.act ? String(i.act) : (i.weapon ? String(i.weapon) : 'melee');
   const on = i.on !== false;
   return {

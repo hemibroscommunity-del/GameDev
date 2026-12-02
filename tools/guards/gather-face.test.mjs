@@ -25,6 +25,15 @@
  *      has its row.
  *
  * A guard under tools/guards (server/test/run.mjs runs it; nothing deploys).
+ *
+ * Mutants (v2.3.6952; 20 of gatherFace.js's lines, each changed alone by a
+ * script, the suite run): the node's alive, respawnAt (< to <=, dropped) and
+ * skill terms, the tool flag without the chop or the switch, the weapon face
+ * without the switch, the press always on or truthy, the staff's face the
+ * sword's, a plain lookup for the slot ('__proto__'), the chop's 'none', the
+ * act dropped, the switch's default, the stamp's compare, removal and wrote
+ * flag, its element guard: every one red.  One survivor, `!i.ex &&` in `at`,
+ * was an equivalent (the chop wins first): removed from the module.
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -123,7 +132,7 @@ const F = (o) => gatherFace(Object.assign({}, base, o));
   check('6a. stamped once, then nothing on the same face', w1 === true && n1 === 2 && w2 === false && writes === 2 && attrs.get('data-rweapon') === 'staff' && attrs.get('data-rtool') === '1', { n1, writes });
   const w3 = gatherFaceStamp(el, F({}));
   check('6b. the tool gone: data-rtool taken off, the weapon kept', w3 === true && !attrs.has('data-rtool') && attrs.get('data-rweapon') === 'staff' && writes === 3, { writes });
-  check('6c. no element, no face: nothing, no throw', gatherFaceStamp(null, f1) === false && gatherFaceStamp(el, null) === false);
+  check('6c. no element, no face, a thing that is not an element: nothing, no throw', gatherFaceStamp(null, f1) === false && gatherFaceStamp(el, null) === false && gatherFaceStamp({}, f1) === false);
 }
 /* 7 */
 {
