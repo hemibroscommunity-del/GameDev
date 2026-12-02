@@ -4,6 +4,10 @@ The card: `docs/plan/cards/LIT.md` (PR 5); parts 1 to 4's notes `LIT-1.md`
 to `LIT-4.md`. The suite: `server/test/lit-lights.test.mjs`; the pictures:
 `mp-litlook` (`monster` reads the hot rows now).
 
+Picture for the owner: `docs/shots/lit-fire-glow.webp` (the fire goblin
+lit, left, and flat, right, the same frame: his flame hair and torch keep
+their full brightness while his body is shaded).
+
 ## What glows (items 1 and 3)
 
 - **A pixel glows when its picture holds fire AND its colour is fire's.**
