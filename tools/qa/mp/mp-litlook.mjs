@@ -67,14 +67,17 @@ const SHOTS = [
    how many lie on the sun's side of an edge -- the flat picture brighter
    below-right of them than above-left (the colour read as a height rises
    that way, so the pixel faces the sun at the upper left) */
-function abCompare(lit, flat, crop) {
+function abCompare(lit, flat, crop, flat2) {
   const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
   const D = 4;
   let n = 0, changed = 0, up = 0, upRight = 0, down = 0, downRight = 0;
   for (let y = crop.y + D; y < crop.y + crop.h - D; y++) {
     for (let x = crop.x + D; x < crop.x + crop.w - D; x++) {
-      n++;
       const a = L(lit, x, y), b = L(flat, x, y);
+      /* a pixel that changed between two flat pictures (a hint popping up, a
+         townsperson walking) is not the light's: left out */
+      if (flat2 && Math.abs(L(flat2, x, y) - b) >= 3) continue;
+      n++;
       if (Math.abs(a - b) < 3) continue;
       changed++;
       const rise = L(flat, x + D, y + D) - L(flat, x - D, y - D);
@@ -104,12 +107,19 @@ async function groundShots(P, s, OUT, rec) {
     const buf = await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '.png') });
     return H.decodePng(buf);
   };
-  const dayTown = await shoot(s.name + '-town');
-  if (s.lit) {
+  /* the flat picture before and after the lit one: only what holds still
+     between the two flat ones is compared (abCompare's flat2) */
+  const unlit = async () => {
     await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
     await P.page.waitForTimeout(800);
-    const flatTown = await shoot(s.name + '-town-unlit');
-    const ab = abCompare(dayTown, flatTown, crop);
+  };
+  const flatTown = s.lit ? (await unlit(), await shoot(s.name + '-town-unlit')) : null;
+  if (s.lit) { await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null)); await P.page.waitForTimeout(800); }
+  const dayTown = await shoot(s.name + '-town');
+  if (s.lit) {
+    await unlit();
+    const flatTown2 = H.decodePng(await P.page.screenshot());
+    const ab = abCompare(dayTown, flatTown, crop, flatTown2);
     console.log('    BroTown\'s ground, lit against unlit (the crop above the bro): ' + JSON.stringify(ab));
     rec.ok(s.name + ': BroTown\'s ground changes under the sun, its lighter pixels on the sun\'s side of their edges',
       ab.share > 1 && ab.upSunSide > 0.55 && ab.downShadeSide > 0.55, ab);
