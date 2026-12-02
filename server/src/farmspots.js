@@ -235,7 +235,11 @@ export const farmSpotMethods = {
       if (ws) { try { this._send(ws, { type: 'farm_spots', payload: { err: 'off' } }); } catch (e) { /* nothing to say */ } }
       return null;
     }
-    if (!this._farmRateOk(session.id)) return null;
+    /* past the farm's minute: answered `rate` (TRAPS §284), nothing read */
+    if (!this._farmRateOk(session.id)) {
+      if (ws) { try { this._send(ws, { type: 'farm_spots', payload: { err: 'rate' } }); } catch (e) { /* nothing to say */ } }
+      return null;
+    }
     const hub = await this._farmHubEnsure();
     const spots = [];
     for (const [c, q] of hub.cells) spots.push(spotRow(c, q, q.p === session.id));
@@ -249,7 +253,7 @@ export const farmSpotMethods = {
 
   /* The checks before any op, in the spec's order, then the cells as slots
      for farm.js's op code.  Returns { err } for a refusal of the whole
-     message, null to drop it (no cell named), or { slots, why, commit,
+     message (`nothing`: no cell of the grid named), or { slots, why, commit,
      view, after } -- `why` the first cell skipped and why (a drag across
      cells does what it can). */
   async _farmSpotTargets(pid, ps, op, rawSpots) {
@@ -267,7 +271,8 @@ export const farmSpotMethods = {
       seen.add(c); cells.push(c);
       if (cells.length >= FARM.SPOTS_MAX) break;
     }
-    if (!cells.length) return null;
+    /* none left: answered `nothing` (TRAPS §284: the phone is answered) */
+    if (!cells.length) return { err: 'nothing' };
     for (const c of cells) if (hub.newer.has(spotSector(d, c))) return { err: 'newer' };
     /* 3. reach: each cell's centre within SPOT_REACH of the player's own x,
        y on the worker.  The one check test mode skips (testmode.js); the

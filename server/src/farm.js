@@ -450,6 +450,10 @@ export const farmMethods = {
     if (this._farmOff()) { this._farmSend(session.id, { err: 'off' }); return null; }
     if (!this._farmRateOk(session.id)) return null;
     const op = payload && payload.op;
+    /* v2.3.7002 (card FRM PR 2): the farm's beds or the town's `spots`
+       (farmspots.js), read before the op is judged */
+    const rawBeds = payload && payload.beds;
+    const rawSpots = payload && payload.spots;
     if (!own(OPS, op)) return null;
     /* v2.3.3183: seeds and compost don't leave the bag in a fight with a
        player (nomansland.js _bagLockedByFight) */
@@ -457,13 +461,10 @@ export const farmMethods = {
       this._farmSend(session.id, { op, err: 'fight' });
       return null;
     }
-    const rawBeds = payload && payload.beds;
-    /* v2.3.7002 (card FRM PR 2): or `spots`, the town's cells (farmspots.js);
-       a message naming both is dropped, and `fill` is the town's alone */
-    const rawSpots = payload && payload.spots;
+    /* v2.3.7002: a message naming both lists is dropped, and `fill` is the
+       town's alone (a fill of the farm's beds is no message's shape) */
     const town = rawSpots !== undefined;
-    if (town ? (rawBeds !== undefined || !Array.isArray(rawSpots)) : !Array.isArray(rawBeds)) return null;
-    if (op === 'fill' && !town) return null;
+    if (town ? (rawBeds !== undefined || !Array.isArray(rawSpots)) : (!Array.isArray(rawBeds) || op === 'fill')) return null;
     if (town && this._farmSpotsOff()) { this._farmSend(session.id, { err: 'off' }); return null; }
 
     /* ═══ v2.3.7002: THE TARGETS FIRST, THEN ONE OP CODE (spec §5) ═══
@@ -476,7 +477,6 @@ export const farmMethods = {
     let tg;
     if (town) {
       tg = await this._farmSpotTargets(session.id, ps, op, rawSpots);
-      if (!tg) return null;
       if (tg.err) { this._farmSend(session.id, { err: tg.err, did: { op, n: 0 } }); return null; }
     } else {
       const { rec, newer } = await this._farmLoad(session.id);

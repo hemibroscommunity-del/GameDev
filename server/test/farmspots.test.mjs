@@ -325,7 +325,8 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
   stand(A, a1);
   check('5. a message naming both beds and spots is dropped', await dropped({ op: 'dig', beds: [0], spots: [a1] }) && quiet(n0));
   check('5. fill on the farm\'s beds is dropped', await dropped({ op: 'fill', beds: [0] }) && quiet(n0));
-  check('5. no cell of the grid (out of range, a fraction, a string, -1) is dropped', await dropped({ op: 'dig', spots: [digCells(D), 1.5, String(a1), -1] }) && quiet(n0));
+  v = await act(wsA, 'dig', [digCells(D), 1.5, String(a1), -1]);
+  check('5. no cell of the grid (out of range, a fraction, a string, -1) is answered nothing, nothing written', !!v && v.err === 'nothing' && quiet(n0), v);
   check('5. spots not a list is dropped', await dropped({ op: 'dig', spots: a1 }) && quiet(n0));
   resetRate();
 }

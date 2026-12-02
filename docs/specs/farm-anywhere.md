@@ -316,7 +316,8 @@ suite `server/test/farmspots.test.mjs`**):**
   free"), any other op on it `theirs`. A cell that is not a whole number of
   the grid (out of range, a fraction, a string), named twice, or past
   `SPOTS_MAX` cells is dropped, as a bad bed index is; a message with none
-  left is dropped. In a drag across several cells, a cell refused for its
+  left is answered `nothing` (TRAPS §284: the phone is answered). A look
+  past the farm's minute is answered `farm_spots {err: 'rate'}`. In a drag across several cells, a cell refused for its
   own reason (`taken`, `theirs`, `where` from the mask) is skipped and the
   rest are worked; the answer carries the first such word as `err`.
 - The targets are SLOTS (`get`, `set`, `room`): `_handleFarmAct` builds them
