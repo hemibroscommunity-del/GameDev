@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "8a143dc2731027f7234bb287b6e1c9867bdb681c",
+  "tree": "41f228e17310b06814df222d55971f4f4f6ce7bc",
+  "committedAt": "2026-12-01T23:26:14-08:00",
+  "subject": "Merge pull request #2489 from hemibroscommunity-del/claude/lit-monsters",
+  "files": 9828,
+  "bytes": 1143887123,
+  "listingSha256": "35a29654314c1c3d64151b2d7709eb1b93e32ee01bb223f7602014f53d3e3fe0",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
