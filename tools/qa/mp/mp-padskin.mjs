@@ -728,12 +728,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (L2.c.skate) {
         await P.page.mouse.click(L2.c.skate.box.x, L2.c.skate.box.y);
         rideOn = await H.waitFor(P, (S) => !!(S._ride && S._ride.on), (v) => v, { timeout: 8000, label: 'on the board' }).catch(() => null);
-        await P.page.waitForTimeout(600);
-        rideDown = await FACEOF('[data-ride]');
+        /* the button's own redraw (its 120 ms poll; this box draws late): its data-ride says it is ridden */
+        await P.page.waitForFunction(() => !!document.querySelector('[data-ride="on"]'), null, { timeout: 8000 }).catch(() => null);
+        await P.page.waitForTimeout(300);
+        rideDown = (await FACEOF('[data-ride]')) || {};
+        rideDown.ride = await P.page.evaluate(() => { const b = document.querySelector('[data-ride]'); return b ? b.getAttribute('data-ride') : null; });
         if (shots) await P.page.screenshot({ path: shots + '/padhold-riding.png' });
         await P.page.mouse.click(L2.c.skate.box.x, L2.c.skate.box.y);
         rideOff = await H.waitFor(P, (S) => !(S._ride && S._ride.on), (v) => v, { timeout: 8000, label: 'off the board' }).catch(() => null);
-        await P.page.waitForTimeout(600);
+        await P.page.waitForFunction(() => !document.querySelector('[data-ride="on"]'), null, { timeout: 8000 }).catch(() => null);
+        await P.page.waitForTimeout(300);
         rideUp = await FACEOF('[data-ride]');
       }
       rec.ok(`11c. ${label}: Skate stays pressed while riding (${rideDown && rideDown.down}, held ${rideDown && rideDown.held}), up off the board (${rideUp && rideUp.down})`,
