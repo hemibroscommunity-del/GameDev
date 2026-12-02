@@ -16,6 +16,7 @@ export const SAY = Object.freeze({
   'menus3Settings.music': 'Music',
   'menus3Settings.effects': 'Effects',
   'menus3Settings.menuSide': 'Landscape menu side',
+  'menus3Settings.sprint': 'Sprint',   /* v2.3.7021 (card SPR part 2) */
   'menus3Settings.fullScreen': 'Play full screen',
   'menus3Settings.fullScreenSub': 'Hide the browser bar',
   'menus3Settings.controls': 'Controls',

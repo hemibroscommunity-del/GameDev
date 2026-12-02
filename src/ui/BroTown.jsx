@@ -468,7 +468,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
-import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom } from '@/game/stickZones.js'; import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
+import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js';   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
 import { accTrack } from '@/game/accuracy.js';   /* v2.3.4545: the shot counts that ride the track */
 import { noteMade } from '@/debug/madeLog.js';   /* v2.3.4400: a job between frames says its name and its time */
@@ -11169,6 +11169,7 @@ export var BroTown = function BroTown(_ref0) {
       lts.startY = t.clientY;
       lts.from = stickFrom(t.clientX, t.clientY, winVw(), winVh(), sheetPx());   /* v2.3.6647: where it landed on the glass (the window: sideways the play column is centred in it), the full push's reach (stickZones.js stickReach; card PAD part 12) */
       lts.moved = false;
+      tapPushLand(stateRef.current, nowMs, t.clientX, t.clientY, lts.lastEndAt, lts.lastX, lts.lastY);   /* v2.3.7021: Settings' Sprint "Tap, then push": a touch landing soon after a tap is armed to sprint once it pushes (stickZones.js; card SPR part 2) */
       /* No cycle fire on touchstart -- v2.3.98 moved the trigger to
          touchend so a quick re-press to start moving after a single
          tap is correctly classified as a drag and does NOT count as
@@ -11278,7 +11279,7 @@ export var BroTown = function BroTown(_ref0) {
                so the player can confirm the swap target before
                committing to the second tap.  Window auto-closes
                after PREVIEW_HOLD_MS. */
-            if (lJoyPreviewRef.current) {
+            if (lJoyPreviewRef.current && weaponPreviewOn()) {   /* v2.3.7021: not in "Tap, then push": it would flash a swap the push then does not make (card SPR part 2) */
               var nextSlot = getNextWeaponSlot();
               /* v2.3.1845: with one weapon there is no swap target, and a
                  preview of the weapon you are already holding is a promise

@@ -25,7 +25,7 @@ import { menus3Bus, menus3Away, menus3Close } from './menus3Wire.js';
 import { SETTINGS_RAIL, settingsRailId, settingsRows, SETTINGS_PAGES } from '@/game/menus3Settings.js';
 import { SAY } from '@/data/say/menus3Settings.js';
 import { say } from '@/game/say.js';
-import { useSoundSettings, useDebugSetting, useRestart, RestartScreen, DEV_MODE } from '../mobile/dash/settingsParts.jsx';
+import { useSoundSettings, useDebugSetting, useRestart, RestartScreen, DEV_MODE, sprintOptions, sprintAddressNote } from '../mobile/dash/settingsParts.jsx';   /* v2.3.7021: + the Sprint row's chips and note */
 import { AccountPanel } from '../mobile/dash/AccountPanel.jsx';
 import { notificationsMuted, setNotificationsMuted } from '../mobile/modalGuardBus.js';
 import { notifBus, notifUnread } from '../mobile/notifBus.js';
@@ -34,7 +34,8 @@ import { installHintBus } from '../mobile/installHintBus.js';
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';
 import { TRAIL_STYLES, getTrailStyle, setTrailStyle, GROUND_PATH } from '@/game/questTrailStyle.js';
 import { DASH_SIDES, getDashSidePref, setDashSidePref } from '@/game/dashSidePref.js';
-import { onIOS } from '@/game/deviceProfile.js';
+import { onIOS, fineInput } from '@/game/deviceProfile.js';   /* v2.3.7021: fineInput, the Sprint row a touch screen's */
+import { sprintStored, setSprintChoice } from '@/game/sprintChoice.js';   /* v2.3.7021: Settings' Sprint (card SPR part 2) */
 
 const RAIL_WORD = {
   sound: () => say(SAY, 'menus3Settings.sound'), screen: () => say(SAY, 'menus3Settings.screen'),
@@ -128,9 +129,20 @@ function Sound() {
 function Screen({ rows }) {
   const [side, setSide] = useState(() => getDashSidePref());
   const [trail, setTrail] = useState(() => getTrailStyle());
+  const [sprint, setSprint] = useState(() => sprintStored());   /* v2.3.7021 */
   const dbg = useDebugSetting();
   return rows.map((r) => {
     if (r === 'menuSide') return <Chips key={r} name={say(SAY, 'menus3Settings.menuSide')} hook="dashside" options={DASH_SIDES} value={side} onPick={(id) => setSide(setDashSidePref(id))} />;
+    /* v2.3.7021 (card SPR part 2): how the left stick asks for a sprint; the address wins for its visit */
+    if (r === 'sprint') {
+      const note = sprintAddressNote(sprint);
+      return (
+        <div key={r}>
+          <Chips name={say(SAY, 'menus3Settings.sprint')} hook="sprintway" options={sprintOptions()} value={sprint} onPick={(id) => setSprint(setSprintChoice(id))} />
+          {note ? <span className="m3-set-sub" data-choice-note="sprintway">{note}</span> : null}
+        </div>
+      );
+    }
     if (r === 'fullScreen') return (
       <Row key={r} name={say(SAY, 'menus3Settings.fullScreen')} sub={say(SAY, 'menus3Settings.fullScreenSub')} hook={r}>
         <Go word={say(SAY, 'menus3Settings.open')} hook={r} onTap={() => { menus3Close('row'); installHintBus.open(); }} />
@@ -199,7 +211,7 @@ function Help() {
 
 export function Menus3Settings({ getS, top }) {
   const rail = settingsRailId(top && top.rail);
-  const ctx = { iosBrowser: iosBrowser(), groundPath: !!GROUND_PATH, dev: !!DEV_MODE };
+  const ctx = { iosBrowser: iosBrowser(), groundPath: !!GROUND_PATH, dev: !!DEV_MODE, touch: !fineInput() };   /* v2.3.7021: touch, the Sprint row */
   const rows = settingsRows(rail, ctx);
   const pick = (id) => { menus3Bus.keep({ rail: id, scroll: 0 }); menus3Bus.bump(); };
   try { window.__btMenus3Settings = { rail, rows }; } catch (e) { /* no window */ }

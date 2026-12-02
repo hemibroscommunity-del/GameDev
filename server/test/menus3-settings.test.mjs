@@ -46,6 +46,9 @@ check('1d a row lives in one rail', (() => { const all = [].concat(...SETTINGS_R
   const KEY_TO_TODAY = {
     'settingsPanel.audio': 'settings.audio', 'settingsPanel.music': 'settings.music', 'settingsPanel.effects': 'settings.effects',
     'settingsPanel.questPath': 'settings.questPath', 'settingsPanel.menuSide': 'settings.menuSide',
+    'settingsPanel.sprint': 'settings.sprint', 'settingsPanel.sprintAddress': 'settings.sprint',
+    'settingsPanel.sprintPush': 'settings.sprint', 'settingsPanel.sprintPushHint': 'settings.sprint', 'settingsPanel.sprintTap': 'settings.sprint',
+    'settingsPanel.sprintTapHint': 'settings.sprint', 'settingsPanel.sprintButton': 'settings.sprint', 'settingsPanel.sprintButtonHint': 'settings.sprint',   /* v2.3.7021 (card SPR part 2) */
     'settingsPanel.notifSilence': 'settings.notifSilence', 'settingsPanel.notifSilenced': 'settings.notifSilence',
     'settingsPanel.loginKey': 'settings.loginKey', 'settingsPanel.controls': 'settings.controls', 'settingsPanel.fullScreen': 'settings.fullScreen',
     'settingsPanel.feedback': 'settings.feedback', 'settingsPanel.about': 'settings.about', 'settingsPanel.restartRow': 'settings.restart',
@@ -70,6 +73,7 @@ check('1d a row lives in one rail', (() => { const all = [].concat(...SETTINGS_R
 
 /* ── 3. the device ── */
 check('3a a phone, no switches: no full screen, no quest path, no debug', settingsRows('screen', {}).join() === 'menuSide,controls', settingsRows('screen', {}));
+check('3d v2.3.7021: a touch screen: Sprint, under the menu side (card SPR part 2); a computer none (3a)', settingsRows('screen', { touch: true }).join() === 'menuSide,sprint,controls', settingsRows('screen', { touch: true }));
 check('3b iPhone Safari in the browser: Play full screen', settingsRows('screen', { iosBrowser: true }).indexOf('fullScreen') >= 0);
 check('3c ?questpath and ?dev=1: their rows', settingsRows('screen', { groundPath: true, dev: true }).join() === 'menuSide,controls,questPath,debug');
 check('3d the other rails show all', settingsRows('alerts', {}).join() === 'silence,onScreen,news' && settingsRows('help').join() === 'feedback,about');
