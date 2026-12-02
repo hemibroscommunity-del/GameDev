@@ -1,9 +1,8 @@
 /* v2.3.6985 (card PTS PR 6): each stat's partner, as the Points window says
    it (docs/specs/six-points.md (b); src/data/partners.js).  A card's line is
    short (two cards a row on an upright phone); the line under the cards, when
-   a card is touched, says it whole.  Stamina's is "a shield" (the shield
-   fighter's stat, PTS part 5's recommendation): should the owner link it to
-   the sprint instead, only these words change. */
+   a card is touched, says it whole.  Stamina's is "a shield": the shield
+   fighter's stat (the owner, 2026-12-02: "Shield fighter"), not the sprint's. */
 export const SAY = Object.freeze({
   /* the card's line: "Full · chest armour" / "4/5 · chest armour" */
   'partners.full': 'Full · {what}',

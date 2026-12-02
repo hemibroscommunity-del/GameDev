@@ -42,7 +42,7 @@ the split.)
 | **Defense** | a cut on every base hit | standing and taking it: ordinary swings, a fighter with a shield | **chest armour** | 4/5 of the hits it saves |
 | **Dodge** | a base hit misses outright, and nothing rides it (no burn, poison, daze) | monsters whose hits carry a status; the free-handed fighter; duels | **no shield** (a free off hand) | 4/5 |
 | **Resist** | a cut on elemental hits | the answer to Elemental: duels against a burner, the Flame Fields, the Poison Forest | **a pet out with you** (pets already ward their element) | 4/5 |
-| **Stamina** | a bigger stamina bar, and (new) it refills faster | the shield-holder against a burner (a blocked hit carries no burn); the traveller's sprint | **a shield** | 4/5 |
+| **Stamina** | a bigger stamina bar, and (new) it refills faster | **the shield fighter's stat** (the owner, 2026-12-02: *"Shield fighter"*): the bar that pays for blocking with a shield and for rolling, bigger and refilling faster; the shield-holder against a burner (a blocked hit carries no burn). Not tied to sprinting (the sprint has its own pool since v2.3.7020) | **a shield** | 4/5 |
 | **Max Mana** | more mana, and a block every 10 points (new) | more specials: packs and dungeons | **an amulet** (any) | 4/5 |
 | **Move Speed** | faster walking | the grind (at full points, walking is most of a kill's time); a bow or staff kiting a sword | **greaves** (leg armour) | 4/5 |
 
@@ -411,6 +411,11 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
      not stamina. Asked of the owner (PR 5's READY); the simulator still
      models the sprint on stamina's refill (`walkTime`), which is why
      Stamina's few wins are the shield against a burner.
+     **Answered (v2.3.6985)**: the owner, asked 18:03 UTC 2026-12-02,
+     *"Shield fighter"*: Stamina is the shield fighter's stat, the bar that
+     pays for blocking with a shield and for rolling, bigger and refilling
+     faster; not tied to sprinting. Nothing in the game changes; (b)'s row
+     says it, and the Points card says "a shield" (`src/data/say/partners.js`).
    Tests: `pts-numbers` (40 checks; 15 planted faults, each failing it), and
    `prog3` and `partners` (their rooms with the six switches thrown: they pin
    today's numbers), `mirror-audit` (the table both sides; the page told the

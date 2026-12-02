@@ -53,8 +53,10 @@ worker says `caps.partners`.
 
 - The old Points window (`?menus3=0`) shows no partner line: the owner's
   window is the menus3 one.
-- Stamina's words say "a shield" (PTS part 5's open question to the owner):
-  the sprint answer is a change of `src/data/say/partners.js` only.
+- Stamina: the owner answered "Shield fighter" (asked 18:03 UTC 12-02, relayed
+  by the orchestrator, part 64): the spec's (b) row now says it (the bar that
+  pays for blocking with a shield and for rolling; not tied to sprinting);
+  the card says "a shield". Nothing in the game changed for it.
 - Range and Move Speed now bite on the page (its reach and walk at four fifths
   without a wind gem or greaves); the worker bounds both at full, so nothing is
   refused.
