@@ -11,6 +11,7 @@ import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' r
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
 import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press (the gatekeeper's sitting 67) */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
+import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 
 /* ═══ v2.3.2242: THE SHIELD BUTTON ═══
  *
@@ -956,6 +957,7 @@ export function ShieldButton(props) {
   React.createElement(Skin, {
     size: size, tone: on ? 'warm' : 'slate', state: skinState,
     pad: anchor.pad ? 'block' : null, face: anchor.face, dy: anchor.dy,   /* v2.3.6640 */
+    held: padHeld('block', { shieldUp: on }),   /* v2.3.6945 (card OG part 25): held down while the shield is up (padHeld.js) */
     progress: onCd ? 1 - Math.min(1, cdLeft / SHIELD_CD_MS) : null,
     flash: flash && skinState === 'normal',
   },
