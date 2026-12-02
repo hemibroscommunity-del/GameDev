@@ -101,6 +101,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `mummyroar` | worker | switch | v2.3.3621 | 2026-10-27 | false | logic |  | no | Mummies swing as before, without the roar. |
 | `nostatcap` | worker | switch | v2.3.3578 | 2026-10-23 | false | logic |  | no | Un-advertises the lifted stat bound and brings the old per-level bound back. |
 | `oneformula` | worker | switch | v2.3.3260 | 2026-10-15 | false | logic |  | no | The combat from before the one formula: old health, hits, specials and PvP. |
+| `partners` | worker | switch | v2.3.6983 | 2026-12-02 | false | logic |  | no | Every stat buys its full strength whatever is worn, as before card PTS PR 4: no stat reads four fifths without its partner, in the rolls, the cuts or the bars, and caps.partners is off at the next join. |
 | `perfectbow` | worker | switch | v2.3.4550 | 2026-11-11 | false | logic |  | no | The bow as before its perfect strike (the sword's unchanged). |
 | `pvpbalance` | worker | switch | v2.3.3260 | 2026-10-15 | false | logic | `oneformula` | no | The PvP resolver exactly as before: the phone's claim x 0.5, the 300 ms lane. |
 | `pvpbrew` | worker | switch | v2.3.3133 | 2026-10-07 | false | logic |  | no | Un-advertises the brew in PvP: a new page folds it into its claims as before. |

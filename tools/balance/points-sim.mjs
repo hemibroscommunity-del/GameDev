@@ -53,6 +53,9 @@ const OF = await import(ROOT + '/server/src/oneformula.js');
 const AB = await import(ROOT + '/server/src/abilities.js');
 const HD = await import(ROOT + '/server/src/hardening.js');
 const WD = await import(ROOT + '/server/src/wheeldungeon.js');
+/* v2.3.6983 (card PTS PR 4): the partners are the worker's now (partners.js):
+   the share and Special's blocks are read from there, and left PTS below */
+const PN = await import(ROOT + '/server/src/partners.js');
 const { PROG3, prog3Curve, prog3Edge } = P3;
 const ARGS = new Set(process.argv.slice(2));
 const JSON_OUT = ARGS.has('--json');
@@ -65,13 +68,11 @@ const TRY = process.env.PTS_TRY ? JSON.parse(process.env.PTS_TRY) : {};
 export const PTS = Object.freeze({ ...{
   PER_LEVEL: 6,          // points when your LEVEL rises, one pool: the 7 character stats or the weapon that raised it
   OFF_WEAPON: 3,         // a weapon below your best: 3 a level, its own six stats only (today's lane points)
-  PARTNER: 0.8,          // a stat without its partner buys 4/5 of what it buys with it
   ELEM_HIT_DIV: 80,      // Elemental's P counts as P x (the weapon's base hit / 40): it grows with you
   SMOULDER: true,        // no gem: Elemental's points still burn (a burn with no element, no gem's own 5)
   // the block ladder: Magic levels still give a block every 20; Max Mana POINTS every 10 (today 20)
   MANA_RUNG: 10,         // Max Mana points count double on the mana ladder
   STAM_RUNG: 20,         // stamina unchanged
-  SPECIAL_BLOCKS: 6,     // Special's partner: a mana bar of 6 blocks or more
   LUCK_DMG_MAX: 1.5,     // Luck's crit size heads for x3.0 (today x3.5); its chance half unchanged
   STAM_REGEN: 0.07,      // stamina comes back at 7 % of the bar a tick (today a flat 7: the same for a new character)
   /* the owner, about 06:33 UTC 12-02 ("thinking of", not a go): "limiting the
@@ -85,13 +86,17 @@ export const PTS = Object.freeze({ ...{
   RANGED_RANGE_MAX: 1.5, // Range's top for the bow and staff lanes; today 0.55 (the sword keeps 0.55)
   ELEM_WITH_POWER: 1,    // 1: Elemental's burn counts the hit after Power (Power grows everything you deal)
 }, ...TRY });
+/* built in the worker (partners.js): a stat without its partner buys PARTNER of
+   what it buys with it; Special's partner is a bar of SPECIAL_BLOCKS blocks */
+const PARTNER = TRY.PARTNER || PN.PARTNER_SHARE;
+const SPECIAL_BLOCKS = TRY.SPECIAL_BLOCKS || PN.PARTNERS.SPECIAL_BLOCKS;
 
 /* The partners: one row a stat (the spec's table (b)). `has(kit, w, b)` says
    whether this character, with this kit, weapon and build, holds it. */
 const PARTNERS = {
   dmg:     { what: 'a weapon of your level (the best rung your skill wears)', has: (k) => !!k.weaponAtLevel },
   luck:    { what: 'a hardened weapon (H1 or more)', has: (k) => !!k.hardened },
-  special: { what: 'a mana bar of 6 blocks (Magic levels + Max Mana points)', has: (k, w, b) => b.manaBlocks >= PTS.SPECIAL_BLOCKS },
+  special: { what: 'a mana bar of 6 blocks (Magic levels + Max Mana points)', has: (k, w, b) => b.manaBlocks >= SPECIAL_BLOCKS },
   elem:    { what: 'a gem in the weapon', has: (k) => !!k.gem },
   aspd:    { what: 'a storm gem in the weapon', has: (k) => k.gem === 'storm' },
   range:   { what: 'a wind gem in the weapon', has: (k) => k.gem === 'wind' },
@@ -157,7 +162,7 @@ function character(w, L, pts, kit, mode) {
   const manaPts0 = pts.mana || 0;
   // the partner factor for a stat (today: always 1)
   const b = { manaBlocks: 0 };
-  const fOf = (s) => (today ? 1 : (kit._off === s || !PARTNERS[s].has(kit, w, b)) ? PTS.PARTNER : 1);
+  const fOf = (s) => (today ? 1 : (kit._off === s || !PARTNERS[s].has(kit, w, b)) ? PARTNER : 1);
   // mana first (Special's partner reads the blocks); smooth ladder = the expected rung
   const fMana = fOf('mana');
   b.manaBlocks = Math.min(10, 5 + magicLvl / 20 + fMana * manaPts0 / manaRung);
@@ -527,10 +532,14 @@ async function calibrate() {
     ps.prog3.sk[cat].level = c.L;
     for (const [s, v] of Object.entries(c.pts)) { if (PROG3.ATK[s]) ps.prog3.atk[cat][s] = v; else ps.prog3.alloc[s] = v; }
     const rung = rungFor(c.L);
-    const wpn = { type: WEAPON[c.w].type, tierMult: tierMult(c.w, rung) };
+    /* v2.3.6983: the worker reads the partners now (partners.js): it is given
+       what the model's full strength assumes -- a weapon of its level (its
+       gearBase, the rung the worker measures) and hardened (Luck's), with the
+       hardening's base in the model too */
+    const wpn = { type: WEAPON[c.w].type, tierMult: tierMult(c.w, rung), gearBase: (WEAPON[c.w].wood ? 'ww_' + WOOD_KEYS[rung] : TIER_KEYS[rung]), hardness: 1 };
     ps.weapon = c.w === 'sword' ? wpn : null; ps.rangedWeapon = c.w === 'bow' ? wpn : null; ps.staffWeapon = c.w === 'staff' ? wpn : null;
     ps.activeSlot = WEAPON[c.w].slot;
-    const kit = { weaponAtLevel: true, hardened: false, gem: null, chest: !!c.sink, legs: !!c.sink, shield: true };
+    const kit = { weaponAtLevel: true, hardened: true, gem: null, chest: !!c.sink, legs: !!c.sink, shield: true };
     if (c.sink) {
       ps.armor = { tierMult: armourTM(rung), gearBase: TIER_KEYS[rung] }; ps.legsArmor = { tierMult: armourTM(rung), gearBase: TIER_KEYS[rung] };
     } else { ps.armor = null; ps.legsArmor = null; }
@@ -665,7 +674,7 @@ function partnerGap(best) {
     const none = { ...pts, [s]: 0 };
     if (!(pts[s] > 0)) pts[s] = 3;   // a build with none of it: its first three
     if (s === 'special') {           // the pairing: Max Mana enough for the sixth block
-      const need = Math.ceil(((PTS.SPECIAL_BLOCKS - 5) - (w === 'staff' ? L : 1) / 20) * PTS.MANA_RUNG);
+      const need = Math.ceil(((SPECIAL_BLOCKS - 5) - (w === 'staff' ? L : 1) / 20) * PTS.MANA_RUNG);
       if ((pts.mana || 0) < need) { pts.mana = need; none.mana = need; }
     }
     /* only the partner flips: the item's own work (its armour, its guard,

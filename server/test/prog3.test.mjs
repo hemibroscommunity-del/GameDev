@@ -24,7 +24,10 @@ import { runRpgMigrations, RPG_SCHEMA_VERSION, MIGRATIONS } from '../src/migrati
    `sixpoints: false` switch keeps: its room runs with the switch thrown, and
    §1 reads the legacy respec as v22 left it (v23 deals it again, six-points
    suite and migrations.test). */
-const SIX_OFF = Object.freeze({ sixpoints: false });
+/* v2.3.6983: and with `partners: false` (card PTS PR 4): this suite pins each
+   stat's curve at full strength, as if every partner were worn; the partners
+   are partners.test's */
+const PTS_OFF = Object.freeze({ sixpoints: false, partners: false });
 function runTo22(blob) {
   const at = MIGRATIONS.findIndex((m) => m.v > 22);
   const later = at < 0 ? [] : MIGRATIONS.splice(at);
@@ -135,7 +138,7 @@ function check(name, cond, detail) {
 
 // ── 2. Fresh-join bootstrap ──
 const room = new GameRoom(mockState, mockEnv);
-room._liveFlags = { ...SIX_OFF };   /* v2.3.6981: the 3 + 3 rule (header) */
+room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule (header) */
 const wsA = fakeWs('pa');
 const baseSession = () => ({ id: null, name: 'Anon', data: {}, rtt: 80, lastPing: 0, lastRecv: Date.now() });
 room.sessions.set(wsA, baseSession());
@@ -257,7 +260,7 @@ const psA = room.playerState.pa;
   /* v2.3.3578: the per-level bound these pin is kept only by the
      `nostatcap: false` switch now -- the owner's "Remove stat cap."
      (statcap.js); stat-cap.test.mjs pins no cap and the switch both ways. */
-  room._liveFlags = { nostatcap: false, ...SIX_OFF };
+  room._liveFlags = { nostatcap: false, ...PTS_OFF };
   /* v2.3.2592: hp is a SHARED stat now, so the pool that gates it is the
      shared one — an empty shared pool (and no unchannelled remainder)
      refuses, whatever the lane pools hold.  The level-up in §3 minted 3
@@ -361,7 +364,7 @@ const psA = room.playerState.pa;
   room._handleProg3Allocate(sess, { stat: 'dodge' });
   check('...the 100th Dodge point lands and the 101st bounces', p3.alloc.dodge === 100 && p3.shared === 198, { dodge: p3.alloc.dodge, shared: p3.shared });
   p3.alloc.dodge = 0;
-  room._liveFlags = { ...SIX_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578: no cap again for the rest */
+  room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578: no cap again for the rest */
 }
 
 // ── 5. Combat math: defense, dodge, dropped channels ──
@@ -657,7 +660,7 @@ const psA = room.playerState.pa;
   /* v2.3.3544: Defense points are the `gearlevel: false` switch's rule now
      (gear.js _gearOnLevel) -- the level's below */
   const _flagsWas = room._liveFlags;
-  room._liveFlags = { gearlevel: false, ...SIX_OFF };
+  room._liveFlags = { gearlevel: false, ...PTS_OFF };
   psA.armor = null;
   /* v2.3.5715: a plate the worker holds (gearheld wears only those; these
      checks are the defence-point and level gates') */
@@ -675,7 +678,7 @@ const psA = room.playerState.pa;
   check('armor ingest: unequip always passes', psA.armor === null, psA.armor);
   /* v2.3.3544: by default the plate asks the CHARACTER level -- the best
      weapon's -- and Defense points do not count */
-  room._liveFlags = { ...SIX_OFF };
+  room._liveFlags = { ...PTS_OFF };
   const _skWas = JSON.stringify(p3.sk);
   for (const k of ['sword', 'bow', 'staff']) p3.sk[k] = { level: 1, xp: 0 };
   p3.sk.bow = { level: 9, xp: 0 };
@@ -1377,7 +1380,7 @@ const psA = room.playerState.pa;
      3"): 1 × character level on Defense/Dodge/Resist, 2 × on the four damage
      stats.  Character 10 here.
      v2.3.3578: kept only by the `nostatcap: false` switch now (statcap.js). */
-  room._liveFlags = { nostatcap: false, ...SIX_OFF };
+  room._liveFlags = { nostatcap: false, ...PTS_OFF };
   const sess = { id: 'rb' };
   room.playerState.rb = { prog3: { sk: { sword: { level: 8 }, bow: { level: 1 }, staff: { level: 1 } },
     alloc: { dodge: 10 }, atk: prog3FreshAtk(), pool: 50, poolBy: { sword: 50, bow: 0, staff: 0 }, shared: 50, ppl: 3, spl: 3 } };
@@ -1392,7 +1395,7 @@ const psA = room.playerState.pa;
   room._handleProg3Allocate(sess, { stat: 'dmg', cat: 'sword' });
   check('...up to 20, and no further', rb.prog3.atk.sword.dmg === 20, rb.prog3.atk.sword.dmg);
   delete room.playerState.rb;
-  room._liveFlags = { ...SIX_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578 */
+  room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578 */
 
   /* The edge on YOUR hits: Power's multiplier fades against a target above
      the lane's own trained level, and is whole at or below it. */

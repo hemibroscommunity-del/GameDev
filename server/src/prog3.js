@@ -597,6 +597,8 @@ export function prog3StatValue(ps, stat, cat, monsterLevel) {
 import { blocksAt, blockSize } from './abilities.js';
 /* v2.3.3260: the max-HP formula (no imports of its own, so no cycle) */
 import { healthAt } from './oneformula.js';
+/* v2.3.6983: a cut at a share of the hits it saves (card PTS PR 4) */
+import { partnerCut } from './partners.js';
 import { pointsGive, pointsTake, pointsSet, pointsDeal } from './skillpoints.js';   /* v2.3.5283: the skill points' door */
 import { xpGive, xpLevelUp, xpSet } from './xp.js';   /* v2.3.5289: experience and levels' door (card R PR 10) */
 
@@ -1165,22 +1167,40 @@ export const prog3Methods = {
      (`mlvl`) for the edge.  Omit it — the readouts, and the anticheat
      ceilings on purpose — and the edge is 1: the largest value any monster
      can grant, so a ceiling built from these can never sit under a roll. */
-  _prog3CritChance(ps, cat, mlvl) {
-    return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(ps, 'luck', cat, mlvl);
+  /* ═══ v2.3.6983: EVERY STAT HAS A PARTNER (partners.js) ═══
+     Each reader below multiplies its stat's own gain by _prog3Share: 1 with
+     the stat's partner, four fifths without (a cut by partnerCut, the hits it
+     saves).  `full` (true) reads full strength whatever is worn: the
+     anticheat ceilings and the honesty bounds pass it, so a partner never
+     moves one (it only ever lowers the roll under them). */
+  _prog3Share(ps, stat, cat, full) {
+    return (full === true || typeof this._statPartner !== 'function') ? 1 : this._statPartner(ps, stat, cat);
   },
-  _prog3CritMult(ps, cat, mlvl) {
-    return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(ps, 'luck', cat, mlvl);
+  _prog3CritChance(ps, cat, mlvl, full) {
+    return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
   },
-  _prog3SpecialMult(ps, cat, mlvl) {
-    return 1 + PROG3.ATK.special.max * prog3StatValue(ps, 'special', cat, mlvl);
+  _prog3CritMult(ps, cat, mlvl, full) {
+    return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
+  },
+  _prog3SpecialMult(ps, cat, mlvl, full) {
+    return 1 + PROG3.ATK.special.max * prog3StatValue(ps, 'special', cat, mlvl) * this._prog3Share(ps, 'special', cat, full);
   },
   /* v2.3.2680: Power is a multiplier on (weapon base + skill term), applied
      pre-tierMult by _computeAttackDamage and, at edge 1, by _maxWeaponDmg. */
-  _prog3PowerMult(ps, cat, mlvl) {
-    return 1 + PROG3.ATK.dmg.max * prog3StatValue(ps, 'dmg', cat, mlvl);
+  _prog3PowerMult(ps, cat, mlvl, full) {
+    return 1 + PROG3.ATK.dmg.max * prog3StatValue(ps, 'dmg', cat, mlvl) * this._prog3Share(ps, 'dmg', cat, full);
   },
-  _prog3MoveMult(ps) {
-    return 1 + PROG3.BODY.move.max * prog3StatValue(ps, 'move', null, null);
+  _prog3MoveMult(ps, full) {
+    return 1 + PROG3.BODY.move.max * prog3StatValue(ps, 'move', null, null) * this._prog3Share(ps, 'move', null, full);
+  },
+  /* v2.3.6983: Range and Speed read here too (they were read inline by
+     hitproof.js, freeswing.js and drawgather.js): the multiple of a reach,
+     and the cut of a weapon's cycle */
+  _prog3RangeMult(ps, cat, full) {
+    return 1 + PROG3.ATK.range.max * prog3StatValue(ps, 'range', cat, null) * this._prog3Share(ps, 'range', cat, full);
+  },
+  _prog3SpeedCut(ps, cat, full) {
+    return partnerCut(PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', cat, null), this._prog3Share(ps, 'aspd', cat, full));
   },
 
   /* v2.3.2302: N blocks of one pool -- the ONLY cost primitive on the server.
@@ -1257,16 +1277,23 @@ export const prog3Methods = {
        100 + level x HP_PER_LEVEL + points x BODY.hp.per below, frozen. */
     /* v2.3.3538: the level is the highest skill under one level, read by the
        bar as level + MATCH_LEVEL (200 + 50 a level), oneformula.js healthAt */
+    /* v2.3.6983: THE BARS' PARTNERS (partners.js): each point counts four
+       fifths without its partner -- Max HP a meal running, Stamina a shield,
+       Max Mana an amulet; Max Mana first, as Special's partner reads the
+       mana blocks.  Stamped in one word (`_p3Bars`, memory only) for the
+       regen tick, which derives the bars again when one flips. */
+    ps._p3Bars = (typeof this._partnerBarsKey === 'function') ? this._partnerBarsKey(ps) : '111';
+    const hpPts = this._prog3Pts(ps, 'hp') * this._prog3Share(ps, 'hp', null);
     ps.maxHp = (typeof this._oneFormulaOn === 'function')
-      ? healthAt(ps.level, this._prog3Pts(ps, 'hp'), this._oneFormulaOn(), this._oneLevelOn())
+      ? healthAt(ps.level, hpPts, this._oneFormulaOn(), this._oneLevelOn())
       : Math.floor(100 + ps.level * PROG3.HP_PER_LEVEL
-        + this._prog3Pts(ps, 'hp') * PROG3.BODY.hp.per);
+        + hpPts * PROG3.BODY.hp.per);
     /* v2.3.2662: no level multiplier.  v2.3.1733's char-10 "Second Wind"
        milestone (x1.25 on the whole pool) went with the ladder -- the owner
        never made it.  Mirrored by recalcDerived's prog3 branch
        (src/data/gameSystems.js), which keeps the x1.25 only against an older
        worker that does not advertise caps.milestonesRetired (rule 19). */
-    const stamPts = this._prog3Pts(ps, 'stam');
+    const stamPts = this._prog3Pts(ps, 'stam') * this._prog3Share(ps, 'stam', null);   /* v2.3.6983: the partner */
     ps.maxStamina = Math.floor(100 + stamPts * PROG3.BODY.stam.per);
     /* v2.3.2302: clamped, which it was NOT before -- the client mirror has
        always clamped, and the block ladder turns that latent asymmetry into a
@@ -1278,7 +1305,7 @@ export const prog3Methods = {
        rather than replacing it — at zero points every existing player's pool
        is byte-identical to what it was, which is the whole reason for adding
        rather than replacing. */
-    const manaPts = this._prog3Pts(ps, 'mana');
+    const manaPts = this._prog3Pts(ps, 'mana') * this._prog3Share(ps, 'mana', null);   /* v2.3.6983: the partner */
     ps.maxMana = Math.floor(100 + magicLvl * PROG3.MANA_PER_MAGIC_LEVEL
       + manaPts * PROG3.BODY.mana.per);
     /* v2.3.2302: the block counts, computed in the SAME place and from the
@@ -1327,8 +1354,8 @@ export const prog3Methods = {
 
   // Per-hit dodge chance (§4: replaces agility×0.0008 + the evasion
   // accumulator; cap 30% at the 75-pt stat cap).
-  _prog3DodgePct(ps, mlvl) {
-    return PROG3.BODY.dodge.max * prog3StatValue(ps, 'dodge', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3DodgePct(ps, mlvl, full) {
+    return partnerCut(PROG3.BODY.dodge.max * prog3StatValue(ps, 'dodge', null, mlvl), this._prog3Share(ps, 'dodge', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   /* v2.3.2512: the ELEMENTAL-damage multiplier — the defensive half of the
@@ -1337,15 +1364,15 @@ export const prog3Methods = {
      caller declares the damage elemental (`opts.elemental`), which today
      means the fire trail and the slime burst; the closed list and the
      reasoning live on PROG3.BODY.eres. */
-  _prog3ElemResistMult(ps, mlvl) {
-    return 1 - PROG3.BODY.eres.max * prog3StatValue(ps, 'eres', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3ElemResistMult(ps, mlvl, full) {
+    return 1 - partnerCut(PROG3.BODY.eres.max * prog3StatValue(ps, 'eres', null, mlvl), this._prog3Share(ps, 'eres', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   // Incoming-damage multiplier (§4 decision 9-B: % reduction, the
   // game's first real mitigation stat; cap −40%).  Consumed in
   // _applyDamage AFTER the resist buff, floor 1 preserved there.
-  _prog3DefMult(ps, mlvl) {
-    return 1 - PROG3.BODY.def.max * prog3StatValue(ps, 'def', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3DefMult(ps, mlvl, full) {
+    return 1 - partnerCut(PROG3.BODY.def.max * prog3StatValue(ps, 'def', null, mlvl), this._prog3Share(ps, 'def', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   /* ═══ v2.3.3263: A PLAYER'S LEVEL AS AN OPPONENT ═══
