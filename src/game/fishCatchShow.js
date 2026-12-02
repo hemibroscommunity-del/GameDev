@@ -27,9 +27,9 @@ import { winVh, playIsLandscape } from '../ui/mobile/playViewport.js';
 export function fishCatchShow(S, hc, popup, audio) {
   const fish = hc && hc.fish;
   if (!S || !fish) return;
-  const caps = S._serverCaps || null;
   const chime = () => { try { audio.collect(); } catch (e) { /* sound only */ } };
-  const card = caps && caps.fishcatchweigh ? fishCardOf(fish) : null;
+  /* the caps read as S._serverCaps.<name> (caps-audit finds the page's reads so) */
+  const card = S._serverCaps && S._serverCaps.fishcatchweigh ? fishCardOf(fish) : null;
   if (card) {
     try { card.place = fishCardPlace(canvasPlace(), S.camera, S._worldScaleY, S.player && S.player.y, winVh(), playIsLandscape(), card.big); } catch (e) { card.place = null; }
     if (fishCardRaise(card)) {
@@ -37,7 +37,7 @@ export function fishCatchShow(S, hc, popup, audio) {
       return;
     }
   }
-  if (fish.v && caps && caps.fishvariants && S.player) {
+  if (fish.v && S._serverCaps && S._serverCaps.fishvariants && S.player) {
     const words = fishCatchWords(fish.v, fish.sp);
     if (words) {
       try { popup(S, S.player.x, S.player.y - 62, words, fish.v === 'large' ? '#F2C14E' : '#F6D9E4'); } catch (e) { /* words only */ }

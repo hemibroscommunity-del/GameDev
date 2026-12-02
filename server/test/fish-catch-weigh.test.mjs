@@ -312,8 +312,8 @@ async function strike(ws, ps, extra) {
   check('9a the socket\'s harvest_credit hands every catch to fishCatchShow', call.length === 1, call);
   const show = read('src/game/fishCatchShow.js');
   check('9b ...which raises the card only against caps.fishcatchweigh, placed from the bro\'s kept place, the old floaters otherwise',
-    /caps && caps\.fishcatchweigh \? fishCardOf\(fish\)/.test(show) && /fishCardPlace\(canvasPlace\(\), S\.camera, S\._worldScaleY/.test(show)
-    && /if \(fishCardRaise\(card\)\)[\s\S]{0,120}return;[\s\S]{0,80}if \(fish\.v && caps && caps\.fishvariants/.test(show));
+    /S\._serverCaps && S\._serverCaps\.fishcatchweigh \? fishCardOf\(fish\)/.test(show) && /fishCardPlace\(canvasPlace\(\), S\.camera, S\._worldScaleY/.test(show)
+    && /if \(fishCardRaise\(card\)\)[\s\S]{0,120}return;[\s\S]{0,80}if \(fish\.v && S\._serverCaps && S\._serverCaps\.fishvariants/.test(show));
   const pop = read('src/ui/panels/FishCatchPop.jsx');
   check('9c the drawing is the quest card\'s box (.bt-qdone), the layer takes no touch, a tap swallows its click, its timer cleared',
     /className=\{'bt-qdone bt-fishcard'/.test(pop) && /pointerEvents: 'none'/.test(pop) && /swallowTapClick\(e\)/.test(pop) && /clearTimeout\(end\)/.test(pop) && /startTransition/.test(pop));
