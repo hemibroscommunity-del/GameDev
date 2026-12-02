@@ -21,6 +21,7 @@ import { _flyResourceToInventory } from '@/game/lifeSkillRewards.js';   /* v2.3.
 import { FARM_BEDS } from '@/data/farmLayout.js';
 import { farmArtUrl } from '@/data/farmArtUrl.js';   /* data only: the network imports no renderer */
 import { SAY as TOWN_SAY } from '@/data/say/townPlot.js';   /* v2.3.7005 */
+import { say as sayWords } from '@/game/say.js';   /* this file's own say() is a popup */
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: ripe beds heard */
 
 const GOOD = '#59BF91';
@@ -50,7 +51,13 @@ export const FARM_ERR_TEXT = {
   /* v2.3.7005: the town's plots (server/src/farmspots.js; card FRM PR 5),
      their words in the table (data/say/townPlot.js).  `newer` above serves
      them too: a sector a newer worker wrote is shut */
-  ...Object.fromEntries(['taken', 'full', 'theirs', 'shovel', 'growing', 'where', 'have'].map((k) => [k, TOWN_SAY['townPlot.err.' + k]])),
+  taken: sayWords(TOWN_SAY, 'townPlot.errTaken'),
+  full: sayWords(TOWN_SAY, 'townPlot.errFull'),
+  theirs: sayWords(TOWN_SAY, 'townPlot.errTheirs'),
+  shovel: sayWords(TOWN_SAY, 'townPlot.errShovel'),
+  growing: sayWords(TOWN_SAY, 'townPlot.errGrowing'),
+  where: sayWords(TOWN_SAY, 'townPlot.errWhere'),
+  have: sayWords(TOWN_SAY, 'townPlot.errHave'),
 };
 
 /* A bag key's name as the farm says it: "Carrot", "Carrot Seeds", "Compost".

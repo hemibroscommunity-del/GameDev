@@ -17,11 +17,11 @@ export const SAY = Object.freeze({
   /* the farmer's moves, the first time */
   'townPlot.tools': 'Getting your tools…',
   /* the worker's refusals (server/src/farmspots.js, farm.js) */
-  'townPlot.err.taken': 'Someone farms that spot already',
-  'townPlot.err.full': 'All your plots are dug: fill one in first',
-  'townPlot.err.theirs': 'That plot is someone else\'s',
-  'townPlot.err.shovel': 'You need a shovel: Farmer Bro gives one, the Feed & Seed sells one',
-  'townPlot.err.growing': 'Harvest it before you fill it in',
-  'townPlot.err.where': 'You cannot farm there',
-  'townPlot.err.have': 'You already have a shovel',
+  'townPlot.errTaken': 'Someone farms that spot already',
+  'townPlot.errFull': 'All your plots are dug: fill one in first',
+  'townPlot.errTheirs': 'That plot is someone else\'s',
+  'townPlot.errShovel': 'You need a shovel: Farmer Bro gives one, the Feed & Seed sells one',
+  'townPlot.errGrowing': 'Harvest it before you fill it in',
+  'townPlot.errWhere': 'You cannot farm there',
+  'townPlot.errHave': 'You already have a shovel',
 });
