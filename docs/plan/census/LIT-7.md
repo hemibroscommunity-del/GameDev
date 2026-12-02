@@ -139,3 +139,29 @@ was measured): a question about the test (TRAPS §177), not this part.
 - **The strength**: not changed. If the owner wants the bro brighter
   still, a characters' strength (a constant in `litShape.js`) is its own
   small part.
+
+## The checks (PR #2519)
+
+- `playable` ran out of its 15-minute job time once (head 1f9b1fd, 15.3
+  min in the questline step), where the same change had passed it in 12.5
+  (a53d3ed) and other PRs that hour took 10 to 12: the job's cap, not this
+  part (the questline plays the default look, which never reaches the new
+  code).
+- Main moved six times while the checks ran (LIT 6, OG 33 to 36, LIT 8):
+  each merged in, the precheck green each time.
+- GitHub's Actions started late, not never: about 14 minutes after each
+  push that afternoon (head cac8c8b9 pushed 16:12, its runs began 16:26
+  and were all four green by 16:39), while the PR's `mergeable` read null.
+  An earlier note here called it a lost push event: it was a queue. No
+  empty commit, no close and reopen, no manual dispatch.
+
+## In short, for the next part (LIT part 9 starts from this branch)
+
+- Left flat: hair, hats and beards in their Default colour (the second
+  cause: no target, so the shipped full-colour sheet); the monkey's face
+  piece and the eye style's piece (recoloured copies); other players with
+  drawings (the remote path still takes the copy); a body with drawings
+  under chest or leg armour (its masked copy).
+- The cost: about +5.7 MB on the chip for a look with an eye style or a
+  drawing while lit (6.87 MB of drawings' sheets, 1.2 MB of copies
+  saved); none for the default look.
