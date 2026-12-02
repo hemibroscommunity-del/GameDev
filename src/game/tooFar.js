@@ -36,7 +36,10 @@ export function tooFarWord(S, key, x, y, now, deps) {
   if (last != null && now - last < TOO_FAR_GAP_MS) return false;
   if (stamps.size >= MAX_KEYS) stamps.clear();
   stamps.set(k, now);
-  deps.push(S, x, y, deps.computer ? TOO_FAR_WORD_DESK : TOO_FAR_WORD, TOO_FAR_COLOR);
+  /* v2.3.7041 (card TRE part 2): `deps.word` floats another word the same
+     way, once a second a key -- "You need the axe" over a town pine tapped
+     with no axe (game/nodeSeen.js NEED_AXE_WORD) */
+  deps.push(S, x, y, deps.word || (deps.computer ? TOO_FAR_WORD_DESK : TOO_FAR_WORD), TOO_FAR_COLOR);
   return true;
 }
 

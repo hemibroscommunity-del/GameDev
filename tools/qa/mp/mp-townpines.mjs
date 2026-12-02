@@ -17,10 +17,13 @@
  *   4. sees the cut pine as a stump (its node not alive) -- it grows back as
  *      every node does.
  * v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): and BEFORE the
- * axe, as the character the worker made (no axe): a town pine is drawn, with
- * no label, the minimap marks no resource, the walk stops at its trunk and a
- * tap on it starts nothing.
- * Pictures: tools/qa/mp/out/townpines-noaxe.png, townpines-cut.png.
+ * axe, as the character the worker made (no axe): a town pine is drawn with
+ * the axe's badge over it (the owner, about 14:05 UTC: "still show tree cut
+ * icon above tree as if you have axe"), the minimap marks no resource, the
+ * walk stops at its trunk, and a tap on it floats "You need the axe" and
+ * starts nothing ("just make message pop up saying you need the axe if you
+ * try").
+ * Pictures: tools/qa/mp/out/townpines-noaxe.png, townpines-needaxe.png, townpines-cut.png.
  *
  *   node tools/qa/mp/run.mjs townpines
  */
@@ -135,8 +138,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
     /* ═══ v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): FIRST WITH NO AXE ═══
        A character made from the worker's defaults holds no axe.  A town pine
-       is drawn for it all the same, with no label; it stops the walk; a tap
-       on it starts nothing; and the minimap marks no resource (no tool). */
+       is drawn for it all the same, the axe's badge over it; it stops the
+       walk; a tap on it says "You need the axe" and starts nothing; and the
+       minimap marks no resource (no tool). */
     const tools0 = await H.readState(P, (S) => ['woodcutting_axe', 'fishing_pole', 'mining_pickaxe'].filter((k) => ((S.rpg || {}).inventory || {})[k] > 0));
     rec.ok(`a new character holds no axe (${JSON.stringify(tools0)}) (guard)`, tools0.indexOf('woodcutting_axe') < 0, tools0);
     /* a town pine with open ground to its west and east (by the walk grid) and
@@ -167,7 +171,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const mm = window.__btMinimap || null;
         return { drawn: !!(sp && !sp.destroyed && sp.visible !== false && sp.parent), label: !!(lb && !lb.destroyed && lb.visible), marks: mm ? mm.nodes : null };
       }, lone.id);
-      rec.ok('with no axe the town pine is drawn, with no label over it', seen.drawn && !seen.label, seen);
+      rec.ok('with no axe the town pine is drawn, the axe\'s badge over it', seen.drawn && seen.label, seen);
       rec.ok('...and the minimap marks no resource (they mark what you can harvest)', seen.marks === 0, seen);
       /* walk east into it holding D (mp-unseenwall's walk) */
       await P.page.keyboard.down('d');
@@ -185,9 +189,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
       at = await H.readState(P, (S) => ({ x: Math.round(S.player.x), y: Math.round(S.player.y) }));
       await P.page.screenshot({ path: join(OUT, 'townpines-noaxe.png') });
       rec.ok(`...it is solid: a walk east stops at its trunk (at ${at.x}, the pine at ${Math.round(lone.x)})`, at.x < lone.x - 5 && at.x > lone.x - 130, { at, lone });
+      await P.page.evaluate(() => { window.__btNeedTool = null; });
       const tapped = await tapTree(P, lone.id, 3);
-      const after = await H.readState(P, (S) => ({ ex: !!S._extraction }));
-      rec.ok('...and a tap on it starts nothing (no chop, nothing sent)', tapped === false && !after.ex, { tapped, after });
+      const after = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null,
+        pops: (S.dmgNumbers || []).map((p) => p && p.text).filter((t) => typeof t === 'string').slice(-4) }; });
+      await P.page.screenshot({ path: join(OUT, 'townpines-needaxe.png') });
+      rec.ok(`...and a tap on it says "You need the axe" and starts nothing (no chop, nothing sent) (${JSON.stringify(after.pops)})`,
+        tapped === false && !after.ex && !!(after.word && after.word.id === lone.id), { tapped, after });
     }
 
     await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});

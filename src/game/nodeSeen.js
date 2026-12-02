@@ -13,10 +13,15 @@
  *           is a tree you walk round.  With the tool, every node; without
  *           it, only the commons' trees (the town's pines are in that list:
  *           tools/world/bake-wheel-spawns.mjs addNodeTrees).
- *   worked  a target (a tap, the Attack button's tool picture, a cut), a
- *           label over it, a mark on the minimap, the World map's full
- *           glyph and a quest's road: still the tool's rule (hasGatherTool),
- *           read where it was -- this file does not change it.
+ *   worked  a cut (the Attack button's tool picture, a chop started), a
+ *           mark on the minimap, the World map's full glyph and a quest's
+ *           road: still the tool's rule (hasGatherTool), read where it was.
+ * THE OWNER changed two rows, about 14:05 UTC 2026-12-02: "It should still
+ * show tree cut icon above tree as if you have axe but just make message pop
+ * up saying you need the axe if you try."  So a seen pine also carries its
+ * label (the axe's badge, nodeLabels.js, as for a player with the axe), and a
+ * TAP on it is taken: it floats NEED_AXE_WORD over the pine and sends nothing
+ * to the worker (BroTown.jsx _tapHarvestAtCss).
  * Every other land's resources keep v2.3.1680's rule whole.
  *
  * WHICH NODES.  The worker names a world node `wn-<area>-<k>`
@@ -29,6 +34,10 @@
  *
  * No imports, so node can test it (tools/guards/node-seen.test.mjs).
  */
+
+/** The word a try at a seen pine with no axe floats over it (the owner's
+ *  "you need the axe"; no tap named, so a computer reads the same). */
+export const NEED_AXE_WORD = 'You need the axe';
 
 /** The world's area whose trees everyone sees. */
 export const SEEN_AREA = 'commons';

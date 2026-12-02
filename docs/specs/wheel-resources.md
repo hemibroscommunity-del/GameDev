@@ -542,18 +542,22 @@ only let players with an axe cut them", the owner (about 13:58 UTC
   the town's pines and the old grove are in it). Every other land's resources,
   and the commons' veins and fishing spots, keep the rule above whole.
 - **For a player with no axe**: drawn, with its stump and growing back, and
-  SOLID (a tree you see is a tree you walk round). NOT a target (a tap on it is
-  a tap on the ground; the Attack button keeps the weapon's picture; no strike
-  is sent, so the worker's `no-tool` refusal is never asked), NO label over it,
-  NOT marked on the minimap or by a quest's road (those mark what you can
-  harvest). The World map's faint glyph for a node without its tool is as
-  before (v2.3.3057).
+  SOLID (a tree you see is a tree you walk round), with the axe's badge over
+  it as for a player with the axe (the owner, about 14:05 UTC: *"It should
+  still show tree cut icon above tree as if you have axe but just make message
+  pop up saying you need the axe if you try"*). A TAP on it floats "You need
+  the axe" over it (`tooFar.js`'s way, once a second) and sends nothing, so the
+  worker's `no-tool` refusal is never asked. NOT marked on the minimap or by a
+  quest's road (those mark what you can harvest). The World map's faint glyph
+  for a node without its tool is as before (v2.3.3057). The Attack button
+  beside a pine keeps the weapon's picture (its try is left to the button's
+  rewrite, OG part 32).
 - **Where**: `src/game/nodeSeen.js` (the rule, no imports), `src/data/
   lifeSkills.js` `nodeShown(rpg, node)` (its one reading for a bag); read by
   the renderer's filter (`effectsRenderer.js`) and the walk
-  (`BroTown.jsx` `nodeBlockEllipse`); the label (`nodeLabels.js`) asks the
-  tool. The worker is untouched: it sends every node and refuses a cut
-  without the axe as before.
+  (`BroTown.jsx` `nodeBlockEllipse`) and the tap scan (`_harvestNodeAtCss`);
+  `_tapHarvestAtCss` asks the tool before any start. The worker is
+  untouched: it sends every node and refuses a cut without the axe as before.
 - **`?seenpines=0`**: the old rule, the pines hidden without an axe.
 - **Tests**: `tools/guards/node-seen.test.mjs`; `mp-townpines`' no-axe case.
 - The same rule for the two other readers that found hidden nodes (TRAPS §140):

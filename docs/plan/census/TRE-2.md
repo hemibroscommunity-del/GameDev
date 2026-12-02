@@ -12,12 +12,18 @@ The gatekeeper's, one line with #2508.
   `wn-commons-<k>` is seen by everyone; every other node only with its tool.
 - `src/data/lifeSkills.js` `nodeShown(rpg, node)`: its one reading for a bag,
   with `?seenpines=0` (the old rule) read once through the page's one reader.
-- Read by: the renderer's filter (`effectsRenderer.js`, the one line) and the
-  walk (`BroTown.jsx` `nodeBlockEllipse`, about line 844). The label
-  (`nodeLabels.js`) now asks the tool itself, since the drawn list is no
-  longer "you hold its tool".
-- Unchanged, still the tool's rule: the tap scan (BroTown about 9660), the
-  Attack button's nearest node (6090-6270, left to OG part 32), the minimap,
+- Read by: the renderer's filter (`effectsRenderer.js`, the one line), the
+  walk (`BroTown.jsx` `nodeBlockEllipse`, about line 844) and the tap scan
+  (`_harvestNodeAtCss`).
+- THE OWNER CHANGED TWO ROWS (about 14:05 UTC, through the orchestrator): *"It
+  should still show tree cut icon above tree as if you have axe but just make
+  message pop up saying you need the axe if you try."* So the label
+  (`nodeLabels.js`, untouched) shows over a seen pine, and `_tapHarvestAtCss`
+  asks the tool before any start: with none it floats `NEED_AXE_WORD` ("You
+  need the axe", `nodeSeen.js`) through `tooFarWord` (a `deps.word` added,
+  `tooFar.js`) and takes the tap; nothing is sent. Probe `__btNeedTool`.
+- Unchanged, still the tool's rule: the Attack button's nearest node
+  (6090-6270, left to OG part 32: its try is NOT built here), the minimap,
   the World map's faint glyph, a quest's road.
 - `?seenpines` row in the switch table (`tools/guards/lib/switches.mjs`,
   `docs/SWITCHES.md`, the reader's forms).
@@ -29,27 +35,31 @@ The gatekeeper's, one line with #2508.
    wsClient appliers and nodeSync. No networking change, no wire field.
 2. The worker has no node collision of its own and refuses a cut without the
    axe (gathering.js `extraction_start`, `_strikeRefused 'no-tool'`). A tap on
-   a pine without the axe never reaches it (the tap scan passes over it).
+   a pine without the axe never reaches it (the word, then return).
 3. The commons' list in both bakes: 43 trees (37 oak pines and the grove),
    10 fishing spots, 6 veins. Only the trees are seen by all.
 4. Preloading: the trees' pictures (`TREE_TEX`) load behind the loading
    screen for everyone, tool or not. No new art, no new load, no memory line.
 5. Drawing: a pine enters the drawn list when it comes into view and stays;
-   no structural change a frame. A pine without the axe builds no label (no
-   Text made).
+   no structural change a frame. Its label is the one every resource has.
 
 ## Tests
 
 - `tools/guards/node-seen.test.mjs` (new): the ids, the rule, both bakes, a
   bag, the wiring. Break proofs in its header.
 - `mp-townpines`: a no-axe case first (a character from the worker's
-  defaults): the town pine drawn with no label, no minimap mark, the walk
-  stops at its trunk, a tap starts nothing. Then the old axe case. One run on
-  this branch: 17 of 17 passed (153 s). Picture `townpines-noaxe.png`.
+  defaults): the town pine drawn with the axe's badge, no minimap mark, the
+  walk stops at its trunk, a tap floats "You need the axe" and starts nothing.
+  Then the old axe case. Two runs (the first before the owner's change of
+  rows): 17 of 17 each; the second 142 s. Pictures `townpines-noaxe.png`,
+  `townpines-needaxe.png`.
 - `tools/qa/qa-node-collision.mjs` holds all three tools and its own `qa` id:
   untouched.
 
 ## Left
+
+- The Attack button's try beside a pine with no axe (the word): waits for OG
+  part 32's rule module on main (the orchestrator's order).
 
 - The World map still draws every node, faint without its tool (v2.3.3057),
   as before: not changed here.

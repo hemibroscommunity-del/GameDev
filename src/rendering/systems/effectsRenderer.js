@@ -11142,8 +11142,8 @@ export class EffectsRenderer {
        when it comes back, exactly as one whose tool you put down. */
     const _near = wheelNodeView(S);
     /* v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): and the town's
-       and the commons' pines, for everyone (lifeSkills.js nodeShown); a pine
-       you have no axe for carries no label (nodeLabels.js) */
+       and the commons' pines, for everyone (lifeSkills.js nodeShown), with
+       their label (the axe's badge) as for a player with the axe */
     const nodes = _allNodes.filter((n) => nodeShown(_rpg, n) && (!_near || _near(n)));
     /* the Wheel's fishing spots in view, for WheelFish after the loop */
     const _wheelSpots = _near ? [] : null;

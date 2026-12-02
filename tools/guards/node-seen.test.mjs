@@ -16,25 +16,29 @@
  *      resource; an axe sees every tree; and hasGatherTool (a target, a cut,
  *      a mark) still says no to a commons pine without the axe;
  *   5. the wiring, read from the source: the renderer draws nodeShown's, the
- *      walk is stopped by nodeShown's, a tap and the Attack button's node
- *      still ask the tool, the label, the minimap and a quest's road still
- *      ask the tool, the switch is `seenpines`, and the page keeps the
- *      worker's id on its node.
+ *      walk is stopped by nodeShown's, a tap takes what is drawn and, with no
+ *      tool, floats "You need the axe" and starts nothing (the owner, about
+ *      14:05 UTC: "just make message pop up saying you need the axe if you
+ *      try"), the Attack button's node, the minimap and a quest's road still
+ *      ask the tool, the label is left to show (the owner: "still show tree
+ *      cut icon above tree as if you have axe"), the switch is `seenpines`,
+ *      and the page keeps the worker's id on its node.
  *
  * BREAK PROOF, each tried by hand, 2026-12-02:
  *   a. seenByAll true for any tree                -> FAIL 1c, 2b, 3b, 4a, 4b
  *   b. nodeSeen ignores `on`                      -> FAIL 2c
  *   c. the renderer's filter back to hasGatherTool -> FAIL 5a
  *   d. the walk's ellipse back to hasGatherTool    -> FAIL 5b
- *   e. the tap scan reads nodeShown                -> FAIL 5c
- *   f. the label made for a pine without an axe    -> FAIL 5d
+ *   e. the tap scan back to hasGatherTool          -> FAIL 5c
+ *   f. the word's early return taken out           -> FAIL 5c
+ *   g. the label hidden without the tool           -> FAIL 5d
  *
  * Run from the repository's root: node tools/guards/node-seen.test.mjs
  */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seenByAll, nodeSeen, SEEN_AREA } from '../../src/game/nodeSeen.js';
+import { seenByAll, nodeSeen, SEEN_AREA, NEED_AXE_WORD } from '../../src/game/nodeSeen.js';
 import { nodeShown, hasGatherTool } from '../../src/data/lifeSkills.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -97,9 +101,16 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
   const bt = read('src/ui/BroTown.jsx');
   const ell = (bt.match(/function nodeBlockEllipse\(S, n\) \{[\s\S]*?\n\}/) || [''])[0];
   check('5b: what is drawn stops the walk (nodeBlockEllipse reads nodeShown)', /if \(!nodeShown\(S && S\.rpg, n\)\) return null;/.test(ell) && !/hasGatherTool\(/.test(ell), ell.slice(0, 200));
-  check('5c: a tap and the Attack button\'s node still ask the tool', /if \(n !== _S\._campfire && n\.nodeType && !hasGatherTool\(_S\.rpg, n\.nodeType\)\) return;/.test(bt) && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(bt));
+  const tap = (bt.match(/var _tapHarvestAtCss = useCallback\(function \(cssX, cssY\) \{[\s\S]*?\n  \}, \[\]\);/) || [''])[0];
+  const word = tap.indexOf('word: NEED_AXE_WORD'), start = tap.indexOf('_startExtraction(');
+  check('5c: a tap takes what is drawn; with no tool it floats the word and returns before any start; the Attack button\'s node still asks the tool',
+    /if \(n !== _S\._campfire && n\.nodeType && !nodeShown\(_S\.rpg, n\)\) return;/.test(bt)
+    && /if \(_tapNodeBest\.nodeType && !hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\)\) \{/.test(tap)
+    && word > 0 && start > word && /window\.__btNeedTool = [^\n]*\n\s*\}\n\s*return true;\n\s*\}/.test(tap)
+    && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(bt), { word, start });
+  check('5c2: the word is the owner\'s', NEED_AXE_WORD === 'You need the axe');
   const nl = read('src/rendering/nodeLabels.js');
-  check('5d: no label over a node you have no tool for, nor its name', /\|\| !hasGatherTool\(\(S && S\.rpg\) \|\| null, node\.nodeType\)\) \{ if \(root && !root\.destroyed\) root\.visible = false; return; \}/.test(nl) && /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(nl));
+  check('5d: the label is not held to the tool (the badge shows over a seen pine)', !/hasGatherTool\(/.test(nl));
   check('5e: the minimap and a quest\'s road still ask the tool', /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(read('src/rendering/systems/wheelMinimap.js')) && /!hasGatherTool\(rpg, want\)/.test(read('src/game/questRoute.js')));
   check('5f: the switch is `seenpines`, read once', /const SEEN_PINES_ON = \(\(\) => \{ try \{ return !sw\('seenpines'\); \}/.test(read('src/data/lifeSkills.js')));
   const ws = read('src/networking/wsClient.js'), ns = read('src/networking/nodeSync.js');

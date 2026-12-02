@@ -633,6 +633,7 @@ import { burningAt } from '@/rendering/buildingFire.js'; /* v2.3.3748: ...where 
 import { playerGroundDy, preloadTraits } from '@/rendering/systems/entityRenderer.js'; /* v2.3.2748: how far below your position your boots are; v2.3.3689: + the head pieces' preload, again for the server's look */
 import { deskWords, onComputer } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too far away" over a resource out of reach */
+import { NEED_AXE_WORD } from '@/game/nodeSeen.js';   /* v2.3.7041: a tap on a town pine with no axe (card TRE part 2) */
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
@@ -844,8 +845,8 @@ function nodeBlockEllipse(S, n) {
      solid on the same frame.
      v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): solid as it is
      DRAWN -- the town's and the commons' pines are drawn for everyone, so they
-     stop everyone (lifeSkills.js nodeShown); a tap or a cut is still the
-     tool's (the tap scan below, the Attack button's nearest node). */
+     stop everyone (lifeSkills.js nodeShown); a cut is still the tool's
+     (_tapHarvestAtCss's word, the Attack button's nearest node). */
   if (!nodeShown(S && S.rpg, n)) return null;
   /* v2.3.3012: the Wheel's fishing spots stand in its real water -- water
      you swim in (v2.3.3003), its fish under you, or with ?noswim a wall the
@@ -9659,10 +9660,10 @@ export var BroTown = function BroTown(_ref0) {
          tap there is a tap on the ground it looks like -- which also lets a
          visible resource beside it win the tap.  The tap then goes on to
          what it would do with nothing under it: let go of a lock, or jump. */
-      /* v2.3.7041: a town or commons pine is drawn for a player with no axe
-         (lifeSkills.js nodeShown), and is still passed over here: a tap on
-         it starts nothing, no refused strike goes to the worker */
-      if (n !== _S._campfire && n.nodeType && !hasGatherTool(_S.rpg, n.nodeType)) return;
+      /* v2.3.7041 (card TRE part 2): what is DRAWN takes the tap -- a town or
+         commons pine too, for a player with no axe (lifeSkills.js nodeShown);
+         _tapHarvestAtCss then says "You need the axe" and sends nothing */
+      if (n !== _S._campfire && n.nodeType && !nodeShown(_S.rpg, n)) return;
       if ((nodeReachDist(_S, n) == null) !== !!far) return;
       var _nb = nodeWorldBox(_S, n);
       var _nsx, _nsy;
@@ -9718,6 +9719,20 @@ export var BroTown = function BroTown(_ref0) {
        would start.  Still consumed, so the caller does not fall through to
        clearing the lock or opening chat under the finger. */
     if (_S._extraction) return true;
+    /* ═══ v2.3.7041: A PINE YOU HAVE NO AXE FOR SAYS SO ═══
+       The owner, about 14:05 UTC 2026-12-02: "just make message pop up saying
+       you need the axe if you try".  The town's and the commons' pines are
+       drawn for everyone (game/nodeSeen.js); a tap on one in reach with no
+       axe floats the word over it (tooFarWord's way, once a second) and is
+       taken -- nothing is sent to the worker, which would refuse it. */
+    if (_tapNodeBest.nodeType && !hasGatherTool(_S.rpg, _tapNodeBest.nodeType)) {
+      var _np = tooFarPlace(nodeWorldBox(_S, _tapNodeBest), _tapNodeBest);
+      if (tooFarWord(_S, 'tool:' + _tapNodeBest.id, _np.x, _np.y, Date.now(), { push: pushDmgPopup, word: NEED_AXE_WORD })
+        && typeof window !== 'undefined' && window.__btProbe) {
+        window.__btNeedTool = { kind: _tapNodeBest.nodeType, id: _tapNodeBest.id, at: Date.now() };
+      }
+      return true;
+    }
     try {
       var _tn = _tapNodeBest;
       if (_tn.nodeType === 'fishSpot') _startExtraction(_tn, 'fishing');
