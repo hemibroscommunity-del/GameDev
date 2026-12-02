@@ -4,7 +4,7 @@ import { weaponDisplayName } from '@/ui/mobile/sheet/equipModel.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { weaponPillAnchor, WPILL, ctlBottom, RBTN, LBTN, discRight, discBottom, sprintAnchor, jumpAnchor, blockAnchor,
   ctlColumn, CTL_SLOT, rightCluster, RCTL_SLOT, leftCluster, LCTL_SLOT } from './ShieldButton.jsx';
-import { WPN_PILL_ICONS, padArtUrl } from './controlSkin.jsx';
+import { WPN_PILL_ICONS, padArtUrl, padArtOn } from './controlSkin.jsx';
 import { padNow, usePadWidth } from './padSpot.js';   /* v2.3.6641: the controller's three weapon wells (card PAD part 3) */
 import { weaponWell } from '@/game/padSkin.js';
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
@@ -370,6 +370,9 @@ export function WeaponPill(props) {
       return React.createElement('button', attrs,
         React.createElement('img', { src: padArtUrl(look.ring), alt: '', draggable: false, width: d, height: d, 'data-pic': look.ring, className: 'bt-pad-wellpic',
           style: { position: 'absolute', left: '50%', top: '50%', width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, pointerEvents: 'none' } }),
+        /* v2.3.6941 (card OG part 21): the well's PRESSED twin, shown while a thumb is on it (game.css .bt-pad-wellpic[data-down]) */
+        padArtOn() ? React.createElement('img', { src: padArtUrl(look.ring + '-down'), alt: '', draggable: false, width: d, height: d, 'data-down': '1', className: 'bt-pad-wellpic',
+          style: { position: 'absolute', left: '50%', top: '50%', width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, pointerEvents: 'none' } }) : null,
         look.icon ? React.createElement('img', { src: padArtUrl(look.icon), alt: '', draggable: false, width: ic, height: ic, 'data-pic': look.icon,
           style: { position: 'absolute', left: '50%', top: '50%', width: ic, height: ic, marginLeft: -ic / 2, marginTop: -ic / 2, objectFit: 'contain', pointerEvents: 'none' } }) : null);
     }

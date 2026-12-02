@@ -39,6 +39,7 @@
  * (server/test/pad-skin.test.mjs).
  */
 import { PAD_ART } from '../data/padArt.js';
+import { PAD_ART2 } from '../data/padArt2.js';   /* v2.3.6941 (card OG part 21): the owner's art of 2026-12-02 */
 
 /* the owner's layout.json (assets/icons-source/owner-2026-11-25-pad3):
    [centre x, centre y, size] in the 920 x 280 reference.  The top row is
@@ -497,7 +498,13 @@ export function pressGate(type, now, at) {
   return { go: true, at: type === 'touchstart' ? now : at };
 }
 
-/** Every picture the controller draws, for the loading screen to warm. */
-export function padPictures() {
-  return Object.keys(PAD_ART);
+/** Every picture the controller draws, for the loading screen to warm.
+ *  v2.3.6941 (card OG part 21): `art2` the owner's set of 2026-12-02 (its
+ *  `-down` twins too), else the steel's; never both */
+export function padPictures(art2) {
+  return Object.keys(padArtSet(art2));
+}
+/** v2.3.6941: the measured set in use (`?padart=0`: the steel's) */
+export function padArtSet(art2) {
+  return art2 ? PAD_ART2 : PAD_ART;
 }

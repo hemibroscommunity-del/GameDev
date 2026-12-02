@@ -1,7 +1,6 @@
 import React from 'react';
-import { padArtUrl } from './controlSkin.jsx';
-import { PAD_ART } from '@/data/padArt.js';
-import { PAD, REF, TIER_BAND, specialLayout } from '@/game/padSkin.js';
+import { padArtUrl, padArtOn } from './controlSkin.jsx';
+import { PAD, REF, TIER_BAND, specialLayout, padArtSet } from '@/game/padSkin.js';
 import { padTierBus } from './padTier.js';   /* v2.3.6642: the right lobe's tier while Whirlwind or Shield Bash shows (card PAD part 6) */
 
 /* ═══ v2.3.6641: THE CONTROLLER'S ONE SHELL (card PAD part 3; `?padskin=0` none) ═══
@@ -37,7 +36,7 @@ export function PadHousings(props) {
   }, []);
   if (!L) return null;
 
-  var H = PAD_ART.housing;
+  var H = padArtSet(padArtOn()).housing;   /* v2.3.6941: the owner's leather plate (`?padart=0` the steel); the same 860 x 262 */
   var k = H.w / REF.W;   /* the picture's px a reference px */
   var cutL = Math.round(PAD.CUT_L * k), cutR = Math.round(PAD.CUT_R * k);
   var sh = L.shell;

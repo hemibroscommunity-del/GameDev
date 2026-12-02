@@ -6,7 +6,8 @@
  * (panels/padTier.js).  No controller (a computer, `?padskin=0`): no
  * housings, and every message keeps its place.
  */
-import { housingBoxes, clearOf, fromTop, toTop } from '@/game/tutorClear.js';
+import { housingBoxes, clearOf, fromTop, toTop, HOUSING_TOP_REF, HOUSING_TOP_REF_ART2 } from '@/game/tutorClear.js';
+import { padArtOn } from '@/ui/panels/controlSkin.jsx';   /* v2.3.6941 (card OG part 21): the owner's plate stands taller */
 import { specialLayout } from '@/game/padSkin.js';
 import { padNow } from '@/ui/panels/padSpot.js';
 import { padTierBus } from '@/ui/panels/padTier.js';
@@ -25,7 +26,7 @@ export function tutorKeep() {
   const L = padNow(playIsLandscape());
   if (!L) return [];
   const T = specialLayout(L, padTierBus.get());
-  return housingBoxes(L, T ? T.rise : 0, 0);
+  return housingBoxes(L, T ? T.rise : 0, 0, padArtOn() ? HOUSING_TOP_REF_ART2 : HOUSING_TOP_REF);
 }
 
 /** A message hung by `bottom` from the band, CENTRED in the play column:
