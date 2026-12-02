@@ -4582,7 +4582,8 @@ console.log('the Wheel five times longer (v2.3.3315)');
   ok(`the frame grown ${g5.grow} squares a side to hold the tips (${F5.bw} cells across, ${F5.bw * F5.S * PLAN.worldPxPerArtPx} game px), the town at its middle`,
     g5.grow > 0 && F5.bw === F5.bh && Number.isInteger(D) && F5.nox === D && F5.noy === D, { bw: F5.bw, D, nox: F5.nox });
   /* 2. the previews stay the short Wheel's, and the page says so to the worker */
-  const ADDR = ['', '?trial=wheel', '?bigtown', '?bigtown=1.5', '?x=1&bigtown=2', '?plaintown', '?placing=2', '?placing=3', '?bigtownx', '?placing=20', '?plaintownx', '?a=1&placing=2&b'];
+  const ADDR = ['', '?trial=wheel', '?bigtown', '?bigtown=1.5', '?x=1&bigtown=2', '?plaintown', '?placing=2', '?placing=3', '?bigtownx', '?placing=20', '?plaintownx', '?a=1&placing=2&b',
+    '?stalltown', '?a=1&stalltown&b', '?stalltownx', '?xstalltown'];   /* v2.3.7060: + the stall town (card STL) */
   ok('the previews (?bigtown, ?plaintown, ?placing=2) are the short Wheel\'s at either size, and the page\'s copy of that rule is the plan\'s (src/game/wheelSize.js)',
     ADDR.every((a) => wheelPreview(a) === wheelPreviewAddress(a)) && ADDR.filter((a) => wheelPreview(a)).every((a) => planFor(a, 5).wheel.tierZones === 1)
       && ADDR.filter((a) => !wheelPreview(a)).every((a) => planFor(a, 5) === PLAN5),

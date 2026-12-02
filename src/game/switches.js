@@ -323,6 +323,7 @@ const FORMS = {
   'speedms': '*',
   'sprint': '*',
   'stafffeel': '0',
+  'stalltown': '',
   'standinlegs': '0',
   'starcue': '0',
   'stepvol': '*',

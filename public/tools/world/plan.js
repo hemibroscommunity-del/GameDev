@@ -1194,6 +1194,8 @@ export function bigTownScale(search) {
 export function planFor(search, size = 1) {
   const k = bigTownScale(search);
   if (k == null && /(?:^|[?&])plaintown(?:&|$)/.test(search || '')) return PLAIN;
+  /* v2.3.7060: `stalltown`, the town of stalls (stallTownPlan, below) */
+  if (k == null && stallTownAddress(search)) return stallTownPlan();
   if (k != null) return bigTownPlan(k);
   /* v2.3.3315: the Wheel the room plays (caps.wheelsize) -- but the previews,
      the town sizes above and `?placing=2`, are the short Wheel's: their
@@ -1208,7 +1210,28 @@ export function planFor(search, size = 1) {
    MIRROR: src/game/wheelSize.js wheelPreviewAddress (test-world-core). */
 export function wheelPreview(search) {
   const s = search || '';
-  return bigTownScale(s) != null || /(?:^|[?&])plaintown(?:&|$)/.test(s) || /(?:^|[?&])placing=2(?:&|$)/.test(s);
+  return bigTownScale(s) != null || /(?:^|[?&])plaintown(?:&|$)/.test(s) || /(?:^|[?&])placing=2(?:&|$)/.test(s) || stallTownAddress(s);
+}
+
+/* ═══ v2.3.7060: THE STALL TOWN, A PREVIEW (`?stalltown`; card STL) ═══
+   The owner is thinking of a much smaller BroTown of vendor stalls, so that
+   players stay together, and said "Yes" (about 14:47 UTC 2026-12-02) to a
+   preview of it on its own address, the live game unchanged.  The plain
+   town's ground (PLAIN) with NO buildings: no plot on any street, and the
+   square's middle plot (`hallLot`) one no object is made for, so nothing
+   stands on the square but its dressing; Mayor Bro stands in its middle
+   (placing.js mayorSpot, `stalls`).  The stalls and who stands at each are
+   the page's (src/game/stallTown.js): the ground worker cannot import it.
+   Built on first ask only, so nothing that imports this file pays for it.
+   MIRROR: src/game/wheelSize.js wheelPreviewAddress (test-world-core). */
+export function stallTownAddress(search) {
+  return /(?:^|[?&])stalltown(?:&|$)/.test(search || '');
+}
+const STALL_SQUARE = Object.freeze({ id: 'stallsquare', name: 'the market square', today: '(preview: the stalls)' });
+let _stalls = null;
+export function stallTownPlan() {
+  if (!_stalls) _stalls = bigTownPlan(TOWN, BUILDINGS, false, 1, true);
+  return _stalls;
 }
 
 /* The plan with the town laid for buildings `k` times the size, or the plan
@@ -1221,9 +1244,9 @@ export function wheelPreview(search) {
    water and the objects' own footprints), so a plot bigger than its
    building is more yard round it.  The standard: laid TOWN, drawn
    BUILDINGS. */
-export function bigTownPlan(k, pictures = k, design = true, long = 1) {
+export function bigTownPlan(k, pictures = k, design = true, long = 1, stalls = false) {
   if (!(k > 1) && !(long > 1)) return BASE_PLAN;
-  if (k === TOWN && pictures === BUILDINGS && design && long === 1 && _standard) return _standard;
+  if (k === TOWN && pictures === BUILDINGS && design && long === 1 && !stalls && _standard) return _standard;
   const T = BASE_PLAN.town, L = T.lot;
   const grow = (v) => Math.round(v * k), half = (v) => Math.round((v * (1 + k)) / 2);
   const lot = { ...L, w: grow(L.w), d: grow(L.d), tall: grow(L.tall), walk: half(L.walk), gap: half(L.gap), perSideRow: k > TWO_A_SIDE_MAX ? 1 : L.perSide };
@@ -1237,6 +1260,9 @@ export function bigTownPlan(k, pictures = k, design = true, long = 1) {
     lots: D ? D.lots : T.lots, lawn: D ? D.lawn : null, hallScale: D ? D.hallScale : 1,
     /* v2.3.2994: and its edge on the grass its own noise (BIG_TOWN_EDGE_SEED) */
     edge: { ...(T.edge || {}), seed: BIG_TOWN_EDGE_SEED } };
+  /* v2.3.7060: the stall town (stallTownPlan): no plot on any street, the
+     square's middle one no building's */
+  if (stalls) { town.lots = {}; town.hallLot = STALL_SQUARE; town.stalls = true; }
   /* the gates: past the last door on each street (Main Street's last front
      walks; Market Row's last plot), and the town's ground behind it */
   const tp = townPlan(town);
