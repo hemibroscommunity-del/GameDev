@@ -272,6 +272,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?targetframe` | page | switch | v2.3.6555 | 2026-11-25 | =0 | logic |  | no | In the two buttons (?manual=5) the monsters wear the small chevrons over their heads again and no frame: no yellow frame on the monster the next Attack would take, no red one on the locked monster (game/aimMarks.js; card CT part 22). |
 | `?threatblock` | page | switch | v2.3.6549 | 2026-11-24 | =0 | logic |  | no | In the two buttons (?manual=5) Block comes when a monster is in sight, as before, and a hit from a monster you cannot see does not bring it (game/controlVisibility.js blockShown; card CT part 16). Without it Block comes at a threat: a monster in sight or in reach, or a monster's hit in the last 3 seconds, seen or not. |
 | `?thumbarc` | page | switch | v2.3.6549 | 2026-11-24 | =0 | logic |  | no | In the two buttons (?manual=5) the right side's buttons stand where they stood before (ShieldButton.jsx's anchors; card CT part 16). Without it they stand on the right thumb's arc: Attack where the thumb rests, Jump beside it, Block, Special and Charge each in a spot of its own (game/thumbArc.js). |
+| `?toolface` | page | switch | v2.3.6952 | 2026-12-02 | =0 | logic |  | no | In the controller Attack at a resource wears the empty well again (a dark pit that reads as pressed in) with the tool's picture on it, and the sword's face while a chop runs whatever is in hand, as before (game/gatherFace.js; card OG part 32). Without it (the default; the owner, 2026-12-02: "Tree cutting showed depressed button without pushing it yet and switched to sword icon though I was wielding staff") the weapon in hand's raised face stays, its glyph capped, the tool over it. |
 | `?turnzone` | page | value | v2.3.6540 |  | =<percent> (15 to 70) | logic |  | no | Moves the left stick's turn border in the two buttons (?manual=5): a thumb inside it turns the body, past it walks (game/stickZones.js; 30 when not given). |
 
 ## life
@@ -525,6 +526,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?legslook` | page | switch | v2.3.4450 | 2026-11-10 | =0, off, false | chip | `lookpalette` | no | Legs under greaves are baked the old way. |
 | `?lightfx` | page | switch | v2.3.2710 | 2026-09-23 (v2.3.2711) | =1, =0, on or off | chip |  | no | Turns the light effects on or off. |
 | `?lit` | page | switch | v2.3.6960 | 2026-12-02 | =0 or =1 | chip |  | no | The world's things drawn flat, as before lit 2D: no shape fetched, the flat programs (=0); or lit even on a software renderer (=1). |
+| `?litdesk` | page | switch | v2.3.6965 | 2026-12-02 | =0 | chip |  | no | A Windows or Mac computer's characters drawn flat, as before LIT part 6: the figure's flat program, no shape fetched (the world stays lit). |
 | `?lookinline` | page | lever | v2.3.3752 |  | present or =1 | none |  | no | QA: looks are baked on the page, inline (the QA box's software chip). |
 | `?lootbeam` | page | switch | v2.3.3805 | 2026-10-29 | =0 | logic |  | no | No beam over a loot pile. |
 | `?lootpop` | page | switch | v2.3.4124 | 2026-11-03 | =0 | logic |  | no | Loot falls the v2.3.2771 way, no hop and bounce. |
@@ -630,6 +632,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `exdoor` | worker | switch | v2.3.5213 | 2026-11-14 | false | logic |  | no | The claim on a move (cook, fire, mine, chop, fish, a farm step) takes any value a phone sends again, as the line before the cook door did; the game's own claims pass either way. |
 | `farm` | worker | switch | v2.3.3127 | 2026-10-07 | false | logic |  | no | Un-advertises the farm and answers every farm message off; beds, seeds and crops keep their times. |
 | `farmorders` | worker | switch | v2.3.3134 | 2026-10-07 | false | logic |  | no | The farm's order board is off: the cap reads false and an order is answered off. |
+| `farmspots` | worker | switch | v2.3.7002 | 2026-12-02 | false | logic | `farm` | no | Farming anywhere in BroTown is off: the cap `farmspots` goes, and `farm_look` and every town act (a farm_act with `spots`) are answered off; every town plot stays as it is in storage, and the farm's own beds are untouched. |
 | `firerefuse` | worker | switch | v2.3.4886 | 2026-11-12 | false | logic |  | no | A fire refused for its log sends only the bag back, not `firemaking_refused`. |
 | `fishheal` | worker | switch | v2.3.3260 | 2026-10-15 | false | logic |  | no | Un-advertises the fish ladder and puts the old 92 + 8 x level heal back. |
 | `fishvariants` | worker | switch | v2.3.3948 | 2026-11-03 | false | logic |  | no | No fish variant is rolled: every fish plain. |

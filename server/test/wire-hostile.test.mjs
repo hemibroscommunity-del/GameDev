@@ -516,7 +516,7 @@ const NOT_REACHED = {
     why: 'skill is not cooking; fishKey is read only on the cooking branch (gathering.js)' },
   cook_request: { fields: ['swipeFp'],
     why: 'fishKey is no fish_ key (cooking.js)' },
-  farm_act: { fields: ['beds', 'crop'],
+  farm_act: { fields: ['crop'] /* v2.3.7002 (card FRM PR 2): beds (and the new spots) are read before the op is judged */,
     why: 'op is no farm op (farm.js _handleFarmAct)' },
   farm_buy: { fields: ['count'],
     why: 'item is neither compost nor a seed (farm.js _handleFarmBuy)' },

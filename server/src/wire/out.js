@@ -662,6 +662,18 @@ export const WIRE_OUT = [
     doesWhat: ['reads'], reqId: 'none', trust: {},
     absent: 'dropped: no payload is ignored; default: no orders key leaves the board as it was; default: no did shows only an err',
     bad: ['dropped:shape', 'clamped'], answer: 'none' },
+  /* v2.3.7002 (card FRM PR 2): the town's plots (farmspots.js) -- the whole
+     town to a `farm_look`, and each change to the others in the Wheel within
+     sight of the town.  A forged one would paint plots, crops and ripe
+     harvests the worker never settled.  The page takes it in its direct
+     switch from card FRM PR 4; until then it falls to processGameEvent,
+     which has no case (and no page asks for it). */
+  { name: 'farm_spots', dir: 'out',
+    at: 'farmspots.js _handleFarmLook, farmspots.js _farmSpotsTell; phone: gameEvents processGameEvent',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system',
+    doesWhat: ['reads'], reqId: 'none', trust: {},
+    absent: 'dropped: no payload is ignored; default: no `all` is a change, merged into the copy',
+    bad: ['dropped:shape', 'clamped'], answer: 'none' },
   // v2.3.1130: pet-capture outcomes are server-rolled + private.
   { name: 'pet_capture_result', dir: 'out',
     at: 'pets.js _handlePetCapture, pets.js _petSend; phone: gameEvents processGameEvent', wayIn: 'socket',

@@ -40,6 +40,7 @@ import { lookPaletteWanted, lookPose, getLookFrame, preloadLookSheets, registerL
 import { whenLitKnown } from './litShape.js';   /* v2.3.6966: a body's drawings baked once lit or flat is known */   /* v2.3.3716: on unless `?lookpalette=0` */
 import { installLookProbe } from './lookPaletteProbe.js';   /* v2.3.3716: QA, `?lookpalette=1` / `?lookprobe` only */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';   /* v2.3.4930: the bake on a worker */
+import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
@@ -398,7 +399,7 @@ function buildBodySheet(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT, eyeT
     if (r === false) return new Promise((res) => setTimeout(res, _BODY_RETRY_MS[0])).then(() => _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, art, eyeBlank, 1, round));
     if (!r) return _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, art, eyeBlank, 0, round);
     const t0 = performance.now();
-    _bodySheets[sheetKey] = _sheetFromImage(r, fw, fh);
+    _bodySheets[sheetKey] = litDeskTag(_sheetFromImage(r, fw, fh), 'body', pose + '-' + dir);   /* v2.3.6965 */
     noteWorkerSheet(`body ${pose}-${dir}`, performance.now() - t0);
   });
 }
@@ -487,7 +488,7 @@ function _buildBodySheetPage(sheetKey, pose, dir, skinT, pantsT, shoesT, shirtT,
     const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
     /* v2.3.2791: cropped (gearSheets.sliceCropped), like the default sheets in
        playerSprites.loadSheet -- see the note there. */
-    const out = sliceCropped(cv, fw, fh, frames);
+    const out = litDeskTag(sliceCropped(cv, fw, fh, frames), 'body', pose + '-' + dir);   /* v2.3.6965 */
     const src = out[0].source;
     src.scaleMode = 'linear';
     /* v2.3.1121: mipmaps ON -- the downscaled body still renders ~1.2x minified;

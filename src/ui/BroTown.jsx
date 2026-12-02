@@ -67,6 +67,7 @@ import { treeGeom, treeTrunkEllipse, treeReachBox } from '@/game/tierTrees.js'; 
 import { oreGeom, oreBlockEllipse } from '@/game/tierOre.js';   /* v2.3.3345: each metal its own rock -- its box and its body */
 import { TouchControls, RKNOB_TRAVEL } from './panels/TouchControls.jsx'; /* v2.3.2264: the disc's resting vs combat wash; v2.3.3018: the wash went with the sprite (game.css data-rstate), and the knob carries the picture */
 import { weaponDiscIcon } from './panels/controlSkin.jsx'; /* v2.3.3105: the attack disc wears the weapon in your hand */
+import { gatherFace, gatherFaceStamp, facePressed } from '@/game/gatherFace.js'; /* v2.3.6952: Attack's face at a resource (card OG part 32) */
 import { AbilityButtons } from './panels/AbilityButtons.jsx'; /* v2.3.1733 */
 import { ShieldButton, EDGE_GUARD_PX } from './panels/ShieldButton.jsx'; /* v2.3.2242: the shield is a toggle button under Attack; v2.3.2563: ...and the edge guard's width, shared so the left cluster cannot drift into it */
 import { SpecialButton } from './panels/SpecialButton.jsx'; /* v2.3.2472: the special's second trigger; v2.3.2542 moved it to the attack disc's column */
@@ -6240,9 +6241,9 @@ export var BroTown = function BroTown(_ref0) {
                mini tool is the picture and the word (WAIT, CHOP ...) is what
                to do.  Attribute writes, compared against the DOM like every
                stamp here, so a re-render heals on the next frame. */
-            var _icWant, _icAct;
-            if (_ex) _icWant = 'none';
-            else if (_harvestCtx) _icWant = (S._nearNode === S._campfire) ? 'cooking' : gatherSkillForNodeType(S._nearNode.nodeType);
+            /* v2.3.6952 (card OG part 32): the chain below is game/gatherFace.js's rule now (the
+               owner: "switched to sword icon though I was wielding staff"); this reads its inputs */
+            var _icAct = null;
             /* v2.3.3105: the owner's JUMP button while a tap would jump (the
                same test the tap asks, game/tapJump.js) */
             /* v2.3.3105: ...or what the tap does here instead: a speech bubble
@@ -6255,18 +6256,23 @@ export var BroTown = function BroTown(_ref0) {
                (the owner: "maybe just an attack in its place")
                v2.3.4105: and never the speech bubble -- the stick never
                talks; a tap on the person does */
-            else if (_tapFree && (_icAct = _tapActIcon(S))) _icWant = _icAct;
-            else {
+            if (_tapFree) _icAct = _tapActIcon(S) || null;
+            {
               /* v2.3.3105: the weapon in that slot, its bag picture -- the
                  owner: "when attacking it should show the weapon type
                  depending on what weapon is used" (controlSkin weaponDiscIcon) */
               var _slotNow = (S.rpg && S.rpg.activeSlot) || 'melee';
               var _wNow = !S.rpg ? null : _slotNow === 'ranged' ? S.rpg.rangedWeapon
                 : _slotNow === 'staff' ? S.rpg.staffWeapon : S.rpg.weapon;
-              _icWant = weaponDiscIcon(_slotNow, _wNow);
+              var _wIc = weaponDiscIcon(_slotNow, _wNow);
             }
+            var _gf = gatherFace({ on: !sw('toolface'), ex: !!_ex, harvest: !!_harvestCtx, node: S._nearNode, now: Date.now(),
+              skill: _harvestCtx ? ((S._nearNode === S._campfire) ? 'cooking' : gatherSkillForNodeType(S._nearNode.nodeType)) : null,
+              act: _icAct, weapon: _wIc, slot: _slotNow, thumb: !!rJoyActive.current });
+            var _icWant = _gf.ricon;
             var _rdI = rJoyRef.current;
             if (_rdI && _rdI.getAttribute('data-ricon') !== _icWant) _rdI.setAttribute('data-ricon', _icWant);
+            gatherFaceStamp(_rdI, _gf);   /* v2.3.6952: data-rweapon, data-rtool (game.css: the weapon's raised face, capped, under a tool) */
             var _showWant = _ex ? '1' : '0';
             if (_lbl.getAttribute('data-show') !== _showWant) _lbl.setAttribute('data-show', _showWant);
           }
@@ -6713,7 +6719,7 @@ export var BroTown = function BroTown(_ref0) {
           if (_rd && _rd.getAttribute('data-rstate') !== _stWant) _rd.setAttribute('data-rstate', _stWant); if (_rd && _tbOn) discLook(_rd, S);   /* v2.3.6542: the two buttons' Attack wears the latch (data-latch: game.css's bevel) */
           /* The sheet's Pressed: a thumb on this side (the same fact the 0.92
              step of the opacity ladder reads). */
-          var _prWant = rJoyActive.current ? '1' : null;
+          var _prWant = facePressed(!!rJoyActive.current);   /* v2.3.6952: game/gatherFace.js (a thumb, never the empty well) */
           if (_rd && _rd.getAttribute('data-pressed') !== _prWant) {
             if (_prWant) _rd.setAttribute('data-pressed', _prWant); else _rd.removeAttribute('data-pressed');
           }
