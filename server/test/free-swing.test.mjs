@@ -27,6 +27,12 @@
  *      meets today's sword exactly;
  *  12. the state is small, and the speed stat shortens the cycle. */
 import { GameRoom } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 import { FREE_SWING } from '../src/freeswing.js';
 import { PROG3, prog3StatValue } from '../src/prog3.js';
 import { BLOCK_STAMINA_COST } from '../src/data.js';

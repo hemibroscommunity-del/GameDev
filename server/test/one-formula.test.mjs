@@ -23,6 +23,12 @@
  *   6. caps.oneformula, and `oneformula: false` puts all of it back.
  */
 import { GameRoom } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 import { ONE_FORMULA, healthAt, monsterHitK, specialMultFor } from '../src/oneformula.js';
 import { ARCHETYPES, MONSTER_DMG_CURVE } from '../src/data.js';
 import { FIRE_TRAIL } from '../src/firetrail.js';

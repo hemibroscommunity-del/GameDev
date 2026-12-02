@@ -32,6 +32,12 @@
 import { readFileSync } from 'node:fs';
 import { filesOf } from '../../tools/guards/lib/filesOf.mjs';
 import { GameRoom, PRIVILEGED_EVENTS } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 import { POWER, powerOf, sheetOf, controlBuild, SHEET_SCALE } from '../src/power.js';
 import { SHEET, sheetFingerprint, publicPiece } from '../src/sheet.js';
 import { REGEN_TICKS } from '../src/tick.js';
