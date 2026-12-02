@@ -55,7 +55,7 @@ import { planOnRows, remapToRow } from './stripRows.js';   /* v2.3.5044: ...and 
 import { retintPalette } from './retintPalette.js';   /* v2.3.5044: ...a colour variant's palette retinted first (the page's own rule) */
 import { bottomsOfNumbers } from './artBottoms.js';
 import { inflateRawSync } from './inflateRaw.js';
-import { withShape } from './litLayout.js';   /* v2.3.6960: a picture's shape laid under its rows (card LIT) */   /* v2.3.5257: a strip's pieces checked to come back, by the page's own inflater */   /* v2.3.4470: each frame's ground line, read here from the page's numbers */
+import { withShape, shapeTail, packShape, shapeRowsFor } from './litLayout.js';   /* v2.3.6960: a picture's shape laid under its rows (card LIT); v2.3.6961: + a monster strip's, packed with its frames */   /* v2.3.5257: a strip's pieces checked to come back, by the page's own inflater */   /* v2.3.4470: each frame's ground line, read here from the page's numbers */
 
 function imageUrlOf(sheetUrl, image) {
   const base = new URL(sheetUrl, self.location.href);
@@ -82,17 +82,61 @@ const _shapeAt = new Map();   /* v2.3.6960 */
    that is missing, does not read or was made for another size is no shape:
    the picture is drawn flat, as before (`shapeRows` 0). */
 async function shapeUnder(dec, url) {
-  if (!url) return 0;
+  const sh = await readShape(url);
+  if (!sh) return 0;
+  const got = withShape(dec.idx, dec.stride, dec.h, sh.idx, sh.w, sh.h);
+  if (!got) return 0;
+  dec.idx = got.idx;
+  return got.shapeRows;
+}
+/* v2.3.6961 (card LIT, PR 2): a shape's file, read as its numbers -- WITH A
+   TIME LIMIT.  Part 1's fetch had none, and the picture's read waited on it:
+   a shape that never answered held its picture (an object page, behind its
+   loading screen; now a monster's strip as you walk) until the page's own
+   20 s (stripRead.js READ_MS) or for good.  The limit counts SILENCE, never
+   the whole trip (TRAPS #279: slow is not hung): SHAPE_STALL_MS with no
+   answer and no byte arriving, and it is no shape -- the picture drawn flat,
+   never held back.  No retry: a flat monster is the game as it was
+   (server/test/picture-door.test.mjs). */
+const SHAPE_STALL_MS = 5000;
+async function readShape(url) {
+  if (!url) return null;
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let cut = 0;
+  const quiet = () => { if (ac) ac.abort(); };
+  const arm = () => { clearTimeout(cut); cut = setTimeout(quiet, SHAPE_STALL_MS); };   /* re-armed by every piece that arrives */
   try {
-    const r = await fetch(url);   /* (a worker resolves it against its own address) */
-    if (!r.ok) return 0;
-    const sh = await decodePng8(new Uint8Array(await r.arrayBuffer()), undefined, 1);
-    if (!sh) return 0;
-    const got = withShape(dec.idx, dec.stride, dec.h, sh.idx, sh.w, sh.h);
-    if (!got) return 0;
-    dec.idx = got.idx;
-    return got.shapeRows;
-  } catch (e) { return 0; }
+    arm();
+    const r = await fetch(url, ac ? { signal: ac.signal } : undefined);   /* (a worker resolves it against its own address) */
+    if (!r.ok) return null;
+    let bytes;
+    if (r.body && typeof r.body.getReader === 'function') {
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) {
+        arm();
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); n += value.length;
+      }
+      bytes = new Uint8Array(n);
+      for (let i = 0, o = 0; i < parts.length; o += parts[i].length, i++) bytes.set(parts[i], o);
+    } else bytes = new Uint8Array(await r.arrayBuffer());
+    clearTimeout(cut);
+    return (await decodePng8(bytes, undefined, 1)) || null;
+  } catch (e) { return null; } finally { clearTimeout(cut); }
+}
+/* v2.3.6961: a monster strip's shape, packed as its frames were (litLayout.js
+   packShape) and laid as the rows under the packed picture (stride the
+   picture's width rounded up to 4, as the page and stripRows.js number it):
+   -> { tail, rows } or null (no shape: the monster drawn flat) */
+function stripShapeRows(sh, out, fw) {
+  if (!sh) return null;
+  const p = packShape(sh.idx, sh.w, sh.h, out.cells, fw, out.n, out.w, out.h);
+  if (!p) return null;
+  const st = (out.w + 3) & ~3;
+  const tail = shapeTail(st, out.h, p.shape, p.qw, p.qh);
+  return tail ? { tail, rows: shapeRowsFor(out.h) } : null;
 }
 self.onmessage = async (ev) => {
   const m = ev.data || {};
@@ -117,6 +161,8 @@ self.onmessage = async (ev) => {
       return;
     }
     if (m.strip) {
+      /* v2.3.6961: its shape asked at once, beside the strip (card LIT, PR 2) */
+      const shapeP = !m.whole && typeof m.shape === 'string' ? readShape(m.shape) : null;
       const pr = await fetch(new URL(m.strip, self.location.href).href);
       if (!pr.ok) throw new Error('strip ' + pr.status);
       const dec = await decodePng8(new Uint8Array(await pr.arrayBuffer()), undefined, 1);
@@ -124,6 +170,8 @@ self.onmessage = async (ev) => {
       if (m.whole) { m.fw = dec.w; m.fh = dec.h; m.n = 1; dec.whole = true; }   /* v2.3.6284: a picture whole, its own size */
       const out = packStripNumbers(dec, m.fw, m.fh, m.n || 0);
       if (!out) throw new Error('not a strip of ' + m.fw + ' x ' + m.fh + ' frames');
+      /* v2.3.6961: the shape's rows under the packed picture (none: flat) */
+      const lit = shapeP ? stripShapeRows(await shapeP, out, m.fw) : null;
       /* v2.3.5044: the page sent its bundle's rows of colours (picsNumbers.js
          stripRowsAsk): the strip numbered for its row here (stripRows.js),
          its own numbers kept beside it for the page's way if the rows changed */
@@ -135,9 +183,19 @@ self.onmessage = async (ev) => {
         const plan = planOnRows(palTint || out.pal, m.rows);
         const st = (out.w + 3) & ~3;   /* paletteTex.js paletteStride */
         onRow = { ri: plan.ri, n0: plan.n0, added: plan.added, st, out: remapToRow(out.idx, out.w, out.h, plan.to, st) };
+        /* v2.3.6961: numbered for its row WITH the shape's rows under it, so the page only makes the texture */
+        if (lit && lit.tail.length) {
+          const full = new Uint8Array(st * (out.h + lit.rows));
+          full.set(onRow.out.subarray(0, st * out.h), 0);
+          full.set(lit.tail, st * out.h);
+          onRow.out = full;
+          onRow.shapeRows = lit.rows;
+        }
       }
-      self.postMessage({ id: m.id, ok: true, w: out.w, h: out.h, idx: out.idx, pal: out.pal, cells: out.cells, n: out.n, fileW: dec.w, fileH: dec.h, onRow, palTint, feet: out.feet },   /* v2.3.6209: + feet */
-        [out.idx.buffer, out.pal.buffer].concat(onRow ? [onRow.out.buffer, onRow.added.buffer] : [], palTint ? [palTint.buffer] : []));
+      /* v2.3.6961: + shapeRows and shapeTail (the page's own numbering lays the tail under its copy) */
+      self.postMessage({ id: m.id, ok: true, w: out.w, h: out.h, idx: out.idx, pal: out.pal, cells: out.cells, n: out.n, fileW: dec.w, fileH: dec.h, onRow, palTint, feet: out.feet,   /* v2.3.6209: + feet */
+        shapeRows: lit ? lit.rows : 0, shapeTail: lit ? lit.tail : null },
+        [out.idx.buffer, out.pal.buffer].concat(onRow ? [onRow.out.buffer, onRow.added.buffer] : [], palTint ? [palTint.buffer] : [], lit ? [lit.tail.buffer] : []));
       return;
     }
     /* v2.3.5004: a palette PNG the page already holds, as a Blob (the level-up
