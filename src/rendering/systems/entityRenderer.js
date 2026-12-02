@@ -180,6 +180,7 @@ import { CAPTURE_SHEET, NPC_BRO_MULT, NPC_SCALE_MULT, _drawQuestBadge, _folkBody
 import { RES_BAR_MAX_W, RES_BLOCK_H, RES_FADE_MS, RES_HOLD_MS, RES_SRC_CELL, RES_SRC_PITCH, _barScaleX, _barSrcW, _barWidth, _drawResourceBar, _hexOf, _resGlideProgress, _setPillType, plateBandFor, resBarBoxes, threatSkullPhase } from '../leaves/entity-ui.js';   /* v2.3.6200: its leaves (card EN) */
 import { keepTell } from '../../game/bakeKeep.js';   /* v2.3.6761: the bakes kept on the disk (card LOAD PR 2) */
 import { userAgent } from '@/game/deviceProfile.js';   /* v2.3.6761: the bake's version names the browser */
+import { npcStall } from '../stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 export { bandScale, plateBandFor } from '../leaves/entity-ui.js';   /* v2.3.6200: exported as before */
 export { hideSkillTraits } from '../leaves/entity-skills.js';   /* v2.3.6201: exported as before */
 export { MONSTER_SIZE_MULT, MINE_TRAIT_MUL, FISH_TRAIT_MUL };   /* v2.3.5345: still the renderer's exports (moved to ../tables/) */
@@ -15994,6 +15995,9 @@ export class EntityRenderer {
 
       display.x = npc.x;
       display.y = npc.y;
+      /* v2.3.7060: the stall town (`?stalltown`, game/stallTown.js): his stall
+         behind him (he stands still there) */
+      if (npc.stall) npcStall(this.entityLayer, display, npc);
 
       /* ═══ v2.3.3809: DRAWN LIVE FROM HIS LOOK (lookFolk.js) ═══
          With the switch on, his look dresses a player's figure (_drawFolk)
