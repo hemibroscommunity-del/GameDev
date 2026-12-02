@@ -291,7 +291,10 @@ const ref = (ps) => room._blockRefHit(ps);
   check('12. ...never more than STAM_SAVE_MAX (40 %) off, whatever the points', stamBlockMult(999, 1) > 1 - BLOCK_HIT.STAM_SAVE_MAX && stamBlockMult(999, 1) < 0.61);
   B.shield = null;
   const noShield = withPts(10);
-  check('12. its partner is a shield: 10 points without one count as 8 (4/5)', noShield === Math.round(30 * stamBlockMult(8, 1)) && noShield > c10, { noShield, c10 });
+  /* the partner as the worker reads it (partners.js; `partners: false`: every stat full) */
+  const share = room._statPartner(B, 'stam');
+  check('12. its partner is a shield: 10 points without one count as 8 (4/5) -- or 10 with the partners switched off',
+    noShield === Math.round(30 * stamBlockMult(10 * share, 1)) && (share < 1 ? noShield > c10 : noShield === c10), { noShield, c10, share });
   B.shield = { gearBase: 'worldbreaker', name: 'x' };
   const both = withPts(400);
   check('12. with the best shield, the two savings together never go below SAVE_MIN (35 % of the price): a block is never nearly free',
