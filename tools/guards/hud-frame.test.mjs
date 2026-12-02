@@ -225,7 +225,8 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
     const bad = [];
     try {
       if (T.HEAD_SIZE.K !== 0.85) bad.push('K is not 0.85 (' + T.HEAD_SIZE.K + ')');
-      if (T.headSizeLive('') !== true || T.headSizeLive('?headsize=0') !== false) bad.push('the switch: not on by default, or ?headsize=0 not off');
+      /* v2.3.6959: the 0.85 is `?headsize=1` now; the size before v2.3.6957 the default (card OG part 38) */
+      if (T.headSizeLive('') !== false || T.headSizeLive('?headsize=1') !== true || T.headSizeLive('?headsize=0') !== false) bad.push('the switch: not off by default, or ?headsize=1 not the 0.85');
       if (T.headShare(true) !== 0.85 || T.headShare(false) !== 1) bad.push('headShare not K on, 1 off');
       for (const [who, vw, side] of cases) {
         const k = side ? 0.92 : T.frameScale({ worldW: vw, short: false, worldH: 700, on: true, h: T.HUD_FACE.H }, BH.hudScale).k;

@@ -58,10 +58,13 @@ import { canvasCssW, canvasCssH } from '@/game/renderRes.js';
 import { playVw, winVh } from '@/ui/mobile/playViewport.js';
 import { fineInput } from '@/game/deviceProfile.js';
 import { devHold } from './devDoor.js';
+import { crispHeadOn, CRISP_HEAD_PX } from '@/game/crispHead.js';   /* v2.3.6959: the crisp head (card OG part 38) */
 import { hudFlushLive, HUD_FLUSH_ATTR } from '@/game/hudCorner.js';   /* v2.3.6950: hard in the corner (`?hudflush=0` the 8 px) */
 import './hudArt.css';
 
 const F = HUD_FRAME;
+const CRISP_PX = CRISP_HEAD_PX;   /* v2.3.6959: the crisp head's side (characterPortrait.js HEAD_CROP 96 x 3) */
+const devRatio = () => { try { return (typeof window !== 'undefined' && window.devicePixelRatio) || 1; } catch (e) { return 1; } };
 const px = (n, k) => Math.round(n * k * 100) / 100 + 'px';
 
 /* the scale: HudBelow.jsx's way, for THIS group */
@@ -201,10 +204,14 @@ export default function HudFrame({ live, rpg, hud }) {
   const W = g ? HUD_FACE.WINDOW : F.WINDOW;
   const fk = g ? g.fk : k;   /* v2.3.6957: the face's own scale (its share of the group's) */
   const head = shortOn ? headBox(fk, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
+  /* v2.3.6959 (card OG part 38): the crisp head (288 px, characterPortrait.js) drawn pixelated where the screen
+     shows it at least that many device pixels (a 390-430 iPhone: 265-310), so its last stretch keeps hard edges;
+     smaller (a computer's 1x or 2x) the browser's smooth shrink.  The ratio is a kept number, never a measure. */
+  const crisp = !!head && crispHeadOn() && head.w * devRatio() >= CRISP_PX * 0.9;
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
   const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0, g.plate.x, g.plate.clip].join(',') : '';   /* v2.3.6957: + the plate's tuck and its round end */
   publish({ k, big: sc.big, out, flush, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
-    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null, fk, faceW: g ? g.faceW : null, faceH: g ? g.faceH : null,
+    bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over, crisp } : null, fk, faceW: g ? g.faceW : null, faceH: g ? g.faceH : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
   const openBro = (e) => {
@@ -227,9 +234,13 @@ export default function HudFrame({ live, rpg, hud }) {
       title={say(SAY, 'charHud.open')}
       aria-label={say(SAY, 'charHud.aria', { name: hud.name, n: hud.ready ? hud.level : '' })}
       onPointerDown={(e) => { stop(e); hold.onPointerDown(e); }}
+      onPointerMove={hold.onPointerMove}
       onPointerUp={hold.onPointerUp}
       onPointerLeave={hold.onPointerLeave}
       onPointerCancel={hold.onPointerCancel}
+      onTouchMove={hold.onTouchMove}
+      onTouchEnd={hold.onTouchEnd}
+      onTouchCancel={hold.onTouchCancel}
       onContextMenu={hold.onContextMenu}
       onMouseDown={stop}
       onClick={openBro}
@@ -246,7 +257,7 @@ export default function HudFrame({ live, rpg, hud }) {
         : <img className="bt-hudframe__pic" src={HUD_FRAME_URL} alt="" draggable={false} />}
       {vit && !g ? <Nums fills={fills} nkey={nkey} k={k} /> : null}
       {/* v2.3.6946: the face last, over the frame's rim (its picture's own see-through pixels show the steel) */}
-      {head ? <img className="bt-hudframe__head" data-hudframe-head="1" src={portraitSrc(live)} alt="" draggable={false}
+      {head ? <img className={crisp ? 'bt-hudframe__head bt-hudframe__head--crisp' : 'bt-hudframe__head'} data-hudframe-head="1" data-hudframe-crisp={crisp ? '1' : '0'} src={portraitSrc(live)} alt="" draggable={false}
         style={{ left: head.x + 'px', top: head.y + 'px', width: head.w + 'px', height: head.h + 'px', clipPath: head.clip, WebkitClipPath: head.clip }} /> : null}
     </div>
   );

@@ -76,7 +76,11 @@
    its fill a transform clipped to the slot's round ends (never animated:
    over the WebGL canvas, TRAPS section 42).  The face fills the window,
    cropped to the head's height. */
-.bt-hudframe{cursor:pointer;-webkit-touch-callout:none}
+/* v2.3.6959 (card OG part 38; the owner: "I lost the ability to bring the admin mode when top bar left"): the HUD
+   is the Test panel's door (a 1.2 s hold, devDoor.js) and Bro's (a tap), and nothing else: touch-action NONE, not
+   manipulation (TRAPS section 229's rule, said otherwise on purpose), so iOS never claims a finger held on it for
+   a pan or a zoom and cancels the hold; no callout, no selection, no loupe on a long press.  A tap still clicks. */
+.bt-hudframe{cursor:pointer;-webkit-touch-callout:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .bt-hudframe *{pointer-events:none}
 /* v2.3.6950 (card OG part 30; the owner, 2026-12-02: "anchor HUD to top left corner of screen so
    there's no screen gap"; game/hudCorner.js): the frame ON the play column's left edge and ON the
@@ -115,3 +119,6 @@ html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-inde
 /* v2.3.6946 (card OG part 26; HudFrame.jsx, game/topBar.js headBox): the portrait over the frame, whole, its
    hair over the rim; its clip-path (inline) ends it at the window's bottom with the window's corners */
 .bt-hudframe .bt-hudframe__head{position:absolute;display:block;max-width:none;object-fit:fill}
+/* v2.3.6959 (card OG part 38; HudFrame.jsx `crisp`): the 288 px crisp head shown at least that size: its last
+   stretch nearest, so the pixel art's lines stay hard (Safari reads the first, the rest the second) */
+.bt-hudframe .bt-hudframe__head--crisp{image-rendering:-webkit-optimize-contrast;image-rendering:pixelated}
