@@ -1,0 +1,44 @@
+/* ═══ v2.3.7060: THE STALL TOWN'S TABLE (`?stalltown`; card STL) ═══
+ * Who stands at which stall, and which plot's door is whose stall: the
+ * table src/game/stallTown.js lays out (the rule and its sizes are there).
+ * No imports (node reads it: server/test/stall-town.test.mjs holds every
+ * name to WHEEL_TOWNSFOLK and every plot to the plan).
+ */
+
+/* The market, north to south, west to east: each row's names, `null` for the
+   square's open middle.  Grouped by trade, as the live town's districts are:
+   the civic and the makers north, the money and the gems, the square's four
+   locals beside it, the strip (the saloon, the cards, the hotel, the law),
+   and the farm road's cook, farmer, store and deeds south. */
+export const STALL_ROWS = Object.freeze([
+  Object.freeze(['Guildmaster Gary', 'Postmaster Pete', 'Blacksmith Bro', 'Woodworker Bro']),
+  Object.freeze(['Beastmaster Bro', 'Sterling', 'Glint', 'Gavel Greg']),
+  Object.freeze(['Lil Bro', null, null, 'Bean']),
+  Object.freeze(['Tourist Terry', null, null, 'Old Man Reel']),
+  Object.freeze(['Slim', 'Ace', 'Benny', 'Sheriff Buck']),
+  Object.freeze(['Chef Blaze', 'Farmer Bro', 'Diego', 'Deed Dave']),
+]);
+
+/* the one who stands in the square's middle, at no stall */
+export const STALL_MAYOR_NAME = 'Mayor Bro';
+
+/* plot (plan.js town lots) -> who keeps it, and its name on the Enter button
+   (the plan's own; server/test/stall-town.test.mjs holds both) */
+export const STALL_DOORS = Object.freeze({
+  townhall: Object.freeze({ keeper: STALL_MAYOR_NAME, name: 'Town Hall' }),
+  guildhall: Object.freeze({ keeper: 'Guildmaster Gary', name: 'Guild Hall' }),
+  post: Object.freeze({ keeper: 'Postmaster Pete', name: 'Post Office & Telegraph' }),
+  blacksmith: Object.freeze({ keeper: 'Blacksmith Bro', name: 'Blacksmith' }),
+  woodworker: Object.freeze({ keeper: 'Woodworker Bro', name: 'Woodworker' }),
+  bank: Object.freeze({ keeper: 'Sterling', name: 'Bank' }),
+  gemcutter: Object.freeze({ keeper: 'Glint', name: 'Gem Works' }),
+  auction: Object.freeze({ keeper: 'Gavel Greg', name: 'Auction House' }),
+  saloon: Object.freeze({ keeper: 'Slim', name: 'Saloon' }),
+  gambling: Object.freeze({ keeper: 'Ace', name: 'Gambling Den' }),
+  hotel: Object.freeze({ keeper: 'Benny', name: 'Hotel' }),
+  sheriff: Object.freeze({ keeper: 'Sheriff Buck', name: "Sheriff's Office" }),
+  cookhouse: Object.freeze({ keeper: 'Chef Blaze', name: 'Cookhouse' }),
+  feedseed: Object.freeze({ keeper: 'Farmer Bro', name: 'Feed & Seed' }),
+  store: Object.freeze({ keeper: 'Diego', name: 'General Store' }),
+  landoffice: Object.freeze({ keeper: 'Deed Dave', name: 'Land Office' }),
+});

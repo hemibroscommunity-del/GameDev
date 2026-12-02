@@ -37,6 +37,7 @@ import { fillOrder } from './zoneGate.js';   /* v2.3.4400: the gate's pieces, ne
 import { sw, swHas, pageAddress } from './switches.js';   /* v2.3.5310: the page's one reader (card T); v2.3.5311 its address */
 import { hereCells, hereFor } from './hereCells.js';   /* v2.3.6720: the last few cells' answers (card PRT) */
 import { assetUrl } from './assetUrl.js';   /* v2.3.6744: the objects' manifest at its file's version (card KEEP) */
+import { stallDoors } from './stallTown.js';   /* v2.3.7060: the stall town's doors (card STL) */
 
 const ROW_KEEP = 160;          /* walk-grid rows kept made, a byte a cell (v2.3.3315: 1.8 KB today, 7 KB on the long Wheel; a JS array was ~14 KB and would be ~58) */
 /* v2.3.3298: the Wheel's walls come a block at a time (the worker's 'block':
@@ -394,6 +395,9 @@ function onMessage(m, resolveInit, rejectInit) {
   }
   if (m.type === 'ready') {
     _info = m;
+    /* v2.3.7060: in the stall town (`?stalltown`, game/stallTown.js) each
+       building's door is the stall of the one who keeps it */
+    if (swHas('stalltown') && m.objects && m.objects.mayor) m.objects.doors = stallDoors(m.objects.mayor);
     _grid = lazyGrid(m.walk.cols, m.walk.rows, m.walk.block, wheelSwimOn(), m.rises || null);
     _overview = overviewCanvas(m.overview);
     _overviewLands = landsCanvas(m.overview, m.overviewLands);

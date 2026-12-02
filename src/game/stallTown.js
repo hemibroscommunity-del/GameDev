@@ -1,0 +1,100 @@
+/* ═══ v2.3.7060: THE STALL TOWN, A PREVIEW (`?stalltown`; card STL) ═══
+ *
+ * The owner is thinking of replacing today's BroTown -- 17 buildings, 21
+ * townsfolk spread through them -- with a much smaller town of vendor stalls,
+ * so that players stay together.  Asked "A small stall-style BroTown: build a
+ * preview? ... (a separate address; the live game does not change), with
+ * today's townsfolk standing at simple stalls, and a phone measurement of all
+ * 21 on one screen", the owner, about 14:47 UTC 2026-12-02: "Yes".
+ *
+ * So `?stalltown` opens the SHORT preview Wheel (as `?plaintown` and
+ * `?bigtown` do) with a town of no buildings (public/tools/world/plan.js
+ * stallTownPlan): the square in its middle, and on it a market of stalls in
+ * rows, every townsperson standing still in front of his own, Mayor Bro in
+ * the middle of the square.  This module is the market's rule: where each
+ * stall stands and who stands at it, measured from the square's middle (the
+ * ground worker's `objects.mayor` in the stall town: placing.js mayorSpot).
+ * Pure: its one import is its table (src/data/stallTownRows.js: who stands
+ * at which stall, and each plot's keeper; server/test/stall-town.test.mjs).
+ *
+ * THE SIZES (measured, not worked out: the first run of mp-stalltown found
+ * the reckoning wrong).  An upright phone draws 0.474 CSS px a game px (390
+ * CSS px across shows 822 game px; the reference width's 585 is before the
+ * view was zoomed out, worldViewport.js), and a tap finds a townsperson
+ * within 44 CSS px of a point 26 CSS px above his feet (BroTown.jsx
+ * npcAtCss): two whose tap circles do not overlap stand 88 CSS px apart,
+ * 186 game px.  So four columns STALL_COL apart (the outer ones 285 from the
+ * middle, inside the 411 a side with a figure to spare) and six rows
+ * STALL_ROW apart (950 game px, feet to feet, of the 1,267 the play area
+ * shows above the band).  The two middle rows keep their outer stalls only:
+ * that is the square, the Mayor in it.  A tap answers from NPC_TAP_REACH,
+ * 300 game px: from the square's middle only the Mayor is that near, and
+ * no market of 21 a clean tap apart fits inside it (about nine would): a few
+ * steps take you within reach of each stall.
+ *
+ * WHICH DOOR.  The live town's windows open at a building's door
+ * (game/wheelTownDoors.js), and a keeper's window through his building's door
+ * (BroTown.jsx openKeeper).  With no buildings, each plot's door here is the
+ * front of the stall of the one who keeps it (STALL_DOORS): Sterling's stall
+ * is the Bank's counter, Diego's the General Store's, the Mayor's spot the
+ * Town Hall's.  What the WORKER checks against the live town's places (the
+ * Bank's door, the Hotel's rest, Lil Bro's race, the farm plots' ground) is
+ * not here: docs/plan/census/STL-stalltown.md lists it.
+ */
+import { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME } from '../data/stallTownRows.js';
+export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME };
+
+/* `?stalltown` is read on the page through the one reader (switches.js
+   swHas('stalltown')); the plan's copy of its word is plan.js
+   stallTownAddress, held to wheelSize.js wheelPreviewAddress by
+   test-world-core. */
+
+/* game px between two columns, and between two rows (feet to feet) */
+export const STALL_COL = 190;
+export const STALL_ROW = 190;
+
+/* Mayor Bro, from the square's middle: in the open middle of the square, on
+   the upper of its two rows */
+export const STALL_MAYOR = Object.freeze([0, -STALL_ROW / 2]);
+
+/* The stall's picture (public/sprites/props/market-stall.png, the one there
+   is: 512 x 384) drawn `w` x `h` game px, its foot `back` px behind (north
+   of) the feet of the one who stands at it, so he stands in front of his
+   counter and nothing of it covers him */
+export const STALL_PICTURE = Object.freeze({ src: '/sprites/props/market-stall.png', w: 150, h: 112, back: 14 });
+
+/** Where each townsperson stands, game px, from the square's middle `c`
+ *  ({x, y}): a Map name -> {x, y}, the Mayor included.  Empty without `c`. */
+export function stallSpots(c) {
+  const out = new Map();
+  if (!c || !isFinite(c.x) || !isFinite(c.y)) return out;
+  const rows = STALL_ROWS.length, cols = STALL_ROWS[0].length;
+  STALL_ROWS.forEach((row, j) => {
+    row.forEach((name, i) => {
+      if (!name) return;
+      out.set(name, { x: c.x + (i - (cols - 1) / 2) * STALL_COL, y: c.y + (j - (rows - 1) / 2) * STALL_ROW });
+    });
+  });
+  out.set(STALL_MAYOR_NAME, { x: c.x + STALL_MAYOR[0], y: c.y + STALL_MAYOR[1] });
+  return out;
+}
+
+/** The stalls to draw: [{ name, x, y }] -- the foot of each picture (its
+ *  bottom middle), game px.  The Mayor has none: he stands in the square. */
+export function stallFeet(c) {
+  const out = [];
+  for (const [name, at] of stallSpots(c)) if (name !== STALL_MAYOR_NAME) out.push({ name, x: at.x, y: at.y - STALL_PICTURE.back });
+  return out;
+}
+
+/** The doors of the stall town, in the form the ground worker sends the live
+ *  town's (placing.js doorSpots: [{ id, name, x, y }]): each plot's door the
+ *  feet of the one who keeps it. */
+export function stallDoors(c) {
+  const spots = stallSpots(c), out = [];
+  for (const id of Object.keys(STALL_DOORS)) {
+    const at = spots.get(STALL_DOORS[id].keeper);
+    if (at) out.push({ id, name: STALL_DOORS[id].name, x: at.x, y: at.y });
+  }
+  return out;
+}
