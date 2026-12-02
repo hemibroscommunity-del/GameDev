@@ -116,13 +116,18 @@ export const HUD_BARS = Object.freeze({
   FONT: 0.9,
   /* the HUD's left and its air to the minimap (bigHud.js BIG_HUD LEFT, AIR) */
   LEFT: 8, AIR: 8,
+  /* v2.3.6946 (card OG part 26): the bars' length under `?hudshort` (the default), a share of the run above */
+  SHORT: 0.5,
+  /* the numbers' width, a share of their size: a tabular digit, the slash, the spacing (a bold sans-serif's,
+     estimated, a little wide: "102/102" at 14.4 px drew 52 px wide and is told 54.7; nothing is measured), and the least air either side; past it a bar shows its current value */
+  DIGIT_EM: 0.55, SLASH_EM: 0.36, SPACE_EM: 0.02, NUM_AIR: 2,
 });
 const r2 = (n) => Math.round(n * 100) / 100;
 /** THE GROUP: the face's frame and the bars' plate at scale `k` (frameScale's, or today's), in `avail`
  *  px from the HUD's left to the minimap's air (Infinity: no limit known).  The scale is lowered (to
  *  MIN_K at least) until the bars get RUN_MIN; the run is the rest of the room, RUN_MAX at most.  Every
  *  place is CSS px from the group's top left.  No page read: node tests it (hud-frame.test). */
-export function barsGroup({ k = 1, avail = Infinity } = {}) {
+export function barsGroup({ k = 1, avail = Infinity, short = false } = {}) {
   const B = HUD_BARS;
   let s = k > 0 ? k : 1;
   if (Number.isFinite(avail) && avail > 0) {
@@ -132,10 +137,15 @@ export function barsGroup({ k = 1, avail = Infinity } = {}) {
   const faceW = r2(HUD_FACE.W * s), faceH = r2(HUD_FACE.H * s);
   const room = Number.isFinite(avail) && avail > 0 ? avail - faceW : Infinity;
   const run = Math.max(B.RUN_MIN * s, Math.min(B.RUN_MAX * s, room));
-  const w = Math.floor((faceW + run) * 2) / 2;
+  let w = Math.floor((faceW + run) * 2) / 2;
   const plateX = r2(faceW - B.TUCK * s);
   const x0 = r2(faceW + B.LEAD * s);
-  const len = Math.floor((w - (B.IN_X + B.TAIL) * s - x0) * 2) / 2;
+  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0) * 2) / 2;
+  /* v2.3.6946 (card OG part 26): half as long (`short`, hudShortLive's): the bars are half of the run above,
+     whole half-pixels, and the plate's right end follows them with the same air (TAIL and the floor's
+     inset), so the face, its scale and the bars' height and numbers stay as they were */
+  const len = short ? Math.floor(len0 * B.SHORT * 2) / 2 : len0;
+  if (short) w = Math.round((x0 + len + (B.IN_X + B.TAIL) * s) * 2) / 2;
   const pad = (HUD_FACE.WINDOW.h - 3 * B.BAR_H - 2 * B.GAP) / 2;
   const bars = [0, 1, 2].map((i) => ({ x: x0, y: r2((B.IN_Y + pad + i * (B.BAR_H + B.GAP)) * s), w: len, h: r2(B.BAR_H * s) }));
   return {
@@ -144,6 +154,54 @@ export function barsGroup({ k = 1, avail = Infinity } = {}) {
       floor: { t: r2(B.IN_Y * s), r: r2(B.IN_X * s), b: r2(B.IN_Y * s), rad: r2(HUD_FACE.WINDOW.r * s) } },
     bars, fs: Math.round(B.BAR_H * s * B.FONT * 10) / 10,
   };
+}
+/* ═══ v2.3.6946: THE HUD HALF AS LONG (card OG, part 26) ═══
+   The owner, about 06:39 UTC 2026-12-02, on an upright iPhone: "Shorten HUD resource bar and container
+   areas by 50% lengthwise. Make character portrait not get cut off by container as it currently is and
+   actually appear to lay in layer on top slightly (edges of hair can lay above etc)".  So the bars are half
+   of v2.3.6934's (barsGroup `short`) and the steel plate ends with them; the face keeps its size.  The
+   portrait is drawn OVER the face's frame, whole, its hair free to lie over the rim (HudFrame.jsx; hudArt.css
+   .bt-hudframe__head; the window's navy stays in the window).  `?hudshort=0` (this visit): v2.3.6934's. */
+/** `?hudshort=0` (this visit): the long bars and the face inside its window, v2.3.6934's HUD. */
+export function hudShortLive(search) { return !(typeof search === 'string' ? readerFor(search).sw('hudshort') : sw('hudshort')); }
+/** The words on a bar of width `w` at size `fs`: "current/max" while they fit (estimated, never measured),
+ *  else the current value alone (the colour and the fill still say the rest). */
+export function barNumText(cur, max, w, fs) {
+  const B = HUD_BARS;
+  const full = String(cur) + '/' + String(max);
+  const digits = full.length - 1;
+  const est = (digits * B.DIGIT_EM + B.SLASH_EM + full.length * B.SPACE_EM) * (fs > 0 ? fs : 0);
+  return est <= (Number(w) || 0) - 2 * B.NUM_AIR ? full : String(cur);
+}
+/** THE PORTRAIT ON TOP (v2.3.6946): the head's box over the face's frame, CSS px at the group's scale `k`,
+ *  from the group's top left.  The picture (a square headshot with a see-through ground, portraitDataUrl's
+ *  crop) is drawn WHOLE, never cropped by the window: REACH wider than the window each side, its spare height
+ *  above the window as the old `object-position: 50% 30%` put it, so the face sits where it did, and its top
+ *  rows (the hair, a hat) lie over the frame's top rim instead of under it.  `clip` (a polygon, px in the
+ *  picture) ends it at the window's bottom with the window's own round corners, so the neck and shoulders
+ *  stay in the window and never cover the rim under it; above the corners the sides reach REACH over the
+ *  side rims (the hair's edges).  The window's navy stays in the window (it is not part of the picture). */
+export const HUD_HEAD = Object.freeze({ REACH: 3, RISE: 0.3, ARC: 4 });
+export function headBox(k, win = HUD_FACE.WINDOW) {
+  const s = k > 0 ? k : 1, R = HUD_HEAD.REACH;
+  const side = r2((win.w + 2 * R) * s);
+  const x = r2((win.x - R) * s);
+  const y = r2((win.y - (win.w + 2 * R - win.h) * HUD_HEAD.RISE) * s);
+  const bottom = r2((win.y + win.h) * s - y);          /* the window's bottom, in the picture */
+  const rad = Math.min(win.r * s, (win.w / 2) * s);
+  const L = R * s, Rt = side - R * s, yc = r2(bottom - rad);
+  const pts = [[0, 0], [side, 0], [side, yc], [Rt, yc]];
+  for (let i = 0; i <= HUD_HEAD.ARC; i++) {           /* the bottom right corner, then the bottom left */
+    const t = (Math.PI / 2) * (i / HUD_HEAD.ARC);
+    pts.push([Rt - rad + rad * Math.cos(t), yc + rad * Math.sin(t)]);
+  }
+  for (let i = HUD_HEAD.ARC; i >= 0; i--) {
+    const t = (Math.PI / 2) * (i / HUD_HEAD.ARC);
+    pts.push([L + rad - rad * Math.cos(t), yc + rad * Math.sin(t)]);
+  }
+  pts.push([L, yc], [0, yc]);
+  const clip = 'polygon(' + pts.map(([px, py]) => r2(px) + 'px ' + r2(py) + 'px').join(',') + ')';
+  return { x, y, w: side, h: side, bottom, over: r2(win.y * s - y), clip };
 }
 /** A bar's fill, px, on whole half-pixels (slotFillPx's rule at scale 1). */
 export function barFillPx(bar, frac) { return slotFillPx({ w: bar.w }, frac, 1); }

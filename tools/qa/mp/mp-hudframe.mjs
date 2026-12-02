@@ -11,14 +11,22 @@
  *      character has one) the Free daily spin, which opens the wheel; a 1.2 s
  *      hold on the HUD opens the Test panel;
  *   2. `?topbar=1`: the bar back, v2.3.6923's HUD, no plate under you;
+ *      `?hudshort=0` (v2.3.6946): the long bars, the face in its window;
  *   3. SIDEWAYS (844 x 390, touch) and a COMPUTER (1280 x 800, wide): no bar,
  *      the frame drawn, clear of the minimap.
+ * v2.3.6946 (card OG part 26; the owner: "Shorten HUD resource bar and
+ * container areas by 50% lengthwise. Make character portrait not get cut off
+ * by container"): upright, sideways and on a computer the bars are half of
+ * v2.3.6934's at the same scale and room (topBar.js barsGroup, read here in
+ * node), their numbers inside the HUD; the portrait is not in the window (no
+ * clip there), its top above the window's inner top, its bottom on it.
  * Pictures (deviceScaleFactor 1): tools/qa/out/hudframe-*.png.
  */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as H from './harness.mjs';
+import * as TB from '../../../src/game/topBar.js';   /* v2.3.6946: main's long bars, for the half */
 export const lane = 'full';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const OUT = path.join(ROOT, 'tools', 'qa', 'out');
@@ -44,6 +52,8 @@ const look = (P) => P.page.evaluate(() => {
   return {
     bar: r(q('.bt-zone-header')), edge: !!q('[data-top-edge]'), notopbar: document.documentElement.getAttribute('data-notopbar'),
     frame: r(q('[data-hudframe]')), face: r(q('[data-hudframe-face]')), below: !!q('.bt-hudart--below'),
+    head: r(q('[data-hudframe-head]')), headInWindow: !!q('[data-hudframe-face] img'),
+    nums: Array.from(document.querySelectorAll('[data-hudframe-num]')).map((el) => { const rg = document.createRange(); rg.selectNodeContents(el); const t = rg.getBoundingClientRect(); const b = el.getBoundingClientRect(); return { x: Math.round(t.left), r: Math.round(t.right), bx: Math.round(b.left), br: Math.round(b.right), fs: parseFloat(getComputedStyle(el).fontSize) }; }),
     fills: Array.from(document.querySelectorAll('[data-hudframe-vital]')).map((el) => el.getAttribute('data-hudframe-vital')),
     probe: window.__btHudFrame ? window.__btHudFrame() : null,
     want: rpg ? { hp: rpg.maxHp ? rpg.hp / rpg.maxHp : null, mana: rpg.maxMana ? rpg.mana / rpg.maxMana : null, stamina: rpg.maxStamina ? rpg.stamina / rpg.maxStamina : null } : null,
@@ -61,7 +71,15 @@ async function framedChecks(P, rec, who) {
   const L = await look(P);
   rec.ok(`${who}: no top bar (the stand-in's top edge instead)`, !L.bar && L.edge && L.notopbar === '1', { bar: L.bar, edge: L.edge });
   rec.ok(`${who}: the owner's frame at the top left, in view, clear of the minimap`, !!L.frame && L.frame.x < L.vw / 3 && inView(L.frame, L) && apart(L.frame, L.mini), { frame: L.frame, mini: L.mini });
-  rec.ok(`${who}: its three slots filled HP, MP, EN, each with its numbers (${L.words.join(' ')})`, L.fills.join(',') === 'hp,mana,stamina' && L.words.length === 3 && L.words.every((w) => /^\d+\/\d+$/.test(w)), { fills: L.fills, words: L.words });
+  rec.ok(`${who}: its three slots filled HP, MP, EN, each with its numbers (${L.words.join(' ')})`, L.fills.join(',') === 'hp,mana,stamina' && L.words.length === 3 && L.words.every((w) => /^\d+(\/\d+)?$/.test(w)), { fills: L.fills, words: L.words });
+  /* v2.3.6946: half as long as main's at the same scale and room; the face whole, over the frame */
+  const pr = L.probe;
+  const long = pr && pr.bars ? TB.barsGroup({ k: pr.kIn, avail: pr.avail == null ? Infinity : pr.avail }) : null;
+  rec.ok(`${who}: the bars half as long as main's (${long && long.bars[0].w} -> ${pr && pr.bars && pr.bars[0].w} px), the HUD narrower`,
+    !!long && pr.short === true && Math.abs(pr.bars[0].w - long.bars[0].w / 2) <= 0.5 && pr.w < long.w, { probe: pr && { bars: pr.bars, w: pr.w, kIn: pr.kIn, avail: pr.avail }, long: long && { w: long.w, bar: long.bars[0].w } });
+  rec.ok(`${who}: each number inside its bar, 11 px or more (${L.nums.map((n) => n.x + '-' + n.r + ' in ' + n.bx + '-' + n.br + ' at ' + n.fs).join('; ')})`, L.nums.length === 3 && L.nums.every((n) => n.x >= n.bx - 1 && n.r <= n.br + 1 && n.fs >= 11), L.nums);
+  rec.ok(`${who}: the portrait out of the window (not clipped by it), its top above the window's (${L.head && L.head.y} < ${L.face && L.face.y}), its bottom on the window's`,
+    !L.headInWindow && !!L.head && !!L.face && L.head.y < L.face.y && L.head.y >= L.frame.y - 1 && L.head.x < L.face.x && L.head.r > L.face.r && L.head.r < (pr && pr.bars ? L.frame.x + pr.bars[0].x : Infinity), { head: L.head, face: L.face, frame: L.frame });
   return L;
 }
 
@@ -122,6 +140,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const tp = await plate(P);
         rec.ok('?topbar=1: the bar, v2.3.6923\'s HUD, no plate under you', !!T.bar && T.below && !T.frame && !(tp && tp.pill), { bar: T.bar, below: T.below, frame: T.frame, plate: tp });
         await shot(P, 'topbar1');
+      }
+      /* ── 2b. v2.3.6946: ?hudshort=0, v2.3.6934's long bars and the face in its window ── */
+      const u2 = new URL(P.page.url()); u2.searchParams.delete('topbar'); u2.searchParams.set('hudshort', '0');
+      await P.page.goto(u2.toString(), { waitUntil: 'domcontentloaded' });
+      if (await inWorld(P, rec, '?hudshort=0')) {
+        await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
+        const O = await look(P);
+        const pr = O.probe;
+        const long = pr && pr.bars ? TB.barsGroup({ k: pr.kIn, avail: pr.avail == null ? Infinity : pr.avail }) : null;
+        rec.ok(`?hudshort=0: the long bars (${pr && pr.bars && pr.bars[0].w} px) and the face in its window`,
+          !!long && pr.short === false && Math.abs(pr.bars[0].w - long.bars[0].w) <= 0.5 && O.headInWindow && !O.head, { probe: pr && { bars: pr.bars, short: pr.short }, head: O.head });
+        await shot(P, 'hudshort0');
       }
     }
   } finally { await P.ctx?.close?.().catch(() => {}); }
