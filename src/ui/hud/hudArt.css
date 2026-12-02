@@ -100,3 +100,6 @@
   box-shadow:0 0 0 1px rgba(214,226,236,.85),inset 0 1px 2px rgba(0,0,0,.7)}
 .bt-hudframe__bar .bt-hudframe__fill{box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.18)}
 .bt-hudframe__num--out{letter-spacing:.02em}
+/* v2.3.6946 (card OG part 26; HudFrame.jsx, game/topBar.js headBox): the portrait over the frame, whole, its
+   hair over the rim; its clip-path (inline) ends it at the window's bottom with the window's corners */
+.bt-hudframe .bt-hudframe__head{position:absolute;display:block;max-width:none;object-fit:fill}

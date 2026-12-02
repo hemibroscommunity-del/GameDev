@@ -173,6 +173,7 @@ const FORMS = {
   'hudart': '0',
   'hudbars': '0',
   'hudbelow': '0',
+  'hudshort': '0',
   'iconretry': '0',
   'jumpbtn': '0',
   'jumpicon': '*',

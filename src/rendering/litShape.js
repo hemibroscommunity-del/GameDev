@@ -79,7 +79,7 @@ export function litChoice(renderer, v = swValue('lit')) {
   return { on: true, by: 'default' };
 }
 let _on = false;          /* the lit programs are the ones built */
-const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, shapeRows: 0, shapeBytes: 0 };
+const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, strips: 0, shapeRows: 0, shapeBytes: 0 };
 /** Decided once a renderer is made (paletteTex.js setPaletteRenderer), before
  *  any program is built. */
 export function setLitRenderer(name) {
@@ -110,7 +110,7 @@ export function litShapeUrl(url) {
 /** A picture made with its shape under it (the probe's count). */
 export function noteShape(kind, stride, rows) {
   if (!rows) return;
-  if (kind === 'page') _stats.pages++; else _stats.pictures++;
+  if (kind === 'page') _stats.pages++; else if (kind === 'strip') _stats.strips++; else _stats.pictures++;   /* v2.3.6961: + a monster's strips */
   _stats.shapeRows += rows;
   _stats.shapeBytes += stride * rows;
 }
@@ -169,6 +169,15 @@ export function setLitFrame(sunK, moonK, cssW, cssH, lamps) {
   for (let i = 0; i < n * 4; i++) key += (Math.round(_lamps[i] * 512)) + ',';
   if (key !== _last.lamps) { _last.lamps = key; dirty = true; }
   if (dirty && typeof litUniforms.update === 'function') litUniforms.update();
+}
+
+/** v2.3.6961: QA only (zoneTextures.js __btLitStripAB): the sun at weight
+ *  `sunK` alone, no moon and no lamp, at once; the next frame's setLitFrame
+ *  puts the hour's light back. */
+export function litQaSun(sunK) {
+  _U.uLitSun[3] = sunK; _U.uLitMoon[3] = 0; _lamps.fill(0);
+  _last.sun = -1; _last.moon = -1; _last.lamps = '?';
+  if (typeof litUniforms.update === 'function') litUniforms.update();
 }
 
 /* ═══ THE PROGRAM'S LINES ═══

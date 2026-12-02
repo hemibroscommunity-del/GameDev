@@ -44,15 +44,17 @@
  * changes is the steady state: "the zone you are standing in" instead of
  * "everywhere you have been".
  */
-import { Assets, Cache, Rectangle, Texture } from 'pixi.js';
+import { Assets, Cache, Rectangle, Texture, Sprite } from 'pixi.js';
+import { paletteRendererOf } from './paletteTex.js';   /* v2.3.6961: QA only, __btLitStripAB (card LIT) */
 import { packTrimmed, packTrimmedSliced, setGearPackPlay } from './gearSheets.js';   /* v2.3.2870: monster strips load cropped; v2.3.4400: a few ms at a time in play */
 import { holdOnceDrawn, forgetHeld, numbersOfSliced, numbersOf } from './heldNumbers.js';   /* v2.3.3699: held once drawn, as colour numbers */
-import { stripAsNumbers, releaseBundleNumbers, picNumbersOn, stripRowsAsk, stripPlanAnswered, stripPlanDone } from './picsNumbers.js';   /* v2.3.3715: ?picnumbers, colour numbers on the chip; v2.3.5044: + the rows sent with a read */
+import { stripAsNumbers, releaseBundleNumbers, picNumbersOn, stripRowsAsk, stripPlanAnswered, stripPlanDone, stripShapeNext } from './picsNumbers.js';   /* v2.3.3715: ?picnumbers, colour numbers on the chip; v2.3.5044: + the rows sent with a read */
 import { wantFramePack } from './framePack.js';   /* v2.3.5257: a strip's numbers kept deflated a frame at a time once the chip has it (?framepack=0) */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400: a strip packed on the page says its name and its time */
 import { laneKnob } from '../game/drawLanes.js';   /* v2.3.5230: the slice is the lane's `queue` knob (card O PR 10) */
 import { sw, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?stripslice`, `?stripgentle` through the page's one reader */
-import { readStrip, stripReadOn } from './stripRead.js';   /* v2.3.4470: a strip read from its 256-colour file's own numbers, off the page's thread */
+import { readStrip, stripReadOn, setStripShapeOf } from './stripRead.js';   /* v2.3.4470: a strip read from its 256-colour file's own numbers, off the page's thread */
+import { noteShape, litShapeUrl, litQaSun } from './litShape.js';   /* v2.3.6961: a monster strip's shape, and the probe's count (card LIT, PR 2) */
 import { retintPalette } from './retintPalette.js';   /* v2.3.4470: a strip in another colour is its palette in another colour */
 
 /* bundle name -> the set of URLs loaded under it.  A Set, so a re-entered zone
@@ -156,8 +158,8 @@ export function loadTrackedStripRetinted(bundle, url, fw, fh, rgb) {
     if ((_gen.get(bundle) || 0) !== gen) return [];
     if (!m) return null;
     const m2 = m.palTint
-      ? { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, pal: m.palTint, onRow: plan || undefined, feet: m.feet }
-      : { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, pal: retintPalette(m.pal, m.idx, rgb), feet: m.feet };   /* v2.3.6209: + feet */
+      ? { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: m.palTint, onRow: plan || undefined, feet: m.feet }
+      : { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: retintPalette(m.pal, m.idx, rgb), feet: m.feet };   /* v2.3.6209: + feet; v2.3.6961: + its shape (a recoloured monster keeps its shape: card LIT) */
     if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true); });
     return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true);
   }).catch(() => null);
@@ -170,6 +172,7 @@ export function loadTrackedStripRetinted(bundle, url, fw, fh, rgb) {
 function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
   if ((_gen.get(bundle) || 0) !== gen) return [];
   const _madeT0 = performance.now();
+  stripShapeNext(url, m);   /* v2.3.6961: the shape's rows the worker laid, for the call below (card LIT) */
   const numSrc = stripAsNumbers(bundle, null, url, { w: m.w, h: m.h, idx: m.idx, pal: m.pal, onRow: m.onRow });   /* v2.3.5044: + onRow */
   if (!numSrc) return noImage ? null : _stripByImage(bundle, url, fw, fh, gen);
   let set = _crops.get(bundle);
@@ -195,6 +198,7 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
     frames.push(t);
   }
   wantFramePack(numSrc, frames.map((t) => t.frame));   /* v2.3.5257: framePack.js */
+  if (numSrc._btPal && numSrc._btPal.lit) noteShape('strip', numSrc._btPal.stride, numSrc._btPal.shapeRows);   /* v2.3.6961: the probe's count (card LIT) */
   _readStats.strips++;
   const ms = performance.now() - _madeT0;
   if (ms > _readStats.longest) _readStats.longest = ms;
@@ -202,6 +206,74 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
   return frames;
 }
 const _readStats = { strips: 0, longest: 0 };
+/* ═══ v2.3.6961: A MONSTER'S STRIP COMES WITH ITS SHAPE (card LIT, PR 2) ═══
+   The owner, 2026-12-02: "Yes I like the lit 2d art demo. Can you build it
+   all?".  Every monster strip has a shape baked offline
+   (tools/art/shape-bake.mjs: each frame's height from its own silhouette, a
+   dome, and the art's own light and dark as grain), read on the reader's
+   worker beside the strip, packed with its frames and laid under its rows
+   (png8Worker.js, litLayout.js packShape): the page only makes the texture,
+   as before, a sixteenth taller.  No texture slot, no batch broken; freed
+   with the strip (it IS the strip's texture).  A shape that does not come
+   (missing, late past the worker's 5 s, the wrong size) is no shape: the
+   monster is drawn flat, never held back.  Its address at the strip's own
+   version; null while lit is off (`?lit=0`, a software renderer): nothing
+   fetched. */
+/* QA (mp-litlook): ONE lit monster strip's largest frame drawn twice in the
+   same instant, by the sun and with no light, off screen, and how the two
+   differ: pixels changed, and the lit picture's brightness against the flat
+   one on the frame's left half and its right (the sun is at the upper left:
+   the left lighter, the right darker -- never the other way, inside out).
+   Nothing is kept; the next frame puts the hour's light back. */
+if (typeof window !== 'undefined') {
+  window.__btLitStripAB = (opts) => {
+    const R = paletteRendererOf();
+    let src = null;
+    for (const set of _crops.values()) for (const s of set) if (!src && s && !s.destroyed && s._btPal && s._btPal.lit && s.__btCells) src = s;
+    if (!R || !src) return { ok: false, renderer: !!R, lit: !!src };
+    let c = null;
+    for (const k of src.__btCells) if (!c || k.w * k.h > c.w * c.h) c = k;
+    const spr = new Sprite(new Texture({ source: src, frame: new Rectangle(c.x, c.y, c.w, c.h) }));
+    const read = (k) => { litQaSun(k); return R.extract.pixels({ target: spr, resolution: 1 }); };
+    let a = null, b = null;
+    try { a = read(1); b = read(0); } finally { litQaSun(1); spr.destroy(); }
+    const W = a.width, H = a.height, pa = a.pixels, pb = b.pixels;
+    let n = 0, changed = 0;
+    const sum = { la: 0, lb: 0, ra: 0, rb: 0 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (pb[i + 3] < 128) continue;
+      n++;
+      const va = pa[i] + pa[i + 1] + pa[i + 2], vb = pb[i] + pb[i + 1] + pb[i + 2];
+      if (va !== vb) changed++;
+      if (x < W / 2) { sum.la += va; sum.lb += vb; } else { sum.ra += va; sum.rb += vb; }
+    }
+    const out = { ok: true, label: src.label, w: W, h: H, solid: n, changed,
+      left: +(sum.la / Math.max(1, sum.lb)).toFixed(3), right: +(sum.ra / Math.max(1, sum.rb)).toFixed(3) };
+    /* `{ picture: true }`: the two side by side, lit on the left, on grey, as a PNG's data URL */
+    if (opts && opts.picture && typeof document !== 'undefined') {
+      const cv = document.createElement('canvas');
+      cv.width = W * 2; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#777'; g.fillRect(0, 0, W * 2, H);
+      const im = (p) => { const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p), W, H), 0, 0); return t; };
+      const ta = im(pa), tb = im(pb);
+      g.drawImage(ta, 0, 0); g.drawImage(tb, W, 0);
+      out.picture = cv.toDataURL('image/png');
+      ta.width = tb.width = cv.width = 0;
+    }
+    return out;
+  };
+}
+function stripShapeUrl(url) {
+  let f = null;
+  try { f = litShapeUrl(url); } catch (e) { f = null; }
+  if (!f) return null;
+  const q = String(url).indexOf('?');
+  return f.indexOf('?') < 0 && q >= 0 ? f + String(url).slice(q) : f;
+}
+/* the reader asks this for every strip it reads (stripRead.js imports no Pixi: node tests it) */
+setStripShapeOf(stripShapeUrl);
 /* QA (mp-stripgentle, strip-door's phone half): ONE strip both ways, in this browser -- cropped and packed on a
    canvas and read back (the page's way), and read from its file's own numbers on the worker -- and how they differ:
    the size, the cells, and pixel by pixel (see-through or not; a solid pixel's colour; a partly see-through

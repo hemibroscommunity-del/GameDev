@@ -75,6 +75,45 @@ function sources() {
       list.push({ name: f.replace(/\.png$/, ''), png: path.join(ROOT, 'public/sprites', dir, f), frames: null, building: false });
     }
   }
+  /* v2.3.6961 (card LIT, PR 2): every monster strip the game ships, its
+     frames each its own shape (monsterSources, below) */
+  return list.concat(monsterSources());
+}
+
+/* ═══ v2.3.6961: THE MONSTERS (card LIT, PR 2) ═══
+   Every 256-colour strip under public/sprites/monsters whose frames are its
+   height square (every strip the strip door loads: 256 px, the slime's and
+   the snowman's 128): a shape the same size as the FILE, a quarter each way,
+   each frame's height from that frame's own silhouette -- never one dome
+   across the strip.  The game crops and packs the strip's frames on the
+   reader's worker (stripPack.js); every crop's edge is a multiple of 8
+   (trimRules.js ALIGN), so the shape's 4 x 4 blocks are packed with them,
+   block for block, there (png8Worker.js packShape).  Written to
+   public/world/shapes/monsters/<the strip's path under monsters/>.  Not
+   shaped: the 1254 px goblin sheets (no strip of the game's), the snowball
+   and its burst (full colour).  The remnants and the fireball are shaped
+   but never asked for: they load whole through Assets, not the strip door,
+   and are drawn flat. */
+const MONSTERS = path.join(ROOT, 'public/sprites/monsters');
+function pngHead(file) {
+  const b = fs.readFileSync(file);
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colourType: b[25] };
+}
+function monsterSources() {
+  const list = [];
+  const walk = (d) => fs.readdirSync(d).sort().flatMap((f) => {
+    const p = path.join(d, f);
+    return fs.statSync(p).isDirectory() ? walk(p) : [p];
+  });
+  for (const file of walk(MONSTERS)) {
+    if (!/\.png$/.test(file)) continue;
+    const { w, h, colourType } = pngHead(file);
+    if (colourType !== 3 || (h !== 128 && h !== 256) || w % h !== 0) continue;
+    const rel = path.relative(MONSTERS, file).split(path.sep).join('/').replace(/\.png$/, '');
+    const frames = [];
+    for (let i = 0; i < w / h; i++) frames.push({ x: i * h, y: 0, w: h, h });
+    list.push({ name: 'monsters/' + rel, png: file, frames, building: false, monster: true });
+  }
   return list;
 }
 
@@ -149,10 +188,25 @@ export const SHAPE = Object.freeze({
   R_BUILDING: 12,
   GRAIN: 5,            /* art px of height for a pixel a whole step brighter than its neighbourhood */
   GRAIN_R: 6,
+  /* v2.3.6961: a monster's dome.  Its radius is the strip's own: the median
+     over its frames of the widest a frame's body gets (the largest distance
+     from its edge), so the middle of the body is the top of the dome (the
+     demo's builder: "the rotcap's cap reads as a dome") and every frame of
+     one strip rises the same way (a walk's dome does not breathe frame to
+     frame); M_MIN..M_MAX art px. */
+  M_MIN: 6, M_MAX: 48,
+  /* v2.3.6961: tuned on a CPU copy of the program over the goblin, the
+     snowman, the rotcap and the frog: the objects' rise (0.75) and grain (5)
+     put two dark bands over half of a monster's body (the snowman's lower
+     ball a staircase of 4 px steps) and blotched its fire with olive; a
+     flatter dome keeps the shaded band to the lower right rim, a little grain
+     keeps the hide's texture, and the brightest parts (lum M_GLOW and over:
+     fire, glowing eyes, snow) take none */
+  M_RISE: 0.5, M_GRAIN: 2, M_GLOW: 0.62,
 });
 
 /* one frame's height (art px) into the page-sized field */
-function frameHeight(dec, fr, building, field, pw) {
+function frameHeight(dec, fr, building, field, pw, Rgiven, mon) {
   const { idx, stride, alpha, rgb } = dec;
   const { x: fx, y: fy, w, h } = fr;
   const mask = new Uint8Array(w * h);
@@ -166,27 +220,52 @@ function frameHeight(dec, fr, building, field, pw) {
     }
   }
   const dist = distanceOf(mask, w, h);
-  const R = building ? SHAPE.R_BUILDING : Math.max(SHAPE.R_MIN, Math.min(SHAPE.R_MAX, SHAPE.R_FRAC * Math.min(w, h)));
+  const R = Rgiven > 0 ? Rgiven : building ? SHAPE.R_BUILDING : Math.max(SHAPE.R_MIN, Math.min(SHAPE.R_MAX, SHAPE.R_FRAC * Math.min(w, h)));
   /* the neighbourhood's brightness, over solid pixels only */
   const blurL = boxBlur(lum, w, h, SHAPE.GRAIN_R), blurM = boxBlur(Float32Array.from(mask), w, h, SHAPE.GRAIN_R);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     if (!mask[i]) continue;
     const t = Math.min(1, dist[i] / R);
-    let hh = SHAPE.RISE * R * Math.sqrt(1 - (1 - t) * (1 - t));
+    let hh = (mon ? mon.rise : SHAPE.RISE) * R * Math.sqrt(1 - (1 - t) * (1 - t));
     const mean = blurM[i] > 0 ? blurL[i] / blurM[i] : lum[i];
-    hh += SHAPE.GRAIN * (lum[i] - mean) * Math.min(1, dist[i] / 3);   /* no grain on the very edge */
+    const grain = mon ? (lum[i] >= mon.glowL ? 0 : mon.grain) : SHAPE.GRAIN;
+    hh += grain * (lum[i] - mean) * Math.min(1, dist[i] / 3);   /* no grain on the very edge */
     field[(fy + y) * pw + fx + x] = Math.max(0, hh);
   }
 }
 
+/* v2.3.6961: the widest a frame's body gets (art px from its edge), 0 for an empty frame */
+function frameDepth(dec, fr) {
+  const { idx, stride, alpha } = dec;
+  const { x: fx, y: fy, w, h } = fr;
+  const mask = new Uint8Array(w * h);
+  let any = false;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (alpha[idx[(fy + y) * stride + fx + x]] >= 128) { mask[y * w + x] = 1; any = true; }
+  }
+  if (!any) return 0;
+  const dist = distanceOf(mask, w, h);
+  let m = 0;
+  for (let i = 0; i < dist.length; i++) if (dist[i] > m) m = dist[i];
+  return m;
+}
+
 /** A palette PNG's bytes -> its shape: { qw, qh, bytes } (qw x qh, a byte a cell) */
-export async function shapeOf(pngBytes, frames, building) {
+export async function shapeOf(pngBytes, frames, building, monster, monOpt) {
   const dec = await decodePng8(pngBytes, async (z) => new Uint8Array(inflateSync(z)), 4);
   if (!dec) throw new Error('not a palette PNG');
   const pw = dec.stride, ph = dec.h;
   const field = new Float32Array(pw * ph);
-  for (const fr of (frames || [{ x: 0, y: 0, w: dec.w, h: dec.h }])) frameHeight(dec, fr, building, field, pw);
+  const list = frames || [{ x: 0, y: 0, w: dec.w, h: dec.h }];
+  /* v2.3.6961: a monster strip's one radius (SHAPE.M_MIN..M_MAX) */
+  let R = 0;
+  if (monster) {
+    const d = list.map((fr) => frameDepth(dec, fr)).filter((v) => v > 0).sort((a, b) => a - b);
+    R = d.length ? Math.max(SHAPE.M_MIN, Math.min(SHAPE.M_MAX, d[d.length >> 1])) : SHAPE.M_MIN;
+  }
+  const mon = monster ? Object.assign({ rise: SHAPE.M_RISE, grain: SHAPE.M_GRAIN, glowL: SHAPE.M_GLOW }, monOpt || {}) : null;
+  for (const fr of list) frameHeight(dec, fr, building, field, pw, R, mon);
   const C = SHAPE.CELL;
   const qw = pw / C, qh = Math.ceil(ph / C);
   const out = new Uint8Array(qw * qh);
@@ -211,7 +290,7 @@ async function main() {
   if (!CHECK) fs.mkdirSync(OUT, { recursive: true });
   let bytes = 0, cells = 0, bad = 0;
   for (const s of sources()) {
-    const sh = await shapeOf(fs.readFileSync(s.png), s.frames, s.building);
+    const sh = await shapeOf(fs.readFileSync(s.png), s.frames, s.building, s.monster);
     /* a palette of 256 greys: its numbers ARE the heights */
     const png = await encodeIndexedPng(sh.bytes, GREYS, sh.qw, sh.qh);
     if (!png) throw new Error('no CompressionStream: Node 18 or later');
@@ -223,7 +302,7 @@ async function main() {
     if (CHECK) {
       const was = fs.existsSync(file) ? fs.readFileSync(file) : null;
       if (!was || Buffer.compare(was, Buffer.from(png)) !== 0) { console.log('differs:', s.name); bad++; }
-    } else fs.writeFileSync(file, png);
+    } else { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, png); }
     bytes += png.length; cells += sh.bytes.length;
   }
   console.log(`${CHECK ? 'checked' : 'wrote'} ${sources().length} shapes: ${(cells / 1048576).toFixed(2)} MB of heights (a byte a cell), ${(bytes / 1024).toFixed(0)} KB of files`);

@@ -33,23 +33,79 @@ export function shapeRowsFor(h) {
 /** The picture's numbers (`idx`, stride x h) with its shape laid under them,
  *  or null when the shape does not fit this picture (made for another size). */
 export function withShape(idx, stride, h, shape, qw, qh) {
-  if (!idx || !shape || stride % 4 !== 0) return null;
-  if (qw !== stride / 4 || qh !== Math.ceil(h / 4) || shape.length < qw * qh) return null;
+  if (!idx) return null;
+  const tail = shapeTail(stride, h, shape, qw, qh);
+  if (!tail) return null;
   const E = shapeRowsFor(h);
   const out = new Uint8Array(stride * (h + E));
   out.set(idx.subarray(0, stride * h), 0);
-  for (let qy = 0; qy < qh; qy++) {
-    const row = h + (qy >> 2), col = (qy & 3) * qw;
-    out.set(shape.subarray(qy * qw, qy * qw + qw), row * stride + col);
-  }
+  out.set(tail, stride * h);
   return { idx: out, shapeRows: E };
+}
+
+/** v2.3.6961: the shape's rows ALONE, as they lie under a picture of `h` rows
+ *  and `stride` bytes a row (stride x shapeRowsFor(h) bytes), or null when the
+ *  shape does not fit.  A monster's strip is numbered for its colours' row
+ *  on the worker or the page (picsNumbers.js), whichever, and these rows are
+ *  set under it there with no arithmetic. */
+export function shapeTail(stride, h, shape, qw, qh) {
+  if (!shape || stride % 4 !== 0) return null;
+  if (qw !== stride / 4 || qh !== Math.ceil(h / 4) || shape.length < qw * qh) return null;
+  const tail = new Uint8Array(stride * shapeRowsFor(h));
+  for (let qy = 0; qy < qh; qy++) {
+    const row = qy >> 2, col = (qy & 3) * qw;
+    tail.set(shape.subarray(qy * qw, qy * qw + qw), row * stride + col);
+  }
+  return tail;
+}
+
+/* ═══ v2.3.6961: A MONSTER STRIP'S SHAPE, PACKED WITH ITS FRAMES (card LIT, PR 2) ═══
+   A monster's strip is cropped and packed on the reader's worker
+   (stripPack.js: each frame cut to its art, the crops laid out anew); its
+   shape (tools/art/shape-bake.mjs) is baked over the FILE, a block a 4 x 4,
+   each frame from its own silhouette.  Every crop's corner and size is a
+   multiple of 8 (trimRules.js TRIM_ALIGN) and every frame's left edge a
+   multiple of 4 (the strips' frames are 128 or 256 wide), so the crops'
+   blocks are moved with them whole: block for block, no resampling, no
+   block that mixes two frames.  `fileQw` x `fileQh` the file's shape;
+   `cells` stripPack.js's (null: the strip kept whole, n x fw wide); `w` x
+   `h` the packed picture.  -> { shape, qw, qh } for shapeTail with stride
+   (w + 3) & ~3, or null when it does not line up (drawn flat). */
+export function packShape(fileShape, fileQw, fileQh, cells, fw, n, w, h) {
+  if (!fileShape || fw % 4 !== 0 || fileShape.length < fileQw * fileQh) return null;
+  const st = (w + 3) & ~3, qw = st / 4, qh = Math.ceil(h / 4);
+  const out = new Uint8Array(qw * qh);
+  const move = (sx, sy, bw, bh, dx, dy) => {
+    for (let y = 0; y < bh; y++) {
+      if (sy + y >= fileQh || dy + y >= qh) break;
+      const s = (sy + y) * fileQw + sx, d = (dy + y) * qw + dx;
+      out.set(fileShape.subarray(s, s + Math.min(bw, fileQw - sx, qw - dx)), d);
+    }
+  };
+  if (!cells) {
+    if (n * fw > fileQw * 4) return null;
+    move(0, 0, Math.min(qw, fileQw), qh, 0, 0);
+    return { shape: out, qw, qh };
+  }
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i];
+    if (c.blank) continue;
+    if ((c.tx | c.ty | c.ax | c.ay | c.w | c.h) & 3) return null;
+    const sx = (i * fw + c.tx) >> 2;
+    if (sx >= fileQw) return null;
+    move(sx, c.ty >> 2, c.w >> 2, c.h >> 2, c.ax >> 2, c.ay >> 2);
+  }
+  return { shape: out, qw, qh };
 }
 
 /** Where a picture's shape file is: `/world/shapes/<its file's name>.png`,
  *  for the Wheel's object pages and the woods' trees and the metals' rocks;
- *  null for anything else (no shape: drawn flat). */
+ *  v2.3.6961: `/world/shapes/monsters/<its path under monsters/>.png` for a
+ *  monster's strip; null for anything else (no shape: drawn flat). */
 export function shapeFileFor(url) {
   const s = String(url || '');
+  const mm = /\/sprites\/monsters\/((?:[a-z0-9-]+\/)?[a-z0-9-]+)\.png(\?|$)/.exec(s);
+  if (mm) return '/world/shapes/monsters/' + mm[1] + '.png';
   const m = /\/(world\/objects|sprites\/trees|sprites\/ore)\/((?:[a-z]+-[0-9]+)|(?:wood-[a-z]+)|(?:ore-[a-z]+))\.png(\?|$)/.exec(s);
   if (!m) return null;
   if (m[1] === 'sprites/trees' && !/^wood-/.test(m[2])) return null;
