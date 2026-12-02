@@ -113,6 +113,9 @@ export function shapeFileFor(url) {
   if (/\/sprites\/fx\/smith-anvil(?:\.p256\.png|\.webp)(\?|$)/.test(s)) return '/world/shapes/fx/smith-anvil.png';
   /* v2.3.6970 (card LIT, PR 11): the snowman's snowball, its twin read through the strip door (snowmanSprites.js) */
   if (/\/sprites\/monsters\/snowman\/snowball\.p256\.png(\?|$)/.test(s)) return '/world/shapes/monsters/snowman/snowball.png';
+  /* v2.3.6973 (card LIT, PR 14): the bow's pine arrow and the box trap, their twins read whole (p256.js `lit-pieces`) */
+  if (/\/sprites\/projectiles\/arrow-pine(?:\.p256)?\.png(\?|$)/.test(s)) return '/world/shapes/fx/arrow-pine.png';
+  if (/\/icons\/items\/trap-box(?:\.p256\.png|\.webp)(\?|$)/.test(s)) return '/world/shapes/fx/trap-box.png';
   const mm = /\/sprites\/monsters\/((?:[a-z0-9-]+\/)?[a-z0-9-]+)\.png(\?|$)/.exec(s);
   if (mm) return '/world/shapes/monsters/' + mm[1] + '.png';
   const m = /\/(world\/objects|sprites\/trees|sprites\/ore)\/((?:[a-z]+-[0-9]+)|(?:wood-[a-z]+)|(?:ore-[a-z]+))\.png(\?|$)/.exec(s);

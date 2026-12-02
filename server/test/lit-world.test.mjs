@@ -15,6 +15,12 @@
  *      ember piece in view, only with the world lit, `?litfx=0` none, capped;
  *   §4 the campfire's logs: lit as cylinders by the world's sun (the
  *      portraits' bands), flat with no shade handed in, only the bark.
+ *   v2.3.6973 (card LIT, PR 14), the world's last pieces:
+ *   §5 the blue slime's orb and splat keep their shape through the retint;
+ *   §6 the pine arrow and the box trap: 256-colour twins with their shapes,
+ *      read only while the world is lit; the white-hot frames from the
+ *      arrow's numbers; the arrow framed by its picture;
+ *   §7 the trap's numbers kept in the page for its break (never packed).
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-11.md):
  *   D1 the splat's bundle let go with the slime's strips: §2c;
@@ -26,6 +32,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { register } from 'node:module';
+import { findIn } from '../../tools/guards/lib/filesOf.mjs';   /* v2.3.6973: the big renderers read by system */
 
 /* Server CI installs only server/'s packages: pixi.js (litShape.js, under litPortrait.js's sun) is stood in for, as
    lit-portrait.test does */
@@ -98,6 +105,53 @@ const art = read('src/rendering/campfireArt.js');
 check('§4d only the bark, never the end grain or the cracks', /if \(shade && p\.kind === 'bark'\) col = scaleCol\(col, logShadeOf\(shade, p\.li, p\.d\)\)/.test(art));
 const cf = read('src/rendering/campfireFx.js');
 check('§4e handed in only while the world is lit, `?litfx=0` none', /ART\.mintCampfireAtlas\(undefined, litOn\(\) && !sw\('litfx'\) \? bandOf : null\)/.test(cf));
+
+/* ═══ v2.3.6973 (card LIT, PR 14): the world's last pieces ═══
+   The dodges (each planted once and seen red, docs/plan/census/LIT-14.md):
+     D5 a lit piece's twin read with the world flat (`?lit=0` no longer today's picture): §6c;
+     D6 the white-hot frames read from the arrow's source as a picture (a Uint8Array drawn: no heat at all): §6d;
+     D7 the arrow framed by its source's size (its shape's two rows drawn under it, speckled): §6e;
+     D8 the trap's numbers packed like the other twins (its break, in play, cut from nothing: planks): §7c. */
+console.log('§5 the blue slime\'s orb and splat (a colour variant\'s singles)');
+const rc = read('src/rendering/monsterRecolor.js');
+check('§5a the variant\'s sheets include the orb and the splat, through the retint door', /remnants:\s+'\/sprites\/monsters\/slime-remnants-v1\.png'/.test(rc) && /projectile: '\/sprites\/monsters\/slime-projectile-v1\.png'/.test(rc) && /loadTrackedStripRetinted\(entry\.bundle, urls\[state\]/.test(rc));
+const zt = read('src/rendering/zoneTextures.js');
+const m2 = zt.slice(zt.indexOf('export function loadTrackedStripRetinted'), zt.indexOf('function _stripOfNumbers'));
+check('§5b the retint keeps its shape, both ways (worker tinted or page tinted)', (m2.match(/shapeRows: m\.shapeRows, shapeTail: m\.shapeTail/g) || []).length === 2);
+
+console.log('§6 the pine arrow');
+const lit = { arrow: ['/sprites/projectiles/arrow-pine.p256.png', '/sprites/projectiles/arrow-pine.png?v=2.3.1881', 'public/sprites/projectiles/arrow-pine.p256.png', 'public/world/shapes/fx/arrow-pine.png', 128, 32],
+  trap: ['/icons/items/trap-box.p256.png', '/icons/items/trap-box.webp?v=2.3.4222', 'public/icons/items/trap-box.p256.png', 'public/world/shapes/fx/trap-box.png', 128, 128] };
+for (const [k, [twinUrl, picUrl, twinF, shapeF, w, h]] of Object.entries(lit)) {
+  const want = '/' + shapeF.replace(/^public\//, '');
+  check(`§6a ${k}: the twin and the picture name its shape`, shapeFileFor(twinUrl) === want && shapeFileFor(picUrl) === want);
+  const tw = await decodePng8(new Uint8Array(readFileSync(ROOT + twinF)), inflate, 1);
+  const sh = existsSync(ROOT + shapeF) ? await decodePng8(new Uint8Array(readFileSync(ROOT + shapeF)), inflate, 1) : null;
+  check(`§6b ${k}: the twin a palette picture ${w} x ${h}, its shape a quarter each way`, !!(tw && sh && tw.w === w && tw.h === h && sh.w === Math.ceil(tw.stride / 4) && sh.h === Math.ceil(tw.h / 4)), { tw: tw && [tw.w, tw.h], sh: sh && [sh.w, sh.h] });
+}
+const p256 = read('src/rendering/p256.js');
+check('§6c a lit piece\'s twin only while the world is lit, `?litfx=0` the pictures (D5)', p256.includes('const LIT_PIECES_ON = !NO_TWINS && !/[?&]litfx=0(&|$)/.test(_q);') && /if \(LIT_PIECES\.test\(pathOf\(url\)\) && !ALL_TWINS && !litOn\(\)\) \{[^}]*return loadTextures\.load\(url, asset, loader\); \}/.test(p256) && /\(LIT_PIECES_ON && LIT_PIECES\.test\(path\)\)/.test(p256));
+const hot = read('src/rendering/hotArrowFx.js');
+check('§6d the white-hot frames read from the arrow\'s numbers when it is numbers (D6)', /if \(isPaletteSource\(full\.source\)\) px = paletteRegionRGBA\(full\.source, /.test(hot));
+/* (the renderers' files read by system, never by path: tests-by-system) */
+const sized = findIn('render', /const w = Math\.round\(tex\.width\), h = Math\.round\(tex\.height\);/).length;
+const bySource = findIn('render', /const w = tex\.source\.width, h = tex\.source\.height;/).length;
+const framed = findIn('render', /ARROW_PINE\.full = new Texture\(\{ source: tex\.source, frame: new Rectangle\(0, 0, w, h\) \}\)/).length;
+check('§6e the arrow sized by its picture, never its source (two shape rows taller) (D7)', sized === 1 && bySource === 0 && framed === 1, { sized, bySource, framed });
+const { paletteRegionRGBA } = await import(ROOT + 'src/rendering/paletteDraw.js');
+{
+  /* the read the heat is made from: straight colours as a canvas reads back, a partly see-through one un-premultiplied */
+  const rgba = new Uint8Array(256 * 4); rgba.set([200, 100, 50, 255], 4); rgba.set([64, 32, 16, 128], 8);
+  const src = { _btPal: { rgba, w: 3, h: 1, stride: 4 }, resource: new Uint8Array([0, 1, 2, 0, 9, 9, 9, 9]) };
+  const px = paletteRegionRGBA(src, 0, 0, 3, 1);
+  check('§6f the numbers read as straight colours (clear, solid, half see-through)', !!px && px[3] === 0 && px[4] === 200 && px[7] === 255 && px[8] === 128 && px[11] === 128, px && [...px]);
+}
+
+console.log('§7 the box trap');
+check('§7a the bake makes both shapes', /'fx\/arrow-pine'/.test(read('tools/art/shape-bake.mjs')) && /'fx\/trap-box'/.test(read('tools/art/shape-bake.mjs')));
+check('§7b both twinned by the reducer, by name', /only: \/\^arrow-pine\\\.png\$\//.test(read('tools/art/reduce256.mjs')) && /only: \/\^trap-box\\\.webp\$\//.test(read('tools/art/reduce256.mjs')));
+check('§7c the trap\'s numbers never packed: its break is cut from them in play (D8)', /if \(KEEP_NUMBERS\.test\(pathOf\(url\)\)\) _stats\.kept\+\+;[^\n]*\n\s*else _toPack\.add\(src\);/.test(p256) && /const KEEP_NUMBERS = \/\^\\\/icons\\\/items\\\/trap-box\\\.webp\$\/;/.test(p256));
+check('§7d the break cuts from the numbers (drawSourceRect)', /drawSourceRect\(pg, tex\.source, fp\.x, fp\.y, FW, FH, 0, 0, FW, FH\)/.test(read('src/rendering/wheelShatter.js')));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
