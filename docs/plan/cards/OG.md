@@ -50,6 +50,10 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 - [x] *"Shrink the portrait of character in HUD by about 15%"*: the face's frame and the head at 0.85 from the HUD's top left; the bars, numbers and plate today's size, snug against the smaller frame, the plate's bare end rounded (`src/game/topBar.js` `HEAD_SIZE`, `barsGroup` `head`; `?headsize=0`). Not the dashboard's Bro portrait. Suite `hud-frame` 10; phone test `mp-hudframe`; notes `docs/plan/census/OG-headsize.md`.
 
+## Part 39, tag 6927, `claude/og-stickoverlay`: THE LEFT STICK LEAVES NO GHOST (the owner, 23:03 UTC 2026-12-02)
+
+- [x] *"the left joystick makes a weird effect after using it then pausing there's an overlay of some kind. Get rid of that effect"*: in the controller the moving stick (its PRESSED picture) was left at HALF strength over the resting one for 2 s after every lift (and at .92 under a thumb held still): two sticks a few px apart, the arrows and rings doubled. Now it shows only under a thumb, at full strength, and goes the instant the thumb lifts (`src/game/stickShow.js`; `?stickclean=0`). The sprint pool's ring (v2.3.7022) is kept and flagged. Suite `stick-show`; phone test `mp-stickoverlay`; notes `docs/plan/census/OG-stickmap.md`; pictures `docs/shots/og-stick-*.png`.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.
