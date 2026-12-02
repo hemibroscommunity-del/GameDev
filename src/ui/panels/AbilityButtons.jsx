@@ -10,6 +10,7 @@ import { padSpecialAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6642: Wh
 import { padTierBus } from './padTier.js';   /* v2.3.6642: ...the shell told when the tier shows */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { Skin, TornadoIcon, BashIcon, pressOn, pressOff, readyFlash, tierMetal } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup */
+import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 
 /* ═══ v2.3.3018: A PICTURE EACH, IN THE MOCKUP'S FIVE STATES ═══
    Owner: "Make the on screen buttons look more like the improved mockup."
@@ -339,6 +340,8 @@ export function AbilityButtons(props) {
       metal: tierMetal(anchor.face > 0),   /* v2.3.6646: in the tier, the steel ring (the owner: "Turn steel"; `?padgold=1` the gold) */
       progress: st.cdLeft > 0 ? 1 - st.cdFrac : null,
       flash: flash,
+      /* v2.3.6945 (card OG part 25): held down while Whirlwind winds up or Bash's dash runs (padHeld.js; the owner's art only: game.css) */
+      held: anchor.face > 0 ? padHeld(kind, kind === 'whirl' ? { windup: !!(S && S._whirlWindup) } : dashFacts(S, 'bash', Date.now())) : 'up',
     }, kind === 'whirl'
       ? React.createElement(TornadoIcon, { size: iconSize, grey: grey })
       : React.createElement(BashIcon, { size: iconSize, grey: grey }))));

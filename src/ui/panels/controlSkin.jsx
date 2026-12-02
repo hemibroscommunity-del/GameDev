@@ -196,6 +196,8 @@ function PadSkin(props) {
   var pics = attack ? [['on', 'attack-sword'], ['off', 'attack-off'], ['bow', 'attack-bow'], ['staff', 'attack-staff'], ['socket', 'socket']] : [['on', f.pic]];
   return React.createElement('span', {
     className: 'bt-skin bt-pad', 'data-pad': name, 'data-state': props.state || 'normal', 'data-art': art2 ? '2' : undefined,
+    /* v2.3.6945 (card OG part 25): the PRESSED twin shown while what the button does is active (padHeld.js) */
+    'data-held': props.held === 'down' ? '1' : undefined,
     'data-glow': f.glow ? '1' : '0', 'data-ring': f.ring ? '1' : '0', 'data-flash': props.flash ? '1' : undefined,
     /* v2.3.6641 (part 4): `dy`, the art drawn that much lower in a box risen off it, or a rounding's tenth higher (padSkin.js padSpot): the box's inset moved, no layer */
     style: props.dy ? { '--pad-face': face + 'px', '--pad-acc': acc, top: props.dy + 'px', bottom: -props.dy + 'px' } : { '--pad-face': face + 'px', '--pad-acc': acc },
@@ -285,6 +287,7 @@ export function Skin(props) {
     /* v2.3.6646: `metal: 'steel'`, the ring in the controller's steel (game.css .bt-skin[data-metal]) */
     'data-metal': props.metal || undefined,
     'data-flash': props.flash ? '1' : undefined,
+    'data-held': props.held === 'down' ? '1' : undefined,   /* v2.3.6945: a tier button (Whirlwind, Shield Bash) held down while active (padHeld.js) */
     style: props.metal === 'padart'
       ? { '--ring': ring + 'px', '--pa-up': 'url(' + padArtUrl('slot') + ')', '--pa-down': 'url(' + padArtUrl('slot-down') + ')' }   /* v2.3.6941 */
       : { '--ring': ring + 'px' },

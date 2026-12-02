@@ -304,7 +304,7 @@ export function TouchControls(props) {
     style: { position: 'absolute', left: '50%', top: '50%', width: 2 * turnRingRadius(isLandscape, stick ? stick.disc / 2 : 0), height: 2 * turnRingRadius(isLandscape, stick ? stick.disc / 2 : 0),   /* v2.3.6641: in the controller, its base's drawn radius (stickZones.js) */
       transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px dashed rgba(232,238,241,.55)',
       boxSizing: 'border-box', pointerEvents: 'none' },
-  }, rimSprintOn() ? React.createElement(RimGlow, { stateRef: stateRef }) : null) : null, /*#__PURE__*/React.createElement("div", {
+  }, rimSprintOn() && !stick ? React.createElement(RimGlow, { stateRef: stateRef }) : null) : null, /* v2.3.6945 (card OG part 25; the owner: "there's a strange orangish effect after I use the left joystick remove that"): not in the controller -- the sprint's orange ring on the turn ring (RIM_SPRINT_COLOR) is gone there, its poll with it */ /*#__PURE__*/React.createElement("div", {
     /* Analog "stick" — anchored at joystick centre, grows toward the
        knob when dragged.  transform-origin at left-centre so rotation
        pivots at the disc centre; width set dynamically by

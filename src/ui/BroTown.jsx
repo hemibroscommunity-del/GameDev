@@ -127,6 +127,7 @@ export const JOY_FADE_MS = 2000;
  * teaches and what mp-bowshield drives. */
 export const GHOST_PAD = 18;
 import { raiseShieldToggle, dropShield, shieldAimAngle, shieldTargetAngle /* v2.3.3847 */ } from '@/game/shieldToggle.js'; /* v2.3.2242 */
+import { blockFlashFrame } from './panels/blockFlash.js'; /* v2.3.6947: the Block button's flash (card OG part 27) */
 import { deskPointerAngle, shieldFollowsPointerAlways } from '@/game/deskShield.js'; /* v2.3.3847: the toggled guard follows the pointer */
 import { DuelRequestPanel } from './panels/DuelRequestPanel.jsx';
 import { ThreatIncomingPanel } from './panels/ThreatIncomingPanel.jsx';
@@ -8334,6 +8335,7 @@ export var BroTown = function BroTown(_ref0) {
              that set it: nothing on the sticks steers the arc any more. */
           S._shieldAngle = shieldAimAngle(S);
         }
+        blockFlashFrame(S, Date.now());   /* v2.3.6947: the Block button's flash when a parry is on (ui/panels/blockFlash.js; card OG part 27) */
         if (S._shieldUp && S.rpg) {
           /* ═══ v2.3.1704: HOLDING A SHIELD IS FREE ═══
              Owner: "make it so holding shield doesn't drain energy.  I need

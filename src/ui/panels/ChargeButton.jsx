@@ -9,6 +9,7 @@ import { thumbAnchor } from './thumbSpot.js';
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
 import { ctlBottom, rightCluster } from './ShieldButton.jsx';
 import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx';
+import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 
 /* ═══ v2.3.6549: CHARGE, THE SWORD'S DASH AS ITS OWN BUTTON (card CT part 16) ═══
  * The owner, 2026-11-24: "I want to change the melee behavior so that it
@@ -153,7 +154,8 @@ export function ChargeButton(props) {
       WebkitTapHighlightColor: 'transparent', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
   }, React.createElement(Skin, { size: size, tone: 'slate', state: skinState, progress: cooling ? 1 - st.cdFrac : null, flash: flash && skinState === 'normal',
-    pad: at.pad ? 'charge' : null, face: at.face, dy: at.dy },   /* v2.3.6640: the painted face, no word (the mockup's) */
+    pad: at.pad ? 'charge' : null, face: at.face, dy: at.dy,   /* v2.3.6640: the painted face, no word (the mockup's) */
+    held: padHeld('charge', dashFacts(S, 'sworddash', Date.now())) },   /* v2.3.6945 (card OG part 25): held down while the dash runs (padHeld.js) */
     React.createElement('span', { className: 'bt-skin-art', 'data-icon': 'charge', style: { position: 'relative', display: 'block', width: size, height: size } },
       React.createElement(SpeedLines, { size: size, grey: grey }),
       React.createElement('img', { src: grey ? WPN_PILL_ICONS.melee.off : WPN_PILL_ICONS.melee.on, alt: '', draggable: false, width: art, height: art,

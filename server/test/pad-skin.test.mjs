@@ -294,9 +294,11 @@ const ALL = (L) => {
     && attackFace('', 'staff').pic === 'attack-staff' && attackFace('', 'w-staff').pic === 'attack-staff'
     && attackFace('', 'melee').pic === 'attack-sword' && attackFace('', 'w-great-sword-iron').pic === 'attack-sword'
     && attackFace('', null).pic === 'attack-sword' && attackFace('', 'none').pic === 'attack-sword');
-  check('5f. idle: the sword\'s own dim face, the bow and the staff dimmed; hot glows',
-    attackFace('idle', 'melee').pic === 'attack-off' && attackFace('idle', 'melee').dim === 1
-    && attackFace('idle', 'ranged').pic === 'attack-bow' && attackFace('idle', 'ranged').dim === 0.45
+  /* v2.3.6945 (card OG part 25; the owner: "All primary weapon type attack buttons are darkened when they
+     should be in full color and beveled by default"): idle is full colour, every weapon */
+  check('5f. idle (nothing in reach): every weapon\'s own face, full colour (v2.3.6945); hot glows',
+    ['melee', 'ranged', 'staff', 'w-bow', 'w-staff', 'w-great-sword-iron'].every((k) => attackFace('idle', k).dim === 1 && attackFace('idle', k).pic === attackFace('', k).pic)
+    && attackFace('idle', 'melee').pic === 'attack-sword'
     && attackFace('hot', 'melee').glow === true && attackFace('', 'melee').glow === false && attackFace('idle', 'melee').glow === false);
   check('5g. a picture that is not an attack\'s (a tool, a door) sits on the empty well',
     attackFace('', 'axe').pic === 'socket' && attackFace('hot', 'door').glow === true && attackWeapon('__proto__') === null && attackWeapon('toString') === null);

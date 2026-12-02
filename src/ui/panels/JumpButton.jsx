@@ -4,6 +4,7 @@ import { triggerJump } from '@/game/jumpActions.js';
 import { jumpAirborne } from '@/game/jump.js';
 import { isWheelSwimming } from '@/game/wheelSwim.js';
 import { jumpButtonWanted } from '@/game/tapJump.js'; /* v2.3.3105 */
+import { padHeld, jumpFacts } from '@/game/padHeld.js';   /* v2.3.6945: held down through the jump's cycle (card OG part 25) */
 import { Skin, JumpGlyph, jumpGlyphKind, PaintedIcon, ICON_URL, pressOn, pressOff } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3721: a plain jump mark */
 import { fineInput } from '../../game/deviceProfile.js';   /* v2.3.4804: the device profile */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
@@ -72,8 +73,11 @@ export function jumpButtonView(S) {
   var R = S.rpg;
   if (typeof R.hp === 'number' && R.hp <= 0) return null;
   if (isWheelSwimming(S)) return null;
-  var air = jumpAirborne(S, Date.now());
-  return { air: air, key: air ? 'air' : 'ground' };
+  var now = Date.now();
+  var air = jumpAirborne(S, now);
+  /* v2.3.6945 (card OG part 25): the face held down through the jump's cycle, to the landing's rest's end (padHeld.js) */
+  var held = padHeld('jump', jumpFacts(S, now));
+  return { air: air, held: held, key: (air ? 'air' : 'ground') + '|' + held };
 }
 
 export function JumpButton(props) {
@@ -217,7 +221,7 @@ export function JumpButton(props) {
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
   },
-  React.createElement(Skin, { size: size, tone: air ? 'warm' : 'slate', state: air ? 'on' : 'normal', pad: anchor.pad ? 'jump' : null, face: anchor.face, dy: anchor.dy },
+  React.createElement(Skin, { size: size, tone: air ? 'warm' : 'slate', state: air ? 'on' : 'normal', pad: anchor.pad ? 'jump' : null, face: anchor.face, dy: anchor.dy, held: view.held },
     /* v2.3.3526: the owner's round jump (card 11), the button's face.
        v2.3.3721: a plain arrow over the ground instead (the owner's pick of
        four: "I like option B for jump better") -- the owner: "the
