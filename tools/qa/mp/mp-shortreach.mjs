@@ -58,15 +58,15 @@ async function shot(P, name) {
 }
 
 async function phone(browser, wsPort, webPort, rec, name, errors) {
-  const P = await H.newPlayer(browser, { name, wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true });
+  const P = await H.newPlayer(browser, { name, wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true, query: 'manual=5' });   /* the two buttons: the thumb's phase runs (manualCombat.js) */
   P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
   P.page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
   try { await H.enterWorld(P); } catch (e) { rec.ok(name + ': enters the world', false, { e: String(e).slice(0, 200), errors: errors.slice(0, 6) }); throw e; }
   const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
   rec.ok(name + ': in the world (BroTown), never the old map', !!w, w);
   const id = await H.readState(P, (S) => S.myId);
-  await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch(() => null);
-  await P.page.waitForTimeout(1200);
+  const armed = await H.armWorker(P, wsPort, id, ['bow', 'staff']).catch((e) => String(e).slice(0, 120));
+  rec.ok(name + ': a bow and a staff in the worker\'s own slots', Array.isArray(armed) && armed.includes('bow') && armed.includes('staff'), armed);
   return P;
 }
 
