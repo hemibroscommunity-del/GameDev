@@ -7886,7 +7886,7 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    the sheet's blank button (controlSkin tierMetal 'padart'; up, its pressed twin under a thumb) in place of
    the drawn ring and face, its own glyph over it; the cooldown's arc and the glow as before */
 .bt-skin[data-metal="padart"]::before{content:"";position:absolute;inset:0;border-radius:50%;background:center/100% 100% no-repeat var(--pa-up)}
-[data-pressed="1"] .bt-skin[data-metal="padart"]::before{background-image:var(--pa-down)}
+[data-pressed="1"] .bt-skin[data-metal="padart"]::before,.bt-skin[data-metal="padart"][data-held="1"]::before{background-image:var(--pa-down)}
 .bt-skin[data-metal="padart"][data-state="disabled"]::before{opacity:.45}
 .bt-skin[data-metal="padart"] :is(.bt-skin-ringc,.bt-skin-edge,.bt-skin-bevel-hi){display:none}
 .bt-skin[data-metal="padart"] :is(.bt-skin-face,.bt-skin-sheen){visibility:hidden}
@@ -8050,14 +8050,18 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    until a thumb is on the button: the picture is the press, so the 0.96 push and the dark wash stand down.
    Cooldown, unavailable and the glow are drawn over the new art as before.  The weapon wells the same. */
 .bt-pad-face>img[data-down]{visibility:hidden}
-[data-pressed="1"] .bt-pad .bt-pad-face>img[data-down]{visibility:visible}
+[data-pressed="1"] .bt-pad .bt-pad-face>img[data-down],.bt-pad[data-art="2"][data-held="1"] .bt-pad-face>img[data-down]{visibility:visible}
+/* v2.3.6945 (card OG part 25; the owner: "New beveled buttons should stay depressed while active"): the PRESSED
+   twin also while what the button does is ACTIVE, no thumb on it (data-held: game/padHeld.js, one rule a control:
+   Jump through its cycle, Skate while riding, Block while the shield is up, Charge and Special while their move
+   runs).  The owner's art only: the steel set (`?padart=0`) has no twins and keeps its ring */
 [data-pressed="1"] .bt-pad[data-art="2"] .bt-pad-face{transform:none}
 [data-pressed="1"] .bt-pad[data-art="2"] .bt-pad-shade{opacity:0}
 .bt-pad-wellpic[data-down]{visibility:hidden}
 .bt-wpill-well[data-pressed="1"] .bt-pad-wellpic[data-down]{visibility:visible}
 /* Attack (padSkin.js attackFace): the face of the weapon in hand (data-ricon:
-   the bow's, the staff's, else the sword's); idle unavailable (the sword's own
-   dim face, the bow and staff dimmed); hot the glow; a picture that is not an
+   the bow's, the staff's, else the sword's), full colour at rest (v2.3.6945: idle
+   was the sword's dim face, the bow and staff dimmed); hot the glow; a picture that is not an
    attack's (a tool, a door, a bed, the farm's) on the empty well, its own
    picture over it as before.  The reticle and the plain sword are the face's */
 .bt-rjoy-base[data-pad] .bt-rjoy-aim,.bt-rjoy-base[data-pad] .bt-rjoy-strike{display:none!important}
@@ -8065,9 +8069,12 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
 .bt-rjoy-base[data-pad]:is([data-ricon="staff"],[data-ricon="w-staff"]) .bt-pad-face>img[data-pic="on"]{display:none}
 .bt-rjoy-base[data-pad]:is([data-ricon="ranged"],[data-ricon="w-bow"]) .bt-pad-face>img[data-pic="bow"],
 .bt-rjoy-base[data-pad]:is([data-ricon="staff"],[data-ricon="w-staff"]) .bt-pad-face>img[data-pic="staff"]{display:block}
-.bt-rjoy-base[data-pad][data-rstate="idle"]:not([data-ricon="ranged"]):not([data-ricon="w-bow"]):not([data-ricon="staff"]):not([data-ricon="w-staff"]) .bt-pad-face>img[data-pic="on"]{display:none}
-.bt-rjoy-base[data-pad][data-rstate="idle"]:not([data-ricon="ranged"]):not([data-ricon="w-bow"]):not([data-ricon="staff"]):not([data-ricon="w-staff"]) .bt-pad-face>img[data-pic="off"]{display:block}
-.bt-rjoy-base[data-pad][data-rstate="idle"] .bt-pad-face>img:is([data-pic="bow"],[data-pic="staff"]){opacity:.45}
+/* v2.3.6945 (card OG part 25): idle (nothing in reach) no longer dims it: every weapon's face full colour and up at rest.
+   Nor does the old disc's opacity ladder (BroTown's resolver stamps the disc 0.5 at rest, 0.92 under a thumb, and its
+   face 0.45 while a monster is in play: v2.3.2251, v2.3.2263, for the see-through metal disc that sat on the world).
+   In the controller the face sits on the plate, not on the world, and a press shows the PRESSED twin: so the disc and
+   its face are whole there, save the ghost (a monster's body under it, v2.3.2472), which still fades it */
+.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]),.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]) [data-rbody]{opacity:1!important}
 .bt-rjoy-base[data-pad][data-rstate="hot"] .bt-pad-glow{opacity:.85}
 .bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
 .bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
@@ -8075,6 +8082,10 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
 .bt-joystick-base[data-pad]{background:center/100% 100% no-repeat;box-shadow:none}
 .bt-joystick-base[data-pad]>.bt-joystick-arrows{display:none}
 .bt-joystick-base>.bt-joystick-knob[data-pad]{background:center/100% 100% no-repeat;box-shadow:none}
+/* v2.3.6945 (card OG part 25; the owner: "there's a strange orangish effect after I use the left joystick remove
+   that"): in the controller the knob's groove has no warm edge (rgba(240,200,120,.28), the old gold disc's) but the
+   steel's grey, and the turn ring wears no sprint orange (TouchControls: RimGlow not mounted with a stick) */
+.bt-joystick-base[data-pad]>[data-rod]{box-shadow:inset 0 0 0 1px rgba(214,224,229,.28)}
 /* a weapon well pressed (WeaponPill in the controller) */
 [data-pad-well][data-pressed="1"]>img{transform:scale(.96);transition:transform 100ms ease-out}
 /* the sideways band's nudges were for the old places (bandSideways.js): in the

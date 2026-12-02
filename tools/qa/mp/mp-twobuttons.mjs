@@ -155,7 +155,7 @@
  *   5b. a part push (0.7 of the reach, west): a walk, no sprint, the
  *       stamina still on the phone and on the worker;
  *   5c. the full push (1.0 of the reach): the rim's sprint (how 'rim'),
- *       running, the turn ring lit (data-rimsprint), and the worker bills
+ *       running, the turn ring lit (data-rimsprint; v2.3.6945: never in the controller), and the worker bills
  *       the moves marked `sp` (its stamina falls);
  *   5d. eased back to 0.7: it ends ('rim'), the ring dark, the walk on;
  *   5e. out again, then the worker's stamina set to 2: it runs dry
@@ -276,7 +276,7 @@ const RIMV = (P) => H.readState(P, (S) => {
   const b = window.__btSprintBtn ? window.__btSprintBtn() : null;
   return { on: !!sp.on, how: sp.how || null, why: sp.why || null, running: !!(sp.on && sp.moving), st: S.rpg ? S.rpg.stamina : null,
     sx: S.stickX || 0, sy: S.stickY || 0, phase: S._stickPhase || 'rest', f: S._frameCount || 0,
-    ring: !!document.querySelector('[data-rimsprint="on"]'), btn: b, dom: !!document.querySelector('[data-sprint]') };
+    ring: !!document.querySelector('[data-rimsprint="on"]'), pad: !!document.querySelector('.bt-joystick-base[data-pad]'), btn: b, dom: !!document.querySelector('[data-sprint]') };
 });
 /* `n` of the renderer's own frames (TRAPS 200: never a clock's window) */
 async function frames(P, n) {
@@ -501,8 +501,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
           s2 = await srvSt(wsPort, me5); c1 = await RIMV(P);
           if (s2 != null && s1 != null && s2 < s1 - 1 && c1.st < s1 - 1) break;
         }
-        rec.ok(`5c. ${label}: the full push (the thumb at the reach) sprints (how ${c1.how}, running ${c1.running}), the ring lit (${c1.ring}); the worker bills the sp moves (${s1} -> ${s2}), the phone's bar falls (${c0.st} -> ${c1.st} of ${s1})`,
-          !!on && c1.on && c1.how === 'rim' && c1.running && c1.ring && s2 != null && s1 != null && s2 < s1 - 1 && c1.st < s1 - 1, { c0, c1, s1, s2 });
+        /* v2.3.6945 (card OG part 25; the owner: "a strange orangish effect after I use the left joystick remove
+           that"): in the controller the turn ring wears no sprint orange (RimGlow not mounted): lit only without it */
+        rec.ok(`5c. ${label}: the full push (the thumb at the reach) sprints (how ${c1.how}, running ${c1.running}), the ring ${c1.pad ? 'not lit in the controller' : 'lit'} (${c1.ring}); the worker bills the sp moves (${s1} -> ${s2}), the phone's bar falls (${c0.st} -> ${c1.st} of ${s1})`,
+          !!on && c1.on && c1.how === 'rim' && c1.running && c1.ring === !c1.pad && s2 != null && s1 != null && s2 < s1 - 1 && c1.st < s1 - 1, { c0, c1, s1, s2 });
         /* 5d: eased back under 0.8 */
         await thumbTo(P, touch, c, RW, 1.0, 0.7);
         const off = await H.waitFor(P, (S) => !!(S._sprint && S._sprint.on), (v) => !v, { timeout: 20000, label: 'the rim sprint ends' }).catch(() => null);

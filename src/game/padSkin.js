@@ -295,8 +295,9 @@ export function padFace(name, state, progress) {
  *  picture its knob shows (`data-ricon`, controlSkin RDISC_WEAPON_KEYS): the
  *  bow's face for the bow, the staff's for the staff, the sword's for every
  *  other attack; any other picture (a harvest's tool, a door, a bed) on the
- *  EMPTY well.  idle is unavailable: the sword's own dimmed face, the bow and
- *  staff dimmed by CSS.  game.css .bt-rjoy-base[data-pad] draws this table
+ *  EMPTY well.  v2.3.6945: idle (nothing in reach) is full colour and up, as
+ *  every other state (it was the sword's own dimmed face, the bow and staff
+ *  dimmed by CSS).  game.css .bt-rjoy-base[data-pad] draws this table
  *  (pad-skin.test 6 reads it there). */
 export const PAD_ATTACK_ICONS = Object.freeze({
   '': 'sword', none: 'sword', melee: 'sword', ranged: 'bow', staff: 'staff', 'w-bow': 'bow', 'w-staff': 'staff',
@@ -311,7 +312,10 @@ export function attackWeapon(ricon) {
 export function attackFace(rstate, ricon) {
   const w = attackWeapon(ricon);
   if (!w) return { pic: 'socket', dim: 1, glow: rstate === 'hot' };
-  if (rstate === 'idle') return { pic: w === 'sword' ? 'attack-off' : 'attack-' + w, dim: w === 'sword' ? 1 : 0.45, glow: false };
+  /* v2.3.6945 (card OG part 25; the owner: "All primary weapon type attack buttons are darkened when they
+     should be in full color and beveled by default"): 'idle' (nothing in reach: the resolver's !_rLitCtx)
+     no longer dims it -- the sword's dim face and the bow's and staff's 0.45 are gone; at rest every weapon's
+     face is full colour and UP.  The only dim face left is the EMPTY well (a press there does nothing: above) */
   return { pic: 'attack-' + w, dim: 1, glow: rstate === 'hot' };
 }
 

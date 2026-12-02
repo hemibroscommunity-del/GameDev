@@ -11,6 +11,7 @@ import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socke
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { ctlBottom, rightCluster, RCTL_SLOT } from '@/ui/panels/ShieldButton.jsx'; /* v2.3.2574: back to the RIGHT disc, in the shared diagonal cluster above it */
 import { Skin, AbilityFace, SpecialFace, specialArtKind, SkinTag, pressOn, pressOff, useReadyFlash } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3336: the owner's special for each weapon */
+import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 
 /* ═══ v2.3.2542: A SPECIAL ATTACK BUTTON, ORBITING THE ATTACK DISC ═══
  *
@@ -320,6 +321,7 @@ export function SpecialButton(props) {
   React.createElement(Skin, {
     size: size, tone: 'slate', state: skinState,
     pad: arc.pad ? 'special' : null, face: arc.face, dy: arc.dy,   /* v2.3.6640 */
+    held: padHeld('special', { armed: !!armed, queued: !!queued }),   /* v2.3.6945 (card OG part 25): held down while armed or queued (padHeld.js) */
     progress: cdLeft > 0 ? 1 - cdFrac : null,
     flash: flash && skinState === 'normal',
   }, specKind
