@@ -276,8 +276,9 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
         rec.ok(`f2. ${label}: a full push held: it sprints (${!!ran}), the bar empties (${empty}), the bro walks on at full speed (${h.sx.toFixed(2)}), never sprinting again while held (starts ${rs.starts}, stops ${rs.stops}: no flicker), no words (${h.tired - w0})`,
           !!ran && empty === 'empty' && h.sx < -0.99 && !h.on && rs.starts === 1 && rs.stops === 1 && h.tired - w0 === 0, { h, rs });
         /* tired: the phone's pool held spent (it refills a quarter in 2.5 s, faster than a slow page's three pushes;
-           v2.3.7022: the pool's value and its time pinned, the phase left to the page's own poolTo) */
-        await H.readState(P, (S) => { clearInterval(window.__rimPin); window.__rimPin = setInterval(() => { if (S._sprint) { S._sprint.poolMs = 0; S._sprint.poolAt = Date.now(); } }, 5); return true; });
+           v2.3.7022: the pool's value, its time and its phase pinned: a test's pin, as the stamina's was; a late
+           worker word, or the refill past the quarter during the 30 frames above, would otherwise let a push start) */
+        await H.readState(P, (S) => { clearInterval(window.__rimPin); window.__rimPin = setInterval(() => { if (S._sprint) { S._sprint.poolMs = 0; S._sprint.poolAt = Date.now(); S._poolPhase = 'spent'; } }, 5); return true; });
         await H.waitFor(P, (S) => S._poolPhase || 'ready', (v) => v === 'spent', { timeout: 20000, label: 'the pool held spent' }).catch(() => null);
         const rsT = await H.readState(P, () => Object.assign({}, window.__rimRecS));
         for (let k = 0; k < 3; k++) {
