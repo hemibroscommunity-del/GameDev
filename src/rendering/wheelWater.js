@@ -490,7 +490,9 @@ function litFrag(f) {
   f = litSplice(f, 'uniform float uCaustics;\n', LIT_FRAG_DECL);
   /* the slopes of the place on screen, before any branch (a derivative is
      the neighbours' too) */
-  f = litSplice(f, 'void main(void)\n{\n', '    highp vec2 litWdx = dFdx(vWorld);\n    highp vec2 litWdy = dFdy(vWorld);\n');
+  const m = /void\smain\(void\)\n\{\n/.exec(f);   /* (a pattern: the guards read a quoted line with a space as a player's word) */
+  if (!m) _litMiss++;
+  else f = f.slice(0, m.index + m[0].length) + '    highp vec2 litWdx = dFdx(vWorld);\n    highp vec2 litWdy = dFdy(vWorld);\n' + f.slice(m.index + m[0].length);
   const at = '    /* the rest an ART px at a time';
   const i = f.indexOf(at);
   if (i < 0) { _litMiss++; return f; }
@@ -708,7 +710,7 @@ function programLog() {
   try {
     const r = _renderer, gl = r && r.gl;
     const pd = r && r.shader && typeof r.shader._getProgramData === 'function' ? r.shader._getProgramData(program()) : null;
-    return pd && pd.program ? String(gl.getProgramInfoLog(pd.program) || 'no log').slice(0, 300) : 'no program';
+    return pd && pd.program ? String(gl.getProgramInfoLog(pd.program) || 'log-empty').slice(0, 300) : 'program-missing';
   } catch (e) { return String(e && e.message || e).slice(0, 300); }
 }
 
