@@ -6,6 +6,47 @@
 
 ## What the player sees
 
+> **v2.3.7021 (card SPR part 2, tag 7021): SETTINGS' SPRINT, THREE WAYS TO
+> ASK.** The owner, 2026-12-02, upright on an iPhone: *"Also I don't like the
+> automatic sprint but I also don't love a sprint button. The distance from
+> joystick can't work well due to limits on mobile. What are the next best
+> options?"*; offered tap-then-push, a flick or a roll into a run: *"Maybe a
+> dedicated sprint resource pool could work ? Automatic running that way
+> wouldn't be terrible but I'd like other convenient options too"*; offered a
+> Sprint choice in Settings: *"Go on both"* (the pool is SPR part 1).
+> - **The row**: Settings, under the Landscape menu side (the new menus: the
+>   Screen rail), three chips, the chosen one's line of help under them, kept
+>   on the phone (`src/game/sprintChoice.js`, localStorage `bt_sprint`; the
+>   default stored as nothing). Not drawn on a computer (Shift held).
+>   - **Full push** (the default): v2.3.6647 below, unchanged.
+>   - **Tap, then push**: a tap on the left stick (the swap's own tap: under
+>     10 px and 200 ms), then a new touch landing within **250 ms** of the
+>     tap lifting and **50 px** of it, pushed past where the walk starts (the
+>     usual stick's 12 px dead zone; the two buttons' turn border) within
+>     **350 ms** of landing: a sprint for as long as it is held. Eased back
+>     under 0.8 of that line (about 10 px: the centre) or lifted, it ends;
+>     pushed out again in the same touch it runs again. A plain push never
+>     sprints, however far. The times and travel are ONE table,
+>     `stickZones.js TAP_PUSH`; the start and stop are the rim's own
+>     (`rimSprint`, how `'rim'`, the refusal's words once each time the bar
+>     empties).
+>   - **Button**: the round Sprint button by the stick, as `?rimsprint=0`
+>     gave; the stick sprints nothing.
+> - **The clash with the weapon swap** (two taps within 220 ms and 50 px):
+>   the second touch is a swap if it lifts as a tap (it never reaches 12 px,
+>   so never sprints), a sprint if it is held and pushed (it leaves 10 px, so
+>   it is never read as a tap). In Tap, then push the first tap's weapon
+>   preview in the disc is not drawn (`weaponPreviewOn`): it would flash a
+>   swap the push then does not make. The swap itself is unchanged.
+> - **The address wins for its visit, storing nothing**: `?sprint=push|tap|
+>   button`, else `?rimsprint=0` (Button), else the phone's choice.
+>   `?fullpush=0` stays Full push's own sub-switch (yesterday's 1.25 line).
+> - Only how the phone ASKS changed: the move's sprint field is a request
+>   and the worker bills it. The controls tour says "Tap it, then push at once
+>   to sprint." in this choice. The Sprint button redraws the moment the
+>   choice changes (its poll keys on it).
+> - Tests: `stick-zones.test` 13, `menus3-settings` 3d, `mp-sprintchoice`.
+
 > **v2.3.6647 (card PAD part 12, tag 6647): a FULL PUSH sprints, and is
 > reachable from anywhere.** The owner, 2026-11-27, upright on an iPhone:
 > *"the sprint action isn't working correctly because you can't move a big

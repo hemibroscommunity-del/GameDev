@@ -1044,5 +1044,143 @@ if (_fpLoc) Object.defineProperty(globalThis, 'location', _fpLoc); else delete g
   }
 }
 
+/* ── 13. v2.3.7021: SETTINGS' SPRINT, AND TAP, THEN PUSH (card SPR part 2) ──
+ * The owner, 2026-12-02: "I don't like the automatic sprint but I also don't
+ * love a sprint button", then "Go on both": a choice in Settings, three ways
+ * (game/sprintChoice.js), and the new way's rule (stickZones.js TAP_PUSH,
+ * tapPushLand, tapPushShare): a tap, then a touch landing within 250 ms and
+ * 50 px that pushes past where the walk starts within 350 ms, sprints while
+ * held; easing back to the centre or lifting ends it; a plain push never.
+ * Plants, each red (tried by hand, 2026-12-02): LAND_MS 2500 -> FAIL 13c;
+ * the PUSH_MS lapse taken out -> FAIL 13c; `lines` true dropped (the page's
+ * `?fullpush=0` lines read instead) -> FAIL 13g; stickLift not clearing _tapPush ->
+ * FAIL 13b (the lift); rimSprintOn left on `?rimsprint` alone -> FAIL 13f;
+ * weaponPreviewOn always true -> FAIL 13h; BroTown's touchstart without
+ * tapPushLand -> FAIL 13i. */
+{
+  const C = await import('../../src/game/sprintChoice.js');
+  const { TAP_PUSH, tapPushLand, tapPushShare, weaponPreviewOn } = await import('../../src/game/stickZones.js');
+  const fakeLs = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+  /* 13a. the choice: the address for its visit, else the phone's, else push */
+  const L = fakeLs();
+  check('13a. three ways, push the default', C.SPRINT_CHOICES.join() === 'push,tap,button' && C.SPRINT_DEFAULT === 'push' && C.sprintChoice('', L) === 'push');
+  check('13a. stored: tap kept, push stored as nothing, nonsense is push', C.setSprintChoice('tap', L) === 'tap' && C.sprintChoice('', L) === 'tap'
+    && C.setSprintChoice('button', L) === 'button' && C.sprintStored(L) === 'button'
+    && C.setSprintChoice('push', L) === 'push' && !L.m.has(C.SPRINT_KEY) && C.setSprintChoice('zzz', L) === 'push' && (L.setItem(C.SPRINT_KEY, 'zzz'), C.sprintStored(L) === 'push'));
+  C.setSprintChoice('tap', L);
+  check('13a. the address wins for the visit: ?sprint=, ?rimsprint=0 reads button, ?fullpush=0 says nothing', C.sprintChoice('?sprint=button', L) === 'button' && C.sprintChoice('?sprint=PUSH', L) === 'push'
+    && C.sprintChoice('?rimsprint=0', L) === 'button' && C.sprintChoice('?sprint=tap&rimsprint=0', L) === 'tap' && C.sprintChoice('?fullpush=0', L) === 'tap' && C.sprintChoice('?sprint=nope', L) === 'tap'
+    && C.sprintFromAddress('') === null && C.sprintFromAddress('?rimsprint=1') === null && L.m.get(C.SPRINT_KEY) === 'tap');
+  check('13a. the table: 250 ms and 50 px to land, 350 ms to push', TAP_PUSH.LAND_MS === 250 && TAP_PUSH.LAND_PX === 50 && TAP_PUSH.PUSH_MS === 350);
+
+  setManualCombat(4);
+  const R = 37.5, maxR = 17.5, from = stickFrom(60, 700, 430, 932, 0);
+  const mk = (st) => ({ _serverCaps: { sprint: true }, rpg: { stamina: st == null ? 100 : st, maxStamina: 100, hp: 50 }, player: { x: 0, y: 0 } });
+  const on = (S) => !!(S._sprint && S._sprint.on && S._sprint.how === 'rim');
+  const says = [];
+  const say = (S, now) => says.push(now);
+  const W = Math.PI;   /* west: the corner's hard way */
+  const tapLand = (S, ago, off) => tapPushLand(S, Date.now(), 60 + (off || 0), 700, Date.now() - ago, 60, 700);
+  try {
+    C.setSprintChoice('tap');   /* the page's own (node has no storage: kept for the page) */
+    /* 13b. the usual stick */
+    const P = mk();
+    stickAnalog(P, 200, W, maxR, R, say, from);
+    check('13b. a plain push, however far: walks at full speed, no sprint, no state', !on(P) && near(P.stickX, -1) && !P._tapPush);
+    stickLift(P);
+    const T = mk();
+    check('13b. a touch landing 120 ms after a tap, 5 px from it: armed', tapLand(T, 120, 5) === true && T._tapPush && T._tapPush.went === false);
+    stickAnalog(T, 8, W, maxR, R, say, from);
+    check('13b. ...under the walk\'s 12 px: no sprint yet', !on(T));
+    stickAnalog(T, 13, W, maxR, R, say, from);
+    check('13b. ...pushed past 12 px west from the corner: a sprint (the rim\'s, a request)', on(T) && T._tapPush.went === true && T.stickX < 0);
+    stickAnalog(T, 30, W, maxR, R, say, from);
+    stickAnalog(T, 10, W, maxR, R, say, from);
+    check('13b. ...held, and eased to 10 px (above 0.8 of 12): still running', on(T));
+    stickAnalog(T, 9, W, maxR, R, say, from);
+    check('13b. ...eased back to the centre (9 px): it ends', !on(T) && T._sprint.why === 'rim');
+    stickAnalog(T, 20, W, maxR, R, say, from);
+    check('13b. ...pushed out again in the same touch: it runs again', on(T));
+    stickLift(T);
+    check('13b. ...lifted: it ends, and the touch is disarmed', !on(T) && !T._tapPush);
+    stickAnalog(T, 20, W, maxR, R, say, from);
+    check('13b. ...the next touch with no tap: walks only', !on(T));
+    stickLift(T);
+    /* 13c. too late, too far, too slow */
+    const Q = mk();
+    tapLand(Q, 300, 0); stickAnalog(Q, 20, W, maxR, R, say, from);
+    check('13c. landing 300 ms after the tap: a plain push', !on(Q) && !Q._tapPush);
+    stickLift(Q);
+    tapLand(Q, 100, 60); stickAnalog(Q, 20, W, maxR, R, say, from);
+    check('13c. landing 60 px from the tap: a plain push', !on(Q));
+    stickLift(Q);
+    tapPushLand(Q, Date.now() - 400, 60, 700, Date.now() - 500, 60, 700);
+    stickAnalog(Q, 20, W, maxR, R, say, from);
+    check('13c. armed, but the push came 400 ms after landing: a plain push, disarmed', !on(Q) && !Q._tapPush);
+    stickLift(Q);
+    check('13c. no tap at all (0): not armed', tapPushLand(Q, Date.now(), 60, 700, 0, 60, 700) === false);
+    /* 13d. the clash with the swap: the second touch staying a tap never sprints */
+    const D = mk();
+    tapLand(D, 90, 3); stickAnalog(D, 6, 0, maxR, R, say, from); stickLift(D);
+    check('13d. the second touch a tap (6 px, lifted): no sprint (the swap is BroTown lE\'s, unchanged)', !on(D) && !D._sprint);
+    /* 13e. tired: the words once an emptying */
+    const E = mk(2); says.length = 0;
+    tapLand(E, 100, 0); stickAnalog(E, 20, W, maxR, R, say, from);
+    check('13e. too tired: refused, the button\'s words once', !on(E) && says.length === 1);
+    stickLift(E);
+    /* 13e2. the two buttons: the walk starts at the turn border */
+    setManualCombat(5);
+    const F = mk(), R5 = 41.5, border = 0.30 * R5;
+    let r = stickDrive(F, -(border + 3), 0, R5, null, null, null, say, from);
+    check('13e. the two buttons, a plain push: walks, no sprint', r.phase === 'walk' && r.rim === null && !on(F));
+    stickLift(F);
+    tapLand(F, 100, 0);
+    r = stickDrive(F, -(border - 2), 0, R5, null, null, null, say, from);
+    check('13e. ...armed, inside the turn border: turns, no sprint', r.phase === 'turn' && !on(F));
+    r = stickDrive(F, -(border + 1), 0, R5, null, null, null, say, from);
+    check('13e. ...pushed past the border: walks and sprints', r.phase === 'walk' && r.rim === 'start' && on(F));
+    stickLift(F);
+    setManualCombat(4);
+    /* 13f. Button: the stick sprints nothing and the button is back; Full push today's */
+    C.setSprintChoice('button');
+    const G = mk(); tapLand(G, 100, 0); stickAnalog(G, 200, W, maxR, R, say, from);
+    check('13f. Button: rimSprintOn and rimSprintLive false (the button drawn), no sprint from a tap and push or a full push', rimSprintOn() === false && rimSprintLive() === false && !on(G) && !G._tapPush);
+    stickLift(G);
+    C.setSprintChoice('push');
+    const H = mk();
+    check('13f. Full push: a tap never arms', tapLand(H, 100, 0) === false && !H._tapPush);
+    stickAnalog(H, 13, W, maxR, R, say, from);
+    check('13f. ...a part push walks', !on(H));
+    stickAnalog(H, 200, W, maxR, R, say, from);
+    check('13f. ...a full push sprints (today\'s, unchanged)', on(H) && rimSprintOn() === true);
+    stickLift(H);
+    /* 13g. `?fullpush=0` is the full push's own sub-switch: Tap, then push keeps its 12 px line under it */
+    {
+      const had = Object.getOwnPropertyDescriptor(globalThis, 'location');
+      try {
+        Object.defineProperty(globalThis, 'location', { value: { search: '?fullpush=0' }, configurable: true, writable: true });
+        C.setSprintChoice('tap');
+        const U = mk(); tapLand(U, 100, 0); stickAnalog(U, 13, W, maxR, R, say, from);
+        check('13g. `?fullpush=0` with Tap, then push: 13 px still sprints (the line is where the walk starts, never 1.25 of it)', on(U));
+        stickLift(U);
+      } finally {
+        if (had) Object.defineProperty(globalThis, 'location', had); else delete globalThis.location;
+        C.setSprintChoice('push');
+      }
+    }
+    /* 13h. the first tap's weapon preview */
+    check('13h. the weapon preview: drawn in Full push', weaponPreviewOn() === true);
+    C.setSprintChoice('tap');
+    check('13h. ...not in Tap, then push (it would flash a swap the push does not make)', weaponPreviewOn() === false);
+    check('13h. tapPushShare with no armed touch: 0', tapPushShare(mk(), 100, 12, Date.now()) === 0);
+  } finally {
+    C.setSprintChoice('push');
+    setManualCombat(4);
+  }
+  /* 13i. BroTown: the touchstart arms with the last tap's lift and place; the preview asks weaponPreviewOn */
+  check('13i. BroTown\'s touchstart hands tapPushLand the last tap', findIn('ui', /tapPushLand\(stateRef\.current, nowMs, t\.clientX, t\.clientY, lts\.lastEndAt, lts\.lastX, lts\.lastY\);/).length === 1);
+  check('13i. ...and the weapon preview asks weaponPreviewOn', findIn('ui', /if \(lJoyPreviewRef\.current && weaponPreviewOn\(\)\) \{/).length === 1);
+}
+
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
 process.exit(failures ? 1 : 0);

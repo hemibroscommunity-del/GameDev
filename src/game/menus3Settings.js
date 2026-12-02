@@ -33,7 +33,7 @@ export const SETTINGS_RAIL = Object.freeze(['sound', 'screen', 'alerts', 'accoun
 /* each rail's rows, top to bottom */
 export const SETTINGS_ROWS = Object.freeze({
   sound: Object.freeze(['audio', 'music', 'effects']),
-  screen: Object.freeze(['menuSide', 'fullScreen', 'controls', 'questPath', 'debug']),
+  screen: Object.freeze(['menuSide', 'sprint', 'fullScreen', 'controls', 'questPath', 'debug']),   /* v2.3.7021: + Sprint, a touch screen's (card SPR part 2) */
   alerts: Object.freeze(['silence', 'onScreen', 'news']),
   account: Object.freeze(['account', 'restart']),
   help: Object.freeze(['feedback', 'about']),
@@ -44,6 +44,7 @@ const ROW_IF = Object.freeze({
   fullScreen: 'iosBrowser',
   questPath: 'groundPath',
   debug: 'dev',
+  sprint: 'touch',   /* v2.3.7021: how the stick asks for a sprint; a computer holds Shift (card SPR part 2) */
 });
 
 /* every control and door of today's five pages -> its row here */
@@ -54,6 +55,7 @@ export const SETTINGS_TODAY = Object.freeze({
   'settings.debug': 'debug',
   'settings.questPath': 'questPath',
   'settings.menuSide': 'menuSide',
+  'settings.sprint': 'sprint',
   'settings.notifSilence': 'silence',
   'settings.loginKey': 'account',      /* the Login Key row opened Account: its page is the rail's Account */
   'settings.controls': 'controls',
@@ -82,7 +84,7 @@ export function settingsRailId(id) {
   return SETTINGS_RAIL.indexOf(id) >= 0 ? id : SETTINGS_RAIL[0];
 }
 
-/** The rows a rail shows on this device: `ctx` { iosBrowser, groundPath, dev }. */
+/** The rows a rail shows on this device: `ctx` { iosBrowser, groundPath, dev, touch }. */
 export function settingsRows(rail, ctx) {
   const c = ctx || {};
   const rows = SETTINGS_ROWS[settingsRailId(rail)];

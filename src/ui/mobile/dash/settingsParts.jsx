@@ -19,6 +19,7 @@ import { COL, panelStyle } from './common.js';
 import { BT_AUDIO } from '@/data/index.js';   /* v2.3.2820: see toggleAudio */
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
 import { sw } from '@/game/switches.js';   /* v2.3.5741: the page's one reader (card T2) */
+import { SPRINT_CHOICES, sprintFromAddress } from '@/game/sprintChoice.js';   /* v2.3.7021: Settings' Sprint (card SPR part 2) */
 
 const readLevel = (key) => {
   try {
@@ -217,4 +218,24 @@ export function RestartScreen({ r }) {
       </div>
     </div>
   );
+}
+
+/* ═══ v2.3.7021: SETTINGS' SPRINT -- THE THREE WAYS' CHIPS (card SPR part 2) ═══
+ * Both Settings pages draw the row from this (today's ChoiceRow, the new
+ * menus' Chips): each way's chip and its one line of help, in the row's
+ * order (game/sprintChoice.js SPRINT_CHOICES), and the line under the row
+ * when the address chooses for this visit (null when it does not, or chooses
+ * what is stored). */
+function sprintLabel(id) {
+  return id === 'tap' ? say(SAY, 'settingsPanel.sprintTap') : id === 'button' ? say(SAY, 'settingsPanel.sprintButton') : say(SAY, 'settingsPanel.sprintPush');
+}
+function sprintHint(id) {
+  return id === 'tap' ? say(SAY, 'settingsPanel.sprintTapHint') : id === 'button' ? say(SAY, 'settingsPanel.sprintButtonHint') : say(SAY, 'settingsPanel.sprintPushHint');
+}
+export function sprintOptions() {
+  return SPRINT_CHOICES.map((id) => ({ id, label: sprintLabel(id), hint: sprintHint(id) }));
+}
+export function sprintAddressNote(stored) {
+  const a = sprintFromAddress();
+  return a && a !== stored ? say(SAY, 'settingsPanel.sprintAddress', { choice: sprintLabel(a) }) : null;
 }

@@ -37,6 +37,7 @@
  */
 import { readerFor, swValue, sw } from './switches.js';
 import { sprintSupported, startSprint, stopSprint } from './sprint.js';   /* v2.3.6545: the rim's sprint, a hold through sprint.js's own start and stop (sprint.js imports nothing) */
+import { sprintChoice } from './sprintChoice.js';   /* v2.3.7021: Settings' Sprint, how this phone asks (card SPR part 2: push, tap, button) */
 import { fineInput } from './deviceProfile.js';   /* v2.3.6644: rimSprintLive, a touch screen's main pointer and the rim's switch (v2.3.6545 asked latch.js twoButtonsLive: the trial only) */
 
 export const STICK_ZONES = Object.freeze({
@@ -255,9 +256,12 @@ export function stickReach(from, ang, R, start) {
 }
 
 /** The rim's sprint for this page: on unless `?rimsprint=0`.  `search` is
- *  for tests. */
+ *  for tests.  v2.3.7021 (card SPR part 2): and unless Settings' Sprint is
+ *  Button (sprintChoice.js: the address for a visit, else the phone's
+ *  choice; `?rimsprint=0` still reads Button there): the stick then sprints
+ *  nothing and the button is back, in both control modes. */
 export function rimSprintOn(search) {
-  return !(typeof search === 'string' ? readerFor(search).sw('rimsprint') : sw('rimsprint'));
+  return sprintChoice(search) !== 'button';
 }
 
 /** A touch screen's main pointer AND the rim sprints (the button's place).
@@ -286,9 +290,12 @@ function rimHeld(S) {
 
 /** The thumb at `share` of the drawn radius, at `now` (Date.now(): sprint.js's
  *  clock).  'start' | 'stop' | 'tired' | null. */
-export function rimSprint(S, share, now, say) {
+export function rimSprint(S, share, now, say, lines) {
   if (!S || !rimSprintOn()) return null;
-  const fp = fullPushOn();   /* v2.3.6647: the full push's lines and words, or yesterday's */
+  /* v2.3.6647: the full push's lines and words, or yesterday's; v2.3.7021:
+     `lines` true (tap, then push) takes the full push's whatever the page's
+     `?fullpush` says: its share is of where the walk starts (tapPushShare) */
+  const fp = lines === true ? true : fullPushOn();
   let rim = S._rimSprint;
   if (!rim) {
     if (!rimPast(share, false, fp) || !sprintSupported(S)) return null;
@@ -369,7 +376,8 @@ export function stickDrive(S, dx, dy, radius, knob, rod, op, say, from) {
   /* v2.3.6647 (card PAD part 12): the usual stick's rule: a full push, at
      the reach from where the thumb landed (`from`, stickFrom), sprints; the
      walk is full and the knob at the rim there */
-  const fp = fullPushOn();
+  const tap = rimSprintLive() && sprintChoice() === 'tap';   /* v2.3.7021: tap, then push (card SPR part 2): no full push; the walk's border is where it starts */
+  const fp = !tap && fullPushOn();
   const reach = fp ? stickReach(from, a, R, _turn * R) : R;
   const fullShare = Math.min(R, reach) / R;
   const r = stickRead(dx, dy, R, _turn, fullShare);
@@ -384,7 +392,9 @@ export function stickDrive(S, dx, dy, radius, knob, rod, op, say, from) {
   S.stickY = r.sy;
   if (r.phase === 'turn') S._targetFacingAngle = r.face;
   stickTo(S, r.phase);
-  r.rim = rimSprint(S, fp ? hyp / reach : r.share, Date.now(), say);   /* v2.3.6545: the thumb's own share, unclamped; `say` the refusal's words; v2.3.6647: of the reach */
+  const now = Date.now();
+  r.rim = tap ? rimSprint(S, tapPushShare(S, hyp, _turn * R, now), now, say, true)
+    : rimSprint(S, fp ? hyp / reach : r.share, now, say);   /* v2.3.6545: the thumb's own share, unclamped; `say` the refusal's words; v2.3.6647: of the reach */
   return r;
 }
 
@@ -413,7 +423,8 @@ export const STICK_DEAD_PX = 12;
  * knob's drawn length (BroTown draws it): at its stop at a full push. */
 export function stickAnalog(S, dist, angle, maxR, radius, say, from) {
   const live = radius > 0 && rimSprintLive();
-  const fp = live && fullPushOn();
+  const tap = live && sprintChoice() === 'tap';   /* v2.3.7021: tap, then push (card SPR part 2): a plain push only walks */
+  const fp = live && !tap && fullPushOn();
   const reach = fp ? stickReach(from, angle, radius, STICK_DEAD_PX) : 0;
   const top = fp && reach < maxR ? reach : maxR;   /* the walk full here */
   if (dist < STICK_DEAD_PX) {
@@ -425,7 +436,9 @@ export function stickAnalog(S, dist, angle, maxR, radius, say, from) {
     S.stickX = Math.cos(angle) * strength;
     S.stickY = Math.sin(angle) * strength;
   }
-  if (live) rimSprint(S, fp ? dist / reach : dist / radius, Date.now(), say);
+  const now = Date.now();
+  if (tap) rimSprint(S, tapPushShare(S, dist, STICK_DEAD_PX, now), now, say, true);
+  else if (live) rimSprint(S, fp ? dist / reach : dist / radius, now, say);
   return top === maxR ? Math.min(dist, maxR) : Math.min(1, dist / top) * maxR;
 }
 /** The thumb lifted, in every mode: no walk, the stick at rest (stickTo
@@ -435,6 +448,81 @@ export function stickLift(S) {
   S.stickY = 0;
   stickTo(S, 'rest');
   if (S._rimSprint) rimSprint(S, 0, Date.now(), null);   /* v2.3.6545: a lifted thumb lets go of the rim's sprint (a hold) */
+  if (S._tapPush) S._tapPush = null;   /* v2.3.7021: the armed touch is gone; the next needs its own tap first */
+}
+
+/* ═══ v2.3.7021: TAP, THEN PUSH (card SPR part 2) ═══
+ * The owner, 2026-12-02: "I don't like the automatic sprint but I also don't
+ * love a sprint button"; offered a quick tap on the stick, then push and
+ * hold: "Go on both" (a choice in Settings, sprintChoice.js).  In this
+ * choice:
+ *   - a TAP on the left stick (BroTown lE's own tap: under 10 px, under
+ *     200 ms, not a townsperson, a fire or yourself) arms the next touch;
+ *   - the next touch ARMS if it lands within LAND_MS of the tap lifting and
+ *     within LAND_PX of it (tapPushLand, at its touchstart);
+ *   - an armed touch pushed past where the walk starts (the usual stick's
+ *     12 px dead zone; the two buttons' turn border) within PUSH_MS of
+ *     landing asks for a sprint, through rimSprint's own start and stop
+ *     (how 'rim'), the full push's band on that line: on at it, off below
+ *     0.8 of it (back near the centre), the refusal's words once each time
+ *     the bar empties.  Held, it runs; eased back to the centre, or lifted,
+ *     it ends; pushed out again in the same touch, it runs again (the run's
+ *     `ready`); every end of today's sprint still ends it;
+ *   - an armed touch that waits longer than PUSH_MS before it pushes is a
+ *     plain push, and a plain push never sprints here, however far.
+ * THE CLASH with the weapon swap (two taps within 220 ms and 50 px, BroTown
+ * lE): the second touch is a SWITCH if it lifts as a tap (it never left
+ * 10 px, so it never reached 12: no sprint), a SPRINT if it is held and moved
+ * (it left 10 px: lE never reads it as a tap, so no swap).  The first tap's
+ * weapon preview is not drawn in this choice (weaponPreviewOn): it would
+ * flash a swap the push then does not make.
+ * S._tapPush { at, went }: made by tapPushLand only, cleared by a lift, a
+ * touch that lands unarmed and a push too late.  Times and travel: ONE table,
+ * TAP_PUSH. */
+export const TAP_PUSH = Object.freeze({
+  /* the new touch lands this soon after the tap lifted (a thumb's quick
+     re-press is 80 to 180 ms; the swap's own window is 220) */
+  LAND_MS: 250,
+  /* ...this near where the tap was (the swap's own 50 px: one thumb, one place) */
+  LAND_PX: 50,
+  /* ...and pushes past where the walk starts this soon after landing; later
+     it is a plain push (a thumb resting armed does not keep a sprint waiting) */
+  PUSH_MS: 350,
+});
+
+/** A new touch on the left stick at (x, y), `now` (Date.now()); the last
+ *  tap's lift at `tapAt` (0: none) and (tapX, tapY).  Arms the touch when
+ *  Settings' Sprint is Tap, then push, and it lands soon and near.  True
+ *  when armed. */
+export function tapPushLand(S, now, x, y, tapAt, tapX, tapY) {
+  if (!S) return false;
+  const T = TAP_PUSH;
+  const dt = now - (tapAt || 0);
+  const armed = tapAt > 0 && dt >= 0 && dt < T.LAND_MS && Math.hypot(x - tapX, y - tapY) < T.LAND_PX
+    && rimSprintLive() && sprintChoice() === 'tap';
+  if (armed) S._tapPush = { at: now, went: false };
+  else if (S._tapPush) S._tapPush = null;
+  return armed;
+}
+
+/** The share rimSprint reads in this choice: the thumb's distance over
+ *  where the walk starts (`walkPx`), while the touch is armed; 0 when it is
+ *  not (a plain push never sprints), or once it waited past PUSH_MS. */
+export function tapPushShare(S, dist, walkPx, now) {
+  const tp = S && S._tapPush;
+  if (!tp) return 0;
+  const share = (dist || 0) / Math.max(1, walkPx || 0);
+  if (!tp.went) {
+    if (now - tp.at > TAP_PUSH.PUSH_MS) { S._tapPush = null; return 0; }   /* too slow: judged first, so a late jump past the line is a plain push */
+    if (share >= STICK_ZONES.FULL_AT - 1e-9) tp.went = true;
+  }
+  return share;
+}
+
+/** Is the first tap's weapon preview drawn?  Not in Tap, then push (it would
+ *  flash a swap the push then does not make); the swap itself is unchanged. */
+export function weaponPreviewOn() {
+  return !(rimSprintLive() && sprintChoice() === 'tap');
 }
 
 /* ═══ v2.3.6541: THE FRAME'S STEP `input` (game/frameSteps.js; card CT PR 2) ═══

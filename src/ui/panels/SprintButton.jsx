@@ -126,7 +126,7 @@ export function SprintButton(props) {
     try { var im = new Image(); im.src = ICON; } catch (e) { /* no DOM */ }
     var id = setInterval(function () {
       var v = sprintButtonView(stateRef && stateRef.current);
-      var k = v ? v.key : '';
+      var k = (v ? v.key : '') + (rimSprintLive() ? '|rim' : '');   /* v2.3.7021: Settings' Sprint changed to or from Button redraws it at once (card SPR part 2) */
       if (k !== keyRef.current) {
         keyRef.current = k;
         setTick(function (x) { return (x + 1) % 1000000; });
