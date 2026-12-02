@@ -786,10 +786,20 @@ Screens: og-ranks-drum, og-ranks-dir
 
 Sources: src/ui/mobile/dash/RanksDrum.jsx, src/game/ranksDrum.js, src/data/say/ranksDrum.js, src/ui/mobile/dash/LeaderboardPanel.jsx, src/ui/mobile/dash/RankStandings.jsx, tools/guards/ranks-drum.test.mjs, tools/qa/mp/mp-ranksdrum.mjs
 
-## Quests as the owner's wireframe: four folder tabs, the rail, one card (v2.3.6937, card OG part 17)
+## Quests as the owner's wireframe: one list with a word beside each giver, one card (v2.3.6937, card OG part 17; the list v2.3.6951, card OG part 31)
 Screens: og-quest-cards
 
 **What it is for:** your quests at a glance, in the owner's own layout. The owner, 2026-12-01, with their wireframe (`docs/design/owner-2026-12-01-quests-codex/WIREFRAME-v9.5.html`): *"Modify the structures of quest and codex to be like this wireframe mockup."* This is the Quests half (the Codex is its own card).
+
+**v2.3.6951 (card OG part 31): the tab row is gone.** The owner, about 11:10 UTC 2026-12-02, with a screenshot of this page on their iPhone (`docs/design/owner-2026-12-02-quests-tabs/quests-page-as-played.png`): *"This screen is confusing people on the top row of tabs. They don't realize which one they're on. Figure out a method that allows them to navigate quests like maybe just words next to the quest giver image m to categorize what type it is"*. Today's words overrule the wireframe for the tab row ONLY; the rail-and-one-card shape stays:
+- **ONE list on the left** (118 px; the card takes the rest) holds every quest, in this order: the ones in hand (the tracked one first), the daily rewards as ONE entry, the untaken ones, the done ones last. Nobody has to know which tab they are on: there are none.
+- **Each entry is the giver's picture with a word beside it** saying what kind it is: "Active" (gold), "Daily" (blue, its picture the prize wheel), "Untaken" (lavender), "Done" (green, the entry dimmed): the owner's own words for them. Under the word, the quest's name, cut short where it does not fit (the word comes first). The count ("0/4") or the green tick sits on the picture, as the tiles wore it; the star on the tracked one.
+- **The card's top says the same word** in the same colour, so the chosen quest's kind is read in two places.
+- The list opens on the tracked quest, else the first in hand, else the first untaken, else the daily, else the first done (`questWordStart`), and keeps the choice while the game runs.
+- The 30 px the tab row took went to the list and the card (the card gained its kind line and still fits the band without scrolling on an upright iPhone).
+- Sideways (a band about 82 px) the list shows one entry and a half and scrolls; the card scrolls inside itself, as before. A computer plays the upright layout.
+- **The other way, not built:** keep the four tabs and make the chosen one unmistakable (filled gold, the others dark).
+- `?questwords=0` gives the four tabs back exactly as they were (the bullets below describe them).
 
 **Decisions, and why** (dash/QuestCards.jsx; the rules src/game/questCards.js):
 - **The STRUCTURE is the wireframe's, the content the game's**: four folder tabs (Active | Daily | Untaken | Done: the owner, 2026-12-01, *"Switch "open" label to "untaken" for quest wireframe"*); on the left a 60 px rail of 48 px quest tiles (the thing the quest asks for, the bag's own picture, else the giver's face; a gold star on the one you track; a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer, a tick on one handed in); on the right ONE card: the giver's face (a tap shows their line in a bubble, its x shuts it), the quest's name, "giver · place", the star (Track: at once, the phone's own, with today's five-second note); what to do with its count and bar; the reward chips; Gold Road and Codex. The badges and numbers are the journal's: none where the game holds no number.
@@ -800,11 +810,11 @@ Screens: og-quest-cards
 - **Codex opens the Codex tab** (a plain open; a deep link to the quest's monster waits for the new Codex).
 - **v2.3.6939 (card OG part 19): Codex opens ON the quest's thing** (the owner, 2026-12-01, *"Yes do your recommended"* to *"jump straight to that quest's monster"*): a remains one monster drops opens that monster, one several drop its item card, an ore or log its gathering, a fishing step the fishing; the Codex's Back reads "‹ Quest" and comes back to this card. A quest that names nothing the Codex holds (a forge, a visit, a race) draws no Codex button, as the wireframe draws it. `?cxgrid=0`: the plain door, always (`docs/plan/census/OG-deeplinks.md`).
 - **The giver's line** is the one their own window would say now (offered: what they said offering it; in hand: their progress line; ready or done: their thanks: `QuestPanel.jsx`'s choice).
-- **Sideways** (a band about 82 px) the tabs and the card's head show and the card scrolls inside itself; a computer plays the upright layout.
+- **Sideways** (a band about 82 px) the list (under `?questwords=0` the tabs) and the card's head show and the card scrolls inside itself; a computer plays the upright layout.
 - **Gone from this layout, kept under `?questcards=0`**: today's journey page (the steps behind you) and the rewards page with the next quest.
 - Under the new dashboard (`?ui2=1`) Quests stays the landing and its pages; `?questcards=0` gives today's pages, `?questpages=0` the older list.
 
-**Flagged to the owner:** no Turn In button (handing in is the giver's); Daily is the rewards card, not daily quests; the journey and next-quest pages are not in the wireframe (kept under the switch); sideways the card scrolls.
+**Flagged to the owner:** no Turn In button (handing in is the giver's); Daily is the rewards card, not daily quests; the journey and next-quest pages are not in the wireframe (kept under the switch); sideways the card scrolls. v2.3.6951: the list's width (118 px, the card 76 px narrower: longer names and places are cut sooner); the four colours; Daily sitting between the quests in hand and the untaken ones; done ones dimmed at the bottom; the quest's name under its word is cut short in the list (the card says it whole).
 
 Sources: src/game/questCards.js; src/ui/mobile/dash/QuestCards.jsx, QuestsPanel.jsx (the choice), QuestPages.jsx (takeQuestOpen); src/data/say/questCards.js; tools/guards/quest-cards.test.mjs, quests-mount.test.mjs; tools/qa/mp/mp-questcards.mjs.
 

@@ -13,6 +13,10 @@
  *   5. Codex opens the Codex tab;
  *   6. sideways (844 x 390) it still draws, no page errors.
  * `?questcards=0` is today's pages (mp-questpages plays them).
+ * v2.3.6951 (card OG part 31): the owner, 2026-12-02, "They don't realize which one they're on": the
+ * tab row is gone; ONE list, each entry the giver's picture with its kind's word ("Active", "Daily",
+ * "Untaken", "Done"), the card's top saying the same.  Part 1 reads the list (no tabs; the kinds in
+ * order; tut_1 first, "Active", its "0/4"), part 4 taps an entry of each other kind there is.
  */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
@@ -66,11 +70,11 @@ const look = (P) => P.page.evaluate(() => {
     root: { b: Math.round(rb.bottom), h: Math.round(rb.height), ch: root.clientHeight, sh: root.scrollHeight }, vh: innerHeight,
     card: card ? { id: card.dataset.questCard, ch: card.clientHeight, sh: card.scrollHeight, h: Math.round(cb.height) } : null,
     tabs: [...root.querySelectorAll('[data-quest-tab]')].map((e) => ({ id: e.dataset.questTab, word: e.textContent.trim(), lit: e.getAttribute('aria-selected') })),
-    tiles: [...root.querySelectorAll('[data-quest-rail] button')].map((e) => ({ id: e.dataset.questRow || e.dataset.questOfferRow || e.dataset.questDoneRow, badge: (e.querySelector('[data-quest-badge]') || {}).textContent || null, star: !!e.querySelector('[data-quest-tile-star]') })),
+    tiles: [...root.querySelectorAll('[data-quest-rail] button')].map((e) => ({ id: e.dataset.questRow || e.dataset.questOfferRow || e.dataset.questDoneRow || (e.dataset.questKind === 'daily' ? 'daily' : undefined), kind: e.dataset.questKind || null, word: ((e.querySelector('[data-quest-word]') || {}).textContent || '').trim() || null, w: Math.round(e.getBoundingClientRect().width), badge: (e.querySelector('[data-quest-badge]') || {}).textContent || null, star: !!e.querySelector('[data-quest-tile-star]') })),
     seen: Object.fromEntries(['[data-quest-face]', '[data-journal-title]', '[data-quest-card-sub]', '[data-quest-track]', '[data-journal-now]', '[data-journal-count]', '[data-journal="reward"]', '[data-quest-road]', '[data-quest-codex]'].map((s) => [s, inside(s)])),
     title: txt('[data-journal-title]'), sub: txt('[data-quest-card-sub]'), now: txt('[data-journal-now]'), count: txt('[data-journal-count]'),
     chips: [...root.querySelectorAll('[data-quest-chip]')].map((e) => e.textContent.trim()),
-    none: txt('[data-quest-card-none]'), note: txt('[data-quest-track-note]'), speech: txt('[data-quest-speech]'),
+    kindTop: txt('[data-quest-card-kind]'), none: txt('[data-quest-card-none]'), note: txt('[data-quest-track-note]'), speech: txt('[data-quest-speech]'),
     small, txt: root.innerText || '',
   };
 });
@@ -102,9 +106,15 @@ async function body({ P, wsPort, rec, OUT }) {
   await openQuests(P);
   await P.page.waitForSelector('[data-quests-page="cards"] [data-quest-card="tut_1"]', { timeout: 8000 }).catch(() => {});
   let L = await look(P);
-  rec.ok(`1. the tabs: ${L && L.tabs.map((t) => t.word + (t.lit === 'true' ? '*' : '')).join(' | ')}`,
-    !!L && L.mode === 'cards' && L.tabs.map((t) => t.word).join('|') === 'Active|Daily|Untaken|Done' && L.tabs[0].lit === 'true', L && { mode: L.mode, tabs: L.tabs });
-  rec.ok(`1. the rail: ${L && L.tiles.map((t) => t.id + ' ' + t.badge).join(', ')}`, !!L && L.tiles.length >= 1 && L.tiles[0].id === 'tut_1' && L.tiles[0].badge === '0/4', L && L.tiles);
+  /* v2.3.6951: no tab row; the one list, a word beside each giver, the kinds in the list's order */
+  const ORDER = ['active', 'daily', 'open', 'done'];
+  const WORD = { active: 'Active', daily: 'Daily', open: 'Untaken', done: 'Done' };
+  const inOrder = (ts) => ts.every((t, i) => i === 0 || ORDER.indexOf(ts[i - 1].kind) <= ORDER.indexOf(t.kind));
+  rec.ok(`1. no tabs (${L && L.tabs.length}); the list: ${L && L.tiles.map((t) => t.word + ' ' + t.id + (t.badge ? ' ' + t.badge : '')).join(', ')}`,
+    !!L && L.mode === 'cards' && L.tabs.length === 0 && L.tiles.length >= 1 && L.tiles.every((t) => ORDER.includes(t.kind) && t.word === WORD[t.kind]) && inOrder(L.tiles),
+    L && { mode: L.mode, tabs: L.tabs, tiles: L.tiles });
+  rec.ok(`1. the quest taken leads it: ${L && L.tiles[0] && L.tiles[0].word + ' ' + L.tiles[0].id + ' ' + L.tiles[0].badge} (${L && L.tiles[0] && L.tiles[0].w} px wide); the card's top says "${L && L.kindTop}"`,
+    !!L && L.tiles[0].id === 'tut_1' && L.tiles[0].kind === 'active' && L.tiles[0].badge === '0/4' && /^active$/i.test(L.kindTop || ''), L && { tile: L.tiles[0], kindTop: L.kindTop });
   rec.ok(`1. the card whole, no scrolling (card ${L && L.card && L.card.sh + '/' + L.card.ch}, band ${L && L.root.sh + '/' + L.root.ch}, bottom ${L && L.root.b}/${L && L.vh})`,
     !!L && !!L.card && L.card.sh <= L.card.ch + 1 && L.root.sh <= L.root.ch + 1 && L.root.b <= L.vh + 1, L && { card: L.card, root: L.root });
   rec.ok(`1. all of it seen at once: "${L && L.title}", "${L && L.sub}", "${L && L.now}" ${L && L.count}, chips ${L && L.chips.join(' | ')}`,
@@ -128,15 +138,17 @@ async function body({ P, wsPort, rec, OUT }) {
   L = await look(P);
   rec.ok('3. its x shuts it', !!L && !L.speech);
 
-  /* ── 4. Done and Open ── */
-  await tapEl('[data-quest-tab="done"]');
+  /* ── 4. the other kinds, from the list (v2.3.6951: no tabs) ── */
   L = await look(P);
-  rec.ok(`4. Done with nothing handed in: "${L && L.none}"`, !!L && L.view === 'done' && L.none === 'No quests here' && L.tiles.length === 0, L && { view: L.view, none: L.none, tiles: L.tiles });
-  await tapEl('[data-quest-tab="open"]');
-  L = await look(P);
-  rec.ok(`4. Untaken: ${L && L.tiles.length} on offer, each "!" (or the line)`, !!L && L.view === 'open' && (L.tiles.length ? L.tiles.every((t) => t.badge === '!') && !!L.card : L.none === 'No quests here'), L && { tiles: L.tiles, none: L.none });
-  await shot('03-open');
-  await tapEl('[data-quest-tab="active"]');
+  rec.ok(`4. nothing handed in: no Done entry (${L && L.tiles.filter((t) => t.kind === 'done').length})`, !!L && !L.tiles.some((t) => t.kind === 'done'), L && L.tiles);
+  for (const k of ['open', 'daily']) {
+    if (!L || !L.tiles.some((t) => t.kind === k)) { rec.ok(`4. no ${WORD[k]} entry to tap (none in the list)`, true); continue; }
+    await tapEl(`[data-quest-rail] [data-quest-kind="${k}"]`);
+    const K = await look(P);
+    rec.ok(`4. ${WORD[k]}: its card, its top saying "${K && K.kindTop}" (view ${K && K.view})`, !!K && K.view === k && !!K.card && new RegExp('^' + WORD[k] + '$', 'i').test(K.kindTop || ''), K && { view: K.view, card: K.card, kindTop: K.kindTop });
+    await shot('03-' + k);
+  }
+  await tapEl('[data-quest-row="tut_1"]');
 
   /* ── 5. Codex ── */
   await tapEl('[data-quest-codex]');
@@ -161,6 +173,31 @@ async function body({ P, wsPort, rec, OUT }) {
   await openQuests(P);
   await P.page.waitForSelector('[data-quests-page="cards"]', { timeout: 6000 }).catch(() => {});
   L = await look(P);
-  rec.ok(`6. sideways it still draws (card ${L && L.card && L.card.id}, band ${L && L.root.h} px)`, !!L && L.mode === 'cards' && !!L.card, L && { card: L.card, root: L.root });
+  rec.ok(`6. sideways it still draws (card ${L && L.card && L.card.id}, band ${L && L.root.h} px; ${L && L.tiles.length} in the list)`, !!L && L.mode === 'cards' && !!L.card && L.tiles.length >= 1, L && { card: L.card, root: L.root });
   await shot('05-sideways');
+
+  /* the owner's picture (v2.3.6951): three quests in hand, as on their screenshot of 2026-12-02 (a
+     picture only, nothing asserted: the givers may hold them back) */
+  await P.page.setViewportSize(PHONE);
+  await H.devOp(wsPort, 'testmode', me, { on: true }).catch(() => {});
+  for (const extra of ['farm_1', 'smith_1', 'fish_1']) { await accept(extra); await P.page.waitForTimeout(600); }
+  await openQuests(P);
+  await P.page.waitForTimeout(1500);
+  await shot('07-words-three');
+
+  /* ── 8. v2.3.6951: `?questwords=0` gives the four tabs back, as they were ── */
+  const u = new URL(P.page.url()); u.searchParams.set('questwords', '0');
+  await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+  await H.enterWorld(P);   /* the login door again, the same character (mp-bakekeep's way) */
+  await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: 'back in the world' }).catch(() => null);
+  await P.page.addStyleTag({ content: '.bt-quest-banner, .bt-quest-plate, [data-coach-card], [data-coach-ring] { visibility: hidden !important; }' }).catch(() => {});
+  await openQuests(P);
+  await P.page.waitForSelector('[data-quests-page="cards"] [data-quest-tab]', { timeout: 8000 }).catch(() => {});
+  /* the tab a fresh page opens on is the old page's own choice (made before the journal may have
+     arrived): only that one is lit is asserted; then Active, for the owner's picture */
+  await tapEl('[data-quest-tab="active"]').catch(() => {});
+  L = await look(P);
+  rec.ok(`8. ?questwords=0: the tabs ${L && L.tabs.map((t) => t.word + (t.lit === 'true' ? '*' : '')).join(' | ')}, no words in the rail (${L && L.tiles.length} tiles)`,
+    !!L && L.tabs.map((t) => t.word).join('|') === 'Active|Daily|Untaken|Done' && L.tabs[0].lit === 'true' && L.tiles.length >= 1 && L.tiles.every((t) => !t.word), L && { tabs: L.tabs, tiles: L.tiles });
+  await shot('06-tabs');
 }
