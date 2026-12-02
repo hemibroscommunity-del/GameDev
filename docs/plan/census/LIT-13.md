@@ -63,7 +63,19 @@ light never reached it, so a lit face wore an unlit muzzle.
 
 ## Measured (the box, `mp-litlook`, an upright iPhone, `?lit=1`)
 
-MEASURED
+- `species` (the owner's look: a red monkey with One Eye, a white afro,
+  blue checked boots): standing, the face piece `bt-look:species/monkey`
+  (113 asks served, none fell back; the copy the loading screen made let
+  go of: `builds` empty); walking by the stick, south then southwest, the
+  overlays `bt-look:species/monkey@jog-south` and `@jog-southwest`. The
+  bro's crop lit against the same instant unlit: 62% of its pixels changed,
+  his left -2.1, his right -10.2 (lighter on the sun's side).
+- `species-off` (`?litspecies=0`): the recoloured copies, standing and
+  walking; the set never loaded (`litSet` false, nothing asked).
+- This box: every phone run (flat `?lit=0` too) froze 4 to 6 s on its first
+  frames in the world (the software chip), and the page's thaw judge called
+  it "away" and logged out; the runs above pass `?thawjudge=0` through
+  `BT_QA_QUERY`. CI's `playable` and `memory-budget` ran green without it.
 
 ## MB and ms
 
