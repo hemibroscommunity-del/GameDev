@@ -33,7 +33,7 @@ const place = (P, up, id) => P.page.evaluate(({ up, id }) => {
   const S = window._gameState.current;
   S.monsters = (S.monsters || []).filter((m) => !String(m.id).startsWith('qa-'));
   const m = { id, alive: true, curHp: 5000, maxHp: 5000, hp: 5000, x: S.player.x, y: S.player.y - up,
-    renderX: S.player.x, renderY: S.player.y - up, type: 'slime', arch: 'slime', level: 1, zone: S.currentZone };
+    renderX: S.player.x, renderY: S.player.y - up, type: 'slime', arch: 'slime', level: 1, zone: S.currentZone, statuses: {} };
   S.monsters.push(m);
   S.lockedTarget = { type: 'monster', id, ref: m, src: 'tap' };
   S._facing = 'up';
@@ -65,8 +65,10 @@ async function phone(browser, wsPort, webPort, rec, name, errors) {
   const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
   rec.ok(name + ': in the world (BroTown), never the old map', !!w, w);
   const id = await H.readState(P, (S) => S.myId);
+  const kit = await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch((e) => ({ err: String(e).slice(0, 120) }));
   const armed = await H.armWorker(P, wsPort, id, ['bow', 'staff']).catch((e) => String(e).slice(0, 120));
-  rec.ok(name + ': a bow and a staff in the worker\'s own slots', Array.isArray(armed) && armed.includes('bow') && armed.includes('staff'), armed);
+  const bag = await H.readState(P, (S) => ({ stash: ((S.rpg && S.rpg.weaponStash) || []).map((w) => w && w.type), r: S.rpg && S.rpg.rangedWeapon && S.rpg.rangedWeapon.type, s: S.rpg && S.rpg.staffWeapon && S.rpg.staffWeapon.type }));
+  rec.ok(name + ': a bow and a staff in the worker\'s own slots', Array.isArray(armed) && armed.includes('bow') && armed.includes('staff'), { armed, kit: JSON.stringify(kit).slice(0, 300), bag });
   return P;
 }
 
