@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6aaa10b40c3d2158e858cd13c9f8ae2a365e4d77",
+  "tree": "c6dae53736b90f9de086d4116b8a929a9eb7fe4a",
+  "committedAt": "2026-12-02T03:49:35-08:00",
+  "subject": "Merge pull request #2498 from hemibroscommunity-del/claude/og-arrow",
+  "files": 9866,
+  "bytes": 1150278886,
+  "listingSha256": "91bd227fc3d316c79850f0a797b1e051a4ae885c7010f27d5943958e78b56f7b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
