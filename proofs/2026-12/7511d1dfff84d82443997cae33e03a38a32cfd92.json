@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "7511d1dfff84d82443997cae33e03a38a32cfd92",
+  "tree": "c77ba05ec4067b0bb31ab8f0f15fddc5b080157f",
+  "committedAt": "2026-12-02T06:50:55-08:00",
+  "subject": "Merge pull request #2512 from hemibroscommunity-del/claude/lit-desk",
+  "files": 9895,
+  "bytes": 1155753605,
+  "listingSha256": "a11d4edd368503b780f2b1a0c5d36e60a3e049cb5af16082ecdfa704026fb44c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
