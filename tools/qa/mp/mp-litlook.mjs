@@ -105,6 +105,9 @@ const SHOTS = [
   { name: 'kit-off', query: 'lit=0', lit: false, heads: true, kit: true, asked: true },
   { name: 'desk-kit', query: 'lit=1&lookpalette=0', lit: true, desk: true, heads: true, kit: true, asked: true },
   { name: 'desk-kit-off', query: 'lit=0&lookpalette=0', lit: false, desk: true, heads: true, kit: true, asked: true },
+  /* v2.3.6971 (card LIT, PR 12): the owner's look in iron plate and greaves, his body under them lit with his drawings over it; `?litmarks=0` its off-ramp */
+  { name: 'armour-look', query: 'lit=1', lit: true, heads: true, kit: true, marksCheck: true },
+  { name: 'armour-look-off', query: 'lit=1&litmarks=0', lit: true, heads: true, kit: true, marksCheck: true, marksOff: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -418,7 +421,31 @@ async function kitShots(P, s, OUT, rec, wsPort) {
   const own = await ownSprites(P);
   console.log('    ' + s.name + ': worn ' + JSON.stringify(worn) + '; the bro on screen: ' + JSON.stringify(own.list));
   rec.ok(s.name + ': the plate worn (guard)', !!worn.t, worn);
-  await shotBro(P, OUT, s.name + '-day', rec);
+  if (!s.marksCheck) { await shotBro(P, OUT, s.name + '-day', rec); return; }
+  /* v2.3.6971 (card LIT, PR 12): his body under the plate and greaves, from
+     the numbers (a look frame, lit) with his drawings (the checks, the One
+     Eye's erase) laid over it; `?litmarks=0`: the flat copy, nothing over it */
+  const body = await P.page.evaluate(() => {
+    const list = window.__btSelfSprites ? (window.__btSelfSprites() || []) : [];
+    const sb = list.find((x) => x.name === '_spriteBody' || x.name === '_shadeRef'), mk = list.find((x) => x.name === '_lookMarks');
+    const R = (window._gameState.current.rpg) || {};
+    return { look: !!(sb && sb.look), body: sb ? sb.url : null, marks: !!(mk && mk.alpha > 0), armour: { t: !!R.armor, l: !!R.legsArmor } };
+  });
+  console.log('    ' + s.name + ': the body under the armour ' + JSON.stringify(body) + '; drawings ' + JSON.stringify(own.stats && { drawn: own.stats.drawn, notWanted: own.stats.notWanted, baking: own.stats.baking }));
+  if (s.marksOff) {
+    rec.ok(s.name + ': `?litmarks=0`: under armour his body the old flat copy, nothing laid over it', !body.look && !body.marks, body);
+    await shotBro(P, OUT, s.name + '-day', rec);
+    return;
+  }
+  rec.ok(s.name + ': under the plate and greaves his body drawn from the numbers (lit), his drawings laid over it', body.look && body.marks, body);
+  const day = await shotBro(P, OUT, s.name + '-day', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  const flat = await shotBro(P, OUT, s.name + '-unlit', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  const ab = cropChange(day.crop, flat.crop, day.cx, day.cy);
+  console.log('    the armoured bro\'s crop, lit against unlit: ' + JSON.stringify(ab));
+  rec.ok(s.name + ': the armoured bro changes under the sun, lighter on his left than his right', ab.share > 3 && ab.leftLift > ab.rightLift, ab);
 }
 
 /* v2.3.6965: a computer's characters, lit and flat */
