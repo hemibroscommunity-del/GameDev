@@ -410,12 +410,16 @@ async function speciesShots(P, s, OUT, rec) {
   const stand = await piece();
   const sa = await P.page.evaluate(() => (window.__btSpeciesArt ? window.__btSpeciesArt() : null));
   console.log('    the face piece standing: ' + stand + ' ' + JSON.stringify(sa));
-  /* walking: the jog's overlays, read a few times along the way */
-  const at = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
-  const walk = H.glideTo(P, at.x, at.y + 500, { speed: 160 }).catch(() => null);
+  /* walking (the stick held, mp-bodyfacing's way: a glide moves him without the jog pose): the jog's
+     overlays, read a few times along the way, south then southwest */
+  const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
   const seen = [];
-  for (let i = 0; i < 10; i++) { await P.page.waitForTimeout(350); const u = await piece(); if (u && !seen.includes(u)) seen.push(u); }
-  await walk;
+  for (const [x, y] of [[0, 1], [-0.7, 0.7]]) {
+    await stick(x, y);
+    for (let i = 0; i < 6; i++) { await P.page.waitForTimeout(350); const u = await piece(); if (u && !seen.includes(u)) seen.push(u); }
+  }
+  await stick(0, 0);
+  await P.page.waitForTimeout(900);
   console.log('    the face piece walking: ' + JSON.stringify(seen));
   const fromNumbers = (u) => /bt-look:species\/monkey/.test(u || '');
   if (s.lit) {
