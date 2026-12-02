@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "1138c01f0f9ca8424025ace9f92f3ed5523c2d6d",
+  "tree": "b2df67669de9a17fa69b2abc6ba4ee26cbb899ba",
+  "committedAt": "2026-12-02T14:47:46-08:00",
+  "subject": "Merge pull request #2545 from hemibroscommunity-del/claude/art-shared128",
+  "files": 10028,
+  "bytes": 1167473609,
+  "listingSha256": "0ace072c8d5875035a96a10d3dd149817222ceb9d32fc588c10470d70fc82ace",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
