@@ -193,6 +193,8 @@ const FORMS = {
   'lightfx': '*',
   'lit': '*',
   'litdesk': '0',
+  'litfx': '0',
+  'litpets': '0',
   'litportrait': '0',
   'locknear': '0',
   'login': '1',
