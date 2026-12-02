@@ -1,7 +1,7 @@
 {
   "about": "v2.3.5027: every file git tracks under assets/, named by the SHA-256 of its bytes (grand plan step 9.0). Written by tools/assets/weights.mjs --write-sources; never by hand.",
-  "files": 386,
-  "bytes": 417805369,
+  "files": 388,
+  "bytes": 417830903,
   "rows": [
     {"path":"assets/armor boards/fullset-steel-jog-east.png","bytes":2441342,"sha256":"c0b8f40f4f2345599442937916311a82d65ab4e00a98e8f99f1b5bb0cda2bbbc"},
     {"path":"assets/character animations/hit-east.mov","bytes":869586,"sha256":"5cb25f298075213288d907bf9c753026e5a8f8247348a6bbd443ac2e01ebe3f4"},
@@ -198,6 +198,8 @@
     {"path":"assets/npc-source/cardsharp-walk-source.mp4","bytes":7623395,"sha256":"26bc739dc7d68fcee964c9505ba1d09fa13af1ea312908c893d6d98b940f7679"},
     {"path":"assets/npc-source/lil-bro-walk.png","bytes":1515996,"sha256":"9cf72e02905afa482da8f67b0cac23094c34a71bd40163b66de32dc05a1b8447"},
     {"path":"assets/npc-source/shopkeeper-walk.png","bytes":1779078,"sha256":"5d22e8ad5c28a9bda5c00faa312b2205e585db28105a11cc7ccbe5933b9febdb"},
+    {"path":"assets/painted-bro/report.json","bytes":276,"sha256":"550d1a0615200c00f6e0a6ebc6060c1ae7dac432879001c403c166ea93be569f"},
+    {"path":"assets/painted-bro/stand-south.png","bytes":25258,"sha256":"37cedc1f5b403d261e7dc1238f92ac2de5b17764c9f81861b029dc2644d2a2c4"},
     {"path":"assets/portrait-source/hemi-bros/afro.png","bytes":368,"sha256":"8286626afb266667e34edc0793faaebf3fb2abf35c5581adfbdbfea7fffc9ed7"},
     {"path":"assets/portrait-source/hemi-bros/arabianrobe.png","bytes":341,"sha256":"1004222e8dbad3cc1fb5f87307d7dc30806fad58029e2afaf28d7e16f6a5d6e4"},
     {"path":"assets/portrait-source/hemi-bros/armhelm.png","bytes":505,"sha256":"084f4990f046021d363c981dbc8b96b7ff9f2d4580a7e81d3763f7a2740990f6"},

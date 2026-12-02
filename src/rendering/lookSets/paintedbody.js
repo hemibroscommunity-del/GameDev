@@ -10,18 +10,19 @@
  */
 import BODY from './body.js';
 import { upscaleToFrameHeight } from '../spriteScale.js';
-/* the bake's Vite server is rooted at src/: the source outside it is asked for by its file (a /@fs/ address) */
-import PICTURE from '../../../assets/painted-bro/stand-south.png?url';
+/* the bake's Vite server is rooted at src/: the source outside it comes in as a data: address */
+import PICTURE from '../../../assets/painted-bro/stand-south.png?inline';
 
 const FILE = 'assets/painted-bro/stand-south.png';
 
-function loadImage(src) {
-  return new Promise((res, rej) => {
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = () => rej(new Error('could not load ' + src));
-    im.src = src;
-  });
+/* the picture's bytes come in with the module itself (Vite's `?inline`, the
+   bake's server only: nothing in the game imports this file), decoded with
+   createImageBitmap: no load of its own to time or retry */
+async function loadPicture() {
+  const bin = atob(PICTURE.slice(PICTURE.indexOf(',') + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return createImageBitmap(new Blob([bytes], { type: 'image/png' }));
 }
 
 export default {
@@ -31,13 +32,13 @@ export default {
   art: () => [FILE],
   /* body.js source(), the file swapped: the same canvas, size and read */
   async source() {
-    const img = await loadImage(PICTURE + (PICTURE.includes('?') ? '&' : '?') + 't=' + Date.now());
+    const img = await loadPicture();
     const up = upscaleToFrameHeight(img, 256);
     const W = up.width, H = up.height;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     c.getContext('2d').drawImage(up, 0, 0);
     const d = c.getContext('2d').getImageData(0, 0, W, H).data;
-    return { img, d, W, H, frames: Math.max(1, Math.floor(W / 256)), srcH: img.naturalHeight, fileKey: null };
+    return { img, d, W, H, frames: Math.max(1, Math.floor(W / 256)), srcH: img.height, fileKey: null };
   },
   run: (src, sheet, T) => BODY.run(src, sheet, T),
   display: (src, sheet, full) => BODY.display(src, sheet, full),
