@@ -28,7 +28,7 @@ const unworn = { _quests: { tut_1: 'active' }, weaponStash: [{ type: 'sword' }],
 check('1a CLOSE wanted while the first quest is active, weapons on', G.guideState('close', worn, null, 0, 0).want === true);
 check('1b not while the weapons wait in the bag (the bag is needed), nor before the quest, nor after it', G.guideState('close', unworn, null, 0, 0).want === false && G.guideState('close', { _quests: {} }, null, 0, 0).want === false && G.guideState('close', { ...worn, _quests: { tut_1: 'turnedIn' } }, null, 0, 0).want === false);
 check('1c done once the band is closed (not wanted after showing) or after CLOSE_MS', G.guideState('close', { _quests: {} }, null, 500, 0).done === true && G.guideState('close', worn, null, G.CLOSE_MS, 0).done === true && G.guideState('close', worn, null, 500, 0).done === false);
-check('1d it points at the open band\'s CLOSE, in the owner\'s words, said "click" on a computer', G.guideTargets('close', worn, () => true)[0] === '[data-dash-close="open"]' && G.guideWords('close', '[data-dash-close="open"]', true) === 'Click CLOSE to see more of the world');
+check('1d it points at the open band\'s CLOSE, in the owner\'s words, said "click" on a computer', G.guideTargets('close', worn, () => true)[0] === '[data-dash-close="open"]' && G.guideWords('close', '[data-dash-close="open"]', true) === 'Click the arrow to see more of the world');   /* v2.3.6952: the button is an arrow now */
 
 /* 2: the harvest */
 const S0 = { myId: 'bp_t1', _extraction: { status: 'ready' } };
