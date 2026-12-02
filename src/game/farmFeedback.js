@@ -46,6 +46,15 @@ export const FARM_ERR_TEXT = {
   fight: 'Not while fighting a player',   /* v2.3.3183: no planting or compost in a fight with a player (server nomansland.js) */
   'timeout-order': 'No answer yet. Checking the board',   /* v2.3.3134 (review): farmBus asks for the board */
   'orders-closed': 'The order board is closed for now',
+  /* v2.3.7005: the town's plots (server/src/farmspots.js; card FRM PR 5).
+     `newer` above serves them too: a sector a newer worker wrote is shut */
+  taken: 'Someone farms that spot already',
+  full: 'All your plots are dug: fill one in first',
+  theirs: 'That plot is someone else\'s',
+  shovel: 'You need a shovel: Farmer Bro gives one, the Feed & Seed sells one',
+  growing: 'Harvest it before you fill it in',
+  where: 'You cannot farm there',
+  have: 'You already have a shovel',
 };
 
 /* A bag key's name as the farm says it: "Carrot", "Carrot Seeds", "Compost".
@@ -53,6 +62,7 @@ export const FARM_ERR_TEXT = {
    the key itself -- the words over a player are never text a message chose. */
 export function farmItemName(key) {
   if (key === FARM.COMPOST) return 'Compost';
+  if (key === FARM.SHOVEL) return 'Shovel';   /* v2.3.7005: the Feed & Seed sells one (card FRM) */
   const s = farmCropOfSeed(key);
   if (s) return FARM.CROPS[s].name + ' Seeds';
   const c = farmCropOfItem(key);
@@ -126,13 +136,18 @@ export function farmFeedback(S, payload, deps) {
          S._farmLastStep), in the owner's own ripe picture -- the fish's way
          out of the water (lifeSkillRewards v2.3.1429, `pop`). */
       const ls = S && S._farmLastStep;
-      const bed = ls && ls.step === 'harvest' && Date.now() - ls.at < 8000 && S.currentZone === 'farm_home' ? FARM_BEDS[ls.bed] : null;
-      if (bed) {
+      const fresh = ls && ls.step === 'harvest' && Date.now() - ls.at < 8000;
+      const bed = fresh && S.currentZone === 'farm_home' ? FARM_BEDS[ls.bed] : null;
+      /* v2.3.7005: or the town plot you pulled it from (game/townWork.js
+         keeps its centre: card FRM PR 5) */
+      const spot = bed ? { x: bed.x + bed.w / 2, y: bed.y + 20 }
+        : fresh && S.currentZone === 'wheel' && Number.isFinite(ls.x) && Number.isFinite(ls.y) ? { x: ls.x, y: ls.y } : null;
+      if (spot) {
         let k = 0;
         for (const key of Object.keys(did.items)) {
           const cropId = farmCropOfItem(key);
           if (!cropId) continue;
-          const at = { x: bed.x + bed.w / 2, y: bed.y + 20 };
+          const at = spot;
           setTimeout(() => { try { _flyResourceToInventory(S, at.x, at.y, farmArtUrl(cropId + '-ripe'), { pop: true }); } catch (e) { /* visual */ } }, k * 160);
           k += 1;
         }

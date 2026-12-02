@@ -1676,6 +1676,25 @@ Screens: building-townhall, building-townhall-page, building-townhall-action
 
 Sources: src/data/townBoard.js, src/ui/panels/buildings/TownBoardPage.jsx, tools/ui/bake-board-icons.py, src/game/mapPins.js, src/game/mapPinPlaces.js, src/ui/panels/buildings/TownBoard.jsx, src/rendering/systems/wheelMinimap.js, src/ui/WorldMapOverlay.jsx, tools/qa/mp/mp-townboard.mjs
 
+## Digging and working a plot in town (v2.3.7005, card FRM PR 5)
+Screens: town-plot
+
+**What it is for:** the owner's "farming anywhere in BroTown just dig up wherever with a shovel and do normal planting process" (2026-12-02; docs/specs/farm-anywhere.md). You walk onto open grass in BroTown or the commons and dig a plot of your own where you stand, then farm it exactly as a bed of your farm.
+
+**Decisions, and why:**
+- **The aimed cell is in front of your boots** (a half cell south, where your feet point when you work: you stand at a plot's back facing us, as on the farm). Plots sit on a grid of bed-sized cells (the owner's choice 7), so the square snaps to the cell you would dig.
+- **The dig square**: a faint rounded square, the farm bed's size, on the ground at that cell, only where a plot can go AND you hold the shovel with a plot to spare (the owner's part 1: "With the shovel in your bag and a plot to spare, a faint square shows"). Never on a road, the square, a door's steps, water or another's plot (the baked mask, card FRM PR 1). On a plot of yours it marks which plot the button works.
+- **One button, the farm's own** (the bed's prompt, same place, same pictures): Dig on grass; on a plot of yours its next step in the farm's order (Plant with the seed picker when you hold more than one seed, Water, Fertilize, Harvest); and beside it **Fill in** on a plot of yours not planted, which gives it back to grass and frees the plot (the owner's choice 6). Fill in is a press only: E and the stick take the next step, never a fill.
+- **No shovel**: the button still says "Dig: needs a shovel" on grass you could dig (no square), and a press says "You need a shovel: Farmer Bro gives one, the Feed & Seed sells one". A character that ran Farmer Bro's errand before the shovel was granted holds none and would otherwise see nothing anywhere. The stick and E do not take that press: a tap on the stick still attacks there.
+- **The same presses as a bed**: the button, a tap on the right stick (it wears the step's picture), E on a computer (the button wears E, `data-key`), and a tap on a plot of yours within reach.
+- **The first step in a session waits about a second**, "Getting your tools…" (the zone's loading screen, your feet held), while the farmer's moves (the hoe, the can, the kneel) are made; they are let go of when you leave the safe ground, and the next step waits again (the owner's choice 8; `?farmtools=login` makes them at login instead).
+- **Words over a plot of yours**: "Your plot (1 of 6)" and its next step, or its timer and next step while it grows; nothing over another's plot (spec §8). A harvested plot stays yours as dug earth.
+- **The Feed & Seed** sells the shovel (20 coins, one at a time; "You have one" while you hold it), with a line saying how it is used ("tap Dig", "click Dig" on a computer).
+
+**Flagged to the owner:** the button without a shovel (the part 1 text says nothing shows): the other way is nothing at all until you hold one. The stick's tap digs on grass you may dig in town (the card's reading): a fight in town is rare (the safe ground), and a dig is undone by Fill in.
+
+Sources: src/game/townWork.js, townPlots.js, farmTools.js, farmTrip.js (holdTownTools); src/ui/mobile/FarmBedPrompt.jsx; src/rendering/townPlots.js; src/ui/panels/buildings/FeedSeedPanel.jsx.
+
 ## Building doors and the Enter button
 Screens: near-door
 

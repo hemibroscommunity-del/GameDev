@@ -21,6 +21,7 @@ import { trapButtonView, armTrap } from '@/game/trapping.js';   /* v2.3.3120: T 
 import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';   /* v2.3.3120: the Pet House opens the Pets page */
 import { enterWheelDungeon } from '@/game/wheelDungeons.js';   /* v2.3.3016: E at a Wheel dungeon's mouth */
 import { startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed on your farm, worked where it lies */
+import { startTownStep } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town, worked where it lies (card FRM PR 5) */
 import { emotesLive } from '@/game/emotes.js';   /* v2.3.3391: B opens the emotes */
 import { navIdForCode, navKey, browserChord, frontControl, pressControl, ESC_SEL, ENTER_SEL, MAP_KEY } from '@/game/deskKeys.js';
 import { rideButtonWanted, toggleRide } from '@/game/ride.js';   /* v2.3.3776: Z rides the skateboard */
@@ -60,6 +61,9 @@ export function interactKind(S) {
   /* v2.3.3136: a bed's next step on your farm -- 'farm-dig', 'farm-plant',
      'farm-water', 'farm-feed' or 'farm-harvest', each its own picture */
   if (S._nearBed && S._nearBed.step) return 'farm-' + S._nearBed.step;
+  /* v2.3.7005: and a plot of the town's next step, the same pictures (card
+     FRM PR 5; game/townWork.js) -- Dig on grass you may dig */
+  if (S._nearPlot && S._nearPlot.step && !S._nearPlot.why) return 'farm-' + S._nearPlot.step;   /* never a step the shovel is missing for: the tap attacks there */
   /* v2.3.3994: a rise's chest (game/climbActions.js), opened like a door */
   if (S._nearChest) return 'door';
   var gn = S._nearNode || S._proxNode;
@@ -165,6 +169,8 @@ export function setupDesktopControls(S, deps) {
       /* 2d. v2.3.3136: a bed on your farm -- its next step, kneeling there
          (game/farmWalk.js) */
       if (S._nearBed && S._nearBed.step && startFarmStep(S, S._nearBed.i)) return true;
+      /* 2d2. v2.3.7005: a plot of the town -- its next step (game/townWork.js) */
+      if (S._nearPlot && S._nearPlot.step && !S._nearPlot.why && startTownStep(S, 'next')) return true;
       /* 2e. v2.3.3994: the chest on a rise you stand at (game/climbActions.js) */
       if (S._nearChest && openRiseChest(S, function (x, y, t) { pushDmgPopup(S, x, y, t, '#f3d77a', { ttl: 2800 }); })) return true;
       /* 3. Gather node.  v2.3.1448: the shell now only opens on a TAP

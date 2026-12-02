@@ -29,13 +29,23 @@
  *   e. nextStageAt returning the ripe moment only      -> FAIL 4a, 4c, 4d
  *   f. applySpots merging an `all` (not replacing)      -> FAIL 6a, 6e
  *   g. _townMine leaving a filled plot of yours         -> FAIL 6d, 6e
+ * v2.3.7005 (card FRM PR 5), each tried by hand, 2026-12-02:
+ *   h. PLOT_STATES without 'rough' (PR 4's)             -> FAIL 7a
+ *   i. digAheadCell without the half cell              -> FAIL 7b
+ *   j. plotChoice offering a step on another's plot    -> FAIL 7d
+ *   k. plotChoice's square without the shovel          -> FAIL 7c
+ *   l. Fill in offered on a planted plot               -> FAIL 7e
+ *   m. a dig past SPOTS_FREE                           -> FAIL 7c
+ *   7. working a plot: a harvested row, the aimed cell, what a press does,
+ *      the plot's number among yours.
  *
  * Run from the repository's root: node tools/guards/town-plots.test.mjs
  */
 import {
   TOWN_SEE, SIGHT_IN, SIGHT_OUT, digBit, digCells, digCellAt, digCellCentre, digCellRect, digCellsNear,
-  townInSight, plotFromRow, nextStageAt,
+  townInSight, plotFromRow, nextStageAt, digAheadCell, plotChoice, plotOrdinal,
 } from '../../src/game/townPlots.js';
+import { bedNext, townSoilOf } from '../../src/game/farmWork.js';
 import { cropStageOf } from '../../src/game/farmWork.js';
 import { WHEEL_DIG } from '../../src/data/wheelDig.js';
 import { NML_CENTRES } from '../../src/data/noMansLandRings.js';
@@ -96,7 +106,8 @@ for (const [long, T] of WHEELS) {
   const dig = WHEEL_DIG[5];
   const ok = plotFromRow(dig, [5, 'planted', 'tomato', 1000, 61000, 1, 0, 1]);
   check('3a: a planted row is read', ok && ok.c === 5 && ok.s === 'planted' && ok.crop === 'tomato' && ok.plantedAt === 1000 && ok.readyAt === 61000 && ok.water === 1 && ok.feed === 0 && ok.mine === 1, ok);
-  check('3b: a forged state is dropped', plotFromRow(dig, [5, 'rough', null, 0, 0, 0, 0, 0]) === null && plotFromRow(dig, [5, '__proto__']) === null
+  /* v2.3.7005: 'rough' is a real state (a harvested plot, 7a): 'grass' is no row's */
+  check('3b: a forged state is dropped', plotFromRow(dig, [5, 'grass', null, 0, 0, 0, 0, 0]) === null && plotFromRow(dig, [5, '__proto__']) === null
     && plotFromRow(dig, [5, 'ripe', 'tomato', 0, 9, 0, 0, 0]) === null);
   check('3c: a forged crop or clock is dropped', plotFromRow(dig, [5, 'planted', '<b>', 0, 1, 0, 0, 0]) === null
     && plotFromRow(dig, [5, 'planted', 'tomato', 10, 5, 0, 0, 0]) === null && plotFromRow(dig, [5, 'planted', 'tomato', 'x', 5, 0, 0, 0]) === null);
@@ -146,6 +157,39 @@ for (const [long, T] of WHEELS) {
   check('6e: a refusal keeps the copy and leaves it stale', T().cells.size === 2 && T().stale === true && T().err === 'rate');
   farmBus.reset();
   check('6f: a new session starts with no town', T().cells.size === 0 && T().long === 0 && T().stale === true);
+}
+
+/* ── 7. v2.3.7005: working a plot (card FRM PR 5) ── */
+{
+  const dig = WHEEL_DIG[5], C = NML_CENTRES[5];
+  const r = plotFromRow(dig, [5, 'rough', null, 0, 0, 0, 0, 1]);
+  check('7a: a harvested row (rough, still yours) is read, dug earth, its next step Dig', !!r && r.s === 'rough' && r.mine === 1
+    && townSoilOf(r) === 'bed-dug' && bedNext(r, 0).step === 'dig', r);
+  /* the aimed cell: boots in a cell's top half aim at it, its bottom half at the one below */
+  const open = digCellsNear(dig, C, C[0], C[1], 3000)[0];
+  const [cx, cy] = digCellCentre(dig, C, open.c);
+  const below = open.c + dig.cols;
+  check('7b: the aimed cell is a half cell in front of your boots',
+    digAheadCell(dig, C, cx, cy - 40) === open.c && digAheadCell(dig, C, cx, cy + 10) === below && digAheadCell(dig, C, cx, cy - dig.cellH / 2 - 10) === open.c);
+  const base = { shovel: true, held: 0, free: FARM.SPOTS_FREE, next: null };
+  const grass = plotChoice(dig, open.c, undefined, base);
+  const noSh = plotChoice(dig, open.c, undefined, { ...base, shovel: false });
+  const full = plotChoice(dig, open.c, undefined, { ...base, held: FARM.SPOTS_FREE });
+  let closed = -1;
+  for (let c = 0; c < digCells(dig); c++) if (!digBit(dig, c)) { closed = c; break; }
+  check('7c: grass: Dig and the square with the shovel; Dig saying "shovel" and no square without; nothing with no plot to spare or a closed bit',
+    grass && grass.step === 'dig' && grass.square && !grass.why && !grass.fill
+    && noSh && noSh.step === 'dig' && noSh.why === 'shovel' && !noSh.square
+    && full === null && plotChoice(dig, closed, undefined, base) === null && plotChoice(dig, -1, undefined, base) === null, { grass, noSh, full });
+  const theirs = { c: open.c, s: 'tilled', mine: 0 };
+  check('7d: another\'s plot: nothing at all', plotChoice(dig, open.c, theirs, { ...base, next: bedNext(theirs, 0) }) === null);
+  const mineT = { c: open.c, s: 'tilled', mine: 1 }, mineP = { c: open.c, s: 'planted', crop: 'carrot', plantedAt: 0, readyAt: 100, water: 0, feed: 0, mine: 1 };
+  const t = plotChoice(dig, open.c, mineT, { ...base, next: bedNext(mineT, 0) });
+  const pl = plotChoice(dig, open.c, mineP, { ...base, next: bedNext(mineP, 0) });
+  const rp = plotChoice(dig, open.c, r, { ...base, shovel: false, next: bedNext(r, 0) });
+  check('7e: yours: its next step; Fill in only when not planted and with the shovel; a rough one without the shovel says so',
+    t && t.step === 'plant' && t.fill && t.square && pl && pl.step === 'water' && !pl.fill && rp && rp.step === 'dig' && rp.why === 'shovel' && !rp.fill, { t, pl, rp });
+  check('7f: a plot\'s number among yours, by its cell', plotOrdinal([40, 7, 99], 7) === 1 && plotOrdinal([40, 7, 99], 99) === 3 && plotOrdinal([], 5) === 1);
 }
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');

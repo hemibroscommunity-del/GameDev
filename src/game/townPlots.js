@@ -20,7 +20,10 @@
  *     newer row is dropped, never drawn);
  *   - the soonest moment a crop in view changes its picture (ONE timer for
  *     them all, never a look a frame);
- *   - the open cells near a point (the QA probe window.__btDigCells).
+ *   - the open cells near a point (the QA probe window.__btDigCells);
+ *   - v2.3.7005 (card FRM PR 5): the cell your work is aimed at (a half cell
+ *     in front of your boots) and what a press there would do (plotChoice:
+ *     the step, Fill in, the dig square, the word a missing shovel says).
  */
 
 /* MIRROR of server/src/data.js FARM.SPOT_SEE: how far past the safe ground
@@ -33,8 +36,11 @@ export const TOWN_SEE = 1600;
 export const SIGHT_IN = 300;
 export const SIGHT_OUT = 100;
 /* the states a town plot has on the wire (farmspots.js spotRow): grass is
-   no row at all */
-export const PLOT_STATES = Object.freeze(['tilled', 'planted']);
+   no row at all.  v2.3.7005: and `rough`, a harvested plot still yours (farm.js
+   turns a harvested slot `{s: 'rough'}`): PR 4's list left it out, so after a
+   harvest the page dropped the plot from its copy and drew grass there while
+   the worker held it yours (found building card FRM PR 5) */
+export const PLOT_STATES = Object.freeze(['rough', 'tilled', 'planted']);
 
 /* ── the grid ── */
 
@@ -122,7 +128,7 @@ export function plotFromRow(dig, row) {
   const s = row[1];
   if (PLOT_STATES.indexOf(s) < 0) return null;
   const mine = row[7] === 1 ? 1 : 0;
-  if (s === 'tilled') return { c, s, crop: null, plantedAt: 0, readyAt: 0, water: 0, feed: 0, mine };
+  if (s === 'tilled' || s === 'rough') return { c, s, crop: null, plantedAt: 0, readyAt: 0, water: 0, feed: 0, mine };
   const crop = row[2], at = row[3], ready = row[4];
   if (typeof crop !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/.test(crop)) return null;
   if (!Number.isFinite(at) || !Number.isFinite(ready) || ready < at) return null;
@@ -146,4 +152,60 @@ export function nextStageAt(plots, now) {
     }
   }
   return best;
+}
+
+/* ── v2.3.7005: working a plot (card FRM PR 5) ── */
+
+/** The cell your work is aimed at: the one a half cell in front of your
+ *  boots (south: you stand at a plot's back, facing us, as on the farm;
+ *  spec §7), or -1 off the grid.  (bx, by) is where your boots are. */
+export function digAheadCell(dig, centre, bx, by) {
+  if (!dig) return -1;
+  return digCellAt(dig, centre, bx, by + dig.cellH / 2);
+}
+
+/** What a press at cell `c` would do, by the worker's own rules
+ *  (server/src/farmspots.js _farmSpotTargets, farm.js's ops), or null when
+ *  nothing shows there.  `plot` the copy's plot at `c` (undefined: grass);
+ *  `o` = { shovel: one in the bag, held: how many plots are yours, free:
+ *  FARM.SPOTS_FREE, next: game/farmWork.js bedNext(plot, now) for a plot of
+ *  yours }.  Returns { c, step, fill, why, square }:
+ *    step    'dig' | 'plant' | 'water' | 'feed' | 'harvest', or null (your
+ *            plot grows: nothing to press but Fill in, which a planted plot
+ *            never offers);
+ *    fill    Fill in is offered (your plot, rough or tilled, the shovel held);
+ *    why     'shovel' when the step needs the shovel and the bag has none (the
+ *            button says where to get one), else null;
+ *    square  the dig square shows on the cell (spec §7).
+ *  The square shows on grass only with the shovel in the bag and a plot to
+ *  spare (the owner's part 1: "With the shovel in your bag and a plot to
+ *  spare, a faint square shows"); with no plot to spare, or where the mask
+ *  says no, grass shows nothing.  Without the shovel the button still says
+ *  Dig, and that it needs one (`why`; the card's "with no shovel the button
+ *  says where to get one"): a character that ran Farmer Bro's errand before
+ *  the shovel was granted (v2.3.7003) holds none, and would otherwise see
+ *  nothing anywhere in town.  Another's plot shows nothing at all (spec §8:
+ *  no step over a plot that is not yours). */
+export function plotChoice(dig, c, plot, o) {
+  if (!digCellOk(dig, c) || !o) return null;
+  const shovel = !!o.shovel;
+  if (!plot) {
+    if (!digBit(dig, c) || !((o.held | 0) < (o.free | 0))) return null;
+    return { c, step: 'dig', fill: false, why: shovel ? null : 'shovel', square: shovel };
+  }
+  if (!plot.mine) return null;
+  const n = o.next || null;
+  const step = n && n.step ? n.step : null;
+  const notPlanted = plot.s === 'rough' || plot.s === 'tilled';
+  /* every town dig needs the shovel (farmspots.js), a rough plot of yours too */
+  const why = step === 'dig' && !shovel ? 'shovel' : null;
+  return { c, step, fill: notPlanted && shovel, why, square: true };
+}
+
+/** A plot of yours numbered among yours, 1 to n, by its cell (the words
+ *  "Your plot (1 of 6)"): `mine` the cells of yours. */
+export function plotOrdinal(mine, c) {
+  let k = 1;
+  for (const m of mine) if (m < c) k++;
+  return k;
 }

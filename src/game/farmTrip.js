@@ -23,7 +23,7 @@ import { showZoneLoadingOverlay, hideZoneLoadingOverlay, releaseLeftZoneArt, cha
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5525: the loading door (card L) */
 import { farmArtReady } from '@/rendering/farmWorld.js';
 import { isZoneMapResident } from '@/rendering/tiledMaps.js';
-import { farmFigureReady } from '@/rendering/standIns.js';
+import { farmFigureReady, ensureStandIn } from '@/rendering/standIns.js';   /* v2.3.7005: + the town's ask (holdTownTools) */
 
 export const FARM_HOLD_CAP_MS = 12000;
 let _seq = 0;
@@ -108,4 +108,45 @@ export function holdFarmUntilReady(S) {
       (window.__btFarmHolds || (window.__btFarmHolds = [])).push({ at: Date.now(), ready: farmReady() });
     }
   });
+}
+
+/* ═══ v2.3.7005: THE FARMER'S MOVES IN TOWN, BEHIND A SHORT HOLD (card FRM PR 5) ═══
+ *
+ * Working a town plot (game/townWork.js) plays the farm's own moves, the hoe,
+ * the can and the kneel, which the farm makes behind its loading screen and
+ * lets go of as you leave it (about 5 to 6 MB: effectsRenderer _makeFarm,
+ * _freeFarm).  The owner's choice 8 (docs/specs/farm-anywhere.md part 1):
+ * made the FIRST time a town step starts in a session, behind a pause of
+ * about a second, "Getting your tools...", the farm's own veil (the loading
+ * door's `farm` reason: your feet held, the zone's loading screen up), and
+ * let go of when you leave the safe ground (townWork.js clears
+ * S._townTools; the effects renderer frees them as off the farm).
+ * `?farmtools=login` makes them at login instead (game/farmTools.js), and
+ * this never holds.  A preloading law exception the owner chose, a
+ * deliberate loading screen as a zone's own art is (CLAUDE.md §7).
+ *
+ * `then` runs once the moves are made, or after TOWN_TOOLS_CAP_MS whatever
+ * (a failed make draws your walking body at the plot, as an older phone
+ * draws another's).  False when there is nothing to wait for: the caller
+ * goes on at once. */
+export const TOWN_TOOLS_CAP_MS = 6000;
+let _toolsSeq = 0;
+export function holdTownTools(S, then) {
+  if (!S) return false;
+  S._townTools = true;   /* wanted: kept while you stay on the safe ground (effectsRenderer _standInTriggers) */
+  if (farmFigureReady()) return false;
+  const made = Promise.resolve(ensureStandIn('farm', 'the town')).catch(() => null);
+  const hold = { tools: ++_toolsSeq };
+  veilTo(S, 'farm', hold);
+  showZoneLoadingOverlay('Getting your tools…');
+  Promise.race([made, new Promise((r) => setTimeout(r, TOWN_TOOLS_CAP_MS))]).then(() => {
+    if (S._farmArtHold !== hold) return;
+    veilTo(S, 'farm', null);
+    if (!S._zoneLoading && !S._townArtHold && !S._netHold && !S._wheelTripVeil && !S._avatarArtHold) hideZoneLoadingOverlay();
+    if (typeof window !== 'undefined' && window.__btProbe) {
+      (window.__btTownToolHolds || (window.__btTownToolHolds = [])).push({ at: Date.now(), ready: farmFigureReady() });
+    }
+    try { if (typeof then === 'function') then(); } catch (e) { /* the step is the caller's */ }
+  });
+  return true;
 }

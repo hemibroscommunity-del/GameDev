@@ -84,6 +84,7 @@ import { preloadMonsterShots } from './monsterShotFx.js'; /* v2.3.2732: the mons
 import { preloadWorldLife, loadWorldLifeParts } from './worldLife.js';        /* v2.3.2811: the buildings' swinging and waving pieces; v2.3.5983: their pieces with the retired town's scenery */
 import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skateboard */
 import { preloadTownPlotArt } from './townPlots.js';      /* v2.3.7004: the town's plots (card FRM PR 4) */
+import { farmToolsAtLogin } from '../game/farmTools.js';   /* v2.3.7005: ?farmtools=login (card FRM PR 5) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
 
 /* v2.3.1405 (owner: "per zone loading instead of one long pregame loading
@@ -521,6 +522,12 @@ export async function preloadWorldAnimations() {
        stage while you watch.  GLOBAL: BroTown is where every player starts.
        ~1.4 MB of numbers (docs/MEMORY-MAP.md "town plots"). */
     townPlots: preloadTownPlotArt(),
+    /* v2.3.7005 (card FRM PR 5): `?farmtools=login` -- the farmer's moves
+       (the hoe, the can, the kneel; ~5 to 6 MB) made here, behind the login
+       screen, and kept (game/farmTools.js), the other way of the owner's
+       choice 8; without it they are made behind a short hold the first time
+       a town step starts (game/farmTrip.js holdTownTools) */
+    farmTools: farmToolsAtLogin() ? Promise.resolve(ensureStandIn('farm', 'login')).catch(() => {}) : Promise.resolve(),
     /* ═══ v2.3.2616: the stat explainer's scenes ═══
        DOM assets again, and GLOBAL: the Build sheet opens from anywhere, so
        there is no zone to scope them to.  Most of what a scene draws is

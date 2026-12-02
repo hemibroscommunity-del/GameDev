@@ -23,6 +23,28 @@
  *       undrawn while it stands;
  *   1f  filled in: gone from both.
  * Screenshots: tools/qa/mp/out/farmanywhere-{A,B}-*.png.
+ *
+ * PART 2 -- WORKING A PLOT WITH THE BUTTONS (v2.3.7005, card FRM PR 5).
+ * Phone C upright with real touches, no test mode (the worker's reach is
+ * asked), no shovel at first; phone D sideways; a computer E (`wide: true`)
+ * with E.  The cells from the page's own probe (window.__btDigCells):
+ *   2a  no shovel: on grass the button says Dig and that it needs one, and
+ *       no square; a press says where to get one;
+ *   2b  at the town's square and at the arrival: no square, no button;
+ *   2c  the shovel in the bag: the square on the aimed cell, the Dig button;
+ *       a tap digs, behind the tools' hold the first time ("Getting your
+ *       tools"); the plot is C's, tilled;
+ *   2d  plant, water, fertilize, each by its button; the plot as the worker
+ *       says;
+ *   2e  D at C's plot: no square, no button; a forged water is refused
+ *       `theirs`;
+ *   2f  ripened (farmripe): Harvest; the carrots in the bag;
+ *   2g  harvested, the plot is C's rough soil: Dig and Fill in; Fill in
+ *       gives it back to grass on both;
+ *   2h  sideways, C digs again and a tap ON the plot plants it;
+ *   2i  a computer: E digs, and its Fill in button fills.
+ * `QA_FA_PART=1` or `=2` runs one part (both by default).
+ * Screenshots: tools/qa/mp/out/farmanywhere-{C,D,E}-*.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
@@ -32,7 +54,13 @@ export const lane = 'full';
 const UPRIGHT = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
 
-export async function run({ browser, wsPort, webPort, rec }) {
+export async function run(ctx) {
+  const part = process.env.QA_FA_PART || '';
+  if (!part || part === '1') await part1(ctx);
+  if (!part || part === '2') await part2(ctx);
+}
+
+async function part1({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const A = await H.newPlayer(browser, { name: 'Plotter', wsPort, webPort, world: 'wheel', viewport: UPRIGHT, touch: true });
@@ -182,4 +210,207 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
   rec.ok('no page errors', errors.length === 0, errors.slice(0, 5));
   for (const stop of stops) stop();
+}
+
+/* ── PART 2: the buttons (v2.3.7005, card FRM PR 5) ── */
+async function part2({ browser, wsPort, webPort, rec }) {
+  const OUT = join(H.REPO, 'tools/qa/mp/out');
+  mkdirSync(OUT, { recursive: true });
+  const C = await H.newPlayer(browser, { name: 'Digger', wsPort, webPort, world: 'wheel', viewport: UPRIGHT, touch: true });
+  const D = await H.newPlayer(browser, { name: 'Neighbour', wsPort, webPort, world: 'wheel', viewport: SIDEWAYS, touch: true });
+  const errors = [];
+  for (const P of [C, D]) P.page.on('pageerror', (e) => errors.push(P.name + ': ' + String((e && e.message) || e).slice(0, 200)));
+  const stops = [C, D].map((P) => H.keepAlive(P, 10000));
+  const shot = (P, name) => P.page.screenshot({ path: join(OUT, `farmanywhere-${P.name === 'Digger' ? 'C' : P.name === 'Neighbour' ? 'D' : 'E'}-${name}.png`) }).catch(() => {});
+  const work = (P) => P.page.evaluate(() => (window.__btTownWork ? window.__btTownWork() : null));
+  const square = (P) => P.page.evaluate(() => { const t = window.__btTownPlots && window.__btTownPlots(); return t ? t.square : null; });
+  const plotOf = (P, c) => P.page.evaluate((cc) => { const p = window.__btFarm.town.cells.get(cc); return p ? { ...p } : null; }, c);
+  const bag = async (id, key) => Number((((await H.adminPlayer(wsPort, id)).rpg || {}).inventory || {})[key]) || 0;
+  const said = (P) => P.page.evaluate(() => (window.__btTownSaid || []).map((x) => x.text));
+  const until = async (P, fn, arg, pred, timeout, label) => {
+    const t0 = Date.now();
+    let v = null;
+    while (Date.now() - t0 < timeout) {
+      v = await P.page.evaluate(fn, arg).catch(() => null);
+      if (pred(v)) return v;
+      await P.page.waitForTimeout(250);
+    }
+    console.log('  ' + label + ': last ' + JSON.stringify(v).slice(0, 300));
+    return null;
+  };
+  const nearIs = (P, c, pred, label, timeout = 15000) => until(P, () => (window.__btTownWork ? window.__btTownWork() : null), null,
+    (w) => !!w && !!w.near && w.near.c === c && pred(w), timeout, label);
+  const plotIs = (P, c, pred, label, timeout = 20000) => until(P, (cc) => { const p = window.__btFarm.town.cells.get(cc); return p ? { ...p } : 'grass'; }, c, pred, timeout, label);
+  /* stand at a cell's back, boots a little inside its top edge, so the cell
+     your work is aimed at (a half cell in front of your boots) is it */
+  const standAt = async (P, cell) => {
+    for (const dy of [-40, -60, -20, -80, 0]) {
+      await H.hopTo(P, cell.x, cell.y + dy);
+      await P.page.waitForTimeout(400);
+      const w = await work(P);
+      if (w && w.near && w.near.c === cell.c) return true;
+    }
+    return false;
+  };
+  const tapSel = async (P, sel) => { try { await P.page.tap(sel, { timeout: 6000 }); return true; } catch (e) { console.log('  tap ' + sel + ': ' + String(e.message).slice(0, 120)); return false; } };
+
+  await H.enterWorld(C);
+  await H.enterWorld(D);
+  for (const P of [C, D]) {
+    const w = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }),
+      (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: P.name + ' in the world' }).catch(() => null);
+    rec.ok('2: ' + P.name + ' is in the world (guard)', !!w, w);
+    if (!w) return;
+    await P.page.addStyleTag({ content: '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]) { visibility: hidden !important; }' }).catch(() => {});
+  }
+  const idC = await H.readState(C, (S) => S.myId);
+  const idD = await H.readState(D, (S) => S.myId);
+  await H.grant(wsPort, idC, 'item', { invKey: 'seed_carrot', count: 2 }).catch(() => {});
+  await H.grant(wsPort, idC, 'item', { invKey: 'compost', count: 1 }).catch(() => {});
+  const looked = await H.waitFor(C, () => (window.__btTownPlots ? window.__btTownPlots() : null),
+    (v) => v && v.on && v.looks >= 1 && !v.stale, { timeout: 30000, label: 'C looked at the town' }).catch(() => null);
+  rec.ok('2: C reads the cap and looked at the town (guard)', !!looked, looked);
+  if (!looked) return;
+  const G = await H.wheelGeom();
+  const cells = await C.page.evaluate(() => window.__btDigCells(2400));
+  const cell = cells.find((n) => n.under === 0) || cells[0];
+  const far = cells.find((n) => Math.hypot(n.x - cell.x, n.y - cell.y) > 400) || null;
+  rec.ok('2: the page names open cells (' + cells.length + ') (guard)', !!cell && !!far, { cell, far });
+  if (!cell || !far) return;
+
+  /* ── 2a: no shovel ── */
+  rec.ok('2a: C holds no shovel (guard)', (await bag(idC, 'farming_shovel')) === 0);
+  const okAt = await standAt(C, cell);
+  const w0 = await nearIs(C, cell.c, (w) => w.near.step === 'dig' && w.near.why === 'shovel', 'C no shovel');
+  const btn0 = await C.page.locator('[data-farm-step="dig"]').first().textContent().catch(() => null);
+  rec.ok('2a: no shovel: the button says Dig and that it needs one; no square', okAt && !!w0 && /needs a shovel/.test(btn0 || '') && (await square(C)) === -1, { okAt, near: w0 && w0.near, btn0, square: await square(C) });
+  await tapSel(C, '[data-farm-step="dig"]');
+  await C.page.waitForTimeout(400);
+  const s0 = await said(C);
+  rec.ok('2a\': a press says where to get one', s0.some((t) => /Farmer Bro gives one, the Feed & Seed sells one/.test(t)) && !(await work(C)).work, s0.slice(-2));
+  await shot(C, 'noshovel');
+
+  /* ── 2b: the town's square and the arrival ── */
+  const bare = [];
+  for (const [nm, x, y] of [['the square', G.cx, G.cy], ['the arrival', G.arrival.x, G.arrival.y]]) {
+    await H.hopTo(C, x, y);
+    await C.page.waitForTimeout(700);
+    const w = await work(C);
+    bare.push({ nm, near: w && w.near, square: await square(C), btn: await C.page.locator('[data-town-plot]').count() });
+  }
+  rec.ok('2b: at the town\'s square and the arrival: no square, no button', bare.every((b) => !b.near && b.square === -1 && b.btn === 0), bare);
+
+  /* ── 2c: the shovel, a dig ── */
+  await H.grant(wsPort, idC, 'item', { invKey: 'farming_shovel', count: 1 }).catch(() => {});
+  await standAt(C, cell);
+  const w1 = await nearIs(C, cell.c, (w) => w.near.step === 'dig' && !w.near.why, 'C with a shovel');
+  const sq1 = await square(C);
+  rec.ok('2c: with the shovel: the square on the aimed cell and the Dig button', !!w1 && sq1 === cell.c && (await C.page.locator('[data-farm-step="dig"]').count()) === 1, { near: w1 && w1.near, sq1 });
+  await shot(C, 'square');
+  await tapSel(C, '[data-farm-step="dig"]');
+  const held = await until(C, () => ({ hold: !!(window._gameState.current._farmArtHold), holds: (window.__btTownToolHolds || []).length }), null, (v) => v && (v.hold || v.holds > 0), 8000, 'C tools hold');
+  const p1 = await plotIs(C, cell.c, (p) => p && p.mine === 1 && p.s === 'tilled', 'C dug', 40000);
+  const holds = await C.page.evaluate(() => window.__btTownToolHolds || []);
+  rec.ok('2c\': a tap digs, behind the tools\' hold the first time: C\'s plot, tilled', !!held && !!p1 && holds.length === 1, { held, p1, holds });
+  const w2 = await nearIs(C, cell.c, (w) => w.near.step === 'plant' && w.near.fill, 'C plant');
+  rec.ok('2c\'\': next: Plant and Fill in', !!w2 && (await C.page.locator('[data-farm-step="fill"]').count()) === 1, w2 && w2.near);
+  await shot(C, 'dug');
+
+  /* ── 2d: plant, water, fertilize ── */
+  const steps = [];
+  for (const [step, pred] of [['plant', (p) => p && p.s === 'planted' && p.crop === 'carrot'], ['water', (p) => p && p.water === 1], ['feed', (p) => p && p.feed === 1]]) {
+    await nearIs(C, cell.c, (w) => w.near.step === step, 'C ' + step);
+    await tapSel(C, `[data-farm-step="${step}"]`);
+    steps.push([step, !!(await plotIs(C, cell.c, pred, 'C ' + step + 'ed'))]);
+  }
+  rec.ok('2d: plant, water and fertilize by their buttons', steps.every((x) => x[1]), steps);
+  await shot(C, 'growing');
+
+  /* ── 2e: D at C's plot ── */
+  await standAt(D, cell);
+  await D.page.waitForTimeout(800);
+  const wd = await work(D);
+  const dIn = await plotOf(D, cell.c);
+  const forged = await D.page.evaluate((c) => {
+    const S = window._gameState.current;
+    S.channel.send({ type: 'farm_act', payload: { op: 'water', spots: [c] } });
+    return true;
+  }, cell.c);
+  const dLast = forged ? await until(D, () => window.__btFarm.last, null, (l) => !!l && !!l.err, 8000, 'D refused') : null;
+  rec.ok('2e: D sees C\'s plot, has no square and no button there, and a forged water is refused theirs',
+    !!dIn && !dIn.mine && (!wd || !wd.near || wd.near.c !== cell.c) && (await square(D)) !== cell.c && !!dLast && dLast.err === 'theirs', { dIn, near: wd && wd.near, dLast });
+  await shot(D, 'theirs');
+
+  /* ── 2f: ripe, harvest ── */
+  const carrots0 = await bag(idC, 'crop_carrot');
+  await H.devOp(wsPort, 'farmripe', idC);
+  const wr = await nearIs(C, cell.c, (w) => w.near.step === 'harvest', 'C ripe', 20000);
+  await tapSel(C, '[data-farm-step="harvest"]');
+  const p2 = await plotIs(C, cell.c, (p) => p && p.s === 'rough' && p.mine === 1, 'C harvested');
+  await C.page.waitForTimeout(800);
+  const carrots1 = await bag(idC, 'crop_carrot');
+  rec.ok('2f: ripened, Harvest: the carrots in the bag, the plot C\'s rough soil', !!wr && !!p2 && carrots1 > carrots0, { carrots0, carrots1, p2 });
+  const drawn = await C.page.evaluate((c) => { const t = window.__btTownPlots(); const d = t.drawn.find((q) => q.c === c); return d || null; }, cell.c);
+  rec.ok('2f\': a harvested plot is drawn as dug earth with its words', !!drawn && drawn.soil === 'bed-dug' && /Your plot \(1 of 6\)/.test(drawn.words || ''), drawn);
+
+  /* ── 2g: Fill in ── */
+  const wf = await nearIs(C, cell.c, (w) => w.near.step === 'dig' && w.near.fill, 'C fill offered');
+  await tapSel(C, '[data-farm-step="fill"]');
+  const gC = await plotIs(C, cell.c, (p) => p === 'grass', 'C filled');
+  const gD = await plotIs(D, cell.c, (p) => p === 'grass', 'D filled');
+  rec.ok('2g: Fill in gives the plot back to grass, on both phones', !!wf && !!gC && !!gD, { gC, gD });
+
+  /* ── 2h: sideways, a tap on the plot ── */
+  await C.page.setViewportSize(SIDEWAYS);
+  await C.page.waitForTimeout(1500);
+  await standAt(C, far);
+  await nearIs(C, far.c, (w) => w.near.step === 'dig', 'C sideways dig');
+  await tapSel(C, '[data-farm-step="dig"]');
+  const p3 = await plotIs(C, far.c, (p) => p && p.s === 'tilled', 'C dug sideways', 30000);
+  const pos = await C.page.evaluate((c) => {
+    const S = window._gameState.current, t = window.__btTownPlots().drawn.find((q) => q.c === c);
+    if (!t) return null;
+    const cv = document.querySelector('canvas'), r = cv.getBoundingClientRect();
+    /* a point of the plot where the canvas itself is on top (never its button) */
+    for (const [dx, dy] of [[0, 0], [40, 10], [-40, 10], [40, -20], [-40, -20], [0, 25]]) {
+      const x = r.left + (t.x + dx - S.camera.x) * (S._worldScaleX || 1), y = r.top + (t.y + dy - S.camera.y) * (S._worldScaleY || 1);
+      if (document.elementFromPoint(x, y) === cv) return { x, y };
+    }
+    return null;
+  }, far.c);
+  if (pos) await C.page.touchscreen.tap(pos.x, pos.y);
+  const tapped = await until(C, () => window.__btPlotTap || null, null, (v) => !!v && v.used, 5000, 'C plot tap');
+  const p4 = await plotIs(C, far.c, (p) => p && p.s === 'planted', 'C planted by a tap', 20000);
+  rec.ok('2h: sideways: a dig by the button, then a tap on the plot plants it', !!p3 && !!tapped && !!p4, { p3, pos, tapped, p4 });
+  await shot(C, 'sideways');
+
+  /* ── 2i: a computer, with E ── */
+  const E = await H.newPlayer(browser, { name: 'Clicker', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true });
+  E.page.on('pageerror', (e) => errors.push('E: ' + String((e && e.message) || e).slice(0, 200)));
+  const stopE = H.keepAlive(E, 10000);
+  await H.enterWorld(E);
+  const we = await H.waitFor(E, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: 'E in the world' }).catch(() => null);
+  if (we) {
+    const idE = await H.readState(E, (S) => S.myId);
+    await H.grant(wsPort, idE, 'item', { invKey: 'farming_shovel', count: 1 }).catch(() => {});
+    await H.waitFor(E, () => (window.__btTownPlots ? window.__btTownPlots() : null), (v) => v && v.on && v.looks >= 1 && !v.stale, { timeout: 30000, label: 'E looked' }).catch(() => null);
+    const third = cells.find((n) => Math.hypot(n.x - cell.x, n.y - cell.y) > 400 && Math.hypot(n.x - far.x, n.y - far.y) > 400) || null;
+    if (third) {
+      await standAt(E, third);
+      await nearIs(E, third.c, (w) => w.near.step === 'dig' && !w.near.why, 'E dig');
+      const key = await E.page.locator('[data-farm-step="dig"]').first().getAttribute('data-key').catch(() => null);
+      await E.page.keyboard.press('e');
+      const pe = await plotIs(E, third.c, (p) => p && p.s === 'tilled' && p.mine === 1, 'E dug', 30000);
+      await nearIs(E, third.c, (w) => w.near.fill, 'E fill');
+      await E.page.click('[data-farm-step="fill"]').catch(() => {});
+      const ge = await plotIs(E, third.c, (p) => p === 'grass', 'E filled');
+      rec.ok('2i: a computer: E digs (the button wears E), and its Fill in fills', key === 'E' && !!pe && !!ge, { key, pe, ge });
+      await shot(E, 'desk');
+    } else rec.ok('2i: a third open cell (guard)', false, cells.length);
+  } else rec.ok('2i: E is in the world (guard)', false, we);
+  stopE();
+
+  rec.ok('2: no page errors', errors.length === 0, errors.slice(0, 5));
+  for (const stop of stops) stop();
+  void idD;
 }
