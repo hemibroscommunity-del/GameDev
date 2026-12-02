@@ -7,9 +7,10 @@
  * nothing scrolls upright:
  *
  *   A  three columns (28% | 46% | 26%):
- *      LEFT    a drum of boards, a 3D barrel you drag (CSS transforms only; the
- *              drag writes the barrel's transform straight to its element, no
- *              React state a frame) that settles one board on the gold crest;
+ *      LEFT    a drum of boards you drag (CSS transforms only; the drag
+ *              writes the list's transform straight to its element, no
+ *              React state a frame; flat rows since v2.3.6944) that settles
+ *              one board on the gold crest;
  *              the group heads (CORE, FUN, STATS, SKILLS) and "⊞" open B;
  *      CENTRE  the board's head line, EXACTLY five rows (rank, name, value; the
  *              top three a medal dot; yours green, framed in gold) and the
@@ -46,10 +47,40 @@ const MEDAL = { gold: '#F2C462', silver: '#C9D3DA', bronze: '#D08A4E' };
 const MINE_TINT = 'rgba(88, 170, 96, 0.22)';
 const SHADOW = '0 1px 2px rgba(0,0,0,.75)';
 
-/* the barrel: a 26 px item, the radius its curve, the angle between two items */
+/* v2.3.6944 (card OG part 24): the wheel, flat.  The owner, about 04:09 UTC
+   2026-12-02, upright on an iPhone: "The ranks aren't appearing right the
+   category Column labels are too small".  Measured on a 390 x 844 phone (the
+   drum 104 x 181 px), the 3D barrel drew the chosen board at 10.5 px, Melee
+   9.5, Magic 7, Bow 3.7 and Level 0.5 (the turn's foreshortening and the fade
+   mask), the heading "CORE" at 7.3, and with the list's first board chosen the
+   top half of the column stood empty.  Now each item is a flat 26 px row:
+   the chosen board 14.5 px in its gold pill, every other board 13.5 px (93%),
+   a heading 11.5 px capitals; the far rows fade by opacity only.  The rows
+   sit on whole slots (as many as the drum's height holds, its ResizeObserver),
+   the crest on the third; at the list's two ends the view stops and the crest
+   moves instead, so the column is never half blank; a row the band's edge
+   would cut is not drawn.  The wheel is still flicked (the drag writes the
+   list's place straight to its element, no React state a frame). */
 const ITEM_H = 26;
-const RADIUS = 78;
-const STEP = (2 * Math.atan(ITEM_H / 2 / RADIUS) * 180) / Math.PI;
+const PX_SEL = 14.5;
+const PX_ROW = 13.5;
+const PX_HEAD = 11.5;
+const ICON_SEL = 19;
+const ICON_ROW = 17;
+const FADE = [1, 0.86, 0.72, 0.6, 0.5];
+/* the drum's room: how many whole rows, the spare split above and below, the crest's slot */
+function drumFit(h, n) {
+  const H = h > 0 ? h : 181;
+  const k = Math.max(1, Math.floor(H / ITEM_H));
+  return { H, k, pad: (H - k * ITEM_H) / 2, c: Math.max(0, Math.floor((k - 1) / 2)), n };
+}
+/* the list's place for a (float) item f on the crest: centred on the crest's slot, stopped
+   at the two ends so no slot stands empty */
+function drumTop(fit, f) {
+  const lo = -fit.pad;
+  const hi = Math.max(lo, fit.n * ITEM_H - fit.H + fit.pad);
+  return Math.max(lo, Math.min(hi, f * ITEM_H - fit.c * ITEM_H - fit.pad));
+}
 const TAP_SLOP = 6;
 
 /* the zoom (180 ms) and the crest's pulse; none where the phone asks for less motion */
@@ -106,21 +137,38 @@ function shown(unit, v) {
 /* ── LEFT: the drum ── */
 function Drum({ items, sel, onPick, onDir, Icon, pulse }) {
   const rotor = useRef(null);
+  const crest = useRef(null);
   const drag = useRef(null);
   const wheelAt = useRef(0);
-  /* the barrel turned so item `f` (a float index) faces the crest: written to the element, never to state */
+  const [box, room] = useRoom();
+  const fit = drumFit(room.h, items.length);
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+  /* the list placed so item `f` (a float index) is on the crest: written to the elements,
+     never to state.  A row the drum's edge would cut is hidden, and the far rows fade
+     (a plain write to each item's style: no read of the page) */
   const turn = (f, anim) => {
     const el = rotor.current;
     if (!el) return;
-    el.style.transition = anim ? 'transform 180ms ease-out' : 'none';
-    el.style.transform = `translateZ(${-RADIUS}px) rotateX(${f * STEP}deg)`;
-    /* the ring holds about nineteen items and the list is longer: an item past the barrel's
-       edge (more than 90 degrees round) is hidden, or two would share the crest.  A plain
-       write to each item's style (no read of the page, no React state) */
+    const F = fitRef.current;
+    const top = drumTop(F, f);
+    const tr = anim ? 'transform 180ms ease-out' : 'none';
+    el.style.transition = tr;
+    el.style.transform = `translateY(${-top}px)`;
     const kids = el.children;
-    for (let i = 0; i < kids.length; i++) kids[i].style.visibility = Math.abs(i - f) * STEP < 92 ? 'visible' : 'hidden';
+    for (let i = 0; i < kids.length; i++) {
+      const k = kids[i];
+      const at = k.getAttribute('data-drum-i');
+      if (at == null) continue;
+      const y = Number(at) * ITEM_H - top;
+      const whole = y >= -0.5 && y + ITEM_H <= F.H + 0.5;
+      k.style.visibility = whole ? 'visible' : 'hidden';
+      k.style.opacity = String(FADE[Math.min(FADE.length - 1, Math.round(Math.abs(Number(at) - f)))]);
+    }
+    const c = crest.current;
+    if (c) { c.style.transition = tr; c.style.transform = `translateY(${f * ITEM_H}px)`; }
   };
-  useLayoutEffect(() => { turn(sel, true); }, [sel]);
+  useLayoutEffect(() => { turn(sel, true); }, [sel, fit.H, items.length]);
   const settle = (k) => {
     const it = items[k];
     turn(k, true);
@@ -165,46 +213,51 @@ function Drum({ items, sel, onPick, onDir, Icon, pulse }) {
     const k = drumSnap(items, sel + d, d);
     if (k >= 0 && k !== sel) settle(k);
   };
+  const top0 = drumTop(fit, sel);
   return (
-    <div data-drum="" role="listbox" aria-label={say(SAY, 'ranksDrum.wheelAria')}
+    <div ref={box} data-drum="" role="listbox" aria-label={say(SAY, 'ranksDrum.wheelAria')}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onWheel={onWheel}
       style={{
-        position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', perspective: 320, cursor: 'grab',
+        position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', cursor: 'grab',
         /* the drag is this box's own: the page must not pan or zoom under it */
         touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none',
-        WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent)',
-        maskImage: 'linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent)',
       }}>
-      {/* the crest: the gold bar the chosen board sits in */}
-      <div key={'crest' + pulse} data-drum-crest="" data-rd-anim="" aria-hidden="true" style={{
-        position: 'absolute', left: 1, right: 1, top: '50%', height: 28, marginTop: -14, borderRadius: 6, boxSizing: 'border-box',
-        border: `1.5px solid ${GOLD_RIM}`, background: 'rgba(216,170,88,.16)', pointerEvents: 'none',
-        animation: pulse ? 'rdPulse 520ms ease-out 2' : 'none',
-      }} />
       <div ref={rotor} data-drum-rotor="" style={{
-        position: 'absolute', left: 0, right: 0, top: '50%', height: ITEM_H, marginTop: -ITEM_H / 2,
-        transformStyle: 'preserve-3d', WebkitTransformStyle: 'preserve-3d',
-        transform: `translateZ(${-RADIUS}px) rotateX(${sel * STEP}deg)`,
+        position: 'absolute', left: 0, right: 0, top: 0, height: items.length * ITEM_H,
+        transform: `translateY(${-top0}px)`,
       }}>
-        {items.map((it, i) => (
-          <div key={it.head ? 'h:' + it.head : it.id} data-drum-i={i} data-drum-head={it.head || undefined} data-drum-board={it.id || undefined}
-            role={it.head ? 'presentation' : 'option'} aria-selected={it.head ? undefined : i === sel}
-            style={{
-              position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 4, padding: it.head ? '0 6px' : '0 5px',
-              boxSizing: 'border-box', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-              transform: `rotateX(${-i * STEP}deg) translateZ(${RADIUS}px)`, visibility: Math.abs(i - sel) * STEP < 92 ? 'visible' : 'hidden',
-              color: it.head ? GOLD_RIM : i === sel ? GOLD_LIT : COL.text, textShadow: SHADOW,
-              fontSize: it.head ? 8 : 10.5, fontWeight: it.head ? 900 : 800, letterSpacing: it.head ? '.14em' : 0,
-              textTransform: it.head ? 'uppercase' : 'none', whiteSpace: 'nowrap', overflow: 'hidden',
-            }}>
-            {it.head ? <span style={{ flex: 1, borderBottom: `1px solid ${COL.divider}`, lineHeight: '14px' }}>{groupWord(it.head)}</span> : (
-              <>
-                <Icon icon={it.b && it.b.icon} art={it.b && it.b.art} px={15} dim={i !== sel} />
-                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortWord(it.b)}</span>
-              </>
-            )}
-          </div>
-        ))}
+        {/* the crest: the gold pill the chosen board sits in; it rides the list, so at the
+            list's ends (where the view stops) it moves to the chosen board */}
+        <div ref={crest} key={'crest' + pulse} data-drum-crest="" data-rd-anim="" aria-hidden="true" style={{
+          position: 'absolute', left: 1, right: 1, top: 0, height: ITEM_H, borderRadius: 7, boxSizing: 'border-box',
+          border: `1.5px solid ${GOLD_RIM}`, background: 'rgba(216,170,88,.16)', pointerEvents: 'none',
+          transform: `translateY(${sel * ITEM_H}px)`,
+          animation: pulse ? 'rdPulse 520ms ease-out 2' : 'none',
+        }} />
+        {items.map((it, i) => {
+          const y = i * ITEM_H - top0;
+          const on = i === sel;
+          return (
+            <div key={it.head ? 'h:' + it.head : it.id} data-drum-i={i} data-drum-head={it.head || undefined} data-drum-board={it.id || undefined}
+              role={it.head ? 'presentation' : 'option'} aria-selected={it.head ? undefined : on}
+              style={{
+                position: 'absolute', left: 0, right: 0, top: i * ITEM_H, height: ITEM_H, display: 'flex', alignItems: 'center', gap: 5,
+                padding: it.head ? '0 24px 0 6px' : '0 5px', boxSizing: 'border-box',
+                visibility: y >= -0.5 && y + ITEM_H <= fit.H + 0.5 ? 'visible' : 'hidden',
+                opacity: FADE[Math.min(FADE.length - 1, Math.abs(i - sel))],
+                color: it.head ? GOLD_RIM : on ? GOLD_LIT : COL.text, textShadow: SHADOW,
+                fontSize: it.head ? PX_HEAD : on ? PX_SEL : PX_ROW, fontWeight: it.head ? 900 : 800, letterSpacing: it.head ? '.1em' : 0,
+                textTransform: it.head ? 'uppercase' : 'none', whiteSpace: 'nowrap', overflow: 'hidden',
+              }}>
+              {it.head ? <span data-drum-word="" style={{ flex: 1, borderBottom: `1px solid ${COL.divider}`, lineHeight: '16px' }}>{groupWord(it.head)}</span> : (
+                <>
+                  <Icon icon={it.b && it.b.icon} art={it.b && it.b.art} px={on ? ICON_SEL : ICON_ROW} dim={!on} />
+                  <span data-drum-word="" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortWord(it.b)}</span>
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

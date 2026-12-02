@@ -12,6 +12,12 @@
  *   5. YOUR RANK: your place on the board, its tap shows the page that holds you;
  *   6. another player's row opens their sheet; ‹ Ranks returns to the same board
  *      and page.
+ * v2.3.6944 (card OG part 24; the owner, 2026-12-02, upright on an iPhone: "The
+ * ranks aren't appearing right the category Column labels are too small"):
+ *   1c every label the drum draws is readable: a board's name at 13 CSS px or
+ *      more as drawn (its font size times the drum's own scale), the group's
+ *      heading at 11 or more, and none cut by the band's edge.  The numbers
+ *      are printed (the PR's before and after).
  * Run: node tools/qa/mp/run.mjs ranksdrum  (after npm run build) */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -69,6 +75,28 @@ const look = (P) => P.page.evaluate(() => {
     crest: (() => { const c = q('[data-drum-crest]'); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })(),
   };
 });
+/* v2.3.6944: each label the drum draws, as drawn: its text box's height on the page
+   (a 3D-turned item's projected box) and its glyph size (font size x that box over
+   its own unturned height).  Read here, in the test page, never in the game's frame. */
+const labels = (P) => P.page.evaluate(() => {
+  const drum = document.querySelector('[data-drum]');
+  if (!drum) return null;
+  const D = drum.getBoundingClientRect();
+  const out = [];
+  for (const it of drum.querySelectorAll('[data-drum-i]')) {
+    const cs = getComputedStyle(it);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) continue;
+    const span = it.querySelector('[data-drum-word]') || it.querySelector('span:last-child') || it;
+    const b = span.getBoundingClientRect();
+    if (b.bottom <= D.top || b.top >= D.bottom || b.height < 0.5) continue;
+    const fs = parseFloat(getComputedStyle(span).fontSize) || 0;
+    const own = span.offsetHeight || b.height;
+    out.push({ word: (span.textContent || '').trim(), head: !!it.getAttribute('data-drum-head'), sel: it.getAttribute('aria-selected') === 'true',
+      h: Math.round(b.height * 10) / 10, px: Math.round((fs * b.height / own) * 10) / 10,
+      cut: b.top < D.top - 0.5 || b.bottom > D.bottom + 0.5, top: Math.round(b.top - D.top) });
+  }
+  return { drumH: Math.round(D.height), drumW: Math.round(D.width), out };
+});
 const settle = async (P, pred, ms = 8000) => {
   let v = await look(P);
   for (let t = 0; t < ms && !(v && pred(v)); t += 400) { await P.page.waitForTimeout(400); v = await look(P); }
@@ -103,6 +131,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`1b nothing scrolls ${JSON.stringify(v.scroll)}, the wheel, ⊞, the head, the pager and YOUR RANK inside the band (${v.h} px)`,
       !v.scroll.root && !v.scroll.rows && !v.scroll.centre && v.fits && v.onScreen, v);
     await shot(P, 'wheel');
+    {
+      const L = await labels(P);
+      const words = (L && L.out) || [];
+      const sel = words.find((x) => x.sel);
+      const bad = words.filter((x) => x.cut || x.px < (x.head ? 11 : 13) || (!x.head && sel && !x.sel && x.px < sel.px * 0.85 - 0.05));
+      console.log('[ranksdrum] labels (drum ' + (L && L.drumW) + ' x ' + (L && L.drumH) + ' px): '
+        + words.map((x) => `${x.word}${x.sel ? '*' : ''} ${x.px}px/h${x.h}${x.cut ? ' CUT' : ''}`).join(', '));
+      rec.ok(`1c every drum label readable: ${words.length} drawn, none under the floor (13 px, a heading 11; a neighbour 85% of the chosen) or cut by the band${bad.length ? ' — ' + bad.map((x) => x.word + ' ' + x.px + 'px' + (x.cut ? ' cut' : '')).join(', ') : ''}`,
+        words.length >= 4 && !!sel && !bad.length, L);
+    }
 
     /* ── 2 ── a drag on the wheel */
     const from = v.open;
@@ -153,7 +191,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('6a another player\'s row opens their sheet', !!v && v.view === 'sheet', v);
       await shot(P, 'sheet');
       await click(P, '[data-drum-back]');
-      v = await settle(P, (x) => x.view === 'wheel', 3000);
+      /* v2.3.6944: the board's rows load again on the way back (page 1 of 1 until they
+         come): wait for the rows, not only the wheel */
+      v = await settle(P, (x) => x.view === 'wheel' && x.rows > 0 && x.page === at, 8000);
       rec.ok(`6b ‹ Ranks returns to the same board and page (${v && v.open}, page ${v && v.page})`, !!v && v.open === 'combat' && v.page === at, v);
     } else rec.ok('6 another player on the page (guard)', false, v);
   } finally {
