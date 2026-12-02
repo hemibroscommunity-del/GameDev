@@ -1579,7 +1579,8 @@ function _placeSpecies(display, spId, skinId, pose, dir, mirror, frameIdx, bodyS
   if (!b) { sprite.visible = false; return; }
   const key = pose + '-' + dir;
   const rect = !_crownOverride && b.meta.frameOverlays && b.meta.frameOverlays[key] && b.meta.frameOverlays[key][frameIdx];
-  const ftex = rect && b.frames[key] && b.frames[key][frameIdx];
+  const fr = rect && b.frames[key];   /* v2.3.6972: read once (a lit build asks the numbers on each read: speciesArt.js _litBuild) */
+  const ftex = fr && fr[frameIdx];
   const spriteBody = display._spriteBody;
   if (ftex && spriteBody) {
     const s = Math.abs(bodyScale), m = mirror ? -1 : 1;

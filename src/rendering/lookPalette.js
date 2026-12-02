@@ -633,6 +633,10 @@ function manifestOf(s) {
 async function loadSet(name, planned, shaped) {
   const s = _sets.get(name);
   if (!s || s.loading) return s ? s.loading : false;
+  /* v2.3.6972 (card LIT, PR 13): a set only the lit program draws (the
+     species' face pieces) is not loaded while flat: `?lit=0`, a software
+     chip, nothing fetched, nothing on the chip, the game as before */
+  if (s.litOnly && !(shaped != null ? shaped : lookLit())) return false;
   let dead = false;   /* v2.3.4452: failed -- a sheet that lands after is not built */
   s.loading = (async () => {
     try {
@@ -761,9 +765,10 @@ function uploadSheets() {
  * loading screen (preloadLookSheets) -- or at once, if that has already run:
  * the promise says when (await it behind your own loading screen).
  */
-export function registerLookSheets(name, manifestUrl) {
+export function registerLookSheets(name, manifestUrl, opts) {
   if (!_wanted) return Promise.resolve(false);
-  if (!_sets.has(name)) _sets.set(name, { name, url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null });
+  /* v2.3.6972: `opts.litOnly` -- loaded only where the lit look program draws (loadSet) */
+  if (!_sets.has(name)) _sets.set(name, { name, url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null, litOnly: !!(opts && opts.litOnly) });
   return _loading ? loadSet(name) : Promise.resolve(true);
 }
 registerLookSheets('body', '/sprites/look/roles.json');
@@ -784,13 +789,13 @@ export function preloadLookSheets() {
          whenLitKnown) */
       const t0 = Date.now();
       await Promise.all([
-        Promise.all(names.map((n) => manifestOf(_sets.get(n)).catch(() => null))),
+        Promise.all(names.filter((n) => !_sets.get(n).litOnly).map((n) => manifestOf(_sets.get(n)).catch(() => null))),   /* v2.3.6972: a lit-only set's when it loads */
         whenLitKnown(),
       ]);
       _stats.litWaitMs = Date.now() - t0;
       const shaped = lookLit();
       if (_atlasWanted) {
-        const ms = await Promise.all(names.map((n) => manifestOf(_sets.get(n)).then((m) => [n, m], () => null)));
+        const ms = await Promise.all(names.filter((n) => !_sets.get(n).litOnly).map((n) => manifestOf(_sets.get(n)).then((m) => [n, m], () => null)));
         try { planned = planPages(ms.filter(Boolean), shaped); } catch (e) { planned = null; }
       }
       const r = await Promise.all(names.map((n) => loadSet(n, planned, shaped)));
