@@ -24,7 +24,12 @@
  * screen so there's no screen gap"): everywhere the frame on the play
  * column's left edge and on the notch's edge (upright a 47 px notch emulated),
  * its backing up to the screen's top taking no tap; `?hudflush=0` the 8 px.
- * Pictures (deviceScaleFactor 1): tools/qa/out/hudframe-*.png.
+ * v2.3.6957 (card OG part 36; the owner: "Shrink the portrait of character in
+ * HUD by about 15%"): everywhere the face's frame and the head 0.85 of
+ * today's (topBar.js barsGroup, read here in node) from the frame's top left,
+ * the bars today's size and as near the frame as before; `?headsize=0`
+ * today's face.
+ * Pictures: tools/qa/out/hudframe-*.png (upright at deviceScaleFactor 2, v2.3.6957; the others 1).
  */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -57,6 +62,7 @@ const look = (P) => P.page.evaluate(() => {
     bar: r(q('.bt-zone-header')), edge: !!q('[data-top-edge]'), notopbar: document.documentElement.getAttribute('data-notopbar'),
     frame: r(q('[data-hudframe]')), face: r(q('[data-hudframe-face]')), below: !!q('.bt-hudart--below'),
     head: r(q('[data-hudframe-head]')), headInWindow: !!q('[data-hudframe-face] img'),
+    facePic: r(q('[data-hudframe] .bt-hudframe__pic')),   /* v2.3.6957: the face's frame as drawn */
     nums: Array.from(document.querySelectorAll('[data-hudframe-num]')).map((el) => { const rg = document.createRange(); rg.selectNodeContents(el); const t = rg.getBoundingClientRect(); const b = el.getBoundingClientRect(); return { x: Math.round(t.left), r: Math.round(t.right), bx: Math.round(b.left), br: Math.round(b.right), fs: parseFloat(getComputedStyle(el).fontSize) }; }),
     fills: Array.from(document.querySelectorAll('[data-hudframe-vital]')).map((el) => el.getAttribute('data-hudframe-vital')),
     probe: window.__btHudFrame ? window.__btHudFrame() : null,
@@ -89,6 +95,12 @@ async function framedChecks(P, rec, who) {
   rec.ok(`${who}: each number inside its bar, 11 px or more (${L.nums.map((n) => n.x + '-' + n.r + ' in ' + n.bx + '-' + n.br + ' at ' + n.fs).join('; ')})`, L.nums.length === 3 && L.nums.every((n) => n.x >= n.bx - 1 && n.r <= n.br + 1 && n.fs >= 11), L.nums);
   rec.ok(`${who}: the portrait out of the window (not clipped by it), its top above the window's (${L.head && L.head.y} < ${L.face && L.face.y}), its bottom on the window's`,
     !L.headInWindow && !!L.head && !!L.face && L.head.y < L.face.y && L.head.y >= L.frame.y - 1 && L.head.x < L.face.x && L.head.r > L.face.r && L.head.r < (pr && pr.bars ? L.frame.x + pr.bars[0].x : Infinity), { head: L.head, face: L.face, frame: L.frame });
+  /* v2.3.6957 (card OG part 36): the face's frame 0.85 of today's from the frame's top left; the bars today's, as near it */
+  const today = pr && pr.bars ? TB.barsGroup({ k: pr.kIn, avail: pr.avail == null ? Infinity : pr.avail, short: true }) : null;
+  rec.ok(`${who}: the face's frame ${L.facePic && L.facePic.w + ' x ' + L.facePic.h} is 0.85 of today's ${today && today.faceW + ' x ' + today.faceH}, at the HUD's top left; the bars today's (${pr && pr.bars && pr.bars[0].w} x ${pr && pr.bars && pr.bars[0].h}) and as near it (${today && Math.round((today.bars[0].x - today.faceW) * 10) / 10} px)`,
+    !!today && !!L.facePic && !!L.frame && Math.abs(L.facePic.w - today.faceW * 0.85) <= 1 && Math.abs(L.facePic.h - today.faceH * 0.85) <= 1 && Math.abs(L.facePic.x - L.frame.x) <= 1 && Math.abs(L.facePic.y - L.frame.y) <= 1
+      && pr.bars.every((b, i) => b.w === today.bars[i].w && b.h === today.bars[i].h && Math.abs((b.x - pr.faceW) - (today.bars[i].x - today.faceW)) <= 0.05) && Math.abs(pr.h - today.h) <= 0.01,
+    { facePic: L.facePic, frame: L.frame, today: today && { faceW: today.faceW, faceH: today.faceH, bars: today.bars }, probe: pr && { bars: pr.bars, faceW: pr.faceW, h: pr.h } });
   /* v2.3.6950 (card OG part 30; the owner: "anchor HUD to top left corner of screen so there's no screen gap"):
      the frame on the play column's left edge and on the notch's edge; its backing up to the screen's top */
   const k13 = 13 * (pr && pr.k ? pr.k : 1);
@@ -101,7 +113,7 @@ async function framedChecks(P, rec, who) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 1. upright ── */
-  const P = await H.newPlayer(browser, { name: 'Framed', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
+  const P = await H.newPlayer(browser, { name: 'Framed', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, dpr: 2 });
   /* v2.3.6950: an iPhone's notch (the page is drawn under the status bar, viewport-fit=cover): 47 px on top */
   const notch = await P.page.context().newCDPSession(P.page).then((c) => c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, left: 0, right: 0, bottom: 34 } })).then(() => true).catch(() => false);
   console.log(`upright: the notch emulated: ${notch}`);
@@ -172,8 +184,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
           !!long && pr.short === false && Math.abs(pr.bars[0].w - long.bars[0].w) <= 0.5 && O.headInWindow && !O.head, { probe: pr && { bars: pr.bars, short: pr.short }, head: O.head });
         await shot(P, 'hudshort0');
       }
+      /* ── 2d. v2.3.6957: ?headsize=0, today's face ── */
+      const u4 = new URL(P.page.url()); u4.searchParams.delete('hudshort'); u4.searchParams.set('headsize', '0');
+      await P.page.goto(u4.toString(), { waitUntil: 'domcontentloaded' });
+      if (await inWorld(P, rec, '?headsize=0')) {
+        await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
+        const Z = await look(P);
+        const pz = Z.probe;
+        const today = pz && pz.bars ? TB.barsGroup({ k: pz.kIn, avail: pz.avail == null ? Infinity : pz.avail, short: true }) : null;
+        rec.ok(`?headsize=0: the face's frame today's (${Z.facePic && Z.facePic.w + ' x ' + Z.facePic.h}; today's ${today && today.faceW + ' x ' + today.faceH}), the portrait ${Z.head && Z.head.w} wide (it was ${L.head && L.head.w})`,
+          !!today && !!Z.facePic && Math.abs(Z.facePic.w - today.faceW) <= 1 && Math.abs(Z.facePic.h - today.faceH) <= 1 && !!Z.head && !!L.head && Z.head.w > L.head.w, { facePic: Z.facePic, head: Z.head, today: today && { faceW: today.faceW } });
+        await shot(P, 'headsize0');
+      }
       /* ── 2c. v2.3.6950: ?hudflush=0, the 8 px back and no backing ── */
-      const u3 = new URL(P.page.url()); u3.searchParams.delete('hudshort'); u3.searchParams.set('hudflush', '0');
+      const u3 = new URL(P.page.url()); u3.searchParams.delete('headsize'); u3.searchParams.set('hudflush', '0');
       await P.page.goto(u3.toString(), { waitUntil: 'domcontentloaded' });
       if (await inWorld(P, rec, '?hudflush=0')) {
         await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});

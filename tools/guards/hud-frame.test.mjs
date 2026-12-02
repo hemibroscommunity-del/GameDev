@@ -30,6 +30,14 @@
  *      that no longer fits shows the current value, never a font under 11 px;
  *      the portrait drawn whole over the frame (its top above the window's,
  *      its bottom on the window's, clear of the bars), `?hudshort=0` today's.
+ *  10. v2.3.6957 (card OG part 36; the owner, 2026-12-02: "Shrink the
+ *      portrait of character in HUD by about 15%"): the face's frame and the
+ *      head 0.85 of today's side on three phones and sideways, from the
+ *      group's top left; the bars, their numbers, the plate's height and the
+ *      scale today's; the bars snug against the smaller frame (the same
+ *      lead), the group narrower by the face's freed width; the plate's bare
+ *      end rounded; `?headsize=0` today's exactly; the wiring in HudFrame.jsx;
+ *      and the dodges, planted into a copy of topBar.js, each red.
  *   node tools/guards/hud-frame.test.mjs
  */
 import fs from 'node:fs';
@@ -205,6 +213,76 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   const hf9 = read('src/ui/hud/HudFrame.jsx');
   check('9f the face drawn last (over face.png), its clip a polygon (no Sprite mask: a DOM picture)',
     hf9.lastIndexOf('data-hudframe-head="1"') > hf9.indexOf('className="bt-hudframe__pic" src={HUD_FACE_URL}') && /clipPath: head\.clip/.test(hf9));
+}
+
+/* ── 10. v2.3.6957: the portrait about 15% smaller ── */
+{
+  const os = await import('node:os');
+  const { pathToFileURL } = await import('node:url');
+  const BH = await import(path.join(ROOT, 'src', 'game', 'bigHud.js'));
+  const cases = [['iPhone 430', 430, false], ['iPhone 390', 390, false], ['small 360', 360, false], ['sideways 844', 844, true]];
+  const behave = (T) => {
+    const bad = [];
+    try {
+      if (T.HEAD_SIZE.K !== 0.85) bad.push('K is not 0.85 (' + T.HEAD_SIZE.K + ')');
+      if (T.headSizeLive('') !== true || T.headSizeLive('?headsize=0') !== false) bad.push('the switch: not on by default, or ?headsize=0 not off');
+      if (T.headShare(true) !== 0.85 || T.headShare(false) !== 1) bad.push('headShare not K on, 1 off');
+      for (const [who, vw, side] of cases) {
+        const k = side ? 0.92 : T.frameScale({ worldW: vw, short: false, worldH: 700, on: true, h: T.HUD_FACE.H }, BH.hudScale).k;
+        const avail = side ? Infinity : vw - 132 - 16;
+        for (const short of [true, false]) {
+          const A = T.barsGroup({ k, avail, short }), Z = T.barsGroup({ k, avail, short, head: T.headShare(true) });
+          const tag = who + (short ? '' : ' long');
+          if (Math.abs(Z.faceW - A.faceW * 0.85) > 0.02 || Math.abs(Z.faceH - A.faceH * 0.85) > 0.02) bad.push(tag + ': the face ' + A.faceW + 'x' + A.faceH + ' -> ' + Z.faceW + 'x' + Z.faceH + ', not 0.85');
+          if (Math.abs(Z.fk - A.k * 0.85) > 0.01) bad.push(tag + ': the face\'s scale ' + Z.fk + ' not 0.85 of ' + A.k);
+          if (Z.k !== A.k || Z.h !== A.h || Z.plate.h !== A.plate.h || Z.fs !== A.fs || Z.plate.edge !== A.plate.edge) bad.push(tag + ': the scale, the height, the plate or the numbers moved');
+          Z.bars.forEach((b, i) => {
+            const a = A.bars[i];
+            if (b.w !== a.w || b.h !== a.h || b.y !== a.y) bad.push(tag + ': bar ' + i + ' not today\'s size or row');
+            if (Math.abs((b.x - Z.faceW) - (a.x - A.faceW)) > 0.02) bad.push(tag + ': bar ' + i + ' not as near the frame as before (' + (a.x - A.faceW) + ' -> ' + (b.x - Z.faceW) + ')');
+          });
+          if (Math.abs((A.w - Z.w) - (A.faceW - Z.faceW)) > 0.51) bad.push(tag + ': the group not narrower by the face\'s freed width (' + A.w + ' -> ' + Z.w + ')');
+          if (!(Z.plate.x < Z.faceW && Z.plate.x + Z.plate.w === Z.w)) bad.push(tag + ': the plate not from under the face to the group\'s right');
+          if (!(Z.plate.round > 0) || A.plate.round !== 0 || A.plate.clip !== null || Z.plate.clip !== 'inset(0px 0px 0px 0px round ' + Z.plate.round + 'px 0px 0px ' + Z.plate.round + 'px)') bad.push(tag + ': the bare end not rounded (or rounded at today\'s size)');
+          const h = T.headBox(Z.fk), h0 = T.headBox(A.k);
+          if (Math.abs(h.w - h0.w * 0.85) > 0.02 || h.y < 0 || h.x < 0 || h.x + h.w > Z.bars[0].x) bad.push(tag + ': the head not 0.85, or off the corner, or over the bars');
+        }
+        const O = T.barsGroup({ k, avail, short: true, head: T.headShare(false) }), A = T.barsGroup({ k, avail, short: true });
+        if (JSON.stringify(O) !== JSON.stringify(A)) bad.push(who + ': ?headsize=0 not today\'s exactly');
+      }
+    } catch (e) { bad.push('threw ' + e.message); }
+    return bad;
+  };
+  const b0 = behave(M);
+  check('10a-f the portrait 0.85, the bars kept and snug, the plate\'s end rounded, ?headsize=0 today\'s (430, 390, 360, sideways; short and long)', b0.length === 0, b0.join('\n     '));
+  const hf = read('src/ui/hud/HudFrame.jsx');
+  const wired = (x) => /barsGroup\(\{ k: sc\.k, avail: sc\.avail, short: shortOn, head: headShare\(headSizeLive\(\)\) \}\)/.test(x)
+    && /const head = shortOn \? headBox\(fk, W\) : null;/.test(x) && /left: px\(W\.x, fk\), top: px\(W\.y, fk\), width: px\(W\.w, fk\), height: px\(W\.h, fk\)/.test(x)
+    && /clipPath: P\.clip, WebkitClipPath: P\.clip/.test(x) && !/getBoundingClientRect|clientWidth|offsetWidth/.test(x);
+  check('10g HudFrame.jsx: the group asked with the head\'s share and the switch, the head and the window at the face\'s scale, the plate\'s end clipped, nothing measured', wired(hf));
+  /* the plants: each dodge into a copy of topBar.js (its imports made absolute), seen red */
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'headsize-'));
+  let n = 0;
+  const src0 = read('src/game/topBar.js');
+  const plant = async (name, pairs) => {
+    let src = src0;
+    for (const [a, b] of pairs) { if (src.indexOf(a) < 0) { check('10 plant "' + name + '" finds its text', false, a); return; } src = src.split(a).join(b); }
+    src = src.replace(/from '(\.\.?\/[^']+)'/g, (m0, rel) => `from '${pathToFileURL(path.join(ROOT, 'src/game', rel)).href}'`);
+    const f = path.join(TMP, 'p' + (n++) + '.mjs');
+    fs.writeFileSync(f, src);
+    check('10 plant red: ' + name, behave(await import(pathToFileURL(f).href)).length > 0);
+  };
+  await plant('the bars shrink with the face', [['  let s = k > 0 ? k : 1;\n  if (Number.isFinite(avail)', '  let s = (k > 0 ? k : 1) * (head > 0 && head < 1 ? head : 1);\n  if (Number.isFinite(avail)']]);
+  await plant('a gap: the bars left where they were', [['  const x0 = r2(faceW + B.LEAD * s);', '  const x0 = x0full;']]);
+  await plant('the plate as short as the face', [['    k: s, w, h: plateH, faceW, faceH, fk: s * hk,\n    plate: { x: plateX, w: r2(w - plateX), h: plateH,', '    k: s, w, h: faceH, faceW, faceH, fk: s * hk,\n    plate: { x: plateX, w: r2(w - plateX), h: faceH,']]);
+  await plant('the run reckoned from the smaller face (longer bars)', [['  const room = Number.isFinite(avail) && avail > 0 ? avail - fullW : Infinity;', '  const room = Number.isFinite(avail) && avail > 0 ? avail - faceW : Infinity;'], ['  let w = Math.floor((fullW + run) * 2) / 2;', '  let w = Math.floor((faceW + run) * 2) / 2;'], ['  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0full) * 2) / 2;', '  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0) * 2) / 2;']]);
+  await plant('?headsize=0 ignored', [['export function headShare(live) { return live === false ? 1 : HEAD_SIZE.K; }', 'export function headShare(live) { return HEAD_SIZE.K; }']]);
+  await plant('the bare end square', [['      clip: hk < 1 ? plateClip(r2(HEAD_SIZE.CORNER * s * hk)) : null },', '      clip: null },']]);
+  await plant('a fifth smaller, not about 15%', [['  K: 0.85,', '  K: 0.8,']]);
+  const plantHf = (name, a, b) => { if (hf.indexOf(a) < 0) { check('10 plant "' + name + '" finds its text', false, a); return; } check('10 plant red: ' + name, !wired(hf.split(a).join(b))); };
+  plantHf('HudFrame: the head at the group\'s scale', 'const head = shortOn ? headBox(fk, W) : null;', 'const head = shortOn ? headBox(k, W) : null;');
+  plantHf('HudFrame: the switch not asked', 'head: headShare(headSizeLive())', 'head: headShare(true)');
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* the system's */ }
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
