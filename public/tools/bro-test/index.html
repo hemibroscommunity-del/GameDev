@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- === v2.3.7084: THE ONE-POSE TEST (card ART, part 4) ===
+
+  The owner, 2026-12-02, after judging /tools/bro-proof/: "Definitely the bro
+  as he is today is the best looking ... I would need the exact sprite sheets
+  you use in your engine to recreate the art as HD pixel art or digitally
+  painted and you would need to give me the prompts and it would need to work
+  with recoloring and the trait picker.  Is that possible?"  Offered a
+  one-pose test before any real work: "Test".
+
+  This page hands over the exact picture the game uses for the bro standing
+  and facing the camera, gives two prompts that ask ChatGPT to remake HIM (his
+  own picture is the reference, this once), takes the result back from the
+  owner's photos and says at once whether it would work in the game: does he
+  line up with the game's head and feet points, does the game's own recolour
+  still find his skin, trousers and boots, and do a hair, a hat and the
+  monkey's face still sit on his head.  The same checks run on today's bro as
+  the control.
+
+  Nothing in the game changes.  The recolour is the game's own code, copied
+  byte for byte into ./game/ by tools/art/bro-test-sync.mjs (a static page
+  cannot load src/).  A chosen picture stays in the owner's browser.  Notes:
+  docs/plan/census/ART-brotest.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BroTown - Bro Remake Test</title>
+<style>
+  :root { --bg:#121B20; --card:#1C272D; --line:rgba(238,242,235,.16); --ink:#F7F2E7;
+          --mut:#9AA6A3; --brass:#D8A85F; --ok:#8FCB8A; --bad:#F08A7A; }
+  * { box-sizing:border-box; touch-action:manipulation; }
+  [hidden] { display:none !important; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:560px; margin:0 auto; padding:0 16px 48px; }
+  header { padding:14px 0 6px; }
+  h1 { font-size:22px; margin:0; }
+  h2 { font-size:17px; margin:0 0 6px; }
+  h3 { font-size:15px; margin:14px 0 4px; }
+  .sub, .mut { color:var(--mut); }
+  .sub { margin:2px 0 0; }
+  .mut { font-size:13px; }
+  a { color:#F3D9A2; }
+  canvas, img.px { display:block; image-rendering:pixelated; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
+  .card p { margin:6px 0; }
+  .num { display:inline-block; min-width:26px; height:26px; border-radius:13px; background:var(--brass);
+         color:#1b140a; font-weight:800; text-align:center; line-height:26px; margin-right:6px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .btn { min-height:48px; padding:0 16px; border-radius:12px; border:1px solid var(--line);
+         background:#26343B; color:var(--ink); font:600 16px system-ui,-apple-system,sans-serif;
+         display:inline-flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+  .btn.brass { background:var(--brass); color:#1b140a; border-color:transparent; }
+  .sheet { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+  .sheet figure { margin:0; }
+  .sheet figcaption { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.35; }
+  .chk { background-color:#d9d9d9; background-image:linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%),
+         linear-gradient(45deg,#b9b9b9 25%,transparent 25%,transparent 75%,#b9b9b9 75%);
+         background-size:16px 16px; background-position:0 0,8px 8px; border-radius:8px; }
+  .sheet img.px { width:100%; height:auto; border-radius:8px; -webkit-touch-callout:default; }
+  details { margin-top:8px; }
+  summary { cursor:pointer; color:var(--brass); font-weight:600; min-height:32px; }
+  textarea { width:100%; min-height:240px; background:#0E1519; color:var(--ink); border:1px solid var(--line);
+             border-radius:10px; padding:10px; font:13px/1.45 ui-monospace,Menlo,monospace; }
+  .steps { margin:6px 0; padding-left:20px; }
+  .steps li { margin:4px 0; }
+  .verdict { margin-top:12px; padding:12px; border-radius:12px; font-weight:700; font-size:16px; line-height:1.4; }
+  .verdict.ok { background:rgba(143,203,138,.16); border:1px solid var(--ok); color:var(--ok); }
+  .verdict.bad { background:rgba(240,138,122,.14); border:1px solid var(--bad); color:#F7B3A8; }
+  .verdict ul.nums { font-weight:500; font-size:14px; color:var(--ink); }
+  .verdict small { display:block; font-weight:500; font-size:13px; color:var(--ink); margin-top:4px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .trio { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .five { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .pic canvas { width:100%; height:auto; border-radius:8px; background:#2b3a33; }
+  .pic span { display:block; font-size:11px; color:var(--mut); text-align:center; line-height:1.25; margin-top:2px; }
+  .rowlab { font-size:12px; color:var(--mut); margin:8px 0 2px; }
+  ul.nums { margin:6px 0; padding-left:18px; font-size:14px; }
+  ul.nums li { margin:2px 0; }
+  .p { color:var(--ok); font-weight:700; }
+  .f { color:var(--bad); font-weight:700; }
+  .key { font-size:12px; color:var(--mut); }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:middle; margin:0 3px 0 6px; }
+  #toast { position:fixed; left:16px; right:16px; bottom:20px; max-width:520px; margin:0 auto;
+           background:#2E3E45; border:1px solid var(--line); border-radius:12px; padding:12px 14px; z-index:20; }
+  .status { font-size:13px; color:var(--mut); margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Remake test: one picture of your bro</h1>
+    <p class="sub">Can ChatGPT remake the bro so he still works with the colour pickers and the hats and hair? One picture first: if it works, the rest can follow. The game itself is unchanged by this page. (<a href="../bro-proof/">Back to the bro proof</a>)</p>
+  </header>
+
+  <section class="card" id="step1">
+    <h2><span class="num">1</span>The exact picture the game uses</h2>
+    <p>This is the file the game uses for your bro standing and facing you, as it sits in the game: 256 by 256 pixels, see-through around him.</p>
+    <div class="sheet">
+      <figure>
+        <div class="chk"><img class="px" id="exactImg" src="../../sprites/player/stand-south.png" alt="The bro standing, facing the camera: the game's own picture"></div>
+        <figcaption>The exact file (stand-south.png), byte for byte.</figcaption>
+      </figure>
+      <figure>
+        <img class="px" id="bigImg" alt="The same picture, four times bigger, on magenta">
+        <figcaption>The same picture made 4 times bigger (each pixel a 4 x 4 block, none changed) on flat magenta. <b>Attach this one</b>: ChatGPT sees it better.</figcaption>
+      </figure>
+    </div>
+    <p class="mut">To save one: press and hold the picture, then choose <b>Save to Photos</b> (or <b>Add to Photos</b>). Or use a button:</p>
+    <div class="row">
+      <button class="btn brass" type="button" id="shareBig">Save the big one</button>
+      <button class="btn" type="button" id="shareExact">Save the exact file</button>
+    </div>
+  </section>
+
+  <section class="card" id="step2">
+    <h2><span class="num">2</span>The prompts</h2>
+    <ol class="steps">
+      <li>Start a <b>new chat</b> in ChatGPT and attach <b>the big picture</b> from step 1 (this once, the bro himself is the picture to attach: it is a remake of him).</li>
+      <li>Press <b>Copy</b> under one prompt, paste it into the chat and send.</li>
+      <li>Save the picture ChatGPT gives you to Photos, then choose it in step 3.</li>
+    </ol>
+    <div id="prompts"></div>
+  </section>
+
+  <section class="card" id="step3">
+    <h2><span class="num">3</span>Choose ChatGPT's picture</h2>
+    <p class="mut">The magenta is cut away and the picture brought to the game's 256 x 256 grid. It stays on this phone: nothing is uploaded.</p>
+    <div id="slots"></div>
+  </section>
+
+  <section class="card" id="step4">
+    <h2><span class="num">4</span>The verdict</h2>
+    <p class="mut">Three checks, each against the game's own numbers: (a) does he line up with the points the game uses for his head and feet, (b) does the game's own recolour still find his skin, trousers and boots, (c) do a hair, a hat and the monkey's face still sit on his head. Today's bro goes through the same checks first: he must pass, or the checks are wrong.</p>
+    <div id="verdicts"><p class="status" id="ctlStatus">Checking today's bro…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>What this page does not do</h2>
+    <p class="mut">It changes nothing in the game. It is one picture; the game has hundreds (every move, five directions, his gear), and a remake would need each of them to pass these same checks. The recolour here is the game's own code, copied into this page unchanged (the files and their hashes: <span id="copiedOn"></span>).</p>
+  </section>
+</div>
+<div id="toast" hidden></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

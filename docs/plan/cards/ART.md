@@ -45,6 +45,22 @@ gatekeeper's, its own PR): the ten plan briefs that asked for standing
 things reworded, both Wheels re-baked (`placed.js`'s hashes only). Notes:
 `docs/plan/census/ART-prompts.md`.
 
+## Part 4 (tag 7084): the one-pose remake test
+
+The owner, after part 2's page: the bro as he is today looks best; could
+his exact sheets be remade as HD pixel art or painted, "and it would need to
+work with recoloring and the trait picker"?  Offered a one-pose test:
+*"Test"*.  The page `/tools/bro-test/` (linked from the bro proof) hands over
+`stand-south.png` itself (and the same 4x on magenta to attach), two prompts
+that remake HIM from his own picture, takes ChatGPT's result back and judges
+it at once against the game's own numbers, today's bro as the control: (a)
+the head box (derive_body_anchors.py's, ported), the feet and the outline;
+(b) the game's own recolour (bodyRecolor.js and its imports copied byte for
+byte by `tools/art/bro-test-sync.mjs`) finding skin, trousers, boots and the
+eyes as on today's; (c) a hair, a hat and the monkey's face at the game's
+anchor points.  Nothing in the game changes; notes
+`docs/plan/census/ART-brotest.md`.  The fast lane.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
