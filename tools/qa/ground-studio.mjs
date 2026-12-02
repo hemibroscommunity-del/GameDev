@@ -296,11 +296,68 @@ try {
   const before5 = await tileHash(page, 'commons', 'A');
   await put(page, 'frost-2', 'A', await makePicture(page, '#e8eef6', 16));
   const f2 = await tileFacts(page, 'frost-2', 'A');
+  /* (v2.3.7085: a version saved now may use its pair's shared colours,
+     PIXEL.groundPairColours: section 5b) */
   ok('a new swatch comes in on its own colours and changes no other swatch\'s pixels (once, the one palette they shared moved every one)',
-    (await tileHash(page, 'commons', 'A')) === before5 && f2.colours <= PIXEL.ownColours && f2.semi === 0, { f2 });
+    (await tileHash(page, 'commons', 'A')) === before5 && f2.colours <= PIXEL.groundPairColours && f2.semi === 0, { f2 });
   await put(page, 'commons', 'B', await makePicture(page, '#79b04e', 17));
   const both = await page.evaluate(() => document.querySelector('[data-chip="commons"]').textContent);
   ok('a second version goes in beside the first', both === 'A + B', both);
+
+  /* ── 5b. v2.3.7085 (card ART, part 5): a ground's A and B on one shared
+     palette -- the owner's "Shared 128" ── */
+  console.log('5b. a ground\'s pair on one shared palette');
+  const pairFacts = (p, id, gameOther) => p.evaluate(async ([i, other]) => {
+    const { coloursOf } = await import('/tools/style/process.js');
+    const S = window.__ground.S, api = window.__ground.api, u = new Set(), per = {};
+    for (const v of ['A', 'B']) {
+      let d = null;
+      if (S.tiles[i] && S.tiles[i].byVer[v]) d = (await api.pixelsOf(i, v)).data;
+      else if (other === v) {
+        const r = await fetch(`/world/ground/${i}-${v}.png`);
+        const bm = await createImageBitmap(await r.blob());
+        const c = new OffscreenCanvas(bm.width, bm.height), g = c.getContext('2d');
+        g.drawImage(bm, 0, 0); d = g.getImageData(0, 0, c.width, c.height).data;
+      }
+      if (!d) continue;
+      const cs = coloursOf(d, 1 << 20) || [];
+      per[v] = cs.length;
+      for (const c of cs) u.add(c.join());
+    }
+    return { per, pair: u.size, marks: ['A', 'B'].map((v) => (S.raw.get(`${i}|${v}`) || {}).cut || null),
+      line: !document.getElementById('pal-pair').hidden && document.getElementById('pal-pair').textContent };
+  }, [id, gameOther]);
+  const cp = await pairFacts(page, 'commons', null);
+  ok(`a ground made again here keeps ${PIXEL.groundPairColours} colours or fewer across its A and B, both marked as cut together`,
+    cp.pair <= PIXEL.groundPairColours && cp.per.A > 0 && cp.per.B > 0 && cp.marks.join() === 'pair,pair', cp);
+  const fp = await pairFacts(page, 'frost-2', 'B');
+  ok(`...and one made again beside the game's own other version (frost-2's B, not made here) holds ${PIXEL.groundPairColours} or fewer with it`,
+    fp.pair <= PIXEL.groundPairColours && fp.per.A > 0 && fp.per.B > 0 && fp.per.B <= PIXEL.ownColours && fp.marks[0] === 'pair', fp);
+  ok(`...and the colours card tells the owner: "${(cp.line || '').slice(0, 60)}..."`,
+    !!cp.line && new RegExp(`keeps ${PIXEL.groundPairColours} colours across its pair`).test(cp.line), cp.line);
+  /* a picture saved BEFORE (no mark) comes out exactly as the old rule cut
+     it: on its own ownColours, so a download carries the same file */
+  await page.evaluate(async () => {
+    const S = window.__ground.S, rec = await S.store.get('raw', 'road|A');
+    delete rec.cut;
+    await S.store.put('raw', 'road|A', rec);
+  });
+  await page.close();
+  page = await open(ctxA);
+  const oldRule = await page.evaluate(async () => {
+    const { blobToCanvas, ownPalette, hardenAndMap, coloursOf } = await import('/tools/style/process.js');
+    const { PIXEL: P } = await import('/tools/style/bible.js');
+    const S = window.__ground.S;
+    const c = await blobToCanvas(S.prep.get('road|A').png, P.groundTile);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    hardenAndMap(c, ownPalette(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, P.ownColours));
+    const want = g.getImageData(0, 0, c.width, c.height).data, got = (await window.__ground.api.pixelsOf('road', 'A')).data;
+    let diff = 0;
+    for (let i = 0; i < want.length; i++) if (want[i] !== got[i]) diff++;
+    return { diff, colours: (coloursOf(got, 1 << 20) || []).length, mark: S.raw.get('road|A').cut };
+  });
+  ok(`...while a picture saved before keeps exactly the old cut, ${PIXEL.ownColours} of its own (nothing the owner did not make again changes)`,
+    oldRule.diff === 0 && oldRule.colours <= PIXEL.ownColours && !oldRule.mark, oldRule);
 
   /* ── 6. reload, and a zip into a fresh browser ── */
   console.log('6. reload, download and restore');
