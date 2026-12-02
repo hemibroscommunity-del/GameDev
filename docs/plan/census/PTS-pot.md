@@ -60,6 +60,17 @@ banner reading the old pools; D4 the pot said twice.
 multiply whose low bits were gone, so no block held a free point. It now
 counts what it drew and fails a play that never reached the pot.)
 
+## Runs (on the test box, a local worker of this branch)
+
+- `mp-menus3power`, the cap ON: 29 of 29 (upright 390 x 844 touch, sideways
+  844 x 390, a computer 1280 x 800): the deal is the Sword's pot (no lane,
+  no shared), both stages draw it, the line says it once, Apply takes two.
+- `mp-menus3power`, `BT_QA_SIXPOINTS=0` (`sixpoints: false`): 29 of 29,
+  today's two pots.
+- The picture: `docs/shots/pts-pot-before-after.webp` (390 px each, the
+  same moment, two points staged on Sword): before "Sword points 12 → 10",
+  after "24 → 22 points: Body or Sword".
+
 ## Found
 
 - With `sixpoints: false` thrown on the new worker, a re-dealt character's
