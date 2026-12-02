@@ -268,6 +268,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       for (const name of who) {
         if (process.env.BT_FOLKWORK_WHO && process.env.BT_FOLKWORK_WHO !== name) continue;
         const poses = [...new Set(FOLK_DAYS[name].stops.filter((s) => s[3]).map((s) => s[3]))];
+        /* from the south: a walk-up past a keeper's door opens his window
+           (Diego's shop, within 90 px of him), and a window open stops anyone
+           within 300 px (townsfolkDay FOLK_TALK_NEAR) */
+        await T.goNear(name, 0, 600);
         await T.goNear(name, 0, 260);
         for (const pose of poses) {
           /* seen in the pose, then the picture kept only if he is still in it
