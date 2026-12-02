@@ -277,6 +277,7 @@ const FORMS = {
   'portraitgentle': '0|off|false',
   'posedoor': '0',
   'questcards': '0',
+  'questdone': '0',
   'questline': '1',
   'questpages': '0',
   'questpath': '',
