@@ -98,6 +98,7 @@ export const STORAGE_MARKS = Object.freeze({
   'harden_h5_log':    M('none', 'room', 'a mint log'),
   'device:':          M('none', 'room', 'a device\'s characters'),
   'ownerdev:':        M('none', 'room', 'a device the owner\'s own characters joined from (v2.3.5627, silence.js): a freeze never holds it'),
+  'farmhub:':         M('none', 'room', 'the town\'s plots (v2.3.7002, farmspots.js): whose cell and what grows -- time, not value (a crop is made at its harvest; the seed was spent)'),
   'admin_log':        M('none', 'room', 'the operator\'s log'),
   'liveflags':        M('none', 'room', 'the live flags'),
   'seats':            M('none', 'room', 'who was in, for a restart\'s held seats (v2.3.5606, seathold.js)'),

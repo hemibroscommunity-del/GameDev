@@ -659,6 +659,14 @@ export const persistenceMethods = {
       const stale = await this._listAll('oplog:questitem:' + pid + ':');   /* v2.3.5961: a page an await; every stamp goes (card V5) */
       stamps = [...stale.keys()];
     } catch (e) { /* best-effort: the stamps only ever cause a re-grant to be skipped, never a double pay */ }
+    /* ═══ v2.3.7002 (card FRM PR 2): AND THE TOWN'S PLOTS GO BACK TO GRASS ═══
+       Their plots in BroTown (farmspots.js) were dug and sown with what the
+       restart resets, as the farm's beds were: the room's own sector records
+       are read first (the one await, once a room's life), then their sectors
+       are put in the run below, with the deletes (spec §2).  A read that
+       fails leaves the plots as they are (best-effort, as the stamps). */
+    let hubRelease = null;
+    try { if (this._farmHubForReset) hubRelease = await this._farmHubForReset(pid); } catch (e) { console.error('[farmspots] restart', pid, e && e.message); }
     const keys = ['rpg:' + pid, ...(gone ? [] : ['bank:' + pid]), ...stamps,
       'gear_prov:' + pid, 'farm:' + pid, 'aponce:' + pid, 'pets:' + pid, 'codex:' + pid,
       'fishlog:' + pid, 'achv:' + pid, 'testmode:' + pid, 'life:' + pid,
@@ -666,6 +674,7 @@ export const persistenceMethods = {
     try {
       booked.put();
       if (gone) { this.state.storage.put(GONE_KEY, gone); this.state.storage.delete('bank:' + pid); }
+      if (hubRelease) hubRelease();   /* v2.3.7002: the town's plots, in this run */
       /* a delete a key, every one issued before anything is awaited: one run,
          so the runtime commits them together */
       await Promise.all(keys.map((k) => this.state.storage.delete(k)));
