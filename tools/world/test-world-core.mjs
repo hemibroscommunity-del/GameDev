@@ -317,7 +317,7 @@ console.log('ground');
   ok('...every swatch prompt says so, and the rewritten ones are marked for the Ground Studio',
     noDir.length === 0 && ['street', 'road', 'frost-2', 'sky-2', 'border-thunder-tidal'].every((id) => cat.find((e) => e.id === id).revised === 'v2.3.2944'),
     { noDir, revised: cat.filter((e) => e.revised).map((e) => e.id) });
-  /* v2.3.7084 (card ART, part 3), the owner's rule of 2026-11-20 (style/
+  /* v2.3.7086 (card ART, part 3), the owner's rule of 2026-11-20 (style/
      bible.js WALK_OVER) and of 2026-12-02 ("props like boulders that look
      bad standing beside them"): nothing in a ground stands up, so no brief
      asks for a heap, a standing plant or water lying in it -- and the ten
@@ -325,9 +325,9 @@ console.log('ground');
      the steam fields' border, whose puddles were water in a ground */
   const STANDING = /\b(rubble|boulders?|heaps?|piles?|mounds?|tide pools?|puddles?|barnacles?|loops?|tangled|clumps of|fern-covered|ferns and|spikes?|bushes|shrubs?|stumps?|logs?)\b/i;
   const standing = cat.filter((e) => !e.water && STANDING.test(e.brief)).map((e) => `${e.id}: ${e.brief}`);
-  const flat7084 = ['hollows-1', 'hollows-2', 'thunder-3', 'tidal-2', 'tidal-3', 'tidal-4', 'mist-1', 'mist-3', 'verdant-2', 'verdant-3', 'border-ember-frost'];
+  const flat7086 = ['hollows-1', 'hollows-2', 'thunder-3', 'tidal-2', 'tidal-3', 'tidal-4', 'mist-1', 'mist-3', 'verdant-2', 'verdant-3', 'border-ember-frost'];
   ok('no swatch brief asks for anything that stands up (rubble, boulders, ferns, barnacles, tide pools, puddles, loops of wire), and the eleven rewritten for it are marked',
-    standing.length === 0 && flat7084.every((id) => cat.find((e) => e.id === id).revised === 'v2.3.7084'), { standing, revised: cat.filter((e) => e.revised === 'v2.3.7084').map((e) => e.id) });
+    standing.length === 0 && flat7086.every((id) => cat.find((e) => e.id === id).revised === 'v2.3.7086'), { standing, revised: cat.filter((e) => e.revised === 'v2.3.7086').map((e) => e.id) });
   const bw0 = cat.find((e) => e.id === 'boardwalk'), laid = cat.filter((e) => e.laid).map((e) => e.id);
   ok('...but the boardwalk: plain boards running one way, which the game turns (v2.3.2949), and its old basket-weave picture is not marked to redo',
     laid.join() === 'boardwalk' && bw0.laid === 'planks' && bw0.revised === 'v2.3.2949' && promptFor(bw0).includes(PLANK_BOARDS) && !promptFor(bw0).includes(NO_DIRECTION) &&

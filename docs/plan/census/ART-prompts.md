@@ -13,7 +13,7 @@ Part 1 (`ART-grounds.md`) judged 55 of the 100 ground pictures *make again*. The
 
 ## The briefs, before and after
 
-The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words are in its fingerprint (`core/worldblocks.js planFingerprint` hashes the whole plan): one word changed makes `bake-wheel-world --check` fail on `placed.js`, whose re-bake rewrites only its four hashes (proved here with "chips" -> "flat chips": objects.bin, overview.png, lands.png and the detail tiles byte-identical, `bake-wheel-spawns --check` still matching, nothing under `server/`). So the ten (eleven with the steam fields) go in their own PR, **v2.3.7084**, for the gatekeeper (the orchestrator's call: one place says the ground). The railway bed's brief is the Studio's own (`core/ground.js`, not hashed) and is mended here in 7082.
+The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words are in its fingerprint (`core/worldblocks.js planFingerprint` hashes the whole plan): one word changed makes `bake-wheel-world --check` fail on `placed.js`, whose re-bake rewrites only its four hashes (proved here with "chips" -> "flat chips": objects.bin, overview.png, lands.png and the detail tiles byte-identical, `bake-wheel-spawns --check` still matching, nothing under `server/`). So the ten (eleven with the steam fields) go in their own PR, **v2.3.7086**, for the gatekeeper (the orchestrator's call: one place says the ground). The railway bed's brief is the Studio's own (`core/ground.js`, not hashed) and is mended here in 7082.
 
 | Ground | Before | After |
 |---|---|---|
@@ -27,10 +27,10 @@ The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words a
 | `mist-3` the mangrove marsh | dark mud laced with tangled roots and green scum | dark mud laced with thin roots sunk flat into it and patches of green scum |
 | `verdant-2` the vine jungle | dark green jungle floor of ferns and moss with fallen petals | dark green jungle floor of low moss, with fallen fern fronds and petals lying flat on it |
 | `verdant-3` the waterfall cliffs | wet mossy stone and fern-covered earth | wet mossy stone set flat and level into dark earth, with small fallen fern leaves |
-| `border-ember-frost` the steam fields (7084, the orchestrator's call: water in a ground) | wet black rock and slushy melting snow, with small steaming puddles | flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away |
+| `border-ember-frost` the steam fields (7086, the orchestrator's call: water in a ground) | wet black rock and slushy melting snow, with small steaming puddles | flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away |
 | `gravel` the railway bed (7082, the Studio's) | coarse grey ballast gravel | grey ballast gravel of small, even stones, packed down flat and level |
 
-Found beside them: `border-ember-frost` asked for "small steaming puddles" (water in a ground, against QUIET_GROUND's "no water"; its pictures are *make again*): reworded in 7084 too, the orchestrator's call. NOT changed: `verdant-1` asks for "tall green grass" (WALK_OVER: nothing taller than an ankle; its pictures are *keep*, so rewording it would mark two good pictures to make again).
+Found beside them: `border-ember-frost` asked for "small steaming puddles" (water in a ground, against QUIET_GROUND's "no water"; its pictures are *make again*): reworded in 7086 too, the orchestrator's call. NOT changed: `verdant-1` asks for "tall green grass" (WALK_OVER: nothing taller than an ankle; its pictures are *keep*, so rewording it would mark two good pictures to make again).
 
 ## 64 colours a ground against 256: measured
 
@@ -75,10 +75,10 @@ Attached is the game's style key. Match its pixel size, colours, shading and the
 4. In the Ground Studio, the same ground's card (it now says *"The ground audit says make ... again"*), under that version tap **Replace…** (or **Add picture**) and choose the picture; **See it on the map** to check it beside the bro.
 5. When some are in: **Download for the game**, upload the parts on GitHub, and tell Claude; a session lays them in and re-bakes both worlds.
 
-**Best done after 7084 lands** for the eleven grounds whose descriptions it rewords (quarry, badlands, coil fields, lagoons, sea caves, drowned reef, blighted farm, mangrove marsh, vine jungle, waterfall cliffs, and the steam fields where Flame Fields meet Frost Ridge): until then their prompts still name rubble, ferns and the like. Every other make-again picture can be made now.
+**Best done after 7086 lands** for the eleven grounds whose descriptions it rewords (quarry, badlands, coil fields, lagoons, sea caves, drowned reef, blighted farm, mangrove marsh, vine jungle, waterfall cliffs, and the steam fields where Flame Fields meet Frost Ridge): until then their prompts still name rubble, ferns and the like. Every other make-again picture can be made now.
 
 **The question for the owner** (sent through the orchestrator): keep 64 colours a ground (my pick), or 256 at about 9 to 15 MB more on the phone's graphics chip.
 
 ## The plan PR's tag
 
-The plan PR was given 7083, but 7082's own words on main named it ahead of time (the Studio's reason check, the card, these notes), and precheck counts any number on main as used. So it claims **v2.3.7084** (the card's next), and puts main's forward references to 7084 in the same change.
+The plan PR was given 7083, but 7082's own words on main named it ahead of time (the Studio's reason check, the card, these notes), and precheck counts any number on main as used; 7084 then went to part 4 (the bro remake test), which landed first. So it claims **v2.3.7086** (7085 is part 5's), and puts main's forward references to it in the same change.
