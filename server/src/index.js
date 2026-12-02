@@ -76,6 +76,7 @@ import { dailyRewardsMethods } from './dailyrewards.js'; /* v2.3.3140: the free 
 import { smeltingMethods } from './smelting.js'; /* v2.3.2822: ore into bars */
 import { farmMethods } from './farm.js'; /* v2.3.3127: the farm, settled by the worker */
 import { farmOrderMethods } from './farmorders.js'; /* v2.3.3134: the Feed & Seed's order board */
+import { farmSpotMethods } from './farmspots.js'; /* v2.3.7002 (card FRM PR 2): the town's plots, farming anywhere in BroTown */
 import { armorForgeMethods } from './armorforge.js'; /* v2.3.3092: bars into armour */
 import { salvageMethods } from './salvage.js'; /* v2.3.3141: salvage for bars, and the grades' essences */
 import { fireTrailMethods } from './firetrail.js'; /* v2.3.2238 */
@@ -5480,13 +5481,16 @@ export class GameRoom {
       case 'farm_act':
       case 'farm_buy':
       case 'farm_order':
+      case 'farm_look':
         /* v2.3.3127: the farm (farm.js) -- open the window, dig / plant /
            water / fertilize / harvest beds, or buy seeds and compost at the
            Feed & Seed.  The worker owns the beds, their clocks and every
            crop; the client only asks.  Its own cases, never the default
            branch, which would rebroadcast the request to the room.
            v2.3.3134: + farm_order, deliver one of today's orders
-           (farmorders.js). */
+           (farmorders.js).
+           v2.3.7002 (card FRM PR 2): + farm_look, the town's plots
+           (farmspots.js); farm_act's town cells ride farm_act. */
         if (session.id) {
           /* v2.3.3127: said, not swallowed -- a throw in here once hid a
              harvest that paid again on every message (farm.js).
@@ -5498,6 +5502,7 @@ export class GameRoom {
             await (msg.type === 'farm_open' ? this._handleFarmOpen(session, msg.payload || msg)
               : msg.type === 'farm_act' ? this._handleFarmAct(session, msg.payload || msg)
               : msg.type === 'farm_order' ? this._handleFarmOrder(session, msg.payload || msg)
+              : msg.type === 'farm_look' ? this._handleFarmLook(session, msg.payload || msg)
               : this._handleFarmBuy(session, msg.payload || msg));
           } catch (e) { console.error('[farm]', msg.type, session.id, e && e.message); }
         }
@@ -6523,6 +6528,7 @@ Object.assign(GameRoom.prototype, dailyRewardsMethods); /* v2.3.3140 */
 Object.assign(GameRoom.prototype, smeltingMethods); /* v2.3.2822 */
 Object.assign(GameRoom.prototype, farmMethods); /* v2.3.3127 */
 Object.assign(GameRoom.prototype, farmOrderMethods); /* v2.3.3134 */
+Object.assign(GameRoom.prototype, farmSpotMethods); /* v2.3.7002 */
 Object.assign(GameRoom.prototype, armorForgeMethods); /* v2.3.3092 */
 Object.assign(GameRoom.prototype, salvageMethods); /* v2.3.3141 */
 Object.assign(GameRoom.prototype, fireTrailMethods); /* v2.3.2238 */
