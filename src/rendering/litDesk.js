@@ -38,9 +38,10 @@
  * (playerSprites.js) and every look's recoloured copy (playerSkins.js, the
  * page's bake and the worker's), the tee baked into it.  The townsfolk wear
  * the same sheets.  v2.3.6968 (PR 9): the head pieces too (hair, hats,
- * beards, glasses, eye styles: litDeskTagFacing).  Not yet: the armour (its
- * shine is its own program), the stand-ins and weapons
- * (docs/plan/census/LIT-6.md, LIT-9.md).
+ * beards, glasses, eye styles: litDeskTagFacing).  v2.3.6974 (PR 15): the
+ * species' face pieces (litDeskTagSpecies), the stand-ins and the weapons
+ * (litDeskTagKit).  Not yet: the armour, and a sword in a metal (both drawn
+ * by the shine's own program, sheenBatch.js; docs/plan/census/LIT-15.md).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -72,7 +73,18 @@ const DIR_CAP = DIR_PER_ROW * DIR_ROWS;
 /* the sets lit here, by their manifest (the look sets' own) */
 /* v2.3.6968 (card LIT, PR 9): + the head pieces ('heads': hair, hats, beards,
    glasses, eye styles; one picture a facing), behind `?litheads=0` */
-const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }, { id: 'heads', manifest: '/sprites/look/heads/roles.json', sw: 'litheads' }]);
+/* v2.3.6974 (card LIT, PR 15): + the species' face pieces ('species': the
+   monkey's muzzle and ears, the alien's; a picture a facing and a frame a
+   per-frame overlay, drawn at the art's own size: `native`), behind
+   `?litspecies=0` (the phone's half's own off-ramp, as `?litheads=0` is both
+   halves of the heads) */
+const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }, { id: 'heads', manifest: '/sprites/look/heads/roles.json', sw: 'litheads' },
+  { id: 'species', manifest: '/sprites/look/species/roles.json', sw: 'litspecies', native: true },
+  /* v2.3.6974: + the stand-ins (the sword's and the bow's body and torso, the
+     jog's legs under the bow) and the weapons (the swing's blade, the bow's
+     draw), behind `?litdeskkit=0`: litDeskTagKit */
+  { id: 'standin', manifest: '/sprites/look/standin/roles.json', sw: 'litdeskkit' },
+  { id: 'weapons', manifest: '/sprites/look/weapons/roles.json', sw: 'litdeskkit' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -85,7 +97,8 @@ export function litDeskChoice(lit, look, v) {
 }
 let _on = false;
 let _decided = false;
-const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0 };
+const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0 };   /* v2.3.6974 */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -157,6 +170,67 @@ export function litDeskTagFacing(t, cat, id, dir) {
   return t;
 }
 
+/* ═══ v2.3.6974 (card LIT, PR 15): A SPECIES' FACE PIECE ═══
+   The monkey's muzzle and ears (and the alien's face piece) are drawn on a
+   computer from speciesArt.js's recoloured copy: a whole picture a facing
+   (its 256 frame, as the art is drawn) and, for the poses whose head moves,
+   a strip's frame at its own rectangle.  LIT part 13 baked the art once as
+   the set 'species' (tools/art/species-bake.mjs): a sheet a species with its
+   facings by name, a sheet a strip ('<id>@<pose-dir>') with its frames by
+   number, each frame's cell where the copy's rectangle is.  A copy's picture
+   is told its sheet and its NAME (the facing, or the frame's number); it
+   finds its cell by the sheet's own list when packed.  Nothing where the lit
+   form never draws, nor with `?litspecies=0`. */
+let _speciesMaybe = null;
+export function litDeskTagSpecies(t, sheet, name) {
+  if (!t || !sheet || name == null || !litDeskMaybe()) return t;
+  if (_speciesMaybe === null) _speciesMaybe = !sw('litspecies');
+  if (!_speciesMaybe) return t;
+  t._btLitD = 'species/' + sheet;
+  t._btLitDir = String(name);
+  _stats.speciesTagged++;
+  return t;
+}
+
+/* ═══ v2.3.6974 (card LIT, PR 15): THE STAND-INS AND THE WEAPONS ═══
+   A swing or a bow shot swaps the figure for its stand-in strips
+   (effectsRenderer.js: the body, the torso over the jog's legs, the legs),
+   and lays the weapon's strip over them; on a computer each is a recoloured
+   copy cut by the game's own packer (_sliceStandIn, or the body bake's
+   worker), or the bow's whole file a frame a step.  The look sets 'standin'
+   and 'weapons' keep the same art as colour numbers, cut by the same packer
+   (tools/art/role-bake.mjs), their shapes baked (shape-bake.mjs): a strip is
+   told its sheet by its file's name, and each frame finds its cell by its
+   number, as the body's do.  The body under greaves ('standinlegs') reads
+   the bare stand-in's shape: the same figure, the legs cut.  Nothing where
+   the lit form never draws, nor with `?litdeskkit=0`. */
+/** The look sheet a stand-in's or a weapon's file is, or null: pure (the
+ *  file's name; lit-desk-kit.test). */
+export function litDeskKitSheet(url) {
+  const n = String(url || '').replace(/^.*\//, '').replace(/\.(png|webp).*$/, '');
+  let m = /^(sword|bow)-(south|southwest|east|northeast|north|northwest)-(body|torso)$/.exec(n);
+  if (m) return 'standin/' + n;
+  m = /^jog-(south|southwest|east|northeast|north)-legs$/.exec(n);
+  if (m) return 'standin/' + n;
+  m = /^(sword|bow)-(south|southwest|east|northeast|north|northwest)-weapon$/.exec(n);
+  if (m) return 'weapons/' + (m[1] === 'sword' ? 'swing-' : 'bowshot-') + m[2];
+  return null;
+}
+let _kitMaybe = null;
+/** v2.3.6974: a stand-in's or a weapon's frames (their array, in order) told
+ *  their sheet by the file they were cut from. */
+export function litDeskTagKit(frames, url) {
+  if (!Array.isArray(frames) || !litDeskMaybe()) return frames;
+  if (_kitMaybe === null) _kitMaybe = !sw('litdeskkit');
+  if (!_kitMaybe) return frames;
+  const k = litDeskKitSheet(url);
+  if (!k) return frames;
+  const at = k.indexOf('/');
+  litDeskTag(frames, k.slice(0, at), k.slice(at + 1));
+  _stats.kitTagged++;
+  return frames;
+}
+
 /* ── the shapes and the directory ── */
 const _sheets = new Map();         /* 'body/jog-east' -> { base, qw, qh, fw, cells } */
 let _shapeSrc = null;
@@ -195,7 +269,11 @@ export function litDeskReady() {
       for (const [sheet, [o]] of g.off.at) {
         const e = g.m.sheets[sheet];
         const ds = e.ds || 1;
-        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: g.m.fw || 128, cells: e.cells || [], dirs: e.dirs || null });
+        /* v2.3.6974: a sheet's frames by name -- its facings (the heads, a
+           species), or its frames' numbers (a species' overlay strip);
+           `native`: drawn at the art's own size, a texel a sheet px */
+        const names = e.dirs || (Array.isArray(e.frames) ? e.frames.map(String) : null);
+        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: e.fw || g.m.fw || 128, cells: e.cells || [], dirs: names, native: !!g.s.native });   /* v2.3.6974: + a sheet's own frame width (the swing's 320 to 402) */
         _stats.sheets++;
       }
       _stats.sets++;
@@ -219,7 +297,9 @@ export function litDeskGeometry(info, i, frame, trim, orig, srcW, srcH) {
   const c = info && info.cells[i];
   if (!c || c[6]) return null;                 /* a blank frame: nothing to light */
   const tx = c[2] < 0 ? 0 : c[2], ty = c[3] < 0 ? 0 : c[3];
-  const kd = info.fw / ((orig && orig.width) || frame.width || info.fw);
+  /* v2.3.6974: a set drawn at its art's own size (the species: a facing's
+     whole 256 frame, an overlay's own rectangle) is a texel a sheet px */
+  const kd = info.native ? 1 : info.fw / ((orig && orig.width) || frame.width || info.fw);
   const ox = ((trim ? trim.x : 0) - frame.x) * kd - tx + c[0];
   const oy = ((trim ? trim.y : 0) - frame.y) * kd - ty + c[1];
   return { srcW, srcH, kd, ox, oy, base: info.base, qw: info.qw, qh: info.qh };
@@ -245,7 +325,7 @@ function entryOf(t) {
     const at = ((e / DIR_PER_ROW | 0) * DIR_W + (e % DIR_PER_ROW) * 3) * 4;
     _dir.set([g.srcW, g.srcH, g.kd, 0, g.ox, g.oy, 0, 0, g.base, g.qw, g.qh, 0], at);
     _stats.entries = _entries.size;
-    if (t._btLitDir) _stats.headEntries++;   /* v2.3.6968 */
+    if (t._btLitDir) { if (t._btLitD.startsWith('species/')) _stats.speciesEntries++; else _stats.headEntries++; }   /* v2.3.6968; v2.3.6974: + a species' */
     _dirSrc.update();
   }
   t._btLitDE = e + 1;

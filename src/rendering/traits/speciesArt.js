@@ -29,6 +29,7 @@ import { skinTarget, retintSkinPixels, poseSkinTarget } from '../playerSkins.js'
 import { SPECIES_CATALOG } from './speciesCatalog.js';
 import { sw } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { registerLookSheets, lookManifest, lookHas, getLookPartFrames, lookLitDrawing } from '../lookPalette.js';   /* v2.3.6972 */
+import { litDeskTagSpecies } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's face piece lit */
 
 /* This folder's own cache-buster -- bump it when the species art changes.
    Not the shared TRAIT_VER: that one moves for sweeps of the other trait art.
@@ -339,7 +340,10 @@ export function getSpeciesBuild(id, skinId) {
   }
   _speciesStats.built++;
   b = { meta: art.meta, tex: {}, stripTex: {}, frames: {}, usedAt: _now() };
-  for (const d of Object.keys(art.base)) b.tex[d] = _texFrom(_compose(art.base[d], art.baseFur[d], target));
+  /* v2.3.6974 (card LIT, PR 15): on a computer the copy is drawn by the figure
+     program's lit form: each picture told its sheet in the set 'species' and
+     its facing (or frame), to find its shape (litDesk.js; nothing elsewhere) */
+  for (const d of Object.keys(art.base)) b.tex[d] = litDeskTagSpecies(_texFrom(_compose(art.base[d], art.baseFur[d], target)), id, d);
   for (const k of Object.keys(art.strips)) {
     /* v2.3.2861: the hit strips' fur was painted in the hit sheets' orange, and
        the default skin's hit body now wears the walking skin (playerSkins
@@ -353,7 +357,7 @@ export function getSpeciesBuild(id, skinId) {
     const per = {};
     for (const f of Object.keys(rects)) {
       const [sx, sy, w, h] = rects[f];
-      per[f] = new Texture({ source: st.source, frame: new Rectangle(sx, sy, w, h) });
+      per[f] = litDeskTagSpecies(new Texture({ source: st.source, frame: new Rectangle(sx, sy, w, h) }), id + '@' + k, f);   /* v2.3.6974 */
     }
     b.frames[k] = per;
   }
