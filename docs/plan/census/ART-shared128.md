@@ -43,7 +43,66 @@ there and the numbers went back to the orchestrator as the owner's question:
 shared 128 at about 3 MB, shared 96 at about 1 MB, shared 80 at nothing
 measurable.
 
-## Built so far (parked until the answer)
+## The Studio, wired (job 1; one number whatever the answer)
+
+`public/tools/ground/app.js` (A SHARED PALETTE at the top): a swatch's A or
+B saved from now on is marked (its stored record's `cut: 'pair'`) and
+`finalize` cuts the pair through `pairPalettesFor`:
+
+| what is saved here | how each version is cut |
+|---|---|
+| nothing marked (every picture saved before) | each on its own 64, exactly as before, byte for byte |
+| A and B both marked | one shared 128 over both |
+| one marked, the other saved here before | the old one as always (64 of its own); those colours kept, the new one gets the rest of the 128 |
+| one marked, the other only in the game | the same, from the game file's own colours (read once a load, at the manifest's date) |
+| ...and that file cannot be read (offline) | the new one on its own 64: the pair holds no more than today |
+| edge pieces, blends (both put away) | their own 64, as before |
+
+The mark rides in the backup zip (`manifest.swatches[].pairCut`, and
+`groundPairColours`), so a restore cuts the same; a zip from before has no
+marks and comes back as it was made. The game's manifest is now read before
+the swatches are cut (it was read after), so the Studio knows which versions
+the game already has. The colours card has one line for the owner: *"A
+ground you make again now keeps 128 colours across its pair: each picture
+of it may use all of them, where a picture made before keeps 64 of its own.
+A version you do not make again keeps its colours exactly."*
+
+**Not changed, and why:** the game's own ground worker
+(`public/tools/world/core/ground-worker.js`) still cuts a picture it reads
+straight out of the Studio's storage (the game opened on the same phone
+before a download is laid in) to 64 of its own; it lays the game's files as
+they are (`mapped: true`), so a laid-in shared-128 file reaches the screen
+whole. Changing that preview path is the game's ground loader: the
+gatekeeper's road, not this card.
+
+## Checks
+
+- `server/test/ground-pair.test.mjs` (node, 1 s, imports nothing from
+  `server/src`): the numbers; two rich pictures cut together hold 128 or
+  fewer and each uses more than 64; **a planted fault** (the pair cut apart,
+  128 each) goes red at 256; one version against the other's file keeps every
+  old colour and touches no old pixel; deterministic; the game's commons
+  softened and cut holds 128.
+- `tools/qa/ground-studio.mjs` section 5b, the Studio in headless Chromium
+  through real saves: the commons' A and B made here hold 128 or fewer and
+  both are marked; frost-2's A made here beside the game's own B holds 128 or
+  fewer with it; the colours card's line; a picture saved before (its mark
+  taken away, reloaded) comes out exactly the old cut, pixel for pixel. The
+  run: 75 passed, 6 failed; the same 6 fail on main without this change
+  (stale text in sections 3, 4 and 8, not this card's).
+- Nothing else moves: no file under `public/world/`, no bake, nothing under
+  `src/` or `server/src/`.
+
+## The owner's picture
+
+`docs/shots/ground-shared128-before-after.png`: the BroTown Commons' A and B,
+today's pictures softened and cut again: 64 each (128 across the pair)
+against a shared 128 (A uses 125, B 122, 128 across the pair), the whole
+picture and a corner at 4x. On today's pictures the change is small (they
+were cut to 64 already); it is the owner's fresh full-colour remakes that
+keep more of their shading.
+
+## The cut itself, and the measure
 
 - `public/tools/style/process.js` `pairPalette(pics, n, fixed)`: one median
   cut over both new pictures' pixels, sampled alike; `fixed`, the colours of
