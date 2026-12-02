@@ -6,7 +6,7 @@ import { bandCloseW } from '../sheet/sheetGeometry.js';   /* v2.3.4172: CLOSE's 
 import { playVw } from '../playViewport.js';
 import { SAY } from '@/data/say/bandGrip.js';   /* v2.3.6344: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
-import { foldArrowOn, foldArrowTurn, FOLD_ARROW_URL } from './foldArrowSwitch.js';   /* v2.3.6949: the owner's arrow for the words */
+import { foldArrowOn, foldPicture } from './foldArrowSwitch.js';   /* v2.3.6949: the owner's arrow for the words; v2.3.6954: his plus and minus for the arrow */
 
 /* ═══ v2.3.4172: THE SLIM HANDLE ON THE BAND'S TOP EDGE ═══
    The owner adopted this from the review of his dashboard: "remove the large
@@ -157,8 +157,17 @@ export const BandGrip = ({ min, expanded }) => (
    reader and the tests) are the chip's as before.  The picture is a square
    of the box's shorter side, centred; a press dips and darkens it
    (game.css .bt-band-close--arrow). */
+/* ═══ v2.3.6954: ...AND THE ARROW IS THE OWNER'S PLUS AND MINUS (card OG part 34; `?plusminus=0` the arrow) ═══
+   The owner, 2026-12-02: "Swap out arrows for expanded minimize icons of plus
+   and minus".  So the picture is foldPicture(min) (foldArrowSwitch.js): the
+   PLUS while the band is folded, the MINUS while it is open, two files, never
+   turned; `?plusminus=0` the arrow as above.  The box, the press, the hooks
+   (data-fold-arrow keeps up = the fold opens, down = it closes, which the
+   neighbours' tests read as OPEN / CLOSE) and the aria-label are the chip's
+   as before; data-fold-face names the picture (plus / minus / arrow). */
 export const BandClose = ({ min, expanded, h, hook }) => {
   const arrow = foldArrowOn();
+  const pic = arrow ? foldPicture(min) : null;
   const H = h || 44, W = bandCloseW(playVw());
   return (
   <button
@@ -167,6 +176,7 @@ export const BandClose = ({ min, expanded, h, hook }) => {
     data-dash-close={min ? 'min' : 'open'}
     data-dash-fold={hook}
     data-fold-arrow={arrow ? (min ? 'up' : 'down') : undefined}
+    data-fold-face={pic ? pic.face : undefined}
     aria-label={say(SAY, min ? 'bandGrip.expand' : (expanded ? 'bandGrip.close' : 'bandGrip.minimize'))}
     aria-expanded={!min}
     onPointerDown={(e) => e.stopPropagation()}
@@ -200,8 +210,8 @@ export const BandClose = ({ min, expanded, h, hook }) => {
     }}
   >{arrow ? (
     <span className="bt-fold-arrow-face" style={{ display: 'block', width: Math.min(W, H), height: Math.min(W, H), pointerEvents: 'none' }}>
-      <img src={FOLD_ARROW_URL} alt="" draggable={false} width={Math.min(W, H)} height={Math.min(W, H)}
-        style={{ display: 'block', width: '100%', height: '100%', transform: foldArrowTurn(min), pointerEvents: 'none' }} />
+      <img src={pic.src} alt="" draggable={false} width={Math.min(W, H)} height={Math.min(W, H)}
+        style={{ display: 'block', width: '100%', height: '100%', transform: pic.turn, pointerEvents: 'none' }} />
     </span>
   ) : say(SAY, min ? 'bandGrip.openWord' : 'bandGrip.closeWord')}</button>
   );
