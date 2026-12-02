@@ -499,7 +499,8 @@ const BASE_PLAN = {
      the owner, 2026-12-02: "some of them included props like boulders that
      look bad standing beside them".  Ten briefs asked for rubble, ferns,
      coral, barnacles, tide pools, crop clumps, tangled roots or loops of
-     wire, against WALK_OVER in the same prompt (style/bible.js); they ask
+     wire, against WALK_OVER in the same prompt (style/bible.js) -- and the
+     steam fields' border asked for puddles, water in a ground; they ask
      for flat things now (`groundRevised` 'v2.3.7083'), each land kept as
      itself (docs/plan/census/ART-prompts.md has the ten before and after).
      A brief's words are in the plan's fingerprint, so this re-baked both
@@ -884,7 +885,7 @@ const BASE_PLAN = {
      fusion.  Only neighbours meet, so there are exactly eight. */
   borders: {
     'ember|frost': { land: 'steam fields: snow melting into hot springs and wet black rock, with geysers and drifting steam',
-                     ground: 'wet black rock and slushy melting snow, with small steaming puddles',
+                     ground: 'flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away', groundRevised: 'v2.3.7083',
                      passes: ['Geyser Gap', 'the Steam Stair'] },
     'ember|sky': { land: 'ash dunes: grey volcanic ash blowing over golden sand, and charred cacti',
                    ground: 'grey volcanic ash drifted over golden sand',

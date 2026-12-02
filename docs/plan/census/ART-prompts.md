@@ -13,7 +13,7 @@ Part 1 (`ART-grounds.md`) judged 55 of the 100 ground pictures *make again*. The
 
 ## The briefs, before and after
 
-The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words are in its fingerprint (`core/worldblocks.js planFingerprint` hashes the whole plan): one word changed makes `bake-wheel-world --check` fail on `placed.js`, whose re-bake rewrites only its four hashes (proved here with "chips" -> "flat chips": objects.bin, overview.png, lands.png and the detail tiles byte-identical, `bake-wheel-spawns --check` still matching, nothing under `server/`). So the ten go in their own PR, **v2.3.7083**, for the gatekeeper (the orchestrator's call: one place says the ground). The railway bed's brief is the Studio's own (`core/ground.js`, not hashed) and is mended here in 7082.
+The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words are in its fingerprint (`core/worldblocks.js planFingerprint` hashes the whole plan): one word changed makes `bake-wheel-world --check` fail on `placed.js`, whose re-bake rewrites only its four hashes (proved here with "chips" -> "flat chips": objects.bin, overview.png, lands.png and the detail tiles byte-identical, `bake-wheel-spawns --check` still matching, nothing under `server/`). So the ten (eleven with the steam fields) go in their own PR, **v2.3.7083**, for the gatekeeper (the orchestrator's call: one place says the ground). The railway bed's brief is the Studio's own (`core/ground.js`, not hashed) and is mended here in 7082.
 
 | Ground | Before | After |
 |---|---|---|
@@ -27,9 +27,10 @@ The briefs are the plan's (`public/tools/world/plan.js`), and the plan's words a
 | `mist-3` the mangrove marsh | dark mud laced with tangled roots and green scum | dark mud laced with thin roots sunk flat into it and patches of green scum |
 | `verdant-2` the vine jungle | dark green jungle floor of ferns and moss with fallen petals | dark green jungle floor of low moss, with fallen fern fronds and petals lying flat on it |
 | `verdant-3` the waterfall cliffs | wet mossy stone and fern-covered earth | wet mossy stone set flat and level into dark earth, with small fallen fern leaves |
+| `border-ember-frost` the steam fields (7083, the orchestrator's call: water in a ground) | wet black rock and slushy melting snow, with small steaming puddles | flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away |
 | `gravel` the railway bed (7082, the Studio's) | coarse grey ballast gravel | grey ballast gravel of small, even stones, packed down flat and level |
 
-Found beside them, NOT changed (each a picture part 1 judged): `border-ember-frost` asks for "small steaming puddles" (water in a ground, against QUIET_GROUND's "no water"; its pictures are *make again*); `verdant-1` asks for "tall green grass" (WALK_OVER: nothing taller than an ankle; its pictures are *keep*, so rewording it would mark two good pictures to make again).
+Found beside them: `border-ember-frost` asked for "small steaming puddles" (water in a ground, against QUIET_GROUND's "no water"; its pictures are *make again*): reworded in 7083 too, the orchestrator's call. NOT changed: `verdant-1` asks for "tall green grass" (WALK_OVER: nothing taller than an ankle; its pictures are *keep*, so rewording it would mark two good pictures to make again).
 
 ## 64 colours a ground against 256: measured
 

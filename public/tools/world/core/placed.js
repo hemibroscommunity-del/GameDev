@@ -9,8 +9,8 @@
  * where there is a file). */
 export const PLACED5 = Object.freeze({
   dir: 'placed5',
-  v: '7b50991b',
-  plan: '1afab155',
+  v: '5f6073b2',
+  plan: 'bb3952f2',
   objects: 'objects.bin',
   n: 63454,
   overview: 'overview.png',
@@ -31,8 +31,8 @@ export const PLACED5 = Object.freeze({
 });
 export const PLACED = Object.freeze({
   dir: 'placed',
-  v: '9e34c136',
-  plan: '22e8fa65',
+  v: '9b1a6f69',
+  plan: '0de7fee2',
   objects: 'objects.bin',
   n: 12621,
   overview: 'overview.png',

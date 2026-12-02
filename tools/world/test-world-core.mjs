@@ -321,11 +321,12 @@ console.log('ground');
      bible.js WALK_OVER) and of 2026-12-02 ("props like boulders that look
      bad standing beside them"): nothing in a ground stands up, so no brief
      asks for a heap, a standing plant or water lying in it -- and the ten
-     that did are marked for the Ground Studio (mist-1's was 2944's too) */
-  const STANDING = /\b(rubble|boulders?|heaps?|piles?|mounds?|tide pools?|barnacles?|loops?|tangled|clumps of|fern-covered|ferns and|spikes?|bushes|shrubs?|stumps?|logs?)\b/i;
+     that did are marked for the Ground Studio (mist-1's was 2944's too), and
+     the steam fields' border, whose puddles were water in a ground */
+  const STANDING = /\b(rubble|boulders?|heaps?|piles?|mounds?|tide pools?|puddles?|barnacles?|loops?|tangled|clumps of|fern-covered|ferns and|spikes?|bushes|shrubs?|stumps?|logs?)\b/i;
   const standing = cat.filter((e) => !e.water && STANDING.test(e.brief)).map((e) => `${e.id}: ${e.brief}`);
-  const flat7083 = ['hollows-1', 'hollows-2', 'thunder-3', 'tidal-2', 'tidal-3', 'tidal-4', 'mist-1', 'mist-3', 'verdant-2', 'verdant-3'];
-  ok('no swatch brief asks for anything that stands up (rubble, boulders, ferns, barnacles, tide pools, loops of wire), and the ten rewritten for it are marked',
+  const flat7083 = ['hollows-1', 'hollows-2', 'thunder-3', 'tidal-2', 'tidal-3', 'tidal-4', 'mist-1', 'mist-3', 'verdant-2', 'verdant-3', 'border-ember-frost'];
+  ok('no swatch brief asks for anything that stands up (rubble, boulders, ferns, barnacles, tide pools, puddles, loops of wire), and the eleven rewritten for it are marked',
     standing.length === 0 && flat7083.every((id) => cat.find((e) => e.id === id).revised === 'v2.3.7083'), { standing, revised: cat.filter((e) => e.revised === 'v2.3.7083').map((e) => e.id) });
   const bw0 = cat.find((e) => e.id === 'boardwalk'), laid = cat.filter((e) => e.laid).map((e) => e.id);
   ok('...but the boardwalk: plain boards running one way, which the game turns (v2.3.2949), and its old basket-weave picture is not marked to redo',

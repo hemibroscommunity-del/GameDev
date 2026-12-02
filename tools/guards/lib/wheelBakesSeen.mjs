@@ -4,7 +4,7 @@
    hand: a hand-written line here is a bake nobody checked.  ./wheelBakes.mjs
    says what each value is. */
 export const SEEN = Object.freeze({
-  inputs: '71f55742',
+  inputs: '39d7e006',
   spawnsLong: '1f327bfe.0e4484f6',
   spawnsShort: 'd943b41f.6b92ee34',
 });
