@@ -42,7 +42,6 @@ const PHONE = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
 const HS = 10;            /* the walk box's half-width (hs in BroTown.jsx) */
 const MULT = 1.33;        /* SPRINT_MULT (game/sprint.js) */
-const DRAIN = 11;         /* SPRINT_DRAIN_PER_S */
 
 /* the button, the movement disc, and every other control that could share
    the corner: small fixed boxes over the world, drawn */
@@ -188,16 +187,23 @@ async function hold(P, key, ms, until, each) {
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const centre = (b) => ({ x: (b.l + b.r) / 2, y: (b.t + b.b) / 2 });
 
-/* v2.3.7020 (card SPR): this scenario measures the sprint by its STAMINA
-   (the worker's bill, the bar running dry), which is the kill switch's rule
-   now: a sprint spends its own pool by default (server/src/sprintpool.js).
-   So it plays with `sprintpool: false`, set before the page joins (the cap
-   is read at state_sync) and cleared however it ends (one worker serves the
-   whole run).  The pool's own phone check is card SPR's PR 3. */
+/* v2.3.7022 (card SPR part 3): the sprint spends its OWN POOL (v2.3.7020,
+   server/src/sprintpool.js), the default, so this scenario plays it: the
+   bill is the pool's (no stamina taken; the page's pool and the arc round
+   the stick fall), and the run dry is the pool running out (about 6 s), the
+   arc turning red (spent) and gone once full.  v2.3.7020 had it play with
+   `sprintpool: false` (the stamina's rule, now the kill switch's). */
 export async function run(ctx) {
-  await H.liveFlag(ctx.wsPort, 'sprintpool', false);
-  try { return await runStamina(ctx); } finally { await H.liveFlag(ctx.wsPort, 'sprintpool', null).catch(() => null); }
+  return runStamina(ctx);
 }
+/* the page's pool and the arc round the stick (SprintArc.jsx) */
+const POOL = (P) => P.page.evaluate(() => {
+  const S = window._gameState.current;
+  const el = document.querySelector('[data-sprint-pool]');
+  return { ph: S._poolPhase || 'ready', ms: S._sprint ? S._sprint.poolMs : null, on: !!(S._serverCaps && S._serverCaps.sprintpool),
+    arc: el ? el.getAttribute('data-sprint-pool') : null, frac: el ? +el.getAttribute('data-pool-frac') : null };
+});
+const poolFull = (P, timeout) => H.waitFor(P, (S) => S._poolPhase || 'ready', (v) => v === 'ready', { timeout: timeout || 15000, label: 'the sprint pool full again' }).catch(() => null);
 async function runStamina({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -299,6 +305,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
   await P.page.waitForTimeout(150);
   const srv1 = await H.serverPlayer(wsPort, myId);
   const me1 = await sprintState(P);
+  const pool1 = await POOL(P);
   {
     const wv = walked.filter((s) => s.t > 300 && s.vx > 0).map((s) => s.vx);
     const rv = ran.filter((s) => s.t > 300 && s.vx > 0 && s.btn && s.btn.running).map((s) => s.vx);
@@ -326,12 +333,12 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
     const t0s = (srv0 && srv0.sprint) || { moves: 0, marked: 0, steps: 0, paid: 0, still: 0, ms: 0 };
     const t1s = (srv1 && srv1.sprint) || t0s;
     const tal = {}; for (const k of Object.keys(t1s)) tal[k] = t1s[k] - (t0s[k] || 0);
-    const want = DRAIN * tal.ms / 1000;
-    console.log(`    bill: ${JSON.stringify({ srv0: srv0 && srv0.stamina, srv1: srv1 && srv1.stamina, spent, tRun, client: me1.st, run: tal, want: +want.toFixed(1) })}`);
+    console.log(`    bill: ${JSON.stringify({ srv0: srv0 && srv0.stamina, srv1: srv1 && srv1.stamina, spent, tRun, client: me1.st, run: tal, pool: pool1 })}`);
     rec.ok(`the worker took every sprinting move it got as a paid sprint step (${tal.marked} marked, ${tal.steps} allowed, ${tal.paid} paid)`,
       tal.marked >= 2 && tal.steps === tal.marked && tal.paid === tal.marked, tal);
-    rec.ok(`...and billed them ${DRAIN} a second: ${spent} stamina for the ${(tal.ms / 1000).toFixed(2)} s between them (${want.toFixed(1)})`,
-      spent != null && spent > 0 && Math.abs(spent - want) <= 1.5, { spent, want, run: tal });
+    /* v2.3.7022: from the sprint's own pool, never the stamina */
+    rec.ok(`...and paid them from the sprint's own pool: NO stamina (${spent} taken), the page's pool down to ${pool1.ms != null ? (pool1.ms / 1000).toFixed(1) : '?'} s of 6 and the arc round the stick drawn (${pool1.arc}, ${pool1.frac})`,
+      pool1.on && spent != null && spent <= 0.5 && pool1.ms != null && pool1.ms <= 6000 - 800 && (pool1.arc === 'draining' || pool1.arc === 'refilling') && pool1.frac < 0.9, { spent, run: tal, pool: pool1 });
     /* the worker's echo reaches a page this slow a frame or two late: give
        it up to 3 s to land, then compare */
     let bar = null;
@@ -400,9 +407,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
   /* ── 6. run dry ── */
   {
     await H.hopTo(P, start.x, start.y, { tries: 200 });
-    await H.devOp(wsPort, 'vitals', myId, { heal: true, stamina: 12 });
+    await H.devOp(wsPort, 'vitals', myId, { heal: true });   /* v2.3.7022: the pool runs dry, the stamina stays full */
     await P.page.waitForTimeout(700);
     const s0 = await sprintState(P);
+    const p0 = await POOL(P);
     /* v2.3.3455: the run-out's sound, counted from here */
     const outs0 = await P.page.evaluate(() => (window.__btCues && window.__btCues.stats.played.sprintOut) || 0);
     const c = centre((await LAYOUT(P)).btn);
@@ -436,7 +444,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
             glow: !!btn.querySelector('.bt-sprint-glow'), arc: arcEl ? +arcEl.getAttribute('data-sprint-arc') : null,
             track: trk ? trk.getAttribute('stroke') : null, at: performance.now() };
         }
-        if (W.L) clearInterval(id);
+        /* v2.3.7022: the arc round the stick, seen spent at any time in the locked-out stretch */
+        const arc = document.querySelector('[data-sprint-pool]');
+        if (W.emptyAt && arc && arc.getAttribute('data-sprint-pool') === 'spent') W.pool = 'spent';
+        if (W.L && (W.pool || performance.now() - W.emptyAt > 6000)) clearInterval(id);
       }, 20);
     });
     await P.page.touchscreen.tap(c.x, c.y);
@@ -462,8 +473,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
     const srv = await H.serverPlayer(wsPort, myId);
     const lag = await P.page.evaluate(() => window.__sprDry && window.__sprDry.L ? Math.round(window.__sprDry.L.at - window.__sprDry.emptyAt) : null);
     console.log(`    dry: ${JSON.stringify({ from: s0.st, end: end.btn, ms: end.t, stateAfter: L.state, tapped, tiredShownMs: lag, refused, server: srv && srv.stamina })}`);
-    rec.ok(`run dry it ends on its own (from ${s0.st != null ? s0.st.toFixed(0) : '?'} stamina, after ${(end.t / 1000).toFixed(1)} s), the worker's bar down to ${srvMin}`,
-      !!end.btn && !end.btn.armed && end.btn.why === 'empty' && srvMin <= 1, { end: end.btn, srvMin, now: srv && srv.stamina });
+    rec.ok(`run dry it ends on its own (the pool from ${p0.ms != null ? (p0.ms / 1000).toFixed(1) : '?'} s, after ${(end.t / 1000).toFixed(1)} s), the worker's stamina untouched (at least ${srvMin})`,
+      !!end.btn && !end.btn.armed && end.btn.why === 'empty' && srvMin >= 95, { end: end.btn, srvMin, now: srv && srv.stamina });
+    const arcSpent = await P.page.evaluate(() => (window.__sprDry && window.__sprDry.pool) || null);
+    rec.ok(`...the arc round the stick turns SPENT, red, while it is locked out (${arcSpent})`, arcSpent === 'spent', arcSpent);   /* v2.3.7022 */
     rec.ok('...the button fades', L.state === 'tired', L.state);
     rec.ok(`...unmistakably tired: its state reads tired (${L.sstate}), the arc empty (${L.arc}) on a red track (${L.track}), no glow`,
       L.sstate === 'tired' && L.arc === 0 && /226,74,58/.test(L.track || '') && !L.glow, { sstate: L.sstate, arc: L.arc, track: L.track });   /* v2.3.3920 */
@@ -486,8 +499,10 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
   /* ── 6b. run dry again: the tired breath's turn (v2.3.3475) ── */
   {
     await H.hopTo(P, start.x, start.y, { tries: 200 });
-    await H.devOp(wsPort, 'vitals', myId, { heal: true, stamina: 12 });
-    await P.page.waitForTimeout(700);
+    const full = await poolFull(P);   /* v2.3.7022: the pool back (about 7 s from empty) */
+    await P.page.waitForTimeout(600);   /* the arc looks every 100 ms; this box draws a few frames a second */
+    const pf = await POOL(P);
+    rec.ok(`the pool fills again on its own, and the arc round the stick is gone once it is full (${pf.arc})`, full === 'ready' && pf.arc === 'off', { full, pool: pf });
     const count = () => P.page.evaluate(() => {
       const C = window.__btCues, A = window.BT_AUDIO;
       const L = C && C.stats.log.filter((e) => e.name === 'sprintOutBreath').pop();

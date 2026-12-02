@@ -254,8 +254,8 @@ FILES['src/ui/tutorSpot.js'] = read('src/ui/tutorSpot.js');
 }
 
 /* ── 8. the census: messages hung from the band at a fixed `bottom` ── */
-/* the controller's own files place controls, not messages */
-const CONTROLS = /^src\/ui\/panels\/(ShieldButton|TouchControls|PadHousings|TrapButton|JumpButton|SprintButton|QuickEatButton|AbilityButtons|WeaponPill|SkateButton|ElementBurstButton|BlockButton)\b/;
+/* the controller's own files place controls, not messages (v2.3.7022: + SprintArc, the sprint pool's ring round the stick) */
+const CONTROLS = /^src\/ui\/panels\/(ShieldButton|TouchControls|PadHousings|TrapButton|JumpButton|SprintButton|SprintArc|QuickEatButton|AbilityButtons|WeaponPill|SkateButton|ElementBurstButton|BlockButton)\b/;
 function bandHung(code) {
   let n = 0;
   visit(code, { ObjectProperty(p) {
