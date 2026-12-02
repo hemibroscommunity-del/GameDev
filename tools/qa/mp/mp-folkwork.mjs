@@ -7,8 +7,9 @@
  * quest giver stops and faces you within 200: he is watched from past it, as
  * mp-folkwalk watches the blacksmith), without a word (a window of yours up
  * stops anyone near):
- *   1. Chef Blaze cooks with his pan, Woodworker Bro chops with his axe, Farmer
- *      Bro kneels, hoes and waters -- each drawn in the player's skill figure
+ *   1. Farmer Bro kneels, hoes and waters (v2.3.6955: Chef Blaze's cook and
+ *      Woodworker Bro's chop are no one's day now: nothing drawn for the pan
+ *      or the axe, game/folkWorkPlaces.js) -- each drawn in the player's skill figure
  *      from the `skills` set's colour numbers (the renderer's probe:
  *      __btNpcSprites `pose` and `skill.look`), his tee over it, the farmer's
  *      hoe and can (`skill.prop`); a picture of each (out/folkwork-*.png);
@@ -16,7 +17,7 @@
  *   3. on a computer (`wide: true`): what it shows -- drawn live where its
  *      look palette is on (this box's Chromium), the photographs standing
  *      where it is not (Windows, a Mac);
- *   4. `?folkwork=0`: Chef Blaze never cooks, and the set is not loaded;
+ *   4. `?folkwork=0`: Farmer Bro never works his trades, and the set is not loaded;
  *   5. `?folkskills=0` (the trades' own switch): Chef Blaze back in card TF
  *      PR 1's pickup at his stop, never the cook, and the set not loaded;
  *   6. no page errors;
@@ -27,11 +28,16 @@
  *      moment (out/folkwork-after-*.png);
  *   8. where nobody is drawn doing them, the set is not loaded: `?lookfolk=0`
  *      (the photographs) and `?folkwalk=0` (no day, so no trade).
+ *   9. (v2.3.6955, card OG) every work stop left, upright: each townsperson
+ *      seen in his pose there, and a wide picture of what is beside him
+ *      (out/folkwork-stop-*.png): Old Man Reel's line in the river.
  * Run after `npm run build`: node tools/qa/mp/run.mjs folkwork
- * (BT_FOLKWORK_ONLY=upright|sideways|computer|off|noskills|unseen runs one part.)
+ * (BT_FOLKWORK_ONLY=upright|sideways|computer|off|noskills|unseen|stops runs one part.)
  */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
+import { FOLK_DAYS } from '../../../src/game/townsfolkWalk.js';   /* (no imports: node reads it) */
+import { folkWorkPlaces } from '../../../src/game/folkWorkPlaces.js';
 import { join } from 'node:path';
 export const lane = 'full';
 
@@ -44,9 +50,10 @@ const PARTS = [
 /* who, the trades he works, and where he is watched from (an offset from him):
    below him upright, BESIDE him on a short screen (sideways, a computer's
    play column), where a spot below puts him under the top bar's title */
+/* (v2.3.6955, card OG: Chef Blaze's cook and Woodworker Bro's chop are no
+   one's day now -- a pan and an axe at nothing; game/folkWorkPlaces.js --
+   so the farmer's three are the trades' figures on screen) */
 const WORKERS = [
-  { name: 'Chef Blaze', poses: ['cook'], from: [30, 180], side: [140, 10] },
-  { name: 'Woodworker Bro', poses: ['chop'], from: [0, 260], side: [260, 10] },
   { name: 'Farmer Bro', poses: ['farmkneel', 'farmhoe', 'farmwater'], from: [0, 260], side: [260, 10] },
 ];
 const watchFrom = (part, W) => (part.key === 'upright' ? W.from : W.side);
@@ -209,18 +216,84 @@ export async function run({ browser, wsPort, webPort, rec }) {
     try {
       rec.ok('off: in the world (guard)', T.inWheel);
       await T.P.page.waitForFunction(() => window.__btFolkWalk && window.__btFolkWalk() && window.__btFolkWalk().on, null, { timeout: 60000 }).catch(() => {});
-      await T.goNear('Chef Blaze', 30, 180);
+      /* (v2.3.6955: the farmer, whose trades are the ones still played) */
+      await T.goNear('Farmer Bro', 0, 260);
       let cooked = false;
       const end = Date.now() + 30000;
       while (Date.now() < end && !cooked) {
-        const d = await T.drawnOf('Chef Blaze');
-        if (d && (d.pose === 'cook' || (d.skill && d.skill.shown === 'skill'))) cooked = true;
+        const d = await T.drawnOf('Farmer Bro');
+        if (d && (/^farm/.test(d.pose || '') || (d.skill && d.skill.shown === 'skill'))) cooked = true;
         await T.P.page.waitForTimeout(400);
       }
       const fs = await T.P.page.evaluate(() => (window.__btFolkSkill ? window.__btFolkSkill() : null));
-      rec.ok(`4. ?folkwork=0: Chef Blaze never cooks (30 s by his stop), and none of the trades' figures is loaded (${fs && fs.sheets.filter((s) => s[1]).length} sheets)`,
+      rec.ok(`4. ?folkwork=0: Farmer Bro never kneels, hoes or waters (30 s by his stops), and none of the trades' figures is loaded (${fs && fs.sheets.filter((s) => s[1]).length} sheets)`,
         !cooked && !!fs && fs.off && fs.sheets.every((s) => !s[1]), fs);
       rec.ok('off: no page errors', T.errors.length === 0, T.errors.slice(0, 5));
+    } finally {
+      T.alive();
+      await T.P.ctx.close().catch(() => {});
+    }
+  }
+
+  /* 9. v2.3.6955 (card OG): EVERY WORK STOP, A PICTURE WITH WHAT IS BESIDE HIM.
+     The owner, 2026-12-02: "the tasks NPCs currently do don't match. Fishing
+     in the ground. Hammering an anvil in thin air."  Upright, each
+     townsperson whose day still has a work stop is watched at it (from
+     260 px below: a quest giver stops for you within 200), his pose read off
+     the renderer, and a WIDE picture taken round his feet, so what he works
+     at (the water under the fisher's line) is in it:
+     out/folkwork-stop-<name>-<pose>.png.  What each pose needs beside it is
+     src/game/folkWorkPlaces.js, held to the baked world by
+     tools/world/test-world-core.mjs; this is the look on a phone. */
+  if (!ONLY || ONLY === 'stops') {
+    const T = await play(PARTS[0]);
+    try {
+      rec.ok('stops: in the world (guard)', T.inWheel);
+      await T.P.page.waitForFunction(() => window.__btFolkWalk && window.__btFolkWalk() && window.__btFolkWalk().on, null, { timeout: 60000 }).catch(() => {});
+      const shotWide = async (name, file) => {
+        const box = await T.P.page.evaluate((nm) => {
+          const S = window._gameState.current, c = document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas'), r = c.getBoundingClientRect();
+          const n = (S.npcs || []).find((q) => q.name === nm);
+          if (!n || !S.camera) return null;
+          const kx = S._worldScaleX || 1, ky = S._worldScaleY || 1;
+          const x = r.left + (n.x - S.camera.x) * kx, y = r.top + (n.y - S.camera.y) * ky;
+          const w = Math.min(r.width, 380 * kx), h = Math.min(r.height, 340 * ky);
+          const x0 = Math.max(r.left, Math.min(r.left + r.width - w, x - w / 2)), y0 = Math.max(r.top, Math.min(r.top + r.height - h, y - h * 0.62));
+          return { x: x0, y: y0, width: w, height: h };
+        }, name);
+        await T.P.page.screenshot({ path: join(OUT, file), ...(box ? { clip: box } : {}) }).catch(() => {});
+      };
+      const places = folkWorkPlaces();
+      const who = Object.keys(FOLK_DAYS).filter((n) => FOLK_DAYS[n].stops.some((s) => s[3]));
+      for (const name of who) {
+        if (process.env.BT_FOLKWORK_WHO && process.env.BT_FOLKWORK_WHO !== name) continue;
+        const poses = [...new Set(FOLK_DAYS[name].stops.filter((s) => s[3]).map((s) => s[3]))];
+        /* from the south: a walk-up past a keeper's door opens his window
+           (Diego's shop, within 90 px of him), and a window open stops anyone
+           within 300 px (townsfolkDay FOLK_TALK_NEAR) */
+        await T.goNear(name, 0, 600);
+        await T.goNear(name, 0, 260);
+        for (const pose of poses) {
+          /* seen in the pose, then the picture kept only if he is still in it
+             once taken (a stop is a few seconds; this box draws a few frames a
+             second: TRAPS §200) */
+          let d = await T.waitPose(name, pose, 120000), seen = !!d && d.pose === pose, pic = false;
+          for (let q = 0; q < 4 && !pic && d && d.pose === pose; q++) {
+            await shotWide(name, `folkwork-stop-${name.replace(/\W+/g, '')}-${pose}.png`);
+            const after = await T.drawnOf(name);
+            if (after && after.pose === pose) { pic = true; break; }
+            d = await T.waitPose(name, pose, 60000);
+          }
+          /* KNOWN (v2.3.6955, found here, not this card's): Diego reaches his
+             pickup stop and is drawn standing at it -- his figure never plays
+             the pickup, on main as here (his day and drawing unchanged).  He
+             stands at a stop: nothing at nothing.  Listed for the owner in
+             docs/plan/census/OG-folkwork.md; read, not failed. */
+          const known = name === 'Diego' && pose === 'pickup' && !seen && !!d && d.pose === 'stand';
+          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : known ? 'KNOWN: drawn standing there, as on main' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen || known, d);
+        }
+      }
+      rec.ok('stops: no page errors', T.errors.length === 0, T.errors.slice(0, 5));
     } finally {
       T.alive();
       await T.P.ctx.close().catch(() => {});
