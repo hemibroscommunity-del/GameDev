@@ -385,7 +385,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else rec.ok('6b the computer reached the Wheel', false, inD);
 
     /* ── 7 ── today's pages under ?ui2=0 */
-    for (const [q, want] of [['ui2=0', 'ranks'], ['ui2=0&rankstyle=0', 'list|chips']]) {
+    for (const [q, want] of [['ui2=0&ranksdrum=0', 'ranks'], ['ui2=0&rankstyle=0', 'list|chips']]) {
       const O = await H.newPlayer(browser, { name: 'Oldlook', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel', query: q });
       others.push(O);
       O.page.on('pageerror', (e) => errs.push(q + ': ' + String((e && e.message) || e).slice(0, 200)));

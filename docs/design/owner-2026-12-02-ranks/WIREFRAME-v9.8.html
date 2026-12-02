@@ -1,0 +1,2027 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BroTown · v9.8 (Ranks Tap-to-Zoom Directory)</title>
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS & 3 VISUAL SKINS ([data-skin])
+   Default: Dark Slate Tactical (#111827 / #1a2333, #2d3b52, #f5b942 gold)
+   ========================================================================== */
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --outer-bg:#070b12;
+  --bg:#111827;
+  --panel:#1a2333;
+  --panel-deep:#0f1623;
+  --elev:#212d42;
+  --elev-hi:#2a3954;
+  --tile:#172030;
+  --ink:#f8fafc;
+  --muted:#94a3b8;
+  --accent:#f5b942;
+  --accent-hi:#ffd275;
+  --accent-ink:#1a1203;
+  --accent-soft:rgba(245,185,66,0.16);
+  --line:#2d3b52;
+  --line-soft:#222e42;
+  --good:#10b981;
+  --good-hi:#34d399;
+  --good-bg:#0d2d23;
+  --atk:#f87171;
+  --atk-bg:#3b1b1e;
+  --def:#38bdf8;
+  --def-bg:#0f2a3d;
+  --bad:#ef4444;
+  --bad-hi:#fca5a5;
+  --bad-bg:#3b181b;
+  --silver:#cbd5e1;
+  --bronze:#d97742;
+  --r-common:#94a3b8;
+  --r-uncommon:#22c55e;
+  --r-rare:#38bdf8;
+  --r-epic:#c084fc;
+  --r-legend:#f5b942;
+  --radius:9px;
+  --radius-sm:6px;
+  --shadow:0 -6px 24px #00000099;
+  --font:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+
+/* Skin 1: Dark Slate Tactical (Default) */
+[data-skin="slate"]{
+  --bg:#111827;--panel:#1a2333;--panel-deep:#0f1623;--elev:#212d42;--elev-hi:#2a3954;--tile:#172030;
+  --ink:#f8fafc;--muted:#94a3b8;--accent:#f5b942;--accent-hi:#ffd275;--accent-ink:#1a1203;
+  --line:#2d3b52;--line-soft:#222e42;--radius:9px;--radius-sm:6px;
+  --font:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+
+/* Skin 2: Warm Wood & Parchment */
+[data-skin="wood"]{
+  --bg:#1e1610;--panel:#2b2017;--panel-deep:#17110c;--elev:#382a1e;--elev-hi:#473626;--tile:#2f2319;
+  --ink:#faf0dc;--muted:#c9b498;--accent:#eab34c;--accent-hi:#ffd073;--accent-ink:#201406;
+  --line:#634c36;--line-soft:#4a3827;--radius:8px;--radius-sm:5px;
+  --font:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+
+/* Skin 3: Crisp Cozy Pixel */
+[data-skin="pixel"]{
+  --bg:#131722;--panel:#1d2436;--panel-deep:#0e121b;--elev:#28324a;--elev-hi:#344160;--tile:#222a3f;
+  --ink:#ffffff;--muted:#a6b5d4;--accent:#ffd452;--accent-hi:#ffe48a;--accent-ink:#10141f;
+  --line:#556891;--line-soft:#394766;--radius:2px;--radius-sm:2px;
+  --font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+
+html,body{
+  margin:0;padding:0;background:var(--outer-bg);color:var(--ink);
+  font:13px/1.22 var(--font);-webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;max-width:100vw;
+}
+button,input,select{font:inherit;color:inherit}
+button{
+  cursor:pointer;touch-action:manipulation;min-height:26px;font-size:11px;
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--elev);color:var(--ink);padding:3px 7px;
+  transition:background .12s ease,border-color .12s ease,transform .08s ease;
+}
+[data-skin="pixel"] button,[data-skin="pixel"] .col-pane,[data-skin="pixel"] .dir-box{border-width:2px}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:linear-gradient(#10b981,#059669);border-color:#6ee7b7;color:#f0fdf4;font-weight:800}
+button.gold-btn{background:linear-gradient(#f5b942,#d99a1e);border-color:#fde68a;color:#1a1203;font-weight:850}
+button.warn-btn{background:var(--bad-bg);color:var(--bad-hi);border-color:#b91c1c;font-weight:750}
+button.quiet{background:var(--panel-deep);border-color:var(--line);color:var(--ink)}
+button.sel{border-color:var(--accent);background:var(--elev-hi);color:var(--accent)}
+
+/* Utility Helpers */
+.row{display:flex;align-items:center;gap:4px;min-width:0}
+.row>*{min-width:0}
+.spread{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:3px;min-width:0}
+.muted{color:var(--muted)}.accent{color:var(--accent)}.good{color:var(--good-hi)}.bad{color:var(--bad-hi)}.rare{color:var(--r-rare)}.epic{color:var(--r-epic)}
+.atk-c{color:var(--atk)}.def-c{color:var(--def)}
+.bold{font-weight:750}.num{font-variant-numeric:tabular-nums}
+.sm{font-size:11px}.xs{font-size:10px}.xxs{font-size:9px}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{display:inline-block;width:13.5px;height:13.5px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round}
+.ic.xs{width:10.5px;height:10.5px;stroke-width:2.1}
+.ic.sm{width:12.5px;height:12.5px}
+.sp{display:inline-block;width:24px;height:24px;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 1px #000000aa)}
+.sp.xs{width:14px;height:14px}.sp.sm{width:18px;height:18px}
+
+/* ==========================================================================
+   2. COLLAPSIBLE TOP LAB BAR & REAL-TIME DOM AUDIT PILL
+   ========================================================================== */
+.lab-top{
+  position:sticky;top:0;z-index:60;width:100%;max-width:960px;margin:0 auto;
+  background:#0a0f1a;border-bottom:1px solid #222e42;padding:5px 8px;
+  display:flex;flex-direction:column;gap:5px;
+}
+.lab-bar{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.lab-brand{display:flex;align-items:center;gap:5px;font-weight:850;font-size:12px;white-space:nowrap;min-width:0}
+.lab-brand .vtag{font-size:9.5px;padding:1px 6px;border-radius:999px;background:#1e293b;color:var(--accent);border:1px solid #384a66}
+.lab-right{display:flex;align-items:center;gap:4px;flex:none}
+.audit-pill{
+  min-height:24px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;
+  background:#0d2d23;border:1px solid #10b981;color:#6ee7b7;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-family:var(--mono);
+}
+.audit-pill.warn{background:#38260a;border-color:#f5b942;color:#fde68a}
+.audit-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.dial-btn{
+  min-height:24px;padding:2px 8px;font-size:10.5px;font-weight:800;border-radius:6px;
+  background:#1e293b;border:1px solid #384a66;color:#f8fafc;white-space:nowrap;
+}
+.dial-btn.open{border-color:var(--accent);color:var(--accent);background:#2b2210}
+
+.lab-drawer{display:flex;flex-direction:column;gap:5px;padding-top:5px;border-top:1px solid #1e293b}
+.lab-drawer[hidden]{display:none}
+.dial-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dial-box{
+  background:#0f1623;border:1px solid #24334a;border-radius:7px;
+  padding:4px 6px;display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.dial-box .dlbl{font-size:8.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:800}
+.seg-mini{display:flex;gap:3px}
+.seg-mini button{
+  flex:1;min-height:24px;padding:2px 4px;font-size:9.5px;font-weight:750;
+  background:#1a2333;border:1px solid #2d3b52;color:#cbd5e1;white-space:nowrap;
+}
+.seg-mini button.on{background:#33260e;border-color:var(--accent);color:var(--accent)}
+.sim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sim-grid button{
+  min-height:25px;padding:2px 4px;font-size:9.5px;font-weight:750;
+  background:#172030;border:1px solid #2d3b52;color:#e2e8f0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sim-grid button.zm{background:#2d220c;border-color:var(--accent);color:var(--accent-hi)}
+.sim-grid button.pk{background:#33260e;border-color:var(--accent);color:#fde68a}
+.sim-grid button.cu{background:#0f2a3d;border-color:#38bdf8;color:#bae6fd}
+.sim-grid button.cap{background:#0d2d23;border-color:#10b981;color:#6ee7b7}
+.sim-grid button.cap.on{background:var(--accent);border-color:#fde68a;color:#1a1203;font-weight:900}
+
+/* ==========================================================================
+   3. PHONE STAGE & VIEWPORT (390×780 Default & 360×660 Compact)
+   ========================================================================== */
+.stage{display:flex;justify-content:center;align-items:flex-start;padding:8px 8px 16px;width:100%}
+.game{
+  position:relative;flex:none;overflow:hidden;isolation:isolate;
+  width:390px;max-width:100%;height:780px;max-height:calc(100dvh - 46px);min-height:540px;
+  border:2px solid #384a66;border-radius:18px;background:#5e7844;
+  font-family:var(--font);color:var(--ink);
+  /* STRICTLY LOCKED 34.5% EQUAL-HEIGHT DASHBOARD ACROSS EVERY TAB */
+  --dashH:34.5%;
+  --navH:36px;
+}
+.game.compact-360{width:360px;height:660px;max-height:none;min-height:520px;--navH:34px}
+
+/* ==========================================================================
+   4. TOP 65.5% — 2D BROTOWN VILLAGE WORLD, PERSISTENT HUD & CONTROLS
+   ========================================================================== */
+.scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(155deg,#5a743d,#728a52 50%,#5f7844)}
+.scene svg.world{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .2s ease}
+.game.dash-open .scene svg.world{transform:translateY(-4%)}
+
+@keyframes goldMarch{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.gold-road-path{fill:none;stroke:var(--accent);stroke-width:4.5;stroke-linecap:round;stroke-dasharray:6 6;animation:goldMarch .65s linear infinite;filter:drop-shadow(0 0 5px var(--accent))}
+.gold-road-glow{fill:none;stroke:#fde68a;stroke-width:9;stroke-linecap:round;opacity:.28}
+.gr-banner{
+  position:absolute;top:114px;left:50%;transform:translateX(-50%);z-index:7;
+  background:#1c1607eb;border:1.5px solid var(--accent);color:#fef3c7;border-radius:999px;
+  padding:2.5px 9px;font-size:10px;font-weight:850;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 14px #00000088;
+}
+.gr-banner[hidden]{display:none}
+.gr-banner button{min-height:17px;height:17px;width:17px;padding:0;border-radius:50%;background:#382a0d;border:1px solid var(--accent);color:#fde68a;font-size:9.5px;display:grid;place-items:center}
+
+/* Persistent Top HUD (NO Logout button!) */
+.hud{
+  position:absolute;top:calc(7px + var(--sat));left:7px;right:7px;z-index:6;
+  display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+}
+.hud-left{display:flex;flex-direction:column;gap:4px;pointer-events:auto;max-width:62%}
+.hud-top-row{display:flex;align-items:flex-start;gap:6px}
+.hud-portrait{
+  width:44px;height:44px;min-height:44px;padding:2px;position:relative;flex:none;
+  border-radius:50%;background:var(--bg);border:2px solid var(--accent);
+  display:grid;place-items:center;box-shadow:0 3px 10px #00000080;
+}
+.hud-lvl{
+  position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
+  background:#0f1623;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;
+  padding:0 5px;font-size:9px;font-weight:900;line-height:1.3;white-space:nowrap;
+}
+.hud-vitals{display:flex;flex-direction:column;gap:2px;width:118px}
+.hud-pname{font-size:11px;font-weight:850;color:#fffbeb;text-shadow:0 1px 3px #000;line-height:1.05}
+.vbar{display:flex;align-items:center;gap:3.5px;background:#0f1623e8;border:1px solid #2d3b52;border-radius:7px;padding:1px 5px}
+.vbar .vlbl{font-size:7.5px;font-weight:900;width:13px;color:var(--muted)}
+.vbar .track{flex:1;height:4.5px;border-radius:4px;overflow:hidden;background:#060a10}
+.vbar .track i{display:block;height:100%;transition:width .2s ease}
+.vbar.hp .track i{background:linear-gradient(90deg,#dc2626,#f87171)}
+.vbar.mp .track i{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+.vbar.en .track i{background:linear-gradient(90deg,#d97706,#f5b942)}
+.vbar .vnum{font-size:8px;font-weight:800;min-width:42px;text-align:right;color:#f1f5f9;font-variant-numeric:tabular-nums}
+
+.hud-quest-pill{
+  min-height:21px;padding:2px 8px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;max-width:194px;
+  font-size:9.5px;font-weight:800;box-shadow:0 3px 10px #00000077;
+  background:#1f190ae8;border:1.5px solid var(--accent);color:#fef3c7;
+}
+.hud-quest-pill.ready{background:#0d2d23f0;border-color:#34d399;color:#a7f3d0}
+
+.hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:auto}
+.hud-gold{
+  padding:2.5px 8px;border-radius:999px;background:#0f1623eb;border:1.5px solid #9e7319;
+  color:var(--accent);font-size:10.5px;font-weight:850;display:inline-flex;align-items:center;gap:4px;
+  font-variant-numeric:tabular-nums;
+}
+.minimap-box{width:80px;padding:0;min-height:0;border-radius:9px;overflow:hidden;background:#0f1623eb;border:1.5px solid #3b526b;box-shadow:0 3px 10px #00000077}
+.minimap-art{height:40px;position:relative;background:#4e6b3f}
+.minimap-lbl{padding:1.5px 4px;font-size:8px;font-weight:850;text-align:center;background:#0f1623;color:#f8fafc;border-top:1px solid #2d3b52;white-space:nowrap}
+.minimap-lbl span{color:#34d399}
+
+/* Interactive Village Sprites */
+.world-ent{
+  position:absolute;z-index:4;min-height:0;padding:2px 7px 2px 4px;border-radius:999px;
+  background:#0f1623e8;border:1.5px solid #4c647d;color:#f8fafc;
+  display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;
+  box-shadow:0 3px 10px #00000077;white-space:nowrap;
+}
+.world-ent:hover{border-color:var(--accent);background:#212d42}
+.world-ent.player-ent{border-color:var(--accent)}
+.world-ent.slime-ent{background:transparent;border:0;box-shadow:none;padding:2px;flex-direction:column;gap:1px}
+.world-ent.slime-ent .s-lbl{font-size:8.5px;font-weight:850;background:#0f1623e0;border:1px solid #10b981;color:#a7f3d0;padding:0.5px 5px;border-radius:999px}
+@keyframes slimeBounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-6px) scale(1.12,.9)}70%{transform:translateY(0) scale(.95,1.06)}}
+.slime-hit{animation:slimeBounce .28s ease-out}
+@keyframes floatDmg{0%{opacity:1;transform:translate(-50%,0) scale(.9)}30%{opacity:1;transform:translate(-50%,-16px) scale(1.18)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+.dmg-pop{position:absolute;z-index:20;pointer-events:none;font-size:15px;font-weight:950;color:#fde047;text-shadow:0 2px 4px #000,0 0 8px #f97316;animation:floatDmg .7s ease-out forwards}
+
+/* Grounded Controls Directly Above Dashboard */
+.controls{
+  position:absolute;left:0;right:0;z-index:6;pointer-events:none;
+  bottom:calc(var(--dashH) + var(--sab) + 5px);
+  display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px;
+  transition:bottom .18s ease;
+}
+.game:not(.dash-open) .controls{bottom:calc(44px + var(--sab) + 8px)}
+.ctrl-left{display:flex;align-items:flex-end;gap:5px}
+.joystick{
+  width:46px;height:46px;border-radius:50%;background:#0f1623cc;border:2px solid #59728c;
+  display:grid;place-items:center;pointer-events:auto;box-shadow:0 3px 10px #00000077;
+}
+.joystick::after{content:'';width:18px;height:18px;border-radius:50%;background:#2d3b52;border:1.5px solid #94a3b8}
+.wpn-swap{display:inline-flex;gap:2.5px;padding:2.5px;border-radius:999px;background:#0f1623e6;border:1.5px solid #3b526b;pointer-events:auto}
+.wpn-swap button{width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;background:#1a2333;border:1px solid transparent;display:grid;place-items:center;color:#94a3b8}
+.wpn-swap button.active{border-color:var(--accent);background:#33260e;color:var(--accent)}
+.ctrl-right{display:flex;align-items:flex-end;gap:4px}
+.ctrl-right button{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#0f1623e6;border:1.5px solid #59728c;display:grid;place-items:center;pointer-events:auto;box-shadow:0 3px 8px #00000077;position:relative}
+.ctrl-right button.skate.on{border-color:#c084fc;background:#2e1d45;color:#e9d5ff}
+.ctrl-right button.atk{width:42px;height:42px;min-height:42px;background:#7c2d12;border-color:var(--accent);color:#fef3c7}
+.ctrl-right button.heal{border-radius:9px;background:#0d2d23eb;border-color:#34d399}
+.ctrl-right .qcnt{position:absolute;right:-3px;bottom:-3px;background:#0f1623;border:1px solid #34d399;color:#fff;font-size:8px;font-weight:900;padding:0 3.5px;border-radius:5px;line-height:1.3}
+
+/* ==========================================================================
+   5. LOCKED 34.5% EQUAL-HEIGHT DASHBOARD & SINGLE-ROW 6-BUTTON NAV
+   ========================================================================== */
+.dashboard{
+  position:absolute;left:0;right:0;bottom:0;z-index:10;
+  height:calc(var(--dashH) + var(--sab));
+  padding-bottom:var(--sab);
+  background:var(--panel);border-top:2px solid var(--line);
+  box-shadow:var(--shadow);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.game:not(.dash-open) .dashboard{display:none}
+.closed-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));z-index:10;display:none}
+.game:not(.dash-open) .closed-bar{display:flex}
+.closed-bar button{min-height:34px;padding:4px 20px;font-size:11.5px;font-weight:850;border-radius:999px;background:#0f1623f0;border:1.5px solid var(--accent);color:var(--accent);box-shadow:0 4px 14px #00000099}
+
+.dash-nav{
+  height:var(--navH);flex:none;padding:3px 4px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+  background:var(--panel-deep);border-bottom:1px solid var(--line-soft);
+}
+.dash-nav button{
+  min-height:27px;height:28px;padding:0 2px;border-radius:5px;
+  background:var(--panel);border:1px solid var(--line-soft);
+  display:inline-flex;align-items:center;justify-content:center;gap:2.5px;
+  font-size:9px;font-weight:800;color:var(--muted);position:relative;white-space:nowrap;
+}
+.dash-nav button.active{border-color:var(--accent);background:var(--elev-hi);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent-soft)}
+.dash-nav button.active .ic{color:var(--accent)}
+
+.sub-nav{
+  height:var(--navH);flex:none;padding:3px 6px;
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  background:var(--panel-deep);border-bottom:1px solid var(--line-soft);
+}
+.sub-nav .back-btn{min-height:25px;height:25px;padding:0 8px;font-size:10px;font-weight:800;flex:none}
+.sub-nav .sub-title{font-size:10.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-nav .flex-pill{font-size:9px;font-weight:850;padding:1.5px 7px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent);white-space:nowrap;flex:none}
+
+.dash-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* ==========================================================================
+   6. FEATURE SPOTLIGHT — "RANKS" 3-COLUMN DRUM WHEEL & TAP-TO-ZOOM DIRECTORY
+   ========================================================================== */
+@keyframes zoomInView{
+  0%{opacity:0;transform:scale(1.06)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes zoomOutDir{
+  0%{opacity:0;transform:scale(0.92)}
+  100%{opacity:1;transform:scale(1)}
+}
+
+/* 6A. DEFAULT 3-COLUMN CALM RANKS VIEW (28% | 46% | 26%) */
+.ranks-shell{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:28% minmax(0,46%) 26%;
+  gap:5px;padding:5px;background:var(--bg);overflow:hidden;
+}
+.ranks-shell.anim-in{animation:zoomInView .18s cubic-bezier(.22,1,.36,1)}
+
+/* Left Column: 3D Barrel Grouped Drum Wheel + Top-Right ⊞ Zoom Button */
+.wheel-col{
+  position:relative;min-height:0;overflow:hidden;
+  background:var(--panel-deep);border:1px solid var(--line);border-radius:var(--radius-sm);
+  perspective:420px;touch-action:none;user-select:none;-webkit-user-select:none;
+  cursor:ns-resize;outline:none;
+}
+.wheel-col:focus-visible{border-color:var(--accent)}
+
+/* Subtle ⊞ (4-square grid) Zoom button tucked cleanly at top-right of wheel */
+.zoom-trigger{
+  position:absolute;top:3px;right:3px;z-index:8;
+  width:20px;height:20px;min-height:20px;padding:0;border-radius:4px;
+  background:rgba(15,22,35,0.88);border:1px solid var(--line);color:var(--muted);
+  display:grid;place-items:center;font-size:11px;line-height:1;
+}
+.zoom-trigger:hover{border-color:var(--accent);color:var(--accent);background:var(--elev)}
+
+.wheel-crest-slot{
+  position:absolute;left:2px;right:2px;height:28px;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg, rgba(245,185,66,0.22), rgba(33,45,66,0.92));
+  border:1px solid rgba(245,185,66,0.52);
+  border-left:3px solid var(--accent);
+  border-radius:5px;
+  transform:translateY(-50%);
+}
+@keyframes crestPulse{
+  0%{box-shadow:0 0 0 0 rgba(245,185,66,0.55)}
+  50%{box-shadow:0 0 11px 1px rgba(245,185,66,0.42)}
+  100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}
+}
+.wheel-crest-slot.snap-pulse{animation:crestPulse .24s ease-out}
+
+.wheel-stage{position:absolute;inset:0;transform-style:preserve-3d;z-index:2}
+
+.wheel-item{
+  position:absolute;left:0;right:0;top:0;height:26px;
+  display:flex;align-items:center;gap:4px;padding:0 6px 0 8px;
+  border:0;background:transparent;min-height:0;
+  color:var(--muted);font-size:11px;font-weight:750;text-align:left;
+  white-space:nowrap;overflow:hidden;transform-origin:50% 50%;
+  will-change:transform,opacity;
+}
+.wheel-item.is-active{color:var(--ink);font-weight:850}
+.wheel-item .w-ic{font-size:11px;line-height:1;flex:none;width:14px;text-align:center}
+.wheel-item .w-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Interleaved Skip-Over Section Header (Tapping opens Tap-to-Zoom Directory!) */
+.wheel-header{
+  position:absolute;left:0;right:0;top:0;height:20px;
+  display:flex;align-items:center;gap:4px;padding:0 24px 0 7px;
+  border:0;background:transparent;min-height:0;
+  color:#a89670;font-size:8px;font-weight:900;letter-spacing:1px;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;transform-origin:50% 50%;
+  will-change:transform,opacity;
+}
+.wheel-header:hover{color:var(--accent)}
+.wheel-header::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg, rgba(168,150,112,0.45), rgba(168,150,112,0.06));
+}
+
+.wheel-fade-top,.wheel-fade-bot{position:absolute;left:0;right:0;pointer-events:none;z-index:3}
+.wheel-fade-top{top:0;height:12px;background:linear-gradient(180deg,var(--panel-deep) 0%,rgba(15,22,35,0) 100%)}
+.wheel-fade-bot{bottom:0;height:40px;background:linear-gradient(0deg,var(--panel-deep) 10%,rgba(15,22,35,0.75) 52%,rgba(15,22,35,0) 100%)}
+
+/* Center Column: Calm 5-Row High Scores Ladder */
+.scores-col{
+  min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);
+}
+.scores-hdr{
+  flex:none;padding:3px 7px;background:var(--panel-deep);border-bottom:1px solid var(--line-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+}
+.scores-hdr .sh-title{
+  font-size:8.5px;font-weight:900;letter-spacing:.45px;color:var(--muted);
+  text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.scores-list{
+  flex:1;min-height:0;display:flex;flex-direction:column;padding:3px 4px;gap:2.5px;overflow:hidden;
+}
+.score-row{
+  flex:1;min-height:0;width:100%;padding:0 6px;border-radius:5px;
+  background:var(--tile);border:1px solid transparent;
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  text-align:left;font-size:11px;
+}
+.score-row:hover{background:var(--elev-hi);border-color:var(--line)}
+.score-row.is-you{
+  background:rgba(16,185,129,0.14);border-color:rgba(245,185,66,0.45);
+  border-left:2.5px solid var(--accent);
+}
+.score-row .sr-rank{
+  width:20px;flex:none;font-size:10px;font-weight:900;
+  display:inline-flex;align-items:center;gap:3px;
+  color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.medal-dot{width:5.5px;height:5.5px;border-radius:50%;flex:none}
+.medal-dot.m1{background:var(--accent);box-shadow:0 0 4px var(--accent)}
+.medal-dot.m2{background:var(--silver)}
+.medal-dot.m3{background:var(--bronze)}
+.score-row .sr-rank.r1{color:var(--accent)}
+.score-row .sr-rank.r2{color:var(--silver)}
+.score-row .sr-rank.r3{color:var(--bronze)}
+.score-row .sr-name{flex:1;min-width:0;font-weight:750;color:var(--ink)}
+.score-row.is-you .sr-name{color:var(--accent-hi);font-weight:850}
+.score-row .sr-val{
+  flex:none;font-size:10.5px;font-weight:850;color:#dce6f0;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.score-row .sr-val .cap-star{color:var(--accent);margin-left:2px;font-size:9.5px}
+
+.scores-pager{
+  flex:none;height:23px;padding:0 4px;background:var(--panel-deep);border-top:1px solid var(--line-soft);
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.scores-pager button{
+  min-height:18px;height:18px;width:25px;padding:0;border-radius:4px;
+  background:var(--elev);border:1px solid var(--line);color:var(--ink);
+  font-size:12px;font-weight:900;display:grid;place-items:center;
+}
+.scores-pager span{font-size:9.5px;font-weight:850;color:var(--muted);font-variant-numeric:tabular-nums;min-width:24px;text-align:center}
+
+/* Right Column: Calm YOUR RANK Standing Card */
+.you-col{
+  min-height:0;min-width:0;padding:8px 4px;border-radius:var(--radius-sm);
+  background:var(--panel);border:1.5px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  text-align:center;position:relative;overflow:hidden;
+}
+.you-col:hover{border-color:rgba(245,185,66,0.55);background:var(--elev)}
+.you-col.on-my-page{
+  border-color:var(--accent);
+  background:linear-gradient(180deg, rgba(245,185,66,0.13), var(--panel));
+  box-shadow:inset 0 0 12px rgba(245,185,66,0.14);
+}
+.you-lbl{font-size:8px;font-weight:900;letter-spacing:.55px;color:var(--muted);text-transform:uppercase}
+.you-num{font-size:25px;font-weight:950;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.you-num.gold{color:var(--accent)}
+.you-score{font-size:11.5px;font-weight:800;color:#dce6f0;font-variant-numeric:tabular-nums;line-height:1.1}
+.you-cue{
+  font-size:8.5px;font-weight:800;color:var(--good-hi);
+  background:var(--panel-deep);border:1px solid var(--line-soft);
+  padding:2px 5px;border-radius:999px;max-width:100%;
+}
+.you-cue.maxed{color:var(--accent);border-color:rgba(245,185,66,0.45);background:#261d0b}
+.you-hint{
+  position:absolute;bottom:4px;left:0;right:0;text-align:center;
+  font-size:7.5px;font-weight:800;color:var(--muted);letter-spacing:.15px;
+}
+.you-col.on-my-page .you-hint{color:var(--accent)}
+
+/* ==========================================================================
+   6B. TAP-TO-ZOOM DIRECTORY VIEW (All 29 Leaderboards · STRICTLY ZERO SCROLL)
+   ========================================================================== */
+.dir-shell{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:3.5px;
+  padding:4px 5px;background:var(--bg);overflow:hidden;
+  animation:zoomOutDir .18s cubic-bezier(.22,1,.36,1);
+}
+.dir-bar{
+  height:20px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:0 2px;
+}
+.dir-bar-l{display:flex;align-items:center;gap:6px;min-width:0}
+.dir-title{font-size:9.5px;font-weight:950;letter-spacing:.6px;color:var(--accent);text-transform:uppercase;flex:none}
+.dir-here{font-size:9px;color:var(--muted);font-weight:700}
+.dir-here b{color:var(--ink)}
+.dir-close{
+  min-height:20px;height:20px;width:22px;padding:0;border-radius:4px;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  font-size:11px;display:grid;place-items:center;flex:none;
+}
+.dir-close:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Bird's-Eye 2-Row Map (Top Row ~25% | Bottom Row ~75%) */
+.dir-map{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden;
+}
+.dir-top-row{
+  flex:0 0 26%;min-height:0;display:grid;grid-template-columns:65% minmax(0,1fr);gap:4px;
+}
+.dir-bot-row{
+  flex:1;min-height:0;display:grid;grid-template-columns:56% minmax(0,1fr);gap:4px;
+}
+
+.dir-box{
+  min-height:0;min-width:0;display:flex;flex-direction:column;gap:2.5px;
+  padding:3px 4px;border-radius:var(--radius-sm);
+  background:var(--panel);border:1px solid var(--line);overflow:hidden;
+}
+.dir-box-hdr{
+  font-size:7.5px;font-weight:900;letter-spacing:.55px;color:#b8a47c;
+  text-transform:uppercase;line-height:1;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+}
+
+/* Grids inside the 4 boxes */
+.dir-grid-4{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5px}
+.dir-grid-2{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5px}
+
+/* STATS · 13: 4 clean rows (3 / 3 warm Offense, 4 / 3 cool Character) */
+.dir-stats-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px}
+.dir-srow{flex:1;min-height:0;display:grid;gap:2px}
+.dir-srow.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dir-srow.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* SKILLS · 10: 2-col × 5-row grid */
+.dir-skills-grid{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,minmax(0,1fr));
+  gap:2px;
+}
+
+/* Directory Teleport Chips */
+.dir-chip{
+  min-height:0;min-width:0;padding:0 3px;border-radius:4px;
+  background:var(--tile);border:1px solid var(--line-soft);
+  color:#dbe5f0;font-size:9px;font-weight:750;
+  display:flex;align-items:center;justify-content:center;gap:2.5px;
+  position:relative;overflow:hidden;white-space:nowrap;
+}
+.dir-chip:hover{border-color:var(--accent);background:var(--elev-hi);color:#fff}
+.dir-chip.warm{background:rgba(248,113,113,0.08);border-color:rgba(248,113,113,0.25)}
+.dir-chip.cool{background:rgba(56,189,248,0.08);border-color:rgba(56,189,248,0.24)}
+.dir-chip .dc-ic{font-size:9.5px;line-height:1;flex:none}
+.dir-chip .dc-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-chip .dc-star{color:var(--accent);font-size:8px;flex:none}
+
+/* "You Are Here" Active Anchor Glow */
+.dir-chip.is-here{
+  border-color:var(--accent)!important;
+  background:rgba(245,185,66,0.22)!important;
+  color:#fff8e6!important;font-weight:900;
+  box-shadow:0 0 8px rgba(245,185,66,0.38), inset 0 0 0 1px rgba(245,185,66,0.3);
+}
+.dir-chip.is-here::after{
+  content:'';position:absolute;top:2px;right:2px;width:4.5px;height:4.5px;
+  border-radius:50%;background:var(--accent);box-shadow:0 0 4px var(--accent);
+}
+
+/* ==========================================================================
+   7. PRESERVED TABS (BRO, POINTS, QUESTS, CODEX, MORE, INSPECT)
+   ========================================================================== */
+.folder-tabs{display:grid;width:100%;flex:none;background:var(--panel-deep);border-bottom:1px solid var(--line)}
+.folder-tabs.cols-2{grid-template-columns:1fr 1fr}
+.folder-tabs.cols-4{grid-template-columns:repeat(4,1fr)}
+.folder-tab{
+  position:relative;min-height:25px;height:25px;padding:0 3px;margin:0;
+  border:0;border-right:1px solid var(--line-soft);border-radius:0;
+  background:transparent;color:var(--muted);font-size:10px;font-weight:750;
+  display:inline-flex;align-items:center;justify-content:center;gap:3.5px;white-space:nowrap;
+}
+.folder-tab:last-child{border-right:0}
+.folder-tab.active{background:var(--elev);color:var(--ink);font-weight:850;margin-bottom:-1px;padding-bottom:1px;z-index:2}
+.folder-tab.active::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)}
+
+/* Bro & Inspect 3-Panel (1fr | 1.32fr | 1fr) */
+.bro-wrap{flex:1;min-height:0;padding:4px 5px;display:flex;flex-direction:column;background:var(--bg)}
+.three-col{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr) minmax(0,1fr);gap:5px}
+.col-pane{background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:var(--radius-sm);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.col-pane.center{background:var(--elev);border-color:var(--line);padding:0}
+.col-hdr{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:2px 4px;border-bottom:1px solid var(--line-soft);background:var(--panel);flex:none}
+.col-hdr b{font-size:9.5px}
+.center-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:2.5px;padding:4px 5px;overflow:hidden}
+.grid-3x3{flex:1;min-height:0;padding:3px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:3px}
+.itile{min-height:0;min-width:0;padding:1px;border-radius:5px;background:var(--tile);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;position:relative}
+.itile.sel{border:2px solid var(--accent);background:var(--elev-hi)}
+.itile.rare{border-color:var(--r-rare)}.itile.empty{border-style:dashed;opacity:.35}
+.itile .qty{position:absolute;right:1px;bottom:1px;font-size:8px;font-weight:850;background:#070b12e6;color:#fff;padding:0 2.5px;border-radius:3px}
+.itile .htag{position:absolute;left:1px;top:1px;font-size:7.5px;font-weight:900;background:#070b12e6;color:var(--accent);padding:0 2.5px;border-radius:3px}
+.elo-bar{display:flex;align-items:center;justify-content:center;gap:5px;flex:none;padding:2px 8px;border-radius:5px;background:var(--panel-deep);border:1px solid var(--line-soft);font-size:10px;font-weight:900}
+.lever-row{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:none}
+.lever-btn{min-height:24px;padding:2px 5px;border-radius:5px;display:flex;align-items:center;justify-content:space-between;font-size:9.5px;position:relative}
+.lever-btn.atk-tab{background:var(--atk-bg);border-color:#9a3412}.lever-btn.def-tab{background:var(--def-bg);border-color:#0369a1}
+.lever-btn .pdot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.hero-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c3-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;flex:none}
+.c3-chip{min-height:23px;padding:1px 2px 3px;border-radius:5px;background:var(--panel-deep);border:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.c3-chip .c3-xp{position:absolute;left:2px;right:2px;bottom:1px;height:2px;background:#060a10}.c3-chip .c3-xp i{display:block;height:100%;background:var(--good-hi)}
+.skills-10-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);gap:2.5px}
+.sk-cell{min-height:0;padding:1px 4px 3px;border-radius:999px;background:var(--panel-deep);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+.sk-cell .sk-xp{position:absolute;left:6px;right:6px;bottom:1px;height:2px;background:#060a10;border-radius:2px}.sk-cell .sk-xp i{display:block;height:100%;background:var(--good-hi)}
+.sk-cell .sk-rdot{position:absolute;top:2px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.sub-hdr{display:flex;align-items:center;justify-content:space-between;flex:none}
+.src-badge{font-size:8px;font-weight:900;padding:1px 5px;border-radius:4px;text-transform:uppercase}
+.src-badge.bag{background:#33260e;color:#fde68a;border:1px solid #d99a1e}.src-badge.eq{background:#0d2d23;color:#6ee7b7;border:1px solid #10b981}
+.x-close{min-width:20px;width:20px;min-height:19px;height:19px;padding:0;background:var(--panel-deep);border:1px solid var(--line-soft);display:grid;place-items:center}
+.d-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:4px;padding:2px 5px;font-size:9px}
+
+/* 2-Row POINTS & Practice Slime Modal */
+.pts-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px 5px;background:var(--bg)}
+.pts-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.pts-band{flex:1;min-height:0;display:flex;align-items:stretch;gap:4px;background:var(--panel-deep);border:1.5px solid var(--line-soft);border-radius:var(--radius-sm);padding:4px}
+.pts-band.hi-atk{border-color:var(--accent)}.pts-band.hi-def{border-color:var(--def)}
+.wpn-stack{width:40px;flex:none;display:flex;flex-direction:column;gap:2px}
+.wpn-sel{flex:1;min-height:0;padding:1px 3px;border-radius:4px;background:var(--tile);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:850}
+.wpn-sel.active{border-color:var(--accent);background:#33260e;color:var(--accent)}
+.char-pool{width:40px;flex:none;border-radius:5px;background:var(--tile);border:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px}
+.cards-6{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.cards-7{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2.5px}
+.p-card{min-height:0;min-width:0;padding:3px 1px;border-radius:5px;background:#111b29;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.p-card .pc-lbl{font-size:7px;font-weight:850;color:#cbd5e1}.p-card .pc-num{font-size:13.5px;font-weight:900;color:#fff}
+.st-range{border-color:#22d3ee}.st-power{border-color:#f97316}.st-speed{border-color:#38bdf8}.st-luck{border-color:#94a3b8}.st-special{border-color:#eab308}.st-elem{border-color:#ef4444}
+.st-hp{border-color:#ef4444}.st-def{border-color:#94a3b8}.st-mp{border-color:#3b82f6}.st-stam{border-color:#eab308}.st-dodge{border-color:#f59e0b}.st-move{border-color:#22d3ee}.st-resist{border-color:#e11d48}
+
+.slime-backdrop{position:absolute;inset:0;z-index:35;background:#070b12cc;display:grid;place-items:center;padding:12px}
+.slime-backdrop[hidden]{display:none}
+.slime-card{width:100%;max-width:332px;background:#1a2333;border:1.5px solid #384a66;border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px;max-height:94%;overflow-y:auto}
+.sm-stage{background:#0f1623;border:1px solid #2d3b52;border-radius:9px;overflow:hidden}
+.sm-pane{position:relative;height:68px;padding:6px 14px;display:flex;align-items:center;justify-content:space-between}
+.sm-pane.top{border-bottom:1px solid #222e42}
+.sm-badge{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;padding:1px 7px;border-radius:999px;background:#212d42;color:#cbd5e1}
+.sm-badge.plus{background:#0d2d23;color:#6ee7b7}
+
+/* Inspect, Quests, Codex & More */
+.insp-lvl-3{display:flex;flex-direction:column;gap:2.5px;padding:3px 4px}
+.insp-lrow{background:var(--tile);border:1px solid var(--line-soft);border-radius:4px;padding:2px 5px;display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:800}
+.social-2x2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:0 4px 3px}
+.social-2x2 button{min-height:0;padding:2px;font-size:9px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.insp-back-foot{padding:2px 4px 3px;flex:none}
+.insp-back-foot button{width:100%;min-height:22px;padding:1px 4px;font-size:9.5px;font-weight:800}
+
+.split-2p{flex:1;min-height:0;display:flex;gap:5px;padding:5px;background:var(--elev);overflow:hidden}
+.icon-rail{width:62px;flex:none;display:flex;flex-direction:column;gap:4px;overflow:hidden;align-items:center}
+.rail-tile{width:46px;height:46px;min-height:46px;flex:none;padding:2px;border-radius:var(--radius-sm);background:var(--tile);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative}
+.rail-tile.active{border-color:var(--accent);background:var(--elev-hi)}
+.rail-tile.ready-tile{border-color:var(--good);background:#0d2d23}
+.rail-tile .r-badge{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:900;padding:0 4px;border-radius:4px;background:#070b12e6;color:#e2e8f0;white-space:nowrap}
+.rail-tile .r-badge.ready{background:#10b981;color:#052e16}
+.quest-card{flex:1;min-width:0;min-height:0;background:var(--panel-deep);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;gap:3.5px;position:relative;overflow:hidden}
+.q-hdr{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+.npc-thumb{width:44px;height:44px;min-height:44px;flex:none;padding:2px;border-radius:8px;background:var(--elev);border:2px solid var(--line);display:grid;place-items:center}
+.npc-thumb.ready-glow{border-color:#34d399;box-shadow:0 0 10px #10b98166}
+.speech-pop{position:absolute;top:48px;left:7px;right:7px;z-index:12;background:#0f1623f8;border:1.5px solid var(--accent);border-radius:7px;padding:5px 7px;font-size:10px;color:#fef3c7;box-shadow:0 8px 18px #000000cc;display:flex;align-items:flex-start;justify-content:space-between;gap:5px}
+.q-prog-track{height:5.5px;border-radius:999px;background:#070b12;border:1px solid #212d42;overflow:hidden}
+.q-prog-track i{display:block;height:100%;background:linear-gradient(90deg,#d97706,#f5b942)}
+.q-prog-track.ready i{background:linear-gradient(90deg,#059669,#34d399)}
+.q-foot{display:flex;gap:5px;flex:none}
+.q-foot button{flex:1;min-height:26px;height:26px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+
+.codex-left{width:96px;flex:none;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden}
+.cx-grid-2x3{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:3px}
+.cx-tile{min-height:0;min-width:0;padding:1px;border-radius:5px;background:var(--tile);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.cx-tile.active{border-color:var(--accent);background:var(--elev-hi)}
+.cx-tile.empty{opacity:.25;border-style:dashed;pointer-events:none}
+.cx-pager{height:20px;flex:none;display:flex;align-items:center;justify-content:space-between;background:var(--panel-deep);border:1px solid var(--line-soft);border-radius:4px;padding:0 2px}
+.cx-pager button{min-height:16px;height:16px;width:20px;padding:0;border:0;background:transparent;font-size:11px;font-weight:900;display:grid;place-items:center}
+.cx-pager span{font-size:8.5px;font-weight:850;color:var(--muted)}
+.loot-2x2{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;overflow:hidden}
+.loot-chip{min-height:0;min-width:0;padding:2px 5px;border-radius:5px;background:var(--elev);border:1px solid var(--line-soft);border-left:3px solid var(--r-common);display:flex;align-items:center;justify-content:space-between;gap:3px;text-align:left;overflow:hidden}
+.loot-chip.r-uncommon{border-left-color:var(--r-uncommon)}.loot-chip.r-rare{border-left-color:var(--r-rare)}.loot-chip.r-legend{border-left-color:var(--r-legend)}
+.loot-chip .lc-pct{font-size:8px;font-weight:900;color:var(--accent);flex:none}
+
+.more-grid{flex:1;min-height:0;padding:6px;background:var(--bg);display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:6px}
+.more-btn{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;font-weight:800;border-radius:var(--radius-sm);background:var(--panel);border:1px solid var(--line)}
+.more-btn:hover{border-color:var(--accent);background:var(--elev)}
+.settings-pane{flex:1;min-height:0;padding:6px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.vol-range{width:110px;accent-color:var(--accent)}
+
+.toast{
+  position:absolute;left:10px;right:10px;z-index:42;
+  bottom:calc(var(--dashH) + var(--sab) + 52px);
+  background:#0d2d23f5;border:1px solid #34d399;color:#ecfdf5;
+  border-radius:8px;padding:6px 10px;font-size:11px;font-weight:750;
+  text-align:center;box-shadow:0 4px 12px #00000099;display:none;
+}
+.game:not(.dash-open) .toast{bottom:calc(50px + var(--sab) + 52px)}
+.toast.show{display:block}
+
+/* ==========================================================================
+   8. COMPACT 360×660 ZERO-SCROLL & ZERO-CLIPPING RULES
+   ========================================================================== */
+.game.compact-360 .dash-nav button{height:25px;min-height:25px;font-size:8.5px}
+.game.compact-360 .ranks-shell{gap:4px;padding:4px}
+.game.compact-360 .wheel-item{font-size:10px;padding:0 4px 0 6px}
+.game.compact-360 .wheel-header{font-size:7.5px;padding:0 22px 0 5px}
+.game.compact-360 .score-row{font-size:10px;padding:0 4px}
+.game.compact-360 .score-row .sr-rank{width:17px;font-size:9px}
+.game.compact-360 .score-row .sr-val{font-size:9.5px}
+.game.compact-360 .scores-pager{height:20px}
+.game.compact-360 .you-num{font-size:21px}
+.game.compact-360 .you-score{font-size:10.5px}
+.game.compact-360 .you-cue{font-size:7.5px;padding:1.5px 4px}
+
+/* Directory 360×660 tight fit (zero scroll, zero clipping) */
+.game.compact-360 .dir-shell{padding:3px 4px;gap:2.5px}
+.game.compact-360 .dir-bar{height:18px}
+.game.compact-360 .dir-map{gap:3px}
+.game.compact-360 .dir-top-row{flex:0 0 25%;gap:3px}
+.game.compact-360 .dir-bot-row{gap:3px}
+.game.compact-360 .dir-box{padding:2.5px 3px;gap:2px}
+.game.compact-360 .dir-box-hdr{font-size:7px}
+.game.compact-360 .dir-chip{font-size:8px;padding:0 2px;gap:1.5px}
+.game.compact-360 .dir-chip .dc-ic{font-size:8.5px}
+.game.compact-360 .sp{width:19px;height:19px}
+
+@media(max-width:440px){
+  .stage{padding:4px 0 8px}
+  .game{border-radius:0;border-left:0;border-right:0;max-height:calc(100dvh - 42px)}
+  .game.compact-360{border-left:1px solid #384a66;border-right:1px solid #384a66}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     COLLAPSIBLE TOP LAB BAR & LIVE DOM AUDIT PILL
+     ======================================================================== -->
+<header class="lab-top">
+  <div class="lab-bar">
+    <div class="lab-brand">BroTown <span class="vtag">v9.8 · Tap-to-Zoom Ranks</span></div>
+    <div class="lab-right">
+      <div id="auditPill" class="audit-pill" aria-live="polite"><span class="dot"></span><span id="auditText">Pass · 34.5% · 0 Scroll · 0 Clip</span></div>
+      <button type="button" id="btnDials" class="dial-btn" aria-expanded="false">Dials ▾</button>
+    </div>
+  </div>
+
+  <div id="labDrawer" class="lab-drawer" hidden>
+    <div class="dial-row">
+      <div class="dial-box">
+        <span class="dlbl">Viewport</span>
+        <div class="seg-mini">
+          <button type="button" id="vp390" class="on">390×780</button>
+          <button type="button" id="vp360">360×660</button>
+        </div>
+      </div>
+      <div class="dial-box">
+        <span class="dlbl">Visual Skin</span>
+        <div class="seg-mini">
+          <button type="button" id="skSlate" class="on">Slate</button>
+          <button type="button" id="skWood">Wood</button>
+          <button type="button" id="skPixel">Pixel</button>
+        </div>
+      </div>
+    </div>
+    <div class="dial-box">
+      <span class="dlbl">Quick Actions &amp; Fix B Simulation</span>
+      <div class="sim-grid">
+        <button type="button" id="qZoom" class="zm">⊞ Toggle Zoom Map</button>
+        <button type="button" id="simCap" class="cap">Cap Demo: Power 25 ★</button>
+        <button type="button" id="simPeak" class="pk">+1 Peak Lv (+6 Flex)</button>
+        <button type="button" id="simBow" class="cu">+1 Bow Catch-up</button>
+        <button type="button" id="qMira">Inspect Mira</button>
+        <button type="button" id="qReset">Reset Demo</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ========================================================================
+     MOBILE PHONE VIEWPORT STAGE
+     ======================================================================== -->
+<div class="stage">
+  <main id="game" class="game dash-open" data-skin="slate" aria-label="BroTown v9.8 Prototype">
+
+    <!-- TOP 65.5% — 2D BROTOWN VILLAGE WORLD -->
+    <div class="scene" id="scene">
+      <svg class="world" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <pattern id="grass" width="36" height="28" patternUnits="userSpaceOnUse">
+            <path d="M5 13l3-3 1 4m18 9 2-4 2 3" stroke="#3c5732" opacity=".42" fill="none"/>
+            <circle cx="19" cy="7" r="1.1" fill="#cdd68d" opacity=".48"/>
+          </pattern>
+          <pattern id="roof" width="12" height="8" patternUnits="userSpaceOnUse">
+            <path d="M0 7H12M6 0v7" stroke="#543b28" opacity=".45"/>
+          </pattern>
+        </defs>
+        <rect width="390" height="780" fill="url(#grass)"/>
+        <!-- Sparkling River -->
+        <path d="M68 -10 Q92 175 62 350 T84 790" fill="none" stroke="#2c8ab0" stroke-width="56"/>
+        <path d="M68 -10 Q92 175 62 350 T84 790" fill="none" stroke="#5bc0e6" stroke-width="32" opacity=".55"/>
+        <!-- Wooden Bridge -->
+        <rect x="22" y="336" width="84" height="42" rx="4" fill="#9c6c42" stroke="#573a21" stroke-width="3"/>
+        <path d="M22 348H106M22 360H106M22 372H106" stroke="#6b4628" stroke-width="2"/>
+        <!-- Dirt Crossroads -->
+        <path d="M106 356 Q200 335 274 368 T415 335 L415 432 Q290 450 190 416 L106 380 Z" fill="#c4aa78" stroke="#998055" stroke-width="4"/>
+        <path d="M188 115 L234 780" stroke="#c4aa78" stroke-width="60"/>
+        <!-- Farmer Bro's Barn -->
+        <g transform="translate(222 126)">
+          <path d="M0 40H108V100H0Z" fill="#9e4d38" stroke="#4f2218" stroke-width="3.5"/>
+          <path d="M-10 42L54 0 118 42Z" fill="#457848" stroke="#264728" stroke-width="3.5"/>
+          <path d="M-10 42L54 0 118 42Z" fill="url(#roof)"/>
+          <rect x="42" y="64" width="24" height="36" fill="#4a3322"/>
+          <rect x="13" y="54" width="16" height="16" fill="#fde68a" stroke="#4d4530" stroke-width="2.5"/>
+          <rect x="79" y="54" width="16" height="16" fill="#fde68a" stroke="#4d4530" stroke-width="2.5"/>
+        </g>
+        <!-- Animated Gold Road SVG Layer -->
+        <g id="goldRoadLayer"></g>
+        <!-- Sunburn Sprite -->
+        <g transform="translate(195 316)">
+          <ellipse cx="0" cy="22" rx="14" ry="5.5" fill="#3d3927" opacity=".7"/>
+          <path d="M-6 5L-6 20M6 5L6 20" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M-10 -10L-10 8H10V-10Z" fill="#2c3a4f" stroke="#0f172a" stroke-width="2"/>
+          <circle cy="-18" r="8.5" fill="#9c5438" stroke="#52291a" stroke-width="1.8"/>
+          <path d="M-11 -20 Q-12 -32 0 -31 Q12 -32 11 -20 Q8 -24 0 -24 Q-8 -24 -11 -20 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+        </g>
+      </svg>
+
+      <!-- Floating Gold Road Banner -->
+      <div id="grBanner" class="gr-banner" hidden>
+        <span id="grText">Gold Road → Goo Grotto</span>
+        <button type="button" onclick="clearGoldRoad()" aria-label="Clear Gold Road">✕</button>
+      </div>
+
+      <!-- Interactive Village Entities -->
+      <button type="button" id="entFarmer" class="world-ent" style="top:24%;right:14%" aria-label="Farmer Bro"></button>
+      <button type="button" id="entMira" class="world-ent player-ent" style="top:33%;left:6%" aria-label="Inspect Mira"></button>
+      <button type="button" id="entOak" class="world-ent player-ent" style="top:34%;right:4%" aria-label="Inspect OakBro"></button>
+      <button type="button" id="entSlime" class="world-ent slime-ent" style="top:46%;right:13%" aria-label="Attack Green Slime"></button>
+    </div>
+
+    <!-- PERSISTENT TOP HUD (NO Logout Button!) -->
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-top-row">
+          <button type="button" id="hudPortrait" class="hud-portrait" aria-label="Open Bro Tab"></button>
+          <div class="hud-vitals" id="hudVitals"></div>
+        </div>
+        <button type="button" id="hudQuestPill" class="hud-quest-pill" aria-label="Open Tracked Quest"></button>
+      </div>
+      <div class="hud-right">
+        <div class="hud-gold" id="hudGold"></div>
+        <button type="button" id="hudMap" class="minimap-box" aria-label="Toggle Gold Road on Minimap">
+          <div class="minimap-art" id="minimapArt"></div>
+          <div class="minimap-lbl">BroTown · <span>safe</span></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- GROUNDED LIVE TOUCH CONTROLS DIRECTLY ABOVE DASHBOARD -->
+    <div class="controls">
+      <div class="ctrl-left">
+        <div class="joystick" role="img" aria-label="Movement joystick"></div>
+        <div class="wpn-swap" id="wpnSwap"></div>
+      </div>
+      <div class="ctrl-right" id="ctrlRight"></div>
+    </div>
+
+    <!-- LOCKED 34.5% EQUAL-HEIGHT BOTTOM DASHBOARD -->
+    <section id="dashboard" class="dashboard" aria-label="BroTown 34.5% Equal-Height Dashboard">
+      <div id="dashNavHost"></div>
+      <div id="dashBody" class="dash-body"></div>
+    </section>
+
+    <div class="closed-bar"><button type="button" onclick="reopenDash()">☰ MENU</button></div>
+
+    <!-- Practice Slime Modal & Toast -->
+    <div id="slimeBackdrop" class="slime-backdrop" hidden></div>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+</div>
+
+<script>
+/* ==========================================================================
+   1. DOM HELPERS, INLINE SVG ICONS & SPRITES
+   ========================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ICONS={
+  sword:'<path d="M5 19l3-3m-2-4 6 6M9 15 20 4l1 1-2 8-7 5"/><path d="M3 21l3-3"/>',
+  bow:'<path d="M5 3Q22 6 19 21M5 3 19 21M5 19 20 4m-5 0h5v5"/>',
+  staff:'<path d="M5 21 16 8M15 7l-1-4 4-2 4 3-2 5-4-1"/>',
+  body:'<circle cx="12" cy="5.5" r="3"/><path d="M5 21v-4q0-5 7-5t7 5v4"/>',
+  shield:'<path d="M12 2 21 6v6q-1 6-9 10Q4 18 3 12V6Z"/><path d="M12 6v12m-5-6h10"/>',
+  pick:'<path d="M14 4q5 2 6 7M4 20 15 9M9 5l10 10"/>',
+  ore:'<path d="m3 16 3-9 7-4 8 6 1 8-9 4Z"/>',
+  log:'<path d="m4 9 12-5 4 7-12 6Z"/>',
+  fish:'<path d="M2 12q8-10 15 0l5-5v10l-5-5Q10 22 2 12Z"/>',
+  plant:'<path d="M12 21V7M12 15Q4 16 4 8q8-1 8 7Zm0-4Q13 3 20 4q0 8-8 7Z"/>',
+  food:'<path d="M12 7q-6-6-8 1-3 8 4 12 4 2 4-1 6 3 8-6 2-7-8-6Z"/>',
+  hammer:'<path d="m4 20 10-10M10 4l5-2 6 6-4 5Z"/>',
+  craft:'<path d="M3 16 17 4l4 4-14 12-4-4Zm5-1 2 2m3-4 2 2"/>',
+  gem:'<path d="m2 8 5-5h10l5 5-10 14Zm0 0h20"/>',
+  trap:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6v12m8-12v12M4 12h16"/>',
+  flask:'<path d="M9 2h6v5l4 8q1 6-7 6t-7-6l4-8V2Z"/>',
+  scroll:'<path d="M6 3h12v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 5h6m-6 4h6m-6 4h4"/>',
+  book:'<path d="M12 5Q7 2 3 4v15q4-2 9 1 5-3 9-1V4q-4-2-9 1Zm0 0v15"/>',
+  more:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  jump:'<circle cx="13" cy="4" r="2"/><path d="m4 11 7-3 5 4 5-3M11 8l-2 8-6 4m6-4 7 2 2 4"/>',
+  skate:'<path d="M3 13h18m-15 0-2-2m15 2 2-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M15 7h-4q-4 0-4 3t4 3h2q4 0 4 3t-4 3H9m3-14v16"/>',
+  trophy:'<path d="M7 4h10v6a5 5 0 0 1-10 0V4Zm-3 2h3v3H4V6Zm13 0h3v3h-3V6Zm-5 9v5m-4 0h8"/>',
+  trade:'<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',
+  gear:'<circle cx="12" cy="12" r="3.5"/><path d="M10 2h4l1 3 3 1 3-1 2 4-2 3 2 3-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 2-3-2-3 2-4 3 1 3-1Z"/>',
+  bank:'<path d="m2 8 10-6 10 6ZM4 21V10m5 11V10m6 11V10m5 11V10M2 22h20"/>',
+  range:'<path d="M4 20 20 4m-8 0h8v8"/>',
+  power:'<path d="M12 2c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7Z"/>',
+  speed:'<path d="M3 8h11M6 12h15M3 16h9"/>',
+  luck:'<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/>',
+  special:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3"/>',
+  elem:'<path d="M12 3q5 5 5 10a5 5 0 0 1-10 0q0-5 5-10Z"/>',
+  heart:'<path d="M12 20 3.5 11.5a5 5 0 0 1 8.5-3.5 5 5 0 0 1 8.5 3.5L12 20Z"/>',
+  drop:'<path d="M12 3q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11Z"/>',
+  dodge:'<path d="M5 17q2-8 10-8h4m-4-4 4 4-4 4"/>',
+  boot:'<path d="M7 4v9l-3 3v4h16v-4l-4-2-2-10H7Z"/>',
+  resist:'<path d="M12 2 20 6v6q-1 6-8 10-7-4-8-10V6Z"/><path d="M12 8v5m0 3h.01"/>'
+};
+function ic(name,cls=''){return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]||ICONS.bolt}</svg>`}
+
+const SPRITES={
+  m_slime:'<path d="M4 19Q3 7 12 6q9 1 8 13-4 2-8 2t-8-2Z" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/><circle cx="9.5" cy="14" r="1.2" fill="#052e16"/><circle cx="14.5" cy="14" r="1.2" fill="#052e16"/>',
+  m_king:'<path d="M3 20Q2 8 12 7q10 1 9 13-4 2-9 2t-9-2Z" fill="#22c55e" stroke="#14532d" stroke-width="1.5"/><path d="M7 8 8.5 3 12 6 15.5 3 17 8Z" fill="#f5b942" stroke="#92400e" stroke-width="1.2"/><circle cx="9" cy="14.5" r="1.4" fill="#052e16"/><circle cx="15" cy="14.5" r="1.4" fill="#052e16"/>',
+  m_bat:'<path d="M2 11q4-5 7-1l3-2 3 2q3-4 7 1-3 3-5 2l-2 4-3-2-3 2-2-4q-2 1-5-2Z" fill="#6366f1" stroke="#312e81" stroke-width="1.3"/>',
+  g_copper:'<path d="m3 16 3-9 7-4 8 6 1 8-9 4Z" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/><path d="M7 10l5-3 3 5-4 3Z" fill="#f97316"/>',
+  g_wheat:'<path d="M6 20 18 5" stroke="#ca8a04" stroke-width="2.2"/><ellipse cx="14" cy="7" rx="2.3" ry="3.6" fill="#fde047" transform="rotate(-25 14 7)"/><ellipse cx="11" cy="11" rx="2.3" ry="3.6" fill="#facc15" transform="rotate(-25 11 11)"/>',
+  i_gel:'<path d="M12 4Q8 9 6 13q-3 7 6 7t6-7Q16 9 12 4Z" fill="#4ade80" stroke="#15803d" stroke-width="1.4"/>',
+  i_frost:'<path d="m4 9 4-5h8l4 5-8 12Z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4"/>',
+  i_ring:'<circle cx="12" cy="13" r="6" fill="none" stroke="#f5b942" stroke-width="2.5"/><circle cx="12" cy="6.5" r="2.6" fill="#22c55e"/>',
+  i_crown:'<path d="M3 18 5 7l4.5 5L12 5l2.5 7L19 7l2 11Z" fill="#f5b942" stroke="#92400e" stroke-width="1.4"/>',
+  iron_sword:'<path d="M4 20l4-4 2 2-4 4Z" fill="#785030"/><path d="M8 15 19 4l2-1-1 4-9 10Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.3"/><path d="M5 13l7 7 2-2-7-7Z" fill="#f5b942"/>',
+  frost_blade:'<path d="M4 20l4-4 2 2-4 4Z" fill="#334155"/><path d="M8 15 19 4l2-1-1 4-9 10Z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.3"/><path d="M5 13l7 7 2-2-7-7Z" fill="#e0f2fe"/>',
+  bronze_sword:'<path d="M4 20l4-4 2 2-4 4Z" fill="#5e3e22"/><path d="M8 15 19 4l2-1-1 4-9 10Z" fill="#d97706" stroke="#78350f" stroke-width="1.3"/><path d="M5 13l7 7 2-2-7-7Z" fill="#b45309"/>',
+  bow:'<path d="M5 3Q21 7 18 21" fill="none" stroke="#d97706" stroke-width="2.6"/><path d="M5 3 18 21M5 19 19 5" stroke="#fef3c7" stroke-width="1.4" fill="none"/>',
+  staff:'<path d="M5 21 15 9" stroke="#a16207" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="7" r="4" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.4"/>',
+  armor:'<path d="m5 4 4-2 3 3 3-3 4 2 3 6-4 2v9H6v-9l-4-2Z" fill="#85583a" stroke="#3f2718" stroke-width="1.4"/>',
+  plate:'<path d="m5 4 4-2 3 3 3-3 4 2 3 6-4 2v9H6v-9l-4-2Z" fill="#94a3b8" stroke="#334155" stroke-width="1.4"/>',
+  greaves:'<path d="M6 3h12l2 18h-6l-2-10-2 10H4Z" fill="#78583c" stroke="#362415" stroke-width="1.4"/>',
+  cape:'<path d="M8 2h8l4 19-8-3-8 3Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.4"/>',
+  shield:'<path d="M12 2 20 5.5v6q-1 6-8 10.5Q5 17.5 4 11.5v-6Z" fill="#a16207" stroke="#f5b942" stroke-width="1.5"/>',
+  amulet:'<path d="M7 4q5 4 10 0" fill="none" stroke="#f5b942" stroke-width="2"/><circle cx="12" cy="14" r="5" fill="#d97706" stroke="#78350f" stroke-width="1.4"/>',
+  potion:'<path d="M9 2h6v5l4 8q1.5 6-7 6t-7-6l4-8Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/><path d="M5.5 14h13l.8 3.5q-2.5 3.5-7.3 3.5t-7.3-3.5Z" fill="#ef4444"/>',
+  log:'<path d="m4 9 13-5 4 7-13 6Z" fill="#92400e" stroke="#451a03" stroke-width="1.4"/><ellipse cx="6" cy="13" rx="3" ry="4" fill="#fcd34d" stroke="#78350f" stroke-width="1.3"/>'
+};
+function sp(key,cls=''){return `<svg class="sp ${cls}" viewBox="0 0 24 24" aria-hidden="true">${SPRITES[key]||SPRITES.g_copper}</svg>`}
+
+function npcSvg(id, size=36){
+  const p={
+    farmer:'<rect width="48" height="48" rx="8" fill="#1e3a29"/><rect x="11" y="31" width="26" height="17" rx="5" fill="#2563eb"/><circle cx="24" cy="23" r="9" fill="#e6b88a"/><circle cx="20.5" cy="22.5" r="1.4" fill="#1e1b18"/><circle cx="27.5" cy="22.5" r="1.4" fill="#1e1b18"/><ellipse cx="24" cy="14" rx="17" ry="4" fill="#facc15" stroke="#a16207" stroke-width="1.4"/><path d="M13 14 Q24 4 35 14 Z" fill="#fde047" stroke="#a16207" stroke-width="1.4"/>',
+    diego:'<rect width="48" height="48" rx="8" fill="#1b2a3e"/><rect x="10" y="31" width="28" height="17" rx="5" fill="#0f766e"/><circle cx="24" cy="22" r="9" fill="#d49a6a"/><circle cx="20.5" cy="21" r="1.4" fill="#0f172a"/><circle cx="27.5" cy="21" r="1.4" fill="#0f172a"/><rect x="14" y="12" width="20" height="4.5" rx="2" fill="#f5b942"/>',
+    lyra:'<rect width="48" height="48" rx="8" fill="#132e27"/><path d="M10 48 Q12 28 24 28 Q36 28 38 48 Z" fill="#047857"/><path d="M11 26 Q10 6 24 6 Q38 6 37 26 L33 34 L15 34 Z" fill="#059669"/><circle cx="24" cy="23" r="8.5" fill="#f1c7a0"/><circle cx="21" cy="22.5" r="1.4" fill="#064e3b"/><circle cx="27" cy="22.5" r="1.4" fill="#064e3b"/>'
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${p[id]||p.farmer}</svg>`;
+}
+
+function heroSvg(eq, size=50, variant='sunburn', wpnType='Sword', extendWeapon=false){
+  const skin={sunburn:'#a4593d',mira:'#e4bc92',oak:'#d4a278',other:'#d9a982'}[variant]||'#d9a982';
+  const tunic=variant==='mira'?'#5b21b6':variant==='oak'?'#64748b':variant==='sunburn'?'#2c3a4f':'#3b5978';
+  const sw=eq?.Sword, sh=eq?.Shield, st=eq?.Staff, bw=eq?.Bow;
+  let wpnDraw='';
+  if(wpnType==='Staff'&&st) wpnDraw=`<g transform="translate(48 34) rotate(${extendWeapon?48:14})"><rect x="-1.6" y="-20" width="3.2" height="24" fill="#a16207"/><circle cx="0" cy="-21" r="4" fill="#60a5fa"/></g>`;
+  else if(wpnType==='Bow'&&bw) wpnDraw=`<g transform="translate(47 34)"><path d="M-2 -14 Q10 0 -2 14" fill="none" stroke="#d97706" stroke-width="2.6"/><line x1="-2" y1="-14" x2="-2" y2="14" stroke="#f8fafc" stroke-width="1"/></g>`;
+  else if(sw) wpnDraw=`<g transform="translate(47 33) rotate(${extendWeapon?56:20})"><rect x="-2.2" y="${extendWeapon?-25:-18}" width="4.4" height="${extendWeapon?28:20}" rx="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.3"/><rect x="-5.5" y="0" width="11" height="3" rx="1" fill="#f5b942"/></g>`;
+  const hair=variant==='sunburn'?'<path d="M21 15 Q19 4 32 4 Q45 4 43 15 Q39 11 32 11 Q25 11 21 15 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>':variant==='mira'?'<path d="M21 12 Q32 2 43 12 L46 21 L18 21 Z" fill="#3730a3" stroke="#60a5fa" stroke-width="1.3"/>':'<path d="M21 12 Q32 3 43 12 Z" fill="#166534" stroke="#4ade80" stroke-width="1.3"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 68" aria-hidden="true">
+    <ellipse cx="32" cy="62" rx="16" ry="4.5" fill="#000" opacity=".42"/>
+    <rect x="23" y="44" width="7" height="16" rx="3" fill="#1e293b"/><rect x="34" y="44" width="7" height="16" rx="3" fill="#1e293b"/>
+    <rect x="19" y="25" width="26" height="21" rx="5" fill="${tunic}" stroke="#f5b942" stroke-width="1.5"/>
+    <circle cx="32" cy="16" r="8.8" fill="${skin}" stroke="#4a271a" stroke-width="1.6"/>
+    <circle cx="29" cy="16" r="1.3" fill="#181410"/><circle cx="35" cy="16" r="1.3" fill="#181410"/>
+    ${hair}${wpnDraw}
+    ${sh?'<path d="M12 31 L20 34 V41 Q19 46 12 49 Q5 46 4 41 V34 Z" fill="#b45309" stroke="#f5b942" stroke-width="1.5"/>':''}
+  </svg>`;
+}
+
+function slimeSvg(size=34, hurt=false){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 44" aria-hidden="true">
+    <ellipse cx="24" cy="39" rx="17" ry="4" fill="#000" opacity=".42"/>
+    <path d="M8 36 Q7 12 24 10 Q41 12 40 36 Q32 40 24 40 Q16 40 8 36 Z" fill="${hurt?'#86efac':'#22c55e'}" stroke="#14532d" stroke-width="2"/>
+    <circle cx="19" cy="25" r="2.2" fill="#052e16"/><circle cx="29" cy="25" r="2.2" fill="#052e16"/>
+  </svg>`;
+}
+
+/* ==========================================================================
+   2. 29 RANK CATEGORIES + 4 SKIP-OVER HEADERS = 33 WHEEL SLOTS
+   ========================================================================== */
+const WHEEL_SLOTS=[
+  /* Group 1: CORE (4) */
+  {isHeader:true, group:'CORE', lbl:'CORE'},
+  {id:'overall', group:'CORE', lbl:'Overall', dirLbl:'Overall', ic:'👑', hdr:'CORE · OVERALL ELO', kind:'elo'},
+  {id:'melee',   group:'CORE', lbl:'Melee',   dirLbl:'Melee',   ic:'⚔',  hdr:'CORE · MELEE LV',    kind:'lv', statKey:'Sword'},
+  {id:'magic',   group:'CORE', lbl:'Magic',   dirLbl:'Magic',   ic:'🪄', hdr:'CORE · MAGIC LV',    kind:'lv', statKey:'Staff'},
+  {id:'bow',     group:'CORE', lbl:'Bow',     dirLbl:'Bow',     ic:'🏹', hdr:'CORE · BOW LV',      kind:'lv', statKey:'Bow'},
+
+  /* Group 2: FUN (2) */
+  {isHeader:true, group:'FUN', lbl:'FUN'},
+  {id:'spin',    group:'FUN',  lbl:'Spin $',  dirLbl:'Spin $',  ic:'🎰', hdr:'FUN · DAILY SPIN GOLD', kind:'gold'},
+  {id:'kills',   group:'FUN',  lbl:'Kills',   dirLbl:'Kills',   ic:'💀', hdr:'FUN · MONSTER KILLS',   kind:'kills'},
+
+  /* Group 3: STATS (13 Granular Allocated Stats, Cap 25 First-to-Cap) */
+  {isHeader:true, group:'STATS', lbl:'STATS'},
+  {id:'range',   group:'STATS', lbl:'Range',   dirLbl:'Range',  ic:'↗',  hdr:'STATS · RANGE (CAP 25 ★)',   kind:'cap', cap:25, row:1, statKey:'range'},
+  {id:'power',   group:'STATS', lbl:'Power',   dirLbl:'Power',  ic:'🔥', hdr:'STATS · POWER (CAP 25 ★)',   kind:'cap', cap:25, row:1, statKey:'power'},
+  {id:'speed',   group:'STATS', lbl:'Speed',   dirLbl:'Speed',  ic:'💨', hdr:'STATS · SPEED (CAP 25 ★)',   kind:'cap', cap:25, row:1, statKey:'speed'},
+  {id:'luck',    group:'STATS', lbl:'Luck',    dirLbl:'Luck',   ic:'✦',  hdr:'STATS · LUCK (CAP 25 ★)',    kind:'cap', cap:25, row:1, statKey:'luck'},
+  {id:'special', group:'STATS', lbl:'Special', dirLbl:'Spec',   ic:'✴',  hdr:'STATS · SPECIAL (CAP 25 ★)', kind:'cap', cap:25, row:1, statKey:'special'},
+  {id:'elem',    group:'STATS', lbl:'Elem',    dirLbl:'Elem',   ic:'⚡', hdr:'STATS · ELEM (CAP 25 ★)',    kind:'cap', cap:25, row:1, statKey:'elem'},
+  {id:'hp',      group:'STATS', lbl:'HP',      dirLbl:'HP',     ic:'❤',  hdr:'STATS · HP (CAP 25 ★)',      kind:'cap', cap:25, row:2, statKey:'hp'},
+  {id:'def',     group:'STATS', lbl:'Def',     dirLbl:'Def',    ic:'🛡', hdr:'STATS · DEF (CAP 25 ★)',     kind:'cap', cap:25, row:2, statKey:'def'},
+  {id:'mp',      group:'STATS', lbl:'MP',      dirLbl:'MP',     ic:'💧', hdr:'STATS · MP (CAP 25 ★)',      kind:'cap', cap:25, row:2, statKey:'mp'},
+  {id:'stam',    group:'STATS', lbl:'Stam',    dirLbl:'Stam',   ic:'⚡', hdr:'STATS · STAM (CAP 25 ★)',    kind:'cap', cap:25, row:2, statKey:'stam'},
+  {id:'dodge',   group:'STATS', lbl:'Dodge',   dirLbl:'Dodge',  ic:'↪',  hdr:'STATS · DODGE (CAP 25 ★)',   kind:'cap', cap:25, row:2, statKey:'dodge'},
+  {id:'move',    group:'STATS', lbl:'Move',    dirLbl:'Move',   ic:'🥾', hdr:'STATS · MOVE (CAP 25 ★)',    kind:'cap', cap:25, row:2, statKey:'move'},
+  {id:'resist',  group:'STATS', lbl:'Resist',  dirLbl:'Resist', ic:'🔮', hdr:'STATS · RESIST (CAP 25 ★)',  kind:'cap', cap:25, row:2, statKey:'resist'},
+
+  /* Group 4: SKILLS (10 Life Skills) */
+  {isHeader:true, group:'SKILLS', lbl:'SKILLS'},
+  {id:'mining',  group:'SKILLS', lbl:'Mining',  dirLbl:'Mine',  ic:'⛏',  hdr:'SKILLS · MINING LV',   kind:'life', lifeIdx:0},
+  {id:'wood',    group:'SKILLS', lbl:'Wood',    dirLbl:'Wood',  ic:'🌲', hdr:'SKILLS · WOODCUT LV',  kind:'life', lifeIdx:1},
+  {id:'fishing', group:'SKILLS', lbl:'Fishing', dirLbl:'Fish',  ic:'🐟', hdr:'SKILLS · FISHING LV',  kind:'life', lifeIdx:2},
+  {id:'farming', group:'SKILLS', lbl:'Farming', dirLbl:'Farm',  ic:'🌾', hdr:'SKILLS · FARMING LV',  kind:'life', lifeIdx:3},
+  {id:'cooking', group:'SKILLS', lbl:'Cooking', dirLbl:'Cook',  ic:'🍳', hdr:'SKILLS · COOKING LV',  kind:'life', lifeIdx:4},
+  {id:'smith',   group:'SKILLS', lbl:'Smith',   dirLbl:'Smith', ic:'⚒',  hdr:'SKILLS · SMITHING LV', kind:'life', lifeIdx:5},
+  {id:'craft',   group:'SKILLS', lbl:'Craft',   dirLbl:'Craft', ic:'🧵', hdr:'SKILLS · CRAFTING LV', kind:'life', lifeIdx:6},
+  {id:'gems',    group:'SKILLS', lbl:'Gems',    dirLbl:'Gem',   ic:'💎', hdr:'SKILLS · GEMCRAFT LV', kind:'life', lifeIdx:7},
+  {id:'trap',    group:'SKILLS', lbl:'Trap',    dirLbl:'Trap',  ic:'🪤', hdr:'SKILLS · TRAPPING LV', kind:'life', lifeIdx:8},
+  {id:'alch',    group:'SKILLS', lbl:'Alch',    dirLbl:'Alch',  ic:'⚗',  hdr:'SKILLS · ALCHEMY LV',  kind:'life', lifeIdx:9}
+];
+
+const SELECTABLE_INDICES=WHEEL_SLOTS.map((s,i)=>s.isHeader?-1:i).filter(i=>i>=0);
+const MIN_SEL_IDX=SELECTABLE_INDICES[0];
+const MAX_SEL_IDX=SELECTABLE_INDICES[SELECTABLE_INDICES.length-1];
+
+function nearestSelectableIndex(floatPos, dirBias=0){
+  const r=Math.round(floatPos);
+  if(r>=MIN_SEL_IDX && r<=MAX_SEL_IDX && !WHEEL_SLOTS[r].isHeader) return r;
+  if(dirBias>0){
+    for(let i=Math.max(MIN_SEL_IDX, Math.ceil(floatPos)); i<=MAX_SEL_IDX; i++) if(!WHEEL_SLOTS[i].isHeader) return i;
+  }
+  if(dirBias<0){
+    for(let i=Math.min(MAX_SEL_IDX, Math.floor(floatPos)); i>=MIN_SEL_IDX; i--) if(!WHEEL_SLOTS[i].isHeader) return i;
+  }
+  let best=MIN_SEL_IDX, bestD=Infinity;
+  for(const idx of SELECTABLE_INDICES){
+    const d=Math.abs(idx-floatPos);
+    if(d<bestD){bestD=d;best=idx;}
+  }
+  return best;
+}
+
+function stepSelectableIndex(curSlotIdx, stepDir){
+  const pos=SELECTABLE_INDICES.indexOf(curSlotIdx);
+  if(pos<0) return nearestSelectableIndex(curSlotIdx, stepDir);
+  return SELECTABLE_INDICES[Math.max(0, Math.min(SELECTABLE_INDICES.length-1, pos + stepDir))];
+}
+
+function slotIdxById(id){return WHEEL_SLOTS.findIndex(s=>s.id===id)}
+
+/* 24 Rival Roster + Sunburn = 25 Leaderboard Entries (5 Pages of 5) */
+const RIVAL_ROSTER=[
+  {id:'mira',  name:'Mira',   variant:'mira',  elo:1840, swd:1,  stf:50, bow:1,  spin:14850, kills:2420, atk:218, def:384, life:[18,14,22,19,24,11,14,26,9,24]},
+  {id:'oak',   name:'OakBro', variant:'oak',   elo:1795, swd:46, stf:1,  bow:14, spin:12400, kills:2180, atk:104, def:918, life:[34,28,16,22,16,32,28,19,21,10]},
+  {id:'zeke',  name:'Zeke',   variant:'other', elo:1745, swd:38, stf:22, bow:18, spin:11920, kills:1950, atk:182, def:640, life:[29,24,19,18,20,25,21,17,18,15]},
+  {id:'kael',  name:'Kael',   variant:'other', elo:1710, swd:12, stf:44, bow:8,  spin:10200, kills:1780, atk:196, def:490, life:[22,19,28,15,21,16,18,22,14,19]},
+  {id:'juno',  name:'Juno',   variant:'other', elo:1680, swd:16, stf:10, bow:42, spin:9850,  kills:1610, atk:188, def:520, life:[26,31,24,20,17,22,24,15,20,13]},
+  {id:'vex',   name:'Vex',    variant:'other', elo:1645, swd:40, stf:4,  bow:12, spin:8900,  kills:1460, atk:175, def:610, life:[24,20,15,17,14,21,19,13,16,12]},
+  {id:'bram',  name:'Bram',   variant:'other', elo:1615, swd:35, stf:14, bow:16, spin:8400,  kills:1290, atk:168, def:625, life:[30,18,12,16,13,26,17,14,15,11]},
+  {id:'nova',  name:'Nova',   variant:'other', elo:1590, swd:8,  stf:38, bow:12, spin:7950,  kills:1140, atk:180, def:470, life:[16,15,26,14,19,12,15,20,12,18]},
+  {id:'rex',   name:'Rex',    variant:'other', elo:1565, swd:33, stf:8,  bow:20, spin:7200,  kills:980,  atk:164, def:590, life:[21,25,14,13,15,19,16,12,14,10]},
+  {id:'talia', name:'Talia',  variant:'other', elo:1540, swd:14, stf:18, bow:36, spin:6800,  kills:890,  atk:172, def:510, life:[19,22,29,12,18,14,14,16,13,14]},
+  {id:'finn',  name:'Finn',   variant:'other', elo:1522, swd:29, stf:12, bow:18, spin:6100,  kills:760,  atk:162, def:575, life:[23,17,21,11,12,17,13,11,11,9]},
+  {id:'cora',  name:'Cora',   variant:'other', elo:1508, swd:27, stf:20, bow:14, spin:5400,  kills:610,  atk:158, def:560, life:[17,21,23,11,14,13,12,10,10,8]},
+  {id:'dax',   name:'Dax',    variant:'other', elo:1495, swd:26, stf:6,  bow:24, spin:4850,  kills:490,  atk:156, def:555, life:[15,16,18,10,11,12,11,9,9,7]},
+  {id:'pip',   name:'Pip',    variant:'other', elo:1460, swd:23, stf:10, bow:16, spin:4100,  kills:360,  atk:148, def:540, life:[14,13,17,9,10,10,10,8,8,6]},
+  {id:'orion', name:'Orion',  variant:'other', elo:1430, swd:22, stf:22, bow:10, spin:3650,  kills:320,  atk:145, def:520, life:[13,12,15,9,9,9,9,7,7,6]},
+  {id:'sage',  name:'Sage',   variant:'other', elo:1395, swd:10, stf:26, bow:8,  spin:3200,  kills:285,  atk:142, def:480, life:[11,14,16,8,8,8,8,6,6,5]},
+  {id:'koda',  name:'Koda',   variant:'other', elo:1360, swd:21, stf:4,  bow:19, spin:2850,  kills:240,  atk:136, def:510, life:[10,11,13,7,7,7,7,5,5,5]},
+  {id:'lyra',  name:'Lyra',   variant:'other', elo:1325, swd:8,  stf:12, bow:25, spin:2500,  kills:210,  atk:134, def:470, life:[9,10,14,7,6,6,6,5,5,4]},
+  {id:'milo',  name:'Milo',   variant:'other', elo:1290, swd:19, stf:8,  bow:11, spin:2100,  kills:175,  atk:126, def:460, life:[8,9,11,6,5,5,5,4,4,4]},
+  {id:'wren',  name:'Wren',   variant:'other', elo:1250, swd:17, stf:14, bow:9,  spin:1750,  kills:145,  atk:120, def:440, life:[7,8,10,5,5,5,5,4,4,3]},
+  {id:'ash',   name:'Ash',    variant:'other', elo:1210, swd:15, stf:11, bow:13, spin:1400,  kills:118,  atk:114, def:420, life:[6,7,9,5,4,4,4,3,3,3]},
+  {id:'bryn',  name:'Bryn',   variant:'other', elo:1170, swd:14, stf:9,  bow:10, spin:1100,  kills:92,   atk:108, def:400, life:[5,6,8,4,3,3,3,3,3,2]},
+  {id:'toby',  name:'Toby',   variant:'other', elo:1120, swd:12, stf:6,  bow:8,  spin:850,   kills:64,   atk:98,  def:370, life:[4,5,6,3,2,2,2,2,2,2]},
+  {id:'sprout',name:'Sprout', variant:'other', elo:1060, swd:9,  stf:5,  bow:6,  spin:500,   kills:42,   atk:88,  def:340, life:[3,4,5,2,1,1,1,1,1,1]}
+];
+
+const WORLD_COORDS={sunburn:{x:195,y:316,label:'Sunburn'},farmer:{x:274,y:198,label:'Farmer Bro'},slime:{x:306,y:380,label:'Goo Grotto'}};
+const SLOT_DEFS=[{slot:'Sword',sp:'bronze_sword'},{slot:'Bow',sp:'bow'},{slot:'Staff',sp:'staff'},{slot:'Torso',sp:'armor'},{slot:'Greaves',sp:'greaves'},{slot:'Cape',sp:'cape'},{slot:'Shield',sp:'shield'},{slot:'Amulet',sp:'amulet'},{slot:'Jewel',sp:'i_frost'}];
+const ROW1_STATS=[
+  {key:'range',lbl:'RANGE',name:'Range',ic:'range',cls:'st-range',max:25,desc:'Hit from farther away.'},
+  {key:'power',lbl:'POWER',name:'Power',ic:'power',cls:'st-power',max:25,desc:'Base hit damage & ATK.'},
+  {key:'speed',lbl:'SPEED',name:'Speed',ic:'speed',cls:'st-speed',max:25,desc:'Attack speed & ATK.'},
+  {key:'luck',lbl:'LUCK',name:'Luck',ic:'luck',cls:'st-luck',max:25,desc:'Crit chance & drops.'},
+  {key:'special',lbl:'SPEC',name:'Special',ic:'special',cls:'st-special',max:25,desc:'Special power & haste.'},
+  {key:'elem',lbl:'ELEM',name:'Element',ic:'elem',cls:'st-elem',max:25,desc:'Elemental burst potency.'}
+];
+const ROW2_STATS=[
+  {key:'hp',lbl:'HP',name:'Max HP',ic:'heart',cls:'st-hp',max:25,desc:'Raises max health & DEF.'},
+  {key:'def',lbl:'DEF',name:'Armor DEF',ic:'shield',cls:'st-def',max:25,desc:'Reduces physical dmg.'},
+  {key:'mp',lbl:'MP',name:'Max MP',ic:'drop',cls:'st-mp',max:25,desc:'More mana for specials.'},
+  {key:'stam',lbl:'STAM',name:'Stamina',ic:'bolt',cls:'st-stam',max:25,desc:'Energy for rolls & sprint.'},
+  {key:'dodge',lbl:'DODGE',name:'Dodge',ic:'dodge',cls:'st-dodge',max:25,desc:'Chance to evade hits.'},
+  {key:'move',lbl:'MOVE',name:'Move',ic:'boot',cls:'st-move',max:25,desc:'Strafe faster in combat.'},
+  {key:'resist',lbl:'RES',name:'Resist',ic:'resist',cls:'st-resist',max:25,desc:'Reduces magic damage.'}
+];
+
+/* ==========================================================================
+   3. APPLICATION STATE & 3D DRUM WHEEL PHYSICS STATE
+   ========================================================================== */
+let state={};
+const wheel={pos:1,target:1,vel:0,dragging:false,moved:false,startY:0,lastY:0,lastT:0,rafId:null};
+let toastTimer=null;
+
+function resetState(){
+  state={
+    viewport:'390',
+    skin:'slate',
+    dashOpen:true,
+    activeTab:'Ranks',         // OPENS ON RANKS BY DEFAULT
+    subView:null,              // null | 'Points' | 'Inspect'
+    inspectReturnTab:'Ranks',
+    /* Ranks & Tap-to-Zoom Directory State */
+    rankSlotIdx:1,             // Slot 1 = Overall
+    rankPage:0,
+    ranksZoomed:false,         // false = 3-Column Wheel | true = Tap-to-Zoom Directory
+    ranksAnimIn:false,
+    capDemoOn:false,
+    savedPowerBeforeCap:17,
+    /* Bro / Points / Inspect */
+    centerTab:'info',
+    centerDrill:null,
+    pointsFocus:null,
+    pointsWeapon:'Sword',
+    slimeModal:null,
+    activeWeapon:'Sword',
+    skateOn:false,
+    inspectId:'mira',
+    inspectTab:'info',
+    /* Quests / Codex / More */
+    questTab:'Active',
+    selectedQuestId:'slime_trouble',
+    speechOpen:false,
+    goldRoad:null,
+    codexTab:'Monsters',
+    codexSel:'green_slime',
+    moreView:'grid',
+    musicVol:70,
+    sfxVol:85,
+    /* Sunburn Lv 24 Live Progression */
+    gold:2196,
+    spinBest:4250,
+    kills:382,
+    peakLv:24,
+    flexPts:6,
+    levels:{Sword:24,Staff:1,Bow:1},
+    xp:{Sword:68,Staff:12,Bow:15},
+    wpnStats:{Sword:{range:12,power:17,speed:11,luck:14,special:12,elem:3},Staff:{range:0,power:0,speed:0,luck:0,special:0,elem:0},Bow:{range:0,power:0,speed:0,luck:0,special:0,elem:0}},
+    charStats:{hp:21,def:16,mp:5,stam:2,dodge:14,move:6,resist:5},
+    hp:448,mp:135,en:106,
+    bag:[
+      {id:'iron_sword',name:'Iron Great Sword',sp:'iron_sword',qty:1,slot:'Sword',atk:78,def:0,h:'H2',desc:'Forged iron greatsword.'},
+      {id:'frost_blade',name:'Frost Fang Blade',sp:'frost_blade',qty:1,rarity:'rare',slot:'Sword',atk:88,def:10,h:'H3',desc:'Rare frost blade.'},
+      {id:'oak_shield',name:'Oak Tower Shield',sp:'shield',qty:1,slot:'Shield',atk:0,def:115,h:'H2',desc:'Heavy tower shield.'},
+      {id:'potion',name:'Health Potion',sp:'potion',qty:3,action:'Drink',heal:65,desc:'Restores 65 HP.'},
+      {id:'logs',name:'Pine Logs',sp:'log',qty:8,action:'Campfire',desc:'Light a campfire.'}
+    ],
+    equipped:{
+      Sword:{id:'bronze_sword',name:'Bronze Sword',sp:'bronze_sword',h:'H2',slot:'Sword',atk:68,def:0},
+      Bow:{id:'hunt_bow',name:'Hunting Bow',sp:'bow',h:'H1',slot:'Bow',atk:52,def:0},
+      Staff:{id:'oak_staff',name:'Oak Staff',sp:'staff',h:'H1',slot:'Staff',atk:48,def:8},
+      Torso:{id:'vest',name:'Leather Vest',sp:'armor',h:'H2',slot:'Torso',atk:0,def:52},
+      Greaves:{id:'legs',name:'Leather Legs',sp:'greaves',h:'H1',slot:'Greaves',atk:0,def:36},
+      Cape:{id:'trail_cape',name:'Trail Cape',sp:'cape',h:'H1',slot:'Cape',atk:0,def:18},
+      Shield:{id:'wood_shield',name:'Wood Shield',sp:'shield',h:'H1',slot:'Shield',atk:0,def:42},
+      Amulet:{id:'copper_amulet',name:'Copper Amulet',sp:'amulet',h:'H2',slot:'Amulet',atk:4,def:22},
+      Jewel:{id:'eq_frost',name:'Frost Shard',sp:'i_frost',h:'H2',slot:'Jewel',atk:6,def:14}
+    },
+    life10:[
+      {id:'Mining',short:'Mining',ic:'ore',lv:12,xp:78,reward:true},
+      {id:'Woodcut',short:'Wood',ic:'log',lv:8,xp:45,reward:false},
+      {id:'Fishing',short:'Fish',ic:'fish',lv:6,xp:32,reward:false},
+      {id:'Farming',short:'Farm',ic:'plant',lv:10,xp:82,reward:false},
+      {id:'Cooking',short:'Cook',ic:'food',lv:4,xp:60,reward:false},
+      {id:'Smithing',short:'Smith',ic:'hammer',lv:7,xp:35,reward:false},
+      {id:'Crafting',short:'Craft',ic:'craft',lv:5,xp:52,reward:false},
+      {id:'Gemcraft',short:'Gem',ic:'gem',lv:3,xp:64,reward:false},
+      {id:'Trapping',short:'Trap',ic:'trap',lv:4,xp:40,reward:false},
+      {id:'Alchemy',short:'Alch',ic:'flask',lv:2,xp:24,reward:false}
+    ],
+    quests:[
+      {id:'harvest',cat:'Active',title:'Harvest Delivery',npcId:'farmer',npcName:'Farmer Bro',loc:'Town Square',quote:'"Fresh wheat! Bring it back before the chickens unionize!"',sp:'g_wheat',obj:'Deliver 3 wheat to Farmer Bro',cur:3,max:3,goldTarget:'farmer'},
+      {id:'slime_trouble',cat:'Active',title:'Slime Trouble',npcId:'lyra',npcName:'Ranger Lyra',loc:'Goo Grotto',quote:'"Those slimes chewed through half my fence. Thin ’em out!"',sp:'m_slime',obj:'Defeat Green Slimes in Goo Grotto',cur:6,max:10,goldTarget:'slime'},
+      {id:'daily_spin',cat:'Daily',title:'Free Daily Spin',npcId:'diego',npcName:'Diego',loc:'Town Square',quote:'"Free spin every day! Zero gold entry."',sp:'i_ring',obj:'Claim daily spin at Tavern',cur:1,max:1,goldTarget:'farmer'},
+      {id:'copper_open',cat:'Open',title:'Copper Run',npcId:'diego',npcName:'Diego',loc:'Forge Yard',quote:'"Bring me 5 Copper Ore from the ridge."',sp:'g_copper',obj:'Mine 5 Copper Ore',cur:0,max:5,goldTarget:'slime'},
+      {id:'welcome',cat:'Done',title:'Welcome to BroTown',npcId:'farmer',npcName:'Farmer Bro',loc:'Town Square',quote:'"Glad you made it!"',sp:'bronze_sword',obj:'Equip starter sword',cur:1,max:1,goldTarget:'farmer'}
+    ]
+  };
+  wheel.pos=1;wheel.target=1;wheel.vel=0;
+  $('slimeBackdrop').hidden=true;
+  render();
+}
+
+function showToast(msg){
+  const el=$('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ==========================================================================
+   4. PROGRESSION MATH & DYNAMIC 25-PLAYER LEADERBOARD ENGINE
+   ========================================================================== */
+function sumObj(o){return Object.values(o).reduce((a,b)=>a+b,0)}
+function getPeakWeapon(){return ['Sword','Staff','Bow'].sort((a,b)=>state.levels[b]-state.levels[a])[0]}
+function getWeaponCatchUpPts(w){
+  const peakW=getPeakWeapon();if(w===peakW)return 0;
+  const lv=state.levels[w];if(lv<=1||state.peakLv<=1)return 0;
+  return Math.max(0, Math.floor(sumObj(state.wpnStats[peakW])*((lv-1)/(state.peakLv-1))) - sumObj(state.wpnStats[w]));
+}
+function getSpendableForWeapon(w){return getWeaponCatchUpPts(w)+(state.levels[w]>=state.peakLv?state.flexPts:0)}
+function calcVitals(cs=state.charStats){return {maxHp:112+cs.hp*16,maxMp:95+cs.mp*8,maxEn:94+cs.stam*6}}
+
+function computeMetrics(wpnMap=state.wpnStats,cs=state.charStats,eq=state.equipped,wOv=null){
+  const focusW=wOv||state.activeWeapon||getPeakWeapon(), ws=wpnMap[focusW];
+  const ptsAtk=Math.round(8 + ws.power*2.3 + ws.speed*1.3 + ws.luck*0.8 + ws.special*0.7 + ws.elem*1.1);
+  let gearAtk=(eq[focusW]?.atk||0);
+  Object.entries(eq).forEach(([sl,it])=>{if(it&&!['Sword','Bow','Staff'].includes(sl)&&it.atk)gearAtk+=it.atk});
+  const atk=Math.round(ptsAtk+gearAtk); // 160 initial
+
+  const vit=calcVitals(cs);
+  let gearDef=0;Object.values(eq).forEach(it=>{if(it&&it.def)gearDef+=it.def});
+  const ptsDef=Math.round(vit.maxHp*(0.72+cs.def*0.0085+cs.dodge*0.0055+cs.resist*0.006));
+  const def=Math.round(ptsDef+gearDef); // 612 initial
+
+  const elo=Math.round(atk*4.82 + def*0.855 + (cs.mp*5+cs.stam*5+cs.move*6) + state.peakLv*5 - 3); // 1,482 initial
+  return {atk,def,elo,vit};
+}
+
+function buildLeaderboard(cat){
+  const myM=computeMetrics();
+  const rows=[];
+  const catHash=cat.id.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+
+  RIVAL_ROSTER.forEach((r,idx)=>{
+    let val=0;
+    if(cat.kind==='elo') val=r.elo;
+    else if(cat.kind==='lv') val=cat.statKey==='Sword'?r.swd:cat.statKey==='Staff'?r.stf:r.bow;
+    else if(cat.kind==='gold') val=r.spin;
+    else if(cat.kind==='kills') val=r.kills;
+    else if(cat.kind==='life') val=r.life[cat.lifeIdx]||10;
+    else if(cat.kind==='cap'){
+      const shifted=(idx + (catHash % 5)) % 24;
+      val=shifted<3 ? 25 : Math.max(4, 24 - Math.floor((shifted-3)*0.92));
+    }
+    rows.push({id:r.id, name:r.name, val, isYou:false, capOrder:idx});
+  });
+
+  let myVal=0;
+  if(cat.kind==='elo') myVal=myM.elo;
+  else if(cat.kind==='lv') myVal=state.levels[cat.statKey];
+  else if(cat.kind==='gold') myVal=state.spinBest;
+  else if(cat.kind==='kills') myVal=state.kills;
+  else if(cat.kind==='life') myVal=state.life10[cat.lifeIdx].lv;
+  else if(cat.kind==='cap') myVal=cat.row===1?state.wpnStats.Sword[cat.statKey]:state.charStats[cat.statKey];
+
+  rows.push({id:'sunburn', name:'Sunburn', val:myVal, isYou:true, capOrder:99});
+  rows.sort((a,b)=>(b.val!==a.val)?(b.val-a.val):(a.capOrder-b.capOrder));
+
+  const myIndex=rows.findIndex(r=>r.isYou);
+  return {rows, myIndex, myRank:myIndex+1, myVal, above:myIndex>0?rows[myIndex-1]:null};
+}
+
+function formatRankScore(cat, val, forCard=false){
+  if(cat.kind==='elo') return val.toLocaleString();
+  if(cat.kind==='lv'||cat.kind==='life') return `Lv ${val}`;
+  if(cat.kind==='gold') return `${val.toLocaleString()}g`;
+  if(cat.kind==='kills') return val.toLocaleString();
+  if(cat.kind==='cap'){
+    if(forCard) return val>=cat.cap?`${val} ★`:`${val} / ${cat.cap}`;
+    return val>=cat.cap?`${val}<span class="cap-star">★</span>`:`${val}`;
+  }
+  return String(val);
+}
+
+/* ==========================================================================
+   5. FEATURE SPOTLIGHT — "RANKS" (3-COLUMN DRUM WHEEL <-> TAP-TO-ZOOM DIRECTORY)
+   ========================================================================== */
+function renderRanksTab(){
+  if(WHEEL_SLOTS[state.rankSlotIdx]?.isHeader){
+    state.rankSlotIdx=nearestSelectableIndex(state.rankSlotIdx, 1);
+  }
+  const activeCat=WHEEL_SLOTS[state.rankSlotIdx];
+
+  // VIEW B: TAP-TO-ZOOM DIRECTORY (All 29 Leaderboards Simultaneously, ZERO Scroll!)
+  if(state.ranksZoomed){
+    const coreIds=['overall','melee','magic','bow'];
+    const funIds=['spin','kills'];
+    const statRow1=['range','power','speed'];
+    const statRow2=['luck','special','elem'];
+    const statRow3=['hp','def','mp','stam'];
+    const statRow4=['dodge','move','resist'];
+    const skillIds=['mining','wood','fishing','farming','cooking','smith','craft','gems','trap','alch'];
+
+    const chip=(id, extraCls='')=>{
+      const s=WHEEL_SLOTS.find(x=>x.id===id);
+      const isHere=s.id===activeCat.id;
+      const showStar=(id==='power' && state.wpnStats.Sword.power>=25);
+      return `
+        <button type="button" class="dir-chip ${extraCls} ${isHere?'is-here':''}" onclick="teleportFromDirectory('${id}')" aria-label="${s.lbl}">
+          <span class="dc-ic">${s.ic}</span><span class="dc-lbl" data-audit="dchip">${s.dirLbl}</span>${showStar?'<span class="dc-star">★</span>':''}
+        </button>`;
+    };
+
+    return `
+      <div class="dir-shell" id="dirShell" data-noscroll="1">
+        <div class="dir-bar">
+          <div class="dir-bar-l">
+            <span class="dir-title">ALL RANKS</span>
+            <span class="dir-here trunc">Here: <b>${activeCat.group} › ${activeCat.lbl}</b></span>
+          </div>
+          <button type="button" class="dir-close" onclick="closeZoomDirectory()" aria-label="Close Directory">✕</button>
+        </div>
+
+        <div class="dir-map">
+          <!-- TOP ROW (~26%): CORE (65%) + FUN (35%) -->
+          <div class="dir-top-row">
+            <div class="dir-box">
+              <div class="dir-box-hdr"><span>CORE</span><span>4</span></div>
+              <div class="dir-grid-4">${coreIds.map(id=>chip(id)).join('')}</div>
+            </div>
+            <div class="dir-box">
+              <div class="dir-box-hdr"><span>FUN</span><span>2</span></div>
+              <div class="dir-grid-2">${funIds.map(id=>chip(id)).join('')}</div>
+            </div>
+          </div>
+
+          <!-- BOTTOM ROW (~74%): STATS · 13 (56%) + SKILLS · 10 (44%) -->
+          <div class="dir-bot-row">
+            <div class="dir-box">
+              <div class="dir-box-hdr"><span>STATS · 13</span><span>CAP 25</span></div>
+              <div class="dir-stats-rows">
+                <div class="dir-srow c3">${statRow1.map(id=>chip(id,'warm')).join('')}</div>
+                <div class="dir-srow c3">${statRow2.map(id=>chip(id,'warm')).join('')}</div>
+                <div class="dir-srow c4">${statRow3.map(id=>chip(id,'cool')).join('')}</div>
+                <div class="dir-srow c3">${statRow4.map(id=>chip(id,'cool')).join('')}</div>
+              </div>
+            </div>
+            <div class="dir-box">
+              <div class="dir-box-hdr"><span>SKILLS · 10</span><span>LIFE</span></div>
+              <div class="dir-skills-grid">${skillIds.map(id=>chip(id)).join('')}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // VIEW A: DEFAULT 3-COLUMN CALM RANKS VIEW (28% | 46% | 26%)
+  const lb=buildLeaderboard(activeCat);
+  const totalPages=Math.ceil(lb.rows.length/5);
+  state.rankPage=Math.max(0, Math.min(totalPages-1, state.rankPage));
+  const myPage=Math.floor(lb.myIndex/5);
+  const onMyPage=state.rankPage===myPage;
+  const pageRows=lb.rows.slice(state.rankPage*5, state.rankPage*5+5);
+  const {cueTxt, cueMaxed}=buildYouCue(activeCat, lb);
+  const animCls=state.ranksAnimIn?'anim-in':'';
+  state.ranksAnimIn=false;
+
+  return `
+    <div class="ranks-shell ${animCls}" id="ranksShell">
+      <!-- LEFT COLUMN: 3D BARREL GROUPED DRUM WHEEL + ⊞ ZOOM TRIGGER -->
+      <div class="wheel-col" id="wheelCol" tabindex="0" role="listbox" aria-label="Rank Categories">
+        <button type="button" class="zoom-trigger" id="zoomBtn" onclick="openZoomDirectory()" title="All Leaderboards" aria-label="All Leaderboards">⊞</button>
+        <div class="wheel-crest-slot" id="wheelCrest"></div>
+        <div class="wheel-stage" id="wheelStage">
+          ${WHEEL_SLOTS.map((slot,i)=>slot.isHeader
+            ?`<button type="button" class="wheel-header" data-wh="${i}" title="Tap to open All Leaderboards">${slot.lbl}</button>`
+            :`<button type="button" class="wheel-item ${i===state.rankSlotIdx?'is-active':''}" data-wi="${i}" role="option" aria-selected="${i===state.rankSlotIdx}">
+                <span class="w-ic">${slot.ic}</span><span class="w-lbl">${slot.lbl}</span>
+              </button>`
+          ).join('')}
+        </div>
+        <div class="wheel-fade-top"></div>
+        <div class="wheel-fade-bot"></div>
+      </div>
+
+      <!-- CENTER COLUMN: CALM 5-ROW HIGH SCORES LADDER -->
+      <div class="scores-col">
+        <div class="scores-hdr"><span class="sh-title" id="scoresHdr">${esc(activeCat.hdr)}</span></div>
+        <div class="scores-list" id="scoresList">${renderScoreRowsHtml(activeCat, pageRows, state.rankPage)}</div>
+        <div class="scores-pager">
+          <button type="button" onclick="pageRanks(-1)" ${state.rankPage<=0?'disabled':''} aria-label="Previous page">‹</button>
+          <span id="scoresPageLbl">${state.rankPage+1}/${totalPages}</span>
+          <button type="button" onclick="pageRanks(1)" ${state.rankPage>=totalPages-1?'disabled':''} aria-label="Next page">›</button>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: CALM YOUR RANK CARD -->
+      <button type="button" class="you-col ${onMyPage?'on-my-page':''}" id="youCard" onclick="toggleMyRankPage()" aria-label="Jump to your rank page">
+        <span class="you-lbl">YOUR RANK</span>
+        <span class="you-num ${lb.myRank<=3||cueMaxed?'gold':''}">#${lb.myRank}</span>
+        <span class="you-score">${formatRankScore(activeCat, lb.myVal, true)}</span>
+        <span class="you-cue trunc ${cueMaxed?'maxed':''}">${cueTxt}</span>
+        <span class="you-hint">${onMyPage?'Tap for Top 5':'Tap to Find'}</span>
+      </button>
+    </div>`;
+}
+
+function renderScoreRowsHtml(cat, pageRows, pageIdx){
+  return pageRows.map((r,idx)=>{
+    const rankNum=pageIdx*5+idx+1;
+    const rCls=rankNum===1?'r1':rankNum===2?'r2':rankNum===3?'r3':'';
+    const medal=rankNum<=3?`<span class="medal-dot m${rankNum}"></span>`:'';
+    return `
+      <button type="button" class="score-row ${r.isYou?'is-you':''}" onclick="${r.isYou?'showToast(\'That’s you! Tap Bro to upgrade stats\')':`openInspect('${r.id}','Ranks')`}">
+        <span class="sr-rank ${rCls}">${medal}${rankNum}</span>
+        <span class="sr-name trunc" data-audit="rname">${esc(r.name)}</span>
+        <span class="sr-val">${formatRankScore(cat, r.val, false)}</span>
+      </button>`;
+  }).join('');
+}
+
+function buildYouCue(cat, lb){
+  if(cat.kind==='cap' && lb.myVal>=cat.cap) return {cueTxt:'Maxed ★', cueMaxed:true};
+  if(lb.myRank===1) return {cueTxt:'#1 Leader!', cueMaxed:true};
+  if(lb.above){
+    const diff=Math.max(1, lb.above.val - lb.myVal);
+    if(cat.kind==='gold') return {cueTxt:`+${diff.toLocaleString()}g to #${lb.myRank-1}`, cueMaxed:false};
+    if(cat.kind==='lv'||cat.kind==='life') return {cueTxt:`+${diff} lv to #${lb.myRank-1}`, cueMaxed:false};
+    return {cueTxt:`+${diff} to #${lb.myRank-1}`, cueMaxed:false};
+  }
+  return {cueTxt:'', cueMaxed:false};
+}
+
+function openZoomDirectory(){
+  state.ranksZoomed=true;
+  render();
+}
+function closeZoomDirectory(){
+  state.ranksZoomed=false;
+  state.ranksAnimIn=true;
+  render();
+}
+function teleportFromDirectory(catId){
+  const idx=slotIdxById(catId);
+  if(idx>=0){
+    state.rankSlotIdx=idx;
+    state.rankPage=0;
+    wheel.pos=idx;
+    wheel.target=idx;
+    wheel.vel=0;
+  }
+  state.ranksZoomed=false;
+  state.ranksAnimIn=true;
+  render();
+  const crest=$('wheelCrest');
+  if(crest){crest.classList.remove('snap-pulse');void crest.offsetWidth;crest.classList.add('snap-pulse');}
+}
+
+/* ==========================================================================
+   6. 3D BARREL DRUM WHEEL PHYSICS & SKIP-OVER HEADER ENGINE
+   ========================================================================== */
+function updateRanksRightPanels(pulseCrest=false){
+  if(WHEEL_SLOTS[state.rankSlotIdx]?.isHeader) state.rankSlotIdx=nearestSelectableIndex(state.rankSlotIdx, 1);
+  const cat=WHEEL_SLOTS[state.rankSlotIdx];
+  const lb=buildLeaderboard(cat);
+  const totalPages=Math.ceil(lb.rows.length/5);
+  state.rankPage=0;
+  const myPage=Math.floor(lb.myIndex/5);
+  const onMyPage=state.rankPage===myPage;
+  const {cueTxt, cueMaxed}=buildYouCue(cat, lb);
+
+  const hdr=$('scoresHdr'), list=$('scoresList'), pLbl=$('scoresPageLbl'), you=$('youCard');
+  if(!hdr||!list||!you)return;
+
+  hdr.textContent=cat.hdr;
+  list.innerHTML=renderScoreRowsHtml(cat, lb.rows.slice(0,5), 0);
+  if(pLbl) pLbl.textContent=`1/${totalPages}`;
+  const pBtns=document.querySelectorAll('.scores-pager button');
+  if(pBtns.length===2){pBtns[0].disabled=true;pBtns[1].disabled=totalPages<=1;}
+
+  you.className=`you-col ${onMyPage?'on-my-page':''}`;
+  you.innerHTML=`
+    <span class="you-lbl">YOUR RANK</span>
+    <span class="you-num ${lb.myRank<=3||cueMaxed?'gold':''}">#${lb.myRank}</span>
+    <span class="you-score">${formatRankScore(cat, lb.myVal, true)}</span>
+    <span class="you-cue trunc ${cueMaxed?'maxed':''}">${cueTxt}</span>
+    <span class="you-hint">${onMyPage?'Tap for Top 5':'Tap to Find'}</span>`;
+
+  if(pulseCrest){
+    const crest=$('wheelCrest');
+    if(crest){crest.classList.remove('snap-pulse');void crest.offsetWidth;crest.classList.add('snap-pulse');}
+  }
+  requestAnimationFrame(runLiveAudit);
+}
+
+function layoutDrumWheel(){
+  const col=$('wheelCol'), crest=$('wheelCrest');
+  if(!col)return;
+  const h=col.clientHeight || 196;
+  const crestY=Math.round(h * 0.245);
+  if(crest) crest.style.top=crestY+'px';
+
+  const nodes=col.querySelectorAll('#wheelStage > button');
+  const activeRounded=nearestSelectableIndex(wheel.pos, 0);
+  const sf=h < 175 ? 0.88 : 1.0;
+
+  nodes.forEach((el,i)=>{
+    const d=i - wheel.pos;
+    if(d < -1.85 || d > 6.2){el.style.display='none';return;}
+    el.style.display='flex';
+    const isHdr=WHEEL_SLOTS[i].isHeader;
+    const itemH=isHdr ? 20 : 26;
+
+    const yOff=d>=0
+      ? (d * 27.5 - Math.pow(d, 1.52) * 2.55) * sf
+      : (d * 24.5 + Math.pow(-d, 1.45) * 2.2) * sf;
+    const y=crestY + yOff - itemH/2;
+    const absD=Math.abs(d);
+    const scale=d>=0 ? Math.max(0.42, 1.0 - d*0.125) : Math.max(0.68, 1.0 - absD*0.18);
+    const rotX=d>=0 ? -Math.min(58, d*11.8) : Math.min(44, absD*20);
+    const indentX=d>0 ? Math.min(10, d*1.9) : 0;
+    let opacity=d>=0 ? Math.max(0.14, 1.0 - d*0.215) : Math.max(0.20, 1.0 - absD*0.32);
+    if(isHdr) opacity=Math.min(opacity, absD<1.2 ? 0.78 : opacity*0.88);
+
+    el.style.transform=`translate3d(${indentX.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateX(${rotX.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+    el.style.opacity=opacity.toFixed(3);
+    el.style.zIndex=String(Math.round(25 - absD*3));
+    if(!isHdr){
+      const isAct=(i===activeRounded);
+      el.classList.toggle('is-active', isAct);
+      el.setAttribute('aria-selected', String(isAct));
+    }
+  });
+}
+
+function startWheelLoop(){
+  if(wheel.rafId)return;
+  function tick(){
+    if(!wheel.dragging){
+      if(Math.abs(wheel.vel)>0.005){
+        wheel.pos+=wheel.vel;
+        wheel.vel*=0.87;
+        if(wheel.pos<MIN_SEL_IDX){wheel.pos=MIN_SEL_IDX;wheel.vel=0;}
+        if(wheel.pos>MAX_SEL_IDX){wheel.pos=MAX_SEL_IDX;wheel.vel=0;}
+        wheel.target=nearestSelectableIndex(wheel.pos, Math.sign(wheel.vel));
+      }else{
+        wheel.vel=0;
+        if(WHEEL_SLOTS[wheel.target]?.isHeader) wheel.target=nearestSelectableIndex(wheel.target, 1);
+        const diff=wheel.target - wheel.pos;
+        if(Math.abs(diff)>0.004) wheel.pos+=diff*0.25;
+        else{wheel.pos=wheel.target;layoutDrumWheel();wheel.rafId=null;return;}
+      }
+      const nextSel=nearestSelectableIndex(wheel.pos, Math.sign(wheel.vel));
+      if(nextSel!==state.rankSlotIdx){state.rankSlotIdx=nextSel;updateRanksRightPanels(true);}
+    }
+    layoutDrumWheel();
+    wheel.rafId=requestAnimationFrame(tick);
+  }
+  wheel.rafId=requestAnimationFrame(tick);
+}
+
+function rollWheelToSlot(slotIdx){
+  const safe=nearestSelectableIndex(slotIdx, 0);
+  wheel.vel=0;wheel.target=safe;
+  if(state.rankSlotIdx!==safe){state.rankSlotIdx=safe;updateRanksRightPanels(true);}
+  startWheelLoop();
+}
+
+function bindDrumWheelEvents(){
+  const col=$('wheelCol');if(!col)return;
+  wheel.pos=state.rankSlotIdx;wheel.target=state.rankSlotIdx;
+  layoutDrumWheel();
+
+  col.onpointerdown=e=>{
+    if(e.target.closest?.('.zoom-trigger')) return; // Let ⊞ button handle its own click cleanly
+    wheel.dragging=true;wheel.moved=false;wheel.vel=0;
+    wheel.startY=e.clientY;wheel.lastY=e.clientY;wheel.lastT=performance.now();
+    col.setPointerCapture?.(e.pointerId);
+    startWheelLoop();
+  };
+  col.onpointermove=e=>{
+    if(!wheel.dragging)return;
+    const dy=e.clientY - wheel.lastY;
+    if(Math.abs(e.clientY - wheel.startY)>5) wheel.moved=true;
+    const now=performance.now(), dt=Math.max(8, now - wheel.lastT);
+    const deltaIdx=-dy / 26;
+    wheel.pos=Math.max(MIN_SEL_IDX-0.35, Math.min(MAX_SEL_IDX+0.35, wheel.pos + deltaIdx));
+    wheel.vel=deltaIdx * (16/dt) * 0.62;
+    wheel.lastY=e.clientY;wheel.lastT=now;
+    const liveSel=nearestSelectableIndex(wheel.pos, Math.sign(deltaIdx));
+    if(liveSel!==state.rankSlotIdx){state.rankSlotIdx=liveSel;updateRanksRightPanels(false);}
+    layoutDrumWheel();
+  };
+  const endDrag=e=>{
+    if(!wheel.dragging)return;
+    wheel.dragging=false;
+    if(!wheel.moved){
+      const hdrBtn=e.target.closest?.('.wheel-header');
+      const itemBtn=e.target.closest?.('.wheel-item');
+      if(hdrBtn){
+        // Tapping any group header on the wheel opens the Tap-to-Zoom Directory!
+        openZoomDirectory();
+        return;
+      }else if(itemBtn){
+        const idx=parseInt(itemBtn.dataset.wi,10);
+        if(!isNaN(idx)) rollWheelToSlot(idx);
+      }
+    }else{
+      wheel.target=nearestSelectableIndex(wheel.pos + wheel.vel*3.0, Math.sign(wheel.vel));
+    }
+    startWheelLoop();
+  };
+  col.onpointerup=endDrag;col.onpointercancel=endDrag;
+
+  let accum=0;
+  col.onwheel=e=>{
+    e.preventDefault();accum+=e.deltaY;
+    if(Math.abs(accum)>=24){
+      const dir=accum>0?1:-1;accum=0;
+      rollWheelToSlot(stepSelectableIndex(wheel.target, dir));
+    }
+  };
+  col.onkeydown=e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();rollWheelToSlot(stepSelectableIndex(wheel.target, 1));}
+    else if(e.key==='ArrowUp'){e.preventDefault();rollWheelToSlot(stepSelectableIndex(wheel.target, -1));}
+  };
+}
+
+function pageRanks(dir){
+  const totalPages=Math.ceil((RIVAL_ROSTER.length+1)/5);
+  state.rankPage=Math.max(0, Math.min(totalPages-1, state.rankPage+dir));
+  render();
+}
+function toggleMyRankPage(){
+  const lb=buildLeaderboard(WHEEL_SLOTS[state.rankSlotIdx]);
+  const myPage=Math.floor(lb.myIndex/5);
+  state.rankPage=(state.rankPage===myPage)?0:myPage;
+  render();
+}
+
+/* ==========================================================================
+   7. PRESERVED TABS (BRO, POINTS, QUESTS, CODEX, MORE, PLAYER INSPECT)
+   ========================================================================== */
+function renderBroTab(){
+  const m=computeMetrics();
+  const bagSlots=Array.from({length:9},(_,i)=>state.bag[i]||null);
+  const left=`<div class="col-pane"><div class="col-hdr"><b>Bag</b><span class="xxs accent bold">${state.gold.toLocaleString()}g</span></div><div class="grid-3x3">${bagSlots.map(it=>it?`<button type="button" class="itile ${state.centerDrill?.type==='bag'&&state.centerDrill.id===it.id?'sel':''} ${it.rarity||''}" onclick="state.centerTab='info';state.centerDrill={type:'bag',id:'${it.id}'};render()">${sp(it.sp)}${it.qty>1?`<span class="qty">${it.qty}</span>`:''}</button>`:`<div class="itile empty"></div>`).join('')}</div></div>`;
+  const right=`<div class="col-pane"><div class="col-hdr"><b>Equipped</b><span class="xxs muted">9</span></div><div class="grid-3x3">${SLOT_DEFS.map(sd=>state.equipped[sd.slot]?`<button type="button" class="itile ${state.centerDrill?.type==='gear'&&state.centerDrill.slot===sd.slot?'sel':''}" onclick="state.centerTab='info';state.centerDrill={type:'gear',slot:'${sd.slot}'};render()">${sp(state.equipped[sd.slot].sp)}${state.equipped[sd.slot].h?`<span class="htag">${state.equipped[sd.slot].h}</span>`:''}</button>`:`<div class="itile empty">${sp(sd.sp,'sm')}</div>`).join('')}</div></div>`;
+  const roof=`<div class="folder-tabs cols-2"><button type="button" class="folder-tab ${state.centerTab==='info'?'active':''}" onclick="state.centerTab='info';state.centerDrill=null;render()">${ic('shield','xs')}<span>Info</span></button><button type="button" class="folder-tab ${state.centerTab==='skills'?'active':''}" onclick="state.centerTab='skills';state.centerDrill=null;render()">${ic('pick','xs')}<span>Skills</span></button></div>`;
+
+  let body='';
+  if(state.centerTab==='skills'){
+    body=`<div class="skills-10-grid">${state.life10.map((sk,idx)=>`<button type="button" class="sk-cell" onclick="claimSkill(${idx})">${sk.reward?'<span class="sk-rdot"></span>':''}<span class="row" style="gap:2px">${ic(sk.ic,'xs')}<span class="xxs trunc">${sk.short}</span></span><b class="xxs">${sk.lv}</b><span class="sk-xp"><i style="width:${sk.xp}%"></i></span></button>`).join('')}</div>`;
+  }else if(state.centerDrill?.type==='bag'){
+    const it=state.bag.find(x=>x.id===state.centerDrill.id);
+    if(it&&it.slot){
+      const cur=state.equipped[it.slot], dAtk=(it.atk||0)-(cur?.atk||0), dDef=(it.def||0)-(cur?.def||0);
+      body=`<div class="sub-hdr"><span class="src-badge bag">In Bag</span><button type="button" class="x-close" onclick="state.centerDrill=null;render()">✕</button></div><b class="xs trunc">${esc(it.name)}</b><div class="d-row"><span>ATK</span><b class="${dAtk>=0?'good':'bad'}">${dAtk>=0?'+':''}${dAtk}</b></div><div class="d-row"><span>DEF</span><b class="${dDef>=0?'good':'bad'}">${dDef>=0?'+':''}${dDef}</b></div><button type="button" class="primary" style="min-height:24px" onclick="equipBagItem('${it.id}')">Equip</button>`;
+    }else if(it){
+      body=`<div class="sub-hdr"><span class="src-badge bag">In Bag</span><button type="button" class="x-close" onclick="state.centerDrill=null;render()">✕</button></div><b class="xs trunc">${esc(it.name)}</b><span class="xxs muted">${esc(it.desc)}</span><button type="button" class="primary" style="min-height:24px" onclick="useBagItem('${it.id}')">${it.action||'Use'}</button>`;
+    }
+  }else if(state.centerDrill?.type==='gear'){
+    const eq=state.equipped[state.centerDrill.slot];
+    if(eq){
+      body=`<div class="sub-hdr"><span class="src-badge eq">Equipped</span><button type="button" class="x-close" onclick="state.centerDrill=null;render()">✕</button></div><b class="xs trunc">${esc(eq.name)}</b>${eq.atk?`<div class="d-row"><span>ATK</span><b class="atk-c">+${eq.atk}</b></div>`:''}${eq.def?`<div class="d-row"><span>DEF</span><b class="def-c">+${eq.def}</b></div>`:''}<button type="button" class="quiet" style="min-height:24px" onclick="unequipGear('${state.centerDrill.slot}')">Unequip</button>`;
+    }
+  }else{
+    body=`
+      <div class="elo-bar"><span class="xxs muted">ELO</span><span class="accent">${m.elo.toLocaleString()}</span></div>
+      <div class="lever-row">
+        <button type="button" class="lever-btn atk-tab" onclick="openPoints('atk')"><span class="atk-c">ATK</span><b class="atk-c">${m.atk}</b>${state.flexPts?'<span class="pdot"></span>':''}</button>
+        <button type="button" class="lever-btn def-tab" onclick="openPoints('def')"><span class="def-c">DEF</span><b class="def-c">${m.def}</b>${state.flexPts?'<span class="pdot"></span>':''}</button>
+      </div>
+      <div class="hero-stage">${heroSvg(state.equipped, state.viewport==='360'?44:52, 'sunburn', state.activeWeapon)}</div>
+      <div class="c3-row">${[['Sword','Swd','sword'],['Staff','Stf','staff'],['Bow','Bow','bow']].map(([id,sh,i])=>`<button type="button" class="c3-chip" onclick="openPoints('atk','${id}')"><span class="row" style="gap:2px">${ic(i,'xs')}<span class="xxs bold">${sh} ${state.levels[id]}</span></span><span class="c3-xp"><i style="width:${state.xp[id]}%"></i></span></button>`).join('')}</div>`;
+  }
+  return `<div class="bro-wrap"><div class="three-col">${left}<div class="col-pane center">${roof}<div class="center-body">${body}</div></div>${right}</div></div>`;
+}
+
+function claimSkill(idx){
+  const sk=state.life10[idx];
+  if(sk.reward){sk.reward=false;state.gold+=150;render();showToast(`Claimed ${sk.id} Guild Reward · +150g!`);}
+  else showToast(`${sk.id} Lv ${sk.lv} (${sk.xp}% XP)`);
+}
+function equipBagItem(id){
+  const it=state.bag.find(x=>x.id===id);if(!it||!it.slot)return;
+  const prev=state.equipped[it.slot];state.equipped[it.slot]={...it,qty:1};
+  state.bag=state.bag.filter(x=>x.id!==id);if(prev)state.bag.unshift({...prev,qty:1});
+  state.centerDrill={type:'gear',slot:it.slot};render();showToast(`Equipped ${it.name}`);
+}
+function unequipGear(slot){
+  const eq=state.equipped[slot];if(!eq)return;
+  state.bag.unshift({...eq,qty:1});state.equipped[slot]=null;
+  state.centerDrill={type:'bag',id:eq.id};render();showToast(`Unequipped ${eq.name}`);
+}
+function useBagItem(id){
+  const it=state.bag.find(x=>x.id===id);if(!it||it.qty<1)return;
+  if(it.heal){it.qty--;state.hp=Math.min(calcVitals().maxHp,state.hp+it.heal);if(it.qty<=0){state.bag=state.bag.filter(x=>x.id!==id);state.centerDrill=null;}render();showToast(`Used ${it.name} (+${it.heal} HP)`);}
+  else showToast(`Lit campfire with ${it.name}!`);
+}
+
+function renderPointsView(){
+  const w=state.pointsWeapon, ws=state.wpnStats[w], cs=state.charStats;
+  return `<div class="pts-wrap"><div class="pts-rows">
+    <div class="pts-band ${state.pointsFocus==='atk'?'hi-atk':''}">
+      <div class="wpn-stack">${[['Sword','sword'],['Staff','staff'],['Bow','bow']].map(([id,i])=>`<button type="button" class="wpn-sel ${w===id?'active':''}" onclick="state.pointsWeapon='${id}';render()">${ic(i,'xs')}<span>${getSpendableForWeapon(id)}</span></button>`).join('')}</div>
+      <div class="cards-6">${ROW1_STATS.map(s=>`<button type="button" class="p-card ${s.cls}" onclick="openSlimeModal(1,'${s.key}')"><span class="pc-lbl">${s.lbl}</span>${ic(s.ic,'sm')}<span class="pc-num">${ws[s.key]}</span></button>`).join('')}</div>
+    </div>
+    <div class="pts-band ${state.pointsFocus==='def'?'hi-def':''}">
+      <div class="char-pool">${ic('body','sm')}<b class="xs accent">${state.flexPts}</b></div>
+      <div class="cards-7">${ROW2_STATS.map(s=>`<button type="button" class="p-card ${s.cls}" onclick="openSlimeModal(2,'${s.key}')"><span class="pc-lbl">${s.lbl}</span>${ic(s.ic,'sm')}<span class="pc-num">${cs[s.key]}</span></button>`).join('')}</div>
+    </div>
+  </div></div>`;
+}
+
+function openSlimeModal(row,key){
+  state.slimeModal={row,key};
+  const isR1=row===1, meta=(isR1?ROW1_STATS:ROW2_STATS).find(x=>x.key===key), w=state.pointsWeapon;
+  const cur=isR1?state.wpnStats[w][key]:state.charStats[key], avail=isR1?getSpendableForWeapon(w):state.flexPts;
+  $('slimeBackdrop').innerHTML=`
+    <div class="slime-card">
+      <div class="row spread"><b class="sm accent">${meta.name} (${cur}/${meta.max})</b><button type="button" class="quiet" style="min-height:24px" onclick="$('slimeBackdrop').hidden=true">✕</button></div>
+      <div class="xs muted">${meta.desc}</div>
+      <div class="sm-stage">
+        <div class="sm-pane top"><span class="sm-badge">NOW</span>${heroSvg(state.equipped,46,'sunburn',w,false)}${slimeSvg(32,false)}</div>
+        <div class="sm-pane bot"><span class="sm-badge plus">+1 PREVIEW</span>${heroSvg(state.equipped,46,'sunburn',w,true)}${slimeSvg(32,true)}</div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary grow" onclick="spendPt()" ${avail<=0||cur>=meta.max?'disabled':''}>Spend Point (${avail} left)</button>
+        <button type="button" class="quiet" onclick="$('slimeBackdrop').hidden=true">Got it</button>
+      </div>
+    </div>`;
+  $('slimeBackdrop').hidden=false;
+}
+function spendPt(){
+  const {row,key}=state.slimeModal, w=state.pointsWeapon;
+  const prevV=calcVitals();
+  if(row===1){const cu=getWeaponCatchUpPts(w);state.wpnStats[w][key]=Math.min(25,state.wpnStats[w][key]+1);if(cu<=0&&state.flexPts>0)state.flexPts--;}
+  else if(state.flexPts>0){state.charStats[key]=Math.min(25,state.charStats[key]+1);state.flexPts--;}
+  const nextV=calcVitals();
+  state.hp+=Math.max(0,nextV.maxHp-prevV.maxHp);state.mp+=Math.max(0,nextV.maxMp-prevV.maxMp);state.en+=Math.max(0,nextV.maxEn-prevV.maxEn);
+  render();openSlimeModal(row,key);
+}
+
+function renderInspectView(){
+  const op=RIVAL_ROSTER.find(r=>r.id===state.inspectId)||RIVAL_ROSTER[0];
+  const topW=op.stf>=op.swd&&op.stf>=op.bow?'Staff':op.bow>=op.swd?'Bow':'Sword';
+  const eq={Sword:{sp:'iron_sword',h:'H3'},Bow:{sp:'bow',h:'H2'},Staff:{sp:'staff',h:'H4'},Torso:{sp:'plate',h:'H3'},Greaves:{sp:'greaves',h:'H2'},Cape:{sp:'cape',h:'H2'},Shield:{sp:'shield',h:'H3'},Amulet:{sp:'amulet',h:'H2'},Jewel:{sp:'i_frost',h:'H3'}};
+  const left=`<div class="col-pane"><div class="insp-lvl-3"><div class="insp-lrow"><span>Swd</span><b>${op.swd}</b></div><div class="insp-lrow"><span>Stf</span><b>${op.stf}</b></div><div class="insp-lrow"><span>Bow</span><b>${op.bow}</b></div></div><div class="social-2x2"><button type="button" class="primary" onclick="showToast('Trade sent to ${op.name}')">Trade</button><button type="button" class="quiet" onclick="showToast('Party sent to ${op.name}')">Party</button><button type="button" class="warn-btn" onclick="showToast('Duel sent to ${op.name}')">Duel</button><button type="button" class="quiet" onclick="showToast('Whispering ${op.name}')">Chat</button></div><div class="insp-back-foot"><button type="button" class="quiet" onclick="closeInspect()">‹ ${state.inspectReturnTab}</button></div></div>`;
+  const roof=`<div class="folder-tabs cols-2"><button type="button" class="folder-tab ${state.inspectTab==='info'?'active':''}" onclick="state.inspectTab='info';render()">Info</button><button type="button" class="folder-tab ${state.inspectTab==='skills'?'active':''}" onclick="state.inspectTab='skills';render()">Skills</button></div>`;
+  const body=state.inspectTab==='skills'
+    ?`<div class="skills-10-grid">${['Mining','Wood','Fish','Farm','Cook','Smith','Craft','Gem','Trap','Alch'].map((nm,i)=>`<div class="sk-cell"><span class="xxs">${nm}</span><b class="xxs">${op.life[i]}</b><span class="sk-xp"><i style="width:65%"></i></span></div>`).join('')}</div>`
+    :`<div class="row spread"><b class="xs">${op.name}</b><span class="xxs accent">Lv ${Math.max(op.swd,op.stf,op.bow)}</span></div><div class="elo-bar"><span class="xxs muted">ELO</span><span class="accent">${op.elo.toLocaleString()}</span></div><div class="lever-row"><div class="lever-btn atk-tab"><span class="atk-c">ATK</span><b class="atk-c">${op.atk}</b></div><div class="lever-btn def-tab"><span class="def-c">DEF</span><b class="def-c">${op.def}</b></div></div><div class="hero-stage">${heroSvg(eq,44,op.variant,topW)}</div>`;
+  const right=`<div class="col-pane"><div class="col-hdr"><b>Equipped</b></div><div class="grid-3x3">${SLOT_DEFS.map(sd=>`<button type="button" class="itile" onclick="showToast('${op.name}’s ${sd.slot} (${eq[sd.slot].h})')">${sp(eq[sd.slot].sp)}<span class="htag">${eq[sd.slot].h}</span></button>`).join('')}</div></div>`;
+  return `<div class="bro-wrap"><div class="three-col">${left}<div class="col-pane center">${roof}<div class="center-body">${body}</div></div>${right}</div></div>`;
+}
+
+function renderQuestsTab(){
+  const tabs=`<div class="folder-tabs cols-4">${['Active','Daily','Open','Done'].map(t=>`<button type="button" class="folder-tab ${state.questTab===t?'active':''}" onclick="state.questTab='${t}';state.speechOpen=false;render()">${t}</button>`).join('')}</div>`;
+  const list=state.quests.filter(q=>q.cat===state.questTab);
+  const sel=list.find(q=>q.id===state.selectedQuestId)||list[0]||null;
+  const rail=`<div class="icon-rail">${list.map(q=>`<button type="button" class="rail-tile ${sel?.id===q.id?'active':''} ${q.cur>=q.max?'ready-tile':''}" onclick="state.selectedQuestId='${q.id}';state.speechOpen=false;render()">${sp(q.sp)}<span class="r-badge ${q.cur>=q.max?'ready':''}">${q.cur>=q.max?'✓':q.cur+'/'+q.max}</span></button>`).join('')}</div>`;
+  const card=sel?`<div class="quest-card">${state.speechOpen?`<div class="speech-pop"><span><b class="accent">${sel.npcName}:</b> ${sel.quote}</span><button type="button" onclick="state.speechOpen=false;render()" style="border:0;background:transparent;min-height:18px;padding:0">✕</button></div>`:''}<div class="q-hdr"><button type="button" class="npc-thumb ${sel.cur>=sel.max?'ready-glow':''}" onclick="state.speechOpen=!state.speechOpen;render()">${npcSvg(sel.npcId,38)}</button><div class="grow stack" style="gap:1px"><b class="sm trunc">${sel.title}</b><span class="xxs muted">${sel.npcName} · ${sel.loc}</span></div></div><div class="stack" style="gap:2px"><div class="row spread xxs"><span>${sel.obj}</span><b>${sel.cur}/${sel.max}</b></div><div class="q-prog-track ${sel.cur>=sel.max?'ready':''}"><i style="width:${Math.round(sel.cur/sel.max*100)}%"></i></div></div><div class="q-foot"><button type="button" class="gold-btn" onclick="activateGoldRoad('${sel.goldTarget}','${sel.title}')">${ic('map','xs')}Gold Road</button><button type="button" class="quiet" onclick="state.activeTab='Codex';render()">${ic('book','xs')}Codex</button></div></div>`:`<div class="quest-card" style="justify-content:center;align-items:center"><span class="xs muted">No ${state.questTab} quests</span></div>`;
+  return `${tabs}<div class="split-2p">${rail}${card}</div>`;
+}
+
+function renderCodexTab(){
+  const tabs=`<div class="folder-tabs cols-4">${['Monsters','NPCs','Gather','Items'].map(t=>`<button type="button" class="folder-tab ${state.codexTab===t?'active':''}" onclick="state.codexTab='${t}';render()">${t}</button>`).join('')}</div>`;
+  const data={
+    Monsters:[
+      {id:'green_slime',n:'Green Slime',sub:'Lv 4 · Goo Grotto',sp:'m_slime',drops:[['Slime Gel','100%','common','i_gel'],['Frost Shard','4%','rare','i_frost'],['Goo Ring','12%','uncommon','i_ring'],['Bronze Coin','80%','common','i_gel']]},
+      {id:'goo_king',n:'Goo King',sub:'Lv 18 · Boss',sp:'m_king',drops:[['Crown of Goo','6%','legend','i_crown'],['Frost Shard','22%','rare','i_frost'],['Goo Ring','45%','uncommon','i_ring'],['Iron Sword','14%','uncommon','iron_sword']]}
+    ],
+    NPCs:[
+      {id:'farmer',n:'Farmer Bro',sub:'Quest Giver · Town Square',npc:'farmer',drops:[['Harvest Delivery','Active','uncommon','g_wheat'],['Slime Trouble','6/10','rare','m_slime']]},
+      {id:'diego',n:'Diego',sub:'Banker · Vault Hall',npc:'diego',drops:[['Town Vault','60 Slots','rare','i_crown'],['Copper Run','Open','uncommon','g_copper']]}
+    ],
+    Gather:[{id:'copper',n:'Copper Vein',sub:'Mining Lv 1 · Mine Edge',sp:'g_copper',drops:[['Copper Ore','100%','common','g_copper'],['Frost Shard','3%','rare','i_frost']]}],
+    Items:[{id:'frost',n:'Frost Shard',sub:'Rare Gem · +8 ATK',sp:'i_frost',drops:[['Green Slime','4%','common','m_slime'],['Goo King','22%','legend','m_king']]}]
+  }[state.codexTab];
+  const sel=data.find(x=>x.id===state.codexSel)||data[0];state.codexSel=sel.id;
+  const padded=Array.from({length:6},(_,i)=>data[i]||null);
+  const left=`<div class="codex-left"><div class="cx-grid-2x3">${padded.map(x=>x?`<button type="button" class="cx-tile ${sel.id===x.id?'active':''}" onclick="state.codexSel='${x.id}';render()">${x.npc?npcSvg(x.npc,28):sp(x.sp)}</button>`:`<div class="cx-tile empty"></div>`).join('')}</div><div class="cx-pager"><button disabled>‹</button><span>1/1</span><button disabled>›</button></div></div>`;
+  const right=`<div class="quest-card"><div class="row spread"><div class="row">${sel.npc?npcSvg(sel.npc,28):sp(sel.sp)}<div><b class="sm">${sel.n}</b><div class="xxs muted">${sel.sub}</div></div></div><button type="button" class="gold-btn" style="min-height:22px;font-size:9px" onclick="activateGoldRoad('slime','${sel.n}')">Map</button></div><div class="loot-2x2">${sel.drops.map(([nm,pct,rar,s])=>`<button type="button" class="loot-chip r-${rar}" onclick="showToast('${nm} · ${pct}')"><span class="row" style="gap:3px">${sp(s,'xs')}<span class="xxs trunc">${nm}</span></span><span class="lc-pct">${pct}</span></button>`).join('')}</div></div>`;
+  return `${tabs}<div class="split-2p">${left}${right}</div>`;
+}
+
+function renderMoreTab(){
+  if(state.moreView==='settings'){
+    return `<div class="settings-pane">
+      <div class="row spread"><b class="xs accent">SETTINGS</b><button type="button" class="quiet" style="min-height:22px;font-size:9.5px" onclick="state.moreView='grid';render()">‹ Back</button></div>
+      <div class="d-row"><span>Music Volume</span><input class="vol-range" type="range" min="0" max="100" value="${state.musicVol}" oninput="state.musicVol=+this.value"></div>
+      <div class="d-row"><span>SFX Volume</span><input class="vol-range" type="range" min="0" max="100" value="${state.sfxVol}" oninput="state.sfxVol=+this.value"></div>
+      <div class="d-row" style="border-color:#7f1d1d;background:var(--bad-bg)"><span>Account Session</span><button type="button" class="warn-btn" style="min-height:24px" onclick="showToast('Logged out safely (demo)')">Log Out</button></div>
+    </div>`;
+  }
+  return `<div class="more-grid">
+    <button type="button" class="more-btn" onclick="showToast('Town Bank: 60 Vault Slots')">${ic('bank')}<span>Bank</span></button>
+    <button type="button" class="more-btn" onclick="showToast('Player Trade: Tap a nearby player')">${ic('trade')}<span>Trade</span></button>
+    <button type="button" class="more-btn" onclick="activateGoldRoad('farmer','BroTown Square')">${ic('map')}<span>World Map</span></button>
+    <button type="button" class="more-btn" onclick="state.moreView='settings';render()">${ic('gear')}<span>Settings</span></button>
+  </div>`;
+}
+
+/* ==========================================================================
+   8. MAIN RENDER LOOP & LIVE DOM AUDIT PILL
+   ========================================================================== */
+function render(){
+  try{
+    const game=$('game');
+    game.setAttribute('data-skin', state.skin);
+    game.classList.toggle('compact-360', state.viewport==='360');
+    game.classList.toggle('dash-open', state.dashOpen);
+
+    const vit=calcVitals();
+    $('hudPortrait').innerHTML=`${heroSvg(state.equipped,32,'sunburn',state.activeWeapon)}<span class="hud-lvl">${state.peakLv}</span>`;
+    $('hudVitals').innerHTML=`
+      <div class="hud-pname">Sunburn</div>
+      <div class="vbar hp"><span class="vlbl">HP</span><div class="track"><i style="width:${Math.round(state.hp/vit.maxHp*100)}%"></i></div><span class="vnum">${state.hp}/${vit.maxHp}</span></div>
+      <div class="vbar mp"><span class="vlbl">MP</span><div class="track"><i style="width:${Math.round(state.mp/vit.maxMp*100)}%"></i></div><span class="vnum">${state.mp}/${vit.maxMp}</span></div>
+      <div class="vbar en"><span class="vlbl">EN</span><div class="track"><i style="width:${Math.round(state.en/vit.maxEn*100)}%"></i></div><span class="vnum">${state.en}/${vit.maxEn}</span></div>`;
+
+    const sq=state.quests.find(q=>q.id==='slime_trouble');
+    const qPill=$('hudQuestPill');
+    if(sq){
+      const rdy=sq.cur>=sq.max;
+      qPill.classList.toggle('ready',rdy);
+      qPill.innerHTML=`<span>★</span><span class="trunc">${sq.title}</span><span>${sq.cur}/${sq.max}${rdy?' ✓':''}</span>`;
+    }
+    $('hudGold').innerHTML=`${ic('coin','xs')} ${state.gold.toLocaleString()}g`;
+
+    $('entFarmer').innerHTML=`${npcSvg('farmer',18)}<span>Farmer Bro</span>`;
+    $('entMira').innerHTML=`${heroSvg({Staff:{sp:'staff'}},18,'mira','Staff')}<span>Mira · Lv 24</span>`;
+    $('entOak').innerHTML=`${heroSvg({Sword:{sp:'iron_sword'},Shield:{sp:'shield'}},18,'oak','Sword')}<span>OakBro · Lv 24</span>`;
+    $('entSlime').innerHTML=`${slimeSvg(32,false)}<span class="s-lbl">Green Slime</span>`;
+
+    // World Gold Road + Minimap
+    const gr=state.goldRoad, layer=$('goldRoadLayer'), banner=$('grBanner');
+    let mmLine='';
+    if(gr&&WORLD_COORDS[gr.targetKey]){
+      const s=WORLD_COORDS.sunburn, t=WORLD_COORDS[gr.targetKey];
+      const d=`M ${s.x} ${s.y} Q ${(s.x+t.x)/2} ${(s.y+t.y)/2-22} ${t.x} ${t.y}`;
+      layer.innerHTML=`<path d="${d}" class="gold-road-glow"/><path d="${d}" class="gold-road-path"/><circle cx="${t.x}" cy="${t.y}" r="10" fill="none" stroke="#f5b942" stroke-width="2.5"/>`;
+      $('grText').textContent=`Gold Road → ${gr.label}`;banner.hidden=false;
+      const tx=Math.round(t.x/390*80), ty=Math.round(t.y/540*40);
+      mmLine=`<line x1="40" y1="22" x2="${tx}" y2="${ty}" stroke="#f5b942" stroke-width="2" stroke-dasharray="3 2"/><circle cx="${tx}" cy="${ty}" r="3" fill="#f5b942"/>`;
+    }else{layer.innerHTML='';banner.hidden=true;}
+    $('minimapArt').innerHTML=`<svg width="80" height="40" viewBox="0 0 80 40"><rect width="80" height="40" fill="#4f6d40"/><path d="M14 0 Q18 20 14 40" fill="none" stroke="#38bdf8" stroke-width="8" opacity=".7"/><path d="M16 20 H80 M40 4 V40" stroke="#b59d6e" stroke-width="5.5"/>${mmLine}<circle cx="40" cy="20" r="2.8" fill="#fff" stroke="#0f1623" stroke-width="1.2"/></svg>`;
+
+    // Controls
+    $('wpnSwap').innerHTML=['Sword','Bow','Staff'].map(w=>`<button type="button" class="${state.activeWeapon===w?'active':''}" onclick="state.activeWeapon='${w}';render()">${ic(w.toLowerCase(),'xs')}</button>`).join('');
+    const pot=state.bag.find(x=>x.id==='potion'), qQty=pot?pot.qty:0;
+    $('ctrlRight').innerHTML=`
+      <button type="button" class="skate ${state.skateOn?'on':''}" onclick="state.skateOn=!state.skateOn;render();showToast(state.skateOn?'Skateboard ON':'Skateboard stowed')">${ic('skate','sm')}</button>
+      <button type="button" onclick="showToast('Jump!')">${ic('jump','sm')}</button>
+      <button type="button" class="heal" onclick="useQuickEat()" ${qQty<1?'disabled':''}>${sp('potion','sm')}<span class="qcnt">${qQty}</span></button>
+      <button type="button" class="atk" onclick="attackSlime()">${ic(state.activeWeapon.toLowerCase())}</button>`;
+
+    // Dashboard Header
+    if(state.subView==='Points'){
+      const pm=computeMetrics(state.wpnStats,state.charStats,state.equipped,state.pointsWeapon);
+      $('dashNavHost').innerHTML=`<div class="sub-nav"><button type="button" class="quiet back-btn" onclick="state.subView=null;render()">‹ Bro</button><span class="sub-title"><span class="atk-c">ATK ${pm.atk}</span> · <span class="def-c">DEF ${pm.def}</span></span><span class="flex-pill">${state.flexPts} flex</span></div>`;
+    }else if(state.subView==='Inspect'){
+      const op=RIVAL_ROSTER.find(r=>r.id===state.inspectId)||RIVAL_ROSTER[0];
+      $('dashNavHost').innerHTML=`<div class="sub-nav"><button type="button" class="quiet back-btn" onclick="closeInspect()">‹ ${state.inspectReturnTab}</button><span class="sub-title">Inspect · ${op.name}</span><button type="button" class="quiet back-btn" onclick="state.dashOpen=false;render()">✕</button></div>`;
+    }else{
+      const navs=[['Close','CLOSE','close'],['Bro','Bro','body'],['Quests','Quests','scroll'],['Ranks','Ranks','trophy'],['Codex','Codex','book'],['More','More','more']];
+      $('dashNavHost').innerHTML=`<nav class="dash-nav">${navs.map(([id,lbl,i])=>`<button type="button" class="${state.activeTab===id?'active':''}" onclick="tapNav('${id}')">${ic(i,'xs')}<span>${lbl}</span></button>`).join('')}</nav>`;
+    }
+
+    // Dashboard Content
+    if(state.dashOpen){
+      $('dashBody').innerHTML=state.subView==='Points'?renderPointsView():state.subView==='Inspect'?renderInspectView():(
+        state.activeTab==='Ranks'?renderRanksTab():
+        state.activeTab==='Bro'?renderBroTab():
+        state.activeTab==='Quests'?renderQuestsTab():
+        state.activeTab==='Codex'?renderCodexTab():
+        renderMoreTab()
+      );
+      if(!state.subView && state.activeTab==='Ranks' && !state.ranksZoomed) bindDrumWheelEvents();
+    }
+
+    // Sync Lab Dials
+    $('vp390').classList.toggle('on',state.viewport==='390');
+    $('vp360').classList.toggle('on',state.viewport==='360');
+    $('skSlate').classList.toggle('on',state.skin==='slate');
+    $('skWood').classList.toggle('on',state.skin==='wood');
+    $('skPixel').classList.toggle('on',state.skin==='pixel');
+    $('simCap').classList.toggle('on',state.capDemoOn);
+    $('simCap').textContent=state.capDemoOn?'Cap Demo: ON (25 ★)':'Cap Demo: Power 25 ★';
+
+    requestAnimationFrame(runLiveAudit);
+  }catch(err){
+    console.error('BroTown v9.8 render error:', err);
+  }
+}
+
+function runLiveAudit(){
+  const g=$('game'), d=$('dashboard'), pill=$('auditPill');
+  if(!g||!pill)return;
+  const gH=Math.max(1,g.getBoundingClientRect().height);
+  const dH=state.dashOpen?d.getBoundingClientRect().height:0;
+  const pct=state.dashOpen?Math.round((dH/gH)*1000)/10:0;
+
+  let scrollPx=0, clips=0;
+  if(state.dashOpen){
+    const db=$('dashBody');
+    if(db && db.scrollHeight > db.clientHeight + 2) scrollPx=Math.round(db.scrollHeight - db.clientHeight);
+    d.querySelectorAll('[data-noscroll="1"]').forEach(el=>{
+      if(el.scrollHeight > el.clientHeight + 2) scrollPx=Math.max(scrollPx, Math.round(el.scrollHeight - el.clientHeight));
+    });
+    d.querySelectorAll('[data-audit]').forEach(el=>{
+      if(el.offsetParent!==null && el.scrollWidth > el.clientWidth + 2) clips++;
+    });
+  }
+  const warn=scrollPx>0 || clips>0;
+  pill.classList.toggle('warn', warn);
+  $('auditText').textContent=`${warn?'Warn':'Pass'} · ${pct}% · ${scrollPx} Scroll · ${clips} Clip`;
+}
+
+/* ==========================================================================
+   9. INTERACTION HANDLERS & LAB BINDINGS
+   ========================================================================== */
+function tapNav(id){if(id==='Close'){state.dashOpen=false;render();return;}state.activeTab=id;state.subView=null;state.dashOpen=true;if(id==='More')state.moreView='grid';render();}
+function reopenDash(){state.dashOpen=true;render();}
+function openPoints(focus,wOpt=null){state.pointsFocus=focus;state.pointsWeapon=wOpt||state.activeWeapon;state.subView='Points';state.dashOpen=true;render();}
+function openInspect(id, fromTab='Ranks'){state.inspectId=id;state.inspectTab='info';state.inspectReturnTab=fromTab;state.subView='Inspect';state.dashOpen=true;render();}
+function closeInspect(){state.subView=null;state.activeTab=state.inspectReturnTab||'Ranks';render();}
+function activateGoldRoad(targetKey,label){state.goldRoad={targetKey,label};render();showToast(`Gold Road → ${label}`);}
+function clearGoldRoad(){state.goldRoad=null;render();}
+function useQuickEat(){const p=state.bag.find(x=>x.id==='potion');if(!p||p.qty<1)return;p.qty--;state.hp=Math.min(calcVitals().maxHp,state.hp+65);render();showToast('Quick-Eat: +65 HP');}
+
+function attackSlime(){
+  const btn=$('entSlime'), dmg=38+Math.floor(Math.random()*9);
+  btn.classList.remove('slime-hit');void btn.offsetWidth;btn.classList.add('slime-hit');
+  const pop=document.createElement('div');pop.className='dmg-pop';pop.textContent=`-${dmg}`;
+  pop.style.left=(btn.offsetLeft+btn.offsetWidth/2)+'px';pop.style.top=(btn.offsetTop-4)+'px';
+  $('scene').appendChild(pop);setTimeout(()=>pop.remove(),700);
+  state.kills++;
+  const sq=state.quests.find(q=>q.id==='slime_trouble');
+  if(sq&&sq.cur<sq.max)sq.cur++;
+  render();
+}
+
+$('btnDials').onclick=()=>{
+  const d=$('labDrawer'), open=d.hidden;d.hidden=!open;
+  $('btnDials').classList.toggle('open',open);$('btnDials').setAttribute('aria-expanded',String(open));
+  $('btnDials').textContent=open?'Dials ▴':'Dials ▾';
+};
+$('vp390').onclick=()=>{state.viewport='390';render()};
+$('vp360').onclick=()=>{state.viewport='360';render()};
+$('skSlate').onclick=()=>{state.skin='slate';render()};
+$('skWood').onclick=()=>{state.skin='wood';render()};
+$('skPixel').onclick=()=>{state.skin='pixel';render()};
+$('qZoom').onclick=()=>{
+  state.activeTab='Ranks';state.subView=null;state.dashOpen=true;
+  if(state.ranksZoomed) closeZoomDirectory(); else openZoomDirectory();
+};
+$('simCap').onclick=()=>{
+  state.capDemoOn=!state.capDemoOn;
+  const pIdx=slotIdxById('power');
+  if(state.capDemoOn){
+    state.savedPowerBeforeCap=state.wpnStats.Sword.power;
+    state.wpnStats.Sword.power=25;
+    state.activeTab='Ranks';state.subView=null;state.dashOpen=true;
+    state.rankSlotIdx=pIdx;wheel.pos=pIdx;wheel.target=pIdx;state.rankPage=0;
+    showToast('Power capped 25 ★ — ranked #4 (First-to-Cap order!)');
+  }else{
+    state.wpnStats.Sword.power=state.savedPowerBeforeCap;
+    showToast('Power restored to 17/25');
+  }
+  render();
+};
+$('simPeak').onclick=()=>{state.peakLv++;state.levels.Sword=state.peakLv;state.flexPts+=6;render();showToast(`Peak Lv ${state.peakLv}! +6 Flex Pts`);};
+$('simBow').onclick=()=>{state.levels.Bow=Math.min(state.peakLv,state.levels.Bow+1);render();showToast(`Bow Lv ${state.levels.Bow} Catch-up!`);};
+$('qMira').onclick=()=>openInspect('mira',state.activeTab);
+$('qReset').onclick=()=>{resetState();showToast('Prototype reset')};
+
+$('hudPortrait').onclick=()=>{state.activeTab='Bro';state.subView=null;state.dashOpen=true;render()};
+$('hudQuestPill').onclick=()=>{state.activeTab='Quests';state.subView=null;state.dashOpen=true;render()};
+$('hudMap').onclick=()=>{if(state.goldRoad)clearGoldRoad();else activateGoldRoad('slime','Goo Grotto');};
+$('entFarmer').onclick=()=>{state.activeTab='Quests';state.subView=null;state.selectedQuestId='harvest';state.dashOpen=true;render()};
+$('entMira').onclick=()=>openInspect('mira',state.activeTab);
+$('entOak').onclick=()=>openInspect('oak',state.activeTab);
+$('entSlime').onclick=attackSlime;
+$('slimeBackdrop').onclick=e=>{if(e.target===$('slimeBackdrop'))$('slimeBackdrop').hidden=true};
+
+window.addEventListener('resize',()=>{if(state.activeTab==='Ranks'&&!state.subView&&!state.ranksZoomed)layoutDrumWheel();requestAnimationFrame(runLiveAudit);});
+resetState();
+</script>
+</body>
+</html>

@@ -757,6 +757,29 @@ Screens: hud-frame
 
 Sources: src/game/topBar.js, src/ui/hud/HudFrame.jsx, src/ui/hud/NoTopBar.jsx, src/ui/hud/devDoor.js, src/ui/hud/hudArt.css, src/data/hudFrameArt.js, tools/art/cut-hudframe.mjs, src/game/ownPlate.js, src/rendering/ownPlateFx.js, src/ui/mobile/ZoneHeader.jsx, src/ui/mobile/dash/MorePanel.jsx, src/ui/mobile/dash/AccountPanel.jsx, src/styles/game.css, tools/guards/hud-frame.test.mjs, tools/qa/mp/mp-hudframe.mjs
 
+## Ranks as the owner's wireframe v9.8: the drum, five rows, YOUR RANK (v2.3.6940, card OG part 20)
+Screens: og-ranks-drum, og-ranks-dir
+
+**What it is for:** the high scores at a glance, in the owner's own layout. The owner, about 01:15 UTC 2026-12-02, with the wireframe `docs/design/owner-2026-12-02-ranks/WIREFRAME-v9.8.html`: *"Build high score mockup like this"*.
+
+**Decisions, and why** (dash/RanksDrum.jsx; the rules src/game/ranksDrum.js; the words src/data/say/ranksDrum.js):
+- **Two views in the one tab, nothing scrolling upright.** A: three columns 28 | 46 | 26 (the wireframe's). B: the directory over them, a 180 ms zoom (none where the phone asks for less motion).
+- **The drum** is a CSS 3D barrel (no canvas): a drag writes the barrel's turn straight to its element, never to React state, and settles on the nearest board (never a group head); a tap on a board picks it, a tap on a head opens the directory, a mouse's wheel steps one board. The ring holds about nineteen items and the list has thirty-two, so an item past the barrel's edge is hidden (two would share the crest). The drag's box says `touch-action: none` on purpose: the page must not pan under it.
+- **The groups are the wireframe's, the boards the game's.** CORE: Overall (ELO), Melee, Magic, Bow, and Level (the game's, not drawn). FUN: Spin $ (the daily spin's biggest wins), Kills, and the game's Coin flip, Biggest fish and AP. STATS: only the stats the worker ranks (Damage, the wireframe's Power, warm; HP, Def, MP, Stam, Dodge, Move, Resist, cool); Range, Speed, Luck, Special and Elem have no board and are left out, never faked; no "cap 25 ★" (the game's points have no cap of 25). SKILLS: the ten the game has, Enchanting in the wireframe's Alch's place.
+- **Five rows a page over the fifty the page already fetches** (ten pages, not the drawing's five): YOUR RANK can find you down to #50. A page with fewer than five shows dashed spare slots, so the rows never change height.
+- **The rows are text only**, as drawn: the faces would take the five rows' room.
+- **YOUR RANK** is your place among those rows (ranksPage.js youRow); off them it says "Not ranked on this board" rather than guess. The cue is said only on whole numbers ("+12 to #6", "+3 lv to #6", "+120g to #6", "#1 Leader!"); a rating past 9,999 shown as "12.3k" or a fish's kilos gets none.
+- **A row's tap** opens that player's sheet (CharacterPage.jsx, from the row only) inside the tab, "‹ Ranks" back to the same board and page; your own row says "That's you! Tap Bro to upgrade stats".
+- **Biggest fish** keeps its kinds: a tap on its head line shows the next fish.
+- **Sideways** the band is short: the tab keeps its least height and scrolls inside, as the Codex does there. A computer plays the upright band.
+- Nothing is asked of the worker that today's page did not ask (the same `/api/leaderboard/top`, spin, flip and fish asks).
+
+**Still open (the owner's call):** the stats the game does not rank; a cap for the stat boards; the spin's biggest LOSSES (today's page has them, the drum shows the wins); faces on the rows.
+
+**Please don't suggest:** a board the game does not keep, drawn with made-up numbers.
+
+Sources: src/ui/mobile/dash/RanksDrum.jsx, src/game/ranksDrum.js, src/data/say/ranksDrum.js, src/ui/mobile/dash/LeaderboardPanel.jsx, src/ui/mobile/dash/RankStandings.jsx, tools/guards/ranks-drum.test.mjs, tools/qa/mp/mp-ranksdrum.mjs
+
 ## Quests as the owner's wireframe: four folder tabs, the rail, one card (v2.3.6937, card OG part 17)
 Screens: og-quest-cards
 
