@@ -46,7 +46,8 @@
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { paletteOn, makePaletteSource, isPaletteSource } from './paletteTex.js';
 import { whenPaletteDecided } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do */
-import { sw } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
+import { sw } from '../game/switches.js';
+import { litShapeUrl, noteShape } from './litShape.js';   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
 
 /* the farm's ground and its palette twin (the address the game asks for ->
    the file read as numbers) */
@@ -132,14 +133,14 @@ function restIdle() {
   if (_idle) clearTimeout(_idle);
   _idle = setTimeout(() => { _idle = 0; if (!_wait.size) stop(); }, IDLE_MS);
 }
-function readPng8(file) {
+function readPng8(file, shape) {
   const w = worker();
   if (!w) return Promise.resolve(null);
   if (_idle) { clearTimeout(_idle); _idle = 0; }
   const id = ++_seq;
   return new Promise((resolve) => {
     _wait.set(id, resolve);
-    try { w.postMessage({ id, png: file }); } catch (e) { _wait.delete(id); resolve(null); }
+    try { w.postMessage({ id, png: file, shape: shape || null }); } catch (e) { _wait.delete(id); resolve(null); }
   });
 }
 
@@ -187,12 +188,13 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file) : null;
+    const m = want ? await readPng8(want.file, want.kind === 'ground' ? null : litShapeUrl(want.file)) : null;
     const src = m && m.ok ? makePaletteSource({
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
-      label: String(url), autoGarbageCollect: true,
+      label: String(url), autoGarbageCollect: true, shapeRows: m.shapeRows || 0,
     }) : null;
+    if (src) noteShape(want.kind, m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
     if (!src) {
       /* not a palette PNG, did not read, or no atlas row: the picture, as before */
       stats.asPictures++;

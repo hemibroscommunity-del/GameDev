@@ -520,6 +520,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?layerpush` | page | switch | v2.3.3449 | 2026-10-18 | present | chip |  | no | Every layer's uniforms are pushed as Pixi does, to compare. |
 | `?legslook` | page | switch | v2.3.4450 | 2026-11-10 | =0, off, false | chip | `lookpalette` | no | Legs under greaves are baked the old way. |
 | `?lightfx` | page | switch | v2.3.2710 | 2026-09-23 (v2.3.2711) | =1, =0, on or off | chip |  | no | Turns the light effects on or off. |
+| `?lit` | page | switch | v2.3.6960 | 2026-12-02 | =0 or =1 | chip |  | no | The world's things drawn flat, as before lit 2D: no shape fetched, the flat programs (=0); or lit even on a software renderer (=1). |
 | `?lookinline` | page | lever | v2.3.3752 |  | present or =1 | none |  | no | QA: looks are baked on the page, inline (the QA box's software chip). |
 | `?lootbeam` | page | switch | v2.3.3805 | 2026-10-29 | =0 | logic |  | no | No beam over a loot pile. |
 | `?lootpop` | page | switch | v2.3.4124 | 2026-11-03 | =0 | logic |  | no | Loot falls the v2.3.2771 way, no hop and bounce. |

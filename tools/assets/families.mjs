@@ -373,6 +373,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/world/repack-objects.mjs', sources: 'public/world/objects/* and the Object Studio\'s download', draw: 'wheel', loader: 'src/rendering/wheelObjects.js', bundle: 'a row a page', px: 'art law' }),
   fam('world-objects-data', 'data', ['public/world/objects/*-*.json', 'public/world/objects/manifest.json'],
     { tool: 'tools/world/repack-objects.mjs', draw: 'data', loader: 'src/rendering/wheelObjects.js', note: 'each page\'s frames, and which object is on which page' }),
+  fam('world-shapes', 'made', 'public/world/shapes/*.png',   /* v2.3.6960 (card LIT): each picture's height, for lit 2D */
+    { tool: 'tools/art/shape-bake.mjs', sources: 'public/world/objects/*.png, public/sprites/trees/wood-*.png, public/sprites/ore/ore-*.png', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'laid under its picture\'s own rows (litLayout.js)', px: 'a quarter of its picture each way', note: 'grey palette PNGs: a colour\'s number is a height; none fetched with ?lit=0' }),
   fam('world-interiors', 'supplied', 'public/world/interiors/*.webp',
     { draw: 'dom', loader: 'src/ui/panels/buildings/BuildingRoom.jsx', px: 'picture 1152x768', note: 'tools/ui/make-room-pictures.py from the owner\'s ChatGPT pictures, not kept' }),
   fam('world-dungeons', 'made', 'public/world/dungeons/*.png',

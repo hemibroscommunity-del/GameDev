@@ -47,7 +47,8 @@ import { ZONES } from '@/data/zones.js';
 import { GROUND_GRID, GROUND_COLORS } from '@/data/groundColors.js';   /* v2.3.2825: the ground's own colour, baked */
 import { deathCrumble } from './deathCrumble.js';
 import { frameBounds } from './gearSheets.js';   /* v2.3.2870: a cropped monster's whole-cell box */
-import { jumpActive } from '@/game/jump.js';     /* v2.3.3017: no steps in the air, a puff where you land */
+import { jumpActive } from '@/game/jump.js';
+import { setLitFrame, litOn } from './litShape.js';   /* v2.3.6960: the hour and the lamps, for lit 2D (card LIT) */     /* v2.3.3017: no steps in the air, a puff where you land */
 
 const rgbHex = (r, g, b) => ((Math.max(0, Math.min(255, Math.round(r * 255))) << 16)
   | (Math.max(0, Math.min(255, Math.round(g * 255))) << 8)
@@ -387,6 +388,7 @@ export class WorldFx {
     const ov = this._overlay;
     const { cx, cy, viewW, viewH } = cam;
 
+    this._litLamps = null;   /* v2.3.6960: filled by the light map, at night */
     const plainDay = L.mul[0] > 0.985 && L.mul[1] > 0.985 && L.mul[2] > 0.985 && L.lamp < 0.01;
     if (!sky || plainDay || !this.lightLayer) {
       ov.visible = false;
@@ -403,6 +405,15 @@ export class WorldFx {
       ov.visible = true;
     } else {
       this._renderLightMap(S, cam, now, L);
+    }
+
+    /* ═══ v2.3.6960 (card LIT): THE LIGHT ON THE WORLD'S THINGS ═══
+       The sun's weight fades as the lamps come up (the clouds' own day
+       weight, without the calm); the moon's is the lamps' weight; the lamps
+       are the ones the light map just placed (none by day).  Uniforms only. */
+    if (litOn()) {
+      const sunK = sky ? Math.max(0, 1 - L.lamp * 1.6) * Math.min(1, (L.mul[0] + L.mul[1] + L.mul[2]) / 3 / 0.9) : 1;
+      setLitFrame(sunK, sky ? L.lamp : 0, cam.cssW || viewW, cam.cssH || viewH, this._litLamps);
     }
 
     /* cloud shadows: sky zones, by day, sliding with the wind */
@@ -485,6 +496,17 @@ export class WorldFx {
       const m = this._motes[i];
       if (m.visible && m._firefly) list.push({ x: m.x, y: m.y, r: 36, c: 0xd8ff8a, a: m.alpha * 0.9 });
     }
+    /* v2.3.6960 (card LIT): the lanterns (you first, then the nearest others)
+       as the lit program's lamps, in CSS px from the screen's top left */
+    const cssK = (cam.cssW || viewW) / Math.max(1, viewW);
+    const litLamps = [];
+    if (litOn()) {
+      for (let i = 0; i < list.length && litLamps.length < 2; i++) {
+        const l = list[i];
+        if (l.r < 100) continue;   /* a firefly lights nothing's shape */
+        litLamps.push({ x: (l.x - cx) * cssK, y: (l.y - cy) * cssK, r: l.r * 1.4 * cssK, a: l.a * L.lamp, d: i });
+      }
+    }
     /* world-space lights (lanterns, fireflies) into light-map space */
     const lights = [];
     const lampK = 0.35 + 0.65 * L.lamp;
@@ -516,6 +538,8 @@ export class WorldFx {
           : pl.k === 'lamp' ? 0.95 + 0.05 * Math.sin(now / 400 + j) : 1;
         lights.push({ tex: 'glow', x: (b.x + u * b.width) * gk, y: (b.y + pl.v * b.height) * gk, w: r * 2, h: r * 2,
           c: PROP_LIGHT_TINT[pl.k] || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
+        /* v2.3.6960: a flame or a lamp lights the shapes round it too */
+        if (pl.k !== 'window' && litOn()) litLamps.push({ x: b.x + u * b.width, y: b.y + pl.v * b.height, r: pl.r * b.height * 1.5, a: 0.9 * fl * L.lamp, d: 2 });
         /* ...and a small halo AT the flame or the lamp glass, drawn above the
            night (the `glows` layer), so the source itself shines rather than
            merely being lit.  Windows light the room behind them, not the air,
@@ -527,6 +551,13 @@ export class WorldFx {
       }
     }
     this._drawHalos(halos);
+    /* v2.3.6960: your lantern first, then the lamps nearest the middle of
+       the screen (litShape.js takes LIT.LAMPS of them) */
+    if (litLamps.length) {
+      const mx = (cam.cssW || viewW) / 2, my = (cam.cssH || viewH) / 2;
+      litLamps.sort((p, q) => (p.d === 0 ? -1 : q.d === 0 ? 1 : Math.hypot(p.x - mx, p.y - my) - Math.hypot(q.x - mx, q.y - my)));
+      this._litLamps = litLamps;
+    }
     for (let i = 0; i < bodies.length; i++) {
       /* v2.3.2870: frameBounds, not getBounds -- a cropped monster frame is
          bounded by its art, and the glow was sized to the whole cell */
