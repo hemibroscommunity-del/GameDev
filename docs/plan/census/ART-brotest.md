@@ -9,6 +9,8 @@ The owner, about 21:10 UTC 2026-12-02, after judging part 2's proof page: *"Defi
 3. **Choose picture** (one slot a style): cut out with the studios' own key (`process.js keyOut`), the whole picture scaled to 256 x 256 (a picture that is not square: its middle square, said on the page). Kept in the browser only (IndexedDB `bt-bro-test`, the file as chosen), judged again after a reload, a Remove button.
 4. **The verdict**, at once, with pictures, today's beside the remake. The same checks run first on today's bro as the control: it must pass, or the page says the checks are wrong.
 
+**Memory:** the remake is judged at today's size (the 256 frame, held at half size as today), which costs no more than today's bro; the page says so (step 3, and the passing verdict). Only a sharper, bigger bro would cost more (the orchestrator's answer to the owner at 21:19).
+
 ## The checks and their bars
 
 | | What | Bar | Why |

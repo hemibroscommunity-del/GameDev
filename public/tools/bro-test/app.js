@@ -417,7 +417,7 @@ function verdictLine(res, fit) {
   const v = el('div', 'verdict ' + (res.pass ? 'ok' : 'bad'));
   if (res.pass) {
     v.textContent = 'This remake would work.';
-    const s = el('small', null, `Head within ${res.a.headMax} px, feet within ${res.a.feetMax} px, ${pct(res.a.outline.share)} of the outline in place; skin ${pct(res.b.dice[1])}, trousers ${pct(res.b.dice[2])}, boots ${pct(res.b.dice[3])} recolour the same; the head pieces sit within ${Math.max(Math.abs(res.c.cDx), Math.abs(res.c.cDy))} px.`);
+    const s = el('small', null, `Head within ${res.a.headMax} px, feet within ${res.a.feetMax} px, ${pct(res.a.outline.share)} of the outline in place; skin ${pct(res.b.dice[1])}, trousers ${pct(res.b.dice[2])}, boots ${pct(res.b.dice[3])} recolour the same; the head pieces sit within ${Math.max(Math.abs(res.c.cDx), Math.abs(res.c.cDy))} px. At today's size, so no extra memory.`);
     v.append(s);
   } else {
     v.textContent = 'It would not, because:';
