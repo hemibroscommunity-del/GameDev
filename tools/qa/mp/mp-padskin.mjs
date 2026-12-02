@@ -615,7 +615,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
        strip the owner's gold one, the controller otherwise as without it.
        PAD_ONLY=gold: this alone. ── */
     for (const [label, viewport] of (process.env.PAD_ONLY && process.env.PAD_ONLY !== 'gold' ? [] : [['upright', { width: 390, height: 844 }]])) {
-      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&padgold=1' });
+      const P = await H.newPlayer(browser, { name: 'Padgold', wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'wheelwhole&padgold=1&padart=0' });   /* v2.3.6941: the gold is the steel set's; `padart=0` it */
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ' gold: ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);
@@ -623,11 +623,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(1500);
       const GD = await P.page.evaluate(() => {
         const e = document.querySelector('.bt-pad[data-pad="attack"]');
-        return { shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
+        const sh = document.querySelector('[data-padhousing="shell"]');
+        return { steel: !!sh && /\/ui\/pad\/housing\.png/.test(getComputedStyle(sh).borderImageSource), shell: !!document.querySelector('[data-padhousing]'), acc: e ? (e.style.getPropertyValue('--pad-acc') || '').trim().toUpperCase() : null,
           strip: window.__btBlockBars ? window.__btBlockBars() : null };
       });
-      rec.ok(`9. ${label}: &padgold=1 gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,
-        GD.shell && GD.acc === '#FFB347' && !!GD.strip && /\/blocks-stam\.webp\b/.test(GD.strip.stamina), GD);
+      rec.ok(`9. ${label}: &padgold=1 (with &padart=0, v2.3.6941: the steel set ${GD.steel}) gives the gold back: the controller drawn (${GD.shell}), Attack's accent ${GD.acc}, the energy strip ${GD.strip && GD.strip.stamina.replace(/^.*\//, '')}`,
+        GD.shell && GD.steel && GD.acc === '#FFB347' && !!GD.strip && /\/blocks-stam\.webp\b/.test(GD.strip.stamina), GD);
       await P.ctx.close().catch(() => {});
     }
   } finally {

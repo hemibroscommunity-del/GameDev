@@ -98,7 +98,7 @@ check('1d. controlSkin hands the steel gradients to the page (RING_GRADIENTS)',
   /btSkinSteel: PAD_STEEL_RING\.ring,/.test(skin) && /btSkinSteelPress: PAD_STEEL_RING\.press,/.test(skin));
 check('1e. Skin writes data-metal; tierMetal asks padMetal with the switch',
   /'data-metal': props\.metal \|\| undefined,/.test(skin)
-  && /export function tierMetal\(inTier\) \{ return padMetal\(!!inTier, sw\('padgold'\)\) \|\| undefined; \}/.test(skin));
+  && /export function tierMetal\(inTier\) \{[\s\S]{0,600}?return padMetal\(!!inTier, sw\('padgold'\)\) \|\| undefined;\s*\}/.test(skin));   /* v2.3.6941: the owner's art first (padArtOn), then the steel's rule */
 check('1f. AbilityButtons (Whirlwind, Shield Bash) asks tierMetal for a button in the tier',
   /metal: tierMetal\(anchor\.face > 0\),/.test(abil));
 const steelRing = ruleOf('.bt-skin[data-metal="steel"][data-state="normal"] .bt-skin-ringc,.bt-skin[data-metal="steel"][data-state="ready"] .bt-skin-ringc,.bt-skin[data-metal="steel"][data-state="on"] .bt-skin-ringc');
