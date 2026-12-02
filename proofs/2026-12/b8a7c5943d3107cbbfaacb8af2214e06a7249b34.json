@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b8a7c5943d3107cbbfaacb8af2214e06a7249b34",
+  "tree": "808b67930731d7b8460eef18925eacf8131fed07",
+  "committedAt": "2026-12-02T02:19:36-08:00",
+  "subject": "Merge pull request #2492 from hemibroscommunity-del/claude/frm-mask",
+  "files": 9842,
+  "bytes": 1144107266,
+  "listingSha256": "c8f28143b56be88497cd9c8c0f426dc937dbcbfe64ba645bedbab478cbdf72b8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
