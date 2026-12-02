@@ -128,6 +128,7 @@ const FORMS = {
   'firelegless': '0',
   'firelit': '0',
   'firelog': '0',
+  'fishcard': '0',
   'fishgrip': '1',
   'fishgriptrousers': '1',
   'fishspot': '0',

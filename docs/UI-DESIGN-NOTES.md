@@ -567,6 +567,20 @@ Screens: quest-ready-card
 - **The flash:** while the card shows, the Quests button blinks a gold ring (opacity only: no filter, no movement, so a tap on it is never thrown off); sideways with the dashboard folded, where the Quests button is put away, the chip that opens the dashboard blinks instead. When the card goes the button keeps its dot, as before. Under reduced motion the ring is there and still.
 - **No words to change for a computer:** nothing on the card says "tap".
 - `?questdone=0`: the floaters alone, as before.
+## A fish caught: its weight on the card (v2.3.6958, card OG part 37)
+Screens: fish-card
+
+**What it is for:** telling you what each fish weighs as you catch it, long enough to read. The owner, 2026-12-02: *"Also thinking the size / weight of the fish you catch is announced upon catching in a little pop up message above character. Good idea? Pop up messages have been pretty hit and miss because messages tend to flash and fade so it's hard to read"*; agreed: every catch shows its weight in the quest card's form, big only for a personal best of that fish.
+
+- **The weight is the server's** (server/src/fishlog.js `_fishWeighAtCatch`): rolled once at the catch, in the species' range, and never again. The bag's Inspect on a fish caught so says "Each Minnow is weighed as you catch it. Your best: 0.18 kg."; a fish caught before this still weighs at Inspect.
+- **The card is the quest card's** (ui/panels/FishCatchPop.jsx; the rules game/fishCard.js; the box, rise and fade game.css `.bt-qdone`), so the two cards you read are one kind of thing. It sits just OVER THE BRO'S HEAD (the owner's "above character"), placed from where he stands on the screen at the catch (he stands still to fish; the first phone run's fixed place drew it right over him). Sideways the HUD leaves no room over his head, so it sits just under his feet, over the water he fishes in. While a quest card shows too, it goes under his feet.
+- **An ordinary catch** is ONE short line, "Minnow · 0.12 kg", for **4 s** (the old floater words lasted about 1.5 s), long enough to read between casts.
+- **A personal best** of that fish (the first of a kind always is) is the big card for **8 s**, the quest card's: "NEW PERSONAL BEST", "Minnow · 0.18 kg", "Your heaviest Minnow yet!", with the collect chime.
+- **An albino or a large fish** says so in the name ("Albino Trout · 0.65 kg", "LARGE Pike · 41.2 kg"): the floating words of v2.3.4036 fold into the card, with their chime.
+- **One card at a time, never stacked:** a new catch replaces the card showing; an ordinary catch never cuts a best's card short (it stays its 8 s). A tap on it puts it away; it takes no touch outside itself.
+- **No words to change for a computer:** nothing on the card says "tap".
+- `?fishcard=0`: only an albino's or a large one's floating words, as before. A worker without `caps.fishcatchweigh` (or with `fishcatchweigh: false`) sends no weight, and the page does the same.
+
 ## The minimap and the world map
 Screens: world-map, world-map-pin
 

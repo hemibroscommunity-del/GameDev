@@ -111,6 +111,9 @@ export function fishWeighWords(p) {
   const what = (p.v === 'albino' ? 'albino ' : p.v === 'large' ? 'large ' : '') + name;
   if (p.off) return 'The scales are closed for now.';
   if (p.unavailable) return "The scales can't read your log right now. Try again soon.";
+  /* v2.3.6958: a fish caught since the worker weighs at the catch was
+     weighed then (fishlog.js: one weight a fish) */
+  if (p.none && p.atCatch) return 'Each ' + name + ' is weighed as you catch it.' + (p.best > 0 ? ' Your best: ' + fishKg(p.best) + '.' : '');
   if (p.none) return "You've weighed all your " + name + '.';
   return 'This ' + what + ' weighs ' + fishKg(p.g) + '.';
 }
