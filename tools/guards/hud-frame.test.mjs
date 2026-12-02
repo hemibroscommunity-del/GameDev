@@ -243,7 +243,7 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
           });
           if (Math.abs((A.w - Z.w) - (A.faceW - Z.faceW)) > 0.51) bad.push(tag + ': the group not narrower by the face\'s freed width (' + A.w + ' -> ' + Z.w + ')');
           if (!(Z.plate.x < Z.faceW && Z.plate.x + Z.plate.w === Z.w)) bad.push(tag + ': the plate not from under the face to the group\'s right');
-          if (!(Z.plate.round > 0) || A.plate.round !== 0) bad.push(tag + ': the bare end not rounded (or rounded at today\'s size)');
+          if (!(Z.plate.round > 0) || A.plate.round !== 0 || A.plate.clip !== null || Z.plate.clip !== 'inset(0px 0px 0px 0px round ' + Z.plate.round + 'px 0px 0px ' + Z.plate.round + 'px)') bad.push(tag + ': the bare end not rounded (or rounded at today\'s size)');
           const h = T.headBox(Z.fk), h0 = T.headBox(A.k);
           if (Math.abs(h.w - h0.w * 0.85) > 0.02 || h.y < 0 || h.x < 0 || h.x + h.w > Z.bars[0].x) bad.push(tag + ': the head not 0.85, or off the corner, or over the bars');
         }
@@ -258,7 +258,7 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   const hf = read('src/ui/hud/HudFrame.jsx');
   const wired = (x) => /barsGroup\(\{ k: sc\.k, avail: sc\.avail, short: shortOn, head: headShare\(headSizeLive\(\)\) \}\)/.test(x)
     && /const head = shortOn \? headBox\(fk, W\) : null;/.test(x) && /left: px\(W\.x, fk\), top: px\(W\.y, fk\), width: px\(W\.w, fk\), height: px\(W\.h, fk\)/.test(x)
-    && /clipPath: 'inset\(0 round ' \+ P\.round/.test(x) && !/getBoundingClientRect|clientWidth|offsetWidth/.test(x);
+    && /clipPath: P\.clip, WebkitClipPath: P\.clip/.test(x) && !/getBoundingClientRect|clientWidth|offsetWidth/.test(x);
   check('10g HudFrame.jsx: the group asked with the head\'s share and the switch, the head and the window at the face\'s scale, the plate\'s end clipped, nothing measured', wired(hf));
   /* the plants: each dodge into a copy of topBar.js (its imports made absolute), seen red */
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'headsize-'));
@@ -277,7 +277,7 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   await plant('the plate as short as the face', [['    k: s, w, h: plateH, faceW, faceH, fk: s * hk,\n    plate: { x: plateX, w: r2(w - plateX), h: plateH,', '    k: s, w, h: faceH, faceW, faceH, fk: s * hk,\n    plate: { x: plateX, w: r2(w - plateX), h: faceH,']]);
   await plant('the run reckoned from the smaller face (longer bars)', [['  const room = Number.isFinite(avail) && avail > 0 ? avail - fullW : Infinity;', '  const room = Number.isFinite(avail) && avail > 0 ? avail - faceW : Infinity;'], ['  let w = Math.floor((fullW + run) * 2) / 2;', '  let w = Math.floor((faceW + run) * 2) / 2;'], ['  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0full) * 2) / 2;', '  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0) * 2) / 2;']]);
   await plant('?headsize=0 ignored', [['export function headShare(live) { return live === false ? 1 : HEAD_SIZE.K; }', 'export function headShare(live) { return HEAD_SIZE.K; }']]);
-  await plant('the bare end square', [['      round: hk < 1 ? r2(HEAD_SIZE.CORNER * s * hk) : 0 },', '      round: 0 },']]);
+  await plant('the bare end square', [['      clip: hk < 1 ? plateClip(r2(HEAD_SIZE.CORNER * s * hk)) : null },', '      clip: null },']]);
   await plant('a fifth smaller, not about 15%', [['  K: 0.85,', '  K: 0.8,']]);
   const plantHf = (name, a, b) => { if (hf.indexOf(a) < 0) { check('10 plant "' + name + '" finds its text', false, a); return; } check('10 plant red: ' + name, !wired(hf.split(a).join(b))); };
   plantHf('HudFrame: the head at the group\'s scale', 'const head = shortOn ? headBox(fk, W) : null;', 'const head = shortOn ? headBox(k, W) : null;');

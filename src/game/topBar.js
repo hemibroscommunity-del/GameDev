@@ -162,7 +162,8 @@ export function barsGroup({ k = 1, avail = Infinity, short = false, head = 1 } =
       floor: { t: r2(B.IN_Y * s), r: r2(B.IN_X * s), b: r2(B.IN_Y * s), rad: r2(HUD_FACE.WINDOW.r * s) },
       /* v2.3.6957: a face shorter than the plate leaves the plate's tucked end bare under it: that end rounded
          off as the face's own corner (a clip on the plate; 0: none) */
-      round: hk < 1 ? r2(HEAD_SIZE.CORNER * s * hk) : 0 },
+      round: hk < 1 ? r2(HEAD_SIZE.CORNER * s * hk) : 0,
+      clip: hk < 1 ? plateClip(r2(HEAD_SIZE.CORNER * s * hk)) : null },
     bars, fs: Math.round(B.BAR_H * s * B.FONT * 10) / 10,
   };
 }
@@ -177,6 +178,8 @@ export const HEAD_SIZE = Object.freeze({
   /* the face frame's outer corner (face.png, CSS px at scale 1): the plate's bare end is rounded to it */
   CORNER: 12.5,
 });
+/** The plate's clip with its left end rounded `r` px (a CSS clip-path: a DOM clip, never a mask). */
+export function plateClip(r) { return 'inset(0px 0px 0px 0px round ' + r + 'px 0px 0px ' + r + 'px)'; }
 /** `?headsize=0` (this visit): the portrait and its frame at today's size. */
 export function headSizeLive(search) { return !(typeof search === 'string' ? readerFor(search).sw('headsize') : sw('headsize')); }
 /** The face's share of its size: K, or 1 under `?headsize=0`. */

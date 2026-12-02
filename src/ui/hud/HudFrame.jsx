@@ -122,9 +122,9 @@ const Bars = React.memo(function Bars({ g, fills, nums }) {
   const P = g.plate;
   return (
     <>
-      <span className="bt-hudframe__plate" data-hudframe-plate="1" style={P.round > 0
+      <span className="bt-hudframe__plate" data-hudframe-plate="1" style={P.clip
         /* v2.3.6957: under a smaller face the plate's tucked end is bare: rounded off as the face's corner */
-        ? { left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px', clipPath: 'inset(0 round ' + P.round + 'px 0 0 ' + P.round + 'px)', WebkitClipPath: 'inset(0 round ' + P.round + 'px 0 0 ' + P.round + 'px)' }
+        ? { left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px', clipPath: P.clip, WebkitClipPath: P.clip }
         : { left: P.x + 'px', top: 0, width: P.w + 'px', height: P.h + 'px' }}>
         <span className="bt-hudframe__floor" style={{ top: P.floor.t + 'px', right: P.floor.r + 'px', bottom: P.floor.b + 'px', borderRadius: '0 ' + P.floor.rad + 'px ' + P.floor.rad + 'px 0' }} />
         <span className="bt-hudframe__steel"
@@ -202,7 +202,7 @@ export default function HudFrame({ live, rpg, hud }) {
   const fk = g ? g.fk : k;   /* v2.3.6957: the face's own scale (its share of the group's) */
   const head = shortOn ? headBox(fk, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
-  const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0, g.plate.x, g.plate.round].join(',') : '';   /* v2.3.6957: + the plate's tuck and its round end */
+  const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0, g.plate.x, g.plate.clip].join(',') : '';   /* v2.3.6957: + the plate's tuck and its round end */
   publish({ k, big: sc.big, out, flush, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
     bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null, fk, faceW: g ? g.faceW : null, faceH: g ? g.faceH : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
