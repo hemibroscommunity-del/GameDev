@@ -235,6 +235,7 @@ import { AIM_CARET, AIM_CARET_EDGE } from '../aimCaret.js'; /* v2.3.1799 */
 import { rangedAimAngle, bowGripPoint, orbCrashFx /* v2.3.2991: the staff's crash, filmed for the stat scene */, isPlayerDead /* v2.3.2996 */ } from '@/game/combatHelpers.js'; /* v2.3.2320: the bow sight line uses the SAME ladder the arrow does; v2.3.2543: ...from the same ORIGIN, too */
 import { backShieldPlacement, applyBackShield, BACK_SHIELD_PX } from '../backShield.js'; /* v2.3.1784 */
 import { registerLookSheets, lookPaletteOn, lookHas, preloadLookSheets, whenLookKnown } from '../lookPalette.js';   /* v2.3.3757: the stand-ins from the numbers */
+import { litDeskTagKit } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit */
 import { gearStripFrames, gearLookDecided } from '../gearLookFrame.js';   /* v2.3.4998: the combat poses' armour from the numbers */
 import { gearDrawFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the jogging greaves from the numbers */
 import { weaponStripFrames, weaponLookDecided, weaponLookWanted } from '../weaponLookFrame.js';   /* v2.3.5002: the swing's blade and the bow's draw from the numbers */
@@ -3384,7 +3385,7 @@ export class EffectsRenderer {
            is 3% of its strip: 9.6 MB of upscaled sword-south / sword-east that
            was almost all empty.  Readers place a Sprite (`place`), so the frame
            box is unchanged. */
-        for (const t of this._own(_sliceStandIn(img, cfg.fw, cfg.fh, n, 'sword-' + dir + '|' + url.split('/').pop()))) target[dir].push(t);
+        for (const t of litDeskTagKit(this._own(_sliceStandIn(img, cfg.fw, cfg.fh, n, 'sword-' + dir + '|' + url.split('/').pop())), url)) target[dir].push(t);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
       }).catch((err) => console.warn('[sword ' + dir + '] load failed', err));
     };
     /* v2.3.975: the attack stand-ins must show the PLAYER'S customized body
@@ -3561,7 +3562,7 @@ export class EffectsRenderer {
         /* v2.3.2775: cropped (_sliceStandIn).  The plain bake keeps its canvas
            until the skin / ink probes below have measured it; the twin has no
            probe, so it lets go at once. */
-        const out = _sliceStandIn(cv2, _fw, _fh, cnt, rec.url + (mirror ? '|m' : ''), !mirror);
+        const out = litDeskTagKit(_sliceStandIn(cv2, _fw, _fh, cnt, rec.url + (mirror ? '|m' : ''), !mirror), rec.url);   /* v2.3.6974: a computer's lit form finds its shape */
         return { arr: out, cv: cv2 };
       };
       const _plain = _bake(false);
@@ -3876,6 +3877,7 @@ export class EffectsRenderer {
       return _fxLoad(url + '?v=' + BOW_ART_VERSION).then((tex) => {   /* v2.3.5002: returned, as the sword's */
         const n = Math.max(1, Math.round(tex.width / cfg.fw));
         for (let i = 0; i < n; i++) target[dir].push(new Texture({ source: tex.source, frame: new Rectangle(i * cfg.fw, 0, cfg.fw, cfg.fh) }));
+        litDeskTagKit(target[dir], url);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
       }).catch((err) => console.warn('[bow ' + dir + '] load failed', err));
     };
     for (const dir of Object.keys(this._bowCfg)) {
@@ -14567,6 +14569,7 @@ export class EffectsRenderer {
         null, cfg.fh, null, null, _pa.art, cfg.fw, undefined, undefined, undefined, _lu);   /* v2.3.2863: see _peerStandInArt; v2.3.3640: + under greaves */
       const n = Math.max(1, Math.round(cv.width / cfg.fw));
       arr = this._gpuOnceDrawn(this._own(_sliceStandIn(cv, cfg.fw, cfg.fh, n, null)));   /* v2.3.2775: cropped, one per peer combo; v2.3.3074: owned; v2.3.3698: its canvas let go of once drawn */
+      litDeskTagKit(arr, cfg.bodyUrl);   /* v2.3.6974: + its sheet, for a computer's light (litDesk.js) */
       arr._btFrame = _bakeFrame;   /* v2.3.3754 */
       this._remoteBodyCache.set(key, arr);
       _trimBakeCache(this._remoteBodyCache, this._bakes);
@@ -14604,6 +14607,7 @@ export class EffectsRenderer {
         null, _fh, null, null, _pa.art, _fw, undefined, undefined, undefined, undefined, !!torso);   /* v2.3.2863; v2.3.3658: + a torso strip's waist (TORSO_WAIST_UP) */
       const n = Math.max(1, Math.round(cv.width / _fw));
       arr = this._gpuOnceDrawn(this._own(_sliceStandIn(cv, _fw, _fh, n, null)));   /* v2.3.2775: cropped, one per peer combo; v2.3.3074: owned; v2.3.3698: its canvas let go of once drawn (the cut rows are tables: bowTorsoCut.js) */
+      litDeskTagKit(arr, url);   /* v2.3.6974: + its sheet, for a computer's light (litDesk.js) */
       arr._btFrame = _bakeFrame;   /* v2.3.3754 */
       this._remoteSheetCache.set(key, arr);
       _trimBakeCache(this._remoteSheetCache, this._bakes);
@@ -17016,6 +17020,7 @@ export class EffectsRenderer {
         }
       }
       arr.cropped = !!w.cells;
+      litDeskTagKit(arr, key.split('|')[0]);   /* v2.3.6974: its sheet by the file (the key starts with it), for a computer's light */
       this._own(arr);
       arr._btFrame = _bakeFrame;
       cache.set(key, arr);
