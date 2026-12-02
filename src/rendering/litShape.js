@@ -65,6 +65,19 @@ export const LIT = Object.freeze({
   MOON: [0.15, 0.35, 0.92],    /* towards the moon: from above, a little right */
   MOON_K: 0.45,         /* the moon's weight against the sun's */
   LAMP_Z: 48,           /* a lamp's height over what it lights, CSS px */
+  /* v2.3.6963 (card LIT, PR 4): the ground lit by its own colours -- a
+     colour's brightness read as its height, GROUND_RISE px of height from
+     black to white, and a step of brightness under GROUND_GATE between
+     neighbours no slope at all (the swatches' own fine dither and the
+     sand's speckle: without the gate a rise that lit the stones' rims, 5 to
+     7, also streaked their faces and speckled the sand; at 3 the town's
+     soft-edged stones took no band.  A CPU copy over the swatches,
+     docs/plan/census/LIT-4.md); and the water's swell, its slope
+     WATER_TILT times the picture's sway (the sway IS the slope of a height:
+     wheelWater.js) */
+  GROUND_RISE: 5,
+  GROUND_GATE: 0.05,
+  WATER_TILT: 0.2,
 });
 
 /* ── the switch ── */
@@ -79,7 +92,7 @@ export function litChoice(renderer, v = swValue('lit')) {
   return { on: true, by: 'default' };
 }
 let _on = false;          /* the lit programs are the ones built */
-const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, strips: 0, shapeRows: 0, shapeBytes: 0 };
+const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, strips: 0, shapeRows: 0, shapeBytes: 0, grounds: 0 };   /* v2.3.6963: + the ground's pieces lit by their colours */
 /** Decided once a renderer is made (paletteTex.js setPaletteRenderer), before
  *  any program is built. */
 export function setLitRenderer(name) {
@@ -133,6 +146,10 @@ export function noteShape(kind, stride, rows) {
   _stats.shapeRows += rows;
   _stats.shapeBytes += stride * rows;
 }
+
+/** v2.3.6963: a piece of the Wheel's ground made to be lit by its own
+ *  colours (wheelGround.js; the probe's count: no shape, no byte) */
+export function noteGround() { if (_on) _stats.grounds++; }
 
 /* ═══ THE UNIFORMS: one group, every lit program, set once a frame ═══ */
 const _lamps = new Float32Array(4 * LIT.LAMPS);
@@ -249,6 +266,22 @@ highp vec2 litGrad(highp sampler2D tex, highp vec2 uv)
     highp vec2 g = vec2(mix(h10 - h00, h11 - h01, f.y), mix(h01 - h00, h11 - h10, f.x));
     return g * (255.0 / ${LIT.UNIT}.0 / 4.0);
 }
+/* v2.3.6963 (card LIT, PR 4): the slope of a picture lit by its OWN colours
+   (the Wheel's ground: no shape stored, the card's "no stored shape if the
+   program can work it out"): the four colours the blend already read, their
+   brightness as a height, their bilinear slope -- the same form as litGrad's,
+   a texel apart where litGrad's are a block of 4 */
+highp vec2 litColGrad(highp vec4 c00, highp vec4 c10, highp vec4 c01, highp vec4 c11, highp vec2 f)
+{
+    const highp vec3 Y = vec3(0.299, 0.587, 0.114);
+    highp float l00 = dot(c00.rgb, Y);
+    highp float l10 = dot(c10.rgb, Y);
+    highp float l01 = dot(c01.rgb, Y);
+    highp float l11 = dot(c11.rgb, Y);
+    highp vec2 g = vec2(mix(l10 - l00, l11 - l01, f.y), mix(l01 - l00, l11 - l10, f.x));
+    /* the gate: a step under GROUND_GATE is the picture's grain, not a shape */
+    return g * (${LIT.GROUND_RISE.toFixed(1)} * clamp((length(g) - ${LIT.GROUND_GATE}) / ${LIT.GROUND_GATE}, 0.0, 1.0));
+}
 /* the step of light at this pixel: 1 for flat ground, a band above or below */
 highp float litShade(highp vec2 g, highp vec2 uvDx, highp vec2 uvDy)
 {
@@ -272,6 +305,23 @@ highp float litShade(highp vec2 g, highp vec2 uvDx, highp vec2 uvDy)
     return 1.0 + st * (st > 0.0 ? ${LIT.LIFT} : ${LIT.SINK});
 }
 `;
+/* v2.3.6963 (card LIT, PR 4): the palette programs' blend, for their lit
+   variants (paletteTex.js litBlend): the flat blend's own arithmetic, its four
+   colours kept, so a picture lit by its colours (vLit 2) takes its slope from
+   them with no read more.  Where the four numbers are one the colour is read
+   once and the slope stays 0: a flat patch is exactly its own colour */
+export function litBlendText() {
+  return `    highp vec4 c;
+    if (n00 == n10 && n00 == n01 && n00 == n11) c = colourOf(n00, row);
+    else {
+        highp vec4 c00 = colourOf(n00, row);
+        highp vec4 c10 = colourOf(n10, row);
+        highp vec4 c01 = colourOf(n01, row);
+        highp vec4 c11 = colourOf(n11, row);
+        c = mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+        if (vLit > 1.5) litG = litColGrad(c00, c10, c01, c11, f);
+    }`;
+}
 /* after the colour is looked up (premultiplied: rgb held to alpha) */
 export const LIT_APPLY = `    if (vLit > 0.5) c.rgb = min(c.rgb * litShade(litG, uvDx, uvDy), vec3(c.a));
 `;

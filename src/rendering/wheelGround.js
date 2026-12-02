@@ -44,6 +44,7 @@ import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWar
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: pieces as colour numbers */
+import { noteGround } from './litShape.js';   /* v2.3.6963: the ground lit by its colours (card LIT, PR 4) */
 import { isRiding, RIDE_MULT } from '../game/ride.js';   /* v2.3.3843: further ahead of the board */
 import { sw } from '../game/switches.js';   /* v2.3.6382: `?groundsend=0` */
 
@@ -472,9 +473,13 @@ export class WheelGround {
     const st = paletteStats();
     if (m.idx) {
       if (paletteOn()) {
+        /* v2.3.6963 (card LIT, PR 4): lit by its own colours (litShape.js
+           litColGrad: no shape stored, nothing more on the chip); flat while
+           the flat programs draw (`?lit=0`, paletteTex.js litAdd) */
         const ps = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: m.pal,
-          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground' });
+          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground', litColours: true });
         if (ps) {
+          noteGround();
           st.pieces++;
           st.pieceColours = m.colours || 0;
           st.pieceColoursMax = Math.max(st.pieceColoursMax, m.colours || 0);

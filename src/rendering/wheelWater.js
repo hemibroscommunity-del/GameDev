@@ -79,6 +79,7 @@ import { setWheelWaterMoves } from '../game/wheelTrial.js';
 import { isPaletteSource, paletteAtlasSource, paletteOn, makePaletteSource } from './paletteTex.js';   /* v2.3.3190 */
 import { laneKnob, onKnob, seeKnob } from '../game/drawLanes.js';   /* v2.3.5229: the moving sea is a knob of the lanes (card O PR 9) */
 import { selfDraw, selfQueue, selfSkip, selfTestOn, selfRgba, selfIdx, selfPalBytes, selfWaterField, selfWaterWant, SELF_SIZE } from './selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
+import { litOn, litUniforms, LIT, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL } from './litShape.js';   /* v2.3.6963: the swell lit (card LIT, PR 4) */
 import { sw, swValue, pageAddress } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): the passes' switch through the page's one reader */
 
 const VERT = `
@@ -452,8 +453,70 @@ function fragOf(all) {
 }
 let _webAll = false;
 try { if (typeof location !== 'undefined' && /[?&]webskip=0(&|$)/.test(pageAddress())) _webAll = true; } catch (e) { /* the skip */ }
+/* ═══ v2.3.6963: THE SWELL LIT (card LIT, PR 4; litShape.js) ═══
+   The owner, 2026-12-02: "convert my entire game to higher graphics using
+   "lit 2d"".  The swell's sway (`off`, above) is the slope of a height: three
+   waves H = -sum (A / k) cos(phase) sway the picture by grad H = sum A d
+   sin(phase), and a river's noise likewise.  So the water is lit with no
+   new work but the light's own: that slope, WATER_TILT of it, turned by the
+   sun, the moon and the lamps exactly as the world's things are
+   (litShade: the same bands, the same uniforms), the faces of the swells
+   toward the sun a band lighter, their backs a band darker, moving with
+   them; the glints, crests and foam laid after it stay bright.  Calm water
+   (amp 0: the self-test's strength 0, still pictures) is exactly as before.
+   A copy of the program's text with the lines spliced in, built INSTEAD of
+   the flat one while the lit programs draw (litOn, latched at the first
+   build); `?lit=0` builds today's text.  One that does not link is built
+   flat again (prewarmWheelWater). */
+let _waterLit = null;
+function waterLit() {
+  if (_waterLit === null) _waterLit = litOn();
+  return _waterLit;
+}
+let _litMiss = 0;
+function litSplice(text, anchor, add) {
+  const i = text.indexOf(anchor);
+  if (i < 0) { _litMiss++; return text; }
+  return text.slice(0, i + anchor.length) + add + text.slice(i + anchor.length);
+}
+function litVert(v) {
+  v = litSplice(v, 'out vec2 vWorld;\n', LIT_VERT_DECL);
+  return litSplice(v, '    vWorld = aPosition;\n', LIT_VERT_POS + '    vLit = 1.0;\n');
+}
+export const LIT_WATER_TEXT = `    /* v2.3.6963 (card LIT, PR 4): the swell lit -- its sway is its slope */
+    if (amp > 0.0) col *= litShade(off * ${LIT.WATER_TILT}, litWdx, litWdy);
+`;
+function litFrag(f) {
+  f = litSplice(f, 'uniform float uCaustics;\n', LIT_FRAG_DECL);
+  /* the slopes of the place on screen, before any branch (a derivative is
+     the neighbours' too) */
+  f = litSplice(f, 'void main(void)\n{\n', '    highp vec2 litWdx = dFdx(vWorld);\n    highp vec2 litWdy = dFdy(vWorld);\n');
+  const at = '    /* the rest an ART px at a time';
+  const i = f.indexOf(at);
+  if (i < 0) { _litMiss++; return f; }
+  return f.slice(0, i) + LIT_WATER_TEXT + f.slice(i);
+}
+/** v2.3.6963: every lit splice found its line, in both forms (the probe) */
+export function waterLitSpliced() {
+  _litMiss = 0;
+  const t = [litVert(VERT), litFrag(fragOf(false)), litFrag(palFrag(false))];
+  return _litMiss === 0 && t[1].indexOf('litShade(off') > 0 && t[2].indexOf('litShade(off') > 0 && t[2].indexOf('pieceAt(') > 0;
+}
+/* the flat program's text has no version, so Pixi builds it as GLSL ES 1.00
+   (addProgramDefines); the light's lines need 3.00 (texelFetch, flat), as
+   the palette twin is built */
+const ES3 = '#version 300 es\n';
 let _program = null, _allProgram = null;
+let _litProgram = null, _litAllProgram = null;
 function program(all = _webAll) {
+  if (waterLit()) {
+    if (all) {
+      if (!_litAllProgram) _litAllProgram = GlProgram.from({ vertex: ES3 + litVert(VERT), fragment: ES3 + litFrag(fragOf(true)), name: 'bt-wheel-water-all-lit', preferredFragmentPrecision: 'highp' });
+      return _litAllProgram;
+    }
+    if (!_litProgram) _litProgram = GlProgram.from({ vertex: ES3 + litVert(VERT), fragment: ES3 + litFrag(FRAG), name: 'bt-wheel-water-lit', preferredFragmentPrecision: 'highp' });
+    return _litProgram;
+  }
   if (all) {
     if (!_allProgram) _allProgram = GlProgram.from({ vertex: VERT, fragment: fragOf(true), name: 'bt-wheel-water-all', preferredFragmentPrecision: 'highp' });
     return _allProgram;
@@ -499,7 +562,16 @@ function palFrag(all) {
   return '#version 300 es\n' + F.replace(a, PAL_SAMPLE).replace(b, 'pieceAt(vUV + off * uUvPerPx)');
 }
 let _palProgram = null, _palAllProgram = null;
+let _litPalProgram = null, _litPalAllProgram = null;
 function palProgram(all = _webAll) {
+  if (waterLit()) {   /* v2.3.6963 */
+    if (all) {
+      if (!_litPalAllProgram) _litPalAllProgram = GlProgram.from({ vertex: '#version 300 es\n' + litVert(VERT), fragment: litFrag(palFrag(true)), name: 'bt-wheel-water-pal-all-lit', preferredFragmentPrecision: 'highp' });
+      return _litPalAllProgram;
+    }
+    if (!_litPalProgram) _litPalProgram = GlProgram.from({ vertex: '#version 300 es\n' + litVert(VERT), fragment: litFrag(palFrag(false)), name: 'bt-wheel-water-pal-lit', preferredFragmentPrecision: 'highp' });
+    return _litPalProgram;
+  }
   if (all) {
     if (!_palAllProgram) _palAllProgram = GlProgram.from({ vertex: '#version 300 es\n' + VERT, fragment: palFrag(true), name: 'bt-wheel-water-pal-all', preferredFragmentPrecision: 'highp' });
     return _palAllProgram;
@@ -598,7 +670,7 @@ try { if (typeof location !== 'undefined' && /[?&]seacover=0(&|$)/.test(pageAddr
    0.9, d)): a uniform field this far from the shore is water at full strength */
 const WET_ALL_D = 0.9;
 function wetAll(u) { return !!u && (u[0] / 255) * 10.625 >= WET_ALL_D; }
-const _stats = { meshes: 0, fields: 0, uniform: 0, flowing: 0, fieldBytes: 0, made: 0, prewarmed: false, linkError: null, covered: 0 };
+const _stats = { meshes: 0, fields: 0, uniform: 0, flowing: 0, fieldBytes: 0, made: 0, prewarmed: false, linkError: null, covered: 0, lit: false, litFallback: null, litWhy: null };   /* v2.3.6963: + lit */
 
 /** The renderer, from initPixiRenderer: what builds the program, and says
  *  whether this is WebGL2. */
@@ -629,6 +701,15 @@ function linked(prog) {
     if (!gl || !pd || !pd.program) return false;
     return !!gl.getProgramParameter(pd.program, gl.LINK_STATUS);
   } catch (e) { return false; }
+}
+
+/* v2.3.6963: why a program did not link (the probe's litWhy) */
+function programLog() {
+  try {
+    const r = _renderer, gl = r && r.gl;
+    const pd = r && r.shader && typeof r.shader._getProgramData === 'function' ? r.shader._getProgramData(program()) : null;
+    return pd && pd.program ? String(gl.getProgramInfoLog(pd.program) || 'no log').slice(0, 300) : 'no program';
+  } catch (e) { return String(e && e.message || e).slice(0, 300); }
 }
 
 /* ── the textures ── */
@@ -681,16 +762,20 @@ function meshFor(tex, pic, geometry) {
   const ps = pic.source;
   if (isPaletteSource(ps)) {
     const P = ps._btPal;
-    const shader = new Shader({ glProgram: palProgram(), resources: {
+    const resources = {
       uField: tex.source, uPieceIdx: ps, uPal: paletteAtlasSource(), waterUniforms: _uni,
       pieceUniforms: new UniformGroup({
         uPalRow: { value: P.row, type: 'f32' },
         uPieceSize: { value: new Float32Array([P.w, P.h]), type: 'vec2<f32>' },
       }),
-    } });
+    };
+    if (waterLit()) resources.litUniforms = litUniforms;   /* v2.3.6963: the light's (a static group: sent when it changed) */
+    const shader = new Shader({ glProgram: palProgram(), resources });
     return new Mesh({ geometry, shader });
   }
-  const shader = new Shader({ glProgram: program(), resources: { uField: tex.source, uPiece: ps, waterUniforms: _uni } });
+  const resources = { uField: tex.source, uPiece: ps, waterUniforms: _uni };
+  if (waterLit()) resources.litUniforms = litUniforms;   /* v2.3.6963 */
+  const shader = new Shader({ glProgram: program(), resources });
   return new Mesh({ geometry, shader });
 }
 
@@ -719,11 +804,22 @@ export function prewarmWheelWater() {
         _ok = linked(palProgram());
       }
     }
-  } catch (e) { _ok = false; }
-  if (!_ok) _stats.linkError = 'the water program did not build on this device';
+  } catch (e) { _ok = false; if (waterLit()) _stats.litWhy = String(e && e.message || e).slice(0, 300); }
+  if (!_ok && waterLit() && !_stats.litWhy) _stats.litWhy = programLog();
   unmake(mesh);
   unmake(pmesh);
   try { if (psrc) psrc.destroy(); } catch (e) { /* gone */ }
+  /* v2.3.6963 (card LIT, PR 4): a lit water program that did not build, or a
+     splice that missed its line, is built flat again (once), never still
+     water for the light's sake */
+  if (waterLit() && (!_ok || !waterLitSpliced())) {
+    _stats.litFallback = _ok ? 'splice' : 'link';
+    _waterLit = false;
+    _ok = null;
+    return prewarmWheelWater();
+  }
+  if (!_ok) _stats.linkError = 'the water program did not build on this device';
+  _stats.lit = !!_ok && waterLit();
   _stats.prewarmed = true;
   if (_ok) waterSelfTest();
   else selfSkip('water', 'not built on this device');
