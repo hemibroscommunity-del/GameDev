@@ -108,6 +108,10 @@ const SHOTS = [
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
+  /* v2.3.6970 (card LIT, PR 11): the world's pieces part 10 left flat -- the slime's orb and splat lit, and the Flame
+     Fields' own glow at night; `?litfx=0` their off-ramp */
+  { name: 'world', query: 'lit=1&tod=night', lit: true, worldBits: true },
+  { name: 'world-off', query: 'lit=1&litfx=0&tod=night', lit: false, worldBits: true },
 ];
 const DESK = { width: 1280, height: 800 };
 
@@ -525,6 +529,31 @@ async function petShots(P, s, OUT, rec, wsPort) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6970 (card LIT, PR 11): THE WORLD'S PIECES ═══
+   The night held (`?tod=night`).  In BroTown: the slime's splat and orb read as colour numbers with their shape laid
+   under them (`__btSlimeSingles`, loaded behind the first loading screen).  Then the Flame Fields (toMonsters): the
+   night's light map puts a warm light over each of their pieces in view (`__btWorldFx().night.embers`).
+   `world-off` (`?litfx=0`): the splat and the orb full-colour pictures as before, no ember light.
+   Pictures: litlook-world{,-off}-{town,fields}.png. */
+async function worldBitsShots(P, s, OUT, rec, wsPort) {
+  await P.page.evaluate(() => { window.__btTod = 'night'; });   /* the harness holds the day (__btTod 'day'), over ?tod= */
+  await P.page.waitForTimeout(4000);
+  const ss = await P.page.evaluate(() => (window.__btSlimeSingles ? window.__btSlimeSingles() : null));
+  console.log('    the slime\'s splat and orb: ' + JSON.stringify(ss));
+  if (s.lit) rec.ok(s.name + ': the splat and the orb as colour numbers, their shapes under them', !!(ss && ss.splat.shaped && ss.orb.shaped), ss);
+  else rec.ok(s.name + ': `?litfx=0`, the splat and the orb pictures as before', !!(ss && ss.splat.in && ss.orb.in && !ss.splat.numbers && !ss.orb.numbers), ss);
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-town.png') });
+  await toMonsters(P, wsPort, rec, s.name);
+  await P.page.waitForTimeout(3000);
+  const fx = await P.page.evaluate(() => (window.__btWorldFx ? window.__btWorldFx() : null));
+  const night = fx && fx.night;
+  console.log('    the night\'s lights in the Flame Fields: ' + JSON.stringify({ lights: fx && fx.lights, night }));
+  if (s.lit) rec.ok(s.name + ': the Flame Fields glow at night (a warm light over their pieces in view)', !!(night && night.embers > 0), night);
+  else rec.ok(s.name + ': `?litfx=0`, no ember light', !!(night && !night.embers), night);
+  await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-fields.png') });
+  await P.page.evaluate(() => clearInterval(window.__litGate));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -546,6 +575,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
+      if (s.worldBits) { await worldBitsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6970 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
