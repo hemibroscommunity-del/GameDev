@@ -452,9 +452,7 @@ const SHARED = {
     why: 'zoneTextures.js: Assets.load recorded in a bundle; no time limit, no retry',
     callers: {
       'src/rendering/footprintSprites.js': "a zone's footprints (behind its overlay): no time limit, no retry",
-      'src/rendering/fireGoblinSprites.js': "the fire goblin's fireball and Remains: no time limit, no retry",
-      'src/rendering/skeletonSprites.js': "the skeleton's Remains: no time limit, no retry",
-      'src/rendering/snowmanSprites.js': "the snowman's snowball and Remains: no time limit, no retry",
+      'src/rendering/snowmanSprites.js': "the snowman's snowball: no time limit, no retry (v2.3.6964: its Remains through the strip door)",
       'src/rendering/npcSprites.js': "the townsfolk's stills and the town's decor: no time limit, no retry",
     },
   },
