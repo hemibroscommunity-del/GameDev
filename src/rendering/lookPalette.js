@@ -217,6 +217,12 @@ export function lookPaletteOn() {
      for each look on first sight, as before) */
   return _wanted && _ok !== false && _stats.sheets > 0 && webgl2(paletteRendererOf()) && !clientOff('lookpalette');
 }
+/** v2.3.6966 (card LIT, PR 7): the characters' sheets made for the LIT look
+ *  program (latched: lookLit), so a body with drawings draws from the numbers
+ *  too (playerSkins.js getLookMarksFrame).  Not lookPaletteOn (TRAPS §340: its
+ *  callers are a closed list): where the program is off, getLookFrame answers
+ *  null and the old path draws */
+export function lookLitDrawing() { return lookLit() === true; }
 /** v2.3.3753: a loaded set's manifest (its sheets, their facings, its
  *  entries), or null -- one fetch of it, shared (headLook.js reads it). */
 export function lookManifest(set) { const s = _sets.get(set); return (s && s.manifest) || null; }
