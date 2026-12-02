@@ -60,7 +60,11 @@ async function enter(browser, wsPort, webPort, rec, name, query, init) {
   const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
     { timeout: 90000, label: 'into the world (' + name + ')' }).catch(() => null);
   rec.ok(name + ': in the world (guard)', !!ok, ok);
-  if (!ok) return null;
+  if (!ok) {
+    const st = await P.page.evaluate(() => { const S = window._gameState && window._gameState.current; return { zone: S && S.currentZone, loading: S && !!S._zoneLoading, text: (document.body.innerText || '').slice(0, 300) }; }).catch((e) => String(e));
+    console.log('    ' + name + ' not in: ' + JSON.stringify(st) + '\n    ' + (P.logs || []).slice(-12).join('\n    '));
+    return null;
+  }
   /* a new character's welcome card, put away (it dims the screen over him: mp-townboard's skipTutorial) */
   for (let i = 0; i < 10; i++) {
     const hit = await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find((q) => /Skip tutorial/.test(q.textContent || '')); if (b) { b.click(); return true; } return false; });

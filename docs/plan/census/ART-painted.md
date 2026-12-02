@@ -29,4 +29,6 @@ Made from today's frame (softened and shaded by a dome lit from the upper left: 
 
 ## Pictures
 
+`docs/shots/art-painted-grid.png` (phone crops at 3x, BroTown by day, lit): top row the painted bro, today's, the painted bro recoloured (brown skin, blue trousers, brown boots); bottom row today's recoloured, the painted bro in iron plate and greaves, today's by night.  Twice a phone run here did not get into the world ("Still connecting": this box's local worker, the same today's runs met), and the shot passed on the next try.
+
 `tools/qa/mp/out/paintedbro-{painted,today}-{day,unlit,night,colours,armour}{,-crop}.png` from `node tools/qa/mp/run.mjs paintedbro` (with `BT_QA_QUERY=thawjudge=0` on these boxes).
