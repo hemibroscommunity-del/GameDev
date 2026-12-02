@@ -432,6 +432,7 @@ Screens: bighud, bighud-side
 - **Attack** is the controller's Attack (its well in the right lobe, padSkin.js): it grows from its well's centre as far as it stays clear of the big left button's box (Jump, or Block in a fight), the top row's pictures (Mobility, the middle well, Special; a box there rises off it as the controller already lifts them off the big buttons, never past its picture's foot), the column's right edge and the band's top. Its touch box is its face, so the place a thumb can press grows with it; how a press is read is unchanged. No other control moves.
 - **What fits** (measured on the test box, the real game in BroTown): upright at 390 x 844 the HUD 241 x 68 (1.31 times today's 184 x 52, the name 11 to 14.4 px) and Attack 71 px (1.20 times today's 59); at 375 x 667 the HUD 226 x 64 (1.23) and Attack 68 (1.19); at 320 x 568 the HUD stays today's (no room: today's already reaches 4 px over the minimap) and Attack 60 (1.22); sideways at 844 x 390 the HUD 339 x 96 (twice today's sideways 169 x 48, the name 10.1 to 20.2 px; its foot at 155, the controller's top at 211) and Attack 78 (1.20). Each touch box is its face.
 - **A computer keeps today's sizes**: the owner played a phone, a computer has no controller (a mouse) and its HUD has the whole wide window.
+- **Attack fits inside its plate** (v2.3.6956, card OG part 36; `?padfit=0` the growth as before). The owner, about 15:05 UTC 2026-12-02: *"Reduce size of right controller button / joystick to fit in controller body frame"*. Measured first at 430 upright on the owner's tray: the grown disc's face was 78 px and its well (the dark ring the tray draws round it, 1.073 a face) hung 10 px past the plate's leather at the BOTTOM (and 1 px under the plate's own edge) and 0.4 px past it at the right: the growth was bounded by the column and the band, never by the plate. Now the whole well stays inside the leather of the plate in use (the tray; `?padart=0` the steel, its socket the face's size), 2 px clear; today's centre is kept where it fits. At 430 the face is 67 px (78 before; 65 un-grown), at 390 60 (71; 59), at 320 52 (60; 49); sideways the same as 430. The air left at 430: 2 px at the bottom (what holds it), 6 px at the right. Nothing else moves or changes size; the touch box is the face (44 at least). Not chosen: a bigger plate picture.
 - `?bighud=0` (remembered on the device; `?bighud=1` forgets) gives today's sizes exactly.
 
 **Still open (the owner's call):**
@@ -444,7 +445,7 @@ Screens: bighud, bighud-side
 - Covering the minimap, the top bar or another control to reach twice (the owner's frame of 2026-11-27).
 - Changing the band's heights, the camera or the world's scale for this.
 
-Sources: src/game/bigHud.js, src/ui/panels/padSpot.js, src/ui/hud/HudArt.jsx, src/ui/hud/hudArt.css, src/game/renderRes.js, tools/guards/big-hud.test.mjs, tools/qa/mp/mp-bighud.mjs
+Sources: src/game/bigHud.js (bigAttack, padFitOf), src/ui/panels/padSpot.js, src/ui/hud/HudArt.jsx, src/ui/hud/hudArt.css, src/game/renderRes.js, tools/guards/big-hud.test.mjs, tools/qa/mp/mp-bighud.mjs
 
 ## Townsfolk, quest badges and the keepers
 Screens: near-mayor

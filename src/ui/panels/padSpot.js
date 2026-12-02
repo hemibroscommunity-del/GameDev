@@ -10,13 +10,13 @@
  * size, what Skin draws), or today's anchor untouched when the controller is
  * off or the control has no socket (it keeps today's place).
  */
-import { padOn, padLayout, padSpot, padWidthOf, specialSpot, clearOfTier } from '@/game/padSkin.js';
+import { padOn, padLayout, padSpot, padWidthOf, specialSpot, clearOfTier, padArtSet } from '@/game/padSkin.js';
 import { sw } from '@/game/switches.js';
 import { fineInput } from '@/game/deviceProfile.js';
 import { playVw } from '@/ui/mobile/playViewport.js';
 import { canvasCssW, watchCanvasCssW } from '@/game/renderRes.js';
 import { useState, useEffect, startTransition } from 'react';
-import { bigHudOn, bigAttack, BIG_HUD } from '@/game/bigHud.js';   /* v2.3.6847: Attack about twice as big (card UI4) */
+import { bigHudOn, bigAttack, BIG_HUD, padFitOf } from '@/game/bigHud.js';   /* v2.3.6847: Attack about twice as big (card UI4); v2.3.6956 padFitOf: inside its plate */
 
 export function padLive() {
   return padOn(sw('padskin'), fineInput());   /* v2.3.6641: never on a computer (padSkin.js padOn) */
@@ -59,9 +59,13 @@ export function padNow(isLandscape) {
      to be about twice as big": Attack's well grows towards twice, as far as
      it stays clear of its neighbours (game/bigHud.js bigAttack); every
      control that asks here (its socket, the shell, the coach) sees the same.
-     `?bighud=0` today's layout untouched. */
+     `?bighud=0` today's layout untouched.
+     v2.3.6956 (card OG part 36): the owner, 2026-12-02, "Reduce size of
+     right controller button / joystick to fit in controller body frame":
+     the grown well stays inside the leather of the plate in use (the tray,
+     `?padart=0` the steel); `?padfit=0` the growth as before. */
   if (!bigHudOn()) return L;
-  const G = bigAttack(L, BIG_HUD.WANT);
+  const G = bigAttack(L, BIG_HUD.WANT, padFitOf(padArtSet(!sw('padart')), !sw('padfit')));
   _lastGrow = G.grow || null;
   return G;
 }
