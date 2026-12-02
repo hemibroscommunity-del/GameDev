@@ -256,6 +256,8 @@ async function part2({ browser, wsPort, webPort, rec }) {
      (Playwright's own tap waits for frames, and two phones' pages behind each
      other draw few: it timed out on a button standing still) */
   const tapSel = async (P, sel) => {
+    /* the prompt draws on its own 150 ms look (FarmBedPrompt.jsx): wait for it */
+    await P.page.waitForSelector(sel, { timeout: 4000 }).catch(() => {});
     const at = await P.page.evaluate((q) => {
       const b = document.querySelector(q);
       if (!b) return null;
