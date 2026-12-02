@@ -57,6 +57,7 @@ import { canvasCssW, canvasCssH } from '@/game/renderRes.js';
 import { playVw, winVh } from '@/ui/mobile/playViewport.js';
 import { fineInput } from '@/game/deviceProfile.js';
 import { devHold } from './devDoor.js';
+import { hudFlushLive, HUD_FLUSH_ATTR } from '@/game/hudCorner.js';   /* v2.3.6950: hard in the corner (`?hudflush=0` the 8 px) */
 import './hudArt.css';
 
 const F = HUD_FRAME;
@@ -175,6 +176,14 @@ export default function HudFrame({ live, rpg, hud }) {
       try { st.removeProperty('--bt-charhud-h'); st.removeProperty('--bt-party-left'); document.documentElement.removeAttribute('data-oghud'); } catch (e) { /* no page */ }
     };
   }, [stackPx, besideLeft]);
+  /* v2.3.6950 (card OG part 30): the HUD hard in the screen's corner, its backing
+     under the notch (hudArt.css html[data-hudflush="1"]; game/hudCorner.js) */
+  const flush = hudFlushLive();
+  useEffect(() => {
+    if (!flush) return undefined;
+    try { document.documentElement.setAttribute(HUD_FLUSH_ATTR, '1'); } catch (e) { return undefined; }
+    return () => { try { document.documentElement.removeAttribute(HUD_FLUSH_ATTR); } catch (e) { /* no page */ } };
+  }, [flush]);
 
   const vit = ogVitals(rpg, toDisplayHp);
   const fills = FRAME_VITALS.map((kind, i) => {
@@ -187,7 +196,7 @@ export default function HudFrame({ live, rpg, hud }) {
   const head = shortOn ? headBox(k, W) : null;   /* v2.3.6946: the portrait over the frame, whole */
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
   const gkey = g ? [g.w, g.h, g.fs, g.short ? 1 : 0].join(',') : '';
-  publish({ k, big: sc.big, out, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
+  publish({ k, big: sc.big, out, flush, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
     bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over } : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 

@@ -30,6 +30,13 @@
  *   left where it was (in the rule, in the CSS upright, in the CSS sideways);
  *   the switch's own CSS gone; the coach measuring the line that is not there
  *   (the selector written back, cornerBox saying the line, charHudSpan back).
+ * v2.3.6950 (card OG part 30), 11: THE HUD HARD IN THE CORNER (`?hudflush=0`
+ *   the 8 px): an allow list of the rules that place the HUD's box (main's and
+ *   the flush rule, in every stylesheet), its backing in the notch's strip
+ *   taking no tap, HudFrame.jsx writing the mark only while hudFlushLive().
+ *   Planted (12): the gap back by a margin, a safe-area pad, padding, a
+ *   transform, sideways only; the flush rule gone; the backing taking taps or
+ *   short of the top; the switch ignored (three ways); the box placed inline.
  * The running page (tools/qa/mp/mp-charhud.mjs, upright and sideways) holds
  * the same on a real phone's layout.
  *
@@ -395,6 +402,151 @@ const coRed = (s) => coachBox(s).length > 0;
 plantSrc('the coach measuring the line\'s selector again', coSrc, 'p.qh = cornerSpan(rect(document.querySelector(cornerBox())));', "p.qh = cornerSpan(rect(document.querySelector('[data-quest-hud]')));", coRed);
 plantSrc('the step right measuring the line\'s selector again', coSrc, '  const qh = document.querySelector(cornerBox());', "  const qh = document.querySelector('[data-' + 'quest-hud]');", (s) => coRed(s));
 plantSrc('the coach\'s span back to charHudSpan', coSrc, 'p.qh = cornerSpan(rect(document.querySelector(cornerBox())));', "p.qh = charHudSpan(rect(document.querySelector(cornerBox())));", (s) => coRed(s.replace("import { cornerBox, cornerSpan } from '@/game/hudCorner.js';", "import { cornerBox, cornerSpan } from '@/game/hudCorner.js'; import { charHudSpan } from '@/game/charHud.js';")));
+
+/* ── 11: the HUD hard in the corner (v2.3.6950, card OG part 30; the owner, 2026-12-02: "Also
+   anchor HUD to top left corner of screen so there's no screen gap").  An ALLOW list: across every
+   stylesheet under src/, the rules that place the HUD's own box (.bt-hudart / .bt-hudframe as the last
+   compound: top, left, right, bottom, inset, margin, padding, transform, translate) are exactly
+   main's (the off-ramp's 8 px) and the flush rule (the notch's edge and the column's left, nothing
+   added); its backing fills the notch's strip and takes no tap; HudFrame.jsx writes the mark from
+   hudFlushLive() and places its box by nothing inline. ── */
+const cssFiles = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = dir + '/' + e.name;
+    if (e.isDirectory()) walk(rel); else if (e.name.endsWith('.css')) cssFiles.push(rel);
+  }
+})('src');
+const FLUSH_SEL = 'html[data-hudflush="1"] .bt-hudframe';
+const PLACE_OK = [
+  { media: '', sel: '.bt-hudart', want: { top: 'var(--bt-hud-base,56px)', left: '8px' } },   /* ?hudflush=0 and the other looks */
+  { media: '', sel: FLUSH_SEL, want: { top: 'env(safe-area-inset-top,0px)', left: '0' } },
+];
+const PLACE_RE = /^(?:top|left|right|bottom|inset(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|transform|translate)$/;
+function cssRules(css) {
+  const s = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out = [];
+  const stack = [];
+  let buf = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '{') {
+      const head = buf.trim(); buf = '';
+      if (head.startsWith('@')) { stack.push(head.replace(/\s+/g, ' ')); continue; }
+      const end = s.indexOf('}', i);
+      const decls = s.slice(i + 1, end).split(';').map((d) => { const k = d.indexOf(':'); return k < 0 ? null : [d.slice(0, k).trim().toLowerCase(), d.slice(k + 1).trim().replace(/\s+/g, ' ')]; }).filter(Boolean);
+      for (const one of head.split(',')) out.push({ media: stack.join(' '), sel: one.trim().replace(/\s+/g, ' '), decls });
+      i = end; continue;
+    }
+    if (ch === '}') { stack.pop(); buf = ''; continue; }
+    buf += ch;
+  }
+  return out;
+}
+const lastCompound = (sel) => sel.split(/\s*[\s>+~]\s*/).pop();
+const isBox = (sel) => { const c = lastCompound(sel); return /\.bt-hud(?:art|frame)(?![\w-])/.test(c) && c.indexOf('::') < 0 && c.indexOf(':') < 0; };
+function flushCssBad(files) {
+  const bad = [];
+  const seen = new Set();
+  let backs = 0;
+  for (const [f, css] of files) {
+    for (const r of cssRules(css)) {
+      if (r.sel === FLUSH_SEL + '::before') {
+        backs++;
+        const d = Object.fromEntries(r.decls);
+        const ok = r.media === '' && d['pointer-events'] === 'none' && d['z-index'] === '-1' && d.left === '0' && d.width === '100%'
+          && d.top === 'calc(-1 * env(safe-area-inset-top,0px))' && /^calc\(env\(safe-area-inset-top,0px\) \+ /.test(d.height || '')
+          && (d.background || '').indexOf('0 0/100% env(safe-area-inset-top,0px)') >= 0;
+        if (!ok) bad.push(f + ': the backing (' + r.sel + ') is not the notch\'s strip behind the frame, taking no tap: ' + JSON.stringify(d).slice(0, 300));
+        continue;
+      }
+      if (!isBox(r.sel)) continue;
+      const place = r.decls.filter(([k]) => PLACE_RE.test(k));
+      if (!place.length) continue;
+      const allow = PLACE_OK.find((a) => a.sel === r.sel && a.media === r.media);
+      const got = Object.fromEntries(place);
+      if (!allow || JSON.stringify(got) !== JSON.stringify(allow.want)) { bad.push(f + ': "' + (r.media ? r.media + ' ' : '') + r.sel + '" places the HUD\'s box ' + JSON.stringify(got)); continue; }
+      seen.add(allow.sel);
+    }
+  }
+  if (!seen.has(FLUSH_SEL)) bad.push('no "' + FLUSH_SEL + '{top:env(safe-area-inset-top,0px);left:0}" (the HUD hard in the corner)');
+  if (backs !== 1) bad.push(backs + ' backing rule(s), not one');
+  return bad;
+}
+const cssNow = cssFiles.map((f) => [f, read(f)]);
+const fl = flushCssBad(cssNow);
+check('11a. the HUD\'s box placed only by main\'s rule and the flush rule (on the notch\'s edge, the column\'s left, nothing added; never sideways only); its backing fills the notch\'s strip and takes no tap', fl.length === 0, fl.join('; '));
+const flushMod = (m) => !!m && m.HUD_FLUSH_ATTR === 'data-hudflush' && m.hudFlushLive('') === true && m.hudFlushLive('?hudflush=0') === false && m.hudFlushLive('?hudflush=1') === true;
+check('11b. hudFlushLive: on by default, ?hudflush=0 off; the mark is html[data-hudflush]', flushMod(M));
+const FRAME = 'src/ui/hud/HudFrame.jsx';
+const frameSrc = read(FRAME);
+function frameBad(src) {
+  const bad = [];
+  let imp = false, gated = false, flushVar = false, styleOk = false, roots = 0;
+  B.traverse(parse(src), {
+    ImportDeclaration(p) { if (p.node.source.value === '@/game/hudCorner.js' && p.node.specifiers.some((x) => x.imported && x.imported.name === 'hudFlushLive')) imp = true; },
+    VariableDeclarator(p) {
+      const n = p.node;
+      if (n.id.type === 'Identifier' && n.id.name === 'flush' && n.init && n.init.type === 'CallExpression' && n.init.callee.name === 'hudFlushLive' && n.init.arguments.length === 0) flushVar = true;
+    },
+    CallExpression(p) {
+      const n = p.node;
+      if (n.callee.type !== 'Identifier' || n.callee.name !== 'useEffect') return;
+      const body = n.arguments[0] && n.arguments[0].body;
+      const deps = n.arguments[1];
+      if (!body || body.type !== 'BlockStatement' || !deps || deps.type !== 'ArrayExpression') return;
+      const first = body.body[0];
+      const guard = first && first.type === 'IfStatement' && first.test.type === 'UnaryExpression' && first.test.operator === '!' && first.test.argument.type === 'Identifier' && first.test.argument.name === 'flush'
+        && first.consequent.type === 'ReturnStatement';
+      const sets = src.slice(body.start, body.end).indexOf("setAttribute(HUD_FLUSH_ATTR, '1')") >= 0;
+      if (guard && sets && deps.elements.some((e) => e.type === 'Identifier' && e.name === 'flush')) gated = true;
+    },
+    JSXOpeningElement(p) {
+      const attrs = p.node.attributes;
+      if (!attrs.some((a) => a.type === 'JSXAttribute' && a.name.name === 'data-hudframe')) return;
+      roots++;
+      const st = attrs.find((a) => a.type === 'JSXAttribute' && a.name.name === 'style');
+      const obj = st && st.value && st.value.expression;
+      if (obj && obj.type === 'ObjectExpression') {
+        const keys = obj.properties.map((q) => (q.type === 'ObjectProperty' ? (q.key.name || q.key.value) : '...'));
+        styleOk = keys.every((k) => k === '--ha-k' || k === 'width' || k === 'height');
+      }
+    },
+  });
+  if (!imp) bad.push('hudFlushLive not imported from game/hudCorner.js');
+  if (!flushVar) bad.push('no `const flush = hudFlushLive()`');
+  if (!gated) bad.push('no effect that writes html[data-hudflush] only while flush (and again when it moves)');
+  if (roots !== 1 || !styleOk) bad.push('the HUD\'s box placed inline (its style holds more than --ha-k, width and height)');
+  return bad;
+}
+const fb = frameBad(frameSrc);
+check('11c. HudFrame.jsx writes the mark from hudFlushLive() only while on, and places its box by nothing inline', fb.length === 0, fb.join('; '));
+{
+  const ART = 'src/ui/hud/hudArt.css';
+  const artSrc = cssNow.find(([f]) => f === ART)[1];
+  const plantCss = (name, from, to) => {
+    if (artSrc.indexOf(from) < 0) { check('11 plant "' + name + '" finds its text', false, from); return; }
+    check('11 plant red: ' + name, flushCssBad(cssNow.map(([f, c]) => [f, f === ART ? c.split(from).join(to) : c])).length > 0);
+  };
+  const FL = 'html[data-hudflush="1"] .bt-hudframe{top:env(safe-area-inset-top,0px);left:0}';
+  plantCss('the gap put back by a margin', FL, FL.replace('left:0}', 'left:0;margin-left:8px}'));
+  plantCss('the gap put back by a safe-area pad on the frame\'s top', FL, FL.replace('top:env(safe-area-inset-top,0px)', 'top:calc(8px + env(safe-area-inset-top,0px))'));
+  plantCss('the gap put back by padding on the frame', '.bt-hudframe{cursor:pointer;', '.bt-hudframe{padding-top:env(safe-area-inset-top,0px);cursor:pointer;');
+  plantCss('the gap put back sideways only', FL, FL + '\n@media (max-height:480px){html[data-hudflush="1"] .bt-hudframe{left:8px;top:8px}}');
+  plantCss('the gap put back by a transform', '.bt-hudframe{cursor:pointer;', '.bt-hudframe{transform:translate(8px,8px);cursor:pointer;');
+  plantCss('the flush rule gone', FL, '');
+  plantCss('the backing taking taps', "html[data-hudflush=\"1\"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;pointer-events:none;", "html[data-hudflush=\"1\"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;");
+  plantCss('the backing not reaching the screen\'s top', 'top:calc(-1 * env(safe-area-inset-top,0px));width:100%', 'top:0;width:100%');
+  const plantFrame = (name, from, to) => {
+    if (frameSrc.indexOf(from) < 0) { check('11 plant "' + name + '" finds its text', false, from); return; }
+    check('11 plant red: ' + name, frameBad(frameSrc.split(from).join(to)).length > 0);
+  };
+  plantFrame('?hudflush=0 ignored (the mark always written)', '    if (!flush) return undefined;\n', '');
+  plantFrame('the switch never read', '  const flush = hudFlushLive();', '  const flush = true;');
+  plantFrame('the box placed inline', "style={{ '--ha-k': String(k),", "style={{ '--ha-k': String(k), left: 8,");
+  const fm = await moduleOf(modSrc.replace('export function hudFlushLive(search) { return !(', 'export function hudFlushLive(search) { return true || !('));
+  check('11 plant red: ?hudflush=0 ignored by the rule', !flushMod(fm));
+}
 
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* the box's own */ }
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
