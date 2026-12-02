@@ -47,7 +47,11 @@
  *   - the order of the first quests (quests.js _questBarred, v2.3.3179: the
  *     'first' and 'order' rules; a quest nobody can give is still refused);
  *   - the dodge-roll window against a player's blow (movement.js _rollOn,
- *     v2.3.3292): the phone's `dodging` is believed, as before it.
+ *     v2.3.3292): the phone's `dodging` is believed, as before it;
+ *   - a town plot's reach (farmspots.js _farmSpotTargets, v2.3.7002, card
+ *     FRM): a cell of the grid is worked from anywhere on the safe ground.
+ *     Another's plot, the dig mask, the shovel and the safe ground still
+ *     refuse (they protect other players or the town, never ask).
  * And one that asks without being a check (v2.3.4545, accuracy.js
  * _accDayAdd): a test-mode character's shots and hits are left out of the
  * owner's totals a day -- the owner's testing is not the players' aim.  It

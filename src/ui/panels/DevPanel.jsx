@@ -270,6 +270,7 @@ const CAP_GATES = [
   'wheelsize' /* v2.3.3315: which Wheel the room plays -- a number, 5 the long one, 1 the short (its kill switch, `wheel5x: false`) */,
   'sprint' /* v2.3.3006: lower case, a kill switch */,
   'sprintpool' /* v2.3.7020 (card SPR): the sprint's own pool (server/src/sprintpool.js) -- lower case, a kill switch */,
+  'farmspots' /* v2.3.7002 (card FRM): the town's plots (server/src/farmspots.js) -- a count (1 the plots, 2 the shovel's sale), lower case, a kill switch */,
   'wheelnodes' /* v2.3.3012: lower case, a kill switch */,
   'shieldwear' /* v2.3.3091: the shield on the arm -- lower case, a kill switch */,
   'shieldgem' /* v2.3.3187: a gem goes into a shield on the worker -- lower case, a kill switch */,
