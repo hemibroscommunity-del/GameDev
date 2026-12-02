@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ca798d93cd3d3337ea2774db8722434bd50e640d",
+  "tree": "c53cbf7b30fe5378b1374d5e06a84ae4b27c8fbd",
+  "committedAt": "2026-12-02T15:17:29-08:00",
+  "subject": "Merge pull request #2547 from hemibroscommunity-del/claude/lit-desk-skills",
+  "files": 10033,
+  "bytes": 1167862886,
+  "listingSha256": "fbf104683c923cb2d6db8044aaf60166dcf92ff6a19257f41c4b1d45ca688e8f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
