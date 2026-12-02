@@ -13,12 +13,20 @@
  *   4  THE WELLS: every well inside the new plate's measured inside, at every
  *      screen the steel's test plays (the plate's shape forced no move);
  *   5  ONE SET WARMED: padPictures names the set in use and never both;
- *   6  THE SWITCH: `?padart` in the switch table, needing `?padskin`.
+ *   6  THE SWITCH: `?padart` in the switch table, needing `?padskin`;
+ *   7  v2.3.6948, THE TRAY (card OG part 28; tools/art/padtray.mjs): the
+ *      plate cut from the owner's tray of 2026-12-02 (its originals kept,
+ *      never shipped), every painted well but the stick's lifted out (each
+ *      clear of the rim), the tray's own `well` drawn under each rail and
+ *      right-lobe button at `k` its face (its ring round the face inside
+ *      the plate at every screen), and the old empty well never drawn with
+ *      it (no well twice).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAP, PRESSED } from '../art/cut-padart.mjs';
+import { TRAY_DIR, TRAY_NORMAL, TRAY_TALL, TRAY_WELLS, TRAY_X, TRAY_Y_LEFT, WELL_K, WELL_RING } from '../art/padtray.mjs';
 import { PIECES as STEEL } from '../art/cut-pad.mjs';
 import { PAD_ART } from '../../src/data/padArt.js';
 import { PAD_ART2, PAD_ART2_BYTES } from '../../src/data/padArt2.js';
@@ -44,7 +52,7 @@ const WANT = {
 {
   const bad = [];
   for (const n of Object.keys(STEEL)) {
-    if (n === 'housing') continue;
+    if (n === 'housing') continue;   /* v2.3.6948: the tray (7) */
     const m = MAP[n], w = WANT[n];
     if (!m || !w || m[0] !== w[0] || m[1] !== w[1]) bad.push([n, m, w]);
   }
@@ -105,6 +113,36 @@ const WANT = {
 {
   const row = SWITCHES.find((r) => r.name === '?padart');
   check('6a. ?padart in the switch table, =0 the steel, needing ?padskin', !!row && row.thrown === '=0' && row.needs.includes('?padskin'), row);
+}
+
+/* 7. v2.3.6948: the tray */
+{
+  const orig = [TRAY_NORMAL, TRAY_TALL].map((f) => path.join(REPO, TRAY_DIR, f));
+  check('7a. the owner\'s two trays kept under docs/design, never shipped',
+    orig.every((f) => fs.existsSync(f)) && [TRAY_NORMAL, TRAY_TALL].every((f) => !fs.existsSync(path.join(REPO, 'public/ui/padart', f))));
+  const W = PAD_ART2.well;
+  check('7b. the tray\'s well cut (k a face, its ring round the face, under k)',
+    !!W && W.k === WELL_K && W.ring === WELL_RING && W.ring > 1 && W.k >= W.ring, W);
+  /* the stick's painted well, carried by the bend, lands on the stick (REF_SLOTS 118, 159): its centre's knots */
+  const [sx, sy] = TRAY_WELLS[0];
+  check('7c. the stick\'s painted well bent onto the stick\'s place',
+    TRAY_X.some((k) => k[0] === 118 && k[1] === sx) && TRAY_Y_LEFT.some((k) => k[0] === 159 && k[1] === sy));
+  const SCREENS = [[false, 430], [false, 414], [false, 390], [false, 375], [false, 360], [false, 320], [true, 667], [true, 752], [true, 844]];
+  const bad = [];
+  for (const [land, vw] of SCREENS) {
+    const L = padLayout(land, vw);
+    for (const n of WELLS) {
+      if (n === 'stick') continue;
+      const w = L.wells[n];
+      if (!insideShell(L, w.x, w.y, w.d * W.ring / 2, 0, PAD_ART2)) bad.push([land, vw, n]);
+    }
+  }
+  check('7d. every drawn well\'s ring inside the tray, upright and sideways', bad.length === 0, bad);
+  const src = fs.readFileSync(path.join(REPO, 'src/ui/panels/PadHousings.jsx'), 'utf8');
+  const body = src.slice(src.indexOf('function wells('));
+  check('7e. with the tray the well is drawn under the rail and the right lobe, the old empty well only without it',
+    /if \(!well\) return RIGHT_WELLS\.map\(function \(n\) \{ return pic\('socket'/.test(body) && /RAIL_WELLS\.concat\(RIGHT_WELLS\)/.test(body) && /pic\('well'/.test(body)
+    && /wells\(pic, W, art2 \? WELL : null\)/.test(src) && !/pic\('socket', W\./.test(src));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);
