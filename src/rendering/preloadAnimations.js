@@ -86,6 +86,7 @@ import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skat
 import { preloadTownPlotArt } from './townPlots.js';      /* v2.3.7004: the town's plots (card FRM PR 4) */
 import { farmToolsAtLogin } from '../game/farmTools.js';   /* v2.3.7005: ?farmtools=login (card FRM PR 5) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
+import { litDeskReady } from './litDesk.js';              /* v2.3.6965: a computer's characters' shapes (card LIT, PR 6) */
 
 /* v2.3.1405 (owner: "per zone loading instead of one long pregame loading
    screen"): ZONE-SPECIFIC textures moved OFF the blocking pre-game gate —
@@ -401,6 +402,8 @@ export async function preloadWorldAnimations() {
        preloading LAW, as the gate's group: what it found, and its ms in
        loadTimes. */
     selfTest: selfTestReady(),
+    /* v2.3.6965: a computer's characters' shapes, behind this screen (litDesk.js; nothing where the look program draws them, or `?litdesk=0`) */
+    litDesk: litDeskReady(),
     /* ═══ v2.3.2732: the monsters' thrown goo and fire ═══
        MINTED, not fetched -- rendering/monsterShotArt.js draws every frame in
        code and monsterShotFx.js packs them into one atlas -- but an animation
