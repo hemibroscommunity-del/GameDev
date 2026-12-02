@@ -185,6 +185,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.6972 (card LIT, PR 13): the species' face pieces and their overlay strips as numbers, drawn lit (speciesArt.js) */
   fam('look-species', 'data', 'public/sprites/look/species/*.png',
     { tool: 'tools/art/species-bake.mjs', sources: 'public/sprites/traits/species/*/{<dir>,frames/<pose>-<dir>}{,.fur}.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set species' }),
+  /* v2.3.7087 (card ART): the owner's painted standing pose as numbers, a trial drawn only with ?paintedbro=1 (lookPalette.js) */
+  fam('look-paintedbody', 'data', 'public/sprites/look/paintedbody/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'assets/painted-bro/stand-south.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set paintedbody' }),
   /* v2.3.5462: the townsfolk's trades (card TF PR 2): the cook, the lumberjack,
      the farmer's three moves and his hoe and can, for rendering/folkSkill.js */
   fam('look-skills', 'data', 'public/sprites/look/skills/*.png',

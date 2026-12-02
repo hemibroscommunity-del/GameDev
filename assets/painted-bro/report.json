@@ -1,0 +1,22 @@
+{
+ "source": "painted-bro-standing.png",
+ "bytes": 1589391,
+ "size": [
+  1254,
+  1254
+ ],
+ "keyed": true,
+ "background": [
+  251,
+  5,
+  250
+ ],
+ "outline": {
+  "kept": 9184,
+  "filled": 270,
+  "dropped": 118,
+  "farthestFill": 2
+ },
+ "colours": 4635,
+ "todayColours": 2545
+}

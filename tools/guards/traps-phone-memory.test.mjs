@@ -160,7 +160,7 @@ const CANVAS_KNOWN = {
   fetchSheet: 1, fileKeyMask: 1, fitSymbol: 2, footprintTexture: 1, gearNumbersCanvas: 1, glowTex: 1, greyed: 1, headPixelsTick: 1,
   hemiBustUrl: 1, loadOne: 1, loadSheet: 1, loadStepIcon: 1, lootBeamTexture: 1, mintCampfireAtlas: 1, mintFxSheet: 1, mintGrottoFx: 1,
   packTrimmedCore: 2, paletteThumb: 1, portraitDataUrl: 2, processToTransparent: 1, readbackFrames: 1, recolorBodyToCanvas: 2,
-  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 4, runJob: 1, sameCut: 2, shrink: 3, softBake: 2, source: 10,
+  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 4, runJob: 1, sameCut: 2, shrink: 3, softBake: 2, source: 11 /* v2.3.7087: + lookSets/paintedbody.js, a bake-only set module's read of its picture, as body.js's */,
   sqTex: 1, stampHeadInk: 1, stampShirtArt: 3, stripDetachedComponents: 1, tex: 1, toolRecoloredCanvas: 1, upscaleToFrameHeight: 1,
 };
 {
