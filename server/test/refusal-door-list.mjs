@@ -262,7 +262,8 @@ export const ALLOW = {
   '_handleFarmAct': {
     "if (!this._farmRateOk(session.id))": "rate",
     "if (!own(OPS, op))": "shape",
-    "if (!Array.isArray(rawBeds))": "shape",
+    /* v2.3.7002 (card FRM PR 2): beds or the town's spots, never both; fill is the town's alone (the one shape line it replaced) */
+    "if (town ? (rawBeds !== undefined || !Array.isArray(rawSpots)) : (!Array.isArray(rawBeds) || op === 'fill'))": "shape",
     "if (!beds.length)": "shape",
     "if (!own(FARM.CROPS, cropId))": "shape",
   },

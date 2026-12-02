@@ -307,6 +307,40 @@ Then the op:
   ..)`, so Farmer Bro's "water 3" counts in town), the orders: as today.
 - The dev op `farmripe` ("Ripen my farm now") ripens your town plots too.
 
+**As built (v2.3.7002, card FRM PR 2;** `server/src/farmspots.js`, the
+suite `server/test/farmspots.test.mjs`**):**
+
+- The refusal words, where the table above leaves one open: the reach and a
+  cell the mask closes answer `where` (the page's one sentence for "not
+  here"); a `dig` on another's plot answers `taken` (the dig row's "the cell
+  free"), any other op on it `theirs`. A cell that is not a whole number of
+  the grid (out of range, a fraction, a string), named twice, or past
+  `SPOTS_MAX` cells is dropped, as a bad bed index is; a message with none
+  left is answered `nothing` (TRAPS §284: the phone is answered). A look
+  past the farm's minute is answered `farm_spots {err: 'rate'}`. In a drag across several cells, a cell refused for its
+  own reason (`taken`, `theirs`, `where` from the mask) is skipped and the
+  rest are worked; the answer carries the first such word as `err`.
+- The targets are SLOTS (`get`, `set`, `room`): `_handleFarmAct` builds them
+  from the beds or from `_farmSpotTargets`, and the op code below is one;
+  water and feed write their plot back through `set` so its sector is
+  marked. The bag's and gold's call sites are as they were (one each).
+- The worker reads the mask with its OWN reader (`digOpen`, `atob` of the
+  bits), never the bake's `digBit`; `farmspots.test` §1 holds the two equal
+  on every cell of both Wheels and pins, through neither, that every open
+  cell is inside the safe edge and 192 px clear of the arrival, the commons'
+  resource spots and the dungeon mouths (the gatekeeper's sitting 79: a
+  writer and `digBit` flipped together).
+- The sixteen sectors' read that THROWS is not taken as an empty town (a dig
+  would then write a sector over plots it never saw): the message's handler
+  throws (the router logs it) and the next ask reads again.
+- `farm_look` asks `_farmPs` (the dying seconds look at nothing, as
+  `farm_open`).
+- The restart reads the sectors (once a room's life) before its run of
+  writes, and in that run puts each sector the player held, their plots
+  grass; the others in sight are told.
+- `farm_spots`' wire row names `processGameEvent` (where the page's default
+  sends it today, with no case) until card FRM PR 4 gives it its direct case.
+
 ### 6. The shovel
 
 - The bag key **`farming_shovel`**, beside the gathering tools'

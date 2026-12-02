@@ -49,6 +49,12 @@ spec. Add a line here only for a new RULE every session must follow.
   what waits on the owner's answers, the list for after the judges).
 - **The owner is new to coding.** A PR is self-contained, explained in plain
   words and mergeable with one press. Never ask them to run terminal commands.
+- **A question to the owner stands on its own** (owner, 2026-12-02: *"Every ask
+  from me gets buried in mountains of text"*; *"Always when you ask me something
+  provide enough context for the full ask to make sense"*). They leave for
+  hours, skip play-by-play: an ask is LAST in its message, set apart, readable
+  alone (what it is in the game, what changes, your pick, the reply wanted),
+  repeated whole while open; a report: a few lines on what changed (v2.3.6899).
 
 ## 2. Which docs to trust
 
