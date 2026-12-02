@@ -28,7 +28,7 @@
  * drawn), and tools/guards/hud-corner.test.mjs holds the two equal.  No
  * React here, and no read of the page's layout: node tests it.
  */
-import { readerFor, pageAddress, swValue } from './switches.js';
+import { readerFor, pageAddress, swValue, sw } from './switches.js';
 import { CHAR_HUD, charHudOn, charHudSpan } from './charHud.js';
 
 /* the switch's memory on this device (`?questline=1` remembered; `=0` forgets) */
@@ -97,6 +97,33 @@ export function hudCorner(st) {
 export function cornerQuest() {
   return hudCorner({ hud: charHudOn(), questline: charHudOn() && questLineNow() }).quest;
 }
+
+/* ═══ v2.3.6950: THE HUD HARD IN THE CORNER (card OG, part 30; `?hudflush=0` the 8 px back) ═══
+ * The owner, about 11:06 UTC 2026-12-02, on their iPhone: "Also anchor HUD to
+ * top left corner of screen so there's no screen gap."  What made the gap
+ * (the framed HUD, the default with no top bar): `left: 8px` and a top of
+ * 8 px under the notch's edge (game.css --bt-hud-base under
+ * html[data-notopbar]), so upright an 8 px strip of world showed on its left
+ * and the notch's whole strip (47 to 59 px on the owner's phone: the page is
+ * drawn under the status bar, viewport-fit=cover) plus 8 px above it.
+ * Sideways and on a computer the play column itself starts clear of the
+ * island (black beside it), so its corner is the screen's corner there.
+ *
+ * So, while html[data-hudflush="1"] (HudFrame.jsx writes it, from this):
+ *   - the frame stands ON the column's left edge and ON the notch's edge
+ *     (env(safe-area-inset-top); 0 on a computer and sideways): what is read
+ *     or tapped (the face, the numbers) stays out of the status bar's way;
+ *   - its BACKING, the frame's own dark outline colour, runs up from it to
+ *     the screen's top edge across its width (under the clock upright; no
+ *     height where there is no notch) and squares the frame's round corner
+ *     that meets the screen's corner: no world shows above it or to its left;
+ *   - nothing else moves: the chips under it and beside it keep their places
+ *     (a little more air), so they keep their distance from it and each other.
+ * hudArt.css draws it; tools/guards/hud-corner.test.mjs (11) holds it.
+ */
+export const HUD_FLUSH_ATTR = 'data-hudflush';
+/** Is the HUD hard in the corner?  On unless `?hudflush=0` (this visit). */
+export function hudFlushLive(search) { return !(typeof search === 'string' ? readerFor(search).sw('hudflush') : sw('hudflush')); }
 
 /* the boxes the coach can measure (its one read, QuestCoach.jsx) */
 export const CORNER_BOX = Object.freeze({ quest: '[data-quest-hud]', hud: '[data-charhud-box]' });

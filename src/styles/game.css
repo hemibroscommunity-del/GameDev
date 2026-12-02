@@ -624,6 +624,12 @@
 .bt-skill-app .bt-skill-app-tile{transition:transform 90ms cubic-bezier(.2,.8,.2,1)}
 .bt-skill-app:active .bt-skill-app-tile{transform:scale(.94)}
 @media (prefers-reduced-motion: reduce){ .bt-skill-app .bt-skill-app-tile{transition:none} }
+/* v2.3.6949 (card OG part 29): the band's fold chip as the owner's arrow (dash/BandGrip.jsx BandClose;
+   `?foldarrow=0` the words): a press dips and darkens the picture, the skill tile's 90 ms press; the
+   picture's turn (up to open, down to close) is its own, on the img, so the dip never undoes the flip */
+.bt-band-close--arrow .bt-fold-arrow-face{transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 90ms linear}
+.bt-band-close--arrow:active .bt-fold-arrow-face{transform:translateY(1px) scale(.92);filter:brightness(.78)}
+@media (prefers-reduced-motion: reduce){ .bt-band-close--arrow .bt-fold-arrow-face{transition:none} .bt-band-close--arrow:active .bt-fold-arrow-face{transform:none} }
 .bt-back-link::after{content:'';position:absolute;top:-4px;left:-6px;right:-36px;bottom:-10px}
 .bt-navrail [data-nav]::before{content:'';position:absolute;top:-4px;bottom:-4px;left:-2px;right:-2px}
 /* v2.3.1326 (owner correction of v2.3.1325: "shrink the icons again

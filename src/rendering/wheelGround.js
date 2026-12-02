@@ -44,9 +44,20 @@ import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWar
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: pieces as colour numbers */
+import { noteGround, litOn } from './litShape.js';   /* v2.3.6963: the ground lit by its colours (card LIT, PR 4); v2.3.6964 + litOn */
+import { ZONES, wheelLandAt } from '../data/zones.js';   /* v2.3.6964: the Flame Fields' ground holds fire */
 import { isRiding, RIDE_MULT } from '../game/ride.js';   /* v2.3.3843: further ahead of the board */
 import { sw } from '../game/switches.js';   /* v2.3.6382: `?groundsend=0` */
 
+/* v2.3.6964 (card LIT, PR 5): a point of the Flame Fields, past BroTown's
+   safe ring (zones.js wheelLandAt: the nearest land by its bearing) */
+function emberPiece(x, y) {
+  const z = ZONES.wheel;
+  if (!z || !z.safeR) return false;
+  const c = (z.w * 32) / 2;
+  if (Math.hypot(x - c, y - c) < z.safeR * 32) return false;
+  return wheelLandAt('wheel', x, y) === 'ember';
+}
 const MAX_IN_FLIGHT = 3;
 const MARGIN = 96;
 const KEEP_PX = 96;
@@ -448,8 +459,10 @@ export class WheelGround {
   /* the sprite of a piece the worker laid: one ground px of the apron shown
      each side, half a game px */
   _sprite(m, info, i, j) {
-    const src = this._source(m);
     const a = info.chunk.apronPx - 1, cs = info.chunk.gamePx, half = cs / info.chunk.px;
+    /* v2.3.6964 (card LIT, PR 5): a piece in the Flame Fields holds fire --
+       its lava's and embers' colours glow (litShape.js litLight) */
+    const src = this._source(m, litOn() && emberPiece((i + 0.5) * cs, (j + 0.5) * cs));
     const tex = new Texture({ source: src, frame: new Rectangle(a, a, m.w - 2 * a, m.h - 2 * a) });
     const s = new Sprite(tex);
     s.x = i * cs - half; s.y = j * cs - half;
@@ -468,13 +481,17 @@ export class WheelGround {
      the programs did not build on a rebuilt renderer, or the colours' atlas
      is full -- the numbers are turned back into colours here, and the piece
      is what it always was. */
-  _source(m) {
+  _source(m, hot = false) {
     const st = paletteStats();
     if (m.idx) {
       if (paletteOn()) {
+        /* v2.3.6963 (card LIT, PR 4): lit by its own colours (litShape.js
+           litColGrad: no shape stored, nothing more on the chip); flat while
+           the flat programs draw (`?lit=0`, paletteTex.js litAdd) */
         const ps = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: m.pal,
-          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground' });
+          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground', litColours: true, hot });
         if (ps) {
+          noteGround();
           st.pieces++;
           st.pieceColours = m.colours || 0;
           st.pieceColoursMax = Math.max(st.pieceColoursMax, m.colours || 0);

@@ -218,7 +218,7 @@ export const SYSTEMS = Object.freeze({
     what: 'moving: steps, sprinting, jumping, climbing, riding, swimming, resting',
     files: [
       f('server/src', 'movement|movepath|steadymovers|sprint|sprintpool|rest|ride|staminaregen|safeheal'),   /* v2.3.7020: + sprintpool (card SPR) */
-      f('src/game', 'sprint|jump|jumpActions|tapJump|climb|climbActions|ride|rideGround|rest|wheelSwim|moveDiet|legSync|orientationSync|avatarHold'),
+      f('src/game', 'sprint|sprintArc|jump|jumpActions|tapJump|climb|climbActions|ride|rideGround|rest|wheelSwim|moveDiet|legSync|orientationSync|avatarHold'),   /* v2.3.7022: + sprintArc (card SPR part 3, the pool's arc) */
     ],
     words: ['move', 'sprint', 'jump', 'climb', 'ride', 'swim', 'rest', 'stamina', 'walk', 'step'],
     traps: [],

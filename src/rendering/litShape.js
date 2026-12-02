@@ -65,7 +65,69 @@ export const LIT = Object.freeze({
   MOON: [0.15, 0.35, 0.92],    /* towards the moon: from above, a little right */
   MOON_K: 0.45,         /* the moon's weight against the sun's */
   LAMP_Z: 48,           /* a lamp's height over what it lights, CSS px */
+  /* v2.3.6963 (card LIT, PR 4): the ground lit by its own colours -- a
+     colour's brightness read as its height, GROUND_RISE px of height from
+     black to white, and a step of brightness under GROUND_GATE between
+     neighbours no slope at all (the swatches' own fine dither and the
+     sand's speckle: without the gate a rise that lit the stones' rims, 5 to
+     7, also streaked their faces and speckled the sand; at 3 the town's
+     soft-edged stones took no band.  A CPU copy over the swatches,
+     docs/plan/census/LIT-4.md); and the water's swell, its slope
+     WATER_TILT times the picture's sway (the sway IS the slope of a height:
+     wheelWater.js) */
+  GROUND_RISE: 5,
+  GROUND_GATE: 0.05,
+  /* v2.3.6964 (card LIT, PR 5): 0.2 drew the pond's swell as busy moving
+     stripes stronger than its glints (LIT-4's "what looked poor"); 0.12 drew
+     nothing on a pond */
+  WATER_TILT: 0.15,
+  /* v2.3.6964 (card LIT, PR 5): WHAT GLOWS -- a colour that is fire is not
+     shaded by the sun (part 2's goblin's flame hair and torch fell into the
+     dark band; part 4's lava and embers were shaded like rock).  A pixel
+     glows when its colour is hot: red the strongest and blue the weakest
+     (red to yellow), bright (red over GLOW_V), not a plain red (green over
+     GLOW_G of red: a roof, a cloak, blood stay shaded) and strong (blue under
+     1 - GLOW_S of red: skin, sand, blonde hair and wood stay shaded) -- and
+     its picture is HOT (HOT_ART: a bit a row of the colours' atlas,
+     litHotRow).  The colour alone is not enough: the autumn maple's leaves
+     are fire's colours (46% of its pixels), as are the roads (85%) and the
+     commons' flowers; so a picture says it holds fire, and the colour says
+     which of its pixels.  glowOf is the colour test in JS (lit-lights.test
+     holds the two together).  A glowing pixel is never darker than its
+     colour, and by night brighter (GLOW_NIGHT of the moon's weight) */
+  GLOW_V: 0.78,
+  GLOW_G: 0.3,
+  GLOW_S: 0.6,
+  GLOW_NIGHT: 0.35,
 });
+
+/* v2.3.6964: the pictures that hold fire (a texture's label: its file).  The
+   fire goblin (its flame hair, torch, fireball and smouldering remains: card
+   LIT's item 3), the Flame Fields' objects (the charred stumps' embers), and
+   BroTown's lamp posts (town-1: the lamps, with barrels and crates, which are
+   wood).  Not the buildings: their roofs are fire's colours too; their lamps
+   glow by wheelLife.js.  The Flame Fields' ground is hot by its place
+   (wheelGround.js) */
+const HOT_ART = /\/sprites\/monsters\/fire-goblin\/|\/world\/objects\/(?:ember-[0-9]+|town-1)\.png/;
+export function hotArt(label) { return HOT_ART.test(String(label || '')); }
+
+/** v2.3.6964: does this colour glow (0..1 each, straight, not premultiplied)?
+ *  The program's litGlow, in JS (lit-lights.test holds the two together). */
+export function glowOf(r, g, b) {
+  return r >= g && g >= b && r > LIT.GLOW_V && g > LIT.GLOW_G * r && (r - b) > LIT.GLOW_S * r;
+}
+
+/** v2.3.6964: the program's litSlope9 in JS (lit-lights.test): q the 3 x 3
+ *  heights round the nearest block's middle (row by row, top first), t the
+ *  point's offset from it (-0.5..0.5 each way); the slope a block across */
+export function slope9(q, t) {
+  const jy = t[1] < 0 ? 0 : 6, ix = t[0] < 0 ? 0 : 2;
+  const wy = Math.abs(t[1]), wx = Math.abs(t[0]);
+  const mix = (a, b, k) => a + (b - a) * k;
+  const r0 = mix(q[3], q[jy], wy), r1 = mix(q[4], q[jy + 1], wy), r2 = mix(q[5], q[jy + 2], wy);
+  const c0 = mix(q[1], q[ix], wx), c1 = mix(q[4], q[3 + ix], wx), c2 = mix(q[7], q[6 + ix], wx);
+  return [mix(r1 - r0, r2 - r1, t[0] + 0.5), mix(c1 - c0, c2 - c1, t[1] + 0.5)];
+}
 
 /* ── the switch ── */
 let _choice = null;
@@ -79,7 +141,7 @@ export function litChoice(renderer, v = swValue('lit')) {
   return { on: true, by: 'default' };
 }
 let _on = false;          /* the lit programs are the ones built */
-const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, strips: 0, shapeRows: 0, shapeBytes: 0 };
+const _stats = { by: null, linkFallback: false, selfFallback: false, renderer: null, pages: 0, pictures: 0, strips: 0, shapeRows: 0, shapeBytes: 0, grounds: 0 };   /* v2.3.6963: + the ground's pieces lit by their colours */
 /** Decided once a renderer is made (paletteTex.js setPaletteRenderer), before
  *  any program is built. */
 export function setLitRenderer(name) {
@@ -134,19 +196,41 @@ export function noteShape(kind, stride, rows) {
   _stats.shapeBytes += stride * rows;
 }
 
+/** v2.3.6963: a piece of the Wheel's ground made to be lit by its own
+ *  colours (wheelGround.js; the probe's count: no shape, no byte) */
+export function noteGround() { if (_on) _stats.grounds++; }
+
 /* ═══ THE UNIFORMS: one group, every lit program, set once a frame ═══ */
 const _lamps = new Float32Array(4 * LIT.LAMPS);
+/* v2.3.6964: the hot rows of the colours' atlas (256), 16 a float (exact in
+   a float), four vec4s */
+const _hot = new Float32Array(16);
 const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
 export const litUniforms = new UniformGroup({
   uLitSun: { value: new Float32Array([...unit(LIT.SUN), 1]), type: 'vec4<f32>' },
   uLitMoon: { value: new Float32Array([...unit(LIT.MOON), 0]), type: 'vec4<f32>' },
   uLitView: { value: new Float32Array([195, 422]), type: 'vec2<f32>' },
   uLitLamps: { value: _lamps, type: 'vec4<f32>', size: LIT.LAMPS },
+  uLitHot: { value: _hot, type: 'vec4<f32>', size: 4 },   /* v2.3.6964 */
 }, { isStatic: true });   /* uploaded only when update() says it changed (paletteTex.js binds it each batch) */
 /* the values written each frame (the group's own arrays: a test's stand-in group may keep none) */
 const _U = (litUniforms.uniforms && litUniforms.uniforms.uLitSun) ? litUniforms.uniforms : {
-  uLitSun: new Float32Array(4), uLitMoon: new Float32Array(4), uLitView: new Float32Array(2), uLitLamps: _lamps,
+  uLitSun: new Float32Array(4), uLitMoon: new Float32Array(4), uLitView: new Float32Array(2), uLitLamps: _lamps, uLitHot: _hot,
 };
+/** v2.3.6964: a row of the colours' atlas holds fire, or no longer
+ *  (paletteTex.js: set as a hot picture takes it, cleared as it is given
+ *  back).  Uploaded with the frame's uniforms. */
+let _hotRows = 0;
+export function litHotRow(row, on) {
+  if (!(row >= 0 && row < 256)) return;
+  const i = row >> 4, bit = 1 << (row & 15);
+  const was = (_hot[i] & bit) !== 0;
+  if (was === !!on) return;
+  _hot[i] = on ? (_hot[i] | bit) : (_hot[i] & ~bit);
+  _hotRows += on ? 1 : -1;
+  if (typeof litUniforms.update === 'function') litUniforms.update();
+}
+export function litHotRows() { return _hotRows; }
 const _last = { sun: -1, moon: -1, view: '', lamps: '' };
 let _frames = 0;
 /**
@@ -160,9 +244,9 @@ let _hold = null;   /* QA: a frame held (window.__btLitHold) */
 export function setLitFrame(sunK, moonK, cssW, cssH, lamps) {
   if (!_on) return;
   _frames++;
-  /* QA only: the world is held at daylight (timeOfDay.js setAlwaysDay, the
-     owner's "make it daylight only for now"), so a night is photographed by
-     holding the light's own weights and lamps (mp-litlook) */
+  /* QA only: a light held by hand (mp-litlook: the lantern placed where a
+     picture wants it).  v2.3.6964: the world has its night again
+     (timeOfDay.js nightHeld), so `?tod=night` shows the real one too */
   if (_hold) {
     sunK = _hold.sunK; moonK = _hold.moonK;
     lamps = (_hold.lamps || []).map((l) => ({ x: l.fx * cssW, y: l.fy * cssH, r: l.r, a: l.a }));
@@ -220,9 +304,28 @@ uniform highp vec4 uLitSun;
 uniform highp vec4 uLitMoon;
 uniform highp vec2 uLitView;
 uniform highp vec4 uLitLamps[${LIT.LAMPS}];
+uniform highp vec4 uLitHot[4];
 highp float litQ(highp sampler2D tex, int qw, int h, int qx, int qy)
 {
     return texelFetch(tex, ivec2((qy - (qy / 4) * 4) * qw + qx, h + qy / 4), 0).r;
+}
+/* v2.3.6964 (card LIT, PR 5): THE SLOPE WITH NO STAIRCASE.  Parts 1 to 4
+   took the slope of the bilinear height inside one block of 4 x 4 -- a slope
+   that jumps at every block's edge, so a shaded band's edge stepped in 4 px
+   blocks across a big smooth body (the white tee, the snowman's lower ball).
+   Now: the difference of the bilinear height half a block either side, read
+   from the 3 x 3 blocks round the nearest block's middle (t: the point's
+   offset from it, -0.5..0.5) -- the same slope at a block's middle, and no
+   jump anywhere.  The point is a texel's middle (the caller snaps it), so a
+   band's edge falls on the art's own pixels, never through one. */
+highp vec2 litSlope9(highp float q[9], highp vec2 t)
+{
+    int jy = t.y < 0.0 ? 0 : 6;
+    int ix = t.x < 0.0 ? 0 : 2;
+    highp float wy = abs(t.y), wx = abs(t.x);
+    highp float r0 = mix(q[3], q[jy], wy), r1 = mix(q[4], q[jy + 1], wy), r2 = mix(q[5], q[jy + 2], wy);
+    highp float c0 = mix(q[1], q[ix], wx), c1 = mix(q[4], q[3 + ix], wx), c2 = mix(q[7], q[6 + ix], wx);
+    return vec2(mix(r1 - r0, r2 - r1, t.x + 0.5), mix(c1 - c0, c2 - c1, t.y + 0.5));
 }
 /* the height's slope at uv, in art px of height a px across, the texture's
    own way (u right, v down) */
@@ -236,18 +339,32 @@ highp vec2 litGrad(highp sampler2D tex, highp vec2 uv)
     if (h + (h + 15) / 16 > H) h--;
     int qw = sz.x / 4;
     int qh = (h + 3) / 4;
-    highp vec2 p = uv * vec2(sz) * 0.25 - 0.5;
-    highp vec2 fl = floor(p);
-    highp vec2 f = p - fl;
+    highp vec2 p = (floor(uv * vec2(sz)) + 0.5) * 0.25 - 0.5;
+    highp vec2 c = floor(p + 0.5);
+    ivec2 ci = ivec2(c);
     ivec2 mx = ivec2(qw - 1, qh - 1);
-    ivec2 a = clamp(ivec2(fl), ivec2(0), mx);
-    ivec2 b = clamp(ivec2(fl) + 1, ivec2(0), mx);
-    highp float h00 = litQ(tex, qw, h, a.x, a.y);
-    highp float h10 = litQ(tex, qw, h, b.x, a.y);
-    highp float h01 = litQ(tex, qw, h, a.x, b.y);
-    highp float h11 = litQ(tex, qw, h, b.x, b.y);
-    highp vec2 g = vec2(mix(h10 - h00, h11 - h01, f.y), mix(h01 - h00, h11 - h10, f.x));
-    return g * (255.0 / ${LIT.UNIT}.0 / 4.0);
+    highp float q[9];
+    for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+        ivec2 k = clamp(ci + ivec2(i - 1, j - 1), ivec2(0), mx);
+        q[j * 3 + i] = litQ(tex, qw, h, k.x, k.y);
+    }
+    return litSlope9(q, p - c) * (255.0 / ${LIT.UNIT}.0 / 4.0);
+}
+/* v2.3.6963 (card LIT, PR 4): the slope of a picture lit by its OWN colours
+   (the Wheel's ground: no shape stored, the card's "no stored shape if the
+   program can work it out"): the four colours the blend already read, their
+   brightness as a height, their bilinear slope -- the same form as litGrad's,
+   a texel apart where litGrad's are a block of 4 */
+highp vec2 litColGrad(highp vec4 c00, highp vec4 c10, highp vec4 c01, highp vec4 c11, highp vec2 f)
+{
+    const highp vec3 Y = vec3(0.299, 0.587, 0.114);
+    highp float l00 = dot(c00.rgb, Y);
+    highp float l10 = dot(c10.rgb, Y);
+    highp float l01 = dot(c01.rgb, Y);
+    highp float l11 = dot(c11.rgb, Y);
+    highp vec2 g = vec2(mix(l10 - l00, l11 - l01, f.y), mix(l01 - l00, l11 - l10, f.x));
+    /* the gate: a step under GROUND_GATE is the picture's grain, not a shape */
+    return g * (${LIT.GROUND_RISE.toFixed(1)} * clamp((length(g) - ${LIT.GROUND_GATE}) / ${LIT.GROUND_GATE}, 0.0, 1.0));
 }
 /* the step of light at this pixel: 1 for flat ground, a band above or below */
 highp float litShade(highp vec2 g, highp vec2 uvDx, highp vec2 uvDy)
@@ -271,10 +388,48 @@ highp float litShade(highp vec2 g, highp vec2 uvDx, highp vec2 uvDy)
     highp float st = clamp(floor(d * ${LIT.BAND_K} + 0.5), -2.0, 1.0);
     return 1.0 + st * (st > 0.0 ? ${LIT.LIFT} : ${LIT.SINK});
 }
+/* v2.3.6964 (card LIT, PR 5): what glows (LIT.GLOW_*; glowOf is its twin).
+   c premultiplied, any scale: only its ratios are read */
+bool litGlow(highp vec4 c)
+{
+    if (c.a <= 0.0) return false;
+    highp vec3 k = c.rgb / c.a;
+    return k.r >= k.g && k.g >= k.b && k.r > ${LIT.GLOW_V} && k.g > ${LIT.GLOW_G} * k.r && (k.r - k.b) > ${LIT.GLOW_S} * k.r;
+}
+/* the row's bit (litHotRow): its picture holds fire */
+bool litHotRow(highp int row)
+{
+    if (row < 0 || row > 255) return false;
+    highp float w = uLitHot[row / 64][(row / 16) - (row / 64) * 4];
+    highp float b = floor(w / exp2(float(row - (row / 16) * 16)));
+    return b - 2.0 * floor(b * 0.5) > 0.5;
+}
+/* the shade for this colour: a glowing one never darker, by night brighter */
+highp float litLight(highp vec4 c, highp int row, highp float s)
+{
+    return (litHotRow(row) && litGlow(c)) ? max(s, 1.0 + ${LIT.GLOW_NIGHT} * uLitMoon.w) : s;
+}
 `;
+/* v2.3.6963 (card LIT, PR 4): the palette programs' blend, for their lit
+   variants (paletteTex.js litBlend): the flat blend's own arithmetic, its four
+   colours kept, so a picture lit by its colours (vLit 2) takes its slope from
+   them with no read more.  Where the four numbers are one the colour is read
+   once and the slope stays 0: a flat patch is exactly its own colour */
+export function litBlendText() {
+  return `    highp vec4 c;
+    if (n00 == n10 && n00 == n01 && n00 == n11) c = colourOf(n00, row);
+    else {
+        highp vec4 c00 = colourOf(n00, row);
+        highp vec4 c10 = colourOf(n10, row);
+        highp vec4 c01 = colourOf(n01, row);
+        highp vec4 c11 = colourOf(n11, row);
+        c = mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+        if (vLit > 1.5) litG = litColGrad(c00, c10, c01, c11, f);
+    }`;
+}
 /* after the colour is looked up (premultiplied: rgb held to alpha) */
-export const LIT_APPLY = `    if (vLit > 0.5) c.rgb = min(c.rgb * litShade(litG, uvDx, uvDy), vec3(c.a));
-`;
+export const LIT_APPLY = `    if (vLit > 0.5) c.rgb = min(c.rgb * litLight(c, row, litShade(litG, uvDx, uvDy)), vec3(c.a));
+`;   /* v2.3.6964: + what glows (litLight) */
 
 /* QA probe, house style */
 if (typeof window !== 'undefined') {
@@ -283,5 +438,5 @@ if (typeof window !== 'undefined') {
   window.__btLit = () => ({ on: _on, ..._stats, frames: _frames,
     shapeMB: +(_stats.shapeBytes / 1048576).toFixed(2),
     sunK: +_U.uLitSun[3].toFixed(3), moonK: +_U.uLitMoon[3].toFixed(3),
-    lamps: Array.from(_lamps).map((v) => +v.toFixed(3)) });
+    lamps: Array.from(_lamps).map((v) => +v.toFixed(3)), hotRows: _hotRows });
 }

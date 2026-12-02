@@ -103,7 +103,7 @@ const row = (P) => P.page.evaluate(() => {
   const btns = rail ? [...rail.querySelectorAll('[data-nav]')] : [];
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
   return {
-    close: close && close.getBoundingClientRect().width > 0 ? { ...box(close), text: (close.textContent || '').trim(), state: close.getAttribute('data-dash-close'), ta: getComputedStyle(close).touchAction } : null,
+    close: close && close.getBoundingClientRect().width > 0 ? { ...box(close), text: ((close.textContent || '').trim() || ({ up: 'OPEN', down: 'CLOSE' })[close.getAttribute('data-fold-arrow')] || '') /* v2.3.6949: the owner's arrow reads as its word */, state: close.getAttribute('data-dash-close'), ta: getComputedStyle(close).touchAction } : null,
     grip: grip ? grip.getAttribute('data-dash-fold') : null,
     words: rail ? rail.getAttribute('data-nav-words') : null,
     vw: innerWidth,
