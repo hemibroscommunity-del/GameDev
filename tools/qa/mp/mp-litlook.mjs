@@ -64,7 +64,7 @@ async function shotBro(P, OUT, name, rec) {
   /* a crop round the bro (his feet at his place), at the phone's own 3x */
   const w = await broOnScreen(P).catch(() => null);
   const at = w && w.at ? w.at : { x: 195, y: 420 };
-  const clip = { x: Math.max(0, Math.round(at.x - 60)), y: Math.max(0, Math.round(at.y - 130)), width: 120, height: 150 };
+  const clip = { x: Math.max(0, Math.round(at.x - 60)), y: Math.max(0, Math.round(at.y - 90)), width: 120, height: 160 };
   await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '-crop.png'), clip });
   return at;
 }
