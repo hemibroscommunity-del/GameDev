@@ -1,7 +1,7 @@
 card: PTS
 branch: claude/pts-six; claude/pts-pot (PR 3, stacked on pts-six)
 prs: PR 2 (tag 6981, draft); PR 3 (tag 6982, draft, base claude/pts-six)
-state: PR 3 ready (handed over at 250k)
+state: ready
 
 Done:
 - PR 1 (tag 6980): the design (`docs/specs/six-points.md`), the simulator (`tools/balance/points-sim.mjs`), the card.
