@@ -3,6 +3,8 @@
  *
  *   node tools/art/shape-bake.mjs           writes public/world/shapes/*.png
  *   node tools/art/shape-bake.mjs --check   makes them again in memory: fails if a file on disk differs
+ *   (v2.3.6962: and the characters' look sets, public/world/shapes/look/<set>.png --
+ *   re-run it after a role bake changes a look sheet; --verbose names each set)
  *
  * The owner, 2026-12-02: "I want to convert my entire game to higher graphics
  * using "lit 2d" where objects appear 3 dimensional through use of lighting
@@ -280,6 +282,203 @@ export async function shapeOf(pngBytes, frames, building, monster, monOpt) {
   return { qw, qh, bytes: out, w: dec.w, h: dec.h, stride: dec.stride };
 }
 
+/* ═══ v2.3.6962: THE CHARACTERS (card LIT, PR 3) ═══
+   Every look set (public/sprites/look/<set>/roles.json: the bro's body in
+   every pose, the shirt, the hair and hats, the heads drawn over armour, the
+   armour walking and fighting, the stand-ins, the farmer's and cook's
+   figures, the weapons) gains a shape a SHEET, each frame's own, in the
+   sheet's DISPLAY texels (a stand sheet's four source pixels are one: what
+   the look program reads, lookPalette.js), a byte a 4 x 4 block -- and the
+   game lays it in rows of the sheet's own texture (lookUnpack.js
+   lookSheetRows), so no texture slot is added to the look program.
+
+   ONE READING A POSE (the card: "one shape a body pose shared by what is
+   worn over it, not one a piece").  A layer drawn over the body in the same
+   frames (the tee, the walking chest and greaves, a stand-in's torso over its
+   body, the jog's legs under a torso) is shaped by the dome of the BODY and
+   the layer together (their silhouettes' union) with the body's own radius:
+   where the layer lies on the body the height is the body's, so a chest
+   plate does not round off at its own hem into a dark band over the belly;
+   where it stands out (a pauldron) it carries the body's rise on.  A layer
+   whose frames do not match a body sheet's (the hair and hats: one frame a
+   facing, worn on every pose; the fighting armour, cut to its own frames;
+   the weapons) is shaped by its own silhouette.
+
+   Written one file a SET, public/world/shapes/look/<set>.png: the sheets'
+   shapes one after another in the manifest's own order (each qw x qh bytes,
+   qw = ceil(display width / 4), qh = ceil(display height / 4)), LOOK_W bytes
+   a row -- one fetch a set, read on the reader's worker (stripRead.js
+   readLookShapes), never on the page. */
+export const LOOK_SHAPE = Object.freeze({
+  W: 1024,            /* bytes a row of the set's file (lookUnpack.js LOOK_SHAPE_FILE_W) */
+  RISE: 0.5,          /* as the monsters' (SHAPE.M_RISE): two dark bands over half a body otherwise */
+  GRAIN: 1,           /* half the monsters': at 2 the eyes' white and dark blotched the face in 4 px blocks (mp-litlook's A/B) */
+  GLOW: 0.62,
+  R_MIN: 5, R_MAX: 24,
+});
+const LOOK = path.join(ROOT, 'public/sprites/look');
+/* the body sheet (or the stand-in body) a layer's frames are drawn over */
+function lookBaseOf(set, sheet) {
+  if (set === 'shirt') return ['body', sheet];
+  if (set === 'gearwalk') return ['body', sheet.replace(/^(chest|legs|fullset)-/, '')];
+  if (set === 'bodyheads') return ['body', sheet.replace(/-head$/, '')];
+  if (set === 'standin' && /-torso$/.test(sheet)) return ['standin', sheet.replace(/-torso$/, '-body')];
+  if (set === 'standin' && /-legs$/.test(sheet)) return ['body', sheet.replace(/-legs$/, '')];
+  return null;
+}
+let _decodeRgba = null;
+async function rgbaOf(file) {
+  if (!_decodeRgba) _decodeRgba = (await import('../png_raw.mjs')).decodePng;
+  return _decodeRgba(file);
+}
+/* a look sheet read as the game reads it: each DISPLAY texel's alpha and
+   luminance (0..1; a ds 2 sheet's four source pixels averaged, as the
+   look program's box) */
+async function lookSheetRead(set, sheet) {
+  const dir = set === 'body' ? LOOK : path.join(LOOK, set);
+  const man = JSON.parse(fs.readFileSync(path.join(dir, 'roles.json'), 'utf8'));
+  const e = man.sheets[sheet];
+  if (!e) return null;
+  const ds = e.ds || 1, W = e.w, n = e.h, bits = (e.bits != null ? e.bits : man.bits) === 8 ? 8 : 16;
+  const png = await rgbaOf(path.join(dir, sheet + '.png'));
+  if (png.width !== W) throw new Error(set + '/' + sheet + ': ' + png.width + ' wide, the manifest says ' + W);
+  const px = png.data;
+  const A = new Uint8Array(256 * 256), L = new Float32Array(65536);
+  const E = e.entries;
+  for (let k = 0; k < E; k++) {
+    const s0 = (W * n + 2 * k) * 4, s1 = s0 + 4;
+    A[k] = px[s1 + 1];
+    L[k] = (0.299 * px[s0] + 0.587 * px[s0 + 1] + 0.114 * px[s1]) / 255;
+  }
+  const dW = W / ds, dN = n / ds;
+  const alpha = new Float32Array(dW * dN), lum = new Float32Array(dW * dN);
+  for (let y = 0; y < dN; y++) for (let x = 0; x < dW; x++) {
+    let a = 0, l = 0;
+    for (let j = 0; j < ds; j++) for (let i = 0; i < ds; i++) {
+      const q = ((y * ds + j) * W + x * ds + i) * 4;
+      let k = bits === 8 ? px[q] : px[q] + 256 * px[q + 1];
+      if (man.kind === 'shirt') k &= 255;   /* the tee's number: its entry in the low byte, its print's cell above (lookShirt.js lookKind_shirt) */
+      if (k >= E) continue;
+      a += A[k]; l += L[k] * A[k];
+    }
+    alpha[y * dW + x] = a / (ds * ds * 255);
+    lum[y * dW + x] = a > 0 ? l / a : 0;
+  }
+  const fw = e.fw || man.fw || 128, fh = e.fh || man.fh || 128;
+  return { set, sheet, ds, W, n, dW, dN, alpha, lum, cells: e.cells, fw, fh, sheets: Object.keys(man.sheets) };
+}
+/* frame i of a sheet as a mask in its whole frame (fw x fh), and where each
+   of the frame's texels came from in the sheet */
+function lookFrameMask(S, i) {
+  const [ax, ay, tx, ty, w, h] = S.cells[i];
+  const ox = tx < 0 ? 0 : tx, oy = ty < 0 ? 0 : ty;
+  const FW = tx < 0 ? w : S.fw, FH = ty < 0 ? h : S.fh;
+  const mask = new Uint8Array(FW * FH);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const fx = ox + x, fy = oy + y, sx = ax + x, sy = ay + y;
+    if (fx >= FW || fy >= FH || sx >= S.dW || sy >= S.dN) continue;
+    if (S.alpha[sy * S.dW + sx] >= 0.5) mask[fy * FW + fx] = 1;
+  }
+  return { mask, FW, FH, ox, oy, ax, ay, w, h };
+}
+function maxOf(a) { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
+function lookRadius(S) {
+  const d = [];
+  for (let i = 0; i < S.cells.length; i++) {
+    const f = lookFrameMask(S, i);
+    let any = false;
+    for (let k = 0; k < f.mask.length; k++) if (f.mask[k]) { any = true; break; }
+    if (any) d.push(maxOf(distanceOf(f.mask, f.FW, f.FH)));
+  }
+  d.sort((a, b) => a - b);
+  return d.length ? Math.max(LOOK_SHAPE.R_MIN, Math.min(LOOK_SHAPE.R_MAX, d[d.length >> 1])) : LOOK_SHAPE.R_MIN;
+}
+/** One look sheet's shape: { qw, qh, bytes, base } (base: the sheet whose
+ *  body it shares, or null: its own). */
+export async function lookShapeOf(set, sheet, cache, opts = {}) {   /* opts.own: its own silhouette only (lit-preview.mjs --own, to compare) */
+  const get = async (st, sh) => {
+    const k = st + '/' + sh;
+    if (!cache.has(k)) cache.set(k, await lookSheetRead(st, sh));
+    return cache.get(k);
+  };
+  const S = await get(set, sheet);
+  const bref = lookBaseOf(set, sheet);
+  let B = !opts.own && bref && (bref[0] !== set || bref[1] !== sheet) ? await get(bref[0], bref[1]).catch(() => null) : null;
+  /* only a body drawn in the same frames, the same size */
+  if (B && (B.cells.length !== S.cells.length || B.fw !== S.fw || B.fh !== S.fh || B.cells.some((c, i) => (c[2] < 0) !== (S.cells[i][2] < 0)))) B = null;
+  const rk = 'R:' + (B ? B.set + '/' + B.sheet : set + '/' + sheet);
+  if (!cache.has(rk)) cache.set(rk, lookRadius(B || S));
+  const R = cache.get(rk);
+  const field = new Float32Array(S.dW * S.dN);
+  for (let i = 0; i < S.cells.length; i++) {
+    const f = lookFrameMask(S, i);
+    if (!f.w || !f.h) continue;
+    const m = f.mask.slice();
+    if (B) {
+      const b = lookFrameMask(B, i);
+      if (b.FW === f.FW && b.FH === f.FH) for (let k = 0; k < m.length; k++) if (b.mask[k]) m[k] = 1;
+    }
+    const dist = distanceOf(m, f.FW, f.FH);
+    /* the layer's own light and dark, its neighbourhood's mean (solid texels only) */
+    const lum = new Float32Array(f.FW * f.FH), own = new Float32Array(f.FW * f.FH);
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+      const fx = f.ox + x, fy = f.oy + y, sx = f.ax + x, sy = f.ay + y;
+      if (fx >= f.FW || fy >= f.FH || sx >= S.dW || sy >= S.dN) continue;
+      if (!f.mask[fy * f.FW + fx]) continue;
+      lum[fy * f.FW + fx] = S.lum[sy * S.dW + sx]; own[fy * f.FW + fx] = 1;
+    }
+    const bl = boxBlur(lum, f.FW, f.FH, SHAPE.GRAIN_R), bm = boxBlur(own, f.FW, f.FH, SHAPE.GRAIN_R);
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+      const fx = f.ox + x, fy = f.oy + y, sx = f.ax + x, sy = f.ay + y;
+      if (fx >= f.FW || fy >= f.FH || sx >= S.dW || sy >= S.dN) continue;
+      const q = fy * f.FW + fx;
+      if (!f.mask[q]) continue;
+      const t = Math.min(1, dist[q] / R);
+      let hh = LOOK_SHAPE.RISE * R * Math.sqrt(1 - (1 - t) * (1 - t));
+      const L0 = lum[q], mean = bm[q] > 0 ? bl[q] / bm[q] : L0;
+      if (L0 < LOOK_SHAPE.GLOW) hh += LOOK_SHAPE.GRAIN * (L0 - mean) * Math.min(1, dist[q] / 3);
+      field[sy * S.dW + sx] = Math.max(0, hh);
+    }
+  }
+  const C = SHAPE.CELL;
+  const qw = Math.ceil(S.dW / C), qh = Math.ceil(S.dN / C);
+  const bytes = new Uint8Array(qw * qh);
+  for (let qy = 0; qy < qh; qy++) for (let qx = 0; qx < qw; qx++) {
+    let s = 0;
+    for (let y = qy * C; y < qy * C + C && y < S.dN; y++) for (let x = qx * C; x < qx * C + C && x < S.dW; x++) s += field[y * S.dW + x];
+    bytes[qy * qw + qx] = Math.max(0, Math.min(255, Math.round((s / (C * C)) * SHAPE.UNIT)));
+  }
+  return { qw, qh, bytes, base: B ? B.set + '/' + B.sheet : null };
+}
+/** Every look set's shapes, one buffer a set (the manifest's order). */
+export async function lookSetShapes() {
+  const sets = [['body', path.join(LOOK, 'roles.json')]];
+  for (const d of fs.readdirSync(LOOK).sort()) {
+    const f = path.join(LOOK, d, 'roles.json');
+    if (fs.existsSync(f)) sets.push([d, f]);
+  }
+  const cache = new Map();
+  const out = [];
+  for (const [set, f] of sets) {
+    const man = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const parts = [];
+    let total = 0, shared = 0;
+    for (const sheet of Object.keys(man.sheets)) {
+      const sh = await lookShapeOf(set, sheet, cache);
+      parts.push(sh.bytes); total += sh.bytes.length;
+      if (sh.base) shared++;
+    }
+    const rows = Math.max(1, Math.ceil(total / LOOK_SHAPE.W));
+    const buf = new Uint8Array(rows * LOOK_SHAPE.W);
+    let o = 0;
+    for (const p of parts) { buf.set(p, o); o += p.length; }
+    out.push({ name: 'look/' + set, bytes: buf, qw: LOOK_SHAPE.W, qh: rows, sheets: parts.length, shared, used: total });
+    /* the set's sheets read: let them go (the next set's are new) */
+    for (const k of [...cache.keys()]) if (k.startsWith(set + '/') && set !== 'body' && set !== 'standin') cache.delete(k);
+  }
+  return out;
+}
+
 const GREYS = (() => {
   const p = new Uint8Array(256 * 4);
   for (let k = 0; k < 256; k++) { p[k * 4] = p[k * 4 + 1] = p[k * 4 + 2] = k; p[k * 4 + 3] = 255; }
@@ -305,7 +504,22 @@ async function main() {
     } else { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, png); }
     bytes += png.length; cells += sh.bytes.length;
   }
-  console.log(`${CHECK ? 'checked' : 'wrote'} ${sources().length} shapes: ${(cells / 1048576).toFixed(2)} MB of heights (a byte a cell), ${(bytes / 1024).toFixed(0)} KB of files`);
+  /* v2.3.6962 (card LIT, PR 3): the characters, a file a look set */
+  let lookN = 0;
+  for (const s of await lookSetShapes()) {
+    const png = await encodeIndexedPng(s.bytes, GREYS, s.qw, s.qh);
+    const back = await decodePng8(png, async (z) => new Uint8Array(inflateSync(z)), 1);
+    if (!back || back.w !== s.qw || back.h !== s.qh) throw new Error(s.name + ': did not read back');
+    for (let i = 0; i < s.bytes.length; i++) if (back.idx[i] !== s.bytes[i]) throw new Error(s.name + ': a height did not read back');
+    const file = path.join(OUT, s.name + '.png');
+    if (CHECK) {
+      const was = fs.existsSync(file) ? fs.readFileSync(file) : null;
+      if (!was || Buffer.compare(was, Buffer.from(png)) !== 0) { console.log('differs:', s.name); bad++; }
+    } else { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, png); }
+    if (process.argv.includes('--verbose')) console.log(`  ${s.name}: ${s.sheets} sheets (${s.shared} sharing the body's), ${(s.used / 1024).toFixed(1)} KB of heights, ${(png.length / 1024).toFixed(1)} KB file`);
+    bytes += png.length; cells += s.used; lookN++;
+  }
+  console.log(`${CHECK ? 'checked' : 'wrote'} ${sources().length} shapes and ${lookN} look sets: ${(cells / 1048576).toFixed(2)} MB of heights (a byte a cell), ${(bytes / 1024).toFixed(0)} KB of files`);
   if (bad) { console.log(bad + ' differ: run node tools/art/shape-bake.mjs'); process.exit(1); }
 }
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });
