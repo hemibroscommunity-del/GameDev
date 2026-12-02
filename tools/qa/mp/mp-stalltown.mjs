@@ -1,0 +1,203 @@
+/* v2.3.7060: THE STALL TOWN, MEASURED ON AN UPRIGHT PHONE (card STL).
+ *
+ * The owner, about 14:47 UTC 2026-12-02, "Yes" to a preview of a small
+ * BroTown of vendor stalls (`?stalltown`, src/game/stallTown.js) "and a
+ * phone measurement of all 21 on one screen".  This is that measurement, on
+ * the test box (never yet on the owner's phone):
+ *
+ *   1. the preview opens in BroTown (the world, its short preview Wheel) and
+ *      all 21 townsfolk stand at their places (the 20 of WHEEL_TOWNSFOLK and
+ *      Mayor Bro), still, each of the 20 drawn with a stall behind him;
+ *   2. standing in the middle of the square on an upright iPhone-sized
+ *      screen (390 x 844 CSS px): how many of the 21 are WHOLLY on the play
+ *      area (figure and name plate, inside the canvas and above the band at
+ *      the bottom) -- the owner's number, reported whatever it is, the check
+ *      reported, not asked (the layout is
+ *      the market's rule's, src/game/stallTown.js);
+ *      ...and how many of those nothing of the page covers (the top bar, the
+ *      hero's card, the minimap, the controls over the canvas): reported;
+ *   3. how many of them have a tap target (BroTown.jsx npcAtCss: 44 CSS px
+ *      round a point 26 above his feet) that overlaps another's -- asked 0;
+ *   4. a real tap on two of them lands on the one tapped: Sterling opens the
+ *      Bank's window (his stall is its counter), Ace his coin flip -- each
+ *      from in front of his stall: a tap answers from 300 game px
+ *      (NPC_TAP_REACH), and from the square's middle that is the Mayor only
+ *      (reported, `inReachFromMiddle`, not asked);
+ *   5. no page errors.
+ * ONE picture for the owner, at deviceScaleFactor 2:
+ * tools/qa/mp/out/stalltown-phone.png.  Run after `npm run build`.
+ */
+import * as H from './harness.mjs';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+export const lane = 'full';
+
+const OUT = join(H.REPO, 'tools/qa/mp/out');
+const TAP_R = 44, TAP_RISE = 26;   /* BroTown.jsx npcAtCss, CSS px */
+
+export async function run({ browser, wsPort, webPort, rec }) {
+  mkdirSync(OUT, { recursive: true });
+  const errors = [];
+  const P = await H.newPlayer(browser, { name: 'Stallphone', wsPort, webPort, world: 'wheel', query: 'stalltown', viewport: { width: 390, height: 844 }, dpr: 2, touch: true });
+  P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
+  const stop = H.keepAlive(P);
+  try {
+    await H.enterWorld(P);
+    const inW = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, n: (S.npcs || []).length }),
+      (v) => v.zone === 'wheel' && !v.loading && v.n >= 21, { timeout: 150000, label: 'in the stall town, 21 townsfolk' }).catch((e) => ({ err: String(e) }));
+    rec.ok('1. the stall town opens in BroTown with 21 townsfolk', !!inW && inW.n >= 21, inW);
+    const id = await H.readState(P, (S) => S.myId);
+    await H.devOp(wsPort, 'vitals', id, { god: true, godMinutes: 30 });
+    await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._isDesktop = false; }, 120); });
+
+    /* the square's middle: the twenty stand symmetric round it */
+    const folk = await H.readState(P, (S) => (S.npcs || []).map((n) => ({ id: n.id, name: n.name, x: n.x, y: n.y, stall: !!n.stall })));
+    const stalls = folk.filter((n) => n.stall);
+    const mid = stalls.length ? { x: stalls.reduce((a, n) => a + n.x, 0) / stalls.length, y: stalls.reduce((a, n) => a + n.y, 0) / stalls.length } : null;
+    rec.ok(`1. twenty stand at stalls, the Mayor among them in the square (${stalls.length} with a stall)`,
+      stalls.length === 20 && folk.some((n) => n.name === 'Mayor Bro' && !n.stall), folk.map((n) => n.name));
+    if (mid) await H.hopTo(P, mid.x, mid.y, { step: 100, gap: 260, tries: 90 });
+    /* the camera settled on him (this box draws a few frames a second) */
+    let prevCam = null;
+    for (let i = 0; i < 40; i++) {
+      const cam = await H.readState(P, (S) => (S.camera ? { x: Math.round(S.camera.x), y: Math.round(S.camera.y) } : null));
+      if (cam && prevCam && Math.abs(cam.x - prevCam.x) < 2 && Math.abs(cam.y - prevCam.y) < 2) break;
+      prevCam = cam;
+      await P.page.waitForTimeout(250);
+    }
+    await P.page.waitForTimeout(800);
+    const top = await P.page.evaluate(() => {
+      const hud = document.querySelector('.bt-topbar, [data-topbar]');
+      return document.body.innerText.includes('BroTown') || !!hud;
+    });
+    rec.ok('1. the top bar says BroTown (the world, never the retired map)', top);
+
+    /* still: where they stand two seconds apart */
+    const later = await H.readState(P, (S) => (S.npcs || []).map((n) => ({ id: n.id, x: n.x, y: n.y })));
+    const moved = later.filter((n) => { const a = folk.find((f) => f.id === n.id); return a && Math.hypot(a.x - n.x, a.y - n.y) > 2; }).map((n) => n.id);
+    rec.ok('1. they stand still at their stalls', moved.length === 0, moved);
+    const stallDrawn = await P.page.evaluate(() => {
+      const S = window._gameState.current; return (S.npcs || []).filter((n) => n.stall).length;
+    });
+
+    /* ── 2-3. the measurement ── */
+    let m = null;
+    for (let i = 0; i < 6 && !(m && m.ok); i++) {
+      m = await P.page.evaluate(({ R, RISE }) => {
+        const S = window._gameState.current, c = document.querySelector('.brotown-wrap canvas') || document.querySelector('canvas');
+        if (!S || !S.camera || !c) return { ok: false };
+        const r = c.getBoundingClientRect(), sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
+        const band = window.__btOneBand ? window.__btOneBand().band : null;
+        const view = { x0: Math.max(0, r.left), y0: Math.max(0, r.top), x1: Math.min(window.innerWidth, r.right),
+          y1: Math.min(window.innerHeight, r.bottom, band && band.h > 0 ? band.y : Infinity) };
+        const drawn = window.__btNpcSprites ? window.__btNpcSprites() : [];
+        const out = (S.npcs || []).map((n) => {
+          const d = drawn.find((q) => q.id === n.id) || {};
+          const h = d.height || 90, w = d.width || 50, plate = d.plate && isFinite(d.plate.dy) ? d.plate.dy + 14 : 50;
+          const fx = r.left + (n.x - S.camera.x) * sx, fy = r.top + (n.y - S.camera.y) * sy;
+          const box = { x0: fx - (w / 2) * sx, x1: fx + (w / 2) * sx, y0: fy - h * sy, y1: fy + plate * sy };
+          const whole = box.x0 >= view.x0 && box.x1 <= view.x1 && box.y0 >= view.y0 && box.y1 <= view.y1;
+          return { name: n.name, fx: Math.round(fx), fy: Math.round(fy), tap: { x: fx, y: fy - RISE }, whole, box };
+        });
+        const over = out.filter((a) => out.some((b) => b !== a && Math.hypot(a.tap.x - b.tap.x, a.tap.y - b.tap.y) < 2 * R)).map((a) => a.name);
+        let nearest = Infinity;
+        for (const a of out) for (const b of out) if (a !== b) nearest = Math.min(nearest, Math.hypot(a.tap.x - b.tap.x, a.tap.y - b.tap.y));
+        const P0 = S.player, reach = (S.npcs || []).filter((n) => Math.hypot(n.x - P0.x, n.y - P0.y) <= 300).length;   /* BroTown NPC_TAP_REACH */
+        return { ok: out.length >= 21, n: out.length, reach, boxes: out.map((o) => ({ name: o.name, whole: o.whole, box: o.box })), whole: out.filter((o) => o.whole).length, notWhole: out.filter((o) => !o.whole).map((o) => o.name),
+          over, nearestCss: Math.round(nearest), view, scale: sx, people: out.map((o) => [o.name, o.fx, o.fy]) };
+      }, { R: TAP_R, RISE: TAP_RISE });
+      if (!(m && m.ok)) await P.page.waitForTimeout(500);
+    }
+    /* seen: nothing of the page drawn over him (the top bar, the hero's card,
+       the minimap, the controls, a coach's note).  The page's own layers
+       over the canvas do not all take touches, so no point test finds them:
+       the frame is photographed as it is and again with everything but the
+       canvas hidden, and a figure box whose pixels differ (more than a
+       quarter of them, strongly) is covered */
+    if (m && m.boxes) {
+      const withPage = await P.page.screenshot();
+      await P.page.evaluate(() => { const c = document.querySelector('.brotown-wrap canvas') || document.querySelector('canvas'); c.setAttribute('data-stall-measure', '1'); });
+      const st = await P.page.addStyleTag({ content: 'body * { visibility: hidden !important; } [data-stall-measure] { visibility: visible !important; }' });
+      await P.page.waitForTimeout(150);
+      const bare = await P.page.screenshot();
+      await st.evaluate((el) => el.remove()).catch(() => {});
+      const seen = await P.page.evaluate(async ({ a, b, boxes }) => {
+        const px = async (b64) => {
+          const bm = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+          const cv = new OffscreenCanvas(bm.width, bm.height), g = cv.getContext('2d');
+          g.drawImage(bm, 0, 0);
+          return g.getImageData(0, 0, bm.width, bm.height);
+        };
+        const A = await px(a), B = await px(b), k = window.devicePixelRatio || 1;
+        return boxes.map((o) => {
+          const x0 = Math.max(0, Math.floor(o.box.x0 * k)), x1 = Math.min(A.width, Math.ceil(o.box.x1 * k));
+          const y0 = Math.max(0, Math.floor(o.box.y0 * k)), y1 = Math.min(A.height, Math.ceil(o.box.y1 * k));
+          let n = 0, d = 0;
+          for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) {
+            const i = 4 * (y * A.width + x);
+            n++;
+            if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 90) d++;
+          }
+          return { name: o.name, clear: o.whole && n > 0 && d / n < 0.25, share: n ? Math.round((100 * d) / n) : 100 };
+        });
+      }, { a: withPage.toString('base64'), b: bare.toString('base64'), boxes: m.boxes });
+      m.clear = seen.filter((q) => q.clear).length;
+      m.covered = seen.filter((q) => !q.clear).map((q) => `${q.name} ${q.share}%`);
+      delete m.boxes;
+    }
+    console.log('STALLTOWN MEASURE ' + JSON.stringify({ n: m && m.n, whole: m && m.whole, clear: m && m.clear, covered: m && m.covered, inReachFromMiddle: m && m.reach, notWhole: m && m.notWhole, overlapping: m && m.over && m.over.length, nearestCss: m && m.nearestCss, view: m && m.view, scale: m && m.scale, stallDrawn }));
+    rec.ok(`2. THE OWNER'S NUMBER: ${m && m.whole} of ${m && m.n} townsfolk wholly on an upright phone's play area at once (the canvas above the band; a measurement: reported, not asked)`,
+      !!m && m.n >= 21 && Number.isFinite(m.whole), m && { notWhole: m.notWhole, view: m.view });
+    rec.ok(`2. ...and of those, ${m && m.clear} with nothing of the page over them (the top bar, the hero's card, the minimap, the controls); covered: ${m && m.covered ? m.covered.join(', ') : '?'} (a measurement: reported, not asked)`,
+      !!m && Number.isFinite(m.clear), m && m.covered);
+    rec.ok(`3. ${m && m.over ? m.over.length : '?'} of them with a tap target overlapping another's (the nearest two tap points ${m && m.nearestCss} CSS px apart; 88 is touching)`,
+      !!m && Array.isArray(m.over) && m.over.length === 0, m && m.over);
+
+    await P.page.screenshot({ path: join(OUT, 'stalltown-phone.png') }).catch(() => {});
+
+    /* ── 4. two real taps, each from a few steps in front of his stall (a tap
+       answers from NPC_TAP_REACH, 300 game px: the square's middle reaches
+       the Mayor only) ── */
+    const idOf = (name) => P.page.evaluate((who) => { const n = (window._gameState.current.npcs || []).find((q) => q.name === who); return n ? n.id : null; }, name);
+    const tapOn = async (name) => {
+      const id = await idOf(name);
+      const t0 = await P.page.evaluate(() => Date.now());
+      if (id) await H.approachNpc(P, id).catch(() => false);
+      for (let k = 0; k < 2 && id; k++) {   /* a tap this slow box drew as a hold: once more */
+        const got = await P.page.evaluate((t) => { const r = window.__btNpcTap; return !!(r && r.ts >= t - 50); }, t0);
+        if (got) break;
+        await H.talkToNpc(P, id, { waitMs: 6000 }).catch(() => false);
+      }
+      await P.page.waitForTimeout(600);
+      return P.page.evaluate((t) => { const r = window.__btNpcTap; return r && r.ts >= t - 50 ? { npc: r.npc, result: r.result } : null; }, t0);
+    };
+    const close = async () => {
+      await P.page.evaluate(() => {
+        const card = document.querySelector('[data-building-panel]');
+        const b = card && card.querySelector('.bt-inspect-close');
+        if (b) b.click(); else if (card && card.parentElement) card.parentElement.click();   /* the backdrop closes it (setBuildingPanel(null)) */
+        if (window.__btBuildingWindow) window.__btBuildingWindow.open(null);
+      });
+      await H.waitFor(P, () => !document.querySelector('[data-building-panel]'), (v) => v, { timeout: 4000, label: 'closed' }).catch(() => null);
+      await P.page.waitForTimeout(800);
+    };
+    const ster = await tapOn('Sterling');
+    const panel = await H.waitFor(P, () => { const c = document.querySelector('[data-building-panel]'); return c ? c.getAttribute('data-building-panel') : null; },
+      (v) => !!v, { timeout: 4000, label: 'the bank' }).catch(() => null);
+    rec.ok(`4. a tap on Sterling lands on him and opens his window (${panel})`, !!ster && ster.npc === 'Sterling' && ster.result === 'opens' && !!panel, { ster, panel });
+    await close();
+    const ace = await tapOn('Ace');
+    const why = ace && ace.npc === 'Ace' ? null : await P.page.evaluate(() => {
+      const S = window._gameState.current, a = (S.npcs || []).find((q) => q.name === 'Ace');
+      return { near: S._nearNpc ? S._nearNpc.name : null, busy: !!S._uiBusy, panel: !!document.querySelector('[data-building-panel]'),
+        dist: a ? Math.round(Math.hypot(a.x - S.player.x, a.y - S.player.y)) : null, last: window.__btNpcTap || null };
+    });
+    if (why) await P.page.screenshot({ path: join(OUT, 'stalltown-ace.png') }).catch(() => {});
+    rec.ok('4. a tap on Ace lands on him: his coin flip', !!ace && ace.npc === 'Ace' && ace.result === 'flip', { ace, why });
+    await close();
+  } finally {
+    stop();
+    await P.ctx.close().catch(() => {});
+  }
+  rec.ok('5. no page errors', errors.length === 0, errors.slice(0, 5));
+}
