@@ -554,6 +554,17 @@ Screens: mayor-dialogue, quest-offer, quest-accepted, guide-arrow
 
 Sources: CLAUDE.md, docs/specs/quest-windows.md, docs/specs/quest-guidance.md, docs/specs/quest-path-guide.md, docs/specs/quest-coach.md, docs/specs/onboarding-pace.md, docs/specs/desktop-keys.md, docs/specs/reach-every-button.md, docs/LANTERN-SLATE-SPEC.md, src/ui/panels/NpcDialogue.jsx, src/ui/panels/QuestOfferPanel.jsx, src/ui/panels/QuestPanel.jsx, src/ui/panels/QuestBannerLayer.jsx, src/ui/BroTown.jsx, src/ui/mobile/QuestStepNudge.jsx, src/ui/onboardingPace.js, src/game/welcomeBanner.js, src/styles/game.css
 
+
+## A quest's tasks done: the card that stays, and the Quests button flashing (v2.3.6953, card OG part 33)
+Screens: quest-ready-card
+
+**What it is for:** telling you, so you notice, that a quest is ready to hand in and to whom. The owner, 2026-12-02: *"Also quest completion messages appear briefly on the screen then disappear and it's not effective. Some better indicators after quest completion when you have all the tasks completed to finish a quest should be shown (longer pop up message maybe even include npc thumbnail icon in pop up) and flash the quests button."*
+
+- **The moment** is the page's own (game/questComplete.js: the bag reaches the count; nothing on the wire marks it), once a quest a session. The two gold words over your bro's head ("Quest Complete!", "Return to <giver>", 4.5 s) and the chime stay: they are where your eyes are when the last monster drops.
+- **The card** (ui/panels/QuestDonePop.jsx; the rules game/questDone.js) comes near the top of the screen, a fifth of the way down upright (under the HUD and the minimap), and sideways as one compact row (the face beside the three lines) a little over a third of the way down, under the HUD's bars (it covers the quest line's "Back to <giver>", which says the same thing), clear of the bro: "QUEST COMPLETE", the quest's name, and the giver's FACE (the dialogue window's head, loaded behind the loading screen) beside "Return to <giver>". It stays **8 s** (the floaters' 4.5, the hand-in banner's 5.2) and fades out; a tap on it puts it away; it takes no touch outside itself. A second quest ready while it shows takes its place. Handing the quest in (or dropping it) puts it away at once. It sits under the quest banners (z 70 to their 71), so QUEST COMPLETED! wins if both are up.
+- **The flash:** while the card shows, the Quests button blinks a gold ring (opacity only: no filter, no movement, so a tap on it is never thrown off); sideways with the dashboard folded, where the Quests button is put away, the chip that opens the dashboard blinks instead. When the card goes the button keeps its dot, as before. Under reduced motion the ring is there and still.
+- **No words to change for a computer:** nothing on the card says "tap".
+- `?questdone=0`: the floaters alone, as before.
 ## The minimap and the world map
 Screens: world-map, world-map-pin
 
