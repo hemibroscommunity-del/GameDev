@@ -495,13 +495,13 @@ const BASE_PLAN = {
      after wagon ruts tiled sideways -- with no detail that runs one way
      (style/bible.js NO_DIRECTION); `groundRevised` marks a brief rewritten
      for that, so the Ground Studio says which swatches to make again.
-     v2.3.7083 (card ART, part 3): and with nothing in it that stands up --
+     v2.3.7084 (card ART, part 3): and with nothing in it that stands up --
      the owner, 2026-12-02: "some of them included props like boulders that
      look bad standing beside them".  Ten briefs asked for rubble, ferns,
      coral, barnacles, tide pools, crop clumps, tangled roots or loops of
      wire, against WALK_OVER in the same prompt (style/bible.js) -- and the
      steam fields' border asked for puddles, water in a ground; they ask
-     for flat things now (`groundRevised` 'v2.3.7083'), each land kept as
+     for flat things now (`groundRevised` 'v2.3.7084'), each land kept as
      itself (docs/plan/census/ART-prompts.md has the ten before and after).
      A brief's words are in the plan's fingerprint, so this re-baked both
      Wheels: placed.js's hashes only.
@@ -676,11 +676,11 @@ const BASE_PLAN = {
       paint: 'grey stone badlands of cracked flagstone ground, loose rubble and pale moss',
       stages: [
         { name: 'the quarry', paint: 'stepped quarry terraces of cut grey stone, rubble heaps, abandoned mine carts and scattered picks and shovels',
-          ground: 'packed grey gravel and stone dust, with small flat chips of cut stone lying in it', groundRevised: 'v2.3.7083',
+          ground: 'packed grey gravel and stone dust, with small flat chips of cut stone lying in it', groundRevised: 'v2.3.7084',
           /* the junction where the railway's two branches leave through the passes */
           camp: { name: 'Railhead Junction', paint: 'the mine railway\'s junction: a wooden water tower, a coal bunker and a signal box' } },
         { name: 'the badlands', paint: 'grey stone badlands of cracked flagstone ground, loose rubble and pale moss, with clusters of glowing blue and violet crystals',
-          ground: 'cracked grey flagstone rock lying flat and level, with grit in the cracks and thin patches of pale moss', groundRevised: 'v2.3.7083',
+          ground: 'cracked grey flagstone rock lying flat and level, with grit in the cracks and thin patches of pale moss', groundRevised: 'v2.3.7084',
           camp: { name: 'Crystal Camp', paint: 'a prospectors\' camp of tents and sluice boxes among crystal outcrops' } },
         { name: 'the granite canyons', paint: 'towering grey granite walls and narrow canyons dropping into shadow, with crystal veins glowing in the rock',
           ground: 'smooth grey granite with thin glowing crystal veins',
@@ -719,7 +719,7 @@ const BASE_PLAN = {
           ground: 'dark, square iron floor plates joined by brass seams', groundRevised: 'v2.3.2944',
           camp: { name: 'Shift House', paint: 'a brick workers\' canteen with a steam whistle on the roof' } },
         { name: 'the coil fields', paint: 'fields of copper coils and lightning rods on scorched iron ground, arcs of blue electricity jumping between them',
-          ground: 'scorched iron plating and cracked slate, flat and level, with copper rivets and green copper stains', groundRevised: 'v2.3.7083',
+          ground: 'scorched iron plating and cracked slate, flat and level, with copper rivets and green copper stains', groundRevised: 'v2.3.7084',
           camp: { name: 'Relay Nine', paint: 'a telegraph relay hut with a humming antenna mast' } },
         { name: 'the storm plateau', paint: 'a high plateau of black iron under endless lightning, with twisted metal towers',
           ground: 'black iron plate spattered with fused glass where lightning struck',
@@ -749,13 +749,13 @@ const BASE_PLAN = {
           ground: 'pale sand with tufts of dune grass',
           camp: { name: "Netmender's Wharf", paint: 'a fishing shack on stilts with nets drying on poles' } },
         { name: 'the lagoons', paint: 'pale sand bars and dark mossy rocks between shallow lagoons, with the wreck of a small ship lying on its side',
-          ground: 'wet pale sand, darker in shallow damp dips, with a few small flat shells', groundRevised: 'v2.3.7083',
+          ground: 'wet pale sand, darker in shallow damp dips, with a few small flat shells', groundRevised: 'v2.3.7084',
           camp: { name: 'Wreck Cove', paint: 'a camp built from the planks of a wrecked ship' } },
         { name: 'the sea caves', paint: 'dark mossy sea cliffs and rock shelves with glowing teal caves at their foot',
-          ground: 'smooth, level dark wet rock with thin flat films of faintly glowing teal algae', groundRevised: 'v2.3.7083',
+          ground: 'smooth, level dark wet rock with thin flat films of faintly glowing teal algae', groundRevised: 'v2.3.7084',
           camp: { name: 'Lighthouse Point', paint: 'a small striped lighthouse on a rock' } },
         { name: 'the drowned reef', paint: 'a shallow reef of coral and giant shells, half under the water',
-          ground: 'wet sand strewn with small flat chips of pale broken coral and tiny shells', groundRevised: 'v2.3.7083',
+          ground: 'wet sand strewn with small flat chips of pale broken coral and tiny shells', groundRevised: 'v2.3.7084',
           camp: { name: 'Coral Watch', paint: 'a hut of driftwood and giant shells on the reef' } },
       ],
       commonsEdge: 'the commons grass turns to sandy dune grass',
@@ -780,13 +780,13 @@ const BASE_PLAN = {
       paint: 'murky moss and bog ground with low drifting mist',
       stages: [
         { name: 'the blighted farm', paint: 'a blighted field of withered crops and sickly yellow grass, a toppled scarecrow and a broken snake-oil wagon spilling green bottles',
-          ground: 'short, sickly yellow grass and bare patches of grey soil, strewn with fallen, withered crop leaves', groundRevised: 'v2.3.7083',
+          ground: 'short, sickly yellow grass and bare patches of grey soil, strewn with fallen, withered crop leaves', groundRevised: 'v2.3.7084',
           camp: { name: 'Snake-Oil Stop', paint: "a travelling quack doctor's painted wagon and awning" } },
         { name: 'the slime woods', paint: 'murky moss and bog ground among twisted dead trees dripping green slime and giant purple and yellow toadstools',
           ground: 'murky green moss over black bog mud',
           camp: { name: 'the Stilt House', paint: 'a house on tall stilts above the bog, with a ladder' } },
         { name: 'the mangrove marsh', paint: 'a mangrove marsh of tangled roots over dark water and green scum, hung with grey moss',
-          ground: 'dark mud laced with thin roots sunk flat into it and patches of green scum', groundRevised: 'v2.3.7083',
+          ground: 'dark mud laced with thin roots sunk flat into it and patches of green scum', groundRevised: 'v2.3.7084',
           camp: { name: 'Gator Landing', paint: 'a plank landing over the marsh with a flat-bottomed boat tied up' } },
         { name: 'the spore depths', paint: 'a deep fungal forest floor carpeted in glowing spores, with toadstools taller than trees',
           ground: 'a spongy purple fungal mat dusted with glowing spores',
@@ -816,10 +816,10 @@ const BASE_PLAN = {
           ground: 'tall green grass with fallen leaves and small wildflowers',
           camp: { name: 'the Orchard House', paint: 'an old farmhouse turned travellers\' inn, with cider barrels on the porch' } },
         { name: 'the vine jungle', paint: 'lush jungle floor of ferns and giant colourful flowers (red, purple, teal and yellow) under giant mossy trees hung with vines',
-          ground: 'dark green jungle floor of low moss, with fallen fern fronds and petals lying flat on it', groundRevised: 'v2.3.7083',
+          ground: 'dark green jungle floor of low moss, with fallen fern fronds and petals lying flat on it', groundRevised: 'v2.3.7084',
           camp: { name: 'Vine Bridge Camp', paint: 'platforms and rope bridges slung between giant tree trunks' } },
         { name: 'the waterfall cliffs', paint: 'mossy cliff terraces with small waterfalls tumbling between ferns into jade pools',
-          ground: 'wet mossy stone set flat and level into dark earth, with small fallen fern leaves', groundRevised: 'v2.3.7083',
+          ground: 'wet mossy stone set flat and level into dark earth, with small fallen fern leaves', groundRevised: 'v2.3.7084',
           camp: { name: 'Mistfall Terrace', paint: 'a terraced camp beside a waterfall, with a water wheel' } },
         { name: 'the elder grove', paint: 'a primeval grove of colossal ancient trees with roots like walls and glowing flowers in the gloom',
           ground: 'deep moss and root-laced earth scattered with glowing petals',
@@ -885,7 +885,7 @@ const BASE_PLAN = {
      fusion.  Only neighbours meet, so there are exactly eight. */
   borders: {
     'ember|frost': { land: 'steam fields: snow melting into hot springs and wet black rock, with geysers and drifting steam',
-                     ground: 'flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away', groundRevised: 'v2.3.7083',
+                     ground: 'flat, level wet black rock and slushy melting snow, with dark damp patches where the snow has melted away', groundRevised: 'v2.3.7084',
                      passes: ['Geyser Gap', 'the Steam Stair'] },
     'ember|sky': { land: 'ash dunes: grey volcanic ash blowing over golden sand, and charred cacti',
                    ground: 'grey volcanic ash drifted over golden sand',

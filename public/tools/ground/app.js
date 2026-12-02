@@ -700,9 +700,9 @@ function renderSwatch(e) {
   });
   if (stale.length) {
     /* v2.3.7082: a brief rewritten so that nothing in it stands up says so
-       (7083: the plan's ten, in their own PR as they re-bake the worlds) */
+       (7084: the plan's ten, in their own PR as they re-bake the worlds) */
     const why = e.laid === 'planks' ? 'to plain boards that run one way, which the game turns to lie across every boardwalk and bridge'
-      : (e.revised === 'v2.3.7082' || e.revised === 'v2.3.7083') ? 'so that nothing in it stands up (rubble, ferns, coral and the like stood beside the real rocks)'
+      : (e.revised === 'v2.3.7082' || e.revised === 'v2.3.7084') ? 'so that nothing in it stands up (rubble, ferns, coral and the like stood beside the real rocks)'
       : 'so that nothing in it runs one way (ruts, long planks, ripples look wrong wherever the road turns)';
     const note = el('div', 'sw-stale', `Made from an older prompt. It was rewritten${e.revised ? ` in ${e.revised}` : ''} ${why}. Make ${stale.length > 1 ? 'these' : 'this one'} again with the prompt below.`);
     note.dataset.stale = e.id;
