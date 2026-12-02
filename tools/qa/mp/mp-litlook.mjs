@@ -79,6 +79,12 @@
  * told their sheet and drawn by the shine's program's lit form, the bro by
  * day against the same instant unlit.  `desk-armour-off`:
  * `?litdeskarmour=0`.  Pictures: litlook-desk-armour{,-off}-{day,unlit}.png.
+ *
+ * v2.3.6978 (card LIT, PR 17): A COMPUTER'S GATHERING FIGURES.  `desk-skills`:
+ * the owner's look chopping a tree on a computer: the woodcutter told his
+ * sheet in 'skills' and packed lit.  `desk-skills-off`: `?litdeskskills=0`.
+ * Pictures: litlook-desk-skills{,-off}-{day,unlit}.png (the woodcutter is
+ * drawn to the right of the bro's place: the whole window, not the crop).
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -134,6 +140,9 @@ const SHOTS = [
      program): lit; `?litdeskarmour=0` its off-ramp */
   { name: 'desk-armour', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskArmour: true },
   { name: 'desk-armour-off', query: 'lit=1&lookpalette=0&litdeskarmour=0', lit: false, desk: true, deskArmour: true },
+  /* v2.3.6978 (card LIT, PR 17): on a computer, the owner's look chopping a tree (the woodcutter's figure); `?litdeskskills=0` its off-ramp */
+  { name: 'desk-skills', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskSkills: true },
+  { name: 'desk-skills-off', query: 'lit=1&lookpalette=0&litdeskskills=0', lit: false, desk: true, deskSkills: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -557,6 +566,65 @@ async function deskShots(P, s, OUT, rec) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6978 (card LIT, PR 17): A COMPUTER'S GATHERING FIGURES ═══
+   The owner's look on a computer's whole window (`?lookpalette=0`): an axe granted, walked to the nearest tier-1 tree
+   (mp-gatherposes' way: the woodcutter made as a tree comes in reach), a click on the tree, and while he chops his
+   figure is told its sheet in 'skills' (`__btLitDesk().skillsTagged`) and packed lit (the entries grown).  His pose
+   moves between two pictures, so the light is read by the probe; the pictures (by day, and the light held off) are
+   for the eye.  `desk-skills-off` (`?litdeskskills=0`): nothing told.  Pictures: litlook-desk-skills{,-off}-{day,unlit}.png. */
+async function deskSkillsShots(P, s, OUT, rec, wsPort) {
+  await P.page.waitForTimeout(5000);
+  const myId = await H.readState(P, (S) => S.myId);
+  await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});
+  await H.devOp(wsPort, 'vitals', myId, { heal: true, god: true, godMinutes: 30 }).catch(() => {});
+  await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).woodcutting_axe || 0, (n) => n > 0, { timeout: 20000, label: 'the axe' }).catch(() => 0);
+  await H.closeNpcDialogue(P).catch(() => {});
+  const tree = await P.page.evaluate(() => {
+    const S = window._gameState.current, p = S.player;
+    let best = null, d = Infinity;
+    for (const n of S.gatherNodes || []) {
+      if (n.nodeType !== 'tree' || !n.alive || (n.gatherLvl || 1) !== 1) continue;
+      const dd = Math.hypot(n.x - p.x, n.y - p.y);
+      if (dd < d) { d = dd; best = { id: n.id, x: n.x, y: n.y }; }
+    }
+    return best;
+  });
+  rec.ok(s.name + ': a tier-1 tree on the commons (guard)', !!tree, tree);
+  if (!tree) return;
+  await H.glideTo(P, tree.x, tree.y - 130);
+  await H.closeNpcDialogue(P).catch(() => {});
+  const made = await H.waitFor(P, () => (window.__btStandIns ? window.__btStandIns().chop.state : null), (v) => v === 'ready',
+    { timeout: 40000, label: 'the woodcutter made' }).catch(() => null);
+  rec.ok(s.name + ': the woodcutter made at the tree (guard)', made === 'ready', made);
+  const d0 = await P.page.evaluate(() => (window.__btLitDesk ? window.__btLitDesk() : null));
+  await P.page.evaluate(() => { const S = window._gameState.current; S._monstersStash = S.monsters; S.monsters = []; });
+  let chopping = false;
+  for (let i = 0; i < 8 && !chopping; i++) {
+    const at = await P.page.evaluate((nid) => {
+      const S = window._gameState.current;
+      const n = (S.gatherNodes || []).find((g) => g.id === nid);
+      const cv = document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas');
+      if (!n || !cv) return null;
+      const rc = cv.getBoundingClientRect();
+      return { x: Math.round(rc.left + (n.x - S.camera.x) * (S._worldScaleX || 1)), y: Math.round(rc.top + (n.y - 24 - S.camera.y) * (S._worldScaleY || 1)) };
+    }, tree.id);
+    if (at) await P.page.mouse.click(at.x, at.y);
+    await P.page.waitForTimeout(700);
+    chopping = await H.readState(P, (S) => !!(S._extraction && S._extraction.skill === 'woodcutting'));
+  }
+  rec.ok(s.name + ': chopping (guard)', chopping, chopping);
+  await P.page.waitForTimeout(1500);
+  const d1 = await P.page.evaluate(() => (window.__btLitDesk ? window.__btLitDesk() : null));
+  console.log('    chopping: ' + JSON.stringify(d1) + ' (entries before ' + (d0 && d0.entries) + ')');
+  if (s.lit) rec.ok(s.name + ": the woodcutter told his sheet in 'skills', more frames packed lit", !!(d1 && d1.on && d1.skillsTagged > 0 && d1.sets >= 8 && d1.entries > d0.entries), { d0, d1 });
+  else rec.ok(s.name + ': `?litdeskskills=0`: the woodcutter told nothing, the set not read', !!(d1 && d1.skillsTagged === 0 && d1.sets <= 7), d1);
+  await shotBro(P, OUT, s.name + '-day', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  await shotBro(P, OUT, s.name + '-unlit', rec);
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+}
+
 /* ═══ v2.3.6975 (card LIT, PR 15b): A COMPUTER'S ARMOUR ═══
    The owner's look on a computer's whole window (`?lookpalette=0`), in iron plate and greaves (kitShots' way: the
    kit lever, worn from the bag): the walking layers told their sheet in 'gearwalk' (`__btLitDesk().gearTagged`) and
@@ -783,7 +851,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour */
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
         init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
@@ -796,6 +864,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.kit) { await kitShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6968 */
       if (s.deskKit) { await deskKitShots(P, s, OUT, rec); continue; }   /* v2.3.6974 */
       if (s.deskArmour) { await deskArmourShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6975 */
+      if (s.deskSkills) { await deskSkillsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6978 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */

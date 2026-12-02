@@ -154,22 +154,51 @@ The third job, landed as its own PR on top of 6974.
   shade back). The combat poses' armour on the gathering figures (chop,
   cook, fire, farm) is told too, over a figure still flat (left item 1).
 
+## Part 17 (v2.3.6978, its own PR): a computer's gathering figures
+
+Asked by the orchestrator (part 69) after 6974 and 6975 landed: the left
+item "a computer's gathering figures".
+
+- **What was flat**: on a computer the woodcutter, the cook and the farmer
+  (and his hoe and can) are recoloured copies of whole pre-drawn figures
+  (`public/sprites/skills/`), cut by the game's packer, never told a sheet.
+- **What this part does** (`litDeskTagSkill`): the set `skills` (its
+  numbers and shapes on file since v2.3.5462 and LIT 3) joins the lit
+  form's texture; each strip is told its sheet where it is cut: the
+  woodcutter's bake (`_bakeChopStrip`: yours, its mirrored twin, the legless
+  one, a peer's), the cook (his figure and legless figure, his drawings'
+  layer, a peer's drawings, a peer's figure: `STANDIN_INK`'s new `lit`
+  field), the farmer (`_bakeFarmBodies`, a peer's figure) and his hoe and
+  can (`_makeFarm`, a frame a step). A figure under greaves and a drawings'
+  layer read the whole figure's shape. Only the set's seven sheets are ever
+  told (`LIT_DESK_SKILL_SHEETS`). `?litdeskskills=0` the off-ramp (a new
+  row).
+- **Measured** (`mp-litlook desk-skills`, a computer's window, the owner's
+  look chopping a tier-1 tree): 8 sets, 228 sheets' shapes (1,161 KB); the
+  woodcutter told (`skillsTagged` 2: his strip and its twin) and an entry
+  more packed lit. `desk-skills-off`: nothing told, 7 sets. His pose moves
+  between pictures, so the light is read by the probe, not a pixel count.
+  Picture: `docs/shots/lit-desk-skills.webp` (off-ramp left, lit right:
+  his shirt and trousers shaded on his right). The cook and the farmer:
+  told and their cells held by the suite (`lit-desk-skills` §1, §2), not
+  photographed.
+- **MB**: a computer +0.17 MB on the chip and +0.17 MB in the page (shapes
+  991 -> 1,161 KB); the manifest (about 10 KB) fetched once behind the
+  loading screen. A phone: nothing.
+- **The dodges** (`lit-desk-skills`): D1 the farmer told his hoe's sheet
+  (§3b); D2 a sheet off the set's list told (§4b); D3 the light on the
+  wrong side (by reading the picture).
+
 ## Left flat (each a part of its own; hour guesses)
 
-With both PRs landed (6974 and 6975):
+With 6974, 6975 and 6978 landed:
 
-1. **A computer's gathering figures** (found by this part): the
-   woodcutter's, the cook's and the farmer's (the set `skills`, its shapes
-   on file: `skills.png`) and the fire-lighter's (no set) are cut by their
-   own bakes (`_bakeChopStrip`, the cook's and the farmer's
-   `_sliceStandIn` calls) and not told. The three in `skills`: their
-   cells against the bakes' crops (the woodcutter's twelve played frames)
-   checked, then tagged as this part's kit. About 1 to 2 hours; the
-   fire-lighter needs a bake first.
+1. **The fire-lighter on a computer** (found by this part): his figure has
+   no look set (`skills` holds the woodcutter, the cook and the farmer), so
+   there is no shape to read. A bake first (`tools/art/role-bake.mjs --set
+   skills` with his strip, his own bake `_bakeFireSplit` as its recolour),
+   then his strips told as part 17's. About 2 hours.
 2. **The armour's unused full copies** for a lit look with drawings (LIT-12's
    item 4, a memory saver on the phone, not a light). About 1 hour.
 
-If only 6974 lands: also **a computer's armour, and a sword in a metal**
-(part 15b above).
-
-Not checked by this part: the shield on the arm, on a computer.
+Not checked by these parts: the shield on the arm, on a computer.

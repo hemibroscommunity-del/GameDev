@@ -28,6 +28,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 15b. **6975**: a computer's armour (its own PR, on top of 6974). **Built** (notes: `docs/plan/census/LIT-15.md`, part 15b): the shine's program (`lightfx/sheenBatch.js`) has a lit form on a computer, the light once after the shine; the chest plate, greaves and full set, walking and in the combat and work poses, told their sheet in `gear` or `gearwalk`; a sword in a metal lit with them. `?litdeskarmour=0` the off-ramp. Left: a computer's gathering figures; the armour's unused full copies (a memory saver).
 
+17. **6978**: a computer's gathering figures. **Built** (notes: `docs/plan/census/LIT-15.md`, part 17): the woodcutter, the cook and the farmer (and his hoe and can) told their sheet in `skills` where their bakes cut them, lit by the figure program's lit form. `?litdeskskills=0` the off-ramp. Left: the fire-lighter on a computer (no look set: a bake first); the armour's unused full copies (a memory saver).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)

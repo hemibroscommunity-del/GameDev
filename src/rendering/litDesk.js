@@ -42,7 +42,8 @@
  * species' face pieces (litDeskTagSpecies), the stand-ins and the weapons
  * (litDeskTagKit).  v2.3.6975 (PR 15b): the armour (litDeskTagGear), drawn
  * by the shine's program's lit form (lightfx/sheenBatch.js), which lights a
- * sword in a metal too.
+ * sword in a metal too.  v2.3.6978 (PR 17): the gathering figures
+ * (litDeskTagSkill).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -91,7 +92,11 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
      'gearwalk'), behind `?litdeskarmour=0`: litDeskTagGear.  Drawn by the
      shine's program (lightfx/sheenBatch.js), which has a lit form now */
   { id: 'gear', manifest: '/sprites/look/gear/roles.json', sw: 'litdeskarmour' },
-  { id: 'gearwalk', manifest: '/sprites/look/gearwalk/roles.json', sw: 'litdeskarmour' }]);
+  { id: 'gearwalk', manifest: '/sprites/look/gearwalk/roles.json', sw: 'litdeskarmour' },
+  /* v2.3.6978 (card LIT, PR 17): + the gathering figures ('skills': the
+     woodcutter, the cook, the farmer's three moves and his hoe and can),
+     behind `?litdeskskills=0`: litDeskTagSkill */
+  { id: 'skills', manifest: '/sprites/look/skills/roles.json', sw: 'litdeskskills' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -105,7 +110,7 @@ export function litDeskChoice(lit, look, v) {
 let _on = false;
 let _decided = false;
 const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
-  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0 };   /* v2.3.6974; v2.3.6975: + the armour's */
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -273,6 +278,33 @@ export function litDeskTagGear(frames, slot, item, pose, dir) {
   _stats.gearTagged++;
   return frames;
 }
+
+/* ═══ v2.3.6978 (card LIT, PR 17): THE GATHERING FIGURES ═══
+   The woodcutter, the cook and the farmer are whole pre-drawn figures
+   (public/sprites/skills/), recoloured for a look by their own bakes
+   (effectsRenderer.js _bakeChopStrip, the cook's split bake, the farmer's
+   _bakeFarmBodies, a peer's _peerFigFrames) and cut by the game's packer;
+   the farmer's hoe and can are strips of their own, a frame a step.  The
+   look set 'skills' keeps the same figures as colour numbers, cut by the
+   same packer (lookSets/skills.js: the woodcutter's twelve played frames),
+   their shapes baked (skills.png): a strip is told its sheet by its maker,
+   its frames by their number, as the stand-ins'.  The figure under greaves
+   (its legs cut) and a drawing's layer read the whole figure's shape.  The
+   fire-lighter has no set: nothing told.  Nothing where the lit form never
+   draws, nor with `?litdeskskills=0`. */
+const SKILL_SHEETS = Object.freeze(new Set(['chop-west', 'cook-south', 'farmhoe-south', 'farmhoe-prop-south', 'farmwater-south', 'farmwater-prop-south', 'farmkneel-south']));
+let _skillsMaybe = null;
+/** v2.3.6978: a gathering figure's frames (their array, in order) told their sheet. */
+export function litDeskTagSkill(frames, sheet) {
+  if (!Array.isArray(frames) || !sheet || !SKILL_SHEETS.has(sheet) || !litDeskMaybe()) return frames;
+  if (_skillsMaybe === null) _skillsMaybe = !sw('litdeskskills');
+  if (!_skillsMaybe) return frames;
+  litDeskTag(frames, 'skills', sheet);
+  _stats.skillsTagged++;
+  return frames;
+}
+/** The sheets a gathering figure may be told (lit-desk-skills.test). */
+export const LIT_DESK_SKILL_SHEETS = SKILL_SHEETS;
 
 /* ── the shapes and the directory ── */
 const _sheets = new Map();         /* 'body/jog-east' -> { base, qw, qh, fw, cells } */
