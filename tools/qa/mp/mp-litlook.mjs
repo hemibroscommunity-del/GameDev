@@ -39,6 +39,17 @@
  * v2.3.6964 (card LIT, PR 5): `monster` also reads the hot rows (the
  * goblins' fire and the Flame Fields' ground marked to glow), none for
  * `monster-off`.
+ *
+ * v2.3.6965 (card LIT, PR 6): A COMPUTER'S CHARACTERS.  `desk`: a computer's
+ * whole window (`wide: true`, 1280 x 800, a mouse), its characters drawn as
+ * a Windows or Mac computer draws them -- full-colour sheets, the three
+ * programs, no look program (`?lookpalette=0`: this Linux box would build the
+ * look program; its software chip keeps the three) -- by the figure
+ * program's lit form (src/rendering/litDesk.js): the probe's frames packed
+ * lit, the bro's crop changed by the sun against the same instant with no
+ * light, lighter on his left; by night (the lever).  `desk-off`:
+ * `?litdesk=0`, the flat program, nothing fetched.
+ * Pictures: litlook-desk-{day,unlit,night}{,-crop}.png, litlook-desk-off-day.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -64,7 +75,29 @@ const SHOTS = [
   /* v2.3.6963: the ground and the water, lit and flat */
   { name: 'ground', query: 'lit=1', lit: true, ground: true },
   { name: 'ground-off', query: 'lit=0', lit: false, ground: true },
+  /* v2.3.6965: a computer's characters, lit and flat */
+  { name: 'desk', query: 'lit=1&lookpalette=0', lit: true, desk: true },
+  { name: 'desk-off', query: 'lit=1&lookpalette=0&litdesk=0', lit: false, desk: true },
 ];
+const DESK = { width: 1280, height: 800 };
+
+/* v2.3.6965: the bro's crop, two pictures of the same instant: how many of
+   its solid pixels the light changed, and the lighter share on his left half */
+function deskCompare(lit, flat, at, k) {
+  const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+  const x0 = Math.round(at.x - 40 * k), x1 = Math.round(at.x + 40 * k), y0 = Math.round(at.y - 70 * k), y1 = Math.round(at.y);
+  let n = 0, changed = 0, left = 0, right = 0;
+  for (let y = Math.max(0, y0); y < y1; y++) {
+    for (let x = Math.max(0, x0); x < x1; x++) {
+      const d = L(lit, x, y) - L(flat, x, y);
+      n++;
+      if (Math.abs(d) < 3) continue;
+      changed++;
+      if (d > 0) { if (x < at.x) left++; else right++; }
+    }
+  }
+  return { n, changed, left, right };
+}
 
 /* v2.3.6963: two pictures of the same instant set side by side over a crop
    (screen px): how many pixels the light changed, and of those made lighter,
@@ -255,13 +288,50 @@ async function toMonsters(P, wsPort, rec, name) {
   return !!(s && s.m);
 }
 
+/* v2.3.6965: a computer's characters, lit and flat */
+async function deskShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(6000);
+  const here = await P.page.evaluate(() => {
+    const t = document.body.innerText || '';
+    return { brotown: /BroTown/.test(t), oldTown: /(^|\n)Town(\n|$)/.test(t) };
+  });
+  rec.ok(s.name + ': BroTown, not the old map', here.brotown && !here.oldTown, here);
+  const d = await P.page.evaluate(() => ({ desk: window.__btLitDesk ? window.__btLitDesk() : null,
+    look: window.__btLookPalette ? window.__btLookPalette().on : null, sharp: window.__btSharp ? window.__btSharp() : null }));
+  console.log('    the computer\'s characters: ' + JSON.stringify(d));
+  if (s.lit) rec.ok(s.name + ': the look program not drawing, the figure program\'s lit form linked, its shapes in and the body\'s frames packed lit',
+    !!(d.desk && d.desk.on && d.desk.linked && d.desk.ready && d.desk.entries > 0 && d.desk.lit > 0 && !d.look), d);
+  else rec.ok(s.name + ': `?litdesk=0`: the flat program, no shape fetched', !!(d.desk && !d.desk.on && !d.desk.ready && d.desk.entries === 0 && !d.look), d);
+  const shoot = async (name) => {
+    const buf = await shotBro(P, OUT, name, rec);
+    return buf;
+  };
+  const at = await shoot(s.name + '-day');
+  if (!s.lit) return;
+  const day = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  await shoot(s.name + '-unlit');
+  const flat = H.decodePng(await P.page.screenshot());
+  const w = await broOnScreen(P).catch(() => null);
+  const ab = deskCompare(day, flat, at, (w && w.at && w.at.k) || 1);
+  console.log('    the bro, lit against unlit: ' + JSON.stringify(ab));
+  rec.ok(s.name + ': the bro changes under the sun, lighter on his left than his right', ab.changed > 40 && ab.left > ab.right, ab);
+  await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.6, fy: 0.36, r: 260, a: 1 }] });
+  await P.page.waitForTimeout(800);
+  await shoot(s.name + '-night');
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const only = process.env.BT_QA_LIT_ONLY || '';
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
-    const P = await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query });
+    const P = s.desk   /* v2.3.6965: a computer's whole window */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query })
+      : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query });
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
@@ -269,6 +339,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
+      if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
