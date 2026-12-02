@@ -6,6 +6,8 @@ import { gearIdIcon, armorIconFor } from '@/rendering/gearVariants.js'; /* v2.3.
 import { weaponMaterial, metalIconPath } from '@/rendering/traits/materialTints.js'; /* v2.3.1760 */
 import { getShieldStats, getAmuletBonus } from '../../../data/items.js';
 import { isBlockByHitOn, shieldOrdinaryCost, shieldSavingPct } from '../../../data/blockByHit.js';   /* v2.3.6987 */
+import { say } from '../../../game/say.js';   /* v2.3.6987: the shield's new words, in the one table */
+import { SAY as SAY_C } from '../../../data/say/compare.js';
 import { getEquip } from '../../../rendering/gearCatalog.js';
 import { getCape, CAPE_CATALOG } from '@/rendering/traits/capeCatalog.js'; /* v2.3.2105 */
 import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
@@ -430,11 +432,11 @@ export function getEquipContribs(R) {
        (data/blockByHit.js) */
     shield: ss && byHit ? {
       title: String((R.shield && R.shield.name) || 'Shield').toUpperCase(),
-      primary: { k: 'BLOCK COST', v: blockCost + ' ⚡' },
+      primary: { k: say(SAY_C, 'compare.blockCostRowCaps'), v: blockCost + ' ⚡' },
       secondary: ss.gemBonus ? gemOf(ss.gemBonus) : { k: 'STAM', v: '+' + ss.staminaBonus },
       rows: [
-        { k: 'BLOCK COST', v: blockCost + ' Energy a hit' },
-        blockSave > 0 ? { k: 'SAVES', v: blockSave + '%' } : null,
+        { k: say(SAY_C, 'compare.blockCostRowCaps'), v: say(SAY_C, 'compare.blockCostValue', { n: blockCost }) },
+        blockSave > 0 ? { k: say(SAY_C, 'compare.blockSavesCaps'), v: blockSave + '%' } : null,
         { k: 'STAMINA', v: '+' + ss.staminaBonus },
       ].filter(Boolean),
       bonuses: ss.gemBonus ? [`+${fmt1(ss.gemBonus.value)}${ss.gemBonus.unit || ''} ${GEM_SHORT[ss.gemBonus.stat] || 'GEM'}`] : [],
@@ -477,7 +479,7 @@ export function getEquipContribs(R) {
   const totals = [
     { k: 'DMG',   v: dmgText || D },
     { k: 'DPS',   v: range ? fmt1(dps) : D },
-    byHit ? { k: 'BLOCK COST', v: ss ? blockCost + ' ⚡' : D } : { k: 'BLOCK', v: ss ? '+' + fmt1(ss.blockBonus) + '%' : D },   /* v2.3.6987 */
+    byHit ? { k: say(SAY_C, 'compare.blockCostRowCaps'), v: ss ? blockCost + ' ⚡' : D } : { k: 'BLOCK', v: ss ? '+' + fmt1(ss.blockBonus) + '%' : D },   /* v2.3.6987 */
     { k: 'ARMOUR', v: armorDr ? fmt1(armorDr * 100) + '%' : D },
     { k: 'GEM',   v: am ? '+' + fmt1(am.value) + (am.unit || '') : D },
     { k: 'STAM',  v: ss ? '+' + ss.staminaBonus : D },

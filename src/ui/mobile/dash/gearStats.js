@@ -24,6 +24,8 @@ import {
 } from '../../../data/gameSystems.js';
 import { getShieldStats } from '../../../data/items.js';
 import { isBlockByHitOn, shieldOrdinaryCost, shieldSavingPct } from '../../../data/blockByHit.js';   /* v2.3.6987 */
+import { say } from '../../../game/say.js';   /* v2.3.6987: the shield's new words, in the one table */
+import { SAY as SAY_C } from '../../../data/say/compare.js';
 import { TILE } from '../../../data/constants.js';
 import { prog3Live, prog3MoveMult, prog3CharLevel } from '../../../data/prog3.js';
 import { combinedDamageCut } from '../sheet/heroStatPills.js';
@@ -84,8 +86,8 @@ export function shieldRows(sh) {
     const cost = safe(() => shieldOrdinaryCost(sh), null);
     const save = safe(() => shieldSavingPct(sh), 0);
     const out = [];
-    if (cost != null) out.push({ k: 'Block cost', v: cost + ' Energy a hit', n: cost, lo: 1 });
-    if (save > 0) out.push({ k: 'Saves', v: save + '%', n: save, u: '%' });
+    if (cost != null) out.push({ k: say(SAY_C, 'compare.blockCostRow'), v: say(SAY_C, 'compare.blockCostValue', { n: cost }), n: cost, lo: 1 });
+    if (save > 0) out.push({ k: say(SAY_C, 'compare.blockSaves'), v: save + '%', n: save, u: '%' });
     if (ss && ss.staminaBonus) out.push({ k: 'Stamina', v: '+' + ss.staminaBonus, n: ss.staminaBonus });
     return out;
   }

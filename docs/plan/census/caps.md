@@ -6,14 +6,14 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **184**
+- caps in `CAP_GATES`: **185**
 - whose old page way settles value (they go first, as 4.2's): **12**
 - unclear whether they settle value (`?`, never guessed): **5**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 166** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- **whose old page way is still there (old way `yes`): 167** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **7**
-- reads on the page, all caps: **378**
+- reads on the page, all caps: **379**
 - births git could not find: **0**
 
 ## The caps
@@ -140,6 +140,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 4 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx | yes |
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
+| `blockByHit` | no | false: the shield's card shows its old Block % and Defence, and the Points window's guard prices a blocked slime swing at the flat 10, for display | `blockbyhit` | 6987 (a628c7af6) | 1 | networking/wsClient.js | yes |
 | `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 2 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx | yes |
 | `monstermoves` | no | false: draws no monster move warnings | `monstermoves` | 3946 (9bacd319d) | 2 | game/monsterMoves.js, networking/monsterMoveEvents.js | yes |
 | `movediet` | no | false: sends every move at the full rate | `movediet` | 3204 (7ba271a16) | 1 | networking/wsClient.js | yes |
