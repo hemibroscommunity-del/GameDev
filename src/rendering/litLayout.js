@@ -101,9 +101,15 @@ export function packShape(fileShape, fileQw, fileQh, cells, fw, n, w, h) {
 /** Where a picture's shape file is: `/world/shapes/<its file's name>.png`,
  *  for the Wheel's object pages and the woods' trees and the metals' rocks;
  *  v2.3.6961: `/world/shapes/monsters/<its path under monsters/>.png` for a
- *  monster's strip; null for anything else (no shape: drawn flat). */
+ *  monster's strip; v2.3.6969: `/world/shapes/pets/pet-sheet.png` for the pet
+ *  sheet, `/world/shapes/fx/smith-anvil.png` for the smith's anvil; null for
+ *  anything else (no shape: drawn flat). */
 export function shapeFileFor(url) {
   const s = String(url || '');
+  /* v2.3.6969 (card LIT, PR 10): the pet sheet (petSprites.js), read whole as its 256-colour twin (p256.js) */
+  if (/\/sprites\/pets\/pet-sheet(?:\.p256)?\.png(\?|$)/.test(s)) return '/world/shapes/pets/pet-sheet.png';
+  /* v2.3.6969: and the smith's anvil (effectsRenderer.js SMITH_ANVIL), the one solid painted effect already on 256 colours */
+  if (/\/sprites\/fx\/smith-anvil(?:\.p256\.png|\.webp)(\?|$)/.test(s)) return '/world/shapes/fx/smith-anvil.png';
   const mm = /\/sprites\/monsters\/((?:[a-z0-9-]+\/)?[a-z0-9-]+)\.png(\?|$)/.exec(s);
   if (mm) return '/world/shapes/monsters/' + mm[1] + '.png';
   const m = /\/(world\/objects|sprites\/trees|sprites\/ore)\/((?:[a-z]+-[0-9]+)|(?:wood-[a-z]+)|(?:ore-[a-z]+))\.png(\?|$)/.exec(s);

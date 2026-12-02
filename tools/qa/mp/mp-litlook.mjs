@@ -50,6 +50,21 @@
  * light, lighter on his left; by night (the lever).  `desk-off`:
  * `?litdesk=0`, the flat program, nothing fetched.
  * Pictures: litlook-desk-{day,unlit,night}{,-crop}.png, litlook-desk-off-day.png.
+ *
+ * v2.3.6966 (card LIT, PR 7): THE PLAYER'S OWN LIVE SPRITE.  The owner,
+ * 2026-12-02, on the iPhone: "I don't see lit 2d effect on my bro character
+ * yet" -- his look (the One Eye style, checked boots) was drawn from a
+ * full-colour copy, and `bro` only ever lit sheets off screen
+ * (__btLitLookAB), never asked what the bro on screen IS drawn with.  Now
+ * `bro` asks it of the default look (the body a look sheet), and `bro-look`
+ * dresses the owner's look before the page loads (a red monkey, a white afro,
+ * no shirt, blue jeans, blue checked boots, One Eye): the body drawn by the
+ * look program with its drawings laid over it (`_lookMarks`,
+ * __btLookMarks()), and the bro's crop changed by the sun (lit against the
+ * same instant unlit).  It also reads the hair in its Default colour, which
+ * is still a full-colour sheet (named in docs/plan/census/LIT-7.md).
+ * `bro-look-off`: `?lit=0`, the old copy exactly, nothing laid over it.
+ * Pictures: litlook-bro-look{,-off}-*.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -72,12 +87,18 @@ const SHOTS = [
   /* v2.3.6962: the characters, lit and flat */
   { name: 'bro', query: 'lit=1', lit: true, bro: true },
   { name: 'bro-off', query: 'lit=0', lit: false, bro: true },
+  /* v2.3.6966: the owner's own look, lit and flat */
+  { name: 'bro-look', query: 'lit=1', lit: true, ownLook: true },
+  { name: 'bro-look-off', query: 'lit=0', lit: false, ownLook: true },
   /* v2.3.6963: the ground and the water, lit and flat */
   { name: 'ground', query: 'lit=1', lit: true, ground: true },
   { name: 'ground-off', query: 'lit=0', lit: false, ground: true },
   /* v2.3.6965: a computer's characters, lit and flat */
   { name: 'desk', query: 'lit=1&lookpalette=0', lit: true, desk: true },
   { name: 'desk-off', query: 'lit=1&lookpalette=0&litdesk=0', lit: false, desk: true },
+  /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
+  { name: 'pet', query: 'lit=1', lit: true, pet: true },
+  { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
 ];
 const DESK = { width: 1280, height: 800 };
 
@@ -204,6 +225,41 @@ async function groundShots(P, s, OUT, rec) {
   await P.page.evaluate(() => { if (window.__btWaves) window.__btWaves.hold(null); });
 }
 
+/* v2.3.6966: the owner's look, 2026-12-02 (docs/design/owner-2026-12-02-lit-bro), saved before the page loads */
+const OWNER_LOOK = `try {
+  localStorage.setItem('bt-species', 'monkey'); localStorage.setItem('bt-skin', 'red');
+  localStorage.setItem('bt-hair', 'afro'); localStorage.setItem('bt-haircolor', 'white');
+  localStorage.setItem('bt-shirt', 'none'); localStorage.setItem('bt-gear-v3-shirt', 'none');
+  localStorage.setItem('bt-pants', 'blue'); localStorage.setItem('bt-shoes', 'blue');
+  localStorage.setItem('bt-shoespat', 'check:9'); localStorage.setItem('bt-eyestyle', 'one-eye');
+} catch (e) {}`;
+/* v2.3.6966: what the bro on screen is drawn with: each visible piece's name
+   and picture (a look sheet reads 'bt-look:...'), and the drawings' counts */
+const ownSprites = (P) => P.page.evaluate(() => {
+  const list = window.__btSelfSprites ? (window.__btSelfSprites() || []) : [];
+  const body = list.find((x) => /^bt-look:[a-z]+-[a-z]+$/.test(x.url)) || null;
+  return { list: list.map((x) => x.name + ' ' + x.url.slice(-40)), bodyLook: body ? body.url : null,
+    marks: list.some((x) => x.name === '_lookMarks'), hair: (list.find((x) => x.name === '_hairSprite') || {}).url || null,
+    stats: window.__btLookMarks ? window.__btLookMarks() : null };
+});
+/* v2.3.6966: two crops of the same instant, how much of the bro changed
+   (pixels a few levels apart), in a box round him (crop px: his middle cx,
+   cy; the ground round him is lit too, so the box is his width), and the
+   mean change on his left half against his right */
+function cropChange(a, b, cx, cy) {
+  let n = 0, ch = 0, left = 0, nl = 0, right = 0, nr = 0;
+  const x0 = Math.max(0, Math.round(cx - 33)), x1 = Math.min(a.width, b.width, Math.round(cx + 33));
+  const y0 = Math.max(0, Math.round(cy - 75)), y1 = Math.min(a.height, b.height, Math.round(cy + 75));
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const p = a.at(x, y), q = b.at(x, y);
+    const d = (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2]);
+    n++;
+    if (Math.abs(d) >= 9) ch++;
+    if (x < cx) { left += d; nl++; } else { right += d; nr++; }
+  }
+  return { n, changed: ch, share: +(100 * ch / Math.max(1, n)).toFixed(2), leftLift: +(left / Math.max(1, nl)).toFixed(2), rightLift: +(right / Math.max(1, nr)).toFixed(2) };
+}
+
 /* v2.3.6962: the bro's place on the screen (CSS px), for a crop round him */
 const broOnScreen = (P) => P.page.evaluate(() => {
   const S = window._gameState && window._gameState.current;
@@ -221,8 +277,9 @@ async function shotBro(P, OUT, name, rec) {
   const w = await broOnScreen(P).catch(() => null);
   const at = w && w.at ? w.at : { x: 195, y: 420 };
   const clip = { x: Math.max(0, Math.round(at.x - 60)), y: Math.max(0, Math.round(at.y - 90)), width: 120, height: 160 };
-  await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '-crop.png'), clip });
-  return at;
+  const buf = await P.page.screenshot({ path: join(OUT, 'litlook-' + name + '-crop.png'), clip });
+  /* v2.3.6966: + the crop, decoded, and his middle in it (device px) */
+  return Object.assign({}, at, { crop: H.decodePng(buf), cx: (at.x - clip.x) * 3, cy: (at.y - clip.y) * 3 });
 }
 
 /* v2.3.6961: the nearest live monster, and where the player is (mp-membudget's) */
@@ -323,6 +380,77 @@ async function deskShots(P, s, OUT, rec) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6969 (card LIT, PR 10): A PET BESIDE THE BRO ═══
+   A pet out (mp-petfetch's lever), standing in BroTown: the pet sheet read with its shape under it (`__btP256().lit`),
+   the pet's crop by day against the same instant with no light (lighter on its left, the sun's side), by night;
+   `pet-off`: `?litpets=0`, the sheet read with no shape.  Pictures: litlook-pet{,-off}-{day,unlit,night}.png and
+   their -crop.png (the bro and his pet, 3x); the owner's look (OWNER_LOOK, part 7's). */
+const petOnScreen = (P) => P.page.evaluate(() => {
+  const S = window._gameState && window._gameState.current;
+  const c = window.__btCamSnap ? window.__btCamSnap() : null;
+  const k = c && c.cx ? -c.rawX / c.cx : 0;
+  const cv = document.querySelector('canvas');
+  const b = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  if (!S || typeof S._petX !== 'number' || !(k > 0)) return null;
+  return { x: b.left + c.x + S._petX * k, y: b.top + c.y + S._petY * k, k,
+    bro: S.player ? { x: b.left + c.x + S.player.x * k, y: b.top + c.y + S.player.y * k } : null };
+});
+async function petShots(P, s, OUT, rec, wsPort) {
+  const me = await H.readState(P, (S) => S.myId);
+  const made = await H.devOp(wsPort, 'trapping', me, { level: 5, pet: { home: 'frost', level: 1 } }).catch(() => null);
+  const out = !!(made && made.pet) && await P.page.waitForFunction((id) => {
+    const b = window._gameState.current._petBook;
+    return !!(b && b.active === id);
+  }, made.pet, { timeout: 10000 }).then(() => true).catch(() => false);
+  rec.ok(s.name + ': a pet out with you (guard)', out, made);
+  await P.page.waitForTimeout(5000);   /* it settles at your heels */
+  const p = await P.page.evaluate(() => (window.__btP256 ? window.__btP256() : null));
+  const pick = p ? { on: p.on, petSheet: p.petSheet, pictures: p.pictures, offPage: p.offPage, lit: p.lit, litPets: p.litPets } : null;
+  console.log('    the pet sheet: ' + JSON.stringify(pick));
+  if (s.lit) rec.ok(s.name + ': the pet sheet read with its shape under it', !!(pick && pick.litPets === 1), pick);
+  else rec.ok(s.name + ': `?litpets=0`, the pet sheet read with no shape', !!(pick && pick.litPets === 0 && pick.petSheet), pick);
+  const shoot = async (tag) => {
+    const at = await petOnScreen(P).catch(() => null);
+    await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-' + tag + '.png') });
+    if (at) {
+      const x0 = Math.min(at.x, at.bro ? at.bro.x : at.x) - 50, x1 = Math.max(at.x, at.bro ? at.bro.x : at.x) + 50;
+      const y1 = Math.max(at.y, at.bro ? at.bro.y : at.y) + 15;
+      const clip = { x: Math.max(0, Math.round(x0)), y: Math.max(0, Math.round(y1 - 150)), width: Math.round(x1 - x0), height: 150 };
+      await P.page.screenshot({ path: join(OUT, 'litlook-' + s.name + '-' + tag + '-crop.png'), clip });
+    }
+    return at;
+  };
+  const at = await shoot('day');
+  const day = s.lit ? H.decodePng(await P.page.screenshot()) : null;
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(800);
+  await shoot('unlit');
+  const flat = s.lit ? H.decodePng(await P.page.screenshot()) : null;
+  if (s.lit && at && day && flat) {
+    /* the pet's own box (its art about 30 game px each way, standing on its place) */
+    const kk = at.k * 3;   /* the screenshot's px a game px (3x) */
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    const cx = at.x * 3, cy = at.y * 3;
+    let n = 0, changed = 0, left = 0, right = 0;
+    for (let y = Math.round(cy - 30 * kk); y < Math.round(cy); y++) {
+      for (let x = Math.round(cx - 16 * kk); x < Math.round(cx + 16 * kk); x++) {
+        const d = L(day, x, y) - L(flat, x, y);
+        n++;
+        if (Math.abs(d) < 3) continue;
+        changed++;
+        if (d > 0) { if (x < cx) left++; else right++; }
+      }
+    }
+    const ab = { n, changed, left, right };
+    console.log('    the pet, lit against unlit: ' + JSON.stringify(ab));
+    rec.ok(s.name + ': the pet changes under the sun, lighter on its left than its right', changed > n * 0.03 && left > right, ab);
+  }
+  await P.page.evaluate((h) => window.__btLitHold && window.__btLitHold(h), { sunK: 0, moonK: 1, lamps: [{ fx: 0.55, fy: 0.42, r: 260, a: 1 }] });
+  await P.page.waitForTimeout(1500);
+  await shoot('night');
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -331,7 +459,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
       ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query })
-      : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query });
+      : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
+        init: (s.ownLook || s.pet) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet */
     try {
       await H.enterWorld(P);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
@@ -340,13 +469,44 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
+      if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
       if (s.woods) {
         const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
         const at = WHEEL_SPAWNS.verdant.points[0];
         await H.glideTo(P, at[0], at[1]);
       }
+      /* v2.3.6966: the owner's look: the bro on screen, lit, his drawings over him */
+      if (s.ownLook) {
+        await P.page.waitForTimeout(8000);
+        const own = await ownSprites(P);
+        console.log('    the bro on screen: ' + JSON.stringify(own));
+        if (s.lit) {
+          rec.ok(s.name + ': the bro\'s own body drawn by the lit look program (a look sheet), not a full-colour copy', !!own.bodyLook, own.list);
+          rec.ok(s.name + ': his drawings (the checks, the eye\'s erase) laid over it', own.marks && !!(own.stats && own.stats.drawn > 0 && own.stats.lit), own.stats);
+          const day = await shotBro(P, OUT, s.name + '-day', rec);
+          await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+          await P.page.waitForTimeout(800);
+          const flat = await shotBro(P, OUT, s.name + '-unlit', rec);
+          await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+          const ab = cropChange(day.crop, flat.crop, day.cx, day.cy);
+          console.log('    the bro\'s crop, lit against unlit: ' + JSON.stringify(ab));
+          rec.ok(s.name + ': the bro changes under the sun by day, lighter on his left than his right', ab.share > 3 && ab.leftLift > ab.rightLift, ab);
+          /* the hair in its Default colour: a reading (LIT-7 names it: still its full-colour sheet) */
+          await P.page.evaluate(() => window.__btSetHairColor && window.__btSetHairColor('default'));
+          await P.page.waitForTimeout(1500);
+          const dh = await ownSprites(P);
+          console.log('    the afro in its Default colour is drawn from: ' + dh.hair + (/^bt-look:/.test(dh.hair || '') ? ' (lit)' : ' (a full-colour sheet: flat, named in LIT-7)'));
+        } else {
+          rec.ok(s.name + ': lit off, the old copy exactly, nothing laid over it', !own.bodyLook && !own.marks && !!(own.stats && own.stats.drawn === 0 && own.stats.sheets.length === 0), own);
+          await shotBro(P, OUT, s.name + '-day', rec);
+        }
+        continue;
+      }
       if (s.bro) {
         await P.page.waitForTimeout(6000);
+        /* v2.3.6966: the bro on screen, not only sheets off screen: his body a look sheet, lit or flat */
+        const own = await ownSprites(P);
+        rec.ok(s.name + ': the bro\'s own body drawn from a look sheet', !!own.bodyLook || !s.lit, own.list);
         const lp = await P.page.evaluate(() => (window.__btLookPalette ? window.__btLookPalette() : null));
         const pick = lp ? { on: lp.on, ok: lp.ok, lit: lp.lit, litSheets: lp.litSheets, litShaped: lp.litShaped, litShapeSets: lp.litShapeSets,
           litShapeKB: +(lp.litShapeBytes / 1024).toFixed(1), litShapeMiss: lp.litShapeMiss, litFallback: lp.litFallback, litHeld: lp.litHeld, litWaitMs: lp.litWaitMs, looks: lp.looks, drawn: lp.drawn, sheets: lp.sheets, pageMB: lp.atlas && lp.atlas.pageMB, linkError: lp.linkError } : null;

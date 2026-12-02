@@ -72,7 +72,7 @@ import { getSpeciesBuild, preloadSpeciesArt } from '../traits/speciesArt.js';   
 import { getColoredEyeStyleTextures, coloredEyeStyleReady } from '../traits/eyeStyleColorCatalog.js';   /* v2.3.2645; v2.3.4368 + ready */
 import { getHair, HAIR_CATALOG } from '../traits/hairCatalog.js';
 import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the tee from the look palette */
-import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame */
+import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
 import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
@@ -2916,19 +2916,36 @@ async function _runLookBakeInline(j, keepDisplay) {
    glow is (_whirlGlow).  It stays visible while the figure is drawn this way
    and takes the empty texture on a frame with none, so a run cycle does not
    rebuild the draw list every frame (TRAPS §218). */
-function _placeLookResidue(display, on, tex, forTex) {
+/* v2.3.6966 (card LIT, PR 7): the owner's bro wears the One Eye style and
+   checked boots, which the numbers refuse (getLookBodyFrame): his whole body
+   was the full-colour copy, which the light never reaches ("I don't see lit
+   2d effect on my bro character yet").  While the lit look program draws,
+   such a body comes from the numbers too, and its drawings alone are laid
+   over it (_placeLookMarks; playerSkins.js getLookMarksFrame).  Bare only:
+   under chest or leg armour the masked frames read the full copy, as
+   before.  Null (`?lit=0`, the sheet still baking): as before */
+function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock) {
+  if (southBlock || pose === 'fish' || !_bareOf(getEquip('chest')) || !_bareOf(getEquip('legs'))) return null;
+  return getLookMarksFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, shirtT, getEyeColor(), bodyArt, getEyeStyle());
+}
+/* v2.3.6966 (card LIT, PR 7): the same, a second sprite: a body's drawings
+   over its frame from the numbers (playerSkins.js getLookMarksFrame).  Never
+   with the residue (that is under armour, this bare), so the two never take
+   turns at the place over the body */
+function _placeLookMarks(display, on, tex, forTex) { _placeLookResidue(display, on, tex, forTex, '_lookMarks'); }
+function _placeLookResidue(display, on, tex, forTex, slot = '_lookResidue') {
   const sb = display._spriteBody;
-  let g = display._lookResidue;
+  let g = display[slot];
   if (!on || !sb || sb.parent !== display) {
     if (g && g.visible) g.visible = false;
     return;
   }
   if (!g) {
     g = new Sprite(Texture.EMPTY);
-    g.label = 'lookResidue';
+    g.label = slot.slice(1);
     g.visible = false;
     display.addChildAt(g, display.getChildIndex(sb) + 1);
-    display._lookResidue = g;
+    display[slot] = g;
     /* drawn only over the body frame it belongs to: a branch that draws the
        body some other way this frame (and so never calls this) sees it at
        alpha 0, not a stale belt over another picture */
@@ -12953,7 +12970,8 @@ export class EntityRenderer {
          overlay reads the body's pixels) */
       const _lookTex = (lookPaletteWanted() && !_southBlock && ((_bareOf(getEquip('chest')) && _bareOf(getEquip('legs')) && (pose !== 'fish' || _bareOf(getEquip('shirt')))) || (lookArmourOn() && pose !== 'fish')))
         ? getLookBodyFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, _shirtT, getEyeColor(), _bodyArt, getEyeStyle()) : null;
-      let tex = _lookTex || (pose === 'fish'
+      const _lmk = _lookTex ? null : _localLookMarks(pose, dir, frameIdx, _shirtT, _bodyArt, _southBlock);   /* v2.3.6966: a body with drawings, lit (_localLookMarks) */
+      let tex = _lookTex || (_lmk && _lmk.body) || (pose === 'fish'
         ? getFishFrame(_bodyArt, frameIdx, getSkin(), getPants(), getShoes())   /* v2.3.3146: your colours */
         : getBodyFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, _shirtT, _shirtKey, getEyeColor(), _bodyArt, getEyeStyle()));   /* v2.3.2643 */
       if (!tex) tex = getBodyFrame(getSkin(), getPants(), getShoes(), 'stand', dir, 0, _shirtT, _shirtKey, getEyeColor(), _bodyArt, getEyeStyle());   /* v2.3.2643 */
@@ -13071,6 +13089,7 @@ export class EntityRenderer {
           display._fullsetWaist = _fsT ? fullsetSplitY(dir, frameIdx, _jogPhase) : 0;
         } catch (e) { _bodyTex = tex; display._fullsetOn = false; }
         if (spriteBody.texture !== _bodyTex) spriteBody.texture = _bodyTex;
+        _placeLookMarks(display, !!_lmk && _bodyTex === tex, _lmk && _lmk.marks, tex);   /* v2.3.6966: the drawings over the numbers' body */
         /* v2.3.1055: pickup head overlay (drawn above gear in _orderTraitsAndWeapon).
            v2.3.1116: guarded -- the loot freeze runs every frame, so a throw here
            (a bad overlay texture, a recolor hiccup) would freeze the whole game
