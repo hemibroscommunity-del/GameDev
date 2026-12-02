@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "87abfa12a9cd5304e3326513513f45bbadf260a7",
+  "tree": "08a7d6cd26d2e7697cfa935304727d430b403d74",
+  "committedAt": "2026-12-02T09:10:19-08:00",
+  "subject": "Merge pull request #2524 from hemibroscommunity-del/claude/og-headsize",
+  "files": 9931,
+  "bytes": 1163258202,
+  "listingSha256": "88a8367d6bce5ad64ab48f359baba6bf2decfbe27251566befb2e1e7e6fee686",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
