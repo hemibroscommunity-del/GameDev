@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d370f232eb8e71a079515ac75a0ec5738d84d3ae",
+  "tree": "717ceaf8ba3bf09407e96f3ef81be007c242e6ea",
+  "committedAt": "2026-12-02T10:39:47-08:00",
+  "subject": "Merge pull request #2527 from hemibroscommunity-del/claude/lit-heads",
+  "files": 9942,
+  "bytes": 1163602957,
+  "listingSha256": "7481a32376d0b9883ce158c294830244d6980ec3780a992951ac11f31308352d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
