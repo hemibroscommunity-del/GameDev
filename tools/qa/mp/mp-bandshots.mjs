@@ -210,7 +210,7 @@ const look = (P) => P.page.evaluate(() => {
     /* the old bag page is the 'bag' / 'inventory' destination opened */
     oldBag: !!b && b.state.mode === 'expanded' && ['bag', 'inventory'].includes(b.current()),
     page: box(page), card: box(card), cols: card ? Number(card.getAttribute('data-bro-cols')) : null,
-    close: close && vis(close) ? { ...box(close), text: (close.textContent || '').trim() } : null,
+    close: close && vis(close) ? { ...box(close), text: ((close.textContent || '').trim() || ({ up: 'OPEN', down: 'CLOSE' })[close.getAttribute('data-fold-arrow')] || '') /* v2.3.6949: the owner's arrow reads as its word */ } : null,
     first: first ? { id: first.getAttribute('data-nav'), ...box(first) } : null,
     words: rail ? rail.getAttribute('data-nav-words') : null,
     cut,

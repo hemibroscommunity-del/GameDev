@@ -18,7 +18,13 @@
  *   5  `?bandgrip` is a row of the switch table;
  *   6  the coach says "Tap the handle" only while the handle is drawn
  *      (QuestCoach.jsx: each such line asks bandGripOn(); the points tip's
- *      'fold' words, which server/test/points-tips pins, likewise).
+ *      'fold' words, which server/test/points-tips pins, likewise);
+ *   7  v2.3.6949 (card OG part 29): the owner's arrow on the OPEN / CLOSE chip
+ *      (dash/foldArrowSwitch.js): on with no address, `?foldarrow=0` the
+ *      words; ONE picture, up while folded (OPEN), turned top to bottom
+ *      while open (CLOSE), read off BandClose's tree; a palette PNG of 256
+ *      colours at most, small, with no second (down) file beside it; warmed
+ *      on the loading screen behind the switch; its switch row; its press.
  * Its plants, each must turn its own check red (the ways a tired programmer
  * would write them):
  *   G1 the grip drawn again with only `!land` in front of it
@@ -28,12 +34,16 @@
  *   G4 CLOSE's hook written without the switch (both it and the handle wear it)
  *   G5 the header handed a constant true (the handle and Gear both wear it)
  *   G6 a coach line saying "Tap the handle" with no switch in front of it
+ *   G7 the arrow never turned (CLOSE pointing up: the img's turn a constant)
+ *   G8 the arrow's preload dropped (blank at the first fold: the preloading law)
+ *   G9 the picture's direction read the wrong way round (up while open)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from './lib/writesOf.mjs';
 import { bandGripOn, foldHook } from '../../src/ui/mobile/dash/bandGripSwitch.js';
+import { foldArrowOn, foldArrowTurn, FOLD_ARROW_URL } from '../../src/ui/mobile/dash/foldArrowSwitch.js';   /* v2.3.6949 */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -170,6 +180,62 @@ const coach = read('src/ui/mobile/QuestCoach.jsx');
   check('6  the coach says "Tap the handle" only while the handle is drawn', b6.length === 0, b6.join('; '));
 }
 
+/* ── 7. v2.3.6949: the owner's arrow for the words (card OG part 29) ── */
+check('7a no address: the arrow; ?foldarrow=0 the words; =1 and a longer name the arrow',
+  at('', () => foldArrowOn()) === true && at('?foldarrow=0', () => foldArrowOn()) === false
+  && at('?foldarrow=1', () => foldArrowOn()) === true && at('?foldarrowx=0', () => foldArrowOn()) === true);
+check('7b the turn: none folded (up = OPEN), scaleY(-1) open (down = CLOSE)', foldArrowTurn(true) === 'none' && foldArrowTurn(false) === 'scaleY(-1)');
+/* BandClose's tree: the img's src is the one picture, its transform foldArrowTurn(min), and
+   data-fold-arrow 'up' while min */
+function check7c(code) {
+  const bad = [];
+  let img = 0, dir = 0;
+  walk(parse(code).program, (node) => {
+    if (node.type !== 'VariableDeclarator' || !node.id || node.id.name !== 'BandClose') return;
+    walk(node, (m) => {
+      if (m.type === 'JSXElement' && elName(m) === 'img') {
+        img++;
+        const a = attrOf(m, 'src');
+        if (!a || !/^\{\s*FOLD_ARROW_URL\s*\}$/.test(src(code, a.value))) bad.push('the img is not FOLD_ARROW_URL');
+        const st = attrOf(m, 'style');
+        if (!st || !/transform:\s*foldArrowTurn\(\s*min\s*\)/.test(src(code, st.value))) bad.push('the img is not turned by foldArrowTurn(min)');
+      }
+      if (m.type === 'JSXAttribute' && m.name && m.name.name === 'data-fold-arrow') {
+        dir++;
+        if (!/min \? 'up' : 'down'/.test(src(code, m.value))) bad.push('data-fold-arrow is not up while folded');
+      }
+    });
+  });
+  if (img !== 1) bad.push(img + ' img(s) in BandClose, not one');
+  if (dir !== 1) bad.push('data-fold-arrow worn ' + dir + ' times');
+  return bad;
+}
+{
+  const b7 = check7c(grip);
+  check('7c BandClose draws the one picture, turned by foldArrowTurn(min), data-fold-arrow up while folded (off its tree)', b7.length === 0, b7.join('; '));
+  const file = path.join(ROOT, 'public', FOLD_ARROW_URL);
+  let ok = false, why = 'missing';
+  try {
+    const b = fs.readFileSync(file);
+    const type = b[25];
+    const plte = b.indexOf(Buffer.from('PLTE'));
+    const n = plte > 0 ? b.readUInt32BE(plte - 4) / 3 : 0;
+    ok = type === 3 && n > 0 && n <= 256 && b.length <= 32 * 1024;
+    why = `colour type ${type}, ${n} colours, ${b.length} bytes`;
+  } catch (e) { /* missing */ }
+  check('7d the picture is a palette PNG of 256 colours at most, 32 kB at most (the art law)', ok, why);
+  const twins = fs.readdirSync(path.dirname(file)).filter((f) => /fold-arrow/.test(f));
+  check('7e ONE picture: no turned twin beside it (CSS turns it)', twins.length === 1, twins.join(', '));
+}
+function check7f(code) {
+  return /import \{[^}]*\bFOLD_ARROW_URL\b[^}]*\} from '\.\.\/ui\/mobile\/dash\/foldArrowSwitch\.js'/.test(code)
+    && /if \(foldArrowOn\(\)\) urls\.push\(FOLD_ARROW_URL\);/.test(code);
+}
+const preload = read('src/rendering/controlsPreload.js');
+check('7f the loading screen warms it, behind the switch (controlsPreload.js)', check7f(preload));
+check('7g ?foldarrow is a switch row of the table', /name: '\?foldarrow', side: 'page', system: 'ui', kind: 'switch'[^\n]*thrown: '=0'/.test(read('tools/guards/lib/switches.mjs')));
+check('7h a press dips the picture (game.css .bt-band-close--arrow:active)', /\.bt-band-close--arrow:active \.bt-fold-arrow-face\{transform:/.test(read('src/styles/game.css')));
+
 /* ── the plants: each must turn its own check red ── */
 {
   const gated = /\{!land && bandGripOn\(\) \? <BandGrip /;
@@ -184,6 +250,12 @@ const coach = read('src/ui/mobile/QuestCoach.jsx');
   check('plant G5 the header handed a constant: turns 3b red', dash.includes(headHook) && check34(dash.replace(headHook, 'foldHook={true}')).length > 0);
   const g6 = coach.replace(/body: function \(\) \{ return bandGripOn\(\) \? ('Mayor Bro paid you in gear\. Tap the handle to find it\.') : [^}]*\} \},/, 'body: $1 },');
   check('plant G6 a coach line saying "Tap the handle" unswitched: turns 6 red', g6 !== coach && check6(g6).length > 0);
+  const turn = 'transform: foldArrowTurn(min)';
+  check('plant G7 the arrow never turned: turns 7c red', grip.includes(turn) && check7c(grip.replace(turn, "transform: 'none'")).length > 0);
+  const warm = 'if (foldArrowOn()) urls.push(FOLD_ARROW_URL);';
+  check('plant G8 the preload dropped: turns 7f red', preload.includes(warm) && !check7f(preload.replace(warm, '')));
+  const dirAttr = "min ? 'up' : 'down'";
+  check('plant G9 the direction the wrong way round: turns 7c red', grip.includes(dirAttr) && check7c(grip.replace(dirAttr, "min ? 'down' : 'up'")).length > 0);
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks pass');
