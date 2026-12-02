@@ -198,6 +198,14 @@ self.onmessage = async (ev) => {
         [out.idx.buffer, out.pal.buffer].concat(onRow ? [onRow.out.buffer, onRow.added.buffer] : [], palTint ? [palTint.buffer] : [], lit ? [lit.tail.buffer] : []));
       return;
     }
+    /* v2.3.6962 (card LIT, PR 3): a look set's shapes (stripRead.js
+       readLookShapes), read with the shapes' own limit (readShape) */
+    if (typeof m.lookShape === 'string') {
+      const sh = await readShape(m.lookShape);
+      if (!sh || sh.stride !== sh.w) { self.postMessage({ id: m.id, ok: false }); return; }   /* none: the set drawn flat */
+      self.postMessage({ id: m.id, ok: true, w: sh.w, h: sh.h, idx: sh.idx }, [sh.idx.buffer]);
+      return;
+    }
     /* v2.3.5004: a palette PNG the page already holds, as a Blob (the level-up
        burst's frames, kept packed between bursts: levelUpBurstNumbers.js) */
     if (m.pngBlob) {

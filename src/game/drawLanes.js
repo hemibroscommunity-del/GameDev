@@ -226,7 +226,7 @@ export function ladderDepth() {
 export const PROGRAMS = Object.freeze([
   { name: 'one', file: 'src/rendering/paletteTex.js', built: Object.freeze(['bt-one-batch', 'bt-one-batch-lit']), back: 'the three programs' },   /* v2.3.6960: its lit variant (card LIT) */
   { name: 'palette', file: 'src/rendering/paletteTex.js', built: Object.freeze(['bt-palette-batch', 'bt-palette-batch-lit', 'bt-palette-clip', 'bt-palette-hairclip', 'bt-palette-mesh', 'bt-palette-fill']), back: 'whole colours' },
-  { name: 'look', file: 'src/rendering/lookPalette.js', built: Object.freeze(['bt-look-batch', 'bt-look-sheen-batch']), back: 'each look baked' },
+  { name: 'look', file: 'src/rendering/lookPalette.js', built: Object.freeze(['bt-look-batch', 'bt-look-sheen-batch', 'bt-look-batch-lit', 'bt-look-sheen-batch-lit']), back: 'each look baked' },   /* v2.3.6962: + the lit forms (card LIT, PR 3) */
   { name: 'sharp', file: 'src/rendering/sharpPixels.js', built: Object.freeze(['batch-sharp']), back: 'plain pixels' },
   { name: 'clip', file: 'src/rendering/hairClip.js', built: Object.freeze(['batch-clip', 'batch-clip-alpha']), back: 'pictures to the alpha mask (colour numbers stay on the stencil)' },
   { name: 'fill', file: 'src/rendering/fillBatch.js', built: Object.freeze(['batch-fill']), back: 'no one-colour glow' },

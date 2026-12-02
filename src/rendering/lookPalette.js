@@ -62,6 +62,10 @@ import { lookPaletteChoice } from '../game/lookPaletteChoice.js';   /* v2.3.3838
 import { SheenGeometry, SHEEN_VS, sheenBitGl, packSheenQuad, SHEEN_BATCHER, sheenParams, sheenBatchOn } from './lightfx/sheenBatch.js';   /* v2.3.4998: the shine on a numbers picture; v2.3.5236: its self-test's */
 import { selfDraw, selfQueue, selfSkip, selfPending, selfTestOn, selfLookManifest, selfLookPicture, selfLookWant, selfLookRow, sheenLiftCpu, SELF_SHEEN, SELF_SIZE } from './selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
 import { sw, pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { LIT, litOn, litUniforms, whenLitKnown, litQaSun, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL } from './litShape.js';   /* v2.3.6962: the characters lit (card LIT, PR 3) */
+import { lookShapeOffsets, lookShapeBand, LOOK_SHAPE_FILE_W } from './lookUnpack.js';   /* v2.3.6962 */
+import { readLookShapes } from './stripRead.js';   /* v2.3.6962: a set's shapes read on the reader's worker */
+import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6962 */
 
 export const LOOK_BATCHER = 'bt-look';
 /* ═══ v2.3.4998: THE LOOK PROGRAM WITH THE METAL'S SHINE ═══
@@ -178,7 +182,8 @@ export function lookSetsSettled() {
 }
 let _ok = null;                   /* the program: null not tried, true linked, false not here */
 const _stats = { sheets: 0, sheetBytes: 0, looksMade: 0, looksFreed: 0, rowsFull: 0, linkError: null, loadError: null, drawn: 0, sets: 0, rangeErrors: 0, remade: 0, remadeInFrame: 0, headSends: 0,
-  pages: 0, pageBytes: 0, paged: 0, pageSends: 0 };   /* v2.3.4993: the atlas */
+  pages: 0, pageBytes: 0, paged: 0, pageSends: 0,   /* v2.3.4993: the atlas */
+  lit: null, litSheets: 0, litShaped: 0, litShapeSets: 0, litShapeBytes: 0, litShapeMiss: 0, litShapeAgain: 0, litShapeSends: 0, litFallback: null };   /* v2.3.6962 (card LIT, PR 3) */
 const _pages = [];                /* v2.3.4993: { src, bits, ds, w, h, members } */
 
 /* the body's roles, as v2.3.3716 baked them (its manifest predates `roles`):
@@ -226,6 +231,105 @@ export function lookPose(pose) {
   return false;
 }
 
+/* ═══ v2.3.6962: THE CHARACTERS LIT (card LIT, PR 3) ═══
+   The owner, 2026-12-02: "I want to convert my entire game to higher
+   graphics using "lit 2d" where objects appear 3 dimensional through use of
+   lighting" -- and, having tried the light table: "Yes I like the lit 2d art
+   demo. Can you build it all?".  Parts 1 and 2 lit the world's objects and
+   the monsters (litShape.js, litLayout.js); this lights what the look
+   program draws: the bro and every other player in every pose, the shirt,
+   the hair and hats, the armour walking and fighting, the stand-ins, the
+   farmer's and the cook's figures, the weapons in hand, and the townsfolk
+   built from the same pieces.
+
+   WHERE THE SHAPE RIDES.  Each sheet's own texture (or its place in a page
+   of the atlas): rows between its table and its header, a byte a 4 x 4
+   block of display texels (lookUnpack.js lookSheetRows `shaped`,
+   lookShapeBand), found by the program from the sheet's header (value 70;
+   byte 0's 32 says the sheet is lit).  No texture slot is added (the look
+   program's units stay seven), no batch is broken, and the shape is freed
+   with its sheet: it IS the sheet's texture.  A sixteenth of the sheet's
+   display texels, a byte each.
+
+   ONE READING A POSE.  The bake (tools/art/shape-bake.mjs lookShapeOf)
+   shapes a layer worn over the body in the same frames -- the tee, the
+   walking chest and greaves, a stand-in's torso, the heads drawn over
+   armour -- by the dome of the body and the layer together, so armour reads
+   at the body's height, not as a pillow of its own.
+
+   WHEN.  Decided ONCE a renderer exists (`lookLit`, latched): the sheets
+   planned and made from then on carry their rows, and the program is built
+   lit.  A sheet made before (no renderer yet) carries none and is drawn
+   flat by the lit program (its header unmarked).  The shapes are fetched
+   one file a set on the reader's worker (stripRead.js readLookShapes,
+   5 s of silence and it is none: flat), behind the loading screen with the
+   sheets, laid into each sheet's bytes when they are first sent to the chip
+   and then let go of (the page keeps no copy: the buffers line).  A sheet
+   sent again (a lost context's rebuild) asks for its set's file again and
+   sends its shape's rows alone when it comes (`shapeDirty`), as the header's
+   rows are sent alone (headDirty).  A lit program that does not link is
+   built flat again, every sheet's header sent again unmarked.
+   `?lit=0` (and a software renderer): nothing fetched, no row, the flat
+   program: the sheets byte for byte as before. */
+let _lookLit = null;   /* null: not decided (no renderer yet); true lit; false flat */
+function lookLit() {
+  if (_lookLit !== null) return _lookLit;
+  if (!paletteRendererOf()) return false;   /* not latched: decided when a renderer exists */
+  _lookLit = !!litOn();
+  _stats.lit = _lookLit;
+  return _lookLit;
+}
+/* a set's shapes, read once (and again for a rebuild): sheet -> bytes */
+function setShapes(s) {
+  if (s.shapesP) return s.shapesP;
+  const m = s.manifest || null;
+  s.shapesP = (async () => {
+    const mf = m || await manifestOf(s);
+    const url = assetUrl('/world/shapes/look/' + s.name + '.png');
+    const got = await readLookShapes(url);
+    const off = lookShapeOffsets(mf);
+    if (!got || got.w !== LOOK_SHAPE_FILE_W || got.w * got.h < off.total || got.h !== Math.max(1, Math.ceil(off.total / LOOK_SHAPE_FILE_W))) {
+      _stats.litShapeMiss++;
+      return null;
+    }
+    const map = new Map();
+    for (const [sheet, [o, n]] of off.at) map.set(sheet, got.idx.slice(o, o + n));
+    _stats.litShapeSets++;
+    _stats.litShapeBytes += off.total;
+    return map;
+  })().catch(() => { _stats.litShapeMiss++; return null; });
+  return s.shapesP;
+}
+/* a sheet's shape went to the chip: the page lets go of it */
+function shapeSent(L) {
+  if (!L.shape) return;
+  L.shape = null;
+  L.shapeSent = true;
+}
+/* a lit sheet sent again whole without its shape (the page let it go): its
+   set's file asked for again, and its shape's rows sent alone when it comes */
+function shapeAgain(L) {
+  if (!L.lit || L.shape || !L.shapeSent || L.shapeAsked) return;
+  const s = _sets.get(L.set);
+  if (!s) return;
+  L.shapeAsked = true;
+  /* one read again for every sheet of the set the rebuild sends, let go of once each has its shape */
+  if (!s.againP) {
+    s.shapesP = null;
+    s.againP = setShapes(s);
+    s.againP.then(() => { s.shapesP = null; s.againP = null; });
+  }
+  s.againP.then((map) => {
+    L.shapeAsked = false;
+    const b = map && map.get(L.sheet);
+    if (!b) return;
+    L.shape = b;
+    L.shapeDirty = true;
+    _stats.litShapeAgain++;
+    try { L.src.update(); } catch (e) { /* sent when next drawn */ }
+  });
+}
+
 /* ═══ THE SHEETS ═══ */
 function loadPng(url) {
   return new Promise((res, rej) => {
@@ -244,7 +348,8 @@ function buildSheet(set, name, m, img, roles, place) {
   const bpt = bits === 8 ? 1 : 2;            /* bytes a texel */
   if (img.naturalWidth !== W || img.naturalHeight !== n + T) throw new Error(name + ': ' + img.naturalWidth + 'x' + img.naturalHeight);
   if (roles.length > MAX_ROLES) throw new Error(name + ': ' + roles.length + ' roles, ' + MAX_ROLES + ' at most');
-  const rows = sheetRows(W, n, E, bits, m.ds);
+  const lit = !!m.lit;   /* v2.3.6962: its shape's rows (card LIT, PR 3) */
+  const rows = sheetRows(W, n, E, bits, m.ds, lit);
   /* v2.3.4993: a place planned for another form of sheet is not used (the
      manifest and the picture disagree): its own texture, as before */
   if (place && (place.page.bits !== bits || place.page.ds !== m.ds || place.w !== W || place.rows !== rows)) place = null;
@@ -257,7 +362,9 @@ function buildSheet(set, name, m, img, roles, place) {
   /* v2.3.5015: what turns the picture into the bytes (lookUnpack.js), with
      the sheet's book offset as it is now -- the page's `make` and the bake
      worker's own decode (maskedBakeWorker.js 'lookSheetUrl') both use it */
-  const spec = () => lookSheetSpec(m, roles, (holder.sheet && holder.sheet.book) || 0);
+  /* v2.3.6962: a lit sheet's spec carries its shape while the page holds it
+     (`look.shape`), and the lit program's mark while that program draws */
+  const spec = () => lookSheetSpec(m, roles, (holder.sheet && holder.sheet.book) || 0, lit ? { on: _lookLit === true, shape: look.shape } : null);
   const make = () => {
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = n + T;
@@ -265,11 +372,15 @@ function buildSheet(set, name, m, img, roles, place) {
     g.drawImage(img, 0, 0);
     const px = g.getImageData(0, 0, W, n + T).data;
     cv.width = 0; cv.height = 0;   /* Safari: hand the backing store back now */
-    return unpackLookSheet(px, spec());
+    const out = unpackLookSheet(px, spec());
+    if (lit) { if (look.shape) shapeSent(look); else shapeAgain(look); }   /* v2.3.6962 */
+    return out;
   };
   /* v2.3.5015: the file the worker fetches (the <img>'s own address, the
      browser's cache answers it) */
-  const look = { ds: m.ds, w: W, rows, bits, make, n, spec, url: img.currentSrc || img.src || null };
+  const look = { ds: m.ds, w: W, rows, bits, make, n, spec, url: img.currentSrc || img.src || null,
+    /* v2.3.6962: lit -- its shape until sent (null: none, or let go of), its set and name (asked again) */
+    lit, shape: (lit && m.litShape) || null, set, sheet: name, src: null };
   let src, member = null, bytes;
   if (place) {
     /* v2.3.4993: its place in a page; sent there by the page's upload */
@@ -293,6 +404,8 @@ function buildSheet(set, name, m, img, roles, place) {
     });
     src._btLook = look;
   }
+  look.src = src;   /* v2.3.6962: sent again from here (shapeAgain) */
+  if (lit) { _stats.litSheets++; if (m.litShape) _stats.litShaped++; }
   /* ═══ v2.3.5007: A SHEET'S FRAMES MADE WHEN IT IS FIRST DRAWN ═══
      Each frame is up to three Rectangles (four boxed numbers each on V8: a
      Rectangle's fields hold fractions somewhere, so all of them do), for
@@ -415,7 +528,7 @@ function skyline(items, PW) {
   }
   return { w: up4(X), h: up4(H), at };
 }
-function planPages(list) {
+function planPages(list, shaped) {   /* v2.3.6962: shaped, the sheets carry their lit rows */
   const groups = new Map();
   for (const [set, m] of list) {
     if (!m || !m.sheets || !ATLAS_SETS.has(set)) continue;
@@ -423,7 +536,7 @@ function planPages(list) {
       const e = m.sheets[sheet];
       const bits = (e.bits != null ? e.bits : m.bits) === 8 ? 8 : 16;
       const ds = e.ds || 1;
-      const W = e.w, rows = sheetRows(e.w, e.h, e.entries, bits, ds);
+      const W = e.w, rows = sheetRows(e.w, e.h, e.entries, bits, ds, !!shaped);
       if (!(W > 0 && rows > 0) || W + 2 * PAGE_GAP > PAGE_MAX || rows + 2 * PAGE_GAP > PAGE_MAX) continue;
       const k = bits + ':' + ds;
       if (!groups.has(k)) groups.set(k, { bits, ds, items: [] });
@@ -511,7 +624,7 @@ function manifestOf(s) {
   }
   return s.mf;
 }
-async function loadSet(name, planned) {
+async function loadSet(name, planned, shaped) {
   const s = _sets.get(name);
   if (!s || s.loading) return s ? s.loading : false;
   let dead = false;   /* v2.3.4452: failed -- a sheet that lands after is not built */
@@ -525,17 +638,25 @@ async function loadSet(name, planned) {
       if (range && roles.some((ro) => ro.entry < range[0] || ro.entry > range[1])) { _stats.rangeErrors++; throw new Error(name + ': a role outside the ' + m.kind + ' entries ' + range.join('-')); }
       /* v2.3.4993: the places planned with every set's (preloadLookSheets),
          or this set's own pages when it came later */
-      const places = !_atlasWanted ? null : ((planned && planned.get(name)) || planPages([[name, m]]).get(name) || null);
+      /* v2.3.6962: lit -- as planned (preloadLookSheets), or as decided now
+         for a set that came later; its shapes asked for beside its sheets */
+      const lit = shaped != null ? !!shaped : lookLit();
+      const places = !_atlasWanted ? null : ((planned && planned.get(name)) || planPages([[name, m]], lit).get(name) || null);
+      const shapesP = lit ? setShapes(s) : null;
       await Promise.all(Object.keys(m.sheets).map(async (sheet) => {
         const e = m.sheets[sheet];
         const img = await timeLimit(loadPng(s.base + sheet + '.png?v=' + v + '.' + (e.art || '')), SET_FILE_TIMEOUT_MS);
+        const shapes = shapesP ? await shapesP : null;
         if (dead) return;
-        buildSheet(name, sheet, { bits: m.bits, fw: m.fw, fh: m.fh, refScale: m.refScale, kind: m.kind, mip: m.mip, ...e }, img, e.roleDefs || roles, places ? places.get(sheet) || null : null);
+        buildSheet(name, sheet, { bits: m.bits, fw: m.fw, fh: m.fh, refScale: m.refScale, kind: m.kind, mip: m.mip, ...e, lit, litShape: shapes ? shapes.get(sheet) || null : null }, img, e.roleDefs || roles, places ? places.get(sheet) || null : null);
       }));
       s.manifest = m;
       _stats.sets++;
       prewarmProgram();
       uploadSheets();
+      /* v2.3.6962: each sheet holds its own shape until it is sent (shapeSent):
+         the set's read is let go of (it held them all: 1.2 MB in buffers) */
+      s.shapesP = null;
       return true;
     } catch (e) {
       dead = true;
@@ -584,7 +705,9 @@ export function lookSheetBytes(set, sheet) {
 export function lookSheetSource(set, sheet) {
   const sh = _sheets[set + '/' + sheet];
   if (!sh || !sh.look || !sh.look.url || !sh.look.spec) return null;
-  return { url: sh.look.url, spec: sh.look.spec() };
+  const spec = sh.look.spec();
+  if (spec.shape) spec.shape = null;   /* v2.3.6962: the bake worker reads no shape */
+  return { url: sh.look.url, spec };
 }
 /** v2.3.3737 (P3): a sheet's offset in its book of masks, in the header
  *  (68-69) for the shader -- uploaded again with it. */
@@ -634,7 +757,7 @@ function uploadSheets() {
  */
 export function registerLookSheets(name, manifestUrl) {
   if (!_wanted) return Promise.resolve(false);
-  if (!_sets.has(name)) _sets.set(name, { url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null });
+  if (!_sets.has(name)) _sets.set(name, { name, url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null });
   return _loading ? loadSet(name) : Promise.resolve(true);
 }
 registerLookSheets('body', '/sprites/look/roles.json');
@@ -650,11 +773,21 @@ export function preloadLookSheets() {
       /* v2.3.4993: every set's manifest first, so one plan places every
          sheet (a set whose manifest fails is planned alone, and fails, later) */
       let planned = null;
+      /* v2.3.6962: lit or flat, one answer for the plan and every set -- the
+         renderer's word, waited for beside the manifests (litShape.js
+         whenLitKnown) */
+      const t0 = Date.now();
+      await Promise.all([
+        Promise.all(names.map((n) => manifestOf(_sets.get(n)).catch(() => null))),
+        whenLitKnown(),
+      ]);
+      _stats.litWaitMs = Date.now() - t0;
+      const shaped = lookLit();
       if (_atlasWanted) {
         const ms = await Promise.all(names.map((n) => manifestOf(_sets.get(n)).then((m) => [n, m], () => null)));
-        try { planned = planPages(ms.filter(Boolean)); } catch (e) { planned = null; }
+        try { planned = planPages(ms.filter(Boolean), shaped); } catch (e) { planned = null; }
       }
-      const r = await Promise.all(names.map((n) => loadSet(n, planned)));
+      const r = await Promise.all(names.map((n) => loadSet(n, planned, shaped)));
       _settled = true;   /* v2.3.4998 */
       return r.every(Boolean);
     })();
@@ -712,7 +845,12 @@ function lookFrames(set, sheet, entries, opts) {
      a picture the old path bakes (the head sheets: the default skin's jog and
      pickup heads were an unchanged copy each), so a row of no colours is asked
      for too; elsewhere the caller draws its shipped sheet then */
-  if (!(opts && opts.asDrawn) && !entries.some((e) => e[1])) return null;
+  /* v2.3.6962 (card LIT, PR 3): while the lit program draws, a look of no
+     colours (the default bro, a townsperson as drawn) is drawn from the
+     numbers too, as drawn: its shipped sheet is full colour (Pixi's own
+     program), which the light never reaches.  One row of the colours' atlas;
+     `?lit=0`: its shipped sheet, as before */
+  if (!(opts && opts.asDrawn) && _lookLit !== true && !entries.some((e) => e[1])) return null;
   const sh = _sheets[set + '/' + sheet];
   if (!sh) return null;
   /* v2.3.3737 (P2): `opts.key` -- the caller's own key for these entries
@@ -1140,54 +1278,152 @@ void main(void) {
 }
 `;
 
-let _shader = null;
-function lookShader() {
-  if (_shader) return _shader;
-  _built = true;   /* v2.3.3737: the kinds registered by now are the program's */
+/* ═══ v2.3.6962: THE LOOK PROGRAM LIT (card LIT, PR 3) ═══
+   litShape.js's lines (the light's uniforms, litShade) spliced into a copy
+   of the look program's text, with the shape read from the sheet's own rows
+   (lookLitGrad: the four heights round the point, as litShape.js litGrad
+   reads a picture's, through the sheet's one fetch chain).  The flat text
+   is never touched: `?lit=0` builds it exactly.  A sheet whose header is not
+   marked (byte 0's 32) is drawn by the lit program exactly as by the flat
+   one. */
+let _litSpliceMiss = 0;
+function litSplice(text, at, add, before) {
+  if (text.indexOf(at) < 0) { _litSpliceMiss++; return text; }
+  return text.replace(at, before ? add + at : at + add);
+}
+const LOOK_LIT_FNS = `/* v2.3.6962: the sheet's shape (lookUnpack.js lookShapeBand): a byte a 4 x 4
+   block of display texels, qw a row, from row sLitAt, a byte a texel */
+highp float lookLitQ(highp int qw, highp int qx, highp int qy)
+{
+    highp int i = qy * qw + qx;
+    return fetchT(ivec2(i - (i / sW) * sW, sLitAt + i / sW)).r;
+}
+/* the height's slope at P (display texels), in art px of height a px */
+highp vec2 lookLitGrad(highp vec2 P)
+{
+    highp int qw = (sDisp.x + 3) / 4;
+    highp int qh = (sDisp.y + 3) / 4;
+    highp vec2 p = P * 0.25 - 0.5;
+    highp vec2 fl = floor(p);
+    highp vec2 f = p - fl;
+    highp ivec2 mx = ivec2(qw - 1, qh - 1);
+    highp ivec2 a = clamp(ivec2(fl), ivec2(0), mx);
+    highp ivec2 b = clamp(ivec2(fl) + 1, ivec2(0), mx);
+    highp float h00 = lookLitQ(qw, a.x, a.y);
+    highp float h10 = lookLitQ(qw, b.x, a.y);
+    highp float h01 = lookLitQ(qw, a.x, b.y);
+    highp float h11 = lookLitQ(qw, b.x, b.y);
+    highp vec2 g = vec2(mix(h10 - h00, h11 - h01, f.y), mix(h01 - h00, h11 - h10, f.x));
+    return g * (255.0 / ${LIT.UNIT}.0 / 4.0);
+}
+`;
+/* the shape's first row (its declaration, then read with the header in
+   readSheet: byte 0's 32 marks a lit sheet), and main's first line, the
+   place the functions go before: one text, cut at its marks */
+const [LOOK_LIT_SLOT, LOOK_LIT_HEAD, LOOK_MAIN] = `/* v2.3.6962: the shape's first row, 0: none (flat) */
+highp int sLitAt;
+//cut
+    sLitAt = 0;
+    if (sDs >= 32) { sDs -= 32; sLitAt = hdr(70, sz); }
+//cut
+void main(void) {
+`.split('//cut\n');
+function litLookVert(v) {
+  v = litSplice(v, 'flat out float vDir;\n', LIT_VERT_DECL);
+  v = litSplice(v, '    vColor *= uWorldColorAlpha;\n', '    vLit = 1.0;\n' + LIT_VERT_POS);
+  return v;
+}
+function litLookFrag(f) {
+  f = litSplice(f, 'out vec4 finalColor;\n', LIT_FRAG_DECL);
+  f = litSplice(f, 'bool sMirror;\n', LOOK_LIT_SLOT);
+  f = litSplice(f, '    if (sNoMip) sDs -= 64;\n', LOOK_LIT_HEAD);
+  f = litSplice(f, LOOK_MAIN, LOOK_LIT_FNS, true);
+  f = litSplice(f, '    finalColor = (c / 255.0) * vColor;\n', '    if (sLitAt > 0 && c.a > 0.0) c.rgb = min(c.rgb * litShade(lookLitGrad(px), dx, dy), vec3(c.a));\n', true);
+  return f;
+}
+/** v2.3.6962: every lit splice found its line (else the flat program) */
+export function lookLitSpliced() {
+  _litSpliceMiss = 0;
+  const v = litLookVert(VERT), f = litLookFrag(fragSource());
+  return _litSpliceMiss === 0 && f.indexOf('lookLitGrad(px)') > 0 && v.indexOf('vLitPos = gl_Position.xy') > 0;
+}
+let _litTextOk = null;
+/* the lit program is the one to build: lit latched, its text whole */
+function lookLitProgram() {
+  if (lookLit() !== true) return false;
+  if (_litTextOk === null) _litTextOk = lookLitSpliced();
+  if (!_litTextOk) { lookLitFallback('splice'); return false; }
+  return true;
+}
+function lookSamplerGroup() {
   const units = new Int32Array(SLOTS);
   for (let i = 0; i < SLOTS; i++) units[i] = i;
-  _shader = new Shader({
-    glProgram: GlProgram.from({ vertex: VERT, fragment: fragSource(), name: 'bt-look-batch' }),
-    resources: {
-      lookSamplers: new UniformGroup({
-        uTextures: { value: units, type: 'i32', size: SLOTS },
-        uPalAtlas: { value: SLOTS, type: 'i32' },
-        uMaskAtlas: { value: SLOTS + 1, type: 'i32' },   /* v2.3.3752 */
-        uDir: { value: SLOTS + 2, type: 'i32' },   /* v2.3.4993: the atlas's directory */
-      }, { isStatic: true }),
-    },
+  return new UniformGroup({
+    uTextures: { value: units, type: 'i32', size: SLOTS },
+    uPalAtlas: { value: SLOTS, type: 'i32' },
+    uMaskAtlas: { value: SLOTS + 1, type: 'i32' },   /* v2.3.3752 */
+    uDir: { value: SLOTS + 2, type: 'i32' },   /* v2.3.4993: the atlas's directory */
+  }, { isStatic: true });
+}
+const _shaders = { flat: null, lit: null };
+function lookShader() {
+  _built = true;   /* v2.3.3737: the kinds registered by now are the program's */
+  const lit = lookLitProgram();
+  const k = lit ? 'lit' : 'flat';
+  if (_shaders[k]) return _shaders[k];
+  const resources = { lookSamplers: lookSamplerGroup() };
+  if (lit) resources.litUniforms = litUniforms;   /* v2.3.6962: sent at a lit batch's start when changed (paletteTex.js GlBatchAdaptor.start) */
+  _shaders[k] = new Shader({
+    glProgram: lit ? GlProgram.from({ vertex: litLookVert(VERT), fragment: litLookFrag(fragSource()), name: 'bt-look-batch-lit' })
+      : GlProgram.from({ vertex: VERT, fragment: fragSource(), name: 'bt-look-batch' }),
+    resources,
   });
-  return _shader;
+  _shaders[k]._btLit = lit;
+  return _shaders[k];
+}
+/* v2.3.6962: the lit look program did not build (or its text moved): flat
+   from now on -- every lit sheet's header sent again unmarked (its rows
+   stay: the flat program never reads them) */
+function lookLitFallback(why) {
+  if (_lookLit !== true) return;
+  _lookLit = false;
+  _stats.lit = false;
+  _stats.litFallback = why;
+  for (const k of Object.keys(_sheets)) {
+    const sh = _sheets[k];
+    if (!sh.look || !sh.look.lit) continue;
+    if (sh.member) sh.member.headDirty = true;
+    else sh.look.headDirty = true;
+    try { sh.src.update(); } catch (e) { /* sent when next drawn */ }
+  }
 }
 
 /* v2.3.4998: the look program with the shine's lines after it (above) */
-let _sheenShader = null;
+const _sheenShaders = { flat: null, lit: null };
 let _okSheen = null;   /* the program: null not tried, true linked, false not here */
 function lookSheenShader() {
-  if (_sheenShader) return _sheenShader;
   _built = true;
+  const lit = lookLitProgram();   /* v2.3.6962: the look program's lit text under the shine's lines */
+  const k = lit ? 'lit' : 'flat';
+  if (_sheenShaders[k]) return _sheenShaders[k];
+  const baseV = lit ? litLookVert(VERT) : VERT, baseF = lit ? litLookFrag(fragSource()) : fragSource();
   const V = sheenBitGl.vertex, F = sheenBitGl.fragment;
-  const vert = VERT
+  const vert = baseV
     .replace('flat out float vDir;\n', 'flat out float vDir;\n' + V.header + '\n')
     .replace('    vColor *= uWorldColorAlpha;\n', '    vColor *= uWorldColorAlpha;\n' + V.main + '\n');
-  const frag = fragSource()
+  const frag = baseF
     .replace('out vec4 finalColor;\n', 'out vec4 finalColor;\n' + F.header + '\n')
     .replace('    finalColor = (c / 255.0) * vColor;\n', '    finalColor = (c / 255.0) * vColor;\n' + F.end + '\n');
-  if (vert === VERT || frag.indexOf('vSheenP') < 0) throw new Error('the look program\'s text moved: the shine\'s lines found no place');
-  const units = new Int32Array(SLOTS);
-  for (let i = 0; i < SLOTS; i++) units[i] = i;
-  _sheenShader = new Shader({
-    glProgram: GlProgram.from({ vertex: vert, fragment: frag, name: 'bt-look-sheen-batch' }),
-    resources: {
-      lookSamplers: new UniformGroup({
-        uTextures: { value: units, type: 'i32', size: SLOTS },
-        uPalAtlas: { value: SLOTS, type: 'i32' },
-        uMaskAtlas: { value: SLOTS + 1, type: 'i32' },
-        uDir: { value: SLOTS + 2, type: 'i32' },
-      }, { isStatic: true }),
-    },
+  if (vert === baseV || frag.indexOf('vSheenP') < 0) throw new Error('the look program\'s text moved: the shine\'s lines found no place');
+  const resources = { lookSamplers: lookSamplerGroup() };
+  if (lit) resources.litUniforms = litUniforms;
+  _sheenShaders[k] = new Shader({
+    glProgram: lit ? GlProgram.from({ vertex: vert, fragment: frag, name: 'bt-look-sheen-batch-lit' })
+      : GlProgram.from({ vertex: vert, fragment: frag, name: 'bt-look-sheen-batch' }),
+    resources,
   });
-  return _sheenShader;
+  _sheenShaders[k]._btLit = lit;
+  return _sheenShaders[k];
 }
 /** v2.3.4998: a look picture can be drawn with the metal's shine here (the
  *  program built and linked; armour as colour numbers asks this first). */
@@ -1245,8 +1481,11 @@ class LookBatcher extends DefaultBatcher {
   constructor() {
     super({ maxTextures: SLOTS });
     this.name = LOOK_BATCHER;
-    this.shader = lookShader();
   }
+  /* v2.3.6962: the program of the moment, lit or flat (the lit one can fall
+     back after this batcher was made: lookLitFallback) */
+  get shader() { return lookShader(); }
+  set shader(v) { /* always lookShader()'s */ }
   packQuadAttributes(el, f32, u32, idx, slot) {
     super.packQuadAttributes(el, f32, u32, idx, slot);
     const v = packedId(el, slot);
@@ -1271,7 +1510,6 @@ class LookBatcher extends DefaultBatcher {
   }
   _updateMaxTextures() {}
   destroy() {
-    this.shader = null;
     super.destroy();
   }
 }
@@ -1287,8 +1525,9 @@ class LookSheenBatcher extends LookBatcher {
     const made = this.geometry;
     this.geometry = new SheenGeometry();
     try { if (made) made.destroy(true); } catch (e) { /* never uploaded */ }
-    this.shader = lookSheenShader();
   }
+  get shader() { return lookSheenShader(); }   /* v2.3.6962: lit or flat, as the look program's */
+  set shader(v) { /* always lookSheenShader()'s */ }
   packQuadAttributes(el, f32, u32, idx, slot) {
     packSheenQuad(this, el, f32, u32, idx, slot, packedId(el, slot));
     _stats.drawn++;
@@ -1365,6 +1604,14 @@ function patchPipes() {
               M.headDirty = false;
               _stats.headSends++;
             }
+            /* v2.3.6962: its shape came again after a rebuild: its rows alone */
+            if (M.look.shapeDirty) {
+              const S = lookShapeBand(M.look.spec(), M.look.shape);
+              if (S) gl.texSubImage2D(target, 0, M.x, M.y + S.y0, M.w, S.hr, glTexture.format, glTexture.type, S.bytes);
+              M.look.shapeDirty = false;
+              shapeSent(M.look);
+              _stats.litShapeSends++;
+            }
             continue;
           }
           if (M.up) { _stats.remade++; if (!_inPrewarm) _stats.remadeInFrame++; }
@@ -1372,6 +1619,7 @@ function patchPipes() {
           M.up = glTexture;
           M.dirty = false;
           M.headDirty = false;   /* v2.3.5015: the whole sheet carries its header */
+          M.look.shapeDirty = false;   /* v2.3.6962: and its shape, if the page still had it */
           _stats.pageSends++;
         }
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -1391,18 +1639,29 @@ function patchPipes() {
       const L = source._btLook;
       /* v2.3.5015: on the chip at its size already, only its header changed
          (setLookSheetBook): its header rows alone, made from the header */
-      if (!res && L.headDirty && !forceAllocation && glTexture.width === w && glTexture.height === h) {
-        const H = lookHeadRows(L.spec());
+      if (!res && (L.headDirty || L.shapeDirty) && !forceAllocation && glTexture.width === w && glTexture.height === h) {
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, L.bits === 8 ? 1 : 2);
-        gl.texSubImage2D(target, 0, 0, H.y0, w, H.hr, glTexture.format, glTexture.type, H.bytes);
+        if (L.headDirty) {
+          const H = lookHeadRows(L.spec());
+          gl.texSubImage2D(target, 0, 0, H.y0, w, H.hr, glTexture.format, glTexture.type, H.bytes);
+          _stats.headSends++;
+        }
+        /* v2.3.6962: its shape came again after a rebuild: its rows alone */
+        if (L.shapeDirty) {
+          const S = lookShapeBand(L.spec(), L.shape);
+          if (S) gl.texSubImage2D(target, 0, 0, S.y0, w, S.hr, glTexture.format, glTexture.type, S.bytes);
+          shapeSent(L);
+          _stats.litShapeSends++;
+        }
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
         L.headDirty = false;
-        _stats.headSends++;
+        L.shapeDirty = false;
         source.resource = null;
         if (source.options) source.options.resource = null;
         return;
       }
       L.headDirty = false;   /* the whole sheet, its header in it */
+      L.shapeDirty = false;   /* v2.3.6962: and its shape, if the page still had it */
       if (!res) {
         res = source._btLook.make();
         _stats.remade++;
@@ -1455,6 +1714,12 @@ function prewarmProgram() {
     box.alpha = 0.001;
     r.render({ container: box });
     _ok = programLinked(r, lookShader().glProgram);
+    /* v2.3.6962: the lit program did not link here: the flat one, drawn the same way */
+    if (!_ok && lookShader()._btLit) {
+      lookLitFallback('link');
+      r.render({ container: box });
+      _ok = programLinked(r, lookShader().glProgram);
+    }
   } catch (e) {
     _ok = false;
     _stats.linkError = String((e && e.message) || e);
@@ -1560,10 +1825,58 @@ function getLookFrameRaw(name) {
 
 /* QA probe, house style */
 if (typeof window !== 'undefined') {
+  /* v2.3.6962 (card LIT, PR 3): QA only -- one frame of a look sheet (the
+     art's own colours), drawn `scale` times its size by the sun and with no
+     light (every weight 0: the flat picture) in the same instant, off screen:
+     { ok, solid, changed, left, right } (each half's brightness lit over
+     flat: lit the right way out, the sun at the upper left), `picture` the
+     two side by side (lit left) as a PNG's data URL when asked. */
+  window.__btLitLookAB = (opts) => {
+    const o = opts || {};
+    const R = paletteRendererOf();
+    const set = o.set || 'body', sheet = o.sheet || 'jog-south';
+    const t = getLookPartFrame(set, sheet, o.frame || 0, [], { asDrawn: true });
+    if (!R || !t) return { ok: false, renderer: !!R, frame: !!t, lit: _lookLit, has: lookHas(set, sheet) };
+    const spr = new Sprite(t);
+    spr.scale.set(o.scale || 4);
+    spr._sharp = true;
+    const box = new Container();
+    box.addChild(spr);
+    const read = (k) => { litQaSun(k); return R.extract.pixels({ target: box, resolution: 1 }); };
+    let a = null, b = null;
+    try { a = read(1); b = read(0); } finally { litQaSun(1); box.destroy({ children: true }); }
+    const W = a.width, H = a.height, pa = a.pixels, pb = b.pixels;
+    let n = 0, changed = 0;
+    const sum = { la: 0, lb: 0, ra: 0, rb: 0 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (pb[i + 3] < 128) continue;
+      n++;
+      const va = pa[i] + pa[i + 1] + pa[i + 2], vb = pb[i] + pb[i + 1] + pb[i + 2];
+      if (va !== vb) changed++;
+      if (x < W / 2) { sum.la += va; sum.lb += vb; } else { sum.ra += va; sum.rb += vb; }
+    }
+    const out = { ok: true, set, sheet, lit: _lookLit, w: W, h: H, solid: n, changed,
+      left: +(sum.la / Math.max(1, sum.lb)).toFixed(3), right: +(sum.ra / Math.max(1, sum.rb)).toFixed(3) };
+    if (o.picture && typeof document !== 'undefined') {
+      const cv = document.createElement('canvas');
+      cv.width = W * 2; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#5a6b4e'; g.fillRect(0, 0, W * 2, H);
+      const im = (p) => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p), W, H), 0, 0); return c; };
+      const ta = im(pa), tb = im(pb);
+      g.drawImage(ta, 0, 0); g.drawImage(tb, W, 0);
+      out.picture = cv.toDataURL('image/png');
+      ta.width = tb.width = cv.width = 0;
+    }
+    return out;
+  };
   window.__btLookPalette = () => {
     let rows = 0;
     for (const l of _looks.values()) if (l.row >= 0) rows++;
-    return { wanted: _wanted, why: _why /* v2.3.3838: 'address', 'windows' or 'default' (v2.3.3842: or 'mac') */, on: lookPaletteOn(), ok: _ok, okSheen: _okSheen /* v2.3.4998 */, renderer: !!paletteRendererOf(), prewarmed: !!_prewarmedFor, ..._stats, looks: _looks.size, rows,
+    let litHeld = 0;   /* v2.3.6962: shape bytes the page still holds (none once every sheet is on the chip) */
+    for (const k of Object.keys(_sheets)) { const L = _sheets[k].look; if (L && L.shape) litHeld += L.shape.length; }
+    return { wanted: _wanted, why: _why /* v2.3.3838: 'address', 'windows' or 'default' (v2.3.3842: or 'mac') */, on: lookPaletteOn(), litHeld, ok: _ok, okSheen: _okSheen /* v2.3.4998 */, renderer: !!paletteRendererOf(), prewarmed: !!_prewarmedFor, ..._stats, looks: _looks.size, rows,
       sheetMB: +(_stats.sheetBytes / 1048576).toFixed(2), sets: [..._sets.keys()].filter((k) => _sets.get(k).manifest),
       /* v2.3.4993: the atlas */
       atlas: { on: _atlasWanted, pages: _pages.map((P) => ({ bits: P.bits, ds: P.ds, w: P.w, h: P.h, sheets: P.members.length })), dir: _dirN, pageMB: +(_stats.pageBytes / 1048576).toFixed(2) } };
