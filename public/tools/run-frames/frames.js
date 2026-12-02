@@ -170,6 +170,46 @@ export function holdToOutline(pic, today) {
   return { img: out, kept, filled, dropped, farthest };
 }
 
+/* === colours locked to today's (the art remake plan's deliberation, draft #2551 part 9) ===
+   The recolour reads each pixel's EXACT colour: a remade frame whose skin,
+   trousers or boots come back a shade off from the frames around it
+   recolours a shade off, and flickers in the run.  So each of the frame's
+   pixels takes the NEAREST colour (straight RGB distance) that today's run
+   sheet already uses FOR THE SAME ROLE: skin from his skin colours, trousers
+   from his trousers', the outline and the eyes from what the recolour keeps.
+   `roleOf(p)`: the pixel's role (0 kept, 1 skin, 2 trousers, 3 boots, 4
+   iris; -1 none); `palettes`: role -> array of 0xRRGGBB.  A pixel whose role
+   has no palette keeps its colour.  Returns { changed, colours, shift } (the
+   colours used, and the mean move per changed pixel, 0 to 441). */
+export function lockColours(img, roleOf, palettes) {
+  const d = img.data, n = img.w * img.h;
+  const memo = new Map();
+  let changed = 0, moved = 0;
+  const used = new Set();
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (d[i + 3] === 0) continue;
+    const r = roleOf(p), pal = palettes[r];
+    if (!pal || !pal.length) continue;
+    const k = (r << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+    let c = memo.get(k);
+    if (c === undefined) {
+      let best = Infinity;
+      for (const q of pal) {
+        const dr = ((q >> 16) & 255) - d[i], dg = ((q >> 8) & 255) - d[i + 1], db = (q & 255) - d[i + 2];
+        const e = dr * dr + dg * dg + db * db;
+        if (e < best) { best = e; c = q; if (!e) break; }
+      }
+      memo.set(k, c);
+    }
+    const nr = (c >> 16) & 255, ng = (c >> 8) & 255, nb = c & 255;
+    if (nr !== d[i] || ng !== d[i + 1] || nb !== d[i + 2]) { changed++; moved += Math.hypot(nr - d[i], ng - d[i + 1], nb - d[i + 2]); }
+    d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+    used.add(c);
+  }
+  return { changed, colours: used.size, shift: changed ? moved / changed : 0 };
+}
+
 /* === the head box: tools/derive_body_anchors.py head_box(), as the bro test page has it, with ONE mend ===
    m: a 0/1 mask, F x F.  The box's bottom is the neck: the narrowest row
    after the head's widest one, the FIRST of the least width.  Two rows a

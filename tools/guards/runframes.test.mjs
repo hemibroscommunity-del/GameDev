@@ -28,7 +28,9 @@
  *      box's bottom from the row nearest today's neck (ART 4 saw it jump 24
  *      px on the owner's painted picture, every other number passing);
  *   7. a remake held to today's outline: a pixel not taking today's alpha,
- *      a pixel outside him kept, or an edge he left not filled.
+ *      a pixel outside him kept, or an edge he left not filled;
+ *   8. its colours locked to today's: a pixel left with a colour its role
+ *      does not already have in the sheet, or today's own frame changed.
  * No browser: the page's own judge is checked by hand (the census). */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -215,6 +217,34 @@ check('5. the run is 121 frames', SHEETS.reduce((n, s) => n + s.frames, 0) === 1
   for (let p = 0; p < 128 * 128; p++) { if (h.img.data[p * 4 + 3] !== today.data[p * 4 + 3]) alphaSame = false; if (today.data[p * 4 + 3]) inside++; }
   check('7. held: every pixel takes today\'s alpha exactly', alphaSame);
   check('7. held: the stray pixel outside him is dropped, the edge he left is filled', h.dropped >= 1 && h.filled > 0 && h.kept + h.filled === inside, { kept: h.kept, filled: h.filled, dropped: h.dropped, inside });
+}
+
+
+/* ---- 8. colours locked to today's (draft #2551 part 9) ---- */
+{
+  const sheet = readImg(path.join(PLAYER, 'jog-north.png'));
+  const roleOf = (img) => (p) => { const i = p * 4; return img.data[i] > img.data[i + 2] + 30 ? 1 : 0; };   /* a made-up two-role split */
+  const pal = [new Set(), new Set()];
+  for (let k = 0; k < sheet.w / FR.CELL; k++) {
+    const f = FR.cellOf(sheet, k), r = roleOf(f);
+    for (let p = 0; p < 128 * 128; p++) if (f.data[p * 4 + 3] === 255) pal[r(p)].add((f.data[p * 4] << 16) | (f.data[p * 4 + 1] << 8) | f.data[p * 4 + 2]);
+  }
+  const palettes = pal.map((x) => [...x]);
+  const today = FR.cellOf(sheet, 3);
+  const before = Buffer.from(today.data);
+  const same0 = FR.lockColours(today, roleOf(FR.cellOf(sheet, 3)), palettes);
+  check('8. today\'s frame locked to its own sheet\'s colours is unchanged', Buffer.from(today.data).equals(before) && same0.changed === 0, same0);
+  const drift = FR.cellOf(sheet, 3);
+  for (let p = 0; p < 128 * 128; p++) if (drift.data[p * 4 + 3]) { drift.data[p * 4] = Math.min(255, drift.data[p * 4] + 7); drift.data[p * 4 + 2] = Math.max(0, drift.data[p * 4 + 2] - 5); }
+  const roles = roleOf(FR.cellOf(sheet, 3));
+  const r = FR.lockColours(drift, roles, palettes);
+  let outside = 0;
+  for (let p = 0; p < 128 * 128; p++) {
+    if (!drift.data[p * 4 + 3]) continue;
+    const c = (drift.data[p * 4] << 16) | (drift.data[p * 4 + 1] << 8) | drift.data[p * 4 + 2];
+    if (!pal[roles(p)].has(c)) outside++;
+  }
+  check('8. a frame a shade off: every pixel takes a colour its role already has', outside === 0 && r.changed > 0, { outside, changed: r.changed });
 }
 
 if (failed) { console.log(`runframes: ${failed} failed`); process.exit(1); }

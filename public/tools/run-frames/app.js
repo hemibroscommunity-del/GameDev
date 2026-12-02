@@ -22,7 +22,7 @@ import { blobToCanvas, keyOut, mk } from '../style/process.js';
 import { HD_STYLE, objectBackground } from '../style/bible.js';
 import { SKIN_CATALOG, PANTS_CATALOG, SHOES_CATALOG, COPIED as RECOLOUR_COPIED } from '../bro-test/game/tables.js';
 import { SHEETS, CELL } from './tables.js';
-import { cellOf, sigBytes, blockDown, mendPixels, holdToOutline, PACK_KIND, PACK_V } from './frames.js';
+import { cellOf, sigBytes, blockDown, mendPixels, holdToOutline, lockColours, PACK_KIND, PACK_V } from './frames.js';
 import { analyse, compare, doubled, fitOf, recolour, unexplainedCells, BAR, ROLE_NAME } from './judge.js';
 
 const $ = (id) => document.getElementById(id);
@@ -513,6 +513,27 @@ function squareOf(c) {
   return { c: sq, note: `Your picture was ${c.width} x ${c.height}, not square: its middle square was used.` };
 }
 
+/* a 128 frame pixel's role, read off its doubled analysis (the top-left of its 2 x 2) */
+const roleReader = (an) => (p) => an.roles.role[(((p / CELL) | 0) * 2) * 256 + (p % CELL) * 2];
+/* the colours today's run sheet of this facing uses, by role (kept, skin,
+   trousers, boots, iris), made once a facing */
+function runPalettes(meta) {
+  const D = S.sheets[meta.dir];
+  if (D.palettes) return D.palettes;
+  const sets = [new Set(), new Set(), new Set(), new Set(), new Set()];
+  for (let k = 0; k < meta.frames; k++) {
+    const an = todayOf(meta, k), roleAt = roleReader(an);
+    const d = imgOf(D.frames[k]).data;
+    for (let p = 0; p < CELL * CELL; p++) {
+      if (d[p * 4 + 3] < 255) continue;
+      const r = roleAt(p);
+      if (r >= 0 && r <= 4) sets[r].add((d[p * 4] << 16) | (d[p * 4 + 1] << 8) | d[p * 4 + 2]);
+    }
+  }
+  D.palettes = sets.map((x) => [...x]);
+  return D.palettes;
+}
+
 async function process(key, blob, lineUp) {
   const [sheet, si] = key.split(':'); const i = +si;
   const meta = SHEETS.find((s) => s.sheet === sheet);
@@ -572,15 +593,24 @@ async function process(key, blob, lineUp) {
      his layers' and his hats' fit exactly.  The verdict above judged the
      remake as it came; the recolour is checked again on the held frame */
   let out = small, held = null, unexplained = an.roles.unexplained;
+  let locked = null;
   if (res.a.pass) {
     held = holdToOutline(small, imgOf(S.sheets[meta.dir].frames[i]));
     mm = mend(held.img);
     out = held.img; mended += mm.n; unexplained = mm.an.roles.unexplained;
     notes.push(`Held to today's outline, so his armour and hats fit exactly as today: ${held.filled} edge pixel${held.filled === 1 ? '' : 's'} filled from the remake, ${held.dropped} dropped (${held.farthest} px at most).`);
+    /* his colours locked to the ones his run already uses, role by role
+       (frames.js lockColours), so the recolour treats him as the frames
+       beside him; then read once more */
+    const roleAt = roleReader(mm.an);
+    locked = lockColours(out, roleAt, runPalettes(meta));
+    mm = mend(out);
+    mended += mm.n; unexplained = mm.an.roles.unexplained;
+    notes.push(`His colours locked to the ones his ${meta.dir} run already uses, skin to skin, trousers to trousers, boots to boots: ${locked.changed} pixel${locked.changed === 1 ? '' : 's'} moved to the nearest of them (on average ${locked.shift.toFixed(1)} of 441), ${locked.colours} colours in all.`);
   }
   if (mended) notes.push(`${mended} pixel${mended === 1 ? '' : 's'} the game's recolour could not read took the colour of the pixel beside ${mended === 1 ? 'it' : 'them'}.`);
   const smallC = canvasFrom(out);
-  S.remakes[key] = { small: smallC, raw: canvasFrom(small), an, res, fit, lineUp: !!lineUp, notes, mended, unexplained, held: held && { filled: held.filled, dropped: held.dropped, farthest: held.farthest } };
+  S.remakes[key] = { small: smallC, raw: canvasFrom(small), an, res, fit, lineUp: !!lineUp, notes, mended, unexplained, held: held && { filled: held.filled, dropped: held.dropped, farthest: held.farthest }, locked };
   S.verdicts[key] = res.pass && !unexplained ? 'pass' : 'fail';
   if (S.verdicts[key] !== 'pass' && S.use.has(key)) { S.use.delete(key); saveUse(); }
   saveVerdicts();
@@ -814,7 +844,8 @@ async function start() {
     marks: () => [...S.marks],
     seq: () => S.seq,
     use: () => [...S.use],
-    result: (key) => { const R = S.remakes[key]; return R ? { pass: R.res.pass && !R.unexplained, why: R.res.why, a: R.res.a, b: { dice: R.res.b.dice, eyeCheck: R.res.b.eyeCheck, irisShare: R.res.b.irisShare }, c: R.res.c, mended: R.mended, unexplained: R.unexplained, held: R.held, lineUp: R.lineUp, fit: R.fit && { dx: R.fit.dx, dy: R.fit.dy, s: R.fit.s } } : null; },
+    result: (key) => { const R = S.remakes[key]; return R ? { pass: R.res.pass && !R.unexplained, why: R.res.why, a: R.res.a, b: { dice: R.res.b.dice, eyeCheck: R.res.b.eyeCheck, irisShare: R.res.b.irisShare }, c: R.res.c, mended: R.mended, unexplained: R.unexplained, held: R.held, locked: R.locked, lineUp: R.lineUp, fit: R.fit && { dx: R.fit.dx, dy: R.fit.dy, s: R.fit.s } } : null; },
+    palettes: (dir) => runPalettes(SHEETS.find((s) => s.dir === dir)).map((x) => x.length),
     control: (key) => { const [sheet, si] = key.split(':'); const meta = SHEETS.find((s) => s.sheet === sheet); const o = todayOf(meta, +si); const res = compare(o, o, S.tops[key.replace(':', '-')]); return { pass: res.pass, unexplained: o.roles.unexplained, iris: o.roles.iris }; },
     prompt: (key, look) => { const [sheet, si] = key.split(':'); return promptFor(SHEETS.find((s) => s.sheet === sheet), +si, look); },
     frameSig: async (key) => { const [sheet, si] = key.split(':'); const meta = SHEETS.find((s) => s.sheet === sheet); return sha256Hex(sigBytes(imgOf(S.sheets[meta.dir].frames[+si]))); },
