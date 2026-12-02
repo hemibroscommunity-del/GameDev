@@ -47,6 +47,8 @@ import {
 import { liveSwitch, rebuildDrawLists } from './drawLists.js';
 import { selfDraw, selfQueue, selfSkip, selfTestOn, selfSharpRgba, selfSharpWant, SHARP_SRC, SELF_SIZE } from './selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
 import { sw } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
+import { litDeskDecide, litDeskOn, litDeskOff, litDeskShader, litDeskId, litDeskSources, litDeskLinked, noteLitDeskWarm, LIT_DESK_UNITS } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
+import { rendererName } from '../game/deviceProfile.js';   /* v2.3.6965 */
 
 let _enabled = false;
 /* v2.3.3449: window.__btSharpOff, read below as a plain field */
@@ -169,9 +171,12 @@ ${SHARP_SAMPLE_GLSL}
   };
 }
 
-let _shader = null;
+/* v2.3.6965: one a slot count (the lit form's batchers keep two units for
+   its directory and shapes; a lit form that would not link draws with the
+   flat program at that count) */
+const _shaders = new Map();
 function sharpShader(maxTextures) {
-  if (_shader) return _shader;
+  if (_shaders.has(maxTextures)) return _shaders.get(maxTextures);
   /* ═══ ES 3.00, EXPLICITLY ═══
      Pixi compiles its batch shader as GLSL ES 1.00 even on WebGL2 (no
      `#version` line, so GlProgram adds the WebGL1 compatibility defines),
@@ -191,17 +196,57 @@ function sharpShader(maxTextures) {
     name: 'batch-sharp',
     bits: [colorBit, generateTextureBatchBit(maxTextures), roundPixelsBit],
   });
-  _shader = new Shader({ glProgram, gpuProgram, resources: { batchSamplers: getBatchSamplersUniformGroup(maxTextures) } });
-  _shader.maxTextures = maxTextures;
-  return _shader;
+  const sh = new Shader({ glProgram, gpuProgram, resources: { batchSamplers: getBatchSamplersUniformGroup(maxTextures) } });
+  sh.maxTextures = maxTextures;
+  _shaders.set(maxTextures, sh);
+  return sh;
 }
 
+/* ═══ v2.3.6965: THE LIT FORM ON A COMPUTER (card LIT, PR 6; litDesk.js) ═══
+   Where the look program does not draw the characters (a Windows or Mac
+   computer), this batcher is built with the lit form: two units fewer for
+   pictures (the directory and the shapes after them), each frame's entry in
+   its vertex's texture id, the light after the chain.  Decided once, before
+   any of these is made (installSharpPixels); everywhere else, and with
+   `?lit=0` or `?litdesk=0`, exactly as before. */
 class SharpBatcher extends DefaultBatcher {
   constructor(options) {
-    const maxTextures = (options && options.maxTextures) || _maxTex || getMaxTexturesPerBatch();
+    const all = (options && options.maxTextures) || _maxTex || getMaxTexturesPerBatch();
+    const lit = litDeskOn();
+    const maxTextures = lit ? all - LIT_DESK_UNITS : all;
     super({ ...(options || {}), maxTextures });
     this.name = 'sharp';
-    this.shader = sharpShader(maxTextures);
+    this._btLitDesk = lit;
+    this._btN = maxTextures;
+    this._btShader = lit ? null : sharpShader(maxTextures);
+  }
+  /* (lit: the lit form while it stands, the flat program at its count after it fell) */
+  get shader() { return this._btShader || (litDeskOn() ? litDeskShader(this._btN, sharpTextureBitGl) : sharpShader(this._btN)); }
+  set shader(v) { /* DefaultBatcher's own is never used */ }
+  packQuadAttributes(el, f32, u32, idx, slot) {
+    super.packQuadAttributes(el, f32, u32, idx, slot);
+    if (!this._btLitDesk) return;
+    const v = litDeskOn() ? litDeskId(el, slot) : (((slot << 16) | ((el.roundPixels | 0) & 65535)) >>> 0);
+    u32[idx + 5] = v; u32[idx + 11] = v; u32[idx + 17] = v; u32[idx + 23] = v;
+  }
+  packAttributes(el, f32, u32, idx, slot) {
+    super.packAttributes(el, f32, u32, idx, slot);
+    if (!this._btLitDesk) return;
+    const v = litDeskOn() ? litDeskId(el, slot) : (((slot << 16) | ((el.roundPixels | 0) & 65535)) >>> 0);
+    for (let i = 0, n = el.attributeSize; i < n; i++) u32[idx + i * 6 + 5] = v;
+  }
+  /* lit: its pictures, the empty one in any slot left, then the directory
+     and the shapes (GlBatchAdaptor binds slot i to unit i) */
+  _finishBatch(batch, indexStart, indexSize, textureBatch, blendMode, topology, instructionSet, action, elements) {
+    if (this._btLitDesk) {
+      const empty = Texture.EMPTY.source;
+      for (let k = textureBatch.count; k < this._btN; k++) textureBatch.textures[k] = empty;
+      const [dir, shapes] = litDeskSources();
+      textureBatch.textures[this._btN] = dir;
+      textureBatch.textures[this._btN + 1] = shapes;
+      textureBatch.count = this._btN + LIT_DESK_UNITS;
+    }
+    super._finishBatch(batch, indexStart, indexSize, textureBatch, blendMode, topology, instructionSet, action, elements);
   }
 }
 SharpBatcher.extension = { type: [ExtensionType.Batcher], name: 'sharp' };
@@ -245,7 +290,10 @@ export function installSharpPixels(app, figureSpec) {
     if (v !== 2) return false;
     _maxTex = (r.limits && r.limits.maxBatchableTextures) || getMaxTexturesPerBatch();
     _figureSpec = figureSpec || null;
-    sharpShader(_maxTex);   /* compile up front, not on the first figure */
+    /* v2.3.6965: lit or flat for the computer's characters, decided before
+       any batcher of this kind is made (litDesk.js) */
+    if (litDeskDecide(rendererName(r))) litDeskShader(_maxTex - LIT_DESK_UNITS, sharpTextureBitGl);
+    else sharpShader(_maxTex);   /* compile up front, not on the first figure */
     extensions.add(SharpBatcher);
     const orig = BatcherPipe.prototype.addToBatch;
     BatcherPipe.prototype.addToBatch = function (obj, instructionSet) {
@@ -309,7 +357,22 @@ export function sharpSelfTest(renderer) {
   if (!_enabled) { selfSkip('sharp', _urlOff ? 'switched off (?sharp=0)' : 'not installed (WebGL 2 only)'); return false; }
   if (!selfTestOn()) { selfSkip('sharp', 'no self-test on this page (?selftest=0)'); return false; }
   const t0 = performance.now();
-  const rt = sharpSelfPicture(renderer);
+  let rt = sharpSelfPicture(renderer);
+  /* v2.3.6965: the lit form (a computer) linked with this picture, or the
+     flat program at its count and the picture drawn again (the light is lost,
+     never the picture); how long the compile and link held the page, the
+     answer waiting for it */
+  if (litDeskOn()) {
+    const n = _maxTex - LIT_DESK_UNITS;
+    const ok = !!rt && litDeskLinked(renderer, n);
+    noteLitDeskWarm(performance.now() - t0, ok);
+    if (!ok) {
+      litDeskOff('link');
+      try { if (rt) rt.destroy(true); } catch (e) { /* gone */ }
+      rt = sharpSelfPicture(renderer);
+      rebuildDrawLists();
+    }
+  }
   if (!rt) { selfSkip('sharp', 'switched off live'); return false; }
   selfQueue('sharp', renderer, rt, selfSharpWant(), () => {
     _selfOff = true;
