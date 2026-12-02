@@ -108,9 +108,9 @@ export function PadHousings(props) {
  * well (`socket`, the blank slate sunk) is not drawn: the tray's well is the
  * empty well, no well drawn twice.  `?padart=0`: the steel's sockets in the
  * right lobe, as before. */
-var WELL = PAD_ART2.well;
-var RIGHT_WELLS = ['mobility', 'mid', 'special', 'big', 'attack'];
-var RAIL_WELLS = ['w1', 'w2', 'w3'];
+const WELL = PAD_ART2.well;
+const RIGHT_WELLS = Object.freeze(['mobility', 'mid', 'special', 'big', 'attack']);
+const RAIL_WELLS = Object.freeze(['w1', 'w2', 'w3']);
 function wells(pic, W, well) {
   if (!well) return RIGHT_WELLS.map(function (n) { return pic('socket', W[n], n); });
   return RAIL_WELLS.concat(RIGHT_WELLS).map(function (n) {
