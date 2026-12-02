@@ -1,7 +1,8 @@
 import React from 'react';
 import { sprintAnchor, ctlBottom } from './ShieldButton.jsx';
 import { padClear, usePadWidth } from './padSpot.js';   /* v2.3.6642: clear of the controller's tier (card PAD part 6) */
-import { sprintSupported, sprintArmed, isSprinting, toggleSprint, SPRINT_MIN_START } from '@/game/sprint.js';
+import { sprintSupported, sprintArmed, isSprinting, toggleSprint } from '@/game/sprint.js';
+import { sprintFuel } from '@/game/sprintArc.js';   /* v2.3.7022: the rim and the fade read the sprint's pool when the worker has one */
 import { isWheelSwimming } from '@/game/wheelSwim.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3462: the "denied" tick */
@@ -82,18 +83,20 @@ export function sprintButtonView(S) {
   var R = S.rpg;
   if (typeof R.hp === 'number' && R.hp <= 0) return null;
   if (isWheelSwimming(S)) return null;
-  var max = R.maxStamina > 0 ? R.maxStamina : 100;
-  var st = typeof R.stamina === 'number' ? Math.max(0, Math.min(max, R.stamina)) : 0;
   var on = sprintArmed(S);
   var running = isSprinting(S);
-  var tired = !on && st < SPRINT_MIN_START;
-  var pts = Math.round(st);
+  /* v2.3.7022 (card SPR part 3): against a worker with the sprint's own pool
+     the rim is the POOL and the face fades only while it is spent (a tap
+     would be refused); without it, the stamina, as before (game/sprintArc.js) */
+  var fuel = sprintFuel(S, Date.now());
+  var max = R.maxStamina > 0 ? R.maxStamina : 100;
   return {
     on: on,
     running: running,
-    tired: tired,
-    frac: st / max,
-    key: (on ? 1 : 0) + '|' + (running ? 1 : 0) + '|' + (tired ? 1 : 0) + '|' + pts + '|' + max,
+    tired: fuel.tired,
+    frac: fuel.frac,
+    pool: fuel.pool,
+    key: (on ? 1 : 0) + '|' + (running ? 1 : 0) + '|' + (fuel.tired ? 1 : 0) + '|' + fuel.pts + '|' + (fuel.pool ? 'pool' : max),
   };
 }
 
