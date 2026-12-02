@@ -141,13 +141,25 @@ export const partnerMethods = {
     const w = weaponOf(ps, cat);
     if (!w) return false;
     const lane = laneOf(cat);
-    const wood = lane !== 'sword';
-    const table = wood ? WOODWORKING_TIERS : BLACKSMITH_TIERS;
-    const keys = Object.keys(table);
-    let want = table[keys[0]].tierMult;
-    for (let i = Math.min(PARTNERS.TOP_RUNG, keys.length - 1); i >= 0; i--) {
-      const probe = { type: lane === 'sword' ? 'sword' : lane, gearBase: (wood ? 'ww_' : '') + keys[i], tierMult: table[keys[i]].tierMult };
-      if (typeof this._prog3EquipOk !== 'function' || this._prog3EquipOk(ps, LANE_SLOT[lane], probe)) { want = table[keys[i]].tierMult; break; }
+    /* the rung a weapon's gate asks of a lane depends on that lane's level
+       alone (gear.js _prog3EquipOk): kept by lane and level, a fresh list
+       whenever the live flags change (the power index rolls a few thousand
+       hits a score: a gate probed each time was a seventh of its cost) */
+    const sk = ps.prog3 && ps.prog3.sk && ps.prog3.sk[lane];
+    const lvl = Math.max(1, Math.min(100, Math.floor(Number(sk && sk.level) || 1)));
+    if (!this._pwRung || this._pwRung.flags !== this._liveFlags) this._pwRung = { flags: this._liveFlags, sword: [], bow: [], staff: [] };
+    const rungs = this._pwRung[lane];
+    let want = rungs[lvl];
+    if (want === undefined) {
+      const wood = lane !== 'sword';
+      const table = wood ? WOODWORKING_TIERS : BLACKSMITH_TIERS;
+      const keys = Object.keys(table);
+      want = table[keys[0]].tierMult;
+      for (let i = Math.min(PARTNERS.TOP_RUNG, keys.length - 1); i >= 0; i--) {
+        const probe = { type: lane === 'sword' ? 'sword' : lane, gearBase: (wood ? 'ww_' : '') + keys[i], tierMult: table[keys[i]].tierMult };
+        if (typeof this._prog3EquipOk !== 'function' || this._prog3EquipOk(ps, LANE_SLOT[lane], probe)) { want = table[keys[i]].tierMult; break; }
+      }
+      rungs[lvl] = want;   /* at most 100 a lane */
     }
     const tm = Number(w.tierMult);
     return (Number.isFinite(tm) ? tm : 1) >= want - 1e-9;
