@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "affb6e1e8d21faec3c02d47ac0cffb9aa9a5601a",
+  "tree": "79f41408abf1ebd4848ba46f0793fda0f2f79c9e",
+  "committedAt": "2026-12-01T23:11:38-08:00",
+  "subject": "Merge pull request #2488 from hemibroscommunity-del/claude/pts-design",
+  "files": 9751,
+  "bytes": 1143374870,
+  "listingSha256": "8605d31ef032427a1fd72af2dcc6651aed02ea93d932b28d45280b57be06483e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
