@@ -53,14 +53,14 @@ giver keeps within 30 px of it. A work pose faces south (you).
 | **Mayor Bro**, the Town Hall's steps (quest giver) | small-town politician: top hat, monocle, grey beard | stands, a step either side | the same | standing is right | a wave, or a speech with a raised hand |
 | **Lil Bro**, the square west of where you arrive (quest giver) | iPad kid: gamer headphones, bright tee | stands, a step either side | the same | standing is right | head down over a tablet, thumbs going |
 | **Beastmaster Bro**, east of the Woodworker's steps (quest giver) | survival-show host: brown hat, camo, sleepless eyes | stands, a step either side | the same | standing; the farm's kneel (`farm-kneel`) could read as crouching by his Snowling, but it is a hand in the soil (the owner's call) | crouching to feed or pet his Snowling |
-| **Blacksmith Bro**, east of the forge's steps (keeper of the forge, quest giver) | gym bro: shirtless, sweatband, flat-top | the mining swing at his spot, twice a loop | the same: the blacksmith at his forge is the one who swings it | the swing with the forge's anvil drawn over the rock under his boots, as the player's smithing draws it (`fx/smith-anvil`, already on the loading screen); a PR 2 candidate | a smith's hammer, not a pickaxe, on the anvil |
+| **Blacksmith Bro**, east of the forge's steps (keeper of the forge, quest giver) | gym bro: shirtless, sweatband, flat-top | the mining swing at his spot, twice a loop | the same: the blacksmith at his forge is the one who swings it | **6955: stands at his forge** (the swing struck the air: the anvil is drawn on the porch, behind him) | a smith's hammer, not a pickaxe, on an anvil IN FRONT of him |
 | **Diego**, west of the General Store's steps (his shop, quest giver) | hustle guy: slicked hair, gold glasses, loud purple tee | the pickup (the store's shelves) | the same | right | none needed |
-| **Woodworker Bro**, west of the Woodworker's steps (keeper, quest giver) | overthinking genius: workshop goggles, wild grey afro, graph-paper tee | the mining swing at his spot, twice a loop ("chopping") | 5460: the pickup (a plank off the pile); **5461: the chop, his axe**, at both stops, facing as the lumberjack does | right | a plane or a saw on a board, for his bench |
+| **Woodworker Bro**, west of the Woodworker's steps (keeper, quest giver) | overthinking genius: workshop goggles, wild grey afro, graph-paper tee | the mining swing at his spot, twice a loop ("chopping") | 5460: the pickup (a plank off the pile); **5461: the chop, his axe**, at both stops, facing as the lumberjack does; **6955: the pickup again** at one stop (the axe at nothing: his stump is on the porch, behind) | right | a plane or a saw on a board, for his bench |
 | **Farmer Bro**, by the Feed & Seed (keeper, quest giver) | paranoid dirt hippie: bucket hat, scraggly beard, wide ("wtf") eyes | the mining swing at one stop ("hoeing") | 5460: stood at that stop (the pickup's sheet blanks his eye style: a bake of his look); **5461: on his knees in the soil, then hoeing, then watering**, a stop each. These figures take his eyes as a piece of his head, so nothing is baked | right | none needed |
 | **Ace**, west of the Gambling Den's steps (his coin flip) | back-alley bookie: derby, slicked hair, felt-green tee | walks and stands | the same | walking and standing | flipping a coin, or shuffling cards |
 | **Sterling**, the Bank | crypto bro running a bank: laser-eyes visor, pinstripes | the pickup at one stop (stacking his coins) | the same | right enough | counting a stack of coins, or tapping a phone |
 | **Slim**, the Saloon | craft mixologist: the beard, the checked shirt, the attitude | walks and stands | the same | walking and standing | shaking a cocktail shaker |
-| **Chef Blaze**, the Cookhouse | shouting TV chef: spiky blonde flat-top, white shades, flame tee | the mining swing at his spot ("his cleaver"): "hammer like an anvil" | 5460: the pickup at his counter; **5461: cooking, his pan**, at his spot | right. Lighting his cookfire (`firemaking-strip`) is a candidate for a second stop: its strip is 384 x 512 a frame and glows, so it waits for the owner | a cleaver chopping on a board |
+| **Chef Blaze**, the Cookhouse | shouting TV chef: spiky blonde flat-top, white shades, flame tee | the mining swing at his spot ("his cleaver"): "hammer like an anvil" | 5460: the pickup at his counter; **5461: cooking, his pan**, at his spot; **6955: the pickup again** (the pan over bare ground: no fire drawn in front of him) | right. Lighting his cookfire (`firemaking-strip`) is a candidate for a second stop: its strip is 384 x 512 a frame and glows, so it waits for the owner | a cleaver chopping on a board |
 | **Glint**, the Gem Works | crystal-healing influencer: long hair, a halo, polka purple | the pickup at one stop (a gem held up) | the same | right enough | holding a crystal up to the light |
 | **Postmaster Pete**, the Post Office | the slowest clerk alive: postal cap, grey beard | the pickup at his spot (a parcel) | the same | right | a stamp coming down on a letter |
 | **Deed Dave**, the Land Office | swamp-selling realtor: a little hat, a loud teal shirt | the pickup at one stop (planting a SOLD sign) | the same | right enough | a SOLD sign pushed into the ground |
@@ -68,9 +68,51 @@ giver keeps within 30 px of it. A work pose faces south (you).
 | **Guildmaster Gary**, the Guild Hall | raid leader who takes it too seriously: the headband | walks and stands | the same | walking and standing | a raised fist, rallying |
 | **Sheriff Buck**, the Sheriff's Office | mall cop with a bought badge: black cowboy hat, aviators | walks his beat | the same | right: walking is his job | none needed (perhaps a tip of the hat) |
 | **Gavel Greg**, the Auction House | auctioneer who never stops: a crown, a gold-striped tee | the mining swing at his spot ("the gavel": a pickaxe) | the pickup at his spot: holding up a lot | the pickup until there is a gavel | **a gavel's bang** on a block |
-| **Old Man Reel**, the town's south-west rim, by the river | fisherman whose fish grow every telling: beanie, white beard, a slicker | the cast at his spot | the same | right | none needed |
+| **Old Man Reel**, the town's south-west rim, by the river | fisherman whose fish grow every telling: beanie, white beard, a slicker | the cast at his spot | the same | **6955: the cast at the river's bank** (his line fell on dry yard, 224 px from the water) | none needed |
 | **Bean**, the square east of where you arrive | kid streamer with no viewers: cat ears, pink everything | walks and stands | the same | walking and standing | a phone held out, filming himself |
 | **Tourist Terry**, the square below the Town Hall's steps | lost tourist: a souvenir sombrero, a monocle, orange shorts | walks and stands | the same | walking and standing | taking a photo, or turning a map round |
+
+## Only at what the work needs (v2.3.6955, card OG)
+
+The owner, 2026-12-02: *"the tasks NPCs currently do don't match. Fishing
+in the ground. Hammering an anvil in thin air. Stuff like that."*
+
+A work pose draws the man and his tool, never what the tool works on, and
+it faces south (you): a thing on a building's porch is BEHIND him. So the
+rod's line fell on Old Man Reel's dry yard (the river 224 px off), and the
+blacksmith's swing, the cook's pan and the woodworker's axe struck the air
+in front of them, while the forge's anvil, the Cookhouse's oven and the
+Woodworker's chopping stump are drawn on their porches behind.
+
+- **The rule**: `src/game/folkWorkPlaces.js` names what each pose needs where
+  its tool lands, as an offset from his feet: the cast open water at his
+  west hand (where the player's line falls, `FISH_SEAT_DX`), the swing a rock
+  or anvil under it, the pan a fire or stove, the axe a stump, log or tree to
+  his west, the farmer's three bare soil; the pickup nothing. It is a rule
+  of what stands beside him, never of a place, so another town is held to
+  it the same way.
+- **Held by** `tools/world/test-world-core.mjs` ("the townsfolk work at what
+  their work needs"): every work stop of every day on the LIVE Wheel (its
+  water, its placed objects with a picture, its ground); break proof: Old
+  Man Reel's cast back at his spot, or Chef Blaze's cook, and it names him.
+  `townsfolk-walk.test` §2l: every work pose has a row or is one that needs
+  nothing; §2g the days below.
+- **What changed** (page data, `FOLK_DAYS`; nothing drawn differently, no
+  new art, no switch): Old Man Reel casts at the river's bank (-126, -176
+  from his spot, which stays the start of his loop); Blacksmith Bro stands
+  at his forge; Chef Blaze and Woodworker Bro take card TF PR 1's pickup
+  again. Farmer Bro (the yard's dirt) and the seven pickups were right.
+  Chef Blaze's cook and Woodworker Bro's chop are now no one's day: their
+  figures stay in the `skills` set (the farmer's load with them, so nothing
+  is saved), unplayed until there is a fire and a log to draw them at.
+- **The previews' short Wheel** has the river 240 px further west: there
+  his cast stop is on the commons' grass. The previews are not the world.
+- **The owner's list** (nothing drawn for these): an anvil in front of the
+  blacksmith (the player's smithing draws `fx/smith-anvil` under the same
+  swing: drawing it under him is a rendering change, and the tool is still
+  a pickaxe); a cookfire or stove in front of Chef Blaze; a chopping block
+  or log beside Woodworker Bro. The look-over: `docs/plan/census/OG-folkwork.md`;
+  the pictures `mp-folkwork` part 9 (`out/folkwork-stop-*.png`).
 
 ## The trades' figures (v2.3.5462, card TF PR 2)
 
@@ -183,7 +225,8 @@ the figure's crown. What is different is where the figure comes from.
   figures, which this does not change: its fire passes (61 frames) and its
   cook starts on neither this branch nor `main` (0 frames: the test's).
 
-Not drawn yet, for the owner: the blacksmith's swing over the forge's anvil
+Not drawn yet, for the owner (v2.3.6955: and so the blacksmith stands, the
+cook and the woodworker take the pickup, above): the blacksmith's swing over the forge's anvil
 (the player's smithing draws `fx/smith-anvil` over the rock under the
 swing's boots: an effect of `effectsRenderer`, another card's file);
 Beastmaster Bro crouching by his Snowling; the cook lighting his fire.
