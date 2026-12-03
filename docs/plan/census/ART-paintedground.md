@@ -60,7 +60,7 @@ wildflowers", `plan.js` regions.commons; kept at
 nearest commons grass (worked out from the plan's material map), looks by day
 and by night (`?lit=1`: this box's software chip draws flat otherwise), and
 checks which ground files were asked for. Pictures in `tools/qa/mp/out/`;
-the side-by-side `docs/shots/art-paintedground-day-night.webp`.
+the side-by-side `docs/shots/art-paintedground-day-night.webp`; the wind and the tufts `docs/shots/art-paintedground-wind-tufts.webp` (two moments 1.4 s apart, what moved between them x6, and the tufts).
 
 On this box: the local worker's first join sometimes never answers ("Still
 connecting"), and its idle sweep logs a slow way in out (the banner; the
