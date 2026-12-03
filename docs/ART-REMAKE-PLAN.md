@@ -77,6 +77,9 @@ a time):
    you have seen one).
 6. How far the hats go: your favourites, or all 39.
 
+Decided since (2026-12-03): a script makes each ground's second version
+(*"Go recommended"*); the game gets a materials table (*"Build"*, part 12).
+
 Not a decision: the bro stays the size he is. Sharper costs 20 to 90 MB,
 and the phone has none to spare.
 
@@ -514,6 +517,11 @@ tinted photograph. No memory; one small change to the look program.
 
 ### 5f. The afro: detail, and the bounce
 
+(2026-12-03: the bounce is no longer a setting of its own. The owner chose a
+materials table, part 12: the afro bounces because it is HAIR, with a strength
+number of its own. The table below is kept as the record of why the game
+moves the one picture and does not draw extra frames.)
+
 **Detail.** In the world his afro is a small picture: about 34 picture px
 across (its box in the hair's 128 px frame). Detail that reads there is
 shape: six to eight clear curls across, each 4 or 5 px, with a light top and
@@ -780,7 +788,7 @@ yes or no.
 |---|---|---|---|
 | 1 | the colour check on the Studios' cards ("keeps its colours" at 256, with the number) | any volume, either look | small, a tool page |
 | 2 | the grey rule in the head pieces' bake, a default colour a piece, the tap-to-fix page | the grey afro | medium |
-| 3 | the bounce setting and its slider | the grey afro | small, on screen only |
+| 3 | the materials table (part 12), which replaces the bounce setting of its own | the grey afro's bounce | its own card: four small PRs, on screen only |
 | 4 | the Studios' paint setting (soft edge, the finer cut, no cleaning) | painted ground or objects in volume | small: the Style Lab's smooth setting brought to the two Studios |
 | 5 | the light check and leveller | objects, monsters, the bro | medium, a tool page and a script |
 | 6 | the run frames tool with the outline hold, the colour lock and its report | the bro's run strip | building (ART 6) |
@@ -936,4 +944,148 @@ Closed: the world's look (painted); whether 96 colours hold a painted ground
    monster standing on them.
 5. **A softer step for the game's light**, after the new meadow is seen.
 6. **How far the hats go.**
+
+## 12. Materials: one table for how things behave (2026-12-03)
+
+The owner, to this session: *"Instead of piecemeal fixes like "make the afro
+bounce" I'm thinking larger like game engine behavior. If things were
+identified by material like "hair" etc it would be easier to just make a rule
+about how they should animate automatically or under certain conditions"*.
+Asked "shall the game get a materials table, proven first on hair, cloth and
+leaf?": *"Build"*.
+
+This part is the builder's brief. It needs a card and a tag block from the
+orchestrator. No game code is in this document.
+
+### 12a. The idea
+
+Every picture that is drawn in the world has ONE material from a short list.
+One table says, for each material, how it moves, how it takes the light, and
+whether it takes the player's colour. A new hat, hair or bush then behaves
+correctly the moment it is tagged, and a change to a rule changes every thing
+of that material at once.
+
+### 12b. What the game does piecemeal today (what the table gathers)
+
+| what | where | how it is decided today |
+|---|---|---|
+| the cape swings from the shoulders as he runs | `src/rendering/systems/entityRenderer.js`, "THE CAPE TRAILS WHEN HE RUNS" (v2.3.2024; `_capeTune`, `_placeCape`) | written for the cape alone |
+| the trees sway as gusts pass | `src/rendering/worldLife.js` (`gustAt` and the trees' own sway) | written for the trees |
+| the meadow's wind and the tufts' lean (the trial) | `wheelWind.js`, `grassTufts.js` on `claude/art-paintedground` | written for the commons' grass |
+| armour and a metal sword shine | `src/rendering/lightfx/sheenBatch.js`; copper and iron a tint | by which sheet set a picture is in |
+| fire glows and is never shaded | `src/rendering/litShape.js` (`HOT_ART`, a bit a row of the colours' atlas) | by a list of picture names |
+| hair and hats do not move at all | `entityRenderer.js` `_placeTrait`: pinned to the crown each frame | nothing to decide |
+| a part takes the player's colour | part 5: painted grey | by the piece's own reference |
+
+### 12c. The table
+
+| material | moves | takes the light | takes the player's colour | its tag comes free from |
+|---|---|---|---|---|
+| hair | bounces (lags behind the head and squashes); a small sway in a gust | as drawn | yes, where painted grey | the hair and beard categories |
+| cloth | sways from where it is pinned; trails behind a runner | as drawn | yes, where painted grey | the cape; a flag or banner |
+| leaf | sways from its root in a gust | as drawn | no | trees, bushes, tufts, crops |
+| metal | does not move | shines | a tint (copper, iron) | armour, a sword in a metal |
+| fire | does not move (a flicker later) | glows, never shaded | no | the pictures marked hot today |
+| skin | does not move | as drawn | yes (the body's own parts) | the body |
+| solid | does not move | as drawn | no | everything else: stone, wood, buildings, hats |
+
+- A hat is solid unless the owner taps another (a floppy hat: cloth).
+- Each piece may carry ONE strength number (0 to 2, 1 if it has none): the
+  afro about 1.5, short hair about 0.3. A slider on a tool page sets it by
+  eye on his phone.
+- Water is not in the table: the game draws it.
+- The world's objects are listed by kind ("nature" holds trees AND rocks), so
+  an object needs its own tag, or one worked out from what it is: the
+  builder's call, said in the PR.
+
+### 12d. The two motions, and when
+
+On a phone a whole picture can be moved in two cheap ways. Both are a change
+to where and how the one picture is drawn, each frame: no new picture, no
+extra frames, no memory.
+
+1. **Bounce**: the picture follows the point it is pinned to on a spring. It
+   lags, overshoots a little, and squashes as it lands. What drives it: the
+   pin's own movement from frame to frame (the game already knows the head's
+   rise and fall for every frame of every pose), and events.
+2. **Sway**: the picture leans from its root, the root staying put. What
+   drives it: the gust at its place (`gustAt`, the clock and wind the trees
+   already use), and for cloth the runner's speed and direction.
+
+When: standing (still, save a gust), walking, running, landing from a jump or
+a roll, being hit, a gust passing. No other conditions in the first build.
+
+A lean is a tilt of the whole picture about its root, as the cape's swing is
+today. A true bend (the tip moving more than the middle) needs the picture
+drawn as a strip of pieces or by the program: only if the tilt looks stiff on
+the owner's phone, and as its own PR.
+
+### 12e. The laws it must keep
+
+- **The frame.** Arithmetic for the figures drawn, a few multiplies each; a
+  piece's material and strength are read once when it is placed, never from a
+  dictionary every frame. `mp-phoneframe` once: no slower by more than 1 ms.
+- **Nothing structural.** A rule moves, scales or tilts a sprite. It never
+  changes visible, zIndex, a texture or a mask in the big layers.
+- **A standing crowd drawn as one picture** (`peerImpostor.js`) stays still,
+  as today: a rule never forces a calm standing figure out of its picture.
+- **Hair under a hat.** The hair is clipped to the hat's own shape. Hair
+  under a hat does not bounce on its own: it moves with the hat or not at
+  all.
+- **The light's shape** rides with its picture; a moved picture is lit as it
+  is today.
+- **No server, no wire.** Another player's hair moves by what this phone sees
+  that player do. On screen only: the fast lane's.
+- **A way off**: `?materials=0` draws exactly today's picture (a row of the
+  switch table). The same rules on a computer.
+- **Memory**: nothing. `mp-membudget` unchanged.
+- **A name already taken.** `src/rendering/traits/traitMaterials.js` uses
+  "material" for the colour families inside ONE piece (which pixels take a
+  swatch). This table is a different thing: give it its own name in the code
+  (a pure module under `src/game/`, so node can test it), and say so in its
+  header.
+
+### 12f. The proof, and its finish line
+
+Three materials moved onto the one table, on a preview:
+
+1. **Cloth**: the cape, by the table. A node test pins it: for the same
+   inputs the table gives the cape exactly the swing it has today.
+2. **Hair**: the owner's afro bounces as he runs, lands and is hit, with its
+   strength slider.
+3. **Leaf**: the trees' sway read through the table (and the tufts, when the
+   meadow trial lands).
+
+Then metal and fire as rows that point at the shine and the glow the game
+already has: the table becomes the one place that says so, with no change to
+what is drawn.
+
+**Done when**: the three move by one table; `?materials=0` is today's picture
+exactly; the phone's frame and memory are within the lines above; the ghost
+audit's sample passes for hair (a new motion on a body piece); the owner has
+seen it on his phone and set the afro's strength.
+
+**The dodges** (each planted and seen red before the PR is ready):
+
+- D1: the table exists and the cape's old code still runs beside it (two
+  writers of one sprite).
+- D2: hair's rule written as an "if it is hair" in the renderer, not read
+  from the table.
+- D3: a rule that changes zIndex or visible each frame.
+- D4: a rule that moves a figure held in the one-picture crowd.
+- D5: the material looked up by name every frame.
+- D6: hair moving under a hat, so the hat's clip no longer fits.
+
+### 12g. The PRs, in order (each on screen only)
+
+1. The table, the tags taken from each category, and cloth: the cape moved
+   onto it, pinned equal to today.
+2. Hair: the bounce, the strength number in a piece's own notes, the slider.
+3. Leaf: the trees through the table; the tufts and the meadow's wind when
+   the trial lands.
+4. Metal and fire as rows over what exists.
+
+Later, each its own question for the owner: grass and bushes leaning as he
+walks through them; a flame's flicker; a sound a material (the footsteps
+already change with the ground underfoot).
 
