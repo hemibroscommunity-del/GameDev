@@ -289,13 +289,18 @@ pixels changed by day). Both were flat; both are done here.
   `?litfx=0`, at rest lit, the shield raised with `?litfx=0`, raised lit) and
   `docs/shots/lit-kit-desk.webp` (the same with `?litdeskkit=0`): the blade's
   and the shield's right sides take the shade, away from the sun.
-- **MB**: a phone: 17 pictures at four bytes a pixel (1.2 MB) and the
-  softened blades' canvases (1.3 MB more, each kept in the page and on the
-  chip) become 17 twins at a byte a pixel (about 0.3 MB on the chip, packed in
-  the page once there): **about 2.2 MB less on the chip and 2.5 MB less in
-  the page**, by arithmetic (`mp-membudget` on GitHub is the measure). A
-  computer: the set's shapes, +20 KB on the chip and in the page; its
-  manifest (7 KB) fetched once behind the loading screen.
+- **MB**: a phone, by arithmetic: 17 pictures at four bytes a pixel (1.2
+  MB) and the softened blades' canvases (1.3 MB, kept in the page and on the
+  chip) become 17 twins at a byte a pixel (about 0.3 MB on the chip, packed
+  in the page once there). Measured (`mp-membudget` on GitHub, head
+  45cd6fa, no line raised): canvases 10.2 MB against 10.7 to 11.2 on recent
+  PRs' runs (the blades' canvases gone); the chip 83.6, the heap 41.2, the
+  total 208 MB, inside the run-to-run spread of recent PRs (chip 76.9 to
+  83.2, heap 39.7 to 40.7, total 199 to 206) on the chip and the total, the
+  heap the highest of them (1.3 MB under its line): the arithmetic's saving
+  does not show in the totals. A computer: the set's shapes, +20 KB on the
+  chip and in the page; its manifest (7 KB) fetched once behind the loading
+  screen.
 - **The dodges** (`lit-kit-phone.test`): D1 a picture left out (the staff's
   `%20`): §1b; D2 a padded twin framed at its padded width: §4b; D3 a blade's
   twin cut sharp: §3c; D4 the twins read on a computer: §5a; D5 the light on
