@@ -38,6 +38,9 @@
  *   f. tryWithoutTool ignores hasTool              -> FAIL 5b
  *   h. pressWithoutTool ignores _btnFree          -> FAIL 5e
  *   g. the label hidden without the tool           -> FAIL 6d
+ * v2.3.7041 (card TRE part 3, after main's merge, 12-03), tried by hand:
+ *   i. desktopControls' E call to pressWithoutTool removed -> FAIL 6h
+ *   j. BroTown's nodeReach dep dropped              -> FAIL 6h
  *
  * Run from the repository's root: cd server && npm test -- node-seen (or node server/test/node-seen.test.mjs)
  */
@@ -148,16 +151,27 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
     && /if \(_S\._extraction \|\| tryWithoutTool\(_S, _tapNodeBest, hasGatherTool\(_S\.rpg, _tapNodeBest\.nodeType\), Date\.now\(\),\s*\{ float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT \}\)\) return true;/.test(tap)
     && tried > 0 && start > tried
     && /_pn\.nodeType && !hasGatherTool\(S\.rpg, _pn\.nodeType\)\) _pn = null;/.test(UI), { tried, start });
-  check('6c1: the word is the owner\'s, from its table', NEED_AXE_TEXT === 'You need the axe' && SEEN_SAY['seenPines.needAxe'] === NEED_AXE_TEXT && /text: NEED_AXE_TEXT \}\)\) return;/.test(UI));
-  check('6c2: Attack\'s press asks pressWithoutTool after the harvest\'s own branch and before the engage; the gate is kept with _monNear',
-    /if \(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
-    && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')
+  check('6c1: the word is the owner\'s, from its table', NEED_AXE_TEXT === 'You need the axe' && SEEN_SAY['seenPines.needAxe'] === NEED_AXE_TEXT && /text: NEED_AXE_TEXT \}\)\)\)\) return;/.test(UI));
+  /* v2.3.7041 (after main's merge, 12-03): the press is folded with `bSwipe.harvest = false`, so it is asked
+     before the harvest's own branch (the two never both take a press: pressWithoutTool refuses under _btnHarvest, 5e) */
+  check('6c2: Attack\'s press asks pressWithoutTool after the extraction\'s return and before the harvest\'s branch and the engage; the gate is kept with _monNear',
+    /if \(\(bSwipe\.harvest = !!\(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
+    && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf('if (Sb && Sb._extraction && !_ctxPress) { bSwipe.harvest = true; return; }')
+    && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')
     && /var _monNear = \(S\._btnFree = !_lockHeld, false\);/.test(UI) && /\{ S\._btnFree = !\(_monNear = true\); break; \}/.test(UI));
   const nl = readSystem('render');
   const labels = [...nl.entries()].filter(([f]) => /nodeLabels\.js$/.test(f)).map(([, t]) => t).join('');
   check('6d: the label is not held to the tool (the badge shows over a seen pine)', labels.length > 0 && !/hasGatherTool\(/.test(labels));
   check('6e: the minimap and a quest\'s road still ask the tool', /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(RENDER) && /!hasGatherTool\(rpg, want\)/.test([...readSystem('quests').values()].join('\n')));
   check('6f: the switch is `seenpines`, read once', /const SEEN_PINES_ON = \(\(\) => \{ try \{ return !sw\('seenpines'\); \}/.test([...readSystem('data').values()].join('\n')));
+  /* v2.3.7041 (card TRE part 3): a computer's E beside a seen pine with no axe asks the same pressWithoutTool, after the
+     interact chain and before the townsperson's hint; BroTown hands it the reach and the box */
+  const DESK = [...readSystem('desktop').values()].join('\n');
+  const eAt = DESK.indexOf('pressWithoutTool(S, null'), chainAt = DESK.indexOf('if (runInteract()) {'), hintAt = DESK.indexOf('if (S._nearNpc && deps.pushNpcMsg)');
+  check('6h: E beside a seen pine with no axe says the word (desktopControls), BroTown passing nodeReach and nodeBox',
+    /if \(deps\.nodeReach && pressWithoutTool\(S, null, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: deps\.nodeReach,\s*float: tooFarWord, place: tooFarPlace, box: deps\.nodeBox, push: pushDmgPopup, text: NEED_AXE_TEXT \}\)\) return;/.test(DESK)
+    && chainAt > 0 && eAt > chainAt && hintAt > eAt
+    && /nodeReach: nodeReachDist,\s*nodeBox: nodeWorldBox,/.test(UI), { eAt, chainAt, hintAt });
   const WIRE = [...readSystem('wire').values()].join('\n');
   check('6g: the page keeps the worker\'s id on its node (every applier)', (WIRE.match(/local\.id = n\.id;/g) || []).length >= 3);
 }

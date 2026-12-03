@@ -439,6 +439,10 @@ const SEEN_PINES_ON = (() => { try { return !sw('seenpines'); } catch (e) { retu
  *  so the same on a computer: say() would change nothing), for BroTown's
  *  tap and Attack press (game/nodeSeen.js tryWithoutTool, pressWithoutTool) */
 export const NEED_AXE_TEXT = SEEN_PINES_SAY['seenPines.needAxe'];
+/* v2.3.7041 (after main's merge, 12-03): nodeSeen.js's two tries reach BroTown and
+   desktopControls through @/data/index.js with the word -- an import line fewer
+   in BroTown, whose statements are at their line (four-lines) */
+export { tryWithoutTool, pressWithoutTool } from '../game/nodeSeen.js';
 
 export function nodeShown(rpg, node) {
   return nodeSeen(node, hasGatherTool(rpg, node && node.nodeType), SEEN_PINES_ON);

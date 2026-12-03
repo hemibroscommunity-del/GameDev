@@ -168,6 +168,7 @@ import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   hasGatherTool,
   nodeShown /* v2.3.7041: drawn and solid -- the tool's rule and the pines everyone sees (card TRE part 2) */,
   NEED_AXE_TEXT /* v2.3.7041: "You need the axe" (src/data/say/seenPines.js) */,
+  tryWithoutTool, pressWithoutTool /* v2.3.7041: a tap or a press at a town pine with no axe says so (game/nodeSeen.js, re-exported by lifeSkills.js) */,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
 import { waitForWheelArrival } from '@/game/wheelHome.js';   /* v2.3.3025: the loading screen waits for the way in */
@@ -638,7 +639,6 @@ import { burningAt } from '@/rendering/buildingFire.js'; /* v2.3.3748: ...where 
 import { playerGroundDy, preloadTraits } from '@/rendering/systems/entityRenderer.js'; /* v2.3.2748: how far below your position your boots are; v2.3.3689: + the head pieces' preload, again for the server's look */
 import { deskWords, onComputer } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.3990: "Too far away" over a resource out of reach */
-import { tryWithoutTool, pressWithoutTool } from '@/game/nodeSeen.js';   /* v2.3.7041: a tap on a town pine with no axe says so (card TRE part 2) */
 import { idleChatMay, idleChatTimer, inTownAt } from '@/game/townChatter.js';   /* v2.3.4040: the townsfolk's idle lines: in town, near, rarely */
 import QuestCard from '@/ui/QuestCard.jsx';   /* v2.3.3918: the pinned quest card, top left */
 import CharacterHud from '@/ui/hud/CharacterHud.jsx'; import { hudColumnStyle } from '@/ui/hud/hudColumn.js';   /* v2.3.6781: the character HUD above it, and the status column's place */
@@ -8467,6 +8467,10 @@ export var BroTown = function BroTown(_ref0) {
       _desktopSleep: _desktopSleep,
       _desktopOpenWorkshop: _desktopOpenWorkshop,
       _desktopGather: _desktopGather,
+      /* v2.3.7041 (card TRE part 3): E beside a town pine with no axe says "You need the axe",
+         as the Attack press does -- desktopControls asks nodeSeen.js pressWithoutTool with these two */
+      nodeReach: nodeReachDist,
+      nodeBox: nodeWorldBox,
       /* v2.3.4105: _desktopNpcQuest and _desktopOpenKeeper (v2.3.3258: E
          beside a keeper opened his building) left with E's talk */
       _desktopShieldOn: _desktopShieldOn,
@@ -11683,16 +11687,18 @@ export var BroTown = function BroTown(_ref0) {
       var Sb = stateRef.current;
       var _ctxPress = ctxHarvestLive();   /* v2.3.6550: mode 5's Attack never takes the harvest branch: the button under the node does (card CT part 17); v2.3.6922: only with ?ctxharvest=1 (card OG) */
       if (Sb && Sb._extraction && !_ctxPress) { bSwipe.harvest = true; return; }
-      bSwipe.harvest = false;
+      /* v2.3.7041 (card TRE part 2; the owner: "just make message pop up saying you need the axe if you try"):
+         beside a town or commons pine with no axe, the press says "You need the axe" and sends nothing (game/nodeSeen.js).
+         v2.3.7041 (after main's merge, 12-03): folded with `bSwipe.harvest = false` (one statement: BroTown's are at
+         their line, four-lines) and so asked before the harvest's branch below -- the same as after it, as the two
+         never both take a press: pressWithoutTool refuses whenever S._btnHarvest is set, and that branch needs it */
+      if ((bSwipe.harvest = !!(Sb && !_ctxPress && pressWithoutTool(Sb, bSwipe, { now: Date.now(), hasTool: hasGatherTool, reach: nodeReachDist,
+        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })))) return;
       if (Sb && Sb._btnHarvest && Sb._nearNode && !_ctxPress) {
         ctxTap({ kind: 'node', thing: Sb._nearNode, skill: ctxSkillOf(Sb._nearNode) }, _ctxActs);   /* v2.3.6550: its four kinds by nodeType, as inline before (game/contextButton.js) */
         bSwipe.harvest = true;
         return;
       }
-      /* v2.3.7041 (card TRE part 2; the owner: "just make message pop up saying you need the axe if you try"):
-         beside a town or commons pine with no axe, the press says "You need the axe" and sends nothing (game/nodeSeen.js) */
-      if (Sb && !_ctxPress && pressWithoutTool(Sb, bSwipe, { now: Date.now(), hasTool: hasGatherTool, reach: nodeReachDist,
-        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return;
       /* ═══ v2.3.2246: THE PRESS ENGAGES BEFORE IT ATTACKS ═══
          Owner: "right button (former right joystick) should not be a
          standalone attack button anymore. After you engage with an enemy by

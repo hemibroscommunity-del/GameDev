@@ -20,7 +20,8 @@
  * axe, as the character the worker made (no axe): a town pine is drawn with
  * the axe's badge over it (the owner, about 14:05 UTC: "still show tree cut
  * icon above tree as if you have axe"), the minimap marks no resource, the
- * walk stops at its trunk, and a tap on it, or Attack pressed beside it,
+ * walk stops at its trunk, and a tap on it, Attack pressed beside it, or
+ * (v2.3.7041, card TRE part 3) a computer's E beside it,
  * floats "You need the axe" and starts nothing ("just make message pop up
  * saying you need the axe if you try").
  * Pictures: tools/qa/mp/out/townpines-noaxe.png, townpines-needaxe.png, townpines-cut.png.
@@ -214,6 +215,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(400);
       const atk = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null, free: S._btnFree }; });
       rec.ok('...and Attack pressed beside it says "You need the axe" too, and starts no chop', pressed && !atk.ex && !!(atk.word && atk.word.id === lone.id), { pressed, atk });
+      /* v2.3.7041 (card TRE part 3): and a computer's E beside it (desktopControls.js, the same
+         pressWithoutTool; the page's keys are a computer's, as the walk's D above) */
+      await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; S.lockedTarget = null; window.__btNeedTool = null; });
+      await P.page.waitForTimeout(1300);   /* the word's once a second a pine */
+      await P.page.keyboard.press('KeyE');
+      await P.page.waitForTimeout(400);
+      const ekey = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null, free: S._btnFree }; });
+      rec.ok('...and E pressed beside it (a computer\'s key) says "You need the axe" too, and starts no chop', !ekey.ex && !!(ekey.word && ekey.word.id === lone.id), ekey);
     }
 
     await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});
