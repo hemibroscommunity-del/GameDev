@@ -1,6 +1,6 @@
 card: FRM
-branch: claude/frm-plots
-prs: PR 1 #2492 (merged), PR 2 (tag 7002, ready)
+branch: claude/frm-shovel (stacked on claude/frm-plots)
+prs: PR 1 #2492 (merged), PR 2 #2500 (tag 7002, ready), PR 3 (tag 7003, ready)
 state: ready
 
 Done:
@@ -10,10 +10,14 @@ Done:
 
   - Checks on the head: precheck green (every server suite), build green, questline 187/187, bot-lab and cost-audit clean; the nine card plants and the flipped bake each red.
 
+- PR 3 (7003, `claude/frm-shovel`, base `claude/frm-plots`): the shovel. farm.js sells `farming_shovel` at the Feed & Seed (`FARM.SHOVEL_PRICE` 20, one whatever `count` asks, `have` with one in the bag, `off` with `farmspots: false`; the farm_buy gold and bag roads, no new road); data.js farm_1 grants one on accept (`max: 1`); gathering.js `_keptThroughDeath` keeps it; `caps.farmspots` 2 (farmspots.js `_farmSpotsCap`; join.js's line unchanged, TRAPS §316); the mirror (src/data/farmCrops.js: SHOVEL, SHOVEL_PRICE, SPOTS_FREE, SPOTS_MAX, SPOT_REACH) and mirror-audit; shop.test (Diego will not buy it); farmspots.test §13; the spec §6 "as built".
+  - Plants, each red: the shovel in FARM_SHOP_BASE (shop); count honoured past 1; the grant without max:1; `have` skipped; not kept through death; the sale not killed; the cap left at 1 (farmspots). Survivor: the `ps.inventory &&` guard in the `have` check (every joined character has a bag; kept as the farm's own defence).
+
 Next:
-- PR 2 waits for the gatekeeper (deploys the worker). Then PR 3 (7003), another session's.
+- PRs 2 and 3 wait for the gatekeeper (each deploys the worker; 3 is stacked on 2). 7004 (the page) runs in another session.
 
 Found:
+- (7003) The client's quest table (src/data/gameSystems.js farm_1) does not list the shovel among what Farmer Bro hands you (display only; not this PR's files): the page's PR.
 - `farm_spots`' wire row names processGameEvent until PR 4 gives it its direct case (wire-table §5 holds an `at` to the switch that takes it; the page's default sends it there today, with no case).
 - CAP_GATES lives in src/ui/panels/DevPanel.jsx (the card names tools/guards/lib/capGates.mjs, which reads it): one line added there.
 - server/src/index.js needed the router's `farm_look` case and the mixin (not on the card's list; three lines).
