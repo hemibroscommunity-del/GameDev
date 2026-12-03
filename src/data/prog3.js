@@ -21,6 +21,8 @@
    abilities.js, never the reverse). */
 import { rpgBlockSize } from './abilities.js';
 import { healthPerPoint, isOneLevelEnabled } from './oneFormula.js'; /* v2.3.3260: a Max HP point's worth; v2.3.3538: one level */
+import { statPartner, partnerCut, setPartnersEnabled } from './partners.js';
+export { statPartner } from './partners.js';   /* v2.3.6985: for gameSystems.js recalcDerived (its one import line from here) */ /* v2.3.6985: each stat's partner (card PTS PR 6), behind caps.partners */
 
 export const PROG3 = {
   SKILLS: ['sword', 'bow', 'staff'], // storage keys; displayed Melee / Bow / Magic
@@ -561,7 +563,7 @@ export function prog3ElemPower(rpg, cat, mlvl) {
     return Math.max(0, Math.min(75, g)) * 1;   /* the retired BODY.elem cap/per */
   }
   var c = (cat === 'bow' || cat === 'staff') ? cat : 'sword';
-  if (_prog3rel) return PROG3.ATK.elem.max * prog3StatValue(rpg, 'elem', c, mlvl); /* v2.3.2680: curve + edge */
+  if (_prog3rel) return PROG3.ATK.elem.max * prog3StatValue(rpg, 'elem', c, mlvl) * statPartner(rpg, 'elem', c); /* v2.3.2680: curve + edge; v2.3.6985: its partner (a gem), server elemAttackStat's share */
   return _linPts(rpg, 'elem', c) * PROG3_LINEAR.elem.per;
 }
 
@@ -628,9 +630,10 @@ export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX 
 /* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
 export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POINT_WEIGHT : 1; }
 /* the three display-only caps of a state_sync in one call (wsClient.js):
-   caps.milestonesRetired, caps.luckSize, caps.manaRung */
-export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung) {
+   caps.milestonesRetired, caps.luckSize, caps.manaRung; v2.3.6985: and caps.partners */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, partners) {
   setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung);
+  setPartnersEnabled(partners);   /* v2.3.6985: caps.partners (card PTS PR 6): each stat's partner in the page's numbers and on the Points window */
 }
 
 /* The special's mana cost, client-side.  ONE definition — playerActions
@@ -903,7 +906,7 @@ export function prog3IsAtkStat(stat) {
 /* v2.3.2680: the curve + edge on a relative worker; `mlvl` is the attacker's
    level when one is in hand, omitted for readouts (edge 1). */
 export function prog3DodgePct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.dodge.max * prog3StatValue(rpg, 'dodge', null, mlvl);
+  if (_prog3rel) return partnerCut(PROG3.BODY.dodge.max * prog3StatValue(rpg, 'dodge', null, mlvl), statPartner(rpg, 'dodge', null));   /* v2.3.6985: the partner (server _prog3DodgePct) */
   return _linPts(rpg, 'dodge') * PROG3_LINEAR.dodge.per;
 }
 /* v2.3.1668: crit/critDmg read the ACTIVE weapon's block unless a
@@ -917,7 +920,7 @@ export function prog3DodgePct(rpg, mlvl) {
    whichever the connected worker actually rolls (rule 19). */
 export function prog3CritPct(rpg, cat, mlvl) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3shared && _prog3rel) return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680 */
+  if (_prog3shared && _prog3rel) return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(rpg, 'luck', c, mlvl) * statPartner(rpg, 'luck', c); /* v2.3.2680; v2.3.6985: the partner */
   if (_prog3shared) return PROG3_LINEAR.luck.base + _linPts(rpg, 'luck', c) * PROG3_LINEAR.luck.per;
   return PROG3_LEGACY_ATK.crit.base + prog3AtkPts(rpg, c, 'crit') * PROG3_LEGACY_ATK.crit.per;
 }
@@ -929,7 +932,7 @@ export function prog3CritPct(rpg, cat, mlvl) {
    v2.3.2592: and the multiplier is LUCK's `dmgPer` half on a folded worker. */
 export function prog3CritMult(rpg, cat, mlvl) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3shared && _prog3rel) return 1.5 + prog3LuckDmgMax() * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680; v2.3.6984: the size's top as this worker rolls it */
+  if (_prog3shared && _prog3rel) return 1.5 + prog3LuckDmgMax() * prog3StatValue(rpg, 'luck', c, mlvl) * statPartner(rpg, 'luck', c); /* v2.3.2680; v2.3.6984: the size's top as this worker rolls it; v2.3.6985: the partner */
   if (_prog3shared) return 1.5 + _linPts(rpg, 'luck', c) * PROG3_LINEAR.luck.dmgPer;
   if (!_prog3x) return 1.5;
   return 1.5 + prog3AtkPts(rpg, c, 'critDmg') * PROG3_LEGACY_ATK.critDmg.per;
@@ -949,34 +952,34 @@ export function prog3CritFlat(rpg, cat) {
 export function prog3SpecialMult(rpg, cat, mlvl) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return 1 + PROG3.ATK.special.max * prog3StatValue(rpg, 'special', c, mlvl); /* v2.3.2680 */
+  if (_prog3rel) return 1 + PROG3.ATK.special.max * prog3StatValue(rpg, 'special', c, mlvl) * statPartner(rpg, 'special', c); /* v2.3.2680; v2.3.6985: the partner */
   return 1 + _linPts(rpg, 'special', c) * PROG3_LINEAR.special.per;
 }
 export function prog3RangeMult(rpg, cat) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return 1 + PROG3.ATK.range.max * prog3StatValue(rpg, 'range', c, null); /* v2.3.2680: curve, no edge */
+  if (_prog3rel) return 1 + PROG3.ATK.range.max * prog3StatValue(rpg, 'range', c, null) * statPartner(rpg, 'range', c); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own reach: the worker bounds it at full) */
   return 1 + _linPts(rpg, 'range', c) * PROG3_LINEAR.range.per;
 }
 export function prog3MoveMult(rpg) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
-  if (_prog3rel) return 1 + PROG3.BODY.move.max * prog3StatValue(rpg, 'move', null, null); /* v2.3.2680: curve, no edge */
+  if (_prog3rel) return 1 + PROG3.BODY.move.max * prog3StatValue(rpg, 'move', null, null) * statPartner(rpg, 'move', null); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own walk: the worker bounds it at full) */
   return 1 + _linPts(rpg, 'move') * PROG3_LINEAR.move.per;
 }
 export function prog3DefPct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.def.max * prog3StatValue(rpg, 'def', null, mlvl); /* v2.3.2680 */
+  if (_prog3rel) return partnerCut(PROG3.BODY.def.max * prog3StatValue(rpg, 'def', null, mlvl), statPartner(rpg, 'def', null)); /* v2.3.2680; v2.3.6985: the partner, the hits it saves */
   return _linPts(rpg, 'def') * PROG3_LINEAR.def.per;
 }
 /* v2.3.2680: Resist's cut, one reader (the Points cell printed it inline). */
 export function prog3EresPct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.eres.max * prog3StatValue(rpg, 'eres', null, mlvl);
+  if (_prog3rel) return partnerCut(PROG3.BODY.eres.max * prog3StatValue(rpg, 'eres', null, mlvl), statPartner(rpg, 'eres', null));   /* v2.3.6985: the partner */
   return _linPts(rpg, 'eres') * PROG3_LINEAR.eres.per;
 }
 /* v2.3.2680: the swing-period cut the Speed stat buys (swingCooldownMultFor
    turns it into the period multiplier), curve on a relative worker. */
 export function prog3AspdCut(rpg, cat) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return PROG3.ATK.aspd.max * prog3StatValue(rpg, 'aspd', c, null);
+  if (_prog3rel) return partnerCut(PROG3.ATK.aspd.max * prog3StatValue(rpg, 'aspd', c, null), statPartner(rpg, 'aspd', c));   /* v2.3.6985: the partner (server _prog3SpeedCut) */
   return _linPts(rpg, 'aspd', c) * PROG3_LINEAR.aspd.per;
 }
 /* v2.3.2680: POWER — the multiplier on (weapon base + skill term), pre-tier,
@@ -984,7 +987,8 @@ export function prog3AspdCut(rpg, cat) {
    linear worker, whose flat Power prog3DmgTerm still adds. */
 export function prog3PowerMult(rpg, cat, mlvl) {
   if (!_prog3rel || !prog3Live(rpg)) return 1;
-  return 1 + PROG3.ATK.dmg.max * prog3StatValue(rpg, 'dmg', cat || prog3ActiveCat(rpg), mlvl);
+  var c = cat || prog3ActiveCat(rpg);
+  return 1 + PROG3.ATK.dmg.max * prog3StatValue(rpg, 'dmg', c, mlvl) * statPartner(rpg, 'dmg', c);   /* v2.3.6985: the partner (a weapon of your level) */
 }
 
 /* The trained-level damage term replacing stat × 0.1667 — mirrors the

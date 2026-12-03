@@ -59,9 +59,9 @@ const CAPS_ALLOWLIST = new Map([
   /* v2.3.6981 (card PTS PR 2): `sixPoints` stood here (the worker shipped
      first); v2.3.6982 (PR 3): the phone reads it (wsClient.js
      setSixPointsEnabled: the Points window's one pot), so its row is gone */
-  /* v2.3.6983 (card PTS PR 4): the worker ships first; card PTS PR 6 (6985)
-     shows each stat's partner on the Points window, and deletes this row */
-  ['partners', 'card PTS: the worker\'s partners ship first (PR 4); the page that reads the cap is PR 6, which deletes this row'],
+  /* v2.3.6983 (card PTS PR 4): `partners` stood here; v2.3.6985 (card PTS
+     PR 6): the page reads it (wsClient.js state_sync, data/partners.js), so
+     its row is gone */
   /* v2.3.6984 (card PTS PR 5): the worker says the short default first and
      allows either rule (hitproof.js _hitReachPx); the page that flies its
      arrow and bolt 300 px (its aim sight and thumb buttons with them) reads

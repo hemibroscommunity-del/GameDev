@@ -60,6 +60,7 @@ import { statInfo } from '@/ui/mobile/infoGlossary.js';
 import { infoPopupBus } from '@/ui/mobile/infoPopupBus.js';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
 import { menus3Bus } from './menus3Wire.js';
+import { PartnerLine, PartnerFocus } from './Menus3Partner.jsx';   /* v2.3.6985: each stat's partner on its card (card PTS PR 6) */
 import { SAY } from '@/data/say/menus3.js';
 import { SAY as SAY_H } from '@/data/say/combatHub.js';
 import { say } from '@/game/say.js';
@@ -450,6 +451,7 @@ export function Menus3Power({ R, getS, top, root }) {
                     {u.cap != null ? ' / ' + u.cap : ''}
                     {spare ? <em className="m3-card-from" data-m3-from="spare"> {say(SAY, 'menus3.fromSpare')}</em> : null}
                   </span>
+                  <PartnerLine R={RR} lane={lane} stat={u.key} />{/* v2.3.6985: its partner (Menus3Partner.jsx, card PTS PR 6) */}
                   {steps.steps > 0 ? (
                     <span className="m3-steps" aria-hidden="true">
                       {Array.from({ length: steps.steps }, (_, i) => <i key={i} className={i < steps.filled ? 'is-on' : i < steps.filled + steps.staged ? 'is-staged' : ''} />)}
@@ -539,7 +541,7 @@ function FocusLine({ R, lane, u, staged, getS, pools }) {
   };
   return (
     <div className="m3-focus" data-m3-focus={u.key}>
-      <span className="m3-focus-words">{words}</span>
+      <span className="m3-focus-words">{words}<PartnerFocus R={R} lane={lane} stat={u.key} /></span>
       <button type="button" className="u2-raised u2-ctl m3-focus-about" data-m3-about={u.key} onClick={open}>{say(SAY, 'menus3.about')}</button>
     </div>
   );

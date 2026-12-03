@@ -26,12 +26,13 @@
  *                  halves fight the same job.
  */
 import { GameRoom } from '../src/index.js';
-/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
-   for itself (its mirrors, its cycle, its bar) to the worker's, at full
-   strength.  The page learns the partners (partners.js) in card PTS PR 6;
-   until then the suite reads every stat at full strength, as the page does
-   (partners.test holds the partners).  PR 6 takes this line out. */
-GameRoom.prototype._partnersOff = () => true;
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners, setPartnerWorld as setPagePartnerWorld } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 import { STAFF_BOLT, BOW_VOLLEY_WORTH } from '../src/combat.js';
 import { ZONES as SERVER_ZONES, BLOCK_STAMINA_COST } from '../src/data.js';
 import { SLIME_BURST, TELEGRAPH, BASIC_WINDUP } from '../src/telegraph.js';
@@ -646,6 +647,7 @@ for (const b of BUILDS) {
   /* v2.3.6984: a Max MP point counts prog3ManaPointWeight() on the ladder
      (two behind caps.manaRung, ptsnumbers.js): the last point under the rung */
   Rr.prog3.alloc = Object.assign({}, Rr.prog3.alloc, { mana: Math.floor((19 - lvl) / prog3ManaPointWeight()) });
+  Rr.amulet = { id: 'am', tier: 'simple' };   /* v2.3.6985: Max Mana's partner (partners.js), so a point counts whole on the ladder */
   recalcDerived(Rr);
   const sr = simulateStatScene(Rr, 'mana', null, 1, Rr.weapon, false, caps, 77);
   check(`mana: a point that crosses a rung of the block ladder casts once more (${casts(sr.passes[0])} -> ${casts(sr.passes[1])})`,
@@ -693,7 +695,18 @@ for (const b of BUILDS) {
   const pv6 = previewStatPoint(C6, 'hp', 'sword', 6);
   check(`the owner's six points: the window reads ${pv6 && pv6.statNow} -> ${pv6 && pv6.statAfter} (was "0.0 -> 48.0")`,
     !!pv6 && pv6.statNow === poolShown('hp', pooled(C6)) && pv6.statAfter === poolShown('hp', pooled(withPoints(C6, 'hp', 'sword', 6)))
-      && pv6.statNow === 80 && pv6.statAfter === 128, pv6);
+      && pv6.statNow === 80 && pv6.statAfter === 119, pv6);
+  /* v2.3.6985 (card PTS PR 6): 119, not 128: with no meal running each Max HP
+     point counts four fifths (its partner, partners.js: 6 x 40 x 0.8 = 192
+     raw); with a meal, the whole 128, and the worker agrees both ways */
+  setPagePartnerWorld(() => ({ meal: true, pet: false }));
+  const pv6m = previewStatPoint(C6, 'hp', 'sword', 6);
+  const ps6 = JSON.parse(JSON.stringify(withPoints(C6, 'hp', 'sword', 6)));
+  ps6._buffs = { rest: Date.now() + 3600e3 };
+  room._prog3Recompute(ps6);
+  check(`...and with a meal running, ${pv6m && pv6m.statAfter}: the whole 128, the worker's ${poolShown('hp', ps6)}`,
+    !!pv6m && pv6m.statNow === 80 && pv6m.statAfter === 128 && poolShown('hp', ps6) === 128, { pv6m, worker: ps6.maxHp });
+  setPagePartnerWorld(null);
   /* stamina and mana read their pools too, and a non-pool stat is untouched */
   const pvS = previewStatPoint(C6, 'stam', 'sword', 3), pvM = previewStatPoint(C6, 'mana', 'sword', 3), pvD = previewStatPoint(C6, 'def', 'sword', 3);
   check('Stamina and Max Mana read their pools, Defense is still its own percentage',

@@ -26,12 +26,13 @@
 import { existsSync } from 'node:fs'; /* v2.3.3016: a Wheel dungeon's floor picture is in the game */
 import * as SRV from '../src/data.js';
 import { GameRoom } from '../src/index.js';
-/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
-   for itself (its mirrors, its cycle, its bar) to the worker's, at full
-   strength.  The page learns the partners (partners.js) in card PTS PR 6;
-   until then the suite reads every stat at full strength, as the page does
-   (partners.test holds the partners).  PR 6 takes this line out. */
-GameRoom.prototype._partnersOff = () => true;
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 /* v2.3.1734: the prog3 constant mirror the plan already claimed was
    enforced here.  See check 12 at the bottom. */
 import { PROG3 as SRV_PROG3 } from '../src/prog3.js';
@@ -162,10 +163,13 @@ import {
    were. */
 import { setLuckSizeEnabled, setManaRungEnabled } from '../../src/data/prog3.js';   /* v2.3.6984: the page's six-points caps */
 import { setProg3Enabled, setProg3XEnabled, setProg3SharedEnabled, setProg3RelEnabled, setProg3ElemEnabled, prog3CritPct, prog3CritMult, prog3CritFlat, PROG3_LEGACY_ATK, PROG3_LINEAR,
-  prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
+  prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower, prog3EresPct, prog3AspdCut /* v2.3.6985 */ } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
 import { prog3Curve as srvCurve, prog3Edge as srvEdge } from '../src/prog3.js'; /* v2.3.2680 */
 import { prog3SixRedeal as srvSixRedeal } from '../src/prog3.js'; /* v2.3.6982: check 12b, the switch off (sitting 81's hold) */
 import { elemAttackStat as srvElem } from '../src/elemental.js'; /* v2.3.2680 */
+import { PARTNERS as SRV_PARTNERS, STAT_PARTNERS as SRV_STAT_PARTNERS } from '../src/partners.js';   /* v2.3.6985 */
+import { BLACKSMITH_TIERS as SRV_BLACKSMITH_TIERS, WOODWORKING_TIERS as SRV_WOODWORKING_TIERS } from '../src/data.js';   /* v2.3.6985: Power's rung */
+import { PARTNERS as PAGE_PARTNERS, PARTNER_STATS as PAGE_PARTNER_STATS, PARTNER_POOLS as PAGE_PARTNER_POOLS, statPartner as pageStatPartner } from '../../src/data/partners.js';   /* v2.3.6985 */
 import { createGatherNode as clientGatherNode, WOODCUTTING_TIERS as CLIENT_WOOD_TIERS } from '../../src/data/lifeSkills.js';
 /* v2.3.2652: prop blockers — the worker's first piece of world geometry. */
 import { ZONE_PROPS as SRV_ZONE_PROPS, attackBlocked as srvAttackBlocked } from '../src/props.js';
@@ -1448,14 +1452,19 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
     if (Math.abs(srvEdge(y, m) - cliEdge(y, m)) > 1e-12) { curveDrift = { y, m }; break; }
   }
   check('curve parity: prog3Curve and prog3Edge are the same function on both sides', curveDrift === null, curveDrift);
-  const mkRel = (pts) => ({ activeSlot: 'melee',
+  /* v2.3.6985 (card PTS PR 6): with no kit (every partner missing but Dodge's
+     free hand) and with one (a hardened weapon of its level with a storm and
+     a wind gem, chest armour, greaves, a shield: Dodge's partner missing) */
+  const KIT = { weapon: { type: 'sword', gearBase: 'obsidian', tierMult: 99, hardness: 1, element1: 'storm', element2: 'wind' },
+    armor: { id: 'a' }, legsArmor: { id: 'l' }, shield: { id: 's' }, amulet: { id: 'm' } };
+  const mkRel = (pts, kit) => ({ activeSlot: 'melee', ...(kit ? JSON.parse(JSON.stringify(KIT)) : {}),
     prog3: { v: 3, sk: { sword: { level: 20 }, bow: { level: 1 }, staff: { level: 1 } },
       atk: { sword: { luck: pts, dmg: pts, special: pts, elem: pts }, bow: {}, staff: {} },
       alloc: { def: pts, dodge: pts, eres: pts, move: pts }, poolBy: {} } });
   setProg3Enabled(true); setProg3ElemEnabled(true); /* a relative worker carries the per-weapon elem grid too */
   let relDrift = null;
-  scan: for (const pts of [0, 1, 5, 20, 90]) for (const mlvl of [undefined, 20, 22, 24, 30]) {
-    const p = mkRel(pts);
+  scan: for (const kit of [false, true]) for (const pts of [0, 1, 5, 20, 90]) for (const mlvl of [undefined, 20, 22, 24, 30]) {
+    const p = mkRel(pts, kit);
     const pairs = [
       ['crit', room._prog3CritChance(p, 'sword', mlvl), prog3CritPct(p, 'sword', mlvl)],
       ['critMult', room._prog3CritMult(p, 'sword', mlvl), prog3CritMult(p, 'sword', mlvl)],
@@ -1463,14 +1472,52 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
       ['special', room._prog3SpecialMult(p, 'sword', mlvl), prog3SpecialMult(p, 'sword', mlvl)],
       ['dodge', room._prog3DodgePct(p, mlvl), prog3DodgePct(p, mlvl)],
       ['def', 1 - room._prog3DefMult(p, mlvl), prog3DefPct(p, mlvl)],
-      ['elem', srvElem(p, 'power', 'sword', mlvl), prog3ElemPower(p, 'sword', mlvl)],
+      ['elem', srvElem(p, 'power', 'sword', mlvl, room._statPartner(p, 'elem', 'sword')), prog3ElemPower(p, 'sword', mlvl)],   /* v2.3.6985: the share as combat.js passes it */
+      ['eres', 1 - room._prog3ElemResistMult(p, mlvl), prog3EresPct(p, mlvl)],
+      ['speed', room._prog3SpeedCut(p, 'sword'), prog3AspdCut(p, 'sword')],
       ['move', room._prog3MoveMult(p), prog3MoveMult(p)],
     ];
     const bad = pairs.find(([, a, b]) => Math.abs(a - b) > 1e-9);
-    if (bad) { relDrift = { pts, mlvl, stat: bad[0], server: bad[1], client: bad[2] }; break scan; }
+    if (bad) { relDrift = { kit, pts, mlvl, stat: bad[0], server: bad[1], client: bad[2] }; break scan; }
   }
-  check('curve parity: every curve reader equals its server twin, at edge 1 and against stronger monsters',
+  check('curve parity: every curve reader equals its server twin, at edge 1 and against stronger monsters, with no kit and with one (v2.3.6985: the partners)',
     relDrift === null, relDrift);
+  /* v2.3.6985 (card PTS PR 6): THE PARTNERS' TABLE -- the page's copy
+     (src/data/partners.js) is the worker's (partners.js): the share, the two
+     numbers, the 13 names, and each row's answer for a ladder of kits (the
+     meal and the pet are S's on the page: partnerFacts.js, played by
+     mp-partners) */
+  {
+    const bad = [];
+    if (PAGE_PARTNERS.SHARE !== SRV_PARTNERS.SHARE || PAGE_PARTNERS.TOP_RUNG !== SRV_PARTNERS.TOP_RUNG
+      || PAGE_PARTNERS.SPECIAL_BLOCKS !== SRV_PARTNERS.SPECIAL_BLOCKS) bad.push({ page: PAGE_PARTNERS, worker: SRV_PARTNERS });
+    if (JSON.stringify([...PAGE_PARTNER_STATS].sort()) !== JSON.stringify(Object.keys(SRV_STAT_PARTNERS).sort())) bad.push({ page: PAGE_PARTNER_STATS, worker: Object.keys(SRV_STAT_PARTNERS) });
+    for (const st of Object.keys(SRV_STAT_PARTNERS)) if (!!SRV_STAT_PARTNERS[st].pool !== PAGE_PARTNER_POOLS.includes(st)) bad.push({ pool: st });
+    const kits = [
+      {},
+      { weapon: { type: 'sword', gearBase: 'copper', tierMult: 1.12 } },
+      { weapon: { type: 'sword', gearBase: 'obsidian', tierMult: 99, hardness: 1, element1: 'flame' } },
+      { weapon: { type: 'sword', tierMult: 1, hardness: 2, element1: 'storm', element2: 'wind' }, shield: { id: 's' } },
+      { weapon: { type: 'sword', tierMult: 1, element1: '__proto__', element2: 'nope' }, armor: { id: 'a' }, legsArmor: { id: 'l' }, amulet: { id: 'm' } },
+      { rangedWeapon: { type: 'bow', gearBase: 'ww_pine', tierMult: 1, element2: 'wind' }, staffWeapon: { type: 'staff', tierMult: 9, hardness: 1, element1: 'storm' } },
+    ];
+    /* Power's rung: a weapon at every rung of each ladder, at levels across the gate */
+    for (const [lane, table, wood] of [['sword', SRV_BLACKSMITH_TIERS, false], ['bow', SRV_WOODWORKING_TIERS, true], ['staff', SRV_WOODWORKING_TIERS, true]]) {
+      for (const key of Object.keys(table)) {
+        const w = { type: lane, gearBase: (wood ? 'ww_' : '') + key, tierMult: table[key].tierMult };
+        kits.push(lane === 'sword' ? { weapon: w } : lane === 'bow' ? { rangedWeapon: w } : { staffWeapon: w });
+      }
+    }
+    for (const kit of kits) for (const sw of [1, 5, 10, 12, 15, 20, 25, 30, 40, 60, 100]) for (const blocks of [5, 6]) for (const cat of ['sword', 'bow', 'staff']) {
+      const ps = { ...JSON.parse(JSON.stringify(kit)), manaBlocks: blocks,
+        prog3: { v: 3, sk: { sword: { level: sw }, bow: { level: sw }, staff: { level: sw } }, atk: {}, alloc: {}, poolBy: {} } };
+      for (const st of Object.keys(SRV_STAT_PARTNERS)) {
+        const w = room._statPartner(ps, st, cat), pg = pageStatPartner(ps, st, cat);
+        if (w !== pg) bad.push({ kit: Object.keys(kit), sw, blocks, cat, st, worker: w, page: pg });
+      }
+    }
+    check('PARTNERS mirror: the share, the rung, the blocks, the 13 names and every row\'s answer are the worker\'s (v2.3.6985)', bad.length === 0, bad.slice(0, 4));
+  }
   /* And against a LINEAR worker (no caps.prog3rel) the same readers must
      predict that worker's pts × per, off PROG3_LINEAR (rule 19). */
   setProg3RelEnabled(false);
