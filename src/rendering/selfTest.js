@@ -228,7 +228,7 @@ export function selfSheenWant() { return sheenLiftCpu(selfSheenRgba()); }
    the pieces' picture read at five points -- the texel and its four
    neighbours a soft step away -- uShift 0 and uSoft 1, so each read is a
    texel's middle (the edge's held by the texture's clamp); the alpha
-   blended .36 / .16 x 4, capped at 1, times uAlpha, in uColor. ── */
+   blended .36 / .16 x 4, capped at 1, times uAlpha, in uShadeColor (v2.3.7127). ── */
 export const SELF_SHADE = Object.freeze({ alpha: 0.8, color: Object.freeze([0.2, 0.4, 0.6]), soft: 1 });
 const SHADE_A = [0, 85, 170, 255];
 /** The pieces' picture: its alpha by the known numbers (premultiplied: no colour). */

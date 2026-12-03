@@ -182,7 +182,12 @@ uniform sampler2D uTexture;
    reports only as "Could not initialize shader" and then draws nothing. */
 uniform highp vec4 uInputSize;
 uniform float uAlpha;
-uniform vec3 uColor;
+/* v2.3.7127: uShadeColor, never uColor -- the pre-pass draws this program on
+   a Mesh (shadeProgram), and Pixi's own per-mesh group sends its uColor (a
+   vec4, the tint and alpha) to every mesh's program: into a vec3 uColor it was
+   refused each draw ("glUniform4f: Uniform size does not match uniform
+   method", 1 605 a smoke run), the shade's colour kept by luck of the refusal */
+uniform vec3 uShadeColor;
 uniform float uSoft;
 /* v2.3.3149: the camera's fraction of a pixel the layer was drawn without,
    in CSS px (lockToWorldGrid): the picture is read that far back */
@@ -198,7 +203,7 @@ void main()
     a += texture(uTexture, uv + vec2(0.0, d.y)).a * 0.16;
     a += texture(uTexture, uv - vec2(0.0, d.y)).a * 0.16;
     a = min(a, 1.0) * uAlpha;
-    finalColor = vec4(uColor * a, a);
+    finalColor = vec4(uShadeColor * a, a);
 }
 `;
 const VERT = `
@@ -235,7 +240,7 @@ function makeShadowFilter() {
     resources: {
       shadowUniforms: {
         uAlpha: { value: 0.3, type: 'f32' },
-        uColor: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },
+        uShadeColor: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },   /* v2.3.7127: not uColor (FRAG) */
         uSoft: { value: 0.5, type: 'f32' },
         uShift: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },   /* v2.3.3149 */
       },
@@ -309,7 +314,7 @@ export function shadeSelfTest(renderer) {
     const uni = new UniformGroup({
       uInputSize: { value: new Float32Array([N, N, 1 / N, 1 / N]), type: 'vec4<f32>' },
       uAlpha: { value: SELF_SHADE.alpha, type: 'f32' },
-      uColor: { value: new Float32Array(SELF_SHADE.color), type: 'vec3<f32>' },
+      uShadeColor: { value: new Float32Array(SELF_SHADE.color), type: 'vec3<f32>' },   /* v2.3.7127 */
       uSoft: { value: SELF_SHADE.soft, type: 'f32' },
       uShift: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
     });
@@ -968,9 +973,9 @@ export class ShadowSystem {
       q.setFromMatrix(this._I.copyFrom(m).invert());
       const u = q.shader.resources.shadeUniforms.uniforms;
       u.uAlpha = alpha;
-      u.uColor[0] = ((col >> 16) & 255) / 255;
-      u.uColor[1] = ((col >> 8) & 255) / 255;
-      u.uColor[2] = (col & 255) / 255;
+      u.uShadeColor[0] = ((col >> 16) & 255) / 255;
+      u.uShadeColor[1] = ((col >> 8) & 255) / 255;
+      u.uShadeColor[2] = (col & 255) / 255;
       u.uShift[0] = fx; u.uShift[1] = fy;
       const on = rx1 > rx0 && ry1 > ry0;   /* none on the screen: nothing to shade */
       if (q.visible !== on) q.visible = on;
@@ -1007,9 +1012,9 @@ export class ShadowSystem {
     if (!this.filter) this.filter = makeShadowFilter();
     const u = this.filter.resources.shadowUniforms.uniforms;
     u.uAlpha = alpha;
-    u.uColor[0] = ((col >> 16) & 255) / 255;
-    u.uColor[1] = ((col >> 8) & 255) / 255;
-    u.uColor[2] = (col & 255) / 255;
+    u.uShadeColor[0] = ((col >> 16) & 255) / 255;
+    u.uShadeColor[1] = ((col >> 8) & 255) / 255;
+    u.uShadeColor[2] = (col & 255) / 255;
     if (!this.layer.filters || this.layer.filters[0] !== this.filter) this.layer.filters = [this.filter];
     this.lockToWorldGrid(u);
   }
@@ -1033,7 +1038,7 @@ export class ShadowSystem {
       const uni = new UniformGroup({
         uInputSize: { value: new Float32Array([W, H, 1 / W, 1 / H]), type: 'vec4<f32>' },
         uAlpha: { value: 0.3, type: 'f32' },
-        uColor: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },
+        uShadeColor: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },   /* v2.3.7127: not uColor (FRAG) */
         uSoft: { value: 0.5, type: 'f32' },   /* the filter's own */
         uShift: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
       });
