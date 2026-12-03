@@ -40,6 +40,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 21. **7122**: the cosmetic cape and its hood (part 19's list, item 2), on a phone and a computer. **Built** (notes: `docs/plan/census/LIT-21.md`): its five stills and three hood halves (plain pictures, one colour: crimson takes no recolour) baked once as the set `cape` (`lookSets/cape.js`, no roles, cut to 256 colours, each cut to its art) with their shapes; a lit phone draws them from the numbers as drawn by the look program (the head pieces' row of no colours: no row more), the set loaded only there; a computer's lit form is told each still's sheet as it loads (as the shield). The cape's size read off its whole 256 frame (`orig`), never the art's box. `?litcape=0` the off-ramp (both halves). Left flat: the weapon at rest (part 20), the shield on a phone (part 20), LIT 19's item 4 and LIT 8's three.
 
+23. **7123**: the townsfolk with drawings (the Farmer's and the Beastmaster's eye styles, a stripe), lit. **Built** (notes: `docs/plan/census/LIT-23.md`): their refused poses drawn as the numbers' frame with their drawings over it, as other players' since part 12, and their drawings' sheets baked behind the loading screen instead of their full copies (14.7 MB less held). `?litfolk=0` the off-ramp. Left: the owner fishing and the shield's south block.
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
