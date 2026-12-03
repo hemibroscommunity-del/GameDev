@@ -15,7 +15,8 @@
  * the player's colour.  Two meanings of one word in one renderer is a bug
  * waiting, so this one is "matter" everywhere in code.
  *
- * A pure module (no imports, no window) so node tests it:
+ * A pure module (two imports: the switches' reader and the Wheel objects'
+ * materials, data/wheelMaterials.js; no window) so node tests it:
  * server/test/matter-table.test.mjs.
  *
  * THE LAWS IT KEEPS (part 12e).  A piece's matter and strength are read ONCE
@@ -28,6 +29,9 @@
  * of entityRenderer.js _placeCape and pinned equal to what it drew before
  * (the suite's §3).  Hair's bounce (PR 2), the leaves' sway (PR 3), metal and
  * fire as rows over the shine and the glow (PR 4) follow, card MAT. */
+
+import { sw } from './switches.js';   /* v2.3.7141: ?materials=1 */
+import { WHEEL_MATERIALS, wheelMaterialOf } from '../data/wheelMaterials.js';   /* v2.3.7142: what a Wheel object is made of */
 
 /* The seven matters (part 12c).  `moves`: none, bounce or sway.  `light`:
    as drawn, shines (the shine's program) or glows (never shaded).  `colour`:
@@ -68,9 +72,22 @@ const LEAF_ID = /(?:^|[-_/])(?:tree|trees|bush|bushes|shrub|tuft|tufts|grass|fer
 const FIRE_ID = /(?:^|[-_/])(?:ember-[0-9]+|town-1|fire|flame|torch|lava)(?:$|[-_/.])/i;
 
 /* A piece's own note, where its category's matter is wrong for it, or its
-   strength is not 1.  Keyed `category:id`.  Empty in PR 1: the afro's 1.5
-   (part 12c) arrives with its bounce, PR 2. */
-const PIECE_NOTES = Object.freeze(Object.create(null));
+   strength is not 1.  Keyed `category:id`.
+   v2.3.7141 (PR 2): the hairs' bounce, by how much hair there is to move.
+   The owner, 2026-12-03 ~22:20, after trying the Test panel's row on his
+   phone: "Hair bounce 1 looks good" -- so the afro is 1, and the others keep
+   part 12c's proportions to it (were afro 1.5, long 1.2, wavy 1, blonde 0.8,
+   split 0.6, slick-back and flat top 0.3; each divided by 1.5). */
+const PIECE_NOTES = Object.freeze(Object.assign(Object.create(null), {
+  'hair:afro': { strength: 1 },
+  'hair:long': { strength: 0.8 },
+  'hair:wavy': { strength: 0.67 },
+  'hair:dirty-blonde': { strength: 0.53 },
+  'hair:blonde-hair': { strength: 0.53 },
+  'hair:split-hair': { strength: 0.4 },
+  'hair:slick-back-hair': { strength: 0.2 },
+  'hair:flat-top': { strength: 0.2 },
+}));
 
 /** The matter of one piece: a look piece by its category and id, or a world
  *  object by its kind ('object') and id.  Called when a piece is PLACED,
@@ -79,6 +96,14 @@ export function matterOf(category, id) {
   const note = PIECE_NOTES[String(category) + ':' + String(id)];
   if (note && note.matter && MATTER[note.matter]) return note.matter;
   if (category === 'object' || category === 'nature') {
+    /* v2.3.7142 (PR 3): a Wheel object the catalog knows is told by what it
+       is made of (data/wheelMaterials.js): a crown (leaves, snow on a pine,
+       char, slime) or a shrub is leaf.  The id's words below are for a name
+       the catalog does not know. */
+    if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(WHEEL_MATERIALS, id)) {
+      const wm = wheelMaterialOf(id);
+      if ((wm && wm.canopy) || LEAF_SHRUBS.has(id)) return 'leaf';
+    }
     const s = String(id || '');
     if (FIRE_ID.test(s)) return 'fire';
     if (LEAF_ID.test(s)) return 'leaf';
@@ -88,8 +113,23 @@ export function matterOf(category, id) {
   return m || 'solid';
 }
 
+/* v2.3.7141: a category's strength set by eye on the owner's phone (the
+   Test panel), over every piece's note of that category, until the page
+   reloads; null: the notes.  Bumping _gen makes every holder read again. */
+const _override = Object.create(null);
+let _gen = 0;
+export function setStrengthOverride(category, k) {
+  if (k == null || !Number.isFinite(Number(k))) delete _override[category];
+  else _override[category] = Math.max(0, Math.min(2, Number(k)));
+  _gen++;
+}
+export function strengthOverride(category) {
+  return (category in _override) ? _override[category] : null;
+}
+
 /** A piece's strength, 0 to 2, 1 if its note has none (part 12c). */
 export function strengthOf(category, id) {
+  if (category in _override) return _override[category];
   const note = PIECE_NOTES[String(category) + ':' + String(id)];
   const s = note ? Number(note.strength) : NaN;
   if (!Number.isFinite(s)) return 1;
@@ -105,9 +145,15 @@ export function pieceStrength(holder, category, id) {
   let memo = holder._matterMemo;
   if (!memo) memo = holder._matterMemo = Object.create(null);
   let m = memo[category];
-  if (!m) m = memo[category] = { id: undefined, k: 1 };
-  if (m.id !== id) { m.id = id; m.k = strengthOf(category, id); _reads++; }
+  if (!m) m = memo[category] = { id: undefined, k: 1, matter: 'solid', gen: -1 };
+  if (m.id !== id || m.gen !== _gen) { m.id = id; m.gen = _gen; m.k = strengthOf(category, id); m.matter = matterOf(category, id); _reads++; }
   return m.k;
+}
+/** The matter of the piece pieceStrength last read for this holder and
+ *  category (read with it, once a piece). */
+export function pieceMatter(holder, category, id) {
+  pieceStrength(holder, category, id);
+  return holder._matterMemo[category].matter;
 }
 /** For the suite: how many times pieceStrength read the table. */
 export function matterReads() { return _reads; }
@@ -137,3 +183,187 @@ export function clothSwing(tune, jogging, mirror, sx, strength) {
   _SWING.hoodSlide = panelSlide * tune.hoodDxK;
   return _SWING;
 }
+
+/* ═══ v2.3.7141: THE MOTIONS ARE ON (card MAT, PR 2) ═══
+ * The table's new motions (the hair's bounce first).  ON by default: the
+ * owner tried it on his phone (2026-12-03 ~22:20, "Hair bounce 1 looks
+ * good"), and a trial the owner likes becomes everyone's default with its
+ * switch to turn it off (CLAUDE.md part 7).  `?materials=0` is the off-ramp:
+ * every picture drawn as before, no write at all.  The Test panel's Hair
+ * bounce row turns it on and off live (setMattersOn), until the page
+ * reloads. */
+let _on = null;
+export function mattersOn() {
+  if (_on === null) _on = typeof location !== 'undefined' && !sw('materials');
+  return _on;
+}
+export function setMattersOn(v) { _on = !!v; _gen++; }
+
+/* ═══ v2.3.7141: HAIR BOUNCES (part 12d, motion 1) ═══
+ * The picture follows the point it is pinned to (the crown, where the trait
+ * placement just put it) on a spring: it lags behind the head's own rise and
+ * fall (the pose's frames already move the crown), overshoots a little, and
+ * squashes as it lands.  Two events kick it: being hit (the pose turns to
+ * 'hit': the hair jolts up) and landing (a roll or a jump ends: the hair
+ * drops onto the head).
+ *
+ * Arithmetic only: a few multiplies a frame, the state in one small object
+ * the figure keeps (`spring`), no allocation.  At rest (offset and speed 0,
+ * the pin still, no event) it returns false at once and writes nothing, so a
+ * standing figure costs one comparison and a calm figure in the one-picture
+ * crowd is never nudged (dodge D4).  It moves y and the scale about the
+ * piece's own anchor (the crown), never visible, zIndex, a texture or a mask
+ * (dodge D3).
+ *
+ * The numbers: a spring of 220/s^2 damped 15/s (about half critical: one
+ * small overshoot), the offset held to 6 px of the 256 art a unit of
+ * strength, the squash 3% a px of offset.  In the figure's 256-space through
+ * `unit` (the body's scale), so a far peer and a near bro bounce alike. */
+const SPRING_K = 220, SPRING_C = 15, MAX_256 = 6, SQUASH_A_PX = 0.03, HIT_KICK = -90, LAND_KICK = 110;
+export const HAIR_SPRING = Object.freeze({ SPRING_K, SPRING_C, MAX_256, SQUASH_A_PX, HIT_KICK, LAND_KICK });
+export function newSpring() { return { pin: NaN, o: 0, v: 0, t: 0, pose: '' }; }
+const _BOUNCE = { dy: 0, sx: 1, sy: 1 };
+/** One frame of a bounce.  `pinY`: where the placement put the piece (px);
+ *  `unit`: px a 256-art px (the body's |scale|); `now`: ms.  Returns null at
+ *  rest (write nothing), else { dy, sx, sy } to add to y and multiply the
+ *  scale by (one reused object). */
+export function bounceStep(spring, pinY, unit, pose, now, strength) {
+  const k = strength === undefined ? 1 : strength;
+  const prevPose = spring.pose;
+  spring.pose = pose;
+  if (!(k > 0) || !(unit > 0) || pose === 'dodge' || !Number.isFinite(spring.pin)) {
+    /* off, a roll (the head pieces ride the tumbling head: the flip's own
+       carry), or the first frame: rest on the pin */
+    spring.pin = pinY; spring.o = 0; spring.v = 0; spring.t = now;
+    return null;
+  }
+  let dt = (now - spring.t) / 1000;
+  spring.t = now;
+  if (!(dt > 0)) dt = 0;
+  if (dt > 0.05) dt = 0.05;   /* a slow or hidden frame: never a jump */
+  const dpin = (pinY - spring.pin) / unit;   /* in 256-space */
+  spring.pin = pinY;
+  let kick = 0;
+  if (pose === 'hit' && prevPose !== 'hit') kick = HIT_KICK;
+  else if (prevPose === 'dodge') kick = LAND_KICK;
+  if (spring.o === 0 && spring.v === 0 && dpin === 0 && kick === 0) return null;
+  /* the hair stays where it was while the head moves under it */
+  let o = spring.o - dpin, v = spring.v + kick;
+  const a = -SPRING_K * o - SPRING_C * v;
+  v += a * dt;
+  o += v * dt;
+  if (o > MAX_256) { o = MAX_256; if (v > 0) v = 0; }
+  else if (o < -MAX_256) { o = -MAX_256; if (v < 0) v = 0; }
+  if (o < 0.02 && o > -0.02 && v < 0.5 && v > -0.5) { o = 0; v = 0; }
+  spring.o = o; spring.v = v;
+  /* the strength scales what is drawn, not the spring: one feel, more or less of it */
+  const ko = o * k;
+  _BOUNCE.dy = ko * unit;
+  /* pressed down onto the head (o > 0) squashes it, flung up stretches it */
+  let sq = ko * SQUASH_A_PX;
+  if (sq > 0.15) sq = 0.15; else if (sq < -0.15) sq = -0.15;
+  _BOUNCE.sy = 1 - sq;
+  _BOUNCE.sx = 1 + sq * 0.5;
+  return _BOUNCE;
+}
+
+/** The rule of a piece's matter, run on its sprite after the placement put
+ *  it on its pin: the renderer never asks "is this hair" (dodge D2), it asks
+ *  the piece's matter what it does.  `holder` keeps the memo and the spring;
+ *  `under`: a hat or hood clips the piece; `unit`: the body's |scale|.
+ *  Returns true when it moved the sprite. */
+export function moveByMatter(holder, category, id, sprite, pose, under, unit) {
+  if (!mattersOn() || !sprite || !sprite.visible) return false;
+  /* under a hat or a hood the piece is clipped to that shape: it does not
+     bounce on its own (dodge D6) */
+  if (under) { restMatter(holder); return false; }
+  const now = (typeof performance !== 'undefined') ? performance.now() : Date.now();
+  const k = pieceStrength(holder, category, id);
+  const rule = MATTER[holder._matterMemo[category].matter];
+  if (!rule || rule.moves !== 'bounce') return false;
+  let sp = holder._matterSpring;
+  if (!sp) sp = holder._matterSpring = newSpring();
+  const b = bounceStep(sp, sprite.y, unit, pose, now, k);
+  if (!b) return false;
+  sprite.y += b.dy;
+  sprite.scale.x *= b.sx;
+  sprite.scale.y *= b.sy;
+  return true;
+}
+/** Rest a holder's spring (a hat put on, a hood up: hair under it does not
+ *  bounce on its own, dodge D6). */
+export function restMatter(holder) {
+  const sp = holder._matterSpring;
+  if (sp) { sp.pin = NaN; sp.o = 0; sp.v = 0; }
+}
+
+/* ═══ v2.3.7142: LEAF SWAYS (card MAT, PR 3; part 12d, motion 2) ═══
+ * The trees' and bushes' sway was the world's own (rendering/worldLife.js
+ * SWAY, v2.3.3000-3567; the Wheel's swayers chosen by wheelObjects.js
+ * swayKindOf).  Its numbers and its choice of WHO sways now live here, as
+ * the leaf rule: a Wheel object sways when its matter is leaf, the kind of
+ * sway by its crown (a pine's snow or a burnt tree's char sway as a pine,
+ * leaves and slime as a tree, a shrub as a shrub).  Moved verbatim: nothing
+ * drawn changes (matter-table.test §7 pins every catalog object and every
+ * number), so no switch.  The meadow's tufts and wind join when ART part 7's
+ * trial lands.
+ *
+ * Degrees at the TOP of the object; f0 the natural sway frequency (Hz),
+ * zeta its damping (worldLife.js springStep). */
+export const LEAF_SWAY = Object.freeze({
+  tree:   Object.freeze({ f0: 0.42, zeta: 0.12, lean: 0.55, turb: 0.42, gust: 1.5, max: 3.4 }),
+  pine:   Object.freeze({ f0: 0.36, zeta: 0.14, lean: 0.45, turb: 0.34, gust: 1.2, max: 2.8 }),
+  shrub:  Object.freeze({ f0: 0.9,  zeta: 0.2,  lean: 0.9,  turb: 0.9,  gust: 2.2, max: 4.5 }),
+  canopy: Object.freeze({ f0: 0.3,  zeta: 0.28, lean: 0.2,  turb: 0.28, gust: 0.55, max: 1.2 }),
+  /* v2.3.3567: a fern -- the owner's "a little Breeze for the ferns": quick
+     and light like a shrub, but a breeze, not a gale: its fronds' tips move a
+     couple of px, so the shade under them cut out of the picture
+     (tools/world/add-dungeon-art.mjs) shows only as their own shadow */
+  fern:   Object.freeze({ f0: 0.75, zeta: 0.22, lean: 0.35, turb: 0.8,  gust: 1.2, max: 2.6 }),
+});
+/* The Wheel's shrubs (no crown, but leaf all the same; v2.3.3000). */
+const LEAF_SHRUBS = new Set(['bush', 'flowers', 'frostbush', 'sage', 'fern', 'giantflower']);
+
+/** How a Wheel object of catalog id `id` sways: 'tree', 'pine' or 'shrub'
+ *  if its matter is leaf, else null (it does not move).  Read once a sprite
+ *  (wheelObjects.js keeps it), never a frame. */
+export function leafSwayKind(id) {
+  if (matterOf('object', id) !== 'leaf') return null;
+  const m = wheelMaterialOf(id);
+  if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
+  return LEAF_SHRUBS.has(id) ? 'shrub' : null;
+}
+
+/* ═══ v2.3.7143: METAL SHINES, FIRE GLOWS (card MAT, PR 4) ═══
+ * The two rows over what the game already draws (part 12f: "the table
+ * becomes the one place that says so, with no change to what is drawn"):
+ *
+ *   metal  shines: the shine's program (rendering/lightfx/sheenBatch.js, a
+ *          pass of its own for a graded piece: glint.js), its colour by the
+ *          metal (glint.js METAL_SHINE: steel, iron, copper).  WHICH armour
+ *          art is metal is said here (METAL_ART, moved verbatim from
+ *          glint.js v2.3.2864): glint.js armourMetal asks metalArt.
+ *   fire   glows and is never shaded: the lit programs' hot row
+ *          (rendering/litShape.js, a bit a row of the colours' atlas), the
+ *          colour deciding which of its pixels.  WHICH pictures hold fire is
+ *          said here (FIRE_ART, moved verbatim from litShape.js HOT_ART,
+ *          v2.3.6964, with its note): litShape.js hotArt asks fireArt.
+ *
+ * Both moved verbatim: nothing drawn changes (matter-table.test §8), so no
+ * switch. */
+
+/* v2.3.6964: the pictures that hold fire (a texture's label: its file).  The
+   fire goblin (its flame hair, torch, fireball and smouldering remains: card
+   LIT's item 3), the Flame Fields' objects (the charred stumps' embers), and
+   BroTown's lamp posts (town-1: the lamps, with barrels and crates, which are
+   wood).  Not the buildings: their roofs are fire's colours too; their lamps
+   glow by wheelLife.js.  The Flame Fields' ground is hot by its place
+   (wheelGround.js) */
+export const FIRE_ART = /\/sprites\/monsters\/fire-goblin\/|\/world\/objects\/(?:ember-[0-9]+|town-1)\.png/;
+/** Is the picture labelled `label` (its file) made of fire? */
+export function fireArt(label) { return FIRE_ART.test(String(label || '')); }
+
+/* v2.3.2864: the armour art that is metal (the rest is leather or cloth). */
+const METAL_ART = Object.freeze(Object.assign(Object.create(null), { steelplate: 1, steelgreaves: 1 }));
+/** Is the armour art `art` (gearArt's name) made of metal? */
+export function metalArt(art) { return !!(art && METAL_ART[art]); }

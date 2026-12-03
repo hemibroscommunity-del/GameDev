@@ -17,3 +17,39 @@
 **Proved**: `server/test/matter-table.test.mjs` (the rows, the tags, 1,120 cape cases equal to the old inline code with Object.is, the dodges D1 and D5 on the renderer's text; each planted and seen red, and a NaN slide seen red); `tools/qa/mp/mp-matter.mjs` (the cape on a phone in BroTown: 0 standing, +0.75 rad jogging east, -0.75 west, the hood 0, back to 0 when stopped).
 
 **Left**: PR 2 hair, PR 3 leaf, PR 4 metal and fire (card MAT).
+
+## PR 2 (v2.3.7141), 2026-12-03: hair bounces
+
+**Found**: hair is placed in `entityRenderer.js _placeHair` through `_placeTrait` (the crown from body-tops, the y and scale set fresh every frame), for the bro, other players and the townsfolk alike; a hat's hair clip (`_clipHairToHat`) and the hood's (`_capeHoodMask._btReady`) follow it. Being hit is the pose `hit`; a roll or jump is `dodge` (the head pieces ride the flip's own carry). The placement's y is in the figure's own space, so walking does not move the pin (seen: running north keeps the offset within its 6 px).
+
+**Chosen**:
+- `matterTable.js`: `mattersOn()` (`?materials=1`, OFF by default, a row of the switch table; `setMattersOn` for the Test panel), `bounceStep` (a spring: 220/s², damped 15/s, held to 6 px of the 256 art, a squash of 3% a px; a hit kicks it up, a landing from `dodge` down), `moveByMatter` (the renderer asks the piece's matter what it does: dodge D2), `restMatter`, a strength override for the Test panel. Strengths in `PIECE_NOTES`: the afro 1.5, long 1.2, wavy 1, blonde 0.8, split 0.6, slick-back and flat top 0.3.
+- `_placeHair`: one call after the placement; under a hat or the cape's hood the hair rests (dodge D6).
+- At rest the spring is exactly 0 and `bounceStep` returns at once: a standing figure is not written at all (no redraw; dodge D4).
+- The Test panel's Hair bounce row (`src/ui/panels/MatterRow.jsx`): on/off and the strength (Its own, 0.3, 0.6, 1, 1.5, 2) until the page reloads; the owner's pick goes into `PIECE_NOTES`.
+
+**Proved**: `matter-table.test` §6 (off writes nothing; the lag, the bound, the rest at exactly 0, the hit, the landing's squash, strength 0, the hat (D6), a hat never bouncing (D2), only y and scale written (D3)); `mp-matter` 16/16 (on: offset off 0 running east and north, within 6, back to 0 standing, the afro's 1.5 read; off: no spring at all; the cape's 8 as before); the ghost audit's sample (jog and hit, east and south, the afro, `?materials=1`): 12/12.
+
+**The owner's verdict** (2026-12-03 ~22:20, on the preview: *"Hair bounce 1 looks good. Merge now and continue recommended"*): the afro's strength is 1 and the others keep part 12c's proportions to it (each divided by 1.5: long 0.8, wavy 0.67, blonde 0.53, split 0.4, slick-back and flat top 0.2); the bounce is ON by default (`?materials=0` the off-ramp; CLAUDE.md part 7: a trial the owner likes becomes everyone's default). For everyone that means: other players' hair and the townsfolk's hair bounce too, each by this phone's view of their moves (no wire), never under a hat or hood; a standing figure costs nothing.
+
+**Left**: a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
+
+## PR 3 (v2.3.7142), 2026-12-03: leaf sways by the table
+
+**Found**: the world already had its own "what an object is made of" (`src/data/wheelMaterials.js`, v2.3.2995: a Wheel object's `mat` for hit sounds and pieces, and its `canopy`, a tree's crown). Who sways was `wheelObjects.js swayKindOf` (a crown or one of six shrubs), how was `worldLife.js SWAY` (five kinds' spring numbers). The grass tufts and meadow wind are still only on ART part 7's trial branch.
+
+**Chosen**: the leaf rule owns both, moved verbatim: `matterTable.js LEAF_SWAY` (the numbers, with their notes) and `leafSwayKind(id)` (sways if its matter is leaf; pine for snow or char, tree for leaves or slime, shrub for the shrubs). `matterOf('object', id)` now asks `wheelMaterials.js` first for a catalog object (a crown or a shrub is leaf), the id's words only for names the catalog does not know. `worldLife.js` keeps `const SWAY = LEAF_SWAY`; `wheelObjects.js` calls `leafSwayKind` once a sprite. Nothing drawn changes, so no switch.
+
+**Proved**: `matter-table.test` §7 (every number equal; every catalog object sways or not as before; both world files keep no copy: D1); `mp-matter` 19/19 (in BroTown: 18 objects drawn near him, the 5 that sway (flowers, orchard trees) exactly the table's, each leaning 0.035 to 0.075 in skew over 3 s with its foot still).
+
+**Left**: the tufts and meadow wind when ART part 7 lands; PR 4 metal and fire.
+
+## PR 4 (v2.3.7143), 2026-12-03: metal and fire as rows
+
+**Found**: which armour art is metal: `lightfx/glint.js METAL_ART` (steel plate and greaves; the metal's shine colour `METAL_SHINE`, its program `sheenBatch.js`); which pictures hold fire: `litShape.js HOT_ART` (the fire goblin, the embers, BroTown's lamp posts; the hot row and the glow in the lit programs).
+
+**Chosen**: the table says which: `matterTable.js FIRE_ART` / `fireArt(label)` and `metalArt(art)`, both moved verbatim with their notes; `litShape.js hotArt` and `glint.js armourMetal` ask them. How the shine and glow are drawn stays where it is (the rows point at it). Nothing drawn changes, so no switch.
+
+**Proved**: `matter-table.test` §8 (FIRE_ART the old pattern verbatim, `fireArt` and `metalArt` equal to the old on every label and art, both files keep no copy); the suites that read the shine and the glow (armorgrade, glint-peer-slots, ladder-passes, lit-ground, lit-lights, lit-portrait, lit-rest, lit-world, mirror-audit) pass; `mp-matter` as PR 3.
+
+**Left of card MAT** (each its own question for the owner, part 12g): grass and bushes leaning as he walks through them; a flame's flicker; a sound a material; the tufts and meadow wind when ART part 7 lands; the afro's strength (the owner's pick) and turning `?materials` on for everyone once he likes it.

@@ -1727,7 +1727,7 @@ Screens: building-townhall, building-townhall-page, building-townhall-action
 Sources: src/data/townBoard.js, src/ui/panels/buildings/TownBoardPage.jsx, tools/ui/bake-board-icons.py, src/game/mapPins.js, src/game/mapPinPlaces.js, src/ui/panels/buildings/TownBoard.jsx, src/rendering/systems/wheelMinimap.js, src/ui/WorldMapOverlay.jsx, tools/qa/mp/mp-townboard.mjs
 
 ## Digging and working a plot in town (v2.3.7005, card FRM PR 5)
-Screens: town-plot
+Screens: town-plot, town-plot-noshovel, town-plot-mine
 
 **What it is for:** the owner's "farming anywhere in BroTown just dig up wherever with a shovel and do normal planting process" (2026-12-02; docs/specs/farm-anywhere.md). You walk onto open grass in BroTown or the commons and dig a plot of your own where you stand, then farm it exactly as a bed of your farm.
 
@@ -2587,6 +2587,21 @@ Screens: dev-set-switch
 
 Sources: src/ui/panels/SetSwitchRow.jsx, src/game/ownerSwitches.js, src/ui/panels/DevPanel.jsx (its flags section), tools/guards/owner-switches.test.mjs, docs/plan/cards/OPS.md (PR 3).
 
+## The Test panel's Hair bounce row
+Screens: dev-matter
+
+**What it is for:** Seeing the matter table's first new motion, the hair's bounce, on the owner's own phone, and setting how much by eye (the owner, 2026-12-03: *"make a rule about how they should animate automatically"*; docs/ART-REMAKE-PLAN.md part 12c: "A slider on a tool page sets it by eye on his phone"; v2.3.7141, card MAT PR 2).
+
+**Decisions, and why:**
+- **In the Test panel, not a tool page of its own**: the owner sets the strength looking at his own bro in the world; a separate page would show another picture. On by default since the owner liked it (2026-12-03, "Hair bounce 1 looks good"); the installed app has no address bar for `?materials=0`, so the row turns it off and on.
+- **Chips, not a slider**: five strengths (0.3 to 2) and "Its own" (each hair's number in the table), each a 44 px target a thumb hits; a slider's 1 px steps are not something the eye tells apart.
+- **Until the page reloads**: the number the owner picks is written into the table's notes (`PIECE_NOTES`) in a PR, so it holds for every player and every phone; nothing is stored on the device.
+
+**Still open:**
+- The bounce's own feel (spring, overshoot, squash) is one set of numbers for all hair (`HAIR_SPRING`); a second row if the owner wants it tuned.
+
+Sources: src/ui/panels/MatterRow.jsx, src/game/matterTable.js, src/ui/panels/DevPanel.jsx, docs/plan/cards/MAT.md (PR 2).
+
 ## The Test panel looks after the feedback board
 Screens: dev-feedback-owner
 
@@ -3108,6 +3123,7 @@ Screens: menus3-partners
 - **One short line on the card, under its points**: "Full · no shield" in gold when you have the partner, "4/5 · chest armour" muted when you do not. The cards are two across on an upright phone, so the line is the partner's short name (at most about 20 letters) and cut with an ellipsis rather than wrapped; four fifths reads "4/5", the spec's own words.
 - **The whole sentence under the cards**, for the card last touched (the focus line that already said its number now -> after): "4/5 now: full with chest armour on." / "Full, with a free off hand (no shield)." It says what to get, in the game's own words for it (a hardened weapon, the Blacksmith, H1 or more).
 - **The card changes the moment the thing is on**: the answer is the page's own copy of the worker's rule (`src/data/partners.js`, held to the worker's by `mirror-audit`), read at every draw from what you wear, the weapon's rung, hardness and gems, your mana blocks, a meal running and the pet out. The numbers move with it: the preview's now -> after, the DPS line, the bars and the walk all read the same share the worker rolls.
+- **An open page keeps up** (v2.3.6990, card PTS part 11; sitting 81's debt): the page reads the live character, not the panel's copy, and while it is open it looks once a second at what its lines read that can change behind it (the gear worn, the hand, the mana blocks, a meal, a pet out), drawing again only when that moved (`src/game/menus3Power.js` powerSeenKey, `drawOnChange.js`). Before, a card said "4/5" after the shield went on, until the page was left and opened again.
 - **Shown only while the worker says `caps.partners`**: an older worker, or the switch `partners: false`, rolls every stat full, and a card saying "4/5" there would tell a number the wire does not pay.
 - **Stamina's partner reads "a shield"**: the shield fighter's stat (the owner, 2026-12-02: *"Shield fighter"*), the bar that pays for blocking and rolling, not the sprint's.
 - **Only the new menus' Power** (`?menus3`, the owner's): the old Points window under `?menus3=0` shows no partner line.

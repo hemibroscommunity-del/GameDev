@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 9 (tag 7093): a ground's second version, from its first
+
+The owner, 2026-12-03, asked whether a script may make each ground's second
+version: *"Go recommended"* (`docs/ART-REMAKE-PLAN.md` 7b, 11c job 6). The
+Ground Studio's "Make B from A" makes B from A's seamless tile mirrored left
+to right and shifted with a wrap (`style/process.js secondVersionPixels`):
+as seamless as A (every pair of neighbouring pixels kept), no colour added,
+never flipped top to bottom (a lit top stays on top). Made again when A is
+replaced, and from A on a reload's remake or a restore; a painted B replaces
+it with Add picture. Studio, a suite (`ground-second`) and a browser check:
+nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
@@ -129,3 +141,22 @@ Since, the owner to the plan's session: a script makes each ground's second
 version (*"Go recommended"*); and the game gets a materials table, one rule a
 material for how a thing moves, takes the light and takes colour (*"Build"*):
 the builder's brief is the plan's part 12 (it needs a card of its own).
+
+## BroTown's buildings, props and tufts, prompts whole (tag 7092)
+
+The owner, 22:27 UTC 2026-12-03: *"I don't want to have you idle"*. Docs
+only: `docs/plan/census/ART-brotown-evenings.md`, evenings two to five of the
+painted world: the 16 buildings and the 2 sheets of town props (the Object
+Studio's own prompts with the style paragraph and the key's line told the
+painted way), the grass tufts' sheet in the form `grassTufts.js` takes, and
+the meadow's prompt checked against the trial's four lessons.
+
+## BroTown as a market: the first stall (tag 7097)
+
+The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
+would rather start blank slate and do more of a marker or stall style for
+most of the vendors."* Docs only: the plan's part 13 (nobody goes inside a
+building, so a stall with its keeper does the same job; the working split of
+4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
+jobs) and the proof before any volume, ONE stall's prompt whole:
+`docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.

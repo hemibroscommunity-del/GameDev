@@ -1963,6 +1963,58 @@ export const STATES = [
       if (!(await has(P, '[data-farm-step="dig"]'))) return 'no Dig button showed';
     },
   },
+  /* v2.3.7006 (card FRM, the proof): the farm button's other two faces in
+     town -- with no shovel, and on a plot of yours just dug (UI-DESIGN-NOTES
+     "Digging and working a plot in town") */
+  {
+    id: 'town-plot-noshovel', group: 'Buildings (BroTown)', title: 'Digging in town with no shovel',
+    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Dig: needs a shovel"; a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
+    settle: 1500,
+    run: async ({ P }) => {
+      const cell = await evalIn(P, () => {
+        const S = window._gameState && window._gameState.current;
+        const cells = window.__btDigCells ? window.__btDigCells(2400) : [];
+        if (!S || !S.rpg || !cells.length) return null;
+        const inv = Object.assign({}, S.rpg.inventory);
+        delete inv.farming_shovel;   /* the picture's empty hand (the page's copy only; town-plot gives it back) */
+        S.rpg.inventory = inv;
+        return cells[0];
+      });
+      if (!cell) return 'no open cell named (window.__btDigCells)';
+      await standAt(P, cell.x, cell.y - 40);
+      await wait(P, 1200);
+      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "needs a shovel" button showed';
+    },
+  },
+  {
+    id: 'town-plot-mine', group: 'Buildings (BroTown)', title: 'A plot of yours in town, just dug',
+    about: 'A plot you have just dug in BroTown: dug soil with "Your plot (1 of 6)" and "Needs Planting" over it, and the farm\'s button on its next step, Plant (the seed picker with more than one kind of seed), with Fill in beside it to give the plot back to grass.',
+    settle: 1500,
+    run: async ({ P, wsPort, myId }) => {
+      if (!wsPort || !myId) return 'no worker to dig with';
+      /* a real dig: the worker's shovel and seed, the button pressed; the
+         first step in a session waits behind "Getting your tools..." */
+      await H.grant(wsPort, myId, 'item', { invKey: 'farming_shovel', count: 1 }).catch(() => {});
+      await H.grant(wsPort, myId, 'item', { invKey: 'seed_carrot', count: 1 }).catch(() => {});
+      await wait(P, 1200);
+      const cell = await evalIn(P, () => {
+        const cells = window.__btDigCells ? window.__btDigCells(2400) : [];
+        return cells.length ? cells[cells.length - 1] : null;   /* away from town-plot's cell */
+      });
+      if (!cell) return 'no open cell named (window.__btDigCells)';
+      await standAt(P, cell.x, cell.y - 40);
+      await wait(P, 1200);
+      if (!(await has(P, '[data-farm-step="dig"]'))) return 'no Dig button showed';
+      await P.page.click('[data-farm-step="dig"]').catch(() => {});
+      for (let k = 0; k < 40 && !(await has(P, '[data-farm-step="fill"]')); k++) await wait(P, 500);
+      if (!(await has(P, '[data-farm-step="fill"]'))) return 'the dig did not come back (no Fill in)';
+    },
+    /* the plot given back, so the screens after it see the grass as it was */
+    after: async ({ P }) => {
+      await P.page.click('[data-farm-step="fill"]').catch(() => {});
+      await wait(P, 1500);
+    },
+  },
   building('forge', 'Blacksmith (forge)', 'The Blacksmith: smithing weapons and armour, hardening, smelting and salvage, its room behind the menu.'),
   building('woodwork', 'Woodworker', 'The Woodworker: bows, staffs, traps and hardened wood.'),
   /* v2.3.3516: the crack and the combine (ShardCrackPanel.jsx) -- seeded with
@@ -2744,6 +2796,38 @@ export const STATES = [
       await wait(P, 200);
       e = await tapSel(P, '[data-setswitch-set]');
       if (e) return 'no Set button (' + e + ')';
+      await wait(P, 400);
+    },
+    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+  },
+  /* v2.3.7141: the Test panel's Hair bounce row (card MAT PR 2), opened as
+     above (no key needed), the bounce turned on and the afro's 1.5 picked */
+  {
+    id: 'dev-matter', group: 'The owner\'s Test panel', title: 'The Test panel\'s Hair bounce row',
+    about: 'The owner\'s Test panel, its Hair bounce row: the matter table\'s hair bounce turned on and off on the page, and the worn hair\'s strength picked by eye.',
+    run: async ({ P }) => {
+      const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
+      if (!(await up())) {
+        await evalIn(P, async () => {
+          const el = document.querySelector('.bt-zone-header__title');
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
+          el.dispatchEvent(new PointerEvent('pointerdown', o));
+          await new Promise((res) => setTimeout(res, 1500));
+          el.dispatchEvent(new PointerEvent('pointerup', o));
+        });
+        for (let i = 0; i < 40 && !(await up()); i++) await wait(P, 250);
+        if (!(await up())) return 'the Test panel did not open';
+      }
+      const there = await evalIn(P, () => { const b = document.querySelector('[data-dev-matter]'); if (b) b.scrollIntoView({ block: 'center' }); return !!b; });
+      if (!there) return 'the Test panel has no Hair bounce row';
+      await wait(P, 300);
+      let e = await tapSel(P, '[data-dev-matter="off"]');
+      if (e) return 'no turn-on button (' + e + ')';
+      await wait(P, 200);
+      e = await tapSel(P, '[data-dev-matter-k="1.5"]');
+      if (e) return 'no 1.5 chip (' + e + ')';
       await wait(P, 400);
     },
     after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },

@@ -3,7 +3,8 @@ import { PlayerDrawings, AccuracyDays } from './DevWatch.jsx';   /* v2.3.4545: w
 import { ReportTable } from './ReportTable.jsx';   /* v2.3.5125: the smoothness table, copied (card A) */
 import { EconCard } from './EconCard.jsx';   /* v2.3.5093: the owner's card, the economy (card E) */
 import { UsageMeter } from './UsageMeter.jsx';   /* v2.3.6001: the usage meter (card CS PR 2) */
-import { SetSwitchRow } from './SetSwitchRow.jsx';   /* v2.3.5602: set a switch, no terminal (card OPS) */
+import { SetSwitchRow } from './SetSwitchRow.jsx';
+import { MatterRow } from './MatterRow.jsx';   /* v2.3.7141: the hair bounce row (card MAT PR 2)*/   /* v2.3.5602: set a switch, no terminal (card OPS) */
 import { FeedbackOwnerRows } from './FeedbackOwnerRows.jsx';   /* v2.3.5603: the feedback board's takedown and sweep (card OPS) */
 import { SilenceButtons } from './SilenceButtons.jsx';   /* v2.3.5605: silence from a chat report (card OPS) */
 import { RenameRow } from './RenameRow.jsx';   /* v2.3.5611: rename, from a chat report and your own (card OPS) */
@@ -1025,6 +1026,9 @@ export const DevPanel = ({ onClose }) => {
           onClick={() => { location.replace(twoButtonsChoose(!twoButtonsOn(), pageAddress())); }}>
           {twoButtonsOn() ? 'Back to two sticks' : 'Play with two buttons'}
         </button>
+
+        {/* v2.3.7141 (card MAT PR 2): the matter table's hair bounce, on and its strength, on the page */}
+        <MatterRow COL={COL} btn={btn} chip={chip} label={label} />
 
         {!key && (
           <>
