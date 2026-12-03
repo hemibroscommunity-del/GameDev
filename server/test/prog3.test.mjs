@@ -27,7 +27,11 @@ import { runRpgMigrations, RPG_SCHEMA_VERSION, MIGRATIONS } from '../src/migrati
 /* v2.3.6983: and with `partners: false` (card PTS PR 4): this suite pins each
    stat's curve at full strength, as if every partner were worn; the partners
    are partners.test's */
-const PTS_OFF = Object.freeze({ sixpoints: false, partners: false });
+/* v2.3.6984: and with the five numbers of card PTS PR 5 at today's
+   (ptsnumbers.js: Luck's x3.5, the ladder of 20, ...): this suite pins them;
+   the new ones are pts-numbers.test's */
+const PTS_OFF = Object.freeze({ sixpoints: false, partners: false,
+  elemscale: false, smoulder: false, lucksize: false, manarung: false, stamregen: false, shortranged: false });
 function runTo22(blob) {
   const at = MIGRATIONS.findIndex((m) => m.v > 22);
   const later = at < 0 ? [] : MIGRATIONS.splice(at);

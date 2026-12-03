@@ -160,6 +160,7 @@ import {
    below silently exercises the legacy raw-stat path on the client and the
    prog3 path on the server, which are not mirrors of each other and never
    were. */
+import { setLuckSizeEnabled, setManaRungEnabled } from '../../src/data/prog3.js';   /* v2.3.6984: the page's six-points caps */
 import { setProg3Enabled, setProg3XEnabled, setProg3SharedEnabled, setProg3RelEnabled, setProg3ElemEnabled, prog3CritPct, prog3CritMult, prog3CritFlat, PROG3_LEGACY_ATK, PROG3_LINEAR,
   prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
 import { prog3Curve as srvCurve, prog3Edge as srvEdge } from '../src/prog3.js'; /* v2.3.2680 */
@@ -1414,6 +1415,7 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
      must equal the server's _prog3CritChance / _prog3CritMult for every
      allocation, on a worker that advertises the folded grid. */
   setProg3XEnabled(true); setProg3SharedEnabled(true); setProg3RelEnabled(true); /* v2.3.2680: a relative worker */
+  setLuckSizeEnabled(true); setManaRungEnabled(true);   /* v2.3.6984: ...that says caps.luckSize and caps.manaRung, as this one does */
   const mkP3 = (luck) => ({
     prog3: { v: 3, sk: { sword: { level: 40 }, bow: { level: 1 }, staff: { level: 1 } },
       atk: { sword: { luck, dmg: 0 }, bow: {}, staff: {} }, alloc: {}, poolBy: {} },
@@ -3059,6 +3061,32 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   }
   check('dig mask: the page holds exactly the two Wheels the worker plays', !!PAGE_DIG && JSON.stringify(Object.keys(PAGE_DIG).sort()) === JSON.stringify([String(L1.WHEEL_LONG), String(L5.WHEEL_LONG)].sort()),
     PAGE_DIG && Object.keys(PAGE_DIG));
+}
+
+/* ═══ v2.3.6984: THE NUMBERS OF SIX POINTS A LEVEL (card PTS PR 5) ═══
+   The page predicts Luck's crit size and the mana bar's blocks (and, in its
+   own PR, flies the bow's and staff's short default) from its copy of the
+   worker's PTS_NUMBERS (src/data/prog3.js), each behind its cap.  Every
+   field, both sides; and with no cap the page predicts today's numbers.
+   Break: the page's LUCK_DMG_MAX 1.5 -> 1.6 -> FAIL. */
+{
+  const { PTS_NUMBERS: SRV_PTS } = await import('../src/ptsnumbers.js');
+  const PG = await import('../../src/data/prog3.js');
+  const keys = Object.keys(SRV_PTS).sort();
+  check('six points\' numbers: the page\'s PTS_NUMBERS is the worker\'s, field for field',
+    JSON.stringify(keys) === JSON.stringify(Object.keys(PG.PTS_NUMBERS).sort()) && keys.every((k) => SRV_PTS[k] === PG.PTS_NUMBERS[k]),
+    { worker: SRV_PTS, page: PG.PTS_NUMBERS });
+  PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
+  check('six points\' numbers: with no cap the page predicts today\'s (x3.5, a Max Mana point counts 1)',
+    PG.prog3LuckDmgMax() === SRV_PROG3.ATK.luck.dmgMax && PG.prog3ManaPointWeight() === 1,
+    { luck: PG.prog3LuckDmgMax(), mana: PG.prog3ManaPointWeight() });
+  PG.setLuckSizeEnabled(true); PG.setManaRungEnabled(true);
+  const room = Object.create(GameRoom.prototype);
+  room._liveFlags = {};
+  check('six points\' numbers: with the caps the page predicts what the worker rolls (Luck\'s top, the ladder\'s weight)',
+    PG.prog3LuckDmgMax() === room._luckDmgMax() && PG.prog3ManaPointWeight() === room._manaPointWeight(),
+    { page: [PG.prog3LuckDmgMax(), PG.prog3ManaPointWeight()], worker: [room._luckDmgMax(), room._manaPointWeight()] });
+  PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);

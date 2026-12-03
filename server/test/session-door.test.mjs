@@ -293,6 +293,7 @@ const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
   const ID = [
     I('join.js', '_handleJoin', 'the join names the session\'s player'),
     I('elemental.js', 'applyElementStatus', 'a monster\'s element status written out with its own id (a status, never a session)'),
+    I('elemental.js', 'applySmoulder', 'v2.3.6984: the smoulder, a status written out with its own id (a status, never a session)'),
     { ...I('emotes.js', '_sanitizeEmoteRelay', 'an emote relay\'s payload names its sender (a message, never a session)'), n: 2 },
     I('gathering.js', '_strikeSnapBack', 'the session\'s proof note names the NODE struck (`_proofDirty: { id: n.id }`), never the session\'s id'),
     I('gathering.js', '_handleNodeStrike', 'the same note, at the strike'),

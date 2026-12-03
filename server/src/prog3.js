@@ -1179,8 +1179,12 @@ export const prog3Methods = {
   _prog3CritChance(ps, cat, mlvl, full) {
     return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
   },
+  /* v2.3.6984: the size's top is Luck's own number (ptsnumbers.js
+     _luckDmgMax: x3.0, `lucksize: false` today's x3.5); the ceiling (`full`)
+     keeps today's larger top */
   _prog3CritMult(ps, cat, mlvl, full) {
-    return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
+    const top = typeof this._luckDmgMax === 'function' ? this._luckDmgMax(full) : PROG3.ATK.luck.dmgMax;
+    return 1.5 + top * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
   },
   _prog3SpecialMult(ps, cat, mlvl, full) {
     return 1 + PROG3.ATK.special.max * prog3StatValue(ps, 'special', cat, mlvl) * this._prog3Share(ps, 'special', cat, full);
@@ -1196,8 +1200,13 @@ export const prog3Methods = {
   /* v2.3.6983: Range and Speed read here too (they were read inline by
      hitproof.js, freeswing.js and drawgather.js): the multiple of a reach,
      and the cut of a weapon's cycle */
-  _prog3RangeMult(ps, cat, full) {
-    return 1 + PROG3.ATK.range.max * prog3StatValue(ps, 'range', cat, null) * this._prog3Share(ps, 'range', cat, full);
+  /* v2.3.6984: Range's top is the lane's (ptsnumbers.js _rangeTop: +150 %
+     for the bow and staff under the short default, the sword's +55 %); `top`
+     names one (the honesty bounds ask both rules, hitproof.js) */
+  _prog3RangeMult(ps, cat, full, top) {
+    const max = (typeof top === 'number') ? top
+      : (typeof this._rangeTop === 'function' ? this._rangeTop(cat) : PROG3.ATK.range.max);
+    return 1 + max * prog3StatValue(ps, 'range', cat, null) * this._prog3Share(ps, 'range', cat, full);
   },
   _prog3SpeedCut(ps, cat, full) {
     return partnerCut(PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', cat, null), this._prog3Share(ps, 'aspd', cat, full));
@@ -1319,7 +1328,10 @@ export const prog3Methods = {
        extra casts: the v2.3.1734 "mana could not progress, by construction"
        trap, re-entered through a different door.  At zero points this is
        blocksAt(magicLvl), i.e. unchanged. */
-    ps.manaBlocks = blocksAt(magicLvl + manaPts);
+    /* v2.3.6984: a Max Mana POINT counts double on the ladder (ptsnumbers.js
+       _manaPointWeight: a block every 10; `manarung: false` every 20, as
+       before); a Magic level still counts one */
+    ps.manaBlocks = blocksAt(magicLvl + manaPts * (typeof this._manaPointWeight === 'function' ? this._manaPointWeight() : 1));
     ps.stamBlocks = blocksAt(stamPts);
     if (typeof ps.hp !== 'number') this._hpSet(ps, ps.maxHp, 'prog3_unset');
     this._hpSet(ps, Math.min(ps.hp, ps.maxHp), 'prog3_clamp');   /* v2.3.4820: the life door */

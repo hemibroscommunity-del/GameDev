@@ -40,7 +40,7 @@ import {
   prog3DmgTerm,
   prog3PowerMult, prog3AspdCut, /* v2.3.2680: Power is a multiplier; Speed reads the curve */
   prog3ElemPower, isProg3ElemEnabled, /* v2.3.2512: elem per weapon; max mana as a stat */
-  legacyStaminaMult, /* v2.3.2662: the retired level-10 stamina rung, old workers only */
+  legacyStaminaMult, prog3ManaPointWeight, /* v2.3.2662: the retired level-10 stamina rung, old workers only; v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung) */
 } from './prog3.js';
 /* v2.3.2662: staminaMilestoneMult left this import with the milestone
    ladder; the old-worker prediction is legacyStaminaMult (imported above). */
@@ -6203,7 +6203,7 @@ export function recalcDerived(rpg) {
     /* v2.3.2512: ...and the ladder counts the allocated points alongside the
        Magic level, mirroring the server — without it, buying mana would make
        every special more expensive and buy zero extra casts. */
-    rpg.manaBlocks = blocksAt(prog3SkillLevel(rpg, 'staff') + _manaPts);
+    rpg.manaBlocks = blocksAt(prog3SkillLevel(rpg, 'staff') + _manaPts * prog3ManaPointWeight());   /* v2.3.6984: a Max Mana point counts double behind caps.manaRung (server ptsnumbers.js) */
     rpg.stamBlocks = blocksAt(prog3Pts(rpg, 'stam'));
     rpg._amuletBonus = (rpg.amulet && rpg.amulet.gem) ? getAmuletBonus(rpg.amulet) : null;
     rpg._shieldBonus = (rpg.shield && rpg.shield.gem) ? getShieldBonus(rpg.shield) : null;

@@ -69,7 +69,12 @@ function makeRoom() {
   return room;
 }
 const room = makeRoom();
-room._liveFlags = {};
+/* v2.3.6984 (card PTS PR 5): this suite holds the partners on today's
+   numbers (Luck's x3.5, the ladder of 20, the 675 px reach, the flat burn):
+   the five new numbers are pts-numbers.test's, each with its switch thrown
+   here (ptsnumbers.js PTS_SWITCHES) */
+const NUMBERS_OFF = Object.freeze({ elemscale: false, smoulder: false, lucksize: false, manarung: false, stamregen: false, shortranged: false });
+room._liveFlags = { ...NUMBERS_OFF };
 
 /* ═══ a character: every weapon at level 20; points only where asked ═══ */
 const L = 20;
@@ -230,7 +235,7 @@ console.log('\n3. never above full, and the bounds stand still');
      of a character missing every partner: the same with the partners on as
      with them off */
   const ceil = (ps) => [room._maxDmgForAttacker(ps, false), room._maxDmgForAttacker(ps, true)];
-  const cOn = ceil(b); room._liveFlags = { partners: false }; const cOff = ceil(b); room._liveFlags = {};
+  const cOn = ceil(b); room._liveFlags = { partners: false, ...NUMBERS_OFF }; const cOff = ceil(b); room._liveFlags = { ...NUMBERS_OFF };
   check('3f. the hit ceilings are the same with the partners on and off (full strength)', JSON.stringify(cOn) === JSON.stringify(cOff), [cOn, cOff]);
   let under = true;
   for (let i = 0; i < 300; i++) {
@@ -298,16 +303,16 @@ console.log('\n8. the cap');
   };
   const c1 = await join('cap_a');
   check('8a. caps.partners at a join', c1.partners === 1, c1.partners);
-  room._liveFlags = { partners: false };
+  room._liveFlags = { partners: false, ...NUMBERS_OFF };
   const c2 = await join('cap_b');
   check('8b. ...not with `partners: false`', !c2.partners, c2.partners);
-  room._liveFlags = {};
+  room._liveFlags = { ...NUMBERS_OFF };
 }
 
 /* ═══ 9. THE SWITCH: today's numbers, exactly ═══ */
 console.log('\n9. `partners: false`: today\'s arithmetic, every stat, both kits');
 {
-  room._liveFlags = { partners: false };
+  room._liveFlags = { partners: false, ...NUMBERS_OFF };
   /* the readers as they stood before this version (card PTS PR 4) */
   const v = (ps, s, cat, ml) => prog3StatValue(ps, s, cat, ml);
   const TODAY = {
@@ -360,7 +365,7 @@ console.log('\n9. `partners: false`: today\'s arithmetic, every stat, both kits'
   check('9b. ...and through the roll, the sink and the bars its gain is the same without its partner (to the two hundredths the rounding leaves)', bad.length === 0, bad);
   const ps = make(kitFor('hp', false), { hp: PTS }).ps;
   check('9c. ...and the regen tick\'s check never fires', room._partnerBarsCheck(ps) === false);
-  room._liveFlags = {};
+  room._liveFlags = { ...NUMBERS_OFF };
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

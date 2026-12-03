@@ -368,6 +368,66 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    `mirror-audit`. **Done when**: `points-sim` reads these numbers from
    `server/src` (its PTS block shrinks to what is not yet built) and still
    passes; each switch puts today's number back.
+   **Built (v2.3.6984)**, as written but for these, each on purpose:
+   - the five numbers are one table, `server/src/ptsnumbers.js`
+     `PTS_NUMBERS` (and its six switch readers); `PROG3.ATK.luck.dmgMax`
+     stays today's 2.0 (the switch's other side) and `PROG3.ATK.range.max`
+     the sword's 0.55; the page's copy is `src/data/prog3.js`
+     `PTS_NUMBERS`, every field held by `mirror-audit`;
+   - **Elemental's scale** is read in one place, the room's `_elemPower`
+     (the stat with its edge and partner, x `_elemScale`: the lane's own
+     hit after Power -- the weapon's base and skill term, x Power with its
+     edge and partner, x the tier factor and the grade -- / 80), by every
+     status a weapon, the lunge, the burst and a duel's blow apply; a
+     collision takes the scale beside the share (`resolveElementCollision`'s
+     new last argument), bounded by its cap as before;
+   - **the smoulder** is a status of its own (`smoulder`, timed as a burn,
+     `SMOULDER.PER_POWER` 0.3 x its power a half second, no element: never a
+     collision's setup, no ward, no hold). It comes from a weapon's hit that
+     leaves no burn: no gem (Elemental at 4/5, its partner) OR a gem whose
+     status is not a burn (frost, venom...: Elemental full, the gem being its
+     partner), as the simulator models it ("the full smoulder beside another
+     gem"). On a monster (the hit and the lunge) and on a player (a weapon's
+     landed blow in a duel or No man's land; not a light free swing). Not
+     from the elemental burst (it always carries its element). A tick that
+     rounds under 1 deals nothing;
+   - **Luck's ceiling** stays at today's x3.5 (the spec's "may stay"): a page
+     that has not learnt `caps.luckSize` predicts x3.5 and is never refused;
+   - **the mana ladder**: `blocksAt(Magic level + Max Mana points x 2)`; the
+     page's blocks count it so behind `caps.manaRung`;
+   - **stamina**: the tick's 7 is `maxStamina x 7 / 100` (worked out in
+     hundredths, so a bar of 100 refills exactly 7; the tick rounds the
+     product up, as it did the amulet's: a bar of 103 refills 8). The page
+     never predicts it (it draws the worker's stamina), so no cap;
+   - **the ranged default**: the worker says `caps.shortRanged` and Range's
+     top on the bow's and staff's lanes is 1.5 (`_rangeTop`). The REACH is
+     the page's: it flies the arrow, aims the sight and lights the thumb
+     buttons (`gameSystems.js` `BOW_RANGE_PX`, `sight.js`, `thumbSide.js`,
+     `projectiles.js`, the staff orb's life), all page gameplay files, so the
+     page's 300 px is a page PR of its own (it reads the cap and deletes
+     caps-audit's `shortRanged` row). Meanwhile the worker's honesty bounds
+     allow either rule: the reach at the larger (`hitproof.js`
+     `_hitReachPx`: today's 675 x Range to +55 % is always the larger) and
+     the arrow's speed at the faster (`_hitRangeMult`: the short rule's
+     +150 %), so neither page is refused. The sparring partner (`spar.js`
+     `ARROW_FLIGHT`, `BOLT_RANGE`) still shoots 675: not moved here;
+   - caps `luckSize`, `manaRung`, `shortRanged` (each its own line in
+     join.js and CAP_GATES); the burn's scale, the smoulder and stamina need
+     none (the page draws what it is sent);
+   - **the Stamina reason** in (b) ("the traveller's sprint") is out of
+     date: since v2.3.7020 (card SPR) the sprint spends a pool of its own,
+     not stamina. Asked of the owner (PR 5's READY); the simulator still
+     models the sprint on stamina's refill (`walkTime`), which is why
+     Stamina's few wins are the shield against a burner.
+   Tests: `pts-numbers` (40 checks; 15 planted faults, each failing it), and
+   `prog3` and `partners` (their rooms with the six switches thrown: they pin
+   today's numbers), `mirror-audit` (the table both sides; the page told the
+   caps), `statsim` (the page told the caps; the ladder's rung by the
+   weight), `player-sheet` (the control's ATK 482 / 343 / 399 -> 435 / 305 /
+   363 with x3.0, and today's with `lucksize: false`), `caps-audit`.
+   `points-sim`: PASS before and after; its PTS block now only NAMES the
+   worker's numbers, and part 0 holds the burn's power, the smoulder's, the
+   mana ladder, stamina's refill and the bow's reach to the worker's readers.
 5. **6985, the page: the partners shown.** The Points window's row for each
    stat says its partner and whether you have it ("Full: you wear chest
    armour" or "4/5: wear chest armour for full"); the stat pills read the
