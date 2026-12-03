@@ -21,7 +21,7 @@ The region, border and plot tables below were generated from it.
 3. [The Wheel: a spoke of land for every element](#3-the-wheel-a-spoke-of-land-for-every-element)
 4. [Borders and passes](#4-borders-and-passes)
 5. [Brotown](#5-brotown)
-6. [One look for everything: BroTown HD pixel art](#6-one-look-for-everything-brotown-hd-pixel-art)
+6. [One look for everything: BroTown painted](#6-one-look-for-everything-brotown-painted)
 7. [Redrawing the characters](#7-redrawing-the-characters)
 8. [Farms, dungeons and interiors](#8-farms-dungeons-and-interiors)
 9. [Growing the world, and the load it can carry](#9-growing-the-world-and-the-load-it-can-carry)
@@ -572,9 +572,49 @@ designed place".  plan.js wins, as ever.)*
 
 ---
 
-## 6. One look for everything: BroTown HD pixel art
+## 6. One look for everything: BroTown painted
 
 > *"I'm needing a consistent style across everything, and right now it's not."*
+
+### Decided since: the world is painted (v2.3.7094)
+
+> Owner, 06:19 UTC 2026-12-03, after walking on his own painted meadow in the
+> game beside today's pixel grass (ART part 7's trial), asked whether the
+> whole world goes painted now or stays HD pixel: *"Change now"*.
+
+**The world is a clean digital painting**: ground, objects, buildings, and
+(asked later) monsters, remade land by land, each land flipping whole
+(`docs/ART-REMAKE-PLAN.md` part 11). Until a place is remade it keeps its HD
+pixel pictures. What changes in the rules below, and what does not:
+
+- **The sizes do not change** (rule 1): 2 picture px a game px, a ground
+  swatch 1,024 px for 512 game px. The pipeline is the same road
+  (`process.js`): squared, seamless, resized, cut to its colours, stray
+  pixels cleaned.
+- **Colours** (rule 2): a ground's two versions share one palette of 96
+  (v2.3.7085, *"Ok do 96"*); a painted ground uses nearly all of it (the
+  first painted meadow 94, moved only 2.9 shades a pixel by the cut).
+- **Edges** (rule 5): every shape has a crisp, clean edge (no blur, haze or
+  fog between shapes); inside a shape the colour shifts smoothly. The
+  pipeline still makes alpha hard and cleans single stray pixels.
+- **Materials and light and dark** (rule 11): every material painted as
+  itself, and **strong light and dark at the small scale** (a clearly darker
+  base or gap, a clearly lighter tip or top), **even at the large scale** (one
+  overall tone, no big patches, no light falling from one side). The trial's
+  lesson: the first painted meadow had a third of today's grass's light and
+  dark and read flat, because the game lights a ground by its own light and
+  dark (`docs/plan/census/ART-paintedground.md`). The Ground Studio says on
+  each picture whether it takes the light (v2.3.7092).
+- **The words** live in `public/tools/style/bible.js`: `PAINTED_GROUND_STYLE`,
+  `QUIET_GROUND_PAINTED`, `KEY_MATCH_PAINTED` for the ground (the Ground
+  Studio's prompts since v2.3.7094); `HD_STYLE` stays for what is not
+  remade yet (objects, the water). The painted words for objects, buildings
+  and monsters are the plan's 3c, added to their studios when each is
+  remade.
+- **The style key** is the painted one; the bro is still never attached.
+
+The rest of this section is the HD pixel decision of 2026-09-29 and its
+rules as they stood, kept for their reasons.
 
 ### Decided: HD pixel art, on a 1.5 px grid (v2.3.2935)
 

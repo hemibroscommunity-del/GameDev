@@ -101,6 +101,19 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 10 (tag 7094): the art law says paint
+
+The owner, 06:19 UTC 2026-12-03: *"Change now"* (the whole world becomes
+painted). The words only (`docs/ART-REMAKE-PLAN.md` 11c jobs 1 and 2):
+CLAUDE.md part 2's art law, WORLD-BIBLE §6 (renamed "BroTown painted"; the
+decision, and what it changes in rules 1, 2, 5 and 11, above the HD pixel
+rules kept for their reasons), and `bible.js`'s painted ground words
+(`PAINTED_GROUND_STYLE` and its quiet and key lines), which the Ground
+Studio's ground prompts now carry: BroTown's seven exactly as
+`docs/plan/census/ART-first-evening.md` has them (the suite
+`ground-prompts`). The water, objects and buildings keep their HD words
+until they are remade. The sizes do not change. Nothing in the game changes.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
