@@ -127,7 +127,8 @@ const R = await import('../../src/rendering/bodyRecolor.js');
   const ok = fnText(ER, 'function _marksArmourOk(');
   check('§4a bare or under armour masked from the numbers, not the south block, not fishing (D3)',
     /if \(southBlock \|\| pose === 'fish' \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(gate)
-    && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && pose !== 'pickup' && lookArmourOn\(\)\)/.test(ok)
+    /* v2.3.7125 (card LIT, PR 25): picking up in armour too, unless `?litpickup=0` (lit-pickup.test) */
+    && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && \(pose !== 'pickup' \|\| _pickupLit\) && lookArmourOn\(\)\)/.test(ok)
     && /const _marksUnderArmour = !sw\('litmarks'\);/.test(ER)
     && /const _lmk = _lookTex \? null : _localLookMarks\(pose, dir, frameIdx, _shirtT, _bodyArt, _southBlock\);/.test(ER)
     && /let tex = _lookTex \|\| \(_lmk && _lmk\.body\) \|\| /.test(ER), gate + ok);

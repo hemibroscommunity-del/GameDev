@@ -1308,6 +1308,45 @@ function _headLookFrames(pose, dir, skinT, blank, a) {
 function _headByLook(pose, dir, skinT, blank, a) {
   return !!_headLookFrames(pose, dir, skinT, blank, a);
 }
+/* ═══ v2.3.7125 (card LIT, PR 25): THE HEAD OVER THE ARMOUR, LIT ═══
+   The head an armoured figure draws over its plates (picking up, a hit taken,
+   mining, the full set's jog: getPickupHeadFrame) is the numbers' head where
+   they can draw it, and a full-colour copy where they refuse it: an eye style
+   that erases (the owner's One Eye), a face drawing -- flat over his lit
+   body.  While the LIT look program draws, such a head is the numbers' own
+   head (as for any other look) with the drawings alone laid over it, as his
+   body's since LIT 7 (entity-look.js headFrameLit, headShow): the erase's
+   fill and the face's ink, baked alone (bodyRecolor.js bakeHeadFull `marks`,
+   the head key's MARKS_SEG), behind the same loading screens.  Flat
+   (`?lit=0`, a computer, a software chip), `?litpickup=0`, or its sheet not
+   in: the copy, as before. */
+const HEAD_MARKS = !sw('litpickup');
+function _headMarksWanted(pose, dir, skinT, blank, a) {
+  return HEAD_MARKS && lookLitDrawing() && !!(blank || _headArtSeg(a)) && !!_headLookFrames(pose, dir, skinT, null, null);
+}
+function _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a) {
+  const key = _headComboPrefix(skinId, pantsId, shoesId) + (blank ? '/es:' + blank.id : '') + MARKS_SEG + '|' + pose + '-' + dir + _headArtSeg(a);
+  const entry = _pickupHeadSheets[key];
+  if (entry === undefined) return _buildPickupHeadSheet(key, pose, dir, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId), shoesTarget(shoesId), blank && blank.rects, a);
+  if (entry === 'loading' || !entry.length) { if (entry !== 'loading') _headLater.due(key); return null; }
+  return entry;
+}
+/** v2.3.7125: { head, marks } -- the numbers' head and its drawings alone --
+ *  for a head the numbers refuse whole, while lit; null: getPickupHeadFrame. */
+export function getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) {
+  if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  const skinT = poseSkinTarget(skinTarget(skinId), pose);
+  const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);
+  const a = art ? artForFacing(art, dir) : null;
+  if (!_headMarksWanted(pose, dir, skinT, blank, a)) return null;
+  const sheet = _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a);
+  if (!Array.isArray(sheet)) return null;
+  const heads = _headLookFrames(pose, dir, skinT, null, null);
+  const n = Math.min(heads.length, sheet.length);
+  if (!n) return null;
+  const i = (phase != null && pose === 'jog') ? Math.min(n - 1, Math.floor((((phase % 1) + 1) % 1) * n)) : (((frameIdx % n) + n) % n);
+  return { head: heads[i], marks: sheet[i] };
+}
 /* v2.3.4930: the face drawing's stamp is bodyRecolor.js stampHeadInk (moved
    verbatim, with the head's bake steps: bakeHeadFull) */
 /* ═══ v2.3.4930: ...AND ON THE WORKER (bodyBake.js) ═══
@@ -1322,7 +1361,8 @@ function _buildPickupHeadSheet(key, pose, dir, skinT, pantsT, shoesT, eyeBlank, 
   _pickupHeadSheets[key] = 'loading';
   const bust = round > 0 ? `&g=${round}` : '';
   const fw = Math.max(1, Math.round(FRAME_W / HEAD_DS)), fh = Math.max(1, Math.round(FRAME_H / HEAD_DS));
-  const job = { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS };
+  const job = { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS,
+    marks: isMarksKey(key) };   /* v2.3.7125: the drawings alone, by its key (_headMarksSheet) */
   return bakeOnWorker('head', spriteUrls(`/sprites/player/${pose}-${dir}-head.png?v=${SPRITE_VERSION}${bust}`), job, fw, fh).then((r) => {
     if (_pickupHeadSheets[key] !== 'loading') { if (r) { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } } return; }   /* let go of meanwhile */
     /* a facing that ships no head sheet (by design) or a failed download: the
@@ -1412,7 +1452,7 @@ function _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBla
     /* v2.3.4930: the recolour, the face drawing and the halving are
        bodyRecolor.js bakeHeadFull (moved there verbatim: the body bake's
        worker runs them too) */
-    const cv = bakeHeadFull(img, { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS });
+    const cv = bakeHeadFull(img, { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS, marks: isMarksKey(key) });   /* v2.3.7125: + the drawings alone */
     const fw = Math.max(1, Math.round(FRAME_W / HEAD_DS)), fh = Math.max(1, Math.round(FRAME_H / HEAD_DS));
     const frames = Math.max(1, Math.floor(cv.width / fw));
     /* ═══ v2.3.2775: CROPPED ═══
@@ -1657,8 +1697,12 @@ export function preloadBodyAll() {
   const _hArt = artForFacing(localBodyArt(false), 'south');
   const headKey = _headSheetKey(skinId, pantsId, shoesId, 'pickup', 'south', _hBlank, _hArt);
   /* v2.3.4961: not when the numbers draw it (_headByLook), asked once the sets are in */
-  const _pickupHead = () => { if (!_headByLook('pickup', 'south', skinT, _hBlank, _hArt) && _pickupHeadSheets[headKey] === undefined) return _buildPickupHeadSheet(headKey, 'pickup', 'south', skinT, pantsT, shoesT, _hBlank && _hBlank.rects, _hArt); };
-  if (!plain) tasks.push((!HEAD_LOOK_OFF && lookPaletteWanted()) ? preloadLookSheets().then(_pickupHead, _pickupHead) : _pickupHead());   /* v2.3.2861: !plain -- the default combo never reached here before */
+  /* v2.3.7125: lit, a head the numbers refuse bakes its drawings alone instead (_headMarksWanted), once lit or flat is known */
+  const _pickupHead = () => {
+    if (_headMarksWanted('pickup', 'south', poseSkinTarget(skinT, 'pickup'), _hBlank, _hArt)) return _headMarksSheet(skinId, pantsId, shoesId, 'pickup', 'south', _hBlank, _hArt);
+    if (!_headByLook('pickup', 'south', skinT, _hBlank, _hArt) && _pickupHeadSheets[headKey] === undefined) return _buildPickupHeadSheet(headKey, 'pickup', 'south', skinT, pantsT, shoesT, _hBlank && _hBlank.rects, _hArt);
+  };
+  if (!plain) tasks.push((!HEAD_LOOK_OFF && lookPaletteWanted()) ? whenMarksDecidable().then(_pickupHead, _pickupHead) : _pickupHead());   /* v2.3.2861: !plain -- the default combo never reached here before */
   /* v2.3.3716: the stand and jog sheets as colour numbers, behind the same
      loading screen (not with `?lookpalette=0`).
      The bakes above are kept as they were: the armour's masked frames and the
@@ -1695,7 +1739,7 @@ export function preloadBodyAll() {
 export function preloadJogHeadOverlays() {
   /* v2.3.4961: the head sheets the numbers draw are not baked (_headByLook):
      the sets first, behind the same loading screen */
-  if (!HEAD_LOOK_OFF && lookPaletteWanted()) return preloadLookSheets().then(_preloadJogHeads, _preloadJogHeads);
+  if (!HEAD_LOOK_OFF && lookPaletteWanted()) return whenMarksDecidable().then(_preloadJogHeads, _preloadJogHeads);   /* v2.3.7125: lit or flat known too (_headMarksWanted) */
   return _preloadJogHeads();
 }
 function _preloadJogHeads() {
@@ -1720,6 +1764,7 @@ function _preloadJogHeads() {
     for (const a0 of arts) {
       const a = artForFacing(a0, dir);
       if (_headByLook(pose, dir, poseSkinTarget(skinT, pose), blank, a)) continue;   /* v2.3.4961 */
+      if (_headMarksWanted(pose, dir, poseSkinTarget(skinT, pose), blank, a)) { tasks.push(_headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a)); continue; }   /* v2.3.7125: lit, its drawings alone */
       const key = _headSheetKey(skinId, pantsId, shoesId, pose, dir, blank, a);
       if (_pickupHeadSheets[key] === undefined) tasks.push(_buildPickupHeadSheet(key, pose, dir, poseSkinTarget(skinT, pose), pantsT, shoesT, blank && blank.rects, a));   /* v2.3.2861: poseSkinTarget */
     }
