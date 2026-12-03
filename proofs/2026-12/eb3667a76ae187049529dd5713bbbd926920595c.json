@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "eb3667a76ae187049529dd5713bbbd926920595c",
+  "tree": "d8ab993211720fd9e916ff16499f37eba05ff33c",
+  "committedAt": "2026-12-02T16:35:46-08:00",
+  "subject": "Merge pull request #2554 from hemibroscommunity-del/claude/og-stickoverlay",
+  "files": 10041,
+  "bytes": 1168151036,
+  "listingSha256": "9329e2169cba772e69006fc89fba4ae9198ae41247606aaed57caf26813ccb53",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
