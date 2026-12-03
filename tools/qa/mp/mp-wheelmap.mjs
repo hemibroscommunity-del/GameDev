@@ -125,7 +125,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const shot = (P, name) => P.page.screenshot({ path: join(OUT, `wheelmap-${name}.png`) });
-  const P = await H.newPlayer(browser, { name: 'Mapper', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel' });
+  /* v2.3.7101 (card OG part 39): the map's CONTENT on the whole screen (`mapframe=0`): in the phone's frame (the
+     default, mp-questlines) the whole Wheel at zoom 1 is 312 px across and only 5 of the 8 lands' names fit */
+  const P = await H.newPlayer(browser, { name: 'Mapper', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel', query: 'mapframe=0' });
   await H.enterWorld(P);
   await P.page.waitForTimeout(2500);
 

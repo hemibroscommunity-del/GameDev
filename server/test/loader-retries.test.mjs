@@ -223,6 +223,7 @@ async function gearRun(search) {
     Image: Img, gearArtSafe: (s, i) => i, gearStripFrames: () => null /* v2.3.4998: the old strip */, GEAR_STRIP_TWIN: {}, GEARLAYER_VER: '1', GEAR_STRIP_TIMEOUT_MS: 20000,
     packTrimmed: () => null, Texture: class { static from() { return { source: {} }; } }, Rectangle: class {}, registerGearSource: () => {},
     keepOnGpuOnly: () => {}, _fxPreload: [], _combatTrimStats: [], _combatTrimFrames: new Map(),
+    litDeskTagGear: (a) => a,   /* v2.3.6975: a computer's armour told its sheet (litDesk.js): nothing here */
   });
   vm.runInContext(RETRY, ctx);
   const mk = vm.runInContext('(function(){ return ({ ' + method + ' }); })', ctx)();

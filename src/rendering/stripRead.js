@@ -136,7 +136,7 @@ export function readStrip(url, fw, fh, n, rows, rgb, whole) {
     const msg = { strip: String(url), fw, fh, n: n || 0 };
     if (sent) msg.rows = sent;
     if (rgb) msg.rgb = rgb;   /* v2.3.5044: a colour variant, retinted on the worker */
-    if (whole) msg.whole = true;   /* v2.3.6284: a picture loaded whole (readWhole, below) */
+    if (whole) { msg.whole = true; if (typeof whole === 'string') msg.shape = whole; }   /* v2.3.6284: a picture loaded whole (readWhole, below); v2.3.6969: and its shape's address, when it has one (the pet sheet, card LIT PR 10) */
     else if (_shapeOf) { let shape = null; try { shape = _shapeOf(String(url)); } catch (e) { shape = null; } if (typeof shape === 'string' && shape) msg.shape = shape; }   /* v2.3.6961: its shape, read beside it on the worker (card LIT, PR 2) */
     const m = await ask(msg);
     letGoWhenIdle();
@@ -152,9 +152,11 @@ export function readStrip(url, fw, fh, n, rows, rgb, whole) {
 
 /** v2.3.6284 (card HB2 PR 5): a 256-colour picture loaded WHOLE (p256.js: an effect's or an icon's twin), read as
  *  its numbers on the same worker and in the same line as the strips: no crop, its own size.  `rows` as readStrip's.
+ *  v2.3.6969 (card LIT, PR 10): `shape`, the picture's shape's address (litShapeUrl): read beside it on the worker and
+ *  laid under its numbers (`shapeRows`, `shapeTail`, as a monster strip's); none, or one that does not fit: flat.
  *  -> Promise<{ w, h, idx, pal, onRow? } | null> (null: the page reads it, as before). */
-export function readWhole(url, rows) {
-  return readStrip(url, 0, 0, 1, rows, null, true);
+export function readWhole(url, rows, shape) {
+  return readStrip(url, 0, 0, 1, rows, null, typeof shape === 'string' && shape ? shape : true);   /* v2.3.6969: + `shape`, its shape's address (none: flat, as before) */
 }
 
 if (typeof window !== 'undefined') window.__btStripRead = () => ({ on: stripReadOn(), off: _off, dead: _dead, ..._stats, ms: Math.round(_stats.ms) });

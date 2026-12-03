@@ -36,7 +36,9 @@
  *      record once, and an ask with nothing to pay writes nothing;
  *  12. v2.3.4036: fishing writes the fish log (the catches to weigh) at most
  *      once a SAVE_MS, and tapping Inspect writes no more rows than the fish
- *      caught (fishlog.js) -- a refused one writes nothing;
+ *      caught (fishlog.js) -- a refused one writes nothing; v2.3.6958: a fish
+ *      weighed at its catch writes the log only on a personal best (and the
+ *      board only when it places), and Inspect on it writes nothing;
  *  13. v2.3.4384: a death outside town writes its pile's row once (one more
  *      row a death, the owner's "save it"), and the pile's end -- taken or
  *      run out -- deletes it once (deathpile.js);
@@ -556,6 +558,10 @@ const FAST = 110;
   const p = await join(room, 'cg_fish');
   const ps = room.playerState.cg_fish;
   ps.inventory = {};
+  /* v2.3.6958: 12a-c are the catch counted to weigh at Inspect -- the way
+     with `fishcatchweigh: false` (and every fish caught before it); 12d-e
+     the fish weighed at the catch, the default */
+  room._liveFlags = { fishcatchweigh: false };
   const w0 = state.writes.length;
   /* a fish every 5 s for 6 minutes, as a quick angler lands them */
   let caught = 0;
@@ -576,6 +582,40 @@ const FAST = 110;
   const w2 = state.writes.length;
   for (let i = 0; i < 50; i++) { NOW += 9; await send(room, p, { type: 'fish_inspect', payload: { key: 'fish_trout' } }); }
   check('12c. ...and once all are weighed, more taps write nothing', state.writes.length === w2, state.writes.slice(w2));
+
+  /* v2.3.6958 (card OG part 37): weighed AT THE CATCH.  An ordinary catch
+     writes nothing of its own (its weight is said, not kept); a personal best
+     writes the log once, and the board once if it places.  The dice are a
+     fixed sequence of ordinary rolls (an LCG), so the count is the same every
+     run: the bests of 72 fish (about ln 72, 4 or 5). */
+  room._liveFlags = {};
+  let seed = 12345;
+  room._fishDice = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const p2 = await join(room, 'cg_fish2');
+  const ps2 = room.playerState.cg_fish2;
+  ps2.inventory = {};
+  const w3 = state.writes.length;
+  let bests = 0, weighed = 0;
+  for (let i = 0; i < 72; i++) {
+    NOW += 5000;
+    const out = room._fishCatch('cg_fish2', ps2, 'fish_trout', 1);
+    if (out && out.g > 0) weighed++;
+    if (out && out.nb) bests++;
+  }
+  await Promise.resolve(); await new Promise((r) => setTimeout(r, 0));   /* the board's first read, then its entry */
+  const logs2 = mine(state, 'cg_fish2', w3).filter((k) => k.startsWith('fishlog:')).length;
+  const boards2 = state.writes.slice(w3).filter((k) => k === FISHLOG.BOARD_KEY).length;
+  check(`12d. ${weighed} fish weighed at the catch in 6 minutes write the log once a personal best: ${logs2} rows for ${bests} bests (the old way: up to ${lim})`,
+    weighed === 72 && logs2 === bests && bests >= 1 && bests <= lim, { weighed, bests, logs2, lim });
+  check(`12e. ...the board at most once a best (${boards2}), and Inspect on a fish weighed at its catch writes nothing`,
+    boards2 <= bests && (await (async () => {
+      ps2.inventory.fish_trout = 3;
+      const w4 = state.writes.length;
+      for (let i = 0; i < 20; i++) { NOW += 9; await send(room, p2, { type: 'fish_inspect', payload: { key: 'fish_trout' } }); }
+      return state.writes.length === w4;
+    })()), { boards2 });
+  delete room._fishDice;
+  void p2;
 }
 
 /* ── 13. v2.3.4384: a dead player's pile, saved (deathpile.js) ──────────── */
