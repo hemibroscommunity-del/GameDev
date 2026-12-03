@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "e7a93d30fed00827b18b942c2672657e3ee2953d",
+  "tree": "1ac66e32366e3f998b29cb29f8922ac64efd2dbd",
+  "committedAt": "2026-12-03T14:53:55-08:00",
+  "subject": "Merge pull request #2577 from hemibroscommunity-del/claude/pts-powerredraw",
+  "files": 10214,
+  "bytes": 1170998580,
+  "listingSha256": "f1045904ccf52dd9bdfae0446ddbb669fa1c1099ddfd03ba6faa4a131828aac3",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
