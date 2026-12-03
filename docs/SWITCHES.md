@@ -875,6 +875,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?noswim` | page | switch | v2.3.3003 | 2026-10-03 | present | logic |  | no | All the water is a wall again: no swimming. |
 | `?onepic` | page | switch | v2.3.4885 | 2026-11-12 (v2.3.4990) | =0 | memory |  | no | Every calm player is drawn in layers, not as one picture. |
 | `?onepicnear` | page | lever | v2.3.4885 |  | a number (0 to 999) | none |  | no | QA: keeps only the nearest N players layered, the rest a picture. |
+| `?paintedground` | page | lever | v2.3.7090 |  | =1 | none |  | no | A trial (card ART part 7; the owner, 2026-12-03: "Here's the result"): the commons' meadow grass is laid from the owner's painted picture (public/world/ground/commons-painted-A.png, made by tools/art/painted-ground.mjs through the Ground Studio's road) in both its versions' place, to judge the world's look in the game. Without it today's pictures, nothing else asked for. |
 | `partydungeon` | worker | switch | v2.3.3573 | 2026-10-23 | false | logic |  | no | The Grotto of v2.3.3540 again, cap off. |
 | `?placing` | page | lever | v2.3.2999 |  | =2 | none |  | no | A preview: the second placing of the world's objects, on the short world. |
 | `?plaintown` | page | lever | v2.3.3299 |  | present | none |  | no | A preview: the town with no objects, on the short world. |

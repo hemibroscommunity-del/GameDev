@@ -691,6 +691,7 @@ function idleBlock() {
 }
 
 async function handle(m) {
+  if (m.type === 'painted') { painted = true; return null; }   /* v2.3.7090: PAINTED, before init */
   if (m.type === 'objects') { objectsAt = keptManifest(m.manifest); return null; }   /* v2.3.6744: before init */
   if (m.type === 'init') return init(m);
   if (m.type === 'chunk') return chunk(m);
@@ -1024,6 +1025,21 @@ async function objectsManifest() {
 
 /* ── the swatches ── */
 
+/* ═══ v2.3.7090 (card ART, part 7): THE OWNER'S PAINTED GROUND, A TRIAL ═══
+   The owner, 2026-12-03, painted the commons' meadow grass (plan.js commons,
+   "short green grass with a few small wildflowers") to judge the world's
+   look -- painted or HD pixel -- in the game, on his phone, beside today's:
+   *"Here's the result"*.  Under `?paintedground=1` (off by default) the
+   ground named here is laid from the painted picture, which stands for BOTH
+   its versions (one picture was made): tools/art/painted-ground.mjs put it
+   through the Ground Studio's own road (process.js: seamless, the 1024 px
+   tile, the pair's one palette of 96).  Its edges and blends with its
+   neighbours stay today's (made from the pixel swatch).  Lit as every piece
+   is, by its own colours (wheelGround.js, LIT part 4).  Without the switch
+   nothing is asked for: today's files, byte for byte. */
+const PAINTED = Object.assign(Object.create(null), { commons: 'commons-painted-A.png' });
+let painted = false;   /* the page's `?paintedground=1`: its 'painted' message, before init (wheelTrial.js asks switches.js) */
+
 /* v2.3.2948: `pieces` false (the default) leaves every edge-pieces picture
    (version E) where it is, unread, so no piece is laid and no margin is
    widened for one.  v2.3.2955: `withBlends` false (the default) does the
@@ -1055,6 +1071,9 @@ async function findSwatches(mm, pieces, withBlends) {
         const vers = Object.create(null);
         /* v2.3.2947: E, the swatch's edge pieces (see-through round them) */
         for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) vers[v] = { url: `${GAME_BASE}${s.id}-${v}.png${ver}` };
+        /* v2.3.7090: `?paintedground=1`, the owner's painted meadow grass in
+           both versions' place (PAINTED, above) */
+        if (painted && PAINTED[s.id]) for (const v of ['A', 'B']) if (vers[v]) vers[v] = { url: `${GAME_BASE}${PAINTED[s.id]}${ver}` };
         if (vers.A || vers.B || vers.E) out[s.id] = { from: 'game', vers, pal, mapped: true };
       }
       /* v2.3.2951: and the blends, each under its pair's key */
