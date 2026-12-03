@@ -1152,7 +1152,7 @@
     {"path":"public/sprites/look/species/monkey@jog-southwest.png","bytes":2904,"sha256":"fe04292eaa316a058aaf3c0197be1b70f24daad42fb5c4634bd20c9c9081153f","family":"look-species","kind":"data"},
     {"path":"public/sprites/look/species/monkey@mine-south.png","bytes":1539,"sha256":"59a6a3f0e7ca18b502b8b802c154c23264123bc335234e80f0fd81b3352a3f66","family":"look-species","kind":"data"},
     {"path":"public/sprites/look/species/monkey@pickup-south.png","bytes":2064,"sha256":"6dce0911c74d28c83e064ecb6e9d3b12635b66bd8f3fd0b332f11bab77f42b7e","family":"look-species","kind":"data"},
-    {"path":"public/sprites/look/species/roles.json","bytes":18895,"sha256":"861adb51061602970eab4dde1cdb02ce5a44e337836797fbd709aa0370d940ec","family":"look-manifests","kind":"data"},
+    {"path":"public/sprites/look/species/roles.json","bytes":18895,"sha256":"1d3828b36094a5daa0f12873f64dcb922fd9b2cd64172cffaffbb22437e8c1e5","family":"look-manifests","kind":"data"},
     {"path":"public/sprites/look/stand-east.png","bytes":6080,"sha256":"ad3a75648c7d1ff3e55a26dfcf6abd3f1d9fa2bb1ab7648fc287d52a18f7a1e5","family":"look-body","kind":"data"},
     {"path":"public/sprites/look/stand-north.png","bytes":6546,"sha256":"e2dc871166f5317809ea14d0e988fd2157711dca51f8831f668b80bc29143f4c","family":"look-body","kind":"data"},
     {"path":"public/sprites/look/stand-northeast.png","bytes":7761,"sha256":"141f00ca749816d0635c9c624b5b3cf0437bf167efde468fd954b1307ad7f20b","family":"look-body","kind":"data"},
