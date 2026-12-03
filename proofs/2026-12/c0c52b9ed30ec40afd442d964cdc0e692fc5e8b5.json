@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c0c52b9ed30ec40afd442d964cdc0e692fc5e8b5",
+  "tree": "a208dc01ff62c61611ffa040437958e8af57e431",
+  "committedAt": "2026-12-02T18:57:43-08:00",
+  "subject": "Merge pull request #2559 from hemibroscommunity-del/claude/lit-kit-phone",
+  "files": 10136,
+  "bytes": 1169477831,
+  "listingSha256": "7851e3527a4f2fec372f3a3ea8adb15cadbd35289070abdf376e86ebe54f4bdb",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
