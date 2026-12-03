@@ -1128,21 +1128,65 @@ Computed from the catalog's sizes, not measured.
 - **Gained for the materials table**: awnings, banners and pennants are cloth.
   What hangs can sway (12d); a taut awning stays still.
 
-### 13d. What it needs from builders
+### 13d. A stall town already exists as a preview (card STL)
 
-1. The town's plan: a market square round the Town Hall with stalls in rows,
-   in place of four streets of plots.
-2. The catalog: stalls and tents as new entries with their sizes; twelve
-   buildings out.
-3. The placing, and both Wheels re-baked (it deploys the worker).
-4. Each keeper's standing place, and the table that ties him to his window.
-5. The maps, the quest pointers and the phone tests that walk to a building.
-6. The light's shapes for stalls (posts and an awning, not walls).
+Found after this part was first written (the orchestrator's facts lane): the
+owner said yes to a stall-town PREVIEW on 2026-12-02 and it is on main:
+`?stalltown`, card `docs/plan/cards/STL.md`, notes
+`docs/plan/census/STL-stalltown.md`. So "blank slate" has a start.
 
-### 13e. The proof first
+What it is: BroTown on the short preview world with NO buildings; the 21
+townsfolk standing still in six rows of four on the square, Mayor Bro in the
+middle; ONE plain stall picture (112 x 84 game px) drawn behind each; a tap
+on a keeper opens his building's window, his stall standing in for its door.
 
-ONE stall, the open forge with Blacksmith Bro at it, on a preview on today's
-blacksmith plot, before the town is replanned:
+What it measured on an upright phone (the test box): all 21 fit, a clean tap
+apart (stalls 190 game px apart); but the top bar and the controls cover two
+of the six rows, and a tap only reaches 300 game px, so from the middle only
+the Mayor answers.
+
+What it shows cannot be done on a preview: the WORKER checks the live town's
+places. The Bank's deposits, the Hotel's rest, Lil Bro's race, where you may
+dig, and the noticeboard all answer to where the live buildings stand.
+
+How this part's split sits against it:
+
+| | the preview (STL) | this part |
+|---|---|---|
+| buildings | none (its other way: keep the Town Hall) | four kept as landmarks at the square's edge |
+| stalls | 21, all the same picture | 10 with pictures of their own, 2 tents |
+| those who keep no building (the Beastmaster, Lil Bro, Bean, Tourist Terry, Old Man Reel) | a stall each | no stall: they stand in the square |
+| things on the square | 21 | 17, which eases the two hidden rows |
+
+### 13e. What it needs from builders
+
+Answered already by the preview: a plan with no plots (`plan.js`
+`stallTownPlan`), who stands where and whose stall is whose door
+(`src/data/stallTownRows.js`, `src/game/stallTown.js`), the stall drawn
+behind its keeper (`src/rendering/stallArt.js`), a phone test that measures
+it (`mp-stalltown`).
+
+Still to build, for the look:
+
+1. A picture a stall: `stallArt.js` draws one picture for all; it needs a
+   table of whose stall is which picture, each at its own size.
+2. The four buildings and two tents placed at the square's edge, and the
+   five with no stall placed in the square.
+3. The light's shapes for stalls (posts and an awning, not walls), and what
+   hangs from them as cloth for the materials table.
+
+Still to build, before a stall town can be the LIVE town (not the fast
+lane: the worker, a re-bake and a deploy):
+
+4. The worker's places: the Bank's door, the Hotel's rest, the race's start,
+   the dig map, the noticeboard, moved to where the stalls stand.
+5. The live plan and the placing, and both Wheels re-baked.
+6. The maps, the quest pointers and the phone tests that walk to a building.
+
+### 13f. The proof first
+
+ONE stall, the open forge, in the stall-town preview (`?stalltown`) behind
+Blacksmith Bro in place of the plain stall, before anything else is made:
 `docs/plan/census/ART-forge-stall.md`. The orchestrator took this as the
 recommended first step on the owner's standing "continue recommended"; he
 can say "Whole town" instead.

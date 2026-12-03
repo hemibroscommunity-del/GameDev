@@ -5,7 +5,8 @@ would rather start blank slate and do more of a marker or stall style for
 most of the vendors. Help me think of which"* ("marker" read as "market").
 The reasons, the split of buildings, tents and stalls, and what it costs
 are `docs/ART-REMAKE-PLAN.md` part 13. This page is the proof before any
-volume: ONE stall, on a preview, on today's blacksmith plot.
+volume: ONE stall, in the stall-town preview the game already has
+(`?stalltown`, card STL), behind Blacksmith Bro.
 
 ## How it goes
 
@@ -50,18 +51,23 @@ its own, the banner, and the game hangs it under the awning's front beam.
 
 ## For the builder who lays it on a preview
 
-1. **Two new entries in the object catalog's town group**: the stall (a prop,
-   fit 'w', 212 game px wide, a square frame, shown on the yards' ground,
-   magenta) and its banner (about 53 game px tall; material cloth, pinned at
-   its top). The coals want the picture on the hot list (`litShape.js`
-   `HOT_ART`) and a prop's shape for the light.
-2. **The plot**: the blacksmith's lot (`plan.js` town lots, north), behind a
-   preview switch in place of the building, with no re-bake of the live
-   Wheels. Blacksmith Bro (`wheelBuildingDoors.js` `WHEEL_KEEPERS`: door
-   'blacksmith', today dx 105, dy 34 from the building) stands in the stall's
-   clear front middle; his door and its window do not change.
+1. **Where**: the stall-town preview that exists (`?stalltown`;
+   `docs/plan/cards/STL.md`). `src/rendering/stallArt.js` draws ONE picture
+   behind every townsperson; give it a table of whose stall is which picture
+   and put this one behind Blacksmith Bro (row 1 of `stallTownRows.js`). Row 1
+   is under the top bar on an upright phone by STL's own measure: for the
+   proof, swap him with someone in a clear row, or say in the report that the
+   owner walks up to it. Nothing live changes and nothing is re-baked.
+2. **Its size**: the prompt asks for it about twice as wide as a person is
+   tall, but the preview's stalls stand 190 game px apart, so draw it about
+   160 game px wide (the plain stall is 112 x 84), its foot where the plain
+   stall's is, the keeper in its clear front middle. The banner is its own
+   small picture, about 40 game px tall, hung under the awning's front beam:
+   material cloth, pinned at its top (plan 12d). The coals want the picture
+   on the hot list (`litShape.js` `HOT_ART`) and a prop's shape for the light.
 3. **What the Object Studio's paint setting still lacks** (plan 11c job 3):
    the soft edge kept (it forces every pixel fully solid or clear), the finer
    cut to 256 colours in place of 64 of its own, and no cleaning of stray
    pixels. Until then the picture goes in by a script, as the painted meadow
-   did.
+   did. It loads behind the preview's loading screen, as the plain stall does,
+   on 256 colours or fewer.
