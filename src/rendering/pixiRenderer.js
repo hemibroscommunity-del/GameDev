@@ -357,6 +357,16 @@ export async function initPixiRenderer(canvas) {
   /* (its contents hidden, not the stage: a hidden stage skips the frame, clear
      and all, and the canvas goes see-through instead of to its colour) */
   if (typeof window !== 'undefined') window.__btBlankStage = (on) => { try { for (const c of app.stage.children) c.visible = !on; } catch (e) { /* torn down */ } };
+  /* v2.3.7120 (card LIT, PR 19): QA (mp-bodysheets) -- every picture source a
+     visible sprite draws from this frame, handed to playerSkins.js's sheet
+     census (__btBodySheets), which marks each full-colour body sheet drawn or
+     not.  Nothing in the game calls this. */
+  if (typeof window !== 'undefined') window.__btBodySheetsDrawn = () => {
+    const drawn = new Set();
+    const walk = (n) => { for (const c of n.children || []) { if (!c.visible) continue; if (c.texture && c.texture.source) drawn.add(c.texture.source); walk(c); } };
+    try { walk(app.stage); } catch (e) { /* torn down */ }
+    return window.__btBodySheets ? window.__btBodySheets(drawn) : null;
+  };
   /* v2.3.704: let the equip-change re-prewarm GPU-upload its fresh bakes
      (the intro-time uploadBakedTextures only covered the spawn loadout). */
   registerPrewarmRenderer(app.renderer);

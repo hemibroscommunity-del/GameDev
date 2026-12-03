@@ -34,6 +34,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 18. **6978**: a computer's gathering figures. **Built** (notes: `docs/plan/census/LIT-15.md`, part 18): the woodcutter, the cook and the farmer (and his hoe and can) told their sheet in `skills` where their bakes cut them, lit by the figure program's lit form. `?litdeskskills=0` the off-ramp. Left: the fire-lighter on a computer (no look set: a bake first); the armour's unused full copies (a memory saver).
 
+19. **7120**: the full copies the lit bro never draws (a memory saver, nothing on screen; LIT's second block 7120 to 7139). **Built** (notes: `docs/plan/census/LIT-19.md`): the bro's full-colour body sheets are not built for the poses the lit look draws from the colour numbers (`playerSkins.js fullSheetSpared`; kept facing south, fishing, picking up, flat), and the loading screen's armour readout no longer builds every sheet it counts (`peekBodyFrame`). `?litsheets=0` the off-ramp. Left: the townsfolk's full copies (drawn when near; a lit path for them is a part of its own).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
