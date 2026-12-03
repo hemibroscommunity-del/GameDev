@@ -204,6 +204,7 @@ const FORMS = {
   'litmarks': '0',
   'litpets': '0',
   'litportrait': '0',
+  'litsheets': '0',
   'litspecies': '0',
   'locknear': '0',
   'login': '1',
