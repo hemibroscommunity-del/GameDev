@@ -40,6 +40,11 @@ flat, what runs one way, the boardwalk's boards, the size).
 
 ## The seven prompts
 
+(Picture 1, the meadow: if it is not yet made, use the meadow prompt in
+`docs/plan/census/ART-brotown-evenings.md` in its place. It is this one with
+three lines added from the trial's lessons: a clear step of tone, no lean,
+few and varied flowers.)
+
 **Picture 1: BroTown Commons** (the ground `commons`)
 
 ```text

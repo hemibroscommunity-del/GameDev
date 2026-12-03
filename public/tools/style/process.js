@@ -556,6 +556,33 @@ export function seamlessPixels(data, w, h, overlap = 0) {
   return { data: b.data, w: b.w, h: b.h, overlap: ov };
 }
 
+/* ═══ v2.3.7093 (card ART, part 9): A GROUND'S SECOND VERSION, FROM ITS FIRST ═══
+   The owner, 2026-12-03, asked whether a script may make each ground's second
+   version: *"Go recommended"* (docs/ART-REMAKE-PLAN.md 7b, 11c job 6).  The
+   game mixes a ground's A and B in large patches so its repeat does not show;
+   B made from A halves the pictures he paints.  B is A MIRRORED LEFT TO RIGHT
+   and SHIFTED, wrapping: A's tile is seamless, and a mirror and a wrapping
+   shift keep every pair of neighbouring pixels A has (so B is as seamless as
+   A, with no new seam to heal) and add no colour (so the pair still holds
+   A's colours alone).  Never flipped top to bottom: pebbles and clumps show a
+   lit top.  The shift (a share of the tile each way) moves A's landmarks away
+   from where they stand in A, so the two read as different ground.
+   Pure, on RGBA; returns a new array. */
+export const SECOND_SHIFT = [0.5, 0.37];
+export function secondVersionPixels(d, w, h, sx = SECOND_SHIFT[0], sy = SECOND_SHIFT[1]) {
+  const out = new Uint8ClampedArray(w * h * 4);
+  const dx = Math.round(w * sx) % w, dy = Math.round(h * sy) % h;
+  for (let y = 0; y < h; y++) {
+    const ry = ((y + dy) % h) * w;
+    for (let x = 0; x < w; x++) {
+      const sxp = w - 1 - ((x + dx) % w);
+      const i = (y * w + x) * 4, j = (ry + sxp) * 4;
+      out[i] = d[j]; out[i + 1] = d[j + 1]; out[i + 2] = d[j + 2]; out[i + 3] = d[j + 3];
+    }
+  }
+  return out;
+}
+
 /* v2.3.3566: ONE AXIS ONLY -- a strip that repeats along x and nothing else:
    a dungeon's wall (tools/world/add-dungeon-art.mjs), whose top and bottom are
    its own edges, never to be joined to each other.  The same overlap cut,

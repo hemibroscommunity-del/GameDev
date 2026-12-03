@@ -466,3 +466,40 @@ export function statSteps(pts, staged, cap, most) {
   }
   return Object.freeze({ filled: Math.min(m, p), staged: Math.max(0, Math.min(m, p + s) - Math.min(m, p)), cap: null, steps: m });
 }
+
+/* ═══ v2.3.6990: AN OPEN POWER PAGE KEEPS UP WITH WHAT IT SHOWS (card PTS, part 11) ═══
+   Sitting 81's debt: the open page went stale when the character changed
+   behind it.  It drew from the panel's copy of the character (BroTown's
+   rpgState, a shallow copy made at the last setRpgState), so the gear worn,
+   the hand and the amulet were frozen at that copy, and a meal running out,
+   a pet put away or the mana blocks moving changed no copy at all: each
+   stat's partner line ("Full" / "4/5"), the focus line's numbers and the
+   DPS line stayed as they were until the page was left and opened again.
+   The page now reads the live character and LOOKS once a second while it is
+   open, drawing again only when this key moves (src/game/drawOnChange.js,
+   TRAPS §343): everything those lines read that can change behind the page.
+   `has(stat, cat)` answers a partner (data/partners.js partnerHas, false
+   with no cap); without one the key holds the gear alone. */
+export const POWER_SEEN_STATS = Object.freeze({
+  body: Object.freeze(['hp', 'def', 'dodge', 'eres', 'stam', 'mana', 'move']),
+  weapon: Object.freeze(['dmg', 'luck', 'special', 'elem', 'aspd', 'range']),
+});
+const SEEN_SLOTS = Object.freeze(['weapon', 'rangedWeapon', 'staffWeapon', 'armor', 'legsArmor', 'shield', 'amulet']);
+const SEEN_FIELDS = Object.freeze(['gid', 'name', 'type', 'tierMult', 'quality', 'hardness', 'temper', 'element1', 'element2', 'gearBase', 'mat']);
+function seenPiece(p) {
+  if (!p || typeof p !== 'object') return '-';
+  let s = '';
+  for (const f of SEEN_FIELDS) s += (own(p, f) && p[f] != null ? String(p[f]) : '') + '~';
+  return s;
+}
+/** The key of everything an open Power page shows that can change behind it. */
+export function powerSeenKey(rpg, has) {
+  if (!rpg || typeof rpg !== 'object') return '';
+  let k = String(rpg.activeSlot || '') + '|' + (Number(rpg.manaBlocks) || 0) + '|';
+  for (const s of SEEN_SLOTS) k += seenPiece(rpg[s]) + '|';
+  if (typeof has === 'function') {
+    for (const st of POWER_SEEN_STATS.body) k += has(st, null) ? '1' : '0';
+    for (const c of POWER_WEAPONS) for (const st of POWER_SEEN_STATS.weapon) k += has(st, c) ? '1' : '0';
+  }
+  return k;
+}
