@@ -40,6 +40,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 23. **7123**: the townsfolk with drawings (the Farmer's and the Beastmaster's eye styles, a stripe), lit. **Built** (notes: `docs/plan/census/LIT-23.md`): their refused poses drawn as the numbers' frame with their drawings over it, as other players' since part 12, and their drawings' sheets baked behind the loading screen instead of their full copies (14.7 MB less held). `?litfolk=0` the off-ramp. Left: the owner fishing and the shield's south block.
 
+24. **7124**: the owner fishing, lit. **Built** (notes: `docs/plan/census/LIT-24.md`): fishing bare, his cast is the numbers' fish frame (the rod in it) with his drawings alone laid over it, and the loading screen bakes that sheet instead of his full-colour fish copy (1.6 MB less held); dressed, the copy as before. `?litfish=0` the off-ramp. Left: the shield's south block; fishing dressed.
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
