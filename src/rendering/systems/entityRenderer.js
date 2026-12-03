@@ -167,7 +167,7 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localLookEntries, _localWornSig, _lookArmourBody, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN) */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -3033,7 +3033,7 @@ if (typeof window !== 'undefined') {
           for (let f = 0; f < fc; f++) {
             const art = localBodyArt(mirror);
             /* v2.3.3752: a look the numbers draw: decided by the worker (lookArmour.js) */
-            const le = (pose !== 'fish' && pose !== 'pickup') ? _localLookEntries(pose, dir, art) : null;
+            const le = _prewarmLookEntries(pose, dir, art, f);   /* v2.3.6976: + a body with drawings, lit (the worn pass's own question) */
             if (le) {
               const worn = [];
               for (const sl of ['chest', 'legs']) {
@@ -3663,7 +3663,10 @@ export async function prewarmMaskedBodyFrames(opts) {
         /* v2.3.3752: a look the numbers draw is masked from them: its frames
            are decided by the worker behind this same loading screen, and no
            picture of the body is made for them (lookArmour.js) */
-        const _le = (pose !== 'fish' && pose !== 'pickup') ? _localLookEntries(pose, dir, art) : null;
+        /* v2.3.6976: ...and a body with drawings the lit look draws under
+           armour: the numbers' masked frame, never its full copies
+           (entity-look.js _prewarmLookEntries; `?litcopies=0` the copies) */
+        const _le = _prewarmLookEntries(pose, dir, art, f);
         if (_le) {
           const worn = [];
           for (const sl of slots) {
@@ -3832,12 +3835,15 @@ export async function prewarmAltWornSets(opts) {
              prewarmMaskedBodyFrames; a set one equip away is decided when it
              goes on (the plain body for the frame or two the worker takes),
              so it holds no palette row or mask book before then */
-          if (pose !== 'fish' && pose !== 'pickup' && _localLookEntries(pose, dir, art)) {
+          /* v2.3.6976: ...a body with drawings the lit look draws too
+             (_prewarmLookEntries): no full copies for a spare set either */
+          const _ale = _prewarmLookEntries(pose, dir, art, f);
+          if (_ale) {
             if (!spare) {
               const worn = [];
               for (const [sl, id] of set.worn) { const gt = gearDrawFrame(sl, id, pose, dir, f); if (gt) worn.push({ k: sl + ':' + id, tex: gt }); }
               if (worn.length && _prewarmMasks(pose) && !_fullsetCoversBake(worn, pose, dir)) {
-                try { await lookArmourPrewarm(_localLookEntries(pose, dir, art), worn, { pose, dir, frameIdx: f }); } catch (e) { /* best-effort */ }
+                try { await lookArmourPrewarm(_ale, worn, { pose, dir, frameIdx: f }); } catch (e) { /* best-effort */ }
               }
             }
             continue;

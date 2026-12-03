@@ -949,6 +949,18 @@ export function getLookMarksFrame(skinId, pantsId, shoesId, pose, dir, frameIdx,
   _marksStats.last = pose + '-' + dir;
   return { body, marks: sheet[((frameIdx % sheet.length) + sheet.length) % sheet.length] };
 }
+/* v2.3.6976 (card LIT, PR 17): would getLookMarksFrame draw this frame now
+   (asked for, its drawings' sheet in, the body's numbers in)?  The same steps
+   with nothing counted (mp-litlook reads the counts as frames DRAWN): the
+   armour's readiness pass asks it, and skips the full-colour copies the lit
+   body never draws (entity-look.js _prewarmLookEntries) */
+export function lookMarksServes(skinId, pantsId, shoesId, pose, dir, frameIdx, eyeId, art, eyeStyleId) {
+  if (!lookMarksWanted(pose, dir, art, eyeStyleId)) return false;
+  if (!Array.isArray(_marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId))) return false;
+  const eye = eyeFor(pose, dir, eyeId);
+  return !!getLookFrame(pose, dir, frameIdx, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId),
+    shoesTarget(shoesId), eye ? eye.t : null);
+}
 /* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
 if (typeof window !== 'undefined') {
   window.__btLookMarks = () => {

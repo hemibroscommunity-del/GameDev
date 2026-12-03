@@ -194,6 +194,7 @@ const FORMS = {
   'legsync': '0',
   'lightfx': '*',
   'lit': '*',
+  'litcopies': '0',
   'litdesk': '0',
   'litdeskarmour': '0',
   'litdeskkit': '0',
