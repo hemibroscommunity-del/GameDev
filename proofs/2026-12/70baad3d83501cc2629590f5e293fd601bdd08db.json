@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "70baad3d83501cc2629590f5e293fd601bdd08db",
+  "tree": "5bee968bbd0090ad525d0a64501e81f1c8cde35d",
+  "committedAt": "2026-12-03T14:22:54-08:00",
+  "subject": "Merge pull request #2510 from hemibroscommunity-del/claude/frm-seeplots",
+  "files": 10202,
+  "bytes": 1170745843,
+  "listingSha256": "ad8ae4a8b02b2e0e2e608a9ebc07e797784e0df3d99080fe182e45db99d62d69",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

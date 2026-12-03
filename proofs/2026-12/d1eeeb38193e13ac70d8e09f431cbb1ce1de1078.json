@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d1eeeb38193e13ac70d8e09f431cbb1ce1de1078",
+  "tree": "e9a2b9c017340b97e2df8975c5359f3b700aaf36",
+  "committedAt": "2026-12-03T14:23:03-08:00",
+  "subject": "Merge pull request #2526 from hemibroscommunity-del/claude/frm-work",
+  "files": 10207,
+  "bytes": 1170827247,
+  "listingSha256": "6a9a5d24873577330366cf3547dbe61f88a80a40a030355e34bd22100b0a2cfe",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
