@@ -1,37 +1,39 @@
 card: Z
-branch: claude/plan-z-sitting-81
-prs: this PR (tag 6886, Z's fifth block 6880 to 6899), the list's last line
+branch: claude/plan-z-sitting-82
+prs: this PR (tag 6887, Z's fifth block 6880 to 6899), the list's last line
 state: ready
 
-## Done (sitting 81, 2026-12-03, the first of the day; main 1940b51d, tree 405879a1)
-- LISTED, in order (one merge base at each step; no closing keyword; heads
-  unmoved since 00:02):
-  1. ART #2538 claude/art-briefs 93849717 (tag 7086): tree after 356cb2b6;
-     only `placed.js`'s four hashes change; NO deploy.
-  2. OG #2529 claude/og-fishweight de4ebdb7 (tag 6958): tree after
-     cd3f4d7d; DEPLOYS. Purpose review clean (P1-P9 RED).
-  3. FRM #2505 claude/frm-shovel bbe1c27a (tag 7003): FINAL TREE 57b82f1a;
-     DEPLOYS: merge 2 and 3 together. Sitting 80's hold CURED (`bank.js`:238;
-     its §13 RED without it); the drop route is sitting 80's next job (2).
-  4. This notes PR (6886).
-- HELD: PTS #2506 + #2514, a bug in behaviour: `sixpoints: false` strands
-  every point (v23 deals all into `free`, `server/src/prog3.js`:799; the page
-  reads `free` only under `caps.sixPoints`, `src/data/prog3.js`:790). Mend:
-  the page reads `free` whenever the block carries it (or the worker folds
-  it back with the switch off); one re-check here. The stack on it waits:
-  #2520, #2528, #2532, #2541 reviewed clean; #2539, #2548 not reviewed (they
-  meet #2532/#2541 in code: their builder merges claude/pts-reach in). The
-  stack's merge mends: debts.md (81).
-- NOT LISTABLE, not reviewed: FRM #2510/#2526, TRE #2508/#2523 (conflict
-  with main; TRE re-bakes both Wheels after #2538).
-- Rehearsal (gatekeeper.mjs, 0358f5b7 + the three, tree dbb397df):
-  precheck, switches-thrown --whole, claims-gain --whole, build PASS;
-  questline red before its first check, and red on bare main 6f743f77 too
-  (the box; `playable` green on GitHub on each head); heldsweep 1 over
-  (ride 18.7 ms, main's own). On 6f743f77 + the three: precheck 0 FAIL,
-  build PASS; mp-fishcard red at its first guard (the box): a next job.
+## Done (sitting 82, 2026-12-03, the second of the day; main c2a5d17d, tree ec1f2624)
+- LISTED: PTS's stack of eight as ONE batch, in order (one merge base at
+  each step; no closing keyword; heads unmoved since 02:44), each retargeted
+  to main as the one beneath lands: #2506 pts-six 47daf171, #2514 pts-pot
+  00849793, #2520 pts-partners 65546f2f, #2528 pts-numbers 1cda0c3b, #2532
+  pts-shown f14b9ea9, #2541 pts-reach 206dc040, #2539 pts-block d3cf8f8b,
+  #2548 pts-stamblock ebd31388. Trees after each on c2a5d17d: 689570ac,
+  b5c46bf0, 542f2e76, ab9a139a, 2b356ce1, 179ba246, 26ec14fa, FINAL TREE
+  3b87caeb. DEPLOYS (#2506, #2520, #2528, #2539, #2548 carry server code):
+  merge all eight together. Then this notes PR (6887).
+- Sitting 81's hold CURED (the page reads `free` whenever the block carries
+  `freeBy`); the switch off is one pot of 234, not today's two of 117:
+  judged not a hold (the spec's own), the fold-back is PTS's next job.
+  #2539/#2548 reviewed: clean; a flaky `blockcost` §4 (2 of 40) to mend.
+- NEXT: TRE #2508/#2523 and FRM #2510/#2526 (one order), all four reviewed
+  CLEAN (#2526 at 34025df1; its new head da1b8adc's two folds not read).
+  After the stack lands, their builder merges main: `effectsRenderer.js`
+  :192 (three import lines) and `BroTown.jsx` one statement over 6916;
+  then a re-check here of that merge only (and the folds).
+- Rehearsal (gatekeeper.mjs, 63a090ee + the eight, tree 43a40252):
+  precheck 0 FAIL (a first run red under the lanes' load: the suite whole
+  then green, 738 ok, every guard green), switches-thrown --whole (109,
+  3144 runs), claims-gain --whole, build PASS; questline red before the
+  world on the box (`playable` green on GitHub on every head); heldsweep
+  4/6 there (town `wrapped` 13.8 ms; ride server-message 18 ms no note),
+  bare main 6/6; on 3b87caeb 5/6 (town `R > J` 16.8 ms: a
+  different job each run, noise; ride's is main's known). Questline on
+  3b87caeb with thawjudge=0: red before the world (the box).
+  GitHub's memory-budget at ebd31388: heap 40.3 MB top (line 42.5).
 
-## The fast lane READ (35 PRs, #2511 to #2557)
-- Condition 1 held for all. OWED ON MAIN: #2515's coach words
-  (`QuestCoach.jsx`:619). THE OWNER'S QUESTION: #2530 turned on the Flame
-  Fields' lava ground (TRAPS §305). Next jobs and debts: debts.md (81).
+## The fast lane READ (8 PRs, #2559 to #2567)
+- Condition 1 held for all; no bug. #2567 CURED sitting 81's coach words.
+  STILL THE OWNER'S QUESTION: the Flame Fields' lava glow (`wheelGround.js`
+  :499; `?litfx=0` leaves it). Debts: debts.md (82).

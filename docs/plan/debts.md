@@ -1577,3 +1577,152 @@ paints the left stick in the controller, likely meant);
   likely #2522's form): nothing flags the drift; re-sync. #2545: no
   `?name=0` for the Ground Studio's shared 96 colours (a tool, not the
   game: only `bible.js`'s `PAIR`).
+
+## The PRs of sitting 82 (PTS's stack of eight LISTED; the trees and the farm NEXT) and the fast lane read (v2.3.6887)
+
+Read at main f1935881, e74c681b (#2566, 04:24 UTC), 63a090ee (#2565,
+04:48 UTC) and c2a5d17d (#2567, 05:34 UTC 12-03). Purpose reviews on the top model (four lanes); the
+fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
+
+- PTS (#2506 to #2548, the stack of eight): LISTED. Sitting 81's hold
+  CURED: `src/data/prog3.js` `prog3FreeBy` reads `free` whenever the
+  worker's block carries `freeBy`; with `sixpoints: false` a v23-dealt
+  level-40 sword shows and spends 234 (page = worker), a reset after a
+  placement deals 117 and 117, a flip on and off again keeps placed +
+  unspent = 6 x (level - 1); the old bug planted back is RED in
+  mirror-audit 12b(b) and 12b(c) (12b(d), the reset, places through the
+  worker: green under it). JUDGED not a hold: the spec says points minted
+  stay spendable and the migration reads no flag on purpose; but the
+  switch off is NOT exactly today's game: one pot of 234 for Sword or
+  Body (up to 234 into the sword's attack, today 117) until one reset
+  brings back today's two pots for good. Next jobs: (1) if the owner wants
+  the switch exact, the worker folds `free` back into the lane and shared
+  pools at the join while `sixpoints` is off (`server/src/prog3.js`
+  prog3SixRedeal / `_sanitizeProg3`); (2) mirror-audit 12b(d) to place
+  through the page's reader too.
+- PTS #2520, #2528, #2532, #2541 since sitting 81's heads: only the named
+  resolutions (join.js caps each on its own line; the wsClient import;
+  caps-audit rows; UI-DESIGN-NOTES both sections; data.js ledger order;
+  caps.md regenerated: its hand-judged `sixPoints` row now reads "? not
+  judged yet", stale after the mend anyway: judge it again).
+- PTS #2539 (the block priced by the hit, d3cf8f8b): clean in behaviour.
+  Every blocked-hit price through `blockhit.js` `_blockHitCost`; with
+  `blockbyhit: false` main's `max(1, round(cost x Bulwark))` at all three
+  sites (hits.js `_hitStopped`, the duel, pvpextras `_strikePlayer`); no
+  hp write, no new `_applyDamage` caller; the cap on its own line
+  (join.js:2145) and in CAP_GATES. The card's eight dodges RED. A FLAKY
+  TEST it brought: `server/test/blockcost.test.mjs`:154 (§4) red 2 of 40
+  runs at the head (B.stamina = 3 with blockbyhit on and the real
+  Math.random: a low roll costs the floor of 2, the guard holds): mend
+  first, stamina at or below 2 or the switch off for §4 (it can red the
+  deploy run on main: a re-run passes). Next jobs: (1) `combat.js`:2693
+  without `_roll0 ||` (a blocked duel blow priced by one roll, landed by a
+  second) green: block-by-hit pins Math.random; (2) `join.js`:2147
+  `stamBlock` sent with `blockbyhit: false` green (§12 never throws
+  blockbyhit off then reads caps.stamBlock); (3) stamBlock moved onto the
+  `accuracy:` line green in caps-audit, cap-gates and traps-wire (§316
+  pins only the old long line); (4) `src/data/blockByHit.js`
+  `stamSavingPct` / `blockCostOn` count a missing shield as 0.8 whatever
+  caps.partners says (the worker: full with partners off): the page's
+  number wrong then (display only).
+- PTS #2548 (Stamina's saving, ebd31388): clean; no written plants: the
+  lane planted its design's five (STAM_SAVE_MAX, SAVE_MIN dropped, the
+  partner ignored, `stamblock` inverted, the page's STAM_SAVE_K): all RED
+  in block-by-hit §12. Write the card's dodges down.
+- PTS: `power.test` 1n (`ms < 15`) is main's own: the stack touches no
+  power.js; 7.3 ms median on the box at load 5-8 against main's 6.7, so
+  GitHub's 15.08 and 15.13 are runner noise at the edge: the line holds on
+  the box with 2x room, marginal on a loaded runner: a debt for the suite
+  (time by work, or a looser line).
+- PTS: the owner's "Body full, the held weapon's lane ZERO" (PTS 11's
+  SUNBURN, 04:26 UTC): on the stack, v23 deals before the join's
+  `_sanitizeProg3` (and the sanitizer calls the deal itself if the
+  migration failed open), so a record whose `pool` fell below its lane
+  sum is healed once, switch off too; the cost: every placed point comes
+  back unplaced. What made `pool` fall below the lane sum on main is not
+  traced: a next job for PTS. The owner's screenshots (06:17 UTC,
+  claude/pts-sunburn-carrier, docs/design/owner-2026-12-03-sunburn/):
+  Sword 24, Bow 24, Staff 9, all six weapon upgrades 0 and nothing to
+  spend, Body's 69 intact: if that is the join's trim, v23 on this stack
+  is what gives them back (PTS 11 reads them).
+- PTS heap on GitHub's memory-budget at ebd31388: 35.5, 38, 38.7, 40.3,
+  40.1 MB (top 40.3 against the 42.5 line).
+- TRE #2508 (the pines, 919b446d): clean in behaviour, BUT its bake claim
+  is wrong: the spawn files differ from main also in `WHEEL_DIG` (the
+  long Wheel 136 -> 116 diggable cells, the short 154 -> 130; every lost
+  cell 117-188 px from a new pine: `digSpots()`,
+  `bake-wheel-spawns.mjs`:1093), and `farmspots.js` reads `WHEEL_DIG`:
+  the town has 20 fewer cells to dig (a plot already dug there survives:
+  `_farmHubRead` checks only the grid). Fits "no digging under a trunk":
+  the PR body must say it. `WHEEL_NODES.commons` 22 -> 59 on both Wheels,
+  the first 22 identical (ids kept), the tail 37 pines; one oak a Wheel
+  dropped too near a node; spawns, doors, SAFE_R, centre, hash and world
+  identical. test-world-core --check: main's own 3 only. No cap and no
+  kill switch of its own (`wheelnodes: false` turns off every node, not
+  today's game): the owner's question or TRE's next job. #2508 without
+  #2523 leaves open grass where the oaks stood: they land together.
+- TRE #2523 (the pines seen, 41e76002): clean; THE FOLD (`bSwipe.harvest =
+  false` asked before the harvest branch) changes no behaviour
+  (`pressWithoutTool` is false whenever `S._btnHarvest` is set, and both
+  are written in one frame block). Next jobs: `node-seen.test` 6a misses an
+  alias (`hasGatherTool as _hgt` wrapped as `nodeShown`), 6b a computed key
+  (`DATA['hasGather' + 'Tool']` in `nodeBlockEllipse`); mp-townpines
+  presses no E.
+- FRM #2510 (the town's plots seen, 9c336d22 by its own commits) and #2526
+  (working a plot, 34025df1; now da1b8adc, the folds not read): clean.
+  Another's plot draws as soil and crop only, no step offered
+  (`plotChoice` null; the worker checks ownership from session.id,
+  `farmspots.js`:296, no await between target and op); the out row's
+  `at` a docs string; farm_spots in the direct switch; the page's copy a
+  Map. Plants RED: another's plot offered a step, forged state drawn,
+  Object.assign marking plots mine, farm_spots out of the switch, `at`
+  set back, farm_look and farm_act sent raw, the cap by a computed key,
+  one more statement in BroTown. Next jobs: (1) `townOn` / the renderer's
+  `on` forced true (switch off still draws and offers Dig) green: a
+  switch-off part in town-plots or mp-farmanywhere; (2) the shovel row
+  gated `>= 1` not `>= 2` green (TRAPS §9); (3) `preloadTownPlotArt` off
+  the loading screen green in preload-census; (4) E's `data-key` off the
+  town step button green in desk-keys; (5) after a `farm_spots` `off`
+  the page sends farm_look every 8 s while in sight: stop on `off` until
+  the next socket; the plot pictures (~1.4 MB) load at login with the
+  switch off. mp-farmanywhere 2h was the TEST (it tapped only where
+  `elementFromPoint` is the canvas; the joystick zones cover it,
+  `TouchControls.jsx`:205-213): mended at da1b8adc, not yet seen green.
+- B+C meets A (the PTS stack) in two places, written out for their
+  builder after A lands: `src/rendering/systems/effectsRenderer.js` :192
+  (A's data import without `hasGatherTool`, with FRM's farmTools; A's
+  `bowReachPx` import; TRE's `nodeShown` import: 9715 statements, under
+  its 9730) and `src/ui/BroTown.jsx` (A adds one import statement, the
+  `rangedReach.js` line; B+C sit at exactly 6916: the join is 6917, one
+  over: fold one statement).
+
+### The fast lane read at sitting 82 (finish.md part 8 rule 4; a sample)
+
+Condition 1 held for all eight; no bug in behaviour. Clean: #2567 (OG,
+the coach's sideways words: "Tap OPEN." beside the chip, the arrow's
+words only where the folded strip draws one: sitting 81's owed CURED;
+main c2a5d17d at 05:34 UTC), #2560
+(lit-folk), #2559 (lit-kit-phone), #2561 (lit-cape), #2562 (lit-fish: LIT
+7's rule was "its sheet carries its drawings unmirrored and the rod",
+e1eaa6b45; `_fishMarksArt` builds them unmirrored for south and the rod's
+pixels are see-through in the drawings-only sheet: not brought back),
+#2564 (lit-uniform: `shadows.js` fully renamed; glint.js's `uColor` is a
+sprite filter, not a Mesh), #2566 (lit-pickup), #2565 (the dialogue heads
+lit). Debts: lit-fish: a shirt or armour put on in play bakes the fishing
+copy then and fetches `fish-south.png` mid-play (its notes say so);
+`leaves/entity-look.js`:~686 a `pose === 'fish'` check that is never
+true. lit-folk: a townsperson met before its drawings' sheet is ready
+bakes the copy in play and keeps it (0.03-0.14 MB); 2 of 4 townsfolk
+checked, standing. lit-kit-phone: sword and sheathed greatsword share one
+twin softened at 26 px (the greatsword a little soft lit; written in
+`bladeSoft.js`). lit-pickup: `_bodyHeadMarks` sits under the head for one
+frame when the head is lifted. lit-dialogue-heads: a cold open hides the
+head up to 400 ms (HEAD_WAIT_MS), unmeasured on a slow phone; its
+getImageData on opening a window (a few ms) not shown in mp-heldsweep;
+the card's mp-phoneframe check not run. STILL OPEN ON MAIN (sitting
+81's): `wheelGround.js`:499 lights the Flame Fields' lava by `litOn()`
+alone (`?litfx=0` leaves it): the owner's question stands.
+- The rehearsal's heldsweep on the stack: 4/6 (town `wrapped` 13.8 ms; ride
+  server-message 18 ms with no note) and 5/6 (town `R > J` 16.8 ms), bare
+  main 6/6 once: a different unnamed job at town each run (noise, as
+  sitting 76 found); a next job for card PH: name the town's "other" jobs.
