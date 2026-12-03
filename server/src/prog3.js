@@ -809,6 +809,41 @@ export function prog3SixRedeal(p3) {
   return true;
 }
 
+/* ═══ v2.3.6991: THE FOLD-BACK -- `sixpoints: false` GIVES TODAY'S TWO POTS EXACTLY (card PTS, part 11) ═══
+ * Sitting 82: "the fold-back at the join is PTS's next job if the owner wants
+ * the switch exact".  Migration v23 deals every point into the free pot
+ * whatever the switch says, and the page shows that pot with the switch off
+ * too (v2.3.6982); but today's rule is two pots, a weapon's lane points and
+ * the shared (Body) points.  So with the switch off the join folds each
+ * weapon's free points back: half to its lane (pool and poolBy[cat]), the rest
+ * to the shared pool (an odd point to the shared, the wider pot).  The deal
+ * gave 6 a level = today's 3 lane + 3 shared, so a re-dealt character comes
+ * back as today's deal to the point (Sword 24: 138 free -> 69 lane + 69
+ * shared).  It MOVES points, never removes one: the total is kept, placed
+ * points are not touched, and a weapon whose fold would pass a pot's 999
+ * bound is left in the free pot (never cut).  Idempotent: once folded there
+ * is nothing free to fold.  Every write through the points door (five roads,
+ * skillpoints.js POINT_ROADS `six_fold_*`).  Returns the points moved. */
+export function prog3SixFold(p3) {
+  if (!p3 || typeof p3 !== 'object' || !p3.freeBy || typeof p3.freeBy !== 'object') return 0;
+  const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  if (!p3.poolBy || typeof p3.poolBy !== 'object') return 0;   /* a block the sanitizer has not shaped: never here */
+  let left = whole(p3.free), moved = 0;
+  for (const cat of PROG3.SKILLS) {
+    const f = Math.min(left, whole(p3.freeBy[cat]));
+    if (f < 1) continue;
+    const lane = Math.floor(f / 2), sh = f - lane;
+    if (whole(p3.pool) + lane > 999 || whole(p3.poolBy[cat]) + lane > 999 || whole(p3.shared) + sh > 999) continue;   /* never cut: left free */
+    pointsTake(p3, f, 'six_fold_free');
+    pointsTake(p3, f, 'six_fold_free_by', cat);
+    pointsGive(p3, lane, 'six_fold_lane');
+    pointsGive(p3, lane, 'six_fold_lane_by', cat);
+    pointsGive(p3, sh, 'six_fold_shared');
+    left -= f; moved += f;
+  }
+  return moved;
+}
+
 /* ═══ v2.3.2199: THE RETRO GRANT (migration v14) ═══
  * Back-pays existing characters the difference between the old 1/level
  * mint and POINTS_PER_LEVEL, so a veteran holds exactly what a fresh
@@ -1239,6 +1274,18 @@ export const prog3Methods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'sixpoints') && !f.sixpoints);
   },
   _prog3SixOn() { return !this._sixPointsOff() && this._oneLevelOn(); },
+  /* v2.3.6991: the fold-back (prog3SixFold above) -- at the join, while six
+     points are off (`sixpoints: false`, or `onelevel: false` under it); its
+     own kill switch `sixfold: false` leaves the free pot where it is (the
+     page shows it, v2.3.6982).  Returns the points moved. */
+  _sixFoldOff() {
+    const f = this._liveFlags;
+    return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'sixfold') && !f.sixfold);
+  },
+  _prog3SixFoldAtJoin(ps) {
+    if (!ps || !ps.prog3 || this._prog3SixOn() || this._sixFoldOff()) return 0;
+    return prog3SixFold(ps.prog3);
+  },
 
   /* v2.3.3538: the level other players see -- every name plate, the "Attack
      <name>?" window, the lists, the No man's land guess on their phones -- is

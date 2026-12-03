@@ -1701,6 +1701,9 @@ export const joinMethods = {
           // otherwise leave every fresh character permanently
           // part-damaged until their first level-up).
           _ps._p3FreshRespec = !_p3Adopted;
+          /* v2.3.6991: with `sixpoints: false` the free pot goes back to
+             today's two pots (prog3.js prog3SixFold; `sixfold: false` keeps it) */
+          if (typeof this._prog3SixFoldAtJoin === 'function') this._prog3SixFoldAtJoin(_ps);
         }
         // Server-owned max values: compute from clamped raw stats
         // (v2.3.1154: and the grid specs ingested just above --
