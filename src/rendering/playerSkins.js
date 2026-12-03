@@ -43,7 +43,8 @@ import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';
 import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
-import { lookArmourOn } from './lookArmour.js';   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
+import { lookArmourOn } from './lookArmour.js';
+import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
 /* ── Catalogs ── `target` = the LIT color for that choice; null = native. */
@@ -1044,6 +1045,11 @@ export function folkMarksAsk(skinId, pantsId, shoesId, pose, dir, eyeId, art, ey
   _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId);
   return true;
 }
+/** v2.3.7124: the fish frame if its sheet is built, else null -- never a bake
+ *  (the armour readout, __btMaskedCoverage; getFishFrame's own key) */
+export function peekFishFrame(art, frameIdx, skinId, pantsId, shoesId) {
+  return peekBodyFrame(skinId || null, pantsId || null, shoesId || null, 'fish', 'south', frameIdx, undefined, _fishArt(art), undefined);
+}
 /* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
 if (typeof window !== 'undefined') {
   window.__btLookMarks = () => {
@@ -1116,6 +1122,59 @@ export function getFishFrame(art, frameIdx, skinId, pantsId, shoesId) {
  *  a drawn player only).  Resolves at once when it is already baked or baking.
  *  Same key getFishFrame asks for. */
 let _fishFollows = false;   /* set by preloadBodyAll: see prewarmBody */
+/* ═══ v2.3.7124 (card LIT, PR 24): THE OWNER FISHING, LIT ═══
+   His fish sheet (getFishFrame: the rod in pine, his drawings unmirrored, his
+   colours) was a full-colour copy the light never reached, 1.9 MB held, and
+   the numbers refuse it (getLookBodyFrame: a drawing).  While lit, BARE
+   (no chest, legs or shirt: dressed, _placeFishHead reads the copy's pixels),
+   his cast is the numbers' fish frame (the rod is in it) with his drawings'
+   sheet laid over it, as his other poses since LIT 7 (entity-look.js
+   _localLookMarks), and the loading screen bakes that sheet instead of the
+   copy.  Dressed at the loading screen, or later (an equip): the copy, baked
+   then.  `?litfish=0`: the copy, flat, as before. */
+const FISH_MARKS = !sw('litfish');
+function _fishBare() { return ['chest', 'legs', 'shirt'].every((sl) => { const it = getEquip(sl); return !it || it === 'none'; }); }
+function _fishMarksArt(art) { const d = artForFacing(_fishArt(art), 'south'); return d && bodyArtSeg(d) ? d : null; }
+function _fishMarksLit() { return FISH_MARKS && lookPaletteWanted() && lookLitDrawing() && lookPose('fish'); }
+function _fishMarksSheet(a, skinId, pantsId, shoesId) {
+  const key = bodySheetKey(skinId, pantsId, shoesId, null, 'none', null, 'fish', 'south', a, null, true);
+  const entry = _bodySheets[key];
+  if (entry === undefined) {
+    const bp = buildBodySheet(key, 'fish', 'south', poseSkinTarget(skinTarget(skinId), 'fish'), pantsTarget(pantsId), shoesTarget(shoesId), null, null, a, null);
+    if (_buildSink) _buildSink.push(bp);
+    return bp;
+  }
+  if (entry === 'loading' || !entry.length) { if (entry !== 'loading') _bodyLater.due(key); return null; }
+  return entry;
+}
+/** v2.3.7124: { body, marks } -- the numbers' fish frame (lit) and his
+ *  drawings' frame over it -- for a fisher with drawings while lit; null (no
+ *  drawings: the numbers draw him whole; flat; `?litfish=0`; the sheet not in):
+ *  the copy.  The caller asks only for a bare fisher. */
+export function getFishMarksFrame(art, frameIdx, skinId, pantsId, shoesId) {
+  if (!_fishMarksLit()) return null;
+  const a = _fishMarksArt(art);
+  if (!a) return null;
+  const sheet = _fishMarksSheet(a, skinId, pantsId, shoesId);
+  if (!Array.isArray(sheet)) return null;
+  const body = getLookFrame('fish', 'south', frameIdx, poseSkinTarget(skinTarget(skinId), 'fish'), pantsTarget(pantsId), shoesTarget(shoesId), null);
+  return body ? { body, marks: sheet[((frameIdx % sheet.length) + sheet.length) % sheet.length] } : null;
+}
+/* v2.3.7124: the local fisher's sheet behind the loading screen and on a
+   change of look or dress: bare and lit, his drawings' sheet; else the copy */
+function _fishPrewarm(art, skinId, pantsId, shoesId) {
+  /* lit or flat first (a change of look at the join comes before it is known) */
+  if (FISH_MARKS && lookPaletteWanted() && !marksDecidable()) return whenMarksDecidable().then(() => _fishPrewarm(art, skinId, pantsId, shoesId));
+  const a = _fishMarksArt(art);
+  if (a && _fishMarksLit() && _fishBare()) return Promise.resolve(_fishMarksSheet(a, skinId, pantsId, shoesId)).then(() => null, () => null);
+  return prewarmFish(art, skinId, pantsId, shoesId);
+}
+let _fishDressHooked = false;
+function _fishDressFollows() {
+  if (_fishDressHooked) return;
+  _fishDressHooked = true;
+  for (const sl of ['chest', 'legs', 'shirt']) onEquipChange(sl, () => { if (_fishFollows) _fishPrewarm(localBodyArt(false), _skinStore.get(), _pantsStore.get(), _shoesStore.get()); });
+}
 export function prewarmFish(art, skinId, pantsId, shoesId) {
   const dirArt = artForFacing(_fishArt(art), 'south');
   const a = dirArt && bodyArtSeg(dirArt) ? dirArt : null;
@@ -1478,7 +1537,7 @@ export function prewarmBody(skinId, pantsId, shoesId, shirtT, shirtKey) {
      (POSE_SKIN_FLOOR) -- once preloadBodyAll has baked the first one: this
      also runs at module load, on the login screen, for a look the stored
      record may yet replace. */
-  if (_fishFollows) prewarmFish(art, skinId, pantsId, shoesId);
+  if (_fishFollows) _fishPrewarm(art, skinId, pantsId, shoesId);   /* v2.3.7124: lit and bare, his drawings' sheet */
   if (!skinT && !pantsT && !shoesT && !shirtT && !anyEye && !anyStyle && !art) return; /* default combo: nothing to bake */
   for (const dir of SOURCE_DIRS) {
     const eye = eyeFor('stand', dir, getEyeColor());   /* local player */
@@ -1585,7 +1644,11 @@ export function preloadBodyAll() {
      default), trousers and boots go on it too (getFishFrame) -- and from here
      on it follows a change of look (prewarmBody) */
   _fishFollows = true;
-  tasks.push(prewarmFish(art, skinId, pantsId, shoesId));
+  /* v2.3.7124: lit or flat known first (as the drawings' other sheets
+     below), then his drawings' sheet (bare) or the copy; and a change of
+     dress in play bakes the copy then (_fishDressFollows) */
+  _fishDressFollows();
+  tasks.push(_fishPrewarm(art, skinId, pantsId, shoesId));
   /* v2.3.2862: through _headSheetKey, so it is the key getPickupHeadFrame will
      ask for.  It built its own and left out the eye style (v2.3.2643), so a
      styled player's prewarm baked a sheet nothing ever read and the first

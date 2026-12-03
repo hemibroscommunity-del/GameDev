@@ -16,7 +16,7 @@ import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
-import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, lookMarksServes } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks); v2.3.6976: + lookMarksServes (_prewarmLookEntries) */
+import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, lookMarksServes, getFishMarksFrame } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks); v2.3.6976: + lookMarksServes (_prewarmLookEntries) */
 import { headwearBehindBeard, headwearUnderHair } from '../traits/headwearCatalog.js';
 import { lookArmourFrame, lookArmourOn, lookSheetForWorker } from '../lookArmour.js';
 import { pageAddress, sw } from '@/game/switches.js';   /* v2.3.6971: + sw (`?litmarks=0`) */
@@ -681,6 +681,8 @@ function _marksArmourOk(chest, legs, pose) {
   return (_bareOf(chest) && _bareOf(legs)) || (_marksUnderArmour && pose !== 'pickup' && lookArmourOn());
 }
 export function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock) {
+  /* v2.3.7124 (card LIT, PR 24): fishing bare (no chest, legs or shirt: dressed, _placeFishHead reads the copy), his drawings over the numbers' fish frame (playerSkins.js getFishMarksFrame) */
+  if (pose === 'fish') return (!southBlock && _bareOf(getEquip('chest')) && _bareOf(getEquip('legs')) && _bareOf(getEquip('shirt'))) ? getFishMarksFrame(bodyArt, frameIdx, getSkin(), getPants(), getShoes()) : null;
   if (southBlock || pose === 'fish' || !_marksArmourOk(getEquip('chest'), getEquip('legs'), pose)) return null;
   return getLookMarksFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, shirtT, getEyeColor(), bodyArt, getEyeStyle());
 }
