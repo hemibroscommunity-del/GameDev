@@ -16,7 +16,7 @@
  * at .92 under a thumb held still: two sticks a few px apart, the arrows and
  * the rings doubled.  The sprint pool's ring (SprintArc, v2.3.7022) also
  * stays round the stick while the pool refills after a sprint: reported
- * here as data (kept: the owner asked for it; flagged).
+ * here as data (kept: the owner, 23:12 UTC: "No it's double blur effect I want removed", the ring not the complaint).
  *
  *   s1. at rest: the moving stick hidden (the resting one is the stick);
  *   s2. a sprint, the thumb PAUSED (held still): the moving stick at full
@@ -90,11 +90,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const errs = [];
   const players = [];
   const runs = [...SCREENS.map(([l, v]) => [l, v, '']), ['upright stickclean=0', SCREENS[0][1], 'stickclean=0']];
+  /* STK_ONLY=sideways (a label's start): that one alone, by hand */
+  const only = process.env.STK_ONLY || '';
+  const todo = only ? runs.filter(([l]) => l.startsWith(only)) : runs;
   try {
-    for (const [label, viewport, query] of runs) {
+    for (const [label, viewport, query] of todo) {
       const P = await H.newPlayer(browser, { name: 'Stk' + players.length, wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: query || undefined });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
+      /* this box can take over 2 minutes to load sideways, untouched: the page's idle logout (IDLE_LOGOUT_MS)
+         would log the bro out before a thumb lands ("You were away"), so the test counts as input */
+      await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
       await H.enterWorld(P);
       const inW = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
         { timeout: 150000, label: 'in the Wheel' }).catch(() => null);

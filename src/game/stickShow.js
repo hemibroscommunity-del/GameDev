@@ -4,7 +4,7 @@
  * makes a weird effect after using it then pausing there's an overlay of
  * some kind. Get rid of that effect."*
  *
- * What it was (photographed in mp-stickoverlay; docs/shots/og-stick-*.png):
+ * What it was (photographed in mp-stickoverlay; docs/shots/og-stick-before.webp, -after.webp; the owner's own picture of it: "No it's double blur effect I want removed"):
  * the controller draws a RESTING stick always (PadHousings, the owner's UP
  * picture), and TouchControls draws a second, moving stick over it while a
  * thumb walks (the PRESSED picture since v2.3.6941, card OG part 21).  That

@@ -20,12 +20,12 @@ Two things show over the stick after use:
    same day) the owner's PRESSED picture. It kept two habits from when it was the only stick: painted 2 s after
    every lift (`JOY_FADE_MS`, v2.3.2260) and at half strength at rest (the opacity ladder's .5; .92 under a
    thumb). So for 2 s after every lift the pressed picture sat at HALF strength on the resting one: two sticks a
-   few px apart, the arrows and the rings doubled (`docs/shots/og-stick-before-lifted.png`, at 0.2 s; still there
+   few px apart, the arrows and the rings doubled (`docs/shots/og-stick-before.webp`, at 0.2 s; still there
    1 s after a plain walk). Under a thumb held still, the .92 let the resting arrows show through faintly
-   (`og-stick-before-paused.png`). It happens after EVERY use, sprint or not: the likelier reading.
+   (`og-stick-before.webp`). It happens after EVERY use, sprint or not: the likelier reading.
 2. **The sprint pool's ring** (`SprintArc`, v2.3.7022, the owner's own ask that morning: "Go on both"): after a
    sprint it stays round the stick about 7 s while the pool refills (cyan), red while spent
-   (`og-stick-before-ring.png`). Only after a sprint. KEPT, flagged: it is the only place the sprint pool is read
+   (the scenario's own pictures, `tools/qa/mp/out/stickov-*-3-paused-*.png`). Only after a sprint. KEPT: it is the only place the sprint pool is read
    on a phone (no HUD bar: the owner's "no fourth HUD bar"); without it the pool shows only as the sprint being
    refused ("Not enough energy!").
 
@@ -46,7 +46,20 @@ Off the controller (`?padskin=0`, a computer) nothing changes: there the moving 
 BroTown's resolver (`_lOn`) and both opacity stamps; TouchControls (the box's transition, the base's resting
 opacity). Suite `server/test/stick-show.test.mjs`; phone test `tools/qa/mp/mp-stickoverlay.mjs`.
 
-### Flag
+### The owner's word
 
-What I did: removed the ghost (every use). The other option: the sprint ring too ("removed whole" / "only while
-actually sprinting" / "moved off the stick"): left as it is, the owner's ask of the morning.
+The owner, 23:12 UTC 2026-12-02, with two cropped pictures (branch `claude/og-stickblur-carrier`,
+`docs/design/owner-2026-12-02-stick-blur/`): *"No it's double blur effect I want removed. See cropped attached
+images it's the second one I don't like"*. Their second picture is this ghost (the stick drawn twice, the copy a
+few px up and left and a little bigger, half see-through), and it shows the sprint ring too, which is NOT the
+complaint: the ring stays.
+
+### Played after (`mp-stickoverlay`, upright 390 x 844 and sideways 844 x 390)
+
+Sprint, then the thumb held still: the moving stick at full strength at 0.2, 0.5, 1, 2 and 5 s; lifted: gone at
+every one of those moments; a walk alone, the same; `?stickclean=0`: the ghost back (box shown, base .5, at 0.2
+and 0.5 s). `docs/shots/og-stick-after.webp`. Under a thumb the stick is the owner's PRESSED picture (v2.3.6941,
+card OG part 21), one crisp stick; at rest it is their UP picture, as in their first picture.
+
+Note for the test box: sideways the page can take over 2 minutes to load untouched, and the page's idle logout
+(`IDLE_LOGOUT_MS`) then logs the bro out ("You were away"); the scenario counts as input every 5 s.

@@ -52,7 +52,7 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 ## Part 39, tag 6927, `claude/og-stickoverlay`: THE LEFT STICK LEAVES NO GHOST (the owner, 23:03 UTC 2026-12-02)
 
-- [x] *"the left joystick makes a weird effect after using it then pausing there's an overlay of some kind. Get rid of that effect"*: in the controller the moving stick (its PRESSED picture) was left at HALF strength over the resting one for 2 s after every lift (and at .92 under a thumb held still): two sticks a few px apart, the arrows and rings doubled. Now it shows only under a thumb, at full strength, and goes the instant the thumb lifts (`src/game/stickShow.js`; `?stickclean=0`). The sprint pool's ring (v2.3.7022) is kept and flagged. Suite `stick-show`; phone test `mp-stickoverlay`; notes `docs/plan/census/OG-stickmap.md`; pictures `docs/shots/og-stick-*.png`.
+- [x] *"the left joystick makes a weird effect after using it then pausing there's an overlay of some kind. Get rid of that effect"*: in the controller the moving stick (its PRESSED picture) was left at HALF strength over the resting one for 2 s after every lift (and at .92 under a thumb held still): two sticks a few px apart, the arrows and rings doubled. Now it shows only under a thumb, at full strength, and goes the instant the thumb lifts (`src/game/stickShow.js`; `?stickclean=0`). The sprint pool's ring (v2.3.7022) is kept and flagged. Suite `stick-show`; phone test `mp-stickoverlay`; notes `docs/plan/census/OG-stickmap.md`; pictures `docs/shots/og-stick-before.webp, og-stick-after.webp`.
 
 ## What never changes
 

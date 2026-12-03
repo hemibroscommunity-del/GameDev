@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stickCleanOn, leftStickShown, leftStickOpacity } from '../../src/game/stickShow.js';
+import { findIn, systemNames } from '../../tools/guards/lib/filesOf.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let passes = 0, failures = 0;
@@ -50,14 +51,14 @@ check('4b. clean, at rest: 1 (the box is what hides it)', leftStickOpacity(false
 check('4c. not clean: the ladder, .92 engaged, .5 at rest', leftStickOpacity(true, false) === '0.92' && leftStickOpacity(false, false) === '0.5');
 
 console.log('5. the page wires it');
-const bro = fs.readFileSync(path.join(REPO, 'src/ui/BroTown.jsx'), 'utf8');
+const findAll = (re) => systemNames().flatMap((n) => findIn(n, re));
 const tc = fs.readFileSync(path.join(REPO, 'src/ui/panels/TouchControls.jsx'), 'utf8');
 const pad = fs.readFileSync(path.join(REPO, 'src/ui/panels/padSpot.js'), 'utf8');
 const swt = fs.readFileSync(path.join(REPO, 'tools/guards/lib/switches.mjs'), 'utf8');
-check('5a. the resolver asks leftStickShown with the clean read', /var _lOn = leftStickShown\(\{[\s\S]{0,260}\}, stickCleanLive\(\)\)/.test(bro));
+check('5a. the resolver asks leftStickShown with the clean read', findAll(/var _lOn = leftStickShown\(\{/).length === 1 && findAll(/preview: \(S\._lJoyPreviewUntil \|\| 0\) > _now2, coach: discHeld\('L'\) \}, stickCleanLive\(\)\)/).length === 1);
 check('5b. both opacity stamps ask leftStickOpacity (no bare .92 / .5 on the left base)',
-  /base\.style\.opacity = leftStickOpacity\(true, stickCleanLive\(\)\)/.test(bro) && /joystickRef\.current\.style\.opacity = leftStickOpacity\(false, stickCleanLive\(\)\)/.test(bro)
-  && !/joystickRef\.current\.style\.opacity = '0\.5'/.test(bro));
+  findAll(/base\.style\.opacity = leftStickOpacity\(true, stickCleanLive\(\)\)/).length === 1 && findAll(/joystickRef\.current\.style\.opacity = leftStickOpacity\(false, stickCleanLive\(\)\)/).length === 1
+  && findAll(/joystickRef\.current\.style\.opacity = '0\.5'/).length === 0);
 check('5c. TouchControls: the box\'s opacity fade gone and the base full in the controller',
   /var clean = !!padL && stickCleanLive\(\)/.test(tc) && /transition: clean \? 'bottom 220ms/.test(tc) && /opacity: clean \? 1 : 0\.5/.test(tc));
 check('5d. padSpot reads the switch', /stickCleanOn\(padLive\(\), sw\('stickclean'\)\)/.test(pad));
