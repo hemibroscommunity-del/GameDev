@@ -155,6 +155,7 @@ const FORMS = {
   'gearwalk': '0',
   'govcool': '0',
   'gpucopies': '',
+  'grasstufts': '1',
   'grasswind': '1',
   'gripguess': '0',
   'groundbg': '1',

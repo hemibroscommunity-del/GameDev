@@ -3542,6 +3542,7 @@
     {"path":"public/world/shapes/wood-hardwood.png","bytes":8752,"sha256":"aaf9ee82f055b3760c1c2bfdce07637cadba32c56f841e145550d908faf20bc5","family":"world-shapes","kind":"made"},
     {"path":"public/world/shapes/wood-maple.png","bytes":19449,"sha256":"07de8d76e28ffb6f95eddde08a04f01ec6d16c473a6282e9fe9b019498a45166","family":"world-shapes","kind":"made"},
     {"path":"public/world/shapes/wood-pine.png","bytes":2238,"sha256":"ee40204232ba32bd7d0aca0c2eedf9bc0db4450fd30b2d9b77645eeefde6a139","family":"world-shapes","kind":"made"},
-    {"path":"public/world/shapes/wood-softwood.png","bytes":6024,"sha256":"b9a6e569508576f56ae428ab8e82b5f87775888f11a77ee8bdd599db4d00de25","family":"world-shapes","kind":"made"}
+    {"path":"public/world/shapes/wood-softwood.png","bytes":6024,"sha256":"b9a6e569508576f56ae428ab8e82b5f87775888f11a77ee8bdd599db4d00de25","family":"world-shapes","kind":"made"},
+    {"path":"public/world/trial/grass-tufts-standin.png","bytes":3287,"sha256":"697568eb1da1ae0d9006be6dac0c59fbacdd2176e21c78729f6040b1617c02c7","family":"world-trial","kind":"made"}
   ]
 }

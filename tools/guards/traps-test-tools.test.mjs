@@ -171,6 +171,8 @@ const qa = codeOf(['tools']);   /* every .js/.mjs under tools/, comments dropped
     /* v2.3.6960 (card LIT): the objects' shapes, asked at their plain address (no version: the host's own
        revalidating cache, so a re-bake shows at once); a year's rule waits on their family in the asset table */
     shapes: 'the lit shapes: asked bare (no ?v=), so no long rule',
+    /* v2.3.7090 (card ART part 7): a trial's pictures, asked bare and only under its switch, so a swapped picture shows at once */
+    trial: 'the trials\' pictures (?grasstufts=1): asked bare (no ?v=), so no long rule',
   };
   const KNOWN = { arena: 'arenaArt.js addresses it at ?v=2.3.3730, and _headers has no /world/arena/ rule (stepped in)' };
   const rows = folders.map((d) => ({ d, rule: headers.some((h) => h.startsWith('/world/' + d + '/')), atV: addressedAtV(d) }));

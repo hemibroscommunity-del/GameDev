@@ -102,6 +102,13 @@ async function lookOnce(browser, wsPort, webPort, query, label, to, OUT, rec) {
       }
       await P.page.evaluate(() => window.__btWind.hold(null));
     }
+    /* v2.3.7090 (job 2): `?grasstufts=1` -- tufts on the grass round you, a hard count */
+    if (/grasstufts=1/.test(query)) {
+      const tp = await P.page.evaluate(() => (window.__btTufts ? window.__btTufts.probe() : null));
+      console.log('    ' + label + ': the tufts ' + JSON.stringify(tp));
+      rec.ok(label + ': tufts stand on the grass round you, no more than the hard count', !!(tp && tp.loaded && tp.live && tp.placed > 0 && tp.placed <= tp.max), tp);
+      await P.page.screenshot({ path: join(OUT, `paintedground-${label}-tufts.png`) });
+    }
     /* the worker's idle sweep may have logged a slow way in out (its banner): the ground stays drawn */
     await P.page.evaluate(() => { window.__btTod = 'night'; });
     await P.page.waitForTimeout(5000);
@@ -119,6 +126,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
   rec.ok('the plan has commons grass near the arrival (guard)', !!to, to);
   if (!to) return;
   console.log(`    the nearest commons grass: ${Math.round(to.d)} game px from the arrival (${Math.round(to.dx)}, ${Math.round(to.dy)})`);
+  /* v2.3.7090 (job 2): the tufts' look (`BT_QA_PG_ONLY=tufts` alone) */
+  if (process.env.BT_QA_PG_ONLY === 'tufts' || !process.env.BT_QA_PG_ONLY) {
+    await look(browser, wsPort, webPort, 'lit=1&thawjudge=0&paintedground=1&grasstufts=1', 'tufts', to, OUT, rec);
+    if (process.env.BT_QA_PG_ONLY === 'tufts') return;
+  }
   /* v2.3.7090 (job 2): the wind's look (`BT_QA_PG_ONLY=wind` runs it alone: this box is slow) */
   if (process.env.BT_QA_PG_ONLY !== 'ground') {
     await look(browser, wsPort, webPort, 'lit=1&thawjudge=0&paintedground=1&grasswind=1', 'wind', to, OUT, rec);

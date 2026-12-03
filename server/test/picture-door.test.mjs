@@ -289,6 +289,7 @@ const LIST = {
   'src/game/characterCreatorEffects.js': { '*': ['warm', 1, "the intro video's poster, warmed"] },
   'src/game/dungeonArt.js': { load: ['once', 1, "a dungeon arena's walls, things and chest: no time limit, no retry (a failure is null)"] },
   'src/game/wheelDungeons.js': { loadDungeonFloor: ['once', 2, "a dungeon's floor picture and the ground manifest read before it: no time limit, no retry"] },
+  'src/rendering/grassTufts.js': { preloadGrassTufts: ['once', 1, "v2.3.7090: a trial's tuft picture (?grasstufts=1 only), behind the Wheel's loading screen: no time limit, no retry (a failure is no tufts, asked again on the next way into the Wheel)"] },
   /* v2.3.4676: worldTrial.js's two loads and chunkGround.js went with `?trial=world` (the island trial, deleted) */
   'src/rendering/characterPortrait.js': {
     loadImage: ['once', 1, "the portrait's pictures: no time limit; a failure stays in the cache"],

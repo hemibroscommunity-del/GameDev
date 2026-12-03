@@ -411,6 +411,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { draw: 'dom', loader: 'src/ui/panels/buildings/BuildingRoom.jsx', px: 'picture 1152x768', note: 'tools/ui/make-room-pictures.py from the owner\'s ChatGPT pictures, not kept' }),
   fam('world-dungeons', 'made', 'public/world/dungeons/*.png',
     { tool: 'tools/world/add-dungeon-art.mjs', sources: 'assets/prop-source/dungeons/*.png', draw: 'file', loader: 'src/game/dungeonArt.js', px: 'art law', note: 'palette PNGs loaded as pictures (paletteLoad.js reads the farm only)' }),
+  fam('world-trial', 'made', 'public/world/trial/*.png',
+    { tool: 'tools/art/grass-tufts-standin.py', sources: 'public/world/ground/commons-painted-A.png (its greens)', draw: 'wheel', loader: 'src/rendering/grassTufts.js', px: 'art law', note: 'v2.3.7090: a trial\'s stand-in (?grasstufts=1, card ART part 7), loaded only under its switch; the owner\'s own tuft sheet replaces it' }),
   fam('world-arena', 'made', 'public/world/arena/*.png',
     { tool: 'tools/world/add-arena-art.mjs', sources: 'assets/prop-source/arena/*.png', draw: 'none', px: 'art law', note: 'listed in src/data/arenaArt.js, which nothing imports' }),
   fam('wheel-placed', 'data', 'public/world/placed5/{objects.bin,lands.png}',

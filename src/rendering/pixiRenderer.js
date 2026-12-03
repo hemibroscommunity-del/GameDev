@@ -7,6 +7,7 @@ import { installBatchIdsLean } from './batchIdsLean.js';   /* v2.3.5007: Pixi's 
 import { installFieldLean } from './fieldLean.js';   /* v2.3.5007: Pixi's small geometry keeps its whole numbers unboxed */
 import { renderDpr } from '../game/renderRes.js'; /* v2.3.3339 */
 import { applyDepthBuckets } from './depthSort.js'; /* v2.3.2635: one depth pass per frame */
+import { GrassTufts, freeGrassTufts } from './grassTufts.js';   /* v2.3.7090: tufts of grass to the feet, `?grasstufts=1` (card ART part 7) */
 import { TileRenderer } from './systems/tileRenderer.js';
 import { clientOff } from '../game/clientOff.js';   /* v2.3.3775: off_groundkeep */
 import { WheelObjects } from './wheelObjects.js'; /* v2.3.2975: the Wheel's buildings, trees, rocks and props */
@@ -515,6 +516,7 @@ export async function initPixiRenderer(canvas) {
   let currentMap = null;
   /* v2.3.2975: the Wheel's objects, while you are in it (wheelObjects.js) */
   let wheelObjects = null;
+  let grassTufts = null;   /* v2.3.7090: a trial, only under `?grasstufts=1` */
   /* v2.3.3707: the silhouettes of monsters hidden behind the Wheel's things
      and its resources' trees and rocks (monsterSilhouette.js) */
   const silhouettes = new MonsterSilhouettes();
@@ -573,6 +575,7 @@ export async function initPixiRenderer(canvas) {
     try { silhouettes.clear(); } catch (e) { /* ignore */ }   /* v2.3.3707: each rides on a thing of the zone left */
     try { weaponFeelFx.clear(); } catch (e) { /* ignore */ }   /* v2.3.4800: a cut's trail does not follow you into the next zone */
     if (wheelObjects && !isWheelTrialZone(zoneId)) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
+    if (grassTufts && !isWheelTrialZone(zoneId)) { try { freeGrassTufts(); } catch (e) { /* ignore */ } grassTufts = null; }   /* v2.3.7090 */
     if (!wheelObjects && isWheelTrialZone(zoneId) && wheelObjectsOn()) wheelObjects = new WheelObjects(layers.entities, app.renderer);
     /* v2.3.3136: made on the way onto your farm, after the Wheel's has gone
        (one zone-blocker hook at a time: worldProps.setZoneBlockerHook) */
@@ -781,6 +784,12 @@ export async function initPixiRenderer(canvas) {
     if (wheelObjects) {
       try { wheelObjects.update(cx, cy, viewW, viewH, S); }
       catch (e) { if (!update._wobjErr) { update._wobjErr = true; console.error('[pixi-render] wheelObjects threw', e && e.message, e && e.stack); } }
+    }
+    /* v2.3.7090 (card ART part 7): the grass's tufts round the player, a trial
+       (`?grasstufts=1`; made once their picture is in, behind the Wheel's loading screen) */
+    if (wheelObjects && (grassTufts || GrassTufts.on())) {
+      try { if (!grassTufts) grassTufts = new GrassTufts(layers.entities); grassTufts.update(S, now); }
+      catch (e) { if (!update._tuftErr) { update._tuftErr = true; console.error('[pixi-render] grassTufts threw', e && e.message, e && e.stack); } }
     }
     /* v2.3.3136: your farm, before the depth pass that sorts its crops and barn */
     if (farmWorld) {
@@ -1002,6 +1011,7 @@ export async function initPixiRenderer(canvas) {
   function destroy() {
     try { silhouettes.destroy(); } catch (e) { /* ignore */ }   /* v2.3.3707 */
     if (wheelObjects) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
+    if (grassTufts) { try { freeGrassTufts(); } catch (e) { /* ignore */ } grassTufts = null; }   /* v2.3.7090 */
     if (farmWorld) { try { farmWorld.destroy(); } catch (e) { /* ignore */ } farmWorld = null; }   /* v2.3.3136 */
     if (arenaWorld) { try { arenaWorld.destroy(); } catch (e) { /* ignore */ } arenaWorld = null; }   /* v2.3.3566 */
     tileRenderer.destroy();

@@ -73,3 +73,48 @@ BroTown Commons is the green land round the town. From where you appear,
 walk out of the town in any direction until the yards' packed earth gives way
 to grass (a few seconds); every bit of the commons is painted under the
 switch.
+
+## Job 2 (the owner on the preview, 04:24 UTC: *"Fine but still looks flat. Real grass would have blades coming up to the feet in a hair like fashion. Any wind would help too"*)
+
+Both on this same trial branch, each behind its own off-by-default switch.
+
+### The wind, `?grasswind=1` (`src/rendering/wheelWind.js`)
+
+- A soft darker shade rolls across the meadow grass as gusts pass, and inside
+  a gust a fine light sheen streaks downwind. The SAME gust fronts as the
+  trees' (`worldLife.js gustAt`), on the same clock (`lifeClock.js`, which
+  worldLife now sets) and wind (`timeOfDay.js windAt`): the phases are
+  wrapped on the CPU, so the chip never multiplies a large clock.
+- One quad a piece of ground that holds the grass, made and freed with the
+  piece, as the water's: the ground worker lays each piece's GRASS FIELD
+  under the switch (`ground-worker.js GRASS WIND`: a texel an art px, read
+  smooth, so the shade fades at the grass's edge and never touches a yard).
+  Its own program; ONE_BATCHER and the LIT programs untouched. The sheen dims
+  with the sky's light (`lightingAt`).
+- Measured (the phone test on the commons): 40 quads (31 with their own
+  field, 9 sharing one texel), fields 2.2 MB on the chip and the same in the
+  page; two uniforms a frame; no structural change, nothing read back.
+  Frame time on a phone not measured here (a software chip).
+- Built behind the Wheel's loading screen only under the switch; WebGL2
+  only; a program that does not link leaves the grass still.
+
+### The tufts, `?grasstufts=1` (`src/rendering/grassTufts.js`)
+
+- At most 120 tufts round you (REACH 380 game px), one sprite each in the
+  entity layer, foot at its ground point, so the depth pass sorts them with
+  the bro. Where: a cell grid of 24 game px, 55% of cells by a hash (the same
+  tufts in the same places every time), only where the ground DRAWN is the
+  commons at the spot and a little round it (`wheelGroundAt`, the footstep
+  sound's reader). Placed again only after a 48 px walk (0.4 ms a placing on
+  this box); each frame only their lean changes (the gusts, and a breeze's
+  flutter).
+- The art: a STAND-IN, `public/world/trial/grass-tufts-standin.png` (384 x
+  56, six tufts of 64 x 56, 48 colours), drawn by
+  `tools/art/grass-tufts-standin.py` in the greens of the owner's painted
+  meadow. His own painted sheet replaces the file (the same cells).
+- Loaded behind the Wheel's loading screen only under the switch (86 KB on
+  the chip), freed when the Wheel is left.
+- Seen: a tuft can draw over a townsperson's name plate where the plate
+  stands over grass.
+
+Nothing under `server/`, no bake, no placing: the tufts are the page's own.
