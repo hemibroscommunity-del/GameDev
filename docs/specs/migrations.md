@@ -196,3 +196,14 @@ failed migration through the real load, join and save (the version held, a
 bystander's saves current, the log line, the retry once mended), and a newer
 worker's save refused at the join (close 1011, nothing written, the mail's
 reader unaffected, `newersave: false`).
+
+## v23: `six-points-redeal` (v2.3.6981, card PTS PR 2)
+
+Six points a level, one pot (`docs/specs/six-points.md`). Every character's
+points dealt again once by the new rule (`prog3.js prog3SixRedeal`): the free
+pool 6 a level past 1, stamped to the best weapon; each other weapon 3 a level
+past 1; every placed point back. The total is the old deal's to the point.
+Idempotent by the `sxr` stamp; the sanitizer runs it again at the join (fail
+open). It reads no live flag, so it deals by the new rule even with
+`sixpoints: false`. A worker rolled back past it refuses the record at the
+join (it would drop the free points).

@@ -45,7 +45,7 @@
  * `pf: 1` on monster_hit.  docs/specs/manual-combat.md "The timing bar and
  * the perfect strike".
  */
-import { PROG3, prog3StatValue } from './prog3.js';
+/* v2.3.6983: Speed is read through prog3.js _prog3SpeedCut (its partner) */
 import { AMULET_TIER_POWER } from './data.js';   /* v2.3.4615: the storm amulet's speed, for the bow's cycle */
 import { blockSize } from './abilities.js';     /* v2.3.4615: the special's cost, for PERFECT_MANA */
 
@@ -130,9 +130,12 @@ export const freeSwingMethods = {
 
   /* this player's full sword cycle, ms: the Speed stat's cut (prog3.js aspd,
      the Sword lane) -- an older character's Tempo channel (+0.5 %/pt) */
-  _fsCycleMs(ps) {
+  /* v2.3.6983: Speed's partner (a storm gem, partners.js) is in the cut;
+     `full` (true) reads full strength, for the swing allowance
+     (swordswing.js), an honesty bound a partner never moves */
+  _fsCycleMs(ps, full) {
     let cut = 0;
-    if (ps && ps.prog3) cut = PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'sword', null);
+    if (ps && ps.prog3) cut = this._prog3SpeedCut(ps, 'sword', full);
     else {
       const pts = Number(ps && ps.weaponSpecs && ps.weaponSpecs.sword && ps.weaponSpecs.sword.tempo) || 0;
       cut = Math.max(0, Math.min(100, pts)) * 0.005;
@@ -201,8 +204,8 @@ export const freeSwingMethods = {
     return true;
   },
   /* the flicked bow's cycle, ms (FREE_SWING's mirror notes) */
-  _pfBowCycleMs(ps) {
-    const cut = (ps && ps.prog3) ? PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'bow', null) : 0;
+  _pfBowCycleMs(ps, full) {   /* v2.3.6983: + Speed's partner; `full` for the arrow allowance (bowshot.js) */
+    const cut = (ps && ps.prog3) ? this._prog3SpeedCut(ps, 'bow', full) : 0;
     const am = ps && ps.amulet;
     const spd = (am && am.gem === 'storm')
       ? 1 + Math.round((FREE_SWING.STORM_ATKSPD_BASE + FREE_SWING.STORM_ATKSPD_PER * (AMULET_TIER_POWER[am.tier] || 1)) * 10) / 1000

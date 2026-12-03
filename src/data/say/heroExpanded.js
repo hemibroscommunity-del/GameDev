@@ -46,6 +46,8 @@ export const SAY = Object.freeze({
   'heroExpanded.dpsNoWeapon': 'equip a weapon to see',
   'heroExpanded.titleSharedTail': ' · Shared',
   'heroExpanded.eachPoint': 'Each point: {perText}',
+  'heroExpanded.stamBlockHook': 'Hold your guard longer: a bigger bar, and every blocked hit costs less.',   /* v2.3.6988: Stamina, the shield fighter's stat (caps.stamBlock) */
+  'heroExpanded.stamBlockPer': '+3 max stamina, and blocked hits a little cheaper',
   'heroExpanded.chipFades': 'Weaker vs. higher levels',
   'heroExpanded.chipDetails': 'Details',
   'heroExpanded.spendButton': 'Spend point',

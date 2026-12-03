@@ -6,6 +6,7 @@ import { HARDENED_WOOD_RECIPES, HARDENED_WOOD_BY_LOG, hardenedWoodRecipe, logWor
 import { dishFor } from '@/data/dishes.js';   /* v2.3.3130: the Cookhouse's meals and brews */
 import { farmCropHeal } from '@/data/farmCrops.js';   /* v2.3.3537: every crop is food */
 import { parseGemKey, gemElementName } from '@/data/gems.js';   /* v2.3.3516: gems are bag items */
+import { isBlockByHitOn, shieldSavingPct } from '@/data/blockByHit.js';   /* v2.3.6987: a block priced by the hit (card PTS, part 9) */
 import { SHARD_GEM_ELEMENT, RAW_PER_GEM, shardCrackChance } from '@/data/shards.js';   /* v2.3.3516: a shard may hold its land's raw gem */
 import { isWeaponGem, weaponGemEffect, weaponGemEdge } from '@/data/weaponGems.js';   /* v2.3.3516: what a gem does on a weapon; v2.3.3518: + what it beats */
 /* v2.3.4151: fightFood's one-bite rule, the firemaking, eat and chest buses
@@ -449,9 +450,12 @@ function resolveTarget(target) {
        arg; only the shields' blockBonus differs). */
     const SS = getState();
     const eqSh = SS && SS.rpg && SS.rpg.shield;
-    const delta = eqSh
-      ? statDelta((calcBlockReduction(0, sh) - calcBlockReduction(0, eqSh)) * 100, say(SAY, 'itemDetail.unitBlock'), 0)
-      : null;
+    /* v2.3.6987 (card PTS, part 9): against a worker that prices a block by
+       the hit, the delta is how much cheaper (or dearer) its blocks are --
+       not a Block % nothing in a fight reads (data/blockByHit.js) */
+    const delta = !eqSh ? null : isBlockByHitOn()
+      ? statDelta(shieldSavingPct(sh) - shieldSavingPct(eqSh), say(SAY, 'itemDetail.unitBlockSave'), 0)
+      : statDelta((calcBlockReduction(0, sh) - calcBlockReduction(0, eqSh)) * 100, say(SAY, 'itemDetail.unitBlock'), 0);
     return {
       lockKey: 'stashShield_' + (target.index || 0),
       thumb: shieldThumb(sh),

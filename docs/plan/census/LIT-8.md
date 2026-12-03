@@ -141,3 +141,51 @@ portrait the afro is lit with everything else.
 - The Hemi Bro headshot flat (off by default).
 - If part 7 re-tunes the bake's numbers for a character (`LOOK_SHAPE`),
   `lit-portrait.test` §1a fails until `PORTRAIT_SHAPE` follows: one line.
+
+## Part 26 (v2.3.7126, its own PR): the townsfolk's heads, and the faces' fallbacks
+
+Asked by the orchestrator (part 70): this part's "Left flat" items 2 and 3.
+The Hemi Bro headshot (item 1) is not touched: dormant, nobody has seen it
+(`?hemiface=1`), the owner's question (TRAPS §305).
+
+- **The townsfolk's heads, lit** (`src/rendering/litHead.js`, the windows'
+  `LitHeadImg`, `src/ui/panels/useLitHead.js`): the head in every window where
+  a townsperson talks (the dialogue, `NpcDialogue.jsx`; the shopkeeper's
+  header; Ace's; the quest's done card) is lit by the portraits' light, the
+  same functions (`litPortrait.js lightPortrait`). The heads are cards, the
+  figure on a flat colour: the card's colour (its corner, joined to the edge)
+  is read as see-through for the shape and never lit; the shape's cells are
+  the art's own pixels, read from the picture (6 for the 32-pixel heads; the
+  storekeeper's painting a 32nd of its width). Made when a window asks for
+  it, in one go (the Mayor's: 7.7 and 9.7 ms on the QA box in two runs, 192
+  px; under the page's 12 ms line), from the HTTP
+  cache the loading screen warmed (`npcSprites.js`); kept as a blob address,
+  six at most, the oldest let go. Until it is made the head is hidden (at
+  most 0.4 s), never flat and then lit. Behind `?litportrait=0` (the
+  portraits' own) and `?lit=0`. Suite: `server/test/lit-head.test.mjs`
+  (every shipped head lighter on its upper left; its dodges D1 to D3 planted
+  and seen red); the phone test: `mp-litportrait` step 6 (the lit page:
+  his dialogue's head the lit picture, made once). Picture:
+  `docs/shots/lit-heads-mayor.webp` (the file as `?litportrait=0` shows it,
+  left; lit in the game, right). The `?lit=0` and `?litportrait=0` pages of
+  the phone test did not enter the world in the harness's time on this box
+  (the page froze about 175 s on its first world frames, then its idle
+  logout): the off-ramp is held by the suite (§4a, §4b: nothing read while
+  flat), not photographed.
+- **The old NFT picture a face falls back to (`S.myAvatar`): left flat, not
+  worth it.** Nothing sets it for a character made today: the NFT lookup
+  (`BroTown.jsx lookupNftById`) is never called and the avatar picker's
+  choice (`selectedAvatar`) is never set; only an old saved record carries
+  one (`characterRecord.js`, `rec.look.avatar`). It shows only until the
+  first portrait is drawn (`portraitStore.js portraitSrc`: the compositor's
+  lit head wins the moment it exists), and it is a picture on another host
+  (wsrv), whose pixels a page reads only with that host's leave. Lighting a
+  flat NFT illustration for the instant before the lit portrait replaces it
+  is work nobody sees.
+- **The placeholder before the first portrait: flat on purpose.** It is the
+  Hero window's Overview menu icon (`/icons/ui/hero/tab-overview.webp`, a
+  generic knight beside a list), not his character: the menus' icons are
+  not lit anywhere. Picture: `docs/shots/lit-heads-placeholder.webp`.
+- **MB**: at most six lit heads kept as PNG blobs (about 30 KB each, 0.2 MB at
+  most); a window's <img> decodes the one it shows, as it did the file.
+  Nothing at load.

@@ -15,6 +15,12 @@ export const SAY = Object.freeze({
   'compare.block': 'Block',
   'compare.defence': 'Defence',
   'compare.stamina': 'Energy',
+  'compare.blockCost': 'Energy a blocked hit',   /* v2.3.6987: an ordinary hit of your level */
+  'compare.blockCostRow': 'Block cost',   /* v2.3.6987: the shield's rows (dash/gearStats.js, sheet/equipModel.js) */
+  'compare.blockCostRowCaps': 'BLOCK COST',
+  'compare.blockCostValue': '{n} Energy a hit',
+  'compare.blockSaves': 'Saves',
+  'compare.blockSavesCaps': 'SAVES',
   'compare.moreDps': 'more damage per second',
   'compare.lessDps': 'less damage per second',
   'compare.strongerHits': 'stronger hits',
@@ -27,6 +33,8 @@ export const SAY = Object.freeze({
   'compare.lessBlock': 'blocks less',
   'compare.moreDefence': 'more Defence',
   'compare.lessDefence': 'less Defence',
+  'compare.cheaperBlocks': 'cheaper blocks',   /* v2.3.6987 */
+  'compare.dearerBlocks': 'dearer blocks',
   'compare.moreStamina': 'more Energy',
   'compare.lessStamina': 'less Energy',
   'compare.pctMore': '{pct}% {words}',

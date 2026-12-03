@@ -38,6 +38,7 @@ import { isPaletteSource } from './paletteDraw.js';
 import { paletteDecided } from './paletteTex.js';
 import { addPictureRestorer } from './picsOnce.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10); v2.3.6973: + litOn (the lit pieces' twins only while lit) */
+import { lookPaletteChoice } from '../game/lookPaletteChoice.js';   /* v2.3.7121: the carried kit's twins only where the look program draws (card LIT, PR 20) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
@@ -192,13 +193,43 @@ const PROJ_SHEETS_ON = !NO_TWINS;
 const LIT_PIECES = /^\/(?:sprites\/projectiles\/arrow-pine\.png|icons\/items\/trap-box\.webp)$/;
 const KEEP_NUMBERS = /^\/icons\/items\/trap-box\.webp$/;
 const LIT_PIECES_ON = !NO_TWINS && !/[?&]litfx=0(&|$)/.test(_q);   /* `?litfx=0`: the pictures (part 11's off-ramp, reused; this section reads only the address: p256-switches) */
+/* ═══ v2.3.7121 (card LIT, PR 20), `lit-kit`: WHAT HE CARRIES, LIT ON A PHONE ═══
+   The weapon carried at rest (standing or walking with a sword, a greatsword, a bow or a staff: weaponSprites.js, every
+   picture it loads) and the shield, slung on his back or raised (shieldSprites.js, its three views) were plain
+   full-colour pictures, and a phone's programs light only colour numbers with a shape (LIT-15's "Left flat" items 1
+   and 3: found by reading, then photographed, `mp-litlook kit-phone`).  Each is now read whole as its 256-colour twin
+   with its shape (`/world/shapes/kit/<name>.png`, tools/art/shape-bake.mjs), as the arrow and the trap are, ONLY where
+   the look program draws the characters (a phone or a tablet: lookPaletteChoice.js) and the world is lit; a computer
+   keeps the pictures, which its own lit form lights through the look sets 'held' and 'shield' (litDesk.js).  The
+   blades' twins are baked from the SOFTENED blade (weaponSprites.js softBake, v2.3.2927: tools/art/reduce256.mjs
+   `soft`), as the page softens the picture, so a phone's blade looks as it did; with `?bladesoft=` in the address
+   (the owner's own knob) a blade is the picture again, softened as asked.  A twin whose width is not a multiple of
+   four is padded on its right (`pad4`) and FRAMED at its picture's own width (kitFrameW), so a grip's anchor
+   (handles.json, in the picture's own pixels, over its width) is the very pixel it was.  `?litfx=0`, `?lit=0` and a
+   chip drawn flat: the pictures, exactly as before. */
+const LIT_KIT = /^\/sprites\/(?:weapons\/(?:swords\/(?:Sword1-256|Bamboo-256|greatsword-(?:south|southwest|east|northeast|north))\.webp|bows\/(?:Bow2|bow-(?:south|southwest|east|northeast|north))\.png|staffs\/Wizard%20Staff2\.png)|shields\/wood-shield-(?:front|3q|side)\.png)$/;
+const LIT_KIT_BLADE = /^\/sprites\/weapons\/swords\//;
+const BLADE_SOFT_ASKED = /[?&]bladesoft=/.test(_q);   /* the owner's blade knob: a blade the picture, softened by the page as asked */
+/** v2.3.7121: whether a carried piece is read from its twin here (the look program draws the characters, the world
+ *  lit; asked at the load, after the colour-numbers program is decided) */
+function kitTwinHere(path) {
+  if (BLADE_SOFT_ASKED && LIT_KIT_BLADE.test(path)) return false;
+  let look = false;
+  try { look = !!lookPaletteChoice().on; } catch (e) { look = false; }
+  return look && litOn();
+}
+/** v2.3.7121: the width a carried piece's twin is framed at: its picture's own (a padded twin's columns past it unused) */
+function kitFrameW(path, w) {
+  const e = LIT_KIT.test(path) ? P256_FILES[path] : null;
+  return e && e.pad > 0 && e.pad < w ? w - e.pad : w;
+}
 /** whether the picture at `path` (no host, no query) is read from its twin here */
-function wantedPath(path) { return !NO_TWINS && (ALL_TWINS || (FX_MADE_ON && FX_MADE.test(path)) || (WORLD_ICONS_ON && WORLD_ICONS.test(path)) || (FX_SHEETS_ON && FX_SHEETS.test(path)) || (ELEM_ICONS_ON && ELEM_ICONS.test(path)) || (HAIRMASKS_ON && HAIRMASKS.test(path)) || (PET_SHEET_ON && PET_SHEET_P.test(path)) || (CAPE_HOOD_ON && CAPE_HOOD.test(path)) || (FISH_SPOT_ON && FISH_SPOT.test(path)) || (HUD_BARS_ON && HUD_BARS.test(path)) || (PLAYER_DEATH_ON && PLAYER_DEATH.test(path)) || (UPLOAD_ICONS_ON && UPLOAD_ICONS.test(path)) || (PROJ_SHEETS_ON && PROJ_SHEETS.test(path)) || (LIT_PIECES_ON && LIT_PIECES.test(path))); }   /* v2.3.6973: + the lit pieces (decided again at the load: litOn) */
+function wantedPath(path) { return !NO_TWINS && (ALL_TWINS || (FX_MADE_ON && FX_MADE.test(path)) || (WORLD_ICONS_ON && WORLD_ICONS.test(path)) || (FX_SHEETS_ON && FX_SHEETS.test(path)) || (ELEM_ICONS_ON && ELEM_ICONS.test(path)) || (HAIRMASKS_ON && HAIRMASKS.test(path)) || (PET_SHEET_ON && PET_SHEET_P.test(path)) || (CAPE_HOOD_ON && CAPE_HOOD.test(path)) || (FISH_SPOT_ON && FISH_SPOT.test(path)) || (HUD_BARS_ON && HUD_BARS.test(path)) || (PLAYER_DEATH_ON && PLAYER_DEATH.test(path)) || (UPLOAD_ICONS_ON && UPLOAD_ICONS.test(path)) || (PROJ_SHEETS_ON && PROJ_SHEETS.test(path)) || (LIT_PIECES_ON && (LIT_PIECES.test(path) || LIT_KIT.test(path)))); }   /* v2.3.6973: + the lit pieces (decided again at the load: litOn); v2.3.7121: + the carried kit (kitTwinHere) */
 const WANTED = !NO_TWINS && (ALL_TWINS || FX_MADE_ON || WORLD_ICONS_ON || FX_SHEETS_ON || ELEM_ICONS_ON || HAIRMASKS_ON || PET_SHEET_ON || CAPE_HOOD_ON || FISH_SPOT_ON || HUD_BARS_ON || PLAYER_DEATH_ON || UPLOAD_ICONS_ON || PROJ_SHEETS_ON || LIT_PIECES_ON);   /* v2.3.6973: + lit-pieces */
 /* (never while QA compares cropped strips against their files: __btTrimVerify) */
 export function p256On() { return WANTED && picNumbersOn(); }
 
-const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0, lit: 0, litPets: 0, kept: 0, litPiecesFlat: 0 };   /* v2.3.6973: + kept (the trap's numbers, never packed), litPiecesFlat (a lit piece loaded as its picture: the world flat) */   /* v2.3.6969: + lit, the pictures with their shape under them (the pet sheet) */   /* v2.3.6284: offPage, the twins read on the worker */
+const _stats = { strips: 0, pictures: 0, asOriginal: 0, readMs: 0, undecided: 0, offPage: 0, lit: 0, litPets: 0, kept: 0, litPiecesFlat: 0, litKit: 0, litKitFlat: 0 };   /* v2.3.7121: + litKit (a carried piece read with its shape), litKitFlat (loaded as its picture: a computer, or flat) */   /* v2.3.6973: + kept (the trap's numbers, never packed), litPiecesFlat (a lit piece loaded as its picture: the world flat) */   /* v2.3.6969: + lit, the pictures with their shape under them (the pet sheet) */   /* v2.3.6284: offPage, the twins read on the worker */
 
 function pathOf(url) {
   let p = String(url || '');
@@ -320,7 +351,7 @@ const LIT_PETS = !sw('litpets');   /* `?litpets=0`: the pets flat (the switch ta
 const LIT_FX = !sw('litfx');       /* `?litfx=0`: the anvil flat; v2.3.6973: and the arrow and the trap pictures, as before */
 const SMITH_ANVIL_P = /^\/sprites\/fx\/smith-anvil\.webp$/;
 function litWholeShapeUrl(path, twin) {
-  if (!(PET_SHEET_P.test(path) ? LIT_PETS : (SMITH_ANVIL_P.test(path) || LIT_PIECES.test(path)) ? LIT_FX : false)) return null;   /* v2.3.6973: + the arrow and the trap */
+  if (!(PET_SHEET_P.test(path) ? LIT_PETS : (SMITH_ANVIL_P.test(path) || LIT_PIECES.test(path) || LIT_KIT.test(path)) ? LIT_FX : false)) return null;   /* v2.3.6973: + the arrow and the trap; v2.3.7121: + the carried kit */
   let f = null;
   try { f = litShapeUrl(twin); } catch (e) { f = null; }
   if (!f) return null;
@@ -338,6 +369,8 @@ export const p256LoadParser = {
     if (!twin) return loadTextures.load(url, asset, loader);
     /* v2.3.6973: a lit piece's twin only while the world is lit (decided with the colour-numbers program, awaited above) */
     if (LIT_PIECES.test(pathOf(url)) && !ALL_TWINS && !litOn()) { _stats.litPiecesFlat++; return loadTextures.load(url, asset, loader); }
+    /* v2.3.7121: the carried kit's twin only where the look program draws and the world is lit (kitTwinHere) */
+    if (LIT_KIT.test(pathOf(url)) && !ALL_TWINS && !kitTwinHere(pathOf(url))) { _stats.litKitFlat++; return loadTextures.load(url, asset, loader); }
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     let src = null, w = 0, h = 0;
     /* ═══ v2.3.6284: THE TWIN'S OWN NUMBERS, READ OFF THE PAGE'S THREAD (card HB2 PR 5) ═══
@@ -386,7 +419,8 @@ export const p256LoadParser = {
     _stats.pictures++;
     if (KEEP_NUMBERS.test(pathOf(url))) _stats.kept++;   /* v2.3.6973: the trap's numbers stay in the page, for its break (never packed) */
     else _toPack.add(src);
-    return textureOf(src, loader, String(url), w, h);
+    if (LIT_KIT.test(pathOf(url)) && src._btPal && src._btPal.shapeRows) _stats.litKit++;   /* v2.3.7121: a carried piece read with its shape */
+    return textureOf(src, loader, String(url), kitFrameW(pathOf(url), w), h);   /* v2.3.7121: a padded kit twin framed at its picture's width */
   },
   unload(texture, asset, loader) {
     if (texture && texture.source && isPaletteSource(texture.source)) { texture.destroy(true); return; }

@@ -749,7 +749,9 @@ export const gearMethods = {
     // is the one place the pools are re-derived after any equipment
     // mutation, and dropping it would leave a stale maxHp behind the day
     // some future armor piece does carry a pool stat.
-    if (slot === 'armor') this._recomputeMaxes(ps);
+    /* v2.3.6983: ...and a shield or an amulet now changes the bars (Stamina's
+       and Max Mana's partners, partners.js) */
+    if (slot === 'armor' || slot === 'shield' || slot === 'amulet') this._recomputeMaxes(ps);
     this._saveRpgPaced(session.id, ps);   /* v2.3.3274: at the player's pace (flood.js) */
     const ws = this._wsBySessionId(session.id);
     if (ws) this._sendPlayerState(ws, session.id);

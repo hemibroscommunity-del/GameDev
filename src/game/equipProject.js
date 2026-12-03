@@ -31,6 +31,7 @@ import {
   calcDisplayDps, calcDisplayDmgRange, weaponForCat, getArmorDrPct, calcBlockReduction, getEquipReqLabel,
 } from '../data/gameSystems.js';
 import { getShieldStats } from '../data/items.js';
+import { isBlockByHitOn, shieldOrdinaryCost } from '../data/blockByHit.js';   /* v2.3.6987 */
 import { prog3CatFor } from '../data/prog3.js';
 import { autoSwingMs } from '../ui/mobile/sheet/statSim.js';
 import { deriveHeroStats } from '../ui/mobile/sheet/heroModel.js';
@@ -85,6 +86,11 @@ export function cutNumbers(R) {
 export function shieldNumbers(sh) {
   if (!sh) return null;
   const ss = (() => { try { return getShieldStats(sh) || {}; } catch (e) { return {}; } })();
+  /* v2.3.6987 (card PTS, part 9): against a worker that prices a block by
+     the hit, the shield's number is what an ordinary blocked hit of your
+     level costs with it (data/blockByHit.js) -- not the Block % and Defence,
+     which nothing in a fight reads (compare.js SHIELD_BY_HIT_PLAN) */
+  if (isBlockByHitOn()) return { blockCost: safe(() => shieldOrdinaryCost(sh)), stamina: Number(ss.staminaBonus) || 0 };
   const block = safe(() => calcBlockReduction(0, sh));
   return { block: block == null ? null : block * 100, def: Number(ss.flatDef) || 0, stamina: Number(ss.staminaBonus) || 0 };
 }

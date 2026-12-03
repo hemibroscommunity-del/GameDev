@@ -9,6 +9,14 @@ import { GameRoom } from '../src/index.js';
 import { RPG_SCHEMA_VERSION, MIGRATIONS, runRpgMigrations, healLifeSkills, computeCanonicalPools, ECON, econBlank, econClean } from '../src/migrations.js';
 import { readFileSync } from 'node:fs';
 import { t2PointValue, t2BenchLevel } from '../src/data.js'; /* v2.3.1451: v9 bench-locked replay assertions */
+/* v2.3.6981: the old points' migrations (v14, v17, v18) are read as they
+   left a record, before v23 deals every point again by the six-points rule
+   (its own block below): run the list up to v22 only. */
+function runTo22(blob) {
+  const at = MIGRATIONS.findIndex((m) => m.v > 22);
+  const later = at < 0 ? [] : MIGRATIONS.splice(at);
+  try { return runRpgMigrations(blob); } finally { MIGRATIONS.push(...later); }
+}
 
 function makeState() {
   const store = new Map();
@@ -425,17 +433,17 @@ const legacyBlob = () => ({
       pool: 6, poolBy: { sword: 4, bow: 1, staff: 0 }, ms: 5,
     },
   };
-  const r = runRpgMigrations(b);
+  const r = runTo22(b);
   check('v14 back-pays 2 × Σ(level−1)', r.failed === null && b.prog3.pool === 6 + 2 * (4 + 1 + 0), b.prog3.pool);
   check('v14 channels the back-pay per lane',
     b.prog3.poolBy.sword === 4 + 8 && b.prog3.poolBy.bow === 1 + 2 && b.prog3.poolBy.staff === 0, b.prog3.poolBy);
-  check('v14 is idempotent (the ppl stamp)', runRpgMigrations(b).changed === false
+  check('v14 is idempotent (the ppl stamp)', runTo22(b).changed === false
     && b.prog3.ppl === PROG3.POINTS_PER_LEVEL, b.prog3);
   /* A v10-ERA blob (pre-prog3, legacy fields only) runs v10→v14 in one
      pass: prog3FromLegacy already mints at the new rate AND stamps ppl,
      so v14 must find nothing left to grant — the double-pay trap. */
   const era = { _v: 9, weaponSkills: { sword: { level: 6, xp: 0 } }, defenseSkill: { level: 4 } };
-  const r2 = runRpgMigrations(era);
+  const r2 = runTo22(era);
   check('a v10-era blob lands at the new rate in one pass (6×3 + 4 carry, no double grant)',
     r2.failed === null && era.prog3.pool === 6 * PROG3.POINTS_PER_LEVEL + 4
       && era.prog3.poolBy.sword === 6 * PROG3.POINTS_PER_LEVEL,
@@ -459,7 +467,7 @@ const legacyBlob = () => ({
       pool: 6, poolBy: { sword: 4, bow: 1, staff: 0 }, ms: 5, ppl: 3,
     },
   };
-  const r = runRpgMigrations(b);
+  const r = runTo22(b);
   check('v17 refunds the crit pair into the lane that held it (pool AND poolBy)',
     r.failed === null && b.prog3.pool === 6 + 11 + 2 && b.prog3.poolBy.sword === 4 + 11 && b.prog3.poolBy.bow === 1 + 2,
     { pool: b.prog3.pool, poolBy: b.prog3.poolBy });
@@ -471,9 +479,9 @@ const legacyBlob = () => ({
     { shared: b.prog3.shared, spl: b.prog3.spl });
   check('v17 leaves placed body points where they are', b.prog3.alloc.def === 1, b.prog3.alloc);
   check('v17 is idempotent (the spl stamp, and no keys left to fold)',
-    runRpgMigrations(b).changed === false && b.prog3.pool === 19, b.prog3);
+    runTo22(b).changed === false && b.prog3.pool === 19, b.prog3);
   const era = { _v: 9, weaponSkills: { sword: { level: 6, xp: 0 } }, defenseSkill: { level: 4 } };
-  runRpgMigrations(era);
+  runTo22(era);
   check('a v10-era blob lands at the shared rate in one pass (no double grant)',
     era.prog3.shared === 6 * PROG3.SHARED_POINTS_PER_LEVEL && era.prog3.spl === PROG3.SHARED_POINTS_PER_LEVEL,
     { shared: era.prog3.shared });
@@ -498,8 +506,8 @@ const legacyBlob = () => ({
       pool: 3, poolBy: { sword: 0, bow: 0, staff: 3 }, shared: 27, ms: 0, ppl: 3, spl: 3,
     },
   };
-  const r = runRpgMigrations(b);
-  check('v18 runs clean to the current version', r.failed === null && b._v === RPG_SCHEMA_VERSION && RPG_SCHEMA_VERSION >= 18, { r, v: b._v });
+  const r = runTo22(b);
+  check('v18 runs clean to v22 (v23, the six-points re-deal, has its own block)', r.failed === null && b._v === 22 && RPG_SCHEMA_VERSION >= 18, { r, v: b._v });
   check('v18 hands every placed point back',
     Object.values(b.prog3.alloc).every((v) => v === 0)
       && PROG3.SKILLS.every((c) => Object.values(b.prog3.atk[c]).every((v) => v === 0)),
@@ -513,18 +521,64 @@ const legacyBlob = () => ({
     b.prog3.sk.sword.level === 10 && b.prog3.sk.sword.xp === 50 && b.prog3.sk.bow.level === 5 && b.prog3.sk.bow.xp === 7
       && b.prog3.sk.staff.level === 3 && b.coins === 77, { sk: b.prog3.sk, coins: b.coins });
   check('v18 stamps the deal (olr) and is idempotent: a second pass changes nothing',
-    b.prog3.olr === 1 && runRpgMigrations(b).changed === false && b.prog3.pool === 45, b.prog3);
+    b.prog3.olr === 1 && runTo22(b).changed === false && b.prog3.pool === 45, b.prog3);
   /* a character spent after the deal is never dealt again */
   b.prog3.alloc.def = 5; b.prog3.shared -= 5;
-  runRpgMigrations(b);
+  runTo22(b);
   check('v18: points spent after the deal stay spent', b.prog3.alloc.def === 5 && b.prog3.shared === 22, b.prog3);
   const fresh = { _v: 17, prog3: { sk: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } }, alloc: {}, atk: {}, pool: 0, poolBy: {}, shared: 0, ppl: 3, spl: 3 } };
-  runRpgMigrations(fresh);
+  runTo22(fresh);
   check('v18 on a new character: nothing to deal (all pools 0)',
     fresh.prog3.pool === 0 && fresh.prog3.shared === 0 && fresh.prog3.olr === 1, fresh.prog3);
   const bare = { _v: 17 };
   check('v18 survives a blob with no prog3 at all',
     runRpgMigrations(bare).failed === null && bare._v === RPG_SCHEMA_VERSION, bare);
+}
+
+/* ── v23: SIX POINTS A LEVEL -- every character's points dealt again once
+   (v2.3.6981, card PTS PR 2, prog3.js prog3SixRedeal) ── */
+{
+  const { PROG3 } = await import('../src/prog3.js');
+  /* the v18 block's character, as v22 left it, with points placed since */
+  const b = {
+    _v: 22,
+    coins: 77,
+    prog3: {
+      sk: { sword: { level: 10, xp: 50 }, bow: { level: 5, xp: 7 }, staff: { level: 3, xp: 0 } },
+      alloc: { def: 9, hp: 6, dodge: 2, stam: 0, eres: 0, mana: 0, move: 1 },
+      atk: { sword: { range: 1, luck: 3, aspd: 2, dmg: 9, elem: 0, special: 2 }, bow: { range: 0, luck: 4, aspd: 0, dmg: 4, elem: 0, special: 0 }, staff: { range: 0, luck: 0, aspd: 0, dmg: 0, elem: 0, special: 0 } },
+      pool: 3, poolBy: { sword: 0, bow: 0, staff: 3 }, shared: 0, ms: 0, ppl: 3, spl: 3, olr: 1,
+    },
+  };
+  const r = runRpgMigrations(b);
+  check('v23 is the schema, named six-points-redeal', RPG_SCHEMA_VERSION >= 23 && MIGRATIONS.some((m) => m.v === 23 && m.name === 'six-points-redeal'));
+  check('v23 runs clean to the current version', r.failed === null && r.changed && b._v === RPG_SCHEMA_VERSION, { r, v: b._v });
+  check('v23 hands every placed point back',
+    Object.values(b.prog3.alloc).every((v) => v === 0) && PROG3.SKILLS.every((c) => Object.values(b.prog3.atk[c]).every((v) => v === 0)),
+    { alloc: b.prog3.alloc, atk: b.prog3.atk });
+  check('v23: the free pool is 6 a level of the best weapon past 1, stamped to it (54 sword); no shared points',
+    b.prog3.free === 54 && b.prog3.freeBy.sword === 54 && b.prog3.freeBy.bow === 0 && b.prog3.freeBy.staff === 0 && b.prog3.shared === 0,
+    { free: b.prog3.free, freeBy: b.prog3.freeBy, shared: b.prog3.shared });
+  check('v23: each other weapon its 3 a level past 1 (12 bow, 6 staff), the sword\'s lane none',
+    b.prog3.poolBy.sword === 0 && b.prog3.poolBy.bow === 12 && b.prog3.poolBy.staff === 6 && b.prog3.pool === 18, { pool: b.prog3.pool, poolBy: b.prog3.poolBy });
+  check('v23: the total is the old deal\'s to the point (3 x (9+4+2) + 3 x 9 = 72)', b.prog3.free + b.prog3.pool + b.prog3.shared === 72);
+  check('v23 keeps the skills, their XP and everything else',
+    b.prog3.sk.sword.level === 10 && b.prog3.sk.sword.xp === 50 && b.prog3.sk.bow.xp === 7 && b.coins === 77 && b.prog3.olr === 1, { sk: b.prog3.sk, coins: b.coins });
+  check('v23 stamps the deal (sxr) and is idempotent: a second pass changes nothing',
+    b.prog3.sxr === 1 && runRpgMigrations(b).changed === false && b.prog3.free === 54, b.prog3);
+  b.prog3.alloc.def = 5; b.prog3.free -= 5; b.prog3.freeBy.sword -= 5;
+  b._v = 22;   /* the stamp lost (a save before the version note): the sxr stamp still holds it */
+  runRpgMigrations(b);
+  check('v23: points spent after the deal stay spent, even run again', b.prog3.alloc.def === 5 && b.prog3.free === 49, b.prog3);
+  /* a v10-era record runs every points migration in one pass and lands on the
+     six-points deal: the same total as a new character reaching its levels */
+  const old = { _v: 9, weaponSkills: { sword: { level: 6, xp: 0 }, bow: { level: 2, xp: 0 } } };
+  runRpgMigrations(old);
+  check('v23: a v10-era record lands on the six-points deal in one pass (sword 7, bow 3: 36 free, 6 bow)',
+    old.prog3.free === 36 && old.prog3.freeBy.sword === 36 && old.prog3.poolBy.bow === 6 && old.prog3.shared === 0 && old.prog3.sxr === 1,
+    { free: old.prog3.free, freeBy: old.prog3.freeBy, poolBy: old.prog3.poolBy, shared: old.prog3.shared, pool: old.prog3.pool });
+  const bare = { _v: 22 };
+  check('v23 survives a blob with no prog3 at all', runRpgMigrations(bare).failed === null && bare._v === RPG_SCHEMA_VERSION, bare);
 }
 
 /* ── v2.3.3303: a migration that FAILS stays unfinished -- through the real

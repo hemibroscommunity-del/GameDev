@@ -26,6 +26,13 @@
  *                  halves fight the same job.
  */
 import { GameRoom } from '../src/index.js';
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners, setPartnerWorld as setPagePartnerWorld } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 import { STAFF_BOLT, BOW_VOLLEY_WORTH } from '../src/combat.js';
 import { ZONES as SERVER_ZONES, BLOCK_STAMINA_COST } from '../src/data.js';
 import { SLIME_BURST, TELEGRAPH, BASIC_WINDUP } from '../src/telegraph.js';
@@ -33,6 +40,7 @@ import { applyElementStatus, tickElementStatuses, elemAttackStat } from '../src/
 import {
   setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled, setProg3SharedEnabled,
   setProg3RelEnabled, setMilestonesRetired,
+  setLuckSizeEnabled, setManaRungEnabled, prog3ManaPointWeight, /* v2.3.6984: the page's six-points caps */
 } from '../../src/data/prog3.js';
 import { setGearQEnabled, recalcDerived, STAFF_BIG_BOLT_BAND } from '../../src/data/gameSystems.js';
 import { setBlockScaleEnabled } from '../../src/data/abilities.js';
@@ -41,9 +49,10 @@ import { BOW_VOLLEY } from '../../src/game/bowVolley.js';
 import {
   sceneSlime, offenseOf, rollHit, landedDmg, takenOf, burstOf, simulateStatScene, prepareStatScene,
   SLIME_THROW, SLIME_SWING, SERVER_TICK_MS, BLUE_BURST, GUARD, SIM_STATS, sceneDie, hitsToDown, killStats, dotOf, thornOf,
-  guardHoldMs, walkPxPerSec, specialsOnABar,
+  guardHoldMs, walkPxPerSec, specialsOnABar, slimeSwingBlockCost /* v2.3.6987 */,
 } from '../../src/ui/mobile/sheet/statSim.js';
 import { rpgBlockSize } from '../../src/data/abilities.js';
+import { setBlockByHitEnabled, setStamBlockEnabled } from '../../src/data/blockByHit.js';   /* v2.3.6987; v2.3.6988 */
 import { getAmuletBonus } from '../../src/data/items.js';
 import { withPoints, previewStatPoint, pooled, poolShown } from '../../src/ui/mobile/sheet/statPreview.js';   /* v2.3.3050: + the window's pool rows */
 
@@ -64,6 +73,7 @@ function check(name, cond, detail) {
    roll being checked is the one the live game predicts. */
 setProg3Enabled(true); setProg3XEnabled(true); setProg3ElemEnabled(true);
 setProg3SharedEnabled(true); setProg3RelEnabled(true); setMilestonesRetired(true);
+setLuckSizeEnabled(true); setManaRungEnabled(true);   /* v2.3.6984: caps.luckSize, caps.manaRung (ptsnumbers.js) */
 setGearQEnabled(true); setBlockScaleEnabled(true);
 /* v2.3.3260: the worker below runs the one formula (oneformula.js), so the
    page's copy predicts with it, as wsClient sets it from caps.oneformula */
@@ -372,18 +382,58 @@ for (const b of BUILDS) {
      (blockStartT 0, so no parry window). */
   {
     const sidS = 'sim-guard-swing';
-    const chS = makeChar();
-    room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0 /* v2.3.4605: facing it */, blockStartT: 0, stamina: 50 });
-    const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
-    room.monsters.meadow = [mS];
-    room.eventBuffer = [];
-    room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
-    const evS = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+    const swingOnce = () => {
+      const chS = makeChar();
+      room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0 /* v2.3.4605: facing it */, blockStartT: 0, stamina: 50 });
+      const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
+      room.monsters.meadow = [mS];
+      room.eventBuffer = [];
+      room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
+      const evS = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+      delete room.playerState[sidS];
+      room.monsters.meadow = [];
+      return { chS, evS };
+    };
+    /* v2.3.6987: the flat price is `blockbyhit: false`'s (and a page with no caps.blockByHit) */
+    room._liveFlags = { blockbyhit: false };
+    const { chS, evS } = swingOnce();
     check('a slime SWING caught on a raised shield is a block that costs SLIME_SWING.BLOCK_COST (the worker resolved it)',
-      !!(evS && evS.payload.blocked) && 50 - chS.stamina === SLIME_SWING.BLOCK_COST,
+      !!(evS && evS.payload.blocked) && 50 - chS.stamina === SLIME_SWING.BLOCK_COST && slimeSwingBlockCost(chS) === SLIME_SWING.BLOCK_COST,
       { stamina: chS.stamina, payload: evS && evS.payload, scene: SLIME_SWING.BLOCK_COST });
-    delete room.playerState[sidS];
-    room.monsters.meadow = [];
+    /* v2.3.6987 (card PTS, part 9): priced by the hit, the scene's price for
+       this character (level 8: the swing is a third of an ordinary hit) is the
+       worker's */
+    room._liveFlags = {};
+    setBlockByHitEnabled(true);
+    const on = swingOnce();
+    const want = slimeSwingBlockCost(Object.assign(makeChar(), { level: room._prog3CharLevel(on.chS) }));
+    check('`blockbyhit` on: the slime\'s blocked swing costs the scene\'s price, the worker\'s by the hit (and less than the flat 10 at level 8)',
+      !!(on.evS && on.evS.payload.blocked) && 50 - on.chS.stamina === want && want < SLIME_SWING.BLOCK_COST && on.evS.payload.staminaDrain === want,
+      { stamina: on.chS.stamina, want, payload: on.evS && on.evS.payload });
+    /* v2.3.6988 (card PTS, part 10): and with Stamina's points, the Points
+       window's price is still the worker's (caps.stamBlock): a level-1
+       character (the swing is an ordinary hit's share) with 20 points */
+    setStamBlockEnabled(true);
+    const swingWith = () => {
+      const chS = makeChar({ prog3: { sk: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } }, atk: {}, alloc: { stam: 20 }, pool: 0 } });
+      room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0, blockStartT: 0, stamina: 50, shield: { gearBase: 'wood', name: 'Pine Shield', tierMult: 1 } });
+      const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
+      room.monsters.meadow = [mS];
+      room.eventBuffer = [];
+      room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
+      const ev = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+      delete room.playerState[sidS];
+      room.monsters.meadow = [];
+      return { chS, ev };
+    };
+    const st = swingWith();
+    const want2 = slimeSwingBlockCost(Object.assign(makeChar(), { level: room._prog3CharLevel(st.chS), prog3: st.chS.prog3, shield: st.chS.shield }));
+    check('`stamblock` on: 20 Stamina points on the scene\'s guard cost what the worker charges',
+      !!(st.ev && st.ev.payload.blocked) && 50 - st.chS.stamina === want2 && st.ev.payload.staminaDrain === want2,
+      { stamina: st.chS.stamina, want2, payload: st.ev && st.ev.payload });
+    setStamBlockEnabled(false);
+    setBlockByHitEnabled(false);
+    room._liveFlags = { blockbyhit: false };
   }
   /* The guard verdict, on those numbers -- the long run over every phase of
      the regen tick (and of the swing), since neither lands at a fixed point
@@ -435,6 +485,35 @@ for (const b of BUILDS) {
       }
     }
     check('more stamina never shortens the guard, and five more always lengthen it', mono);
+    /* v2.3.6987 (card PTS, part 9): priced by the hit, the scene's guard is
+       still what the worker holds it for -- its own regen tick and its own
+       swing resolution, at every phase -- for this character's level */
+    room._liveFlags = {};
+    setBlockByHitEnabled(true);
+    room.monsters.meadow = [mG];
+    let sumOn = 0, nOn = 0, stuckOn = 0, lvOn = 1;
+    for (let a = 1; a <= 30; a++) {
+      for (let b = 0; b < 30; b++) {
+        const ch = makeChar();
+        room.playerState[sidG] = Object.assign(ch, { z: 'meadow', x: 600, y: 600, id: sidG, blocking: true, ba: 0, blockStartT: 0, maxStamina: 100, stamina: 100, lastDamageAt: Date.now() });
+        lvOn = room._prog3CharLevel(ch);
+        let tick = a * room.TICK_RATE, sw = room.PARRY_WINDOW_MS + b * (room.MONSTER_ATTACK_CD / 30), broke = -1;
+        for (let i = 0; i < 400 && broke < 0; i++) {
+          if (sw < tick) { room._resolveBasicSwingHit('meadow', mG, sidG, Date.now()); sw += room.MONSTER_ATTACK_CD; }
+          else { room._tickPlayerRegen(); if (!ch.blocking) broke = tick; tick += GUARD.TICK_MS; }
+        }
+        room.eventBuffer = [];
+        if (broke < 0) stuckOn++;
+        sumOn += broke; nOn++;
+      }
+    }
+    delete room.playerState[sidG];
+    room.monsters.meadow = [];
+    const GL = { maxStamina: 100, level: lvOn };
+    check('`blockbyhit` on: against swings the guard holds what the WORKER holds it for, at this character\'s level (all 900 phases)',
+      !stuckOn && Math.abs(guardHoldMs(GL, false) - sumOn / nOn) < 1e-6, { scene: guardHoldMs(GL, false), worker: sumOn / nOn, level: lvOn });
+    setBlockByHitEnabled(false);
+    room._liveFlags = { blockbyhit: false };
   }
   check('the guard-break lockout is the worker\'s', GUARD.BREAK_MS === room.GUARD_BREAK_MS, { scene: GUARD.BREAK_MS, worker: room.GUARD_BREAK_MS });
   check('the regen tick is 30 worker ticks', GUARD.TICK_MS === room.TICK_RATE * 30, { scene: GUARD.TICK_MS, worker: room.TICK_RATE * 30 });
@@ -635,7 +714,10 @@ for (const b of BUILDS) {
   /* across a rung: Magic level + Max MP points 19 -> 20 is a sixth block */
   const lvl = R.prog3.sk.staff.level;
   const Rr = BUILDS[1].c();
-  Rr.prog3.alloc = Object.assign({}, Rr.prog3.alloc, { mana: 19 - lvl });
+  /* v2.3.6984: a Max MP point counts prog3ManaPointWeight() on the ladder
+     (two behind caps.manaRung, ptsnumbers.js): the last point under the rung */
+  Rr.prog3.alloc = Object.assign({}, Rr.prog3.alloc, { mana: Math.floor((19 - lvl) / prog3ManaPointWeight()) });
+  Rr.amulet = { id: 'am', tier: 'simple' };   /* v2.3.6985: Max Mana's partner (partners.js), so a point counts whole on the ladder */
   recalcDerived(Rr);
   const sr = simulateStatScene(Rr, 'mana', null, 1, Rr.weapon, false, caps, 77);
   check(`mana: a point that crosses a rung of the block ladder casts once more (${casts(sr.passes[0])} -> ${casts(sr.passes[1])})`,
@@ -683,7 +765,18 @@ for (const b of BUILDS) {
   const pv6 = previewStatPoint(C6, 'hp', 'sword', 6);
   check(`the owner's six points: the window reads ${pv6 && pv6.statNow} -> ${pv6 && pv6.statAfter} (was "0.0 -> 48.0")`,
     !!pv6 && pv6.statNow === poolShown('hp', pooled(C6)) && pv6.statAfter === poolShown('hp', pooled(withPoints(C6, 'hp', 'sword', 6)))
-      && pv6.statNow === 80 && pv6.statAfter === 128, pv6);
+      && pv6.statNow === 80 && pv6.statAfter === 119, pv6);
+  /* v2.3.6985 (card PTS PR 6): 119, not 128: with no meal running each Max HP
+     point counts four fifths (its partner, partners.js: 6 x 40 x 0.8 = 192
+     raw); with a meal, the whole 128, and the worker agrees both ways */
+  setPagePartnerWorld(() => ({ meal: true, pet: false }));
+  const pv6m = previewStatPoint(C6, 'hp', 'sword', 6);
+  const ps6 = JSON.parse(JSON.stringify(withPoints(C6, 'hp', 'sword', 6)));
+  ps6._buffs = { rest: Date.now() + 3600e3 };
+  room._prog3Recompute(ps6);
+  check(`...and with a meal running, ${pv6m && pv6m.statAfter}: the whole 128, the worker's ${poolShown('hp', ps6)}`,
+    !!pv6m && pv6m.statNow === 80 && pv6m.statAfter === 128 && poolShown('hp', ps6) === 128, { pv6m, worker: ps6.maxHp });
+  setPagePartnerWorld(null);
   /* stamina and mana read their pools too, and a non-pool stat is untouched */
   const pvS = previewStatPoint(C6, 'stam', 'sword', 3), pvM = previewStatPoint(C6, 'mana', 'sword', 3), pvD = previewStatPoint(C6, 'def', 'sword', 3);
   check('Stamina and Max Mana read their pools, Defense is still its own percentage',

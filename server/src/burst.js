@@ -73,7 +73,7 @@
  */
 
 import { PROG3 } from './prog3.js';
-import { ELEMENT_STATUS, applyElementStatus, elemAttackStat } from './elemental.js'; // v2.3.2199: + elem resolver
+import { ELEMENT_STATUS, applyElementStatus } from './elemental.js'; // v2.3.2199: + elem resolver; v2.3.6984: read through the room's _elemPower (ptsnumbers.js)
 
 /* The ability name the client's ability_rejected handler switches on.
    A CONSTANT rather than an inline literal on purpose: wire-audit
@@ -233,7 +233,7 @@ export const burstMethods = {
       /* v2.3.2512: elemental power is per weapon — price the snapshot off the
          category the burst is firing from, the same `slot` its damage roll
          and its trained XP already use. */
-      applyElementStatus(m, element, session.id, elemAttackStat(ps, 'power', this._prog3CatFor(slot === 'ranged' ? 'bow' : slot), m.level), now, this._attuneMult(ps)); // v2.3.2199: prog3 snapshots `elem`; v2.3.2680: + edge
+      applyElementStatus(m, element, session.id, this._elemPower(ps, this._prog3CatFor(slot === 'ranged' ? 'bow' : slot), m.level), now, this._attuneMult(ps)); // v2.3.2199: prog3 snapshots `elem`; v2.3.2680: + edge; v2.3.6984: + its scale (ptsnumbers.js)
       targets.push(m.id);
 
       /* Damage through the shared pipeline: overkill clamp, contribution

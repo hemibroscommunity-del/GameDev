@@ -40,7 +40,7 @@ import {
   prog3DmgTerm,
   prog3PowerMult, prog3AspdCut, /* v2.3.2680: Power is a multiplier; Speed reads the curve */
   prog3ElemPower, isProg3ElemEnabled, /* v2.3.2512: elem per weapon; max mana as a stat */
-  legacyStaminaMult, /* v2.3.2662: the retired level-10 stamina rung, old workers only */
+  legacyStaminaMult, prog3ManaPointWeight, statPartner, prog3RangedBasePx, /* v2.3.2662: the retired level-10 stamina rung, old workers only; v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung); v2.3.6985: the bars' partners (partners.js, passed on by prog3.js); v2.3.6986: the bow's and staff's reach as this worker flies it (caps.shortRanged) */
 } from './prog3.js';
 /* v2.3.2662: staminaMilestoneMult left this import with the milestone
    ladder; the old-worker prediction is legacyStaminaMult (imported above). */
@@ -3809,7 +3809,10 @@ export function staffRangeMult(rpg) {
    shot, retreat shot, special, and the peer mirror via the payload's
    `life`), so a retune cannot half-land the way v2.3.2387 warned. */
 export function staffOrbLife(rpg) {
-  return Math.round(STAFF_LIFE * staffRangeMult(rpg));
+  /* v2.3.6986: from the reach THIS worker flies (prog3RangedBasePx): 675 / 5 =
+     135, STAFF_LIFE exactly, against a worker without caps.shortRanged; 300 / 5
+     = 60 with it (data/rangedReach.js) */
+  return Math.round(prog3RangedBasePx() / STAFF_ORB_SPEED_PX * staffRangeMult(rpg));
 }
 
 /* v2.3.1136: Detonation — staff bolt hit-radius multiplier.  +0.7%/pt,
@@ -6178,7 +6181,13 @@ export function recalcDerived(rpg) {
     /* v2.3.3260: ONE FORMULA (oneFormula.js) -- 100 + 50 a level + 40 a point
        against a worker advertising caps.oneformula, the old 100 + 6 + 8 against
        any other: the worker's _prog3Recompute either way. */
-    rpg.maxHp = healthAt(p3lvl, prog3Pts(rpg, 'hp'), isOneFormulaEnabled());
+    /* v2.3.6985: THE BARS' PARTNERS (partners.js; server _prog3Recompute,
+       v2.3.6983): each point counts four fifths without its partner -- Max
+       HP a meal running, Stamina a shield, Max Mana an amulet -- behind
+       caps.partners (1 against any other worker).  Max Mana first, as the
+       worker does: Special's partner reads the mana blocks. */
+    var _manaPts = isProg3ElemEnabled() ? prog3Pts(rpg, 'mana') * statPartner(rpg, 'mana', null) : 0;
+    rpg.maxHp = healthAt(p3lvl, prog3Pts(rpg, 'hp') * statPartner(rpg, 'hp', null), isOneFormulaEnabled());
     /* v2.3.1733: × the milestone multiplier (Second Wind, char 10, +25%) —
        exact mirror of the server's _prog3Recompute line.  Without it the
        bar would read 100 while the worker spent from 125 and every echo
@@ -6186,14 +6195,13 @@ export function recalcDerived(rpg) {
        v2.3.2662: the ladder is gone; legacyStaminaMult is 1 against a worker
        advertising caps.milestonesRetired and x1.25 at 10+ against an older
        one, because that is what each of them actually settles. */
-    rpg.maxStamina = Math.floor((100 + prog3Pts(rpg, 'stam') * PROG3.BODY.stam.per)
+    rpg.maxStamina = Math.floor((100 + prog3Pts(rpg, 'stam') * statPartner(rpg, 'stam', null) * PROG3.BODY.stam.per)   /* v2.3.6985: the partner */
       * legacyStaminaMult(p3lvl));
     /* v2.3.2512: max mana is a stat now, ADDED to the Magic-level derivation
        (exact mirror of _prog3Recompute).  Gated on the caps flag so an old
        worker's pure-derivation pool is still what this predicts — its echo
        would take the difference back on the next flush either way, but the
        bar should not jump between the two. */
-    var _manaPts = isProg3ElemEnabled() ? prog3Pts(rpg, 'mana') : 0;
     rpg.maxMana = Math.floor(100 + prog3SkillLevel(rpg, 'staff') * PROG3.MANA_PER_MAGIC_LEVEL
       + _manaPts * (PROG3.BODY.mana ? PROG3.BODY.mana.per : 0));
     /* v2.3.2302: the block counts, mirroring _prog3Recompute exactly and from
@@ -6203,8 +6211,8 @@ export function recalcDerived(rpg) {
     /* v2.3.2512: ...and the ladder counts the allocated points alongside the
        Magic level, mirroring the server — without it, buying mana would make
        every special more expensive and buy zero extra casts. */
-    rpg.manaBlocks = blocksAt(prog3SkillLevel(rpg, 'staff') + _manaPts);
-    rpg.stamBlocks = blocksAt(prog3Pts(rpg, 'stam'));
+    rpg.manaBlocks = blocksAt(prog3SkillLevel(rpg, 'staff') + _manaPts * prog3ManaPointWeight());   /* v2.3.6984: a Max Mana point counts double behind caps.manaRung (server ptsnumbers.js) */
+    rpg.stamBlocks = blocksAt(prog3Pts(rpg, 'stam') * statPartner(rpg, 'stam', null));   /* v2.3.6985: the partner's points, as the worker's ladder */
     rpg._amuletBonus = (rpg.amulet && rpg.amulet.gem) ? getAmuletBonus(rpg.amulet) : null;
     rpg._shieldBonus = (rpg.shield && rpg.shield.gem) ? getShieldBonus(rpg.shield) : null;
     rpg.hp = Math.min(rpg.hp, rpg.maxHp);

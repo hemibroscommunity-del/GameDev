@@ -100,7 +100,7 @@ function trained(room, P) {
   P.lastDamageAt = 0; P._lastDealtAt = 0; P._pointsResetAt = 0;
   if (room._pointsResetAts) roomMinute(room).clear();   /* v2.3.4372: the room's minute too */
   P.prog3.sk.sword.level = 6; P.prog3.sk.bow.level = 3; P.prog3.sk.staff.level = 1;
-  prog3RespecPoints(P.prog3, false, 'points_reset');   /* v2.3.5283: a road of the skill points' door */
+  prog3RespecPoints(P.prog3, false, 'points_reset', true);   /* v2.3.5283: a road of the skill points' door; v2.3.6981: dealt by the six-points rule, as the reset deals */
   room._prog3Recompute(P);
 }
 /* points placed through the game's own spend path */
@@ -110,7 +110,7 @@ async function place(room, ws, stat, n, cat) {
 }
 /* v2.3.4372: the room's minute (pointsreset.js _pointsResetAts), made here if the room has none yet */
 const roomMinute = (r) => r._pointsResetAts || (r._pointsResetAts = new Map());
-const pools = (p3) => ({ pool: p3.pool, sword: p3.poolBy.sword, bow: p3.poolBy.bow, staff: p3.poolBy.staff, shared: p3.shared });
+const pools = (p3) => ({ pool: p3.pool, sword: p3.poolBy.sword, bow: p3.poolBy.bow, staff: p3.poolBy.staff, shared: p3.shared, free: p3.free, freeSword: p3.freeBy && p3.freeBy.sword });   /* v2.3.6981: + the free points */
 
 const { room, state } = await makeRoom();
 const ws = fakeWs();
@@ -121,8 +121,9 @@ const P = room.playerState.bp_pr_a;
 {
   trained(room, P);
   const dealt = pools(P.prog3);
-  check('1: the guard: Melee 6 / Bow 3 / Magic 1 is level 6, dealt 15 Melee, 6 Bow, 0 Magic and 15 shared points',
-    P.level === 6 && dealt.sword === 15 && dealt.bow === 6 && dealt.staff === 0 && dealt.shared === 15 && dealt.pool === 21, { level: P.level, dealt });
+  /* v2.3.6981 (card PTS PR 2): six points a level -- the best weapon's levels are 30 free points (6 a level past 1), the bow's 6 lane points, no shared */
+  check('1: the guard: Melee 6 / Bow 3 / Magic 1 is level 6, dealt 30 free (Melee\'s), 6 Bow, 0 Magic and no shared points',
+    P.level === 6 && dealt.free === 30 && dealt.freeSword === 30 && dealt.sword === 0 && dealt.bow === 6 && dealt.staff === 0 && dealt.shared === 0 && dealt.pool === 6, { level: P.level, dealt });
   const hp0 = P.maxHp;
   await place(room, ws, 'hp', 3);
   await place(room, ws, 'def', 2);
@@ -130,7 +131,7 @@ const P = room.playerState.bp_pr_a;
   await place(room, ws, 'aspd', 1, 'bow');
   check('1: ...ten points placed by the real spend path (3 Max HP, 2 Defense, 4 Melee Luck, 1 Bow Speed), the max HP they bought on the bar',
     pointsPlaced(P.prog3) === 10 && P.prog3.alloc.hp === 3 && P.prog3.alloc.def === 2 && P.prog3.atk.sword.luck === 4 && P.prog3.atk.bow.aspd === 1
-      && P.prog3.shared === 10 && P.prog3.poolBy.sword === 11 && P.prog3.poolBy.bow === 5 && P.maxHp > hp0,
+      && P.prog3.free === 21 && P.prog3.freeBy.sword === 21 && P.prog3.poolBy.bow === 5 && P.maxHp > hp0,
     { placed: pointsPlaced(P.prog3), pools: pools(P.prog3), hp0, hp: P.maxHp });
   const xp0 = { sword: P.prog3.sk.sword.xp, bow: P.prog3.sk.bow.xp };
   const puts0 = state._puts();
@@ -141,11 +142,11 @@ const P = room.playerState.bp_pr_a;
   check('1: ...the max HP the points bought gone, levels and XP untouched',
     P.maxHp === hp0 && P.level === 6 && P.prog3.sk.sword.level === 6 && P.prog3.sk.bow.level === 3
       && P.prog3.sk.sword.xp === xp0.sword && P.prog3.sk.bow.xp === xp0.bow, { hp: P.maxHp, hp0 });
-  check('1: ...answered points_reset_result {ok, pool, poolBy, shared}',
-    !!a && a.ok === true && a.pool === dealt.pool && a.poolBy.sword === 15 && a.poolBy.bow === 6 && a.shared === 15, a);
+  check('1: ...answered points_reset_result {ok, pool, poolBy, shared, free, freeBy}',
+    !!a && a.ok === true && a.pool === dealt.pool && a.poolBy.sword === 0 && a.poolBy.bow === 6 && a.shared === 0 && a.free === 30 && a.freeBy.sword === 30, a);
   const echo = ws.sent.find((m) => m.type === 'player_state');
   check('1: ...the new points echoed (player_state prog3)',
-    !!echo && !!echo.payload.prog3 && echo.payload.prog3.shared === 15 && echo.payload.prog3.alloc.hp === 0, echo && echo.payload.prog3 && echo.payload.prog3.alloc);
+    !!echo && !!echo.payload.prog3 && echo.payload.prog3.free === 30 && echo.payload.prog3.alloc.hp === 0, echo && echo.payload.prog3 && echo.payload.prog3.alloc);
   const saved = state._store.get('rpg:bp_pr_a');
   check('1: ...saved, one row, and the in-memory clock never saved',
     state._puts() - puts0 === 1 && !!saved && saved.prog3 && saved.prog3.alloc.hp === 0 && !('_pointsResetAt' in saved), { puts: state._puts() - puts0 });
@@ -156,7 +157,7 @@ const P = room.playerState.bp_pr_a;
   await place(room, ws, 'dodge', 2);
   await place(room, ws, 'dmg', 3, 'sword');
   check('2: the points spend again after it, by the same path',
-    P.prog3.alloc.dodge === 2 && P.prog3.atk.sword.dmg === 3 && P.prog3.shared === 13 && P.prog3.poolBy.sword === 12, pools(P.prog3));
+    P.prog3.alloc.dodge === 2 && P.prog3.atk.sword.dmg === 3 && P.prog3.free === 25 && P.prog3.freeBy.sword === 25, pools(P.prog3));
 }
 
 // ── 3. refused ──

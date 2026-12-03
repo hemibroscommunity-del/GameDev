@@ -89,12 +89,16 @@ const toSun = (p) => -0.55 * p[0] - 0.45 * p[1];
 const sunSide = (r) => !!(r && r.up > 20 && r.down > 20 && toSun(r.upAt) > toSun(r.downAt) + 4);
 const same = (a, b) => !!(a && b && a.w === b.w && a.h === b.h && a.d.every((v, i) => v === b.d[i]));
 
+/* v2.3.7126 (card LIT, PR 24): + the Mayor's dialogue head, lit (step 6) */
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const errors = [];
   const heads = {};
+  /* v2.3.7126: BT_QA_LIT_ONLY=flat,off runs those pages alone (this box's loading screen can miss the harness's wait) */
+  const ONLY = (process.env.BT_QA_LIT_ONLY || '').split(',').filter(Boolean);
   for (const [kind, query] of [['lit', ''], ['flat', 'lit=0'], ['off', 'litportrait=0']]) {
+    if (ONLY.length && !ONLY.includes(kind)) continue;
     const P = await H.newPlayer(browser, { name: 'Litface' + kind, wsPort, webPort, world: 'wheel', query, touch: true, ...PHONE });
     P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
     try {
@@ -107,6 +111,25 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (src) writeFileSync(join(OUT, `litportrait-hud-${kind}.png`), Buffer.from(src.split(',')[1], 'base64'));
       const probe = await P.page.evaluate(() => (window.__btLitPortrait ? window.__btLitPortrait() : null));
       rec.ok(`${kind}: the probe says ${kind === 'lit' ? 'lit' : 'flat'}`, !!probe && probe.on === (kind === 'lit') && (kind === 'lit' ? probe.draws > 0 : probe.draws === 0), probe);
+      /* 6. v2.3.7126 (card LIT, PR 24): the Mayor's head in his dialogue, lit as the portraits are (rendering/litHead.js:
+         a picture of its own, a blob address), the picture as before with `?lit=0` and `?litportrait=0` */
+      {
+        const open = await H.approachNpc(P, 'mayor_bro').catch(() => false);
+        await P.page.waitForTimeout(1500);
+        const dh = await P.page.evaluate(() => {
+          const im = document.querySelector('.bt-npcdlg-img--head');
+          if (!im) return null;
+          const b = im.getBoundingClientRect();
+          return { src: String(im.src).slice(0, 60), lit: im.getAttribute('data-lit-head'), shown: getComputedStyle(im).visibility, done: im.complete && im.naturalWidth > 0,
+            box: { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }, probe: window.__btLitHead ? window.__btLitHead() : null };
+        });
+        console.log('    ' + kind + ': the Mayor\'s dialogue head ' + JSON.stringify(dh));
+        rec.ok(`${kind}: the Mayor's dialogue open, his head shown (guard)`, !!(open && dh && dh.done && dh.shown === 'visible'), { open, dh });
+        if (kind === 'lit') rec.ok('lit: the Mayor\'s head is its lit picture (a blob), made once, in one go under 12 ms', !!(dh && /^blob:/.test(dh.src) && dh.lit === '1' && dh.probe && dh.probe.made >= 1 && dh.probe.worstMs < 12), dh);
+        else rec.ok(`${kind}: the Mayor's head is the picture as before, nothing made`, !!(dh && !/^blob:/.test(dh.src) && dh.probe && dh.probe.made === 0), dh);
+        if (dh && dh.box && dh.box.width > 4) await P.page.screenshot({ path: join(OUT, `litportrait-npchead-${kind}.png`), clip: dh.box }).catch(() => {});
+        await H.closeNpcDialogue(P).catch(() => {});
+      }
       if (kind !== 'lit') continue;
 
       /* 4. the owner's look, flat and lit, the same instant */

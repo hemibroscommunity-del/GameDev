@@ -66,7 +66,8 @@
 import { WHEEL } from './wheelzone.js';
 import { MOVE_BUDGET } from './movement.js';
 import { SPRINT } from './sprint.js';
-import { PROG3, prog3StatValue } from './prog3.js';
+/* v2.3.6983: Range is read through prog3.js _prog3RangeMult (at full strength here) */
+import { PROG3 } from './prog3.js';   /* v2.3.6984: today's Range top, for the bound's older rule */
 import { sitHit } from './sitting.js';   /* v2.3.6481: a refusal's reason on the sitting's card (card WHO PR 2; the orchestrator's yes) */
 
 export const HIT_PROOF = Object.freeze({
@@ -81,7 +82,10 @@ export const HIT_PROOF = Object.freeze({
   MELEE_SPECIAL_MAX: 24,
   /* windows live at once (the special's own cooldown is 1.5 s) */
   WINDOWS_MAX: 4,
-  /* a bow's arrow: 675 px x the Range stat (projectiles.js BOW_RANGE_PX) */
+  /* a bow's arrow: 675 px x the Range stat (projectiles.js BOW_RANGE_PX).
+     v2.3.6984: the page's default may be 300 px (ptsnumbers.js
+     `shortranged`, Range to +150 % on that lane): the bound reads the larger
+     of the two rules (_hitReachPx), so this is still its floor */
   ARROW_PX: 675,
   /* an older character's Longshot channel at its cap (gameSystems.js
      bowRangeMult: +1%/pt to x2.0) */
@@ -210,24 +214,39 @@ export const hitProofMethods = {
     if (slot === 'ranged' && this._pveVolleyLive(ps, now)) return WHEEL.RANGED_MAX;
     const k = typeof this._moveSpeedK === 'function' ? this._moveSpeedK(ps, { reach: true }) : { spdCap: 1, moveMult: 1 };   /* v2.3.5549: the run as it was, whatever `movetop` */
     const run = MOVE_BUDGET.SPEED_PX * k.spdCap * k.moveMult * SPRINT.MULT;
-    const mult = this._hitRangeMult(ps, slot === 'staff' ? 'staff' : 'bow');
-    if (slot === 'staff') return HIT_PROOF.ARROW_PX * mult + HIT_PROOF.STAFF_SLACK_PX + run * HIT_PROOF.STAFF_RUN_S;
-    return HIT_PROOF.ARROW_PX * mult + HIT_PROOF.ARROW_SLACK_PX + run * HIT_PROOF.ARROW_RUN_S;
+    const reach = this._hitReachPx(ps, slot === 'staff' ? 'staff' : 'bow');
+    if (slot === 'staff') return reach + HIT_PROOF.STAFF_SLACK_PX + run * HIT_PROOF.STAFF_RUN_S;
+    return reach + HIT_PROOF.ARROW_SLACK_PX + run * HIT_PROOF.ARROW_RUN_S;
   },
 
   /* the Range stat's multiple of a bow's or staff's reach (an older
-     character without prog3: the Longshot channel's cap) */
+     character without prog3: the Longshot channel's cap).  v2.3.6984: the
+     page flies its arrow at ARROW_PX_S x this multiple (projectiles.js), and
+     the short default's Range heads for +150 % on these lanes (ptsnumbers.js
+     `shortranged`): an honesty bound reads the FASTER of the two rules, so
+     neither an old page nor a new one is refused */
   _hitRangeMult(ps, cat) {
-    return (ps && ps.prog3)
-      ? 1 + PROG3.ATK.range.max * prog3StatValue(ps, 'range', cat, null)
-      : HIT_PROOF.LEGACY_RANGE_MAX;
+    if (!(ps && ps.prog3)) return HIT_PROOF.LEGACY_RANGE_MAX;
+    const was = this._prog3RangeMult(ps, cat, true, PROG3.ATK.range.max);   /* v2.3.6983: an honesty bound reads full strength (partners.js) */
+    return Math.max(was, this._prog3RangeMult(ps, cat, true));
+  },
+  /* v2.3.6984: how far a bow's arrow or a staff's bolt may fly (game px, no
+     slack): the larger of today's 675 x Range to +55 % and the page's rule
+     (ptsnumbers.js _rangedReachPx: 300 x Range to +150 % under
+     `shortranged`).  The short rule never reaches past today's (750 at
+     most against 1,046), so the bound is today's; worked out both ways so a
+     retune of either cannot slip under the page. */
+  _hitReachPx(ps, cat) {
+    if (!(ps && ps.prog3)) return HIT_PROOF.ARROW_PX * HIT_PROOF.LEGACY_RANGE_MAX;
+    const was = HIT_PROOF.ARROW_PX * this._prog3RangeMult(ps, cat, true, PROG3.ATK.range.max);
+    return Math.max(was, typeof this._rangedReachPx === 'function' ? this._rangedReachPx(ps, cat, true) : was);
   },
   /* v2.3.5901 (card K4 PR 2): how far a bow's claim on an arrow seen may be
      from where the archer stood at its relay (bowshot.js _bowShotTake): the
      arrow's flight (it plants at BOW_RANGE_PX x Range, projectiles.js), the
      body and a move behind (ARROW_SLACK_PX), and ARROW_ORIGIN_SLACK_PX */
   _hitArrowReach(ps) {
-    return HIT_PROOF.ARROW_PX * this._hitRangeMult(ps, 'bow') + HIT_PROOF.ARROW_SLACK_PX + HIT_PROOF.ARROW_ORIGIN_SLACK_PX;
+    return this._hitReachPx(ps, 'bow') + HIT_PROOF.ARROW_SLACK_PX + HIT_PROOF.ARROW_ORIGIN_SLACK_PX;   /* v2.3.6984: either rule's reach */
   },
 
   /* 4. The bow's Piercing (an older character's channel, the worker's own

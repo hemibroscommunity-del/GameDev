@@ -366,6 +366,7 @@ export const GUARDED = Object.freeze({
   prog3: G({ doors: POINTS_DOOR, whole: atsOf(POINTS_WHOLE_AT), keys: {
     pool: leaf(POINTS_DOOR), shared: leaf(POINTS_DOOR), ppl: leaf(POINTS_DOOR), spl: leaf(POINTS_DOOR),
     poolBy: pointsMap(leaf(POINTS_DOOR)), alloc: pointsMap(leaf(POINTS_DOOR)), atk: pointsMap(pointsMap(leaf(POINTS_DOOR))),
+    free: leaf(POINTS_DOOR), freeBy: pointsMap(leaf(POINTS_DOOR)),   /* v2.3.6981: the free points (card PTS PR 2) */
     sk: G({ doors: XP_DOOR, fresh: true, each: TRACK }),
   } }),
   lifeSkills: G({ doors: XP_DOOR, whole: ['join.js _handleJoin'], fresh: true, each: TRACK_OR_NOTE }),

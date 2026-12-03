@@ -195,11 +195,14 @@ check('block: event flagged blocked, damage fully negated',
    and re-typing 10 would just re-arm it for the next retune.  What is being
    pinned is that the deduction and the wire number AGREE with the shipped
    constant, which is the property that actually matters. */
+/* v2.3.6987: and the price is by the blow now (blockhit.js; the flat
+   BLOCK_STAMINA_COST is `blockbyhit: false`'s, pinned by 3b's switch and by
+   block-by-hit.test), so what is pinned here is the agreement itself. */
 check(BLOCK_COSTS_STAMINA
-  ? `block: ${BLOCK_STAMINA_COST} stamina deducted server-side and put on the wire, hp untouched`
+  ? 'block: the price deducted server-side is the one put on the wire, hp untouched'
   : 'block: free, no drain field on the wire, hp untouched (v2.3.1704 demo flag)',
   ps.hp === 100 && (BLOCK_COSTS_STAMINA
-    ? (ps.stamina === 100 - BLOCK_STAMINA_COST && blk.payload.staminaDrain === BLOCK_STAMINA_COST)
+    ? (blk.payload.staminaDrain > 0 && ps.stamina === 100 - blk.payload.staminaDrain)
     : (ps.stamina === 100 && blk.payload.staminaDrain === undefined)),
   { stamina: ps.stamina, hp: ps.hp, drain: blk && blk.payload.staminaDrain });
 
@@ -208,6 +211,10 @@ check(BLOCK_COSTS_STAMINA
 // rides the wire so pre-fix clients render it correctly.  At the cap
 // the Math.max(1, …) floor holds the cost at 1 — blocking is never
 // TRULY free (the anti-turtle backstop). ──
+/* v2.3.6987: the floor of 1 is `blockbyhit: false`'s (blockhit.js: by the
+   blow when on, at least BLOCK_HIT.FLOOR -- block-by-hit.test) */
+const _bbh3b = room._liveFlags;
+room._liveFlags = Object.assign(Object.create(null), _bbh3b || {}, { blockbyhit: false });
 ps.stamina = 100; ps.defenseSpec = { bulwark: 100 };
 m0.atkCd = 0; swingOnly();
 clearDirty();
@@ -229,6 +236,7 @@ check(BLOCK_COSTS_STAMINA
   ? 'bulwark: floored cost deducted server-side'
   : 'bulwark: nothing deducted server-side (v2.3.1704 demo flag)',
   BLOCK_COSTS_STAMINA ? ps.stamina === 99 : ps.stamina === 100, ps.stamina);
+room._liveFlags = _bbh3b;
 ps.defenseSpec = {};
 ps.blocking = false;
 

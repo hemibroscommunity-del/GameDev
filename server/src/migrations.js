@@ -51,7 +51,7 @@ import { t2ReplayFlat } from './data.js';
 import { ECON_V } from './gold.js';   /* v2.3.5085: `_econ`'s shape number, one place */
 import { sitCleanInto } from './sitting.js';   /* v2.3.6481: the sitting's card, inside `_econ` (card WHO PR 2) */
 import { prog3FromLegacy, prog3SplitAtk, prog3GrantRetroPoints, prog3MoveElemToAtk,
-  prog3FoldLuck, prog3GrantSharedPoints /* v2.3.2592 */, prog3Redeal /* v2.3.3538 */ } from './prog3.js';
+  prog3FoldLuck, prog3GrantSharedPoints /* v2.3.2592 */, prog3Redeal /* v2.3.3538 */, prog3SixRedeal /* v2.3.6981 */ } from './prog3.js';
 import { normalizeGearStashes } from './gearstash.js';
 import { convertRecordSwords } from './swordconvert.js';   /* v2.3.3895: v19, swords become greatswords */
 import { convertRecordGreatswords } from './gscopper.js';   /* v2.3.3980: v20, old wooden greatswords become copper */
@@ -64,7 +64,7 @@ import { weaponIdsAll } from './stash.js';   /* v2.3.5282: v22, every weapon its
 /* v2.3.2592: 17 — the four-column points redesign (luck fold + shared pool). */
 /* v2.3.3538: 18 — one level (the highest skill): every character's points
    dealt again once (prog3Redeal). */
-export const RPG_SCHEMA_VERSION = 22;   /* v2.3.3895: 18 -> 19, swords-become-greatswords; v2.3.3980: 19 -> 20, wooden-greatswords-become-copper; v2.3.5083: 20 -> 21, econ-field; v2.3.5282: 21 -> 22, weapon-gid */
+export const RPG_SCHEMA_VERSION = 23;   /* v2.3.3895: 18 -> 19, swords-become-greatswords; v2.3.3980: 19 -> 20, wooden-greatswords-become-copper; v2.3.5083: 20 -> 21, econ-field; v2.3.5282: 21 -> 22, weapon-gid; v2.3.6981: 22 -> 23, six-points-redeal */
 
 /* ═══ v2.3.5083: `_econ`, THE SECOND EXCEPTION TO RULE 1 ═══
  * (grand plan step 4.4, card E PR 4; docs/SHAPES.md part 7, "Open", ruled;
@@ -836,6 +836,26 @@ export const MIGRATIONS = [
     run(blob) {
       if (!blob || typeof blob !== 'object') return false;
       return weaponIdsAll(blob) > 0;
+    },
+  },
+  {
+    v: 23,
+    name: 'six-points-redeal',
+    /* v2.3.6981 (card PTS PR 2; docs/specs/six-points.md (f)): SIX POINTS A
+       LEVEL, ONE POT (prog3.js FREE_POINTS_PER_LEVEL).  Every character's
+       points dealt again once by the new rule: the free pool 6 a level past
+       1, stamped to the best weapon; each other weapon 3 a level past 1; every
+       placed point back, free.  The total is the old deal's to the point.
+       Idempotent by its `sxr` stamp, and run again at the join boundary
+       (_sanitizeProg3), because migrations FAIL OPEN.  (The spec named it v19;
+       19 to 22 were taken by then -- numbers are appended, never reused.)
+       The shape number matters too: a worker rolled back past this one does
+       not know `free`, and refuses the record at the join (handoff rule 1)
+       instead of saving the free points away. */
+    run(blob) {
+      if (!blob || typeof blob !== 'object') return false;
+      if (!blob.prog3 || typeof blob.prog3 !== 'object') return false;
+      return prog3SixRedeal(blob.prog3);
     },
   },
 ];

@@ -23,6 +23,9 @@
  */
 import { Assets, Texture } from 'pixi.js';
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a cape that failed once is asked for again */
+import { registerLookSheets, lookHas, getLookPartFrame, lookLitDrawing } from './lookPalette.js';   /* v2.3.7122 (card LIT, PR 21): the cape lit on a phone */
+import { litDeskTagCape } from './litDesk.js';   /* v2.3.7122: and on a computer */
+import { sw } from '../game/switches.js';
 
 /* The five the art ships; west / northwest / southeast are the same textures
    drawn mirrored, which is the body's own rule (resolveDirection,
@@ -62,6 +65,49 @@ export function capeBaseDir(dir) { return BASE_DIR[dir] || 'south'; }
    failure.  `?caperetry=0` (or `?retrylooks=0`) is the game as it was. */
 function _ensureCapes() { for (const set of _sets.values()) set.ensure(); }
 
+/* ═══ v2.3.7122: THE CAPE AND ITS HOOD, LIT (card LIT, PR 21) ═══
+   The owner, 2026-12-02: "let me know when your charger should be working in
+   lit 2d and when the whole lit 2d thing is finished".  The cape was the
+   last worn piece drawn flat (LIT-15.md part 19's list, item 2): its stills
+   are plain full-colour pictures, drawn by Pixi's own program on a phone and
+   never told a sheet on a computer, so the light reached neither.
+   The set 'cape' (lookSets/cape.js, tools/art/role-bake.mjs --set cape) keeps
+   every still as colour numbers, cut to its art, a sheet a still, its shape
+   baked under it (tools/art/shape-bake.mjs):
+     - a phone: while the LIT look program draws (lookLitDrawing, latched),
+       the getters below hand out the still from the numbers AS DRAWN, on the
+       'gear' key's row of no colours (the head pieces' row: headLook.js
+       headLookAsDrawn; no row more), so the look program draws it and lights
+       it.  The set is loaded only there (registerLookSheets litOnly: a
+       computer, a software chip, `?lit=0` never fetch it), behind the loading
+       screen with the other look sets.  A sheet not in, or no row free: the
+       picture, as before (never a blank).  Not the p256 twin sitting 20
+       turned down (p256.js CAPE_HOOD's note: a twin is drawn by a read that
+       blends four texels): the look program reads the numbers as it reads
+       the body under them.
+     - a computer: each still's picture is told its sheet once, as it loads
+       (_tookCape, litDeskTagCape), as the shield's views are (LIT 19).
+   The hood's hair mask is unchanged (a mask is sampled, never lit).
+   `?litcape=0`: both halves off, the pictures flat as before, the set never
+   loaded; `?lit=0`: all flat. */
+const LIT_SET = 'cape';
+const _litOn = !sw('litcape');
+if (_litOn) registerLookSheets(LIT_SET, '/sprites/look/cape/roles.json', { litOnly: true });
+const AS_DRAWN = Object.freeze({ key: 'gear', asDrawn: true });   /* the head pieces' row of no colours */
+const NO_ENTRIES = Object.freeze([]);
+const _litStats = { asked: 0, served: 0, fellBack: 0 };
+function _litTex(id, base, hood) {
+  if (!_litOn || !lookLitDrawing()) return null;
+  const sheet = id + (hood ? '-hood-' : '-') + base;
+  if (!lookHas(LIT_SET, sheet)) return null;
+  _litStats.asked++;
+  /* asked each time it is drawn: what keeps its row and frame alive (lookPalette.js sweep) */
+  const t = getLookPartFrame(LIT_SET, sheet, 0, NO_ENTRIES, AS_DRAWN);
+  if (!t) { _litStats.fellBack++; return null; }
+  _litStats.served++;
+  return t;
+}
+
 /** The texture for this cape and facing, or null if it is not resident yet.
  *  Never kicks a first load: an unawaited Assets.load on first sighting is the
  *  hitch the preloading law exists to prevent (a failed preload's later
@@ -69,7 +115,8 @@ function _ensureCapes() { for (const set of _sets.values()) set.ensure(); }
 export function getCapeTexture(id, dir) {
   if (!id || id === 'none') return null;
   _ensureCapes();
-  return _tex[`${id}|${capeBaseDir(dir)}`] || null;
+  const base = capeBaseDir(dir);
+  return _litTex(id, base, false) || _tex[`${id}|${base}`] || null;   /* v2.3.7122: lit, from the numbers, or the picture */
 }
 
 /** The HOOD-ONLY texture: the cape above its clasp, drawn IN FRONT of the body
@@ -79,7 +126,9 @@ export function getCapeTexture(id, dir) {
  *  is not split", not as "the art failed to load". */
 export function getCapeHoodTexture(id, dir) {
   if (!id || id === 'none') return null;
-  return _hood[`${id}|${capeBaseDir(dir)}`] || null;
+  const base = capeBaseDir(dir);
+  /* v2.3.7122: lit only where a hood is cut (the set has no north hood: null, by design, as before) */
+  return (SPLIT_DIRS.includes(base) && _litTex(id, base, true)) || _hood[`${id}|${base}`] || null;
 }
 
 /** The hood's SILHOUETTE with its face opening filled — the shape hair is
@@ -97,7 +146,9 @@ function _tookCape(k, t) {
   try { t.source.scaleMode = 'nearest'; } catch (e) { /* older pixi shape */ }
   const [id, d, kind] = k.split('|');
   const into = kind === 'hood' ? _hood : kind === 'hoodmask' ? _hoodMask : _tex;
-  into[`${id}|${d}`] = t;
+  /* v2.3.7122 (card LIT, PR 21): a computer's lit form finds each still's
+     shape in the set 'cape' (the mask is sampled, never told) */
+  into[`${id}|${d}`] = kind === 'hoodmask' ? t : litDeskTagCape(t, id + (kind === 'hood' ? '-hood-' : '-') + d);
 }
 
 /** Load every frame of every cape.  Awaited by preloadWorldAnimations(). */
@@ -123,6 +174,19 @@ export async function preloadCapes(ids = CAPE_IDS) {
   await set.start();
   return Object.keys(_tex).length;
 }
+
+/** v2.3.7122 (card LIT, PR 21): a cape still's WHOLE frame, its 256 box --
+ *  orig, never frame: a lit still from the colour numbers (_litTex) is cut to
+ *  its art, so its frame is the art's box and its orig the 256 it was fitted
+ *  in; a picture's are the same (entityRenderer.js _placeCape, a stand-in's). */
+export function capeFrameW(tex) { return (tex && tex.orig && tex.orig.width) || 0; }
+export function capeFrameH(tex) { return (tex && tex.orig && tex.orig.height) || 0; }
+
+/** v2.3.7122: the lit cape's asks (the probe, mp-litlook cape). */
+export function capeLitStats() { return { litOn: _litOn, litDrawing: lookLitDrawing(), ..._litStats }; }
+
+/* QA probe, house style (mp-litlook cape) */
+if (typeof window !== 'undefined') window.__btCapeLit = capeLitStats;
 
 /** For tests and the preload report. */
 export function capeFramesResident() { return Object.keys(_tex).length; }

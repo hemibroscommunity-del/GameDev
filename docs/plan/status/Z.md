@@ -1,38 +1,39 @@
 card: Z
-branch: claude/plan-z-sitting-80
-prs: this PR (tag 6885, Z's fifth block 6880 to 6899), the list's last line
+branch: claude/plan-z-sitting-82
+prs: this PR (tag 6887, Z's fifth block 6880 to 6899), the list's last line
 state: ready
 
-## Done (sitting 80, 2026-12-02; main ec4644e5, tree d961c347; three PRs)
-- LISTED, in order:
-  1. FRM #2500 claude/frm-plots 7217a036 (the town's plots on the worker,
-     tag 7002): tree after e2b00e7a. DEPLOYS THE WORKER (alone: #2505 is
-     held, so there is no batch to wait for). Purpose review clean: the
-     card's nine dodges RED; sitting 79's bit order RED (`farmspots.js`:80
-     decodes apart from the bake); forged cells dropped; two digs of one
-     cell, one owner; one run with its stamp; `farmspots: false` sends,
-     reads and writes nothing; the farm's beds unchanged.
-  2. Z #2509 claude/z-asks 8933cfab (the owner's asks stand alone, tag
-     6899; CLAUDE.md §1 and orchestrator.md, documents only).
-  3. This notes PR (6885). FINAL TREE: the list's message.
-  One merge base at each step; no closing keyword in any body; heads
-  unmoved since 12:50.
-- HELD: FRM #2505 claude/frm-shovel b645fa03 (the shovel, tag 7003, stacked
-  on #2500): a bug in behaviour, TWO SHOVELS through the bank: buy,
-  `bank_deposit`, buy again (`have` reads only the bag, `farm.js`:688),
-  withdraw (`_bankKept`, `bank.js`:230, keeps only the gathering tools out
-  of the vault); farm_1's grant the same. Mend: `_bankKept` true for
-  `FARM.SHOVEL` and a §13 check; then one re-check here on its new head.
-  Its seven dodges all RED.
-- Rehearsal (gatekeeper.mjs, ec4644e5 + #2500, tree e2b00e7a): precheck
-  (0 FAIL, 3 WARN), switches-thrown --whole, claims-gain --whole, build,
-  questline 187/187, heldsweep 6/6: ALL PASS. Earlier, on e23579d0 with
-  #2500 and #2505 (tree dfdc4ce7): precheck PASS (stopped there for the
-  hold).
+## Done (sitting 82, 2026-12-03, the second of the day; main c2a5d17d, tree ec1f2624)
+- LISTED: PTS's stack of eight as ONE batch, in order (one merge base at
+  each step; no closing keyword; heads unmoved since 02:44), each retargeted
+  to main as the one beneath lands: #2506 pts-six 47daf171, #2514 pts-pot
+  00849793, #2520 pts-partners 65546f2f, #2528 pts-numbers 1cda0c3b, #2532
+  pts-shown f14b9ea9, #2541 pts-reach 206dc040, #2539 pts-block d3cf8f8b,
+  #2548 pts-stamblock ebd31388. Trees after each on c2a5d17d: 689570ac,
+  b5c46bf0, 542f2e76, ab9a139a, 2b356ce1, 179ba246, 26ec14fa, FINAL TREE
+  3b87caeb. DEPLOYS (#2506, #2520, #2528, #2539, #2548 carry server code):
+  merge all eight together. Then this notes PR (6887).
+- Sitting 81's hold CURED (the page reads `free` whenever the block carries
+  `freeBy`); the switch off is one pot of 234, not today's two of 117:
+  judged not a hold (the spec's own), the fold-back is PTS's next job.
+  #2539/#2548 reviewed: clean; a flaky `blockcost` §4 (2 of 40) to mend.
+- NEXT: TRE #2508/#2523 and FRM #2510/#2526 (one order), all four reviewed
+  CLEAN (#2526 at 34025df1; its new head da1b8adc's two folds not read).
+  After the stack lands, their builder merges main: `effectsRenderer.js`
+  :192 (three import lines) and `BroTown.jsx` one statement over 6916;
+  then a re-check here of that merge only (and the folds).
+- Rehearsal (gatekeeper.mjs, 63a090ee + the eight, tree 43a40252):
+  precheck 0 FAIL (a first run red under the lanes' load: the suite whole
+  then green, 738 ok, every guard green), switches-thrown --whole (109,
+  3144 runs), claims-gain --whole, build PASS; questline red before the
+  world on the box (`playable` green on GitHub on every head); heldsweep
+  4/6 there (town `wrapped` 13.8 ms; ride server-message 18 ms no note),
+  bare main 6/6; on 3b87caeb 5/6 (town `R > J` 16.8 ms: a
+  different job each run, noise; ride's is main's known). Questline on
+  3b87caeb with thawjudge=0: red before the world (the box).
+  GitHub's memory-budget at ebd31388: heap 40.3 MB top (line 42.5).
 
-## The fast lane READ (#2496, #2498, #2499, #2501, #2502, #2503, #2504, #2507)
-- No bug in behaviour; condition 1 held for all eight. #2503 CURED sitting
-  79's note (the Button's faded look reads the pool). A sample of each
-  card's dodges (one lane a card). Next jobs: debts.md (80).
-- Still main's own: `mp-ranksstyle.mjs`:188 'Power' -> 'ELO' (a test's
-  mend owed); `mp-twobuttons` 64/79 (SPR part 3's rewrite to the pool).
+## The fast lane READ (8 PRs, #2559 to #2567)
+- Condition 1 held for all; no bug. #2567 CURED sitting 81's coach words.
+  STILL THE OWNER'S QUESTION: the Flame Fields' lava glow (`wheelGround.js`
+  :499; `?litfx=0` leaves it). Debts: debts.md (82).

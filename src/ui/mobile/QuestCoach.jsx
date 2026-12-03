@@ -34,6 +34,7 @@ import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the layer's own box -
 import { deskWords } from '@/game/deskWords.js'; /* v2.3.3615: "tap" reads "click" on a computer */
 import { deskBigActive } from '@/ui/deskWide.js'; /* v2.3.3687; v2.3.3793: no OPEN chip now, but the coach card's clear-of-the-quest-HUD layout (main) asks it; v2.3.4152: either computer layout */
 import { fineInput } from '../../game/deviceProfile.js';   /* v2.3.4804: the device profile */
+import { deskFoldStripW } from './sheet/sheetGeometry.js';   /* v2.3.7102: the folded strip (its arrow) or the sideways chip (OPEN) */
 import { twoButtonsLive, holdAutoOn } from '@/game/latch.js';   /* v2.3.6544: the two buttons' words, by their one gate (card CT PR 5) */
 import { SAY } from '@/data/say/questCoach.js';
 import { SAY as GUIDE } from '@/data/say/dashGuide.js';   /* v2.3.6682: the words under the new frame (card UI2-frame PR 2) */
@@ -616,7 +617,11 @@ const LESSONS = [
            the STRIP under the arrow's middle: every lesson ringing the fold
            reaches it too ([data-desk-foldstrip]), or TRAPS 41 skips the
            lesson in silence (the 2026-10-29 review) */
-        body: 'Your bag, your gear and your stats live in here. Tap the arrow.' },
+        /* v2.3.7102 (card OG): the words name the face it rings -- a computer
+           playing wide, the folded strip's drawn arrow ("Click the arrow.",
+           deskWords); a phone on its side, the chip that has read OPEN since
+           v2.3.4172, which said "Tap the arrow." beside it (sitting 81) */
+        body: function () { return 'Your bag, your gear and your stats live in here. ' + (deskFoldStripW() ? 'Tap the arrow.' : 'Tap OPEN.'); } },
     ],
     label: 'Your dashboard',
     live: function (rpg) { return preTutorial(rpg); },

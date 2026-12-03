@@ -337,7 +337,7 @@ export const movementMethods = {
        the allocation is server-validated at spend time
        (_handleProg3Allocate) and re-clamped on every read (_prog3Pts).
        prog3.test.mjs pins the arithmetic against the client's constants. */
-    const _moveMult = (ps.prog3 && typeof this._prog3MoveMult === 'function') ? this._prog3MoveMult(ps) : 1;
+    const _moveMult = (ps.prog3 && typeof this._prog3MoveMult === 'function') ? this._prog3MoveMult(ps, true) : 1;   /* v2.3.6983: the bound at full strength (partners.js) */
     /* ═══ v2.3.3776: ...AND FOR A RIDE THE WORKER ITSELF ACCEPTED ═══
        The skateboard (ride.js): RIDE.MULT while the worker has you on the
        board, folded in HERE so every bound that reads this -- the move

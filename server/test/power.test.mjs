@@ -307,12 +307,18 @@ console.log('\n5. the break proofs: the index moves with the worker');
   /* 5a. the trained level's damage (prog3.js PROG3.DMG_PER_LEVEL, read by the
      roll).  Red if power.js rolled its own hit: write sideOf's `plain` as
      `level * 1.5 * tierMult ** 1.5` and the melee score stays put. */
+  /* v2.3.6983: on a level-20 build of its own.  The level-30 one moved by 2
+     of its 4,290 (a rounding's width), and with the partners (partners.js)
+     by none: the proof wants a build whose melee score feels its damage */
+  seed(9);
+  const b20 = randomBuild(room, { level: 20, main: 'sword' });
+  const q0 = powerOf(room, b20);
   const k0 = PROG3.DMG_PER_LEVEL.sword;
   PROG3.DMG_PER_LEVEL.sword = k0 * 2;
-  const p1 = powerOf(room, b);
+  const p1 = powerOf(room, b20);
   PROG3.DMG_PER_LEVEL.sword = k0;
-  check('5a. a sword\'s damage a level doubled in prog3.js: a level-30 sword\'s melee score moves', p1.melee !== p0.melee, [p0.melee, p1.melee]);
-  check('5a. ...and only the melee score', p1.bow === p0.bow && p1.magic === p0.magic, [p0, p1]);
+  check('5a. a sword\'s damage a level doubled in prog3.js: a level-20 sword\'s melee score moves', p1.melee !== q0.melee, [q0.melee, p1.melee]);
+  check('5a. ...and only the melee score', p1.bow === q0.bow && p1.magic === q0.magic, [q0, p1]);
   /* 5b. armour (combat.js _armorDrMult).  Red if guardOf copied the armour
      arithmetic (0.30 + 0.075 per tier on the torso...) instead of calling it. */
   const dr = room._armorDrMult;

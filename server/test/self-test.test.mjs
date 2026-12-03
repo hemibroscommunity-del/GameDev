@@ -213,13 +213,13 @@ const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\
     'sheen: the side\'s weight': lift.includes(`float s = uSheen * hi * (${L.w} + ${1 - L.w} * side);`),
     'sheen: the roll-off': lift.includes('col += head * (vec3(1.0) - exp(-(uColor * s) / max(head, vec3(0.001))));') && lift.includes('vec3 head = max(uColor * SHEEN_CEIL - col, vec3(0.0));'),
     'sheen: the ceiling': sbt.includes(`const float SHEEN_CEIL = ${L.ceil};`),
-    'shade: its five reads': /float a = texture\(uTexture, uv\)\.a \* 0\.36;(\s*a \+= texture\(uTexture, uv [+-] vec2\([^)]*\)\)\.a \* 0\.16;){4}\s*a = min\(a, 1\.0\) \* uAlpha;\s*finalColor = vec4\(uColor \* a, a\);/.test(shd),
+    'shade: its five reads': /float a = texture\(uTexture, uv\)\.a \* 0\.36;(\s*a \+= texture\(uTexture, uv [+-] vec2\([^)]*\)\)\.a \* 0\.16;){4}\s*a = min\(a, 1\.0\) \* uAlpha;\s*finalColor = vec4\(uShadeColor \* a, a\);/.test(shd),
     'water: its wetness': wtr.includes('float d = f.r * 10.625;') && wtr.includes('float wet = smoothstep(0.3, 0.9, d);') && wtr.includes('finalColor = vec4(col * wet, wet);'),
     'look: the recolour': lkp.includes('highp float lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / (float(ref) / float(sRefScale));') && lkp.includes('return min(vec3(255.0), floor(T.rgb * lum + 0.5));'),
   };
   check('5. the CPU\'s copies match each program\'s own lines (shine, shade, water, look): a shader changed without its copy fails here, not on every phone',
     Object.values(mirror).every(Boolean), mirror);
-  /* the shade: a blur, not the texel alone; capped by uAlpha; its colour uColor */
+  /* the shade: a blur, not the texel alone; capped by uAlpha; its colour uShadeColor (v2.3.7127: not uColor, Pixi's own per-mesh name) */
   const sh = S.selfShadeWant(), salpha = S.selfShadeRgba();
   let maxA = 0; const alone = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) {

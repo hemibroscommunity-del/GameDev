@@ -39,7 +39,8 @@
  *             + the slack (150 a bow, 250 a staff) + a run; the sight is the
  *             675 x the multiplier, held out by the same 1.25 but never past
  *             the worker's 675 x multiplier + slack (never more than the
- *             worker would land).
+ *             worker would land).  v2.3.6986: 675 is sightShotPx(), 300
+ *             under the worker's short default (caps.shortRanged).
  * The one already sighted keeps its sight to the `out` range and a little
  * past the cone (CONE_HOLD_DEG); a new one needs the `in` range and the cone.
  *
@@ -78,13 +79,22 @@ export const SIGHT = Object.freeze({
 
 export const SIGHT_PHASES = Object.freeze(['none', 'sighted']);
 
+/* v2.3.6986 (card PTS PR 10): the shot's reach before Range, as THIS worker
+   flies it: SIGHT.SHOT_PX (675) until the state_sync says caps.shortRanged,
+   then 300 (game/shortReach.js, the one caller: data/rangedReach.js rangedBasePx's
+   number).  A sight past the arrow's plant would light Block and the specials
+   at a monster the arrow comes down short of.  No imports here: handed in. */
+let _shotPx = SIGHT.SHOT_PX;
+export function setSightShotPx(px) { _shotPx = (typeof px === 'number' && px > 0) ? px : SIGHT.SHOT_PX; }
+export function sightShotPx() { return _shotPx; }
+
 /** The weapon's target range: { in, out }, world px.  `slot` the active
  *  slot ('melee' | 'ranged' | 'staff'; anything else is a sword's), `mult`
  *  the gear's range multiplier for a bow or a staff (1 when not given). */
 export function sightRange(slot, mult) {
   if (slot !== 'ranged' && slot !== 'staff') return { in: SIGHT.SWORD_PX, out: SIGHT.SWORD_PX * SIGHT.HYST };
   const k = typeof mult === 'number' && mult > 0 ? mult : 1;
-  const inner = SIGHT.SHOT_PX * k;
+  const inner = _shotPx * k;   /* v2.3.6986: the worker's reach (sightShotPx) */
   const worker = inner + (slot === 'staff' ? SIGHT.STAFF_SLACK_PX : SIGHT.BOW_SLACK_PX);
   return { in: inner, out: Math.min(inner * SIGHT.HYST, worker) };
 }

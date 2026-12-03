@@ -5,6 +5,7 @@ import {
   QUEST_DONE_FLASH,
 } from '../../game/questDone.js';
 import { npcArtUrl } from '../../rendering/npcSprites.js';
+import { LitHeadImg } from './useLitHead.js';   /* v2.3.7126: the face lit (card LIT, PR 24) */
 import { swallowTapClick } from '../swallowTapClick.js';
 import { say } from '../../game/say.js';
 import { SAY } from '../../data/say/questDone.js';
@@ -90,7 +91,7 @@ export function QuestDonePop() {
         <div className="bt-qdone-head">{say(SAY, 'questDone.head')}</div>
         {card.title ? <div className="bt-qdone-title">{card.title}</div> : null}
         <div className="bt-qdone-row">
-          {face ? <img className="bt-qdone-face" src={face} alt="" draggable={false} /> : null}
+          {face ? <LitHeadImg className="bt-qdone-face" src={face} alt="" draggable={false} /> : null}
           <span className="bt-qdone-line">{card.line}</span>
         </div>
       </div>
