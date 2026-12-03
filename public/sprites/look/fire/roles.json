@@ -1,0 +1,152 @@
+{
+ "v": 2,
+ "version": "v2.3.3737",
+ "set": "fire",
+ "kind": "body",
+ "bits": 8,
+ "mip": false,
+ "refScale": 1,
+ "fw": 384,
+ "fh": 512,
+ "roles": [
+  "keep",
+  "skin",
+  "pants",
+  "boots"
+ ],
+ "roleDefs": [
+  {
+   "name": "skin",
+   "entry": 1,
+   "ref": 149,
+   "under": 0
+  },
+  {
+   "name": "pants",
+   "entry": 2,
+   "ref": 112,
+   "under": 0
+  },
+  {
+   "name": "boots",
+   "entry": 3,
+   "ref": 75,
+   "under": 0
+  }
+ ],
+ "code": "12a8ccf558606fb5",
+ "codeFiles": [
+  "src/rendering/bodyRecolor.js",
+  "src/rendering/standInInk.js",
+  "src/rendering/standInGarb.js",
+  "src/rendering/toolRecolor.js",
+  "src/rendering/tables/skills.js",
+  "src/rendering/spriteScale.js",
+  "src/data/fireStrip.js",
+  "src/rendering/lookSets/fire.js"
+ ],
+ "sheets": {
+  "fire-south": {
+   "bar": 32,
+   "ds": 1,
+   "frames": 8,
+   "w": 928,
+   "h": 1296,
+   "tableRows": 1,
+   "entries": 256,
+   "ends": [
+    121,
+    189,
+    249,
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     32,
+     16,
+     352,
+     496,
+     0
+    ],
+    [
+     0,
+     504,
+     0,
+     16,
+     384,
+     472,
+     0
+    ],
+    [
+     360,
+     0,
+     0,
+     16,
+     384,
+     496,
+     0
+    ],
+    [
+     608,
+     984,
+     88,
+     168,
+     296,
+     304,
+     0
+    ],
+    [
+     0,
+     984,
+     88,
+     136,
+     296,
+     312,
+     0
+    ],
+    [
+     304,
+     984,
+     88,
+     136,
+     296,
+     312,
+     0
+    ],
+    [
+     632,
+     504,
+     88,
+     112,
+     296,
+     336,
+     0
+    ],
+    [
+     392,
+     504,
+     96,
+     0,
+     232,
+     448,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 80763,
+    "to": 255,
+    "meanMoved": 13.14,
+    "worstMoved": 29,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/skills/firemaking-strip.webp"
+   ],
+   "art": "af6f5b53cad7d52f",
+   "bytes": 105579
+  }
+ }
+}

@@ -61,10 +61,22 @@
  * read, locks it -- shown as it was read, never written.  Ties keep the
  * earlier row above.
  *
+ * v2.3.6958 (card OG part 37): THE WEIGHT AT THE CATCH.  The owner asked
+ * for every catch's weight to be said as it is caught; so each fish is
+ * weighed at the catch (_fishWeighAtCatch) and is never counted in `u`: one
+ * weight a fish.  `u` keeps the fish caught before (and Inspect still weighs
+ * them); a fish caught since answers Inspect `{none, atCatch, best}`.  A
+ * personal best is written at once and enters its board; an ordinary catch
+ * writes nothing.  Off with `fishcatchweigh: false` (the catch counted to
+ * weigh at Inspect, as before).  Spec: docs/specs/fish-variants.md.
+ *
  * THE WIRE:
  *   harvest_credit.fish {key, sp, v}   the catch's key and variant (null for
  *                                      a plain fish): the phone's words
  *                                      ("An albino Trout!").
+ *       v2.3.6958: and {g, best, nb?}  its grams, the species' best after it,
+ *                                      `nb: 1` on a personal best (the
+ *                                      phone's fish card, caps.fishcatchweigh).
  *   fish_inspect {key}                 phone -> worker (index.js's router).
  *   fish_weight {key, sp, v, g, best, newBest, rank, left} | {key, sp, v,
  *       none: true} | {key, off: true} | {key, unavailable: true}
@@ -72,6 +84,8 @@
  *   fish_board_request {}              phone -> worker.
  *   fish_board {boards: {<sp>: [{pid, name, g, v?, at}]}} | {off: true}
  *                                      PRIVILEGED (index.js).
+ *   caps.fishcatchweigh (v2.3.6958)   the catch is weighed (join.js, its own
+ *                                      line); `fishcatchweigh: false` turns it off.
  *   caps.fishvariants, caps.fishweigh  advertised (join.js); the phone gates
  *       its Inspect and its Biggest fish tab on fishweigh.  Kill switches in
  *       the live flags: `fishvariants: false` rolls no variant (every fish
@@ -242,6 +256,15 @@ export const fishlogMethods = {
     const f = this._liveFlags;
     return !!(f && typeof f === 'object' && has(f, 'fishweigh') && !f.fishweigh);
   },
+  /* v2.3.6958 (card OG part 37): a fish weighed AT THE CATCH -- on unless
+     `fishcatchweigh: false` in the live flags, and never with the scales
+     closed (`fishweigh: false`).  Off: today's catch, counted to weigh at
+     Inspect.  The cap `fishcatchweigh` (join.js, its own line) is this. */
+  _fishCatchWeighOn() {
+    if (this._fishWeighOff()) return false;
+    const f = this._liveFlags;
+    return !(f && typeof f === 'object' && has(f, 'fishcatchweigh') && !f.fishcatchweigh);
+  },
 
   /* playerId -> { rec, locked, dirty, savedAt } */
   _fishlogMap() {
@@ -303,7 +326,11 @@ export const fishlogMethods = {
      `qty` fish of plain key `plainKey` into the bag, each rolled for its
      variant; each counted as a catch to weigh.  Returns what harvest_credit
      says: `{key, sp, v}` of the last fish (a strike pays one fish:
-     gathering.js _harvestYieldMult).  The caller saves the rpg blob. */
+     gathering.js _harvestYieldMult).  The caller saves the rpg blob.
+     v2.3.6958: with the catch weighed (_fishCatchWeighOn) each fish is
+     weighed HERE instead of counted, and the answer carries `g` (its grams),
+     `best` (the species' best after it) and `nb: 1` on a personal best
+     (_fishWeighAtCatch). */
   _fishCatch(pid, ps, plainKey, qty) {
     const info = fishKeyInfo(plainKey);
     const n = Math.max(1, Math.floor(Number(qty) || 1));
@@ -324,10 +351,50 @@ export const fishlogMethods = {
       }
       const key = fishVariantKey(plainKey, v);
       bagGive(ps.inventory, key, 1, 'fish_catch');   /* v2.3.4810: the bag door */ // proto-ok: one of RAW_KEYS
-      this._fishlogCount(pid, key, 1);
-      out = { key, sp: info.sp, v };
+      const w = this._fishWeighAtCatch(pid, ps, info.sp, v);
+      if (!w) this._fishlogCount(pid, key, 1);   /* the old way: a catch to weigh at Inspect */
+      /* v2.3.6958: a personal best among a strike's fish stays said */
+      out = w ? { key, sp: info.sp, v, g: w.g, best: w.best, ...(w.nb || (out && out.nb) ? { nb: 1 } : {}) } : { key, sp: info.sp, v };
     }
     return out;
+  },
+
+  /* ═══ v2.3.6958 (card OG part 37): THE FISH WEIGHED AT THE CATCH ═══
+     The owner, 2026-12-02: "the size / weight of the fish you catch is
+     announced upon catching"; agreed at 16:13 UTC: every catch shows its
+     weight, big only when it is your personal best for that fish.
+     One weight a fish, rolled here (rollFishWeight, the Inspect's dice and
+     ranges) and never again: a fish weighed here is NOT counted in `u`, so
+     Inspect never rolls it a second time; `u` now holds only the fish caught
+     before this (or with the switch off), and Inspect still weighs those.
+     WRITES (rule 10, cost-guard §12): an ordinary catch writes nothing here
+     (its weight is said, not kept: no record holds it); a personal best
+     writes the log at once, before the catch's message, and enters the
+     species' board as a weigh-in did (one more put, only when it places).
+     Fewer rows than before: a catch used to be written once a minute while
+     fishing, and a best gets rarer with every fish.  Null when it cannot
+     weigh (the switch off, the scales closed, a locked or missing log): the
+     caller counts the catch the old way. */
+  _fishWeighAtCatch(pid, ps, sp, v) {
+    if (!this._fishCatchWeighOn()) return null;
+    const book = this._fishlogOf(pid);
+    if (!book || book.locked || !book.rec) return null;
+    const g = rollFishWeight(sp, v, () => this._fishRand());
+    if (!(g > 0)) return null;
+    const prev = book.rec.b[sp] || 0;
+    if (g <= prev) return { g, best: prev, nb: false };
+    book.rec.b[sp] = g;
+    this._fishlogSave(pid, book);   /* at once: a best is what Records shows */
+    /* its board, as a weigh-in's: read once a worker's life; when this is
+       the first ask the entry follows the read (no await here: the catch's
+       bag, XP and save are one synchronous run) */
+    const name = this._laneNameOf ? this._laneNameOf(pid) : (ps && ps.name);
+    const now = Date.now();
+    if (this._fishBoardBook) this._fishBoardEnter(this._fishBoardBook, pid, name, sp, g, v, now);
+    else {
+      this._fishBoardEnsure().then((board) => { this._fishBoardEnter(board, pid, name, sp, g, v, now); }).catch(() => { /* the board waits for the next best */ });
+    }
+    return { g, best: g, nb: true };
   },
 
   /* a catch to weigh: counted in memory, written at most once a SAVE_MS
@@ -433,7 +500,12 @@ export const fishlogMethods = {
     const book = this._fishlogOf(pid);
     if (!book || book.locked || !book.rec) { this._fishSend(pid, 'fish_weight', { ...base, unavailable: true }); return; }
     const left = book.rec.u[info.raw] || 0;
-    if (held <= 0 || left <= 0) { this._fishSend(pid, 'fish_weight', { ...base, none: true, left: 0 }); return; }
+    /* v2.3.6958: a fish caught since the catch weighs it has no Inspect of
+       its own: the answer says so (`atCatch`) with the species' best */
+    if (held <= 0 || left <= 0) {
+      this._fishSend(pid, 'fish_weight', { ...base, none: true, left: 0, ...(this._fishCatchWeighOn() ? { atCatch: 1, best: book.rec.b[info.sp] || 0 } : {}) });
+      return;
+    }
     /* the board is read BEFORE anything changes: a storage await keeps the
        gate shut (rule 9), and nothing below awaits */
     const board = await this._fishBoardEnsure();

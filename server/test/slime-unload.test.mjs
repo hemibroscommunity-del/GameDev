@@ -16,6 +16,8 @@
  *      new load), and the still is the same picture;
  *   5. a load after the unload fills the strips again, the same count, never
  *      stacked on what went (§49's 16 frames for 8).
+ * v2.3.6970 (card LIT, PR 11): the splat and the orb come through the strip
+ * door too (lit), in their own bundle 'slime-singles' that no unload names.
  * Break proofs (2026-11-18, each tried in a scratch copy, then undone):
  *   `singlesPromise = null;` in unloadSlimeSprites          -> FAIL 4 (asked again)
  *   `SHEETS.remnants.frames = [];` in unloadSlimeSprites    -> FAIL 3 (the splat gone)
@@ -43,6 +45,8 @@ export async function loadTrackedStrip(bundle, url, w, h) {
 export async function unloadBundle(b) { globalThis.__slimeT.unloads.push(b); return 0; }
 `;
 const PICS_STUB = 'export function keepPageCopy() {}';
+/* v2.3.6970 (card LIT, PR 11): the singles wait for the colour-numbers program's decision (p256.js), stood in for */
+const P256_STUB = 'export async function whenPaletteDecided() { return true; }';
 globalThis.__slimeT = { assets: [], strips: [], unloads: [], fetches: [] };
 register('data:text/javascript,' + encodeURIComponent(
   `const stub = (src) => ({ url: 'data:text/javascript,' + encodeURIComponent(src), shortCircuit: true });
@@ -51,6 +55,7 @@ register('data:text/javascript,' + encodeURIComponent(
      if (c.parentURL && c.parentURL.endsWith('/slimeSprites.js')) {
        if (s === './zoneTextures.js') return stub(${JSON.stringify(ZONE_STUB)});
        if (s === './picsOnce.js') return stub(${JSON.stringify(PICS_STUB)});
+       if (s === './p256.js') return stub(${JSON.stringify(P256_STUB)});
      }
      return next(s, c);
    }`));
@@ -74,15 +79,20 @@ check('0: the walking road is the default (guard)', M.SLIME_WALK === true);
 const p1 = M.loadSlimeSingles();
 await p1;
 const still1 = M.getHitStill();
-check('1: the singles load once: the splat and the orb have their frame, the hit\'s still is in',
-  M.frameCount('remnants') === 1 && M.frameCount('projectile') === 1 && !!still1 && T.assets.length === 2 && T.fetches.length === 1,
-  { counts: counts(), assets: T.assets, fetches: T.fetches });
+/* v2.3.6970 (card LIT, PR 11): lit (no `?litfx=0`), the splat and the orb come through the strip door, in a bundle
+   of their own ('slime-singles', never let go), not Assets.load */
+const singleStrips = () => T.strips.filter((x) => x.startsWith('slime-singles '));
+check('1: the singles load once: the splat and the orb have their frames (through the strip door, their own bundle), the hit\'s still is in',
+  M.frameCount('remnants') > 0 && M.frameCount('projectile') > 0 && !!still1 && T.assets.length === 0 && T.fetches.length === 1
+    && singleStrips().join() === 'slime-singles /sprites/monsters/slime-remnants-v1.png,slime-singles /sprites/monsters/slime-projectile-v1.png',
+  { counts: counts(), assets: T.assets, strips: T.strips, fetches: T.fetches });
+const slimeStrips = () => T.strips.filter((x) => x.startsWith('slime '));
 
 /* 2. the strips, through the strip door */
 await M.loadSlimeSprites();
 const firstCount = M.frameCount('idle');
 check('2: the strips load through the strip door into the \'slime\' bundle',
-  STRIPS.every((k) => M.frameCount(k) === 8) && T.strips.length === 4 && T.strips.every((x) => x.startsWith('slime ')), { counts: counts(), strips: T.strips });
+  STRIPS.every((k) => M.frameCount(k) === 8) && slimeStrips().length === 4 && T.strips.length === 6, { counts: counts(), strips: T.strips });
 
 /* 3. the unload */
 const splat = M.getFrame('remnants', 0), orb = M.getFrame('projectile', 0);
@@ -93,17 +103,17 @@ check('3: ...and leaves the splat, the orb and the still as they were',
   M.getFrame('remnants', 0) === splat && M.getFrame('projectile', 0) === orb && M.getHitStill() === still1, counts());
 
 /* 4. the singles are kept, not asked again */
-const assetsBefore = T.assets.length, fetchesBefore = T.fetches.length;
+const assetsBefore = T.assets.length, fetchesBefore = T.fetches.length, singlesBefore = singleStrips().length;
 const p2 = M.loadSlimeSingles();
 await p2;
 check('4: after the unload the singles are not asked for again (the same promise, no new load), the still the same picture',
-  p2 === p1 && T.assets.length === assetsBefore && T.fetches.length === fetchesBefore && M.getHitStill() === still1,
+  p2 === p1 && T.assets.length === assetsBefore && T.fetches.length === fetchesBefore && singleStrips().length === singlesBefore && M.getHitStill() === still1,
   { same: p2 === p1, assets: T.assets.length - assetsBefore, fetches: T.fetches.length - fetchesBefore });
 
 /* 5. back again: the strips refill, never stacked */
 await M.loadSlimeSprites();
 check('5: a load after the unload fills the strips again, the same count (never stacked on what went)',
-  STRIPS.every((k) => M.frameCount(k) === firstCount) && T.strips.length === 8, { counts: counts(), strips: T.strips.length });
+  STRIPS.every((k) => M.frameCount(k) === firstCount) && slimeStrips().length === 8, { counts: counts(), strips: T.strips.length });
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

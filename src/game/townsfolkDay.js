@@ -22,13 +22,14 @@
 import { folkStops, folkSeed, folkAt, folkStep, folkFacing, folkGroundBlocked, folkWalkersAllowed, folkStepBumps,
   FOLK_GIVER_NEAR, FOLK_TALK_NEAR, FOLK_BUMP_PX, FOLK_MAX_WALKERS, FOLK_WALK_PX_S } from './townsfolkWalk.js';
 import { sw } from './switches.js';   /* v2.3.5309: the page's one reader (card T) */
+import { stallTownOn } from './stallTownPage.js';   /* v2.3.7060: the stall town (card STL) */
 
 /* past the view's half-diagonal by this much he is far from the screen (the
    renderer's FOLK_FAR_MARGIN: there he has no figure) */
 const NEAR_MARGIN = 300;
 
-const _off = sw('folkwalk');
-/** `?folkwalk=0`: they stand at their spots on this phone. */
+const _off = sw('folkwalk') || stallTownOn();   /* v2.3.7060: and in the stall town, still at their stalls (card STL) */
+/** `?folkwalk=0` (or `?stalltown`): they stand at their spots on this phone. */
 export function folkWalkWanted() { return !_off; }
 
 let _givers = null;

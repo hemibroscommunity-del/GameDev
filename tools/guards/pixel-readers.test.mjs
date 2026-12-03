@@ -138,8 +138,13 @@ const patterns = names.map((n) => {
 });
 check(`p256.js's wantedPath tests ${names.length} patterns, each read (${names.join(', ')})`, names.length > 0 && patterns.every(Boolean), { names });
 const bare = (a) => String(a).split('?')[0];
+/* v2.3.6973 (card LIT, PR 14): a twin whose numbers p256.js keeps in the page (KEEP_NUMBERS: the box trap, whose
+   break is cut from them in play) is read from its twin but never packed */
+const keepLit = (p256.match(/^const KEEP_NUMBERS = (\/.+\/[a-z]*);/m) || [])[1];
+const KEEP = keepLit ? new RegExp(keepLit.slice(1, keepLit.lastIndexOf('/')), keepLit.slice(keepLit.lastIndexOf('/') + 1)) : null;
 const packedBy = (a) => {
   const p = bare(a);
+  if (KEEP && KEEP.test(p)) return null;
   const hit = patterns.filter(Boolean).find((x) => x.re.test(p));
   if (hit) return hit.name;
   return P256_FILES[p] ? 'p256Files (a twin: ?p256=1)' : null;
