@@ -1,0 +1,19 @@
+# MAT: the matter table, notes (card MAT)
+
+## PR 1 (v2.3.7140), 2026-12-03
+
+**Found** (each checked on main dbe35eb1):
+- The cape's swing lived inline in `src/rendering/systems/entityRenderer.js _placeCape`: the panels' tilt and slide while jogging (mirrored facings negate), the hood's share by two K's (both 0). Its numbers are in `src/rendering/tables/look.js` (`_CAPE_JOG_TILT`, `_CAPE_JOG_DX`, `_CAPE_PIVOT_Y`, the K's), read through `leaves/entity-look.js _capeTune` (which also takes the QA bench `window.__btCapeTune`).
+- The trees' gust: `src/rendering/worldLife.js gustAt(x, y, t, wind)`. `lifeClock.js` and the grass tufts are NOT on main (ART part 7's trial branch).
+- The shine: `src/rendering/lightfx/sheenBatch.js`; the glow: `src/rendering/litShape.js HOT_ART` (a regular expression over picture names: the fire goblin, `ember-N`, `town-1`).
+- "material" is taken (`src/rendering/traits/traitMaterials.js`, colour families inside a piece), so the code says MATTER.
+- The world's objects (`public/tools/objects/catalog.js`) list by kind; "nature" holds trees and rocks. Chosen: a world object's matter is worked out from its id (tree, bush, tuft, grass, crop, flower ... leaf; the hot names fire; the rest solid).
+
+**Chosen**:
+- `src/game/matterTable.js`, pure (no imports): `MATTER` (the seven rows), `matterOf(category, id)`, `strengthOf(category, id)` (1 without a note, held to 0..2), `clothSwing(tune, jogging, mirror, sx, strength)` (one reused object, no allocation a frame).
+- `_placeCape` calls `clothSwing`; its old four lines are gone (one writer: dodge D1). The cape's strength is read once a cape, kept on the display (`_capeMatterId`, `_capeStrength`: dodge D5).
+- No switch in PR 1: nothing drawn changes (pinned). The switch comes with the first new motion (PR 2), OFF by default (`?materials=1`), per the orchestrator's law; the brief's `?materials=0` off-ramp is the later default once the owner has seen it.
+
+**Proved**: `server/test/matter-table.test.mjs` (the rows, the tags, 1,120 cape cases equal to the old inline code with Object.is, the dodges D1 and D5 on the renderer's text; each planted and seen red, and a NaN slide seen red); `tools/qa/mp/mp-matter.mjs` (the cape on a phone in BroTown: 0 standing, +0.75 rad jogging east, -0.75 west, the hood 0, back to 0 when stopped).
+
+**Left**: PR 2 hair, PR 3 leaf, PR 4 metal and fire (card MAT).

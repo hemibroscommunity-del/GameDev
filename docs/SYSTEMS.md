@@ -360,6 +360,7 @@ How a character looks: traits, the look palette, garments, heads, gear on the bo
 - **Files**: everything under `src/rendering/lookSets/`
 - **Files**: `src/rendering/`: lookArmour, lookArmourProbe, lookBake, lookExpand, lookFolk, lookPalette, lookPaletteProbe, lookShirt, lookShirtFrame, lookShirtProbe, lookUnpack, hemiLook, hemiBust, hemiBustCore, hemiAtlasIndex, characterPortrait, traitThumbs, gearBake, gearCatalog, gearLookFrame, gearLookProbe, gearNumbers, gearSheets, gearVariants, gearVersion, gearWalkFrame, weaponLookFrame, bodyRecolor, toolRecolor, garmentConfine, hairClip, headCrowns, headFrames, flipHead, earAnchors, earSides, eyeBlankMask, eyeMask, standInGarb, standInInk, standIns, retryLooks, capeSprites, playerSkins, nftAvatars
 - **Files**: `server/src/`: lookrelay, poses
+- **Files**: `src/game/`: matterTable
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#look)
 - **Words**: `look`, `trait`, `hair`, `head`, `garment`, `cape`, `armour`, `armor`, `skin`, `stand-in`, `standin`, `portrait`

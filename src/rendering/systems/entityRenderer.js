@@ -173,6 +173,7 @@ import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFra
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
+import { clothSwing, pieceStrength } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT) */
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
 import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
@@ -1924,14 +1925,8 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      it would do it again for the next dir added to _CAPE_JOG_DX without a
      matching entry. A cape one pixel out of place is a bug you can see; a
      cape at NaN is a bug that looks like the feature was never built. */
-  const _tuneDx = Number(tune.dx) || 0;
-  const jogging = (pose === 'jog');
   /* THE PANELS' motion: the tilt and the slide, exactly as tuned in
      v2.3.2024-2127.  Nothing about these two numbers changes. */
-  const panelTilt = jogging ? (tune.tilt * (mirror ? -1 : 1)) : 0;
-  const panelSlide = jogging
-    ? (_tuneDx * Math.abs(spr.scale.x) * (mirror ? -1 : 1))
-    : 0;
   /* ═══ v2.3.2189: A HOOD IS NOT CLOTH ═══
    * Owner: "East jog cape covers player face" and "Southwest jog the cape is
    * aligned too far to the right on his head."
@@ -1968,8 +1963,16 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
    *
    * UNSPLIT facings (north/northeast) are untouched: there is no separate hood
    * sprite there, `spr` IS the whole garment, and it keeps the panel motion. */
-  const hoodTilt = panelTilt * tune.hoodTiltK;
-  const hoodSlide = panelSlide * tune.hoodDxK;
+  /* ═══ v2.3.7140: THE SWING IS CLOTH'S RULE (card MAT, PR 1) ═══
+   * The panels' tilt and slide (v2.3.2024-2127, the slide coerced: v2.3.2153)
+   * and the hood's share of them (v2.3.2189: A HOOD IS NOT CLOTH -- the hood
+   * rides the skull, its K's both 0: the notes above)
+   * are worked out by the matter table's cloth rule (src/game/matterTable.js
+   * clothSwing), the one writer of these numbers: pinned equal to what this
+   * block drew inline (matter-table.test §3).  The cape's strength is read
+   * once a cape (pieceStrength keeps it on the display), never looked up a
+   * frame (dodge D5). */
+  const sw = clothSwing(tune, pose === 'jog', mirror, Math.abs(spr.scale.x), pieceStrength(display, 'cape', capeId));
   /* One seat for every layer, so the scale, the pivot and the y-compensation
      cannot drift between them -- only the two motion terms differ, and they
      are arguments. */
@@ -1980,8 +1983,8 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
     s.x = sb.x + dx + slideVal;
     s.y = sb.y + dy - (0.5 - tune.pivotY) * drawnH;
   };
-  if (back && back.visible) seat(back, panelTilt, panelSlide);
-  seat(spr, split ? hoodTilt : panelTilt, split ? hoodSlide : panelSlide);
+  if (back && back.visible) seat(back, sw.panelTilt, sw.panelSlide);
+  seat(spr, split ? sw.hoodTilt : sw.panelTilt, split ? sw.hoodSlide : sw.panelSlide);
   if (!spr.visible) spr.visible = true;
   /* v2.3.2186: and the hair clip rides the same transform -- v2.3.2189: the
      HOOD's, since it is the hood's silhouette it clips to.  Left INVISIBLE --
@@ -1991,7 +1994,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
     const mtex = split ? getCapeHoodMaskTexture(capeId, dir) : null;
     if (mtex) {
       if (hoodMask.texture !== mtex) hoodMask.texture = mtex;
-      seat(hoodMask, hoodTilt, hoodSlide);
+      seat(hoodMask, sw.hoodTilt, sw.hoodSlide);
       hoodMask._btReady = true;
     } else {
       hoodMask._btReady = false;
