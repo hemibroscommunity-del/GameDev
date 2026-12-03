@@ -6,9 +6,13 @@ regenerating the art with digital painting, recoloring, and mobile
 performance in mind (particularly memory). Create a separate fable 5.2 extra
 session to deliberate the plan on that."*
 
-The world's look (painted or HD pixel) is NOT decided: it waits for the
-owner's one painted ground, judged in the game. So every part below says what
-is the SAME whichever look wins, and what differs.
+**The world's look is decided (2026-12-03): painted.** The owner, at 06:19
+UTC, on his painted meadow in the game: *"Change now"*. Part 11 has what the
+trial measured, the order he makes the world in, what a builder does before a
+painted ground lands for good, and the questions now open. Parts 1 to 10 were
+written the evening before, while the look was open: where they say "if
+painted", that is now the case, and the ground's prompt words in 3c are
+corrected by the trial's lesson.
 
 ## The one page
 
@@ -65,13 +69,16 @@ a time):
 
 1. The grey afro as the next proof (your mannequin idea and the bounce,
    tested on one hair).
-2. The world's look, after your painted ground is in the game.
+2. The world's look: DECIDED, painted (*"Change now"*, 2026-12-03).
 3. Whether a script makes each ground's second version from its first (it
    halves the ground work).
 4. Land by land (a land flips whole), or all the ground first.
 5. Whether the game's light gets a softer step on painted pictures (after
    you have seen one).
 6. How far the hats go: your favourites, or all 39.
+
+Decided since (2026-12-03): a script makes each ground's second version
+(*"Go recommended"*); the game gets a materials table (*"Build"*, part 12).
 
 Not a decision: the bro stays the size he is. Sharper costs 20 to 90 MB,
 and the phone has none to spare.
@@ -216,7 +223,9 @@ survive 256 colours (2b); gentle light is what does not fight the game's sun
 | shading in the prompt | | HD pixel: "3 to 5 flat tones, hard-edged squares". Paint: "smooth and gentle inside a few broad planes" |
 | how much is remade | the 55 grounds of the audit, the bro, his armour, hair and hats | painted also remakes the 45 kept grounds, the objects and the monsters: about 150 more pictures, about 25 more evenings |
 
-**This session's lean, for the trial to confirm or overturn:** the two looks
+**Overturned by the trial (2026-12-03): the owner saw the painted meadow in
+the game and chose paint.** What this session leaned to the evening before,
+kept as the record: the two looks
 are closer than their names. After the cut to 96 colours a painted ground and
 an HD pixel ground come out much alike; the game's light on the ground needs
 crisp edges either way; the objects were made in HD pixel only weeks ago;
@@ -238,24 +247,41 @@ are added to them. Words in [square brackets] are filled in for the picture.
 The Studios add their own lines after these as they do today (the size in
 words, the style key's line, the background's line).
 
-**Ground**
+**Ground** (corrected 2026-12-03 by the trial: the first words here asked
+for colour that "shifts gently" in a "calm and quiet" square, and the first
+painted meadow came back flat; part 11a)
 
-> A square of [the ground], [seen from a steep three-quarter top-down angle,
-> the same view as the game's buildings, with no perspective]. BroTown
-> painted style: clean digital painting of bold, simple shapes. Each stone,
-> tuft and patch is a flat plane of one colour that shifts gently across it,
-> and each has a crisp, clear edge. No blur, no haze, no glow, and no noise,
-> speckle or grain. A small palette: no more than three colour families,
-> each in about five close tones, shadows leaning slightly cool and
-> highlights slightly warm. Calm and quiet: broad smooth areas of the base
-> tones, with small accents on no more than a tenth of the area. Soft, even
-> daylight; no shadows cast and no lighting effects: the game adds those.
-> The ground has no outlines, and nothing in it stands up: only flat detail
-> a person would step over. Nothing in it runs one way. The left edge
-> matches the right and the top matches the bottom, so it repeats.
+The Ground Studio's own prompt stays word for word, with its style paragraph
+told this way:
 
-(The Ground Studio's own lines about what lies flat, what runs one way and
-the boardwalk stay word for word.)
+> BroTown painted style: a clean digital painting for a 2D game, made of
+> bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every
+> shape has a crisp, clean edge: no blur, no haze and no soft fog between
+> shapes. Strong light and dark at the small scale: every clump, blade,
+> stone, board and crack has a clearly darker base, gap or lower edge and a
+> clearly lighter tip or top, so the surface reads as raised and textured,
+> never flat or washed out. The darkest gaps are much darker than the
+> lightest tips. Inside a shape the colour shifts smoothly, with shadows
+> shifted toward cool blue-purple and highlights toward warm yellow. [Every
+> material painted as itself: the Studio's own line.] Even at the large
+> scale: the whole square is one overall tone, with no big patches lighter
+> or darker than the rest and no light falling across it from one side. No
+> shadows cast on the ground, and no glow, fog or lighting effects: the game
+> adds those. [The ground has no outlines and nothing in it stands up: the
+> Studio's own line.] A small palette: three or four colour families, each
+> in five or six tones from dark to light. Moderate saturation and mid-toned
+> overall, so characters stand out. Seen from a steep three-quarter top-down
+> angle, with no perspective.
+
+and its quiet line this way ("broad, smooth areas of the base tones" is
+gone: it asked for flat):
+
+> The texture is even and clean: the same small shapes all over the square,
+> with accents of another colour covering no more than about a tenth of the
+> area, and no noise, speckle or grain.
+
+BroTown's seven grounds are written out whole, ready to paste, in
+`docs/plan/census/ART-first-evening.md`.
 
 **Object (a tree, a rock, a prop; several to a sheet)**
 
@@ -490,6 +516,11 @@ a part where it holds one), so a grey piece shades like paint and not like a
 tinted photograph. No memory; one small change to the look program.
 
 ### 5f. The afro: detail, and the bounce
+
+(2026-12-03: the bounce is no longer a setting of its own. The owner chose a
+materials table, part 12: the afro bounces because it is HAIR, with a strength
+number of its own. The table below is kept as the record of why the game
+moves the one picture and does not draw extra frames.)
 
 **Detail.** In the world his afro is a small picture: about 34 picture px
 across (its box in the hair's 128 px frame). Detail that reads there is
@@ -757,7 +788,7 @@ yes or no.
 |---|---|---|---|
 | 1 | the colour check on the Studios' cards ("keeps its colours" at 256, with the number) | any volume, either look | small, a tool page |
 | 2 | the grey rule in the head pieces' bake, a default colour a piece, the tap-to-fix page | the grey afro | medium |
-| 3 | the bounce setting and its slider | the grey afro | small, on screen only |
+| 3 | the materials table (part 12), which replaces the bounce setting of its own | the grey afro's bounce | its own card: four small PRs, on screen only |
 | 4 | the Studios' paint setting (soft edge, the finer cut, no cleaning) | painted ground or objects in volume | small: the Style Lab's smooth setting brought to the two Studios |
 | 5 | the light check and leveller | objects, monsters, the bro | medium, a tool page and a script |
 | 6 | the run frames tool with the outline hold, the colour lock and its report | the bro's run strip | building (ART 6) |
@@ -792,3 +823,269 @@ yes or no.
 - **Estimates, to be replaced by counts:** the pictures a phase (how many
   objects share a sheet, how many strips a monster's video gives), and so
   the evenings.
+
+## 11. After the decision: the world is painted (2026-12-03)
+
+### 11a. What the trial measured, and what it changes here
+
+The owner's painted meadow went into the game on a trial (ART part 7, draft
+#2563, `docs/plan/census/ART-paintedground.md`). His words on it: *"It looks
+better than the other way. Fine but still looks flat"*; with wind and tufts
+of grass added, *"Looks pretty good"*; then, asked paint or pixel for the
+whole world, *"Change now"*.
+
+| | today's grass | the painted meadow |
+|---|---|---|
+| colours after the cut | 64 | 94 of the 96 |
+| what the cut to 96 moved a pixel | | 2.9 shades on average |
+| light and dark (brightness spread) | 0.11 | **0.04** |
+| the share of it that takes a step of the game's light | 35% | **1.6%** |
+
+What that settles:
+
+- **96 colours hold a painted ground.** The worry of 2b is closed, and so is
+  the fallback of 6e (one palette a land): not needed.
+- **The Studio's own road works for a painted ground as it stands** (the
+  hard seam, the cut, the cleaning of stray pixels): nothing to build there
+  for the ground.
+- **4c was right, and the ground's prompt was wrong.** A soft ground is lit
+  hardly at all. This plan's own words for the ground ("shifts gently",
+  "calm and quiet") and the Studio's ("broad, smooth areas of the base
+  tones") asked for exactly that. The rule is now two lines: **strong light
+  and dark at the small scale, even at the large scale** (3c). It does not
+  break the first rule of the one page: a dark gap under a light tip is the
+  thing's own shape; a bright side and a dark side is the sunlight.
+- **This session's lean (keep the world HD pixel) is overturned** by the
+  owner's eye. The work is the larger count of the one page: about 450
+  pictures, or about 400 if a script makes each ground's second version.
+
+### 11b. The order he makes the world in
+
+The rule: **a place flips whole.** Until it is whole he sees it on a preview
+link; the game itself changes a place at a time, so where he plays is never
+half one way and half the other. An evening is 6 pictures.
+
+| step | what | pictures | evenings | lands together as |
+|---|---|---|---|---|
+| 1 | BroTown's ground: the meadow again (with the new words), the yards, Main Street, the town square, the road, the boardwalk; then the railway bed | 7 | 1, and the first picture of the next | one landing: the whole town's ground |
+| 2 | BroTown's 16 buildings, the Town Hall first, and the town's props | about 21 | about 4 | one landing: everything standing in town |
+| 3 | the land he plays in most: its two built stretches of ground, the ground of its passes, its trees, rocks and props | about 8 | 1 to 2 | one landing a land |
+| 4 | the other seven lands, one at a time, the same way | about 56 | about 10 | one landing a land |
+| 5 | the waters (sea, shallows, fresh water) and the lava | 4 | 1 | one landing |
+| 6 | the lands' far halves (levels 41 to 80, not built yet): 16 grounds | 16 | 3 | with those levels, when they are built |
+
+(Counts assume a script makes each ground's second version; without it every
+ground is two pictures. The objects a land are an estimate: several share a
+sheet.)
+
+Why BroTown first: every session starts there, and it is where he judged the
+trial. Why the meadow again: it is the ground he sees most, the one picture
+that proves the new words before fifty more are made from them, and its
+first version reads flat by measure. Why ground before buildings in town: he
+has already seen painted grass under today's buildings on the trial and
+liked it.
+
+Each landing of ground re-bakes both Wheels and deploys the worker, so a
+place's pictures land together, never one a PR.
+
+### 11c. What a builder does before a painted ground lands for good
+
+One line a job, in the order needed:
+
+1. **The art law says paint**: CLAUDE.md part 2's line "HD pixel art at 2 px
+   a game px", WORLD-BIBLE section 6 (its "Decided: HD pixel art", rules 2, 5
+   and 11), and the ART card, each quoting *"Change now"*, 06:19 UTC
+   2026-12-03. Sizes do not change: 2 picture px a game px stays.
+2. **The painted words in `bible.js`** (the ground's style paragraph and
+   quiet lines of 3c, beside the HD ones), used by `ground/prompts.js`: the
+   Ground Studio's cards then show the painted prompt with Copy.
+3. **`process.js`: nothing for the ground.** For objects, before the first
+   painted object: the soft edge kept and the finer colour cut (part 9, job
+   4).
+4. **The Ground Studio shows two numbers on a new picture's card**, as the
+   trial measured them: its light and dark, and the share of it that takes
+   the game's light, with a plain verdict ("takes the light", or "too flat:
+   ask again"). Today's grass reads 0.11 and 35%; the first painted meadow
+   0.04 and 1.6%; under about 0.08 and 20% is flat.
+5. **The game's light on painted ground** (the lit builders): decided with
+   the new meadow in hand. If it takes the light as today's grass does,
+   nothing; if not, the edge read over a few pixels for the ground.
+6. **The second version by script**, if the owner says yes: A mirrored left
+   to right and shifted, its seams healed. Until then the game lays A in
+   both places, as the trial does.
+7. **The landing itself**: the painted file takes its ground's own names
+   (nothing rides beside; the trial's switch retires); both Wheels re-baked;
+   the edges and blends then come from the painted picture (under the trial
+   they are still the pixel one's); the ten reworded briefs (#2538) in
+   first.
+8. **The memory check**: the 96 colours were measured at +0.6 MB standing
+   and +1.0 on the move; the PR that lands the town's ground reads the check
+   and says its MB.
+9. **The audit page**: its 45 "keep" verdicts become "make again".
+
+The wind and the tufts of grass are the trial's own two switches and their
+own decision; a tuft sheet painted by the owner replaces the stand-in.
+
+### 11d. The questions, one at a time, in this order
+
+Closed: the world's look (painted); whether 96 colours hold a painted ground
+(yes).
+
+1. **May a script make each ground's second version from its first?** It
+   halves the ground (51 pictures where there would be 100), and it decides
+   whether the first evening covers six grounds or three. Recommended: yes,
+   and he paints a real second version only for the grounds that cover the
+   most (the meadow first).
+2. **Which land after BroTown?** The one he plays in most.
+3. **The grey afro** as the next proof for hair, hats and armour (asked
+   2026-12-02, still open).
+4. **Are the monsters painted too?** The decision named the ground and the
+   objects. Asked when the first land's ground and objects are in, with a
+   monster standing on them.
+5. **A softer step for the game's light**, after the new meadow is seen.
+6. **How far the hats go.**
+
+## 12. Materials: one table for how things behave (2026-12-03)
+
+The owner, to this session: *"Instead of piecemeal fixes like "make the afro
+bounce" I'm thinking larger like game engine behavior. If things were
+identified by material like "hair" etc it would be easier to just make a rule
+about how they should animate automatically or under certain conditions"*.
+Asked "shall the game get a materials table, proven first on hair, cloth and
+leaf?": *"Build"*.
+
+This part is the builder's brief. It needs a card and a tag block from the
+orchestrator. No game code is in this document.
+
+### 12a. The idea
+
+Every picture that is drawn in the world has ONE material from a short list.
+One table says, for each material, how it moves, how it takes the light, and
+whether it takes the player's colour. A new hat, hair or bush then behaves
+correctly the moment it is tagged, and a change to a rule changes every thing
+of that material at once.
+
+### 12b. What the game does piecemeal today (what the table gathers)
+
+| what | where | how it is decided today |
+|---|---|---|
+| the cape swings from the shoulders as he runs | `src/rendering/systems/entityRenderer.js`, "THE CAPE TRAILS WHEN HE RUNS" (v2.3.2024; `_capeTune`, `_placeCape`) | written for the cape alone |
+| the trees sway as gusts pass | `src/rendering/worldLife.js` (`gustAt` and the trees' own sway) | written for the trees |
+| the meadow's wind and the tufts' lean (the trial) | `wheelWind.js`, `grassTufts.js` on `claude/art-paintedground` | written for the commons' grass |
+| armour and a metal sword shine | `src/rendering/lightfx/sheenBatch.js`; copper and iron a tint | by which sheet set a picture is in |
+| fire glows and is never shaded | `src/rendering/litShape.js` (`HOT_ART`, a bit a row of the colours' atlas) | by a list of picture names |
+| hair and hats do not move at all | `entityRenderer.js` `_placeTrait`: pinned to the crown each frame | nothing to decide |
+| a part takes the player's colour | part 5: painted grey | by the piece's own reference |
+
+### 12c. The table
+
+| material | moves | takes the light | takes the player's colour | its tag comes free from |
+|---|---|---|---|---|
+| hair | bounces (lags behind the head and squashes); a small sway in a gust | as drawn | yes, where painted grey | the hair and beard categories |
+| cloth | sways from where it is pinned; trails behind a runner | as drawn | yes, where painted grey | the cape; a flag or banner |
+| leaf | sways from its root in a gust | as drawn | no | trees, bushes, tufts, crops |
+| metal | does not move | shines | a tint (copper, iron) | armour, a sword in a metal |
+| fire | does not move (a flicker later) | glows, never shaded | no | the pictures marked hot today |
+| skin | does not move | as drawn | yes (the body's own parts) | the body |
+| solid | does not move | as drawn | no | everything else: stone, wood, buildings, hats |
+
+- A hat is solid unless the owner taps another (a floppy hat: cloth).
+- Each piece may carry ONE strength number (0 to 2, 1 if it has none): the
+  afro about 1.5, short hair about 0.3. A slider on a tool page sets it by
+  eye on his phone.
+- Water is not in the table: the game draws it.
+- The world's objects are listed by kind ("nature" holds trees AND rocks), so
+  an object needs its own tag, or one worked out from what it is: the
+  builder's call, said in the PR.
+
+### 12d. The two motions, and when
+
+On a phone a whole picture can be moved in two cheap ways. Both are a change
+to where and how the one picture is drawn, each frame: no new picture, no
+extra frames, no memory.
+
+1. **Bounce**: the picture follows the point it is pinned to on a spring. It
+   lags, overshoots a little, and squashes as it lands. What drives it: the
+   pin's own movement from frame to frame (the game already knows the head's
+   rise and fall for every frame of every pose), and events.
+2. **Sway**: the picture leans from its root, the root staying put. What
+   drives it: the gust at its place (`gustAt`, the clock and wind the trees
+   already use), and for cloth the runner's speed and direction.
+
+When: standing (still, save a gust), walking, running, landing from a jump or
+a roll, being hit, a gust passing. No other conditions in the first build.
+
+A lean is a tilt of the whole picture about its root, as the cape's swing is
+today. A true bend (the tip moving more than the middle) needs the picture
+drawn as a strip of pieces or by the program: only if the tilt looks stiff on
+the owner's phone, and as its own PR.
+
+### 12e. The laws it must keep
+
+- **The frame.** Arithmetic for the figures drawn, a few multiplies each; a
+  piece's material and strength are read once when it is placed, never from a
+  dictionary every frame. `mp-phoneframe` once: no slower by more than 1 ms.
+- **Nothing structural.** A rule moves, scales or tilts a sprite. It never
+  changes visible, zIndex, a texture or a mask in the big layers.
+- **A standing crowd drawn as one picture** (`peerImpostor.js`) stays still,
+  as today: a rule never forces a calm standing figure out of its picture.
+- **Hair under a hat.** The hair is clipped to the hat's own shape. Hair
+  under a hat does not bounce on its own: it moves with the hat or not at
+  all.
+- **The light's shape** rides with its picture; a moved picture is lit as it
+  is today.
+- **No server, no wire.** Another player's hair moves by what this phone sees
+  that player do. On screen only: the fast lane's.
+- **A way off**: `?materials=0` draws exactly today's picture (a row of the
+  switch table). The same rules on a computer.
+- **Memory**: nothing. `mp-membudget` unchanged.
+- **A name already taken.** `src/rendering/traits/traitMaterials.js` uses
+  "material" for the colour families inside ONE piece (which pixels take a
+  swatch). This table is a different thing: give it its own name in the code
+  (a pure module under `src/game/`, so node can test it), and say so in its
+  header.
+
+### 12f. The proof, and its finish line
+
+Three materials moved onto the one table, on a preview:
+
+1. **Cloth**: the cape, by the table. A node test pins it: for the same
+   inputs the table gives the cape exactly the swing it has today.
+2. **Hair**: the owner's afro bounces as he runs, lands and is hit, with its
+   strength slider.
+3. **Leaf**: the trees' sway read through the table (and the tufts, when the
+   meadow trial lands).
+
+Then metal and fire as rows that point at the shine and the glow the game
+already has: the table becomes the one place that says so, with no change to
+what is drawn.
+
+**Done when**: the three move by one table; `?materials=0` is today's picture
+exactly; the phone's frame and memory are within the lines above; the ghost
+audit's sample passes for hair (a new motion on a body piece); the owner has
+seen it on his phone and set the afro's strength.
+
+**The dodges** (each planted and seen red before the PR is ready):
+
+- D1: the table exists and the cape's old code still runs beside it (two
+  writers of one sprite).
+- D2: hair's rule written as an "if it is hair" in the renderer, not read
+  from the table.
+- D3: a rule that changes zIndex or visible each frame.
+- D4: a rule that moves a figure held in the one-picture crowd.
+- D5: the material looked up by name every frame.
+- D6: hair moving under a hat, so the hat's clip no longer fits.
+
+### 12g. The PRs, in order (each on screen only)
+
+1. The table, the tags taken from each category, and cloth: the cape moved
+   onto it, pinned equal to today.
+2. Hair: the bounce, the strength number in a piece's own notes, the slider.
+3. Leaf: the trees through the table; the tufts and the meadow's wind when
+   the trial lands.
+4. Metal and fire as rows over what exists.
+
+Later, each its own question for the owner: grass and bushes leaning as he
+walks through them; a flame's flicker; a sound a material (the footsteps
+already change with the ground underfoot).
+
