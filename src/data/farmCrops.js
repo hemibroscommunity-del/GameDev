@@ -22,6 +22,17 @@ export const FARM = {
   COMPOST: 'compost',
   COMPOST_PRICE: 4,
   BUY_MAX: 50,
+  /* v2.3.7003 (card FRM PR 3; docs/specs/farm-anywhere.md §6): farming
+     anywhere in BroTown -- the shovel's bag key and its Feed & Seed price
+     (one at a time), the plots a player may hold in the town (everyone
+     SPOTS_FREE; SPOTS_MAX the Land Office's later steps), and how near a
+     plot's centre a dig reaches (game px).  The worker's (farm.js FARM),
+     held by mirror-audit. */
+  SHOVEL: 'farming_shovel',
+  SHOVEL_PRICE: 20,
+  SPOTS_FREE: 6,
+  SPOTS_MAX: 25,
+  SPOT_REACH: 200,
   CROPS: {
     carrot:     { name: 'Carrot',     seed: 'seed_carrot',     item: 'crop_carrot',     lvl: 1,  price: 2,  mins: 8,    yield: 2, xp: 25,  base: 8,  look: '🥕' },
     firebloom:  { name: 'Firebloom',  seed: 'seed_firebloom',  item: 'herb_firebloom',  lvl: 1,  price: 5,  mins: 40,   yield: 2, xp: 50,  base: 16, look: '🌺' },

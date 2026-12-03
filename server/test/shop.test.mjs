@@ -22,7 +22,7 @@ import * as DATA from '../src/data.js';
 import { SMELT } from '../src/smelting.js';
 import { HARDENED_WOOD } from '../src/hardenedwood.js';
 import { TRAPPING } from '../src/trapping.js';
-import { FARM } from '../src/farm.js';
+import { FARM, FARM_SHOP_BASE } from '../src/farm.js';
 import { SALVAGE, essenceKey } from '../src/salvage.js';
 import { CHEST } from '../src/dailychest.js';
 import { GEM_ELEMENTS, gemRawKey, gemCutKey } from '../src/gems.js';   /* v2.3.3516: gems are bag items */
@@ -201,6 +201,20 @@ check('he buys no cooked fish (refused, quoted at nothing) but still buys the ra
   !rCooked.ok && cook.inventory.cooked_fish_trout === 2 && qCooked.qty === 0
   && rRaw.ok && cook.inventory.fish_trout === 1 && cook.coins > 0, { rCooked, qCooked, rRaw, coins: cook.coins });
 
+/* v2.3.7003 (card FRM PR 3; farm-anywhere §6): DIEGO NEVER BUYS THE SHOVEL.
+   farm_1 grants one and the Feed & Seed sells one for 20: a shovel he paid
+   for would be a faucet (accept, sell, abandon, accept...).  It is in neither
+   SHOP.BASE nor FARM_SHOP_BASE, so it has no price and a sale is refused. */
+{
+  const digger = { coins: 0, inventory: Object.assign(Object.create(null), { [FARM.SHOVEL]: 1 }) };
+  const rS = await room3._shopSell(digger, FARM.SHOVEL, 1);
+  const qS = await room3._shopQuote(FARM.SHOVEL, 1, 'sell');
+  check('he will not buy the farmer\'s shovel: refused, quoted at nothing, the shovel kept, no coin paid',
+    !rS.ok && digger.inventory[FARM.SHOVEL] === 1 && digger.coins === 0 && qS.qty === 0 && room3._shopBaseValue(FARM.SHOVEL) === null
+      && !Object.prototype.hasOwnProperty.call(SHOP.BASE, FARM.SHOVEL) && !Object.prototype.hasOwnProperty.call(FARM_SHOP_BASE, FARM.SHOVEL),
+    { rS, qS });
+}
+
 /* ═══ v2.3.2055: HE QUOTES FOR THINGS HE HOLDS NONE OF ═══
    Without this the Sell button on anything new read as a bare "Sell" with no
    number -- which is the commonest row there is, since the point of him is
@@ -257,6 +271,7 @@ check('...and a huge one is capped', many.items.length < 100, many.items.length)
   for (const k of Object.keys(DATA.DISHES)) add(k, 'dish');
   for (const k of Object.keys(DATA.SHOP_ITEMS)) add(k, 'shop item');
   for (const k of Object.values(room._GATHER_TOOL_FOR_SKILL)) add(k, 'tool');
+  add(FARM.SHOVEL, 'tool');   /* v2.3.7003 (card FRM PR 3): the farmer's shovel (farm_1 grants it, the Feed & Seed sells it): no price, he will not buy it */
   for (const k of ['fire-goblin-remnants', 'skeleton-remnants', 'slime-remnants', 'snowman']) add(k, 'remains');
   for (const z of Object.keys(DATA.ZONES)) add('shard_' + z, 'shard');
   add(DATA.RARE_GEM_KEY, 'rare gem');

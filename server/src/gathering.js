@@ -78,6 +78,7 @@
 import { WHEEL_ZONE } from './wheelzone.js'; /* v2.3.3012: the Wheel's baked nodes */
 import { HIT_PROOF } from './hitproof.js'; /* v2.3.4385: a paid volley's window (_volleyChipKeeps) */
 import { xpDecayMult, xpAfterDecay } from './xpdecay.js'; /* v2.3.3251: XP fades 5+ levels below you */
+import { FARM } from './farm.js';   /* v2.3.7003: the shovel is kept through a death (_keptThroughDeath) */
 import { parseGemKey } from './gems.js';   /* v2.3.3516: gems are kept through a death (_keptThroughDeath) */
 import { bagGive } from './bag.js'; /* v2.3.4810: the bag door */
 import { xpGive, xpLevelUp, xpMake } from './xp.js';   /* v2.3.5289: experience and levels' door (card R PR 10) */
@@ -881,6 +882,7 @@ export const gatheringMethods = {
    * Everything else still drops. */
   _keptThroughDeath(key) {
     if (this._GATHER_TOOL_KEYS().has(key)) return true;
+    if (key === FARM.SHOVEL) return true;   /* v2.3.7003 (card FRM PR 3): the farmer's shovel, as the gathering tools (farm-anywhere §6) */
     if (parseGemKey(key)) return true;
     return this._isQuestObjectiveItem ? this._isQuestObjectiveItem(key) : false;
   },

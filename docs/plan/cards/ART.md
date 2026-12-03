@@ -32,7 +32,7 @@ the only picture attached) and chosen from their photos. Nothing in the game
 changes; notes `docs/plan/census/ART-proof.md`. A tool page, a script and
 docs only: the fast lane.
 
-## Part 3 (tags 7082 and 7083): the ground prompts mended before the remake
+## Part 3 (tags 7082 and 7086): the ground prompts mended before the remake
 
 7082 (the fast lane): a ground's prompt says its stone lies flat with no side
 walls and no longer invites outlines of standing things (`GROUND_STYLE` in
@@ -40,7 +40,7 @@ walls and no longer invites outlines of standing things (`GROUND_STYLE` in
 edge-piece words; the railway bed's brief; the audit's verdicts on the
 Ground Studio's cards and each picture's prompt, with Copy, on the audit
 page; 64 against 256 colours a ground measured (256: about +9 to +15 MB on
-the graphics chip, so unchanged, a question for the owner). 7083 (the
+the graphics chip, so unchanged, a question for the owner). 7086 (the
 gatekeeper's, its own PR): the ten plan briefs that asked for standing
 things reworded, both Wheels re-baked (`placed.js`'s hashes only). Notes:
 `docs/plan/census/ART-prompts.md`.
