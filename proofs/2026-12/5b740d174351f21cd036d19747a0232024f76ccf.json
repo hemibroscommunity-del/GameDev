@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "5b740d174351f21cd036d19747a0232024f76ccf",
+  "tree": "61bb15e40a50f6653fdd6ca6e4623e93ab67630e",
+  "committedAt": "2026-12-03T15:18:09-08:00",
+  "subject": "Merge pull request #2579 from hemibroscommunity-del/claude/og-smoke-freeze",
+  "files": 10219,
+  "bytes": 1171126483,
+  "listingSha256": "94214e727729633db0881828eb471f4ab2adf6c10dee1bc47985abc24a7a9712",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
