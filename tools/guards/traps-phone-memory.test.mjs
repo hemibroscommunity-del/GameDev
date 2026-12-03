@@ -160,7 +160,7 @@ const CANVAS_KNOWN = {
   fetchSheet: 1, fileKeyMask: 1, logToBark: 1 /* v2.3.6979: lookSets/fire.js, the offline role bake's scratch (the log band read, as _fireLogToBark) */, fitSymbol: 2, footprintTexture: 1, gearNumbersCanvas: 1, glowTex: 1, greyed: 1, headPixelsTick: 1,
   hemiBustUrl: 1, loadOne: 1, loadSheet: 1, loadStepIcon: 1, lootBeamTexture: 1, mintCampfireAtlas: 1, mintFxSheet: 1, mintGrottoFx: 1,
   packTrimmedCore: 2, paletteThumb: 1, portraitDataUrl: 2, processToTransparent: 1, readbackFrames: 1, recolorBodyToCanvas: 2,
-  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 5 /* v2.3.6979: + lookSets/shield.js, the offline role bake's */, runJob: 1, sameCut: 2, shrink: 3, softBake: 2, source: 12 /* v2.3.6979: + lookSets/fire.js and shield.js, the offline role bake's scratch */,
+  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 6 /* v2.3.6979: + lookSets/shield.js, the offline role bake's; v2.3.7121: + lookSets/held.js */, runJob: 1, sameCut: 2, shrink: 3, softBake: 2, source: 13 /* v2.3.6979: + lookSets/fire.js and shield.js, the offline role bake's scratch; v2.3.7121: + lookSets/held.js */,
   sqTex: 1, stampHeadInk: 1, stampShirtArt: 3, stripDetachedComponents: 1, tex: 1, toolRecoloredCanvas: 1, upscaleToFrameHeight: 1,
 };
 {

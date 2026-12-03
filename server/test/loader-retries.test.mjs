@@ -174,7 +174,7 @@ await section(3, async () => {
     !/_loading\[/.test(cape) && /export function getCapeTexture[\s\S]{0,200}_ensureCapes\(\)/.test(cape));
   const wpn = src('src/rendering/weaponSprites.js');
   check('3c weapons: a loadSetLater set (`?weaponretry=0`), asked again in getWeaponTexture, a late sheet softened',
-    /switchName: 'weaponretry'/.test(wpn) && /export function getWeaponTexture[\s\S]{0,120}_set\.ensure\(\)/.test(wpn) && /if \(_softened\) softenBlades\(\)/.test(wpn));
+    /switchName: 'weaponretry'/.test(wpn) && /export function getWeaponTexture[\s\S]{0,120}_set\.ensure\(\)/.test(wpn) && /if \(_softened\) \{? ?softenBlades\(\)/.test(wpn));   /* v2.3.7121: + tagHeld() beside it (a computer's light) */
   const sh = src('src/rendering/shieldSprites.js');
   check('3d shields: a loadSetLater set (`?shieldretry=0`), asked again in getShieldFrame',
     /switchName: 'shieldretry'/.test(sh) && /export function getShieldFrame[\s\S]{0,80}_set\.ensure\(\)/.test(sh));
@@ -188,7 +188,9 @@ await section(3, async () => {
   const ctx = context(clock, '', { Assets: { load: L.load, unload: () => Promise.resolve() }, Texture: {}, window: { location: { search: '?bladesoft=off' } } });
   const W = wpn.replace(/^import[^\n]*\n/gm, '').replace(/^export\s+/gm, '');
   try {
-    vm.runInContext(RETRY + '\n' + LSL + '\n' + W + '\n;globalThis.__w = { loadWeaponSprites, getWeaponTexture, SHEETS };', ctx);
+    /* v2.3.7121: the imports it uses, stood in (the blade's softness, the colour numbers' test, a computer's tag) */
+    const STUBS = 'const BLADE_DETAIL = 2; const bladeSoftK = () => 0.5; const isPaletteSource = () => false; const litDeskTagHeld = (t) => t;';
+    vm.runInContext(RETRY + '\n' + LSL + '\n' + STUBS + '\n' + W + '\n;globalThis.__w = { loadWeaponSprites, getWeaponTexture, SHEETS };', ctx);
   } catch (e) { check('3f weaponSprites.js runs in node', false, String(e)); }
   const w = ctx.__w;
   if (w) {

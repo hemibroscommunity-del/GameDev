@@ -12,6 +12,9 @@
 import { Assets, Texture } from 'pixi.js';
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a weapon picture that failed once is asked for again */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { BLADE_DETAIL, bladeSoftK } from '../game/bladeSoft.js';   /* v2.3.7121: the blade's softness, shared with its twin's bake */
+import { isPaletteSource } from './paletteDraw.js';   /* v2.3.7121: a blade's twin is colour numbers (never softened on a canvas) */
+import { litDeskTagHeld } from './litDesk.js';   /* v2.3.7121: a computer's lit form finds each carried picture's shape (the set 'held') */
 
 /* Bump on every weapon-art change so URL-keyed browser/CDN caches
    refetch instead of serving the previous PNG. */
@@ -127,8 +130,8 @@ function keyFor(type, gearBase) {
  *
  * ?bladesoft=0 turns it off (compare on the phone); ?bladesoft=<n> sets the
  * detail instead (1 = the body's exact texel size, 3 = crisper). */
-const BLADE_DETAIL = 2;
-const BODY_TEXEL_WORLD = 2 * 0.421875 * 1.06;   /* ~0.9 world px per body display texel */
+/* v2.3.7121 (card LIT, PR 20): the two numbers and the arithmetic live in game/bladeSoft.js, which the offline bake of
+   a blade's 256-colour twin reads too (tools/art/reduce256.mjs `soft`: a phone's lit blade is softened as this one) */
 function bladeSoftMul() {
   try {
     const m = /[?&]bladesoft=([0-9.]+|off|on)\b/.exec(pageAddress());
@@ -162,12 +165,30 @@ function softenBlades() {
   for (const key of Object.keys(SHEETS)) {
     const e = SHEETS[key];
     if (!e.tex || !e.carryH || e.sharp) continue;
-    const sheetH = (e.fitH || e.tex.height) / (e.lenMul || 1);
-    const k = Math.min(1, (e.carryH / sheetH) / BODY_TEXEL_WORLD * mul);
+    /* v2.3.7121 (card LIT, PR 20): a blade read as its 256-colour twin (a phone, lit: p256.js `lit-kit`) is colour
+       numbers, never drawn on a canvas -- its twin was baked from the softened blade already */
+    if (isPaletteSource(e.tex.source)) continue;
+    const k = bladeSoftK(e, e.tex.height, mul);
     const ck = e.url + '|' + k.toFixed(3);
     let soft = cache.get(ck);
     if (soft === undefined) { try { soft = softBake(e.tex, k); } catch (err) { soft = null; } cache.set(ck, soft); }
     if (soft) { e.sharp = e.tex; e.tex = soft; e.softK = k; }
+  }
+}
+
+/* ═══ v2.3.7121 (card LIT, PR 20): A COMPUTER'S LIGHT ON THE CARRIED WEAPON ═══
+   Each picture a weapon is drawn with (the softened blade where it was softened, else the file's) told its sheet in
+   the look set 'held' (litDesk.js litDeskTagHeld: a sheet a file, named as its file, lower case, a space a dash), so
+   a computer's lit form finds its shape.  Nothing on a phone (its twins carry their shapes: p256.js `lit-kit`) nor
+   with `?litdeskkit=0`. */
+export function heldSheetOf(url) {
+  const m = /\/([^/?#]+)\.(?:png|webp)(?:[?#]|$)/.exec(String(url || ''));
+  return m ? m[1].replace(/%20| /g, '-').toLowerCase() : null;
+}
+function tagHeld() {
+  for (const key of Object.keys(SHEETS)) {
+    const e = SHEETS[key];
+    if (e.tex) litDeskTagHeld(e.tex, heldSheetOf(e.url));
   }
 }
 
@@ -187,7 +208,7 @@ let _set = null, _softened = false;
 const _byUrl = Object.create(null);
 function _tookSheet(url, tex) {
   for (const type of Object.keys(SHEETS)) if (SHEETS[type].url === url && !SHEETS[type].tex) SHEETS[type].tex = tex;
-  if (_softened) softenBlades();   /* a late one, as the first ones were */
+  if (_softened) { softenBlades(); tagHeld(); }   /* a late one, as the first ones were; v2.3.7121: + told its sheet */
 }
 
 export function loadWeaponSprites() {
@@ -199,6 +220,7 @@ export function loadWeaponSprites() {
   loadPromise = _set.start().then(() => {
     _softened = true;
     softenBlades();   /* v2.3.2927 */
+    tagHeld();        /* v2.3.7121: the pictures drawn, told their sheet (a computer's light) */
   });
   return loadPromise;
 }
