@@ -1,4 +1,4 @@
-/* ═══ v2.3.7100: THE WORLD MAP IN A FRAME ON A PHONE, AND THE TAP THAT BRINGS YOU BACK (card OG part 39; src/game/mapFrame.js) ═══
+/* ═══ v2.3.7101: THE WORLD MAP IN A FRAME ON A PHONE, AND THE TAP THAT BRINGS YOU BACK (card OG part 39; src/game/mapFrame.js) ═══
  *
  * The owner, 2026-12-02: "after rejoining the game the minimap is in expanded mode for some reason. Reduce the
  * size of the expanded minimap frame so it's less disorienting."  The rules, played on the module:
@@ -63,7 +63,7 @@ check('4c. the "up since" stamp: in the Wheel, connected, not loading',
   /upSince\.current = worldUpSince\(upSince\.current, on && S\._realtimeStatus === 'connected' && !S\._zoneLoading, Date\.now\(\)\)/.test(src));
 check('4d. the backdrop closes only a press that began on it', /outDown\.current = e\.target === e\.currentTarget/.test(src) && /if \(outDown\.current && e\.target === e\.currentTarget\)/.test(src));
 check('4e. the ✕ keeps data-esc', /data-world-map-close="" onClick=\{onClose\}\s*\n\s*data-esc=""/.test(src));
-check('4f. the switch has its row', /name: '\?mapframe'[^\n]*born: 7100/.test(swt));
+check('4f. the switch has its row', /name: '\?mapframe'[^\n]*born: 7101/.test(swt));
 
 console.log('5. the dashed lines');
 check('5a. [9, 6] at 3 px round: drawn [6, 9], so 9 of gold and 6 of gap show', JSON.stringify(roundDash([9, 6], 3)) === '[6,9]');

@@ -1,4 +1,4 @@
-/* ═══ v2.3.7100: THE MINIMAP AFTER A REJOIN (card OG part 39, job 2a) ═══
+/* ═══ v2.3.7101: THE MINIMAP AFTER A REJOIN (card OG part 39, job 2a) ═══
  *
  * The owner, 23:03 UTC 2026-12-02: *"after rejoining the game the minimap is
  * in expanded mode for some reason."*  Every way a phone rejoins, played on
@@ -13,7 +13,7 @@
  *   m3b. ...and a tap on the MINIMAP as the way back (the page takes any
  *       touch as "I'm back"): on main 0358f5b the same touch went on to the
  *       minimap's button and the full-screen map opened as the world came
- *       back (v2.3.7100: the minimap takes a press only 0.8 s after the
+ *       back (v2.3.7101: the minimap takes a press only 0.8 s after the
  *       world is up, game/mapFrame.js miniPressOk);
  *   (a death is not played here: it needs a walk to a fight; the respawn is a
  *    move inside the Wheel, the page's world map untouched by it, as read)

@@ -70,7 +70,7 @@ export function drawMapPins(g, S, X, Y, w, h, P, ghost) {
         g.lineCap = 'round';
         g.setLineDash([]);
         g.lineWidth = CASE_W; g.strokeStyle = 'rgba(11,22,27,0.5)'; g.stroke();
-        g.setLineDash(roundDash(DASH, LINE_W));   /* v2.3.7100: the round ends paid for out of the dash (game/mapFrame.js; card OG part 39) */
+        g.setLineDash(roundDash(DASH, LINE_W));   /* v2.3.7101: the round ends paid for out of the dash (game/mapFrame.js; card OG part 39) */
         g.lineWidth = LINE_W; g.strokeStyle = PIN_CSS[k]; g.stroke();
         g.setLineDash([]);
         line = { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(x), y1: Math.round(y), dashed: true };

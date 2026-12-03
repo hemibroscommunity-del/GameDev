@@ -1,4 +1,4 @@
-/* ═══ v2.3.7100: THE WORLD MAP OPENS IN A FRAME ON A PHONE (card OG part 39, job 2b) ═══
+/* ═══ v2.3.7101: THE WORLD MAP OPENS IN A FRAME ON A PHONE (card OG part 39, job 2b) ═══
  *
  * The owner, 23:03 UTC 2026-12-02: *"Reduce the size of the expanded
  * minimap frame so it's less disorienting."*  The "expanded minimap" is the
@@ -58,7 +58,7 @@ export function frameCss(playW, playH) {
   };
 }
 
-/* ═══ v2.3.7100: THE TAP THAT BRINGS YOU BACK IS NOT A TAP ON THE MINIMAP (card OG part 39, job 2a) ═══
+/* ═══ v2.3.7101: THE TAP THAT BRINGS YOU BACK IS NOT A TAP ON THE MINIMAP (card OG part 39, job 2a) ═══
  * The owner: *"after rejoining the game the minimap is in expanded mode for
  * some reason."*  Played every way a phone rejoins (mp-minirejoin: back from
  * the background, the socket dropped, "You were away" and "I'm back", the
@@ -84,7 +84,7 @@ export function miniPressOk(upSince, now) {
   return upSince > 0 && now - upSince >= MINI_TAP.SETTLE_MS;
 }
 
-/* ═══ v2.3.7100: THE WORLD MAP'S DASHED LINES READ AS DASHES (card OG part 39, job 2c) ═══
+/* ═══ v2.3.7101: THE WORLD MAP'S DASHED LINES READ AS DASHES (card OG part 39, job 2c) ═══
  * The owner: *"improve the quest indicator lines on the minimap (they often
  * appear stretched or unnatural on the minimap canvas"*.  Photographed
  * (mp-questlines): the world map's quest line (and a pin's) was dashed

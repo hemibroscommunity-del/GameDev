@@ -7,7 +7,7 @@ export const SAY = Object.freeze({
   'worldMap.world': 'BroTown',
   'worldMap.where': 'You are in {where}',
   'worldMap.finding': 'Finding you…',
-  'worldMap.keyChip': 'Key',   /* v2.3.7100: the folded key in the phone's frame (a tap shows it, a tap on it folds it) */
+  'worldMap.keyChip': 'Key',   /* v2.3.7101: the folded key in the phone's frame (a tap shows it, a tap on it folds it) */
   'worldMap.close': 'Close the map',
   /* its buttons */
   'worldMap.north': 'North is up',

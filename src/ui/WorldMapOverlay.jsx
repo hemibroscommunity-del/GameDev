@@ -63,7 +63,7 @@ import { mapDetailFor, freeMapDetail } from './worldMapDetail.js';   /* v2.3.331
 import { folkDisplayName } from '../data/folkNames.js';          /* v2.3.4048: a pin's name is his nickname */
 import { questPinsOf, MAP_PIN } from '../game/questPins.js';       /* v2.3.3525: the townsfolk's quest pins */
 import { QUEST_PIN } from '../data/ownerIcons.js';                 /* v2.3.3525: ...in the owner's own pictures */
-import { mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../game/mapFrame.js';   /* v2.3.7100: on a phone the map opens in a frame (card OG part 39) */
+import { mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../game/mapFrame.js';   /* v2.3.7101: on a phone the map opens in a frame (card OG part 39) */
 import { fineInput } from '../game/deviceProfile.js';
 import { sw } from '../game/switches.js';
 import { playVw, playVh } from './mobile/playViewport.js';
@@ -173,7 +173,7 @@ export function WorldMapOverlay({ stateRef }) {
   const [rect, setRect] = useState(null);
   const [open, setOpen] = useState(false);
   const inWheelRef = useRef(false);   /* v2.3.3407: M asks it (toggleWorldMap) */
-  /* v2.3.7100 (card OG part 39): since when the world is up (connected, not loading), and whether the
+  /* v2.3.7101 (card OG part 39): since when the world is up (connected, not loading), and whether the
      press on the minimap began then (game/mapFrame.js: the tap that brings you back opens no map) */
   const upSince = useRef(0);
   const pressOk = useRef(false);
@@ -226,7 +226,7 @@ export function WorldMapOverlay({ stateRef }) {
           onPointerDown={(e) => { pressOk.current = miniPressOk(upSince.current, Date.now()); e.stopPropagation(); }}
           onTouchStart={(e) => e.stopPropagation()}
           onClick={(e) => {
-            /* v2.3.7100: a press that began while the world was coming back (the touch that said "I'm back",
+            /* v2.3.7101: a press that began while the world was coming back (the touch that said "I'm back",
                a tap as the loading screen lifted) opens nothing; a key's click (detail 0) always opens */
             if (e && e.detail !== 0 && !pressOk.current) return;
             pressOk.current = false;
@@ -291,7 +291,7 @@ function WorldMap({ stateRef, onClose }) {
   /* v2.3.3481: the canvas's size in CSS px, for the key's width (below);
      set by the draw loop, so a turn of the phone moves the key too */
   const [cvBox, setCvBox] = useState(null);
-  /* v2.3.7100: in the phone's frame the key starts folded to a chip (it covered half the small map) */
+  /* v2.3.7101: in the phone's frame the key starts folded to a chip (it covered half the small map) */
   const [keyOpen, setKeyOpen] = useState(false);
 
   /* v2.3.3250: presence v2 (src/game/presence2.js) -- the worker sends the far
@@ -568,7 +568,7 @@ function WorldMap({ stateRef, onClose }) {
     : (keyK > 1 ? `calc((100% - 90px) / ${keyK.toFixed(3)})` : 'calc(100% - 90px)');
   const btn = { appearance: 'none', width: 46, height: 46, borderRadius: 10, border: '1px solid rgba(216,170,88,0.55)', background: 'rgba(17,30,35,0.92)',
     color: INK, fontSize: 22, fontWeight: 700, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'manipulation' };
-  /* ═══ v2.3.7100: ON A PHONE, A FRAME, NOT THE WHOLE SCREEN (card OG part 39, job 2b) ═══
+  /* ═══ v2.3.7101: ON A PHONE, A FRAME, NOT THE WHOLE SCREEN (card OG part 39, job 2b) ═══
      The owner: "Reduce the size of the expanded minimap frame so it's less disorienting."  On a phone the
      map is a frame in the middle of the play area, about four fifths of its shorter side, the game dimmed
      round it; a tap outside it closes it, as its ✕ does (game/mapFrame.js; the play column's KEPT sizes, the
@@ -633,7 +633,7 @@ function WorldMap({ stateRef, onClose }) {
         ) : (
           <div data-world-map-pinhint="" style={{ position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', pointerEvents: 'none',
             padding: '6px 12px', borderRadius: 16, background: 'rgba(17,30,35,0.85)', color: INK, fontSize: 12.5, fontWeight: 700,
-            display: fr ? 'none' : 'flex' /* v2.3.7100: not in the phone's small frame */, alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+            display: fr ? 'none' : 'flex' /* v2.3.7101: not in the phone's small frame */, alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <PinMark color={PIN_SLOTS[0]} />{deskWords('Tap the map to drop a pin')}
           </div>
         )) : null}
@@ -970,7 +970,7 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
   try { quest = S ? questRoutePoint(S.currentZone, S.rpg || null, S) : null; } catch (e) { quest = null; }
   if (quest && P && isFinite(quest.x) && isFinite(quest.y)) {
     const px = X(P.x), py = Y(P.y), qx = X(quest.x), qy = Y(quest.y);
-    /* v2.3.7100 (card OG part 39): clear of you, short of the star, its dashes paid for their round ends
+    /* v2.3.7101 (card OG part 39): clear of you, short of the star, its dashes paid for their round ends
        (game/mapFrame.js questLineEnds, roundDash: it read as a stretched chain, 12 px of gold, 3 of gap) */
     const qe = questLineEnds(px, py, qx, qy);
     if (qe) {

@@ -1,4 +1,4 @@
-# OG part 39: the left stick's ghost, and the minimap (v2.3.6927, v2.3.7100)
+# OG part 39: the left stick's ghost, and the minimap (v2.3.6927, v2.3.7101)
 
 The owner, 23:03 UTC 2026-12-02, whole: *"Another thing to fix the left joystick makes a weird effect after using
 it then pausing there's an overlay of some kind. Get rid of that effect. Also after rejoining the game the minimap
@@ -64,7 +64,7 @@ card OG part 21), one crisp stick; at rest it is their UP picture, as in their f
 Note for the test box: sideways the page can take over 2 minutes to load untouched, and the page's idle logout
 (`IDLE_LOGOUT_MS`) then logs the bro out ("You were away"); the scenario counts as input every 5 s.
 
-## Job 2 (v2.3.7100, `claude/og-minimap`): the minimap
+## Job 2 (v2.3.7101, `claude/og-minimap`): the minimap
 
 ### (a) "after rejoining the game the minimap is in expanded mode"
 

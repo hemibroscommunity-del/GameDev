@@ -1,4 +1,4 @@
-/* ═══ v2.3.7100: THE QUEST'S LINES ON THE MINIMAP AND THE WORLD MAP, AND THE MAP'S FRAME (card OG part 39, job 2b/2c) ═══
+/* ═══ v2.3.7101: THE QUEST'S LINES ON THE MINIMAP AND THE WORLD MAP, AND THE MAP'S FRAME (card OG part 39, job 2b/2c) ═══
  *
  * The owner, 23:03 UTC 2026-12-02: *"Reduce the size of the expanded minimap
  * frame so it's less disorienting. Also see if you can improve the quest
