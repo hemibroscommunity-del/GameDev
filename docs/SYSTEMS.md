@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, blockCue, tutorClear, gatherFace
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)
