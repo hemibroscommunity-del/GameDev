@@ -1,4 +1,4 @@
-# OG part 39: the left stick's ghost, and the minimap (v2.3.6927, v2.3.7100)
+# OG part 39: the left stick's ghost, and the minimap (v2.3.6927, v2.3.7101)
 
 The owner, 23:03 UTC 2026-12-02, whole: *"Another thing to fix the left joystick makes a weird effect after using
 it then pausing there's an overlay of some kind. Get rid of that effect. Also after rejoining the game the minimap
@@ -63,3 +63,43 @@ card OG part 21), one crisp stick; at rest it is their UP picture, as in their f
 
 Note for the test box: sideways the page can take over 2 minutes to load untouched, and the page's idle logout
 (`IDLE_LOGOUT_MS`) then logs the bro out ("You were away"); the scenario counts as input every 5 s.
+
+## Job 2 (v2.3.7101, `claude/og-minimap`): the minimap
+
+### (a) "after rejoining the game the minimap is in expanded mode"
+
+The only "expanded" state is the world map (WorldMapOverlay `WorldMap`, the minimap's tap; its `open` is a
+`useState(false)`, saved nowhere). The small minimap never changes size on a phone: 132 px, k 1, before and after
+every rejoin played (`mp-minirejoin`, upright, the owner's menus on: back from the background, the socket dropped
+and back, "You were away" then "I'm back", the phone turned and back; a reload hung on this box under the new
+menus, but played earlier without them: shut). Not reproduced by itself: the map never opened on any rejoin.
+
+It DID open in one way: after "You were away, so your character logged out." the page takes ANY touch as "I'm
+back" (wsClient's come-back, armed on pointerdown/touchstart/click, capture) and the same touch goes on to what
+is under it: a touch on the minimap's corner opened the full-screen map as the world came back
+(`tools/qa/mp/out/minirejoin-upright-3b-tapback.png`). A tap landing as a loading screen lifts is the same kind
+(TRAPS §247). The mend (no switch: a fault): the minimap's open button takes a press only once the world has been
+up (in the Wheel, connected, not loading) for 0.8 s (`game/mapFrame.js` `worldUpSince`, `miniPressOk`); a key's
+click (M) is never held back. FLAG: the likelier reading, not proven to be the owner's moment; a picture of it
+would settle it.
+
+### (b) "Reduce the size of the expanded minimap frame"
+
+On a phone the world map is a FRAME in the middle of the play area (between the top bar and the band, the band's
+height from game.css's --dash-h, the column's kept sizes: no layout read): its height 80 % of the area's, never
+more than 80 % of the column's width (upright a 312 px square on a 390 phone), sideways 1.35 x as wide; the game
+dimmed round it; a tap outside closes it (a drag of the map ending outside does not); ✕ and Esc as before. In the
+frame the key folds to a "Key" chip (it covered half the small map) and the "Tap the map to drop a pin" hint is
+not drawn. A computer: the whole window, as before. `?mapframe=0`: the whole screen on a phone too.
+
+### (c) "the quest indicator lines ... stretched or unnatural"
+
+Photographed (`mp-questlines`): the minimap's road is Pixi vector in a square box scaled evenly: nothing stretched
+there (its canvas and the world map's both draw at their own size x the device's: q3). What read wrong was on the
+world map: its quest line (and a pin's) dashed [9, 6] at 3 px with ROUND ends, and a round end adds half the width
+to each end of every dash: 12 px of gold, 3 px of gap, a stretched chain of pills over the dark rope; the line also
+began under your own mark and ended in the star's middle. Now the round ends are paid for out of the dash
+(`roundDash`: 9 of gold and 6 of gap show), and the quest line leaves 8 px clear of you and stops 10 px short of
+the star (`questLineEnds`). FLAG: if the owner meant the SMALL minimap's gold road (solid, from just off your
+chevron to the star, held at the box's edge when the star is off it), it is unchanged: a picture would say what
+looks stretched there.
