@@ -34,7 +34,7 @@
  * Sword, Bow, Staff (the builder's notes, line 9).  Another player's page
  * (`who`) shows no count of theirs and offers no Spend. */
 import {
-  PROG3, prog3Pool, prog3Shared, prog3PoolFor, prog3PoolShared, prog3PoolAny, prog3CharLevel,
+  PROG3, prog3Pool, prog3Shared, prog3PoolFor, prog3PoolShared, prog3PoolAny, prog3CharLevel, prog3Free /* v2.3.6982 */,
   isProg3SharedEnabled, prog3AtkMeta, prog3AtkPts, prog3StatCap, isStatCapFree,
   prog3BodyMeta, prog3Pts,   /* v2.3.6686: the Shared page's seven */
 } from '../data/prog3.js';
@@ -95,7 +95,10 @@ export function combatPools(rpg, chan) {
   const total = prog3Pool(rpg) + prog3Shared(rpg);
   const lane = (c) => (chan ? prog3PoolFor(rpg, c) : total);
   const shared = isProg3SharedEnabled() || chan ? prog3PoolShared(rpg) : total;
-  return Object.freeze({ sword: lane('sword'), bow: lane('bow'), staff: lane('staff'), shared, free: chan ? prog3PoolAny(rpg) : 0 });
+  /* v2.3.6982 (card PTS PR 3): `pot` the free points, six a level (prog3Free; 0 without caps.sixPoints).
+     They are already IN the counts above (prog3PoolFor a weapon's own, prog3PoolShared every weapon's):
+     `pot` is for words that say the one pot once, never to add again */
+  return Object.freeze({ sword: lane('sword'), bow: lane('bow'), staff: lane('staff'), shared, free: chan ? prog3PoolAny(rpg) : 0, pot: prog3Free(rpg) });
 }
 
 /** The words of a count: the one rule ("n points", 0 included). */

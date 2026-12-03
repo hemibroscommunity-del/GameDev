@@ -38,7 +38,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { act } from '@/game/actions.js';
 import {
   POWER_LANES, POWER_WEAPONS, powerPools, powerWaiting, powerStartLane, draftOf, draftReplay, draftStage,
-  draftUnstage, draftClear, draftCount, draftPrune, draftSends, draftLeft, statSteps,
+  draftUnstage, draftClear, draftCount, draftPrune, draftSends, draftLeft, statSteps, powerFreeAll,
   queueFresh, queueBegin, queueSend, queueRead, queueEnd, queueCut, queueSendable, queueHeld, queueSync, queueWatchEnds,
 } from '@/game/menus3Power.js';
 import { weaponProgress } from '@/game/progression.js';
@@ -47,8 +47,9 @@ import { BRO_STAT_GROUPS } from '@/game/broPages.js';
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '@/game/pointsReset.js';
 import {
   prog3PoolBy, prog3PoolAny, prog3Pool, prog3Shared, isProg3SharedEnabled, prog3AtkPts, prog3Pts, prog3StatCap,
-  prog3SharedSpendCat, prog3ActiveCat, prog3AtkMeta, prog3BodyMeta,
+  prog3SharedSpendCat, prog3ActiveCat, prog3AtkMeta, prog3BodyMeta, prog3FreeBy /* v2.3.6982: the one pot */,
 } from '@/data/prog3.js';
+import { potLines } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the one pot's words */
 import { isOneLevelEnabled } from '@/data/oneFormula.js';
 import { calcDisplayDps, weaponForCat, toDisplayHp } from '@/data/gameSystems.js';
 import { broWeaponStats, broStartWeapon } from '@/ui/mobile/sheet/broStats.js';
@@ -115,6 +116,9 @@ export function powerPoolsOf(R, S) {
     by: { sword: prog3PoolBy(R, 'sword'), bow: prog3PoolBy(R, 'bow'), staff: prog3PoolBy(R, 'staff') },
     shared: isProg3SharedEnabled() ? prog3Shared(R) : 0,
     spare: prog3PoolAny(R),
+    /* v2.3.6982 (card PTS PR 3): the free pot by weapon (0 when the block carries none: an older worker's pools; v2.3.6982 read with the switch off too) */
+    free: { sword: prog3FreeBy(R, 'sword'), bow: prog3FreeBy(R, 'bow'), staff: prog3FreeBy(R, 'staff') },
+    hand: prog3ActiveCat(R),
   });
 }
 /** Power's dot (the panel's tab): a lane has a point waiting. */
@@ -428,7 +432,7 @@ export function Menus3Power({ R, getS, top, root }) {
         })}
       </div>
       <div className="m3-power-kinds" data-m3-points="">{kindLine.length ? kindLine.map((k) => (
-        <span key={k.kind} className={'m3-kind is-' + k.kind + (k.after != null ? ' is-drawn' : '')} data-m3-kind={k.kind} data-m3-kind-n={k.after != null ? k.after : k.n}>{k.text}</span>
+        <span key={k.key || k.kind} className={'m3-kind is-' + k.kind + (k.after != null ? ' is-drawn' : '')} data-m3-kind={k.kind} data-m3-kind-n={k.after != null ? k.after : k.n}>{k.text}</span>
       )) : <span className="m3-kind is-none">{say(SAY, 'menus3.ptsNone')}</span>}</div>
       <div className="m3-cards">
         {ups.map((u) => {
@@ -497,6 +501,12 @@ function pointsLine(lane, pools, left) {
     const n = pools.by[lane], m = left.by[lane], w = laneWord(lane);
     push('weapon', n, m, m !== n ? say(SAY, 'menus3.ptsAfter', { w, n, m }) : say(SAY, 'menus3.ptsWeapon', { w, n }));
   }
+  /* v2.3.6982 (card PTS PR 3): the one pot, "6 points: Body or Sword" (src/game/sixPoints.js potLines:
+     a weapon's lane its own pot, the body every weapon's); none when the block carries none (v2.3.6982: the switch off still shows the dealt pot) */
+  for (const p of potLines(lane, pools.free, left.free)) {
+    const w = laneWord(p.cat), b = laneWord('body');
+    out.push({ kind: 'free', key: 'free-' + p.cat, n: p.n, after: p.after, text: p.after != null ? say(SAY, 'menus3.ptsPotAfter', { n: p.n, m: p.after, w, b }) : say(SAY, 'menus3.ptsPot', { n: p.n, w, b }) });
+  }
   const n = pools.spare, m = left.spare;
   push('spare', n, m, m !== n ? say(SAY, 'menus3.ptsSpareAfter', { n, m }) : say(SAY, 'menus3.ptsSpare', { n }));
   return out;
@@ -525,7 +535,7 @@ function FocusLine({ R, lane, u, staged, getS, pools }) {
     const w = pools || powerPools(null);
     const win = statWindow({
       R, buildCat: cat, stayRef: { current: null }, readOnly: true, live: getS || (() => null),
-      laneAvail: (c) => (w.by[c] || 0) + w.spare, sharedAvail: w.shared + w.spare,
+      laneAvail: (c) => (w.by[c] || 0) + (w.free[c] || 0) + w.spare, sharedAvail: w.shared + powerFreeAll(w) + w.spare,   /* v2.3.6982: + the free pot */
     });
     win.openStatInfo({ ...st, atk: lane !== 'body' }, cat, null);
   };

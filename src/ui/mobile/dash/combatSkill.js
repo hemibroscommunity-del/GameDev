@@ -13,7 +13,7 @@
  *   - v2.3.1853 the XP toward the next level (null at the cap).
  */
 import { COMBAT_SKILLS, skillLevel, weaponSkillProgress } from '../sheet/heroModel.js';
-import { prog3Live, prog3HasSkills, prog3PoolBy, prog3PoolAny, prog3SkillLevel, prog3CatFor } from '../../../data/prog3.js';
+import { prog3Live, prog3HasSkills, prog3PoolBy, prog3PoolAny, prog3SkillLevel, prog3CatFor, prog3FreeBy /* v2.3.6982 */ } from '../../../data/prog3.js';
 import { buildSkillUnspent, STAT_TO_WEAPON_CAT } from '../../../data/gameSystems.js';
 
 export function combatSkillLevel(rpg, s) {
@@ -43,7 +43,9 @@ export function combatSkillState(rpg, s) {
   let unspent = 0;
   try {
     unspent = p3
-      ? prog3PoolBy(R, p3cat) + ((!p3From || p3From === p3cat) ? prog3PoolAny(R) : 0)
+      /* v2.3.6982 (card PTS PR 3): + the weapon's own free pot (prog3FreeBy: 0
+         without caps.sixPoints); never another weapon's */
+      ? prog3PoolBy(R, p3cat) + prog3FreeBy(R, p3cat) + ((!p3From || p3From === p3cat) ? prog3PoolAny(R) : 0)
       : buildSkillUnspent(R, s.key);
   } catch (e) { unspent = 0; }
   return { skill: s, lvl, cat, p3cat, p3, xp, unspent: Number(unspent) || 0 };
