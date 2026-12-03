@@ -1,0 +1,301 @@
+{
+ "v": 2,
+ "version": "v2.3.3737",
+ "set": "cape",
+ "kind": "body",
+ "bits": 8,
+ "mip": false,
+ "refScale": 1,
+ "fw": 256,
+ "fh": 256,
+ "roles": [
+  "keep"
+ ],
+ "roleDefs": [],
+ "code": "825fe710d748c97c",
+ "codeFiles": [
+  "src/rendering/lookSets/cape.js"
+ ],
+ "sheets": {
+  "crimson-south": {
+   "ds": 1,
+   "frames": 1,
+   "w": 112,
+   "h": 200,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     72,
+     16,
+     112,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 4761,
+    "to": 255,
+    "meanMoved": 2.77,
+    "worstMoved": 11,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/south.png"
+   ],
+   "art": "588547adf9b369ab",
+   "bytes": 8267
+  },
+  "crimson-southwest": {
+   "ds": 1,
+   "frames": 1,
+   "w": 104,
+   "h": 200,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     80,
+     16,
+     104,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 4729,
+    "to": 255,
+    "meanMoved": 2.78,
+    "worstMoved": 11,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/southwest.png"
+   ],
+   "art": "65268d071b988d4e",
+   "bytes": 8316
+  },
+  "crimson-east": {
+   "ds": 1,
+   "frames": 1,
+   "w": 72,
+   "h": 192,
+   "tableRows": 8,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     80,
+     16,
+     72,
+     192,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 3227,
+    "to": 255,
+    "meanMoved": 2.08,
+    "worstMoved": 10,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/east.png"
+   ],
+   "art": "789c8a10c2127298",
+   "bytes": 6011
+  },
+  "crimson-northeast": {
+   "ds": 1,
+   "frames": 1,
+   "w": 104,
+   "h": 200,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     72,
+     0,
+     104,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 2984,
+    "to": 255,
+    "meanMoved": 1.74,
+    "worstMoved": 9,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/northeast.png"
+   ],
+   "art": "413051056d2a63c4",
+   "bytes": 7790
+  },
+  "crimson-north": {
+   "ds": 1,
+   "frames": 1,
+   "w": 104,
+   "h": 200,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     72,
+     0,
+     104,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 2782,
+    "to": 255,
+    "meanMoved": 1.48,
+    "worstMoved": 8,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/north.png"
+   ],
+   "art": "5a4b5d3495c24f08",
+   "bytes": 6599
+  },
+  "crimson-hood-south": {
+   "ds": 1,
+   "frames": 1,
+   "w": 80,
+   "h": 80,
+   "tableRows": 7,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     88,
+     16,
+     80,
+     80,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 1907,
+    "to": 255,
+    "meanMoved": 2.86,
+    "worstMoved": 8,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/hood/south.png"
+   ],
+   "art": "caee87400c40f65c",
+   "bytes": 4213
+  },
+  "crimson-hood-southwest": {
+   "ds": 1,
+   "frames": 1,
+   "w": 80,
+   "h": 80,
+   "tableRows": 7,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     88,
+     16,
+     80,
+     80,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 1893,
+    "to": 255,
+    "meanMoved": 2.79,
+    "worstMoved": 9,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/hood/southwest.png"
+   ],
+   "art": "df087373dc0c7469",
+   "bytes": 4135
+  },
+  "crimson-hood-east": {
+   "ds": 1,
+   "frames": 1,
+   "w": 64,
+   "h": 72,
+   "tableRows": 8,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     88,
+     16,
+     64,
+     72,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 1287,
+    "to": 255,
+    "meanMoved": 1.81,
+    "worstMoved": 6,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/traits/cape/crimson/hood/east.png"
+   ],
+   "art": "46c3ccb74e9344bc",
+   "bytes": 3480
+  }
+ }
+}

@@ -27,6 +27,7 @@
 import { placedPoints } from './pointsReset.js';
 
 /* how long after your last blow, dealt or taken, before a tip may show */
+import { prog3Free } from '../data/prog3.js';   /* v2.3.6982: the free pot, gated on caps.sixPoints */
 export const POINTS_TIP_CALM_MS = 5000;
 /* a tip left unanswered on the same step this long steps aside for
    POINTS_TIP_SNOOZE_MS, so the coach's other cards (your Login Key...) still
@@ -39,12 +40,15 @@ export const POINTS_TIP_MAX_SNOOZES = 3;
 
 function whole(v) { return Math.max(0, Math.floor(Number(v) || 0)); }
 
-/** The points waiting: weapon (lane) points and shared points. */
+/** The points waiting: weapon (lane) points and shared points.
+ *  v2.3.6982 (card PTS PR 3): and the free pot, six a level (`free`: prog3Free,
+ *  bounded by its parts and 0 without caps.sixPoints, so an older worker's coach
+ *  is today's); without it the coach saw nothing waiting under six points. */
 export function pointsWaiting(rpg) {
   const p3 = rpg && rpg.prog3;
-  if (!p3 || typeof p3 !== 'object') return { lane: 0, shared: 0, total: 0 };
-  const lane = whole(p3.pool), shared = whole(p3.shared);
-  return { lane, shared, total: lane + shared };
+  if (!p3 || typeof p3 !== 'object') return { lane: 0, shared: 0, free: 0, total: 0 };
+  const lane = whole(p3.pool), shared = whole(p3.shared), free = prog3Free(rpg);
+  return { lane, shared, free, total: lane + shared + free };
 }
 
 /** Is the player out of a fight: no blow dealt or taken lately? */

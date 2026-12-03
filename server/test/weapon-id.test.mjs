@@ -91,15 +91,16 @@ const blade = (n, extra) => ({ type: 'sword', tierMult: 1, name: 'Blade ' + n, .
 
 /* ══════════ 4. THE SAVE'S MIGRATION ══════════ */
 {
-  check('4. the schema is 22, its last migration weapon-gid', RPG_SCHEMA_VERSION === 22 && MIGRATIONS[MIGRATIONS.length - 1].v === 22 && MIGRATIONS[MIGRATIONS.length - 1].name === 'weapon-gid');
+  /* v2.3.6981: 23 came after (six-points-redeal): weapon-gid stays v22 */
+  check('4. the schema is 22 or later, migration 22 weapon-gid', RPG_SCHEMA_VERSION >= 22 && MIGRATIONS.some((m) => m.v === 22 && m.name === 'weapon-gid'));
   const old = { _v: 21, coins: 5, weapon: blade('w'), staffWeapon: { type: 'staff', tierMult: 2 }, weaponStash: [blade(1), blade(2)], _econ: { v: 1, g: { m: 0, b: 0 }, i: {} } };
   const r = runRpgMigrations(old);
-  check('4. a v21 record\'s weapons, in hand and bag, each get an id; stamped 22', r.changed && !r.failed && old._v === 22 && [old.weapon, old.staffWeapon, ...old.weaponStash].every(weaponIdOk), old);
+  check('4. a v21 record\'s weapons, in hand and bag, each get an id; stamped 22', r.changed && !r.failed && old._v === RPG_SCHEMA_VERSION && [old.weapon, old.staffWeapon, ...old.weaponStash].every(weaponIdOk), old);
   const ids = JSON.stringify([old.weapon.gid, old.weaponStash.map((w) => w.gid)]);
   const r2 = runRpgMigrations(old);
   check('4. ...and never again: a re-run changes nothing', !r2.changed && JSON.stringify([old.weapon.gid, old.weaponStash.map((w) => w.gid)]) === ids);
   const none = { _v: 21, coins: 1 };
-  check('4. a record with no weapons migrates, nothing given', !runRpgMigrations(none).failed && none._v === 22);
+  check('4. a record with no weapons migrates, nothing given', !runRpgMigrations(none).failed && none._v === RPG_SCHEMA_VERSION);
 }
 
 /* ══════════ 5. THE SANITIZER ══════════ */

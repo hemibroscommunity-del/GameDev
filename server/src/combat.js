@@ -148,12 +148,12 @@ export const BOW_VOLLEY_WORTH = 2;
 import { traceHitShadow } from './playtrace.js';   /* v2.3.6482: a test-mode hit judged in shadow (card WHO PR 3; the orchestrator's yes) */
 import {
   ELEMENT_STATUS, applyElementStatus, resolveElementCollision, fractureDmgMult,
-  elemAttackStat, // v2.3.2199: prog3 `elem` stat resolver for the DoT power snapshot
+  applySmoulder, // v2.3.6984: the smoulder (the `elem` resolver is read through the room's _elemPower, ptsnumbers.js)
   elementUpMult, soakHitMult, SHOCK_SPARK, // v2.3.3518: every gem pulls its weight
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
 import { PROV_MINTED } from './gearprov.js'; /* v2.3.2664: godly armour needs a ledger row */ // v2.3.1451: t2Accel/T2_UNITS reads replaced by the ps.t2Flat accumulator
-import { BLOCK_COSTS_STAMINA, BLOCK_STAMINA_COST } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too
+import { BLOCK_COSTS_STAMINA } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too (v2.3.6987: its price is blockhit.js _blockHitCost)
 import { LIVEOPS } from './liveops.js';
 import { PROG3 } from './prog3.js'; // v2.3.1659: the trained-skill combat rebuild config
 import { WHEEL_ZONE, WHEEL } from './wheelzone.js'; /* v2.3.2978 */
@@ -307,8 +307,16 @@ export const combatMethods = {
     if (!m || !attackerPs || !(m.hp > 0)) return false;
     if (typeof element !== 'string') return false;
     if (!Object.prototype.hasOwnProperty.call(ELEMENT_STATUS, element)) return false;
-    return applyElementStatus(m, element, sourceId, elemAttackStat(attackerPs, 'power', cat || 'sword', m.level),  /* v2.3.2680: the edge */
+    return applyElementStatus(m, element, sourceId, this._elemPower(attackerPs, cat || 'sword', m.level),  /* v2.3.2680: the edge; v2.3.6984: + its scale (ptsnumbers.js) */
       now || Date.now(), this._attuneMult(attackerPs));
+  },
+  /* v2.3.6984: the lunge's smoulder (ptsnumbers.js): its hit leaves no burn
+     (no gem, or a gem whose status is not a burn), so Elemental's points
+     smoulder instead -- abilities.js calls this beside the status above */
+  _applyWeaponSmoulder(m, element, sourceId, attackerPs, now, cat) {
+    if (!m || !attackerPs || !(m.hp > 0)) return false;
+    const p = this._smoulderPower(attackerPs, element, cat || 'sword', m.level);
+    return p > 0 ? applySmoulder(m, sourceId, p, now || Date.now(), this._attuneMult(attackerPs)) : false;
   },
 
   // ═══ HP store + damage application (server-authoritative) ═══
@@ -768,7 +776,7 @@ export const combatMethods = {
          the sum as the roll puts it: pre-tierMult, on (base + skill).
          v2.3.2664: then the tier FACTOR (tierMult^1.5) and the weapon's grade,
          exactly where the roll applies them — lockstep by construction. */
-      const _pw = (_p3 && _p3.sk) ? this._prog3PowerMult(ps, this._prog3CatFor(w.type)) : 1;
+      const _pw = (_p3 && _p3.sk) ? this._prog3PowerMult(ps, this._prog3CatFor(w.type), undefined, true) : 1;   /* v2.3.6983: full strength (partners.js: a ceiling never moves) */
       const base = (this._weaponEffBase(w.type, w) + bonus) * _pw * weaponTierFactor(w.tierMult || 1) * weaponQualityMult(w) + channelFlat;
       if (base > max) max = base;
     }
@@ -855,7 +863,7 @@ export const combatMethods = {
     /* v2.3.2680: the curve's multiplier at EDGE 1 (no monster level passed),
        largest lane — the most any hit on any monster can use. */
     const critMult = ps.prog3
-      ? Math.max(...PROG3.SKILLS.map((c) => this._prog3CritMult(ps, c)))
+      ? Math.max(...PROG3.SKILLS.map((c) => this._prog3CritMult(ps, c, undefined, true)))   /* v2.3.6983: full strength */
       : 1.5 + (ps.power || 0) * 0.001;
     // v2.3.1451: the attacker's ACTUAL banked crit-dmg flat, max
     // across the three categories (the candidate loop in
@@ -885,7 +893,7 @@ export const combatMethods = {
        the one formula (oneformula.js) -- lockstep with _computeAttackDamage */
     const specialMult = isSpecial
       ? Math.max(3.0, specialMultFor('greatsword', typeof this._oneFormulaOn === 'function' ? this._oneFormulaOn() : false)) * (ps.prog3
-        ? Math.max(...PROG3.SKILLS.map((c) => this._prog3SpecialMult(ps, c)))  /* v2.3.2680: the curve at edge 1 */
+        ? Math.max(...PROG3.SKILLS.map((c) => this._prog3SpecialMult(ps, c, undefined, true)))  /* v2.3.2680: the curve at edge 1 */
         : 1)
       : 1.0;
     // Floor baseline-10 rescaled (100 ÷ 4.8 ≈ 21) so it doesn't sit ~10x
@@ -1650,7 +1658,7 @@ export const combatMethods = {
          priced off the CATEGORY the server itself resolved (_effSlot), never
          the client's raw slot claim. */
       const _elCat = this._prog3CatFor(_effSlot === 'ranged' ? 'bow' : _effSlot);
-      applyElementStatus(m, _hitElement, session.id, elemAttackStat(attackerPs, 'power', _elCat, m.level), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem */
+      applyElementStatus(m, _hitElement, session.id, this._elemPower(attackerPs, _elCat, m.level), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem; v2.3.6984: + its scale */
         this._attuneMult(attackerPs));
       // Volatile mirrors _computeAttackDamage's slot resolution.
       const _eff = (slot === 'melee' || slot === 'ranged' || slot === 'staff')
@@ -1658,7 +1666,7 @@ export const combatMethods = {
       const _w = _eff === 'ranged' ? attackerPs.rangedWeapon
                : _eff === 'staff' ? attackerPs.staffWeapon
                : attackerPs.weapon;
-      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat); /* v2.3.2512; v2.3.3513: the worker's gem */
+      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat, this._statPartner(attackerPs, 'elem', _elCat), this._elemScale(attackerPs, _elCat, m.level)); /* v2.3.2512; v2.3.3513: the worker's gem; v2.3.6984: + the scale */
       if (col) {
         const colDmg = Math.min(col.dmg, Math.max(0, m.hp - this._monsterHpFloor(m)));   /* v2.3.3558 */
         m.hp -= colDmg;
@@ -1680,6 +1688,15 @@ export const combatMethods = {
            calls too (pvpextras.js): the mana is the attacker's either way. */
         if (attackerPs) this._collisionResonance(session.id, attackerPs, col, _now);
       }
+    }
+    /* v2.3.6984: THE SMOULDER (ptsnumbers.js, elemental.js applySmoulder): a
+       hit that left no burn -- no gem, or a gem whose status is not a burn --
+       still burns from Elemental's points, with no element.  The same gates
+       as the gem's status above (a living monster, not a light free swing). */
+    if (m.hp > 0 && attackerPs && !_fsLight) {
+      const _smCat = this._prog3CatFor(_effSlot === 'ranged' ? 'bow' : _effSlot);
+      const _smP = this._smoulderPower(attackerPs, _hitElement, _smCat, m.level);
+      if (_smP > 0) applySmoulder(m, session.id, _smP, Date.now(), this._attuneMult(attackerPs));
     }
 
     // Sticky-aggro override -- being hit pulls the monster onto its
@@ -2613,8 +2630,24 @@ export const combatMethods = {
          swing since v2.3.1731, a player's now (pvpextras.js _pvpParry). */
       const _parried = !!(blocked && _xtra && this._parryOpen(targetPs, Date.now()));
       if (_parried) this._pvpParry(attackerId, attackerPs, targetId, targetPs, Date.now());
+      /* ═══ v2.3.6987: ...BY HOW HARD THE BLOW WOULD HAVE HIT (blockhit.js) ═══
+         The owner, 2026-12-02: "One bar" -- the stamina bar is the shield's
+         hp, and a blocked hit drains it by how hard it hits.  So the worker
+         rolls the blow HERE, before its price (the roll is pure but for its
+         dice, and the same roll is the one used below: one roll a blow), and
+         prices the block by it, its crit and a fracture included.  The old
+         path (`pvpbalance: false`) prices the claim as it lands below, before
+         a crit.  `blockbyhit: false`: the flat cost again. */
+      let _roll0 = null;
       if (blocked && !_parried && BLOCK_COSTS_STAMINA && typeof targetPs.stamina === 'number') {
-        const _cost0 = Math.max(1, Math.round(BLOCK_STAMINA_COST * this._blockStaminaMult(targetPs)));
+        let _would;
+        if (_bal) {
+          _roll0 = this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));
+          _would = _roll0.dmg * (_xtra ? this._pvpFractureMult(targetPs) : 1);
+        } else {
+          _would = dmgBase * this.PVP_TUNING.DMG_SCALE * (100 / (100 + Math.min(this.PVP_TUNING.DEF_CAP, Math.max(0, targetPs.def || 0))));
+        }
+        const _cost0 = this._blockHitCost(targetPs, _would);
         /* v2.3.4520: a free swing's share of it, the fraction carried */
         const _cost = _fsShare ? this._fsTake(_fsCarry, 'sc', _cost0, _fsK) : _cost0;
         targetPs.stamina = Math.max(0, targetPs.stamina - _cost);
@@ -2657,7 +2690,7 @@ export const combatMethods = {
            longer enters: armour is the mitigation. */
         /* v2.3.3263: the edge by the target's level as an opponent, as a
            monster's level is (prog3.js _prog3OpponentLevel) */
-        const _roll = this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));
+        const _roll = _roll0 || this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));   /* v2.3.6987: rolled once (above, when a block was priced) */
         isCrit = _roll.isCrit;
         _hitBase = _roll.dmg;
         rawDmg = _roll.dmg;
@@ -2691,6 +2724,7 @@ export const combatMethods = {
         const _ab = this._pvpAfterBlow(attackerId, attackerPs, targetId, targetPs, dmgResult, {
           slot: kind, cat: kind === 'ranged' ? 'bow' : kind === 'staff' ? 'staff' : 'sword',
           ...(_el ? { element: _el.element, volatile: !!_el.w.isVolatile } : null),
+          smoulder: true,   /* v2.3.6984: a weapon's blow: the smoulder where it leaves no burn (pvpextras.js) */
           /* v2.3.4520: a light free swing carries no status, collision or mana */
           ...(_fsK !== null && _fsK < FREE_SWING.FULL_SWING_SHARE ? { noStatus: true } : null),
         }, Date.now());

@@ -297,6 +297,7 @@ const LIST = {
   },
   'src/rendering/chestPreload.js': { warm: ['warm', 1, "the chest's art, warmed and held for the loading screen"] },
   'src/rendering/coinPileArt.js': { load: ['once', 1, 'the coin piles: no time limit, no retry (the drawn stand-in shows)'] },
+  'src/rendering/litHead.js': { loadImage: ['once', 1, 'a townsperson\'s head read to be lit (v2.3.7126), from the HTTP cache the loading screen warmed (npcSprites.js): a failure resolves null and the window shows the head as before (useLitHead.js, past HEAD_WAIT_MS at most); no retry needed'] },
   'src/rendering/dropIcons.js': { load: ['once', 1, 'the dropped-item icons: no time limit, no retry (the stand-in mark shows)'] },
   'src/rendering/farmWorld.js': {
     loadStepIcon: ['once', 1, "the farm's step icons: no time limit, no retry"],
@@ -324,7 +325,9 @@ const LIST = {
   'src/rendering/gearLookProbe.js': { '*': ['off', 2, "a QA probe (`?lookprobe`, v2.3.4998): the armour's oracle loads each combat strip the old way (v2.3.5002: and the bow's draw, through Assets.load as the game does)"] },
   'src/rendering/lookSets/gear.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs, v2.3.4998)'] },
   'src/rendering/lookSets/skills.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set skills, v2.3.5462): the townsfolk\'s trades\' strips'] },
+  'src/rendering/lookSets/held.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set held, v2.3.7121): the weapons carried at rest, for a computer\'s lit form'] },
   'src/rendering/lookSets/shield.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set shield, v2.3.6979): the shield\'s three views, for a computer\'s lit form'] },
+  'src/rendering/lookSets/cape.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set cape, v2.3.7122): the cape\'s stills and hood halves, for the lit look program and a computer\'s lit form'] },
   'src/rendering/lookSets/fire.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set fire, v2.3.6979): the fire-lighter\'s strip, for a computer\'s lit form'] },
   'src/rendering/lookSets/weapons.js': { '*': ['off', 1, "the offline role bake (tools/art/role-bake.mjs, v2.3.5002): the bow's draw as its PNG"] },
   'src/rendering/lookPaletteProbe.js': { '*': ['off', 2, 'a QA probe (`?lookprobe`): the stand-ins\' and (v2.3.4961) the body heads\' manifests'] },

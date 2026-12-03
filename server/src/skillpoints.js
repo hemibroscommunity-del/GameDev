@@ -92,12 +92,16 @@ export const POINT_FIELDS = Object.freeze({
   atk: Object.freeze({ on: 'p3', what: 'each lane\'s weapon stats\' placed points' }),
   ppl: Object.freeze({ on: 'p3', what: 'the lane points a level the block was dealt at' }),
   spl: Object.freeze({ on: 'p3', what: 'the shared points a level the block was dealt at' }),
+  /* v2.3.6981 (card PTS PR 2): six points a level, one pot */
+  free: Object.freeze({ on: 'p3', what: 'the free points not yet placed (a level\'s six: its weapon\'s stats or the character\'s)' }),
+  freeBy: Object.freeze({ on: 'p3', what: 'the free points by the weapon whose level-up earned them (sword, bow, staff)' }),
   unspentT2: Object.freeze({ on: 'ps', what: 'the old grid\'s points not yet placed' }),
   buildPointsThisLvl: Object.freeze({ on: 'ps', what: 'the old grid\'s points toward its next level' }),
 });
 /* The fields a deal writes, in the order the deal wrote them (prog3.js
-   prog3RespecPoints before the door). */
-export const DEAL_FIELDS = Object.freeze(['alloc', 'atk', 'poolBy', 'pool', 'shared', 'ppl', 'spl']);
+   prog3RespecPoints before the door).  v2.3.6981: + the free pool's two,
+   after them (an old deal's order kept as it was). */
+export const DEAL_FIELDS = Object.freeze(['alloc', 'atk', 'poolBy', 'pool', 'shared', 'ppl', 'spl', 'free', 'freeBy']);
 
 /* ── EVERY ROAD BUILD POINTS MOVE BY ──
  * verb:  'give', 'take', 'set' or 'deal';
@@ -115,6 +119,11 @@ export const POINT_ROADS = Object.freeze({
   level_by_heal:     R('set', 'poolBy', 0, null, null, 'prog3.js _prog3AwardXp: a block with no lane breakdown gets an empty one'),
   level_lane_by:     R('give', 'poolBy', 1, 'orZero', null, 'prog3.js _prog3AwardXp: ...stamped to the skill that earned them'),
   level_shared:      R('give', 'shared', 0, 'whole', 999, 'prog3.js _prog3AwardXp: a character level\'s shared points'),
+  /* v2.3.6981 (card PTS PR 2): six points a level, one pot -- a level-up that
+     raises your level mints six free points stamped to its weapon */
+  level_free_heal:   R('set', 'freeBy', 0, null, null, 'prog3.js _prog3AwardXp: a block with no free breakdown gets an empty one'),
+  level_free:        R('give', 'free', 0, 'whole', 999, 'prog3.js _prog3AwardXp: your level\'s free points'),
+  level_free_by:     R('give', 'freeBy', 1, 'whole', 999, 'prog3.js _prog3AwardXp: ...stamped to the weapon that raised it'),
 
   /* ── a point placed (prog3.js _handleProg3Allocate, prog3_allocate) ── */
   place_by_heal:     R('set', 'poolBy', 0, null, null, 'prog3.js _handleProg3Allocate: a block with no lane breakdown gets an empty one'),
@@ -126,12 +135,15 @@ export const POINT_ROADS = Object.freeze({
   place_body:        R('give', 'alloc', 1, 'num', null, 'prog3.js _handleProg3Allocate: a shared stat placed'),
   place_shared:      R('take', 'shared', 0, 'whole', null, 'prog3.js _handleProg3Allocate: ...its point out of the shared points'),
   place_body_pool:   R('take', 'pool', 0, 'whole', null, 'prog3.js _handleProg3Allocate: ...or, with none, out of the old remainder'),
+  place_free:        R('take', 'free', 0, 'whole', null, 'prog3.js _handleProg3Allocate: a weapon stat with no lane point, or a shared stat with no shared one: out of the free points'),
+  place_free_by:     R('take', 'freeBy', 1, 'whole', null, 'prog3.js _handleProg3Allocate: ...and out of its weapon\'s part'),
 
   /* ── the whole build dealt again ── */
   points_reset:      R('deal', null, 0, null, null, 'pointsreset.js _handlePointsReset: the free points reset'),
   one_level_redeal:  R('deal', null, 0, null, null, 'prog3.js prog3Redeal: the one-level re-deal, once a block (migration v18 and the join\'s heal)'),
   dev_deal:          R('deal', null, 0, null, null, 'devtools.js _devCombatLevel: the owner\'s Test panel, `deal`'),
   power_control:     R('deal', null, 0, null, null, 'power.js controlBuild: the power index\'s control, a build made up in memory'),
+  six_redeal:        R('deal', null, 0, null, null, 'prog3.js prog3SixRedeal: the six-points re-deal, once a block (migration v23 and the join\'s heal)'),
 
   /* ── the old grid (grids.js; the stat_allocate message) ── */
   bp_level_heal_t2:  R('set', 'unspentT2', 0, null, null, 'grids.js _tryLevelUpFromBuildPoints: a missing count read as 0'),

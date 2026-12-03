@@ -18,7 +18,25 @@
  */
 import { GameRoom } from '../src/index.js';
 import { ONE_FORMULA, healthAt } from '../src/oneformula.js'; /* v2.3.3260 */
-import { runRpgMigrations, RPG_SCHEMA_VERSION } from '../src/migrations.js';
+import { runRpgMigrations, RPG_SCHEMA_VERSION, MIGRATIONS } from '../src/migrations.js';
+/* v2.3.6981 (card PTS PR 2): SIX POINTS A LEVEL is the default now and has its
+   own suite (six-points.test.mjs).  This suite pins the 3 + 3 rule the
+   `sixpoints: false` switch keeps: its room runs with the switch thrown, and
+   §1 reads the legacy respec as v22 left it (v23 deals it again, six-points
+   suite and migrations.test). */
+/* v2.3.6983: and with `partners: false` (card PTS PR 4): this suite pins each
+   stat's curve at full strength, as if every partner were worn; the partners
+   are partners.test's */
+/* v2.3.6984: and with the five numbers of card PTS PR 5 at today's
+   (ptsnumbers.js: Luck's x3.5, the ladder of 20, ...): this suite pins them;
+   the new ones are pts-numbers.test's */
+const PTS_OFF = Object.freeze({ sixpoints: false, partners: false,
+  elemscale: false, smoulder: false, lucksize: false, manarung: false, stamregen: false, shortranged: false });
+function runTo22(blob) {
+  const at = MIGRATIONS.findIndex((m) => m.v > 22);
+  const later = at < 0 ? [] : MIGRATIONS.splice(at);
+  try { return runRpgMigrations(blob); } finally { MIGRATIONS.push(...later); }
+}
 import { PROG3, prog3XpRequired, prog3FromLegacy, prog3SplitAtk,
   prog3StatDef, prog3FreshAtk /* v2.3.2512 */ } from '../src/prog3.js';
 import { BLACKSMITH_TIERS } from '../src/data.js';
@@ -72,8 +90,8 @@ function check(name, cond, detail) {
     defenseSkill: { level: 12, xp: 40 },
     t2Flat: { defense: { ironskin: 300 } },
   };
-  const res = runRpgMigrations(blob);
-  check('v10+v11 run clean', res.failed === null && res.version === RPG_SCHEMA_VERSION, res);
+  const res = runTo22(blob);
+  check('v10+v11 run clean', res.failed === null && res.version === 22 && RPG_SCHEMA_VERSION >= 22, res);
   check('sword level = legacy+1, xp carried',
     blob.prog3.sk.sword.level === 8 && blob.prog3.sk.sword.xp === 500, blob.prog3.sk.sword);
   check('bow floors at level 1', blob.prog3.sk.bow.level === 1 && blob.prog3.sk.bow.xp === 10, blob.prog3.sk.bow);
@@ -112,10 +130,10 @@ function check(name, cond, detail) {
   // Absent-only: a second pass (or a hand-reset _v) never re-derives.
   blob.prog3.sk.sword.level = 42;
   blob._v = 9;
-  runRpgMigrations(blob);
+  runTo22(blob);
   check('v10 is absent-only (live prog3 wins)', blob.prog3.sk.sword.level === 42, blob.prog3.sk.sword);
   const empty = {};
-  runRpgMigrations(empty);
+  runTo22(empty);
   check('empty blob gets fresh prog3', empty.prog3.sk.sword.level === 1 && empty.prog3.pool === 0, empty.prog3);
   const fresh = prog3FromLegacy(null);
   check('prog3FromLegacy(null) is the fresh shape',
@@ -124,6 +142,7 @@ function check(name, cond, detail) {
 
 // ── 2. Fresh-join bootstrap ──
 const room = new GameRoom(mockState, mockEnv);
+room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule (header) */
 const wsA = fakeWs('pa');
 const baseSession = () => ({ id: null, name: 'Anon', data: {}, rtt: 80, lastPing: 0, lastRecv: Date.now() });
 room.sessions.set(wsA, baseSession());
@@ -245,7 +264,7 @@ const psA = room.playerState.pa;
   /* v2.3.3578: the per-level bound these pin is kept only by the
      `nostatcap: false` switch now -- the owner's "Remove stat cap."
      (statcap.js); stat-cap.test.mjs pins no cap and the switch both ways. */
-  room._liveFlags = { nostatcap: false };
+  room._liveFlags = { nostatcap: false, ...PTS_OFF };
   /* v2.3.2592: hp is a SHARED stat now, so the pool that gates it is the
      shared one — an empty shared pool (and no unchannelled remainder)
      refuses, whatever the lane pools hold.  The level-up in §3 minted 3
@@ -349,7 +368,7 @@ const psA = room.playerState.pa;
   room._handleProg3Allocate(sess, { stat: 'dodge' });
   check('...the 100th Dodge point lands and the 101st bounces', p3.alloc.dodge === 100 && p3.shared === 198, { dodge: p3.alloc.dodge, shared: p3.shared });
   p3.alloc.dodge = 0;
-  room._liveFlags = null;   /* v2.3.3578: no cap again for the rest */
+  room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578: no cap again for the rest */
 }
 
 // ── 5. Combat math: defense, dodge, dropped channels ──
@@ -546,7 +565,7 @@ const psA = room.playerState.pa;
   /* v2.3.3538: stamped dealt (`olr`), so the clamps are what is read; the
      one-level re-deal of an unstamped blob is §19 */
   const dirty = room._sanitizeProg3({
-    olr: 1,
+    olr: 1, sxr: 1,
     sk: { sword: { level: 999, xp: -5 }, bow: 'nope' },
     alloc: { hp: 5000, dodge: 5000, bogus: 9 },
     atk: { sword: { luck: 5000, range: -3, bogus: 4 }, nosuchcat: { luck: 50 } },
@@ -645,7 +664,7 @@ const psA = room.playerState.pa;
   /* v2.3.3544: Defense points are the `gearlevel: false` switch's rule now
      (gear.js _gearOnLevel) -- the level's below */
   const _flagsWas = room._liveFlags;
-  room._liveFlags = { gearlevel: false };
+  room._liveFlags = { gearlevel: false, ...PTS_OFF };
   psA.armor = null;
   /* v2.3.5715: a plate the worker holds (gearheld wears only those; these
      checks are the defence-point and level gates') */
@@ -663,7 +682,7 @@ const psA = room.playerState.pa;
   check('armor ingest: unequip always passes', psA.armor === null, psA.armor);
   /* v2.3.3544: by default the plate asks the CHARACTER level -- the best
      weapon's -- and Defense points do not count */
-  room._liveFlags = {};
+  room._liveFlags = { ...PTS_OFF };
   const _skWas = JSON.stringify(p3.sk);
   for (const k of ['sword', 'bow', 'staff']) p3.sk[k] = { level: 1, xp: 0 };
   p3.sk.bow = { level: 9, xp: 0 };
@@ -835,16 +854,16 @@ const psA = room.playerState.pa;
   const vet = {
     _v: 13,
     prog3: {
-      olr: 1,   /* v2.3.3538: so v18's re-deal leaves the back-pay to be read (§19 has the re-deal) */
+      olr: 1, sxr: 1,   /* v2.3.3538: so v18's re-deal leaves the back-pay to be read (§19 has the re-deal) */
       sk: { sword: { level: 7, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 100, xp: 0 } },
       alloc: { def: 3, hp: 2, dodge: 0, stam: 0 },
       atk: { sword: { luck: 1, aspd: 0 }, bow: { luck: 0, aspd: 0 }, staff: { luck: 0, aspd: 0 } },
       pool: 40, poolBy: { sword: 4, bow: 0, staff: 30 }, ms: 8,
     },
   };
-  const res14 = runRpgMigrations(vet);
+  const res14 = runTo22(vet);
   const grant = (c, lvl) => (PROG3.POINTS_PER_LEVEL - 1) * (lvl - 1);
-  check('v14 runs clean to the current version', res14.failed === null && vet._v === RPG_SCHEMA_VERSION, res14);
+  check('v14 runs clean to v22 (v23 deals again: six-points suite)', res14.failed === null && vet._v === 22, res14);
   check('v14 back-pays +2 × (level−1) per skill into the pool',
     vet.prog3.pool === 40 + grant('sword', 7) + grant('bow', 1) + grant('staff', 100), vet.prog3.pool);
   check('v14 stamps the back-pay into each earning lane',
@@ -860,7 +879,7 @@ const psA = room.playerState.pa;
      PRESERVE the stamp or every join re-pays the grant. */
   const healed = room._sanitizeProg3({
     sk: { sword: { level: 10, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
-    alloc: {}, atk: {}, pool: 9, poolBy: { sword: 9 },
+    alloc: {}, atk: {}, pool: 9, poolBy: { sword: 9 }, sxr: 1,   /* v2.3.6981: the six-points re-deal has its own suite */
   });
   check('sanitize boundary-heals a ppl-less blob (+2×9 on sword)',
     healed.pool === 9 + 18 && healed.poolBy.sword === 9 + 18 && healed.ppl === PROG3.POINTS_PER_LEVEL,
@@ -872,11 +891,11 @@ const psA = room.playerState.pa;
   check('sanitize clamps the new stats',
     /* v2.3.2512: elem is an ATK stat now, so a BODY `elem` is REFUNDED
        rather than clamped — pinned in its own section below. */
-    room._sanitizeProg3({ olr: 1, sk: {}, alloc: {}, atk: { sword: { elem: 999 } }, pool: 0, ppl: 3 })
+    room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: {}, atk: { sword: { elem: 999 } }, pool: 0, ppl: 3 })
       .atk.sword.elem === PROG3.ATK.elem.cap
-    && room._sanitizeProg3({ olr: 1, sk: {}, alloc: {}, atk: { sword: { dmg: 999 } }, pool: 0, ppl: 3 })
+    && room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: {}, atk: { sword: { dmg: 999 } }, pool: 0, ppl: 3 })
       .atk.sword.dmg === PROG3.ATK.dmg.cap
-    && room._sanitizeProg3({ olr: 1, sk: {}, alloc: { eres: 999, mana: 999 }, atk: {}, pool: 0, ppl: 3 })
+    && room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: { eres: 999, mana: 999 }, atk: {}, pool: 0, ppl: 3 })
       .alloc.eres === PROG3.BODY.eres.cap);
 
   /* elem feeds the DoT snapshot and the collision stat; legacy players
@@ -941,16 +960,16 @@ const psA = room.playerState.pa;
   const mv = {
     _v: 14,
     prog3: {
-      olr: 1,   /* v2.3.3538: v18's re-deal leaves the refund to be read */
+      olr: 1, sxr: 1,   /* v2.3.3538: v18's re-deal leaves the refund to be read */
       sk: { sword: { level: 5, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
       alloc: { def: 2, hp: 1, dodge: 0, stam: 0, elem: 30 },
       atk: { sword: { luck: 0, aspd: 0, dmg: 0 }, bow: {}, staff: {} },
       pool: 5, poolBy: { sword: 5, bow: 0, staff: 0 }, ppl: 3,
     },
   };
-  const res15 = runRpgMigrations(mv);
-  check('v15 runs clean to the current version',
-    res15.failed === null && mv._v === RPG_SCHEMA_VERSION, { res: res15, v: mv._v });
+  const res15 = runTo22(mv);
+  check('v15 runs clean to v22 (v23 deals again: six-points suite)',
+    res15.failed === null && mv._v === 22, { res: res15, v: mv._v });
   check('v15 REFUNDS placed elem points to the pool (never copies them ×3, never guesses a type)',
     mv.prog3.pool === 5 + 30 && mv.prog3.alloc.elem === undefined,
     { pool: mv.prog3.pool, alloc: mv.prog3.alloc });
@@ -962,7 +981,7 @@ const psA = room.playerState.pa;
 
   /* ── the boundary heal, because migrations fail open ── */
   const bh = room._sanitizeProg3({
-    olr: 1,   /* v2.3.3538: stamped dealt, so the fold is what is read */
+    olr: 1, sxr: 1,   /* v2.3.3538: stamped dealt, so the fold is what is read */
     sk: {}, alloc: { def: 1, elem: 12 }, atk: { sword: {}, bow: {}, staff: {} },
     pool: 2, poolBy: { sword: 2 }, ppl: 3,
   });
@@ -1212,7 +1231,7 @@ const psA = room.playerState.pa;
   const b17 = {
     _v: 16,
     prog3: {
-      olr: 1,   /* v2.3.3538: v18's re-deal leaves v17's fold and grant to be read */
+      olr: 1, sxr: 1,   /* v2.3.3538: v18's re-deal leaves v17's fold and grant to be read */
       sk: { sword: { level: 6, xp: 0 }, bow: { level: 3, xp: 0 }, staff: { level: 1, xp: 0 } },
       alloc: { def: 2, hp: 1, dodge: 0, stam: 0, eres: 0, mana: 0 },
       atk: { sword: { crit: 20, critDmg: 10, aspd: 5, dmg: 0, elem: 0 },
@@ -1221,8 +1240,8 @@ const psA = room.playerState.pa;
       pool: 4, poolBy: { sword: 2, bow: 1, staff: 0 }, ms: 10, ppl: 3,
     },
   };
-  const r17 = runRpgMigrations(b17);
-  check('v17 runs clean to the current version', r17.failed === null && b17._v === RPG_SCHEMA_VERSION, { r17, v: b17._v });
+  const r17 = runTo22(b17);
+  check('v17 runs clean to v22 (v23 deals again: six-points suite)', r17.failed === null && b17._v === 22, { r17, v: b17._v });
   check('v17 REFUNDS crit + critDmg into the LANE that held them (pool and poolBy both)',
     b17.prog3.pool === 4 + 30 + 3 && b17.prog3.poolBy.sword === 2 + 30 && b17.prog3.poolBy.bow === 1 + 3 && b17.prog3.poolBy.staff === 0,
     { pool: b17.prog3.pool, poolBy: b17.prog3.poolBy });
@@ -1239,12 +1258,12 @@ const psA = room.playerState.pa;
   check('v17 is idempotent (no double refund, no double grant)',
     prog3FoldLuck(b17.prog3) === false && prog3GrantSharedPoints(b17.prog3) === false
       && b17.prog3.pool === pool17 && b17.prog3.shared === shared17
-      && runRpgMigrations(b17).changed === false,
+      && runTo22(b17).changed === false,
     { pool: b17.prog3.pool, shared: b17.prog3.shared });
   /* A v10-ERA blob runs v10→v17 in one pass: prog3FromLegacy mints shared at
      the current rate AND stamps spl, so v17 must find nothing left to grant. */
   const era = { _v: 9, weaponSkills: { sword: { level: 6, xp: 0 } } };
-  runRpgMigrations(era);
+  runTo22(era);
   /* v2.3.3538: sword 7 is the character level, so 3 x 6 either way */
   check('a v10-era blob lands at the shared rate in one pass (no double grant)',
     era.prog3.shared === 6 * PROG3.SHARED_POINTS_PER_LEVEL && era.prog3.spl === PROG3.SHARED_POINTS_PER_LEVEL,
@@ -1252,7 +1271,7 @@ const psA = room.playerState.pa;
 
   /* ── the boundary heal, because migrations fail open ── */
   const bh = room._sanitizeProg3({
-    olr: 1,   /* v2.3.3538: stamped dealt, so the fold is what is read */
+    olr: 1, sxr: 1,   /* v2.3.3538: stamped dealt, so the fold is what is read */
     sk: { sword: { level: 10, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
     alloc: {}, atk: { sword: { crit: 999, critDmg: 5 }, bow: {}, staff: {} },
     pool: 1, poolBy: { sword: 1 }, ppl: 3,
@@ -1268,11 +1287,11 @@ const psA = room.playerState.pa;
   check('...and a healed blob sanitizes to itself (no re-grant, no re-refund)',
     bh2.shared === bh.shared && bh2.pool === bh.pool && bh2.spl === bh.spl, { shared: bh2.shared, pool: bh2.pool });
   check('sanitize bounds the shared pool and clamps the new stats',
-    room._sanitizeProg3({ olr: 1, sk: {}, alloc: { move: 999 }, atk: { sword: { range: 999, special: 999 } }, pool: 0, shared: 1e9, ppl: 3, spl: 3 })
+    room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: { move: 999 }, atk: { sword: { range: 999, special: 999 } }, pool: 0, shared: 1e9, ppl: 3, spl: 3 })
       .shared === 999
-    && room._sanitizeProg3({ olr: 1, sk: {}, alloc: { move: 999 }, atk: {}, pool: 0, ppl: 3, spl: 3 }).alloc.move === PROG3.BODY.move.cap
-    && room._sanitizeProg3({ olr: 1, sk: {}, alloc: {}, atk: { sword: { range: 999, special: 999 } }, pool: 0, ppl: 3, spl: 3 }).atk.sword.range === PROG3.ATK.range.cap
-    && room._sanitizeProg3({ olr: 1, sk: {}, alloc: {}, atk: { sword: { range: 999, special: 999 } }, pool: 0, ppl: 3, spl: 3 }).atk.sword.special === PROG3.ATK.special.cap);
+    && room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: { move: 999 }, atk: {}, pool: 0, ppl: 3, spl: 3 }).alloc.move === PROG3.BODY.move.cap
+    && room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: {}, atk: { sword: { range: 999, special: 999 } }, pool: 0, ppl: 3, spl: 3 }).atk.sword.range === PROG3.ATK.range.cap
+    && room._sanitizeProg3({ olr: 1, sxr: 1, sk: {}, alloc: {}, atk: { sword: { range: 999, special: 999 } }, pool: 0, ppl: 3, spl: 3 }).atk.sword.special === PROG3.ATK.special.cap);
 
   /* ── the mint: a level-up pays BOTH pools, and prog3_level says so ── */
   {
@@ -1365,7 +1384,7 @@ const psA = room.playerState.pa;
      3"): 1 × character level on Defense/Dodge/Resist, 2 × on the four damage
      stats.  Character 10 here.
      v2.3.3578: kept only by the `nostatcap: false` switch now (statcap.js). */
-  room._liveFlags = { nostatcap: false };
+  room._liveFlags = { nostatcap: false, ...PTS_OFF };
   const sess = { id: 'rb' };
   room.playerState.rb = { prog3: { sk: { sword: { level: 8 }, bow: { level: 1 }, staff: { level: 1 } },
     alloc: { dodge: 10 }, atk: prog3FreshAtk(), pool: 50, poolBy: { sword: 50, bow: 0, staff: 0 }, shared: 50, ppl: 3, spl: 3 } };
@@ -1380,7 +1399,7 @@ const psA = room.playerState.pa;
   room._handleProg3Allocate(sess, { stat: 'dmg', cat: 'sword' });
   check('...up to 20, and no further', rb.prog3.atk.sword.dmg === 20, rb.prog3.atk.sword.dmg);
   delete room.playerState.rb;
-  room._liveFlags = null;   /* v2.3.3578 */
+  room._liveFlags = { ...PTS_OFF };   /* v2.3.6981: the 3 + 3 rule kept; v2.3.3578 */
 
   /* The edge on YOUR hits: Power's multiplier fades against a target above
      the lane's own trained level, and is whole at or below it. */

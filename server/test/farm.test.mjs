@@ -372,6 +372,11 @@ function ws2Ref() {
   room._tickPlayerRegen();
   check('...but not mid-fight: a half-hour meal that healed in a fight would be a full bar every minute', P.hp === 100, P.hp);
   P._buffs = {};
+  /* v2.3.6985 (card PTS PR 6): the meal's end flips Max HP's partner
+     (partners.js), and the regen tick would derive the bar again (its
+     _partnerBarsCheck): derived here first, then this check's own 200 */
+  room._prog3Recompute(P);
+  P.maxHp = 200; P.hp = 100;
   P.lastDamageAt = Date.now() - 10000;
   P._lastDealtAt = Date.now() - 10000;
   room._tickPlayerRegen();

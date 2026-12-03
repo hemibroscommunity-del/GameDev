@@ -20,7 +20,7 @@ import {
   prog3ActiveCat, prog3AtkMeta, prog3BodyMeta, PROG3_SKILL_META,
   prog3CritMult, prog3CritPct /* v2.3.2441 */,
   PROG3, prog3ElemPower /* v2.3.2512: elem per weapon, elem resist, max mana */,
-  prog3CharLevel, prog3PoolShared, isProg3SharedEnabled /* v2.3.2592: the shared pool */,
+  prog3CharLevel, prog3PoolShared, isProg3SharedEnabled /* v2.3.2592: the shared pool */, prog3FreeBy /* v2.3.6982 */,
   prog3PowerMult, prog3RangeMult, prog3SpecialMult, prog3MoveMult, prog3EresPct, isProg3RelEnabled, PROG3_LINEAR,
   /* v2.3.6685: PROG3_FADE_NOTE, prog3StatFrac: the window's, moved to statWindow.jsx */
   isStatCapFree /* v2.3.3578: no per-stat cap */ } from '../../../data/prog3.js';
@@ -37,6 +37,8 @@ import { getEquippedSlots, getEquipContribs, GHOST_SRC } from './equipModel.js';
 import { overallDps } from './statPreview.js';                 /* v2.3.1766 */
 import { statWindow, POINT_LANES, POINTS_ICONS } from './statWindow.jsx';   /* v2.3.6685: the preview, moved whole (card UI2-combat) */
 import { combatPools } from '@/game/combatHub.js';   /* v2.3.6685: the pools' one rule */
+import { potHead } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the one pot's words */
+import { SAY as SAY_SIX } from '@/data/say/sixPoints.js';
 import { useScrollTap } from './scrollTap.js';                                  /* v2.3.2326: a tap the scroller confiscated is still a tap */
 import { itemDetailBus } from '../dash/itemDetailBus.js';                        /* v2.3.1653 */
 import { heroSectionBus } from './heroSectionBus.js';                            /* v2.3.1668 */
@@ -2252,16 +2254,21 @@ export const HeroExpanded = () => {
                 borderTop: '1px solid rgba(0,0,0,.55)', borderBottom: '1px solid rgba(229,202,157,.2)',
               }} />
             );
+            /* v2.3.6982 (card PTS PR 3): the free pot's words, one a weapon holding some (src/game/sixPoints.js) */
+            const potWords = POINT_LANES.filter((c) => !c.shared).map((c) => potHead(c.key, prog3FreeBy(R, c.key)))
+              .filter(Boolean).map((h) => say(SAY_SIX, h.n === 1 ? 'sixPoints.headOne' : 'sixPoints.head', { n: h.n, w: (PROG3_SKILL_META.find((k) => k.key === h.cat) || {}).label || h.cat }));
             const headCell = (kind) => {
               const isLane = kind === 'lane';
               return (
                 <div
                   data-prog3-lane={isLane ? buildCat : 'shared'}
-                  aria-label={isLane
+                  aria-label={[isLane
                     ? say(SAY, 'heroExpanded.headLaneAria', { lane: (PROG3_SKILL_META.find((k) => k.key === buildCat) || {}).label || buildCat, level: prog3SkillLevel(R, buildCat),
                       pools: POINT_LANES.filter((c) => !c.shared).map((c) => say(SAY, 'heroExpanded.headPool', { lane: c.label, n: laneAvail(c.key) })).join(', ') })
-                    : say(SAY, 'heroExpanded.headSharedAria', { level: prog3CharLevel(R), n: sharedAvail })}
-                  title={say(SAY, isLane ? 'heroExpanded.headLaneTip' : 'heroExpanded.headSharedTip')}
+                    : say(SAY, 'heroExpanded.headSharedAria', { level: prog3CharLevel(R), n: sharedAvail })].concat(potWords).join('. ')}
+                  /* v2.3.6982 (card PTS PR 3): the one pot said once, "6 points: Character or Melee" (sixPoints.js
+                     potHead), after the head's own words; none without caps.sixPoints (today's words exactly) */
+                  title={[say(SAY, isLane ? 'heroExpanded.headLaneTip' : 'heroExpanded.headSharedTip')].concat(potWords).join('. ')}
                   style={{
                     height: CELL_H, minWidth: 0, boxSizing: 'border-box',
                     /* v2.3.2686's hairline after the head is the frame's own

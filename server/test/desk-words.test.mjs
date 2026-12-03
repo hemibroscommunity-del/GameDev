@@ -125,5 +125,20 @@ function check(name, cond, detail) {
   check('5b: the table rows those pages read go through deskWords (plain words), or say "click" on a computer themselves', bad.length === 0, bad);
 }
 
+/* ── 6. v2.3.7102 (card OG): the coach's "open the dashboard" words name what
+   the fold shows: a computer's folded strip its drawn arrow, a phone on its
+   side the chip reading OPEN (it said "Tap the arrow." beside OPEN) ── */
+{
+  const coach = readFileSync(new URL('../../src/ui/mobile/QuestCoach.jsx', import.meta.url), 'utf8');
+  const dash = readFileSync(new URL('../../src/ui/mobile/BottomDashboard.jsx', import.meta.url), 'utf8');
+  check('6a: the lesson ringing the sideways fold says "Tap OPEN." unless the folded strip (its arrow) is drawn',
+    /body: function \(\) \{ return 'Your bag, your gear and your stats live in here\. ' \+ \(deskFoldStripW\(\) \? 'Tap the arrow\.' : 'Tap OPEN\.'\); \} \},/.test(coach)
+    && !/'Your bag, your gear and your stats live in here\. Tap the arrow\.'/.test(coach));
+  check('6b: ...the two faces as BottomDashboard draws them: the strip only at deskFoldStripW, its arrow the fold hook; the sideways chip the word OPEN',
+    /const deskStripW = land && !active \? deskFoldStripW\(\) : 0;/.test(dash) && /<span data-desk-foldarrow="" data-land-fold="min"/.test(dash)
+    && /say\(SAY, mode === 'expanded' \? 'bottomDashboard\.closeWord' : 'bottomDashboard\.openWord'\)/.test(dash));
+  check('6c: on a computer the words read "Click the arrow." (deskWords)', deskWords('Your bag, your gear and your stats live in here. Tap the arrow.', true) === 'Your bag, your gear and your stats live in here. Click the arrow.');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

@@ -65,18 +65,20 @@ import {
   calcCritChance, calcCritMult, weaponCritStatFor, weaponCritFlatFor,
   toDisplayHitDamage, toDisplayDamage, toDisplayHp, DISPLAY_SCALE_K,
   createMonster, getArmorDrPct, STATUS_DEFS, calcMoveSpeed,
-  meleeRangeMult, bowRangeMult, staffRangeMult, GS_OUTER_RADIUS, BOW_RANGE_PX, STAFF_RANGE_PX,
+  meleeRangeMult, GS_OUTER_RADIUS,
 } from '../../../data/gameSystems.js';
+import { bowReachPx, staffReachPx } from '../../../data/rangedReach.js';   /* v2.3.6986: the bow's and staff's reach as the worker flies it */
 import {
   PROG3, prog3Live, prog3CatFor, prog3CritPct, prog3CritMult, prog3CritFlat,
   prog3SpecialMult, prog3ElemPower, prog3DodgePct, prog3DefPct, prog3EresPct,
-  prog3MoveMult, prog3IsAtkStat,
+  prog3MoveMult, prog3IsAtkStat, prog3CharLevel /* v2.3.6987 */,
 } from '../../../data/prog3.js';
 import { ZONES } from '../../../data/zones.js';
 import { TILE } from '../../../data/constants.js';
 import { ELEMENTS } from '../../../data/elements.js';
 import { getAmuletBonus } from '../../../data/items.js';
 import { rpgBlockSize } from '../../../data/abilities.js';
+import { isBlockByHitOn, blockCostOn } from '../../../data/blockByHit.js';   /* v2.3.6987: a block priced by the hit */
 import { BOW_VOLLEY } from '../../../game/bowVolley.js';
 import { withPoints, statCapped, pooled, derivedInPlace } from './statPreview.js';   /* v2.3.3050: + the pools' arithmetic */
 
@@ -680,8 +682,8 @@ function manaPass(off, R, slime, seed, caps) {
  *  plant cap, the bolt's flight (life x speed), each x its lane's Range. */
 export function reachOf(R, off) {
   if (!off) return 0;
-  if (off.type === 'bow') return BOW_RANGE_PX * bowRangeMult(R);
-  if (off.type === 'staff') return STAFF_RANGE_PX * staffRangeMult(R);
+  if (off.type === 'bow') return bowReachPx(R);   /* v2.3.6986: the worker's reach (caps.shortRanged: 300 px) */
+  if (off.type === 'staff') return staffReachPx(R);
   return GS_OUTER_RADIUS * meleeRangeMult(R);
 }
 /* A slime standing `dist` away: if it is past your reach the attack stops
@@ -740,8 +742,20 @@ export function hitsToDown(R, slime) {
    the guard breaks.  WITHOUT one: you roll out of each attack, and a roll is
    one stamina block (rpgBlockSize), refilled at REGEN a tick between.
    Which attack is slimeAttack's: a swing unless you hold a bow or a staff. */
+/* ═══ v2.3.6987 (card PTS, part 9): A SWING ON THE SHIELD, PRICED BY THE HIT ═══
+   Against a worker that says so (caps.blockByHit) a blocked blow costs by how
+   hard it would have hit, against an ordinary hit of your level, with your
+   shield (data/blockByHit.js, the worker's blockhit.js): the meadow slime's
+   swing costs a new character about 8 and a level-8 one 3.  Against any
+   other worker, SLIME_SWING.BLOCK_COST, as before. */
+export function slimeSwingBlockCost(R) {
+  if (!isBlockByHitOn()) return SLIME_SWING.BLOCK_COST;
+  const lv = Math.floor(Number(R && R.level) || 0) || (R && R.prog3 ? prog3CharLevel(R) : 1);
+  return blockCostOn(R, sceneSlime().dmg, lv);
+}
 export function guardHoldMs(R, ranged) {
   const max = (R && R.maxStamina) || 100;
+  const swingCost = slimeSwingBlockCost(R);   /* v2.3.6987 */
   /* The LONG RUN, like the fight's verdict: the regen tick and the slime's
      swing fall at no fixed point after you raise the shield, so this is the
      break averaged over every phase of both -- the regen tick's 30 places on
@@ -753,7 +767,8 @@ export function guardHoldMs(R, ranged) {
      that empties the bar is still caught and the break lands on the tick
      after.  A single fixed phase made one point read "no change" and the
      next a whole tick; what is left is real -- every cost here is a multiple
-     of 5, so stamina only counts in fives. */
+     of 5, so stamina only counts in fives (v2.3.6987: with the flat price;
+     priced by the hit, a swing's cost is whatever the hit makes it). */
   const TPH = Math.round(GUARD.TICK_MS / SERVER_TICK_MS);
   const SPH = ranged ? 1 : 30;
   let sum = 0;
@@ -762,7 +777,7 @@ export function guardHoldMs(R, ranged) {
       let st = max, tick = a * SERVER_TICK_MS;
       let sw = ranged ? Infinity : GUARD.PARRY_MS + b * (SLIME_SWING.CD_MS / SPH);
       for (let i = 0; i < 4000; i++) {
-        if (sw < tick) { st = Math.max(0, st - SLIME_SWING.BLOCK_COST); sw += SLIME_SWING.CD_MS; continue; }
+        if (sw < tick) { st = Math.max(0, st - swingCost); sw += SLIME_SWING.CD_MS; continue; }
         st = Math.max(0, st - GUARD.HOLD_DRAIN);
         if (st <= 0) break;
         tick += GUARD.TICK_MS;
@@ -793,7 +808,7 @@ function guardPass(R, slime, n, shield, ranged, rollMs) {
       /* caught on the shield: the BLOCK the world pops -- free for a ball,
          BLOCK_COST off the bar for a swing */
       if (atk.kind === 'swing') {
-        st = Math.max(0, st - SLIME_SWING.BLOCK_COST);
+        st = Math.max(0, st - slimeSwingBlockCost(R));   /* v2.3.6987: by the hit, behind its cap */
         beats.push({ t: land, k: 'land', text: 'Blocked!', kind: 'blocked', stam: st });
       } else {
         beats.push({ t: land, k: 'land', text: 'Blocked!', kind: 'blocked' });

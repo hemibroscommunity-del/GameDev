@@ -66,7 +66,7 @@ export const swordSwingMethods = {
       s.ids.add(key);
       return true;
     }
-    const cyc = this._fsCycleMs(ps);
+    const cyc = this._fsCycleMs(ps, true);   /* v2.3.6983: the allowance at full strength (partners.js) */
     s.tokens = Math.min(SWORD_SWING.BURST_SWINGS, s.tokens + Math.max(0, now - s.t) / cyc);
     s.t = now;
     if (s.tokens < 1) return false;

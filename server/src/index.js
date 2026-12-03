@@ -268,6 +268,9 @@ import { pvpExtrasMethods } from './pvpextras.js'; /* v2.3.3264: what a hit does
 import { sparMethods } from './spar.js'; /* v2.3.3265: sparring clones of yourself, from the test panel */
 import { shieldWearMethods } from './shieldwear.js'; /* v2.3.3091: which shield is on the arm */
 import { shieldGemMethods } from './shieldgem.js'; /* v2.3.3187: a gem goes into a shield on the worker */
+import { partnerMethods } from './partners.js'; /* v2.3.6983: every stat has a partner (card PTS PR 4) */
+import { ptsNumberMethods } from './ptsnumbers.js'; /* v2.3.6984: the numbers of six points a level (card PTS PR 5) */
+import { blockHitMethods } from './blockhit.js'; /* v2.3.6987: a block costs stamina by the hit (card PTS, part 9) */
 import { weaponGemMethods } from './weapongem.js'; /* v2.3.3513: a gem goes into a weapon on the worker, and the monsters' hold rule */
 import { shardCrackMethods } from './shardcrack.js'; /* v2.3.3516: shards cracked for raw gems, three combined into a gem */
 import { aggroGridMethods } from './aggrogrid.js'; /* v2.3.3201: a monster looks for players near it, not through every one */
@@ -3354,6 +3357,9 @@ export class GameRoom {
       const ooc = (now - (ps.lastDamageAt || 0)) > 5000;
       const oocMana = (now - (ps.lastDamageAt || 0)) > 2000;
       let changed = false;
+      /* v2.3.6983: a bar's partner flipped (a meal run out: partners.js) --
+         the bars derived again and the player told; nothing written */
+      if (this._partnerBarsCheck(ps)) this._queuePlayerStateFlush(id);
 
       // HP regen: fast in safe zones (town / farm_home), off in combat
       // zones.  Lifesteal + eating remain the only heals while fighting;
@@ -3482,7 +3488,9 @@ export class GameRoom {
           // v2.3.1154: × Endurance-grid Conditioning (+1%/pt, cap +50%)
           // — the successor to the retired restoration mult, deleted
           // v2.3.1155 (it was ×1.0 for every live player since v2.3.910).
-          let stHeal = Math.max(1, Math.ceil(7 * stAmuletMult * stEndMult) + this._conditioningFlat(ps)); // v2.3.1345: flat regen add
+          /* v2.3.6984: the 7 is 7 % of the bar (ptsnumbers.js _staminaRegenBase:
+             7 for a new character's 100, as before; `stamregen: false` a flat 7) */
+          let stHeal = Math.max(1, Math.ceil(this._staminaRegenBase(ps) * stAmuletMult * stEndMult) + this._conditioningFlat(ps)); // v2.3.1345: flat regen add
           /* v2.3.3014: soaked by a fishman's hit, it refills at SOAK.REGEN_MULT
              (monsterstatus.js) -- exactly the line above when dry */
           const stSoak = this._soakRegenMult(ps, now);
@@ -6657,6 +6665,9 @@ Object.assign(GameRoom.prototype, noMansLandMethods); /* v2.3.3058 */
 Object.assign(GameRoom.prototype, shieldWearMethods); /* v2.3.3091 */
 Object.assign(GameRoom.prototype, shieldGemMethods); /* v2.3.3187 */
 Object.assign(GameRoom.prototype, weaponGemMethods); /* v2.3.3513 */
+Object.assign(GameRoom.prototype, partnerMethods); /* v2.3.6983 */
+Object.assign(GameRoom.prototype, ptsNumberMethods); /* v2.3.6984 */
+Object.assign(GameRoom.prototype, blockHitMethods); /* v2.3.6987 */
 Object.assign(GameRoom.prototype, shardCrackMethods); /* v2.3.3516 */
 Object.assign(GameRoom.prototype, aggroGridMethods); /* v2.3.3201 */
 Object.assign(GameRoom.prototype, tickPaceMethods); /* v2.3.3202 */

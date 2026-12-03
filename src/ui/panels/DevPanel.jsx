@@ -369,6 +369,13 @@ const CAP_GATES = [
   'wireForm' /* v2.3.6443: the wire door holds a named field to its form (server/src/wire/door.js WIRE_FORM) -- lower case, a kill switch (`wireform`) */,
   'shieldshop' /* v2.3.6800 (card SHOP): Diego sells a lost Pine Shield (server/src/shop.js SHIELD_KEY): the shelf's row shows only with it -- lower case, a kill switch */,
   'sheet' /* v2.3.6925 (card OG part 4): a player's sheet (server/src/sheet.js): your own ATK, DEF and ELO, and sheet_ask for another's -- the index's version, lower case, a kill switch */,
+  'sixPoints' /* v2.3.6981 (card PTS PR 2): six points a level, one pot (server/src/prog3.js FREE_POINTS_PER_LEVEL): the Points window's one pot (card PTS PR 3) -- off with `sixpoints: false` */,
+  'partners' /* v2.3.6983 (card PTS PR 4): every stat has a partner (server/src/partners.js STAT_PARTNERS): four fifths without it, in the worker's numbers; the Points window shows each partner (card PTS PR 6) -- lower case, a kill switch (`partners`) */,
+  'luckSize' /* v2.3.6984 (card PTS PR 5): Luck's crit size to x3.0 (server/src/ptsnumbers.js LUCK_DMG_MAX): the page's crit size reads it (src/data/prog3.js) -- lower case, a kill switch (`lucksize`) */,
+  'manaRung' /* v2.3.6984 (card PTS PR 5): a Max Mana point counts double on the mana ladder (server/src/ptsnumbers.js MANA_POINT_WEIGHT): the page's blocks (src/data/gameSystems.js recalcDerived) -- lower case, a kill switch (`manarung`) */,
+  'shortRanged' /* v2.3.6984 (card PTS PR 5): the bow's and staff's default reach 300 px, Range to +150 % on those lanes (server/src/ptsnumbers.js RANGED_PX): the page's arrow and bolt (src/data/gameSystems.js) -- lower case, a kill switch (`shortranged`) */,
+  'blockByHit' /* v2.3.6987 (card PTS, part 9): a block costs stamina by the hit (server/src/blockhit.js BLOCK_HIT): the page's guard on the Points window and the shield's saving on its card (src/data/blockByHit.js) -- lower case, a kill switch (`blockbyhit`) */,
+  'stamBlock' /* v2.3.6988 (card PTS, part 10): Stamina's points make a blocked hit cheaper (server/src/blockhit.js stamBlockMult): the Points window's Stamina words and its guard (src/data/blockByHit.js) -- lower case, a kill switch (`stamblock`) */,
   'accuracy' /* v2.3.4545: shots and hits a weapon (server/src/accuracy.js): the phone numbers its basic shots and the Journey page shows how many hit -- lower case, a kill switch */,
 ];
 /* v2.3.3732: caps that are OFF by default on purpose -- an opt-in, not a job

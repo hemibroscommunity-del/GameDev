@@ -91,6 +91,17 @@
  * 'fire' and packed lit; `desk-fire-off`: `?litdeskskills=0`.  And
  * `desk-shield` / `desk-shield-off` (`?lit=0`): the shield slung and raised
  * on a computer, a finding.
+ *
+ * v2.3.7122 (card LIT, PR 21): THE CAPE.  `cape`: the owner's look on a
+ * phone, the crimson cape worn on the page (capeCatalog.js __btSetCape): facing south
+ * (the hood in front, the panels behind him) and north (the back view, the
+ * whole garment over him), each by day against the same instant with no
+ * light and by night (the lever); then walking east (the jog's tilt).  Every
+ * still from the set 'cape' (`bt-look:cape/...`), `__btCapeLit().served`.
+ * `cape-off` (`?litcape=0`): the pictures, the set never loaded.
+ * `desk-cape` / `desk-cape-off`: the same on a computer, each still's
+ * picture told its sheet (`_btLitD`, `__btLitDesk().capeTagged`).
+ * Pictures: litlook-{,desk-}cape{,-off}-{south,north,jog}-{day,unlit,night}.png.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -159,6 +170,20 @@ const SHOTS = [
   { name: 'desk-fire-off', query: 'lit=1&lookpalette=0&litdeskskills=0', lit: false, desk: true, deskFire: true },
   { name: 'desk-shield', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskShield: true },
   { name: 'desk-shield-off', query: 'lit=1&lookpalette=0&litdeskkit=0', lit: false, desk: true, deskShield: true },
+  /* v2.3.7122 (card LIT, PR 21): the cosmetic cape and its hood (the owner's look, the crimson cape worn), lit and
+     flat, on a phone and a computer; `?litcape=0` its off-ramp */
+  { name: 'cape', query: 'lit=1', lit: true, cape: true },
+  { name: 'cape-off', query: 'lit=1&litcape=0', lit: false, cape: true },
+  { name: 'desk-cape', query: 'lit=1&lookpalette=0', lit: true, desk: true, cape: true },
+  { name: 'desk-cape-off', query: 'lit=1&lookpalette=0&litcape=0', lit: false, desk: true, cape: true },
+  /* v2.3.7121 (card LIT, PR 20): what he carries, lit: a sword carried at rest and the shield slung on his back, then
+     raised (the owner's look).  On a phone each picture read as its 256-colour twin with its shape (p256.js
+     `lit-kit`), `?litfx=0` its off-ramp (the pictures, flat, as found); on a computer told its sheet in 'held' or
+     'shield' (litDesk.js), `?litdeskkit=0` its off-ramp */
+  { name: 'held', query: 'lit=1', lit: true, held: true },
+  { name: 'held-off', query: 'lit=1&litfx=0', lit: false, held: true },
+  { name: 'desk-held', query: 'lit=1&lookpalette=0', lit: true, desk: true, held: true },
+  { name: 'desk-held-off', query: 'lit=1&lookpalette=0&litdeskkit=0', lit: false, desk: true, held: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -813,6 +838,202 @@ async function deskShieldShots(P, s, OUT, rec) {
   if (s.lit) rec.ok(s.name + ": the raised shield's view told its sheet too", !!(up.shield && /^shield\//.test(up.shield.sheet || '')), up.shield);
 }
 
+/* ═══ v2.3.7121 (card LIT, PR 20): WHAT HE CARRIES, LIT, ON A PHONE AND A COMPUTER ═══
+   Found flat by reading (LIT-15's "Left flat" items 1 and 3), and photographed here first with the off-ramps (`held-off`,
+   `desk-held-off`: the weapon and the shield unchanged by the light).  The owner's look with a sword carried at rest
+   (the kit's weapons, equipped the real way) and the pine shield slung on his back; then the shield raised (a phone:
+   the block lever, `_shieldUp`; a computer: Q, deskShieldShots').  Each picture asked what it is drawn from: on a phone
+   its 256-colour twin with its shape rows (`_btPal.shapeRows`; `__btP256().litKit`: every carried picture, 17), on a
+   computer its sheet in 'held' or 'shield' (`_btLitD`; `__btLitDesk().heldTagged`).  Each photographed by day against
+   the same instant with no light, and its own box read: the pixels changed, and the box's left half against its right
+   (the sun at the upper left: lighter on the left).  Pictures: litlook-<name>-{rest,up}-{day,unlit}.png and their
+   -crop.png. */
+async function heldShots(P, s, OUT, rec, wsPort) {
+  const K = s.desk ? 1 : 3;   /* the screenshot's px a CSS px (a phone at 3x) */
+  await P.page.waitForTimeout(5000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  await P.page.evaluate(() => {
+    const S = window._gameState.current, R = S.rpg;
+    /* a greatsword written into the page, what the renderer reads (a picture only: nothing is hit): 48 px and wide,
+       where the 26 px sword is a line at his hip on a phone's picture (its twin and shape are counted all the same) */
+    R.weapon = { name: 'Iron Greatsword', type: 'greatsword', gearBase: 'iron', tierMult: 1, atk: 1 };
+    R.activeSlot = 'melee'; S._userCycledSlot = true;
+    S._monstersStash = S.monsters; S.monsters = [];
+    if (!R.shield) R.shield = (R.shieldStash || []).length ? R.shieldStash[0] : { name: 'Pine Shield', type: 'shield', gearBase: 'wood', tierMult: 1, def: 1 };
+  });
+  await P.page.waitForTimeout(3000);
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const one = (sp) => {
+      if (!sp || !sp.visible || !sp.texture || sp.worldAlpha <= 0) return null;
+      const src = sp.texture.source, b = sp.getBounds();
+      return { url: (src && src.label) || null, numbers: !!(src && src._btPal), shapeRows: (src && src._btPal && src._btPal.shapeRows) || 0, sheet: sp.texture._btLitD || null,
+        x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), w: Math.round(b.width), h: Math.round(b.height) };
+    };
+    return { weapon: d ? one(d._weaponSprite) : null, back: d ? (one(d._shieldBackLo) || one(d._shieldBackHi)) : null, held: d ? one(d._shieldSprite) : null,
+      p256: window.__btP256 ? (({ litKit, litKitFlat, lit }) => ({ litKit, litKitFlat, lit }))(window.__btP256()) : null,
+      desk: window.__btLitDesk ? (({ on, heldTagged, shieldTagged, sets }) => ({ on, heldTagged, shieldTagged, sets }))(window.__btLitDesk()) : null };
+  });
+  /* a box's pixels, lit against unlit (screenshot px): changed, and lighter on its left half or its right.  The
+     middle half of the piece's box each way (the shield's disc, the blade's middle): mostly its own pixels, not the
+     ground round it (lit too) */
+  const boxCompare = (a, b, box) => {
+    if (!box) return null;
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    let n = 0, changed = 0, left = 0, right = 0;
+    const x0 = Math.max(0, (box.x - (box.w >> 2)) * K), x1 = (box.x + (box.w >> 2)) * K, y0 = Math.max(0, (box.y - (box.h >> 2)) * K), y1 = (box.y + (box.h >> 2)) * K;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      n++;
+      const dl = L(a, x, y) - L(b, x, y);
+      if (Math.abs(dl) < 3) continue;
+      changed++;
+      if (dl > 0) { if (x < box.x * K) left++; else right++; }
+    }
+    return { n, changed, left, right };
+  };
+  const pair = async (tag) => {
+    const r = await read();
+    await shotBro(P, OUT, s.name + '-' + tag + '-day', rec);
+    const day = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(1200);
+    await shotBro(P, OUT, s.name + '-' + tag + '-unlit', rec);
+    const flat = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    await P.page.waitForTimeout(600);
+    return { r, weapon: boxCompare(day, flat, r.weapon), back: boxCompare(day, flat, r.back), held: boxCompare(day, flat, r.held) };
+  };
+  const rest = await pair('rest');
+  console.log('    at rest (a greatsword): ' + JSON.stringify(rest));
+  rec.ok(s.name + ': a greatsword carried and the shield slung (guard)', !!(rest.r.weapon && rest.r.back), rest.r);
+  const told = (x, set) => (s.desk ? !!(x && new RegExp('^' + set + '/').test(x.sheet || '')) : !!(x && x.numbers && x.shapeRows > 0));
+  if (s.lit) {
+    rec.ok(s.name + ': the carried greatsword and the slung shield ' + (s.desk ? "told their sheets in 'held' and 'shield'" : 'read as colour numbers with their shapes'),
+      told(rest.r.weapon, 'held') && told(rest.r.back, 'shield'), rest.r);
+    if (s.desk) rec.ok(s.name + ': every carried picture told (15: the softened blades, the bows, the staff)', !!(rest.r.desk && rest.r.desk.heldTagged >= 15 && rest.r.desk.sets >= 11), rest.r.desk);
+    else rec.ok(s.name + ': every carried picture read with its shape (17: 14 weapons, 3 shield views)', !!(rest.r.p256 && rest.r.p256.litKit === 17 && !rest.r.p256.litKitFlat), rest.r.p256);
+    rec.ok(s.name + ': (a reading) the greatsword under the sun against the same instant unlit (beside his lit body: the pictures say which side)', true, rest.weapon);
+    rec.ok(s.name + ': the slung shield changes under the sun', !!(rest.back && rest.back.changed > 8), rest.back);
+  } else {
+    rec.ok(s.name + ': the off-ramp: the greatsword and the shield the pictures, told nothing', !!(rest.r.weapon && !rest.r.weapon.numbers && !rest.r.weapon.sheet && rest.r.back && !rest.r.back.numbers && !rest.r.back.sheet), rest.r);
+  }
+  /* raised */
+  if (s.desk) {
+    const w0 = await broOnScreen(P).catch(() => null);
+    if (w0 && w0.at) { await P.page.mouse.move(Math.round(w0.at.x + 220), Math.round(w0.at.y - 30 * w0.at.k)); await P.page.waitForTimeout(500); }
+    await P.page.keyboard.press('q');
+  } else {
+    await P.page.evaluate(() => { const S = window._gameState.current; S._shieldUp = true; });
+  }
+  await P.page.waitForTimeout(3000);
+  const up = await pair('up');
+  console.log('    raised: ' + JSON.stringify(up));
+  rec.ok(s.name + ': the shield raised (guard)', !!up.r.held, up.r);
+  if (s.lit) {
+    rec.ok(s.name + ': the raised shield ' + (s.desk ? 'told its sheet' : 'read with its shape'), told(up.r.held, 'shield'), up.r.held);
+    rec.ok(s.name + ': the raised shield changes under the sun', !!(up.held && up.held.changed > 8), up.held);
+  }
+}
+
+/* ═══ v2.3.7122 (card LIT, PR 21): THE CAPE ═══
+   The owner's look, the crimson cape worn on the page, on a phone (the look program draws
+   the still from the set 'cape': `bt-look:cape/<cape>-<facing>`, the hood `-hood-`) or a computer (each still's
+   picture told its sheet: `_btLitD`): facing south, then north, each by day against the same instant with no light,
+   by night (the lever); then walking east.  The cape's own box read on each pair (the changed pixels; the ground
+   round it is lit too).  The off-ramp: the pictures, nothing from the set, nothing told. */
+async function capeShots(P, s, OUT, rec, wsPort) {
+  await P.page.waitForTimeout(6000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  /* the crimson cape on this page (capeCatalog.js __btSetCape, a driven browser's lever): the worker's own gift (a
+     ticket through the mailbox, a rejoin, a redeem) is minutes more of this box's loading screen, and what is
+     photographed is the drawing, not the gift */
+  const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); const S = window._gameState.current; S._monstersStash = S.monsters; S.monsters = []; return true; });
+  console.log('    the cape worn on this page: ' + worn);
+  await P.page.waitForTimeout(3000);
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const one = (sp) => (sp && sp.visible && sp.texture ? { name: String(sp.texture._btLookName || (sp.texture.source && ((sp.texture.source.resource && (sp.texture.source.resource.src || sp.texture.source.resource.currentSrc)) || sp.texture.source.label)) || ''), look: !!sp.texture._btLook,
+      sheet: sp.texture._btLitD || null, frame: [Math.round(sp.texture.frame.width), Math.round(sp.texture.frame.height)], orig: sp.texture.orig ? [sp.texture.orig.width, sp.texture.orig.height] : null,
+      x: Math.round(sp.getGlobalPosition().x), y: Math.round(sp.getGlobalPosition().y), sx: +Math.abs(sp.scale.x).toFixed(4), b: (() => { const q = sp.getBounds(); return [Math.round(q.x), Math.round(q.y), Math.round(q.width), Math.round(q.height)]; })() } : null);
+    return { front: d ? one(d._capeSprite) : null, back: d ? one(d._capeBackSprite) : null,
+      lit: window.__btCapeLit ? window.__btCapeLit() : null, desk: window.__btLitDesk ? window.__btLitDesk() : null };
+  });
+  const boxChange = (a, b, box) => {
+    if (!box) return null;
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    let n = 0, changed = 0, left = 0, right = 0;
+    const [bx, by, bw, bh] = box, mid = bx + bw / 2;
+    for (let y = Math.max(0, by); y < Math.min(a.height, by + bh); y++) for (let x = Math.max(0, bx); x < Math.min(a.width, bx + bw); x++) {
+      n++;
+      const dd = L(a, x, y) - L(b, x, y);
+      if (Math.abs(dd) >= 3) { changed++; if (x < mid) left += dd; else right += dd; }
+    }
+    return { n, changed, left: Math.round(left), right: Math.round(right) };
+  };
+  const k = s.desk ? 1 : 3;   /* the screenshot's px a CSS px */
+  const scaled = (q) => (q ? q.map((v) => Math.round(v * k)) : null);
+  const pair = async (tag) => {
+    const r = await read();
+    await shotBro(P, OUT, s.name + '-' + tag + '-day', rec);
+    const day = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(1200);
+    await shotBro(P, OUT, s.name + '-' + tag + '-unlit', rec);
+    const flat = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 1, lamps: [{ fx: 0.5, fy: 0.42, r: 260, a: 1 }] }));
+    await P.page.waitForTimeout(1200);
+    await shotBro(P, OUT, s.name + '-' + tag + '-night', rec);
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    await P.page.waitForTimeout(600);
+    const cape = r.back || r.front;
+    return { r, ab: boxChange(day, flat, scaled(cape && cape.b)) };
+  };
+  const face = async (x, y, key) => {
+    if (s.desk) { await P.page.keyboard.down(key); await P.page.waitForTimeout(250); await P.page.keyboard.up(key); }
+    else {
+      await P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+      await P.page.waitForTimeout(250);
+      await P.page.evaluate(() => { const S = window._gameState.current; S.stickX = 0; S.stickY = 0; });
+    }
+    await P.page.waitForTimeout(1500);
+  };
+  const fromSet = (c) => !!c && (s.desk ? /^cape\/crimson-/.test(c.sheet || '') : (c.look && /^(bt-look:)?cape\/crimson-/.test(c.name)));
+  const flatPic = (c) => !!c && !c.look && !c.sheet && /traits\/cape\/crimson\//.test(c.name);
+  await face(0, 1, 's');
+  const south = await pair('south');
+  console.log('    the cape facing south: ' + JSON.stringify({ front: south.r.front, back: south.r.back, lit: south.r.lit, ab: south.ab }));
+  rec.ok(s.name + ': the cape worn, facing south: the hood in front, the panels behind him (guard)', !!(south.r.front && south.r.back), south.r);
+  await face(0, -1, 'w');
+  const north = await pair('north');
+  console.log('    the cape facing north: ' + JSON.stringify({ front: north.r.front, back: north.r.back, ab: north.ab }));
+  rec.ok(s.name + ': facing north, the whole garment over him (guard)', !!north.r.front, north.r);
+  /* walking east: the jog's tilt, the stills read a few times along the way */
+  const seen = [];
+  if (s.desk) await P.page.keyboard.down('d');
+  else await P.page.evaluate(() => { const S = window._gameState.current; S.stickX = 1; S.stickY = 0; });
+  for (let i = 0; i < 5; i++) { await P.page.waitForTimeout(350); const r = await read(); for (const c of [r.front, r.back]) if (c) seen.push(c); }
+  await shotBro(P, OUT, s.name + '-jog-day', rec);
+  if (s.desk) await P.page.keyboard.up('d');
+  else await P.page.evaluate(() => { const S = window._gameState.current; S.stickX = 0; S.stickY = 0; });
+  await P.page.waitForTimeout(800);
+  console.log('    the cape walking east: ' + JSON.stringify(seen.map((c) => c.sheet || c.name)));
+  /* the MB: the look atlas's pages (a phone; the cape's sheets among them, lit) and a computer's shapes */
+  const mb = await P.page.evaluate(() => { const L = window.__btLookPalette ? window.__btLookPalette() : null; const D = window.__btLitDesk ? window.__btLitDesk() : null;
+    return { pageMB: L && L.atlas ? L.atlas.pageMB : null, pages: L && L.atlas ? L.atlas.pages : null, sheetMB: L ? L.sheetMB : null, sets: L ? L.sets : null, deskShapeBytes: D ? D.shapeBytes : null }; });
+  console.log('    the MB: ' + JSON.stringify(mb));
+  const all = [south.r.front, south.r.back, north.r.front, ...seen].filter(Boolean);
+  if (s.lit) {
+    rec.ok(s.name + ': every still of the cape and its hood ' + (s.desk ? 'told its sheet in \'cape\'' : 'drawn from the set \'cape\'\'s numbers (lit)') + ', standing and walking', all.length >= 4 && all.every(fromSet), all.map((c) => c.sheet || c.name));
+    if (s.desk) rec.ok(s.name + ': the lit form read the set \'cape\' and packed its stills lit', !!(north.r.desk && north.r.desk.capeTagged > 0 && north.r.desk.sets >= 11), north.r.desk);
+    else rec.ok(s.name + ': the asks served, none fell back', !!(north.r.lit && north.r.lit.litOn && north.r.lit.litDrawing && north.r.lit.served > 0 && north.r.lit.fellBack === 0), north.r.lit);
+    rec.ok(s.name + ': the cape changes under the sun, facing north (its box against the same instant unlit), its lighter side the sun\'s (his left)', !!(north.ab && north.ab.changed > 20 && north.ab.left > north.ab.right), north.ab);
+  } else {
+    rec.ok(s.name + ': `?litcape=0`: every still the picture, as before, nothing from the set, nothing told', all.length >= 4 && all.every(flatPic) && !!(north.r.lit && north.r.lit.litOn === false && north.r.lit.served === 0) && (!s.desk || (north.r.desk && north.r.desk.capeTagged === 0)), { all: all.map((c) => c.name), lit: north.r.lit, desk: north.r.desk && north.r.desk.capeTagged });
+  }
+}
+
 /* ═══ v2.3.6975 (card LIT, PR 15b): A COMPUTER'S ARMOUR ═══
    The owner's look on a computer's whole window (`?lookpalette=0`), in iron plate and greaves (kitShots' way: the
    kit lever, worn from the bag): the walking layers told their sheet in 'gearwalk' (`__btLitDesk().gearTagged`) and
@@ -1114,13 +1335,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills || s.deskFire || s.deskShield) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour; v2.3.6979: + lighting a fire, his shield */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills || s.deskFire || s.deskShield || s.held || s.cape) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour; v2.3.6979: + lighting a fire, his shield; v2.3.7121: + what he carries */
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
-        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
+        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species || s.held || s.cape) ? OWNER_LOOK : null });   /* v2.3.7121: + what he carries; v2.3.7122: + the cape */   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
+      /* v2.3.7122: this box can sit over 2 minutes on the loading screen, untouched: the page's idle logout would log
+         the bro out first ("You were away"), so the test counts as input (mp-stickoverlay's way) and waits longer */
+      await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-        { timeout: 90000, label: 'into the world (' + s.name + ')' }).catch(() => null);
+        { timeout: 300000, label: 'into the world (' + s.name + ')' }).catch(() => null);
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
@@ -1130,6 +1354,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.deskSkills) { await deskSkillsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6978 */
       if (s.deskFire) { await deskFireShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
       if (s.deskShield) { await deskShieldShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
+      if (s.cape) { await capeShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.7122 */
+      if (s.held) { await heldShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.7121 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */

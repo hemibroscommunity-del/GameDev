@@ -10,6 +10,9 @@
 import { NPC_DIRS_8, NPC_FRAME_FEET_Y, NPC_FRAME_TOP_Y, NPC_SPRITE_SCALE, NPC_WALK_PX_PER_FRAME, QUEST_BADGE_R } from '../tables/townsfolk.js';
 import { PLAYER_SIZE_MULT } from '../tables/look.js';
 import { jogStride } from '../playerSprites.js';
+import { sw } from '@/game/switches.js';   /* v2.3.7123: `?litfolk=0` */
+import { getLookBodyFrame, getLookMarksFrame, folkMarksAsk } from '../playerSkins.js';   /* v2.3.7123: the townsfolk with drawings, lit */
+import { lookPaletteWanted } from '../lookPalette.js';   /* v2.3.7123 */
 
 /* ── v2.3.6200: level 0 ── */
 export const NPC_BRO_MULT = PLAYER_SIZE_MULT;
@@ -120,4 +123,23 @@ export function folkSheetsStep(st, on, now, nearest) {
   if (!st.farSince) { st.farSince = now; return false; }
   if (st.onChip && now - st.farSince > FOLK_SHEETS_FREE_MS) { st.onChip = false; return true; }
   return false;
+}
+
+/* ═══ v2.3.7123 (card LIT, PR 23): THE TOWNSFOLK WITH DRAWINGS, LIT ═══
+   The two questions entityRenderer.js _drawFolk and prewarmFolkBodies ask
+   (there, the why).  `?litfolk=0`: the full copy, flat, as before. */
+export const FOLK_MARKS = !sw('litfolk');
+/** The numbers' frame; or, for a look they refuse while lit, their frame
+ *  with his drawings ({ body, marks }, getLookMarksFrame) kept on his display
+ *  as `_fmk` for the overlay; or null: the copy draws. */
+export function folkLookTex(folk, look, pose, dir, frameIdx, art) {
+  const lookTex = lookPaletteWanted()
+    ? getLookBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, look.eyeColor, art, look.eyeStyle) : null;
+  folk._fmk = (!lookTex && FOLK_MARKS) ? getLookMarksFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, look.eyeColor, art, look.eyeStyle) : null;
+  return lookTex || (folk._fmk && folk._fmk.body);
+}
+/** Behind the loading screen, lit: his drawings' sheet asked for instead of
+ *  his copy (true); flat or `?litfolk=0`: false, the copy. */
+export function folkPrewarmMarks(look, pose, dir, art) {
+  return FOLK_MARKS && folkMarksAsk(look.skin, look.pants, look.shoes, pose, dir, look.eyeColor, art, look.eyeStyle);
 }

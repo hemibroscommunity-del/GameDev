@@ -98,7 +98,10 @@ import { thornRecoil } from './elemental.js';
  *   block    null -- it cannot be blocked.  Otherwise the shield facing the
  *            blow's origin (index.js _blockArcCovers) stops it:
  *              cost     stamina per blocked hit (x _blockStaminaMult, at least
- *                       1, only while BLOCK_COSTS_STAMINA); 0 = free
+ *                       1, only while BLOCK_COSTS_STAMINA); 0 = free.
+ *                       v2.3.6987: the price of an ORDINARY hit of your
+ *                       level -- the blow itself scales it (blockhit.js;
+ *                       `blockbyhit: false`: this flat number again)
  *              parry    a shield raised within PARRY_WINDOW_MS parries it: no
  *                       cost, stamina back, the attacker staggered
  *              thorns   the old Defense grid's thorns hurt the attacker back
@@ -250,14 +253,12 @@ export const hitMethods = {
     /* 5: the shield -- a blow it faces stops there */
     if (R.block) {
       const from = h.from || h.at;
-      if (this._blockArcCovers(ps, from.x, from.y)) return this._hitStopped(h, R.block, ps, now);
+      /* v2.3.6987: ...and what it costs is by the blow it stopped (blockhit.js) */
+      if (this._blockArcCovers(ps, from.x, from.y)) return this._hitStopped(h, R.block, ps, now, this._hitWouldBe(h, R, ps));
     }
 
-    /* 6: the dice.  v2.3.3518: a soaked monster's own blow first lands
-       SOAK_HIT.MULT as hard (the row's `soak`), then the rail */
-    const soaked = R.soak && m && this._soakHitMult ? this._soakHitMult(m) : 1;
-    const blow = soaked < 1 ? Math.max(1, Math.round(h.raw * soaked)) : h.raw;
-    const raw = R.rail > 0 ? Math.min(blow, Math.max(1, Math.floor((ps.maxHp || 100) * R.rail))) : blow;
+    /* 6: the dice, on the blow as the soak and the rail leave it */
+    const raw = this._hitWouldBe(h, R, ps);
     const res = this._applyDamage(ps, raw, false, R.elemental ? { elemental: true, attackerLevel: h.lvl } : { attackerLevel: h.lvl });
 
     /* 7: what the monster's own blow does after */
@@ -309,6 +310,17 @@ export const hitMethods = {
     return res.dmgTaken;
   },
 
+  /* The blow as it reaches your own guards (step 6's arithmetic, given one
+     home at v2.3.6987 so a blocked blow is priced by the very number it
+     would have landed: blockhit.js).  v2.3.3518: a soaked monster's own blow
+     first lands SOAK_HIT.MULT as hard (the row's `soak`), then the rail. */
+  _hitWouldBe(h, R, ps) {
+    const m = h.m;
+    const soaked = R.soak && m && this._soakHitMult ? this._soakHitMult(m) : 1;
+    const blow = soaked < 1 ? Math.max(1, Math.round(h.raw * soaked)) : h.raw;
+    return R.rail > 0 ? Math.min(blow, Math.max(1, Math.floor((ps.maxHp || 100) * R.rail))) : blow;
+  },
+
   /* The door's steps 3 and 4: a roll with i-frames slips this blow, or a
      rock in the way stops it (v2.3.3300: every blow that travels, asked
      before the shield).  Silent in the door -- nothing landed -- and asked
@@ -324,14 +336,16 @@ export const hitMethods = {
   /* A blow the shield stopped (5): the parry, the cost, the old thorns,
      "Blocked!", and nothing else -- no HP touched, nothing counted as being
      hit (v2.3.3300: every block now; the pile's counted as a hit of 0). */
-  _hitStopped(h, B, ps, now) {
+  _hitStopped(h, B, ps, now, wouldBe) {
     const { zoneId, pid, m } = h;
     /* v2.3.1731: a shield raised in time parries -- the attacker staggered,
        the stamina back instead of spent */
     const parried = B.parry && this._parryOpen(ps, now);
     if (parried) this._applyParry(zoneId, m, pid, ps, now);
+    /* v2.3.6987: by the blow (blockhit.js _blockHitCost); `blockbyhit: false`
+       is the row's flat cost x Bulwark, at least 1, as before */
     const cost = (BLOCK_COSTS_STAMINA && !parried && B.cost > 0)
-      ? Math.max(1, Math.round(B.cost * this._blockStaminaMult(ps)))
+      ? this._blockHitCost(ps, wouldBe, B.cost)
       : 0;
     if (cost > 0 && typeof ps.stamina === 'number') {
       ps.stamina = Math.max(0, ps.stamina - cost);

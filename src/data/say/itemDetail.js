@@ -20,6 +20,7 @@ export const SAY = Object.freeze({
   'itemDetail.vsEquipped': '{sign}{mag}{sep}{unit} vs equipped',
   'itemDetail.unitDps': 'DPS',
   'itemDetail.unitBlock': '% Block',
+  'itemDetail.unitBlockSave': '% cheaper blocks',   /* v2.3.6987: a block priced by the hit (data/blockByHit.js) */
   'itemDetail.unitDr': '% Damage Reduced',
   /* a shield's control: a phone's Block button, a computer's Q */
   'itemDetail.blockHint': { phone: 'Tap Block in a fight to raise it', desk: 'Press Q to block' },
