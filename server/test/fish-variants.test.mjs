@@ -25,6 +25,8 @@
  *      nothing; `fishweigh: false` weighs and counts nothing.
  *  11. DIEGO: an albino x5, a large one x10 the plain fish.
  *  12. THE LEVER: /dev/fish next and give.
+ * v2.3.6958: run with `fishcatchweigh: false` (OLD, below): the weight AT
+ * THE CATCH is fish-catch-weigh.test.mjs's.
  */
 import { GameRoom } from '../src/index.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
@@ -74,12 +76,17 @@ function hold(room, seq) {
   return q;
 }
 
+/* v2.3.6958: this suite is the catch counted to weigh at Inspect (and the
+   rolls, the boards, the record): the way with `fishcatchweigh: false`, and
+   every fish caught before it.  The fish weighed at the catch, the default
+   now: fish-catch-weigh.test.mjs. */
+const OLD = Object.freeze({ fishcatchweigh: false });
 /* dice that roll a plain fish (and a middling weight), where a suite
    section is not about the variant */
 const PLAIN = () => 0.5;
 const state = makeState();
 const room = new GameRoom(state, mockEnv);
-room._liveFlags = {};
+room._liveFlags = { ...OLD };
 room._fishDice = PLAIN;
 const baseSession = () => ({ id: null, name: 'Anon', data: {}, rtt: 80, lastPing: 0, lastRecv: Date.now() });
 async function join(ws, id, name) {
@@ -147,11 +154,11 @@ const A = await join(wsA, 'bp_fv_a', 'Angler');
   check('2i ...else the plain fish, v null', !!c3 && c3.fish && c3.fish.key === plain && c3.fish.v === null && A.inventory[plain] === before + 1, c3);
   check('2j each catch counted to weigh, by its key', bookOf('bp_fv_a').rec.u.fish_minnow_large === 1 && bookOf('bp_fv_a').rec.u.fish_minnow_albino === 1 && bookOf('bp_fv_a').rec.u.fish_minnow === 1, bookOf('bp_fv_a').rec.u);
   /* the kill switch: every fish plain */
-  room._liveFlags = { fishvariants: false };
+  room._liveFlags = { ...OLD, fishvariants: false };
   hold(room, [0, 0]);
   const c4 = await strike(spot);
   check('2k `fishvariants: false`: dice that would roll large pay the plain fish', !!c4 && c4.fish && c4.fish.key === plain && c4.fish.v === null, c4);
-  room._liveFlags = {};
+  room._liveFlags = { ...OLD };
   room._fishDice = PLAIN;
 }
 
@@ -176,22 +183,22 @@ const A = await join(wsA, 'bp_fv_a', 'Angler');
   A._lastCookAt = 0; A._cookHistory = [];
   /* v2.3.5727: `cookstart` is ON (card K2 PR 8), and these two results start
      no cook: the suffix is read with the cook's start judge off */
-  room._liveFlags = { cookstart: false };
+  room._liveFlags = { ...OLD, cookstart: false };
   await send(wsA, { type: 'cook_request', payload: { fishKey: 'fish_trout_albino', kind: 'cooked' } });
   A._lastCookAt = 0;
   await send(wsA, { type: 'cook_request', payload: { fishKey: 'fish_salmon_large', kind: 'cooked' } });
   check('4a a cooked albino trout is cooked_fish_trout_albino, a cooked large salmon cooked_fish_salmon_large',
     A.inventory.cooked_fish_trout_albino === 1 && A.inventory.cooked_fish_salmon_large === 1 && !A.inventory.fish_trout_albino && !A.inventory.cooked_fish_trout, A.inventory);
-  room._liveFlags = {};
+  room._liveFlags = { ...OLD };
 }
 
 // ── 5. A LARGE FISH HEALS DOUBLE ─────────────────────────────────────────────
 {
   check('5a large: double its species\' heal, raw or cooked', room._fishHealAmount('cooked_fish_pike_large') === FISH_HEAL.pike * 2 && room._fishHealAmount('fish_minnow_large') === FISH_HEAL.minnow * 2);
   check('5b albino: its species\' heal', room._fishHealAmount('cooked_fish_trout_albino') === FISH_HEAL.trout);
-  room._liveFlags = { fishheal: false };
+  room._liveFlags = { ...OLD, fishheal: false };
   check('5c ...on the old ladder too', room._fishHealAmount('cooked_fish_trout_large') === 2 * Math.ceil(92 + 11 * 8));
-  room._liveFlags = {};
+  room._liveFlags = { ...OLD };
   A.maxHp = 5000; A.hp = 1000;
   A.inventory = { cooked_fish_salmon_large: 1 };
   A._lastInstantHealAt = 0;
@@ -224,10 +231,10 @@ const A = await join(wsA, 'bp_fv_a', 'Angler');
   check('6g the record is written with the points (got is the stamp)', rec && rec.got.albino_trout > 0 && rec.got.large_trout > 0 && rec.got.albino_pike > 0, rec);
   /* a fish bought or traded counts: B never caught any of these */
   check('6h ...none of these were caught: what is paid for is eating one', !(bookOf('bp_fv_b').rec.u.fish_trout_albino));
-  room._liveFlags = { achievements: false };
+  room._liveFlags = { ...OLD, achievements: false };
   await eat('cooked_fish_salmon_albino');
   check('6i `achievements: false`: no grant', ap() === ap0 + 20);
-  room._liveFlags = {};
+  room._liveFlags = { ...OLD };
 }
 
 // ── 7. WEIGH ONCE PER CATCH ──────────────────────────────────────────────────
@@ -331,7 +338,7 @@ const C = await join(wsC, 'bp_fv_c', 'Carl');
   const s2 = makeState();
   s2._store.set(FISHLOG.BOARD_KEY, { v: FISHLOG.BOARD_V + 1, b: {} });
   const r2 = new GameRoom(s2, mockEnv);
-  r2._liveFlags = {};
+  r2._liveFlags = { ...OLD };
   r2._fishDice = PLAIN;
   const ws2 = fakeWs('L');
   r2.sessions.set(ws2, baseSession());
@@ -349,7 +356,7 @@ const C = await join(wsC, 'bp_fv_c', 'Carl');
 {
   const s3 = makeState();
   const r3 = new GameRoom(s3, mockEnv);
-  r3._liveFlags = {};
+  r3._liveFlags = { ...OLD };
   r3._fishDice = PLAIN;
   let T = 1_800_000_000_000;
   const realNow = Date.now;
@@ -376,7 +383,7 @@ const C = await join(wsC, 'bp_fv_c', 'Carl');
   const s4 = makeState();
   s4.failReads((k) => k === FISHLOG_KEY('bp_fv_f'));
   const r4 = new GameRoom(s4, mockEnv);
-  r4._liveFlags = {};
+  r4._liveFlags = { ...OLD };
   r4._fishDice = PLAIN;
   const ws4 = fakeWs('F');
   r4.sessions.set(ws4, baseSession());
@@ -414,7 +421,7 @@ const C = await join(wsC, 'bp_fv_c', 'Carl');
   check('10d ...and the boards too', last(wsD, 'fish_board').off === true);
   const sync = await (async () => { const w = fakeWs('E'); await join(w, 'bp_fv_e', 'E'); return w.sent.find((m) => m.type === 'state_sync'); })();
   check('10e ...and a join\'s caps say so', sync.caps.fishweigh === false && sync.caps.fishvariants === true);
-  room._liveFlags = {};
+  room._liveFlags = { ...OLD };
 }
 
 // ── 11. DIEGO ────────────────────────────────────────────────────────────────

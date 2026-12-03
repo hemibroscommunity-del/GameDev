@@ -24,8 +24,8 @@
  * No piece waits on a bake any more: the numbers are in before the loading
  * screen lifts (headLookReady), so a colour shows at once for everyone.
  */
-import { registerLookSheets, preloadLookSheets, lookManifest as setManifest, lookHas, getLookPartFrames } from '../lookPalette.js';
-import { pageAddress } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { registerLookSheets, preloadLookSheets, lookManifest as setManifest, lookHas, getLookPartFrames, lookLitDrawing } from '../lookPalette.js';
+import { pageAddress, sw } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 
 const SET = 'heads';
 const URL = '/sprites/look/heads/roles.json';
@@ -47,7 +47,7 @@ const lookManifest = () => setManifest(SET);
    next ask, at the cost of one small object. */
 const MAPS_CAP = 256;
 const _maps = new Map();
-const _stats = { asked: 0, served: 0, fellBack: 0 };
+const _stats = { asked: 0, served: 0, fellBack: 0, drawnAsked: 0, drawnServed: 0 };
 
 let _forceOld = false;   /* the oracle's old-way draws (headLookProbe.js) */
 /**
@@ -81,6 +81,56 @@ export function headLookTextures(cat, id, target) {
   return map;
 }
 
+/* ═══ v2.3.6968: A PIECE IN ITS OWN COLOURS, LIT (card LIT, PR 9) ═══
+   A piece in its own colours (the Default swatch; a hat that takes no
+   colour; long hair) was always its shipped full-colour picture: no target,
+   so headLookTextures was never asked, and Pixi's flat program drew it.  The
+   light never reached it: the owner's white afro in Default, every beanie in
+   Default, the One Eye style in its own colours on his lit face
+   (docs/plan/census/LIT-7.md "Left", LIT-9.md).  While the LIT look program
+   draws (lookLitDrawing, latched), such a piece is drawn from the same
+   numbers, AS DRAWN: a row of no colours (the 'gear' key: the one row the
+   walking armour and the weapons already share as drawn, so no row more),
+   the sheet's shape under it.  Flat (`?lit=0`, `?litheads=0`, a computer, a
+   software chip): null, the shipped picture exactly, as before.  A piece
+   the set does not hold: null, its shipped picture (flat).
+   The colours as drawn are the bake's 256 (head-bake.mjs: worst a few
+   levels off a pixel, the owner's 256 rule). */
+const AS_DRAWN = Object.freeze({ key: 'gear', asDrawn: true });
+const NO_ENTRIES = Object.freeze([]);
+let _headsLitOn = null;
+function headsLitOn() {
+  if (_headsLitOn === null) _headsLitOn = !sw('litheads');
+  return _headsLitOn;
+}
+/**
+ * The facings of piece `id` of `cat` in its OWN colours, drawn from the
+ * numbers while the lit look program draws -- or null: the caller draws
+ * its shipped picture (today's, flat).
+ */
+export function headLookAsDrawn(cat, id) {
+  if (!id || id === 'none' || _forceOld || !headsLitOn() || !lookLitDrawing()) return null;
+  const m = lookManifest();
+  if (!m) return null;
+  const sheet = cat + '-' + id;
+  const e = m.sheets[sheet];
+  if (!e || !lookHas(SET, sheet)) return null;
+  _stats.drawnAsked++;
+  const key = sheet + '|drawn';
+  let map = _maps.get(key);
+  if (map) _maps.delete(key);
+  else {
+    map = Object.create(null);
+    if (_maps.size >= MAPS_CAP) _maps.delete(_maps.keys().next().value);
+  }
+  _maps.set(key, map);
+  const list = getLookPartFrames(SET, sheet, NO_ENTRIES, AS_DRAWN);
+  if (!list || list.length !== e.dirs.length) { _stats.fellBack++; _maps.delete(key); return null; }
+  for (let i = 0; i < e.dirs.length; i++) map[e.dirs[i]] = list[i];
+  _stats.drawnServed++;
+  return map;
+}
+
 /** Settles once the head numbers are in (or will not be): the loading
  *  screen's colour waits (coloredHairReady...) ask this first, so the local
  *  player's colours are drawn from the numbers, never baked as copies. */
@@ -99,6 +149,6 @@ try {
 if (typeof window !== 'undefined') {
   window.__btHeadLook = () => {
     const m = lookManifest();
-    return { loaded: !!m, pieces: m ? Object.keys(m.sheets).length : 0, maps: _maps.size, ..._stats };
+    return { loaded: !!m, pieces: m ? Object.keys(m.sheets).length : 0, maps: _maps.size, litHeads: headsLitOn(), ..._stats };
   };
 }
