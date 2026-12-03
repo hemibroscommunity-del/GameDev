@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "1940b51d0ffb4ba3107eabaf50adfedfd0369bef",
+  "tree": "405879a1816d30197c10d50491e41714435e2b0f",
+  "committedAt": "2026-12-02T17:49:58-08:00",
+  "subject": "Merge pull request #2556 from hemibroscommunity-del/claude/og-minimap",
+  "files": 10072,
+  "bytes": 1168852694,
+  "listingSha256": "d1b8103500f7896b9a4a88157a99897fce821f97145b4117955c8df77e67c6d2",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
