@@ -73,6 +73,9 @@ export const SAY = Object.freeze({
   'menus3.ptsAfter': '{w} points {n} \u2192 {m}',
   'menus3.ptsSharedAfter': 'Shared points {n} \u2192 {m}',
   'menus3.ptsSpareAfter': 'Spare points {n} \u2192 {m}',
+  /* v2.3.6982 (card PTS PR 3): the one pot, six a level: a weapon's, for its own six or the body's seven */
+  'menus3.ptsPot': '{n} points: {b} or {w}',
+  'menus3.ptsPotAfter': '{n} \u2192 {m} points: {b} or {w}',
   'menus3.ptsNone': 'No points to place yet.',
   'menus3.stageAria': 'Add 1 point to {stat}',
   'menus3.unstageAria': 'Take back 1 staged point from {stat}',

@@ -133,7 +133,7 @@ export const SYSTEMS = Object.freeze({
     what: 'hitting and being hit: weapons, abilities, the bow, shields, damage, PvP',
     files: [f('src/rendering/tables', 'combat') /* v2.3.5345: its hand-tuned tables (card M) */,
       f('server/src', 'combat|hits|abilities|accuracy|burst|freeswing|fightlock|killroll|threat|telegraph|elemental|oneformula|statcap|arrowblast|swordconvert|shieldwear|shieldgem|weapongem|amulet|pvpbalance|pvpextras|pvplunge|partners|ptsnumbers|blockhit') /* v2.3.6983: every stat's partner (card PTS PR 4); v2.3.6984: the numbers of six points (card PTS PR 5); v2.3.6987: a block priced by the hit (card PTS, part 9) */,
-      f('src/game', 'abilities|accuracy|combatHelpers|manualCombat|targeting|lockPick|projectiles|bowDraw|bowFeel|bowVolley|swordFeel|staffFeel|weaponFeel|deathBlow|dodge|elemHits|elemWindup|killRoll|killXp|pvpSwing|shieldCopies|shieldGem|shieldToggle|guardDoor|shieldWear|arrowEdge|whirlCatch|deskShield|weaponGem|weaponSlots|amuletGem|apChip|peerShots|shotGround|shockSpark|stormSparks|waterAttack'),
+      f('src/game', 'abilities|accuracy|combatHelpers|manualCombat|targeting|lockPick|projectiles|bowDraw|bowFeel|bowVolley|swordFeel|staffFeel|weaponFeel|deathBlow|dodge|elemHits|elemWindup|killRoll|killXp|pvpSwing|shieldCopies|shieldGem|shieldToggle|guardDoor|shieldWear|arrowEdge|whirlCatch|deskShield|weaponGem|weaponSlots|amuletGem|apChip|peerShots|shotGround|shockSpark|stormSparks|waterAttack|partnerFacts|shortReach'),   /* v2.3.6985: + partnerFacts (the page's meal and pet for the partners, card PTS PR 6); v2.3.6986: + shortReach (caps.shortRanged, card PTS PR 10) */
     ],
     words: ['combat', 'hit', 'ability', 'abilit', 'bow', 'arrow', 'sword', 'staff', 'shield', 'weapon', 'pvp', 'damage', 'whirl', 'dodge', 'elemental', 'accuracy'],
     traps: ['combat'],
@@ -180,7 +180,7 @@ export const SYSTEMS = Object.freeze({
       f('server/src', 'skillpoints'),   /* v2.3.5283 (card R): the skill points' door */
       f('server/src', 'xp'),   /* v2.3.5289 (card R): experience and levels' door */
       f('server/src', 'queststate'),   /* v2.3.5284 (card R): quest state's door */
-      f('src/game', 'quests|questCard|questCards|questComplete|questDone|questFly|questHandIn|questJournal|questKept|questPages|questPins|questRoute|questTrailStyle|questWays|trackedQuest|achievements|petBook|petPages|petFetch|pointsBubbles|pointsReset|pointsTips|tour|levelCelebration|xpBar|xpPop|welcomeBanner'),
+      f('src/game', 'quests|questCard|questCards|questComplete|questDone|questFly|questHandIn|questJournal|questKept|questPages|questPins|questRoute|questTrailStyle|questWays|trackedQuest|achievements|petBook|petPages|petFetch|pointsBubbles|pointsReset|sixPoints|pointsTips|tour|levelCelebration|xpBar|xpPop|welcomeBanner'),
     ],
     words: ['quest', 'achievement', 'codex', 'pet', 'points', 'tour', 'xp', 'level'],
     traps: ['quests'],

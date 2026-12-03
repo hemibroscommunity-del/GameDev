@@ -56,17 +56,15 @@ const CAPS_ALLOWLIST = new Map([
   /* v2.3.5900 (card K4 PR 1): `harvestGrade` stood here (the Test panel's
      only); v2.3.5902: the phone reads it (wsClient.js harvest_credit: the
      grade paid), so its row is gone */
-  /* v2.3.6981 (card PTS PR 2): the worker ships first; card PTS PR 3 (6982)
-     reads it on the Points window, and deletes this row */
-  ['sixPoints', 'card PTS: the worker\'s six points a level ship first (PR 2); the page that reads the cap is PR 3, which deletes this row'],
-  /* v2.3.6983 (card PTS PR 4): the worker ships first; card PTS PR 6 (6985)
-     shows each stat's partner on the Points window, and deletes this row */
-  ['partners', 'card PTS: the worker\'s partners ship first (PR 4); the page that reads the cap is PR 6, which deletes this row'],
-  /* v2.3.6984 (card PTS PR 5): the worker says the short default first and
-     allows either rule (hitproof.js _hitReachPx); the page that flies its
-     arrow and bolt 300 px (its aim sight and thumb buttons with them) reads
-     it in its own PR, and deletes this row */
-  ['shortRanged', 'card PTS: the bow\'s and staff\'s 300 px default ships on the worker first (PR 5, its bounds allow either rule); the page PR that flies it reads _serverCaps.shortRanged and deletes this row'],
+  /* v2.3.6981 (card PTS PR 2): `sixPoints` stood here (the worker shipped
+     first); v2.3.6982 (PR 3): the phone reads it (wsClient.js
+     setSixPointsEnabled: the Points window's one pot), so its row is gone */
+  /* v2.3.6983 (card PTS PR 4): `partners` stood here; v2.3.6985 (card PTS
+     PR 6): the page reads it (wsClient.js state_sync, data/partners.js), so
+     its row is gone */
+  /* v2.3.6984 (card PTS PR 5): `shortRanged` stood here; v2.3.6986 (card
+     PTS PR 10): the page flies the short default (wsClient.js state_sync,
+     game/shortReach.js), so its row is gone */
   ['httpAuth', 'handshake negotiation field, not a feature gate — the client SENDS httpAuth:true in join (wsClient.js) rather than reading it from caps'],
   /* v2.3.4911 */
   ['arena', 'for the record: every worker referees its own arena (v2.3.1126), and the page\'s old-worker paths it gated (the entry fee\'s own debit and refunds, the self-reported result and its win credit) are gone; the phone takes the fee and the prizes only from the worker'],

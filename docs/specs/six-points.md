@@ -42,7 +42,7 @@ the split.)
 | **Defense** | a cut on every base hit | standing and taking it: ordinary swings, a fighter with a shield | **chest armour** | 4/5 of the hits it saves |
 | **Dodge** | a base hit misses outright, and nothing rides it (no burn, poison, daze) | monsters whose hits carry a status; the free-handed fighter; duels | **no shield** (a free off hand) | 4/5 |
 | **Resist** | a cut on elemental hits | the answer to Elemental: duels against a burner, the Flame Fields, the Poison Forest | **a pet out with you** (pets already ward their element) | 4/5 |
-| **Stamina** | a bigger stamina bar, and (new) it refills faster | the shield-holder against a burner (a blocked hit carries no burn); the traveller's sprint | **a shield** | 4/5 |
+| **Stamina** | a bigger stamina bar, and (new) it refills faster | **the shield fighter's stat** (the owner, 2026-12-02: *"Shield fighter"*): the bar that pays for blocking with a shield and for rolling, bigger and refilling faster; the shield-holder against a burner (a blocked hit carries no burn). Not tied to sprinting (the sprint has its own pool since v2.3.7020) | **a shield** | 4/5 |
 | **Max Mana** | more mana, and a block every 10 points (new) | more specials: packs and dungeons | **an amulet** (any) | 4/5 |
 | **Move Speed** | faster walking | the grind (at full points, walking is most of a kill's time); a bow or staff kiting a sword | **greaves** (leg armour) | 4/5 |
 
@@ -285,6 +285,14 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    the owner on an iPhone, upright and sideways, places a level's 6 points
    all on Character, all on the weapon, or split; an old worker shows today's
    two pots.
+   **Mended (v2.3.6982, sitting 81's hold, PTS part 11)**: the counts read
+   `free` whenever the worker's block carries it, the cap or not. Gated on
+   `caps.sixPoints`, `sixpoints: false` stranded every point (v23 deals
+   them into `free` whatever the switch; the worker spends `free` whatever
+   the switch; the page counted 0, the reset said 'none'). With the switch
+   off a level-40 sword reads one pot of 234 for Sword or Character
+   (today's 117 + 117) and the reset deals today's 117 and 117. Only the
+   banner's "+6" stays behind the cap. `mirror-audit` §12b plays it.
 3. **6983, the worker: the partners.** A new `server/src/partners.js`
    (`STAT_PARTNERS`, the 13 rows of (b); `_statPartner(ps, stat, cat)`
    returning 1 or `PARTNER_SHARE` 0.8) read at every place a stat is turned
@@ -411,6 +419,11 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
      not stamina. Asked of the owner (PR 5's READY); the simulator still
      models the sprint on stamina's refill (`walkTime`), which is why
      Stamina's few wins are the shield against a burner.
+     **Answered (v2.3.6985)**: the owner, asked 18:03 UTC 2026-12-02,
+     *"Shield fighter"*: Stamina is the shield fighter's stat, the bar that
+     pays for blocking with a shield and for rolling, bigger and refilling
+     faster; not tied to sprinting. Nothing in the game changes; (b)'s row
+     says it, and the Points card says "a shield" (`src/data/say/partners.js`).
    Tests: `pts-numbers` (40 checks; 15 planted faults, each failing it), and
    `prog3` and `partners` (their rooms with the six switches thrown: they pin
    today's numbers), `mirror-audit` (the table both sides; the page told the
@@ -427,6 +440,63 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    one phone test (`mp-partners`, `world: 'wheel'`). **Done when**: the
    owner sees on a phone, for each of the 13, what completes it and that a
    stat jumps when they put it on.
+   **Built (v2.3.6985)**, as written but for these, each on purpose:
+   - the page LEARNS the partners, not only shows them: `src/data/partners.js`
+     is the worker's rule (held by `mirror-audit`'s PARTNERS check, every row
+     over a ladder of kits and every rung), and the page's readers
+     (`prog3.js`: Power, Luck's two halves, Special, Elemental, Range, Move
+     Speed, Speed, Defense, Dodge, Resist; `gameSystems.js recalcDerived`: the
+     three bars) take the share behind `caps.partners`. So Range and Move
+     Speed now bite (the page's reach and walk: the worker still bounds them
+     at full), the preview's now -> after is the worker's, and the eight
+     suites' `_partnersOff` lines are gone: the mirror suites hold the page
+     to the worker with the partners in, the worker-only checks give their
+     characters the partner (a meal, a shield, an amulet, a storm gem) or
+     read the four fifths;
+   - the meal and the pet out are not on the character the readers get: the
+     page hands them over from S (`src/game/partnerFacts.js`: the bread's
+     `rest`, `regen`, `resist` and `xp` timers, as `cooking.js _mealRunning`;
+     `petBook.js activePet`); Power's rung asks the page's equip gate
+     (`src/data/partnerRung.js`, `canEquipItem`), registered so `partners.js`
+     imports nothing that imports it;
+   - the row is on the owner's menus (`?menus3`, Bro · Power's cards,
+     `Menus3Partner.jsx`): "Full · chest armour" / "4/5 · chest armour" on the
+     card, the whole sentence under the cards for the card touched; the old
+     Points window (`?menus3=0`) shows none;
+   - the screen is `menus3-partners` (states.mjs, UI-DESIGN-NOTES).
+6. **6986, the page: the short reach flown** (PTS part 10, the page half of
+   (d) 7). Behind `caps.shortRanged` (wsClient.js state_sync, one call:
+   `partnerFacts.js prog3PageCaps` hands it to `src/game/shortReach.js
+   shortReachCap`) the page flies the bow's arrow and
+   the staff's bolt from 300 px and Range on those two lanes to +150 %; with
+   no cap (an older worker, or `shortranged` thrown) the page is today's
+   exactly (675 px, +55 %). **Built (v2.3.6986)**:
+   - ONE number, `prog3.js prog3RangedBasePx()` (300 or 675), and two
+     reaches, `src/data/rangedReach.js` `bowReachPx(rpg)` / `staffReachPx(rpg)`
+     (their own file: gameSystems.js is at its four-lines line): the arrow's plant
+     (`projectiles.js`), the orb's life (`staffOrbLife`, 60 ticks from 135),
+     the shot gates and the aiming line (`monsterCombat.js`, `dodge.js`,
+     `playerActions.js`, `effectsRenderer.js` one line, BroTown's flick help),
+     a peer's arrow and a peer's bolt with no life (`gameEvents.js`), the
+     Stats tab's sim (`statSim.js reachOf`). `BOW_RANGE_PX` and
+     `STAFF_RANGE_PX` stay 675: the worker's honesty floor and the pins;
+   - Range's top: `prog3.js prog3RangeTop(cat)` (the worker's `_rangeTop`), so
+     `bowRangeMult` / `staffRangeMult` (the arrow's speed and reach multiple,
+     the stat pills' "+x %") are the worker's; the sword's stays +55 %;
+   - the aim sight and the thumb buttons: `sight.js setSightShotPx` (no
+     imports there: handed the number by `shortReach.js`); `thumbSide.js
+     reachRange` reads `sightShotPx()`, so Block and the specials light at the
+     arrow's reach, never past it;
+   - the hit test's refusals are unchanged, so the bow's sight gate (TRAPS
+     236) only follows the reach, which both read from `bowReachPx`;
+   - not moved: the sparring partner (`spar.js`, the worker's and the
+     page's) still shoots 675; a PvP swing's claim stays `min(250, ...)`.
+   Tests: `mirror-audit` (the page's reach, the orb's life, the sight and the
+   thumb buttons equal the worker's `_rangedReachPx` at 0 to 150 Range points,
+   both ways the cap goes, never past `_hitReachPx` + slack nor
+   `_hitRangeMult`; two planted faults each RED), `thumb-side` 13,
+   `caps-audit` (its `shortRanged` allow row gone), `mp-shortreach` (a bow
+   and a staff at 300 px and beyond, the cap on and off).
 
 Each PR runs `node tools/dev/precheck.mjs`, the server suite and
 `points-sim` (it must still PASS).

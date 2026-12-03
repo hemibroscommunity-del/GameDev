@@ -8,12 +8,12 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 - caps in `CAP_GATES`: **186**
 - whose old page way settles value (they go first, as 4.2's): **12**
-- unclear whether they settle value (`?`, never guessed): **5**
+- unclear whether they settle value (`?`, never guessed): **6**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 168** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **7**
-- reads on the page, all caps: **380**
+- **whose old page way is still there (old way `yes`): 171** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- not read on the page at all: **4**
+- reads on the page, all caps: **384**
 - births git could not find: **0**
 
 ## The caps
@@ -34,10 +34,11 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `rest` | value | false: the bed restores HP, stamina, mana and Well Rested on the page | `rest` | 3539 (09f1c23f3) | 2 | data/townBoard.js, game/rest.js | yes |
 | `shieldgem` | value | false: the page takes the gem, sets the shield gem, adds XP | `shieldgem` | 3187 (096a82379) | 2 | game/shieldGem.js, networking/wsClient.js | yes |
 | `weapongem` | value | false: the Enchanter slots the gem locally, taking it and granting XP | `weapongem` | 3513 (80fa915e1) | 1 | game/weaponGem.js | yes |
+| `blockByHit` | ? | not judged yet | `blockbyhit` | 6987 (a628c7af6) | 1 | networking/wsClient.js | yes |
 | `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
-| `partners` | ? | not judged yet | `partners` | 6983 (d796337e1) | 0 | -- | no |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
-| `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 0 | -- | no |
+| `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 2 | networking/wsClient.js, state/data.js | yes |
+| `stamBlock` | ? | not judged yet | `stamblock` | 6988 (a294c5b6c) | 1 | networking/wsClient.js | yes |
 | `wireForm` | ? | not judged yet | `wireform` | 6443 (86785bf2d) | 0 | -- | no |
 | `abil` | no | false: no ability buttons appear and nothing is sent | -- | 1733 (2a0f140e8) | 2 | networking/wsClient.js, state/data.js | yes |
 | `aceFlip` | no | false: Ace refuses the flip with a note, nothing sent | -- | 2618 (420e00047) | 1 | ui/panels/AceFlipPanel.jsx | yes |
@@ -140,8 +141,6 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `loginspin` | no | false: hides the daily spin button and never asks | `loginspin` | 4285 (30bd1cff6) | 4 | game/topBar.js, ui/menus3/Menus3Quests.jsx, ui/mobile/LoginSpinWindow.jsx, ui/mobile/ZoneHeader.jsx | yes |
 | `luckSize` | no | false: the Points window predicts the old x3.5 crit size for display | `lucksize` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `manaRung` | no | false: the bar predicts the old block ladder between echoes, for display | `manarung` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
-| `blockByHit` | no | false: the shield's card shows its old Block % and Defence, and the Points window's guard prices a blocked slime swing at the flat 10, for display | `blockbyhit` | 6987 (a628c7af6) | 1 | networking/wsClient.js | yes |
-| `stamBlock` | no | false: the Points window says Stamina buys only its bar and prices its guard without Stamina's block saving, for display | `stamblock` | 6988 (a294c5b6c) | 1 | networking/wsClient.js | yes |
 | `monsterhold` | no | false: the Enchanter and item words describe the old lock | `monsterhold` | 3513 (80fa915e1) | 2 | game/weaponGem.js, ui/mobile/dash/ItemDetailPopup.jsx | yes |
 | `monstermoves` | no | false: draws no monster move warnings | `monstermoves` | 3946 (9bacd319d) | 2 | game/monsterMoves.js, networking/monsterMoveEvents.js | yes |
 | `movediet` | no | false: sends every move at the full rate | `movediet` | 3204 (7ba271a16) | 1 | networking/wsClient.js | yes |
@@ -158,6 +157,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `oneformula` | no | false: predicts old HP bar and damage numbers; worker settles | `oneformula` | 3260 (ef2da392c) | 5 | game/fightFood.js, game/pvpSwing.js, networking/wsClient.js, state/data.js, ui/panels/DevPanel.jsx | yes |
 | `onelevel` | no | false: predicts the level as the sum of skills (display) | `onelevel` | 3538 (6d63d8dee) | 2 | networking/wsClient.js, state/data.js | yes |
 | `onetoone` | no | false: shows the five-to-one smelt and hardened-wood recipes | `onetoone` | 3912 (a478e5d87) | 8 | ui/menus3/Menus3Make.jsx, ui/menus3/Menus3Wood.jsx, ui/mobile/dash/ItemDetailPopup.jsx ×4, ui/panels/buildings/HardenedWoodTab.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
+| `partners` | no | false: the page predicts every stat at full strength and shows no partner line on the Points cards, for display | `partners` | 6983 (d796337e1) | 1 | networking/wsClient.js | yes |
 | `partydungeon` | no | false: shows the dungeon's own levels instead of the party line | `partydungeon` | 3573 (e97326bf8) | 3 | game/wheelDungeons.js, networking/wsClient.js, state/data.js | yes |
 | `partykeep` | no | false: shows the small in-memory party layout | `partykeep` | 3276 (165ea60b3) | 3 | game/alliance.js ×2, ui/panels/buildings/WheelHallPanel.jsx | yes |
 | `pathall` | no | false: the message diet only for ?diet=1 phones | `pathall` | 3726 (100e46dc9) | 3 | networking/wsClient.js ×2, ui/panels/DevPanel.jsx | yes |
@@ -189,7 +189,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
-| `shortRanged` | no | not read on the page yet: the page's 300 px reach is its own PR; the worker allows either rule | `shortranged` | 6984 (2a8ae57e3) | 0 | -- | no |
+| `shortRanged` | no | false: the page flies the bow's and staff's arrow and bolt 675 px with Range to +55 %, and aims the sight and the thumb buttons to it, as before card PTS (v2.3.6986) | `shortranged` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `smelting` | no | false: hides the Smelt tab and its sends | `smelting` | 2820 (f6ad0306f) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `soakhit` | no | false: the gem card does not mention softer blows | `soakhit` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
 | `spar` | no | false: the Test panel hides the sparring buttons | `spar` | 3265 (85335835f) | 1 | ui/panels/DevPanel.jsx | yes |
