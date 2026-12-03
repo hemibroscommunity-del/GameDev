@@ -1727,7 +1727,7 @@ Screens: building-townhall, building-townhall-page, building-townhall-action
 Sources: src/data/townBoard.js, src/ui/panels/buildings/TownBoardPage.jsx, tools/ui/bake-board-icons.py, src/game/mapPins.js, src/game/mapPinPlaces.js, src/ui/panels/buildings/TownBoard.jsx, src/rendering/systems/wheelMinimap.js, src/ui/WorldMapOverlay.jsx, tools/qa/mp/mp-townboard.mjs
 
 ## Digging and working a plot in town (v2.3.7005, card FRM PR 5)
-Screens: town-plot
+Screens: town-plot, town-plot-noshovel, town-plot-mine
 
 **What it is for:** the owner's "farming anywhere in BroTown just dig up wherever with a shovel and do normal planting process" (2026-12-02; docs/specs/farm-anywhere.md). You walk onto open grass in BroTown or the commons and dig a plot of your own where you stand, then farm it exactly as a bed of your farm.
 
