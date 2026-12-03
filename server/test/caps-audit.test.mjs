@@ -56,9 +56,9 @@ const CAPS_ALLOWLIST = new Map([
   /* v2.3.5900 (card K4 PR 1): `harvestGrade` stood here (the Test panel's
      only); v2.3.5902: the phone reads it (wsClient.js harvest_credit: the
      grade paid), so its row is gone */
-  /* v2.3.6981 (card PTS PR 2): the worker ships first; card PTS PR 3 (6982)
-     reads it on the Points window, and deletes this row */
-  ['sixPoints', 'card PTS: the worker\'s six points a level ship first (PR 2); the page that reads the cap is PR 3, which deletes this row'],
+  /* v2.3.6981 (card PTS PR 2): `sixPoints` stood here (the worker shipped
+     first); v2.3.6982 (PR 3): the phone reads it (wsClient.js
+     setSixPointsEnabled: the Points window's one pot), so its row is gone */
   /* v2.3.6983 (card PTS PR 4): `partners` stood here; v2.3.6985 (card PTS
      PR 6): the page reads it (wsClient.js state_sync, data/partners.js), so
      its row is gone */

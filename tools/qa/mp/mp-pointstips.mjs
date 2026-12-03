@@ -118,7 +118,9 @@ const pts = (P) => H.readState(P, (S) => {
   const p3 = S.rpg && S.rpg.prog3;
   if (!p3) return null;
   const n = (o) => Object.values(o || {}).reduce((t, v) => t + (Number(v) || 0), 0);
-  return { pool: p3.pool, shared: p3.shared,
+  /* v2.3.6982 (card PTS PR 3): and the free pot, read only behind caps.sixPoints (the page's rule) */
+  const six = !!(S._serverCaps && S._serverCaps.sixPoints);
+  return { pool: p3.pool, shared: p3.shared, free: six ? (Number(p3.free) || 0) : 0, six,
     placed: n(p3.alloc) + n(p3.atk && p3.atk.sword) + n(p3.atk && p3.atk.bow) + n(p3.atk && p3.atk.staff) };
 });
 async function levelUp(P, wsPort, id) {
@@ -146,15 +148,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const c0 = await coach(A);
   const g0 = await probe(A);
   rec.ok('1: a fresh character has no points waiting and is shown no points tip',
-    !!p0 && (p0.pool || 0) + (p0.shared || 0) === 0 && (!c0 || c0.id !== 'points') && !!g0 && g0.points && g0.points.wanted === false,
+    !!p0 && (p0.pool || 0) + (p0.shared || 0) + (p0.free || 0) === 0 && (!c0 || c0.id !== 'points') && !!g0 && g0.points && g0.points.wanted === false,
     { p0, c0, points: g0 && g0.points, gate: g0 && g0.gate });
 
   /* ── 2. the first level-up ── */
   const { dealt, p: p1 } = await levelUp(A, wsPort, aId);
-  const total = p1 ? (p1.pool || 0) + (p1.shared || 0) : 0;
+  const total = p1 ? (p1.pool || 0) + (p1.shared || 0) + (p1.free || 0) : 0;   /* v2.3.6982: + the pot */
   const many = total + ' point' + (total === 1 ? '' : 's');
-  rec.ok(`2: Melee 2 deals its points (${p1 && p1.pool} weapon, ${p1 && p1.shared} shared)`,
-    !!dealt && dealt.ok === true && !!p1 && p1.pool > 0 && p1.shared > 0 && p1.placed === 0, { dealt, p1 });
+  /* v2.3.6982: under caps.sixPoints the level's six are the Sword's pot (no lane, no shared) */
+  rec.ok(`2: Melee 2 deals its points (${p1 && p1.six ? (p1.free + ' in the pot') : (p1 && p1.pool) + ' weapon, ' + (p1 && p1.shared) + ' shared'})`,
+    !!dealt && dealt.ok === true && !!p1 && (p1.six ? p1.free > 0 : p1.pool > 0 && p1.shared > 0) && p1.placed === 0, { dealt, p1 });
   const folded = !!(await rectOf(A, '[data-dash-fold="min"]'));
   const zone = await H.readState(A, (S) => S.currentZone);
   rec.ok(`2: in the world (zone "${zone}"), the dashboard folded (seeded)`, zone === 'wheel' && folded === true, { zone, folded });
