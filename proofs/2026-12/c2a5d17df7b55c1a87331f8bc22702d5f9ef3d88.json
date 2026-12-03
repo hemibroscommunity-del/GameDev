@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c2a5d17df7b55c1a87331f8bc22702d5f9ef3d88",
+  "tree": "ec1f2624e9d6e7ebbe3644844120e2771a9242b5",
+  "committedAt": "2026-12-02T21:32:48-08:00",
+  "subject": "Merge pull request #2567 from hemibroscommunity-del/claude/og-coach-plus",
+  "files": 10163,
+  "bytes": 1170108179,
+  "listingSha256": "31f9a0f847101ab4578adf503af965484f02aa4f990c6e178088e8c0871877ea",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
