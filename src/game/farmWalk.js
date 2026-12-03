@@ -105,7 +105,8 @@ export function tickFarmWalk(S, now) {
   if (!S) return;
   if (S.currentZone !== FARM_WALK_ZONE || !S.player) {
     S._nearBed = null;
-    if (S._farmWork) S._farmWork = null;
+    /* v2.3.7005: a town plot's step is game/townWork.js's (card FRM PR 5) */
+    if (S._farmWork && !S._farmWork.town) S._farmWork = null;
     return;
   }
   const P = S.player;

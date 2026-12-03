@@ -31,7 +31,7 @@ export const FARM_STEPS = ['dig', 'plant', 'water', 'feed', 'harvest'];
    0.7 s (BroTown's S._firemaking); a step is a little longer -- two swings of
    the hoe, a can's pour, the hands in the soil -- and digging longest.  Short
    enough that six beds' worth of steps is a minute's work, not a chore. */
-export const FARM_WORK_MS = Object.freeze({ dig: 1500, plant: 1100, water: 1150, feed: 1100, harvest: 1250 });
+export const FARM_WORK_MS = Object.freeze({ dig: 1500, plant: 1100, water: 1150, feed: 1100, harvest: 1250, fill: 1500 });   /* v2.3.7005: + `fill`, a town plot back to grass (card FRM PR 5): the dig's swings */
 
 /* ═══ v2.3.3439: THE FARMER'S OWN MOVES ═══
    The owner, 2026-10-17: "I'd like to have animations during the farming
@@ -41,7 +41,7 @@ export const FARM_WORK_MS = Object.freeze({ dig: 1500, plant: 1100, water: 1150,
    one of them -- digging the hoe, watering the can, planting, the compost
    and the harvest the kneel (v2.3.3136's cook crouch, its pan hidden behind a
    crate, is gone) -- frame by frame for these ms, a TURN of eight frames: */
-export const FARM_STEP_ANIM = Object.freeze({ dig: 'hoe', plant: 'kneel', water: 'water', feed: 'kneel', harvest: 'kneel' });
+export const FARM_STEP_ANIM = Object.freeze({ dig: 'hoe', plant: 'kneel', water: 'water', feed: 'kneel', harvest: 'kneel', fill: 'hoe' });   /* v2.3.7005: filling in is the hoe again (no new art) */
 export const FARM_ANIM_TURN = Object.freeze({
   /* raise (slower at the top), swing down fast, the strike held, pull back:
      750 ms, two swings a dig */
@@ -83,6 +83,8 @@ export const FARM_BEAT_SOUND = Object.freeze({
   water: Object.freeze({ key: 'farm-water', vol: OWNER_SOUNDS['farm-water'].vol, rate: 1 }),
   feed: Object.freeze({ key: 'farm-mould', vol: 1, rate: 1, parts: partsOf('farm-mould') }),
   harvest: Object.freeze({ key: 'footstep-v3', vol: 0.45, rate: 0.95 }),
+  /* v2.3.7005: filling a town plot in: the hoe in the dirt, as digging (no new sound) */
+  fill: Object.freeze({ key: 'farm-hoe', vol: 1, rate: 1, parts: partsOf('farm-hoe') }),
 });
 /** What beat `i` of a step plays: {key, vol, rate} and, for a file of parts,
  *  that beat's part in turn as {offset, duration}; `k` times the volume
@@ -213,6 +215,13 @@ export function cropStageOf(p, now) {
  *  dug earth -- darker watered, worked with compost fertilized, or both. */
 export function soilOf(p) {
   if (!p || (p.s !== 'tilled' && p.s !== 'planted')) return 'plot';
+  return dugSoilOf(p);
+}
+/** v2.3.7005: the soil a TOWN plot shows: dug earth whatever its state (a
+ *  town plot is never the farm's staked grass: a harvested one, `rough`,
+ *  stays dug earth until it is filled in; card FRM PR 5) */
+export function townSoilOf(p) { return dugSoilOf(p); }
+function dugSoilOf(p) {
   return p.water && p.feed ? 'bed-wetfed' : p.water ? 'bed-wet' : p.feed ? 'bed-fed' : 'bed-dug';
 }
 

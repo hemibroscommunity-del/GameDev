@@ -30,7 +30,9 @@
 
 **Proved**: `matter-table.test` §6 (off writes nothing; the lag, the bound, the rest at exactly 0, the hit, the landing's squash, strength 0, the hat (D6), a hat never bouncing (D2), only y and scale written (D3)); `mp-matter` 16/16 (on: offset off 0 running east and north, within 6, back to 0 standing, the afro's 1.5 read; off: no spring at all; the cape's 8 as before); the ghost audit's sample (jog and hit, east and south, the afro, `?materials=1`): 12/12.
 
-**Left**: the owner's strength; a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
+**The owner's verdict** (2026-12-03 ~22:20, on the preview: *"Hair bounce 1 looks good. Merge now and continue recommended"*): the afro's strength is 1 and the others keep part 12c's proportions to it (each divided by 1.5: long 0.8, wavy 0.67, blonde 0.53, split 0.4, slick-back and flat top 0.2); the bounce is ON by default (`?materials=0` the off-ramp; CLAUDE.md part 7: a trial the owner likes becomes everyone's default). For everyone that means: other players' hair and the townsfolk's hair bounce too, each by this phone's view of their moves (no wire), never under a hat or hood; a standing figure costs nothing.
+
+**Left**: a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
 
 ## PR 3 (v2.3.7142), 2026-12-03: leaf sways by the table
 

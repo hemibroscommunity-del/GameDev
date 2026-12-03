@@ -20,6 +20,8 @@ import { celebrateLifeSkillLevel } from '@/game/levelCelebration.js';
 import { _flyResourceToInventory } from '@/game/lifeSkillRewards.js';   /* v2.3.3136: the crop flies to the bag */
 import { FARM_BEDS } from '@/data/farmLayout.js';
 import { farmArtUrl } from '@/data/farmArtUrl.js';   /* data only: the network imports no renderer */
+import { SAY as TOWN_SAY } from '@/data/say/townPlot.js';   /* v2.3.7005 */
+import { say as sayWords } from '@/game/say.js';   /* this file's own say() is a popup */
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: ripe beds heard */
 
 const GOOD = '#59BF91';
@@ -46,6 +48,16 @@ export const FARM_ERR_TEXT = {
   fight: 'Not while fighting a player',   /* v2.3.3183: no planting or compost in a fight with a player (server nomansland.js) */
   'timeout-order': 'No answer yet. Checking the board',   /* v2.3.3134 (review): farmBus asks for the board */
   'orders-closed': 'The order board is closed for now',
+  /* v2.3.7005: the town's plots (server/src/farmspots.js; card FRM PR 5),
+     their words in the table (data/say/townPlot.js).  `newer` above serves
+     them too: a sector a newer worker wrote is shut */
+  taken: sayWords(TOWN_SAY, 'townPlot.errTaken'),
+  full: sayWords(TOWN_SAY, 'townPlot.errFull'),
+  theirs: sayWords(TOWN_SAY, 'townPlot.errTheirs'),
+  shovel: sayWords(TOWN_SAY, 'townPlot.errShovel'),
+  growing: sayWords(TOWN_SAY, 'townPlot.errGrowing'),
+  where: sayWords(TOWN_SAY, 'townPlot.errWhere'),
+  have: sayWords(TOWN_SAY, 'townPlot.errHave'),
 };
 
 /* A bag key's name as the farm says it: "Carrot", "Carrot Seeds", "Compost".
@@ -53,6 +65,7 @@ export const FARM_ERR_TEXT = {
    the key itself -- the words over a player are never text a message chose. */
 export function farmItemName(key) {
   if (key === FARM.COMPOST) return 'Compost';
+  if (key === FARM.SHOVEL) return 'Shovel';   /* v2.3.7005: the Feed & Seed sells one (card FRM) */
   const s = farmCropOfSeed(key);
   if (s) return FARM.CROPS[s].name + ' Seeds';
   const c = farmCropOfItem(key);
@@ -126,13 +139,18 @@ export function farmFeedback(S, payload, deps) {
          S._farmLastStep), in the owner's own ripe picture -- the fish's way
          out of the water (lifeSkillRewards v2.3.1429, `pop`). */
       const ls = S && S._farmLastStep;
-      const bed = ls && ls.step === 'harvest' && Date.now() - ls.at < 8000 && S.currentZone === 'farm_home' ? FARM_BEDS[ls.bed] : null;
-      if (bed) {
+      const fresh = ls && ls.step === 'harvest' && Date.now() - ls.at < 8000;
+      const bed = fresh && S.currentZone === 'farm_home' ? FARM_BEDS[ls.bed] : null;
+      /* v2.3.7005: or the town plot you pulled it from (game/townWork.js
+         keeps its centre: card FRM PR 5) */
+      const spot = bed ? { x: bed.x + bed.w / 2, y: bed.y + 20 }
+        : fresh && S.currentZone === 'wheel' && Number.isFinite(ls.x) && Number.isFinite(ls.y) ? { x: ls.x, y: ls.y } : null;
+      if (spot) {
         let k = 0;
         for (const key of Object.keys(did.items)) {
           const cropId = farmCropOfItem(key);
           if (!cropId) continue;
-          const at = { x: bed.x + bed.w / 2, y: bed.y + 20 };
+          const at = spot;
           setTimeout(() => { try { _flyResourceToInventory(S, at.x, at.y, farmArtUrl(cropId + '-ripe'), { pop: true }); } catch (e) { /* visual */ } }, k * 160);
           k += 1;
         }
