@@ -44,7 +44,7 @@ import { ZONES } from '@/data/zones.js';
 import { farmBus } from '@/ui/mobile/farmBus.js';
 import { bedNext, farmClock, farmWorkBeats, FARM_WORK_MS, farmBeatPlay } from '@/game/farmWork.js';
 import { digAheadCell, digCellAt, digCellCentre, plotChoice } from '@/game/townPlots.js';
-import { farmSeedToPlant } from '@/game/farmWalk.js';
+import { farmSeedToPlant, tickFarmWalk } from '@/game/farmWalk.js';
 import { FARM_ERR_TEXT } from '@/game/farmFeedback.js';
 import { holdTownTools } from '@/game/farmTrip.js';
 import { farmToolsAtLogin, farmMovesZone } from '@/game/farmTools.js';
@@ -136,7 +136,17 @@ function choiceAt(S, W, c) {
 }
 const same = (a, b) => (!a && !b) || (!!a && !!b && a.c === b.c && a.step === b.step && a.fill === b.fill && a.why === b.why && a.square === b.square);
 
-/** Per frame, from BroTown's loop (beside tickFarmWalk): the plot your work
+/** v2.3.7005 (FRM part 8, main merged in): BroTown's frame step `farm`, one
+ *  call -- the farm's beds (game/farmWalk.js tickFarmWalk), then the town's
+ *  plots, in that order as before.  One statement in BroTown.jsx where there
+ *  were two: with main's three new ones the file sat one over its four-lines
+ *  line (6917 > 6916), and nobody raises a line. */
+export function tickFarmGround(S, now) {
+  tickFarmWalk(S, now);
+  tickTownWork(S, now);
+}
+
+/** Per frame, from BroTown's loop (through tickFarmGround, after tickFarmWalk): the plot your work
  *  is aimed at (S._nearPlot), a step in progress (its sounds, its end, or its
  *  being walked away from), and the farmer's moves let go of off the safe
  *  ground. */

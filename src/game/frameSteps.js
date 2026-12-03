@@ -30,7 +30,7 @@
  *   sound       tickWaterAmbience to tickDanceMusic (the six ambience ticks)
  *   ride        rideStepped               (game/ride.js)
  *   zone        handleZoneTransitions, updateZoneMechanics, updateDungeonWaves
- *   farm        tickFarmWalk              (game/farmWalk.js)
+ *   farm        tickFarmGround            (game/townWork.js: tickFarmWalk, then tickTownWork)
  *   townsfolk   raceTick, townsfolkFrame  (game/race.js, game/townsfolkDay.js)
  *   monsters    updateMonsterCombat       (game/monsterCombat.js)
  *   weaponFeel  swordFeelFrame, staffFeelFrame, bowFeelFrame
@@ -80,7 +80,7 @@ export const STEPS = [
   { name: 'sound', calls: ['tickWaterAmbience', 'tickTownAmbience', 'tickAmbientBeds', 'tickRideSound', 'tickHeartbeat', 'tickDanceMusic'], inLegacy: true },
   { name: 'ride', calls: ['rideStepped'], inLegacy: true },
   { name: 'zone', calls: ['handleZoneTransitions', 'updateZoneMechanics', 'updateDungeonWaves'], inLegacy: true },
-  { name: 'farm', calls: ['tickFarmWalk'], inLegacy: true },
+  { name: 'farm', calls: ['tickFarmGround'], inLegacy: true },   /* v2.3.7005: the farm's beds and the town's plots (game/townWork.js tickFarmGround) */
   { name: 'townsfolk', calls: ['raceTick', 'townsfolkFrame'], inLegacy: true },
   { name: 'monsters', calls: ['updateMonsterCombat'], inLegacy: true },
   { name: 'weaponFeel', calls: ['swordFeelFrame', 'staffFeelFrame', 'bowFeelFrame'], inLegacy: true },

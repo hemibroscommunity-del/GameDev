@@ -626,8 +626,8 @@ import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
 import { warpToFarm } from '@/game/farmTrip.js';   /* v2.3.3136: the way onto it waits for it; v2.3.4366: the buildings' one warp, which holds */
-import { tickFarmWalk, startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed worked where it lies */
-import { tickTownWork, tapTownPlotAtCss, townPlotAtCss, farmMovesZone } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town too (card FRM PR 5) */
+import { startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed worked where it lies */
+import { tickFarmGround, tapTownPlotAtCss, townPlotAtCss, farmMovesZone } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town too (card FRM PR 5) */
 import { bedAt, farmExCode } from '@/game/farmWork.js';
 import { FarmBedPrompt } from '@/ui/mobile/FarmBedPrompt.jsx';   /* v2.3.3136 */
 import { folkDisplayName } from '@/data/folkNames.js';   /* v2.3.4048: the townsfolk's nicknames, where a player reads one */
@@ -6065,7 +6065,7 @@ export var BroTown = function BroTown(_ref0) {
            The one your boots stand in reach of and its next step (the stick's
            picture, E, a tap), and a step under way -- its sounds, its end, or
            your walking away from it (game/farmWalk.js) */
-        if (_steps) _steps.to(0, 6); tickFarmWalk(S, Date.now()); tickTownWork(S, Date.now()); if (_steps) _steps.to(6, 0);   /* v2.3.5341: the step `farm`; v2.3.7005: + the town's plots */
+        if (_steps) _steps.to(0, 6); tickFarmGround(S, Date.now()); if (_steps) _steps.to(6, 0);   /* v2.3.5341: the step `farm`; v2.3.7005: + the town's plots (game/townWork.js tickFarmGround: the farm's beds, then the town's; one call, so BroTown.jsx stays at its four-lines line once main's own three statements are in) */
 
 
         /* Revive harvested gather nodes whose respawnAt has elapsed.
