@@ -65,6 +65,7 @@ import { loadSprites, EFFECT_PALETTE } from '../style/scene.js';
 import { promptFor, edgePromptFor, hasEdgePieces, blendPromptFor } from './prompts.js';
 import { STEP_SOUNDS, STEP_LABELS, stepOf, cleanSteps } from '../world/core/footsteps.js';
 import { MAKE_AGAIN } from './audit-list.js';   /* v2.3.7082: the ground audit's verdicts on the cards */
+import { measureGround, measureWords } from '../style/groundMeasure.js';   /* v2.3.7095: does it take the light (card ART part 8) */
 
 const TILE = PIXEL.groundTile, GPA = PIXEL.gamePxPerArtPx;   /* 1024 px a swatch, 0.5 game px a px */
 const K = Math.round(PLAN.worldPxPerArtPx / GPA);               /* ground px per plan art px: 3 */
@@ -850,6 +851,20 @@ function renderSwatch(e) {
     const cv = el('canvas'); cv.dataset.thumb = kv(e.id, ver);
     drawThumb(cv, t ? t.byVer[ver] : null);
     v.appendChild(cv);
+    /* v2.3.7095 (card ART, part 8): a picture made here says whether it takes
+       the game's light (style/groundMeasure.js): the owner's first painted
+       meadow read "too flat" by these numbers before he saw it so in the game */
+    const tv = t && t.byVer[ver];
+    if (tv && tv.png && S.prep.has(kv(e.id, ver))) {
+      const mdiv = el('div', 'sw-measure', 'Measuring the light…');
+      mdiv.dataset.measure = kv(e.id, ver);
+      v.appendChild(mdiv);
+      measureTile(kv(e.id, ver), tv.png).then((m) => {
+        mdiv.textContent = m ? measureWords(m) : '';
+        mdiv.classList.toggle('flat', !!(m && m.flat));
+        if (m && m.flat) mdiv.textContent += '. The game lights a ground by its own light and dark: ask for crisp, clearly lighter and darker clumps and pebbles. (A line for new painted pictures, not a verdict on the old pixel ones.)';
+      });
+    }
     const row = el('div', 'row');
     const lab = el('label', 'btn', S.prep.has(kv(e.id, ver)) ? 'Replace…' : 'Add picture');
     const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.dataset.file = kv(e.id, ver);
@@ -894,6 +909,23 @@ function renderSwatch(e) {
   see.addEventListener('click', () => { const sp = spotFor(e.id); setSpot(sp.x, sp.y, `${e.name}, on the map`); $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const r1 = el('div', 'row'); r1.appendChild(see); box.appendChild(r1);
   if (PIECES && hasEdgePieces(e)) box.appendChild(edgeBlock(e));
+}
+
+/* v2.3.7095: each finished tile measured once (its PNG unpacked, read, let
+   go): a picture made again is a new PNG, so measured again */
+const _measured = new Map();   /* "id|A" -> { png, m } */
+async function measureTile(key, png) {
+  const had = _measured.get(key);
+  if (had && had.png === png) return had.m;
+  let m = null;
+  try {
+    const c = await blobToCanvas(png, TILE);
+    const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+    m = measureGround(d, c.width, c.height);
+    release(c);
+  } catch (e) { m = null; }
+  _measured.set(key, { png, m });
+  return m;
 }
 
 /* ═══ v2.3.7082: THE GROUND AUDIT ON THE CARD (card ART, part 3) ═══

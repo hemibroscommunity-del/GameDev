@@ -113,6 +113,18 @@ replaced, and from A on a reload's remake or a restore; a painted B replaces
 it with Add picture. Studio, a suite (`ground-second`) and a browser check:
 nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
 
+## Part 8 (tag 7095): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
