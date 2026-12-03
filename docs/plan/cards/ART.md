@@ -107,3 +107,11 @@ The owner makes the ground again from the audit; a session lays the zip in
 and re-bakes both Wheels. The flags in the census (briefs that ask for
 standing things, 256 colours a ground) are each a question for the owner
 first.
+
+## The remake plan (tag 7089)
+
+The owner, 23:36 UTC 2026-12-02: *"I want your thoughts on regenerating the
+art with digital painting, recoloring, and mobile performance in mind
+(particularly memory)"*. A plan only, no game code: `docs/ART-REMAKE-PLAN.md`
+(the look in prompt words, recolour by grey parts, memory by kind and phase,
+the order and its proofs, the risks; what is the same whichever look wins).
