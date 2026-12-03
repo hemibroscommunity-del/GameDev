@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "8e7cf903f83e30e36611ce5b5703ef0dd72ccb51",
+  "tree": "6c13eb240586c285026586d4f9300070d6fae147",
+  "committedAt": "2026-12-03T14:22:37-08:00",
+  "subject": "Merge pull request #2508 from hemibroscommunity-del/claude/tre-pines",
+  "files": 10193,
+  "bytes": 1170641626,
+  "listingSha256": "06b25036f005df44a6a98ac3935641d40025e50f108674b72f72f6e0d209a6ce",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
