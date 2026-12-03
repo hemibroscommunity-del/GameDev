@@ -924,6 +924,7 @@ function _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId
   const da = artForFacing(art, dir);
   const a = bodyArtSeg(da) ? da : null;
   const key = bodySheetKey(skinId, pantsId, shoesId, null, null, eye && eye.id, pose, dir, a, blank && blank.id, true);
+  if (_askOnly) { _askOnly.push(key); return null; }   /* v2.3.7123: which sheet only (bodyKeysAsked: the townsfolk's far-from-town step), nothing baked */
   const entry = _bodySheets[key];
   if (entry === undefined) {
     const bp = buildBodySheet(key, pose, dir, skinT, pantsT, shoesT, null, eye && eye.t, a, blank && blank.rects);
@@ -1021,6 +1022,27 @@ export function peekBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, eye
   if (!skinT && !pantsT && !shoesT && !eye && !_art && !blank) return getFrame(pose, dir, frameIdx);
   const entry = _bodySheets[bodySheetKey(skinId, pantsId, shoesId, null, 'none', eye && eye.id, pose, dir, _art, blank && blank.id)];
   return Array.isArray(entry) && entry.length ? entry[((frameIdx % entry.length) + entry.length) % entry.length] : null;
+}
+/* ═══ v2.3.7123 (card LIT, PR 23): THE TOWNSFOLK WITH DRAWINGS, LIT ═══
+   Four townsfolk wear looks the numbers refuse (an eye style, a stripe on the
+   trousers): drawn from full-colour copies, flat, 16 to 18 MB of them held
+   (LIT-22.md).  While lit, each such pose is the numbers' frame with his
+   drawings laid over it, as every other player's since LIT 12
+   (entityRenderer.js _drawFolk), and the loading screen bakes his drawings'
+   sheet instead of the copy (prewarmFolkBodies, folkMarksAsk).  Lit or flat
+   must be known first: marksDecidable / whenMarksDecidable. */
+let _marksKnown = false;
+export function marksDecidable() { return _marksKnown; }
+export function whenMarksDecidable() {
+  return Promise.all([whenLitKnown(), preloadLookSheets()]).catch(() => null).then(() => { _marksKnown = true; });
+}
+/** Ask for a look's drawings' sheet where the lit program lays them over the
+ *  numbers (baked into awaitBodyBuilds' sink, or its key into bodyKeysAsked's
+ *  list): true; false where it would not (flat, a pose the numbers lack). */
+export function folkMarksAsk(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId) {
+  if (!lookMarksWanted(pose, dir, art, eyeStyleId)) return false;
+  _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId);
+  return true;
 }
 /* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
 if (typeof window !== 'undefined') {

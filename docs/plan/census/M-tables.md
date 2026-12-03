@@ -14,7 +14,7 @@ fails a page that is not the scan's (line numbers aside). The tables line
 | written into (apart) | 15 | 15 |
 | handed on (apart) | 10 | 14 |
 | frozen (a call: apart) | 2 | 2 |
-| lone constants | 72 | 69 |
+| lone constants | 70 | 69 |
 | ...tuned (leave with the tables) | 0 | 0 |
 
 Suites that name a counted table or a tuned constant by its text: 0 (). They move with the two table PRs (the owner's review, 2026-11-17).
@@ -42,7 +42,7 @@ name; the PR that moved it showed each deep-equal to its literal before.
 - `src/rendering/tables/render.js` (3): `PET_DRAW_K`, `SECTORS`, `PRINT_W`
 - `src/rendering/tables/skills.js` (26): `CHOP_STANDIN_H`, `COOK_STANDIN_H`, `COOK_PAN_DX`, `CHOP_OFFSET`, `FIRE_STANDIN_H`, `CHOP_INK_KEYS`, `COOK_URL`, `STANDIN_REF_BODY_H`, `FARM_GEAR`, `FARM_PEER_LAYERS`, `GEAR_STRIP_TWIN`, `DRESSED_ONE_FRAME`, `FIRE_FEET_ROW`, `FIRE_LOG_BAND`, `FIRE_GEAR_REG`, `NODE_SPRITE_HEIGHT_BASE`, `NODE_SPRITE_ANCHOR_Y`, `NODE_ART_BASE`, `NODE_HPBAR_AT`, `NODE_LABEL_TOP`, `CAMPFIRE_HPBAR_GAP`, `NODE_TIER_TINT`, `SMITH_ANVIL_W`, `SMITH_ANVIL_X`, `SMITH_ANVIL_FOOT`, `SMITH_FACE_Y`
 - `src/rendering/tables/social.js` (1): `EMOTE_POP_PX`
-- `src/rendering/tables/townsfolk.js` (8): `NPC_TALK_PX`, `NPC_SPRITE_SCALE`, `NPC_FRAME_FEET_Y`, `NPC_FRAME_TOP_Y`, `NPC_PLATE_DROP_FRAC`, `NPC_DIRS_8`, `NPC_WALK_PX_PER_FRAME`, `QUEST_BADGE_R`
+- `src/rendering/tables/townsfolk.js` (10): `FOLK_FAR_MARGIN`, `FOLK_POSE_MARGIN`, `NPC_TALK_PX`, `NPC_SPRITE_SCALE`, `NPC_FRAME_FEET_Y`, `NPC_FRAME_TOP_Y`, `NPC_PLATE_DROP_FRAC`, `NPC_DIRS_8`, `NPC_WALK_PX_PER_FRAME`, `QUEST_BADGE_R`
 - `src/rendering/tables/ui.js` (28): `THREAT_SKULL_PX`, `HPBAR_ASPECT`, `HPBAR_IN_X`, `HPBAR_IN_W`, `HPBAR_IN_Y`, `HPBAR_IN_H`, `PEER_HPBAR_Y`, `MONSTER_HPBAR_W`, `PLAYER_HPBAR_W`, `PLAYER_HEART_SIZE`, `MONSTER_HEART_SIZE`, `HP_RING_OUTER_R`, `HP_RING_GAP_PX`, `PLATE_BORDER_PX`, `PLATE_LEVEL_STROKE_PX`, `PLATE_H_RATIO`, `PLATE_PAD_L_RATIO`, `PLATE_GAP_RATIO`, `PLATE_PAD_R_RATIO`, `PLATE_BADGE_TYPE_RATIO`, `RES_BAR_W`, `RES_BAR_H`, `RES_MP_Y`, `RES_BLOCK_W`, `RES_FILL`, `RES_GHOST`, `RES_GHOST_HEX`, `RES_SPENT_GAP`
 
 ## 1. The tables (counted)
@@ -60,7 +60,7 @@ leave with their renderer's tables.
 
 ## 3. The other lone constants (stay)
 
-- entityRenderer.js: `WARD_RING_MS`:140, `COLLISION_GLOW_RANGE_PX`:190, `SKULL_RED_TINT`:195, `HUD_BAR_VER`:200, `PEER_HPBAR_HOLD_MS`:249, `NOTICE_MS`:257, `HPBAR_FLASH_MS`:269, `POPUP_BAR_CLEAR`:279, `SPAWN_FX_MS`:294, `BOSS_SEE_THROUGH`:315, `FOLK_FAR_MARGIN`:528, `FOLK_POSE_MARGIN`:530, `TRAIT_NFT_ID`:814, `TRAIT_VER`:821, `HEAD_WATCH_MS`:1053, `BODY_DATA_TIMEOUT_MS`:1129, `MASKED_CAP`:2280, `KEEP_QUIET_MS`:2326, `KEEP_PER_SLICE`:2326, `KEEP_GAP_MS`:2326, `KEEP_MAX`:2332, `KEEP_LONGEST_MS`:2332, `_BAKE_BUSY_MAX`:2704, `_BAKE_STUCK_MS`:3119, `_LOCAL_PATIENCE_MS`:3132, `PEER_LOOK_SLICE_MS`:3260, `FISH_TOP_CAP`:4063, `FISH_SKIN_DARK`:4070, `FISH_SKIN_LIGHT`:4070, `FISH_STEEL_LO`:4070, `FISH_STEEL_HI`:4070, `FISH_STEEL_INK`:4070, `FISH_RIM_MIN`:4071, `FISH_PINE_RG`:4072, `HAIR_MASK_ROUNDS`:4418, `SWORD_SWING_MS`:4673, `BOW_SHOT_MS`:4678, `BOW_RELEASE_MS`:4683, `HP_RING_BAND`:5059, `HP_RING_TRACK`:5062, `HP_RING_CENTER_FILL`:5063, `HP_TIER_GREEN`:5064, `HP_TIER_YELLOW`:5064, `HP_TIER_ORANGE`:5064, `HP_TIER_RED`:5064, `HP_RING_OUTLINE`:5065, `HP_GHOST_WHITE`:5066, `HP_GHOST_DRAIN`:5067, `HP_GHOST_DRAIN_M`:5068, `HP_GHOST_HOLD_MS`:5071, `SWING_ANIM_MS`:5169, `THROW_RELEASE_GRACE_MS`:5192, `PLATE_INK`:5592, `PLATE_FILL_ALPHA`:5723, `PLATE_NAME_FILL`:5733, `PLATE_NAME_WEIGHT`:5740, `PLATE_BORDER_ALPHA`:5747, `PLATE_LEVEL_STROKE`:5812, `PLATE_ALARM_FILL`:5830, `PLATE_ALARM_FILL_ALPHA`:5856, `PLATE_ALARM_NAME_FILL`:5857, `PLATE_ALARM_NAME_WEIGHT`:5858, `PLATE_BOSS_FILL`:5868, `PLATE_BOSS_FILL_ALPHA`:5869, `PLATE_ALARM_LEVEL_FILL`:5878, `PLATE_ENGAGED_MS`:5882, `BRO_BADGE_URL`:6037, `CUE_ZOOM_MAX`:6237, `SOUTH_BLOCK_OFFHAND_ENABLED`:6589, `RES_SLIDE_MS`:7621, `RES_TRACK`:7626, `RES_BORDER_COL`:7627
+- entityRenderer.js: `WARD_RING_MS`:140, `COLLISION_GLOW_RANGE_PX`:190, `SKULL_RED_TINT`:195, `HUD_BAR_VER`:200, `PEER_HPBAR_HOLD_MS`:249, `NOTICE_MS`:257, `HPBAR_FLASH_MS`:269, `POPUP_BAR_CLEAR`:279, `SPAWN_FX_MS`:294, `BOSS_SEE_THROUGH`:315, `TRAIT_NFT_ID`:810, `TRAIT_VER`:817, `HEAD_WATCH_MS`:1049, `BODY_DATA_TIMEOUT_MS`:1125, `MASKED_CAP`:2287, `KEEP_QUIET_MS`:2333, `KEEP_PER_SLICE`:2333, `KEEP_GAP_MS`:2333, `KEEP_MAX`:2339, `KEEP_LONGEST_MS`:2339, `_BAKE_BUSY_MAX`:2711, `_BAKE_STUCK_MS`:3131, `_LOCAL_PATIENCE_MS`:3144, `PEER_LOOK_SLICE_MS`:3272, `FISH_TOP_CAP`:4081, `FISH_SKIN_DARK`:4088, `FISH_SKIN_LIGHT`:4088, `FISH_STEEL_LO`:4088, `FISH_STEEL_HI`:4088, `FISH_STEEL_INK`:4088, `FISH_RIM_MIN`:4089, `FISH_PINE_RG`:4090, `HAIR_MASK_ROUNDS`:4436, `SWORD_SWING_MS`:4691, `BOW_SHOT_MS`:4696, `BOW_RELEASE_MS`:4701, `HP_RING_BAND`:5077, `HP_RING_TRACK`:5080, `HP_RING_CENTER_FILL`:5081, `HP_TIER_GREEN`:5082, `HP_TIER_YELLOW`:5082, `HP_TIER_ORANGE`:5082, `HP_TIER_RED`:5082, `HP_RING_OUTLINE`:5083, `HP_GHOST_WHITE`:5084, `HP_GHOST_DRAIN`:5085, `HP_GHOST_DRAIN_M`:5086, `HP_GHOST_HOLD_MS`:5089, `SWING_ANIM_MS`:5187, `THROW_RELEASE_GRACE_MS`:5210, `PLATE_INK`:5610, `PLATE_FILL_ALPHA`:5741, `PLATE_NAME_FILL`:5751, `PLATE_NAME_WEIGHT`:5758, `PLATE_BORDER_ALPHA`:5765, `PLATE_LEVEL_STROKE`:5830, `PLATE_ALARM_FILL`:5848, `PLATE_ALARM_FILL_ALPHA`:5874, `PLATE_ALARM_NAME_FILL`:5875, `PLATE_ALARM_NAME_WEIGHT`:5876, `PLATE_BOSS_FILL`:5886, `PLATE_BOSS_FILL_ALPHA`:5887, `PLATE_ALARM_LEVEL_FILL`:5896, `PLATE_ENGAGED_MS`:5900, `BRO_BADGE_URL`:6055, `CUE_ZOOM_MAX`:6255, `SOUTH_BLOCK_OFFHAND_ENABLED`:6607, `RES_SLIDE_MS`:7639, `RES_TRACK`:7644, `RES_BORDER_COL`:7645
 - effectsRenderer.js: `BLOCK_POSE_FRAME`:39, `PEER_CHOP_IDLE_MS`:142, `GPU_WAIT_MS`:143, `PEER_INK_CAP`:168, `PEER_INK_IDLE_MS`:169, `PRINT_TTL_MS`:188, `PRINT_ALPHA`:189, `FARM_MIN_BLOB`:276, `PEER_CHOP_REACH`:303, `PEER_COOK_REACH`:304, `PEER_GATHER_NODE_TTL_MS`:305, `PEER_SEAT_MATCH_PX`:310, `CHOP_GEAR_FW`:345, `DRESSED_MAX`:378, `FIRE_FRAME_MS`:447, `PEER_FIG_BUDGET`:585, `PEER_FIG_IDLE_MS`:593, `PEER_FIG_LOAD_MS`:601, `PEER_FIG_RETRY_MS`:602, `PEER_GREAVES_WAIT_MS`:603, `GEAR_STRIP_TIMEOUT_MS`:604, `DMG_FONT_PX`:873, `DMG_CRIT_FONT_PX`:874, `MSG_EDGE_PX`:934, `DMG_CRIT_COLOR`:944, `MAGIC_BOLT_FRAME_MS`:1029, `HOT_SPECIAL_ARROW`:1125, `SWORD_FEEL_AUTHORED_DIR`:1143, `JET_STREAM_ENABLED`:1342, `JET_LINGER_MS`:1343, `JET_ALPHA`:1347, `JET_MAX`:1351, `FX_BURST_MS`:1407, `SLIME_WAVE_MS`:1466, `ARROW_BLAST_MS`:1467, `ARROW_BLAST_D`:1468, `SNOWBALL_BURST_MS`:1486, `SNAP_G`:1606, `SNAP_REST_MS`:1607, `SNAP_FADE_MS`:1608, `SNAP_MAX`:1609, `PROP_SLASHES_PER_PROP`:1610, `PROP_ARROWS_PER_PROP`:1613, `PROP_SCORCHES_PER_PROP`:1614, `PROP_MARKS_MAX`:1615, `SCORCH_GLOW_MS`:1616, `ORE_SPLIT_MS`:1907, `ORE_POP_LATE_MS`:1920, `DMG_BMP_BAKE_PX`:1992, `DMG_WORD_BAKE_PX`:1995, `DMG_WORD_PAGE_PX`:1996, `NPC_BUBBLE_REACH`:2184, `EMOTE_POP_FONT`:2189, `REMOTE_BAKE_CACHE_MAX`:2294, `BEAM_RISE_S`:2360, `BEAM_A`:2361, `BEAM_HALO_A`:2362, `BEAM_FLICKER`:2363, `BEAM_PULSE_HZ`:2364, `BEAM_MOTES`:2365, `LOOT_BEAMS_MAX`:2369, `PEER_FIRES`:2375, `LAND_S`:2397, `POP_JUMP`:2399, `POP_DELAY_S`:2400, `POP_ARC_S`:2401, `POP_BOUNCE_S`:2402, `SMITH_FLAME_H0`:2490, `WHIRL_CATCH_MAX`:2496
 
 ## 4. Apart: not counted, they stay
@@ -71,21 +71,21 @@ literal wrapped in `Object.freeze` (a call).
 
 | name | file | line | why | suites that read it |
 |---|---|---|---|---|
-| `_propsDrawn` | entityRenderer.js | 385 | written: assigned (line 15612) | - |
-| `_fgDrawn` | entityRenderer.js | 391 | written: assigned (line 15711) | - |
-| `_traitCache` | entityRenderer.js | 870 | written: assigned (line 898) | - |
-| `_keepQueue` | entityRenderer.js | 2335 | written: .push() (line 2339) | - |
-| `_bakeWorkerStats` | entityRenderer.js | 2627 | written: counted (line 2708) | - |
-| `_bakeQueue` | entityRenderer.js | 2700 | written: .push() (line 2720) | - |
-| `_localBakeStats` | entityRenderer.js | 3102 | written: counted (line 2817) | - |
-| `_localMisses` | entityRenderer.js | 3131 | written: .shift() (line 3161) | - |
-| `_peerBakeStats` | entityRenderer.js | 3183 | written: counted (line 3204) | - |
-| `_peerQueue` | entityRenderer.js | 3185 | written: .splice() (line 3239) | - |
-| `prewarmProgress` | entityRenderer.js | 3400 | written: assigned (line 3469) | - |
-| `_hairMaskCache` | entityRenderer.js | 4375 | written: assigned (line 4380) | loader-retries |
-| `_standInHairClip` | entityRenderer.js | 4689 | written: assigned (line 4733) | - |
-| `_traitTex` | entityRenderer.js | 4912 | written: assigned (line 4936) | - |
-| `_mannequinTex` | entityRenderer.js | 4919 | written: assigned (line 4945) | - |
+| `_propsDrawn` | entityRenderer.js | 385 | written: assigned (line 15630) | - |
+| `_fgDrawn` | entityRenderer.js | 391 | written: assigned (line 15729) | - |
+| `_traitCache` | entityRenderer.js | 866 | written: assigned (line 894) | - |
+| `_keepQueue` | entityRenderer.js | 2342 | written: .push() (line 2346) | - |
+| `_bakeWorkerStats` | entityRenderer.js | 2634 | written: counted (line 2715) | - |
+| `_bakeQueue` | entityRenderer.js | 2707 | written: .push() (line 2727) | - |
+| `_localBakeStats` | entityRenderer.js | 3114 | written: counted (line 2824) | - |
+| `_localMisses` | entityRenderer.js | 3143 | written: .shift() (line 3173) | - |
+| `_peerBakeStats` | entityRenderer.js | 3195 | written: counted (line 3216) | - |
+| `_peerQueue` | entityRenderer.js | 3197 | written: .splice() (line 3251) | - |
+| `prewarmProgress` | entityRenderer.js | 3412 | written: assigned (line 3481) | - |
+| `_hairMaskCache` | entityRenderer.js | 4393 | written: assigned (line 4398) | loader-retries |
+| `_standInHairClip` | entityRenderer.js | 4707 | written: assigned (line 4751) | - |
+| `_traitTex` | entityRenderer.js | 4930 | written: assigned (line 4954) | - |
+| `_mannequinTex` | entityRenderer.js | 4937 | written: assigned (line 4963) | - |
 | `_fxPreload` | effectsRenderer.js | 28 | written: .push() (line 40) | loader-retries |
 | `_combatTrimStats` | effectsRenderer.js | 44 | written: assigned (line 14202) | loader-retries |
 | `_standInTrimStats` | effectsRenderer.js | 65 | written: assigned (line 119) | - |
@@ -101,16 +101,16 @@ literal wrapped in `Object.freeze` (a call).
 | `ORE_TEX` | effectsRenderer.js | 1816 | written: assigned (line 1817) | pixel-readers |
 | `ORE_ICON_TIER_TEX` | effectsRenderer.js | 1879 | written: assigned (line 1882) | - |
 | `SMITH_ANVIL` | effectsRenderer.js | 2485 | written: assigned (line 2487) | - |
-| `_staffTipOut` | entityRenderer.js | 145 | handed on: an argument (line 11372) | - |
+| `_staffTipOut` | entityRenderer.js | 145 | handed on: an argument (line 11390) | - |
 | `_hudBarTex` | entityRenderer.js | 201 | handed on: in a literal (line 236) | renderer-life |
-| `NODE_HPBAR_PARTS` | entityRenderer.js | 646 | handed on: aliased (line 687) | - |
-| `JOG_EW_HAIR_TUNE` | entityRenderer.js | 1293 | handed on: returned (line 1295) | - |
-| `_BASE_DIRS` | entityRenderer.js | 3408 | handed on: an argument (line 3029) | - |
-| `PLAYER_HP_NUM_STYLE` | entityRenderer.js | 5042 | handed on: in a literal (line 703) | - |
-| `HP_RING_MAX_STYLE` | entityRenderer.js | 5072 | handed on: in a literal (line 7182) | - |
-| `MONSTER_HP_NUM_STYLE` | entityRenderer.js | 5080 | handed on: in a literal (line 5353) | - |
-| `_STAND_SOUTH` | entityRenderer.js | 5516 | handed on: an argument (line 5518) | hud-frame |
-| `PLATE_BAND` | entityRenderer.js | 5759 | handed on: in a literal (line 6552) | - |
+| `NODE_HPBAR_PARTS` | entityRenderer.js | 642 | handed on: aliased (line 683) | - |
+| `JOG_EW_HAIR_TUNE` | entityRenderer.js | 1289 | handed on: returned (line 1291) | - |
+| `_BASE_DIRS` | entityRenderer.js | 3420 | handed on: an argument (line 3036) | - |
+| `PLAYER_HP_NUM_STYLE` | entityRenderer.js | 5060 | handed on: in a literal (line 699) | - |
+| `HP_RING_MAX_STYLE` | entityRenderer.js | 5090 | handed on: in a literal (line 7200) | - |
+| `MONSTER_HP_NUM_STYLE` | entityRenderer.js | 5098 | handed on: in a literal (line 5371) | - |
+| `_STAND_SOUTH` | entityRenderer.js | 5534 | handed on: an argument (line 5536) | hud-frame |
+| `PLATE_BAND` | entityRenderer.js | 5777 | handed on: in a literal (line 6570) | - |
 | `_emoteIds` | effectsRenderer.js | 34 | handed on: aliased (line 9085) | - |
 | `_emoteSrcs` | effectsRenderer.js | 34 | handed on: aliased (line 9085) | - |
 | `_emoteEms` | effectsRenderer.js | 34 | handed on: aliased (line 9085) | - |
@@ -125,8 +125,8 @@ literal wrapped in `Object.freeze` (a call).
 | `DMG_DIGIT_CHARS` | effectsRenderer.js | 2007 | handed on: an argument (line 2012) | - |
 | `_NO_HOP` | effectsRenderer.js | 2435 | handed on: returned (line 2407) | - |
 | `_AT_MIDDLE` | effectsRenderer.js | 2472 | handed on: aliased (line 9630) | loot-clock |
-| `_PEER_WORN_SLOTS` | entityRenderer.js | 3234 | frozen | - |
-| `CAPTURE_FACING` | entityRenderer.js | 5453 | frozen | - |
+| `_PEER_WORN_SLOTS` | entityRenderer.js | 3246 | frozen | - |
+| `CAPTURE_FACING` | entityRenderer.js | 5471 | frozen | - |
 | `PEER_FIG_EST` | effectsRenderer.js | 590 | frozen | - |
 | `GOO_HOLD` | effectsRenderer.js | 2502 | frozen | - |
 
