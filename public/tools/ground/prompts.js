@@ -11,7 +11,7 @@
  * So two chats about the same swatch ask exactly the same question, and a
  * change to the style bible changes every prompt at once.
  */
-import { PIXEL, HD_STYLE, QUIET_GROUND, NO_DIRECTION, PLANK_BOARDS, KEY_MATCH, EDGE_MATCH, EDGE_BACKGROUND, BLEND_MATCH, personScale, GROUND_VIEW, WALK_OVER } from '../style/bible.js';   /* v2.3.6292: + the buildings' view and the walk-over rule */
+import { PIXEL, HD_STYLE, QUIET_GROUND, NO_DIRECTION, PLANK_BOARDS, KEY_MATCH, EDGE_MATCH, EDGE_BACKGROUND, BLEND_MATCH, personScale, GROUND_VIEW, WALK_OVER, GROUND_STYLE } from '../style/bible.js';   /* v2.3.6292: + the buildings' view and the walk-over rule; v2.3.7082: + GROUND_STYLE */
 
 /* Swatches that ARE a surface -- a street, planks, gravel -- rather than
    ground things sit on.  The quiet rule still holds; "no paths" would not. */
@@ -41,13 +41,18 @@ function waterPromptFor(entry) {
   ].join('\n\n');
 }
 
+/* v2.3.7082 (card ART, part 3): a ground's style paragraph is GROUND_STYLE
+   (style/bible.js): HD_STYLE's words with no line about outlining "anything
+   that stands up", in a picture that must hold nothing standing -- the ground
+   picture, its blend and its edge pieces.  The water keeps HD_STYLE and its
+   view from directly above (v2.3.6292: water looks right as it is). */
 export function promptFor(entry) {
   if (entry.water) return waterPromptFor(entry);
   const quiet = SURFACES.has(entry.id) ? QUIET_SURFACE : QUIET_GROUND;
   const way = entry.laid === 'planks' ? PLANK_BOARDS : NO_DIRECTION;
   return [
     `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: ${entry.brief}. ${quiet} ${WALK_OVER} ${way} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
-    `Style: ${HD_STYLE}`,
+    `Style: ${GROUND_STYLE}`,
     entry.laid === 'planks'
       ? `${KEY_MATCH} Scale: about twelve to sixteen boards from top to bottom, drawn big and clear; the game makes each one about an eighth as wide as a person is tall.`
       : `${KEY_MATCH} Scale: ${scaleLine()}.`,
@@ -64,7 +69,9 @@ export function promptFor(entry) {
    picture of an edge: an edge in a picture runs one way, and every picture
    is laid the same way up (NO_DIRECTION); the game draws the edge's shape.
    v2.3.2948: put away (the owner saw no difference; world/core/ground.js,
-   EDGE_PIECES): these prompts show in the studio only with ?edgepieces. */
+   EDGE_PIECES): these prompts show in the studio only with ?edgepieces.
+   v2.3.7082: words only, still put away -- a piece "the size of a person's
+   hand or head" asked for what WALK_OVER forbids (no bigger than a hand). */
 const PIECES = {
   grass: ['tufts and small clumps of its grass, with a few loose blades, and the odd small flower if it has them', 'grass'],
   moss: ['small cushions and clumps of its moss', 'moss'],
@@ -82,9 +89,9 @@ export function hasEdgePieces(entry) { return !!(entry && PIECES[entry.kind] && 
 export function edgePromptFor(entry) {
   const [what, noun] = PIECES[entry.kind] || ['small loose pieces of it', 'ground'];
   return [
-    `Loose EDGE PIECES of one ground for BroTown, a 2D action RPG, ${GROUND_VIEW}. The ground: ${entry.brief}. Draw ${what}: about forty to sixty separate small pieces, each about the size of a person's hand or head, scattered evenly over the whole picture with plain background between them. No piece touches another or the edge of the picture. The game lays these where this ground ends and another begins, so they must look exactly like this ground's own ${noun}.`,
+    `Loose EDGE PIECES of one ground for BroTown, a 2D action RPG, ${GROUND_VIEW}. The ground: ${entry.brief}. Draw ${what}: about forty to sixty separate small pieces, each lying flat and no bigger than a person's hand, scattered evenly over the whole picture with plain background between them. No piece touches another or the edge of the picture. The game lays these where this ground ends and another begins, so they must look exactly like this ground's own ${noun}.`,
     `${EDGE_BACKGROUND} ${NO_DIRECTION} No text and no border.`,
-    `Style: ${HD_STYLE}`,
+    `Style: ${GROUND_STYLE}`,
     `${EDGE_MATCH} Scale: ${scaleLine()}.`,
   ].join('\n\n');
 }
@@ -103,7 +110,7 @@ const QUIET_BLEND = 'The texture is quiet and clean: broad, smooth areas of the 
 export function blendPromptFor(a, b) {
   return [
     `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: the ground halfway between two grounds that meet, which the game lays between them. One is ${a.name}: ${a.brief}. The other is ${b.name}: ${b.brief}. Mix the two evenly over the whole square, in patches of each running into the other with the small details of both scattered through, so that it looks like both at once and like neither one alone. ${QUIET_BLEND} ${WALK_OVER} ${NO_DIRECTION} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
-    `Style: ${HD_STYLE}`,
+    `Style: ${GROUND_STYLE}`,
     `Attached are the two ground pictures it goes between: ${a.name} and ${b.name}. ${BLEND_MATCH} Scale: ${scaleLine()}.`,
   ].join('\n\n');
 }

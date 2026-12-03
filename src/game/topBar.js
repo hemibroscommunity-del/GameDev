@@ -127,20 +127,28 @@ const r2 = (n) => Math.round(n * 100) / 100;
  *  px from the HUD's left to the minimap's air (Infinity: no limit known).  The scale is lowered (to
  *  MIN_K at least) until the bars get RUN_MIN; the run is the rest of the room, RUN_MAX at most.  Every
  *  place is CSS px from the group's top left.  No page read: node tests it (hud-frame.test). */
-export function barsGroup({ k = 1, avail = Infinity, short = false } = {}) {
+/* v2.3.6957 (card OG part 36): `head` the face's share of its size at scale `k` (HEAD_SIZE.K, `?headsize=0` 1):
+   the face's frame and the portrait drawn that much smaller from the group's top left; the bars, their plate,
+   their numbers, the scale and the run are reckoned from the face's FULL size as before (so they keep today's
+   size), and slide left to sit against the smaller frame: the group is narrower by the face's freed width. */
+export function barsGroup({ k = 1, avail = Infinity, short = false, head = 1 } = {}) {
   const B = HUD_BARS;
   let s = k > 0 ? k : 1;
   if (Number.isFinite(avail) && avail > 0) {
     const fit = Math.floor(avail / (HUD_FACE.W + B.RUN_MIN) * 100 + 1e-9) / 100;
     if (fit < s) s = Math.max(HUD_FRAME.MIN_K, fit);
   }
-  const faceW = r2(HUD_FACE.W * s), faceH = r2(HUD_FACE.H * s);
-  const room = Number.isFinite(avail) && avail > 0 ? avail - faceW : Infinity;
+  const hk = head > 0 && head < 1 ? head : 1;
+  const fullW = r2(HUD_FACE.W * s), plateH = r2(HUD_FACE.H * s);   /* today's face: the run's and the plate's */
+  const faceW = r2(HUD_FACE.W * s * hk), faceH = r2(HUD_FACE.H * s * hk);
+  const room = Number.isFinite(avail) && avail > 0 ? avail - fullW : Infinity;
   const run = Math.max(B.RUN_MIN * s, Math.min(B.RUN_MAX * s, room));
-  let w = Math.floor((faceW + run) * 2) / 2;
-  const plateX = r2(faceW - B.TUCK * s);
+  let w = Math.floor((fullW + run) * 2) / 2;
+  const plateX = r2(faceW - B.TUCK * s * hk);
+  const x0full = r2(fullW + B.LEAD * s);
   const x0 = r2(faceW + B.LEAD * s);
-  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0) * 2) / 2;
+  const len0 = Math.floor((w - (B.IN_X + B.TAIL) * s - x0full) * 2) / 2;
+  if (x0 !== x0full) w = Math.round((w - (x0full - x0)) * 2) / 2;   /* v2.3.6957: the bars as long as before, nearer the face */
   /* v2.3.6946 (card OG part 26): half as long (`short`, hudShortLive's): the bars are half of the run above,
      whole half-pixels, and the plate's right end follows them with the same air (TAIL and the floor's
      inset), so the face, its scale and the bars' height and numbers stay as they were */
@@ -149,12 +157,38 @@ export function barsGroup({ k = 1, avail = Infinity, short = false } = {}) {
   const pad = (HUD_FACE.WINDOW.h - 3 * B.BAR_H - 2 * B.GAP) / 2;
   const bars = [0, 1, 2].map((i) => ({ x: x0, y: r2((B.IN_Y + pad + i * (B.BAR_H + B.GAP)) * s), w: len, h: r2(B.BAR_H * s) }));
   return {
-    k: s, w, h: faceH, faceW, faceH,
-    plate: { x: plateX, w: r2(w - plateX), h: faceH, edge: r2(HUD_FACE.SLICE / 2 * s),
-      floor: { t: r2(B.IN_Y * s), r: r2(B.IN_X * s), b: r2(B.IN_Y * s), rad: r2(HUD_FACE.WINDOW.r * s) } },
+    k: s, w, h: plateH, faceW, faceH, fk: s * hk,
+    plate: { x: plateX, w: r2(w - plateX), h: plateH, edge: r2(HUD_FACE.SLICE / 2 * s),
+      floor: { t: r2(B.IN_Y * s), r: r2(B.IN_X * s), b: r2(B.IN_Y * s), rad: r2(HUD_FACE.WINDOW.r * s) },
+      /* v2.3.6957: a face shorter than the plate leaves the plate's tucked end bare under it: that end rounded
+         off as the face's own corner (a clip on the plate; 0: none) */
+      round: hk < 1 ? r2(HEAD_SIZE.CORNER * s * hk) : 0,
+      clip: hk < 1 ? plateClip(r2(HEAD_SIZE.CORNER * s * hk)) : null },
     bars, fs: Math.round(B.BAR_H * s * B.FONT * 10) / 10,
   };
 }
+/* ═══ v2.3.6957: THE PORTRAIT ABOUT 15% SMALLER (card OG part 36; `?headsize=0` today's) ═══
+   The owner, about 15:05 UTC 2026-12-02, on an upright iPhone: "Shrink the portrait of character in HUD by
+   about 15%".  The face's frame and the bro's head in it are drawn at K (0.85) of today's side, from the
+   group's top left (the corner's anchor kept); the bars, their numbers and their plate keep today's size and
+   move left with the frame's right side (barsGroup `head`).  Not chosen: the whole corner, bars too, smaller.
+   The Bro button's portrait in the dashboard is not this. */
+export const HEAD_SIZE = Object.freeze({
+  K: 0.85,
+  /* the face frame's outer corner (face.png, CSS px at scale 1): the plate's bare end is rounded to it */
+  CORNER: 12.5,
+});
+/** The plate's clip with its left end rounded `r` px (a CSS clip-path: a DOM clip, never a mask). */
+export function plateClip(r) { return 'inset(0px 0px 0px 0px round ' + r + 'px 0px 0px ' + r + 'px)'; }
+/** v2.3.6959 (card OG part 38; the owner, 19:27 UTC 2026-12-02: "Resizing of HUD isn't what I meant ... keep
+ *  everything the size it was ... but process it to make the lines look cleaner. The only re[a]son I wanted it
+ *  smaller is because it looked like low definition"): the frame and the portrait at their size BEFORE v2.3.6957
+ *  again by default, the portrait drawn clean instead (`?crisphead`, characterPortrait.js).  `?headsize=1` (this
+ *  visit): v2.3.6957's 0.85. */
+export function headSizeLive(search) { return !!(typeof search === 'string' ? readerFor(search).sw('headsize') : sw('headsize')); }
+/** The face's share of its size: K under `?headsize=1`, else 1. */
+export function headShare(live) { return live === false ? 1 : HEAD_SIZE.K; }
+
 /* ═══ v2.3.6946: THE HUD HALF AS LONG (card OG, part 26) ═══
    The owner, about 06:39 UTC 2026-12-02, on an upright iPhone: "Shorten HUD resource bar and container
    areas by 50% lengthwise. Make character portrait not get cut off by container as it currently is and

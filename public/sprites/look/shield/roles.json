@@ -1,0 +1,120 @@
+{
+ "v": 2,
+ "version": "v2.3.3737",
+ "set": "shield",
+ "kind": "body",
+ "bits": 8,
+ "mip": false,
+ "refScale": 1,
+ "fw": 64,
+ "fh": 64,
+ "roles": [
+  "keep"
+ ],
+ "roleDefs": [],
+ "code": "4249936ffb015706",
+ "codeFiles": [
+  "src/rendering/shieldSprites.js",
+  "src/rendering/lookSets/shield.js"
+ ],
+ "sheets": {
+  "front": {
+   "ds": 1,
+   "frames": 1,
+   "w": 48,
+   "h": 64,
+   "tableRows": 11,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     8,
+     0,
+     48,
+     64,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 861,
+    "to": 255,
+    "meanMoved": 2.12,
+    "worstMoved": 7,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/shields/wood-shield-front.png"
+   ],
+   "art": "62df37c98df8cee0",
+   "bytes": 3083
+  },
+  "3q": {
+   "ds": 1,
+   "frames": 1,
+   "w": 32,
+   "h": 64,
+   "tableRows": 16,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     16,
+     0,
+     32,
+     64,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 718,
+    "to": 255,
+    "meanMoved": 2.26,
+    "worstMoved": 6,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/shields/wood-shield-3q.png"
+   ],
+   "art": "1b3130cb7c1f1a81",
+   "bytes": 2613
+  },
+  "side": {
+   "ds": 1,
+   "frames": 1,
+   "w": 32,
+   "h": 64,
+   "tableRows": 16,
+   "entries": 243,
+   "ends": [
+    243
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     16,
+     0,
+     32,
+     64,
+     0
+    ]
+   ],
+   "split": 0,
+   "artFiles": [
+    "public/sprites/shields/wood-shield-side.png"
+   ],
+   "art": "b26945921a2bc32c",
+   "bytes": 1839
+  }
+ }
+}

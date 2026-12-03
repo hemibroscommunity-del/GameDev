@@ -19,6 +19,12 @@
  *      weapon wells, the stick); inside the column and above the band; every
  *      other well's art where it was, and a top-row box still holding its art;
  *      the layout handed in never changed;
+ *   3b. v2.3.6956 (card OG part 36; the owner, 2026-12-02, "Reduce size of
+ *      right controller button / joystick to fit in controller body
+ *      frame"): with a fit (padFitOf: the tray's, the steel's) Attack's WHOLE
+ *      well (k a face) stays inside the plate's leather, its margin clear,
+ *      upright and sideways, at 430 smaller than the unfitted 78; the
+ *      neighbours' rules of 3 still hold; padFitOf(art, false) is null;
  *   4. the wiring: padSpot.js's padNow grows Attack only under bigHudOn();
  *      HudArt.jsx sets --ha-k from the rule only when it says so and
  *      measures nothing; game.css's own numbers untouched;
@@ -39,6 +45,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const url = (rel) => pathToFileURL(path.join(ROOT, rel)).href;
 
 const PS = await import(url('src/game/padSkin.js'));
+const { PAD_ART2 } = await import(url('src/data/padArt2.js'));   /* v2.3.6956: the tray */
+const { PAD_ART } = await import(url('src/data/padArt.js'));   /* v2.3.6956: the steel (?padart=0) */
 const store = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 const cross = (a, b) => Math.abs(a.box.x - b.box.x) < (a.box.size + b.box.size) / 2 - 0.01 && Math.abs(a.box.y - b.box.y) < (a.box.size + b.box.size) / 2 - 0.01;
 
@@ -110,6 +118,47 @@ function behave(M) {
     const R = M.bigAttack(roomy, 2);
     if (Math.abs(R.wells.attack.d - 40) > 1e-9) bad.push('3 room for twice: not twice (' + R.wells.attack.d + ')');
   } catch (e) { bad.push('3 threw ' + e.message); }
+  /* 3b. v2.3.6956: Attack's whole well inside the plate in use */
+  try {
+    if (M.padFitOf(PAD_ART2, false) !== null) bad.push('3b ?padfit=0 still fits');
+    const f2 = M.padFitOf(PAD_ART2, true), f1 = M.padFitOf(PAD_ART, true);
+    if (!f2 || f2.k !== PAD_ART2.well.k || f2.inside !== PAD_ART2.housing.inside) bad.push('3b the tray\'s fit is not its well and leather');
+    if (!f1 || f1.k !== 1 || f1.inside !== PAD_ART.housing.inside) bad.push('3b the steel\'s fit is not its socket (1) and leather');
+    if (!(M.PAD_FIT.MARGIN >= 1 && M.PAD_FIT.MARGIN <= 4)) bad.push('3b the margin is not small (' + M.PAD_FIT.MARGIN + ')');
+    for (const [art, fit] of [[PAD_ART2, f2], [PAD_ART, f1]]) {
+      for (const [land, w] of [[false, 430], [false, 414], [false, 390], [false, 375], [false, 360], [false, 320], [true, 667], [true, 752], [true, 844]]) {
+        const L = PS.padLayout(land, w);
+        const G = M.bigAttack(L, 2, fit), U = M.bigAttack(L, 2);
+        const a = G.wells.attack, tag = '3b ' + (art === PAD_ART ? 'steel ' : 'tray ') + (land ? 'sideways ' : '') + w;
+        const R = a.d * fit.k / 2, ins = fit.inside;
+        if (!PS.insideShell(G, a.x, a.y, R, M.PAD_FIT.MARGIN - 0.01, art)) bad.push(tag + ': the well is not inside the plate\'s leather with its margin');
+        if (a.x + R > L.shell.w - ins.right * L.s - M.PAD_FIT.MARGIN + 0.01) bad.push(tag + ': the well past the leather\'s right');
+        if (a.y - R < ins.bottom * L.s + M.PAD_FIT.MARGIN - 0.01) bad.push(tag + ': the well under the leather\'s bottom');
+        if (a.d > U.wells.attack.d + 1e-9) bad.push(tag + ': fitted bigger than unfitted');
+        if (Math.abs(a.box.size - Math.max(44, a.d)) > 1e-9) bad.push(tag + ': the touch box is not the face (44 at least)');
+        for (const n of Object.keys(G.wells)) {
+          if (n === 'attack') continue;
+          if (cross(a, G.wells[n])) bad.push(tag + ': Attack\'s box over ' + n + '\'s');
+          const o = L.wells[n], g = G.wells[n];
+          if (o.x !== g.x || o.y !== g.y || o.d !== g.d) bad.push(tag + ': ' + n + '\'s art moved');
+        }
+        if (!G.grow || !G.grow.fit || !(G.grow.fit.bottom >= M.PAD_FIT.MARGIN - 0.01) || !(G.grow.fit.right >= M.PAD_FIT.MARGIN - 0.01)) bad.push(tag + ': no fit record, or its air under the margin');
+      }
+    }
+    /* the right edge binding: the top row lifted far off (a tall lobe), so only the leather's right holds it */
+    {
+      const L0 = PS.padLayout(false, 430);
+      const tall = { ...L0, wells: { ...L0.wells } };
+      for (const n of ['mobility', 'mid', 'special']) tall.wells[n] = { ...L0.wells[n], y: L0.wells[n].y + 300, box: { ...L0.wells[n].box, y: L0.wells[n].box.y + 300 } };
+      const T = M.bigAttack(tall, 2, f2), a = T.wells.attack, R = a.d * f2.k / 2;
+      if (a.x + R > tall.shell.w - f2.inside.right * tall.s - M.PAD_FIT.MARGIN + 0.01) bad.push('3b a tall lobe: the well past the leather\'s right');
+      if (!(a.d > L0.wells.attack.d * 1.1)) bad.push('3b a tall lobe: not grown where the plate has room (' + a.d + ')');
+    }
+    /* the owner's width: the unfitted well hung past the leather (the bug), the fitted is smaller and inside */
+    const L = PS.padLayout(false, 430), U = M.bigAttack(L, 2), G = M.bigAttack(L, 2, f2);
+    if (PS.insideShell(U, U.wells.attack.x, U.wells.attack.y, U.wells.attack.d * f2.k / 2, 0, PAD_ART2)) bad.push('3b 430: the unfitted well was inside (the measured bug gone?)');
+    if (!(G.wells.attack.d < U.wells.attack.d - 5)) bad.push('3b 430: not smaller than the unfitted (' + U.wells.attack.d + ' -> ' + G.wells.attack.d + ')');
+  } catch (e) { bad.push('3b threw ' + e.message); }
   return bad;
 }
 
@@ -138,7 +187,7 @@ const padSrc = read('src/ui/panels/padSpot.js');
 const artSrc = read('src/ui/hud/HudArt.jsx');
 const cssSrc = read('src/styles/game.css');
 const hudCss = read('src/ui/hud/hudArt.css');
-const padOk = (s) => /if \(!bigHudOn\(\)\) return L;\s*\n\s*const G = bigAttack\(L, BIG_HUD\.WANT\);/.test(s)
+const padOk = (s) => /if \(!bigHudOn\(\)\) return L;\s*\n\s*const G = bigAttack\(L, BIG_HUD\.WANT, padFitOf\(padArtSet\(!sw\('padart'\)\), !sw\('padfit'\)\)\);/.test(s)
   && /export function padNow\(isLandscape\) \{\s*\n\s*if \(!padLive\(\)\) return null;/.test(s);
 check('4. padSpot.js padNow grows Attack only under bigHudOn() (and never on a computer: padLive first)', padOk(padSrc));
 const artOk = (s) => /if \(!bigHudOn\(\) \|\| fineInput\(\)\) return null;/.test(s)
@@ -170,13 +219,23 @@ await plantModule('the HUD under today\'s on a narrow phone', [['    k = Math.ma
 await plantModule('the HUD past twice', [['    k = Math.max(today, Math.min(want, wide, tall));', '    k = Math.max(today, Math.min(want * 1.5, wide, tall));']]);
 await plantModule('the minimap\'s air forgotten', [['worldW - B.MINI - B.AIR - B.LEFT)', 'worldW - B.MINI + B.AIR - B.LEFT)']]);
 await plantModule('sideways taller than the room', [['      tall = (worldH - lobe - B.AIR - B.BASE) / hudH;', '      tall = Infinity;']]);
-await plantModule('Attack twice whatever the room', [['  const d = Math.max(a.d, Math.min(target, room));', '  const d = target;']]);
-await plantModule('Attack over the big button', [['  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2);', '  const cx = big.box.x + 20;']]);
+await plantModule('Attack twice whatever the room', [['  let d = Math.max(a.d, Math.min(target, room));', '  let d = target;']]);
+await plantModule('Attack over the big button', [['  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2, inR - d * hw);', '  const cx = big.box.x + 20;']]);
 await plantModule('Attack over the top row', [['    top = Math.min(top, w.y - w.d / 2 - 1);', '    top = Math.min(top, w.y + w.d / 2);']]);
 await plantModule('a top-row box not risen off Attack', [['    if (low < aTop + 1) w.box.y', '    if (false) w.box.y']]);
 await plantModule('Attack\'s touch box smaller than its face', [['  const size = Math.max(44, d);', '  const size = Math.max(44, a.d);']]);
-await plantModule('Attack past the column\'s edge', [['  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2);', '  const cx = L.shell.w;']]);
-await plantModule('the layout handed in changed', [['  return { ...L, wells, grow:', '  L.wells.attack = wells.attack; return { ...L, wells, grow:']]);
+await plantModule('Attack past the column\'s edge', [['  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2, inR - d * hw);', '  const cx = L.shell.w;']]);
+await plantModule('the layout handed in changed', [['  return { ...L, wells, grow };', '  L.wells.attack = wells.attack; return { ...L, wells, grow };']]);
+/* v2.3.6956 (card OG part 36): the plate's fit, the ways a tired hand would undo it */
+await plantModule('the plate ignored (the old growth)', [['    d = Math.max(0, Math.min(d, plate));', '    void plate;']]);
+await plantModule('the face fitted, not its well (k forgotten)', [['    hw = (fit.k > 0 ? fit.k : 1) / 2;', '    hw = 0.5;']]);
+await plantModule('the plate\'s bottom forgotten', [['  const cy = Math.min(Math.max(a.y, B.EDGE + d / 2, inB + d * hw), top - d / 2);', '  const cy = Math.min(Math.max(a.y, B.EDGE + d / 2), top - d / 2);'], ['(top - inB) / (0.5 + hw)', 'Infinity']]);
+await plantModule('the plate\'s right forgotten', [['    inR = L.shell.w - fit.inside.right * L.s - m;', '    inR = L.shell.w;']]);
+await plantModule('no margin', [['    m = fit.margin > 0 ? fit.margin : 0;', '    m = 0;']]);
+await plantModule('?padfit=0 still fits', [['  if (on === false || !art', '  if (!art']]);
+await plantModule('the steel\'s socket drawn as the tray\'s well', [['  const k = art.well && art.well.k > 0 ? art.well.k : 1;', '  const k = 1.073;']]);
+plantSrc('padNow growing Attack without its plate', padSrc, "const G = bigAttack(L, BIG_HUD.WANT, padFitOf(padArtSet(!sw('padart')), !sw('padfit')));", 'const G = bigAttack(L, BIG_HUD.WANT);', padOk);
+plantSrc('padNow fitting the tray under ?padart=0', padSrc, "padArtSet(!sw('padart'))", 'padArtSet(true)', padOk);
 plantSrc('padNow growing Attack under ?bighud=0', padSrc, '  if (!bigHudOn()) return L;\n', '', padOk);
 plantSrc('the HUD bigger on a computer', artSrc, 'if (!bigHudOn() || fineInput()) return null;', 'if (!bigHudOn()) return null;', artOk);
 plantSrc('the HUD measuring the page', artSrc, '  const col = playVw();', '  const col = document.body.clientWidth;', artOk);

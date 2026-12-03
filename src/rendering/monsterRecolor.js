@@ -248,7 +248,7 @@ if (typeof window !== 'undefined') {
       for (const state in e.frames) {
         const list = e.frames[state];
         const t = list && list[0];
-        const row = { frames: list ? list.length : 0, numbers: !!(t && t.source && t.source._btPicNum), solid: 0, mean: null };
+        const row = { frames: list ? list.length : 0, numbers: !!(t && t.source && t.source._btPicNum), shaped: !!(t && t.source && t.source._btPal && t.source._btPal.shapeRows), solid: 0, mean: null };   /* v2.3.6973: + shaped, its shape laid under its numbers (card LIT, PR 14) */
         try {
           const fr = t.frame, w = Math.round(fr.width), h = Math.round(fr.height);
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
