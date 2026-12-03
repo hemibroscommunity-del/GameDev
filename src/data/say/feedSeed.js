@@ -26,6 +26,10 @@ export const SAY = Object.freeze({
   'feedSeed.keyCompost': 'with compost',
   'feedSeed.compostBoost': '+50% harvest',
   'feedSeed.lockedLevel': '🔒 Farming {lvl}',
+  /* v2.3.7005: the shovel (farming anywhere in BroTown, card FRM PR 5) */
+  'feedSeed.shovel': 'Shovel',
+  'feedSeed.shovelUse': 'Dig your own plots on open ground in BroTown: walk onto grass and tap Dig',
+  'feedSeed.shovelHave': 'You have one',
   /* Deliver: the order board */
   'feedSeed.tryAgain': 'Try again',
   'feedSeed.opening': 'Opening the orders…',

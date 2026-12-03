@@ -59,7 +59,7 @@ export const PACKETS = [
        v2.3.4172: Achievements went to Bro, Notifications (the bell) came in */
     screens: ['more-settings', 'more-pets', 'more-social', 'more-journey', 'more-account', 'more-notifications', 'more-about', 'more-feedback'] },
   { slug: 'doors-and-crafts', title: 'Building doors and the craft buildings',
-    screens: ['near-door', 'building-forge', 'building-woodwork', 'building-gemcut', 'building-enchant', 'building-cook'] },
+    screens: ['near-door', 'town-plot', 'building-forge', 'building-woodwork', 'building-gemcut', 'building-enchant', 'building-cook'] },   /* v2.3.7005: + the town's plot */
   { slug: 'games-farm-money', title: 'The Gambling Den, the farm and the money buildings',
     screens: ['building-gamble', 'daily-rewards', 'login-spin', 'building-farm', 'building-farmhome', 'building-bank', 'building-exchange', 'building-auctionhouse'] },
   { slug: 'townsfolk-and-halls', title: 'Diego, Ace and the halls',

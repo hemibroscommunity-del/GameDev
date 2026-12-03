@@ -12,6 +12,7 @@ import { farmArtUrl } from '@/data/farmArtUrl.js';
 import { warpToFarm } from '@/game/farmTrip.js';
 import { SAY } from '@/data/say/feedSeed.js';   /* v2.3.6347: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+import { deskWords } from '@/game/deskWords.js';   /* v2.3.7005: "click" on a computer (the shovel's line) */
 
 /* ═══ v2.3.3127: THE FEED & SEED, A REAL FARM ═══
  *
@@ -174,6 +175,8 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
   const lockedLevels = Array.from(new Set(crops.filter((id) => !unlocked(id)).map((id) => FARM.CROPS[id].lvl))).sort((a, b) => a - b);
   const seedCount = (id) => Math.floor(inv[FARM.CROPS[id].seed] || 0);
   const compost = Math.floor(inv[FARM.COMPOST] || 0);
+  const shovels = Math.floor(inv[FARM.SHOVEL] || 0);   /* v2.3.7005 */
+  const shovelOn = !!(S._serverCaps && S._serverCaps.farmspots >= 2);
 
   const visit = () => {
     const S2 = stateRef.current, P2 = S2 && S2.player;
@@ -297,6 +300,10 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
               coins={coins} pending={pending} onBuy={(n) => farmBus.buy(S, FARM.COMPOST, n)}>
               <Chip color={C.good}>{say(SAY, 'feedSeed.compostBoost')}</Chip>
             </ShopRow>
+            {/* v2.3.7005: the shovel, one at a time, on a worker that sells it
+                (caps.farmspots a COUNT, 2: TRAPS §9; server farm.js
+                _handleFarmBuy answers `have` with one in the bag) */}
+            {shovelOn && <ShovelRow have={shovels} coins={coins} pending={pending} onBuy={() => farmBus.buy(S, FARM.SHOVEL, 1)} />}
             {/* v2.3.3135: the crops still to come, one line a level -- twelve
                 locked rows stood between a new farmer and the compost. */}
             {lockedLevels.map((l) => (
@@ -419,6 +426,31 @@ function ShopRow({ item, look, pic, icon, name, have, price, coins, locked, pend
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/* v2.3.7005: the shovel's row (card FRM PR 5): its picture the Dig button's
+   spade, one buy at a time, none while you hold one */
+function ShovelRow({ have, coins, pending, onBuy }) {
+  const can = !pending && have < 1 && coins >= FARM.SHOVEL_PRICE;
+  return (
+    <div data-farm-row={FARM.SHOVEL} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: `1px solid ${C.line}` }}>
+      <ItemPic src="/ui/controls/farm-dig.webp?v=2.3.3526" item={FARM.SHOVEL} size={38} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: C.text }}>
+          {say(SAY, 'feedSeed.shovel')} <span style={{ color: C.mute, fontWeight: 700 }}>{'×' + have}</span>
+        </div>
+        <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{deskWords(say(SAY, 'feedSeed.shovelUse'))}</div>
+      </div>
+      {have >= 1 ? (
+        <span data-farm-shovel-have="1" style={{ fontSize: 12, fontWeight: 800, color: C.mute }}>{say(SAY, 'feedSeed.shovelHave')}</span>
+      ) : (
+        <button data-farm-buy={FARM.SHOVEL} data-farm-buy-n={1} disabled={!can} onClick={onBuy}
+          style={{ ...btn(can), minHeight: 44, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
+          {'+1'} <Icon src={COIN} size={13} />{FARM.SHOVEL_PRICE}
+        </button>
+      )}
     </div>
   );
 }

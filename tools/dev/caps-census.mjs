@@ -62,6 +62,7 @@ export const COUNTS = Object.freeze({
   cookRows: 'how many recipes the worker cooks',
   dungeonLands: 'how many lands have a dungeon',
   farmCrops: 'how many crops the farm grows',
+  farmspots: 'what the town\'s plots offer (v2.3.7004, card FRM: 1 the plots, 2 the shovel sold too)',
   power: 'the power index\'s version',
   sheet: 'the power index\'s version, as power (v2.3.6925: a player\'s sheet)',
   rejoinResend: 'how many slots the worker says again after state_sync',

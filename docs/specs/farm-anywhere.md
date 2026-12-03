@@ -426,6 +426,52 @@ While you work, your move carries the farm's step (`ex: farm:<step>:<n>`, as
 on the farm, no worker change); a phone with the farmer's moves loaded draws
 you working, one without draws you standing (as an older phone does today).
 
+**As built (v2.3.7005, card FRM PR 5: working a plot, the page):**
+
+- `src/game/townWork.js` (beside `farmWalk.js`, the farm's): each frame the
+  cell a half cell in front of your boots (`townPlots.js digAheadCell`) is
+  arithmetic; what a press there would do (`S._nearPlot`, `townPlots.js
+  plotChoice`) is looked at again only when that cell, the town's copy
+  (`farmBus.town.rev`), the shovel or a second has changed (a crop turning
+  ripe). `plotChoice`: grass whose bit is 1 with a plot to spare is Dig,
+  the square only with the shovel (without it the button says "Dig: needs a
+  shovel" and a press says where to get one; the stick and E leave it alone);
+  a plot of yours its next step (`farmWork.js bedNext`, the farm's order) and
+  Fill in on one not planted with the shovel; another's plot nothing.
+- The presses: the farm's button (`FarmBedPrompt.jsx`, its town reading and
+  Fill in beside the step; the step wears `data-key="E"`), the stick's tap and
+  E (`desktopControls.js interactKind`, `runInteract`), a tap on a plot of
+  yours within 150 game px (`tapTownPlotAtCss`, called by BroTown's bed tap;
+  a computer's click on one is not a swing, `_deskPressTarget`). The step
+  stands you at the plot's back as at a bed (the hoe's spot for a dig or a
+  fill), plays the farm's moves and sounds (`fill` is the hoe and the dig's
+  sound: `farmWork.js`), and sends `farm_act {op, spots: [c]}` through the
+  action door when its time ends (`farmBus.actTown`); a move drops it unsent.
+- The farmer's moves (choice 8): `farmTrip.js holdTownTools`, the farm's
+  veil (the loading door's `farm` reason: feet held, the loading screen
+  "Getting your tools…") until `ensureStandIn('farm')` is made or 6 s; the
+  first town step of a session, and again after leaving the safe ground
+  (`townWork.js` clears `S._townTools`, and the effects renderer frees them
+  through `farmTools.js farmToolsWanted`). `?farmtools=login` makes them in
+  `preloadWorldAnimations` and keeps them. Your step's `ex`
+  (`farm:<step>:<n>`) is sent in the Wheel too (`farmMovesZone`), and a
+  phone with the moves made draws a peer working there (`_drawPeerFarmer`).
+- The dig square (`rendering/townPlots.js`): one Graphics, the bed's size,
+  moved to the aimed cell and shown or hidden only when that cell changes.
+  A harvested plot (`rough`) is dug earth (`farmWork.js townSoilOf`) and its
+  words say "Your plot (k of 6)" with its next step.
+- PR 4's page dropped a `rough` row (its `PLOT_STATES` held `tilled` and
+  `planted`), so a harvested plot vanished from the copy while the worker held
+  it yours: mended here (`PLOT_STATES` has `rough`).
+- The refusals' sentences (`farmFeedback.js FARM_ERR_TEXT`): `taken`,
+  `full`, `theirs`, `shovel`, `growing`, `where` (and `have`, a second
+  shovel at the Feed & Seed); `newer` and `off` are the farm's own.
+- The Feed & Seed's shovel row (`caps.farmspots >= 2`): one buy at 20, "You
+  have one" while the bag holds it; the bag draws the shovel with the dig
+  picture. Farmer Bro's `farm_1` shows the shovel among what he hands you,
+  and his first line names it (300 characters at most: quest-lines 1c).
+- Phone test: `mp-farmanywhere` part 2 (`QA_FA_PART=2` alone).
+
 ### 9. Tests (the card says which PR adds which)
 
 - Server suites: `farmspots` (new): the mask read, every refusal, the six

@@ -13,7 +13,8 @@
      original inline closure (the effect's dep array is unchanged).
    S is stateRef.current; S.keys feeds the movement code that stayed in
    the game loop. */
-import { BT_AUDIO, calcDisplayHeal } from '@/data/index.js';   /* v2.3.4105: getNpcQuest no longer (E never talks) */
+import { BT_AUDIO, calcDisplayHeal, hasGatherTool, pressWithoutTool, NEED_AXE_TEXT } from '@/data/index.js';   /* v2.3.4105: getNpcQuest no longer (E never talks); v2.3.7041: E at a town pine with no axe (card TRE part 3) */
+import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.7041: ...its word floated as the Attack press floats it */
 import { quickEatView } from '@/game/quickEat.js';   /* v2.3.3260: V eats */
 import { eatBus } from '@/ui/mobile/eatBus.js';   /* v2.3.3260: ...through the bag's own Eat */
 import { triggerJump } from '@/game/jumpActions.js';   /* v2.3.3017: X jumps; v2.3.3844: Space does */
@@ -21,6 +22,7 @@ import { trapButtonView, armTrap } from '@/game/trapping.js';   /* v2.3.3120: T 
 import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';   /* v2.3.3120: the Pet House opens the Pets page */
 import { enterWheelDungeon } from '@/game/wheelDungeons.js';   /* v2.3.3016: E at a Wheel dungeon's mouth */
 import { startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed on your farm, worked where it lies */
+import { startTownStep } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town, worked where it lies (card FRM PR 5) */
 import { emotesLive } from '@/game/emotes.js';   /* v2.3.3391: B opens the emotes */
 import { navIdForCode, navKey, browserChord, frontControl, pressControl, ESC_SEL, ENTER_SEL, MAP_KEY } from '@/game/deskKeys.js';
 import { rideButtonWanted, toggleRide } from '@/game/ride.js';   /* v2.3.3776: Z rides the skateboard */
@@ -60,6 +62,9 @@ export function interactKind(S) {
   /* v2.3.3136: a bed's next step on your farm -- 'farm-dig', 'farm-plant',
      'farm-water', 'farm-feed' or 'farm-harvest', each its own picture */
   if (S._nearBed && S._nearBed.step) return 'farm-' + S._nearBed.step;
+  /* v2.3.7005: and a plot of the town's next step, the same pictures (card
+     FRM PR 5; game/townWork.js) -- Dig on grass you may dig */
+  if (S._nearPlot && S._nearPlot.step && !S._nearPlot.why) return 'farm-' + S._nearPlot.step;   /* never a step the shovel is missing for: the tap attacks there */
   /* v2.3.3994: a rise's chest (game/climbActions.js), opened like a door */
   if (S._nearChest) return 'door';
   var gn = S._nearNode || S._proxNode;
@@ -165,6 +170,8 @@ export function setupDesktopControls(S, deps) {
       /* 2d. v2.3.3136: a bed on your farm -- its next step, kneeling there
          (game/farmWalk.js) */
       if (S._nearBed && S._nearBed.step && startFarmStep(S, S._nearBed.i)) return true;
+      /* 2d2. v2.3.7005: a plot of the town -- its next step (game/townWork.js) */
+      if (S._nearPlot && S._nearPlot.step && !S._nearPlot.why && startTownStep(S, 'next')) return true;
       /* 2e. v2.3.3994: the chest on a rise you stand at (game/climbActions.js) */
       if (S._nearChest && openRiseChest(S, function (x, y, t) { pushDmgPopup(S, x, y, t, '#f3d77a', { ttl: 2800 }); })) return true;
       /* 3. Gather node.  v2.3.1448: the shell now only opens on a TAP
@@ -347,6 +354,16 @@ export function setupDesktopControls(S, deps) {
           if (S._extraction && S._harvestKeys) S._harvestKeys.down();
           return;
         }
+        /* ═══ v2.3.7041: E BESIDE A TOWN PINE WITH NO AXE SAYS SO (card TRE part 3) ═══
+           The town's and the commons' pines are drawn for everyone (game/nodeSeen.js); with no
+           axe neither _nearNode nor _proxNode is one (both keep the tool's rule), so runInteract
+           found nothing and E said nothing -- TRE part 2's one thing left.  The owner's row for a
+           try ("just make message pop up saying you need the axe if you try") is the Attack
+           press's: the same pressWithoutTool, its gate (S._btnFree: no lock, no monster near)
+           and its word, once a second a pine.  Nothing is sent.  A townsperson's "Click ... to
+           talk" below still wins when no pine is in reach. */
+        if (deps.nodeReach && pressWithoutTool(S, null, { now: Date.now(), hasTool: hasGatherTool, reach: deps.nodeReach,
+          float: tooFarWord, place: tooFarPlace, box: deps.nodeBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return;
         /* ═══ v2.3.4105: E BESIDE SOMEONE SAYS HOW TO TALK TO HIM ═══
            E never talks (the note over setupDesktopControls; the owner: "Make
            talking to a npc player and entering a building always two
