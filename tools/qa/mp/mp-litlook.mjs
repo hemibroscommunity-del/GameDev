@@ -840,11 +840,19 @@ async function capeShots(P, s, OUT, rec, wsPort) {
   await P.page.waitForTimeout(6000);
   await H.closeNpcDialogue(P).catch(() => {});
   const pid = await P.page.evaluate(() => (window._gameState && window._gameState.current && window._gameState.current.myId) || null);
-  const ap = await H.adminPlayer(wsPort, pid).catch((e) => ({ err: String(e) }));
-  console.log('    the cape: the player ' + pid + ' on the worker: ' + JSON.stringify({ live: !!(ap && ap.live), keys: ap ? Object.keys(ap) : null, err: ap && (ap.err || ap.error) }));
+  /* the ticket: the operator's grant lands in the mailbox on this box (the admin view does not find the player live:
+     'inboxed'), and the join empties the mailbox into the bag -- so a reload, then the world again */
   let g = await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e));
-  if (g && g.result === 'inboxed') { await P.page.waitForTimeout(5000); g = [g, await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e))]; }
-  const bag = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || S.inventory || {}).goldticket_crimson || 0, (v) => v > 0, { timeout: 20000, label: 'the ticket in the bag' }).catch(() => null);
+  const inBag = () => H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).goldticket_crimson || 0, (v) => v > 0, { timeout: 15000, label: 'the ticket in the bag' }).catch(() => null);
+  let bag = await inBag();
+  if (!bag) {
+    await P.page.reload();
+    await H.enterWorld(P);
+    await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
+    await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 180000, label: 'the world again' }).catch(() => null);
+    await P.page.waitForTimeout(4000);
+    bag = await inBag();
+  }
   console.log('    the cape: granted ' + JSON.stringify(g) + ', the ticket in the bag: ' + bag);
   await P.page.evaluate(() => {
     const S = window._gameState.current;
