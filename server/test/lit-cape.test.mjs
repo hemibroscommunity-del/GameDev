@@ -148,8 +148,8 @@ for (const id of capes) {
     /const norm = 256 \/ \(_capeFrameW\(tex\) \|\| 256\);/.test(erSrc) && /const drawnH = Math\.abs\(spr\.scale\.y\) \* \(_capeFrameH\(tex\) \|\| 256\);/.test(erSrc)
     && !/const norm = 256 \/ \(\(tex\.frame && tex\.frame\.width\)/.test(erSrc));
   check('§5b a stand-in\'s cape too', /const fw = _capeFrameW\(tex\);/.test(erSrc));
-  check('§5c orig first, the helpers the renderer imports', /export function capeFrameW\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.width\) \|\|/.test(capeSrc)
-    && /export function capeFrameH\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.height\) \|\|/.test(capeSrc)
+  check('§5c orig first, the helpers the renderer imports', /export function capeFrameW\(tex\) \{ return \(tex && tex\.orig && tex\.orig\.width\) \|\| 0; \}/.test(capeSrc)
+    && /export function capeFrameH\(tex\) \{ return \(tex && tex\.orig && tex\.orig\.height\) \|\| 0; \}/.test(capeSrc)
     && /capeFrameW as _capeFrameW, capeFrameH as _capeFrameH \} from '\.\.\/capeSprites\.js'/.test(erSrc));
 }
 

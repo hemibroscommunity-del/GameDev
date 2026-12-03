@@ -179,8 +179,8 @@ export async function preloadCapes(ids = CAPE_IDS) {
  *  orig, never frame: a lit still from the colour numbers (_litTex) is cut to
  *  its art, so its frame is the art's box and its orig the 256 it was fitted
  *  in; a picture's are the same (entityRenderer.js _placeCape, a stand-in's). */
-export function capeFrameW(tex) { return (tex && ((tex.orig && tex.orig.width) || (tex.frame && tex.frame.width) || tex.width)) || 0; }
-export function capeFrameH(tex) { return (tex && ((tex.orig && tex.orig.height) || (tex.frame && tex.frame.height) || tex.height)) || 0; }
+export function capeFrameW(tex) { return (tex && tex.orig && tex.orig.width) || 0; }
+export function capeFrameH(tex) { return (tex && tex.orig && tex.orig.height) || 0; }
 
 /** v2.3.7122: the lit cape's asks (the probe, mp-litlook cape). */
 export function capeLitStats() { return { litOn: _litOn, litDrawing: lookLitDrawing(), ..._litStats }; }
