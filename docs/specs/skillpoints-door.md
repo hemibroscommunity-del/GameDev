@@ -117,3 +117,15 @@ the spend fails §2; `level_shared`'s cap changed fails §1; a second call of
 
 None: the door changes no sum (step 1). A later step that changes one adds
 its switch, as the gold door's `goldonesum` did.
+
+## v2.3.6981: the free points (card PTS PR 2)
+
+Six points a level, one pot (`docs/specs/six-points.md`). Two new counts:
+`free` (the free points not yet placed) and `freeBy[cat]` (by the weapon
+whose level-up earned them; every free point is stamped, so `free` is the sum
+of its parts). New roads: `level_free_heal`, `level_free`, `level_free_by`
+(the mint, `whole`, capped 999), `place_free`, `place_free_by` (the spend,
+one helper so one call each) and `six_redeal` (the deal, once a block). A
+deal writes nine fields now, the old seven first, then `free` and `freeBy`;
+`prog3RespecPoints` takes a fourth argument, `six`. The daily spin's own
+`sp.free` (`dailyrewards.js`) is listed as not points.

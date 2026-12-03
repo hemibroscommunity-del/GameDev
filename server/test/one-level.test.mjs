@@ -94,7 +94,10 @@ const A = room.playerState.bp_ol_a;
 }
 
 // ── 3. points: the lane pays its weapon, the character level pays the body ──
+/* v2.3.6981 (card PTS PR 2): the 3 + 3 rule is the `sixpoints: false`
+   switch's now; six points a level has its own suite (six-points.test.mjs) */
 {
+  room._liveFlags = { sixpoints: false };
   const p3 = A.prog3;
   p3.pool = 0; p3.poolBy = { sword: 0, bow: 0, staff: 0 }; p3.shared = 0;
   room._prog3AwardXp('bp_ol_a', A, 'sword', prog3XpRequired(1), { flat: true });
@@ -137,6 +140,7 @@ const A = room.playerState.bp_ol_a;
   setSkills(A, 1, 1, 1);
   prog3RespecPoints(A.prog3, false, 'points_reset');   /* v2.3.5283: a road of the skill points' door */
   room._prog3Recompute(A);
+  room._liveFlags = {};
 }
 
 // ── 4. the re-deal, at a real join of a stored character ──
@@ -158,14 +162,16 @@ const A = room.playerState.bp_ol_a;
   check('4: the stored character joins (guard)', !!p3, !!P);
   check('4: every placed point is handed back', !!p3 && Object.values(p3.alloc).every((v) => v === 0)
     && PROG3.SKILLS.every((c) => Object.values(p3.atk[c]).every((v) => v === 0)), p3 && { alloc: p3.alloc, atk: p3.atk });
-  check('4: the lane pools are 3 a level of their skill past 1 (33 / 9 / 3), the shared pool 3 a character level past 1 (33)',
-    !!p3 && p3.poolBy.sword === 33 && p3.poolBy.bow === 9 && p3.poolBy.staff === 3 && p3.pool === 45 && p3.shared === 33,
-    p3 && { pool: p3.pool, poolBy: p3.poolBy, shared: p3.shared });
+  /* v2.3.6981: then the six-points re-deal (v23) at the same load: the best
+     weapon's levels are free points (6 a level), the others' lane points */
+  check('4: the pools are the six-points deal: 66 free for the sword (6 a level past 1), 9 bow and 3 staff lane points, no shared',
+    !!p3 && p3.free === 66 && p3.freeBy.sword === 66 && p3.poolBy.sword === 0 && p3.poolBy.bow === 9 && p3.poolBy.staff === 3 && p3.pool === 12 && p3.shared === 0,
+    p3 && { free: p3.free, pool: p3.pool, poolBy: p3.poolBy, shared: p3.shared });
   check('4: skills, XP, gold and the bag kept; the level 12 (it was 18, the sum)',
     !!p3 && p3.sk.sword.level === 12 && p3.sk.sword.xp === 90 && p3.sk.bow.xp === 3 && P.coins === 321 && P.inventory.wood_pine === 4 && P.level === 12,
     p3 && { sk: p3.sk, coins: P.coins, level: P.level });
   const saved = state._store.get('rpg:' + id);
-  check('4: the deal is saved, stamped, at the new schema', !!saved && saved.prog3.olr === 1 && saved._v >= 18 && saved.prog3.shared === 33, saved && { olr: saved.prog3.olr, v: saved._v });
+  check('4: the deal is saved, stamped, at the new schema', !!saved && saved.prog3.olr === 1 && saved.prog3.sxr === 1 && saved._v >= 23 && saved.prog3.free === 66, saved && { olr: saved.prog3.olr, sxr: saved.prog3.sxr, v: saved._v });
   /* spend, leave, come back: never dealt again */
   room._handleProg3Allocate(room.sessions.get(ws), { stat: 'def' });
   room._handleProg3Allocate(room.sessions.get(ws), { stat: 'def' });
@@ -175,8 +181,8 @@ const A = room.playerState.bp_ol_a;
   const ws2 = fakeWs();
   await join(ws2, id);
   const P2 = room.playerState[id];
-  check('4: back again, the points spent since stay spent (dealt once)', !!P2 && P2.prog3.alloc.def === 2 && P2.prog3.shared === 31,
-    P2 && { def: P2.prog3.alloc.def, shared: P2.prog3.shared });
+  check('4: back again, the points spent since stay spent (dealt once)', !!P2 && P2.prog3.alloc.def === 2 && P2.prog3.free === 64,
+    P2 && { def: P2.prog3.alloc.def, free: P2.prog3.free });
   check('4: prog3Redeal on a stamped blob does nothing', prog3Redeal(P2.prog3) === false && P2.prog3.alloc.def === 2);
   await room.webSocketClose(ws2); room.sessions.delete(ws2);
 }

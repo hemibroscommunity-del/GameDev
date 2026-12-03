@@ -184,7 +184,7 @@ const spend = (room, id, stat, cat, n = 1) => {
   spend(room, 'a', 'dodge');
   check('4c. ...put back, it is taken', a.prog3.alloc.dodge === 31 && a.prog3.shared === 9, a.prog3.alloc.dodge);
   const san = room._sanitizeProg3({ sk: { sword: { level: 50 }, bow: { level: 1 }, staff: { level: 1 } },
-    alloc: { hp: 250, stam: 250, mana: 250, dodge: 5000 }, atk: prog3FreshAtk(), olr: ONE_LEVEL_REDEAL });   /* olr: already re-dealt (v2.3.3538), so the sanitizer keeps what is placed */
+    alloc: { hp: 250, stam: 250, mana: 250, dodge: 5000 }, atk: prog3FreshAtk(), olr: ONE_LEVEL_REDEAL, sxr: 1 });   /* olr: already re-dealt (v2.3.3538), so the sanitizer keeps what is placed; v2.3.6981: sxr the same, for the six-points re-deal */
   check('4d. a stored pool past 100 is read whole at the join (999 the bound)',
     san.alloc.hp === 250 && san.alloc.stam === 250 && san.alloc.mana === 250 && san.alloc.dodge === 999, san.alloc);
 }
