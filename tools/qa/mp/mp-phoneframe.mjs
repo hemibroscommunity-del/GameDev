@@ -73,6 +73,9 @@ export const lane = 'full';
 
 const PHONE = { width: 390, height: 844 };
 const SCENE_MS = Number(process.env.BT_PF_MS || 8000);
+/* v2.3.7144 (card MAT): a session's box can take minutes to join (the loading screen's preloads; FRM's ENTER_MS): the
+   join and the way into the Wheel wait this long, BT_ENTER_MS to change it */
+const ENTER_MS = Number(process.env.BT_ENTER_MS || 240000);
 const GL_MS = Number(process.env.BT_PF_GL_MS || 3000);
 const PROFILE = process.env.BT_PF_PROFILE !== '0';
 const QUERY = process.env.BT_PF_QUERY || '';
@@ -517,9 +520,9 @@ async function measure({ browser, wsPort, webPort, rec, maps, query: q0 }) {
   const out = { query: q0, dpr: DPR, sceneMs: SCENE_MS, throttle: Number(process.env.BT_QA_CPU_THROTTLE) || 1, profile: H.PROFILE ? H.PROFILE.name : null, maps: maps.size, scenes: [] };   /* v2.3.5861: the slow profile (card O2 PR 2) */
   let stopAlive = null;
   try {
-    await H.enterWorld(P);
+    await H.enterWorld(P, ENTER_MS);
     const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-      { timeout: 90000, label: 'into the Wheel' }).catch(() => null);
+      { timeout: ENTER_MS, label: 'into the Wheel' }).catch(() => null);
     rec.ok(`in the Wheel's BroTown${QUERY ? ` (?${QUERY})` : ''} (guard)`, !!ok, ok);
     if (!ok) return;
     const myId = await H.readState(P, (S) => S.myId);

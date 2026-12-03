@@ -43,15 +43,18 @@ export const lane = 'full';
 
 const PHONE = { width: 390, height: 844 };
 const MS = Number(process.env.BT_IC_MS || 8000);
+/* v2.3.7144 (card MAT): a session's box can take minutes to join (the loading screen's preloads; FRM's ENTER_MS): the
+   join and the way into the Wheel wait this long, BT_ENTER_MS to change it */
+const ENTER_MS = Number(process.env.BT_ENTER_MS || 240000);
 
 /* one page: into the Wheel, stand, count */
 async function census({ browser, wsPort, webPort, rec, query, label }) {
   const P = await H.newPlayer(browser, { name: 'idle', wsPort, webPort, viewport: PHONE, touch: true, dpr: 0.5, world: 'wheel', query, init: censusInit() });
   let stopAlive = null;
   try {
-    await H.enterWorld(P);
+    await H.enterWorld(P, ENTER_MS);
     const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-      { timeout: 90000, label: 'into the Wheel' }).catch(() => null);
+      { timeout: ENTER_MS, label: 'into the Wheel' }).catch(() => null);
     rec.ok(`${label}: in the Wheel's BroTown (guard)`, !!ok, ok);
     if (!ok) return null;
     const myId = await H.readState(P, (S) => S.myId);
