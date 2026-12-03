@@ -37,6 +37,7 @@ import { lookFolkOn } from '@/rendering/lookFolk.js';   /* v2.3.4058: only while
 import { restOn, requestRest, wellRestedLeft } from '@/game/rest.js'; /* v2.3.3539: a real rest at the Hotel or your farm's bed (server/src/rest.js) */
 import { QuestBannerLayer } from './panels/QuestBannerLayer.jsx'; /* v2.3.3030: the quest banners in the owner's art */
 import { QuestDonePop } from './panels/QuestDonePop.jsx'; /* v2.3.6953: a quest's tasks done, the card that stays (card OG part 33) */
+import { FishCatchPop } from './panels/FishCatchPop.jsx'; /* v2.3.6958: a catch's weight, in the quest card's form (card OG part 37) */
 import { InventoryPanel } from './panels/InventoryPanel.jsx';
 import { TradePanel } from './panels/TradePanel.jsx';
 import { PartyHUD } from './panels/PartyHUD.jsx';
@@ -470,7 +471,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
-import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js';   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
+import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js'; import { leftStickShown, leftStickOpacity } from '@/game/stickShow.js'; import { stickCleanLive } from './panels/padSpot.js';   /* v2.3.6927: the left stick leaves no ghost when the thumb stops (card OG part 39) */   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
 import { accTrack } from '@/game/accuracy.js';   /* v2.3.4545: the shot counts that ride the track */
 import { noteMade } from '@/debug/madeLog.js';   /* v2.3.4400: a job between frames says its name and its time */
@@ -620,6 +621,7 @@ import { wheelDoorAt, enterWheelDungeon, wheelDungeonDoorLine } from '@/game/whe
 import { wheelObjectsInfo, wheelWaterAt } from '@/game/wheelTrial.js';
 import { PET_FETCH, petFetchStep, petFetchState, petFetchHolds, petPlaceBad } from '@/game/petFetch.js';   /* v2.3.3806: the pet's fetch; v2.3.4388: petPlaceBad */
 import { wheelTownDoorAt, wheelTownDoors } from '@/game/wheelTownDoors.js';
+import { stallTownOn, stallMayorAt, folkSpotAt } from '@/game/stallTownPage.js';   /* v2.3.7060: the stall town, a preview (card STL) */
 import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   /* v2.3.3899: the town board is on the square's noticeboard */
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
@@ -1016,12 +1018,14 @@ var NPC_PROX_OPENS = (function () {
    while he stayed behind it could not be played.) */
 function _spawnWheelNpcs(S) {
   var info = wheelObjectsInfo();
-  var spot = info && info.mayor;
+  /* v2.3.7060: in the stall town (`?stalltown`, game/stallTownPage.js) each
+     at his stall, still, the Mayor in the square */
+  var spot = stallMayorAt(info && info.mayor);
   if (!spot) return null;
   var out = NPC_DATA.filter(function (n) { return n.name === 'Mayor Bro'; })
     .map(function (npc) {
       return _objectSpread(_objectSpread({}, npc), { x: spot.x, y: spot.y, spawnX: spot.x, spawnY: spot.y,
-        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y });
+        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y }, stallTownOn() ? { pathRadius: 0 } : null);
     });
   /* ═══ v2.3.3032: DIEGO KEEPS THE GENERAL STORE ═══
      "Push to main. Then after that add doors." -- the Wheel's General Store
@@ -1038,12 +1042,12 @@ function _spawnWheelNpcs(S) {
   var _capOn = function (c) { return c === 'beastmaster' ? _bmOn : !!(S && S._serverCaps && S._serverCaps[c]); };
   WHEEL_TOWNSFOLK.forEach(function (f) {
     if (f.cap && !_capOn(f.cap)) return;
-    var door = doors.filter(function (d) { return d.id === f.door; })[0];
-    if (!door) return;
+    var at = folkSpotAt(f, doors, info.mayor);   /* v2.3.7060: his door's foot and offset, or his stall */
+    if (!at) return;
     NPC_DATA.filter(function (n) { return n.name === f.name; }).forEach(function (npc) {
-      var nx = door.x + f.dx, ny = door.y + f.dy;
+      var nx = at.x, ny = at.y;
       out.push(_objectSpread(_objectSpread({}, npc), { x: nx, y: ny, spawnX: nx, spawnY: ny,
-        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0 }));
+        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0, stall: stallTownOn() }));
     });
   });
   /* ═══ v2.3.3258: THE KEEPERS ═══
@@ -6510,9 +6514,13 @@ export var BroTown = function BroTown(_ref0) {
              _lJoyPreviewUntil is deliberately NOT reused for the new tail: its
              350ms is tuned to the weapon-swap confirmation and its timer also
              hides the overlay text inside the disc, which is a different job. */
-          var _lOn = (!!S._lJoyHeld && lTouchId.current !== null)
-            || (S._lJoyLiveUntil || 0) > _now2
-            || (S._lJoyPreviewUntil || 0) > _now2 || discHeld('L');
+          /* v2.3.6927 (card OG part 39; the owner: "the left joystick makes a weird effect after using it then
+             pausing there's an overlay of some kind"): in the controller the moving stick is shown only under a
+             thumb -- no 2-s tail, no tour hold: the controller's resting stick is the stick at rest, and the
+             pressed one left over it was the ghost (game/stickShow.js; `?stickclean=0` brings it back) */
+          var _lOn = leftStickShown({ held: !!S._lJoyHeld && lTouchId.current !== null,
+            recent: (S._lJoyLiveUntil || 0) > _now2,
+            preview: (S._lJoyPreviewUntil || 0) > _now2, coach: discHeld('L') }, stickCleanLive());
           /* LEVEL-DRIVEN, COMPARED AGAINST THE DOM -- the same shape as the
              label / cue / ring stamps above (`if (_lbl.textContent !==
              _want)`), and for a reason worth writing down.  The first cut
@@ -10187,7 +10195,7 @@ export var BroTown = function BroTown(_ref0) {
        move; handleJoystickEnd restores the .5 rest value).  The base
        already carries transition:opacity .12s, so this reads as a
        smooth lift, not a blink. */
-    base.style.opacity = '0.92';
+    base.style.opacity = leftStickOpacity(true, stickCleanLive());   /* v2.3.6927: full strength in the controller, so the resting stick never shows through (game/stickShow.js) */
     /* v2.3.2246: "just show the left joystick when you're moving the
        character" -- this handler runs on touchstart and every move in the
        left zone, so it is exactly "a thumb is driving movement".  The corner
@@ -10240,7 +10248,7 @@ export var BroTown = function BroTown(_ref0) {
     joystickActive.current = false;
     /* v2.3.949: docked joystick stays visible at 50% on release; just recenter
        the knob/stick (no fade-out). */
-    if (joystickRef.current) joystickRef.current.style.opacity = '0.5';
+    if (joystickRef.current) joystickRef.current.style.opacity = leftStickOpacity(false, stickCleanLive());   /* v2.3.6927: in the controller it stays full (its box is hidden the same frame) */
     if (knobRef.current) knobRef.current.style.transform = 'translate(-50%,-50%)';
     if (lStickRef.current) {
       lStickRef.current.style.width = '0px';
@@ -14228,6 +14236,8 @@ export var BroTown = function BroTown(_ref0) {
     && React.createElement(QuestBannerLayer, { msg: questMsg, holdMs: questMsgMs(questMsg.kind) }),
   /* v2.3.6953: the quest-ready card (game/questDone.js; draws nothing while none is up) */
   React.createElement(QuestDonePop, null),
+  /* v2.3.6958: a catch's weight (game/fishCard.js; draws nothing while none is up) */
+  React.createElement(FishCatchPop, null),
   questMsg && Date.now() - questMsg.ts < questMsgMs(questMsg.kind) && questMsg.kind === 'welcome' && /*#__PURE__*/React.createElement("div", {
     className: "bt-quest-banner",
     "data-quest-banner": questMsg.kind,

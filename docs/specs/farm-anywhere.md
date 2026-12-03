@@ -362,6 +362,22 @@ suite `server/test/farmspots.test.mjs`**):**
   shovel he paid for would be a faucet).
 - Mirrors: `FARM.SHOVEL_PRICE`, `SPOTS_FREE`, `SPOTS_MAX`, `SPOT_REACH`
   in `src/data/farmCrops.js`, held by `mirror-audit`.
+- **As built (v2.3.7003, card FRM PR 3):** `farm.js` `_handleFarmBuy` sells
+  `FARM.SHOVEL` at `FARM.SHOVEL_PRICE` (20), count 1 whatever is asked;
+  `have` (no gold, nothing written) while the bag holds one; `coins` as any
+  buy; `off` when `farmspots: false` (the sale goes with the plots).
+  `data.js` `farm_1` grants `{kind:'inv', key:'farming_shovel', n:1,
+  max:1}` on accept. `gathering.js` `_keptThroughDeath` keeps it (No man's
+  land's `all` still takes it, as it takes the tools). `caps.farmspots` is 2
+  (`farmspots.js` `_farmSpotsCap`). The mirror also carries `FARM.SHOVEL`.
+  Suites: `farmspots.test` §13 (the grant, never two; the sale; `have`;
+  `coins`; `off`; a death), `shop.test` (Diego will not buy it), `mirror-audit`.
+  Plants, each red: the shovel in `FARM_SHOP_BASE`; `count` honoured past 1;
+  the grant without `max: 1`; `have` skipped; not kept through a death; the
+  sale not killed by the switch; the cap left at 1.
+- Not this PR's: the client's quest table (`src/data/gameSystems.js`
+  `farm_1`) does not yet show the shovel among what Farmer Bro hands you
+  (display only; the page's PRs).
 
 ### 7. What it costs to run
 

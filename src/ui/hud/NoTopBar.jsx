@@ -35,8 +35,9 @@ export default function NoTopBar({ title, testTag, testWhy, dev }) {
         <div className="bt-notopbar">
           {title ? (
             <div className="bt-notopbar__title" data-zone-title="1" data-dev-door="1"
-              onPointerDown={hold.onPointerDown} onPointerUp={hold.onPointerUp} onPointerLeave={hold.onPointerLeave}
-              onPointerCancel={hold.onPointerCancel} onContextMenu={hold.onContextMenu}>{title}</div>
+              onPointerDown={hold.onPointerDown} onPointerMove={hold.onPointerMove} onPointerUp={hold.onPointerUp} onPointerLeave={hold.onPointerLeave}
+              onPointerCancel={hold.onPointerCancel} onTouchMove={hold.onTouchMove} onTouchEnd={hold.onTouchEnd} onTouchCancel={hold.onTouchCancel}
+              onContextMenu={hold.onContextMenu}>{title}</div>
           ) : null}
           {testTag ? <span className="bt-notopbar__test" data-test-mode-tag="1" aria-label={testWhy}>{testTag}</span> : null}
         </div>

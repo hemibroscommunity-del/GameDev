@@ -45,10 +45,13 @@ import {
   compileHighShaderGl, compileHighShaderGpuProgram, vertexGlTemplate, fragmentGlTemplate,
   globalUniformsBitGl, colorBitGl, colorBit, roundPixelsBitGl, roundPixelsBit, generateTextureBatchBit,
   getBatchSamplersUniformGroup, getMaxTexturesPerBatch, Sprite, Texture, BufferImageSource, RenderTexture,
+  UniformGroup,   /* v2.3.6975: the lit form's samplers */
 } from 'pixi.js';
 import { sharpTextureBitGl, sharpMaxTextures, setSheenBatcher, sharpSelfOff } from '../sharpPixels.js';
 import { selfDraw, selfQueue, selfSkip, selfTestOn, selfSheenRgba, selfSheenWant, SELF_SHEEN, SELF_SIZE } from '../selfTest.js';   /* v2.3.5236: the self-test at the door (card O PR 14b) */
 import { SHEEN_LIFT } from './sheenLift.js';
+import { litDeskOn, litDeskId, litDeskSources, litDeskTextureBit, LIT_DESK_AFTER_BIT, LIT_DESK_UNITS, noteLitDeskSheen } from '../litDesk.js';   /* v2.3.6975 (card LIT, PR 15b): the shine's lit form on a computer */
+import { litUniforms } from '../litShape.js';   /* v2.3.6975 */
 import { sw } from '../../game/switches.js';   /* v2.3.5232 (card O PR 12): the passes' switch through the page's one reader */
 
 export const SHEEN_BATCHER = 'sheen';
@@ -184,9 +187,60 @@ ${SHEEN_LIFT}
   },
 };
 
-let _shader = null;
+/* ═══ v2.3.6975 (card LIT, PR 15b): THE SHINE'S LIT FORM, ON A COMPUTER ═══
+   A Windows or Mac computer draws its characters with the figure program's
+   lit form (litDesk.js, LIT 6): each frame's shape found through a directory
+   whose entry rides in the vertex's texture id.  Every piece of metal -- the
+   armour, a sword in a metal -- is drawn HERE instead, and this program had
+   no light: a computer's armour stayed flat (docs/plan/census/LIT-15.md).
+   Where the lit form draws (litDeskOn: decided once, as the figure program
+   is installed, before any batcher of this kind is made), this batcher is
+   built as the figure's lit form is: two units fewer for pictures (the
+   directory and the shapes after them), the frame's entry in its texture id
+   (packSheenQuad's `id`), the sharp read, the shine, and the light ONCE
+   after the shine (LIT_DESK_AFTER_BIT: the shade over the metal's lift, as
+   on a phone the look program's shine form shades it).  A frame with no
+   entry is drawn exactly as the flat program draws it (vLit 0); the
+   self-test's picture has none.  `?litdeskarmour=0` tells no armour frame
+   (flat as before; a sword's blade still lit, `?litdeskkit=0` its own);
+   `?litdesk=0`, `?lit=0`: the flat program, as before. */
+function litSheenShader(n) {
+  const src = compileHighShaderGl({
+    template: { vertex: '#version 300 es\n' + vertexGlTemplate, fragment: '#version 300 es\n' + fragmentGlTemplate },
+    bits: [globalUniformsBitGl, colorBitGl, litDeskTextureBit(n, sharpTextureBitGl, true), sheenBitGl, LIT_DESK_AFTER_BIT, roundPixelsBitGl],
+  });
+  const glProgram = new GlProgram({ name: 'batch-sheen-lit', ...src });
+  const gpuProgram = compileHighShaderGpuProgram({ name: 'batch-sheen-lit', bits: [colorBit, generateTextureBatchBit(n), roundPixelsBit] });
+  const units = new Int32Array(n);
+  for (let i = 0; i < n; i++) units[i] = i;
+  const sh = new Shader({ glProgram, gpuProgram, resources: {
+    batchSamplers: new UniformGroup({
+      uTextures: { value: units, type: 'i32', size: n },
+      uLitDir: { value: n, type: 'i32' },
+      uLitShapes: { value: n + 1, type: 'i32' },
+    }, { isStatic: true }),
+    litUniforms,
+  } });
+  sh._btLit = true;   /* paletteTex.js: the light's uniforms sent again at each batch's start */
+  sh.maxTextures = n;
+  return sh;
+}
+/** v2.3.6975: the lit form's program texts (lit-desk-armour.test reads them). */
+export function litSheenTexts(n) {
+  return compileHighShaderGl({
+    template: { vertex: '#version 300 es\n' + vertexGlTemplate, fragment: '#version 300 es\n' + fragmentGlTemplate },
+    bits: [globalUniformsBitGl, colorBitGl, litDeskTextureBit(n, sharpTextureBitGl, true), sheenBitGl, LIT_DESK_AFTER_BIT, roundPixelsBitGl],
+  });
+}
+let _litShader = null;
+
+/* v2.3.6975: one a slot count (the lit form's batchers keep two units; a
+   lit form that fell draws with the flat program at that count) */
+const _shaders = new Map();
+function sheenShaderAt(n) { return sheenShader(n); }
 function sheenShader(maxTextures) {
-  if (_shader) return _shader;
+  if (_shaders.has(maxTextures)) return _shaders.get(maxTextures);
+  let _shader = null;
   /* ES 3.00, as sharpPixels.js explains: textureSize / textureGrad, and
      `flat` */
   const src = compileHighShaderGl({
@@ -201,6 +255,7 @@ function sheenShader(maxTextures) {
   });
   _shader = new Shader({ glProgram, gpuProgram, resources: { batchSamplers: getBatchSamplersUniformGroup(maxTextures) } });
   _shader.maxTextures = maxTextures;
+  _shaders.set(maxTextures, _shader);
   return _shader;
 }
 
@@ -212,27 +267,59 @@ const _su32 = new Uint32Array(_sf32.buffer);
 
 class SheenBatcher extends DefaultBatcher {
   constructor(options) {
-    const maxTextures = (options && options.maxTextures) || sharpMaxTextures() || getMaxTexturesPerBatch();
+    const all = (options && options.maxTextures) || sharpMaxTextures() || getMaxTexturesPerBatch();
+    /* v2.3.6975: lit (a computer): two units for the directory and the shapes */
+    const lit = litDeskOn();
+    const maxTextures = lit ? all - LIT_DESK_UNITS : all;
     super({ ...(options || {}), maxTextures });
     this.name = SHEEN_BATCHER;
     this.vertexSize = VS;
+    this._btLitDesk = lit;
+    this._btN = maxTextures;
     /* its own vertex layout; the default one DefaultBatcher just made is let
        go (the batcher destroys only the geometry it ends with) */
     const made = this.geometry;
     this.geometry = new SheenGeometry();
     try { if (made) made.destroy(true); } catch (e) { /* never uploaded */ }
-    this.shader = sheenShader(maxTextures);
+    this._btFlat = lit ? null : sheenShader(maxTextures);
   }
+  /* v2.3.6975: the lit form while it stands; the flat program at its count
+     after it fell (litDeskOff) */
+  get shader() {
+    if (this._btFlat) return this._btFlat;
+    if (litDeskOn()) return _litShader || (_litShader = litSheenShader(this._btN));
+    return sheenShaderAt(this._btN);
+  }
+  set shader(v) { /* DefaultBatcher's own is never used */ }
 
   packQuadAttributes(el, f32, u32, idx, tid) {
-    packSheenQuad(this, el, f32, u32, idx, tid, null);
+    /* v2.3.6975: lit, the frame's entry in its texture id (litDesk.js) */
+    let id = null;
+    if (this._btLitDesk) {
+      id = litDeskOn() ? litDeskId(el, tid) : null;
+      if (id != null && (id >>> 16) >= 16) noteLitDeskSheen();
+    }
+    packSheenQuad(this, el, f32, u32, idx, tid, id);
+  }
+  /* v2.3.6975: lit, its pictures, the empty one in any slot left, then the
+     directory and the shapes (sharpPixels.js SharpBatcher's own) */
+  _finishBatch(batch, indexStart, indexSize, textureBatch, blendMode, topology, instructionSet, action, elements) {
+    if (this._btLitDesk) {
+      const empty = Texture.EMPTY.source;
+      for (let k = textureBatch.count; k < this._btN; k++) textureBatch.textures[k] = empty;
+      const [dir, shapes] = litDeskSources();
+      textureBatch.textures[this._btN] = dir;
+      textureBatch.textures[this._btN + 1] = shapes;
+      textureBatch.count = this._btN + LIT_DESK_UNITS;
+    }
+    super._finishBatch(batch, indexStart, indexSize, textureBatch, blendMode, topology, instructionSet, action, elements);
   }
 
   /* one shader for every batcher of this kind (sharpPixels' rule) */
   _updateMaxTextures() {}
 
   destroy() {
-    this.shader = null;
+    this._btFlat = null;
     super.destroy();
   }
 }

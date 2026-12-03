@@ -60,10 +60,11 @@ import { openStore } from '../world/store.js';
 import { zipStore, unzip } from '../world/core/zip.js';
 import { encodePalettePng } from '../world/core/png8.js';
 import { PIXEL } from '../style/bible.js';
-import { blobToCanvas, seamless, resize, buildPalette, ownPalette, hardenAndMap, mk, keyOut } from '../style/process.js';
+import { blobToCanvas, seamless, resize, buildPalette, ownPalette, pairPalette, coloursOf, hardenAndMap, mk, keyOut } from '../style/process.js';
 import { loadSprites, EFFECT_PALETTE } from '../style/scene.js';
 import { promptFor, edgePromptFor, hasEdgePieces, blendPromptFor } from './prompts.js';
 import { STEP_SOUNDS, STEP_LABELS, stepOf, cleanSteps } from '../world/core/footsteps.js';
+import { MAKE_AGAIN } from './audit-list.js';   /* v2.3.7082: the ground audit's verdicts on the cards */
 
 const TILE = PIXEL.groundTile, GPA = PIXEL.gamePxPerArtPx;   /* 1024 px a swatch, 0.5 game px a px */
 const K = Math.round(PLAN.worldPxPerArtPx / GPA);               /* ground px per plan art px: 3 */
@@ -95,6 +96,31 @@ const PREP_MADE = 'overlap-cut v2.3.2953';
    colours are simply chosen again from them on the next load.  0 would
    bring back the one shared palette below. */
 const OWN = PIXEL.ownColours || 0;
+/* ═══ v2.3.7085 (card ART, part 5): A GROUND'S A AND B ON ONE SHARED PALETTE ═══
+   The owner, 2026-12-02, remaking about 55 grounds, asked how many colours
+   they keep: *"Shared 128"*; shown what that costs the phone (bible.js),
+   *"Ok do 96"*.  A version saved here FROM NOW ON is marked
+   (its 'raw' record's `cut`, PAIR_MARK) and cut together with its pair to
+   ONE palette of PAIR (bible.js PIXEL.groundPairColours; process.js
+   pairPalette): each picture may use all of them, and the pair holds no
+   more than PAIR (what each size costs the game's pieces: bible.js and
+   tools/art/ground-pair-measure.mjs).
+   - both versions marked: one cut over both;
+   - one marked, the other saved here before: the old one cut as it always
+     was (its own OWN), those colours kept exactly, the new one given the
+     rest of PAIR;
+   - one marked, the other only in the GAME (public/world/ground/, today's
+     64-colour file): the same, from that file's own colours (gameColours),
+     so a picture the owner did not make again is never touched;
+   - that file not readable (offline): the new one on its own OWN, as
+     before -- the pair still holds no more than today;
+   - nothing marked (every picture saved before): exactly as before, each on
+     its own OWN, so its file comes out byte for byte the same.
+   Edge pieces and blends are not part of a pair: their own OWN, as before.
+   0 would turn the pair cut off. */
+const PAIR = PIXEL.groundPairColours || 0;
+const PAIR_MARK = 'pair';
+const isPairCut = (raw) => !!(raw && raw.cut === PAIR_MARK);
 const VIEW_H = 1024;          /* game px of height on the phone, as the game shows (worldViewport.js) */
 const FOOT = 0.56;            /* where the bro stands, as a share of the screen's height */
 const MARGIN = 48;            /* plan art px composed beyond the view, so a short drag needs no new ground */
@@ -119,6 +145,9 @@ const S = {
      a session may have put in from pictures sent in chat, never through
      this page */
   inGame: Object.create(null),
+  /* v2.3.7085: the game's manifest date, and the colours of its pictures
+     read for a pair cut (gameColours) */
+  gameMade: null, gameCols: new Map(),
   /* v2.3.2947: id -> { w, h, png, thumb, pieces } for each swatch's edge pieces;
      every pair of swatches that touch (groundContacts); id -> the grounds it lies over */
   edges: Object.create(null), contacts: [], over: Object.create(null),
@@ -238,18 +267,71 @@ function paletteFor(c) {
   return ownPalette(d, c.width, c.height, OWN);
 }
 
+/* v2.3.7085: the palette each of a swatch's versions is cut to (A SHARED
+   PALETTE, above) -- `cs`, the versions saved here, as canvases */
+async function pairPalettesFor(id, cs) {
+  const out = Object.create(null);
+  const fresh = PAIR && OWN ? VERS.filter((v) => cs[v] && isPairCut(S.raw.get(kv(id, v)))) : [];
+  for (const v of VERS) if (cs[v] && !fresh.includes(v)) out[v] = paletteFor(cs[v]);
+  if (!fresh.length) return out;
+  /* the colours of the version not made again, kept exactly */
+  let fixed = [];
+  for (const v of VERS) {
+    if (fresh.includes(v)) continue;
+    const old = out[v] || ((S.inGame[id] || []).includes(v) ? await gameColours(id, v) : []);
+    if (!old) { fixed = null; break; }
+    fixed = fixed.concat(old);
+  }
+  if (!fixed || fixed.length > PAIR - 2) {
+    for (const v of fresh) out[v] = paletteFor(cs[v]);
+    return out;
+  }
+  const pics = fresh.map((v) => {
+    const c = cs[v];
+    return { d: c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+  });
+  const pal = pairPalette(pics, PAIR, fixed.length ? fixed : null);
+  for (const v of fresh) out[v] = pal;
+  return out;
+}
+/* v2.3.7085: the colours of the game's own picture of a version (today's
+   file, made before: 64 of its own), once a load -- null when it cannot be
+   read (A SHARED PALETTE: the new one then keeps its own OWN) */
+async function gameColours(id, ver) {
+  const k = kv(id, ver);
+  if (S.gameCols.has(k)) return S.gameCols.get(k);
+  let cols = null;
+  try {
+    /* at the manifest's date, as the game asks for it (ground-worker.js) */
+    const r = await fetch(`/world/ground/${id}-${ver}.png${S.gameMade ? `?v=${encodeURIComponent(S.gameMade)}` : ''}`);
+    if (r.ok) {
+      const c = await blobToCanvas(await r.blob(), TILE);
+      cols = coloursOf(c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, 256);
+      release(c);
+    }
+  } catch (e) { cols = null; }
+  S.gameCols.set(k, cols);
+  return cols;
+}
+
 /* The swatch as the game will use it: on the palette, stray pixels gone.
    Kept as its PNG and a small copy for its card (see MEMORY above); the
    preview unpacks the ones it needs with pixelsOf. */
 async function finalize(id) {
   const byVer = Object.create(null);
   let mean = null;
+  /* v2.3.7085: both versions read first, so a pair can be cut together */
+  const cs = Object.create(null);
   for (const ver of VERS) {
     S.decoded.delete(kv(id, ver));
     const p = S.prep.get(kv(id, ver));
-    if (!p) continue;
-    const c = await blobToCanvas(p.png, TILE);
-    hardenAndMap(c, paletteFor(c));
+    if (p) cs[ver] = await blobToCanvas(p.png, TILE);
+  }
+  const pals = await pairPalettesFor(id, cs);
+  for (const ver of VERS) {
+    const c = cs[ver];
+    if (!c) continue;
+    hardenAndMap(c, pals[ver]);
     const thumb = resize(c, THUMB, THUMB, true);
     if (!mean) mean = meanOf(thumb);
     const png = await canvasToBlob(c);
@@ -338,9 +420,11 @@ async function addPicture(id, ver, blob, name) {
      can say "make this one again" (renderSwatch) */
   const brief = S.byId[id] ? S.byId[id].brief : isBlendId(id) ? blendBriefOf(id) : '';
   const at = Date.now();   /* v2.3.2946: when, for "Saved on this phone" */
-  S.raw.set(k, { blob, name: name || '', brief, at });
+  /* v2.3.7085: a swatch's A or B saved from now on is cut with its pair (A SHARED PALETTE) */
+  const cut = PAIR && VERS.includes(ver) ? PAIR_MARK : null;
+  S.raw.set(k, { blob, name: name || '', brief, at, cut });
   S.prep.set(k, kept);
-  await S.store.put('raw', k, { blob, name: name || '', type: blob.type || '', brief, at });
+  await S.store.put('raw', k, { blob, name: name || '', type: blob.type || '', brief, at, cut });
   await S.store.put('prep', k, kept.png);
   if (rebuildPalette()) { await finalizeAll(); await savePalette(); } else await finalizeOf(id);
 }
@@ -364,7 +448,7 @@ async function loadAll() {
   for (const k of keys) {
     const rec = await S.store.get('raw', k);
     if (!rec || !rec.blob) continue;
-    S.raw.set(k, { blob: rec.blob, name: rec.name || '', brief: rec.brief || null, at: rec.at || null });
+    S.raw.set(k, { blob: rec.blob, name: rec.name || '', brief: rec.brief || null, at: rec.at || null, cut: rec.cut || null });   /* v2.3.7085: cut */
     const ver = String(k).split('|')[1];
     let kept = null;
     if (remake && ver !== EDGE) {
@@ -698,11 +782,17 @@ function renderSwatch(e) {
     return r && (r.brief ? r.brief !== e.brief && !(e.accepts || []).includes(r.brief) : !!e.revised);
   });
   if (stale.length) {
-    const why = e.laid === 'planks' ? 'to plain boards that run one way, which the game turns to lie across every boardwalk and bridge' : 'so that nothing in it runs one way (ruts, long planks, ripples look wrong wherever the road turns)';
+    /* v2.3.7082: a brief rewritten so that nothing in it stands up says so
+       (7086: the plan's ten, in their own PR as they re-bake the worlds) */
+    const why = e.laid === 'planks' ? 'to plain boards that run one way, which the game turns to lie across every boardwalk and bridge'
+      : (e.revised === 'v2.3.7082' || e.revised === 'v2.3.7086') ? 'so that nothing in it stands up (rubble, ferns, coral and the like stood beside the real rocks)'
+      : 'so that nothing in it runs one way (ruts, long planks, ripples look wrong wherever the road turns)';
     const note = el('div', 'sw-stale', `Made from an older prompt. It was rewritten${e.revised ? ` in ${e.revised}` : ''} ${why}. Make ${stale.length > 1 ? 'these' : 'this one'} again with the prompt below.`);
     note.dataset.stale = e.id;
     box.appendChild(note);
   }
+  const audit = auditNote(e);
+  if (audit) box.appendChild(audit);
   const det = el('details');
   det.appendChild(el('summary', null, 'The prompt'));
   const ta = el('textarea');
@@ -753,6 +843,31 @@ function renderSwatch(e) {
   see.addEventListener('click', () => { const sp = spotFor(e.id); setSpot(sp.x, sp.y, `${e.name}, on the map`); $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   const r1 = el('div', 'row'); r1.appendChild(see); box.appendChild(r1);
   if (PIECES && hasEdgePieces(e)) box.appendChild(edgeBlock(e));
+}
+
+/* ═══ v2.3.7082: THE GROUND AUDIT ON THE CARD (card ART, part 3) ═══
+   Part 1 judged every picture the game lays (audit.html, audit-list.js): 55
+   to make again, for boulders, slabs with side walls, ferns or crystals
+   painted in, a view from straight above, or a copy of another ground.  The
+   card of each says which version and why, beside the prompt that makes it
+   again -- mended first (style/bible.js GROUND_STYLE; the plan's briefs that
+   asked for standing things).  A version this browser has made since the
+   audit is the owner's new picture, and the verdict no longer speaks of it. */
+const AUDIT_AT = Date.parse('2026-12-02T00:00:00Z');
+function auditNote(e) {
+  const again = VERS.filter((ver) => {
+    if (!MAKE_AGAIN.has(kv(e.id, ver))) return false;
+    const r = S.raw.get(kv(e.id, ver));
+    return !(r && r.at && r.at > AUDIT_AT);
+  });
+  if (!again.length) return null;
+  const words = again.map((ver) => `version ${ver}: ${MAKE_AGAIN.get(kv(e.id, ver)).w}`).join('; ');
+  const note = el('div', 'sw-stale', `The ground audit says make ${again.length > 1 ? 'both versions' : `version ${again[0]}`} again (${words}). The prompt below is the mended one: flat ground in the buildings' view, with nothing standing.`);
+  note.dataset.audit = e.id;
+  const a = el('a', null, ' See the audit.');
+  a.href = './audit.html';
+  note.appendChild(a);
+  return note;
 }
 
 /* ═══ v2.3.2968: WHAT THE GROUND SOUNDS LIKE UNDERFOOT ═══
@@ -1225,6 +1340,9 @@ function renderPalette() {
   $('pal-own').hidden = !OWN; $('pal-shared').hidden = !!OWN;
   if (OWN) {
     $('pal-own-n').textContent = String(OWN);
+    /* v2.3.7085: and a ground made again from now on keeps PAIR across its pair */
+    $('pal-pair').hidden = !PAIR;
+    $('pal-pair-n').textContent = String(PAIR);
     $('pal-chip').textContent = 'its own'; $('pal-chip').className = 'chip ok';
     return;
   }
@@ -1293,7 +1411,10 @@ async function exportFiles({ originals = true, tilePng = null } = {}) {
     /* v2.3.2944: and the brief the pictures were made from (null when they
        predate the record), so a restore still knows which to make again */
     const from = vers.map((v) => S.raw.get(kv(e.id, v))).find((r) => r && r.brief);
-    if (vers.length) made.push({ id: e.id, name: e.name, group: e.group, versions: vers, brief: e.brief, madeFrom: from ? from.brief : null });
+    /* v2.3.7085: and which versions are cut with their pair (A SHARED
+       PALETTE), so a restore cuts them the same */
+    const pairCut = vers.filter((v) => VERS.includes(v) && isPairCut(S.raw.get(kv(e.id, v))));
+    if (vers.length) made.push({ id: e.id, name: e.name, group: e.group, versions: vers, brief: e.brief, madeFrom: from ? from.brief : null, ...(pairCut.length ? { pairCut } : {}) });
   }
   /* v2.3.2951: and the blends, as ground/<pair key>-M.png */
   const blends = [];
@@ -1310,6 +1431,8 @@ async function exportFiles({ originals = true, tilePng = null } = {}) {
     tile: TILE, gamePxPerArtPx: GPA, tileGamePx: TILE * GPA, palette: S.palette, frozen: S.frozen,
     /* v2.3.2961: each swatch on this many colours of its own (palette null) */
     ownColours: OWN || null,
+    /* v2.3.7085: a ground's A and B made from now on share this many (A SHARED PALETTE) */
+    groundPairColours: PAIR || null,
     swatches: made, blends,
     /* v2.3.2968: the footstep sounds changed here, { id: sound } -- the
        game's worker plays them (world/core/footsteps.js) */
@@ -1376,6 +1499,12 @@ async function restoreZip(bytes) {
   }
   /* v2.3.2951: and each blend's */
   for (const b of (manifest && manifest.blends) || []) if (b && typeof b.key === 'string' && typeof b.madeFrom === 'string') briefOf[b.key] = b.madeFrom;
+  /* v2.3.7085: the versions the zip's Studio cut with their pair (a zip from
+     before has none: its pictures come back on their own colours, as made) */
+  const pairCutOf = new Set();
+  for (const sw of (manifest && manifest.swatches) || []) {
+    if (sw && typeof sw.id === 'string' && Array.isArray(sw.pairCut)) for (const v of sw.pairCut) if (VERS.includes(v)) pairCutOf.add(kv(sw.id, v));
+  }
   for (const f of entries) {
     const m = /^originals\/(.+)-([ABEM])\.([a-z0-9]+)$/i.exec(f.name);
     /* a swatch's A, B or E; a pair of alike grounds' blend (M) */
@@ -1384,9 +1513,10 @@ async function restoreZip(bytes) {
     const k = kv(m[1], m[2].toUpperCase());
     const kept = await keepPrep(await prepareFor(m[2].toUpperCase(), blob));
     const brief = briefOf[m[1]] || null, at = Date.now();
-    S.raw.set(k, { blob, name: f.name.split('/').pop(), brief, at });
+    const cut = PAIR && pairCutOf.has(k) ? PAIR_MARK : null;   /* v2.3.7085 */
+    S.raw.set(k, { blob, name: f.name.split('/').pop(), brief, at, cut });
     S.prep.set(k, kept);
-    await S.store.put('raw', k, { blob, name: f.name.split('/').pop(), type: blob.type, brief, at });
+    await S.store.put('raw', k, { blob, name: f.name.split('/').pop(), type: blob.type, brief, at, cut });
     await S.store.put('prep', k, kept.png);
     n++;
   }
@@ -1476,25 +1606,29 @@ async function start() {
   S.store = await openStore(DB, STORES);
   keepStorage();
   await loadStyleKey();
+  /* v2.3.2984: which swatches the game itself already has.  The owner's sea
+     and shallows went in from chat ("Is this what you need for water?"):
+     their cards here would have said "not made" beside a picture the game
+     was already laying, and sent them to make it again. */
+  /* v2.3.7085: read BEFORE the swatches are cut, so a version made again
+     here is cut against the game's other one (A SHARED PALETTE) */
+  try {
+    const r = await fetch('/world/ground/manifest.json', { cache: 'no-cache' });
+    if (r.ok) {
+      const man = await r.json();
+      S.gameMade = typeof man.made === 'string' ? man.made : null;
+      for (const sw of man.swatches || []) {
+        const v = sw && S.byId[sw.id] ? (sw.versions || []).filter((q) => VERS.includes(q)) : [];
+        if (v.length) S.inGame[sw.id] = v;
+      }
+    }
+  } catch (e) { /* the cards say less */ }
   $('status').textContent = 'Loading your swatches…';
   await loadAll();
   /* v2.3.2968: the footstep clips' table (tiny), so each card can say which
      sounds still play another's recording */
   try { const r = await fetch('/sfx/footstep/clips.json', { cache: 'no-cache' }); if (r.ok) S.sound.clips = (await r.json()).clips; } catch (e) { /* the cards say less */ }
   try { S.sprites = await loadSprites(); } catch (e) { S.sprites = null; }
-  /* v2.3.2984: which swatches the game itself already has.  The owner's sea
-     and shallows went in from chat ("Is this what you need for water?"):
-     their cards here would have said "not made" beside a picture the game
-     was already laying, and sent them to make it again. */
-  try {
-    const r = await fetch('/world/ground/manifest.json', { cache: 'no-cache' });
-    if (r.ok) {
-      for (const sw of (await r.json()).swatches || []) {
-        const v = sw && S.byId[sw.id] ? (sw.versions || []).filter((q) => VERS.includes(q)) : [];
-        if (v.length) S.inGame[sw.id] = v;
-      }
-    }
-  } catch (e) { /* the cards say less */ }
   S.spots = spots();
   renderEdgeCounts();
   const sel = $('spot');

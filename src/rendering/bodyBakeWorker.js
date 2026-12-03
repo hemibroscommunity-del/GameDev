@@ -131,7 +131,7 @@ async function _job(m) {
       /* buildBodySheet's own lines after the recolour */
       frames = Math.max(1, Math.floor(full.width / FRAME_W));
       cv = bakeDisplayCanvas(full, bm.height || 0);
-      if (j.pose === 'jog' && j.dir === 'northeast') cv = stripDetachedComponents(cv, frames);
+      if (j.pose === 'jog' && j.dir === 'northeast' && !j.marks) cv = stripDetachedComponents(cv, frames);   /* v2.3.6966: not the drawings alone (playerSkins.js getLookMarksFrame) */
     }
     const tBake = performance.now();
     beat();

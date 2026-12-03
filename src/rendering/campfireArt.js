@@ -285,7 +285,37 @@ function put(img, W, x, y, col, a = 255) {
 }
 
 /* ── the atlas ── */
-export function mintCampfireAtlas(doc) {
+/* ═══ v2.3.6970: THE LOGS LIT (card LIT, PR 11) ═══
+   `shade(gx, gy)`, the world's sun and bands (litPortrait.js bandOf: the
+   height's slope in art px a px, x right, y down -> the colour's multiplier),
+   handed in by campfireFx.js while the world is lit (null: flat, as before;
+   this file stays pure).  A log is a cylinder: across it the height is
+   RISE x r x sqrt(1 - s^2) (s its own -1..1 from logPixel's up-screen
+   normal), so the slope is -RISE x s / sqrt(1 - s^2) along that normal.  Put on the bark and its
+   char, once, as the atlas is made (the campfire's and a burning building's
+   logs are this one atlas); never the end grain (it faces the camera) nor the
+   glowing cracks (light, on their own additive row). */
+const LOG_RISE = 0.5;   /* the bake's dome rise (shape-bake.mjs, litPortrait.js PORTRAIT_SHAPE.RISE): a log as round as a rock */
+function logNormal(L) {
+  const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy);
+  let nx = -uy / len, ny = ux / len;
+  if (ny > 0) { nx = -nx; ny = -ny; }
+  return { nx, ny };
+}
+export function logShadeOf(shade, li, s) {
+  if (!shade) return 1;
+  const n = logNormal(LOGS[li]);
+  const q = Math.max(-0.95, Math.min(0.95, s));
+  const k = -LOG_RISE * q / Math.sqrt(1 - q * q);
+  return shade(k * n.nx, k * n.ny);
+}
+function scaleCol(col, m) {
+  if (m === 1) return col;
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * m)));
+  return (f((col >> 16) & 255) << 16) | (f((col >> 8) & 255) << 8) | f(col & 255);
+}
+
+export function mintCampfireAtlas(doc, shade) {   /* v2.3.6970: + shade, the logs lit (above) */
   const D = doc || (typeof document !== 'undefined' ? document : null);
   const flameW = FLAME_W * FLAME_FRAMES, flameH = FLAME_H * FLAME_SIZES.length;
   const logRowW = LOG_W * LOG_STAGES;
@@ -393,6 +423,7 @@ export function mintCampfireAtlas(doc) {
               put(img, W, ox + x, oyC + y, CRACK[k]);
             }
           }
+          if (shade && p.kind === 'bark') col = scaleCol(col, logShadeOf(shade, p.li, p.d));   /* v2.3.6970: lit (above) */
           put(img, W, ox + x, oy + y, col);
         }
       }

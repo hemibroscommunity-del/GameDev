@@ -55,8 +55,42 @@ function emberPiece(x, y) {
   const z = ZONES.wheel;
   if (!z || !z.safeR) return false;
   const c = (z.w * 32) / 2;
-  if (Math.hypot(x - c, y - c) < z.safeR * 32) return false;
+  /* v2.3.6970 (card LIT, PR 11): safeR is world px already (trapping.js, questWays.js read it so); x 32 put the
+     whole Wheel inside the safe ring, so no piece was ever the Flame Fields': part 5's hot ground never lit */
+  if (Math.hypot(x - c, y - c) < z.safeR) return false;
   return wheelLandAt('wheel', x, y) === 'ember';
+}
+/* ═══ v2.3.6970: THE FLAME FIELDS' OWN GLOW AT NIGHT (card LIT, PR 11) ═══
+   Part 5 made the lava's and the embers' colours glow (the hot rows), but the
+   night's light map multiplies over the ground: by night the Flame Fields went
+   as dark as a meadow.  So the light map (worldFx.js _renderLightMap) puts a
+   warm light over each ember piece in view: fn(centreX, centreY, size) in world
+   px, the pieces' own grid (wheelInfo's chunk), at most `max`.  Asked only by
+   night; each piece's answer kept by its key (a bearing and a distance, the
+   same for the page's life), so the land is worked out once a piece. */
+const _emberKnown = new Map();   /* key "i,j" -> whether the piece is the Flame Fields' (capped: EMBER_KEEP) */
+const EMBER_KEEP = 4096;
+export function forEachEmberPiece(x0, y0, x1, y1, max, fn) {
+  const info = wheelInfo();
+  if (!info || !info.chunk || !(info.chunk.gamePx > 0)) return;
+  const cs = info.chunk.gamePx, C = info.chunk.cols, R = info.chunk.rows;
+  const i0 = Math.max(0, Math.floor(x0 / cs)), i1 = Math.min(C - 1, Math.floor(x1 / cs));
+  const j0 = Math.max(0, Math.floor(y0 / cs)), j1 = Math.min(R - 1, Math.floor(y1 / cs));
+  let n = 0;
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const key = i + ',' + j;
+      let e = _emberKnown.get(key);
+      if (e === undefined) {
+        e = emberPiece((i + 0.5) * cs, (j + 0.5) * cs);
+        if (_emberKnown.size >= EMBER_KEEP) _emberKnown.clear();
+        _emberKnown.set(key, e);
+      }
+      if (!e) continue;
+      fn((i + 0.5) * cs, (j + 0.5) * cs, cs);
+      if (++n >= max) return;
+    }
+  }
 }
 const MAX_IN_FLIGHT = 3;
 const MARGIN = 96;
