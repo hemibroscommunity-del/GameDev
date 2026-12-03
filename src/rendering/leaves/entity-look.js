@@ -765,8 +765,8 @@ export function headShow(display, hd) {
   if (display.children[hi + 1] !== g) display.setChildIndex(g, Math.min(display.children.length - 1, display.getChildIndex(g) < hi ? hi : hi + 1));
   if (g.texture !== hm.marks) g.texture = hm.marks;
   /* the drawings' frame is its own size (the head bake's): scaled to land on the head's */
-  const hw = (hd.texture.orig || hd.texture.frame).width, hh = (hd.texture.orig || hd.texture.frame).height;
-  const mw = (hm.marks.orig || hm.marks.frame).width, mh = (hm.marks.orig || hm.marks.frame).height;
+  const hw = hd.texture.orig.width, hh = hd.texture.orig.height;   /* the whole frame, not its crop */
+  const mw = hm.marks.orig.width, mh = hm.marks.orig.height;
   const sx = hd.scale.x * hw / Math.max(1, mw), sy = hd.scale.y * hh / Math.max(1, mh);
   if (g.scale.x !== sx || g.scale.y !== sy) g.scale.set(sx, sy);
   if (g.anchor.x !== hd.anchor.x || g.anchor.y !== hd.anchor.y) g.anchor.set(hd.anchor.x, hd.anchor.y);
