@@ -15,6 +15,11 @@
  * numbers are pinned against the old inline code by matter-table.test §3;
  * this is the drawn sprite agreeing on a real phone page.
  * Pictures: tools/qa/mp/out/matter-cape-{stand,east,west}.png.
+ *
+ * v2.3.7141 (PR 2), HAIR: the owner's afro, no hat, by default (on since
+ * the owner liked it) (hairShots): running east and north the spring's offset moves off 0 and
+ * stays within its 6 px; standing it is exactly 0; and with no switch no
+ * spring exists with `?materials=0`.  The cape's page plays the switch off.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,21 +38,72 @@ const OWNER_LOOK = `try {
    ("You were away") before the world is up: the test counts as input from the page's first moment */
 setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 2000);`;
 
+async function enter(browser, wsPort, webPort, rec, name, query, OUT) {
+  const P = await H.newPlayer(browser, { name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', init: OWNER_LOOK, query });
+  await H.enterWorld(P, 240000);   /* this box can take minutes to join (the loading screen's preloads) */
+  const inWorld = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
+    { timeout: 300000, label: 'into the world' }).catch(() => null);
+  if (!inWorld) writeFileSync(join(OUT, 'matter-stuck.png'), await P.page.screenshot());
+  if (!inWorld) console.log('    not in the world: ' + JSON.stringify(await H.readState(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, myId: S.myId })).catch((e) => String(e))));
+  rec.ok(name + ': in the world (guard)', !!inWorld, inWorld);
+  if (!inWorld) return P;
+  await P.page.waitForTimeout(5000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; });
+  P.inWorld = true;
+  return P;
+}
+const stickOf = (P) => (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+
+/* ═══ v2.3.7141 (card MAT, PR 2): HAIR BOUNCES ═══
+   The owner's afro (no hat, no cape) jogging east, then north, then standing: by default the spring's offset
+   (display._matterSpring.o, in the art's 256 px) moves off 0 while he runs and comes back to exactly 0 standing, and
+   the hair sprite's y is the placement's plus it; with `?materials=0` there is no spring at all (the hair placed as
+   before).  Pictures: matter-hair-{on,off}-{east,stand}.png. */
+async function hairShots(P, OUT, rec, on) {
+  const tag = on ? 'on' : 'off';
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const h = d && d._hairSprite;
+    const sp = d && d._matterSpring;
+    return { hair: !!(h && h.visible), y: h ? +h.y.toFixed(3) : null, sy: h ? +Math.abs(h.scale.y).toFixed(4) : null,
+      spring: sp ? { o: +sp.o.toFixed(3), v: +sp.v.toFixed(2) } : null, k: d && d._matterMemo && d._matterMemo.hair ? d._matterMemo.hair.k : null };
+  });
+  const stick = stickOf(P);
+  const seen = [];
+  await stick(1, 0);
+  for (let i = 0; i < 16; i++) { await P.page.waitForTimeout(150); seen.push(await read()); }
+  writeFileSync(join(OUT, 'matter-hair-' + tag + '-east.png'), await P.page.screenshot());
+  await stick(0, -1);
+  for (let i = 0; i < 8; i++) { await P.page.waitForTimeout(150); seen.push(await read()); }
+  await stick(0, 0);
+  await P.page.waitForTimeout(2500);
+  const rest = await read();
+  writeFileSync(join(OUT, 'matter-hair-' + tag + '-stand.png'), await P.page.screenshot());
+  console.log('    hair (' + tag + ') running: ' + JSON.stringify(seen.map((r) => r.spring && r.spring.o)) + '; standing ' + JSON.stringify(rest));
+  rec.ok('hair ' + tag + ': the afro drawn (guard)', seen.some((r) => r.hair), seen[0]);
+  if (on) {
+    rec.ok('hair on: the afro\'s strength read from the table (1, the owner\'s pick)', rest.k === 1, rest.k);
+    rec.ok('hair on: running, the hair lags the head on its spring (its offset off 0)', seen.some((r) => r.spring && Math.abs(r.spring.o) > 0.05), seen.map((r) => r.spring));
+    rec.ok('hair on: the offset held within the spring\'s 6 px of the art, running east and north', seen.every((r) => !r.spring || Math.abs(r.spring.o) <= 6 + 1e-6), seen.map((r) => r.spring));
+    rec.ok('hair on: standing, the spring back to exactly 0 (nothing written)', !!(rest.spring && rest.spring.o === 0 && rest.spring.v === 0), rest);
+  } else {
+    rec.ok('hair off (?materials=0): no spring at all, the hair placed as before', seen.every((r) => r.spring === null) && rest.spring === null, rest);
+  }
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
-  const P = await H.newPlayer(browser, { name: 'Matter', wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', init: OWNER_LOOK });
+  /* v2.3.7141: the hair with the switch on, on its own page */
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', '', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) await hairShots(Q, OUT, rec, true); } finally { await Q.ctx.close().catch(() => {}); }
+  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
-    await H.enterWorld(P);
-    const inWorld = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-      { timeout: 300000, label: 'into the world' }).catch(() => null);
-    if (!inWorld) writeFileSync(join(OUT, 'matter-stuck.png'), await P.page.screenshot());
-    if (!inWorld) console.log('    not in the world: ' + JSON.stringify(await H.readState(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, myId: S.myId })).catch((e) => String(e))));
-    rec.ok('in the world (guard)', !!inWorld, inWorld);
-    if (!inWorld) return;
-    await P.page.waitForTimeout(5000);
-    await H.closeNpcDialogue(P).catch(() => {});
-    const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); const S = window._gameState.current; S.monsters = []; return true; });
+    if (!P.inWorld) return;
+    await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */
+    const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); return true; });
     rec.ok('the crimson cape worn on the page (guard)', worn, worn);
     await P.page.waitForTimeout(3000);
     const read = () => P.page.evaluate(() => {
@@ -57,7 +113,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const S = window._gameState.current;
       return { front: d ? one(d._capeSprite) : null, back: d ? one(d._capeBackSprite) : null, pose: S._myPose || null, k: d && d._matterMemo && d._matterMemo.cape ? d._matterMemo.cape.k : null };
     });
-    const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+    const stick = stickOf(P);
     const shot = async (tag) => { writeFileSync(join(OUT, 'matter-cape-' + tag + '.png'), await P.page.screenshot()); };
     /* standing south */
     await stick(0, 1); await P.page.waitForTimeout(250); await stick(0, 0); await P.page.waitForTimeout(1500);

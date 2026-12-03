@@ -2800,6 +2800,38 @@ export const STATES = [
     },
     after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
   },
+  /* v2.3.7141: the Test panel's Hair bounce row (card MAT PR 2), opened as
+     above (no key needed), the bounce turned on and the afro's 1.5 picked */
+  {
+    id: 'dev-matter', group: 'The owner\'s Test panel', title: 'The Test panel\'s Hair bounce row',
+    about: 'The owner\'s Test panel, its Hair bounce row: the matter table\'s hair bounce turned on and off on the page, and the worn hair\'s strength picked by eye.',
+    run: async ({ P }) => {
+      const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
+      if (!(await up())) {
+        await evalIn(P, async () => {
+          const el = document.querySelector('.bt-zone-header__title');
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
+          el.dispatchEvent(new PointerEvent('pointerdown', o));
+          await new Promise((res) => setTimeout(res, 1500));
+          el.dispatchEvent(new PointerEvent('pointerup', o));
+        });
+        for (let i = 0; i < 40 && !(await up()); i++) await wait(P, 250);
+        if (!(await up())) return 'the Test panel did not open';
+      }
+      const there = await evalIn(P, () => { const b = document.querySelector('[data-dev-matter]'); if (b) b.scrollIntoView({ block: 'center' }); return !!b; });
+      if (!there) return 'the Test panel has no Hair bounce row';
+      await wait(P, 300);
+      let e = await tapSel(P, '[data-dev-matter="off"]');
+      if (e) return 'no turn-on button (' + e + ')';
+      await wait(P, 200);
+      e = await tapSel(P, '[data-dev-matter-k="1.5"]');
+      if (e) return 'no 1.5 chip (' + e + ')';
+      await wait(P, 400);
+    },
+    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+  },
   /* v2.3.5611: the Test panel renames (card OPS PR 12), opened and keyed as
      above, then the Character section's Rename my character: a name typed,
      the Staff word chip on, Rename tapped once (it asks; nothing sent) */
