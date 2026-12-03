@@ -43,9 +43,13 @@ mining and jog overlays are the same code (not photographed).
 |---|---|---|
 | in a chest plate: his body | the copy (flat) | `bt-look:pickup-south` with his drawings over it |
 | the head over the plates | its full-colour copy | `bt-look:bodyheads/pickup-south-head` with its drawings (the One Eye) over it |
-| his crop lit against unlit by day | see the run | plate 21.2% changed, plate and greaves 15.9% |
+| his crop lit against unlit by day | plate 17.5%, set 18.4% (his body and head flat; the plates and ground lit) | plate 21.2%, set 15.9% (his body and head lit too) |
 
-MEASURED_OFF
+The same run's head-sheet probe (`__btHeadSheets`, the existing one): with
+his look the jog heads (south, southwest, east) and the pickup head were
+copies ("bake") and the hit, mining and north-jog heads already the numbers'
+("look": no eye style on those sheets). Lit, the refused ones are now the
+numbers' head with the drawings over it.
 
 - **MB**: small: a head sheet is a downscaled crop (HEAD_DS); the drawings
   alone replace the copy, so the held size moves by kilobytes. No
