@@ -196,6 +196,10 @@ export const ASSET_FAMILIES = Object.freeze([
   fam('look-held', 'data', 'public/sprites/look/held/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/weapons/{swords,bows,staffs}/*', draw: 'look', loader: 'src/rendering/litDesk.js' }),
   /* v2.3.6979 (card LIT, PR 19): the shield's three views as numbers, for a computer's lit form alone (no phone loads them) */
+  /* v2.3.7122 (card LIT, PR 21): the cape's stills and hood halves as numbers: a lit phone's look program draws them,
+     a computer's lit form reads their cells and shape (capeSprites.js registers them lit-only; litDesk.js) */
+  fam('look-cape', 'data', 'public/sprites/look/cape/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/traits/cape/crimson/{,hood/}*.png', draw: 'look', loader: 'src/rendering/capeSprites.js' }),
   fam('look-shield', 'data', 'public/sprites/look/shield/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/shields/wood-shield-{front,3q,side}.png', draw: 'look', loader: 'src/rendering/litDesk.js' }),
   fam('look-standin', 'data', 'public/sprites/look/standin/*.png',

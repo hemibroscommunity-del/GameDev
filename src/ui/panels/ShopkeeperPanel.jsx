@@ -6,6 +6,7 @@ import { shopBus } from '../mobile/shopBus.js';
 import { useModalGuard } from '../mobile/modalGuardBus.js'; /* v2.3.2276 */
 import { thumbFor, iconFor, ITEM_NAMES } from '../mobile/dash/InventoryPanel.jsx';
 import { playIsLandscape } from '../mobile/playViewport.js';         /* v2.3.3407: sideways */
+import { LitHeadImg } from './useLitHead.js';   /* v2.3.7126: his head lit (card LIT, PR 24) */
 import { npcArtUrl } from '@/rendering/npcSprites.js';   /* v2.3.3580: his head, a Hemi Bros portrait now, at the townsfolk's cache-bust */
 import { dashboardPanelBus } from '../mobile/dashboardPanelBus.js';   /* v2.3.3407: the bag's column */
 import { act } from '@/game/actions.js';   /* v2.3.5190: the page's requests leave through the action door (card K PR 7) */
@@ -388,7 +389,7 @@ export function ShopkeeperPanel() {
             drawn pixelated, so it is crisp on any screen (at 26 px it was
             smoothed, and a computer's screen lost pixels outright); the -3 px
             margins keep the header the height it was at 26. */}
-        <img src={npcArtUrl('/sprites/npc/shopkeeper-bro-head.webp')} alt="" draggable={false}
+        <LitHeadImg src={npcArtUrl('/sprites/npc/shopkeeper-bro-head.webp')} alt="" draggable={false}
           style={{ width: 32, height: 32, margin: '-3px 0', objectFit: 'cover', imageRendering: 'pixelated',
             borderRadius: 6, flex: 'none' }} />
         <div style={{ minWidth: 0, flex: 1 }}>

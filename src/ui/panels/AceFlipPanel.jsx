@@ -5,6 +5,7 @@ import { ACE_FLIP_MIN_STAKE, ACE_FLIP_RISK_MULT, ACE_FLIP_WIN_CHANCE, aceFlipMax
 import { portraitDataUrl, portraitOptsFromPeer, portraitHasSubject } from '@/rendering/characterPortrait.js';
 import { thumbFor, ITEM_NAMES, TICKET_KEY_PREFIX } from '@/ui/mobile/dash/InventoryPanel.jsx';
 import { peerCosmeticsFromWire } from '@/networking/peerCosmetics.js';
+import { LitHeadImg } from './useLitHead.js';   /* v2.3.7126: his head lit (card LIT, PR 24) */
 import { npcArtUrl } from '@/rendering/npcSprites.js';   /* v2.3.3580: his head, a Hemi Bros portrait now, at the townsfolk's cache-bust */
 import { act } from '@/game/actions.js';   /* v2.3.5190: the page's requests leave through the action door (card K PR 7) */
 import { SAY } from '@/data/say/aceFlip.js';   /* v2.3.6352: its words, in the one table (docs/specs/player-words.md, W1) */
@@ -437,7 +438,7 @@ export function AceFlipPanel() {
     React.createElement('div', {
       style: { flex: 'none', display: 'flex', alignItems: 'center', gap: 11, padding: '11px 14px', background: LS.strip, borderBottom: '1px solid ' + LS.border },
     },
-      React.createElement('img', {
+      React.createElement(LitHeadImg, {   /* v2.3.7126: lit */
         src: npcArtUrl('/sprites/npc/cardsharp-bro-head.webp'), alt: '', draggable: false,
         /* v2.3.2621 (owner: "map the joker profile picture bigger"): 42 -> 64.
            The file is 192px of real portrait art, so this shows more of what

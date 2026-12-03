@@ -72,7 +72,7 @@ import { getSpeciesBuild, preloadSpeciesArt } from '../traits/speciesArt.js';   
 import { getColoredEyeStyleTextures, coloredEyeStyleReady } from '../traits/eyeStyleColorCatalog.js';   /* v2.3.2645; v2.3.4368 + ready */
 import { getHair, HAIR_CATALOG } from '../traits/hairCatalog.js';
 import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the tee from the look palette */
-import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
+import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, peekFishFrame, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
 import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
@@ -91,7 +91,7 @@ import { getEyeColor } from '../traits/eyeColorCatalog.js';   /* v2.3.1930: eye 
 const HEAD_FRAMES_ON = typeof window !== 'undefined' && swHas('headframes');
 import { DISPLAY_DS, bakeDisplayCanvas } from '../spriteScale.js'; /* v2.3.1120: display-texture downscale + lockstep transform compensation; v2.3.2325: bakeDisplayCanvas, because the masked bake needs the EXACT-TEXEL 2x inverse, not the smooth one */
 import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalog.js'; /* v2.3.1953: height x frame render scale */
-import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip */
+import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture, capeFrameW as _capeFrameW, capeFrameH as _capeFrameH } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip; v2.3.7122: + its whole frame's size */
 import { getCape } from '../traits/capeCatalog.js'; /* v2.3.2023 */
 import { getHairColor, getColoredHairTextures, coloredHairReady } from '../traits/hairColorCatalog.js';   /* v2.3.3520: + the gate waits for yours */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9): a computer's head pieces lit */
@@ -167,7 +167,7 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -1886,7 +1886,10 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
       back.visible = false;
     }
   }
-  const norm = 256 / ((tex.frame && tex.frame.width) || 256);
+  /* v2.3.7122 (card LIT, PR 21): the WHOLE frame's size (orig): a lit cape's
+     still from the numbers is cut to its art (frame), its 256 box kept in
+     orig; a picture's frame and orig are both its 256 */
+  const norm = 256 / (_capeFrameW(tex) || 256);
   spr.scale.x = sb.scale.x * norm / DISPLAY_DS;
   spr.scale.y = sb.scale.y * norm / DISPLAY_DS;
   /* ═══ v2.3.2023b: THE CAPE FOLLOWS THE FRAME'S OWN CROWN ═══
@@ -1913,7 +1916,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      centre so the rotation pivots there, and y is compensated by the same
      amount so the cape does not also jump up the screen when it tilts. */
   const tune = _capeTune(dir);                                   /* v2.3.2125 */
-  const drawnH = Math.abs(spr.scale.y) * ((tex.frame && tex.frame.height) || 256);
+  const drawnH = Math.abs(spr.scale.y) * (_capeFrameH(tex) || 256);   /* v2.3.7122: the whole frame (orig) */
   /* v2.3.2126: the jog slide, in the same 256-space the crown offset above is
      in, so it scales with the sprite exactly as that does. */
   /* v2.3.2153: coerced, and NOT because the value above is in doubt. This is
@@ -3059,7 +3062,7 @@ if (typeof window !== 'undefined') {
                counted, armour or none -- 14.5 MB of the owner's never drawn
                while lit (playerSkins.js fullSheetSpared).  A frame whose sheet
                is not built has no masked copy: counted missing */
-            const tex = (pose === 'fish') ? getFishFrame(art, f, getSkin(), getPants(), getShoes())
+            const tex = (pose === 'fish') ? peekFishFrame(art, f, getSkin(), getPants(), getShoes())   /* v2.3.7124: the fish sheet too, never baked here */
               : peekBodyFrame(getSkin(), getPants(), getShoes(), pose, dir, f, getEyeColor(), art, getEyeStyle());
             const worn = [];
             for (const sl of ['chest', 'legs']) {
@@ -4018,7 +4021,7 @@ function _placePickupHead(display, sb, skinId, pantsId, shoesId, pose, dir, fram
      is now 25 frames matching the armor, so head and armor bob as one.
      Dirs whose head count equals the body count resolve to the same
      frame either way; non-jog callers omit it. */
-  const t = getPickupHeadFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art);   /* v2.3.2643; v2.3.2862: + the drawings (the face tattoo rides the overlay) */
+  const t = headFrameLit(display, skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art);   /* v2.3.2643; v2.3.2862: + the drawings (the face tattoo rides the overlay); v2.3.7125: lit, the numbers' head with them laid over it (leaves/entity-look.js) */
   if (!t) return;
   if (hd.texture !== t) hd.texture = t;
   hd.x = sb.x; hd.y = sb.y;
@@ -4059,7 +4062,7 @@ function _placePickupHead(display, sb, skinId, pantsId, shoesId, pose, dir, fram
      now carries (so head matches the body whatever the two downscales are). */
   hd.scale.x = sb.scale.x * (256 / _fw) / DISPLAY_DS; hd.scale.y = sb.scale.y * (256 / _fh) / DISPLAY_DS;
   hd.tint = 0xffffff;
-  hd.visible = true;
+  headShow(display, hd);   /* v2.3.7125: shown, and its drawings over it (leaves/entity-look.js) */
 }
 /* v2.3.1123: FISH-pose "top" overlay = the head band + the whole fishing rod,
    baked into a full-frame texture (transparent elsewhere) so BOTH lift above the
@@ -4624,7 +4627,7 @@ if (typeof window !== 'undefined') {
  * have to go under the stand-in BODY, which this function cannot see. */
 function _placeStandaloneCapeLayer(sprite, tex, standTop, mirror, cwx, cwy, scaleVal) {
   if (!sprite) return false;
-  const fw = tex && ((tex.frame && tex.frame.width) || tex.width);
+  const fw = _capeFrameW(tex);   /* v2.3.7122: the whole frame (orig): a lit still is cut to its art */
   if (!tex || !fw || !standTop) { sprite.visible = false; return false; }
   if (sprite.texture !== tex) sprite.texture = tex;
   const W = 256;

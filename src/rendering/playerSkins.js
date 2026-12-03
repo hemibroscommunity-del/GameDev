@@ -43,7 +43,8 @@ import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';
 import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
-import { lookArmourOn } from './lookArmour.js';   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
+import { lookArmourOn } from './lookArmour.js';
+import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
 /* ── Catalogs ── `target` = the LIT color for that choice; null = native. */
@@ -1044,6 +1045,11 @@ export function folkMarksAsk(skinId, pantsId, shoesId, pose, dir, eyeId, art, ey
   _marksSheet(skinId, pantsId, shoesId, pose, dir, eyeId, art, eyeStyleId);
   return true;
 }
+/** v2.3.7124: the fish frame if its sheet is built, else null -- never a bake
+ *  (the armour readout, __btMaskedCoverage; getFishFrame's own key) */
+export function peekFishFrame(art, frameIdx, skinId, pantsId, shoesId) {
+  return peekBodyFrame(skinId || null, pantsId || null, shoesId || null, 'fish', 'south', frameIdx, undefined, _fishArt(art), undefined);
+}
 /* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
 if (typeof window !== 'undefined') {
   window.__btLookMarks = () => {
@@ -1116,6 +1122,59 @@ export function getFishFrame(art, frameIdx, skinId, pantsId, shoesId) {
  *  a drawn player only).  Resolves at once when it is already baked or baking.
  *  Same key getFishFrame asks for. */
 let _fishFollows = false;   /* set by preloadBodyAll: see prewarmBody */
+/* ═══ v2.3.7124 (card LIT, PR 24): THE OWNER FISHING, LIT ═══
+   His fish sheet (getFishFrame: the rod in pine, his drawings unmirrored, his
+   colours) was a full-colour copy the light never reached, 1.9 MB held, and
+   the numbers refuse it (getLookBodyFrame: a drawing).  While lit, BARE
+   (no chest, legs or shirt: dressed, _placeFishHead reads the copy's pixels),
+   his cast is the numbers' fish frame (the rod is in it) with his drawings'
+   sheet laid over it, as his other poses since LIT 7 (entity-look.js
+   _localLookMarks), and the loading screen bakes that sheet instead of the
+   copy.  Dressed at the loading screen, or later (an equip): the copy, baked
+   then.  `?litfish=0`: the copy, flat, as before. */
+const FISH_MARKS = !sw('litfish');
+function _fishBare() { return ['chest', 'legs', 'shirt'].every((sl) => { const it = getEquip(sl); return !it || it === 'none'; }); }
+function _fishMarksArt(art) { const d = artForFacing(_fishArt(art), 'south'); return d && bodyArtSeg(d) ? d : null; }
+function _fishMarksLit() { return FISH_MARKS && lookPaletteWanted() && lookLitDrawing() && lookPose('fish'); }
+function _fishMarksSheet(a, skinId, pantsId, shoesId) {
+  const key = bodySheetKey(skinId, pantsId, shoesId, null, 'none', null, 'fish', 'south', a, null, true);
+  const entry = _bodySheets[key];
+  if (entry === undefined) {
+    const bp = buildBodySheet(key, 'fish', 'south', poseSkinTarget(skinTarget(skinId), 'fish'), pantsTarget(pantsId), shoesTarget(shoesId), null, null, a, null);
+    if (_buildSink) _buildSink.push(bp);
+    return bp;
+  }
+  if (entry === 'loading' || !entry.length) { if (entry !== 'loading') _bodyLater.due(key); return null; }
+  return entry;
+}
+/** v2.3.7124: { body, marks } -- the numbers' fish frame (lit) and his
+ *  drawings' frame over it -- for a fisher with drawings while lit; null (no
+ *  drawings: the numbers draw him whole; flat; `?litfish=0`; the sheet not in):
+ *  the copy.  The caller asks only for a bare fisher. */
+export function getFishMarksFrame(art, frameIdx, skinId, pantsId, shoesId) {
+  if (!_fishMarksLit()) return null;
+  const a = _fishMarksArt(art);
+  if (!a) return null;
+  const sheet = _fishMarksSheet(a, skinId, pantsId, shoesId);
+  if (!Array.isArray(sheet)) return null;
+  const body = getLookFrame('fish', 'south', frameIdx, poseSkinTarget(skinTarget(skinId), 'fish'), pantsTarget(pantsId), shoesTarget(shoesId), null);
+  return body ? { body, marks: sheet[((frameIdx % sheet.length) + sheet.length) % sheet.length] } : null;
+}
+/* v2.3.7124: the local fisher's sheet behind the loading screen and on a
+   change of look or dress: bare and lit, his drawings' sheet; else the copy */
+function _fishPrewarm(art, skinId, pantsId, shoesId) {
+  /* lit or flat first (a change of look at the join comes before it is known) */
+  if (FISH_MARKS && lookPaletteWanted() && !marksDecidable()) return whenMarksDecidable().then(() => _fishPrewarm(art, skinId, pantsId, shoesId));
+  const a = _fishMarksArt(art);
+  if (a && _fishMarksLit() && _fishBare()) return Promise.resolve(_fishMarksSheet(a, skinId, pantsId, shoesId)).then(() => null, () => null);
+  return prewarmFish(art, skinId, pantsId, shoesId);
+}
+let _fishDressHooked = false;
+function _fishDressFollows() {
+  if (_fishDressHooked) return;
+  _fishDressHooked = true;
+  for (const sl of ['chest', 'legs', 'shirt']) onEquipChange(sl, () => { if (_fishFollows) _fishPrewarm(localBodyArt(false), _skinStore.get(), _pantsStore.get(), _shoesStore.get()); });
+}
 export function prewarmFish(art, skinId, pantsId, shoesId) {
   const dirArt = artForFacing(_fishArt(art), 'south');
   const a = dirArt && bodyArtSeg(dirArt) ? dirArt : null;
@@ -1249,6 +1308,45 @@ function _headLookFrames(pose, dir, skinT, blank, a) {
 function _headByLook(pose, dir, skinT, blank, a) {
   return !!_headLookFrames(pose, dir, skinT, blank, a);
 }
+/* ═══ v2.3.7125 (card LIT, PR 25): THE HEAD OVER THE ARMOUR, LIT ═══
+   The head an armoured figure draws over its plates (picking up, a hit taken,
+   mining, the full set's jog: getPickupHeadFrame) is the numbers' head where
+   they can draw it, and a full-colour copy where they refuse it: an eye style
+   that erases (the owner's One Eye), a face drawing -- flat over his lit
+   body.  While the LIT look program draws, such a head is the numbers' own
+   head (as for any other look) with the drawings alone laid over it, as his
+   body's since LIT 7 (entity-look.js headFrameLit, headShow): the erase's
+   fill and the face's ink, baked alone (bodyRecolor.js bakeHeadFull `marks`,
+   the head key's MARKS_SEG), behind the same loading screens.  Flat
+   (`?lit=0`, a computer, a software chip), `?litpickup=0`, or its sheet not
+   in: the copy, as before. */
+const HEAD_MARKS = !sw('litpickup');
+function _headMarksWanted(pose, dir, skinT, blank, a) {
+  return HEAD_MARKS && lookLitDrawing() && !!(blank || _headArtSeg(a)) && !!_headLookFrames(pose, dir, skinT, null, null);
+}
+function _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a) {
+  const key = _headComboPrefix(skinId, pantsId, shoesId) + (blank ? '/es:' + blank.id : '') + MARKS_SEG + '|' + pose + '-' + dir + _headArtSeg(a);
+  const entry = _pickupHeadSheets[key];
+  if (entry === undefined) return _buildPickupHeadSheet(key, pose, dir, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId), shoesTarget(shoesId), blank && blank.rects, a);
+  if (entry === 'loading' || !entry.length) { if (entry !== 'loading') _headLater.due(key); return null; }
+  return entry;
+}
+/** v2.3.7125: { head, marks } -- the numbers' head and its drawings alone --
+ *  for a head the numbers refuse whole, while lit; null: getPickupHeadFrame. */
+export function getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) {
+  if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  const skinT = poseSkinTarget(skinTarget(skinId), pose);
+  const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);
+  const a = art ? artForFacing(art, dir) : null;
+  if (!_headMarksWanted(pose, dir, skinT, blank, a)) return null;
+  const sheet = _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a);
+  if (!Array.isArray(sheet)) return null;
+  const heads = _headLookFrames(pose, dir, skinT, null, null);
+  const n = Math.min(heads.length, sheet.length);
+  if (!n) return null;
+  const i = (phase != null && pose === 'jog') ? Math.min(n - 1, Math.floor((((phase % 1) + 1) % 1) * n)) : (((frameIdx % n) + n) % n);
+  return { head: heads[i], marks: sheet[i] };
+}
 /* v2.3.4930: the face drawing's stamp is bodyRecolor.js stampHeadInk (moved
    verbatim, with the head's bake steps: bakeHeadFull) */
 /* ═══ v2.3.4930: ...AND ON THE WORKER (bodyBake.js) ═══
@@ -1263,7 +1361,8 @@ function _buildPickupHeadSheet(key, pose, dir, skinT, pantsT, shoesT, eyeBlank, 
   _pickupHeadSheets[key] = 'loading';
   const bust = round > 0 ? `&g=${round}` : '';
   const fw = Math.max(1, Math.round(FRAME_W / HEAD_DS)), fh = Math.max(1, Math.round(FRAME_H / HEAD_DS));
-  const job = { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS };
+  const job = { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS,
+    marks: isMarksKey(key) };   /* v2.3.7125: the drawings alone, by its key (_headMarksSheet) */
   return bakeOnWorker('head', spriteUrls(`/sprites/player/${pose}-${dir}-head.png?v=${SPRITE_VERSION}${bust}`), job, fw, fh).then((r) => {
     if (_pickupHeadSheets[key] !== 'loading') { if (r) { try { URL.revokeObjectURL(r.url); } catch (e) { /* gone */ } } return; }   /* let go of meanwhile */
     /* a facing that ships no head sheet (by design) or a failed download: the
@@ -1353,7 +1452,7 @@ function _buildPickupHeadSheetPage(key, pose, dir, skinT, pantsT, shoesT, eyeBla
     /* v2.3.4930: the recolour, the face drawing and the halving are
        bodyRecolor.js bakeHeadFull (moved there verbatim: the body bake's
        worker runs them too) */
-    const cv = bakeHeadFull(img, { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS });
+    const cv = bakeHeadFull(img, { pose, skinT, pantsT: GARMENT_SPECKS_OFF ? pantsT : null, shoesT: GARMENT_SPECKS_OFF ? shoesT : null, eyeBlank: eyeBlank || null, art, ds: HEAD_DS, marks: isMarksKey(key) });   /* v2.3.7125: + the drawings alone */
     const fw = Math.max(1, Math.round(FRAME_W / HEAD_DS)), fh = Math.max(1, Math.round(FRAME_H / HEAD_DS));
     const frames = Math.max(1, Math.floor(cv.width / fw));
     /* ═══ v2.3.2775: CROPPED ═══
@@ -1478,7 +1577,7 @@ export function prewarmBody(skinId, pantsId, shoesId, shirtT, shirtKey) {
      (POSE_SKIN_FLOOR) -- once preloadBodyAll has baked the first one: this
      also runs at module load, on the login screen, for a look the stored
      record may yet replace. */
-  if (_fishFollows) prewarmFish(art, skinId, pantsId, shoesId);
+  if (_fishFollows) _fishPrewarm(art, skinId, pantsId, shoesId);   /* v2.3.7124: lit and bare, his drawings' sheet */
   if (!skinT && !pantsT && !shoesT && !shirtT && !anyEye && !anyStyle && !art) return; /* default combo: nothing to bake */
   for (const dir of SOURCE_DIRS) {
     const eye = eyeFor('stand', dir, getEyeColor());   /* local player */
@@ -1585,7 +1684,11 @@ export function preloadBodyAll() {
      default), trousers and boots go on it too (getFishFrame) -- and from here
      on it follows a change of look (prewarmBody) */
   _fishFollows = true;
-  tasks.push(prewarmFish(art, skinId, pantsId, shoesId));
+  /* v2.3.7124: lit or flat known first (as the drawings' other sheets
+     below), then his drawings' sheet (bare) or the copy; and a change of
+     dress in play bakes the copy then (_fishDressFollows) */
+  _fishDressFollows();
+  tasks.push(_fishPrewarm(art, skinId, pantsId, shoesId));
   /* v2.3.2862: through _headSheetKey, so it is the key getPickupHeadFrame will
      ask for.  It built its own and left out the eye style (v2.3.2643), so a
      styled player's prewarm baked a sheet nothing ever read and the first
@@ -1594,8 +1697,12 @@ export function preloadBodyAll() {
   const _hArt = artForFacing(localBodyArt(false), 'south');
   const headKey = _headSheetKey(skinId, pantsId, shoesId, 'pickup', 'south', _hBlank, _hArt);
   /* v2.3.4961: not when the numbers draw it (_headByLook), asked once the sets are in */
-  const _pickupHead = () => { if (!_headByLook('pickup', 'south', skinT, _hBlank, _hArt) && _pickupHeadSheets[headKey] === undefined) return _buildPickupHeadSheet(headKey, 'pickup', 'south', skinT, pantsT, shoesT, _hBlank && _hBlank.rects, _hArt); };
-  if (!plain) tasks.push((!HEAD_LOOK_OFF && lookPaletteWanted()) ? preloadLookSheets().then(_pickupHead, _pickupHead) : _pickupHead());   /* v2.3.2861: !plain -- the default combo never reached here before */
+  /* v2.3.7125: lit, a head the numbers refuse bakes its drawings alone instead (_headMarksWanted), once lit or flat is known */
+  const _pickupHead = () => {
+    if (_headMarksWanted('pickup', 'south', poseSkinTarget(skinT, 'pickup'), _hBlank, _hArt)) return _headMarksSheet(skinId, pantsId, shoesId, 'pickup', 'south', _hBlank, _hArt);
+    if (!_headByLook('pickup', 'south', skinT, _hBlank, _hArt) && _pickupHeadSheets[headKey] === undefined) return _buildPickupHeadSheet(headKey, 'pickup', 'south', skinT, pantsT, shoesT, _hBlank && _hBlank.rects, _hArt);
+  };
+  if (!plain) tasks.push((!HEAD_LOOK_OFF && lookPaletteWanted()) ? whenMarksDecidable().then(_pickupHead, _pickupHead) : _pickupHead());   /* v2.3.2861: !plain -- the default combo never reached here before */
   /* v2.3.3716: the stand and jog sheets as colour numbers, behind the same
      loading screen (not with `?lookpalette=0`).
      The bakes above are kept as they were: the armour's masked frames and the
@@ -1632,7 +1739,7 @@ export function preloadBodyAll() {
 export function preloadJogHeadOverlays() {
   /* v2.3.4961: the head sheets the numbers draw are not baked (_headByLook):
      the sets first, behind the same loading screen */
-  if (!HEAD_LOOK_OFF && lookPaletteWanted()) return preloadLookSheets().then(_preloadJogHeads, _preloadJogHeads);
+  if (!HEAD_LOOK_OFF && lookPaletteWanted()) return whenMarksDecidable().then(_preloadJogHeads, _preloadJogHeads);   /* v2.3.7125: lit or flat known too (_headMarksWanted) */
   return _preloadJogHeads();
 }
 function _preloadJogHeads() {
@@ -1657,6 +1764,7 @@ function _preloadJogHeads() {
     for (const a0 of arts) {
       const a = artForFacing(a0, dir);
       if (_headByLook(pose, dir, poseSkinTarget(skinT, pose), blank, a)) continue;   /* v2.3.4961 */
+      if (_headMarksWanted(pose, dir, poseSkinTarget(skinT, pose), blank, a)) { tasks.push(_headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a)); continue; }   /* v2.3.7125: lit, its drawings alone */
       const key = _headSheetKey(skinId, pantsId, shoesId, pose, dir, blank, a);
       if (_pickupHeadSheets[key] === undefined) tasks.push(_buildPickupHeadSheet(key, pose, dir, poseSkinTarget(skinT, pose), pantsT, shoesT, blank && blank.rects, a));   /* v2.3.2861: poseSkinTarget */
     }
