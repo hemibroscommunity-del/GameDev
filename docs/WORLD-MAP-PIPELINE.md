@@ -489,6 +489,11 @@ ground swatches the Wheel needs (World Bible §13):
   browser. The owner uploads it to GitHub; a session unpacks it into the game.
 - **The style key** is read from the World Builder's own storage on the
   same site, so it is made once.
+- **Make B from A** (v2.3.7093): a card with version A and no B offers it.
+  B is A's seamless tile mirrored left to right and shifted with a wrap
+  (`style/process.js secondVersionPixels`): no seam, no new colour, never
+  upside down. It is made again when A is replaced, and from A on a restore;
+  a painted B replaces it (the owner: *"Go recommended"*, 2026-12-03).
 - **"Saved on this phone"** (v2.3.2946) heads the page: which swatches this
   browser holds, by name, and when the last picture went in. Owner: *"I
   can't tell if the ground studio has saved what I put in earlier."* The
