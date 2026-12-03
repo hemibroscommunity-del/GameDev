@@ -63,6 +63,10 @@ import { mapDetailFor, freeMapDetail } from './worldMapDetail.js';   /* v2.3.331
 import { folkDisplayName } from '../data/folkNames.js';          /* v2.3.4048: a pin's name is his nickname */
 import { questPinsOf, MAP_PIN } from '../game/questPins.js';       /* v2.3.3525: the townsfolk's quest pins */
 import { QUEST_PIN } from '../data/ownerIcons.js';                 /* v2.3.3525: ...in the owner's own pictures */
+import { mapFrameOn, frameCss, worldUpSince, miniPressOk } from '../game/mapFrame.js';   /* v2.3.7100: on a phone the map opens in a frame (card OG part 39) */
+import { fineInput } from '../game/deviceProfile.js';
+import { sw } from '../game/switches.js';
+import { playVw, playVh } from './mobile/playViewport.js';
 import { deskBigActive } from './deskWide.js';                     /* v2.3.3830: the key sized from the column on a computer; v2.3.4152: either computer layout */
 import { GLYPHS, drawGlyph, glyphDetailColor } from './mapGlyphs.js';   /* v2.3.3780: each mark a little picture of what it is, the key the same */
 import { wheelBuildingIconCanvas } from '../rendering/wheelBuildingIcons.js';   /* v2.3.3522: each building's picture at its door */
@@ -169,10 +173,15 @@ export function WorldMapOverlay({ stateRef }) {
   const [rect, setRect] = useState(null);
   const [open, setOpen] = useState(false);
   const inWheelRef = useRef(false);   /* v2.3.3407: M asks it (toggleWorldMap) */
+  /* v2.3.7100 (card OG part 39): since when the world is up (connected, not loading), and whether the
+     press on the minimap began then (game/mapFrame.js: the tap that brings you back opens no map) */
+  const upSince = useRef(0);
+  const pressOk = useRef(false);
   useEffect(() => {
     const id = setInterval(() => {
       const S = stateRef && stateRef.current;
       const on = !!(S && isWheelTrialZone(S.currentZone) && wheelMapInfo());
+      upSince.current = worldUpSince(upSince.current, on && S._realtimeStatus === 'connected' && !S._zoneLoading, Date.now());
       inWheelRef.current = on;
       setInWheel(on);
       const r = on ? window.__btWheelMini || null : null;
@@ -214,9 +223,13 @@ export function WorldMapOverlay({ stateRef }) {
              mark (game.css [data-key], drawn only under a mouse) */
           data-key="M"
           data-key-at="xy"
-          onPointerDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => { pressOk.current = miniPressOk(upSince.current, Date.now()); e.stopPropagation(); }}
           onTouchStart={(e) => e.stopPropagation()}
           onClick={(e) => {
+            /* v2.3.7100: a press that began while the world was coming back (the touch that said "I'm back",
+               a tap as the loading screen lifted) opens nothing; a key's click (detail 0) always opens */
+            if (e && e.detail !== 0 && !pressOk.current) return;
+            pressOk.current = false;
             /* ═══ v2.3.4045: A TAP ON A PIN ASKS TO REMOVE IT ═══
                The owner: "To turn off the pin just tap it on minimap and
                choose remove pin."  The box's pins are where its probe says
@@ -553,14 +566,26 @@ function WorldMap({ stateRef, onClose }) {
     : (keyK > 1 ? `calc((100% - 90px) / ${keyK.toFixed(3)})` : 'calc(100% - 90px)');
   const btn = { appearance: 'none', width: 46, height: 46, borderRadius: 10, border: '1px solid rgba(216,170,88,0.55)', background: 'rgba(17,30,35,0.92)',
     color: INK, fontSize: 22, fontWeight: 700, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', touchAction: 'manipulation' };
-  return (
+  /* ═══ v2.3.7100: ON A PHONE, A FRAME, NOT THE WHOLE SCREEN (card OG part 39, job 2b) ═══
+     The owner: "Reduce the size of the expanded minimap frame so it's less disorienting."  On a phone the
+     map is a frame in the middle of the play area, about four fifths of its shorter side, the game dimmed
+     round it; a tap outside it closes it, as its ✕ does (game/mapFrame.js; the play column's KEPT sizes, the
+     band's height left to game.css's --dash-h: no layout read).  A computer keeps the whole window;
+     `?mapframe=0` the whole screen on a phone too. */
+  const fr = mapFrameOn(fineInput(), sw('mapframe')) ? frameCss(playVw(), playVh()) : null;
+  const stop = (e) => e.stopPropagation();
+  /* a press that began in the frame and ended outside it (a drag of the map) is no tap outside */
+  const outDown = useRef(false);
+  const inFrame = (e) => { outDown.current = false; stop(e); };
+  const body = (
     <div
       data-world-map=""
-      onPointerDown={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-      style={{ position: 'fixed', inset: 0, zIndex: 9200, background: '#0B161B', display: 'flex', flexDirection: 'column', touchAction: 'none' }}
+      data-map-frame={fr ? (fr.wide ? 'wide' : 'square') : undefined}
+      onPointerDown={inFrame}
+      onTouchStart={stop}
+      style={fr ? fr.frame : { position: 'fixed', inset: 0, zIndex: 9200, background: '#0B161B', display: 'flex', flexDirection: 'column', touchAction: 'none' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px', background: '#111E23', borderBottom: '1px solid rgba(216,170,88,0.35)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: fr ? '6px 8px 6px 12px' : 'calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px', background: '#111E23', borderBottom: '1px solid rgba(216,170,88,0.35)' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ color: BRASS, fontWeight: 800, fontSize: 16, letterSpacing: '.04em' }}>{(ZONES.wheel && ZONES.wheel.name) || say(SAY, 'worldMap.world') /* v2.3.3039: the name players see */}</div>
           <div data-world-map-where="" style={{ color: INK, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{where ? say(SAY, 'worldMap.where', { where }) : say(SAY, 'worldMap.finding')}</div>
@@ -634,6 +659,15 @@ function WorldMap({ stateRef, onClose }) {
           {zoomShown[0] < AT.camp ? <span style={{ color: '#B6C1BE' }}>{say(SAY, 'worldMap.zoomMore')}</span> : null}
         </div>
       </div>
+    </div>
+  );
+  if (!fr) return body;
+  /* the game round the frame: a tap there (its own press, never one that began in the frame) closes the map */
+  return (
+    <div data-world-map-backdrop="" onPointerDown={(e) => { outDown.current = e.target === e.currentTarget; stop(e); }} onTouchStart={stop}
+      onClick={(e) => { if (outDown.current && e.target === e.currentTarget) { outDown.current = false; onClose(); } }}
+      style={fr.backdrop}>
+      {body}
     </div>
   );
 }
