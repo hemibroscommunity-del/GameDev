@@ -40,3 +40,10 @@ export function onCapeChange(fn) {
   _listeners.push(fn);
   return () => { const i = _listeners.indexOf(fn); if (i >= 0) _listeners.splice(i, 1); };
 }
+
+/* v2.3.7122 (card LIT, PR 21): QA hook, headwearCatalog's pattern -- mp-litlook
+   photographs the cape lit, and the worker's gift (a ticket through the
+   mailbox, a rejoin, a redeem) is minutes of loading on the QA box.  Only in a
+   driven browser (navigator.webdriver): no player's page has it, and it only
+   changes what this page draws (the worker sends every other page its own). */
+if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.webdriver) window.__btSetCape = setCape;

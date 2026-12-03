@@ -91,7 +91,7 @@ import { getEyeColor } from '../traits/eyeColorCatalog.js';   /* v2.3.1930: eye 
 const HEAD_FRAMES_ON = typeof window !== 'undefined' && swHas('headframes');
 import { DISPLAY_DS, bakeDisplayCanvas } from '../spriteScale.js'; /* v2.3.1120: display-texture downscale + lockstep transform compensation; v2.3.2325: bakeDisplayCanvas, because the masked bake needs the EXACT-TEXEL 2x inverse, not the smooth one */
 import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalog.js'; /* v2.3.1953: height x frame render scale */
-import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip */
+import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture, capeFrameW as _capeFrameW, capeFrameH as _capeFrameH } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip; v2.3.7122: + its whole frame's size */
 import { getCape } from '../traits/capeCatalog.js'; /* v2.3.2023 */
 import { getHairColor, getColoredHairTextures, coloredHairReady } from '../traits/hairColorCatalog.js';   /* v2.3.3520: + the gate waits for yours */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9): a computer's head pieces lit */
@@ -1886,7 +1886,10 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
       back.visible = false;
     }
   }
-  const norm = 256 / ((tex.frame && tex.frame.width) || 256);
+  /* v2.3.7122 (card LIT, PR 21): the WHOLE frame's size (orig): a lit cape's
+     still from the numbers is cut to its art (frame), its 256 box kept in
+     orig; a picture's frame and orig are both its 256 */
+  const norm = 256 / (_capeFrameW(tex) || 256);
   spr.scale.x = sb.scale.x * norm / DISPLAY_DS;
   spr.scale.y = sb.scale.y * norm / DISPLAY_DS;
   /* ═══ v2.3.2023b: THE CAPE FOLLOWS THE FRAME'S OWN CROWN ═══
@@ -1913,7 +1916,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      centre so the rotation pivots there, and y is compensated by the same
      amount so the cape does not also jump up the screen when it tilts. */
   const tune = _capeTune(dir);                                   /* v2.3.2125 */
-  const drawnH = Math.abs(spr.scale.y) * ((tex.frame && tex.frame.height) || 256);
+  const drawnH = Math.abs(spr.scale.y) * (_capeFrameH(tex) || 256);   /* v2.3.7122: the whole frame (orig) */
   /* v2.3.2126: the jog slide, in the same 256-space the crown offset above is
      in, so it scales with the sprite exactly as that does. */
   /* v2.3.2153: coerced, and NOT because the value above is in doubt. This is
@@ -4624,7 +4627,7 @@ if (typeof window !== 'undefined') {
  * have to go under the stand-in BODY, which this function cannot see. */
 function _placeStandaloneCapeLayer(sprite, tex, standTop, mirror, cwx, cwy, scaleVal) {
   if (!sprite) return false;
-  const fw = tex && ((tex.frame && tex.frame.width) || tex.width);
+  const fw = _capeFrameW(tex);   /* v2.3.7122: the whole frame (orig): a lit still is cut to its art */
   if (!tex || !fw || !standTop) { sprite.visible = false; return false; }
   if (sprite.texture !== tex) sprite.texture = tex;
   const W = 256;
