@@ -28,6 +28,11 @@ the only flat bodies left in BroTown, and their copies were 16 to 18 MB held.
   the copies' were (`_marksSheet` answers `bodyKeysAsked` with its key and
   bakes nothing), so their chip copies go with the rest.
 - `?litfolk=0`: as before (a row in the switch table).
+- The renderer's file was at its line (four-lines: 8008 statements): the two
+  questions went to `leaves/entity-townsfolk.js` (`folkLookTex`,
+  `folkPrewarmMarks`, `FOLK_MARKS`) and the townsfolk's two margins
+  (`FOLK_FAR_MARGIN`, `FOLK_POSE_MARGIN`) to `tables/townsfolk.js`, moved
+  unchanged: the file stays at 8008.
 
 ## Measured (the box, an upright iPhone, `?lit=1`, BroTown, the default look)
 
@@ -37,9 +42,9 @@ counts all four's sheets.
 
 | | `?litfolk=0` (as before) | lit (this part) |
 |---|---|---|
-| the townsfolk's full copies held | 18.29 MB | **0.03 MB** |
+| the townsfolk's full copies held | 18.29 MB | **0.03 to 0.14 MB** (a stand facing built before his drawings' sheet was in, some runs) |
 | their drawings' sheets | 0 | 3.60 MB |
-| every body sheet held (default look) | 21.56 MB | **6.90 MB** |
+| every body sheet held (default look) | 21.56 MB | **6.90 to 7.01 MB** |
 | drawn from (the census, any visible sprite) | the copies | their drawings over the numbers, no copy |
 | his crop lit against unlit by day | Farmer 14.1% changed (the ground round him) | Farmer 19.7% changed, darker on his right (-32.9k left, -59.4k right); Beastmaster 25.8% |
 

@@ -49,11 +49,13 @@ function fnText(src, head) {
 {
   const i = ER.indexOf('  _drawFolk(S, now, npc, display) {');
   const draw = i >= 0 ? ER.slice(i, ER.indexOf('\n  _updateNPCs(', i)) : '';
+  const lt = fnText(ER, 'export function folkLookTex(');
   check('§1a lit and refused: the numbers\' frame with his drawings over it (getLookMarksFrame), only where the numbers refuse him whole',
-    /const fmk = \(!lookTex && _FOLK_MARKS\) \? getLookMarksFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, look\.eyeColor, art, look\.eyeStyle\) : null;/.test(draw)
-    && /const tex = lookTex \|\| \(fmk && fmk\.body\)\s*\|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, 'none', look\.eyeColor, art, look\.eyeStyle\);/.test(draw), draw.slice(0, 200));
+    /folk\._fmk = \(!lookTex && FOLK_MARKS\) \? getLookMarksFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, look\.eyeColor, art, look\.eyeStyle\) : null;/.test(lt)
+    && /return lookTex \|\| \(folk\._fmk && folk\._fmk\.body\);/.test(lt)
+    && /const tex = folkLookTex\(folk, look, pose, dir, frameIdx, art\)\s*\|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, 'none', look\.eyeColor, art, look\.eyeStyle\);/.test(draw), lt + draw.slice(0, 200));
   check('§1b the drawings laid only over the numbers\' frame they belong to, hidden over the copy (D3)',
-    /_placeLookMarks\(folk, !!fmk && tex === fmk\.body, fmk && fmk\.marks, tex\);/.test(draw));
+    /_placeLookMarks\(folk, !!folk\._fmk && tex === folk\._fmk\.body, folk\._fmk && folk\._fmk\.marks, tex\);/.test(draw));
   check('§1c ...placed after his size is set (the overlay copies the body\'s scale)',
     draw.indexOf('spriteBody.scale.y = sizeMul') < draw.indexOf('_placeLookMarks(folk,'));
   const get = fnText(SKINS, 'export function getLookMarksFrame(');
@@ -66,11 +68,11 @@ function fnText(src, head) {
 {
   const pw = fnText(ER, 'export function prewarmFolkBodies(');
   check('§2a lit or flat known first, the same promise the loading screen waits on (D2)',
-    /if \(_FOLK_MARKS && !marksDecidable\(\)\) return whenMarksDecidable\(\)\.then\(\(\) => prewarmFolkBodies\(jobs\)\);/.test(pw)
+    /if \(FOLK_MARKS && !marksDecidable\(\)\) return whenMarksDecidable\(\)\.then\(\(\) => prewarmFolkBodies\(jobs\)\);/.test(pw)
     && pw.indexOf('whenMarksDecidable()') < pw.indexOf('return awaitBodyBuilds('), pw.slice(0, 300));
   check('§2b a refused look, lit: his drawings\' sheet and never the copy (D1)',
-    /if \(_FOLK_MARKS && folkMarksAsk\(look\.skin, look\.pants, look\.shoes, j\.pose, dir, look\.eyeColor, art, look\.eyeStyle\)\) continue;/.test(pw)
-    && pw.indexOf('folkMarksAsk(') < pw.indexOf("getBodyFrame(look.skin, look.pants, look.shoes, j.pose"));
+    /folkPrewarmMarks\(look, j\.pose, dir, art\) \|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, j\.pose, dir, 0, null, 'none', look\.eyeColor, art, look\.eyeStyle\);/.test(pw)
+    && /return FOLK_MARKS && folkMarksAsk\(look\.skin, look\.pants, look\.shoes, pose, dir, look\.eyeColor, art, look\.eyeStyle\);/.test(fnText(ER, 'export function folkPrewarmMarks(')));
   const ask = fnText(SKINS, 'export function folkMarksAsk(');
   const run = (wanted) => {
     const calls = [];
@@ -93,7 +95,7 @@ function fnText(src, head) {
 }
 
 /* §4 its switch */
-check('§4 `?litfolk=0` (the switch table and the page\'s reader)', /const _FOLK_MARKS = !sw\('litfolk'\);/.test(ER) && /'litfolk': '0',/.test(SWITCHES));
+check('§4 `?litfolk=0` (the switch table and the page\'s reader)', /export const FOLK_MARKS = !sw\('litfolk'\);/.test(ER) && /'litfolk': '0',/.test(SWITCHES));
 
 console.log(`\nlit-folk: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
