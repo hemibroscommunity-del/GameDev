@@ -38,10 +38,18 @@
  *  10. Test mode skips the reach and nothing else.
  *  11. The dev lever `farmripe` ripens the town's plots too.
  *  12. The cap is on its OWN line in join.js and in CAP_GATES (TRAPS §316).
+ *  13. THE SHOVEL (v2.3.7003, card FRM PR 3; spec §6): farm_1 grants one on
+ *      accept, never two; the Feed & Seed sells one (20 coins, one whatever
+ *      `count` asks), refused `have` with one in the bag (no gold); `coins`;
+ *      the kill switch stops the sale; a death keeps it (No man's land's
+ *      takes it); the cap counts 2; the bank keeps it out (`kept`, in
+ *      `noBank`), so a deposit and a second buy or farm_1's grant never
+ *      give two (sitting 80's hold).
  */
 import { readFileSync } from 'node:fs';
 import { GameRoom } from '../src/index.js';
 import { FARM, farmGrowMs } from '../src/farm.js';
+import { BANK } from '../src/bank.js';   /* v2.3.7003: the Bank's door, for §13's two-shovel check */
 import { digOpen, digCells, spotSector, spotCentre, hubKey, FARM_HUB_SECTORS } from '../src/farmspots.js';
 import { wheelTable } from '../src/wheeltables.js';
 import { LAST_PLACE } from '../src/lastplace.js';
@@ -217,7 +225,7 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
 // ── 2. the cap and the kill switch ──
 {
   const sync = wsA.sent.find((m) => m.type === 'state_sync' && m.caps);
-  check('2. caps.farmspots is advertised as a count: 1, the town\'s plots', !!sync && sync.caps.farmspots === 1, sync && sync.caps.farmspots);
+  check('2. caps.farmspots is advertised as a count: 2, the town\'s plots and the shovel\'s sale (v2.3.7003)', !!sync && sync.caps.farmspots === 2, sync && sync.caps.farmspots);
   check('2. the shovel was put on file and joined with the character', ps(A).inventory.farming_shovel === 1 && ps(N).inventory.farming_shovel === undefined);
   room._liveFlags = { farmspots: false };
   check('2. farmspots: false un-advertises the cap', room._farmSpotsCap() === undefined);
@@ -230,7 +238,7 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
   room._liveFlags = { farm: false };
   check('2. farm: false closes the town\'s plots too', room._farmSpotsCap() === undefined);
   room._liveFlags = {};
-  check('2. ...and with neither thrown it is back', room._farmSpotsCap() === 1);
+  check('2. ...and with neither thrown it is back', room._farmSpotsCap() === 2);
   resetRate();
 }
 
@@ -528,6 +536,103 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
   check('11. ...stored, and the player told', sectorRec(b1).plots[String(b1)].readyAt <= Date.now() && wsB.sent.some((m) => m.type === 'farm_state' && Array.isArray(m.payload.spots)));
   const v = await act(wsB, 'harvest', [b1]);
   check('11. ...and it harvests', !!v && v.did.n === 1, v);
+}
+
+// ── 13. the shovel (v2.3.7003, card FRM PR 3; spec §6) ──
+{
+  const S1 = 'bp_fs_s1', S2 = 'bp_fs_s2', S3 = 'bp_fs_s3';
+  seed(st, S1);                          /* a new farmer: no shovel */
+  seed(st, S2, { farming_shovel: 1 });   /* one who bought one first */
+  seed(st, S3);
+  const w1 = await join(room, S1), w2 = await join(room, S2), w3 = await join(room, S3);
+  /* farm_1 on accept: the shovel, beside the carrots and the compost */
+  for (const id of [S1, S2]) ps(id)._quests.tut_1 = 'turnedIn';
+  await say(w1, 'quest_accept', { questId: 'farm_1' });
+  await say(w2, 'quest_accept', { questId: 'farm_1' });
+  check('13. a new character accepting farm_1 holds ONE shovel', ps(S1)._quests.farm_1 === 'active' && ps(S1).inventory.farming_shovel === 1, ps(S1).inventory);
+  check('13. ...and one who held one already still holds ONE, never two (the grant\'s `max: 1`)', ps(S2)._quests.farm_1 === 'active' && ps(S2).inventory.farming_shovel === 1, ps(S2).inventory);
+  const buy = async (ws, item, count) => {
+    resetRate();
+    const sent = await say(ws, 'farm_buy', count === undefined ? { item } : { item, count });
+    const all = sent.filter((m) => m.type === 'farm_state');
+    return all.length ? all[all.length - 1].payload : null;
+  };
+  /* a buy with one in the bag: `have`, no gold, nothing written */
+  let c0 = ps(S1).coins, w0 = st.writes.length;
+  let v = await buy(w1, FARM.SHOVEL, 1);
+  check('13. a buy with a shovel in the bag is refused `have` and takes no gold, writes nothing', !!v && v.err === 'have' && v.did.n === 0
+    && ps(S1).coins === c0 && ps(S1).inventory.farming_shovel === 1 && st.writes.length === w0, { v, coins: ps(S1).coins });
+  /* the sale: 20 coins, ONE whatever `count` asks, the farm's own roads */
+  c0 = ps(S3).coins; w0 = st.writes.length;
+  v = await buy(w3, FARM.SHOVEL, 5);
+  check('13. the Feed & Seed sells one shovel for SHOVEL_PRICE (20), one whatever `count` asks', FARM.SHOVEL_PRICE === 20 && !!v && v.did && v.did.n === 1 && v.did.cost === 20
+    && ps(S3).coins === c0 - 20 && ps(S3).inventory.farming_shovel === 1, { v, coins: ps(S3).coins, inv: ps(S3).inventory });
+  check('13. ...saved: the character\'s own row', writesSince(w0).some((w) => w.k === 'rpg:' + S3), writesSince(w0).map((w) => w.k));
+  v = await buy(w3, FARM.SHOVEL, 1);
+  check('13. ...and a second is refused `have`', !!v && v.err === 'have' && ps(S3).inventory.farming_shovel === 1 && ps(S3).coins === c0 - 20, v);
+  /* too poor; and the kill switch stops the sale */
+  delete ps(S3).inventory.farming_shovel;
+  ps(S3).coins = 19;
+  v = await buy(w3, FARM.SHOVEL, 1);
+  check('13. 19 coins buys no shovel (`coins`)', !!v && v.err === 'coins' && ps(S3).coins === 19 && !ps(S3).inventory.farming_shovel, v);
+  ps(S3).coins = 100;
+  room._liveFlags = { farmspots: false };
+  v = await buy(w3, FARM.SHOVEL, 1);
+  check('13. farmspots: false stops the sale (`off`), no gold taken', !!v && v.err === 'off' && ps(S3).coins === 100 && !ps(S3).inventory.farming_shovel, v);
+  room._liveFlags = {};
+  v = await buy(w3, FARM.COMPOST, 3);
+  check('13. ...compost still sells as many as asked (the shovel\'s one is its own)', !!v && v.did && v.did.n === 3, v);
+  /* a death keeps it, as the gathering tools; No man's land's takes all */
+  ps(S1).inventory.herb_rock_vine = 2;
+  const kept = room._wipeInventoryOnDeath(ps(S1), false);
+  check('13. a death keeps the shovel (and drops the herbs)', kept.farming_shovel === 1 && !kept.herb_rock_vine, kept);
+  check('13. ...one predicate: _keptThroughDeath', room._keptThroughDeath(FARM.SHOVEL) === true);
+  const nml = room._wipeInventoryOnDeath(ps(S1), true);
+  check('13. ...and No man\'s land\'s loss takes it with the rest (`all`)', !nml.farming_shovel, nml);
+  /* the cap counts 2: the shovel's sale */
+  check('13. caps.farmspots counts 2 now (the shovel\'s sale)', room._farmSpotsCap() === 2, room._farmSpotsCap());
+
+  /* v2.3.7003 (sitting 80's hold): NEVER TWO THROUGH THE BANK.  The sale's
+     `have` and farm_1's `max: 1` read only the bag, so a shovel in the vault
+     was a second for the asking: buy, deposit, buy again, withdraw -- the
+     gatekeeper's steps, on the real handlers.  The shovel stays out of the
+     vault as the gathering tools do (`_bankKept`), and the page's `noBank`
+     list says so. */
+  const S4 = 'bp_fs_s4', S5 = 'bp_fs_s5';
+  seed(st, S4);
+  seed(st, S5);
+  const w4 = await join(room, S4), w5 = await join(room, S5);
+  const atBank = (id) => {
+    const c = room._wheelT().WHEEL_CENTRE;
+    Object.assign(ps(id), { z: 'wheel', x: c[0] + BANK.DOOR[0], y: c[1] + BANK.DOOR[1] + 150, dead: false, dying: false });
+  };
+  let bop = 0;
+  const bank = async (ws, type, n) => {
+    const sent = await say(ws, type, { kind: 'item', id: FARM.SHOVEL, n: n || 1, opId: 'fs-shovel-' + (++bop) });
+    const all = sent.filter((m) => m.type === 'bank_state');
+    return all.length ? all[all.length - 1].payload : null;
+  };
+  atBank(S4);
+  c0 = ps(S4).coins;
+  v = await buy(w4, FARM.SHOVEL, 1);
+  const dep = await bank(w4, 'bank_deposit');
+  check('13. the bank refuses the shovel (`kept`): it stays in the bag', !!dep && dep.last && dep.last.ok === false && dep.last.err === 'kept'
+    && ps(S4).inventory.farming_shovel === 1 && !(dep.items || []).some((i) => i.key === FARM.SHOVEL), { dep, inv: ps(S4).inventory });
+  check('13. ...and the page\'s `noBank` list names it (the bag row drawn dim)', !!dep && Array.isArray(dep.noBank) && dep.noBank.includes(FARM.SHOVEL), dep && dep.noBank);
+  v = await buy(w4, FARM.SHOVEL, 1);
+  await bank(w4, 'bank_withdraw');
+  check('13. buy, deposit, buy again, withdraw: ONE shovel and 20 coins, never two', ps(S4).inventory.farming_shovel === 1 && ps(S4).coins === c0 - 20,
+    { inv: ps(S4).inventory, coins: ps(S4).coins, c0 });
+  /* farm_1's grant the same way: a shovel bought, an attempt to bank it,
+     then the quest -- the grant's `max: 1` still finds it in the bag */
+  atBank(S5);
+  await buy(w5, FARM.SHOVEL, 1);
+  await bank(w5, 'bank_deposit');
+  ps(S5)._quests.tut_1 = 'turnedIn';
+  await say(w5, 'quest_accept', { questId: 'farm_1' });
+  await bank(w5, 'bank_withdraw');
+  check('13. buy, deposit, accept farm_1, withdraw: ONE shovel, never two', ps(S5)._quests.farm_1 === 'active' && ps(S5).inventory.farming_shovel === 1,
+    { q: ps(S5)._quests.farm_1, inv: ps(S5).inventory });
 }
 
 check('3. no look and no act of this suite listed storage (handoff rule 9)', farmLists === 0, farmLists);

@@ -13,7 +13,8 @@ import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { recolorHairToCanvas } from '../characterPortrait.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
-import { headLookTextures, headLookReady } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers */
+import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
+import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
 
 export const FACIALHAIR_COLOR_CATALOG = [
   { id: 'default', name: 'Default', swatch: '#5a3a22', target: null },
@@ -116,7 +117,7 @@ function build(fhId, colorId) {
       const cv = recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
-      tex[dir] = t;
+      tex[dir] = litDeskTagFacing(t, 'facialhair', fhId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
     } catch (e) { /* dir missing -> renderer falls back */ }
   })).then(() => { _cache[key] = tex; _capCache(); delete _building[key]; });
 }
@@ -135,7 +136,8 @@ export function coloredFacialHairReady(fhId, colorId) {
 /** Recolored beard texture map for (fhId, colorId), or null for the default
  *  color / while baking (caller falls back to the native-color textures). */
 export function getColoredFacialHairTextures(fhId, colorId) {
-  if (!fhId || fhId === 'none' || !colorId || colorId === 'default' || !facialHairColorTarget(colorId)) return null;
+  if (!fhId || fhId === 'none') return null;
+  if (!colorId || colorId === 'default' || !facialHairColorTarget(colorId)) return headLookAsDrawn('facialhair', fhId);   /* v2.3.6968 (card LIT, PR 9): in its own colours, while lit, from the numbers as drawn (headLook.js headLookAsDrawn); else null: the shipped picture */
   /* v2.3.3753: from the shared numbers when they can draw it (headLook.js) */
   const look = headLookTextures('facialhair', fhId, facialHairColorTarget(colorId));
   if (look) return look;

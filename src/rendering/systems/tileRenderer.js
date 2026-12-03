@@ -17,6 +17,8 @@ import { isWorldTrialZone } from '@/game/worldTrial.js';
 import { townSkippedOnTheWay, wheelTripVeiled } from '@/game/wheelHome.js'; /* v2.3.3037: no map for today's town on the way to the Wheel */
 import { PORTAL_BEAM } from '../fxStrips.js'; /* v2.3.2070: the light shaft over a zone exit */
 import { drawArenaWalls } from '../arenaWalls.js'; /* v2.3.3566: a dungeon walled with the owner's pictures */
+import { isPaletteSource } from '../paletteDraw.js';   /* v2.3.6977: a dungeon's floor as colour numbers (card LIT, PR 16) */
+import { floorCells } from '../floorNumbers.js';      /* v2.3.6977: ...laid as a grid */
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 
 const ZONE_LABEL_STYLE = new TextStyle({
@@ -389,7 +391,9 @@ export class TileRenderer {
     this._deferredMap = null;   /* v2.3.3037: a map put off for the stop (below) is not this zone's */
     /* v2.3.3016: and a Wheel dungeon's floor (its land's ground picture, freed
        a beat after you leave -- game/wheelDungeons.js dropDungeonZone) */
-    if (this._floorSprite) { try { this._floorSprite.destroy(); } catch (e) { /* ignore */ } this._floorSprite = null; }
+    /* v2.3.6977: a floor of colour numbers is a grid of sprites, each on a frame of its own (never the picture, which
+       the floor's free lets go: dropDungeonZone) */
+    if (this._floorSprite) { try { this._floorSprite.destroy(this._floorSprite.label === 'arenaFloorGrid' ? { children: true, texture: true, textureSource: false } : undefined); } catch (e) { /* ignore */ } this._floorSprite = null; }
     /* v2.3.3566: ...and its walls of the owner's pictures (arenaWalls.js),
        every piece destroyed, never the pictures themselves (game/
        dungeonArt.js lets those go with the arena) */
@@ -995,7 +999,31 @@ export class TileRenderer {
   _rebuildFloorPic(map, zone, rows, cols) {
     const W = cols * TILE, H = rows * TILE;
     const tex = Assets.cache.get(zone.floorPic);
-    if (tex && !tex.destroyed && tex.source) {
+    let cells = 0;
+    if (tex && !tex.destroyed && tex.source && isPaletteSource(tex.source)) {
+      /* ═══ v2.3.6977 (card LIT, PR 16): AS COLOUR NUMBERS, A GRID, LIT ═══
+         While the world is lit the swatch comes as its colour numbers
+         (paletteLoad.js kind 'floor', lit by its own colours as the Wheel's
+         ground is), which a TilingSprite cannot draw: the arena is laid with
+         one plain sprite a swatch instead (floorNumbers.js floorCells, the last
+         column and row cut to the arena's edge), drawn by the colour-numbers
+         programs, smoothly, at the Wheel's own 2 px a game px (no mipmaps:
+         the Wheel's ground has none either).  Built once with the arena: no
+         structural change while you play.  Never mipmapped (a mip of colour
+         numbers is no colour). */
+      /* (the swatch is the whole picture, from its top left: paletteLoad.js textureOf; its size the texture's own) */
+      const k = zone.floorScale || 0.5;
+      const grid = new Container();
+      grid.label = 'arenaFloorGrid';
+      for (const c of floorCells(W, H, Math.round(tex.width), Math.round(tex.height), k)) {
+        const sp = new Sprite(new Texture({ source: tex.source, frame: new Rectangle(0, 0, c.fw, c.fh) }));
+        sp.x = c.x; sp.y = c.y; sp.scale.set(k);
+        grid.addChild(sp);
+        cells++;
+      }
+      this.tileContainer.addChild(grid);
+      this._floorSprite = grid;
+    } else if (tex && !tex.destroyed && tex.source) {
       /* linear and mipmapped: on a phone a picture pixel is a quarter of a
          screen pixel or less, and nearest sampling would sparkle as you walk */
       try {
@@ -1018,7 +1046,7 @@ export class TileRenderer {
        without -- or whose pictures did not load -- keeps the walls in code */
     if (zone.arenaArt && (this._arenaWalls = drawArenaWalls(this.tileContainer, zone.arenaArt, W, H, wall))) {
       if (typeof window !== 'undefined' && window.__btProbe) {
-        window.__btArenaFloor = { pic: zone.floorPic, drawn: !!this._floorSprite, w: W, h: H, walls: 'art' };
+        window.__btArenaFloor = { pic: zone.floorPic, drawn: !!this._floorSprite, w: W, h: H, walls: 'art', numbers: cells > 0, cells };   /* v2.3.6977: + numbers, cells */
       }
       return;
     }
@@ -1052,7 +1080,7 @@ export class TileRenderer {
     this.tileContainer.addChild(gfx);
     /* QA (mp-wheeldungeon), armed by the harness only */
     if (typeof window !== 'undefined' && window.__btProbe) {
-      window.__btArenaFloor = { pic: zone.floorPic, drawn: !!this._floorSprite, w: W, h: H, walls: 'code' };
+      window.__btArenaFloor = { pic: zone.floorPic, drawn: !!this._floorSprite, w: W, h: H, walls: 'code', numbers: cells > 0, cells };   /* v2.3.6977: + numbers, cells */
     }
   }
 
