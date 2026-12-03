@@ -118,3 +118,25 @@ Both on this same trial branch, each behind its own off-by-default switch.
   stands over grass.
 
 Nothing under `server/`, no bake, no placing: the tufts are the page's own.
+
+## PREVIEW 4 (the owner, 06:15 UTC: *"Looks pretty good a bit too windy though and it doesn't cover any shoes for blades of grass"*)
+
+- **Calmer wind** (`wheelWind.js`, numbers to ask more or less of): the
+  shade 0.24 -> 0.12 at a gust's strongest; the sheen 0.15 -> 0.07, and
+  between gusts 0.25 -> 0.10 of it; only a gust's strong part shows now
+  (`smoothstep(0.35, 1.0, ...)`), so fewer and smaller patches roll by. The
+  gusts keep the trees' timing. Tufts' lean (`grassTufts.js`): flutter 0.06
+  -> 0.025 rad, lean at rest 0.05 -> 0.02, a gust's extra 0.30 -> 0.12.
+- **Blades over the shoes**: the figure's feet are drawn about 52 game px
+  below its position (depthSort.js v2.3.2748) and the sparse field was laid
+  round the position, so a shoe was bare most of the time. Now a BED of
+  smaller tufts (0.4 of the picture, blades about 20 game px) on a fine grid
+  fixed to the ground (8 x 5 game px, every cell that is grass) round the
+  FEET (26 px each side, 12 north to 9 south of the feet line; the renderer
+  hands in `figureFeetY`): the rows just south of the feet are drawn over the
+  shoes by the depth pass, the rows north behind the legs. Laid again when
+  the feet cross a cell (positions and pictures; a structural change only
+  where the grass ends). The sparse field is now laid round the feet too.
+  Hard count: 36 in the bed + 120 in the field = 156 sprites.
+- Checked (`mp-paintedground` tufts look): standing, 14 of the bed in the
+  front layer; walking across the grass, 14, 14, 9, 12, 12, 12 at six looks.

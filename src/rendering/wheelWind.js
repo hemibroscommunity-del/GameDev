@@ -111,12 +111,14 @@ void main(void)
     float g = min(1.0, (g1 * 0.85 + g2 * 0.65) * k);
     /* the gust's edge broken across the wind: patches, not bands */
     float patchy = 0.55 + 0.9 * vn(vec2(sr / 420.0, mod(q, 4096.0) / 260.0));
-    float press = clamp(g * patchy, 0.0, 1.0);
+    /* PREVIEW 4 (the owner, 06:15 UTC: "a bit too windy"): only a gust's
+       strong part shows (the threshold), so fewer and smaller patches roll by */
+    float press = smoothstep(0.35, 1.0, clamp(g * patchy, 0.0, 1.0));
     /* the sheen: fine streaks along the wind, drifting downwind, brightest in a gust */
     float st = vn(vec2(sr / 26.0 - uStream, mod(q, 4096.0) / 3.5));
-    float sheen = smoothstep(0.62, 0.92, st) * (0.25 + 0.75 * press);
-    float shade = 0.24 * press * uStrength * grass;
-    float light = 0.15 * sheen * uStrength * grass;
+    float sheen = smoothstep(0.62, 0.92, st) * (0.1 + 0.9 * press);   /* PREVIEW 4: a calm sheen between gusts 0.25 -> 0.1 */
+    float shade = 0.12 * press * uStrength * grass;   /* PREVIEW 4: 0.24 -> 0.12 */
+    float light = 0.07 * sheen * uStrength * grass;   /* PREVIEW 4: 0.15 -> 0.07 */
     /* premultiplied: a darker green laid over, the sheen added on top */
     vec3 dark = vec3(0.04, 0.10, 0.02);
     vec3 lit = vec3(0.85, 0.95, 0.55) * uLight;

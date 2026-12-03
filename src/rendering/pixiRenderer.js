@@ -788,7 +788,12 @@ export async function initPixiRenderer(canvas) {
     /* v2.3.7090 (card ART part 7): the grass's tufts round the player, a trial
        (`?grasstufts=1`; made once their picture is in, behind the Wheel's loading screen) */
     if (wheelObjects && (grassTufts || GrassTufts.on())) {
-      try { if (!grassTufts) grassTufts = new GrassTufts(layers.entities); grassTufts.update(S, now); }
+      try {
+        if (!grassTufts) grassTufts = new GrassTufts(layers.entities);
+        /* PREVIEW 4: the bed of blades round the FEET (drawn ~52 px below the position) */
+        const _tpd = entityRenderer.playerDisplay;
+        grassTufts.update(S, now, _tpd && !_tpd.destroyed ? { x: _tpd.x, y: figureFeetY(_tpd) } : null);
+      }
       catch (e) { if (!update._tuftErr) { update._tuftErr = true; console.error('[pixi-render] grassTufts threw', e && e.message, e && e.stack); } }
     }
     /* v2.3.3136: your farm, before the depth pass that sorts its crops and barn */

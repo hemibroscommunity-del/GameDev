@@ -108,6 +108,19 @@ async function lookOnce(browser, wsPort, webPort, query, label, to, OUT, rec) {
       console.log('    ' + label + ': the tufts ' + JSON.stringify(tp));
       rec.ok(label + ': tufts stand on the grass round you, no more than the hard count', !!(tp && tp.loaded && tp.live && tp.placed > 0 && tp.placed <= tp.max), tp);
       await P.page.screenshot({ path: join(OUT, `paintedground-${label}-tufts.png`) });
+      /* PREVIEW 4 (the owner: "it doesn't cover any shoes"): the bed at the feet -- tufts drawn over the shoes
+         (the depth pass's front layer) while he stands, and at every look while he walks across the grass */
+      const front = async () => P.page.evaluate(() => (window.__btTufts.bed() || []).filter((t) => t.layer === 'gatherNodesFront').length);
+      const standing = await front();
+      rec.ok(label + `: standing, ${standing} tufts of the bed drawn in front of his feet`, standing > 0, { standing });
+      const here = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
+      const walk = H.glideTo(P, here.x + 90, here.y + 30, { speed: 110 });
+      const seen = [];
+      for (let k = 0; k < 6; k++) { await P.page.waitForTimeout(250); seen.push(await front()); }
+      await walk;
+      rec.ok(label + `: walking, tufts in front of his feet at every look (${seen.join(', ')})`, seen.every((n) => n > 0), { seen });
+      await P.page.waitForTimeout(1500);
+      await P.page.screenshot({ path: join(OUT, `paintedground-${label}-feet.png`) });
     }
     /* the worker's idle sweep may have logged a slow way in out (its banner): the ground stays drawn */
     await P.page.evaluate(() => { window.__btTod = 'night'; });
