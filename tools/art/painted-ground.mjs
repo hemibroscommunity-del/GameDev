@@ -52,7 +52,8 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const browser = await chromium.launch();
+/* this box's preinstalled browser when the repository's own Playwright looks for another build */
+const browser = await chromium.launch().catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }));
 try {
   const page = await browser.newPage();
   page.on('console', (m) => { if (m.type() === 'error') console.error('[page]', m.text()); });
