@@ -11,6 +11,7 @@ import { TileRenderer } from './systems/tileRenderer.js';
 import { clientOff } from '../game/clientOff.js';   /* v2.3.3775: off_groundkeep */
 import { WheelObjects } from './wheelObjects.js'; /* v2.3.2975: the Wheel's buildings, trees, rocks and props */
 import { FarmWorld } from './farmWorld.js';   /* v2.3.3136: your farm -- its barn, props, beds and crops */
+import { TownPlots } from './townPlots.js';   /* v2.3.7004: everyone's plots in BroTown (card FRM PR 4) */
 import { ArenaWorld } from './arenaWorld.js';   /* v2.3.3566: a dungeon's arena, its things and the boss's chest */
 import { ZONES } from '../data/zones.js';   /* v2.3.3566: a zone's arena pictures (arenaArt) */
 import { isWheelTrialZone } from '../game/worldTrial.js';
@@ -555,6 +556,8 @@ export async function initPixiRenderer(canvas) {
   }
   /* v2.3.3136: your farm, while you are on it (farmWorld.js) */
   let farmWorld = null;
+  /* v2.3.7004: the town's plots, while you are in the Wheel (townPlots.js) */
+  let townPlots = null;
   /* QA (mp-farmwalk): what the farm draws, read-only */
   if (typeof window !== 'undefined') window.__btFarmWorld = () => (farmWorld ? farmWorld.probe() : null);
   /* v2.3.3566: a world dungeon's arena with the owner's pictures, while you
@@ -574,6 +577,8 @@ export async function initPixiRenderer(canvas) {
     try { weaponFeelFx.clear(); } catch (e) { /* ignore */ }   /* v2.3.4800: a cut's trail does not follow you into the next zone */
     if (wheelObjects && !isWheelTrialZone(zoneId)) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
     if (!wheelObjects && isWheelTrialZone(zoneId) && wheelObjectsOn()) wheelObjects = new WheelObjects(layers.entities, app.renderer);
+    if (townPlots && zoneId !== 'wheel') { try { townPlots.destroy(); } catch (e) { /* ignore */ } townPlots = null; }   /* v2.3.7004 */
+    if (!townPlots && zoneId === 'wheel') townPlots = new TownPlots(layers);
     /* v2.3.3136: made on the way onto your farm, after the Wheel's has gone
        (one zone-blocker hook at a time: worldProps.setZoneBlockerHook) */
     if (farmWorld && zoneId !== 'farm_home') { try { farmWorld.destroy(); } catch (e) { /* ignore */ } farmWorld = null; }
@@ -781,6 +786,11 @@ export async function initPixiRenderer(canvas) {
     if (wheelObjects) {
       try { wheelObjects.update(cx, cy, viewW, viewH, S); }
       catch (e) { if (!update._wobjErr) { update._wobjErr = true; console.error('[pixi-render] wheelObjects threw', e && e.message, e && e.stack); } }
+    }
+    /* v2.3.7004: the town's plots, before the depth pass that sorts their crops */
+    if (townPlots) {
+      try { townPlots.update(S, cx, cy, viewW, viewH); }
+      catch (e) { if (!update._townPlotsErr) { update._townPlotsErr = true; console.error('[pixi-render] townPlots threw', e && e.message, e && e.stack); } }
     }
     /* v2.3.3136: your farm, before the depth pass that sorts its crops and barn */
     if (farmWorld) {
@@ -1003,6 +1013,7 @@ export async function initPixiRenderer(canvas) {
     try { silhouettes.destroy(); } catch (e) { /* ignore */ }   /* v2.3.3707 */
     if (wheelObjects) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
     if (farmWorld) { try { farmWorld.destroy(); } catch (e) { /* ignore */ } farmWorld = null; }   /* v2.3.3136 */
+    if (townPlots) { try { townPlots.destroy(); } catch (e) { /* ignore */ } townPlots = null; }   /* v2.3.7004 */
     if (arenaWorld) { try { arenaWorld.destroy(); } catch (e) { /* ignore */ } arenaWorld = null; }   /* v2.3.3566 */
     tileRenderer.destroy();
     entityRenderer.clear();
