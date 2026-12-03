@@ -95,12 +95,10 @@ const _litOn = !sw('litcape');
 if (_litOn) registerLookSheets(LIT_SET, '/sprites/look/cape/roles.json', { litOnly: true });
 const AS_DRAWN = Object.freeze({ key: 'gear', asDrawn: true });   /* the head pieces' row of no colours */
 const NO_ENTRIES = Object.freeze([]);
-const _litSheet = Object.create(null);   /* `${id}|${baseDir}|${kind}` -> the set's sheet name (made once) */
 const _litStats = { asked: 0, served: 0, fellBack: 0 };
 function _litTex(id, base, hood) {
   if (!_litOn || !lookLitDrawing()) return null;
-  const k = id + '|' + base + (hood ? '|hood' : '');
-  const sheet = _litSheet[k] || (_litSheet[k] = id + (hood ? '-hood-' : '-') + base);
+  const sheet = id + (hood ? '-hood-' : '-') + base;
   if (!lookHas(LIT_SET, sheet)) return null;
   _litStats.asked++;
   /* asked each time it is drawn: what keeps its row and frame alive (lookPalette.js sweep) */
@@ -176,6 +174,13 @@ export async function preloadCapes(ids = CAPE_IDS) {
   await set.start();
   return Object.keys(_tex).length;
 }
+
+/** v2.3.7122 (card LIT, PR 21): a cape still's WHOLE frame, its 256 box --
+ *  orig, never frame: a lit still from the colour numbers (_litTex) is cut to
+ *  its art, so its frame is the art's box and its orig the 256 it was fitted
+ *  in; a picture's are the same (entityRenderer.js _placeCape, a stand-in's). */
+export function capeFrameW(tex) { return (tex && ((tex.orig && tex.orig.width) || (tex.frame && tex.frame.width) || tex.width)) || 0; }
+export function capeFrameH(tex) { return (tex && ((tex.orig && tex.orig.height) || (tex.frame && tex.frame.height) || tex.height)) || 0; }
 
 /** v2.3.7122: the lit cape's asks (the probe, mp-litlook cape). */
 export function capeLitStats() { return { litOn: _litOn, litDrawing: lookLitDrawing(), ..._litStats }; }

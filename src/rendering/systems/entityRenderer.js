@@ -91,7 +91,7 @@ import { getEyeColor } from '../traits/eyeColorCatalog.js';   /* v2.3.1930: eye 
 const HEAD_FRAMES_ON = typeof window !== 'undefined' && swHas('headframes');
 import { DISPLAY_DS, bakeDisplayCanvas } from '../spriteScale.js'; /* v2.3.1120: display-texture downscale + lockstep transform compensation; v2.3.2325: bakeDisplayCanvas, because the masked bake needs the EXACT-TEXEL 2x inverse, not the smooth one */
 import { buildScale, getBuildHeight, getBuildFrame } from '../traits/buildCatalog.js'; /* v2.3.1953: height x frame render scale */
-import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip */
+import { getCapeTexture, getCapeHoodTexture, getCapeHoodMaskTexture, capeFrameW as _capeFrameW, capeFrameH as _capeFrameH } from '../capeSprites.js'; /* v2.3.2023: the cosmetic cape; v2.3.2186: its hood half + the hair clip; v2.3.7122: + its whole frame's size */
 import { getCape } from '../traits/capeCatalog.js'; /* v2.3.2023 */
 import { getHairColor, getColoredHairTextures, coloredHairReady } from '../traits/hairColorCatalog.js';   /* v2.3.3520: + the gate waits for yours */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9): a computer's head pieces lit */
@@ -1808,13 +1808,6 @@ function _remoteBodyArt(other, mirror) {
  * photographs each, instead of four rebuilds.  Absent the handle these read
  * exactly as the constants above, which is every session that is not a QA
  * scenario deliberately setting it. */
-
-/* v2.3.7122 (card LIT, PR 21): a cape still's WHOLE frame, its 256 box --
-   orig, never frame: a lit still from the colour numbers (capeSprites.js
-   _litTex) is cut to its art, so its frame is the art's box and its orig the
-   256 it was fitted in; a picture's are the same */
-function _capeFrameW(tex) { return (tex && ((tex.orig && tex.orig.width) || (tex.frame && tex.frame.width) || tex.width)) || 0; }
-function _capeFrameH(tex) { return (tex && ((tex.orig && tex.orig.height) || (tex.frame && tex.frame.height) || tex.height)) || 0; }
 
 function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
   const spr = display && display._capeSprite;

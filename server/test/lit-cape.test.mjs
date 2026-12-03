@@ -33,6 +33,7 @@
 import { register } from 'node:module';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -71,7 +72,7 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 const m = JSON.parse(read('public/sprites/look/cape/roles.json'));
 const capeSrc = read('src/rendering/capeSprites.js');
 const litSrc = read('src/rendering/litDesk.js');
-const erSrc = read('src/rendering/systems/entityRenderer.js');
+const erSrc = [...readSystem('render').values()].join('\n');   /* the renderer's files, read by system (tests-by-system) */
 const setSrc = read('src/rendering/lookSets/cape.js');
 
 /* the stills the game loads (capeSprites.js preloadCapes), by the set's sheet names */
@@ -147,8 +148,9 @@ for (const id of capes) {
     /const norm = 256 \/ \(_capeFrameW\(tex\) \|\| 256\);/.test(erSrc) && /const drawnH = Math\.abs\(spr\.scale\.y\) \* \(_capeFrameH\(tex\) \|\| 256\);/.test(erSrc)
     && !/const norm = 256 \/ \(\(tex\.frame && tex\.frame\.width\)/.test(erSrc));
   check('§5b a stand-in\'s cape too', /const fw = _capeFrameW\(tex\);/.test(erSrc));
-  check('§5c orig first', /function _capeFrameW\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.width\) \|\|/.test(erSrc)
-    && /function _capeFrameH\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.height\) \|\|/.test(erSrc));
+  check('§5c orig first, the helpers the renderer imports', /export function capeFrameW\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.width\) \|\|/.test(capeSrc)
+    && /export function capeFrameH\(tex\) \{ return \(tex && \(\(tex\.orig && tex\.orig\.height\) \|\|/.test(capeSrc)
+    && /capeFrameW as _capeFrameW, capeFrameH as _capeFrameH \} from '\.\.\/capeSprites\.js'/.test(erSrc));
 }
 
 /* §6 the shapes */
