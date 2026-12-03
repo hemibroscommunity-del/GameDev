@@ -840,8 +840,9 @@ async function capeShots(P, s, OUT, rec, wsPort) {
   await P.page.waitForTimeout(6000);
   await H.closeNpcDialogue(P).catch(() => {});
   const pid = await P.page.evaluate(() => (window._gameState && window._gameState.current && window._gameState.current.myId) || null);
-  await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch(() => null);
-  await P.page.waitForTimeout(1200);
+  const g = await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e));
+  const bag = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || S.inventory || {}).goldticket_crimson || 0, (v) => v > 0, { timeout: 20000, label: 'the ticket in the bag' }).catch(() => null);
+  console.log('    the cape: granted ' + JSON.stringify(g) + ', the ticket in the bag: ' + bag);
   await P.page.evaluate(() => {
     const S = window._gameState.current;
     S._monstersStash = S.monsters; S.monsters = [];
@@ -849,7 +850,9 @@ async function capeShots(P, s, OUT, rec, wsPort) {
   });
   await P.page.waitForTimeout(2500);
   await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'cape_equip', payload: { worn: true } }); });
-  await P.page.waitForTimeout(4000);
+  const worn = await H.waitFor(P, (S) => !!(S.rpg && S.rpg._capeWorn), (v) => v, { timeout: 20000, label: 'the cape worn' }).catch(() => null);
+  console.log('    the cape worn: ' + worn + ' ' + JSON.stringify(await P.page.evaluate(() => { const S = window._gameState.current; return { rpgCape: S.rpg && S.rpg.cape, worn: S.rpg && S.rpg._capeWorn, inv: Object.keys((S.rpg && S.rpg.inventory) || {}).filter((k) => /ticket/.test(k)) }; })));
+  await P.page.waitForTimeout(3000);
   const read = () => P.page.evaluate(() => {
     const R = window._pixiRenderer;
     const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
