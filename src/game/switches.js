@@ -399,6 +399,7 @@ const FORMS = {
   'v17look': '0',
   'v17wide': '0',
   'veildoor': '0',
+  'walkbend': '1',
   'warmonce': '0',
   'waves': '*',
   'wayback': '',
