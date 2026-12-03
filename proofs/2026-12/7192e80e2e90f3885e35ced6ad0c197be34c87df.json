@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "7192e80e2e90f3885e35ced6ad0c197be34c87df",
+  "tree": "3dbfc7626d78984ceefd3ae9c6314465fbd9865e",
+  "committedAt": "2026-12-03T15:31:47-08:00",
+  "subject": "Merge pull request #2573 from hemibroscommunity-del/claude/mat-materials-3",
+  "files": 10222,
+  "bytes": 1171239175,
+  "listingSha256": "9e00ec2eca7e04cd57a716d0627391ad3a3e91788866377e75d3209053aaef15",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
