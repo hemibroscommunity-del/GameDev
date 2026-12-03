@@ -43,3 +43,13 @@
 **Proved**: `matter-table.test` §7 (every number equal; every catalog object sways or not as before; both world files keep no copy: D1); `mp-matter` 19/19 (in BroTown: 18 objects drawn near him, the 5 that sway (flowers, orchard trees) exactly the table's, each leaning 0.035 to 0.075 in skew over 3 s with its foot still).
 
 **Left**: the tufts and meadow wind when ART part 7 lands; PR 4 metal and fire.
+
+## PR 4 (v2.3.7143), 2026-12-03: metal and fire as rows
+
+**Found**: which armour art is metal: `lightfx/glint.js METAL_ART` (steel plate and greaves; the metal's shine colour `METAL_SHINE`, its program `sheenBatch.js`); which pictures hold fire: `litShape.js HOT_ART` (the fire goblin, the embers, BroTown's lamp posts; the hot row and the glow in the lit programs).
+
+**Chosen**: the table says which: `matterTable.js FIRE_ART` / `fireArt(label)` and `metalArt(art)`, both moved verbatim with their notes; `litShape.js hotArt` and `glint.js armourMetal` ask them. How the shine and glow are drawn stays where it is (the rows point at it). Nothing drawn changes, so no switch.
+
+**Proved**: `matter-table.test` §8 (FIRE_ART the old pattern verbatim, `fireArt` and `metalArt` equal to the old on every label and art, both files keep no copy); the suites that read the shine and the glow (armorgrade, glint-peer-slots, ladder-passes, lit-ground, lit-lights, lit-portrait, lit-rest, lit-world, mirror-audit) pass; `mp-matter` as PR 3.
+
+**Left of card MAT** (each its own question for the owner, part 12g): grass and bushes leaning as he walks through them; a flame's flicker; a sound a material; the tufts and meadow wind when ART part 7 lands; the afro's strength (the owner's pick) and turning `?materials` on for everyone once he likes it.

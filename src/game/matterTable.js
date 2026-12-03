@@ -333,3 +333,37 @@ export function leafSwayKind(id) {
   if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
   return LEAF_SHRUBS.has(id) ? 'shrub' : null;
 }
+
+/* ═══ v2.3.7143: METAL SHINES, FIRE GLOWS (card MAT, PR 4) ═══
+ * The two rows over what the game already draws (part 12f: "the table
+ * becomes the one place that says so, with no change to what is drawn"):
+ *
+ *   metal  shines: the shine's program (rendering/lightfx/sheenBatch.js, a
+ *          pass of its own for a graded piece: glint.js), its colour by the
+ *          metal (glint.js METAL_SHINE: steel, iron, copper).  WHICH armour
+ *          art is metal is said here (METAL_ART, moved verbatim from
+ *          glint.js v2.3.2864): glint.js armourMetal asks metalArt.
+ *   fire   glows and is never shaded: the lit programs' hot row
+ *          (rendering/litShape.js, a bit a row of the colours' atlas), the
+ *          colour deciding which of its pixels.  WHICH pictures hold fire is
+ *          said here (FIRE_ART, moved verbatim from litShape.js HOT_ART,
+ *          v2.3.6964, with its note): litShape.js hotArt asks fireArt.
+ *
+ * Both moved verbatim: nothing drawn changes (matter-table.test §8), so no
+ * switch. */
+
+/* v2.3.6964: the pictures that hold fire (a texture's label: its file).  The
+   fire goblin (its flame hair, torch, fireball and smouldering remains: card
+   LIT's item 3), the Flame Fields' objects (the charred stumps' embers), and
+   BroTown's lamp posts (town-1: the lamps, with barrels and crates, which are
+   wood).  Not the buildings: their roofs are fire's colours too; their lamps
+   glow by wheelLife.js.  The Flame Fields' ground is hot by its place
+   (wheelGround.js) */
+export const FIRE_ART = /\/sprites\/monsters\/fire-goblin\/|\/world\/objects\/(?:ember-[0-9]+|town-1)\.png/;
+/** Is the picture labelled `label` (its file) made of fire? */
+export function fireArt(label) { return FIRE_ART.test(String(label || '')); }
+
+/* v2.3.2864: the armour art that is metal (the rest is leather or cloth). */
+const METAL_ART = Object.freeze(Object.assign(Object.create(null), { steelplate: 1, steelgreaves: 1 }));
+/** Is the armour art `art` (gearArt's name) made of metal? */
+export function metalArt(art) { return !!(art && METAL_ART[art]); }
