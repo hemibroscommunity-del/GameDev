@@ -2,7 +2,8 @@
 
 The card: `docs/plan/cards/LIT.md`; the job is from LIT-24's "still flat"
 list (picking up in armour). The suite: `server/test/lit-pickup.test.mjs`;
-the phone check: `mp-bodysheets pickup` (`BT_QA_SHEETS_ONLY=pickup`, with
+Picture for the owner: `docs/shots/lit-pickup.webp` (in a plate, lit and unlit; in plate and greaves, lit, unlit and by night).
+The phone check: `mp-bodysheets pickup` (`BT_QA_SHEETS_ONLY=pickup`, with
 `BT_QA_SHEETS_QUERY=litpickup=0` for today's picture). Below, the shield's
 south block, looked at and left flat (the orchestrator's call, part 70).
 
