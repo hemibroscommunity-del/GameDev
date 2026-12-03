@@ -839,30 +839,11 @@ async function deskShieldShots(P, s, OUT, rec) {
 async function capeShots(P, s, OUT, rec, wsPort) {
   await P.page.waitForTimeout(6000);
   await H.closeNpcDialogue(P).catch(() => {});
-  const pid = await P.page.evaluate(() => (window._gameState && window._gameState.current && window._gameState.current.myId) || null);
-  /* the ticket: the operator's grant lands in the mailbox on this box (the admin view does not find the player live:
-     'inboxed'), and the join empties the mailbox into the bag -- so a reload, then the world again */
-  let g = await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e));
-  const inBag = () => H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || {}).goldticket_crimson || 0, (v) => v > 0, { timeout: 15000, label: 'the ticket in the bag' }).catch(() => null);
-  let bag = await inBag();
-  if (!bag) {
-    await P.page.reload();
-    await H.enterWorld(P);
-    await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
-    await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 300000, label: 'the world again' }).catch(() => null);
-    await P.page.waitForTimeout(4000);
-    bag = await inBag();
-  }
-  console.log('    the cape: granted ' + JSON.stringify(g) + ', the ticket in the bag: ' + bag);
-  await P.page.evaluate(() => {
-    const S = window._gameState.current;
-    S._monstersStash = S.monsters; S.monsters = [];
-    if (S && S.channel) S.channel.send({ type: 'cape_redeem', payload: { invKey: 'goldticket_crimson', opId: 'mp-litlook-' + Date.now(), reqId: 'rq-' + Date.now().toString(36) + '-1-cape' } });   /* a request id: the redeem is a `req` row (actions.js) */
-  });
-  await P.page.waitForTimeout(2500);
-  await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'cape_equip', payload: { worn: true } }); });
-  const worn = await H.waitFor(P, (S) => !!(S.rpg && S.rpg._capeWorn), (v) => v, { timeout: 20000, label: 'the cape worn' }).catch(() => null);
-  console.log('    the cape worn: ' + worn + ' ' + JSON.stringify(await P.page.evaluate(() => { const S = window._gameState.current; return { rpgCape: S.rpg && S.rpg.cape, worn: S.rpg && S.rpg._capeWorn, inv: Object.keys((S.rpg && S.rpg.inventory) || {}).filter((k) => /ticket/.test(k)) }; })));
+  /* the crimson cape on this page (capeCatalog.js __btSetCape, a driven browser's lever): the worker's own gift (a
+     ticket through the mailbox, a rejoin, a redeem) is minutes more of this box's loading screen, and what is
+     photographed is the drawing, not the gift */
+  const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); const S = window._gameState.current; S._monstersStash = S.monsters; S.monsters = []; return true; });
+  console.log('    the cape worn on this page: ' + worn);
   await P.page.waitForTimeout(3000);
   const read = () => P.page.evaluate(() => {
     const R = window._pixiRenderer;
