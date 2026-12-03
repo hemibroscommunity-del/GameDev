@@ -33,9 +33,10 @@ export function watchPartnerFacts(getS) {
  *  statement there, its handler at its line): caps.milestonesRetired,
  *  caps.luckSize, caps.manaRung (v2.3.6984) and caps.partners, with S's meal
  *  and pet handed to the partners; v2.3.6986: and caps.shortRanged (last, after
- *  stateRef: game/shortReach.js). */
-export function prog3PageCaps(milestonesRetired, luckSize, manaRung, partners, stateRef, shortRanged) {
-  setProg3DisplayCaps(!!milestonesRetired, !!luckSize, !!manaRung, !!partners);
+ *  stateRef: game/shortReach.js); v2.3.6987: and caps.blockByHit (last, a
+ *  block priced by the hit: data/blockByHit.js). */
+export function prog3PageCaps(milestonesRetired, luckSize, manaRung, partners, stateRef, shortRanged, blockByHit) {
+  setProg3DisplayCaps(!!milestonesRetired, !!luckSize, !!manaRung, !!partners, !!blockByHit);   /* v2.3.6987: + caps.blockByHit (card PTS, part 9; met here at PTS part 11) */
   shortReachCap(!!shortRanged);   /* v2.3.6986: and caps.shortRanged, the bow's and staff's short default (game/shortReach.js) */
   watchPartnerFacts(() => (stateRef ? stateRef.current : null));
 }

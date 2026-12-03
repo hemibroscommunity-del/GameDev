@@ -153,7 +153,7 @@ import {
 } from './elemental.js';
 import { AMULET_TIER_POWER, t2CounterRate, QUALITY_GRADES /* v2.3.1925 */, weaponTierFactor, weaponQualityMult /* v2.3.2664 */ } from './data.js';
 import { PROV_MINTED } from './gearprov.js'; /* v2.3.2664: godly armour needs a ledger row */ // v2.3.1451: t2Accel/T2_UNITS reads replaced by the ps.t2Flat accumulator
-import { BLOCK_COSTS_STAMINA, BLOCK_STAMINA_COST } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too
+import { BLOCK_COSTS_STAMINA } from './data.js'; // v2.3.1919: a blocked PvP hit costs stamina too (v2.3.6987: its price is blockhit.js _blockHitCost)
 import { LIVEOPS } from './liveops.js';
 import { PROG3 } from './prog3.js'; // v2.3.1659: the trained-skill combat rebuild config
 import { WHEEL_ZONE, WHEEL } from './wheelzone.js'; /* v2.3.2978 */
@@ -2630,8 +2630,24 @@ export const combatMethods = {
          swing since v2.3.1731, a player's now (pvpextras.js _pvpParry). */
       const _parried = !!(blocked && _xtra && this._parryOpen(targetPs, Date.now()));
       if (_parried) this._pvpParry(attackerId, attackerPs, targetId, targetPs, Date.now());
+      /* ═══ v2.3.6987: ...BY HOW HARD THE BLOW WOULD HAVE HIT (blockhit.js) ═══
+         The owner, 2026-12-02: "One bar" -- the stamina bar is the shield's
+         hp, and a blocked hit drains it by how hard it hits.  So the worker
+         rolls the blow HERE, before its price (the roll is pure but for its
+         dice, and the same roll is the one used below: one roll a blow), and
+         prices the block by it, its crit and a fracture included.  The old
+         path (`pvpbalance: false`) prices the claim as it lands below, before
+         a crit.  `blockbyhit: false`: the flat cost again. */
+      let _roll0 = null;
       if (blocked && !_parried && BLOCK_COSTS_STAMINA && typeof targetPs.stamina === 'number') {
-        const _cost0 = Math.max(1, Math.round(BLOCK_STAMINA_COST * this._blockStaminaMult(targetPs)));
+        let _would;
+        if (_bal) {
+          _roll0 = this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));
+          _would = _roll0.dmg * (_xtra ? this._pvpFractureMult(targetPs) : 1);
+        } else {
+          _would = dmgBase * this.PVP_TUNING.DMG_SCALE * (100 / (100 + Math.min(this.PVP_TUNING.DEF_CAP, Math.max(0, targetPs.def || 0))));
+        }
+        const _cost0 = this._blockHitCost(targetPs, _would);
         /* v2.3.4520: a free swing's share of it, the fraction carried */
         const _cost = _fsShare ? this._fsTake(_fsCarry, 'sc', _cost0, _fsK) : _cost0;
         targetPs.stamina = Math.max(0, targetPs.stamina - _cost);
@@ -2674,7 +2690,7 @@ export const combatMethods = {
            longer enters: armour is the mitigation. */
         /* v2.3.3263: the edge by the target's level as an opponent, as a
            monster's level is (prog3.js _prog3OpponentLevel) */
-        const _roll = this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));
+        const _roll = _roll0 || this._pvpRollFor(attackerPs, kind, _special, payload, this._prog3OpponentLevel(targetPs));   /* v2.3.6987: rolled once (above, when a block was priced) */
         isCrit = _roll.isCrit;
         _hitBase = _roll.dmg;
         rawDmg = _roll.dmg;

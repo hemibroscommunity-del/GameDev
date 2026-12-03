@@ -53,6 +53,10 @@ export function metricDef(key) {
     case 'cut': return { key, label: say(SAY, 'compare.cut'), goodWay: 'higher', unit: '%', dec: 1, pct: false, good: say(SAY, 'compare.moreCut'), bad: say(SAY, 'compare.lessCut') };
     case 'block': return { key, label: say(SAY, 'compare.block'), goodWay: 'higher', unit: '%', dec: 0, pct: false, good: say(SAY, 'compare.moreBlock'), bad: say(SAY, 'compare.lessBlock') };
     case 'def': return { key, label: say(SAY, 'compare.defence'), goodWay: 'higher', unit: '', dec: 1, pct: true, good: say(SAY, 'compare.moreDefence'), bad: say(SAY, 'compare.lessDefence') };
+    /* v2.3.6987 (card PTS, part 9): what an ordinary blocked hit of your level
+       costs with this shield (data/blockByHit.js), against a worker that
+       prices a block by the hit -- lower is better */
+    case 'blockCost': return { key, label: say(SAY, 'compare.blockCost'), goodWay: 'lower', unit: '', dec: 0, pct: true, good: say(SAY, 'compare.cheaperBlocks'), bad: say(SAY, 'compare.dearerBlocks') };
     case 'stamina': return { key, label: say(SAY, 'compare.stamina'), goodWay: 'higher', unit: '', dec: 0, pct: true, good: say(SAY, 'compare.moreStamina'), bad: say(SAY, 'compare.lessStamina') };
     default: return null;
   }
@@ -136,6 +140,10 @@ export const COMPARE_PLAN = Object.freeze({
   legs: Object.freeze({ head: 'cut', rows: Object.freeze([]) }),
   shield: Object.freeze({ head: 'block', rows: Object.freeze(['def', 'stamina']) }),
 });
+/* v2.3.6987 (card PTS, part 9): a shield's numbers from a worker that prices a
+   block by the hit (equipProject.js shieldNumbers gives `blockCost`, never
+   the Block % and Defence nothing in a fight reads) */
+const SHIELD_BY_HIT_PLAN = Object.freeze({ head: 'blockCost', rows: Object.freeze(['stamina']) });
 
 /** The tradeoff in plain words: only when one number went the good way and
     another the bad way ("Stronger hits, slower attacks"); else ''. */
@@ -162,7 +170,8 @@ export function tradeoffLine(rows) {
  */
 export function compareSet(input) {
   const i = input || {};
-  const plan = Object.prototype.hasOwnProperty.call(COMPARE_PLAN, i.kind) ? COMPARE_PLAN[i.kind] : null;
+  const plan0 = Object.prototype.hasOwnProperty.call(COMPARE_PLAN, i.kind) ? COMPARE_PLAN[i.kind] : null;
+  const plan = i.kind === 'shield' && i.b && typeof i.b.blockCost === 'number' ? SHIELD_BY_HIT_PLAN : plan0;   /* v2.3.6987 */
   if (!plan || !i.b || i.hidden) return null;
   const A = i.a || null;
   const B = i.b;

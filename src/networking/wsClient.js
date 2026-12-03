@@ -1931,7 +1931,11 @@ export function setupWebSocket(ctx) {
                      and Range to +150 % on those lanes, for the arrow's flight,
                      the orb's life, the aim sight and the thumb buttons
                      (game/shortReach.js).  Absent: today's 675 px exactly. */
-                  !!(S._serverCaps && S._serverCaps.shortRanged));
+                  !!(S._serverCaps && S._serverCaps.shortRanged),
+                  /* v2.3.6987 (card PTS, part 9): ...and a block priced by the
+                     hit (server blockhit.js; data/blockByHit.js): the shield's
+                     card and the Points window's guard say so. */
+                  !!(S._serverCaps && S._serverCaps.blockByHit));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker

@@ -49,9 +49,10 @@ import { BOW_VOLLEY } from '../../src/game/bowVolley.js';
 import {
   sceneSlime, offenseOf, rollHit, landedDmg, takenOf, burstOf, simulateStatScene, prepareStatScene,
   SLIME_THROW, SLIME_SWING, SERVER_TICK_MS, BLUE_BURST, GUARD, SIM_STATS, sceneDie, hitsToDown, killStats, dotOf, thornOf,
-  guardHoldMs, walkPxPerSec, specialsOnABar,
+  guardHoldMs, walkPxPerSec, specialsOnABar, slimeSwingBlockCost /* v2.3.6987 */,
 } from '../../src/ui/mobile/sheet/statSim.js';
 import { rpgBlockSize } from '../../src/data/abilities.js';
+import { setBlockByHitEnabled } from '../../src/data/blockByHit.js';   /* v2.3.6987 */
 import { getAmuletBonus } from '../../src/data/items.js';
 import { withPoints, previewStatPoint, pooled, poolShown } from '../../src/ui/mobile/sheet/statPreview.js';   /* v2.3.3050: + the window's pool rows */
 
@@ -381,18 +382,36 @@ for (const b of BUILDS) {
      (blockStartT 0, so no parry window). */
   {
     const sidS = 'sim-guard-swing';
-    const chS = makeChar();
-    room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0 /* v2.3.4605: facing it */, blockStartT: 0, stamina: 50 });
-    const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
-    room.monsters.meadow = [mS];
-    room.eventBuffer = [];
-    room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
-    const evS = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+    const swingOnce = () => {
+      const chS = makeChar();
+      room.playerState[sidS] = Object.assign(chS, { z: 'meadow', x: 600, y: 600, id: sidS, blocking: true, ba: 0 /* v2.3.4605: facing it */, blockStartT: 0, stamina: 50 });
+      const mS = { id: 'sim-swinger', arch: 'fodder', level: slime.level, hp: 58, maxHp: 58, dmg: slime.dmg, alive: true, x: 630, y: 600, spawnX: 630, spawnY: 600 };
+      room.monsters.meadow = [mS];
+      room.eventBuffer = [];
+      room._resolveBasicSwingHit('meadow', mS, sidS, Date.now());
+      const evS = room.eventBuffer.find((e) => e.type === 'monster_attack' && e.payload && e.payload.targetId === sidS);
+      delete room.playerState[sidS];
+      room.monsters.meadow = [];
+      return { chS, evS };
+    };
+    /* v2.3.6987: the flat price is `blockbyhit: false`'s (and a page with no caps.blockByHit) */
+    room._liveFlags = { blockbyhit: false };
+    const { chS, evS } = swingOnce();
     check('a slime SWING caught on a raised shield is a block that costs SLIME_SWING.BLOCK_COST (the worker resolved it)',
-      !!(evS && evS.payload.blocked) && 50 - chS.stamina === SLIME_SWING.BLOCK_COST,
+      !!(evS && evS.payload.blocked) && 50 - chS.stamina === SLIME_SWING.BLOCK_COST && slimeSwingBlockCost(chS) === SLIME_SWING.BLOCK_COST,
       { stamina: chS.stamina, payload: evS && evS.payload, scene: SLIME_SWING.BLOCK_COST });
-    delete room.playerState[sidS];
-    room.monsters.meadow = [];
+    /* v2.3.6987 (card PTS, part 9): priced by the hit, the scene's price for
+       this character (level 8: the swing is a third of an ordinary hit) is the
+       worker's */
+    room._liveFlags = {};
+    setBlockByHitEnabled(true);
+    const on = swingOnce();
+    const want = slimeSwingBlockCost(Object.assign(makeChar(), { level: room._prog3CharLevel(on.chS) }));
+    check('`blockbyhit` on: the slime\'s blocked swing costs the scene\'s price, the worker\'s by the hit (and less than the flat 10 at level 8)',
+      !!(on.evS && on.evS.payload.blocked) && 50 - on.chS.stamina === want && want < SLIME_SWING.BLOCK_COST && on.evS.payload.staminaDrain === want,
+      { stamina: on.chS.stamina, want, payload: on.evS && on.evS.payload });
+    setBlockByHitEnabled(false);
+    room._liveFlags = { blockbyhit: false };
   }
   /* The guard verdict, on those numbers -- the long run over every phase of
      the regen tick (and of the swing), since neither lands at a fixed point
@@ -444,6 +463,35 @@ for (const b of BUILDS) {
       }
     }
     check('more stamina never shortens the guard, and five more always lengthen it', mono);
+    /* v2.3.6987 (card PTS, part 9): priced by the hit, the scene's guard is
+       still what the worker holds it for -- its own regen tick and its own
+       swing resolution, at every phase -- for this character's level */
+    room._liveFlags = {};
+    setBlockByHitEnabled(true);
+    room.monsters.meadow = [mG];
+    let sumOn = 0, nOn = 0, stuckOn = 0, lvOn = 1;
+    for (let a = 1; a <= 30; a++) {
+      for (let b = 0; b < 30; b++) {
+        const ch = makeChar();
+        room.playerState[sidG] = Object.assign(ch, { z: 'meadow', x: 600, y: 600, id: sidG, blocking: true, ba: 0, blockStartT: 0, maxStamina: 100, stamina: 100, lastDamageAt: Date.now() });
+        lvOn = room._prog3CharLevel(ch);
+        let tick = a * room.TICK_RATE, sw = room.PARRY_WINDOW_MS + b * (room.MONSTER_ATTACK_CD / 30), broke = -1;
+        for (let i = 0; i < 400 && broke < 0; i++) {
+          if (sw < tick) { room._resolveBasicSwingHit('meadow', mG, sidG, Date.now()); sw += room.MONSTER_ATTACK_CD; }
+          else { room._tickPlayerRegen(); if (!ch.blocking) broke = tick; tick += GUARD.TICK_MS; }
+        }
+        room.eventBuffer = [];
+        if (broke < 0) stuckOn++;
+        sumOn += broke; nOn++;
+      }
+    }
+    delete room.playerState[sidG];
+    room.monsters.meadow = [];
+    const GL = { maxStamina: 100, level: lvOn };
+    check('`blockbyhit` on: against swings the guard holds what the WORKER holds it for, at this character\'s level (all 900 phases)',
+      !stuckOn && Math.abs(guardHoldMs(GL, false) - sumOn / nOn) < 1e-6, { scene: guardHoldMs(GL, false), worker: sumOn / nOn, level: lvOn });
+    setBlockByHitEnabled(false);
+    room._liveFlags = { blockbyhit: false };
   }
   check('the guard-break lockout is the worker\'s', GUARD.BREAK_MS === room.GUARD_BREAK_MS, { scene: GUARD.BREAK_MS, worker: room.GUARD_BREAK_MS });
   check('the regen tick is 30 worker ticks', GUARD.TICK_MS === room.TICK_RATE * 30, { scene: GUARD.TICK_MS, worker: room.TICK_RATE * 30 });

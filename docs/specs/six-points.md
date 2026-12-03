@@ -501,6 +501,61 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
 Each PR runs `node tools/dev/precheck.mjs`, the server suite and
 `points-sim` (it must still PASS).
 
+## (i) Stamina and the shield: one bar, a block costs by the hit (v2.3.6987, the PTS sessions' part 9)
+
+The owner, 2026-12-02 UTC (in the orchestrator's session): Stamina is for the
+**"Shield fighter"** (about 18:50: its bar pays for blocking with a shield and
+for rolling, not the sprint, which has its own pool since v2.3.7020); *"I
+don't want it to provide extra defense. Maybe like a total "shield hp" with a
+"shield hp generation" per second?"* (about 19:00); and, of the two ways put
+to them, **"One bar"** (about 19:10). So:
+
+- **The stamina bar IS the shield's hp.** No second bar on the phone. Its
+  refill is the bar's (7 % a tick, `stamregen`; none while the shield is up).
+- **A blocked hit drains the bar by how hard it would have hit**, not a flat
+  10 (`server/src/blockhit.js`, switch `blockbyhit`, cap `blockByHit`):
+  `10 x (the blow / an ordinary hit of your level) x the shield x Bulwark`,
+  at least **2**, at most **half the bar**. "An ordinary hit of your level"
+  is what an ordinary-kind monster of your character level hits (the
+  worker's own monster curve), so such a monster still costs 10 at every
+  level: a swarm 6, a brute 13, its slam 26 (until its one-hit rail), a
+  level-40 character blocking a meadow slime 2. A player's blow in a duel or
+  the arena is priced the same way by the worker's own roll of it (its crit
+  in it); a bow's arrows cost less each than a staff's bolts.
+- **No single blow breaks a full guard**: one takes at most half the bar, so
+  a boss's slam leaves you half and the next breaks it (3 s, as before). A
+  bar under the blow's price breaks on one blow.
+- **A better shield loses less per point**: the drain x 1 / sqrt(the shield
+  tier's tierMult), at most half off, from the worker's own tier table by
+  the shield's gearBase. The Pine Shield (the only shield any road hands out
+  today) is the full price; a legacy forged one on file pays less (iron
+  11 %, black steel 15 %, diamond 32 %). Its gem is not read (TRAPS §305).
+- **The shield gives no defence**: a blocked hit is stopped whole, as since
+  v2.3.232. Its card now says, against a worker with the cap, what an
+  ordinary blocked hit of your level costs with it ("Block cost: 10 Energy a
+  hit") and what it saves when it saves anything, in place of the Block %
+  and Defence numbers nothing in a fight reads. (Its "Stamina +15" is
+  display only too: the worker's bar is 100 + 3 a point; left as it was,
+  flagged.)
+- **What keeps its meaning**: the parry (free, 10 back, the stagger), the
+  hold (5 a tick), the snowball's and the volley's free block, the guard
+  break at 0 (`_guardTo`), the arc, Bulwark (1 on every prog3 character).
+- **Stamina's reason** in (b) is therefore the shield fighter's guard: a
+  bigger bar is more shield hp, and with blocks priced by the hit, every
+  point of bar absorbs about the same damage (a tenth of an ordinary hit)
+  whatever hits you.
+
+**The referee (e) and this change.** `points-sim` now prices a block by the
+hit too (it reads `blockhit.js`; a duel's blow is the average of its plain
+hits and its specials). Stamina's one win before this change, a level-40
+staff's guard in a duel against a burner (4.1 % against Resist's 3.6 %, a
+0.5 % lead), sat exactly at the old flat 10: priced by the hit the burner's
+blows cost 11 to 12, and Stamina's next point there is worth 2.5 %. Every
+other row moves by a few tenths. Tried: no exponent on the hit from 0.5 to
+1.5, and no duel discount from 0.6 to 1, brings it back (a flat 10 does);
+so `points-sim` FAILS on Stamina alone with this PR. Put to the orchestrator
+(part 9's READY) with the ways out.
+
 ## (h) Open choices for the owner (at most three; the recommendation first)
 
 1. **Max Mana's partner is an amulet, and an amulet needs gold nuggets (one
