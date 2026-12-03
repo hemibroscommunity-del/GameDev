@@ -5,7 +5,7 @@ The card: `docs/plan/cards/LIT.md`; the job is the second of LIT-22.md's
 the phone check: `mp-bodysheets fish` (`BT_QA_SHEETS_ONLY=fish`, with
 `BT_QA_SHEETS_QUERY=litfish=0` for today's picture).
 
-Picture for the owner: `docs/shots/lit-fish.webp` (his cast by day: before,
+Picture for the owner: `docs/shots/lit-fish.webp` (his cast, cropped above the knees: by day before,
 `?litfish=0`; after, lit; and the night).
 
 ## What this part lit
