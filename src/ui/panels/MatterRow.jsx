@@ -26,7 +26,7 @@ export function MatterRow({ COL, btn, chip, label }) {
       <div style={{ color: COL.muted, fontSize: 12, marginBottom: 7, lineHeight: 1.4 }}>
         {on ? 'Now: on. ' : 'Now: off. '}
         Hair bounces on the head as you run, land from a roll or jump, and get hit; never under a hat or the
-        cape's hood. The strength is how much: "Its own" is each hair's number (the afro 1.5). Until the game reloads.
+        cape's hood. The strength is how much: "Its own" is each hair's number (the afro 1). Until the game reloads.
       </div>
       <button type="button" style={btn(on)} data-dev-matter={on ? 'on' : 'off'}
         onClick={() => { setMattersOn(!on); redraw((n) => n + 1); }}>

@@ -201,6 +201,43 @@ function index() {
     images: man.atlases.map((a) => assetUrl(BASE + (a.image || a.sheet.replace(/\.json$/, '.png')))) };
   return _idx;
 }
+/* ═══ v2.3.7004: WHAT STANDS UNDER A TOWN PLOT, UNDRAWN (card FRM PR 4) ═══
+   The dig mask digs over what you walk through (docs/specs/farm-anywhere.md
+   §1 rule 3: the flowers; anything that stops a walk keeps its 24 px clear,
+   so whatever has its foot in a plot is walk-through).  While a plot stands
+   it is not drawn; filled in, it comes back.  The plots' rectangles come
+   from townPlots.js when the town's copy changes; the set of objects under
+   them is made once for each (and for each index), never a frame's work,
+   and the sprite it drops or makes back is the rare structural change. */
+let _plotRects = null, _plotRectsRev = 0, _under = null, _underIx = null, _underRev = -1;
+export function setWheelUnderPlots(rects) {
+  _plotRects = rects && rects.length ? rects : null;
+  _plotRectsRev++;
+}
+function underPlots(ix) {
+  if (!_plotRects) return null;
+  if (_underIx === ix && _underRev === _plotRectsRev) return _under;
+  const set = new Set();
+  for (const r of _plotRects) each(ix, r[0], r[1], r[2], r[3], (i) => set.add(i));
+  _under = set; _underIx = ix; _underRev = _plotRectsRev;
+  return set;
+}
+/** QA (townPlots.js probe): how many objects stand under the town's plots,
+ *  and how many of them are drawn all the same (0) */
+export function wheelUnderPlotsCount() {
+  if (!_under || !_plotRects) return { under: 0, drawn: 0 };
+  let drawn = 0;
+  if (_live && _live.sprites) for (const i of _under) if (_live.sprites.has(i)) drawn++;
+  return { under: _under.size, drawn };
+}
+/** QA (window.__btDigCells): how many objects have their foot in a rectangle */
+export function wheelObjectsIn(x0, y0, x1, y1) {
+  const ix = index();
+  if (!ix) return 0;
+  let n = 0;
+  each(ix, x0, y0, x1, y1, () => { n++; });
+  return n;
+}
 function cellOf(x, y, cols, rows) {
   const c = Math.max(0, Math.min(cols - 1, Math.floor(x / BUCKET))), r = Math.max(0, Math.min(rows - 1, Math.floor(y / BUCKET)));
   return r * cols + c;
@@ -620,6 +657,7 @@ export class WheelObjects {
     }
 
     /* 2. a sprite for every object whose picture can reach the screen */
+    const under = underPlots(ix);   /* v2.3.7004: ...but none under a town plot (above) */
     const vx0 = cx - DRAW_MARGIN, vx1 = cx + viewW + DRAW_MARGIN, vy0 = cy - DRAW_MARGIN, vy1 = cy + viewH + DRAW_MARGIN;
     const seen = this._seen || (this._seen = new Set());
     seen.clear();
@@ -635,6 +673,7 @@ export class WheelObjects {
       if (x + hw + SLX * h < vx0 || x - hw > vx1 || y + SLY * h < vy0 || y - h > vy1) return;
       /* v2.3.2995: broken, it is its shards (wheelShatter.js) until mended */
       if (isWheelBroken(i)) return;
+      if (under && under.has(i)) return;   /* v2.3.7004: dug over by a town plot */
       seen.add(i);
       if (this.sprites.has(i)) return;
       const rec = _pages.get(ix.page[ix.pk[i]]);

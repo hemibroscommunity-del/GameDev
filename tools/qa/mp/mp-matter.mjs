@@ -16,10 +16,10 @@
  * this is the drawn sprite agreeing on a real phone page.
  * Pictures: tools/qa/mp/out/matter-cape-{stand,east,west}.png.
  *
- * v2.3.7141 (PR 2), HAIR: the owner's afro, no hat, with `?materials=1`
- * (hairShots): running east and north the spring's offset moves off 0 and
- * stays within its 6 px; standing it is exactly 0; and with no switch no
- * spring exists at all.  The cape's page plays the switch off.
+ * v2.3.7141 (PR 2), HAIR: the owner's afro, no hat, by default (on since
+ * the owner liked it) (hairShots): running east and north the spring's offset moves off 0 and
+ * stays within its 6 px; standing it is exactly 0; and with `?materials=0`
+ * no spring exists.  The cape's page plays the switch off.
  *
  * v2.3.7142 (PR 3), LEAF: the Wheel's objects near him in BroTown (leafShots):
  * every one the world sways is leaf by the table, of its kind, no other
@@ -61,9 +61,9 @@ async function enter(browser, wsPort, webPort, rec, name, query, OUT) {
 const stickOf = (P) => (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
 
 /* ═══ v2.3.7141 (card MAT, PR 2): HAIR BOUNCES ═══
-   The owner's afro (no hat, no cape) jogging east, then north, then standing: with `?materials=1` the spring's offset
+   The owner's afro (no hat, no cape) jogging east, then north, then standing: by default the spring's offset
    (display._matterSpring.o, in the art's 256 px) moves off 0 while he runs and comes back to exactly 0 standing, and
-   the hair sprite's y is the placement's plus it; without the switch there is no spring at all (the hair placed as
+   the hair sprite's y is the placement's plus it; with `?materials=0` there is no spring at all (the hair placed as
    before).  Pictures: matter-hair-{on,off}-{east,stand}.png. */
 async function hairShots(P, OUT, rec, on) {
   const tag = on ? 'on' : 'off';
@@ -89,12 +89,12 @@ async function hairShots(P, OUT, rec, on) {
   console.log('    hair (' + tag + ') running: ' + JSON.stringify(seen.map((r) => r.spring && r.spring.o)) + '; standing ' + JSON.stringify(rest));
   rec.ok('hair ' + tag + ': the afro drawn (guard)', seen.some((r) => r.hair), seen[0]);
   if (on) {
-    rec.ok('hair on: the afro\'s strength read from the table (1.5)', rest.k === 1.5, rest.k);
+    rec.ok('hair on: the afro\'s strength read from the table (1, the owner\'s pick)', rest.k === 1, rest.k);
     rec.ok('hair on: running, the hair lags the head on its spring (its offset off 0)', seen.some((r) => r.spring && Math.abs(r.spring.o) > 0.05), seen.map((r) => r.spring));
     rec.ok('hair on: the offset held within the spring\'s 6 px of the art, running east and north', seen.every((r) => !r.spring || Math.abs(r.spring.o) <= 6 + 1e-6), seen.map((r) => r.spring));
     rec.ok('hair on: standing, the spring back to exactly 0 (nothing written)', !!(rest.spring && rest.spring.o === 0 && rest.spring.v === 0), rest);
   } else {
-    rec.ok('hair off (no ?materials=1): no spring at all, the hair placed as before', seen.every((r) => r.spring === null) && rest.spring === null, rest);
+    rec.ok('hair off (?materials=0): no spring at all, the hair placed as before', seen.every((r) => r.spring === null) && rest.spring === null, rest);
   }
 }
 
@@ -134,9 +134,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'materials=1', OUT);
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', '', OUT);   /* v2.3.7141: on by default (the owner liked it) */
   try { if (Q.inWorld) await hairShots(Q, OUT, rec, true); } finally { await Q.ctx.close().catch(() => {}); }
-  const P = await enter(browser, wsPort, webPort, rec, 'Matter', '', OUT);
+  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
     await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */

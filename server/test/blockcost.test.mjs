@@ -18,6 +18,7 @@
  */
 import { GameRoom } from '../src/index.js';
 import { BLOCK_COSTS_STAMINA, BLOCK_STAMINA_COST } from '../src/data.js';
+import { BLOCK_HIT } from '../src/blockhit.js';   /* v2.3.6989: §4's bar below the cheapest price (its FLOOR) */
 
 function makeState() {
   const store = new Map();
@@ -151,10 +152,21 @@ room._liveFlags = null;
 /* ── 4. a hit that empties the bar breaks the guard too ── */
 {
   room._pvpHitLanes = new Map();
-  B.stamina = 3; B.blocking = true; B.ba = Math.PI; B._guardBrokenUntil = 0; B.hp = 5000;
+  /* v2.3.6989 (PTS part 11; sitting 82's flaky test): the bar BELOW the
+     cheapest blocked hit either rule charges.  It was 3, under the old flat
+     price (BLOCK_STAMINA_COST) always; but a block priced by the hit
+     (blockhit.js, `blockbyhit` on by default since the PTS stack) charges as
+     little as BLOCK_HIT.FLOOR (2) on a light roll of the real dice, and 3 - 2
+     left 1 with the guard up: red 2 runs in 40.  Below the floor, every roll
+     empties it, and the checks below still ask the same things. */
+  const bar = Math.min(BLOCK_HIT.FLOOR, BLOCK_STAMINA_COST) - 1;
+  check('the bar is below the cheapest blocked hit (guard: a light roll still empties it)', bar >= 1 && bar < BLOCK_HIT.FLOOR, { bar, floor: BLOCK_HIT.FLOOR });
+  B.stamina = bar; B.blocking = true; B.ba = Math.PI; B._guardBrokenUntil = 0; B.hp = 5000;
   B.blockStartT = Date.now() - 1000; A._staggerUntil = 0;   /* v2.3.3264: past the parry window */
   room.eventBuffer.length = 0;
   room._resolvePvPAttack(room.sessions.get(wsA), { range: 200, arc: 3, angle: 0, dmgBase: 20, critChance: 0 });
+  const h1 = room.eventBuffer.find((e) => e.type === 'pvp_hit');
+  check('...the hit was blocked, and the bar is empty (v2.3.6989)', !!h1 && h1.payload.blocked === true && B.stamina === 0, { blocked: h1 && h1.payload.blocked, stamina: B.stamina });
   check('a hit that empties the bar breaks the guard', B.blocking === false, { stamina: B.stamina, blocking: B.blocking });
   check('...latched against the client re-raising it', B._guardBrokenUntil > Date.now(), B._guardBrokenUntil);
   /* The point of the whole change: the NEXT swing is no longer blocked. */
