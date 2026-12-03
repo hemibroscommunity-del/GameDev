@@ -840,7 +840,10 @@ async function capeShots(P, s, OUT, rec, wsPort) {
   await P.page.waitForTimeout(6000);
   await H.closeNpcDialogue(P).catch(() => {});
   const pid = await P.page.evaluate(() => (window._gameState && window._gameState.current && window._gameState.current.myId) || null);
-  const g = await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e));
+  const ap = await H.adminPlayer(wsPort, pid).catch((e) => ({ err: String(e) }));
+  console.log('    the cape: the player ' + pid + ' on the worker: ' + JSON.stringify({ live: !!(ap && ap.live), keys: ap ? Object.keys(ap) : null, err: ap && (ap.err || ap.error) }));
+  let g = await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e));
+  if (g && g.result === 'inboxed') { await P.page.waitForTimeout(5000); g = [g, await H.grant(wsPort, pid, 'item', { invKey: 'goldticket_crimson', count: 1 }).catch((e) => String(e))]; }
   const bag = await H.waitFor(P, (S) => ((S.rpg && S.rpg.inventory) || S.inventory || {}).goldticket_crimson || 0, (v) => v > 0, { timeout: 20000, label: 'the ticket in the bag' }).catch(() => null);
   console.log('    the cape: granted ' + JSON.stringify(g) + ', the ticket in the bag: ' + bag);
   await P.page.evaluate(() => {
