@@ -17,7 +17,8 @@
  *      _placeCape worked out inline before v2.3.7140 (the old formula is
  *      copied below as the reference; Object.is, so a -0 counts);
  *   4. ONE object, reused: no allocation a frame;
- *   6. HAIR BOUNCES (v2.3.7141, PR 2): off by default (`?materials=1`):
+ *   6. HAIR BOUNCES (v2.3.7141, PR 2): on by default since the owner liked
+ *      it (`?materials=0` the off-ramp; node has no page, so it reads off):
  *      off, a sprite is not touched at all; on, a head's bob leaves the hair
  *      behind and the spring brings it back to exactly 0 (then nothing is
  *      written: a standing figure, D4); a hit kicks it up, a landing from a
@@ -136,7 +137,7 @@ const sprite = () => {
   return { w, visible: true, _y: 100, get y() { return this._y; }, set y(v) { w.push('y'); this._y = v; }, scale: sc,
     set zIndex(v) { w.push('zIndex'); }, set texture(v) { w.push('texture'); }, set mask(v) { w.push('mask'); } };
 };
-ok(mattersOn() === false, '§6 off by default (no ?materials=1)');
+ok(mattersOn() === false, '§6 no page (node): off, nothing drawn');
 {
   const h = {}, s1 = sprite();
   for (let i = 0; i < 5; i++) { s1._y = 100 + i; moveByMatter(h, 'hair', 'afro', s1, 'jog', false, 0.4); }
@@ -158,7 +159,7 @@ ok(mattersOn() === true, '§6 the Test panel turns it on');
   ok(seen.some((r) => r.moved && Math.abs(r.y - Math.round(r.y)) >= 0), '§6 the bob moves the hair');
   ok(seen.some((r, i) => r.moved && Math.abs(r.y - (100 + ((i >> 2) % 2 ? 1.6 : 0))) > 0.1), '§6 the hair lags the pin (not glued to it)', off);
   ok(seen.every((r) => r.w.every((x) => x === 'y' || x === 'scale.x' || x === 'scale.y')), '§6 D3: only y and the scale written', seen.map((r) => r.w));
-  ok(seen.every((r) => Math.abs(r.y - 100) <= HAIR_SPRING.MAX_256 * 1.5 * 0.4 + 1.6 + 1e-9), '§6 held to MAX_256 a unit of strength');
+  ok(seen.every((r) => Math.abs(r.y - 100) <= HAIR_SPRING.MAX_256 * 1 * 0.4 + 1.6 + 1e-9), '§6 held to MAX_256 a unit of strength');
   /* standing still: back to exactly 0, then nothing written at all (D4) */
   let rest = null;
   for (let i = 0; i < 200; i++) rest = run(100, 'stand');
@@ -181,7 +182,7 @@ ok(mattersOn() === true, '§6 the Test panel turns it on');
   const zero = []; for (let i = 0; i < 12; i++) zero.push(run(100 + (i % 2) * 2, 'jog'));
   ok(zero.every((r) => r.w.length === 0), '§6 strength 0: still', zero.map((r) => r.w));
   setStrengthOverride('hair', null);
-  ok(strengthOf('hair', 'afro') === 1.5 && strengthOf('hair', 'flat-top') === 0.3, '§6 the afro 1.5, a flat top 0.3 (part 12c)');
+  ok(strengthOf('hair', 'afro') === 1 && strengthOf('hair', 'flat-top') === 0.2, '§6 the afro 1 (the owner\'s pick), a flat top 0.2 (part 12c\'s proportion)');
   /* D6: under a hat, nothing; the spring rests */
   const hs = sprite(); hs._y = 100;
   for (let i = 0; i < 10; i++) { hs._y = 100 + (i % 2) * 2; moveByMatter(h, 'hair', 'afro', hs, 'jog', true, 0.4); }

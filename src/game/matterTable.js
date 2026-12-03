@@ -71,19 +71,20 @@ const FIRE_ID = /(?:^|[-_/])(?:ember-[0-9]+|town-1|fire|flame|torch|lava)(?:$|[-
 
 /* A piece's own note, where its category's matter is wrong for it, or its
    strength is not 1.  Keyed `category:id`.
-   v2.3.7141 (PR 2): the hairs' bounce, by how much hair there is to move
-   (part 12c: "the afro about 1.5, short hair about 0.3"); the Test panel's
-   Hair bounce row sets the worn hair's by eye (setStrengthOverride), and the
-   number the owner picks comes back here. */
+   v2.3.7141 (PR 2): the hairs' bounce, by how much hair there is to move.
+   The owner, 2026-12-03 ~22:20, after trying the Test panel's row on his
+   phone: "Hair bounce 1 looks good" -- so the afro is 1, and the others keep
+   part 12c's proportions to it (were afro 1.5, long 1.2, wavy 1, blonde 0.8,
+   split 0.6, slick-back and flat top 0.3; each divided by 1.5). */
 const PIECE_NOTES = Object.freeze(Object.assign(Object.create(null), {
-  'hair:afro': { strength: 1.5 },
-  'hair:long': { strength: 1.2 },
-  'hair:wavy': { strength: 1 },
-  'hair:dirty-blonde': { strength: 0.8 },
-  'hair:blonde-hair': { strength: 0.8 },
-  'hair:split-hair': { strength: 0.6 },
-  'hair:slick-back-hair': { strength: 0.3 },
-  'hair:flat-top': { strength: 0.3 },
+  'hair:afro': { strength: 1 },
+  'hair:long': { strength: 0.8 },
+  'hair:wavy': { strength: 0.67 },
+  'hair:dirty-blonde': { strength: 0.53 },
+  'hair:blonde-hair': { strength: 0.53 },
+  'hair:split-hair': { strength: 0.4 },
+  'hair:slick-back-hair': { strength: 0.2 },
+  'hair:flat-top': { strength: 0.2 },
 }));
 
 /** The matter of one piece: a look piece by its category and id, or a world
@@ -174,14 +175,16 @@ export function clothSwing(tune, jogging, mirror, sx, strength) {
 }
 
 /* ═══ v2.3.7141: THE MOTIONS ARE ON (card MAT, PR 2) ═══
- * `?materials=1` turns the table's new motions on (the afro's bounce first);
- * off by default, the orchestrator's law: nothing new turns on in the live
- * game unseen.  The Test panel's Hair bounce row turns it on and off live
- * (setMattersOn) on the owner's phone, until the page reloads.  Without it a
- * matter's new motion draws exactly today's picture: no write at all. */
+ * The table's new motions (the hair's bounce first).  ON by default: the
+ * owner tried it on his phone (2026-12-03 ~22:20, "Hair bounce 1 looks
+ * good"), and a trial the owner likes becomes everyone's default with its
+ * switch to turn it off (CLAUDE.md part 7).  `?materials=0` is the off-ramp:
+ * every picture drawn as before, no write at all.  The Test panel's Hair
+ * bounce row turns it on and off live (setMattersOn), until the page
+ * reloads. */
 let _on = null;
 export function mattersOn() {
-  if (_on === null) _on = typeof location !== 'undefined' && sw('materials');
+  if (_on === null) _on = typeof location !== 'undefined' && !sw('materials');
   return _on;
 }
 export function setMattersOn(v) { _on = !!v; _gen++; }
