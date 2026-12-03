@@ -112,6 +112,27 @@ function petSources() {
     const f = path.join(ROOT, 'public', rel);
     if (fs.existsSync(f) && pngHead(f).colourType === 3) list.push({ name, png: f, frames: null, building: false });
   }
+  return list.concat(kitSources());
+}
+
+/* ═══ v2.3.7121 (card LIT, PR 20): WHAT HE CARRIES, ON A PHONE ═══
+   Every carried weapon's picture and the shield's three views, their 256-colour twins read whole (p256.js `lit-kit`,
+   where the look program draws): a shape each over the TWIN (a padded twin's see-through columns shape nothing),
+   from its own silhouette with the objects' rounded rise, as the arrow's (a blade, a bow's limb, a staff: a rod; the
+   shield: a dome).  Written to public/world/shapes/kit/<the file's name, lower case, a space a dash>.png
+   (litLayout.js shapeFileFor, kitShapeName). */
+const KIT_TWINS = [
+  ...['Sword1-256', 'Bamboo-256', 'greatsword-south', 'greatsword-southwest', 'greatsword-east', 'greatsword-northeast', 'greatsword-north'].map((n) => 'sprites/weapons/swords/' + n),
+  ...['Bow2', 'bow-south', 'bow-southwest', 'bow-east', 'bow-northeast', 'bow-north'].map((n) => 'sprites/weapons/bows/' + n),
+  'sprites/weapons/staffs/Wizard Staff2',
+  ...['front', '3q', 'side'].map((v) => 'sprites/shields/wood-shield-' + v),
+];
+function kitSources() {
+  const list = [];
+  for (const rel of KIT_TWINS) {
+    const f = path.join(ROOT, 'public', rel + '.p256.png');
+    if (fs.existsSync(f) && pngHead(f).colourType === 3) list.push({ name: 'kit/' + path.basename(rel).replace(/ /g, '-').toLowerCase(), png: f, frames: null, building: false });
+  }
   return list;
 }
 

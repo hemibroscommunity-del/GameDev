@@ -105,7 +105,11 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
   /* v2.3.6979 (card LIT, PR 19): + the shield's three views ('shield', a set
      of its own, lookSets/shield.js), slung and held, behind the kit's
      `?litdeskkit=0` (the raised shield's stand-in is the kit's): litDeskTagShield */
-  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' }]);
+  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' },
+  /* v2.3.7121 (card LIT, PR 20): + the weapon carried at rest ('held', a set
+     of its own, lookSets/held.js: every picture weaponSprites.js loads, a
+     sheet a picture), behind the kit's `?litdeskkit=0`: litDeskTagHeld */
+  { id: 'held', manifest: '/sprites/look/held/roles.json', sw: 'litdeskkit' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -119,7 +123,7 @@ export function litDeskChoice(lit, look, v) {
 let _on = false;
 let _decided = false;
 const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
-  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's */
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0, heldTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -340,6 +344,35 @@ export function litDeskTagShield(t, view) {
   _stats.shieldTagged++;
   return t;
 }
+/* ═══ v2.3.7121 (card LIT, PR 20): THE WEAPON CARRIED AT REST ═══
+   Standing or walking with a sword, a greatsword, a bow or a staff, the
+   weapon in his hand (or across his back, sheathed) is one of weaponSprites.js's
+   plain pictures -- a sword's, the bamboo's, a greatsword's or a bow's facing,
+   the bare bow, the staff -- loaded whole through Assets (a blade then
+   softened on a canvas, the same size), never told a sheet: flat (LIT-15's
+   "Left flat" item 1, photographed: mp-litlook desk-held).  The set 'held'
+   keeps each picture as colour numbers, a sheet of one frame
+   (lookSets/held.js), its shape baked (held.png); each picture the game
+   draws (the softened blade, not the file) is told its sheet once, as it is
+   made: the carried sprite, the swing (the same picture turned) and the
+   block's off-hand clone all draw it.  Nothing where the lit form never
+   draws (a phone: its twins, p256.js `lit-kit`), nor with `?litdeskkit=0`. */
+const HELD_SHEETS = Object.freeze(new Set(['sword1-256', 'bamboo-256', 'greatsword-south', 'greatsword-southwest', 'greatsword-east',
+  'greatsword-northeast', 'greatsword-north', 'bow2', 'bow-south', 'bow-southwest', 'bow-east', 'bow-northeast', 'bow-north', 'wizard-staff2']));
+/** v2.3.7121: a carried weapon's picture told its sheet in 'held'. */
+export function litDeskTagHeld(t, sheet) {
+  if (!t || !HELD_SHEETS.has(sheet) || !litDeskMaybe()) return t;
+  if (_kitMaybe === null) _kitMaybe = !sw('litdeskkit');
+  if (!_kitMaybe) return t;
+  if (t._btLitD === 'held/' + sheet) return t;
+  t._btLitD = 'held/' + sheet;
+  if (t.__btIx == null) t.__btIx = 0;
+  _stats.heldTagged++;
+  return t;
+}
+/** The sheets a carried weapon's picture may be told (lit-kit-phone.test). */
+export const LIT_DESK_HELD_SHEETS = HELD_SHEETS;
+
 /** The views a shield's picture may be told (lit-desk-fire.test). */
 export const LIT_DESK_SHIELD_VIEWS = SHIELD_VIEWS;
 

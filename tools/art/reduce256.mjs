@@ -42,6 +42,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toRgba } from '../../public/tools/style/quant256.js';
 import { readRgba, onColours, encodePng, verifyPng } from '../assets/finish.mjs';
+import { BLADE_DETAIL, BLADE_TWIN_SOFT, bladeSoftK, softenRgba } from '../../src/game/bladeSoft.js';   /* v2.3.7121: a blade's twin cut from the softened blade */
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PUB = path.join(REPO, 'public');
@@ -121,6 +122,17 @@ SCOPE.push({ dir: 'sprites/monsters/snowman', only: /^snowball\.png$/, always: t
    break, wheelShatter.js), and the trap's numbers stay in the page for its break (never packed). */
 SCOPE.push({ dir: 'sprites/projectiles', only: /^arrow-pine\.png$/, always: true });
 SCOPE.push({ dir: 'icons/items', only: /^trap-box\.webp$/, always: true });
+/* v2.3.7121 (card LIT, PR 20): what he carries, lit on a phone (p256.js `lit-kit`): every picture weaponSprites.js
+   loads (the sword's and the bamboo's 256 px icons, a greatsword's and a bow's five facings, the bare bow, the staff)
+   and the shield's three views (shieldSprites.js), each read whole as colour numbers with its shape (shape-bake.mjs
+   kitSources) where the look program draws.  Widths not a multiple of four are padded (`pad4`; the game frames each
+   at its picture's own width).  The blades (`soft`) are cut from the SOFTENED blade, as the page softens the
+   picture (weaponSprites.js softBake; game/bladeSoft.js: the same numbers), since colour numbers cannot be softened
+   on a canvas.  An address with a space is kept as the game asks for it (`Wizard%20Staff2.png`). */
+SCOPE.push({ dir: 'sprites/weapons/swords', only: /^(Sword1-256|Bamboo-256|greatsword-(south|southwest|east|northeast|north))\.webp$/, always: true, pad4: true, soft: true });
+SCOPE.push({ dir: 'sprites/weapons/bows', only: /^(Bow2|bow-(south|southwest|east|northeast|north))\.png$/, always: true, pad4: true });
+SCOPE.push({ dir: 'sprites/weapons/staffs', only: /^Wizard Staff2\.png$/, always: true, pad4: true });
+SCOPE.push({ dir: 'sprites/shields', only: /^wood-shield-(front|3q|side)\.png$/, always: true });
 /* v2.3.5564 (card P's backlog, cape-hood): a cape's hood's hair masks, cut
    from its facings (tools/cape/split-cape-hood.py): two colours, exact.  Not
    the hood halves (sitting 20, the planning session's answer (a)): a cape is
@@ -169,8 +181,13 @@ for (const s of SCOPE) {
   if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir).sort()) {
     if (!/\.(png|webp)$/i.test(f) || /\.p256\.png$/i.test(f) || (s.skip && s.skip.test(f)) || (s.only && !s.only.test(f))) continue;
-    const rel = `/${s.dir}/${f}`;
-    const src = readRgba(path.join(PUB, rel));
+    const file = `/${s.dir}/${f}`;
+    const rel = encodeURI(file);   /* v2.3.7121: the address the game asks for (a space as %20: the staff's) */
+    const src = readRgba(path.join(PUB, file));
+    /* v2.3.7121: a blade softened as the page softens it (weaponSprites.js softBake), before its colours are cut */
+    const soft = s.soft ? BLADE_TWIN_SOFT[file.slice(1)] : null;
+    if (s.soft && !soft) throw new Error(file + ': a blade with no softness in game/bladeSoft.js BLADE_TWIN_SOFT');
+    if (soft) src.d = softenRgba(src.w, src.h, src.d, bladeSoftK(soft, src.h, BLADE_DETAIL));
     const colours = colourCount(src.d);
     if (colours <= 256 && !s.always) { console.log(`  as it is  ${rel} (${colours} colours)`); continue; }
     const { w, d, pad } = s.pad4 ? padRight(src.w, src.h, src.d) : { w: src.w, d: src.d, pad: 0 };
@@ -181,14 +198,14 @@ for (const s of SCOPE) {
     const twin = twinOf(rel);
     const bytes = await encodePng(r.idx, r.pal, w, h);
     if (!DRY) {
-      fs.writeFileSync(path.join(PUB, twin), bytes);
+      fs.writeFileSync(path.join(PUB, decodeURI(twin)), bytes);
       /* read back: exactly the colours written (the game's own reader) */
-      await verifyPng(fs.readFileSync(path.join(PUB, twin)), r.idx, r.pal, w, h, twin);
+      await verifyPng(fs.readFileSync(path.join(PUB, decodeURI(twin))), r.idx, r.pal, w, h, twin);
     }
     out[rel] = { twin, w, h, colours, n: r.n, err: +r.err.toFixed(4), ...(pad ? { pad } : {}) };
     hard.push({ rel, twin, w, h, colours, err: r.err, d, r });
     console.log(`  256       ${rel} ${w}x${h}${pad ? ` (padded by ${pad})` : ''}: ${colours} colours -> ${r.n}, moved ${r.err.toFixed(4)} (OKLab), `
-      + `${Math.round(fs.statSync(path.join(PUB, rel)).size / 1024)} KB -> ${Math.round(bytes.length / 1024)} KB, ${Date.now() - t0} ms`);
+      + `${Math.round(fs.statSync(path.join(PUB, file)).size / 1024)} KB -> ${Math.round(bytes.length / 1024)} KB, ${Date.now() - t0} ms`);
   }
 }
 

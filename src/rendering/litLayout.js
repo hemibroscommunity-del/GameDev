@@ -105,6 +105,10 @@ export function packShape(fileShape, fileQw, fileQh, cells, fw, n, w, h) {
  *  sheet, `/world/shapes/fx/smith-anvil.png` for the smith's anvil; v2.3.6970: the
  *  snowman's snowball's twin, `/world/shapes/monsters/snowman/snowball.png`; null for
  *  anything else (no shape: drawn flat). */
+/** v2.3.7121: the carried kit's pictures (weaponSprites.js, shieldSprites.js) and their twins, by name */
+const KIT_SHAPE = /\/sprites\/(?:weapons\/(?:swords|bows|staffs)|shields)\/(Sword1-256|Bamboo-256|greatsword-(?:south|southwest|east|northeast|north)|Bow2|bow-(?:south|southwest|east|northeast|north)|Wizard(?:%20| )Staff2|wood-shield-(?:front|3q|side))(?:\.p256\.png|\.webp|\.png)(\?|$)/;
+/** v2.3.7121: a carried piece's shape's name: its file's, lower case, a space a dash (tools/art/shape-bake.mjs kitSources) */
+export function kitShapeName(file) { return String(file).replace(/%20| /g, '-').toLowerCase(); }
 export function shapeFileFor(url) {
   const s = String(url || '');
   /* v2.3.6969 (card LIT, PR 10): the pet sheet (petSprites.js), read whole as its 256-colour twin (p256.js) */
@@ -116,6 +120,10 @@ export function shapeFileFor(url) {
   /* v2.3.6973 (card LIT, PR 14): the bow's pine arrow and the box trap, their twins read whole (p256.js `lit-pieces`) */
   if (/\/sprites\/projectiles\/arrow-pine(?:\.p256)?\.png(\?|$)/.test(s)) return '/world/shapes/fx/arrow-pine.png';
   if (/\/icons\/items\/trap-box(?:\.p256\.png|\.webp)(\?|$)/.test(s)) return '/world/shapes/fx/trap-box.png';
+  /* v2.3.7121 (card LIT, PR 20): the carried kit on a phone (p256.js `lit-kit`): each weapon's picture and the shield's
+     three views, their twins read whole, a shape each at /world/shapes/kit/<its name, lower case, a space a dash> */
+  const kit = KIT_SHAPE.exec(s);
+  if (kit) return '/world/shapes/kit/' + kitShapeName(kit[1]) + '.png';
   const mm = /\/sprites\/monsters\/((?:[a-z0-9-]+\/)?[a-z0-9-]+)\.png(\?|$)/.exec(s);
   if (mm) return '/world/shapes/monsters/' + mm[1] + '.png';
   const m = /\/(world\/objects|sprites\/trees|sprites\/ore)\/((?:[a-z]+-[0-9]+)|(?:wood-[a-z]+)|(?:ore-[a-z]+))\.png(\?|$)/.exec(s);
