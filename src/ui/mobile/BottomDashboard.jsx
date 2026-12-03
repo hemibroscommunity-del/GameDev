@@ -7,6 +7,7 @@ import { xpRequired, calcMaxHp, calcMaxStam, calcMaxMana, calcCritChance, calcBl
 import { skillXpRequired } from '../../data/items.js';
 import { ZONES } from '../../data/zones.js';
 import { portraitDataUrl } from '../../rendering/characterPortrait.js';
+import { crispHeadOn, CRISP_HEAD_SCALE } from '../../game/crispHead.js';   /* v2.3.6959: the crisp head (card OG part 38) */
 import { getSkin, getPants, getShoes, onSkinChange, onPantsChange, onShoesChange } from '../../rendering/playerSkins.js';
 import { getHair, onHairChange } from '../../rendering/traits/hairCatalog.js';
 import { getHairColor, hairColorTarget, onHairColorChange } from '../../rendering/traits/hairColorCatalog.js';
@@ -1058,7 +1059,8 @@ export const BottomDashboard = () => {
         eyeStyle: getEyeStyle(),   /* v2.3.2643 */
         species: getSpecies(),   /* v2.3.2682 */
         shirt: getShirt(), shirtColor: shirtColorTarget(getShirtColor()),
-      }, true).then(url => { if (alive && url && mine === seq) setProfilePortrait(url); });
+      /* v2.3.6959 (card OG part 38): the head composed at 3x, nearest (characterPortrait.js crispHeadOn; `?crisphead=0` the 96 px) */
+      }, true, crispHeadOn() ? CRISP_HEAD_SCALE : 1).then(url => { if (alive && url && mine === seq) setProfilePortrait(url); });
     };
     regen();
     const unsubs = [onSkinChange(regen), onHairChange(regen), onHairColorChange(regen),

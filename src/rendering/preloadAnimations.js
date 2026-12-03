@@ -83,6 +83,7 @@ import { ensureStandIn } from './standIns.js';   /* v2.3.3136: the farmer kneels
 import { preloadMonsterShots } from './monsterShotFx.js'; /* v2.3.2732: the monsters' goo and fire, minted in code */
 import { preloadWorldLife, loadWorldLifeParts } from './worldLife.js';        /* v2.3.2811: the buildings' swinging and waving pieces; v2.3.5983: their pieces with the retired town's scenery */
 import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skateboard */
+import { loadStallArt } from './stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
 import { litDeskReady } from './litDesk.js';              /* v2.3.6965: a computer's characters' shapes (card LIT, PR 6) */
 
@@ -445,6 +446,9 @@ export async function preloadWorldAnimations() {
        failure of the two.  If NPC art ever grows past a handful of figures,
        move it to preloadZoneAssets and free it on zone exit. */
     npcArt: loadNpcSprites(),
+    /* v2.3.7060: the stall town's one stall picture -- in `?stalltown` only
+       (rendering/stallArt.js; card STL) */
+    stallArt: loadStallArt(),
     /* ═══ v2.3.3120: the pet sheet (petSprites.js) ═══
        Every pet's small walking frames on one 768 x 448 picture (1.31 MB
        decoded), made from the monsters' own walk art by

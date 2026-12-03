@@ -8712,3 +8712,22 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
   .bt-qdone{animation:none}
   .bt-navrail [data-nav][data-qflash="1"]::before,[data-qflash="1"]:not([data-nav]){animation:none}
 }
+
+/* ═══ v2.3.6958: A CATCH'S WEIGHT, IN THE QUEST CARD'S FORM (card OG part 37) ═══
+   src/ui/panels/FishCatchPop.jsx draws it, src/game/fishCard.js its rules.
+   The box, the rise and the fade are .bt-qdone's (above); this only places
+   it OVER THE BRO (the owner's "above character"), below the quest card's
+   place, and makes an ordinary catch one short line.  A best keeps the
+   quest card's size (head, title, the line under it).  `data-under`: a
+   quest card shows too, so this one sits a row lower. */
+.bt-fishcard{top:31%;width:max-content;min-width:0;max-width:min(320px,calc(100vw - 32px))}
+.bt-fishcard--short{padding:7px 16px 8px;border-width:1.5px}
+.bt-fishcard-line{font-size:17px;font-weight:800;line-height:1.2;color:#fff8e8;white-space:nowrap}
+.bt-fishcard-sub{font-size:14px;font-weight:700;line-height:1.2;margin-top:4px}
+.bt-fishcard[data-under="1"]{top:calc(20% + 118px)}
+@media (orientation: landscape) and (max-height: 560px){
+  .bt-fishcard{display:block;text-align:center;top:22%;width:max-content;padding:6px 14px 7px}
+  .bt-fishcard[data-under="1"]{top:calc(38% + 70px)}
+  .bt-fishcard-line{font-size:15px}
+  .bt-fishcard-sub{font-size:13px;margin-top:2px}
+}

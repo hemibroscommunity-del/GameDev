@@ -925,7 +925,8 @@ export const QUEST_REWARDS = {
       /* v2.3.3924: the Mayor's snowmen (tut_2) wait on it too */
       farm_1:  {gold:40,  xp:0, next:null, after:'tut_1',   /* farm_2 waits for fish_1 too */
                 objective:{type:'farm', act:'water', count:3},
-                grantOnAccept:[{kind:'inv', key:'seed_carrot', n:3}, {kind:'inv', key:'compost', n:3}]},
+                /* v2.3.7003 (card FRM PR 3): and the shovel, the way wood_1 gives the axe (`max: 1`: never two) -- every dig in the town needs it (farm-anywhere §6) */
+                grantOnAccept:[{kind:'inv', key:'seed_carrot', n:3}, {kind:'inv', key:'compost', n:3}, {kind:'inv', key:'farming_shovel', n:1, max:1}]},
       /* Five copper ore, which he smelts into FIVE bars (five ore made one at
          the bench: smelting.js) -- the owner: "making 5 bars on your own by
          mining the ore would be too time consuming for the demo".

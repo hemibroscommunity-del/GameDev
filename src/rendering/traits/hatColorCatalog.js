@@ -16,7 +16,8 @@ import { headwearIsSolid } from './headwearCatalog.js';
 import { recolorEnabled, SOLID_ONLY_HAT_COLOR } from './recolorOptions.js';
 import { segmentMaterials, mainMaterial } from './traitMaterials.js'; /* v2.3.1926 */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
-import { headLookTextures, headLookReady } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers */
+import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
+import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
 
 export const HAT_COLOR_CATALOG = [
   { id: 'default', name: 'Default', swatch: '#7c6cff', target: null },
@@ -221,7 +222,7 @@ function build(hatId, colorId) {
         const cv = recolorHairToCanvas(img, target, prof);
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
-        tex[dir] = t;
+        tex[dir] = litDeskTagFacing(t, 'headwear', hatId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
       } catch (e) { /* that facing falls back to native art */ }
     }
     _cache[key] = tex;
@@ -247,7 +248,8 @@ export function getColoredHatTextures(hatId, colorId) {
   /* v2.3.1927: an excluded colour renders as the hat's native art, so a saved
      appearance that still names one falls back cleanly instead of showing a
      colour the picker no longer offers. */
-  if (!hatId || hatId === 'none' || !colorId || colorId === 'default' || !hatColorTarget(colorId, hatId)) return null;
+  if (!hatId || hatId === 'none') return null;
+  if (!colorId || colorId === 'default' || !hatColorTarget(colorId, hatId)) return headLookAsDrawn('headwear', hatId);   /* v2.3.6968 (card LIT, PR 9): in its own colours, while lit, from the numbers as drawn (headLook.js headLookAsDrawn); else null: the shipped picture */
   /* v2.3.1493: enforce what line 3 of this file has always claimed -- recolor
      is for `solid` hats only.  It was never checked anywhere, so the picker was
      offered on every hat, and the retint is a brightness-ratio pass over EVERY
@@ -257,7 +259,7 @@ export function getColoredHatTextures(hatId, colorId) {
      hidden passenger into a glaring second head.  Gating here rather than only
      in the picker matters: hatColor persists in localStorage, so a player who
      already chose one would keep seeing it long after the picker was hidden. */
-  if (SOLID_ONLY_HAT_COLOR && !headwearIsSolid(hatId)) return null;
+  if (SOLID_ONLY_HAT_COLOR && !headwearIsSolid(hatId)) return headLookAsDrawn('headwear', hatId);   /* v2.3.6968: its own colours, lit */
   /* v2.3.3753: from the shared numbers when they can draw it (headLook.js) */
   const look = headLookTextures('headwear', hatId, hatColorTarget(colorId, hatId));
   if (look) return look;

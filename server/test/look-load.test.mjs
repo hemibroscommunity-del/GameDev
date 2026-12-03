@@ -164,6 +164,7 @@ for (const [label, file] of TRAITS) {
     Texture: { from: (cv) => ({ source: {}, cv }) },
     keepAsImage: () => {}, Cache: {},
     _capCache: () => {},
+    litDeskTagFacing: (t) => t,   /* v2.3.6968: a computer's lit form (litDesk.js): flat here */
   });
   vm.runInContext(code, ctx);
   try { ctx.build('pirate', 'red'); } catch (e) { /* the build itself must not throw */ }
@@ -193,6 +194,7 @@ for (const [label, file, fn, getter] of [
     loadImg: (url) => gate.then(() => ({ url })),
     eyewearColorTarget: () => '#f00', eyeStyleColorTarget: () => '#f00',
     headLookTextures: () => null, headLookReady: () => Promise.resolve(),
+    headLookAsDrawn: () => null, litDeskTagFacing: (t) => t,   /* v2.3.6968: flat here (card LIT, PR 9) */
     recolorHairToCanvas: (img) => ({ img }),
     Texture: { from: (cv) => ({ source: {}, cv }) },
     keepAsImage: () => {}, Cache: {}, _capCache: () => {},
