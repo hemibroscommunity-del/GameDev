@@ -33,9 +33,10 @@
  * Wheel coordinate is written here and either Wheel's size is served.
  *
  * WHAT GOES IN.  A stackable of the bag (`ps.inventory`), by its key and a
- * count, and gold.  Everything but the gathering tools: they are kept through
- * a death anyway, every harvest reads them in the bag, and a quest grants one
- * when the bag has none (data.js grantOnAccept `max: 1`), so an axe in the
+ * count, and gold.  Everything but the gathering tools (and, v2.3.7003, the
+ * farmer's shovel, for the same reason: its sale and farm_1 read the bag):
+ * they are kept through a death anyway, every harvest reads them in the bag,
+ * and a quest grants one when the bag has none (data.js grantOnAccept `max: 1`), so an axe in the
  * vault could be granted again.  A quest's objective items do go in: a
  * turn-in counts what is in the bag, so one banked waits for its owner to
  * take it out, which is theirs to choose.  Weapons and gear pieces are a
@@ -55,7 +56,8 @@
  */
 import { PACE } from './flood.js';
 import { bagGive, bagTake } from './bag.js'; /* v2.3.4810: the bag door */
-import { PAUSE } from './valuepause.js';   /* v2.3.5702: the words a refused write answers with */
+import { PAUSE } from './valuepause.js';
+import { FARM } from './farm.js';   /* v2.3.7003: the shovel stays out of the vault (_bankKept) */   /* v2.3.5702: the words a refused write answers with */
 
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
@@ -227,8 +229,13 @@ export const bankMethods = {
     return Math.hypot(ps.x - (c[0] + BANK.DOOR[0]), ps.y - (c[1] + BANK.DOOR[1])) <= BANK.DOOR_R;
   },
 
-  /* The bag's keys that may not go in: the gathering tools (the header). */
+  /* The bag's keys that may not go in: the gathering tools (the header).
+     v2.3.7003 (card FRM PR 3; sitting 80's hold): and the farmer's shovel.
+     Its sale's `have` and farm_1's `max: 1` read only the bag, so a shovel
+     in the vault was a second for the asking (buy, deposit, buy, withdraw:
+     two).  The page's `noBank` list is made from this, so it dims there too. */
   _bankKept(key) {
+    if (key === FARM.SHOVEL) return true;
     return typeof this._GATHER_TOOL_KEYS === 'function' && this._GATHER_TOOL_KEYS().has(key);
   },
 

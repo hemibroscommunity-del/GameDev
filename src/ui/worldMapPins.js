@@ -15,6 +15,7 @@
  * The map's own canvas (2D), redrawn on its 120 ms beat: nothing to keep
  * between frames.  Returns the pins drawn, for the map's probe and its tap
  * (a tap on a pin's head lifts it: WorldMapOverlay.jsx onUp). */
+import { roundDash } from '../game/mapFrame.js';
 import { PIN_SLOTS, PIN_CSS, pinOf, pinPlace, mapPinsOn } from '../game/pinSlots.js';
 import { boardPlaceAt } from '../game/mapPinPlaces.js';
 
@@ -69,7 +70,7 @@ export function drawMapPins(g, S, X, Y, w, h, P, ghost) {
         g.lineCap = 'round';
         g.setLineDash([]);
         g.lineWidth = CASE_W; g.strokeStyle = 'rgba(11,22,27,0.5)'; g.stroke();
-        g.setLineDash(DASH);
+        g.setLineDash(roundDash(DASH, LINE_W));   /* v2.3.7101: the round ends paid for out of the dash (game/mapFrame.js; card OG part 39) */
         g.lineWidth = LINE_W; g.strokeStyle = PIN_CSS[k]; g.stroke();
         g.setLineDash([]);
         line = { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(x), y1: Math.round(y), dashed: true };

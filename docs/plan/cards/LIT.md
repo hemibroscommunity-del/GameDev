@@ -38,6 +38,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 20. **7121**: what he carries (tag block 7120 to 7139). **Built** (notes: `docs/plan/census/LIT-15.md`, part 20): on a phone the weapon carried at rest (every picture weaponSprites.js loads, the blades softened as before) and the shield, slung or raised, read as 256-colour twins with their shapes (p256.js `lit-kit`, `?litfx=0`); on a computer the weapon told its sheet in its own set `held` (`?litdeskkit=0`). Left flat: the cape and its hood (part 21), a look with drawings fishing, picking up in armour, in the south block or a full set (phone), LIT 8's three.
 
+22. **7120**: the full copies the lit bro never draws (a memory saver, nothing on screen; LIT's second block 7120 to 7139). **Built** (notes: `docs/plan/census/LIT-22.md`): the bro's full-colour body sheets are not built for the poses the lit look draws from the colour numbers (`playerSkins.js fullSheetSpared`; kept facing south, fishing, picking up, flat), and the loading screen's armour readout no longer builds every sheet it counts (`peekBodyFrame`). `?litsheets=0` the off-ramp. Left: the townsfolk's full copies (drawn when near; a lit path for them is a part of its own).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)
