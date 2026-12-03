@@ -160,5 +160,78 @@ const R = await import('../../src/rendering/bodyRecolor.js');
     /if \(\(blank \|\| a\) && lookPaletteWanted\(\)\) marksAsk\.push\(\[pose, dir, a, full\]\);/.test(pre) && /whenLitKnown\(\), preloadLookSheets\(\)\]\)[\s\S]*lookMarksWanted\(pose, dir, a, styleId\) \? _marksSheet\(.*\) : full\(\)/.test(pre));
 }
 
+/* ═══ §6 v2.3.6976 (card LIT, PR 17): the armour's unused full copies ═══
+   Under armour, lit, a body with drawings is the numbers' masked frame with
+   its drawings over it; the armour's readiness pass decides THAT frame and
+   bakes no full-colour copy of it (entity-look.js _prewarmLookEntries).  The
+   copies stay wherever they are still drawn.  The functions' own texts run
+   here with their inputs stood in.
+   The dodges (each planted once and seen red, docs/plan/census/LIT-17.md):
+   D5 the copies skipped with no switch (`?litcopies=0` no way back): §6a;
+   D6 skipped on a computer or flat (lookArmourOn false): §6a;  D7 skipped
+   while the drawings' sheet still bakes (the renderer draws the copy then):
+   §6b;  D8 the worn pass still asking the old question: §6c. */
+{
+  const prew = fnText(ER, 'export function _prewarmLookEntries(');
+  const ok = fnText(ER, 'function _marksArmourOk(');
+  const run = (o) => {
+    const env = {
+      _localLookEntries: () => (o.numbers ? ['numbers'] : null),
+      _copiesSkip: !o.copiesOff,
+      _marksUnderArmour: !o.marksOff,
+      _bareOf: (it) => !it || it === 'none',
+      lookArmourOn: () => !o.flat,
+      getEquip: (sl) => (o.bare ? 'none' : (sl === 'chest' ? 'iron_plate' : 'iron_greaves')),
+      lookMarksServes: () => !o.notServed,
+      getLookBodyEntries: (...a) => (a[9] === true ? ['marks'] : ['plain']),
+      getSkin: () => 's', getPants: () => 'p', getShoes: () => 'b', getEyeColor: () => 'e', getEyeStyle: () => 'oneeye',
+    };
+    const body = ok.replace(/^function /, 'function ') + '\n' + prew.replace(/^export /, '') + '\nreturn _prewarmLookEntries(P, D, A, F);';
+    const fn = new Function(...Object.keys(env), 'P', 'D', 'A', 'F', body);
+    return fn(...Object.values(env), o.pose || 'jog', 'east', { tattoo: 1 }, 3);
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  check('§6a lit, under armour, the drawings served: the numbers\' masked frame (marks), no copy', same(run({}), ['marks']), run({}));
+  check('§6a a look the numbers draw whole: its own entries, as before', same(run({ numbers: true }), ['numbers']));
+  check('§6a `?litcopies=0`: the copies (D5)', run({ copiesOff: true }) === null);
+  check('§6a `?litmarks=0`: the copies', run({ marksOff: true }) === null);
+  check('§6a a computer, a software chip (lookArmourOn false): the copies (D6)', run({ flat: true }) === null);
+  check('§6a fishing and picking up: the copies', run({ pose: 'fish' }) === null && run({ pose: 'pickup' }) === null);
+  check('§6a the renderer would not draw it so (`?lit=0`, its sheet still baking): the copies', run({ notServed: true }) === null);
+
+  const serves = fnText(SKINS, 'export function lookMarksServes(');
+  const runS = (o) => {
+    const env = {
+      lookMarksWanted: () => !o.unwanted,
+      _marksSheet: () => (o.baking ? 'loading' : ['frame']),
+      eyeFor: () => null,
+      getLookFrame: () => (o.noBody ? null : {}),
+      poseSkinTarget: (t) => t, skinTarget: (t) => t, pantsTarget: (t) => t, shoesTarget: (t) => t,
+    };
+    const fn = new Function(...Object.keys(env), serves.replace(/^export /, '') + '\nreturn lookMarksServes("s", "p", "b", "jog", "east", 3, "e", {}, "oneeye");');
+    return fn(...Object.values(env));
+  };
+  check('§6b served: wanted, its sheet in, the numbers in', runS({}) === true);
+  check('§6b not wanted (`?lit=0`, flat, a look the numbers draw whole): no', runS({ unwanted: true }) === false);
+  check('§6b its drawings\' sheet still baking: no, the copy (D7)', runS({ baking: true }) === false);
+  check('§6b the body\'s numbers not in: no', runS({ noBody: true }) === false);
+  check('§6b the same steps as getLookMarksFrame, nothing counted (mp-litlook reads the counts as frames drawn)',
+    !/_marksStats/.test(serves) && /if \(!lookMarksWanted\(pose, dir, art, eyeStyleId\)\) return false;/.test(serves), serves);
+  check('§6b lookMarksWanted is lit only (`?lit=0`: never served)', /!lookLitDrawing\(\)/.test(fnText(SKINS, 'export function lookMarksWanted(')));
+
+  const worn = fnText(ER, 'export async function prewarmMaskedBodyFrames(');
+  const alt = fnText(ER, 'export async function prewarmAltWornSets(');
+  check('§6c the worn pass asks the lit body\'s question first, and skips the copy where it answers (D8)',
+    /const _le = _prewarmLookEntries\(pose, dir, art, f\);\s*if \(_le\) \{[\s\S]*?pending\.push\(lookArmourPrewarm\(_le, worn,[\s\S]*?continue;\s*\}/.test(worn)
+    && worn.indexOf('_prewarmLookEntries(') < worn.indexOf('getBodyFrame(') && worn.indexOf('getBodyFrame(') < worn.indexOf('_prewarmBake(tex'), worn.slice(0, 200));
+  check('§6c the spare sets\' pass the same (the worn set decided, no copies)',
+    /const _ale = _prewarmLookEntries\(pose, dir, art, f\);\s*if \(_ale\) \{/.test(alt) && /lookArmourPrewarm\(_ale, worn,/.test(alt)
+    && alt.indexOf('_prewarmLookEntries(') < alt.indexOf('getBodyFrame('));
+  check('§6c QA\'s coverage counts what the pass bakes (__btMaskedCoverage)', /const le = _prewarmLookEntries\(pose, dir, art, f\);/.test(ER));
+  check('§6c the old question asked nowhere in the passes', !/_localLookEntries\(/.test(worn + alt));
+  check('§6d its switch (`?litcopies=0`)', /const _copiesSkip = !sw\('litcopies'\);/.test(ER)
+    && /if \(le \|\| !_copiesSkip \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return le;/.test(prew), prew);
+}
+
 console.log(`\nlit-bro: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
