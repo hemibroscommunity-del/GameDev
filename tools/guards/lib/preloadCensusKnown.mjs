@@ -15,6 +15,7 @@ export const KNOWN = Object.freeze({
   'src/rendering/gearLookProbe.js': [2, 'a QA probe of the gear\'s looks: not read'],
   'src/rendering/lookSets/fire.js': [1, 'v2.3.6979 (card LIT, PR 19): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set fire), never run by the game: the game reads only its manifest and shapes, behind the loading screen (litDesk.js litDeskReady)'],
   'src/rendering/lookSets/gear.js': [1, 'a look set\'s loader (the palette bakes): not read'],
+  'src/rendering/lookSets/held.js': [1, 'v2.3.7121 (card LIT, PR 20): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set held), never run by the game: the game reads only its manifest and shapes, behind the loading screen (litDesk.js litDeskReady)'],
   'src/rendering/lookSets/shield.js': [1, 'v2.3.6979 (card LIT, PR 19): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set shield), never run by the game: the game reads only its manifest and shapes, behind the loading screen (litDesk.js litDeskReady)'],
   'src/rendering/lookSets/skills.js': [1, 'a look set\'s loader (the palette bakes): not read'],
   'src/rendering/lookSets/weapons.js': [1, 'a look set\'s loader (the palette bakes): not read'],

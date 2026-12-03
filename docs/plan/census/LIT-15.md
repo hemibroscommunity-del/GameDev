@@ -246,6 +246,73 @@ Asked by the orchestrator (part 69): the last light left flat on a computer
   by the offline bakes; the other option: a raised line); the shield behind
   `?litdeskkit=0` (the other option: a switch of its own).
 
+## Part 20 (v2.3.7121, its own PR): what he carries, on a phone and a computer
+
+Asked by the orchestrator (part 69): "Left flat" items 1 and 3 below, as they
+stood (both found by reading). Checked first with pictures, the off-ramps
+`held-off` (`?litfx=0`) and `desk-held-off` (`?litdeskkit=0`): the weapon and
+the shield unchanged by the light (the raised shield on a phone: 0 of its
+pixels changed by day). Both were flat; both are done here.
+
+- **A phone: the 256-colour twins** (p256.js `lit-kit`, LIT 14's way): every
+  picture `weaponSprites.js` loads (14: the sword's and the bamboo's 256 px
+  icons, the greatsword's five facings, the bare bow, the bow's five facings,
+  the staff) and the shield's three views, each read whole as colour numbers
+  with its shape (`/world/shapes/kit/<name>.png`, `shape-bake.mjs
+  kitSources`: the objects' rounded rise, a rod for a blade or a limb, a dome
+  for the shield), lit by the phone's own programs. Only where the look
+  program draws the characters (`lookPaletteChoice`) and the world is lit
+  (`litOn`): a computer keeps the pictures. **The blades are softened as
+  before**: their twins are cut from the softened blade (`reduce256.mjs`
+  `soft`; the numbers in `src/game/bladeSoft.js`, shared with
+  `weaponSprites.js`), since colour numbers cannot be softened on a canvas;
+  with `?bladesoft=` in the address a blade is the picture again (the
+  owner's knob keeps its meaning). Four twins are padded to a width of four
+  and framed at the picture's own width, so a grip's anchor is the same
+  pixel. Behind `?litfx=0` (LIT 14's own off-ramp).
+- **A computer: the set 'held'** (`lookSets/held.js`, no roles, a sheet a
+  picture of one frame, its shape `look/held.png`), as part 19's shield:
+  each picture a weapon is drawn with (the softened blade where softened) is
+  told its sheet once made (`weaponSprites.js tagHeld`, `litDeskTagHeld`).
+  Behind the kit's `?litdeskkit=0`.
+- **Measured** (`mp-litlook held`, `held-off` on an upright phone at 3x;
+  `desk-held`, `desk-held-off` on a computer's window; the owner's look, a
+  greatsword: the 26 px sword is a line at his hip in a phone's picture, its
+  twin counted all the same). A phone: all 17 carried pictures read with
+  their shapes (`__btP256().litKit` 17, none flat); the greatsword (raised
+  clear of his body) 721 of its box's 1152 pixels changed by day against the
+  same instant unlit, 10 with `?litfx=0`; the shield raised 1997 of 3600
+  (0 off), slung 2297 (1089 off: his lit body behind it), lighter on its
+  left. A computer: 15 pictures told in 'held' (the softened blades, the
+  bows, the staff), 11 sets read; the shield raised 362 changed (13 off).
+  Pictures: `docs/shots/lit-kit-phone.webp` (left to right: at rest with
+  `?litfx=0`, at rest lit, the shield raised with `?litfx=0`, raised lit) and
+  `docs/shots/lit-kit-desk.webp` (the same with `?litdeskkit=0`): the blade's
+  and the shield's right sides take the shade, away from the sun.
+- **MB**: a phone, by arithmetic: 17 pictures at four bytes a pixel (1.2
+  MB) and the softened blades' canvases (1.3 MB, kept in the page and on the
+  chip) become 17 twins at a byte a pixel (about 0.3 MB on the chip, packed
+  in the page once there). Measured (`mp-membudget` on GitHub, head
+  45cd6fa, no line raised): canvases 10.2 MB against 10.7 to 11.2 on recent
+  PRs' runs (the blades' canvases gone); the chip 83.6, the heap 41.2, the
+  total 208 MB, inside the run-to-run spread of recent PRs (chip 76.9 to
+  83.2, heap 39.7 to 40.7, total 199 to 206) on the chip and the total, the
+  heap the highest of them (1.3 MB under its line): the arithmetic's saving
+  does not show in the totals. A computer: the set's shapes, +20 KB on the
+  chip and in the page; its manifest (7 KB) fetched once behind the loading
+  screen.
+- **The dodges** (`lit-kit-phone.test`): D1 a picture left out (the staff's
+  `%20`): §1b; D2 a padded twin framed at its padded width: §4b; D3 a blade's
+  twin cut sharp: §3c; D4 the twins read on a computer: §5a; D5 the light on
+  the wrong side: by reading the pictures.
+- **FLAGS**: the bare greatsword (the sheathed or another player's carry, 36
+  px) shares the sword's file, so its twin is softened as the sword's (26
+  px), a little softer than the page made it (the other option: a file of its
+  own); a twin is drawn by the colour numbers' read (four texels blended),
+  not the figure's sharp read (the other option: none on a phone: the sharp
+  read has no light); a rotated piece (a sheathed blade, the swing) is lit in
+  its own picture's frame (LIT 14's arrow flag).
+
 ## Left flat (each a part of its own; hour guesses)
 
 As of 6979 (every part's "Left" read, LIT 1 to 18; what no part had listed
@@ -253,7 +320,7 @@ was found by reading the code, not photographed, and is marked so):
 
 On a phone and a computer alike:
 
-1. **The weapon carried at rest** (standing or walking with a sword, an axe,
+1. ~~**The weapon carried at rest**~~ DONE by part 20 (v2.3.7121), phone and computer; no axe is carried as a picture (the woodcutter's axe is his figure, part 18) (standing or walking with a sword, an axe,
    a bow: `weaponSprites.js`, plain pictures loaded whole, never told a
    sheet). Found by reading. A computer: a set of its views as this part's
    shield (about 1 h); a phone: 256-colour twins with shapes through
@@ -263,7 +330,7 @@ On a phone and a computer alike:
 
 On a phone only:
 
-3. **The shield**, slung or raised (the same three pictures: a phone's
+3. ~~**The shield**~~ DONE by part 20 (v2.3.7121), slung or raised (the same three pictures: a phone's
    programs light colour numbers with a shape only). By reading, not
    photographed. 256-colour twins with shapes (LIT 14's way), about 45 min.
 4. **A look with drawings or an eye style** (the owner's) **fishing, picking
