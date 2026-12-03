@@ -43,6 +43,8 @@
  *                                   v2.3.2955: and blends only when it says
  *                                   `blends` -- ground.js, BLENDS)
  *   { type: 'chunk', id, i, j }  -> { type: 'chunk', id, i, j, w, h, data, ms, under, wf }
+ *                                   v2.3.7090: `gf`, the piece's GRASS FIELD under
+ *                                   `?grasswind=1` (GRASS WIND, below)
  *                                   (v2.3.3190: with `palette` on init, a piece on
  *                                   256 colours or fewer comes as `idx`, one colour
  *                                   number a pixel in rows of `stride` bytes, and
@@ -692,6 +694,7 @@ function idleBlock() {
 
 async function handle(m) {
   if (m.type === 'painted') { painted = true; return null; }   /* v2.3.7090: PAINTED, before init */
+  if (m.type === 'wind') { windOn = true; return null; }      /* v2.3.7090: GRASS WIND, before init */
   if (m.type === 'objects') { objectsAt = keptManifest(m.manifest); return null; }   /* v2.3.6744: before init */
   if (m.type === 'init') return init(m);
   if (m.type === 'chunk') return chunk(m);
@@ -1040,6 +1043,38 @@ async function objectsManifest() {
 const PAINTED = Object.assign(Object.create(null), { commons: 'commons-painted-A.png' });
 let painted = false;   /* the page's `?paintedground=1`: its 'painted' message, before init (wheelTrial.js asks switches.js) */
 
+/* ═══ v2.3.7090 (card ART, part 7, job 2): THE GRASS FIELD, FOR THE WIND ═══
+   The owner, on the painted meadow, 04:24 UTC 2026-12-03: *"Fine but still
+   looks flat ... Any wind would help too"*; in his session: *"The grounds
+   need to be animated"*.  Under `?grasswind=1` (its 'wind' message, before
+   init) a piece that holds the meadow grass carries where it lies, as the
+   water's field does: one texel an art px over the piece and its apron, red
+   255 on the grass, 0 elsewhere (rendering/wheelWind.js lays a moving shade
+   over it).  A piece wholly grass sends `uniform` (one shared texel), a
+   piece with none sends nothing.  Without the switch: nothing new. */
+const WIND_GROUNDS = ['commons'];
+let windOn = false;
+function grassFieldOf(out, ids) {
+  if (!out.mat) return null;
+  const want = new Uint8Array(256);
+  let any = false;
+  for (const id of WIND_GROUNDS) { const q = ids.indexOf(id); if (q >= 0 && q < 256) { want[q] = 1; any = true; } }
+  if (!any) return null;
+  const w = Math.round(out.w / K), h = Math.round(out.h / K), half = K >> 1;
+  const data = new Uint8Array(w * h * 4);
+  let n = 0;
+  for (let y = 0; y < h; y++) {
+    const row = (y * K + half) * out.w + half;
+    for (let x = 0; x < w; x++) {
+      if (!want[out.mat[row + x * K]]) continue;
+      data[(y * w + x) * 4] = 255; data[(y * w + x) * 4 + 3] = 255; n++;
+    }
+  }
+  if (!n) return null;
+  if (n === w * h) return { w, h, uniform: true };
+  return { w, h, data };
+}
+
 /* v2.3.2948: `pieces` false (the default) leaves every edge-pieces picture
    (version E) where it is, unread, so no piece is laid and no margin is
    widened for one.  v2.3.2955: `withBlends` false (the default) does the
@@ -1336,13 +1371,15 @@ async function chunk(m) {
   if (kept > diet.keepMax) diet.keepMax = kept;
   trim(keep);
   const wf = out.waterField || null;
+  const gf = windOn ? grassFieldOf(out, mm.ids) : null;   /* v2.3.7090: GRASS WIND */
   /* v2.3.3190: as colour numbers, where the game draws them so and the piece
      has 256 colours or fewer (every one measured has far fewer) */
   const np = W.palette ? piecePalette(out.data, out.w, out.h) : null;
   const sum = sums ? (np ? sumOf(np.idx, np.pal, under) : sumOf(out.data, under)) : null;   /* v2.3.3717: `?groundsum` */
   const moved = np ? [np.idx.buffer, np.pal.buffer, under.buffer] : [out.data.buffer, under.buffer];
   if (wf && wf.data) moved.push(wf.data.buffer);
-  post({ type: 'chunk', id: m.id, i: m.i, j: m.j, w: out.w, h: out.h, under, wf,
+  if (gf && gf.data) moved.push(gf.data.buffer);
+  post({ type: 'chunk', id: m.id, i: m.i, j: m.j, w: out.w, h: out.h, under, wf, gf,
     ...(np ? { idx: np.idx, pal: np.pal, stride: np.stride, colours: np.n } : { data: out.data, overPalette: !!W.palette }),
     ms: Math.round(performance.now() - t0), unpacked: decoded.size, unreadable: failed.size,
     /* v2.3.2959: laid without some of its pictures (lay it again later), and

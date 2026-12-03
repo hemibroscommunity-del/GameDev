@@ -90,6 +90,18 @@ async function lookOnce(browser, wsPort, webPort, query, label, to, OUT, rec) {
     const off = Math.hypot(at.x - (home.x + to.dx), at.y - (home.y + to.dy));
     rec.ok(label + `: the world (BroTown on the screen), standing on the commons' grass (${Math.round(off)} game px from the spot)`, top && off < 48, { at, home });
     await P.page.screenshot({ path: join(OUT, `paintedground-${label}-day.png`) });
+    /* v2.3.7090 (job 2): `?grasswind=1` -- the wind's quads over the grass, and three moments of it */
+    if (/grasswind=1/.test(query)) {
+      const wp = await P.page.evaluate(() => (window.__btWind ? window.__btWind.probe() : null));
+      console.log('    ' + label + ': the wind ' + JSON.stringify(wp));
+      rec.ok(label + ': the wind over the grass is drawn (its program built, a quad on each grass piece in view)', !!(wp && wp.ok === true && wp.live && wp.meshes > 0), wp);
+      for (const [n, sec] of [['a', 40.2], ['b', 40.9], ['c', 41.6]]) {
+        await P.page.evaluate((x) => window.__btWind.hold(x), sec);
+        await P.page.waitForTimeout(1500);
+        await P.page.screenshot({ path: join(OUT, `paintedground-${label}-gust-${n}.png`) });
+      }
+      await P.page.evaluate(() => window.__btWind.hold(null));
+    }
     /* the worker's idle sweep may have logged a slow way in out (its banner): the ground stays drawn */
     await P.page.evaluate(() => { window.__btTod = 'night'; });
     await P.page.waitForTimeout(5000);
@@ -107,6 +119,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
   rec.ok('the plan has commons grass near the arrival (guard)', !!to, to);
   if (!to) return;
   console.log(`    the nearest commons grass: ${Math.round(to.d)} game px from the arrival (${Math.round(to.dx)}, ${Math.round(to.dy)})`);
+  /* v2.3.7090 (job 2): the wind's look (`BT_QA_PG_ONLY=wind` runs it alone: this box is slow) */
+  if (process.env.BT_QA_PG_ONLY !== 'ground') {
+    await look(browser, wsPort, webPort, 'lit=1&thawjudge=0&paintedground=1&grasswind=1', 'wind', to, OUT, rec);
+    if (process.env.BT_QA_PG_ONLY === 'wind') return;
+  }
   /* the painted look first (BT_QA_PG_ORDER=today-first the other way): each on a fresh box's worth of time */
   let today, painted;
   if (process.env.BT_QA_PG_ORDER === 'today-first') {

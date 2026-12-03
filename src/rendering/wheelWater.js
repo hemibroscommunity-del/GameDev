@@ -684,6 +684,10 @@ export function setWheelWaterRenderer(r) {
   setWheelWaterMoves(wavesOn() && webgl2());
 }
 
+/** v2.3.7090: the renderer it was given, for the grass's wind (wheelWind.js),
+ *  which builds its program behind the same loading screen */
+export function wheelWaterRenderer() { return _renderer; }
+
 /** `?nowaves` in the address keeps the water still (the ground worker reads
  *  the same word: ground.js wavesOn). */
 export function wavesOn() {
