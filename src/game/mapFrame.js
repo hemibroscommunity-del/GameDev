@@ -83,3 +83,36 @@ export function worldUpSince(prev, up, now) {
 export function miniPressOk(upSince, now) {
   return upSince > 0 && now - upSince >= MINI_TAP.SETTLE_MS;
 }
+
+/* ═══ v2.3.7100: THE WORLD MAP'S DASHED LINES READ AS DASHES (card OG part 39, job 2c) ═══
+ * The owner: *"improve the quest indicator lines on the minimap (they often
+ * appear stretched or unnatural on the minimap canvas"*.  Photographed
+ * (mp-questlines): the world map's quest line (and a pin's) was dashed
+ * [9, 6] at 3 px with ROUND ends, and a round end adds half the width at
+ * each end of every dash: 12 px of gold and 3 px of gap, a stretched,
+ * nearly solid chain of pills over a dark rope.  It also began under your
+ * own mark and ended in the middle of the star.  Now the round ends are
+ * paid for out of the dash (`roundDash`: the dash shorter by the width, the
+ * gap longer by it, so what shows is the pattern asked for), and the line
+ * leaves a little clear of you and stops at the star's rim (`QUEST_LINE`),
+ * as a pin's line already left you.  The minimap's own road (Pixi, solid,
+ * its box square and scaled evenly) draws at its own pixels: unchanged. */
+export const QUEST_LINE = Object.freeze({ DASH: Object.freeze([9, 6]), W: 3, CASE_W: 6, FROM: 8, TO: 10, MIN: 22 });
+
+/** a dash pattern drawn with ROUND ends of width `w` that SHOWS `pattern`:
+ *  every dash `w` shorter (never under 0.5), every gap `w` longer */
+export function roundDash(pattern, w) {
+  const p = Array.isArray(pattern) ? pattern : [];
+  const x = Math.max(0, +w || 0);
+  return p.map((v, i) => (i % 2 === 0 ? Math.max(0.5, v - x) : v + x));
+}
+
+/** the quest line's ends on the map: from FROM px clear of you (px, py) to
+ *  TO px short of the star (qx, qy); null when the two are too close */
+export function questLineEnds(px, py, qx, qy) {
+  const Q = QUEST_LINE;
+  const dx = qx - px, dy = qy - py, L = Math.hypot(dx, dy);
+  if (!(L > Q.MIN)) return null;
+  const ux = dx / L, uy = dy / L;
+  return { x0: px + ux * Q.FROM, y0: py + uy * Q.FROM, x1: qx - ux * Q.TO, y1: qy - uy * Q.TO };
+}

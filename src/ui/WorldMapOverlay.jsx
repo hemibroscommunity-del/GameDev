@@ -63,7 +63,7 @@ import { mapDetailFor, freeMapDetail } from './worldMapDetail.js';   /* v2.3.331
 import { folkDisplayName } from '../data/folkNames.js';          /* v2.3.4048: a pin's name is his nickname */
 import { questPinsOf, MAP_PIN } from '../game/questPins.js';       /* v2.3.3525: the townsfolk's quest pins */
 import { QUEST_PIN } from '../data/ownerIcons.js';                 /* v2.3.3525: ...in the owner's own pictures */
-import { mapFrameOn, frameCss, worldUpSince, miniPressOk } from '../game/mapFrame.js';   /* v2.3.7100: on a phone the map opens in a frame (card OG part 39) */
+import { mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../game/mapFrame.js';   /* v2.3.7100: on a phone the map opens in a frame (card OG part 39) */
 import { fineInput } from '../game/deviceProfile.js';
 import { sw } from '../game/switches.js';
 import { playVw, playVh } from './mobile/playViewport.js';
@@ -291,6 +291,8 @@ function WorldMap({ stateRef, onClose }) {
   /* v2.3.3481: the canvas's size in CSS px, for the key's width (below);
      set by the draw loop, so a turn of the phone moves the key too */
   const [cvBox, setCvBox] = useState(null);
+  /* v2.3.7100: in the phone's frame the key starts folded to a chip (it covered half the small map) */
+  const [keyOpen, setKeyOpen] = useState(false);
 
   /* v2.3.3250: presence v2 (src/game/presence2.js) -- the worker sends the far
      players only while this map is open: say so now, keep saying so, and say
@@ -609,7 +611,7 @@ function WorldMap({ stateRef, onClose }) {
           <path d="M22 18 L26 29 L22 27 L18 29 Z" fill={BRASS} />
           <path d="M22 38 L26 29 L22 31 L18 29 Z" fill="#5E6B70" />
         </svg>
-        <div style={{ position: 'absolute', right: 12, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ position: 'absolute', right: fr ? 8 : 12, bottom: fr ? 8 : 'calc(env(safe-area-inset-bottom, 0px) + 14px)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button type="button" aria-label={say(SAY, 'worldMap.zoomIn')} data-world-map-zoom-in="" onClick={() => zoomBtn(1.6)} style={btn}>+</button>
           <button type="button" aria-label={say(SAY, 'worldMap.zoomOut')} data-world-map-zoom-out="" onClick={() => zoomBtn(1 / 1.6)} style={btn}>−</button>
           <button type="button" aria-label={say(SAY, 'worldMap.backToYou')} data-world-map-me="" onClick={centreOnMe} style={{ ...btn, fontSize: 18 }}>◎</button>
@@ -631,12 +633,17 @@ function WorldMap({ stateRef, onClose }) {
         ) : (
           <div data-world-map-pinhint="" style={{ position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', pointerEvents: 'none',
             padding: '6px 12px', borderRadius: 16, background: 'rgba(17,30,35,0.85)', color: INK, fontSize: 12.5, fontWeight: 700,
-            display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+            display: fr ? 'none' : 'flex' /* v2.3.7100: not in the phone's small frame */, alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <PinMark color={PIN_SLOTS[0]} />{deskWords('Tap the map to drop a pin')}
           </div>
         )) : null}
         {replaceAt && mapPinsOn() ? <PinReplaceCard onPick={pickReplace} onCancel={cancelReplace} /> : null}
-        <div data-world-map-legend="" style={{ position: 'absolute', left: 10, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)', display: 'flex', flexWrap: 'wrap', gap: '4px 10px', maxWidth: keyMaxW,
+        {fr && !keyOpen ? (
+          <button type="button" data-world-map-keychip="" onClick={() => setKeyOpen(true)}
+            style={{ position: 'absolute', left: 8, bottom: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: '1px solid rgba(216,170,88,0.55)',
+              background: 'rgba(17,30,35,0.9)', color: INK, fontSize: 12.5, fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation' }}>{say(SAY, 'worldMap.keyChip')}</button>
+        ) : null}
+        <div data-world-map-legend="" onClick={fr ? () => setKeyOpen(false) : undefined} style={{ position: 'absolute', left: fr ? 8 : 10, bottom: fr ? 8 : 'calc(env(safe-area-inset-bottom, 0px) + 12px)', display: fr && !keyOpen ? 'none' : 'flex', flexWrap: 'wrap', gap: '4px 10px', maxWidth: keyMaxW,
           padding: '6px 9px', borderRadius: 8, background: 'rgba(17,30,35,0.85)', color: INK, fontSize: 11,
           ...(keyK > 1 ? { zoom: +keyK.toFixed(3) } : null) }}>
           {/* v2.3.3780: the map's own glyphs (mapGlyphs.js), not dots */}
@@ -963,10 +970,16 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
   try { quest = S ? questRoutePoint(S.currentZone, S.rpg || null, S) : null; } catch (e) { quest = null; }
   if (quest && P && isFinite(quest.x) && isFinite(quest.y)) {
     const px = X(P.x), py = Y(P.y), qx = X(quest.x), qy = Y(quest.y);
-    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy);
-    g.lineCap = 'round';
-    g.lineWidth = 6; g.strokeStyle = 'rgba(11,22,27,0.55)'; g.stroke();
-    g.lineWidth = 3; g.strokeStyle = C_STAR; g.setLineDash([9, 6]); g.stroke(); g.setLineDash([]);
+    /* v2.3.7100 (card OG part 39): clear of you, short of the star, its dashes paid for their round ends
+       (game/mapFrame.js questLineEnds, roundDash: it read as a stretched chain, 12 px of gold, 3 of gap) */
+    const qe = questLineEnds(px, py, qx, qy);
+    if (qe) {
+      g.beginPath(); g.moveTo(qe.x0, qe.y0); g.lineTo(qe.x1, qe.y1);
+      g.lineCap = 'round';
+      g.setLineDash([]);
+      g.lineWidth = QUEST_LINE.CASE_W; g.strokeStyle = 'rgba(11,22,27,0.55)'; g.stroke();
+      g.lineWidth = QUEST_LINE.W; g.strokeStyle = C_STAR; g.setLineDash(roundDash(QUEST_LINE.DASH, QUEST_LINE.W)); g.stroke(); g.setLineDash([]);
+    }
     starAt(g, qx, qy, 9);
     more.quest = { x: Math.round(quest.x), y: Math.round(quest.y), qid: quest.qid || null, way: quest.way || null };   /* v2.3.3522: + whose road */
     /* v2.3.6867 (card MN step 8, "Decided" 7): the map LIGHTS the tracked quest's star as it opens -- a gold

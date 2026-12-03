@@ -10,6 +10,8 @@
  *   3. the minimap's press counts only once the world has been up SETTLE_MS: none while it is down (the
  *      come-back's touch, a loading screen), none in its first moment, and the "up since" stamp holds while
  *      up and drops to 0 the moment it goes down;
+ *   5. the world map's dashed lines: round ends paid for out of the dash (what shows is the pattern asked
+ *      for, never a stretched chain), the quest line clear of you and short of the star, none when the two meet;
  *   4. the page wires it: WorldMapOverlay asks mapFrameOn / frameCss / miniPressOk, a key's click (detail 0)
  *      is never held back, the backdrop closes only a press that began outside the frame, the switch has its
  *      row.
@@ -19,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAP_FRAME, MINI_TAP, mapFrameOn, frameCss, worldUpSince, miniPressOk } from '../../src/game/mapFrame.js';
+import { MAP_FRAME, MINI_TAP, mapFrameOn, frameCss, worldUpSince, miniPressOk, QUEST_LINE, roundDash, questLineEnds } from '../../src/game/mapFrame.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 let passes = 0, failures = 0;
@@ -62,6 +64,16 @@ check('4c. the "up since" stamp: in the Wheel, connected, not loading',
 check('4d. the backdrop closes only a press that began on it', /outDown\.current = e\.target === e\.currentTarget/.test(src) && /if \(outDown\.current && e\.target === e\.currentTarget\)/.test(src));
 check('4e. the ✕ keeps data-esc', /data-world-map-close="" onClick=\{onClose\}\s*\n\s*data-esc=""/.test(src));
 check('4f. the switch has its row', /name: '\?mapframe'[^\n]*born: 7100/.test(swt));
+
+console.log('5. the dashed lines');
+check('5a. [9, 6] at 3 px round: drawn [6, 9], so 9 of gold and 6 of gap show', JSON.stringify(roundDash([9, 6], 3)) === '[6,9]');
+check('5b. a dash never under half a px; no width, unchanged', JSON.stringify(roundDash([2, 4], 5)) === '[0.5,9]' && JSON.stringify(roundDash([9, 6], 0)) === '[9,6]');
+const e = questLineEnds(0, 0, 100, 0);
+check('5c. the quest line leaves FROM px clear of you and stops TO px short of the star', !!e && e.x0 === QUEST_LINE.FROM && e.x1 === 100 - QUEST_LINE.TO && e.y0 === 0 && e.y1 === 0, e);
+check('5d. you and the star close: no line', questLineEnds(0, 0, QUEST_LINE.MIN, 0) === null);
+check('5e. the map draws it so (the quest line and the pins\' lines)', /questLineEnds\(px, py, qx, qy\)/.test(src) && /g\.setLineDash\(roundDash\(QUEST_LINE\.DASH, QUEST_LINE\.W\)\)/.test(src)
+  && /g\.setLineDash\(roundDash\(DASH, LINE_W\)\)/.test(fs.readFileSync(path.join(REPO, 'src/ui/worldMapPins.js'), 'utf8')));
+check('5f. in the frame the key folds to its chip', /data-world-map-keychip=""/.test(src) && /display: fr && !keyOpen \? 'none' : 'flex'/.test(src));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);
