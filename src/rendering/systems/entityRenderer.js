@@ -1802,6 +1802,13 @@ function _remoteBodyArt(other, mirror) {
  * exactly as the constants above, which is every session that is not a QA
  * scenario deliberately setting it. */
 
+/* v2.3.7122 (card LIT, PR 21): a cape still's WHOLE frame, its 256 box --
+   orig, never frame: a lit still from the colour numbers (capeSprites.js
+   _litTex) is cut to its art, so its frame is the art's box and its orig the
+   256 it was fitted in; a picture's are the same */
+function _capeFrameW(tex) { return (tex && ((tex.orig && tex.orig.width) || (tex.frame && tex.frame.width) || tex.width)) || 0; }
+function _capeFrameH(tex) { return (tex && ((tex.orig && tex.orig.height) || (tex.frame && tex.frame.height) || tex.height)) || 0; }
+
 function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
   const spr = display && display._capeSprite;
   if (!spr) return;
@@ -1879,7 +1886,10 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
       back.visible = false;
     }
   }
-  const norm = 256 / ((tex.frame && tex.frame.width) || 256);
+  /* v2.3.7122 (card LIT, PR 21): the WHOLE frame's size (orig): a lit cape's
+     still from the numbers is cut to its art (frame), its 256 box kept in
+     orig; a picture's frame and orig are both its 256 */
+  const norm = 256 / (_capeFrameW(tex) || 256);
   spr.scale.x = sb.scale.x * norm / DISPLAY_DS;
   spr.scale.y = sb.scale.y * norm / DISPLAY_DS;
   /* ═══ v2.3.2023b: THE CAPE FOLLOWS THE FRAME'S OWN CROWN ═══
@@ -1906,7 +1916,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      centre so the rotation pivots there, and y is compensated by the same
      amount so the cape does not also jump up the screen when it tilts. */
   const tune = _capeTune(dir);                                   /* v2.3.2125 */
-  const drawnH = Math.abs(spr.scale.y) * ((tex.frame && tex.frame.height) || 256);
+  const drawnH = Math.abs(spr.scale.y) * (_capeFrameH(tex) || 256);   /* v2.3.7122: the whole frame (orig) */
   /* v2.3.2126: the jog slide, in the same 256-space the crown offset above is
      in, so it scales with the sprite exactly as that does. */
   /* v2.3.2153: coerced, and NOT because the value above is in doubt. This is
@@ -4612,7 +4622,7 @@ if (typeof window !== 'undefined') {
  * have to go under the stand-in BODY, which this function cannot see. */
 function _placeStandaloneCapeLayer(sprite, tex, standTop, mirror, cwx, cwy, scaleVal) {
   if (!sprite) return false;
-  const fw = tex && ((tex.frame && tex.frame.width) || tex.width);
+  const fw = _capeFrameW(tex);   /* v2.3.7122: the whole frame (orig): a lit still is cut to its art */
   if (!tex || !fw || !standTop) { sprite.visible = false; return false; }
   if (sprite.texture !== tex) sprite.texture = tex;
   const W = 256;

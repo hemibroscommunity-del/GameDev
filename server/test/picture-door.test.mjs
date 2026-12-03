@@ -325,6 +325,7 @@ const LIST = {
   'src/rendering/lookSets/gear.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs, v2.3.4998)'] },
   'src/rendering/lookSets/skills.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set skills, v2.3.5462): the townsfolk\'s trades\' strips'] },
   'src/rendering/lookSets/shield.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set shield, v2.3.6979): the shield\'s three views, for a computer\'s lit form'] },
+  'src/rendering/lookSets/cape.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set cape, v2.3.7122): the cape\'s stills and hood halves, for the lit look program and a computer\'s lit form'] },
   'src/rendering/lookSets/fire.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set fire, v2.3.6979): the fire-lighter\'s strip, for a computer\'s lit form'] },
   'src/rendering/lookSets/weapons.js': { '*': ['off', 1, "the offline role bake (tools/art/role-bake.mjs, v2.3.5002): the bow's draw as its PNG"] },
   'src/rendering/lookPaletteProbe.js': { '*': ['off', 2, 'a QA probe (`?lookprobe`): the stand-ins\' and (v2.3.4961) the body heads\' manifests'] },

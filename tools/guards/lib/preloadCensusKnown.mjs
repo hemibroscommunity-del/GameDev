@@ -16,6 +16,7 @@ export const KNOWN = Object.freeze({
   'src/rendering/lookSets/fire.js': [1, 'v2.3.6979 (card LIT, PR 19): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set fire), never run by the game: the game reads only its manifest and shapes, behind the loading screen (litDesk.js litDeskReady)'],
   'src/rendering/lookSets/gear.js': [1, 'a look set\'s loader (the palette bakes): not read'],
   'src/rendering/lookSets/shield.js': [1, 'v2.3.6979 (card LIT, PR 19): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set shield), never run by the game: the game reads only its manifest and shapes, behind the loading screen (litDesk.js litDeskReady)'],
+  'src/rendering/lookSets/cape.js': [1, 'v2.3.7122 (card LIT, PR 21): a look set\'s loader for the offline role bake (tools/art/role-bake.mjs --set cape), never run by the game: the game reads only its manifest, sheets and shapes, behind the loading screen (lookPalette.js loadSet, litDesk.js litDeskReady)'],
   'src/rendering/lookSets/skills.js': [1, 'a look set\'s loader (the palette bakes): not read'],
   'src/rendering/lookSets/weapons.js': [1, 'a look set\'s loader (the palette bakes): not read'],
   'src/rendering/mummySprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],

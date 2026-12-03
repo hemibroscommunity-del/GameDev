@@ -105,7 +105,11 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
   /* v2.3.6979 (card LIT, PR 19): + the shield's three views ('shield', a set
      of its own, lookSets/shield.js), slung and held, behind the kit's
      `?litdeskkit=0` (the raised shield's stand-in is the kit's): litDeskTagShield */
-  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' }]);
+  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' },
+  /* v2.3.7122 (card LIT, PR 21): + the cape's stills and its hood halves
+     ('cape', a set of its own, lookSets/cape.js; on a lit phone the look
+     program draws the same numbers), behind `?litcape=0`: litDeskTagCape */
+  { id: 'cape', manifest: '/sprites/look/cape/roles.json', sw: 'litcape' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -119,7 +123,7 @@ export function litDeskChoice(lit, look, v) {
 let _on = false;
 let _decided = false;
 const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
-  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's */
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0, capeTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's; v2.3.7122: + the cape's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -340,6 +344,31 @@ export function litDeskTagShield(t, view) {
   _stats.shieldTagged++;
   return t;
 }
+/* ═══ v2.3.7122 (card LIT, PR 21): THE CAPE ═══
+   The cosmetic cape and its hood: five stills a cape and three hood halves
+   (capeSprites.js), plain pictures loaded whole through Assets and never
+   told a sheet, so flat on a computer as on a phone (LIT-15.md part 19's
+   list, item 2).  The set 'cape' keeps each as colour numbers, a sheet a
+   still of one 256 frame cut to its art (lookSets/cape.js), their shapes
+   baked (cape.png): a still's picture is told '<cape>-<facing>' or
+   '<cape>-hood-<facing>' once, as it loads; every wearer, and the stand-ins'
+   capes, draw that one texture.  Nothing where the lit form never draws, nor
+   with `?litcape=0` (the phone's half's own off-ramp too). */
+const CAPE_SHEET = /^[a-z0-9]+-(?:hood-)?(?:south|southwest|east|northeast|north)$/;
+let _capeMaybe = null;
+/** v2.3.7122: a cape still's picture told its sheet. */
+export function litDeskTagCape(t, sheet) {
+  if (!t || !CAPE_SHEET.test(sheet || '') || !litDeskMaybe()) return t;
+  if (_capeMaybe === null) _capeMaybe = !sw('litcape');
+  if (!_capeMaybe) return t;
+  t._btLitD = 'cape/' + sheet;
+  if (t.__btIx == null) t.__btIx = 0;
+  _stats.capeTagged++;
+  return t;
+}
+/** The sheets a cape still may be told (lit-cape.test). */
+export const LIT_DESK_CAPE_SHEET = CAPE_SHEET;
+
 /** The views a shield's picture may be told (lit-desk-fire.test). */
 export const LIT_DESK_SHIELD_VIEWS = SHIELD_VIEWS;
 
