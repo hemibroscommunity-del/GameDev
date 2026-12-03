@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f301ee408d6ab60a01f836502a0977342834adbb",
+  "tree": "51e08e69e525083e2cbb25ea488369966b105ab7",
+  "committedAt": "2026-12-02T18:17:07-08:00",
+  "subject": "Merge pull request #2558 from hemibroscommunity-del/claude/plan-z-sitting-81",
+  "files": 10078,
+  "bytes": 1168950668,
+  "listingSha256": "459e20b2446418b6b5cf67ba963f3149dfc3605759ad4ecb41ba28c652e70684",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
