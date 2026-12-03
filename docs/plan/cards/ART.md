@@ -115,3 +115,13 @@ art with digital painting, recoloring, and mobile performance in mind
 (particularly memory)"*. A plan only, no game code: `docs/ART-REMAKE-PLAN.md`
 (the look in prompt words, recolour by grey parts, memory by kind and phase,
 the order and its proofs, the risks; what is the same whichever look wins).
+
+## After the decision (tag 7091)
+
+The owner, 06:19 UTC 2026-12-03, on his painted meadow in the game (part 7's
+trial): *"Change now"*: the whole world becomes painted. Docs only:
+`docs/ART-REMAKE-PLAN.md` part 11 (what the trial measured, the order he
+makes the world in, the builder's jobs before a painted ground lands for
+good, the open questions in order) and its ground words corrected by the
+trial's lesson (strong light and dark at the small scale, even at the large);
+BroTown's seven ground prompts whole in `docs/plan/census/ART-first-evening.md`.
