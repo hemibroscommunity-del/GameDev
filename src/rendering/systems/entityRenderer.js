@@ -72,7 +72,7 @@ import { getSpeciesBuild, preloadSpeciesArt } from '../traits/speciesArt.js';   
 import { getColoredEyeStyleTextures, coloredEyeStyleReady } from '../traits/eyeStyleColorCatalog.js';   /* v2.3.2645; v2.3.4368 + ready */
 import { getHair, HAIR_CATALOG } from '../traits/hairCatalog.js';
 import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the tee from the look palette */
-import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
+import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame, folkMarksAsk, marksDecidable, whenMarksDecidable } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
 import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
@@ -1650,9 +1650,19 @@ export function remoteBodyArt(other, mirror) { return _remoteBodyArt(other, mirr
    (worldTrial.js preloadWheel), where they were 80 to 250 ms frozen frames
    the first time he was met.  Resolves with how many were baked; 0 where
    the townsfolk are not drawn live (their photographs: nothing to bake). */
+/* ═══ v2.3.7123 (card LIT, PR 23): ...THEIR DRAWINGS' SHEETS, WHILE LIT ═══
+   A refused look, while lit, is drawn as the numbers' frame with his
+   drawings laid over it (_drawFolk), so his drawings' sheet is baked here
+   instead of his full-colour copy (playerSkins.js folkMarksAsk), once lit or
+   flat is known (whenMarksDecidable: the same loading screen waits).  Flat
+   (`?lit=0`, a computer, a software chip) or `?litfolk=0`: the copy, as
+   before.  The far-from-town step asks the same keys (bodyKeysAsked), the
+   drawings' sheets among them. */
+const _FOLK_MARKS = !sw('litfolk');
 export function prewarmFolkBodies(jobs) {
   if (!lookFolkOn() || !jobs || !jobs.length) return Promise.resolve(0);
   _folkJobs = jobs;   /* v2.3.6202: the keys whose chip copies go far from town (_folkSheetsStep) */
+  if (_FOLK_MARKS && !marksDecidable()) return whenMarksDecidable().then(() => prewarmFolkBodies(jobs));   /* v2.3.7123: lit or flat first */
   return awaitBodyBuilds(() => {
     for (const j of jobs) {
       const look = npcLookAsPeer(npcLookByName(j.name));
@@ -1661,6 +1671,7 @@ export function prewarmFolkBodies(jobs) {
       const art = _remoteBodyArt(look, mirror);
       if (isFolkSkill(j.pose)) continue;   /* v2.3.5462: a trade's figure is never a body sheet: its numbers (folkSkill.js), or he stands */
       if (!lookBodyRefused(j.pose, dir, art, look.eyeStyle)) continue;   /* drawn from the numbers: nothing to bake */
+      if (_FOLK_MARKS && folkMarksAsk(look.skin, look.pants, look.shoes, j.pose, dir, look.eyeColor, art, look.eyeStyle)) continue;   /* v2.3.7123: lit, his drawings' sheet, never the copy */
       getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle);
     }
   }).then((n) => folkSkillPrepare().then(() => n, () => n));   /* v2.3.5462: and the trades' figures in, their crowns read, behind the same screen */
@@ -15792,8 +15803,13 @@ export class EntityRenderer {
     const spriteBody = folk._spriteBody;
     const art = _remoteBodyArt(look, mirror);
     const shirtEquip = look.equip.shirt;
-    const tex = (lookPaletteWanted()
-      ? getLookBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, look.eyeColor, art, look.eyeStyle) : null)
+    const lookTex = lookPaletteWanted()
+      ? getLookBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, look.eyeColor, art, look.eyeStyle) : null;
+    /* v2.3.7123 (card LIT, PR 23): a look the numbers refuse, while lit: their
+       frame with his drawings laid over it (prewarmFolkBodies baked the
+       drawings' sheet); null (flat, `?litfolk=0`, the sheet not in): the copy */
+    const fmk = (!lookTex && _FOLK_MARKS) ? getLookMarksFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, look.eyeColor, art, look.eyeStyle) : null;
+    const tex = lookTex || (fmk && fmk.body)
       || getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle);
     if (!tex) { folk.visible = false; return true; }
     if (spriteBody.texture !== tex) spriteBody.texture = tex;
@@ -15803,6 +15819,7 @@ export class EntityRenderer {
     spriteBody.scale.y = sizeMul * DISPLAY_DS;
     spriteBody.tint = 0xffffff;
     spriteBody.visible = true;
+    _placeLookMarks(folk, !!fmk && tex === fmk.body, fmk && fmk.marks, tex);   /* v2.3.7123: his drawings over the numbers' frame (hidden over any other) */
     if (folk._body) folk._body.visible = false;
     const tint = shirtFill(look.shirt || 'tshirt', look.shirtColor);
     /* v2.3.4058: at work, his tee's colour without its print (folkPose.js: no bake) */
