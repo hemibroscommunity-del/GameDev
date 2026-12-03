@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 9 (tag 7093): a ground's second version, from its first
+
+The owner, 2026-12-03, asked whether a script may make each ground's second
+version: *"Go recommended"* (`docs/ART-REMAKE-PLAN.md` 7b, 11c job 6). The
+Ground Studio's "Make B from A" makes B from A's seamless tile mirrored left
+to right and shifted with a wrap (`style/process.js secondVersionPixels`):
+as seamless as A (every pair of neighbouring pixels kept), no colour added,
+never flipped top to bottom (a lit top stays on top). Made again when A is
+replaced, and from A on a reload's remake or a restore; a painted B replaces
+it with Add picture. Studio, a suite (`ground-second`) and a browser check:
+nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in

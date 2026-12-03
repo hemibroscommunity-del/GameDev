@@ -60,7 +60,7 @@ import { openStore } from '../world/store.js';
 import { zipStore, unzip } from '../world/core/zip.js';
 import { encodePalettePng } from '../world/core/png8.js';
 import { PIXEL } from '../style/bible.js';
-import { blobToCanvas, seamless, resize, buildPalette, ownPalette, pairPalette, coloursOf, hardenAndMap, mk, keyOut } from '../style/process.js';
+import { blobToCanvas, seamless, resize, buildPalette, ownPalette, pairPalette, coloursOf, hardenAndMap, mk, keyOut, secondVersionPixels } from '../style/process.js';
 import { loadSprites, EFFECT_PALETTE } from '../style/scene.js';
 import { promptFor, edgePromptFor, hasEdgePieces, blendPromptFor } from './prompts.js';
 import { STEP_SOUNDS, STEP_LABELS, stepOf, cleanSteps } from '../world/core/footsteps.js';
@@ -426,6 +426,40 @@ async function addPicture(id, ver, blob, name) {
   S.prep.set(k, kept);
   await S.store.put('raw', k, { blob, name: name || '', type: blob.type || '', brief, at, cut });
   await S.store.put('prep', k, kept.png);
+  /* v2.3.7093: a B made from A is made again from the new A */
+  if (ver === 'A' && isFromA(S.raw.get(kv(id, 'B')))) { await makeSecondVersion(id); return; }
+  if (rebuildPalette()) { await finalizeAll(); await savePalette(); } else await finalizeOf(id);
+}
+
+/* ═══ v2.3.7093 (card ART, part 9): VERSION B MADE FROM A ═══
+   The owner, 2026-12-03: a script may make each ground's second version
+   (*"Go recommended"*; docs/ART-REMAKE-PLAN.md 11c job 6).  B is A's
+   seamless tile mirrored left to right and shifted (style/process.js
+   secondVersionPixels: as seamless as A, none of A's colours added to), then
+   cut with A as a pair, as an uploaded B is.  Its record is marked `fromA`:
+   made again whenever A is replaced, and from A (never from its own PNG)
+   when the Studio makes its tiles again.  He may still paint a real B: Add
+   picture replaces it. */
+const FROM_A = 'made from A';
+const isFromA = (raw) => !!(raw && raw.fromA);
+async function makeSecondVersion(id, finalize = true) {
+  const a = S.prep.get(kv(id, 'A'));
+  if (!a || !a.png) throw new Error('version A is not made yet');
+  const c = await blobToCanvas(a.png, TILE);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const img = g.getImageData(0, 0, c.width, c.height);
+  g.putImageData(new ImageData(secondVersionPixels(img.data, c.width, c.height), c.width, c.height), 0, 0);
+  const png = await canvasToBlob(c);
+  const kept = await keepPrep(c, png);
+  const k = kv(id, 'B');
+  const brief = S.byId[id] ? S.byId[id].brief : '';
+  const at = Date.now();
+  const cut = PAIR ? PAIR_MARK : null;
+  S.raw.set(k, { blob: png, name: FROM_A, brief, at, cut, fromA: true });
+  S.prep.set(k, kept);
+  await S.store.put('raw', k, { blob: png, name: FROM_A, type: 'image/png', brief, at, cut, fromA: true });
+  await S.store.put('prep', k, kept.png);
+  if (!finalize) return;
   if (rebuildPalette()) { await finalizeAll(); await savePalette(); } else await finalizeOf(id);
 }
 
@@ -448,10 +482,10 @@ async function loadAll() {
   for (const k of keys) {
     const rec = await S.store.get('raw', k);
     if (!rec || !rec.blob) continue;
-    S.raw.set(k, { blob: rec.blob, name: rec.name || '', brief: rec.brief || null, at: rec.at || null, cut: rec.cut || null });   /* v2.3.7085: cut */
+    S.raw.set(k, { blob: rec.blob, name: rec.name || '', brief: rec.brief || null, at: rec.at || null, cut: rec.cut || null, fromA: !!rec.fromA });   /* v2.3.7085: cut; v2.3.7093: fromA */
     const ver = String(k).split('|')[1];
     let kept = null;
-    if (remake && ver !== EDGE) {
+    if (remake && ver !== EDGE && !rec.fromA) {   /* v2.3.7093: a B made from A is made from A, after */
       $('status').textContent = `Making your pictures seamless the new way, once: ${++done} of ${redo}…`;
       /* (an upload that will not decode now keeps the tile it had) */
       try { kept = await keepPrep(await prepareFor(ver, rec.blob)); await S.store.put('prep', k, kept.png); } catch (e) { kept = null; }
@@ -476,6 +510,8 @@ async function loadAll() {
     }
     S.prep.set(k, kept);
   }
+  /* v2.3.7093: a B made from A, made again from A's new tile */
+  if (remake) for (const k of keys) { const r = S.raw.get(k); if (isFromA(r) && S.prep.has(kv(String(k).split('|')[0], 'A'))) { try { await makeSecondVersion(String(k).split('|')[0], false); } catch (e) { /* keeps its tile */ } } }
   if (remake) await S.store.put('misc', 'prepMade', PREP_MADE);
   /* v2.3.2968: the footstep sounds changed here */
   S.steps = cleanSteps(await S.store.get('misc', 'steps'), (id) => !!S.byId[id]);
@@ -808,7 +844,9 @@ function renderSwatch(e) {
   const grid = el('div', 'vers');
   for (const ver of VERS) {
     const v = el('div', 'ver');
-    v.appendChild(el('div', 'lbl', ver === 'A' ? 'Version A' : 'Version B (a fresh chat, same prompt)'));
+    /* v2.3.7093: a B made from A says so */
+    const fromA = ver === 'B' && isFromA(S.raw.get(kv(e.id, 'B')));
+    v.appendChild(el('div', 'lbl', ver === 'A' ? 'Version A' : fromA ? 'Version B (made from A: mirrored and shifted)' : 'Version B (a fresh chat, same prompt; or made from A)'));
     const cv = el('canvas'); cv.dataset.thumb = kv(e.id, ver);
     drawThumb(cv, t ? t.byVer[ver] : null);
     v.appendChild(cv);
@@ -829,6 +867,19 @@ function renderSwatch(e) {
     });
     lab.appendChild(inp);
     row.appendChild(lab);
+    /* v2.3.7093 (card ART, part 9): B made from A, in one tap */
+    if (ver === 'B' && !S.prep.has(kv(e.id, 'B')) && S.prep.has(kv(e.id, 'A'))) {
+      const mk2 = el('button', null, 'Make B from A');
+      mk2.dataset.makeb = e.id;
+      mk2.addEventListener('click', async () => {
+        try {
+          await busy('Making version B from A: mirrored and shifted…', () => makeSecondVersion(e.id));
+          refreshAll();
+          toast(`${e.name} B is made from A. Add picture replaces it with a painted B.`);
+        } catch (err) { toast(`B could not be made: ${err.message || err}`, true); }
+      });
+      row.appendChild(mk2);
+    }
     if (S.prep.has(kv(e.id, ver))) {
       const rm = el('button', 'danger', 'Remove');
       rm.dataset.remove = kv(e.id, ver);
@@ -1414,7 +1465,9 @@ async function exportFiles({ originals = true, tilePng = null } = {}) {
     /* v2.3.7085: and which versions are cut with their pair (A SHARED
        PALETTE), so a restore cuts them the same */
     const pairCut = vers.filter((v) => VERS.includes(v) && isPairCut(S.raw.get(kv(e.id, v))));
-    if (vers.length) made.push({ id: e.id, name: e.name, group: e.group, versions: vers, brief: e.brief, madeFrom: from ? from.brief : null, ...(pairCut.length ? { pairCut } : {}) });
+    /* v2.3.7093: and a B made from A, so a restore makes it from A again */
+    const fromA = vers.filter((v) => v === 'B' && isFromA(S.raw.get(kv(e.id, v))));
+    if (vers.length) made.push({ id: e.id, name: e.name, group: e.group, versions: vers, brief: e.brief, madeFrom: from ? from.brief : null, ...(pairCut.length ? { pairCut } : {}), ...(fromA.length ? { fromA } : {}) });
   }
   /* v2.3.2951: and the blends, as ground/<pair key>-M.png */
   const blends = [];
@@ -1505,10 +1558,14 @@ async function restoreZip(bytes) {
   for (const sw of (manifest && manifest.swatches) || []) {
     if (sw && typeof sw.id === 'string' && Array.isArray(sw.pairCut)) for (const v of sw.pairCut) if (VERS.includes(v)) pairCutOf.add(kv(sw.id, v));
   }
+  /* v2.3.7093: the Bs the zip's Studio made from A: made from A here too */
+  const fromAOf = new Set();
+  for (const sw of (manifest && manifest.swatches) || []) if (sw && typeof sw.id === 'string' && Array.isArray(sw.fromA) && sw.fromA.includes('B') && S.byId[sw.id]) fromAOf.add(sw.id);
   for (const f of entries) {
     const m = /^originals\/(.+)-([ABEM])\.([a-z0-9]+)$/i.exec(f.name);
     /* a swatch's A, B or E; a pair of alike grounds' blend (M) */
     if (!m || (m[2].toUpperCase() === BLEND ? !isBlendId(m[1]) : !S.byId[m[1]])) continue;
+    if (m[2].toUpperCase() === 'B' && fromAOf.has(m[1])) continue;   /* v2.3.7093: made from A below */
     const blob = new Blob([f.data], { type: mimeOf(m[3].toLowerCase()) });
     const k = kv(m[1], m[2].toUpperCase());
     const kept = await keepPrep(await prepareFor(m[2].toUpperCase(), blob));
@@ -1520,6 +1577,7 @@ async function restoreZip(bytes) {
     await S.store.put('prep', k, kept.png);
     n++;
   }
+  for (const id of fromAOf) if (S.prep.has(kv(id, 'A'))) { await makeSecondVersion(id, false); n++; }   /* v2.3.7093 */
   if (manifest && manifest.frozen && manifest.palette && !OWN) { S.palette = manifest.palette; S.frozen = true; }
   else { S.frozen = false; rebuildPalette(); }
   /* v2.3.2968: and the footstep sounds changed when it was made (a zip from
@@ -1661,6 +1719,6 @@ S.ready = start().catch((e) => { $('status').textContent = `Something went wrong
 
 window.__ground = {
   S, pieces: PIECES, blends: BLENDS_ON,
-  api: { addPicture, removePicture, exportZip, exportGameZips, restoreZip, setSpot, spotFor, drawPreview, promptFor, edgePromptFor, pixelsOf, showEdge, blendPromptFor, showBlend, blendKey,
+  api: { addPicture, removePicture, makeSecondVersion, exportZip, exportGameZips, restoreZip, setSpot, spotFor, drawPreview, promptFor, edgePromptFor, pixelsOf, showEdge, blendPromptFor, showBlend, blendKey,
     stepFor, setStep, playStep },
 };
