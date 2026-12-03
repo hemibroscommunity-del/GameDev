@@ -35,7 +35,8 @@ import { join } from 'node:path';
 import { P256_FILES } from '../../src/data/p256Files.js';
 import { shapeFileFor, kitShapeName } from '../../src/rendering/litLayout.js';
 import { BLADE_TWIN_SOFT, bladeSoftK, softenRgba, BLADE_DETAIL } from '../../src/game/bladeSoft.js';
-import { readRgba } from '../../tools/assets/finish.mjs';
+import { decodePng8 } from '../../src/rendering/png8Decode.js';
+import { inflateSync } from 'node:zlib';
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -91,10 +92,16 @@ for (const [file, t] of Object.entries(BLADE_TWIN_SOFT)) {
 }
 check('§3c the reducer softens the blades\' folder (`soft`) through game/bladeSoft.js', /dir: 'sprites\/weapons\/swords'[^\n]*soft: true/.test(read('tools/art/reduce256.mjs')) && /softenRgba\(src\.w, src\.h, src\.d, bladeSoftK\(soft/.test(read('tools/art/reduce256.mjs')));
 {
-  /* the twin's edge is soft: more part-see-through pixels than the sharp picture's */
-  const soft = (f) => { const { d } = readRgba(f); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8 && d[i] < 247) n++; return n; };
-  const a = soft(join(ROOT, 'public/sprites/weapons/swords/Sword1-256.webp')), b = soft(join(ROOT, 'public/sprites/weapons/swords/Sword1-256.p256.png'));
-  check('§3d the sword\'s twin has a soft edge (part see-through pixels: the picture ' + a + ', the twin ' + b + ')', b > a * 1.3, { a, b });
+  /* the twin's edge is soft: many more part-see-through pixels than the sharp picture's.  The pictures are WebPs,
+     which node reads only through ffprobe (not on GitHub's runner): their counts measured once and written here
+     (v2.3.7121, tools/assets/finish.mjs readRgba: alpha 9..246); the twins read by the game's own decoder */
+  const SHARP = { 'Sword1-256': 639, 'Bamboo-256': 701, 'greatsword-south': 767 };
+  for (const [n, a] of Object.entries(SHARP)) {
+    const t = await decodePng8(readFileSync(join(ROOT, 'public/sprites/weapons/swords', n + '.p256.png')), async (z) => inflateSync(z));
+    let b = 0;
+    if (t) for (let i = 0; i < t.idx.length; i++) { const al = t.alpha[t.idx[i]]; if (al > 8 && al < 247) b++; }
+    check('§3d ' + n + '\'s twin has a soft edge (part see-through pixels: the sharp picture ' + a + ', the twin ' + b + ')', b > a * 2, { a, b });
+  }
 }
 check('§3e weaponSprites.js softens by the same function (bladeSoftK)', /bladeSoftK\(e, e\.tex\.height, mul\)/.test(WS));
 {
