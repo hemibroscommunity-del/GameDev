@@ -12,6 +12,7 @@
  */
 import { padOn, padLayout, padSpot, padWidthOf, specialSpot, clearOfTier, padArtSet } from '@/game/padSkin.js';
 import { sw } from '@/game/switches.js';
+import { stickCleanOn } from '@/game/stickShow.js';   /* v2.3.6927 */
 import { fineInput } from '@/game/deviceProfile.js';
 import { playVw } from '@/ui/mobile/playViewport.js';
 import { canvasCssW, watchCanvasCssW } from '@/game/renderRes.js';
@@ -20,6 +21,13 @@ import { bigHudOn, bigAttack, BIG_HUD, padFitOf } from '@/game/bigHud.js';   /* 
 
 export function padLive() {
   return padOn(sw('padskin'), fineInput());   /* v2.3.6641: never on a computer (padSkin.js padOn) */
+}
+
+/** v2.3.6927 (card OG part 39): the clean stick -- in the controller, the
+ *  moving stick only under a thumb, at full strength, gone on the lift
+ *  (game/stickShow.js; `?stickclean=0` yesterday's 2-s half-strength ghost) */
+export function stickCleanLive() {
+  return stickCleanOn(padLive(), sw('stickclean'));
 }
 
 /** the world's width: the canvas's as resize() last gave it, never wider
