@@ -84,3 +84,11 @@ TRE lands.
   which a phone never has (the two touch zones, `[data-joyzone]`, cover it
   and hand the tap on: BroTown.jsx v2.3.2305's note); it takes either now,
   never a button, and names what is on top when it finds no point.
+- Checks after TRE: precheck OK on both (0 FAIL); build. #2510 at 9c336d22:
+  test, lint-build, playable, memory-budget green on GitHub.
+- mp-farmanywhere after TRE: part 1 14/14 again (dug, planted, a stage on
+  both without a message, filled in). Part 2 UNPROVEN on this box: three
+  tries (the whole run, then `QA_FA_PART=2` twice) each timed out in
+  `H.enterWorld` (a 90 s wait); a probe on its own showed the page entering
+  at 179 s. So 2h's mend is written and not seen to pass here; GitHub's
+  `playable` (a world entered on a faster box) is green on the same code.
