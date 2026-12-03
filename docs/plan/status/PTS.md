@@ -25,8 +25,7 @@ Done:
 - PTS part 11 (2026-12-03, sitting 81's hold): THE KILL SWITCH'S STRANDED POINTS MENDED on #2514 (tag 6982): `prog3FreeBy` reads `free` whenever the worker's block carries it (an older worker sends none), so `sixpoints: false` shows the dealt pot the worker still spends (a level-40 sword: 234 on Sword or Body, today's 117 + 117; the reset deals 117 and 117). mirror-audit 12b plays it against the real worker; the old gate planted back: RED. The stack made one line by merges only; main merged into the bottom. Notes: `docs/plan/census/PTS-mends.md`.
 
 Next:
-- The gatekeeper's second sitting: the eight in order, #2506, #2514, #2520, #2528, #2532, #2541, #2539, #2548 (each deploys the worker if it touches server/: merge them together, in quiet hours).
-- Sitting 81's next jobs (debts.md, "## The PRs of sitting 81"): migrations.js:858 a swallowed throw; PR 2's 26 plants written down; a weapon spend taking the first weapon's free points green in six-points; the smoulder's lane from the phone's `slot`; `_hitReachPx` 675 under `shortranged`; `prog3RangeMult` without `statPartner`; `partnerOf` without `!isPartnersEnabled()`.
+- The gatekeeper's second sitting: the eight in order, #2506, #2514, #2520, #2528, #2532, #2541, #2539, #2548 (merge them together, in quiet hours: the worker deploys). Then sitting 81's next jobs (debts.md, "## The PRs of sitting 81"): migrations.js:858 a swallowed throw; PR 2's 26 plants written down; a weapon spend taking the first weapon's free points green in six-points; the smoulder's lane from the phone's `slot`; `_hitReachPx` 675 under `shortranged`; `prog3RangeMult` without `statPartner`; `partnerOf` without `!isPartnersEnabled()`.
 
 Found:
 - The spec's "migration v19" is v23 (19 to 22 were taken).
@@ -36,7 +35,6 @@ Found:
 - (PR 4) Range and Move Speed bite nowhere in the worker yet: a reach and a walk are the page's; the worker bounds them at full strength. PR 6 makes the page read them.
 - (PR 4) Speed bites in the worker's share of a hit (`_fsSwing`, `_dgFullMs`) and the perfect strike's window: until PR 6 the page swings at its full-speed rhythm, so a Speed build with no storm gem lands a little under a whole hit a swing and can see its perfect strikes judged early. PR 6's job (or hold PR 4 to land with PR 6).
 - (PR 4) The power index reads the partners of the build it gets: its fighter has no meal and no pet, so Max HP and Resist read 4/5 there.
-- (for PR 5's builder) the sprint has its own pool since #2493: Stamina's reason in the spec ("the traveller's sprint") is out of date.
 
 Needs (the owner's, through the orchestrator):
 - (PR 5) Stamina's reason to be someone's first pick, now the sprint has its own pool.
