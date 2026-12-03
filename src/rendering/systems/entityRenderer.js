@@ -173,7 +173,7 @@ import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFra
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
-import { clothSwing, pieceStrength } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT) */
+import { clothSwing, pieceStrength, moveByMatter } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT); v2.3.7141: + the hair's bounce */
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
 import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
@@ -4513,6 +4513,8 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     hairPoseTune(pose, dir)); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
+  /* v2.3.7141 (card MAT, PR 2): the hair moves by its matter's rule (hair: a bounce on the crown), never under a hat or the hood (D6); ?materials=1 */
+  moveByMatter(display, 'hair', hairId, display._hairSprite, pose, (!!hatId && hatId !== 'none') || !!(display._capeHoodMask && display._capeHoodMask._btReady), Math.abs(bodyScale));
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
   _orderHairOverHat(display, hatId);
 }

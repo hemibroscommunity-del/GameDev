@@ -6,6 +6,12 @@ grounds); the order and the reasons are `docs/ART-REMAKE-PLAN.md` part 11.
 After these the town is whole: 7 grounds, 16 buildings, 2 sheets of props
 and the meadow's tufts.
 
+**ON HOLD since 23:05 UTC 2026-12-03 (the buildings only).** The owner would
+rather start BroTown from a blank slate, with market stalls for most vendors
+(`docs/ART-REMAKE-PLAN.md` part 13). Until he has seen one stall in the game
+(`ART-forge-stall.md`), do not make the 16 buildings from this page. The
+props, the grass tufts and the meadow below still stand.
+
 ## How an evening goes
 
 1. One NEW chat in ChatGPT a picture. One at a time comes back truer than a

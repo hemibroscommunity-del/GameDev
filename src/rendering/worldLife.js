@@ -69,6 +69,7 @@ import { npcArtUrl } from './npcSprites.js';
 import { sw } from '../game/switches.js';   /* v2.3.5983: `?townparts=0` */
 import { forEachWheelSwayer, forEachWheelFlag } from './wheelObjects.js';   /* v2.3.3000: the Wheel's trees and bushes sway; v2.3.3382: and the Town Hall's flag waves */
 import { forEachGrottoSwayer } from './grottoFx.js';   /* v2.3.3567: and the Goo Grotto's ferns */
+import { LEAF_SWAY } from '../game/matterTable.js';   /* v2.3.7142: the leaf rule's sway numbers (card MAT) */
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -269,19 +270,10 @@ export function gustAt(x, y, t, wind) {
   return Math.min(1, (g1 * 0.85 + g2 * 0.65) * k);
 }
 
-/* How each kind of thing moves.  Degrees at the TOP of the object.
-   f0 is the natural sway frequency (Hz), zeta its damping. */
-const SWAY = {
-  tree:   { f0: 0.42, zeta: 0.12, lean: 0.55, turb: 0.42, gust: 1.5, max: 3.4 },
-  pine:   { f0: 0.36, zeta: 0.14, lean: 0.45, turb: 0.34, gust: 1.2, max: 2.8 },
-  shrub:  { f0: 0.9,  zeta: 0.2,  lean: 0.9,  turb: 0.9,  gust: 2.2, max: 4.5 },
-  canopy: { f0: 0.3,  zeta: 0.28, lean: 0.2,  turb: 0.28, gust: 0.55, max: 1.2 },
-  /* v2.3.3567: a fern -- the owner's "a little Breeze for the ferns": quick
-     and light like a shrub, but a breeze, not a gale: its fronds' tips move a
-     couple of px, so the shade under them cut out of the picture
-     (tools/world/add-dungeon-art.mjs) shows only as their own shadow */
-  fern:   { f0: 0.75, zeta: 0.22, lean: 0.35, turb: 0.8,  gust: 1.2, max: 2.6 },
-};
+/* How each kind of thing moves.  v2.3.7142 (card MAT, PR 3): the leaf rule's
+   numbers, moved verbatim into the matter table (src/game/matterTable.js
+   LEAF_SWAY, its notes with them): one place says how leaf sways. */
+const SWAY = LEAF_SWAY;
 
 /* ═══ v2.3.3001: WHAT A GUST SHAKES LOOSE OF A WHEEL TREE ═══
    The old map's trees let a needle go when a strong gust went through them

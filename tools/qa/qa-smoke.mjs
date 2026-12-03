@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 import { legacyLogin } from './legacy-login.mjs';
 import { existsSync } from 'node:fs';
 import { withLane } from './lane.mjs';   /* v2.3.5223: the game's page names its lane (card O PR 3) */
+import { crashesIn } from './crashlogVerdict.mjs';   /* v2.3.7103: a slow runner's freeze notes are not a crash */
 
 // v2.3.1105: browser resolution — QA_CHROME env > the session-side /tmp
 // shell (when present) > undefined, which lets playwright-core pick its
@@ -73,10 +74,14 @@ if (joined) {
 }
 const crashlog = await page.evaluate(() => localStorage.getItem('bt-crashlog')).catch(() => null);
 const pageErrors = events.filter((e) => e.kind === 'PAGEERROR').length;
-console.log(JSON.stringify({ joined, pageErrors, heap, crashlog, events }, null, 1));
+/* v2.3.7103: the log is printed whole; only its crashes fail (crashlogVerdict.mjs) */
+const crashes = crashesIn(crashlog);
+console.log(JSON.stringify({ joined, pageErrors, heap, crashlog, crashes, events }, null, 1));
 await browser.close();
 // v2.3.1105: real exit code so CI (and run-all.mjs fail-fast, which keys
 // off exit status) can gate on this.  Fail on: never joined, any
 // uncaught page error (the v2.3.756 incident class), or a crash log.
 // console.error / requestfailed stay informational — too flaky to gate.
-process.exit(!joined || pageErrors > 0 || crashlog ? 1 : 0);
+// v2.3.7103: "a crash log" is an entry that is not the thaw road's note (a
+// 9 s freeze on CI's slow runner wrote 'resume' and friends: red every run).
+process.exit(!joined || pageErrors > 0 || crashes.length > 0 ? 1 : 0);

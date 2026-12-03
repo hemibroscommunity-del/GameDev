@@ -53,6 +53,13 @@ export const lane = 'full';
 
 const UPRIGHT = { width: 390, height: 844 };
 const SIDEWAYS = { width: 844, height: 390 };
+/* v2.3.7006 (card FRM, the proof): the world's door waits up to 240 s, as
+   mp-desksmooth, mp-loadlift and mp-sparelater do.  On a session's 4-vCPU box
+   a fresh page entered the world at 179 s with a second Chromium beside it,
+   and the harness's 90 s took that for a failure: part 2 never ran (FRM part
+   8's notes, three tries).  A wait is not a check: the game's own load is
+   measured by mp-coldload and mp-membudget. */
+const ENTER_MS = 240000;
 
 export async function run(ctx) {
   const part = process.env.QA_FA_PART || '';
@@ -80,8 +87,8 @@ async function part1({ browser, wsPort, webPort, rec }) {
     return t ? t.drawn.find((d) => d.c === cc) || null : null;
   }, c);
 
-  await H.enterWorld(A);
-  await H.enterWorld(B);
+  await H.enterWorld(A, ENTER_MS);
+  await H.enterWorld(B, ENTER_MS);
   for (const P of [A, B]) {
     const w = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }),
       (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: P.name + ' in the world' }).catch(() => null);
@@ -270,8 +277,8 @@ async function part2({ browser, wsPort, webPort, rec }) {
     return true;
   };
 
-  await H.enterWorld(C);
-  await H.enterWorld(D);
+  await H.enterWorld(C, ENTER_MS);
+  await H.enterWorld(D, ENTER_MS);
   for (const P of [C, D]) {
     const w = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }),
       (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: P.name + ' in the world' }).catch(() => null);
@@ -419,7 +426,7 @@ async function part2({ browser, wsPort, webPort, rec }) {
   const E = await H.newPlayer(browser, { name: 'Clicker', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true });
   E.page.on('pageerror', (e) => errors.push('E: ' + String((e && e.message) || e).slice(0, 200)));
   const stopE = H.keepAlive(E, 10000);
-  await H.enterWorld(E);
+  await H.enterWorld(E, ENTER_MS);
   const we = await H.waitFor(E, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 120000, label: 'E in the world' }).catch(() => null);
   if (we) {
     const idE = await H.readState(E, (S) => S.myId);

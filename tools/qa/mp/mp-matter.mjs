@@ -15,10 +15,20 @@
  * numbers are pinned against the old inline code by matter-table.test §3;
  * this is the drawn sprite agreeing on a real phone page.
  * Pictures: tools/qa/mp/out/matter-cape-{stand,east,west}.png.
+ *
+ * v2.3.7141 (PR 2), HAIR: the owner's afro, no hat, by default (on since
+ * the owner liked it) (hairShots): running east and north the spring's offset moves off 0 and
+ * stays within its 6 px; standing it is exactly 0; and with `?materials=0`
+ * no spring exists.  The cape's page plays the switch off.
+ *
+ * v2.3.7142 (PR 3), LEAF: the Wheel's objects near him in BroTown (leafShots):
+ * every one the world sways is leaf by the table, of its kind, no other
+ * sways, and the swaying ones lean in the wind with their foot put.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
+import { leafSwayKind } from '../../../src/game/matterTable.js';   /* v2.3.7142: the leaf rule, asked here of each object's id */
 
 export const lane = 'full';
 
@@ -33,21 +43,105 @@ const OWNER_LOOK = `try {
    ("You were away") before the world is up: the test counts as input from the page's first moment */
 setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 2000);`;
 
+async function enter(browser, wsPort, webPort, rec, name, query, OUT) {
+  const P = await H.newPlayer(browser, { name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', init: OWNER_LOOK, query });
+  await H.enterWorld(P, 240000);   /* this box can take minutes to join (the loading screen's preloads) */
+  const inWorld = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
+    { timeout: 300000, label: 'into the world' }).catch(() => null);
+  if (!inWorld) writeFileSync(join(OUT, 'matter-stuck.png'), await P.page.screenshot());
+  if (!inWorld) console.log('    not in the world: ' + JSON.stringify(await H.readState(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, myId: S.myId })).catch((e) => String(e))));
+  rec.ok(name + ': in the world (guard)', !!inWorld, inWorld);
+  if (!inWorld) return P;
+  await P.page.waitForTimeout(5000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; });
+  P.inWorld = true;
+  return P;
+}
+const stickOf = (P) => (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+
+/* ═══ v2.3.7141 (card MAT, PR 2): HAIR BOUNCES ═══
+   The owner's afro (no hat, no cape) jogging east, then north, then standing: by default the spring's offset
+   (display._matterSpring.o, in the art's 256 px) moves off 0 while he runs and comes back to exactly 0 standing, and
+   the hair sprite's y is the placement's plus it; with `?materials=0` there is no spring at all (the hair placed as
+   before).  Pictures: matter-hair-{on,off}-{east,stand}.png. */
+async function hairShots(P, OUT, rec, on) {
+  const tag = on ? 'on' : 'off';
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const h = d && d._hairSprite;
+    const sp = d && d._matterSpring;
+    return { hair: !!(h && h.visible), y: h ? +h.y.toFixed(3) : null, sy: h ? +Math.abs(h.scale.y).toFixed(4) : null,
+      spring: sp ? { o: +sp.o.toFixed(3), v: +sp.v.toFixed(2) } : null, k: d && d._matterMemo && d._matterMemo.hair ? d._matterMemo.hair.k : null };
+  });
+  const stick = stickOf(P);
+  const seen = [];
+  await stick(1, 0);
+  for (let i = 0; i < 16; i++) { await P.page.waitForTimeout(150); seen.push(await read()); }
+  writeFileSync(join(OUT, 'matter-hair-' + tag + '-east.png'), await P.page.screenshot());
+  await stick(0, -1);
+  for (let i = 0; i < 8; i++) { await P.page.waitForTimeout(150); seen.push(await read()); }
+  await stick(0, 0);
+  await P.page.waitForTimeout(2500);
+  const rest = await read();
+  writeFileSync(join(OUT, 'matter-hair-' + tag + '-stand.png'), await P.page.screenshot());
+  console.log('    hair (' + tag + ') running: ' + JSON.stringify(seen.map((r) => r.spring && r.spring.o)) + '; standing ' + JSON.stringify(rest));
+  rec.ok('hair ' + tag + ': the afro drawn (guard)', seen.some((r) => r.hair), seen[0]);
+  if (on) {
+    rec.ok('hair on: the afro\'s strength read from the table (1, the owner\'s pick)', rest.k === 1, rest.k);
+    rec.ok('hair on: running, the hair lags the head on its spring (its offset off 0)', seen.some((r) => r.spring && Math.abs(r.spring.o) > 0.05), seen.map((r) => r.spring));
+    rec.ok('hair on: the offset held within the spring\'s 6 px of the art, running east and north', seen.every((r) => !r.spring || Math.abs(r.spring.o) <= 6 + 1e-6), seen.map((r) => r.spring));
+    rec.ok('hair on: standing, the spring back to exactly 0 (nothing written)', !!(rest.spring && rest.spring.o === 0 && rest.spring.v === 0), rest);
+  } else {
+    rec.ok('hair off (?materials=0): no spring at all, the hair placed as before', seen.every((r) => r.spring === null) && rest.spring === null, rest);
+  }
+}
+
+/* ═══ v2.3.7142 (card MAT, PR 3): LEAF SWAYS ═══
+   The Wheel's objects within reach in BroTown: each one the world sways is one the matter table calls leaf, of the
+   kind the table says (matterTable.js leafSwayKind, asked here of its id), and the others (stone, wood, buildings)
+   carry no sway; the swaying ones lean in the wind (their skew moves over 3 s) and their foot stays put.  No switch:
+   the same as before (matter-table.test §7 pins every catalog object). */
+async function leafShots(P, rec) {
+  await P.page.evaluate(() => { window.__btAmbienceOff = false; });
+  await P.page.waitForTimeout(1500);
+  const near = await P.page.evaluate(() => {
+    const S = window._gameState.current, W = window.__btWheelObjects;
+    if (!W) return null;
+    return W.near(S.player.x, S.player.y, 1400).map((o) => ({ i: o.i, id: o.id, sway: (W.sprite(o.i) || {}).sway || null, drawn: !!W.sprite(o.i) })).filter((o) => o.drawn).slice(0, 80);
+  });
+  rec.ok('leaf: the Wheel\'s objects near him read (guard)', !!(near && near.length), near && near.length);
+  if (!near || !near.length) return;
+  const wrong = near.filter((o) => (o.sway || null) !== leafSwayKind(o.id));
+  const leaf = near.filter((o) => o.sway);
+  console.log('    leaf: ' + near.length + ' objects drawn near him, ' + leaf.length + ' sway: ' + JSON.stringify(leaf.slice(0, 8).map((o) => o.id + ':' + o.sway)) + '; disagreeing with the table: ' + JSON.stringify(wrong));
+  rec.ok('leaf: every object that sways is leaf by the table, of the table\'s kind, and no other object sways', wrong.length === 0, wrong);
+  const pick = leaf.slice(0, 6).map((o) => o.i);
+  if (!pick.length) { rec.ok('leaf: a tree or bush in reach to watch (guard)', false, near.map((o) => o.id)); return; }
+  const frames = [];
+  for (let k = 0; k < 12; k++) {
+    frames.push(await P.page.evaluate((ids) => ids.map((i) => { const s = window.__btWheelObjects.sprite(i); return s ? { skew: s.skew, x: s.x, y: s.y } : null; }), pick));
+    await P.page.waitForTimeout(250);
+  }
+  const moved = pick.map((_, j) => { const v = frames.map((f) => f[j]).filter(Boolean); const sk = v.map((q) => q.skew);
+    return { range: v.length ? Math.max(...sk) - Math.min(...sk) : 0, foot: v.length ? Math.max(...v.map((q) => Math.hypot(q.x - v[0].x, q.y - v[0].y))) : 0 }; });
+  console.log('    leaf swaying: ' + JSON.stringify(moved.map((m) => ({ range: +m.range.toFixed(4), foot: +m.foot.toFixed(2) }))));
+  rec.ok('leaf: the leaf leans in the wind (its skew moves), its foot stays put', moved.some((m) => m.range > 0.002) && moved.every((m) => m.foot < 0.5), moved);
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
-  const P = await H.newPlayer(browser, { name: 'Matter', wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', init: OWNER_LOOK });
+  /* v2.3.7141: the hair with the switch on, on its own page */
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', '', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) await hairShots(Q, OUT, rec, true); } finally { await Q.ctx.close().catch(() => {}); }
+  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
-    await H.enterWorld(P);
-    const inWorld = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-      { timeout: 300000, label: 'into the world' }).catch(() => null);
-    if (!inWorld) writeFileSync(join(OUT, 'matter-stuck.png'), await P.page.screenshot());
-    if (!inWorld) console.log('    not in the world: ' + JSON.stringify(await H.readState(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, myId: S.myId })).catch((e) => String(e))));
-    rec.ok('in the world (guard)', !!inWorld, inWorld);
-    if (!inWorld) return;
-    await P.page.waitForTimeout(5000);
-    await H.closeNpcDialogue(P).catch(() => {});
-    const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); const S = window._gameState.current; S.monsters = []; return true; });
+    if (!P.inWorld) return;
+    await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */
+    await leafShots(P, rec);   /* v2.3.7142: the trees and bushes by the leaf rule */
+    const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); return true; });
     rec.ok('the crimson cape worn on the page (guard)', worn, worn);
     await P.page.waitForTimeout(3000);
     const read = () => P.page.evaluate(() => {
@@ -57,7 +151,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const S = window._gameState.current;
       return { front: d ? one(d._capeSprite) : null, back: d ? one(d._capeBackSprite) : null, pose: S._myPose || null, k: d && d._matterMemo && d._matterMemo.cape ? d._matterMemo.cape.k : null };
     });
-    const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
+    const stick = stickOf(P);
     const shot = async (tag) => { writeFileSync(join(OUT, 'matter-cape-' + tag + '.png'), await P.page.screenshot()); };
     /* standing south */
     await stick(0, 1); await P.page.waitForTimeout(250); await stick(0, 0); await P.page.waitForTimeout(1500);
