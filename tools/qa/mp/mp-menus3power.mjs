@@ -25,6 +25,13 @@
  *   3. A COMPUTER (1280 x 800, `wide: true`): the drawer; a stage, Apply
  *      within it; Esc closes and drops the draft.
  *
+ * v2.3.6982 (card PTS PR 3; docs/specs/six-points.md (g) 2): against a worker
+ * with caps.sixPoints the deal is ONE POT, six a level stamped to the Sword
+ * (no Sword lane points, no shared): both stages draw the pot ("free"), the
+ * points line says "n points: Body or Sword", and Apply takes two from it;
+ * without the cap (`sixpoints: false`), today's two pots, as above.  The run
+ * says which it played (`six`).
+ *
  * Pictures (deviceScaleFactor 1): tools/qa/out/menus3power-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -37,7 +44,7 @@ const OUT = path.join(ROOT, 'tools', 'qa', 'out');
 const box = (P, sel) => P.page.evaluate((s) => { const el = document.querySelector(s); if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null; }, sel);
 const boxes = (P, sel) => P.page.evaluate((s) => Array.from(document.querySelectorAll(s)).map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }).filter((r) => r.w > 0), sel);
 const probe = (P) => P.page.evaluate(() => { const p = window.__btMenus3Power; const s = window.__btMenus3.panelState(); return { open: s.open, section: s.section, page: p ? p.page : null, lane: p ? p.lane : null, total: p ? p.total : -1, draft: p ? p.draft : [], queue: p ? p.queue : null, note: p ? p.note : null, waiting: p ? p.waiting : null }; });
-const pts = (P) => H.readState(P, (S) => { const p = (S.rpg && S.rpg.prog3) || {}; return { range: ((p.atk || {}).sword || {}).range || 0, dmg: ((p.atk || {}).sword || {}).dmg || 0, hp: (p.alloc || {}).hp || 0, sword: (p.poolBy || {}).sword || 0, shared: p.shared || 0, pool: p.pool || 0 }; });
+const pts = (P) => H.readState(P, (S) => { const p = (S.rpg && S.rpg.prog3) || {}; return { range: ((p.atk || {}).sword || {}).range || 0, dmg: ((p.atk || {}).sword || {}).dmg || 0, hp: (p.alloc || {}).hp || 0, sword: (p.poolBy || {}).sword || 0, shared: p.shared || 0, pool: p.pool || 0, free: ((S._serverCaps || {}).sixPoints && ((p.freeBy || {}).sword || 0)) || 0, six: !!(S._serverCaps || {}).sixPoints }; });
 
 async function tap(P, sel, touch) {
   const b = await box(P, sel);
@@ -69,13 +76,25 @@ async function seed(P, wsPort, rec, who) {
   if (!hasW) { await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch(() => null); await P.page.waitForTimeout(1500); }
   const dealt = await H.devOp(wsPort, 'combat', id, { skill: 'sword', level: 5, deal: true }).catch(() => null);
   let p = null;
-  for (let i = 0; i < 20; i++) { p = await pts(P); if (p.sword > 0 && p.shared > 0) break; await P.page.waitForTimeout(300); }
-  rec.ok(`${who}: points waiting in Sword and shared`, !!dealt && p.sword > 0 && p.shared > 0, { dealt: dealt && dealt.ok, p });
+  /* v2.3.6982: under caps.sixPoints the deal is the one pot, the Sword's (no lane points, no shared) */
+  const has = (q) => (q.six ? q.free > 0 && q.sword === 0 && q.shared === 0 : q.sword > 0 && q.shared > 0);
+  for (let i = 0; i < 20; i++) { p = await pts(P); if (has(p)) break; await P.page.waitForTimeout(300); }
+  rec.ok(`${who}: points waiting (${p && p.six ? 'six points: the Sword\'s pot' : 'Sword and shared'})`, !!dealt && has(p), { dealt: dealt && dealt.ok, p });
   return p;
 }
 const until = (P, fn, ok, ms, label) => H.waitFor(P, fn, ok, { timeout: ms, label }).catch(() => null);
 
 export async function run({ browser, wsPort, webPort, rec }) {
+  /* v2.3.6982: BT_QA_SIXPOINTS=0 plays the worker with `sixpoints: false` (no cap: today's two pots), cleared at the end */
+  const capOff = process.env.BT_QA_SIXPOINTS === '0';
+  if (capOff) rec.ok('the run throws `sixpoints: false` (today\'s two pots)', !!(await H.liveFlag(wsPort, 'sixpoints', false).catch(() => null)));
+  try {
+    await runAll({ browser, wsPort, webPort, rec });
+  } finally {
+    if (capOff) await H.liveFlag(wsPort, 'sixpoints', null).catch(() => null);
+  }
+}
+async function runAll({ browser, wsPort, webPort, rec }) {
   /* ── 1. upright ── */
   const P = await H.newPlayer(browser, { name: 'Powerphone', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, query: 'menus3=1' });
   try {
@@ -101,7 +120,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await tap(P, '[data-m3-stage="range"]', true);
       s = await probe(P);
       const applyWord = await P.page.evaluate(() => (document.querySelector('[data-m3-apply]') || {}).textContent || '');
-      rec.ok('upright: two stages: "Apply 2 points", both from Sword\'s own', s.total === 2 && /Apply 2 points/.test(applyWord) && s.draft.every((d) => d.from === 'weapon'), { s, applyWord });
+      rec.ok('upright: two stages: "Apply 2 points", both from Sword\'s own' + (p0.six ? ' pot' : ''), s.total === 2 && /Apply 2 points/.test(applyWord) && s.draft.every((d) => d.from === (p0.six ? 'free' : 'weapon')), { s, applyWord, six: p0.six });
       await shot(P, 'upright-draft');
       await tap(P, '[data-m3-unstage="range"]', true);
       s = await probe(P);
@@ -120,7 +139,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await tap(P, '[data-m3-stage="hp"]', true);
       s = await probe(P);
       const kinds = await P.page.evaluate(() => Array.from(document.querySelectorAll('[data-m3-kind]')).map((e) => e.getAttribute('data-m3-kind') + ':' + e.textContent));
-      rec.ok('upright: Apply 2; the body\'s point drawn from the shared, Sword\'s from its own', s.total === 2 && s.draft[0].from === 'weapon' && s.draft[1].from === 'shared' && kinds.some((k) => /^shared:Shared points/.test(k)), { draft: s.draft, kinds });
+      rec.ok('upright: Apply 2; the body\'s point drawn from the shared, Sword\'s from its own', p0.six || (s.total === 2 && s.draft[0].from === 'weapon' && s.draft[1].from === 'shared' && kinds.some((k) => /^shared:Shared points/.test(k))), { draft: s.draft, kinds });
+      /* v2.3.6982: six points: both from the one pot, said once: "n -> n-2 points: Body or Sword" */
+      if (p0.six) rec.ok('upright (six points): Apply 2, both from the Sword\'s pot; the points line says it once ("n points: Body or Sword")', s.total === 2 && s.draft.every((d) => d.from === 'free') && kinds.filter((k) => /^free:/.test(k)).length === 1 && kinds.some((k) => new RegExp('^free:' + p0.free + ' \u2192 ' + (p0.free - 2) + ' points: Body or Sword$').test(k)) && !kinds.some((k) => /^shared:/.test(k)), { draft: s.draft, kinds, free: p0.free });
+      if (p0.six) await shot(P, 'upright-pot');
 
       /* the line down: the stop said in plain words, nothing applied */
       await P.page.evaluate(() => { const S = window._gameState.current; S.__liveWas = S.channel.isLive; S.channel.isLive = () => false; S.channel.__reWas = S.channel.reconnectNow; S.channel.reconnectNow = () => 'reconnecting'; });
@@ -134,7 +156,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await tap(P, '[data-m3-apply]', true);
       const done = await until(P, () => { const p = window.__btMenus3Power; return p ? { on: p.queue.on, placed: p.queue.placed, total: p.total, note: p.note && p.note.kind, draft: p.draft } : null; }, (v) => v && !v.on && v.note === 'applied' && v.total === 0, 20000, 'applied');
       const p3 = await pts(P);
-      rec.ok('upright: Apply lands both, one after another (the worker\'s numbers)', !!done && done.placed === 2 && done.total === 0 && p3.range === p0.range + 1 && p3.hp === p0.hp + 1 && p3.sword === p0.sword - 1 && p3.shared === p0.shared - 1, { done, p0, p3 });
+      rec.ok('upright: Apply lands both, one after another (the worker\'s numbers)', !!done && done.placed === 2 && done.total === 0 && p3.range === p0.range + 1 && p3.hp === p0.hp + 1 && (p0.six ? p3.free === p0.free - 2 && p3.sword === 0 && p3.shared === 0 : p3.sword === p0.sword - 1 && p3.shared === p0.shared - 1) /* v2.3.6982: six points, two off the pot */, { done, p0, p3 });
       await shot(P, 'upright-applied');
 
       /* the stats line: the lane's real numbers; DPS's breakdown; Back twice */

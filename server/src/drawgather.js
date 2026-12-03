@@ -94,7 +94,7 @@
  * too (it draws the settle and the stages), so hiding it hides nothing.
  * NOTHING IS PERSISTED (handoff rule 1): `_dg` lives on the player state.
  */
-import { PROG3, prog3StatValue } from './prog3.js';
+/* v2.3.6983: Speed is read through prog3.js _prog3SpeedCut (its partner) */
 import { AMULET_TIER_POWER } from './data.js';
 import { FREE_SWING } from './freeswing.js';
 import { STAFF_SPLASH } from './combat.js';
@@ -161,8 +161,8 @@ export const drawGatherMethods = {
      effectiveSwingCd: max(200, 600 x the Speed stat's cut, the Staff lane,
      / a storm amulet)) and its +300 (_staffCdExtra) -- 900 on a new
      character.  The storm amulet's speed as freeswing.js _pfBowCycleMs reads it. */
-  _dgStaffCycleMs(ps) {
-    const cut = (ps && ps.prog3) ? PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'staff', null) : 0;
+  _dgStaffCycleMs(ps, full) {   /* v2.3.6983: + Speed's partner (partners.js) */
+    const cut = (ps && ps.prog3) ? this._prog3SpeedCut(ps, 'staff', full) : 0;
     const am = ps && ps.amulet;
     const spd = (am && am.gem === 'storm')
       ? 1 + Math.round((FREE_SWING.STORM_ATKSPD_BASE + FREE_SWING.STORM_ATKSPD_PER * (AMULET_TIER_POWER[am.tier] || 1)) * 10) / 1000

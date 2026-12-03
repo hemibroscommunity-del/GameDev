@@ -409,6 +409,12 @@ for (const src of ALL) {
 }
 
 // ── 3. The shield, facing it, held (v2.3.3300: decision 1, the two 15s are 10) ──
+/* v2.3.6987: the cells' flat cost is what `blockbyhit: false` charges; with
+   the switch on a blocked blow is priced by how hard it hits (blockhit.js,
+   held by block-by-hit.test), so §3 and §4 pin the cells with it off, and 3z
+   below says the door charges the worker's own price with it on. */
+const _bbhFlags = room._liveFlags;
+room._liveFlags = Object.assign(Object.create(null), _bbhFlags || {}, { blockbyhit: false });
 const COST = { swing: BLOCK_STAMINA_COST, snowball: 0, burrow: BLOCK_STAMINA_COST, slam: BLOCK_STAMINA_COST, lunge: BLOCK_STAMINA_COST, burst: BLOCK_STAMINA_COST, boss: BLOCK_STAMINA_COST,
   combo: BLOCK_STAMINA_COST, charge: BLOCK_STAMINA_COST, volley: 0, quake: BLOCK_STAMINA_COST };   /* v2.3.4011: a volley's ball is a snowball's: free */
 for (const src of ALL) {
@@ -444,6 +450,19 @@ for (const src of BLOCKABLE) {
   } else {
     check('4. ' + src + ': no parry -- the shield\'s ordinary cost (' + COST[src] + ')', r.hpLost === 0 && r.stLost === COST[src] && !!r.ev && !r.ev.parried && !r.parryEvent, { stLost: r.stLost, ev: r.ev });
   }
+}
+
+room._liveFlags = _bbhFlags;
+{
+  /* 3z. v2.3.6987: on, each blockable row's cost is the worker's price of
+     the blow it stopped (the event says it), and a free row stays free */
+  const bad = [];
+  for (const src of BLOCKABLE) {
+    const r = play(src, 'out', face(true));
+    const ok = COST[src] ? (r.stLost > 0 && !!r.ev && r.ev.staminaDrain === r.stLost) : r.stLost === 0;
+    if (!ok || r.hpLost !== 0) bad.push({ src, stLost: r.stLost, ev: r.ev });
+  }
+  check('3z. `blockbyhit` on: every blocked row charges the price the event names (by the blow), the free ones nothing', bad.length === 0, bad);
 }
 
 // ── 5. The shield, facing away ──

@@ -157,6 +157,19 @@ export const PROG3 = {
    * pools stay sharp (297 points against 525 sinks per lane).  If live play
    * wants shared choices sharper too, this is the number to lower. */
   SHARED_POINTS_PER_LEVEL: 3,
+  /* ═══ v2.3.6981: SIX POINTS A LEVEL, ONE POT (card PTS PR 2) ═══
+   * The owner, 2026-12-02: "allow 6 points per combat level to allocate
+   * however you want between character and the leveled up primary combat
+   * skill" (docs/specs/six-points.md (a)).  When a weapon's level-up raises
+   * your LEVEL (your best weapon's), it mints this many FREE points (`free`,
+   * and `freeBy[cat]`, stamped to that weapon): each buys that weapon's six
+   * stats or the seven character stats, as you choose.  A weapon below your
+   * best still mints POINTS_PER_LEVEL lane points for its own stats, and no
+   * shared ones (spec (h) 2, the owner's yes: "Go recommended").  The same
+   * 6 a level a one-weapon character always held (3 + 3, two pots): the
+   * change is that the split is yours.  `sixpoints: false` in the live flags
+   * mints 3 + 3 again; free points already minted stay spendable. */
+  FREE_POINTS_PER_LEVEL: 6,
   /* ═══ v2.3.1668: BODY vs ATK (owner, 2026-08-11) ═══
    *
    * "The attack power (crit chance, attack speed, etc) are specific to the
@@ -584,6 +597,8 @@ export function prog3StatValue(ps, stat, cat, monsterLevel) {
 import { blocksAt, blockSize } from './abilities.js';
 /* v2.3.3260: the max-HP formula (no imports of its own, so no cycle) */
 import { healthAt } from './oneformula.js';
+/* v2.3.6983: a cut at a share of the hits it saves (card PTS PR 4) */
+import { partnerCut } from './partners.js';
 import { pointsGive, pointsTake, pointsSet, pointsDeal } from './skillpoints.js';   /* v2.3.5283: the skill points' door */
 import { xpGive, xpLevelUp, xpSet } from './xp.js';   /* v2.3.5289: experience and levels' door (card R PR 10) */
 
@@ -628,6 +643,15 @@ export function prog3StatDef(stat) {
 /* v2.3.3538: the one-level re-deal's stamp (`olr`, prog3Redeal below) -- a
    new character is dealt by the one-level rule from the start. */
 export const ONE_LEVEL_REDEAL = 1;
+/* v2.3.6981: the six-points re-deal's stamp (`sxr`, prog3SixRedeal below) --
+   a new character is dealt by the six-points rule from the start (it holds
+   no points); a build made from the legacy tracks is not (its pools are the
+   old 3 + 3), and is re-dealt by migration v23. */
+export const SIX_REDEAL = 1;
+/* v2.3.6981: the free points' breakdown by the weapon that earned them, empty */
+export function prog3FreshFreeBy() {
+  return { sword: 0, bow: 0, staff: 0 };
+}
 
 /* The respec (§8-B, approved): recompute from carried XP.  New trained
  * level = legacy level + 1 (identical curve, 0→1 base shift), leftover
@@ -673,7 +697,14 @@ export function prog3FromLegacy(src) {
      worker ROLLED BACK past v2.3.2662 finds the shape it expects. */
   return { sk, alloc: prog3FreshAlloc(), atk: prog3FreshAtk(), pool, poolBy, ms: 0, ppl: PROG3.POINTS_PER_LEVEL,
     shared, spl: PROG3.SHARED_POINTS_PER_LEVEL /* v2.3.2592 */,
-    olr: ONE_LEVEL_REDEAL /* v2.3.3538: dealt by the one-level rule already */ };
+    olr: ONE_LEVEL_REDEAL /* v2.3.3538: dealt by the one-level rule already */,
+    /* v2.3.6981: the free points (six a level, one pot), none yet.  A build
+       whose legacy tracks gave levels holds the old 3 + 3 pools, so its stamp
+       is 0 and migration v23 (or the join's heal) deals it again; one with
+       none -- every new character, whose join reads no claim (join.js passes
+       its fresh state here) -- has nothing to deal and is stamped dealt, or
+       its second join would hand back every point it had placed. */
+    free: 0, freeBy: prog3FreshFreeBy(), sxr: PROG3.SKILLS.every((c) => sk[c].level <= 1) ? SIX_REDEAL : 0 };
 }
 
 /* ═══ v2.3.3538: ONE LEVEL -- EVERY POINT DEALT AGAIN, ONCE ═══
@@ -705,28 +736,48 @@ export function prog3FromLegacy(src) {
  *  v2.3.5283: `road`, the caller's row in the skill points' door
  *  (skillpoints.js POINT_ROADS, a `deal`): the deal is worked out here and
  *  written by the door. */
-export function prog3RespecPoints(p3, sumRule, road) {
+export function prog3RespecPoints(p3, sumRule, road, six) {
   if (!p3 || typeof p3 !== 'object') return p3;
   if (!p3.sk || typeof p3.sk !== 'object') p3.sk = {};
   const lv = (cat) => Math.max(1, Math.min(PROG3.LEVEL_CAP, Math.floor(Number(p3.sk[cat] && p3.sk[cat].level) || 1)));
   const poolBy = { sword: 0, bow: 0, staff: 0 };
-  let pool = 0, best = 1, sumPast = 0;
+  const freeBy = prog3FreshFreeBy();
+  let pool = 0, best = 1, sumPast = 0, bestCat = PROG3.SKILLS[0];
   for (const cat of PROG3.SKILLS) {
     const L = lv(cat);
     poolBy[cat] = PROG3.POINTS_PER_LEVEL * (L - 1);
     pool += poolBy[cat];
-    best = Math.max(best, L);
+    if (L > best) { best = L; bestCat = cat; }
     sumPast += L - 1;
   }
-  /* v2.3.5283: the door writes it, field by field in the order it always was */
+  let shared = PROG3.SHARED_POINTS_PER_LEVEL * (sumRule ? sumPast : best - 1);
+  /* ═══ v2.3.6981: THE SIX-POINTS DEAL (docs/specs/six-points.md (f)) ═══
+     `six`: the free pool, FREE_POINTS_PER_LEVEL a level past 1, stamped to
+     your best weapon (the first of a tie, in SKILLS order), and each other
+     weapon its POINTS_PER_LEVEL a level past 1 for its own stats; no shared
+     points.  The total is the old deal's to the point (3 every weapon level
+     past 1 + 3 your level past 1), so a re-dealt character holds what a new
+     one reaching the same levels holds, however the levels were earned.
+     Six points stand on one level: under `sumRule` (`onelevel: false`) the
+     deal is the old one, as the mint is (prog3.js _prog3SixOn). */
+  if (six && !sumRule) {
+    freeBy[bestCat] = PROG3.FREE_POINTS_PER_LEVEL * (best - 1);
+    pool -= poolBy[bestCat];
+    poolBy[bestCat] = 0;
+    shared = 0;
+  }
+  /* v2.3.5283: the door writes it, field by field in the order it always was
+     (v2.3.6981: the free pool's two after them) */
   return pointsDeal(p3, {
     alloc: prog3FreshAlloc(),
     atk: prog3FreshAtk(),
     poolBy,
     pool: Math.min(999, pool),
-    shared: Math.min(999, PROG3.SHARED_POINTS_PER_LEVEL * (sumRule ? sumPast : best - 1)),
+    shared: Math.min(999, shared),
     ppl: PROG3.POINTS_PER_LEVEL,
     spl: PROG3.SHARED_POINTS_PER_LEVEL,
+    free: freeBy[bestCat],   /* at most 6 x 99, one weapon's: the whole is its one part */
+    freeBy,
   }, road);
 }
 
@@ -737,6 +788,24 @@ export function prog3Redeal(p3) {
   if (Number(p3.olr) >= ONE_LEVEL_REDEAL) return false;
   prog3RespecPoints(p3, false, 'one_level_redeal');   /* v2.3.5283: the skill points' door */
   p3.olr = ONE_LEVEL_REDEAL;
+  return true;
+}
+
+/* ═══ v2.3.6981: SIX POINTS -- EVERY POINT DEALT AGAIN, ONCE (card PTS PR 2) ═══
+ * docs/specs/six-points.md (f): a character's points come as the six-points
+ * rule gives them -- the free pool 6 a level past 1, stamped to the best
+ * weapon; each other weapon 3 a level past 1 for its own stats; every placed
+ * point back, free, to place again.  Levels, XP, gear, gold and everything
+ * else kept.  Stamped `sxr` so it runs once; shared by migration v23 and the
+ * _sanitizeProg3 boundary heal (migrations fail open), the v18 pattern.  A
+ * migration reads no live flag, so it deals by the six-points rule even with
+ * `sixpoints: false` thrown: the free points it deals stay spendable there,
+ * and the total is the old rule's to the point. */
+export function prog3SixRedeal(p3) {
+  if (!p3 || typeof p3 !== 'object' || !p3.sk || typeof p3.sk !== 'object') return false;
+  if (Number(p3.sxr) >= SIX_REDEAL) return false;
+  prog3RespecPoints(p3, false, 'six_redeal', true);   /* the skill points' door */
+  p3.sxr = SIX_REDEAL;
   return true;
 }
 
@@ -1026,6 +1095,28 @@ export const prog3Methods = {
        how a one-time re-deal becomes one per join, so `olr` must survive. */
     out.olr = Number(src.olr) >= ONE_LEVEL_REDEAL ? ONE_LEVEL_REDEAL : 0;
     prog3Redeal(out);
+    /* v2.3.6981: THE FREE POINTS (six a level, one pot), the same discipline:
+       each weapon's part whole and bounded, never more than the whole the
+       block says it holds, and the whole made the sum of its parts (every
+       free point is stamped: there is no unchannelled remainder here, so a
+       forged `free` above its parts buys nothing).  Then the stamp source-
+       first and the six-points re-deal as the boundary heal for a blob that
+       missed migration v23: a dropped `sxr` is a re-deal every join. */
+    {
+      let whole = Math.max(0, Math.min(999, Math.floor(Number(src.free) || 0)));
+      const fb = prog3FreshFreeBy();
+      if (src.freeBy && typeof src.freeBy === 'object') {
+        for (const cat of PROG3.SKILLS) {
+          const n = Math.max(0, Math.min(999, Math.floor(Number(src.freeBy[cat]) || 0)));
+          const v = Math.min(n, whole);
+          fb[cat] = v; whole -= v;
+        }
+      }
+      out.freeBy = fb;
+      out.free = PROG3.SKILLS.reduce((n, c) => n + fb[c], 0);
+    }
+    out.sxr = Number(src.sxr) >= SIX_REDEAL ? SIX_REDEAL : 0;
+    prog3SixRedeal(out);
     /* Re-run the parts-≤-whole clamp: the grant grows pool and poolBy by
        the same amounts, but its 999 pool ceiling can bind on a forged
        near-999 blob while the per-lane adds don't, and then the block
@@ -1076,22 +1167,49 @@ export const prog3Methods = {
      (`mlvl`) for the edge.  Omit it — the readouts, and the anticheat
      ceilings on purpose — and the edge is 1: the largest value any monster
      can grant, so a ceiling built from these can never sit under a roll. */
-  _prog3CritChance(ps, cat, mlvl) {
-    return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(ps, 'luck', cat, mlvl);
+  /* ═══ v2.3.6983: EVERY STAT HAS A PARTNER (partners.js) ═══
+     Each reader below multiplies its stat's own gain by _prog3Share: 1 with
+     the stat's partner, four fifths without (a cut by partnerCut, the hits it
+     saves).  `full` (true) reads full strength whatever is worn: the
+     anticheat ceilings and the honesty bounds pass it, so a partner never
+     moves one (it only ever lowers the roll under them). */
+  _prog3Share(ps, stat, cat, full) {
+    return (full === true || typeof this._statPartner !== 'function') ? 1 : this._statPartner(ps, stat, cat);
   },
-  _prog3CritMult(ps, cat, mlvl) {
-    return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(ps, 'luck', cat, mlvl);
+  _prog3CritChance(ps, cat, mlvl, full) {
+    return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
   },
-  _prog3SpecialMult(ps, cat, mlvl) {
-    return 1 + PROG3.ATK.special.max * prog3StatValue(ps, 'special', cat, mlvl);
+  /* v2.3.6984: the size's top is Luck's own number (ptsnumbers.js
+     _luckDmgMax: x3.0, `lucksize: false` today's x3.5); the ceiling (`full`)
+     keeps today's larger top */
+  _prog3CritMult(ps, cat, mlvl, full) {
+    const top = typeof this._luckDmgMax === 'function' ? this._luckDmgMax(full) : PROG3.ATK.luck.dmgMax;
+    return 1.5 + top * prog3StatValue(ps, 'luck', cat, mlvl) * this._prog3Share(ps, 'luck', cat, full);
+  },
+  _prog3SpecialMult(ps, cat, mlvl, full) {
+    return 1 + PROG3.ATK.special.max * prog3StatValue(ps, 'special', cat, mlvl) * this._prog3Share(ps, 'special', cat, full);
   },
   /* v2.3.2680: Power is a multiplier on (weapon base + skill term), applied
      pre-tierMult by _computeAttackDamage and, at edge 1, by _maxWeaponDmg. */
-  _prog3PowerMult(ps, cat, mlvl) {
-    return 1 + PROG3.ATK.dmg.max * prog3StatValue(ps, 'dmg', cat, mlvl);
+  _prog3PowerMult(ps, cat, mlvl, full) {
+    return 1 + PROG3.ATK.dmg.max * prog3StatValue(ps, 'dmg', cat, mlvl) * this._prog3Share(ps, 'dmg', cat, full);
   },
-  _prog3MoveMult(ps) {
-    return 1 + PROG3.BODY.move.max * prog3StatValue(ps, 'move', null, null);
+  _prog3MoveMult(ps, full) {
+    return 1 + PROG3.BODY.move.max * prog3StatValue(ps, 'move', null, null) * this._prog3Share(ps, 'move', null, full);
+  },
+  /* v2.3.6983: Range and Speed read here too (they were read inline by
+     hitproof.js, freeswing.js and drawgather.js): the multiple of a reach,
+     and the cut of a weapon's cycle */
+  /* v2.3.6984: Range's top is the lane's (ptsnumbers.js _rangeTop: +150 %
+     for the bow and staff under the short default, the sword's +55 %); `top`
+     names one (the honesty bounds ask both rules, hitproof.js) */
+  _prog3RangeMult(ps, cat, full, top) {
+    const max = (typeof top === 'number') ? top
+      : (typeof this._rangeTop === 'function' ? this._rangeTop(cat) : PROG3.ATK.range.max);
+    return 1 + max * prog3StatValue(ps, 'range', cat, null) * this._prog3Share(ps, 'range', cat, full);
+  },
+  _prog3SpeedCut(ps, cat, full) {
+    return partnerCut(PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', cat, null), this._prog3Share(ps, 'aspd', cat, full));
   },
 
   /* v2.3.2302: N blocks of one pool -- the ONLY cost primitive on the server.
@@ -1111,6 +1229,16 @@ export const prog3Methods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'onelevel') && !f.onelevel);
   },
   _oneLevelOn() { return !this._oneLevelOff(); },
+
+  /* v2.3.6981: SIX POINTS A LEVEL (header, FREE_POINTS_PER_LEVEL) -- on
+     unless `sixpoints: false` in the live flags; and it stands on one level
+     (the level-up that raises YOUR level), so `onelevel: false` is the old
+     3 + 3 too.  The cap `sixPoints` says it (join.js). */
+  _sixPointsOff() {
+    const f = this._liveFlags;
+    return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'sixpoints') && !f.sixpoints);
+  },
+  _prog3SixOn() { return !this._sixPointsOff() && this._oneLevelOn(); },
 
   /* v2.3.3538: the level other players see -- every name plate, the "Attack
      <name>?" window, the lists, the No man's land guess on their phones -- is
@@ -1158,16 +1286,23 @@ export const prog3Methods = {
        100 + level x HP_PER_LEVEL + points x BODY.hp.per below, frozen. */
     /* v2.3.3538: the level is the highest skill under one level, read by the
        bar as level + MATCH_LEVEL (200 + 50 a level), oneformula.js healthAt */
+    /* v2.3.6983: THE BARS' PARTNERS (partners.js): each point counts four
+       fifths without its partner -- Max HP a meal running, Stamina a shield,
+       Max Mana an amulet; Max Mana first, as Special's partner reads the
+       mana blocks.  Stamped in one word (`_p3Bars`, memory only) for the
+       regen tick, which derives the bars again when one flips. */
+    ps._p3Bars = (typeof this._partnerBarsKey === 'function') ? this._partnerBarsKey(ps) : '111';
+    const hpPts = this._prog3Pts(ps, 'hp') * this._prog3Share(ps, 'hp', null);
     ps.maxHp = (typeof this._oneFormulaOn === 'function')
-      ? healthAt(ps.level, this._prog3Pts(ps, 'hp'), this._oneFormulaOn(), this._oneLevelOn())
+      ? healthAt(ps.level, hpPts, this._oneFormulaOn(), this._oneLevelOn())
       : Math.floor(100 + ps.level * PROG3.HP_PER_LEVEL
-        + this._prog3Pts(ps, 'hp') * PROG3.BODY.hp.per);
+        + hpPts * PROG3.BODY.hp.per);
     /* v2.3.2662: no level multiplier.  v2.3.1733's char-10 "Second Wind"
        milestone (x1.25 on the whole pool) went with the ladder -- the owner
        never made it.  Mirrored by recalcDerived's prog3 branch
        (src/data/gameSystems.js), which keeps the x1.25 only against an older
        worker that does not advertise caps.milestonesRetired (rule 19). */
-    const stamPts = this._prog3Pts(ps, 'stam');
+    const stamPts = this._prog3Pts(ps, 'stam') * this._prog3Share(ps, 'stam', null);   /* v2.3.6983: the partner */
     ps.maxStamina = Math.floor(100 + stamPts * PROG3.BODY.stam.per);
     /* v2.3.2302: clamped, which it was NOT before -- the client mirror has
        always clamped, and the block ladder turns that latent asymmetry into a
@@ -1179,7 +1314,7 @@ export const prog3Methods = {
        rather than replacing it — at zero points every existing player's pool
        is byte-identical to what it was, which is the whole reason for adding
        rather than replacing. */
-    const manaPts = this._prog3Pts(ps, 'mana');
+    const manaPts = this._prog3Pts(ps, 'mana') * this._prog3Share(ps, 'mana', null);   /* v2.3.6983: the partner */
     ps.maxMana = Math.floor(100 + magicLvl * PROG3.MANA_PER_MAGIC_LEVEL
       + manaPts * PROG3.BODY.mana.per);
     /* v2.3.2302: the block counts, computed in the SAME place and from the
@@ -1193,7 +1328,10 @@ export const prog3Methods = {
        extra casts: the v2.3.1734 "mana could not progress, by construction"
        trap, re-entered through a different door.  At zero points this is
        blocksAt(magicLvl), i.e. unchanged. */
-    ps.manaBlocks = blocksAt(magicLvl + manaPts);
+    /* v2.3.6984: a Max Mana POINT counts double on the ladder (ptsnumbers.js
+       _manaPointWeight: a block every 10; `manarung: false` every 20, as
+       before); a Magic level still counts one */
+    ps.manaBlocks = blocksAt(magicLvl + manaPts * (typeof this._manaPointWeight === 'function' ? this._manaPointWeight() : 1));
     ps.stamBlocks = blocksAt(stamPts);
     if (typeof ps.hp !== 'number') this._hpSet(ps, ps.maxHp, 'prog3_unset');
     this._hpSet(ps, Math.min(ps.hp, ps.maxHp), 'prog3_clamp');   /* v2.3.4820: the life door */
@@ -1228,8 +1366,8 @@ export const prog3Methods = {
 
   // Per-hit dodge chance (§4: replaces agility×0.0008 + the evasion
   // accumulator; cap 30% at the 75-pt stat cap).
-  _prog3DodgePct(ps, mlvl) {
-    return PROG3.BODY.dodge.max * prog3StatValue(ps, 'dodge', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3DodgePct(ps, mlvl, full) {
+    return partnerCut(PROG3.BODY.dodge.max * prog3StatValue(ps, 'dodge', null, mlvl), this._prog3Share(ps, 'dodge', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   /* v2.3.2512: the ELEMENTAL-damage multiplier — the defensive half of the
@@ -1238,15 +1376,15 @@ export const prog3Methods = {
      caller declares the damage elemental (`opts.elemental`), which today
      means the fire trail and the slime burst; the closed list and the
      reasoning live on PROG3.BODY.eres. */
-  _prog3ElemResistMult(ps, mlvl) {
-    return 1 - PROG3.BODY.eres.max * prog3StatValue(ps, 'eres', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3ElemResistMult(ps, mlvl, full) {
+    return 1 - partnerCut(PROG3.BODY.eres.max * prog3StatValue(ps, 'eres', null, mlvl), this._prog3Share(ps, 'eres', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   // Incoming-damage multiplier (§4 decision 9-B: % reduction, the
   // game's first real mitigation stat; cap −40%).  Consumed in
   // _applyDamage AFTER the resist buff, floor 1 preserved there.
-  _prog3DefMult(ps, mlvl) {
-    return 1 - PROG3.BODY.def.max * prog3StatValue(ps, 'def', null, mlvl);  /* v2.3.2680: the curve + edge */
+  _prog3DefMult(ps, mlvl, full) {
+    return 1 - partnerCut(PROG3.BODY.def.max * prog3StatValue(ps, 'def', null, mlvl), this._prog3Share(ps, 'def', null, full));  /* v2.3.2680: the curve + edge; v2.3.6983: the partner */
   },
 
   /* ═══ v2.3.3263: A PLAYER'S LEVEL AS AN OPPONENT ═══
@@ -1308,14 +1446,28 @@ export const prog3Methods = {
     const rested = (!(opts && opts.flat) && typeof this._restXpBonus === 'function') ? this._restXpBonus(ps) : 0;
     xpGive(sk, (opts && opts.flat) ? amount : amount * PROG3.XP_PER_DMG * (pie + rested), 'skill_xp');   /* v2.3.5289: the experience door */
     let gained = 0;
+    /* v2.3.6981: SIX POINTS A LEVEL (header, FREE_POINTS_PER_LEVEL): a step
+       that raises your level mints six free points stamped to this weapon,
+       in place of its 3 lane points and the level's 3 shared ones; a step
+       below your best mints the 3 lane points, as always.  Asked a step at a
+       time, so one award crossing your best pays both kinds in order. */
+    const six = this._prog3SixOn();
+    let freeGot = 0;
     while (sk.level < PROG3.LEVEL_CAP && sk.xp >= prog3XpRequired(sk.level)) {
+      const lvlBefore = six ? this._prog3CharLevel(ps) : 0;
       xpLevelUp(sk, prog3XpRequired(sk.level), 'skill_level');   /* v2.3.5289: a level-up is the door's */
+      gained++;
+      if (six && this._prog3CharLevel(ps) > lvlBefore) { freeGot += PROG3.FREE_POINTS_PER_LEVEL; continue; }
       /* v2.3.2199: 3 per level (POINTS_PER_LEVEL), was 1. */
       pointsGive(p3, PROG3.POINTS_PER_LEVEL, 'level_lane');   /* v2.3.5283: the skill points' door */
       /* v2.3.2176: and the points remember WHICH skill earned them. */
       if (!p3.poolBy || typeof p3.poolBy !== 'object') pointsSet(p3, { sword: 0, bow: 0, staff: 0 }, 'level_by_heal');
       pointsGive(p3, PROG3.POINTS_PER_LEVEL, 'level_lane_by', cat);
-      gained++;
+    }
+    if (freeGot > 0) {
+      if (!p3.freeBy || typeof p3.freeBy !== 'object') pointsSet(p3, prog3FreshFreeBy(), 'level_free_heal');
+      pointsGive(p3, freeGot, 'level_free');
+      pointsGive(p3, freeGot, 'level_free_by', cat);
     }
     if (sk.level >= PROG3.LEVEL_CAP) xpSet(sk, 'xp', 0, 'skill_cap');   /* v2.3.5289 */
     /* v2.3.2592: and the SHARED points beside them, one per lane point
@@ -1324,7 +1476,7 @@ export const prog3Methods = {
        was one, so this is the old rule there; under one level a skill that is
        not your best earns its own lane points and no shared ones (header). */
     const charGained = Math.max(0, this._prog3CharLevel(ps) - charBefore);
-    if (charGained > 0) {
+    if (charGained > 0 && !six) {   /* v2.3.6981: under six points the level's points were the free ones above */
       pointsGive(p3, charGained * PROG3.SHARED_POINTS_PER_LEVEL, 'level_shared');   /* v2.3.5283: the skill points' door */
     }
     if (gained > 0) {
@@ -1367,6 +1519,9 @@ export const prog3Methods = {
                  A copy, not the live object: prog3_allocated already sends
                  `{ ...p3.poolBy }` for the same reason. */
               poolBy: { ...(p3.poolBy || {}) },
+              /* v2.3.6981: and the free points (six a level, one pot) on the
+                 same terms: extra fields, an old page ignores them */
+              free: Number(p3.free) || 0, freeBy: { ...(p3.freeBy || prog3FreshFreeBy()) },
               /* v2.3.1733: the ability list rides the level-up.
                  v2.3.2662: `milestone` and `bonusPoints` no longer do -- the
                  ladder that filled them is gone.  An older client reading a
@@ -1430,6 +1585,22 @@ export const prog3Methods = {
     const poolN = Math.max(0, Math.floor(Number(p3.pool) || 0));
     const anyPts = Math.max(0, poolN - PROG3.SKILLS.reduce((n, c) => n + chan(c), 0));
     const sharedN = Math.max(0, Math.floor(Number(p3.shared) || 0));
+    /* ═══ v2.3.6981: THE FREE POINTS (six a level, one pot) ═══
+       `freeBy[cat]` buys that weapon's six stats or the seven character
+       stats, nothing else (docs/specs/six-points.md (a) 2).  Spent AFTER the
+       narrower point a stat can take (a weapon's lane points, the shared
+       pool) and BEFORE the old remainder that buys anything: the rule above
+       ("spend the channelled point first"), one step wider.  A character
+       stat takes the free points of the weapon in hand, else the weapon with
+       the most.  Read whatever the switch says: points already minted stay
+       spendable with `sixpoints: false`. */
+    const freeN = Math.max(0, Math.floor(Number(p3.free) || 0));
+    const freeOf = (c) => ((p3.freeBy && typeof p3.freeBy === 'object' && PROG3.SKILLS.indexOf(c) >= 0)
+      ? Math.min(freeN, Math.max(0, Math.floor(Number(p3.freeBy[c]) || 0))) : 0);
+    const takeFree = (c) => {   /* one point out of the free pool and its weapon's part */
+      pointsTake(p3, 1, 'place_free');
+      pointsTake(p3, 1, 'place_free_by', c);
+    };
 
     /* v2.3.2680: the §6-C bound is per stat now — 2 × character level on the
        four damage stats (`lvlBound`), 1 × on Defense, Dodge, Resist and the
@@ -1449,7 +1620,7 @@ export const prog3Methods = {
       /* THE RULE: "You can only apply offensive weapon damage to the combat
          skills you leveled up in."  A Bow point cannot buy Melee luck, and
          (v2.3.2592) neither can a shared point. */
-      if (chan(cat) < 1 && anyPts < 1) return refuse();
+      if (chan(cat) < 1 && freeOf(cat) < 1 && anyPts < 1) return refuse();   /* v2.3.6981: + the weapon's free points */
       if (!p3.atk || typeof p3.atk !== 'object') pointsSet(p3, prog3FreshAtk(), 'place_atk_heal');   /* v2.3.5283: the skill points' door */
       if (!p3.atk[cat] || typeof p3.atk[cat] !== 'object') pointsSet(p3, prog3FreshAtk()[cat], 'place_lane_heal', cat); // v2.3.2512: one shape, one home (was an inline literal that drifted twice)
       cur = (typeof p3.atk[cat][stat] === 'number') ? p3.atk[cat][stat] : 0;
@@ -1459,6 +1630,7 @@ export const prog3Methods = {
          the player may not have yet — spending the flexible point while a
          matching one sits unused would quietly narrow their options. */
       takePoint = () => {   /* v2.3.5283: the door, its reads `poolN`'s and `chan`'s */
+        if (chan(cat) < 1 && freeOf(cat) > 0) return takeFree(cat);   /* v2.3.6981: no lane point: the weapon's free one */
         pointsTake(p3, 1, 'place_lane_pool');
         if (chan(cat) > 0) pointsTake(p3, 1, 'place_lane_by', cat);
       };
@@ -1466,12 +1638,18 @@ export const prog3Methods = {
       /* v2.3.2592: a SHARED stat takes a shared point, or a legacy
          unchannelled one — the shared point first, for the same reason the
          channelled point goes first above. */
-      if (sharedN < 1 && anyPts < 1) return refuse();
+      /* v2.3.6981: the free pot a character stat draws: the weapon in hand's,
+         else the weapon with the most (the first of a tie), else none */
+      const inHand = ps.activeSlot === 'ranged' ? 'bow' : ps.activeSlot === 'staff' ? 'staff' : 'sword';
+      let pot = freeOf(inHand) > 0 ? inHand : null;
+      if (!pot) for (const c of PROG3.SKILLS) if (freeOf(c) > 0 && (!pot || freeOf(c) > freeOf(pot))) pot = c;
+      if (sharedN < 1 && !pot && anyPts < 1) return refuse();
       cur = (typeof p3.alloc[stat] === 'number') ? p3.alloc[stat] : 0;
       if (cur >= cap) return refuse();
       apply = () => { pointsGive(p3, 1, 'place_body', stat); return { stat, cat: null, pts: cur + 1 }; };   /* v2.3.5283: the door (its read is `cur`'s) */
       takePoint = () => {   /* v2.3.5283: the door, its reads `sharedN`'s and `poolN`'s */
         if (sharedN > 0) pointsTake(p3, 1, 'place_shared');
+        else if (pot) takeFree(pot);   /* v2.3.6981 */
         else pointsTake(p3, 1, 'place_body_pool');
       };
     }
@@ -1488,7 +1666,7 @@ export const prog3Methods = {
           /* v2.3.2176: the breakdown rides the ack so the lane counts move
              the moment the spend settles, not on the next player_state.
              v2.3.2592: and the shared pool with it. */
-          payload: { ...applied, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared },
+          payload: { ...applied, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared, free: Number(p3.free) || 0, freeBy: { ...(p3.freeBy || prog3FreshFreeBy()) } },   /* v2.3.6981: + the free points */
         });
       } catch (e) {}
       this._sendPlayerState(ws, session.id);

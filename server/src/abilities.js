@@ -1220,6 +1220,7 @@ export const abilityMethods = {
        that removing the gate turned a clean refusal into a crash rather than a
        no-op.  Cheap insurance against a future edit that moves the gate. */
     if (hit) this._applyWeaponElementStatus(target, ps.weapon && ps.weapon.element1, session.id, ps, now);
+    if (hit) this._applyWeaponSmoulder(target, ps.weapon && ps.weapon.element1, session.id, ps, now);   /* v2.3.6984: the smoulder (ptsnumbers.js) */
     return hit;
   },
 

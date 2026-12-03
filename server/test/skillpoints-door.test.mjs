@@ -65,6 +65,13 @@ const EXPECT = {
   place_body:      (c, n) => (typeof c === 'number' ? c : 0) + n,                      /* p3.alloc[stat] = cur + 1 */
   place_shared:    (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,              /* sharedN = ...; p3.shared = sharedN - 1 */
   place_body_pool: (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,              /* p3.pool = poolN - 1 */
+  /* v2.3.6981 (card PTS PR 2): the free points, six a level -- new roads, so
+     their lines are the design's, not an old place's: whole, the mint capped
+     at 999 as the shared pool's */
+  level_free:      (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
+  level_free_by:   (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
+  place_free:      (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
+  place_free_by:   (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
   bp_level_bp:     (c, n) => c - n,                                                    /* ps.buildPointsThisLvl -= 5 */
   bp_level_t2:     (c, n) => c + n,                                                    /* ps.unspentT2 += 5 */
   stat_allocate:   (c, n) => c - n,                                                    /* ps.unspentT2 -= 1 */
@@ -110,9 +117,9 @@ const AMOUNTS = [1, 3, 5, 6, 9, 0];
   /* a deal: its seven fields, in their old order */
   const order = [];
   const rec = new Proxy({}, { set(t, k, v) { order.push(k); t[k] = v; return true; } });
-  const deal = { alloc: { hp: 0 }, atk: { sword: {} }, poolBy: { sword: 3, bow: 0, staff: 0 }, pool: 3, shared: 3, ppl: 3, spl: 3 };
+  const deal = { alloc: { hp: 0 }, atk: { sword: {} }, poolBy: { sword: 3, bow: 0, staff: 0 }, pool: 3, shared: 3, ppl: 3, spl: 3, free: 6, freeBy: { sword: 6, bow: 0, staff: 0 } };
   pointsDeal(rec, deal, 'points_reset');
-  check('1. a deal writes its seven fields, in the order prog3RespecPoints wrote them before the door', order.join() === DEAL_FIELDS.join() && order.join() === 'alloc,atk,poolBy,pool,shared,ppl,spl' && DEAL_FIELDS.every((f) => rec[f] === deal[f]), order);
+  check('1. a deal writes its nine fields, in the order prog3RespecPoints wrote them before the door (v2.3.6981: the free pool\'s two last)', order.join() === DEAL_FIELDS.join() && order.join() === 'alloc,atk,poolBy,pool,shared,ppl,spl,free,freeBy' && DEAL_FIELDS.every((f) => rec[f] === deal[f]), order);
   let threw = false;
   try { pointsDeal({}, { pool: 1 }, 'points_reset'); } catch (e) { threw = /every field/.test(String(e.message)); }
   check('1. ...and a deal missing a field throws, writing nothing', threw);
@@ -156,7 +163,7 @@ for (const f of files) raw[f] = readFileSync(new URL(f, SRC_DIR), 'utf8');
    join adopts it.  None runs on a live player's points.  Each with the
    fields it writes and how many times. */
 const SHAPERS = {
-  _sanitizeProg3: { why: 'the join\'s clean of a stored block: a fresh block (`out`) built from it, bounded, and adopted whole (POINTS_WHOLE join_adopt)', writes: { alloc: 1, atk: 1, pool: 1, poolBy: 4, ppl: 1, shared: 1, spl: 1 } },
+  _sanitizeProg3: { why: 'the join\'s clean of a stored block: a fresh block (`out`) built from it, bounded, and adopted whole (POINTS_WHOLE join_adopt)', writes: { alloc: 1, atk: 1, pool: 1, poolBy: 4, ppl: 1, shared: 1, spl: 1, free: 1, freeBy: 1 } },
   prog3GrantRetroPoints: { why: 'migration v14 and the sanitizer\'s heal: the 3-a-level back-pay, once (its `ppl` stamp)', writes: { poolBy: 2, pool: 1, ppl: 1 } },
   prog3SplitAtk: { why: 'migration v11 and the sanitizer\'s heal (on a copy): the one alloc split into body and weapon stats, the weapon points refunded', writes: { alloc: 2, atk: 1, pool: 1 } },
   prog3MoveElemToAtk: { why: 'migration v15 and the sanitizer\'s heal (on a copy): the old body elemental stat refunded', writes: { alloc: 1, pool: 1 } },
@@ -172,13 +179,15 @@ const WHOLE = [
 const CONTROL = 'the power index\'s control: a build made up in memory to measure against (controlBuild), never a player\'s';
 const NOT_POINTS = [
   { file: 'cadence.js', fn: '_handleJackpotDeposit', field: 'pool', n: 1, why: 'the weekly jackpot\'s gold pool (`jackpot:draw`), not points' },
+  /* v2.3.6981: `free` is a points field now; the daily spin's own `sp.free` (the day's free spin taken) is not */
+  ...[['healRec', 1], ['_drRollover', 1], ['_handleDailySpin', 1]].map(([fn, n]) => ({ file: 'dailyrewards.js', fn, field: 'free', n, why: 'the daily spin\'s free spin of the day (`sp.free`), not points' })),
   ...['alloc', 'shared', 'atk', 'poolBy', 'pool'].map((field) => ({ file: 'power.js', fn: 'controlBuild', field, n: 1, why: CONTROL })),
 ];
 const LISTED = [
   ...NOT_POINTS, ...WHOLE,
   ...Object.entries(SHAPERS).flatMap(([fn, sh]) => Object.entries(sh.writes).map(([field, n]) => ({ file: 'prog3.js', fn, field, n, why: sh.why }))),
 ];
-const SCAN = { fields: ['pool', 'shared', 'ppl', 'spl', 'unspentT2', 'buildPointsThisLvl', 'prog3'], containers: ['poolBy', 'alloc', 'atk'] };
+const SCAN = { fields: ['pool', 'shared', 'ppl', 'spl', 'unspentT2', 'buildPointsThisLvl', 'prog3', 'free'], containers: ['poolBy', 'alloc', 'atk', 'freeBy'] };   /* v2.3.6981: + the free points */
 {
   const r = doorWrites(raw, { skip: ['skillpoints.js'], ...SCAN, listed: LISTED });
   check('2. no build points are written in server/src but through the skill points\' door (skillpoints.js), however it is spelled', r.found.length === 0, r.found.map(where));
@@ -238,7 +247,7 @@ const VERB = { pointsGive: 'give', pointsTake: 'take', pointsSet: 'set', pointsD
     const p3 = { pool: 5, poolBy: { sword: 5, bow: 0, staff: 0 }, shared: 5, alloc: { hp: 0 }, atk: { sword: { dmg: 0 } } };
     const before = JSON.stringify(p3);
     let threw = false;
-    try { fn === pointsDeal ? fn(p3, { alloc: {}, atk: {}, poolBy: {}, pool: 0, shared: 0, ppl: 3, spl: 3 }, road) : fn(p3, 1, road, ...keys); } catch (e) { threw = /points door/.test(String(e && e.message)); }
+    try { fn === pointsDeal ? fn(p3, { alloc: {}, atk: {}, poolBy: {}, pool: 0, shared: 0, ppl: 3, spl: 3, free: 0, freeBy: {} }, road) : fn(p3, 1, road, ...keys); } catch (e) { threw = /points door/.test(String(e && e.message)); }
     check('4. ' + fn.name + '(' + String(road) + (keys.length ? ', ' + keys.join(', ') : '') + ') throws and leaves the block as it was', threw && JSON.stringify(p3) === before, { threw, p3 });
   }
   let threw = false;
@@ -257,24 +266,42 @@ const VERB = { pointsGive: 'give', pointsTake: 'take', pointsSet: 'set', pointsD
   const p3 = ps && ps.prog3;
   check('5. a new character joins with a build: no points, the old grid\'s two at 0 (join_new_t2, join_new_bp)',
     !!p3 && p3.pool === 0 && p3.shared === 0 && ps.unspentT2 === 0 && ps.buildPointsThisLvl === 0, p3 && { pool: p3.pool, shared: p3.shared, t2: ps.unspentT2, bp: ps.buildPointsThisLvl });
-  /* a level-up: one sword level's worth of xp */
+  /* a level-up: one sword level's worth of xp.  v2.3.6981 (card PTS PR 2):
+     it raises your level, so it mints six free points stamped to the sword */
   room._prog3AwardXp(pid, ps, 'sword', prog3XpRequired(1), { flat: true });
-  check('5. a level-up mints the lane points and the shared points (level_lane, level_lane_by, level_shared)',
-    p3.sk.sword.level === 2 && p3.pool === PROG3.POINTS_PER_LEVEL && p3.poolBy.sword === PROG3.POINTS_PER_LEVEL && p3.shared === PROG3.SHARED_POINTS_PER_LEVEL,
-    { lv: p3.sk.sword.level, pool: p3.pool, poolBy: p3.poolBy, shared: p3.shared });
-  /* a point placed on a shared stat, and one on a weapon stat */
+  check('5. a level-up that raises your level mints six free points stamped to its weapon (level_free_heal unused, level_free, level_free_by)',
+    p3.sk.sword.level === 2 && p3.free === PROG3.FREE_POINTS_PER_LEVEL && p3.freeBy.sword === PROG3.FREE_POINTS_PER_LEVEL && p3.pool === 0 && p3.shared === 0,
+    { lv: p3.sk.sword.level, free: p3.free, freeBy: p3.freeBy, pool: p3.pool, shared: p3.shared });
+  /* a bow level below your best: its own 3 lane points */
+  room._prog3AwardXp(pid, ps, 'bow', prog3XpRequired(1), { flat: true });
+  check('5. a level-up below your best mints its weapon\'s lane points (level_lane, level_lane_by)',
+    p3.sk.bow.level === 2 && p3.pool === PROG3.POINTS_PER_LEVEL && p3.poolBy.bow === PROG3.POINTS_PER_LEVEL && p3.free === PROG3.FREE_POINTS_PER_LEVEL,
+    { pool: p3.pool, poolBy: p3.poolBy, free: p3.free });
+  /* a point placed on a shared stat, one on the sword, one on the bow */
   room._handleProg3Allocate({ id: pid }, { stat: 'hp' });
   room._handleProg3Allocate({ id: pid }, { stat: 'dmg', cat: 'sword' });
+  room._handleProg3Allocate({ id: pid }, { stat: 'dmg', cat: 'bow' });
   await settle();
-  check('5. a placed point moves one point from its pool to its stat (place_body and place_shared; place_atk, place_lane_pool and place_lane_by)',
-    p3.alloc.hp === 1 && p3.shared === PROG3.SHARED_POINTS_PER_LEVEL - 1 && p3.atk.sword.dmg === 1 && p3.pool === PROG3.POINTS_PER_LEVEL - 1 && p3.poolBy.sword === PROG3.POINTS_PER_LEVEL - 1,
-    { alloc: p3.alloc.hp, shared: p3.shared, dmg: p3.atk.sword.dmg, pool: p3.pool, poolBy: p3.poolBy });
-  /* the points reset deals it all back */
+  check('5. a placed point moves one point from its pool to its stat (place_body, place_free and place_free_by; place_atk; place_lane_pool and place_lane_by)',
+    p3.alloc.hp === 1 && p3.atk.sword.dmg === 1 && p3.atk.bow.dmg === 1 && p3.free === PROG3.FREE_POINTS_PER_LEVEL - 2 && p3.freeBy.sword === PROG3.FREE_POINTS_PER_LEVEL - 2
+      && p3.pool === PROG3.POINTS_PER_LEVEL - 1 && p3.poolBy.bow === PROG3.POINTS_PER_LEVEL - 1,
+    { alloc: p3.alloc.hp, dmg: [p3.atk.sword.dmg, p3.atk.bow.dmg], free: p3.free, freeBy: p3.freeBy, pool: p3.pool, poolBy: p3.poolBy });
+  /* the switch thrown: 3 + 3 again (level_shared), a shared stat drawing the shared pool (place_shared) */
+  room._liveFlags = { sixpoints: false };
+  room._prog3AwardXp(pid, ps, 'sword', prog3XpRequired(2), { flat: true });
+  room._handleProg3Allocate({ id: pid }, { stat: 'dodge' });
+  await settle();
+  check('5. with `sixpoints: false` a level-up mints 3 + 3 again (level_shared) and a shared stat draws the shared pool first (place_shared)',
+    p3.sk.sword.level === 3 && p3.shared === PROG3.SHARED_POINTS_PER_LEVEL - 1 && p3.poolBy.sword === PROG3.POINTS_PER_LEVEL && p3.alloc.dodge === 1 && p3.free === PROG3.FREE_POINTS_PER_LEVEL - 2,
+    { shared: p3.shared, poolBy: p3.poolBy, free: p3.free });
+  room._liveFlags = {};
+  /* the points reset deals it all back, by the six-points rule */
   room._handlePointsReset({ id: pid });
   await settle();
-  check('5. the points reset deals every placed point back (points_reset)',
-    p3.alloc.hp === 0 && p3.atk.sword.dmg === 0 && p3.pool === PROG3.POINTS_PER_LEVEL && p3.poolBy.sword === PROG3.POINTS_PER_LEVEL && p3.shared === PROG3.SHARED_POINTS_PER_LEVEL,
-    { alloc: p3.alloc.hp, dmg: p3.atk.sword.dmg, pool: p3.pool, poolBy: p3.poolBy, shared: p3.shared });
+  check('5. the points reset deals every placed point back by the six-points rule (points_reset)',
+    p3.alloc.hp === 0 && p3.atk.sword.dmg === 0 && p3.free === 2 * PROG3.FREE_POINTS_PER_LEVEL && p3.freeBy.sword === 2 * PROG3.FREE_POINTS_PER_LEVEL
+      && p3.pool === PROG3.POINTS_PER_LEVEL && p3.poolBy.bow === PROG3.POINTS_PER_LEVEL && p3.poolBy.sword === 0 && p3.shared === 0,
+    { alloc: p3.alloc.hp, dmg: p3.atk.sword.dmg, free: p3.free, freeBy: p3.freeBy, pool: p3.pool, poolBy: p3.poolBy, shared: p3.shared });
 }
 
 /* ══════════ R. THE RUNNING ROOM (v2.3.6440, card DG PR 1) ══════════

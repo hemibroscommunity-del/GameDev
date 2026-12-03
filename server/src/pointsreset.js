@@ -139,13 +139,15 @@ export const pointsResetMethods = {
     }
     if (pointsPlaced(ps.prog3) === 0) { this._pointsResetSend(pid, { ok: false, err: 'none' }); return; }
     const sumRule = typeof this._oneLevelOn === 'function' ? !this._oneLevelOn() : false;
-    prog3RespecPoints(ps.prog3, sumRule, 'points_reset');   /* v2.3.5283: the skill points' door */
+    /* v2.3.6981: dealt by the six-points rule (prog3.js _prog3SixOn): the free
+       pool for your best weapon, 3 a level for each other one */
+    prog3RespecPoints(ps.prog3, sumRule, 'points_reset', typeof this._prog3SixOn === 'function' && this._prog3SixOn());   /* v2.3.5283: the skill points' door */
     ps._pointsResetAt = now;
     this._pointsResetRoomStamp(pid, now);
     this._prog3Recompute(ps);
     this._saveRpg(pid, ps);
     const p3 = ps.prog3;
-    this._pointsResetSend(pid, { ok: true, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared });
+    this._pointsResetSend(pid, { ok: true, pool: p3.pool, poolBy: { ...p3.poolBy }, shared: p3.shared, free: p3.free, freeBy: { ...p3.freeBy } });   /* v2.3.6981: + the free points */
     const ws = this._wsBySessionId(pid);
     if (ws) this._sendPlayerState(ws, pid);
   },

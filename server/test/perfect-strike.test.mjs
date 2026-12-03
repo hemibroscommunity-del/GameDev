@@ -30,8 +30,16 @@
  * measures its own judge alone. */
 import { readFileSync } from 'node:fs';
 import { GameRoom } from '../src/index.js';
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 import { FREE_SWING } from '../src/freeswing.js';
 import { PROG3, prog3StatValue } from '../src/prog3.js';
+import { partnerCut, PARTNER_SHARE } from '../src/partners.js';   /* v2.3.6985: Speed's partner */
 import { flagNameOk } from '../src/liveops.js';
 
 let failures = 0;
@@ -306,10 +314,18 @@ check('4. a new character\'s flicked bow cycle is the phone\'s 371 ms', BCYC ===
   const was = ps.prog3 && ps.prog3.atk ? JSON.parse(JSON.stringify(ps.prog3.atk)) : null;
   ps.prog3.atk = ps.prog3.atk || {};
   ps.prog3.atk.bow = Object.assign({}, ps.prog3.atk.bow, { aspd: 999 });
-  const fast = room._pfBowCycleMs(ps);
   const cut = PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'bow', null);
-  const want = Math.max(215, Math.floor(Math.max(200, Math.floor(600 * Math.max(0.5, 1 - cut) * 0.825)) * 0.75));
-  check('4. the Speed stat (the Bow lane) shortens the bow\'s cycle as it shortens the phone\'s', fast === want && fast < BCYC, { fast, want });
+  const bowCycle = (c) => Math.max(215, Math.floor(Math.max(200, Math.floor(600 * Math.max(0.5, 1 - c) * 0.825)) * 0.75));
+  /* v2.3.6985 (card PTS PR 6): Speed's partner is a storm gem in the bow
+     (partners.js): four fifths of the hits the cut saves without it */
+  const slow = room._pfBowCycleMs(ps);
+  check('4. without its partner (no storm gem in the bow) the Speed stat shortens the cycle by four fifths of the hits its cut saves',
+    !ps.rangedWeapon.element1 && slow === bowCycle(partnerCut(cut, PARTNER_SHARE)) && slow < BCYC, { slow, want: bowCycle(partnerCut(cut, PARTNER_SHARE)) });
+  ps.rangedWeapon.element1 = 'storm';
+  const fast = room._pfBowCycleMs(ps);
+  const want = bowCycle(cut);
+  check('4. the Speed stat (the Bow lane) shortens the bow\'s cycle as it shortens the phone\'s (v2.3.6985: with a storm gem)', fast === want && fast < slow, { fast, want, slow });
+  delete ps.rangedWeapon.element1;
   if (was) ps.prog3.atk = was; else delete ps.prog3.atk;
   ps.amulet = { gem: 'storm', tier: 'mythic' };
   check('4. a mythic storm amulet (+6.5%): 495 / 1.065 = 464, x0.75 = 348', room._pfBowCycleMs(ps) === 348, room._pfBowCycleMs(ps));

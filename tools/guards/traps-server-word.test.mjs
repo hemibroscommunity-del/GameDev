@@ -110,7 +110,8 @@ const SCRATCH = {
     '_lastRewardsGetAt', '_lastSalvageAt', '_pointsResetAt'],
   /* worked out again from what is saved, or claimed again by the phone at
      each join and clamped (grids.js "session-only equipment-derived") */
-  derived: ['manaBlocks', 'stamBlocks', 'def', 'amuletHpRegen', 'amuletStaminaRegen'],
+  derived: ['manaBlocks', 'stamBlocks', 'def', 'amuletHpRegen', 'amuletStaminaRegen',
+    '_p3Bars' /* v2.3.6983: the bars' partners as the recompute last read them (partners.js), for the regen tick: worked out again at every join */],
   /* kept in a record of its own (registered in ARCHITECTURE-HANDOFF's
      rule-2 table), put on `ps` when it loads */
   ownRecord: ['apOnce' /* aponce:<pid> */, 'bro', 'broN' /* the Hemi Bro link */, 'allyTag' /* the party's */],

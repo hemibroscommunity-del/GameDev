@@ -2813,6 +2813,8 @@ Screens: dash-item-page
 
 Sources: src/game/itemInspect.js, src/data/say/itemInspect.js, src/ui/mobile/dash/ItemPage.jsx, itemPageOpen.js, itemPage.css, gearCells.js, GearPanels.jsx (the summary's Details), BottomDashboard.jsx (PANELS.item), tools/guards/item-inspect.test.mjs, tools/qa/mp/mp-ui2gear.mjs, docs/shots/ui2-gear-*.png.
 
+- **A shield's numbers are what a block costs** (v2.3.6987, card PTS part 9; the owner, 2026-12-02: "One bar": the Energy bar is the shield's hp, a blocked hit drains it by how hard it hits, a better shield loses less). Against a worker that says `caps.blockByHit`, every shield reader (the Gear tab's rows and comparison, the item page's comparison, the item card's delta, the equipment sheet's card and totals) shows "Block cost: N Energy a hit" (an ordinary hit of your level; lower is better, so a comparison greens a cheaper one) and "Saves N%" when the shield saves anything, never the Block % and Defence nothing in a fight reads (`src/data/blockByHit.js`; docs/specs/six-points.md (i)). Its Stamina +N row is unchanged (display only too; flagged). Against any other worker, the old rows.
+
 ## Gear's two panels (v2.3.6688, card UI2-gear PR 2)
 Screens: dash-gear-panels, dash-gear-look-bag, dash-gear-look-worn
 
@@ -3083,6 +3085,34 @@ Screens: menus3-power
 **Flagged to the owner:** the document's "Undo while the panel stays open" is the draft now (decided 5); the game has no overall XP of its own (the best weapon's is shown); the wireframe's four stats a lane are the game's six (and the body's seven); the stats line's "13 numbers" are split by lane (a weapon's eight, the body's six); the P key still opens today's Bro page (the keys wait for their own step).
 
 Sources: src/game/menus3Power.js, menus3Router.js; src/ui/menus3/Menus3Power.jsx, Menus3Panel.jsx, menus3Wire.js, menus3.css; src/ui/mobile/sheet/StatTree.jsx (`at`); src/ui/hud/HudArt.jsx, CharacterHud.jsx; server/test/menus3-power.test.mjs; tools/qa/mp/mp-menus3power.mjs.
+
+## Power and the Points window: six points a level, one pot (v2.3.6982, card PTS PR 3)
+Screens: menus3-power
+
+**What it is for:** the owner, 2026-12-02: *"allow 6 points per combat level to allocate however you want between character and the leveled up primary combat skill"* (docs/specs/six-points.md (a)). The worker (PR 2, caps.sixPoints) mints six FREE points when a level-up raises your level, stamped to the weapon that went up; each buys that weapon's six or the body's seven. This change makes the page show them, whenever the worker's block carries them.
+
+**Decisions, and why (the rules src/game/sixPoints.js and src/game/menus3Power.js; the readers src/data/prog3.js prog3FreeBy / prog3Free):**
+- **One pot, said once.** Bro · Power's points line gains one gold pill a pot: "6 points: Body or Sword" (Power's own words: Sword, Bow, Staff, Body), after the lane's own kind and before the spares, "6 → 4 points: Body or Sword" while a draft takes some. A weapon's lane lists only its own pot; Body lists every weapon's that has some (a bow that passed the sword has a pot of its own). Never two numbers to add: the old Points tab (`?menus3=0`) says "6 points: Character or Melee" in its head's label and tip, the counts on its frames already holding the pot.
+- **Every count holds the pot where the worker spends it**: a weapon's count adds ITS OWN free points (another weapon's never: the worker refuses them, so its + stays grey); Body's adds every weapon's. The dot, the lane's "n left", the + and the stepper's most all read these counts, so nothing lights for a point the worker would refuse.
+- **The draft is the worker's order**: a weapon's upgrade takes its lane point, then its own free point, then a spare; a Body upgrade the shared point, then the free point of the weapon in hand, else the weapon with the most, then a spare (server/src/prog3.js _handleProg3Allocate). mirror-audit 12b plays 160 blocks stage by stage against the real worker.
+- **The level-up banner says the gain**: "Melee Level · +6 points" when the level put six in the pot; a level below your best (3 lane points) and every older worker keep today's caption.
+- **The badges**: the dashboard's total adds the pot; a weapon's chip adds its own pot only.
+- **The counts read the pot whenever the worker's block carries it** (v2.3.6982, sitting 81's hold): an older worker sends none, so its window is today's two pots exactly; with `sixpoints: false` the points migration v23 dealt into the pot stay spendable at the worker, so the counts and the + show them (hidden behind the cap, they stranded every point: a level-40 sword read Sword 0, Body 0). Only the banner's "+6 points" waits for the cap.
+
+## Each stat's partner on its Power card (v2.3.6985, card PTS PR 6)
+Screens: menus3-partners
+
+**What it is for:** telling you, on the card where you place points, what makes each stat full. The owner, 2026-12-02: *"each allocable skill should have a reason why it could be the most preferred ... It could reach full synergy potential with certain items equipped or combinations of things and remain somewhat underpowered until then though."* Every one of the 13 stats has one partner (a thing worn, or one pairing); without it the stat buys four fifths (`docs/specs/six-points.md` (b)).
+
+**Decisions, and why:**
+- **One short line on the card, under its points**: "Full · no shield" in gold when you have the partner, "4/5 · chest armour" muted when you do not. The cards are two across on an upright phone, so the line is the partner's short name (at most about 20 letters) and cut with an ellipsis rather than wrapped; four fifths reads "4/5", the spec's own words.
+- **The whole sentence under the cards**, for the card last touched (the focus line that already said its number now -> after): "4/5 now: full with chest armour on." / "Full, with a free off hand (no shield)." It says what to get, in the game's own words for it (a hardened weapon, the Blacksmith, H1 or more).
+- **The card changes the moment the thing is on**: the answer is the page's own copy of the worker's rule (`src/data/partners.js`, held to the worker's by `mirror-audit`), read at every draw from what you wear, the weapon's rung, hardness and gems, your mana blocks, a meal running and the pet out. The numbers move with it: the preview's now -> after, the DPS line, the bars and the walk all read the same share the worker rolls.
+- **Shown only while the worker says `caps.partners`**: an older worker, or the switch `partners: false`, rolls every stat full, and a card saying "4/5" there would tell a number the wire does not pay.
+- **Stamina's partner reads "a shield"**: the shield fighter's stat (the owner, 2026-12-02: *"Shield fighter"*), the bar that pays for blocking and rolling, not the sprint's.
+- **Only the new menus' Power** (`?menus3`, the owner's): the old Points window under `?menus3=0` shows no partner line.
+
+Sources: src/data/partners.js, partnerRung.js; src/game/partnerFacts.js; src/ui/menus3/Menus3Partner.jsx, Menus3Power.jsx, menus3.css; src/data/say/partners.js; server/test/mirror-audit.test.mjs; tools/qa/mp/mp-partners.mjs.
 
 ## The new menus' Skills: the ten, a skill's page, its guild inline (v2.3.6865, card MN step 6)
 Screens: menus3-skills, menus3-skill

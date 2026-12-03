@@ -95,7 +95,9 @@ const R = await import('../../src/rendering/bodyRecolor.js');
   check('§1c the picture is kept after the retint and before the first drawing', iBase > 0 && iStamp > iBase && body.slice(0, iBase).indexOf('stampRegion(d') < 0, { iBase, iStamp });
   check('§1d made clear after the eye\'s erase, before the solid tool, the eyes painted on the kept picture as the numbers paint them',
     iMarks > iBlank && iBlank > 0 && iTool > iMarks && /_paintEyes\(_marksBase/.test(body.slice(iMarks, iTool)) && /marksOfDiff\(d, _marksBase\)/.test(body.slice(iMarks, iTool)), { iBlank, iMarks, iTool });
-  check('§1e bakeBodyFull hands `marks` on, never for fishing', /const \{[^}]*\bmarks \} = j;/.test(RECOLOR) && /!!marks && pose !== 'fish'\)/.test(RECOLOR));
+  /* v2.3.7124 (card LIT, PR 24): fishing too now (the drawings alone over the numbers' fish frame, asked only for a
+     bare fisher while lit: playerSkins.js getFishMarksFrame; lit-fish.test) -- the rule was "never for fishing" */
+  check('§1e bakeBodyFull hands `marks` on, fishing included', /const \{[^}]*\bmarks \} = j;/.test(RECOLOR) && /    !!marks\);   \/\* v2\.3\.6966; v2\.3\.7124/.test(RECOLOR));
 }
 
 /* §2 their own sheet */
@@ -125,7 +127,8 @@ const R = await import('../../src/rendering/bodyRecolor.js');
   const ok = fnText(ER, 'function _marksArmourOk(');
   check('§4a bare or under armour masked from the numbers, not the south block, not fishing (D3)',
     /if \(southBlock \|\| pose === 'fish' \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(gate)
-    && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && pose !== 'pickup' && lookArmourOn\(\)\)/.test(ok)
+    /* v2.3.7125 (card LIT, PR 25): picking up in armour too, unless `?litpickup=0` (lit-pickup.test) */
+    && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && \(pose !== 'pickup' \|\| _pickupLit\) && lookArmourOn\(\)\)/.test(ok)
     && /const _marksUnderArmour = !sw\('litmarks'\);/.test(ER)
     && /const _lmk = _lookTex \? null : _localLookMarks\(pose, dir, frameIdx, _shirtT, _bodyArt, _southBlock\);/.test(ER)
     && /let tex = _lookTex \|\| \(_lmk && _lmk\.body\) \|\| /.test(ER), gate + ok);

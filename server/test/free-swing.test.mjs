@@ -27,8 +27,16 @@
  *      meets today's sword exactly;
  *  12. the state is small, and the speed stat shortens the cycle. */
 import { GameRoom } from '../src/index.js';
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 import { FREE_SWING } from '../src/freeswing.js';
 import { PROG3, prog3StatValue } from '../src/prog3.js';
+import { partnerCut, PARTNER_SHARE } from '../src/partners.js';   /* v2.3.6985: Speed's partner */
 import { BLOCK_STAMINA_COST } from '../src/data.js';
 import { flagNameOk } from '../src/liveops.js';
 
@@ -406,11 +414,20 @@ check('12. a new character\'s sword cycle is the untried 600 ms', cycle === 600,
   for (const [name, every] of [['1x', 600], ['2x', 300], ['4x', 150], ['floor', 100]]) runs[name] = duel(every, 6000).dmg;
   check('10. damage on a player over 6 s is the same at every rate (within 1)', Object.values(runs).every((d) => Math.abs(d - one.dmg * 11) <= 1),
     { want: one.dmg * 11, runs });
-  /* the blocker's stamina */
+  /* the blocker's stamina (v2.3.6987: the flat 10 is `blockbyhit: false`'s;
+     by the blow, the share is the same rule: 10b) */
+  room._liveFlags = { blockbyhit: false };
   const blk1 = duel(600, 0, { block: true });
   check('10. a blocked full swing costs its 10 stamina (guard)', blk1.stamina === Math.max(1, Math.round(BLOCK_STAMINA_COST * room._blockStaminaMult(B.ps))), blk1);
   const blk = duel(150, 6000, { block: true });
   check('10. blocked at 4x for 6 s, the stamina is what blocking every cycle costs (within 1)', Math.abs(blk.stamina - blk1.stamina * 11) <= 1, { blk, want: blk1.stamina * 11 });
+  room._liveFlags = {};
+  /* 10b. v2.3.6987: priced by the blow, a light swing still pays its share
+     of a full one's price, so the rate buys nothing (within the rounding of
+     11 shares) */
+  const bb1 = duel(600, 0, { block: true });
+  const bb = duel(150, 6000, { block: true });
+  check('10b. `blockbyhit` on: blocked at 4x for 6 s costs what blocking every full swing costs (within 2)', bb1.stamina > 0 && Math.abs(bb.stamina - bb1.stamina * 11) <= 2, { bb, want: bb1.stamina * 11 });
   /* no status from a light swing; the bonus never on a player */
   room._liveFlags = { weapongem: false };
   arm(A); target(); room._pvpHitLanes = new Map(); T += 10000;
@@ -487,9 +504,18 @@ check('12. a new character\'s sword cycle is the untried 600 ms', cycle === 600,
   const was = ps.prog3 && ps.prog3.atk ? JSON.parse(JSON.stringify(ps.prog3.atk)) : null;
   ps.prog3.atk = ps.prog3.atk || {};
   ps.prog3.atk.sword = Object.assign({}, ps.prog3.atk.sword, { aspd: 999 });
+  /* v2.3.6985 (card PTS PR 6): Speed's partner is a storm gem in the weapon
+     (partners.js): without it the cut saves four fifths of the hits it saves
+     (partnerCut); with it, the whole cut */
+  const cut = PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'sword', null);
+  const slow = room._fsCycleMs(ps);
+  const wantSlow = 600 * Math.max(0.5, 1 - partnerCut(cut, PARTNER_SHARE));
+  check('12. without its partner (no storm gem) the Speed stat shortens the cycle by four fifths of the hits its cut saves', !ps.weapon.element1 && Math.abs(slow - wantSlow) < 1e-9 && slow > 366, { slow, wantSlow });
+  ps.weapon.element1 = 'storm';
   const fast = room._fsCycleMs(ps);
-  const want = 600 * Math.max(0.5, 1 - PROG3.ATK.aspd.max * prog3StatValue(ps, 'aspd', 'sword', null));
-  check('12. the Speed stat shortens the cycle as it shortens the untried sword\'s (366 ms at its asymptote)', Math.abs(fast - want) < 1e-9 && fast >= 366 && fast < 400, { fast, want });
+  const want = 600 * Math.max(0.5, 1 - cut);
+  check('12. the Speed stat shortens the cycle as it shortens the untried sword\'s (366 ms at its asymptote; v2.3.6985: with a storm gem)', Math.abs(fast - want) < 1e-9 && fast >= 366 && fast < 400 && fast < slow, { fast, want });
+  delete ps.weapon.element1;
   if (was) ps.prog3.atk = was; else delete ps.prog3.atk;
   const legacy = { weaponSpecs: { sword: { tempo: 60 } } };
   check('12. an older character\'s Tempo channel: 60 points, 420 ms', Math.abs(room._fsCycleMs(legacy) - 420) < 1e-9, room._fsCycleMs(legacy));

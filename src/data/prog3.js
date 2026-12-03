@@ -21,6 +21,8 @@
    abilities.js, never the reverse). */
 import { rpgBlockSize } from './abilities.js';
 import { healthPerPoint, isOneLevelEnabled } from './oneFormula.js'; /* v2.3.3260: a Max HP point's worth; v2.3.3538: one level */
+import { statPartner, partnerCut, setPartnersEnabled } from './partners.js';
+export { statPartner } from './partners.js';   /* v2.3.6985: for gameSystems.js recalcDerived (its one import line from here) */ /* v2.3.6985: each stat's partner (card PTS PR 6), behind caps.partners */
 
 export const PROG3 = {
   SKILLS: ['sword', 'bow', 'staff'], // storage keys; displayed Melee / Bow / Magic
@@ -33,6 +35,13 @@ export const PROG3 = {
      point (owner: "you earn one 'shared' point too").  The level banner
      reads this; the mint is the server's (prog3.js _prog3AwardXp). */
   SHARED_POINTS_PER_LEVEL: 3,
+  /* v2.3.6982 (card PTS PR 3): SIX POINTS A LEVEL, ONE POT -- a level-up
+     that raises your level mints this many FREE points (`free`, and
+     `freeBy[cat]` stamped to that weapon), each for that weapon's six stats
+     or the seven character stats.  The level banner and the Points window
+     read it (the banner's "+6" behind caps.sixPoints); the mint is the worker's (prog3.js
+     FREE_POINTS_PER_LEVEL, _prog3AwardXp).  MIRROR: mirror-audit 12. */
+  FREE_POINTS_PER_LEVEL: 6,
   /* v2.3.1668: BODY is global, ATK is allocated per combat type — see
      the server's PROG3 block for the reasoning.  Mirror both or the
      readouts drift from the rolls.
@@ -433,6 +442,23 @@ var _prog3shared = false;
 export function setProg3SharedEnabled(on) { _prog3shared = !!on; }
 export function isProg3SharedEnabled() { return _prog3shared; }
 
+/* ═══ v2.3.6982: caps.sixPoints -- SIX POINTS A LEVEL, ONE POT (card PTS PR 3) ═══
+   docs/specs/six-points.md (a): a level-up that raises your level mints six
+   FREE points stamped to its weapon (`prog3.free`, `prog3.freeBy[cat]`); each
+   buys that weapon's six stats or the seven character stats.  Against a
+   worker that says so, the counts below add them: a weapon's count its own
+   free points (never another weapon's: the worker refuses), the character's
+   count every weapon's (the worker draws the weapon in hand's, else the
+   most).  The counts read `free` whenever the block carries it, the cap or
+   not (prog3FreeBy: `sixpoints: false` leaves the dealt points spendable at
+   the worker, so the page shows them); an older worker sends none, so its
+   window is today's two pots exactly.  The cap gates only the level-up
+   banner's "+6 points".  Nothing new is ever SENT on it: a spend is the same
+   `prog3_allocate`. */
+var _sixPoints = false;
+export function setSixPointsEnabled(on) { _sixPoints = !!on; }
+export function isSixPointsEnabled() { return _sixPoints; }
+
 /* ═══ v2.3.2680: caps.prog3rel — RELATIVE POINT VALUE ═══
    A worker advertising this rolls the CURVE (PROG3 rows above) with the
    EDGE; one without it rolls the linear PROG3_LINEAR math.  Every reader
@@ -537,7 +563,7 @@ export function prog3ElemPower(rpg, cat, mlvl) {
     return Math.max(0, Math.min(75, g)) * 1;   /* the retired BODY.elem cap/per */
   }
   var c = (cat === 'bow' || cat === 'staff') ? cat : 'sword';
-  if (_prog3rel) return PROG3.ATK.elem.max * prog3StatValue(rpg, 'elem', c, mlvl); /* v2.3.2680: curve + edge */
+  if (_prog3rel) return PROG3.ATK.elem.max * prog3StatValue(rpg, 'elem', c, mlvl) * statPartner(rpg, 'elem', c); /* v2.3.2680: curve + edge; v2.3.6985: its partner (a gem), server elemAttackStat's share */
   return _linPts(rpg, 'elem', c) * PROG3_LINEAR.elem.per;
 }
 
@@ -571,6 +597,76 @@ export function isMilestonesRetired() { return _milestonesRetired; }
    worker that has retired it. */
 export function legacyStaminaMult(charLevel) {
   return (!_milestonesRetired && charLevel >= 10) ? 1.25 : 1;
+}
+
+/* ═══ v2.3.6984: THE NUMBERS OF SIX POINTS A LEVEL (card PTS PR 5) ═══
+   MIRROR server/src/ptsnumbers.js PTS_NUMBERS (mirror-audit holds every
+   field).  Each is the worker's only behind its cap: an older worker, or one
+   with the switch thrown, says nothing and the page keeps predicting today's
+   number (rule 19).  Display only: nothing is ever sent on them.
+     caps.luckSize   Luck's crit size heads for x3.0 (1.5 + LUCK_DMG_MAX), not x3.5;
+     caps.manaRung   a Max Mana point counts MANA_POINT_WEIGHT on the mana ladder;
+     caps.shortRanged  the bow's and staff's default reach RANGED_PX and Range to
+                     +RANGED_RANGE_MAX on those lanes (v2.3.6986, card PTS PR
+                     10: the page flies it -- gameSystems.js rangedBasePx, and
+                     prog3RangeMult's top below; the worker allows either rule).
+                     NOT display only: the arrow's flight, the sight and the
+                     thumb buttons read it (the worker still only bounds them).
+   The burn's scale, the smoulder and stamina's refill are the worker's alone
+   (the page draws what it is sent). */
+export const PTS_NUMBERS = Object.freeze({
+  ELEM_HIT_DIV: 80,
+  LUCK_DMG_MAX: 1.5,
+  MANA_POINT_WEIGHT: 2,
+  STAM_REGEN_SHARE: 0.07,
+  STAM_REGEN_WAS: 7,
+  RANGED_PX: 300,
+  RANGED_PX_WAS: 675,
+  RANGED_RANGE_MAX: 1.5,
+});
+var _luckSize = false;
+export function setLuckSizeEnabled(on) { _luckSize = !!on; }
+var _manaRung = false;
+export function setManaRungEnabled(on) { _manaRung = !!on; }
+/* v2.3.6986 (card PTS PR 10): caps.shortRanged -- the bow's and staff's short
+   default (300 px, Range to +150 % on those two lanes).  Off (an older worker,
+   or `shortranged` thrown): today's 675 px and +55 % exactly. */
+var _shortRanged = false;
+export function setShortRangedEnabled(on) { _shortRanged = !!on; }
+export function isShortRanged() { return _shortRanged; }
+/* the bow's and staff's reach before Range, game px, as THIS worker flies it
+   (server ptsnumbers.js _rangedReachPx's base): 300 under the cap, else 675 */
+export function prog3RangedBasePx() { return _shortRanged ? PTS_NUMBERS.RANGED_PX : PTS_NUMBERS.RANGED_PX_WAS; }
+/* Range's top on the lane `cat`, as THIS worker reads it (server ptsnumbers.js
+   _rangeTop): the bow's and staff's +150 % under the short default, else +55 % */
+export function prog3RangeTop(cat) {
+  return (cat === 'bow' || cat === 'staff') && _shortRanged ? PTS_NUMBERS.RANGED_RANGE_MAX : PROG3.ATK.range.max;
+}
+/* Luck's crit-size top, as THIS worker rolls it */
+export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX : PROG3.ATK.luck.dmgMax; }
+/* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
+export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POINT_WEIGHT : 1; }
+/* v2.3.6987 (card PTS, part 9): caps.blockByHit -- the worker prices a
+   blocked hit by how hard it hits (server/src/blockhit.js); the page's copy
+   and its readers are src/data/blockByHit.js, which reads this flag (kept
+   here so that file imports this one, never the other way: no cycle) */
+var _blockByHit = false;
+export function setBlockByHitEnabled(on) { _blockByHit = !!on; }
+export function isBlockByHitOn() { return _blockByHit; }
+/* v2.3.6988 (card PTS, part 10): caps.stamBlock -- Stamina's points make a
+   blocked hit cheaper (server/src/blockhit.js stamBlockMult) */
+var _stamBlock = false;
+export function setStamBlockEnabled(on) { _stamBlock = !!on; }
+export function isStamBlockOn() { return _stamBlock; }
+/* the display-only caps of a state_sync in one call (wsClient.js, through
+   game/partnerFacts.js prog3PageCaps): caps.milestonesRetired, caps.luckSize,
+   caps.manaRung; v2.3.6985: and caps.partners; v2.3.6987: and caps.blockByHit;
+   v2.3.6988: and caps.stamBlock */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, partners, blockByHit, stamBlock) {
+  setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung);
+  setPartnersEnabled(partners);   /* v2.3.6985: caps.partners (card PTS PR 6): each stat's partner in the page's numbers and on the Points window */
+  setBlockByHitEnabled(blockByHit);   /* v2.3.6987: caps.blockByHit (card PTS, part 9) */
+  setStamBlockEnabled(stamBlock);   /* v2.3.6988: caps.stamBlock (card PTS, part 10) */
 }
 
 /* The special's mana cost, client-side.  ONE definition — playerActions
@@ -758,16 +854,55 @@ export function prog3PoolAny(rpg) {
   for (var i = 0; i < PROG3.SKILLS.length; i++) summed += prog3PoolBy(rpg, PROG3.SKILLS[i]);
   return Math.max(0, total - summed);
 }
-/* What this lane can actually spend: its own points plus the free ones. */
+/* ═══ v2.3.6982: THE FREE POINTS, AS THE WORKER READS THEM (card PTS PR 3) ═══
+   server/src/prog3.js _handleProg3Allocate `freeOf(c)`: a weapon's part,
+   whole and never above the whole (`free`).  prog3Free is the parts' sum (the
+   worker's sanitizer makes `free` that sum; a forged whole above its parts
+   buys nothing there, so it counts nothing here).
+   v2.3.6982 (sitting 81's hold, PTS part 11): read WHENEVER the worker's
+   block carries `freeBy`, the cap or not.  Gated on caps.sixPoints before,
+   the kill switch stranded every point: migration v23 deals every point into
+   `free` whatever `sixpoints` says, and the worker spends `free` whatever it
+   says, but the page counted 0 (a level-40 sword: Sword 0, Body 0, no +, the
+   reset 'none').  An older worker never sends `freeBy`, so its window is
+   still today's two pots exactly: either side still ships first. */
+function _wholeOf(v) { var n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? Math.min(999, n) : 0; }
+export function prog3FreeBy(rpg, cat) {
+  var p3 = rpg && rpg.prog3;
+  var by = p3 && p3.freeBy;
+  if (!by || typeof by !== 'object' || PROG3.SKILLS.indexOf(cat) < 0) return 0;
+  return Math.min(_wholeOf(p3.free), _wholeOf(by[cat]));
+}
+export function prog3Free(rpg) {
+  var n = 0;
+  for (var i = 0; i < PROG3.SKILLS.length; i++) n += prog3FreeBy(rpg, PROG3.SKILLS[i]);
+  return n;
+}
+/* The weapon whose free points a CHARACTER stat draws, the worker's order:
+   the weapon in hand's while it has some, else the weapon with the most (the
+   first of a tie, in SKILLS order); null when none has any. */
+export function prog3FreeCat(rpg) {
+  var hand = prog3ActiveCat(rpg);
+  if (prog3FreeBy(rpg, hand) > 0) return hand;
+  var pot = null;
+  for (var i = 0; i < PROG3.SKILLS.length; i++) {
+    var c = PROG3.SKILLS[i];
+    if (prog3FreeBy(rpg, c) > 0 && (!pot || prog3FreeBy(rpg, c) > prog3FreeBy(rpg, pot))) pot = c;
+  }
+  return pot;
+}
+/* What this lane can actually spend: its own points plus the free ones.
+   v2.3.6982: plus its own free points (0 when the block carries none). */
 export function prog3PoolFor(rpg, cat) {
-  return prog3PoolBy(rpg, cat) + prog3PoolAny(rpg);
+  return prog3PoolBy(rpg, cat) + prog3FreeBy(rpg, cat) + prog3PoolAny(rpg);
 }
 /* What the SHARED column can spend: the shared pool plus the free ones —
    or, against a worker without the shared pool, the whole lane total
    (every lane point bought body stats there).  v2.3.2592. */
 export function prog3PoolShared(rpg) {
   if (!_prog3shared) return prog3Pool(rpg);
-  return prog3Shared(rpg) + prog3PoolAny(rpg);
+  /* v2.3.6982: plus every weapon's free points (0 when the block carries none) */
+  return prog3Shared(rpg) + prog3Free(rpg) + prog3PoolAny(rpg);
 }
 /* The lane a body spend should NAME against an old worker (which takes the
    point off a lane): the one with the most to spend.  Against a shared-pool
@@ -804,7 +939,7 @@ export function prog3IsAtkStat(stat) {
 /* v2.3.2680: the curve + edge on a relative worker; `mlvl` is the attacker's
    level when one is in hand, omitted for readouts (edge 1). */
 export function prog3DodgePct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.dodge.max * prog3StatValue(rpg, 'dodge', null, mlvl);
+  if (_prog3rel) return partnerCut(PROG3.BODY.dodge.max * prog3StatValue(rpg, 'dodge', null, mlvl), statPartner(rpg, 'dodge', null));   /* v2.3.6985: the partner (server _prog3DodgePct) */
   return _linPts(rpg, 'dodge') * PROG3_LINEAR.dodge.per;
 }
 /* v2.3.1668: crit/critDmg read the ACTIVE weapon's block unless a
@@ -818,7 +953,7 @@ export function prog3DodgePct(rpg, mlvl) {
    whichever the connected worker actually rolls (rule 19). */
 export function prog3CritPct(rpg, cat, mlvl) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3shared && _prog3rel) return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680 */
+  if (_prog3shared && _prog3rel) return PROG3.ATK.luck.base + PROG3.ATK.luck.max * prog3StatValue(rpg, 'luck', c, mlvl) * statPartner(rpg, 'luck', c); /* v2.3.2680; v2.3.6985: the partner */
   if (_prog3shared) return PROG3_LINEAR.luck.base + _linPts(rpg, 'luck', c) * PROG3_LINEAR.luck.per;
   return PROG3_LEGACY_ATK.crit.base + prog3AtkPts(rpg, c, 'crit') * PROG3_LEGACY_ATK.crit.per;
 }
@@ -830,7 +965,7 @@ export function prog3CritPct(rpg, cat, mlvl) {
    v2.3.2592: and the multiplier is LUCK's `dmgPer` half on a folded worker. */
 export function prog3CritMult(rpg, cat, mlvl) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3shared && _prog3rel) return 1.5 + PROG3.ATK.luck.dmgMax * prog3StatValue(rpg, 'luck', c, mlvl); /* v2.3.2680 */
+  if (_prog3shared && _prog3rel) return 1.5 + prog3LuckDmgMax() * prog3StatValue(rpg, 'luck', c, mlvl) * statPartner(rpg, 'luck', c); /* v2.3.2680; v2.3.6984: the size's top as this worker rolls it; v2.3.6985: the partner */
   if (_prog3shared) return 1.5 + _linPts(rpg, 'luck', c) * PROG3_LINEAR.luck.dmgPer;
   if (!_prog3x) return 1.5;
   return 1.5 + prog3AtkPts(rpg, c, 'critDmg') * PROG3_LEGACY_ATK.critDmg.per;
@@ -850,34 +985,34 @@ export function prog3CritFlat(rpg, cat) {
 export function prog3SpecialMult(rpg, cat, mlvl) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return 1 + PROG3.ATK.special.max * prog3StatValue(rpg, 'special', c, mlvl); /* v2.3.2680 */
+  if (_prog3rel) return 1 + PROG3.ATK.special.max * prog3StatValue(rpg, 'special', c, mlvl) * statPartner(rpg, 'special', c); /* v2.3.2680; v2.3.6985: the partner */
   return 1 + _linPts(rpg, 'special', c) * PROG3_LINEAR.special.per;
 }
 export function prog3RangeMult(rpg, cat) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return 1 + PROG3.ATK.range.max * prog3StatValue(rpg, 'range', c, null); /* v2.3.2680: curve, no edge */
+  if (_prog3rel) return 1 + prog3RangeTop(c) * prog3StatValue(rpg, 'range', c, null) * statPartner(rpg, 'range', c); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own reach: the worker bounds it at full); v2.3.6986: the lane's top (caps.shortRanged: the bow's and staff's +150 %) */
   return 1 + _linPts(rpg, 'range', c) * PROG3_LINEAR.range.per;
 }
 export function prog3MoveMult(rpg) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
-  if (_prog3rel) return 1 + PROG3.BODY.move.max * prog3StatValue(rpg, 'move', null, null); /* v2.3.2680: curve, no edge */
+  if (_prog3rel) return 1 + PROG3.BODY.move.max * prog3StatValue(rpg, 'move', null, null) * statPartner(rpg, 'move', null); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own walk: the worker bounds it at full) */
   return 1 + _linPts(rpg, 'move') * PROG3_LINEAR.move.per;
 }
 export function prog3DefPct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.def.max * prog3StatValue(rpg, 'def', null, mlvl); /* v2.3.2680 */
+  if (_prog3rel) return partnerCut(PROG3.BODY.def.max * prog3StatValue(rpg, 'def', null, mlvl), statPartner(rpg, 'def', null)); /* v2.3.2680; v2.3.6985: the partner, the hits it saves */
   return _linPts(rpg, 'def') * PROG3_LINEAR.def.per;
 }
 /* v2.3.2680: Resist's cut, one reader (the Points cell printed it inline). */
 export function prog3EresPct(rpg, mlvl) {
-  if (_prog3rel) return PROG3.BODY.eres.max * prog3StatValue(rpg, 'eres', null, mlvl);
+  if (_prog3rel) return partnerCut(PROG3.BODY.eres.max * prog3StatValue(rpg, 'eres', null, mlvl), statPartner(rpg, 'eres', null));   /* v2.3.6985: the partner */
   return _linPts(rpg, 'eres') * PROG3_LINEAR.eres.per;
 }
 /* v2.3.2680: the swing-period cut the Speed stat buys (swingCooldownMultFor
    turns it into the period multiplier), curve on a relative worker. */
 export function prog3AspdCut(rpg, cat) {
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return PROG3.ATK.aspd.max * prog3StatValue(rpg, 'aspd', c, null);
+  if (_prog3rel) return partnerCut(PROG3.ATK.aspd.max * prog3StatValue(rpg, 'aspd', c, null), statPartner(rpg, 'aspd', c));   /* v2.3.6985: the partner (server _prog3SpeedCut) */
   return _linPts(rpg, 'aspd', c) * PROG3_LINEAR.aspd.per;
 }
 /* v2.3.2680: POWER — the multiplier on (weapon base + skill term), pre-tier,
@@ -885,7 +1020,8 @@ export function prog3AspdCut(rpg, cat) {
    linear worker, whose flat Power prog3DmgTerm still adds. */
 export function prog3PowerMult(rpg, cat, mlvl) {
   if (!_prog3rel || !prog3Live(rpg)) return 1;
-  return 1 + PROG3.ATK.dmg.max * prog3StatValue(rpg, 'dmg', cat || prog3ActiveCat(rpg), mlvl);
+  var c = cat || prog3ActiveCat(rpg);
+  return 1 + PROG3.ATK.dmg.max * prog3StatValue(rpg, 'dmg', c, mlvl) * statPartner(rpg, 'dmg', c);   /* v2.3.6985: the partner (a weapon of your level) */
 }
 
 /* The trained-level damage term replacing stat × 0.1667 — mirrors the

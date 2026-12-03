@@ -168,6 +168,7 @@ import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   hasGatherTool,
   nodeShown /* v2.3.7041: drawn and solid -- the tool's rule and the pines everyone sees (card TRE part 2) */,
   NEED_AXE_TEXT /* v2.3.7041: "You need the axe" (src/data/say/seenPines.js) */,
+  rangedBasePx as mcRangedBasePx, bowReachPx as mcBowReachPx /* v2.3.6986: BOW_RANGE_PX x Range as this worker flies it (caps.shortRanged; data/rangedReach.js, through the barrel since v2.3.7041) */,
   tryWithoutTool, pressWithoutTool /* v2.3.7041: a tap or a press at a town pine with no axe says so (game/nodeSeen.js, re-exported by lifeSkills.js) */,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
@@ -486,7 +487,7 @@ import { climbBegin, climbSteer, climbSpeed, climbTick, riseSolidAt } from '@/ga
 import { tickJump, landJump } from '@/game/jumpActions.js';   /* v2.3.3017: jumping (X on a keyboard; v2.3.3105: a tap on the right stick -- v2.3.3712: no longer, so triggerJump is the button's alone) */
 import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack } from '@/game/tapJump.js';   /* v2.3.3105: a tap jumps only when nothing else wants it; v2.3.3145: and is not an attack until it is one; v2.3.3712: it attacks once now, never jumps */
 import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mcSwipeStart, mcSwipeMove, mcSwipeEnd, mcWasQuick, mcAssist, mcAskShot, mcAbort, mcMeleeAsk, mcSwingWaiting, mcSwingDone, mcReadyIn, mcTakeArmed, mcArmToggle, mcArmed, mcShoots } from '@/game/manualCombat.js';   /* v2.3.4395: manual combat (`?manual=1`): every attack is a swipe, no chosen lock */
-import { BOW_RANGE_PX as MC_BOW_RANGE_PX, bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
+import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
 import { interactKind } from '@/game/desktopControls.js';   /* v2.3.3105: what E (and now a tap on the right stick) does here; v2.3.4105: talkBeforeDoor retired (E never talks) */
 import { jumpAirborne, overLow, jumpLatched, jumpLatch, landedOver, flipBoost } from '@/game/jump.js';         /* v2.3.3017: ...and the low things it clears; v2.3.3499: a crossing once begun stays begun */
@@ -9439,8 +9440,8 @@ export var BroTown = function BroTown(_ref0) {
         pts.push(sp || { x: mo.x, y: mo.y });
       }
       var gx = S._bowGripX != null ? S._bowGripX : S.player.x, gy = S._bowGripY != null ? S._bowGripY : S.player.y;
-      var reach = MC_BOW_RANGE_PX;
-      try { reach = MC_BOW_RANGE_PX * mcBowRangeMult(S.rpg); } catch (e2) { /* the plain reach */ }
+      var reach = mcRangedBasePx();
+      try { reach = mcBowReachPx(S.rpg); } catch (e2) { /* the plain reach */ }   /* v2.3.6986: the worker's reach (caps.shortRanged: 300 px) */
       ang = mcAssist(ang, gx, gy, pts, reach);
     }
     S._aimAngle = ang;

@@ -525,6 +525,12 @@ export const cookingMethods = {
   _buffActive(ps, name) {
     return !!(ps && ps._buffs && ps._buffs[name] && Date.now() < ps._buffs[name]);
   },
+  /* v2.3.6983: is a meal's effect running (any timer of the meal slot)?  Max
+     HP's partner (partners.js STAT_PARTNERS.hp); a magnitude kept beside a
+     timer (xpMul) is never a time to the clock, so it never reads running. */
+  _mealRunning(ps) {
+    return MEAL_BUFF_KEYS.some((k) => this._buffActive(ps, k));
+  },
 
   // ═══ NPC consumables shop (server-authoritative purchase) ═══
   //
@@ -782,6 +788,9 @@ export const cookingMethods = {
       if (Number.isFinite(dish.power) && dish.power > 0 && dish.power <= 3) ps._buffs.damageMul = 1 + dish.power;
       ps._buffs.damage = endsAt;
     }
+    /* v2.3.6983: a meal is Max HP's partner (partners.js): the bars are
+       derived again before the player_state every caller sends next */
+    if (dish.slot === 'meal' && ps.prog3 && typeof this._prog3Recompute === 'function') this._prog3Recompute(ps);
     return true;
   },
 

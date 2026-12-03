@@ -81,6 +81,12 @@ room._liveFlags = {};
       && healthAt(1, 0, false, true) === 118, [healthAt(1, 0, true, true), healthAt(20, 0, true, true), healthAt(1, 0, false, true)]);
   A.prog3.sk.sword.level = 20; A.prog3.alloc = Object.assign(A.prog3.alloc || {}, { hp: 5 });
   room._prog3Recompute(A);
+  /* v2.3.6985 (card PTS PR 6): with no meal running a Max HP point counts
+     four fifths (its partner, partners.js); the bar's arithmetic below is
+     held with a meal (a bread's rest timer, the worker's own _buffs) */
+  check('...a Max HP point counts four fifths with no meal running (5 points: 100 + 50 x 22 + 160)', A.maxHp === 100 + 50 * 22 + 40 * 5 * 0.8, { max: A.maxHp });
+  A._buffs = { rest: Date.now() + 3600e3 };
+  room._prog3Recompute(A);
   /* v2.3.3538: level 20 (the highest skill), read as 22 -- the very bar the
      sum gave a sword-20 character */
   check('...and grows 50 a level and 40 a point (sword 20, 5 points: 100 + 50 x 22 + 200)', A.level === 20 && A.maxHp === 100 + 50 * 22 + 40 * 5, { max: A.maxHp, level: A.level });

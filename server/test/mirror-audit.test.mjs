@@ -26,6 +26,13 @@
 import { existsSync } from 'node:fs'; /* v2.3.3016: a Wheel dungeon's floor picture is in the game */
 import * as SRV from '../src/data.js';
 import { GameRoom } from '../src/index.js';
+/* v2.3.6985 (card PTS PR 6): the page has learnt the partners (src/data/partners.js,
+   behind caps.partners, which this worker says): its mirrors read them too, so
+   the suite holds both at the partners' numbers (the line that held every stat
+   at full strength, card PTS PR 4, is gone). */
+import { setPartnersEnabled as setPagePartners } from '../../src/data/partners.js';
+import '../../src/data/partnerRung.js';   /* Power's rung, as the game loads it */
+setPagePartners(true);
 /* v2.3.1734: the prog3 constant mirror the plan already claimed was
    enforced here.  See check 12 at the bottom. */
 import { PROG3 as SRV_PROG3 } from '../src/prog3.js';
@@ -85,7 +92,10 @@ import { GESTURE_FLOOR_MS as CLIENT_GESTURE_FLOOR_MS } from '../../src/game/gest
 import { LIFE_SKILL_XP_BASE as SRV_LIFE_SKILL_XP_BASE } from '../src/gathering.js'; /* v2.3.3090 */
 import { LIFE_SKILL_XP_BASE as CLIENT_LIFE_SKILL_XP_BASE, skillXpRequired as clientSkillXpRequired } from '../../src/data/items.js'; /* v2.3.3090 */
 import { LIFE_SKILL_XP as CLIENT_LIFE_SKILL_XP } from '../../src/data/lifeSkills.js'; /* v2.3.3090 */
-import { PROG3 as CLIENT_PROG3 } from '../../src/data/prog3.js';
+import { PROG3 as CLIENT_PROG3, setSixPointsEnabled as clientSetSix, setProg3SharedEnabled as clientSetShared, prog3FreeBy as clientFreeBy, prog3Free as clientFree,
+  prog3PoolFor as clientPoolFor, prog3PoolShared as clientPoolShared, prog3PoolBy as clientPoolBy, prog3PoolAny as clientPoolAny, prog3Shared as clientShared,
+  prog3ActiveCat as clientActiveCat } from '../../src/data/prog3.js';   /* v2.3.6982: + the six points' readers (check 12b) */
+import { powerPools as clientPowerPools, powerWaiting as clientPowerWaiting, draftReplay as clientDraftReplay, draftLeft as clientDraftLeft } from '../../src/game/menus3Power.js';   /* v2.3.6982 (check 12b) */
 import { NML as CLIENT_NML, NML_CENTRES as CLIENT_NML_CENTRES, nmlLevelAt as clientNmlLevelAt, nmlStepLevelAt as clientNmlStepLevelAt } from '../../src/data/noMansLandRings.js'; /* v2.3.3058; v2.3.3315 by size; v2.3.3767: + a step a monster level */
 import { NML as SRV_NML, nmlLevelAt as srvNmlLevelAt, nmlStepLevelAt as srvNmlStepLevelAt } from '../src/nomansland.js';
 /* v2.3.3120: pet trapping -- the button's odds, the Traps tab, the kinds, the name rule */
@@ -151,10 +161,15 @@ import {
    below silently exercises the legacy raw-stat path on the client and the
    prog3 path on the server, which are not mirrors of each other and never
    were. */
+import { setLuckSizeEnabled, setManaRungEnabled } from '../../src/data/prog3.js';   /* v2.3.6984: the page's six-points caps */
 import { setProg3Enabled, setProg3XEnabled, setProg3SharedEnabled, setProg3RelEnabled, setProg3ElemEnabled, prog3CritPct, prog3CritMult, prog3CritFlat, PROG3_LEGACY_ATK, PROG3_LINEAR,
-  prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
+  prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower, prog3EresPct, prog3AspdCut /* v2.3.6985 */ } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
 import { prog3Curve as srvCurve, prog3Edge as srvEdge } from '../src/prog3.js'; /* v2.3.2680 */
+import { prog3SixRedeal as srvSixRedeal } from '../src/prog3.js'; /* v2.3.6982: check 12b, the switch off (sitting 81's hold) */
 import { elemAttackStat as srvElem } from '../src/elemental.js'; /* v2.3.2680 */
+import { PARTNERS as SRV_PARTNERS, STAT_PARTNERS as SRV_STAT_PARTNERS } from '../src/partners.js';   /* v2.3.6985 */
+import { BLACKSMITH_TIERS as SRV_BLACKSMITH_TIERS, WOODWORKING_TIERS as SRV_WOODWORKING_TIERS } from '../src/data.js';   /* v2.3.6985: Power's rung */
+import { PARTNERS as PAGE_PARTNERS, PARTNER_STATS as PAGE_PARTNER_STATS, PARTNER_POOLS as PAGE_PARTNER_POOLS, statPartner as pageStatPartner } from '../../src/data/partners.js';   /* v2.3.6985 */
 import { createGatherNode as clientGatherNode, WOODCUTTING_TIERS as CLIENT_WOOD_TIERS } from '../../src/data/lifeSkills.js';
 /* v2.3.2652: prop blockers — the worker's first piece of world geometry. */
 import { ZONE_PROPS as SRV_ZONE_PROPS, attackBlocked as srvAttackBlocked } from '../src/props.js';
@@ -805,6 +820,147 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('SHARED_POINTS_PER_LEVEL exists on BOTH sides', 'SHARED_POINTS_PER_LEVEL' in srv && 'SHARED_POINTS_PER_LEVEL' in cli);
 }
 
+// ── 12b. v2.3.6982: SIX POINTS A LEVEL, ONE POT (card PTS PR 3) ──
+// The page's readers of the free points (src/data/prog3.js prog3FreeBy,
+// prog3PoolFor, prog3PoolShared) and the Power page's draft (src/game/
+// menus3Power.js draftReplay) PLAYED against the worker's own spend
+// (server/src/prog3.js _handleProg3Allocate) on the same blocks: every stage
+// the page predicts lands, every one it refuses is refused, and what is left
+// is the worker's to the point.  The card's dodges: a free point predicted
+// past `free`; the + of a lower weapon lit by another weapon's free points;
+// `free` read with the cap off.  Break: menus3Power.js's weapon branch taking
+// `free` of any weapon -> FAIL; prog3FreeBy without the cap gate -> FAIL.
+{
+  check('FREE_POINTS_PER_LEVEL exists on BOTH sides, the same (six a level)',
+    'FREE_POINTS_PER_LEVEL' in SRV_PROG3 && SRV_PROG3.FREE_POINTS_PER_LEVEL === CLIENT_PROG3.FREE_POINTS_PER_LEVEL && CLIENT_PROG3.FREE_POINTS_PER_LEVEL === 6,
+    { srv: SRV_PROG3.FREE_POINTS_PER_LEVEL, cli: CLIENT_PROG3.FREE_POINTS_PER_LEVEL });
+  const room = new GameRoom({ storage: { get: async () => undefined, put: async () => {}, list: async () => new Map(), delete: async () => {} },
+    getWebSockets: () => [], acceptWebSocket: () => {} }, { LEADERBOARD: { idFromName: () => 'x', get: () => ({ fetch: async () => ({}) }) } });
+  room._liveFlags = {};
+  room._sendPlayerState = () => {};
+  const LANES = ['sword', 'bow', 'staff'];
+  const ATK = { sword: 'dmg', bow: 'dmg', staff: 'dmg' };
+  const block = (c) => {
+    const atk = {}; for (const l of LANES) atk[l] = {};
+    return { sk: { sword: { level: 60, xp: 0 }, bow: { level: 40, xp: 0 }, staff: { level: 20, xp: 0 } }, alloc: {}, atk,
+      poolBy: { ...c.by }, pool: c.by.sword + c.by.bow + c.by.staff + c.spare, shared: c.shared,
+      free: c.free.sword + c.free.bow + c.free.staff, freeBy: { ...c.free }, ppl: 3, spl: 3, olr: 1, sxr: 1, ms: 0 };
+  };
+  const pageRpg = (p3, slot) => ({ prog3: JSON.parse(JSON.stringify(p3)), activeSlot: slot });
+  const pagePools = (R) => clientPowerPools({
+    by: { sword: clientPoolBy(R, 'sword'), bow: clientPoolBy(R, 'bow'), staff: clientPoolBy(R, 'staff') },
+    shared: clientShared(R), spare: clientPoolAny(R),
+    free: { sword: clientFreeBy(R, 'sword'), bow: clientFreeBy(R, 'bow'), staff: clientFreeBy(R, 'staff') }, hand: clientActiveCat(R),
+  });
+  /* deterministic cases: pools small enough that the stages run them dry */
+  let seed = 6982;
+  const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 16) % n; };   /* 32-bit: a float multiply loses the low bits */
+  const SLOTS = ['melee', 'ranged', 'staff'];
+  const LANE_OF_STAGE = ['body', 'sword', 'bow', 'staff'];
+  clientSetShared(true);
+  clientSetSix(true);
+  const bad = [];
+  let played = 0;
+  const fromFree = { body: 0, weapon: 0, refused: 0 };
+  for (let k = 0; k < 160; k++) {
+    const c = { by: { sword: rnd(3), bow: rnd(3), staff: rnd(2) }, spare: rnd(4) === 0 ? rnd(3) : 0, shared: rnd(3),
+      free: { sword: rnd(2) ? rnd(8) : 0, bow: rnd(3) === 0 ? rnd(7) : 0, staff: rnd(4) === 0 ? rnd(5) : 0 } };
+    const slot = SLOTS[rnd(3)];
+    const ps = { prog3: block(c), activeSlot: slot, level: 60 };
+    room.playerState = { bp_mirror_six: ps };
+    const R = pageRpg(ps.prog3, slot);
+    const P = pagePools(R);
+    /* the counts the + reads: a weapon's lane its own pot only, the body every weapon's */
+    const W = clientPowerWaiting(P);
+    for (const l of LANES) if (clientPoolFor(R, l) !== W[l] || clientPoolFor(R, l) !== c.by[l] + c.free[l] + c.spare) bad.push({ k, count: l, page: clientPoolFor(R, l), want: c.by[l] + c.free[l] + c.spare });
+    if (clientPoolShared(R) !== W.body || clientPoolShared(R) !== c.shared + clientFree(R) + c.spare) bad.push({ k, count: 'body', page: clientPoolShared(R), w: W.body });
+    const draft = [];
+    for (let i = 0; i < 14; i++) { const lane = LANE_OF_STAGE[rnd(4)]; draft.push({ lane, stat: lane === 'body' ? 'hp' : ATK[lane] }); }
+    const pred = clientDraftReplay(draft, { pools: P, pts: () => 0, cap: () => Infinity });
+    for (let i = 0; i < draft.length; i++) {
+      const st = draft[i];
+      const before = st.lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk[st.lane].dmg || 0);
+      room._handleProg3Allocate({ id: 'bp_mirror_six' }, st.lane === 'body' ? { stat: 'hp', cat: 'sword' } : { stat: 'dmg', cat: st.lane });
+      const after = st.lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk[st.lane].dmg || 0);
+      const landed = after > before;
+      if (landed !== !!pred[i].from) { bad.push({ k, i, stage: st, slot, pools: c, page: pred[i], worker: landed }); break; }
+      played++;
+    }
+    const left = clientDraftLeft(draft, { pools: P, pts: () => 0, cap: () => Infinity });
+    const w3 = ps.prog3;
+    const same = LANES.every((l) => (w3.freeBy[l] || 0) === left.free[l] && (w3.poolBy[l] || 0) === left.by[l]) && (w3.shared || 0) === left.shared
+      && (w3.free || 0) === left.free.sword + left.free.bow + left.free.staff;
+    if (!same) bad.push({ k, left, worker: { free: w3.free, freeBy: w3.freeBy, poolBy: w3.poolBy, shared: w3.shared } });
+    for (const r of pred) if (r.from === 'free') fromFree[r.lane === 'body' ? 'body' : 'weapon']++; else if (!r.from) fromFree.refused++;
+  }
+  check('six points: the play reached the free pot both ways, and refusals (a play that never draws a free point proves nothing)',
+    fromFree.body > 20 && fromFree.weapon > 20 && fromFree.refused > 20, fromFree);
+  check('six points: the page predicts the worker\'s spend, stage by stage, and what is left (160 blocks, the free pot, the lanes, the shared pool, the weapon in hand)',
+    bad.length === 0 && played > 1000, { played, bad: bad.slice(0, 4) });
+  /* the cap off.  v2.3.6982 (sitting 81's hold, PTS part 11): the page reads
+     `free` whenever the worker's block carries it, the cap or not -- an older
+     worker sends no `freeBy` (today's two pots exactly), and `sixpoints:
+     false` leaves the dealt points spendable at the worker, so the page shows
+     them.  Gated on the cap before, the switch stranded every point (Sword 0,
+     Body 0, no +, the reset 'none').  Break: prog3FreeBy's old
+     `if (!_sixPoints) return 0;` back -> the two checks below FAIL. */
+  clientSetSix(false);
+  const R0 = pageRpg(block({ by: { sword: 3, bow: 0, staff: 0 }, spare: 0, shared: 3, free: { sword: 6, bow: 6, staff: 0 } }), 'melee');
+  const old0 = JSON.parse(JSON.stringify(R0)); delete old0.prog3.free; delete old0.prog3.freeBy;   /* an older worker's block */
+  check('six points: an older worker\'s block (no `freeBy`) reads no free point, the cap off (today\'s two pots exactly)',
+    clientFree(old0) === 0 && clientFreeBy(old0, 'sword') === 0 && clientPoolFor(old0, 'sword') === 3 && clientPoolFor(old0, 'bow') === 0 && clientPoolShared(old0) === 3,
+    { free: clientFree(old0), sword: clientPoolFor(old0, 'sword'), shared: clientPoolShared(old0) });
+  check('six points: the cap off, a block carrying the free points reads them as the cap on does (the worker spends them whatever the switch)',
+    clientFree(R0) === 12 && clientPoolFor(R0, 'sword') === 9 && clientPoolFor(R0, 'bow') === 6 && clientPoolShared(R0) === 15,
+    { free: clientFree(R0), sword: clientPoolFor(R0, 'sword'), bow: clientPoolFor(R0, 'bow'), shared: clientPoolShared(R0) });
+  /* THE HOLD, played: `sixpoints: false`, a level-40 sword dealt by v23
+     (prog3SixRedeal deals by the six rule whatever the switch).  The page's
+     counts are what the worker lets you place, one by one until it refuses;
+     the total is today's rule's (117 lane + 117 shared = 234, one pot); and
+     the points reset after a placement deals today's 117 and 117. */
+  room._liveFlags = { sixpoints: false };
+  const lv40 = () => {
+    const atk = {}; for (const l of LANES) atk[l] = {};
+    const p3 = { sk: { sword: { level: 40, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } }, alloc: {}, atk,
+      poolBy: { sword: 0, bow: 0, staff: 0 }, pool: 0, shared: 0, ppl: 3, spl: 3, olr: 1, ms: 0 };
+    srvSixRedeal(p3);
+    return { prog3: p3, activeSlot: 'melee', level: 40 };
+  };
+  const placeAll = (ps, lane) => {   /* the worker's spends until it refuses */
+    room.playerState = { bp_mirror_six40: ps };
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const before = lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk.sword.dmg || 0);
+      room._handleProg3Allocate({ id: 'bp_mirror_six40' }, lane === 'body' ? { stat: 'hp', cat: 'sword' } : { stat: 'dmg', cat: 'sword' });
+      const after = lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk.sword.dmg || 0);
+      if (after <= before) break;
+      n++;
+    }
+    return n;
+  };
+  const A40 = lv40(), B40 = lv40();
+  const pageSword = clientPoolFor(pageRpg(A40.prog3, 'melee'), 'sword');
+  const pageBody = clientPoolShared(pageRpg(A40.prog3, 'melee'));
+  const placedSword = placeAll(A40, 'sword');
+  const placedBody = placeAll(B40, 'body');
+  check('six points: `sixpoints: false`, a level-40 sword dealt by v23: the page counts what the worker lets you place, not 0 (Sword and Body each today\'s 117 + 117, one pot)',
+    pageSword === 234 && pageBody === 234 && placedSword === pageSword && placedBody === pageBody && SRV_PROG3.POINTS_PER_LEVEL * 39 === 117,
+    { pageSword, pageBody, placedSword, placedBody });
+  let resetAns = null;
+  const C40 = lv40();
+  room.playerState = { bp_mirror_six40: C40 };
+  room._handleProg3Allocate({ id: 'bp_mirror_six40' }, { stat: 'hp', cat: 'sword' });   /* the + the page now lights */
+  const sendWas = room._pointsResetSend;
+  room._pointsResetSend = (pid, payload) => { resetAns = payload; };
+  room._handlePointsReset({ id: 'bp_mirror_six40' });
+  room._pointsResetSend = sendWas;
+  check('six points: `sixpoints: false`: the points reset after that placement answers, not \'none\', and deals today\'s rule (117 lane, 117 shared, no free)',
+    !!resetAns && resetAns.ok === true && C40.prog3.poolBy.sword === 117 && C40.prog3.shared === 117 && (C40.prog3.free || 0) === 0 && clientFree(pageRpg(C40.prog3, 'melee')) === 0,
+    { resetAns, poolBy: C40.prog3.poolBy, shared: C40.prog3.shared, free: C40.prog3.free });
+  room._liveFlags = {};
+  clientSetShared(false);
+}
+
 // ── 13. Life-skill retune mirrors (v2.3.1765).  Two numbers the owner
 // asked for by hand — "Fish heal needs to be closer to 100" and
 // "Lifeskills xp is far too slow ... increase it by about 5x" — each
@@ -1263,6 +1419,7 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
      must equal the server's _prog3CritChance / _prog3CritMult for every
      allocation, on a worker that advertises the folded grid. */
   setProg3XEnabled(true); setProg3SharedEnabled(true); setProg3RelEnabled(true); /* v2.3.2680: a relative worker */
+  setLuckSizeEnabled(true); setManaRungEnabled(true);   /* v2.3.6984: ...that says caps.luckSize and caps.manaRung, as this one does */
   const mkP3 = (luck) => ({
     prog3: { v: 3, sk: { sword: { level: 40 }, bow: { level: 1 }, staff: { level: 1 } },
       atk: { sword: { luck, dmg: 0 }, bow: {}, staff: {} }, alloc: {}, poolBy: {} },
@@ -1295,14 +1452,19 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
     if (Math.abs(srvEdge(y, m) - cliEdge(y, m)) > 1e-12) { curveDrift = { y, m }; break; }
   }
   check('curve parity: prog3Curve and prog3Edge are the same function on both sides', curveDrift === null, curveDrift);
-  const mkRel = (pts) => ({ activeSlot: 'melee',
+  /* v2.3.6985 (card PTS PR 6): with no kit (every partner missing but Dodge's
+     free hand) and with one (a hardened weapon of its level with a storm and
+     a wind gem, chest armour, greaves, a shield: Dodge's partner missing) */
+  const KIT = { weapon: { type: 'sword', gearBase: 'obsidian', tierMult: 99, hardness: 1, element1: 'storm', element2: 'wind' },
+    armor: { id: 'a' }, legsArmor: { id: 'l' }, shield: { id: 's' }, amulet: { id: 'm' } };
+  const mkRel = (pts, kit) => ({ activeSlot: 'melee', ...(kit ? JSON.parse(JSON.stringify(KIT)) : {}),
     prog3: { v: 3, sk: { sword: { level: 20 }, bow: { level: 1 }, staff: { level: 1 } },
       atk: { sword: { luck: pts, dmg: pts, special: pts, elem: pts }, bow: {}, staff: {} },
       alloc: { def: pts, dodge: pts, eres: pts, move: pts }, poolBy: {} } });
   setProg3Enabled(true); setProg3ElemEnabled(true); /* a relative worker carries the per-weapon elem grid too */
   let relDrift = null;
-  scan: for (const pts of [0, 1, 5, 20, 90]) for (const mlvl of [undefined, 20, 22, 24, 30]) {
-    const p = mkRel(pts);
+  scan: for (const kit of [false, true]) for (const pts of [0, 1, 5, 20, 90]) for (const mlvl of [undefined, 20, 22, 24, 30]) {
+    const p = mkRel(pts, kit);
     const pairs = [
       ['crit', room._prog3CritChance(p, 'sword', mlvl), prog3CritPct(p, 'sword', mlvl)],
       ['critMult', room._prog3CritMult(p, 'sword', mlvl), prog3CritMult(p, 'sword', mlvl)],
@@ -1310,14 +1472,52 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
       ['special', room._prog3SpecialMult(p, 'sword', mlvl), prog3SpecialMult(p, 'sword', mlvl)],
       ['dodge', room._prog3DodgePct(p, mlvl), prog3DodgePct(p, mlvl)],
       ['def', 1 - room._prog3DefMult(p, mlvl), prog3DefPct(p, mlvl)],
-      ['elem', srvElem(p, 'power', 'sword', mlvl), prog3ElemPower(p, 'sword', mlvl)],
+      ['elem', srvElem(p, 'power', 'sword', mlvl, room._statPartner(p, 'elem', 'sword')), prog3ElemPower(p, 'sword', mlvl)],   /* v2.3.6985: the share as combat.js passes it */
+      ['eres', 1 - room._prog3ElemResistMult(p, mlvl), prog3EresPct(p, mlvl)],
+      ['speed', room._prog3SpeedCut(p, 'sword'), prog3AspdCut(p, 'sword')],
       ['move', room._prog3MoveMult(p), prog3MoveMult(p)],
     ];
     const bad = pairs.find(([, a, b]) => Math.abs(a - b) > 1e-9);
-    if (bad) { relDrift = { pts, mlvl, stat: bad[0], server: bad[1], client: bad[2] }; break scan; }
+    if (bad) { relDrift = { kit, pts, mlvl, stat: bad[0], server: bad[1], client: bad[2] }; break scan; }
   }
-  check('curve parity: every curve reader equals its server twin, at edge 1 and against stronger monsters',
+  check('curve parity: every curve reader equals its server twin, at edge 1 and against stronger monsters, with no kit and with one (v2.3.6985: the partners)',
     relDrift === null, relDrift);
+  /* v2.3.6985 (card PTS PR 6): THE PARTNERS' TABLE -- the page's copy
+     (src/data/partners.js) is the worker's (partners.js): the share, the two
+     numbers, the 13 names, and each row's answer for a ladder of kits (the
+     meal and the pet are S's on the page: partnerFacts.js, played by
+     mp-partners) */
+  {
+    const bad = [];
+    if (PAGE_PARTNERS.SHARE !== SRV_PARTNERS.SHARE || PAGE_PARTNERS.TOP_RUNG !== SRV_PARTNERS.TOP_RUNG
+      || PAGE_PARTNERS.SPECIAL_BLOCKS !== SRV_PARTNERS.SPECIAL_BLOCKS) bad.push({ page: PAGE_PARTNERS, worker: SRV_PARTNERS });
+    if (JSON.stringify([...PAGE_PARTNER_STATS].sort()) !== JSON.stringify(Object.keys(SRV_STAT_PARTNERS).sort())) bad.push({ page: PAGE_PARTNER_STATS, worker: Object.keys(SRV_STAT_PARTNERS) });
+    for (const st of Object.keys(SRV_STAT_PARTNERS)) if (!!SRV_STAT_PARTNERS[st].pool !== PAGE_PARTNER_POOLS.includes(st)) bad.push({ pool: st });
+    const kits = [
+      {},
+      { weapon: { type: 'sword', gearBase: 'copper', tierMult: 1.12 } },
+      { weapon: { type: 'sword', gearBase: 'obsidian', tierMult: 99, hardness: 1, element1: 'flame' } },
+      { weapon: { type: 'sword', tierMult: 1, hardness: 2, element1: 'storm', element2: 'wind' }, shield: { id: 's' } },
+      { weapon: { type: 'sword', tierMult: 1, element1: '__proto__', element2: 'nope' }, armor: { id: 'a' }, legsArmor: { id: 'l' }, amulet: { id: 'm' } },
+      { rangedWeapon: { type: 'bow', gearBase: 'ww_pine', tierMult: 1, element2: 'wind' }, staffWeapon: { type: 'staff', tierMult: 9, hardness: 1, element1: 'storm' } },
+    ];
+    /* Power's rung: a weapon at every rung of each ladder, at levels across the gate */
+    for (const [lane, table, wood] of [['sword', SRV_BLACKSMITH_TIERS, false], ['bow', SRV_WOODWORKING_TIERS, true], ['staff', SRV_WOODWORKING_TIERS, true]]) {
+      for (const key of Object.keys(table)) {
+        const w = { type: lane, gearBase: (wood ? 'ww_' : '') + key, tierMult: table[key].tierMult };
+        kits.push(lane === 'sword' ? { weapon: w } : lane === 'bow' ? { rangedWeapon: w } : { staffWeapon: w });
+      }
+    }
+    for (const kit of kits) for (const sw of [1, 5, 10, 12, 15, 20, 25, 30, 40, 60, 100]) for (const blocks of [5, 6]) for (const cat of ['sword', 'bow', 'staff']) {
+      const ps = { ...JSON.parse(JSON.stringify(kit)), manaBlocks: blocks,
+        prog3: { v: 3, sk: { sword: { level: sw }, bow: { level: sw }, staff: { level: sw } }, atk: {}, alloc: {}, poolBy: {} } };
+      for (const st of Object.keys(SRV_STAT_PARTNERS)) {
+        const w = room._statPartner(ps, st, cat), pg = pageStatPartner(ps, st, cat);
+        if (w !== pg) bad.push({ kit: Object.keys(kit), sw, blocks, cat, st, worker: w, page: pg });
+      }
+    }
+    check('PARTNERS mirror: the share, the rung, the blocks, the 13 names and every row\'s answer are the worker\'s (v2.3.6985)', bad.length === 0, bad.slice(0, 4));
+  }
   /* And against a LINEAR worker (no caps.prog3rel) the same readers must
      predict that worker's pts × per, off PROG3_LINEAR (rule 19). */
   setProg3RelEnabled(false);
@@ -2908,6 +3108,111 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   }
   check('dig mask: the page holds exactly the two Wheels the worker plays', !!PAGE_DIG && JSON.stringify(Object.keys(PAGE_DIG).sort()) === JSON.stringify([String(L1.WHEEL_LONG), String(L5.WHEEL_LONG)].sort()),
     PAGE_DIG && Object.keys(PAGE_DIG));
+}
+
+/* ═══ v2.3.6984: THE NUMBERS OF SIX POINTS A LEVEL (card PTS PR 5) ═══
+   The page predicts Luck's crit size and the mana bar's blocks (and, in its
+   own PR, flies the bow's and staff's short default) from its copy of the
+   worker's PTS_NUMBERS (src/data/prog3.js), each behind its cap.  Every
+   field, both sides; and with no cap the page predicts today's numbers.
+   Break: the page's LUCK_DMG_MAX 1.5 -> 1.6 -> FAIL. */
+{
+  const { PTS_NUMBERS: SRV_PTS } = await import('../src/ptsnumbers.js');
+  const PG = await import('../../src/data/prog3.js');
+  const keys = Object.keys(SRV_PTS).sort();
+  check('six points\' numbers: the page\'s PTS_NUMBERS is the worker\'s, field for field',
+    JSON.stringify(keys) === JSON.stringify(Object.keys(PG.PTS_NUMBERS).sort()) && keys.every((k) => SRV_PTS[k] === PG.PTS_NUMBERS[k]),
+    { worker: SRV_PTS, page: PG.PTS_NUMBERS });
+  PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
+  check('six points\' numbers: with no cap the page predicts today\'s (x3.5, a Max Mana point counts 1)',
+    PG.prog3LuckDmgMax() === SRV_PROG3.ATK.luck.dmgMax && PG.prog3ManaPointWeight() === 1,
+    { luck: PG.prog3LuckDmgMax(), mana: PG.prog3ManaPointWeight() });
+  PG.setLuckSizeEnabled(true); PG.setManaRungEnabled(true);
+  const room = Object.create(GameRoom.prototype);
+  room._liveFlags = {};
+  check('six points\' numbers: with the caps the page predicts what the worker rolls (Luck\'s top, the ladder\'s weight)',
+    PG.prog3LuckDmgMax() === room._luckDmgMax() && PG.prog3ManaPointWeight() === room._manaPointWeight(),
+    { page: [PG.prog3LuckDmgMax(), PG.prog3ManaPointWeight()], worker: [room._luckDmgMax(), room._manaPointWeight()] });
+  PG.setLuckSizeEnabled(false); PG.setManaRungEnabled(false);
+}
+
+/* ═══ v2.3.6986: THE BOW'S AND STAFF'S SHORT DEFAULT, FLOWN BY THE PAGE (card PTS PR 10) ═══
+   The page flies the arrow and the bolt (projectiles.js, staffOrbLife), aims
+   the sight and lights the thumb buttons (sight.js, thumbSide.js) from
+   data/rangedReach.js rangedBasePx x its lane's Range, behind caps.shortRanged
+   (game/shortReach.js shortReachCap, wsClient.js's one call).  The worker's
+   reach (ptsnumbers.js _rangedReachPx) is the same number at every Range
+   point, either way the cap goes; the page never flies past what the worker
+   bounds (hitproof.js _hitReachPx), and its sight never past the worker's
+   reach + slack.  With no cap: today's 675 px and +55 %.
+   Break: prog3.js prog3RangedBasePx reading 675 under the cap -> FAIL;
+   prog3RangeTop reading +55 % on the bow under the cap -> FAIL. */
+{
+  const GS = { ...(await import('../../src/data/gameSystems.js')), ...(await import('../../src/data/rangedReach.js')) };
+  const PG = await import('../../src/data/prog3.js');
+  const SR = await import('../../src/game/shortReach.js');
+  const SIGHT = await import('../../src/game/sight.js');
+  const TH = await import('../../src/game/thumbSide.js');
+  const { HIT_PROOF } = await import('../src/hitproof.js');
+  setPagePartners(false);   /* full strength both sides: the worker's reach reads `full` */
+  PG.setProg3Enabled(true); PG.setProg3XEnabled(true); PG.setProg3SharedEnabled(true); PG.setProg3RelEnabled(true);
+  const room = Object.create(GameRoom.prototype);
+  const mk = (n) => ({ prog3: { v: 3, sk: { sword: { level: 30 }, bow: { level: 30 }, staff: { level: 30 } },
+    atk: { sword: { range: n }, bow: { range: n }, staff: { range: n } }, alloc: {}, poolBy: {} }, activeSlot: 'ranged' });
+  for (const on of [false, true]) {
+    room._liveFlags = on ? {} : { shortranged: false };
+    SR.shortReachCap(on);
+    const name = on ? 'caps.shortRanged' : 'no cap';
+    check(`short reach (${name}): the page's base is the worker's (${on ? 300 : 675} px), the sight's and the thumb's with it`,
+      GS.rangedBasePx() === (on ? 300 : 675) && SIGHT.sightShotPx() === GS.rangedBasePx()
+        && room._rangedReachPx(mk(0), 'bow', true) === GS.rangedBasePx(),
+      { page: GS.rangedBasePx(), sight: SIGHT.sightShotPx(), worker: room._rangedReachPx(mk(0), 'bow', true) });
+    let bad = null;
+    for (const n of [0, 1, 5, 10, 20, 40, 82, 150]) {
+      const ps = mk(n);
+      for (const cat of ['bow', 'staff']) {
+        const page = cat === 'bow' ? GS.bowReachPx(ps) : GS.staffReachPx(ps);
+        const worker = room._rangedReachPx(ps, cat, true);
+        const bound = room._hitReachPx(ps, cat);
+        const fly = cat === 'bow' ? GS.bowRangeMult(ps) : GS.staffRangeMult(ps);
+        const orb = GS.staffOrbLife(ps) * GS.STAFF_ORB_SPEED_PX;
+        const sight = SIGHT.sightRange(cat === 'bow' ? 'ranged' : 'staff', fly);
+        const thumb = TH.reachRange(cat === 'bow' ? 'ranged' : 'staff', fly);
+        const slack = cat === 'bow' ? HIT_PROOF.ARROW_SLACK_PX : HIT_PROOF.STAFF_SLACK_PX;
+        const ok = Math.abs(page - worker) < 1e-9 && page <= bound + 1e-9
+          && fly <= room._hitRangeMult(ps, cat) + 1e-9
+          && (cat === 'bow' || Math.abs(orb - worker) <= GS.STAFF_ORB_SPEED_PX / 2 + 1e-9)
+          && Math.abs(sight.in - worker) < 1e-9 && sight.out <= bound + slack + 1e-9
+          && thumb.in === sight.in && thumb.out === sight.out;
+        if (!ok && !bad) bad = { n, cat, page, worker, bound, fly, orb, sight, thumb };
+      }
+    }
+    check(`short reach (${name}): the arrow's and the bolt's reach, the orb's life, the sight and the thumb buttons are the worker's at 0 to 150 Range points, never past its bounds`, bad === null, bad);
+    check(`short reach (${name}): Range's top on the bow and staff is the worker's (${on ? '+150' : '+55'} %), the sword's +55 % either way`,
+      PG.prog3RangeTop('bow') === room._rangeTop('bow') && PG.prog3RangeTop('staff') === room._rangeTop('staff')
+        && PG.prog3RangeTop('sword') === room._rangeTop('sword') && room._rangeTop('sword') === SRV_PROG3.ATK.range.max,
+      { page: [PG.prog3RangeTop('bow'), PG.prog3RangeTop('sword')], worker: [room._rangeTop('bow'), room._rangeTop('sword')] });
+  }
+  SR.shortReachCap(false);
+  check('short reach: with no cap the page is today\'s (675 px, the orb 135 ticks, the sight 675)',
+    GS.rangedBasePx() === GS.BOW_RANGE_PX && GS.BOW_RANGE_PX === 675 && GS.STAFF_RANGE_PX === 675
+      && GS.staffOrbLife({}) === GS.STAFF_LIFE && SIGHT.sightShotPx() === SIGHT.SIGHT.SHOT_PX && SIGHT.SIGHT.SHOT_PX === HIT_PROOF.ARROW_PX);
+}
+
+/* ═══ v2.3.6987: A BLOCK PRICED BY THE HIT (card PTS, part 9) ═══
+   The page says what a blocked hit costs (the shield's card, the Points
+   window's guard) from its copy of the worker's BLOCK_HIT
+   (src/data/blockByHit.js), behind caps.blockByHit.  Every field, both sides;
+   the ordinary hit at every level and the shield's multiplier on every tier
+   are block-by-hit.test's (its section 9).
+   Break: the page's FLOOR 2 -> 3 -> FAIL. */
+{
+  const { BLOCK_HIT: SRV_BH } = await import('../src/blockhit.js');
+  const PB = await import('../../src/data/blockByHit.js');
+  const keys = Object.keys(SRV_BH).sort();
+  check('a block priced by the hit: the page\'s BLOCK_HIT is the worker\'s, field for field',
+    JSON.stringify(keys) === JSON.stringify(Object.keys(PB.BLOCK_HIT).sort()) && keys.every((k) => SRV_BH[k] === PB.BLOCK_HIT[k]),
+    { worker: SRV_BH, page: PB.BLOCK_HIT });
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
