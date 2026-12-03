@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { NPC_DATA } from '@/data/gameDisplay.js';
 import { npcArtUrl } from '@/rendering/npcSprites.js'; /* v2.3.1829: same cache-bust as the world figures */
 import { folkDisplayName } from '@/data/folkNames.js'; /* v2.3.4048: the title reads his nickname */
+import { LitHeadImg } from './useLitHead.js';   /* v2.3.7126: his head lit, as your portrait is (card LIT, PR 24) */
 import { deskWords } from '@/game/deskWords.js'; /* v2.3.3615: "tap" reads "click" on a computer */
 
 /* ═══ v2.3.1820: HE TALKS TO YOU, ONE THING AT A TIME ═══
@@ -172,7 +173,25 @@ export const NpcDialogue = (props) => {
           </button>
         )}
         <div className="bt-npcdlg-art">
-          {(art.head || art.full) && (
+          {/* v2.3.7126 (card LIT, PR 24): the head crop lit (rendering/litHead.js), the full figure fallback as before */}
+          {art.head && (
+            <LitHeadImg
+              src={npcArtUrl(art.head)}
+              alt=""
+              draggable={false}
+              className="bt-npcdlg-img bt-npcdlg-img--head"
+              onError={(e) => {
+                const el = e.currentTarget;
+                if (art.full && el.src.indexOf(art.full) < 0) {
+                  el.src = npcArtUrl(art.full);
+                  el.classList.remove('bt-npcdlg-img--head');
+                  return;
+                }
+                el.style.display = 'none';
+              }}
+            />
+          )}
+          {!art.head && art.full && (
             <img
               src={npcArtUrl(art.head || art.full)}
               alt=""

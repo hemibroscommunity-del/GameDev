@@ -48,6 +48,8 @@ PURPOSE: every thing in the world is shaded by light as if it had depth (lit 2D)
 
 25. **7125**: picking up in armour, and the head over the plates, lit. **Built** (notes: `docs/plan/census/LIT-25.md`, with the shield's south block looked at and left flat): a body with drawings picking up in armour takes its drawings over the numbers, and the head drawn over the plates (picking up, a hit, mining, a full set's jog) for an eye style or a face drawing is the numbers' head with its drawings alone over it, baked behind the loading screen instead of the copy. `?litpickup=0` the off-ramp. Left: fishing dressed; the south block (flat by choice).
 
+26. **7126**: the townsfolk's heads (LIT 8's left). **Built** (notes: `docs/plan/census/LIT-8.md`, part 26): the head in every window where a townsperson talks (the dialogue, the shopkeeper's, Ace's, the quest's done card) lit by the portraits' light, its card's background left unlit (`rendering/litHead.js`, `?litportrait=0`). Left flat, with the reason: the old NFT picture a face falls back to (nothing sets it today; seen only before the lit portrait exists) and the placeholder (a menu icon). Left: the Hemi Bro headshot (dormant, the owner's question).
+
 DONE WHEN (each PR): its family is lit on an upright iPhone by day and by night; `mp-membudget` within its lines (a line raised only with the MB and the why in the PR body); a phone's frame no slower than before by more than 1 ms (`mp-phoneframe`, once); `?lit=0` gives today's picture exactly.
 
 ## Where the shape lives (decided in PR 1, measured)

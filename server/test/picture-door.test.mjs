@@ -297,6 +297,7 @@ const LIST = {
   },
   'src/rendering/chestPreload.js': { warm: ['warm', 1, "the chest's art, warmed and held for the loading screen"] },
   'src/rendering/coinPileArt.js': { load: ['once', 1, 'the coin piles: no time limit, no retry (the drawn stand-in shows)'] },
+  'src/rendering/litHead.js': { loadImage: ['once', 1, 'a townsperson\'s head read to be lit (v2.3.7126), from the HTTP cache the loading screen warmed (npcSprites.js): a failure resolves null and the window shows the head as before (useLitHead.js, past HEAD_WAIT_MS at most); no retry needed'] },
   'src/rendering/dropIcons.js': { load: ['once', 1, 'the dropped-item icons: no time limit, no retry (the stand-in mark shows)'] },
   'src/rendering/farmWorld.js': {
     loadStepIcon: ['once', 1, "the farm's step icons: no time limit, no retry"],
