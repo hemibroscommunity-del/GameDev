@@ -34,13 +34,16 @@
  * explainer and an upgrade's window with its replayed fight (today's,
  * read-only here: the draft is where points are placed).  No picture loads:
  * the lanes' icons are drawn. */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { act } from '@/game/actions.js';
 import {
   POWER_LANES, POWER_WEAPONS, powerPools, powerWaiting, powerStartLane, draftOf, draftReplay, draftStage,
   draftUnstage, draftClear, draftCount, draftPrune, draftSends, draftLeft, statSteps, powerFreeAll,
   queueFresh, queueBegin, queueSend, queueRead, queueEnd, queueCut, queueSendable, queueHeld, queueSync, queueWatchEnds,
+  powerSeenKey /* v2.3.6990: the open page keeps up */,
 } from '@/game/menus3Power.js';
+import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.6990: a look draws only on a change (TRAPS §343) */
+import { isPartnersEnabled, partnerHas } from '@/data/partners.js';   /* v2.3.6990: the partners' answers in the page's key */
 import { weaponProgress } from '@/game/progression.js';
 import { combatLevel, weaponAttributes, sharedAttributes } from '@/game/combatHub.js';
 import { BRO_STAT_GROUPS } from '@/game/broPages.js';
@@ -308,9 +311,34 @@ export function Menus3Power({ R, getS, top, root }) {
   QH.bump = bump;
   QH.getS = getS;
   const S = getS ? getS() : null;
-  const RR = R || (S && S.rpg) || {};
+  /* v2.3.6990 (card PTS, part 11; sitting 81's debt): the LIVE character
+     first.  `R` is the panel's copy (BroTown's rpgState, shallow, made at
+     the last setRpgState): its points block is the live one, but the gear
+     worn, the hand and the amulet were frozen at that copy, so an open page
+     drew yesterday's partner lines and numbers.  `R` still drives the draft's
+     prune below (its effect keys on it), and stands in where no game runs. */
+  const RR = (S && S.rpg) || R || {};
   const ctx = ctxOf(RR, S);
   const page = top ? top.page : 'root';
+  /* ...and while open, a look once a second at what the page shows that can
+     change behind it (the gear, the hand, the mana blocks, a meal, a pet:
+     menus3Power.js powerSeenKey), drawing again only when it moved
+     (drawOnChange.js, TRAPS §343); a redraw on a timer is a transition */
+  useEffect(() => {
+    const seen = drawStore();
+    const keyNow = () => {
+      const S2 = getS ? getS() : null;
+      const r = S2 && S2.rpg;
+      if (!r) return null;
+      return powerSeenKey(r, isPartnersEnabled() ? (st, c) => partnerHas(r, st, c) : null);
+    };
+    seen.key = keyNow();   /* the page just drew from this */
+    const t = setInterval(() => {
+      const k = keyNow();
+      if (k !== null && drawNow(seen, k, false)) startTransition(() => bump());
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   /* the lane: the root page's rail (kept for Back), else where the entry opens it (menus3Power.js) */
   const waitingNow = powerWaiting(ctx.pools);
