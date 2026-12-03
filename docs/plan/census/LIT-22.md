@@ -1,4 +1,4 @@
-# LIT part 19 (v2.3.7120): the full copies the lit bro never draws (a memory saver)
+# LIT part 22 (v2.3.7120): the full copies the lit bro never draws (a memory saver)
 
 The card: `docs/plan/cards/LIT.md`; the question is LIT 17's flag 4
 (`docs/plan/census/LIT-17.md`): with the owner's look, lit, 33.9 MB of
@@ -114,6 +114,20 @@ those poses (`getLookBodyFrame`; a drawn look with its drawings laid over,
   looks is near. A lit path for them (their drawings over the numbers, as
   other players since LIT 12) would let their full copies go too: a part of
   its own (about 2 hours), not this one.
+
+## Still drawn from full copies (a list for later parts; from the census)
+
+What is still held after this part, and what lighting it from the numbers
+would free (`mp-bodysheets`; MB as held, RGBA with mips):
+
+| family | held now | lit from the numbers would free |
+|---|---|---|
+| the townsfolk whose looks the numbers refuse (four: two with eye styles, one with a stripe, one with the wtf eyes) | 16.3 MB (owner's run) to 18.3 MB (default's) | most of it: their drawings over the numbers, as other players since LIT 12 (`_peerLookMarks`) and his own since LIT 7; the biggest share. About 2 hours |
+| the owner fishing | 1.92 MB (fish, south) | 1.92 MB: the fish sheet carries the rod and his drawings unmirrored (getLookBodyFrame and the marks both refuse it). About 1 to 2 hours |
+| the shield's south block (raised facing south) | owner 1.52 MB (jog 1.14, hit 0.34, stand 0.03); default 1.35 MB (hit 0.34, dodge 0.29, mine 0.72) | the same: the south block cuts the body in bands from the copy (`_placeSouthBlockLegs`). About 1 to 2 hours |
+| picking up in armour (a drawn look) | nothing held (built on the spot when it happens) | nothing held; the picture itself stays flat |
+| a baked shirt colour | nothing held (no caller passes a shirt since v2.3.756) | nothing |
+| a full set (the knight figures) | not body sheets (the full set's own figures) | not this store |
 
 ## Left
 

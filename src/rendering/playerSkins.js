@@ -962,7 +962,7 @@ export function lookMarksServes(skinId, pantsId, shoesId, pose, dir, frameIdx, e
   return !!getLookFrame(pose, dir, frameIdx, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId),
     shoesTarget(shoesId), eye ? eye.t : null);
 }
-/* v2.3.7120 (card LIT, PR 19): QA (mp-bodysheets) -- every body sheet held,
+/* v2.3.7120 (card LIT, PR 22): QA (mp-bodysheets) -- every body sheet held,
    its MB (RGBA and mips, as __btLookMarks counts) and whether a sprite drew
    from it at any of the samples so far (`drawn`, the sources visible this
    frame: pixiRenderer.js __btBodySheetsDrawn) */
@@ -983,8 +983,8 @@ if (typeof window !== 'undefined') {
   };
   window.__btSheetsSpared = () => ({ on: SHEETS_SPARE, ..._sparedStats });
 }
-/* ═══ v2.3.7120 (card LIT, PR 19): THE FULL COPIES THE LIT BRO NEVER DRAWS ═══
-   LIT 17's flag 4, measured (mp-bodysheets, docs/plan/census/LIT-19.md): with
+/* ═══ v2.3.7120 (card LIT, PR 22): THE FULL COPIES THE LIT BRO NEVER DRAWS ═══
+   LIT 17's flag 4, measured (mp-bodysheets, docs/plan/census/LIT-22.md): with
    the owner's look, lit, 33.9 MB of full-colour body sheets were held and not
    one of them drawn -- 14.5 MB of them his own (every jog, hit and dodge
    facing, both flips), the rest the townsfolk's.  The bro is drawn from the
@@ -1590,7 +1590,7 @@ export function preloadBodyAll() {
     tasks.push(Promise.all([whenLitKnown(), preloadLookSheets()]).catch(() => null).then(() => Promise.all(marksAsk.map(([pose, dir, a, full]) =>
       (lookMarksWanted(pose, dir, a, styleId) ? _marksSheet(skinId, pantsId, shoesId, pose, dir, getEyeColor(), a, styleId) : full())))));
   }
-  /* v2.3.7120 (card LIT, PR 19): a look the numbers draw whole (the default's
+  /* v2.3.7120 (card LIT, PR 22): a look the numbers draw whole (the default's
      hit, mine and dodge in his walking skin, a custom look's): its full copy
      only where the lit bro could still be drawn from it (fullSheetSpared) --
      once lit or flat is known, behind the same loading screen */

@@ -43,7 +43,8 @@
  * (litDeskTagKit).  v2.3.6975 (PR 15b): the armour (litDeskTagGear), drawn
  * by the shine's program's lit form (lightfx/sheenBatch.js), which lights a
  * sword in a metal too.  v2.3.6978 (PR 18): the gathering figures
- * (litDeskTagSkill).
+ * (litDeskTagSkill); v2.3.6979 (PR 19): the fire-lighter among them, and
+ * the shield (litDeskTagShield).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -96,7 +97,15 @@ const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.js
   /* v2.3.6978 (card LIT, PR 18): + the gathering figures ('skills': the
      woodcutter, the cook, the farmer's three moves and his hoe and can),
      behind `?litdeskskills=0`: litDeskTagSkill */
-  { id: 'skills', manifest: '/sprites/look/skills/roles.json', sw: 'litdeskskills' }]);
+  { id: 'skills', manifest: '/sprites/look/skills/roles.json', sw: 'litdeskskills' },
+  /* v2.3.6979 (card LIT, PR 19): + the fire-lighter ('fire', a set of its
+     own: no phone loads it, lookSets/fire.js), behind the gathering figures'
+     own `?litdeskskills=0` (he is one of them): litDeskTagSkill */
+  { id: 'fire', manifest: '/sprites/look/fire/roles.json', sw: 'litdeskskills' },
+  /* v2.3.6979 (card LIT, PR 19): + the shield's three views ('shield', a set
+     of its own, lookSets/shield.js), slung and held, behind the kit's
+     `?litdeskkit=0` (the raised shield's stand-in is the kit's): litDeskTagShield */
+  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -110,7 +119,7 @@ export function litDeskChoice(lit, look, v) {
 let _on = false;
 let _decided = false;
 const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
-  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's */
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -289,22 +298,55 @@ export function litDeskTagGear(frames, slot, item, pose, dir) {
    same packer (lookSets/skills.js: the woodcutter's twelve played frames),
    their shapes baked (skills.png): a strip is told its sheet by its maker,
    its frames by their number, as the stand-ins'.  The figure under greaves
-   (its legs cut) and a drawing's layer read the whole figure's shape.  The
-   fire-lighter has no set: nothing told.  Nothing where the lit form never
-   draws, nor with `?litdeskskills=0`. */
+   (its legs cut) and a drawing's layer read the whole figure's shape.
+   Nothing where the lit form never draws, nor with `?litdeskskills=0`.
+   v2.3.6979 (card LIT, PR 19): the fire-lighter too -- his figure had no set
+   (no shape to read: the one gathering figure left flat on a computer); he
+   has his own now, 'fire' (lookSets/fire.js, his strip through his own bake
+   _bakeFireSplit; not a sheet of 'skills', which every phone drawing the
+   townsfolk's trades loads whole), and his strips are told it as these are
+   (yours, its drawings' layer, a peer's figure and drawings). */
 const SKILL_SHEETS = Object.freeze(new Set(['chop-west', 'cook-south', 'farmhoe-south', 'farmhoe-prop-south', 'farmwater-south', 'farmwater-prop-south', 'farmkneel-south']));
+const FIRE_SHEETS = Object.freeze(new Set(['fire-south']));   /* v2.3.6979: the set 'fire' */
 let _skillsMaybe = null;
 /** v2.3.6978: a gathering figure's frames (their array, in order) told their sheet. */
 export function litDeskTagSkill(frames, sheet) {
-  if (!Array.isArray(frames) || !sheet || !SKILL_SHEETS.has(sheet) || !litDeskMaybe()) return frames;
+  const set = !sheet ? null : SKILL_SHEETS.has(sheet) ? 'skills' : FIRE_SHEETS.has(sheet) ? 'fire' : null;   /* v2.3.6979: + the fire-lighter's set */
+  if (!Array.isArray(frames) || !set || !litDeskMaybe()) return frames;
   if (_skillsMaybe === null) _skillsMaybe = !sw('litdeskskills');
   if (!_skillsMaybe) return frames;
-  litDeskTag(frames, 'skills', sheet);
-  _stats.skillsTagged++;
+  litDeskTag(frames, set, sheet);
+  if (set === 'fire') _stats.fireTagged++; else _stats.skillsTagged++;
   return frames;
 }
+/* ═══ v2.3.6979 (card LIT, PR 19): THE SHIELD ═══
+   Never checked by a lit part, and flat: slung on the back (standing,
+   jogging) and raised in hand, the shield is one of three plain pictures
+   (shieldSprites.js: front, three-quarter, side, mirrored for the other
+   half), loaded whole through Assets and never told a sheet.  The set
+   'shield' keeps the three as colour numbers, a sheet a view of one frame
+   (lookSets/shield.js), their shapes baked (shield.png): a view's picture is
+   told its sheet once, as it loads; the slung pair, the held sprite and the
+   stand-in's clone behind him all draw that one texture.  Nothing where the
+   lit form never draws, nor with `?litdeskkit=0`. */
+const SHIELD_VIEWS = Object.freeze(new Set(['front', '3q', 'side']));
+/** v2.3.6979: a shield view's picture told its sheet. */
+export function litDeskTagShield(t, view) {
+  if (!t || !SHIELD_VIEWS.has(view) || !litDeskMaybe()) return t;
+  if (_kitMaybe === null) _kitMaybe = !sw('litdeskkit');
+  if (!_kitMaybe) return t;
+  t._btLitD = 'shield/' + view;
+  if (t.__btIx == null) t.__btIx = 0;
+  _stats.shieldTagged++;
+  return t;
+}
+/** The views a shield's picture may be told (lit-desk-fire.test). */
+export const LIT_DESK_SHIELD_VIEWS = SHIELD_VIEWS;
+
 /** The sheets a gathering figure may be told (lit-desk-skills.test). */
 export const LIT_DESK_SKILL_SHEETS = SKILL_SHEETS;
+/** v2.3.6979: the fire-lighter's (lit-desk-fire.test). */
+export const LIT_DESK_FIRE_SHEETS = FIRE_SHEETS;
 
 /* ── the shapes and the directory ── */
 const _sheets = new Map();         /* 'body/jog-east' -> { base, qw, qh, fw, cells } */

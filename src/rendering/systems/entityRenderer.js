@@ -3046,7 +3046,7 @@ if (typeof window !== 'undefined') {
               else if (out.missing.length < 24) out.missing.push(pose + '/' + dir + (mirror ? ' flipped' : '') + ' #' + f + ' (numbers)');
               continue;
             }
-            /* v2.3.7120 (card LIT, PR 19): what is built, never a bake: the
+            /* v2.3.7120 (card LIT, PR 22): what is built, never a bake: the
                loading screen's lift reads this on every page (loadTimes.js
                markLift), and getBodyFrame here built every full-colour sheet it
                counted, armour or none -- 14.5 MB of the owner's never drawn

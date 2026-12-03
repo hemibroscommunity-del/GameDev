@@ -1,4 +1,4 @@
-/* ═══ v2.3.7120 (card LIT, PR 19): WHOSE ARE THE FULL-COLOUR BODY SHEETS? ═══
+/* ═══ v2.3.7120 (card LIT, PR 22): WHOSE ARE THE FULL-COLOUR BODY SHEETS? ═══
  *
  * LIT 17's flag 4: with the owner's look, lit, `__btLookMarks().copiesMB`
  * read 33.9 MB of full-colour body sheets held (playerSkins.js _bodySheets),

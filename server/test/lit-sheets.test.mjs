@@ -1,6 +1,6 @@
-/* ═══ v2.3.7120: LIT 2D, THE FULL COPIES THE LIT BRO NEVER DRAWS (card LIT, PR 19) ═══
+/* ═══ v2.3.7120: LIT 2D, THE FULL COPIES THE LIT BRO NEVER DRAWS (card LIT, PR 22) ═══
  *
- * LIT 17's flag 4, measured by mp-bodysheets (docs/plan/census/LIT-19.md):
+ * LIT 17's flag 4, measured by mp-bodysheets (docs/plan/census/LIT-22.md):
  * with the owner's look, lit, 33.9 MB of full-colour body sheets were held and
  * none drawn; 14.5 MB were his own, built by the loading screen's armour
  * readout (__btMaskedCoverage, which asked getBodyFrame for every frame), the
@@ -20,7 +20,7 @@
  *      behind the same loading screen; the spare sets' pass);
  *   §4 its switch.
  *
- * The dodges (each planted once and seen red, docs/plan/census/LIT-19.md):
+ * The dodges (each planted once and seen red, docs/plan/census/LIT-22.md):
  *   D1 south spared (the south block's copy gone): §1;  D2 spared flat
  *   (`?lit=0`, a computer): §1;  D3 the readout still baking: §2;
  *   D4 preloadBodyAll deciding before lit is known (spares nothing, or
