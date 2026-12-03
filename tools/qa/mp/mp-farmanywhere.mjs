@@ -390,18 +390,26 @@ async function part2({ browser, wsPort, webPort, rec }) {
   const pos = await C.page.evaluate((c) => {
     const S = window._gameState.current, t = window.__btTownPlots().drawn.find((q) => q.c === c);
     if (!t) return null;
-    /* the game's canvas: the largest (the minimap and others are canvases too) */
-    const cv = [...document.querySelectorAll('canvas')].sort((p, q) => q.clientWidth * q.clientHeight - p.clientWidth * p.clientHeight)[0];
+    /* the game's canvas (the one BroTown's taps measure, as the harness's
+       _npcOnPage reads it) */
+    const cv = document.querySelector('canvas.brotown-canvas');
     if (!cv) return null;
     const r = cv.getBoundingClientRect();
-    /* a point of the plot where the canvas itself is on top (never its button) */
+    /* a point of the plot where the ground is on top: the canvas, or on a
+       phone the two touch zones over it (TouchControls `[data-joyzone]`,
+       which hand a tap to the canvas: BroTown.jsx v2.3.2305's note) --
+       never its button or the band.  v2.3.7005 (FRM part 8): it asked for the
+       canvas alone, which a phone never has on top (pos: null) */
+    const tops = [];
     for (const [dx, dy] of [[0, 0], [40, 10], [-40, 10], [40, -20], [-40, -20], [0, 25]]) {
       const x = r.left + (t.x + dx - S.camera.x) * (S._worldScaleX || 1), y = r.top + (t.y + dy - S.camera.y) * (S._worldScaleY || 1);
-      if (document.elementFromPoint(x, y) === cv) return { x, y };
+      const top = document.elementFromPoint(x, y);
+      if (top === cv || (top && top.closest('[data-joyzone]'))) return { x, y };
+      tops.push(top ? top.tagName + (typeof top.className === 'string' && top.className ? '.' + top.className.split(' ')[0] : '') : null);
     }
-    return null;
+    return { miss: tops };
   }, far.c);
-  if (pos) { await C.page.bringToFront().catch(() => {}); await C.page.touchscreen.tap(pos.x, pos.y); }
+  if (pos && !pos.miss) { await C.page.bringToFront().catch(() => {}); await C.page.touchscreen.tap(pos.x, pos.y); }
   const tapped = await until(C, () => window.__btPlotTap || null, null, (v) => !!v && v.used, 5000, 'C plot tap');
   const p4 = await plotIs(C, far.c, (p) => p && p.s === 'planted', 'C planted by a tap', 20000);
   rec.ok('2h: sideways: a dig by the button, then a tap on the plot plants it', !!p3 && !!tapped && !!p4, { p3, pos, tapped, p4 });
