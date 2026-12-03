@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "63a090ee5382e37d00abe7648b87935db86a98d2",
+  "tree": "ff3b42a433f1fb805209cb51462e6112969c1194",
+  "committedAt": "2026-12-02T20:47:39-08:00",
+  "subject": "Merge pull request #2565 from hemibroscommunity-del/claude/lit-dialogue-heads",
+  "files": 10163,
+  "bytes": 1170106194,
+  "listingSha256": "eb07a4d2e59d77e4246e2dbde28d0ec0ba5d1551c39d47e4f9429f7ce4300eac",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
