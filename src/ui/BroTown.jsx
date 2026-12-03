@@ -629,8 +629,7 @@ import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
 import { warpToFarm } from '@/game/farmTrip.js';   /* v2.3.3136: the way onto it waits for it; v2.3.4366: the buildings' one warp, which holds */
-import { startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed worked where it lies */
-import { tickFarmGround, tapTownPlotAtCss, townPlotAtCss, farmMovesZone } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town too (card FRM PR 5) */
+import { startFarmStep, tickFarmGround, tapTownPlotAtCss, townPlotAtCss, farmMovesZone } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town too (card FRM PR 5); startFarmStep is game/farmWalk.js's (v2.3.3136: a bed worked where it lies), passed on by townWork.js so BroTown.jsx keeps its four-lines line */
 import { bedAt, farmExCode } from '@/game/farmWork.js';
 import { FarmBedPrompt } from '@/ui/mobile/FarmBedPrompt.jsx';   /* v2.3.3136 */
 import { folkDisplayName } from '@/data/folkNames.js';   /* v2.3.4048: the townsfolk's nicknames, where a player reads one */

@@ -45,6 +45,10 @@ import { farmBus } from '@/ui/mobile/farmBus.js';
 import { bedNext, farmClock, farmWorkBeats, FARM_WORK_MS, farmBeatPlay } from '@/game/farmWork.js';
 import { digAheadCell, digCellAt, digCellCentre, plotChoice } from '@/game/townPlots.js';
 import { farmSeedToPlant, tickFarmWalk } from '@/game/farmWalk.js';
+/* v2.3.7005 (FRM part 8, TRE merged in): farmWalk.js's startFarmStep passed
+   on, so BroTown.jsx takes the farm's step and the town's from one import (its
+   four-lines line: TRE's statement and this card's import put it one over) */
+export { startFarmStep } from '@/game/farmWalk.js';
 import { FARM_ERR_TEXT } from '@/game/farmFeedback.js';
 import { holdTownTools } from '@/game/farmTrip.js';
 import { farmToolsAtLogin, farmMovesZone } from '@/game/farmTools.js';
