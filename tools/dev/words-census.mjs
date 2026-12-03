@@ -71,6 +71,7 @@ const EXT = /\.(js|jsx|mjs)$/;
 const DEV_FILES = [
   /^src\/debug\//,
   /^src\/state\//,           // the state ledgers: notes for coders, never drawn
+  /^src\/rendering\/lookSets\//,   // v2.3.6979: the look sets' modules, read only by the offline bakes (tools/art/role-bake.mjs): their role names never on a screen
   /^src\/ui\/panels\/(DevPanel|DevWatch|ReportTable|SetSwitchRow|FeedbackOwnerRows|SoundStudio)\.jsx$/,
   /^src\/ui\/panels\/RenameRow\.jsx$/,   // v2.3.6355: the Test panel's rename row (DevPanel.jsx its one caller; card WD3)
   /^src\/game\/ownerSwitches\.js$/,

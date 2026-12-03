@@ -17,7 +17,8 @@
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-15.md):
  *   D1 a farmer told the hoe's sheet (his prop's cells on his figure): §3b;
- *   D2 a sheet name off the set's list told (the fire-lighter: no set): §4b;
+ *   D2 a sheet name off the set's list told: §4b (v2.3.6979: the
+ *      fire-lighter has his own set now, lit-desk-fire.test);
  *   D3 the light on the wrong side: mp-litlook desk-skills (by reading).
  */
 import { register } from 'node:module';
@@ -107,7 +108,8 @@ const fxSrc = [...readSystem('render').values()].join('\n');
 /* §3 the makers, the set, the shapes */
 {
   const calls = (fxSrc.match(/(?<!function )litDeskTagSkill\(/g) || []).length;
-  check('§3a the gathering figures tagged where they are cut (the woodcutter\'s bake; the cook, his drawings, a peer\'s drawings, a peer\'s figure; the farmer; his hoe and can)', calls === 7, calls);
+  /* v2.3.6979: 7 -> 9, the fire-lighter's own figure and drawings (lit-desk-fire.test; a peer's ride STANDIN_INK's `lit`) */
+  check('§3a the gathering figures tagged where they are cut (the woodcutter\'s bake; the cook, his drawings, a peer\'s drawings, a peer\'s figure; the farmer; his hoe and can; the fire-lighter and his drawings)', calls === 9, calls);
   check('§3b the farmer told his own figure\'s sheet, his hoe and can their prop\'s', /_sliceStandIn\(cv, A\.fw, A\.fh, A\.n, 'farm-' \+ a, false\)\), A\.pose \+ '-south'\)/.test(fxSrc)
     && /litDeskTagSkill\(arr, A\.pose \+ '-prop-south'\);/.test(fxSrc) && /lit: A\.pose \+ '-south'/.test(fxSrc) && /bake: _bakeCookSplit, lit: 'cook-south'/.test(fxSrc));
   check('§3c the set read by the lit form, behind `?litdeskskills=0`', /id: 'skills', manifest: '\/sprites\/look\/skills\/roles\.json', sw: 'litdeskskills'/.test(litSrc));
@@ -123,7 +125,11 @@ const fxSrc = [...readSystem('render').values()].join('\n');
   const fr = [{}, {}];
   D.litDeskTagSkill(fr, 'chop-west');
   check('§4a while flat, nothing told', !fr[0]._btLitD && !fr[1]._btLitD);
-  check('§4b a sheet the set does not hold (the fire-lighter\'s) is never told', !D.LIT_DESK_SKILL_SHEETS.has('fire-south') && /!SKILL_SHEETS\.has\(sheet\)/.test(litSrc));
+  /* v2.3.6979: the fire-lighter has a set of his own now ('fire', lit-desk-fire.test), never a sheet of this one */
+  const odd = [{}];
+  D.litDeskTagSkill(odd, 'mine-south');
+  check('§4b a sheet the set does not hold is never told (the fire-lighter\'s is his own set\'s, not this one\'s)', !D.LIT_DESK_SKILL_SHEETS.has('fire-south') && !odd[0]._btLitD
+    && /SKILL_SHEETS\.has\(sheet\) \? 'skills' : FIRE_SHEETS\.has\(sheet\) \? 'fire' : null/.test(litSrc));
   check('§4c `?litdeskskills` in the switch table', /name: '\?litdeskskills', side: 'page', system: 'render', kind: 'switch', born: 6978/.test(read('tools/guards/lib/switches.mjs')));
 }
 
