@@ -1755,10 +1755,15 @@ export function fileKeyMask(img, w, h) {
    `j`: { pose, skinT, pantsT, shoesT, eyeBlank (the boxes, or null), art,
    ds (playerSkins HEAD_DS) }.  Returns the halved canvas. */
 export function bakeHeadFull(img, j) {
-  const { pose, skinT, pantsT, shoesT, eyeBlank, art, ds } = j;
+  const { pose, skinT, pantsT, shoesT, eyeBlank, art, ds, marks } = j;   /* v2.3.7125: + `marks`, the drawings alone */
+  /* v2.3.7125 (card LIT, PR 25): `marks` -- the head's drawings alone (the
+     eye style's erase, the face's ink) for the numbers' head they are laid
+     over (playerSkins.js getHeadMarks): the erase is kept by the diff
+     (recolorBodyToCanvas marksOnly), the face's ink stamped after it onto
+     the clear picture */
   const full = recolorBodyToCanvas(img, skinT, pantsT, shoesT, null, FRAME_H,
     undefined, undefined, undefined, undefined, undefined, eyeBlank || null,
-    undefined, undefined, undefined, pose === 'mine');   /* v2.3.3671: the pickaxe keeps its wood */
+    undefined, undefined, undefined, pose === 'mine', !!marks);   /* v2.3.3671: the pickaxe keeps its wood */
   if (art && artHasInk(art.tattooFace)) stampHeadInk(full, img, art);   /* v2.3.2862 */
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(full.width / ds));

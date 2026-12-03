@@ -7,7 +7,7 @@
  * IMPORT_CYCLE_FILES has no room).  The census: part 5 of
  * docs/plan/census/M-tables.md (tools/dev/render-code-census.mjs).
  */
-import { Assets, Cache, Rectangle, Texture } from 'pixi.js';
+import { Assets, Cache, Rectangle, Sprite, Texture } from 'pixi.js';   /* v2.3.7125: + Sprite (headShow) */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.6203 */
 import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUNE, LOCAL_BODY_SCALE, NECK_ROWS, PLAYER_SIZE_MULT, STAND_HAT_TUNE, _CAPE_HOOD_DX_K, _CAPE_HOOD_TILT_K, _CAPE_JOG_DX, _CAPE_JOG_TILT, _CAPE_PIVOT_Y } from '../tables/look.js';
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
@@ -16,7 +16,7 @@ import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
-import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, lookMarksServes, getFishMarksFrame } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks); v2.3.6976: + lookMarksServes (_prewarmLookEntries) */
+import { getLookBodyEntries, getLookMarksFrame, getPants, getShoes, getSkin, lookMarksServes, getFishMarksFrame, getHeadMarks, getPickupHeadFrame } from '../playerSkins.js';   /* v2.3.6971: + getLookMarksFrame (_localLookMarks); v2.3.6976: + lookMarksServes (_prewarmLookEntries) */
 import { headwearBehindBeard, headwearUnderHair } from '../traits/headwearCatalog.js';
 import { lookArmourFrame, lookArmourOn, lookSheetForWorker } from '../lookArmour.js';
 import { pageAddress, sw } from '@/game/switches.js';   /* v2.3.6971: + sw (`?litmarks=0`) */
@@ -677,8 +677,13 @@ export function _applyBuildScale(display, pscale, heightId, frameId) {
    the numbers' masked frame (getLookBodyEntries `marks`) and the drawings
    go over it, under the plates.  `?litmarks=0`: bare only, as PR 7 left it */
 const _marksUnderArmour = !sw('litmarks');
+/* v2.3.7125 (card LIT, PR 25): picking up in armour too: the pickup body is
+   never masked (both draw sites), so the drawings go over its numbers' frame
+   as bare, and the head over the plates is lit (headFrameLit below).
+   `?litpickup=0`: not picking up, as LIT 12 left it */
+const _pickupLit = !sw('litpickup');
 function _marksArmourOk(chest, legs, pose) {
-  return (_bareOf(chest) && _bareOf(legs)) || (_marksUnderArmour && pose !== 'pickup' && lookArmourOn());
+  return (_bareOf(chest) && _bareOf(legs)) || (_marksUnderArmour && (pose !== 'pickup' || _pickupLit) && lookArmourOn());
 }
 export function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock) {
   /* v2.3.7124 (card LIT, PR 24): fishing bare (no chest, legs or shirt: dressed, _placeFishHead reads the copy), his drawings over the numbers' fish frame (playerSkins.js getFishMarksFrame) */
@@ -719,4 +724,55 @@ export function _prewarmLookEntries(pose, dir, art, frameIdx) {
   if (le || !_copiesSkip || !_marksArmourOk(getEquip('chest'), getEquip('legs'), pose)) return le;
   if (!lookMarksServes(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, getEyeColor(), art, getEyeStyle())) return null;
   return getLookBodyEntries(getSkin(), getPants(), getShoes(), pose, dir, null, getEyeColor(), art, getEyeStyle(), true);
+}
+
+/* ═══ v2.3.7125 (card LIT, PR 25): THE HEAD OVER THE ARMOUR, LIT ═══
+   entityRenderer.js _placePickupHead asks these (there, where the head sits).
+   headFrameLit: the head's texture -- for a head the numbers refuse whole,
+   while lit, the numbers' head (its drawings kept on the display as `_hm`
+   for headShow); else getPickupHeadFrame, as before.  headShow: the head
+   shown, and its drawings laid over it, at its transform, hidden over any
+   other head (its own place, the residue's rule: no structural change a
+   frame, TRAPS §218) */
+export function headFrameLit(display, skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) {
+  const hm = _pickupLit ? getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) : null;
+  display._hm = hm;
+  return (hm && hm.head) || getPickupHeadFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art);
+}
+export function headShow(display, hd) {
+  hd.visible = true;
+  const hm = display._hm;
+  let g = display._bodyHeadMarks;
+  if (!hm || hd.texture !== hm.head || !hm.marks || hm.marks.destroyed || hd.parent !== display) {
+    if (g && g.visible) g.visible = false;
+    return;
+  }
+  if (!g) {
+    g = new Sprite(Texture.EMPTY);
+    g.label = 'bodyHeadMarks';
+    g.visible = false;
+    display.addChildAt(g, display.getChildIndex(hd) + 1);
+    display._bodyHeadMarks = g;
+    g.onRender = () => {
+      const mine = !!(g._forTex && hd.texture === g._forTex && !g._forTex.destroyed && hd.visible);
+      const a = mine ? hd.alpha : 0;
+      if (g.alpha !== a) g.alpha = a;
+      if ((!mine || g.texture.destroyed) && g.texture !== Texture.EMPTY) g.texture = Texture.EMPTY;
+    };
+  }
+  g._forTex = hm.head;
+  const hi = display.getChildIndex(hd);
+  if (display.children[hi + 1] !== g) display.setChildIndex(g, Math.min(display.children.length - 1, display.getChildIndex(g) < hi ? hi : hi + 1));
+  if (g.texture !== hm.marks) g.texture = hm.marks;
+  /* the drawings' frame is its own size (the head bake's): scaled to land on the head's */
+  const hw = hd.texture.orig.width, hh = hd.texture.orig.height;   /* the whole frame, not its crop */
+  const mw = hm.marks.orig.width, mh = hm.marks.orig.height;
+  const sx = hd.scale.x * hw / Math.max(1, mw), sy = hd.scale.y * hh / Math.max(1, mh);
+  if (g.scale.x !== sx || g.scale.y !== sy) g.scale.set(sx, sy);
+  if (g.anchor.x !== hd.anchor.x || g.anchor.y !== hd.anchor.y) g.anchor.set(hd.anchor.x, hd.anchor.y);
+  if (g.x !== hd.x || g.y !== hd.y) g.position.set(hd.x, hd.y);
+  if (g._sharp !== hd._sharp) g._sharp = hd._sharp;
+  if (g._vShade !== hd._vShade) g._vShade = hd._vShade;
+  if (g.tint !== hd.tint) g.tint = hd.tint;
+  if (!g.visible) g.visible = true;
 }

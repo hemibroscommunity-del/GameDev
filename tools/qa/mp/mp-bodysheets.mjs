@@ -34,7 +34,10 @@ const LOOKS = [{ name: 'owner', init: OWNER, key: 'red/blue/blue/' }, { name: 'd
   { name: 'folk', init: null, key: 'default/default/default/', folk: ['farmer_bro', 'beastmaster_bro'] },
   /* v2.3.7124 (card LIT, PR 24): the owner fishing bare (the pose held, mp-fisharmour's fixture): his fish sheet held
      and drawn, and his picture by day, unlit and by night (litfish-*.png) */
-  { name: 'fish', init: OWNER, key: 'red/blue/blue/', fish: true }];
+  { name: 'fish', init: OWNER, key: 'red/blue/blue/', fish: true },
+  /* v2.3.7125 (card LIT, PR 25): the owner picking up in armour (the freeze held): in a chest plate alone (his body and
+     drawings), then plate and greaves (his body hidden: the head over the plates and its drawings); litpickup-*.png */
+  { name: 'pickup', init: OWNER, key: 'red/blue/blue/', pickup: true }];
 
 const sample = (P) => P.page.evaluate(() => (window.__btBodySheetsDrawn ? window.__btBodySheetsDrawn() : null));
 
@@ -158,6 +161,58 @@ async function fishVisit(P, L, OUT, rec) {
   await P.page.evaluate(() => { window.__fishPinOff = true; });
 }
 
+/* v2.3.7125: the owner picking up in armour, the freeze held on the page */
+async function pickupVisit(P, L, OUT, rec) {
+  const tag = process.env.BT_QA_SHEETS_QUERY ? '-' + process.env.BT_QA_SHEETS_QUERY.replace(/[^a-z0-9]+/gi, '') : '';
+  for (const o of [{ key: 'plate', chest: 'ironplate', legs: 'none' }, { key: 'set', chest: 'ironplate', legs: 'irongreaves' }]) {
+    await P.page.evaluate((o) => {
+      window.__btGearSet('shirt', 'none'); window.__btGearSet('chest', o.chest); window.__btGearSet('legs', o.legs);
+      window.__pickPinOff = false;
+      window.__pickPin = () => { const s = window._gameState.current; if (!s || window.__pickPinOff) return; s._lootFreezeUntil = Date.now() + 1000; requestAnimationFrame(window.__pickPin); };
+      window.__pickPin();
+    }, o);
+    for (let i = 0; i < 20; i++) { await P.page.waitForTimeout(400); await sample(P); }
+    const own = await P.page.evaluate(() => (window.__btSelfSprites ? (window.__btSelfSprites() || []).map((x) => ({ name: x.name, url: x.url.slice(-34), look: x.look, alpha: x.alpha })) : []));
+    const body = own.find((x) => x.name === '_spriteBody' || x.name === '_shadeRef');
+    const head = own.find((x) => x.name === '_bodyHead');
+    const marks = own.find((x) => x.name === '_lookMarks');
+    const headMarks = own.find((x) => x.name === '_bodyHeadMarks' || x.name === 'bodyHeadMarks');
+    const at = await P.page.evaluate(() => {
+      const S = window._gameState.current, cv = document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas');
+      const r = cv.getBoundingClientRect();
+      return { x: r.left + (S.player.x - S.camera.x) * (S._worldScaleX || 1), y: r.top + (S.player.y - S.camera.y) * (S._worldScaleY || 1) };
+    });
+    const shot = async (name) => {
+      const buf = await P.page.screenshot({ clip: { x: Math.max(0, Math.round(at.x - 45)), y: Math.max(0, Math.round(at.y - 62)), width: 90, height: 100 } });
+      writeFileSync(join(OUT, 'litpickup' + tag + '-' + o.key + '-' + name + '.png'), buf);
+      return H.decodePng(buf);
+    };
+    const day = await shot('day');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+    const flat = await shot('unlit');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 1, lamps: [{ fx: 0.5, fy: 0.45, r: 260, a: 1 }] }));
+    await P.page.waitForTimeout(800);
+    await shot('night');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    let n = 0, ch = 0, left = 0, right = 0;
+    const L2 = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    for (let y = 0; y < day.height; y++) for (let x = 0; x < day.width; x++) {
+      const d = L2(day, x, y) - L2(flat, x, y); n++;
+      if (Math.abs(d) < 3) continue;
+      ch++; if (x < day.width / 2) left += d; else right += d;
+    }
+    const ab = { share: n ? +(100 * ch / n).toFixed(1) : 0, left: Math.round(left), right: Math.round(right) };
+    const heads = await P.page.evaluate(() => (window.__btHeadSheets ? window.__btHeadSheets() : null));
+    console.log('    pickup ' + o.key + ': body ' + JSON.stringify(body) + ' marks ' + JSON.stringify(marks) + ' head ' + JSON.stringify(head) + ' headMarks ' + JSON.stringify(headMarks) + '; head sheets ' + JSON.stringify(heads) + '; lit against unlit ' + JSON.stringify(ab));
+    if (!tag) {
+      if (o.key === 'plate') rec.ok(L.name + ': picking up in a chest plate, his body from the numbers with his drawings over it', !!(body && body.look && marks && marks.alpha > 0), { body, marks });
+      rec.ok(L.name + ': ' + o.key + ': the head over the plates from the numbers (bodyheads), his drawings over it', !!(head && head.look && headMarks && headMarks.alpha > 0), { head, headMarks });
+    } else rec.ok(L.name + ': ' + o.key + ' (' + tag + '): the head over the plates his full-colour copy, as before', !!(head && !head.look), head);
+  }
+  await P.page.evaluate(() => { window.__pickPinOff = true; });
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
@@ -176,6 +231,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(8000);
       if (L.folk) { await folkVisit(P, L, OUT, rec); continue; }
       if (L.fish) { await fishVisit(P, L, OUT, rec); continue; }
+      if (L.pickup) { await pickupVisit(P, L, OUT, rec); continue; }
       const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
       const walk = async () => {
         for (const [x, y] of [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]) {

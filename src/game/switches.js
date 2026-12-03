@@ -207,6 +207,7 @@ const FORMS = {
   'litheads': '0',
   'litmarks': '0',
   'litpets': '0',
+  'litpickup': '0',
   'litportrait': '0',
   'litsheets': '0',
   'litspecies': '0',
