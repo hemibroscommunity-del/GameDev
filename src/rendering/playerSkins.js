@@ -42,7 +42,8 @@ import { installLookProbe } from './lookPaletteProbe.js';   /* v2.3.3716: QA, `?
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';   /* v2.3.4930: the bake on a worker */
 import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characters lit (card LIT, PR 6) */
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
-import { pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
+import { lookArmourOn } from './lookArmour.js';   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
 /* ── Catalogs ── `target` = the LIT color for that choice; null = native. */
@@ -961,6 +962,66 @@ export function lookMarksServes(skinId, pantsId, shoesId, pose, dir, frameIdx, e
   return !!getLookFrame(pose, dir, frameIdx, poseSkinTarget(skinTarget(skinId), pose), pantsTarget(pantsId),
     shoesTarget(shoesId), eye ? eye.t : null);
 }
+/* v2.3.7120 (card LIT, PR 22): QA (mp-bodysheets) -- every body sheet held,
+   its MB (RGBA and mips, as __btLookMarks counts) and whether a sprite drew
+   from it at any of the samples so far (`drawn`, the sources visible this
+   frame: pixiRenderer.js __btBodySheetsDrawn) */
+const _sheetSeen = new Set();
+if (typeof window !== 'undefined') {
+  window.__btBodySheets = (drawn) => {
+    const out = [];
+    for (const k of Object.keys(_bodySheets)) {
+      const e = _bodySheets[k];
+      if (!Array.isArray(e) || !e.length) { out.push({ key: k, state: String(e) }); continue; }
+      const srcs = new Set(e.map((t) => t && t.source).filter(Boolean));
+      let b = 0;
+      for (const src of srcs) b += src.pixelWidth * src.pixelHeight * 4 * 4 / 3;
+      if (drawn) for (const src of srcs) if (drawn.has(src)) { _sheetSeen.add(k); break; }
+      out.push({ key: k, frames: e.length, mb: +(b / 1048576).toFixed(3), marks: isMarksKey(k), seen: _sheetSeen.has(k) });
+    }
+    return out;
+  };
+  window.__btSheetsSpared = () => ({ on: SHEETS_SPARE, ..._sparedStats });
+}
+/* ═══ v2.3.7120 (card LIT, PR 22): THE FULL COPIES THE LIT BRO NEVER DRAWS ═══
+   LIT 17's flag 4, measured (mp-bodysheets, docs/plan/census/LIT-22.md): with
+   the owner's look, lit, 33.9 MB of full-colour body sheets were held and not
+   one of them drawn -- 14.5 MB of them his own (every jog, hit and dodge
+   facing, both flips), the rest the townsfolk's.  The bro is drawn from the
+   colour numbers (getLookBodyFrame), or from them with his drawings laid over
+   (getLookMarksFrame); the copies were built anyway by the loading screen's
+   armour readout (entityRenderer.js __btMaskedCoverage, which asked for every
+   frame), the spare sets' pass (preloadBodyVariant) and preloadBodyAll.
+   Spared (not built for the local bro) where this page will never draw it:
+   while the LIT look program draws (lookLitDrawing), the numbers have the pose,
+   under armour too (lookArmourOn), and the body is the numbers' whole or, with
+   drawings, their marks (`?litmarks=0` draws the copy under armour: kept).
+   KEPT: every facing south (the shield's south block draws the copy, any
+   pose), fishing (its own sheet and rod), picking up (in armour, the copy),
+   flat (`?lit=0`, a computer, a software chip), a pose the numbers lack, and
+   `?litsheets=0`.  The townsfolk's sheets are untouched (drawn when near).
+   A frame asked for anyway (a fallback in play) bakes as it always has. */
+const SHEETS_SPARE = !sw('litsheets');
+const _sparedStats = { preload: 0, variant: 0 };   /* QA (mp-bodysheets): sheets not built, by who would have */
+export function fullSheetSpared(pose, dir, art, eyeStyleId) {
+  if (!SHEETS_SPARE || pose === 'fish' || pose === 'pickup' || dir === 'south') return false;
+  if (!lookLitDrawing() || !lookPaletteWanted() || !lookPose(pose) || !lookArmourOn()) return false;
+  if (!lookBodyRefused(pose, dir, art, eyeStyleId)) return true;   /* the numbers draw it whole */
+  return !sw('litmarks') && lookMarksWanted(pose, dir, art, eyeStyleId);   /* the numbers with the drawings over them */
+}
+/** v2.3.7120: the frame if its sheet is built, else null -- never a bake (the
+ *  armour readout, __btMaskedCoverage, asks this: it built every sheet it
+ *  counted, on every page, at the loading screen's lift) */
+export function peekBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, eyeId, art, eyeStyleId) {
+  const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);
+  const eye = eyeFor(pose, dir, eyeId);
+  const blank = eyeBlankFor(pose, dir, eyeStyleId);
+  const _dirArt = artForFacing(art, dir);
+  const _art = bodyArtSeg(_dirArt) ? _dirArt : null;
+  if (!skinT && !pantsT && !shoesT && !eye && !_art && !blank) return getFrame(pose, dir, frameIdx);
+  const entry = _bodySheets[bodySheetKey(skinId, pantsId, shoesId, null, 'none', eye && eye.id, pose, dir, _art, blank && blank.id)];
+  return Array.isArray(entry) && entry.length ? entry[((frameIdx % entry.length) + entry.length) % entry.length] : null;
+}
 /* QA probe, house style (mp-litlook bro-look): how often the drawings were laid over the numbers, and why not */
 if (typeof window !== 'undefined') {
   window.__btLookMarks = () => {
@@ -1428,6 +1489,7 @@ export function preloadBodyAll() {
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
   const marksAsk = [];   /* v2.3.6966 */
+  const spareAsk = [];   /* v2.3.7120 */
   const bake = (pose, dir, a) => {
     const sT = poseSkinTarget(skinT, pose);   /* v2.3.2861 */
     if (plain && !sT) return;             /* v2.3.2861: the default combo bakes only those three */
@@ -1437,6 +1499,8 @@ export function preloadBodyAll() {
     const full = () => (_bodySheets[key] === undefined ? buildBodySheet(key, pose, dir, sT, pantsT, shoesT, null, eye && eye.t, a, blank && blank.rects) : null);
     /* v2.3.6966: a look with drawings or an eye style waits for lit or flat (below) */
     if ((blank || a) && lookPaletteWanted()) marksAsk.push([pose, dir, a, full]);
+    /* v2.3.7120: ...and any other look the numbers draw, to be spared while lit (fullSheetSpared) */
+    else if (lookPaletteWanted()) spareAsk.push([pose, dir, a, full]);
     else tasks.push(full());
   };
   /* v2.3.1940: a drawn player needs the MIRRORED bake of the three flippable
@@ -1526,6 +1590,14 @@ export function preloadBodyAll() {
     tasks.push(Promise.all([whenLitKnown(), preloadLookSheets()]).catch(() => null).then(() => Promise.all(marksAsk.map(([pose, dir, a, full]) =>
       (lookMarksWanted(pose, dir, a, styleId) ? _marksSheet(skinId, pantsId, shoesId, pose, dir, getEyeColor(), a, styleId) : full())))));
   }
+  /* v2.3.7120 (card LIT, PR 22): a look the numbers draw whole (the default's
+     hit, mine and dodge in his walking skin, a custom look's): its full copy
+     only where the lit bro could still be drawn from it (fullSheetSpared) --
+     once lit or flat is known, behind the same loading screen */
+  if (spareAsk.length) {
+    tasks.push(Promise.all([whenLitKnown(), preloadLookSheets()]).catch(() => null).then(() => Promise.all(spareAsk.map(([pose, dir, a, full]) =>
+      (fullSheetSpared(pose, dir, a, styleId) ? (_sparedStats.preload++, null) : full())))));
+  }
   return Promise.all(tasks);
 }
 
@@ -1589,6 +1661,7 @@ export function preloadBodyVariant(shirtT, shirtKey) {
       const eye = eyeFor(pose, dir, getEyeColor());   /* local player */
       const blank = eyeBlankFor(pose, dir, styleId);   /* v2.3.2643 */
       for (const a of (artM && MIRRORED_SOURCE_DIRS.indexOf(dir) !== -1) ? [art, artM] : [art]) {
+        if (!shirtT && fullSheetSpared(pose, dir, a, styleId)) { _sparedStats.variant++; continue; }   /* v2.3.7120: never drawn while lit */
         const key = bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eye && eye.id, pose, dir, a, blank && blank.id);
         if (_bodySheets[key] === undefined) tasks.push(buildBodySheet(key, pose, dir, poseSkinTarget(skinT, pose), pantsT, shoesT, shirtT, eye && eye.t, a, blank && blank.rects));   /* v2.3.2861: poseSkinTarget */
       }
