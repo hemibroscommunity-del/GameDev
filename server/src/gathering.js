@@ -1150,6 +1150,11 @@ export const gatheringMethods = {
        tool was spent or a modified client, and neither deserves a reply that
        tells it what it is missing. */
     if (!this._hasGatherTool(ps, skill)) return;
+    /* v2.3.7042 (card TRE part 4): nor a pine where an oak stood while
+       `townpines` is thrown (wheelzone.js _townPineOff) -- silent, as above:
+       the page without caps.townpines draws it only to an axe, and the
+       strike below says why */
+    if (this._townPineOff(zone, n)) return;
     /* v2.3.3038: nor for a player below the node's level (GATHER_REQ_LVL) --
        also silent: the client refuses with "Need Mining Lv 5" before sending,
        so only a stale tab or a modified client arrives here. */
@@ -1459,6 +1464,14 @@ export const gatheringMethods = {
        harvest.  Gate both or the gate is decorative. */
     if (!this._hasGatherTool(ps, this._harvestSkillName(n.nodeType))) {
       this._strikeRefused(session, 'no-tool', { skill: this._harvestSkillName(n.nodeType) });
+      this._strikeSnapBack(session, zone, n, Date.now());
+      return;
+    }
+    /* v2.3.7042 (card TRE part 4): and no wood from a pine where an oak stood
+       while `townpines` is thrown -- this is the paying path (wheelzone.js
+       _townPineOff) */
+    if (this._townPineOff(zone, n)) {
+      this._strikeRefused(session, 'pines-off', { id });
       this._strikeSnapBack(session, zone, n, Date.now());
       return;
     }

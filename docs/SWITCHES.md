@@ -694,6 +694,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `staffgather` | worker | switch | v2.3.4801 | 2026-11-11 | false | logic |  | no | No staff gather is counted and caps.staffGather is un-advertised. |
 | `strikesnap` | worker | switch | v2.3.4642 | 2026-11-11 | false | logic |  | no | A refused harvest strike is silent again. |
 | `tierxp` | worker | switch | v2.3.3251 | 2026-10-14 | false | logic | `nodehp` | no | Every harvest back on the old XP, cap un-advertised. |
+| `townpines` | worker | switch | v2.3.7042 | 2026-12-03 | false | logic |  | no | The pines standing where the town's and the commons' oaks stood (card TRE) are off: the cap `townpines` goes, so the page draws the commons' trees by the tool's rule again (no pine seen by all, no "You need the axe"); a cut of one is refused on both paths and pays no wood; and a Wheel spawned after (a restart, a deploy) has none of them, its ground open grass where the oaks stood. Every other node keeps its id; the grove and the commons' other trees, veins and spots stay. |
 | `trapcraft` | worker | switch | v2.3.3120 | 2026-10-06 | false | logic |  | no | Making traps is refused. |
 | `trapping` | worker | switch | v2.3.3120 | 2026-10-06 | false | logic |  | no | Un-advertises trapping, refuses every arm and stops every roll. |
 | `?treefade` | page | switch | v2.3.3345 | 2026-10-18 | =0 | logic |  | no | Trees stay solid when you walk behind them. |
