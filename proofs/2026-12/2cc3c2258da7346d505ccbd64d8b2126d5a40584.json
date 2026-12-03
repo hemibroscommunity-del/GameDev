@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "2cc3c2258da7346d505ccbd64d8b2126d5a40584",
+  "tree": "179498731cc3df2b84242b0d0556ae78ae8028aa",
+  "committedAt": "2026-12-03T15:15:01-08:00",
+  "subject": "Merge pull request #2580 from hemibroscommunity-del/claude/art-secondversion",
+  "files": 10217,
+  "bytes": 1171119935,
+  "listingSha256": "7b674e5deae22d412c96c4361f742b640ec52666e98b607868947f56d1302243",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
