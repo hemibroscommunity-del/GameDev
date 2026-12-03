@@ -11,9 +11,9 @@ Nothing is removed by this census: no cap, no old way, no read.
 - unclear whether they settle value (`?`, never guessed): **5**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 166** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **7**
-- reads on the page, all caps: **378**
+- **whose old page way is still there (old way `yes`): 167** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- not read on the page at all: **6**
+- reads on the page, all caps: **380**
 - births git could not find: **0**
 
 ## The caps
@@ -37,7 +37,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
 | `partners` | ? | not judged yet | `partners` | 6983 (d796337e1) | 0 | -- | no |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
-| `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 0 | -- | no |
+| `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 2 | networking/wsClient.js, state/data.js | yes |
 | `wireForm` | ? | not judged yet | `wireform` | 6443 (86785bf2d) | 0 | -- | no |
 | `abil` | no | false: no ability buttons appear and nothing is sent | -- | 1733 (2a0f140e8) | 2 | networking/wsClient.js, state/data.js | yes |
 | `aceFlip` | no | false: Ace refuses the flip with a note, nothing sent | -- | 2618 (420e00047) | 1 | ui/panels/AceFlipPanel.jsx | yes |

@@ -33,6 +33,13 @@ export const PROG3 = {
      point (owner: "you earn one 'shared' point too").  The level banner
      reads this; the mint is the server's (prog3.js _prog3AwardXp). */
   SHARED_POINTS_PER_LEVEL: 3,
+  /* v2.3.6982 (card PTS PR 3): SIX POINTS A LEVEL, ONE POT -- a level-up
+     that raises your level mints this many FREE points (`free`, and
+     `freeBy[cat]` stamped to that weapon), each for that weapon's six stats
+     or the seven character stats.  The level banner and the Points window
+     read it (the banner's "+6" behind caps.sixPoints); the mint is the worker's (prog3.js
+     FREE_POINTS_PER_LEVEL, _prog3AwardXp).  MIRROR: mirror-audit 12. */
+  FREE_POINTS_PER_LEVEL: 6,
   /* v2.3.1668: BODY is global, ATK is allocated per combat type — see
      the server's PROG3 block for the reasoning.  Mirror both or the
      readouts drift from the rolls.
@@ -433,6 +440,23 @@ var _prog3shared = false;
 export function setProg3SharedEnabled(on) { _prog3shared = !!on; }
 export function isProg3SharedEnabled() { return _prog3shared; }
 
+/* ═══ v2.3.6982: caps.sixPoints -- SIX POINTS A LEVEL, ONE POT (card PTS PR 3) ═══
+   docs/specs/six-points.md (a): a level-up that raises your level mints six
+   FREE points stamped to its weapon (`prog3.free`, `prog3.freeBy[cat]`); each
+   buys that weapon's six stats or the seven character stats.  Against a
+   worker that says so, the counts below add them: a weapon's count its own
+   free points (never another weapon's: the worker refuses), the character's
+   count every weapon's (the worker draws the weapon in hand's, else the
+   most).  The counts read `free` whenever the block carries it, the cap or
+   not (prog3FreeBy: `sixpoints: false` leaves the dealt points spendable at
+   the worker, so the page shows them); an older worker sends none, so its
+   window is today's two pots exactly.  The cap gates only the level-up
+   banner's "+6 points".  Nothing new is ever SENT on it: a spend is the same
+   `prog3_allocate`. */
+var _sixPoints = false;
+export function setSixPointsEnabled(on) { _sixPoints = !!on; }
+export function isSixPointsEnabled() { return _sixPoints; }
+
 /* ═══ v2.3.2680: caps.prog3rel — RELATIVE POINT VALUE ═══
    A worker advertising this rolls the CURVE (PROG3 rows above) with the
    EDGE; one without it rolls the linear PROG3_LINEAR math.  Every reader
@@ -794,16 +818,55 @@ export function prog3PoolAny(rpg) {
   for (var i = 0; i < PROG3.SKILLS.length; i++) summed += prog3PoolBy(rpg, PROG3.SKILLS[i]);
   return Math.max(0, total - summed);
 }
-/* What this lane can actually spend: its own points plus the free ones. */
+/* ═══ v2.3.6982: THE FREE POINTS, AS THE WORKER READS THEM (card PTS PR 3) ═══
+   server/src/prog3.js _handleProg3Allocate `freeOf(c)`: a weapon's part,
+   whole and never above the whole (`free`).  prog3Free is the parts' sum (the
+   worker's sanitizer makes `free` that sum; a forged whole above its parts
+   buys nothing there, so it counts nothing here).
+   v2.3.6982 (sitting 81's hold, PTS part 11): read WHENEVER the worker's
+   block carries `freeBy`, the cap or not.  Gated on caps.sixPoints before,
+   the kill switch stranded every point: migration v23 deals every point into
+   `free` whatever `sixpoints` says, and the worker spends `free` whatever it
+   says, but the page counted 0 (a level-40 sword: Sword 0, Body 0, no +, the
+   reset 'none').  An older worker never sends `freeBy`, so its window is
+   still today's two pots exactly: either side still ships first. */
+function _wholeOf(v) { var n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? Math.min(999, n) : 0; }
+export function prog3FreeBy(rpg, cat) {
+  var p3 = rpg && rpg.prog3;
+  var by = p3 && p3.freeBy;
+  if (!by || typeof by !== 'object' || PROG3.SKILLS.indexOf(cat) < 0) return 0;
+  return Math.min(_wholeOf(p3.free), _wholeOf(by[cat]));
+}
+export function prog3Free(rpg) {
+  var n = 0;
+  for (var i = 0; i < PROG3.SKILLS.length; i++) n += prog3FreeBy(rpg, PROG3.SKILLS[i]);
+  return n;
+}
+/* The weapon whose free points a CHARACTER stat draws, the worker's order:
+   the weapon in hand's while it has some, else the weapon with the most (the
+   first of a tie, in SKILLS order); null when none has any. */
+export function prog3FreeCat(rpg) {
+  var hand = prog3ActiveCat(rpg);
+  if (prog3FreeBy(rpg, hand) > 0) return hand;
+  var pot = null;
+  for (var i = 0; i < PROG3.SKILLS.length; i++) {
+    var c = PROG3.SKILLS[i];
+    if (prog3FreeBy(rpg, c) > 0 && (!pot || prog3FreeBy(rpg, c) > prog3FreeBy(rpg, pot))) pot = c;
+  }
+  return pot;
+}
+/* What this lane can actually spend: its own points plus the free ones.
+   v2.3.6982: plus its own free points (0 when the block carries none). */
 export function prog3PoolFor(rpg, cat) {
-  return prog3PoolBy(rpg, cat) + prog3PoolAny(rpg);
+  return prog3PoolBy(rpg, cat) + prog3FreeBy(rpg, cat) + prog3PoolAny(rpg);
 }
 /* What the SHARED column can spend: the shared pool plus the free ones —
    or, against a worker without the shared pool, the whole lane total
    (every lane point bought body stats there).  v2.3.2592. */
 export function prog3PoolShared(rpg) {
   if (!_prog3shared) return prog3Pool(rpg);
-  return prog3Shared(rpg) + prog3PoolAny(rpg);
+  /* v2.3.6982: plus every weapon's free points (0 when the block carries none) */
+  return prog3Shared(rpg) + prog3Free(rpg) + prog3PoolAny(rpg);
 }
 /* The lane a body spend should NAME against an old worker (which takes the
    point off a lane): the one with the most to spend.  Against a shared-pool
