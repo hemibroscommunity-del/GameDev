@@ -26,11 +26,17 @@
  *      never bounces, the rule read from the table (D2); only y and the scale
  *      are written (D3); the strength scales it, the Test panel's override
  *      wins until cleared;
+ *   7. LEAF SWAYS (v2.3.7142, PR 3): the trees' and bushes' sway numbers
+ *      and the choice of which Wheel objects sway are the leaf rule's, moved
+ *      verbatim: every catalog object sways (or not) as wheelObjects.js
+ *      swayKindOf decided before, every number equal; and the world's two
+ *      files read them from the table, keeping no copy (D1);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind } from '../../src/game/matterTable.js';
+import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
 
@@ -205,6 +211,37 @@ const ER2 = [...readSystem('render').values(), ...readSystem('look').values()].f
 const hairBody = ER2 ? ER2.slice(ER2.indexOf('function _placeHair('), ER2.indexOf('\n}', ER2.indexOf('function _placeHair('))) : '';
 ok(/moveByMatter\(display, 'hair', hairId, display\._hairSprite/.test(hairBody), '§6 _placeHair asks the table');
 ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule written in the renderer');
+
+/* §7 leaf sways */
+{
+  const OLD_SWAY = {   /* worldLife.js SWAY before v2.3.7142, verbatim */
+    tree:   { f0: 0.42, zeta: 0.12, lean: 0.55, turb: 0.42, gust: 1.5, max: 3.4 },
+    pine:   { f0: 0.36, zeta: 0.14, lean: 0.45, turb: 0.34, gust: 1.2, max: 2.8 },
+    shrub:  { f0: 0.9,  zeta: 0.2,  lean: 0.9,  turb: 0.9,  gust: 2.2, max: 4.5 },
+    canopy: { f0: 0.3,  zeta: 0.28, lean: 0.2,  turb: 0.28, gust: 0.55, max: 1.2 },
+    fern:   { f0: 0.75, zeta: 0.22, lean: 0.35, turb: 0.8,  gust: 1.2, max: 2.6 },
+  };
+  ok(JSON.stringify(LEAF_SWAY) === JSON.stringify(OLD_SWAY), '§7 the sway numbers moved verbatim');
+  const OLD_SHRUBS = new Set(['bush', 'flowers', 'frostbush', 'sage', 'fern', 'giantflower']);
+  const oldKind = (id) => {   /* wheelObjects.js swayKindOf before v2.3.7142, verbatim */
+    const m = wheelMaterialOf(id);
+    if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
+    return OLD_SHRUBS.has(id) ? 'shrub' : null;
+  };
+  const ids = [...Object.keys(WHEEL_MATERIALS), ...OLD_SHRUBS, 'nope', '', '__proto__', 'oak-tree-2'];
+  let same = 0, swaying = 0;
+  for (const id of ids) {
+    const a = oldKind(id), b = leafSwayKind(id);
+    ok(a === b, `§7 ${id}: sways as ${b}, was ${a}`);
+    if (a === b) same++;
+    if (b) { swaying++; ok(matterOf('object', id) === 'leaf', `§7 ${id} sways, so it is leaf`); }
+  }
+  ok(same === ids.length && swaying >= 10, `§7 every catalog object as before (${same} of ${ids.length}, ${swaying} sway)`);
+  const WL = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('_updateWheelSway('));
+  const WO = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('export function forEachWheelSwayer('));
+  ok(!!WL && /const SWAY = LEAF_SWAY;/.test(WL) && !/f0: 0\.42/.test(WL), '§7 D1: worldLife reads the table, no copy of the numbers');
+  ok(!!WO && /leafSwayKind\(id\)/.test(WO) && !/function swayKindOf|new Set\(\['bush'/.test(WO), '§7 D1: wheelObjects asks the table who sways, no copy of the rule');
+}
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);
 if (failures) process.exit(1);

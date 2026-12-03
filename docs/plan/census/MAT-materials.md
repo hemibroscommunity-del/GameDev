@@ -33,3 +33,13 @@
 **The owner's verdict** (2026-12-03 ~22:20, on the preview: *"Hair bounce 1 looks good. Merge now and continue recommended"*): the afro's strength is 1 and the others keep part 12c's proportions to it (each divided by 1.5: long 0.8, wavy 0.67, blonde 0.53, split 0.4, slick-back and flat top 0.2); the bounce is ON by default (`?materials=0` the off-ramp; CLAUDE.md part 7: a trial the owner likes becomes everyone's default). For everyone that means: other players' hair and the townsfolk's hair bounce too, each by this phone's view of their moves (no wire), never under a hat or hood; a standing figure costs nothing.
 
 **Left**: a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
+
+## PR 3 (v2.3.7142), 2026-12-03: leaf sways by the table
+
+**Found**: the world already had its own "what an object is made of" (`src/data/wheelMaterials.js`, v2.3.2995: a Wheel object's `mat` for hit sounds and pieces, and its `canopy`, a tree's crown). Who sways was `wheelObjects.js swayKindOf` (a crown or one of six shrubs), how was `worldLife.js SWAY` (five kinds' spring numbers). The grass tufts and meadow wind are still only on ART part 7's trial branch.
+
+**Chosen**: the leaf rule owns both, moved verbatim: `matterTable.js LEAF_SWAY` (the numbers, with their notes) and `leafSwayKind(id)` (sways if its matter is leaf; pine for snow or char, tree for leaves or slime, shrub for the shrubs). `matterOf('object', id)` now asks `wheelMaterials.js` first for a catalog object (a crown or a shrub is leaf), the id's words only for names the catalog does not know. `worldLife.js` keeps `const SWAY = LEAF_SWAY`; `wheelObjects.js` calls `leafSwayKind` once a sprite. Nothing drawn changes, so no switch.
+
+**Proved**: `matter-table.test` §7 (every number equal; every catalog object sways or not as before; both world files keep no copy: D1); `mp-matter` 19/19 (in BroTown: 18 objects drawn near him, the 5 that sway (flowers, orchard trees) exactly the table's, each leaning 0.035 to 0.075 in skew over 3 s with its foot still).
+
+**Left**: the tufts and meadow wind when ART part 7 lands; PR 4 metal and fire.
