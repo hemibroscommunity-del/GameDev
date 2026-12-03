@@ -83,6 +83,7 @@
   .sw-where { font-size:13px; color:var(--mut); }
   .saved-list { margin:4px 0 8px; padding-left:20px; }
   .saved-list li { margin:2px 0; }
+  .sw-stale a { color:#F3D9A2; }   /* v2.3.7082: the audit link */
   .sw-stale { font-size:13px; color:#FFD9A0; background:rgba(216,168,95,.12); border:1px solid rgba(216,168,95,.45); border-radius:8px; padding:8px 10px; margin-top:8px; }
   .vers { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
   .ver { border:1px dashed rgba(216,168,95,.45); border-radius:8px; padding:8px; min-width:0; }
@@ -121,6 +122,7 @@
     <!-- v2.3.2942: the version on the page, so the owner can tell a stale
          copy (a phone's cached page) from the latest without asking -->
     <p class="mut" id="ver">Version v2.3.2984: the <b>Water</b> cards -- the open sea, its shallows, fresh water -- are third in the list. Tap <b>Water</b> below to jump there.</p>
+    <p><a href="./audit.html" style="color:#F3D9A2">The ground audit</a> (v2.3.7080, 2 December): every picture below with a verdict, keep or make again, and why.</p>
     <p class="mut" id="status">Building the plan…</p>
     <!-- v2.3.2984: the contents (app.js renderJump).  The owner twice did not
          find the Water cards: on a phone they were ten screens down a page
@@ -238,6 +240,8 @@
     <h2>Colours <span id="pal-chip" class="chip">automatic</span></h2>
     <!-- v2.3.2961: each swatch keeps its own colours -->
     <p class="mut" id="pal-own" hidden>Every swatch keeps its own <span id="pal-own-n">64</span> colours, chosen from its own picture, so the grass keeps its greens. They all used to share one set of 128, which left the grass only 3 greens: it looked clumpy.</p>
+    <!-- v2.3.7085 (card ART, part 5): a ground's pair on one shared palette (bible.js PIXEL.groundPairColours) -->
+    <p class="mut" id="pal-pair" hidden><b>A ground you make again now keeps <span id="pal-pair-n">96</span> colours across its pair:</b> each picture of it may use all of them, where a picture made before keeps 64 of its own. A version you do not make again keeps its colours exactly.</p>
     <div id="pal-shared">
       <p class="mut">Every swatch is moved onto one palette of <span id="pal-n">128</span> colours, made from the style key and the swatches so far (the water, night and light colours the game draws are always kept). Freeze it once you are happy with the first few: after that, every new swatch is moved onto exactly these colours.</p>
       <div class="pal" id="pal"></div>

@@ -213,6 +213,10 @@ function PadSkin(props) {
     art2 ? pics.filter(function (p) { return !!art2[p[1] + '-down']; }).map(function (p) {
       return React.createElement('img', { key: p[0] + '-down', 'data-pic': p[0], 'data-down': '1', src: padArtUrl(p[1] + '-down'), alt: '', draggable: false, width: face, height: face });
     }) : null,
+    /* v2.3.6952 (card OG part 32): Attack's cap over its weapon's glyph, shown only while a tool is the
+       picture or a chop runs (game.css [data-rtool]; game/gatherFace.js): the weapon in hand's RAISED face,
+       never the empty well that read as pressed in */
+    attack ? React.createElement('span', { className: 'bt-pad-cap', 'aria-hidden': 'true' }) : null,
     React.createElement('span', { className: 'bt-pad-shade' })),
   f.sweep > 0.001 ? React.createElement('svg', {
     className: 'bt-pad-arc', 'aria-hidden': 'true', 'data-skin-arc': fx(f.sweep),

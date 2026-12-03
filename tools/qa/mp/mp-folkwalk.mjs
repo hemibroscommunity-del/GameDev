@@ -9,7 +9,8 @@
  *   3. at most six walk near the screen at once (sampled every half second);
  *   4. a keeper and a giver at work, in the player's own poses: Chef Blaze at
  *      his counter (the pickup; v2.3.5460: it was the mining swing), the
- *      blacksmith's hammer (the mining swing), Old Man Reel fishing
+ *      blacksmith standing at his forge (v2.3.6955: his swing struck the
+ *      air), Old Man Reel fishing at the river's bank
  *      (pictures: out/folkwalk-*.png);
  *   5. a quest giver stops and turns to face you when you come near (Mayor
  *      Bro, within 200 px);
@@ -109,15 +110,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
        Only the blacksmith swings the pickaxe.  v2.3.5462: he cooks (card TF
        PR 2); PR 1's pickup at his counter under `?folkskills=0` (or where the
        trades' figures cannot be drawn: folkSkillFallback) */
-    const skillsOn = await P.page.evaluate(() => { const f = window.__btFolkSkill ? window.__btFolkSkill() : null; return !!(f && f.on && !f.off && !f.skillsOff && f.sheets.every((x) => x[1])); });
-    const chefPose = skillsOn ? 'cook' : 'pickup';
+    /* v2.3.6955 (card OG): the pickup again -- his cook stirred a pan over
+       bare ground, no fire drawn (game/folkWorkPlaces.js) */
+    const chefPose = 'pickup';
     const chef = await waitPose('Chef Blaze', chefPose, 45000);
     await shot('chef-blaze');
-    rec.ok(`4. Chef Blaze works at his counter by the Cookhouse: drawn ${skillsOn ? 'cooking' : 'in the pickup'}, not the pickaxe's swing (${chef && chef.pose})`, !!chef && chef.pose === chefPose && chef.live, chef);
+    rec.ok(`4. Chef Blaze works at his counter by the Cookhouse: drawn in the pickup, not the pickaxe's swing nor a pan over nothing (${chef && chef.pose})`, !!chef && chef.pose === chefPose && chef.live, chef);
     await goNear('Blacksmith Bro', 0, 260);   /* past the 200 px a giver stops for you at */
-    const smith = await waitPose('Blacksmith Bro', 'mine', 45000);
+    /* v2.3.6955 (card OG): he stands at his forge -- his swing struck the air
+       ("hammering an anvil in thin air"), the anvil drawn behind him */
+    let swung = null;
+    for (const end = Date.now() + 30000; Date.now() < end && !swung;) {
+      const q = await P.page.evaluate(() => (window.__btNpcSprites ? window.__btNpcSprites() : []).find((n) => n.name === 'Blacksmith Bro') || null);
+      if (q && q.pose === 'mine') swung = q;
+      await P.page.waitForTimeout(400);
+    }
     await shot('blacksmith');
-    rec.ok(`...the blacksmith hammers at the forge, from 260 px off (${smith && smith.pose})`, !!smith && smith.pose === 'mine', smith);
+    rec.ok(`...the blacksmith stands at the forge, never swinging at the air, watched 30 s from 260 px off (${swung ? 'swung' : 'never swung'})`, !swung, swung);
     await goNear('Old Man Reel', 40, -240);
     /* v2.3.4058: two of his loops (about 30 s each), not 45 s: held by the
        six-walker cap he catches up afterwards, and the catch-up can walk

@@ -84,7 +84,9 @@ import { preloadMonsterShots } from './monsterShotFx.js'; /* v2.3.2732: the mons
 import { preloadWorldLife, loadWorldLifeParts } from './worldLife.js';        /* v2.3.2811: the buildings' swinging and waving pieces; v2.3.5983: their pieces with the retired town's scenery */
 import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skateboard */
 import { preloadTownPlotArt } from './townPlots.js';      /* v2.3.7004: the town's plots (card FRM PR 4) */
+import { loadStallArt } from './stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
+import { litDeskReady } from './litDesk.js';              /* v2.3.6965: a computer's characters' shapes (card LIT, PR 6) */
 
 /* v2.3.1405 (owner: "per zone loading instead of one long pregame loading
    screen"): ZONE-SPECIFIC textures moved OFF the blocking pre-game gate —
@@ -400,6 +402,8 @@ export async function preloadWorldAnimations() {
        preloading LAW, as the gate's group: what it found, and its ms in
        loadTimes. */
     selfTest: selfTestReady(),
+    /* v2.3.6965: a computer's characters' shapes, behind this screen (litDesk.js; nothing where the look program draws them, or `?litdesk=0`) */
+    litDesk: litDeskReady(),
     /* ═══ v2.3.2732: the monsters' thrown goo and fire ═══
        MINTED, not fetched -- rendering/monsterShotArt.js draws every frame in
        code and monsterShotFx.js packs them into one atlas -- but an animation
@@ -443,6 +447,9 @@ export async function preloadWorldAnimations() {
        failure of the two.  If NPC art ever grows past a handful of figures,
        move it to preloadZoneAssets and free it on zone exit. */
     npcArt: loadNpcSprites(),
+    /* v2.3.7060: the stall town's one stall picture -- in `?stalltown` only
+       (rendering/stallArt.js; card STL) */
+    stallArt: loadStallArt(),
     /* ═══ v2.3.3120: the pet sheet (petSprites.js) ═══
        Every pet's small walking frames on one 768 x 448 picture (1.31 MB
        decoded), made from the monsters' own walk art by

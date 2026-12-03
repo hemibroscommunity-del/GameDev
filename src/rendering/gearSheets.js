@@ -31,6 +31,7 @@ import { KEEP_GPU_COPIES } from './gpuOnly.js';
 import { gearNumbersKey, gearNumbersCanvas } from './gearNumbers.js';   /* v2.3.5000: the walking armour's pixels from its numbers */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.5251: a packing slice's time on the page, by its hold's name */
 import { sw, pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { litDeskTagGear } from './litDesk.js';   /* v2.3.6975 (card LIT, PR 15b): a computer's armour lit */
 
 /* ═══ v2.3.3702: A STRIP PACKED HERE IS KEPT AS AN IMAGE OF ITSELF ═══
  * The owner, 2026-10-28: "Memory seems to be the persistent bottleneck in
@@ -767,6 +768,7 @@ function _buildShirtOnWorker(key, slot, item, pose, dir, stampArt) {
       }
       out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
     }
+    if (!stampArt) litDeskTagGear(out, slot, item, pose, dir);   /* v2.3.6975: its look sheet's shape, on a computer (a drawn shirt is not the sheet) */
     _sheets[key] = out;
     if (stampArt) noteWorkerSheet(`shirt ${pose}-${dir}`, performance.now() - t0);
     else noteWorkerSheet('gear-sheet', performance.now() - t0);   /* v2.3.5253: a plain sheet's page part, by its hold's name */
@@ -833,6 +835,7 @@ function _buildSheet(key, slot, item, pose, dir, attempt = 0, stampArt = null, o
       }
       out.push(new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
     }
+    if (!stampArt) litDeskTagGear(out, slot, item, pose, dir);   /* v2.3.6975: its look sheet's shape, on a computer (a drawn shirt is not the sheet) */
     _sheets[key] = out;
     if (askedOnPage) _noteWait(_pageWait, performance.now() - askedOnPage);   /* v2.3.5253 */
     /* v2.3.3702: the packed sheet (or the upscale / dressed-shirt canvas made

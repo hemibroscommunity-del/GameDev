@@ -694,6 +694,20 @@ export const STATES = [
       return 'no arrow showed (the sword and shield not in the bag, or already worn)';
     },
   },
+  /* v2.3.6953 (card OG part 33): a quest's tasks done -- the card that stays 8 s with the giver's face, the Quests button flashing (ui/panels/QuestDonePop.jsx) */
+  {
+    id: 'quest-ready-card', group: 'Talking to characters', title: 'A quest\'s tasks done: the card',
+    about: 'The moment every task of a quest is done (the owner, 2026-12-02: "quest completion messages appear briefly on the screen then disappear and it\'s not effective"): a card at the top of the screen for 8 s, "QUEST COMPLETE", the quest\'s name and "Return to <giver>" beside the giver\'s face, while the Quests button flashes (sideways at rest the chip that opens the dashboard); a tap puts it away. The two gold words over your bro\'s head stay. ?questdone=0: the words alone, as before.',
+    settle: 400,
+    run: async ({ P, wsPort, myId }) => {
+      await H.grant(wsPort, myId, 'item', { invKey: 'slime-remnants', count: 4 }).catch(() => {});
+      for (let i = 0; i < 40; i++) {
+        if (await has(P, '[data-quest-done]')) return undefined;
+        await wait(P, 250);
+      }
+      return 'no card showed (Into the Blue not in hand, or its remains not granted)';
+    },
+  },
 
   /* ═══ THE DASHBOARD ═══ */
   /* v2.3.3773: two tabs, Equipment and Points (Journey is More's page).
@@ -2022,7 +2036,7 @@ export const STATES = [
   /* ═══ OVERLAYS ═══ */
   {
     id: 'world-map', group: 'Maps and chat', title: 'World map',
-    about: 'The world map (a tap on the minimap): the Wheel, its eight lands, where you are, the quest\'s road, zoom buttons and the compass, and the key bottom left -- its marks little pictures of what they mark (a house, a tent, two peaks, an arch, a flag; zoomed in a horned head for a monster, a fish, a tree, a rock with metal, a person), drawn the same on the map.',
+    about: 'The world map (a tap on the minimap; on a phone a FRAME in the middle of the play area, the game dimmed round it, v2.3.7101): the Wheel, its eight lands, where you are, the quest\'s road, zoom buttons and the compass, and the key bottom left -- its marks little pictures of what they mark (a house, a tent, two peaks, an arch, a flag; zoomed in a horned head for a monster, a fish, a tree, a rock with metal, a person), drawn the same on the map.',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => { if (!window.__btWorldMapOpen) return false; window.__btWorldMapOpen(true); return true; });
@@ -2282,6 +2296,36 @@ export const STATES = [
       await evalIn(P, () => { const S = window._gameState.current; if (S._harvestKeys) S._harvestKeys.down(); });
       await wait(P, 2500);
       await evalIn(P, () => { const S = window._gameState.current; if (S._harvestKeys) S._harvestKeys.up(); S._extraction = null; });
+    },
+  },
+  /* v2.3.6958 (card OG part 37): a catch's weight on the fish card, in the quest card's form (ui/panels/FishCatchPop.jsx; mp-fishcard) */
+  {
+    id: 'fish-card', group: 'Harvesting (life skills)', title: 'A fish caught: its weight on the card',
+    about: 'A fish caught: the server weighs it at the catch, and a card in the quest card\'s form says it over your bro. An ordinary catch is one short line ("Minnow · 0.12 kg") for 4 s; your personal best of that fish is the big card for 8 s: "NEW PERSONAL BEST", the fish and its weight, "Your heaviest Minnow yet!" (the first of a kind is always one). An albino or a large one says so in its name. A tap puts it away; a new catch replaces it. ?fishcard=0: only an albino\'s or a large one\'s floating words, as before.',
+    settle: 300,
+    run: async ({ P, wsPort, myId }) => {
+      await H.grant(wsPort, myId, 'item', { invKey: 'fishing_pole', count: 1 }).catch(() => {});
+      const spot = await evalIn(P, () => {
+        const S = window._gameState.current, p = S.player;
+        let best = null, d = Infinity;
+        for (const n of S.gatherNodes || []) {
+          if (n.nodeType !== 'fishSpot' || (n.gatherLvl || 1) !== 1) continue;
+          const dd = Math.hypot(n.x - p.x, n.y - p.y);
+          if (dd < d) { d = dd; best = { id: n.id, x: n.x, y: n.y }; }
+        }
+        return best;
+      });
+      if (!spot) return 'no first-tier fish spot in the world';
+      await H.hopTo(P, spot.x + 52, spot.y - 43);
+      await wait(P, 800);
+      for (let i = 0; i < 4; i++) {
+        await evalIn(P, (id) => { const S = window._gameState.current; S.channel.send({ type: 'node_strike', payload: { id, zone: 'wheel', accuracy: 'good' } }); }, spot.id);
+        for (let k = 0; k < 24; k++) {
+          if (await has(P, '[data-fish-card]')) return undefined;
+          await wait(P, 250);
+        }
+      }
+      return 'no fish card showed (no catch, or the worker does not weigh at the catch)';
     },
   },
 

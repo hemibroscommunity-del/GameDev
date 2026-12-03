@@ -320,9 +320,13 @@ const LIST = {
     loadPng: ['limit', 1, "a look set's sheet: under timeLimit (60 s) in loadSet, no retry: a failed set is drawn the old way (asking again is the owner's call, #1505)"],
     manifestOf: ['limit', 1, "a look set's roles.json: the same 60 s limit, no retry (v2.3.4993: fetched once, the atlas plans every set's pages from them first)"],
   },
+  /* v2.3.6965 (card LIT, PR 6) */
+  'src/rendering/litDesk.js': { litDeskReady: ['limit', 1, "the body set's roles.json for a computer's lit characters: the look sets' 60 s limit, no retry: a set that failed is drawn flat (the light lost, never the picture)"] },
   'src/rendering/gearLookProbe.js': { '*': ['off', 2, "a QA probe (`?lookprobe`, v2.3.4998): the armour's oracle loads each combat strip the old way (v2.3.5002: and the bow's draw, through Assets.load as the game does)"] },
   'src/rendering/lookSets/gear.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs, v2.3.4998)'] },
   'src/rendering/lookSets/skills.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set skills, v2.3.5462): the townsfolk\'s trades\' strips'] },
+  'src/rendering/lookSets/shield.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set shield, v2.3.6979): the shield\'s three views, for a computer\'s lit form'] },
+  'src/rendering/lookSets/fire.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set fire, v2.3.6979): the fire-lighter\'s strip, for a computer\'s lit form'] },
   'src/rendering/lookSets/weapons.js': { '*': ['off', 1, "the offline role bake (tools/art/role-bake.mjs, v2.3.5002): the bow's draw as its PNG"] },
   'src/rendering/lookPaletteProbe.js': { '*': ['off', 2, 'a QA probe (`?lookprobe`): the stand-ins\' and (v2.3.4961) the body heads\' manifests'] },
   'src/rendering/lookSets/standinlegs.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs)'] },
@@ -593,13 +597,14 @@ await section(3, async () => {
   check('3c. ...and a load fixed (now through a door) or gone comes off the list, or its count goes down: the list only shrinks', j.under.length === 0, j.under);
   const doorFiles = [...found].filter(([, l]) => l.some((s) => s.door)).map(([f, l]) => f + ':' + l.filter((s) => s.door).map((s) => s.door).join('+')).sort();
   /* v2.3.5004: and the level-up burst's colour numbers (levelUpBurstNumbers.js, a fetch inside loadSetLater);
-     v2.3.5256: and the slime's hit still for the stat window's films (slimeSprites.js loadHitStill, a fetch inside loadSetLater) */
-  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the town\'s plots',
+     v2.3.5256: and the slime's hit still for the stat window's films (slimeSprites.js loadHitStill, a fetch inside loadSetLater);
+     v2.3.7060: and the stall town's stall (stallArt.js loadStallArt, card STL) */
+  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the stall town\'s stall',
     JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater', 'src/rendering/shieldSprites.js:loadSetLater',
-      'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
+      'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/stallArt.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
   const timed = [...texts].filter(([, t]) => /(?<![\w$.])timeLimit\s*\(/.test(blank(t))).map(([f]) => f).filter((f) => f !== 'src/rendering/retryLooks.js').sort();
   check('3e. the callers of timeLimit are the known ones (a new one says where its retry is, in TIMED_AND_RETRIED, or its loads go on the list)',
-    JSON.stringify(timed) === JSON.stringify(['src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js' /* v2.3.7004: the town's plots (card FRM PR 4) */]), timed);
+    JSON.stringify(timed) === JSON.stringify(['src/rendering/litDesk.js', 'src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js' /* v2.3.7004: the town's plots (card FRM PR 4) */]), timed);   /* v2.3.6965: + litDesk.js (its load on the list: no retry) */
 });
 
 /* 4: the shared loaders' callers */

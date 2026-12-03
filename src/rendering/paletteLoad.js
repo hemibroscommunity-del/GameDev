@@ -47,7 +47,8 @@ import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Ca
 import { paletteOn, makePaletteSource, isPaletteSource } from './paletteTex.js';
 import { whenPaletteDecided } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do */
 import { sw } from '../game/switches.js';
-import { litShapeUrl, noteShape } from './litShape.js';   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
+import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
+import { isDungeonFloorPath } from './floorNumbers.js';   /* v2.3.6977: a Wheel dungeon's floor swatch (card LIT, PR 16) */   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
 
 /* the farm's ground and its palette twin (the address the game asks for ->
    the file read as numbers) */
@@ -88,6 +89,20 @@ export function treesWhenReady() { return TREE_NUMBERS ? whenPaletteDecided() : 
    (wheelShatter.js cutPicture), which reads numbers as it reads a picture.
    No switch of their own (the planning session, 2026-11-18: no new switch
    row): `?treenumbers=0` keeps the rocks pictures too. */
+/* ═══ v2.3.6977 (card LIT, PR 16): THE FARM'S GROUND AND A DUNGEON'S FLOOR, LIT ═══
+   The farm's ground (its palette twin, /maps/farm_v2.png) is lit by its OWN
+   colours, as the Wheel's ground is since part 4 (paletteTex.js `litColours`:
+   no shape stored, nothing more on the chip; flat while the flat programs
+   draw, `?lit=0`).  A Wheel dungeon's floor (game/wheelDungeons.js
+   loadDungeonFloor: one of its land's ground swatches, /world/ground/<name>-A.png,
+   already a palette PNG) was a picture, four bytes a pixel and mipmapped,
+   tiled by a TilingSprite, which the colour-numbers programs cannot draw:
+   while the world is lit it is read here as its numbers (a byte a pixel, lit
+   by its own colours the same way) and laid as a grid of sprites
+   (tileRenderer.js _rebuildFloorPic), the Wheel's own ground drawn the same
+   way at the same 2 px a game px.  `?litfx=0`: the farm's ground flat and the
+   floor the picture, both exactly as before. */
+const LIT_FLOORS = !sw('litfx');
 /** What this reads for `url` -- { file, opaque } -- or null: not one of the
  *  farm's or the trees', or pictures are not drawn as numbers here. */
 export function paletteFileFor(url) {
@@ -95,6 +110,7 @@ export function paletteFileFor(url) {
   const { query } = split(url);
   const p = pathOf(url);
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
+  if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
   if (/^\/world\/farm\/[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };
   if (TREE_NUMBERS && /^\/sprites\/trees\/wood-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };
   if (TREE_NUMBERS && /^\/sprites\/ore\/ore-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };   /* v2.3.6222: the rocks, the trees' way */
@@ -176,7 +192,7 @@ function textureOf(src, loader, url, w, h) {
 
 /* (`ms`: from the first read asked for to the last one in, the reads
    overlapping -- the time they took the farm's loading screen) */
-export const stats = { ground: 0, pictures: 0, pages: 0, asPictures: 0, ms: 0 };
+export const stats = { ground: 0, pictures: 0, pages: 0, asPictures: 0, ms: 0, floors: 0, litCol: 0 };   /* v2.3.6977: + floors (a dungeon's, as numbers) */
 let _t0 = 0;
 
 export const paletteLoadParser = {
@@ -188,11 +204,12 @@ export const paletteLoadParser = {
     const want = paletteFileFor(url);
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
-    const m = want ? await readPng8(want.file, want.kind === 'ground' ? null : litShapeUrl(want.file)) : null;
+    const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file)) : null;
     const src = m && m.ok ? makePaletteSource({
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
       label: String(url), autoGarbageCollect: true, shapeRows: m.shapeRows || 0,
+      litColours: LIT_FLOORS && (want.kind === 'ground' || want.kind === 'floor'),   /* v2.3.6977: lit by their own colours (flat with ?lit=0) */
     }) : null;
     if (src) noteShape(want.kind, m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
     if (!src) {
@@ -201,6 +218,8 @@ export const paletteLoadParser = {
       return loadTextures.load(url, asset, loader);
     }
     if (want.kind === 'ground') stats.ground++;
+    else if (want.kind === 'floor') stats.floors++;   /* v2.3.6977 */
+    if (src._btPal && src._btPal.litCol) stats.litCol++;   /* v2.3.6977: lit by its own colours (the farm's ground, a dungeon's floor) */
     else if (want.kind === 'page') stats.pages++;
     else stats.pictures++;
     stats.ms = Math.round(now() - _t0);

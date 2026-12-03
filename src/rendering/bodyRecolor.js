@@ -678,7 +678,18 @@ const _BAKE_READ = !sw('bakeread');
 function bakeReadCtx(cv) {
   return _BAKE_READ ? cv.getContext('2d', { willReadFrequently: true }) : cv.getContext('2d');
 }
-export function recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, targetH, eyeT, eyeRects, art, frameW, steadyArt, eyeBlankRects, bootsUnderLegs, legsUnder, torsoStrip, toolWood) {
+/** v2.3.6966 (card LIT, PR 7): the drawings alone -- every pixel of `d`
+ *  (RGBA) the same as `base` made clear, the rest kept.  Pure (lit-bro.test). */
+export function marksOfDiff(d, base) {
+  let kept = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] === base[i] && d[i + 1] === base[i + 1] && d[i + 2] === base[i + 2] && d[i + 3] === base[i + 3]) {
+      d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 0;
+    } else kept++;
+  }
+  return kept;
+}
+export function recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, targetH, eyeT, eyeRects, art, frameW, steadyArt, eyeBlankRects, bootsUnderLegs, legsUnder, torsoStrip, toolWood, marksOnly) {
   const FW = (typeof frameW === 'number' && frameW > 0) ? Math.round(frameW) : FRAME_W;
   const _sheetName = (img && typeof img.src === 'string') ? img.src.replace(/[?#].*$/, '').replace(/^.*\//, '') : '';   /* v2.3.3658: QA */
   /* v2.3.1108: when the caller knows this sheet's logical frame height, restore
@@ -919,6 +930,20 @@ export function recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, targetH,
      character's head.  Positional, not density- or size-based -- see
      regionFromFeet for the 156-frame measurement and for why the row-band rule
      it replaces failed on the animation sheets. */
+  /* ═══ v2.3.6966: THE DRAWINGS ALONE (`marksOnly`; card LIT, PR 7) ═══
+     The owner, 2026-12-02, on the iPhone: "I don't see lit 2d effect on my bro
+     character yet".  His look wears an eye style and patterned boots, and the
+     look program cannot draw either (an erase sampled from the face, a tile
+     stamped on a mask measured from the art), so his whole body was this
+     bake's full-colour copy, which the light never reaches.  While the lit
+     look program draws (lookPalette.js lookLitDrawing), such a body is drawn
+     from the shared colour numbers, lit, and THIS bake hands back only what
+     the drawings changed, laid over it (entityRenderer.js _placeLookMarks):
+     the picture as the retint left it is kept here (the eyes painted on it as
+     below), and every pixel the drawings, the eye colour or the erase left
+     the same is made clear (marksOfDiff).  The retint above never reads the
+     drawings, so the numbers' body is this one with no drawing on it. */
+  const _marksBase = marksOnly ? new Uint8ClampedArray(d) : null;
   const pantsPaint = pantsPx
     ? litFabricMask(base, regionFromFeet(d, pantsPx, w, h, FW, PANTS_MAX_UP), w * h, PANTS_LIT_MIN) : null;
   /* Pattern first, print over it: a print is ON the fabric, and the fabric is
@@ -1042,6 +1067,17 @@ export function recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, targetH,
   if (greaves) {
     const n = _clampLegsUnder(d, w, h, FW, greaves, legAll, skinAll);
     try { cv.__btLegsClamp = n; } catch (e) { /* a frozen canvas: no probe, no harm */ }
+  }
+  /* v2.3.6966: the drawings alone (above): the eyes as the numbers paint
+     them on the kept picture, then everything unchanged made clear.  No
+     greaves here (bakeBodyFull passes none), and no solid tool: its pixels
+     and the empty ones round it are never a drawing's, and the numbers draw
+     the tool */
+  if (_marksBase) {
+    if (eyeT && eyeRects) { _eyeT = eyeT; _paintEyes(_marksBase, cv.width, cv.height, eyeRects, FW); }
+    marksOfDiff(d, _marksBase);
+    ctx.putImageData(imgData, 0, 0);
+    return cv;
   }
   /* ═══ v2.3.3881: THE PICKAXE, SOLID ═══
      The owner, playtesting: "the pickaxe for the first quest is still
@@ -1665,7 +1701,7 @@ function _stampStandInInk(d, w, h, body, art, R) {
    eyeT, eyeRects (eyeMask.json's for the sheet), art (already for the
    facing), eyeBlank (the boxes, or null) }. */
 export function bakeBodyFull(img, j) {
-  const { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects, art, eyeBlank } = j;
+  const { pose, dir, skinT, pantsT, shoesT, shirtT, eyeT, eyeRects, art, eyeBlank, marks } = j;   /* v2.3.6966: + `marks`, the drawings alone (recolorBodyToCanvas marksOnly) */
   const full = recolorBodyToCanvas(img, skinT, pantsT, shoesT, shirtT, FRAME_H,
     /* ═══ v2.3.2470: STEADY THE DRAWING, BUT ONLY ACROSS A JOG ═══
        The correction is right exactly where the torso HOLDS ITS SHAPE and only
@@ -1685,7 +1721,8 @@ export function bakeBodyFull(img, j) {
     eyeBlank || null,   /* v2.3.2643 */
     pose === 'fish',   /* v2.3.3146: the line is boot-grey (recolorBodyToCanvas) */
     null, false,
-    pose === 'mine');   /* v2.3.3671: the pickaxe keeps its wood */
+    pose === 'mine',   /* v2.3.3671: the pickaxe keeps its wood */
+    !!marks && pose !== 'fish');   /* v2.3.6966 */
   /* v2.3.2761: the fishing rod's pine, AFTER the skin pass -- pine is the
      skin's hue family, so recolouring before it would hand the rod to the
      skin retint.  See toolRecolor.js.

@@ -44,7 +44,7 @@ import { onRiseChest } from '@/game/climbActions.js'; /* v2.3.4453: the chest on
 import { onSpinBoard } from '@/game/spinBoard.js'; /* v2.3.4393: the daily spin's biggest wins and losses (server/src/boards.js) */
 import { onAccState, accReset } from '@/game/accuracy.js'; /* v2.3.4545: your own accuracy (server/src/accuracy.js) */
 import { onPowerSheet, onPlayerSheet, sheetPeerGone, sheetReset } from '@/game/playerSheet.js'; /* v2.3.6925: ATK, DEF and ELO; a player's sheet on request (server/src/sheet.js) */
-import { fishCatchWords } from '@/data/fishVariants.js'; /* v2.3.4036: "An albino Trout!" */
+import { fishCatchShow } from '@/game/fishCatchShow.js'; /* v2.3.4036: "An albino Trout!"; v2.3.6958: a catch's weight on the fish card (card OG part 37) */
 import { onRaceState, onRaceCheckpoint, onRaceEnd } from '@/game/race.js'; /* v2.3.3525: Lil Bro's race (server/src/race.js) */
 import { onBankState } from '@/game/bank.js'; /* v2.3.3785: the Bank's vault (server/src/bank.js) */
 import { rideApply, clearRide, isRiding, rideFeelOn } from '@/game/ride.js'; /* v2.3.3776: the skateboard (server/src/ride.js) */
@@ -3565,12 +3565,10 @@ export function setupWebSocket(ctx) {
               var hc = msg.payload;
               harvestCreditShown(S, hc);   /* v2.3.5902: the shard rolled, and the grade paid where it is not the one shown (lifeSkillRewards.js) */
               /* v2.3.4036: a rare fish says so -- "An albino Trout!", "A LARGE
-                 Salmon!" (server fishlog.js rolls it; the bag's echo carries
-                 the key) -- against a worker that rolls them */
-              if (hc.fish && hc.fish.v && S._serverCaps && S._serverCaps.fishvariants) {
-                var _fw = fishCatchWords(hc.fish.v, hc.fish.sp);
-                if (_fw) { pushDmgPopup(S, S.player.x, S.player.y - 62, _fw, hc.fish.v === 'large' ? '#F2C14E' : '#F6D9E4'); try { BT_AUDIO.collect(); } catch (e) {} }
-              }
+                 Salmon!" -- against a worker that rolls them; v2.3.6958 (card
+                 OG part 37): every catch's weight on the fish card, against a
+                 worker that weighs at the catch (game/fishCatchShow.js) */
+              fishCatchShow(S, hc, pushDmgPopup, BT_AUDIO);
               if (hc.leveled && hc.skillName) {
                 var _sklEmoji = hc.skillName === 'fishing' ? '🎣' : hc.skillName === 'woodcutting' ? '🪓' : '⛏';
                 var _sklLabel = hc.skillName.charAt(0).toUpperCase() + hc.skillName.slice(1);

@@ -1334,3 +1334,95 @@ hole (not the card's dodge as written), so the card's next job.
   TEST first (TRAPS §177); `mp-doublejump` 11/13 on a232a979 (2, 5) and on
   #2493's head (4, 7): its timing checks red on this box; heldsweep's
   `server-message` hold leaves no note (`holdNames.js` MADE_AS), on main.
+
+## The PRs of sitting 80 (FRM's plots and shovel) and the fast lane read (v2.3.6885)
+
+Read at main e23579d0 and ec4644e5 (#2503 landed at 12:58 UTC, #2507 at
+13:31, during the sitting).
+Purpose reviews on the top model; the fast-lane readings one lane a card,
+each a SAMPLE of the card's dodges, not all.
+
+- FRM (#2500, the town's plots on the worker, 7217a036): clean. The card's
+  nine dodges all RED (the save after an await, the turn after the pay, a
+  `list()` look, a 0 bit, another's plot, a planted fill, the reach, the
+  cap's line, the restart); sitting 79's bit-order plant (writer and
+  `digBit` flipped together) RED: `farmspots.js`:80 decodes apart from the
+  bake. Forged cells dropped (`digCellOk`); two digs of one cell, one owner;
+  three digs at once stop at 6. Next jobs: (1) `farmspots.js`:296: a tired
+  `if (op !== 'dig') continue;` in the theirs-branch stays green and lets B
+  dig over A's ROUGH plot (every plot is rough after a harvest; §5 tries
+  only a tilled one): pin a dig on another's rough plot; (2)
+  `farmspots.js`:303: a slot whose `get: () => q` is captured when built
+  stays green and gives the cell to the second digger while the room's
+  first sector read is in flight: pin two digs of one cell sent together on
+  a cold room; (3) the refused second digger in that race reads `nothing`,
+  not `taken` (wording); (4) dying is not asked again after the first-load
+  await (the farm's `_farmLoad` has the same gap); (5) a restart with
+  `farmspots: false` still reads the 16 sectors and releases the player's
+  plots (`farmspots.js`:333, `persistence.js`:669); (6) sitting 79's
+  catalog-against-manifest sizing (24 px rule) is untouched here: still
+  owed before the page draws plots. `cost-guard` counts rows, not batches
+  (the save after an await is red only in farmspots §6).
+- FRM (#2505, the shovel, b645fa03, stacked on #2500): HELD, a bug in
+  behaviour: TWO SHOVELS through the bank. `bank.js`:230-232 `_bankKept`
+  keeps only the gathering tools out of the vault (its header, :35-40,
+  says why: a `max: 1` grant gives another when the bag has none);
+  `farm.js`:688 `have` reads only the bag. Buy (100 -> 80), deposit, buy
+  again (80 -> 60), withdraw: `farming_shovel: 2` (the lane's probe on the
+  real handlers); farm_1's grant does the same. Mend: `_bankKept` true for
+  `FARM.SHOVEL` (also the page's `noBank` list) and a §13 check. Otherwise
+  clean: the card's three dodges and the builder's four RED; one synchronous
+  run through the `farm_buy` roads; any forged count is 1; 19 coins
+  refused; Diego refuses it; death keeps it, No man's land takes it; cap 2
+  in `farmspots.js`:112, join.js's line unchanged. Next jobs: (1)
+  `farm.js`:692 a price read from the page (`Number(payload.price) > 0 ?`)
+  stays green: §13 sends a forged `price: 1` and checks 20 taken; (2) a
+  drop, an auction listing or a trade and back gives a second shovel (and a
+  second axe, rod or pickaxe: no escrow road excludes the tools, the old
+  class; Diego's `toolWhyNot` reads the bag too); (3) with `farmspots:
+  false` a forged shovel buy now gets `farm_state {err:'off'}` where it got
+  none (the same type: nothing new on the wire).
+- SPR (#2503, the pool's arc; on main): no bug. The arc reads only the
+  pool (`sprintArcView`), hidden with no pool cap, full and idle, or dead;
+  the Button's faded look now reads the pool (`sprintFuel`: sitting 79's
+  note CURED); `drawNow` on a 40-step key, no layout read, the svg
+  `pointerEvents: none`, hidden on a computer. `sprint-arc` 25/25 (§5 a
+  second spent flag, §6 the draw count). Next jobs: `BroTown.jsx`:471's
+  comment says "refused for stamina"; check `stickZones.js` `rimSprint` /
+  `stickAnalog` ask the pool before `sprintTiredSay`
+  (`SprintButton.jsx`:103); the arc has no swimming check (harmless).
+- OG (#2498 the arrow, #2499 the HUD in the corner, #2501 the controller
+  tray, #2502 Quests with no tab row; on main): no bug. Off-ramps
+  `?foldarrow=0`, `?hudflush=0`, `?padart=0`, `?questwords=0` restore the
+  old; the arrow and the well picture preloaded; the HUD's `::before` takes
+  no tap; every quest group reachable under questwords. Not traced one by
+  one: each top-left element under #2499 (a sample). Next jobs (cosmetic):
+  `QuestCards.jsx`:194 kind 'active' for an empty list; :289 `choose(null,
+  r.id)` leaves `t` unused.
+- LIT (#2496 the characters lit, #2504 the ground and water lit; on main):
+  no bug (`?lit=0` byte for byte; a failed lit program falls back flat; the
+  shape dropped after the bake; nothing per zone; water Wheel-only). Not
+  read: tint, hit-flash and ghost under the lit program. Next jobs: (1)
+  `litShape.js`:178 `setLitFrame` returns when `!_on`: after a palette
+  fallback the look and the water stay lit with a frozen light while the
+  ground goes flat (a chip that fails the self-test only); (2)
+  `litShape.js`:~118 `whenLitKnown` has no clock: if `setPaletteRenderer`
+  throws before `setLitRenderer` or `litNotHere` (`pixiRenderer.js`:404
+  swallows it) `preloadLookSheets` never resolves: call `litNotHere()` from
+  that catch.
+- LIT (#2507, fire glows and the night back on, `?night=0`; on main
+  ec4644e5, landed 13:31 during the sitting): no bug. The 40-minute day
+  runs by default, `?night=0` holds the Wheel at daylight (today's path);
+  the dark is the existing light map; lamps lit only within the view plus
+  300 px (LIT.LAMPS caps the shader's list); the fire glow a hot-row mark
+  cleared by `giveRow`; remains and the fireball now through
+  `loadTrackedStrip`; the 34 shapes re-baked by `tools/art/shape-bake.mjs`
+  (not reproduced byte for byte); no worker re-bake owed. `lit-lights`
+  18/18. Next jobs: a cap before `lights.push` in `worldFx.js`'s lamp
+  block; `forEachWheelLamp` (`wheelObjects.js`) walks every live sprite
+  each night frame: its cost in `mp-heldsweep` at night; the 9-read shape
+  cost unmeasured on a phone (`mp-phoneframe`); `mp-idlecensus` and
+  `mp-heldsweep` with the night on by default.
+- Fast-lane condition 1 held for all eight (#2503's, #2504's and #2507's
+  `server/test` suites import only page code; #2507 reads worker-free
+  files as text).

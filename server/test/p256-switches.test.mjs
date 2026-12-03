@@ -42,6 +42,7 @@ const ROWS = [
   ['?hudbars=0', '/ui/bars/hp-frame.png'],                /* v2.3.5566 (and the pills, /icons/ui/bar-*.webp) */
   ['?deathstrip=0', '/sprites/players/death-v1.png'],     /* v2.3.5567 */
   ['?uploadicons=0', '/icons/ui/blocks-stam.webp'],       /* v2.3.5569 (and the mana strip, the Bro badge) */
+  ['?litfx=0', '/sprites/projectiles/arrow-pine.png'],    /* v2.3.6973 (and the box trap: lit-pieces; read only while the world is lit) */
 ];
 const OTHER = '/sprites/pets/pet-sheet.png';   /* another family's, read from its twin by default */
 
