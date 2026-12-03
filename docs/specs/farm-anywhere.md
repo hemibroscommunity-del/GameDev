@@ -386,7 +386,7 @@ but the ground took it: drop it, buy another, pick the first back up, and you
 held two (the axe, rod and pickaxe the same). Now the ground, the trade
 window, the old gift and an auction listing refuse a kept tool (`bank.js`
 `_keptTool`, the vault's own list): "Your tools stay with you". A character
-who already holds two keeps both (nothing is taken; `keeptools.test` §5).
+who already holds two keeps both (nothing is taken; `bag-keeptools.test` §5).
 Kill switch `keeptools: false`: they move as before.
 
 ### 7. What it costs to run

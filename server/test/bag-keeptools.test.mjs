@@ -223,5 +223,5 @@ const SHOVEL = FARM.SHOVEL;
   check('6b the listing: it lists, as before', !!l && l.ok === true && !ps.inventory[SHOVEL], l);
 }
 
-console.log(`\nkeeptools: ${passed} passed, ${failed} failed`);
+console.log(`\nbag-keeptools: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -249,7 +249,7 @@ export const bankMethods = {
      stay with you"): itemdrop.js, trade2.js (the stage and the commit),
      trade.js (the offer and the accept), store.js (an item listing).
      Nothing is taken from a character who already holds two of a tool: the
-     doors only refuse to move one (keeptools.test §5).
+     doors only refuse to move one (bag-keeptools.test §5).
      Kill switch: `keeptools: false` -- the tools move as they did. */
   _keepToolsOn() {
     const f = this._liveFlags;

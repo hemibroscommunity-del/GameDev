@@ -200,4 +200,4 @@ A kept tool (the shovel, axe, rod, pickaxe: `bank.js` `_bankKept`'s list) is
 refused `kept` ("Your tools stay with you"): drop one, buy another, pick the
 first back up, and you held two. The same rule refuses it at the trade
 window, the old gift and an auction listing (`bank.js` `_keptTool`;
-`server/test/keeptools.test.mjs`). Kill switch `keeptools: false`.
+`server/test/bag-keeptools.test.mjs`). Kill switch `keeptools: false`.
