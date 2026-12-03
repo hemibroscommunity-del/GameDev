@@ -10,6 +10,7 @@
 
 import { Assets } from 'pixi.js';
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a shield view that failed once is asked for again */
+import { litDeskTagShield } from './litDesk.js';   /* v2.3.6979 (card LIT, PR 19): a computer's lit form finds each view's shape */
 
 const SPRITE_VERSION = '2.3.1875'; /* v2.3.1875: halo peel — bumped so a cached
    shield with the grey rim is not served over the cleaned art (see BlockRing).
@@ -20,6 +21,9 @@ const SHEETS = {
   '3q':  { url: `/sprites/shields/wood-shield-3q.png?v=${SPRITE_VERSION}`,    tex: null },
   side:  { url: `/sprites/shields/wood-shield-side.png?v=${SPRITE_VERSION}`,  tex: null },
 };
+
+/** v2.3.6979: each view's file (the role bake reads the same, lookSets/shield.js). */
+export const SHIELD_VIEW_URLS = Object.freeze(Object.fromEntries(Object.entries(SHEETS).map(([k, v]) => [k, v.url])));
 
 let loadPromise = null;
 
@@ -36,7 +40,7 @@ export function loadShieldSprites() {
   const files = Object.create(null);
   for (const view of Object.keys(SHEETS)) files[view] = SHEETS[view].url;
   _set = loadSetLater({ files, into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u),
-    took: (view, tex) => { if (!SHEETS[view].tex) SHEETS[view].tex = tex; }, switchName: 'shieldretry' });
+    took: (view, tex) => { if (!SHEETS[view].tex) SHEETS[view].tex = litDeskTagShield(tex, view); }, switchName: 'shieldretry' });   /* v2.3.6979: + its sheet in 'shield', for a computer's light (slung and held alike) */
   loadPromise = _set.start();
   return loadPromise;
 }

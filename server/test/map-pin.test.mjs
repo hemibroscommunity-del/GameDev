@@ -190,7 +190,7 @@ const rec = (st, who) => JSON.parse(st.get('bt_pins:' + who) || 'null');
   check('9b ...a tap on a pin lifts it; a chip for each pin, touch-action manipulation; the hint through deskWords', /liftPin\(S, hitPin\)/.test(wm) && /data-world-map-unpin=\{k\}/.test(wm) && /touchAction: 'manipulation'/.test(wm) && /deskWords\('Tap the map to drop a pin'\)/.test(wm));
   check('9c the minimap\'s tap on a pin asks to remove it, elsewhere opens the map', /miniPinAt\(mm && mm\.mapPins, e\.clientX - rect\.left, e\.clientY - rect\.top, rect\.k \|\| 1\)/.test(wm) && /pinAskOpen\('remove', c\); return;/.test(wm) && /<PinAskCard stateRef=\{stateRef\} mapOpen=\{open\} \/>/.test(wm));
   const wp = src('src/ui/worldMapPins.js');
-  check('9d the World map\'s lines are dashed, in each pin\'s colour', /g\.setLineDash\(DASH\)/.test(wp) && /g\.strokeStyle = PIN_CSS\[k\]/.test(wp));
+  check('9d the World map\'s lines are dashed, in each pin\'s colour', /g\.setLineDash\(roundDash\(DASH, LINE_W\)\)/.test(wp) /* v2.3.7101: the round ends paid for (game/mapFrame.js) */ && /g\.strokeStyle = PIN_CSS\[k\]/.test(wp));
   const mm = src('src/rendering/systems/wheelMinimap.js');
   check('9e the minimap draws each pin, and redraws its lines only when they move (TRAPS §218)', /this\._mark\(x, y - \(edge \? 0 : px \/ 2 \/ SCALE\), 'mappin', PIN_COLORS\[k\], px\)/.test(mm) && /if \(pinSig !== this\._pinSig\) \{\s*const G = this\.pinLines;\s*G\.clear\(\);/.test(mm) && /PIN_ARROW_TIP/.test(mm));
   const pc = src('src/ui/PinCards.jsx');

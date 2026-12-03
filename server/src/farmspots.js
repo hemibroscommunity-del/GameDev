@@ -109,7 +109,7 @@ export const farmSpotMethods = {
   },
   /* caps.farmspots: a count (header) */
   _farmSpotsCap() {
-    return this._farmSpotsOff() ? undefined : 1;
+    return this._farmSpotsOff() ? undefined : 2;   /* v2.3.7003: 2 -- the shovel sold at the Feed & Seed (and farm_1 grants it) */
   },
 
   /* ── storage ── */

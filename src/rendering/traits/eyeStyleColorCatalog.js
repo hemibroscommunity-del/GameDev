@@ -82,7 +82,8 @@ import { EYE_COLOR_CATALOG, eyeColorTarget } from './eyeColorCatalog.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { segmentMaterials, materialIndex, mainMaterial } from './traitMaterials.js';
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
-import { headLookTextures, headLookReady } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers */
+import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
+import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
 
 /* The Eyes tab's own palette, re-exported rather than copied -- see the
    header.  Named so a reader of the picker does not have to know that the two
@@ -258,7 +259,7 @@ function build(id, colorId) {
         const cv = recolorHairToCanvas(img, target, prof);
         const t = Texture.from(cv);
         if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
-        tex[dir] = t;
+        tex[dir] = litDeskTagFacing(t, 'eyestyle', id, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
       } catch (e) { /* that facing falls back to native art */ }
     }
     _cache[key] = tex;
@@ -283,11 +284,12 @@ export function coloredEyeStyleReady(id, colorId) {
 /** Recoloured texture map for (eyeStyleId, colorId), or null for the native
  *  colours / while baking -- the caller falls back to the native textures. */
 export function getColoredEyeStyleTextures(id, colorId) {
-  if (!id || id === 'none' || !colorId || colorId === 'default') return null;
+  if (!id || id === 'none') return null;
+  if (!colorId || colorId === 'default') return headLookAsDrawn('eyestyle', id);   /* v2.3.6968 (card LIT, PR 9): in its own colours, while lit, from the numbers as drawn (headLook.js headLookAsDrawn); else null: the shipped picture */
   /* An unlisted style, or the feature switched off, renders native -- so a
      saved appearance naming either falls back cleanly rather than showing
      something the picker no longer offers (the v2.3.1927 hat precedent). */
-  if (!eyeStyleColorTarget(colorId, id)) return null;
+  if (!eyeStyleColorTarget(colorId, id)) return headLookAsDrawn('eyestyle', id);   /* v2.3.6968: its own colours, lit */
   /* v2.3.3753: from the shared numbers when they can draw it (headLook.js) */
   const look = headLookTextures('eyestyle', id, eyeStyleColorTarget(colorId, id));
   if (look) return look;

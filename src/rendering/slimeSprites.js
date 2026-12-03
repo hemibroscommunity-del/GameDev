@@ -19,8 +19,9 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import { loadTrackedStrip, unloadBundle } from './zoneTextures.js';   /* v2.3.5256 */
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.5256: the hit's still, through the picture door */
-import { keepPageCopy } from './picsOnce.js';   /* v2.3.5561: the still never swapped for its strip's file */
-import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { keepPageCopy } from './picsOnce.js';
+import { whenPaletteDecided } from './p256.js';   /* v2.3.6970: the singles wait for the colour-numbers program's decision */   /* v2.3.5561: the still never swapped for its strip's file */
+import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T); v2.3.6970: + sw (?litfx) */
 
 /* ═══ v2.3.5256: THE SLIMES LOAD AS YOU WALK (card P's backlog, monster-slime) ═══
    The owner, 2026-11-14 ("Go recommended"): the slimes load as you walk in
@@ -145,12 +146,42 @@ export function loadSlimeSprites() {
   return loadPromise;
 }
 
+/* ═══ v2.3.6970: THE SPLAT AND THE ORB, LIT (card LIT, PR 11) ═══
+   Both files are 256-colour already, and their shapes are baked with the
+   monsters' (tools/art/shape-bake.mjs monsterSources:
+   /world/shapes/monsters/slime-{remnants,projectile}-v1.png); only the way in
+   was flat (Assets.load: a full-colour picture, four bytes a pixel, the light
+   never reaching it).  Now, as the slime's strips, through the strip door
+   (loadTrackedStrip: the file's own numbers read off the page's thread, its
+   shape laid under them while the world is lit), in a bundle of their own that
+   is never let go (kept for the page's life, as before: unloadSlimeSprites lets
+   only 'slime' go), once the colour-numbers program is decided (they load
+   behind the first loading screen: whenPaletteDecided, the twins' own wait).
+   A byte a pixel: 2 x 48 KB less in the page.  `?litfx=0`:
+   Assets.load, as before; a read that fails falls back to it too. */
+const LIT_SINGLES = !sw('litfx');
+async function loadSingleLit(state) {
+  const entry = SHEETS[state];
+  try {
+    await whenPaletteDecided();   /* behind the first loading screen the colour-numbers program may not be decided yet (the twins' wait, p256.js) */
+    const frames = await loadTrackedStrip('slime-singles', entry.url, FRAME_W, FRAME_H);
+    if (frames && frames.length) { entry.frames = frames; return; }
+  } catch { /* the page's way, below */ }
+  return loadSheet(state);
+}
+
+/* v2.3.6970: QA (mp-litlook world): the splat and the orb, as colour numbers and with their shape laid under them */
+if (typeof window !== 'undefined') {
+  const one = (e) => { const f = e.frames[0], src = f && f.source, pal = src && src._btPal; return { in: !!f, numbers: !!pal, shaped: !!(pal && pal.shapeRows) }; };
+  window.__btSlimeSingles = () => ({ lit: LIT_SINGLES, splat: one(SHEETS.remnants), orb: one(SHEETS.projectile) });
+}
+
 /** v2.3.5256: the splat and the orb, global (behind the first loading
  *  screen, kept), on the walking road; `?slimewalk=0` loads them with the
  *  rest (loadSlimeSprites). */
 let singlesPromise = null;   /* kept: the splat and the orb, global for the page's life; unloadSlimeSprites lets only the strips go (v2.3.6041, TRAPS §49) */
 export function loadSlimeSingles() {
-  if (!singlesPromise) singlesPromise = Promise.all(Object.keys(SHEETS).filter((k) => !WALKING.includes(k)).map(loadSheet).concat(loadHitStill()));
+  if (!singlesPromise) singlesPromise = Promise.all(Object.keys(SHEETS).filter((k) => !WALKING.includes(k)).map((k) => (LIT_SINGLES ? loadSingleLit(k) : loadSheet(k))).concat(loadHitStill()));
   return singlesPromise;
 }
 

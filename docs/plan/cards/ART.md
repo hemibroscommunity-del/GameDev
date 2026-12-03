@@ -1,0 +1,117 @@
+# Card ART: the owner's art upgrade (2026-12-02)
+
+**The ask, the owner, about 19:33 UTC 2026-12-02:** *"I wanted the players to
+look like high definition characters in pixel art inspired style ... I'm
+wanting this game to reach its full potential. Upgrading the graphics
+(especially ground swatches because they're not high resolution and they're
+the wrong perspective (top down instead of 3/4 view and some of them included
+props like boulders that look bad standing beside them)."*
+
+**Tags:** 7080 to 7099, one a PR, in order.
+**Read:** `CLAUDE.md` (the art law); `docs/WORLD-BIBLE.md` part 6;
+`public/tools/style/bible.js`; `docs/WORLD-MAP-PIPELINE.md`.
+**Not yours without asking the orchestrator:** a ground picture, the plan,
+the object catalog or the placing (each re-bakes both Wheels and deploys the
+worker); the owner makes the art itself in ChatGPT from the studios' prompts.
+
+## Part 1 (tag 7080): the ground audit
+
+Every picture in `public/world/ground/` looked at and judged, keep or make
+again: `docs/plan/census/ART-grounds.md` (the table, the totals, the flags)
+and the owner's page `/tools/ground/audit.html` (linked from the Ground
+Studio). Docs and a tool page only: the fast lane.
+
+## Part 2 (tag 7081): the bro proof
+
+The owner, asked "a proof first, or regenerate everything?": *"Proof first"*.
+The page `/tools/bro-proof/` shows the bro standing and facing the camera on
+the BroTown Commons grass, at his size in play and up close: (A) today, (B1,
+B2) today's sprite cleaned by `tools/art/bro-proof.py`, (C) HD pixel and (D)
+painted, made by the owner in ChatGPT from the page's prompts (the style key
+the only picture attached) and chosen from their photos. Nothing in the game
+changes; notes `docs/plan/census/ART-proof.md`. A tool page, a script and
+docs only: the fast lane.
+
+## Part 3 (tags 7082 and 7086): the ground prompts mended before the remake
+
+7082 (the fast lane): a ground's prompt says its stone lies flat with no side
+walls and no longer invites outlines of standing things (`GROUND_STYLE` in
+`bible.js`; objects and water word for word as before); the dormant
+edge-piece words; the railway bed's brief; the audit's verdicts on the
+Ground Studio's cards and each picture's prompt, with Copy, on the audit
+page; 64 against 256 colours a ground measured (256: about +9 to +15 MB on
+the graphics chip, so unchanged, a question for the owner). 7086 (the
+gatekeeper's, its own PR): the ten plan briefs that asked for standing
+things reworded, both Wheels re-baked (`placed.js`'s hashes only). Notes:
+`docs/plan/census/ART-prompts.md`.
+
+## Part 4 (tag 7084): the one-pose remake test
+
+The owner, after part 2's page: the bro as he is today looks best; could
+his exact sheets be remade as HD pixel art or painted, "and it would need to
+work with recoloring and the trait picker"?  Offered a one-pose test:
+*"Test"*.  The page `/tools/bro-test/` (linked from the bro proof) hands over
+`stand-south.png` itself (and the same 4x on magenta to attach), two prompts
+that remake HIM from his own picture, takes ChatGPT's result back and judges
+it at once against the game's own numbers, today's bro as the control: (a)
+the head box (derive_body_anchors.py's, ported), the feet and the outline;
+(b) the game's own recolour (bodyRecolor.js and its imports copied byte for
+byte by `tools/art/bro-test-sync.mjs`) finding skin, trousers, boots and the
+eyes as on today's; (c) a hair, a hat and the monkey's face at the game's
+anchor points.  Nothing in the game changes; notes
+`docs/plan/census/ART-brotest.md`.  The fast lane.
+
+## Part 5 (tag 7085): a ground's A and B on one shared palette
+
+The owner, 21:38 UTC, asked how many colours the remade grounds keep:
+*"Shared 128"*. Measured first with the game's composer on 300 pieces of
+the live Wheel: at a shared 128, 261 of 300 pieces fit in 256 colours (297
+today), about +1.7 MB standing and +2.9 MB on the move; shown that, with 96
+(286 of 300, +0.6 / +1.0 MB) and 80 (free), the owner, about 22:40 UTC:
+*"Ok do 96"*. The Ground Studio now cuts a ground's A and B, saved from now
+on, to ONE palette of 96 (`process.js` `pairPalette`,
+`PIXEL.groundPairColours`); a version not made again keeps its colours
+exactly, and every picture saved before is cut as it always was. Studio, a
+node pin and docs only: the fast lane. Notes:
+`docs/plan/census/ART-shared128.md`; the measure
+`tools/art/ground-pair-measure.mjs`; the picture
+`docs/shots/ground-shared96-before-after.png`.
+
+## Part 6 (tag 7088): the run frames page
+
+The owner, about 23:00 UTC: *"I still want to redo some of the run frames
+since some of them are blurry (it came extracted from a grok imagine
+video)"*; offered a page for it, at 23:06: *"Build it"*.  `/tools/run-frames/`
+(its own folder: the bro test page is part 4's and moving) shows every frame
+of his run (the game's jog: 121 frames, five sheets of 128 px cells; west,
+northwest and southeast are east, northeast and southwest flipped) large and
+sharp by facing; a tap marks a blurry one; a frame opens beside its
+neighbours and plays in the run, slowly, in armour or not.  For a frame: its
+picture 8x on magenta, two prompts (HD pixel art first: it keeps him as
+today; painted is not decided) that ask for the same frame made sharp and
+nothing else; the remake taken back, brought to 128 keeping hard pixels,
+judged with part 4's checks (copied: `judge.js`; the neck's tie mended
+against today's neck) at the frame's own eye boxes and crown, held to
+today's outline (part 4's painted-bro rule), its colours locked role by
+role to the ones today's run sheet uses (the remake plan's part 9), shown in the steel set fitted
+to that frame and inside his run.  "Download for the game" gives one JSON file; a session lays it in with
+`tools/art/runframes-layin.mjs` (only the remade cells, their -legs and
+-head layers carried over, stale .webp twins removed, the bakes named;
+`tools/guards/runframes.test.mjs` pins every other pixel).  Nothing in the
+game changes in this part: the fast lane.  Notes:
+`docs/plan/census/ART-runframes.md`.
+
+## Next parts (not started)
+
+The owner makes the ground again from the audit; a session lays the zip in
+and re-bakes both Wheels. The flags in the census (briefs that ask for
+standing things, 256 colours a ground) are each a question for the owner
+first.
+
+## The remake plan (tag 7089)
+
+The owner, 23:36 UTC 2026-12-02: *"I want your thoughts on regenerating the
+art with digital painting, recoloring, and mobile performance in mind
+(particularly memory)"*. A plan only, no game code: `docs/ART-REMAKE-PLAN.md`
+(the look in prompt words, recolour by grey parts, memory by kind and phase,
+the order and its proofs, the risks; what is the same whichever look wins).

@@ -437,8 +437,10 @@ export function groundCatalog(plan) {
     where: 'the town square round the Town Hall', color: hexToRgb(K.plaza.color) });
   add({ id: 'road', group: 'routes', name: 'Road', brief: 'the surface of a worn dirt road: packed earth worn evenly all over, with scattered pebbles and a few tiny tufts of grass',
     where: 'every road and footpath', color: hexToRgb(K.path.color), revised: 'v2.3.2944' });
-  add({ id: 'gravel', group: 'routes', name: 'Railway bed', brief: 'coarse grey ballast gravel',
-    where: 'under the mine railway (its rails and sleepers are objects)', color: [138, 138, 134] });
+  /* v2.3.7082 (card ART, part 3): "coarse" ballast came back as fist- to
+     knee-high rocks (docs/plan/census/ART-grounds.md): small, packed flat */
+  add({ id: 'gravel', group: 'routes', name: 'Railway bed', brief: 'grey ballast gravel of small, even stones, packed down flat and level',
+    where: 'under the mine railway (its rails and sleepers are objects)', color: [138, 138, 134], revised: 'v2.3.7082' });
   for (const id of Object.keys(R)) {
     const rd = R[id];
     if (!rd.dir) continue;

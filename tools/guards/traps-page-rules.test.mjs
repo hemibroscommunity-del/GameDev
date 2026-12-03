@@ -429,6 +429,7 @@ const PROGRAM_BUILDERS = {
   sharpShader: 'sharpPixels.js: the sharp pixels batch',
   litDeskShader: 'litDesk.js: the sharp batch\'s lit form, a computer\'s characters (v2.3.6965, card LIT PR 6): the flat chain and the light ONCE after it; NOT yet measured on a Windows computer (10.3-10.9 ms on the QA box\'s software chip, docs/plan/census/LIT-6.md): `?litdesk=0` the way back',
   sheenShader: 'lightfx/sheenBatch.js: the shine batch',
+  litSheenShader: 'lightfx/sheenBatch.js: the shine batch\'s lit form, a computer\'s armour (v2.3.6975, card LIT PR 15b): the flat chain, the shine, the light ONCE after it (litDesk.js\'s lines); NOT yet measured on a Windows computer (built on the QA box\'s software chip with `?lit=1`, docs/plan/census/LIT-15.md): `?litdesk=0` the way back',
 };
 {
   const lpc = definers('lookPaletteChoice');
@@ -673,7 +674,6 @@ const FLAT_KNOWN = {
    whose looks are baked behind a loading screen, or a probe */
 const BODY_FRAME_CALLERS = {
   '__btLegsPeek': 'a QA probe (window.__btLegsPeek)',
-  '__btMaskedCoverage': 'a QA probe (window.__btMaskedCoverage)',
   '_drawFolk': 'the townsfolk: prewarmFolkBodies bakes their refused looks behind the loading screen (folk-bakes.test)',
   '_placeSouthBlockLegs': 'you and the players: the masked body\'s legs (prewarmMaskedBodyFrames)',
   '_updateOtherPlayers': 'other players: not a fixed cast (their looks come and go with them)',
