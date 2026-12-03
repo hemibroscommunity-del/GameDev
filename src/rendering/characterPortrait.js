@@ -56,6 +56,8 @@ import { hemiBustUrl } from './hemiBust.js';   /* v2.3.3999: a headshot is a Hem
 import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figure drawn a few ms at a time */
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
+import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
 const FRAME = 256;
 
@@ -347,7 +349,7 @@ function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX) {
   /* Nearest when we are enlarging: the trait is pixel art and the portrait is
      itself displayed smaller than this canvas, so a smoothed 2x upscale here
      only softens edges that the display-side downscale would have kept. */
-  ctx.imageSmoothingEnabled = norm <= 1;
+  ctx.imageSmoothingEnabled = ctx.__btCrisp ? false : norm <= 1;   /* v2.3.6959: a crisp head never smooths (crispHeadOn below) */
   /* v2.3.2363: the THIRD place a trait is drawn, and the third that has to read
      meta.alpha -- the login preview, the equip screen, the profile tile, the
      friends list and the inspect card all composite through here, so a pane the
@@ -448,7 +450,7 @@ const _portraitAfterFrame = () => new Promise((res) => {
   try { requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) { /* the timer below */ }
   setTimeout(go, PORTRAIT_SLICE_WAIT_MS);
 });
-const _portraitStats = { draws: 0, turns: 0, stopped: 0, longest: 0, bodyKept: 0, bodyMade: 0, bodyEmptied: 0 };
+const _portraitStats = { draws: 0, turns: 0, stopped: 0, longest: 0, bodyKept: 0, bodyMade: 0, bodyEmptied: 0, crispMade: 0, crispLast: null };   /* v2.3.6959: + the crisp heads (portraitDataUrl) */
 let _portraitForce = null;   /* QA (__btPortraitCompare): 'flat' one go, 'every' a frame let in at every step, 'fresh' one go with the body recoloured anew (not _bodyKeep's) */
 if (typeof window !== 'undefined') {
   window.__btPortraitTurns = () => ({ ..._portraitStats, off: _portraitGentleOff, kept: _bodyKeep.size, longest: Math.round(_portraitStats.longest * 10) / 10 });
@@ -540,6 +542,13 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (typeof ctx.imageSmoothingQuality === 'string' || 'imageSmoothingQuality' in ctx) {
     ctx.imageSmoothingQuality = 'high';
   }
+  /* v2.3.6959 (card OG part 38): `crisp` (portraitDataUrl's crisp head, S 2-3): every piece drawn NEAREST.
+     The figure lands on this canvas at about 1.9 x S px an art pixel (the zoom, PORTRAIT_FIT, the build), never
+     a whole number, so 'high' smoothing drew every line of the pixel art as a soft ramp, and the browser then
+     stretched the 96 px crop about 3x on a phone: two blurs, the owner's "low definition".  Enlarged by S >= 2
+     the pixels only ever grow (5 or 6 px an art pixel at 3), so nearest keeps each line a line, and LIT 8's
+     grid (_artPx from the same transform) lies on the same pixels. */
+  if (opts && opts.crisp && S > 1) { ctx.imageSmoothingEnabled = false; ctx.__btCrisp = true; }
 
   /* Preview angle -- any of the 8 compass directions (default southwest 3/4).
      The 3 mirrored views (west / northwest / southeast) reuse the opposite
@@ -943,8 +952,10 @@ export async function drawCharacterPortrait(canvas, opts) {
      superseded draw cannot leave a stale one. */
   let _figure = null;
   let _weaponPlace = null;   /* v2.3.2986: see opts.weaponOut at the weapon */
+  let _artPx = 2 * S;   /* v2.3.6967: canvas px a figure's ART px (a stand sheet's display texel: two of the body sheet's), for the light's grid */
   try {
     const _m = ctx.getTransform();
+    _artPx = 2 * Math.hypot(_m.a, _m.b);
     const _fr = FOOT_ROW[DIR] || 221;
     const _at = (x, y) => [_m.a * x + _m.c * y + _m.e, _m.b * x + _m.d * y + _m.f];
     _figure = { feet: _at(FRAME / 2, _fr), bodyPx: Math.abs(_m.d) * (_fr - crown[1] + 1), px: FRAME * S, dir: DIR, mirror: !!_mirror };
@@ -1228,6 +1239,50 @@ export async function drawCharacterPortrait(canvas, opts) {
      it, which is the whole point. */
   if (_beardOverHat) drawBeard();
   ctx.restore();
+  /* ═══ v2.3.6967: THE FIGURE LIT AS THE BRO IS IN THE WORLD BY DAY (card LIT, PR 8) ═══
+     The owner, 2026-12-02: "the lit effect also needs to apply to the
+     portraits".  Here, once, on the finished figure: every caller (the head
+     beside the bars, the Bro button, the Bro window, the creator, the inspect
+     card, the friends, the ranks) gets it.  litPortrait.js: the world's sun
+     and bands (litShape.js, imported), the bake's shape for a character made
+     from this figure's own silhouette.  Three steps, each a piece of the
+     slicing above (in play a frame is let in between).  `?lit=0` /
+     `?litportrait=0`: not a pixel read or written, today's picture exactly. */
+  if (litPortraitOn()) {
+    const _W = work.width, _H = work.height, _ms = {};
+    let _t = 0;
+    const _go = async (k) => { if (!(await _turn())) return false; _t = performance.now(); return true; };
+    const _done = (k) => { const d = performance.now() - _t; if (!(_ms[k] >= d)) _ms[k] = d; };   /* a step's longest piece */
+    if (!(await _go('get'))) return;
+    let _img = null;
+    try { _img = ctx.getImageData(0, 0, _W, _H); } catch (e) { _img = null; }   /* a tainted canvas: flat */
+    _done('get');
+    if (_img) {
+      /* the read and the write a band of rows a piece (a 256 portrait in one, the Bro window's 3x figure in nine) */
+      const _rows = portraitBandRows(_W);
+      const _grid = portraitGridStart(_W, _H, _artPx);
+      for (let _y = 0; _y < _H; _y += _rows) {
+        if (!(await _go('grid'))) return;
+        portraitGridRows(_grid, _img.data, _W, _y, Math.min(_H, _y + _rows));
+        _done('grid');
+      }
+      portraitGridEnd(_grid);
+      if (!(await _go('shape'))) return;
+      const _ls = {};
+      const _k = portraitBands(_grid, _ls);
+      _done('shape');
+      _ls.px = 0;
+      for (let _y = 0; _y < _H; _y += _rows) {
+        if (!(await _go('apply'))) return;
+        _ls.px += portraitApply(_img.data, _W, _H, _grid, _k, _y, Math.min(_H, _y + _rows));
+        _done('apply');
+      }
+      if (!(await _go('put'))) return;
+      ctx.putImageData(_img, 0, 0);
+      _done('put');
+      notePortraitLit(_ms, { w: _W, h: _H, artPx: +_artPx.toFixed(3), ..._ls }, _gentle);
+    } else notePortraitFlat();
+  }
   _piece();   /* v2.3.5042: the last piece, for __btPortraitTurns */
   if (canvas.__pseq !== seq) return;   /* a newer draw superseded this one */
   /* v2.3.1580: blit 1:1 -- `work` is already FRAME*S, so this adds no
@@ -1271,6 +1326,22 @@ export function prewarmPortraitDirs(opts) {
   }
 }
 
+/* v2.3.6967: QA only (mp-litportrait, the owner's picture): one look's
+   portrait drawn flat and lit, the same instant -> { flat, lit } data URLs
+   (`headshot` the HUD's crop; else the whole figure).  The page's own choice
+   is put back after. */
+if (typeof window !== 'undefined') {
+  window.__btLitPortraitAB = async (opts, headshot = true) => {
+    try {
+      litPortraitForce(false);
+      const flat = await portraitDataUrl(opts, headshot);
+      litPortraitForce(true);
+      const lit = await portraitDataUrl(opts, headshot);
+      return { flat, lit };
+    } finally { litPortraitForce(null); }
+  };
+}
+
 /* Head-and-shoulders crop box (in the zoomed 256 output) for the profile
    picture -- centered on the face, tall enough to clear a top-hat. */
 const HEAD_CROP = { x: 80, y: 16, s: 96 };
@@ -1279,7 +1350,22 @@ const HEAD_CROP = { x: 80, y: 16, s: 96 };
  *  URL.  `headshot` returns a square head-and-shoulders crop (for the
  *  top-right profile picture); otherwise the full figure.  Returns '' on
  *  failure. */
-export async function portraitDataUrl(opts, headshot) {
+/* ═══ v2.3.6959: THE HEAD, CLEAN (card OG part 38; `?crisphead=0` the 96 px picture) ═══
+   The owner, 19:27 UTC 2026-12-02: "keep everything the size it was (including the bro hair layered on top) but
+   process it to make the lines look cleaner. The only re[a]son I wanted it smaller is because it looked like low
+   definition quality of the bro portrait".  The cause: the headshot was a 96 px crop of a 256 composite drawn
+   with smoothing, and the HUD shows it 88-163 CSS px wide, so 265-490 DEVICE px on a 3x iPhone: the browser
+   stretched it 2.8-5x, smoothly.  Now the composite is made at 3x (drawCharacterPortrait's `scale`, which the
+   login preview has used since v2.3.1580) with every piece drawn nearest (`crisp`), and the crop is 288 px:
+   about the device pixels the HUD shows at 390-430 wide, so the last stretch is small and the HUD draws it
+   pixelated (HudFrame.jsx).  The picture is ONE data URL in portraitStore (288 x 288, about 0.33 MB decoded);
+   the two 768 px canvases it is made on are let go before it returns. */
+export { CRISP_HEAD_SCALE, crispHeadOn } from '../game/crispHead.js';   /* its switch and size, alone (the HUD reads them) */
+/* QA (mp-hudframe): the crisp heads made, the last one's side, its URL's length and the crop's and the PNG's ms
+   (one synchronous piece: held to the page's 12 ms); kept in _portraitStats (crispMade, crispLast) */
+try { if (typeof window !== 'undefined') window.__btCrispHead = () => ({ on: crispHeadOn(), made: _portraitStats.crispMade, last: _portraitStats.crispLast && { ..._portraitStats.crispLast } }); } catch (e) { /* QA only */ }
+
+export async function portraitDataUrl(opts, headshot, crispScale) {
   /* ═══ v2.3.3999: A HEADSHOT IS A HEMI BRO ═══
      The owner: "For profile picture art I want it in the style of the
      original hemi bro NFT's as much as possible with the custom stuff added
@@ -1304,14 +1390,25 @@ export async function portraitDataUrl(opts, headshot) {
        this path are headshots (profile picture, inspect card, friend tiles);
        the full-figure previews go through drawCharacterPortrait directly and
        DO carry the build. */
+    /* v2.3.6959: a crisp head (crispScale 2-3): the composite at that scale, nearest, the crop scaled with it */
+    const C = headshot && crispScale > 1 ? Math.min(3, Math.round(crispScale)) : 1;
     await drawCharacterPortrait(cv, headshot
-      ? { ...(opts || {}), buildHeight: DEFAULT_HEIGHT, buildFrame: DEFAULT_FRAME, buildFit: false }
+      ? { ...(opts || {}), buildHeight: DEFAULT_HEIGHT, buildFrame: DEFAULT_FRAME, buildFit: false, ...(C > 1 ? { scale: C, crisp: true } : null) }
       : opts);
     if (!headshot) return cv.toDataURL('image/png');
+    const _t0 = performance.now();
     const out = document.createElement('canvas');
-    out.width = HEAD_CROP.s; out.height = HEAD_CROP.s;
-    out.getContext('2d').drawImage(cv, HEAD_CROP.x, HEAD_CROP.y, HEAD_CROP.s, HEAD_CROP.s, 0, 0, HEAD_CROP.s, HEAD_CROP.s);
-    return out.toDataURL('image/png');
+    out.width = HEAD_CROP.s * C; out.height = HEAD_CROP.s * C;
+    const octx = out.getContext('2d');
+    if (C > 1) octx.imageSmoothingEnabled = false;   /* a 1:1 copy: nothing to smooth */
+    octx.drawImage(cv, HEAD_CROP.x * C, HEAD_CROP.y * C, HEAD_CROP.s * C, HEAD_CROP.s * C, 0, 0, HEAD_CROP.s * C, HEAD_CROP.s * C);
+    const url = out.toDataURL('image/png');
+    if (C > 1) {
+      /* v2.3.6959: the 768 px composite and the crop let go now (the URL is the picture), as hemiBust's */
+      try { cv.width = cv.height = 0; out.width = out.height = 0; } catch (e) { /* the GC's */ }
+      _portraitStats.crispMade++; _portraitStats.crispLast = { px: HEAD_CROP.s * C, chars: url.length, encodeMs: +(performance.now() - _t0).toFixed(2) };
+    }
+    return url;
   } catch (e) {
     return '';
   }

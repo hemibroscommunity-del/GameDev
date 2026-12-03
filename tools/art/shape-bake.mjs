@@ -79,7 +79,40 @@ function sources() {
   }
   /* v2.3.6961 (card LIT, PR 2): every monster strip the game ships, its
      frames each its own shape (monsterSources, below) */
-  return list.concat(monsterSources());
+  return list.concat(monsterSources(), petSources());
+}
+
+/* ═══ v2.3.6969: THE PETS (card LIT, PR 10) ═══
+   The pet sheet (petSprites.js; made from the monsters' own walk art by
+   tools/make_pet_sheet.py) is read whole as its 256-colour twin (p256.js,
+   `?petsheet=0` keeps it a picture, drawn flat): its shape is baked over the
+   TWIN, a cell (64 px, src/data/petSheet.js) a frame, each from its own
+   silhouette with the monsters' dome, as the monsters it was cut from.
+   (The smith's anvil rides with it: the one solid effect on 256 colours.) */
+function petSources() {
+  const twin = path.join(ROOT, 'public/sprites/pets/pet-sheet.p256.png');
+  if (!fs.existsSync(twin)) return [];
+  const { w, h, colourType } = pngHead(twin);
+  const C = 64;
+  if (colourType !== 3 || w % C || h % C) return [];
+  const frames = [];
+  for (let y = 0; y < h; y += C) for (let x = 0; x < w; x += C) frames.push({ x, y, w: C, h: C });
+  const list = [{ name: 'pets/pet-sheet', png: twin, frames, building: false, monster: true }];
+  /* and the smith's anvil (effectsRenderer.js SMITH_ANVIL; its twin read whole, p256.js `fx-made`): one frame,
+     an object's dome, as the town's props */
+  const anvil = path.join(ROOT, 'public/sprites/fx/smith-anvil.p256.png');
+  if (fs.existsSync(anvil) && pngHead(anvil).colourType === 3) list.push({ name: 'fx/smith-anvil', png: anvil, frames: null, building: false });
+  /* v2.3.6970 (card LIT, PR 11): the snowman's thrown snowball (snowmanSprites.js), its 256-colour twin read through
+     the strip door: one 36 px frame, the monsters' dome (a ball: the dome IS its shape) */
+  const ball = path.join(ROOT, 'public/sprites/monsters/snowman/snowball.p256.png');
+  if (fs.existsSync(ball) && pngHead(ball).colourType === 3) list.push({ name: 'monsters/snowman/snowball', png: ball, frames: null, building: false, monster: true });
+  /* v2.3.6973 (card LIT, PR 14): the bow's pine arrow (a thin shaft: the object's rounded rise across it, a rod)
+     and the box trap (a crate: the object's dome, as the town's props), their twins read whole (p256.js) */
+  for (const [name, rel] of [['fx/arrow-pine', 'sprites/projectiles/arrow-pine.p256.png'], ['fx/trap-box', 'icons/items/trap-box.p256.png']]) {
+    const f = path.join(ROOT, 'public', rel);
+    if (fs.existsSync(f) && pngHead(f).colourType === 3) list.push({ name, png: f, frames: null, building: false });
+  }
+  return list;
 }
 
 /* ═══ v2.3.6961: THE MONSTERS (card LIT, PR 2) ═══
@@ -205,6 +238,14 @@ export const SHAPE = Object.freeze({
      keeps the hide's texture, and the brightest parts (lum M_GLOW and over:
      fire, glowing eyes, snow) take none */
   M_RISE: 0.5, M_GRAIN: 2, M_GLOW: 0.62,
+  /* v2.3.6964 (card LIT, PR 5): THE TREES' STAR RIDGES.  The distance to the
+     edge of a lobed crown is a star: it peaks along a ridge down the middle
+     of every lobe and meets in the centre, and the light drew each ridge as a
+     hard line, lit on one side and shaded on the other.  An object's (not a
+     building's, not a monster's) distance is now held under its own mean
+     over a box of RIDGE_K of the radius, twice (a tent): the ridges round
+     off and the middle swells to one crown, the edge keeps its fall */
+  RIDGE_K: 0.45,
 });
 
 /* one frame's height (art px) into the page-sized field */
@@ -221,8 +262,9 @@ function frameHeight(dec, fr, building, field, pw, Rgiven, mon) {
       lum[y * w + x] = (0.299 * rgb[c * 3] + 0.587 * rgb[c * 3 + 1] + 0.114 * rgb[c * 3 + 2]) / 255;
     }
   }
-  const dist = distanceOf(mask, w, h);
+  let dist = distanceOf(mask, w, h);
   const R = Rgiven > 0 ? Rgiven : building ? SHAPE.R_BUILDING : Math.max(SHAPE.R_MIN, Math.min(SHAPE.R_MAX, SHAPE.R_FRAC * Math.min(w, h)));
+  if (!building && !mon) dist = ridgesRounded(dist, mask, w, h, Math.max(2, Math.round(R * SHAPE.RIDGE_K)));   /* v2.3.6964 */
   /* the neighbourhood's brightness, over solid pixels only */
   const blurL = boxBlur(lum, w, h, SHAPE.GRAIN_R), blurM = boxBlur(Float32Array.from(mask), w, h, SHAPE.GRAIN_R);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -235,6 +277,20 @@ function frameHeight(dec, fr, building, field, pw, Rgiven, mon) {
     hh += grain * (lum[i] - mean) * Math.min(1, dist[i] / 3);   /* no grain on the very edge */
     field[(fy + y) * pw + fx + x] = Math.max(0, hh);
   }
+}
+
+/* v2.3.6964 (card LIT, PR 5): the distance held under its mean over the
+   solid pixels of a box of radius r, twice (SHAPE.RIDGE_K) */
+function ridgesRounded(dist, mask, w, h, r) {
+  const m = boxBlur(Float32Array.from(mask), w, h, r);
+  let d = dist;
+  for (let pass = 0; pass < 2; pass++) {
+    const b = boxBlur(d, w, h, r);
+    const out = new Float32Array(w * h);
+    for (let i = 0; i < out.length; i++) out[i] = mask[i] ? Math.min(dist[i], m[i] > 0 ? b[i] / m[i] : 0) : 0;
+    d = out;
+  }
+  return d;
 }
 
 /* v2.3.6961: the widest a frame's body gets (art px from its edge), 0 for an empty frame */

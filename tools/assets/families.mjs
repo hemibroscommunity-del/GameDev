@@ -138,6 +138,9 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/derive_body_tops.py', sources: 'public/sprites/player/<pose>-<dir>.png', draw: 'data', loader: 'src/rendering/systems/entityRenderer.js' }),
   fam('player-handles-stale', 'data', 'public/sprites/player/handles.json',
     { tool: 'public/tools/weapon-anchor.html', draw: 'none', note: 'a stale copy: the game reads weapons/handles.json' }),
+  /* v2.3.7081: the bro proof page's way (B), made from today's standing sprite (card ART part 2) */
+  fam('bro-proof-pictures', 'made', 'public/tools/bro-proof/{tidy,smooth}.png',
+    { tool: 'tools/art/bro-proof.py', sources: 'public/sprites/player/stand-south.png', draw: 'none', px: 'frame 256x256', note: 'the tool page /tools/bro-proof/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',
@@ -179,10 +182,19 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/art/head-bake.mjs', sources: 'public/sprites/traits/{hair,headwear,facialhair,eyewear,eyestyle}/*/<dir>.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set heads' }),
   fam('look-shirt', 'data', 'public/sprites/look/shirt/*.png',
     { tool: 'tools/art/shirt-bake.mjs', sources: 'public/sprites/gear/shirt/tshirt/{stand,jog}-<dir>.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set shirt' }),
+  /* v2.3.6972 (card LIT, PR 13): the species' face pieces and their overlay strips as numbers, drawn lit (speciesArt.js) */
+  fam('look-species', 'data', 'public/sprites/look/species/*.png',
+    { tool: 'tools/art/species-bake.mjs', sources: 'public/sprites/traits/species/*/{<dir>,frames/<pose>-<dir>}{,.fur}.png', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set species' }),
   /* v2.3.5462: the townsfolk's trades (card TF PR 2): the cook, the lumberjack,
      the farmer's three moves and his hoe and can, for rendering/folkSkill.js */
   fam('look-skills', 'data', 'public/sprites/look/skills/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/skills/{cook-strip.webp,chop-strip.webp,farm-{hoe,water,kneel}.png,farm-{hoe,water}-prop.png}', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set skills' }),
+  /* v2.3.6979 (card LIT, PR 19): the fire-lighter as numbers, for a computer's lit form alone (litDesk.js reads its cells and shape; no phone loads it) */
+  fam('look-fire', 'data', 'public/sprites/look/fire/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/skills/firemaking-strip.webp', draw: 'look', loader: 'src/rendering/litDesk.js' }),
+  /* v2.3.6979 (card LIT, PR 19): the shield's three views as numbers, for a computer's lit form alone (no phone loads them) */
+  fam('look-shield', 'data', 'public/sprites/look/shield/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/shields/wood-shield-{front,3q,side}.png', draw: 'look', loader: 'src/rendering/litDesk.js' }),
   fam('look-standin', 'data', 'public/sprites/look/standin/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/player/{sword,bow}-*-{body,torso}, jog-*-legs', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set standin' }),
   fam('look-standinlegs', 'data', 'public/sprites/look/standinlegs/*.png',
@@ -245,6 +257,10 @@ export const ASSET_FAMILIES = Object.freeze([
   /* ── pets, shields, projectiles, gathering tools, weapons ── */
   fam('pets', 'made', 'public/sprites/pets/pet-sheet.png',
     { tool: 'tools/make_pet_sheet.py', sources: 'public/sprites/monsters/** walk strips', draw: 'file', loader: 'src/rendering/petSprites.js', px: 'art law', note: 'v2.3.5563: drawn from its twin where colour numbers are drawn (pets-twins); this with ?petsheet=0, and the portrait\'s <img>' }),
+  fam('snowball-twin', 'made', 'public/sprites/monsters/snowman/snowball.p256.png',   /* v2.3.6970 (card LIT, PR 11) */
+    { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'strip', loader: 'src/rendering/snowmanSprites.js', bundle: 'snowman', px: 'frame 36x36', note: 'the snowman\'s thrown ball read through the strip door and lit (308 colours cut to 256, moved 0.0005 OKLab); ?litfx=0 the full-colour picture, flat' }),
+  fam('lit-pieces-twins', 'made', ['public/sprites/projectiles/arrow-pine.p256.png', 'public/icons/items/trap-box.p256.png'],   /* v2.3.6973 (card LIT, PR 14) */
+    { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'the bow\'s pine arrow (965 colours cut to 256, moved 0.0014 OKLab) and the box trap (252 colours, exact) read whole from their twins with their shapes while the world is lit (p256.js lit-pieces; the trap\'s numbers kept for its break); ?litfx=0 the pictures, flat' }),
   fam('pets-twins', 'made', 'public/sprites/pets/pet-sheet.p256.png',
     { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'v2.3.5563, card P\'s backlog: the pet sheet read from its 256-colour twin by default (79k colours cut to 256, moved 0.021 OKLab); listed in src/data/p256Files.js; ?petsheet=0' }),
   fam('shields', 'made', 'public/sprites/shields/*.png',
@@ -379,6 +395,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/monsters/**.png (the square-framed 256-colour strips)', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'packed with its strip\'s frames and laid under its rows (litLayout.js packShape)', px: 'a quarter of its strip each way', note: 'grey palette PNGs: a colour\'s number is a height; read beside the strip as it loads, none fetched with ?lit=0' }),
   fam('world-shapes-look', 'made', 'public/world/shapes/look/*.png',   /* v2.3.6962 (card LIT, PR 3): each look set's heights, a sheet after another */
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/look/**/roles.json and their sheets', draw: 'data', loader: 'src/rendering/png8Worker.js', bundle: 'one file a look set, each sheet\'s shape laid in rows of its own texture (lookUnpack.js lookShapeBand)', px: 'a quarter of each sheet\'s display texels each way, 1024 bytes a row', note: 'grey palette PNGs: a colour\'s number is a height; read on the reader\'s worker behind the loading screen, none fetched with ?lit=0' }),
+  fam('world-shapes-whole', 'made', ['public/world/shapes/pets/*.png', 'public/world/shapes/fx/*.png'],   /* v2.3.6969 (card LIT, PR 10): the pet sheet's and the smith's anvil's heights */
+    { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/pets/pet-sheet.p256.png, public/sprites/fx/smith-anvil.p256.png', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'laid under its 256-colour twin read whole (p256.js litWholeShapeUrl, litLayout.js packShape)', px: 'a quarter of its picture each way', note: 'grey palette PNGs: a colour\'s number is a height; read beside the twin, none fetched with ?lit=0, ?litpets=0 or ?litfx=0' }),
   fam('world-interiors', 'supplied', 'public/world/interiors/*.webp',
     { draw: 'dom', loader: 'src/ui/panels/buildings/BuildingRoom.jsx', px: 'picture 1152x768', note: 'tools/ui/make-room-pictures.py from the owner\'s ChatGPT pictures, not kept' }),
   fam('world-dungeons', 'made', 'public/world/dungeons/*.png',
@@ -535,6 +553,12 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.6941 (card OG part 21): the owner's controller of 2026-12-02, its plate and button sheet cut to the steel's names (`?padart=0` the steel) */
   fam('ui-padart', 'made', 'public/ui/padart/*.png',
     { tool: 'tools/art/cut-padart.mjs', sources: 'docs/design/owner-2026-12-02-controller/*.png', draw: 'dom', loader: 'src/ui/panels/controlSkin.jsx' }),
+  /* v2.3.6949 (card OG part 29): the owner's arrow on the band's fold chip, one file (CLOSE is it turned by CSS; `?foldarrow=0` the words) */
+  fam('ui-foldarrow', 'made', 'public/ui/dashboard/fold-arrow.png',
+    { tool: 'tools/art/cut-foldarrow.mjs', sources: 'docs/design/owner-2026-12-02-controller-tray/arrow-up.png', draw: 'dom', loader: 'src/ui/mobile/dash/foldArrowSwitch.js' }),
+  /* v2.3.6954 (card OG part 34): the owner's plus (folded) and minus (open) in the arrow's place, two files (`?plusminus=0` the arrow) */
+  fam('ui-foldplusminus', 'made', 'public/ui/dashboard/fold-{plus,minus}.png',
+    { tool: 'tools/art/cut-plusminus.mjs', sources: 'docs/design/owner-2026-12-02-plusminus/plus-minus-transparent.png', draw: 'dom', loader: 'src/ui/mobile/dash/foldArrowSwitch.js' }),
   /* v2.3.6787: the character HUD's pieces (card UI3 PR 8), from the owner's sheet of 2026-11-26 */
   fam('ui-hud', 'made', 'public/ui/hud/*.png',
     { tool: 'tools/art/cut-hud.mjs', sources: 'assets/icons-source/owner-2026-11-26-hud/sheet.png', draw: 'dom', loader: 'src/game/hudArt.js' }),

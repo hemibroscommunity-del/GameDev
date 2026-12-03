@@ -37,6 +37,7 @@ import { HUD_ART_URLS } from '../game/hudArt.js';   /* v2.3.6787: the character 
 import { VITAL_ICONS } from '../data/vitalIcons.js';   /* v2.3.6923: the bars under the HUD (card OG PR 2) */
 import { HUD_FRAME_URL, HUD_FACE_URL, barsOutLive, hudFrameLive } from '../game/topBar.js';   /* v2.3.6930: the framed HUD (card OG part 9) */
 import { ui2FrameOn } from '../ui/mobile/ui2Frame.js';
+import { foldPictureUrls } from '../ui/mobile/dash/foldArrowSwitch.js';   /* v2.3.6949: the band's fold arrow (card OG part 29); v2.3.6954: its plus and minus (part 34) */
 /* v2.3.3120: the TRAP pop-up's picture (TrapButton.jsx uses the same string)
    v2.3.3281: the owner's box trap (tools/ui/cut-bag-icons.py), no longer the
    Trapping skill's icon -- the same picture in the bag, on the Woodworker's
@@ -86,6 +87,13 @@ export function controlsPreloadUrls() {
      disc and knob, every button's face and its grey twin -- on screen from
      the first frame of play, a face's twin the moment a state asks */
   urls.push(...PAD_ART_URLS);
+  /* v2.3.6949 (card OG part 29): the owner's arrow on the band's fold chip (dash/BandGrip.jsx BandClose;
+     public/ui/dashboard/fold-arrow.png, 10 kB, 128 colours): on screen from the first frame of play, the
+     one picture both ways (up to open, turned down to close); `?foldarrow=0` the words: not loaded */
+  /* v2.3.6954 (card OG part 34): the owner's plus and minus in its place (fold-plus.png 11 kB, fold-minus.png
+     10 kB, 128 colours each): BOTH warmed, so the first fold and the first unfold are never blank;
+     `?plusminus=0` the arrow alone, `?foldarrow=0` neither */
+  urls.push(...foldPictureUrls());
   /* v2.3.6787: the character HUD's seven pieces (card UI3 PR 8; public/ui/hud/,
      19 kB of files, 128 colours): on screen from the first frame of play */
   /* v2.3.6930 (card OG part 9): with no top bar the HUD is the owner's frame (src/ui/hud/HudFrame.jsx;

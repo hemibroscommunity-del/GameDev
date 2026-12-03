@@ -139,7 +139,7 @@ game's.
 | `sharp` | `src/rendering/sharpPixels.js` | `batch-sharp` | plain pixels |
 | `clip` | `src/rendering/hairClip.js` | `batch-clip`, `batch-clip-alpha` | pictures to the alpha mask (colour numbers stay on the stencil) |
 | `fill` | `src/rendering/fillBatch.js` | `batch-fill` | no one-colour glow |
-| `water` | `src/rendering/wheelWater.js` | `bt-wheel-water`, `bt-wheel-water-all`, `bt-wheel-water-pal`, `bt-wheel-water-pal-all` | still water |
+| `water` | `src/rendering/wheelWater.js` | `bt-wheel-water`, `bt-wheel-water-all`, `bt-wheel-water-pal`, `bt-wheel-water-pal-all`, `bt-wheel-water-lit`, `bt-wheel-water-all-lit`, `bt-wheel-water-pal-lit`, `bt-wheel-water-pal-all-lit` | still water |
 | `glint` | `src/rendering/lightfx/glint.js` | `bt-glint-filter` | the filtered pieces plain |
-| `sheen` | `src/rendering/lightfx/sheenBatch.js` | `batch-sheen` | its pass |
+| `sheen` | `src/rendering/lightfx/sheenBatch.js` | `batch-sheen`, `batch-sheen-lit` | its pass |
 | `shadow` | `src/rendering/lightfx/shadows.js` | `bt-shadow-shade`, `bt-shadow-filter` | the old pass |

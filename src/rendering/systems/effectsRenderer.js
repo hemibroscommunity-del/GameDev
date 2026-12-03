@@ -159,7 +159,7 @@ function _bakeChopStrip(img, keyMask, skinT, art, statKey, keepCanvas, clothes) 
   /* v2.3.2775: every stand-in bake is cropped to its art and the full canvas
      released -- see _sliceStandIn.  `keepCanvas` for a caller that still has
      to measure it (the skin probe); it zeroes the canvas itself afterwards. */
-  return { arr: _sliceStandIn(cv, FW, FH, COUNT, statKey, keepCanvas), cv };
+  return { arr: litDeskTagSkill(_sliceStandIn(cv, FW, FH, COUNT, statKey, keepCanvas), 'chop-west'), cv };   /* v2.3.6978: a computer's lit form finds its shape (litDesk.js) */
 }
 
 /* v2.3.6220: COOK_FW, COOK_FH (read by a leaf there) moved verbatim to ../leaves/effects-skills.js (card FX) */
@@ -195,6 +195,7 @@ import { FARM_ANIM_HEAD_WORLD } from '@/data/farmLayout.js';   /* v2.3.3960 */
 import { treeArtSources, treeArtLevelFor, treeGeom, treeMarkY, behindTree, TREE_PX, TREE_FOOT_DY, TREE_FADE, TREE_SEE_ALPHA, TREE_SEE_MS } from '@/game/tierTrees.js';   /* v2.3.3345: each wood its own tree */
 import { oreArtSources, oreArtLevelFor, oreGeom, ORE_PX } from '@/game/tierOre.js';   /* v2.3.3345: each metal its own rock */
 import { WheelShatter } from '../wheelShatter.js';
+import { setLitPieces } from '../litPiecesQa.js';   /* v2.3.6973: QA only, __btLitPieces (card LIT, PR 14) */
 import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees asked for once pictures-as-numbers is decided, read as their numbers */
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
@@ -235,6 +236,7 @@ import { AIM_CARET, AIM_CARET_EDGE } from '../aimCaret.js'; /* v2.3.1799 */
 import { rangedAimAngle, bowGripPoint, orbCrashFx /* v2.3.2991: the staff's crash, filmed for the stat scene */, isPlayerDead /* v2.3.2996 */ } from '@/game/combatHelpers.js'; /* v2.3.2320: the bow sight line uses the SAME ladder the arrow does; v2.3.2543: ...from the same ORIGIN, too */
 import { backShieldPlacement, applyBackShield, BACK_SHIELD_PX } from '../backShield.js'; /* v2.3.1784 */
 import { registerLookSheets, lookPaletteOn, lookHas, preloadLookSheets, whenLookKnown } from '../lookPalette.js';   /* v2.3.3757: the stand-ins from the numbers */
+import { litDeskTagKit, litDeskTagGear, litDeskTagSkill } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's stand-ins and weapons lit; v2.3.6975: + the armour */
 import { gearStripFrames, gearLookDecided } from '../gearLookFrame.js';   /* v2.3.4998: the combat poses' armour from the numbers */
 import { gearDrawFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the jogging greaves from the numbers */
 import { weaponStripFrames, weaponLookDecided, weaponLookWanted } from '../weaponLookFrame.js';   /* v2.3.5002: the swing's blade and the bow's draw from the numbers */
@@ -532,14 +534,14 @@ function _bakeFireSplit(img, skinT, art, clothes, opts) {
    loads, its frame size and the split bake.  The cook's variant is its legless
    strip; the fire-lighter has none. */
 const STANDIN_INK = Object.freeze({
-  cook: { fw: COOK_FW, fh: COOK_FH, url: (v) => (v ? COOK_URL.legless : COOK_URL.body), bake: _bakeCookSplit },
-  fire: { fw: FIRE_FW, fh: FIRE_FH, url: () => FIRE_URL, bake: _bakeFireSplit },
+  cook: { fw: COOK_FW, fh: COOK_FH, url: (v) => (v ? COOK_URL.legless : COOK_URL.body), bake: _bakeCookSplit, lit: 'cook-south' },   /* v2.3.6978: + its look sheet (litDesk.js) */
+  fire: { fw: FIRE_FW, fh: FIRE_FH, url: () => FIRE_URL, bake: _bakeFireSplit, lit: 'fire-south' },   /* v2.3.6979: + his look sheet (the set 'fire', litDesk.js) */
   /* v2.3.3439: the farmer's three moves, for another player working a bed
      (_peerFarmFigure): their colours and their drawings in the one bake, as
      the lumberjack's are, and under greaves the body cut for them */
   ...Object.fromEntries(Object.keys(FARM_ANIMS).map((a) => {
     const A = FARM_ANIMS[a];
-    return ['farm' + a, { fw: A.fw, fh: A.fh, url: (under) => (under ? A.under : A.url),
+    return ['farm' + a, { fw: A.fw, fh: A.fh, lit: A.pose + '-south' /* v2.3.6978 */, url: (under) => (under ? A.under : A.url),
       bake: (img, skinT, art, clothes) => ({ cv: recolorStandInSkin(img, skinT, A.fh,
         { frameW: A.fw, minBlob: FARM_MIN_BLOB, art, regions: A.ink, patK: STANDIN_GARB_K.farm, ...(clothes || {}) }), ink: null }) }];   /* v2.3.4037: + patK */
   })),
@@ -1234,7 +1236,10 @@ const ARROW_PINE = {
 };
 _fxLoad('/sprites/projectiles/arrow-pine.png?v=2.3.1881').then((tex) => {
   if (!tex || !tex.source) return;
-  const w = tex.source.width, h = tex.source.height;
+  /* v2.3.6973 (card LIT, PR 14): the picture's own size, not its source's: read as colour numbers with its
+     shape (p256.js `lit-pieces`), the source is two rows taller (the shape's, under the picture: litLayout.js), and
+     the arrow was drawn with them -- a speckled line under it.  A picture's size IS its source's. */
+  const w = Math.round(tex.width), h = Math.round(tex.height);   /* (a Texture's size is its picture's: .orig) */
   ARROW_PINE.full = new Texture({ source: tex.source, frame: new Rectangle(0, 0, w, h) });
   {
     const cut = Math.max(1, Math.min(w - 1, Math.round(w * ARROW_PINE.snapFrac)));
@@ -1251,6 +1256,7 @@ _fxLoad('/sprites/projectiles/arrow-pine.png?v=2.3.1881').then((tex) => {
      with no fetch of their own. */
   if (HOT_SPECIAL_ARROW) buildHotArrowArt(ARROW_PINE.full, ARROW_PINE.noHead, ARROW_PINE.headFrac, ARROW_PINE.anchor.x);
 }).catch((err) => console.warn('[pine-arrow] load failed', err));
+setLitPieces(() => ARROW_PINE.full, () => _trapArt);   /* v2.3.6973: QA only (mp-litlook world: litPiecesQa.js) */
 /* v2.3.2923b: the world scale _drawStuckArrow gives the headless stub
    (11/17.5 of the arrow, see there), for the baked path to draw it the same
    size.  `pk` is the monster's depth scale. */
@@ -3384,7 +3390,7 @@ export class EffectsRenderer {
            is 3% of its strip: 9.6 MB of upscaled sword-south / sword-east that
            was almost all empty.  Readers place a Sprite (`place`), so the frame
            box is unchanged. */
-        for (const t of this._own(_sliceStandIn(img, cfg.fw, cfg.fh, n, 'sword-' + dir + '|' + url.split('/').pop()))) target[dir].push(t);
+        for (const t of litDeskTagKit(this._own(_sliceStandIn(img, cfg.fw, cfg.fh, n, 'sword-' + dir + '|' + url.split('/').pop())), url)) target[dir].push(t);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
       }).catch((err) => console.warn('[sword ' + dir + '] load failed', err));
     };
     /* v2.3.975: the attack stand-ins must show the PLAYER'S customized body
@@ -3561,7 +3567,7 @@ export class EffectsRenderer {
         /* v2.3.2775: cropped (_sliceStandIn).  The plain bake keeps its canvas
            until the skin / ink probes below have measured it; the twin has no
            probe, so it lets go at once. */
-        const out = _sliceStandIn(cv2, _fw, _fh, cnt, rec.url + (mirror ? '|m' : ''), !mirror);
+        const out = litDeskTagKit(_sliceStandIn(cv2, _fw, _fh, cnt, rec.url + (mirror ? '|m' : ''), !mirror), rec.url);   /* v2.3.6974: a computer's lit form finds its shape */
         return { arr: out, cv: cv2 };
       };
       const _plain = _bake(false);
@@ -3876,6 +3882,7 @@ export class EffectsRenderer {
       return _fxLoad(url + '?v=' + BOW_ART_VERSION).then((tex) => {   /* v2.3.5002: returned, as the sword's */
         const n = Math.max(1, Math.round(tex.width / cfg.fw));
         for (let i = 0; i < n; i++) target[dir].push(new Texture({ source: tex.source, frame: new Rectangle(i * cfg.fw, 0, cfg.fw, cfg.fh) }));
+        litDeskTagKit(target[dir], url);   /* v2.3.6974: a computer's lit form finds its shape (litDesk.js) */
       }).catch((err) => console.warn('[bow ' + dir + '] load failed', err));
     };
     for (const dir of Object.keys(this._bowCfg)) {
@@ -4615,7 +4622,7 @@ export class EffectsRenderer {
       const n = Math.max(1, Math.round(cv.width / FW));
       if (!inkOnly) {
         _old.push(this[key]);
-        const arr = this._own(_sliceStandIn(cv, FW, FH, n, key, true));   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned */
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, FW, FH, n, key, true)), 'cook-south');   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned; v2.3.6978: + its sheet, for a computer's light */
         this[key] = arr;
         _probeStandInSkin('/sprites/skills/cook' + (key === '_cookFrames' ? '' : '-legless') + '-strip.webp', cv);   /* v2.3.2500 */
         if (arr.cropped) { cv.width = 0; cv.height = 0; }   /* v2.3.2775 */
@@ -4624,7 +4631,7 @@ export class EffectsRenderer {
         cv.width = 0; cv.height = 0;
       }
       _old.push(this[key + 'Ink']);
-      this[key + 'Ink'] = ink ? this._gpuOnly(this._own(_sliceStandIn(ink, FW, FH, n, key + 'Ink', false))) : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      this[key + 'Ink'] = ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, FW, FH, n, key + 'Ink', false))), 'cook-south') : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6978: + its sheet (the drawings over him, lit as he is) */
     }
     /* v2.3.3314: the colours the figure now wears -- a peer in the same ones
        is drawn from it (_peerFigure).  A drawing's re-bake leaves it alone. */
@@ -4694,7 +4701,7 @@ export class EffectsRenderer {
       const { cv, ink } = spec.bake(img, skinT, { ...art, mirror: false }, undefined, { noWood: true });   /* v2.3.3660: the figure is thrown away, so its log is left */
       const n = Math.max(1, Math.round(cv.width / spec.fw));
       cv.width = 0; cv.height = 0;   /* the figure is the shared one; only the layer is kept */
-      cache.set(key, { arr: ink ? this._gpuOnly(this._own(_sliceStandIn(ink, spec.fw, spec.fh, n, null, false))) : [], used: now });   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      cache.set(key, { arr: ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, spec.fw, spec.fh, n, null, false))), spec.lit) : [], used: now });   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6978: + its sheet */
     }).catch(() => { /* the shared figure keeps drawing, bare */ })
       .then(() => { pending[kind] = false; });
     return null;
@@ -4747,7 +4754,7 @@ export class EffectsRenderer {
       const { cv } = spec.bake(img, c.skinT, art ? { ...art, mirror: false } : null,
         { pantsT: c.pantsT, shoesT: c.shoesT, garb: legless ? null : c.garb, ...(kind === 'fire' && legless ? { legless: true } : {}) });   /* v2.3.4037: + their garb, none under greaves (_bakeChopStrips) */
       const n = Math.max(1, Math.round(cv.width / spec.fw));
-      const arr = this._own(_sliceStandIn(cv, spec.fw, spec.fh, n, null, false));
+      const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, spec.fw, spec.fh, n, null, false)), spec.lit);   /* v2.3.6978: + its sheet, for a computer's light */
       cache.set(key, { arr, used: Date.now(), bytes: _figBytes(arr) });
       this._gpuOnly(arr);
     }).catch(() => { failed[kind] = Date.now(); /* their walking body keeps drawing */ })
@@ -5040,7 +5047,7 @@ export class EffectsRenderer {
       const _old = [];
       if (!inkOnly) {
         _old.push(this._fireFrames);
-        const arr = this._own(_sliceStandIn(cv, FIRE_FW, FIRE_FH, n, '_fireFrames', true));   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned */
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, FIRE_FW, FIRE_FH, n, '_fireFrames', true)), 'fire-south');   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned; v2.3.6979: + his sheet, for a computer's light (legless under greaves: the whole figure's shape) */
         this._fireFrames = arr;
         /* v2.3.3314: the colours it wears -- a peer in the same ones is drawn
            from it (_peerFigure), as the cook's _cookLook */
@@ -5057,7 +5064,7 @@ export class EffectsRenderer {
         cv.width = 0; cv.height = 0;
       }
       _old.push(this._fireFramesInk);
-      this._fireFramesInk = ink ? this._gpuOnly(this._own(_sliceStandIn(ink, FIRE_FW, FIRE_FH, n, '_fireFramesInk', false))) : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      this._fireFramesInk = ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, FIRE_FW, FIRE_FH, n, '_fireFramesInk', false))), 'fire-south') : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6979: + his sheet (the drawings over him, lit as he is) */
       /* v2.3.2858: the replaced textures, released as the cook's are (see
          _bakeCookStrips) -- a skin change used to leave the old strip to
          Pixi's idle collector, and a drawing change now rebakes too.  Other
@@ -14196,6 +14203,7 @@ export class EffectsRenderer {
           _combatTrimFrames.set(key, arr);
         }
         registerGearSource(src);
+        litDeskTagGear(arr, slot, item, pose, dir);   /* v2.3.6975 (card LIT, PR 15b): its look sheet's shape, on a computer */
         this._gearStrips[key] = arr;
         /* ═══ v2.3.3088: ON THE GRAPHICS CHIP ONLY ═══
            The owner's yes to "character art kept only on the graphics chip".
@@ -14567,6 +14575,7 @@ export class EffectsRenderer {
         null, cfg.fh, null, null, _pa.art, cfg.fw, undefined, undefined, undefined, _lu);   /* v2.3.2863: see _peerStandInArt; v2.3.3640: + under greaves */
       const n = Math.max(1, Math.round(cv.width / cfg.fw));
       arr = this._gpuOnceDrawn(this._own(_sliceStandIn(cv, cfg.fw, cfg.fh, n, null)));   /* v2.3.2775: cropped, one per peer combo; v2.3.3074: owned; v2.3.3698: its canvas let go of once drawn */
+      litDeskTagKit(arr, cfg.bodyUrl);   /* v2.3.6974: + its sheet, for a computer's light (litDesk.js) */
       arr._btFrame = _bakeFrame;   /* v2.3.3754 */
       this._remoteBodyCache.set(key, arr);
       _trimBakeCache(this._remoteBodyCache, this._bakes);
@@ -14604,6 +14613,7 @@ export class EffectsRenderer {
         null, _fh, null, null, _pa.art, _fw, undefined, undefined, undefined, undefined, !!torso);   /* v2.3.2863; v2.3.3658: + a torso strip's waist (TORSO_WAIST_UP) */
       const n = Math.max(1, Math.round(cv.width / _fw));
       arr = this._gpuOnceDrawn(this._own(_sliceStandIn(cv, _fw, _fh, n, null)));   /* v2.3.2775: cropped, one per peer combo; v2.3.3074: owned; v2.3.3698: its canvas let go of once drawn (the cut rows are tables: bowTorsoCut.js) */
+      litDeskTagKit(arr, url);   /* v2.3.6974: + its sheet, for a computer's light (litDesk.js) */
       arr._btFrame = _bakeFrame;   /* v2.3.3754 */
       this._remoteSheetCache.set(key, arr);
       _trimBakeCache(this._remoteSheetCache, this._bakes);
@@ -16497,6 +16507,7 @@ export class EffectsRenderer {
             if (gen !== this._farmGen || this._destroyed) { Assets.unload(A.prop).catch(() => {}); return; }
             const arr = [];
             for (let i = 0; i < A.n; i++) arr.push(new Texture({ source: tex.source, frame: new Rectangle(i * A.fw, 0, A.fw, A.fh) }));
+            litDeskTagSkill(arr, A.pose + '-prop-south');   /* v2.3.6978: the hoe's and the can's shape, on a computer */
             (this._farmProps || (this._farmProps = Object.create(null)))[a] = arr;
           }));
         }
@@ -16563,7 +16574,7 @@ export class EffectsRenderer {
         const A = FARM_ANIMS[a];
         const cv = recolorStandInSkin(imgs[i], skinT, A.fh, { frameW: A.fw, minBlob: FARM_MIN_BLOB, pantsT, shoesT, garb: under ? null : garb, patK: STANDIN_GARB_K.farm, probe: 'farm-' + a, art, regions: A.ink });
         _probeStandInSkin('farm-' + a, cv);
-        const arr = this._own(_sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false));
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
         frames[a] = this._gpuOnly(arr);
       });
@@ -17016,6 +17027,7 @@ export class EffectsRenderer {
         }
       }
       arr.cropped = !!w.cells;
+      litDeskTagKit(arr, key.split('|')[0]);   /* v2.3.6974: its sheet by the file (the key starts with it), for a computer's light */
       this._own(arr);
       arr._btFrame = _bakeFrame;
       cache.set(key, arr);

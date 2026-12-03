@@ -15,6 +15,7 @@
 
 import { Texture } from 'pixi.js';
 import { loadTracked, loadTrackedStrip, unloadBundle } from './zoneTextures.js'; /* v2.3.2272: zone art must be releasable */
+import { sw } from '../game/switches.js';   /* v2.3.6970: ?litfx (the snowball lit, card LIT PR 11) */
 
 const FRAME_W = 128;
 const FRAME_H = 128;
@@ -99,7 +100,22 @@ async function loadAttack(dir) {
    circle" next to the detailed one in his hand.) */
 let snowballTex = null;
 
+/* ═══ v2.3.6970: THE SNOWBALL, LIT (card LIT, PR 11) ═══
+   Its 256-colour twin (tools/art/reduce256.mjs: 308 colours to 256, moved
+   0.0005 OKLab) through the strip door, as his strips (zoneTextures.js
+   loadTrackedStrip: the file's own numbers read off the page's thread, a byte
+   a pixel, freed with the snowman's bundle), its shape laid under it while the
+   world is lit (/world/shapes/monsters/snowman/snowball.png, a dome: a ball).
+   `?litfx=0`: the full-colour picture, flat, as before; a read that fails
+   falls back to it too. */
+const LIT_BALL = !sw('litfx');
 async function loadSnowball() {
+  if (LIT_BALL) {
+    try {
+      const frames = await loadTrackedStrip('snowman', `/sprites/monsters/snowman/snowball.p256.png?v=${SPRITE_VERSION}`, 36, 36);
+      if (frames && frames.length && frames[0] && frames[0].source) { snowballTex = frames[0]; return; }
+    } catch { /* the picture, below */ }
+  }
   try {
     const tex = await loadTracked('snowman', `/sprites/monsters/snowman/snowball.png?v=${SPRITE_VERSION}`);
     if (tex && tex.source) snowballTex = tex;
@@ -146,7 +162,8 @@ export function phaseFrameCount(phase) {
 
 async function loadRemnants() {
   try {
-    const tex = await loadTracked('snowman', `/sprites/monsters/snowman-remnants.png?v=${SPRITE_VERSION}`);
+    /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit) */
+    const [tex] = await loadTrackedStrip('snowman', `/sprites/monsters/snowman-remnants.png?v=${SPRITE_VERSION}`, 128, 128);
     if (tex && tex.source) remnantsTex = tex;
   } catch {
     /* missing — caller falls back to procedural coin pile */

@@ -52,8 +52,9 @@ export const BIG_HUD = Object.freeze({
   EDGE: 2,
   /* the stick's lobe's top in the controller's 280 reference (tutorClear.js: 27.8) */
   LOBE_TOP: 27.8, REF_H: 280, REF_W: 920, REF_VW: 430,
-  /* v2.3.6941 (card OG part 21): the owner's leather plate's stick lobe (tutorClear.js HOUSING_TOP_REF_ART2); `?padart=0` the 27.8 */
-  LOBE_TOP_ART2: 7.5,
+  /* v2.3.6941 (card OG part 21): the owner's leather plate's stick lobe (tutorClear.js HOUSING_TOP_REF_ART2); `?padart=0` the 27.8.
+     v2.3.6948 (card OG part 28): the owner's tray, its lobe 44.9 (it was 7.5) */
+  LOBE_TOP_ART2: 44.9,
   /* sideways today the HUD is drawn at .92 (hudArt.js K_SIDE) */
   SIDE_K: 0.92,
 });
@@ -129,14 +130,47 @@ export function hudStack(k) {
   return Math.round(BIG_HUD.HUD_H * k + BIG_HUD.GAP);
 }
 
+/* ═══ v2.3.6956: ATTACK FITS ITS PLATE (card OG part 36; `?padfit=0` the old growth) ═══
+ * The owner, about 15:05 UTC 2026-12-02, on their iPhone: "Reduce size of
+ * right controller button / joystick to fit in controller body frame".
+ * Measured first (430 upright, the tray, mp-bighud): the grown disc's face
+ * was 78.3 px, its well (the tray's own, drawn 1.073 a face: padArt2.js
+ * well.k) reached 0.9 px UNDER the plate's bottom edge, 10.1 px past its
+ * leather's (inside.bottom 19.6 of the 280 reference), and 0.4 px past the
+ * leather's right: the growth was bounded by the column's edge and the band's
+ * top, never by the plate it sits in.  So the WELL (not only the face) now
+ * stays inside the leather of the plate in use, `margin` px clear of its
+ * right and bottom; the face still clears the big button's box and the top
+ * row's art as before.  Today's centre is kept where it fits.  `fit` comes
+ * from padFitOf (padSpot.js hands it); null, the growth of v2.3.6847.  The
+ * other way, NOT chosen: a bigger frame picture. */
+export const PAD_FIT = Object.freeze({
+  /* the least air between Attack's well and the plate's leather, right and bottom (CSS px) */
+  MARGIN: 2,
+});
+
+/** What Attack must fit in: `art` the controller's art set in use
+ *  (padSkin.js padArtSet: the tray's PAD_ART2, `?padart=0` the steel's
+ *  PAD_ART), `on` the switch (`?padfit=0` off).  { inside, k, margin }: the
+ *  plate's leather in the reference's units, the well's size a face's (the
+ *  tray draws its well at k; the steel's socket is the face's own size, 1),
+ *  the air kept.  Null: off, or an art with no measured inside. */
+export function padFitOf(art, on) {
+  if (on === false || !art || !art.housing || !art.housing.inside) return null;
+  const k = art.well && art.well.k > 0 ? art.well.k : 1;
+  return { inside: art.housing.inside, k, margin: PAD_FIT.MARGIN };
+}
+
 /** ATTACK'S WELL, bigger.  `L` a padLayout() (padSkin.js), `want` the asked
  *  factor (2).  A new layout (L is never changed): the attack well's face
  *  `d` grown towards want x today's, from today's centre as far as it stays
  *  clear of the big button's box, the top row's art (each of whose boxes
  *  rises off it, padLayout's own rule: never past its art's foot), the
  *  column's edge and the band's top; its box the face (44 at least).  Every
- *  other well as it was.  `grow` on the result: { from, to, want, room }. */
-export function bigAttack(L, want) {
+ *  other well as it was.  `grow` on the result: { from, to, want, room }.
+ *  v2.3.6956: `fit` (padFitOf) keeps the well inside the plate's leather
+ *  too; `grow.fit` then the air left ({ k, plate, right, bottom }, px). */
+export function bigAttack(L, want, fit) {
   if (!L || !L.wells || !L.wells.attack || !L.wells.big) return L;
   const B = BIG_HUD;
   const a = L.wells.attack, big = L.wells.big;
@@ -152,9 +186,23 @@ export function bigAttack(L, want) {
     top = Math.min(top, w.y - w.d / 2 - 1);   /* under its art's foot, a pixel of air */
   }
   const room = Math.min(right - left, top - B.EDGE);
-  const d = Math.max(a.d, Math.min(target, room));
-  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2);
-  const cy = Math.min(Math.max(a.y, B.EDGE + d / 2), top - d / 2);
+  let d = Math.max(a.d, Math.min(target, room));
+  /* v2.3.6956: the well inside the plate's leather (PAD_FIT): its radius is
+     d * k / 2, so from the big button's box to the leather's right, and from
+     the leather's bottom to the top row's foot, the face's half and the
+     well's radius must fit.  The plate wins over today's size: a disc that
+     cannot fit at today's is drawn smaller (its touch box keeps 44). */
+  let hw = 0.5, inR = Infinity, inB = -Infinity, plate = Infinity, m = 0;
+  if (fit && fit.inside) {
+    hw = (fit.k > 0 ? fit.k : 1) / 2;
+    m = fit.margin > 0 ? fit.margin : 0;
+    inR = L.shell.w - fit.inside.right * L.s - m;
+    inB = fit.inside.bottom * L.s + m;
+    plate = Math.min((inR - left) / (0.5 + hw), (top - inB) / (0.5 + hw));
+    d = Math.max(0, Math.min(d, plate));
+  }
+  const cx = Math.min(Math.max(a.x, left + d / 2), right - d / 2, inR - d * hw);
+  const cy = Math.min(Math.max(a.y, B.EDGE + d / 2, inB + d * hw), top - d / 2);
   const wells = Object.create(null);
   for (const n of Object.keys(L.wells)) {
     const w = L.wells[n];
@@ -173,5 +221,8 @@ export function bigAttack(L, want) {
     const low = w.box.y - half;
     if (low < aTop + 1) w.box.y = Math.min(aTop + 1 + half, w.y - w.d / 2 + half);
   }
-  return { ...L, wells, grow: { from: r2(a.d), to: r2(d), want: r2(target), room: r2(room) } };
+  const grow = { from: r2(a.d), to: r2(d), want: r2(target), room: r2(room) };
+  /* v2.3.6956: the air left between the well and the leather (QA reads it: mp-bighud) */
+  if (fit && fit.inside) grow.fit = { k: hw * 2, plate: r2(plate), right: r2(inR + m - cx - d * hw), bottom: r2(cy - d * hw - inB + m) };
+  return { ...L, wells, grow };
 }

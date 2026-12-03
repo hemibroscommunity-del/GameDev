@@ -49,6 +49,9 @@ import { deathCrumble } from './deathCrumble.js';
 import { frameBounds } from './gearSheets.js';   /* v2.3.2870: a cropped monster's whole-cell box */
 import { jumpActive } from '@/game/jump.js';
 import { setLitFrame, litOn } from './litShape.js';   /* v2.3.6960: the hour and the lamps, for lit 2D (card LIT) */     /* v2.3.3017: no steps in the air, a puff where you land */
+import { forEachEmberPiece } from './wheelGround.js';   /* v2.3.6970: the Flame Fields glow at night (card LIT, PR 11) */
+import { sw } from '@/game/switches.js';   /* v2.3.6970: `?litfx=0`, the Flame Fields' night glow off */
+import { forEachWheelLamp } from './wheelObjects.js';   /* v2.3.6964: the Wheel's lamp posts light the night (card LIT, PR 5) */
 
 const rgbHex = (r, g, b) => ((Math.max(0, Math.min(255, Math.round(r * 255))) << 16)
   | (Math.max(0, Math.min(255, Math.round(g * 255))) << 8)
@@ -141,6 +144,9 @@ PROP_LIGHTS['auction-house'] = [
 ];
 PROP_LIGHTS['market-stall'] = [{ u: 0.92, v: 0.38, k: 'lamp', r: 0.22 }, { u: 0.59, v: 0.62, k: 'flame', r: 0.14 }];
 const PROP_LIGHT_TINT = { flame: 0xffa65a, lamp: 0xffd27a, window: 0xffd890 };
+/* v2.3.6970 (card LIT, PR 11): the Flame Fields' own glow at night (_renderLightMap), `?litfx=0` none */
+const EMBER_NIGHT = !sw('litfx');
+const EMBER_NIGHT_TINT = 0xff9a5c;
 
 const MOTE_STYLE = {
   pollen: { n: 16, tint: 0xfff4c8, size: [2.2, 3.6], alpha: [0.25, 0.6], drift: 0.55, rise: -3, add: false },
@@ -550,6 +556,39 @@ export class WorldFx {
         }
       }
     }
+    /* v2.3.6964 (card LIT, PR 5): THE WORLD'S LAMP POSTS LIGHT THE NIGHT.
+       PROP_LIGHTS above is the old map's; the Wheel's lamp posts were never
+       in the night's light (it was held at daylight).  Each lights a pool
+       round its glass (near the top of the post), shines there over the
+       night, and lights the shapes round it as a lamp */
+    if (S.currentZone === 'wheel') {
+      forEachWheelLamp((fx, fy, hh) => {
+        if (!(hh > 0)) return;
+        const gx = fx, gy = fy - hh * 0.8;
+        if (gx < cx - 300 || gx > cx + viewW + 300 || gy < cy - 300 || gy > cy + viewH + 300) return;
+        const r = 0.55 * hh;
+        const fl = 0.95 + 0.05 * Math.sin(now / 400 + fx * 0.01);
+        lights.push({ tex: 'glow', x: (gx - cx) * k, y: (gy - cy) * k, w: r * 2 * k, h: r * 2 * k, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
+        if (litOn()) litLamps.push({ x: (gx - cx) * cssK, y: (gy - cy) * cssK, r: r * 1.5 * cssK, a: 0.9 * fl * L.lamp, d: 2 });
+        halos.push({ x: gx, y: gy, r: r * 0.32, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: 0.42 * fl * L.lamp });
+      });
+    }
+    /* v2.3.6970 (card LIT, PR 11): THE FLAME FIELDS GLOW AT NIGHT.  Their
+       lava and embers glow by day's measure (part 5's hot rows), but this
+       map multiplies over the ground with the rest: so a warm light over each
+       Flame Fields piece in view (wheelGround.js forEachEmberPiece), the land
+       lit from below by its own fire, breathing slowly.  Into this map only
+       (no halo, no lamp of the lit program: it lights no shape's side); with
+       the world lit (`?lit=0`: none), `?litfx=0` none. */
+    let embers = 0;
+    if (S.currentZone === 'wheel' && litOn() && EMBER_NIGHT) {
+      forEachEmberPiece(cx - 64, cy - 64, cx + viewW + 64, cy + viewH + 64, 96, (ex, ey, size) => {
+        embers++;
+        const r = size * 0.95;
+        const fl = 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);
+        lights.push({ tex: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
+      });
+    }
     this._drawHalos(halos);
     /* v2.3.6960: your lantern first, then the lamps nearest the middle of
        the screen (litShape.js takes LIT.LAMPS of them) */
@@ -589,7 +628,7 @@ export class WorldFx {
       pn++;
     }
     for (let i = pn; i < pl.length; i++) pl[i].visible = false;
-    this._probeNight = { plates: pn, monsters: bodies.length, props: props.length };
+    this._probeNight = { plates: pn, monsters: bodies.length, props: props.length, embers };   /* v2.3.6970: + embers, the Flame Fields' night lights */
     for (let i = 0; i < lights.length; i++) {
       const l = lights[i];
       let s = this._lights[i];

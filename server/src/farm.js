@@ -122,6 +122,11 @@ export const FARM = {
      how far past the safe ground's edge a player is told of a plot's change
      (a screen and a half). */
   SHOVEL: 'farming_shovel',
+  /* v2.3.7003 (card FRM PR 3): the shovel at the Feed & Seed -- 20 coins, ONE
+     at a time (a buy is refused `have` while the bag holds one), the farm's
+     own buy path, gold road and bag road (spec §6).  Never in FARM_SHOP_BASE:
+     Diego will not buy it (a shovel he paid for would be a faucet). */
+  SHOVEL_PRICE: 20,
   SPOTS_FREE: 6,
   SPOTS_MAX: 25,
   SPOT_REACH: 200,
@@ -674,7 +679,19 @@ export const farmMethods = {
     if (!this._farmRateOk(session.id)) return null;
     const item = payload && payload.item;
     let price;
-    if (item === FARM.COMPOST) {
+    /* v2.3.7003 (card FRM PR 3): the shovel, one whatever `count` asks; a
+       second is refused `have` (no gold taken), so the bag never holds two */
+    let one = false;
+    if (item === FARM.SHOVEL) {
+      /* the kill switch: `farmspots: false` stops the sale with the plots (caps.farmspots then unsent) */
+      if (this._farmSpotsOff && this._farmSpotsOff()) { this._farmSend(session.id, { err: 'off', did: { op: 'buy', item, n: 0 } }); return null; }
+      if (Math.floor(Number(ps.inventory && own(ps.inventory, FARM.SHOVEL) ? ps.inventory[FARM.SHOVEL] : 0) || 0) >= 1) {
+        this._farmSend(session.id, { err: 'have', did: { op: 'buy', item, n: 0 } });
+        return null;
+      }
+      price = FARM.SHOVEL_PRICE;
+      one = true;
+    } else if (item === FARM.COMPOST) {
       price = FARM.COMPOST_PRICE;
     } else if (own(SEED_TO_CROP, item)) {
       const crop = FARM.CROPS[SEED_TO_CROP[item]];
@@ -683,7 +700,7 @@ export const farmMethods = {
     } else {
       return null;
     }
-    const count = clampInt(payload.count, 1, FARM.BUY_MAX);
+    const count = one ? 1 : clampInt(payload.count, 1, FARM.BUY_MAX);
     const cost = price * count;
     if ((ps.coins || 0) < cost) { this._farmSend(session.id, { err: 'coins', did: { op: 'buy', item, n: 0 } }); return null; }
     /* One event, live state (the jackpot deposit's shape): the coins and the

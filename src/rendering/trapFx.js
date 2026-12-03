@@ -342,3 +342,19 @@ export class TrapFx {
   }
 }
 
+
+/** v2.3.6973 (card LIT, PR 14): QA (mp-litlook world, through litPiecesQa.js): a missed trap's break, cut once from
+ *  `art` as _missBreak cuts it (on a scratch container, let go at once): how many pieces (0: the planks would stand
+ *  in).  The box is colour numbers while the world is lit, its numbers kept in the page for this (p256.js). */
+export function trapCutQa(art) {
+  if (!art) return { shards: 0 };
+  const box = new Container();
+  const sh = new WheelShatter(box);
+  const out = { shards: 0 };
+  try {
+    if (sh.add('qa', art, { x: 0, y: 0, ax: ART_CX_U, ks: ART_BOX_W / ART_CRATE_W, flip: false, hitX: 0, hitY: -22, ang: -Math.PI / 2, weapon: 'sword', as: 'small', depth: 18, dust: 0xcdb89a })) out.shards = (sh.probe()[0] || {}).shards || 0;
+  } catch (e) { out.error = String(e && e.message); }
+  try { sh.remove('qa', true); } catch (e) { /* gone */ }
+  box.destroy({ children: true });
+  return out;
+}

@@ -217,6 +217,12 @@ export function lookPaletteOn() {
      for each look on first sight, as before) */
   return _wanted && _ok !== false && _stats.sheets > 0 && webgl2(paletteRendererOf()) && !clientOff('lookpalette');
 }
+/** v2.3.6966 (card LIT, PR 7): the characters' sheets made for the LIT look
+ *  program (latched: lookLit), so a body with drawings draws from the numbers
+ *  too (playerSkins.js getLookMarksFrame).  Not lookPaletteOn (TRAPS §340: its
+ *  callers are a closed list): where the program is off, getLookFrame answers
+ *  null and the old path draws */
+export function lookLitDrawing() { return lookLit() === true; }
 /** v2.3.3753: a loaded set's manifest (its sheets, their facings, its
  *  entries), or null -- one fetch of it, shared (headLook.js reads it). */
 export function lookManifest(set) { const s = _sets.get(set); return (s && s.manifest) || null; }
@@ -627,6 +633,10 @@ function manifestOf(s) {
 async function loadSet(name, planned, shaped) {
   const s = _sets.get(name);
   if (!s || s.loading) return s ? s.loading : false;
+  /* v2.3.6972 (card LIT, PR 13): a set only the lit program draws (the
+     species' face pieces) is not loaded while flat: `?lit=0`, a software
+     chip, nothing fetched, nothing on the chip, the game as before */
+  if (s.litOnly && !(shaped != null ? shaped : lookLit())) return false;
   let dead = false;   /* v2.3.4452: failed -- a sheet that lands after is not built */
   s.loading = (async () => {
     try {
@@ -755,9 +765,10 @@ function uploadSheets() {
  * loading screen (preloadLookSheets) -- or at once, if that has already run:
  * the promise says when (await it behind your own loading screen).
  */
-export function registerLookSheets(name, manifestUrl) {
+export function registerLookSheets(name, manifestUrl, opts) {
   if (!_wanted) return Promise.resolve(false);
-  if (!_sets.has(name)) _sets.set(name, { name, url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null });
+  /* v2.3.6972: `opts.litOnly` -- loaded only where the lit look program draws (loadSet) */
+  if (!_sets.has(name)) _sets.set(name, { name, url: manifestUrl, base: manifestUrl.replace(/[^/]*$/, ''), manifest: null, loading: null, litOnly: !!(opts && opts.litOnly) });
   return _loading ? loadSet(name) : Promise.resolve(true);
 }
 registerLookSheets('body', '/sprites/look/roles.json');
@@ -778,13 +789,13 @@ export function preloadLookSheets() {
          whenLitKnown) */
       const t0 = Date.now();
       await Promise.all([
-        Promise.all(names.map((n) => manifestOf(_sets.get(n)).catch(() => null))),
+        Promise.all(names.filter((n) => !_sets.get(n).litOnly).map((n) => manifestOf(_sets.get(n)).catch(() => null))),   /* v2.3.6972: a lit-only set's when it loads */
         whenLitKnown(),
       ]);
       _stats.litWaitMs = Date.now() - t0;
       const shaped = lookLit();
       if (_atlasWanted) {
-        const ms = await Promise.all(names.map((n) => manifestOf(_sets.get(n)).then((m) => [n, m], () => null)));
+        const ms = await Promise.all(names.filter((n) => !_sets.get(n).litOnly).map((n) => manifestOf(_sets.get(n)).then((m) => [n, m], () => null)));
         try { planned = planPages(ms.filter(Boolean), shaped); } catch (e) { planned = null; }
       }
       const r = await Promise.all(names.map((n) => loadSet(n, planned, shaped)));
@@ -1303,18 +1314,20 @@ highp vec2 lookLitGrad(highp vec2 P)
 {
     highp int qw = (sDisp.x + 3) / 4;
     highp int qh = (sDisp.y + 3) / 4;
-    highp vec2 p = P * 0.25 - 0.5;
-    highp vec2 fl = floor(p);
-    highp vec2 f = p - fl;
+    /* v2.3.6964 (card LIT, PR 5): the slope with no staircase (litShape.js
+       litSlope9: the 3 x 3 blocks round the nearest block's middle), at the
+       display texel's middle -- the white tee's shaded band no longer steps
+       in 4 px blocks */
+    highp vec2 p = (floor(P) + 0.5) * 0.25 - 0.5;
+    highp vec2 c = floor(p + 0.5);
+    highp ivec2 ci = ivec2(c);
     highp ivec2 mx = ivec2(qw - 1, qh - 1);
-    highp ivec2 a = clamp(ivec2(fl), ivec2(0), mx);
-    highp ivec2 b = clamp(ivec2(fl) + 1, ivec2(0), mx);
-    highp float h00 = lookLitQ(qw, a.x, a.y);
-    highp float h10 = lookLitQ(qw, b.x, a.y);
-    highp float h01 = lookLitQ(qw, a.x, b.y);
-    highp float h11 = lookLitQ(qw, b.x, b.y);
-    highp vec2 g = vec2(mix(h10 - h00, h11 - h01, f.y), mix(h01 - h00, h11 - h10, f.x));
-    return g * (255.0 / ${LIT.UNIT}.0 / 4.0);
+    highp float q[9];
+    for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+        highp ivec2 k = clamp(ci + ivec2(i - 1, j - 1), ivec2(0), mx);
+        q[j * 3 + i] = lookLitQ(qw, k.x, k.y);
+    }
+    return litSlope9(q, p - c) * (255.0 / ${LIT.UNIT}.0 / 4.0);
 }
 `;
 /* the shape's first row (its declaration, then read with the header in

@@ -624,6 +624,12 @@
 .bt-skill-app .bt-skill-app-tile{transition:transform 90ms cubic-bezier(.2,.8,.2,1)}
 .bt-skill-app:active .bt-skill-app-tile{transform:scale(.94)}
 @media (prefers-reduced-motion: reduce){ .bt-skill-app .bt-skill-app-tile{transition:none} }
+/* v2.3.6949 (card OG part 29): the band's fold chip as the owner's arrow (dash/BandGrip.jsx BandClose;
+   `?foldarrow=0` the words): a press dips and darkens the picture, the skill tile's 90 ms press; the
+   picture's turn (up to open, down to close) is its own, on the img, so the dip never undoes the flip */
+.bt-band-close--arrow .bt-fold-arrow-face{transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 90ms linear}
+.bt-band-close--arrow:active .bt-fold-arrow-face{transform:translateY(1px) scale(.92);filter:brightness(.78)}
+@media (prefers-reduced-motion: reduce){ .bt-band-close--arrow .bt-fold-arrow-face{transition:none} .bt-band-close--arrow:active .bt-fold-arrow-face{transform:none} }
 .bt-back-link::after{content:'';position:absolute;top:-4px;left:-6px;right:-36px;bottom:-10px}
 .bt-navrail [data-nav]::before{content:'';position:absolute;top:-4px;bottom:-4px;left:-2px;right:-2px}
 /* v2.3.1326 (owner correction of v2.3.1325: "shrink the icons again
@@ -8076,8 +8082,22 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    its face are whole there, save the ghost (a monster's body under it, v2.3.2472), which still fades it */
 .bt-rjoy-base[data-pad]:not([data-rstate="ghost"]),.bt-rjoy-base[data-pad]:not([data-rstate="ghost"]) [data-rbody]{opacity:1!important}
 .bt-rjoy-base[data-pad][data-rstate="hot"] .bt-pad-glow{opacity:.85}
-.bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
-.bt-rjoy-base[data-pad][data-ricon]:not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
+.bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img:not([data-pic="socket"]){display:none}
+.bt-rjoy-base[data-pad][data-ricon]:not([data-rtool]):not([data-ricon=""]):not([data-ricon="none"]):not([data-ricon="melee"]):not([data-ricon="ranged"]):not([data-ricon="staff"]):not([data-ricon^="w-"]) .bt-pad-face>img[data-pic="socket"]{display:block}
+/* v2.3.6952 (card OG part 32; the owner, 2026-12-02: "Tree cutting showed depressed button without pushing it yet
+   and switched to sword icon though I was wielding staff"): at a resource (its tool the picture) and through the
+   chop, data-rtool (game/gatherFace.js) keeps the face of the weapon IN HAND (data-rweapon: the sword's, the bow's
+   or the staff's), RAISED -- not the empty well above, a dark pit that read as pressed in, nor the sword's face that
+   data-ricon "none" gave while cutting -- with its glyph under a plain cap of the face's own red (.bt-pad-cap; its
+   pressed twin's darker red under a thumb), the tool's picture over it.  `?toolface=0`: no data-rtool, the well */
+.bt-rjoy-base[data-pad][data-rtool] .bt-pad-face>img{display:none}
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="sword"] .bt-pad-face>img[data-pic="on"],
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="bow"] .bt-pad-face>img[data-pic="bow"],
+.bt-rjoy-base[data-pad][data-rtool][data-rweapon="staff"] .bt-pad-face>img[data-pic="staff"]{display:block}
+.bt-pad-cap{display:none;position:absolute;left:14%;top:14%;width:72%;height:72%;border-radius:50%;pointer-events:none;touch-action:manipulation;
+  background:radial-gradient(circle at 40% 34%,#e2433b 0,#c22725 30%,#a51c1b 52%,#8f1515 74%,rgba(131,17,17,0) 100%)}
+.bt-rjoy-base[data-pad][data-rtool] .bt-pad-cap{display:block}
+.bt-rjoy-base[data-pad][data-rtool][data-pressed="1"] .bt-pad-cap{background:radial-gradient(circle at 46% 42%,#a21f20 0,#771112 46%,#681011 74%,rgba(95,15,15,0) 100%)}
 /* the stick: the owner's base and thumb (the shell draws them at rest) */
 .bt-joystick-base[data-pad]{background:center/100% 100% no-repeat;box-shadow:none}
 .bt-joystick-base[data-pad]>.bt-joystick-arrows{display:none}
@@ -8639,3 +8659,75 @@ html[data-orient="landscape"] .bt-fish-card{top:calc(env(safe-area-inset-top,0px
   box-shadow:0 0 0 3px rgba(255,240,180,.95),0 0 14px 4px rgba(255,214,102,.75);
   opacity:0;transform:scale(.9);animation:bt-blockflash 200ms ease-out forwards}
 @keyframes bt-blockflash{0%{opacity:0;transform:scale(.9)}30%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1.14)}}
+
+/* ═══ v2.3.6953: THE QUEST-READY CARD AND THE QUESTS BUTTON'S FLASH (card OG part 33) ═══
+   src/ui/panels/QuestDonePop.jsx draws the card, src/game/questDone.js its
+   rules.  The card: centred, a fifth of the way down upright (under the HUD
+   and the minimap, above the bro), sideways one row under the HUD's bars; it rises in and
+   fades out at --qd-out (8 s less 0.6).  The flash: opacity only (no filter,
+   the iOS grain trap noted at .bt-paint-copy; no transform, which would keep
+   the button from ever being "stable" to an automated tap): on the rail's
+   button a gold ring on its (already empty) ::before hit box blinks; on the
+   fold chip the chip itself blinks inside a still gold outline.  Under
+   reduced motion the ring and the outline stay, still. */
+.bt-qdone{position:absolute;left:50%;top:20%;transform:translateX(-50%);
+  width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:10px 14px 12px;
+  border-radius:14px;border:2px solid #f5c542;
+  background:linear-gradient(180deg,rgba(38,28,12,.96),rgba(22,16,8,.96));
+  box-shadow:0 6px 20px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,189,.18);
+  color:#ffe9bd;text-align:center;pointer-events:auto;touch-action:manipulation;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+  animation:bt-qdone-in 320ms ease-out both,bt-qdone-out 600ms ease-in var(--qd-out,7400ms) both}
+.bt-qdone-head{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f5c542}
+.bt-qdone-title{font-size:18px;font-weight:800;line-height:1.15;color:#fff8e8;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-qdone-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.bt-qdone-face{width:48px;height:48px;flex:none;border-radius:10px;object-fit:cover;
+  border:2px solid rgba(245,197,66,.85);background:rgba(0,0,0,.35)}
+.bt-qdone-line{font-size:15px;font-weight:700;line-height:1.2;text-align:left;min-width:0}
+@keyframes bt-qdone-in{0%{opacity:0;transform:translate(-50%,-12px)}100%{opacity:1;transform:translate(-50%,0)}}
+@keyframes bt-qdone-out{0%{opacity:1}100%{opacity:0}}
+/* sideways: one compact row (the face beside the three lines), under the
+   HUD's bars, not over their ends: the first sideways picture had the card
+   at the top covering the mana number; here it covers the quest line's
+   "Back to <giver>", which says the same thing, for its 8 s */
+@media (orientation: landscape) and (max-height: 560px){
+  .bt-qdone{top:38%;width:min(320px,calc(100vw - 32px));padding:7px 12px 8px;
+    display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left}
+  .bt-qdone-row{display:contents}
+  .bt-qdone-face{grid-column:1;grid-row:1 / span 3;width:44px;height:44px}
+  .bt-qdone-head,.bt-qdone-title,.bt-qdone-line{grid-column:2}
+  .bt-qdone-head{font-size:11px}
+  .bt-qdone-title{font-size:16px;margin-top:0}
+  .bt-qdone-line{font-size:14px}
+}
+.bt-navrail [data-nav][data-qflash="1"]::before{border:2px solid #ffd35a;border-radius:10px;
+  box-shadow:0 0 12px 2px rgba(255,200,80,.85),inset 0 0 8px rgba(255,214,102,.6);
+  animation:bt-qflash 900ms ease-in-out infinite}
+[data-qflash="1"]:not([data-nav]){outline:2px solid #ffd35a;outline-offset:1px;
+  animation:bt-qflash-chip 900ms ease-in-out infinite}
+@keyframes bt-qflash{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes bt-qflash-chip{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion: reduce){
+  .bt-qdone{animation:none}
+  .bt-navrail [data-nav][data-qflash="1"]::before,[data-qflash="1"]:not([data-nav]){animation:none}
+}
+
+/* ═══ v2.3.6958: A CATCH'S WEIGHT, IN THE QUEST CARD'S FORM (card OG part 37) ═══
+   src/ui/panels/FishCatchPop.jsx draws it, src/game/fishCard.js its rules.
+   The box, the rise and the fade are .bt-qdone's (above); this only places
+   it OVER THE BRO (the owner's "above character"), below the quest card's
+   place, and makes an ordinary catch one short line.  A best keeps the
+   quest card's size (head, title, the line under it).  `data-under`: a
+   quest card shows too, so this one sits a row lower. */
+.bt-fishcard{top:31%;width:max-content;min-width:0;max-width:min(320px,calc(100vw - 32px))}
+.bt-fishcard--short{padding:7px 16px 8px;border-width:1.5px}
+.bt-fishcard-line{font-size:17px;font-weight:800;line-height:1.2;color:#fff8e8;white-space:nowrap}
+.bt-fishcard-sub{font-size:14px;font-weight:700;line-height:1.2;margin-top:4px}
+.bt-fishcard[data-under="1"]{top:calc(20% + 118px)}
+@media (orientation: landscape) and (max-height: 560px){
+  .bt-fishcard{display:block;text-align:center;top:22%;width:max-content;padding:6px 14px 7px}
+  .bt-fishcard[data-under="1"]{top:calc(38% + 70px)}
+  .bt-fishcard-line{font-size:15px}
+  .bt-fishcard-sub{font-size:13px;margin-top:2px}
+}

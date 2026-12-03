@@ -83,7 +83,7 @@ import { laneKnob, pinOf, askingAs } from '../game/drawLanes.js';   /* v2.3.5228
 import { readerFor, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?onebatch` through the page's one reader */
 import { selfDraw, selfDrop, selfQueue, selfSkip, selfPending, selfIdx, selfPalBytes, selfRgba, selfSharpWant, selfTestOn, SELF_SIZE } from './selfTest.js';   /* v2.3.5234: the self-test at the door (card O PR 14a); v2.3.5236 the sharp read's answer (14b) */
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
-import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
+import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, litHotRow, hotArt, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY, litBlendText } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
 export { isPaletteSource, drawSourceRect, paletteRegionRGBA } from './paletteDraw.js';
 
 export const PAL_BATCHER = 'bt-palette';
@@ -142,6 +142,7 @@ function takeRow(rgba) {
 }
 function giveRow(row) {
   if (!_atlas || row < 0) return;
+  litHotRow(row, false);   /* v2.3.6964: no longer holds fire (litShape.js) */
   _atlas.free.push(row);
   _atlas.used--;
 }
@@ -165,10 +166,14 @@ export function paletteStride(w) { return (w + 3) & ~3; }
  * already premultiplied), so the blend is the one it always was.  Null when
  * the atlas is full: the caller then draws it the old way.
  */
-export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0 }) {
+export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0, litColours = false, hot = false }) {
   const st = stride || paletteStride(w);
   const row = takeRow(rgba);
   if (row < 0) return null;
+  /* v2.3.6964 (card LIT, PR 5): a picture that holds fire (its file, or
+     `hot`: the Flame Fields' ground) marks its row; its fire's colours then
+     glow (litShape.js litLight).  Never while the flat programs draw */
+  if (litOn() && (hot || hotArt(label))) litHotRow(row, true);
   /* v2.3.6960 (card LIT): `shapeRows`, the picture's shape laid under its
      own rows (litLayout.js): the texture is that much taller, the picture
      (`_btPal.h`, what the CPU readers read) is not */
@@ -178,7 +183,9 @@ export function makePaletteSource({ idx, w, h, stride, rgba, alphaMode, label, a
     format: 'r8unorm', scaleMode: 'linear', alphaMode: alphaMode || 'premultiplied-alpha',
     label: label || 'bt-palette', autoGarbageCollect,
   });
-  src._btPal = { row, w, h, stride: st, rgba, lit: sr > 0, shapeRows: sr };
+  /* v2.3.6963 (card LIT, PR 4): `litColours`, a picture lit by its OWN
+     colours (the Wheel's ground: no shape stored; litShape.js LIT_BLEND) */
+  src._btPal = { row, w, h, stride: st, rgba, lit: sr > 0, shapeRows: sr, litCol: !!litColours && !sr };
   _live.add(src);
   _stats.made++;
   src.once('destroy', () => {
@@ -278,6 +285,8 @@ const BLEND = `    highp vec4 c;
     if (n00 == n10 && n00 == n01 && n00 == n11) c = colourOf(n00, row);
     else c = mix(mix(colourOf(n00, row), colourOf(n10, row), f.x),
                  mix(colourOf(n01, row), colourOf(n11, row), f.x), f.y);`;
+/* v2.3.6963: the lit programs' blend (litShape.js litBlendText) */
+const LIT_BLEND = litBlendText();
 /* (vUV keeps the default float precision -- mediump, as Pixi's own batch
    shader reads it -- so the point sampled is the point the old way sampled;
    the arithmetic after it is highp, as the chip's own filtering is exact) */
@@ -330,12 +339,13 @@ function litVertEnd(text) {
    the shape's slope beside them, from the same picture in the same slot */
 function chainLit() {
   return chain().replace(/(n11 = texelFetch\(uTextures\[(\d+)\], b, 0\)\.r;\n)/g,
-    (all, line, t) => line + `        if (vLit > 0.5) litG = litGrad(uTextures[${t}], uv);\n`);
+    (all, line, t) => line + `        if (vLit > 0.5 && vLit < 1.5) litG = litGrad(uTextures[${t}], uv);\n`);
 }
 function litPalVert() {
   let v = splice(VERT, 'flat out float vPalRow;\n', LIT_VERT_DECL);
-  /* the lit flag rides as 256 rows more (packedId) */
-  v = splice(v, '    vTextureId = tid - vPalRow * 16.0;\n', '    vLit = vPalRow > 255.5 ? 1.0 : 0.0;\n    vPalRow -= 256.0 * vLit;\n');
+  /* the lit flag rides as 256 rows more (packedId); v2.3.6963: lit by its
+     own colours, 512 more (vLit 2) */
+  v = splice(v, '    vTextureId = tid - vPalRow * 16.0;\n', '    vLit = vPalRow > 511.5 ? 2.0 : (vPalRow > 255.5 ? 1.0 : 0.0);\n    vPalRow -= 256.0 * vLit;\n');
   return litVertEnd(v);
 }
 const LIT_FRAG_TOP = `    highp vec2 uvDx = dFdx(vUV);\n    highp vec2 uvDy = dFdy(vUV);\n    highp vec2 litG = vec2(0.0);\n`;
@@ -343,27 +353,42 @@ function litPalFrag() {
   let f = splice(FRAG, 'uniform highp sampler2D uPalAtlas;\n', LIT_FRAG_DECL);
   f = f.replace(/void main\(void\) \{\n/, (m) => m + LIT_FRAG_TOP);
   f = f.replace(chain(), () => chainLit());
-  f = splice(f, BLEND + '\n', LIT_APPLY);
+  f = litBlend(f);
+  f = splice(f, LIT_BLEND + '\n', LIT_APPLY);
   return f;
 }
 function litOneVert() {
   let v = splice(ONE_VERT, 'flat out float vCode;\n', LIT_VERT_DECL);
-  /* the lit flag rides as 256 codes more (oneId) */
-  v = splice(v, `    vTextureId = tid - vCode * ${ONE_ID_K}.0;\n`, '    vLit = vCode > 257.5 ? 1.0 : 0.0;\n    vCode -= 256.0 * vLit;\n');
+  /* the lit flag rides as 256 codes more (oneId); v2.3.6963: by its own
+     colours, 512 more (vLit 2) */
+  v = splice(v, `    vTextureId = tid - vCode * ${ONE_ID_K}.0;\n`, '    vLit = vCode > 513.5 ? 2.0 : (vCode > 257.5 ? 1.0 : 0.0);\n    vCode -= 256.0 * vLit;\n');
   return litVertEnd(v);
 }
 function litOneFrag() {
   let f = splice(ONE_FRAG, 'uniform highp sampler2D uPalAtlas;\n', LIT_FRAG_DECL);
   f = splice(f, '    highp vec2 uvDy = dFdy(vUV);\n', '    highp vec2 litG = vec2(0.0);\n');
   f = f.replace(chain(), () => chainLit());
-  f = splice(f, BLEND + '\n', LIT_APPLY);
+  f = litBlend(f);
+  f = splice(f, LIT_BLEND + '\n', LIT_APPLY);
   return f;
+}
+/* v2.3.6963 (card LIT, PR 4): the blend's four colours kept, so a picture
+   lit by its own colours (vLit 2: the Wheel's ground) reads its slope from
+   them with no read more (litShape.js LIT_BLEND) */
+function litBlend(f) {
+  if (f.indexOf(BLEND) < 0) { _litSpliceMiss++; return f; }
+  return f.replace(BLEND, () => LIT_BLEND);
+}
+/** v2.3.6963: the programs' texts, flat and lit (server/test/lit-ground.test.mjs) */
+export function paletteProgramTexts() {
+  return { flat: [VERT, FRAG, ONE_VERT, ONE_FRAG], lit: [litPalVert(), litPalFrag(), litOneVert(), litOneFrag()] };
 }
 /** v2.3.6960: every lit splice found its line (else the flat programs) */
 export function litSpliced() {
   _litSpliceMiss = 0;
   const texts = [litPalVert(), litPalFrag(), litOneVert(), litOneFrag()];
-  return _litSpliceMiss === 0 && texts[1].indexOf('litGrad(uTextures[0]') > 0 && texts[3].indexOf('litGrad(uTextures[14]') > 0;
+  return _litSpliceMiss === 0 && texts[1].indexOf('litGrad(uTextures[0]') > 0 && texts[3].indexOf('litGrad(uTextures[14]') > 0
+    && texts[1].indexOf('litColGrad(') > 0 && texts[3].indexOf('litColGrad(') > 0;   /* v2.3.6963 */
 }
 let _litOk = null;
 const litReady = () => {
@@ -371,6 +396,15 @@ const litReady = () => {
   return _litOk && litOn();
 };
 
+/* v2.3.6963: what a picture's id carries for the lit programs -- 256 for a
+   shape under it, 512 to be lit by its own colours (the ground), 0 flat, and
+   always 0 while the flat programs draw (`?lit=0`: today's ids exactly).
+   The one program's codes run to 2 + 255 + 512 = 769: 64 x 769 + 15 =
+   49,231, inside Pixi's 16 bits */
+export function litAdd(P) {
+  if (!P || !(P.lit || P.litCol) || !litReady()) return 0;
+  return P.lit ? 256 : 512;
+}
 const _batchShaders = { flat: null, lit: null };
 function batchShader() {
   const lit = litReady();
@@ -400,7 +434,7 @@ function batchShader() {
 function packedId(el, slot, litPack) {
   const src = el.texture && el.texture._source;
   const P = src && src._btPal;
-  const row = P ? P.row + (litPack && P.lit && litReady() ? 256 : 0) : 0;
+  const row = P ? P.row + (litPack ? litAdd(P) : 0) : 0;
   return (((slot + 16 * row) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -748,7 +782,7 @@ function oneShader() {
 function oneId(el, slot) {
   const src = el.texture && el.texture._source;
   const P = src && src._btPal;
-  const code = (P && !src.destroyed) ? 2 + P.row + (P.lit && litReady() ? 256 : 0) : (el._btSharp ? 1 : 0);
+  const code = (P && !src.destroyed) ? 2 + P.row + litAdd(P) : (el._btSharp ? 1 : 0);
   return (((slot + ONE_ID_K * code) << 16) | (el.roundPixels & 65535)) >>> 0;
 }
 
@@ -1318,6 +1352,7 @@ export function paletteRowGive(row) { giveRow(row); }
  *  `rgba` is that row's colours, as the CPU readers read them (paletteDraw). */
 export function makePaletteSourceOnRow({ idx, w, h, stride, row, rgba, alphaMode, label, autoGarbageCollect = false, shapeRows = 0 }) {
   if (row < 0) return null;
+  if (litOn() && hotArt(label)) litHotRow(row, true);   /* v2.3.6964: as makePaletteSource's (a bundle's row: given back by giveRow) */
   const st = stride || paletteStride(w);
   /* v2.3.6961 (card LIT, PR 2): a monster strip's shape under its rows, as makePaletteSource's (litLayout.js) */
   const sr = shapeRows > 0 && idx && idx.length >= st * (h + shapeRows) ? shapeRows : 0;

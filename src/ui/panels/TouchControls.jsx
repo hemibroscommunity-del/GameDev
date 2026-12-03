@@ -1,13 +1,14 @@
 import React from 'react';
 import { RBTN, LBTN, discRight, discBottom } from './ShieldButton.jsx'; /* v2.3.2472: LBTN -- the left disc's geometry, shared with SpecialButton */
 import { SprintButton } from './SprintButton.jsx'; /* v2.3.3006 */
+import { SprintArc } from './SprintArc.jsx';   /* v2.3.7022: the sprint's pool round the stick (card SPR part 3) */
 import { RideButton } from './RideButton.jsx'; /* v2.3.3776: the skateboard */
 import { QuickEatButton } from './QuickEatButton.jsx'; /* v2.3.3260 */
 import { JumpButton } from './JumpButton.jsx'; /* v2.3.3017 */
 import { ChargeButton } from './ChargeButton.jsx'; /* v2.3.6549: card CT part 16 */
 import { Skin, RDISC_ICONS, AimReticle, WPN_PILL_ICONS } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup -- one skin for every control; v2.3.6546: the plain sword, the two buttons' Attack */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
-import { padAnchor, padNow, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
+import { padAnchor, padNow, usePadWidth, stickCleanLive } from './padSpot.js';   /* v2.3.6640: the controller (card PAD) */
 import { PadHousings } from './PadHousings.jsx';
 import { padArtUrl, padArtOn } from './controlSkin.jsx';
 import { twoButtonsLive } from '@/game/latch.js'; /* v2.3.6541: the two buttons' turn ring (card CT PR 2); v2.3.6542: through the one gate */
@@ -195,6 +196,7 @@ export function TouchControls(props) {
   /* v2.3.6641: the stick's well in the one shell (padSkin.js padLayout): its
      base the well's size, the thumb the owner's (the shell draws both at
      rest; this draws them over it while a thumb walks) */
+  var clean = !!padL && stickCleanLive();   /* v2.3.6927 (card OG part 39): the clean stick (game/stickShow.js) */
   var stick = padL && { x: padL.wells.stick.x, y: padL.wells.stick.y, d: Math.round(padL.wells.stick.d), disc: Math.round(padL.wells.stick.d), knob: Math.round(padL.thumb) };
   /* v2.3.3018: the picture on the attack disc -- about two thirds of the face
      inside the ring, the mockup's sword.  v2.3.6640: of the socket's face in
@@ -214,7 +216,7 @@ export function TouchControls(props) {
      Rendered here, with the stick it belongs to, after the zones it sits on:
      it swallows its own touches, so the walk and the roll beneath never see
      a tap on it. */ /* v2.3.6640: the controller's two housings, under every control (PadHousings.jsx) */
-  padL ? React.createElement(PadHousings, { layout: padL }) : null, React.createElement(SprintButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3776: the skateboard's button, in Shield Bash's place while no fight is near (RideButton.jsx) */ React.createElement(RideButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3260: quick eat, over the movement disc (QuickEatButton.jsx) -- it swallows its own touches, so a bite never starts a walk */ React.createElement(QuickEatButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3017: the jump button, beneath the attack disc (JumpButton.jsx) -- on the R zone, whose touches it swallows, so a jump never swings */ React.createElement(JumpButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.6549: Charge, the sword's dash, in the two buttons (ChargeButton.jsx; card CT part 16) */ React.createElement(ChargeButton, { stateRef: stateRef, isLandscape: isLandscape }), /* duplicate kb-hints removed — kept the one near joystick zone below */ /*#__PURE__*/React.createElement("div", {
+  padL ? React.createElement(PadHousings, { layout: padL }) : null, React.createElement(SprintButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.7022: the sprint's pool, a thin arc round the stick's well (SprintArc.jsx; card SPR part 3) */ React.createElement(SprintArc, { stateRef: stateRef, stick: stick, isLandscape: isLandscape }), /* v2.3.3776: the skateboard's button, in Shield Bash's place while no fight is near (RideButton.jsx) */ React.createElement(RideButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3260: quick eat, over the movement disc (QuickEatButton.jsx) -- it swallows its own touches, so a bite never starts a walk */ React.createElement(QuickEatButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.3017: the jump button, beneath the attack disc (JumpButton.jsx) -- on the R zone, whose touches it swallows, so a jump never swings */ React.createElement(JumpButton, { stateRef: stateRef, isLandscape: isLandscape }), /* v2.3.6549: Charge, the sword's dash, in the two buttons (ChargeButton.jsx; card CT part 16) */ React.createElement(ChargeButton, { stateRef: stateRef, isLandscape: isLandscape }), /* duplicate kb-hints removed — kept the one near joystick zone below */ /*#__PURE__*/React.createElement("div", {
     className: "bt-joystick-zone",
     ref: lWrapRef,
     'data-disc': 'L',
@@ -244,6 +246,9 @@ export function TouchControls(props) {
       bottom: 'calc(var(--sheet-h, var(--dash-h)) + ' + (stick ? stick.y - stick.d / 2 : LBTN.bottom) + 'px)', /* v2.3.1307: disc rides above the open sheet; v2.3.6640: in its housing's socket */
       left: stick ? stick.x - stick.d / 2 : isLandscape ? LBTN.leftLand : LBTN.left,
       zIndex: 30,
+      /* v2.3.6927 (card OG part 39): in the controller the moving stick comes and goes at once -- a .22 s fade
+         (game.css) is the pressed picture at half strength over the resting one, the ghost the owner saw */
+      transition: clean ? 'bottom 220ms cubic-bezier(.2,.8,.2,1)' : undefined,   /* the band's ride kept (game.css), the opacity's fade gone */
       /* v2.3.816: visuals only -- touches are handled by lZoneRef beneath,
          so this corner box must not intercept them. */
       pointerEvents: 'none',
@@ -275,9 +280,9 @@ export function TouchControls(props) {
       left: '50%',
       top: '50%',
       transform: 'translate(-50%,-50%)',
-      opacity: 0.5,
+      opacity: clean ? 1 : 0.5,   /* v2.3.6927: full strength in the controller (game/stickShow.js leftStickOpacity) */
       pointerEvents: 'none',
-      transition: 'opacity 0.12s ease',
+      transition: clean ? 'none' : 'opacity 0.12s ease',
       /* v2.3.99: sprite-backed base (the metal ring + center hole the user
          uploaded).  v2.3.3018: the owner's mockup instead -- a dark see-through
          well, a pale rim and four small arrows, drawn in game.css

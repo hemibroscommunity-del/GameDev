@@ -1226,6 +1226,9 @@ export function mayorSpot(plan, bp) {
   const hall = bp.lots.find((l) => l.id === (plan.town && plan.town.hallLot && plan.town.hallLot.id));
   if (!hall || !hall.foot) return null;
   const WPA = plan.worldPxPerArtPx;
+  /* v2.3.7060: in the stall town (plan.js stallTownPlan) the middle of the
+     square, which the market is laid round (src/game/stallTown.js) */
+  if (plan.town.stalls) return { x: ((hall.x0 + hall.x1) / 2 - bp.x0) * WPA, y: ((hall.y0 + hall.y1) / 2 - bp.y0) * WPA };
   /* (v2.3.2982: beside a bigger Town Hall's wider steps in the big-town preview;
      v2.3.3031: and in the designed town, whose hall is drawn bigger still) */
   const bk = (plan.town.buildingScale || 1) * (plan.town.hallScale || 1);

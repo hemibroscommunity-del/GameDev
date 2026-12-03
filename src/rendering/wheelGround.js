@@ -44,9 +44,54 @@ import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWar
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: pieces as colour numbers */
+import { noteGround, litOn } from './litShape.js';   /* v2.3.6963: the ground lit by its colours (card LIT, PR 4); v2.3.6964 + litOn */
+import { ZONES, wheelLandAt } from '../data/zones.js';   /* v2.3.6964: the Flame Fields' ground holds fire */
 import { isRiding, RIDE_MULT } from '../game/ride.js';   /* v2.3.3843: further ahead of the board */
 import { sw } from '../game/switches.js';   /* v2.3.6382: `?groundsend=0` */
 
+/* v2.3.6964 (card LIT, PR 5): a point of the Flame Fields, past BroTown's
+   safe ring (zones.js wheelLandAt: the nearest land by its bearing) */
+function emberPiece(x, y) {
+  const z = ZONES.wheel;
+  if (!z || !z.safeR) return false;
+  const c = (z.w * 32) / 2;
+  /* v2.3.6970 (card LIT, PR 11): safeR is world px already (trapping.js, questWays.js read it so); x 32 put the
+     whole Wheel inside the safe ring, so no piece was ever the Flame Fields': part 5's hot ground never lit */
+  if (Math.hypot(x - c, y - c) < z.safeR) return false;
+  return wheelLandAt('wheel', x, y) === 'ember';
+}
+/* ═══ v2.3.6970: THE FLAME FIELDS' OWN GLOW AT NIGHT (card LIT, PR 11) ═══
+   Part 5 made the lava's and the embers' colours glow (the hot rows), but the
+   night's light map multiplies over the ground: by night the Flame Fields went
+   as dark as a meadow.  So the light map (worldFx.js _renderLightMap) puts a
+   warm light over each ember piece in view: fn(centreX, centreY, size) in world
+   px, the pieces' own grid (wheelInfo's chunk), at most `max`.  Asked only by
+   night; each piece's answer kept by its key (a bearing and a distance, the
+   same for the page's life), so the land is worked out once a piece. */
+const _emberKnown = new Map();   /* key "i,j" -> whether the piece is the Flame Fields' (capped: EMBER_KEEP) */
+const EMBER_KEEP = 4096;
+export function forEachEmberPiece(x0, y0, x1, y1, max, fn) {
+  const info = wheelInfo();
+  if (!info || !info.chunk || !(info.chunk.gamePx > 0)) return;
+  const cs = info.chunk.gamePx, C = info.chunk.cols, R = info.chunk.rows;
+  const i0 = Math.max(0, Math.floor(x0 / cs)), i1 = Math.min(C - 1, Math.floor(x1 / cs));
+  const j0 = Math.max(0, Math.floor(y0 / cs)), j1 = Math.min(R - 1, Math.floor(y1 / cs));
+  let n = 0;
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const key = i + ',' + j;
+      let e = _emberKnown.get(key);
+      if (e === undefined) {
+        e = emberPiece((i + 0.5) * cs, (j + 0.5) * cs);
+        if (_emberKnown.size >= EMBER_KEEP) _emberKnown.clear();
+        _emberKnown.set(key, e);
+      }
+      if (!e) continue;
+      fn((i + 0.5) * cs, (j + 0.5) * cs, cs);
+      if (++n >= max) return;
+    }
+  }
+}
 const MAX_IN_FLIGHT = 3;
 const MARGIN = 96;
 const KEEP_PX = 96;
@@ -448,8 +493,10 @@ export class WheelGround {
   /* the sprite of a piece the worker laid: one ground px of the apron shown
      each side, half a game px */
   _sprite(m, info, i, j) {
-    const src = this._source(m);
     const a = info.chunk.apronPx - 1, cs = info.chunk.gamePx, half = cs / info.chunk.px;
+    /* v2.3.6964 (card LIT, PR 5): a piece in the Flame Fields holds fire --
+       its lava's and embers' colours glow (litShape.js litLight) */
+    const src = this._source(m, litOn() && emberPiece((i + 0.5) * cs, (j + 0.5) * cs));
     const tex = new Texture({ source: src, frame: new Rectangle(a, a, m.w - 2 * a, m.h - 2 * a) });
     const s = new Sprite(tex);
     s.x = i * cs - half; s.y = j * cs - half;
@@ -468,13 +515,17 @@ export class WheelGround {
      the programs did not build on a rebuilt renderer, or the colours' atlas
      is full -- the numbers are turned back into colours here, and the piece
      is what it always was. */
-  _source(m) {
+  _source(m, hot = false) {
     const st = paletteStats();
     if (m.idx) {
       if (paletteOn()) {
+        /* v2.3.6963 (card LIT, PR 4): lit by its own colours (litShape.js
+           litColGrad: no shape stored, nothing more on the chip); flat while
+           the flat programs draw (`?lit=0`, paletteTex.js litAdd) */
         const ps = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: m.pal,
-          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground' });
+          alphaMode: 'no-premultiply-alpha', label: 'wheel-ground', litColours: true, hot });
         if (ps) {
+          noteGround();
           st.pieces++;
           st.pieceColours = m.colours || 0;
           st.pieceColoursMax = Math.max(st.pieceColoursMax, m.colours || 0);
