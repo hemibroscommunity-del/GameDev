@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "7af6c1cdef3a37b651720d7d98ff1ffa7b2a7592",
+  "tree": "cd3f4d7d4e356abf4528b796fb43037a6f934533",
+  "committedAt": "2026-12-02T17:55:57-08:00",
+  "subject": "Merge pull request #2529 from hemibroscommunity-del/claude/og-fishweight",
+  "files": 10078,
+  "bytes": 1168925557,
+  "listingSha256": "ac67f646a0d8e995763806bfcd96dd64dd6091f0635e0e3f3c872edf96013c6b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

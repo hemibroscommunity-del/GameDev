@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "36524e4bf90c1c55721208f75b0aaee6b0dbeca1",
+  "tree": "356cb2b609ce20914ab2b9325491dbf5cf6923de",
+  "committedAt": "2026-12-02T17:55:49-08:00",
+  "subject": "Merge pull request #2538 from hemibroscommunity-del/claude/art-briefs",
+  "files": 10072,
+  "bytes": 1168856037,
+  "listingSha256": "3426289ec1bfedf1ec3bde2a3ba612232d71092050791d0c0295cb9c4c853387",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
