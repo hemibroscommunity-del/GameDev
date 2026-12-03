@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "97d8bac6f344ec3c01bd24a40c8b2cbe4695d505",
+  "tree": "57b82f1ad403dfada616ec6a47c9b31960eb05b3",
+  "committedAt": "2026-12-02T17:56:06-08:00",
+  "subject": "Merge pull request #2505 from hemibroscommunity-del/claude/frm-shovel",
+  "files": 10078,
+  "bytes": 1168938884,
+  "listingSha256": "99767f63e512d0b006dfeebcc4131e9495904dac2ed718b327c7010319eaf0d8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
