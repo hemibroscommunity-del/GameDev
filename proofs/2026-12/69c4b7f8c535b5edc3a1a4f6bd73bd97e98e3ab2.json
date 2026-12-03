@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "69c4b7f8c535b5edc3a1a4f6bd73bd97e98e3ab2",
+  "tree": "2c7c60c5800b5cd9b24c9f77556953763bb86c35",
+  "committedAt": "2026-12-02T19:45:55-08:00",
+  "subject": "Merge pull request #2562 from hemibroscommunity-del/claude/lit-fish",
+  "files": 10154,
+  "bytes": 1169966041,
+  "listingSha256": "d51c43d6c681c79d0751383ac93af5f316d113b6fbf9c8885aacbda6aacb1701",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
