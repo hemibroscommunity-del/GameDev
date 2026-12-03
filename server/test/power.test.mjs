@@ -96,12 +96,24 @@ console.log('\n1. the control');
   /* v2.3.5650: the room's own CPU time, not the clock on the wall: this box is shared (a phone
      run beside the suite doubled a score's wall time once, 1n red), and what the line holds is
      what a score costs the room */
-  const cpu0 = process.cpuUsage();
-  for (let i = 0; i < 20; i++) powerOf(room, c);
-  const cpu = process.cpuUsage(cpu0);
-  const ms = (cpu.user + cpu.system) / 1000 / 20;
-  console.log('     (one score: ' + ms.toFixed(2) + ' ms)');
-  check('1n. a score costs the room a few ms at most (once a board report)', ms < 15, ms);
+  /* v2.3.7104: a WARM score, the median of nine batches.  The 20 scores timed
+     here were the first the process ran: about 9 ms of the ~10 ms each was V8
+     compiling power.js (its helper threads count in cpuUsage), about 1.5 ms
+     the score itself -- so the line sat on a box's compile speed, not the
+     room's cost (17.05 ms on a loaded runner reddened a PR's `test`, 12-03,
+     on main's own code), and a score three times dearer still passed.  The
+     room scores once a board report in an isolate that stays warm
+     (docs/specs/power-index.md: "about 2 ms"); that is what the line holds
+     now, tighter: warmed first (untimed), then nine batches of ten, their
+     median (a burst of a neighbour's work or a GC lands in one batch, not
+     the middle one).  The cold first batch is still printed, never gated. */
+  const cpuMs = (n) => { const a = process.cpuUsage(); for (let i = 0; i < n; i++) powerOf(room, c); const d = process.cpuUsage(a); return (d.user + d.system) / 1000 / n; };
+  const cold = cpuMs(10);
+  for (let i = 0; i < 30; i++) powerOf(room, c);
+  const batches = Array.from({ length: 9 }, () => cpuMs(10)).sort((a, b) => a - b);
+  const ms = batches[4];
+  console.log('     (one score: ' + ms.toFixed(2) + ' ms warm, the median of 9 batches of 10; ' + cold.toFixed(2) + ' ms cold, compiling)');
+  check('1n. a score costs the room a few ms at most (once a board report)', ms < 6, { ms, batches });
 }
 
 /* ═══ 2. THE DICE ═══ */

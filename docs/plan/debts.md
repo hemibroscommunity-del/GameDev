@@ -1633,7 +1633,10 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
   power.js; 7.3 ms median on the box at load 5-8 against main's 6.7, so
   GitHub's 15.08 and 15.13 are runner noise at the edge: the line holds on
   the box with 2x room, marginal on a loaded runner: a debt for the suite
-  (time by work, or a looser line).
+  (time by work, or a looser line).  SETTLED v2.3.7104 (card OG): the 20
+  scores timed were the process's first, ~9 of their ~10 ms V8 compiling;
+  1n now times WARM scores (the median of 9 batches of 10, ~1.5 ms here)
+  against 6 ms, a tighter line on the room's own cost.
 - PTS: the owner's "Body full, the held weapon's lane ZERO" (PTS 11's
   SUNBURN, 04:26 UTC): on the stack, v23 deals before the join's
   `_sanitizeProg3` (and the sanitizer calls the deal itself if the
