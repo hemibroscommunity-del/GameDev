@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "dd8beec512ab4197d40afc0bb9ecaedf44657820",
+  "tree": "3b87caebdd1ce75edc083e6f3f481ed3d0359165",
+  "committedAt": "2026-12-03T10:01:36-08:00",
+  "subject": "Merge pull request #2548 from hemibroscommunity-del/claude/pts-stamblock",
+  "files": 10191,
+  "bytes": 1170603793,
+  "listingSha256": "e8babc2f127064ebf6545af1274385a71067637c934aa98ce6a49263cba515a4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

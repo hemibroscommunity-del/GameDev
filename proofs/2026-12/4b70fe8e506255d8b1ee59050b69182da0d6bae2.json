@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4b70fe8e506255d8b1ee59050b69182da0d6bae2",
+  "tree": "179ba2469256d4f94d710d51f788a4c824c1f7d8",
+  "committedAt": "2026-12-03T10:01:16-08:00",
+  "subject": "Merge pull request #2541 from hemibroscommunity-del/claude/pts-reach",
+  "files": 10186,
+  "bytes": 1170520848,
+  "listingSha256": "3ac361dfc7fada865d63534fcf6e1323a4f2822ab224f61eb0bf28f816e2e396",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
