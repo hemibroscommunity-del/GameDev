@@ -155,7 +155,7 @@
 .m3-lane-xp { width: 70%; height: 4px; }
 .m3-power-kinds { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .m3-kind { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--ui2-line, #4B6275); }
-.m3-kind.is-weapon, .m3-kind.is-shared { border-color: var(--ui2-gold, #E4BA68); color: var(--ui2-gold, #E4BA68); }
+.m3-kind.is-weapon, .m3-kind.is-shared, .m3-kind.is-free { border-color: var(--ui2-gold, #E4BA68); color: var(--ui2-gold, #E4BA68); }   /* v2.3.6982: + the one pot (card PTS PR 3) */
 .m3-kind.is-spare { border-style: dashed; }
 .m3-kind.is-none { border: none; padding-left: 2px; color: var(--ui2-text-muted, #BCC8CC); }
 .m3-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
@@ -169,6 +169,13 @@
 .m3-card-num { font-size: 12.5px; color: var(--ui2-text-muted, #BCC8CC); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .m3-card-from { font-style: normal; font-size: 11px; color: var(--ui2-gold, #E4BA68); }
 .m3-card-cap { font-size: 10.5px; color: var(--ui2-text-muted, #BCC8CC); }
+/* v2.3.6985 (card PTS PR 6): each stat's partner, under its points (Menus3Partner.jsx) */
+/* a card with its partner line is four lines: it grows to hold them (the kit's control height is one line's) */
+.m3-cards .m3-card-add:has(.m3-partner) { height: auto; }
+.m3-partner { font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-partner.is-full { color: var(--ui2-gold, #E4BA68); }
+.m3-partner-focus { display: block; white-space: normal; font-size: 11.5px; margin-top: 2px; color: var(--ui2-text-muted, #BCC8CC); }
+.m3-partner-focus.is-full { color: var(--ui2-gold, #E4BA68); }
 .m3-card-plus { flex: none; color: var(--ui2-gold, #E4BA68); display: flex; }
 .m3-steps { display: flex; gap: 2px; }
 .m3-steps i { width: 7px; height: 5px; border-radius: 1px; background: rgba(0,0,0,.35); border: 1px solid var(--ui2-line, #4B6275); }

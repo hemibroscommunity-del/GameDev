@@ -32,12 +32,6 @@
 import { readFileSync } from 'node:fs';
 import { filesOf } from '../../tools/guards/lib/filesOf.mjs';
 import { GameRoom, PRIVILEGED_EVENTS } from '../src/index.js';
-/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
-   for itself (its mirrors, its cycle, its bar) to the worker's, at full
-   strength.  The page learns the partners (partners.js) in card PTS PR 6;
-   until then the suite reads every stat at full strength, as the page does
-   (partners.test holds the partners).  PR 6 takes this line out. */
-GameRoom.prototype._partnersOff = () => true;
 import { POWER, powerOf, sheetOf, controlBuild, SHEET_SCALE } from '../src/power.js';
 import { SHEET, sheetFingerprint, publicPiece } from '../src/sheet.js';
 import { REGEN_TICKS } from '../src/tick.js';
@@ -57,16 +51,26 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   const R = makeRoom();
   const c = sheetOf(R, controlBuild());
   check('1a. the control reads its own', c && c.melee.elo === 3000 && c.bow.elo === 3000 && c.magic.elo === 3000
-    && c.melee.def === 1800 && c.bow.def === 1800 && c.magic.def === 1800 && c.power === 3000 && c.v === POWER.V, c);
+    && c.melee.def === 1680 && c.bow.def === 1680 && c.magic.def === 1680 && c.power === 3000 && c.v === POWER.V, c);
   /* v2.3.6984 (card PTS PR 5): Luck's crit size to x3.0 (ptsnumbers.js
      `lucksize`) lowered the control's crits: 482 / 343 / 399 before (and
      again with the switch thrown, 1b2) */
-  check('1b. the control\'s ATK, x10 its damage landed a second', c && c.melee.atk === 435 && c.bow.atk === 305 && c.magic.atk === 363 && SHEET_SCALE.ATK === 10, c);
+  /* v2.3.6985 (card PTS PR 6): and the partners (partners.js) read in: the
+     control carries what controlBuild gives it and no meal or pet, so its
+     stats sit at four fifths where their partner is missing (ATK 435 / 305
+     / 363 and DEF 1800 with `partners: false`, 1b3; the suite read them so
+     until the page learnt the partners) */
+  check('1b. the control\'s ATK, x10 its damage landed a second', c && c.melee.atk === 382 && c.bow.atk === 266 && c.magic.atk === 322 && SHEET_SCALE.ATK === 10, c);
   {
     const R2 = makeRoom();
-    R2._liveFlags = { ...(R2._liveFlags || {}), lucksize: false };
+    R2._liveFlags = { ...(R2._liveFlags || {}), lucksize: false, partners: false };
     const c2 = sheetOf(R2, controlBuild());
-    check('1b2. ...and `lucksize: false` reads today\'s 482 / 343 / 399', c2 && c2.melee.atk === 482 && c2.bow.atk === 343 && c2.magic.atk === 399, c2);
+    check('1b2. ...and `lucksize: false` with `partners: false` reads today\'s 482 / 343 / 399', c2 && c2.melee.atk === 482 && c2.bow.atk === 343 && c2.magic.atk === 399, c2);
+    const R3 = makeRoom();
+    R3._liveFlags = { ...(R3._liveFlags || {}), partners: false };
+    const c3 = sheetOf(R3, controlBuild());
+    check('1b3. ...and `partners: false` alone reads 435 / 305 / 363, DEF 1800 (card PTS PR 5\'s)', c3 && c3.melee.atk === 435 && c3.bow.atk === 305 && c3.magic.atk === 363
+      && c3.melee.def === 1800 && c3.power === 3000, c3);
   }
   seed(11);
   let same = 0, agree = 0, n = 0;

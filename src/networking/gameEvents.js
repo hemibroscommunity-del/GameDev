@@ -30,7 +30,7 @@ import { ELEMENTS } from '@/data/elements.js';
 import { fillWords } from '@/data/words.js';   /* v2.3.5197: the words rule (the mail's note from its template) */
 import { applyLocalRespawn } from '@/game/respawn.js'; /* v2.3.4363: the one stand-up */
 import { refillPools } from '@/game/phoneDeath.js'; /* v2.3.4363 */
-import { STATUS_DEFS, applyStatus, STAFF_LIFE /* v2.3.2387 */, COLLISION_TABLE /* v2.3.3264: a collision on a player, by its name */ } from '@/data/gameSystems.js';
+import { STATUS_DEFS, applyStatus, COLLISION_TABLE /* v2.3.3264: a collision on a player, by its name */ } from '@/data/gameSystems.js';
 import { rollMonsterShard } from '@/data/shards.js';
 import { shotStyleOf } from '@/data/monsterShots.js'; /* v2.3.3343: a monster's throw sounds like its ball */
 import { attackBlockPoint } from '@/data/worldProps.js'; /* v2.3.2699: a snowball stops where the worker's own line meets a prop */
@@ -47,12 +47,16 @@ import { peerShotFlight } from '@/game/peerShots.js'; /* v2.3.3266: another play
 import { ARROW_SPEED_PX } from '@/game/projectiles.js'; /* v2.3.3266: ...the bow's own speed */
 import { shotAimFromWire } from '@/game/shotGround.js'; /* v2.3.3501: what a peer's shot is fired at */
 import { BOW_VOLLEY } from '@/game/bowVolley.js'; /* v2.3.3266: ...and the volley's */
-import { BOW_RANGE_PX } from '@/data/gameSystems.js'; /* v2.3.3266: ...and where an arrow comes down */
+import { STAFF_ORB_SPEED_PX } from '@/data/gameSystems.js'; /* v2.3.6986: a bolt's 5 px a tick */
+import { rangedBasePx } from '@/data/rangedReach.js'; /* v2.3.3266: ...and where an arrow comes down; v2.3.6986: as this worker flies it (caps.shortRanged: 300 px) */
 /* v2.3.3266: the game's numbers peerShots.js works with, one copy of each --
    read on first use, never while the modules are still being loaded */
 var _peerShotGame = null;
 function peerShotGame() {
-  return _peerShotGame || (_peerShotGame = Object.freeze({ arrowPx: ARROW_SPEED_PX, reachPx: BOW_RANGE_PX, volleyK: BOW_VOLLEY.SPEED_K, peerPx: BOW_VOLLEY.PEER_PX_PER_FRAME }));
+  /* v2.3.6986: made again when the worker's reach changes (a state_sync's caps.shortRanged) */
+  var reach = rangedBasePx();
+  return (_peerShotGame && _peerShotGame.reachPx === reach) ? _peerShotGame
+    : (_peerShotGame = Object.freeze({ arrowPx: ARROW_SPEED_PX, reachPx: reach, volleyK: BOW_VOLLEY.SPEED_K, peerPx: BOW_VOLLEY.PEER_PX_PER_FRAME }));
 }
 import { recordMail, itemWords } from '@/game/postOffice.js'; /* v2.3.3066: the Post Office keeps the mail; v2.3.3516: + its words for an item */
 import { keepDungeonBack, leaveWheelDungeon, wheelArenaMap, loadDungeonFloor, freeDungeonFloor, WHEEL_DUNGEON_FLOOR } from '@/game/wheelDungeons.js'; /* v2.3.3016: the Wheel's dungeons -- their arena, its floor, and the way back out to their mouths */
@@ -2338,7 +2342,7 @@ export function processGameEvent(type, payload, S, deps) {
                  speed, is exactly as before. */
               var _rpLife = (Number(payload.life) > 0)
                 ? Math.min(600, Math.round(Number(payload.life)))
-                : (payload.isStaff ? STAFF_LIFE : 90);
+                : (payload.isStaff ? Math.round(rangedBasePx() / STAFF_ORB_SPEED_PX) : 90);   /* v2.3.6986: STAFF_LIFE (135) from the worker's reach: 60 under caps.shortRanged */
               var _rpFl = peerShotFlight(payload, _rpLife, peerShotGame());
               /* a volley's later arrows take the first one's line (visualSystems):
                  the first already here, same shooter, same shot */
