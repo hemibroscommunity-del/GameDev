@@ -798,14 +798,16 @@ async function download() {
     if (!R) { const v = await store.get(key); if (v) { S.blobs[key] = v.blob; R = await process(key, v.blob, !!v.lineUp); } }
     if (!R || !R.res.pass || R.unexplained) { skipped.push(`${meta.dir} frame ${i + 1}`); continue; }
     const was = await sha256Hex(sigBytes(imgOf(S.sheets[meta.dir].frames[i])));
-    frames.push({ sheet, frame: i, dir: meta.dir, alsoFor: meta.mirror, was, png: R.small.toDataURL('image/png') });
+    frames.push({ sheet, frame: i, dir: meta.dir, alsoFor: meta.mirror, was, png: R.small.toDataURL('image/png'),
+      /* the report the remake plan asks for (docs/ART-REMAKE-PLAN.md): how it was held and locked */
+      report: { held: R.held, locked: R.locked && { changed: R.locked.changed, colours: R.locked.colours, shift: +R.locked.shift.toFixed(1) }, mended: R.mended, lineUp: R.lineUp } });
   }
   if (!frames.length) { st.textContent = 'Nothing to pack: choose a passing remake with "Use this one for the game" first.'; return; }
-  const pack = { kind: PACK_KIND, v: PACK_V, made: new Date().toISOString(), look: S.look, frames };
+  const pack = { kind: PACK_KIND, v: PACK_V, made: new Date().toISOString(), look: S.look, frames, leftOut: skipped };
   const blob = new Blob([JSON.stringify(pack)], { type: 'application/json' });
   const stamp = pack.made.slice(0, 16).replace(/[-:T]/g, '');
   await shareBlob(blob, `brotown-run-frames-${stamp}.json`, 'application/json');
-  st.textContent = `Packed ${frames.length} frame${frames.length === 1 ? '' : 's'}` + (skipped.length ? ` (left out, no longer passing: ${skipped.join(', ')})` : '') + '. Attach this file in a chat with Claude and ask for it to be laid into the game.';
+  st.textContent = `Packed ${frames.length} frame${frames.length === 1 ? '' : 's'}` + (skipped.length ? ` (left out, could not be held to his outline or no longer passing: ${skipped.join(', ')})` : '') + '. Attach this file in a chat with Claude and ask for it to be laid into the game.';
 }
 
 /* --- start --- */

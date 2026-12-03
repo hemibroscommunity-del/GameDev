@@ -292,6 +292,8 @@ export function carryLayer(oldBody, newBody, oldLayer, part) {
    frame  its index in the sheet, from 0
    was    the SHA-256 (hex) of sigBytes of the frame the owner replaced
    png    the remade frame, CELL x CELL, as a data: URL (image/png, base64)
+   report (read, never trusted) how the page held it to today's outline and
+          locked its colours: { held, locked, mended, lineUp }
    Returns { frames, errors }: a frame with an error is left out. */
 export function checkPack(pack, sheets) {
   const errors = [];
@@ -314,7 +316,8 @@ export function checkPack(pack, sheets) {
     const key = `${f.sheet}:${f.frame}`;
     if (seen.has(key)) { errors.push(`${at}: ${f.sheet} frame ${f.frame} is in the file twice`); continue; }
     seen.add(key);
-    frames.push({ sheet: f.sheet, frame: f.frame, was: f.was, b64: m[1] });
+    const rep = f.report && typeof f.report === 'object' ? f.report : null;
+    frames.push({ sheet: f.sheet, frame: f.frame, was: f.was, b64: m[1], report: rep });
   }
   return { frames, errors };
 }

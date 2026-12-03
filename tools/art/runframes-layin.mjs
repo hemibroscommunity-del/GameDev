@@ -100,7 +100,7 @@ export function layIn(pack, sheets, spritesDir, { dry = false } = {}) {
       }
       putCell(bodyImg, f.frame, nu);
       changed = true;
-      report.laid.push({ sheet, frame: f.frame, mirror: meta.mirror });
+      report.laid.push({ sheet, frame: f.frame, mirror: meta.mirror, page: f.report });
     }
     if (!changed || dry) continue;
     const write = (fp, img) => {
@@ -132,7 +132,13 @@ async function main() {
   let pack;
   try { pack = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.log(`runframes-layin: cannot read ${file}: ${e.message}`); process.exit(1); }
   const rep = layIn(pack, await sheetsTable(), spritesDir, { dry });
-  for (const l of rep.laid) console.log(`${dry ? 'would lay' : 'laid'} ${l.sheet} frame ${l.frame}${l.mirror ? ` (also drawn, mirrored, for ${l.mirror})` : ''}`);
+  const num = (v) => (Number.isFinite(v) ? v : '?');
+  for (const l of rep.laid) {
+    console.log(`${dry ? 'would lay' : 'laid'} ${l.sheet} frame ${l.frame}${l.mirror ? ` (also drawn, mirrored, for ${l.mirror})` : ''}`);
+    const r = l.page;   /* the page's own report: printed, never trusted */
+    if (r && r.held) console.log(`  the page held it to today's outline: ${num(r.held.filled)} edge px filled, ${num(r.held.dropped)} dropped, ${num(r.held.farthest)} px at most; colours locked: ${r.locked ? `${num(r.locked.changed)} px moved, ${num(r.locked.colours)} colours` : 'no'}; ${num(r.mended)} px mended${r.lineUp ? '; lined up by the page' : ''}`);
+  }
+  if (Array.isArray(pack.leftOut) && pack.leftOut.length) console.log(`the page left out (not held or no longer passing): ${pack.leftOut.map(String).join(', ')}`);
   for (const l of rep.layers) console.log(`  ${l.sheet} frame ${l.frame}: ${l.carried} px from the new frame, ${l.kept} of its own kept, ${l.dropped} left out`);
   for (const l of rep.left) console.log(`  LEFT: ${l}`);
   for (const r of rep.refused) console.log(`REFUSED ${r.sheet ? `${r.sheet} frame ${r.frame}: ` : ''}${r.why}`);
