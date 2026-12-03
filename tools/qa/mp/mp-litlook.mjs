@@ -93,7 +93,7 @@
  * on a computer, a finding.
  *
  * v2.3.7122 (card LIT, PR 21): THE CAPE.  `cape`: the owner's look on a
- * phone, the crimson cape given and worn (mp-hairstencil's way): facing south
+ * phone, the crimson cape worn on the page (capeCatalog.js __btSetCape): facing south
  * (the hood in front, the panels behind him) and north (the back view, the
  * whole garment over him), each by day against the same instant with no
  * light and by night (the lever); then walking east (the jog's tilt).  Every
@@ -831,7 +831,7 @@ async function deskShieldShots(P, s, OUT, rec) {
 }
 
 /* ═══ v2.3.7122 (card LIT, PR 21): THE CAPE ═══
-   The owner's look, the crimson cape given (a gold ticket, redeemed) and worn, on a phone (the look program draws
+   The owner's look, the crimson cape worn on the page, on a phone (the look program draws
    the still from the set 'cape': `bt-look:cape/<cape>-<facing>`, the hood `-hood-`) or a computer (each still's
    picture told its sheet: `_btLitD`): facing south, then north, each by day against the same instant with no light,
    by night (the lever); then walking east.  The cape's own box read on each pair (the changed pixels; the ground

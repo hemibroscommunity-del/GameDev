@@ -12,7 +12,14 @@ part of the game"*.
 
 ## What was flat, and why (checked first)
 
-MEASURED_FLAT
+Checked with pictures, as the card asked. A computer, `desk-cape-off`
+(`?litcape=0`, today's cape): facing north, the cape's own box lit against the
+same instant with no light changes 659 pixels, left -1 977 and right -2 124
+(the body and ground round it; the cape itself even): flat. A phone: the
+off-ramp's page did not reach the world on this box in three tries (its
+loading screen, the box's known 3 to 5 minutes); by reading, a still is a
+full-colour picture drawn by Pixi's own program (`__btSelfSprites`: its URL,
+`look: false`), which the light never reaches: flat. Not lit anywhere.
 
 The cape is five stills (one a base facing; west, northwest and southeast
 drawn mirrored) and three hood halves (south, southwest, east: the hood is
@@ -72,11 +79,48 @@ one sheet a still.
 
 ## Measured
 
-MEASURED
+- `cape` (an upright iPhone, `?lit=1`, the owner's look, the crimson cape
+  worn on the page): every still and hood half drawn from the set
+  (`bt-look:cape/crimson-south`, `-hood-south`, `-north`, walking east
+  `-east` and `-hood-east`), 40 asks served, none fell back. Each a frame of
+  its art (80 x 80 to 112 x 200) in its 256 box (`orig`), drawn the same
+  size as before (`sx` 0.4476 south, 0.4569 north, the body's). Facing
+  north, the cape's box lit by day against the same instant unlit: 7 537
+  pixels changed, left -5 284, right -33 551 (shaded on his right, the
+  sun's side his upper left).
+- `desk-cape` (a computer's window): every still told `cape/<sheet>`,
+  standing and walking; facing north 1 737 pixels changed, left -1 977,
+  right -8 364 (against the off-ramp's 659, -1 977, -2 124: the cape's own
+  shade on his right). `desk-cape-off`: the pictures, nothing told.
+- Pictures: `docs/shots/lit-cape-phone.webp` (a phone: south and north with
+  no light and lit by day, north by night, walking east) and
+  `docs/shots/lit-cape-desk.webp` (a computer: north and south, `?litcape=0`
+  and lit, three times their size).
+- The test wears the cape through a driven browser's lever
+  (`capeCatalog.js __btSetCape`, only with `navigator.webdriver`): the
+  worker's gift (a ticket the operator's grant puts in the mailbox, a
+  rejoin, a redeem with its request id) took two of this box's loading
+  screens and failed on the second.
 
 ## MB and ms
 
-MBMS
+- **A phone (lit)**: the set is 8 sheets, 56 KB of files, about **0.12 MB
+  on the chip** (a byte a texel, its colour tables with it) plus 7 KB of
+  shapes, loaded behind the loading screen on every lit phone (a peer may
+  wear a cape). Against it, a lit phone no longer sends the cape's
+  full-colour stills to the chip when a cape is drawn (eight 256 x 256 RGBA
+  pictures, up to 2 MB, sent only as drawn). Not measured against the
+  off-ramp on this box (its page did not load). CI's chip draws in software
+  (flat): the set is not loaded there, `mp-membudget`'s lines are not
+  reached. **No line moved.**
+- **A computer**: the lit figure program's shapes texture 1 238 016 ->
+  1 246 208 bytes, **+8 KB** on the chip and in the page (measured,
+  `desk-cape` against `desk-cape-off`); the manifest (4 KB) fetched once
+  behind the loading screen. Nothing else.
+- **ms**: no draw call added. On a phone the cape moves from Pixi's flat
+  program to the lit look program, which already draws the body under it;
+  the ask is two map lookups a still a frame. On a computer it was already
+  drawn by the figure program; a told still runs the light once.
 
 ## The dodges (planted once each and seen red)
 
