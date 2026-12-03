@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0c9c7d1cb381fa4bb32dcef628f2608554df3c9b",
+  "tree": "c26ff11728c121de34e97303d26148d7ddca689a",
+  "committedAt": "2026-12-02T18:30:51-08:00",
+  "subject": "Merge pull request #2560 from hemibroscommunity-del/claude/lit-folk",
+  "files": 10081,
+  "bytes": 1169013235,
+  "listingSha256": "15a6747c7cb26ff5901498a70754e5a93ec7f1018be746f211c19b06821ccab5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
