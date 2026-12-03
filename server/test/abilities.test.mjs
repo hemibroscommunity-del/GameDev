@@ -542,7 +542,9 @@ const setCharLevel = (lvl) => {
      only. */
   setCharLevel(4);
   psA.prog3.ms = 0;
-  const poolBefore = psA.prog3.pool;
+  /* v2.3.6981: a level-up that raises the level mints its six as free points (card PTS) */
+  const ptsOf = (p) => (Number(p.pool) || 0) + (Number(p.free) || 0) + (Number(p.shared) || 0);
+  const poolBefore = ptsOf(psA.prog3);
   const sk = psA.prog3.sk.sword;
   sk.xp = 0;
   wsA.sent.length = 0;
@@ -554,8 +556,8 @@ const setCharLevel = (lvl) => {
     !!lvlMsg && !('milestone' in lvlMsg.payload) && !('bonusPoints' in lvlMsg.payload),
     lvlMsg && lvlMsg.payload);
   check('...and crossing char 5 mints the per-level points only (no +1 bonus point)',
-    psA.prog3.pool - poolBefore === PROG3.POINTS_PER_LEVEL && !psA.prog3.ms,
-    { before: poolBefore, after: psA.prog3.pool, ms: psA.prog3.ms });
+    ptsOf(psA.prog3) - poolBefore === PROG3.FREE_POINTS_PER_LEVEL && !psA.prog3.ms,
+    { before: poolBefore, after: ptsOf(psA.prog3), ms: psA.prog3.ms });
 }
 
 /* ═══ v2.3.2266: SWORDDASH REACHES AS FAR AS IT CAN CLOSE, AND THE WORKER

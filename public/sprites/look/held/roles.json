@@ -1,0 +1,529 @@
+{
+ "v": 2,
+ "version": "v2.3.3737",
+ "set": "held",
+ "kind": "body",
+ "bits": 8,
+ "mip": false,
+ "refScale": 1,
+ "fw": 256,
+ "fh": 256,
+ "roles": [
+  "keep"
+ ],
+ "roleDefs": [],
+ "code": "4a8a8c183b3f3ae0",
+ "codeFiles": [
+  "src/rendering/weaponSprites.js",
+  "src/rendering/lookSets/held.js"
+ ],
+ "sheets": {
+  "sword1-256": {
+   "ds": 1,
+   "frames": 1,
+   "w": 224,
+   "h": 232,
+   "tableRows": 3,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     24,
+     16,
+     224,
+     232,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 3562,
+    "to": 255,
+    "meanMoved": 6.03,
+    "worstMoved": 14,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/Sword1-256.webp"
+   ],
+   "art": "13408b6c16ba560d",
+   "bytes": 8047
+  },
+  "bamboo-256": {
+   "ds": 1,
+   "frames": 1,
+   "w": 232,
+   "h": 232,
+   "tableRows": 3,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     16,
+     8,
+     232,
+     232,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 6268,
+    "to": 255,
+    "meanMoved": 5.62,
+    "worstMoved": 14,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/Bamboo-256.webp"
+   ],
+   "art": "482df5a140590d6d",
+   "bytes": 12313
+  },
+  "greatsword-south": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 120,
+   "fh": 205,
+   "w": 120,
+   "h": 205,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     120,
+     205,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 4341,
+    "to": 255,
+    "meanMoved": 4.33,
+    "worstMoved": 9,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/greatsword-south.webp"
+   ],
+   "art": "de73641831c7845b",
+   "bytes": 11227
+  },
+  "greatsword-southwest": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 104,
+   "fh": 204,
+   "w": 104,
+   "h": 204,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     104,
+     204,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 2316,
+    "to": 255,
+    "meanMoved": 3.47,
+    "worstMoved": 7,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/greatsword-southwest.webp"
+   ],
+   "art": "6db0e315a8a47dfc",
+   "bytes": 9341
+  },
+  "greatsword-east": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 158,
+   "fh": 207,
+   "w": 158,
+   "h": 207,
+   "tableRows": 4,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     158,
+     207,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 3243,
+    "to": 255,
+    "meanMoved": 4.06,
+    "worstMoved": 9,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/greatsword-east.webp"
+   ],
+   "art": "12a077d44e8b265f",
+   "bytes": 13211
+  },
+  "greatsword-northeast": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 116,
+   "fh": 205,
+   "w": 116,
+   "h": 205,
+   "tableRows": 5,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     116,
+     205,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 3000,
+    "to": 255,
+    "meanMoved": 2.86,
+    "worstMoved": 7,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/greatsword-northeast.webp"
+   ],
+   "art": "97e47aee8a53c849",
+   "bytes": 10549
+  },
+  "greatsword-north": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 146,
+   "fh": 206,
+   "w": 146,
+   "h": 206,
+   "tableRows": 4,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     146,
+     206,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 2676,
+    "to": 255,
+    "meanMoved": 4.08,
+    "worstMoved": 7,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/swords/greatsword-north.webp"
+   ],
+   "art": "8aa7f56e8fe05c5c",
+   "bytes": 11267
+  },
+  "bow2": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 64,
+   "fh": 64,
+   "w": 64,
+   "h": 64,
+   "tableRows": 8,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     64,
+     64,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 256,
+    "to": 255,
+    "meanMoved": 0.01,
+    "worstMoved": 1,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/Bow2.png"
+   ],
+   "art": "cfa231d7f945bb5f",
+   "bytes": 2026
+  },
+  "bow-south": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 23,
+   "fh": 200,
+   "w": 23,
+   "h": 200,
+   "tableRows": 23,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     23,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 487,
+    "to": 255,
+    "meanMoved": 0.73,
+    "worstMoved": 4,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/bow-south.png"
+   ],
+   "art": "6f3f467c78190829",
+   "bytes": 3358
+  },
+  "bow-southwest": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 43,
+   "fh": 200,
+   "w": 43,
+   "h": 200,
+   "tableRows": 12,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     43,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 730,
+    "to": 255,
+    "meanMoved": 1.25,
+    "worstMoved": 6,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/bow-southwest.png"
+   ],
+   "art": "87d6cd9dd96737ce",
+   "bytes": 4472
+  },
+  "bow-east": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 52,
+   "fh": 200,
+   "w": 52,
+   "h": 200,
+   "tableRows": 10,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     52,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 753,
+    "to": 255,
+    "meanMoved": 1.26,
+    "worstMoved": 6,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/bow-east.png"
+   ],
+   "art": "e235278305206954",
+   "bytes": 4625
+  },
+  "bow-northeast": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 36,
+   "fh": 200,
+   "w": 36,
+   "h": 200,
+   "tableRows": 15,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     36,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 640,
+    "to": 255,
+    "meanMoved": 1.11,
+    "worstMoved": 4.2,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/bow-northeast.png"
+   ],
+   "art": "606c94d4f6491ca1",
+   "bytes": 4160
+  },
+  "bow-north": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 24,
+   "fh": 200,
+   "w": 24,
+   "h": 200,
+   "tableRows": 22,
+   "entries": 256,
+   "ends": [
+    256
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     -1,
+     -1,
+     24,
+     200,
+     0
+    ]
+   ],
+   "split": 0,
+   "quant": {
+    "from": 577,
+    "to": 255,
+    "meanMoved": 0.94,
+    "worstMoved": 4,
+    "over": false
+   },
+   "artFiles": [
+    "public/sprites/weapons/bows/bow-north.png"
+   ],
+   "art": "aa3555255c7802fc",
+   "bytes": 3673
+  },
+  "wizard-staff2": {
+   "ds": 1,
+   "frames": 1,
+   "fw": 64,
+   "fh": 64,
+   "w": 64,
+   "h": 56,
+   "tableRows": 8,
+   "entries": 238,
+   "ends": [
+    238
+   ],
+   "cells": [
+    [
+     0,
+     0,
+     0,
+     8,
+     64,
+     56,
+     0
+    ]
+   ],
+   "split": 0,
+   "artFiles": [
+    "public/sprites/weapons/staffs/Wizard Staff2.png"
+   ],
+   "art": "4de89167590f345f",
+   "bytes": 1923
+  }
+ }
+}

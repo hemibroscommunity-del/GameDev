@@ -1722,7 +1722,7 @@ export function bakeBodyFull(img, j) {
     pose === 'fish',   /* v2.3.3146: the line is boot-grey (recolorBodyToCanvas) */
     null, false,
     pose === 'mine',   /* v2.3.3671: the pickaxe keeps its wood */
-    !!marks && pose !== 'fish');   /* v2.3.6966 */
+    !!marks);   /* v2.3.6966; v2.3.7124 (card LIT, PR 24): fishing too (the drawings alone over the numbers' fish frame: playerSkins.js getFishMarksFrame).  The rod's pine below finds nothing: the file's key pixels are left clear by the diff */
   /* v2.3.2761: the fishing rod's pine, AFTER the skin pass -- pine is the
      skin's hue family, so recolouring before it would hand the rod to the
      skin retint.  See toolRecolor.js.
@@ -1755,10 +1755,15 @@ export function fileKeyMask(img, w, h) {
    `j`: { pose, skinT, pantsT, shoesT, eyeBlank (the boxes, or null), art,
    ds (playerSkins HEAD_DS) }.  Returns the halved canvas. */
 export function bakeHeadFull(img, j) {
-  const { pose, skinT, pantsT, shoesT, eyeBlank, art, ds } = j;
+  const { pose, skinT, pantsT, shoesT, eyeBlank, art, ds, marks } = j;   /* v2.3.7125: + `marks`, the drawings alone */
+  /* v2.3.7125 (card LIT, PR 25): `marks` -- the head's drawings alone (the
+     eye style's erase, the face's ink) for the numbers' head they are laid
+     over (playerSkins.js getHeadMarks): the erase is kept by the diff
+     (recolorBodyToCanvas marksOnly), the face's ink stamped after it onto
+     the clear picture */
   const full = recolorBodyToCanvas(img, skinT, pantsT, shoesT, null, FRAME_H,
     undefined, undefined, undefined, undefined, undefined, eyeBlank || null,
-    undefined, undefined, undefined, pose === 'mine');   /* v2.3.3671: the pickaxe keeps its wood */
+    undefined, undefined, undefined, pose === 'mine', !!marks);   /* v2.3.3671: the pickaxe keeps its wood */
   if (art && artHasInk(art.tattooFace)) stampHeadInk(full, img, art);   /* v2.3.2862 */
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(full.width / ds));

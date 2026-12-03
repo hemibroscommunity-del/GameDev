@@ -62,3 +62,9 @@ const NPC_WALK_PX_PER_FRAME = 6.5;
 const QUEST_BADGE_R = 16;
 
 export { NPC_TALK_PX, NPC_SPRITE_SCALE, NPC_FRAME_FEET_Y, NPC_FRAME_TOP_Y, NPC_PLATE_DROP_FRAC, NPC_DIRS_8, NPC_WALK_PX_PER_FRAME, QUEST_BADGE_R };
+
+/* v2.3.3809: a townsperson drawn live has no figure this far past the view
+   (world px beyond its half-diagonal: _updateNPCs) */
+export const FOLK_FAR_MARGIN = 300;
+/* v2.3.6207: past the view's rectangle by this (world px: a figure, his hat and plate fit in it), a townsperson is not posed */
+export const FOLK_POSE_MARGIN = 260;

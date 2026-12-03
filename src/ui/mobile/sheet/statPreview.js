@@ -25,7 +25,8 @@
  */
 import { calcDisplayDps, getActiveWeapon, weaponForCat, recalcDerived /* v2.3.3050 */, toDisplayHp /* v2.3.3050 */ } from '../../../data/gameSystems.js';
 import { PROG3, PROG3_LEGACY_ATK, PROG3_LINEAR, prog3Pts, prog3AtkPts, prog3IsAtkStat, isProg3XEnabled,
-  isProg3RelEnabled, prog3StatAmount, prog3Curve /* v2.3.2680: the curve */, prog3Live /* v2.3.3050 */ } from '../../../data/prog3.js';
+  isProg3RelEnabled, prog3StatAmount, prog3Curve /* v2.3.2680: the curve */, prog3Live /* v2.3.3050 */, prog3LuckDmgMax /* v2.3.6984 */ } from '../../../data/prog3.js';
+import { statPartner, partnerCut } from '../../../data/partners.js';   /* v2.3.6985: each stat's partner (card PTS PR 6) */
 
 /* The weapon a DPS readout should speak for.
  *
@@ -46,7 +47,7 @@ export function displayWeapon(R) {
    flat rate per point (PROG3.ATK / PROG3.BODY `per`), so this needs no
    per-stat cases — only the unit differs, and that rides on the stat's own
    metadata next to its name. */
-function statTotal(pts, cfg, stat) {
+function statTotal(pts, cfg, stat, R, cat) {   /* v2.3.6985: + the character and lane, for the partner */
   /* v2.3.2199: critDmg's per is the PERCENT rate now; an old worker still
      rolls the flat +2/pt, and the tooltip must total what that worker
      pays (the prog3CritFlat fallback, rule 19). */
@@ -60,13 +61,29 @@ function statTotal(pts, cfg, stat) {
      both the curve (a relative worker) and the linear worker — so the window's
      now → after pair shows what the next point is really worth, first points
      biggest.  Only the retired crit pair (PROG3_LEGACY_ATK) reads its own per. */
-  if (PROG3.ATK[stat] || PROG3.BODY[stat]) return prog3StatAmount(stat, pts);
+  if (PROG3.ATK[stat] || PROG3.BODY[stat]) return partnered(stat, prog3StatAmount(stat, pts), R, cat);
   return pts * (cfg ? cfg.per : 0) + ((cfg && cfg.base) || 0);
 }
+/* ═══ v2.3.6985: THE PARTNER IN THE PREVIEW (card PTS PR 6) ═══
+   A stat without its partner buys four fifths (data/partners.js, the
+   worker's partners.js): the bonus x 0.8, a cut at four fifths of the hits it
+   saves (partnerCut: Defense, Dodge, Resist, Speed).  So the window's now ->
+   after is what the worker pays today, the very share the readers
+   (prog3.js) and the scene read; 1 against a worker without caps.partners.
+   The pools (Max HP, Stamina, Max Mana) read their bars, already partnered
+   (recalcDerived). */
+const CUT_STATS = Object.freeze({ def: 1, dodge: 1, eres: 1, aspd: 1 });
+function partnered(stat, v, R, cat) {
+  const share = R ? statPartner(R, stat, PROG3.ATK[stat] ? cat : null) : 1;
+  if (!(share < 1) || !isProg3RelEnabled()) return v;
+  const base = ((PROG3.ATK[stat] || PROG3.BODY[stat]) || {}).base || 0;
+  if (CUT_STATS[stat]) return base + partnerCut(v - base, share);
+  return base + (v - base) * share;
+}
 /* v2.3.2680: Luck's crit-DAMAGE half, the bonus on the ×1.5 multiplier. */
-function luckDmgBonus(pts) {
+function luckDmgBonus(pts, R, cat) {
   return isProg3RelEnabled()
-    ? PROG3.ATK.luck.dmgMax * prog3Curve(pts, PROG3.ATK.luck.k)
+    ? prog3LuckDmgMax() * prog3Curve(pts, PROG3.ATK.luck.k) * (R ? statPartner(R, 'luck', cat) : 1)   /* v2.3.6984: the size's top as this worker rolls it (caps.luckSize); v2.3.6985: its partner */
     : Math.min(PROG3_LINEAR.luck.cap, pts) * PROG3_LINEAR.luck.dmgPer;
 }
 
@@ -199,16 +216,16 @@ export function previewStatPoint(R, stat, cat, n) {
   const usePool = isPool && poolNow != null && poolAfter != null;
   return {
     capped,
-    statNow: usePool ? poolNow : statTotal(pts, cfg, stat),
-    statAfter: usePool ? poolAfter : statTotal(pts + step, cfg, stat),
+    statNow: usePool ? poolNow : statTotal(pts, cfg, stat, R, cat),
+    statAfter: usePool ? poolAfter : statTotal(pts + step, cfg, stat, R, cat),
     /* v2.3.3050: true when the pair is a pool's whole total (print it whole) */
     pool: usePool,
     /* v2.3.2592: LUCK buys two things per point, and a rate cannot answer
        "what will my crit damage BE" any more than it could for the chance —
        so the second half rides along as its own now/after pair, and the ℹ️
        window prints two rows for it.  Absent for every single-rate stat. */
-    statNow2: stat === 'luck' ? luckDmgBonus(pts) : null,       /* v2.3.2680: the curve */
-    statAfter2: stat === 'luck' ? luckDmgBonus(pts + step) : null,
+    statNow2: stat === 'luck' ? luckDmgBonus(pts, R, cat) : null,       /* v2.3.2680: the curve */
+    statAfter2: stat === 'luck' ? luckDmgBonus(pts + step, R, cat) : null,
     dpsNow, dpsAfter,
     dpsDelta: (typeof dpsNow === 'number' && typeof dpsAfter === 'number') ? (dpsAfter - dpsNow) : null,
     weaponName: wpn ? (wpn.name || wpn.type || 'weapon') : null,

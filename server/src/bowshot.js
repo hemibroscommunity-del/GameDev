@@ -203,7 +203,7 @@ export const bowShotMethods = {
   /* one arrow from the allowance (refilled at the bow's own rate), or null */
   _bowShotCount(ps, sw, key, now, o) {
     const s = this._bowShotState(ps);
-    const cyc = this._pfBowCycleMs(ps);
+    const cyc = this._pfBowCycleMs(ps, true);   /* v2.3.6983: the allowance at full strength (partners.js) */
     s.tokens = Math.min(BOW_SHOT.BURST, s.tokens + (s.t ? Math.max(0, now - s.t) / cyc : BOW_SHOT.BURST));
     s.t = now;
     if (s.tokens < 1) return null;

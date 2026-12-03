@@ -114,6 +114,9 @@ check('both players joined (guard)', !!A && !!B);
 }
 
 /* ── 3. a blocked PvP hit costs stamina ── */
+/* v2.3.6987: the flat price pinned here is `blockbyhit: false`'s (blockhit.js;
+   by the blow when on: block-by-hit.test, its duel section) */
+room._liveFlags = { blockbyhit: false };
 {
   /* Consent, so the swing is allowed at all (v2.3.1917). */
   if (!room._pvpConsent) room._pvpConsent = new Map();
@@ -143,6 +146,7 @@ check('both players joined (guard)', !!A && !!B);
   check('...and the hit itself still did no damage (block is full invuln)',
     B.hp === 5000, B.hp);
 }
+room._liveFlags = null;
 
 /* ── 4. a hit that empties the bar breaks the guard too ── */
 {

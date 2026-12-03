@@ -199,9 +199,10 @@ const DOOR = { xpGive: 'give', xpLevelUp: 'levelUp', xpSet: 'set', xpMake: 'make
   const r = room._addLifeSkillXp(ps, 'mining', 5000);
   check('4. a life skill\'s XP through the door: made, given, and levelled up', r.leveled && r.newLevel > 1 && ps.lifeSkills.mining.level === r.newLevel && ps.lifeSkills.mining.xp >= 0 && ps.lifeSkills.mining.xp < room._lifeSkillXpThreshold(r.newLevel), ps.lifeSkills.mining);
   if (ps.prog3 && ps.prog3.sk && ps.prog3.sk.sword) {
-    const lv0 = ps.prog3.sk.sword.level, pool0 = ps.prog3.pool;
+    const pts = (p) => (Number(p.pool) || 0) + (Number(p.free) || 0) + (Number(p.shared) || 0);   /* v2.3.6981: six points a level come as free points */
+    const lv0 = ps.prog3.sk.sword.level, pool0 = pts(ps.prog3);
     room._prog3AwardXp(P, ps, 'sword', 100000, { flat: true });
-    check('4. a combat skill\'s XP through the door: levelled up, its points dealt, the character level read', ps.prog3.sk.sword.level > lv0 && ps.prog3.pool > pool0 && ps.level >= ps.prog3.sk.sword.level, { sk: ps.prog3.sk.sword, pool: ps.prog3.pool, level: ps.level });
+    check('4. a combat skill\'s XP through the door: levelled up, its points dealt, the character level read', ps.prog3.sk.sword.level > lv0 && pts(ps.prog3) > pool0 && ps.level >= ps.prog3.sk.sword.level, { sk: ps.prog3.sk.sword, pool: ps.prog3.pool, free: ps.prog3.free, level: ps.level });
   } else check('4. the character has combat skills (prog3) to award', false, ps && ps.prog3);
 }
 

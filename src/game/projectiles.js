@@ -1005,7 +1005,6 @@ import {
   discoverCollision, getActiveWeapon, getCollisionDeathFX, getElementDeathFX,
   getEvasionPts, resolveCollision, rollPassiveDodge, staffAoeMult,
   monsterBodyOffsetY, monsterProceduralRadius, trainDefense, applyIronSkin, applyResilience, /* v2.3.1314 */
-  BOW_RANGE_PX, /* v2.3.2448: the arrow's plant cap, shared with the sight stream */
   toDisplayDamage, /* v2.3.2520: the display damage scale */
   STAFF_BIG_BOLT_SCALE, /* v2.3.2842: the one-bolt special's drawn + hit size */
   STAFF_BIG_BOLT_BLAST_PX, /* v2.3.2849: how far its explosion reaches */
@@ -1019,6 +1018,7 @@ import { bowFeelSw, bowFeelContact } from '@/game/bowFeel.js'; /* v2.3.4802: a d
 import { cue } from '@/game/eventSounds.js'; /* v2.3.3343: the missing sounds, from recordings already in the game */
 import { isWearingArmor } from '@/rendering/gearCatalog.js'; /* v2.3.1108: armoured-hit clang on projectile hits */
 import { rollMonsterShard } from '@/data/shards.js';
+import { rangedBasePx } from '@/data/rangedReach.js';   /* v2.3.2448: the arrow's plant cap (BOW_RANGE_PX), shared with the sight stream; v2.3.6986: as this worker flies it (caps.shortRanged: 300 px) */
 import { sweepBlockPoint, boxExitPoint, attackBlocked, boxFace } from '@/data/worldProps.js'; /* v2.3.2652: a prop in the flight path stops the shot; v2.3.2699: asked per STEP, which needs the sweep form; v2.3.2701: and the far face of a rock a monster stands in */
 import { addBuildUse, applyMeleeLifesteal, distributeKillXpToBuild, trackMonsterDamage, pushDmgPopup, monsterPopupY, hurtPlayerLocal, isAttackInShieldArc, lockShotPoint, torsoLift, monsterDrawScale /* v2.3.2845: aimed at, and landing round, the torso */, spawnHitDebris /* v2.3.2200; v2.3.2843: its decal twin is retired here */, dropLocalRemnantOnce /* v2.3.2233 */, orbCrashFx, spawnPropDebris, propImpactSound, markProp /* v2.3.2730 */, queueArrowSnap /* v2.3.2731 */, STUCK_ARROW_MS, SCORCH_MS, scorchStyle, scorchGlow /* v2.3.2995 */, propHitHeight /* v2.3.3206: a hit on a prop is shown on the prop */ } from '@/game/combatHelpers.js';
 import { strikeWheelObject } from '@/game/wheelBreak.js'; /* v2.3.2995: the Wheel's objects take hits, break, and are mended */
@@ -1685,7 +1685,7 @@ export function updateArrows(S, deps) {
                  aiming line read the same rule from the grip (monsterCombat) */
               var _edge = arrowEdgeRoom(S.camera, S._viewW, S._viewH, a._renderX, a._renderY, a.ang) <= 0;
               /* v2.3.1335 (owner): bow range -25% (900 -> 675). */
-              if (_edge || a.dist > BOW_RANGE_PX * (a._rangeMult || 1)) {   /* v2.3.2448: named, and the sight stream draws to the same number */
+              if (_edge || a.dist > rangedBasePx() * (a._rangeMult || 1)) {   /* v2.3.6986: the worker's reach (gameSystems.js rangedBasePx) */   /* v2.3.2448: named, and the sight stream draws to the same number */
                 a.planting = true;
                 a._plantX = a._renderX;
                 a._plantStartY = a._renderY;

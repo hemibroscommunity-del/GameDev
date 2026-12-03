@@ -56,8 +56,12 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 /* a character whose best skill is `lvl` (one level), with `shared` shared and
    `lane` sword-lane points to spend */
-function player(room, id, lvl, { shared = 0, lane = 0, alloc = {}, atk = null, bow = 1, staff = 1 } = {}) {
+/* v2.3.6985 (card PTS PR 6): `kit` -- the three bars' partners (a meal
+   running, a shield, an amulet; partners.js), so a point counts whole */
+const BAR_KIT = () => ({ _buffs: { rest: Date.now() + 3600e3 }, shield: { id: 'sh' }, amulet: { id: 'am' } });
+function player(room, id, lvl, { shared = 0, lane = 0, alloc = {}, atk = null, bow = 1, staff = 1, kit = false } = {}) {
   room.playerState[id] = {
+    ...(kit ? BAR_KIT() : {}),
     prog3: {
       sk: { sword: { level: lvl, xp: 0 }, bow: { level: bow, xp: 0 }, staff: { level: staff, xp: 0 } },
       alloc: { def: 0, hp: 0, dodge: 0, stam: 0, eres: 0, mana: 0, move: 0, ...alloc },
@@ -90,12 +94,14 @@ const spend = (room, id, stat, cat, n = 1) => {
 // ── 2. No cap ──
 {
   const room = new GameRoom(mockState, mockEnv);
-  const a = player(room, 'a', 2, { shared: 20 });
+  const a = player(room, 'a', 2, { shared: 20, kit: true });
   spend(room, 'a', 'hp', null, 5);
   check('2a. a level-2 character puts 5 points in Max HP (the bound was 2)',
     a.prog3.alloc.hp === 5 && a.prog3.shared === 15, { hp: a.prog3.alloc.hp, shared: a.prog3.shared });
-  check('2b. ...and the bar grows by all five (40 a point under the one formula)',
+  check('2b. ...and the bar grows by all five (40 a point under the one formula; v2.3.6985: with a meal running, its partner)',
     a.maxHp === healthAt(a.level, 5, true, true), { maxHp: a.maxHp, want: healthAt(a.level, 5, true, true) });
+  delete a._buffs; room._prog3Recompute(a);
+  check('2b. ...and four fifths of them with no meal (partners.js)', a.maxHp === healthAt(a.level, 5 * 0.8, true, true), { maxHp: a.maxHp, want: healthAt(a.level, 4, true, true) });
   spend(room, 'a', 'dodge', null, 15);
   check('2c. ...and all of the rest in Dodge, 15 at level 2 (1 x level was the bound)',
     a.prog3.alloc.dodge === 15 && a.prog3.shared === 0, { dodge: a.prog3.alloc.dodge, shared: a.prog3.shared });
@@ -114,7 +120,7 @@ const spend = (room, id, stat, cat, n = 1) => {
   spend(room, 'b', 'luck');
   check('2h. an offense stat still needs its lane named', b.prog3.atk.sword.luck === 0 && b.prog3.pool === 10, b.prog3.atk.sword);
 
-  const c = player(room, 'c', 100, { shared: 400, alloc: { hp: 100, stam: 100, mana: 100 } });
+  const c = player(room, 'c', 100, { shared: 400, alloc: { hp: 100, stam: 100, mana: 100 }, kit: true });
   spend(room, 'c', 'hp'); spend(room, 'c', 'stam'); spend(room, 'c', 'mana');
   check('2i. the pools take a 101st point (their old hard 100 is lifted)',
     c.prog3.alloc.hp === 101 && c.prog3.alloc.stam === 101 && c.prog3.alloc.mana === 101 && c.prog3.shared === 397, c.prog3.alloc);
@@ -137,7 +143,7 @@ const spend = (room, id, stat, cat, n = 1) => {
 {
   const room = new GameRoom(mockState, mockEnv);
   room._liveFlags = { nostatcap: false };
-  const a = player(room, 'a', 2, { shared: 20 });
+  const a = player(room, 'a', 2, { shared: 20, kit: true });
   spend(room, 'a', 'hp', null, 5);
   check('3a. `nostatcap: false`: Max HP stops at 2 at level 2, as before', a.prog3.alloc.hp === 2 && a.prog3.shared === 18, a.prog3.alloc);
   const b = player(room, 'b', 10, { shared: 50, lane: 50, alloc: { dodge: 10 } });
@@ -184,7 +190,7 @@ const spend = (room, id, stat, cat, n = 1) => {
   spend(room, 'a', 'dodge');
   check('4c. ...put back, it is taken', a.prog3.alloc.dodge === 31 && a.prog3.shared === 9, a.prog3.alloc.dodge);
   const san = room._sanitizeProg3({ sk: { sword: { level: 50 }, bow: { level: 1 }, staff: { level: 1 } },
-    alloc: { hp: 250, stam: 250, mana: 250, dodge: 5000 }, atk: prog3FreshAtk(), olr: ONE_LEVEL_REDEAL });   /* olr: already re-dealt (v2.3.3538), so the sanitizer keeps what is placed */
+    alloc: { hp: 250, stam: 250, mana: 250, dodge: 5000 }, atk: prog3FreshAtk(), olr: ONE_LEVEL_REDEAL, sxr: 1 });   /* olr: already re-dealt (v2.3.3538), so the sanitizer keeps what is placed; v2.3.6981: sxr the same, for the six-points re-deal */
   check('4d. a stored pool past 100 is read whole at the join (999 the bound)',
     san.alloc.hp === 250 && san.alloc.stam === 250 && san.alloc.mana === 250 && san.alloc.dodge === 999, san.alloc);
 }

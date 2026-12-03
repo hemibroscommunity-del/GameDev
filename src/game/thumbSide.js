@@ -35,7 +35,8 @@
  *             out 1.25 x in;
  *   a bow     its shot range: the sight's own (sight.js sightRange: 675 x the
  *   a staff   gear's range multiplier, held out by 1.25 but never past what
- *             the worker would land), measured centre to centre.
+ *             the worker would land), measured centre to centre
+ *             (v2.3.6986: sight.js sightShotPx, 300 under caps.shortRanged).
  *
  * CHARGE (chargeShown): a melee weapon in hand, a monster in sight or locked,
  * and the phase not 'reach' (it is too far for the sword).  Its press
@@ -47,7 +48,7 @@
  * node tests it (server/test/thumb-side.test.mjs).
  */
 
-import { sightPhase } from './sight.js';
+import { sightPhase, sightShotPx } from './sight.js';   /* v2.3.6986: + the shot's reach as this worker flies it */
 import { latchLocked, latchTo, sightNow } from './latch.js';
 import { readerFor, sw } from './switches.js';
 
@@ -73,7 +74,7 @@ export const THUMB_PHASES = Object.freeze(['calm', 'threat', 'reach']);
 export function reachRange(slot, mult, melee) {
   if (slot === 'ranged' || slot === 'staff') {
     const k = typeof mult === 'number' && mult > 0 ? mult : 1;
-    const inner = THUMB.SHOT_PX * k;
+    const inner = sightShotPx() * k;   /* v2.3.6986: the sight's own reach (THUMB.SHOT_PX until caps.shortRanged: 300 then) */
     const worker = inner + (slot === 'staff' ? THUMB.STAFF_SLACK_PX : THUMB.BOW_SLACK_PX);
     return { in: inner, out: Math.min(inner * THUMB.HYST, worker) };
   }
