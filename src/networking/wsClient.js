@@ -15,6 +15,7 @@
    gating flags), destructured below to the original names so the moved
    body is untouched. Returns the effect cleanup (or undefined when gated
    by showNameModal/showLogin — same as the original early return). */
+import { stampPoints } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): the pools' stamps and the banner's pot */
 import { processGameEvent } from '@/networking/gameEvents.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door, the veils' one writer (S._netHold its `net` reason; card L) */
 import { connTo } from '@/game/connectionDoor.js';   /* v2.3.5528: the connection door, S._realtimeStatus's one writer (card L) */
@@ -100,7 +101,7 @@ import { toDisplayDamage } from '@/data/gameSystems.js'; /* v2.3.2520: the displ
 import { setGrottoParty, setWeaponStashMax } from '@/data/gameSystems.js'; /* v2.3.3579: the Mayor's Goo Grotto aside */
 import { WHEEL_DUNGEON_PARTY } from '@/data/wheelDungeons.js'; /* v2.3.3579 */
 import { setOneFormulaEnabled, setOneLevelEnabled, setGearOnLevel } from '@/data/oneFormula.js'; /* v2.3.3260: one formula for every fight; v2.3.3538: one level; v2.3.3544: gear on level */
-import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setElemBurstEnabled, setBlockScaleEnabled, setMilestonesRetired /* v2.3.2662 */, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
+import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setSixPointsEnabled, isSixPointsEnabled /* v2.3.6982 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setElemBurstEnabled, setBlockScaleEnabled, setMilestonesRetired /* v2.3.2662 */, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
 import { _objectSpread, _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
 import { usesClientSideMovement, MONSTER_VARIANTS, isRemnantSkull, applyZoneVariant } from '@/data/monsterVariants.js';
 import { rollMonsterShard, shardByKey } from '@/data/shards.js';
@@ -1862,6 +1863,10 @@ export function setupWebSocket(ctx) {
                    worker's grid and pools (see the flag's note in
                    data/prog3.js). */
                 setProg3SharedEnabled(!!(S._serverCaps && S._serverCaps.prog3shared));
+                /* v2.3.6982 (card PTS PR 3): six points a level, one pot -- the
+                   counts add the free points (data/prog3.js prog3FreeBy) only
+                   against a worker that says so; without it, today's two pots. */
+                setSixPointsEnabled(!!(S._serverCaps && S._serverCaps.sixPoints));
                 /* v2.3.2680: relative point value — the curve stats and the
                    edge.  Display only, like the flags above: against an old
                    worker every readout keeps predicting that worker's linear
@@ -3726,7 +3731,6 @@ export function setupWebSocket(ctx) {
               /* v2.3.2592: the shared pool rides the level event; stamp it so
                  the Shared column moves with the lane header, not a
                  player_state round-trip later. */
-              if (S.rpg.prog3 && typeof p3l.shared === 'number') S.rpg.prog3.shared = p3l.shared;
               /* v2.3.2620: the LANE pool and its channel breakdown, stamped the
                  same way and for the same reason.  `pool` has ridden this event
                  since v2.3.1660 and was never applied — so with `shared` landing
@@ -3737,9 +3741,13 @@ export function setupWebSocket(ctx) {
                  the dashboard's combat badge now move on the same frame as the
                  banner that announced the points.  Both are presence-gated: an
                  older worker sends neither and the flush repairs it, exactly as
-                 before (rule 19). */
-              if (S.rpg.prog3 && typeof p3l.pool === 'number') S.rpg.prog3.pool = p3l.pool;
-              if (S.rpg.prog3 && p3l.poolBy && typeof p3l.poolBy === 'object') S.rpg.prog3.poolBy = p3l.poolBy;
+                 before (rule 19).
+                 v2.3.6982 (card PTS PR 3): and the free points (six a level, one
+                 pot), on the same terms; the five stamps are one call now
+                 (src/game/sixPoints.js stampPoints), which also answers the
+                 banner's "+6 points": what this level put in the pot, read
+                 BEFORE its stamp (0 without caps.sixPoints or below your best) */
+              var p3Pot = S.rpg.prog3 ? stampPoints(S.rpg.prog3, p3l, isSixPointsEnabled()) : 0;
               /* ═══ v2.3.2659: ONE PROG3 LEVEL-UP, ONE NOTIFICATION ═══
                  Owner: "for leveling up don't show both the character and the
                  skill level up anymore, just show the skill level up."
@@ -3776,6 +3784,7 @@ export function setupWebSocket(ctx) {
                 skill: p3l.skill || null,
                 skillLabel: p3meta ? p3meta.label : null,
                 skillLevel: p3l.level,
+                pot: p3Pot || 0,   /* v2.3.6982 (card PTS PR 3): the free points this level gave (LevelUpBurst's "+6 points") */
                 ts: _p3ts,
               });
               /* ═══ v2.3.2659: THE CHARACTER LEVEL STOPS ANNOUNCING ITSELF ═══
@@ -3996,9 +4005,8 @@ export function setupWebSocket(ctx) {
                   S.rpg.prog3.atk[p3a.cat][p3a.stat] = p3a.pts;
                 } else if (S.rpg.prog3.alloc) S.rpg.prog3.alloc[p3a.stat] = p3a.pts;
               }
-              if (typeof p3a.pool === 'number') S.rpg.prog3.pool = p3a.pool;
-              if (p3a.poolBy && typeof p3a.poolBy === 'object') S.rpg.prog3.poolBy = p3a.poolBy;
-              if (typeof p3a.shared === 'number') S.rpg.prog3.shared = p3a.shared; /* v2.3.2592: the shared pool's ack */
+              /* the pools' ack: pool, poolBy, shared (v2.3.2592), and v2.3.6982 the free points (card PTS PR 3; one call, src/game/sixPoints.js) */
+              stampPoints(S.rpg.prog3, p3a, false);
               recalcDerived(S.rpg);
               setRpgState(_objectSpread({}, S.rpg));
               try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}

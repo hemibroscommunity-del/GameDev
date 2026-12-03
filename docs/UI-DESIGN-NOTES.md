@@ -3065,6 +3065,19 @@ Screens: menus3-power
 
 Sources: src/game/menus3Power.js, menus3Router.js; src/ui/menus3/Menus3Power.jsx, Menus3Panel.jsx, menus3Wire.js, menus3.css; src/ui/mobile/sheet/StatTree.jsx (`at`); src/ui/hud/HudArt.jsx, CharacterHud.jsx; server/test/menus3-power.test.mjs; tools/qa/mp/mp-menus3power.mjs.
 
+## Power and the Points window: six points a level, one pot (v2.3.6982, card PTS PR 3)
+Screens: menus3-power
+
+**What it is for:** the owner, 2026-12-02: *"allow 6 points per combat level to allocate however you want between character and the leveled up primary combat skill"* (docs/specs/six-points.md (a)). The worker (PR 2, caps.sixPoints) mints six FREE points when a level-up raises your level, stamped to the weapon that went up; each buys that weapon's six or the body's seven. This change makes the page show them, whenever the worker's block carries them.
+
+**Decisions, and why (the rules src/game/sixPoints.js and src/game/menus3Power.js; the readers src/data/prog3.js prog3FreeBy / prog3Free):**
+- **One pot, said once.** Bro · Power's points line gains one gold pill a pot: "6 points: Body or Sword" (Power's own words: Sword, Bow, Staff, Body), after the lane's own kind and before the spares, "6 → 4 points: Body or Sword" while a draft takes some. A weapon's lane lists only its own pot; Body lists every weapon's that has some (a bow that passed the sword has a pot of its own). Never two numbers to add: the old Points tab (`?menus3=0`) says "6 points: Character or Melee" in its head's label and tip, the counts on its frames already holding the pot.
+- **Every count holds the pot where the worker spends it**: a weapon's count adds ITS OWN free points (another weapon's never: the worker refuses them, so its + stays grey); Body's adds every weapon's. The dot, the lane's "n left", the + and the stepper's most all read these counts, so nothing lights for a point the worker would refuse.
+- **The draft is the worker's order**: a weapon's upgrade takes its lane point, then its own free point, then a spare; a Body upgrade the shared point, then the free point of the weapon in hand, else the weapon with the most, then a spare (server/src/prog3.js _handleProg3Allocate). mirror-audit 12b plays 160 blocks stage by stage against the real worker.
+- **The level-up banner says the gain**: "Melee Level · +6 points" when the level put six in the pot; a level below your best (3 lane points) and every older worker keep today's caption.
+- **The badges**: the dashboard's total adds the pot; a weapon's chip adds its own pot only.
+- **The counts read the pot whenever the worker's block carries it** (v2.3.6982, sitting 81's hold): an older worker sends none, so its window is today's two pots exactly; with `sixpoints: false` the points migration v23 dealt into the pot stay spendable at the worker, so the counts and the + show them (hidden behind the cap, they stranded every point: a level-40 sword read Sword 0, Body 0). Only the banner's "+6 points" waits for the cap.
+
 ## The new menus' Skills: the ten, a skill's page, its guild inline (v2.3.6865, card MN step 6)
 Screens: menus3-skills, menus3-skill
 

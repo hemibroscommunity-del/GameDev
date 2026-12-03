@@ -1,4 +1,7 @@
 import React from 'react';
+import { potGainWords } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): "+6 points" */
+import { SAY as SAY_SIX } from '@/data/say/sixPoints.js';
+import { say } from '@/game/say.js';
 import { levelUpMedallionSrc, levelUpLabelFor } from './levelUpIcons.js';
 import { portraitStore } from './mobile/sheet/portraitStore.js'; /* v2.3.2615: a character level wears the character */
 import {
@@ -16,6 +19,12 @@ import { BT_AUDIO } from '../data/index.js';
 import { flyPointsBubbles } from './pointsFly.js'; /* v2.3.4055: a weapon level-up's bubbles to your points */
 import { playVw, playVh } from './mobile/playViewport.js'; /* v2.3.3470: the column on a computer, until the burst's own box is measured */
 import { POINTS_DIGIT_H, POINTS_DIGIT_W } from '../data/pointsHeadArt.js'; /* v2.3.3693: the owner's gold numerals' widths, the level in the medallion */
+/* v2.3.6982: a combat level's words, and what it put in the one pot: " · +6 points" (msg.pot, wsClient's
+   prog3_level; 0 without caps.sixPoints or below your best: nothing added, the caption as before) */
+function potSuffix(n) {
+  const w = potGainWords(n);
+  return w ? ' \u00b7 ' + say(SAY_SIX, w.n === 1 ? 'sixPoints.gainOne' : 'sixPoints.gain', { n: w.n }) : '';
+}
 
 /* ═══ v2.3.2591: THE LEVEL-UP NOTIFICATION, REPLACED ═══
  *
@@ -595,7 +604,7 @@ export default function LevelUpBurst({ msg, col = 0, cols = 1, onDone }) {
                  the portrait in the medallion says it a second time. */
               : msg.kind === 'char'
                 ? 'Character Level'
-                : (label ? `${label} Level` : 'Level')}
+                : (label ? `${label} Level` : 'Level') + potSuffix(msg.pot)}
           </div>
           </div>
           {/* ═══ v2.3.2660: THE GAINS LINE IS GONE ═══
