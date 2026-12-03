@@ -167,7 +167,7 @@ export const SYSTEMS = Object.freeze({
     what: 'the life skills: gathering, cooking, smithing, the farm, fishing, trapping',
     files: [f('src/rendering/tables', 'skills') /* v2.3.5346: its hand-tuned tables (card M) */,
       f('server/src', 'gathering|cooking|smelting|armorforge|forgeladder|farm|farmorders|farmspots|fishlog|trapping|hardening|hardenedwood|drawgather|firetrail|gscopper|shardcrack|gems'),
-      f('src/game', 'smithing|forgeTabs|farmFeedback|farmTrip|farmWalk|farmWork|townPlots|townWork|farmTools|fishWeigh|trapping|tierOre|tierTrees|drawGather|lifeSkillRewards|harvestDoor|quickEat|fightFood|mastery|shardCrack|fireRefuse'),
+      f('src/game', 'smithing|forgeTabs|farmFeedback|farmTrip|farmWalk|farmWork|townPlots|townWork|farmTools|fishWeigh|fishCard|fishCatchShow|trapping|tierOre|tierTrees|drawGather|lifeSkillRewards|harvestDoor|quickEat|fightFood|mastery|shardCrack|fireRefuse'),
     ],
     words: ['gather', 'cook', 'smelt', 'smith', 'forge', 'farm', 'fish', 'trap', 'harden', 'firemaking', 'skill', 'gem', 'ore', 'tree', 'shard'],
     traps: ['skills'],
@@ -207,8 +207,9 @@ export const SYSTEMS = Object.freeze({
     what: 'the Wheel: zones and their doors, lands, dungeons, No Man\'s Land, the map, props',
     files: [
       f('server/src', 'wheelzone|wheelnear|wheelfaces|wheeltables|wheeldungeon|dungeon|dungeonreward|zonejudge|nomansland|props|eventplace'),
-      f('src/game', 'wheelBreak|wheelDungeons|wheelHome|wheelNoticeboard|wheelSize|wheelTownDoors|wheelTrial|worldTrial|worldViewport|zoneGate|zoneMechanics|zoneTransitions|veilDoor|dungeonDoor|dungeonArt|dungeonClear|dungeonWaves|noMansLand|nmlAsk|nmlExplainOnce|mapPinPlaces|mapPins|pinSlots|buildingRooms|placeSafety|plateSafety|bodyPlace|timeOfDay|season|expoAddress|onePic|bannerReach'),
+      f('src/game', 'wheelBreak|wheelDungeons|mapFrame|wheelHome|wheelNoticeboard|wheelSize|wheelTownDoors|wheelTrial|worldTrial|worldViewport|zoneGate|zoneMechanics|zoneTransitions|veilDoor|dungeonDoor|dungeonArt|dungeonClear|dungeonWaves|noMansLand|nmlAsk|nmlExplainOnce|mapPinPlaces|mapPins|pinSlots|buildingRooms|placeSafety|plateSafety|bodyPlace|timeOfDay|season|expoAddress|onePic|bannerReach'),   /* v2.3.7101: + mapFrame (card OG part 39, the world map's frame on a phone) */
       f('src/game', 'hereCells'),   /* v2.3.6720: the last few cells' answers to "what is under my feet" (card PRT) */
+      f('src/game', 'stallTown|stallTownPage'), f('src/rendering', 'stallArt'),   /* v2.3.7060: the stall town, a preview (card STL) */
     ],
     words: ['wheel', 'zone', 'land', 'dungeon', 'nomansland', 'nml', 'map', 'world', 'town', 'door', 'prop'],
     traps: ['world'],
@@ -251,7 +252,7 @@ export const SYSTEMS = Object.freeze({
   },
   input: {
     what: 'touch and the controls on a phone',
-    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padHeld|blockCue|tutorClear|gatherFace'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */
+    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padHeld|stickShow|blockCue|tutorClear|gatherFace'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */   /* v2.3.6927: + stickShow (card OG part 39, the left stick without its ghost) */
     words: ['touch', 'control', 'tap', 'thumb', 'swallow'],
     traps: ['input'],
     doors: [],
@@ -324,7 +325,7 @@ export const SYSTEMS = Object.freeze({
       f('src/game', 'feats') /* v2.3.6695: Feats' rules, AP's two sources, the four tiers, the one title family (card UI2-feats) */,
       f('src/game', 'codexView|entityInspect|lootRows|codexGrid|codexBook') /* v2.3.6693: the Codex's collection, a showcase, a monster's loot rows (card UI2-codex) */,
       f('src/game', 'ownPlate') /* v2.3.6788: your own name plate's rule (card UI3 PR 9) */,
-      f('src/game', 'hudArt') /* v2.3.6787: the character HUD in the owner's pictures (card UI3 PR 8) */, f('src/game', 'bigHud') /* v2.3.6847: the HUD and Attack about twice as big (card UI4) */, f('src/game', 'ogHud') /* v2.3.6923: the HUD as the owner laid it out under the former look, the gear, the tap-away and the bell (card OG PR 2) */, f('src/game', 'topBar') /* v2.3.6930: no top bar, the framed HUD, your plate back (card OG part 9) */],
+      f('src/game', 'hudArt') /* v2.3.6787: the character HUD in the owner's pictures (card UI3 PR 8) */, f('src/game', 'bigHud') /* v2.3.6847: the HUD and Attack about twice as big (card UI4) */, f('src/game', 'ogHud') /* v2.3.6923: the HUD as the owner laid it out under the former look, the gear, the tap-away and the bell (card OG PR 2) */, f('src/game', 'topBar') /* v2.3.6930: no top bar, the framed HUD, your plate back (card OG part 9) */, f('src/game', 'crispHead') /* v2.3.6959: the HUD's head drawn clean, its switch (card OG part 38) */],
     rest: [re('^src/ui/'), re('^src/styles/')],
     words: ['ui', 'panel', 'window', 'band', 'banner', 'screen', 'dash', 'sheet', 'popup'],
     traps: ['ui'],

@@ -162,7 +162,7 @@ self.onmessage = async (ev) => {
     }
     if (m.strip) {
       /* v2.3.6961: its shape asked at once, beside the strip (card LIT, PR 2) */
-      const shapeP = !m.whole && typeof m.shape === 'string' ? readShape(m.shape) : null;
+      const shapeP = typeof m.shape === 'string' ? readShape(m.shape) : null;   /* v2.3.6969: a picture whole too, when the page names its shape (the pet sheet) */
       const pr = await fetch(new URL(m.strip, self.location.href).href);
       if (!pr.ok) throw new Error('strip ' + pr.status);
       const dec = await decodePng8(new Uint8Array(await pr.arrayBuffer()), undefined, 1);

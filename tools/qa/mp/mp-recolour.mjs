@@ -45,7 +45,8 @@ async function look(browser, wsPort, webPort, rec, label, query) {
 }
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  const now = await look(browser, wsPort, webPort, rec, 'as it ships', '');
+  /* v2.3.6973 (card LIT, PR 14): as it ships, lit (`?lit=1`: this box's software chip draws flat by its own check) */
+  const now = await look(browser, wsPort, webPort, rec, 'as it ships', 'lit=1');
   const old = await look(browser, wsPort, webPort, rec, 'on a canvas (?stripworker=0)', 'stripworker=0');
   if (!now || !old) return;
   const pick = (list) => list.find((c) => Object.keys(c.states).length >= 5) || null;
@@ -56,6 +57,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   console.log(`    as it ships: ${sa.map(([k, s]) => `${k} ${s.frames}f ${s.numbers ? 'numbers' : 'canvas'} ${s.solid}px ${JSON.stringify(s.mean)}`).join(' | ')}`);
   console.log(`    on a canvas: ${Object.entries(sb).map(([k, s]) => `${k} ${s.frames}f ${s.numbers ? 'numbers' : 'canvas'} ${s.solid}px ${JSON.stringify(s.mean)}`).join(' | ')}`);
   rec.ok(`as it ships: every sheet of the colour came as colour numbers, its palette retinted (${sa.filter(([, s]) => s.numbers).length} of ${sa.length})`, sa.length >= 5 && sa.every(([, s]) => s.numbers), a.states);
+  /* v2.3.6973: the colour keeps its shape: every sheet, the orb and the splat with them, lit as the green slime's */
+  rec.ok(`lit: every sheet of the colour has its shape under its numbers, the orb and the splat with them (${sa.filter(([, s]) => s.shaped).length} of ${sa.length})`, sa.length >= 5 && sa.every(([, s]) => s.shaped) && !!a.states.remnants && !!a.states.projectile, a.states);
   rec.ok(`\`?stripworker=0\`: recoloured on a canvas, as before (${Object.values(sb).filter((s) => !s.numbers).length} of ${Object.keys(sb).length})`, Object.values(sb).every((s) => !s.numbers), sb);
   const bad = [];
   let worst = 0;

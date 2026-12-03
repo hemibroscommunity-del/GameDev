@@ -37,8 +37,14 @@
  * set has (stand, jog, hit, dodge, mine, fish, pickup): the default sheets
  * (playerSprites.js) and every look's recoloured copy (playerSkins.js, the
  * page's bake and the worker's), the tee baked into it.  The townsfolk wear
- * the same sheets.  Not yet: the heads and hats, the armour (its shine is
- * its own program), the stand-ins and weapons (docs/plan/census/LIT-6.md).
+ * the same sheets.  v2.3.6968 (PR 9): the head pieces too (hair, hats,
+ * beards, glasses, eye styles: litDeskTagFacing).  v2.3.6974 (PR 15): the
+ * species' face pieces (litDeskTagSpecies), the stand-ins and the weapons
+ * (litDeskTagKit).  v2.3.6975 (PR 15b): the armour (litDeskTagGear), drawn
+ * by the shine's program's lit form (lightfx/sheenBatch.js), which lights a
+ * sword in a metal too.  v2.3.6978 (PR 18): the gathering figures
+ * (litDeskTagSkill); v2.3.6979 (PR 19): the fire-lighter among them, and
+ * the shield (litDeskTagShield).
  *
  * WHEN.  Decided ONCE as the figure program is installed (sharpPixels.js,
  * after app.init, behind the loading screen): lit (litShape.js litChoice: on
@@ -56,7 +62,7 @@ import { LIT, litChoice, litUniforms, LIT_VERT_DECL, LIT_FRAG_DECL } from './lit
 import { lookShapeOffsets, LOOK_SHAPE_FILE_W } from './lookUnpack.js';
 import { readLookShapes } from './stripRead.js';
 import { assetUrl } from '../game/assetUrl.js';
-import { swValue } from '../game/switches.js';
+import { swValue, sw } from '../game/switches.js';
 import { lookPaletteChoice } from '../game/lookPaletteChoice.js';
 import { timeLimit } from './retryLooks.js';
 
@@ -68,7 +74,38 @@ const DIR_ROWS = 8;                /* 2048 entries; slot + 16 x 2049 inside Pixi
 const DIR_W = DIR_PER_ROW * 3;
 const DIR_CAP = DIR_PER_ROW * DIR_ROWS;
 /* the sets lit here, by their manifest (the look sets' own) */
-const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }]);
+/* v2.3.6968 (card LIT, PR 9): + the head pieces ('heads': hair, hats, beards,
+   glasses, eye styles; one picture a facing), behind `?litheads=0` */
+/* v2.3.6974 (card LIT, PR 15): + the species' face pieces ('species': the
+   monkey's muzzle and ears, the alien's; a picture a facing and a frame a
+   per-frame overlay, drawn at the art's own size: `native`), behind
+   `?litspecies=0` (the phone's half's own off-ramp, as `?litheads=0` is both
+   halves of the heads) */
+const DESK_SETS = Object.freeze([{ id: 'body', manifest: '/sprites/look/roles.json' }, { id: 'heads', manifest: '/sprites/look/heads/roles.json', sw: 'litheads' },
+  { id: 'species', manifest: '/sprites/look/species/roles.json', sw: 'litspecies', native: true },
+  /* v2.3.6974: + the stand-ins (the sword's and the bow's body and torso, the
+     jog's legs under the bow) and the weapons (the swing's blade, the bow's
+     draw), behind `?litdeskkit=0`: litDeskTagKit */
+  { id: 'standin', manifest: '/sprites/look/standin/roles.json', sw: 'litdeskkit' },
+  { id: 'weapons', manifest: '/sprites/look/weapons/roles.json', sw: 'litdeskkit' },
+  /* v2.3.6975 (card LIT, PR 15b): + the armour (the combat poses' chest, legs
+     and shirt layers, 'gear'; the walking chest, legs and full set,
+     'gearwalk'), behind `?litdeskarmour=0`: litDeskTagGear.  Drawn by the
+     shine's program (lightfx/sheenBatch.js), which has a lit form now */
+  { id: 'gear', manifest: '/sprites/look/gear/roles.json', sw: 'litdeskarmour' },
+  { id: 'gearwalk', manifest: '/sprites/look/gearwalk/roles.json', sw: 'litdeskarmour' },
+  /* v2.3.6978 (card LIT, PR 18): + the gathering figures ('skills': the
+     woodcutter, the cook, the farmer's three moves and his hoe and can),
+     behind `?litdeskskills=0`: litDeskTagSkill */
+  { id: 'skills', manifest: '/sprites/look/skills/roles.json', sw: 'litdeskskills' },
+  /* v2.3.6979 (card LIT, PR 19): + the fire-lighter ('fire', a set of its
+     own: no phone loads it, lookSets/fire.js), behind the gathering figures'
+     own `?litdeskskills=0` (he is one of them): litDeskTagSkill */
+  { id: 'fire', manifest: '/sprites/look/fire/roles.json', sw: 'litdeskskills' },
+  /* v2.3.6979 (card LIT, PR 19): + the shield's three views ('shield', a set
+     of its own, lookSets/shield.js), slung and held, behind the kit's
+     `?litdeskkit=0` (the raised shield's stand-in is the kit's): litDeskTagShield */
+  { id: 'shield', manifest: '/sprites/look/shield/roles.json', sw: 'litdeskkit' }]);
 
 /* ── the choice ── */
 /** Lit here or not, pure for its inputs: { on, by }.  `lit` litChoice's
@@ -81,7 +118,8 @@ export function litDeskChoice(lit, look, v) {
 }
 let _on = false;
 let _decided = false;
-const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, lit: 0 };
+const _stats = { by: null, linked: null, warmMs: null, sets: 0, sheets: 0, shapeBytes: 0, shapeMiss: 0, entries: 0, full: 0, tagged: 0, headsTagged: 0, headEntries: 0, lit: 0,
+  speciesTagged: 0, speciesEntries: 0, kitTagged: 0, gearTagged: 0, sheenLit: 0, skillsTagged: 0, fireTagged: 0, shieldTagged: 0 };   /* v2.3.6974; v2.3.6975: + the armour's; v2.3.6979: + the fire-lighter's and the shield's */
 /** Once, as the figure program is installed (sharpPixels.js). */
 export function litDeskDecide(rendererName) {
   if (_decided) return _on;
@@ -135,6 +173,181 @@ export function litDeskTag(frames, set, sheet) {
   return frames;
 }
 
+/* ═══ v2.3.6968 (card LIT, PR 9): A HEAD PIECE'S FACING ═══
+   The head pieces come one picture a facing (entityRenderer.js
+   _loadTraitDir: the shipped picture, cropped; the colour catalogs' copies,
+   whole), never a strip: a picture is told its piece's sheet in the 'heads'
+   set and its FACING's name, and finds its cell by the sheet's own list of
+   facings when packed (a piece may lack one: the beard has no north).
+   Nothing where the lit form never draws, nor with `?litheads=0`. */
+let _headsMaybe = null;
+export function litDeskTagFacing(t, cat, id, dir) {
+  if (!t || !id || !litDeskMaybe()) return t;
+  if (_headsMaybe === null) _headsMaybe = !sw('litheads');
+  if (!_headsMaybe) return t;
+  t._btLitD = 'heads/' + cat + '-' + id;
+  t._btLitDir = dir;
+  _stats.headsTagged++;
+  return t;
+}
+
+/* ═══ v2.3.6974 (card LIT, PR 15): A SPECIES' FACE PIECE ═══
+   The monkey's muzzle and ears (and the alien's face piece) are drawn on a
+   computer from speciesArt.js's recoloured copy: a whole picture a facing
+   (its 256 frame, as the art is drawn) and, for the poses whose head moves,
+   a strip's frame at its own rectangle.  LIT part 13 baked the art once as
+   the set 'species' (tools/art/species-bake.mjs): a sheet a species with its
+   facings by name, a sheet a strip ('<id>@<pose-dir>') with its frames by
+   number, each frame's cell where the copy's rectangle is.  A copy's picture
+   is told its sheet and its NAME (the facing, or the frame's number); it
+   finds its cell by the sheet's own list when packed.  Nothing where the lit
+   form never draws, nor with `?litspecies=0`. */
+let _speciesMaybe = null;
+export function litDeskTagSpecies(t, sheet, name) {
+  if (!t || !sheet || name == null || !litDeskMaybe()) return t;
+  if (_speciesMaybe === null) _speciesMaybe = !sw('litspecies');
+  if (!_speciesMaybe) return t;
+  t._btLitD = 'species/' + sheet;
+  t._btLitDir = String(name);
+  _stats.speciesTagged++;
+  return t;
+}
+
+/* ═══ v2.3.6974 (card LIT, PR 15): THE STAND-INS AND THE WEAPONS ═══
+   A swing or a bow shot swaps the figure for its stand-in strips
+   (effectsRenderer.js: the body, the torso over the jog's legs, the legs),
+   and lays the weapon's strip over them; on a computer each is a recoloured
+   copy cut by the game's own packer (_sliceStandIn, or the body bake's
+   worker), or the bow's whole file a frame a step.  The look sets 'standin'
+   and 'weapons' keep the same art as colour numbers, cut by the same packer
+   (tools/art/role-bake.mjs), their shapes baked (shape-bake.mjs): a strip is
+   told its sheet by its file's name, and each frame finds its cell by its
+   number, as the body's do.  The body under greaves ('standinlegs') reads
+   the bare stand-in's shape: the same figure, the legs cut.  Nothing where
+   the lit form never draws, nor with `?litdeskkit=0`. */
+/** The look sheet a stand-in's or a weapon's file is, or null: pure (the
+ *  file's name; lit-desk-kit.test). */
+export function litDeskKitSheet(url) {
+  const n = String(url || '').replace(/^.*\//, '').replace(/\.(png|webp).*$/, '');
+  let m = /^(sword|bow)-(south|southwest|east|northeast|north|northwest)-(body|torso)$/.exec(n);
+  if (m) return 'standin/' + n;
+  m = /^jog-(south|southwest|east|northeast|north)-legs$/.exec(n);
+  if (m) return 'standin/' + n;
+  m = /^(sword|bow)-(south|southwest|east|northeast|north|northwest)-weapon$/.exec(n);
+  if (m) return 'weapons/' + (m[1] === 'sword' ? 'swing-' : 'bowshot-') + m[2];
+  return null;
+}
+let _kitMaybe = null;
+/** v2.3.6974: a stand-in's or a weapon's frames (their array, in order) told
+ *  their sheet by the file they were cut from. */
+export function litDeskTagKit(frames, url) {
+  if (!Array.isArray(frames) || !litDeskMaybe()) return frames;
+  if (_kitMaybe === null) _kitMaybe = !sw('litdeskkit');
+  if (!_kitMaybe) return frames;
+  const k = litDeskKitSheet(url);
+  if (!k) return frames;
+  const at = k.indexOf('/');
+  litDeskTag(frames, k.slice(0, at), k.slice(at + 1));
+  _stats.kitTagged++;
+  return frames;
+}
+
+/* ═══ v2.3.6975 (card LIT, PR 15b): THE ARMOUR ═══
+   The armour a computer draws is the shipped steel art cut into frames
+   (gearSheets.js _buildSheet and its worker, the walking layers;
+   effectsRenderer.js _gearStripFrame, the combat poses' layers), the metals
+   a tint over it: one strip a (slot, pose, facing), whatever the metal.  The
+   look sets 'gear' (the combat poses: swing, bowshot, chop, cook, fire, the
+   farmer's) and 'gearwalk' (stand, jog, hit, dodge, mine, fish, pickup) keep
+   the same art, cut by the same packer; a strip is told its sheet by its
+   slot, pose and facing, its frames by their number.  Only the art that
+   ships (the steel plate, the steel greaves, the full steel set, the
+   tee in the combat poses); anything else, nothing told.  Nothing where the
+   lit form never draws, nor with `?litdeskarmour=0`. */
+const GEAR_ART = Object.freeze({ chest: 'steelplate', legs: 'steelgreaves', fullset: 'steel', shirt: 'tshirt' });
+const GEAR_WALK_POSES = new Set(['stand', 'jog', 'hit', 'dodge', 'mine', 'fish', 'pickup']);
+/** The look sheet an armour strip is, or null: pure (lit-desk-armour.test). */
+export function litDeskGearSheet(slot, item, pose, dir) {
+  if (!slot || GEAR_ART[slot] !== item || !pose || !dir) return null;
+  const walk = GEAR_WALK_POSES.has(pose);
+  if (slot === 'shirt' && walk) return null;   /* the walking tee is baked into the body (LIT 6) */
+  if (slot === 'fullset' && !walk) return null;
+  return (walk ? 'gearwalk/' : 'gear/') + slot + '-' + pose + '-' + dir;
+}
+let _gearMaybe = null;
+/** v2.3.6975: an armour strip's frames (their array, in order) told their sheet. */
+export function litDeskTagGear(frames, slot, item, pose, dir) {
+  if (!Array.isArray(frames) || !litDeskMaybe()) return frames;
+  if (_gearMaybe === null) _gearMaybe = !sw('litdeskarmour');
+  if (!_gearMaybe) return frames;
+  const k = litDeskGearSheet(slot, item, pose, dir);
+  if (!k) return frames;
+  const at = k.indexOf('/');
+  litDeskTag(frames, k.slice(0, at), k.slice(at + 1));
+  _stats.gearTagged++;
+  return frames;
+}
+
+/* ═══ v2.3.6978 (card LIT, PR 18): THE GATHERING FIGURES ═══
+   The woodcutter, the cook and the farmer are whole pre-drawn figures
+   (public/sprites/skills/), recoloured for a look by their own bakes
+   (effectsRenderer.js _bakeChopStrip, the cook's split bake, the farmer's
+   _bakeFarmBodies, a peer's _peerFigFrames) and cut by the game's packer;
+   the farmer's hoe and can are strips of their own, a frame a step.  The
+   look set 'skills' keeps the same figures as colour numbers, cut by the
+   same packer (lookSets/skills.js: the woodcutter's twelve played frames),
+   their shapes baked (skills.png): a strip is told its sheet by its maker,
+   its frames by their number, as the stand-ins'.  The figure under greaves
+   (its legs cut) and a drawing's layer read the whole figure's shape.
+   Nothing where the lit form never draws, nor with `?litdeskskills=0`.
+   v2.3.6979 (card LIT, PR 19): the fire-lighter too -- his figure had no set
+   (no shape to read: the one gathering figure left flat on a computer); he
+   has his own now, 'fire' (lookSets/fire.js, his strip through his own bake
+   _bakeFireSplit; not a sheet of 'skills', which every phone drawing the
+   townsfolk's trades loads whole), and his strips are told it as these are
+   (yours, its drawings' layer, a peer's figure and drawings). */
+const SKILL_SHEETS = Object.freeze(new Set(['chop-west', 'cook-south', 'farmhoe-south', 'farmhoe-prop-south', 'farmwater-south', 'farmwater-prop-south', 'farmkneel-south']));
+const FIRE_SHEETS = Object.freeze(new Set(['fire-south']));   /* v2.3.6979: the set 'fire' */
+let _skillsMaybe = null;
+/** v2.3.6978: a gathering figure's frames (their array, in order) told their sheet. */
+export function litDeskTagSkill(frames, sheet) {
+  const set = !sheet ? null : SKILL_SHEETS.has(sheet) ? 'skills' : FIRE_SHEETS.has(sheet) ? 'fire' : null;   /* v2.3.6979: + the fire-lighter's set */
+  if (!Array.isArray(frames) || !set || !litDeskMaybe()) return frames;
+  if (_skillsMaybe === null) _skillsMaybe = !sw('litdeskskills');
+  if (!_skillsMaybe) return frames;
+  litDeskTag(frames, set, sheet);
+  if (set === 'fire') _stats.fireTagged++; else _stats.skillsTagged++;
+  return frames;
+}
+/* ═══ v2.3.6979 (card LIT, PR 19): THE SHIELD ═══
+   Never checked by a lit part, and flat: slung on the back (standing,
+   jogging) and raised in hand, the shield is one of three plain pictures
+   (shieldSprites.js: front, three-quarter, side, mirrored for the other
+   half), loaded whole through Assets and never told a sheet.  The set
+   'shield' keeps the three as colour numbers, a sheet a view of one frame
+   (lookSets/shield.js), their shapes baked (shield.png): a view's picture is
+   told its sheet once, as it loads; the slung pair, the held sprite and the
+   stand-in's clone behind him all draw that one texture.  Nothing where the
+   lit form never draws, nor with `?litdeskkit=0`. */
+const SHIELD_VIEWS = Object.freeze(new Set(['front', '3q', 'side']));
+/** v2.3.6979: a shield view's picture told its sheet. */
+export function litDeskTagShield(t, view) {
+  if (!t || !SHIELD_VIEWS.has(view) || !litDeskMaybe()) return t;
+  if (_kitMaybe === null) _kitMaybe = !sw('litdeskkit');
+  if (!_kitMaybe) return t;
+  t._btLitD = 'shield/' + view;
+  if (t.__btIx == null) t.__btIx = 0;
+  _stats.shieldTagged++;
+  return t;
+}
+/** The views a shield's picture may be told (lit-desk-fire.test). */
+export const LIT_DESK_SHIELD_VIEWS = SHIELD_VIEWS;
+
+/** The sheets a gathering figure may be told (lit-desk-skills.test). */
+export const LIT_DESK_SKILL_SHEETS = SKILL_SHEETS;
+/** v2.3.6979: the fire-lighter's (lit-desk-fire.test). */
+export const LIT_DESK_FIRE_SHEETS = FIRE_SHEETS;
+
 /* ── the shapes and the directory ── */
 const _sheets = new Map();         /* 'body/jog-east' -> { base, qw, qh, fw, cells } */
 let _shapeSrc = null;
@@ -152,6 +365,7 @@ export function litDeskReady() {
     const got = [];
     let total = 0;
     for (const s of DESK_SETS) {
+      if (s.sw && sw(s.sw)) continue;   /* v2.3.6968: a set's own off-ramp */
       try {
         /* the look sets' own 60 s limit (lookPalette.js manifestOf), no retry: a set that
            failed is drawn flat (the loading screen waits for this, never for ever) */
@@ -172,7 +386,11 @@ export function litDeskReady() {
       for (const [sheet, [o]] of g.off.at) {
         const e = g.m.sheets[sheet];
         const ds = e.ds || 1;
-        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: g.m.fw || 128, cells: e.cells || [] });
+        /* v2.3.6974: a sheet's frames by name -- its facings (the heads, a
+           species), or its frames' numbers (a species' overlay strip);
+           `native`: drawn at the art's own size, a texel a sheet px */
+        const names = e.dirs || (Array.isArray(e.frames) ? e.frames.map(String) : null);
+        _sheets.set(g.s.id + '/' + sheet, { base: g.base + o, qw: Math.ceil(e.w / ds / 4), qh: Math.ceil(e.h / ds / 4), fw: e.fw || g.m.fw || 128, cells: e.cells || [], dirs: names, native: !!g.s.native });   /* v2.3.6974: + a sheet's own frame width (the swing's 320 to 402) */
         _stats.sheets++;
       }
       _stats.sets++;
@@ -196,7 +414,9 @@ export function litDeskGeometry(info, i, frame, trim, orig, srcW, srcH) {
   const c = info && info.cells[i];
   if (!c || c[6]) return null;                 /* a blank frame: nothing to light */
   const tx = c[2] < 0 ? 0 : c[2], ty = c[3] < 0 ? 0 : c[3];
-  const kd = info.fw / ((orig && orig.width) || frame.width || info.fw);
+  /* v2.3.6974: a set drawn at its art's own size (the species: a facing's
+     whole 256 frame, an overlay's own rectangle) is a texel a sheet px */
+  const kd = info.native ? 1 : info.fw / ((orig && orig.width) || frame.width || info.fw);
   const ox = ((trim ? trim.x : 0) - frame.x) * kd - tx + c[0];
   const oy = ((trim ? trim.y : 0) - frame.y) * kd - ty + c[1];
   return { srcW, srcH, kd, ox, oy, base: info.base, qw: info.qw, qh: info.qh };
@@ -208,7 +428,10 @@ function entryOf(t) {
   const info = _sheets.get(t._btLitD);
   const src = t._source;
   if (!info || !src || !_dir) return 0;
-  const g = litDeskGeometry(info, t.__btIx | 0, t.frame, t.trim, t.orig, src.width, src.height);
+  /* v2.3.6968: a head piece's facing by its name in the sheet's list */
+  const ix = t._btLitDir ? (info.dirs ? info.dirs.indexOf(t._btLitDir) : -1) : (t.__btIx | 0);
+  if (ix < 0) return 0;
+  const g = litDeskGeometry(info, ix, t.frame, t.trim, t.orig, src.width, src.height);
   if (!g) return 0;
   const key = t._btLitD + '|' + g.srcW + 'x' + g.srcH + '|' + g.kd + '|' + g.ox + ',' + g.oy;
   let e = _entries.get(key);
@@ -219,6 +442,7 @@ function entryOf(t) {
     const at = ((e / DIR_PER_ROW | 0) * DIR_W + (e % DIR_PER_ROW) * 3) * 4;
     _dir.set([g.srcW, g.srcH, g.kd, 0, g.ox, g.oy, 0, 0, g.base, g.qw, g.qh, 0], at);
     _stats.entries = _entries.size;
+    if (t._btLitDir) { if (t._btLitD.startsWith('species/')) _stats.speciesEntries++; else _stats.headEntries++; }   /* v2.3.6968; v2.3.6974: + a species' */
     _dirSrc.update();
   }
   t._btLitDE = e + 1;
@@ -273,7 +497,7 @@ highp vec2 litDeskGrad(highp vec2 uv)
 `;
 /** The texture bit: Pixi's sharp chain (sharpPixels.js), its id decoded, and
  *  the light after it.  `sampleGlsl` and `chainBit` are sharpPixels.js's own. */
-export function litDeskTextureBit(n, sharpBit) {
+export function litDeskTextureBit(n, sharpBit, after) {
   const b = sharpBit(n);
   return {
     name: 'texture-batch-bit',
@@ -295,12 +519,26 @@ ${LIT_VERT_DECL}`,
     },
     fragment: {
       header: b.fragment.header + LIT_FRAG_DECL + LIT_DESK_FRAG,
-      main: b.fragment.main + `
+      /* v2.3.6975: `after`, the light left to LIT_DESK_AFTER_BIT (the shine's
+         lit form: the light once, after the shine) */
+      main: b.fragment.main + (after ? '' : `
                 if (vLit > 0.5) outColor.rgb = min(outColor.rgb * litShade(litDeskGrad(vUV), uvDx, uvDy), vec3(outColor.a));
-            `,
+            `),
     },
   };
 }
+/** v2.3.6975: the light once at the very end, after every bit before it (the
+ *  shine's lift): on the colour drawn, premultiplied, kept under its alpha. */
+export const LIT_DESK_AFTER_BIT = Object.freeze({
+  name: 'lit-desk-after-bit',
+  fragment: {
+    end: `
+                if (vLit > 0.5) finalColor.rgb = min(finalColor.rgb * litShade(litDeskGrad(vUV), uvDx, uvDy), vec3(finalColor.a));
+            `,
+  },
+});
+/** v2.3.6975: a frame packed into the shine's lit form (the probe's count). */
+export function noteLitDeskSheen() { _stats.sheenLit++; }
 const _shaders = new Map();
 /** The lit form for `n` picture slots (its own program, 'batch-sharp-lit'). */
 export function litDeskShader(n, sharpBit) {

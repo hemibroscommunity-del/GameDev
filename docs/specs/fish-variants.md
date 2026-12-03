@@ -38,6 +38,44 @@ owner asked it to), and this PR builds them.
 - **Diego** pays and charges an albino **x5**, a large one **x10** the plain
   fish (he still pays half what he charges).
 
+## v2.3.6958: the weight at the catch (card OG part 37)
+
+The owner, 2026-12-02: *"Also thinking the size / weight of the fish you catch
+is announced upon catching in a little pop up message above character. Good
+idea? Pop up messages have been pretty hit and miss because messages tend to
+flash and fade so it's hard to read"*; asked and answered "Yes" (16:13 UTC):
+every catch shows the fish's weight in the quest card's form, big only for a
+personal best of that fish.
+
+- **The worker weighs each fish AT THE CATCH** (fishlog.js
+  `_fishWeighAtCatch`, called by `_fishCatch`): `rollFishWeight`, the
+  Inspect's ranges and dice. `harvest_credit.fish` carries `g` (its grams),
+  `best` (the species' best after it) and `nb: 1` on a personal best.
+- **One weight a fish.** A fish weighed at its catch is NOT counted in `u`, so
+  Inspect never rolls it again: it answers `{none, atCatch: 1, best}` ("Each
+  Minnow is weighed as you catch it. Your best: 0.18 kg."). `u` keeps only
+  the fish caught before this (or with the switch off), and Inspect still
+  weighs those, once each. The lever's `give` still puts fish in AS CATCHES
+  to weigh (the Test panel's Inspect buttons).
+- **Writes** (rule 10, cost-guard §12d-e): an ordinary catch writes nothing
+  of its own (its weight is said, not kept: no record holds it); a personal
+  best writes the log at once, before the catch's message, and enters its
+  board (a put only when it places; the board read once a worker's life, the
+  first best's entry following that read). 72 catches of one fish: 6 log rows
+  for its 6 bests, against 6 paced rows the old way, and a best gets rarer
+  with every fish (about ln n of n). Inspect on a fish weighed at its catch
+  writes nothing.
+- **The page** (src/game/fishCard.js, ui/panels/FishCatchPop.jsx): an
+  ordinary catch one line for 4 s, a best the big card for 8 s, in the quest
+  card's form; an albino's or a large one's words fold into its name;
+  `docs/UI-DESIGN-NOTES.md` "A fish caught".
+- **Caps and switches:** `caps.fishcatchweigh` (join.js, its own line; in
+  `CAP_GATES`), off with `fishcatchweigh: false` in the live flags (or the
+  scales closed, `fishweigh: false`): the catch counted to weigh at Inspect,
+  no weight on the wire, as before. `?fishcard=0` on the page: the old
+  floaters. Suite: `server/test/fish-catch-weigh.test.mjs`; phone:
+  `mp-fishcard` (mp-fishvariants plays the switch off: the old path).
+
 ## The numbers (server/src/fishlog.js `FISHLOG`, mirrored in src/data/fishVariants.js)
 
 | fish | plain (and albino) | large (3-5x the plain biggest) |

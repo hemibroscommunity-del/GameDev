@@ -16,7 +16,8 @@ import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { recolorHairToCanvas } from '../characterPortrait.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
-import { headLookTextures, headLookReady } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers */
+import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
+import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
 
 export const HAIR_COLOR_CATALOG = [
   { id: 'default', name: 'Default', swatch: '#5a3a22', target: null },
@@ -158,7 +159,7 @@ function build(hairId, colorId) {
       const cv = recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */
-      tex[dir] = t;
+      tex[dir] = litDeskTagFacing(t, 'hair', hairId, dir);   /* v2.3.6968: a computer's lit form finds its shape (litDesk.js) */
     } catch (e) { /* dir missing -> renderer falls back */ }
   })).then(() => { _cache[key] = tex; _capCache(); delete _building[key]; });
 }
@@ -182,8 +183,9 @@ export function getColoredHairTextures(hairId, colorId) {
      thin lit rim (a light color washes out, even "black" lifts to a brown-gray)
      while the NATIVE sprite is the truest black.  So long hair always renders
      native -- its picker only offers a single black swatch (see BroTown). */
-  if (hairId === 'long') return null;
-  if (!hairId || hairId === 'none' || !colorId || colorId === 'default' || !hairColorTarget(colorId)) return null;
+  if (hairId === 'long') return headLookAsDrawn('hair', hairId);   /* v2.3.6968 (card LIT, PR 9): in its own colours, while lit, from the numbers as drawn (headLook.js headLookAsDrawn); else null: the shipped picture */
+  if (!hairId || hairId === 'none') return null;
+  if (!colorId || colorId === 'default' || !hairColorTarget(colorId)) return headLookAsDrawn('hair', hairId);
   /* v2.3.3753: from the shared numbers when they can draw it (headLook.js) */
   const look = headLookTextures('hair', hairId, hairColorTarget(colorId));
   if (look) return look;

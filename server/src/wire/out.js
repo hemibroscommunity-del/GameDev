@@ -626,8 +626,9 @@ export const WIRE_OUT = [
   // Pool / progression mirrors
   { name: 'harvest_credit', dir: 'out', at: 'gathering.js _handleNodeStrike; phone: wsClient direct',
     wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
-    reqId: 'nodeId', trust: {}, absent: 'dropped: no payload is ignored; default: no newLevel shows \'?\'',
-    bad: ['clamped'], answer: 'none' },
+    reqId: 'nodeId', trust: {}, absent: 'dropped: no payload is ignored; default: no newLevel shows \'?\'; default: no fish.g says the old floater words (an albino or a large one) and no card',
+    bad: ['clamped'], answer: 'none',
+    note: ['v2.3.6958 (card OG part 37): `fish` carries `g` (the catch\'s grams, rolled once, never again at Inspect), `best` (the species\' best after it) and `nb: 1` on a personal best (fishlog.js _fishWeighAtCatch), against caps.fishcatchweigh; the page\'s fish card'] },
   // v2.3.2956: the server-rolled gathering hits (gathering.js
   // _sendGatherHits).  A forged plan relayed to a harvester would paint
   // numbers the worker never rolled and open their gesture window early.
