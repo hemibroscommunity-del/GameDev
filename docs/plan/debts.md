@@ -1426,3 +1426,154 @@ each a SAMPLE of the card's dodges, not all.
 - Fast-lane condition 1 held for all eight (#2503's, #2504's and #2507's
   `server/test` suites import only page code; #2507 reads worker-free
   files as text).
+
+## The PRs of sitting 81 (PTS's stack HELD; the fish, the shovel, the ground words) and the fast lane read (v2.3.6886)
+
+Read at main d8f2d29f, 0358f5b7, eb3667a7, 7dd7a8a1, 6f743f77, 8139c65e and
+1940b51d (#2552, #2554, #2550, #2555, #2557 and #2556 landed at 00:06,
+00:36, 00:39, 01:01, 01:29 and 01:50 UTC 12-03, during the sitting). Purpose reviews on the top model (four lanes); the fast-lane
+readings one lane a card, each a SAMPLE of the card's dodges, not all.
+
+- PTS (#2506 the six points, 82d72436, with #2514 the pot, fad3a897): HELD,
+  a bug in behaviour: the kill switch strands every point. Migration v23
+  (`prog3SixRedeal`, `server/src/prog3.js`:799) deals every point into
+  `free` whatever the switch says (its own comment: "the free points it
+  deals stay spendable there"; six-points.md:270), but the page reads
+  `free` only under `caps.sixPoints` (`src/data/prog3.js`:790 on #2514),
+  which `sixpoints: false` withholds: a level-40 sword / level-4 bow
+  character shows Sword 0, Bow 9, Body 0 (today's rule: 117 and 117), no +
+  lights, and the points reset answers 'none' (`pointsreset.js`:140, nothing
+  placed). Mend (either): the page reads `free` whenever the worker's block
+  carries it (an older worker never sends it: either side still ships
+  first; mirror-audit 12b's cap-off check changes with it), or the worker
+  folds `free` back into the lane and shared pools at the join while the
+  switch is off. Otherwise clean: every write through the points door; v23
+  stays unfinished on a failure; the cap on its own line; forged spends
+  refused; the card's seven page dodges (mirror-audit 12b) RED; the
+  lane's eight worker plants RED but two caught only by a neighbour. Next
+  jobs: (1) `server/src/migrations.js`:858: v23's run wrapped in `try {...}
+  catch { return false }` stays green in `migrations` and `six-points` (a
+  migration that swallows its throw is marked done; any migration); (2)
+  PR 2's "26 planted faults" are listed nowhere: write them down; (3) a
+  weapon spend taking the first weapon's free points is green in
+  `six-points` (red only in mirror-audit); a cap moved onto the long line
+  green in `caps-audit` (red only in traps-wire §316).
+- PTS (#2520 the partners, 41a7231f; #2528 the numbers, 8b98ec29): clean
+  (held only by the stack under them). Each of the six switches off gives
+  today's number exactly; the caps on their own lines; no new
+  `_applyDamage` caller, the hp clamp through `_hpSet`; the partners read
+  only the worker's record; the smoulder always ends, one a target, pvp
+  only on a landed blow. Card plants (3c, 6c, 2j, partners 3f, an inverted
+  reader) RED; a memoised switch RED; `Object.assign` on hp RED. Next jobs:
+  (1) `combat.js`:1697: the smoulder's lane read from the phone's `slot`
+  claim instead of `_effSlot` stays green in all seven suites; (2)
+  `hitproof.js` `_hitReachPx` stays 675 under `shortranged`: tighten once
+  the page flies 300; (3) a `manarung` flip reaches an online player's
+  `manaBlocks` only at the next recompute (partners has
+  `_partnerBarsCheck`); (4) the owner's question: a flame gem beside a
+  non-burning one: a burn and a smoulder from one player at once, flame out-
+  burning frost by only +5 a tick.
+- PTS (#2532 the partners shown, 8f7c8933; #2541 the short reach,
+  a7067d37): clean. Either side ships first; nothing the page works out is
+  sent; TRAPS §236 holds (sight and landing read one number, under the
+  worker's bound at Range 0 and the top: 750 against 1,046); mirror-audit
+  calls the worker's real readers. The card's four plants RED; a BASE_PX
+  read once RED; a copied 675 in `projectiles.js` RED in peer-shots 1c (green
+  in mirror-audit). The stale Power page (gear changed behind it) is a debt,
+  not a bug: the worker pays the same. Next jobs: (1) `src/data/prog3.js`:915
+  `prog3RangeMult` dropping `statPartner` stays green (mirror-audit's curve
+  pairs have no range row and its short-reach block turns partners off);
+  (2) `Menus3Partner.jsx`:267 `partnerOf` dropping `!isPartnersEnabled()`
+  stays green (no suite imports it; mp-partners plays only with the cap);
+  (3) the meal read prefers the new bread's timer even when expired; a pet
+  in its trap reads not out on the page, out at the worker.
+- PTS (#2539 the block by the hit, d2ca81e7; #2548 stamina's saving,
+  2e705ccf): NOT REVIEWED, not listable: they are siblings of #2532/#2541
+  on pts-numbers and meet them in code (`src/data/prog3.js`
+  `setProg3DisplayCaps` against #2532's `prog3PageCaps`, `wsClient.js`'s
+  caps call, `mirror-audit.test.mjs`, `systems.mjs`): their builder merges
+  claude/pts-reach in. Their mp-membudget heap 43.0/42.8/42.3 against the
+  42.5 line (main's own #2552 read 43.2 locally): LOOK at the next sitting.
+  Draft #2553 (mp-blockhit, unproven, not for merging) runs with them.
+- PTS's merge order: #2514 (pot) and #2520 (partners) are siblings on
+  pts-six and conflict (docs/plan/status/PTS.md, caps-audit's allow list):
+  the builders' order fails at #2520. Written out at sitting 81 (tree
+  5775d34a on d8f2d29f): six, pot, then partners (PTS.md theirs; caps-
+  audit: pot's sixPoints-gone comment + partners' row), numbers
+  (`wsClient.js` import: the pot's line with `setMilestonesRetired` ->
+  `setProg3DisplayCaps`; caps.md `node tools/dev/caps-census.mjs`), shown
+  (the import without `setProg3DisplayCaps`; caps-audit both rows gone;
+  UI-DESIGN-NOTES both sections; caps.md again), reach (`src/state/data.js`
+  `_shortRanged` then `_sixPoints`; caps.md again). Precheck on that tree
+  with #2538, #2529, #2505 on 0358f5b7 (tree 70920bac): 0 FAIL, 5 WARN.
+  Best: the builder merges pts-pot into pts-partners so the stack is one
+  line.
+- FRM (#2505, the shovel, bbe1c27a): LISTED. Sitting 80's hold CURED
+  (`bank.js`:238 `_bankKept` true for the shovel, a §13 check; the mend
+  removed: `farmspots` RED, 4 checks). The drop route (buy, `item_drop`,
+  buy, pick up: two shovels, `itemdrop.js` `_handleItemDrop` refuses no kept
+  tool; the axe the same on main) is sitting 80's next job (2), not a hold:
+  mend `_handleItemDrop` refusing `this._bankKept(ask.key)` and a §13 check
+  (it cures the axe too). The trade window (`trade2.js`:368) has no tool
+  exclusion either (read, not run).
+- OG (#2529, the fish weighed at the catch, de4ebdb7): LISTED, clean. An
+  ordinary catch writes nothing; a best's log put before `harvest_credit`;
+  the board only when it places; the weight the worker's; switch off is
+  today's path. Plants P1-P9 RED (a deferred save, a phone's weight, a
+  computed cap key, an alias gate). Part 37 is not in OG.md: write it. Next
+  jobs: (1) `gathering.js`:1663 `fishCaught.g = swipeFp.g` (a weight inside
+  a trusted `claim` field) green in `fish-catch-weigh` and `wire-hostile`
+  (§6a dresses top-level fields only); (2) `fishlog.js`:266 an alias read
+  of the wrong flag green (no suite writes `fishcatchweigh: true`).
+- ART (#2538, the eleven ground words, 93849717): LISTED. Only
+  `placed.js`'s four hashes change; nothing under server/; no deploy.
+- FRM #2510/#2526 and TRE #2508/#2523: NOT REVIEWED; each conflicts with
+  main (FRM: `server/test/picture-door.test.mjs`,
+  `src/rendering/preloadAnimations.js`, `src/state/skills.js`; TRE:
+  `tools/dev/tag-blocks.json`, `tools/guards/lib/wheelBakesSeen.mjs`, and
+  `placed.js` once #2538 lands: a re-bake of both Wheels): their builders
+  merge main first. #2526 had no workflow run: dispatched by hand at 00:05.
+
+### The fast lane read at sitting 81 (finish.md part 8 rule 4; a sample)
+
+Condition 1 held for all 35 (#2556, OG 39 job 2, the framed map, at 01:50:
+clean; debts: `mp-wheelmap.mjs`:130 now plays `mapframe=0`, so the framed
+default is played only by mp-questlines and mp-minirejoin (not on a PR),
+sideways only with QL_SIDE=1; `WorldMapOverlay.jsx` minimap onClick ignores
+a real tap within 0.8 s of the world coming up; #2557, LIT's body sheets, at 01:29: clean; a
+debt: `playerSkins.js` `fullSheetSpared` is asked once at the look's load, so
+the Test panel's `lookpalette`/`lookarmour` flipped live, or the program
+latching off after the lift, shows the default skin a few frames while the
+spared sheets bake lazily; #2550, ART 6's run frames tool page, landed at
+00:39 UTC: tools and docs only, nothing the game loads: read by its files;
+#2555, LIT 19, a computer's fire-lighter and shield lit, at 01:01: clean, its
+four grown lists each true: the two look sets are offline-bake loaders the
+game never imports, their sheets awaited behind the loading screen
+(`preloadAnimations.js`:405); words-census's `src/rendering/lookSets/`
+exemption is broad: a later set that draws words would hide, a debt to watch). Clean: #2511, #2517, #2518, #2521, #2524, #2554 (OG;
+#2554 landed at 00:36 UTC during the sitting: the coach's hold no longer
+paints the left stick in the controller, likely meant);
+#2512, #2516, #2519, #2525, #2527, #2531, #2537, #2540, #2543, #2547, #2552
+(LIT); #2522 (STL: no re-bake was owed, the plan's changes only under
+`?stalltown`; wheel-bakes green on main), #2533, #2534, #2536, #2551 (ART).
+- OG #2515: A MEND OWED ON MAIN (words): `QuestCoach.jsx`:619 says "Tap the
+  arrow." at the sideways chip, which now shows the plus (`guideArrow.js`
+  follows it; the coach does not).
+- LIT #2530: THE OWNER'S QUESTION (TRAPS §305): removing the x32 in
+  `wheelGround.js` emberPiece (:58, read at :499) turned ON the Flame
+  Fields' glowing lava ground, never seen, by day too; `?litfx=0` does not
+  remove it (only `?lit=0`), though the body says it turns off "all of the
+  above". Ask the owner; if no, gate :499 on `!sw('litfx')`.
+- OG #2535: `characterPortrait.js`:~1258 one 10-14 ms `getImageData` of the
+  768 px figure on a look change in play, not in `held-budget.mjs` (band it
+  or list it); `.bt-hudframe` `touch-action: none` on purpose (TRAPS §229:
+  say why in the notes); mp-hudframe never run.
+- LIT #2544: batch-sheen-lit not measured on a real Windows/Mac chip (it
+  has a self-test and falls back alone). #2546: `paletteLoad.js`:~220
+  counts a ground twice in the QA stats under `?litfx=0`; the lit floor
+  has no mipmaps (by design).
+- ART #2542: `tools/art/bro-test-sync.mjs --check` reports 2 STALE copies on
+  main (`public/tools/bro-test/game/src/game/switches.js`, `tables.js`,
+  likely #2522's form): nothing flags the drift; re-sync. #2545: no
+  `?name=0` for the Ground Studio's shared 96 colours (a tool, not the
+  game: only `bible.js`'s `PAIR`).
