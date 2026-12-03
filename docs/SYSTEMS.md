@@ -180,7 +180,7 @@ The life skills: gathering, cooking, smithing, the farm, fishing, trapping.
 
 - **Files**: `src/rendering/tables/`: skills
 - **Files**: `server/src/`: gathering, cooking, smelting, armorforge, forgeladder, farm, farmorders, farmspots, fishlog, trapping, hardening, hardenedwood, drawgather, firetrail, gscopper, shardcrack, gems
-- **Files**: `src/game/`: smithing, forgeTabs, farmFeedback, farmTrip, farmWalk, farmWork, fishWeigh, fishCard, fishCatchShow, trapping, tierOre, tierTrees, drawGather, lifeSkillRewards, harvestDoor, quickEat, fightFood, mastery, shardCrack, fireRefuse
+- **Files**: `src/game/`: smithing, forgeTabs, farmFeedback, farmTrip, farmWalk, farmWork, fishWeigh, fishCard, fishCatchShow, trapping, tierOre, tierTrees, nodeSeen, drawGather, lifeSkillRewards, harvestDoor, quickEat, fightFood, mastery, shardCrack, fireRefuse
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#skills)
 - **Words**: `gather`, `cook`, `smelt`, `smith`, `forge`, `farm`, `fish`, `trap`, `harden`, `firemaking`, `skill`, `gem`, `ore`, `tree`, `shard`

@@ -166,6 +166,10 @@ import { pageIsPinchZoomed } from '@/data/joinGate.js';   /* v2.3.2388 */
 import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   toDisplayDamage, /* v2.3.2520: the display damage scale */
   hasGatherTool,
+  nodeShown /* v2.3.7041: drawn and solid -- the tool's rule and the pines everyone sees (card TRE part 2) */,
+  NEED_AXE_TEXT /* v2.3.7041: "You need the axe" (src/data/say/seenPines.js) */,
+  rangedBasePx as mcRangedBasePx, bowReachPx as mcBowReachPx /* v2.3.6986: BOW_RANGE_PX x Range as this worker flies it (caps.shortRanged; data/rangedReach.js, through the barrel since v2.3.7041) */,
+  tryWithoutTool, pressWithoutTool /* v2.3.7041: a tap or a press at a town pine with no axe says so (game/nodeSeen.js, re-exported by lifeSkills.js) */,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
 import { waitForWheelArrival } from '@/game/wheelHome.js';   /* v2.3.3025: the loading screen waits for the way in */
@@ -484,7 +488,6 @@ import { tickJump, landJump } from '@/game/jumpActions.js';   /* v2.3.3017: jump
 import { rightTapBusy, tapFreeMaxMs, tapActIcon, attackingNow, tapPending, settleTapPress, requestTapAttack } from '@/game/tapJump.js';   /* v2.3.3105: a tap jumps only when nothing else wants it; v2.3.3145: and is not an attack until it is one; v2.3.3712: it attacks once now, never jumps */
 import { manualOn, tapLockOn, mcSwipes, mcPressIdle, mcBowSling, mcShotAngle, mcSwipeStart, mcSwipeMove, mcSwipeEnd, mcWasQuick, mcAssist, mcAskShot, mcAbort, mcMeleeAsk, mcSwingWaiting, mcSwingDone, mcReadyIn, mcTakeArmed, mcArmToggle, mcArmed, mcShoots } from '@/game/manualCombat.js';   /* v2.3.4395: manual combat (`?manual=1`): every attack is a swipe, no chosen lock */
 import { bowRangeMult as mcBowRangeMult, staffRangeMult as mcStaffRangeMult } from '@/data/gameSystems.js';   /* v2.3.4395: how far a quick flick's help reaches */
-import { rangedBasePx as mcRangedBasePx, bowReachPx as mcBowReachPx } from '@/data/rangedReach.js';   /* v2.3.6986: BOW_RANGE_PX x Range as this worker flies it (caps.shortRanged) */
 import { lockShotPoint as mcShotPoint } from '@/game/combatHelpers.js';
 import { interactKind } from '@/game/desktopControls.js';   /* v2.3.3105: what E (and now a tap on the right stick) does here; v2.3.4105: talkBeforeDoor retired (E never talks) */
 import { jumpAirborne, overLow, jumpLatched, jumpLatch, landedOver, flipBoost } from '@/game/jump.js';         /* v2.3.3017: ...and the low things it clears; v2.3.3499: a crossing once begun stays begun */
@@ -845,8 +848,12 @@ function nodeBlockEllipse(S, n) {
      each vein stopped you dead.  The Wheel's objects already keep this rule
      (wheelObjects.js: "what you can see is what stops you"); the resources
      now do too, and the moment the tool is in the bag the node is drawn and
-     solid on the same frame. */
-  if (!hasGatherTool(S && S.rpg, n.nodeType)) return null;
+     solid on the same frame.
+     v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): solid as it is
+     DRAWN -- the town's and the commons' pines are drawn for everyone, so they
+     stop everyone (lifeSkills.js nodeShown); a cut is still the tool's
+     (_tapHarvestAtCss's word, the Attack button's nearest node). */
+  if (!nodeShown(S && S.rpg, n)) return null;
   /* v2.3.3012: the Wheel's fishing spots stand in its real water -- water
      you swim in (v2.3.3003), its fish under you, or with ?noswim a wall the
      walk grid already keeps -- so the pond's ellipse would only take a bite
@@ -6198,7 +6205,10 @@ export var BroTown = function BroTown(_ref0) {
              ranged player still being offered a tree with a goblin on him.
              The scan is the same shape shieldButtonLive uses for the same
              question, over the same perimeter. */
-          var _monNear = false;
+          /* v2.3.7041: S._btnFree, the harvest's gate without a node (no lock, no monster near), kept for
+             Attack beside a pine with no axe (game/nodeSeen.js pressWithoutTool); written with _monNear, in
+             these lines, BroTown's being full (four-lines) and the _btnHarvest line pinned (context-button 6b) */
+          var _monNear = (S._btnFree = !_lockHeld, false);
           if (S.monsters && S.player) {
             var _mR = DATA.TARGET_PERIMETER_PX || 220;
             for (var _mi = 0; _mi < S.monsters.length; _mi++) {
@@ -6206,7 +6216,7 @@ export var BroTown = function BroTown(_ref0) {
               if (!_mm || !_mm.alive) continue;
               if (typeof _mm.curHp === 'number' && _mm.curHp <= 0) continue;
               var _mdx = _mm.x - S.player.x, _mdy = _mm.y - S.player.y;
-              if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { _monNear = true; break; }
+              if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { S._btnFree = !(_monNear = true); break; }
             }
           }
           S._btnHarvest = !!(S._nearNode && !_lockHeld && !_monNear);
@@ -8458,6 +8468,10 @@ export var BroTown = function BroTown(_ref0) {
       _desktopSleep: _desktopSleep,
       _desktopOpenWorkshop: _desktopOpenWorkshop,
       _desktopGather: _desktopGather,
+      /* v2.3.7041 (card TRE part 3): E beside a town pine with no axe says "You need the axe",
+         as the Attack press does -- desktopControls asks nodeSeen.js pressWithoutTool with these two */
+      nodeReach: nodeReachDist,
+      nodeBox: nodeWorldBox,
       /* v2.3.4105: _desktopNpcQuest and _desktopOpenKeeper (v2.3.3258: E
          beside a keeper opened his building) left with E's talk */
       _desktopShieldOn: _desktopShieldOn,
@@ -9670,7 +9684,10 @@ export var BroTown = function BroTown(_ref0) {
          tap there is a tap on the ground it looks like -- which also lets a
          visible resource beside it win the tap.  The tap then goes on to
          what it would do with nothing under it: let go of a lock, or jump. */
-      if (n !== _S._campfire && n.nodeType && !hasGatherTool(_S.rpg, n.nodeType)) return;
+      /* v2.3.7041 (card TRE part 2): what is DRAWN takes the tap -- a town or
+         commons pine too, for a player with no axe (lifeSkills.js nodeShown);
+         _tapHarvestAtCss then says "You need the axe" and sends nothing */
+      if (n !== _S._campfire && n.nodeType && !nodeShown(_S.rpg, n)) return;
       if ((nodeReachDist(_S, n) == null) !== !!far) return;
       var _nb = nodeWorldBox(_S, n);
       var _nsx, _nsy;
@@ -9725,7 +9742,14 @@ export var BroTown = function BroTown(_ref0) {
     /* Already harvesting: leave it alone -- you are doing the thing the tap
        would start.  Still consumed, so the caller does not fall through to
        clearing the lock or opening chat under the finger. */
-    if (_S._extraction) return true;
+    /* ═══ v2.3.7041: ...AND A PINE YOU HAVE NO AXE FOR SAYS SO ═══
+       The owner, about 14:05 UTC 2026-12-02: "just make message pop up saying
+       you need the axe if you try".  The town's and the commons' pines are
+       drawn for everyone (game/nodeSeen.js); a tap on one in reach with no
+       axe floats the word over it (tooFarWord's way, once a second) and is
+       taken -- nothing is sent to the worker, which would refuse it. */
+    if (_S._extraction || tryWithoutTool(_S, _tapNodeBest, hasGatherTool(_S.rpg, _tapNodeBest.nodeType), Date.now(),
+      { float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return true;
     try {
       var _tn = _tapNodeBest;
       if (_tn.nodeType === 'fishSpot') _startExtraction(_tn, 'fishing');
@@ -11664,7 +11688,13 @@ export var BroTown = function BroTown(_ref0) {
       var Sb = stateRef.current;
       var _ctxPress = ctxHarvestLive();   /* v2.3.6550: mode 5's Attack never takes the harvest branch: the button under the node does (card CT part 17); v2.3.6922: only with ?ctxharvest=1 (card OG) */
       if (Sb && Sb._extraction && !_ctxPress) { bSwipe.harvest = true; return; }
-      bSwipe.harvest = false;
+      /* v2.3.7041 (card TRE part 2; the owner: "just make message pop up saying you need the axe if you try"):
+         beside a town or commons pine with no axe, the press says "You need the axe" and sends nothing (game/nodeSeen.js).
+         v2.3.7041 (after main's merge, 12-03): folded with `bSwipe.harvest = false` (one statement: BroTown's are at
+         their line, four-lines) and so asked before the harvest's branch below -- the same as after it, as the two
+         never both take a press: pressWithoutTool refuses whenever S._btnHarvest is set, and that branch needs it */
+      if ((bSwipe.harvest = !!(Sb && !_ctxPress && pressWithoutTool(Sb, bSwipe, { now: Date.now(), hasTool: hasGatherTool, reach: nodeReachDist,
+        float: tooFarWord, place: tooFarPlace, box: nodeWorldBox, push: pushDmgPopup, text: NEED_AXE_TEXT })))) return;
       if (Sb && Sb._btnHarvest && Sb._nearNode && !_ctxPress) {
         ctxTap({ kind: 'node', thing: Sb._nearNode, skill: ctxSkillOf(Sb._nearNode) }, _ctxActs);   /* v2.3.6550: its four kinds by nodeType, as inline before (game/contextButton.js) */
         bSwipe.harvest = true;

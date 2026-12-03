@@ -317,6 +317,7 @@ const FORMS = {
   'room': '*',
   'rostercookie': '0|off|false',
   'seacover': '0',
+  'seenpines': '0',
   'selftest': '*',
   'sfxahead': '0|off',
   'shade': '0',

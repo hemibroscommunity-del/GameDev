@@ -3,6 +3,9 @@ import { ZONES } from './zones.js';
 import { flavorName, flavorSpotName } from './elements.js';
 /* v2.3.1189: was an eslint-grandfathered global (globalThis-resolved). */
 import { ZONE_RESOURCES, LIFE_SKILL_XP_BASE } from './items.js';
+import { nodeSeen } from '../game/nodeSeen.js';   /* v2.3.7041: the pines round BroTown, seen by all (card TRE part 2) */
+import { sw } from '../game/switches.js';   /* v2.3.7041: ?seenpines=0, through the page's one reader */
+import { SAY as SEEN_PINES_SAY } from './say/seenPines.js';   /* v2.3.7041: the word a try at a seen pine with no axe floats */
 
 /* ═══ LIFE SKILLS — §18 ═══ */
 /* v2.3.3090: on LIFE_SKILL_XP_BASE (items.js), 1000 -- twice the old 500 */
@@ -422,4 +425,25 @@ export function hasGatherTool(rpg, nodeType) {
     ? GATHER_TOOL_FOR_SKILL[skill] : null;
   if (!key) return true;
   return !!(rpg && rpg.inventory && (rpg.inventory[key] || 0) > 0);
+}
+
+/* v2.3.7041: `?seenpines=0` gives the old rule back (the commons' pines
+   hidden without an axe); read once, as the page's other switches are */
+const SEEN_PINES_ON = (() => { try { return !sw('seenpines'); } catch (e) { return true; } })();
+
+/** v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): is this node
+ *  DRAWN and SOLID for this player?  Every node you hold the tool for, and,
+ *  without it, the town's and the commons' pines (game/nodeSeen.js).  Being
+ *  a target, a label or a mark is still hasGatherTool's. */
+/** v2.3.7041: "You need the axe" (src/data/say/seenPines.js; no tap named,
+ *  so the same on a computer: say() would change nothing), for BroTown's
+ *  tap and Attack press (game/nodeSeen.js tryWithoutTool, pressWithoutTool) */
+export const NEED_AXE_TEXT = SEEN_PINES_SAY['seenPines.needAxe'];
+/* v2.3.7041 (after main's merge, 12-03): nodeSeen.js's two tries reach BroTown and
+   desktopControls through @/data/index.js with the word -- an import line fewer
+   in BroTown, whose statements are at their line (four-lines) */
+export { tryWithoutTool, pressWithoutTool } from '../game/nodeSeen.js';
+
+export function nodeShown(rpg, node) {
+  return nodeSeen(node, hasGatherTool(rpg, node && node.nodeType), SEEN_PINES_ON);
 }

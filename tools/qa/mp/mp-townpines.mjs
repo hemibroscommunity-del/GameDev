@@ -16,7 +16,15 @@
  *      the bag FROM THE WORKER;
  *   4. sees the cut pine as a stump (its node not alive) -- it grows back as
  *      every node does.
- * Picture: tools/qa/mp/out/townpines-cut.png.
+ * v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): and BEFORE the
+ * axe, as the character the worker made (no axe): a town pine is drawn with
+ * the axe's badge over it (the owner, about 14:05 UTC: "still show tree cut
+ * icon above tree as if you have axe"), the minimap marks no resource, the
+ * walk stops at its trunk, and a tap on it, Attack pressed beside it, or
+ * (v2.3.7041, card TRE part 3) a computer's E beside it,
+ * floats "You need the axe" and starts nothing ("just make message pop up
+ * saying you need the axe if you try").
+ * Pictures: tools/qa/mp/out/townpines-noaxe.png, townpines-needaxe.png, townpines-cut.png.
  *
  *   node tools/qa/mp/run.mjs townpines
  */
@@ -127,8 +135,97 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the top bar says BroTown (the world, not the retired map)', bar === true);
     await P.page.addStyleTag({ content:
       '.bt-quest-banner, .bt-quest-plate, *:has(> [data-coach-dismiss]) { visibility: hidden !important; }' }).catch(() => {});
-    await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});
     await H.devOp(wsPort, 'vitals', myId, { heal: true, god: true, godMinutes: 20 });
+
+    /* ═══ v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): FIRST WITH NO AXE ═══
+       A character made from the worker's defaults holds no axe.  A town pine
+       is drawn for it all the same, the axe's badge over it; it stops the
+       walk; a tap on it says "You need the axe" and starts nothing; and the
+       minimap marks no resource (no tool). */
+    const tools0 = await H.readState(P, (S) => ['woodcutting_axe', 'fishing_pole', 'mining_pickaxe'].filter((k) => ((S.rpg || {}).inventory || {})[k] > 0));
+    rec.ok(`a new character holds no axe (${JSON.stringify(tools0)}) (guard)`, tools0.indexOf('woodcutting_axe') < 0, tools0);
+    /* a town pine with open ground to its west and east (by the walk grid) and
+       no other resource within the run */
+    const lone = await P.page.evaluate(({ FOOT, FEET, RUN, ids }) => {
+      const S = window._gameState.current, all = S.gatherNodes || [];
+      for (const id of ids) {
+        const n = all.find((g) => g.id === id);
+        if (!n || n.alive === false) continue;
+        const by = n.y - FOOT - 4 - FEET;   /* the body's centre with the boots on the trunk's ellipse (tierTrees.js treeTrunkEllipse) */
+        if (all.some((o) => o !== n && Math.abs(o.x - n.x) < RUN + 60 && Math.abs(o.y - n.y) < 140)) continue;
+        let clear = true;
+        for (let dx = -RUN; dx <= RUN && clear; dx += 8) if (window.__btIsSolid(n.x + dx, by)) clear = false;
+        if (clear) return { id: n.id, x: n.x, y: n.y, by };
+      }
+      return null;
+    }, { FOOT: FOOT_DY, FEET: 52, RUN: 150, ids: (await P.page.evaluate(() => (window._gameState.current.gatherNodes || [])
+      .filter((n) => n && n.nodeType === 'tree' && /^wn-commons-/.test(String(n.id))).map((n) => ({ id: n.id, x: n.x, y: n.y }))))
+      .filter((n) => inTown(n.x, n.y)).map((n) => n.id) });
+    rec.ok(`a town pine with open ground either side (${lone ? lone.id : 'none'}) (guard)`, !!lone, lone);
+    if (lone) {
+      await travel(P, wsPort, myId, lone.x - 150, lone.by);
+      await P.page.waitForTimeout(1500);
+      const seen = await P.page.evaluate((nid) => {
+        const S = window._gameState.current;
+        const n = (S.gatherNodes || []).find((g) => g.id === nid);
+        const sp = n && n._pixiSprite, lb = n && n._pixiLabel;
+        const mm = window.__btMinimap || null;
+        return { drawn: !!(sp && !sp.destroyed && sp.visible !== false && sp.parent), label: !!(lb && !lb.destroyed && lb.visible), marks: mm ? mm.nodes : null };
+      }, lone.id);
+      rec.ok('with no axe the town pine is drawn, the axe\'s badge over it', seen.drawn && seen.label, seen);
+      rec.ok('...and the minimap marks no resource (they mark what you can harvest)', seen.marks === 0, seen);
+      /* walk east into it holding D (mp-unseenwall's walk) */
+      await P.page.keyboard.down('d');
+      const t0 = Date.now();
+      let last = -Infinity, still = 0, at = null;
+      while (Date.now() - t0 < 30000) {
+        await P.page.waitForTimeout(500);
+        at = await H.readState(P, (S) => ({ x: Math.round(S.player.x), y: Math.round(S.player.y) }));
+        if (at.x > lone.x + 60) break;
+        if (at.x <= last + 2) { if (++still >= 3) break; } else still = 0;
+        last = Math.max(last, at.x);
+      }
+      await P.page.keyboard.up('d');
+      await P.page.waitForTimeout(600);
+      at = await H.readState(P, (S) => ({ x: Math.round(S.player.x), y: Math.round(S.player.y) }));
+      await P.page.screenshot({ path: join(OUT, 'townpines-noaxe.png') });
+      rec.ok(`...it is solid: a walk east stops at its trunk (at ${at.x}, the pine at ${Math.round(lone.x)})`, at.x < lone.x - 5 && at.x > lone.x - 130, { at, lone });
+      await P.page.evaluate(() => { window.__btNeedTool = null; });
+      const tapped = await tapTree(P, lone.id, 3);
+      const after = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null,
+        pops: (S.dmgNumbers || []).map((p) => p && p.text).filter((t) => typeof t === 'string').slice(-4) }; });
+      await P.page.screenshot({ path: join(OUT, 'townpines-needaxe.png') });
+      rec.ok(`...and a tap on it says "You need the axe" and starts nothing (no chop, nothing sent) (${JSON.stringify(after.pops)})`,
+        tapped === false && !after.ex && !!(after.word && after.word.id === lone.id), { tapped, after });
+      /* v2.3.7041: and Attack pressed beside it (OG part 32's button, a thumb on its disc):
+         the same word, no chop (game/nodeSeen.js pressWithoutTool) */
+      await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; S.lockedTarget = null; window.__btNeedTool = null; });
+      await P.page.waitForTimeout(1300);   /* the word's once a second a pine */
+      const disc = (k) => P.page.evaluate((kind) => {
+        const el = document.querySelector('.bt-rjoy-base');
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        const t = new Touch({ identifier: 43, target: el, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 });
+        el.dispatchEvent(new TouchEvent(kind, { bubbles: true, cancelable: true, touches: kind === 'touchend' ? [] : [t], changedTouches: [t] }));
+        return true;
+      }, k);
+      const pressed = await disc('touchstart');
+      await P.page.waitForTimeout(300);
+      await disc('touchend');
+      await P.page.waitForTimeout(400);
+      const atk = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null, free: S._btnFree }; });
+      rec.ok('...and Attack pressed beside it says "You need the axe" too, and starts no chop', pressed && !atk.ex && !!(atk.word && atk.word.id === lone.id), { pressed, atk });
+      /* v2.3.7041 (card TRE part 3): and a computer's E beside it (desktopControls.js, the same
+         pressWithoutTool; the page's keys are a computer's, as the walk's D above) */
+      await P.page.evaluate(() => { const S = window._gameState.current; S.monsters = []; S.lockedTarget = null; window.__btNeedTool = null; });
+      await P.page.waitForTimeout(1300);   /* the word's once a second a pine */
+      await P.page.keyboard.press('KeyE');
+      await P.page.waitForTimeout(400);
+      const ekey = await P.page.evaluate(() => { const S = window._gameState.current; return { ex: !!S._extraction, word: window.__btNeedTool || null, free: S._btnFree }; });
+      rec.ok('...and E pressed beside it (a computer\'s key) says "You need the axe" too, and starts no chop', !ekey.ex && !!(ekey.word && ekey.word.id === lone.id), ekey);
+    }
+
+    await H.grant(wsPort, myId, 'item', { invKey: 'woodcutting_axe', count: 1 }).catch(() => {});
     await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).woodcutting_axe > 0, (v) => v, { timeout: 20000, label: 'the axe' }).catch(() => null);
 
     /* the trees you cut, and which stand in the town */
