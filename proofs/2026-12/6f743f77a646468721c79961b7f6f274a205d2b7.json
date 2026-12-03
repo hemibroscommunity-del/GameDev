@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6f743f77a646468721c79961b7f6f274a205d2b7",
+  "tree": "47b599c5d6d122a4c2f7ccdef88487758ceaca06",
+  "committedAt": "2026-12-02T17:00:35-08:00",
+  "subject": "Merge pull request #2555 from hemibroscommunity-del/claude/lit-desk-fire",
+  "files": 10063,
+  "bytes": 1168641383,
+  "listingSha256": "7eb125749d6cb4772d425fc288e96e6dea365805e7663d6ee146853b5c1c0b55",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
