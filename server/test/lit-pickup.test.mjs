@@ -23,7 +23,8 @@
  *   §7 v2.3.7105: the drawings move WITH the head on the frame the head is
  *      lifted over the plates or tucked behind the body (sitting 82's debt:
  *      they sat under the lifted head for that frame): the real lift run on
- *      a real Pixi Container.
+ *      a display with Pixi v8's own child order (the server's CI installs
+ *      no pixi.js: its childrenHelperMixin setChildIndex/addChildAt, kept).
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-25.md):
  *   D1 the head's drawings asked flat (`?lit=0` no longer today's picture):
@@ -34,7 +35,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';   /* the renderer by its system, never its path */
-import { Container, Sprite } from 'pixi.js';   /* v2.3.7105: §7's display, the real one (no worker code) */
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -121,9 +121,23 @@ check('§6 `?litpickup=0` (the switch table and the page\'s readers)', /const HE
   const a = ord.indexOf('const phead = display._bodyHead;'), b = ord.indexOf('const beard = display._facialHairSprite;');
   const lift = a >= 0 && b > a ? ord.slice(a, b) : '';
   const follow = fnText(LOOK, 'function _headMarksFollow(');
+  /* Pixi v8's child order (scene/container/container-mixins/childrenHelperMixin.mjs):
+     setChildIndex bounds-checks, then addChildAt takes the child out of its place
+     and splices it in at the index */
+  class Display {
+    constructor() { this.children = []; }
+    addChild(c) { c.parent = this; this.children.push(c); return c; }
+    getChildIndex(c) { const i = this.children.indexOf(c); if (i === -1) throw new Error('not a child'); return i; }
+    setChildIndex(c, index) {
+      if (index < 0 || index >= this.children.length) throw new Error('out of bounds ' + index);
+      const cur = this.getChildIndex(c);
+      if (cur === index) return;
+      this.children.splice(cur, 1); this.children.splice(index, 0, c);
+    }
+  }
   const run = (behind) => {
-    const d = new Container();
-    const mk = (label, visible = true) => { const s = new Sprite(); s.label = label; s.visible = visible; d.addChild(s); return s; };
+    const d = new Display();
+    const mk = (label, visible = true) => d.addChild({ label, visible });
     d._spriteBody = mk('body'); d._bodyHead = mk('head'); d._bodyHeadMarks = mk('marks');
     d._gearShirt = mk('shirt', false); d._gearLegs = mk('legs'); d._gearChest = mk('chest'); d._gearShoulders = mk('shoulders', false);
     if (behind) { d.setChildIndex(d._bodyHead, 5); d.setChildIndex(d._bodyHeadMarks, 6); d._headBehindGear = true; }
