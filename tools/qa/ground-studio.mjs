@@ -251,6 +251,12 @@ try {
     return { px: [d[0], d[1], d[2]], mean: S.means.commons };
   });
   ok('the progress map shows the commons in its new colour', mapPx.px.every((v, k) => Math.abs(v - mapPx.mean[k]) <= 2), mapPx);
+  /* v2.3.7092 (card ART, part 8): each new picture's card says whether it takes the game's light
+     (style/groundMeasure.js): its light and dark, the share that takes a step, and the verdict */
+  await page.waitForFunction(() => { const m = document.querySelector('[data-measure="commons|A"]'); return m && /light and dark/.test(m.textContent); }, null, { timeout: 30000 }).catch(() => null);
+  const meas = await page.evaluate(() => { const m = document.querySelector('[data-measure="commons|A"]'); return m ? { text: m.textContent, flat: m.classList.contains('flat') } : null; });
+  ok('a new picture\'s card says whether it takes the game\'s light (light and dark, the share, the verdict)',
+    !!meas && /light and dark \d\.\d\d · takes the light \d+% — (takes the light|too flat: ask again)/.test(meas.text) && meas.flat === /too flat/.test(meas.text), meas);
 
   /* ── 4. the preview ── */
   console.log('4. the preview at game size');

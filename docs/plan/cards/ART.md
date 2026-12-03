@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 8 (tag 7092): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in

@@ -489,6 +489,13 @@ ground swatches the Wheel needs (World Bible §13):
   browser. The owner uploads it to GitHub; a session unpacks it into the game.
 - **The style key** is read from the World Builder's own storage on the
   same site, so it is made once.
+- **Does it take the light** (v2.3.7092): each picture made in the Studio
+  says, under its thumbnail, its light and dark and the share of it that
+  takes a step of the game's light, with "takes the light" or "too flat: ask
+  again" (under 0.08 or 20%; `style/groundMeasure.js`). The game lights a
+  ground by its own light and dark, and the owner's first painted meadow
+  (0.04, 2%) read flat in the game. A grain that runs sideways or diagonally
+  is noted (it tiles in stripes). Files: `node tools/art/ground-measure.mjs`.
 - **"Saved on this phone"** (v2.3.2946) heads the page: which swatches this
   browser holds, by name, and when the last picture went in. Owner: *"I
   can't tell if the ground studio has saved what I put in earlier."* The
