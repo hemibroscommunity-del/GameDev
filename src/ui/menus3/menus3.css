@@ -155,7 +155,7 @@
 .m3-lane-xp { width: 70%; height: 4px; }
 .m3-power-kinds { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .m3-kind { padding: 2px 8px; border-radius: 10px; border: 1px solid var(--ui2-line, #4B6275); }
-.m3-kind.is-weapon, .m3-kind.is-shared { border-color: var(--ui2-gold, #E4BA68); color: var(--ui2-gold, #E4BA68); }
+.m3-kind.is-weapon, .m3-kind.is-shared, .m3-kind.is-free { border-color: var(--ui2-gold, #E4BA68); color: var(--ui2-gold, #E4BA68); }   /* v2.3.6982: + the one pot (card PTS PR 3) */
 .m3-kind.is-spare { border-style: dashed; }
 .m3-kind.is-none { border: none; padding-left: 2px; color: var(--ui2-text-muted, #BCC8CC); }
 .m3-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

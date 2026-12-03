@@ -285,6 +285,14 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    the owner on an iPhone, upright and sideways, places a level's 6 points
    all on Character, all on the weapon, or split; an old worker shows today's
    two pots.
+   **Mended (v2.3.6982, sitting 81's hold, PTS part 11)**: the counts read
+   `free` whenever the worker's block carries it, the cap or not. Gated on
+   `caps.sixPoints`, `sixpoints: false` stranded every point (v23 deals
+   them into `free` whatever the switch; the worker spends `free` whatever
+   the switch; the page counted 0, the reset said 'none'). With the switch
+   off a level-40 sword reads one pot of 234 for Sword or Character
+   (today's 117 + 117) and the reset deals today's 117 and 117. Only the
+   banner's "+6" stays behind the cap. `mirror-audit` §12b plays it.
 3. **6983, the worker: the partners.** A new `server/src/partners.js`
    (`STAT_PARTNERS`, the 13 rows of (b); `_statPartner(ps, stat, cat)`
    returning 1 or `PARTNER_SHARE` 0.8) read at every place a stat is turned
