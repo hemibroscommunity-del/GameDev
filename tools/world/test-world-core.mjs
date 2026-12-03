@@ -315,8 +315,19 @@ console.log('ground');
   ok('no swatch brief asks for anything that runs one way (ruts, tracks, rows, planks, ripples, streaks)', pointing.length === 0, pointing);
   const noDir = cat.filter((e) => !e.laid && !promptFor(e).includes(NO_DIRECTION)).map((e) => e.id);
   ok('...every swatch prompt says so, and the rewritten ones are marked for the Ground Studio',
-    noDir.length === 0 && ['street', 'road', 'frost-2', 'sky-2', 'mist-1', 'border-thunder-tidal'].every((id) => cat.find((e) => e.id === id).revised === 'v2.3.2944'),
+    noDir.length === 0 && ['street', 'road', 'frost-2', 'sky-2', 'border-thunder-tidal'].every((id) => cat.find((e) => e.id === id).revised === 'v2.3.2944'),
     { noDir, revised: cat.filter((e) => e.revised).map((e) => e.id) });
+  /* v2.3.7086 (card ART, part 3), the owner's rule of 2026-11-20 (style/
+     bible.js WALK_OVER) and of 2026-12-02 ("props like boulders that look
+     bad standing beside them"): nothing in a ground stands up, so no brief
+     asks for a heap, a standing plant or water lying in it -- and the ten
+     that did are marked for the Ground Studio (mist-1's was 2944's too), and
+     the steam fields' border, whose puddles were water in a ground */
+  const STANDING = /\b(rubble|boulders?|heaps?|piles?|mounds?|tide pools?|puddles?|barnacles?|loops?|tangled|clumps of|fern-covered|ferns and|spikes?|bushes|shrubs?|stumps?|logs?)\b/i;
+  const standing = cat.filter((e) => !e.water && STANDING.test(e.brief)).map((e) => `${e.id}: ${e.brief}`);
+  const flat7086 = ['hollows-1', 'hollows-2', 'thunder-3', 'tidal-2', 'tidal-3', 'tidal-4', 'mist-1', 'mist-3', 'verdant-2', 'verdant-3', 'border-ember-frost'];
+  ok('no swatch brief asks for anything that stands up (rubble, boulders, ferns, barnacles, tide pools, puddles, loops of wire), and the eleven rewritten for it are marked',
+    standing.length === 0 && flat7086.every((id) => cat.find((e) => e.id === id).revised === 'v2.3.7086'), { standing, revised: cat.filter((e) => e.revised === 'v2.3.7086').map((e) => e.id) });
   const bw0 = cat.find((e) => e.id === 'boardwalk'), laid = cat.filter((e) => e.laid).map((e) => e.id);
   ok('...but the boardwalk: plain boards running one way, which the game turns (v2.3.2949), and its old basket-weave picture is not marked to redo',
     laid.join() === 'boardwalk' && bw0.laid === 'planks' && bw0.revised === 'v2.3.2949' && promptFor(bw0).includes(PLANK_BOARDS) && !promptFor(bw0).includes(NO_DIRECTION) &&
@@ -4666,7 +4677,8 @@ console.log('the Wheel five times longer (v2.3.3315)');
   ok(`the frame grown ${g5.grow} squares a side to hold the tips (${F5.bw} cells across, ${F5.bw * F5.S * PLAN.worldPxPerArtPx} game px), the town at its middle`,
     g5.grow > 0 && F5.bw === F5.bh && Number.isInteger(D) && F5.nox === D && F5.noy === D, { bw: F5.bw, D, nox: F5.nox });
   /* 2. the previews stay the short Wheel's, and the page says so to the worker */
-  const ADDR = ['', '?trial=wheel', '?bigtown', '?bigtown=1.5', '?x=1&bigtown=2', '?plaintown', '?placing=2', '?placing=3', '?bigtownx', '?placing=20', '?plaintownx', '?a=1&placing=2&b'];
+  const ADDR = ['', '?trial=wheel', '?bigtown', '?bigtown=1.5', '?x=1&bigtown=2', '?plaintown', '?placing=2', '?placing=3', '?bigtownx', '?placing=20', '?plaintownx', '?a=1&placing=2&b',
+    '?stalltown', '?a=1&stalltown&b', '?stalltownx', '?xstalltown'];   /* v2.3.7060: + the stall town (card STL) */
   ok('the previews (?bigtown, ?plaintown, ?placing=2) are the short Wheel\'s at either size, and the page\'s copy of that rule is the plan\'s (src/game/wheelSize.js)',
     ADDR.every((a) => wheelPreview(a) === wheelPreviewAddress(a)) && ADDR.filter((a) => wheelPreview(a)).every((a) => planFor(a, 5).wheel.tierZones === 1)
       && ADDR.filter((a) => !wheelPreview(a)).every((a) => planFor(a, 5) === PLAN5),

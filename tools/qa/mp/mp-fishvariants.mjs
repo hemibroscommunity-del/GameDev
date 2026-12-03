@@ -138,6 +138,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   const errs = [];
+  /* v2.3.6958 (card OG part 37): this scenario is the catch counted to weigh
+     at Inspect and the floater words -- the way with `fishcatchweigh: false`
+     (and every fish caught before it); the weight at the catch, the default,
+     is mp-fishcard's */
+  await H.liveFlag(wsPort, 'fishcatchweigh', false).catch(() => {});
   const A = await H.newPlayer(browser, { name: 'Angler', wsPort, webPort, viewport: PHONE, touch: true, world: 'wheel', init: '(' + WATCH.toString() + ')();' });
   A.page.on('pageerror', (e) => errs.push(String(e && e.message || e).slice(0, 200)));
   let stop = () => {};
@@ -218,7 +223,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         last: window.__btFishWeigh ? window.__btFishWeigh.last : null };
     })).catch(() => null);
     rec.ok(`4b Inspect weighs the catch: "${w1 && w1.words}" (${w1 && w1.best})`,
-      !!w1 && /^This albino Minnow weighs 0\.\d\d kg\.$/.test(w1.words) && w1.last && w1.last.g >= 50 && w1.last.g <= 200 && w1.last.rank === 1, w1);
+      /* v2.3.6958: a place on the board, not the first: since the catch is
+         weighed (card OG part 37) another scenario's catch on the same worker
+         (mp-fishcard) can be on the minnow board already */
+      !!w1 && /^This albino Minnow weighs 0\.\d\d kg\.$/.test(w1.words) && w1.last && w1.last.g >= 50 && w1.last.g <= 200 && w1.last.rank >= 1, w1);
     rec.ok('4c ...the weigh-in card inside the screen', !!w1 && w1.x >= 0 && w1.r <= w1.vw && w1.y >= 0 && w1.b <= w1.vh, w1);
     await A.page.screenshot({ path: join(OUT, 'fishvariants-2-weighin.png') });
 
@@ -231,8 +239,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const rows = [...document.querySelectorAll('[data-rank-board="fish"] [data-rank-row]')];
         return rows.map((r) => ({ text: r.textContent.replace(/\s+/g, ' ').trim(), tag: (r.querySelector('[data-rank-tag]') || { dataset: {} }).dataset.rankTag || null }));
       })).catch(() => null);
-    rec.ok(`5 Records opens Ranks on Biggest fish, the minnow: ${board && board[0] && board[0].text}`,
-      !!board && board.length >= 1 && /Angler/.test(board[0].text) && board[0].tag === 'albino' && / kg$/.test(board[0].text), board);
+    /* v2.3.6958: this player's row, wherever it stands (another scenario's catch can be above it) */
+    const mineRow = board ? board.find((r) => /Angler/.test(r.text)) : null;
+    rec.ok(`5 Records opens Ranks on Biggest fish, the minnow: ${mineRow && mineRow.text}`,
+      !!mineRow && mineRow.tag === 'albino' && / kg$/.test(mineRow.text), board);
     await A.page.screenshot({ path: join(OUT, 'fishvariants-3-board.png') });
     await H.closeDest(A).catch(() => {});
 
@@ -288,6 +298,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   } finally {
     stop();
     await H.liveFlag(wsPort, 'safeheal', null).catch(() => {});
+    await H.liveFlag(wsPort, 'fishcatchweigh', null).catch(() => {});
     await A.ctx.close().catch(() => {});
   }
 }
