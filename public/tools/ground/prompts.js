@@ -28,6 +28,17 @@ const GROUND_KEY = KEY_MATCH_PAINTED;
 const EDGE_MATCH = EDGE_MATCH_PAINTED;
 const BLEND_MATCH = BLEND_MATCH_PAINTED;
 
+/* v2.3.7094: the meadow's own lines, the trial's lessons (docs/plan/census/
+   ART-brotown-evenings.md, "The meadow, with the four lessons in it"): his
+   first painted meadow read flat, leaned one way and showed its flowers
+   repeat (ART-paintedground.md).  The Studio's line for that ground alone,
+   never the plan's brief (a changed brief re-bakes both Wheels).  The first
+   two sentences hold for any grass and may later serve every grassy ground;
+   the flowers' sentence is the meadow's. */
+const GROUND_EXTRA = Object.assign(Object.create(null), {
+  commons: 'Between one clump and the gap beside it the tone steps clearly, a visible step and not a soft fade, and neighbouring clumps differ a little in tone from each other. The blades point every which way: no lean to one side and no diagonal grain. Only five or six wildflowers in the whole square, each a different small group of one to three, spread unevenly, so that no group is noticed when the square repeats.',
+});
+
 /* Swatches that ARE a surface -- a street, planks, gravel -- rather than
    ground things sit on.  The quiet rule still holds; "no paths" would not. */
 const SURFACES = new Set(['street', 'boardwalk', 'plaza', 'road', 'gravel', 'lava']);
@@ -66,7 +77,7 @@ export function promptFor(entry) {
   const quiet = SURFACES.has(entry.id) ? QUIET_SURFACE : QUIET_GROUND;
   const way = entry.laid === 'planks' ? PLANK_BOARDS : NO_DIRECTION;
   return [
-    `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: ${entry.brief}. ${quiet} ${WALK_OVER} ${way} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
+    `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: ${entry.brief}. ${GROUND_EXTRA[entry.id] ? GROUND_EXTRA[entry.id] + ' ' : ''}${quiet} ${WALK_OVER} ${way} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
     `Style: ${GROUND_STYLE}`,
     entry.laid === 'planks'
       ? `${GROUND_KEY} Scale: about twelve to sixteen boards from top to bottom, drawn big and clear; the game makes each one about an eighth as wide as a person is tall.`

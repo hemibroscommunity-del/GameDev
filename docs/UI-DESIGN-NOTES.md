@@ -1727,7 +1727,7 @@ Screens: building-townhall, building-townhall-page, building-townhall-action
 Sources: src/data/townBoard.js, src/ui/panels/buildings/TownBoardPage.jsx, tools/ui/bake-board-icons.py, src/game/mapPins.js, src/game/mapPinPlaces.js, src/ui/panels/buildings/TownBoard.jsx, src/rendering/systems/wheelMinimap.js, src/ui/WorldMapOverlay.jsx, tools/qa/mp/mp-townboard.mjs
 
 ## Digging and working a plot in town (v2.3.7005, card FRM PR 5)
-Screens: town-plot
+Screens: town-plot, town-plot-noshovel, town-plot-mine
 
 **What it is for:** the owner's "farming anywhere in BroTown just dig up wherever with a shovel and do normal planting process" (2026-12-02; docs/specs/farm-anywhere.md). You walk onto open grass in BroTown or the commons and dig a plot of your own where you stand, then farm it exactly as a bed of your farm.
 
@@ -2586,6 +2586,21 @@ Screens: dev-set-switch
 - The worker's four old camelCase switches are not offered (they keep the lower-case rule's exception on the server); none is an owner's recovery.
 
 Sources: src/ui/panels/SetSwitchRow.jsx, src/game/ownerSwitches.js, src/ui/panels/DevPanel.jsx (its flags section), tools/guards/owner-switches.test.mjs, docs/plan/cards/OPS.md (PR 3).
+
+## The Test panel's Hair bounce row
+Screens: dev-matter
+
+**What it is for:** Seeing the matter table's first new motion, the hair's bounce, on the owner's own phone, and setting how much by eye (the owner, 2026-12-03: *"make a rule about how they should animate automatically"*; docs/ART-REMAKE-PLAN.md part 12c: "A slider on a tool page sets it by eye on his phone"; v2.3.7141, card MAT PR 2).
+
+**Decisions, and why:**
+- **In the Test panel, not a tool page of its own**: the owner sets the strength looking at his own bro in the world; a separate page would show another picture. On by default since the owner liked it (2026-12-03, "Hair bounce 1 looks good"); the installed app has no address bar for `?materials=0`, so the row turns it off and on.
+- **Chips, not a slider**: five strengths (0.3 to 2) and "Its own" (each hair's number in the table), each a 44 px target a thumb hits; a slider's 1 px steps are not something the eye tells apart.
+- **Until the page reloads**: the number the owner picks is written into the table's notes (`PIECE_NOTES`) in a PR, so it holds for every player and every phone; nothing is stored on the device.
+
+**Still open:**
+- The bounce's own feel (spring, overshoot, squash) is one set of numbers for all hair (`HAIR_SPRING`); a second row if the owner wants it tuned.
+
+Sources: src/ui/panels/MatterRow.jsx, src/game/matterTable.js, src/ui/panels/DevPanel.jsx, docs/plan/cards/MAT.md (PR 2).
 
 ## The Test panel looks after the feedback board
 Screens: dev-feedback-owner

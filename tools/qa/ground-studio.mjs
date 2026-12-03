@@ -360,6 +360,25 @@ try {
   ok(`...while a picture saved before keeps exactly the old cut, ${PIXEL.ownColours} of its own (nothing the owner did not make again changes)`,
     oldRule.diff === 0 && oldRule.colours <= PIXEL.ownColours && !oldRule.mark, oldRule);
 
+  /* ── 5c. v2.3.7093 (card ART, part 9): version B made from A, in one tap
+     (style/process.js secondVersionPixels: mirrored and shifted); 6 then
+     proves it survives a reload and a restore (made from A again there) ── */
+  console.log('5c. version B made from A');
+  await page.click('[data-makeb="frost-1"]');
+  await page.waitForFunction(() => { const t = window.__ground.S.tiles['frost-1']; return t && t.byVer.B && document.getElementById('busy').hidden; }, null, { timeout: 60000 });
+  const mb = await page.evaluate(async () => {
+    const S = window.__ground.S;
+    const a = await window.__ground.api.pixelsOf('frost-1', 'A'), b = await window.__ground.api.pixelsOf('frost-1', 'B');
+    const set = (d) => { const u = new Set(); for (let i = 0; i < d.length; i += 4) u.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); return u; };
+    const ca = set(a.data), cb = set(b.data), all = new Set([...ca, ...cb]);
+    let same = 0; for (let i = 0; i < a.data.length; i += 4) if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2]) same++;
+    const card = S.cards['frost-1'];
+    return { w: b.w, pair: all.size, same: +(same / (a.w * a.h)).toFixed(3), fromA: !!(S.raw.get('frost-1|B') || {}).fromA,
+      label: !!card && /made from A: mirrored and shifted/.test(card.textContent), button: !!document.querySelector('[data-makeb="frost-1"]') };
+  });
+  ok(`"Make B from A" makes B: a ${PIXEL.groundTile} px tile, mirrored and shifted (${(mb.same * 100).toFixed(1)}% of pixels the same), the pair on ${mb.pair} colours (${PIXEL.groundPairColours} at most), its card says so`,
+    mb.w === PIXEL.groundTile && mb.same < 0.3 && mb.pair <= PIXEL.groundPairColours && mb.fromA && mb.label && !mb.button, mb);
+
   /* ── 6. reload, and a zip into a fresh browser ── */
   console.log('6. reload, download and restore');
   const hashOf = (p) => p.evaluate(async () => {

@@ -11,7 +11,11 @@
  */
 export const SYSTEM = 'look';
 export const ROWS = [
+  { variable: '_BOUNCE', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_SWING', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
+  { variable: '_gen', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let number', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
+  { variable: '_on', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
+  { variable: '_override', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_reads', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let number', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_bakeTag', file: 'src/rendering/bodyRecolor.js', system: 'look', lifetime: 'sitting', suggested: 'never', born: 'let string', twoFiles: '', noRead: false, phase: ['', 'jog-east'], flag: false, neverChanged: false, writers: ['src/rendering/bodyRecolor.js'] },
   { variable: '_eyeT', file: 'src/rendering/bodyRecolor.js', system: 'look', lifetime: 'sitting', suggested: 'never', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/rendering/bodyRecolor.js'] },

@@ -8,8 +8,11 @@
  * PLAN.md 11a).  BroTown's seven, whole, are in docs/plan/census/
  * ART-first-evening.md, which the owner pastes from:
  *
- *   1. the Studio writes each of the seven EXACTLY as that page has it (a
- *      change to the words changes both, in the same PR);
+ *   1. the Studio writes six of the seven EXACTLY as that page has them, and
+ *      the meadow exactly as docs/plan/census/ART-brotown-evenings.md has it
+ *      ("The meadow, with the four lessons in it": the trial's lessons, the
+ *      Studio's own line for that ground, never the plan's brief) -- a change
+ *      to the words changes both, in the same PR;
  *   2. every ground prompt (not the water's) is painted: the painted
  *      paragraph, "strong light and dark at the small scale", the painted
  *      key, and none of the HD words or "broad, smooth areas" (which asked
@@ -33,17 +36,23 @@ let fails = 0;
 const check = (name, ok, info) => { if (ok) console.log('ok   ' + name); else { fails++; console.log('FAIL ' + name, info === undefined ? '' : JSON.stringify(info)); } };
 
 const cat = groundCatalog(PLAN);
-/* 1 */
+/* 1: the first evening's page for six grounds; the meadow from the evenings'
+   page, which replaces its Picture 1 with the trial's lessons in it */
 const doc = fs.readFileSync(path.join(ROOT, 'docs/plan/census/ART-first-evening.md'), 'utf8');
 const re = /\*\*Picture \d+: [^*]+\*\* \(the ground `([a-z-]+)`\)\s*\n\s*```text\n([\s\S]*?)\n```/g;
 let m, n = 0;
 const differ = [];
 while ((m = re.exec(doc))) {
+  if (m[1] === 'commons') continue;
   n++;
   const e = cat.find((c) => c.id === m[1]);
   if (!e || promptFor(e) !== m[2]) differ.push(m[1]);
 }
-check(`1: the Studio writes BroTown's ${n} ground prompts exactly as ART-first-evening.md has them`, n === 7 && differ.length === 0, { n, differ });
+check(`1: the Studio writes BroTown's ${n} other grounds' prompts exactly as ART-first-evening.md has them`, n === 6 && differ.length === 0, { n, differ });
+const ev = fs.readFileSync(path.join(ROOT, 'docs/plan/census/ART-brotown-evenings.md'), 'utf8');
+const mm = /\*\*The meadow, with the four lessons in it\*\* \(the ground `commons`[^\n]*\n\s*```text\n([\s\S]*?)\n```/.exec(ev);
+const meadow = promptFor(cat.find((c) => c.id === 'commons'));
+check('1: ...and the meadow exactly as ART-brotown-evenings.md has it, the four lessons in it', !!mm && meadow === mm[1], mm ? null : 'block not found');
 
 /* 2, 3 */
 const grounds = cat.filter((e) => !e.water), waters = cat.filter((e) => e.water);

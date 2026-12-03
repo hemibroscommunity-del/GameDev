@@ -145,8 +145,8 @@ export const GROUND_STYLE = STYLE_LINES.map((l) => (l === OUTLINES ? GROUND_OUTL
    sizes do not change: 2 picture px a game px (PIXEL).  HD_STYLE, GROUND_STYLE
    and QUIET_GROUND stay word for word for what is not remade yet (objects,
    the water, the Style Lab).  BroTown's seven ground prompts, whole:
-   docs/plan/census/ART-first-evening.md (ground-prompts.test holds the
-   Studio to them). */
+   docs/plan/census/ART-first-evening.md, the meadow's with its lessons in
+   ART-brotown-evenings.md (ground-prompts.test holds the Studio to them). */
 export const PAINT_MATERIALS = 'Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain.';
 const PAINTED_GROUND_LINES = [
   'BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render.',

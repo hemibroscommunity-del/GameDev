@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 9 (tag 7093): a ground's second version, from its first
+
+The owner, 2026-12-03, asked whether a script may make each ground's second
+version: *"Go recommended"* (`docs/ART-REMAKE-PLAN.md` 7b, 11c job 6). The
+Ground Studio's "Make B from A" makes B from A's seamless tile mirrored left
+to right and shifted with a wrap (`style/process.js secondVersionPixels`):
+as seamless as A (every pair of neighbouring pixels kept), no colour added,
+never flipped top to bottom (a lit top stays on top). Made again when A is
+replaced, and from A on a reload's remake or a restore; a painted B replaces
+it with Add picture. Studio, a suite (`ground-second`) and a browser check:
+nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
+
 ## Part 10 (tag 7094): the art law says paint
 
 The owner, 06:19 UTC 2026-12-03: *"Change now"* (the whole world becomes
@@ -109,8 +121,10 @@ CLAUDE.md part 2's art law, WORLD-BIBLE §6 (renamed "BroTown painted"; the
 decision, and what it changes in rules 1, 2, 5 and 11, above the HD pixel
 rules kept for their reasons), and `bible.js`'s painted ground words
 (`PAINTED_GROUND_STYLE` and its quiet and key lines), which the Ground
-Studio's ground prompts now carry: BroTown's seven exactly as
-`docs/plan/census/ART-first-evening.md` has them (the suite
+Studio's ground prompts now carry: six of BroTown's seven exactly as
+`docs/plan/census/ART-first-evening.md` has them, and the meadow as
+`ART-brotown-evenings.md` has it, the trial's lessons in it (the Studio's
+own line for that ground, never the plan's brief; the suite
 `ground-prompts`). The water, objects and buildings keep their HD words
 until they are remade. The sizes do not change. Nothing in the game changes.
 
@@ -151,3 +165,13 @@ painted world: the 16 buildings and the 2 sheets of town props (the Object
 Studio's own prompts with the style paragraph and the key's line told the
 painted way), the grass tufts' sheet in the form `grassTufts.js` takes, and
 the meadow's prompt checked against the trial's four lessons.
+
+## BroTown as a market: the first stall (tag 7097)
+
+The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
+would rather start blank slate and do more of a marker or stall style for
+most of the vendors."* Docs only: the plan's part 13 (nobody goes inside a
+building, so a stall with its keeper does the same job; the working split of
+4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
+jobs) and the proof before any volume, ONE stall's prompt whole:
+`docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.

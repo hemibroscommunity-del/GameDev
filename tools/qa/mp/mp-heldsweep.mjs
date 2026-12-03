@@ -39,6 +39,7 @@
  *   BT_HS_STATIONS=town,lands   only these (see STATION_NAMES)
  *   BT_HS_STATIONS=ride,ridewalk   the board's ring round the safe ground, and the same ring walked
  *                               (v2.3.6380, card SB; docs/plan/census/SB-ride.md)
+ *   BT_HS_STATIONS=stand,dig   the first dig in town behind the tools' hold (v2.3.7006, card FRM)
  *   BT_QA_PROFILE=budget-android ...   a slow machine (tools/qa/profiles.mjs; v2.3.5861,
  *                               card O2 PR 2): the report is heldsweep-<profile>.json,
  *                               the budget judged as written (a slowed page's holds
@@ -90,6 +91,9 @@ const REPORT_FILE = H.PROFILE ? `heldsweep-${H.PROFILE.name}.json` : 'heldsweep.
 const STATION_NAMES = ['stand', 'town', 'ride', 'lands', 'fight', 'windows', 'folk', 'peer', 'armour'];   /* v2.3.6380: + ride (card SB) */
 /* v2.3.6380 (card SB PR 1): played only when asked for (BT_HS_STATIONS), never in the whole tour: `ridewalk`, the
    ride's ring walked, to compare with the ride */
+/* v2.3.7006 (card FRM, the proof): `dig`, played only when asked for (BT_HS_STATIONS=stand,dig): the first dig in
+   town, the farmer's moves made behind "Getting your tools..." (farmTrip.js holdTownTools: a load in play, CLAUDE.md
+   part 6's sample), then the plot filled in again */
 const WANT = (process.env.BT_HS_STATIONS || STATION_NAMES.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 
 /* ── the families: whose work a stack is.  First match wins; `key` is what the budget lists. ── */
@@ -417,6 +421,36 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const station = makeStation(A, cdp, report, WANT);
 
     await station('stand', 'standing in the town', async () => { await A.page.waitForTimeout(10000); });
+
+    /* v2.3.7006 (card FRM): asked for only (BT_HS_STATIONS=...,dig) */
+    await station('dig', 'the first dig in town, behind the tools\' hold', async () => {
+      await H.grant(wsPort, me, 'item', { invKey: 'farming_shovel', count: 1 }).catch(() => {});
+      await A.page.waitForTimeout(1500);
+      const cells = await A.page.evaluate(() => (window.__btDigCells ? window.__btDigCells(2400) : [])).catch(() => []);
+      const cell = cells.find((n) => n.under === 0) || cells[0];
+      if (!cell) return { error: 'no open cell named (window.__btDigCells)' };
+      await H.hopTo(A, cell.x, cell.y - 56);
+      await A.page.waitForTimeout(1500);
+      const at = await A.page.evaluate(() => {
+        const b = document.querySelector('[data-farm-step="dig"]');
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }).catch(() => null);
+      if (!at) return { error: 'no Dig button showed' };
+      const t0 = Date.now();
+      await A.page.touchscreen.tap(at.x, at.y);
+      let dug = null;
+      while (!dug && Date.now() - t0 < 30000) {
+        dug = await A.page.evaluate((c) => { const p = window.__btFarm && window.__btFarm.town.cells.get(c); return p && p.mine ? p.s : null; }, cell.c).catch(() => null);
+        if (!dug) await A.page.waitForTimeout(200);
+      }
+      const ms = Date.now() - t0;
+      await A.page.waitForTimeout(3000);
+      await A.page.evaluate(() => { const b = document.querySelector('[data-farm-step="fill"]'); if (b) b.click(); }).catch(() => {});
+      await A.page.waitForTimeout(1500);
+      return { cell: cell.c, dug, tapToPlotMs: ms };
+    });
 
     await station('town', 'the ride through the town', async () => {
       await A.page.keyboard.press('z');
