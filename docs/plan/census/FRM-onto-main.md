@@ -92,3 +92,17 @@ TRE lands.
   `H.enterWorld` (a 90 s wait); a probe on its own showed the page entering
   at 179 s. So 2h's mend is written and not seen to pass here; GitHub's
   `playable` (a world entered on a faster box) is green on the same code.
+
+## Line A (the PTS stack) on main, dbe35eb1 (part 71, 18:03 UTC)
+
+TRE 3 merged main into its two branches (tre-seen 8be88f76, 18:07, holding
+main dbe35eb1, BroTown.jsx folded back to 6916 by TRE itself). That merged
+into claude/frm-seeplots with no conflict (BroTown 6916); claude/frm-seeplots
+into claude/frm-work with one: effectsRenderer.js's imports, three lines as
+the sitting named (main's data import without hasGatherTool and
+bowRangeMult, FRM's farmTools, main's bowReachPx; TRE's nodeShown line
+below as before): 9716 statements, under 9730. BroTown.jsx 6916 on both:
+no new fold (the two named in part 8, e12eb34d tickFarmGround and 9c956fac
+startFarmStep, stand). Precheck: OK on both; the first run on frm-work had
+blockcost red (a parry timed by the clock, four suites at a time), green
+four times alone and in the whole second run.
