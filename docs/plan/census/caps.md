@@ -8,12 +8,12 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 - caps in `CAP_GATES`: **185**
 - whose old page way settles value (they go first, as 4.2's): **12**
-- unclear whether they settle value (`?`, never guessed): **6**
+- unclear whether they settle value (`?`, never guessed): **5**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 168** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **6**
-- reads on the page, all caps: **381**
+- **whose old page way is still there (old way `yes`): 169** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- not read on the page at all: **5**
+- reads on the page, all caps: **382**
 - births git could not find: **0**
 
 ## The caps
@@ -36,7 +36,6 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `weapongem` | value | false: the Enchanter slots the gem locally, taking it and granting XP | `weapongem` | 3513 (80fa915e1) | 1 | game/weaponGem.js | yes |
 | `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
 | `fishcatchweigh` | ? | not judged yet | `fishcatchweigh` | 6958 (c75e1b67a) | 1 | game/fishCatchShow.js | yes |
-| `partners` | ? | not judged yet | `partners` | 6983 (d796337e1) | 0 | -- | no |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
 | `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 2 | networking/wsClient.js, state/data.js | yes |
 | `wireForm` | ? | not judged yet | `wireform` | 6443 (86785bf2d) | 0 | -- | no |
@@ -157,6 +156,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `oneformula` | no | false: predicts old HP bar and damage numbers; worker settles | `oneformula` | 3260 (ef2da392c) | 5 | game/fightFood.js, game/pvpSwing.js, networking/wsClient.js, state/data.js, ui/panels/DevPanel.jsx | yes |
 | `onelevel` | no | false: predicts the level as the sum of skills (display) | `onelevel` | 3538 (6d63d8dee) | 2 | networking/wsClient.js, state/data.js | yes |
 | `onetoone` | no | false: shows the five-to-one smelt and hardened-wood recipes | `onetoone` | 3912 (a478e5d87) | 8 | ui/menus3/Menus3Make.jsx, ui/menus3/Menus3Wood.jsx, ui/mobile/dash/ItemDetailPopup.jsx ×4, ui/panels/buildings/HardenedWoodTab.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
+| `partners` | no | false: the page predicts every stat at full strength and shows no partner line on the Points cards, for display | `partners` | 6983 (d796337e1) | 1 | networking/wsClient.js | yes |
 | `partydungeon` | no | false: shows the dungeon's own levels instead of the party line | `partydungeon` | 3573 (e97326bf8) | 3 | game/wheelDungeons.js, networking/wsClient.js, state/data.js | yes |
 | `partykeep` | no | false: shows the small in-memory party layout | `partykeep` | 3276 (165ea60b3) | 3 | game/alliance.js ×2, ui/panels/buildings/WheelHallPanel.jsx | yes |
 | `pathall` | no | false: the message diet only for ?diet=1 phones | `pathall` | 3726 (100e46dc9) | 3 | networking/wsClient.js ×2, ui/panels/DevPanel.jsx | yes |
