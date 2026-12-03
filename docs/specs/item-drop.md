@@ -193,3 +193,11 @@ refused whatever its move said.
   worker runs a death, so those places read the server's death too. A kill's
   share (combat.js) is one: a player who died in the five seconds before the
   monster did is no longer counted for a share (it said they still were).
+
+## A tool stays with you (v2.3.7008)
+
+A kept tool (the shovel, axe, rod, pickaxe: `bank.js` `_bankKept`'s list) is
+refused `kept` ("Your tools stay with you"): drop one, buy another, pick the
+first back up, and you held two. The same rule refuses it at the trade
+window, the old gift and an auction listing (`bank.js` `_keptTool`;
+`server/test/keeptools.test.mjs`). Kill switch `keeptools: false`.

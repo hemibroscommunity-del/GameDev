@@ -207,6 +207,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `goldonesum` | worker | switch | v2.3.4803 | 2026-11-11 | false | logic |  | no | Every gold road goes back on its step-1 sum. |
 | `itemdrop` | worker | switch | v2.3.3473 | 2026-10-18 | false | logic |  | no | Dropping an item on the ground is refused (off). |
 | `jackcheck` | worker | switch | v2.3.5813 | 2026-11-17 | false | logic |  | no | The jackpot's deposit takes after its awaits without asking the purse again, as before (MD-3). |
+| `keeptools` | worker | switch | v2.3.7008 | 2026-12-03 | false | logic |  | no | A kept tool (the shovel, axe, rod, pickaxe) moves again by the ground, the trade window, the old gift and an auction listing, as before v2.3.7008; the vault still keeps them out. |
 | `leftoverheal` | worker | switch | v2.3.5809 | 2026-11-17 | false | logic |  | no | The trade window's weapons and the arena's champion pay, then delete their escrow record in a later write, as before (MS-6). |
 | `loginspin` | worker | switch | v2.3.4285 | 2026-11-05 | false | logic |  | no | Un-advertises the login wheel and refuses every ask. |
 | `minebids` | worker | switch | v2.3.5817 | 2026-11-17 | false | logic |  | no | The Auction House's `/mine` answers anyone asking with a player's bids (what, how much, when), as before (RT-3 P1). |

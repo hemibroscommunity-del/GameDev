@@ -239,6 +239,26 @@ export const bankMethods = {
     return typeof this._GATHER_TOOL_KEYS === 'function' && this._GATHER_TOOL_KEYS().has(key);
   },
 
+  /* ═══ v2.3.7008 (card FRM; the owner's standing "continue recommended",
+     22:20 UTC 12-03, on the LOOK "refuse"): A KEPT TOOL STAYS WITH ITS OWNER ═══
+     The vault keeps the tools out (_bankKept, above), but the ground, the
+     trade window, the old gift and an auction listing took them: drop the
+     shovel, buy another (`have` reads the bag), pick the first back up, and
+     you held two (sitting 81's find; the axe, rod and pickaxe the same).
+     Each of those four doors asks this and refuses with `kept` ("Your tools
+     stay with you"): itemdrop.js, trade2.js (the stage and the commit),
+     trade.js (the offer and the accept), store.js (an item listing).
+     Nothing is taken from a character who already holds two of a tool: the
+     doors only refuse to move one (keeptools.test §5).
+     Kill switch: `keeptools: false` -- the tools move as they did. */
+  _keepToolsOn() {
+    const f = this._liveFlags;
+    return !(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'keeptools') && !f.keeptools);
+  },
+  _keptTool(key) {
+    return typeof key === 'string' && this._keepToolsOn() && this._bankKept(key);
+  },
+
   /* bank_state: the vault as the phone draws it, and the op it answers */
   _bankSend(pid, v, last) {
     const ws = this._wsBySessionId(pid);
