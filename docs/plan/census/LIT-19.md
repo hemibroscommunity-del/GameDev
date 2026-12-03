@@ -72,7 +72,29 @@ those poses (`getLookBodyFrame`; a drawn look with its drawings laid over,
 
 ## Measured after (the same box, the same scenario)
 
-MEASURED_HERE
+| | owner's look before (main) | owner's look after | default before (main) | default after |
+|---|---|---|---|---|
+| full-colour sheets held | 32.72 MB | **21.83 MB** | 23.11 MB | **21.56 MB** |
+| ...the bro's own | about 16.4 MB | **3.54 MB** (fish 1.92, jog south 1.14, hit south 0.34, stand 0.14) | 4.82 MB | **3.27 MB** |
+| drawn at any sample | none | none (his drawings' sheets: drawn) | none | none |
+
+- **Saved: 10.9 MB on the owner's look, 1.55 MB on the default look**
+  (the hit and dodge facings that are not south; the default never built
+  his jog or stand copies).
+- In iron plate and greaves (`mp-litlook armour-look`): full-colour sheets
+  26.02 MB against 33.91 MB (LIT 17's runs); every one of the 177 armoured
+  frames ready, the masked copies 32 (fishing's), the body lit with his
+  drawings over it. 5 of 5.
+- Control (`?lookpalette=0`, the bro drawn from his full copies): the probe
+  reads his jog sheets DRAWN (8.24 MB), so "none drawn" above is a reading,
+  not a blind probe.
+- `?litsheets=0` restores main's path by construction (the gate answers
+  false: every builder as before); its census run did not enter the world
+  in three tries on this box (the first page of a run often does not), so
+  the "before" column is main's build, the same scenario.
+- `mp-membudget` (the default look) reads the same pictures less 1.55 MB of
+  the page's own memory: no line lowered here (the check's lines are the
+  chip's and the heap's; see the PR).
 
 ## The dodges (each planted once and seen red in `lit-sheets.test`)
 
