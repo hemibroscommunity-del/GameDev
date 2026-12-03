@@ -1239,8 +1239,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
         init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species || s.cape) ? OWNER_LOOK : null });   /* v2.3.7122: + the cape */   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
+      /* v2.3.7122: this box can sit over 2 minutes on the loading screen, untouched: the page's idle logout would log
+         the bro out first ("You were away"), so the test counts as input (mp-stickoverlay's way) and waits longer */
+      await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-        { timeout: 90000, label: 'into the world (' + s.name + ')' }).catch(() => null);
+        { timeout: 180000, label: 'into the world (' + s.name + ')' }).catch(() => null);
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
