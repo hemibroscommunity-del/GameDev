@@ -1636,7 +1636,8 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
   (time by work, or a looser line).  SETTLED v2.3.7104 (card OG): the 20
   scores timed were the process's first, ~9 of their ~10 ms V8 compiling;
   1n now times WARM scores (the median of 9 batches of 10, ~1.5 ms here)
-  against 6 ms, a tighter line on the room's own cost.
+  against a yardstick of plain work timed between them: under 1.0 (0.42-0.47
+  here, loaded or not), a score 2.3 times dearer fails, on any box.
 - PTS: the owner's "Body full, the held weapon's lane ZERO" (PTS 11's
   SUNBURN, 04:26 UTC): on the stack, v23 deals before the join's
   `_sanitizeProg3` (and the sanitizer calls the deal itself if the
