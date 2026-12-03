@@ -283,5 +283,5 @@ soot (parts 10, 11, 14, 16), and the hit bursts and the snow's footprints
 Not the world's art: the minimap and the Wheel's small overview while a
 piece is laid (part 4).
 
-Not a light: **the armour's unused full copies** (LIT-12's item 4, a memory
-saver on the phone): card line 17, in flight.
+Not a light, and done: the armour's unused full copies (LIT-12's item 4, a
+memory saver on the phone) landed with card line 17 (#2552, `LIT-17.md`).
