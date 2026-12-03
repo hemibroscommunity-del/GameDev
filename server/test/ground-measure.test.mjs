@@ -1,4 +1,4 @@
-/* ═══ v2.3.7092 (card ART, part 8): DOES A GROUND PICTURE TAKE THE GAME'S LIGHT? ═══
+/* ═══ v2.3.7095 (card ART, part 8): DOES A GROUND PICTURE TAKE THE GAME'S LIGHT? ═══
  *
  * public/tools/style/groundMeasure.js reads a ground picture as the trial
  * read the owner's painted meadow (docs/plan/census/ART-paintedground.md):

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ═══ v2.3.7092 (card ART, part 8): MEASURE GROUND PICTURES FOR THE GAME'S LIGHT ═══
+/* ═══ v2.3.7095 (card ART, part 8): MEASURE GROUND PICTURES FOR THE GAME'S LIGHT ═══
  *
  *   node tools/art/ground-measure.mjs [file.png ...] [--json]
  *

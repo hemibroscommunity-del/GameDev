@@ -1,4 +1,4 @@
-# ART part 8 (v2.3.7092): does a ground picture take the game's light?
+# ART part 8 (v2.3.7095): does a ground picture take the game's light?
 
 The card: `docs/plan/cards/ART.md` part 8. The plan: `docs/ART-REMAKE-PLAN.md`
 11c job 4. Why: the owner's first painted meadow, in the game on the trial
@@ -63,5 +63,9 @@ remake (a painted ground is to have "strong light and dark at the small
 scale", plan 3c), and it says what part B (the game's light on painted
 ground) has to answer: either every painted ground clears the line, or the
 light reads a softer step for them.
+
+The orchestrator (part 71), on this flag: keep the plan's line for NEW
+painted pictures; the Studio's hint says it is a line for new pictures, not a
+verdict on the old ones.
 
 `node tools/art/ground-measure.mjs` prints the whole table.

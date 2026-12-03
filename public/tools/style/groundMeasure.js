@@ -1,4 +1,4 @@
-/* ═══ v2.3.7092 (card ART, part 8): DOES A GROUND PICTURE TAKE THE GAME'S LIGHT? ═══
+/* ═══ v2.3.7095 (card ART, part 8): DOES A GROUND PICTURE TAKE THE GAME'S LIGHT? ═══
  *
  * The owner decided the world's look, 06:19 UTC 2026-12-03: *"Change now"*
  * (the world becomes painted).  His first painted meadow, measured in the

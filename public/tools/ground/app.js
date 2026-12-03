@@ -65,7 +65,7 @@ import { loadSprites, EFFECT_PALETTE } from '../style/scene.js';
 import { promptFor, edgePromptFor, hasEdgePieces, blendPromptFor } from './prompts.js';
 import { STEP_SOUNDS, STEP_LABELS, stepOf, cleanSteps } from '../world/core/footsteps.js';
 import { MAKE_AGAIN } from './audit-list.js';   /* v2.3.7082: the ground audit's verdicts on the cards */
-import { measureGround, measureWords } from '../style/groundMeasure.js';   /* v2.3.7092: does it take the light (card ART part 8) */
+import { measureGround, measureWords } from '../style/groundMeasure.js';   /* v2.3.7095: does it take the light (card ART part 8) */
 
 const TILE = PIXEL.groundTile, GPA = PIXEL.gamePxPerArtPx;   /* 1024 px a swatch, 0.5 game px a px */
 const K = Math.round(PLAN.worldPxPerArtPx / GPA);               /* ground px per plan art px: 3 */
@@ -813,7 +813,7 @@ function renderSwatch(e) {
     const cv = el('canvas'); cv.dataset.thumb = kv(e.id, ver);
     drawThumb(cv, t ? t.byVer[ver] : null);
     v.appendChild(cv);
-    /* v2.3.7092 (card ART, part 8): a picture made here says whether it takes
+    /* v2.3.7095 (card ART, part 8): a picture made here says whether it takes
        the game's light (style/groundMeasure.js): the owner's first painted
        meadow read "too flat" by these numbers before he saw it so in the game */
     const tv = t && t.byVer[ver];
@@ -824,7 +824,7 @@ function renderSwatch(e) {
       measureTile(kv(e.id, ver), tv.png).then((m) => {
         mdiv.textContent = m ? measureWords(m) : '';
         mdiv.classList.toggle('flat', !!(m && m.flat));
-        if (m && m.flat) mdiv.textContent += '. The game lights a ground by its own light and dark: ask for crisp, clearly lighter and darker clumps and pebbles.';
+        if (m && m.flat) mdiv.textContent += '. The game lights a ground by its own light and dark: ask for crisp, clearly lighter and darker clumps and pebbles. (A line for new painted pictures, not a verdict on the old pixel ones.)';
       });
     }
     const row = el('div', 'row');
@@ -860,7 +860,7 @@ function renderSwatch(e) {
   if (PIECES && hasEdgePieces(e)) box.appendChild(edgeBlock(e));
 }
 
-/* v2.3.7092: each finished tile measured once (its PNG unpacked, read, let
+/* v2.3.7095: each finished tile measured once (its PNG unpacked, read, let
    go): a picture made again is a new PNG, so measured again */
 const _measured = new Map();   /* "id|A" -> { png, m } */
 async function measureTile(key, png) {

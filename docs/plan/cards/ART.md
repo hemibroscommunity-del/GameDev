@@ -101,7 +101,7 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
-## Part 8 (tag 7092): does a ground picture take the game's light?
+## Part 8 (tag 7095): does a ground picture take the game's light?
 
 The owner's first painted meadow read flat in the game (part 7: *"Fine but
 still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio

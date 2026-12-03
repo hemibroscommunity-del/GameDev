@@ -489,7 +489,7 @@ ground swatches the Wheel needs (World Bible §13):
   browser. The owner uploads it to GitHub; a session unpacks it into the game.
 - **The style key** is read from the World Builder's own storage on the
   same site, so it is made once.
-- **Does it take the light** (v2.3.7092): each picture made in the Studio
+- **Does it take the light** (v2.3.7095): each picture made in the Studio
   says, under its thumbnail, its light and dark and the share of it that
   takes a step of the game's light, with "takes the light" or "too flat: ask
   again" (under 0.08 or 20%; `style/groundMeasure.js`). The game lights a
