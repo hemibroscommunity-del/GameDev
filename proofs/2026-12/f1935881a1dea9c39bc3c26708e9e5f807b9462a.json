@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f1935881a1dea9c39bc3c26708e9e5f807b9462a",
+  "tree": "f4afb094cd08b054eee6cc3c55c53fa0941790bb",
+  "committedAt": "2026-12-02T20:10:10-08:00",
+  "subject": "Merge pull request #2564 from hemibroscommunity-del/claude/lit-uniform",
+  "files": 10155,
+  "bytes": 1169970643,
+  "listingSha256": "58c1383441f0163ca8e274ede01d013a54b7b7a82029aabe02ac91490ae94d33",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
