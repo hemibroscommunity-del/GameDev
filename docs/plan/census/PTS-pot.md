@@ -45,15 +45,20 @@ Sword" once, Apply takes two from `free`), today's two pots when it is off.
 mirror-audit 12b (the page's draft played against the worker's
 `_handleProg3Allocate`, 160 blocks, stage by stage):
 1. a lower weapon's + lit by another weapon's pot (the draft) -> FAIL
-2. `free` read with the cap off (`prog3FreeBy` ungated) -> FAIL
+2. ~~`free` read with the cap off (`prog3FreeBy` ungated) -> FAIL~~ the
+   rule turned at sitting 81's hold (v2.3.6982, part 11): the cap off, a
+   block carrying `free` reads it; planted back, the old gate
+   (`if (!_sixPoints) return 0;`) -> FAIL (the cap-off read, and the
+   level-40 sword under `sixpoints: false`: page 0/0, worker 234/234)
 3. a spend predicted past `free` (the pot not taken down) -> FAIL
 4. a weapon's count holding every weapon's pot -> FAIL
 5. a Body point drawing the pot before shared -> FAIL
 6. a Body point ignoring the weapon in hand -> FAIL
 7. the Body count without the pot -> FAIL
 
-`six-points-page` (tools/guards; the plants run every time): D1 `free`
-shown with the cap off; D2 the + of a lower weapon lit by `free`; D3 the
+`six-points-page` (tools/guards; the plants run every time): D1 the dealt
+pot hidden with the cap off (was "`free` shown with the cap off": turned at
+sitting 81's hold); D2 the + of a lower weapon lit by `free`; D3 the
 banner reading the old pools; D4 the pot said twice.
 
 (The play's first cut proved nothing: its random numbers came from a float

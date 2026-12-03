@@ -157,6 +157,7 @@ import {
 import { setProg3Enabled, setProg3XEnabled, setProg3SharedEnabled, setProg3RelEnabled, setProg3ElemEnabled, prog3CritPct, prog3CritMult, prog3CritFlat, PROG3_LEGACY_ATK, PROG3_LINEAR,
   prog3Curve as cliCurve, prog3Edge as cliEdge, prog3DodgePct, prog3DefPct, prog3PowerMult, prog3SpecialMult, prog3MoveMult, prog3ElemPower } from '../../src/data/prog3.js'; /* v2.3.2218; v2.3.2592; v2.3.2680 */
 import { prog3Curve as srvCurve, prog3Edge as srvEdge } from '../src/prog3.js'; /* v2.3.2680 */
+import { prog3SixRedeal as srvSixRedeal } from '../src/prog3.js'; /* v2.3.6982: check 12b, the switch off (sitting 81's hold) */
 import { elemAttackStat as srvElem } from '../src/elemental.js'; /* v2.3.2680 */
 import { createGatherNode as clientGatherNode, WOODCUTTING_TIERS as CLIENT_WOOD_TIERS } from '../../src/data/lifeSkills.js';
 /* v2.3.2652: prop blockers — the worker's first piece of world geometry. */
@@ -885,12 +886,67 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
     fromFree.body > 20 && fromFree.weapon > 20 && fromFree.refused > 20, fromFree);
   check('six points: the page predicts the worker\'s spend, stage by stage, and what is left (160 blocks, the free pot, the lanes, the shared pool, the weapon in hand)',
     bad.length === 0 && played > 1000, { played, bad: bad.slice(0, 4) });
-  /* the cap off (an older worker, or `sixpoints: false`): free is read nowhere, the counts are today's */
+  /* the cap off.  v2.3.6982 (sitting 81's hold, PTS part 11): the page reads
+     `free` whenever the worker's block carries it, the cap or not -- an older
+     worker sends no `freeBy` (today's two pots exactly), and `sixpoints:
+     false` leaves the dealt points spendable at the worker, so the page shows
+     them.  Gated on the cap before, the switch stranded every point (Sword 0,
+     Body 0, no +, the reset 'none').  Break: prog3FreeBy's old
+     `if (!_sixPoints) return 0;` back -> the two checks below FAIL. */
   clientSetSix(false);
   const R0 = pageRpg(block({ by: { sword: 3, bow: 0, staff: 0 }, spare: 0, shared: 3, free: { sword: 6, bow: 6, staff: 0 } }), 'melee');
-  check('six points: without caps.sixPoints the page reads no free point (today\'s two pots exactly)',
-    clientFree(R0) === 0 && clientFreeBy(R0, 'sword') === 0 && clientPoolFor(R0, 'sword') === 3 && clientPoolFor(R0, 'bow') === 0 && clientPoolShared(R0) === 3,
-    { free: clientFree(R0), sword: clientPoolFor(R0, 'sword'), shared: clientPoolShared(R0) });
+  const old0 = JSON.parse(JSON.stringify(R0)); delete old0.prog3.free; delete old0.prog3.freeBy;   /* an older worker's block */
+  check('six points: an older worker\'s block (no `freeBy`) reads no free point, the cap off (today\'s two pots exactly)',
+    clientFree(old0) === 0 && clientFreeBy(old0, 'sword') === 0 && clientPoolFor(old0, 'sword') === 3 && clientPoolFor(old0, 'bow') === 0 && clientPoolShared(old0) === 3,
+    { free: clientFree(old0), sword: clientPoolFor(old0, 'sword'), shared: clientPoolShared(old0) });
+  check('six points: the cap off, a block carrying the free points reads them as the cap on does (the worker spends them whatever the switch)',
+    clientFree(R0) === 12 && clientPoolFor(R0, 'sword') === 9 && clientPoolFor(R0, 'bow') === 6 && clientPoolShared(R0) === 15,
+    { free: clientFree(R0), sword: clientPoolFor(R0, 'sword'), bow: clientPoolFor(R0, 'bow'), shared: clientPoolShared(R0) });
+  /* THE HOLD, played: `sixpoints: false`, a level-40 sword dealt by v23
+     (prog3SixRedeal deals by the six rule whatever the switch).  The page's
+     counts are what the worker lets you place, one by one until it refuses;
+     the total is today's rule's (117 lane + 117 shared = 234, one pot); and
+     the points reset after a placement deals today's 117 and 117. */
+  room._liveFlags = { sixpoints: false };
+  const lv40 = () => {
+    const atk = {}; for (const l of LANES) atk[l] = {};
+    const p3 = { sk: { sword: { level: 40, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } }, alloc: {}, atk,
+      poolBy: { sword: 0, bow: 0, staff: 0 }, pool: 0, shared: 0, ppl: 3, spl: 3, olr: 1, ms: 0 };
+    srvSixRedeal(p3);
+    return { prog3: p3, activeSlot: 'melee', level: 40 };
+  };
+  const placeAll = (ps, lane) => {   /* the worker's spends until it refuses */
+    room.playerState = { bp_mirror_six40: ps };
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const before = lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk.sword.dmg || 0);
+      room._handleProg3Allocate({ id: 'bp_mirror_six40' }, lane === 'body' ? { stat: 'hp', cat: 'sword' } : { stat: 'dmg', cat: 'sword' });
+      const after = lane === 'body' ? (ps.prog3.alloc.hp || 0) : (ps.prog3.atk.sword.dmg || 0);
+      if (after <= before) break;
+      n++;
+    }
+    return n;
+  };
+  const A40 = lv40(), B40 = lv40();
+  const pageSword = clientPoolFor(pageRpg(A40.prog3, 'melee'), 'sword');
+  const pageBody = clientPoolShared(pageRpg(A40.prog3, 'melee'));
+  const placedSword = placeAll(A40, 'sword');
+  const placedBody = placeAll(B40, 'body');
+  check('six points: `sixpoints: false`, a level-40 sword dealt by v23: the page counts what the worker lets you place, not 0 (Sword and Body each today\'s 117 + 117, one pot)',
+    pageSword === 234 && pageBody === 234 && placedSword === pageSword && placedBody === pageBody && SRV_PROG3.POINTS_PER_LEVEL * 39 === 117,
+    { pageSword, pageBody, placedSword, placedBody });
+  let resetAns = null;
+  const C40 = lv40();
+  room.playerState = { bp_mirror_six40: C40 };
+  room._handleProg3Allocate({ id: 'bp_mirror_six40' }, { stat: 'hp', cat: 'sword' });   /* the + the page now lights */
+  const sendWas = room._pointsResetSend;
+  room._pointsResetSend = (pid, payload) => { resetAns = payload; };
+  room._handlePointsReset({ id: 'bp_mirror_six40' });
+  room._pointsResetSend = sendWas;
+  check('six points: `sixpoints: false`: the points reset after that placement answers, not \'none\', and deals today\'s rule (117 lane, 117 shared, no free)',
+    !!resetAns && resetAns.ok === true && C40.prog3.poolBy.sword === 117 && C40.prog3.shared === 117 && (C40.prog3.free || 0) === 0 && clientFree(pageRpg(C40.prog3, 'melee')) === 0,
+    { resetAns, poolBy: C40.prog3.poolBy, shared: C40.prog3.shared, free: C40.prog3.free });
+  room._liveFlags = {};
   clientSetShared(false);
 }
 

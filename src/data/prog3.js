@@ -37,7 +37,7 @@ export const PROG3 = {
      that raises your level mints this many FREE points (`free`, and
      `freeBy[cat]` stamped to that weapon), each for that weapon's six stats
      or the seven character stats.  The level banner and the Points window
-     read it behind caps.sixPoints; the mint is the worker's (prog3.js
+     read it (the banner's "+6" behind caps.sixPoints); the mint is the worker's (prog3.js
      FREE_POINTS_PER_LEVEL, _prog3AwardXp).  MIRROR: mirror-audit 12. */
   FREE_POINTS_PER_LEVEL: 6,
   /* v2.3.1668: BODY is global, ATK is allocated per combat type — see
@@ -447,9 +447,12 @@ export function isProg3SharedEnabled() { return _prog3shared; }
    worker that says so, the counts below add them: a weapon's count its own
    free points (never another weapon's: the worker refuses), the character's
    count every weapon's (the worker draws the weapon in hand's, else the
-   most).  Without the cap (an older worker, or `sixpoints: false`) the
-   window is today's two pots exactly: `free` is read nowhere.  Nothing new
-   is ever SENT on it: a spend is the same `prog3_allocate`. */
+   most).  The counts read `free` whenever the block carries it, the cap or
+   not (prog3FreeBy: `sixpoints: false` leaves the dealt points spendable at
+   the worker, so the page shows them); an older worker sends none, so its
+   window is today's two pots exactly.  The cap gates only the level-up
+   banner's "+6 points".  Nothing new is ever SENT on it: a spend is the same
+   `prog3_allocate`. */
 var _sixPoints = false;
 export function setSixPointsEnabled(on) { _sixPoints = !!on; }
 export function isSixPointsEnabled() { return _sixPoints; }
@@ -781,13 +784,18 @@ export function prog3PoolAny(rpg) {
 }
 /* ═══ v2.3.6982: THE FREE POINTS, AS THE WORKER READS THEM (card PTS PR 3) ═══
    server/src/prog3.js _handleProg3Allocate `freeOf(c)`: a weapon's part,
-   whole and never above the whole (`free`); 0 without caps.sixPoints, so an
-   older worker's window is today's.  prog3Free is the parts' sum (the
+   whole and never above the whole (`free`).  prog3Free is the parts' sum (the
    worker's sanitizer makes `free` that sum; a forged whole above its parts
-   buys nothing there, so it counts nothing here). */
+   buys nothing there, so it counts nothing here).
+   v2.3.6982 (sitting 81's hold, PTS part 11): read WHENEVER the worker's
+   block carries `freeBy`, the cap or not.  Gated on caps.sixPoints before,
+   the kill switch stranded every point: migration v23 deals every point into
+   `free` whatever `sixpoints` says, and the worker spends `free` whatever it
+   says, but the page counted 0 (a level-40 sword: Sword 0, Body 0, no +, the
+   reset 'none').  An older worker never sends `freeBy`, so its window is
+   still today's two pots exactly: either side still ships first. */
 function _wholeOf(v) { var n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? Math.min(999, n) : 0; }
 export function prog3FreeBy(rpg, cat) {
-  if (!_sixPoints) return 0;
   var p3 = rpg && rpg.prog3;
   var by = p3 && p3.freeBy;
   if (!by || typeof by !== 'object' || PROG3.SKILLS.indexOf(cat) < 0) return 0;
@@ -812,7 +820,7 @@ export function prog3FreeCat(rpg) {
   return pot;
 }
 /* What this lane can actually spend: its own points plus the free ones.
-   v2.3.6982: plus its own free points (caps.sixPoints; 0 without). */
+   v2.3.6982: plus its own free points (0 when the block carries none). */
 export function prog3PoolFor(rpg, cat) {
   return prog3PoolBy(rpg, cat) + prog3FreeBy(rpg, cat) + prog3PoolAny(rpg);
 }
@@ -821,7 +829,7 @@ export function prog3PoolFor(rpg, cat) {
    (every lane point bought body stats there).  v2.3.2592. */
 export function prog3PoolShared(rpg) {
   if (!_prog3shared) return prog3Pool(rpg);
-  /* v2.3.6982: plus every weapon's free points (caps.sixPoints; 0 without) */
+  /* v2.3.6982: plus every weapon's free points (0 when the block carries none) */
   return prog3Shared(rpg) + prog3Free(rpg) + prog3PoolAny(rpg);
 }
 /* The lane a body spend should NAME against an old worker (which takes the

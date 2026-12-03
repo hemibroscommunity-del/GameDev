@@ -2,12 +2,14 @@
  *
  * docs/specs/six-points.md (g) 2.  The worker (PR 2) mints six FREE points a
  * level of YOUR level, stamped to the weapon that went up; the page reads
- * them only against a worker that says so (caps.sixPoints).  Here, not in
+ * them whenever the worker's block carries them (v2.3.6982, sitting 81's
+ * hold: `sixpoints: false` leaves the dealt points spendable at the worker,
+ * so the page shows them; an older worker sends none).  Here, not in
  * server/test (no worker code: the worker's spend is played against the
  * page's draft in mirror-audit 12b).
  *
- *   1. src/data/prog3.js: the readers bound a part by the whole, read nothing
- *      without the cap, and fold a weapon's own pot (never another's) into
+ *   1. src/data/prog3.js: the readers bound a part by the whole, read none
+ *      from an older worker's block, and fold a weapon's own pot (never another's) into
  *      its count and every weapon's into the character's.
  *   2. src/game/sixPoints.js: the pot's lines (a weapon's lane its own, the
  *      body every weapon's), the header words, the banner's gain.
@@ -16,7 +18,8 @@
  *
  * THE CARD'S DODGES, each PLANTED here against its check (part 2): a plant
  * that stays green fails the suite.
- *   D1 `free` shown with the cap off
+ *   D1 the dealt pot hidden with the cap off (the kill switch strands every
+ *      point: sitting 81's hold; was "`free` shown with the cap off")
  *   D2 the + of a lower weapon lit by `free` (another weapon's pot)
  *   D3 the banner reading the old pools (pool / shared) for its gain
  *   D4 the pot said twice (a weapon's lane listing another weapon's pot) */
@@ -49,10 +52,14 @@ function suite(X, quiet) {
   const res = Object.create(null);
   const t = (id, ok) => { res[id] = !!ok; };
   P3.setProg3SharedEnabled(true);
-  /* D1: the cap off, the page is today's two pots */
+  /* D1: the cap off (v2.3.6982, sitting 81's hold): an older worker's block
+     (no `free`) is today's two pots; a block carrying the dealt pot reads it
+     (the worker spends it whatever `sixpoints` says); the banner says no gain */
   P3.setSixPointsEnabled(false);
   const A = rpg({ poolBy: { sword: 0, bow: 3, staff: 0 }, pool: 3, shared: 2, free: 12, freeBy: { sword: 12, bow: 0, staff: 0 } });
-  t('D1', X.freeBy(A, 'sword') === 0 && X.laneCount(A, 'sword') === 0 && X.laneCount(A, 'bow') === 3 && X.bodyCount(A) === 2
+  const A0 = rpg({ poolBy: { sword: 0, bow: 3, staff: 0 }, pool: 3, shared: 2 });
+  t('D1', X.freeBy(A0, 'sword') === 0 && X.laneCount(A0, 'sword') === 0 && X.laneCount(A0, 'bow') === 3 && X.bodyCount(A0) === 2
+    && X.freeBy(A, 'sword') === 12 && X.laneCount(A, 'sword') === 12 && X.laneCount(A, 'bow') === 3 && X.bodyCount(A) === 2 + 12
     && X.levelPotGain(P3.isSixPointsEnabled(), 'sword', { sword: 6 }, { freeBy: { sword: 12 } }) === 0);
   /* D2: the cap on, a weapon's count is its own pot, the body every weapon's */
   P3.setSixPointsEnabled(true);
@@ -87,7 +94,9 @@ check('the banner\'s words: "+6 points"; none at 0 (the caption as before)',
 
 // ── 2. the plants: each dodge turns its own check red ──
 const PLANTS = [
-  ['D1', { ...REAL, freeBy: (R, c) => { const p = R.prog3; return Math.min(p.free, p.freeBy[c]); } }],
+  ['D1', { ...REAL, freeBy: (R, c) => (P3.isSixPointsEnabled() ? P3.prog3FreeBy(R, c) : 0),   /* the old gate (v2.3.6982) */
+    laneCount: (R, c) => P3.prog3PoolBy(R, c) + (P3.isSixPointsEnabled() ? P3.prog3FreeBy(R, c) : 0) + P3.prog3PoolAny(R),
+    bodyCount: (R) => P3.prog3Shared(R) + (P3.isSixPointsEnabled() ? P3.prog3Free(R) : 0) + P3.prog3PoolAny(R) }],
   ['D2', { ...REAL, laneCount: (R, c) => P3.prog3PoolBy(R, c) + P3.prog3Free(R) + P3.prog3PoolAny(R) }],
   ['D3', { ...REAL, levelPotGain: (on, s, b, p) => (on ? (Number(p.pool) || 0) + (Number(p.shared) || 0) : 0) }],
   ['D4', { ...REAL, potLines: (lane, free) => SIX.potLines('body', free) }],

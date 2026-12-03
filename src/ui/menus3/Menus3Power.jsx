@@ -115,7 +115,7 @@ export function powerPoolsOf(R, S) {
     by: { sword: prog3PoolBy(R, 'sword'), bow: prog3PoolBy(R, 'bow'), staff: prog3PoolBy(R, 'staff') },
     shared: isProg3SharedEnabled() ? prog3Shared(R) : 0,
     spare: prog3PoolAny(R),
-    /* v2.3.6982 (card PTS PR 3): the free pot by weapon (0 without caps.sixPoints: today's pools) */
+    /* v2.3.6982 (card PTS PR 3): the free pot by weapon (0 when the block carries none: an older worker's pools; v2.3.6982 read with the switch off too) */
     free: { sword: prog3FreeBy(R, 'sword'), bow: prog3FreeBy(R, 'bow'), staff: prog3FreeBy(R, 'staff') },
     hand: prog3ActiveCat(R),
   });
@@ -500,7 +500,7 @@ function pointsLine(lane, pools, left) {
     push('weapon', n, m, m !== n ? say(SAY, 'menus3.ptsAfter', { w, n, m }) : say(SAY, 'menus3.ptsWeapon', { w, n }));
   }
   /* v2.3.6982 (card PTS PR 3): the one pot, "6 points: Body or Sword" (src/game/sixPoints.js potLines:
-     a weapon's lane its own pot, the body every weapon's); none without caps.sixPoints */
+     a weapon's lane its own pot, the body every weapon's); none when the block carries none (v2.3.6982: the switch off still shows the dealt pot) */
   for (const p of potLines(lane, pools.free, left.free)) {
     const w = laneWord(p.cat), b = laneWord('body');
     out.push({ kind: 'free', key: 'free-' + p.cat, n: p.n, after: p.after, text: p.after != null ? say(SAY, 'menus3.ptsPotAfter', { n: p.n, m: p.after, w, b }) : say(SAY, 'menus3.ptsPot', { n: p.n, w, b }) });

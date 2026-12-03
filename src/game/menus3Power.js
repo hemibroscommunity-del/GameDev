@@ -17,7 +17,8 @@
  *           before the channels existed: spent on ANYTHING (the worker's
  *           `anyPts`; combatHub.js calls it `free`).
  * v2.3.6982 (card PTS PR 3; docs/specs/six-points.md (a)), a fourth, behind
- * caps.sixPoints (0 without it, so the draft is today's exactly):
+ * the worker's block (0 when it carries none, so an older worker's draft is
+ * today's exactly; v2.3.6982: read with the switch off too):
  *   free    `freeBy[cat]`, the six a level-up of your LEVEL mints, stamped
  *           to the weapon that went up: spent on THAT weapon's six or on the
  *           body's seven, nowhere else.  A weapon upgrade takes it after
@@ -58,8 +59,8 @@ export function laneOfHeld(held) {
 
 /** The pools as the worker holds them: { by: {sword, bow, staff}, shared, spare,
  *  free: {sword, bow, staff}, hand }.  `p` is the page's reading; anything
- *  missing is 0 (v2.3.6982: `free` the six-points pot by weapon, all 0 without
- *  caps.sixPoints; `hand` the weapon in hand's lane, whose free points a body
+ *  missing is 0 (v2.3.6982: `free` the six-points pot by weapon, all 0 when the
+ *  block carries none; `hand` the weapon in hand's lane, whose free points a body
  *  upgrade draws first). */
 export function powerPools(p) {
   const q = p || {};

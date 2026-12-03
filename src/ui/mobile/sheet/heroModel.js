@@ -69,7 +69,7 @@ export function unspentPointsTotal(R) {
   /* v2.3.2592: TWO pools now — the lane points and the shared points — and
      the badge counts both, because both are things waiting to be spent. */
   /* v2.3.6982 (card PTS PR 3): THREE -- and the free pot, six a level
-     (prog3Free: 0 without caps.sixPoints, so an older worker's badge is today's) */
+     (prog3Free: 0 when the block carries none, so an older worker's badge is today's) */
   if (prog3Live(R)) return prog3Pool(R) + prog3Shared(R) + prog3Free(R);
   return COMBAT_SKILLS.reduce((n, s) => n + buildSkillUnspent(R, s.key), 0);
 }

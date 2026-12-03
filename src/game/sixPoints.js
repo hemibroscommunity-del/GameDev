@@ -6,8 +6,9 @@
  * mints six FREE points when a level-up raises your level, stamped to the
  * weapon that went up (`prog3.freeBy[cat]`); each buys that weapon's six stats
  * or the seven character stats.  The page reads them through
- * src/data/prog3.js prog3FreeBy / prog3Free (0 without caps.sixPoints, so an
- * older worker's window is today's two pots exactly); here are the words and
+ * src/data/prog3.js prog3FreeBy / prog3Free (0 when the worker's block carries
+ * none, so an older worker's window is today's two pots exactly; v2.3.6982:
+ * read with `sixpoints: false` too, the dealt points stay spendable); here are the words and
  * the banner's gain, worked out once so no screen works them out itself.
  *
  * ONE POT, SHOWN AS ONE: a weapon's pot is counted in that weapon's lane AND
