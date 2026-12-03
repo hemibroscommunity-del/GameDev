@@ -1089,3 +1089,61 @@ Later, each its own question for the owner: grass and bushes leaning as he
 walks through them; a flame's flicker; a sound a material (the footsteps
 already change with the ground underfoot).
 
+## 13. BroTown as a market: stalls for most vendors (2026-12-03)
+
+The owner, about 23:05 UTC: *"Instead of recreating Brotown I would rather
+start blank slate and do more of a marker or stall style for most of the
+vendors. Help me think of which"* ("marker" read as "market"). Nothing is
+decided past the proof below; the 16 building prompts of
+`docs/plan/census/ART-brotown-evenings.md` are on hold.
+
+### 13a. The fact that decides it
+
+Nobody goes inside a building. In the world each one is a backdrop behind its
+keeper, and a tap on the keeper opens its window (the owner's own choice,
+v2.3.3258: *"interacting with the building's NPC instead of having the
+building interiors"*). A stall with its keeper at it does the same job, so
+the change costs nothing in how the game plays.
+
+### 13b. The working split
+
+| | which | why |
+|---|---|---|
+| stays a building (4) | Town Hall, Saloon, Bank, Hotel | the landmark the town is named by; where players gather; safekeeping should look solid; where you come back after a fall, so it must be found from anywhere |
+| a big tent (2) | Guild Hall (a banner pavilion), Gambling Den (a card tent) | a place a crowd goes into, but not a permanent one |
+| a stall (10) | Blacksmith (open forge), Woodworker (workbench), Gem Works (gem table), Cookhouse (cook's wagon), Feed & Seed (seed cart), General Store (goods wagon), Auction House (the block), Post Office (kiosk and pole), Land Office (surveyor's table), Sheriff (bounty board and desk) | a trade or a craft, done in the open |
+
+### 13c. What it costs and saves
+
+Computed from the catalog's sizes, not measured.
+
+- **Pictures**: 4 buildings, 2 tents, and 10 stalls at three or four a sheet:
+  about 9, where there were 16. About one evening less.
+- **Memory**: a building is about 0.5 MB of picture (386 game px wide at 2
+  picture px a game px), a stall about 0.1 MB: about 5 MB less held in town.
+- **The ground**: BroTown's seven grounds all hold as pictures. What changes
+  is how much of each is laid: more square, less Main Street; the boardwalk
+  is still every bridge.
+- **Lost**: twelve of the sixteen building prompts.
+- **Gained for the materials table**: awnings, banners and pennants are cloth.
+  What hangs can sway (12d); a taut awning stays still.
+
+### 13d. What it needs from builders
+
+1. The town's plan: a market square round the Town Hall with stalls in rows,
+   in place of four streets of plots.
+2. The catalog: stalls and tents as new entries with their sizes; twelve
+   buildings out.
+3. The placing, and both Wheels re-baked (it deploys the worker).
+4. Each keeper's standing place, and the table that ties him to his window.
+5. The maps, the quest pointers and the phone tests that walk to a building.
+6. The light's shapes for stalls (posts and an awning, not walls).
+
+### 13e. The proof first
+
+ONE stall, the open forge with Blacksmith Bro at it, on a preview on today's
+blacksmith plot, before the town is replanned:
+`docs/plan/census/ART-forge-stall.md`. The orchestrator took this as the
+recommended first step on the owner's standing "continue recommended"; he
+can say "Whole town" instead.
+
