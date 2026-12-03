@@ -120,6 +120,7 @@ import { sheenBatchOn, sheenParams } from './sheenBatch.js';   /* v2.3.3453: the
 import { isSharpPiece } from '../sharpPixels.js';
 import { laneKnob, onKnob } from '../../game/drawLanes.js';   /* v2.3.5229: the shine is a knob of the lanes (card O PR 9) */
 import { swValue } from '../../game/switches.js';   /* v2.3.5232 (card O PR 12): through the page's one reader */
+import { metalArt } from '../../game/matterTable.js';   /* v2.3.7143: which armour art is metal is the matter table's (card MAT) */
 
 const FRAG = `
 in vec2 vTextureCoord;
@@ -559,12 +560,13 @@ export function sheenLive() {
   return sheenOn() && shineKnobOn();
 }
 
-const METAL_ART = { steelplate: 1, steelgreaves: 1 };
-/** The metal an armour item is, or null if it is not metal. */
+/** The metal an armour item is, or null if it is not metal.  v2.3.7143 (card
+ *  MAT, PR 4): which armour art is metal is the matter table's metal row
+ *  (src/game/matterTable.js metalArt, moved there verbatim). */
 export function armourMetal(item) {
   if (!item || item === 'none') return null;
   const art = gearArt(item);
-  return (art && METAL_ART[art]) ? (gearMaterial(item) || 'steel') : null;
+  return metalArt(art) ? (gearMaterial(item) || 'steel') : null;
 }
 
 function hashPhase(s, period) {

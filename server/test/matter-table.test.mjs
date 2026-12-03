@@ -30,11 +30,15 @@
  *      verbatim: every catalog object sways (or not) as wheelObjects.js
  *      swayKindOf decided before, every number equal; and the world's two
  *      files read them from the table, keeping no copy (D1);
+ *   8. METAL AND FIRE (v2.3.7143, PR 4): the rows say which pictures:
+ *      metalArt is exactly the old METAL_ART (glint.js), fireArt the old
+ *      HOT_ART (litShape.js) on every label below; both files ask the table
+ *      and keep no copy (D1);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART } from '../../src/game/matterTable.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
@@ -240,6 +244,23 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const WO = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('export function forEachWheelSwayer('));
   ok(!!WL && /const SWAY = LEAF_SWAY;/.test(WL) && !/f0: 0\.42/.test(WL), '§7 D1: worldLife reads the table, no copy of the numbers');
   ok(!!WO && /leafSwayKind\(id\)/.test(WO) && !/function swayKindOf|new Set\(\['bush'/.test(WO), '§7 D1: wheelObjects asks the table who sways, no copy of the rule');
+}
+
+/* §8 metal and fire */
+{
+  const OLD_HOT = /\/sprites\/monsters\/fire-goblin\/|\/world\/objects\/(?:ember-[0-9]+|town-1)\.png/;
+  ok(String(FIRE_ART) === String(OLD_HOT), '§8 FIRE_ART is the old HOT_ART verbatim');
+  const labels = ['/sprites/monsters/fire-goblin/walk-east.png', '/world/objects/ember-3.png', '/world/objects/ember-12.png', '/world/objects/town-1.png',
+    '/world/objects/town-2.png', '/world/objects/oak.png', '/sprites/monsters/slime/x.png', '', null, undefined, '/world/objects/ember-.png', 'x/world/objects/town-1.png?v=3'];
+  for (const l of labels) ok(fireArt(l) === OLD_HOT.test(String(l || '')), `§8 fire ${l}`);
+  const OLD_METAL = { steelplate: 1, steelgreaves: 1 };
+  for (const a of ['steelplate', 'steelgreaves', 'leathervest', 'clothpants', '', null, '__proto__', 'toString']) ok(metalArt(a) === !!(a && Object.prototype.hasOwnProperty.call(OLD_METAL, a) && OLD_METAL[a]), `§8 metal ${a}`);
+  ok(MATTER.metal.light === 'shine' && MATTER.fire.light === 'glow', '§8 the rows point at the shine and the glow');
+  const all = [...readSystem('render').values(), ...readSystem('look').values(), ...readSystem('world').values()];
+  const LS = all.find((src) => src.includes('export function hotArt('));
+  const GL = all.find((src) => src.includes('export function armourMetal('));
+  ok(!!LS && /return fireArt\(label\)/.test(LS) && !/const HOT_ART/.test(LS), '§8 D1: litShape asks the table which pictures hold fire');
+  ok(!!GL && /metalArt\(art\)/.test(GL) && !/const METAL_ART/.test(GL), '§8 D1: glint asks the table which armour is metal');
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);
