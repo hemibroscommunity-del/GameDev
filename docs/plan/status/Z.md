@@ -28,7 +28,9 @@ state: ready
   3144 runs), claims-gain --whole, build PASS; questline red before the
   world on the box (`playable` green on GitHub on every head); heldsweep
   4/6 there (town `wrapped` 13.8 ms; ride server-message 18 ms no note),
-  bare main 6/6; on 3b87caeb heldsweep HSRESULT.
+  bare main 6/6; on 3b87caeb 5/6 (town `R > J` 16.8 ms: a
+  different job each run, noise; ride's is main's known). Questline on
+  3b87caeb with thawjudge=0: red before the world (the box).
   GitHub's memory-budget at ebd31388: heap 40.3 MB top (line 42.5).
 
 ## The fast lane READ (8 PRs, #2559 to #2567)

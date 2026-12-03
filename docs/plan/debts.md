@@ -1722,3 +1722,7 @@ getImageData on opening a window (a few ms) not shown in mp-heldsweep;
 the card's mp-phoneframe check not run. STILL OPEN ON MAIN (sitting
 81's): `wheelGround.js`:499 lights the Flame Fields' lava by `litOn()`
 alone (`?litfx=0` leaves it): the owner's question stands.
+- The rehearsal's heldsweep on the stack: 4/6 (town `wrapped` 13.8 ms; ride
+  server-message 18 ms with no note) and 5/6 (town `R > J` 16.8 ms), bare
+  main 6/6 once: a different unnamed job at town each run (noise, as
+  sitting 76 found); a next job for card PH: name the town's "other" jobs.
