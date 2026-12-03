@@ -6,14 +6,14 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **187**
+- caps in `CAP_GATES`: **188**
 - whose old page way settles value (they go first, as 4.2's): **12**
-- unclear whether they settle value (`?`, never guessed): **7**
+- unclear whether they settle value (`?`, never guessed): **6**
 - with no row in the switch table (no `on` day, no end): **62**
-- that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 172** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **4**
-- reads on the page, all caps: **385**
+- that count (a number or a list: they stay): **12**
+- **whose old page way is still there (old way `yes`): 173** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- not read on the page at all: **3**
+- reads on the page, all caps: **388**
 - births git could not find: **0**
 
 ## The caps
@@ -35,7 +35,6 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `shieldgem` | value | false: the page takes the gem, sets the shield gem, adds XP | `shieldgem` | 3187 (096a82379) | 2 | game/shieldGem.js, networking/wsClient.js | yes |
 | `weapongem` | value | false: the Enchanter slots the gem locally, taking it and granting XP | `weapongem` | 3513 (80fa915e1) | 1 | game/weaponGem.js | yes |
 | `blockByHit` | ? | not judged yet | `blockbyhit` | 6987 (a628c7af6) | 1 | networking/wsClient.js | yes |
-| `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
 | `fishcatchweigh` | ? | not judged yet | `fishcatchweigh` | 6958 (c75e1b67a) | 1 | game/fishCatchShow.js | yes |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
 | `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 2 | networking/wsClient.js, state/data.js | yes |
@@ -121,6 +120,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `emotemoves` | no | false: hides the Moves tab | `emotemoves` | 3392 (8d52aa828) | 1 | game/interactions.js | yes |
 | `emotes` | no | only an explicit false hides the emote picker | `emotes` | 3391 (40e542d87) | 1 | game/emotes.js | yes |
 | `farmorders` | no | false: hides the Orders tab and sends no farm_order | `farmorders` | 3134 (caf15834f) | 2 | ui/menus3/Menus3Quests.jsx, ui/panels/buildings/FeedSeedPanel.jsx | yes |
+| `farmspots` | no | counts: what the town's plots offer (v2.3.7004, card FRM: 1 the plots, 2 the shovel sold too) | `farmspots` | 7002 (77f8c4062) | 2 | rendering/townPlots.js, ui/panels/buildings/FeedSeedPanel.jsx | count |
 | `fishheal` | no | false: heal predictions and labels use the old formula | `fishheal` | 3260 (ef2da392c) | 2 | networking/wsClient.js, state/data.js | yes |
 | `fishvariants` | no | false: no rare-fish popup or dev tools shown | `fishvariants` | 3948 (9f18ad606) | 2 | game/fishCatchShow.js, ui/panels/DevPanel.jsx | yes |
 | `fishweigh` | no | false: hides Inspect and the biggest-fish board | `fishweigh` | 3948 (9f18ad606) | 1 | game/fishWeigh.js | yes |
@@ -201,6 +201,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `storeGear` | no | false: hides the gear Sell buttons in the auction house | `storeGear` | 2528 (98a0d0d04) | 1 | ui/storeApi.js | yes |
 | `tierxp` | no | false: the harvest XP popup predicts the old base XP | `tierxp` | 3251 (697a7a6a6) | 1 | data/gameSystems.js | yes |
 | `tour` | no | false: the tour's two townsfolk are not spawned | `tour` | 3525 (fd5d8ee19) | 5 | data/gameDisplay.js ×2, data/wheelBuildingDoors.js ×2, game/tour.js | yes |
+| `townpines` | no | absent: the town's and the commons' pines are drawn, solid and tried only with the axe, no "You need the axe" (v2.3.7042) | `townpines` | 7042 (512b0fb66) | 1 | networking/wsClient.js | yes |
 | `trade2` | no | false: opens the old one-way gift panel, which only sends requests | `trade2` | 1132 (a51740d85) | 3 | game/nmlAsk.js, ui/mobile/NmlAskCard.jsx, ui/panels/InspectPlayerPanel.jsx | yes |
 | `trapcraft` | no | false: hides the Traps tab | `trapcraft` | 3120 (d74ef9fa0) | 2 | game/trapping.js, ui/panels/buildings/WoodworkPanel.jsx | yes |
 | `trapping` | no | false: hides the trap pop-up and marks | `trapping` | 3120 (d74ef9fa0) | 1 | game/trapping.js | yes |

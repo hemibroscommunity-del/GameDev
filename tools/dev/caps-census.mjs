@@ -492,6 +492,7 @@ export const SETTLES = Object.freeze({
   sponsor: ['no', 'false: says betting is closed; the old self-mint is gone'],
   sprint: ['no', 'false: hides the Sprint button and unmarked moves'],
   sprintpool: ['no', 'absent: a sprint spends stamina, 11 a second, and holds its regen, as before (v2.3.7020)'],
+  townpines: ['no', 'absent: the town\'s and the commons\' pines are drawn, solid and tried only with the axe, no "You need the axe" (v2.3.7042)'],
   staffGather: ['no', 'false: the staff\'s gather feel is off'],
   store: ['no', 'false: hides the auction house Sell button and store panel'],
   storeChat: ['no', 'false: hides the store chat icon'],

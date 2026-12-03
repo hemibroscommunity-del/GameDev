@@ -27,16 +27,13 @@
  *
  * Run: cd server && npm test -- town-pines
  */
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { GameRoom } from '../src/index.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import * as LONG from '../src/wheelspawns.js';
 import * as SHORT from '../src/wheelspawns1.js';
 import { seenByAll, setTownPinesCap } from '../../src/game/nodeSeen.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mockState = {
   storage: { get: async () => undefined, put: async () => {}, list: async () => new Map(), delete: async () => {} },
   getWebSockets: () => [],
@@ -136,7 +133,7 @@ check('5. back on: the pine pays again', wood() > was, ps.inventory);
 
 /* ── 6: the page ── */
 {
-  const WS = readFileSync(join(ROOT, 'src/networking/wsClient.js'), 'utf8');
+  const WS = [...readSystem('wire').values()].join('\n');   /* the page's wire, read by system (tests-by-system) */
   check('6a. wsClient sets the page\'s cap from caps.townpines at state_sync', /setTownPinesCap\(!!\(S\._serverCaps && S\._serverCaps\.townpines\)\);/.test(WS));
   const pine = { id: 'wn-commons-' + (FROM + 1), nodeType: 'tree', x: 0, y: 0 };
   setTownPinesCap(false);
