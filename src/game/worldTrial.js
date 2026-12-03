@@ -390,6 +390,10 @@ async function preloadWheel() {
        overlay, not in the frame the first water comes on screen (a program
        is compiled the first time it is drawn: rendering/wheelWater.js) */
     try { (await import('../rendering/wheelWater.js')).prewarmWheelWater(); } catch (e) { /* still water */ }
+    /* v2.3.7090: and the grass's wind, only under `?grasswind=1` (rendering/wheelWind.js) */
+    try { (await import('../rendering/wheelWind.js')).prewarmWheelWind(); } catch (e) { /* still grass */ }
+    /* v2.3.7090: and the grass's tufts' picture, only under `?grasstufts=1` (rendering/grassTufts.js) */
+    try { await (await import('../rendering/grassTufts.js')).preloadGrassTufts(); } catch (e) { /* no tufts */ }
     /* v2.3.3402: and the lands' specks over their trees and rocks -- seven
        little textures made in code (rendering/landAuras.js) */
     try { (await import('../rendering/landAuras.js')).landAurasWarm(); } catch (e) { /* plain resources */ }

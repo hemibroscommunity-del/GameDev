@@ -364,6 +364,12 @@ export function wheelStart() {
       wheelSayStats.waited = Date.now() - t0;
       const size = wheelLong();
       noteWheelBuilt(size);
+      /* v2.3.7090 (card ART, part 7): `?paintedground=1`, the owner's painted
+         meadow grass laid in the commons' place, a trial: its own message
+         before the rest (ground-worker.js PAINTED); off, nothing new is sent */
+      if (sw('paintedground')) w.postMessage({ type: 'painted' });
+      /* v2.3.7090 (job 2): `?grasswind=1`, the grass's field for its wind (ground-worker.js GRASS WIND) */
+      if (sw('grasswind')) w.postMessage({ type: 'wind' });
       /* v2.3.6744: the objects' manifest at its file's version (card KEEP PR
          3c), so /world/objects/ can be kept a year: a changed manifest is a
          new address.  Its own message, first (the worker's queue keeps the

@@ -3156,6 +3156,7 @@
     {"path":"public/world/ground/border-thunder-tidal-B.png","bytes":465794,"sha256":"f3304a1820e6a21fe4be006f28b2b1c3e18c1d8a9de3027b457e38981beb18fa","family":"world-ground","kind":"supplied"},
     {"path":"public/world/ground/commons-A.png","bytes":405836,"sha256":"b7fa1b513e52c968b0578e05be58b2b616d1de6d39bc75c32e9107b42663ddfd","family":"world-ground","kind":"supplied"},
     {"path":"public/world/ground/commons-B.png","bytes":466428,"sha256":"4489073fa1e37f4a842af58fec53846f5fb9426781ad8e9e27396d81df4050f5","family":"world-ground","kind":"supplied"},
+    {"path":"public/world/ground/commons-painted-A.png","bytes":359843,"sha256":"7fc49a18bffe51743af2ce695da831dbafb602adf57ea088f84f0545c168d18c","family":"world-ground","kind":"supplied"},
     {"path":"public/world/ground/ember-1-A.png","bytes":353015,"sha256":"ef3d7aede9c07be51f2a19ad3f337ff938a4c90a60bba5f73a091097671ae370","family":"world-ground","kind":"supplied"},
     {"path":"public/world/ground/ember-1-B.png","bytes":425854,"sha256":"773b638a799df09c82b9482191acd55ee1a1db14c4ca116011105bf8d8c1c6ed","family":"world-ground","kind":"supplied"},
     {"path":"public/world/ground/ember-2-A.png","bytes":363343,"sha256":"1b5b8455498b532a785d29fa5974add04bd543e0e8481584b1016988b29d9ed9","family":"world-ground","kind":"supplied"},
@@ -3541,6 +3542,7 @@
     {"path":"public/world/shapes/wood-hardwood.png","bytes":8752,"sha256":"aaf9ee82f055b3760c1c2bfdce07637cadba32c56f841e145550d908faf20bc5","family":"world-shapes","kind":"made"},
     {"path":"public/world/shapes/wood-maple.png","bytes":19449,"sha256":"07de8d76e28ffb6f95eddde08a04f01ec6d16c473a6282e9fe9b019498a45166","family":"world-shapes","kind":"made"},
     {"path":"public/world/shapes/wood-pine.png","bytes":2238,"sha256":"ee40204232ba32bd7d0aca0c2eedf9bc0db4450fd30b2d9b77645eeefde6a139","family":"world-shapes","kind":"made"},
-    {"path":"public/world/shapes/wood-softwood.png","bytes":6024,"sha256":"b9a6e569508576f56ae428ab8e82b5f87775888f11a77ee8bdd599db4d00de25","family":"world-shapes","kind":"made"}
+    {"path":"public/world/shapes/wood-softwood.png","bytes":6024,"sha256":"b9a6e569508576f56ae428ab8e82b5f87775888f11a77ee8bdd599db4d00de25","family":"world-shapes","kind":"made"},
+    {"path":"public/world/trial/grass-tufts-standin.png","bytes":3287,"sha256":"697568eb1da1ae0d9006be6dac0c59fbacdd2176e21c78729f6040b1617c02c7","family":"world-trial","kind":"made"}
   ]
 }

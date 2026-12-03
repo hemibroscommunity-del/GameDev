@@ -43,6 +43,7 @@ import { Container, Sprite, Texture, Rectangle, BufferImageSource, CanvasSource 
 import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWarmGen, wheelOverview, wheelStats, wheelOnGot } from '../game/wheelTrial.js';   /* v2.3.3823: + wheelWarmGen */
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
+import { WheelWind } from './wheelWind.js';   /* v2.3.7090: the wind over the grass, `?grasswind=1` (card ART part 7) */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: pieces as colour numbers */
 import { noteGround, litOn } from './litShape.js';   /* v2.3.6963: the ground lit by its colours (card LIT, PR 4); v2.3.6964 + litOn */
 import { ZONES, wheelLandAt } from '../data/zones.js';   /* v2.3.6964: the Flame Fields' ground holds fire */
@@ -279,6 +280,7 @@ export class WheelGround {
     this.pieceRoot.label = 'wheelGroundPieces';
     this.root.addChild(this.pieceRoot);
     this.water = WheelWater.on() ? new WheelWater(this.root) : null;
+    this.wind = WheelWind.on() ? new WheelWind(this.root) : null;   /* v2.3.7090: a trial, off without `?grasswind=1` */
     this.under = null;
     /* v2.3.3452: every piece the view touches laid and the view inside the
        world -- the tile layer's black under the ground is not drawn (update) */
@@ -342,6 +344,7 @@ export class WheelGround {
     this._qx = cx; this._qy = cy; this._qw = viewW; this._qh = viewH;   /* v2.3.4400: QA, the view this frame (__btGroundCover) */
     this._placeUnder(info);
     if (this.water) this.water.tick(now);
+    if (this.wind) this.wind.tick(now);
     const cs = info.chunk.gamePx, C = info.chunk.cols, R = info.chunk.rows;
     const clampI = (v) => Math.max(0, Math.min(C - 1, v));
     const clampJ = (v) => Math.max(0, Math.min(R - 1, v));
@@ -473,6 +476,7 @@ export class WheelGround {
       rec.sprite = this._sprite(m, info, i, j);
       rec.ready = true;
       if (this.water) this.water.set(key, i, j, m.wf, info, rec.sprite.texture, rec.sprite);
+      if (this.wind) this.wind.set(key, i, j, m.gf, info);
       this._short(rec, m);
       /* ═══ v2.3.4400: LAID SHORT BEHIND THE LOADING SCREEN, LAID AGAIN ONCE ═══
          A piece the zone gate laid ahead (`warm`) was laid before this ground
@@ -597,6 +601,7 @@ export class WheelGround {
       rec.sprite = this._sprite(m, info, rec.i, rec.j);
       /* (the water moves the new picture before the old one goes) */
       if (this.water) this.water.set(key, rec.i, rec.j, m.wf, info, rec.sprite.texture, rec.sprite);
+      if (this.wind) this.wind.set(key, rec.i, rec.j, m.gf, info);
       if (old) {
         const was = old.texture && old.texture.source;
         try { old.destroy({ texture: true, textureSource: true }); } catch (e) { /* gone */ }
@@ -618,6 +623,7 @@ export class WheelGround {
     this.pieces.delete(key);
     if (!rec.ready) this._dropped = (this._dropped || 0) + 1;   /* v2.3.6382: QA, asked and let go before it came (__btGroundCover) */
     if (this.water) this.water.drop(key);
+    if (this.wind) this.wind.drop(key);
     if (rec.sprite) {
       /* the texture is this piece's alone: destroy it with its source, which
          lets go of the GPU copy and the colours */
@@ -638,6 +644,7 @@ export class WheelGround {
     if (this._offGot) { this._offGot(); this._offGot = null; }
     for (const [key, rec] of [...this.pieces]) this._free(key, rec);
     if (this.water) { this.water.destroy(); this.water = null; }
+    if (this.wind) { this.wind.destroy(); this.wind = null; }
     if (this.under) { try { this.under.destroy({ texture: true, textureSource: true }); } catch (e) { /* ignore */ } this.under = null; }
     try { this.root.destroy(); } catch (e) { /* ignore */ }
     wheelStats.resident = 0;

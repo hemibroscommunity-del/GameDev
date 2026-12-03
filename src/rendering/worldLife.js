@@ -58,6 +58,7 @@
  *  - v2.3.2816: the pieces take the building's form shade (formShade.js) --
  *    see _buildRider.
  */
+import { setLifeClock } from './lifeClock.js';   /* v2.3.7090: the gusts' clock, shared with the grass's wind */
 import { Container, Sprite, Texture, Rectangle, MeshPlane, Assets } from 'pixi.js';
 import { windAt, dayPhase, lightingAt } from '@/game/timeOfDay.js';
 import { PROP_PARTS, PROP_PART_SHEETS } from '@/data/propParts.js';
@@ -460,6 +461,7 @@ export class WorldLife {
     }
     this._t += dt;
     const t = this._t;
+    setLifeClock(t);   /* v2.3.7090: the gusts' clock, for the grass's wind (lifeClock.js) */
     const calm = typeof window !== 'undefined' && window.__btAmbienceOff === true;
     /* the wind rides the wall clock (so dust, clouds and trees agree), except
        while filming, where it steps with this clock */

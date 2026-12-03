@@ -43,6 +43,8 @@
  *                                   v2.3.2955: and blends only when it says
  *                                   `blends` -- ground.js, BLENDS)
  *   { type: 'chunk', id, i, j }  -> { type: 'chunk', id, i, j, w, h, data, ms, under, wf }
+ *                                   v2.3.7090: `gf`, the piece's GRASS FIELD under
+ *                                   `?grasswind=1` (GRASS WIND, below)
  *                                   (v2.3.3190: with `palette` on init, a piece on
  *                                   256 colours or fewer comes as `idx`, one colour
  *                                   number a pixel in rows of `stride` bytes, and
@@ -691,6 +693,8 @@ function idleBlock() {
 }
 
 async function handle(m) {
+  if (m.type === 'painted') { painted = true; return null; }   /* v2.3.7090: PAINTED, before init */
+  if (m.type === 'wind') { windOn = true; return null; }      /* v2.3.7090: GRASS WIND, before init */
   if (m.type === 'objects') { objectsAt = keptManifest(m.manifest); return null; }   /* v2.3.6744: before init */
   if (m.type === 'init') return init(m);
   if (m.type === 'chunk') return chunk(m);
@@ -1024,6 +1028,53 @@ async function objectsManifest() {
 
 /* ── the swatches ── */
 
+/* ═══ v2.3.7090 (card ART, part 7): THE OWNER'S PAINTED GROUND, A TRIAL ═══
+   The owner, 2026-12-03, painted the commons' meadow grass (plan.js commons,
+   "short green grass with a few small wildflowers") to judge the world's
+   look -- painted or HD pixel -- in the game, on his phone, beside today's:
+   *"Here's the result"*.  Under `?paintedground=1` (off by default) the
+   ground named here is laid from the painted picture, which stands for BOTH
+   its versions (one picture was made): tools/art/painted-ground.mjs put it
+   through the Ground Studio's own road (process.js: seamless, the 1024 px
+   tile, the pair's one palette of 96).  Its edges and blends with its
+   neighbours stay today's (made from the pixel swatch).  Lit as every piece
+   is, by its own colours (wheelGround.js, LIT part 4).  Without the switch
+   nothing is asked for: today's files, byte for byte. */
+const PAINTED = Object.assign(Object.create(null), { commons: 'commons-painted-A.png' });
+let painted = false;   /* the page's `?paintedground=1`: its 'painted' message, before init (wheelTrial.js asks switches.js) */
+
+/* ═══ v2.3.7090 (card ART, part 7, job 2): THE GRASS FIELD, FOR THE WIND ═══
+   The owner, on the painted meadow, 04:24 UTC 2026-12-03: *"Fine but still
+   looks flat ... Any wind would help too"*; in his session: *"The grounds
+   need to be animated"*.  Under `?grasswind=1` (its 'wind' message, before
+   init) a piece that holds the meadow grass carries where it lies, as the
+   water's field does: one texel an art px over the piece and its apron, red
+   255 on the grass, 0 elsewhere (rendering/wheelWind.js lays a moving shade
+   over it).  A piece wholly grass sends `uniform` (one shared texel), a
+   piece with none sends nothing.  Without the switch: nothing new. */
+const WIND_GROUNDS = ['commons'];
+let windOn = false;
+function grassFieldOf(out, ids) {
+  if (!out.mat) return null;
+  const want = new Uint8Array(256);
+  let any = false;
+  for (const id of WIND_GROUNDS) { const q = ids.indexOf(id); if (q >= 0 && q < 256) { want[q] = 1; any = true; } }
+  if (!any) return null;
+  const w = Math.round(out.w / K), h = Math.round(out.h / K), half = K >> 1;
+  const data = new Uint8Array(w * h * 4);
+  let n = 0;
+  for (let y = 0; y < h; y++) {
+    const row = (y * K + half) * out.w + half;
+    for (let x = 0; x < w; x++) {
+      if (!want[out.mat[row + x * K]]) continue;
+      data[(y * w + x) * 4] = 255; data[(y * w + x) * 4 + 3] = 255; n++;
+    }
+  }
+  if (!n) return null;
+  if (n === w * h) return { w, h, uniform: true };
+  return { w, h, data };
+}
+
 /* v2.3.2948: `pieces` false (the default) leaves every edge-pieces picture
    (version E) where it is, unread, so no piece is laid and no margin is
    widened for one.  v2.3.2955: `withBlends` false (the default) does the
@@ -1055,6 +1106,9 @@ async function findSwatches(mm, pieces, withBlends) {
         const vers = Object.create(null);
         /* v2.3.2947: E, the swatch's edge pieces (see-through round them) */
         for (const v of s.versions || []) if (v === 'A' || v === 'B' || (v === 'E' && pieces)) vers[v] = { url: `${GAME_BASE}${s.id}-${v}.png${ver}` };
+        /* v2.3.7090: `?paintedground=1`, the owner's painted meadow grass in
+           both versions' place (PAINTED, above) */
+        if (painted && PAINTED[s.id]) for (const v of ['A', 'B']) if (vers[v]) vers[v] = { url: `${GAME_BASE}${PAINTED[s.id]}${ver}` };
         if (vers.A || vers.B || vers.E) out[s.id] = { from: 'game', vers, pal, mapped: true };
       }
       /* v2.3.2951: and the blends, each under its pair's key */
@@ -1317,13 +1371,15 @@ async function chunk(m) {
   if (kept > diet.keepMax) diet.keepMax = kept;
   trim(keep);
   const wf = out.waterField || null;
+  const gf = windOn ? grassFieldOf(out, mm.ids) : null;   /* v2.3.7090: GRASS WIND */
   /* v2.3.3190: as colour numbers, where the game draws them so and the piece
      has 256 colours or fewer (every one measured has far fewer) */
   const np = W.palette ? piecePalette(out.data, out.w, out.h) : null;
   const sum = sums ? (np ? sumOf(np.idx, np.pal, under) : sumOf(out.data, under)) : null;   /* v2.3.3717: `?groundsum` */
   const moved = np ? [np.idx.buffer, np.pal.buffer, under.buffer] : [out.data.buffer, under.buffer];
   if (wf && wf.data) moved.push(wf.data.buffer);
-  post({ type: 'chunk', id: m.id, i: m.i, j: m.j, w: out.w, h: out.h, under, wf,
+  if (gf && gf.data) moved.push(gf.data.buffer);
+  post({ type: 'chunk', id: m.id, i: m.i, j: m.j, w: out.w, h: out.h, under, wf, gf,
     ...(np ? { idx: np.idx, pal: np.pal, stride: np.stride, colours: np.n } : { data: out.data, overPalette: !!W.palette }),
     ms: Math.round(performance.now() - t0), unpacked: decoded.size, unreadable: failed.size,
     /* v2.3.2959: laid without some of its pictures (lay it again later), and
