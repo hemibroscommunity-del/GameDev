@@ -17,11 +17,19 @@
  *      _placeCape worked out inline before v2.3.7140 (the old formula is
  *      copied below as the reference; Object.is, so a -0 counts);
  *   4. ONE object, reused: no allocation a frame;
+ *   6. HAIR BOUNCES (v2.3.7141, PR 2): off by default (`?materials=1`):
+ *      off, a sprite is not touched at all; on, a head's bob leaves the hair
+ *      behind and the spring brings it back to exactly 0 (then nothing is
+ *      written: a standing figure, D4); a hit kicks it up, a landing from a
+ *      roll down and squashes; never under a hat or hood (D6); a hat (solid)
+ *      never bounces, the rule read from the table (D2); only y and the scale
+ *      are written (D3); the strength scales it, the Test panel's override
+ *      wins until cleared;
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING } from '../../src/game/matterTable.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
 
@@ -120,6 +128,82 @@ const code = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 ok(!!body && /clothSwing\(/.test(code), '§5 _placeCape calls the cloth rule');
 ok(!/tune\.tilt\b|tune\.hoodTiltK|tune\.hoodDxK|tune\.dx\b/.test(code), '§5 D1: the cape\'s old swing is not written beside the table');
 ok(/pieceStrength\(display, 'cape', capeId\)/.test(code) && !/strengthOf\(|matterOf\(/.test(code), '§5 D5: the cape\'s strength through pieceStrength, never the table a frame');
+
+/* §6 hair bounces */
+const sprite = () => {
+  const w = [];
+  const sc = { _x: 0.4, _y: 0.4, get x() { return this._x; }, set x(v) { w.push('scale.x'); this._x = v; }, get y() { return this._y; }, set y(v) { w.push('scale.y'); this._y = v; } };
+  return { w, visible: true, _y: 100, get y() { return this._y; }, set y(v) { w.push('y'); this._y = v; }, scale: sc,
+    set zIndex(v) { w.push('zIndex'); }, set texture(v) { w.push('texture'); }, set mask(v) { w.push('mask'); } };
+};
+ok(mattersOn() === false, '§6 off by default (no ?materials=1)');
+{
+  const h = {}, s1 = sprite();
+  for (let i = 0; i < 5; i++) { s1._y = 100 + i; moveByMatter(h, 'hair', 'afro', s1, 'jog', false, 0.4); }
+  ok(s1.w.length === 0 && !h._matterSpring, '§6 off: the sprite is never written', s1.w);
+}
+setMattersOn(true);
+ok(mattersOn() === true, '§6 the Test panel turns it on');
+/* a jog's crown bob: the frames move the pin up and down 4 px of the 256 art */
+{
+  const h = {}, s1 = sprite();
+  let t = 1000; const g = globalThis.performance; const now0 = g.now.bind(g);
+  let fake = 1000; g.now = () => fake;
+  const run = (pinY, pose) => { s1._y = pinY; s1.scale._x = 0.4; s1.scale._y = 0.4; s1.w.length = 0; const moved = moveByMatter(h, 'hair', 'afro', s1, pose, false, 0.4); fake += 16; return { moved, y: s1._y, sy: s1.scale._y, w: [...s1.w] }; };
+  const first = run(100, 'stand');
+  ok(first.moved === false && first.w.length === 0, '§6 the first frame rests on the pin', first);
+  const seen = [];
+  for (let i = 0; i < 24; i++) seen.push(run(100 + ((i >> 2) % 2 ? 1.6 : 0), 'jog'));
+  const off = seen.map((r) => r.y - 100 - (0));
+  ok(seen.some((r) => r.moved && Math.abs(r.y - Math.round(r.y)) >= 0), '§6 the bob moves the hair');
+  ok(seen.some((r, i) => r.moved && Math.abs(r.y - (100 + ((i >> 2) % 2 ? 1.6 : 0))) > 0.1), '§6 the hair lags the pin (not glued to it)', off);
+  ok(seen.every((r) => r.w.every((x) => x === 'y' || x === 'scale.x' || x === 'scale.y')), '§6 D3: only y and the scale written', seen.map((r) => r.w));
+  ok(seen.every((r) => Math.abs(r.y - 100) <= HAIR_SPRING.MAX_256 * 1.5 * 0.4 + 1.6 + 1e-9), '§6 held to MAX_256 a unit of strength');
+  /* standing still: back to exactly 0, then nothing written at all (D4) */
+  let rest = null;
+  for (let i = 0; i < 200; i++) rest = run(100, 'stand');
+  ok(rest.moved === false && rest.w.length === 0 && rest.y === 100 && rest.sy === 0.4, '§6 D4: settled, a standing figure is not written', rest);
+  ok(h._matterSpring.o === 0 && h._matterSpring.v === 0, '§6 the spring at exactly 0');
+  /* a hit kicks it up */
+  const hit = run(100, 'hit');
+  const hit2 = run(100, 'hit');
+  ok(hit.moved && hit2.y < 100, '§6 a hit jolts the hair up', [hit, hit2]);
+  for (let i = 0; i < 200; i++) run(100, 'stand');
+  /* a roll: resting on the pin; the landing drops it onto the head and squashes */
+  const roll = run(100, 'dodge');
+  ok(roll.moved === false && roll.w.length === 0, '§6 during a roll the head pieces ride the flip, no spring', roll);
+  const land = run(100, 'stand');
+  const land2 = run(100, 'stand');
+  ok(land.moved && land2.y > 100 && land2.sy < 0.4, '§6 a landing drops it onto the head, squashed', [land, land2]);
+  /* the strength: 0 never moves; the override wins */
+  for (let i = 0; i < 200; i++) run(100, 'stand');
+  setStrengthOverride('hair', 0);
+  const zero = []; for (let i = 0; i < 12; i++) zero.push(run(100 + (i % 2) * 2, 'jog'));
+  ok(zero.every((r) => r.w.length === 0), '§6 strength 0: still', zero.map((r) => r.w));
+  setStrengthOverride('hair', null);
+  ok(strengthOf('hair', 'afro') === 1.5 && strengthOf('hair', 'flat-top') === 0.3, '§6 the afro 1.5, a flat top 0.3 (part 12c)');
+  /* D6: under a hat, nothing; the spring rests */
+  const hs = sprite(); hs._y = 100;
+  for (let i = 0; i < 10; i++) { hs._y = 100 + (i % 2) * 2; moveByMatter(h, 'hair', 'afro', hs, 'jog', true, 0.4); }
+  ok(hs.w.length === 0, '§6 D6: under a hat or hood the hair does not bounce', hs.w);
+  /* D2: a hat is solid by the table: it never bounces */
+  const hat = sprite(), hh = {};
+  for (let i = 0; i < 10; i++) { hat._y = 100 + (i % 2) * 2; moveByMatter(hh, 'headwear', 'cowboy', hat, 'jog', false, 0.4); fake += 16; }
+  ok(hat.w.length === 0, '§6 D2: a hat (solid) never bounces: the rule is the table\'s', hat.w);
+  g.now = now0;
+}
+/* bounceStep alone: no allocation, one object */
+{
+  const sp = newSpring();
+  bounceStep(sp, 0, 1, 'stand', 0, 1);
+  const a = bounceStep(sp, 3, 1, 'jog', 16, 1), b = bounceStep(sp, 0, 1, 'jog', 32, 1);
+  ok(a && a === b, '§6 one reused object');
+}
+setMattersOn(false);
+const ER2 = [...readSystem('render').values(), ...readSystem('look').values()].find((src) => src.includes('function _placeHair('));
+const hairBody = ER2 ? ER2.slice(ER2.indexOf('function _placeHair('), ER2.indexOf('\n}', ER2.indexOf('function _placeHair('))) : '';
+ok(/moveByMatter\(display, 'hair', hairId, display\._hairSprite/.test(hairBody), '§6 _placeHair asks the table');
+ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule written in the renderer');
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);
 if (failures) process.exit(1);

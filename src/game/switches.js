@@ -225,6 +225,7 @@ const FORMS = {
   'manual': '*',
   'mapframe': '0',
   'mappin': '0',
+  'materials': '1',
   'memalarm': '0',
   'menus3': '0',
   'movementreset': '0',

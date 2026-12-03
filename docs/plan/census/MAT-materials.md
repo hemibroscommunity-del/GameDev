@@ -17,3 +17,17 @@
 **Proved**: `server/test/matter-table.test.mjs` (the rows, the tags, 1,120 cape cases equal to the old inline code with Object.is, the dodges D1 and D5 on the renderer's text; each planted and seen red, and a NaN slide seen red); `tools/qa/mp/mp-matter.mjs` (the cape on a phone in BroTown: 0 standing, +0.75 rad jogging east, -0.75 west, the hood 0, back to 0 when stopped).
 
 **Left**: PR 2 hair, PR 3 leaf, PR 4 metal and fire (card MAT).
+
+## PR 2 (v2.3.7141), 2026-12-03: hair bounces
+
+**Found**: hair is placed in `entityRenderer.js _placeHair` through `_placeTrait` (the crown from body-tops, the y and scale set fresh every frame), for the bro, other players and the townsfolk alike; a hat's hair clip (`_clipHairToHat`) and the hood's (`_capeHoodMask._btReady`) follow it. Being hit is the pose `hit`; a roll or jump is `dodge` (the head pieces ride the flip's own carry). The placement's y is in the figure's own space, so walking does not move the pin (seen: running north keeps the offset within its 6 px).
+
+**Chosen**:
+- `matterTable.js`: `mattersOn()` (`?materials=1`, OFF by default, a row of the switch table; `setMattersOn` for the Test panel), `bounceStep` (a spring: 220/s², damped 15/s, held to 6 px of the 256 art, a squash of 3% a px; a hit kicks it up, a landing from `dodge` down), `moveByMatter` (the renderer asks the piece's matter what it does: dodge D2), `restMatter`, a strength override for the Test panel. Strengths in `PIECE_NOTES`: the afro 1.5, long 1.2, wavy 1, blonde 0.8, split 0.6, slick-back and flat top 0.3.
+- `_placeHair`: one call after the placement; under a hat or the cape's hood the hair rests (dodge D6).
+- At rest the spring is exactly 0 and `bounceStep` returns at once: a standing figure is not written at all (no redraw; dodge D4).
+- The Test panel's Hair bounce row (`src/ui/panels/MatterRow.jsx`): on/off and the strength (Its own, 0.3, 0.6, 1, 1.5, 2) until the page reloads; the owner's pick goes into `PIECE_NOTES`.
+
+**Proved**: `matter-table.test` §6 (off writes nothing; the lag, the bound, the rest at exactly 0, the hit, the landing's squash, strength 0, the hat (D6), a hat never bouncing (D2), only y and scale written (D3)); `mp-matter` 16/16 (on: offset off 0 running east and north, within 6, back to 0 standing, the afro's 1.5 read; off: no spring at all; the cape's 8 as before); the ghost audit's sample (jog and hit, east and south, the afro, `?materials=1`): 12/12.
+
+**Left**: the owner's strength; a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
