@@ -150,3 +150,13 @@ painted world: the 16 buildings and the 2 sheets of town props (the Object
 Studio's own prompts with the style paragraph and the key's line told the
 painted way), the grass tufts' sheet in the form `grassTufts.js` takes, and
 the meadow's prompt checked against the trial's four lessons.
+
+## BroTown as a market: the first stall (tag 7097)
+
+The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
+would rather start blank slate and do more of a marker or stall style for
+most of the vendors."* Docs only: the plan's part 13 (nobody goes inside a
+building, so a stall with its keeper does the same job; the working split of
+4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
+jobs) and the proof before any volume, ONE stall's prompt whole:
+`docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.
