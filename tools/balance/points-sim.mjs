@@ -67,8 +67,11 @@ const PXN = PX.PTS_NUMBERS;
 /* v2.3.6987 (card PTS, part 9): a blocked hit's price is by the hit now
    (blockhit.js, `blockbyhit`): read from there; 'today' keeps the flat 10 */
 const BH = await import(ROOT + '/server/src/blockhit.js');
+/* v2.3.6988 (card PTS, part 10): ...and Stamina's points make it cheaper
+   (blockhit.js stamBlockMult, with its partner the shield: f.stam) */
 const blockPrice = (ch, hit) => (ch.mode === 'today' ? BH.BLOCK_HIT.BASE
-  : BH.blockCostByHit({ hit, refHit: BH.blockRefHit(ch.L, OF.monsterHitK(ch.L, true)), maxStamina: ch.stamMax }));
+  : BH.blockCostByHit({ hit, refHit: BH.blockRefHit(ch.L, OF.monsterHitK(ch.L, true)), maxStamina: ch.stamMax,
+    shieldMult: BH.blockSaveMult(1, BH.stamBlockMult((ch.pts.stam || 0), ch.f.stam)) }));
 const HOLD_PER_BLOCK = 7.5;   // holding the shield up, a blocked blow's share of it (the model's 17.5 was 10 + this)
 const { PROG3, prog3Curve, prog3Edge } = P3;
 const ARGS = new Set(process.argv.slice(2));

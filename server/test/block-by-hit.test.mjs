@@ -32,7 +32,7 @@
  * the duel priced by the claim's dmgBase (7); the switch read the wrong way
  * round (1, 8); the page's SHIELD_EXP 0.5 -> 0.6 (9). */
 import { GameRoom } from '../src/index.js';
-import { BLOCK_HIT, blockRefHit, shieldBlockMult, shieldTierMult, blockCostByHit } from '../src/blockhit.js';
+import { BLOCK_HIT, blockRefHit, shieldBlockMult, shieldTierMult, blockCostByHit, stamBlockMult, blockSaveMult } from '../src/blockhit.js';
 import { BLOCK_STAMINA_COST, BLACKSMITH_TIERS, WOODWORKING_TIERS } from '../src/data.js';
 import * as PG from '../../src/data/blockByHit.js';
 import { setOneFormulaEnabled } from '../../src/data/oneFormula.js';
@@ -274,6 +274,49 @@ const ref = (ps) => room._blockRefHit(ps);
   check('11. GameRoom._blockCost is still prog3\'s (a roll and a special pay a block of the bar)', GameRoom.prototype._blockCost === prog3Methods._blockCost);
   const mine = ['_blockByHitOn', '_blockHitCost', '_blockRefHit'];
   check('11. ...and this file\'s three names are its own', mine.every((k) => typeof GameRoom.prototype[k] === 'function' && !Object.prototype.hasOwnProperty.call(prog3Methods, k)));
+}
+
+/* ── 12. v2.3.6988 (card PTS, part 10): Stamina's second job ──
+   The owner, about 21:24 UTC 2026-12-02: "Go your picks including A" -- each
+   Stamina point makes a blocked hit a little cheaper.  Off (`stamblock:
+   false`): part 9's price exactly. */
+{
+  atLevel(B, 10);
+  const r = ref(B);
+  B.shield = { gearBase: 'wood', name: 'Pine Shield', tierMult: 1 };
+  const withPts = (n) => { B.prog3.alloc.stam = n; return blow(r * 3).cost; };
+  const c0 = withPts(0), c5 = withPts(5), c10 = withPts(10), c40 = withPts(40), c400 = withPts(400);
+  check('12. a hard blow (3 ordinary hits, 30): 5 Stamina points 26, 10 points 24, 40 points 20 -- the first points buy most',
+    c0 === 30 && c5 === 26 && c10 === 24 && c40 === 20 && c400 === Math.round(30 * stamBlockMult(400, 1)), { c0, c5, c10, c40, c400 });
+  check('12. ...never more than STAM_SAVE_MAX (40 %) off, whatever the points', stamBlockMult(999, 1) > 1 - BLOCK_HIT.STAM_SAVE_MAX && stamBlockMult(999, 1) < 0.61);
+  B.shield = null;
+  const noShield = withPts(10);
+  /* the partner as the worker reads it (partners.js; `partners: false`: every stat full) */
+  const share = room._statPartner(B, 'stam');
+  check('12. its partner is a shield: 10 points without one count as 8 (4/5) -- or 10 with the partners switched off',
+    noShield === Math.round(30 * stamBlockMult(10 * share, 1)) && (share < 1 ? noShield > c10 : noShield === c10), { noShield, c10, share });
+  B.shield = { gearBase: 'worldbreaker', name: 'x' };
+  const both = withPts(400);
+  check('12. with the best shield, the two savings together never go below SAVE_MIN (35 % of the price): a block is never nearly free',
+    both === Math.round(30 * BLOCK_HIT.SAVE_MIN) && blockSaveMult(0.5, 0.6) === BLOCK_HIT.SAVE_MIN, { both });
+  check('12. ...and the floor still holds under it (a tap costs 2)', (B.prog3.alloc.stam = 400, blow(1).cost === BLOCK_HIT.FLOOR));
+  room._liveFlags = { stamblock: false };
+  B.shield = { gearBase: 'wood', name: 'Pine Shield', tierMult: 1 };
+  check('12. `stamblock: false`: 40 points save nothing -- part 9\'s price exactly', withPts(40) === 30);
+  const ws4 = fakeWs();
+  await join(ws4, 'bp_bbh_d');
+  const caps4 = (ws4.sent.filter((m) => m.type === 'state_sync').pop() || {}).caps || {};
+  check('12. ...and caps.stamBlock is off at the next join (caps.blockByHit stays)', caps4.stamBlock === undefined && caps4.blockByHit === 1, caps4);
+  room._liveFlags = {};
+  const caps1 = (wsA.sent.filter((m) => m.type === 'state_sync').pop() || {}).caps || {};
+  check('12. caps.stamBlock at the join', caps1.stamBlock === 1, caps1.stamBlock);
+  room._liveFlags = { blockbyhit: false };
+  check('12. under `blockbyhit: false` Stamina saves nothing either (the flat 10)', withPts(40) === BLOCK_STAMINA_COST);
+  room._liveFlags = {};
+  B.prog3.alloc.stam = 0; B.shield = null;
+  /* the page's copy */
+  const samples = [[0, 1], [5, 1], [10, 0.8], [40, 1], [999, 1]];
+  check('12. the page\'s Stamina saving is the worker\'s', samples.every(([p, sh]) => PG.stamBlockMult(p, sh) === stamBlockMult(p, sh)) && PG.blockSaveMult(0.5, 0.6) === blockSaveMult(0.5, 0.6));
 }
 
 /* ── 10. nothing new is written ── */

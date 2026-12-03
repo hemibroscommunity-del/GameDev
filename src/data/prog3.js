@@ -653,13 +653,20 @@ export function prog3ManaPointWeight() { return _manaRung ? PTS_NUMBERS.MANA_POI
 var _blockByHit = false;
 export function setBlockByHitEnabled(on) { _blockByHit = !!on; }
 export function isBlockByHitOn() { return _blockByHit; }
+/* v2.3.6988 (card PTS, part 10): caps.stamBlock -- Stamina's points make a
+   blocked hit cheaper (server/src/blockhit.js stamBlockMult) */
+var _stamBlock = false;
+export function setStamBlockEnabled(on) { _stamBlock = !!on; }
+export function isStamBlockOn() { return _stamBlock; }
 /* the display-only caps of a state_sync in one call (wsClient.js, through
    game/partnerFacts.js prog3PageCaps): caps.milestonesRetired, caps.luckSize,
-   caps.manaRung; v2.3.6985: and caps.partners; v2.3.6987: and caps.blockByHit */
-export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, partners, blockByHit) {
+   caps.manaRung; v2.3.6985: and caps.partners; v2.3.6987: and caps.blockByHit;
+   v2.3.6988: and caps.stamBlock */
+export function setProg3DisplayCaps(milestonesRetired, luckSize, manaRung, partners, blockByHit, stamBlock) {
   setMilestonesRetired(milestonesRetired); setLuckSizeEnabled(luckSize); setManaRungEnabled(manaRung);
   setPartnersEnabled(partners);   /* v2.3.6985: caps.partners (card PTS PR 6): each stat's partner in the page's numbers and on the Points window */
   setBlockByHitEnabled(blockByHit);   /* v2.3.6987: caps.blockByHit (card PTS, part 9) */
+  setStamBlockEnabled(stamBlock);   /* v2.3.6988: caps.stamBlock (card PTS, part 10) */
 }
 
 /* The special's mana cost, client-side.  ONE definition — playerActions

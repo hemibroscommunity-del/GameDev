@@ -375,6 +375,7 @@ const CAP_GATES = [
   'manaRung' /* v2.3.6984 (card PTS PR 5): a Max Mana point counts double on the mana ladder (server/src/ptsnumbers.js MANA_POINT_WEIGHT): the page's blocks (src/data/gameSystems.js recalcDerived) -- lower case, a kill switch (`manarung`) */,
   'shortRanged' /* v2.3.6984 (card PTS PR 5): the bow's and staff's default reach 300 px, Range to +150 % on those lanes (server/src/ptsnumbers.js RANGED_PX): the page's arrow and bolt (src/data/gameSystems.js) -- lower case, a kill switch (`shortranged`) */,
   'blockByHit' /* v2.3.6987 (card PTS, part 9): a block costs stamina by the hit (server/src/blockhit.js BLOCK_HIT): the page's guard on the Points window and the shield's saving on its card (src/data/blockByHit.js) -- lower case, a kill switch (`blockbyhit`) */,
+  'stamBlock' /* v2.3.6988 (card PTS, part 10): Stamina's points make a blocked hit cheaper (server/src/blockhit.js stamBlockMult): the Points window's Stamina words and its guard (src/data/blockByHit.js) -- lower case, a kill switch (`stamblock`) */,
   'accuracy' /* v2.3.4545: shots and hits a weapon (server/src/accuracy.js): the phone numbers its basic shots and the Journey page shows how many hit -- lower case, a kill switch */,
 ];
 /* v2.3.3732: caps that are OFF by default on purpose -- an opt-in, not a job

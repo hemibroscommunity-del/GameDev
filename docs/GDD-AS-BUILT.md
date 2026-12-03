@@ -241,7 +241,7 @@ Nine tabs in a 3×3 grid, opening on Skin: **Hair** (none + 8 styles, 14 colours
 | Defense | 90% max, k 7 | 38% | 67% | yes | cut on a base hit |
 | Dodge | 90% max, k 7 | 38% | 67% | yes | a base hit misses outright |
 | Resist | 90% max, k 7 | 38% | 67% | yes | cut on an elemental hit (the only stat an elemental hit meets) |
-| Stamina | +3 per point, no cap (100 until v2.3.3578) | +15 | +60 | no | the bar and the block ladder |
+| Stamina | +3 per point, no cap (100 until v2.3.3578); since v2.3.6988 each point also makes a blocked hit cheaper (40 % at most, half of it by 10 points; `stamblock`) | +15 | +60 | no | the bar, the block ladder and a block's price |
 | Max Mana | +2.5 per point, no cap (100 until v2.3.3578) | +12.5 | +50 | no | the bar and the block ladder |
 | Move Speed | +35% max, k 10 | +12% | +23% | no | walk speed |
 

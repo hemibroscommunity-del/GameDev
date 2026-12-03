@@ -25,6 +25,7 @@ import { act } from '@/game/actions.js';
 import { DISPLAY_SCALE_K, getActiveWeapon, weaponForCat } from '../../../data/gameSystems.js';
 import {
   PROG3_FADE_NOTE, PROG3_SKILL_META, prog3ActiveCat, prog3AtkPts, prog3Pts, prog3SharedSpendCat, prog3StatCap, prog3StatFrac,
+  isStamBlockOn /* v2.3.6988 */,
 } from '../../../data/prog3.js';
 import { POINTS_ART_DIR, POINTS_ART_V } from '../../../data/pointsHeadArt.js';
 import { firstSpendHint } from '../../../game/pointsTips.js';
@@ -251,7 +252,9 @@ export function statWindow(ctx) {
         /* v2.3.2680: a stat that fades against stronger monsters says
            so, once, under its explainer. */
         body: info.body, note: st.fades ? (info.note ? info.note + ' ' : '') + PROG3_FADE_NOTE : info.note,
-        perText: say(SAY, 'heroExpanded.eachPoint', { perText: st.perText }),
+        /* v2.3.6988 (card PTS, part 10): Stamina's second job, said only
+           to a worker that does it (caps.stamBlock) */
+        perText: say(SAY, 'heroExpanded.eachPoint', { perText: st.key === 'stam' && isStamBlockOn() ? say(SAY, 'heroExpanded.stamBlockPer') : st.perText }),
         /* ═══ v2.3.2696: LESS TO READ ═══
            Owner: "It's a lot of words but good information.  What's
            a better solution to make the user understand without
@@ -260,7 +263,7 @@ export function statWindow(ctx) {
            the numbers big under it, a bar for the curve, and the
            paragraph + the fade rule folded into two chips.  Nothing
            is deleted -- body/note above are what the chips open. */
-        hook: st.hook || info.body,
+        hook: (st.key === 'stam' && isStamBlockOn() ? say(SAY, 'heroExpanded.stamBlockHook') : null) || st.hook || info.body,
         chips: [
           ...(st.fades ? [{ key: 'fade', icon: '⚠\uFE0E', warn: true,
             label: say(SAY, 'heroExpanded.chipFades'), text: PROG3_FADE_NOTE }] : []),

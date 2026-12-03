@@ -1935,7 +1935,11 @@ export function setupWebSocket(ctx) {
                   /* v2.3.6987 (card PTS, part 9): ...and a block priced by the
                      hit (server blockhit.js; data/blockByHit.js): the shield's
                      card and the Points window's guard say so. */
-                  !!(S._serverCaps && S._serverCaps.blockByHit));
+                  !!(S._serverCaps && S._serverCaps.blockByHit),
+                  /* v2.3.6988 (card PTS, part 10): ...and Stamina's points
+                     making a blocked hit cheaper (server blockhit.js
+                     stamBlockMult): the guard's words say so. */
+                  !!(S._serverCaps && S._serverCaps.stamBlock));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker
