@@ -62,11 +62,9 @@ const CAPS_ALLOWLIST = new Map([
   /* v2.3.6983 (card PTS PR 4): `partners` stood here; v2.3.6985 (card PTS
      PR 6): the page reads it (wsClient.js state_sync, data/partners.js), so
      its row is gone */
-  /* v2.3.6984 (card PTS PR 5): the worker says the short default first and
-     allows either rule (hitproof.js _hitReachPx); the page that flies its
-     arrow and bolt 300 px (its aim sight and thumb buttons with them) reads
-     it in its own PR, and deletes this row */
-  ['shortRanged', 'card PTS: the bow\'s and staff\'s 300 px default ships on the worker first (PR 5, its bounds allow either rule); the page PR that flies it reads _serverCaps.shortRanged and deletes this row'],
+  /* v2.3.6984 (card PTS PR 5): `shortRanged` stood here; v2.3.6986 (card
+     PTS PR 10): the page flies the short default (wsClient.js state_sync,
+     game/shortReach.js), so its row is gone */
   ['httpAuth', 'handshake negotiation field, not a feature gate — the client SENDS httpAuth:true in join (wsClient.js) rather than reading it from caps'],
   /* v2.3.4911 */
   ['arena', 'for the record: every worker referees its own arena (v2.3.1126), and the page\'s old-worker paths it gated (the entry fee\'s own debit and refunds, the self-reported result and its win credit) are gone; the phone takes the fee and the prizes only from the worker'],

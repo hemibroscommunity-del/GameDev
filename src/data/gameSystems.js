@@ -40,7 +40,7 @@ import {
   prog3DmgTerm,
   prog3PowerMult, prog3AspdCut, /* v2.3.2680: Power is a multiplier; Speed reads the curve */
   prog3ElemPower, isProg3ElemEnabled, /* v2.3.2512: elem per weapon; max mana as a stat */
-  legacyStaminaMult, prog3ManaPointWeight, statPartner, /* v2.3.2662: the retired level-10 stamina rung, old workers only; v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung); v2.3.6985: the bars' partners (partners.js, passed on by prog3.js) */
+  legacyStaminaMult, prog3ManaPointWeight, statPartner, prog3RangedBasePx, /* v2.3.2662: the retired level-10 stamina rung, old workers only; v2.3.6984: a Max Mana point on the mana ladder (caps.manaRung); v2.3.6985: the bars' partners (partners.js, passed on by prog3.js); v2.3.6986: the bow's and staff's reach as this worker flies it (caps.shortRanged) */
 } from './prog3.js';
 /* v2.3.2662: staminaMilestoneMult left this import with the milestone
    ladder; the old-worker prediction is legacyStaminaMult (imported above). */
@@ -3809,7 +3809,10 @@ export function staffRangeMult(rpg) {
    shot, retreat shot, special, and the peer mirror via the payload's
    `life`), so a retune cannot half-land the way v2.3.2387 warned. */
 export function staffOrbLife(rpg) {
-  return Math.round(STAFF_LIFE * staffRangeMult(rpg));
+  /* v2.3.6986: from the reach THIS worker flies (prog3RangedBasePx): 675 / 5 =
+     135, STAFF_LIFE exactly, against a worker without caps.shortRanged; 300 / 5
+     = 60 with it (data/rangedReach.js) */
+  return Math.round(prog3RangedBasePx() / STAFF_ORB_SPEED_PX * staffRangeMult(rpg));
 }
 
 /* v2.3.1136: Detonation — staff bolt hit-radius multiplier.  +0.7%/pt,

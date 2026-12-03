@@ -11,6 +11,7 @@
 import { setPartnerWorld } from '../data/partners.js';
 import { setProg3DisplayCaps } from '../data/prog3.js';
 import { activePet } from './petBook.js';
+import { shortReachCap } from './shortReach.js';   /* v2.3.6986: caps.shortRanged (card PTS PR 10) */
 import '../data/partnerRung.js';   /* Power's rung: registers itself (partnerRung.js) */
 
 const running = (v, now) => typeof v === 'number' && now < v;
@@ -31,8 +32,10 @@ export function watchPartnerFacts(getS) {
 /** The state_sync's display-only caps in one call (wsClient.js: one
  *  statement there, its handler at its line): caps.milestonesRetired,
  *  caps.luckSize, caps.manaRung (v2.3.6984) and caps.partners, with S's meal
- *  and pet handed to the partners. */
-export function prog3PageCaps(milestonesRetired, luckSize, manaRung, partners, stateRef) {
+ *  and pet handed to the partners; v2.3.6986: and caps.shortRanged (last, after
+ *  stateRef: game/shortReach.js). */
+export function prog3PageCaps(milestonesRetired, luckSize, manaRung, partners, stateRef, shortRanged) {
   setProg3DisplayCaps(!!milestonesRetired, !!luckSize, !!manaRung, !!partners);
+  shortReachCap(!!shortRanged);   /* v2.3.6986: and caps.shortRanged, the bow's and staff's short default (game/shortReach.js) */
   watchPartnerFacts(() => (stateRef ? stateRef.current : null));
 }

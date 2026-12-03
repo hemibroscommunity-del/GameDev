@@ -1925,7 +1925,13 @@ export function setupWebSocket(ctx) {
                    data/partners.js), with the meal and the pet out read from S
                    (game/partnerFacts.js): still one statement here. */
                 prog3PageCaps(!!(S._serverCaps && S._serverCaps.milestonesRetired), !!(S._serverCaps && S._serverCaps.luckSize), !!(S._serverCaps && S._serverCaps.manaRung),
-                  !!(S._serverCaps && S._serverCaps.partners), stateRef);
+                  !!(S._serverCaps && S._serverCaps.partners), stateRef,
+                  /* v2.3.6986 (card PTS PR 10): ...and the bow's and staff's
+                     short default (server ptsnumbers.js `shortranged`): 300 px
+                     and Range to +150 % on those lanes, for the arrow's flight,
+                     the orb's life, the aim sight and the thumb buttons
+                     (game/shortReach.js).  Absent: today's 675 px exactly. */
+                  !!(S._serverCaps && S._serverCaps.shortRanged));
                 /* v2.3.1733: stamina-abilities deploy-order gate.  The two
                    ability BUTTONS render and the `ability` message is sent
                    only while THIS worker claims caps.abil — an old worker

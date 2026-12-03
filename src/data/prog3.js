@@ -607,8 +607,11 @@ export function legacyStaminaMult(charLevel) {
      caps.luckSize   Luck's crit size heads for x3.0 (1.5 + LUCK_DMG_MAX), not x3.5;
      caps.manaRung   a Max Mana point counts MANA_POINT_WEIGHT on the mana ladder;
      caps.shortRanged  the bow's and staff's default reach RANGED_PX and Range to
-                     +RANGED_RANGE_MAX on those lanes (the page flies it in its
-                     own PR; the worker allows either rule meanwhile).
+                     +RANGED_RANGE_MAX on those lanes (v2.3.6986, card PTS PR
+                     10: the page flies it -- gameSystems.js rangedBasePx, and
+                     prog3RangeMult's top below; the worker allows either rule).
+                     NOT display only: the arrow's flight, the sight and the
+                     thumb buttons read it (the worker still only bounds them).
    The burn's scale, the smoulder and stamina's refill are the worker's alone
    (the page draws what it is sent). */
 export const PTS_NUMBERS = Object.freeze({
@@ -625,6 +628,20 @@ var _luckSize = false;
 export function setLuckSizeEnabled(on) { _luckSize = !!on; }
 var _manaRung = false;
 export function setManaRungEnabled(on) { _manaRung = !!on; }
+/* v2.3.6986 (card PTS PR 10): caps.shortRanged -- the bow's and staff's short
+   default (300 px, Range to +150 % on those two lanes).  Off (an older worker,
+   or `shortranged` thrown): today's 675 px and +55 % exactly. */
+var _shortRanged = false;
+export function setShortRangedEnabled(on) { _shortRanged = !!on; }
+export function isShortRanged() { return _shortRanged; }
+/* the bow's and staff's reach before Range, game px, as THIS worker flies it
+   (server ptsnumbers.js _rangedReachPx's base): 300 under the cap, else 675 */
+export function prog3RangedBasePx() { return _shortRanged ? PTS_NUMBERS.RANGED_PX : PTS_NUMBERS.RANGED_PX_WAS; }
+/* Range's top on the lane `cat`, as THIS worker reads it (server ptsnumbers.js
+   _rangeTop): the bow's and staff's +150 % under the short default, else +55 % */
+export function prog3RangeTop(cat) {
+  return (cat === 'bow' || cat === 'staff') && _shortRanged ? PTS_NUMBERS.RANGED_RANGE_MAX : PROG3.ATK.range.max;
+}
 /* Luck's crit-size top, as THIS worker rolls it */
 export function prog3LuckDmgMax() { return _luckSize ? PTS_NUMBERS.LUCK_DMG_MAX : PROG3.ATK.luck.dmgMax; }
 /* what a Max Mana point counts on the mana ladder, as THIS worker counts it */
@@ -958,7 +975,7 @@ export function prog3SpecialMult(rpg, cat, mlvl) {
 export function prog3RangeMult(rpg, cat) {
   if (!_prog3shared || !prog3Live(rpg)) return 1;
   var c = cat || prog3ActiveCat(rpg);
-  if (_prog3rel) return 1 + PROG3.ATK.range.max * prog3StatValue(rpg, 'range', c, null) * statPartner(rpg, 'range', c); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own reach: the worker bounds it at full) */
+  if (_prog3rel) return 1 + prog3RangeTop(c) * prog3StatValue(rpg, 'range', c, null) * statPartner(rpg, 'range', c); /* v2.3.2680: curve, no edge; v2.3.6985: the partner (the page's own reach: the worker bounds it at full); v2.3.6986: the lane's top (caps.shortRanged: the bow's and staff's +150 %) */
   return 1 + _linPts(rpg, 'range', c) * PROG3_LINEAR.range.per;
 }
 export function prog3MoveMult(rpg) {

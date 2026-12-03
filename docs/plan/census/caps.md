@@ -11,9 +11,9 @@ Nothing is removed by this census: no cap, no old way, no read.
 - unclear whether they settle value (`?`, never guessed): **5**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
-- **whose old page way is still there (old way `yes`): 169** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **5**
-- reads on the page, all caps: **382**
+- **whose old page way is still there (old way `yes`): 170** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
+- not read on the page at all: **4**
+- reads on the page, all caps: **383**
 - births git could not find: **0**
 
 ## The caps
@@ -188,7 +188,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `sheet` | no | counts: the power index's version, as power (v2.3.6925: a player's sheet) | `sheet` | 6925 (43e692f9c) | 1 | game/playerSheet.js | count |
 | `shieldwear` | no | false: the worn shield is not reported to the worker | `shieldwear` | 3091 (697711f52) | 1 | game/shieldWear.js | yes |
 | `shockspark` | no | false: the gem's text omits the spark | `shockspark` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
-| `shortRanged` | no | not read on the page yet: the page's 300 px reach is its own PR; the worker allows either rule | `shortranged` | 6984 (2a8ae57e3) | 0 | -- | no |
+| `shortRanged` | no | false: the page flies the bow's and staff's arrow and bolt 675 px with Range to +55 %, and aims the sight and the thumb buttons to it, as before card PTS (v2.3.6986) | `shortranged` | 6984 (2a8ae57e3) | 1 | networking/wsClient.js | yes |
 | `smelting` | no | false: hides the Smelt tab and its sends | `smelting` | 2820 (f6ad0306f) | 2 | ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx | yes |
 | `soakhit` | no | false: the gem card does not mention softer blows | `soakhit` | 3518 (6866149bc) | 3 | ui/menus3/Menus3Gems.jsx, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/EnchantPanel.jsx | yes |
 | `spar` | no | false: the Test panel hides the sparring buttons | `spar` | 3265 (85335835f) | 1 | ui/panels/DevPanel.jsx | yes |

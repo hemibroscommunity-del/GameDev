@@ -33,7 +33,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { THUMB, THUMB_PHASES, reachRange, reachGap, thumbPhase, thumbTo, thumbStep, thumbClear, hurtLately,
   reachSpecialsOn, threatBlockOn, chargeBtnOn, specialsUp, blockUp, chargeUp, chargeLock } from '../../src/game/thumbSide.js';
-import { SIGHT } from '../../src/game/sight.js';
+import { SIGHT, setSightShotPx, sightShotPx, sightRange } from '../../src/game/sight.js';   /* v2.3.6986: + the worker's shot reach (caps.shortRanged) */
 import { findIn } from '../../tools/guards/lib/filesOf.mjs';
 import { latchTo, latchFrame } from '../../src/game/latch.js';
 
@@ -188,6 +188,21 @@ function check(name, cond, detail) {
   check('8. THUMB.SWORD_PX is the data\'s GS_OUTER_RADIUS (the engage test\'s)', !!m && +m[1] === THUMB.SWORD_PX, hits);
   check('8. the shot and its slack are sight.js\'s', THUMB.SHOT_PX === SIGHT.SHOT_PX && THUMB.BOW_SLACK_PX === SIGHT.BOW_SLACK_PX && THUMB.STAFF_SLACK_PX === SIGHT.STAFF_SLACK_PX && THUMB.HYST === SIGHT.HYST && THUMB.HOLD_MS === SIGHT.HOLD_MS);
   check('8. the hurt window is 3 s', THUMB.HURT_MS === 3000);
+}
+
+/* v2.3.6986 (card PTS PR 10): the worker's short default (caps.shortRanged,
+   game/shortReach.js) sets the sight's shot reach; the thumb buttons read the
+   same number, so the specials never light for a monster the arrow comes
+   down short of.  Break: thumbSide.js reachRange reading THUMB.SHOT_PX -> FAIL */
+{
+  setSightShotPx(300);
+  const bow = reachRange('ranged'), staff = reachRange('staff', 2), sb = sightRange('ranged'), ss = sightRange('staff', 2);
+  check('13. the short default: a bow 300 in, 375 out; a staff x2 600 in, 750 out; the sight\'s own',
+    sightShotPx() === 300 && bow.in === 300 && bow.out === 375 && staff.in === 600 && staff.out === 750
+      && bow.in === sb.in && bow.out === sb.out && staff.in === ss.in && staff.out === ss.out, { bow, staff, sb, ss });
+  setSightShotPx(0);
+  check('13. a bad reach is today\'s 675 (and the sword never moves)', sightShotPx() === SIGHT.SHOT_PX && reachRange('ranged').in === 675 && reachRange('melee').in === 72);
+  setSightShotPx(SIGHT.SHOT_PX);
 }
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
