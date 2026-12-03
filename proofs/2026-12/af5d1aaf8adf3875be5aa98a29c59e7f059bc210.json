@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "af5d1aaf8adf3875be5aa98a29c59e7f059bc210",
+  "tree": "2d296a20dc70b320602d5f69b469fd11407092a1",
+  "committedAt": "2026-12-02T19:23:28-08:00",
+  "subject": "Merge pull request #2561 from hemibroscommunity-del/claude/lit-cape",
+  "files": 10151,
+  "bytes": 1169907694,
+  "listingSha256": "07d2660c8f235925611193b6e35466adffff54096e2c505a616f1773b2597e4a",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
