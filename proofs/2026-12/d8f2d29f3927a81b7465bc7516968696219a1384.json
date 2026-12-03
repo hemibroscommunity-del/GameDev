@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d8f2d29f3927a81b7465bc7516968696219a1384",
+  "tree": "cb7867232ba1fc805877285018319b94f027bba8",
+  "committedAt": "2026-12-02T16:00:05-08:00",
+  "subject": "Merge pull request #2551 from hemibroscommunity-del/claude/art-remake-plan",
+  "files": 10034,
+  "bytes": 1167910142,
+  "listingSha256": "c9b69ddeff8c5bd46d47dcb56649ad58f283d4020d9b3c606464f1c0b536941e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
