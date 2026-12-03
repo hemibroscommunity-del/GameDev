@@ -36,6 +36,12 @@
  *      rollback to this worker never rewrites beds it does not know.
  */
 import { GameRoom } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 import { FARM, farmGrowMs, farmYield, FARM_SHOP_BASE, FARM_CROP_IDS } from '../src/farm.js';
 
 function makeState() {

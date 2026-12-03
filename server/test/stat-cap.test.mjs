@@ -19,6 +19,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { GameRoom } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 import { PROG3, prog3FreshAtk, ONE_LEVEL_REDEAL } from '../src/prog3.js';
 import { STAT_CAP } from '../src/statcap.js';
 import { healthAt } from '../src/oneformula.js';

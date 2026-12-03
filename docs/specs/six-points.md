@@ -308,6 +308,50 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    unchanged. **Done when**: each stat reads 4/5 without its partner and full
    with it in the worker's own readout; the switch off gives today's numbers
    exactly.
+   **Built (v2.3.6983)**, as written but for these, each on purpose:
+   - Range and Speed get readers of their own in `prog3.js`
+     (`_prog3RangeMult`, `_prog3SpeedCut`): they were read inline by
+     `hitproof.js`, `freeswing.js` and `drawgather.js`;
+   - **full strength** is a reader's `full` argument, passed by every
+     ceiling and honesty bound: the hit ceilings (`combat.js`
+     `_maxWeaponDmg`, `_maxDmgForAttacker`), the move bound (`movement.js`
+     `_moveSpeedK`), the reach and the arrow's speed (`hitproof.js`
+     `_hitRangeMult`, `bowshot.js`), the sword's and the bow's allowances
+     (`swordswing.js`, `bowshot.js`). So a page that has not learnt the
+     partners (PR 6) is never refused for them;
+   - where each partner BITES in the worker today: Power, Luck, Special and
+     Elemental in every roll and burn (and the collisions); Defense, Dodge
+     and Resist in the sink; the three bars in the recompute; Speed in the
+     share of a hit a swing or a draw lands before its cycle
+     (`_fsSwing`, `_dgFullMs`) and the perfect strike's window. **Range and
+     Move Speed bite nowhere in the worker yet**: a reach and a walk are the
+     page's own (the worker only bounds them, at full strength); PR 6 makes
+     the page read them;
+   - the bars' partners are read by the recompute, which runs again on an
+     equip of armour, a shield or an amulet, on a meal eaten, and from the
+     regen tick when one flips (a meal running out: `_partnerBarsCheck`,
+     nothing written; the stamp `_p3Bars` is memory only);
+   - the pet out is the pet book's active pet, found by the player's session
+     id (`_partnerPid`);
+   - Power's "weapon of your level" asks the equip gate itself
+     (`gear.js _prog3EquipOk`) for the best rung up to index 5 (obsidian,
+     ironbark), and compares the weapon's `tierMult`;
+   - the power index (`power.js`) reads the partners of the build it is
+     given: its fighter carries no meal and no pet, so Max HP and Resist read
+     4/5 there; `power.test` 5a moved to a level-20 build (the level-30 one
+     moved by 2 of 4,290, and with the partners by none);
+   - `points-sim` reads the share and Special's blocks from `partners.js`
+     (its PTS block lost PARTNER and SPECIAL_BLOCKS), and its calibration
+     gives the worker the kit its full strength assumes (a weapon of its
+     level, hardened); it still PASSES;
+   - no row in `hidden.js`: four fifths is told to every player (PR 6);
+   - the cap `partners` is in `caps-audit`'s allow list until PR 6 reads it.
+   Tests: `partners` (43 checks; 7 planted faults, each failing it:
+   a partner that raises, the switch off leaving Defense cut, Luck's size
+   skipping its partner, the meal read from the phone's data, Stamina's
+   0.8 twice, a hit ceiling reading the partner, the reach's bound reading
+   it), and `prog3` (its room with `partners: false`: the curves at full
+   strength), `power`, `caps-audit`.
 4. **6984, the worker: the numbers of (d) 2 to 7.** `prog3.js` (Luck
    `dmgMax` 1.5; the Elemental scale; the smoulder in `elemental.js`, a burn
    with no element); `abilities.js` (`blocksAt`: Max Mana points count

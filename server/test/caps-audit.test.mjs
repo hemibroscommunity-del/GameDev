@@ -59,6 +59,9 @@ const CAPS_ALLOWLIST = new Map([
   /* v2.3.6981 (card PTS PR 2): `sixPoints` stood here (the worker shipped
      first); v2.3.6982 (PR 3): the phone reads it (wsClient.js
      setSixPointsEnabled: the Points window's one pot), so its row is gone */
+  /* v2.3.6983 (card PTS PR 4): the worker ships first; card PTS PR 6 (6985)
+     shows each stat's partner on the Points window, and deletes this row */
+  ['partners', 'card PTS: the worker\'s partners ship first (PR 4); the page that reads the cap is PR 6, which deletes this row'],
   ['httpAuth', 'handshake negotiation field, not a feature gate — the client SENDS httpAuth:true in join (wsClient.js) rather than reading it from caps'],
   /* v2.3.4911 */
   ['arena', 'for the record: every worker referees its own arena (v2.3.1126), and the page\'s old-worker paths it gated (the entry fee\'s own debit and refunds, the self-reported result and its win credit) are gone; the phone takes the fee and the prizes only from the worker'],

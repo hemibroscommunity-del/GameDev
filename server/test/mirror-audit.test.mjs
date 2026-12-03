@@ -26,6 +26,12 @@
 import { existsSync } from 'node:fs'; /* v2.3.3016: a Wheel dungeon's floor picture is in the game */
 import * as SRV from '../src/data.js';
 import { GameRoom } from '../src/index.js';
+/* v2.3.6983 (card PTS PR 4): this suite holds numbers the page works out
+   for itself (its mirrors, its cycle, its bar) to the worker's, at full
+   strength.  The page learns the partners (partners.js) in card PTS PR 6;
+   until then the suite reads every stat at full strength, as the page does
+   (partners.test holds the partners).  PR 6 takes this line out. */
+GameRoom.prototype._partnersOff = () => true;
 /* v2.3.1734: the prog3 constant mirror the plan already claimed was
    enforced here.  See check 12 at the bottom. */
 import { PROG3 as SRV_PROG3 } from '../src/prog3.js';

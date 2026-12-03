@@ -365,7 +365,7 @@ export const pvpExtrasMethods = {
     if (typeof element !== 'string' || !own(ELEMENT_STATUS, element)) return null;
     const h = this._pvpStatusHolder(targetId, targetPs, true);
     h.level = this._prog3OpponentLevel(targetPs);
-    const power = elemAttackStat(attackerPs, 'power', cat, h.level);
+    const power = elemAttackStat(attackerPs, 'power', cat, h.level, this._statPartner(attackerPs, 'elem', cat));   /* v2.3.6983: the partner */
     if (!applyElementStatus(h, element, attackerId, power, now, this._attuneMult(attackerPs))) return null;
     const sid = ELEMENT_STATUS[element];
     const st = h.statuses[sid];
@@ -412,7 +412,7 @@ export const pvpExtrasMethods = {
     const h = targetPs._wst;
     if (!h) return null;
     h.level = this._prog3OpponentLevel(targetPs);
-    const col = resolveElementCollision(h, element, attackerPs, !!isVolatile, now, cat);
+    const col = resolveElementCollision(h, element, attackerPs, !!isVolatile, now, cat, this._statPartner(attackerPs, 'elem', cat));
     if (col && this._collisionResonance) this._collisionResonance(attackerId, attackerPs, col, now);
     return col;
   },

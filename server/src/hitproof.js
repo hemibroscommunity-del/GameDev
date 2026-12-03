@@ -66,7 +66,7 @@
 import { WHEEL } from './wheelzone.js';
 import { MOVE_BUDGET } from './movement.js';
 import { SPRINT } from './sprint.js';
-import { PROG3, prog3StatValue } from './prog3.js';
+/* v2.3.6983: Range is read through prog3.js _prog3RangeMult (at full strength here) */
 import { sitHit } from './sitting.js';   /* v2.3.6481: a refusal's reason on the sitting's card (card WHO PR 2; the orchestrator's yes) */
 
 export const HIT_PROOF = Object.freeze({
@@ -219,7 +219,7 @@ export const hitProofMethods = {
      character without prog3: the Longshot channel's cap) */
   _hitRangeMult(ps, cat) {
     return (ps && ps.prog3)
-      ? 1 + PROG3.ATK.range.max * prog3StatValue(ps, 'range', cat, null)
+      ? this._prog3RangeMult(ps, cat, true)   /* v2.3.6983: an honesty bound reads full strength (partners.js) */
       : HIT_PROOF.LEGACY_RANGE_MAX;
   },
   /* v2.3.5901 (card K4 PR 2): how far a bow's claim on an arrow seen may be

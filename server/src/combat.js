@@ -307,7 +307,7 @@ export const combatMethods = {
     if (!m || !attackerPs || !(m.hp > 0)) return false;
     if (typeof element !== 'string') return false;
     if (!Object.prototype.hasOwnProperty.call(ELEMENT_STATUS, element)) return false;
-    return applyElementStatus(m, element, sourceId, elemAttackStat(attackerPs, 'power', cat || 'sword', m.level),  /* v2.3.2680: the edge */
+    return applyElementStatus(m, element, sourceId, elemAttackStat(attackerPs, 'power', cat || 'sword', m.level, this._statPartner(attackerPs, 'elem', cat || 'sword')),  /* v2.3.2680: the edge */
       now || Date.now(), this._attuneMult(attackerPs));
   },
 
@@ -768,7 +768,7 @@ export const combatMethods = {
          the sum as the roll puts it: pre-tierMult, on (base + skill).
          v2.3.2664: then the tier FACTOR (tierMult^1.5) and the weapon's grade,
          exactly where the roll applies them — lockstep by construction. */
-      const _pw = (_p3 && _p3.sk) ? this._prog3PowerMult(ps, this._prog3CatFor(w.type)) : 1;
+      const _pw = (_p3 && _p3.sk) ? this._prog3PowerMult(ps, this._prog3CatFor(w.type), undefined, true) : 1;   /* v2.3.6983: full strength (partners.js: a ceiling never moves) */
       const base = (this._weaponEffBase(w.type, w) + bonus) * _pw * weaponTierFactor(w.tierMult || 1) * weaponQualityMult(w) + channelFlat;
       if (base > max) max = base;
     }
@@ -855,7 +855,7 @@ export const combatMethods = {
     /* v2.3.2680: the curve's multiplier at EDGE 1 (no monster level passed),
        largest lane — the most any hit on any monster can use. */
     const critMult = ps.prog3
-      ? Math.max(...PROG3.SKILLS.map((c) => this._prog3CritMult(ps, c)))
+      ? Math.max(...PROG3.SKILLS.map((c) => this._prog3CritMult(ps, c, undefined, true)))   /* v2.3.6983: full strength */
       : 1.5 + (ps.power || 0) * 0.001;
     // v2.3.1451: the attacker's ACTUAL banked crit-dmg flat, max
     // across the three categories (the candidate loop in
@@ -885,7 +885,7 @@ export const combatMethods = {
        the one formula (oneformula.js) -- lockstep with _computeAttackDamage */
     const specialMult = isSpecial
       ? Math.max(3.0, specialMultFor('greatsword', typeof this._oneFormulaOn === 'function' ? this._oneFormulaOn() : false)) * (ps.prog3
-        ? Math.max(...PROG3.SKILLS.map((c) => this._prog3SpecialMult(ps, c)))  /* v2.3.2680: the curve at edge 1 */
+        ? Math.max(...PROG3.SKILLS.map((c) => this._prog3SpecialMult(ps, c, undefined, true)))  /* v2.3.2680: the curve at edge 1 */
         : 1)
       : 1.0;
     // Floor baseline-10 rescaled (100 ÷ 4.8 ≈ 21) so it doesn't sit ~10x
@@ -1650,7 +1650,7 @@ export const combatMethods = {
          priced off the CATEGORY the server itself resolved (_effSlot), never
          the client's raw slot claim. */
       const _elCat = this._prog3CatFor(_effSlot === 'ranged' ? 'bow' : _effSlot);
-      applyElementStatus(m, _hitElement, session.id, elemAttackStat(attackerPs, 'power', _elCat, m.level), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem */
+      applyElementStatus(m, _hitElement, session.id, elemAttackStat(attackerPs, 'power', _elCat, m.level, this._statPartner(attackerPs, 'elem', _elCat)), _now,  /* v2.3.2680: the edge; v2.3.3513: the worker's gem */
         this._attuneMult(attackerPs));
       // Volatile mirrors _computeAttackDamage's slot resolution.
       const _eff = (slot === 'melee' || slot === 'ranged' || slot === 'staff')
@@ -1658,7 +1658,7 @@ export const combatMethods = {
       const _w = _eff === 'ranged' ? attackerPs.rangedWeapon
                : _eff === 'staff' ? attackerPs.staffWeapon
                : attackerPs.weapon;
-      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat); /* v2.3.2512; v2.3.3513: the worker's gem */
+      const col = resolveElementCollision(m, _hitElement, attackerPs, !!(_w && _w.isVolatile), _now, _elCat, this._statPartner(attackerPs, 'elem', _elCat)); /* v2.3.2512; v2.3.3513: the worker's gem */
       if (col) {
         const colDmg = Math.min(col.dmg, Math.max(0, m.hp - this._monsterHpFloor(m)));   /* v2.3.3558 */
         m.hp -= colDmg;

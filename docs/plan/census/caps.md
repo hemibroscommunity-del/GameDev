@@ -6,13 +6,13 @@ Nothing is removed by this census: no cap, no old way, no read.
 
 ## Totals
 
-- caps in `CAP_GATES`: **181**
+- caps in `CAP_GATES`: **182**
 - whose old page way settles value (they go first, as 4.2's): **12**
-- unclear whether they settle value (`?`, never guessed): **5**
+- unclear whether they settle value (`?`, never guessed): **6**
 - with no row in the switch table (no `on` day, no end): **62**
 - that count (a number or a list: they stay): **11**
 - **whose old page way is still there (old way `yes`): 166** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
-- not read on the page at all: **4**
+- not read on the page at all: **5**
 - reads on the page, all caps: **379**
 - births git could not find: **0**
 
@@ -36,6 +36,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `weapongem` | value | false: the Enchanter slots the gem locally, taking it and granting XP | `weapongem` | 3513 (80fa915e1) | 1 | game/weaponGem.js | yes |
 | `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
 | `fishcatchweigh` | ? | not judged yet | `fishcatchweigh` | 6958 (c75e1b67a) | 1 | game/fishCatchShow.js | yes |
+| `partners` | ? | not judged yet | `partners` | 6983 (d796337e1) | 0 | -- | no |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
 | `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 2 | networking/wsClient.js, state/data.js | yes |
 | `wireForm` | ? | not judged yet | `wireform` | 6443 (86785bf2d) | 0 | -- | no |

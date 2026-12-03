@@ -77,10 +77,14 @@ import { PROG3, prog3StatValue } from './prog3.js'; // v2.3.2680: + the curve/ed
    level of the monster the status or collision lands on — omitted, edge 1.
    The power SNAPSHOT a status takes here therefore already carries the edge
    of the monster it is on, so burn/root/thorn ticks need no further change. */
-export function elemAttackStat(ps, legacyStatName, cat, monsterLevel) {
+/* v2.3.6983: `share` is Elemental's partner (partners.js, the room's
+   _statPartner(ps, 'elem', cat): a gem in that weapon): 1 with it, four
+   fifths without.  Anything but a number in (0, 1) reads 1. */
+export function elemAttackStat(ps, legacyStatName, cat, monsterLevel, share) {
   if (ps && ps.prog3) {
     const c = (cat === 'bow' || cat === 'staff') ? cat : 'sword';
-    return PROG3.ATK.elem.max * prog3StatValue(ps, 'elem', c, monsterLevel);
+    const k = (typeof share === 'number' && share > 0 && share < 1) ? share : 1;
+    return PROG3.ATK.elem.max * prog3StatValue(ps, 'elem', c, monsterLevel) * k;
   }
   return (ps && ps[legacyStatName]) || 0;
 }
@@ -326,7 +330,7 @@ export function tickElementStatuses(m, dtSec, now) {
  * clamped to COLLISION_BURST_CAP x raw. */
 /* v2.3.2512: `cat` rides through to elemAttackStat — a collision is priced
    off the elemental power of the weapon that TRIGGERED it. */
-export function resolveElementCollision(m, triggerElement, attackerPs, isVolatile, now, cat) {
+export function resolveElementCollision(m, triggerElement, attackerPs, isVolatile, now, cat, share) {   /* v2.3.6983: + Elemental's partner (elemAttackStat) */
   if (!m.statuses || !triggerElement) return null;
   let setup = null;
   let oldest = Infinity;
@@ -338,7 +342,7 @@ export function resolveElementCollision(m, triggerElement, attackerPs, isVolatil
   if (!setup) return null;
   const collision = lookupCollision(setup.element, triggerElement);
   if (!collision) return null;
-  const statValue = elemAttackStat(attackerPs, collision.stat, cat, m.level); // v2.3.2199: prog3 reads `elem`; v2.3.2512: per weapon; v2.3.2680: + edge
+  const statValue = elemAttackStat(attackerPs, collision.stat, cat, m.level, share); // v2.3.2199: prog3 reads `elem`; v2.3.2512: per weapon; v2.3.2680: + edge
   const raw = collision.base + statValue * collision.coeff;
   let dmg = raw;
   let resonating = false;
