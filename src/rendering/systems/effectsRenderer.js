@@ -188,7 +188,8 @@ import { drawTelegraphShape } from './telegraphShapes.js';   /* v2.3.4011: the m
 export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
-import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, hasGatherTool, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, BOW_RANGE_PX, bowRangeMult /* v2.3.2448: the sight stream ends where the arrow does */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
+import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, BOW_RANGE_PX, bowRangeMult /* v2.3.2448: the sight stream ends where the arrow does */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
+import { nodeShown } from '@/data/lifeSkills.js';   /* v2.3.7041: what is drawn, the tool's rule and the pines everyone sees (card TRE part 2) */
 import { farmWorkFrame, farmAnimOf, farmWorkBeats, parseFarmEx, farmBeatPlay } from '@/game/farmWork.js';   /* v2.3.3439: the farmer's own moves, frame by frame; and another player's, off their `ex` */
 import { FARM_ANIMS, FARM_ANIM_HEAD } from '@/data/farmAnims.js';   /* v2.3.3439: the owner's three farm animations, cut by tools/make_farm_anims.py */
 import { FARM_ANIM_HEAD_WORLD } from '@/data/farmLayout.js';   /* v2.3.3960 */
@@ -11147,7 +11148,10 @@ export class EffectsRenderer {
        Texts.  A node let go here is disposed by the pass below and rebuilt
        when it comes back, exactly as one whose tool you put down. */
     const _near = wheelNodeView(S);
-    const nodes = _allNodes.filter((n) => hasGatherTool(_rpg, n.nodeType) && (!_near || _near(n)));
+    /* v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): and the town's
+       and the commons' pines, for everyone (lifeSkills.js nodeShown), with
+       their label (the axe's badge) as for a player with the axe */
+    const nodes = _allNodes.filter((n) => nodeShown(_rpg, n) && (!_near || _near(n)));
     /* the Wheel's fishing spots in view, for WheelFish after the loop */
     const _wheelSpots = _near ? [] : null;
     if (typeof window !== 'undefined' && window.__btProbe) {
