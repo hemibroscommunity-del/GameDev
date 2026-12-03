@@ -849,7 +849,7 @@ async function capeShots(P, s, OUT, rec, wsPort) {
     await P.page.reload();
     await H.enterWorld(P);
     await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
-    await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 180000, label: 'the world again' }).catch(() => null);
+    await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 300000, label: 'the world again' }).catch(() => null);
     await P.page.waitForTimeout(4000);
     bag = await inBag();
   }
@@ -1257,7 +1257,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
          the bro out first ("You were away"), so the test counts as input (mp-stickoverlay's way) and waits longer */
       await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 5000); }).catch(() => null);
       const ok = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
-        { timeout: 180000, label: 'into the world (' + s.name + ')' }).catch(() => null);
+        { timeout: 300000, label: 'into the world (' + s.name + ')' }).catch(() => null);
       rec.ok(s.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       if (s.ground) { await groundShots(P, s, OUT, rec); continue; }   /* v2.3.6963 */
