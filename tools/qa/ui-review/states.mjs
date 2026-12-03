@@ -1943,6 +1943,26 @@ export const STATES = [
       if (!(await has(P, 'button.bt-interact-prompt'))) return 'no Enter button showed';
     },
   },
+  /* v2.3.7005 (card FRM PR 5): a plot of the town -- the dig square and the
+     Dig button on open grass, a shovel in the bag (game/townWork.js) */
+  {
+    id: 'town-plot', group: 'Buildings (BroTown)', title: 'Digging a plot in town',
+    about: 'Standing on open grass in BroTown with a shovel in the bag: a faint square on the ground just in front of you where a plot can go, and the Dig button (E on a computer). On a plot of yours the same button takes its next step (Plant, Water, Fertilize, Harvest), with Fill in beside it on one not planted.',
+    settle: 1500,
+    run: async ({ P }) => {
+      const cell = await evalIn(P, () => {
+        const S = window._gameState && window._gameState.current;
+        const cells = window.__btDigCells ? window.__btDigCells(2400) : [];
+        if (!S || !S.rpg || !cells.length) return null;
+        S.rpg.inventory = Object.assign({}, S.rpg.inventory, { farming_shovel: 1 });   /* the picture's shovel (the page's copy only) */
+        return cells[0];
+      });
+      if (!cell) return 'no open cell named (window.__btDigCells)';
+      await standAt(P, cell.x, cell.y - 40);
+      await wait(P, 1200);
+      if (!(await has(P, '[data-farm-step="dig"]'))) return 'no Dig button showed';
+    },
+  },
   building('forge', 'Blacksmith (forge)', 'The Blacksmith: smithing weapons and armour, hardening, smelting and salvage, its room behind the menu.'),
   building('woodwork', 'Woodworker', 'The Woodworker: bows, staffs, traps and hardened wood.'),
   /* v2.3.3516: the crack and the combine (ShardCrackPanel.jsx) -- seeded with

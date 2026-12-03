@@ -113,6 +113,13 @@ export const farmBus = {
     const payload = crop ? { op, beds, crop } : { op, beds };
     return this._out(S, op, () => act('farm_act', payload));   /* v2.3.5191: through the action door (actions.js) */
   },
+  /* v2.3.7005: a step on town plots (card FRM PR 5): the farm's own message
+     with `spots` (cells of the dig grid) in place of `beds`
+     (docs/specs/farm-anywhere.md §4); the answer is the farm's farm_state */
+  actTown(S, op, spots, crop) {
+    const payload = crop ? { op, spots, crop } : { op, spots };
+    return this._out(S, op, () => act('farm_act', payload));   /* through the action door (actions.js) */
+  },
   buy(S, item, count) {
     return this._out(S, 'buy', () => act('farm_buy', { item, count }));   /* v2.3.5191: through the action door (actions.js) */
   },

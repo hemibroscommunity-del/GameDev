@@ -607,7 +607,7 @@ await section(3, async () => {
       'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/stallArt.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
   const timed = [...texts].filter(([, t]) => /(?<![\w$.])timeLimit\s*\(/.test(blank(t))).map(([f]) => f).filter((f) => f !== 'src/rendering/retryLooks.js').sort();
   check('3e. the callers of timeLimit are the known ones (a new one says where its retry is, in TIMED_AND_RETRIED, or its loads go on the list)',
-    JSON.stringify(timed) === JSON.stringify(['src/rendering/litDesk.js', 'src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js' /* v2.3.7004: the town's plots (card FRM PR 4) */]), timed);   /* v2.3.6965: + litDesk.js (its load on the list: no retry) */
+    JSON.stringify(timed) === JSON.stringify(['src/rendering/litDesk.js', 'src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js']), timed);   /* v2.3.6965: + litDesk.js (its load on the list: no retry); v2.3.7004: + the town's plots (card FRM PR 4) */
 });
 
 /* 4: the shared loaders' callers */

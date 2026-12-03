@@ -630,7 +630,7 @@ import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
 import { warpToFarm } from '@/game/farmTrip.js';   /* v2.3.3136: the way onto it waits for it; v2.3.4366: the buildings' one warp, which holds */
-import { tickFarmWalk, startFarmStep } from '@/game/farmWalk.js';   /* v2.3.3136: a bed worked where it lies */
+import { startFarmStep, tickFarmGround, tapTownPlotAtCss, townPlotAtCss, farmMovesZone } from '@/game/townWork.js';   /* v2.3.7005: a plot of the town too (card FRM PR 5); startFarmStep is game/farmWalk.js's (v2.3.3136: a bed worked where it lies), passed on by townWork.js so BroTown.jsx keeps its four-lines line */
 import { bedAt, farmExCode } from '@/game/farmWork.js';
 import { FarmBedPrompt } from '@/ui/mobile/FarmBedPrompt.jsx';   /* v2.3.3136 */
 import { folkDisplayName } from '@/data/folkNames.js';   /* v2.3.4048: the townsfolk's nicknames, where a player reads one */
@@ -6072,7 +6072,7 @@ export var BroTown = function BroTown(_ref0) {
            The one your boots stand in reach of and its next step (the stick's
            picture, E, a tap), and a step under way -- its sounds, its end, or
            your walking away from it (game/farmWalk.js) */
-        if (_steps) _steps.to(0, 6); tickFarmWalk(S, Date.now()); if (_steps) _steps.to(6, 0);   /* v2.3.5341: the step `farm` */
+        if (_steps) _steps.to(0, 6); tickFarmGround(S, Date.now()); if (_steps) _steps.to(6, 0);   /* v2.3.5341: the step `farm`; v2.3.7005: + the town's plots (game/townWork.js tickFarmGround: the farm's beds, then the town's; one call, so BroTown.jsx stays at its four-lines line once main's own three statements are in) */
 
 
         /* Revive harvested gather nodes whose respawnAt has elapsed.
@@ -7993,7 +7993,7 @@ export var BroTown = function BroTown(_ref0) {
           : null;
         /* v2.3.3439: and a step on a bed of your farm, so the others there see
            your farmer at it ('farm:<step>:<n>', game/farmWork.js farmExCode) */
-        if (!_exCode && S._farmWork && S.currentZone === 'farm_home') _exCode = farmExCode(S._farmWork.step, S._farmWork.n);
+        if (!_exCode && S._farmWork && farmMovesZone(S.currentZone)) _exCode = farmExCode(S._farmWork.step, S._farmWork.n);   /* v2.3.7005: and a town plot's */
         var _exChanged = _exCode !== (S._lastBroadcastEx || null);
         /* v2.3.3254: not for the quiet phone (game/quietPhone.js): the
            worker's own roster carries every near player's `ex` whole every
@@ -9802,8 +9802,8 @@ export var BroTown = function BroTown(_ref0) {
   }, []);
   var _tapFarmBedAtCss = useCallback(function (cssX, cssY) {
     var _S = stateRef.current;
-    var _hit = _farmBedAtCss(cssX, cssY);
-    if (!_hit) return false;
+    var _hit = _S && _S.currentZone === 'wheel' ? null : _farmBedAtCss(cssX, cssY);
+    if (!_hit) return tapTownPlotAtCss(_S, cssX, cssY);   /* v2.3.7005: off the farm, a plot of yours in town (game/townWork.js; false elsewhere) */
     var _best = _hit.best, _far = _hit.far;
     var _probe = typeof window !== 'undefined' && window.__btProbe;
     if (_best < 0) {
@@ -10870,7 +10870,7 @@ export var BroTown = function BroTown(_ref0) {
     if (otherPlayerAtCss(cssX, cssY)) return null;
     if (_harvestNodeAtCss(cssX, cssY)) return 'gather';
     var _bed = _farmBedAtCss(cssX, cssY);
-    if (_bed && (_bed.best >= 0 || _bed.far >= 0)) return 'farm';
+    if ((_bed && (_bed.best >= 0 || _bed.far >= 0)) || townPlotAtCss(stateRef.current, cssX, cssY) >= 0) return 'farm';   /* v2.3.7005: + a town plot of yours */
     return null;
   };
   /* ═══ v2.3.3711: THE RIGHT MOUSE BUTTON HELD IS THE SHIELD ═══

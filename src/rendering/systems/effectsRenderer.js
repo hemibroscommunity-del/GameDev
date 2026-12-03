@@ -189,6 +189,7 @@ export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
 import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
+import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
 import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.2448: the sight stream ends where the arrow does (BOW_RANGE_PX x bowRangeMult); v2.3.6986: as this worker flies it (caps.shortRanged) */
 import { nodeShown } from '@/data/lifeSkills.js';   /* v2.3.7041: what is drawn, the tool's rule and the pines everyone sees (card TRE part 2) */
 import { farmWorkFrame, farmAnimOf, farmWorkBeats, parseFarmEx, farmBeatPlay } from '@/game/farmWork.js';   /* v2.3.3439: the farmer's own moves, frame by frame; and another player's, off their `ex` */
@@ -4271,12 +4272,12 @@ export class EffectsRenderer {
     if (ex && ex.skill === 'woodcutting') ensureStandIn('chop', 'chopping');
     else if (ex && ex.skill === 'cooking') ensureStandIn('cook', 'cooking');
     if (S._campfire && S._campfire.alive) ensureStandIn('cook', 'a campfire lit');
-    if (S.currentZone === 'farm_home') {
+    if (farmToolsWanted(S)) {   /* v2.3.7005: or in town once a town step asked (game/farmTools.js) */
       /* v2.3.3439: the farmer's own moves, made from the moment you are on the
          farm (under its loading screen: preloadZoneAssets asks first), not on
          the first step -- a strip loaded on first sight is a hitch (the
          preloading law); asked again here for a rebuilt renderer */
-      ensureStandIn('farm', 'the farm');
+      ensureStandIn('farm', S.currentZone === 'farm_home' ? 'the farm' : FARM_TOOLS_TOWN);
     } else if (this._farmFrames || this._farmProps || standInStarted('farm')) {
       /* ...and let go of off it: they are drawn nowhere else (CLAUDE.md,
          "Memory is budgeted": art is freed where it stops being used) */
@@ -16703,7 +16704,7 @@ export class EffectsRenderer {
   /* A peer's farmer, drawn as yours is (_updateFarmWork), for _updateRemoteExtraction */
   _drawPeerFarmer(S, id, o, code, fx, now, pool) {
     const A = FARM_ANIMS[fx.anim];
-    const fig = A && S.currentZone === 'farm_home' ? this._peerFarmFigure(fx.anim, o, now, false) : null;
+    const fig = A && farmMovesZone(S.currentZone) ? this._peerFarmFigure(fx.anim, o, now, false) : null;   /* v2.3.7005: and in town */
     if (!fig) return;   /* their walking body stays drawn: entityRenderer asked the same */
     let ent = pool.get(id);
     if (!ent) { ent = {}; pool.set(id, ent); }
@@ -16838,11 +16839,11 @@ export class EffectsRenderer {
     /* v2.3.3439: greaves put on or taken off on the farm: the other body,
        baked now.  Asked here rather than by a listener, so a change made while
        a bake was on its way is caught too. */
-    if (this._farmFrames && S && S.currentZone === 'farm_home' && this._farmBakingUnder !== this._farmUnderWanted()) {
+    if (this._farmFrames && S && farmMovesZone(S.currentZone) && this._farmBakingUnder !== this._farmUnderWanted()) {   /* v2.3.7005: and in town */
       this._bakeFarmBodies(this._farmGen).catch(() => {});
     }
     const w = S && S._farmWork;
-    if (!w || !S.player || S.currentZone !== 'farm_home' || this._selfCorpse) return;
+    if (!w || !S.player || !farmMovesZone(S.currentZone) || this._selfCorpse) return;   /* v2.3.7005: a town plot's step too */
     if (S._extraction || !farmFigureReady() || !this._farmFrames) return;
     const anim = farmAnimOf(w.step);
     const A = FARM_ANIMS[anim];

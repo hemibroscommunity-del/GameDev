@@ -34,6 +34,15 @@
  * whatever stands in them undrawn -- decided when a plot is added or
  * removed, never each frame.
  *
+ * v2.3.7005 (card FRM PR 5): THE DIG SQUARE.  A faint square on the ground
+ * at the cell your work is aimed at (S._nearPlot, game/townWork.js, with its
+ * `square`): grass you may dig, or a plot of yours.  ONE Graphics, drawn once
+ * and moved; shown or hidden only when the aimed cell changes (a rare
+ * structural change in groundDetails, never a frame's: TRAPS §218).  And a
+ * harvested plot (`rough`, still yours) is dug earth (farmWork.js
+ * townSoilOf), and the words over a plot of yours not growing say which of
+ * your plots it is: "Your plot (1 of 6)" (the owner's part 1).
+ *
  * MEMORY (CLAUDE.md §7; docs/MEMORY-MAP.md "town plots").  The pictures are
  * the farm's own soils and crops' four stages, loaded behind the login
  * screen (preloadTownPlotArt, from preloadWorldAnimations: the preloading
@@ -42,15 +51,18 @@
  * copy go (farmWorld.js freeFarmArt), never takes the town's.  Kept for the
  * session: BroTown is where every player starts and comes back to.
  */
-import { Sprite, Assets, Text } from 'pixi.js';
+import { Sprite, Assets, Text, Graphics } from 'pixi.js';
 import { FARM_ART } from '../data/farmArt.js';
 import { farmArtUrl } from '../data/farmArtUrl.js';
-import { FARM_BED_H, FARM_CROP_FOOT_DY } from '../data/farmLayout.js';
+import { FARM_BED_W, FARM_BED_H, FARM_CROP_FOOT_DY } from '../data/farmLayout.js';   /* v2.3.7005: + the bed's width (the dig square) */
 import { NML_CENTRES } from '../data/noMansLandRings.js';
 import { ZONES } from '../data/zones.js';
 import { farmBus } from '../ui/mobile/farmBus.js';
-import { bedNext, cropStageOf, soilOf, farmClock } from '../game/farmWork.js';
-import { digCellCentre, digCellRect, digCellsNear, townInSight, nextStageAt } from '../game/townPlots.js';
+import { bedNext, cropStageOf, townSoilOf, farmClock } from '../game/farmWork.js';
+import { digCellCentre, digCellRect, digCellsNear, townInSight, nextStageAt, plotOrdinal } from '../game/townPlots.js';
+import { FARM } from '../data/farmCrops.js';   /* v2.3.7005: SPOTS_FREE, the words' "of 6" */
+import { SAY } from '../data/say/townPlot.js';
+import { say } from '../game/say.js';
 import { drawStore, drawNow } from '../game/drawOnChange.js';
 import { wheelLong } from '../game/wheelSize.js';
 import { whenPaletteDecided } from './p256.js';
@@ -140,7 +152,9 @@ export class TownPlots {
     this._growing = false;           /* one of your plots in view counts down */
     this._ws = 0;                    /* the world's scale the words were sized for */
     this._S = null;
-    this.stats = { rebuilds: 0, words: 0, looks: 0 };
+    this._sq = null;                 /* v2.3.7005: the dig square (one Graphics) */
+    this._sqAt = -1;                 /* ...the cell it stands on, -1 hidden */
+    this.stats = { rebuilds: 0, words: 0, looks: 0, squares: 0 };
     _live = this;
   }
 
@@ -156,6 +170,7 @@ export class TownPlots {
     const W = wheelHere();
     if (!on || !W.centre || T.long !== W.long) {
       if (this.drawn.size) this._clear();
+      this._square(null, null, -1);
       if (this._hidRev !== -2) { this._hidRev = -2; setWheelUnderPlots(null); }
       if (!on || !W.centre) return;
     }
@@ -179,6 +194,9 @@ export class TownPlots {
     if (this._dirty || T.rev !== this._rev || !(Math.abs(mx - this._vx) < STEP && Math.abs(my - this._vy) < STEP)) {
       this._rebuild(S, dig, W.centre, mx, my, viewW, viewH);
     }
+    /* v2.3.7005: the dig square, where your work is aimed (only on a change) */
+    const np = S._nearPlot;
+    this._square(dig, W.centre, np && np.square && !S._farmWork ? np.c : -1);
     const ws = S._worldScaleX || 1;
     if (this._growing || ws !== this._ws) {
       const now = Date.now();
@@ -215,7 +233,7 @@ export class TownPlots {
     let D = this.drawn.get(p.c);
     if (!D) { D = { soil: null, crop: null, label: null, soilName: '', cropName: '', st: null, mine: false, p }; this.drawn.set(p.c, D); }
     D.p = p;
-    const soilName = soilOf(p);
+    const soilName = townSoilOf(p);   /* v2.3.7005: a harvested plot (`rough`) is dug earth too */
     if (D.soilName !== soilName) {
       const t = want(soilName);
       if (t) {
@@ -286,11 +304,15 @@ export class TownPlots {
     const sc = Math.min(SCALE_MAX, Math.max(SCALE_MIN, 1 / ws));
     const res = Math.min(4, Math.max(1, ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) * sc * ws));
     let growing = false;
+    /* v2.3.7005: your plots' cells, for "Your plot (k of 6)" */
+    const mine = [];
+    for (const p of farmBus.town.cells.values()) if (p.mine) mine.push(p.c);
     for (const D of this.drawn.values()) {
       if (!D.label || D.label.destroyed) continue;
       const n = bedNext(D.p, sNow);
       if (n.left != null) growing = true;
-      const words = n.left != null ? farmClock(n.left) + '\n' + n.words : n.words;
+      const words = n.left != null ? farmClock(n.left) + '\n' + (n.words || say(SAY, 'townPlot.growing'))
+        : say(SAY, 'townPlot.yours', { k: plotOrdinal(mine, D.p.c), n: FARM.SPOTS_FREE }) + '\n' + n.words;
       if (drawNow(D.st, words, false)) D.label.text = words;
       if (D.label.scale.x !== sc) D.label.scale.set(sc);
       if (D.label.resolution !== res) D.label.resolution = res;
@@ -306,12 +328,35 @@ export class TownPlots {
   }
   _clear() { for (const c of [...this.drawn.keys()]) this._drop(c); this._rev = -1; this._growing = false; }
 
+  /* v2.3.7005: the dig square at cell `c` (-1 hidden): made once, moved,
+     shown or hidden only when its cell changes */
+  _square(dig, centre, c) {
+    if (c === this._sqAt) return;
+    this._sqAt = c;
+    this.stats.squares++;
+    if (c < 0 || !dig || !centre) { if (this._sq && !this._sq.destroyed) this._sq.visible = false; return; }
+    if (!this._sq || this._sq.destroyed) {
+      /* the farm bed's size, centred in the cell where its soil will lie */
+      const w = FARM_BED_W, h = FARM_BED_H;
+      const g = new Graphics();
+      g.roundRect(-w / 2, -h / 2, w, h, 8).fill({ color: 0xF4F0E7, alpha: 0.10 }).stroke({ color: 0xF4F0E7, alpha: 0.55, width: 2 });
+      g.label = 'townDigSquare';
+      g.eventMode = 'none';
+      this._sq = g;
+      this.layers.groundDetails.addChild(g);
+    }
+    const [x, y] = digCellCentre(dig, centre, c);
+    this._sq.x = x; this._sq.y = y;
+    this._sq.visible = true;
+  }
+
   /** QA (mp-farmanywhere): what is drawn, read-only */
   probe() {
     const T = farmBus.town;
     return {
       on: !!(this._caps && this._caps.farmspots >= 1), inSight: this._inSight, long: T.long, plots: T.cells.size,
       stale: T.stale, err: T.err, looks: T.looks, timer: !!this._timer, under: wheelUnderPlotsCount(), ...this.stats,
+      square: this._sqAt >= 0 && !!this._sq && !this._sq.destroyed && this._sq.visible ? this._sqAt : -1,   /* v2.3.7005 */
       drawn: [...this.drawn.entries()].map(([c, D]) => ({
         c, soil: D.soilName, crop: D.cropName, mine: D.mine,
         words: D.label && !D.label.destroyed ? D.label.text : null,
@@ -324,6 +369,8 @@ export class TownPlots {
     if (_live === this) _live = null;
     if (this._timer) { clearTimeout(this._timer); this._timer = 0; }
     this._clear();
+    if (this._sq) { try { this._sq.destroy(); } catch (e) { /* gone */ } this._sq = null; }
+    this._sqAt = -1;
     setWheelUnderPlots(null);
   }
 }

@@ -7149,13 +7149,14 @@ export const QUEST_CHAINS = {
     next: null,   /* v2.3.3525: farm_2 waits for Diego's fish_1 too (its `after`) */
     gives: [
       { when: 'accept', icon: '/icons/items/seed-carrot.webp', label: '3 Carrot Seeds' },
-      { when: 'accept', icon: '/icons/items/compost.webp', label: '3 Compost' },
+      /* v2.3.7005: + the shovel the worker grants since v2.3.7003 (server data.js farm_1 grantOnAccept, `max: 1`; card FRM) */
+      { when: 'accept', icon: '/icons/items/compost.webp', label: '3 Compost' }, { when: 'accept', icon: '/ui/controls/farm-dig.webp', label: 'A Shovel' },
     ],
     dialogue: {
       /* v2.3.3575: the owner's satire pass replaces v2.3.3570's script; the Life Skills lines stay reworded (docs/specs/npc-dialogue-v2.md) */
       /* v2.3.3570: the owner's rewrite -- each townsperson a sharper stereotype, every mechanic and number kept (docs/specs/npc-dialogue-v2.md) */
       /* v2.3.4025: said plainly -- tut_1's v2.3.4025 note */
-      start: "Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. Here are 3 carrot seeds and 3 compost. Open my shop, the Feed & Seed, and tap Visit Your Farm. Then dig, plant and water 3 beds. Watered carrots grow in about six minutes.",
+      start: "Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. Here are 3 carrot seeds, 3 compost and a shovel. Open my shop, the Feed & Seed, and tap Visit Your Farm. Then dig, plant and water 3 beds. Watered carrots grow in about six minutes.",
       progress: "Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visit Your Farm. Then come back to me.",
       /* v2.3.3533: true whether or not Diego's fish_1 is in yet */
       /* v2.3.3924: farming comes before the snowmen now (tut_2's `after`),

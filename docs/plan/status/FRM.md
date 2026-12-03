@@ -1,6 +1,6 @@
 card: FRM
-branch: claude/frm-seeplots (PR 4, #2510, base main since FRM part 8)
-prs: PR 1 #2492 (merged), PR 2 #2500 (merged), PR 3 #2505 (merged), PR 4 #2510 (tag 7004, base main), PR 5 #2526 (tag 7005, stacked on #2510)
+branch: claude/frm-work (PR 5, #2526, base claude/frm-seeplots)
+prs: PR 1 #2492 (merged), PR 2 #2500 (merged), PR 3 #2505 (merged), PR 4 #2510 (tag 7004, base main since FRM part 8), PR 5 #2526 (tag 7005, stacked on #2510)
 state: ready
 
 Done:
@@ -13,12 +13,14 @@ Done:
 
 - PR 3 (7003, `claude/frm-shovel`, base `claude/frm-plots`): the shovel. farm.js sells `farming_shovel` at the Feed & Seed (`FARM.SHOVEL_PRICE` 20, one whatever `count` asks, `have` with one in the bag, `off` with `farmspots: false`; the farm_buy gold and bag roads, no new road); data.js farm_1 grants one on accept (`max: 1`); gathering.js `_keptThroughDeath` keeps it; `caps.farmspots` 2 (farmspots.js `_farmSpotsCap`; join.js's line unchanged, TRAPS §316); the mirror (src/data/farmCrops.js: SHOVEL, SHOVEL_PRICE, SPOTS_FREE, SPOTS_MAX, SPOT_REACH) and mirror-audit; shop.test (Diego will not buy it); farmspots.test §13; the spec §6 "as built".
   - Plants, each red: the shovel in FARM_SHOP_BASE (shop); count honoured past 1; the grant without max:1; `have` skipped; not kept through death; the sale not killed; the cap left at 1 (farmspots). Survivor: the `ps.inventory &&` guard in the `have` check (every joined character has a bag; kept as the farm's own defence).
+- PR 5 (7005, `claude/frm-work`, base `claude/frm-seeplots`, claude/frm-shovel merged in): working a plot. New src/game/townWork.js (the aimed cell a half cell in front of your boots, S._nearPlot from townPlots.js plotChoice, the step at the plot's back in the farm's moves, farm_act with `spots` through farmBus.actTown; the tap on your plot), src/game/farmTools.js (where the farmer's moves are wanted and drawn), farmTrip.js holdTownTools (the farm veil, "Getting your tools...", the first town step; freed off the safe ground; `?farmtools=login`); the farm's button with the town's step and Fill in (FarmBedPrompt.jsx, `data-key="E"`), the stick and E (desktopControls), the dig square (rendering/townPlots.js, one Graphics), "Your plot (k of 6)"; the refusals' sentences; the Feed & Seed's shovel row; the shovel's bag picture; farm_1's gives and words. Mended PR 4's page dropping a `rough` (harvested) plot. Notes: docs/plan/census/FRM-6.md.
 
 Next:
 - PR 4 (#2510) and PR 5 (#2526, stacked on it) wait for the gatekeeper; #2510's merge deploys the worker. FRM part 8 merged main into both (docs/plan/census/FRM-onto-main.md on claude/frm-work).
 
 Found:
-- (7003) The client's quest table (src/data/gameSystems.js farm_1) does not list the shovel among what Farmer Bro hands you (display only; not this PR's files): the page's PR.
+- (7003) The client's quest table (src/data/gameSystems.js farm_1) does not list the shovel among what Farmer Bro hands you (display only; not this PR's files): the page's PR. DONE in PR 5.
+- (7005) PR 4's page dropped a harvested town plot (`rough`: its PLOT_STATES held tilled and planted) and its town-plots.test 3b pinned that; mended in PR 5 (3b now forges `grass`).
 - `farm_spots`' wire row names processGameEvent until PR 4 gives it its direct case (wire-table §5 holds an `at` to the switch that takes it; the page's default sends it there today, with no case).
 - CAP_GATES lives in src/ui/panels/DevPanel.jsx (the card names tools/guards/lib/capGates.mjs, which reads it): one line added there.
 - server/src/index.js needed the router's `farm_look` case and the mixin (not on the card's list; three lines).

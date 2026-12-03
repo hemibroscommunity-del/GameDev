@@ -281,6 +281,9 @@ export const thumbFor = (key) => {
      'wood_', but the next tool key might, and an exact match can't drift. */
   if (k === 'woodcutting_axe')      return WOODCUTTING_AXE_THUMB;
   if (k === 'mining_pickaxe')       return MINING_PICKAXE_THUMB;
+  /* v2.3.7005: the shovel (farming anywhere in BroTown, card FRM) wears the
+     farm's own dig picture, the spade the Dig button shows (no new art) */
+  if (k === 'farming_shovel')       return '/ui/controls/farm-dig.webp?v=2.3.3526';
   if (k === 'slime-remnants')       return SLIME_REMNANTS_THUMB;
   if (k === 'fire-goblin-remnants') return FIRE_GOBLIN_REMNANTS_THUMB;
   if (k === 'skeleton-remnants')    return SKELETON_REMNANTS_THUMB;
