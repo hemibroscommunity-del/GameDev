@@ -857,7 +857,7 @@ async function capeShots(P, s, OUT, rec, wsPort) {
   await P.page.evaluate(() => {
     const S = window._gameState.current;
     S._monstersStash = S.monsters; S.monsters = [];
-    if (S && S.channel) S.channel.send({ type: 'cape_redeem', payload: { invKey: 'goldticket_crimson', opId: 'mp-litlook-' + Date.now() } });
+    if (S && S.channel) S.channel.send({ type: 'cape_redeem', payload: { invKey: 'goldticket_crimson', opId: 'mp-litlook-' + Date.now(), reqId: 'rq-' + Date.now().toString(36) + '-1-cape' } });   /* a request id: the redeem is a `req` row (actions.js) */
   });
   await P.page.waitForTimeout(2500);
   await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'cape_equip', payload: { worn: true } }); });
