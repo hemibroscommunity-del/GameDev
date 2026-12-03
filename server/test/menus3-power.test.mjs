@@ -322,5 +322,35 @@ const froms = (d, ctx) => draftReplay(d, ctx).map((s) => s.from);
   check('8z2 ...a run going keeps only its point out (with its own time), the old watch ended', c8.on && c8.items.length === 1 && c8.out && c8.out.at === T0 + 5 && c8.late.length === 0, c8);
 }
 
+// ── 9. v2.3.6990: the open page keeps up (powerSeenKey; sitting 81's debt) ──
+// Break: a worn piece, the hand, the mana blocks or a partner's answer left
+// out of the key -> its check below FAILS (the page would stay stale).
+{
+  const base = () => ({ activeSlot: 'melee', manaBlocks: 2, weapon: { name: 'Copper Greatsword', type: 'greatsword', tierMult: 1.5, hardness: 0 },
+    rangedWeapon: { name: 'Ash Bow', type: 'bow', tierMult: 1.5 }, staffWeapon: null, armor: { name: 'Iron Torso' }, legsArmor: null, shield: null, amulet: null });
+  let world = { meal: false, pet: false };
+  const has = (st, c) => (st === 'hp' ? world.meal : st === 'eres' ? world.pet : st === 'luck' ? !!(c === 'sword' && false) : false);
+  const k0 = POWER.powerSeenKey(base(), has);
+  const moved = (name, change) => { const r = base(); change(r); return check('9 the key moves: ' + name, POWER.powerSeenKey(r, has) !== k0); };
+  check('9 the same character gives the same key (a look that draws nothing)', POWER.powerSeenKey(base(), has) === k0 && k0.length > 0, k0);
+  moved('a sword put on', (r) => { r.weapon = { name: 'Iron Greatsword', type: 'greatsword', tierMult: 2.2 }; });
+  moved('the sword taken off', (r) => { r.weapon = null; });
+  moved('the sword hardened (Luck\'s partner)', (r) => { r.weapon.hardness = 1; });
+  moved('a gem set in the bow (Elemental, Speed, Range)', (r) => { r.rangedWeapon.element1 = 'storm'; });
+  moved('a shield on the arm (Stamina, Dodge)', (r) => { r.shield = { name: 'Pine Shield' }; });
+  moved('the chest armour off (Defense)', (r) => { r.armor = null; });
+  moved('legs on (Move Speed)', (r) => { r.legsArmor = { name: 'Black Steel Greaves' }; });
+  moved('an amulet on (Max Mana)', (r) => { r.amulet = { name: 'Flame Amulet' }; });
+  moved('the hand switched to the bow', (r) => { r.activeSlot = 'ranged'; });
+  moved('the mana blocks grew (Special)', (r) => { r.manaBlocks = 4; });
+  world = { meal: true, pet: false };
+  check('9 the key moves: a meal began (Max HP\'s partner, read through has)', POWER.powerSeenKey(base(), has) !== k0);
+  world = { meal: false, pet: true };
+  check('9 the key moves: a pet came out (Resist\'s partner)', POWER.powerSeenKey(base(), has) !== k0);
+  world = { meal: false, pet: false };
+  check('9 no partner reader (no cap): the key is the gear alone, still steady', POWER.powerSeenKey(base()) === POWER.powerSeenKey(base()) && POWER.powerSeenKey(base()) !== POWER.powerSeenKey({ ...base(), weapon: null }));
+  check('9 nothing to read: an empty key, never a throw', POWER.powerSeenKey(null, has) === '' && POWER.powerSeenKey(undefined) === '');
+}
+
 console.log(`menus3-power: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

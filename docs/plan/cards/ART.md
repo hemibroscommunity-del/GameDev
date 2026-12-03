@@ -141,3 +141,12 @@ Since, the owner to the plan's session: a script makes each ground's second
 version (*"Go recommended"*); and the game gets a materials table, one rule a
 material for how a thing moves, takes the light and takes colour (*"Build"*):
 the builder's brief is the plan's part 12 (it needs a card of its own).
+
+## BroTown's buildings, props and tufts, prompts whole (tag 7092)
+
+The owner, 22:27 UTC 2026-12-03: *"I don't want to have you idle"*. Docs
+only: `docs/plan/census/ART-brotown-evenings.md`, evenings two to five of the
+painted world: the 16 buildings and the 2 sheets of town props (the Object
+Studio's own prompts with the style paragraph and the key's line told the
+painted way), the grass tufts' sheet in the form `grassTufts.js` takes, and
+the meadow's prompt checked against the trial's four lessons.
