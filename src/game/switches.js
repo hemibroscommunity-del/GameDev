@@ -218,6 +218,7 @@ const FORMS = {
   'loudclear': '',
   'magicburst': '0',
   'manual': '*',
+  'mapframe': '0',
   'mappin': '0',
   'memalarm': '0',
   'menus3': '0',
