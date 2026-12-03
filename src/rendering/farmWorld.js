@@ -190,7 +190,7 @@ export function freeFarmArt() {
 function tex(art) { return _tex.get(art) || null; }
 
 /* ── the look of a label, in CSS px (nodeLabels.js's) ── */
-const FONT = 'Source Sans 3, sans-serif';
+export const FONT = 'Source Sans 3, sans-serif';   /* v2.3.7004: the town's plots' words too (townPlots.js) */
 const INK = 0x0B1F2D;
 const BRASS = 0xD8AA58;
 const LINE_H = 16;

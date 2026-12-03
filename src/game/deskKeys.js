@@ -45,6 +45,9 @@ export const MAP_KEY = 'M';
     BroTown's safe ground.  Z, free on the bottom row beside X (the jump;
     the roll since v2.3.3844). */
 export const RIDE_KEY = 'Z';
+/** v2.3.7005: E, the use key (desktopControls runInteract), worn by the
+    town plot's step button (FarmBedPrompt.jsx: card FRM PR 5). */
+export const USE_KEY = 'E';
 /** v2.3.4151: the three weapons (desktopControls.js Digit1-3), worn by the
     computer's weapon bar (WeaponBar.jsx): activeSlot -> its key. */
 export const WEAPON_KEYS = Object.freeze({ melee: '1', ranged: '2', staff: '3' });

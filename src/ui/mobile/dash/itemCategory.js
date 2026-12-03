@@ -70,7 +70,7 @@ const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
    a bottle picture -- the test holds the two together -- plus the antidote the
    old shop table still names. */
 const BOTTLES = Object.freeze({ whetstone: 1, swiftdraught: 1, manashard: 1, staminasalts: 1, zoomjuice: 1, antidote: 1 });
-const TOOLS = Object.freeze({ fishing_pole: 1, woodcutting_axe: 1, mining_pickaxe: 1, trap_box: 1, basic_trap: 1, trap_basic: 1, basictrap: 1 });
+const TOOLS = Object.freeze({ fishing_pole: 1, woodcutting_axe: 1, mining_pickaxe: 1, trap_box: 1, basic_trap: 1, trap_basic: 1, basictrap: 1, farming_shovel: 1 });   /* v2.3.7005: + the shovel (card FRM) */
 
 /** An inventory key's filter id, or null when no rule knows it (the bag
  *  shows such an item under Other; the test fails on any item id the game's

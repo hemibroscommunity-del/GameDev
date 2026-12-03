@@ -83,6 +83,8 @@ import { ensureStandIn } from './standIns.js';   /* v2.3.3136: the farmer kneels
 import { preloadMonsterShots } from './monsterShotFx.js'; /* v2.3.2732: the monsters' goo and fire, minted in code */
 import { preloadWorldLife, loadWorldLifeParts } from './worldLife.js';        /* v2.3.2811: the buildings' swinging and waving pieces; v2.3.5983: their pieces with the retired town's scenery */
 import { preloadRideArt } from './rideFx.js';             /* v2.3.3776: the skateboard */
+import { preloadTownPlotArt } from './townPlots.js';      /* v2.3.7004: the town's plots (card FRM PR 4) */
+import { farmToolsAtLogin } from '../game/farmTools.js';   /* v2.3.7005: ?farmtools=login (card FRM PR 5) */
 import { loadStallArt } from './stallArt.js';   /* v2.3.7060: the stall town's stall (card STL) */
 import { selfTestReady } from './selfTest.js';            /* v2.3.5234: the self-test at the door (card O PR 14a) */
 import { litDeskReady } from './litDesk.js';              /* v2.3.6965: a computer's characters' shapes (card LIT, PR 6) */
@@ -520,6 +522,19 @@ export async function preloadWorldAnimations() {
        worn by the board button.  GLOBAL: another rider can roll up to you
        on the first frame you are in town; three ~1 KB pictures. */
     rideArt: preloadRideArt(),
+    /* ═══ v2.3.7004: the town's plots (card FRM PR 4; townPlots.js) ═══
+       The farm's soils and every crop's four stages, at the town's own
+       address, as colour numbers (paletteLoad.js): anyone's plot in BroTown
+       can be on screen the moment the loading screen lifts, and turn to any
+       stage while you watch.  GLOBAL: BroTown is where every player starts.
+       ~1.4 MB of numbers (docs/MEMORY-MAP.md "town plots"). */
+    townPlots: preloadTownPlotArt(),
+    /* v2.3.7005 (card FRM PR 5): `?farmtools=login` -- the farmer's moves
+       (the hoe, the can, the kneel; ~5 to 6 MB) made here, behind the login
+       screen, and kept (game/farmTools.js), the other way of the owner's
+       choice 8; without it they are made behind a short hold the first time
+       a town step starts (game/farmTrip.js holdTownTools) */
+    farmTools: farmToolsAtLogin() ? Promise.resolve(ensureStandIn('farm', 'login')) : Promise.resolve(),   /* its own failure is the stand-in's (standIns.js): settleGroups reports a rejected group (TRAPS §303) */
     /* ═══ v2.3.2616: the stat explainer's scenes ═══
        DOM assets again, and GLOBAL: the Build sheet opens from anywhere, so
        there is no zone to scope them to.  Most of what a scene draws is

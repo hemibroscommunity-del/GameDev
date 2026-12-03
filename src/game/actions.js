@@ -103,6 +103,10 @@ export const ACTIONS = Object.freeze({
   farm_act: A('alone', { settled: 1, req: 1 }),
   farm_buy: A('alone', { settled: 1, req: 1 }),
   farm_order: A('alone', { settled: 1, req: 1 }),
+  /* v2.3.7004 (card FRM PR 4): the town's plots, everyone's (server farmspots.js):
+     asked when the page comes within sight of the town (ui/mobile/farmBus.js
+     townLook), answered by farm_spots.  Moves nothing: no request id. */
+  farm_look: A('alone'),
   /* v2.3.3120: pet trapping -- the Woodworker's Traps tab, the TRAP
      pop-up and the Pets page (game/trapping.js, game/petBook.js) ->
      trapping.js / petbook.js.  TRAPS #18: a type with no line here is

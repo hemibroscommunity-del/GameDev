@@ -666,11 +666,11 @@ export const WIRE_OUT = [
   /* v2.3.7002 (card FRM PR 2): the town's plots (farmspots.js) -- the whole
      town to a `farm_look`, and each change to the others in the Wheel within
      sight of the town.  A forged one would paint plots, crops and ripe
-     harvests the worker never settled.  The page takes it in its direct
-     switch from card FRM PR 4; until then it falls to processGameEvent,
-     which has no case (and no page asks for it). */
+     harvests the worker never settled.  v2.3.7004 (card FRM PR 4): the page
+     takes it in its direct switch (wsClient.js -> ui/mobile/farmBus.js
+     applySpots). */
   { name: 'farm_spots', dir: 'out',
-    at: 'farmspots.js _handleFarmLook, farmspots.js _farmSpotsTell; phone: gameEvents processGameEvent',
+    at: 'farmspots.js _handleFarmLook, farmspots.js _farmSpotsTell; phone: wsClient direct',
     wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system',
     doesWhat: ['reads'], reqId: 'none', trust: {},
     absent: 'dropped: no payload is ignored; default: no `all` is a change, merged into the copy',

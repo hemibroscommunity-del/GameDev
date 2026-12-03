@@ -14,6 +14,8 @@
  * the worker will actually pay (a phone's clock is never the date). */
 
 import { act } from '../../game/actions.js';   /* v2.3.5191: the action door (card K PR 7), its only import: it has none of its own, so node still reads this file */
+import { plotFromRow } from '../../game/townPlots.js';   /* v2.3.7004: the town's plots' form (card FRM PR 4); no imports of its own either */
+import { WHEEL_DIG } from '../../data/wheelDig.js';      /* v2.3.7004: the dig grid by the Wheel's length (data only) */
 
 const listeners = new Set();
 const emit = () => { for (const fn of listeners) fn(); };
@@ -30,6 +32,10 @@ export const FARM_ANSWER_MS = 4000;
    settled send (wsClient SETTLED_SENDS lists the farm's), which rejoins a
    silent socket and brings the bag's truth back first. */
 export const FARM_BUY_ANSWER_MS = 12000;
+/* v2.3.7004: the least gap between two looks at the town's plots: a
+   refusal ('rate') or an answer lost is asked again after it, never a look
+   a frame (the worker's farm minute counts every look) */
+export const TOWN_LOOK_GAP_MS = 8000;
 
 export const farmBus = {
   /* {beds, plots:[{s, crop?, plantedAt?, readyAt?, water?, feed?}]} or null
@@ -52,6 +58,19 @@ export const farmBus = {
   last: null,
   /* Bumped on every change; the window's useSyncExternalStore snapshot. */
   rev: 0,
+  /* ═══ v2.3.7004: THE TOWN'S PLOTS, THE PAGE'S COPY (card FRM PR 4) ═══
+     Everyone's plots in BroTown (docs/specs/farm-anywhere.md §4): the whole
+     town from `farm_look`'s answer (`farm_spots` with `all`), kept current
+     by the worker's changes (`farm_spots` without) while the page is within
+     sight of the town, and your own from every farm_state's `spots`.  `long`
+     the Wheel they are of (5 the live one); `cells` c -> { c, s, crop,
+     plantedAt, readyAt, water, feed, mine } (game/townPlots.js plotFromRow);
+     `rev` bumped on every change (the renderer redraws on it, never each
+     frame); `stale` true while the copy may have missed a change (a new
+     socket, out of sight): the renderer asks again (look) once in sight.
+     A reconnect keeps the copy until the look's answer replaces it whole
+     (no REJOIN_SLOTS row: nothing here is cleared at state_sync). */
+  town: { long: 0, cells: new Map(), rev: 0, stale: true, askedAt: 0, looks: 0, err: null },
 
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   getSnapshot() { return farmBus.rev; },
@@ -64,6 +83,8 @@ export const farmBus = {
       this.view = { beds: payload.beds, plots: payload.plots };
       if (Number.isFinite(payload.now)) this.offset = payload.now - Date.now();
     }
+    /* v2.3.7004: a town act's answer carries your own plots, all of them */
+    if (Array.isArray(payload.spots)) this._townMine(payload);
     /* v2.3.3134: the board rides farm_open's answer (null with it switched
        off) and every delivery's; a bed action's answer has no `orders` key
        and leaves it be. */
@@ -91,6 +112,13 @@ export const farmBus = {
   act(S, op, beds, crop) {
     const payload = crop ? { op, beds, crop } : { op, beds };
     return this._out(S, op, () => act('farm_act', payload));   /* v2.3.5191: through the action door (actions.js) */
+  },
+  /* v2.3.7005: a step on town plots (card FRM PR 5): the farm's own message
+     with `spots` (cells of the dig grid) in place of `beds`
+     (docs/specs/farm-anywhere.md §4); the answer is the farm's farm_state */
+  actTown(S, op, spots, crop) {
+    const payload = crop ? { op, spots, crop } : { op, spots };
+    return this._out(S, op, () => act('farm_act', payload));   /* through the action door (actions.js) */
   },
   buy(S, item, count) {
     return this._out(S, 'buy', () => act('farm_buy', { item, count }));   /* v2.3.5191: through the action door (actions.js) */
@@ -141,9 +169,92 @@ export const farmBus = {
     return n;
   },
 
+  /* ── v2.3.7004: the town's plots (card FRM PR 4) ── */
+
+  /* wsClient's one case for both (four-lines): a farm_state to apply(), true
+     (its moment follows: farmFeedback); a farm_spots to the town's copy,
+     false (no moment of its own) */
+  take(type, payload) {
+    if (type === 'farm_spots') { this.applySpots(payload); return false; }
+    this.apply(payload);
+    return true;
+  },
+
+  /* the grid of the Wheel the copy is of, or null */
+  townDig() { return WHEEL_DIG[this.town.long] || null; },
+
+  /* A farm_spots from the worker (wsClient's direct switch): the whole town
+     (`all`), a change, or a refusal (`err`: 'rate' past the farm's minute,
+     'off' with the switch off).  A row out of form is dropped, never drawn. */
+  applySpots(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    const T = this.town;
+    if (payload.err) {
+      /* asked too soon, or switched off: the copy stays as it is, and a
+         look is due again (the renderer waits its gap before asking) */
+      T.err = String(payload.err).slice(0, 16);
+      T.stale = true;
+      return;
+    }
+    const long = payload.long;
+    const dig = WHEEL_DIG[long];
+    if (!dig || !Array.isArray(payload.spots)) return;
+    if (Number.isFinite(payload.now)) this.offset = payload.now - Date.now();
+    if (payload.all) {
+      T.cells = new Map();
+      T.long = long;
+      T.stale = false;
+      T.err = null;
+    } else if (long !== T.long) return;   /* a change to a copy this page does not hold */
+    for (const row of payload.spots) {
+      const p = plotFromRow(dig, row);
+      if (!p) continue;
+      if (p.gone) T.cells.delete(p.c);
+      /* a change to the others never says `mine` (farmspots.js _farmSpotsTell):
+         a plot of yours keeps its flag */
+      else { const was = T.cells.get(p.c); if (!payload.all && was && was.mine) p.mine = 1; T.cells.set(p.c, p); }
+    }
+    T.rev += 1;
+  },
+
+  /* farm_state's `spots`: your own plots, all of them.  One of yours not in
+     the list is gone (filled in); a plot not yours keeps its row. */
+  _townMine(payload) {
+    const T = this.town;
+    const long = Number.isFinite(payload.long) ? payload.long : T.long;
+    const dig = WHEEL_DIG[long];
+    if (!dig || (T.long && long !== T.long)) return;
+    T.long = long;
+    const now = new Set();
+    for (const row of payload.spots) {
+      const p = plotFromRow(dig, row);
+      if (!p || p.gone) continue;
+      p.mine = 1;
+      now.add(p.c);
+      T.cells.set(p.c, p);
+    }
+    for (const [c, p] of T.cells) if (p.mine && !now.has(c)) T.cells.delete(c);
+    T.rev += 1;
+  },
+
+  /* Ask for the whole town (farm_look): the renderer, when the page comes
+     within sight of the town with its copy stale.  At most once in
+     TOWN_LOOK_GAP_MS (the worker's farm minute counts it too). */
+  townLook() {
+    const T = this.town, at = Date.now();
+    if (at - T.askedAt < TOWN_LOOK_GAP_MS) return false;
+    T.askedAt = at;
+    try { act('farm_look', {}); } catch (e) { return false; }   /* v2.3.7004: through the action door (actions.js) */
+    T.looks += 1;
+    return true;
+  },
+  /* the copy may have missed a change (a new socket, out of sight) */
+  townStale() { this.town.stale = true; },
+
   /* A new session (a re-login as someone else) starts with no farm. */
   reset() {
     this.view = null; this.offset = 0; this.pending = null; this.last = null; this.orders = null; this.ordersSeen = false;
+    this.town = { long: 0, cells: new Map(), rev: this.town.rev + 1, stale: true, askedAt: 0, looks: 0, err: null };   /* v2.3.7004 */
     this.rev += 1;
     emit();
   },
