@@ -192,6 +192,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.6979 (card LIT, PR 19): the fire-lighter as numbers, for a computer's lit form alone (litDesk.js reads its cells and shape; no phone loads it) */
   fam('look-fire', 'data', 'public/sprites/look/fire/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/skills/firemaking-strip.webp', draw: 'look', loader: 'src/rendering/litDesk.js' }),
+  /* v2.3.7121 (card LIT, PR 20): the weapons carried at rest as numbers, for a computer's lit form alone (no phone loads them) */
+  fam('look-held', 'data', 'public/sprites/look/held/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/weapons/{swords,bows,staffs}/*', draw: 'look', loader: 'src/rendering/litDesk.js' }),
   /* v2.3.6979 (card LIT, PR 19): the shield's three views as numbers, for a computer's lit form alone (no phone loads them) */
   /* v2.3.7122 (card LIT, PR 21): the cape's stills and hood halves as numbers: a lit phone's look program draws them,
      a computer's lit form reads their cells and shape (capeSprites.js registers them lit-only; litDesk.js) */
@@ -267,10 +270,13 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'the bow\'s pine arrow (965 colours cut to 256, moved 0.0014 OKLab) and the box trap (252 colours, exact) read whole from their twins with their shapes while the world is lit (p256.js lit-pieces; the trap\'s numbers kept for its break); ?litfx=0 the pictures, flat' }),
   fam('pets-twins', 'made', 'public/sprites/pets/pet-sheet.p256.png',
     { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'v2.3.5563, card P\'s backlog: the pet sheet read from its 256-colour twin by default (79k colours cut to 256, moved 0.021 OKLab); listed in src/data/p256Files.js; ?petsheet=0' }),
+  /* v2.3.7121 (card LIT, PR 20): what he carries, lit on a phone: every carried weapon's picture and the shield's three views read whole from their twins with their shapes where the look program draws (p256.js `lit-kit`); the blades' cut from the softened blade */
+  fam('lit-kit-twins', 'made', ['public/sprites/weapons/{swords,bows,staffs}/*.p256.png', 'public/sprites/shields/*.p256.png'],
+    { tool: 'tools/art/reduce256.mjs', sources: 'beside', draw: 'numbers', loader: 'src/rendering/p256.js', px: 'art law', note: 'v2.3.7121: the sword\'s, the bamboo\'s, the greatswords\', the bows\', the staff\'s and the shield\'s pictures (238-9.8k colours cut to 256, moved at most 0.011 OKLab; four padded to a width of four); ?litfx=0 the full-colour pictures, flat; a computer keeps the pictures (the look set held)' }),
   fam('shields', 'made', 'public/sprites/shields/*.png',
-    { tool: 'tools/gear/make-pine-wood.mjs', sources: 'tools/gear/src-art/shields/*.webp', draw: 'file', loader: 'src/rendering/shieldSprites.js' }),
+    { not: 'public/sprites/shields/*.p256.png', tool: 'tools/gear/make-pine-wood.mjs', sources: 'tools/gear/src-art/shields/*.webp', draw: 'file', loader: 'src/rendering/shieldSprites.js' }),
   fam('weapons-wood', 'made', 'public/sprites/weapons/{bows,staffs}/*.png',
-    { tool: 'tools/gear/make-pine-wood.mjs', sources: 'tools/gear/src-art/{bows,staffs}/*.webp', draw: 'file', loader: 'src/rendering/weaponSprites.js' }),
+    { not: 'public/sprites/weapons/{bows,staffs}/*.p256.png', tool: 'tools/gear/make-pine-wood.mjs', sources: 'tools/gear/src-art/{bows,staffs}/*.webp', draw: 'file', loader: 'src/rendering/weaponSprites.js' }),
   fam('projectile-arrow', 'made', 'public/sprites/projectiles/arrow-pine.png',
     { tool: 'tools/gear/make-pine-arrow.mjs', sources: 'tools/gear/src-art/arrow-pine.png', draw: 'file', loader: ER }),
   fam('projectile-sheets', 'made', 'public/sprites/projectiles/{magic-bolt,magic-special,sword-slash}-v1.webp',
@@ -399,7 +405,7 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/monsters/**.png (the square-framed 256-colour strips)', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'packed with its strip\'s frames and laid under its rows (litLayout.js packShape)', px: 'a quarter of its strip each way', note: 'grey palette PNGs: a colour\'s number is a height; read beside the strip as it loads, none fetched with ?lit=0' }),
   fam('world-shapes-look', 'made', 'public/world/shapes/look/*.png',   /* v2.3.6962 (card LIT, PR 3): each look set's heights, a sheet after another */
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/look/**/roles.json and their sheets', draw: 'data', loader: 'src/rendering/png8Worker.js', bundle: 'one file a look set, each sheet\'s shape laid in rows of its own texture (lookUnpack.js lookShapeBand)', px: 'a quarter of each sheet\'s display texels each way, 1024 bytes a row', note: 'grey palette PNGs: a colour\'s number is a height; read on the reader\'s worker behind the loading screen, none fetched with ?lit=0' }),
-  fam('world-shapes-whole', 'made', ['public/world/shapes/pets/*.png', 'public/world/shapes/fx/*.png'],   /* v2.3.6969 (card LIT, PR 10): the pet sheet's and the smith's anvil's heights */
+  fam('world-shapes-whole', 'made', ['public/world/shapes/pets/*.png', 'public/world/shapes/fx/*.png', 'public/world/shapes/kit/*.png'],   /* v2.3.7121: + the carried kit's (card LIT, PR 20) */   /* v2.3.6969 (card LIT, PR 10): the pet sheet's and the smith's anvil's heights */
     { tool: 'tools/art/shape-bake.mjs', sources: 'public/sprites/pets/pet-sheet.p256.png, public/sprites/fx/smith-anvil.p256.png', draw: 'wheel', loader: 'src/rendering/png8Worker.js', bundle: 'laid under its 256-colour twin read whole (p256.js litWholeShapeUrl, litLayout.js packShape)', px: 'a quarter of its picture each way', note: 'grey palette PNGs: a colour\'s number is a height; read beside the twin, none fetched with ?lit=0, ?litpets=0 or ?litfx=0' }),
   fam('world-interiors', 'supplied', 'public/world/interiors/*.webp',
     { draw: 'dom', loader: 'src/ui/panels/buildings/BuildingRoom.jsx', px: 'picture 1152x768', note: 'tools/ui/make-room-pictures.py from the owner\'s ChatGPT pictures, not kept' }),

@@ -133,7 +133,7 @@ for (const [k, [twinUrl, picUrl, twinF, shapeF, w, h]] of Object.entries(lit)) {
   check(`§6b ${k}: the twin a palette picture ${w} x ${h}, its shape a quarter each way`, !!(tw && sh && tw.w === w && tw.h === h && sh.w === Math.ceil(tw.stride / 4) && sh.h === Math.ceil(tw.h / 4)), { tw: tw && [tw.w, tw.h], sh: sh && [sh.w, sh.h] });
 }
 const p256 = read('src/rendering/p256.js');
-check('§6c a lit piece\'s twin only while the world is lit, `?litfx=0` the pictures (D5)', p256.includes('const LIT_PIECES_ON = !NO_TWINS && !/[?&]litfx=0(&|$)/.test(_q);') && /if \(LIT_PIECES\.test\(pathOf\(url\)\) && !ALL_TWINS && !litOn\(\)\) \{[^}]*return loadTextures\.load\(url, asset, loader\); \}/.test(p256) && /\(LIT_PIECES_ON && LIT_PIECES\.test\(path\)\)/.test(p256));
+check('§6c a lit piece\'s twin only while the world is lit, `?litfx=0` the pictures (D5)', p256.includes('const LIT_PIECES_ON = !NO_TWINS && !/[?&]litfx=0(&|$)/.test(_q);') && /if \(LIT_PIECES\.test\(pathOf\(url\)\) && !ALL_TWINS && !litOn\(\)\) \{[^}]*return loadTextures\.load\(url, asset, loader\); \}/.test(p256) && /\(LIT_PIECES_ON && \(LIT_PIECES\.test\(path\) \|\| LIT_KIT\.test\(path\)\)\)/.test(p256));   /* v2.3.7121: + the carried kit (lit-kit-phone.test) */
 const hot = read('src/rendering/hotArrowFx.js');
 check('§6d the white-hot frames read from the arrow\'s numbers when it is numbers (D6)', /if \(isPaletteSource\(full\.source\)\) px = paletteRegionRGBA\(full\.source, /.test(hot));
 /* (the renderers' files read by system, never by path: tests-by-system) */

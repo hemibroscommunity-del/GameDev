@@ -150,11 +150,11 @@ one sheet a still.
 
 ## Left flat (after this part)
 
-On a phone and a computer: the weapon carried at rest (part 20, beside this
-one). On a phone: the shield (part 20); LIT 19's item 4 (a look with
-drawings or an eye style fishing, picking up in armour, in the south block,
-in a full set, and a baked shirt colour: the full-colour copy). LIT 8's
-three (the Hemi Bro headshot, `?hemiface=1` only; the old NFT picture a face
-falls back to; the townsfolk's dialogue heads). Flat on purpose: the
+The weapon carried at rest and the shield on a phone were lit by part 20
+(#2559, landed beside this one). Left: on a phone, LIT 19's item 4 (a look
+with drawings or an eye style fishing, picking up in armour, in the south
+block, in a full set, and a baked shirt colour: the full-colour copy). LIT
+8's three (the Hemi Bro headshot, `?hemiface=1` only; the old NFT picture a
+face falls back to; the townsfolk's dialogue heads). Flat on purpose: the
 skateboard, dropped items, loot, coin piles, soot, the hit bursts, the
 snow's footprints.

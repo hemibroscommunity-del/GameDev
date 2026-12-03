@@ -324,6 +324,7 @@ const LIST = {
   'src/rendering/gearLookProbe.js': { '*': ['off', 2, "a QA probe (`?lookprobe`, v2.3.4998): the armour's oracle loads each combat strip the old way (v2.3.5002: and the bow's draw, through Assets.load as the game does)"] },
   'src/rendering/lookSets/gear.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs, v2.3.4998)'] },
   'src/rendering/lookSets/skills.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set skills, v2.3.5462): the townsfolk\'s trades\' strips'] },
+  'src/rendering/lookSets/held.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set held, v2.3.7121): the weapons carried at rest, for a computer\'s lit form'] },
   'src/rendering/lookSets/shield.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set shield, v2.3.6979): the shield\'s three views, for a computer\'s lit form'] },
   'src/rendering/lookSets/cape.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set cape, v2.3.7122): the cape\'s stills and hood halves, for the lit look program and a computer\'s lit form'] },
   'src/rendering/lookSets/fire.js': { '*': ['off', 1, 'the offline role bake (tools/art/role-bake.mjs --set fire, v2.3.6979): the fire-lighter\'s strip, for a computer\'s lit form'] },

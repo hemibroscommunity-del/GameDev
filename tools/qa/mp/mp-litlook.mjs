@@ -176,6 +176,14 @@ const SHOTS = [
   { name: 'cape-off', query: 'lit=1&litcape=0', lit: false, cape: true },
   { name: 'desk-cape', query: 'lit=1&lookpalette=0', lit: true, desk: true, cape: true },
   { name: 'desk-cape-off', query: 'lit=1&lookpalette=0&litcape=0', lit: false, desk: true, cape: true },
+  /* v2.3.7121 (card LIT, PR 20): what he carries, lit: a sword carried at rest and the shield slung on his back, then
+     raised (the owner's look).  On a phone each picture read as its 256-colour twin with its shape (p256.js
+     `lit-kit`), `?litfx=0` its off-ramp (the pictures, flat, as found); on a computer told its sheet in 'held' or
+     'shield' (litDesk.js), `?litdeskkit=0` its off-ramp */
+  { name: 'held', query: 'lit=1', lit: true, held: true },
+  { name: 'held-off', query: 'lit=1&litfx=0', lit: false, held: true },
+  { name: 'desk-held', query: 'lit=1&lookpalette=0', lit: true, desk: true, held: true },
+  { name: 'desk-held-off', query: 'lit=1&lookpalette=0&litdeskkit=0', lit: false, desk: true, held: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -830,6 +838,104 @@ async function deskShieldShots(P, s, OUT, rec) {
   if (s.lit) rec.ok(s.name + ": the raised shield's view told its sheet too", !!(up.shield && /^shield\//.test(up.shield.sheet || '')), up.shield);
 }
 
+/* ═══ v2.3.7121 (card LIT, PR 20): WHAT HE CARRIES, LIT, ON A PHONE AND A COMPUTER ═══
+   Found flat by reading (LIT-15's "Left flat" items 1 and 3), and photographed here first with the off-ramps (`held-off`,
+   `desk-held-off`: the weapon and the shield unchanged by the light).  The owner's look with a sword carried at rest
+   (the kit's weapons, equipped the real way) and the pine shield slung on his back; then the shield raised (a phone:
+   the block lever, `_shieldUp`; a computer: Q, deskShieldShots').  Each picture asked what it is drawn from: on a phone
+   its 256-colour twin with its shape rows (`_btPal.shapeRows`; `__btP256().litKit`: every carried picture, 17), on a
+   computer its sheet in 'held' or 'shield' (`_btLitD`; `__btLitDesk().heldTagged`).  Each photographed by day against
+   the same instant with no light, and its own box read: the pixels changed, and the box's left half against its right
+   (the sun at the upper left: lighter on the left).  Pictures: litlook-<name>-{rest,up}-{day,unlit}.png and their
+   -crop.png. */
+async function heldShots(P, s, OUT, rec, wsPort) {
+  const K = s.desk ? 1 : 3;   /* the screenshot's px a CSS px (a phone at 3x) */
+  await P.page.waitForTimeout(5000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  await P.page.evaluate(() => {
+    const S = window._gameState.current, R = S.rpg;
+    /* a greatsword written into the page, what the renderer reads (a picture only: nothing is hit): 48 px and wide,
+       where the 26 px sword is a line at his hip on a phone's picture (its twin and shape are counted all the same) */
+    R.weapon = { name: 'Iron Greatsword', type: 'greatsword', gearBase: 'iron', tierMult: 1, atk: 1 };
+    R.activeSlot = 'melee'; S._userCycledSlot = true;
+    S._monstersStash = S.monsters; S.monsters = [];
+    if (!R.shield) R.shield = (R.shieldStash || []).length ? R.shieldStash[0] : { name: 'Pine Shield', type: 'shield', gearBase: 'wood', tierMult: 1, def: 1 };
+  });
+  await P.page.waitForTimeout(3000);
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const one = (sp) => {
+      if (!sp || !sp.visible || !sp.texture || sp.worldAlpha <= 0) return null;
+      const src = sp.texture.source, b = sp.getBounds();
+      return { url: (src && src.label) || null, numbers: !!(src && src._btPal), shapeRows: (src && src._btPal && src._btPal.shapeRows) || 0, sheet: sp.texture._btLitD || null,
+        x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), w: Math.round(b.width), h: Math.round(b.height) };
+    };
+    return { weapon: d ? one(d._weaponSprite) : null, back: d ? (one(d._shieldBackLo) || one(d._shieldBackHi)) : null, held: d ? one(d._shieldSprite) : null,
+      p256: window.__btP256 ? (({ litKit, litKitFlat, lit }) => ({ litKit, litKitFlat, lit }))(window.__btP256()) : null,
+      desk: window.__btLitDesk ? (({ on, heldTagged, shieldTagged, sets }) => ({ on, heldTagged, shieldTagged, sets }))(window.__btLitDesk()) : null };
+  });
+  /* a box's pixels, lit against unlit (screenshot px): changed, and lighter on its left half or its right.  The
+     middle half of the piece's box each way (the shield's disc, the blade's middle): mostly its own pixels, not the
+     ground round it (lit too) */
+  const boxCompare = (a, b, box) => {
+    if (!box) return null;
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    let n = 0, changed = 0, left = 0, right = 0;
+    const x0 = Math.max(0, (box.x - (box.w >> 2)) * K), x1 = (box.x + (box.w >> 2)) * K, y0 = Math.max(0, (box.y - (box.h >> 2)) * K), y1 = (box.y + (box.h >> 2)) * K;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      n++;
+      const dl = L(a, x, y) - L(b, x, y);
+      if (Math.abs(dl) < 3) continue;
+      changed++;
+      if (dl > 0) { if (x < box.x * K) left++; else right++; }
+    }
+    return { n, changed, left, right };
+  };
+  const pair = async (tag) => {
+    const r = await read();
+    await shotBro(P, OUT, s.name + '-' + tag + '-day', rec);
+    const day = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(1200);
+    await shotBro(P, OUT, s.name + '-' + tag + '-unlit', rec);
+    const flat = H.decodePng(await P.page.screenshot());
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    await P.page.waitForTimeout(600);
+    return { r, weapon: boxCompare(day, flat, r.weapon), back: boxCompare(day, flat, r.back), held: boxCompare(day, flat, r.held) };
+  };
+  const rest = await pair('rest');
+  console.log('    at rest (a greatsword): ' + JSON.stringify(rest));
+  rec.ok(s.name + ': a greatsword carried and the shield slung (guard)', !!(rest.r.weapon && rest.r.back), rest.r);
+  const told = (x, set) => (s.desk ? !!(x && new RegExp('^' + set + '/').test(x.sheet || '')) : !!(x && x.numbers && x.shapeRows > 0));
+  if (s.lit) {
+    rec.ok(s.name + ': the carried greatsword and the slung shield ' + (s.desk ? "told their sheets in 'held' and 'shield'" : 'read as colour numbers with their shapes'),
+      told(rest.r.weapon, 'held') && told(rest.r.back, 'shield'), rest.r);
+    if (s.desk) rec.ok(s.name + ': every carried picture told (15: the softened blades, the bows, the staff)', !!(rest.r.desk && rest.r.desk.heldTagged >= 15 && rest.r.desk.sets >= 11), rest.r.desk);
+    else rec.ok(s.name + ': every carried picture read with its shape (17: 14 weapons, 3 shield views)', !!(rest.r.p256 && rest.r.p256.litKit === 17 && !rest.r.p256.litKitFlat), rest.r.p256);
+    rec.ok(s.name + ': (a reading) the greatsword under the sun against the same instant unlit (beside his lit body: the pictures say which side)', true, rest.weapon);
+    rec.ok(s.name + ': the slung shield changes under the sun', !!(rest.back && rest.back.changed > 8), rest.back);
+  } else {
+    rec.ok(s.name + ': the off-ramp: the greatsword and the shield the pictures, told nothing', !!(rest.r.weapon && !rest.r.weapon.numbers && !rest.r.weapon.sheet && rest.r.back && !rest.r.back.numbers && !rest.r.back.sheet), rest.r);
+  }
+  /* raised */
+  if (s.desk) {
+    const w0 = await broOnScreen(P).catch(() => null);
+    if (w0 && w0.at) { await P.page.mouse.move(Math.round(w0.at.x + 220), Math.round(w0.at.y - 30 * w0.at.k)); await P.page.waitForTimeout(500); }
+    await P.page.keyboard.press('q');
+  } else {
+    await P.page.evaluate(() => { const S = window._gameState.current; S._shieldUp = true; });
+  }
+  await P.page.waitForTimeout(3000);
+  const up = await pair('up');
+  console.log('    raised: ' + JSON.stringify(up));
+  rec.ok(s.name + ': the shield raised (guard)', !!up.r.held, up.r);
+  if (s.lit) {
+    rec.ok(s.name + ': the raised shield ' + (s.desk ? 'told its sheet' : 'read with its shape'), told(up.r.held, 'shield'), up.r.held);
+    rec.ok(s.name + ': the raised shield changes under the sun', !!(up.held && up.held.changed > 8), up.held);
+  }
+}
+
 /* ═══ v2.3.7122 (card LIT, PR 21): THE CAPE ═══
    The owner's look, the crimson cape worn on the page, on a phone (the look program draws
    the still from the set 'cape': `bt-look:cape/<cape>-<facing>`, the hood `-hood-`) or a computer (each still's
@@ -1229,9 +1335,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills || s.deskFire || s.deskShield || s.cape) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour; v2.3.6979: + lighting a fire, his shield */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills || s.deskFire || s.deskShield || s.held || s.cape) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour; v2.3.6979: + lighting a fire, his shield; v2.3.7121: + what he carries */
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
-        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species || s.cape) ? OWNER_LOOK : null });   /* v2.3.7122: + the cape */   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
+        init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species || s.held || s.cape) ? OWNER_LOOK : null });   /* v2.3.7121: + what he carries; v2.3.7122: + the cape */   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
       await H.enterWorld(P);
       /* v2.3.7122: this box can sit over 2 minutes on the loading screen, untouched: the page's idle logout would log
@@ -1249,6 +1355,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.deskFire) { await deskFireShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
       if (s.deskShield) { await deskShieldShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
       if (s.cape) { await capeShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.7122 */
+      if (s.held) { await heldShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.7121 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */
