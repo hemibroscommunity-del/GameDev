@@ -1580,8 +1580,8 @@ paints the left stick in the controller, likely meant);
 
 ## The PRs of sitting 82 (PTS's stack of eight LISTED; the trees and the farm NEXT) and the fast lane read (v2.3.6887)
 
-Read at main f1935881, e74c681b (#2566, 04:24 UTC) and 63a090ee (#2565,
-04:48 UTC 12-03). Purpose reviews on the top model (four lanes); the
+Read at main f1935881, e74c681b (#2566, 04:24 UTC), 63a090ee (#2565,
+04:48 UTC) and c2a5d17d (#2567, 05:34 UTC 12-03). Purpose reviews on the top model (four lanes); the
 fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
 
 - PTS (#2506 to #2548, the stack of eight): LISTED. Sitting 81's hold
@@ -1640,7 +1640,11 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
   migration failed open), so a record whose `pool` fell below its lane
   sum is healed once, switch off too; the cost: every placed point comes
   back unplaced. What made `pool` fall below the lane sum on main is not
-  traced: a next job for PTS.
+  traced: a next job for PTS. The owner's screenshots (06:17 UTC,
+  claude/pts-sunburn-carrier, docs/design/owner-2026-12-03-sunburn/):
+  Sword 24, Bow 24, Staff 9, all six weapon upgrades 0 and nothing to
+  spend, Body's 69 intact: if that is the join's trim, v23 on this stack
+  is what gives them back (PTS 11 reads them).
 - PTS heap on GitHub's memory-budget at ebd31388: 35.5, 38, 38.7, 40.3,
   40.1 MB (top 40.3 against the 42.5 line).
 - TRE #2508 (the pines, 919b446d): clean in behaviour, BUT its bake claim
@@ -1694,7 +1698,10 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
 
 ### The fast lane read at sitting 82 (finish.md part 8 rule 4; a sample)
 
-Condition 1 held for all seven; no bug in behaviour. Clean: #2560
+Condition 1 held for all eight; no bug in behaviour. Clean: #2567 (OG,
+the coach's sideways words: "Tap OPEN." beside the chip, the arrow's
+words only where the folded strip draws one: sitting 81's owed CURED;
+main c2a5d17d at 05:34 UTC), #2560
 (lit-folk), #2559 (lit-kit-phone), #2561 (lit-cape), #2562 (lit-fish: LIT
 7's rule was "its sheet carries its drawings unmirrored and the rod",
 e1eaa6b45; `_fishMarksArt` builds them unmirrored for south and the rod's
@@ -1712,7 +1719,6 @@ twin softened at 26 px (the greatsword a little soft lit; written in
 frame when the head is lifted. lit-dialogue-heads: a cold open hides the
 head up to 400 ms (HEAD_WAIT_MS), unmeasured on a slow phone; its
 getImageData on opening a window (a few ms) not shown in mp-heldsweep;
-the card's mp-phoneframe check not run. STILL OWED ON MAIN (sitting 81's,
-untouched): `src/ui/mobile/QuestCoach.jsx`:619 "Tap the arrow." beside
-the plus; `wheelGround.js`:499 lights the Flame Fields' lava by `litOn()`
+the card's mp-phoneframe check not run. STILL OPEN ON MAIN (sitting
+81's): `wheelGround.js`:499 lights the Flame Fields' lava by `litOn()`
 alone (`?litfx=0` leaves it): the owner's question stands.
