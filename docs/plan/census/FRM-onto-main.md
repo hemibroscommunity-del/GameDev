@@ -61,3 +61,26 @@ imports (`farmToolsAtLogin` and `loadStallArt`), skills.js ledger rows
 - `docs/plan/census/words.md` and `caps.md`: not rewritten. Precheck does
   not ask, and main's own page is as old (1309 files read against 1593
   today): a rewrite is a 4000-line diff that is not FRM's.
+
+## TRE first (the orchestrator, 03:41 UTC): claude/tre-seen merged in
+
+The order is #2508, #2523 (TRE: the commons' pines), then #2510, #2526: the
+two stacks conflicted with each other. `origin/claude/tre-seen` (41e76002,
+which holds tre-pines 919b446d) merged into claude/frm-seeplots, and that
+into claude/frm-work. TRE's re-bake of both Wheels (wheelspawns.js,
+wheelspawns1.js, src/data/wheelDig.js) taken as it is: FRM changes no bake
+input, so no re-bake here. #2510's diff on GitHub shows TRE's commits until
+TRE lands.
+
+- #2510: systems.mjs and SYSTEMS.md (townPlots beside TRE's nodeSeen).
+  BroTown.jsx 6916 (TRE +1 on main's 6915; PR 4 adds none): at its line.
+- #2526: effectsRenderer.js imports (TRE's data import without
+  `hasGatherTool`, now unused, and its `nodeShown`; FRM's `farmTools`),
+  systems.mjs and SYSTEMS.md. BroTown.jsx 6917 again (TRE +1, PR 5's
+  townWork import +1): townWork.js passes farmWalk.js's `startFarmStep` on
+  and BroTown's farmWalk import line goes (townWork imports farmWalk already:
+  no new edge; cycles stay 5). 6916, no behaviour change.
+- mp-farmanywhere 2h mended: its tap search asked for the canvas on top,
+  which a phone never has (the two touch zones, `[data-joyzone]`, cover it
+  and hand the tap on: BroTown.jsx v2.3.2305's note); it takes either now,
+  never a button, and names what is on top when it finds no point.
