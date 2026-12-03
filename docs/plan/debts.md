@@ -1726,3 +1726,43 @@ alone (`?litfx=0` leaves it): the owner's question stands.
   server-message 18 ms with no note) and 5/6 (town `R > J` 16.8 ms), bare
   main 6/6 once: a different unnamed job at town each run (noise, as
   sitting 76 found); a next job for card PH: name the town's "other" jobs.
+
+## The PRs of sitting 83 (TRE and FRM LISTED, MAT 1, PTS's blockcost, ART's plan) (v2.3.6888)
+
+Read at main dbe35eb1 (sitting 82's line A, 18:01 UTC 12-03). Sitting 82
+reviewed TRE and FRM clean; this sitting re-read only what moved since.
+
+- TRE #2508/#2523, FRM #2510/#2526: the builders' merge of main is as
+  sitting 82 wrote it (`effectsRenderer.js`:192: main's data import
+  without `hasGatherTool`, FRM's farmTools, main's `bowReachPx`, TRE's
+  `nodeShown`; `BroTown.jsx` back at its line). FRM's folds: e12eb34d
+  (`townWork.js` `tickFarmGround` = `tickFarmWalk` then `tickTownWork`,
+  one `now` for both where there were two `Date.now()`: no behaviour) and
+  9c956fac (`townWork.js` re-exports `startFarmStep`; farmWalk imports no
+  townWork: no cycle). 5d2aa37c (mp-farmanywhere 2h) taps where the
+  canvas OR a `[data-joyzone]` is on top: the TEST, still not seen green
+  in a run by the gatekeeper. #2508's body now names the 20 (long) and 24
+  (short) dig cells. test-world-core --check on line 1's tip: the same 3
+  failures as main (held attack's gate, Gem Works' tabs, minimap frame),
+  none a bake's. Sitting 82's next jobs for TRE and FRM stand unchanged.
+- MAT #2571 (v2.3.7140, the matter table): clean. `clothSwing` multiplies
+  in the old order, strength 1 for every piece (PIECE_NOTES empty), so
+  the cape is bit-for-bit today's; matter-table.test §3's `oldCape` is
+  the removed lines verbatim (Object.is over every case); it imports no
+  `server/src`. The returned `_SWING` is one shared object: safe while
+  `_placeCape` reads it at once; a NEXT JOB if PR 2 keeps it across a
+  second call (`entityRenderer.js` `_placeCape`, two capes in one call).
+  Its tag-blocks row met TRE's (a two-line conflict): its builder merged
+  claude/frm-work in on the gatekeeper's ask (19899ddb), so it lists
+  after line 1. #2572 (MAT PR 2) is stacked on it, not this list.
+- PTS #2570 (blockcost §4): the bar is min(FLOOR, flat price) - 1, below
+  every price either rule charges, and the hit is checked blocked with
+  the bar at 0: a light roll can no longer leave the guard up.
+- ART #2568: documents only; merges clean after the others.
+- `smoke` red on #2523 and #2568: the job runs only by hand
+  (client-ci.yml, workflow_dispatch; TRAPS): not a gate.
+- The rehearsal's heldsweep: 6/6 without MAT; with it 5/6 (town
+  `wrapped > _audioHealthCheck` 19.7 ms once) and then 6/6 on the same
+  tree: another unnamed town job (card PH's next job stands). power 1n
+  red once more on GitHub (#2571 19899ddb, 17.05 ms): the suite's debt
+  (time by work, or a looser line) grows.
