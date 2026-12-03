@@ -3056,7 +3056,7 @@ Screens: menus3-power
 - **The draft is the worker's order**: a weapon's upgrade takes its lane point, then its own free point, then a spare; a Body upgrade the shared point, then the free point of the weapon in hand, else the weapon with the most, then a spare (server/src/prog3.js _handleProg3Allocate). mirror-audit 12b plays 160 blocks stage by stage against the real worker.
 - **The level-up banner says the gain**: "Melee Level · +6 points" when the level put six in the pot; a level below your best (3 lane points) and every older worker keep today's caption.
 - **The badges**: the dashboard's total adds the pot; a weapon's chip adds its own pot only.
-- **Without the cap the window is today's two pots exactly** (an older worker, or `sixpoints: false`): `free` is read nowhere. With the switch thrown, points already minted stay spendable at the worker but are not shown until it is back on (flagged to the owner).
+- **The counts read the pot whenever the worker's block carries it** (v2.3.6982, sitting 81's hold): an older worker sends none, so its window is today's two pots exactly; with `sixpoints: false` the points migration v23 dealt into the pot stay spendable at the worker, so the counts and the + show them (hidden behind the cap, they stranded every point: a level-40 sword read Sword 0, Body 0). Only the banner's "+6 points" waits for the cap.
 
 ## The new menus' Skills: the ten, a skill's page, its guild inline (v2.3.6865, card MN step 6)
 Screens: menus3-skills, menus3-skill
