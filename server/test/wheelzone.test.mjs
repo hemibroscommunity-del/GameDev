@@ -676,10 +676,18 @@ await room.webSocketMessage(wsA, JSON.stringify({ type: 'join', id: 'wa', name: 
   check('nodes: the richer the tier, the farther from town it grows', med(1) < med(6) && med(6) < med(11) && med(11) < med(16) && med(16) < med(21),
     { 1: Math.round(med(1)), 6: Math.round(med(6)), 11: Math.round(med(11)), 16: Math.round(med(16)), 21: Math.round(med(21)) });
   /* the bake keeps nodes apart, across lands too (two lands' bands meet) */
-  let close = Infinity;
-  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++)
-    close = Math.min(close, Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y));
-  check('nodes: no two stand on top of each other, whoever\'s they are', close >= 160, Math.round(close));
+  /* v2.3.7040 (card TRE): the town's and the commons' oaks are pines you cut,
+     standing in the clumps the oaks stood in (the old grove's six about 90
+     px apart): a pair with a commons pine in it is kept a pine's drawn width
+     apart (bake-wheel-spawns.mjs NODE_TREE_APART, 86), every other 160 */
+  let close = Infinity, closePine = Infinity;
+  const comPine = (n) => n.id.startsWith('wn-commons-') && n.nodeType === 'tree' && n.tierLvl === 1;
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+    if (comPine(nodes[i]) || comPine(nodes[j])) closePine = Math.min(closePine, d); else close = Math.min(close, d);
+  }
+  check('nodes: no two stand on top of each other, whoever\'s they are (160 px; a commons pine a pine\'s width, 86)', close >= 160 && closePine >= 86,
+    { close: Math.round(close), closePine: Math.round(closePine) });
   /* every monster's place stays clear of them */
   const mPts = Object.values(WHEEL_SPAWNS).flatMap((s) => s.points);
   check('nodes: none stands in a monster camp', nodes.every((n) => mPts.every((p) => Math.hypot(p[0] - n.x, p[1] - n.y) >= 300)));

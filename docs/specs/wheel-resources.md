@@ -27,7 +27,9 @@ below. 259 nodes in all.
 
 - **Copper, pine and minnows round town.** Six copper veins and six pines on
   the commons, nearest the gates first, and ten fishing spots in its four
-  ponds and the Sweetwater River.
+  ponds and the Sweetwater River. v2.3.7040 (card TRE): and a pine wherever
+  the town and the commons had an oak, 37 more (`docs/specs/tier-trees.md`),
+  inside the town's own ground too, at the end of the commons' list.
 - **Iron, softwood and clownfish** in every land's levels 1–10, where the
   monsters start: three veins and three trees in each of the eight lands.
 - **Black steel, hardwood and trout** in levels 11–20, farther out: three veins
