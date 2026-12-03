@@ -72,7 +72,7 @@ import { getSpeciesBuild, preloadSpeciesArt } from '../traits/speciesArt.js';   
 import { getColoredEyeStyleTextures, coloredEyeStyleReady } from '../traits/eyeStyleColorCatalog.js';   /* v2.3.2645; v2.3.4368 + ready */
 import { getHair, HAIR_CATALOG } from '../traits/hairCatalog.js';
 import { getLookShirtFrame } from '../lookShirtFrame.js';   /* v2.3.3751: the tee from the look palette */
-import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame */
+import { getSkin, getPants, getShoes, getBodyFrame, getPickupHeadFrame, preloadBodyVariant, localBodyArt, getFishFrame, MIRRORED_SOURCE_DIRS, getLookBodyFrame, getLookMarksFrame, getLookBodyEntries, awaitBodyBuilds, lookBodyRefused, bodyKeysAsked, unloadBodySheets, peekBodyFrame } from '../playerSkins.js';   /* v2.3.1940: + the local player's drawn pants/tattoo; v2.3.2854: + the inked fish frame; v2.3.3716: + the look-palette frame; v2.3.7120: + peekBodyFrame (__btMaskedCoverage) */
 import { lookPaletteWanted, lookPaletteOn } from '../lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.3809: + drawing now */
 import { lookFolkOn, folkFaceOverride } from '../lookFolk.js';   /* v2.3.3809: the townsfolk drawn live */
 import { folkWorkPose, folkWorkFrame, folkStandFacing, folkStride } from '../folkPose.js';   /* v2.3.4058: the townsfolk at work */
@@ -3056,9 +3056,14 @@ if (typeof window !== 'undefined') {
               else if (out.missing.length < 24) out.missing.push(pose + '/' + dir + (mirror ? ' flipped' : '') + ' #' + f + ' (numbers)');
               continue;
             }
+            /* v2.3.7120 (card LIT, PR 22): what is built, never a bake: the
+               loading screen's lift reads this on every page (loadTimes.js
+               markLift), and getBodyFrame here built every full-colour sheet it
+               counted, armour or none -- 14.5 MB of the owner's never drawn
+               while lit (playerSkins.js fullSheetSpared).  A frame whose sheet
+               is not built has no masked copy: counted missing */
             const tex = (pose === 'fish') ? getFishFrame(art, f, getSkin(), getPants(), getShoes())
-              : getBodyFrame(getSkin(), getPants(), getShoes(), pose, dir, f, null, 'none', getEyeColor(), art, getEyeStyle());
-            if (!tex) continue;
+              : peekBodyFrame(getSkin(), getPants(), getShoes(), pose, dir, f, getEyeColor(), art, getEyeStyle());
             const worn = [];
             for (const sl of ['chest', 'legs']) {
               const it = getEquip(sl);
@@ -3066,7 +3071,7 @@ if (typeof window !== 'undefined') {
             }
             if (!worn.length || _fullsetCoversBake(worn, pose, dir)) continue;
             out.want++;
-            if (_maskedBodyCache.has(_maskedKey(tex, worn, 6))) out.have++;
+            if (tex && _maskedBodyCache.has(_maskedKey(tex, worn, 6))) out.have++;
             else if (out.missing.length < 24) out.missing.push(pose + '/' + dir + (mirror ? ' flipped' : '') + ' #' + f);
           }
         }

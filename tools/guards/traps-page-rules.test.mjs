@@ -674,7 +674,6 @@ const FLAT_KNOWN = {
    whose looks are baked behind a loading screen, or a probe */
 const BODY_FRAME_CALLERS = {
   '__btLegsPeek': 'a QA probe (window.__btLegsPeek)',
-  '__btMaskedCoverage': 'a QA probe (window.__btMaskedCoverage)',
   '_drawFolk': 'the townsfolk: prewarmFolkBodies bakes their refused looks behind the loading screen (folk-bakes.test)',
   '_placeSouthBlockLegs': 'you and the players: the masked body\'s legs (prewarmMaskedBodyFrames)',
   '_updateOtherPlayers': 'other players: not a fixed cast (their looks come and go with them)',
