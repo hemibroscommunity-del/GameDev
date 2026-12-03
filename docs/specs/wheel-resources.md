@@ -27,7 +27,9 @@ below. 259 nodes in all.
 
 - **Copper, pine and minnows round town.** Six copper veins and six pines on
   the commons, nearest the gates first, and ten fishing spots in its four
-  ponds and the Sweetwater River.
+  ponds and the Sweetwater River. v2.3.7040 (card TRE): and a pine wherever
+  the town and the commons had an oak, 37 more (`docs/specs/tier-trees.md`),
+  inside the town's own ground too, at the end of the commons' list.
 - **Iron, softwood and clownfish** in every land's levels 1–10, where the
   monsters start: three veins and three trees in each of the eight lands.
 - **Black steel, hardwood and trout** in levels 11–20, farther out: three veins
@@ -65,7 +67,8 @@ below. 259 nodes in all.
   or a campfire has no seat, so chopping or cooking from the water is refused
   with "Swimming!", like a swing (`lifeSkillRewards.js` `startExtraction`).
 - **As anywhere, a node needs its tool** (axe, pole, pickaxe). Without the
-  tool it is not drawn.
+  tool it is not drawn. **Save the town's and the commons' pines**
+  (v2.3.7041, below): drawn and solid for everyone, cut only with the axe.
 - **The minimap shows them** (the owner: *"Show nodes on minimap"*). Each
   vein, tree and fishing spot in the box's reach gets a small glyph: a
   faceted lump, a pine, a fish. Its colour is its tier:
@@ -526,6 +529,39 @@ The owner: "there are invisible areas that block movement near the town".
   (on main, `mp-unseenwall` stops 45 px short of a hidden vein).
 - Now it is walkable until the tool is in the bag; the frame it is, the node is
   drawn and solid again.
+
+## The pines round BroTown are seen by everyone (v2.3.7041, card TRE part 2)
+
+Card TRE part 1 (v2.3.7040) made every oak of the town and the commons a
+tier-1 pine one can cut, so a player with no axe (a new one, the judges) saw
+open grass where the oaks had stood. Asked "show these pines to everyone, and
+only let players with an axe cut them", the owner (about 13:58 UTC
+2026-12-02): *"Yes show pines"*.
+
+- **Which**: every tree of the commons' list (the worker's id `wn-commons-<k>`;
+  the town's pines and the old grove are in it). Every other land's resources,
+  and the commons' veins and fishing spots, keep the rule above whole.
+- **For a player with no axe**: drawn, with its stump and growing back, and
+  SOLID (a tree you see is a tree you walk round), with the axe's badge over
+  it as for a player with the axe (the owner, about 14:05 UTC: *"It should
+  still show tree cut icon above tree as if you have axe but just make message
+  pop up saying you need the axe if you try"*). A TAP on it floats "You need
+  the axe" over it (`tooFar.js`'s way, once a second) and sends nothing, so the
+  worker's `no-tool` refusal is never asked. NOT marked on the minimap or by a
+  quest's road (those mark what you can harvest). The World map's faint glyph
+  for a node without its tool is as before (v2.3.3057). The Attack button
+  beside a pine keeps the weapon in hand's face (OG part 32's
+  `gatherFace.js`, rows 3 and 4), and its PRESS, under the harvest's gate (no
+  lock, no monster near), floats the same word and sends nothing
+  (`nodeSeen.js` `pressWithoutTool`).
+- **Where**: `src/game/nodeSeen.js` (the rule, no imports), `src/data/
+  lifeSkills.js` `nodeShown(rpg, node)` (its one reading for a bag); read by
+  the renderer's filter (`effectsRenderer.js`) and the walk
+  (`BroTown.jsx` `nodeBlockEllipse`) and the tap scan (`_harvestNodeAtCss`);
+  `_tapHarvestAtCss` asks the tool before any start. The worker is
+  untouched: it sends every node and refuses a cut without the axe as before.
+- **`?seenpines=0`**: the old rule, the pines hidden without an axe.
+- **Tests**: `server/test/node-seen.test.mjs`; `mp-townpines`' no-axe case.
 - The same rule for the two other readers that found hidden nodes (TRAPS §140):
   - a tap on one is a tap on the ground (`_tapHarvestAtCss`) -- no "You need a
     tool for that" over nothing; a resource out of reach lets the tap through

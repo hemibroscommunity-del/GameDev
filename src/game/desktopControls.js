@@ -13,7 +13,8 @@
      original inline closure (the effect's dep array is unchanged).
    S is stateRef.current; S.keys feeds the movement code that stayed in
    the game loop. */
-import { BT_AUDIO, calcDisplayHeal } from '@/data/index.js';   /* v2.3.4105: getNpcQuest no longer (E never talks) */
+import { BT_AUDIO, calcDisplayHeal, hasGatherTool, pressWithoutTool, NEED_AXE_TEXT } from '@/data/index.js';   /* v2.3.4105: getNpcQuest no longer (E never talks); v2.3.7041: E at a town pine with no axe (card TRE part 3) */
+import { tooFarWord, tooFarPlace } from '@/game/tooFar.js';   /* v2.3.7041: ...its word floated as the Attack press floats it */
 import { quickEatView } from '@/game/quickEat.js';   /* v2.3.3260: V eats */
 import { eatBus } from '@/ui/mobile/eatBus.js';   /* v2.3.3260: ...through the bag's own Eat */
 import { triggerJump } from '@/game/jumpActions.js';   /* v2.3.3017: X jumps; v2.3.3844: Space does */
@@ -353,6 +354,16 @@ export function setupDesktopControls(S, deps) {
           if (S._extraction && S._harvestKeys) S._harvestKeys.down();
           return;
         }
+        /* ═══ v2.3.7041: E BESIDE A TOWN PINE WITH NO AXE SAYS SO (card TRE part 3) ═══
+           The town's and the commons' pines are drawn for everyone (game/nodeSeen.js); with no
+           axe neither _nearNode nor _proxNode is one (both keep the tool's rule), so runInteract
+           found nothing and E said nothing -- TRE part 2's one thing left.  The owner's row for a
+           try ("just make message pop up saying you need the axe if you try") is the Attack
+           press's: the same pressWithoutTool, its gate (S._btnFree: no lock, no monster near)
+           and its word, once a second a pine.  Nothing is sent.  A townsperson's "Click ... to
+           talk" below still wins when no pine is in reach. */
+        if (deps.nodeReach && pressWithoutTool(S, null, { now: Date.now(), hasTool: hasGatherTool, reach: deps.nodeReach,
+          float: tooFarWord, place: tooFarPlace, box: deps.nodeBox, push: pushDmgPopup, text: NEED_AXE_TEXT })) return;
         /* ═══ v2.3.4105: E BESIDE SOMEONE SAYS HOW TO TALK TO HIM ═══
            E never talks (the note over setupDesktopControls; the owner: "Make
            talking to a npc player and entering a building always two
