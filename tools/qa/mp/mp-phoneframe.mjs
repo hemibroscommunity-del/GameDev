@@ -513,7 +513,10 @@ async function measure({ browser, wsPort, webPort, rec, maps, query: q0 }) {
   const amb = /(^|&)ambience(&|$)/.test(q0 || '');
   const query = (q0 || '').split('&').filter((t) => t && t !== 'ambience').join('&');
   /* v2.3.6720: the init script as text, so the ambience and the redraw counter's hook can ride together */
-  const initSrc = [amb ? 'window.__btAmbienceOff = false;' : '', REACT ? `(${REACT_HOOK.toString()})();` : ''].filter(Boolean).join('\n');
+  /* v2.3.7144 (card MAT): KEEP: the page counts as touched from its first moment -- this box can sit minutes on the
+     loading screen untouched, and the idle logout then logs the bro out before the world is up (mp-matter's way) */
+  const KEEP = 'setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 2000);';
+  const initSrc = [KEEP, amb ? 'window.__btAmbienceOff = false;' : '', REACT ? `(${REACT_HOOK.toString()})();` : ''].filter(Boolean).join('\n');
   const P = await H.newPlayer(browser, { name: 'frame', wsPort, webPort, viewport: PHONE, touch: true, dpr: DPR, world: 'wheel', query,
     init: initSrc || null });
   const QUERY = query;
