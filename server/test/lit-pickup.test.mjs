@@ -19,17 +19,22 @@
  *   §4 behind the loading screen once lit or flat is known, INSTEAD of the
  *      copy;
  *   §5 the overlay laid on the head it belongs to, hidden over any other;
- *   §6 its switch.
+ *   §6 its switch;
+ *   §7 v2.3.7105: the drawings move WITH the head on the frame the head is
+ *      lifted over the plates or tucked behind the body (sitting 82's debt:
+ *      they sat under the lifted head for that frame): the real lift run on
+ *      a real Pixi Container.
  *
  * The dodges (each planted once and seen red, docs/plan/census/LIT-25.md):
  *   D1 the head's drawings asked flat (`?lit=0` no longer today's picture):
  *   §2a;  D2 the head bake whole (a flat copy laid over the lit head): §3a;
  *   D3 the copy still baked beside the drawings: §4a;  D4 the overlay left
- *   over another head: §5.
+ *   over another head: §5;  D5 the lift without the follow (the debt): §7.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';   /* the renderer by its system, never its path */
+import { Container, Sprite } from 'pixi.js';   /* v2.3.7105: §7's display, the real one (no worker code) */
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -108,6 +113,30 @@ function fnText(src, head) {
 
 /* §6 its switch */
 check('§6 `?litpickup=0` (the switch table and the page\'s readers)', /const HEAD_MARKS = !sw\('litpickup'\);/.test(SKINS) && /'litpickup': '0',/.test(SWITCHES));
+
+/* §7 the drawings follow the head's lift (v2.3.7105) */
+{
+  const LOOK = readFileSync(join(SRC, 'rendering/leaves/entity-look.js'), 'utf8');
+  const ord = fnText(LOOK, 'export function _orderTraitsAndWeapon(');
+  const a = ord.indexOf('const phead = display._bodyHead;'), b = ord.indexOf('const beard = display._facialHairSprite;');
+  const lift = a >= 0 && b > a ? ord.slice(a, b) : '';
+  const follow = fnText(LOOK, 'function _headMarksFollow(');
+  const run = (behind) => {
+    const d = new Container();
+    const mk = (label, visible = true) => { const s = new Sprite(); s.label = label; s.visible = visible; d.addChild(s); return s; };
+    d._spriteBody = mk('body'); d._bodyHead = mk('head'); d._bodyHeadMarks = mk('marks');
+    d._gearShirt = mk('shirt', false); d._gearLegs = mk('legs'); d._gearChest = mk('chest'); d._gearShoulders = mk('shoulders', false);
+    if (behind) { d.setChildIndex(d._bodyHead, 5); d.setChildIndex(d._bodyHeadMarks, 6); d._headBehindGear = true; }
+    new Function('display', follow + '\n' + lift)(d);
+    const ix = (s) => d.getChildIndex(s);
+    return { head: ix(d._bodyHead), marks: ix(d._bodyHeadMarks), body: ix(d._spriteBody), chest: ix(d._gearChest) };
+  };
+  const up = run(false), down = run(true);
+  check('§7a lifted over the plates, the drawings right over the head that frame (D5)', !!lift && up.head > up.chest && up.marks === up.head + 1, up);
+  check('§7b tucked behind the body (jog east), the drawings go with it, under the body', !!lift && down.head < down.body && down.marks === down.head + 1, down);
+  check('§7c on the move only (the follow sits inside both moves\' branches)',
+    /display\.setChildIndex\(phead, bi\); _headMarksFollow\(display, phead\); \}/.test(lift) && /display\.setChildIndex\(phead, ref\); _headMarksFollow\(display, phead\); \}/.test(lift));
+}
 
 console.log(`\nlit-pickup: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
