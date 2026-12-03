@@ -470,7 +470,7 @@ import { laneKnob } from '@/game/drawLanes.js';   /* v2.3.5233 (card O PR 13): t
 function _stepCapMs() { try { const v = Number(laneKnob('step')); return v > 0 ? v : 50; } catch (e) { return 50; } }
 import { framePaceOn, makeFramePacer, noteDrawn, whenDrawn, beforeDraw, runBeforeDraw } from '@/game/framePacer.js';   /* v2.3.4400: a steady rate on a screen the game cannot keep up with */
 import { makeFrameSteps } from '@/game/frameSteps.js';   /* v2.3.5340: the frame as named steps (grand plan 5.4, card M) */
-import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js';   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
+import { stickDrive, stickFrame, stickAnalog, stickLift, stickFrom, tapPushLand, weaponPreviewOn } from '@/game/stickZones.js'; import { leftStickShown, leftStickOpacity } from '@/game/stickShow.js'; import { stickCleanLive } from './panels/padSpot.js';   /* v2.3.6927: the left stick leaves no ghost when the thumb stops (card OG part 39) */   /* v2.3.7021: Settings' Sprint, tap then push (card SPR part 2) */ import { sprintTiredSay } from './panels/SprintButton.jsx';   /* v2.3.6545: the rim's sprint refused for stamina says what the button said (card CT item 6) */ import { latchHolds, twoButtonsLive } from '@/game/latch.js'; import { twoButtonPress, twoButtonRelease, twoButtonSlide } from '@/game/freeAttack.js'; import { ctxButtonsLive, ctxHarvestLive, ctxTap, ctxSkillOf } from '@/game/contextButton.js'; import { ContextButton, ctxButtonFrame } from './panels/ContextButton.jsx'; import { thumbFrame } from '@/game/thumbGlue.js';   /* v2.3.6549 */ import { discFrame, discPress, discMove, discLift, discLiftMissed, discLook } from '@/game/rangedStick.js';   /* v2.3.6649: discLiftMissed, the stick's lift the page missed */   /* v2.3.6648: the two buttons' Attack is a latch with a sword, a stick with a bow or a staff (card PAD part 13) */   /* v2.3.6550: the button under the thing, mode 5 (card CT part 17) */   /* v2.3.6547: Attack's press in the two buttons (card CT item 8) */   /* v2.3.6541: the two buttons' left stick (`?manual=5`, card CT PR 2), and the frame's step `input`; v2.3.6542: their Attack, a latch (PR 3) */
 import { sw, swHas, pageAddress } from '@/game/switches.js';   /* v2.3.5340: the page's one reader of its switches (`?framesteps=0`); v2.3.5342: every read of the address */
 import { accTrack } from '@/game/accuracy.js';   /* v2.3.4545: the shot counts that ride the track */
 import { noteMade } from '@/debug/madeLog.js';   /* v2.3.4400: a job between frames says its name and its time */
@@ -6513,9 +6513,13 @@ export var BroTown = function BroTown(_ref0) {
              _lJoyPreviewUntil is deliberately NOT reused for the new tail: its
              350ms is tuned to the weapon-swap confirmation and its timer also
              hides the overlay text inside the disc, which is a different job. */
-          var _lOn = (!!S._lJoyHeld && lTouchId.current !== null)
-            || (S._lJoyLiveUntil || 0) > _now2
-            || (S._lJoyPreviewUntil || 0) > _now2 || discHeld('L');
+          /* v2.3.6927 (card OG part 39; the owner: "the left joystick makes a weird effect after using it then
+             pausing there's an overlay of some kind"): in the controller the moving stick is shown only under a
+             thumb -- no 2-s tail, no tour hold: the controller's resting stick is the stick at rest, and the
+             pressed one left over it was the ghost (game/stickShow.js; `?stickclean=0` brings it back) */
+          var _lOn = leftStickShown({ held: !!S._lJoyHeld && lTouchId.current !== null,
+            recent: (S._lJoyLiveUntil || 0) > _now2,
+            preview: (S._lJoyPreviewUntil || 0) > _now2, coach: discHeld('L') }, stickCleanLive());
           /* LEVEL-DRIVEN, COMPARED AGAINST THE DOM -- the same shape as the
              label / cue / ring stamps above (`if (_lbl.textContent !==
              _want)`), and for a reason worth writing down.  The first cut
@@ -10190,7 +10194,7 @@ export var BroTown = function BroTown(_ref0) {
        move; handleJoystickEnd restores the .5 rest value).  The base
        already carries transition:opacity .12s, so this reads as a
        smooth lift, not a blink. */
-    base.style.opacity = '0.92';
+    base.style.opacity = leftStickOpacity(true, stickCleanLive());   /* v2.3.6927: full strength in the controller, so the resting stick never shows through (game/stickShow.js) */
     /* v2.3.2246: "just show the left joystick when you're moving the
        character" -- this handler runs on touchstart and every move in the
        left zone, so it is exactly "a thumb is driving movement".  The corner
@@ -10243,7 +10247,7 @@ export var BroTown = function BroTown(_ref0) {
     joystickActive.current = false;
     /* v2.3.949: docked joystick stays visible at 50% on release; just recenter
        the knob/stick (no fade-out). */
-    if (joystickRef.current) joystickRef.current.style.opacity = '0.5';
+    if (joystickRef.current) joystickRef.current.style.opacity = leftStickOpacity(false, stickCleanLive());   /* v2.3.6927: in the controller it stays full (its box is hidden the same frame) */
     if (knobRef.current) knobRef.current.style.transform = 'translate(-50%,-50%)';
     if (lStickRef.current) {
       lStickRef.current.style.width = '0px';
