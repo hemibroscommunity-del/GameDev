@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "3af8dfc73185727f4f8520091447fd79f573d235",
+  "tree": "ab9a139a6fcbe910343ead186ba0bc0313faee99",
+  "committedAt": "2026-12-03T10:00:55-08:00",
+  "subject": "Merge pull request #2528 from hemibroscommunity-del/claude/pts-numbers",
+  "files": 10175,
+  "bytes": 1170439424,
+  "listingSha256": "c453ad1aa2fc7ed77bf888fab6199520cf1c2ead7fbceb26324a99f1b8c513b2",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
