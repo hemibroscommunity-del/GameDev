@@ -85,6 +85,12 @@
  * sheet in 'skills' and packed lit.  `desk-skills-off`: `?litdeskskills=0`.
  * Pictures: litlook-desk-skills{,-off}-{day,unlit}.png (the woodcutter is
  * drawn to the right of the bro's place: the whole window, not the crop).
+ *
+ * v2.3.6979 (card LIT, PR 19): A COMPUTER'S FIRE-LIGHTER.  `desk-fire`: the
+ * owner's look lighting a fire, his figure told its sheet in his own set
+ * 'fire' and packed lit; `desk-fire-off`: `?litdeskskills=0`.  And
+ * `desk-shield` / `desk-shield-off` (`?lit=0`): the shield slung and raised
+ * on a computer, a finding.
  */
 import * as H from './harness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -143,6 +149,13 @@ const SHOTS = [
   /* v2.3.6978 (card LIT, PR 18): on a computer, the owner's look chopping a tree (the woodcutter's figure); `?litdeskskills=0` its off-ramp */
   { name: 'desk-skills', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskSkills: true },
   { name: 'desk-skills-off', query: 'lit=1&lookpalette=0&litdeskskills=0', lit: false, desk: true, deskSkills: true },
+  /* v2.3.6979 (card LIT, PR 19): on a computer, the owner's look lighting a fire (the fire-lighter's figure, his own set
+     'fire'); `?litdeskskills=0` its off-ramp.  And the shield on his back (standing, jogging) and raised: found flat
+     (three plain pictures nothing told a sheet), now its own set 'shield'; `?litdeskkit=0` its off-ramp */
+  { name: 'desk-fire', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskFire: true },
+  { name: 'desk-fire-off', query: 'lit=1&lookpalette=0&litdeskskills=0', lit: false, desk: true, deskFire: true },
+  { name: 'desk-shield', query: 'lit=1&lookpalette=0', lit: true, desk: true, deskShield: true },
+  { name: 'desk-shield-off', query: 'lit=1&lookpalette=0&litdeskkit=0', lit: false, desk: true, deskShield: true },
   /* v2.3.6969 (card LIT, PR 10): a pet beside the bro (the owner's look), lit and flat; `?litpets=0` its off-ramp */
   { name: 'pet', query: 'lit=1', lit: true, pet: true },
   { name: 'pet-off', query: 'lit=1&litpets=0', lit: false, pet: true },
@@ -629,6 +642,122 @@ async function deskSkillsShots(P, s, OUT, rec, wsPort) {
   await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
 }
 
+/* ═══ v2.3.6979 (card LIT, PR 19): A COMPUTER'S FIRE-LIGHTER ═══
+   The owner's look on a computer's whole window (`?lookpalette=0`) lighting a fire (mp-firelog's way: his light held
+   open, no campfire), his figure made: told its sheet in his own set 'fire' (`__btLitDesk().fireTagged`) and packed lit
+   (the entries grown, the set read: 9 sets).  He is held on his fourth frame (kneeling at the log), read by day against
+   the same instant with no light (the fire's own flames move and the ground is lit too: a reading, the probe the check).
+   `desk-fire-off` (`?litdeskskills=0`): nothing told, the set not read.  Pictures: litlook-desk-fire{,-off}-{day,unlit}.png. */
+async function deskFireShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(5000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  const d0 = await P.page.evaluate(() => (window.__btLitDesk ? window.__btLitDesk() : null));
+  await P.page.evaluate(() => { const S = window._gameState.current; S._monstersStash = S.monsters; S.monsters = [];
+    S._campfire = null; S._firemaking = { x: S.player.x, y: S.player.y + 6, startedAt: Date.now(), doneAt: Date.now() + 600000 }; });
+  const made = await H.waitFor(P, () => (window.__btStandIns ? window.__btStandIns().fire.state : null), (v) => v === 'ready',
+    { timeout: 40000, label: 'the fire-lighter made' }).catch(() => null);
+  rec.ok(s.name + ': the fire-lighter made (guard)', made === 'ready', made);
+  /* his light restarted now he is made, held open, and held on his fourth frame (kneeling at the log: the
+     renderer's frame is the time since he began over FIRE_FRAME_MS, 67): his start read as the renderer reads it,
+     always 3.5 frames ago (a clock of the page's own lagged the renderer on this box: the two pictures differed) */
+  await P.page.evaluate(() => {
+    const S = window._gameState.current;
+    const f = { x: S.player.x, y: S.player.y + 6, doneAt: Date.now() + 600000 };
+    Object.defineProperty(f, 'startedAt', { get: () => Date.now() - Math.round(3.5 * 67), enumerable: true });
+    S._firemaking = f;
+  });
+  await P.page.waitForTimeout(2500);
+  const d1 = await P.page.evaluate(() => (window.__btLitDesk ? window.__btLitDesk() : null));
+  console.log('    lighting a fire: ' + JSON.stringify(d1) + ' (entries before ' + (d0 && d0.entries) + ')');
+  if (s.lit) rec.ok(s.name + ": the fire-lighter told his sheet in 'fire', more frames packed lit", !!(d1 && d1.on && d1.fireTagged > 0 && d1.sets >= 9 && d1.entries > d0.entries), { d0, d1 });
+  else rec.ok(s.name + ': `?litdeskskills=0`: the fire-lighter told nothing, the set not read', !!(d1 && d1.fireTagged === 0 && d1.skillsTagged === 0 && d1.sets <= 7), d1);
+  const at = await shotBro(P, OUT, s.name + '-day', rec);
+  const day = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+  await P.page.waitForTimeout(1200);
+  await shotBro(P, OUT, s.name + '-unlit', rec);
+  const flat = H.decodePng(await P.page.screenshot());
+  await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+  const w = await broOnScreen(P).catch(() => null);
+  const ab = deskCompare(day, flat, at, (w && w.at && w.at.k) || 1);
+  console.log('    the fire-lighter, lit against unlit (a reading): ' + JSON.stringify(ab));
+  await P.page.evaluate(() => { const S = window._gameState.current; S._firemaking = null; S._campfire = null; });
+}
+
+/* ═══ v2.3.6979 (card LIT, PR 19): THE SHIELD ON A COMPUTER ═══
+   Never checked by a lit part, and found flat: its three views (shieldSprites.js) were plain pictures told no sheet.
+   The owner's look with a shield (the pine shield, as deskKitShots): slung on his back standing and jogging
+   (entityRenderer.js's on-back pair) and raised in hand (Q): each view's picture told its sheet in 'shield'
+   (`_btLitD`, `__btLitDesk().shieldTagged`), each photographed by day against the same instant with no light, and the
+   shield's own box read (the changed pixels: the ground round it is lit too, so against the off-ramp's).
+   `desk-shield-off` (`?litdeskkit=0`): nothing told, the shield flat as found.  Pictures:
+   litlook-desk-shield{,-off}-{back,jog,up}-{day,unlit}.png and their -crop.png. */
+async function deskShieldShots(P, s, OUT, rec) {
+  await P.page.waitForTimeout(6000);
+  await H.closeNpcDialogue(P).catch(() => {});
+  await P.page.evaluate(() => {
+    const S = window._gameState.current, R = S.rpg;
+    S._monstersStash = S.monsters; S.monsters = [];
+    if (!R.shield) R.shield = (R.shieldStash || []).length ? R.shieldStash[0] : { name: 'Pine Shield', type: 'shield', gearBase: 'wood', tierMult: 1, def: 1 };
+  });
+  await P.page.waitForTimeout(1500);
+  const read = () => P.page.evaluate(() => {
+    const R = window._pixiRenderer;
+    const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+    const one = (sp) => (sp && sp.visible ? { url: (sp.texture && sp.texture.source && sp.texture.source.label) || null, sheet: (sp.texture && sp.texture._btLitD) || null,
+      x: Math.round(sp.getGlobalPosition().x), y: Math.round(sp.getGlobalPosition().y), w: Math.round(Math.abs(sp.width)), h: Math.round(sp.height) } : null);
+    return { back: d ? (one(d._shieldBackLo) || one(d._shieldBackHi)) : null, held: d ? one(d._shieldSprite) : null,
+      probe: window.__btBackShield || null, desk: window.__btLitDesk ? window.__btLitDesk() : null };
+  });
+  const shieldCompare = (a, b, box) => {
+    if (!box) return null;
+    const L = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    let n = 0, changed = 0;
+    for (let y = Math.max(0, box.y - (box.h >> 1)); y < box.y + (box.h >> 1); y++) for (let x = Math.max(0, box.x - (box.w >> 1)); x < box.x + (box.w >> 1); x++) {
+      n++;
+      if (Math.abs(L(a, x, y) - L(b, x, y)) >= 3) changed++;
+    }
+    return { n, changed };
+  };
+  const pair = async (tag, pick) => {
+    const r = await read();
+    await shotBro(P, OUT, s.name + '-' + tag + '-day', rec);
+    const day = H.decodePng(await P.page.screenshot());
+    {
+      await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+      await P.page.waitForTimeout(1200);
+      await shotBro(P, OUT, s.name + '-' + tag + '-unlit', rec);
+      const flat = H.decodePng(await P.page.screenshot());
+      await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+      await P.page.waitForTimeout(600);
+      const sh = pick(r);
+      /* the canvas is the page's CSS px at dpr 1 (a computer's window) */
+      return { r, shield: sh, ab: shieldCompare(day, flat, sh) };
+    }
+  };
+  const back = await pair('back', (r) => r.back);
+  console.log('    the shield slung, standing: ' + JSON.stringify(back));
+  rec.ok(s.name + ': the shield slung on his back, standing (guard)', !!back.shield, back.r);
+  if (s.lit) rec.ok(s.name + ": the slung shield's view told its sheet in 'shield', the set read", !!(back.shield && /^shield\/(front|3q|side)$/.test(back.shield.sheet || '') && back.r.desk && back.r.desk.shieldTagged > 0 && back.r.desk.sets >= 10), { sheet: back.shield && back.shield.sheet, desk: back.r.desk });
+  else rec.ok(s.name + ': `?litdeskkit=0`: the shield told nothing, flat as found', !!(back.shield && !back.shield.sheet && back.r.desk && back.r.desk.shieldTagged === 0), back.r.desk);
+  /* jogging: held a step east */
+  await P.page.keyboard.down('d');
+  await P.page.waitForTimeout(700);
+  const jog = await pair('jog', (r) => r.back);
+  await P.page.keyboard.up('d');
+  console.log('    the shield slung, jogging: ' + JSON.stringify({ r: jog.r && jog.r.back, ab: jog.ab }));
+  await P.page.waitForTimeout(800);
+  /* raised: the pointer to his east, Q (deskKitShots') */
+  const w0 = await broOnScreen(P).catch(() => null);
+  if (w0 && w0.at) { await P.page.mouse.move(Math.round(w0.at.x + 220), Math.round(w0.at.y - 30 * w0.at.k)); await P.page.waitForTimeout(500); }
+  await P.page.keyboard.press('q');
+  await P.page.waitForTimeout(3000);
+  const up = await pair('up', (r) => r.held);
+  console.log('    the shield raised: ' + JSON.stringify(up));
+  rec.ok(s.name + ': the shield raised in hand (guard)', !!up.shield, up.r);
+  if (s.lit) rec.ok(s.name + ": the raised shield's view told its sheet too", !!(up.shield && /^shield\//.test(up.shield.sheet || '')), up.shield);
+}
+
 /* ═══ v2.3.6975 (card LIT, PR 15b): A COMPUTER'S ARMOUR ═══
    The owner's look on a computer's whole window (`?lookpalette=0`), in iron plate and greaves (kitShots' way: the
    kit lever, worn from the bag): the walking layers told their sheet in 'gearwalk' (`__btLitDesk().gearTagged`) and
@@ -930,7 +1059,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   for (const s of SHOTS) {
     if (only ? !only.split(',').includes(s.name) : s.asked) continue;
     const P = s.desk   /* v2.3.6965: a computer's whole window */
-      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour */
+      ? await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: DESK, wide: true, world: 'wheel', query: s.query, init: s.heads ? OWNER_HAT : (s.deskKit || s.deskArmour || s.deskSkills || s.deskFire || s.deskShield) ? OWNER_LOOK : null })   /* v2.3.6974: + the owner's look (a monkey); v2.3.6975: + in armour; v2.3.6979: + lighting a fire, his shield */
       : await H.newPlayer(browser, { name: 'Lit' + s.name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: s.query,
         init: s.heads ? OWNER_HAT : (s.ownLook || s.pet || s.species) ? OWNER_LOOK : null });   /* v2.3.6966: the owner's look, saved as his phone has it; v2.3.6969: + beside his pet; v2.3.6968: + the hat */
     try {
@@ -944,6 +1073,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       if (s.deskKit) { await deskKitShots(P, s, OUT, rec); continue; }   /* v2.3.6974 */
       if (s.deskArmour) { await deskArmourShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6975 */
       if (s.deskSkills) { await deskSkillsShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6978 */
+      if (s.deskFire) { await deskFireShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
+      if (s.deskShield) { await deskShieldShots(P, s, OUT, rec); continue; }   /* v2.3.6979 */
       if (s.desk) { await deskShots(P, s, OUT, rec); continue; }   /* v2.3.6965 */
       if (s.heads) { await headsShots(P, s, OUT, rec); continue; }   /* v2.3.6968 */
       if (s.pet) { await petShots(P, s, OUT, rec, wsPort); continue; }   /* v2.3.6969 */

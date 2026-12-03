@@ -189,6 +189,12 @@ export const ASSET_FAMILIES = Object.freeze([
      the farmer's three moves and his hoe and can, for rendering/folkSkill.js */
   fam('look-skills', 'data', 'public/sprites/look/skills/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/skills/{cook-strip.webp,chop-strip.webp,farm-{hoe,water,kneel}.png,farm-{hoe,water}-prop.png}', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set skills' }),
+  /* v2.3.6979 (card LIT, PR 19): the fire-lighter as numbers, for a computer's lit form alone (litDesk.js reads its cells and shape; no phone loads it) */
+  fam('look-fire', 'data', 'public/sprites/look/fire/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/skills/firemaking-strip.webp', draw: 'look', loader: 'src/rendering/litDesk.js' }),
+  /* v2.3.6979 (card LIT, PR 19): the shield's three views as numbers, for a computer's lit form alone (no phone loads them) */
+  fam('look-shield', 'data', 'public/sprites/look/shield/*.png',
+    { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/shields/wood-shield-{front,3q,side}.png', draw: 'look', loader: 'src/rendering/litDesk.js' }),
   fam('look-standin', 'data', 'public/sprites/look/standin/*.png',
     { tool: 'tools/art/role-bake.mjs', sources: 'public/sprites/player/{sword,bow}-*-{body,torso}, jog-*-legs', draw: 'look', loader: 'src/rendering/lookPalette.js', bundle: 'look set standin' }),
   fam('look-standinlegs', 'data', 'public/sprites/look/standinlegs/*.png',

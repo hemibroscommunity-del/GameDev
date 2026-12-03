@@ -189,16 +189,99 @@ item "a computer's gathering figures".
   (§3b); D2 a sheet off the set's list told (§4b); D3 the light on the
   wrong side (by reading the picture).
 
+## Part 19 (v2.3.6979, its own PR): a computer's fire-lighter, and the shield
+
+Asked by the orchestrator (part 69): the last light left flat on a computer
+(item 1 below, as it stood), and the shield on the arm, never checked.
+
+- **The fire-lighter** (`lookSets/fire.js`, the set `fire`): his strip
+  (`firemaking-strip.webp`, 8 frames of 384 x 512) baked once through the
+  role bake with his own recolour (`_bakeFireSplit`'s arguments: the fire's
+  skin window, the fist's keep boxes, the glow's trousers, the log turned to
+  bark); no pixel refused (0 unexplained). Cut to 256 colours its self-check
+  moves a colour 31 levels (80,763 colours, over 16 bits), so the sheet has
+  its own bar, 32, written with its reason: no screen draws these colours,
+  only his cells and shape are read. **A set of its own**, not a sheet of
+  `skills`: every phone drawing the townsfolk's trades loads `skills` whole,
+  and no townsperson lights fires. His strips are told it where they are cut
+  (`litDeskTagSkill(..., 'fire-south')`: your figure, its drawings' layer, a
+  peer's figure and drawings through `STANDIN_INK`'s `lit`); under greaves
+  (his legs cut) he reads the whole figure's shape. Behind the gathering
+  figures' `?litdeskskills=0`.
+- **The shield** (found flat: `mp-litlook desk-shield`, lit against unlit,
+  only the figure changed): slung on the back (standing, jogging) and raised
+  in hand, it is one of three plain pictures (`shieldSprites.js`, front,
+  three-quarter, side, mirrored for the other half), never told a sheet. The
+  set `shield` (`lookSets/shield.js`, no roles: drawn as painted) keeps the
+  three views, a frame each; a view's picture is told `shield/<view>` once,
+  as it loads (`litDeskTagShield`): the slung pair, the held sprite and the
+  stand-in's clone behind him draw that one texture. Behind the kit's
+  `?litdeskkit=0` (the raised shield's stand-in figure is the kit's).
+- **Measured** (`mp-litlook desk-fire`, `desk-shield`, a computer's window,
+  the owner's look): lighting a fire, his figure told (`fireTagged`), 9 sets
+  read, an entry more packed lit; held kneeling at the log, his body's pixels
+  by day against the same instant unlit: 69 lighter on his left, 39 on his
+  right, 105 darker on his right, 33 on his left; with `?litdeskskills=0`
+  none lighter (the campfire's own glow only). The shield: each view told
+  (`shieldTagged`, 10 sets); raised facing east its shade on its right
+  (the box's right half 3.1 levels darker, its left 0.7 lighter); with
+  `?litdeskkit=0` unchanged by the light. Pictures:
+  `docs/shots/lit-desk-fire.webp` (off-ramp left, lit right) and
+  `docs/shots/lit-desk-shield.webp` (slung: off-ramp, lit; raised: off-ramp,
+  lit).
+- **MB**: a computer's shapes texture +75 KB (fire, 74 rows) and +1 KB
+  (shield): **+0.07 MB on the chip and +0.07 MB in the page**; two manifests
+  (1.8 and 1.6 KB) fetched once behind the loading screen and let go of. A
+  phone: nothing (no phone registers either set; nothing told while the look
+  program draws).
+- **ms**: no draw call added (both already drawn by the figure program); a
+  frame of theirs reads the directory and nine shape texels, as the others.
+- **The dodges** (`lit-desk-fire`): D1 the fire-lighter told a sheet of
+  `skills` (§3a); D2 his drawings' layer untold (§3b); D3 the light on the
+  wrong side (by reading the pictures); D4 the shield's views untold (§5d).
+- **FLAGS**: a set of its own for him (the other option: a sheet of
+  `skills`, every phone's memory for nothing); the sheet's bar 32 (the other
+  option: none, it cannot be baked); the role words of the look sets'
+  modules counted as a developer's (`words-census.mjs` `DEV_FILES`: read only
+  by the offline bakes; the other option: a raised line); the shield behind
+  `?litdeskkit=0` (the other option: a switch of its own).
+
 ## Left flat (each a part of its own; hour guesses)
 
-With 6974, 6975 and 6978 landed:
+As of 6979 (every part's "Left" read, LIT 1 to 18; what no part had listed
+was found by reading the code, not photographed, and is marked so):
 
-1. **The fire-lighter on a computer** (found by this part): his figure has
-   no look set (`skills` holds the woodcutter, the cook and the farmer), so
-   there is no shape to read. A bake first (`tools/art/role-bake.mjs --set
-   skills` with his strip, his own bake `_bakeFireSplit` as its recolour),
-   then his strips told as part 18's. About 2 hours.
-2. **The armour's unused full copies** for a lit look with drawings (LIT-12's
-   item 4, a memory saver on the phone, not a light). About 1 hour.
+On a phone and a computer alike:
 
-Not checked by these parts: the shield on the arm, on a computer.
+1. **The weapon carried at rest** (standing or walking with a sword, an axe,
+   a bow: `weaponSprites.js`, plain pictures loaded whole, never told a
+   sheet). Found by reading. A computer: a set of its views as this part's
+   shield (about 1 h); a phone: 256-colour twins with shapes through
+   `p256.js` lit pieces, as LIT 14's arrow (about 1 h).
+2. **The cosmetic cape** (`capeSprites.js`, plain pictures, the hood half
+   too). Found by reading. The same two halves, about 1 to 2 h.
+
+On a phone only:
+
+3. **The shield**, slung or raised (the same three pictures: a phone's
+   programs light colour numbers with a shape only). By reading, not
+   photographed. 256-colour twins with shapes (LIT 14's way), about 45 min.
+4. **A look with drawings or an eye style** (the owner's) **fishing, picking
+   up in armour, in the south block (the shield raised facing south), in a
+   full set**, and any body in a baked shirt colour: the full-colour copy
+   (LIT 12's "Not changed"; `playerSkins.js getLookBodyFrame`). About 1 to 2
+   h each family.
+
+LIT 8's three still stand (no later part touched them): the Hemi Bro
+headshot (`hemiBust.js`, `?hemiface=1` only, off by default), the old NFT
+picture a face falls back to (and the placeholder before the first
+portrait), the townsfolk's dialogue heads.
+
+Flat on purpose (decided): the skateboard, dropped items, loot, coin piles,
+soot (parts 10, 11, 14, 16), and the hit bursts and the snow's footprints
+(part 10). A software renderer stays flat unless `?lit=1` (part 1's rule).
+Not the world's art: the minimap and the Wheel's small overview while a
+piece is laid (part 4).
+
+Not a light: **the armour's unused full copies** (LIT-12's item 4, a memory
+saver on the phone): card line 17, in flight.

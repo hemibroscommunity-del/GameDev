@@ -535,7 +535,7 @@ function _bakeFireSplit(img, skinT, art, clothes, opts) {
    strip; the fire-lighter has none. */
 const STANDIN_INK = Object.freeze({
   cook: { fw: COOK_FW, fh: COOK_FH, url: (v) => (v ? COOK_URL.legless : COOK_URL.body), bake: _bakeCookSplit, lit: 'cook-south' },   /* v2.3.6978: + its look sheet (litDesk.js) */
-  fire: { fw: FIRE_FW, fh: FIRE_FH, url: () => FIRE_URL, bake: _bakeFireSplit },
+  fire: { fw: FIRE_FW, fh: FIRE_FH, url: () => FIRE_URL, bake: _bakeFireSplit, lit: 'fire-south' },   /* v2.3.6979: + his look sheet (the set 'fire', litDesk.js) */
   /* v2.3.3439: the farmer's three moves, for another player working a bed
      (_peerFarmFigure): their colours and their drawings in the one bake, as
      the lumberjack's are, and under greaves the body cut for them */
@@ -5047,7 +5047,7 @@ export class EffectsRenderer {
       const _old = [];
       if (!inkOnly) {
         _old.push(this._fireFrames);
-        const arr = this._own(_sliceStandIn(cv, FIRE_FW, FIRE_FH, n, '_fireFrames', true));   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned */
+        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, FIRE_FW, FIRE_FH, n, '_fireFrames', true)), 'fire-south');   /* v2.3.2775: cropped; released after the probe; v2.3.3074: owned; v2.3.6979: + his sheet, for a computer's light (legless under greaves: the whole figure's shape) */
         this._fireFrames = arr;
         /* v2.3.3314: the colours it wears -- a peer in the same ones is drawn
            from it (_peerFigure), as the cook's _cookLook */
@@ -5064,7 +5064,7 @@ export class EffectsRenderer {
         cv.width = 0; cv.height = 0;
       }
       _old.push(this._fireFramesInk);
-      this._fireFramesInk = ink ? this._gpuOnly(this._own(_sliceStandIn(ink, FIRE_FW, FIRE_FH, n, '_fireFramesInk', false))) : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly */
+      this._fireFramesInk = ink ? litDeskTagSkill(this._gpuOnly(this._own(_sliceStandIn(ink, FIRE_FW, FIRE_FH, n, '_fireFramesInk', false))), 'fire-south') : null;   /* v2.3.3074: owned; v2.3.3150: _gpuOnly; v2.3.6979: + his sheet (the drawings over him, lit as he is) */
       /* v2.3.2858: the replaced textures, released as the cook's are (see
          _bakeCookStrips) -- a skin change used to leave the old strip to
          Pixi's idle collector, and a drawing change now rebakes too.  Other
