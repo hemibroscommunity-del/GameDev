@@ -28,9 +28,70 @@ const OWNER = `try {
   localStorage.setItem('bt-headwear', 'cowboy-hat'); localStorage.setItem('bt-hatcolor', 'default');
 } catch (e) {}`;
 /* `key`: the start of the bro's own sheets' keys (skin/trousers/boots), to tell them from the townsfolk's */
-const LOOKS = [{ name: 'owner', init: OWNER, key: 'red/blue/blue/' }, { name: 'default', init: null, key: 'default/default/default/' }];
+const LOOKS = [{ name: 'owner', init: OWNER, key: 'red/blue/blue/' }, { name: 'default', init: null, key: 'default/default/default/' },
+  /* v2.3.7123 (card LIT, PR 23): beside the townsfolk the numbers refuse (the Farmer's wtf eyes, the Beastmaster's
+     sleepy ones): their sheets held and drawn, and their pictures by day, unlit and by night (litfolk-*.png) */
+  { name: 'folk', init: null, key: 'default/default/default/', folk: ['farmer_bro', 'beastmaster_bro'] }];
 
 const sample = (P) => P.page.evaluate(() => (window.__btBodySheetsDrawn ? window.__btBodySheetsDrawn() : null));
+
+/* v2.3.7123: where a townsperson stands on the page (CSS px), for a crop round him */
+const npcAt = (P, id) => P.page.evaluate((who) => {
+  const S = window._gameState && window._gameState.current;
+  const cv = document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas');
+  const n = ((S && S.npcs) || []).find((q) => q && q.id === who);
+  if (!S || !cv || !n || !S.camera) return null;
+  const r = cv.getBoundingClientRect();
+  return { x: r.left + (n.x - S.camera.x) * (S._worldScaleX || 1), y: r.top + (n.y - S.camera.y) * (S._worldScaleY || 1), k: S._worldScaleX || 1 };
+}, id);
+async function folkVisit(P, L, OUT, rec) {
+  const tag = process.env.BT_QA_SHEETS_QUERY ? '-' + process.env.BT_QA_SHEETS_QUERY.replace(/[^a-z0-9]+/gi, '') : '';
+  for (const id of L.folk) {
+    /* beside him (below, so he faces the camera), never a tap: a tap opens his window over the world */
+    const pos = await P.page.evaluate((who) => { const n = ((window._gameState.current.npcs) || []).find((q) => q && q.id === who); return n ? { x: n.x, y: n.y } : null; }, id);
+    if (pos) await H.hopTo(P, pos.x + 60, pos.y + 50, { step: 100, gap: 260, tries: 80 }).catch(() => {});
+    await H.closeNpcDialogue(P).catch(() => {});
+    for (let i = 0; i < 8; i++) { await P.page.waitForTimeout(400); await sample(P); }
+    const at = await npcAt(P, id);
+    const shot = async (name) => {
+      if (!at) return null;
+      const clip = { x: Math.max(0, Math.round(at.x - 40)), y: Math.max(0, Math.round(at.y - 80)), width: 80, height: 90 };
+      const buf = await P.page.screenshot({ clip });
+      writeFileSync(join(OUT, 'litfolk-' + id + tag + '-' + name + '.png'), buf);
+      return H.decodePng(buf);
+    };
+    const day = await shot('day');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 0, lamps: [] }));
+    await P.page.waitForTimeout(800);
+    const flat = await shot('unlit');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold({ sunK: 0, moonK: 1, lamps: [{ fx: 0.5, fy: 0.45, r: 260, a: 1 }] }));
+    await P.page.waitForTimeout(800);
+    await shot('night');
+    await P.page.evaluate(() => window.__btLitHold && window.__btLitHold(null));
+    /* his crop, lit by day against the same instant unlit: pixels a few levels apart, and his left half against his right */
+    let n = 0, ch = 0, left = 0, right = 0;
+    if (day && flat) {
+      const L2 = (img, x, y) => { const c = img.at(x, y); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+      for (let y = 0; y < day.height; y++) for (let x = 0; x < day.width; x++) {
+        const d = L2(day, x, y) - L2(flat, x, y); n++;
+        if (Math.abs(d) < 3) continue;
+        ch++; if (x < day.width / 2) left += d; else right += d;
+      }
+    }
+    const ab = { n, changed: ch, share: n ? +(100 * ch / n).toFixed(1) : 0, left: Math.round(left), right: Math.round(right) };
+    const rows = ((await sample(P)) || []).filter((x) => x.frames);
+    const theirs = rows.filter((x) => x.key.indexOf(L.key) !== 0);
+    const drawn = theirs.filter((x) => x.seen).map((x) => (x.marks ? 'drawings ' : 'COPY ') + x.key.split('|')[1] + ' ' + x.key.split('/').slice(0, 3).join('/'));
+    console.log('    ' + id + ': at ' + JSON.stringify(at) + '; drawn from: ' + JSON.stringify(drawn) + '; lit against unlit ' + JSON.stringify(ab));
+    if (!tag) rec.ok(L.name + ': ' + id + ' drawn lit, his drawings over the numbers (no full copy drawn)', drawn.some((d) => /^drawings /.test(d)) && !drawn.some((d) => /^COPY /.test(d)), drawn);
+    else rec.ok(L.name + ': ' + id + ' (' + tag + ') drawn from his full copy, as before', drawn.some((d) => /^COPY /.test(d)), drawn);
+  }
+  const rows = ((await sample(P)) || []).filter((x) => x.frames);
+  const sum = (f) => +rows.filter(f).reduce((a, x) => a + (x.mb || 0), 0).toFixed(2);
+  const report = { folkCopiesMB: sum((x) => !x.marks && x.key.indexOf(L.key) !== 0), folkMarksMB: sum((x) => x.marks && x.key.indexOf(L.key) !== 0), allMB: sum(() => true) };
+  console.log('    folk: ' + JSON.stringify(report));
+  writeFileSync(join(OUT, 'bodysheets-folk' + tag + '.json'), JSON.stringify({ report, rows }, null, 1));
+}
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
@@ -48,6 +109,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(L.name + ': in the world (guard)', !!ok, ok);
       if (!ok) continue;
       await P.page.waitForTimeout(8000);
+      if (L.folk) { await folkVisit(P, L, OUT, rec); continue; }
       const stick = (x, y) => P.page.evaluate(([x, y]) => { const S = window._gameState.current; S.stickX = x; S.stickY = y; }, [x, y]);
       const walk = async () => {
         for (const [x, y] of [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]) {
