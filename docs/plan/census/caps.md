@@ -14,7 +14,7 @@ Nothing is removed by this census: no cap, no old way, no read.
 - **whose old page way is still there (old way `yes`): 165** -- the count that only falls (`tools/guards/caps-census.test.mjs`)
 - not read on the page at all: **5**
 - reads on the page, all caps: **377**
-- births git could not find: **1**
+- births git could not find: **0**
 
 ## The caps
 
@@ -35,7 +35,7 @@ Sorted: settles value first, then unclear, then the rest; in each, no switch row
 | `shieldgem` | value | false: the page takes the gem, sets the shield gem, adds XP | `shieldgem` | 3187 (096a82379) | 2 | game/shieldGem.js, networking/wsClient.js | yes |
 | `weapongem` | value | false: the Enchanter slots the gem locally, taking it and granting XP | `weapongem` | 3513 (80fa915e1) | 1 | game/weaponGem.js | yes |
 | `farmspots` | ? | not judged yet | `farmspots` | 7002 (77f8c4062) | 0 | -- | no |
-| `fishcatchweigh` | ? | not judged yet | `fishcatchweigh` | unknown | 1 | game/fishCatchShow.js | yes |
+| `fishcatchweigh` | ? | not judged yet | `fishcatchweigh` | 6958 (c75e1b67a) | 1 | game/fishCatchShow.js | yes |
 | `shieldshop` | ? | not judged yet | `shieldshop` | 6800 (29cce7cb1) | 3 | game/shieldAdopt.js, networking/gameEvents.js, ui/panels/ShopkeeperPanel.jsx | yes |
 | `sixPoints` | ? | not judged yet | `sixpoints` | 6981 (d13682ca0) | 0 | -- | no |
 | `wireForm` | ? | not judged yet | `wireform` | 6443 (86785bf2d) | 0 | -- | no |
