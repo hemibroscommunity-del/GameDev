@@ -31,3 +31,13 @@
 **Proved**: `matter-table.test` §6 (off writes nothing; the lag, the bound, the rest at exactly 0, the hit, the landing's squash, strength 0, the hat (D6), a hat never bouncing (D2), only y and scale written (D3)); `mp-matter` 16/16 (on: offset off 0 running east and north, within 6, back to 0 standing, the afro's 1.5 read; off: no spring at all; the cape's 8 as before); the ghost audit's sample (jog and hit, east and south, the afro, `?materials=1`): 12/12.
 
 **Left**: the owner's strength; a bend (tip moving more than the root) only if the tilt looks stiff; PR 3 leaf, PR 4 metal and fire.
+
+## PR 3 (v2.3.7142), 2026-12-03: leaf sways by the table
+
+**Found**: the world already had its own "what an object is made of" (`src/data/wheelMaterials.js`, v2.3.2995: a Wheel object's `mat` for hit sounds and pieces, and its `canopy`, a tree's crown). Who sways was `wheelObjects.js swayKindOf` (a crown or one of six shrubs), how was `worldLife.js SWAY` (five kinds' spring numbers). The grass tufts and meadow wind are still only on ART part 7's trial branch.
+
+**Chosen**: the leaf rule owns both, moved verbatim: `matterTable.js LEAF_SWAY` (the numbers, with their notes) and `leafSwayKind(id)` (sways if its matter is leaf; pine for snow or char, tree for leaves or slime, shrub for the shrubs). `matterOf('object', id)` now asks `wheelMaterials.js` first for a catalog object (a crown or a shrub is leaf), the id's words only for names the catalog does not know. `worldLife.js` keeps `const SWAY = LEAF_SWAY`; `wheelObjects.js` calls `leafSwayKind` once a sprite. Nothing drawn changes, so no switch.
+
+**Proved**: `matter-table.test` §7 (every number equal; every catalog object sways or not as before; both world files keep no copy: D1); `mp-matter` 19/19 (in BroTown: 18 objects drawn near him, the 5 that sway (flowers, orchard trees) exactly the table's, each leaning 0.035 to 0.075 in skew over 3 s with its foot still).
+
+**Left**: the tufts and meadow wind when ART part 7 lands; PR 4 metal and fire.

@@ -15,8 +15,9 @@
  * the player's colour.  Two meanings of one word in one renderer is a bug
  * waiting, so this one is "matter" everywhere in code.
  *
- * A pure module (one import, the switches' reader; no window) so node tests
- * it: server/test/matter-table.test.mjs.
+ * A pure module (two imports: the switches' reader and the Wheel objects'
+ * materials, data/wheelMaterials.js; no window) so node tests it:
+ * server/test/matter-table.test.mjs.
  *
  * THE LAWS IT KEEPS (part 12e).  A piece's matter and strength are read ONCE
  * when it is placed (the caller keeps them on its display), never looked up
@@ -30,6 +31,7 @@
  * fire as rows over the shine and the glow (PR 4) follow, card MAT. */
 
 import { sw } from './switches.js';   /* v2.3.7141: ?materials=1 */
+import { WHEEL_MATERIALS, wheelMaterialOf } from '../data/wheelMaterials.js';   /* v2.3.7142: what a Wheel object is made of */
 
 /* The seven matters (part 12c).  `moves`: none, bounce or sway.  `light`:
    as drawn, shines (the shine's program) or glows (never shaded).  `colour`:
@@ -93,6 +95,14 @@ export function matterOf(category, id) {
   const note = PIECE_NOTES[String(category) + ':' + String(id)];
   if (note && note.matter && MATTER[note.matter]) return note.matter;
   if (category === 'object' || category === 'nature') {
+    /* v2.3.7142 (PR 3): a Wheel object the catalog knows is told by what it
+       is made of (data/wheelMaterials.js): a crown (leaves, snow on a pine,
+       char, slime) or a shrub is leaf.  The id's words below are for a name
+       the catalog does not know. */
+    if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(WHEEL_MATERIALS, id)) {
+      const wm = wheelMaterialOf(id);
+      if ((wm && wm.canopy) || LEAF_SHRUBS.has(id)) return 'leaf';
+    }
     const s = String(id || '');
     if (FIRE_ID.test(s)) return 'fire';
     if (LEAF_ID.test(s)) return 'leaf';
@@ -282,4 +292,41 @@ export function moveByMatter(holder, category, id, sprite, pose, under, unit) {
 export function restMatter(holder) {
   const sp = holder._matterSpring;
   if (sp) { sp.pin = NaN; sp.o = 0; sp.v = 0; }
+}
+
+/* ═══ v2.3.7142: LEAF SWAYS (card MAT, PR 3; part 12d, motion 2) ═══
+ * The trees' and bushes' sway was the world's own (rendering/worldLife.js
+ * SWAY, v2.3.3000-3567; the Wheel's swayers chosen by wheelObjects.js
+ * swayKindOf).  Its numbers and its choice of WHO sways now live here, as
+ * the leaf rule: a Wheel object sways when its matter is leaf, the kind of
+ * sway by its crown (a pine's snow or a burnt tree's char sway as a pine,
+ * leaves and slime as a tree, a shrub as a shrub).  Moved verbatim: nothing
+ * drawn changes (matter-table.test §7 pins every catalog object and every
+ * number), so no switch.  The meadow's tufts and wind join when ART part 7's
+ * trial lands.
+ *
+ * Degrees at the TOP of the object; f0 the natural sway frequency (Hz),
+ * zeta its damping (worldLife.js springStep). */
+export const LEAF_SWAY = Object.freeze({
+  tree:   Object.freeze({ f0: 0.42, zeta: 0.12, lean: 0.55, turb: 0.42, gust: 1.5, max: 3.4 }),
+  pine:   Object.freeze({ f0: 0.36, zeta: 0.14, lean: 0.45, turb: 0.34, gust: 1.2, max: 2.8 }),
+  shrub:  Object.freeze({ f0: 0.9,  zeta: 0.2,  lean: 0.9,  turb: 0.9,  gust: 2.2, max: 4.5 }),
+  canopy: Object.freeze({ f0: 0.3,  zeta: 0.28, lean: 0.2,  turb: 0.28, gust: 0.55, max: 1.2 }),
+  /* v2.3.3567: a fern -- the owner's "a little Breeze for the ferns": quick
+     and light like a shrub, but a breeze, not a gale: its fronds' tips move a
+     couple of px, so the shade under them cut out of the picture
+     (tools/world/add-dungeon-art.mjs) shows only as their own shadow */
+  fern:   Object.freeze({ f0: 0.75, zeta: 0.22, lean: 0.35, turb: 0.8,  gust: 1.2, max: 2.6 }),
+});
+/* The Wheel's shrubs (no crown, but leaf all the same; v2.3.3000). */
+const LEAF_SHRUBS = new Set(['bush', 'flowers', 'frostbush', 'sage', 'fern', 'giantflower']);
+
+/** How a Wheel object of catalog id `id` sways: 'tree', 'pine' or 'shrub'
+ *  if its matter is leaf, else null (it does not move).  Read once a sprite
+ *  (wheelObjects.js keeps it), never a frame. */
+export function leafSwayKind(id) {
+  if (matterOf('object', id) !== 'leaf') return null;
+  const m = wheelMaterialOf(id);
+  if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
+  return LEAF_SHRUBS.has(id) ? 'shrub' : null;
 }
