@@ -1722,7 +1722,7 @@ export function bakeBodyFull(img, j) {
     pose === 'fish',   /* v2.3.3146: the line is boot-grey (recolorBodyToCanvas) */
     null, false,
     pose === 'mine',   /* v2.3.3671: the pickaxe keeps its wood */
-    !!marks && pose !== 'fish');   /* v2.3.6966 */
+    !!marks);   /* v2.3.6966; v2.3.7124 (card LIT, PR 24): fishing too (the drawings alone over the numbers' fish frame: playerSkins.js getFishMarksFrame).  The rod's pine below finds nothing: the file's key pixels are left clear by the diff */
   /* v2.3.2761: the fishing rod's pine, AFTER the skin pass -- pine is the
      skin's hue family, so recolouring before it would hand the rod to the
      skin retint.  See toolRecolor.js.
