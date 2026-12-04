@@ -101,7 +101,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const G = await H.wheelGeom();
     const spoke = Object.keys(G.W.byId)[0];
     const out = G.along(spoke, 3);   /* a land's third tier: well off the town's safe ground (the first may still be the commons) */
-    await H.glideTo(A, out.x, out.y, { speed: 2500, timeoutMs: 120000 }).catch(() => {});
+    await H.hopTo(A, out.x, out.y);   /* as the dig steps stand (a glide this far failed quietly on the box) */
     let gone = null;
     for (const t2 = Date.now(); Date.now() - t2 < 20000;) {
       gone = await farmState();

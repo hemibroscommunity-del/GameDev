@@ -16592,7 +16592,7 @@ export class EffectsRenderer {
         if (cv) _probeStandInSkin('farm-' + a, cv);
         const arr = litDeskTagSkill(this._own(cv ? _sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false) : farmFramesOf(ws[i], A.fw, A.fh, A.n, this._captureRenderer)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
-        frames[a] = this._gpuOnly(arr);
+        frames[a] = cv ? this._gpuOnly(arr) : arr;   /* v2.3.7011: the worker's frames hand themselves to the graphics chip (farmBake.js: one a task when made early) */
       });
       const old = this._farmFrames;
       this._farmFrames = frames;
