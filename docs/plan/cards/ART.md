@@ -140,6 +140,17 @@ own line for that ground, never the plan's brief; the suite
 `ground-prompts`). The water, objects and buildings keep their HD words
 until they are remade. The sizes do not change. Nothing in the game changes.
 
+## Part 12 (tag 7162): the grass line in every grassy ground's prompt
+
+The meadow's two grass sentences (the trial's lessons 1 and 2: a clear
+step of tone between a clump and its gap; blades every which way, no lean),
+true of any grass, are the Ground Studio's line for every grassy ground:
+`ember-1`, `verdant-1`, `mist-1`, `sky-1`, `tidal-1`, `frost-1` and the
+alpine border (`border-frost-verdant`); not the town's yards (packed earth,
+its subject the earth). The deliberation's pages ask for the same words
+(the Flame Fields' `ember-1`). `public/tools/ground/prompts.js`
+`GRASS_LINE`, the suite `ground-prompts` §5. Studio words only.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in

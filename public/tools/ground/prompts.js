@@ -35,9 +35,19 @@ const BLEND_MATCH = BLEND_MATCH_PAINTED;
    never the plan's brief (a changed brief re-bakes both Wheels).  The first
    two sentences hold for any grass and may later serve every grassy ground;
    the flowers' sentence is the meadow's. */
+/* v2.3.7162 (card ART): the meadow's two grass sentences, the trial's
+   lessons 1 and 2, are true of any grass: the Studio's line for every grassy
+   ground (the deliberation's pages, ART-brotown-evenings.md and the Flame
+   Fields' page, ask for the same words).  Not the town's yards: packed earth
+   with patchy grass, its subject the earth (the line would pull it toward a
+   lawn). */
+const GRASS_LINE = 'Between one clump and the gap beside it the tone steps clearly, a visible step and not a soft fade, and neighbouring clumps differ a little in tone from each other. The blades point every which way: no lean to one side and no diagonal grain.';
+const MEADOW_FLOWERS = 'Only five or six wildflowers in the whole square, each a different small group of one to three, spread unevenly, so that no group is noticed when the square repeats.';
+export const GRASS_GROUNDS = Object.freeze(['ember-1', 'verdant-1', 'mist-1', 'sky-1', 'tidal-1', 'frost-1', 'border-frost-verdant']);
 const GROUND_EXTRA = Object.assign(Object.create(null), {
-  commons: 'Between one clump and the gap beside it the tone steps clearly, a visible step and not a soft fade, and neighbouring clumps differ a little in tone from each other. The blades point every which way: no lean to one side and no diagonal grain. Only five or six wildflowers in the whole square, each a different small group of one to three, spread unevenly, so that no group is noticed when the square repeats.',
+  commons: `${GRASS_LINE} ${MEADOW_FLOWERS}`,
 });
+for (const id of GRASS_GROUNDS) GROUND_EXTRA[id] = GRASS_LINE;
 
 /* Swatches that ARE a surface -- a street, planks, gravel -- rather than
    ground things sit on.  The quiet rule still holds; "no paths" would not. */
