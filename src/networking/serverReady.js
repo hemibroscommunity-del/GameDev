@@ -48,6 +48,7 @@
  */
 import { getState } from '@/ui/mobile/dash/common.js';
 import { veilTo } from '@/game/veilDoor.js';   /* v2.3.5527: the loading door (S._netHold, its `net` reason) */
+import { onConnPhase } from '@/game/connectionDoor.js';   /* v2.3.7112: the socket's phase as the door writes it (the stops' own words) */
 
 export const SERVER_READY_CAPS = ['prog3'];
 
@@ -118,7 +119,10 @@ function _set(ready, reason) {
    banner or popup already says them (wsClient.js; idle-join's sibling
    hold-words.test holds them equal): no new words (TRAPS §305).  The rest
    (a refused join with no words of its own, the device and key screens that
-   draw over everything) as before. */
+   draw over everything) as before.  The phase is heard from the connection
+   door (connectionDoor.js connTo), never read off the page's state. */
+let _phase = null;
+onConnPhase((p) => { _phase = p; });
 const STOP_WORDS = new Map([
   ['superseded', 'This account connected from another window.'],
   ['frozen', 'Account frozen — contact the game owner'],
@@ -129,8 +133,7 @@ const STOP_WORDS = new Map([
 export function serverHoldText(st, elapsedMs) {
   const s = st || _state;
   if (s.ready) return '';
-  const G = getState();   /* v2.3.7112: a page stopped on purpose says its own words */
-  const stop = G && STOP_WORDS.get(G._realtimeStatus);
+  const stop = STOP_WORDS.get(_phase);   /* v2.3.7112: a page stopped on purpose says its own words */
   if (stop) return stop;
   if (s.reason === 'lost') return 'Reconnecting to BroTown…';
   if (s.reason === 'no-caps' || (s.reason && s.reason.indexOf('missing:') === 0)) {

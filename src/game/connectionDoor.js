@@ -32,10 +32,18 @@ export function connDoorOff() {
   return sw('conndoor');
 }
 
+/* v2.3.7112 (card OG): who hears the phase as it is written -- serverReady.js,
+   whose waiting words say a stop's own (a page stopped trying before its
+   first join is never "we keep trying"); handed the phase, never the page's
+   state (the open hand, grand plan 5.7) */
+const _watchers = [];
+export function onConnPhase(cb) { if (typeof cb === 'function') _watchers.push(cb); }
+
 /* THE ONE WRITER.  True when it wrote. */
 export function connTo(S, phase) {
   if (!S || typeof S !== 'object') return false;
   if (!connDoorOff() && !CONN_PHASES.includes(phase)) return false;
   S._realtimeStatus = phase;
+  for (let i = 0; i < _watchers.length; i++) { try { _watchers[i](phase); } catch (e) { /* a watcher never stops the write */ } }
   return true;
 }
