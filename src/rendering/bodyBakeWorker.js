@@ -44,7 +44,7 @@
  * v2.3.5013, { beat: 1 } between a job's steps (alive: bodyBake.js's watch).  `raw` (QA, bodyBake.js __btBodyWorkerCompare): the
  * packed canvas's bytes as well, to compare with the page's bake. */
 import './workerCanvas.js';
-import { bakeBodyFull, bakeHeadFull, recolorBodyToCanvas, FRAME_W } from './bodyRecolor.js';
+import { bakeBodyFull, bakeHeadFull, recolorBodyToCanvas, recolorStandInSkin, FRAME_W } from './bodyRecolor.js';   /* v2.3.7010: + the farmer's moves (recolorStandInSkin) */
 import { bakeDisplayCanvas, stripDetachedComponents } from './spriteScale.js';
 import { packTrimmedCore } from './trimPack.js';
 import { gearSheetCanvas, dressShirtSheet, dressShirtStrip } from './gearBake.js';   /* v2.3.5014: a drawn shirt (gearSheets.js _buildSheet's steps) */
@@ -83,7 +83,7 @@ const beat = () => { try { self.postMessage({ beat: 1 }); } catch (e) { /* the p
 let _line = Promise.resolve();
 self.onmessage = (ev) => {
   const m = ev.data || {};
-  if (m.type !== 'body' && m.type !== 'head' && m.type !== 'standin' && m.type !== 'shirt') return;   /* v2.3.5014: + 'shirt' */
+  if (m.type !== 'body' && m.type !== 'head' && m.type !== 'standin' && m.type !== 'shirt' && m.type !== 'farm') return;   /* v2.3.5014: + 'shirt'; v2.3.7010: + 'farm' */
   _line = _line.then(() => _job(m), () => _job(m));
 };
 async function _job(m) {
@@ -105,6 +105,18 @@ async function _job(m) {
         undefined, undefined, undefined, j.legsUnder || undefined, j.torso ? true : undefined);
       cv = full;
       frames = Math.max(1, Math.round(cv.width / m.fw));
+    } else if (m.type === 'farm') {
+      /* ═══ v2.3.7010 (card FRM): THE FARMER'S MOVES, OFF THE PAGE ═══
+         effectsRenderer.js _bakeFarmBodies's recolour (your skin, trousers,
+         boots, their patterns and your drawings on the hoe, the can and the
+         kneel), then _sliceStandIn's pack.  It held the page 85 ms the first
+         time a town plot was worked (mp-heldsweep's `dig` station, FRM-proof
+         notes): a look is the player's own (drawings and patterns), so it
+         cannot be baked once offline for every look; the worker is the law's
+         next road (CLAUDE.md, THE PAGE'S ONE THREAD). */
+      full = recolorStandInSkin(bm, j.skinT, j.fh, j.opts);
+      cv = full;
+      frames = Math.max(1, j.n | 0);
     } else if (m.type === 'shirt') {
       /* v2.3.5014: a drawn shirt, gearSheets.js _buildSheet's steps (gearBake.js:
          the sheet restored to its frame, then dressed: colour, pattern, print);
@@ -143,7 +155,7 @@ async function _job(m) {
     let raw = null;
     if (m.raw) raw = out.getContext('2d').getImageData(0, 0, out.width, out.height).data.buffer;
     const png = await out.convertToBlob({ type: 'image/png' });
-    const reply = { id: m.id, ok: true, png, W: out.width, H: out.height, cells: packed ? packed.cells : null,
+    const reply = { id: m.id, ok: true, png, W: out.width, H: out.height, cells: packed ? packed.cells : null, witness: packed ? packed.witness : null,   /* v2.3.7010: + the pack's first solid pixel (canvasWitness.js) */
       frames, ms: performance.now() - t0, raw, fw, fh, fullW: cv.width, src: got.src,
       t: { load: tLoad - t0, bake: tBake - tLoad, pack: tPack - tDisp, png: performance.now() - tPack } };
     /* the canvases are this job's alone: handed back now (Safari holds their

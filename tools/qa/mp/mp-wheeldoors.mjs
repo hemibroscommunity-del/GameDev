@@ -8,7 +8,7 @@
  *      mp-wheelhalls walks them; v2.3.3258: the Town Hall is the fourth) and
  *      one shut one;
  *   2. walked to each of the eleven (boots at the foot of its steps), the
- *      Enter button comes up with the NAME ON ITS SIGN ("Enter SALOON"), and a
+ *      Enter button comes up with the NAME ON ITS SIGN ("Enter BANK"; v2.3.7061: the saloon plot's "Enter TAVERN"), and a
  *      tap opens that building's panel -- the forge's, the bank's, the
  *      market's and so on, the old town's own;
  *   3. not a step before: far off there is no button, and the reach is the

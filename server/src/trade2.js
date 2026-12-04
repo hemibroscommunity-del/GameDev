@@ -258,6 +258,11 @@ export const trade2Methods = {
     // empty stage is legal here (gold-for-items trades stage one empty
     // side deliberately) -- null just means {}.
     const offer = this._sanitizeTradeOffer(payload && payload.offer) || {};
+    /* v2.3.7008: a tool stays with you (bank.js _keptTool): the stage is
+       refused whole, the offer on the table unchanged, and the stager told */
+    if (Object.keys(offer).some((k) => k !== '_gold' && this._keptTool(k))) {
+      return this._t2Send(session.id, 'trade2_state', Object.assign(this._t2Wire(s), { reason: 'kept' }));
+    }
     s.offers[session.id] = offer;
     // The anti-switch rule: any change unconfirms BOTH sides.
     // v2.3.1754: ...and un-READIES both, dropping the pair back to the offer
@@ -341,6 +346,7 @@ export const trade2Methods = {
       for (const [k, v] of Object.entries(side.gives)) {
         if (k === '_gold') continue;
         if (this._invCount(side.ps, k) < v) return this._t2Cancel(s, 'insufficient:' + side.id);
+        if (this._keptTool(k)) return this._t2Cancel(s, 'kept:' + side.id);   /* v2.3.7008: staged before the switch came on */
       }
     }
     /* v2.3.3122: the pets, checked again with everything else, before

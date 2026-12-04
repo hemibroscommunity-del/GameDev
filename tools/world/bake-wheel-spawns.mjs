@@ -563,10 +563,14 @@ export function drawnWaterOf(plan, bp, mm) {
 export const NODE_TREE_APART = (() => { const g = treeGeom({ x: 0, y: 0, gatherLvl: 1 }); return Math.ceil(g.right - g.left); })();
 export function addNodeTrees(nodes, placed, rules = NODE_RULES) {
   const t = placed && placed.nodeTrees;
-  if (!t || !t.x.length) return { added: 0, dropped: 0 };
+  /* v2.3.7042 (card TRE part 4): `from`, the first of the commons' list's
+     places that are these pines (they are added at its END), for the worker's
+     kill switch `townpines` (wheelzone.js _townPineAt; WHEEL_NODE_TREES) */
+  if (!t || !t.x.length) return { added: 0, dropped: 0, from: (nodes.commons || []).length };
   const band = rules.bands.find((b) => b.id === 'commons');
   const lvl = band ? band.tierLvl : 1;
   const list = nodes.commons || (nodes.commons = []);
+  const from = list.length;
   const all = Object.values(nodes).flat();
   let added = 0, dropped = 0;
   for (let i = 0; i < t.x.length; i++) {
@@ -575,7 +579,7 @@ export function addNodeTrees(nodes, placed, rules = NODE_RULES) {
     const p = ['t', x, y, lvl];
     list.push(p); all.push(p); added++;
   }
-  return { added, dropped };
+  return { added, dropped, from };
 }
 
 export function bakeWheelNodes(ctx, rules = NODE_RULES) {
@@ -1341,6 +1345,12 @@ ${lines.join('\n')}
 export const WHEEL_NODES = {
 ${Object.entries(b.nodes || {}).map(([id, list]) => `  ${id}: [${list.map((p) => `['${p[0]}', ${p[1]}, ${p[2]}, ${p[3]}]`).join(', ')}],`).join('\n')}
 };
+
+/* v2.3.7042 (card TRE part 4): where, in an area's list above, the pines
+ * standing where the oaks stood begin (card TRE part 1, placing.js nodeTrees:
+ * added at the list's END, so every older node keeps its id).  The worker's
+ * kill switch \`townpines: false\` (wheelzone.js _townPineAt) leaves them out. */
+export const WHEEL_NODE_TREES = { commons: ${b.nodeTrees ? b.nodeTrees.from : (b.nodes && b.nodes.commons ? b.nodes.commons.length : 0)} };
 
 /* v2.3.3016: the dungeons' mouths (server/src/wheeldungeon.js): per land
  * whose landmark is one, its name, its tier and that tier's levels, where it

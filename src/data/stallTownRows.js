@@ -11,8 +11,12 @@
    locals beside it, the strip (the saloon, the cards, the hotel, the law),
    and the farm road's cook, farmer, store and deeds south. */
 export const STALL_ROWS = Object.freeze([
-  Object.freeze(['Guildmaster Gary', 'Postmaster Pete', 'Blacksmith Bro', 'Woodworker Bro']),
-  Object.freeze(['Beastmaster Bro', 'Sterling', 'Glint', 'Gavel Greg']),
+  /* v2.3.7096 (card ART, part 11): Blacksmith Bro and Gavel Greg change
+     places, so the forge stall (the owner's first stall picture: stallTown.js
+     STALL_ART) stands in a row an upright phone shows clear of the top bar
+     (the top row is under it: docs/plan/census/STL-stalltown.md) */
+  Object.freeze(['Guildmaster Gary', 'Postmaster Pete', 'Gavel Greg', 'Woodworker Bro']),
+  Object.freeze(['Beastmaster Bro', 'Sterling', 'Glint', 'Blacksmith Bro']),
   Object.freeze(['Lil Bro', null, null, 'Bean']),
   Object.freeze(['Tourist Terry', null, null, 'Old Man Reel']),
   Object.freeze(['Slim', 'Ace', 'Benny', 'Sheriff Buck']),

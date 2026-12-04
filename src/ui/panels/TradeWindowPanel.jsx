@@ -1905,6 +1905,12 @@ export function TradeWindowPanel(props) {
           </div>
         )}
 
+        {/* v2.3.7008: a tool in the offer -- the worker refused the stage (bank.js _keptTool) */}
+        {trade2 && trade2.reason === 'kept' && (
+          <div data-t2-kept="1" style={{ fontSize: 12, color: '#D8635D', margin: '0 0 6px', textAlign: 'center' }}>
+            {say(SAY, 'tradeWindow.kept')}
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 6 }}>
           {reviewFlow ? (
             /* ═══ v2.3.1754: STAGE ONE — Ready, not Confirm ═══

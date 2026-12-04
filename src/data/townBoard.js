@@ -202,7 +202,7 @@ export const BOARD = Object.freeze([
       page: ['Your vault: put gold and items in to keep them safe, and take them out when you need them.'] } }),
 
   /* ── People ── */
-  E({ id: 'saloon', group: 'people', name: 'Saloon', sub: 'Parties & shared health', icon: '/icons/ui/bldg-tavern.webp?v=2.3.1224', emoji: '🍺',
+  E({ id: 'saloon', group: 'people', name: 'Tavern', sub: 'Parties & shared health', icon: '/icons/ui/bldg-tavern.webp?v=2.3.1224', emoji: '🍺',
     page: ['Team up: invite players to your party. A party sees each other’s health, has its own chat and goes into dungeons together.'],
     where: 'In BroTown, south of the square.', at: { door: 'saloon' } }),
   E({ id: 'guildhall', group: 'quests', name: 'Guild Hall', sub: '10 skill guilds', icon: '/icons/ui/panel-guild.webp', emoji: '🏛',

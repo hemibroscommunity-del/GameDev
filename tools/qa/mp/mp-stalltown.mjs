@@ -18,6 +18,8 @@
  *      hero's card, the minimap, the controls over the canvas): reported;
  *   3. how many of them have a tap target (BroTown.jsx npcAtCss: 44 CSS px
  *      round a point 26 above his feet) that overlaps another's -- asked 0;
+ *   2b. (v2.3.7096, card ART part 11) Blacksmith Bro's own stall, the forge,
+ *      160 game px wide, its banner hung and moving in the wind;
  *   4. a real tap on two of them lands on the one tapped: Sterling opens the
  *      Bank's window (his stall is its counter), Ace his coin flip -- each
  *      from in front of his stall: a tap answers from 300 game px
@@ -155,6 +157,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
     await P.page.screenshot({ path: join(OUT, 'stalltown-phone.png') }).catch(() => {});
 
+    /* ── 2b. v2.3.7096 (card ART, part 11): a keeper's own stall -- the forge
+       behind Blacksmith Bro (stallTown.js STALL_ART: stand-ins until the
+       owner's picture), its banner hung from its beam and moving in the
+       gusts (rendering/stallArt.js; `?stallsway=0` holds it still) ── */
+    const forge = async () => P.page.evaluate(() => (window.__btStallArt ? window.__btStallArt() : null));
+    const f1 = await forge();
+    await P.page.waitForTimeout(1500);
+    const f2 = await forge();
+    console.log('    the forge stall: ' + JSON.stringify(f1) + ' -> banner ' + JSON.stringify(f2 && f2.own && f2.own.banner));
+    const o1 = f1 && f1.own, o2 = f2 && f2.own;
+    rec.ok(`2b. Blacksmith Bro's own stall, the forge, ${o1 && o1.w} game px wide, with its banner hung (${o1 && o1.banner && o1.banner.h} game px), moving in the wind`,
+      !!o1 && o1.key === 'forge' && o1.w === 160 && !!o1.banner && o1.banner.h >= 38 && o1.banner.h <= 42 && !!o2 && !!o2.banner && o2.banner.rot !== o1.banner.rot, { f1, f2 });
+
     /* ── 4. two real taps, each from a few steps in front of his stall (a tap
        answers from NPC_TAP_REACH, 300 game px: the square's middle reaches
        the Mayor only) ── */
@@ -186,12 +201,58 @@ export async function run({ browser, wsPort, webPort, rec }) {
       (v) => !!v, { timeout: 4000, label: 'the bank' }).catch(() => null);
     rec.ok(`4. a tap on Sterling lands on him and opens his window (${panel})`, !!ster && ster.npc === 'Sterling' && ster.result === 'opens' && !!panel, { ster, panel });
     await close();
-    const ace = await tapOn('Ace');
+    /* v2.3.7063 (card STL): Ace from BESIDE his stall.  In ?stalltown his feet
+       are his Gambling Den's door, and H.approachNpc stands the bro 34 game px
+       in front of him, inside the door's reach: the "Enter GAMBLING DEN"
+       prompt (doorPrompt.js placeOverHead, over the bro's head) then sat over
+       Ace's torso at the phone's scale, and the tap opened the Den's window
+       instead -- the check passed only when the tap beat the prompt's first
+       frame.  The screen is right (the door's Enter and a tap on the keeper
+       open the same window); the TEST stands aside: the first spot, within
+       the 90 px that makes him the one you stand with (BroTown S._nearNpc),
+       where the door's prompt is not over the point the finger lands on. */
+    const besideAce = async () => {
+      const id = await idOf('Ace');
+      if (!id) return null;
+      await H.leaveNpc(P, id).catch(() => false);
+      for (const [dx, dy] of [[-70, 0], [70, 0], [-60, -40], [60, -40], [-80, 30], [80, 30]]) {
+        await P.page.evaluate(({ who, ox, oy }) => {
+          const S = window._gameState.current, n = (S.npcs || []).find((q) => q.id === who);
+          if (n && S.player) { S.player.x = n.x + ox; S.player.y = n.y + oy; }
+        }, { who: id, ox: dx, oy: dy });
+        await P.page.waitForTimeout(1200);   /* the camera's slide and the prompt's placing (a frame later) */
+        const clear = await P.page.evaluate((who) => {
+          const S = window._gameState.current, n = (S.npcs || []).find((q) => q.id === who);
+          const cv = document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas');
+          if (!n || !cv || !S.camera) return { no: 'npc' };
+          if (!S._nearNpc || S._nearNpc.id !== who) return { near: S._nearNpc ? S._nearNpc.name : null };
+          const r = cv.getBoundingClientRect();
+          const x = Math.round(r.left + (n.x - S.camera.x) * (S._worldScaleX || 1));
+          const y = Math.round(r.top + (n.y - 30 - S.camera.y) * (S._worldScaleY || 1));   /* harness _npcOnPage's point */
+          const pr = document.querySelector('button.bt-interact-prompt');   /* the door's prompt (doorPrompt.js) */
+          const b = pr && pr.style.visibility !== 'hidden' ? pr.getBoundingClientRect() : null;
+          const over = !!b && b.width > 0 && x >= b.left - 4 && x <= b.right + 4 && y >= b.top - 4 && y <= b.bottom + 4;
+          return over ? { x, y, prompt: [Math.round(b.left), Math.round(b.right), Math.round(b.top), Math.round(b.bottom)] } : true;
+        }, id);
+        console.log('   [besideAce] ' + JSON.stringify({ dx, dy, clear }));
+        if (clear === true) return { dx, dy };
+      }
+      return null;
+    };
+    const aceSpot = await besideAce();
+    const ace = aceSpot ? await (async () => {
+      const id = await idOf('Ace');
+      const t0 = await P.page.evaluate(() => Date.now());
+      await H.talkToNpc(P, id, { waitMs: 6000 }).catch(() => false);
+      await P.page.waitForTimeout(600);
+      return P.page.evaluate((t) => { const r = window.__btNpcTap; return r && r.ts >= t - 50 ? { npc: r.npc, result: r.result } : null; }, t0);
+    })() : null;
     const why = ace && ace.npc === 'Ace' ? null : await P.page.evaluate(() => {
       const S = window._gameState.current, a = (S.npcs || []).find((q) => q.name === 'Ace');
-      return { near: S._nearNpc ? S._nearNpc.name : null, busy: !!S._uiBusy, panel: !!document.querySelector('[data-building-panel]'),
+      const pc = document.querySelector('[data-building-panel]');
+      return { near: S._nearNpc ? S._nearNpc.name : null, busy: !!S._uiBusy, panel: pc ? pc.getAttribute('data-building-panel') || true : false, ui: S._uiBusy || null,
         dist: a ? Math.round(Math.hypot(a.x - S.player.x, a.y - S.player.y)) : null, last: window.__btNpcTap || null };
-    });
+    }).then((w) => ({ ...w, spot: aceSpot }));
     if (why) await P.page.screenshot({ path: join(OUT, 'stalltown-ace.png') }).catch(() => {});
     rec.ok('4. a tap on Ace lands on him: his coin flip', !!ace && ace.npc === 'Ace' && ace.result === 'flip', { ace, why });
     await close();

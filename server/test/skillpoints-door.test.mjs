@@ -72,6 +72,12 @@ const EXPECT = {
   level_free_by:   (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
   place_free:      (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
   place_free_by:   (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
+  /* v2.3.6991: the fold-back with `sixpoints: false` (prog3.js prog3SixFold): new roads, the design's lines */
+  six_fold_free:    (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
+  six_fold_free_by: (c, n) => Math.max(0, Math.floor(Number(c) || 0)) - n,
+  six_fold_lane:    (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
+  six_fold_lane_by: (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
+  six_fold_shared:  (c, n) => Math.min(999, Math.max(0, Math.floor(Number(c) || 0)) + n),
   bp_level_bp:     (c, n) => c - n,                                                    /* ps.buildPointsThisLvl -= 5 */
   bp_level_t2:     (c, n) => c + n,                                                    /* ps.unspentT2 += 5 */
   stat_allocate:   (c, n) => c - n,                                                    /* ps.unspentT2 -= 1 */

@@ -69,6 +69,31 @@ stays with that PR until it lands, and is marked (held).
 - `src/game/framePacer.js`: at 60 Hz with the chip x4 for good, each
   failed try on the capped wait dips 30 -> 24 for a 10 s window; no check
   holds the rate's dip on a failed try (61).
+- A PAGE debt (TRE's LOOK, 2026-12-04; v2.3.7044): **a rejoin after a thaw
+  holds about 11 MB more of canvases for up to ~40 s.** On a slow runner the page
+  freezes past 5 s on the way in and rejoins (wsClient `_resumeRecover`
+  'thaw'). On 17 of 222 `mp-membudget` arrival readings (memory.yml,
+  12-02 17:08 to 12-04 02:02), the reading came while the page was still
+  coming back:
+  - canvases 21.2 MB where every other reading is 10.x: +11.0 MB, ONE
+    canvas of about 2.9 Mpx, the play area (390 x ~821 CSS px) at dpr 3;
+  - sound 6.2 MB where it is 17.7, the world's sounds not back yet;
+  - both as usual by trip 1's fight.
+  Two jobs went red on it (`canvases` over 14.7, both in-job attempts). On an
+  iPhone a rejoin after a thaw is exactly when memory is tightest.
+  NOT NAMED YET:
+  - the job's `membudget.json` (its per-stop biggest canvases) sits on a
+    blob host the sessions' network refuses;
+  - this box ran in mode A once (main 649e46aa), then could not enter the
+    world at all (2x and 3x throttled, plain, and a scratch thaw scenario: 6 tries);
+  - the two likeliest: (a) the rejoin's re-run of the bro's preload behind its
+    hold veil (`.bt-avatar-hold`), its bake canvases not yet on the chip; (b) a
+    play-area 2D canvas the thaw's own recovery makes.
+  `mp-membudget` now waits for the page to be back before a standing stop and
+  RECORDS what it found when it had to wait (`backFromRejoin.beforeBack`,
+  with its biggest canvases by size, and a "NOT BACK FROM A REJOIN" line).
+  The next CI run that meets it names the canvas: put the name and its MB
+  here, then the page mend (free it, or make it on the chip) is card PH's.
 - `tools/qa/mp/memory-budget.mjs` `buffers`: reads 24.8 on its 24.8 line,
   the next to flap (61: read 24.9 once, 24.8 on the re-run, on PH's head;
   the stack adds no buffer); its row carries a stray "40.0 -> 42.5, RAISED" comment
@@ -1633,7 +1658,11 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
   power.js; 7.3 ms median on the box at load 5-8 against main's 6.7, so
   GitHub's 15.08 and 15.13 are runner noise at the edge: the line holds on
   the box with 2x room, marginal on a loaded runner: a debt for the suite
-  (time by work, or a looser line).
+  (time by work, or a looser line).  SETTLED v2.3.7104 (card OG): the 20
+  scores timed were the process's first, ~9 of their ~10 ms V8 compiling;
+  1n now times WARM scores (the median of 9 batches of 10, ~1.5 ms here)
+  against a yardstick of plain work timed between them: under 1.0 (0.42-0.47
+  here, loaded or not), a score 2.3 times dearer fails, on any box.
 - PTS: the owner's "Body full, the held weapon's lane ZERO" (PTS 11's
   SUNBURN, 04:26 UTC): on the stack, v23 deals before the join's
   `_sanitizeProg3` (and the sanitizer calls the deal itself if the
@@ -1777,3 +1806,35 @@ reviewed TRE and FRM clean; this sitting re-read only what moved since.
   tree: another unnamed town job (card PH's next job stands). power 1n
   red once more on GitHub (#2571 19899ddb, 17.05 ms): the suite's debt
   (time by work, or a looser line) grows.
+
+## The PRs of sitting 84 (TRE's pines switch, PTS's fold-back, FRM's two, OG's power clock) (v2.3.6889)
+
+Read at main e816cf01; listed on 138722b6 (held by part 72).
+
+- PTS #2583 (v2.3.6991, the fold-back): clean. Every point moved is
+  taken from `free` and `freeBy[cat]` and given back as lane (pool,
+  poolBy[cat]) plus shared, through five rows of POINT_ROADS; a fold that
+  would pass 999 is skipped whole, never cut; `_sanitizeProg3` has made
+  free = the sum of freeBy before the join folds; `sxr` is untouched, so
+  six points put back on later never re-deals what was folded (the
+  builder's choice: they stay in the two pots). Live (six on) it is a
+  no-op.
+- FRM #2584 (v2.3.7007): clean. An 'off' stops `farm_look` for the
+  socket; the renderer's new caps (`townStale(true)`) let it go.
+- FRM #2591 (v2.3.7008, kept tools): clean. The four roads a bag item
+  leaves its owner for another player (item_drop, trade_window,
+  gift_trade, ah_listing; `_escrowTakeItem`'s one caller is the store's
+  listing) each ask `_keptTool`; both trade lanes check again at the
+  commit. NEXT JOB (FRM): the trade2 STAGE refusal has no plant of its own
+  in bag-keeptools (removing the commit's check alone went red, 2c; the
+  stage's alone was not tried).
+- TRE #2590 (v2.3.7042, `townpines`): clean. Both Wheels' commons hold 59
+  nodes, 22 before the pines, 37 pines (`t`, tier 1) after. The page
+  ships before the worker: until the deploy lands, caps.townpines is
+  absent and the commons' pines follow the tool's rule (drawn to an axe
+  holder only) for those minutes: as designed (either side ships first).
+- OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
+  the warm median is a real score.
+- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+  `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.

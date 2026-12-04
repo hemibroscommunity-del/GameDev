@@ -8,16 +8,16 @@ yet: this is the count a later card moves into one table (`docs/specs/player-wor
 
 | | strings |
 |---|---|
-| player-facing, all | 7739 |
+| player-facing, all | 7746 |
 | ...in a table (`src/data/*`, `deskWords()`) | 4659 |
-| ...written in place on the page | 2696 |
+| ...written in place on the page | 2703 |
 | ...written in place on the worker (`server/src`) | 384 |
-| ...sure (`yes`) / unclear, counted (`?`) | 2903 / 4836 |
-| developer-only (Test panel, `src/debug`, mock data; NOT_SHOWN, v2.3.6355): not player-facing, total only | 3695 |
+| ...sure (`yes`) / unclear, counted (`?`) | 2910 / 4836 |
+| developer-only (Test panel, `src/debug`, mock data; NOT_SHOWN, v2.3.6355): not player-facing, total only | 3700 |
 | flag: "Wheel" a player reads | 1 |
 | flag: "remnant(s)" a player reads | 0 |
 | flag: "tap" outside `deskWords()` | 161 |
-| files read | 1614 |
+| files read | 1615 |
 
 ## How it reads
 
@@ -284,6 +284,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | BoardRow | 1 | 7 | 0 | 0 | 2 | 0 | 0 | 0 |
 | ChatBubble | 1 | 7 | 0 | 0 | 4 | 0 | 0 | 0 |
 | InstallHint | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 1 |
+| MatterRow | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | QuestJournalPage | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | StatScreenPanel | 1 | 7 | 0 | 0 | 2 | 0 | 0 | 0 |
 | ThreatIncomingPanel | 1 | 7 | 0 | 0 | 7 | 0 | 0 | 0 |
@@ -574,7 +575,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 
 CLAUDE.md §1: on screen it is "BroTown", the "World map", "the world". Not fixed here (card WD moves no words).
 
-- `src/ui/BroTown.jsx:9006` (BroTown (the game page), ?) `the Wheel's ground gone,`
+- `src/ui/BroTown.jsx:9007` (BroTown (the game page), ?) `the Wheel's ground gone,`
 
 ## Flag: "remnant(s)" a player reads
 
@@ -802,137 +803,137 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/ui/BroTown.jsx:977` P? `Mayor Bro`
 - `src/ui/BroTown.jsx:977` P? `Blacksmith Bro`
 - `src/ui/BroTown.jsx:977` P? `Lil Bro`
-- `src/ui/BroTown.jsx:2786` P `Original`
-- `src/ui/BroTown.jsx:2791` P `Original color`
-- `src/ui/BroTown.jsx:3177` P? `Enter a valid NFT ID (1-6666)`
-- `src/ui/BroTown.jsx:3221` P? `Bro Type`
-- `src/ui/BroTown.jsx:3262` P? `Could not load catalog. Check connection.`
-- `src/ui/BroTown.jsx:4180` P? `WebGL refused, attempt`
-- `src/ui/BroTown.jsx:4207` P? `the canvas context has no stencil buffer: masks draw unclipped`
-- `src/ui/BroTown.jsx:4208` P? `-- a fresh canvas`
-- `src/ui/BroTown.jsx:4208` P? `-- again, played as it is`
-- `src/ui/BroTown.jsx:4218` P? `renderer re-initialized (webgl)`
-- `src/ui/BroTown.jsx:4300` P? `already owed`
-- `src/ui/BroTown.jsx:4350` P? `pictures read back empty (`
-- `src/ui/BroTown.jsx:4352` P? `pictures emptied at a black screen --`
-- `src/ui/BroTown.jsx:5092` P? `YOU DIED`
-- `src/ui/BroTown.jsx:5141` P `Fists`
-- `src/ui/BroTown.jsx:5732` P? `Resting... (3s)`
-- `src/ui/BroTown.jsx:5743` P? `Fully Rested!`
-- `src/ui/BroTown.jsx:5744` P? `+10% XP for 30 min`
-- `src/ui/BroTown.jsx:6830` P `Campfire`
-- `src/ui/BroTown.jsx:7384` P? `BAG FULL -> sold`
-- `src/ui/BroTown.jsx:7396` P? `PET -> sold`
-- `src/ui/BroTown.jsx:7401` P `G`
-- `src/ui/BroTown.jsx:7545` T `I have a task for you! Tap me.`
-- `src/ui/BroTown.jsx:7818` P `ended`
-- `src/ui/BroTown.jsx:7839` P? `War ended in a TIE!`
-- `src/ui/BroTown.jsx:7839` P? `WAR WON!`
-- `src/ui/BroTown.jsx:7839` P? `War lost...`
-- `src/ui/BroTown.jsx:9006` P? `the Wheel's ground gone,`
-- `src/ui/BroTown.jsx:9009` P? `% lit, strike`
-- `src/ui/BroTown.jsx:9030` P? `black on first join, still dark after rebuild -- reloading into game`
-- `src/ui/BroTown.jsx:9034` P? `world dark 20s despite rebuild -- reloading into game`
-- `src/ui/BroTown.jsx:9193` P? `ARENA MATCH! vs`
-- `src/ui/BroTown.jsx:9415` P? `Pull back and let go`
-- `src/ui/BroTown.jsx:9415` P? `Flick to shoot`
-- `src/ui/BroTown.jsx:9415` P? `Swipe to swing`
-- `src/ui/BroTown.jsx:9533` P? `Zzz... Stats restored!`
-- `src/ui/BroTown.jsx:9534` P? `Well Rested +10% XP (30min)`
-- `src/ui/BroTown.jsx:9607` P? `Need raw fish`
-- `src/ui/BroTown.jsx:9868` P? `Lighting fire…`
-- `src/ui/BroTown.jsx:9922` P? `HP full`
-- `src/ui/BroTown.jsx:9971` P? `cooked fish`
-- `src/ui/BroTown.jsx:10586` P? `button, a[href], input, select, textarea, label, summary,`
-- `src/ui/BroTown.jsx:10587` P? `[role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"],`
-- `src/ui/BroTown.jsx:10588` P? `[role="checkbox"], [role="switch"], [role="slider"], [data-bag-key], [data-gear]`
-- `src/ui/BroTown.jsx:10696` P? `Too far away!`
-- `src/ui/BroTown.jsx:10707` P? `Too far away!`
-- `src/ui/BroTown.jsx:10751` P? `has nothing for you right now`
-- `src/ui/BroTown.jsx:11157` P `You`
-- `src/ui/BroTown.jsx:11945` P? `held by a finger the page never saw lift, let go (`
-- `src/ui/BroTown.jsx:12344` P `Please pinch-out to reset zoom (back to 100%) before starting.`
-- `src/ui/BroTown.jsx:12347` P `Anon`
-- `src/ui/BroTown.jsx:12613` P? `recovery reload`
-- `src/ui/BroTown.jsx:12613` P? `fresh snapshot`
-- `src/ui/BroTown.jsx:12936` P? `Dismiss tour prompt`
-- `src/ui/BroTown.jsx:12968` P? `New here? Want a quick tour?`
-- `src/ui/BroTown.jsx:12994` P? `Start tour`
-- `src/ui/BroTown.jsx:13016` P? `No thanks`
-- `src/ui/BroTown.jsx:13735` P? `Achievement Unlocked`
-- `src/ui/BroTown.jsx:13898` P? `🏡 Your Farm`
-- `src/ui/BroTown.jsx:13902` P? `· 🌟 Well Rested`
-- `src/ui/BroTown.jsx:13956` P? `🏡 Your Farm — Safe Zone`
-- `src/ui/BroTown.jsx:14067` P? `Welcome! Use the LEFT STICK to move around.`
-- `src/ui/BroTown.jsx:14067` P? `Nice! Now SWIPE the screen to dodge roll!`
-- `src/ui/BroTown.jsx:14067` P? `Great dodge! Hold the RIGHT STICK to attack enemies.`
-- `src/ui/BroTown.jsx:14067` P? `First kill! Head to the edge of town to explore the wild.`
-- `src/ui/BroTown.jsx:14067` P? `Explore! Walk to the edge of town to enter a combat zone.`
-- `src/ui/BroTown.jsx:14067` P? `Out in the wild! Monsters here are tougher. Reach Level 3 to prove yourself.`
-- `src/ui/BroTown.jsx:14067` P? `Tutorial complete! The world is yours — explore every zone!`
-- `src/ui/BroTown.jsx:14204` P? `SKILL UP!`
-- `src/ui/BroTown.jsx:14204` P? `LEVEL UP!`
-- `src/ui/BroTown.jsx:14242` P? `Keep at it — better yields and faster gathers`
-- `src/ui/BroTown.jsx:14245` P? `Training — keep using this style`
-- `src/ui/BroTown.jsx:14246` P? `You got stronger! HP · Stamina · Mana refilled`
-- `src/ui/BroTown.jsx:14347` P? `QUEST COMPLETED!`
-- `src/ui/BroTown.jsx:14348` P? `QUEST REWARD`
-- `src/ui/BroTown.jsx:14356` P? `QUEST ACCEPTED!`
-- `src/ui/BroTown.jsx:14411` P? `Skip tutorial`
-- `src/ui/BroTown.jsx:14427` P `Cursed`
-- `src/ui/BroTown.jsx:14430` P `-30% dmg`
-- `src/ui/BroTown.jsx:14437` P `Bleed`
-- `src/ui/BroTown.jsx:14456` P `x`
-- `src/ui/BroTown.jsx:14466` P `Mana`
-- `src/ui/BroTown.jsx:14469` P `Surge`
-- `src/ui/BroTown.jsx:14476` P `Regen`
-- `src/ui/BroTown.jsx:14479` P `x2 rest`
-- `src/ui/BroTown.jsx:14486` P `Resist`
-- `src/ui/BroTown.jsx:14504` P `% XP`
-- `src/ui/BroTown.jsx:14515` P `Rested`
-- `src/ui/BroTown.jsx:14518` P `+10% combat XP`
-- `src/ui/BroTown.jsx:14531` P `Speed`
-- `src/ui/BroTown.jsx:14534` P `x`
-- `src/ui/BroTown.jsx:14612` P? `items scattered in`
-- `src/ui/BroTown.jsx:14612` P? `s to recover!`
-- `src/ui/BroTown.jsx:14670` P? `Max 3 snowmen!`
-- `src/ui/BroTown.jsx:14679` P? `Snowman placed!`
-- `src/ui/BroTown.jsx:14796` P? `Raft built! Sail across water.`
-- `src/ui/BroTown.jsx:14800` P? `🚣 Build Raft (`
-- `src/ui/BroTown.jsx:14807` P? `🚣 Raft ready`
-- `src/ui/BroTown.jsx:14866` P? `Torch lit! (2 min)`
-- `src/ui/BroTown.jsx:14870` P? `🔥 Light Torch (`
-- `src/ui/BroTown.jsx:14884` P? `🔊 Echo! 2× aggro`
-- `src/ui/BroTown.jsx:14914` P `Throw Snowball`
-- `src/ui/BroTown.jsx:14944` P `Build Snowman (disabled)`
-- `src/ui/BroTown.jsx:14956` P? `snow (have`
-- `src/ui/BroTown.jsx:14968` P? `Snowman built!`
-- `src/ui/BroTown.jsx:14986` P `Ride Sled`
-- `src/ui/BroTown.jsx:14986` P `Craft Sled (`
-- `src/ui/BroTown.jsx:15005` P? `wood (have`
-- `src/ui/BroTown.jsx:15019` P? `Sled crafted!`
-- `src/ui/BroTown.jsx:15075` P? `Already have a raft!`
-- `src/ui/BroTown.jsx:15104` P? `Raft built!`
-- `src/ui/BroTown.jsx:15108` P? `🚣 Raft Ready`
-- `src/ui/BroTown.jsx:15108` P? `🪵 Build Raft (`
-- `src/ui/BroTown.jsx:15152` P? `Torch already lit!`
-- `src/ui/BroTown.jsx:15184` P? `Torch lit!`
-- `src/ui/BroTown.jsx:15188` P? `🪵 Light Torch (`
-- `src/ui/BroTown.jsx:15196` P? `⚠️ Dark! Monsters hear you.`
-- `src/ui/BroTown.jsx:15342` P? `Shut for now`
-- `src/ui/BroTown.jsx:15368` P? `😴 Sleep (Restore All + Well Rested Buff)`
-- `src/ui/BroTown.jsx:15394` P? `🏗️ Dungeon Workshop`
-- `src/ui/BroTown.jsx:15428` P? `the dungeon`
-- `src/ui/BroTown.jsx:15467` P? `🐾 Pet House`
-- `src/ui/BroTown.jsx:15481` P? `🪑 Furniture Workshop`
-- `src/ui/BroTown.jsx:15674` P? `Snowman placed!`
-- `src/ui/BroTown.jsx:15785` P? `Raft built! You can cross water.`
-- `src/ui/BroTown.jsx:15789` P? `🚣 Build Raft (`
-- `src/ui/BroTown.jsx:15802` P? `🚣 Raft Ready`
-- `src/ui/BroTown.jsx:15849` P? `Torch lit! (2min)`
-- `src/ui/BroTown.jsx:15853` P? `🔥 Light Torch (`
-- `src/ui/BroTown.jsx:15880` P? `📢 ECHO: 2× aggro`
-- `src/ui/BroTown.jsx:15880` P? `📢 Echo: quiet`
+- `src/ui/BroTown.jsx:2787` P `Original`
+- `src/ui/BroTown.jsx:2792` P `Original color`
+- `src/ui/BroTown.jsx:3178` P? `Enter a valid NFT ID (1-6666)`
+- `src/ui/BroTown.jsx:3222` P? `Bro Type`
+- `src/ui/BroTown.jsx:3263` P? `Could not load catalog. Check connection.`
+- `src/ui/BroTown.jsx:4181` P? `WebGL refused, attempt`
+- `src/ui/BroTown.jsx:4208` P? `the canvas context has no stencil buffer: masks draw unclipped`
+- `src/ui/BroTown.jsx:4209` P? `-- a fresh canvas`
+- `src/ui/BroTown.jsx:4209` P? `-- again, played as it is`
+- `src/ui/BroTown.jsx:4219` P? `renderer re-initialized (webgl)`
+- `src/ui/BroTown.jsx:4301` P? `already owed`
+- `src/ui/BroTown.jsx:4351` P? `pictures read back empty (`
+- `src/ui/BroTown.jsx:4353` P? `pictures emptied at a black screen --`
+- `src/ui/BroTown.jsx:5093` P? `YOU DIED`
+- `src/ui/BroTown.jsx:5142` P `Fists`
+- `src/ui/BroTown.jsx:5733` P? `Resting... (3s)`
+- `src/ui/BroTown.jsx:5744` P? `Fully Rested!`
+- `src/ui/BroTown.jsx:5745` P? `+10% XP for 30 min`
+- `src/ui/BroTown.jsx:6831` P `Campfire`
+- `src/ui/BroTown.jsx:7385` P? `BAG FULL -> sold`
+- `src/ui/BroTown.jsx:7397` P? `PET -> sold`
+- `src/ui/BroTown.jsx:7402` P `G`
+- `src/ui/BroTown.jsx:7546` T `I have a task for you! Tap me.`
+- `src/ui/BroTown.jsx:7819` P `ended`
+- `src/ui/BroTown.jsx:7840` P? `War ended in a TIE!`
+- `src/ui/BroTown.jsx:7840` P? `WAR WON!`
+- `src/ui/BroTown.jsx:7840` P? `War lost...`
+- `src/ui/BroTown.jsx:9007` P? `the Wheel's ground gone,`
+- `src/ui/BroTown.jsx:9010` P? `% lit, strike`
+- `src/ui/BroTown.jsx:9031` P? `black on first join, still dark after rebuild -- reloading into game`
+- `src/ui/BroTown.jsx:9035` P? `world dark 20s despite rebuild -- reloading into game`
+- `src/ui/BroTown.jsx:9194` P? `ARENA MATCH! vs`
+- `src/ui/BroTown.jsx:9416` P? `Pull back and let go`
+- `src/ui/BroTown.jsx:9416` P? `Flick to shoot`
+- `src/ui/BroTown.jsx:9416` P? `Swipe to swing`
+- `src/ui/BroTown.jsx:9534` P? `Zzz... Stats restored!`
+- `src/ui/BroTown.jsx:9535` P? `Well Rested +10% XP (30min)`
+- `src/ui/BroTown.jsx:9608` P? `Need raw fish`
+- `src/ui/BroTown.jsx:9869` P? `Lighting fire…`
+- `src/ui/BroTown.jsx:9923` P? `HP full`
+- `src/ui/BroTown.jsx:9972` P? `cooked fish`
+- `src/ui/BroTown.jsx:10587` P? `button, a[href], input, select, textarea, label, summary,`
+- `src/ui/BroTown.jsx:10588` P? `[role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"],`
+- `src/ui/BroTown.jsx:10589` P? `[role="checkbox"], [role="switch"], [role="slider"], [data-bag-key], [data-gear]`
+- `src/ui/BroTown.jsx:10697` P? `Too far away!`
+- `src/ui/BroTown.jsx:10708` P? `Too far away!`
+- `src/ui/BroTown.jsx:10752` P? `has nothing for you right now`
+- `src/ui/BroTown.jsx:11158` P `You`
+- `src/ui/BroTown.jsx:11946` P? `held by a finger the page never saw lift, let go (`
+- `src/ui/BroTown.jsx:12345` P `Please pinch-out to reset zoom (back to 100%) before starting.`
+- `src/ui/BroTown.jsx:12348` P `Anon`
+- `src/ui/BroTown.jsx:12614` P? `recovery reload`
+- `src/ui/BroTown.jsx:12614` P? `fresh snapshot`
+- `src/ui/BroTown.jsx:12937` P? `Dismiss tour prompt`
+- `src/ui/BroTown.jsx:12969` P? `New here? Want a quick tour?`
+- `src/ui/BroTown.jsx:12995` P? `Start tour`
+- `src/ui/BroTown.jsx:13017` P? `No thanks`
+- `src/ui/BroTown.jsx:13736` P? `Achievement Unlocked`
+- `src/ui/BroTown.jsx:13899` P? `🏡 Your Farm`
+- `src/ui/BroTown.jsx:13903` P? `· 🌟 Well Rested`
+- `src/ui/BroTown.jsx:13957` P? `🏡 Your Farm — Safe Zone`
+- `src/ui/BroTown.jsx:14068` P? `Welcome! Use the LEFT STICK to move around.`
+- `src/ui/BroTown.jsx:14068` P? `Nice! Now SWIPE the screen to dodge roll!`
+- `src/ui/BroTown.jsx:14068` P? `Great dodge! Hold the RIGHT STICK to attack enemies.`
+- `src/ui/BroTown.jsx:14068` P? `First kill! Head to the edge of town to explore the wild.`
+- `src/ui/BroTown.jsx:14068` P? `Explore! Walk to the edge of town to enter a combat zone.`
+- `src/ui/BroTown.jsx:14068` P? `Out in the wild! Monsters here are tougher. Reach Level 3 to prove yourself.`
+- `src/ui/BroTown.jsx:14068` P? `Tutorial complete! The world is yours — explore every zone!`
+- `src/ui/BroTown.jsx:14205` P? `SKILL UP!`
+- `src/ui/BroTown.jsx:14205` P? `LEVEL UP!`
+- `src/ui/BroTown.jsx:14243` P? `Keep at it — better yields and faster gathers`
+- `src/ui/BroTown.jsx:14246` P? `Training — keep using this style`
+- `src/ui/BroTown.jsx:14247` P? `You got stronger! HP · Stamina · Mana refilled`
+- `src/ui/BroTown.jsx:14348` P? `QUEST COMPLETED!`
+- `src/ui/BroTown.jsx:14349` P? `QUEST REWARD`
+- `src/ui/BroTown.jsx:14357` P? `QUEST ACCEPTED!`
+- `src/ui/BroTown.jsx:14412` P? `Skip tutorial`
+- `src/ui/BroTown.jsx:14428` P `Cursed`
+- `src/ui/BroTown.jsx:14431` P `-30% dmg`
+- `src/ui/BroTown.jsx:14438` P `Bleed`
+- `src/ui/BroTown.jsx:14457` P `x`
+- `src/ui/BroTown.jsx:14467` P `Mana`
+- `src/ui/BroTown.jsx:14470` P `Surge`
+- `src/ui/BroTown.jsx:14477` P `Regen`
+- `src/ui/BroTown.jsx:14480` P `x2 rest`
+- `src/ui/BroTown.jsx:14487` P `Resist`
+- `src/ui/BroTown.jsx:14505` P `% XP`
+- `src/ui/BroTown.jsx:14516` P `Rested`
+- `src/ui/BroTown.jsx:14519` P `+10% combat XP`
+- `src/ui/BroTown.jsx:14532` P `Speed`
+- `src/ui/BroTown.jsx:14535` P `x`
+- `src/ui/BroTown.jsx:14613` P? `items scattered in`
+- `src/ui/BroTown.jsx:14613` P? `s to recover!`
+- `src/ui/BroTown.jsx:14671` P? `Max 3 snowmen!`
+- `src/ui/BroTown.jsx:14680` P? `Snowman placed!`
+- `src/ui/BroTown.jsx:14797` P? `Raft built! Sail across water.`
+- `src/ui/BroTown.jsx:14801` P? `🚣 Build Raft (`
+- `src/ui/BroTown.jsx:14808` P? `🚣 Raft ready`
+- `src/ui/BroTown.jsx:14867` P? `Torch lit! (2 min)`
+- `src/ui/BroTown.jsx:14871` P? `🔥 Light Torch (`
+- `src/ui/BroTown.jsx:14885` P? `🔊 Echo! 2× aggro`
+- `src/ui/BroTown.jsx:14915` P `Throw Snowball`
+- `src/ui/BroTown.jsx:14945` P `Build Snowman (disabled)`
+- `src/ui/BroTown.jsx:14957` P? `snow (have`
+- `src/ui/BroTown.jsx:14969` P? `Snowman built!`
+- `src/ui/BroTown.jsx:14987` P `Ride Sled`
+- `src/ui/BroTown.jsx:14987` P `Craft Sled (`
+- `src/ui/BroTown.jsx:15006` P? `wood (have`
+- `src/ui/BroTown.jsx:15020` P? `Sled crafted!`
+- `src/ui/BroTown.jsx:15076` P? `Already have a raft!`
+- `src/ui/BroTown.jsx:15105` P? `Raft built!`
+- `src/ui/BroTown.jsx:15109` P? `🚣 Raft Ready`
+- `src/ui/BroTown.jsx:15109` P? `🪵 Build Raft (`
+- `src/ui/BroTown.jsx:15153` P? `Torch already lit!`
+- `src/ui/BroTown.jsx:15185` P? `Torch lit!`
+- `src/ui/BroTown.jsx:15189` P? `🪵 Light Torch (`
+- `src/ui/BroTown.jsx:15197` P? `⚠️ Dark! Monsters hear you.`
+- `src/ui/BroTown.jsx:15343` P? `Shut for now`
+- `src/ui/BroTown.jsx:15369` P? `😴 Sleep (Restore All + Well Rested Buff)`
+- `src/ui/BroTown.jsx:15395` P? `🏗️ Dungeon Workshop`
+- `src/ui/BroTown.jsx:15429` P? `the dungeon`
+- `src/ui/BroTown.jsx:15468` P? `🐾 Pet House`
+- `src/ui/BroTown.jsx:15482` P? `🪑 Furniture Workshop`
+- `src/ui/BroTown.jsx:15675` P? `Snowman placed!`
+- `src/ui/BroTown.jsx:15786` P? `Raft built! You can cross water.`
+- `src/ui/BroTown.jsx:15790` P? `🚣 Build Raft (`
+- `src/ui/BroTown.jsx:15803` P? `🚣 Raft Ready`
+- `src/ui/BroTown.jsx:15850` P? `Torch lit! (2min)`
+- `src/ui/BroTown.jsx:15854` P? `🔥 Light Torch (`
+- `src/ui/BroTown.jsx:15881` P? `📢 ECHO: 2× aggro`
+- `src/ui/BroTown.jsx:15881` P? `📢 Echo: quiet`
 
 ### BuildBadge (2)
 
@@ -1395,6 +1396,16 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 - `src/ui/mobile/dash/MapPanel.jsx:136` P `Discovered`
 - `src/ui/mobile/dash/MapPanel.jsx:138` P `Nothing yet.`
+
+### MatterRow (7)
+
+- `src/ui/panels/MatterRow.jsx:25` P `Hair bounce (materials)`
+- `src/ui/panels/MatterRow.jsx:27` P `Now: on.`
+- `src/ui/panels/MatterRow.jsx:27` P `Now: off.`
+- `src/ui/panels/MatterRow.jsx:28` P `Hair bounces on the head as you run, land from a roll or jump, and get hit; never under...`
+- `src/ui/panels/MatterRow.jsx:33` P `Turn hair bounce off`
+- `src/ui/panels/MatterRow.jsx:33` P `Turn hair bounce on`
+- `src/ui/panels/MatterRow.jsx:37` P `Its own`
 
 ### MayorGreeting (5)
 
@@ -3165,8 +3176,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/gameDisplay.js:6863` T? `Saving a little gold every day adds up fast.`
 - `src/data/gameDisplay.js:6864` T? `I count every coin in the vault twice a day. It's my favorite part of the job.`
 - `src/data/gameDisplay.js:6873` T `Slim`
-- `src/data/gameDisplay.js:6894` T? `I'm Slim. I run the Saloon. Talk to me to see your party.`
-- `src/data/gameDisplay.js:6895` T? `Want friends to adventure with? Start a party at the Saloon.`
+- `src/data/gameDisplay.js:6894` T? `I'm Slim. I run the Tavern. Talk to me to see your party.`
+- `src/data/gameDisplay.js:6895` T? `Want friends to adventure with? Start a party at the Tavern.`
 - `src/data/gameDisplay.js:6896` T? `You can invite another player to your party from their player card.`
 - `src/data/gameDisplay.js:6897` T? `Today's special is fizzy apple juice with lots of ice.`
 - `src/data/gameDisplay.js:6898` T? `Fighting with a party is more fun. Bring your friends to a dungeon!`
@@ -4159,7 +4170,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### data: hallPanel (27)
 
-- `src/data/say/hallPanel.js:5` T? `Make a party in the Saloon; at 20 active members it is an alliance`
+- `src/data/say/hallPanel.js:5` T? `Make a party in the Tavern; at 20 active members it is an alliance`
 - `src/data/say/hallPanel.js:6` T? `Skill guilds`
 - `src/data/say/hallPanel.js:7` T? `Your rank in each life skill’s guild, and its quests`
 - `src/data/say/hallPanel.js:8` T? `[{tag}] {name}`
@@ -5364,7 +5375,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/morePanel.js:41` T? `Add friends · direct messages`
 - `src/data/say/morePanel.js:42` T? `Your party · {n} member`
 - `src/data/say/morePanel.js:42` T? `Your party · {n} members`
-- `src/data/say/morePanel.js:43` T? `Make a party in the Saloon`
+- `src/data/say/morePanel.js:43` T? `Make a party in the Tavern`
 - `src/data/say/morePanel.js:44` T? `Not joined · player clans`
 - `src/data/say/morePanel.js:45` T? `{rank} · {guild}`
 - `src/data/say/morePanel.js:46` T? `Novice in every skill guild`
@@ -6621,7 +6632,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/townBoard.js:198` T? `In BroTown, east of the square.`
 - `src/data/townBoard.js:201` T `Store gold & items`
 - `src/data/townBoard.js:202` T? `Your vault: put gold and items in to keep them safe, and take them out when you need them.`
-- `src/data/townBoard.js:205` T `Saloon`
+- `src/data/townBoard.js:205` T `Tavern`
 - `src/data/townBoard.js:205` T `Parties & shared health`
 - `src/data/townBoard.js:206` T? `Team up: invite players to your party. A party sees each other’s health, has its own ch...`
 - `src/data/townBoard.js:207` T? `In BroTown, south of the square.`
@@ -6838,36 +6849,36 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### data: wheelBuildingDoors (30)
 
-- `src/data/wheelBuildingDoors.js:100` T `Guild Hall`
-- `src/data/wheelBuildingDoors.js:100` T `Clans and guilds`
-- `src/data/wheelBuildingDoors.js:101` T `Post Office`
-- `src/data/wheelBuildingDoors.js:101` T `Your mail and messages`
-- `src/data/wheelBuildingDoors.js:102` T `Sheriff's Office`
-- `src/data/wheelBuildingDoors.js:102` T `Duels and the arena`
-- `src/data/wheelBuildingDoors.js:119` T `Town Board`
-- `src/data/wheelBuildingDoors.js:119` T `Everything to do, and where`
-- `src/data/wheelBuildingDoors.js:123` T `Hotel`
-- `src/data/wheelBuildingDoors.js:123` T `A bed for the night`
-- `src/data/wheelBuildingDoors.js:148` T `Diego`
-- `src/data/wheelBuildingDoors.js:171` T `Ace`
-- `src/data/wheelBuildingDoors.js:172` T `Blacksmith Bro`
-- `src/data/wheelBuildingDoors.js:173` T `Lil Bro`
-- `src/data/wheelBuildingDoors.js:187` T `Beastmaster Bro`
-- `src/data/wheelBuildingDoors.js:197` T `Woodworker Bro`
-- `src/data/wheelBuildingDoors.js:198` T `Farmer Bro`
-- `src/data/wheelBuildingDoors.js:214` T `Sterling`
-- `src/data/wheelBuildingDoors.js:215` T `Slim`
-- `src/data/wheelBuildingDoors.js:216` T `Chef Blaze`
-- `src/data/wheelBuildingDoors.js:217` T `Glint`
-- `src/data/wheelBuildingDoors.js:218` T `Postmaster Pete`
-- `src/data/wheelBuildingDoors.js:219` T `Deed Dave`
-- `src/data/wheelBuildingDoors.js:220` T `Benny`
-- `src/data/wheelBuildingDoors.js:221` T `Guildmaster Gary`
-- `src/data/wheelBuildingDoors.js:222` T `Sheriff Buck`
-- `src/data/wheelBuildingDoors.js:223` T `Gavel Greg`
-- `src/data/wheelBuildingDoors.js:224` T `Bean`
-- `src/data/wheelBuildingDoors.js:225` T `Old Man Reel`
-- `src/data/wheelBuildingDoors.js:226` T `Tourist Terry`
+- `src/data/wheelBuildingDoors.js:112` T `Guild Hall`
+- `src/data/wheelBuildingDoors.js:112` T `Clans and guilds`
+- `src/data/wheelBuildingDoors.js:113` T `Post Office`
+- `src/data/wheelBuildingDoors.js:113` T `Your mail and messages`
+- `src/data/wheelBuildingDoors.js:114` T `Sheriff's Office`
+- `src/data/wheelBuildingDoors.js:114` T `Duels and the arena`
+- `src/data/wheelBuildingDoors.js:131` T `Town Board`
+- `src/data/wheelBuildingDoors.js:131` T `Everything to do, and where`
+- `src/data/wheelBuildingDoors.js:135` T `Hotel`
+- `src/data/wheelBuildingDoors.js:135` T `A bed for the night`
+- `src/data/wheelBuildingDoors.js:160` T `Diego`
+- `src/data/wheelBuildingDoors.js:183` T `Ace`
+- `src/data/wheelBuildingDoors.js:184` T `Blacksmith Bro`
+- `src/data/wheelBuildingDoors.js:185` T `Lil Bro`
+- `src/data/wheelBuildingDoors.js:199` T `Beastmaster Bro`
+- `src/data/wheelBuildingDoors.js:209` T `Woodworker Bro`
+- `src/data/wheelBuildingDoors.js:210` T `Farmer Bro`
+- `src/data/wheelBuildingDoors.js:226` T `Sterling`
+- `src/data/wheelBuildingDoors.js:227` T `Slim`
+- `src/data/wheelBuildingDoors.js:228` T `Chef Blaze`
+- `src/data/wheelBuildingDoors.js:229` T `Glint`
+- `src/data/wheelBuildingDoors.js:230` T `Postmaster Pete`
+- `src/data/wheelBuildingDoors.js:231` T `Deed Dave`
+- `src/data/wheelBuildingDoors.js:232` T `Benny`
+- `src/data/wheelBuildingDoors.js:233` T `Guildmaster Gary`
+- `src/data/wheelBuildingDoors.js:234` T `Sheriff Buck`
+- `src/data/wheelBuildingDoors.js:235` T `Gavel Greg`
+- `src/data/wheelBuildingDoors.js:236` T `Bean`
+- `src/data/wheelBuildingDoors.js:237` T `Old Man Reel`
+- `src/data/wheelBuildingDoors.js:238` T `Tourist Terry`
 
 ### data: wheelDungeons (4)
 
@@ -7666,8 +7677,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: matterTable (2)
 
-- `src/game/matterTable.js:53` P `cloth`
-- `src/game/matterTable.js:55` P `skin`
+- `src/game/matterTable.js:57` P `cloth`
+- `src/game/matterTable.js:59` P `skin`
 
 ### game: mayorTalk (6)
 
@@ -7837,7 +7848,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/game/questJournal.js:56` P? `the Town Hall`
 - `src/game/questJournal.js:57` P? `the Land Office`
 - `src/game/questJournal.js:58` P? `the Bank`
-- `src/game/questJournal.js:59` P? `the Saloon`
+- `src/game/questJournal.js:59` P? `the Tavern`
 - `src/game/questJournal.js:60` P? `the Post Office`
 - `src/game/questJournal.js:61` P? `the Guild Hall`
 - `src/game/questJournal.js:62` P? `the Hotel`
@@ -8988,12 +8999,12 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/rendering/systems/entityRenderer.js:2872` P `gear numbers not sent`
 - `src/rendering/systems/entityRenderer.js:2900` P `no sheet`
 - `src/rendering/systems/entityRenderer.js:3145` P `worker stuck`
-- `src/rendering/systems/entityRenderer.js:6323` P `LV`
-- `src/rendering/systems/entityRenderer.js:14666` P `stand-in has its own arm`
-- `src/rendering/systems/entityRenderer.js:14797` P `shield down`
-- `src/rendering/systems/entityRenderer.js:15315` P `pet`
-- `src/rendering/systems/entityRenderer.js:16323` P `1 quest available`
-- `src/rendering/systems/entityRenderer.js:16532` P `round`
+- `src/rendering/systems/entityRenderer.js:6325` P `LV`
+- `src/rendering/systems/entityRenderer.js:14668` P `stand-in has its own arm`
+- `src/rendering/systems/entityRenderer.js:14799` P `shield down`
+- `src/rendering/systems/entityRenderer.js:15317` P `pet`
+- `src/rendering/systems/entityRenderer.js:16325` P `1 quest available`
+- `src/rendering/systems/entityRenderer.js:16534` P `round`
 
 ### rendering: eyeColorCatalog (4)
 
@@ -9082,7 +9093,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: glint (1)
 
-- `src/rendering/lightfx/glint.js:385` P? `no self-test on this page (?selftest=0)`
+- `src/rendering/lightfx/glint.js:386` P? `no self-test on this page (?selftest=0)`
 
 ### rendering: hairCatalog (8)
 
@@ -9374,7 +9385,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: wheelObjects (1)
 
-- `src/rendering/wheelObjects.js:294` P `stopped`
+- `src/rendering/wheelObjects.js:295` P `stopped`
 
 ### rendering: wheelWater (8)
 

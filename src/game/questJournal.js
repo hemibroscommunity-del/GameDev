@@ -56,7 +56,7 @@ export const DOOR_WORDS = Object.freeze({
   townhall: 'the Town Hall',
   landoffice: 'the Land Office',
   bank: 'the Bank',
-  saloon: 'the Saloon',
+  saloon: 'the Tavern',   /* v2.3.7061: the owner's Tavern (the plot id stays) */
   post: 'the Post Office',
   guildhall: 'the Guild Hall',
   hotel: 'the Hotel',

@@ -41,9 +41,19 @@
 export const SEEN_AREA = 'commons';
 const SEEN_ID = /^wn-commons-\d+$/;
 
+/* ═══ v2.3.7042: ONLY FOR A WORKER THAT SAYS caps.townpines (card TRE part 4) ═══
+ * The pines' kill switch is the worker's (server/src/wheelzone.js
+ * _townPinesOn, `townpines: false`).  Thrown, or against a worker before it,
+ * the cap is absent and this page keeps v2.3.1680's rule whole: no tree seen
+ * by all, so a pine is drawn, solid and tried only with the axe, and no
+ * "You need the axe".  Set at each state_sync (wsClient.js). */
+let townPinesCap = false;
+/** caps.townpines, at a state_sync */
+export function setTownPinesCap(on) { townPinesCap = !!on; }
+
 /** Is this one of the trees everyone sees (the town's and the commons')? */
 export function seenByAll(node) {
-  return !!(node && node.nodeType === 'tree' && typeof node.id === 'string' && SEEN_ID.test(node.id));
+  return !!(townPinesCap && node && node.nodeType === 'tree' && typeof node.id === 'string' && SEEN_ID.test(node.id));
 }
 
 /** Is this node drawn and solid for a player?  `hasTool`: whether they hold

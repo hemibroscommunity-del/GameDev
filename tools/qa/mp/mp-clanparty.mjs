@@ -207,11 +207,11 @@ async function runIt({ browser, wsPort, webPort, rec }) {
   /* ── 5. the Guild Hall and the clan window ── */
   await A.page.evaluate(() => window.__btBuildingWindow && window.__btBuildingWindow.open('guildhall'));
   const row = await until(async () => txt(A, '[data-hall-row="clan"]'), 6000);
-  rec.ok(`5. the Guild Hall's clan row: "${row || '?'}"`, !!row && /Party/.test(row) && /Saloon/.test(row), row);
+  rec.ok(`5. the Guild Hall's clan row: "${row || '?'}"`, !!row && /Party/.test(row) && /Tavern/.test(row), row);   /* v2.3.7061: the owner's Tavern (was the Saloon) */
   await shot(A, '5-guildhall');
   await tap(A, '[data-hall-row="clan"]');
   const win = await until(async () => txt(A, '[data-panel="clan"][data-clanparty]'), 6000);
-  rec.ok('5. ...its row opens the clan window, which says so too', !!win && /Party/i.test(win) && /Saloon/.test(win), win);
+  rec.ok('5. ...its row opens the clan window, which says so too', !!win && /Party/i.test(win) && /Tavern/.test(win), win);
   await shot(A, '5-clanwindow');
   await tap(A, '[data-clanparty-find]');
   const plist2 = await until(async () => A.page.evaluate(() => !!document.querySelector('.bt-plist') && !document.querySelector('[data-panel="clan"]')), 6000);

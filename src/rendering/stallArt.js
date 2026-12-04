@@ -14,34 +14,128 @@
  * a sprite of the entity layer as a prop is, its foot `back` px behind his,
  * so the depth sort draws it behind him (inside his display it covered him:
  * his figure is drawn apart from it).  It goes when his display does.
+ *
+ * ═══ v2.3.7096 (card ART, part 11): A KEEPER'S OWN STALL, AND ITS BANNER ═══
+ * The owner's first stall picture, the open forge (docs/plan/census/
+ * ART-forge-stall.md), behind Blacksmith Bro: a keeper listed in
+ * stallTown.js STALL_ART has his own picture (`w` wide, its height from the
+ * picture's shape) and, where it has one, a BANNER hung under its awning's
+ * front beam.  The banner's matter is the materials table's cloth
+ * (game/matterTable.js: cloth sways), read once when it is hung; it leans
+ * from its rod as a hanging sign of the old town did (worldLife.js SWING: a
+ * pendulum), pushed by the same gust fronts that sway the trees
+ * (timeOfDay.js gustAt and windAt): a breeze's slow swing, and a
+ * gust laying it over downwind.  `?stallsway=0` holds it still.  Each frame
+ * only its rotation changes (entityRenderer, with the stall's keeper);
+ * loaded with the plain stall, behind the same screen, in the stall town
+ * only.
  */
 import { Assets, Sprite } from 'pixi.js';
 import { stallTownOn } from '../game/stallTownPage.js';
-import { STALL_PICTURE } from '../game/stallTown.js';
+import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
+import { matterOf, MATTER } from '../game/matterTable.js';
+import { windAt, gustAt } from '../game/timeOfDay.js';
+import { sw } from '../game/switches.js';
 import { loadSetLater } from './loadSetLater.js';
 
 const _got = Object.create(null);
 let _set = null;
+let _shown = null;   /* QA: the last keeper's own stall hung, and its banner (__btStallArt) */
 
-/** Load the stall's picture, in the stall town only (resolves when it has
+/* every picture the stall town draws: the plain stall, and each keeper's own
+   and its banner (stallTown.js STALL_ART) */
+function stallFiles() {
+  const files = { stall: STALL_PICTURE.src };
+  for (const name of Object.keys(STALL_ART)) {
+    const a = STALL_ART[name];
+    files[a.key] = a.src;
+    if (a.banner) files[a.key + '-banner'] = a.banner.src;
+  }
+  return files;
+}
+
+/** Load the stalls' pictures, in the stall town only (resolves when they have
  *  come or been given up on for now). */
 export function loadStallArt() {
   if (!stallTownOn()) return Promise.resolve(null);
-  if (!_set) _set = loadSetLater({ files: { stall: STALL_PICTURE.src }, into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
+  if (!_set) _set = loadSetLater({ files: stallFiles(), into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
   return _set.start();
 }
 
-/** His stall behind him, once its picture is in (entityRenderer _updateNPCs). */
+/* `?stallsway=0`: the banner hangs still (the page's one reader) */
+let _swayOn = null;
+function swayOn() {
+  if (_swayOn === null) { try { _swayOn = !sw('stallsway'); } catch (e) { _swayOn = true; } }
+  return _swayOn;
+}
+
+/** His stall behind him, once its picture is in (entityRenderer _updateNPCs);
+ *  and his banner's sway, each frame after (its rotation only). */
 export function npcStall(layer, display, npc) {
-  if (display._stall) return;
-  const t = _got.stall;
+  if (display._stall) { if (display._stallBanner) swayBanner(display._stallBanner); return; }
+  const own = stallArtFor(npc && npc.name);
+  const t = own ? _got[own.key] : _got.stall;
   if (!t) { if (_set) _set.ensure(); return; }
   const st = new Sprite(t);
   st.anchor.set(0.5, 1);
-  st.width = STALL_PICTURE.w; st.height = STALL_PICTURE.h;
+  if (own) {
+    st.width = own.w;
+    st.height = Math.round(own.w * (t.height / t.width));
+  } else { st.width = STALL_PICTURE.w; st.height = STALL_PICTURE.h; }
   st.label = 'npc_stall';
-  st.x = npc.x; st.y = npc.y - STALL_PICTURE.back;
+  const back = own ? own.back : STALL_PICTURE.back;
+  st.x = npc.x; st.y = npc.y - back;
   display._stall = st;
   layer.addChild(st);
-  display.once('destroyed', () => { try { st.destroy(); } catch (e) { /* gone */ } });
+  /* his banner, hung under the awning's front beam: a child of the stall, so
+     the depth pass moves them together */
+  const bt = own && own.banner ? _got[own.key + '-banner'] : null;
+  if (bt) {
+    const b = new Sprite(bt);
+    b.anchor.set(0.5, 0);   /* pinned at its rod's middle */
+    const sx = 1 / Math.abs(st.scale.x || 1), sy = 1 / Math.abs(st.scale.y || 1);
+    const bh = own.banner.h, bw = Math.round(bh * (bt.width / bt.height));
+    b.width = bw * sx; b.height = bh * sy;
+    /* the beam, in the stall's own texture px (its anchor is its foot) */
+    b.x = own.banner.beam[0] * t.width;
+    b.y = -t.height + own.banner.beam[1] * t.height;
+    b.label = 'npc_stall_banner';
+    /* its matter, read once (game/matterTable.js): cloth sways */
+    const m = MATTER[matterOf('banner', own.key)] || MATTER.solid;
+    b._sway = m.moves === 'sway' && swayOn() ? { ph: ((npc.x * 0.013 + npc.y * 0.007) % 6.283), gx: npc.x, gy: npc.y - back } : null;
+    st.addChild(b);
+    display._stallBanner = b;
+  }
+  if (own) _shown = { key: own.key, stall: st, banner: display._stallBanner || null };
+  display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
+}
+
+/* ═══ THE BANNER'S SWAY ═══
+   A cloth strip hung from a rod: a slow pendulum (the old town's banners,
+   worldLife.js SWING 'auction-house/banner': about a degree), and the gust at
+   its place laying it over downwind (gustAt, 0..1).  Degrees at its foot. */
+const BANNER_SWAY = Object.freeze({ amp: 2.2, hz: 0.45, gust: 7 });
+const DEG = Math.PI / 180;
+function swayBanner(b) {
+  const s = b._sway;
+  if (!s || b.destroyed) return;
+  const now = performance.now();
+  const t = now / 1000;
+  const wind = windAt(Date.now());
+  const g = gustAt(s.gx, s.gy, t, wind);
+  const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+  /* a rotation about its pin (the rod): positive turns its foot to the left
+     in the picture, so a wind blowing east (down = 1) lays it to the right */
+  b.rotation = -DEG * (BANNER_SWAY.amp * Math.sin(t * 6.283 * BANNER_SWAY.hz + s.ph) + down * BANNER_SWAY.gust * g);
+}
+
+/* QA (mp-stalltown): the keepers' own stalls drawn and their banners hung */
+if (typeof window !== 'undefined') {
+  window.__btStallArt = () => {
+    const sh = _shown && !_shown.stall.destroyed ? _shown : null;
+    const b = sh && sh.banner && !sh.banner.destroyed ? sh.banner : null;
+    return { loaded: Object.keys(_got).sort(), sway: swayOn(),
+      own: sh ? { key: sh.key, w: Math.round(sh.stall.width), h: Math.round(sh.stall.height),
+        banner: b ? { rot: +b.rotation.toFixed(4), h: Math.round(b.height * Math.abs(sh.stall.scale.y)) } : null } : null };
+  };
 }

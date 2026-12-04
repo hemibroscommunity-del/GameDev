@@ -572,6 +572,34 @@ only let players with an axe cut them", the owner (about 13:58 UTC
 - `mp-unseenwall`: through a hidden vein, stopped by the drawn one, and a tap on
   a far vein jumps.
 
+## The pines' kill switch, `townpines` (v2.3.7042, card TRE part 4)
+
+CLAUDE.md part 5: every new server behaviour has a kill switch in the live
+flags, lower case. Asked by the orchestrator after sittings 82 and 83 found
+the pines had none (`wheelnodes: false` turns off every node, not just these).
+
+- **Where they are**: the bake adds the pines at the END of the commons' list
+  (`bake-wheel-spawns.mjs` `addNodeTrees`, every older id kept) and now says
+  where they begin: `WHEEL_NODE_TREES = { commons: 22 }` in both
+  `server/src/wheelspawns.js` and `wheelspawns1.js` (the 37 after it).
+- **On (the default)**: `state_sync.caps.townpines` 1; the page sees them
+  (`src/game/nodeSeen.js` `setTownPinesCap`, set by `wsClient.js` at each
+  state_sync): drawn and solid for everyone, "You need the axe" with no axe.
+- **`townpines: false`** (`server/src/wheelzone.js` `_townPinesOn`):
+  - the cap goes, so the page keeps v2.3.1680's rule whole: a pine is drawn,
+    solid and tried only with the axe, and says nothing without it (the same
+    as against a worker before this);
+  - from the moment it is thrown, a cut of one pays no wood: `extraction_start`
+    records nothing (silent, as for no tool) and `node_strike` refuses it
+    `pines-off`, the pine left standing (`gathering.js`, `_townPineOff`);
+  - a Wheel spawned after (a restart, a deploy) has none of them: open grass
+    where the oaks stood. The ones already spawned stay until then, as
+    `wheelnodes`' do.
+  - The grove, the commons' other trees, veins and fishing spots, and every
+    land's nodes keep their ids and places.
+- **Tests**: `server/test/town-pines.test.mjs` (break proofs in its header);
+  `node-seen.test` sets the cap, as that worker's page.
+
 ## Not in this round
 
 - The world map (the overlay a tap on the minimap opens) shows no nodes.
