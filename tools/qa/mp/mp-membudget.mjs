@@ -119,6 +119,54 @@ async function waitGroundQuiet(P) {
   return { ...(q || {}), waitedMs: Date.now() - t0 };
 }
 
+/* ═══ v2.3.7044: A STANDING STOP IS READ ONCE THE PAGE IS BACK FROM A REJOIN (card TRE part 6) ═══
+   The LOOK of 2026-12-04 (docs/plan/debts.md, "the arrival's 11 MB"): on a
+   slow runner the page freezes past 5 s on the way in, the game takes it as a
+   return and rejoins (wsClient _resumeRecover 'thaw'; every arrival's label
+   says "1 rejoin"), and on 17 of 222 arrival readings (12-02 to 12-04) the
+   reading came while it was still coming back: canvases 21.2 MB where every
+   other reading is 10.x, sound 6.2 where it is 17.7, and both back to the
+   usual by the first fight.  Two jobs went red that way (both of their
+   attempts), on changes that drew nothing.  So the arrival and each home
+   wait, as they wait for the ground, until the page is back: no veil over
+   the world (the loading screen's body.bt-intro-up, the reconnect's
+   .bt-connect-veil, the hold's .bt-avatar-hold: the sound gate's own three
+   reasons, gameDisplay.js THE GATE) and the sound gate open, for
+   BACK_QUIET_MS, BACK_WAIT_MS at most.  A stop that had to wait first READS
+   the page as it found it (`beforeBack`: its canvases, sound and biggest
+   canvases, in membudget.json and a line of the output), judged by no line:
+   what a rejoin after a thaw holds on a phone, when memory is tightest, stays
+   in sight run to run (the page question). */
+const BACK_QUIET_MS = 3000;
+const BACK_WAIT_MS = 30000;
+const backNow = (P) => P.page.evaluate(() => {
+  const b = document.body;
+  const veils = [];
+  if (b && b.classList && b.classList.contains('bt-intro-up')) veils.push('loading');
+  for (let c = b ? b.firstElementChild : null; c; c = c.nextElementSibling) {
+    const cl = c.classList;
+    if (cl && cl.contains('bt-connect-veil')) veils.push('reconnect');
+    if (cl && cl.contains('bt-avatar-hold')) veils.push('hold');
+  }
+  const A = window.BT_AUDIO;
+  const gateClosed = A && typeof A.soundGateClosed === 'function' ? A.soundGateClosed() : null;
+  return { veils, gateClosed };
+}).catch(() => null);
+const isBack = (q) => !!q && q.veils.length === 0 && q.gateClosed !== true;
+/* waits until the page has been back BACK_QUIET_MS; `before(q)` is asked
+   first when it was not back at the start (the reading as found) */
+async function waitBack(P, before) {
+  const t0 = Date.now();
+  let q = await backNow(P), first = q, beforeBack = null, since = isBack(q) ? Date.now() : 0;
+  if (!isBack(q) && before) beforeBack = await before(q);
+  while (Date.now() - t0 < BACK_WAIT_MS) {
+    if (isBack(q)) { if (!since) since = Date.now(); if (Date.now() - since >= BACK_QUIET_MS) break; } else since = 0;
+    await P.page.waitForTimeout(250);
+    q = await backNow(P);
+  }
+  return { back: isBack(q), first, last: q, waitedMs: Date.now() - t0, beforeBack };
+}
+
 /* each line of the budget, read off one stop */
 const READ = {
   artCache: (s) => s.cache,
@@ -366,10 +414,27 @@ export async function run({ browser, wsPort, webPort, rec }) {
       return s;
     };
 
+    /* v2.3.7044: a standing stop waits for the page back from a rejoin (waitBack, above), and says so */
+    const backFirst = async (where) => {
+      const wb = await waitBack(P, async (q) => {
+        const s0 = await sample(`${where}, as found (${q ? q.veils.join('+') || 'gate shut' : '?'})`);
+        return { canvasMB: s0.canvasMB, canvasN: s0.canvasN, canvasTop: s0.canvasTop, soundMB: s0.decodedMB, soundHeld: s0.soundHeld, heapMB: s0.heapMB, found: q };
+      });
+      if (wb.beforeBack) {
+        console.log(`    ${where}: NOT BACK FROM A REJOIN when reached (${JSON.stringify(wb.first)}): as found canvases ${wb.beforeBack.canvasMB} MB `
+          + `(the biggest ${JSON.stringify((wb.beforeBack.canvasTop || []).slice(0, 3))}), sound ${wb.beforeBack.soundMB} MB -- judged by no line; back after ${wb.waitedMs} ms (${wb.back ? 'back' : 'STILL NOT BACK'})`);
+      }
+      return wb;
+    };
+    const tag = (wb) => (wb.beforeBack ? ` (read once back from a rejoin, ${wb.waitedMs} ms)` : '');
+
     /* ── the seven stops ── */
+    const wb0 = await backFirst('BroTown, on arrival');
     const gq0 = await waitGroundQuiet(P);   /* v2.3.5005 */
     console.log(`    the ground quiet on arrival after ${gq0.waitedMs} ms more (${JSON.stringify(gq0)})`);
-    (await take('BroTown, on arrival')).groundQuiet = gq0;
+    const arrival = await take('BroTown, on arrival' + tag(wb0));
+    arrival.groundQuiet = gq0;
+    arrival.backFromRejoin = wb0;
     const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
     const at = WHEEL_SPAWNS.ember.points[0];
     const home = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
@@ -397,11 +462,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* v2.3.3656: and home again is once they are let go (the header's stop
          3), not a fixed wait after a trip that now takes a sixth as long */
       await waitLooks(P, (a) => a.ready === 0 && a.loading === 0, LOOKS_MS);
+      /* v2.3.7044: and back from any rejoin (waitBack, above) */
+      const wb = await backFirst(`trip ${k}: home again`);
       /* v2.3.5005: and once the ground has stopped (A STANDING STOP, above) */
       const gq = await waitGroundQuiet(P);
       console.log(`    trip ${k}: the ground quiet at home after ${gq.waitedMs} ms more (${JSON.stringify(gq)})`);
-      const back = await take(`trip ${k}: home again`);
+      const back = await take(`trip ${k}: home again` + tag(wb));
       back.groundQuiet = gq;
+      back.backFromRejoin = wb;
       trips.push({ swings, atFight, back });
     }
     /* v2.3.3644: REACHED it -- a trip held on the commons (above) read the

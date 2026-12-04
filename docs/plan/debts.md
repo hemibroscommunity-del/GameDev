@@ -69,6 +69,31 @@ stays with that PR until it lands, and is marked (held).
 - `src/game/framePacer.js`: at 60 Hz with the chip x4 for good, each
   failed try on the capped wait dips 30 -> 24 for a 10 s window; no check
   holds the rate's dip on a failed try (61).
+- A PAGE debt (TRE's LOOK, 2026-12-04; v2.3.7044): **a rejoin after a thaw
+  holds about 11 MB more of canvases for up to ~40 s.** On a slow runner the page
+  freezes past 5 s on the way in and rejoins (wsClient `_resumeRecover`
+  'thaw'). On 17 of 222 `mp-membudget` arrival readings (memory.yml,
+  12-02 17:08 to 12-04 02:02), the reading came while the page was still
+  coming back:
+  - canvases 21.2 MB where every other reading is 10.x: +11.0 MB, ONE
+    canvas of about 2.9 Mpx, the play area (390 x ~821 CSS px) at dpr 3;
+  - sound 6.2 MB where it is 17.7, the world's sounds not back yet;
+  - both as usual by trip 1's fight.
+  Two jobs went red on it (`canvases` over 14.7, both in-job attempts). On an
+  iPhone a rejoin after a thaw is exactly when memory is tightest.
+  NOT NAMED YET:
+  - the job's `membudget.json` (its per-stop biggest canvases) sits on a
+    blob host the sessions' network refuses;
+  - this box ran in mode A once (main 649e46aa), then could not enter the
+    world at all (2x and 3x throttled, plain, and a scratch thaw scenario: 6 tries);
+  - the two likeliest: (a) the rejoin's re-run of the bro's preload behind its
+    hold veil (`.bt-avatar-hold`), its bake canvases not yet on the chip; (b) a
+    play-area 2D canvas the thaw's own recovery makes.
+  `mp-membudget` now waits for the page to be back before a standing stop and
+  RECORDS what it found when it had to wait (`backFromRejoin.beforeBack`,
+  with its biggest canvases by size, and a "NOT BACK FROM A REJOIN" line).
+  The next CI run that meets it names the canvas: put the name and its MB
+  here, then the page mend (free it, or make it on the chip) is card PH's.
 - `tools/qa/mp/memory-budget.mjs` `buffers`: reads 24.8 on its 24.8 line,
   the next to flap (61: read 24.9 once, 24.8 on the re-run, on PH's head;
   the stack adds no buffer); its row carries a stray "40.0 -> 42.5, RAISED" comment
