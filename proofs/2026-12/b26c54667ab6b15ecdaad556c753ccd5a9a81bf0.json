@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b26c54667ab6b15ecdaad556c753ccd5a9a81bf0",
+  "tree": "2a57982b78385a551b47b2dbb41182475030b95a",
+  "committedAt": "2026-12-03T19:53:48-08:00",
+  "subject": "Merge pull request #2620 from hemibroscommunity-del/claude/tre-eatfloor",
+  "files": 10242,
+  "bytes": 1171641393,
+  "listingSha256": "9512e7b1490394f73f92eb0f35fac58b4a8601cc275162a13fb2709092bffba2",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
