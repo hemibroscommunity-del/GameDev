@@ -406,7 +406,7 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
       if (display._headBehindGear && display._spriteBody
           && display._spriteBody.parent === display && phead.parent === display) {
         const bi = display.getChildIndex(display._spriteBody);
-        if (display.getChildIndex(phead) > bi) display.setChildIndex(phead, bi);
+        if (display.getChildIndex(phead) > bi) { display.setChildIndex(phead, bi); _headMarksFollow(display, phead); }
       } else {
         let ref = -1;
         /* ═══ v2.3.2278: _gearShirt WAS MISSING FROM THIS LIST ═══
@@ -423,7 +423,7 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
         for (const s of [display._spriteBody, display._gearShirt, display._gearLegs, display._gearChest, display._gearShoulders]) {
           if (s && s.visible && s.parent === display) ref = Math.max(ref, display.getChildIndex(s));
         }
-        if (ref >= 0 && phead.parent === display) { const hi = display.getChildIndex(phead); if (hi < ref) display.setChildIndex(phead, ref); }
+        if (ref >= 0 && phead.parent === display) { const hi = display.getChildIndex(phead); if (hi < ref) { display.setChildIndex(phead, ref); _headMarksFollow(display, phead); } }
       }
     } catch (e) { /* leave head where it is this frame */ }
   }
@@ -738,6 +738,19 @@ export function headFrameLit(display, skinId, pantsId, shoesId, pose, dir, frame
   const hm = _pickupLit ? getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) : null;
   display._hm = hm;
   return (hm && hm.head) || getPickupHeadFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art);
+}
+/* v2.3.7105 (card OG; sitting 82's lit-pickup debt): the head's drawings
+   move WITH the head.  _orderTraitsAndWeapon lifts the head above the plates
+   (or tucks it behind the body for jog east) after headShow placed the
+   drawings just over it, so on the frame of a move they sat under the lifted
+   head (the face's ink and an eye's erase gone a frame) or over the plates
+   the head went behind.  Moved in the same step, on the move only (a
+   structural change already happening, TRAPS §218); headShow's own rule. */
+function _headMarksFollow(display, hd) {
+  const g = display._bodyHeadMarks;
+  if (!g || g.parent !== display) return;
+  const hi = display.getChildIndex(hd), gi = display.getChildIndex(g);
+  if (gi !== hi + 1) display.setChildIndex(g, gi < hi ? hi : hi + 1);
 }
 export function headShow(display, hd) {
   hd.visible = true;
