@@ -23,6 +23,19 @@ export const STALL_ROWS = Object.freeze([
   Object.freeze(['Chef Blaze', 'Farmer Bro', 'Diego', 'Deed Dave']),
 ]);
 
+/* ═══ v2.3.7163 (card ART, part 13): THE FIVE WHO KEEP NO BUILDING STAND FREE ═══
+   The owner's split for a market BroTown (docs/ART-REMAKE-PLAN.md 13b,
+   decided about 00:33 UTC 2026-12-04: *"That split looks good except change
+   saloon to tavern"*): four buildings (Town Hall, Tavern, Bank, Hotel), two
+   big tents (Guild Hall, Gambling Den) and ten stalls; and the five who keep
+   no building have no stall at all: they stand in the square (13d).  Here
+   they keep their places and lose the stall behind them (stallTown.js
+   hasStall), so the market shows 15 stalls and the Mayor: fewer things on
+   the square, the plan's first easing of the rows the top bar and the
+   controls cover.  Each is held to WHEEL_TOWNSFOLK and to keeping no plot's
+   door (server/test/stall-town.test.mjs). */
+export const STALL_FREE = Object.freeze(['Beastmaster Bro', 'Lil Bro', 'Bean', 'Tourist Terry', 'Old Man Reel']);
+
 /* the one who stands in the square's middle, at no stall */
 export const STALL_MAYOR_NAME = 'Mayor Bro';
 

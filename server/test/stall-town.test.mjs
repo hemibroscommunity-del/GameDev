@@ -6,7 +6,8 @@
  * src/game/stallTown.js, src/data/wheelBuildingDoors.js and the plan):
  *
  *   1. every townsperson of WHEEL_TOWNSFOLK and Mayor Bro has ONE place, and
- *      nobody else; twenty stalls, the Mayor's none;
+ *      nobody else; fifteen stalls (v2.3.7163: the five who keep no building
+ *      stand free, STALL_FREE), the Mayor's none;
  *   2. no two stand closer than two tap circles (88 CSS px, 186 game px at
  *      the upright phone's 0.474 CSS px a game px, as mp-stalltown measured
  *      it: BroTown.jsx npcAtCss), and every one stands inside an upright
@@ -35,6 +36,7 @@
  * (`stalltown` dropped from wheelSize.js: test-world-core's mirror check.)
  */
 import { readFileSync } from 'node:fs';
+import { findIn } from '../../tools/guards/lib/filesOf.mjs';   /* v2.3.7163: the page read by system, never by a big file's path */
 
 let passed = 0, failed = 0;
 function ok(name, cond, detail) {
@@ -58,8 +60,17 @@ const names = WD.WHEEL_TOWNSFOLK.map((f) => f.name).concat(['Mayor Bro']);
 ok('1. all 21 townsfolk (WHEEL_TOWNSFOLK\'s 20 and the Mayor) have a place, and nobody else',
   names.length === 21 && spots.size === 21 && names.every((n) => spots.has(n)), { size: spots.size, missing: names.filter((n) => !spots.has(n)) });
 const listed = ST.STALL_ROWS.flat().filter(Boolean);
-ok('1. each stands at ONE stall (no name twice in the rows), twenty stalls, the Mayor at none',
-  listed.length === 20 && new Set(listed).size === 20 && ST.stallFeet(C).length === 20 && !ST.stallFeet(C).some((s) => s.name === 'Mayor Bro'), listed);
+ok('1. each has ONE place in the rows (no name twice), twenty in the rows, the Mayor in none',
+  listed.length === 20 && new Set(listed).size === 20 && !listed.includes('Mayor Bro'), listed);
+/* v2.3.7163 (card ART, part 13): the owner's split (ART-REMAKE-PLAN 13b):
+   the five who keep no building stand free in the square, with no stall */
+const keepers = Object.keys(ST.STALL_DOORS).map((id) => ST.STALL_DOORS[id].keeper);
+ok('1. the five who keep no building (STALL_FREE) are townsfolk in the rows, keep no plot\'s door, and have no stall',
+  ST.STALL_FREE.length === 5 && ST.STALL_FREE.every((n) => listed.includes(n) && !keepers.includes(n) && !ST.hasStall(n))
+    && !ST.stallFeet(C).some((s) => ST.STALL_FREE.includes(s.name)), ST.STALL_FREE);
+ok('1. ...so fifteen stalls, each of a plot\'s keeper, and the Mayor at none (he keeps the Town Hall from the square\'s middle)',
+  ST.stallFeet(C).length === 15 && ST.stallFeet(C).every((s) => keepers.includes(s.name) && ST.hasStall(s.name))
+    && !ST.stallFeet(C).some((s) => s.name === 'Mayor Bro') && !ST.hasStall('Mayor Bro') && !ST.hasStall(''), ST.stallFeet(C).map((s) => s.name));
 ok('1. a stall stands behind (north of) its townsperson, by its picture\'s `back`',
   ST.stallFeet(C).every((s) => { const at = spots.get(s.name); return at.x === s.x && at.y - s.y === ST.STALL_PICTURE.back && s.y < at.y; }));
 
@@ -125,6 +136,9 @@ ok('6. the page: in the stall town a townsperson stands at his stall and the May
     && SP.folkSpotAt(ace, [], C, false) === null && SP.folkSpotAt(ace, [den], null, true) === null
     && SP.stallMayorAt(C, true).y === spots.get('Mayor Bro').y && SP.stallMayorAt(C, false) === C && SP.stallMayorAt(null, true) === null
     && SP.stallTownOn() === false);
+ok('6. the page: a stall behind a keeper in the stall town only, never behind the five who keep no building (BroTown.jsx asks folkHasStall)',
+  SP.folkHasStall('Ace', true) === true && SP.folkHasStall('Ace', false) === false && SP.folkHasStall('Bean', true) === false
+    && findIn('ui', /stall: folkHasStall\(f\.name\)/).length === 1);
 const day = src('src/game/townsfolkDay.js');
 ok('6. ...and their day\'s walk is off there: folkWalkWanted is false in the stall town (they stand still)',
   /const _off = sw\('folkwalk'\) \|\| stallTownOn\(\);/.test(day) && /export function folkWalkWanted\(\) \{ return !_off; \}/.test(day));
