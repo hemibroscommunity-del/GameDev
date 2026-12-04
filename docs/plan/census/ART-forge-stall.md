@@ -4,7 +4,8 @@ The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
 would rather start blank slate and do more of a marker or stall style for
 most of the vendors. Help me think of which"* ("marker" read as "market").
 The reasons, the split of buildings, tents and stalls, and what it costs
-are `docs/ART-REMAKE-PLAN.md` part 13. This page is the proof before any
+are `docs/ART-REMAKE-PLAN.md` part 13. The split is decided since (about 00:33 UTC 2026-12-04: *"Merge when done. That split looks good except change saloon to tavern"*); the forge is still the first
+stall he sees, and the stall sheets wait on it. This page is the proof before any
 volume: ONE stall, in the stall-town preview the game already has
 (`?stalltown`, card STL), behind Blacksmith Bro.
 

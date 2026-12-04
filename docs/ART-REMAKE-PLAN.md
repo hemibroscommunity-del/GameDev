@@ -868,7 +868,7 @@ half one way and half the other. An evening is 6 pictures.
 | step | what | pictures | evenings | lands together as |
 |---|---|---|---|---|
 | 1 | BroTown's ground: the meadow again (with the new words), the yards, Main Street, the town square, the road, the boardwalk; then the railway bed | 7 | 1, and the first picture of the next | one landing: the whole town's ground |
-| 2 | BroTown's 16 buildings, the Town Hall first, and the town's props | about 21 | about 4 | one landing: everything standing in town |
+| 2 | what stands in BroTown: since part 13, 4 buildings, 2 tents and 10 stalls (it was 16 buildings), and the town's props | about 12 (it was about 21) | about 2 | one landing: everything standing in town |
 | 3 | the land he plays in most: its two built stretches of ground, the ground of its passes, its trees, rocks and props | about 8 | 1 to 2 | one landing a land |
 | 4 | the other seven lands, one at a time, the same way | about 56 | about 10 | one landing a land |
 | 5 | the waters (sea, shallows, fresh water) and the lava | 4 | 1 | one landing |
@@ -1093,9 +1093,13 @@ already change with the ground underfoot).
 
 The owner, about 23:05 UTC: *"Instead of recreating Brotown I would rather
 start blank slate and do more of a marker or stall style for most of the
-vendors. Help me think of which"* ("marker" read as "market"). Nothing is
-decided past the proof below; the 16 building prompts of
-`docs/plan/census/ART-brotown-evenings.md` are on hold.
+vendors. Help me think of which"* ("marker" read as "market").
+
+**The split is DECIDED** (about 00:33 UTC 2026-12-04): *"Merge when done. That split looks good except change saloon to tavern"*. So 13b stands, with
+the Saloon a TAVERN in what he paints and in the words players read. The
+four buildings' prompts are ready (`docs/plan/census/ART-market-buildings.md`);
+the twelve other building prompts are retired; the stall sheets wait only on
+his seeing the forge.
 
 ### 13a. The fact that decides it
 
@@ -1105,11 +1109,11 @@ v2.3.3258: *"interacting with the building's NPC instead of having the
 building interiors"*). A stall with its keeper at it does the same job, so
 the change costs nothing in how the game plays.
 
-### 13b. The working split
+### 13b. The split (decided)
 
 | | which | why |
 |---|---|---|
-| stays a building (4) | Town Hall, Saloon, Bank, Hotel | the landmark the town is named by; where players gather; safekeeping should look solid; where you come back after a fall, so it must be found from anywhere |
+| stays a building (4) | Town Hall, Tavern (the Saloon that was), Bank, Hotel | the landmark the town is named by; where players gather; safekeeping should look solid; where you come back after a fall, so it must be found from anywhere |
 | a big tent (2) | Guild Hall (a banner pavilion), Gambling Den (a card tent) | a place a crowd goes into, but not a permanent one |
 | a stall (10) | Blacksmith (open forge), Woodworker (workbench), Gem Works (gem table), Cookhouse (cook's wagon), Feed & Seed (seed cart), General Store (goods wagon), Auction House (the block), Post Office (kiosk and pole), Land Office (surveyor's table), Sheriff (bounty board and desk) | a trade or a craft, done in the open |
 
@@ -1124,7 +1128,7 @@ Computed from the catalog's sizes, not measured.
 - **The ground**: BroTown's seven grounds all hold as pictures. What changes
   is how much of each is laid: more square, less Main Street; the boardwalk
   is still every bridge.
-- **Lost**: twelve of the sixteen building prompts.
+- **Lost**: twelve of the sixteen building prompts (retired 2026-12-04).
 - **Gained for the materials table**: awnings, banners and pennants are cloth.
   What hangs can sway (12d); a taut awning stays still.
 
