@@ -60,18 +60,30 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the worker says caps.partners', cap === true, cap);
 
     /* points waiting and a sword in hand (mp-menus3power's way: the worker's levers).
-       The deal under `sixpoints: false` (the old 3 + 3: shared points the Body
-       lane spends): the page's one pot is card PTS PR 3 (#2514), a sibling
-       of this PR, not under it.  Cleared at the end: one worker serves the run. */
-    await H.liveFlag(wsPort, 'sixpoints', false).catch(() => null);
+       v2.3.6992 (card PTS part 11): the deal as it is live, six points a level:
+       Sword 5's 24 points in the one pot, which the Body lane spends (shared
+       or free: src/data/prog3.js prog3PoolShared).  It threw `sixpoints: false`
+       before the stack landed, to deal the old 3 + 3, and waited for shared
+       points the live deal never makes: red at its seed, 3 checks with it. */
     const id = await H.readState(P, (S) => S.myId);
-    await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch(() => null);
+    for (let i = 0, k = null; i < 20 && !(k && k.ok); i++) {   /* v2.3.6992: the same gap as the deal's, below */
+      if (i) await P.page.waitForTimeout(750);
+      k = await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch(() => null);
+    }
     await P.page.waitForTimeout(1200);
     const hasW = await P.page.evaluate(() => !!(window._gameState.current.rpg || {}).weapon);
     if (!hasW) { await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch(() => null); await P.page.waitForTimeout(1500); }
-    await H.devOp(wsPort, 'combat', id, { skill: 'sword', level: 5, deal: true }).catch(() => null);
-    const pts = await until(P, (S) => { const p = (S.rpg && S.rpg.prog3) || {}; return { shared: p.shared || 0, spare: p.pool || 0, shield: !!(S.rpg && S.rpg.shield) }; }, (v) => v.shared > 0, 15000, 'points');
-    rec.ok('shared points waiting to place, and no shield in hand', !!pts && !pts.shield, pts);
+    /* v2.3.6992: the lever retried until it answers ok: the page rejoins once
+       soon after it enters the world, and a lever in that gap answers "player
+       not online" (seen: the seed dealt nothing, ever, on this box) */
+    let dealt = null;
+    for (let i = 0; i < 20 && !(dealt && dealt.ok); i++) {
+      if (i) await P.page.waitForTimeout(750);
+      dealt = await H.devOp(wsPort, 'combat', id, { skill: 'sword', level: 5, deal: true }).catch((e) => ({ err: String(e) }));
+    }
+    const pts = await until(P, (S) => { const p = (S.rpg && S.rpg.prog3) || {}; return { body: (p.shared || 0) + (p.free || 0), shared: p.shared || 0, free: p.free || 0, shield: !!(S.rpg && S.rpg.shield) }; }, (v) => v.body > 0, 15000, 'points');
+    const seenP3 = pts || await H.readState(P, (S) => { const p = (S.rpg && S.rpg.prog3) || {}; return { id: S.myId, shared: p.shared, free: p.free, freeBy: p.freeBy, pool: p.pool, sk: p.sk && p.sk.sword }; }).catch(() => null);
+    rec.ok('points the Body can spend waiting (the six points\' pot), and no shield in hand', !!pts && !pts.shield, { pts, dealt, seen: seenP3 });
 
     /* 1. Sword's six */
     await P.page.evaluate(() => window.__btMenus3.go('hud.face'));
@@ -115,6 +127,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }
     const st2 = await until(P, (S) => ({ shield: !!S.rpg.shield, max: S.rpg.maxStamina }), (v) => v.shield && st1 && v.max > st1.max, 15000, 'the shield and the bar');
     rec.ok('a shield put in the hand: the stamina bar grows (the worker\'s number)', !!st2, { kit: kit && kit.shield, pine, st1, st2 });
+    /* v2.3.6992: the OPEN page turns by itself (v2.3.6990: it reads the live
+       character and looks once a second, menus3Power.js powerSeenKey): no tab,
+       no leaving; 8 s of room for a slow box, the look being once a second */
+    const turned = await until(P, () => { const c = document.querySelector('[data-m3-stat="stam"] [data-m3-partner]'); return c ? c.getAttribute('data-m3-partner') : null; }, (v) => v === 'full', 8000, 'the open page turned');
+    rec.ok('the open page turns by itself, no tab and no leaving: Stamina Full (v2.3.6990)', turned === 'full', { turned });
     /* the owner's way: the shield is worn from Bro · Gear, then back to Power
        (the panel draws a section when it opens it; the Body lane is kept) */
     const tabs = [];
@@ -129,7 +146,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('...and back on Power from the Gear tab the cards have turned: Stamina Full, Dodge 4/5', of(list, 'stam').partner === 'full' && /^Full · a shield/.test(of(list, 'stam').words) && of(list, 'dodge').partner === 'part', { stam: of(list, 'stam'), dodge: of(list, 'dodge'), tabs, seen });
     await shot(P, 'shield');
   } finally {
-    await H.liveFlag(wsPort, 'sixpoints', null).catch(() => null);
     await P.page.context().close().catch(() => {});
   }
 }

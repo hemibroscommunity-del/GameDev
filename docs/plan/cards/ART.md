@@ -113,6 +113,18 @@ replaced, and from A on a reload's remake or a restore; a painted B replaces
 it with Add picture. Studio, a suite (`ground-second`) and a browser check:
 nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
 
+## Part 8 (tag 7095): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
@@ -160,3 +172,20 @@ building, so a stall with its keeper does the same job; the working split of
 4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
 jobs) and the proof before any volume, ONE stall's prompt whole:
 `docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.
+
+## The market town's stall sheets, held until the forge is seen (tag 7098)
+
+Docs only: `docs/plan/census/ART-stall-sheets.md`, the prompts for the split
+as it stands (three sheets of stalls, the gem table on green, the two tents;
+the four buildings' prompts are those of `ART-brotown-evenings.md`), each
+stall carrying its building's jokes and sign, what hangs from it a piece of
+its own. Marked NOT for handing over until the owner has seen the forge and
+said "Good split" or his own.
+
+## The stall town as the live town: the jobs in order (tag 7099)
+
+Docs only: `docs/plan/census/ART-stalltown-live.md`, written ahead for the
+day the owner says go: each place the worker or the page reads from the old
+town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
+noticeboard, the keepers' table), eight jobs in the order a builder would do
+them, what each must prove, and which three deploy the worker.

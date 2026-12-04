@@ -1709,14 +1709,25 @@ pixels are see-through in the drawings-only sheet: not brought back),
 #2564 (lit-uniform: `shadows.js` fully renamed; glint.js's `uColor` is a
 sprite filter, not a Mesh), #2566 (lit-pickup), #2565 (the dialogue heads
 lit). Debts: lit-fish: a shirt or armour put on in play bakes the fishing
-copy then and fetches `fish-south.png` mid-play (its notes say so);
+copy then and fetches `fish-south.png` mid-play (its notes say so)
+(SETTLED as a choice, v2.3.7106, part 71 on the owner's standing
+"continue recommended": LEFT. That load in play stands by LIT 24's
+choice; moving it behind the loading screen means baking the 1.9 MB
+fishing copy there whenever a shirt or body armour could be worn, the
+very copy LIT 24 stopped baking, and a load moved is the owner's call by
+the preloading law);
 `leaves/entity-look.js`:~686 a `pose === 'fish'` check that is never
-true. lit-folk: a townsperson met before its drawings' sheet is ready
-bakes the copy in play and keeps it (0.03-0.14 MB); 2 of 4 townsfolk
+true (SETTLED v2.3.7106, card OG: removed; lit-fish §1e). lit-folk: a townsperson met before its drawings' sheet is ready
+bakes the copy in play and keeps it (0.03-0.14 MB) (SETTLED as a choice,
+v2.3.7106, part 71: LEFT. LIT-23's accepted "the copy draws meanwhile";
+the far-from-town step frees it; freeing it at once risks a texture
+another townsperson draws, and never baking it hides him until his
+drawings land); 2 of 4 townsfolk
 checked, standing. lit-kit-phone: sword and sheathed greatsword share one
 twin softened at 26 px (the greatsword a little soft lit; written in
 `bladeSoft.js`). lit-pickup: `_bodyHeadMarks` sits under the head for one
-frame when the head is lifted. lit-dialogue-heads: a cold open hides the
+frame when the head is lifted (SETTLED v2.3.7105, card OG: it moves with
+the head, lifted or tucked; lit-pickup §7). lit-dialogue-heads: a cold open hides the
 head up to 400 ms (HEAD_WAIT_MS), unmeasured on a slow phone; its
 getImageData on opening a window (a few ms) not shown in mp-heldsweep;
 the card's mp-phoneframe check not run. STILL OPEN ON MAIN (sitting

@@ -70,6 +70,9 @@ function fnText(src, head) {
   check('§1b lit, drawings, the sheet in: the numbers\' fish frame and his drawings\' frame', !!ok && ok.body === 'body' && ok.marks === 'm1', ok);
   check('§1c flat (`?lit=0`, a computer, `?litfish=0`), no drawings, the sheet baking, no numbers: null (the copy)',
     run({ flat: true }) === null && run({ noArt: true }) === null && run({ baking: true }) === null && run({ noBody: true }) === null);
+  check('§1e v2.3.7106: fishing decided on its own line; the next asks no fish (it never was: sitting 82\'s debt)',
+    /\n  if \(southBlock \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(lm)
+    && lm.indexOf("if (pose === 'fish') return") >= 0 && (lm.match(/pose === 'fish'/g) || []).length === 1, lm.slice(0, 600));
   check('§1d lit means the lit look program drawing, the numbers having the pose, and the switch',
     /return FISH_MARKS && lookPaletteWanted\(\) && lookLitDrawing\(\) && lookPose\('fish'\);/.test(lit) && /const FISH_MARKS = !sw\('litfish'\);/.test(SKINS), lit);
 }
