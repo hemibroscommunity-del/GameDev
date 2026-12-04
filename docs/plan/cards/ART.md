@@ -185,6 +185,26 @@ stalls and the Mayor. Half of 13e item 2; the buildings and tents at the
 square's edge are the other half. Suites: `stall-town` §1 and §6;
 `mp-stalltown` check 1 counts 15.
 
+## Part 14 (tag 7164): the four buildings and two tents at the market's edge
+
+The other half of 13e item 2, in the stall-town preview (`?stalltown`), on
+the page only: no plot in `plan.js`, so nothing re-bakes and the worker does
+not change (the orchestrator's LOOK, part 72). `src/data/stallTownRows.js
+STALL_EDGE`: the Town Hall north of the market behind the Mayor (he stays in
+the square's middle, his first quest); the Guild Hall (tent) and the Bank
+west; the Tavern (the Saloon's plot), the Gambling Den (tent) and the Hotel
+east. Each is drawn behind its keeper as a stall is (`stallTown.js
+STALL_ART`, built from the table), from TODAY's building pictures, the
+Wheel's object sheets, as stand-ins until he paints the four and the two
+tents; read as colour numbers where the renderer draws so (`stall=1` in
+`paletteLoad.js`, the farm's road), at the page's version (`assetUrl`).
+Their keepers leave the rows for the buildings' doors: the rows hold ten
+stalls and the five free. Suites: `stall-town` §1, §2, §6 and §7 (the split,
+the sheets' frames and widths, no picture over another or over the market);
+`mp-stalltown` check 1 counts 16 pictures, 2c the six loaded behind the
+loading screen and the Town Hall drawn; its measurement stands at the
+square's middle (from the Mayor). Shot: `docs/shots/art-stalltown-edge.webp`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
