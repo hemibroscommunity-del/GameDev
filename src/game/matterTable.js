@@ -555,7 +555,9 @@ export function capeWind(holder) {
  * hat or the hood (moveByMatter rests it there first: dodge D6); during a
  * roll the flip turns the head pieces itself.
  *
- * `?hairwind=1` turns it on; OFF by default until the owner has seen it
+ * `?hairwind=1` turned it on, OFF by default until the owner had seen it;
+ * v2.3.7154: ON by default on his word (CLAUDE.md part 7: a trial he
+ * likes becomes everyone's default), `?hairwind=0` the off-ramp;
  * (TRAPS §305); off with the table's motions (`?materials=0`).  With it on a
  * standing figure's hair is written each frame (its rotation only: nothing
  * structural); off, a standing figure is still written nothing (§6).
@@ -565,7 +567,7 @@ export function capeWind(holder) {
  * hem and the hair's top both to the right). */
 let _hairWindOn = null;
 export function hairWindOn() {
-  if (_hairWindOn === null) _hairWindOn = typeof location !== 'undefined' && sw('hairwind');
+  if (_hairWindOn === null) _hairWindOn = typeof location !== 'undefined' && !sw('hairwind');   /* v2.3.7154: ON by default (the owner's word), ?hairwind=0 the off-ramp */
   return _hairWindOn && mattersOn();
 }
 export function setHairWindOn(v) { _hairWindOn = !!v; }
