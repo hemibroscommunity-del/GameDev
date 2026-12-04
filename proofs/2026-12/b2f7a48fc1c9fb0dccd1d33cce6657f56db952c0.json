@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b2f7a48fc1c9fb0dccd1d33cce6657f56db952c0",
+  "tree": "6cdfd1dca905f76f4ddfe8c698962175c25be568",
+  "committedAt": "2026-12-03T15:59:00-08:00",
+  "subject": "Merge pull request #2578 from hemibroscommunity-del/claude/art-groundmeasure",
+  "files": 10226,
+  "bytes": 1171266651,
+  "listingSha256": "6f0cf314a811430cee08155e73cf091d86eff26ae4fb65fa070dbf43853bd244",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
