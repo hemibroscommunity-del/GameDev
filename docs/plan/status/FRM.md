@@ -16,6 +16,7 @@ Done:
 - PR 5 (7005, `claude/frm-work`, base `claude/frm-seeplots`, claude/frm-shovel merged in): working a plot. New src/game/townWork.js (the aimed cell a half cell in front of your boots, S._nearPlot from townPlots.js plotChoice, the step at the plot's back in the farm's moves, farm_act with `spots` through farmBus.actTown; the tap on your plot), src/game/farmTools.js (where the farmer's moves are wanted and drawn), farmTrip.js holdTownTools (the farm veil, "Getting your tools...", the first town step; freed off the safe ground; `?farmtools=login`); the farm's button with the town's step and Fill in (FarmBedPrompt.jsx, `data-key="E"`), the stick and E (desktopControls), the dig square (rendering/townPlots.js, one Graphics), "Your plot (k of 6)"; the refusals' sentences; the Feed & Seed's shovel row; the shovel's bag picture; farm_1's gives and words. Mended PR 4's page dropping a `rough` (harvested) plot. Notes: docs/plan/census/FRM-6.md.
 
 Next:
+- STOPPED 04:40 UTC 12-04 (the owner: usage limit). PR 7011 `?farmearly=1` is #2624 (draft, `claude/frm-early`, head 4e3c8050; precheck green, mp-farmearly 7/7, heldsweep dig 0 over, CI not yet read). Next on resume: read its four checks, then READY to the orchestrator; then sitting 85's farmspots.test set() pin with the next server PR.
 - PR 4 (#2510) and PR 5 (#2526, stacked on it) wait for the gatekeeper; #2510's merge deploys the worker. FRM part 8 merged main into both (docs/plan/census/FRM-onto-main.md on claude/frm-work).
 
 Found:
