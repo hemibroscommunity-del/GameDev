@@ -61,6 +61,7 @@ export const SAY = Object.freeze({
   'tradeWindow.back': 'Back',
   'tradeWindow.fight': 'Not while one of you is fighting a player. Try again in a few seconds.',
   'tradeWindow.paused': 'Saving is paused for a moment, try again.',
+  'tradeWindow.kept': 'Your tools stay with you.',   /* v2.3.7008: a shovel, axe, rod or pickaxe in the offer (server bank.js _keptTool) */
 
   /* the live window: your lane */
   'tradeWindow.tradingWith': 'Trading with {name}',

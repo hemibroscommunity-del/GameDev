@@ -336,6 +336,9 @@ async function part2({ browser, wsPort, webPort, rec }) {
   const p1 = await plotIs(C, cell.c, (p) => p && p.mine === 1 && p.s === 'tilled', 'C dug', 40000);
   const holds = await C.page.evaluate(() => window.__btTownToolHolds || []);
   rec.ok('2c\': a tap digs, behind the tools\' hold the first time: C\'s plot, tilled', !!held && !!p1 && holds.length === 1, { held, p1, holds });
+  /* v2.3.7010 (card FRM): the farmer's three moves were recoloured on the body bake's worker (farmBake.js) */
+  const bodyC = await C.page.evaluate(() => window.__btFarmBody || null);
+  rec.ok('2c\'\'\': the farmer\'s three moves baked on the worker, not the page', !!bodyC && bodyC.worker === 3, bodyC);
   const w2 = await nearIs(C, cell.c, (w) => w.near.step === 'plant' && w.near.fill, 'C plant');
   rec.ok('2c\'\': next: Plant and Fill in', !!w2 && (await C.page.locator('[data-farm-step="fill"]').count()) === 1, w2 && w2.near);
   await shot(C, 'dug');
@@ -423,7 +426,10 @@ async function part2({ browser, wsPort, webPort, rec }) {
   await shot(C, 'sideways');
 
   /* ── 2i: a computer, with E ── */
-  const E = await H.newPlayer(browser, { name: 'Clicker', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true });
+  /* v2.3.7010 (card FRM): the computer bakes the farmer's moves on the page
+     (`?farmworker=0`), the phones on the body bake's worker: 2i plays the
+     page's road, 2c' the worker's */
+  const E = await H.newPlayer(browser, { name: 'Clicker', wsPort, webPort, world: 'wheel', viewport: { width: 1280, height: 800 }, wide: true, query: 'farmworker=0' });
   E.page.on('pageerror', (e) => errors.push('E: ' + String((e && e.message) || e).slice(0, 200)));
   const stopE = H.keepAlive(E, 10000);
   await H.enterWorld(E, ENTER_MS);
@@ -444,6 +450,8 @@ async function part2({ browser, wsPort, webPort, rec }) {
       await E.page.click('[data-farm-step="fill"]').catch(() => {});
       const ge = await plotIs(E, third.c, (p) => p === 'grass', 'E filled');
       rec.ok('2i: a computer: E digs (the button wears E), and its Fill in fills', key === 'E' && !!pe && !!ge, { key, pe, ge });
+      const bodyE = await E.page.evaluate(() => window.__btFarmBody || null);
+      rec.ok('2i\': ...with `?farmworker=0` its moves baked on the page, as before v2.3.7010', !!bodyE && bodyE.worker === 0, bodyE);
       await shot(E, 'desk');
     } else rec.ok('2i: a third open cell (guard)', false, cells.length);
   } else rec.ok('2i: E is in the world (guard)', false, we);

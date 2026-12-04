@@ -774,6 +774,8 @@ export const storeMethods = {
       }
       qty = Math.floor(Number(body.qty) || 0);
       if (!(qty >= 1 && qty <= STORE.MAX_QTY)) return { ok: false, settled: true, error: 'Invalid quantity' };
+      /* v2.3.7008: a tool stays with you (bank.js _keptTool) */
+      if (this._keptTool(k)) return { ok: false, settled: true, error: 'Your tools stay with you' };
       /* ═══ v2.3.4500: THE STACK AND ITS LISTING IN ONE WRITE ═══
          _escrowTakeItem took the stack and stamped it in a write of its own,
          awaited, and the listing went out in the next: a restart between

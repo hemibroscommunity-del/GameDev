@@ -540,9 +540,11 @@ const outerName = (f, p) => {
     _opSeen: { on: 'none', why: 'an opId\'s once; the gift is single-shot by its pending offer instead' },
     /* v2.3.6022 (card RV): the dying take nothing (life.js; TRAPS §150) */
     _deadTakeOn: { on: 'accept', why: 'a dying sender gives nothing: the gift\'s accept is where it takes (the offer moves nothing), trade.js _interceptTrade (v2.3.6022)' },
+    /* v2.3.7008 (card FRM): a kept tool stays with its owner (bank.js _keptTool) */
+    _keptTool: { on: 'both', why: 'a shovel, axe, rod or pickaxe never leaves its owner: the ground, the window (stage and commit), the gift (offer and accept), a listing (v2.3.7008)' },
   };
   check('§269: the trade window (_handleTrade2Confirm) is found in the economy\'s files', !!window2);
-  census('§269', 'gates the trade window shares with two more roads out of the bag', shared, ROAD_RULES, 5);   /* v2.3.6022: 4 -> 5, `deadtake` on the window, the gift and the arena (a new rule of the bag's roads, listed as the trap asks) */
+  census('§269', 'gates the trade window shares with two more roads out of the bag', shared, ROAD_RULES, 6);   /* v2.3.7008: 5 -> 6, `keeptools` (bank.js _keptTool) on the window, the gift, the ground and a listing; v2.3.6022: 4 -> 5, `deadtake` on the window, the gift and the arena (a new rule of the bag's roads, listed as the trap asks) */
   let offer = '';
   let accept = '';
   for (const f of SERVER) {

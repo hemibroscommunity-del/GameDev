@@ -47,7 +47,10 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool, pressWithoutTool } from '../../src/game/nodeSeen.js';
+import { seenByAll, nodeSeen, SEEN_AREA, tryWithoutTool, pressWithoutTool, setTownPinesCap } from '../../src/game/nodeSeen.js';
+/* v2.3.7042 (card TRE part 4): the page sees the pines only for a worker that says
+   caps.townpines (town-pines.test holds the switch): this suite is that worker's page */
+setTownPinesCap(true);
 import { SAY as SEEN_SAY } from '../../src/data/say/seenPines.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { nodeShown, hasGatherTool, NEED_AXE_TEXT } from '../../src/data/lifeSkills.js';

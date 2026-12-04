@@ -1,16 +1,14 @@
-# ART: BroTown's buildings, props and grass tufts, prompts whole (v2.3.7092)
+# ART: BroTown's props and grass tufts, prompts whole (v2.3.7092)
 
-Evenings two to five of the painted world: everything that stands in
-BroTown. It follows `docs/plan/census/ART-first-evening.md` (the town's seven
-grounds); the order and the reasons are `docs/ART-REMAKE-PLAN.md` part 11.
-After these the town is whole: 7 grounds, 16 buildings, 2 sheets of props
-and the meadow's tufts.
+What dresses BroTown besides its ground, stalls and buildings: the town's
+props, the meadow's grass tufts, and the meadow's own prompt again. The
+order and the reasons are `docs/ART-REMAKE-PLAN.md` parts 11 and 13.
 
-**ON HOLD since 23:05 UTC 2026-12-03 (the buildings only).** The owner would
-rather start BroTown from a blank slate, with market stalls for most vendors
-(`docs/ART-REMAKE-PLAN.md` part 13). Until he has seen one stall in the game
-(`ART-forge-stall.md`), do not make the 16 buildings from this page. The
-props, the grass tufts and the meadow below still stand.
+**The 16 building prompts that stood here are gone** (they are in this
+file's history). The owner chose a market town (about 00:33 UTC 2026-12-04: *"Merge when done. That split looks good except change saloon to tavern"*): twelve
+buildings become stalls and tents (`ART-stall-sheets.md`), and the four that
+stay have their own page, `ART-market-buildings.md`. What is left here still
+stands: the town's two sheets of props, the grass tufts and the meadow.
 
 ## How an evening goes
 
@@ -21,390 +19,27 @@ props, the grass tufts and the meadow below still stand.
 3. Paste the picture's prompt below, whole.
 4. Send the picture back as it comes: nothing to cut or resize.
 
-A good building: the whole building, square-on, on flat magenta, nothing
-under it, its one sign readable, clear light and dark between its boards and
-shingles. If it comes back with a side wall showing, or standing on ground,
-say once: "Same again, but square-on with no side walls, and nothing under
-or around it: flat magenta only."
+A good sheet: every object whole and apart from the others, one flat
+background, nothing under anything.
 
-## The evenings
+## The pictures
 
-| evening | pictures |
+| picture | when |
 |---|---|
-| 2 | the railway bed (picture 7 of the first evening's page), then the Town Hall, the Blacksmith, the Woodworker, the Gem Works, the Sheriff's Office |
-| 3 | the Saloon, the Gambling Den, the Hotel, the Post Office & Telegraph, the Cookhouse, the Feed & Seed |
-| 4 | the Land Office, the Guild Hall, the Bank, the General Store, the Auction House, then the first sheet of props |
-| 5 | the second sheet of props, the grass tufts, and the meadow again if it is not yet made with its new words |
+| the two sheets of town props | with the stalls: barrels, crates, lamp posts, the well and the rest dress a market as they did the streets |
+| the grass tufts | any evening: the meadow trial waits for them |
+| the meadow again, with its new words | the first evening, in place of that page's Picture 1, if it is not yet made |
 
 ## What is told the painted way, and what is the Studio's own
 
-Each prompt is the Object Studio's own, word for word (what the building is,
-its jokes, its sign, the porch, square-on, its size beside a person, the
-flat background), with two things told the painted way: the style paragraph
+Each prompt is the Object Studio's own, word for word (what each thing is,
+its size beside a person, the flat background), with two things told the painted way: the style paragraph
 and the line about the picture attached. The style paragraph carries the
 meadow trial's lesson for things that stand up: clear light and dark between
 one board, shingle or stone and the next, and only gentle light across the
 whole thing, because the game adds the sun.
 
-## Evening 2
-
-(The railway bed is picture 7 of `ART-first-evening.md`.)
-
-**The Town Hall** (the building `townhall`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Town Hall, where Mayor Bro stands and the town is run. It stands alone in the middle of the town square, the grandest building in town.
-
-A handsome two-storey civic hall of pale cut stone below and white-painted clapboard above, with a square clock tower rising from the middle of its roof, a flagpole on the tower, and a columned porch at the top of wide stone steps. The bro touches, big and easy to read: a stone statue of Mayor Bro beside the steps, a burly man with a big moustache flexing both arms, on a plinth; and a glass trophy case on the porch crammed with trophies of every size. Strings of red and gold bunting hang along the porch roof.
-
-One big, simple sign reads "TOWN HALL" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about four times as wide as a person is tall, so it fills about four fifths of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Blacksmith** (the building `blacksmith`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Blacksmith, where players forge their gear. It is at the workshop end of town, where buildings are sturdy: fieldstone, heavy timber blackened by soot, iron straps and bolts.
-
-A sturdy smithy: a heavy fieldstone ground floor and a dark timber upper storey, a wide open forge bay on one side of the front with the forge inside, its coals bright orange, and a huge stone chimney. The bro touches, big and easy to read: a rack of hammers on the front wall, hung in a row from tiny to enormous; and a dumbbell made of two anvils on an iron bar beside the door, beside a dented anvil set up on a stone plinth like a trophy.
-
-One big, simple sign reads "BLACKSMITH" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Woodworker** (the building `woodworker`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Woodworker, where players craft bows and staves. It is at the workshop end of town, where buildings are sturdy: fieldstone, heavy timber blackened by soot, iron straps and bolts.
-
-A timber workshop of rough-sawn planks with big log corner posts, a lean-to on one side stacked with sawn lumber, and a giant two-handed saw hung over the door. The bro touches, big and easy to read: a chopping log with an axe stuck in it, next to a scoreboard of tally marks; and a carved wooden bear in sunglasses flexing beside the door. Bows and staves are racked along the porch like trophies.
-
-One big, simple sign reads "WOODWORKER" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Gem Works** (the building `gemcutter`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Gem Works, where players cut raw gems and have them set into their gear. It is at the workshop end of town, where buildings are sturdy: fieldstone, heavy timber blackened by soot, iron straps and bolts.
-
-A narrow, tidy two-storey shop of fieldstone and dark timber, with iron-barred windows and one big bay window of small glass panes. The bro touches, big and easy to read: a giant cut amethyst the size of a barrel mounted on the roof like a trophy, and a jeweller's magnifying glass as big as a cartwheel hanging over the door as the shop's sign.
-
-One big, simple sign reads "GEMS" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat bright green colour (#00FF00) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is bright green. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Sheriff's Office** (the building `sheriff`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Sheriff's Office, where players sign up for duels and the arena, and take bounties. It is at the workshop end of town, where buildings are sturdy: fieldstone, heavy timber blackened by soot, iron straps and bolts.
-
-A squat, solid jailhouse of fieldstone with a flat roof behind a square false front, small barred windows, an iron-strapped door, and a hitching rail along the porch. The bro touches, big and easy to read: wanted posters of monsters pinned beside the door, the biggest a green slime wearing a cowboy hat; and a chalkboard showing one big "0" (days since the last slime incident). A sheriff's star as big as a cartwheel is nailed above the door.
-
-One big, simple sign reads "SHERIFF" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere, apart from the one big 0 on the chalkboard.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-## Evening 3
-
-**The Saloon** (the building `saloon`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Saloon, where players meet and form parties. It is at the saloon end of town, where buildings are painted boards in warm, bold colours, with fancy trim and balconies.
-
-A classic two-storey frontier saloon of red-brown painted boards with cream trim, a tall square false front, a balcony with a railing along the upper floor, and swinging half-doors. The bro touches, big and easy to read: a moose head wearing sunglasses mounted over the doors, and an arm-wrestling table with two stools on the porch. A row of beer mugs, each a different colour, hangs on hooks along the porch.
-
-One big, simple sign reads "SALOON" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Gambling Den** (the building `gambling`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Gambling Den, where players test their luck. It is at the saloon end of town, where buildings are painted boards in warm, bold colours, with fancy trim and balconies.
-
-A low, flashy building of dark green painted boards with gold trim, a red-and-cream striped awning over the porch, and club and diamond shapes cut into its shutters. The bro touches, big and easy to read: a giant red die as big as a crate propping the door open, and a big wheel of fortune standing by the door.
-
-One big, simple sign reads "GAMBLING" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Hotel** (the building `hotel`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Hotel, where players rest, and come back after a fall. It is at the saloon end of town, where buildings are painted boards in warm, bold colours, with fancy trim and balconies.
-
-A tall three-storey hotel of cream-painted clapboard with sky-blue shutters, a balcony along each upper floor, and dormer windows in a pitched roof. The bro touches, big and easy to read: hammocks strung along the top balcony with a pair of boots sticking out of one; and a picture sign by the door of a dragon crossed out in red.
-
-One big, simple sign reads "HOTEL" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Post Office & Telegraph** (the building `post`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Post Office & Telegraph, where players send and collect their mail. It is at the saloon end of town, where buildings are painted boards in warm, bold colours, with fancy trim and balconies.
-
-A neat one-storey office of painted boards in deep blue with white trim and window frames, a row of little brass mailboxes along the front wall, and a tall telegraph pole beside it with wires and white insulators. The bro touches, big and easy to read: a mailbox as tall as a man by the door, dented and proudly patched; and a mail sack hung from the porch roof as a punching bag.
-
-One big, simple sign reads "POST OFFICE" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Cookhouse** (the building `cookhouse`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Cookhouse, where players cook food that makes them stronger. It is at the farming end of town, toward the river: whitewashed and barn-red boards, log posts, and green tin roofs.
-
-A cosy whitewashed cookhouse with a green tin roof, a big stone chimney, a round stone bread oven bulging from one side, and strings of sausages and garlic hung along the porch. The bro touches, big and easy to read: a giant fork and spoon crossed over the door like swords, and a hot-sauce challenge shelf on the porch: a row of pepper jars from small and green to huge and red.
-
-One big, simple sign reads "COOKHOUSE" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Feed & Seed** (the building `feedseed`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Feed & Seed, where players buy seeds and grow their crops. It is at the farming end of town, toward the river: whitewashed and barn-red boards, log posts, and green tin roofs.
-
-A barn-like farm store with a big gambrel roof, barn-red upright boards with white trim, a hayloft door with a hoist arm above the main doors, and sacks of seed stacked on the porch. The bro touches, big and easy to read: a giant prize pumpkin with a blue ribbon on the porch, and a scarecrow in sunglasses flexing beside the door.
-
-One big, simple sign reads "FEED & SEED" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-## Evening 4
-
-**The Land Office** (the building `landoffice`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Land Office, where players get to their own farm. It is at the farming end of town, toward the river: whitewashed and barn-red boards, log posts, and green tin roofs.
-
-A small, tidy office of whitewashed boards with a green tin roof, a big framed map of farm plots hung on its front wall, and a surveyor's tripod by the door. The bro touches, big and easy to read: a huge wooden key hung over the door, the key to your farm; and a "biggest turnip" trophy on a post by the steps, holding a turnip as big as a barrel.
-
-One big, simple sign reads "LAND OFFICE" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Guild Hall** (the building `guildhall`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Guild Hall, where players found and run their clans. It is at the farming end of town, toward the river: whitewashed and barn-red boards, log posts, and green tin roofs.
-
-A great log hall: walls of huge round logs, a steep shingled roof with carved crossed beams at the gable, big double doors, and banners in many different colours hanging along the front, one for each clan, with no writing on them. The bro touches, big and easy to read: a giant golden cup on the roof's peak, and a wall of mounted monster horns and tusks around the doors like hunting trophies.
-
-One big, simple sign reads "GUILD HALL" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Bank** (the building `bank`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Bank, where players keep their things safe. It is at the money end of town, toward the mines: red brick, pale cut sandstone, brass fittings and iron bars.
-
-A solid, handsome bank of pale cut sandstone blocks with a columned front, heavy iron-barred windows, and a round steel vault door set into the front wall beside the entrance. The bro touches, big and easy to read: two stone lions in sunglasses guarding the steps, and gold bars stacked on a bar like barbell weights on a bench by the door.
-
-One big, simple sign reads "BANK" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The General Store** (the building `store`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the General Store, where players buy and sell their goods. It is at the money end of town, toward the mines: red brick, pale cut sandstone, brass fittings and iron bars.
-
-A big, busy general store of red brick with a tall false front, a striped awning over two big shop windows, and a long porch lined with barrels and sacks. The bro touches, big and easy to read: crates stacked into a leaning tower beside the porch, propped up with a plank; and the sign, as big as the whole false front.
-
-One big, simple sign reads "DEALS" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
-
-**The Auction House** (the building `auction`)
-
-```text
-A square picture of ONE building for BroTown, a top-down 2D action RPG set in a frontier boomtown built by Bros: the Auction House, where players buy and sell with each other. It is at the money end of town, toward the mines: red brick, pale cut sandstone, brass fittings and iron bars.
-
-A tall, proud hall of red brick with sandstone trim, a big arched entrance, tall arched windows and a small bell tower on the roof. The bro touches, big and easy to read: a bidding paddle as big as a door leaning beside the entrance, and an auctioneer's podium with a brass gong on the porch.
-
-One big, simple sign reads "AUCTION" in chunky capital letters, easy to read at a glance. No other words, letters or numbers anywhere.
-
-A raised wooden porch runs along the whole front, a step up from the ground, with wide steps down at the middle in front of the door. The porch is part of the building.
-
-Drawn square-on, its front facing us straight: we see the whole front, and the roof from above at a steep angle, and no side walls. Every upright line runs straight up the picture. The whole building fits in the picture with plenty of background all round, nothing cut off. It stands on nothing: no ground, grass, path, fence or shadow under or around it.
-
-Built by Bros: solid, handsome, well-made frontier architecture underneath, with the personality in what was added later -- things bolted on, bragged about, or patched after an adventure went wrong. Nothing is new: proud repairs and adventure dents everywhere. One or two big jokes, big enough to read on a phone, rather than many small ones. Clutter only at the ends of the porch and on the roof, never on the steps in front of the door, where people walk.
-
-The background is ONE flat magenta colour (#FF00FF) everywhere, with no shading, gradient, texture, shadow or glow, so it can be cut away cleanly. Nothing in the picture is magenta or bright pink. No border.
-
-Style: BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render. Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes. Strong light and dark at the small scale: every plank, board, shingle, stone, hoop and blade is told from the next by a clearly darker gap or lower edge and a clearly lighter top, so the thing reads as solid and textured, never flat or washed out. Each surface is a few broad planes; inside a plane the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow. Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain. Soft, even daylight from the upper left, kept gentle: the side toward the light is only a little lighter than the far side, and nothing has a dark side. No shadows cast on the ground, and no glow, shine, fog or lighting effects: the game adds those. Anything that stands up has a thin outline in a darker shade of its own colour, never black, lighter on the sunlit side. A small palette: each material is one colour family in five or six tones from dark to light. Moderate saturation. Seen from a steep three-quarter top-down angle, with no perspective.
-
-Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture. The building is about three and a half times as wide as a person is tall, so it fills about three quarters of the picture's width. Its door is a little taller than a person, and each storey is about one and a half times as tall as a person.
-```
+## The prompts
 
 **Town props, sheet 1 of 2** (town gate, lamp posts, fence, up and down, well, signposts, bragging board, hand cart)
 
@@ -422,8 +57,6 @@ Style: BroTown painted style: a clean digital painting for a 2D game, made of bo
 
 Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles. Scale: a person standing here would be about one fifth as tall as this picture; each object is the size given in its row.
 ```
-
-## Evening 5
 
 **Town props, sheet 2 of 2** (hitching posts, crates, fence, across, barrels, benches, water troughs, hay bales)
 

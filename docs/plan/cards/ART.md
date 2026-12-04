@@ -7,7 +7,8 @@ wanting this game to reach its full potential. Upgrading the graphics
 the wrong perspective (top down instead of 3/4 view and some of them included
 props like boulders that look bad standing beside them)."*
 
-**Tags:** 7080 to 7099, one a PR, in order.
+**Tags:** 7080 to 7099, one a PR, in order; a second block, 7160 to 7179,
+since v2.3.7160 (the first is spent).
 **Read:** `CLAUDE.md` (the art law); `docs/WORLD-BIBLE.md` part 6;
 `public/tools/style/bible.js`; `docs/WORLD-MAP-PIPELINE.md`.
 **Not yours without asking the orchestrator:** a ground picture, the plan,
@@ -158,6 +159,17 @@ fronts moved verbatim to `game/timeOfDay.js` (worldLife exports them still).
 Nothing live changes, nothing is re-baked. Notes:
 `docs/plan/census/ART-forgestall.md`.
 
+## Part 12 (tag 7162): the grass line in every grassy ground's prompt
+
+The meadow's two grass sentences (the trial's lessons 1 and 2: a clear
+step of tone between a clump and its gap; blades every which way, no lean),
+true of any grass, are the Ground Studio's line for every grassy ground:
+`ember-1`, `verdant-1`, `mist-1`, `sky-1`, `tidal-1`, `frost-1` and the
+alpine border (`border-frost-verdant`); not the town's yards (packed earth,
+its subject the earth). The deliberation's pages ask for the same words
+(the Flame Fields' `ember-1`). `public/tools/ground/prompts.js`
+`GRASS_LINE`, the suite `ground-prompts` §5. Studio words only.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
@@ -222,3 +234,23 @@ day the owner says go: each place the worker or the page reads from the old
 town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
 noticeboard, the keepers' table), eight jobs in the order a builder would do
 them, what each must prove, and which three deploy the worker.
+
+## The market town's split decided; the Saloon a Tavern (tag 7160)
+
+The owner, about 00:33 UTC 2026-12-04: *"Merge when done. That split looks
+good except change saloon to tavern"*. Docs only (and this card's second tag
+block in `tools/dev/tag-blocks.json`): the split marked decided in the plan's
+parts 11 and 13 and its pages; `docs/plan/census/ART-market-buildings.md`,
+the four buildings that stay (Town Hall, Tavern, Bank, Hotel), prompts whole
+and off hold, the Tavern's look rewritten from a western saloon front to a
+stone-and-timber tavern (its id unchanged; the game's words are card STL's);
+the twelve other building prompts retired.
+
+## The Flame Fields' grounds, the land after BroTown (tag 7161)
+
+Docs only: `docs/plan/census/ART-flame-fields-grounds.md`, seven painted
+ground prompts for the land painted after BroTown: the burn line, the ash
+plains, its two passes and the lava (one evening, the land's ground as far as
+the game is built), and its two far stretches for later. The owner, about
+00:37 UTC 2026-12-04, asked which land comes next with the Flame Fields as
+the pick: *"Go with your pick"*. Handed over after BroTown's six grounds.
