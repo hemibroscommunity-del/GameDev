@@ -36,7 +36,7 @@
  */
 import * as H from './harness.mjs';
 import { mkdirSync } from 'node:fs';
-import { FOLK_DAYS } from '../../../src/game/townsfolkWalk.js';   /* (no imports: node reads it) */
+import { FOLK_DAYS, FOLK_GIVER_NEAR, FOLK_TALK_NEAR } from '../../../src/game/townsfolkWalk.js';   /* (no imports: node reads it) */
 import { folkWorkPlaces } from '../../../src/game/folkWorkPlaces.js';
 import { join } from 'node:path';
 export const lane = 'full';
@@ -284,13 +284,22 @@ export async function run({ browser, wsPort, webPort, rec }) {
             if (after && after.pose === pose) { pic = true; break; }
             d = await T.waitPose(name, pose, 60000);
           }
-          /* KNOWN (v2.3.6955, found here, not this card's): Diego reaches his
-             pickup stop and is drawn standing at it -- his figure never plays
-             the pickup, on main as here (his day and drawing unchanged).  He
-             stands at a stop: nothing at nothing.  Listed for the owner in
-             docs/plan/census/OG-folkwork.md; read, not failed. */
-          const known = name === 'Diego' && pose === 'pickup' && !seen && !!d && d.pose === 'stand';
-          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : known ? 'KNOWN: drawn standing there, as on main' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen || known, d);
+          /* v2.3.7107 (card OG; part 70's "Diego drawn standing at his pickup
+             stop"): v2.3.6955 let Diego pass standing at his pickup stop for
+             any reason ("his figure never plays the pickup").  On main
+             2026-12-04 he plays it (3 of 3 runs: the crouch and the lift,
+             pictures).  Standing there now passes only for the day's own
+             reasons, read live: a quest giver stops and faces you within
+             FOLK_GIVER_NEAR, anyone within FOLK_TALK_NEAR while a window of
+             yours is up (townsfolkDay.js townsfolkStep `attend`); any other
+             standing is red. */
+          const why = seen ? null : await T.P.page.evaluate((nm) => {
+            const S = window._gameState.current, q = (S.npcs || []).find((m) => m.name === nm), w = window.__btFolkWalk ? window.__btFolkWalk() : null;
+            const f = w && (w.folk || []).find((x) => x.name === nm);
+            return q && S.player ? { toYou: Math.round(Math.hypot(S.player.x - q.x, S.player.y - q.y)), giver: !!(f && f.giver), talking: !!(w && w.talking), work: f ? f.work : null, face: f ? f.face : null } : null;
+          }, name);
+          const attending = !!why && ((why.giver && why.toYou < FOLK_GIVER_NEAR) || (why.talking && why.toYou < FOLK_TALK_NEAR));
+          rec.ok(`9. stops: ${name} works at his stop in '${pose}' (needs ${(places[pose] && places[pose].needs) || 'nothing beside him'}) (${seen ? 'seen' : attending ? 'standing for you, the day\'s rule' : 'never seen'}; picture ${pic ? 'taken in the pose' : 'not caught'})`, seen || attending, { drawn: d, why });
         }
       }
       rec.ok('stops: no page errors', T.errors.length === 0, T.errors.slice(0, 5));

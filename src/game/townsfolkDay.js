@@ -156,6 +156,7 @@ if (typeof window !== 'undefined') {
     const npcs = (st && st.npcs) || [];
     return {
       on: _frame.on, wanted: !_off, near: _frame.near, walkers: _frame.walkers, held: _frame.held, bumps: _frame.bumps, bumpsTotal: _bumpsTotal, max: FOLK_MAX_WALKERS,
+      talking: !!(_frame.ctx && _frame.ctx.talking),   /* v2.3.7107: a window of yours up (anyone within FOLK_TALK_NEAR stops: mp-folkwork part 9) */
       folk: npcs.filter((n) => n && n._folkDay).map((n) => ({ id: n.id, name: n.name, x: Math.round(n.x), y: Math.round(n.y),
         home: n._folkHome ? [Math.round(n._folkHome.x), Math.round(n._folkHome.y)] : null,
         walking: !!n._folkDay.walking, work: n._folkWork || null, face: n._folkFace || null, giver: !!n._folkDay.giver, near: !!n._folkDay.near })),
