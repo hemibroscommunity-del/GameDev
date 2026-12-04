@@ -1781,3 +1781,35 @@ reviewed TRE and FRM clean; this sitting re-read only what moved since.
   tree: another unnamed town job (card PH's next job stands). power 1n
   red once more on GitHub (#2571 19899ddb, 17.05 ms): the suite's debt
   (time by work, or a looser line) grows.
+
+## The PRs of sitting 84 (TRE's pines switch, PTS's fold-back, FRM's two, OG's power clock) (v2.3.6889)
+
+Read at main e816cf01; listed on 138722b6 (held by part 72).
+
+- PTS #2583 (v2.3.6991, the fold-back): clean. Every point moved is
+  taken from `free` and `freeBy[cat]` and given back as lane (pool,
+  poolBy[cat]) plus shared, through five rows of POINT_ROADS; a fold that
+  would pass 999 is skipped whole, never cut; `_sanitizeProg3` has made
+  free = the sum of freeBy before the join folds; `sxr` is untouched, so
+  six points put back on later never re-deals what was folded (the
+  builder's choice: they stay in the two pots). Live (six on) it is a
+  no-op.
+- FRM #2584 (v2.3.7007): clean. An 'off' stops `farm_look` for the
+  socket; the renderer's new caps (`townStale(true)`) let it go.
+- FRM #2591 (v2.3.7008, kept tools): clean. The four roads a bag item
+  leaves its owner for another player (item_drop, trade_window,
+  gift_trade, ah_listing; `_escrowTakeItem`'s one caller is the store's
+  listing) each ask `_keptTool`; both trade lanes check again at the
+  commit. NEXT JOB (FRM): the trade2 STAGE refusal has no plant of its own
+  in bag-keeptools (removing the commit's check alone went red, 2c; the
+  stage's alone was not tried).
+- TRE #2590 (v2.3.7042, `townpines`): clean. Both Wheels' commons hold 59
+  nodes, 22 before the pines, 37 pines (`t`, tier 1) after. The page
+  ships before the worker: until the deploy lands, caps.townpines is
+  absent and the commons' pines follow the tool's rule (drawn to an axe
+  holder only) for those minutes: as designed (either side ships first).
+- OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
+  the warm median is a real score.
+- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+  `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.
