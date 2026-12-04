@@ -113,6 +113,24 @@ replaced, and from A on a reload's remake or a restore; a painted B replaces
 it with Add picture. Studio, a suite (`ground-second`) and a browser check:
 nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
 
+## Part 11 (tag 7096): the forge stall's place in the stall town, ready for his picture
+
+The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
+would rather start blank slate and do more of a marker or stall style for
+most of the vendors"*; the proof first (`docs/ART-REMAKE-PLAN.md` 13f,
+`docs/plan/census/ART-forge-stall.md`). In the stall-town preview
+(`?stalltown`, card STL) a keeper may have his own stall picture
+(`src/game/stallTown.js STALL_ART`): Blacksmith Bro's forge, 160 game px
+wide, with its banner hung under the awning's beam as cloth (the materials
+table's matter, read once) that sways in the gusts that sway the trees
+(`rendering/stallArt.js`; `?stallsway=0` holds it still). Stand-ins until
+his picture (`tools/art/forge-stall-standin.py`); his picture in by
+`tools/art/forge-stall.mjs` at the same paths. Blacksmith Bro and Gavel Greg
+change places so the forge stands in a row clear of the top bar. The gust
+fronts moved verbatim to `game/timeOfDay.js` (worldLife exports them still).
+Nothing live changes, nothing is re-baked. Notes:
+`docs/plan/census/ART-forgestall.md`.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in

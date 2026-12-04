@@ -18,6 +18,8 @@
  *      hero's card, the minimap, the controls over the canvas): reported;
  *   3. how many of them have a tap target (BroTown.jsx npcAtCss: 44 CSS px
  *      round a point 26 above his feet) that overlaps another's -- asked 0;
+ *   2b. (v2.3.7096, card ART part 11) Blacksmith Bro's own stall, the forge,
+ *      160 game px wide, its banner hung and moving in the wind;
  *   4. a real tap on two of them lands on the one tapped: Sterling opens the
  *      Bank's window (his stall is its counter), Ace his coin flip -- each
  *      from in front of his stall: a tap answers from 300 game px
@@ -154,6 +156,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
       !!m && Array.isArray(m.over) && m.over.length === 0, m && m.over);
 
     await P.page.screenshot({ path: join(OUT, 'stalltown-phone.png') }).catch(() => {});
+
+    /* ── 2b. v2.3.7096 (card ART, part 11): a keeper's own stall -- the forge
+       behind Blacksmith Bro (stallTown.js STALL_ART: stand-ins until the
+       owner's picture), its banner hung from its beam and moving in the
+       gusts (rendering/stallArt.js; `?stallsway=0` holds it still) ── */
+    const forge = async () => P.page.evaluate(() => (window.__btStallArt ? window.__btStallArt() : null));
+    const f1 = await forge();
+    await P.page.waitForTimeout(1500);
+    const f2 = await forge();
+    console.log('    the forge stall: ' + JSON.stringify(f1) + ' -> banner ' + JSON.stringify(f2 && f2.own && f2.own.banner));
+    const o1 = f1 && f1.own, o2 = f2 && f2.own;
+    rec.ok(`2b. Blacksmith Bro's own stall, the forge, ${o1 && o1.w} game px wide, with its banner hung (${o1 && o1.banner && o1.banner.h} game px), moving in the wind`,
+      !!o1 && o1.key === 'forge' && o1.w === 160 && !!o1.banner && o1.banner.h >= 38 && o1.banner.h <= 42 && !!o2 && !!o2.banner && o2.banner.rot !== o1.banner.rot, { f1, f2 });
 
     /* ── 4. two real taps, each from a few steps in front of his stall (a tap
        answers from NPC_TAP_REACH, 300 game px: the square's middle reaches
