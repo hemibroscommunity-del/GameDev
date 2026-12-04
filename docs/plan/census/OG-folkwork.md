@@ -36,6 +36,15 @@ pickup; his day and drawing are unchanged here, so the same on main). He
 stands at a stop, which matches nothing wrong; `mp-folkwork` part 9 reads it
 as known.
 
+**Settled v2.3.7107 (card OG, 2026-12-04):** on main he plays the pickup at
+that stop (3 of 3 runs of part 9: the crouch and the lift, in pictures). The
+old miss is not reproduced; the likeliest cause is the day's own rule: Diego
+gives a quest, and a giver stops and faces you within `FOLK_GIVER_NEAR`
+(200 px), as anyone does within `FOLK_TALK_NEAR` (300 px) while a window of
+yours is up (a walk past his door opens his shop). Part 9 now passes a
+townsperson standing at a work stop only for those reasons, read live
+(`__btFolkWalk` gives `talking`); any other standing is red.
+
 ## Art the owner could supply (nothing drawn for these now)
 
 1. **An anvil in front of the blacksmith** (or the blacksmith hammering
