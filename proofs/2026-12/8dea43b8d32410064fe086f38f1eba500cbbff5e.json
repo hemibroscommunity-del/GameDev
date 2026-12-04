@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "8dea43b8d32410064fe086f38f1eba500cbbff5e",
+  "tree": "6288498f7f26d3ab452647e00b984152123785bb",
+  "committedAt": "2026-12-03T18:26:02-08:00",
+  "subject": "Merge pull request #2612 from hemibroscommunity-del/claude/stl-stalltown-ace",
+  "files": 10235,
+  "bytes": 1171406026,
+  "listingSha256": "1b191fbb78ab4881052644667bb777d2e790c69f82cf7e6bd0a4891a51b30ad4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
