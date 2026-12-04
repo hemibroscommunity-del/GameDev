@@ -51,7 +51,7 @@ export const SAY = Object.freeze({
   'codexGrid.placeWoodworker': 'Woodworker',
   'codexGrid.placeFeedseed': 'Feed & Seed',
   'codexGrid.placeBank': 'Bank',
-  'codexGrid.placeSaloon': 'Saloon',
+  'codexGrid.placeSaloon': 'Tavern',   /* v2.3.7061: the owner's Tavern, not the plan's Saloon (wheelBuildingDoors.js PLAYER_PLACE_NAMES) */
   'codexGrid.placeCookhouse': 'Cookhouse',
   'codexGrid.placeGemcutter': 'Gem Works',
   'codexGrid.placePost': 'Post Office & Telegraph',
