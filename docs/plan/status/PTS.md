@@ -1,6 +1,6 @@
 card: PTS
-branch: one line since PTS part 11 (2026-12-03): claude/pts-six <- pts-pot <- pts-partners <- pts-numbers <- pts-shown <- pts-reach <- pts-block <- pts-stamblock (main 97d8bac6 merged into the bottom and carried up)
-prs: #2506 (6981, base main), #2514 (6982), #2520 (6983), #2528 (6984), #2532 (6985), #2541 (6986), #2539 (6987), #2548 (6988), each based on the branch beneath; draft #2553 (mp-blockhit) left as it was
+branch: the stack LANDED 2026-12-03 17:57-18:01 UTC (live 18:40); since then on main: #2570 (6989), #2577 (6990), #2583 (6991), #2588 (6992); open: draft #2602 (6993, the heap line, on the owner's word)
+prs: next free PTS tag 6994; the part-11 builder's notes and what is left: docs/plan/census/PTS-mends.md (sections 1-6)
 state: working
 
 Done:
@@ -25,8 +25,7 @@ Done:
 - PTS part 11 (2026-12-03, sitting 81's hold): THE KILL SWITCH'S STRANDED POINTS MENDED on #2514 (tag 6982): `prog3FreeBy` reads `free` whenever the worker's block carries it (an older worker sends none), so `sixpoints: false` shows the dealt pot the worker still spends (a level-40 sword: 234 on Sword or Body, today's 117 + 117; the reset deals 117 and 117). mirror-audit 12b plays it against the real worker; the old gate planted back: RED. The stack made one line by merges only; main merged into the bottom. Notes: `docs/plan/census/PTS-mends.md`.
 
 Next:
-- The gatekeeper's second sitting: the eight in order, #2506, #2514, #2520, #2528, #2532, #2541, #2539, #2548 (merge them together, in quiet hours: the worker deploys). Then sitting 81's next jobs (debts.md, "## The PRs of sitting 81"): migrations.js:858 a swallowed throw; PR 2's 26 plants written down; a weapon spend taking the first weapon's free points green in six-points; the smoulder's lane from the phone's `slot`; `_hitReachPx` 675 under `shortranged`; `prog3RangeMult` without `statPartner`; `partnerOf` without `!isPartnersEnabled()`.
-
+- #2602 (the heap line 42.5 -> 44.0) lands only on the owner's "Raise it"; "Trim first" closes it (the trim candidates: PTS-mends.md §6). Then sitting 81's next jobs (debts.md, "## The PRs of sitting 81"): migrations.js:858 a swallowed throw; PR 2's 26 plants written down; a weapon spend taking the first weapon's free points green in six-points; the smoulder's lane from the phone's `slot`; `_hitReachPx` 675 under `shortranged`; `prog3RangeMult` without `statPartner`; `partnerOf` without `!isPartnersEnabled()`; mp-partners' mended seed unproven end to end (PTS-mends.md §6).
 Found:
 - The spec's "migration v19" is v23 (19 to 22 were taken).
 - The spec gives Stamina's reason as "the traveller's sprint"; since #2493 (card SPR) the sprint has its own pool and spends no stamina. PR 5's question, not built on here.
