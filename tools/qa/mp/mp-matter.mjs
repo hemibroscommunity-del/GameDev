@@ -55,8 +55,13 @@ setInterval(() => { const S = window._gameState && window._gameState.current; if
 async function enter(browser, wsPort, webPort, rec, name, query, OUT) {
   const P = await H.newPlayer(browser, { name, wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', init: OWNER_LOOK, query });
   await H.enterWorld(P, 240000);   /* this box can take minutes to join (the loading screen's preloads) */
+  /* v2.3.7148: a cold box can sit so long on the loading screen that the worker's idle sweep logs the session out
+     ("You were away", worker side: the page's own keep-alive above cannot reach it); press "I'm back" (the banner's
+     button, wsClient.js showResumeBanner) while waiting, as a player would */
+  const comeBack = setInterval(() => { P.page.evaluate(() => { const b = document.querySelector('#bt-resume-banner button'); if (b) b.click(); }).catch(() => {}); }, 4000);
   const inWorld = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
     { timeout: 300000, label: 'into the world' }).catch(() => null);
+  clearInterval(comeBack);
   if (!inWorld) writeFileSync(join(OUT, 'matter-stuck.png'), await P.page.screenshot());
   if (!inWorld) console.log('    not in the world: ' + JSON.stringify(await H.readState(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading, myId: S.myId })).catch((e) => String(e))));
   rec.ok(name + ': in the world (guard)', !!inWorld, inWorld);
