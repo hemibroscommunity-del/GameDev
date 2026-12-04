@@ -205,6 +205,8 @@ the sheets' frames and widths, no picture over another or over the market);
 loading screen and the Town Hall drawn; its measurement stands at the
 square's middle (from the Mayor). Shot: `docs/shots/art-stalltown-edge.webp`.
 
+Status (04:45 UTC 2026-12-04, stopped at the owner's word, usage limit): built and pushed as draft #2625 on `claude/art-marketedge`, precheck OK, stall-town 27/27, mp-stalltown 12/12, test-world-core --check: no re-bake (its 3 failures are main's too); next: its CI, then READY to the orchestrator.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
