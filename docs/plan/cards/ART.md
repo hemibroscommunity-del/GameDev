@@ -172,3 +172,12 @@ building, so a stall with its keeper does the same job; the working split of
 4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
 jobs) and the proof before any volume, ONE stall's prompt whole:
 `docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.
+
+## The market town's stall sheets, held until the forge is seen (tag 7098)
+
+Docs only: `docs/plan/census/ART-stall-sheets.md`, the prompts for the split
+as it stands (three sheets of stalls, the gem table on green, the two tents;
+the four buildings' prompts are those of `ART-brotown-evenings.md`), each
+stall carrying its building's jokes and sign, what hangs from it a piece of
+its own. Marked NOT for handing over until the owner has seen the forge and
+said "Good split" or his own.
