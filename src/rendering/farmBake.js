@@ -17,12 +17,16 @@
  *
  *   farmAskWorker(url, job, fw, fh)  -> Promise<answer | null>  (null: bake
  *                                       on the page, as before)
- *   farmFramesOf(answer, fw, fh, n)  -> the frames, as _sliceStandIn's
+ *   farmFramesOf(answer, fw, fh, n, renderer) -> the frames, as
+ *                                       _sliceStandIn's (witnessed, and the
+ *                                       canvas kept on the graphics chip only)
  *
  * `?farmworker=0` (bodyBake.js farmWorkerWanted): the page's bake.
  */
 import { Rectangle, Texture } from 'pixi.js';
 import { bakeOnWorker, farmWorkerWanted, noteWorkerSheet } from './bodyBake.js';
+import { keepOnGpuOnly } from './gpuOnly.js';
+import { witnessCanvas } from './canvasWitness.js';
 
 export { farmWorkerWanted };
 
@@ -42,7 +46,7 @@ export function farmLetGo(answers) {
  *  into a canvas (the renderer hands it to the graphics chip and empties
  *  it), each frame's cell with its place in the full frame, as
  *  effectsRenderer.js _sliceStandIn makes them. */
-export function farmFramesOf(w, fw, fh, n) {
+export function farmFramesOf(w, fw, fh, n, renderer) {
   const t0 = performance.now();
   const cv = document.createElement('canvas');
   cv.width = w.W; cv.height = w.H;
@@ -57,6 +61,15 @@ export function farmFramesOf(w, fw, fh, n) {
       : new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
   }
   arr.cropped = !!w.cells;
-  noteWorkerSheet('farm', performance.now() - t0);
+  /* the memory law, as _sliceStandIn's packTrimmed and the renderer's
+     _gpuOnly do for the page's bake: the first solid pixel witnessed
+     (canvasWitness.js: a lost context finds the emptied canvas), then the
+     canvas kept on the graphics chip only -- not on a lost context, where
+     the upload would not count */
+  if (w.witness) witnessCanvas(cv, w.witness[0], w.witness[1]);
+  let lost = false;
+  try { const gl = renderer && renderer.gl; lost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost()); } catch (e) { lost = true; }
+  if (!lost) keepOnGpuOnly(renderer, src);
+  noteWorkerSheet('standin farm', performance.now() - t0);   /* holdNames.js: `standin ` is standin-bake */
   return arr;
 }

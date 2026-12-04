@@ -155,7 +155,7 @@ async function _job(m) {
     let raw = null;
     if (m.raw) raw = out.getContext('2d').getImageData(0, 0, out.width, out.height).data.buffer;
     const png = await out.convertToBlob({ type: 'image/png' });
-    const reply = { id: m.id, ok: true, png, W: out.width, H: out.height, cells: packed ? packed.cells : null,
+    const reply = { id: m.id, ok: true, png, W: out.width, H: out.height, cells: packed ? packed.cells : null, witness: packed ? packed.witness : null,   /* v2.3.7010: + the pack's first solid pixel (canvasWitness.js) */
       frames, ms: performance.now() - t0, raw, fw, fh, fullW: cv.width, src: got.src,
       t: { load: tLoad - t0, bake: tBake - tLoad, pack: tPack - tDisp, png: performance.now() - tPack } };
     /* the canvases are this job's alone: handed back now (Safari holds their

@@ -16590,7 +16590,7 @@ export class EffectsRenderer {
         const A = FARM_ANIMS[a];
         const cv = ws[i] ? null : recolorStandInSkin(imgs[i], skinT, A.fh, opts(A, a));
         if (cv) _probeStandInSkin('farm-' + a, cv);
-        const arr = litDeskTagSkill(this._own(cv ? _sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false) : farmFramesOf(ws[i], A.fw, A.fh, A.n)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
+        const arr = litDeskTagSkill(this._own(cv ? _sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false) : farmFramesOf(ws[i], A.fw, A.fh, A.n, this._captureRenderer)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
         frames[a] = this._gpuOnly(arr);
       });

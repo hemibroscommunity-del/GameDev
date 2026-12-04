@@ -299,7 +299,7 @@ export function bakeOnWorker(type, urls, job, fw, fh, wanted) {
       _stats.done++;
       if (type === 'shirt') _stats.shirt.done++;
       /* v2.3.5014: + a gear sheet's frame (fw, fh), its width before the pack and the file it read (a drawn shirt: gearSheets.js) */
-      return { img, url, W: m.W, H: m.H, cells: m.cells, frames: m.frames, ms: m.ms, fw: m.fw, fh: m.fh, fullW: m.fullW, src: m.src };
+      return { img, url, W: m.W, H: m.H, cells: m.cells, frames: m.frames, ms: m.ms, fw: m.fw, fh: m.fh, fullW: m.fullW, src: m.src, witness: m.witness || null };   /* v2.3.7010: + the pack's witness pixel */
     }).catch(() => {
       try { URL.revokeObjectURL(url); } catch (e) { /* gone */ }
       _stats.failed++; _stats.lastWhy = 'decode';
