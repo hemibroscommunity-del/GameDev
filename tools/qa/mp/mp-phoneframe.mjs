@@ -33,6 +33,7 @@
  *   BT_QA_CPU_THROTTLE=4 ...       # a slower phone
  *   BT_QA_PROFILE=budget-android   # a slow machine whole: its throttle, its line, its lane (tools/qa/profiles.mjs; v2.3.5861)
  *   BT_PF_ALLOC=1 ...              # v2.3.6720: + WHO MAKES THE GARBAGE (below)
+ *   BT_PF_OWNER=1 BT_PF_NIGHT=1    # v2.3.7150: the owner's look (afro, crimson cape); night on the page
  *
  * v2.3.6720 (card RT, the performance red team): WHO MAKES THE GARBAGE.  The
  * held budget lists the browser's garbage collector as a family nobody owns
@@ -76,6 +77,13 @@ const SCENE_MS = Number(process.env.BT_PF_MS || 8000);
 /* v2.3.7144 (card MAT): a session's box can take minutes to join (the loading screen's preloads; FRM's ENTER_MS): the
    join and the way into the Wheel wait this long, BT_ENTER_MS to change it */
 const ENTER_MS = Number(process.env.BT_ENTER_MS || 240000);
+/* v2.3.7150 (card MAT): BT_PF_OWNER=1 dresses the measured bro in the owner's look -- the afro, the crimson cape worn on
+   the page -- so the materials table's motions on his own figure (the hair's bounce and lean, the cape's lean) are in
+   the frame being timed; and BT_PF_NIGHT=1 sets night on the page (window.__btTod, over the harness's noon), so the
+   fire's light map runs */
+const OWNER = process.env.BT_PF_OWNER === '1';
+const NIGHT = process.env.BT_PF_NIGHT === '1';
+const OWNER_INIT = `try { localStorage.setItem('bt-hair', 'afro'); localStorage.setItem('bt-haircolor', 'white'); localStorage.setItem('bt-headwear', 'none'); } catch (e) {}`;
 const GL_MS = Number(process.env.BT_PF_GL_MS || 3000);
 const PROFILE = process.env.BT_PF_PROFILE !== '0';
 const QUERY = process.env.BT_PF_QUERY || '';
@@ -516,7 +524,7 @@ async function measure({ browser, wsPort, webPort, rec, maps, query: q0 }) {
   /* v2.3.7144 (card MAT): KEEP: the page counts as touched from its first moment -- this box can sit minutes on the
      loading screen untouched, and the idle logout then logs the bro out before the world is up (mp-matter's way) */
   const KEEP = 'setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._lastInputAt = Date.now(); }, 2000);';
-  const initSrc = [KEEP, amb ? 'window.__btAmbienceOff = false;' : '', REACT ? `(${REACT_HOOK.toString()})();` : ''].filter(Boolean).join('\n');
+  const initSrc = [KEEP, OWNER ? OWNER_INIT : '', amb ? 'window.__btAmbienceOff = false;' : '', REACT ? `(${REACT_HOOK.toString()})();` : ''].filter(Boolean).join('\n');
   const P = await H.newPlayer(browser, { name: 'frame', wsPort, webPort, viewport: PHONE, touch: true, dpr: DPR, world: 'wheel', query,
     init: initSrc || null });
   const QUERY = query;
@@ -532,6 +540,8 @@ async function measure({ browser, wsPort, webPort, rec, maps, query: q0 }) {
     await P.page.evaluate(() => { const S = window._gameState.current; const R = S.rpg; R._quests = R._quests || {}; R._quests.tut_1 = true; });
     await H.devOp(wsPort, 'vitals', myId, { heal: true, god: true, godMinutes: 20 }).catch(() => null);
     stopAlive = H.keepAlive(P, 15000);
+    if (OWNER) await P.page.evaluate(() => { if (window.__btSetCape) window.__btSetCape('crimson'); });   /* v2.3.7150 */
+    if (NIGHT) await P.page.evaluate(() => { window.__btTod = 'night'; });   /* v2.3.7150 */
     await P.page.waitForTimeout(6000);
 
     const cdp = await P.page.context().newCDPSession(P.page);
