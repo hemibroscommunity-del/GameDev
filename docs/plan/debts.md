@@ -1112,7 +1112,11 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   (UI3-type) made "Map" 42 px; #2399 floors it (:100). Also under 44 px
   sideways on main, by estimate: Gear's summary "Eat" about 32 px
   (`gearPanels.css`:67 `min-width:0`, :70 `padding:0 6px`, :69 `flex:0 0
-  auto`; `itemActions.js`:61): card UI2-gear's files.
+  auto`; `itemActions.js`:61): card UI2-gear's files. FLOORED by v2.3.7048
+  (card TRE part 10): `.u2-gp-sum.is-row .u2-gp-acts > .u2-act` at
+  `--ui2-size-touch` (44 px), as #2399 floored "Map". UNPROVEN IN A BROWSER
+  (its box could not enter the world): the next sitting, or a box that can,
+  measures Gear's "Eat" sideways (844 x 390, 667 x 375) on the preview.
 - ~~precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
   (72): `tools/dev/precheck.mjs`:437's `git log main..ref` reads the commits
   the other branch shares with this one; :434 skips only an ancestor. Fix:
