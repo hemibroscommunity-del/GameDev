@@ -63,10 +63,18 @@ try {
     const k = P.keyOut(src);
     const found = P.objectsIn(k.canvas, 2);
     const boxes = found.boxes.slice().sort((a, b) => a.x - b.x);
-    if (boxes.length !== 2) return { error: `found ${boxes.length} things, not 2: the stall on the left and the banner on its own to the right, on flat magenta` };
-    const out = {};
-    for (const [name, b, size] of [['stall', boxes[0], { w: STALL_W }], ['banner', boxes[1], { h: BANNER_H }]]) {
-      const c = P.cropObject(k.canvas, found, b);
+    if (boxes.length < 2) return { error: `found ${boxes.length} thing(s), not 2: the stall on the left and the banner on its own to the right, on flat magenta` };
+    /* the banner is the rightmost thing; the stall everything to its left
+       together (a picture whose stall falls into a few apart pieces -- its
+       fire, a hanging tool -- still comes in whole) */
+    const banner = boxes[boxes.length - 1], rest = boxes.slice(0, -1);
+    const x0 = Math.min(...rest.map((b) => b.x)), y0 = Math.min(...rest.map((b) => b.y));
+    const x1 = Math.max(...rest.map((b) => b.x + b.w)), y1 = Math.max(...rest.map((b) => b.y + b.h));
+    const stallBox = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    if (x1 > banner.x) return { error: 'the banner is not apart from the stall, on its right: ask for it on its own to the right, not touching' };
+    const out = { pieces: boxes.length };
+    for (const [name, b, size] of [['stall', stallBox, { w: STALL_W }], ['banner', banner, { h: BANNER_H }]]) {
+      const c = b === banner ? P.cropObject(k.canvas, found, b) : P.trim(P.cropTo(k.canvas, b));
       const f = size.w ? size.w / c.width : size.h / c.height;
       const r = P.resize(c, Math.max(1, Math.round(c.width * f)), Math.max(1, Math.round(c.height * f)), true);
       P.hardenAndMap(r, null);
