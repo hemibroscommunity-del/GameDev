@@ -52,6 +52,18 @@ stays with that PR until it lands, and is marked (held).
 
 ## PH
 
+- THE HEAP TRIM, PROMISED TO THE OWNER (v2.3.7046; the owner, 03:20 UTC
+  2026-12-04: *"Raise it"*). The heap line went from 42.5 to 44.0 (#2602:
+  `tools/qa/mp/memory-budget.mjs`, `heap-trend.mjs` HEAP_LINE), and with it
+  the owner was promised a memory trim on the list for a quiet day, and the
+  line lowered again after it. Its three candidates are PTS 11's, in
+  `docs/specs/heap-trim-2026-11-13.md` (its 2026-12-04 note):
+  - the boxed numbers (~2.3 MB);
+  - Pixi's frame Textures and Rectangles (~2.9 MB);
+  - the shader sources kept 3-4 times (~0.5 MB).
+  FINISH LINE: `mp-membudget`'s heap back under 42.5 MB on fast runners
+  (the note measures by runner speed: under 240 s from arrival to trip 3
+  home), and HEAP_LINE lowered to lock it in. A card PH job.
 - `mp-heldsweep` (stand, town, ride; v2.3.6277, sitting 65) red again on
   this box, on `main` 096d7000 alone (`other: R > J` 22.1 ms x2, ride) and
   on the rehearsal's tree 94b52d3c (`other: wrapped` 26.8 ms x3, town; `other:
