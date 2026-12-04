@@ -26,7 +26,7 @@ export const KNOWN = Object.freeze({
   'src/rendering/rotcapSprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
   'src/rendering/shieldSprites.js': [1, 'a loader handed to loadSetLater by name: the graph does not follow it'],
   'src/rendering/skeletonSprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
-  'src/rendering/slimeSprites.js': [2, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
+  'src/rendering/slimeSprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
   'src/rendering/snowmanSprites.js': [2, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
   'src/rendering/stormEyeSprites.js': [1, 'a monster\'s strip (loadTrackedStrip; the Wheel\'s monsters load as you walk, CLAUDE.md §7\'s exception) in a function the graph does not reach from wheelMonsterArt.js: not read'],
   'src/rendering/systems/effectsRenderer.js': [3, 'the chop strips and a farm prop, loaded in the renderer\'s methods: not read'],

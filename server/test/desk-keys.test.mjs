@@ -223,5 +223,18 @@ check('11g the numbers say their weapons: 1 Melee, 2 Bow, 3 Staff, always listed
 check('11f the toggled guard faces what is near (shieldTargetAngle), else the live pointer',
   /var _sta = S\._shieldAimMouse \? null : shieldTargetAngle\(S\);\s*var _spa = deskPointerAngle\(S\);/.test(bro));
 
+/* v2.3.7007 (card FRM, sitting 82's job 4): the town plot's step button wears E (deskKeys.js USE_KEY, `data-key`),
+   which desktopControls' E takes; the farm's own bed button (no `town`) and Fill in (a press only) wear none.
+   BREAK PROOF, tried by hand 2026-12-03: the step button's `data-key` dropped -> FAIL 12a; worn by Fill in -> FAIL 12a */
+{
+  const prompt = src('src/ui/mobile/FarmBedPrompt.jsx');
+  const useKey = (src('src/game/deskKeys.js').match(/export const USE_KEY = '([^']*)';/) || [])[1];   /* read: deskKeys.js imports through '@/' */
+  const step = (prompt.match(/<button data-farm-step=\{v\.step\}[^>]*>/) || [''])[0];
+  const fill = (prompt.match(/<button data-farm-step="fill"[^>]*>/) || [''])[0];
+  check('12a the town plot\'s step button wears E (USE_KEY) on a town step; Fill in wears no key',
+    useKey === 'E' && /data-key=\{v\.town \? USE_KEY : undefined\}/.test(step)
+    && /import \{ USE_KEY \} from '@\/game\/deskKeys\.js';/.test(prompt) && !!fill && !/data-key/.test(fill), { step, fill });
+}
+
 console.log(`\ndesk-keys: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
