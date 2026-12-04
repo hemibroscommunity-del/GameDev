@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c879f69e27b7d0a9025a3e342365f7df2f3a0de5",
+  "tree": "d61202fd4979943196495caff611d59ee7810d38",
+  "committedAt": "2026-12-03T19:38:32-08:00",
+  "subject": "Merge pull request #2615 from hemibroscommunity-del/claude/tre-tagwarn",
+  "files": 10241,
+  "bytes": 1171572106,
+  "listingSha256": "3e6abc1d4624137ab032b4066b98fd80e8c1d4946ed199f83dc845b20a990a30",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
