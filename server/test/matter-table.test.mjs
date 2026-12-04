@@ -41,11 +41,17 @@
  *      leans away from a walker, more the nearer, nothing past its reach or
  *      a depth away, held to PUSH; worldLife adds it to the wind's lean on
  *      bushes and flowers only (`shrub`);
+ *  11. CLOTH HUNG FROM A PIN (v2.3.7147): the forge banner's sway is the
+ *      cloth rule's, equal to stallArt.js's interim BANNER_SWAY it replaced
+ *      (the same numbers and formula); a hung piece is read once, null when
+ *      its matter does not sway or the table's motions are off; stallArt.js
+ *      keeps no copy;
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND , hungCloth, hangSway, HANG_SWAY} from '../../src/game/matterTable.js';
+import { windAt, gustAt } from '../../src/game/timeOfDay.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
@@ -294,6 +300,29 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const WL = all.find((src) => src.includes('_updateWheelSway('));
   ok(!!WL && /kind === 'shrub'\) \? walkPush\(/.test(WL) && /walkBendOn\(\) \? walkersOf\(S, W\)/.test(WL), '§9 worldLife bends bushes and flowers only, the walkers once a frame');
   setWalkBendOn(false); setMattersOn(false);
+}
+
+/* §11 cloth hung from a pin */
+{
+  ok(JSON.stringify(HANG_SWAY) === JSON.stringify({ amp: 2.2, hz: 0.45, gust: 7 }), '§11 the interim banner\'s numbers, moved');
+  ok(hungCloth('banner', 'forge', 10, 20) === null, '§11 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  const st = hungCloth('banner', 'forge', 1000, 2000);
+  ok(!!st && st.gx === 1000 && st.gy === 2000, '§11 a banner is cloth: hung, its place kept');
+  ok(hungCloth('headwear', 'cowboy', 1, 2) === null, '§11 a solid piece does not sway');
+  const DEG = Math.PI / 180;
+  const old = (s, now, wall) => {   /* stallArt.js swayBanner before v2.3.7147, verbatim */
+    const t = now / 1000; const wind = windAt(wall); const g = gustAt(s.gx, s.gy, t, wind);
+    const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+    return -DEG * (2.2 * Math.sin(t * 6.283 * 0.45 + s.ph) + down * 7 * g);
+  };
+  let eq = 0, n = 0;
+  for (let k = 0; k < 400; k++) { const now = k * 977, wall = 1764800000000 + k * 61000; n++; if (Object.is(hangSway(st, now, wall), old(st, now, wall))) eq++; }
+  ok(eq === n, '§11 the same sway as the interim block, exactly (' + eq + ' of ' + n + ')');
+  const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
+  const SA = all.find((src) => src.includes('function swayBanner('));
+  ok(!!SA && /hangSway\(s, performance\.now\(\), Date\.now\(\)\)/.test(SA) && !/BANNER_SWAY = |gustAt\(/.test(SA.replace(/\/\*[\s\S]*?\*\//g, '')), '§11 D1: stallArt asks the table, keeps no copy');
+  setMattersOn(false);
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);

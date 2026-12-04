@@ -897,7 +897,6 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?plaintown` | page | lever | v2.3.3299 |  | present | none |  | no | A preview: the town with no objects, on the short world. |
 | `?repairms` | page | lever | v2.3.2995 |  | a number of ms | none |  | no | A test's own time for a broken object to mend. |
 | `retiredlands` | worker | switch | v2.3.4675 | 2026-11-11 | false | logic |  | no | Opens the retired lands again at once. |
-| `?stallsway` | page | lever | v2.3.7096 |  | =0 | none |  | no | In the stall town (?stalltown) a keeper's own stall's banner (the forge's first: card ART part 11, rendering/stallArt.js) hangs still instead of swaying from its rod in the gusts that sway the trees. |
 | `?stalltown` | page | lever | v2.3.7060 |  | present | none |  | no | A preview: a town of market stalls, every townsperson at one, on the short world (card STL). |
 | `?tod` | page | lever | v2.3.2703 |  | a phase name or a number (0 to 1) | none |  | no | Sets the time of day. |
 | `?trial` | page | lever | v2.3.2990 |  | present | none |  | no | The world trial's on-screen readout. |

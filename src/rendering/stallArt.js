@@ -25,17 +25,19 @@
  * from its rod as a hanging sign of the old town did (worldLife.js SWING: a
  * pendulum), pushed by the same gust fronts that sway the trees
  * (timeOfDay.js gustAt and windAt): a breeze's slow swing, and a
- * gust laying it over downwind.  `?stallsway=0` holds it still.  Each frame
- * only its rotation changes (entityRenderer, with the stall's keeper);
- * loaded with the plain stall, behind the same screen, in the stall town
- * only.
+ * gust laying it over downwind.  Each frame only its rotation changes
+ * (entityRenderer, with the stall's keeper); loaded with the plain stall,
+ * behind the same screen, in the stall town only.
+ *
+ * v2.3.7147 (card MAT): the sway is the table's cloth rule now
+ * (matterTable.js hungCloth, hangSway, HANG_SWAY: the interim BANNER_SWAY's
+ * very numbers, moved there as agreed with ART part 7); `?materials=0` holds
+ * it still (`?stallsway` is gone).
  */
 import { Assets, Sprite } from 'pixi.js';
 import { stallTownOn } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
-import { matterOf, MATTER } from '../game/matterTable.js';
-import { windAt, gustAt } from '../game/timeOfDay.js';
-import { sw } from '../game/switches.js';
+import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
 import { loadSetLater } from './loadSetLater.js';
 
 const _got = Object.create(null);
@@ -60,13 +62,6 @@ export function loadStallArt() {
   if (!stallTownOn()) return Promise.resolve(null);
   if (!_set) _set = loadSetLater({ files: stallFiles(), into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u) });
   return _set.start();
-}
-
-/* `?stallsway=0`: the banner hangs still (the page's one reader) */
-let _swayOn = null;
-function swayOn() {
-  if (_swayOn === null) { try { _swayOn = !sw('stallsway'); } catch (e) { _swayOn = true; } }
-  return _swayOn;
 }
 
 /** His stall behind him, once its picture is in (entityRenderer _updateNPCs);
@@ -100,9 +95,8 @@ export function npcStall(layer, display, npc) {
     b.x = own.banner.beam[0] * t.width;
     b.y = -t.height + own.banner.beam[1] * t.height;
     b.label = 'npc_stall_banner';
-    /* its matter, read once (game/matterTable.js): cloth sways */
-    const m = MATTER[matterOf('banner', own.key)] || MATTER.solid;
-    b._sway = m.moves === 'sway' && swayOn() ? { ph: ((npc.x * 0.013 + npc.y * 0.007) % 6.283), gx: npc.x, gy: npc.y - back } : null;
+    /* its matter and its place, read once (game/matterTable.js hungCloth): cloth hung from a pin sways */
+    b._sway = hungCloth('banner', own.key, npc.x, npc.y - back);
     st.addChild(b);
     display._stallBanner = b;
   }
@@ -110,23 +104,11 @@ export function npcStall(layer, display, npc) {
   display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
 }
 
-/* ═══ THE BANNER'S SWAY ═══
-   A cloth strip hung from a rod: a slow pendulum (the old town's banners,
-   worldLife.js SWING 'auction-house/banner': about a degree), and the gust at
-   its place laying it over downwind (gustAt, 0..1).  Degrees at its foot. */
-const BANNER_SWAY = Object.freeze({ amp: 2.2, hz: 0.45, gust: 7 });
-const DEG = Math.PI / 180;
+/* ═══ THE BANNER'S SWAY: the table's cloth rule (v2.3.7147, matterTable.js hangSway) ═══ */
 function swayBanner(b) {
   const s = b._sway;
   if (!s || b.destroyed) return;
-  const now = performance.now();
-  const t = now / 1000;
-  const wind = windAt(Date.now());
-  const g = gustAt(s.gx, s.gy, t, wind);
-  const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
-  /* a rotation about its pin (the rod): positive turns its foot to the left
-     in the picture, so a wind blowing east (down = 1) lays it to the right */
-  b.rotation = -DEG * (BANNER_SWAY.amp * Math.sin(t * 6.283 * BANNER_SWAY.hz + s.ph) + down * BANNER_SWAY.gust * g);
+  b.rotation = hangSway(s, performance.now(), Date.now());
 }
 
 /* QA (mp-stalltown): the keepers' own stalls drawn and their banners hung */
@@ -134,7 +116,7 @@ if (typeof window !== 'undefined') {
   window.__btStallArt = () => {
     const sh = _shown && !_shown.stall.destroyed ? _shown : null;
     const b = sh && sh.banner && !sh.banner.destroyed ? sh.banner : null;
-    return { loaded: Object.keys(_got).sort(), sway: swayOn(),
+    return { loaded: Object.keys(_got).sort(), sway: mattersOn(),
       own: sh ? { key: sh.key, w: Math.round(sh.stall.width), h: Math.round(sh.stall.height),
         banner: b ? { rot: +b.rotation.toFixed(4), h: Math.round(b.height * Math.abs(sh.stall.scale.y)) } : null } : null };
   };

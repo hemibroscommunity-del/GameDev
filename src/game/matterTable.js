@@ -32,6 +32,7 @@
 
 import { sw } from './switches.js';   /* v2.3.7141: ?materials=1 */
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../data/wheelMaterials.js';   /* v2.3.7142: what a Wheel object is made of */
+import { windAt, gustAt } from './timeOfDay.js';   /* v2.3.7147: the trees' wind and gust fronts, for hung cloth */
 
 /* The seven matters (part 12c).  `moves`: none, bounce or sway.  `light`:
    as drawn, shines (the shine's program) or glows (never shaded).  `colour`:
@@ -428,4 +429,43 @@ export function walkPush(x, y, walkers, n) {
   }
   if (push > WALK_BEND.PUSH) push = WALK_BEND.PUSH; else if (push < -WALK_BEND.PUSH) push = -WALK_BEND.PUSH;
   return push;
+}
+
+/* ═══ v2.3.7147: CLOTH HUNG FROM A PIN SWAYS (card MAT; plan part 12d, 13) ═══
+ * The cloth rule's sway for a piece pinned at its TOP and hanging free: a
+ * market stall's banner (ART part 7's forge, rendering/stallArt.js), and
+ * every flag or pennant after it.  A slow pendulum (the old town's hanging
+ * banners, worldLife.js SWING), and the gust at its place laying it over
+ * downwind -- the same gust fronts and wind that sway the trees
+ * (timeOfDay.js gustAt, windAt), so a gust crossing the market moves the
+ * banners and the trees together.
+ *
+ * Moved here from stallArt.js's interim BANNER_SWAY (v2.3.7096, ART part 7,
+ * agreed with it 2026-12-04: the numbers live in this table only), the very
+ * same look: 2.2 degrees at 0.45 Hz, up to 7 degrees downwind in a full gust.
+ * `?materials=0` holds it still (it replaced `?stallsway=0`).
+ *
+ * The piece's place and phase are read once when it is hung (hungCloth);
+ * each frame only its rotation about its pin is written (hangSway): no
+ * allocation, nothing structural. */
+export const HANG_SWAY = Object.freeze({ amp: 2.2, hz: 0.45, gust: 7 });
+const DEG_RAD = Math.PI / 180;
+/** The state of a piece of cloth hung at world (gx, gy), or null if its
+ *  matter does not sway or the table's motions are off.  Read ONCE, when it
+ *  is hung. */
+export function hungCloth(category, id, gx, gy) {
+  const m = MATTER[matterOf(category, id)];
+  if (!m || m.moves !== 'sway' || !mattersOn()) return null;
+  return { ph: ((gx * 0.013 + gy * 0.007) % 6.283), gx, gy };
+}
+/** Its rotation (radians, about its top pin) at page time `nowMs`
+ *  (performance.now) and wall time `wallMs` (Date.now: the wind's clock).
+ *  Positive turns its foot to the left, so a wind blowing east lays it to
+ *  the right. */
+export function hangSway(state, nowMs, wallMs) {
+  const t = nowMs / 1000;
+  const wind = windAt(wallMs);
+  const g = gustAt(state.gx, state.gy, t, wind);
+  const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+  return -DEG_RAD * (HANG_SWAY.amp * Math.sin(t * 6.283 * HANG_SWAY.hz + state.ph) + down * HANG_SWAY.gust * g);
 }
