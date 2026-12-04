@@ -20,6 +20,9 @@ state: working
 
 - The building's picture has SALOON painted on its sign
   (`public/world/objects/buildings-5.png`): left for the owner's repaint.
+- A debt, not this card's: the lot's name in `public/tools/world/plan.js`
+  (and the catalog's) becomes 'Tavern' at the next re-bake someone else
+  forces; then `PLAYER_PLACE_NAMES` can lose its row.
 
 ## Needs
 
