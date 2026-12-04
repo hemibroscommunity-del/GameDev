@@ -109,10 +109,29 @@ function _set(ready, reason) {
   for (let i = 0; i < subs.length; i++) { try { subs[i](_state); } catch (e) { /* see above */ } }
 }
 
+/* ═══ v2.3.7112 (card OG): A PAGE THAT HAS STOPPED TRYING SAYS WHY ═══
+   The hold's words read the server's state only, so a page that stopped on
+   purpose before its first join (another window took the account, the
+   operator froze it, the AFK logout) still read "Still connecting...  Hang
+   on, we keep trying" over its own banner, which the loading screen covers
+   (the idle case: qa-facing, v2.3.7111).  Each such stop's own words, as its
+   banner or popup already says them (wsClient.js; idle-join's sibling
+   hold-words.test holds them equal): no new words (TRAPS §305).  The rest
+   (a refused join with no words of its own, the device and key screens that
+   draw over everything) as before. */
+const STOP_WORDS = new Map([
+  ['superseded', 'This account connected from another window.'],
+  ['frozen', 'Account frozen — contact the game owner'],
+  ['idle', 'You were away, so your character logged out.'],
+]);
+
 /* Plain-language line for whichever screen is holding the player. */
 export function serverHoldText(st, elapsedMs) {
   const s = st || _state;
   if (s.ready) return '';
+  const G = getState();   /* v2.3.7112: a page stopped on purpose says its own words */
+  const stop = G && STOP_WORDS.get(G._realtimeStatus);
+  if (stop) return stop;
   if (s.reason === 'lost') return 'Reconnecting to BroTown…';
   if (s.reason === 'no-caps' || (s.reason && s.reason.indexOf('missing:') === 0)) {
     return 'The game server isn’t fully up yet — retrying…';
