@@ -57,13 +57,19 @@ export { farmWorkerWanted };
    another, a frame between: asked all at once their files land together and
    the nine page packs (gearSheets.js packTrimmed, 3 to 7 ms each) ran in one
    task -- 50.4 ms `pack-page` at mp-heldsweep's `dig` with the switch.
-   `steps` are functions, each starting one strip and giving back its
-   promise (or nothing).  Without the switch _makeFarm asks them all at once,
-   as before. */
-export function farmGearInTurn(steps) {
-  return steps.reduce((p, step) => p.then(step).then(() => new Promise((res) => setTimeout(res, 16))), Promise.resolve());
+   `asks` are functions, each starting one strip and giving back its promise
+   (or nothing).  Without the switch farmGearAsk asks them all at once, in
+   their order, and gives back their promises: the loop as it was. */
+export function farmGearAsk(asks, inTurn) {
+  if (farmEarlyOn()) { inTurn.push(...asks); return []; }
+  return asks.map((ask) => ask()).filter(Boolean);
 }
-
+/** The asks kept for their turn: one chain, each only while `alive()` (a
+ *  newer make, the renderer gone), a frame between.  None kept: nothing. */
+export function farmGearInTurn(inTurn, alive) {
+  if (!inTurn.length) return [];
+  return [inTurn.reduce((p, ask) => p.then(() => alive() && ask()).then(() => new Promise((res) => setTimeout(res, 16))), Promise.resolve())];
+}
 
 /** Ask the worker for one move's bake.  Resolves the worker's answer, or null
  *  (no worker, the file did not load, a decode failed): the page bakes it. */

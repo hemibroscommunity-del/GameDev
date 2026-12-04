@@ -258,19 +258,19 @@ for (const [long, T] of WHEELS) {
   const calls = (work.match(/warmTownTools\(/g) || []).length;
   check('9b: the one call to warmTownTools is behind the switch (townWork.js), where the plot is chosen',
     calls === 1 && /if \(ch && ch\.square && !S\._townTools && farmEarlyOn\(\)\) warmTownTools\(S\);/.test(work));
-  const elsewhere = [];
-  for (const f of ['src/ui/BroTown.jsx', 'src/game/desktopControls.js', 'src/rendering/townPlots.js', 'src/rendering/systems/effectsRenderer.js']) {
-    if (/warmTownTools/.test(src(f))) elsewhere.push(f);
-  }
+  /* by system, never a big file's path (tests-by-system): every file of every system, save the two it lives in */
+  const { systemNames, findIn, readSystem } = await import('./lib/filesOf.mjs');
+  const elsewhere = systemNames().flatMap((sy) => findIn(sy, /warmTownTools\s*\(|import[^;]*warmTownTools/)).filter((m) => !/src\/game\/(townWork|farmTrip)\.js$/.test(m.file)).map((m) => m.file + ':' + m.line);
   check('9c: nothing else makes the moves early (the step\'s hold and farmToolsWanted as they were)', elsewhere.length === 0
     && !/farmEarly/.test((tools.match(/export function farmToolsWanted[\s\S]*?\n\}/) || [''])[0])
     && /export function warmTownTools\(S\) \{\s*if \(!S \|\| S\._townTools\) return false;/.test(trip), elsewhere);
   /* 9d: the page's own work with the switch: the gear strips one at a time and the uploads one a task -- each
      behind farmEarlyOn(), the other branch the call as before (mp-heldsweep `dig`, BT_HS_QUERY=farmearly=1) */
-  const er = src('src/rendering/systems/effectsRenderer.js'), fb = src('src/rendering/farmBake.js');
+  const er = [...readSystem('render').values()].join('\n'), fb = src('src/rendering/farmBake.js');
   check('9d: with the switch off the gear strips are asked at once and the uploads made in the run, as before',
-    /if \(early\) inTurn\.push\([^\n]*\); else \{ const p = go\(\); if \(p\) jobs\.push\(p\); \}/.test(er)
-    && /early = farmEarlyOn\(\)/.test(er)
+    /export function farmGearAsk\(asks, inTurn\) \{\s*if \(farmEarlyOn\(\)\) \{ inTurn\.push\(\.\.\.asks\); return \[\]; \}\s*return asks\.map\(\(ask\) => ask\(\)\)\.filter\(Boolean\);/.test(fb)
+    && /if \(!inTurn\.length\) return \[\];/.test(fb)
+    && /jobs\.push\(\.\.\.farmGearAsk\(FARM_GEAR\.map/.test(er)
     && /if \(farmEarlyOn\(\)\) _uploadSoon\(keep\); else keep\(\);/.test(fb)
     && /frames\[a\] = \(cv \|\| !farmEarlyOn\(\)\) \? this\._gpuOnly\(arr\) : arr;/.test(er));
 }

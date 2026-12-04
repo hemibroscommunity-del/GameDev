@@ -203,7 +203,7 @@ import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees as
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
-import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
+import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
 import { shirtWorkerOff } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
@@ -16506,7 +16506,7 @@ export class EffectsRenderer {
     }
     this._makeFarm = () => {
       const gen = ++this._farmGen;
-      const jobs = [this._bakeFarmBodies(gen)], early = farmEarlyOn(), inTurn = [];
+      const jobs = [this._bakeFarmBodies(gen)], inTurn = [];
       for (const a of Object.keys(FARM_ANIMS)) {
         const A = FARM_ANIMS[a];
         if (A.prop) {
@@ -16520,12 +16520,9 @@ export class EffectsRenderer {
         }
         /* the shirt, plate and greaves, cut and cropped by the gear loader,
            waited for */
-        for (const [slot, item] of FARM_GEAR) {
-          const go = () => { this._gearStripFrame(slot, item, A.pose, 'south', A.fw, 0); return this._gearStripP && this._gearStripP[slot + '/' + item + '/' + A.pose + '/south']; };
-          if (early) inTurn.push(() => gen === this._farmGen && !this._destroyed && go()); else { const p = go(); if (p) jobs.push(p); }   /* v2.3.7011: `?farmearly=1`, one at a time (farmBake.js farmGearInTurn) */
-        }
+        jobs.push(...farmGearAsk(FARM_GEAR.map(([slot, item]) => () => (this._gearStripFrame(slot, item, A.pose, 'south', A.fw, 0), this._gearStripP && this._gearStripP[slot + '/' + item + '/' + A.pose + '/south'])), inTurn));   /* v2.3.7011: asked at once, or with `?farmearly=1` one at a time (farmBake.js) */
       }
-      if (inTurn.length) jobs.push(farmGearInTurn(inTurn));
+      jobs.push(...farmGearInTurn(inTurn, () => gen === this._farmGen && !this._destroyed));
       jobs.push(this._warmFarmDressed());
       return Promise.all(jobs).then(() => gen === this._farmGen && !this._destroyed && this._farmReadyNow());
     };
