@@ -171,13 +171,26 @@ async function walkShots(P, rec, on) {
 }
 
 /* ═══ v2.3.7146 (card MAT): FIRE'S LIGHT FLICKERS AT NIGHT ═══
-   At night (`?tod=night`) in BroTown, the first fire light the light map lays this frame (a lamp post's, worldFx.js;
+   At night (window.__btTod, over the harness's noon) beside BroTown's nearest lamp post, the first fire light the light map lays this frame (a lamp post's, worldFx.js;
    __btWorldFx().fire), read 16 times over 2.4 s: with `?flicker=1` it is the fire rule's flicker, inside 1 - DEPTH ..
    1 and moving by more than a few hundredths; without it, the old slow breath. */
 async function flickerShots(P, rec, on) {
   const tag = on ? 'on' : 'off';
+  /* the harness holds every page at noon (window.__btTod = 'day', over ?tod): night is set here, beside the nearest
+     lamp post (a fire light the light map lays), and day put back after */
+  const lamp = await P.page.evaluate(() => {
+    const S = window._gameState.current, W = window.__btWheelObjects;
+    const l = W ? W.near(S.player.x, S.player.y, 2400).filter((o) => /^lamp(-|$)/.test(String(o.id || ''))).sort((a, b) => Math.hypot(a.x - S.player.x, a.y - S.player.y) - Math.hypot(b.x - S.player.x, b.y - S.player.y))[0] : null;
+    return l ? { x: l.x, y: l.y, id: l.id } : null;
+  });
+  if (lamp) await H.glideTo(P, lamp.x + 40, lamp.y + 30, { timeoutMs: 40000 });
+  await P.page.evaluate(() => { window.__btTod = 'night'; });
+  await P.page.waitForTimeout(2500);
   const seen = [];
   for (let k = 0; k < 16; k++) { seen.push(await P.page.evaluate(() => (window.__btWorldFx ? window.__btWorldFx().fire : null))); await P.page.waitForTimeout(150); }
+  const night = await P.page.evaluate(() => (window.__btWorldFx ? window.__btWorldFx().night : null));
+  await P.page.evaluate(() => { window.__btTod = 'day'; });
+  console.log('    flicker ' + tag + ': by the lamp ' + JSON.stringify(lamp) + ', night ' + JSON.stringify(night));
   const v = seen.filter(Boolean);
   console.log('    flicker ' + tag + ': ' + JSON.stringify(v.map((f) => f.kind + ':' + f.fl.toFixed(3) + (f.flk ? '*' : ''))));
   rec.ok('flicker ' + tag + ': a fire\'s light at night near him (guard)', v.length >= 8, seen.slice(0, 3));
@@ -191,9 +204,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1&tod=night', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1', OUT);   /* v2.3.7141: on by default (the owner liked it) */
   try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
-  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0&tod=night', OUT);   /* the off-ramp */
+  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
     await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */
