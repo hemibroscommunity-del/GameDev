@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "90e74e25a4e7f8137713ea621ced4801cb8c092c",
+  "tree": "bf1c28bbabb09663d96956d5ff92b70da57b72fc",
+  "committedAt": "2026-12-03T16:54:55-08:00",
+  "subject": "Merge pull request #2596 from hemibroscommunity-del/claude/og-fish-deadcheck",
+  "files": 10228,
+  "bytes": 1171311960,
+  "listingSha256": "138bdc509b1394f50ca96662b784ba5f8095cc1bc6053210676baee09c49cfb8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

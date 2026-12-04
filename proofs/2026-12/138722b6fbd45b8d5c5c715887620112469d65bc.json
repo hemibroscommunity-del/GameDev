@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "138722b6fbd45b8d5c5c715887620112469d65bc",
+  "tree": "9c81208434d53594fb5a36419a64d4c14b6bf682",
+  "committedAt": "2026-12-03T17:01:51-08:00",
+  "subject": "Merge pull request #2586 from hemibroscommunity-del/claude/art-lawwords",
+  "files": 10229,
+  "bytes": 1171337165,
+  "listingSha256": "2f6d136903f3896fd0fce058096eaab502497303491402d714dc9b7385e3758f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
