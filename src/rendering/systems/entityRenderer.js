@@ -173,7 +173,7 @@ import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFra
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
-import { clothSwing, pieceStrength, moveByMatter } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT); v2.3.7141: + the hair's bounce */
+import { clothSwing, pieceStrength, moveByMatter, capeWind } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT); v2.3.7141: + the hair's bounce */
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
 import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
@@ -1972,7 +1972,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
    * block drew inline (matter-table.test §3).  The cape's strength is read
    * once a cape (pieceStrength keeps it on the display), never looked up a
    * frame (dodge D5). */
-  const sw = clothSwing(tune, pose === 'jog', mirror, Math.abs(spr.scale.x), pieceStrength(display, 'cape', capeId));
+  const sw = clothSwing(tune, pose === 'jog', mirror, Math.abs(spr.scale.x), pieceStrength(display, 'cape', capeId), capeWind(display));   /* v2.3.7148: + the wind, ?capewind=1 */
   /* One seat for every layer, so the scale, the pivot and the y-compensation
      cannot drift between them -- only the two motion terms differ, and they
      are arguments. */

@@ -32,6 +32,7 @@
 
 import { sw } from './switches.js';   /* v2.3.7141: ?materials=1 */
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../data/wheelMaterials.js';   /* v2.3.7142: what a Wheel object is made of */
+import { windAt, gustAt } from './timeOfDay.js';   /* v2.3.7148: the trees' wind and gust fronts, for cloth in the wind */
 
 /* The seven matters (part 12c).  `moves`: none, bounce or sway.  `light`:
    as drawn, shines (the shine's program) or glows (never shaded).  `colour`:
@@ -171,11 +172,13 @@ export function matterReads() { return _reads; }
  * One object, reused: a frame's caller reads its four numbers before the next
  * call. */
 const _SWING = { panelTilt: 0, panelSlide: 0, hoodTilt: 0, hoodSlide: 0 };
-export function clothSwing(tune, jogging, mirror, sx, strength) {
+export function clothSwing(tune, jogging, mirror, sx, strength, wind) {
   const sign = mirror ? -1 : 1;
   const k = (strength === undefined) ? 1 : strength;
   const dx = Number(tune.dx) || 0;
-  const panelTilt = jogging ? (tune.tilt * sign) * k : 0;
+  /* v2.3.7148: `wind` (radians, capeWind) leans the panels while he is NOT
+     running; 0 (or none) keeps today's still cape exactly */
+  const panelTilt = jogging ? (tune.tilt * sign) * k : (wind ? wind * k : 0);
   const panelSlide = jogging ? (dx * sx * sign) * k : 0;
   _SWING.panelTilt = panelTilt;
   _SWING.panelSlide = panelSlide;
@@ -460,4 +463,44 @@ export function fireFlicker(now, x, y) {
   const p = x * 0.0173 + y * 0.0291;
   const w = Math.sin(t * FIRE_FLICKER.W1 + p) * 0.5 + Math.sin(t * FIRE_FLICKER.W2 + p * 1.7) * 0.3 + Math.sin(t * FIRE_FLICKER.W3 + p * 2.9) * 0.2;
   return 1 - FIRE_FLICKER.DEPTH * (0.5 + 0.5 * w);
+}
+
+/* ═══ v2.3.7148: THE CAPE IN THE WIND (card MAT; LOOK: MAT NEXT, row 1) ═══
+ * Standing (or walking) without running, a cape's back panels lean with the
+ * gusts that sway the trees (timeOfDay.js gustAt and windAt): a slow breath
+ * of a breeze, and a gust laying them over downwind.  The hood stays on his
+ * head (its share of the panels' tilt is clothSwing's hoodTiltK, 0).
+ * Running, the cape's own trailing swing wins, as today.
+ *
+ * `?capewind=1` turns it on; OFF by default until the owner has seen it
+ * (TRAPS §305); off with the table's motions (`?materials=0`).
+ *
+ * Arithmetic only: a gust and a sine per caped figure a frame, its place
+ * read off the figure's own display (world px). */
+let _capeWindOn = null;
+export function capeWindOn() {
+  if (_capeWindOn === null) _capeWindOn = typeof location !== 'undefined' && sw('capewind');
+  return _capeWindOn && mattersOn();
+}
+export function setCapeWindOn(v) { _capeWindOn = !!v; }
+/* degrees at the hem: the breeze's swing, its speed, a full gust's lean */
+export const CAPE_WIND = Object.freeze({ amp: 1.2, hz: 0.3, gust: 6 });
+const _DEG = Math.PI / 180;
+/** The wind's lean (radians, about the shoulders) for a cape on a figure
+ *  standing at world (x, y), at page time `nowMs` and wall time `wallMs`.
+ *  Positive turns the hem to the left, so a wind blowing east lays it to
+ *  the right. */
+export function capeWindAt(x, y, nowMs, wallMs) {
+  const t = nowMs / 1000;
+  const wind = windAt(wallMs);
+  const g = gustAt(x, y, t, wind);
+  const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+  const ph = (x * 0.011 + y * 0.017) % 6.283;
+  return -_DEG * (CAPE_WIND.amp * Math.sin(t * 6.283 * CAPE_WIND.hz + ph) + down * CAPE_WIND.gust * g);
+}
+/** For the cape's placement: the wind's lean for this figure (its display
+ *  in world px), 0 when the switch is off. */
+export function capeWind(holder) {
+  if (!capeWindOn() || !holder) return 0;
+  return capeWindAt(+holder.x || 0, +holder.y || 0, (typeof performance !== 'undefined') ? performance.now() : Date.now(), Date.now());
 }

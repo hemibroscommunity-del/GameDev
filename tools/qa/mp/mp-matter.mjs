@@ -28,6 +28,9 @@
  * v2.3.7145, WALKING THROUGH (walkShots): with `?walkbend=1` the nearest bush
  * leans away from him standing either side of it; off, the wind's alone.
  *
+ * v2.3.7148, CAPE WIND (capeWindShots): with `?capewind=1`, standing, the
+ * cape's panels lean with the wind and the hood stays at 0.
+ *
  * v2.3.7146, FLICKER (flickerShots): at night, with `?flicker=1` the light
  * fires cast flickers by the fire rule; off, the old slow breath.
  */
@@ -200,12 +203,37 @@ async function flickerShots(P, rec, on) {
   else rec.ok('flicker off: the old breath, no flicker', v.every((f) => !f.flk), v.slice(0, 3));
 }
 
+/* ═══ v2.3.7148 (card MAT): THE CAPE IN THE WIND ═══
+   The crimson cape worn on the page, him standing facing south: the panels' (back sprite's) rotation read 16 times over
+   3 s.  With `?capewind=1` it leans and moves with the wind, the hood (front sprite) at 0; without, both 0 (the cape's
+   own checks on the off page). */
+async function capeWindShots(P, rec) {
+  await P.page.evaluate(() => { window.__btAmbienceOff = false; if (window.__btSetCape) window.__btSetCape('crimson'); });
+  await P.page.evaluate(() => { const S = window._gameState.current; S.stickX = 0; S.stickY = 1; });
+  await P.page.waitForTimeout(250);
+  await P.page.evaluate(() => { const S = window._gameState.current; S.stickX = 0; S.stickY = 0; });
+  await P.page.waitForTimeout(2500);
+  const seen = [];
+  for (let k = 0; k < 16; k++) {
+    seen.push(await P.page.evaluate(() => { const R = window._pixiRenderer; const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+      const b = d && d._capeBackSprite, f = d && d._capeSprite;
+      return { back: b && b.visible ? +b.rotation.toFixed(4) : null, front: f && f.visible ? +f.rotation.toFixed(4) : null }; }));
+    await P.page.waitForTimeout(190);
+  }
+  console.log('    cape in the wind: ' + JSON.stringify(seen.map((r) => r.back)) + ' (hood ' + JSON.stringify(seen.map((r) => r.front).slice(0, 4)) + ')');
+  const backs = seen.map((r) => r.back).filter((v) => typeof v === 'number');
+  rec.ok('cape wind (guard): the cape worn, its panels drawn behind him', backs.length >= 8, seen.slice(0, 3));
+  if (backs.length < 8) return;
+  rec.ok('cape wind on (?capewind=1): standing, the panels lean with the wind and move, the hood stays at 0',
+    backs.some((v) => Math.abs(v) > 0.003) && Math.max(...backs) - Math.min(...backs) > 0.002 && seen.every((r) => r.front === null || r.front === 0), { backs, front: seen.map((r) => r.front) });
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1', OUT);   /* v2.3.7141: on by default (the owner liked it) */
-  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1&capewind=1', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); await capeWindShots(Q, rec); } } finally { await Q.ctx.close().catch(() => {}); }
   const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
