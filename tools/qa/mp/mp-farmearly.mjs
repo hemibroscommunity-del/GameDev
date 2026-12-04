@@ -98,10 +98,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await fill();
 
     /* 3. off the safe ground the moves are let go of */
-    const G = await H.wheelGeom();
-    const spoke = Object.keys(G.W.byId)[0];
-    const out = G.along(spoke, 3);   /* a land's third tier: well off the town's safe ground (the first may still be the commons) */
-    await H.hopTo(A, out.x, out.y);   /* as the dig steps stand (a glide this far failed quietly on the box) */
+    /* just past the safe ground's edge, toward the Flame Fields' first
+       monsters (mp-farmfree's way out, which glides there from BroTown; the
+       hops toward a land's far tier never moved the player on the box) */
+    /* a new character is kept on the safe ground until Mayor Bro is met
+       (wheelHome.js wheelCommonsGate): the first quest taken, as the
+       harness opens the lands (H.openLands) */
+    await H.openLands(A, wsPort);
+    await H.waitFor(A, (S) => !!(S.rpg && S.rpg._quests && S.rpg._quests.tut_1), (v) => v, { timeout: 15000, label: 'the first quest taken' }).catch(() => null);
+    const { WHEEL_CENTRE, WHEEL_SAFE_R, WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
+    const at = WHEEL_SPAWNS.ember.points[0];
+    const ra = Math.max(1, Math.hypot(at[0] - WHEEL_CENTRE[0], at[1] - WHEEL_CENTRE[1]));
+    const ko = (WHEEL_SAFE_R + 300) / ra;
+    const out = { x: Math.round(WHEEL_CENTRE[0] + (at[0] - WHEEL_CENTRE[0]) * ko), y: Math.round(WHEEL_CENTRE[1] + (at[1] - WHEEL_CENTRE[1]) * ko) };
+    await H.glideTo(A, out.x, out.y, { speed: 450, timeoutMs: 120000 });
     let gone = null;
     for (const t2 = Date.now(); Date.now() - t2 < 20000;) {
       gone = await farmState();
@@ -109,7 +119,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await A.page.waitForTimeout(300);
     }
     const mb2 = await gpu();
-    const where = await A.page.evaluate(() => { const S = window._gameState.current; return { z: S.currentZone, x: Math.round(S.player.x), y: Math.round(S.player.y), tools: !!S._townTools }; });
+    const where = await A.page.evaluate((c) => { const S = window._gameState.current; return { z: S.currentZone, x: Math.round(S.player.x), y: Math.round(S.player.y), fromCentre: Math.round(Math.hypot(S.player.x - c[0], S.player.y - c[1])), tools: !!S._townTools }; }, WHEEL_CENTRE);
     rec.ok(`3: off the safe ground the moves are let go of (${gone}; the graphics chip ${mb2} MB)`, gone !== 'ready' && gone !== 'loading', { gone, mb2, where, out });
   } finally {
     stop();

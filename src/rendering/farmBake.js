@@ -52,6 +52,19 @@ function _uploadSoon(fn) {
 
 export { farmWorkerWanted };
 
+/* v2.3.7011 (`?farmearly=1`): and the nine gear strips (the shirt, plate
+   and greaves of each move, effectsRenderer.js _makeFarm) one after
+   another, a frame between: asked all at once their files land together and
+   the nine page packs (gearSheets.js packTrimmed, 3 to 7 ms each) ran in one
+   task -- 50.4 ms `pack-page` at mp-heldsweep's `dig` with the switch.
+   `steps` are functions, each starting one strip and giving back its
+   promise (or nothing).  Without the switch _makeFarm asks them all at once,
+   as before. */
+export function farmGearInTurn(steps) {
+  return steps.reduce((p, step) => p.then(step).then(() => new Promise((res) => setTimeout(res, 16))), Promise.resolve());
+}
+
+
 /** Ask the worker for one move's bake.  Resolves the worker's answer, or null
  *  (no worker, the file did not load, a decode failed): the page bakes it. */
 export function farmAskWorker(url, job, fw, fh) {

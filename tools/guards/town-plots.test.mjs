@@ -265,6 +265,13 @@ for (const [long, T] of WHEELS) {
   check('9c: nothing else makes the moves early (the step\'s hold and farmToolsWanted as they were)', elsewhere.length === 0
     && !/farmEarly/.test((tools.match(/export function farmToolsWanted[\s\S]*?\n\}/) || [''])[0])
     && /export function warmTownTools\(S\) \{\s*if \(!S \|\| S\._townTools\) return false;/.test(trip), elsewhere);
+  /* 9d: the page's own work with the switch: the gear strips one at a time and the uploads one a task -- each
+     behind farmEarlyOn(), the other branch the call as before (mp-heldsweep `dig`, BT_HS_QUERY=farmearly=1) */
+  const er = src('src/rendering/systems/effectsRenderer.js'), fb = src('src/rendering/farmBake.js');
+  check('9d: with the switch off the gear strips are asked at once and the uploads made in the run, as before',
+    /if \(early\) inTurn\.push\([^\n]*\); else \{ const p = go\(\); if \(p\) jobs\.push\(p\); \}/.test(er)
+    && /early = farmEarlyOn\(\)/.test(er)
+    && /if \(farmEarlyOn\(\)\) _uploadSoon\(keep\); else keep\(\);/.test(fb));
 }
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');
