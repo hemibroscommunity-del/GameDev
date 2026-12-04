@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "3930d9d3224cee3bf09fdb327dd6506fff873ec0",
+  "tree": "b3c1b28646551a41ff9d7234e307e7fafa50e0b0",
+  "committedAt": "2026-12-03T16:26:55-08:00",
+  "subject": "Merge pull request #2592 from hemibroscommunity-del/claude/mat-proof",
+  "files": 10227,
+  "bytes": 1171301553,
+  "listingSha256": "c459ff538eff3e3287a82a9e0eb6af06ba86e152396e463e19c55ccb26281186",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
