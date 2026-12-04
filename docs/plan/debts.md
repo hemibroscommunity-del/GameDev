@@ -1716,7 +1716,8 @@ bakes the copy in play and keeps it (0.03-0.14 MB); 2 of 4 townsfolk
 checked, standing. lit-kit-phone: sword and sheathed greatsword share one
 twin softened at 26 px (the greatsword a little soft lit; written in
 `bladeSoft.js`). lit-pickup: `_bodyHeadMarks` sits under the head for one
-frame when the head is lifted. lit-dialogue-heads: a cold open hides the
+frame when the head is lifted (SETTLED v2.3.7105, card OG: it moves with
+the head, lifted or tucked; lit-pickup §7). lit-dialogue-heads: a cold open hides the
 head up to 400 ms (HEAD_WAIT_MS), unmeasured on a slow phone; its
 getImageData on opening a window (a few ms) not shown in mp-heldsweep;
 the card's mp-phoneframe check not run. STILL OPEN ON MAIN (sitting
