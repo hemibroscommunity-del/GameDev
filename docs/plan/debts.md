@@ -1137,9 +1137,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   green in Server CI on the same commit and 60 of 60 under load on the
   orchestrator's box: the test's `tick()` gates or the worker's join
   against a Forget, not told apart (the orchestrator, 61).
-- `node tools/dev/state-census.mjs --check` is red on `main` 096d7000
+- ~~`node tools/dev/state-census.mjs --check` is red on `main` 096d7000
   (`docs/plan/census/state.md` not what the code says: 913 files then,
-  1098 now); precheck does not run it (65).
+  1098 now); precheck does not run it (65).~~ Written again by v2.3.7047
+  (card TRE part 9) at main 3b68c586: `--write`, then `--check` "the page is
+  true" (674 fields, 1878 variables, 1400 files). Precheck still does not
+  run it, so it drifts again with every PR under src/: a page to write again
+  when card U next needs it, not a gate.
 - `mp-onboarding` is flaky on `main` d42e48ac: 5/5 then 2/5 (the intro
   clip's lift, the rail, the first tap), and 4/5 then 5/5 on #2377 (68).
 - `mp-heldsweep`'s sample is red on `main` d42e48ac at the ride (`other:
