@@ -208,6 +208,9 @@ async function pickupVisit(P, L, OUT, rec) {
     if (!tag) {
       if (o.key === 'plate') rec.ok(L.name + ': picking up in a chest plate, his body from the numbers with his drawings over it', !!(body && body.look && marks && marks.alpha > 0), { body, marks });
       rec.ok(L.name + ': ' + o.key + ': the head over the plates from the numbers (bodyheads), his drawings over it', !!(head && head.look && headMarks && headMarks.alpha > 0), { head, headMarks });
+      /* v2.3.7105: drawn in order, the drawings the very next thing after the head (never under it, never over a plate it went behind) */
+      const hi = own.indexOf(head), mi = own.indexOf(headMarks);
+      rec.ok(L.name + ': ' + o.key + ': the head\'s drawings drawn right after the head', hi >= 0 && mi === hi + 1, { order: own.map((x) => x.name) });
     } else rec.ok(L.name + ': ' + o.key + ' (' + tag + '): the head over the plates his full-colour copy, as before', !!(head && !head.look), head);
   }
   await P.page.evaluate(() => { window.__pickPinOff = true; });

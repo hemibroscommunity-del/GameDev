@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 8 (tag 7095): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Part 9 (tag 7093): a ground's second version, from its first
 
 The owner, 2026-12-03, asked whether a script may make each ground's second
@@ -175,3 +187,12 @@ building, so a stall with its keeper does the same job; the working split of
 4 buildings, 2 tents and 10 stalls; what it costs and saves; the builder's
 jobs) and the proof before any volume, ONE stall's prompt whole:
 `docs/plan/census/ART-forge-stall.md`. The 16 building prompts are on hold.
+
+## The market town's stall sheets, held until the forge is seen (tag 7098)
+
+Docs only: `docs/plan/census/ART-stall-sheets.md`, the prompts for the split
+as it stands (three sheets of stalls, the gem table on green, the two tents;
+the four buildings' prompts are those of `ART-brotown-evenings.md`), each
+stall carrying its building's jokes and sign, what hangs from it a piece of
+its own. Marked NOT for handing over until the owner has seen the forge and
+said "Good split" or his own.
