@@ -7,7 +7,8 @@
  *
  *   1. the preview opens in BroTown (the world, its short preview Wheel) and
  *      all 21 townsfolk stand at their places (the 20 of WHEEL_TOWNSFOLK and
- *      Mayor Bro), still, each of the 20 drawn with a stall behind him;
+ *      Mayor Bro), still, 15 drawn with a stall behind him (v2.3.7163: the
+ *      five who keep no building stand free, with none);
  *   2. standing in the middle of the square on an upright iPhone-sized
  *      screen (390 x 844 CSS px): how many of the 21 are WHOLLY on the play
  *      area (figure and name plate, inside the canvas and above the band at
@@ -56,8 +57,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const folk = await H.readState(P, (S) => (S.npcs || []).map((n) => ({ id: n.id, name: n.name, x: n.x, y: n.y, stall: !!n.stall })));
     const stalls = folk.filter((n) => n.stall);
     const mid = stalls.length ? { x: stalls.reduce((a, n) => a + n.x, 0) / stalls.length, y: stalls.reduce((a, n) => a + n.y, 0) / stalls.length } : null;
-    rec.ok(`1. twenty stand at stalls, the Mayor among them in the square (${stalls.length} with a stall)`,
-      stalls.length === 20 && folk.some((n) => n.name === 'Mayor Bro' && !n.stall), folk.map((n) => n.name));
+    /* v2.3.7163 (card ART, part 13): fifteen stalls -- the five who keep no
+       building stand free in the square (stallTownRows.js STALL_FREE) */
+    const FREE = ['Beastmaster Bro', 'Lil Bro', 'Bean', 'Tourist Terry', 'Old Man Reel'];
+    rec.ok(`1. fifteen stand at stalls, the Mayor and the five who keep no building free in the square (${stalls.length} with a stall)`,
+      stalls.length === 15 && folk.some((n) => n.name === 'Mayor Bro' && !n.stall) && FREE.every((w) => folk.some((n) => n.name === w && !n.stall)), folk.map((n) => [n.name, n.stall]));
     if (mid) await H.hopTo(P, mid.x, mid.y, { step: 100, gap: 260, tries: 90 });
     /* the camera settled on him (this box draws a few frames a second) */
     let prevCam = null;
@@ -160,7 +164,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* ── 2b. v2.3.7096 (card ART, part 11): a keeper's own stall -- the forge
        behind Blacksmith Bro (stallTown.js STALL_ART: stand-ins until the
        owner's picture), its banner hung from its beam and moving in the
-       gusts (rendering/stallArt.js; `?stallsway=0` holds it still) ── */
+       gusts (rendering/stallArt.js; v2.3.7147: the materials table's cloth rule, matterTable.js hangSway; `?materials=0` holds it still) ── */
     const forge = async () => P.page.evaluate(() => (window.__btStallArt ? window.__btStallArt() : null));
     const f1 = await forge();
     await P.page.waitForTimeout(1500);

@@ -26,7 +26,23 @@
 /** Take a freshly-loaded page from the splash into the live world.
  *  Resolves once the world is up; throws (with a readable message) if
  *  it never gets there. */
-export async function legacyLogin(page, name, timeout = 90000) {
+/* ═══ v2.3.7109 (card OG): THE FIRST PAGE'S PROGRAMS, AND A REAL JOIN ═══
+   qa-facing timed out here (90 s) on GitHub and on the box, on main too,
+   both attempts.  The cause, profiled (CDP, the box, 2026-12-04): these
+   harnesses run Chromium with `--enable-unsafe-swiftshader`, so every WebGL
+   program compiles in software, and the FIRST page of a browser compiles
+   all of the game's right after Play, in one block of the page's thread:
+   155 to 165 s here ("(program)" 181 of 70 s sampled; the JS under it,
+   Pixi's _createProgramData).  A later page reuses them (the browser's
+   cache).  The wait below could not even run its first poll inside the
+   block, so it lost whenever the block began before that poll (qa-smoke won
+   that race; qa-facing lost it), and what it waited for was true BEFORE any
+   join: `myId` and `currentZone` are the page's own from its boot ('town').
+   Now: a deadline that holds the first page's compile (300 s), and the join
+   itself: `_serverCaps`, set only by the worker's state_sync
+   (wsClient.js).  (tools/qa/mp/harness.mjs enterWorld waits the same way,
+   its first page the box's known flake: not changed here.) */
+export async function legacyLogin(page, name, timeout = 300000) {
   /* Wait for whichever screen this device gets.  A browser whose key
      already has a character skips both screens and walks straight in —
      waiting for a specific screen would hang forever on that path and
@@ -58,7 +74,7 @@ export async function legacyLogin(page, name, timeout = 90000) {
      while.  window._gameState is the REF; the live object is .current. */
   await page.waitForFunction(() => {
     const S = window._gameState && window._gameState.current;
-    return !!(S && S.myId && S.currentZone);
+    return !!(S && S.myId && S.currentZone && S._serverCaps);   /* v2.3.7109: the worker's state_sync came */
   }, null, { timeout, polling: 500 });
 
   /* v2.3.1668: the intro clip is still painted over the live world for

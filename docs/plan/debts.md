@@ -52,6 +52,18 @@ stays with that PR until it lands, and is marked (held).
 
 ## PH
 
+- THE HEAP TRIM, PROMISED TO THE OWNER (v2.3.7046; the owner, 03:20 UTC
+  2026-12-04: *"Raise it"*). The heap line went from 42.5 to 44.0 (#2602:
+  `tools/qa/mp/memory-budget.mjs`, `heap-trend.mjs` HEAP_LINE), and with it
+  the owner was promised a memory trim on the list for a quiet day, and the
+  line lowered again after it. Its three candidates are PTS 11's, in
+  `docs/specs/heap-trim-2026-11-13.md` (its 2026-12-04 note):
+  - the boxed numbers (~2.3 MB);
+  - Pixi's frame Textures and Rectangles (~2.9 MB);
+  - the shader sources kept 3-4 times (~0.5 MB).
+  FINISH LINE: `mp-membudget`'s heap back under 42.5 MB on fast runners
+  (the note measures by runner speed: under 240 s from arrival to trip 3
+  home), and HEAP_LINE lowered to lock it in. A card PH job.
 - `mp-heldsweep` (stand, town, ride; v2.3.6277, sitting 65) red again on
   this box, on `main` 096d7000 alone (`other: R > J` 22.1 ms x2, ride) and
   on the rehearsal's tree 94b52d3c (`other: wrapped` 26.8 ms x3, town; `other:
@@ -1113,10 +1125,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   sideways on main, by estimate: Gear's summary "Eat" about 32 px
   (`gearPanels.css`:67 `min-width:0`, :70 `padding:0 6px`, :69 `flex:0 0
   auto`; `itemActions.js`:61): card UI2-gear's files.
-- precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
+- ~~precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
   (72): `tools/dev/precheck.mjs`:437's `git log main..ref` reads the commits
   the other branch shares with this one; :434 skips only an ancestor. Fix:
-  `git log ref --not baseRef HEAD`. A tool's debt.
+  `git log ref --not baseRef HEAD`. A tool's debt.~~ Mended by v2.3.7045
+  (card TRE part 7): that fix, proved on three local refs (a branch stacked on
+  this one no longer warns of the tags they share; a rival on main that
+  claims the same number still does).
 
 - precheck's [version-tag] reads every commit SUBJECT on main
   (`tools/dev/precheck.mjs` near :395), so a card that renumbers leaves its
@@ -1137,9 +1152,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   green in Server CI on the same commit and 60 of 60 under load on the
   orchestrator's box: the test's `tick()` gates or the worker's join
   against a Forget, not told apart (the orchestrator, 61).
-- `node tools/dev/state-census.mjs --check` is red on `main` 096d7000
+- ~~`node tools/dev/state-census.mjs --check` is red on `main` 096d7000
   (`docs/plan/census/state.md` not what the code says: 913 files then,
-  1098 now); precheck does not run it (65).
+  1098 now); precheck does not run it (65).~~ Written again by v2.3.7047
+  (card TRE part 9) at main 3b68c586: `--write`, then `--check` "the page is
+  true" (674 fields, 1878 variables, 1400 files). Precheck still does not
+  run it, so it drifts again with every PR under src/: a page to write again
+  when card U next needs it, not a gate.
 - `mp-onboarding` is flaky on `main` d42e48ac: 5/5 then 2/5 (the intro
   clip's lift, the rail, the first tap), and 4/5 then 5/5 on #2377 (68).
 - `mp-heldsweep`'s sample is red on `main` d42e48ac at the ride (`other:
@@ -1835,6 +1854,25 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   holder only) for those minutes: as designed (either side ships first).
 - OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
   the warm median is a real score.
-- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+- ~~MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
-  behaviour; NEXT JOB (MAT or TRE): put the comment back.
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.~~ Not a debt
+  (v2.3.7046, card TRE part 8): `src/state/ui.js` is MADE BY MACHINE
+  (`node tools/dev/state-census.mjs --ledger ui --write`; its header: "Never
+  type a row"), and no row of it carries a comment. MAT's merge wrote it as
+  the generator does, and TRE's hand comment was the slip: put back, it would
+  go at the next `--write`. The why of `S._btnFree` lives where it is written
+  and read (`src/ui/BroTown.jsx` beside `_monNear`; `src/game/nodeSeen.js`
+  `pressWithoutTool`).
+- OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
+  for the worker's state_sync (`_serverCaps`) within 300 s; it used to
+  wait for `myId && currentZone`, the page's own from boot (true before any
+  join). On a slow box the first page of a fresh browser holds its thread
+  155-195 s after Play (profiled: native time, Pixi's program setup under
+  it), sends `join` only then, the worker closes that late socket, and the
+  page never opens another ("Still connecting" for ever). So qa-facing,
+  and any qa-* harness whose first page meets that block, reads HONESTLY
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
+  tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
+  after the mend).

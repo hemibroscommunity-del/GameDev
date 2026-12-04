@@ -170,6 +170,21 @@ its subject the earth). The deliberation's pages ask for the same words
 (the Flame Fields' `ember-1`). `public/tools/ground/prompts.js`
 `GRASS_LINE`, the suite `ground-prompts` §5. Studio words only.
 
+## Part 13 (tag 7163): the five who keep no building stand free in the stall town
+
+The owner's split (`docs/ART-REMAKE-PLAN.md` 13b, decided about 00:33 UTC
+2026-12-04): four buildings (Town Hall, Tavern, Bank, Hotel), two big tents
+(Guild Hall, Gambling Den), ten stalls (Blacksmith, Woodworker, Gem Works,
+Cookhouse, Feed & Seed, General Store, Auction House, Post Office, Land
+Office, Sheriff); the five who keep no building (Beastmaster Bro, Lil Bro,
+Bean, Tourist Terry, Old Man Reel) stand in the square with no stall. In
+the stall-town preview (`?stalltown`) those five now keep their places and
+lose the stall behind them (`src/data/stallTownRows.js STALL_FREE`,
+`src/game/stallTown.js hasStall`, `stallTownPage.js folkHasStall`): 15
+stalls and the Mayor. Half of 13e item 2; the buildings and tents at the
+square's edge are the other half. Suites: `stall-town` §1 and §6;
+`mp-stalltown` check 1 counts 15.
+
 ## Next parts (not started)
 
 The owner makes the ground again from the audit; a session lays the zip in
