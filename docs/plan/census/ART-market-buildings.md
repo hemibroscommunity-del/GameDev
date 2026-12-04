@@ -1,4 +1,4 @@
-# ART: the market town's four buildings, prompts whole (v2.3.TAG)
+# ART: the market town's four buildings, prompts whole (v2.3.7160)
 
 **READY TO HAND OVER.** The owner decided the split, about 00:33 UTC 2026-12-04: *"Merge when done. That split looks good except change saloon to tavern"*.
 Four buildings stay, at the edge of the market square: the Town Hall, the
