@@ -293,6 +293,14 @@ One system a PR, in order: the card's PRs 2 to 6 (`docs/plan/cards/PTS.md`; this
    off a level-40 sword reads one pot of 234 for Sword or Character
    (today's 117 + 117) and the reset deals today's 117 and 117. Only the
    banner's "+6" stays behind the cap. `mirror-audit` §12b plays it.
+   **The fold-back (v2.3.6991, PTS part 11)**: with `sixpoints: false` the
+   JOIN folds each weapon's free points back to today's two pots, half to
+   its lane, the rest shared (an odd point to the shared): a re-dealt Sword
+   24 comes back as today's deal exactly (69 lane + 69 shared). It moves
+   points, never removes one; a fold past a pot's 999 is left free.
+   `prog3.js` prog3SixFold, five `six_fold_*` roads, its own switch
+   `sixfold`; suite `six-fold`. Turned back on, the folded points stay in
+   the two pots (all spendable; nothing un-folds).
 3. **6983, the worker: the partners.** A new `server/src/partners.js`
    (`STAT_PARTNERS`, the 13 rows of (b); `_statPartner(ps, stat, cat)`
    returning 1 or `PARTNER_SHARE` 0.8) read at every place a stat is turned
