@@ -448,14 +448,16 @@ export function walkPush(x, y, walkers, n) {
  * reach, three waves out of step, each fire on its own phase from its place
  * so no two pulse together.
  *
- * `?flicker=1` turns it on; OFF by default until the owner has seen it
+ * `?flicker=1` turned it on, OFF by default until the owner had seen it;
+ * v2.3.7152: ON by default on his word (CLAUDE.md part 7: a trial he
+ * likes becomes everyone's default), `?flicker=0` the off-ramp;
  * (TRAPS §305), and off with the table's motions (`?materials=0`).  Without
  * it each light breathes as before (worldFx.js's own slow sine).
  *
  * Arithmetic only: three sines a light on screen, by night. */
 let _flickerOn = null;
 export function flickerOn() {
-  if (_flickerOn === null) _flickerOn = typeof location !== 'undefined' && sw('flicker');
+  if (_flickerOn === null) _flickerOn = typeof location !== 'undefined' && !sw('flicker');   /* v2.3.7152: ON by default (the owner's word), ?flicker=0 the off-ramp */
   return _flickerOn && mattersOn();
 }
 export function setFlickerOn(v) { _flickerOn = !!v; }

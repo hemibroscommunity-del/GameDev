@@ -136,7 +136,7 @@ const FORMS = {
   'fishgrip': '1',
   'fishgriptrousers': '1',
   'fishspot': '0',
-  'flicker': '1',
+  'flicker': '0',
   'flipbake': '0',
   'foldarrow': '0',
   'foldgentle': '0|off|false',
