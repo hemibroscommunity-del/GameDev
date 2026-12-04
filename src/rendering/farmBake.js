@@ -27,8 +27,49 @@ import { Rectangle, Texture } from 'pixi.js';
 import { bakeOnWorker, farmWorkerWanted, noteWorkerSheet } from './bodyBake.js';
 import { keepOnGpuOnly } from './gpuOnly.js';
 import { witnessCanvas } from './canvasWitness.js';
+import { farmEarlyOn } from '../game/farmTools.js';   /* v2.3.7011: `?farmearly=1` (the uploads one a task, below) */
+
+/* ═══ v2.3.7011 (`?farmearly=1`): THE THREE UPLOADS, ONE A TASK ═══
+   Made early (the dig square, game/farmTrip.js warmTownTools) the moves
+   arrive while you walk, with no veil: their three sheets handed to the
+   graphics chip in one run held the page 22.8 ms (mp-heldsweep `dig`,
+   BT_HS_QUERY=farmearly=1), over its 12 ms line.  Each is its own task now,
+   a frame apart; a sheet drawn before its turn is uploaded by the draw, and
+   its turn then only empties the canvas.  Without the switch the run is
+   as before (the hold's veil covers it): today's, exactly. */
+const _uploads = [];
+let _draining = false;
+function _drain() {
+  const fn = _uploads.shift();
+  try { if (fn) fn(); } catch (e) { /* one sheet's upload: the others still go */ }
+  if (_uploads.length) setTimeout(_drain, 16);
+  else _draining = false;
+}
+function _uploadSoon(fn) {
+  _uploads.push(fn);
+  if (!_draining) { _draining = true; setTimeout(_drain, 0); }
+}
 
 export { farmWorkerWanted };
+
+/* v2.3.7011 (`?farmearly=1`): and the nine gear strips (the shirt, plate
+   and greaves of each move, effectsRenderer.js _makeFarm) one after
+   another, a frame between: asked all at once their files land together and
+   the nine page packs (gearSheets.js packTrimmed, 3 to 7 ms each) ran in one
+   task -- 50.4 ms `pack-page` at mp-heldsweep's `dig` with the switch.
+   `asks` are functions, each starting one strip and giving back its promise
+   (or nothing).  Without the switch farmGearAsk asks them all at once, in
+   their order, and gives back their promises: the loop as it was. */
+export function farmGearAsk(asks, inTurn) {
+  if (farmEarlyOn()) { inTurn.push(...asks); return []; }
+  return asks.map((ask) => ask()).filter(Boolean);
+}
+/** The asks kept for their turn: one chain, each only while `alive()` (a
+ *  newer make, the renderer gone), a frame between.  None kept: nothing. */
+export function farmGearInTurn(inTurn, alive) {
+  if (!inTurn.length) return [];
+  return [inTurn.reduce((p, ask) => p.then(() => alive() && ask()).then(() => new Promise((res) => setTimeout(res, 16))), Promise.resolve())];
+}
 
 /** Ask the worker for one move's bake.  Resolves the worker's answer, or null
  *  (no worker, the file did not load, a decode failed): the page bakes it. */
@@ -67,9 +108,12 @@ export function farmFramesOf(w, fw, fh, n, renderer) {
      canvas kept on the graphics chip only -- not on a lost context, where
      the upload would not count */
   if (w.witness) witnessCanvas(cv, w.witness[0], w.witness[1]);
-  let lost = false;
-  try { const gl = renderer && renderer.gl; lost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost()); } catch (e) { lost = true; }
-  if (!lost) keepOnGpuOnly(renderer, src);
+  const keep = () => {
+    let lost = false;
+    try { const gl = renderer && renderer.gl; lost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost()); } catch (e) { lost = true; }
+    if (!lost && !src.destroyed) keepOnGpuOnly(renderer, src);
+  };
+  if (farmEarlyOn()) _uploadSoon(keep); else keep();   /* v2.3.7011: one a task when made early (above) */
   noteWorkerSheet('standin farm', performance.now() - t0);   /* holdNames.js: `standin ` is standin-bake */
   return arr;
 }

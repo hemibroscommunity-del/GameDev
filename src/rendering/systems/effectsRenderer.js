@@ -189,7 +189,7 @@ export const PRINT_TTL_MS = 9000;
 const PRINT_ALPHA = 0.55;  /* pressed snow, not paint */
 
 import { GS_INNER_RADIUS, GS_OUTER_RADIUS, GS_FORWARD_ARC, BLOCK_ARC_HALF, cleaveArcBonus, gatherNodeHpFor /* v2.3.3035: a timer harvest's bar reads the node's HP; v2.3.3251: by its type */, TARGET_PERIMETER_PX /* v2.3.2243 */, monsterBodyOffsetY /* v2.3.2246: the attack caret clears the head */, monsterMeleeHitRadius /* v2.3.2251: sizes the ground ring to the body */, bossSizeK /* v2.3.3556: ...and a dungeon boss's, at its size */, meleeRangeMult /* v2.3.2592: the reach ring and the aim preview grow with the RANGE stat */ } from '@/data/index.js';
-import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
+import { farmToolsWanted, farmMovesZone, FARM_TOOLS_TOWN, farmEarlyOn } from '@/game/farmTools.js';   /* v2.3.7005: the farmer's moves in town too (card FRM PR 5) */
 import { bowReachPx } from '@/data/rangedReach.js';   /* v2.3.2448: the sight stream ends where the arrow does (BOW_RANGE_PX x bowRangeMult); v2.3.6986: as this worker flies it (caps.shortRanged) */
 import { nodeShown } from '@/data/lifeSkills.js';   /* v2.3.7041: what is drawn, the tool's rule and the pines everyone sees (card TRE part 2) */
 import { farmWorkFrame, farmAnimOf, farmWorkBeats, parseFarmEx, farmBeatPlay } from '@/game/farmWork.js';   /* v2.3.3439: the farmer's own moves, frame by frame; and another player's, off their `ex` */
@@ -203,7 +203,7 @@ import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees as
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
-import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
+import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf, farmGearAsk, farmGearInTurn } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
 import { shirtWorkerOff } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
@@ -16506,7 +16506,7 @@ export class EffectsRenderer {
     }
     this._makeFarm = () => {
       const gen = ++this._farmGen;
-      const jobs = [this._bakeFarmBodies(gen)];
+      const jobs = [this._bakeFarmBodies(gen)], inTurn = [];
       for (const a of Object.keys(FARM_ANIMS)) {
         const A = FARM_ANIMS[a];
         if (A.prop) {
@@ -16520,12 +16520,9 @@ export class EffectsRenderer {
         }
         /* the shirt, plate and greaves, cut and cropped by the gear loader,
            waited for */
-        for (const [slot, item] of FARM_GEAR) {
-          this._gearStripFrame(slot, item, A.pose, 'south', A.fw, 0);
-          const p = this._gearStripP && this._gearStripP[slot + '/' + item + '/' + A.pose + '/south'];
-          if (p) jobs.push(p);
-        }
+        jobs.push(...farmGearAsk(FARM_GEAR.map(([slot, item]) => () => (this._gearStripFrame(slot, item, A.pose, 'south', A.fw, 0), this._gearStripP && this._gearStripP[slot + '/' + item + '/' + A.pose + '/south'])), inTurn));   /* v2.3.7011: asked at once, or with `?farmearly=1` one at a time (farmBake.js) */
       }
+      jobs.push(...farmGearInTurn(inTurn, () => gen === this._farmGen && !this._destroyed));
       jobs.push(this._warmFarmDressed());
       return Promise.all(jobs).then(() => gen === this._farmGen && !this._destroyed && this._farmReadyNow());
     };
@@ -16592,7 +16589,7 @@ export class EffectsRenderer {
         if (cv) _probeStandInSkin('farm-' + a, cv);
         const arr = litDeskTagSkill(this._own(cv ? _sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false) : farmFramesOf(ws[i], A.fw, A.fh, A.n, this._captureRenderer)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
-        frames[a] = this._gpuOnly(arr);
+        frames[a] = (cv || !farmEarlyOn()) ? this._gpuOnly(arr) : arr;   /* v2.3.7011: made early (`?farmearly=1`) the worker's frames hand themselves to the graphics chip, one a task (farmBake.js); off: as before */
       });
       const old = this._farmFrames;
       this._farmFrames = frames;
