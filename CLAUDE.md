@@ -95,10 +95,12 @@ spec. Add a line here only for a new RULE every session must follow.
   - the server's future: `docs/WORLD-ARCHITECTURE.md` (§11 costs),
     `docs/SERVER-SPLIT-PLAN.md`, `docs/SUPPORTER-PASS-PLAN.md` (not built);
   - `docs/REPO-SAFETY.md`, `CREDITS.md`.
-- **The art law** (WORLD-BIBLE §6): HD pixel art at 2 px a game px; its numbers
-  and prompt words in `public/tools/style/bible.js`; every picture goes through
-  `public/tools/style/process.js`. Never attach the bro to a ChatGPT prompt (it
-  copies him): the style key is the only reference picture.
+- **The art law** (WORLD-BIBLE §6): painted (owner, 06:19 UTC 2026-12-03:
+  *"Change now"*; a place keeps HD pixel until it is remade) at 2 px a game
+  px; its numbers and prompt words in `public/tools/style/bible.js`; every
+  picture goes through `public/tools/style/process.js`. Never attach the bro
+  to a ChatGPT prompt (it copies him): the style key is the only reference
+  picture.
 
 ## 3. How to work here
 

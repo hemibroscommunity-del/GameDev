@@ -5,7 +5,7 @@
  * a zip is downloaded.  So what is proven is what a slip would cost them:
  *
  *   1. THE PAGE BUILDS the plan and lists every swatch, grouped, each with a
- *      prompt that carries the HD pixel art paragraph, its own brief, the
+ *      prompt that carries the style paragraph (v2.3.7094: painted), its own brief, the
  *      quiet-ground rule and the scale line;
  *   2. THE STYLE KEY is read from the World Builder's storage on the site;
  *   3. A PICTURE IN, through the real file input, comes out as the game will
@@ -151,13 +151,14 @@ try {
   ok(`every swatch is listed, in groups (${first.n}: ${first.groups.length} groups)`, first.n === 51 && first.prompts === 51 && first.groups.length === 12 && first.groups.includes('Water') && first.count === '0 of 51', { n: first.n, groups: first.groups, count: first.count });
   ok('the Water group has the sea, the shallows and fresh water, each a prompt for a seamless square of water (v2.3.2980)',
     first.water.length === 3 && first.water.every((t) => /^A seamless, tileable square texture of water/.test(t) && /no shore, no foam/.test(t)), first.water.map((t) => t.slice(0, 80)));
-  ok('a prompt carries the HD pixel art paragraph, its brief, the quiet-ground rule and the scale', /BroTown HD pixel art/.test(first.commons) &&
-    /short green grass/.test(first.commons) && /The texture is quiet/.test(first.commons) && first.commons.includes(personScale(PIXEL.groundTile * PIXEL.gamePxPerArtPx)) && /one fifth as tall as this picture/.test(first.commons) &&
+  /* v2.3.7094: the ground is painted (the owner, "Change now", 2026-12-03): its paragraph and its even-texture line */
+  ok('a prompt carries the painted style paragraph, its brief, the even-texture rule and the scale', /BroTown painted style/.test(first.commons) && /Strong light and dark at the small scale/.test(first.commons) &&
+    /short green grass/.test(first.commons) && /The texture is even and clean/.test(first.commons) && first.commons.includes(personScale(PIXEL.groundTile * PIXEL.gamePxPerArtPx)) && /one fifth as tall as this picture/.test(first.commons) &&
     /style key/.test(first.commons) && /seamlessly into the opposite edge/.test(first.commons), first.commons.slice(0, 200));
   /* v2.3.2939, owner: the bro is simple pixel art and the world HD, so only
      the style key is attached, and every material is drawn as itself. */
-  ok('...attaching only the style key (never the bro) and asking for every material drawn as itself',
-    /Attached is the game's style key/.test(first.commons) && !/hero|\bbro\b/i.test(first.commons) && /Every material is drawn as itself/.test(first.commons));
+  ok('...attaching only the painted style key (never the bro) and asking for every material painted as itself',
+    /Attached is the game's painted style key/.test(first.commons) && !/hero|\bbro\b/i.test(first.commons) && /Every material is painted as itself/.test(first.commons));
   ok("a stage's prompt is that stage's ground, and a road's allows the road", /patchy snow melting over wet brown grass/.test(first.frost1) && /whole square is this one surface/.test(first.road) && !/no objects, paths or water/.test(first.road));
   /* v2.3.2944, owner: "It's tiling wagon trails sideways" -- nothing in a
      swatch may run one way, and the road no longer asks for ruts */
@@ -530,7 +531,7 @@ try {
     meet.prompts.length === 39 && meet.prompts.includes('commons') && !meet.prompts.includes('road') && !meet.prompts.includes('boardwalk') && !meet.prompts.includes('plaza') && !meet.prompts.includes('thunder-2'), meet.prompts.length);
   ok("...asking for the ground's own loose pieces on one flat magenta, matched to its swatch, never the bro, nothing running one way",
     /Loose EDGE PIECES/.test(meet.commons) && /short green grass/.test(meet.commons) && /#FF00FF/.test(meet.commons) && /this ground's own swatch/.test(meet.commons) &&
-    /style key/.test(meet.commons) && /Nothing in it runs one way/.test(meet.commons) && !/hero|\bbro\b/i.test(meet.commons) && /BroTown HD pixel art/.test(meet.commons), meet.commons.slice(0, 240));
+    /style key/.test(meet.commons) && /Nothing in it runs one way/.test(meet.commons) && !/hero|\bbro\b/i.test(meet.commons) && /BroTown painted style/.test(meet.commons), meet.commons.slice(0, 240));   /* v2.3.7094: painted */
   ok('...says what that ground lies over, and the preview can jump to the longest edges', /lies over Road/.test(meet.over) && meet.spots >= 8, { over: meet.over, spots: meet.spots });
   /* a ChatGPT-shaped edge-pieces picture: 1254 px of flat magenta, fifty
      soft-edged clumps in three greens, and two cut by the picture's edge */
@@ -671,7 +672,7 @@ try {
   ok('...its prompt asks for the ground halfway between the two, attaching the two ground pictures (not the style key, never the bro), nothing running one way, seamless',
     /halfway between two grounds/.test(bl0.prompt) && /Town square: packed pale gravel/.test(bl0.prompt) && /Brotown yards: packed earth/.test(bl0.prompt) &&
     /Attached are the two ground pictures it goes between: Town square and Brotown yards/.test(bl0.prompt) && !/style key/.test(bl0.prompt) && !/hero|\bbro\b/i.test(bl0.prompt) &&
-    /Nothing in it runs one way/.test(bl0.prompt) && /seamlessly into the opposite edge/.test(bl0.prompt) && /BroTown HD pixel art/.test(bl0.prompt), bl0.prompt.slice(0, 300));
+    /Nothing in it runs one way/.test(bl0.prompt) && /seamlessly into the opposite edge/.test(bl0.prompt) && /BroTown painted style/.test(bl0.prompt), bl0.prompt.slice(0, 300));   /* v2.3.7094: painted */
   ok('...and a pair whose grounds are not made yet says to make them first', /Make Town square and Brotown yards first/.test(bl0.sqCard), bl0.sqCard.slice(0, 200));
   await put(page, 'plaza', 'A', await makePicture(page, '#c8bca0', 21));
   await put(page, 'town-yard', 'A', await makePicture(page, '#b07840', 22));
