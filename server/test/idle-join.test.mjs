@@ -23,6 +23,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readSystem } from '../../tools/guards/lib/filesOf.mjs';   /* the big files by their system, never their path (tests-by-system) */
 
 let pass = 0, fail = 0;
 function check(name, ok, info) {
@@ -30,9 +31,9 @@ function check(name, ok, info) {
   else { fail++; console.log('  FAIL ' + name + (info !== undefined ? '  ' + JSON.stringify(info).slice(0, 400) : '')); }
 }
 const SRC = new URL('../../src/', import.meta.url).pathname;
-const WS = readFileSync(join(SRC, 'networking/wsClient.js'), 'utf8');
+const WS = [...readSystem('wire').values()].join('\n');
 const SR = readFileSync(join(SRC, 'networking/serverReady.js'), 'utf8');
-const BT = readFileSync(join(SRC, 'ui/BroTown.jsx'), 'utf8');
+const BT = [...readSystem('ui').values()].join('\n');
 
 const i0 = WS.indexOf('idleLogout: function idleLogout() {');
 const body = i0 >= 0 ? WS.slice(i0, WS.indexOf('\n      },', i0)) : '';
