@@ -31,6 +31,18 @@
    "at the door" (mp-wheeldoors walks it both ways). */
 export const WHEEL_DOOR_REACH = 140;
 
+/* v2.3.7061 (card STL): the name a PLAYER reads for a plot, where it is not
+   the world plan's.  The owner, 2026-12-04: "change saloon to tavern" -- the
+   building players read as the Saloon (Slim's: parties and the alliance) is
+   the Tavern in every word on screen.  The plan's name (public/tools/world/
+   plan.js town.lots) is baked into both Wheels and sent by the worker as the
+   door's `name`, so renaming it there would re-bake the world and deploy the
+   worker; the page renames it here instead (wheelTownDoors.js reads it, and
+   codex-grid F1c holds the Codex to it).  The id stays 'saloon' everywhere
+   (doors, rooms, data-saloon, SaloonPanel, the art's paths), and the painted
+   sign on the building still reads SALOON until the owner repaints it. */
+export const PLAYER_PLACE_NAMES = Object.freeze({ saloon: 'Tavern' });
+
 /* plot id -> TOWN_BUILDINGS id.  MIRROR: plan.js town.lots (id, today) --
    test-world-core checks it. */
 export const WHEEL_BUILDING_DOORS = {

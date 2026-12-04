@@ -377,6 +377,8 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: ['tools/import-decor-art.mjs', 'tools/import_town_props.py', 'tools/import_fountain.py', 'tools/cut_prop_parts.py'], sources: 'assets/prop-source/{decor-frost/frost-*.png,town-props-sheet.png,fountain-sheet.png}, public/sprites/props/{forge,auction-house,bank,mayor-house}.png', draw: 'none', note: 'the old town\'s props: loaded only on the way to the retired town (?nospawn, ?wayback)' }),
   fam('props-buildings', 'supplied', 'public/sprites/props/{auction-house,bank,mayor-house}.png',
     { draw: 'none', note: 'tools/import-building-art.mjs from the owner\'s exports, not kept; the source of the -still pictures and the parts' }),
+  fam('props-stalls', 'made', 'public/sprites/props/stall-*.png',
+    { tool: ['tools/art/forge-stall-standin.py', 'tools/art/forge-stall.mjs'], sources: 'public/sprites/props/market-stall.png (the stand-in); the owner\'s forge stall picture (docs/plan/census/ART-forge-stall.md)', draw: 'file', loader: 'src/rendering/stallArt.js', px: 'art law', note: 'v2.3.7096: the stall town\'s own stalls (?stalltown only, card ART part 11): stand-ins until the owner\'s picture' }),
   fam('props-other', 'made', 'public/sprites/props/{forge,enchanter,market-stall,anvil}.png',
     { tool: 'unknown', draw: 'none', note: 'anvil.png is the source of fx/smith-anvil.webp, forge.png of forge-still' }),
   fam('props-parts', 'made', 'public/sprites/props/{prop-swing@2x,prop-flags}.png',

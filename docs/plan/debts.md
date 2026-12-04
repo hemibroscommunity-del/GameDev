@@ -69,6 +69,31 @@ stays with that PR until it lands, and is marked (held).
 - `src/game/framePacer.js`: at 60 Hz with the chip x4 for good, each
   failed try on the capped wait dips 30 -> 24 for a 10 s window; no check
   holds the rate's dip on a failed try (61).
+- A PAGE debt (TRE's LOOK, 2026-12-04; v2.3.7044): **a rejoin after a thaw
+  holds about 11 MB more of canvases for up to ~40 s.** On a slow runner the page
+  freezes past 5 s on the way in and rejoins (wsClient `_resumeRecover`
+  'thaw'). On 17 of 222 `mp-membudget` arrival readings (memory.yml,
+  12-02 17:08 to 12-04 02:02), the reading came while the page was still
+  coming back:
+  - canvases 21.2 MB where every other reading is 10.x: +11.0 MB, ONE
+    canvas of about 2.9 Mpx, the play area (390 x ~821 CSS px) at dpr 3;
+  - sound 6.2 MB where it is 17.7, the world's sounds not back yet;
+  - both as usual by trip 1's fight.
+  Two jobs went red on it (`canvases` over 14.7, both in-job attempts). On an
+  iPhone a rejoin after a thaw is exactly when memory is tightest.
+  NOT NAMED YET:
+  - the job's `membudget.json` (its per-stop biggest canvases) sits on a
+    blob host the sessions' network refuses;
+  - this box ran in mode A once (main 649e46aa), then could not enter the
+    world at all (2x and 3x throttled, plain, and a scratch thaw scenario: 6 tries);
+  - the two likeliest: (a) the rejoin's re-run of the bro's preload behind its
+    hold veil (`.bt-avatar-hold`), its bake canvases not yet on the chip; (b) a
+    play-area 2D canvas the thaw's own recovery makes.
+  `mp-membudget` now waits for the page to be back before a standing stop and
+  RECORDS what it found when it had to wait (`backFromRejoin.beforeBack`,
+  with its biggest canvases by size, and a "NOT BACK FROM A REJOIN" line).
+  The next CI run that meets it names the canvas: put the name and its MB
+  here, then the page mend (free it, or make it on the chip) is card PH's.
 - `tools/qa/mp/memory-budget.mjs` `buffers`: reads 24.8 on its 24.8 line,
   the next to flap (61: read 24.9 once, 24.8 on the re-run, on PH's head;
   the stack adds no buffer); its row carries a stray "40.0 -> 42.5, RAISED" comment
@@ -1088,10 +1113,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   sideways on main, by estimate: Gear's summary "Eat" about 32 px
   (`gearPanels.css`:67 `min-width:0`, :70 `padding:0 6px`, :69 `flex:0 0
   auto`; `itemActions.js`:61): card UI2-gear's files.
-- precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
+- ~~precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
   (72): `tools/dev/precheck.mjs`:437's `git log main..ref` reads the commits
   the other branch shares with this one; :434 skips only an ancestor. Fix:
-  `git log ref --not baseRef HEAD`. A tool's debt.
+  `git log ref --not baseRef HEAD`. A tool's debt.~~ Mended by v2.3.7045
+  (card TRE part 7): that fix, proved on three local refs (a branch stacked on
+  this one no longer warns of the tags they share; a rival on main that
+  claims the same number still does).
 
 - precheck's [version-tag] reads every commit SUBJECT on main
   (`tools/dev/precheck.mjs` near :395), so a card that renumbers leaves its
@@ -1112,9 +1140,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   green in Server CI on the same commit and 60 of 60 under load on the
   orchestrator's box: the test's `tick()` gates or the worker's join
   against a Forget, not told apart (the orchestrator, 61).
-- `node tools/dev/state-census.mjs --check` is red on `main` 096d7000
+- ~~`node tools/dev/state-census.mjs --check` is red on `main` 096d7000
   (`docs/plan/census/state.md` not what the code says: 913 files then,
-  1098 now); precheck does not run it (65).
+  1098 now); precheck does not run it (65).~~ Written again by v2.3.7047
+  (card TRE part 9) at main 3b68c586: `--write`, then `--check` "the page is
+  true" (674 fields, 1878 variables, 1400 files). Precheck still does not
+  run it, so it drifts again with every PR under src/: a page to write again
+  when card U next needs it, not a gate.
 - `mp-onboarding` is flaky on `main` d42e48ac: 5/5 then 2/5 (the intro
   clip's lift, the rail, the first tap), and 4/5 then 5/5 on #2377 (68).
 - `mp-heldsweep`'s sample is red on `main` d42e48ac at the ride (`other:
@@ -1781,3 +1813,47 @@ reviewed TRE and FRM clean; this sitting re-read only what moved since.
   tree: another unnamed town job (card PH's next job stands). power 1n
   red once more on GitHub (#2571 19899ddb, 17.05 ms): the suite's debt
   (time by work, or a looser line) grows.
+
+## The PRs of sitting 84 (TRE's pines switch, PTS's fold-back, FRM's two, OG's power clock) (v2.3.6889)
+
+Read at main e816cf01; listed on 138722b6 (held by part 72).
+
+- PTS #2583 (v2.3.6991, the fold-back): clean. Every point moved is
+  taken from `free` and `freeBy[cat]` and given back as lane (pool,
+  poolBy[cat]) plus shared, through five rows of POINT_ROADS; a fold that
+  would pass 999 is skipped whole, never cut; `_sanitizeProg3` has made
+  free = the sum of freeBy before the join folds; `sxr` is untouched, so
+  six points put back on later never re-deals what was folded (the
+  builder's choice: they stay in the two pots). Live (six on) it is a
+  no-op.
+- FRM #2584 (v2.3.7007): clean. An 'off' stops `farm_look` for the
+  socket; the renderer's new caps (`townStale(true)`) let it go.
+- FRM #2591 (v2.3.7008, kept tools): clean. The four roads a bag item
+  leaves its owner for another player (item_drop, trade_window,
+  gift_trade, ah_listing; `_escrowTakeItem`'s one caller is the store's
+  listing) each ask `_keptTool`; both trade lanes check again at the
+  commit. NEXT JOB (FRM): the trade2 STAGE refusal has no plant of its own
+  in bag-keeptools (removing the commit's check alone went red, 2c; the
+  stage's alone was not tried).
+- TRE #2590 (v2.3.7042, `townpines`): clean. Both Wheels' commons hold 59
+  nodes, 22 before the pines, 37 pines (`t`, tier 1) after. The page
+  ships before the worker: until the deploy lands, caps.townpines is
+  absent and the commons' pines follow the tool's rule (drawn to an axe
+  holder only) for those minutes: as designed (either side ships first).
+- OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
+  the warm median is a real score.
+- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+  `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.
+- OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
+  for the worker's state_sync (`_serverCaps`) within 300 s; it used to
+  wait for `myId && currentZone`, the page's own from boot (true before any
+  join). On a slow box the first page of a fresh browser holds its thread
+  155-195 s after Play (profiled: native time, Pixi's program setup under
+  it), sends `join` only then, the worker closes that late socket, and the
+  page never opens another ("Still connecting" for ever). So qa-facing,
+  and any qa-* harness whose first page meets that block, reads HONESTLY
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
+  tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
+  after the mend).

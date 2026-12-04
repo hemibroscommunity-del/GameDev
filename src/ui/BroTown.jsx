@@ -1903,8 +1903,9 @@ export var BroTown = function BroTown(_ref0) {
     nearWheelDoor = _useStateWD[0],
     setNearWheelDoor = _useStateWD[1];
   /* v2.3.3032: the Wheel's building door you stand at, for the Enter button
-     (its name on the sign: the button says "Enter SALOON", not the old town's
-     "TAVERN") and, for a plot with nothing behind it yet, the id of the shut
+     (its name on the sign: the button says "Enter BANK"; v2.3.7061: the
+     saloon plot's says "Enter TAVERN", the owner's name, wheelBuildingDoors.js
+     PLAYER_PLACE_NAMES) and, for a plot with nothing behind it yet, the id of the shut
      door -- both synced twice a second with nearBuilding */
   var _useStateWB = useState(null),
     nearDoorLabel = _useStateWB[0],

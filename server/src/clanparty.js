@@ -35,7 +35,7 @@ import { allyName, allyTagOk } from './alliance.js';
 
 export const CLAN_PARTY = {
   /* the refusal every clan request gets now (clan_error's `text`) */
-  REFUSE: 'Make a party in the Saloon'   /* v2.3.4217: no "clans are parties now" -- players never knew the step */,
+  REFUSE: 'Make a party in the Tavern'   /* v2.3.4217: no "clans are parties now" -- players never knew the step; v2.3.7062: the owner's Tavern (was the Saloon; the door's id stays 'saloon') */,
 };
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

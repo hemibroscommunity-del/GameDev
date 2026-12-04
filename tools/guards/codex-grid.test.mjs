@@ -30,7 +30,7 @@ import { codexDropsFor } from '../../src/data/codexDrops.js';
 import { lootChance } from '../../src/game/lootRows.js';
 import { GATHER_REQ_LVL, GATHER_TIER_XP } from '../../src/data/lifeSkills.js';
 import { CODEX_KINDS } from '../../src/data/monsterCodex.js';
-import { WHEEL_TOWNSFOLK } from '../../src/data/wheelBuildingDoors.js';
+import { WHEEL_TOWNSFOLK, PLAYER_PLACE_NAMES } from '../../src/data/wheelBuildingDoors.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 let failed = 0;
@@ -103,10 +103,11 @@ const plan = fs.readFileSync(path.join(ROOT, 'public/tools/world/plan.js'), 'utf
 const wrong = [];
 for (const door of ['store', 'gambling', 'blacksmith', 'townhall', 'woodworker', 'feedseed', 'bank', 'saloon', 'cookhouse', 'gemcutter', 'post', 'landoffice', 'hotel', 'guildhall', 'sheriff', 'auction']) {
   const m = plan.match(new RegExp("id: '" + door + "', name: (\"[^\"]*\"|'[^']*')"));
-  const name = m ? m[1].slice(1, -1) : null;
+  /* v2.3.7061: or the player's name where the page renames the plan's (the Tavern, wheelBuildingDoors.js PLAYER_PLACE_NAMES) */
+  const name = Object.prototype.hasOwnProperty.call(PLAYER_PLACE_NAMES, door) ? PLAYER_PLACE_NAMES[door] : m ? m[1].slice(1, -1) : null;
   if (name !== folkPlace(door)) wrong.push(door + ': ' + folkPlace(door) + ' vs ' + name);
 }
-check('F1c each place the world plan\'s own name', wrong.length === 0, wrong.join('; '));
+check('F1c each place the world plan\'s own name (or the page\'s rename of it)', wrong.length === 0, wrong.join('; '));
 
 /* L. v2.3.6939 (card OG part 19): a quest card's Codex lands on what the quest names */
 {
