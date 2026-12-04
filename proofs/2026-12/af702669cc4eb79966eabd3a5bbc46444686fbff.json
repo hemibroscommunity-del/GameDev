@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "af702669cc4eb79966eabd3a5bbc46444686fbff",
+  "tree": "8c57a6b02a3373d893ecdc14604618a04d19a00b",
+  "committedAt": "2026-12-03T20:05:57-08:00",
+  "subject": "Merge pull request #2621 from hemibroscommunity-del/claude/mat-capewind",
+  "files": 10242,
+  "bytes": 1171651786,
+  "listingSha256": "9fe5f600bb61e85dc5dfc734c8498b659585a501d746c5ad9d03c6aa8a81c71c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
