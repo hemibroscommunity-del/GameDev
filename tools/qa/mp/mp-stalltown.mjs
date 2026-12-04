@@ -204,7 +204,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const ace = await tapOn('Ace');
     const why = ace && ace.npc === 'Ace' ? null : await P.page.evaluate(() => {
       const S = window._gameState.current, a = (S.npcs || []).find((q) => q.name === 'Ace');
-      return { near: S._nearNpc ? S._nearNpc.name : null, busy: !!S._uiBusy, panel: !!document.querySelector('[data-building-panel]'),
+      const pc = document.querySelector('[data-building-panel]');
+      return { near: S._nearNpc ? S._nearNpc.name : null, busy: !!S._uiBusy, panel: pc ? pc.getAttribute('data-building-panel') || true : false, ui: S._uiBusy || null,
         dist: a ? Math.round(Math.hypot(a.x - S.player.x, a.y - S.player.y)) : null, last: window.__btNpcTap || null };
     });
     if (why) await P.page.screenshot({ path: join(OUT, 'stalltown-ace.png') }).catch(() => {});
