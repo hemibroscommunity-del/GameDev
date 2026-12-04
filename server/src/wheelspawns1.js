@@ -188,6 +188,12 @@ export const WHEEL_NODES = {
   verdant: [['o', 17964, 20316, 6], ['t', 16956, 22716, 6], ['o', 18612, 22164, 6], ['t', 17892, 22788, 6], ['o', 18612, 20868, 6], ['t', 17556, 22260, 6], ['f', 18036, 20028, 6], ['o', 15540, 19164, 11], ['t', 16068, 23892, 11], ['o', 14676, 21036, 11], ['t', 16332, 20724, 11], ['o', 16572, 22356, 11], ['t', 14964, 22932, 11], ['o', 13836, 22452, 16], ['t', 14796, 20028, 16], ['o', 12684, 20484, 16], ['t', 14004, 20892, 16], ['o', 13044, 23100, 16], ['t', 14484, 23100, 16], ['f', 14988, 19188, 16], ['f', 15156, 24180, 16], ['o', 12132, 23100, 21], ['t', 12060, 20508, 21], ['o', 11292, 23076, 21], ['t', 11604, 22524, 21], ['o', 12348, 22620, 21], ['t', 11652, 23052, 21]],
 };
 
+/* v2.3.7042 (card TRE part 4): where, in an area's list above, the pines
+ * standing where the oaks stood begin (card TRE part 1, placing.js nodeTrees:
+ * added at the list's END, so every older node keeps its id).  The worker's
+ * kill switch `townpines: false` (wheelzone.js _townPineAt) leaves them out. */
+export const WHEEL_NODE_TREES = { commons: 22 };
+
 /* v2.3.3016: the dungeons' mouths (server/src/wheeldungeon.js): per land
  * whose landmark is one, its name, its tier and that tier's levels, where it
  * stands, and the way back out, a step from it on open ground. */

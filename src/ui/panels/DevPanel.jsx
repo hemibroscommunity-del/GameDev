@@ -271,6 +271,7 @@ const CAP_GATES = [
   'wheelsize' /* v2.3.3315: which Wheel the room plays -- a number, 5 the long one, 1 the short (its kill switch, `wheel5x: false`) */,
   'sprint' /* v2.3.3006: lower case, a kill switch */,
   'sprintpool' /* v2.3.7020 (card SPR): the sprint's own pool (server/src/sprintpool.js) -- lower case, a kill switch */,
+  'townpines' /* v2.3.7042 (card TRE part 4): the pines where the oaks stood, seen by all (server/src/wheelzone.js _townPinesOn; src/game/nodeSeen.js) -- lower case, a kill switch */,
   'fishcatchweigh' /* v2.3.6958 (card OG part 37): every fish weighed at the catch, its weight on the fish card (server/src/fishlog.js _fishWeighAtCatch) -- lower case, a kill switch */,
   'farmspots' /* v2.3.7002 (card FRM): the town's plots (server/src/farmspots.js) -- a count (1 the plots, 2 the shovel's sale), lower case, a kill switch */,
   'wheelnodes' /* v2.3.3012: lower case, a kill switch */,

@@ -446,15 +446,51 @@ export const wheelzoneMethods = {
     return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'wheelnodes') && !f.wheelnodes);
   },
 
+  /* ═══ v2.3.7042: THE PINES WHERE THE OAKS STOOD, THEIR KILL SWITCH (card TRE part 4) ═══
+     Card TRE part 1 (v2.3.7040) made every oak of the town and the commons a
+     tier-1 pine one cuts: the bake adds them at the END of the commons' list
+     (tools/world/bake-wheel-spawns.mjs addNodeTrees), from WHEEL_NODE_TREES
+     on, so every older node keeps its id.  CLAUDE.md part 5: every new server
+     behaviour has a kill switch.  `townpines: false` in liveflags (lower
+     case, TRAPS §117):
+       - caps.townpines goes: the page draws the commons' trees by the tool's
+         rule again (src/game/nodeSeen.js: no pine seen by all, no "You need
+         the axe"), as against a worker before this one;
+       - no wood: a cut of one of them is refused on both of a harvest's
+         paths (gathering.js extraction_start, silent as for no tool;
+         node_strike, `pines-off`) from the moment it is thrown;
+       - a Wheel whose nodes are spawned after it has none of them (not
+         drawn, not solid): the ones already spawned stay until the room
+         restarts, as `wheelnodes`' do.
+     The grove's and the commons' other trees, veins and spots are not these
+     and stay. */
+  _townPinesOn() {
+    const f = this._liveFlags;
+    return !(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'townpines') && !f.townpines);
+  },
+  /** Is place `k` of `area`'s baked list one of the pines where the oaks stood? */
+  _townPineAt(area, k) {
+    const T = this._wheelT(), t = T && T.WHEEL_NODE_TREES;
+    return !!(t && Object.prototype.hasOwnProperty.call(t, area) && typeof t[area] === 'number' && k >= t[area]);
+  },
+  /** Is node `n` of `zone` one of them while `townpines` is thrown (its cut refused)? */
+  _townPineOff(zone, n) {
+    if (zone !== WHEEL_ZONE || !n || typeof n.id !== 'string' || this._townPinesOn()) return false;
+    const m = /^wn-([a-z0-9_]+)-(\d+)$/.exec(n.id);
+    return !!(m && this._townPineAt(m[1], Number(m[2])));
+  },
+
   _wheelSpawnNodes() {
     const WHEEL_NODES = this._wheelT().WHEEL_NODES;   /* v2.3.3315 */
     if (this._wheelNodesOff() || !WHEEL_NODES) return [];
+    const pinesOn = this._townPinesOn();   /* v2.3.7042: `townpines: false` leaves the oaks' pines out */
     const out = [];
     for (const area of Object.keys(WHEEL_NODES)) {
       const list = WHEEL_NODES[area];
       if (!Array.isArray(list)) continue;
       const home = Object.prototype.hasOwnProperty.call(ZONES, area) ? area : null;
       for (let k = 0; k < list.length; k++) {
+        if (!pinesOn && this._townPineAt(area, k)) continue;   /* the ids of the rest are kept: `k` */
         const p = list[k];
         const nodeType = WHEEL.NODE_TYPES[p && p[0]];
         if (!nodeType || typeof p[1] !== 'number' || typeof p[2] !== 'number') continue;

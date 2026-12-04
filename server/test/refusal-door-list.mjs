@@ -168,7 +168,7 @@ export const ALLOW = {
     "if (!nodeId || !zone || !skill)": "shape",
     "if (!list)": "shape",
     "if (!n || !n.alive)": "snap",
-    "if (!this._hasGatherTool(ps, skill))": "snap",
+    "if (!this._hasGatherTool(ps, skill) || this._townPineOff(zone, n))": "snap snap: v2.3.7042, or a pine where an oak stood while `townpines` is thrown (wheelzone.js _townPineOff): its strike is refused `pines-off`",
     "if (!this._gatherLevelOk(ps, n))": "snap",
   },
   '_handleArrowBlast': {

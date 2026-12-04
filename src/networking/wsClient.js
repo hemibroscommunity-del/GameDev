@@ -102,7 +102,7 @@ import { toDisplayDamage } from '@/data/gameSystems.js'; /* v2.3.2520: the displ
 import { setGrottoParty, setWeaponStashMax } from '@/data/gameSystems.js'; /* v2.3.3579: the Mayor's Goo Grotto aside */
 import { WHEEL_DUNGEON_PARTY } from '@/data/wheelDungeons.js'; /* v2.3.3579 */
 import { setOneFormulaEnabled, setOneLevelEnabled, setGearOnLevel } from '@/data/oneFormula.js'; /* v2.3.3260: one formula for every fight; v2.3.3538: one level; v2.3.3544: gear on level */
-import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setSixPointsEnabled, isSixPointsEnabled /* v2.3.6982 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setElemBurstEnabled, setBlockScaleEnabled, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
+import { createGatherNode, spawnMonstersForZone, BT_AUDIO, ZONES, TILE, RARITY_TIERS, ZONE_RESOURCES, createDefaultCompStats, generateZoneMap, recalcDerived, updateZoneDimensions, setGridCapsEnabled, setT2SimpleEnabled, setT2BenchEnabled, setProg3Enabled, setProg3XEnabled, setProg3ElemEnabled /* v2.3.2512 */, setProg3SharedEnabled /* v2.3.2592 */, setSixPointsEnabled, isSixPointsEnabled /* v2.3.6982 */, setProg3RelEnabled /* v2.3.2680 */, setStatCapFree /* v2.3.3578 */, setGearQEnabled /* v2.3.2664 */, setFishHealEnabled /* v2.3.3260 */, setAbilitiesEnabled, abilityRejectText, setTownPinesCap /* v2.3.7042: caps.townpines (game/nodeSeen.js) */, setElemBurstEnabled, setBlockScaleEnabled, PROG3_SKILL_META /* v2.3.2790 */ } from '@/data/index.js';
 import { _objectSpread, _slicedToArray, _toConsumableArray } from '@/lib/babelHelpers.js';
 import { usesClientSideMovement, MONSTER_VARIANTS, isRemnantSkull, applyZoneVariant } from '@/data/monsterVariants.js';
 import { rollMonsterShard, shardByKey } from '@/data/shards.js';
@@ -1947,6 +1947,11 @@ export function setupWebSocket(ctx) {
                    an unknown broadcast, never settle it, and the player
                    would watch a predicted stamina bar drain for nothing. */
                 setAbilitiesEnabled(!!(S._serverCaps && S._serverCaps.abil));
+                /* v2.3.7042 (card TRE part 4): the town's and the commons' pines are seen
+                   by all (drawn, solid, "You need the axe" with no axe: game/nodeSeen.js)
+                   only for a worker that says caps.townpines; absent (an older worker,
+                   or `townpines` thrown), the tool's rule whole, as before card TRE part 2 */
+                setTownPinesCap(!!(S._serverCaps && S._serverCaps.townpines));
                 /* v2.3.1734: Element Burst + the flat special cost.  BOTH
                    gate on this flag, and the second one is the subtle
                    half: _abilityCost is charged by the WORKER, so a new

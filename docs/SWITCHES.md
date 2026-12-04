@@ -899,6 +899,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `retiredlands` | worker | switch | v2.3.4675 | 2026-11-11 | false | logic |  | no | Opens the retired lands again at once. |
 | `?stalltown` | page | lever | v2.3.7060 |  | present | none |  | no | A preview: a town of market stalls, every townsperson at one, on the short world (card STL). |
 | `?tod` | page | lever | v2.3.2703 |  | a phase name or a number (0 to 1) | none |  | no | Sets the time of day. |
+| `townpines` | worker | switch | v2.3.7042 | 2026-12-03 | false | logic |  | no | The pines standing where the town's and the commons' oaks stood (card TRE) are off: the cap `townpines` goes, so the page draws the commons' trees by the tool's rule again (no pine seen by all, no "You need the axe"); a cut of one is refused on both paths and pays no wood; and a Wheel spawned after (a restart, a deploy) has none of them, its ground open grass where the oaks stood. Every other node keeps its id; the grove and the commons' other trees, veins and spots stay. |
 | `?trial` | page | lever | v2.3.2990 |  | present | none |  | no | The world trial's on-screen readout. |
 | `?trialhud` | page | lever | v2.3.2990 |  | present | none |  | no | The world trial's on-screen readout (the same as ?trial). |
 | `?veildoor` | page | switch | v2.3.5525 | 2026-11-17 | =0 | logic |  | no | The world's veils are written to their old fields alone, as the lines before the loading door; S._veils is not kept (nothing reads it to draw). |
