@@ -337,6 +337,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?gearpackgentle` | page | switch | v2.3.4873 | 2026-11-11 | =0, off, false | logic |  | no | Gear sheets are packed flat out, not a few ms at a time. |
 | `?gearretry` | page | switch | v2.3.3870 | 2026-10-29 | =0 | logic | `?retrylooks` | no | Gear sheets that failed are not asked for again. |
 | `?gearwalk` | page | switch | v2.3.4999 | 2026-11-12 | =0 | chip | `lookpalette` | no | Armour's walk frames are baked, not coloured on the chip. |
+| `?hairwind` | page | switch | v2.3.7149 | off | =1 | logic |  | no | Turns on hair leaning in the wind while its wearer is not running: about the crown, with the gusts that sway the trees and the cape, by each hair's strength (the afro 1), never under a hat or the hood (src/game/matterTable.js hairWindAt, moveByMatter; card MAT, the LOOK "MAT NEXT", 2026-12-04). Off by default until the owner has seen it; ?materials=0 stills it too. |
 | `?headframes` | page | lever | v2.3.3852 |  | present | none |  | no | QA: counts the head frames drawn (mp-headframes). |
 | `?headlook` | page | switch | v2.3.4961 | 2026-11-12 | =0, off, false | chip | `lookpalette` | no | Heads are baked the old way, not from the look's numbers. |
 | `?hemiface` | page | switch | v2.3.3957 | 2026-11-03 (v2.3.4049) | =1 | logic |  | no | The Hemi Bro portrait comes back for this tab. |

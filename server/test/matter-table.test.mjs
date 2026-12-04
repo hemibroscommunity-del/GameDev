@@ -55,11 +55,16 @@
  *      the wind (a breeze within its swing, a gust laid downwind), the hood
  *      does not; running, today's trailing swing exactly; a wind of 0 keeps
  *      the still cape exactly (§3's pin holds);
+ *  13. HAIR IN THE WIND (v2.3.7149): off by default (`?hairwind=1`) and
+ *      with the table's motions; not running, the hair's rotation is the
+ *      wind's lean times its strength, within the breeze and a gust; running
+ *      or rolling, under a hat or the hood: no lean; off: a standing
+ *      figure's hair is written nothing (§6's rest holds);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND, hairWindOn, setHairWindOn, hairWindAt, HAIR_WIND } from '../../src/game/matterTable.js';
 import { windAt, gustAt } from '../../src/game/timeOfDay.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
@@ -381,6 +386,35 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(lo >= -maxRad - 1e-9 && hi <= maxRad + 1e-9 && hi - lo > 0.01, '§12 the lean within the breeze and a full gust, and moving', [lo, hi]);
   ok(capeWind({ x: 300, y: 500 }) !== 0, '§12 on: a figure\'s cape takes the wind');
   setCapeWindOn(false); setMattersOn(false);
+}
+
+/* §13 hair in the wind */
+{
+  ok(hairWindOn() === false, '§13 off by default');
+  setHairWindOn(true);
+  ok(hairWindOn() === false, '§13 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(hairWindOn() === true, '§13 on with both');
+  const mk = () => { const w = []; return { w, visible: true, _r: 0, _y: 100, get rotation() { return this._r; }, set rotation(v) { w.push('rotation'); this._r = v; },
+    get y() { return this._y; }, set y(v) { w.push('y'); this._y = v; }, scale: { x: 0.4, y: 0.4 } }; };
+  const h = { x: 500, y: 700 };
+  const s1 = mk();
+  moveByMatter(h, 'hair', 'afro', s1, 'stand', false, 0.4);
+  ok(s1.w.includes('rotation') && s1._r !== 0, '§13 standing: the hair leans with the wind', s1._r);
+  const maxRad = (HAIR_WIND.amp + HAIR_WIND.gust) * Math.PI / 180;
+  let lo = 9, hi = -9;
+  for (let k = 0; k < 400; k++) { const a = hairWindAt(500, 700, k * 233, 1764800000000 + k * 9000); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+  ok(lo >= -maxRad - 1e-9 && hi <= maxRad + 1e-9 && hi - lo > 0.005, '§13 within the breeze and a full gust, and moving', [lo, hi]);
+  ok(Math.sign(hairWindAt(0, 0, 0, 0) || 1) !== 0, '§13 a number');
+  const s2 = mk(); moveByMatter({ x: 1, y: 2 }, 'hair', 'afro', s2, 'jog', false, 0.4);
+  ok(!s2.w.includes('rotation'), '§13 running: no lean');
+  const s3 = mk(); moveByMatter({ x: 1, y: 2 }, 'hair', 'afro', s3, 'stand', true, 0.4);
+  ok(s3.w.length === 0, '§13 under a hat or the hood: nothing (D6)');
+  setHairWindOn(false);
+  const hh = { x: 9, y: 9 }, s4 = mk();
+  for (let k = 0; k < 3; k++) { s4.w.length = 0; moveByMatter(hh, 'hair', 'afro', s4, 'stand', false, 0.4); }
+  ok(s4.w.length === 0, '§13 off: a standing figure\'s hair is written nothing');
+  setMattersOn(false);
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);

@@ -287,7 +287,12 @@ export function moveByMatter(holder, category, id, sprite, pose, under, unit) {
   let sp = holder._matterSpring;
   if (!sp) sp = holder._matterSpring = newSpring();
   const b = bounceStep(sp, sprite.y, unit, pose, now, k);
-  if (!b) return false;
+  /* v2.3.7149: in the wind (?hairwind=1), not running: the hair leans about
+     its crown with the gusts, by its strength (the placement set rotation 0
+     this frame; a roll's flip turns it itself) */
+  const wl = (hairWindOn() && pose !== 'jog' && pose !== 'dodge') ? hairWindAt(+holder.x || 0, +holder.y || 0, now, Date.now()) * k : 0;
+  if (wl) sprite.rotation = wl;
+  if (!b) return wl !== 0;
   sprite.y += b.dy;
   sprite.scale.x *= b.sx;
   sprite.scale.y *= b.sy;
@@ -540,4 +545,38 @@ export function capeWindAt(x, y, nowMs, wallMs) {
 export function capeWind(holder) {
   if (!capeWindOn() || !holder) return 0;
   return capeWindAt(+holder.x || 0, +holder.y || 0, (typeof performance !== 'undefined') ? performance.now() : Date.now(), Date.now());
+}
+
+/* ═══ v2.3.7149: HAIR IN THE WIND (card MAT; LOOK: MAT NEXT, row 2) ═══
+ * Plan part 12c's second hair row: "a small sway in a gust".  Not running,
+ * the hair leans about the crown with the gusts that sway the trees and the
+ * cape (timeOfDay.js gustAt, windAt): a breath of a breeze and a gust laying
+ * it over downwind, by the hair's own strength (the afro 1).  Never under a
+ * hat or the hood (moveByMatter rests it there first: dodge D6); during a
+ * roll the flip turns the head pieces itself.
+ *
+ * `?hairwind=1` turns it on; OFF by default until the owner has seen it
+ * (TRAPS §305); off with the table's motions (`?materials=0`).  With it on a
+ * standing figure's hair is written each frame (its rotation only: nothing
+ * structural); off, a standing figure is still written nothing (§6).
+ *
+ * The hair stands ABOVE its pin (the crown), the cape hangs below its own:
+ * so the same wind turns them opposite ways (a wind east lays the cape's
+ * hem and the hair's top both to the right). */
+let _hairWindOn = null;
+export function hairWindOn() {
+  if (_hairWindOn === null) _hairWindOn = typeof location !== 'undefined' && sw('hairwind');
+  return _hairWindOn && mattersOn();
+}
+export function setHairWindOn(v) { _hairWindOn = !!v; }
+/* degrees at the top: the breeze's swing, its speed, a full gust's lean */
+export const HAIR_WIND = Object.freeze({ amp: 0.8, hz: 0.4, gust: 3.5 });
+/** The hair's lean (radians, about the crown) for a figure at world (x, y). */
+export function hairWindAt(x, y, nowMs, wallMs) {
+  const t = nowMs / 1000;
+  const wind = windAt(wallMs);
+  const g = gustAt(x, y, t, wind);
+  const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+  const ph = (x * 0.019 + y * 0.013) % 6.283;
+  return _DEG * (HAIR_WIND.amp * Math.sin(t * 6.283 * HAIR_WIND.hz + ph) + down * HAIR_WIND.gust * g);
 }
