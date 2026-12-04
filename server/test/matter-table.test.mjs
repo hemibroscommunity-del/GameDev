@@ -50,11 +50,16 @@
  *      (the same numbers and formula); a hung piece is read once, null when
  *      its matter does not sway or the table's motions are off; stallArt.js
  *      keeps no copy;
+ *  12. THE CAPE IN THE WIND (v2.3.7148): off by default (`?capewind=1`)
+ *      and with the table's motions; while not running the panels lean by
+ *      the wind (a breeze within its swing, a gust laid downwind), the hood
+ *      does not; running, today's trailing swing exactly; a wind of 0 keeps
+ *      the still cape exactly (§3's pin holds);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND } from '../../src/game/matterTable.js';
 import { windAt, gustAt } from '../../src/game/timeOfDay.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
@@ -351,6 +356,31 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const SA = all.find((src) => src.includes('function swayBanner('));
   ok(!!SA && /hangSway\(s, performance\.now\(\), Date\.now\(\)\)/.test(SA) && !/BANNER_SWAY = |gustAt\(/.test(SA.replace(/\/\*[\s\S]*?\*\//g, '')), '§11 D1: stallArt asks the table, keeps no copy');
   setMattersOn(false);
+}
+
+/* §12 the cape in the wind */
+{
+  ok(capeWindOn() === false && capeWind({ x: 1, y: 2 }) === 0, '§12 off by default');
+  setCapeWindOn(true);
+  ok(capeWindOn() === false, '§12 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(capeWindOn() === true, '§12 on with both');
+  const tune = { tilt: 0.75, dx: -28, hoodTiltK: 0, hoodDxK: 0 };
+  const w = 0.05;
+  const st = clothSwing(tune, false, false, 1, 1, w);
+  ok(Math.abs(st.panelTilt - 0.05) < 1e-12 && st.panelSlide === 0 && st.hoodTilt === 0, '§12 standing: the panels lean by the wind, the hood does not');
+  const mir = clothSwing(tune, false, true, 1, 1, w);
+  ok(Math.abs(mir.panelTilt - 0.05) < 1e-12, '§12 the wind is the world\'s: a mirrored facing leans the same way');
+  const run = clothSwing(tune, true, false, 1, 1, w);
+  ok(Math.abs(run.panelTilt - 0.75) < 1e-12, '§12 running: today\'s trailing swing, no wind');
+  const still = clothSwing(tune, false, false, 1, 1, 0);
+  ok(Object.is(still.panelTilt, 0), '§12 a wind of 0: the still cape, exactly');
+  let lo = 9, hi = -9;
+  for (let k = 0; k < 600; k++) { const a = capeWindAt(300, 500, k * 211, 1764800000000 + k * 7000); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+  const maxRad = (CAPE_WIND.amp + CAPE_WIND.gust) * Math.PI / 180;
+  ok(lo >= -maxRad - 1e-9 && hi <= maxRad + 1e-9 && hi - lo > 0.01, '§12 the lean within the breeze and a full gust, and moving', [lo, hi]);
+  ok(capeWind({ x: 300, y: 500 }) !== 0, '§12 on: a figure\'s cape takes the wind');
+  setCapeWindOn(false); setMattersOn(false);
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);

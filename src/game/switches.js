@@ -90,6 +90,7 @@ const FORMS = {
   'canvascheck': '0',
   'capehood': '0',
   'caperetry': '0',
+  'capewind': '1',
   'caustics': '*',
   'chargebtn': '0',
   'coinflip': '0',
