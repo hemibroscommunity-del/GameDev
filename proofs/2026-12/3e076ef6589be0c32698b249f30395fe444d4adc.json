@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "3e076ef6589be0c32698b249f30395fe444d4adc",
+  "tree": "55a8afefe925374b03c291905677facc939ed2c9",
+  "committedAt": "2026-12-03T19:21:20-08:00",
+  "subject": "Merge pull request #2602 from hemibroscommunity-del/claude/pts-heapline",
+  "files": 10241,
+  "bytes": 1171548206,
+  "listingSha256": "f2d114be13c49273aa18130f88453f563fc0ea0d0a5cc118a484fe47e17c09fe",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
