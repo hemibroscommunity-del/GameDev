@@ -238,6 +238,20 @@ export function bodyWorkerWanted() {
   return true;
 }
 
+/** v2.3.7010 (card FRM): the farmer's moves on the worker, a loading screen
+ *  or not -- their hold ("Getting your tools…") is a load in play, and the
+ *  page's one thread is law whatever covers it (the orchestrator, 12-03).
+ *  Everything else bodyWorkerWanted asks (the switch, a dead worker, a QA
+ *  probe), and `?farmworker=0`: baked on the page, as before. */
+const _FARM_OFF = (() => { try { return /[?&]farmworker=0(&|$)/.test(pageAddress()); } catch (e) { return false; } })();
+export function farmWorkerWanted() {
+  if (_OFF || _dead || _FARM_OFF) return false;
+  try {
+    if (typeof window !== 'undefined' && (window.__btGridProbe || window.__btInkProbe || window.__btTrimVerify)) return false;
+  } catch (e) { /* on */ }
+  return true;
+}
+
 /* the file the page would load (webpImage.js loadWebpOrPng's order), as
    whole addresses: a worker resolves a relative one against its own script */
 function _abs(u) { try { return new URL(u, location.href).href; } catch (e) { return u; } }
@@ -285,7 +299,7 @@ export function bakeOnWorker(type, urls, job, fw, fh, wanted) {
       _stats.done++;
       if (type === 'shirt') _stats.shirt.done++;
       /* v2.3.5014: + a gear sheet's frame (fw, fh), its width before the pack and the file it read (a drawn shirt: gearSheets.js) */
-      return { img, url, W: m.W, H: m.H, cells: m.cells, frames: m.frames, ms: m.ms, fw: m.fw, fh: m.fh, fullW: m.fullW, src: m.src };
+      return { img, url, W: m.W, H: m.H, cells: m.cells, frames: m.frames, ms: m.ms, fw: m.fw, fh: m.fh, fullW: m.fullW, src: m.src, witness: m.witness || null };   /* v2.3.7010: + the pack's witness pixel */
     }).catch(() => {
       try { URL.revokeObjectURL(url); } catch (e) { /* gone */ }
       _stats.failed++; _stats.lastWhy = 'decode';

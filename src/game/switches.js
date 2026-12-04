@@ -125,6 +125,7 @@ const FORMS = {
   'equiplook': '0',
   'equipredraw': '0',
   'farmtools': '*',
+  'farmworker': '0',
   'figround': '1',
   'fill': '0',
   'firelegless': '0',
