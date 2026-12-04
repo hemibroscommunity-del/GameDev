@@ -52,6 +52,18 @@ stays with that PR until it lands, and is marked (held).
 
 ## PH
 
+- THE HEAP TRIM, PROMISED TO THE OWNER (v2.3.7046; the owner, 03:20 UTC
+  2026-12-04: *"Raise it"*). The heap line went from 42.5 to 44.0 (#2602:
+  `tools/qa/mp/memory-budget.mjs`, `heap-trend.mjs` HEAP_LINE), and with it
+  the owner was promised a memory trim on the list for a quiet day, and the
+  line lowered again after it. Its three candidates are PTS 11's, in
+  `docs/specs/heap-trim-2026-11-13.md` (its 2026-12-04 note):
+  - the boxed numbers (~2.3 MB);
+  - Pixi's frame Textures and Rectangles (~2.9 MB);
+  - the shader sources kept 3-4 times (~0.5 MB).
+  FINISH LINE: `mp-membudget`'s heap back under 42.5 MB on fast runners
+  (the note measures by runner speed: under 240 s from arrival to trip 3
+  home), and HEAP_LINE lowered to lock it in. A card PH job.
 - `mp-heldsweep` (stand, town, ride; v2.3.6277, sitting 65) red again on
   this box, on `main` 096d7000 alone (`other: R > J` 22.1 ms x2, ride) and
   on the rehearsal's tree 94b52d3c (`other: wrapped` 26.8 ms x3, town; `other:
@@ -1842,9 +1854,16 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   holder only) for those minutes: as designed (either side ships first).
 - OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
   the warm median is a real score.
-- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+- ~~MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
-  behaviour; NEXT JOB (MAT or TRE): put the comment back.
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.~~ Not a debt
+  (v2.3.7046, card TRE part 8): `src/state/ui.js` is MADE BY MACHINE
+  (`node tools/dev/state-census.mjs --ledger ui --write`; its header: "Never
+  type a row"), and no row of it carries a comment. MAT's merge wrote it as
+  the generator does, and TRE's hand comment was the slip: put back, it would
+  go at the next `--write`. The why of `S._btnFree` lives where it is written
+  and read (`src/ui/BroTown.jsx` beside `_monNear`; `src/game/nodeSeen.js`
+  `pressWithoutTool`).
 - OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
   for the worker's state_sync (`_serverCaps`) within 300 s; it used to
   wait for `myId && currentZone`, the page's own from boot (true before any
