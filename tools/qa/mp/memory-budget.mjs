@@ -516,7 +516,11 @@
  * correlates -0.8, fast runners (under 240 s, arrival to trip 3 home) about
  * 1.2 MB above slow ones on the same code (more frames, more optimised code);
  * after 30f3fec2 the fast ones read a median 42.2 and up to 42.7, over the
- * line 1 run in 10 (#2570, #2588, #2599 red or cancelled for it).  No leak:
+ * line 1 run in 10 (#2570, #2588, #2599 red or cancelled for it).  The
+ * 30f3fec2 step at one speed (seconds from arrival to trip 3 home; median /
+ * highest, before -> after): under 240 s 40.8 / 42.5 (143 runs) -> 42.2 /
+ * 42.7 (21), +1.4; 240-300 s 40.0 / 40.9 (58) -> 41.2 / 41.3 (3), +1.2;
+ * 300-360 s 39.6 / 40.2 (40) -> 40.6 / 40.9 (5), +1.0.  No leak:
  * the ~1 MB rise a trip within a run is November's (code compiled as more of
  * the game runs, docs/specs/heap-trim-2026-11-13.md) and the third trip ends
  * where the second did.  No holder: heap snapshots at the third fight on
