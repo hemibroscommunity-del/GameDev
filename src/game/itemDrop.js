@@ -77,6 +77,7 @@ const REFUSED = Object.freeze({
   none: 'You don\'t have that',
   slow: '',   /* a second tap of the same press: nothing to say */
   'too-many': 'Too many of your things on the ground -- pick some up first',
+  kept: 'Your tools stay with you',   /* v2.3.7008: the shovel, axe, rod and pickaxe (server bank.js _keptTool) */
   paused: 'Saving is paused for a moment, try again.',   /* v2.3.5090: server valuepause.js */
 });
 export function dropRefusalText(reason) {

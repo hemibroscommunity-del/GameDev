@@ -6,7 +6,7 @@ export const SAY = Object.freeze({
   'clan.partyLine': { one: '{kind} · {n} member · {active} active', other: '{kind} · {n} members · {active} active' },
   'clan.noParty': 'No party yet',
   'clan.partyStays': 'Your party stays together when you log out. ',
-  'clan.allianceHow': 'A party of {at} members who played in the last 7 days and are level 5 or more becomes an alliance, with a name and a tag on every member. Your alliance and the alliance board are in the Saloon in BroTown.',
+  'clan.allianceHow': 'A party of {at} members who played in the last 7 days and are level 5 or more becomes an alliance, with a name and a tag on every member. Your alliance and the alliance board are in the Tavern in BroTown.',
   'clan.invitePlayer': 'Invite a player',
   /* the dashboard's page: no clan, and a clan */
   'clan.notInClan': "You aren't in a clan.",
@@ -19,7 +19,7 @@ export const SAY = Object.freeze({
 
   /* the clan window (panels/ClanPanel.jsx): clans being parties now */
   'clan.partyTitle': 'Party',
-  'clan.partyAbout': 'A party stays together when you log out, and when 20 of its members have played in the last 7 days and are level 5 or more it becomes an alliance, with a name, a tag on every member, wars and a place on the alliance board. Your alliance is in the Saloon in BroTown.',
+  'clan.partyAbout': 'A party stays together when you log out, and when 20 of its members have played in the last 7 days and are level 5 or more it becomes an alliance, with a name, a tag on every member, wars and a place on the alliance board. Your alliance is in the Tavern in BroTown.',
   'clan.close': 'Close',
   /* the clan window: no clan */
   'clan.clansTitle': 'Clans',

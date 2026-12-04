@@ -19,14 +19,16 @@
  *      for flat);
  *   3. the water keeps its HD words until the waters are remade (plan 11b
  *      step 5);
- *   4. the sizes do not change: 2 picture px a game px, the 1024 px tile.
+ *   4. the sizes do not change: 2 picture px a game px, the 1024 px tile;
+ *   5. (v2.3.7162) the meadow's two grass sentences in every grassy ground's
+ *      prompt, straight after its brief, not the town's yards.
  *
  * Imports nothing from server/src (a tools-only check).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promptFor } from '../../public/tools/ground/prompts.js';
+import { promptFor, GRASS_GROUNDS } from '../../public/tools/ground/prompts.js';
 import { groundCatalog } from '../../public/tools/world/core/ground.js';
 import { PLAN } from '../../public/tools/world/plan.js';
 import { PIXEL } from '../../public/tools/style/bible.js';
@@ -63,6 +65,13 @@ const bad = grounds.filter((e) => {
 }).map((e) => e.id);
 check(`2: every ground prompt (${grounds.length}) is painted, none with the HD words or "broad, smooth areas"`, grounds.length > 40 && bad.length === 0, bad);
 check(`3: the water's ${waters.length} keep their HD words until the waters are remade`, waters.length === 3 && waters.every((e) => /BroTown HD pixel art/.test(promptFor(e))));
+
+/* 5 (v2.3.7162): the grass line -- the meadow's two grass sentences in every
+   grassy ground's prompt, straight after its brief; not the town's yards */
+const GRASS = 'Between one clump and the gap beside it the tone steps clearly, a visible step and not a soft fade, and neighbouring clumps differ a little in tone from each other. The blades point every which way: no lean to one side and no diagonal grain.';
+const missing = GRASS_GROUNDS.filter((id) => { const e = cat.find((c) => c.id === id); return !e || !promptFor(e).includes(`${e.brief}. ${GRASS} `); });
+const yard = promptFor(cat.find((c) => c.id === 'town-yard'));
+check(`5: the grass line in every grassy ground's prompt (${GRASS_GROUNDS.join(', ')}), not the town's yards`, GRASS_GROUNDS.length === 7 && missing.length === 0 && !yard.includes(GRASS), { missing });
 
 /* 4 */
 check('4: the sizes do not change: 2 picture px a game px, a 1024 px tile', PIXEL.gamePxPerArtPx === 0.5 && PIXEL.groundTile === 1024, { gpa: PIXEL.gamePxPerArtPx, tile: PIXEL.groundTile });

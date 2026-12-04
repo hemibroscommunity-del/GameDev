@@ -40,7 +40,7 @@ export const SAY = Object.freeze({
   'morePanel.socialFriends': { one: '{n} friend', other: '{n} friends' },
   'morePanel.socialNone': 'Add friends · direct messages',
   'morePanel.clanParty': { one: 'Your party · {n} member', other: 'Your party · {n} members' },
-  'morePanel.clanNoParty': 'Make a party in the Saloon',
+  'morePanel.clanNoParty': 'Make a party in the Tavern',
   'morePanel.clanNone': 'Not joined · player clans',
   'morePanel.guildRank': '{rank} · {guild}',
   'morePanel.guildNone': 'Novice in every skill guild',

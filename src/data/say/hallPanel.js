@@ -2,7 +2,7 @@
 export const SAY = Object.freeze({
   /* the Guild Hall */
   'hallPanel.party': 'Party',
-  'hallPanel.partySub': 'Make a party in the Saloon; at 20 active members it is an alliance',
+  'hallPanel.partySub': 'Make a party in the Tavern; at 20 active members it is an alliance',
   'hallPanel.guilds': 'Skill guilds',
   'hallPanel.guildsSub': 'Your rank in each life skill’s guild, and its quests',
   'hallPanel.clanName': '[{tag}] {name}',
@@ -30,7 +30,7 @@ export const SAY = Object.freeze({
   /* the Saloon */
   'hallPanel.invite': 'Invite a player',
   'hallPanel.inviteSub': 'Pick a player, then tap Invite to Party on their card',
-  'hallPanel.saloon': 'Saloon',
+  'hallPanel.saloon': 'Tavern',   /* v2.3.7061: the owner's Tavern (the key stays 'saloon', as the door's id) */
   'hallPanel.saloonSub': 'Team up with other bros',
   'hallPanel.yourParty': 'Your party',
   'hallPanel.you': 'You',

@@ -1701,6 +1701,9 @@ export const joinMethods = {
           // otherwise leave every fresh character permanently
           // part-damaged until their first level-up).
           _ps._p3FreshRespec = !_p3Adopted;
+          /* v2.3.6991: with `sixpoints: false` the free pot goes back to
+             today's two pots (prog3.js prog3SixFold; `sixfold: false` keeps it) */
+          if (typeof this._prog3SixFoldAtJoin === 'function') this._prog3SixFoldAtJoin(_ps);
         }
         // Server-owned max values: compute from clamped raw stats
         // (v2.3.1154: and the grid specs ingested just above --
@@ -2129,6 +2132,8 @@ export const joinMethods = {
         sheet: this._sheetCap(),
         /* v2.3.7020 (card SPR PR 1): THE SPRINT'S OWN POOL (sprintpool.js): a sprint step comes off a pool of its own (SPRINT_POOL: 6 s of running, refilling in 6 s a second after the sprint ends, a quarter back after running dry), never off stamina, and holds stamina's regen off no longer.  The phone predicts the pool and stops predicting a stamina drain only against a worker that says this; `sprintpool: false` in the live flags un-advertises it and a sprint bills stamina as before.  Absent too with the sprint off whole (`sprint: false`). */
         sprintpool: this._sprintPoolOn() ? 1 : undefined,
+        /* v2.3.7042 (card TRE part 4): THE PINES WHERE THE OAKS STOOD ARE SEEN BY ALL (card TRE parts 1-2; wheelzone.js _townPinesOn): the page draws the town's and the commons' pines for everyone, solid, and says "You need the axe" at one with no axe, only for a worker that says this; `townpines: false` in liveflags un-advertises it, refuses their cut and leaves them out of a Wheel spawned after -- lower case, a kill switch */
+        townpines: this._townPinesOn() ? 1 : undefined,
         /* v2.3.6958 (card OG part 37): THE FISH WEIGHED AT THE CATCH (fishlog.js _fishWeighAtCatch): `harvest_credit.fish` carries `g`, `best` and `nb` (a personal best), and a fish caught since is never weighed again at Inspect.  The page shows the weight on its fish card only against it.  `fishcatchweigh: false` (or `fishweigh: false`) in the live flags: the catch is counted to weigh at Inspect, as before, and this is not advertised */
         fishcatchweigh: this._fishCatchWeighOn() ? 1 : undefined,
         /* v2.3.6981 (card PTS PR 2): SIX POINTS A LEVEL, ONE POT (prog3.js FREE_POINTS_PER_LEVEL): a level-up that raises your level mints six free points (`prog3.free`, `freeBy[cat]`), each for that weapon's stats or the character's; a weapon below your best mints its 3 as before.  The page shows one pot only to a worker that says this (card PTS PR 3); an older page shows the free points nowhere but still spends them (a character stat draws them after the shared pool).  `sixpoints: false` in the live flags (or `onelevel: false`) mints 3 + 3 again and un-advertises it; free points already minted stay spendable. */

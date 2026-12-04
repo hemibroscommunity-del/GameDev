@@ -96,12 +96,41 @@ console.log('\n1. the control');
   /* v2.3.5650: the room's own CPU time, not the clock on the wall: this box is shared (a phone
      run beside the suite doubled a score's wall time once, 1n red), and what the line holds is
      what a score costs the room */
-  const cpu0 = process.cpuUsage();
-  for (let i = 0; i < 20; i++) powerOf(room, c);
-  const cpu = process.cpuUsage(cpu0);
-  const ms = (cpu.user + cpu.system) / 1000 / 20;
-  console.log('     (one score: ' + ms.toFixed(2) + ' ms)');
-  check('1n. a score costs the room a few ms at most (once a board report)', ms < 15, ms);
+  /* v2.3.7104: a WARM score, the median of nine batches.  The 20 scores timed
+     here were the first the process ran: about 9 ms of the ~10 ms each was V8
+     compiling power.js (its helper threads count in cpuUsage), about 1.5 ms
+     the score itself -- so the line sat on a box's compile speed, not the
+     room's cost (17.05 ms on a loaded runner reddened a PR's `test`, 12-03,
+     on main's own code), and a score three times dearer still passed.  The
+     room scores once a board report in an isolate that stays warm
+     (docs/specs/power-index.md: "about 2 ms"); that is what the line holds
+     now, tighter: warmed first (untimed), then nine batches of ten, their
+     median (a burst of a neighbour's work or a GC lands in one batch, not
+     the middle one), against a YARDSTICK timed the same way between them:
+     plain work of a score's kinds (objects made and read, a sort, a string
+     round trip), so a slower box slows both and the ratio stays (0.42-0.47
+     here, alone or twelve runs on four cores; GitHub's box is about twice
+     as slow).  The line, 1.0: a score 2.3 times dearer fails.  The ms and
+     the cold first batch are printed, never gated. */
+  const cpuMs = (f, n) => { const a = process.cpuUsage(); for (let i = 0; i < n; i++) f(); const d = process.cpuUsage(a); return (d.user + d.system) / 1000 / n; };
+  const score = () => powerOf(room, c);
+  const yard = () => {
+    let s = 0;
+    for (let r = 0; r < 40; r++) {
+      const o = JSON.parse(JSON.stringify(c)); const a = [];
+      for (let i = 0; i < 400; i++) a.push({ v: Math.sin(i * r + s) * 1000, k: 'k' + (i % 37) });
+      a.sort((x, y) => x.v - y.v); s += a[7].v + Object.keys(o).length;
+    }
+    return s;
+  };
+  const cold = cpuMs(score, 10);
+  for (let i = 0; i < 30; i++) { score(); yard(); }
+  const S = [], Y = [];
+  for (let b = 0; b < 9; b++) { S.push(cpuMs(score, 10)); Y.push(cpuMs(yard, 10)); }
+  const med = (x) => [...x].sort((p, q) => p - q)[4];
+  const ms = med(S), ratio = ms / med(Y);
+  console.log('     (one score: ' + ms.toFixed(2) + ' ms warm, ' + ratio.toFixed(2) + ' yardsticks, the medians of 9 batches of 10; ' + cold.toFixed(2) + ' ms cold, compiling)');
+  check('1n. a score costs the room a few ms at most (once a board report): under one yardstick', ratio < 1, { ms, ratio, yard: med(Y) });
 }
 
 /* ═══ 2. THE DICE ═══ */

@@ -18,7 +18,7 @@
  * now" instead of a door that seems broken.
  */
 import { BUILDINGS } from '@/data/index.js';
-import { WHEEL_DOOR_REACH, WHEEL_BUILDING_DOORS, WHEEL_SHUT_DOORS, WHEEL_HALL_DOORS, WHEEL_HALL_CAPS } from '@/data/wheelBuildingDoors.js';
+import { WHEEL_DOOR_REACH, WHEEL_BUILDING_DOORS, WHEEL_SHUT_DOORS, WHEEL_HALL_DOORS, WHEEL_HALL_CAPS, PLAYER_PLACE_NAMES } from '@/data/wheelBuildingDoors.js';
 import { wheelObjectsInfo } from './wheelTrial.js';
 import { isWheelTrialZone } from './worldTrial.js';
 import { playerGroundDy } from '@/rendering/systems/entityRenderer.js';
@@ -69,7 +69,8 @@ export function wheelTownDoors() {
       const bid = WHEEL_BUILDING_DOORS[d.id];
       index = BUILDINGS.findIndex((b) => b.id === bid);
     }
-    const name = typeof d.name === 'string' && d.name ? d.name : d.id;
+    /* v2.3.7061: the player's name where it is not the plan's (the Tavern) */
+    const name = own(PLAYER_PLACE_NAMES, d.id) ? PLAYER_PLACE_NAMES[d.id] : typeof d.name === 'string' && d.name ? d.name : d.id;
     const isHall = index < 0 && own(WHEEL_HALL_DOORS, d.id);
     const hall = isHall && hallOpen(d.id) ? WHEEL_HALL_DOORS[d.id] : null;
     /* shut: a plot listed shut, or a hall still waiting for its worker

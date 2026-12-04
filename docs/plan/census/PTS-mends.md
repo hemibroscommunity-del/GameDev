@@ -70,3 +70,63 @@ Merges only (no rebase, squash or force-push). Resolutions:
 `sixPoints`; caps.md). Main merged into the bottom (pts-six: both caps, each
 on its own line) and carried up. caps.md regenerated on every branch after
 its merge (the census reads git for each cap's birth).
+
+## 4. The fold-back (tag 6991, its own PR on main)
+
+`sixpoints: false` gives today's two pots exactly: the join folds each
+weapon's free points back, half to its lane, the rest shared (`prog3.js`
+prog3SixFold; `_prog3SixFoldAtJoin` from join.js after the block's
+adoption; five roads `six_fold_*` in POINT_ROADS with their lines in
+skillpoints-door's EXPECT; switch `sixfold`, default on; no cap: the page
+reads whatever pots the block carries). Suite `six-fold` (12 checks, through
+the real join of a stored record): Sunburn's shape comes back as Sword 69,
+Bow 69, Staff 24 lane, Body 69 shared, no free, saved so; a second join moves
+nothing; an odd remainder's point to the shared; the switch on folds
+nothing; `sixfold: false` folds nothing; a fold past 999 is left free.
+Planted, each RED: the switch's check dropped (4), the odd point to the
+lane (3), the bound check dropped (6). With `sixpoints` thrown, one-level
+§4's three checks of the six deal now read today's pots: on that switch's
+thrownFails list.
+
+## 5. The Power page keeps up (tag 6990, its own PR on main, fast lane)
+
+Menus3Power.jsx drew from the panel's shallow copy of the character (the
+gear, the hand frozen at the last setRpgState; a meal, a pet, the mana
+blocks making no copy at all). It reads the live character now and, while
+open, looks once a second at `menus3Power.js` powerSeenKey, drawing again
+only when it moved (drawOnChange.js, TRAPS §343). menus3-power §9 (15
+checks); plants (the shield, the mana blocks left out of the key) RED.
+
+## 6. What is left (the part-11 builder, 2026-12-04 ~02:15 UTC)
+
+Landed from part 11 after the stack: #2570 (6989, blockcost §4 steady),
+#2577 (6990, the Power page keeps up), #2583 (6991, the fold-back for
+`sixpoints: false`; deploys), #2588 (6992, mp-partners' seed retries its
+levers past the join's rejoin).
+
+- **#2602 (6993, DRAFT, branch claude/pts-heapline)**: the heap line in
+  `tools/qa/mp/memory-budget.mjs` 42.5 -> 44.0, with `tools/dev/heap-trend.mjs`
+  HEAP_LINE; on the owner's word only (the orchestrator asked "Raise it" /
+  "Trim first"). Its why is in its header and in
+  `docs/specs/heap-trim-2026-11-13.md` (2026-12-04): ~2.3 MB of compiled code
+  in three days (12-02 +0.4, the PTS stack +0.5, TRE/FRM/MAT +1.0 to 1.4 at
+  one runner speed), the reading ~1.2 MB higher on fast runners, no leak, no
+  holder (names-kept snapshots at the third fight). If the owner names
+  another number: the two numbers and the header's words. If "Trim first":
+  close it; a memory card trims the November candidates (boxed numbers ~2.3
+  MB, Pixi frame Textures/Rectangles ~2.9 MB, shader sources kept 3-4 times
+  ~0.5 MB) and keeps 42.5. Merge main into it only if it stops merging clean.
+- **Memory's job limit** (`.github/workflows/memory.yml`, 20 minutes) cuts
+  the in-job retry on a slow runner: the owner's word only (`.github/`).
+- **mp-partners' mended seed**: the diagnosis is proven (the lever's own
+  "player not online"); the whole scenario never entered the world on the
+  part-11 box in three tries after the mend. Run it once on a box that does
+  (`node tools/qa/mp/run.mjs partners`): 12 checks expected green, among them
+  "the open page turns by itself".
+- **SUNBURN (the owner's character)**: his empty weapon slots were his own
+  unequip as far as the worker's roads go (LOOK: WEAPON SLOTS); after the
+  stack's re-deal he holds Sword 138 free (one pot, Body or Sword), Bow 69,
+  Staff 24, every point back to place. Ask him only if he never took the
+  weapons off.
+- **Sitting 81's next jobs** are still open: the list in
+  `docs/plan/status/PTS.md` Next.
