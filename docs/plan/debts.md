@@ -1835,6 +1835,13 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   holder only) for those minutes: as designed (either side ships first).
 - OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
   the warm median is a real score.
-- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+- ~~MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
-  behaviour; NEXT JOB (MAT or TRE): put the comment back.
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.~~ Not a debt
+  (v2.3.7046, card TRE part 8): `src/state/ui.js` is MADE BY MACHINE
+  (`node tools/dev/state-census.mjs --ledger ui --write`; its header: "Never
+  type a row"), and no row of it carries a comment. MAT's merge wrote it as
+  the generator does, and TRE's hand comment was the slip: put back, it would
+  go at the next `--write`. The why of `S._btnFree` lives where it is written
+  and read (`src/ui/BroTown.jsx` beside `_monNear`; `src/game/nodeSeen.js`
+  `pressWithoutTool`).
