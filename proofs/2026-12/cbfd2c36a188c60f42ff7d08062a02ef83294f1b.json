@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "cbfd2c36a188c60f42ff7d08062a02ef83294f1b",
+  "tree": "47bb5ec9c5d837195532a00c62332775263b8628",
+  "committedAt": "2026-12-03T18:48:11-08:00",
+  "subject": "Merge pull request #2593 from hemibroscommunity-del/claude/art-forgestall",
+  "files": 10241,
+  "bytes": 1171525551,
+  "listingSha256": "cde63b256f05b5eff7e57de903ad639d79c89c72c01cc13052ba9a67cafef9e3",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
