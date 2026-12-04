@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "741cfed4b4c2d1788825d5987fd7dac6162e1434",
+  "tree": "a8a1d02b87ca9491a5673606c99423f6eeae59a0",
+  "committedAt": "2026-12-03T19:15:37-08:00",
+  "subject": "Merge pull request #2607 from hemibroscommunity-del/claude/stl-tavern-worker",
+  "files": 10241,
+  "bytes": 1171540277,
+  "listingSha256": "a53f37e1af65820553a742d3757b690a3f2c450938eef31c768aadc71538904c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

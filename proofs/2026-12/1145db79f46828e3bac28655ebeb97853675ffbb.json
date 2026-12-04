@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "1145db79f46828e3bac28655ebeb97853675ffbb",
+  "tree": "f288b7da92e3170dafc40a960355a979e46bbd4e",
+  "committedAt": "2026-12-03T19:15:29-08:00",
+  "subject": "Merge pull request #2595 from hemibroscommunity-del/claude/frm-spotfix",
+  "files": 10241,
+  "bytes": 1171540199,
+  "listingSha256": "8c0ddddd78275f0a1adfbe4502e312cc839abf4b7e6c224e44bc357bf5097a78",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
