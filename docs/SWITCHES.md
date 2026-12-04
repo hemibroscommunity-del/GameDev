@@ -354,6 +354,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?shirtworker` | page | switch | v2.3.5014 | 2026-11-13 | =0, off, false | logic |  | no | Printed shirts are baked on the page, not the worker. |
 | `?toolsolid` | page | switch | v2.3.3873 | 2026-10-29 | =0, off, false | logic |  | no | The pickaxe is drawn as the sheet draws it, thin and pale. |
 | `?traittimeoutms` | page | lever | v2.3.3689 |  | a number of ms (1 to 60 s) | none |  | no | QA: a trait picture's load gives up after this long. |
+| `?walkbend` | page | switch | v2.3.7145 | off | =1 | logic |  | no | Turns on bushes and flowers bending away from whoever walks through them (him, other players, the townsfolk) and springing back, on the leaf rule's own spring (src/game/matterTable.js walkPush, worldLife.js _updateWheelSway; card MAT, the owner's "continue recommended", 2026-12-03). Off by default until the owner has seen it; ?materials=0 stills it too. |
 | `?weaponlook` | page | switch | v2.3.5002 | 2026-11-13 | =0 | chip | `lookpalette` | no | Weapons are baked, not coloured on the chip. |
 
 ## memory

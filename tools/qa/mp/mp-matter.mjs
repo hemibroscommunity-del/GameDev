@@ -25,13 +25,16 @@
  * every one the world sways is leaf by the table, of its kind, no other
  * sways, and the swaying ones lean in the wind with their foot put.
  *
+ * v2.3.7145, WALKING THROUGH (walkShots): with `?walkbend=1` the nearest bush
+ * leans away from him standing either side of it; off, the wind's alone.
+ *
  * v2.3.7146, FLICKER (flickerShots): at night, with `?flicker=1` the light
  * fires cast flickers by the fire rule; off, the old slow breath.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
-import { leafSwayKind, FIRE_FLICKER } from '../../../src/game/matterTable.js';   /* v2.3.7142: the leaf rule, asked here of each object's id */
+import { leafSwayKind, WALK_BEND, FIRE_FLICKER } from '../../../src/game/matterTable.js';   /* v2.3.7142: the leaf rule, asked here of each object's id */
 
 export const lane = 'full';
 
@@ -133,6 +136,40 @@ async function leafShots(P, rec) {
   rec.ok('leaf: the leaf leans in the wind (its skew moves), its foot stays put', moved.some((m) => m.range > 0.002) && moved.every((m) => m.foot < 0.5), moved);
 }
 
+/* ═══ v2.3.7145 (card MAT): A BUSH BENDS AS HE WALKS THROUGH IT ═══
+   The nearest bush or flowers (the leaf rule's `shrub`): he stands just west of its foot, then just east, and its lean
+   (the sprite's skew, a mean over 2.4 s) is read each time.  With `?walkbend=1` it leans away from him: east of the
+   wind's lean when he is west, west when he is east (skew is minus the lean), so the two means differ by well over the
+   wind's own swing; with the switch off the two are the wind's alone. */
+async function walkShots(P, rec, on) {
+  const tag = on ? 'on' : 'off';
+  await P.page.evaluate(() => { window.__btAmbienceOff = false; });
+  const near = await P.page.evaluate(() => {
+    const S = window._gameState.current, W = window.__btWheelObjects;
+    return W ? W.near(S.player.x, S.player.y, 1600).filter((o) => W.sprite(o.i)).map((o) => ({ i: o.i, id: o.id, x: o.x, y: o.y, d: Math.hypot(o.x - S.player.x, o.y - S.player.y) })) : [];
+  });
+  const bush = near.filter((o) => leafSwayKind(o.id) === 'shrub').sort((a, b) => a.d - b.d)[0];
+  rec.ok('walk ' + tag + ': a bush or flowers near him (guard)', !!bush, near.slice(0, 10).map((o) => o.id));
+  if (!bush) return;
+  const side = async (dx) => {
+    await H.glideTo(P, bush.x + dx, bush.y + 2, { timeoutMs: 30000 });
+    await P.page.waitForTimeout(900);
+    const at = await H.readState(P, (S) => ({ x: S.player.x, y: S.player.y }));
+    const sk = [];
+    for (let k = 0; k < 12; k++) { sk.push(await P.page.evaluate((i) => { const s = window.__btWheelObjects.sprite(i); return s ? s.skew : null; }, bush.i)); await P.page.waitForTimeout(200); }
+    const v = sk.filter((q) => typeof q === 'number');
+    return { at: { dx: Math.round(at.x - bush.x), dy: Math.round(at.y - bush.y) }, mean: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null };
+  };
+  const west = await side(-22), east = await side(22);
+  const diff = (west.mean != null && east.mean != null) ? west.mean - east.mean : null;
+  console.log('    walk ' + tag + ' (' + bush.id + '): west ' + JSON.stringify(west) + ', east ' + JSON.stringify(east) + ', west - east ' + (diff == null ? null : diff.toFixed(4)));
+  const placed = Math.abs(west.at.dx) < WALK_BEND.R && Math.abs(east.at.dx) < WALK_BEND.R && west.at.dx < 0 && east.at.dx > 0;
+  rec.ok('walk ' + tag + ': he stood either side of it, within reach (guard)', placed, { west, east });
+  if (!placed || diff == null) return;
+  if (on) rec.ok('walk on (?walkbend=1): it leans away from him, the two sides differ well past the wind (west - east < -0.06 skew)', diff < -0.06, diff);
+  else rec.ok('walk off: no bend, the two sides the wind\'s alone (|west - east| < 0.06)', Math.abs(diff) < 0.06, diff);
+}
+
 /* ═══ v2.3.7146 (card MAT): FIRE'S LIGHT FLICKERS AT NIGHT ═══
    At night (`?tod=night`) in BroTown, the first fire light the light map lays this frame (a lamp post's, worldFx.js;
    __btWorldFx().fire), read 16 times over 2.4 s: with `?flicker=1` it is the fire rule's flicker, inside 1 - DEPTH ..
@@ -154,13 +191,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'flicker=1&tod=night', OUT);   /* v2.3.7141: on by default (the owner liked it) */
-  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await flickerShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1&tod=night', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
   const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0&tod=night', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
     await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */
     await leafShots(P, rec);   /* v2.3.7142: the trees and bushes by the leaf rule */
+    await walkShots(P, rec, false);   /* v2.3.7145: no bend with the switch off */
     await flickerShots(P, rec, false);   /* v2.3.7146: the old breath with the switch off */
     const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); return true; });
     rec.ok('the crimson cape worn on the page (guard)', worn, worn);
