@@ -45,6 +45,11 @@
  *      (`?flicker=1`) and off with the table's motions; the flicker stays in
  *      1 - DEPTH .. 1, moves quickly (not a slow breath), and two fires a
  *      little apart are out of step; worldFx reads the switch once a frame;
+ *  11. CLOTH HUNG FROM A PIN (v2.3.7147): the forge banner's sway is the
+ *      cloth rule's, equal to stallArt.js's interim BANNER_SWAY it replaced
+ *      (the same numbers and formula); a hung piece is read once, null when
+ *      its matter does not sway or the table's motions are off; stallArt.js
+ *      keeps no copy;
  *  12. THE CAPE IN THE WIND (v2.3.7148): off by default (`?capewind=1`)
  *      and with the table's motions; while not running the panels lean by
  *      the wind (a breeze within its swing, a gust laid downwind), the hood
@@ -54,7 +59,8 @@
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND } from '../../src/game/matterTable.js';
+import { windAt, gustAt } from '../../src/game/timeOfDay.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
@@ -327,6 +333,29 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const FX = all.find((src) => src.includes('forEachWheelLamp((fx, fy, hh)'));
   ok(!!FX && /const flk = flickerOn\(\);/.test(FX) && (FX.match(/flickerOn\(\)/g) || []).length === 1 && (FX.match(/fireFlicker\(now, /g) || []).length === 2, '§10 worldFx: the switch read once a frame, the lamps and the embers by the fire rule');
   setFlickerOn(false); setMattersOn(false);
+}
+
+/* §11 cloth hung from a pin */
+{
+  ok(JSON.stringify(HANG_SWAY) === JSON.stringify({ amp: 2.2, hz: 0.45, gust: 7 }), '§11 the interim banner\'s numbers, moved');
+  ok(hungCloth('banner', 'forge', 10, 20) === null, '§11 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  const st = hungCloth('banner', 'forge', 1000, 2000);
+  ok(!!st && st.gx === 1000 && st.gy === 2000, '§11 a banner is cloth: hung, its place kept');
+  ok(hungCloth('headwear', 'cowboy', 1, 2) === null, '§11 a solid piece does not sway');
+  const DEG = Math.PI / 180;
+  const old = (s, now, wall) => {   /* stallArt.js swayBanner before v2.3.7147, verbatim */
+    const t = now / 1000; const wind = windAt(wall); const g = gustAt(s.gx, s.gy, t, wind);
+    const down = Math.cos(wind.ang) >= 0 ? 1 : -1;
+    return -DEG * (2.2 * Math.sin(t * 6.283 * 0.45 + s.ph) + down * 7 * g);
+  };
+  let eq = 0, n = 0;
+  for (let k = 0; k < 400; k++) { const now = k * 977, wall = 1764800000000 + k * 61000; n++; if (Object.is(hangSway(st, now, wall), old(st, now, wall))) eq++; }
+  ok(eq === n, '§11 the same sway as the interim block, exactly (' + eq + ' of ' + n + ')');
+  const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
+  const SA = all.find((src) => src.includes('function swayBanner('));
+  ok(!!SA && /hangSway\(s, performance\.now\(\), Date\.now\(\)\)/.test(SA) && !/BANNER_SWAY = |gustAt\(/.test(SA.replace(/\/\*[\s\S]*?\*\//g, '')), '§11 D1: stallArt asks the table, keeps no copy');
+  setMattersOn(false);
 }
 
 /* §12 the cape in the wind */

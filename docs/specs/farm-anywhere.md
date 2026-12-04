@@ -342,6 +342,12 @@ suite `server/test/farmspots.test.mjs`**):**
 - `farm_spots`' wire row names `processGameEvent` (where the page's default
   sends it today, with no case) until card FRM PR 4 gives it its direct case.
 
+**v2.3.7009 (sitting 80's next jobs)**: a slot reads its cell when the op
+runs, not when it was made (two digs of one cell on a cold room: the second
+is told `taken`, and a slot never writes over another's plot); the dying
+seconds are asked again after the first read; a restart with `farmspots:
+false` leaves the town's plots as they are and reads nothing.
+
 ### 6. The shovel
 
 - The bag key **`farming_shovel`**, beside the gathering tools'

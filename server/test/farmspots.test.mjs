@@ -45,6 +45,20 @@
  *      takes it); the cap counts 2; the bank keeps it out (`kept`, in
  *      `noBank`), so a deposit and a second buy or farm_1's grant never
  *      give two (sitting 80's hold).
+ *  14. v2.3.7009 (sitting 80's next jobs): a dig on another's ROUGH plot is
+ *      `taken`; two digs of one cell on a cold room give it to the first and
+ *      tell the second `taken` (it said `nothing`); dying while the first
+ *      sector read is out farms nothing; a restart with the switch off reads
+ *      and releases nothing; a forged `price` on the shovel takes 20.
+ *      BREAK PROOF, each tried by hand 2026-12-04:
+ *        the theirs-branch `continue` only for non-digs AND get()'s live
+ *          check and set()'s guard removed                    -> FAIL 5, 14.1, 14.3
+ *          (the `continue` alone stays green: get() refuses it again)
+ *        a slot's get() returning the q it was made with      -> FAIL 14.2, 14.3
+ *        `why` read when the slots were made                  -> FAIL 14.3
+ *        farm.js's dying check after the await removed        -> FAIL 14.4
+ *        _farmHubForReset's switch check removed              -> FAIL 14.5
+ *        the shovel's price read from the page                -> FAIL 14.6
  */
 import { readFileSync } from 'node:fs';
 import { GameRoom } from '../src/index.js';
@@ -633,6 +647,83 @@ const [a1, a2, a3, a4, a5, a6, a7, b1] = open;
   await bank(w5, 'bank_withdraw');
   check('13. buy, deposit, accept farm_1, withdraw: ONE shovel, never two', ps(S5)._quests.farm_1 === 'active' && ps(S5).inventory.farming_shovel === 1,
     { q: ps(S5)._quests.farm_1, inv: ps(S5).inventory });
+}
+
+// ── 14. v2.3.7009 (card FRM): sitting 80's next jobs for #2500 and #2505 ──
+{
+  /* (1) a dig on another's ROUGH plot: refused `taken`, the plot still theirs.
+     §5 dug only over a tilled one, and every plot is rough after a harvest. */
+  const R1 = 'bp_fs_r1', R2 = 'bp_fs_r2';
+  seed(st, R1, { farming_shovel: 1 }); seed(st, R2, { farming_shovel: 1 });
+  const r1 = await join(room, R1), r2 = await join(room, R2);
+  const cR = open.find((c) => !room._farmHub.cells.has(c) && open.indexOf(c) > 40);
+  stand(R1, cR); stand(R2, cR);
+  resetRate(); await act(r1, 'dig', [cR]);
+  room._farmHubSet(room._farmHub, cR, { p: R1, s: 'rough' });   /* as a harvest leaves it */
+  resetRate();
+  const v1 = await act(r2, 'dig', [cR]);
+  const q1 = room._farmHub.cells.get(cR);
+  check('14.1 a dig on another\'s rough plot: refused `taken`, the plot still theirs and rough', !!v1 && v1.err === 'taken' && v1.did.n === 0
+    && !!q1 && q1.p === R1 && q1.s === 'rough', { v1, q1 });
+}
+{
+  /* (2), (3) two digs of one cell sent together on a COLD room (its first
+     sector read in flight): one owner, the first; the second is told `taken`
+     (it said `nothing`, which the page says no words for) */
+  const cold = new GameRoom(st, mockEnv);
+  cold._liveFlags = {};
+  const A2 = 'bp_fs_race_a', B2 = 'bp_fs_race_b';
+  seed(st, A2, { farming_shovel: 1 }); seed(st, B2, { farming_shovel: 1 });
+  const joinC = async (id) => { const ws = fakeWs(); cold.sessions.set(ws, baseSession()); await cold.webSocketMessage(ws, JSON.stringify({ type: 'join', id, name: id, protocolVersion: 2, data: { x: 0, y: 0, z: 'town' } })); await settle(); return ws; };
+  const wa = await joinC(A2), wb = await joinC(B2);
+  cold._farmHub = null; cold._farmHubLoading = null;   /* cold: the first read is still to come */
+  const cRace = open.find((c) => !(room._farmHub.cells.has(c)) && open.indexOf(c) > 60);
+  for (const id of [A2, B2]) { const [x, y] = spotCentre(T, cRace); Object.assign(cold.playerState[id], { z: 'wheel', x, y }); }
+  wa.sent.length = 0; wb.sent.length = 0;
+  await Promise.all([
+    cold.webSocketMessage(wa, JSON.stringify({ type: 'farm_act', payload: { op: 'dig', spots: [cRace] } })),
+    cold.webSocketMessage(wb, JSON.stringify({ type: 'farm_act', payload: { op: 'dig', spots: [cRace] } })),
+  ]);
+  await settle();
+  const last = (ws) => { const a = ws.sent.filter((m) => m.type === 'farm_state'); return a.length ? a[a.length - 1].payload : null; };
+  const va = last(wa), vb = last(wb), q = cold._farmHub && cold._farmHub.cells.get(cRace);
+  check('14.2 two digs of one cell on a cold room: ONE owner (the first), tilled', !!q && q.p === A2 && q.s === 'tilled' && !!va && va.did && va.did.n === 1, { q, va });
+  check('14.3 ...and the second is told `taken` (it said `nothing`), nothing dug', !!vb && vb.err === 'taken' && (!vb.did || !vb.did.n), vb);
+  /* (4) dying while that first read is in flight: nothing farmed */
+  cold._farmHub = null; cold._farmHubLoading = null;
+  const cD = open.find((c) => !(room._farmHub.cells.has(c)) && c !== cRace && open.indexOf(c) > 80);
+  { const [x, y] = spotCentre(T, cD); Object.assign(cold.playerState[B2], { z: 'wheel', x, y, life: 'alive' }); }
+  cold._farmRate = new Map();
+  wb.sent.length = 0;
+  const pending = cold.webSocketMessage(wb, JSON.stringify({ type: 'farm_act', payload: { op: 'dig', spots: [cD] } }));
+  cold.playerState[B2].life = 'dying';   /* the body begins dying while the read is out */
+  await pending; await settle();
+  const vd = last(wb), qd = cold._farmHub && cold._farmHub.cells.get(cD);
+  check('14.4 dying while the first sector read is out: nothing dug, answered `dead`', !qd && !!vd && vd.err === 'dead', { vd, qd });
+  cold.playerState[B2].life = 'alive';
+}
+{
+  /* (5) a restart with `farmspots: false`: the town's plots stay as they are,
+     and nothing is read */
+  const owner = [...room._farmHub.byPid.keys()][0];
+  const before = room._farmHub.byPid.get(owner) ? room._farmHub.byPid.get(owner).size : 0;
+  room._liveFlags = { farmspots: false };
+  const g0 = st.reads.get;
+  const rel = await room._farmHubForReset(owner);
+  room._liveFlags = {};
+  check('14.5 a restart with the switch off releases nothing and reads nothing', rel === null && st.reads.get === g0
+    && before > 0 && room._farmHub.byPid.get(owner).size === before, { rel: rel === null, reads: st.reads.get - g0, before });
+}
+{
+  /* #2505's job (1): a price sent from the page is never read: 20 taken */
+  const P1 = 'bp_fs_price';
+  seed(st, P1);
+  const wp = await join(room, P1);
+  const c0 = ps(P1).coins;
+  resetRate();
+  await say(wp, 'farm_buy', { item: FARM.SHOVEL, count: 1, price: 1 });
+  check('14.6 a forged `price: 1` on the shovel: 20 taken, one shovel', ps(P1).coins === c0 - FARM.SHOVEL_PRICE && ps(P1).inventory.farming_shovel === 1,
+    { coins: ps(P1).coins, c0 });
 }
 
 check('3. no look and no act of this suite listed storage (handoff rule 9)', farmLists === 0, farmLists);

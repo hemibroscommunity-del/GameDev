@@ -41,6 +41,9 @@
  * v2.3.7041 (card TRE part 3, after main's merge, 12-03), tried by hand:
  *   i. desktopControls' E call to pressWithoutTool removed -> FAIL 6h
  *   j. BroTown's nodeReach dep dropped              -> FAIL 6h
+ * v2.3.7043 (card TRE part 5; sitting 82's plants, docs/plan/debts.md), tried by hand:
+ *   k. effectsRenderer imports `hasGatherTool as nodeShown` -> FAIL 6a0
+ *   l. nodeBlockEllipse reads DATA['hasGather' + 'Tool']    -> FAIL 6b
  *
  * Run from the repository's root: cd server && npm test -- node-seen (or node server/test/node-seen.test.mjs)
  */
@@ -144,9 +147,19 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
 {
   const UI = [...readSystem('ui').values()].join('\n');
   const RENDER = [...readSystem('render').values()].join('\n');
+  /* v2.3.7043 (card TRE part 5; sitting 82): `nodeShown` is lifeSkills.js's own wherever it is read -- never
+     another function under its name (an `as nodeShown` alias, or a local one), which 6a-6c's text would pass */
+  const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const aliased = [UI, RENDER].map(code).filter((t) => /\bas\s+nodeShown\b|\b(?:function|var|let|const)\s+nodeShown\b|\bnodeShown\s*=[^=]/.test(t)).length;
+  check('6a0: nodeShown is lifeSkills.js\'s own where the renderer and the screens read it (no alias, no local one; imported by name)',
+    aliased === 0 && /import \{ nodeShown \} from '@\/data\/lifeSkills\.js';/.test(RENDER) && /\n\s*nodeShown \/\*[^*]*\*\/,\n/.test(UI), { aliased });
   check('6a: the renderer draws nodeShown\'s', /const nodes = _allNodes\.filter\(\(n\) => nodeShown\(_rpg, n\) && \(!_near \|\| _near\(n\)\)\);/.test(RENDER));
   const ell = (UI.match(/function nodeBlockEllipse\(S, n\) \{[\s\S]*?\n\}/) || [''])[0];
-  check('6b: what is drawn stops the walk (nodeBlockEllipse reads nodeShown)', /if \(!nodeShown\(S && S\.rpg, n\)\) return null;/.test(ell) && !/hasGatherTool\(/.test(ell), ell.slice(0, 200));
+  /* v2.3.7043: ...and the ellipse asks nothing else of the tool: no hasGatherTool by any name or key (a computed
+     `DATA['hasGather' + 'Tool']` hid from the call's text), no member read by a quoted key */
+  const ellCode = code(ell);
+  check('6b: what is drawn stops the walk (nodeBlockEllipse reads nodeShown, and nothing else of the tool)',
+    /if \(!nodeShown\(S && S\.rpg, n\)\) return null;/.test(ellCode) && !/hasGather|GatherTool|\[\s*['"`]|\bDATA\b/.test(ellCode), ell.slice(0, 200));
   const tap = (UI.match(/var _tapHarvestAtCss = useCallback\(function \(cssX, cssY\) \{[\s\S]*?\n  \}, \[\]\);/) || [''])[0];
   const tried = tap.indexOf('tryWithoutTool('), start = tap.indexOf('_startExtraction(');
   check('6c: a tap takes what is drawn; a try without the tool returns before any start; the Attack button\'s node still asks the tool',
