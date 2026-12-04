@@ -41,8 +41,8 @@
  * Bank's door, the Hotel's rest, Lil Bro's race, the farm plots' ground) is
  * not here: docs/plan/census/STL-stalltown.md lists it.
  */
-import { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME } from '../data/stallTownRows.js';
-export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME };
+import { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE } from '../data/stallTownRows.js';
+export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE };
 
 /* `?stalltown` is read on the page through the one reader (switches.js
    swHas('stalltown')); the plan's copy of its word is plan.js
@@ -106,11 +106,20 @@ export function stallSpots(c) {
   return out;
 }
 
+/** v2.3.7163 (card ART, part 13): whether the one called `name` has a stall
+ *  behind him: everyone in the rows but the five who keep no building
+ *  (STALL_FREE: they stand free in the square, ART-REMAKE-PLAN 13b); the
+ *  Mayor has none either (he stands in its middle). */
+export function hasStall(name) {
+  return !!name && name !== STALL_MAYOR_NAME && STALL_FREE.indexOf(name) < 0;
+}
+
 /** The stalls to draw: [{ name, x, y }] -- the foot of each picture (its
- *  bottom middle), game px.  The Mayor has none: he stands in the square. */
+ *  bottom middle), game px.  The Mayor has none: he stands in the square;
+ *  nor have the five who keep no building (hasStall). */
 export function stallFeet(c) {
   const out = [];
-  for (const [name, at] of stallSpots(c)) if (name !== STALL_MAYOR_NAME) out.push({ name, x: at.x, y: at.y - STALL_PICTURE.back });
+  for (const [name, at] of stallSpots(c)) if (hasStall(name)) out.push({ name, x: at.x, y: at.y - STALL_PICTURE.back });
   return out;
 }
 
