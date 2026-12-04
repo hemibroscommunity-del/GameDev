@@ -1711,7 +1711,7 @@ sprite filter, not a Mesh), #2566 (lit-pickup), #2565 (the dialogue heads
 lit). Debts: lit-fish: a shirt or armour put on in play bakes the fishing
 copy then and fetches `fish-south.png` mid-play (its notes say so);
 `leaves/entity-look.js`:~686 a `pose === 'fish'` check that is never
-true. lit-folk: a townsperson met before its drawings' sheet is ready
+true (SETTLED v2.3.7106, card OG: removed; lit-fish §1e). lit-folk: a townsperson met before its drawings' sheet is ready
 bakes the copy in play and keeps it (0.03-0.14 MB); 2 of 4 townsfolk
 checked, standing. lit-kit-phone: sword and sheathed greatsword share one
 twin softened at 26 px (the greatsword a little soft lit; written in
