@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "70f6fadf02b414f6a30d8f14b7d5d18d0776b239",
+  "tree": "766eddf70625ba39ff8a01f131b128cfaa2d497e",
+  "committedAt": "2026-12-03T18:47:22-08:00",
+  "subject": "Merge pull request #2604 from hemibroscommunity-del/claude/stl-tavern-words",
+  "files": 10236,
+  "bytes": 1171414203,
+  "listingSha256": "04cc5a7172c63d146877c2a7a4108904c1e6e9ef8514043021eac3eab7e4d2d3",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
