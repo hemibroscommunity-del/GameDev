@@ -107,6 +107,63 @@ export function heatSeen(w, rest) {
   return rest == null || w * (1 - COOL_MARGIN) >= rest * (1 + COOL_MARGIN) ? w : null;
 }
 
+/* ═══ v2.3.6508 (card PH, LOOK: GOVERNOR): THE SETTLE -- `?govsettle=1`, OFF BY DEFAULT ═══
+ *
+ * A phone at its EDGE -- the faster rate held for minutes as it warmed, then
+ * a quarter of its frames late -- still hunted with COOLED BY A MARGIN: at
+ * the slower rate it cooled past the margin, tried, held (each try held a
+ * whole wait, so the doubled wait was undone), warmed and fell, a cycle the
+ * length of its heat.  The heat model (frame-pacer.test §24, 24n), counting
+ * the rate ASKED for, not 10-second windows: a 60 phone 40% too slow when
+ * hot (60/1.4) 6 to 15 real switches in the second half hour, a 120 one at
+ * 1.2 (24f's) 7 to 12; the suite's heats never showed it, their tries fell
+ * on the first verdict.  Two halves, each with memory of the last try:
+ *   THE BAR: after a try that HELD (a clean first verdict) and fell back
+ *     within SETTLE_MS, the next try waits until the game's own work a frame
+ *     is COOL_MARGIN below where it was AT THAT TRY -- each hunt lowers the
+ *     bar, so a phone whose slower rate's warmth sits above it stops trying
+ *     -- or SETTLE_MS on, doubled by each such fall (to SETTLE_MAX_MS).  A
+ *     phone that really cools (a fight over) passes the bar at once.  Only
+ *     a fall whose work ROSE (heatSeen): a step the chip caused keeps no
+ *     bar, as it keeps no margin (24k: the bar would hold it at 30 forever).
+ *   THE KEEP (a fast screen's own rate, the pacer): a try that has held
+ *     KEEP_MS falls only past LATE_KEEP late, not LATE_DOWN.  With the bar
+ *     alone a 120 phone at 1.2 settled at 60, half the hour at 120 (24f
+ *     asks four fifths: drawing every refresh it can, it is at 120 all
+ *     hour); with the keep it stays at 120.  The governor's rungs keep
+ *     LATE_DOWN: a 60 phone at its edge settles at either rate by the bar
+ *     alone, at the free phone's share.
+ * Both read nothing new: the verdict's work a frame (no samples, no bar).
+ */
+export const SETTLE_MS = 1800000;
+export const SETTLE_MAX_MS = 7200000;
+export const KEEP_MS = 120000;
+export const LATE_KEEP = 0.30;
+
+/** v2.3.6508: the settle's memory, one for the pacer's rate and one for the
+ *  governor's ladder.  `on` false: every answer as before it (may() yes,
+ *  kept() no).  tried(work, ts) at a try up; held() at its first clean
+ *  verdict; fell(ts, rose) at a step down (`rose`: the work rose, heatSeen);
+ *  may(work, ts) may a try up go; kept(ts) has the try held KEEP_MS. */
+export function makeSettle(on) {
+  let tryWork = null, tryAt = -Infinity, held = false, bar = null, barAt = -Infinity, wait = SETTLE_MS;
+  return {
+    tried(work, ts) { tryWork = work; tryAt = ts; held = false; },
+    held() { held = true; },
+    fell(ts, rose) {
+      if (on && held && tryWork != null && rose) {
+        if (ts - tryAt < SETTLE_MS) { if (bar != null) wait = Math.min(SETTLE_MAX_MS, wait * 2); bar = tryWork; barAt = ts; }
+        else { bar = null; wait = SETTLE_MS; }   /* it held a whole settle: no hunt, the memory starts afresh */
+      }
+      held = false;
+    },
+    may(work, ts) { return !on || bar == null || ts - barAt >= wait || (work != null && work <= bar * (1 - COOL_MARGIN)); },
+    kept(ts) { return on && held && ts - tryAt >= KEEP_MS; },
+    clear() { tryWork = null; held = false; bar = null; wait = SETTLE_MS; },
+    read() { return on ? { barMs: bar == null ? null : +bar.toFixed(2), waitS: Math.round(wait / 1000), held } : null; },
+  };
+}
+
 const CB_KEEP = 180;      /* the browser's calls the refresh is read from */
 const REFRESH_EVERY = 30; /* ...and how often it is read again */
 
@@ -216,6 +273,8 @@ export function makeFramePacer(opts) {
   const rateOn = opts && opts.rateOn !== undefined ? !!opts.rateOn : ladderRateOn();
   /* v2.3.6503: the screen's beat held (keptBeat; opts: the tests' { beatHold }) */
   const beatHold = opts && opts.beatHold !== undefined ? !!opts.beatHold : beatHoldOn();
+  /* v2.3.6508: THE SETTLE (makeSettle; opts: the tests' { settle }) */
+  const settle = makeSettle(opts && opts.settle !== undefined ? !!opts.settle : govSettleOn());
   let rateAt = PACE_FLOOR_MS;
   const readRate = () => {
     try { const a = laneKnob('rate'); rateAt = typeof a === 'number' && a > 0 ? a : PACE_FLOOR_MS; } catch (e) { rateAt = PACE_FLOOR_MS; }
@@ -238,23 +297,27 @@ export function makeFramePacer(opts) {
     if (wasUp) { upWait = Math.min(UP_WAIT_MAX_MS, upWait * 2); wasUp = false; }
     trial = false; bad = 0;
     const w = heat(); if (w != null) hotRate = gov.heatSeen ? gov.heatSeen(w) : w;   /* v2.3.6503; v2.3.6507: null where the work never rose (the chip's step) */
+    settle.fell(ts, w != null && hotRate != null);   /* v2.3.6508 */
     change(Math.min(most, every + 1), ts);
   };
   /* the rate's own steps: a fast screen's alone (most is 1 on any other, so
      nothing here moves there), as before v2.3.5222 */
   const rateVerdict = (share, ts) => {
-    if (share > LATE_DOWN) {
+    /* v2.3.6508: THE KEEP -- a try that has held KEEP_MS falls only past LATE_KEEP */
+    if (share > (!trial && every < most && settle.kept(ts) ? LATE_KEEP : LATE_DOWN)) {
       /* a try up is judged on its first verdict; the rate it settled on, on two running */
       if (trial) down(ts);
       else if (++bad >= DOWN_VERDICTS) { bad = 0; if (every < most) down(ts); }
       return;
     }
+    if (trial) settle.held();   /* v2.3.6508 */
     bad = 0; trial = false;
     /* the faster rate has held a whole wait: the device has really come back, so the waits start afresh */
     if (wasUp && ts - changedAt >= upWait) { wasUp = false; upWait = UP_WAIT_MS; }
     if (every <= 1) hotRate = null;
     /* v2.3.6503 (card PH PR 4): COOLED BY A MARGIN, as the governor's (below): a fast screen's own rate too */
-    if (share <= LATE_CLEAN && every > 1 && ts - changedAt >= upWait && cooledFrom(hotRate, heat())) { trial = true; wasUp = true; change(every - 1, ts); }
+    /* v2.3.6508: THE SETTLE's bar (makeSettle) */
+    if (share <= LATE_CLEAN && every > 1 && ts - changedAt >= upWait && cooledFrom(hotRate, heat()) && settle.may(heat(), ts)) { trial = true; wasUp = true; settle.tried(heat(), ts); change(every - 1, ts); }
   };
   const verdict = (ts) => {
     const share = lates / runs;
@@ -325,7 +388,7 @@ export function makeFramePacer(opts) {
     },
     /* the frame meter's line, and the tests' */
     read() {
-      return { refresh, every, most, trial, upWait, changes, lateShare: lastShare,
+      return { refresh, every, most, trial, upWait, changes, lateShare: lastShare, settle: settle.read(),   /* v2.3.6508 */
         hz: refresh ? Math.round(1000 / refresh) : null, rate: refresh ? Math.round(1000 / (refresh * every)) : null,
         /* v2.3.5222: the governor's, for the strip, the report and QA -- a
            getter: the loop reads `read().every` every frame (BroTown.jsx),
@@ -409,6 +472,12 @@ const STEPS_KEPT = 8;
  *  alone (COOL_MARGIN not asked). */
 export function govCoolOn(search) {
   return !(typeof search === 'string' ? readerFor(search).sw('govcool') : sw('govcool'));
+}
+
+/** v2.3.6508 (card PH): `?govsettle=1` -- THE SETTLE (makeSettle), for the
+ *  governor's ladder and a fast screen's own rate.  Off by default. */
+export function govSettleOn(search) {
+  return !!(typeof search === 'string' ? readerFor(search).sw('govsettle') : sw('govsettle'));
 }
 
 /** Does the governor move the ladder on this page?  `govern=0` no, `govern=1`
@@ -584,6 +653,8 @@ export function makeGovernor(opts) {
   const store = o.store !== undefined ? o.store : _pageStore();
   /* v2.3.6503 (card PH PR 4): COOLED BY A MARGIN (`?govcool=0` the try up as before; opts: the tests' { cool }) */
   const coolOn = o.cool !== undefined ? !!o.cool : govCoolOn();
+  /* v2.3.6508: THE SETTLE (makeSettle; opts: the tests' { settle }) */
+  const settle = makeSettle(o.settle !== undefined ? !!o.settle : govSettleOn());
   let workNow = null;           /* the game's own work a frame (ms), the mean of the last verdict's samples; null: too few */
   let hotWork = null;           /* ...at the last step down on a late verdict: a try up waits for COOL_MARGIN below it */
   let restWork = null;          /* v2.3.6507: the coolest work a frame the full row read (heatSeen); null: none yet */
@@ -667,6 +738,7 @@ export function makeGovernor(opts) {
     /* v2.3.6503: the work a frame where it was too slow (a memory rung is no heat's) */
     if (done && axis !== 'mem' && workNow != null) hotWork = heatSeen(workNow, restWork);   /* v2.3.6507: null where the work never rose (the chip's step) */
     if (done && wasUp) { upWait = Math.min(UP_WAIT_MAX_MS, upWait * 2); wasUp = false; }
+    if (done) settle.fell(ts, axis !== 'mem' && workNow != null && hotWork != null);   /* v2.3.6508: a memory rung is no heat's */
     return done;
   };
   /* the lane's kept rung, loaded (at a veil).  v2.3.5224: only a rung kept
@@ -704,7 +776,7 @@ export function makeGovernor(opts) {
     stack = [];
     if (r.work > 0) stack.push('work');
     if (r.chip > 0) stack.push('chip');
-    pending = null; bad = 0; trial = false; wasUp = false; upWait = UP_WAIT_MS; changedAt = ts; hotWork = null; restWork = null;
+    pending = null; bad = 0; trial = false; wasUp = false; upWait = UP_WAIT_MS; changedAt = ts; hotWork = null; restWork = null; settle.clear();
   };
   /* v2.3.5235: THE OWNER'S SWITCH (clientOff 'govern': the Test panel's
      list, every phone, live, no deploy -- the planning session's word in
@@ -714,7 +786,7 @@ export function makeGovernor(opts) {
      next sitting. */
   const switchedOff = () => { try { return clientOff('govern'); } catch (e) { return false; } };
   const rest = (ts, veil) => {
-    pending = null; bad = 0; trial = false; wasUp = false; upWait = UP_WAIT_MS; hotWork = null;
+    pending = null; bad = 0; trial = false; wasUp = false; upWait = UP_WAIT_MS; hotWork = null; settle.clear();
     const r = ladderRung();
     const row = { work: 0, chip: 0, pixels: 0, mem: 0 };
     if (r.work === 0 && r.chip === 0 && r.pixels === 0 && !(r.mem > 0)) return;
@@ -822,6 +894,7 @@ export function makeGovernor(opts) {
         for (const a of order) if (down(a, ts)) break;
         return;
       }
+      if (trial) settle.held();   /* v2.3.6508 */
       bad = 0; trial = false;
       if (pending && pending.dir < 0) pending = null;
       if (wasUp && ts - changedAt >= upWait) { wasUp = false; upWait = UP_WAIT_MS; }
@@ -838,6 +911,7 @@ export function makeGovernor(opts) {
          the faster rate held a whole wait.  Where no samples are handed in
          (no work read), or with `?govcool=0`, the try up is as before */
       if (coolOn && !cooledFrom(hotWork, workNow)) return;
+      if (!settle.may(workNow, ts)) return;   /* v2.3.6508: THE SETTLE's bar (makeSettle) */
       /* the axis to try: the last stepped down that has a rung to undo, else
          whichever has (the chip's first).  v2.3.5225: THE PIXELS LAST -- a
          pixel try up waits for its veil, so every other axis comes back
@@ -849,14 +923,14 @@ export function makeGovernor(opts) {
       if (!back) back = r.chip > 0 ? 'chip' : r.work > 0 ? 'work' : r.mem > 0 ? 'mem' : r.pixels > 0 ? 'pixels' : null;
       if (!back || (pending && pending.axis === back)) return;   /* the pixels' try waits for its veil */
       const done = step(back, +1, ts, false);
-      if (done === true) { trial = true; wasUp = true; }
+      if (done === true) { trial = true; wasUp = true; settle.tried(workNow, ts); }
     },
     /** The strip, the report and QA. */
     read() {
       const r = ladderRung();
       return { on, off: switchedOff(), held: _held, lane, work: r.work, chip: r.chip, pixels: r.pixels, mem: r.mem | 0, depth: rungDepth(), pending: pending ? { ...pending } : null,
         trial, upWait, bad, steps: steps.slice(), stepsN, axis: lastAxis, split: lastSplit,
-        workMs: workNow == null ? null : +workNow.toFixed(2), hotWorkMs: hotWork == null ? null : +hotWork.toFixed(2), restWorkMs: restWork == null ? null : +restWork.toFixed(2) };   /* v2.3.6503; v2.3.6507 the rest */
+        workMs: workNow == null ? null : +workNow.toFixed(2), hotWorkMs: hotWork == null ? null : +hotWork.toFixed(2), restWorkMs: restWork == null ? null : +restWork.toFixed(2), settle: settle.read() };   /* v2.3.6503; v2.3.6507 the rest */
     },
   };
 }
