@@ -35,11 +35,17 @@
  *      metalArt is exactly the old METAL_ART (glint.js), fireArt the old
  *      HOT_ART (litShape.js) on every label below; both files ask the table
  *      and keep no copy (D1);
+ *   9. WALKING THROUGH (v2.3.7145): off by default (`?walkbend=1`) and
+ *      off with the table's motions; the walkers' feet gathered into one
+ *      array (him, others, townsfolk, bad ones skipped, capped); a bush
+ *      leans away from a walker, more the nearer, nothing past its reach or
+ *      a depth away, held to PUSH; worldLife adds it to the wind's lean on
+ *      bushes and flowers only (`shrub`);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND } from '../../src/game/matterTable.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
@@ -262,6 +268,32 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const GL = all.find((src) => src.includes('export function armourMetal('));
   ok(!!LS && /return fireArt\(label\)/.test(LS) && !/const HOT_ART/.test(LS), '§8 D1: litShape asks the table which pictures hold fire');
   ok(!!GL && /metalArt\(art\)/.test(GL) && !/const METAL_ART/.test(GL), '§8 D1: glint asks the table which armour is metal');
+}
+
+/* §9 walking through */
+{
+  ok(walkBendOn() === false, '§9 off by default');
+  setWalkBendOn(true);
+  ok(walkBendOn() === false, '§9 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(walkBendOn() === true, '§9 on with both');
+  const W = new Float64Array(2 * WALK_BEND.MAX_WALKERS);
+  const others = Object.create(null); others.a = { x: 130, y: 100 }; others.b = { x: NaN, y: 1 };
+  const n = walkersOf({ player: { x: 100, y: 100 }, others, npcs: [{ x: 'z' }, { x: 200, y: 300 }] }, W);
+  ok(n === 3 && W[0] === 100 && W[2] === 130 && W[4] === 200, '§9 the walkers gathered, bad ones skipped', [n, ...W.slice(0, 6)]);
+  ok(walkersOf(null, W) === 0, '§9 no state, no walkers');
+  const many = { player: null, others: null, npcs: Array.from({ length: 200 }, (_, i) => ({ x: i, y: 0 })) };
+  ok(walkersOf(many, W) === WALK_BEND.MAX_WALKERS, '§9 capped');
+  const one = new Float64Array([100, 100]);
+  ok(walkPush(110, 100, one, 1) > 0 && walkPush(90, 100, one, 1) < 0, '§9 it leans away from the walker');
+  ok(walkPush(105, 100, one, 1) > walkPush(130, 100, one, 1), '§9 more the nearer');
+  ok(walkPush(100 + WALK_BEND.R, 100, one, 1) === 0 && walkPush(110, 100 + WALK_BEND.NEAR_Y + 1, one, 1) === 0, '§9 nothing past reach or a depth away');
+  const crowd = new Float64Array([99, 100, 99.5, 100, 99.9, 100]);
+  ok(walkPush(100, 100, crowd, 3) === WALK_BEND.PUSH, '§9 held to PUSH');
+  const all = [...readSystem('render').values(), ...readSystem('world').values()];
+  const WL = all.find((src) => src.includes('_updateWheelSway('));
+  ok(!!WL && /kind === 'shrub'\) \? walkPush\(/.test(WL) && /walkBendOn\(\) \? walkersOf\(S, W\)/.test(WL), '§9 worldLife bends bushes and flowers only, the walkers once a frame');
+  setWalkBendOn(false); setMattersOn(false);
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);

@@ -126,7 +126,9 @@ const R = await import('../../src/rendering/bodyRecolor.js');
   /* v2.3.6971 (card LIT, PR 12): bare, or under armour masked from the numbers (_marksArmourOk; `?litmarks=0` bare only) */
   const ok = fnText(ER, 'function _marksArmourOk(');
   check('§4a bare or under armour masked from the numbers, not the south block, not fishing (D3)',
-    /if \(southBlock \|\| pose === 'fish' \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(gate)
+    /* v2.3.7106: fishing decided on its own line first (LIT 24), the dead test after it gone */
+    /if \(southBlock \|\| !_marksArmourOk\(getEquip\('chest'\), getEquip\('legs'\), pose\)\) return null;/.test(gate)
+    && gate.indexOf("if (pose === 'fish') return") >= 0 && gate.indexOf("if (pose === 'fish') return") < gate.indexOf('if (southBlock || !_marksArmourOk(')
     /* v2.3.7125 (card LIT, PR 25): picking up in armour too, unless `?litpickup=0` (lit-pickup.test) */
     && /\(_bareOf\(chest\) && _bareOf\(legs\)\) \|\| \(_marksUnderArmour && \(pose !== 'pickup' \|\| _pickupLit\) && lookArmourOn\(\)\)/.test(ok)
     && /const _marksUnderArmour = !sw\('litmarks'\);/.test(ER)

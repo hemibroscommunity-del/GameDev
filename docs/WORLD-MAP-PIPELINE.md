@@ -72,7 +72,7 @@ real ChatGPT output before hundreds of pictures are made with them.
   you love the look, then save the picture in the card.
 - From then on every prompt asks ChatGPT to match it, and you attach it next
   to every template. On a phone, **Share…** sends both.
-- Why this matters, and the HD pixel art rules it carries: [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-hd-pixel-art).
+- Why this matters, and the HD pixel art rules it carries: [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-painted).
 
 **Then, per square:**
 

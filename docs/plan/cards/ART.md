@@ -101,6 +101,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 8 (tag 7095): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Part 9 (tag 7093): a ground's second version, from its first
 
 The owner, 2026-12-03, asked whether a script may make each ground's second
@@ -113,17 +125,20 @@ replaced, and from A on a reload's remake or a restore; a painted B replaces
 it with Add picture. Studio, a suite (`ground-second`) and a browser check:
 nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
 
-## Part 8 (tag 7095): does a ground picture take the game's light?
+## Part 10 (tag 7094): the art law says paint
 
-The owner's first painted meadow read flat in the game (part 7: *"Fine but
-still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
-now says, on each picture made in it, its light and dark, the share of it
-that takes a step of the game's light (LIT's own gate), and "takes the light"
-or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
-sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
-`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
-and a suite: nothing in the game changes. Notes:
-`docs/plan/census/ART-groundmeasure.md`.
+The owner, 06:19 UTC 2026-12-03: *"Change now"* (the whole world becomes
+painted). The words only (`docs/ART-REMAKE-PLAN.md` 11c jobs 1 and 2):
+CLAUDE.md part 2's art law, WORLD-BIBLE §6 (renamed "BroTown painted"; the
+decision, and what it changes in rules 1, 2, 5 and 11, above the HD pixel
+rules kept for their reasons), and `bible.js`'s painted ground words
+(`PAINTED_GROUND_STYLE` and its quiet and key lines), which the Ground
+Studio's ground prompts now carry: six of BroTown's seven exactly as
+`docs/plan/census/ART-first-evening.md` has them, and the meadow as
+`ART-brotown-evenings.md` has it, the trial's lessons in it (the Studio's
+own line for that ground, never the plan's brief; the suite
+`ground-prompts`). The water, objects and buildings keep their HD words
+until they are remade. The sizes do not change. Nothing in the game changes.
 
 ## Part 11 (tag 7096): the forge stall's place in the stall town, ready for his picture
 
@@ -199,3 +214,11 @@ the four buildings' prompts are those of `ART-brotown-evenings.md`), each
 stall carrying its building's jokes and sign, what hangs from it a piece of
 its own. Marked NOT for handing over until the owner has seen the forge and
 said "Good split" or his own.
+
+## The stall town as the live town: the jobs in order (tag 7099)
+
+Docs only: `docs/plan/census/ART-stalltown-live.md`, written ahead for the
+day the owner says go: each place the worker or the page reads from the old
+town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
+noticeboard, the keepers' table), eight jobs in the order a builder would do
+them, what each must prove, and which three deploy the worker.

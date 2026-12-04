@@ -11,12 +11,38 @@
  * So two chats about the same swatch ask exactly the same question, and a
  * change to the style bible changes every prompt at once.
  */
-import { PIXEL, HD_STYLE, QUIET_GROUND, NO_DIRECTION, PLANK_BOARDS, KEY_MATCH, EDGE_MATCH, EDGE_BACKGROUND, BLEND_MATCH, personScale, GROUND_VIEW, WALK_OVER, GROUND_STYLE } from '../style/bible.js';   /* v2.3.6292: + the buildings' view and the walk-over rule; v2.3.7082: + GROUND_STYLE */
+import { PIXEL, HD_STYLE, NO_DIRECTION, PLANK_BOARDS, KEY_MATCH, EDGE_BACKGROUND, personScale, GROUND_VIEW, WALK_OVER,
+  PAINTED_GROUND_STYLE, QUIET_GROUND_PAINTED, QUIET_SURFACE_PAINTED, KEY_MATCH_PAINTED, EDGE_MATCH_PAINTED, BLEND_MATCH_PAINTED } from '../style/bible.js';   /* v2.3.6292: + the buildings' view and the walk-over rule; v2.3.7082: + GROUND_STYLE; v2.3.7094: the ground is PAINTED */
+
+/* ═══ v2.3.7094 (card ART, part 10): THE GROUND'S PROMPTS ARE PAINTED ═══
+   The owner, 06:19 UTC 2026-12-03: *"Change now"* (the world becomes
+   painted).  Every ground picture, its blend and its edge pieces now ask for
+   the painted style (style/bible.js PAINTED_GROUND_STYLE, its quiet lines and
+   the painted style key); the water keeps its HD words until the waters are
+   remade (docs/ART-REMAKE-PLAN.md 11b step 5).  The words are the plan's 3c;
+   BroTown's seven, whole, in docs/plan/census/ART-first-evening.md, and
+   server/test/ground-prompts.test.mjs holds the Studio to them. */
+const GROUND_STYLE = PAINTED_GROUND_STYLE;
+const QUIET_GROUND = QUIET_GROUND_PAINTED;
+const GROUND_KEY = KEY_MATCH_PAINTED;
+const EDGE_MATCH = EDGE_MATCH_PAINTED;
+const BLEND_MATCH = BLEND_MATCH_PAINTED;
+
+/* v2.3.7094: the meadow's own lines, the trial's lessons (docs/plan/census/
+   ART-brotown-evenings.md, "The meadow, with the four lessons in it"): his
+   first painted meadow read flat, leaned one way and showed its flowers
+   repeat (ART-paintedground.md).  The Studio's line for that ground alone,
+   never the plan's brief (a changed brief re-bakes both Wheels).  The first
+   two sentences hold for any grass and may later serve every grassy ground;
+   the flowers' sentence is the meadow's. */
+const GROUND_EXTRA = Object.assign(Object.create(null), {
+  commons: 'Between one clump and the gap beside it the tone steps clearly, a visible step and not a soft fade, and neighbouring clumps differ a little in tone from each other. The blades point every which way: no lean to one side and no diagonal grain. Only five or six wildflowers in the whole square, each a different small group of one to three, spread unevenly, so that no group is noticed when the square repeats.',
+});
 
 /* Swatches that ARE a surface -- a street, planks, gravel -- rather than
    ground things sit on.  The quiet rule still holds; "no paths" would not. */
 const SURFACES = new Set(['street', 'boardwalk', 'plaza', 'road', 'gravel', 'lava']);
-const QUIET_SURFACE = 'The texture is quiet and clean: broad, smooth areas of the base tones, with small details covering no more than about a tenth of the area, and no noise, speckle or grain. The whole square is this one surface, edge to edge: no grass verge, no objects and no water.';
+const QUIET_SURFACE = QUIET_SURFACE_PAINTED;   /* v2.3.7094: was 'quiet and clean: broad, smooth areas of the base tones' (asked for flat) */
 
 /* A person against one tile: 106 game px against 512 art px x 1.5. */
 export function scaleLine() {
@@ -51,11 +77,11 @@ export function promptFor(entry) {
   const quiet = SURFACES.has(entry.id) ? QUIET_SURFACE : QUIET_GROUND;
   const way = entry.laid === 'planks' ? PLANK_BOARDS : NO_DIRECTION;
   return [
-    `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: ${entry.brief}. ${quiet} ${WALK_OVER} ${way} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
+    `A seamless, tileable square texture of ground for BroTown, a 2D action RPG, ${GROUND_VIEW}: ${entry.brief}. ${GROUND_EXTRA[entry.id] ? GROUND_EXTRA[entry.id] + ' ' : ''}${quiet} ${WALK_OVER} ${way} Every edge must continue seamlessly into the opposite edge. No border, no text and no shadows cast on it.`,
     `Style: ${GROUND_STYLE}`,
     entry.laid === 'planks'
-      ? `${KEY_MATCH} Scale: about twelve to sixteen boards from top to bottom, drawn big and clear; the game makes each one about an eighth as wide as a person is tall.`
-      : `${KEY_MATCH} Scale: ${scaleLine()}.`,
+      ? `${GROUND_KEY} Scale: about twelve to sixteen boards from top to bottom, drawn big and clear; the game makes each one about an eighth as wide as a person is tall.`
+      : `${GROUND_KEY} Scale: ${scaleLine()}.`,
   ].join('\n\n');
 }
 

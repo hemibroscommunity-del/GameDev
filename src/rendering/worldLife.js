@@ -69,7 +69,7 @@ import { npcArtUrl } from './npcSprites.js';
 import { sw } from '../game/switches.js';   /* v2.3.5983: `?townparts=0` */
 import { forEachWheelSwayer, forEachWheelFlag } from './wheelObjects.js';   /* v2.3.3000: the Wheel's trees and bushes sway; v2.3.3382: and the Town Hall's flag waves */
 import { forEachGrottoSwayer } from './grottoFx.js';   /* v2.3.3567: and the Goo Grotto's ferns */
-import { LEAF_SWAY } from '../game/matterTable.js';   /* v2.3.7142: the leaf rule's sway numbers (card MAT) */
+import { LEAF_SWAY, walkBendOn, walkersOf, walkPush, WALK_BEND } from '../game/matterTable.js';   /* v2.3.7142: the leaf rule's sway numbers (card MAT); v2.3.7145: + bent by a walker */
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -447,7 +447,7 @@ export class WorldLife {
     const probe = { calm, t: +t.toFixed(2), wind: +wind.speed.toFixed(1), sway: [], parts: [], riders: [], smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: [], lootGlints: 0, oreGlints: 0 };
     this._cam = cam || null;
     try { this._updateTrees(S, t, dt, wind, fx, calm, now, probe); } catch (e) { this._err('trees', e); }
-    try { this._updateWheelSway(t, dt, wind, calm, probe); } catch (e) { this._err('wheelsway', e); }
+    try { this._updateWheelSway(t, dt, wind, calm, probe, S); } catch (e) { this._err('wheelsway', e); }
     try { this._updateWheelFlags(t, dt, wind, calm, probe); } catch (e) { this._err('wheelflags', e); }
     try { this._updateGrottoSway(t, dt, wind, calm, probe); } catch (e) { this._err('grottosway', e); }
     try { this._updatePropSway(S, t, dt, wind, er, calm, probe); } catch (e) { this._err('props', e); }
@@ -484,10 +484,11 @@ export class WorldLife {
     return deg * DEG;
   }
 
-  _swayStep(kind, st, x, y, t, dt, wind) {
+  _swayStep(kind, st, x, y, t, dt, wind, push = 0) {
     const P = SWAY[kind];
-    springStep(st, this._target(kind, st, x, y, t, wind), dt, P.f0, P.zeta);
-    const mx = P.max * DEG;
+    /* v2.3.7145 (card MAT): `push`, degrees a walker bends it (matterTable.js walkPush), added to the wind's lean */
+    springStep(st, this._target(kind, st, x, y, t, wind) + push * DEG, dt, P.f0, P.zeta);
+    const mx = (P.max + (push < 0 ? -push : push)) * DEG;
     if (st.th > mx) { st.th = mx; st.om = 0; } else if (st.th < -mx) { st.th = -mx; st.om = 0; }
     return st.th;
   }
@@ -539,15 +540,18 @@ export class WorldLife {
      sprite's own transform, sways with it.  A hit's shake (wheelObjects
      _motion) rotates the same sprite on top; the two add.  Off screen it is
      not drawn, so it is not stepped either. */
-  _updateWheelSway(t, dt, wind, calm, probe) {
+  _updateWheelSway(t, dt, wind, calm, probe, S) {
     let n = 0;
+    /* v2.3.7145 (card MAT): who walks, gathered once a frame (?walkbend=1) */
+    const W = this._walkers || (this._walkers = new Float64Array(2 * WALK_BEND.MAX_WALKERS));
+    const nW = walkBendOn() ? walkersOf(S, W) : 0;
     /* QA (mp-wheelshadows): every tree in a strong gust at once -- a real
        one passes a given tree ~1% of the time */
     const gustAll = typeof window !== 'undefined' && window.__btGustAll === true;
     forEachWheelSwayer((spr, kind, x, y, crown) => {
       if (calm) { if (spr.skew.x !== 0) spr.skew.x = 0; return; }
       const st = this._spring(spr, x, y);
-      const th = this._swayStep(kind, st, x, y, t, dt, wind);
+      const th = this._swayStep(kind, st, x, y, t, dt, wind, (nW && kind === 'shrub') ? walkPush(x, y, W, nW) : 0);
       spr.skew.x = -th;
       n++;
       /* v2.3.3001: a strong gust shakes a bit of its crown loose, at the old

@@ -3,7 +3,7 @@
 > **Decided, v2.3.2935: HD pixel art, on a 1.5 game px grid.** Owner,
 > 2026-09-29, after comparing the looks: *"I think HD pixel art is the
 > direction I want to go"*, and *"Yes 1.5 grid."* The rules every picture now
-> follows are in [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-hd-pixel-art).
+> follows are in [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-painted).
 >
 > **What the lab is for now:** its **HD pixel art (chosen)** look uses exactly
 > the settings every picture in the game will get (2 px per game px since
