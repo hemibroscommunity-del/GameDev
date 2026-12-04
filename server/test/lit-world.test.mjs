@@ -13,6 +13,7 @@
  *      `?litfx=0` the old way;
  *   §3 the Flame Fields glow at night: a light in the night's map over each
  *      ember piece in view, only with the world lit, `?litfx=0` none, capped;
+ *      v2.3.7108: the lava's own glow by day `?litfx=0` none too (§3e);
  *   §4 the campfire's logs: lit as cylinders by the world's sun (the
  *      portraits' bands), flat with no shade handed in, only the bark.
  *   v2.3.6973 (card LIT, PR 14), the world's last pieces:
@@ -93,6 +94,10 @@ const ground = read('src/rendering/wheelGround.js');
 check('§3a ground walks the ember pieces in a box, capped', /export function forEachEmberPiece\(x0, y0, x1, y1, max, fn\)/.test(ground) && /if \(\+\+n >= max\) return;/.test(ground) && /_emberKnown\.size >= EMBER_KEEP/.test(ground));
 check('§3b the lights only with the world lit, in the Wheel, `?litfx=0` none (D2)', /if \(S\.currentZone === 'wheel' && litOn\(\) && EMBER_NIGHT\) \{\s*forEachEmberPiece\(/.test(fx) && /const EMBER_NIGHT = !sw\('litfx'\)/.test(fx));
 /* D4: safeR is world px (trapping.js); x 32 made no piece the Flame Fields' (part 5's hot ground and this light dead) */
+/* v2.3.7108 (card OG): the lava's own glow (part 5's hot ground) obeys `?litfx=0` too (it asked litOn() alone) */
+check('§3e the Flame Fields\' lava glows only with the world lit AND the lit effects (`?litfx=0` flat)',
+  /const src = this\._source\(m, litOn\(\) && LAVA_GLOW && emberPiece\(/.test(ground) && /const LAVA_GLOW = !sw\('litfx'\);/.test(ground)
+  && !/this\._source\(m, litOn\(\) && emberPiece\(/.test(ground));
 check('§3d a piece is the Flame Fields\' past the safe ring in world px (no x 32)', /if \(Math\.hypot\(x - c, y - c\) < z\.safeR\) return false;/.test(ground) && !/z\.safeR \* 32/.test(ground));
 check('§3c into the light map only, weighted by the night (lampK)', /c: EMBER_NIGHT_TINT, a: Math\.min\(1, 0\.62 \* fl \* lampK\)/.test(fx));
 
