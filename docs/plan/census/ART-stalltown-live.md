@@ -109,7 +109,9 @@ The keepers' places and windows (`stallTownRows.js` becomes the town's own
 table in place of `WHEEL_TOWNSFOLK`'s offsets from buildings), the
 noticeboard's post (found near the Town Hall's door today), the maps' picture
 of the town, the quest pointers that name a building, and the phone tests
-that walk to one.
+that walk to one. And the words players read: the Saloon is the TAVERN (the
+owner's word), in its window's title, its Enter button, the map and any
+quest that names it; its id, `saloon`, and its keeper stay.
 
 - **Proven by**: `stall-town.test`; `mp-questline` (the check every PR runs);
   a tap on every keeper's window in one phone run.
@@ -148,7 +150,8 @@ for the light leave the game's files.
 
 One at a time, each as chosen / the other way:
 
-1. The split: "Good split" (4 buildings, 2 tents, 10 stalls) or his own.
+1. The split: DECIDED, about 00:33 UTC 2026-12-04: *"Merge when done. That split looks good except change saloon to tavern"*. Four buildings (the Town
+   Hall, the Tavern, the Bank, the Hotel), 2 tents, 10 stalls.
 2. Landmarks: the four buildings kept at the square's edge, or none (the
    preview's reading).
 3. The race: a new lap round the market, or the race rests until the town is

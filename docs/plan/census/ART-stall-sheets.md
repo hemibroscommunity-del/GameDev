@@ -1,14 +1,10 @@
 # ART: the market town's stalls, tents and buildings, prompts whole (v2.3.7098)
 
-**NOT FOR HANDING OVER YET.** These wait until the owner has seen the forge
-stall in the game (`docs/plan/census/ART-forge-stall.md`) and has said "Good
-split" or given a split of his own. They are written now so that nothing
-waits on a prompt the day he says go. If his split differs, this page is
-made again before any of it reaches him.
-
-The split as it stands (`docs/ART-REMAKE-PLAN.md` part 13): 4 buildings, 2
-big tents, 10 stalls. The forge is the tenth stall and already has its
-prompt.
+**NOT FOR HANDING OVER YET: it waits on ONE thing now.** The split is
+DECIDED (about 00:33 UTC 2026-12-04, the owner: *"Merge when done. That split looks good except change saloon to tavern"*): 4 buildings, 2 big tents, 10 stalls,
+the Saloon a Tavern. What these sheets still wait on is his seeing the forge
+stall in the game (`docs/plan/census/ART-forge-stall.md`), because every
+stall here is drawn the forge's way.
 
 ## The pictures
 
@@ -19,7 +15,7 @@ prompt.
 | 3 | stalls, sheet 3 | the land office, the sheriff, and what hangs from each |
 | 4 | the gem table | alone, on green (its amethyst is purple, and magenta would eat its edges) |
 | 5 | the two big tents | the Guild Hall pavilion, the card tent, and what hangs from each |
-| 6 to 9 | the four buildings | the Town Hall, the Saloon, the Bank, the Hotel: their prompts are already whole in `ART-brotown-evenings.md` and do not change |
+| 6 to 9 | the four buildings | the Town Hall, the Tavern, the Bank, the Hotel: their prompts are whole in `ART-market-buildings.md`, and are NOT held: they can be handed over now |
 
 Nine pictures and the forge: ten in all, about an evening and a half.
 
