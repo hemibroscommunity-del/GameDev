@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a76aa3801dd2e98e5777dbf5a2ea3fb0cd829fdb",
+  "tree": "5f8fec5e488bb8df6702936940cbf8dc536d7d64",
+  "committedAt": "2026-12-03T16:08:32-08:00",
+  "subject": "Merge pull request #2588 from hemibroscommunity-del/claude/pts-partners-seed",
+  "files": 10226,
+  "bytes": 1171272390,
+  "listingSha256": "f68c2c5fdeeddc26c61cce1ef0c4c88af13bfdad10c219339c783d27cc48e457",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
