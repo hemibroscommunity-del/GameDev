@@ -141,6 +141,24 @@ own line for that ground, never the plan's brief; the suite
 `ground-prompts`). The water, objects and buildings keep their HD words
 until they are remade. The sizes do not change. Nothing in the game changes.
 
+## Part 11 (tag 7096): the forge stall's place in the stall town, ready for his picture
+
+The owner, about 23:05 UTC 2026-12-03: *"Instead of recreating Brotown I
+would rather start blank slate and do more of a marker or stall style for
+most of the vendors"*; the proof first (`docs/ART-REMAKE-PLAN.md` 13f,
+`docs/plan/census/ART-forge-stall.md`). In the stall-town preview
+(`?stalltown`, card STL) a keeper may have his own stall picture
+(`src/game/stallTown.js STALL_ART`): Blacksmith Bro's forge, 160 game px
+wide, with its banner hung under the awning's beam as cloth (the materials
+table's matter, read once) that sways in the gusts that sway the trees
+(`rendering/stallArt.js`; `?stallsway=0` holds it still). Stand-ins until
+his picture (`tools/art/forge-stall-standin.py`); his picture in by
+`tools/art/forge-stall.mjs` at the same paths. Blacksmith Bro and Gavel Greg
+change places so the forge stands in a row clear of the top bar. The gust
+fronts moved verbatim to `game/timeOfDay.js` (worldLife exports them still).
+Nothing live changes, nothing is re-baked. Notes:
+`docs/plan/census/ART-forgestall.md`.
+
 ## Part 12 (tag 7162): the grass line in every grassy ground's prompt
 
 The meadow's two grass sentences (the trial's lessons 1 and 2: a clear

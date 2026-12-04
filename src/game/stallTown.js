@@ -63,6 +63,33 @@ export const STALL_MAYOR = Object.freeze([0, -STALL_ROW / 2]);
    counter and nothing of it covers him */
 export const STALL_PICTURE = Object.freeze({ src: '/sprites/props/market-stall.png', w: 150, h: 112, back: 14 });
 
+/* ═══ v2.3.7096 (card ART, part 11): A STALL PICTURE A KEEPER ═══
+   The owner, about 23:05 UTC 2026-12-03, of the town: *"Instead of
+   recreating Brotown I would rather start blank slate and do more of a
+   marker or stall style for most of the vendors"*.  The proof first
+   (docs/ART-REMAKE-PLAN.md 13f, docs/plan/census/ART-forge-stall.md): ONE
+   stall of his own, the open forge, behind Blacksmith Bro, in place of the
+   plain one.  A keeper listed here has his own picture, `w` game px wide (its
+   height from the picture's own shape, once it is in), its foot `back` px
+   behind his feet as the plain stall's; and, where it has one, a BANNER
+   hung under its awning's front beam (`beam`: across from the stall's
+   middle and down from its top, as shares of its width and height), `h`
+   game px long, cloth that sways from its rod (rendering/stallArt.js).
+   Until his picture comes, the forge's files are stand-ins
+   (tools/art/forge-stall-standin.py: the plain stall and a drawn red
+   banner); tools/art/forge-stall.mjs lays his in at the same paths.  Anyone
+   not listed keeps the plain stall. */
+export const STALL_ART = Object.freeze(Object.assign(Object.create(null), {
+  'Blacksmith Bro': Object.freeze({
+    key: 'forge', src: '/sprites/props/stall-forge.png', w: 160, back: 14,
+    banner: Object.freeze({ src: '/sprites/props/stall-forge-banner.png', h: 40, beam: Object.freeze([-0.3, 0.36]) }),
+  }),
+}));
+/** The stall picture of the one called `name`: his own, or the plain one. */
+export function stallArtFor(name) {
+  return (name && STALL_ART[name]) || null;
+}
+
 /** Where each townsperson stands, game px, from the square's middle `c`
  *  ({x, y}): a Map name -> {x, y}, the Mayor included.  Empty without `c`. */
 export function stallSpots(c) {

@@ -1499,6 +1499,8 @@
     {"path":"public/sprites/props/mayor-house.png","bytes":526759,"sha256":"99342d6e7ed0878a8cdb7c1d94862e8bf0fafefe9856cc1eb67dc3d9f2f46f50","family":"props-buildings","kind":"supplied"},
     {"path":"public/sprites/props/prop-flags.png","bytes":34904,"sha256":"4be88f150b63894c1404496a0f69e1a80d3b748600943dec64318e7ddfd6d3d5","family":"props-parts","kind":"made"},
     {"path":"public/sprites/props/prop-swing@2x.png","bytes":115971,"sha256":"ebcf6e8bc942dce4224dafbfca85acd42694ae3eb4812c387d7e37a69f439093","family":"props-parts","kind":"made"},
+    {"path":"public/sprites/props/stall-forge-banner.png","bytes":606,"sha256":"0c872935a4fb8817bb9811b9c2603a8d254ca9563adc4323e5b224cc3e384ace","family":"props-stalls","kind":"made"},
+    {"path":"public/sprites/props/stall-forge.png","bytes":86606,"sha256":"f07103b46877a632e4300b36327da5d02c5928671eac814da5b41b5570ed2a87","family":"props-stalls","kind":"made"},
     {"path":"public/sprites/ride/skateboard-angled.png","bytes":1628,"sha256":"6a93800fe717889b7c91cab3d57a186c71f5173a716edbb20f5e3cd1b1b1ed5f","family":"ride","kind":"made"},
     {"path":"public/sprites/ride/skateboard-side.png","bytes":1130,"sha256":"3e91addb55b68e8c4f2530d2c63a50a0ab55ced1ad54cfef31921f6b977e27bf","family":"ride","kind":"made"},
     {"path":"public/sprites/ride/skateboard-top.png","bytes":1766,"sha256":"aac199a8942082178c447785ce9da6688fa712e60a1fa47ef701b1cbb4066bac","family":"ride","kind":"made"},

@@ -158,6 +158,32 @@ export function windAt(nowMs) {
   return { x: Math.cos(ang) * speed, y: Math.sin(ang) * speed * 0.6, ang, speed };
 }
 
+/* ═══ v2.3.7096: THE GUST FRONTS, BESIDE THE WIND ═══
+   Moved verbatim from rendering/worldLife.js (v2.3.3000), which exports it
+   still: pure arithmetic of the wind, so the stall town's banner
+   (rendering/stallArt.js) reads the same gusts as the trees without pulling
+   in the world's life. */
+/* A gust front: 0 until it arrives, a quick rise, a long ease back.  `p`
+   grows as the front passes a point. */
+function front(p) {
+  const u = p - Math.floor(p);
+  if (u < 0.05) return u / 0.05;
+  if (u < 0.34) { const d = (u - 0.05) / 0.29; return (1 - d) * (1 - d); }
+  return 0;
+}
+/** How hard the gusts are blowing at (x, y): 0..1.  Two trains of fronts
+ *  rolling DOWNWIND at 70 px/s, 8 and 13 s apart at any one spot, each
+ *  weaker or stronger than the last -- so a gust visibly travels across a
+ *  stand of trees, and no two are the same. */
+export function gustAt(x, y, t, wind) {
+  const ux = Math.cos(wind.ang), uy = Math.sin(wind.ang);
+  const s = x * ux + y * uy;
+  const g1 = front((t * 70 - s) / 560);
+  const g2 = front((t * 70 - s) / 910 + 0.37);
+  const k = 0.6 + 0.4 * Math.sin(t / 13 + s / 1500);
+  return Math.min(1, (g1 * 0.85 + g2 * 0.65) * k);
+}
+
 /* Dev probe, house style. */
 if (typeof window !== 'undefined') {
   window.__btTimeOfDay = () => {
