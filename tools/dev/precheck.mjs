@@ -435,8 +435,12 @@ function sanitize(src, { jsxText = false } = {}) {
       for (const [, ref] of fresh) {
         // a branch whose head is already in this one (our own push) is not a rival
         if (spawnSync('git', ['merge-base', '--is-ancestor', ref, 'HEAD'], { cwd: root }).status === 0) continue;
+        /* v2.3.7045 (card TRE part 7; debts.md "Found", 72): only the commits that branch has and
+           THIS one has not -- `${baseRef}..${ref}` also read the commits a branch stacked on this one
+           shares with it, so the lower of two stacked branches was warned of its own tags ("...-seen
+           already carries v2.3.7040" on claude/tre-pines, twice) */
         let theirs;
-        try { theirs = tagsIn(git(['log', `${baseRef}..${ref}`, '--format=%s'], { cwd: root })); } catch { continue; }
+        try { theirs = tagsIn(git(['log', ref, '--not', baseRef, 'HEAD', '--format=%s'], { cwd: root })); } catch { continue; }
         const clash = [...mine].filter((n) => theirs.has(n));
         if (clash.length) add('WARN', 'version-tag', `${ref} already carries ${clash.map((n) => `v2.3.${n}`).join(', ')}: whoever merges second must renumber; pick another unused number now`);
       }
