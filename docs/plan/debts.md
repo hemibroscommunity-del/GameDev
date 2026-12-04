@@ -1842,3 +1842,15 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
 - MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
   behaviour; NEXT JOB (MAT or TRE): put the comment back.
+- OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
+  for the worker's state_sync (`_serverCaps`) within 300 s; it used to
+  wait for `myId && currentZone`, the page's own from boot (true before any
+  join). On a slow box the first page of a fresh browser holds its thread
+  155-195 s after Play (profiled: native time, Pixi's program setup under
+  it), sends `join` only then, the worker closes that late socket, and the
+  page never opens another ("Still connecting" for ever). So qa-facing,
+  and any qa-* harness whose first page meets that block, reads HONESTLY
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
+  tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
+  after the mend).
