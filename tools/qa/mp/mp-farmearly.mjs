@@ -100,7 +100,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* 3. off the safe ground the moves are let go of */
     const G = await H.wheelGeom();
     const spoke = Object.keys(G.W.byId)[0];
-    const out = G.along(spoke, 1);
+    const out = G.along(spoke, 3);   /* a land's third tier: well off the town's safe ground (the first may still be the commons) */
     await H.glideTo(A, out.x, out.y, { speed: 2500, timeoutMs: 120000 }).catch(() => {});
     let gone = null;
     for (const t2 = Date.now(); Date.now() - t2 < 20000;) {
@@ -109,7 +109,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await A.page.waitForTimeout(300);
     }
     const mb2 = await gpu();
-    rec.ok(`3: off the safe ground the moves are let go of (${gone}; the graphics chip ${mb2} MB)`, gone !== 'ready' && gone !== 'loading', { gone, mb2 });
+    const where = await A.page.evaluate(() => { const S = window._gameState.current; return { z: S.currentZone, x: Math.round(S.player.x), y: Math.round(S.player.y), tools: !!S._townTools }; });
+    rec.ok(`3: off the safe ground the moves are let go of (${gone}; the graphics chip ${mb2} MB)`, gone !== 'ready' && gone !== 'loading', { gone, mb2, where, out });
   } finally {
     stop();
   }

@@ -27,6 +27,28 @@ import { Rectangle, Texture } from 'pixi.js';
 import { bakeOnWorker, farmWorkerWanted, noteWorkerSheet } from './bodyBake.js';
 import { keepOnGpuOnly } from './gpuOnly.js';
 import { witnessCanvas } from './canvasWitness.js';
+import { farmEarlyOn } from '../game/farmTools.js';   /* v2.3.7011: `?farmearly=1` (the uploads one a task, below) */
+
+/* ═══ v2.3.7011 (`?farmearly=1`): THE THREE UPLOADS, ONE A TASK ═══
+   Made early (the dig square, game/farmTrip.js warmTownTools) the moves
+   arrive while you walk, with no veil: their three sheets handed to the
+   graphics chip in one run held the page 22.8 ms (mp-heldsweep `dig`,
+   BT_HS_QUERY=farmearly=1), over its 12 ms line.  Each is its own task now,
+   a frame apart; a sheet drawn before its turn is uploaded by the draw, and
+   its turn then only empties the canvas.  Without the switch the run is
+   as before (the hold's veil covers it): today's, exactly. */
+const _uploads = [];
+let _draining = false;
+function _drain() {
+  const fn = _uploads.shift();
+  try { if (fn) fn(); } catch (e) { /* one sheet's upload: the others still go */ }
+  if (_uploads.length) setTimeout(_drain, 16);
+  else _draining = false;
+}
+function _uploadSoon(fn) {
+  _uploads.push(fn);
+  if (!_draining) { _draining = true; setTimeout(_drain, 0); }
+}
 
 export { farmWorkerWanted };
 
@@ -67,9 +89,12 @@ export function farmFramesOf(w, fw, fh, n, renderer) {
      canvas kept on the graphics chip only -- not on a lost context, where
      the upload would not count */
   if (w.witness) witnessCanvas(cv, w.witness[0], w.witness[1]);
-  let lost = false;
-  try { const gl = renderer && renderer.gl; lost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost()); } catch (e) { lost = true; }
-  if (!lost) keepOnGpuOnly(renderer, src);
+  const keep = () => {
+    let lost = false;
+    try { const gl = renderer && renderer.gl; lost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost()); } catch (e) { lost = true; }
+    if (!lost && !src.destroyed) keepOnGpuOnly(renderer, src);
+  };
+  if (farmEarlyOn()) _uploadSoon(keep); else keep();   /* v2.3.7011: one a task when made early (above) */
   noteWorkerSheet('standin farm', performance.now() - t0);   /* holdNames.js: `standin ` is standin-bake */
   return arr;
 }
