@@ -6891,8 +6891,8 @@ export const NPC_DATA = [{
   chatBubble: null,
   /* v2.3.4025: said plainly -- the owner, "a simple and easy to understand personality and directions" (docs/specs/plain-words.md) */
   phrases: [
-    "I'm Slim. I run the Saloon. Talk to me to see your party.",
-    "Want friends to adventure with? Start a party at the Saloon.",
+    "I'm Slim. I run the Tavern. Talk to me to see your party.",
+    "Want friends to adventure with? Start a party at the Tavern.",
     "You can invite another player to your party from their player card.",
     "Today's special is fizzy apple juice with lots of ice.",
     "Fighting with a party is more fun. Bring your friends to a dungeon!",
