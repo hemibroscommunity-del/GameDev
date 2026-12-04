@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b40b07a52ed2e2c1eeb4c76544fb8dcaa8d8861a",
+  "tree": "5932c3abbaf5abd8a70aaceab6e829af9015105c",
+  "committedAt": "2026-12-03T19:16:05-08:00",
+  "subject": "Merge pull request #2609 from hemibroscommunity-del/claude/mat-hangsway",
+  "files": 10241,
+  "bytes": 1171544173,
+  "listingSha256": "ae7c2755fa67df727bb21c26c775d1a1b355fd0e433009b9b8993c6105a326b1",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
