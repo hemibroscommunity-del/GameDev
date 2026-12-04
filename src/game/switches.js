@@ -167,6 +167,7 @@ const FORMS = {
   'guest': '1',
   'guidearrow': '0',
   'hairmasks': '0',
+  'hairwind': '1',
   'halloween': '*',
   'harvestdoor': '0',
   'headframes': '',

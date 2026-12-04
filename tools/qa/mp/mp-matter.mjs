@@ -28,6 +28,9 @@
  * v2.3.7145, WALKING THROUGH (walkShots): with `?walkbend=1` the nearest bush
  * leans away from him standing either side of it; off, the wind's alone.
  *
+ * v2.3.7149, HAIR WIND (hairWindShots): with `?hairwind=1`, standing, the
+ * afro leans with the wind; off, it does not.
+ *
  * v2.3.7148, CAPE WIND (capeWindShots): with `?capewind=1`, standing, the
  * cape's panels lean with the wind and the hood stays at 0.
  *
@@ -233,12 +236,33 @@ async function capeWindShots(P, rec) {
     backs.some((v) => Math.abs(v) > 0.003) && Math.max(...backs) - Math.min(...backs) > 0.002 && seen.every((r) => r.front === null || r.front === 0), { backs, front: seen.map((r) => r.front) });
 }
 
+/* ═══ v2.3.7149 (card MAT): HAIR IN THE WIND ═══
+   The owner's afro (no hat, no cape: worn off first), him standing: the hair sprite's rotation read 16 times over 3 s.
+   With `?hairwind=1` it leans and moves with the wind; the off page's hair stays at 0. */
+async function hairWindShots(P, rec, on) {
+  const tag = on ? 'on' : 'off';
+  await P.page.evaluate(() => { window.__btAmbienceOff = false; if (window.__btSetCape) window.__btSetCape('none'); });
+  await P.page.waitForTimeout(2500);
+  const seen = [];
+  for (let k = 0; k < 16; k++) {
+    seen.push(await P.page.evaluate(() => { const R = window._pixiRenderer; const d = R && R.playerDisplayRaw ? R.playerDisplayRaw() : null;
+      const h = d && d._hairSprite; return h && h.visible ? +h.rotation.toFixed(4) : null; }));
+    await P.page.waitForTimeout(190);
+  }
+  const v = seen.filter((x) => typeof x === 'number');
+  console.log('    hair in the wind ' + tag + ': ' + JSON.stringify(seen));
+  rec.ok('hair wind ' + tag + ' (guard): the afro drawn', v.length >= 8, seen);
+  if (v.length < 8) return;
+  if (on) rec.ok('hair wind on (?hairwind=1): standing, the afro leans with the wind and moves', v.some((x) => Math.abs(x) > 0.002) && Math.max(...v) - Math.min(...v) > 0.001, v);
+  else rec.ok('hair wind off: the afro does not lean', v.every((x) => x === 0), v);
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1&capewind=1', OUT);   /* v2.3.7141: on by default (the owner liked it) */
-  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); await capeWindShots(Q, rec); } } finally { await Q.ctx.close().catch(() => {}); }
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'walkbend=1&flicker=1&capewind=1&hairwind=1', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await walkShots(Q, rec, true); await flickerShots(Q, rec, true); await capeWindShots(Q, rec); await hairWindShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
   const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
@@ -246,6 +270,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await leafShots(P, rec);   /* v2.3.7142: the trees and bushes by the leaf rule */
     await walkShots(P, rec, false);   /* v2.3.7145: no bend with the switch off */
     await flickerShots(P, rec, false);   /* v2.3.7146: the old breath with the switch off */
+    await hairWindShots(P, rec, false);   /* v2.3.7149: no lean with the switch off */
     const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); return true; });
     rec.ok('the crimson cape worn on the page (guard)', worn, worn);
     await P.page.waitForTimeout(3000);
