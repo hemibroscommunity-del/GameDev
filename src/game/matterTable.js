@@ -514,14 +514,16 @@ export function hangSway(state, nowMs, wallMs) {
  * head (its share of the panels' tilt is clothSwing's hoodTiltK, 0).
  * Running, the cape's own trailing swing wins, as today.
  *
- * `?capewind=1` turns it on; OFF by default until the owner has seen it
+ * `?capewind=1` turned it on, OFF by default until the owner had seen it;
+ * v2.3.7153: ON by default on his word (CLAUDE.md part 7: a trial he
+ * likes becomes everyone's default), `?capewind=0` the off-ramp;
  * (TRAPS §305); off with the table's motions (`?materials=0`).
  *
  * Arithmetic only: a gust and a sine per caped figure a frame, its place
  * read off the figure's own display (world px). */
 let _capeWindOn = null;
 export function capeWindOn() {
-  if (_capeWindOn === null) _capeWindOn = typeof location !== 'undefined' && sw('capewind');
+  if (_capeWindOn === null) _capeWindOn = typeof location !== 'undefined' && !sw('capewind');   /* v2.3.7153: ON by default (the owner's word), ?capewind=0 the off-ramp */
   return _capeWindOn && mattersOn();
 }
 export function setCapeWindOn(v) { _capeWindOn = !!v; }
