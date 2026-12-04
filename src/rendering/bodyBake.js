@@ -238,6 +238,20 @@ export function bodyWorkerWanted() {
   return true;
 }
 
+/** v2.3.7010 (card FRM): the farmer's moves on the worker, a loading screen
+ *  or not -- their hold ("Getting your tools…") is a load in play, and the
+ *  page's one thread is law whatever covers it (the orchestrator, 12-03).
+ *  Everything else bodyWorkerWanted asks (the switch, a dead worker, a QA
+ *  probe), and `?farmworker=0`: baked on the page, as before. */
+const _FARM_OFF = (() => { try { return /[?&]farmworker=0(&|$)/.test(pageAddress()); } catch (e) { return false; } })();
+export function farmWorkerWanted() {
+  if (_OFF || _dead || _FARM_OFF) return false;
+  try {
+    if (typeof window !== 'undefined' && (window.__btGridProbe || window.__btInkProbe || window.__btTrimVerify)) return false;
+  } catch (e) { /* on */ }
+  return true;
+}
+
 /* the file the page would load (webpImage.js loadWebpOrPng's order), as
    whole addresses: a worker resolves a relative one against its own script */
 function _abs(u) { try { return new URL(u, location.href).href; } catch (e) { return u; } }

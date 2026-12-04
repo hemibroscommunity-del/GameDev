@@ -1,0 +1,62 @@
+/* ═══ v2.3.7010 (card FRM): THE FARMER'S MOVES, BAKED ON THE WORKER ═══
+ *
+ * effectsRenderer.js _bakeFarmBodies recoloured the farmer's three moves (the
+ * hoe, the can, the kneel) to your skin, trousers, boots, their patterns and
+ * your drawings ON THE PAGE, all three in one run: 85 ms the first time a
+ * town plot was worked (mp-heldsweep's `dig` station, docs/plan/census/
+ * FRM-proof.md), behind "Getting your tools…".  The page's one thread is law
+ * whatever covers it (the orchestrator, 12-03), and a look is the player's
+ * own (drawings, patterns), so it cannot be baked once offline for every
+ * look: the worker is the law's next road (CLAUDE.md, THE PAGE'S ONE THREAD).
+ *
+ * The same recolour and the same pack run on the body bake's worker
+ * (bodyBakeWorker.js 'farm': bodyRecolor.js recolorStandInSkin, trimPack.js
+ * packTrimmedCore).  What comes back is a packed PNG; here it is drawn into a
+ * canvas (one drawImage) so the renderer gives it to the graphics chip and
+ * lets the canvas go (gpuOnly.js), as the page's bake does.
+ *
+ *   farmAskWorker(url, job, fw, fh)  -> Promise<answer | null>  (null: bake
+ *                                       on the page, as before)
+ *   farmFramesOf(answer, fw, fh, n)  -> the frames, as _sliceStandIn's
+ *
+ * `?farmworker=0` (bodyBake.js farmWorkerWanted): the page's bake.
+ */
+import { Rectangle, Texture } from 'pixi.js';
+import { bakeOnWorker, farmWorkerWanted, noteWorkerSheet } from './bodyBake.js';
+
+export { farmWorkerWanted };
+
+/** Ask the worker for one move's bake.  Resolves the worker's answer, or null
+ *  (no worker, the file did not load, a decode failed): the page bakes it. */
+export function farmAskWorker(url, job, fw, fh) {
+  return bakeOnWorker('farm', [url], job, fw, fh).then((w) => (w && !w.dropped && w.img ? w : null), () => null);
+}
+
+/** Let go of answers that will not be used (a newer bake won, the renderer
+ *  went, or one of the three fell back to the page). */
+export function farmLetGo(answers) {
+  for (const w of answers || []) if (w && w.url) { try { URL.revokeObjectURL(w.url); } catch (e) { /* gone */ } }
+}
+
+/** The frames of one move from the worker's answer: its packed sheet drawn
+ *  into a canvas (the renderer hands it to the graphics chip and empties
+ *  it), each frame's cell with its place in the full frame, as
+ *  effectsRenderer.js _sliceStandIn makes them. */
+export function farmFramesOf(w, fw, fh, n) {
+  const t0 = performance.now();
+  const cv = document.createElement('canvas');
+  cv.width = w.W; cv.height = w.H;
+  cv.getContext('2d').drawImage(w.img, 0, 0);
+  try { URL.revokeObjectURL(w.url); } catch (e) { /* gone */ }
+  const src = Texture.from(cv).source;
+  src.scaleMode = 'linear';   /* as _sliceStandIn */
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const c = w.cells && w.cells[i];
+    arr.push(c ? new Texture({ source: src, frame: new Rectangle(c.ax, c.ay, c.w, c.h), orig: new Rectangle(0, 0, fw, fh), trim: new Rectangle(c.tx, c.ty, c.w, c.h) })
+      : new Texture({ source: src, frame: new Rectangle(i * fw, 0, fw, fh) }));
+  }
+  arr.cropped = !!w.cells;
+  noteWorkerSheet('farm', performance.now() - t0);
+  return arr;
+}

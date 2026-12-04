@@ -203,6 +203,7 @@ import { treesWhenReady } from '../paletteLoad.js';   /* v2.3.5248: the trees as
 import { LandAuras, AURAS_ON, AURA_MAX } from '../landAuras.js';   /* v2.3.3402: each land's resources wear its element */   /* v2.3.3345: a rock mined out breaks into pieces of its own picture */
 import { gesturePose01, extractionMeter01, gestureLoopFrame, COOK_FLICKS_PER_LOOP } from '@/game/gesturePose.js'; /* v2.3.2245; extractionMeter01 v2.3.2514 (the harvest's bar reads the button ring's own numbers -- the node's HP bar since v2.3.2956) */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from '../bodyBake.js';   /* v2.3.4930: a peer's stand-ins with drawings, baked on a worker */
+import { farmWorkerWanted, farmAskWorker, farmLetGo, farmFramesOf } from '../farmBake.js';   /* v2.3.7010: the farmer's moves, baked on the worker (card FRM) */
 import { shirtWorkerOff } from '../gearSheets.js';   /* v2.3.5014: `?shirtworker=0` */
 import { loadWebpOrPng } from '../webpImage.js'; /* v2.3.2328: the sword/bow/legs loader asks for the smaller file too */
 import { getFrame as getSlimeFrame, hasState as hasSlimeState, SLIME_BASE_ROW, SLIME_FRAME_PX /* v2.3.2991: where a scene texel is on the world's slime */, getHitStill as getSlimeHitStill /* v2.3.5256: the demo's films, the strip a look now */ } from '../slimeSprites.js';
@@ -16575,12 +16576,21 @@ export class EffectsRenderer {
       /* whether these carry drawings: a peer's farmer is drawn from yours only
          when neither of you has any (_peerFarmFigure) */
       const inked = !!art && (artHasInk(art.tattooFace) || artHasInk(art.tattoo) || artHasInk(art.tattooArm));
+      /* ═══ v2.3.7010 (card FRM): THE RECOLOUR ON THE WORKER (farmBake.js) ═══
+         The three moves' recolour and pack held the page 85 ms in one run the
+         first time a town plot was worked (mp-heldsweep `dig`).  The same
+         recolour (the same options) runs on the body bake's worker; a move it
+         could not do is baked here, as before.  `?farmworker=0`: all here. */
+      const opts = (A, a) => ({ frameW: A.fw, minBlob: FARM_MIN_BLOB, pantsT, shoesT, garb: under ? null : garb, patK: STANDIN_GARB_K.farm, probe: 'farm-' + a, art, regions: A.ink });
+      return (farmWorkerWanted() ? Promise.all(names.map((a) => farmAskWorker((under && FARM_ANIMS[a].under) || FARM_ANIMS[a].url, { skinT, fh: FARM_ANIMS[a].fh, n: FARM_ANIMS[a].n, opts: opts(FARM_ANIMS[a], a) }, FARM_ANIMS[a].fw, FARM_ANIMS[a].fh)))
+        : Promise.resolve([])).then((ws) => {
+      if (gen !== this._farmGen || this._destroyed || seq !== this._farmBakeSeq) { farmLetGo(ws); return; }
       const frames = Object.create(null);
       names.forEach((a, i) => {
         const A = FARM_ANIMS[a];
-        const cv = recolorStandInSkin(imgs[i], skinT, A.fh, { frameW: A.fw, minBlob: FARM_MIN_BLOB, pantsT, shoesT, garb: under ? null : garb, patK: STANDIN_GARB_K.farm, probe: 'farm-' + a, art, regions: A.ink });
-        _probeStandInSkin('farm-' + a, cv);
-        const arr = litDeskTagSkill(this._own(_sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
+        const cv = ws[i] ? null : recolorStandInSkin(imgs[i], skinT, A.fh, opts(A, a));
+        if (cv) _probeStandInSkin('farm-' + a, cv);
+        const arr = litDeskTagSkill(this._own(cv ? _sliceStandIn(cv, A.fw, A.fh, A.n, 'farm-' + a, false) : farmFramesOf(ws[i], A.fw, A.fh, A.n)), A.pose + '-south');   /* v2.3.6978: + its sheet, for a computer's light */
         try { arr[0].source.label = 'farm-' + a + ' (baked)'; } catch (e) { /* the label is QA-only */ }
         frames[a] = this._gpuOnly(arr);
       });
@@ -16593,10 +16603,11 @@ export class EffectsRenderer {
       /* QA (mp-farmwalk): which body the last bake made, so a test that puts
          greaves on waits for it before it works a bed */
       if (typeof window !== 'undefined' && window.__btProbe) {
-        window.__btFarmBody = { under, seq, at: Date.now() };
+        window.__btFarmBody = { under, seq, at: Date.now(), worker: ws.filter(Boolean).length };   /* v2.3.7010: + how many of the three the worker baked */
         /* and (mp-farmink) the frames themselves, to read your drawings off */
         window.__btFarmFrames = () => this._farmFrames;
       }
+      });
     });
   }
 
