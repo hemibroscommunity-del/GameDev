@@ -13,6 +13,7 @@ export const SYSTEM = 'look';
 export const ROWS = [
   { variable: '_BOUNCE', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_SWING', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'const object', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
+  { variable: '_capeWindOn', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_flickerOn', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_gen', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let number', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
   { variable: '_on', file: 'src/game/matterTable.js', system: 'look', lifetime: 'sitting', suggested: '?', born: 'let null', twoFiles: '', noRead: false, phase: null, flag: false, neverChanged: false, writers: ['src/game/matterTable.js'] },
