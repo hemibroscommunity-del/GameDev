@@ -189,3 +189,11 @@ day the owner says go: each place the worker or the page reads from the old
 town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
 noticeboard, the keepers' table), eight jobs in the order a builder would do
 them, what each must prove, and which three deploy the worker.
+
+## The Flame Fields' grounds, written ahead and held (tag 7161)
+
+Docs only: `docs/plan/census/ART-flame-fields-grounds.md`, seven painted
+ground prompts for the land painted after BroTown, on the working pick: the
+burn line, the ash plains, its two passes and the lava (one evening, the
+land's ground as far as the game is built), and its two far stretches for
+later. NOT for handing over until the owner names the land.
