@@ -1,4 +1,4 @@
-/* ═══ v2.3.7110: THE AFK LOGOUT ONLY LOGS OUT A PAGE THE SERVER LET IN (card OG) ═══
+/* ═══ v2.3.7111: THE AFK LOGOUT ONLY LOGS OUT A PAGE THE SERVER LET IN (card OG) ═══
  *
  * A page frozen past IDLE_LOGOUT_MS between Play and its join (a phone locked
  * right after Play; the first page of a slow box) thawed, opened its line,

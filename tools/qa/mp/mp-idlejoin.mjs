@@ -1,4 +1,4 @@
-/* ═══ v2.3.7110: A PAGE FROZEN BETWEEN PLAY AND ITS JOIN STILL GETS IN (card OG) ═══
+/* ═══ v2.3.7111: A PAGE FROZEN BETWEEN PLAY AND ITS JOIN STILL GETS IN (card OG) ═══
  *
  * A new player taps Play and the page freezes before its join: a phone
  * locked right after Play, or the first page of a slow box (three minutes of

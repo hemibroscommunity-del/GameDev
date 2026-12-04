@@ -1872,7 +1872,7 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   it), sends `join` only then, the worker closes that late socket, and the
   page never opens another ("Still connecting" for ever). So qa-facing,
   and any qa-* harness whose first page meets that block, reads HONESTLY
-  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7111,
   card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
   tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
   after the mend).
