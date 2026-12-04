@@ -1633,7 +1633,11 @@ fast-lane readings one lane a card, each a SAMPLE of the card's dodges.
   power.js; 7.3 ms median on the box at load 5-8 against main's 6.7, so
   GitHub's 15.08 and 15.13 are runner noise at the edge: the line holds on
   the box with 2x room, marginal on a loaded runner: a debt for the suite
-  (time by work, or a looser line).
+  (time by work, or a looser line).  SETTLED v2.3.7104 (card OG): the 20
+  scores timed were the process's first, ~9 of their ~10 ms V8 compiling;
+  1n now times WARM scores (the median of 9 batches of 10, ~1.5 ms here)
+  against a yardstick of plain work timed between them: under 1.0 (0.42-0.47
+  here, loaded or not), a score 2.3 times dearer fails, on any box.
 - PTS: the owner's "Body full, the held weapon's lane ZERO" (PTS 11's
   SUNBURN, 04:26 UTC): on the stack, v23 deals before the join's
   `_sanitizeProg3` (and the sanitizer calls the deal itself if the
@@ -1709,10 +1713,20 @@ pixels are see-through in the drawings-only sheet: not brought back),
 #2564 (lit-uniform: `shadows.js` fully renamed; glint.js's `uColor` is a
 sprite filter, not a Mesh), #2566 (lit-pickup), #2565 (the dialogue heads
 lit). Debts: lit-fish: a shirt or armour put on in play bakes the fishing
-copy then and fetches `fish-south.png` mid-play (its notes say so);
+copy then and fetches `fish-south.png` mid-play (its notes say so)
+(SETTLED as a choice, v2.3.7106, part 71 on the owner's standing
+"continue recommended": LEFT. That load in play stands by LIT 24's
+choice; moving it behind the loading screen means baking the 1.9 MB
+fishing copy there whenever a shirt or body armour could be worn, the
+very copy LIT 24 stopped baking, and a load moved is the owner's call by
+the preloading law);
 `leaves/entity-look.js`:~686 a `pose === 'fish'` check that is never
-true. lit-folk: a townsperson met before its drawings' sheet is ready
-bakes the copy in play and keeps it (0.03-0.14 MB); 2 of 4 townsfolk
+true (SETTLED v2.3.7106, card OG: removed; lit-fish §1e). lit-folk: a townsperson met before its drawings' sheet is ready
+bakes the copy in play and keeps it (0.03-0.14 MB) (SETTLED as a choice,
+v2.3.7106, part 71: LEFT. LIT-23's accepted "the copy draws meanwhile";
+the far-from-town step frees it; freeing it at once risks a texture
+another townsperson draws, and never baking it hides him until his
+drawings land); 2 of 4 townsfolk
 checked, standing. lit-kit-phone: sword and sheathed greatsword share one
 twin softened at 26 px (the greatsword a little soft lit; written in
 `bladeSoft.js`). lit-pickup: `_bodyHeadMarks` sits under the head for one

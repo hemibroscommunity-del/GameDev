@@ -242,14 +242,22 @@ export const farmBus = {
      TOWN_LOOK_GAP_MS (the worker's farm minute counts it too). */
   townLook() {
     const T = this.town, at = Date.now();
+    /* v2.3.7007 (card FRM, sitting 82's job 5): switched off on the worker
+       (`farm_spots {err:'off'}`): no more looks on this socket.  It asked
+       again every TOWN_LOOK_GAP_MS while in sight of the town, and the
+       worker said 'off' each time; the next socket asks again (townStale
+       with `fresh`, the renderer's new caps) */
+    if (T.err === 'off') return false;
     if (at - T.askedAt < TOWN_LOOK_GAP_MS) return false;
     T.askedAt = at;
     try { act('farm_look', {}); } catch (e) { return false; }   /* v2.3.7004: through the action door (actions.js) */
     T.looks += 1;
     return true;
   },
-  /* the copy may have missed a change (a new socket, out of sight) */
-  townStale() { this.town.stale = true; },
+  /* the copy may have missed a change (a new socket, out of sight);
+     v2.3.7007: a new socket (`fresh`) lets an 'off' go: the worker may have
+     been switched on again since */
+  townStale(fresh) { this.town.stale = true; if (fresh && this.town.err === 'off') this.town.err = null; },
 
   /* A new session (a re-login as someone else) starts with no farm. */
   reset() {

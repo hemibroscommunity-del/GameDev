@@ -110,7 +110,7 @@ const fxSrc = [...readSystem('render').values()].join('\n');
   const calls = (fxSrc.match(/(?<!function )litDeskTagSkill\(/g) || []).length;
   /* v2.3.6979: 7 -> 9, the fire-lighter's own figure and drawings (lit-desk-fire.test; a peer's ride STANDIN_INK's `lit`) */
   check('§3a the gathering figures tagged where they are cut (the woodcutter\'s bake; the cook, his drawings, a peer\'s drawings, a peer\'s figure; the farmer; his hoe and can; the fire-lighter and his drawings)', calls === 9, calls);
-  check('§3b the farmer told his own figure\'s sheet, his hoe and can their prop\'s', /_sliceStandIn\(cv, A\.fw, A\.fh, A\.n, 'farm-' \+ a, false\)\), A\.pose \+ '-south'\)/.test(fxSrc)
+  check('§3b the farmer told his own figure\'s sheet, his hoe and can their prop\'s', /_sliceStandIn\(cv, A\.fw, A\.fh, A\.n, 'farm-' \+ a, false\)( : farmFramesOf\(ws\[i\], A\.fw, A\.fh, A\.n, this\._captureRenderer\))?\), A\.pose \+ '-south'\)/.test(fxSrc)   /* v2.3.7010: + the worker's frames (farmBake.js) */
     && /litDeskTagSkill\(arr, A\.pose \+ '-prop-south'\);/.test(fxSrc) && /lit: A\.pose \+ '-south'/.test(fxSrc) && /bake: _bakeCookSplit, lit: 'cook-south'/.test(fxSrc));
   check('§3c the set read by the lit form, behind `?litdeskskills=0`', /id: 'skills', manifest: '\/sprites\/look\/skills\/roles\.json', sw: 'litdeskskills'/.test(litSrc));
   let total = 0;

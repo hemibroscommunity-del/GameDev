@@ -144,6 +144,14 @@ export const POINT_ROADS = Object.freeze({
   dev_deal:          R('deal', null, 0, null, null, 'devtools.js _devCombatLevel: the owner\'s Test panel, `deal`'),
   power_control:     R('deal', null, 0, null, null, 'power.js controlBuild: the power index\'s control, a build made up in memory'),
   six_redeal:        R('deal', null, 0, null, null, 'prog3.js prog3SixRedeal: the six-points re-deal, once a block (migration v23 and the join\'s heal)'),
+  /* v2.3.6991: the fold-back with `sixpoints: false` (prog3.js prog3SixFold):
+     a weapon's free points back to today's two pots, half its lane, the rest
+     shared; a give that would pass 999 never runs (the fold leaves them free) */
+  six_fold_free:     R('take', 'free', 0, 'whole', null, 'prog3.js prog3SixFold: a weapon\'s free points out of the free pot (the switch off, at the join)'),
+  six_fold_free_by:  R('take', 'freeBy', 1, 'whole', null, 'prog3.js prog3SixFold: ...and out of its weapon\'s part'),
+  six_fold_lane:     R('give', 'pool', 0, 'whole', 999, 'prog3.js prog3SixFold: ...half into the lane points'),
+  six_fold_lane_by:  R('give', 'poolBy', 1, 'whole', 999, 'prog3.js prog3SixFold: ...stamped to that weapon'),
+  six_fold_shared:   R('give', 'shared', 0, 'whole', 999, 'prog3.js prog3SixFold: ...the rest into the shared points'),
 
   /* ── the old grid (grids.js; the stat_allocate message) ── */
   bp_level_heal_t2:  R('set', 'unspentT2', 0, null, null, 'grids.js _tryLevelUpFromBuildPoints: a missing count read as 0'),

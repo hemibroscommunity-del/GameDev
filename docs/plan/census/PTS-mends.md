@@ -70,3 +70,29 @@ Merges only (no rebase, squash or force-push). Resolutions:
 `sixPoints`; caps.md). Main merged into the bottom (pts-six: both caps, each
 on its own line) and carried up. caps.md regenerated on every branch after
 its merge (the census reads git for each cap's birth).
+
+## 4. The fold-back (tag 6991, its own PR on main)
+
+`sixpoints: false` gives today's two pots exactly: the join folds each
+weapon's free points back, half to its lane, the rest shared (`prog3.js`
+prog3SixFold; `_prog3SixFoldAtJoin` from join.js after the block's
+adoption; five roads `six_fold_*` in POINT_ROADS with their lines in
+skillpoints-door's EXPECT; switch `sixfold`, default on; no cap: the page
+reads whatever pots the block carries). Suite `six-fold` (12 checks, through
+the real join of a stored record): Sunburn's shape comes back as Sword 69,
+Bow 69, Staff 24 lane, Body 69 shared, no free, saved so; a second join moves
+nothing; an odd remainder's point to the shared; the switch on folds
+nothing; `sixfold: false` folds nothing; a fold past 999 is left free.
+Planted, each RED: the switch's check dropped (4), the odd point to the
+lane (3), the bound check dropped (6). With `sixpoints` thrown, one-level
+§4's three checks of the six deal now read today's pots: on that switch's
+thrownFails list.
+
+## 5. The Power page keeps up (tag 6990, its own PR on main, fast lane)
+
+Menus3Power.jsx drew from the panel's shallow copy of the character (the
+gear, the hand frozen at the last setRpgState; a meal, a pet, the mana
+blocks making no copy at all). It reads the live character now and, while
+open, looks once a second at `menus3Power.js` powerSeenKey, drawing again
+only when it moved (drawOnChange.js, TRAPS §343). menus3-power §9 (15
+checks); plants (the shield, the mana blocks left out of the key) RED.

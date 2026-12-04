@@ -115,6 +115,7 @@ export const itemDropMethods = {
     const inv = ps.inventory;
     const have = inv && typeof inv === 'object' && own(inv, ask.key) ? Math.floor(Number(inv[ask.key]) || 0) : 0;
     if (have < 1) return no('none');
+    if (this._keptTool(ask.key)) return no('kept');   /* v2.3.7008: a tool stays with you (bank.js _keptTool) */
     /* v2.3.5921 (card V3, TRAPS §276; `pacekeep`): kept across a rejoin */
     const dropAt = paceAt(this, sid, ps, '_dropAt');
     if (dropAt && now - dropAt < ITEM_DROP.GAP_MS) return no('slow');

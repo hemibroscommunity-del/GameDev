@@ -21,6 +21,9 @@
  *   preloadAnimations.js: `traits: preloadTraits(),` as `traits: null,` (the
  *   trait art no longer on the loading screen)                    -> FAIL 1 (34 > 31)
  *   ...`npcArt: loadNpcSprites(),` as `npcArt: null,`             -> FAIL 1 (32 > 31)
+ * v2.3.7007 (card FRM, sitting 82's next job 3), 2026-12-03: `townPlots: preloadTownPlotArt(),` as
+ *   `townPlots: null,` -> FAIL 1 (36 > 35), once townPlots.js's `loadOne` had a name of its own
+ *   (loadPlotPicture: names are matched across files) and the census's room of one was taken down.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -7,7 +7,8 @@ wanting this game to reach its full potential. Upgrading the graphics
 the wrong perspective (top down instead of 3/4 view and some of them included
 props like boulders that look bad standing beside them)."*
 
-**Tags:** 7080 to 7099, one a PR, in order.
+**Tags:** 7080 to 7099, one a PR, in order; a second block, 7160 to 7179,
+since v2.3.7160 (the first is spent).
 **Read:** `CLAUDE.md` (the art law); `docs/WORLD-BIBLE.md` part 6;
 `public/tools/style/bible.js`; `docs/WORLD-MAP-PIPELINE.md`.
 **Not yours without asking the orchestrator:** a ground picture, the plan,
@@ -101,6 +102,18 @@ to that frame and inside his run.  "Download for the game" gives one JSON file; 
 game changes in this part: the fast lane.  Notes:
 `docs/plan/census/ART-runframes.md`.
 
+## Part 8 (tag 7095): does a ground picture take the game's light?
+
+The owner's first painted meadow read flat in the game (part 7: *"Fine but
+still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
+now says, on each picture made in it, its light and dark, the share of it
+that takes a step of the game's light (LIT's own gate), and "takes the light"
+or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
+sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
+`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
+and a suite: nothing in the game changes. Notes:
+`docs/plan/census/ART-groundmeasure.md`.
+
 ## Part 9 (tag 7093): a ground's second version, from its first
 
 The owner, 2026-12-03, asked whether a script may make each ground's second
@@ -113,17 +126,31 @@ replaced, and from A on a reload's remake or a restore; a painted B replaces
 it with Add picture. Studio, a suite (`ground-second`) and a browser check:
 nothing in the game changes. Notes: `docs/plan/census/ART-secondversion.md`.
 
-## Part 8 (tag 7095): does a ground picture take the game's light?
+## Part 10 (tag 7094): the art law says paint
 
-The owner's first painted meadow read flat in the game (part 7: *"Fine but
-still looks flat"*); `docs/ART-REMAKE-PLAN.md` 11c job 4. The Ground Studio
-now says, on each picture made in it, its light and dark, the share of it
-that takes a step of the game's light (LIT's own gate), and "takes the light"
-or "too flat: ask again" (under 0.08 or 20%), and notes a grain that runs
-sideways or diagonally (`public/tools/style/groundMeasure.js`; the files:
-`tools/art/ground-measure.mjs`; the suite `ground-measure`). Studio, a tool
-and a suite: nothing in the game changes. Notes:
-`docs/plan/census/ART-groundmeasure.md`.
+The owner, 06:19 UTC 2026-12-03: *"Change now"* (the whole world becomes
+painted). The words only (`docs/ART-REMAKE-PLAN.md` 11c jobs 1 and 2):
+CLAUDE.md part 2's art law, WORLD-BIBLE §6 (renamed "BroTown painted"; the
+decision, and what it changes in rules 1, 2, 5 and 11, above the HD pixel
+rules kept for their reasons), and `bible.js`'s painted ground words
+(`PAINTED_GROUND_STYLE` and its quiet and key lines), which the Ground
+Studio's ground prompts now carry: six of BroTown's seven exactly as
+`docs/plan/census/ART-first-evening.md` has them, and the meadow as
+`ART-brotown-evenings.md` has it, the trial's lessons in it (the Studio's
+own line for that ground, never the plan's brief; the suite
+`ground-prompts`). The water, objects and buildings keep their HD words
+until they are remade. The sizes do not change. Nothing in the game changes.
+
+## Part 12 (tag 7162): the grass line in every grassy ground's prompt
+
+The meadow's two grass sentences (the trial's lessons 1 and 2: a clear
+step of tone between a clump and its gap; blades every which way, no lean),
+true of any grass, are the Ground Studio's line for every grassy ground:
+`ember-1`, `verdant-1`, `mist-1`, `sky-1`, `tidal-1`, `frost-1` and the
+alpine border (`border-frost-verdant`); not the town's yards (packed earth,
+its subject the earth). The deliberation's pages ask for the same words
+(the Flame Fields' `ember-1`). `public/tools/ground/prompts.js`
+`GRASS_LINE`, the suite `ground-prompts` §5. Studio words only.
 
 ## Next parts (not started)
 
@@ -189,3 +216,23 @@ day the owner says go: each place the worker or the page reads from the old
 town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
 noticeboard, the keepers' table), eight jobs in the order a builder would do
 them, what each must prove, and which three deploy the worker.
+
+## The market town's split decided; the Saloon a Tavern (tag 7160)
+
+The owner, about 00:33 UTC 2026-12-04: *"Merge when done. That split looks
+good except change saloon to tavern"*. Docs only (and this card's second tag
+block in `tools/dev/tag-blocks.json`): the split marked decided in the plan's
+parts 11 and 13 and its pages; `docs/plan/census/ART-market-buildings.md`,
+the four buildings that stay (Town Hall, Tavern, Bank, Hotel), prompts whole
+and off hold, the Tavern's look rewritten from a western saloon front to a
+stone-and-timber tavern (its id unchanged; the game's words are card STL's);
+the twelve other building prompts retired.
+
+## The Flame Fields' grounds, the land after BroTown (tag 7161)
+
+Docs only: `docs/plan/census/ART-flame-fields-grounds.md`, seven painted
+ground prompts for the land painted after BroTown: the burn line, the ash
+plains, its two passes and the lava (one evening, the land's ground as far as
+the game is built), and its two far stretches for later. The owner, about
+00:37 UTC 2026-12-04, asked which land comes next with the Flame Fields as
+the pick: *"Go with your pick"*. Handed over after BroTown's six grounds.

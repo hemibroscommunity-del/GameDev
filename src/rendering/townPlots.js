@@ -101,13 +101,16 @@ export const townPlotStats = { loaded: 0, failed: 0, ms: null };
    20, 40, then each minute, ten rounds; `?retrylooks=0` never) */
 const LOAD_MS = 20000;
 const _later = laterRounds('retrylooks');   /* the shared switch alone: no switch of its own (the planning session's no-new-row rule) */
-function loadOne(n, round) {
+/* v2.3.7007 (card FRM, sitting 82's job 3): named for itself -- preload-census matches names across files,
+   and three other files' `loadOne` (signposts, snowmen, building icons) are reached from the loading screen, so
+   these pictures moved off it read as reached too */
+function loadPlotPicture(n, round) {
   const url = townArtUrl(n) + (round ? '&g=' + round : '');
   const keep = (t) => { if (_tex.has(n)) Assets.unload(url).catch(() => {}); else { _tex.set(n, t); townPlotStats.loaded++; } };
   return timeLimit(Assets.load(url), LOAD_MS, keep).then(keep, () => {
     townPlotStats.failed++;
     _loadP = null;   /* the latch lets a failure go (TRAPS §268): the next ask loads what is missing */
-    _later.gaveUp(n, (r) => { loadOne(n, r); });
+    _later.gaveUp(n, (r) => { loadPlotPicture(n, r); });
   });
 }
 /** Behind the login screen (preloadAnimations.js preloadWorldAnimations):
@@ -116,7 +119,7 @@ function loadOne(n, round) {
 export function preloadTownPlotArt() {
   if (_loadP) return _loadP;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const p = whenPaletteDecided().then(() => Promise.all(townArtNames().filter((n) => !_tex.has(n)).map((n) => loadOne(n, 0))))
+  const p = whenPaletteDecided().then(() => Promise.all(townArtNames().filter((n) => !_tex.has(n)).map((n) => loadPlotPicture(n, 0))))
     .then(() => { townPlotStats.ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0); });
   _loadP = p;
   return p;
@@ -164,7 +167,7 @@ export class TownPlots {
     /* a new socket: its caps are a new object (wsClient.js state_sync), and
        the copy may have missed a change while it was away */
     const caps = S._serverCaps;
-    if (caps !== this._caps) { this._caps = caps; farmBus.townStale(); }
+    if (caps !== this._caps) { this._caps = caps; farmBus.townStale(true); }   /* v2.3.7007: a new socket asks again after an 'off' */
     const on = !!(caps && S._serverCaps.farmspots >= 1);   /* a COUNT (TRAPS §9): 1 the plots, 2 the shovel's sale too */
     const T = farmBus.town;
     const W = wheelHere();

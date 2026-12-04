@@ -367,3 +367,97 @@ export function fireArt(label) { return FIRE_ART.test(String(label || '')); }
 const METAL_ART = Object.freeze(Object.assign(Object.create(null), { steelplate: 1, steelgreaves: 1 }));
 /** Is the armour art `art` (gearArt's name) made of metal? */
 export function metalArt(art) { return !!(art && METAL_ART[art]); }
+
+/* ═══ v2.3.7145: LEAF BENDS AS SOMEONE WALKS THROUGH IT (card MAT; part 12g) ═══
+ * The owner's "continue recommended" on the LOOK's row 1 (2026-12-03): a
+ * bush or the flowers bend away from whoever walks into them -- him, other
+ * players, the townsfolk -- and spring back on the leaf rule's own spring
+ * (worldLife.js _swayStep: the push is added to where the wind wants it, the
+ * spring does the rest).  Bushes and flowers only (the `shrub` kind): a
+ * tree's trunk does not bend for a walker.
+ *
+ * `?walkbend=1` turns it on; OFF by default until the owner has seen it on a
+ * preview (TRAPS §305), and off with the table's motions (`?materials=0`).
+ *
+ * Arithmetic only: the walkers' feet gathered once a frame into one reused
+ * array (walkersOf), then a few compares per swaying bush on screen; a bush
+ * nobody is near costs one loop over the walkers.  No allocation, no
+ * structural change (the same skew the wind writes). */
+let _walkOn = null;
+export function walkBendOn() {
+  if (_walkOn === null) _walkOn = typeof location !== 'undefined' && sw('walkbend');
+  return _walkOn && mattersOn();
+}
+export function setWalkBendOn(v) { _walkOn = !!v; }
+/* R: how near (world px, foot to foot, across) a walker bends it; NEAR_Y:
+   how near up and down (the feet of a bush and a walker at one depth); PUSH:
+   the lean (degrees at the top) at the bush's own foot, falling to 0 at R. */
+export const WALK_BEND = Object.freeze({ R: 40, NEAR_Y: 22, PUSH: 9, MAX_WALKERS: 64 });
+
+/** The feet of everyone who walks (x, y pairs) into `out` (a Float64Array
+ *  of 2 * MAX_WALKERS): the player, other players, the townsfolk.  Returns
+ *  how many. */
+export function walkersOf(S, out) {
+  let n = 0;
+  const cap = WALK_BEND.MAX_WALKERS;
+  const add = (o) => {
+    if (n >= cap || !o) return;
+    const x = +o.x, y = +o.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    out[2 * n] = x; out[2 * n + 1] = y; n++;
+  };
+  if (!S) return 0;
+  add(S.player);
+  const others = S.others;
+  if (others) for (const id in others) add(others[id]);
+  const npcs = S.npcs;
+  if (npcs) for (let i = 0; i < npcs.length && n < cap; i++) add(npcs[i]);
+  return n;
+}
+
+/** The lean (degrees, + toward the east) a bush at (x, y) is pushed to by
+ *  the walkers near it: away from each, more the nearer its feet. */
+export function walkPush(x, y, walkers, n) {
+  const R = WALK_BEND.R, NY = WALK_BEND.NEAR_Y;
+  let push = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = x - walkers[2 * i], dy = y - walkers[2 * i + 1];
+    if (dy > NY || dy < -NY || dx >= R || dx <= -R) continue;
+    const near = 1 - (dx < 0 ? -dx : dx) / R;
+    push += (dx < 0 ? -1 : 1) * WALK_BEND.PUSH * near;
+  }
+  if (push > WALK_BEND.PUSH) push = WALK_BEND.PUSH; else if (push < -WALK_BEND.PUSH) push = -WALK_BEND.PUSH;
+  return push;
+}
+
+/* ═══ v2.3.7146: FIRE'S LIGHT FLICKERS AT NIGHT (card MAT; part 12g) ═══
+ * The owner's "continue recommended" on the LOOK's row 2, built NIGHT ONLY
+ * (the LOOK's correction: by day the fire pictures glow inside the lit
+ * programs, one strength for all, so a day flicker is a change to the
+ * lighting and its own question).  By night each light a fire casts (the
+ * Wheel's lamp posts, the Flame Fields' embers: worldFx.js's light map)
+ * flickers like a flame: a quick, uneven breath of its brightness and
+ * reach, three waves out of step, each fire on its own phase from its place
+ * so no two pulse together.
+ *
+ * `?flicker=1` turns it on; OFF by default until the owner has seen it
+ * (TRAPS §305), and off with the table's motions (`?materials=0`).  Without
+ * it each light breathes as before (worldFx.js's own slow sine).
+ *
+ * Arithmetic only: three sines a light on screen, by night. */
+let _flickerOn = null;
+export function flickerOn() {
+  if (_flickerOn === null) _flickerOn = typeof location !== 'undefined' && sw('flicker');
+  return _flickerOn && mattersOn();
+}
+export function setFlickerOn(v) { _flickerOn = !!v; }
+/* DEPTH: how far below full a flicker dips (0.14: about 14% of its
+   brightness at the deepest); the three waves' speeds (radians a second). */
+export const FIRE_FLICKER = Object.freeze({ DEPTH: 0.14, W1: 7.3, W2: 11.9, W3: 19.7 });
+/** A fire's light at (x, y), at `now` ms: 1 - DEPTH .. 1. */
+export function fireFlicker(now, x, y) {
+  const t = now / 1000;
+  const p = x * 0.0173 + y * 0.0291;
+  const w = Math.sin(t * FIRE_FLICKER.W1 + p) * 0.5 + Math.sin(t * FIRE_FLICKER.W2 + p * 1.7) * 0.3 + Math.sin(t * FIRE_FLICKER.W3 + p * 2.9) * 0.2;
+  return 1 - FIRE_FLICKER.DEPTH * (0.5 + 0.5 * w);
+}

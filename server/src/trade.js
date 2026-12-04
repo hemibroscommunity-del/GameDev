@@ -159,7 +159,9 @@ export const tradeMethods = {
       /* v2.3.4375: closed (see _giftClosed), or the sender is in a fight
          with a player: refused to its SENDER with the refusal this lane
          already speaks ("Trade declined"); nothing relayed, nothing kept */
-      if (this._giftClosed() || (this._bagLockedByFight && this._bagLockedByFight(fromId))) {
+      /* v2.3.7008: ...or it holds a tool (bank.js _keptTool: a tool stays with you) */
+      if (this._giftClosed() || (this._bagLockedByFight && this._bagLockedByFight(fromId))
+        || Object.keys(offer).some((k) => k !== '_gold' && this._keptTool(k))) {
         this.eventBuffer.push({ type: 'trade_reject', from: target, payload: { from: target, target: fromId } });
         return null;
       }
@@ -195,6 +197,8 @@ export const tradeMethods = {
        from its sender -- not in their dying seconds (this lane's refusal) */
     if (lifeOf(senderPs) !== LIFE.ALIVE && this._deadTakeOn()) return rejectAccepter();
     const offer = pending.offer;
+    /* v2.3.7008: an offer made before the switch came on, holding a tool */
+    if (Object.keys(offer).some((k) => k !== '_gold' && this._keptTool(k))) return rejectAccepter();
     // Validate-at-commit: the sender may have spent the goods since
     // offering (the classic trade-window scam, plus honest races).
     if ((offer._gold || 0) > (senderPs.coins || 0)) return rejectAccepter();

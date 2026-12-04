@@ -38,6 +38,15 @@
  *   m. a dig past SPOTS_FREE                           -> FAIL 7c
  *   7. working a plot: a harvested row, the aimed cell, what a press does,
  *      the plot's number among yours.
+ * v2.3.7007 (card FRM, sitting 82's next jobs 1, 2 and 5), each tried by hand, 2026-12-03:
+ *   n. townLook asking after 'off'                     -> FAIL 6g
+ *   o. a new socket not letting 'off' go, or any stale doing it -> FAIL 6g
+ *   p. townOn forced true                              -> FAIL 8a
+ *   q. the drawing's `on` forced true                  -> FAIL 8b
+ *   r. the shovel row at farmspots >= 1                -> FAIL 8c
+ *   6g. after 'off' no look on this socket; a new socket asks again.
+ *   8. the switch and the cap's count where the page decides (pinned lines:
+ *      the drawing and the step cannot run in node).
  *
  * Run from the repository's root: node tools/guards/town-plots.test.mjs
  */
@@ -157,6 +166,25 @@ for (const [long, T] of WHEELS) {
   check('6e: a refusal keeps the copy and leaves it stale', T().cells.size === 2 && T().stale === true && T().err === 'rate');
   farmBus.reset();
   check('6f: a new session starts with no town', T().cells.size === 0 && T().long === 0 && T().stale === true);
+  /* v2.3.7007 (card FRM, sitting 82's job 5): switched off, no more looks on this socket; a new socket asks again
+     (townLook stamps askedAt before it reaches for the action door, so the stamp says whether it asked) */
+  farmBus.applySpots({ err: 'off' });
+  T().askedAt = 0;
+  const offAsked = farmBus.townLook();
+  const offStill = T().askedAt === 0;
+  farmBus.townStale();   /* out of sight and back: the same socket */
+  const offKept = T().err === 'off' && farmBus.townLook() === false && T().askedAt === 0;
+  farmBus.townStale(true);   /* a new socket */
+  farmBus.townLook();
+  const freshAsks = T().err === null && T().askedAt > 0;
+  farmBus.reset();
+  farmBus.applySpots({ err: 'rate' });
+  T().askedAt = 0;
+  farmBus.townLook();
+  const rateAsks = T().askedAt > 0;
+  farmBus.reset();
+  check('6g: after \'off\' no look on this socket (out of sight and back included); a new socket asks again; \'rate\' asks after its gap',
+    offAsked === false && offStill && offKept && freshAsks && rateAsks, { offAsked, offStill, offKept, freshAsks, rateAsks });
 }
 
 /* ── 7. v2.3.7005: working a plot (card FRM PR 5) ── */
@@ -190,6 +218,26 @@ for (const [long, T] of WHEELS) {
   check('7e: yours: its next step; Fill in only when not planted and with the shovel; a rough one without the shovel says so',
     t && t.step === 'plant' && t.fill && t.square && pl && pl.step === 'water' && !pl.fill && rp && rp.step === 'dig' && rp.why === 'shovel' && !rp.fill, { t, pl, rp });
   check('7f: a plot\'s number among yours, by its cell', plotOrdinal([40, 7, 99], 7) === 1 && plotOrdinal([40, 7, 99], 99) === 3 && plotOrdinal([], 5) === 1);
+}
+
+/* ── 8. v2.3.7007 (card FRM, sitting 82's jobs 1 and 2): the switch and the cap's count, read where the page
+   decides.  A node suite cannot run the drawing or the game's step (Pixi, the page), so the lines are pinned: the
+   step and the drawing ask `farmspots >= 1` (off: no square, no button, nothing drawn), the Feed & Seed's shovel
+   row `farmspots >= 2` (TRAPS §9: a cap that grows gates by its count), and the renderer clears what it drew when
+   the cap goes ── */
+{
+  const { readFileSync } = await import('node:fs');
+  const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+  const work = src('src/game/townWork.js'), draw = src('src/rendering/townPlots.js'), shop = src('src/ui/panels/buildings/FeedSeedPanel.jsx');
+  const onFn = (work.match(/function townOn\(S\) \{[\s\S]*?\n\}/) || [''])[0];
+  check('8a: the game\'s step asks the worker\'s farm and farmspots >= 1 (townOn), and every way in asks townOn',
+    /return !!\(c && c\.farm && c\.farmspots >= 1\);/.test(onFn)
+    && /if \(!onTown \|\| !townOn\(S\)\)/.test(work) && /!townOn\(S\)\) return -1;/.test(work), onFn);
+  check('8b: the drawing is on only with farmspots >= 1, and off it clears what it drew and the square',
+    /const on = !!\(caps && S\._serverCaps\.farmspots >= 1\);/.test(draw)
+    && /if \(!on \|\| !W\.centre \|\| T\.long !== W\.long\) \{\s*if \(this\.drawn\.size\) this\._clear\(\);\s*this\._square\(null, null, -1\);/.test(draw));
+  check('8c: the Feed & Seed\'s shovel row asks farmspots >= 2 (the count: 1 the plots, 2 the sale)',
+    /const shovelOn = !!\(S\._serverCaps && S\._serverCaps\.farmspots >= 2\);/.test(shop));
 }
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');

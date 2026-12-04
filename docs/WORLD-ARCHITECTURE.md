@@ -28,7 +28,7 @@ build it. Two other documents still govern:
 - iPhone Safari first, on Cloudflare Workers and Durable Objects;
 - art made with ChatGPT in **HD pixel art**, kept at 2 px per game px, the
   phone's own sharpness (v2.3.2935; a 1.5 game px grid until v2.3.2942,
-  [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-hd-pixel-art)),
+  [WORLD-BIBLE.md §6](WORLD-BIBLE.md#6-one-look-for-everything-brotown-painted)),
   with effects done in code.
 
 ---

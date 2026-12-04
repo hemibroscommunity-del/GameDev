@@ -133,6 +133,41 @@ export const HD_STYLE = STYLE_LINES.join(' ');
 export const GROUND_OUTLINES = 'The ground has no outlines, and nothing in it stands up: its stone lies flat and level, like bedrock or paving, so a slab, plate or flagstone shows its top and at most a thin darker lower edge, never a tall side wall, with a thin dark crack where it meets the next.';
 export const GROUND_STYLE = STYLE_LINES.map((l) => (l === OUTLINES ? GROUND_OUTLINES : l)).join(' ');
 
+/* ═══ v2.3.7094 (card ART, part 10): THE GROUND IS PAINTED ═══
+   The owner decided the world's look at 06:19 UTC 2026-12-03, on his painted
+   meadow in the game: *"Change now"* (the whole world becomes painted;
+   docs/ART-REMAKE-PLAN.md part 11, WORLD-BIBLE §6).  A ground picture's style
+   paragraph is now PAINTED_GROUND_STYLE (the plan's 3c, corrected by the
+   trial: his first painted meadow read flat, a third of today's light and
+   dark, so: strong light and dark at the small scale, even at the large);
+   its quiet line QUIET_GROUND_PAINTED ("broad, smooth areas of the base
+   tones" asked for flat); its key line names the painted style key.  The
+   sizes do not change: 2 picture px a game px (PIXEL).  HD_STYLE, GROUND_STYLE
+   and QUIET_GROUND stay word for word for what is not remade yet (objects,
+   the water, the Style Lab).  BroTown's seven ground prompts, whole:
+   docs/plan/census/ART-first-evening.md, the meadow's with its lessons in
+   ART-brotown-evenings.md (ground-prompts.test holds the Studio to them). */
+export const PAINT_MATERIALS = 'Every material is painted as itself, so it can be told apart at a glance by its own texture and the shape of its highlights: grass in clumps of separate blades, packed earth with a few small stones, stone with hard-edged facets, chips and cracks, wood with grain lines and knots, metal with small, sharp, bright highlights, snow and ice in cool blues with crisp edges, and sand in soft, fine drifts. Texture comes from clear shapes, never from noise, speckle or grain.';
+const PAINTED_GROUND_LINES = [
+  'BroTown painted style: a clean digital painting for a 2D game, made of bold, clear shapes. Not pixel art, not a photograph, not a 3D render.',
+  'Every shape has a crisp, clean edge: no blur, no haze and no soft fog between shapes.',
+  'Strong light and dark at the small scale: every clump, blade, stone, board and crack has a clearly darker base, gap or lower edge and a clearly lighter tip or top, so the surface reads as raised and textured, never flat or washed out. The darkest gaps are much darker than the lightest tips.',
+  'Inside a shape the colour shifts smoothly, with shadows shifted toward cool blue-purple and highlights toward warm yellow.',
+  PAINT_MATERIALS,
+  'Even at the large scale: the whole square is one overall tone, with no big patches lighter or darker than the rest and no light falling across it from one side.',
+  'No shadows cast on the ground, and no glow, fog or lighting effects: the game adds those.',
+  GROUND_OUTLINES,
+  'A small palette: three or four colour families, each in five or six tones from dark to light.',
+  'Moderate saturation and mid-toned overall, so characters stand out.',
+  'Seen from a steep three-quarter top-down angle, with no perspective.',
+];
+export const PAINTED_GROUND_STYLE = PAINTED_GROUND_LINES.join(' ');
+export const QUIET_GROUND_PAINTED = 'The texture is even and clean: the same small shapes all over the square, with accents of another colour covering no more than about a tenth of the area, and no noise, speckle or grain. Nothing bigger than a pebble or a flower, and no objects, paths or water.';
+export const QUIET_SURFACE_PAINTED = 'The texture is even and clean: the same surface all over the square, with small details covering no more than about a tenth of the area, and no noise, speckle or grain. The whole square is this one surface, edge to edge: no grass verge, no objects and no water.';
+export const KEY_MATCH_PAINTED = "Attached is the game's painted style key. Match its colours, its brushwork and the way it paints each material exactly, but do not copy its tiles.";
+export const EDGE_MATCH_PAINTED = "Attached are the game's painted style key and this ground's own swatch (or send this in the chat where you made the swatch). Match the swatch exactly: its colours, brushwork, light and dark and the way it paints its material. Do not copy its layout.";
+export const BLEND_MATCH_PAINTED = 'Match them exactly: their colours, brushwork, light and dark and the way each paints its material, using only what is in them. Do not copy their layout.';
+
 /* Added to every GROUND picture: ground is a stage, not a scene.  Variety
    comes from two versions of each ground mixed by the game and from small
    details scattered on top, never from busy tiles. */
