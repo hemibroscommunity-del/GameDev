@@ -1838,3 +1838,22 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
 - MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
   behaviour; NEXT JOB (MAT or TRE): put the comment back.
+
+## The PRs of sitting 85 (FRM's spot fix, STL's Tavern words, TRE's seen test) (v2.3.6890)
+
+Read at main 8dea43b8.
+
+- FRM #2595 (v2.3.7009, sitting 80's jobs 1 to 5 and #2505's price):
+  clean; sitting 80's plants (1) and (2) RED in farmspots 14.1 to 14.3.
+  NEXT JOB (FRM): `server/src/farmspots.js` a slot's `set()` guard
+  (`if (p && p.p !== pid) return;`) removed alone stays green in
+  farmspots: no op reaches set() on another's plot today (get() hands
+  THEIRS first); pin it by calling a slot's set() straight on another's
+  cell.
+- STL #2607 (v2.3.7062): clean; words only, no cap or switch needed.
+  The page's words became the Tavern in #2604 (fast lane, during the
+  sitting).
+- TRE #2598 (v2.3.7043): sitting 82's two plants RED (6a0, 6b), and a
+  third of this sitting's (the tool through a `window` member: 6b).
+- Fast lane (#2599 #2600 #2601 #2605 #2603 #2606 #2612; during the
+  sitting #2611 #2604 #2593 #2613 #2608): no finding.
