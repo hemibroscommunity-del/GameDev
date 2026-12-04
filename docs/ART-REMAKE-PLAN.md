@@ -931,12 +931,16 @@ own decision; a tuft sheet painted by the owner replaces the stand-in.
 Closed: the world's look (painted); whether 96 colours hold a painted ground
 (yes).
 
-1. **May a script make each ground's second version from its first?** It
-   halves the ground (51 pictures where there would be 100), and it decides
-   whether the first evening covers six grounds or three. Recommended: yes,
-   and he paints a real second version only for the grounds that cover the
-   most (the meadow first).
-2. **Which land after BroTown?** The one he plays in most.
+1. **May a script make each ground's second version from its first?**
+   ANSWERED, 2026-12-03: yes (*"Go recommended"*; built, card ART part 9).
+   It halves the ground (51 pictures where there would be 100); he paints a
+   real second version only for the grounds that cover the most (the meadow
+   first).
+2. **Which land after BroTown?** ANSWERED, about 00:37 UTC 2026-12-04:
+   the Flame Fields (the pick put to him: five ground pictures, about one
+   evening; *"Go with your pick"*). Its prompts:
+   `docs/plan/census/ART-flame-fields-grounds.md`, handed over after
+   BroTown's six grounds.
 3. **The grey afro** as the next proof for hair, hats and armour (asked
    2026-12-02, still open).
 4. **Are the monsters painted too?** The decision named the ground and the

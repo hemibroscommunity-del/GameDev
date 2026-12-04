@@ -148,14 +148,17 @@ for the light leave the game's files.
 
 ## What the owner is asked before job 1 is finished
 
-One at a time, each as chosen / the other way:
+All three are settled (2026-12-04); no ask is open with him:
 
 1. The split: DECIDED, about 00:33 UTC 2026-12-04: *"Merge when done. That split looks good except change saloon to tavern"*. Four buildings (the Town
    Hall, the Tavern, the Bank, the Hotel), 2 tents, 10 stalls.
-2. Landmarks: the four buildings kept at the square's edge, or none (the
-   preview's reading).
-3. The race: a new lap round the market, or the race rests until the town is
-   settled.
+2. Landmarks: ANSWERED BY THE SPLIT. The four buildings stay, at the square's
+   edge (the preview's reading, no building at all, is not the town's).
+3. The race: CHOSEN by the orchestrator (part 72) on the owner's standing
+   word to go on with the recommended pick, and told to him as chosen / the
+   other way: a new lap round the market, of the same length as today's. The
+   other way, the race rests until the town is settled: his two words
+   "race rests" overturn it.
 
 ## What this list does not cover
 

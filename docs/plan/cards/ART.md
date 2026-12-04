@@ -216,3 +216,12 @@ the four buildings that stay (Town Hall, Tavern, Bank, Hotel), prompts whole
 and off hold, the Tavern's look rewritten from a western saloon front to a
 stone-and-timber tavern (its id unchanged; the game's words are card STL's);
 the twelve other building prompts retired.
+
+## The Flame Fields' grounds, the land after BroTown (tag 7161)
+
+Docs only: `docs/plan/census/ART-flame-fields-grounds.md`, seven painted
+ground prompts for the land painted after BroTown: the burn line, the ash
+plains, its two passes and the lava (one evening, the land's ground as far as
+the game is built), and its two far stretches for later. The owner, about
+00:37 UTC 2026-12-04, asked which land comes next with the Flame Fields as
+the pick: *"Go with your pick"*. Handed over after BroTown's six grounds.
