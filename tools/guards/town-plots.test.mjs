@@ -271,7 +271,8 @@ for (const [long, T] of WHEELS) {
   check('9d: with the switch off the gear strips are asked at once and the uploads made in the run, as before',
     /if \(early\) inTurn\.push\([^\n]*\); else \{ const p = go\(\); if \(p\) jobs\.push\(p\); \}/.test(er)
     && /early = farmEarlyOn\(\)/.test(er)
-    && /if \(farmEarlyOn\(\)\) _uploadSoon\(keep\); else keep\(\);/.test(fb));
+    && /if \(farmEarlyOn\(\)\) _uploadSoon\(keep\); else keep\(\);/.test(fb)
+    && /frames\[a\] = \(cv \|\| !farmEarlyOn\(\)\) \? this\._gpuOnly\(arr\) : arr;/.test(er));
 }
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');
