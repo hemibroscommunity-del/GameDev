@@ -67,7 +67,6 @@ import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 import { assetUrl } from '../game/assetUrl.js';                  /* v2.3.6744: each sheet and page at its file's version (card KEEP) */
 import { loadSheetPage, freeSheetPage, forgetSheet } from './sheetPage.js';   /* v2.3.6744: ...the page at its OWN version, not the sheet's */
-import { leafSwayKind } from '../game/matterTable.js';   /* v2.3.7142: who sways is the matter table's leaf rule (card MAT) */
 
 const BASE = '/world/objects/';
 const CACHE_PREFIX = 'wheel-object/';
@@ -1090,9 +1089,12 @@ export function wheelObjectCasters(out) {
  * `tree`, a snow-laden pine (and the stiff dead tree) as a `pine`, a bush, a
  * fern, a sage tuft or a tall flower as a `shrub`.  Stone, metal, buildings,
  * stumps and props stand still.  The kind is worked out once a sprite. */
-/* v2.3.7142 (card MAT, PR 3): who sways, and how, is the matter table's leaf
-   rule (src/game/matterTable.js leafSwayKind: a crown or a shrub is leaf),
-   moved there verbatim with the shrubs' list; read once a sprite below. */
+const SHRUBS = new Set(['bush', 'flowers', 'frostbush', 'sage', 'fern', 'giantflower']);
+function swayKindOf(id) {
+  const m = wheelMaterialOf(id);
+  if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
+  return SHRUBS.has(id) ? 'shrub' : null;
+}
 /** fn(sprite, kind, footX, footY, crown) for each drawn object that sways.
  *  v2.3.3001: `crown` is a tree's canopy ('leaf', 'snow', 'char', 'slime'),
  *  null for a shrub -- what a gust shakes loose of it (worldLife). */
@@ -1105,7 +1107,7 @@ export function forEachWheelSwayer(fn) {
     let kind = s._swayKind;
     if (kind === undefined) {
       const id = o.kinds[o.kind[i]];
-      kind = s._swayKind = leafSwayKind(id);
+      kind = s._swayKind = swayKindOf(id);
       const m = kind ? wheelMaterialOf(id) : null;
       s._swayCrown = (m && m.canopy) || null;
     }
