@@ -24,11 +24,14 @@
  * v2.3.7142 (PR 3), LEAF: the Wheel's objects near him in BroTown (leafShots):
  * every one the world sways is leaf by the table, of its kind, no other
  * sways, and the swaying ones lean in the wind with their foot put.
+ *
+ * v2.3.7146, FLICKER (flickerShots): at night, with `?flicker=1` the light
+ * fires cast flickers by the fire rule; off, the old slow breath.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
-import { leafSwayKind } from '../../../src/game/matterTable.js';   /* v2.3.7142: the leaf rule, asked here of each object's id */
+import { leafSwayKind, FIRE_FLICKER } from '../../../src/game/matterTable.js';   /* v2.3.7142: the leaf rule, asked here of each object's id */
 
 export const lane = 'full';
 
@@ -130,17 +133,35 @@ async function leafShots(P, rec) {
   rec.ok('leaf: the leaf leans in the wind (its skew moves), its foot stays put', moved.some((m) => m.range > 0.002) && moved.every((m) => m.foot < 0.5), moved);
 }
 
+/* ═══ v2.3.7146 (card MAT): FIRE'S LIGHT FLICKERS AT NIGHT ═══
+   At night (`?tod=night`) in BroTown, the first fire light the light map lays this frame (a lamp post's, worldFx.js;
+   __btWorldFx().fire), read 16 times over 2.4 s: with `?flicker=1` it is the fire rule's flicker, inside 1 - DEPTH ..
+   1 and moving by more than a few hundredths; without it, the old slow breath. */
+async function flickerShots(P, rec, on) {
+  const tag = on ? 'on' : 'off';
+  const seen = [];
+  for (let k = 0; k < 16; k++) { seen.push(await P.page.evaluate(() => (window.__btWorldFx ? window.__btWorldFx().fire : null))); await P.page.waitForTimeout(150); }
+  const v = seen.filter(Boolean);
+  console.log('    flicker ' + tag + ': ' + JSON.stringify(v.map((f) => f.kind + ':' + f.fl.toFixed(3) + (f.flk ? '*' : ''))));
+  rec.ok('flicker ' + tag + ': a fire\'s light at night near him (guard)', v.length >= 8, seen.slice(0, 3));
+  if (v.length < 8) return;
+  const fl = v.map((f) => f.fl), lo = Math.min(...fl), hi = Math.max(...fl);
+  if (on) rec.ok('flicker on (?flicker=1): the fire rule\'s flicker, within its depth and moving', v.every((f) => f.flk) && lo >= 1 - FIRE_FLICKER.DEPTH - 1e-9 && hi <= 1 + 1e-9 && hi - lo > 0.03, { lo, hi });
+  else rec.ok('flicker off: the old breath, no flicker', v.every((f) => !f.flk), v.slice(0, 3));
+}
+
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
   mkdirSync(OUT, { recursive: true });
   /* v2.3.7141: the hair with the switch on, on its own page */
-  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', '', OUT);   /* v2.3.7141: on by default (the owner liked it) */
-  try { if (Q.inWorld) await hairShots(Q, OUT, rec, true); } finally { await Q.ctx.close().catch(() => {}); }
-  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0', OUT);   /* the off-ramp */
+  const Q = await enter(browser, wsPort, webPort, rec, 'MatterOn', 'flicker=1&tod=night', OUT);   /* v2.3.7141: on by default (the owner liked it) */
+  try { if (Q.inWorld) { await hairShots(Q, OUT, rec, true); await flickerShots(Q, rec, true); } } finally { await Q.ctx.close().catch(() => {}); }
+  const P = await enter(browser, wsPort, webPort, rec, 'Matter', 'materials=0&tod=night', OUT);   /* the off-ramp */
   try {
     if (!P.inWorld) return;
     await hairShots(P, OUT, rec, false);   /* v2.3.7141: the switch off: the hair as before */
     await leafShots(P, rec);   /* v2.3.7142: the trees and bushes by the leaf rule */
+    await flickerShots(P, rec, false);   /* v2.3.7146: the old breath with the switch off */
     const worn = await P.page.evaluate(() => { if (!window.__btSetCape) return false; window.__btSetCape('crimson'); return true; });
     rec.ok('the crimson cape worn on the page (guard)', worn, worn);
     await P.page.waitForTimeout(3000);

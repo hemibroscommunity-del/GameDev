@@ -367,3 +367,35 @@ export function fireArt(label) { return FIRE_ART.test(String(label || '')); }
 const METAL_ART = Object.freeze(Object.assign(Object.create(null), { steelplate: 1, steelgreaves: 1 }));
 /** Is the armour art `art` (gearArt's name) made of metal? */
 export function metalArt(art) { return !!(art && METAL_ART[art]); }
+
+/* ═══ v2.3.7146: FIRE'S LIGHT FLICKERS AT NIGHT (card MAT; part 12g) ═══
+ * The owner's "continue recommended" on the LOOK's row 2, built NIGHT ONLY
+ * (the LOOK's correction: by day the fire pictures glow inside the lit
+ * programs, one strength for all, so a day flicker is a change to the
+ * lighting and its own question).  By night each light a fire casts (the
+ * Wheel's lamp posts, the Flame Fields' embers: worldFx.js's light map)
+ * flickers like a flame: a quick, uneven breath of its brightness and
+ * reach, three waves out of step, each fire on its own phase from its place
+ * so no two pulse together.
+ *
+ * `?flicker=1` turns it on; OFF by default until the owner has seen it
+ * (TRAPS §305), and off with the table's motions (`?materials=0`).  Without
+ * it each light breathes as before (worldFx.js's own slow sine).
+ *
+ * Arithmetic only: three sines a light on screen, by night. */
+let _flickerOn = null;
+export function flickerOn() {
+  if (_flickerOn === null) _flickerOn = typeof location !== 'undefined' && sw('flicker');
+  return _flickerOn && mattersOn();
+}
+export function setFlickerOn(v) { _flickerOn = !!v; }
+/* DEPTH: how far below full a flicker dips (0.14: about 14% of its
+   brightness at the deepest); the three waves' speeds (radians a second). */
+export const FIRE_FLICKER = Object.freeze({ DEPTH: 0.14, W1: 7.3, W2: 11.9, W3: 19.7 });
+/** A fire's light at (x, y), at `now` ms: 1 - DEPTH .. 1. */
+export function fireFlicker(now, x, y) {
+  const t = now / 1000;
+  const p = x * 0.0173 + y * 0.0291;
+  const w = Math.sin(t * FIRE_FLICKER.W1 + p) * 0.5 + Math.sin(t * FIRE_FLICKER.W2 + p * 1.7) * 0.3 + Math.sin(t * FIRE_FLICKER.W3 + p * 2.9) * 0.2;
+  return 1 - FIRE_FLICKER.DEPTH * (0.5 + 0.5 * w);
+}

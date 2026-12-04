@@ -35,11 +35,15 @@
  *      metalArt is exactly the old METAL_ART (glint.js), fireArt the old
  *      HOT_ART (litShape.js) on every label below; both files ask the table
  *      and keep no copy (D1);
+ *  10. FIRE'S LIGHT FLICKERS AT NIGHT (v2.3.7146): off by default
+ *      (`?flicker=1`) and off with the table's motions; the flicker stays in
+ *      1 - DEPTH .. 1, moves quickly (not a slow breath), and two fires a
+ *      little apart are out of step; worldFx reads the switch once a frame;
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER } from '../../src/game/matterTable.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
 import { _CAPE_JOG_TILT, _CAPE_PIVOT_Y, _CAPE_JOG_DX, _CAPE_HOOD_TILT_K, _CAPE_HOOD_DX_K } from '../../src/rendering/tables/look.js';
@@ -262,6 +266,30 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const GL = all.find((src) => src.includes('export function armourMetal('));
   ok(!!LS && /return fireArt\(label\)/.test(LS) && !/const HOT_ART/.test(LS), '§8 D1: litShape asks the table which pictures hold fire');
   ok(!!GL && /metalArt\(art\)/.test(GL) && !/const METAL_ART/.test(GL), '§8 D1: glint asks the table which armour is metal');
+}
+
+/* §10 fire flickers */
+{
+  ok(flickerOn() === false, '§10 off by default');
+  setFlickerOn(true);
+  ok(flickerOn() === false, '§10 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(flickerOn() === true, '§10 on with both');
+  let lo = 2, hi = -1, steps = 0, same = 0, n = 0, prev = null;
+  for (let t = 0; t < 30000; t += 16) {
+    const a = fireFlicker(t, 100, 200), b = fireFlicker(t, 160, 230);
+    lo = Math.min(lo, a); hi = Math.max(hi, a);
+    if (prev != null && Math.abs(a - prev) > 0.004) steps++;
+    if (Math.abs(a - b) < 0.01) same++;
+    prev = a; n++;
+  }
+  ok(lo >= 1 - FIRE_FLICKER.DEPTH - 1e-9 && hi <= 1 + 1e-9 && hi - lo > 0.1, '§10 within its depth, and uses it', [lo, hi]);
+  ok(steps > n * 0.3, '§10 quick: it moves most frames', [steps, n]);
+  ok(same < n * 0.2, '§10 two fires out of step', [same, n]);
+  const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
+  const FX = all.find((src) => src.includes('forEachWheelLamp((fx, fy, hh)'));
+  ok(!!FX && /const flk = flickerOn\(\);/.test(FX) && (FX.match(/flickerOn\(\)/g) || []).length === 1 && (FX.match(/fireFlicker\(now, /g) || []).length === 2, '§10 worldFx: the switch read once a frame, the lamps and the embers by the fire rule');
+  setFlickerOn(false); setMattersOn(false);
 }
 
 console.log(`matter-table: ${passes} passed, ${failures} failed (${compared} cape cases compared)`);
