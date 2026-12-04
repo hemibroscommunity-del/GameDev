@@ -625,7 +625,7 @@ import { wheelDoorAt, enterWheelDungeon, wheelDungeonDoorLine } from '@/game/whe
 import { wheelObjectsInfo, wheelWaterAt } from '@/game/wheelTrial.js';
 import { PET_FETCH, petFetchStep, petFetchState, petFetchHolds, petPlaceBad } from '@/game/petFetch.js';   /* v2.3.3806: the pet's fetch; v2.3.4388: petPlaceBad */
 import { wheelTownDoorAt, wheelTownDoors } from '@/game/wheelTownDoors.js';
-import { stallTownOn, stallMayorAt, folkSpotAt } from '@/game/stallTownPage.js';   /* v2.3.7060: the stall town, a preview (card STL) */
+import { stallTownOn, stallMayorAt, folkSpotAt, folkHasStall } from '@/game/stallTownPage.js';   /* v2.3.7060: the stall town, a preview (card STL); v2.3.7163: who has a stall (card ART) */
 import { noticeboardAt, noticeboardAtCss } from '@/game/wheelNoticeboard.js';   /* v2.3.3899: the town board is on the square's noticeboard */
 import { mayorSaysNext } from '@/game/mayorTalk.js';   /* v2.3.3899: Mayor Bro always talks */
 import { FARM_BEDS, FARM_BED_REACH } from '@/data/farmLayout.js';   /* v2.3.3136: the farm you walk */
@@ -1055,7 +1055,7 @@ function _spawnWheelNpcs(S) {
     NPC_DATA.filter(function (n) { return n.name === f.name; }).forEach(function (npc) {
       var nx = at.x, ny = at.y;
       out.push(_objectSpread(_objectSpread({}, npc), { x: nx, y: ny, spawnX: nx, spawnY: ny,
-        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0, stall: stallTownOn() }));
+        renderX: nx, renderY: ny, targetX: nx, targetY: ny, pathRadius: 0, stall: folkHasStall(f.name) }));
     });
   });
   /* ═══ v2.3.3258: THE KEEPERS ═══

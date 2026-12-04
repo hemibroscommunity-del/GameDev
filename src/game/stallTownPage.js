@@ -7,7 +7,7 @@
  * folkWalkWanted is false here (they stand still at their stalls).
  */
 import { swHas } from './switches.js';
-import { stallSpots, STALL_MAYOR_NAME } from './stallTown.js';
+import { stallSpots, STALL_MAYOR_NAME, hasStall } from './stallTown.js';
 
 const ON = (() => { try { return swHas('stalltown'); } catch (e) { return false; } })();
 
@@ -28,4 +28,12 @@ export function folkSpotAt(f, doors, mid, on = ON) {
   if (on) return (mid && stallSpots(mid).get(f.name)) || null;
   const door = (doors || []).filter((d) => d.id === f.door)[0];
   return door ? { x: door.x + f.dx, y: door.y + f.dy } : null;
+}
+
+/** v2.3.7163 (card ART, part 13): whether the townsperson called `name` is
+ *  drawn with a stall behind him (BroTown.jsx _spawnWheelNpcs' `stall`): only
+ *  in the stall town, and not the five who keep no building (stallTown.js
+ *  hasStall). */
+export function folkHasStall(name, on = ON) {
+  return !!on && hasStall(name);
 }
