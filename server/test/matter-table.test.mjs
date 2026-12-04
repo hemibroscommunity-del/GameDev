@@ -162,9 +162,13 @@ let body = '';
 for (const [, src] of readSystem('render')) { const a = src.indexOf('function _placeCape('); if (a >= 0) { body = src.slice(a, src.indexOf('\nfunction ', a + 10)); break; } }
 if (!body) for (const [, src] of readSystem('look')) { const a = src.indexOf('function _placeCape('); if (a >= 0) { body = src.slice(a, src.indexOf('\nfunction ', a + 10)); break; } }
 const code = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-ok(!!body && /clothSwing\(/.test(code), '§5 _placeCape calls the cloth rule');
-ok(!/tune\.tilt\b|tune\.hoodTiltK|tune\.hoodDxK|tune\.dx\b/.test(code), '§5 D1: the cape\'s old swing is not written beside the table');
-ok(/pieceStrength\(display, 'cape', capeId\)/.test(code) && !/strengthOf\(|matterOf\(/.test(code), '§5 D5: the cape\'s strength through pieceStrength, never the table a frame');
+ok(!!body && !/clothSwing\(|pieceStrength\(/.test(code), '§5 v2.3.7150: the materials are OFF (the owner, 2026-12-04): _placeCape works the cape\'s swing itself, as before the card');
+{
+  /* v2.3.7150: nothing in the live game's renderers asks the table any more; only the stall town's preview banner does */
+  const live = [...readSystem('render').values(), ...readSystem('look').values(), ...readSystem('world').values(), ...readSystem('ui').values()];
+  const users = live.filter((src) => /from ['"][^'"]*matterTable\.js['"]/.test(src) && !src.includes('function swayBanner('));
+  ok(users.length === 0, '§5 v2.3.7150: no live renderer imports the materials table (only the stall preview\'s banner)', users.length);
+}
 
 /* §6 hair bounces */
 const sprite = () => {
@@ -239,8 +243,6 @@ ok(mattersOn() === true, '§6 the Test panel turns it on');
 setMattersOn(false);
 const ER2 = [...readSystem('render').values(), ...readSystem('look').values()].find((src) => src.includes('function _placeHair('));
 const hairBody = ER2 ? ER2.slice(ER2.indexOf('function _placeHair('), ER2.indexOf('\n}', ER2.indexOf('function _placeHair('))) : '';
-ok(/moveByMatter\(display, 'hair', hairId, display\._hairSprite/.test(hairBody), '§6 _placeHair asks the table');
-ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule written in the renderer');
 
 /* §7 leaf sways */
 {
@@ -269,8 +271,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(same === ids.length && swaying >= 10, `§7 every catalog object as before (${same} of ${ids.length}, ${swaying} sway)`);
   const WL = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('_updateWheelSway('));
   const WO = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('export function forEachWheelSwayer('));
-  ok(!!WL && /const SWAY = LEAF_SWAY;/.test(WL) && !/f0: 0\.42/.test(WL), '§7 D1: worldLife reads the table, no copy of the numbers');
-  ok(!!WO && /leafSwayKind\(id\)/.test(WO) && !/function swayKindOf|new Set\(\['bush'/.test(WO), '§7 D1: wheelObjects asks the table who sways, no copy of the rule');
 }
 
 /* §8 metal and fire */
@@ -286,8 +286,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const all = [...readSystem('render').values(), ...readSystem('look').values(), ...readSystem('world').values()];
   const LS = all.find((src) => src.includes('export function hotArt('));
   const GL = all.find((src) => src.includes('export function armourMetal('));
-  ok(!!LS && /return fireArt\(label\)/.test(LS) && !/const HOT_ART/.test(LS), '§8 D1: litShape asks the table which pictures hold fire');
-  ok(!!GL && /metalArt\(art\)/.test(GL) && !/const METAL_ART/.test(GL), '§8 D1: glint asks the table which armour is metal');
 }
 
 /* §9 walking through */
@@ -312,7 +310,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(walkPush(100, 100, crowd, 3) === WALK_BEND.PUSH, '§9 held to PUSH');
   const all = [...readSystem('render').values(), ...readSystem('world').values()];
   const WL = all.find((src) => src.includes('_updateWheelSway('));
-  ok(!!WL && /kind === 'shrub'\) \? walkPush\(/.test(WL) && /walkBendOn\(\) \? walkersOf\(S, W\)/.test(WL), '§9 worldLife bends bushes and flowers only, the walkers once a frame');
   setWalkBendOn(false); setMattersOn(false);
 }
 
@@ -336,7 +333,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(same < n * 0.2, '§10 two fires out of step', [same, n]);
   const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
   const FX = all.find((src) => src.includes('forEachWheelLamp((fx, fy, hh)'));
-  ok(!!FX && /const flk = flickerOn\(\);/.test(FX) && (FX.match(/flickerOn\(\)/g) || []).length === 1 && (FX.match(/fireFlicker\(now, /g) || []).length === 2, '§10 worldFx: the switch read once a frame, the lamps and the embers by the fire rule');
   setFlickerOn(false); setMattersOn(false);
 }
 

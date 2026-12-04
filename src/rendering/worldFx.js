@@ -52,7 +52,6 @@ import { setLitFrame, litOn } from './litShape.js';   /* v2.3.6960: the hour and
 import { forEachEmberPiece } from './wheelGround.js';   /* v2.3.6970: the Flame Fields glow at night (card LIT, PR 11) */
 import { sw } from '@/game/switches.js';   /* v2.3.6970: `?litfx=0`, the Flame Fields' night glow off */
 import { forEachWheelLamp } from './wheelObjects.js';   /* v2.3.6964: the Wheel's lamp posts light the night (card LIT, PR 5) */
-import { flickerOn, fireFlicker } from '../game/matterTable.js';   /* v2.3.7146: fire's light flickers at night, ?flicker=1 (card MAT) */
 
 const rgbHex = (r, g, b) => ((Math.max(0, Math.min(255, Math.round(r * 255))) << 16)
   | (Math.max(0, Math.min(255, Math.round(g * 255))) << 8)
@@ -312,7 +311,6 @@ export class WorldFx {
         moteKind: this._moteKind,
         lights: this._lights.filter((l) => l.visible).length,
         night: this._probeNight || null,
-        fire: this._fireLight ? { ...this._fireLight } : null,   /* v2.3.7146 (card MAT): the first fire light's flicker this frame */
         bugs: (this._flies || []).filter((f) => f.visible).length,
         corpses: deathCrumble.count(),
       });
@@ -563,18 +561,13 @@ export class WorldFx {
        in the night's light (it was held at daylight).  Each lights a pool
        round its glass (near the top of the post), shines there over the
        night, and lights the shapes round it as a lamp */
-    const flk = flickerOn();   /* v2.3.7146 (card MAT): read once a frame */
-    const F1 = this._fire1 || (this._fire1 = { kind: '', fl: 0, flk: false });   /* v2.3.7146: the first fire light this frame, for the probe (one object, reused) */
-    let fire1 = null;
     if (S.currentZone === 'wheel') {
       forEachWheelLamp((fx, fy, hh) => {
         if (!(hh > 0)) return;
         const gx = fx, gy = fy - hh * 0.8;
         if (gx < cx - 300 || gx > cx + viewW + 300 || gy < cy - 300 || gy > cy + viewH + 300) return;
-        /* v2.3.7146 (card MAT): with ?flicker=1 the fire rule's flicker (its reach a little with it), else the old breath */
-        const fl = flk ? fireFlicker(now, fx, fy) : 0.95 + 0.05 * Math.sin(now / 400 + fx * 0.01);
-        const r = 0.55 * hh * (flk ? 0.94 + 0.06 * fl : 1);
-        if (!fire1) { fire1 = F1; F1.kind = 'lamp'; F1.fl = fl; F1.flk = flk; }
+        const r = 0.55 * hh;
+        const fl = 0.95 + 0.05 * Math.sin(now / 400 + fx * 0.01);
         lights.push({ tex: 'glow', x: (gx - cx) * k, y: (gy - cy) * k, w: r * 2 * k, h: r * 2 * k, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
         if (litOn()) litLamps.push({ x: (gx - cx) * cssK, y: (gy - cy) * cssK, r: r * 1.5 * cssK, a: 0.9 * fl * L.lamp, d: 2 });
         halos.push({ x: gx, y: gy, r: r * 0.32, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: 0.42 * fl * L.lamp });
@@ -591,13 +584,11 @@ export class WorldFx {
     if (S.currentZone === 'wheel' && litOn() && EMBER_NIGHT) {
       forEachEmberPiece(cx - 64, cy - 64, cx + viewW + 64, cy + viewH + 64, 96, (ex, ey, size) => {
         embers++;
-        const fl = flk ? fireFlicker(now, ex, ey) : 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);   /* v2.3.7146 */
-        const r = size * 0.95 * (flk ? 0.94 + 0.06 * fl : 1);
-        if (!fire1) { fire1 = F1; F1.kind = 'ember'; F1.fl = fl; F1.flk = flk; }
+        const r = size * 0.95;
+        const fl = 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);
         lights.push({ tex: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
       });
     }
-    this._fireLight = fire1;
     this._drawHalos(halos);
     /* v2.3.6960: your lantern first, then the lamps nearest the middle of
        the screen (litShape.js takes LIT.LAMPS of them) */
