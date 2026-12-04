@@ -47,8 +47,8 @@ check('§0 the stops\' table read (superseded, frozen, idle)', STOP.size === 3 &
 
 /* §1 the function itself, the page's state stood in */
 const fn = fnText(SR, 'export function serverHoldText(');
-const run = (st, ms, phase) => new Function('getState', '_state', 'STOP_WORDS', fn.replace(/^export /, '') + '\nreturn serverHoldText(ST, MS);'.replace('ST', JSON.stringify(st)).replace('MS', String(ms)))(
-  () => (phase === undefined ? null : { _realtimeStatus: phase }), { ready: false, reason: 'waiting', since: 0 }, STOP);
+const run = (st, ms, phase) => new Function('_phase', '_state', 'STOP_WORDS', fn.replace(/^export /, '') + '\nreturn serverHoldText(ST, MS);'.replace('ST', JSON.stringify(st)).replace('MS', String(ms)))(
+  phase === undefined ? null : phase, { ready: false, reason: 'waiting', since: 0 }, STOP);
 const wait = { ready: false, reason: 'waiting', since: 0 };
 check('§1 a stopped page says its stop\'s words, at once and later (the dodge: the lookup removed)',
   [...STOP].every(([ph, w]) => run(wait, 0, ph) === w && run(wait, 60000, ph) === w && run({ ready: false, reason: 'lost' }, 0, ph) === w), [...STOP].map(([ph]) => run(wait, 60000, ph)));
