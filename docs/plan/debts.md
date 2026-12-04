@@ -1113,10 +1113,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   sideways on main, by estimate: Gear's summary "Eat" about 32 px
   (`gearPanels.css`:67 `min-width:0`, :70 `padding:0 6px`, :69 `flex:0 0
   auto`; `itemActions.js`:61): card UI2-gear's files.
-- precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
+- ~~precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
   (72): `tools/dev/precheck.mjs`:437's `git log main..ref` reads the commits
   the other branch shares with this one; :434 skips only an ancestor. Fix:
-  `git log ref --not baseRef HEAD`. A tool's debt.
+  `git log ref --not baseRef HEAD`. A tool's debt.~~ Mended by v2.3.7045
+  (card TRE part 7): that fix, proved on three local refs (a branch stacked on
+  this one no longer warns of the tags they share; a rival on main that
+  claims the same number still does).
 
 - precheck's [version-tag] reads every commit SUBJECT on main
   (`tools/dev/precheck.mjs` near :395), so a card that renumbers leaves its
