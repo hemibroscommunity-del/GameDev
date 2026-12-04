@@ -190,10 +190,11 @@ town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
 noticeboard, the keepers' table), eight jobs in the order a builder would do
 them, what each must prove, and which three deploy the worker.
 
-## The Flame Fields' grounds, written ahead and held (tag 7161)
+## The Flame Fields' grounds, the land after BroTown (tag 7161)
 
 Docs only: `docs/plan/census/ART-flame-fields-grounds.md`, seven painted
-ground prompts for the land painted after BroTown, on the working pick: the
-burn line, the ash plains, its two passes and the lava (one evening, the
-land's ground as far as the game is built), and its two far stretches for
-later. NOT for handing over until the owner names the land.
+ground prompts for the land painted after BroTown: the burn line, the ash
+plains, its two passes and the lava (one evening, the land's ground as far as
+the game is built), and its two far stretches for later. The owner, about
+00:37 UTC 2026-12-04, asked which land comes next with the Flame Fields as
+the pick: *"Go with your pick"*. Handed over after BroTown's six grounds.

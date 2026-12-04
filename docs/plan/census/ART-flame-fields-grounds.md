@@ -1,10 +1,13 @@
 # ART: the Flame Fields' grounds, painted prompts whole (v2.3.7161)
 
-**NOT FOR HANDING OVER YET.** This page waits on two answers from the owner:
-which land is painted after BroTown (the working pick is the Flame Fields; if
-he names another, this page is made again for that land), and the split of
-the market town, which comes first. It is written now so that nothing waits
-on a prompt the day he answers.
+**DECIDED: handed over after BroTown's six grounds.** The owner, about 00:37
+UTC 2026-12-04, asked which land is painted after BroTown (the pick put to
+him: the Flame Fields, five ground pictures, about one evening): *"Go with
+your pick"*. So the Flame Fields are the second land painted, and this page
+is his list for that evening. It is handed to him when BroTown's own six
+ground pictures (`ART-first-evening.md`) are made, not before: one list at a
+time. The market town's split, which this page also waited on, was decided
+the same night (`ART-stalltown-live.md`).
 
 The form is `docs/plan/census/ART-first-evening.md`'s: one picture a ground
 (its A); the Ground Studio's "Make B from A" makes the second version; his
