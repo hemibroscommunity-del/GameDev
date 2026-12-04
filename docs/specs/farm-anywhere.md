@@ -20,7 +20,8 @@ is for the builders.
 
 1. **Get a shovel.** Farmer Bro hands you one with his first errand (the
    carrots). Anyone without one can buy one at the Feed & Seed for 20 coins.
-   It sits in your bag, is never used up, and you keep it when you die.
+   It sits in your bag, is never used up, and you keep it when you die. It
+   cannot be dropped, traded or sold to another player (v2.3.7008).
 2. **Walk onto open ground** in BroTown or the commons around it: grass, or
    the bare earth of the town's yards. With the shovel in your bag and a
    plot to spare, a faint square shows on the ground just in front of you
@@ -378,6 +379,15 @@ suite `server/test/farmspots.test.mjs`**):**
 - Not this PR's: the client's quest table (`src/data/gameSystems.js`
   `farm_1`) does not yet show the shovel among what Farmer Bro hands you
   (display only; the page's PRs).
+
+**v2.3.7008, a tool stays with you** (the LOOK "refuse", on the owner's
+standing "continue recommended", 2026-12-03). The vault kept the shovel out,
+but the ground took it: drop it, buy another, pick the first back up, and you
+held two (the axe, rod and pickaxe the same). Now the ground, the trade
+window, the old gift and an auction listing refuse a kept tool (`bank.js`
+`_keptTool`, the vault's own list): "Your tools stay with you". A character
+who already holds two keeps both (nothing is taken; `bag-keeptools.test` §5).
+Kill switch `keeptools: false`: they move as before.
 
 ### 7. What it costs to run
 
