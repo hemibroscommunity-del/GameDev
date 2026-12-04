@@ -1149,9 +1149,13 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   green in Server CI on the same commit and 60 of 60 under load on the
   orchestrator's box: the test's `tick()` gates or the worker's join
   against a Forget, not told apart (the orchestrator, 61).
-- `node tools/dev/state-census.mjs --check` is red on `main` 096d7000
+- ~~`node tools/dev/state-census.mjs --check` is red on `main` 096d7000
   (`docs/plan/census/state.md` not what the code says: 913 files then,
-  1098 now); precheck does not run it (65).
+  1098 now); precheck does not run it (65).~~ Written again by v2.3.7047
+  (card TRE part 9) at main 3b68c586: `--write`, then `--check` "the page is
+  true" (674 fields, 1878 variables, 1400 files). Precheck still does not
+  run it, so it drifts again with every PR under src/: a page to write again
+  when card U next needs it, not a gate.
 - `mp-onboarding` is flaky on `main` d42e48ac: 5/5 then 2/5 (the intro
   clip's lift, the rail, the first tap), and 4/5 then 5/5 on #2377 (68).
 - `mp-heldsweep`'s sample is red on `main` d42e48ac at the ride (`other:
@@ -1857,3 +1861,15 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   go at the next `--write`. The why of `S._btnFree` lives where it is written
   and read (`src/ui/BroTown.jsx` beside `_monNear`; `src/game/nodeSeen.js`
   `pressWithoutTool`).
+- OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
+  for the worker's state_sync (`_serverCaps`) within 300 s; it used to
+  wait for `myId && currentZone`, the page's own from boot (true before any
+  join). On a slow box the first page of a fresh browser holds its thread
+  155-195 s after Play (profiled: native time, Pixi's program setup under
+  it), sends `join` only then, the worker closes that late socket, and the
+  page never opens another ("Still connecting" for ever). So qa-facing,
+  and any qa-* harness whose first page meets that block, reads HONESTLY
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
+  tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
+  after the mend).
