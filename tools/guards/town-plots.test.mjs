@@ -240,5 +240,32 @@ for (const [long, T] of WHEELS) {
     /const shovelOn = !!\(S\._serverCaps && S\._serverCaps\.farmspots >= 2\);/.test(shop));
 }
 
+/* ── 9. v2.3.7011 (card FRM): `?farmearly=1`, the moves made when the square shows -- OFF by default, and off
+   the game is today's: nothing new is asked (the switch read where the step looks at its plot, the one call to
+   warmTownTools behind it, farmToolsWanted unchanged) ── */
+{
+  const { readFileSync } = await import('node:fs');
+  const { farmEarlyOn } = await import('../../src/game/farmTools.js');
+  const at = (search, fn) => {
+    const was = globalThis.location;
+    globalThis.location = { search, href: 'http://x/' + search };
+    try { return fn(); } finally { if (was === undefined) delete globalThis.location; else globalThis.location = was; }
+  };
+  check('9a: no address: off; ?farmearly=1: on; ?farmearly=0: off',
+    at('', () => farmEarlyOn()) === false && at('?farmearly=1', () => farmEarlyOn()) === true && at('?farmearly=0', () => farmEarlyOn()) === false);
+  const src = (p2) => readFileSync(new URL('../../' + p2, import.meta.url), 'utf8');
+  const work = src('src/game/townWork.js'), trip = src('src/game/farmTrip.js'), tools = src('src/game/farmTools.js');
+  const calls = (work.match(/warmTownTools\(/g) || []).length;
+  check('9b: the one call to warmTownTools is behind the switch (townWork.js), where the plot is chosen',
+    calls === 1 && /if \(ch && ch\.square && !S\._townTools && farmEarlyOn\(\)\) warmTownTools\(S\);/.test(work));
+  const elsewhere = [];
+  for (const f of ['src/ui/BroTown.jsx', 'src/game/desktopControls.js', 'src/rendering/townPlots.js', 'src/rendering/systems/effectsRenderer.js']) {
+    if (/warmTownTools/.test(src(f))) elsewhere.push(f);
+  }
+  check('9c: nothing else makes the moves early (the step\'s hold and farmToolsWanted as they were)', elsewhere.length === 0
+    && !/farmEarly/.test((tools.match(/export function farmToolsWanted[\s\S]*?\n\}/) || [''])[0])
+    && /export function warmTownTools\(S\) \{\s*if \(!S \|\| S\._townTools\) return false;/.test(trip), elsewhere);
+}
+
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall passed');
 process.exit(failed ? 1 : 0);
