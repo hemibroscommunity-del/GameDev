@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0d5a0bf87d67677c9a29cc3ab5282f7e8c3e6e4e",
+  "tree": "e13efb9769da472232b60ebbc3d08ffb55d07f52",
+  "committedAt": "2026-12-03T19:30:04-08:00",
+  "subject": "Merge pull request #2614 from hemibroscommunity-del/claude/og-facing-login",
+  "files": 10241,
+  "bytes": 1171571511,
+  "listingSha256": "c28cba20cf071dd336e1dd5d4e37eb593f5f8da6f98a30670f3951fe082385c4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
