@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "c7ecf2bcafc4f19582639cf659e3db90f295c0fb",
+  "tree": "f9db18967d21e93197778df332cb1308ac1be73b",
+  "committedAt": "2026-12-03T18:56:32-08:00",
+  "subject": "Merge pull request #2613 from hemibroscommunity-del/claude/tre-memwait",
+  "files": 10241,
+  "bytes": 1171531286,
+  "listingSha256": "0d26d119da5a97c64e09a7d8e378a5ec6617e60c57f5bb0c44169d3c328f23b6",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
