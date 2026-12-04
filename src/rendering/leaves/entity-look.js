@@ -688,7 +688,7 @@ function _marksArmourOk(chest, legs, pose) {
 export function _localLookMarks(pose, dir, frameIdx, shirtT, bodyArt, southBlock) {
   /* v2.3.7124 (card LIT, PR 24): fishing bare (no chest, legs or shirt: dressed, _placeFishHead reads the copy), his drawings over the numbers' fish frame (playerSkins.js getFishMarksFrame) */
   if (pose === 'fish') return (!southBlock && _bareOf(getEquip('chest')) && _bareOf(getEquip('legs')) && _bareOf(getEquip('shirt'))) ? getFishMarksFrame(bodyArt, frameIdx, getSkin(), getPants(), getShoes()) : null;
-  if (southBlock || pose === 'fish' || !_marksArmourOk(getEquip('chest'), getEquip('legs'), pose)) return null;
+  if (southBlock || !_marksArmourOk(getEquip('chest'), getEquip('legs'), pose)) return null;   /* v2.3.7106: no fishing test here: fishing returned on the line above (sitting 82's debt) */
   return getLookMarksFrame(getSkin(), getPants(), getShoes(), pose, dir, frameIdx, shirtT, getEyeColor(), bodyArt, getEyeStyle());
 }
 /* v2.3.6971 (card LIT, PR 12): the same for every other player with drawings

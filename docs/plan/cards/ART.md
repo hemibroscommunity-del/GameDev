@@ -196,3 +196,11 @@ the four buildings' prompts are those of `ART-brotown-evenings.md`), each
 stall carrying its building's jokes and sign, what hangs from it a piece of
 its own. Marked NOT for handing over until the owner has seen the forge and
 said "Good split" or his own.
+
+## The stall town as the live town: the jobs in order (tag 7099)
+
+Docs only: `docs/plan/census/ART-stalltown-live.md`, written ahead for the
+day the owner says go: each place the worker or the page reads from the old
+town (the Bank's door, the Hotel's rest, the race's lap, the dig map, the
+noticeboard, the keepers' table), eight jobs in the order a builder would do
+them, what each must prove, and which three deploy the worker.

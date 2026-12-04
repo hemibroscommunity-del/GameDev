@@ -53,3 +53,11 @@
 **Proved**: `matter-table.test` §8 (FIRE_ART the old pattern verbatim, `fireArt` and `metalArt` equal to the old on every label and art, both files keep no copy); the suites that read the shine and the glow (armorgrade, glint-peer-slots, ladder-passes, lit-ground, lit-lights, lit-portrait, lit-rest, lit-world, mirror-audit) pass; `mp-matter` as PR 3.
 
 **Left of card MAT** (each its own question for the owner, part 12g): grass and bushes leaning as he walks through them; a flame's flicker; a sound a material; the tufts and meadow wind when ART part 7 lands; the afro's strength (the owner's pick) and turning `?materials` on for everyone once he likes it.
+
+## v2.3.7144 (tests only), 2026-12-04: the bounce timed on for everyone
+
+`mp-phoneframe` (BroTown standing and walking, a phone page at 3x) with the bounce on (the default) against `?materials=0`: drawing the figures 0.99 / 0.97 ms standing, 0.99 / 1.11 walking; the whole frame's mean 5.57 / 5.79 standing, 5.94 / 6.56 walking: noise, inside the 1 ms line. `mp-idlecensus` with it on: every line (standing still, nothing drawn again). Both scenarios now wait 240 s to join (`BT_ENTER_MS`), and the phone frame's page counts as touched from its first moment (the idle logout on the loading screen); the idle census's second page (an older baseline) did not reach the world on this box.
+
+## v2.3.7145, 2026-12-04: bushes and flowers bend as someone walks through
+
+The owner's "continue recommended" on the LOOK's row 1. `matterTable.js walkBendOn` (`?walkbend=1`, OFF by default until he has seen it; off with `?materials=0`), `walkersOf` (him, other players, the townsfolk: their feet, once a frame, into one reused array of at most 64), `walkPush` (away from each walker within 40 px across and 22 px up or down, up to 9 degrees, more the nearer). `worldLife.js _updateWheelSway` adds it to the wind's lean for the `shrub` kind only (bushes and flowers; a tree's trunk does not bend) and widens the clamp by the push; the leaf rule's spring springs it back. Proved: `matter-table.test` §9; `mp-matter` 25/25 (flowers, him standing 22 px west then east: the mean skew west minus east −0.143 with the switch, 0.008 without).
