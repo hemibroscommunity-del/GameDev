@@ -222,7 +222,7 @@ async function runIt({ browser, wsPort, webPort, rec }) {
   M.got.length = 0;
   M.send({ type: 'clan_create', payload: { name: 'Another', tag: 'ANTR' } });
   const refused = await until(async () => M.got.find((m) => m.type === 'clan_error'), 5000);
-  rec.ok(`6. a clan_create is refused: "${refused && refused.payload && refused.payload.text}"`, !!refused && /Make a party in the Saloon/.test(refused.payload.text || ''), refused && refused.payload);
+  rec.ok(`6. a clan_create is refused: "${refused && refused.payload && refused.payload.text}"`, !!refused && /Make a party in the Tavern/.test(refused.payload.text || ''), refused && refused.payload);
 
   /* ── 7 ── */
   rec.ok('7. no page errors', errs.length === 0, errs.slice(0, 3));
