@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0ea6f9d9721ac4352dcfa817c6df850bef894a7a",
+  "tree": "9a160928976e04b840e2b1bf58f81a2c38477927",
+  "committedAt": "2026-12-03T18:11:23-08:00",
+  "subject": "Merge pull request #2603 from hemibroscommunity-del/claude/og-diego-pickup",
+  "files": 10234,
+  "bytes": 1171394196,
+  "listingSha256": "1756ce16ee86b2476067f4712241654c4e33daed8bf3367d0176b2b59e90d5d5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

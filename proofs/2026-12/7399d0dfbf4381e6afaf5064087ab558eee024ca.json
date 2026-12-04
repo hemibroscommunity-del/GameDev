@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "7399d0dfbf4381e6afaf5064087ab558eee024ca",
+  "tree": "3c7f1b63cb63aa10c6a7842c9799d5dc75eb18f3",
+  "committedAt": "2026-12-03T18:11:02-08:00",
+  "subject": "Merge pull request #2601 from hemibroscommunity-del/claude/mat-flicker",
+  "files": 10234,
+  "bytes": 1171390295,
+  "listingSha256": "bd4ed50671a668b4675770d92d90c1402318eeef855bab69fd22e6e2af85b27d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

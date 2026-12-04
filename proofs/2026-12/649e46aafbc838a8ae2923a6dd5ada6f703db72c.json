@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "649e46aafbc838a8ae2923a6dd5ada6f703db72c",
+  "tree": "b611f501f89b3620efc5a1a4d6708754563de026",
+  "committedAt": "2026-12-03T18:11:33-08:00",
+  "subject": "Merge pull request #2606 from hemibroscommunity-del/claude/frm-farmbake",
+  "files": 10235,
+  "bytes": 1171402859,
+  "listingSha256": "3842b195952dc93f531054deddf2edd765dfb96ed1993f4ab3122ad547a6ef11",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

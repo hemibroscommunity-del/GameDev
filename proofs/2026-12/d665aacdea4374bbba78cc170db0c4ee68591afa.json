@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d665aacdea4374bbba78cc170db0c4ee68591afa",
+  "tree": "226cd3c42defb9cc07948c1b022e37f49e68ec4f",
+  "committedAt": "2026-12-03T18:11:12-08:00",
+  "subject": "Merge pull request #2605 from hemibroscommunity-del/claude/art-grassline",
+  "files": 10234,
+  "bytes": 1171392596,
+  "listingSha256": "6d1c1bed1dca883da5c30580c223d581206c1f4ff428894b900d19092394b904",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
