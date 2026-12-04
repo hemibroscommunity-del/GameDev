@@ -92,6 +92,13 @@ export function spotCentre(T, c) {
   return [T.WHEEL_CENTRE[0] + d.origin[0] + (i + 0.5) * d.cellW, T.WHEEL_CENTRE[1] + d.origin[1] + (j + 0.5) * d.cellH];
 }
 export const hubKey = (long, n) => FARM_HUB.PREFIX + long + ':' + n;
+/* v2.3.7009 (card FRM, sitting 80's jobs 2 and 3): what a slot hands the op
+   code for a cell that became ANOTHER's plot after its slot was made (two
+   digs of one cell on a cold room: both slots are made after the first read,
+   before either dig runs).  No op takes it: a dig wants grass or 'rough', a
+   plant 'tilled', water, feed and harvest 'planted', and a fill skips it
+   (farm.js). */
+export const THEIRS = Object.freeze({ s: 'theirs' });
 
 /* a plot as the wire carries it: [c, s, crop, plantedAt, readyAt, water, feed, mine] */
 function spotRow(c, q, mine) {
@@ -291,26 +298,38 @@ export const farmSpotMethods = {
     const slots = [];
     let why = null;
     const dirty = new Set();
+    const otherWord = op === 'dig' ? 'taken' : 'theirs';
     for (const c of cells) {
       const q = hub.cells.get(c);
-      if (q && q.p !== pid) { why = why || (op === 'dig' ? 'taken' : 'theirs'); continue; }
+      if (q && q.p !== pid) { why = why || otherWord; continue; }
       if (!q) {
         /* grass: only a dig, and only where the mask says */
         if (op !== 'dig') continue;
         if (!digOpen(d, c)) { why = why || 'where'; continue; }
       }
       slots.push({
+        /* the cell as it is NOW (never the q above: a second digger whose slot
+           was made while the first's read was in flight must find the first's
+           plot, not grass); another's is THEIRS, and the answer says `taken` */
         get: () => {
           const p = hub.cells.get(c);
+          if (p && p.p !== pid) { why = why || otherWord; return THEIRS; }
           return p ? p : undefined;
         },
-        set: (np) => { this._farmHubSet(hub, c, np ? Object.assign({ p: pid }, np) : null); dirty.add(c); },
+        set: (np) => {
+          const p = hub.cells.get(c);
+          if (p && p.p !== pid) return;   /* v2.3.7009: never over another's plot */
+          this._farmHubSet(hub, c, np ? Object.assign({ p: pid }, np) : null); dirty.add(c);
+        },
         /* a plot to spare (spec §3: everyone has SPOTS_FREE today) */
         room: () => { const s = hub.byPid.get(pid); return (s ? s.size : 0) < FARM.SPOTS_FREE; },
       });
     }
     return {
-      slots, why,
+      slots,
+      /* v2.3.7009: read when the answer is made (a slot's get() may have found
+         the cell taken since: sitting 80's job 3, `taken` where it said `nothing`) */
+      get why() { return why; },
       /* the touched sectors first, then the player's record, ONE synchronous
          run (handoff rules 7 and 8; the plot turned before it paid) */
       commit: (withPs) => {
@@ -331,6 +350,9 @@ export const farmSpotMethods = {
      the restart's own synchronous run (spec §2), and the others told.  Null
      when there is nothing to give back. */
   async _farmHubForReset(pid) {
+    /* v2.3.7009 (sitting 80's job 5): switched off, the town's plots stay as
+       they are in storage (the switch's word), and nothing is read */
+    if (this._farmSpotsOff()) return null;
     const hub = await this._farmHubEnsure();
     if (!hub.byPid.has(pid)) return null;
     return () => {
