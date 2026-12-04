@@ -1838,7 +1838,7 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
 - MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
   behaviour; NEXT JOB (MAT or TRE): put the comment back.
-- OG #(v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
+- OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
   for the worker's state_sync (`_serverCaps`) within 300 s; it used to
   wait for `myId && currentZone`, the page's own from boot (true before any
   join). On a slow box the first page of a fresh browser holds its thread
