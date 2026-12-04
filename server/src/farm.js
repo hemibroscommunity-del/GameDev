@@ -506,6 +506,10 @@ export const farmMethods = {
         after: null,
       };
     }
+    /* v2.3.7009 (card FRM, sitting 80's job 4): asked again after the await
+       above (the town's first sector read, or the farm's record): a body
+       that began its dying seconds meanwhile farms nothing (TRAPS §150) */
+    if (lifeOf(ps) !== LIFE.ALIVE || ps.dead) { this._farmDeadSend(session.id, { op, n: 0 }); return null; }
     const slots = tg.slots;
     const now = Date.now();
 
@@ -527,7 +531,7 @@ export const farmMethods = {
       /* v2.3.7002: a town plot that is not planted back to grass, free again */
       for (const t of slots) {
         const p = t.get();
-        if (!p) continue;
+        if (!p || p.s === 'theirs') continue;   /* v2.3.7009: another's (farmspots.js THEIRS) */
         if (p.s === 'planted') { err = 'growing'; continue; }
         t.set(null);
         did.n += 1;

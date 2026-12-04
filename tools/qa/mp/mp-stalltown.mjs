@@ -164,7 +164,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* ── 2b. v2.3.7096 (card ART, part 11): a keeper's own stall -- the forge
        behind Blacksmith Bro (stallTown.js STALL_ART: stand-ins until the
        owner's picture), its banner hung from its beam and moving in the
-       gusts (rendering/stallArt.js; `?stallsway=0` holds it still) ── */
+       gusts (rendering/stallArt.js; v2.3.7147: the materials table's cloth rule, matterTable.js hangSway; `?materials=0` holds it still) ── */
     const forge = async () => P.page.evaluate(() => (window.__btStallArt ? window.__btStallArt() : null));
     const f1 = await forge();
     await P.page.waitForTimeout(1500);
