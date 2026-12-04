@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9a28675616a528aa65a5e69617140d66cb304d46",
+  "tree": "211cf515dbf0879a945408ee9686233f17a17604",
+  "committedAt": "2026-12-03T18:09:59-08:00",
+  "subject": "Merge pull request #2581 from hemibroscommunity-del/claude/og-power-clock",
+  "files": 10232,
+  "bytes": 1171396928,
+  "listingSha256": "78965a03db273b923df7012d5b6b998575279454cec9404cf27d9bacc96f8d99",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

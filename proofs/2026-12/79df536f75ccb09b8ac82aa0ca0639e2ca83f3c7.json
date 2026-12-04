@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "79df536f75ccb09b8ac82aa0ca0639e2ca83f3c7",
+  "tree": "fae29b4868b5b210bdc9ac90b806b7e8900a751f",
+  "committedAt": "2026-12-03T18:10:23-08:00",
+  "subject": "Merge pull request #2599 from hemibroscommunity-del/claude/art-tavern",
+  "files": 10233,
+  "bytes": 1171350532,
+  "listingSha256": "c783fd1296ac1014cb33477e318db75885cc16cb138e9448df697d6b7d6dac72",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

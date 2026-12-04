@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b4f1f66d2820867cb6f7f81c919568cb0e31bb63",
+  "tree": "0eaa87360e90c26855105b050e6d342329becd69",
+  "committedAt": "2026-12-03T18:09:29-08:00",
+  "subject": "Merge pull request #2583 from hemibroscommunity-del/claude/pts-sixfold",
+  "files": 10231,
+  "bytes": 1171371465,
+  "listingSha256": "adf879f486c7a36462727dc867d4db40f4e82661fc24fa20b76232b124f9675b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
