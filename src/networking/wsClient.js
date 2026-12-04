@@ -131,7 +131,7 @@ import { showRoomFull, hideRoomFull, roomFullOpen } from '@/ui/RoomFullScreen.js
 import { showLingerWait, hideLingerWait } from '@/ui/LingerScreen.js';   /* v2.3.3260: your bro is still in that fight */
 import { showOriginScreen } from '@/ui/OriginScreen.js';   /* v2.3.3312: a copy on another site is sent to the real game */
 import { showDeviceScreen } from '@/ui/DeviceScreen.js';   /* v2.3.3344: a character's key on a device it was never played on */
-import { markServerReady, resetServerReady, serverReadyReason } from '@/networking/serverReady.js'; /* v2.3.2439: the world waits for the server */
+import { markServerReady, resetServerReady, serverReadyReason, getServerReadyState } from '@/networking/serverReady.js'; /* v2.3.2439: the world waits for the server; v2.3.7110: + its state (idleLogout) */
 import { armResumeListeners } from '@/game/resumeListeners.js'; /* v2.3.4482: a return to the tab heard once, by the live set-up */
 import { retireSocket } from '@/game/socketLine.js'; /* v2.3.4367: one line at a time */
 
@@ -398,6 +398,7 @@ export function setupWebSocket(ctx) {
     var ws = null;
     var reconnectTimer = null;
     var reconnectDelay = 1000;
+    var _firstIn = false;   /* v2.3.7110: this page has been let into the world (state_sync: the AFK clock's start) */
     /* ═══ v2.3.1982: WAITING FOR A SPOT ═══
        `_rfPending` is set by the room_full message and consumed by the
        onclose that follows it (the worker sends, then closes 4009), so the
@@ -1710,6 +1711,12 @@ export function setupWebSocket(ctx) {
                  of the sync still applies -- state is harmless to hold, it
                  is SHOWING it that the owner's rule forbids. */
               const _srvReady = markServerReady(S._serverCaps);
+              /* v2.3.7110 (card OG): the page's FIRST way into the world ends
+                 its Play press: the AFK clock counts from here, not from the
+                 tap a freeze before the join left minutes behind (it hung the
+                 player up the moment they arrived; idleLogout's own guard).
+                 Once a page: a joined page left idle goes as before. */
+              if (_srvReady && !_firstIn) { _firstIn = true; S._lastInputAt = Date.now(); }
               veilTo(S, 'net', _srvReady ? null : true);   /* v2.3.5527: the loading door (S._netHold false or true, as before) */
               if (!_srvReady) _rejoinForReadiness(serverReadyReason(S._serverCaps));
               /* v2.3.1982: we are IN.  state_sync is the first message
@@ -6127,7 +6134,19 @@ export function setupWebSocket(ctx) {
          Closed with the same 4006 the worker uses so onclose takes the
          one branch either way. */
       idleLogout: function idleLogout() {
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        /* ═══ v2.3.7110 (card OG): ONLY A PAGE THE SERVER LET IN ═══
+           A page frozen past IDLE_LOGOUT_MS between Play and its join (a phone
+           locked right after Play; the first page of a slow test box, 3 min)
+           thawed, opened its line, and BroTown's 2 s slot hung it up at once
+           (4006: its last input was the Play tap) -- a page that had never
+           joined, so the "You were away" banner lay UNDER the loading veil,
+           which said "Still connecting... we keep trying" while nothing
+           tried (qa-facing, docs/plan/debts.md).  Nobody is in the world to
+           log out until the server's state_sync let them in (serverReady.js);
+           till then the join goes on, or the worker's 4011 'no join' takes
+           the ordinary drop's road back.  A joined page left 2 min is logged
+           out as before (the owner's 2 minutes). */
+        if (!ws || ws.readyState !== WebSocket.OPEN || !getServerReadyState().ready) return;
         /* Detach the handlers and drive the banner from HERE rather than
            waiting for onclose, following the v2.3.778 resume-resync
            pattern a few hundred lines up.  Measured in tools/qa/mp/
