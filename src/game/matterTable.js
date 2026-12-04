@@ -384,8 +384,10 @@ export function metalArt(art) { return !!(art && METAL_ART[art]); }
  * spring does the rest).  Bushes and flowers only (the `shrub` kind): a
  * tree's trunk does not bend for a walker.
  *
- * `?walkbend=1` turns it on; OFF by default until the owner has seen it on a
- * preview (TRAPS §305), and off with the table's motions (`?materials=0`).
+ * `?walkbend=1` turned it on, OFF by default until the owner had seen it on
+ * a preview (TRAPS §305); v2.3.7151: ON by default on his word (CLAUDE.md
+ * part 7: a trial he likes becomes everyone's default), `?walkbend=0` the
+ * off-ramp, and off with the table's motions (`?materials=0`).
  *
  * Arithmetic only: the walkers' feet gathered once a frame into one reused
  * array (walkersOf), then a few compares per swaying bush on screen; a bush
@@ -393,7 +395,7 @@ export function metalArt(art) { return !!(art && METAL_ART[art]); }
  * structural change (the same skew the wind writes). */
 let _walkOn = null;
 export function walkBendOn() {
-  if (_walkOn === null) _walkOn = typeof location !== 'undefined' && sw('walkbend');
+  if (_walkOn === null) _walkOn = typeof location !== 'undefined' && !sw('walkbend');   /* v2.3.7151: ON by default (the owner's word), ?walkbend=0 the off-ramp */
   return _walkOn && mattersOn();
 }
 export function setWalkBendOn(v) { _walkOn = !!v; }
