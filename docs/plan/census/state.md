@@ -14,7 +14,7 @@ It is a census, not a guard and not a ledger: card U makes the ledger files, a s
 2. **A variable at the top of a file under `src/` that holds state**: a `let` or `var`, or a `const` Map, Set,
    array or object that is changed after it is made.
 
-How the machine reads that rule (it reads all 1400 `.js` and `.jsx` files under `src/` as syntax trees, so a
+How the machine reads that rule (it reads all 1402 `.js` and `.jsx` files under `src/` as syntax trees, so a
 name in a comment or a string is never counted):
 
 - **The state** is `<ref>.current`, where `<ref>` is any name or property spelt `stateRef` or `_gameState`
@@ -95,8 +95,8 @@ name in a comment or a string is never counted):
 | `_bowShotAt` | fly :248 | game/bowFeel.js | 3: game/bowFeel.js, game/monsterCombat.js, ui/BroTown.jsx | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | 2+ | - | never |
 | `_camFollow` | fly :91 | game/cameraFollow.js | game/cameraFollow.js | game/cameraFollow.js | - | - | ? |
 | `_diceAskAt` | fly :85 | game/chat.js | game/chat.js | game/dice.js | - | - | never |
-| `chatBubbles` | first :1175 | game/chat.js | 4: game/chat.js, game/interactions.js, ui/mobile/ChatBubble.jsx, game/stateCleanup.js | 3: game/stateCleanup.js, rendering/leaves/entity-social.js, rendering/systems/effectsRenderer.js | 2+ | - | never |
-| `chatLog` | first :1165 | game/chat.js | 10: game/chat.js, networking/gameEvents.js, networking/wsClient.js, ui/mobile/ChatBubble.jsx, game/achievements.js, +5 | 7: game/chat.js, networking/wsClient.js, networking/gameEvents.js, +4 | 2+ | zone, death | never |
+| `chatBubbles` | first :1176 | game/chat.js | 4: game/chat.js, game/interactions.js, ui/mobile/ChatBubble.jsx, game/stateCleanup.js | 3: game/stateCleanup.js, rendering/leaves/entity-social.js, rendering/systems/effectsRenderer.js | 2+ | - | never |
+| `chatLog` | first :1166 | game/chat.js | 11: game/chat.js, networking/gameEvents.js, networking/wsClient.js, ui/mobile/ChatBubble.jsx, game/achievements.js, +6 | 7: game/chat.js, networking/wsClient.js, networking/gameEvents.js, +4 | 2+ | zone, death | never |
 | `_serverMuteNames` | fly :213 | game/chatMute.js | game/chatMute.js | - | no-read | - | rejoin |
 | `_serverMutes` | fly :212 | game/chatMute.js | game/chatMute.js | - | no-read | - | rejoin |
 | `_climb` | fly :108 | game/climbActions.js | 2: game/climbActions.js, ui/BroTown.jsx | 5: game/climbActions.js, rendering/systems/entityRenderer.js, ui/BroTown.jsx, +2 | 2+ | - | zone |
@@ -118,7 +118,7 @@ name in a comment or a string is never counted):
 | `_propMarks` | fly :1083 | game/combatHelpers.js | 2: game/combatHelpers.js, rendering/systems/effectsRenderer.js~ | 2: game/combatHelpers.js, rendering/systems/effectsRenderer.js | 2+~ | - | zone |
 | `_staffCrashes` | fly :1067 | game/combatHelpers.js | 3: game/combatHelpers.js, game/zoneTransitions.js, rendering/staffCastFx.js~ | 2: game/combatHelpers.js, rendering/staffCastFx.js | 2+ | zone | zone |
 | `_staggerNoteAt` | fly :831 | game/combatHelpers.js | 2: game/combatHelpers.js, networking/gameEvents.js | game/combatHelpers.js | 2+ | - | never |
-| `groundSplatter` | first :1279 | game/combatHelpers.js | 4: game/combatHelpers.js, game/monsterCombat.js, game/stateCleanup.js, rendering/systems/effectsRenderer.js~ | 4: game/combatHelpers.js, game/monsterCombat.js, game/renderFrame.js, +1 | 2+ | - | zone |
+| `groundSplatter` | first :1280 | game/combatHelpers.js | 4: game/combatHelpers.js, game/monsterCombat.js, game/stateCleanup.js, rendering/systems/effectsRenderer.js~ | 4: game/combatHelpers.js, game/monsterCombat.js, game/renderFrame.js, +1 | 2+ | - | zone |
 | `_realtimeStatus` | fly :39 | game/connectionDoor.js | game/connectionDoor.js | 6: networking/wsClient.js, ui/panels/InfoPanel.jsx, game/tradeSlot.js, +3 | phase | rejoin | rejoin |
 | `_dailyRewards` | fly :244 | game/dailyRewards.js | game/dailyRewards.js | - | no-read | - | rejoin |
 | `_deathCard` | fly :61 | game/deathCard.js | game/deathCard.js | game/deathCard.js | - | zone, death | death |
@@ -127,13 +127,13 @@ name in a comment or a string is never counted):
 | `_eTalkHints` | fly :376 | game/desktopControls.js | game/desktopControls.js | - | no-read (tests) | - | never |
 | `_interactNow` | fly :188 | game/desktopControls.js | game/desktopControls.js | ui/BroTown.jsx | - | - | never |
 | `_isDesktop` | fly :190 | game/desktopControls.js | game/desktopControls.js | 2: ui/BroTown.jsx, ui/mobile/FarmBedPrompt.jsx | - | - | never |
-| `keys` | first :1159 | game/desktopControls.js | game/desktopControls.js | 3: game/desktopControls.js, game/jumpActions.js, ui/BroTown.jsx | - | - | never |
+| `keys` | first :1160 | game/desktopControls.js | game/desktopControls.js | 3: game/desktopControls.js, game/jumpActions.js, ui/BroTown.jsx | - | - | never |
 | `_dodgeFlash` | fly :156 | game/dodge.js | game/dodge.js | - | no-read (tests) | - | never |
-| `_dodgeRoll` | first :1242 | game/dodge.js | 2: game/dodge.js, ui/BroTown.jsx | 12: ui/BroTown.jsx, rendering/systems/entityRenderer.js, game/desktopControls.js, +9 | 2+ | - | zone |
+| `_dodgeRoll` | first :1243 | game/dodge.js | 2: game/dodge.js, ui/BroTown.jsx | 12: ui/BroTown.jsx, rendering/systems/entityRenderer.js, game/desktopControls.js, +9 | 2+ | - | zone |
 | `_hasDodged` | fly :155 | game/dodge.js | game/dodge.js | ui/BroTown.jsx | flag | - | never |
 | `_lungeIFramesUntil` | fly :220 | game/dodge.js | game/dodge.js | - | no-read | - | never |
 | `_stuckNoteAt` | fly :87 | game/dodge.js | game/dodge.js | game/dodge.js | - | - | never |
-| `respawnTimer` | first :1300 | game/dodge.js | 4: game/dodge.js, game/monsterCombat.js, game/respawn.js, ui/BroTown.jsx | 2: game/monsterCombat.js, game/projectiles.js | 2+ | zone, death | never |
+| `respawnTimer` | first :1301 | game/dodge.js | 4: game/dodge.js, game/monsterCombat.js, game/respawn.js, ui/BroTown.jsx | 2: game/monsterCombat.js, game/projectiles.js | 2+ | zone, death | never |
 | `_dlCredits` | fly :180 | game/dropLines.js | game/dropLines.js | game/dropLines.js | - | - | zone |
 | `_dropLines` | fly :181 | game/dropLines.js | 3: game/dropLines.js, rendering/dropLines.js~, game/zoneTransitions.js | 2: game/dropLines.js, rendering/dropLines.js | 2+ | zone | zone |
 | `_activeDuel` | fly :54 | game/duelDoor.js | game/duelDoor.js | 5: networking/gameEvents.js, game/duelPending.js, networking/wsClient.js, +2 | - | rejoin | rejoin |
@@ -184,7 +184,7 @@ name in a comment or a string is never counted):
 | `_fishBoard` | fly :74 | game/fishWeigh.js | game/fishWeigh.js | 3: game/fishWeigh.js, ui/mobile/dash/FishBoard.jsx, ui/mobile/dash/RankStandings.jsx | - | - | rejoin |
 | `_freeShots` | fly :68 | game/freeAttack.js | game/freeAttack.js | - | no-read (tests) | - | ? |
 | `_shieldCdUntil` | fly :48 | game/guardBreak.js | 2: game/guardBreak.js, ui/BroTown.jsx | 5: ui/panels/ShieldButton.jsx, game/guardDoor.js, game/playerActions.js, +2 | 2+ | - | death |
-| `_shieldUp` | fly :65 | game/guardDoor.js | game/guardDoor.js | 21: ui/BroTown.jsx, game/shieldToggle.js, game/abilities.js, +18 | flag | - | death |
+| `_shieldUp` | fly :65 | game/guardDoor.js | game/guardDoor.js | 21: ui/BroTown.jsx, game/shieldToggle.js, ui/panels/ShieldButton.jsx, +18 | flag | - | death |
 | `_extraction` | fly :79 | game/harvestDoor.js | 6: ui/ExtractionSwipeLayer.jsx~, game/lifeSkillRewards.js, rendering/systems/effectsRenderer.js~, game/gesturePose.js~, game/harvestDoor.js, +1 | 27: ui/BroTown.jsx, game/lifeSkillRewards.js, rendering/systems/entityRenderer.js, +24 | 2+ | - | zone |
 | `_heapBurnSentAt` | fly :40 | game/heapBurn.js | game/heapBurn.js | game/heapBurn.js | - | - | never |
 | `_heapBurnUntil` | fly :38 | game/heapBurn.js | game/heapBurn.js | rendering/systems/effectsRenderer.js | - | - | never |
@@ -192,7 +192,7 @@ name in a comment or a string is never counted):
 | `_dead` | never set | game/interactions.js | - | 3: game/interactions.js, game/poseDoor.js, ui/panels/blockFlash.js | no-set | - | never |
 | `_emoteAt` | fly :35 | game/interactions.js | game/interactions.js | game/interactions.js | - | - | never |
 | `_emoteMove` | fly :86 | game/interactions.js | game/interactions.js | 3: rendering/emoteFx.js, game/interactions.js, game/townsfolkReact.js | - | - | never |
-| `emote` | first :1232 | game/interactions.js | game/interactions.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `emote` | first :1233 | game/interactions.js | game/interactions.js | rendering/systems/effectsRenderer.js | - | - | never |
 | `_dropLast` | fly :95 | game/itemDrop.js | game/itemDrop.js | - | no-read | - | never |
 | `_jump` | fly :277 | game/jump.js | 2: game/jumpActions.js, game/jump.js | 10: game/climbActions.js, ui/BroTown.jsx, rendering/systems/entityRenderer.js, +7 | 2+ | - | zone |
 | `_jumpLandAt` | fly :293 | game/jump.js | game/jump.js | 3: game/jump.js, game/padHeld.js, ui/panels/JumpButton.jsx | - | - | never |
@@ -210,19 +210,19 @@ name in a comment or a string is never counted):
 | `_latchEnd` | fly :99 | game/latch.js | game/latch.js | - | no-read (tests) | - | ? |
 | `_latchHoldAt` | fly :177 | game/latch.js | game/latch.js | game/latch.js | - | - | ? |
 | `_latchId` | fly :98 | game/latch.js | game/latch.js | 5: game/latch.js, game/aimMarks.js, game/bowSpecialNow.js, +2 | - | - | ? |
-| `_latchPhase` | fly :97 | game/latch.js | game/latch.js | 2: game/latch.js, ui/panels/ChargeButton.jsx | phase | - | ? |
+| `_latchPhase` | fly :97 | game/latch.js | game/latch.js | 3: game/latch.js, ui/panels/ChargeButton.jsx, ui/panels/SpecialButton.jsx | phase | - | ? |
 | `_levelUpFlash` | fly :79 | game/levelCelebration.js | 2: game/levelCelebration.js, game/stateCleanup.js | rendering/systems/effectsRenderer.js | 2+ | - | never |
 | `_gatherHitSeq` | fly :258 | game/lifeSkillRewards.js | game/lifeSkillRewards.js | game/lifeSkillRewards.js | - | - | never |
 | `_lastHarvestOkAt` | fly :553 | game/lifeSkillRewards.js | game/lifeSkillRewards.js | ui/deskTeach.js | - | - | never |
 | `_strikeShown` | fly :586 | game/lifeSkillRewards.js | game/lifeSkillRewards.js | game/lifeSkillRewards.js | - | - | ? |
-| `player` | first :1143 | game/lifeSkillRewards.js | 20: game/zoneTransitions.js~, ui/BroTown.jsx, game/monsterCombat.js, game/lifeSkillRewards.js, game/wheelHome.js~, +15 | 162: networking/gameEvents.js, ui/BroTown.jsx, networking/wsClient.js, +159 | 2+ | zone, death | never |
+| `player` | first :1144 | game/lifeSkillRewards.js | 20: game/zoneTransitions.js~, ui/BroTown.jsx, game/monsterCombat.js, game/lifeSkillRewards.js, game/wheelHome.js~, +15 | 163: networking/gameEvents.js, ui/BroTown.jsx, networking/wsClient.js, +160 | 2+ | zone, death | never |
 | `_mc` | fly :332 | game/manualCombat.js | game/manualCombat.js | 4: game/manualCombat.js, game/swordFeel.js, ui/BroTown.jsx, +1 | - | - | never |
 | `_codex` | fly :37 | game/monsterCodex.js | 2: game/monsterCodex.js, ui/panels/NewMonsterCard.jsx~ | 8: game/monsterCodex.js, game/achievements.js, ui/menus3/Menus3Codex.jsx, +5 | 2+~ | - | rejoin |
 | `_bowShotAng` | fly :2003 | game/monsterCombat.js | game/monsterCombat.js | rendering/systems/entityRenderer.js | - | - | never |
 | `_bowSight` | fly :1582 | game/monsterCombat.js | game/monsterCombat.js | 4: rendering/systems/effectsRenderer.js, game/monsterCombat.js, game/playerActions.js, +1 | - | - | never |
 | `_bowSpecialQueued` | fly :1824 | game/monsterCombat.js | 2: game/monsterCombat.js, game/playerActions.js | 2: game/monsterCombat.js, ui/panels/SpecialButton.jsx | 2+ | - | never |
 | `_cursedUntil` | fly :1019 | game/monsterCombat.js | game/monsterCombat.js | 2: ui/BroTown.jsx, game/monsterCombat.js | - | - | death |
-| `_deathDrops` | first :1285 | game/monsterCombat.js | 3: game/monsterCombat.js, game/zoneTransitions.js, ui/BroTown.jsx | 2: game/zoneTransitions.js, ui/BroTown.jsx | 2+ | zone | never |
+| `_deathDrops` | first :1286 | game/monsterCombat.js | 3: game/monsterCombat.js, game/zoneTransitions.js, ui/BroTown.jsx | 2: game/zoneTransitions.js, ui/BroTown.jsx | 2+ | zone | never |
 | `_hitFlash` | fly :681 | game/monsterCombat.js | 3: game/monsterCombat.js, game/projectiles.js, networking/gameEvents.js | rendering/systems/entityRenderer.js | 2+ | - | never |
 | `_killSlowmo` | fly :450 | game/monsterCombat.js | 2: game/monsterCombat.js, ui/BroTown.jsx | game/monsterCombat.js | 2+ | - | never |
 | `_killSlowmoDuration` | never set | game/monsterCombat.js | - | game/monsterCombat.js | no-set | - | never |
@@ -239,8 +239,8 @@ name in a comment or a string is never counted):
 | `_swingBcastPending` | fly :2024 | game/monsterCombat.js | 2: game/monsterCombat.js, game/playerActions.js | game/monsterCombat.js | 2+, flag | - | never |
 | `_swingSfxKey` | fly :2030 | game/monsterCombat.js | 2: game/monsterCombat.js, game/playerActions.js | game/monsterCombat.js | 2+ | - | never |
 | `_swingSfxPending` | fly :2031 | game/monsterCombat.js | 4: game/monsterCombat.js, game/playerActions.js, game/shieldToggle.js, ui/BroTown.jsx | game/monsterCombat.js | 2+, flag | - | never |
-| `isSwinging` | first :1272 | game/monsterCombat.js | 6: game/monsterCombat.js, game/playerActions.js, game/abilities.js, game/climbActions.js, game/shieldToggle.js, +1 | 10: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, game/monsterCombat.js, +7 | 2+, flag | - | never |
-| `lastDamageTaken` | first :1298 | game/monsterCombat.js | 3: game/monsterCombat.js, networking/gameEvents.js, game/projectiles.js | 9: ui/BroTown.jsx, game/shieldToggle.js, rendering/systems/entityRenderer.js, +6 | 2+ | - | never |
+| `isSwinging` | first :1273 | game/monsterCombat.js | 6: game/monsterCombat.js, game/playerActions.js, game/abilities.js, game/climbActions.js, game/shieldToggle.js, +1 | 10: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, game/monsterCombat.js, +7 | 2+, flag | - | never |
+| `lastDamageTaken` | first :1299 | game/monsterCombat.js | 3: game/monsterCombat.js, networking/gameEvents.js, game/projectiles.js | 9: ui/BroTown.jsx, game/shieldToggle.js, rendering/systems/entityRenderer.js, +6 | 2+ | - | never |
 | `_monNoiseAt` | fly :72 | game/monsterNoises.js | game/monsterNoises.js | game/monsterNoises.js | - | - | never |
 | `_nmlAskAgain` | fly :415 | game/nmlAsk.js | game/nmlAsk.js | game/nmlAsk.js | - | - | never |
 | `_nmlAsked` | fly :180 | game/nmlAsk.js | game/nmlAsk.js | game/nmlAsk.js | - | - | zone |
@@ -260,15 +260,15 @@ name in a comment or a string is never counted):
 | `_lastSwipe` | fly :283 | game/playerActions.js | game/playerActions.js | 4: ui/panels/SpecialButton.jsx, game/monsterCombat.js, ui/BroTown.jsx, +1 | - | - | never |
 | `_shieldStamina` | never set | game/playerActions.js | - | game/playerActions.js | no-set | - | death |
 | `_specialAttack` | fly :101 | game/playerActions.js | 3: game/playerActions.js, game/abilities.js, game/monsterCombat.js | 4: game/monsterCombat.js, rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, +1 | 2+, flag | - | zone |
-| `shieldActive` | first :1302 | game/playerActions.js | 2: game/playerActions.js, game/shieldToggle.js | - | 2+, no-read | - | death |
-| `swingTimer` | first :1266 | game/playerActions.js | 3: game/abilities.js, game/playerActions.js, game/monsterCombat.js | 11: game/monsterCombat.js, rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, +8 | 2+ | - | never |
+| `shieldActive` | first :1303 | game/playerActions.js | 2: game/playerActions.js, game/shieldToggle.js | - | 2+, no-read | - | death |
+| `swingTimer` | first :1267 | game/playerActions.js | 3: game/abilities.js, game/playerActions.js, game/monsterCombat.js | 10: game/monsterCombat.js, rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, +7 | 2+ | - | never |
 | `_pointsResetAskedAt` | fly :61 | game/pointsReset.js | game/pointsReset.js | game/pointsReset.js | - | - | rejoin |
 | `_pose` | fly :55 | game/poseDoor.js | 3: game/moveSounds.js~, game/poseDoor.js, game/interactions.js | 7: game/interactions.js, rendering/emoteFx.js, game/ride.js, +4 | 2+ | rejoin | zone+rejoin |
 | `_mail` | fly :106 | game/postOffice.js | game/postOffice.js | game/postOffice.js | - | - | never |
 | `_mapWatchSent` | fly :139 | game/presence2.js | game/presence2.js | - | no-read | - | never |
 | `_onlineAt` | fly :107 | game/presence2.js | game/presence2.js | game/presence2.js | - | - | never |
 | `_shotImpacts` | fly :1099 | game/projectiles.js | 2: game/projectiles.js, rendering/monsterShotFx.js~ | 2: game/projectiles.js, rendering/monsterShotFx.js | 2+~ | - | zone |
-| `dmgNumbers` | first :1273 | game/projectiles.js | 4: rendering/systems/effectsRenderer.js~, ui/BroTown.jsx~, game/combatHelpers.js, game/projectiles.js | 7: ui/BroTown.jsx, game/combatHelpers.js, game/monsterCombat.js, +4 | 2+ | - | zone |
+| `dmgNumbers` | first :1274 | game/projectiles.js | 4: rendering/systems/effectsRenderer.js~, ui/BroTown.jsx~, game/combatHelpers.js, game/projectiles.js | 7: ui/BroTown.jsx, game/combatHelpers.js, game/monsterCombat.js, +4 | 2+ | - | zone |
 | `_pvpSwSent` | fly :65 | game/pvpSwing.js | game/pvpSwing.js | game/pvpSwing.js | - | - | never |
 | `_pvpSwSentBy` | fly :55 | game/pvpSwing.js | game/pvpSwing.js | game/pvpSwing.js | - | - | never |
 | `_qcNextPoll` | fly :39 | game/questComplete.js | game/questComplete.js | game/questComplete.js | - | - | never |
@@ -290,7 +290,7 @@ name in a comment or a string is never counted):
 | `_sparkArcs` | fly :66 | game/shockSpark.js | 2: game/shockSpark.js, rendering/systems/effectsRenderer.js~ | 2: game/shockSpark.js, rendering/systems/effectsRenderer.js | 2+~ | - | zone |
 | `_sightAt` | fly :216 | game/sight.js | game/sight.js | game/sight.js | - | - | ? |
 | `_sightId` | fly :215 | game/sight.js | game/sight.js | 3: game/latch.js, game/sight.js, game/rangedStick.js | - | - | ? |
-| `_sightPhase` | fly :204 | game/sight.js | game/sight.js | 2: game/sight.js, ui/panels/ChargeButton.jsx | - | - | ? |
+| `_sightPhase` | fly :204 | game/sight.js | game/sight.js | 3: game/sight.js, ui/panels/ChargeButton.jsx, ui/panels/SpecialButton.jsx | - | - | ? |
 | `_pvpSkullType` | fly :40 | game/skullDoor.js | game/skullDoor.js | 3: game/noMansLand.js, game/skullDoor.js, rendering/systems/entityRenderer.js | phase | - | rejoin |
 | `_pvpSkullUntil` | fly :41 | game/skullDoor.js | game/skullDoor.js | 2: networking/gameEvents.js, rendering/systems/entityRenderer.js | - | - | rejoin |
 | `_sootQueue` | fly :20 | game/slimeBlast.js | 2: game/slimeBlast.js, rendering/sootMarks.js~ | 2: game/slimeBlast.js, rendering/sootMarks.js | 2+~ | - | zone |
@@ -311,8 +311,8 @@ name in a comment or a string is never counted):
 | `_rimSprint` | fly :302 | game/stickZones.js | game/stickZones.js | game/stickZones.js | - | - | ? |
 | `_stickPhase` | fly :353 | game/stickZones.js | game/stickZones.js | game/stickZones.js | - | - | ? |
 | `_tapPush` | fly :451 | game/stickZones.js | game/stickZones.js | game/stickZones.js | - | - | ? |
-| `stickX` | first :1160 | game/stickZones.js | game/stickZones.js | 5: game/stickZones.js, debug/perfHud.js, game/jumpActions.js, +2 | - | - | never |
-| `stickY` | first :1161 | game/stickZones.js | game/stickZones.js | 6: game/stickZones.js, debug/perfHud.js, game/climbActions.js, +3 | - | - | never |
+| `stickX` | first :1161 | game/stickZones.js | game/stickZones.js | 5: game/stickZones.js, debug/perfHud.js, game/jumpActions.js, +2 | - | - | never |
+| `stickY` | first :1162 | game/stickZones.js | game/stickZones.js | 6: game/stickZones.js, debug/perfHud.js, game/climbActions.js, +3 | - | - | never |
 | `_mktPlaceBusy` | fly :29 | game/storeSellTap.js | game/storeSellTap.js | game/storeSellTap.js | flag | - | never |
 | `_sf` | fly :61 | game/swordFeel.js | 2: game/swordFeel.js, game/weaponFeel.js~ | 3: game/swordFeel.js, rendering/systems/entityRenderer.js, rendering/systems/weaponFeelFx.js | 2+~ | - | death |
 | `_tapAtk` | fly :253 | game/tapJump.js | game/tapJump.js | game/tapJump.js | - | - | never |
@@ -329,7 +329,7 @@ name in a comment or a string is never counted):
 | `_targetCands` | fly :596 | game/targeting.js | game/targeting.js | 2: ui/BroTown.jsx, rendering/systems/effectsRenderer.js | - | - | never |
 | `_testMode` | fly :14 | game/testMode.js | game/testMode.js | game/testMode.js | - | rejoin | rejoin |
 | `_thumbAt` | fly :131 | game/thumbSide.js | game/thumbSide.js | game/thumbSide.js | - | - | ? |
-| `_thumbPhase` | fly :114 | game/thumbSide.js | game/thumbSide.js | 4: game/thumbSide.js, ui/panels/ChargeButton.jsx, ui/panels/ShieldButton.jsx, +1 | - | - | ? |
+| `_thumbPhase` | fly :114 | game/thumbSide.js | game/thumbSide.js | 5: ui/panels/ShieldButton.jsx, ui/panels/SpecialButton.jsx, game/thumbSide.js, +2 | - | - | ? |
 | `_tooFarAt` | fly :32 | game/tooFar.js | game/tooFar.js | game/tooFar.js | - | - | never |
 | `_idleChatAt` | fly :62 | game/townChatter.js | game/townChatter.js | game/townChatter.js | - | - | never |
 | `_idleChatSeq` | fly :63 | game/townChatter.js | game/townChatter.js | - | no-read | - | never |
@@ -396,328 +396,328 @@ name in a comment or a string is never counted):
 | `_zoneLockAt` | fly :671 | game/zoneTransitions.js | game/zoneTransitions.js | game/zoneTransitions.js | - | - | never |
 | `_zoneWarnAt` | fly :707 | game/zoneTransitions.js | game/zoneTransitions.js | game/zoneTransitions.js | - | - | never |
 | `_zoneWipe` | fly :1122 | game/zoneTransitions.js | 7: game/zoneTransitions.js, game/dungeonWaves.js, networking/gameEvents.js, game/farmTrip.js, game/stateCleanup.js, +2 | rendering/systems/effectsRenderer.js | 2+ | zone | never |
-| `arrows` | first :1241 | game/zoneTransitions.js | 16: game/projectiles.js, rendering/systems/effectsRenderer.js~, game/bowFeel.js~, game/playerActions.js, game/zoneTransitions.js, +11 | 3: game/projectiles.js, game/bowFeel.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `camera` | first :1155 | game/zoneTransitions.js | 3: game/cameraFollow.js~, game/zoneTransitions.js, ui/BroTown.jsx | 30: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, +27 | 2+ | zone | zone |
-| `currentZone` | first :1163 | game/zoneTransitions.js | game/zoneTransitions.js | 102: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, game/projectiles.js, +99 | phase | zone, death | zone |
-| `deathExplosions` | first :1283 | game/zoneTransitions.js | 8: game/zoneTransitions.js, game/monsterCombat.js, game/dungeonWaves.js, networking/gameEvents.js, game/farmTrip.js, +3 | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `hitParticles` | first :1277 | game/zoneTransitions.js | 16: rendering/systems/effectsRenderer.js, game/monsterCombat.js, networking/gameEvents.js, game/projectiles.js, game/zoneMechanics.js, +11 | 7: rendering/systems/effectsRenderer.js, game/renderFrame.js, game/levelCelebration.js, +4 | 2+ | zone | zone |
-| `map` | first :1162 | game/zoneTransitions.js | 9: game/zoneTransitions.js, game/dungeonWaves.js, networking/gameEvents.js, game/farmTrip.js, game/monsterCombat.js, +4 | 8: game/zoneTransitions.js, game/dungeonWaves.js, ui/BroTown.jsx, +5 | 2+ | zone, death | zone |
-| `monsters` | first :1261 | game/zoneTransitions.js | 26: game/monsterCombat.js, networking/gameEvents.js, rendering/systems/entityRenderer.js~, networking/wsClient.js, game/projectiles.js~, +21 | 45: networking/gameEvents.js, ui/BroTown.jsx, game/projectiles.js, +42 | 2+ | zone, death, rejoin | zone+rejoin |
+| `arrows` | first :1242 | game/zoneTransitions.js | 16: game/projectiles.js, rendering/systems/effectsRenderer.js~, game/bowFeel.js~, game/playerActions.js, game/zoneTransitions.js, +11 | 3: game/projectiles.js, game/bowFeel.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `camera` | first :1156 | game/zoneTransitions.js | 3: game/cameraFollow.js~, game/zoneTransitions.js, ui/BroTown.jsx | 30: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, +27 | 2+ | zone | zone |
+| `currentZone` | first :1164 | game/zoneTransitions.js | game/zoneTransitions.js | 102: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, game/projectiles.js, +99 | phase | zone, death | zone |
+| `deathExplosions` | first :1284 | game/zoneTransitions.js | 8: game/zoneTransitions.js, game/monsterCombat.js, game/dungeonWaves.js, networking/gameEvents.js, game/farmTrip.js, +3 | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `hitParticles` | first :1278 | game/zoneTransitions.js | 16: rendering/systems/effectsRenderer.js, game/monsterCombat.js, networking/gameEvents.js, game/projectiles.js, game/zoneMechanics.js, +11 | 7: rendering/systems/effectsRenderer.js, game/renderFrame.js, game/levelCelebration.js, +4 | 2+ | zone | zone |
+| `map` | first :1163 | game/zoneTransitions.js | 9: game/zoneTransitions.js, game/dungeonWaves.js, networking/gameEvents.js, game/farmTrip.js, game/monsterCombat.js, +4 | 8: game/zoneTransitions.js, game/dungeonWaves.js, ui/BroTown.jsx, +5 | 2+ | zone, death | zone |
+| `monsters` | first :1262 | game/zoneTransitions.js | 26: game/monsterCombat.js, networking/gameEvents.js, rendering/systems/entityRenderer.js~, game/projectiles.js~, game/monsterCarry.js~, +21 | 45: networking/gameEvents.js, ui/BroTown.jsx, game/projectiles.js, +42 | 2+ | zone, death, rejoin | zone+rejoin |
 | `_activeClanWar` | fly :4057 | networking/gameEvents.js | 3: networking/gameEvents.js, ui/BroTown.jsx, ui/panels/ClanPanel.jsx | 4: networking/gameEvents.js, ui/BroTown.jsx, ui/panels/ClanPanel.jsx, +1 | 2+ | - | rejoin |
-| `_arenaStakeBoard` | fly :1966 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/PartyPanel.jsx | - | - | rejoin |
-| `_camPunch` | fly :1752 | networking/gameEvents.js | 7: networking/gameEvents.js, game/bowFeel.js, game/cameraFollow.js, game/monsterCombat.js, game/staffFeel.js, +2 | 2: networking/wsClient.js, game/cameraFollow.js | 2+ | - | never |
-| `_capeStatusLine` | fly :495 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
-| `_dungeonBossSpawned` | fly :1021 | networking/gameEvents.js | 5: networking/gameEvents.js, game/dungeonWaves.js, game/respawn.js, game/wheelDungeons.js, ui/panels/DungeonCreatorPanel.jsx | game/dungeonWaves.js | 2+, flag | zone, death | zone |
-| `_dungeonDepth` | fly :1018 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | - | 2+, no-read | zone | zone |
-| `_dungeonEnteredAt` | fly :1009 | networking/gameEvents.js | networking/gameEvents.js | game/zoneTransitions.js | - | zone | zone |
-| `_dungeonMaxWaves` | fly :1020 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | 2: game/dungeonWaves.js, networking/gameEvents.js | 2+ | zone | zone |
-| `_dungeonWave` | fly :1019 | networking/gameEvents.js | 3: networking/gameEvents.js, game/dungeonWaves.js, ui/panels/DungeonCreatorPanel.jsx | game/dungeonWaves.js | 2+ | zone | zone |
-| `_dungeonZone` | fly :1003 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | 2: game/zoneTransitions.js, game/monsterCombat.js | 2+ | zone | zone |
+| `_arenaStakeBoard` | fly :1968 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/PartyPanel.jsx | - | - | rejoin |
+| `_camPunch` | fly :1754 | networking/gameEvents.js | 7: networking/gameEvents.js, game/bowFeel.js, game/cameraFollow.js, game/monsterCombat.js, game/staffFeel.js, +2 | 2: networking/wsClient.js, game/cameraFollow.js | 2+ | - | never |
+| `_capeStatusLine` | fly :497 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
+| `_dungeonBossSpawned` | fly :1023 | networking/gameEvents.js | 5: networking/gameEvents.js, game/dungeonWaves.js, game/respawn.js, game/wheelDungeons.js, ui/panels/DungeonCreatorPanel.jsx | game/dungeonWaves.js | 2+, flag | zone, death | zone |
+| `_dungeonDepth` | fly :1020 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | - | 2+, no-read | zone | zone |
+| `_dungeonEnteredAt` | fly :1011 | networking/gameEvents.js | networking/gameEvents.js | game/zoneTransitions.js | - | zone | zone |
+| `_dungeonMaxWaves` | fly :1022 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | 2: game/dungeonWaves.js, networking/gameEvents.js | 2+ | zone | zone |
+| `_dungeonWave` | fly :1021 | networking/gameEvents.js | 3: networking/gameEvents.js, game/dungeonWaves.js, ui/panels/DungeonCreatorPanel.jsx | game/dungeonWaves.js | 2+ | zone | zone |
+| `_dungeonZone` | fly :1005 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | 2: game/zoneTransitions.js, game/monsterCombat.js | 2+ | zone | zone |
 | `_fireTrail` | fly :2607 | networking/gameEvents.js | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js~ | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+~ | - | zone |
-| `_gambleResult` | fly :804 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | never |
-| `_impactRings` | fly :1250 | networking/gameEvents.js | 9: networking/gameEvents.js, game/monsterCombat.js, game/abilities.js, game/combatHelpers.js, game/projectiles.js, +4 | 2: rendering/systems/effectsRenderer.js, game/playerActions.js | 2+ | - | zone |
-| `_jackpotPool` | fly :890 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | rejoin |
-| `_jackpotTickets` | fly :891 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | rejoin |
-| `_lastArrowBoom` | fly :1286 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
-| `_lastReportAck` | fly :781 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
-| `_peerCampfires` | fly :630 | networking/gameEvents.js | 5: networking/gameEvents.js, game/fireRefuse.js~, game/zoneTransitions.js, rendering/campfireFx.js~, ui/BroTown.jsx~ | 6: game/ambientBeds.js, ui/BroTown.jsx, game/zoneTransitions.js, +3 | 2+ | zone | zone |
-| `_peerGatherNode` | fly :604 | networking/gameEvents.js | 2: networking/gameEvents.js, game/zoneTransitions.js | 2: game/zoneTransitions.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_gambleResult` | fly :806 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | never |
+| `_impactRings` | fly :1252 | networking/gameEvents.js | 9: networking/gameEvents.js, game/monsterCombat.js, game/abilities.js, game/combatHelpers.js, game/projectiles.js, +4 | 2: rendering/systems/effectsRenderer.js, game/playerActions.js | 2+ | - | zone |
+| `_jackpotPool` | fly :892 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | rejoin |
+| `_jackpotTickets` | fly :893 | networking/gameEvents.js | networking/gameEvents.js | ui/panels/buildings/GamblePanel.jsx | - | - | rejoin |
+| `_lastArrowBoom` | fly :1288 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
+| `_lastReportAck` | fly :783 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | never |
+| `_peerCampfires` | fly :632 | networking/gameEvents.js | 5: networking/gameEvents.js, game/fireRefuse.js~, game/zoneTransitions.js, rendering/campfireFx.js~, ui/BroTown.jsx~ | 6: game/ambientBeds.js, ui/BroTown.jsx, game/zoneTransitions.js, +3 | 2+ | zone | zone |
+| `_peerGatherNode` | fly :606 | networking/gameEvents.js | 2: networking/gameEvents.js, game/zoneTransitions.js | 2: game/zoneTransitions.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
 | `_peerWhirlFx` | fly :2267 | networking/gameEvents.js | 3: networking/gameEvents.js, game/zoneTransitions.js, rendering/systems/effectsRenderer.js | 2: rendering/systems/effectsRenderer.js, networking/gameEvents.js | 2+ | zone | zone |
-| `_peerWindups` | fly :1382 | networking/gameEvents.js | 3: networking/gameEvents.js, game/zoneTransitions.js, rendering/systems/effectsRenderer.js~ | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `_preDungeonPos` | fly :942 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | - | 2+, no-read | zone | zone |
+| `_peerWindups` | fly :1384 | networking/gameEvents.js | 3: networking/gameEvents.js, game/zoneTransitions.js, rendering/systems/effectsRenderer.js~ | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_preDungeonPos` | fly :944 | networking/gameEvents.js | 2: networking/gameEvents.js, ui/panels/DungeonCreatorPanel.jsx | - | 2+, no-read | zone | zone |
 | `_pvpSrvHits` | fly :4260 | networking/gameEvents.js | networking/gameEvents.js | networking/gameEvents.js | - | - | never |
 | `_remoteProjectiles` | fly :2333 | networking/gameEvents.js | 4: rendering/systems/effectsRenderer.js~, game/visualSystems.js, networking/gameEvents.js, game/zoneTransitions.js | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `_serverDungeon` | fly :1008 | networking/gameEvents.js | 4: networking/gameEvents.js, game/respawn.js, game/wheelDungeons.js, game/zoneTransitions.js | 7: networking/gameEvents.js, game/zoneTransitions.js, game/wheelDungeons.js, +4 | 2+ | zone, death | zone+rejoin |
-| `_staggerUntil` | fly :1233 | networking/gameEvents.js | networking/gameEvents.js | game/elemHits.js | - | - | zone |
+| `_serverDungeon` | fly :1010 | networking/gameEvents.js | 4: networking/gameEvents.js, game/respawn.js, game/wheelDungeons.js, game/zoneTransitions.js | 7: networking/gameEvents.js, game/zoneTransitions.js, game/wheelDungeons.js, +4 | 2+ | zone, death | zone+rejoin |
+| `_staggerUntil` | fly :1235 | networking/gameEvents.js | networking/gameEvents.js | game/elemHits.js | - | - | zone |
 | `_stunEnd` | fly :4132 | networking/gameEvents.js | networking/gameEvents.js | - | no-read | - | death |
 | `_t2DoneWatch` | fly :5009 | networking/gameEvents.js | 2: networking/gameEvents.js, game/tradeSlot.js | 2: networking/gameEvents.js, game/tradeSlot.js | 2+ | rejoin | rejoin |
-| `_telegraphZones` | fly :1672 | networking/gameEvents.js | 4: networking/gameEvents.js, rendering/systems/telegraphShapes.js~, networking/monsterMoveEvents.js, rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2+ | - | zone |
-| `_threatMarks` | fly :264 | networking/gameEvents.js | 2: game/noMansLand.js, networking/gameEvents.js | 3: rendering/systems/entityRenderer.js, game/noMansLand.js, networking/gameEvents.js | 2+ | - | rejoin |
-| `arrowBlasts` | fly :1029 | networking/gameEvents.js | 6: networking/gameEvents.js, game/projectiles.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~, ui/BroTown.jsx, +1 | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `screenShake` | first :1281 | networking/gameEvents.js | 14: networking/gameEvents.js, game/monsterCombat.js, game/dungeonWaves.js, game/projectiles.js, ui/BroTown.jsx, +9 | 3: rendering/pixiRenderer.js, game/visualSystems.js, networking/wsClient.js | 2+ | - | never |
-| `slimeProjectiles` | fly :1029 | networking/gameEvents.js | 11: rendering/systems/effectsRenderer.js~, game/projectiles.js, networking/gameEvents.js, game/monsterCombat.js, game/zoneTransitions.js, +6 | 5: game/renderFrame.js, game/projectiles.js, game/hitSounds.js, +2 | 2+ | zone | zone |
-| `slimeShockwaves` | fly :1029 | networking/gameEvents.js | 3: networking/gameEvents.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~ | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `snowballBursts` | fly :1029 | networking/gameEvents.js | 6: networking/gameEvents.js, game/projectiles.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~, ui/BroTown.jsx, +1 | 3: game/projectiles.js, networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_telegraphZones` | fly :1674 | networking/gameEvents.js | 4: networking/gameEvents.js, rendering/systems/telegraphShapes.js~, networking/monsterMoveEvents.js, rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2+ | - | zone |
+| `_threatMarks` | fly :266 | networking/gameEvents.js | 2: game/noMansLand.js, networking/gameEvents.js | 3: rendering/systems/entityRenderer.js, game/noMansLand.js, networking/gameEvents.js | 2+ | - | rejoin |
+| `arrowBlasts` | fly :1031 | networking/gameEvents.js | 6: networking/gameEvents.js, game/projectiles.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~, ui/BroTown.jsx, +1 | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `screenShake` | first :1282 | networking/gameEvents.js | 14: networking/gameEvents.js, game/monsterCombat.js, game/dungeonWaves.js, game/projectiles.js, ui/BroTown.jsx, +9 | 3: rendering/pixiRenderer.js, game/visualSystems.js, networking/wsClient.js | 2+ | - | never |
+| `slimeProjectiles` | fly :1031 | networking/gameEvents.js | 11: rendering/systems/effectsRenderer.js~, game/projectiles.js, networking/gameEvents.js, game/monsterCombat.js, game/zoneTransitions.js, +6 | 5: game/renderFrame.js, game/projectiles.js, game/hitSounds.js, +2 | 2+ | zone | zone |
+| `slimeShockwaves` | fly :1031 | networking/gameEvents.js | 3: networking/gameEvents.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~ | 2: networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `snowballBursts` | fly :1031 | networking/gameEvents.js | 6: networking/gameEvents.js, game/projectiles.js, game/wheelDungeons.js, rendering/systems/effectsRenderer.js~, ui/BroTown.jsx, +1 | 3: game/projectiles.js, networking/gameEvents.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
 | `_nodeResyncT` | fly :56 | networking/nodeSync.js | networking/nodeSync.js | networking/nodeSync.js | - | zone | zone |
 | `_pendingZoneNodes` | fly :37 | networking/nodeSync.js | networking/nodeSync.js | networking/nodeSync.js | - | zone, rejoin | zone+rejoin |
-| `_abilCd` | fly :4010 | networking/wsClient.js | 2: game/abilities.js, networking/wsClient.js | 2: game/abilities.js, networking/wsClient.js | 2+ | - | never |
-| `_authRejects` | fly :1592 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_characterReset` | fly :1651 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_currentRoom` | fly :575 | networking/wsClient.js | networking/wsClient.js | 2: ui/panels/buildings/ExchangePanel.jsx, ui/storeApi.js | - | - | never |
-| `_evErrLogged` | fly :1234 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_frozenByAdmin` | fly :1579 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_hardenedWoodSeen` | fly :2453 | networking/wsClient.js | networking/wsClient.js | ui/panels/buildings/HardenedWoodTab.jsx | - | - | never |
-| `_hpBuff` | fly :3066 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
-| `_httpToken` | fly :1790 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | rejoin | rejoin |
-| `_joinId` | fly :701 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_joinKey` | fly :712 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_joinRejectedFatal` | fly :1623 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_joinedId` | fly :1702 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | rejoin | rejoin |
-| `_keyFellBack` | fly :4859 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_keyIdAsked` | fly :1701 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | rejoin | rejoin |
-| `_keyNewAt` | fly :2536 | networking/wsClient.js | networking/wsClient.js | - | no-read | - | never |
-| `_lastAbilityReject` | fly :3996 | networking/wsClient.js | networking/wsClient.js | - | no-read (tests) | - | never |
-| `_lastGhostSweep` | fly :1200 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_levelShownBaselined` | fly :3367 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_lootFreezeUntil` | fly :4367 | networking/wsClient.js | 2: networking/wsClient.js, game/groundLoot.js | 4: rendering/systems/entityRenderer.js, game/jump.js, game/monsterCombat.js, +1 | 2+ | - | never |
-| `_manaBuff` | fly :3068 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
-| `_manaFlat` | fly :3065 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | - | rejoin |
-| `_regenBuff` | fly :3053 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 2: ui/BroTown.jsx, game/partnerFacts.js | 2+ | - | rejoin |
-| `_resetRefused` | fly :1637 | networking/wsClient.js | networking/wsClient.js | - | no-read | - | never |
-| `_resistBuff` | fly :3056 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 3: ui/BroTown.jsx, game/monsterCombat.js, game/partnerFacts.js | 2+ | - | rejoin |
-| `_rpgFromServer` | fly :3482 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | 5: ui/mobile/QuestCoach.jsx, game/phoneDeath.js, game/questRoute.js, +2 | 2+, flag | - | never |
-| `_serverCaps` | fly :1672 | networking/wsClient.js | networking/wsClient.js | 127: networking/wsClient.js, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx, +124 | - | rejoin | rejoin |
-| `_serverGatherNodes` | fly :2019 | networking/wsClient.js | networking/wsClient.js | 5: game/lifeSkillRewards.js, game/zoneTransitions.js, networking/nodeSync.js, +2 | flag | rejoin | rejoin |
-| `_serverLoot` | fly :2050 | networking/wsClient.js | networking/wsClient.js | networking/gameEvents.js | flag | rejoin | rejoin |
-| `_serverMonsters` | fly :2005 | networking/wsClient.js | 4: networking/wsClient.js, game/wheelDungeons.js, game/zoneTransitions.js, networking/gameEvents.js | 12: game/monsterCombat.js, game/projectiles.js, networking/gameEvents.js, +9 | 2+, flag | zone, rejoin | zone+rejoin |
-| `_spdBuff` | fly :3058 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
-| `_t1Seeded` | fly :3438 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | game/t1Sync.js | 2+, flag | - | never |
-| `_t2LocalEnd` | fly :4752 | networking/wsClient.js | networking/wsClient.js | ui/panels/TradeWindowPanel.jsx | - | - | never |
-| `_tabClaim` | fly :600 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_tabKey` | first :1219 | networking/wsClient.js | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | - | - | never |
-| `_tabKeyOld` | fly :1698 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | rejoin | never |
-| `_tabMoved` | fly :560 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
-| `_verifyToken` | fly :721 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
-| `_xpBuff` | fly :3073 | networking/wsClient.js | networking/wsClient.js | 2: ui/BroTown.jsx, game/partnerFacts.js | - | - | rejoin |
-| `_xpBuffMul` | fly :3074 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | - | rejoin |
-| `channel` | first :1230 | networking/wsClient.js | networking/wsClient.js | 90: ui/BroTown.jsx, networking/gameEvents.js, ui/mobile/dash/settingsParts.jsx, +87 | - | - | never |
-| `gatherNodes` | fly :2027 | networking/wsClient.js | 15: rendering/nodeLabels.js~, rendering/systems/effectsRenderer.js~, game/lifeSkillRewards.js~, networking/wsClient.js, game/zoneTransitions.js, +10 | 17: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, game/contextButton.js, +14 | 2+ | zone, death, rejoin | zone+rejoin |
-| `groundLoot` | first :1275 | networking/wsClient.js | 19: rendering/systems/effectsRenderer.js~, networking/wsClient.js, game/groundLoot.js, networking/gameEvents.js, game/monsterCombat.js, +14 | 7: networking/gameEvents.js, networking/wsClient.js, game/renderFrame.js, +4 | 2+ | zone, rejoin | zone+rejoin |
-| `myId` | first :1185 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | 62: networking/gameEvents.js, networking/wsClient.js, ui/BroTown.jsx, +59 | 2+ | - | never |
-| `others` | first :1154 | networking/wsClient.js | 20: networking/wsClient.js, game/visualSystems.js~, networking/gameEvents.js, game/presence2.js, rendering/systems/entityRenderer.js~, +15 | 54: networking/gameEvents.js, ui/BroTown.jsx, networking/wsClient.js, +51 | 2+ | rejoin | rejoin |
+| `_abilCd` | fly :4009 | networking/wsClient.js | 2: game/abilities.js, networking/wsClient.js | 2: game/abilities.js, networking/wsClient.js | 2+ | - | never |
+| `_authRejects` | fly :1591 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_characterReset` | fly :1650 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_currentRoom` | fly :577 | networking/wsClient.js | networking/wsClient.js | 2: ui/panels/buildings/ExchangePanel.jsx, ui/storeApi.js | - | - | never |
+| `_evErrLogged` | fly :1236 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_frozenByAdmin` | fly :1578 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_hardenedWoodSeen` | fly :2452 | networking/wsClient.js | networking/wsClient.js | ui/panels/buildings/HardenedWoodTab.jsx | - | - | never |
+| `_hpBuff` | fly :3065 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
+| `_httpToken` | fly :1789 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | rejoin | rejoin |
+| `_joinId` | fly :703 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_joinKey` | fly :714 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_joinRejectedFatal` | fly :1622 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_joinedId` | fly :1701 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | rejoin | rejoin |
+| `_keyFellBack` | fly :4858 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_keyIdAsked` | fly :1700 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | rejoin | rejoin |
+| `_keyNewAt` | fly :2535 | networking/wsClient.js | networking/wsClient.js | - | no-read | - | never |
+| `_lastAbilityReject` | fly :3995 | networking/wsClient.js | networking/wsClient.js | - | no-read (tests) | - | never |
+| `_lastGhostSweep` | fly :1202 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_levelShownBaselined` | fly :3366 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_lootFreezeUntil` | fly :4366 | networking/wsClient.js | 2: networking/wsClient.js, game/groundLoot.js | 4: rendering/systems/entityRenderer.js, game/jump.js, game/monsterCombat.js, +1 | 2+ | - | never |
+| `_manaBuff` | fly :3067 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
+| `_manaFlat` | fly :3064 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | - | rejoin |
+| `_regenBuff` | fly :3052 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 2: ui/BroTown.jsx, game/partnerFacts.js | 2+ | - | rejoin |
+| `_resetRefused` | fly :1636 | networking/wsClient.js | networking/wsClient.js | - | no-read | - | never |
+| `_resistBuff` | fly :3055 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 3: ui/BroTown.jsx, game/monsterCombat.js, game/partnerFacts.js | 2+ | - | rejoin |
+| `_rpgFromServer` | fly :3481 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | 5: ui/mobile/QuestCoach.jsx, game/phoneDeath.js, game/questRoute.js, +2 | 2+, flag | - | never |
+| `_serverCaps` | fly :1671 | networking/wsClient.js | networking/wsClient.js | 127: networking/wsClient.js, ui/mobile/dash/ItemDetailPopup.jsx, ui/panels/buildings/SmithyPanel.jsx, +124 | - | rejoin | rejoin |
+| `_serverGatherNodes` | fly :2018 | networking/wsClient.js | networking/wsClient.js | 5: game/lifeSkillRewards.js, game/zoneTransitions.js, networking/nodeSync.js, +2 | flag | rejoin | rejoin |
+| `_serverLoot` | fly :2049 | networking/wsClient.js | networking/wsClient.js | networking/gameEvents.js | flag | rejoin | rejoin |
+| `_serverMonsters` | fly :2004 | networking/wsClient.js | 4: networking/wsClient.js, game/wheelDungeons.js, game/zoneTransitions.js, networking/gameEvents.js | 12: game/monsterCombat.js, game/projectiles.js, networking/gameEvents.js, +9 | 2+, flag | zone, rejoin | zone+rejoin |
+| `_spdBuff` | fly :3057 | networking/wsClient.js | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
+| `_t1Seeded` | fly :3437 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | game/t1Sync.js | 2+, flag | - | never |
+| `_t2LocalEnd` | fly :4751 | networking/wsClient.js | networking/wsClient.js | ui/panels/TradeWindowPanel.jsx | - | - | never |
+| `_tabClaim` | fly :602 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_tabKey` | first :1220 | networking/wsClient.js | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | - | - | never |
+| `_tabKeyOld` | fly :1697 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | rejoin | never |
+| `_tabMoved` | fly :562 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | flag | - | never |
+| `_verifyToken` | fly :723 | networking/wsClient.js | networking/wsClient.js | networking/wsClient.js | - | - | never |
+| `_xpBuff` | fly :3072 | networking/wsClient.js | networking/wsClient.js | 2: ui/BroTown.jsx, game/partnerFacts.js | - | - | rejoin |
+| `_xpBuffMul` | fly :3073 | networking/wsClient.js | networking/wsClient.js | ui/BroTown.jsx | - | - | rejoin |
+| `channel` | first :1231 | networking/wsClient.js | networking/wsClient.js | 90: ui/BroTown.jsx, networking/gameEvents.js, ui/mobile/dash/settingsParts.jsx, +87 | - | - | never |
+| `gatherNodes` | fly :2026 | networking/wsClient.js | 15: rendering/nodeLabels.js~, rendering/systems/effectsRenderer.js~, game/lifeSkillRewards.js~, game/zoneTransitions.js, networking/wsClient.js, +10 | 18: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, ui/deskTeach.js, +15 | 2+ | zone, death, rejoin | zone+rejoin |
+| `groundLoot` | first :1276 | networking/wsClient.js | 20: rendering/systems/effectsRenderer.js~, game/groundLoot.js, networking/wsClient.js, networking/gameEvents.js, game/monsterCombat.js, +15 | 8: networking/gameEvents.js, networking/wsClient.js, game/groundLoot.js, +5 | 2+ | zone, rejoin | zone+rejoin |
+| `myId` | first :1186 | networking/wsClient.js | 2: networking/wsClient.js, ui/BroTown.jsx | 62: networking/gameEvents.js, networking/wsClient.js, ui/BroTown.jsx, +59 | 2+ | - | never |
+| `others` | first :1155 | networking/wsClient.js | 20: networking/wsClient.js, game/visualSystems.js~, networking/gameEvents.js, game/presence2.js, rendering/systems/entityRenderer.js~, +15 | 54: networking/gameEvents.js, ui/BroTown.jsx, networking/wsClient.js, +51 | 2+ | rejoin | rejoin |
 | `_emoteHudDrop` | fly :126 | rendering/emoteFx.js | rendering/emoteFx.js | rendering/leaves/effects-social.js | - | - | never |
 | `_worldScaleX` | fly :688 | rendering/pixiRenderer.js | rendering/pixiRenderer.js | 18: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, rendering/lockReticle.js, +15 | - | - | never |
 | `_worldScaleY` | fly :689 | rendering/pixiRenderer.js | rendering/pixiRenderer.js | 13: ui/BroTown.jsx, rendering/systems/effectsRenderer.js, game/wheelNoticeboard.js, +10 | - | - | never |
 | `_stormZaps` | fly :118 | rendering/stormSparksFx.js | rendering/stormSparksFx.js | rendering/stormSparksFx.js | - | - | zone |
-| `_bowArtReady` | fly :15979 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/entityRenderer.js | flag | - | never |
-| `_bowGripDX` | fly :15947 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 5: game/bowFeel.js, game/combatHelpers.js, game/playerActions.js, +2 | - | - | never |
-| `_bowGripDY` | fly :15948 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 5: game/bowFeel.js, game/combatHelpers.js, game/playerActions.js, +2 | - | - | never |
-| `_bowGripX` | fly :15945 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 3: game/projectiles.js, rendering/systems/effectsRenderer.js, ui/BroTown.jsx | - | - | zone |
-| `_bowGripY` | fly :15946 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 3: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, game/projectiles.js | - | - | zone |
+| `_bowArtReady` | fly :15973 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/entityRenderer.js | flag | - | never |
+| `_bowGripDX` | fly :15941 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 5: game/bowFeel.js, game/combatHelpers.js, game/playerActions.js, +2 | - | - | never |
+| `_bowGripDY` | fly :15942 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 5: game/bowFeel.js, game/combatHelpers.js, game/playerActions.js, +2 | - | - | never |
+| `_bowGripX` | fly :15939 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 3: game/projectiles.js, rendering/systems/effectsRenderer.js, ui/BroTown.jsx | - | - | zone |
+| `_bowGripY` | fly :15940 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 3: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, game/projectiles.js | - | - | zone |
 | `_catchFlights` | never set | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js~ | rendering/systems/effectsRenderer.js | no-set | - | zone |
 | `_damageFlash` | never set | rendering/systems/effectsRenderer.js | - | rendering/systems/effectsRenderer.js | no-set | - | never |
 | `_dayNightCache` | never set | rendering/systems/effectsRenderer.js | - | 2: rendering/systems/effectsRenderer.js, rendering/lightfx/zoneLight.js | no-set | - | never |
-| `_dazeGritAt` | fly :12757 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
-| `_dodgeTrail` | fly :5482 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | zone |
+| `_dazeGritAt` | fly :12751 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
+| `_dodgeTrail` | fly :5483 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | zone |
 | `_dustPuffs` | never set | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js~ | rendering/systems/effectsRenderer.js | no-set | - | zone |
-| `_farmHands` | fly :16942 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/farmWorld.js, rendering/systems/effectsRenderer.js | - | - | zone |
-| `_frozenChipAt` | fly :12650 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
-| `_fxBursts` | fly :17641 | rendering/systems/effectsRenderer.js | 2: rendering/systems/effectsRenderer.js, game/zoneTransitions.js | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `_gustDustAt` | fly :12613 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
+| `_farmHands` | fly :16936 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/farmWorld.js, rendering/systems/effectsRenderer.js | - | - | zone |
+| `_frozenChipAt` | fly :12644 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
+| `_fxBursts` | fly :17635 | rendering/systems/effectsRenderer.js | 2: rendering/systems/effectsRenderer.js, game/zoneTransitions.js | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_gustDustAt` | fly :12607 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | - | - | death |
 | `_particles` | never set | rendering/systems/effectsRenderer.js | - | rendering/systems/effectsRenderer.js | no-set | - | zone |
-| `_peerArmTex` | fly :15267 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | - | - | never |
-| `_peerBowFacingsReady` | fly :15091 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | - | - | never |
-| `_whirlCatch` | fly :13027 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | game/whirlCatch.js | - | - | zone |
-| `_whirlFx` | fly :12232 | rendering/systems/effectsRenderer.js | 3: game/abilities.js, game/zoneTransitions.js, rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `_bashPose` | fly :12375 | rendering/systems/entityRenderer.js | 3: game/abilities.js, game/zoneTransitions.js, rendering/systems/entityRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
-| `_blockPose` | fly :12336 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_blockShieldBehind` | fly :14718 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_bodyAnimDir` | fly :13025 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
-| `_bodyAnimFrame` | fly :13025 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_bodyAnimMirror` | fly :13025 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_bodyDrawH` | fly :12708 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/wheelObjects.js | - | - | never |
-| `_bodyFootY` | fly :12070 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
-| `_bodyMoving` | fly :13025 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
-| `_bowDir` | fly :12339 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_bowHoldFrame` | fly :12255 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_bowJogLegs` | fly :13373 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_bowShowing` | fly :12338 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_climbFrame` | fly :12798 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | game/climbActions.js | - | - | never |
-| `_facingSrc` | fly :12528 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests), phase | - | never |
-| `_figureScaleY` | fly :12063 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_jogBodyH` | fly :13368 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_monstersArtWait` | fly :10069 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_monstersFarHidden` | fly :10068 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
-| `_peerBlockPose` | fly :10248 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_peerShieldHeld` | fly :10250 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_peerStandGeom` | fly :10242 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
-| `_peersCrowdHidden` | fly :11872 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
-| `_peersFarHidden` | fly :11871 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
-| `_peersNotDrawn` | fly :11875 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 4: game/projectiles.js, rendering/leaves/effects-render.js, game/nmlAsk.js, +1 | - | - | never |
-| `_renderFacing` | fly :12571 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 7: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, rendering/systems/entityRenderer.js, +4 | - | - | never |
+| `_peerArmTex` | fly :15261 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | - | - | never |
+| `_peerBowFacingsReady` | fly :15085 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | - | - | never |
+| `_whirlCatch` | fly :13021 | rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | game/whirlCatch.js | - | - | zone |
+| `_whirlFx` | fly :12226 | rendering/systems/effectsRenderer.js | 3: game/abilities.js, game/zoneTransitions.js, rendering/systems/effectsRenderer.js | rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_bashPose` | fly :12371 | rendering/systems/entityRenderer.js | 3: game/abilities.js, game/zoneTransitions.js, rendering/systems/entityRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js | 2+ | zone | zone |
+| `_blockPose` | fly :12332 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_blockShieldBehind` | fly :14675 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_bodyAnimDir` | fly :13021 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
+| `_bodyAnimFrame` | fly :13021 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_bodyAnimMirror` | fly :13021 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_bodyDrawH` | fly :12704 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/wheelObjects.js | - | - | never |
+| `_bodyFootY` | fly :12066 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
+| `_bodyMoving` | fly :13021 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
+| `_bowDir` | fly :12335 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_bowHoldFrame` | fly :12251 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_bowJogLegs` | fly :13369 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_bowShowing` | fly :12334 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_climbFrame` | fly :12794 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | game/climbActions.js | - | - | never |
+| `_facingSrc` | fly :12524 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests), phase | - | never |
+| `_figureScaleY` | fly :12059 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_jogBodyH` | fly :13364 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_monstersArtWait` | fly :10065 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_monstersFarHidden` | fly :10064 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read | - | never |
+| `_peerBlockPose` | fly :10244 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_peerShieldHeld` | fly :10246 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_peerStandGeom` | fly :10238 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js | - | - | never |
+| `_peersCrowdHidden` | fly :11868 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
+| `_peersFarHidden` | fly :11867 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | - | no-read (tests) | - | never |
+| `_peersNotDrawn` | fly :11871 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 4: game/projectiles.js, rendering/leaves/effects-render.js, game/nmlAsk.js, +1 | - | - | never |
+| `_renderFacing` | fly :12567 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 7: rendering/systems/effectsRenderer.js, ui/BroTown.jsx, rendering/systems/entityRenderer.js, +4 | - | - | never |
 | `_respawnInvuln` | never set | rendering/systems/entityRenderer.js | - | rendering/systems/entityRenderer.js | no-set | - | death |
-| `_selfBandBotY` | fly :15013 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/nodeLabels.js | - | - | never |
-| `_selfBandHalfW` | fly :15015 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/nodeLabels.js, rendering/systems/entityRenderer.js, ui/mobile/QuestCoach.jsx | - | - | never |
-| `_selfBandTopY` | fly :15000 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 6: rendering/systems/effectsRenderer.js, game/dropLines.js, rendering/systems/entityRenderer.js, +3 | - | - | never |
-| `_selfChatTipY` | fly :15017 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_staffTipAt` | fly :13852 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
-| `_staffTipBehind` | fly :14385 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/staffCastFx.js, rendering/systems/staffFeelFx.js | flag | - | never |
-| `_staffTipX` | fly :13850 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
-| `_staffTipY` | fly :13851 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
-| `_standInBody` | fly :11987 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_standInBodyH` | fly :12721 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_standInFootY` | fly :12720 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_swordBodyH` | fly :13363 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_swordFootY` | fly :13359 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_swordJogLegs` | fly :13376 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_swordSwingDir` | fly :12232 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
-| `_swordSwinging` | fly :12231 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/systems/effectsRenderer.js, rendering/systems/weaponFeelFx.js, ui/BroTown.jsx | - | - | never |
+| `_selfBandBotY` | fly :14971 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/systems/entityRenderer.js, rendering/nodeLabels.js | - | - | never |
+| `_selfBandHalfW` | fly :14973 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/nodeLabels.js, rendering/systems/entityRenderer.js, ui/mobile/QuestCoach.jsx | - | - | never |
+| `_selfBandTopY` | fly :14958 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 6: rendering/systems/effectsRenderer.js, game/dropLines.js, rendering/systems/entityRenderer.js, +3 | - | - | never |
+| `_selfChatTipY` | fly :14975 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_staffTipAt` | fly :13848 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
+| `_staffTipBehind` | fly :14342 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 2: rendering/staffCastFx.js, rendering/systems/staffFeelFx.js | flag | - | never |
+| `_staffTipX` | fly :13846 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
+| `_staffTipY` | fly :13847 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/staffCastFx.js, game/staffFeel.js, rendering/systems/staffFeelFx.js | - | - | zone |
+| `_standInBody` | fly :11983 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_standInBodyH` | fly :12717 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_standInFootY` | fly :12716 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_swordBodyH` | fly :13359 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_swordFootY` | fly :13355 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_swordJogLegs` | fly :13372 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_swordSwingDir` | fly :12228 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | rendering/systems/effectsRenderer.js | - | - | never |
+| `_swordSwinging` | fly :12227 | rendering/systems/entityRenderer.js | rendering/systems/entityRenderer.js | 3: rendering/systems/effectsRenderer.js, rendering/systems/weaponFeelFx.js, ui/BroTown.jsx | - | - | never |
 | `_waterBlows` | fly :130 | rendering/waterAttackFx.js | rendering/waterAttackFx.js | rendering/waterAttackFx.js | - | - | zone |
-| `_bloodBursts` | fly :1076 | rendering/worldFx.js | rendering/worldFx.js | rendering/worldFx.js | - | - | zone |
-| `__aliveAt` | fly :8899 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__introLiftedAt` | fly :12890 | ui/BroTown.jsx | ui/BroTown.jsx | 8: ui/BroTown.jsx, game/achievements.js, game/dailyRewards.js, +5 | - | - | never |
-| `__introLiftedZone` | fly :12893 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
-| `__wdArmedAt` | fly :8891 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdDark` | fly :9002 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdEverLit` | fly :9002 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `__wdFastRebuiltAt` | fly :9016 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdFirstNext` | fly :8921 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdHb` | fly :8925 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdNext` | fly :8923 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `__wdReloading` | fly :8844 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_aimActive` | first :1244 | ui/BroTown.jsx | - | - | no-read | - | never |
-| `_aimAngle` | first :1243 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/staffFeel.js, game/bowFeel.js, game/monsterCombat.js, game/tapJump.js, +1 | 11: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, ui/BroTown.jsx, +8 | 2+ | - | zone |
-| `_aimSrc` | fly :10513 | ui/BroTown.jsx | 5: ui/BroTown.jsx, game/monsterCombat.js, game/staffFeel.js, game/tapJump.js, game/targeting.js | 2: game/staffFeel.js, game/targeting.js | 2+, phase | - | zone |
-| `_aiming` | fly :5422 | ui/BroTown.jsx | 7: ui/BroTown.jsx, game/rangedStick.js, game/climbActions.js, game/monsterCombat.js, game/shieldToggle.js, +2 | 10: game/staffFeel.js, game/combatHelpers.js, game/comboAim.js, +7 | 2+, flag | - | zone |
-| `_arenaLastBgPoll` | fly :9151 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_arenaNotified` | fly :9192 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_atkEnergy` | fly :8318 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
-| `_atkHoldUntil` | fly :10539 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/monsterCombat.js, game/tapJump.js | - | - | never |
-| `_atkPending` | fly :5419 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/climbActions.js, game/shieldToggle.js, game/tapJump.js | game/tapJump.js | 2+, flag | - | zone |
-| `_atkPressAt` | fly :10348 | ui/BroTown.jsx | ui/BroTown.jsx | game/monsterCombat.js | - | - | never |
-| `_backpedaling` | fly :5653 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/entityRenderer.js | flag | - | never |
-| `_bashDash` | fly :5305 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/abilities.js, game/zoneTransitions.js | 8: ui/BroTown.jsx, rendering/systems/entityRenderer.js, game/abilities.js, +5 | 2+ | zone | zone |
+| `_bloodBursts` | fly :1112 | rendering/worldFx.js | rendering/worldFx.js | rendering/worldFx.js | - | - | zone |
+| `__aliveAt` | fly :8860 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__introLiftedAt` | fly :12851 | ui/BroTown.jsx | ui/BroTown.jsx | 8: ui/BroTown.jsx, game/achievements.js, game/dailyRewards.js, +5 | - | - | never |
+| `__introLiftedZone` | fly :12854 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `__wdArmedAt` | fly :8852 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdDark` | fly :8963 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdEverLit` | fly :8963 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `__wdFastRebuiltAt` | fly :8977 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdFirstNext` | fly :8882 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdHb` | fly :8886 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdNext` | fly :8884 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `__wdReloading` | fly :8805 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_aimActive` | first :1245 | ui/BroTown.jsx | - | - | no-read | - | never |
+| `_aimAngle` | first :1244 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/staffFeel.js, game/bowFeel.js, game/monsterCombat.js, game/tapJump.js, +1 | 11: rendering/systems/effectsRenderer.js, rendering/systems/entityRenderer.js, ui/BroTown.jsx, +8 | 2+ | - | zone |
+| `_aimSrc` | fly :10474 | ui/BroTown.jsx | 5: ui/BroTown.jsx, game/monsterCombat.js, game/staffFeel.js, game/tapJump.js, game/targeting.js | 2: game/staffFeel.js, game/targeting.js | 2+, phase | - | zone |
+| `_aiming` | fly :5387 | ui/BroTown.jsx | 7: ui/BroTown.jsx, game/rangedStick.js, game/climbActions.js, game/monsterCombat.js, game/shieldToggle.js, +2 | 10: game/staffFeel.js, game/combatHelpers.js, game/comboAim.js, +7 | 2+, flag | - | zone |
+| `_arenaLastBgPoll` | fly :9111 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_arenaNotified` | fly :9157 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_atkEnergy` | fly :8279 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
+| `_atkHoldUntil` | fly :10500 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/monsterCombat.js, game/tapJump.js | - | - | never |
+| `_atkPending` | fly :5384 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/climbActions.js, game/shieldToggle.js, game/tapJump.js | game/tapJump.js | 2+, flag | - | zone |
+| `_atkPressAt` | fly :10309 | ui/BroTown.jsx | ui/BroTown.jsx | game/monsterCombat.js | - | - | never |
+| `_backpedaling` | fly :5618 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/entityRenderer.js | flag | - | never |
+| `_bashDash` | fly :5270 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/abilities.js, game/zoneTransitions.js | 8: ui/BroTown.jsx, rendering/systems/entityRenderer.js, game/abilities.js, +5 | 2+ | zone | zone |
 | `_bleedUntil` | never set | ui/BroTown.jsx | - | ui/BroTown.jsx | no-set | - | death |
-| `_btnFree` | fly :6212 | ui/BroTown.jsx | ui/BroTown.jsx | game/nodeSeen.js | flag | - | ? |
-| `_btnHarvest` | fly :6223 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/contextButton.js, game/nodeSeen.js | flag | - | never |
-| `_campfire` | fly :6815 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/fireRefuse.js, game/zoneTransitions.js | 8: ui/BroTown.jsx, game/contextButton.js, rendering/systems/effectsRenderer.js, +5 | 2+ | zone | zone |
-| `_chatBySelfTap` | fly :11103 | ui/BroTown.jsx | ui/BroTown.jsx | ui/mobile/QuestCoach.jsx | - | - | never |
-| `_dashStrike` | fly :5308 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/abilities.js, game/zoneTransitions.js | ui/BroTown.jsx | 2+ | zone | zone |
-| `_deskPressBash` | fly :10925 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_deskPressLock` | fly :10836 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
-| `_discGhost` | fly :6709 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_discRect` | fly :6687 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_discRectAt` | fly :6683 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_dmgBuff` | fly :15582 | ui/BroTown.jsx | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 2: ui/BroTown.jsx, game/fightFood.js | 2+ | - | rejoin |
-| `_dmgBuffMul` | fly :15582 | ui/BroTown.jsx | 3: ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx, networking/wsClient.js | 2: game/fightFood.js, ui/BroTown.jsx | 2+ | - | rejoin |
-| `_dtScale` | fly :4970 | ui/BroTown.jsx | ui/BroTown.jsx | 7: ui/BroTown.jsx, game/visualSystems.js, game/monsterCombat.js, +4 | - | - | never |
-| `_facing` | fly :9450 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/visualSystems.js, game/farmWalk.js, game/monsterCombat.js, game/staffFeel.js, +1 | 7: game/visualSystems.js, rendering/systems/entityRenderer.js, game/abilities.js, +4 | 2+, phase | - | never |
+| `_btnFree` | fly :6164 | ui/BroTown.jsx | ui/BroTown.jsx | game/nodeSeen.js | flag | - | ? |
+| `_btnHarvest` | fly :6175 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/contextButton.js, game/nodeSeen.js | flag | - | never |
+| `_campfire` | fly :6775 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/fireRefuse.js, game/zoneTransitions.js | 9: ui/BroTown.jsx, game/contextButton.js, networking/rpgSync.js, +6 | 2+ | zone | zone |
+| `_chatBySelfTap` | fly :11064 | ui/BroTown.jsx | ui/BroTown.jsx | ui/mobile/QuestCoach.jsx | - | - | never |
+| `_dashStrike` | fly :5273 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/abilities.js, game/zoneTransitions.js | ui/BroTown.jsx | 2+ | zone | zone |
+| `_deskPressBash` | fly :10886 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_deskPressLock` | fly :10797 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
+| `_discGhost` | fly :6669 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_discRect` | fly :6646 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_discRectAt` | fly :6639 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_dmgBuff` | fly :15543 | ui/BroTown.jsx | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | 2: ui/BroTown.jsx, game/fightFood.js | 2+ | - | rejoin |
+| `_dmgBuffMul` | fly :15543 | ui/BroTown.jsx | 3: ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx, networking/wsClient.js | 2: game/fightFood.js, ui/BroTown.jsx | 2+ | - | rejoin |
+| `_dtScale` | fly :4935 | ui/BroTown.jsx | ui/BroTown.jsx | 7: ui/BroTown.jsx, game/visualSystems.js, game/monsterCombat.js, +4 | - | - | never |
+| `_facing` | fly :9411 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/visualSystems.js, game/farmWalk.js, game/monsterCombat.js, game/staffFeel.js, +1 | 7: game/visualSystems.js, rendering/systems/entityRenderer.js, game/abilities.js, +4 | 2+, phase | - | never |
 | `_farmArtHold` | never set | ui/BroTown.jsx | - | 8: ui/BroTown.jsx, game/farmTrip.js, game/townWork.js, +5 | no-set | - | zone |
-| `_firemaking` | fly :6797 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/fireRefuse.js, game/zoneTransitions.js | 8: ui/BroTown.jsx, rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js, +5 | 2+ | zone | zone |
-| `_frameCount` | fly :4927 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
-| `_frameMs` | fly :4977 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_hasSled` | fly :15019 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_hitStop` | fly :5017 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
-| `_kaConfirmed` | fly :8110 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lJoyHeld` | fly :10231 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_lJoyLiveUntil` | fly :10235 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lJoyPreviewUntil` | fly :11299 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lJoyShown` | fly :6765 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lastAimAngle` | fly :9449 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/staffFeel.js, game/bowFeel.js, game/tapJump.js | 7: rendering/systems/entityRenderer.js, game/staffFeel.js, game/abilities.js, +4 | 2+ | - | never |
-| `_lastBroadcastBa` | fly :8143 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastBlocking` | fly :8142 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastDead` | fly :8144 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastEx` | fly :8139 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastFacing` | fly :8097 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastGear` | fly :8145 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastX` | fly :8146 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastY` | fly :8146 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastBroadcastZone` | fly :8146 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastExBroadcast` | fly :8140 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lastGatherNodeAt` | fly :8022 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lastGatherNodeId` | fly :8021 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
-| `_lastInputAt` | fly :8171 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/stickZones.js, networking/wsClient.js | ui/BroTown.jsx | 2+ | - | never |
-| `_lastMoveBroadcast` | fly :8111 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_lastStatsUpdateSig` | fly :3660 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
-| `_lastTrack` | fly :8179 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_mcEarly` | fly :9395 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
-| `_mcTeachAt` | fly :9414 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_mcTeachN` | fly :9415 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `_firemaking` | fly :6757 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/fireRefuse.js, game/zoneTransitions.js | 8: ui/BroTown.jsx, rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js, +5 | 2+ | zone | zone |
+| `_frameCount` | fly :4892 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `_frameMs` | fly :4942 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_hasSled` | fly :14980 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_hitStop` | fly :4982 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
+| `_kaConfirmed` | fly :8071 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lJoyHeld` | fly :10192 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_lJoyLiveUntil` | fly :10196 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lJoyPreviewUntil` | fly :11260 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lJoyShown` | fly :6725 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lastAimAngle` | fly :9410 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/staffFeel.js, game/bowFeel.js, game/tapJump.js | 7: rendering/systems/entityRenderer.js, game/staffFeel.js, game/abilities.js, +4 | 2+ | - | never |
+| `_lastBroadcastBa` | fly :8104 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastBlocking` | fly :8103 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastDead` | fly :8105 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastEx` | fly :8100 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastFacing` | fly :8058 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastGear` | fly :8106 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastX` | fly :8107 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastY` | fly :8107 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastBroadcastZone` | fly :8107 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastExBroadcast` | fly :8101 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lastGatherNodeAt` | fly :7983 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lastGatherNodeId` | fly :7982 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
+| `_lastInputAt` | fly :8132 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/stickZones.js, networking/wsClient.js | ui/BroTown.jsx | 2+ | - | never |
+| `_lastMoveBroadcast` | fly :8072 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_lastStatsUpdateSig` | fly :3625 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | rejoin |
+| `_lastTrack` | fly :8140 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_mcEarly` | fly :9356 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `_mcTeachAt` | fly :9375 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_mcTeachN` | fly :9376 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
 | `_miningOpen` | never set | ui/BroTown.jsx | - | ui/BroTown.jsx | no-set | - | never |
-| `_mouseAimAngle` | fly :13259 | ui/BroTown.jsx | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/bowFeel.js, game/desktopControls.js, +1 | - | - | never |
-| `_mouseScreen` | fly :13260 | ui/BroTown.jsx | ui/BroTown.jsx | game/deskShield.js | - | - | never |
-| `_mouseWorldX` | fly :13262 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/effectsRenderer.js | - | - | zone |
-| `_mouseWorldY` | fly :13263 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/effectsRenderer.js | - | - | zone |
-| `_nearHouse` | fly :6050 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/desktopControls.js | - | - | zone |
-| `_nearNode` | fly :6148 | ui/BroTown.jsx | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/contextButton.js, game/desktopControls.js, +1 | - | - | zone |
-| `_nearNpc` | fly :6973 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
-| `_nearPetHouse` | fly :6068 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
-| `_nearWheelBuilding` | fly :6015 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, game/interactions.js | - | - | zone |
-| `_nearWheelDoor` | fly :6063 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, ui/panels/TrapButton.jsx | - | - | zone |
-| `_nearWorkshop` | fly :6058 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/desktopControls.js | - | - | zone |
+| `_mouseAimAngle` | fly :13220 | ui/BroTown.jsx | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/bowFeel.js, game/desktopControls.js, +1 | - | - | never |
+| `_mouseScreen` | fly :13221 | ui/BroTown.jsx | ui/BroTown.jsx | game/deskShield.js | - | - | never |
+| `_mouseWorldX` | fly :13223 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/effectsRenderer.js | - | - | zone |
+| `_mouseWorldY` | fly :13224 | ui/BroTown.jsx | ui/BroTown.jsx | rendering/systems/effectsRenderer.js | - | - | zone |
+| `_nearHouse` | fly :6018 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/desktopControls.js | - | - | zone |
+| `_nearNode` | fly :6100 | ui/BroTown.jsx | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/contextButton.js, game/desktopControls.js, +1 | - | - | zone |
+| `_nearNpc` | fly :6933 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
+| `_nearPetHouse` | fly :6036 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
+| `_nearWheelBuilding` | fly :5983 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, game/interactions.js | - | - | zone |
+| `_nearWheelDoor` | fly :6031 | ui/BroTown.jsx | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, ui/panels/TrapButton.jsx | - | - | zone |
+| `_nearWorkshop` | fly :6026 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/desktopControls.js | - | - | zone |
 | `_netHold` | never set | ui/BroTown.jsx | - | 8: ui/BroTown.jsx, game/farmTrip.js, game/achievements.js, +5 | no-set | - | rejoin |
 | `_npcProxLatch` | never set | ui/BroTown.jsx | - | ui/BroTown.jsx | no-set | - | zone |
-| `_perf` | fly :4941 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/renderFrame.js | - | - | never |
-| `_petFetch` | fly :7231 | ui/BroTown.jsx | 3: game/petFetch.js~, networking/wsClient.js, ui/BroTown.jsx | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | - | zone |
-| `_petPrevPX` | fly :7236 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_petPrevPY` | fly :7236 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_petX` | fly :7200 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/trapping.js, ui/panels/InventoryPanel.jsx, ui/panels/PetHousePanel.jsx | 4: ui/BroTown.jsx, game/trapping.js, networking/wsClient.js, +1 | 2+ | - | zone |
-| `_petY` | fly :7201 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/trapping.js | 4: ui/BroTown.jsx, game/trapping.js, networking/wsClient.js, +1 | 2+ | - | zone |
-| `_playerCount` | fly :2381 | ui/BroTown.jsx | ui/BroTown.jsx | ui/mobile/ChatBubble.jsx | - | - | rejoin |
-| `_playtimeTick` | fly :7811 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_proxNode` | fly :6117 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
+| `_perf` | fly :4906 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/renderFrame.js | - | - | never |
+| `_petFetch` | fly :7191 | ui/BroTown.jsx | 3: game/petFetch.js~, networking/wsClient.js, ui/BroTown.jsx | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | - | zone |
+| `_petPrevPX` | fly :7196 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_petPrevPY` | fly :7196 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_petX` | fly :7160 | ui/BroTown.jsx | 4: ui/BroTown.jsx, game/trapping.js, ui/panels/InventoryPanel.jsx, ui/panels/PetHousePanel.jsx | 4: ui/BroTown.jsx, game/trapping.js, networking/wsClient.js, +1 | 2+ | - | zone |
+| `_petY` | fly :7161 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/trapping.js | 4: ui/BroTown.jsx, game/trapping.js, networking/wsClient.js, +1 | 2+ | - | zone |
+| `_playerCount` | fly :2382 | ui/BroTown.jsx | ui/BroTown.jsx | ui/mobile/ChatBubble.jsx | - | - | rejoin |
+| `_playtimeTick` | fly :7772 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_proxNode` | fly :6086 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/desktopControls.js, ui/BroTown.jsx | - | - | zone |
 | `_pvpReputation` | never set | ui/BroTown.jsx | - | ui/BroTown.jsx | no-set | - | never |
-| `_rBtnLiveUntil` | fly :6449 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_rBtnPressUntil` | fly :6465 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/tapJump.js, ui/BroTown.jsx | - | - | never |
-| `_rBtnShown` | fly :6764 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_rJoyLiveUntil` | fly :10321 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_raft` | first :1296 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | flag | - | never |
-| `_railCss` | fly :5957 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_railCssAt` | fly :5955 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_restPending` | fly :8045 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_resumeSpot` | fly :12584 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
-| `_shieldAimMouse` | fly :8341 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_shieldAngle` | fly :8344 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | 7: rendering/systems/entityRenderer.js, game/abilities.js, game/combatHelpers.js, +4 | 2+ | - | death |
-| `_shieldKb` | fly :10024 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | ui/BroTown.jsx | 2+, flag | - | death |
-| `_shieldMouse` | fly :10017 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, game/shieldToggle.js | game/desktopControls.js | 2+, flag | - | death |
-| `_sled` | first :1292 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | 4: game/zoneMechanics.js, ui/BroTown.jsx, game/climbActions.js, +1 | 2+ | - | zone |
-| `_sleeping` | fly :5730 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/interactions.js | - | - | zone |
-| `_slideVx` | fly :5082 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
-| `_slideVy` | fly :5082 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
-| `_snowballCd` | fly :14653 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_snowballs` | first :1288 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | - | 2+, no-read | - | zone |
-| `_snowmen` | first :1290 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | ui/BroTown.jsx | 2+ | - | zone |
-| `_spdBuffMul` | fly :15585 | ui/BroTown.jsx | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
-| `_staleTouches` | fly :11944 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
-| `_statsSavedJson` | fly :9113 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_tapActs` | fly :11631 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
-| `_tapEmptySeq` | fly :13695 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_torch` | first :1294 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | 2: ui/BroTown.jsx, game/zoneMechanics.js | 2+ | - | zone |
-| `_touchHandledAt` | fly :13126 | ui/BroTown.jsx | 2: ui/BroTown.jsx, ui/ExtractionSwipeLayer.jsx | ui/BroTown.jsx | 2+ | - | never |
-| `_tourStarted` | fly :2141 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_rBtnLiveUntil` | fly :6405 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_rBtnPressUntil` | fly :6421 | ui/BroTown.jsx | ui/BroTown.jsx | 2: game/tapJump.js, ui/BroTown.jsx | - | - | never |
+| `_rBtnShown` | fly :6724 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_rJoyLiveUntil` | fly :10282 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_raft` | first :1297 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | flag | - | never |
+| `_railCss` | fly :5924 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_railCssAt` | fly :5921 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_restPending` | fly :8006 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_resumeSpot` | fly :12545 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `_shieldAimMouse` | fly :8302 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_shieldAngle` | fly :8305 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | 7: rendering/systems/entityRenderer.js, game/abilities.js, game/combatHelpers.js, +4 | 2+ | - | death |
+| `_shieldKb` | fly :9985 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | ui/BroTown.jsx | 2+, flag | - | death |
+| `_shieldMouse` | fly :9978 | ui/BroTown.jsx | 3: ui/BroTown.jsx, game/desktopControls.js, game/shieldToggle.js | game/desktopControls.js | 2+, flag | - | death |
+| `_sled` | first :1293 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | 4: game/zoneMechanics.js, ui/BroTown.jsx, game/climbActions.js, +1 | 2+ | - | zone |
+| `_sleeping` | fly :5695 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/interactions.js | - | - | zone |
+| `_slideVx` | fly :5047 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
+| `_slideVy` | fly :5047 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
+| `_snowballCd` | fly :14614 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_snowballs` | first :1289 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | - | 2+, no-read | - | zone |
+| `_snowmen` | first :1291 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | ui/BroTown.jsx | 2+ | - | zone |
+| `_spdBuffMul` | fly :15546 | ui/BroTown.jsx | 3: networking/wsClient.js, ui/BroTown.jsx, ui/panels/buildings/CookPanel.jsx | ui/BroTown.jsx | 2+ | - | rejoin |
+| `_staleTouches` | fly :11905 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read (tests) | - | never |
+| `_statsSavedJson` | fly :9074 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_tapActs` | fly :11592 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
+| `_tapEmptySeq` | fly :13656 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_torch` | first :1295 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/zoneMechanics.js | 2: ui/BroTown.jsx, game/zoneMechanics.js | 2+ | - | zone |
+| `_touchHandledAt` | fly :13087 | ui/BroTown.jsx | 2: ui/BroTown.jsx, ui/ExtractionSwipeLayer.jsx | ui/BroTown.jsx | 2+ | - | never |
+| `_tourStarted` | fly :2142 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
 | `_townArtHold` | never set | ui/BroTown.jsx | - | 6: ui/BroTown.jsx, game/farmTrip.js, game/dungeonArt.js, +3 | no-set | - | zone |
-| `_trailTimer` | fly :7163 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_tutorialDoneAt` | fly :7907 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `_tutorialStep` | fly :2113 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/playerActions.js | - | - | never |
+| `_trailTimer` | fly :7123 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_tutorialDoneAt` | fly :7868 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `_tutorialStep` | fly :2114 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/playerActions.js | - | - | never |
 | `_uiBusy` | never set | ui/BroTown.jsx | - | 3: ui/BroTown.jsx, game/aimMarks.js, game/contextButton.js | no-set | - | never |
-| `_userCycledSlot` | fly :10062 | ui/BroTown.jsx | ui/BroTown.jsx | networking/wsClient.js | flag | - | never |
-| `_viewH` | fly :5040 | ui/BroTown.jsx | 2: rendering/pixiRenderer.js, ui/BroTown.jsx | 16: rendering/systems/entityRenderer.js, game/targeting.js, rendering/wheelDoors.js, +13 | 2+ | - | never |
-| `_viewW` | fly :5039 | ui/BroTown.jsx | 2: rendering/pixiRenderer.js, ui/BroTown.jsx | 18: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js, game/targeting.js, +15 | 2+ | - | never |
-| `_wasMovingBcast` | fly :8046 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
-| `_weaponSwapFlash` | fly :10078 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
+| `_userCycledSlot` | fly :10023 | ui/BroTown.jsx | ui/BroTown.jsx | networking/wsClient.js | flag | - | never |
+| `_viewH` | fly :5005 | ui/BroTown.jsx | 2: rendering/pixiRenderer.js, ui/BroTown.jsx | 16: rendering/systems/entityRenderer.js, game/targeting.js, rendering/wheelDoors.js, +13 | 2+ | - | never |
+| `_viewW` | fly :5004 | ui/BroTown.jsx | 2: rendering/pixiRenderer.js, ui/BroTown.jsx | 18: rendering/systems/entityRenderer.js, rendering/systems/effectsRenderer.js, game/targeting.js, +15 | 2+ | - | never |
+| `_wasMovingBcast` | fly :8007 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | flag | - | never |
+| `_weaponSwapFlash` | fly :10039 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | never |
 | `_wellRestedUntil` | never set | ui/BroTown.jsx | - | 2: ui/BroTown.jsx, ui/panels/buildings/FarmPanel.jsx | no-set | - | death |
-| `_wheelMem` | fly :13403 | ui/BroTown.jsx | 2: game/deskCombos.js~, ui/BroTown.jsx | ui/BroTown.jsx | 2+~ | - | never |
-| `autoAttack` | first :1239 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/rangedStick.js, game/climbActions.js, game/freeAttack.js, game/shieldToggle.js, +1 | 10: ui/BroTown.jsx, game/monsterCombat.js, rendering/systems/effectsRenderer.js, +7 | 2+ | - | zone |
-| `bodyLegs` | first :1237 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | rejoin | never |
-| `bodySize` | first :1238 | ui/BroTown.jsx | ui/BroTown.jsx | 3: networking/wsClient.js, rendering/systems/entityRenderer.js, ui/BroTown.jsx | - | - | never |
-| `bodyTorso` | first :1236 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | rejoin | never |
-| `collectedIds` | first :1249 | ui/BroTown.jsx | - | - | no-read | - | never |
-| `collectibles` | first :1247 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | zone |
-| `destroyedTrees` | first :1263 | ui/BroTown.jsx | - | - | no-read | - | zone |
-| `fishTimer` | first :1265 | ui/BroTown.jsx | - | - | no-read | - | zone |
-| `lastBroadcast` | first :1231 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
-| `lockedTarget` | first :1268 | ui/BroTown.jsx | 17: game/targeting.js, ui/BroTown.jsx, data/gameSystems.js~, game/zoneTransitions.js, game/duelLock.js, +12 | 26: game/monsterCombat.js, rendering/systems/effectsRenderer.js, ui/BroTown.jsx, +23 | 2+ | zone, death, rejoin | zone+rejoin |
-| `myAvatar` | first :1227 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 5: ui/BroTown.jsx, rendering/systems/entityRenderer.js, networking/wsClient.js, +2 | 2+ | rejoin | never |
-| `myBroData` | first :1228 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, ui/panels/InfoPanel.jsx | - | - | never |
-| `myColor` | first :1226 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 8: ui/BroTown.jsx, game/chat.js, ui/mobile/ChatBubble.jsx, +5 | 2+ | rejoin | never |
-| `myName` | first :1225 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 20: ui/BroTown.jsx, game/chat.js, networking/wsClient.js, +17 | 2+ | rejoin | never |
-| `nearBuilding` | first :1234 | ui/BroTown.jsx | ui/BroTown.jsx | 3: game/desktopControls.js, ui/BroTown.jsx, game/interactions.js | - | - | zone |
-| `npcs` | first :1253 | ui/BroTown.jsx | 15: ui/BroTown.jsx, game/townsfolkDay.js~, game/monsterCombat.js~, game/race.js~, game/moveSounds.js~, +10 | 18: ui/BroTown.jsx, game/questRoute.js, game/monsterCombat.js, +15 | 2+ | zone, death | zone |
-| `rpg` | first :1257 | ui/BroTown.jsx | 55: ui/BroTown.jsx, networking/wsClient.js, data/gameSystems.js~, networking/gameEvents.js, ui/mobile/dash/equipActions.js~, +50 | 170: ui/BroTown.jsx, networking/wsClient.js, game/monsterCombat.js, +167 | 2+ | zone, rejoin | never |
-| `score` | first :1251 | ui/BroTown.jsx | - | - | no-read (tests) | - | never |
-| `shieldEnd` | first :1304 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | 2: game/monsterCombat.js, game/projectiles.js | 2+ | - | death |
-| `stats` | first :1306 | ui/BroTown.jsx | 9: game/interactions.js, networking/gameEvents.js, ui/BroTown.jsx, game/chat.js, game/zoneMechanics.js, +4 | 10: game/interactions.js, ui/BroTown.jsx, game/chat.js, +7 | 2+ | - | never |
-| `swingAngle` | first :1270 | ui/BroTown.jsx | - | - | no-read | - | never |
-| `trail` | first :1245 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
-| `weapon` | first :1240 | ui/BroTown.jsx | - | - | no-read (tests) | - | never |
+| `_wheelMem` | fly :13364 | ui/BroTown.jsx | 2: game/deskCombos.js~, ui/BroTown.jsx | ui/BroTown.jsx | 2+~ | - | never |
+| `autoAttack` | first :1240 | ui/BroTown.jsx | 6: ui/BroTown.jsx, game/rangedStick.js, game/climbActions.js, game/freeAttack.js, game/shieldToggle.js, +1 | 10: ui/BroTown.jsx, game/monsterCombat.js, rendering/systems/effectsRenderer.js, +7 | 2+ | - | zone |
+| `bodyLegs` | first :1238 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | rejoin | never |
+| `bodySize` | first :1239 | ui/BroTown.jsx | ui/BroTown.jsx | 3: networking/wsClient.js, rendering/systems/entityRenderer.js, ui/BroTown.jsx | - | - | never |
+| `bodyTorso` | first :1237 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 3: ui/BroTown.jsx, networking/wsClient.js, rendering/systems/entityRenderer.js | 2+ | rejoin | never |
+| `collectedIds` | first :1250 | ui/BroTown.jsx | - | - | no-read | - | never |
+| `collectibles` | first :1248 | ui/BroTown.jsx | ui/BroTown.jsx | - | no-read | - | zone |
+| `destroyedTrees` | first :1264 | ui/BroTown.jsx | - | - | no-read | - | zone |
+| `fishTimer` | first :1266 | ui/BroTown.jsx | - | - | no-read | - | zone |
+| `lastBroadcast` | first :1232 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | never |
+| `lockedTarget` | first :1269 | ui/BroTown.jsx | 17: game/targeting.js, ui/BroTown.jsx, data/gameSystems.js~, game/zoneTransitions.js, game/duelLock.js, +12 | 26: game/monsterCombat.js, rendering/systems/effectsRenderer.js, ui/BroTown.jsx, +23 | 2+ | zone, death, rejoin | zone+rejoin |
+| `myAvatar` | first :1228 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 5: ui/BroTown.jsx, rendering/systems/entityRenderer.js, networking/wsClient.js, +2 | 2+ | rejoin | never |
+| `myBroData` | first :1229 | ui/BroTown.jsx | ui/BroTown.jsx | 2: ui/BroTown.jsx, ui/panels/InfoPanel.jsx | - | - | never |
+| `myColor` | first :1227 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 8: ui/BroTown.jsx, game/chat.js, ui/mobile/ChatBubble.jsx, +5 | 2+ | rejoin | never |
+| `myName` | first :1226 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/characterRecord.js | 20: ui/BroTown.jsx, game/chat.js, networking/wsClient.js, +17 | 2+ | rejoin | never |
+| `nearBuilding` | first :1235 | ui/BroTown.jsx | ui/BroTown.jsx | 3: game/desktopControls.js, ui/BroTown.jsx, game/interactions.js | - | - | zone |
+| `npcs` | first :1254 | ui/BroTown.jsx | 15: ui/BroTown.jsx, game/townsfolkDay.js~, game/monsterCombat.js~, game/race.js~, game/moveSounds.js~, +10 | 18: ui/BroTown.jsx, game/questRoute.js, game/monsterCombat.js, +15 | 2+ | zone, death | zone |
+| `rpg` | first :1258 | ui/BroTown.jsx | 55: ui/BroTown.jsx, networking/wsClient.js, data/gameSystems.js~, networking/gameEvents.js, ui/mobile/dash/equipActions.js~, +50 | 171: ui/BroTown.jsx, networking/wsClient.js, game/monsterCombat.js, +168 | 2+ | zone, rejoin | never |
+| `score` | first :1252 | ui/BroTown.jsx | - | - | no-read (tests) | - | never |
+| `shieldEnd` | first :1305 | ui/BroTown.jsx | 2: ui/BroTown.jsx, game/shieldToggle.js | 2: game/monsterCombat.js, game/projectiles.js | 2+ | - | death |
+| `stats` | first :1307 | ui/BroTown.jsx | 9: ui/BroTown.jsx, game/interactions.js, networking/gameEvents.js, game/chat.js, game/zoneMechanics.js, +4 | 10: game/interactions.js, ui/BroTown.jsx, game/chat.js, +7 | 2+ | - | never |
+| `swingAngle` | first :1271 | ui/BroTown.jsx | - | - | no-read | - | never |
+| `trail` | first :1246 | ui/BroTown.jsx | ui/BroTown.jsx | ui/BroTown.jsx | - | - | zone |
+| `weapon` | first :1241 | ui/BroTown.jsx | - | - | no-read (tests) | - | never |
 | `_harvestKeys` | fly :729 | ui/ExtractionSwipeLayer.jsx | ui/ExtractionSwipeLayer.jsx | game/desktopControls.js | - | - | never |
 | `activeQuest` | never set | ui/GameApp.jsx | - | ui/GameApp.jsx | no-set | - | never |
 | `journey` | never set | ui/GameApp.jsx | - | ui/GameApp.jsx | no-set | - | never |
 | `rpgState` | never set | ui/GameApp.jsx | - | ui/GameApp.jsx | no-set | - | never |
-| `_dropLinesAt` | fly :608 | ui/XpFlyOverlay.jsx | 2: game/killXp.js, ui/XpFlyOverlay.jsx | game/dropLines.js | 2+ | - | never |
-| `_hudPopups` | fly :555 | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | 2: ui/XpFlyOverlay.jsx, ui/mobile/ZoneHeader.jsx | - | - | never |
-| `_xpBarLastGainTs` | fly :211 | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | - | - | never |
-| `_teachNode` | fly :136 | ui/deskTeach.js | ui/deskTeach.js | rendering/systems/wheelMinimap.js | - | - | zone |
+| `_dropLinesAt` | fly :636 | ui/XpFlyOverlay.jsx | 2: game/killXp.js, ui/XpFlyOverlay.jsx | game/dropLines.js | 2+ | - | never |
+| `_hudPopups` | fly :582 | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | 2: ui/XpFlyOverlay.jsx, ui/mobile/ZoneHeader.jsx | - | - | never |
+| `_xpBarLastGainTs` | fly :223 | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | ui/XpFlyOverlay.jsx | - | - | never |
+| `_teachNode` | fly :153 | ui/deskTeach.js | ui/deskTeach.js | rendering/systems/wheelMinimap.js | - | - | zone |
 | `visitedZones` | never set | ui/mobile/dash/MapPanel.jsx | - | ui/mobile/dash/MapPanel.jsx | no-set | - | never |
 | `playerId` | never set | ui/mobile/dash/itemActions.js | - | 2: ui/mobile/dash/itemActions.js, ui/panels/InventoryPanel.jsx | no-set | - | never |
 | `_blocked` | fly :172 | ui/mobile/sheet/friendsModel.js | ui/mobile/sheet/friendsModel.js | ui/mobile/sheet/friendsModel.js | - | - | never |
@@ -938,7 +938,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | game/alliance.js | 18 | `listeners` | const Set | own | own | - | - | never |
 | game/allyDrafts.js | 22 | `_drafts` | const Map | own | own | - | - | ? |
 | game/ambientBeds.js | 64 | `st` | const object | own | own | - | - | never |
-| game/bakeKeep.js | 362 | `_toldWorker` | let null | own | own | - | - | ? |
+| game/bakeKeep.js | 363 | `_toldWorker` | let null | own | own | - | - | ? |
 | game/bank.js | 23 | `listeners` | const Set | own | own | - | - | never |
 | game/bank.js | 24 | `rev` | let number | own | own | - | - | never |
 | game/bank.js | 34 | `seq` | let number | own | own | - | - | never |
@@ -1049,14 +1049,16 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | game/mastery.js | 61 | `_certs` | let null | own | own | - | - | never |
 | game/mastery.js | 62 | `_timestamps` | let null | own | own | - | - | never |
 | game/mastery.js | 88 | `subscribers` | const Set | own | own | - | - | never |
-| game/matterTable.js | 119 | `_override` | const object | own | own | - | - | ? |
-| game/matterTable.js | 120 | `_gen` | let number | own | own | - | - | ? |
-| game/matterTable.js | 143 | `_reads` | let number | own | own | - | - | ? |
-| game/matterTable.js | 173 | `_SWING` | const object | own | own | - | - | ? |
-| game/matterTable.js | 195 | `_on` | let null | own | own | - | - | ? |
-| game/matterTable.js | 225 | `_BOUNCE` | const object | own | own | - | - | ? |
-| game/matterTable.js | 386 | `_walkOn` | let null | own | own | - | - | ? |
-| game/matterTable.js | 448 | `_flickerOn` | let null | own | own | - | - | ? |
+| game/matterTable.js | 120 | `_override` | const object | own | own | - | - | ? |
+| game/matterTable.js | 121 | `_gen` | let number | own | own | - | - | ? |
+| game/matterTable.js | 144 | `_reads` | let number | own | own | - | - | ? |
+| game/matterTable.js | 174 | `_SWING` | const object | own | own | - | - | ? |
+| game/matterTable.js | 198 | `_on` | let null | own | own | - | - | ? |
+| game/matterTable.js | 228 | `_BOUNCE` | const object | own | own | - | - | ? |
+| game/matterTable.js | 394 | `_walkOn` | let null | own | own | - | - | ? |
+| game/matterTable.js | 456 | `_flickerOn` | let null | own | own | - | - | ? |
+| game/matterTable.js | 522 | `_capeWindOn` | let null | own | own | - | - | ? |
+| game/matterTable.js | 566 | `_hairWindOn` | let null | own | own | - | - | ? |
 | game/monsterMoves.js | 31 | `_caps` | let null | own | own | - | rejoin | rejoin |
 | game/nmlAsk.js | 141 | `_ask` | let null | own | own | - | - | zone |
 | game/nmlAsk.js | 142 | `_subs` | const Set | own | own | - | - | never |
@@ -1148,12 +1150,12 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | game/stickZones.js | 370 | `_turn` | let null | own | own | - | - | ? |
 | game/stickZones.js | 551 | `_IN` | const object | own | own | - | - | ? |
 | game/storeAnswer.js | 87 | `sellsOut` | const Map | own | own | - | - | never |
-| game/switches.js | 577 | `_page` | let null | own | own | - | - | ? |
-| game/switches.js | 578 | `_search` | let null | own | own | - | - | ? |
-| game/switches.js | 600 | `_swAt` | let null | own | own | - | - | ? |
-| game/switches.js | 601 | `_swAddr` | let string | own | own | - | - | ? |
-| game/switches.js | 624 | `_raw` | let null | own | own | - | - | ? |
-| game/switches.js | 625 | `_rawAt` | let null | own | own | - | - | ? |
+| game/switches.js | 578 | `_page` | let null | own | own | - | - | ? |
+| game/switches.js | 579 | `_search` | let null | own | own | - | - | ? |
+| game/switches.js | 601 | `_swAt` | let null | own | own | - | - | ? |
+| game/switches.js | 602 | `_swAddr` | let string | own | own | - | - | ? |
+| game/switches.js | 625 | `_raw` | let null | own | own | - | - | ? |
+| game/switches.js | 626 | `_rawAt` | let null | own | own | - | - | ? |
 | game/swordFeel.js | 51 | `_wanted` | let null | own | own | - | - | never |
 | game/tapJump.js | 79 | `_tapMs` | var none | own | own | - | - | never |
 | game/targeting.js | 271 | `_PUSH` | const object | own | own | - | - | ? |
@@ -1353,8 +1355,8 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/footprintSprites.js | 60 | `_frames` | const object | own | own | - | - | zone |
 | rendering/formShade.js | 97 | `_on` | let bool | own | own | flag | - | never |
 | rendering/formShade.js | 103 | `_count` | let number | own | own | - | - | never |
-| rendering/formShade.js | 149 | `_figs` | const Set | own | own | - | - | zone |
-| rendering/formShade.js | 150 | `_refreshed` | let number | own | own | - | - | never |
+| rendering/formShade.js | 157 | `_figs` | const Set | own | own | - | - | zone |
+| rendering/formShade.js | 158 | `_refreshed` | let number | own | own | - | - | never |
 | rendering/framePack.js | 60 | `_budget` | let value | own | own | - | - | ? |
 | rendering/framePack.js | 71 | `_want` | const Set | own | own | - | - | ? |
 | rendering/framePack.js | 72 | `_packed` | const Set | own | own | - | - | ? |
@@ -1468,13 +1470,13 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/levelUpBurstPreload.js | 77 | `_stopPortraitWatch` | let null | own | own | - | - | never |
 | rendering/levelUpBurstPreload.js | 78 | `_portraitHeld` | let null | own | own | - | - | never |
 | rendering/lightfx/casters.js | 125 | `_worldCasts` | let bool | own | own | flag | - | never |
-| rendering/lightfx/glint.js | 339 | `_warmFilters` | const array | own | own | - | - | never |
-| rendering/lightfx/glint.js | 340 | `_warmStats` | const object | own | own | - | - | never |
-| rendering/lightfx/glint.js | 341 | `_selfOff` | let bool | own | own | flag | - | ? |
-| rendering/lightfx/glint.js | 384 | `_selfTested` | const WeakSet | own | own | - | - | ? |
-| rendering/lightfx/glint.js | 515 | `_sheen` | let null | own | own | - | - | never |
-| rendering/lightfx/glint.js | 549 | `_shineKnob` | let null | own | own | - | - | ? |
-| rendering/lightfx/glint.js | 641 | `_chain` | const array | own | own | - | - | never |
+| rendering/lightfx/glint.js | 338 | `_warmFilters` | const array | own | own | - | - | never |
+| rendering/lightfx/glint.js | 339 | `_warmStats` | const object | own | own | - | - | never |
+| rendering/lightfx/glint.js | 340 | `_selfOff` | let bool | own | own | flag | - | ? |
+| rendering/lightfx/glint.js | 383 | `_selfTested` | const WeakSet | own | own | - | - | ? |
+| rendering/lightfx/glint.js | 514 | `_sheen` | let null | own | own | - | - | never |
+| rendering/lightfx/glint.js | 548 | `_shineKnob` | let null | own | own | - | - | ? |
+| rendering/lightfx/glint.js | 639 | `_chain` | const array | own | own | - | - | never |
 | rendering/lightfx/lightFx.js | 32 | `_on` | let null | own | own | - | - | never |
 | rendering/lightfx/lightFx.js | 72 | `_shadowKnob` | let null | own | own | - | - | ? |
 | rendering/lightfx/shadows.js | 122 | `_lockOn` | let null | own | own | - | - | never |
@@ -1519,17 +1521,17 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/litPortrait.js | 72 | `_choice` | let null | own | own | - | - | ? |
 | rendering/litPortrait.js | 73 | `_force` | let null | own | own | - | - | ? |
 | rendering/litPortrait.js | 318 | `_stats` | const object | own | own | - | - | ? |
-| rendering/litShape.js | 129 | `_choice` | let null | own | own | - | - | never |
-| rendering/litShape.js | 139 | `_on` | let bool | own | own | - | - | never |
-| rendering/litShape.js | 140 | `_stats` | const object | own | own | - | - | never |
-| rendering/litShape.js | 159 | `_knownGive` | let null | own | own | - | - | ? |
-| rendering/litShape.js | 200 | `_lamps` | const typed array | own | own | - | - | never |
-| rendering/litShape.js | 203 | `_hot` | const typed array | own | own | - | - | ? |
-| rendering/litShape.js | 213 | `_U` | const value | own | own | - | - | never |
-| rendering/litShape.js | 219 | `_hotRows` | let number | own | own | - | - | ? |
-| rendering/litShape.js | 230 | `_last` | const object | own | own | - | - | never |
-| rendering/litShape.js | 231 | `_frames` | let number | own | own | - | - | never |
-| rendering/litShape.js | 239 | `_hold` | let null | own | own | - | - | never |
+| rendering/litShape.js | 133 | `_choice` | let null | own | own | - | - | never |
+| rendering/litShape.js | 143 | `_on` | let bool | own | own | - | - | never |
+| rendering/litShape.js | 144 | `_stats` | const object | own | own | - | - | never |
+| rendering/litShape.js | 163 | `_knownGive` | let null | own | own | - | - | ? |
+| rendering/litShape.js | 204 | `_lamps` | const typed array | own | own | - | - | never |
+| rendering/litShape.js | 207 | `_hot` | const typed array | own | own | - | - | ? |
+| rendering/litShape.js | 217 | `_U` | const value | own | own | - | - | never |
+| rendering/litShape.js | 223 | `_hotRows` | let number | own | own | - | - | ? |
+| rendering/litShape.js | 234 | `_last` | const object | own | own | - | - | never |
+| rendering/litShape.js | 235 | `_frames` | let number | own | own | - | - | never |
+| rendering/litShape.js | 243 | `_hold` | let null | own | own | - | - | never |
 | rendering/lookArmour.js | 49 | `_stats` | const object | own | own | - | - | never |
 | rendering/lookArmour.js | 67 | `_layout` | let null | own | own | - | - | never |
 | rendering/lookArmour.js | 94 | `_rows` | let number | own | own | - | - | never |
@@ -1771,9 +1773,8 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/staffCastFx.js | 213 | `_glowTex` | let null | own | own | - | - | never |
 | rendering/staffCastFx.js | 213 | `_sqTex` | let null | own | own | - | - | never |
 | rendering/staffCastFx.js | 274 | `_boltOut` | const object | own | own | - | - | never |
-| rendering/stallArt.js | 42 | `_set` | let null | own | own | - | - | ? |
-| rendering/stallArt.js | 43 | `_shown` | let null | own | own | - | - | ? |
-| rendering/stallArt.js | 66 | `_swayOn` | let null | own | own | - | - | ? |
+| rendering/stallArt.js | 44 | `_set` | let null | own | own | - | - | ? |
+| rendering/stallArt.js | 45 | `_shown` | let null | own | own | - | - | ? |
 | rendering/standInGarb.js | 57 | `_mine` | let null | own | own | - | - | never |
 | rendering/standInGarb.js | 57 | `_mineRaw` | let null | own | own | - | - | never |
 | rendering/standIns.js | 37 | `_gen` | let number | own | own | - | - | never |
@@ -1789,56 +1790,56 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/stormEyeSprites.js | 46 | `loadPromise` | let null | own | own | - | - | zone |
 | rendering/stormSparksFx.js | 49 | `_cells` | let null | own | own | - | - | never |
 | rendering/stormSparksFx.js | 98 | `_wanted` | let bool | own | own | flag | - | zone |
-| rendering/stripRead.js | 26 | `_dead` | let bool | own | own | flag | - | never |
-| rendering/stripRead.js | 26 | `_idle` | let number | own | own | - | - | never |
-| rendering/stripRead.js | 26 | `_seq` | let number | own | - | no-read | - | never |
-| rendering/stripRead.js | 26 | `_w` | let null | own | own | - | - | never |
-| rendering/stripRead.js | 27 | `_wait` | const Map | own | own | - | - | never |
-| rendering/stripRead.js | 28 | `_stats` | const object | own | own | - | - | never |
-| rendering/stripRead.js | 123 | `_line` | let call | own | own | - | - | never |
-| rendering/stripRead.js | 127 | `_shapeOf` | let null | own | own | - | - | ? |
+| rendering/stripRead.js | 29 | `_dead` | let bool | own | own | flag | - | never |
+| rendering/stripRead.js | 29 | `_idle` | let number | own | own | - | - | never |
+| rendering/stripRead.js | 29 | `_seq` | let number | own | - | no-read | - | never |
+| rendering/stripRead.js | 29 | `_w` | let null | own | own | - | - | never |
+| rendering/stripRead.js | 30 | `_wait` | const Map | own | own | - | - | never |
+| rendering/stripRead.js | 31 | `_stats` | const object | own | own | - | - | never |
+| rendering/stripRead.js | 96 | `_sched` | const object | own | own | - | - | ? |
+| rendering/stripRead.js | 210 | `_shapeOf` | let null | own | own | - | - | ? |
 | rendering/systems/ambientFx.js | 50 | `_TEX` | let null | own | own | - | - | never |
 | rendering/systems/bowFeelFx.js | 31 | `_last` | let null | own | own | - | - | never |
 | rendering/systems/bowFeelFx.js | 32 | `_drawn` | let number | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 28 | `_fxPreload` | const array | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 44 | `_combatTrimStats` | const array | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 45 | `_combatTrimFrames` | const Map | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 65 | `_standInTrimStats` | const array | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 66 | `_standInTrimFrames` | const Map | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 286 | `_farmCrownMid` | const Map | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 342 | `_standInLegsUse` | let bool | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 489 | `_fireLogWood` | let number | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 729 | `_capeProbe` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 849 | `_standInTints` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 950 | `POPUP_ICONS` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1017 | `SHARD_ICONS` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1032 | `MAGIC_BOLT_FRAMES` | const array | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1037 | `_trapArt` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1202 | `ARROW_PINE` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1328 | `JET_STREAM` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1424 | `_DEBRIS_DOT_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1468 | `ARROW_BLAST` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1473 | `_arrowBlastLoad` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1489 | `SNOWBALL_BURST` | const object | own | own | - | - | zone |
-| rendering/systems/effectsRenderer.js | 1496 | `_snowballBurstLoad` | let null | own | own | - | - | zone |
-| rendering/systems/effectsRenderer.js | 1564 | `_PROP_SLASH_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1598 | `_SPLINTER_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1644 | `_HARD_DOT_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1661 | `_GROUND_DECAL_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1793 | `NODE_SPRITE_TEX` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1805 | `TREE_TEX` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1820 | `ORE_TEX` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1883 | `ORE_ICON_TIER_TEX` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1932 | `ORE_ICON_TEX` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 1997 | `_dmgBmpReady` | let bool | own | own | flag | - | never |
-| rendering/systems/effectsRenderer.js | 2028 | `_dmgFontSig` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2075 | `_dmgPagesGone` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2184 | `_chatBubbleGrad` | let null | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2206 | `_bubbleGrads` | const object | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2253 | `_hexMemo` | const Map | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2314 | `_bakeFrame` | let number | own | own | - | - | never |
-| rendering/systems/effectsRenderer.js | 2489 | `SMITH_ANVIL` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 24 | `STATUS_TO_ELEMENT` | const Map | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 29 | `_fxPreload` | const array | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 45 | `_combatTrimStats` | const array | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 46 | `_combatTrimFrames` | const Map | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 66 | `_standInTrimStats` | const array | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 67 | `_standInTrimFrames` | const Map | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 287 | `_farmCrownMid` | const Map | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 343 | `_standInLegsUse` | let bool | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 490 | `_fireLogWood` | let number | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 730 | `_capeProbe` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 850 | `_standInTints` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 951 | `POPUP_ICONS` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1018 | `SHARD_ICONS` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1033 | `MAGIC_BOLT_FRAMES` | const array | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1038 | `_trapArt` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1203 | `ARROW_PINE` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1329 | `JET_STREAM` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1425 | `_DEBRIS_DOT_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1469 | `ARROW_BLAST` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1474 | `_arrowBlastLoad` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1490 | `SNOWBALL_BURST` | const object | own | own | - | - | zone |
+| rendering/systems/effectsRenderer.js | 1497 | `_snowballBurstLoad` | let null | own | own | - | - | zone |
+| rendering/systems/effectsRenderer.js | 1565 | `_PROP_SLASH_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1599 | `_SPLINTER_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1645 | `_HARD_DOT_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1662 | `_GROUND_DECAL_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1794 | `NODE_SPRITE_TEX` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1806 | `TREE_TEX` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1821 | `ORE_TEX` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1884 | `ORE_ICON_TIER_TEX` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1933 | `ORE_ICON_TEX` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 1998 | `_dmgBmpReady` | let bool | own | own | flag | - | never |
+| rendering/systems/effectsRenderer.js | 2029 | `_dmgFontSig` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2076 | `_dmgPagesGone` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2185 | `_chatBubbleGrad` | let null | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2207 | `_bubbleGrads` | const object | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2254 | `_hexMemo` | const Map | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2315 | `_bakeFrame` | let number | own | own | - | - | never |
+| rendering/systems/effectsRenderer.js | 2490 | `SMITH_ANVIL` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 25 | `STATUS_TO_ELEMENT` | const Map | own | own | - | - | never |
 | rendering/systems/entityRenderer.js | 299 | `SPAWN_WHITE_FILTER` | const new ColorMatrixFilter | own | own | - | - | never |
 | rendering/systems/entityRenderer.js | 384 | `_npcDrawn` | const object | own | own | - | - | zone |
 | rendering/systems/entityRenderer.js | 386 | `_propsDrawn` | const array | own | own | - | - | never |
@@ -1863,64 +1864,64 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/systems/entityRenderer.js | 1609 | `_lastPeerWeaponSprite` | let null | own | own | - | - | zone |
 | rendering/systems/entityRenderer.js | 1609 | `_lastWeaponSprite` | let null | own | own | - | - | never |
 | rendering/systems/entityRenderer.js | 1682 | `_bodyArtMemo` | const WeakMap | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2145 | `_regionTexCache` | const WeakMap | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2174 | `_bandTexCache` | const WeakMap | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2290 | `_maskedBodyCache` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2313 | `_spareSkipped` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2348 | `_keepQueue` | const array | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2349 | `_keepLastAsk` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2349 | `_keepTimer` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2630 | `_bakeSeq` | let number | own | - | no-read | - | never |
-| rendering/systems/entityRenderer.js | 2630 | `_bakeWorker` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2630 | `_bakeWorkerDead` | let bool | own | own | flag | - | never |
-| rendering/systems/entityRenderer.js | 2630 | `_rodSent` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2639 | `_bakeJobs` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2640 | `_bakeWorkerStats` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2713 | `_bakeQueue` | const array | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2714 | `_bakeByKey` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2715 | `_bakeBusy` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2716 | `_bakeStartedAt` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2748 | `_pumpTimer` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 2888 | `_lookSheetsHere` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3120 | `_localBakeStats` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3126 | `_maskedFails` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3149 | `_localMisses` | const array | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3151 | `_localEpoch` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3151 | `_localMissKey` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3201 | `_peerBakeStats` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3202 | `_peerPending` | const Set | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3203 | `_peerQueue` | const array | own | own | - | - | zone |
-| rendering/systems/entityRenderer.js | 3204 | `_peerRunning` | let bool | own | own | flag | - | never |
-| rendering/systems/entityRenderer.js | 3418 | `prewarmProgress` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3425 | `_localBakeDir` | let string | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3543 | `_ownedRpg` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3586 | `_ownedAt` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3586 | `_ownedSig` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3613 | `_prewarmRenderer` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3633 | `_wornPassOpen` | let null | own | own | - | - | ? |
-| rendering/systems/entityRenderer.js | 3634 | `_wornPass` | let new Promise | own | own | - | - | ? |
-| rendering/systems/entityRenderer.js | 3761 | `_altPrewarmSeq` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3950 | `_equipPrewarmTimer` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 3951 | `_equipPrewarmRunning` | let bool | own | own | flag | - | never |
-| rendering/systems/entityRenderer.js | 3952 | `_equipPrewarmAgain` | let bool | own | own | flag | - | never |
-| rendering/systems/entityRenderer.js | 4077 | `_fishTopCache` | const Map | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4103 | `_FISH_GRIP_TROUSERS` | let call | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4399 | `_hairMaskCache` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4537 | `_lastHairDisplay` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4715 | `_standInHairClip` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4801 | `_monsterDisplaysRef` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4938 | `_traitTex` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 4945 | `_mannequinTex` | const object | own | - | no-read | - | never |
-| rendering/systems/entityRenderer.js | 4950 | `_traitMeta` | let null | own | - | no-read | - | never |
-| rendering/systems/entityRenderer.js | 4951 | `_traitLoadStarted` | let bool | own | own | flag | - | never |
-| rendering/systems/entityRenderer.js | 6064 | `_broBadgeTex` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6078 | `_broBadgeSet` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6104 | `_smallTexHeld` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6105 | `_smallSet` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6140 | `_pinTexHeld` | const object | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6141 | `_pinSet` | let null | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6253 | `_plateWorldScale` | let number | own | own | - | - | never |
-| rendering/systems/entityRenderer.js | 6264 | `_cueZoom` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2143 | `_regionTexCache` | const WeakMap | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2172 | `_bandTexCache` | const WeakMap | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2288 | `_maskedBodyCache` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2311 | `_spareSkipped` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2346 | `_keepQueue` | const array | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2347 | `_keepLastAsk` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2347 | `_keepTimer` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2628 | `_bakeSeq` | let number | own | - | no-read | - | never |
+| rendering/systems/entityRenderer.js | 2628 | `_bakeWorker` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2628 | `_bakeWorkerDead` | let bool | own | own | flag | - | never |
+| rendering/systems/entityRenderer.js | 2628 | `_rodSent` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2637 | `_bakeJobs` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2638 | `_bakeWorkerStats` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2711 | `_bakeQueue` | const array | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2712 | `_bakeByKey` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2713 | `_bakeBusy` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2714 | `_bakeStartedAt` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2746 | `_pumpTimer` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 2886 | `_lookSheetsHere` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3118 | `_localBakeStats` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3124 | `_maskedFails` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3147 | `_localMisses` | const array | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3149 | `_localEpoch` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3149 | `_localMissKey` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3199 | `_peerBakeStats` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3200 | `_peerPending` | const Set | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3201 | `_peerQueue` | const array | own | own | - | - | zone |
+| rendering/systems/entityRenderer.js | 3202 | `_peerRunning` | let bool | own | own | flag | - | never |
+| rendering/systems/entityRenderer.js | 3416 | `prewarmProgress` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3423 | `_localBakeDir` | let string | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3541 | `_ownedRpg` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3584 | `_ownedAt` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3584 | `_ownedSig` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3611 | `_prewarmRenderer` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3631 | `_wornPassOpen` | let null | own | own | - | - | ? |
+| rendering/systems/entityRenderer.js | 3632 | `_wornPass` | let new Promise | own | own | - | - | ? |
+| rendering/systems/entityRenderer.js | 3759 | `_altPrewarmSeq` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3948 | `_equipPrewarmTimer` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 3949 | `_equipPrewarmRunning` | let bool | own | own | flag | - | never |
+| rendering/systems/entityRenderer.js | 3950 | `_equipPrewarmAgain` | let bool | own | own | flag | - | never |
+| rendering/systems/entityRenderer.js | 4075 | `_fishTopCache` | const Map | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4101 | `_FISH_GRIP_TROUSERS` | let call | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4397 | `_hairMaskCache` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4533 | `_lastHairDisplay` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4711 | `_standInHairClip` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4797 | `_monsterDisplaysRef` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4934 | `_traitTex` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 4941 | `_mannequinTex` | const object | own | - | no-read | - | never |
+| rendering/systems/entityRenderer.js | 4946 | `_traitMeta` | let null | own | - | no-read | - | never |
+| rendering/systems/entityRenderer.js | 4947 | `_traitLoadStarted` | let bool | own | own | flag | - | never |
+| rendering/systems/entityRenderer.js | 6060 | `_broBadgeTex` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6074 | `_broBadgeSet` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6100 | `_smallTexHeld` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6101 | `_smallSet` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6136 | `_pinTexHeld` | const object | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6137 | `_pinSet` | let null | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6249 | `_plateWorldScale` | let number | own | own | - | - | never |
+| rendering/systems/entityRenderer.js | 6260 | `_cueZoom` | let number | own | own | - | - | never |
 | rendering/systems/minimapRenderer.js | 162 | `_propMarks` | const array | own | own | - | - | never |
 | rendering/systems/minimapRenderer.js | 172 | `_allMarks` | const array | own | own | - | - | never |
 | rendering/systems/staffFeelFx.js | 32 | `_st` | const object | own | own | - | - | never |
@@ -2056,25 +2057,25 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/wheelMonsterArt.js | 107 | `_lastTick` | let number | own | own | - | - | never |
 | rendering/wheelMonsterArt.js | 108 | `_waitSince` | let number | own | own | - | - | zone |
 | rendering/wheelMonsterArt.js | 110 | `_looks` | const Map | own | own | - | - | zone |
-| rendering/wheelObjects.js | 114 | `_idx` | let null | own | own | - | - | zone |
-| rendering/wheelObjects.js | 212 | `_plotRects` | let null | own | own | - | - | ? |
-| rendering/wheelObjects.js | 212 | `_plotRectsRev` | let number | own | own | - | - | ? |
-| rendering/wheelObjects.js | 212 | `_under` | let null | own | own | - | - | ? |
-| rendering/wheelObjects.js | 212 | `_underIx` | let null | own | own | - | - | ? |
-| rendering/wheelObjects.js | 212 | `_underRev` | let number | own | own | - | - | ? |
-| rendering/wheelObjects.js | 275 | `_pw` | let null | own | own | - | - | zone |
-| rendering/wheelObjects.js | 275 | `_pwSeq` | let number | own | - | no-read | - | never |
-| rendering/wheelObjects.js | 276 | `_pwWait` | const Map | own | own | - | - | zone |
-| rendering/wheelObjects.js | 356 | `_basesStats` | const object | own | own | - | - | never |
-| rendering/wheelObjects.js | 357 | `_basesWorst` | const array | own | own | - | - | never |
-| rendering/wheelObjects.js | 447 | `_pages` | const Map | own | own | - | - | zone |
-| rendering/wheelObjects.js | 448 | `_loading` | let number | own | own | - | - | never |
-| rendering/wheelObjects.js | 499 | `_pageLog` | const array | own | own | - | - | never |
-| rendering/wheelObjects.js | 524 | `_gen` | let number | own | own | - | - | never |
-| rendering/wheelObjects.js | 964 | `_live` | let null | own | own | - | - | zone |
-| rendering/wheelObjects.js | 1006 | `_bottoms` | const WeakMap | own | own | - | - | zone |
-| rendering/wheelObjects.js | 1008 | `_bottomsLeft` | let number | own | own | - | - | never |
-| rendering/wheelObjects.js | 1008 | `_castFrame` | let number | own | - | no-read | - | never |
+| rendering/wheelObjects.js | 113 | `_idx` | let null | own | own | - | - | zone |
+| rendering/wheelObjects.js | 211 | `_plotRects` | let null | own | own | - | - | ? |
+| rendering/wheelObjects.js | 211 | `_plotRectsRev` | let number | own | own | - | - | ? |
+| rendering/wheelObjects.js | 211 | `_under` | let null | own | own | - | - | ? |
+| rendering/wheelObjects.js | 211 | `_underIx` | let null | own | own | - | - | ? |
+| rendering/wheelObjects.js | 211 | `_underRev` | let number | own | own | - | - | ? |
+| rendering/wheelObjects.js | 274 | `_pw` | let null | own | own | - | - | zone |
+| rendering/wheelObjects.js | 274 | `_pwSeq` | let number | own | - | no-read | - | never |
+| rendering/wheelObjects.js | 275 | `_pwWait` | const Map | own | own | - | - | zone |
+| rendering/wheelObjects.js | 355 | `_basesStats` | const object | own | own | - | - | never |
+| rendering/wheelObjects.js | 356 | `_basesWorst` | const array | own | own | - | - | never |
+| rendering/wheelObjects.js | 446 | `_pages` | const Map | own | own | - | - | zone |
+| rendering/wheelObjects.js | 447 | `_loading` | let number | own | own | - | - | never |
+| rendering/wheelObjects.js | 498 | `_pageLog` | const array | own | own | - | - | never |
+| rendering/wheelObjects.js | 523 | `_gen` | let number | own | own | - | - | never |
+| rendering/wheelObjects.js | 969 | `_live` | let null | own | own | - | - | zone |
+| rendering/wheelObjects.js | 1011 | `_bottoms` | const WeakMap | own | own | - | - | zone |
+| rendering/wheelObjects.js | 1013 | `_bottomsLeft` | let number | own | own | - | - | never |
+| rendering/wheelObjects.js | 1013 | `_castFrame` | let number | own | - | no-read | - | never |
 | rendering/wheelShatter.js | 60 | `_puff` | let null | own | own | - | - | zone |
 | rendering/wheelSignposts.js | 55 | `_icons` | const object | own | own | - | - | zone |
 | rendering/wheelSignposts.js | 56 | `_iconsLoading` | let null | own | own | - | - | zone |
@@ -2101,18 +2102,18 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/wheelWater.js | 669 | `_cover` | let bool | own | own | flag | - | never |
 | rendering/wheelWater.js | 675 | `_stats` | const object | own | own | - | - | never |
 | rendering/wheelWater.js | 727 | `_uniformTex` | const Map | own | own | - | - | never |
-| rendering/worldFx.js | 65 | `ZONE_AIR` | const object | own | own | - | - | never |
-| rendering/worldFx.js | 121 | `PROP_LIGHTS` | const object | own | 2: rendering/worldFx.js, rendering/worldLife.js | - | - | never |
-| rendering/worldFx.js | 212 | `_groundCache` | const object | own | own | - | - | never |
+| rendering/worldFx.js | 64 | `ZONE_AIR` | const object | own | own | - | - | never |
+| rendering/worldFx.js | 120 | `PROP_LIGHTS` | const object | own | 2: rendering/worldFx.js, rendering/worldLife.js | - | - | never |
+| rendering/worldFx.js | 211 | `_groundCache` | const object | own | own | - | - | never |
 | rendering/worldFxTextures.js | 20 | `_tex` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 102 | `FX` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 103 | `PART` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 104 | `_ready` | let null | own | own | - | - | never |
-| rendering/worldLife.js | 219 | `_parts` | let null | own | own | - | - | ? |
-| rendering/worldLife.js | 283 | `FG_SWAY` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 310 | `FALLS` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 324 | `SMOKE` | const object | own | own | - | - | never |
-| rendering/worldLife.js | 328 | `SPARKS_EXTRA` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 101 | `FX` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 102 | `PART` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 103 | `_ready` | let null | own | own | - | - | never |
+| rendering/worldLife.js | 218 | `_parts` | let null | own | own | - | - | ? |
+| rendering/worldLife.js | 291 | `FG_SWAY` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 318 | `FALLS` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 332 | `SMOKE` | const object | own | own | - | - | never |
+| rendering/worldLife.js | 336 | `SPARKS_EXTRA` | const object | own | own | - | - | never |
 | rendering/zoneBannerPreload.js | 62 | `_held` | const Map | own | own | - | - | zone |
 | rendering/zoneBannerPreload.js | 63 | `_inflight` | const Map | own | own | - | - | zone |
 | rendering/zoneBannerPreload.js | 85 | `_want` | const Set | own | own | - | - | zone |
@@ -2131,7 +2132,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/zoneTextures.js | 389 | `_slices` | const object | own | own | - | - | never |
 | rendering/zoneTextures.js | 513 | `_stripStats` | const array | own | own | - | - | never |
 | rendering/zoneTextures.js | 516 | `_verify` | const Map | own | own | - | - | never |
-| ui/BroTown.jsx | 536 | `BT_AUDIO` | const value | own | own | - | - | never |
+| ui/BroTown.jsx | 537 | `BT_AUDIO` | const value | own | own | - | - | never |
 | ui/DeviceScreen.js | 20 | `el` | let null | own | own | - | - | never |
 | ui/LevelUpBurst.jsx | 663 | `_lastSting` | let number | own | own | - | - | never |
 | ui/LingerScreen.js | 19 | `el` | let null | own | own | - | rejoin | rejoin |
@@ -2147,8 +2148,8 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | ui/WorldMapOverlay.jsx | 92 | `_pinImgs` | let null | own | own | - | - | never |
 | ui/WorldMapOverlay.jsx | 146 | `_openMap` | let null | own | own | - | - | never |
 | ui/WorldMapOverlay.jsx | 165 | `_toggleMap` | let null | own | own | - | - | never |
-| ui/XpFlyOverlay.jsx | 613 | `_landAB` | let number | own | own | - | - | never |
-| ui/XpFlyOverlay.jsx | 613 | `_landT` | let number | own | own | - | - | never |
+| ui/XpFlyOverlay.jsx | 641 | `_landAB` | let number | own | own | - | - | never |
+| ui/XpFlyOverlay.jsx | 641 | `_landT` | let number | own | own | - | - | never |
 | ui/afterFrame.js | 26 | `_fns` | const Set | own | own | - | - | never |
 | ui/afterFrame.js | 27 | `_ranAt` | let number | own | own | - | - | never |
 | ui/deskTeach.js | 36 | `_getS` | let null | own | own | - | - | never |
@@ -2247,8 +2248,8 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | ui/menus3/menus3Wire.js | 371 | `_eatClick` | let number | own | own | - | - | ? |
 | ui/menus3/menus3Wire.js | 414 | `_started` | let bool | own | own | flag | - | ? |
 | ui/menus3/menus3Wire.js | 461 | `_gates` | const WeakMap | own | own | - | - | ? |
-| ui/mobile/BottomDashboard.jsx | 601 | `_deskOpened` | let bool | own | own | flag | - | never |
-| ui/mobile/BottomDashboard.jsx | 755 | `_capsNow` | let null | own | own | - | - | ? |
+| ui/mobile/BottomDashboard.jsx | 602 | `_deskOpened` | let bool | own | own | flag | - | never |
+| ui/mobile/BottomDashboard.jsx | 756 | `_capsNow` | let null | own | own | - | - | ? |
 | ui/mobile/ChestReveal.jsx | 37 | `listeners` | const Set | own | own | - | - | never |
 | ui/mobile/ChestReveal.jsx | 38 | `_state` | let object | own | own | - | - | never |
 | ui/mobile/ChestReveal.jsx | 87 | `_warm` | const array | own | own | - | - | never |
@@ -2416,7 +2417,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | ui/panels/ChargeButton.jsx | 42 | `_dashes` | let number | own | own | - | - | ? |
 | ui/panels/ChargeButton.jsx | 42 | `_presses` | let number | own | own | - | - | ? |
 | ui/panels/ContextButton.jsx | 98 | `_probeKey` | let null | own | own | - | - | ? |
-| ui/panels/ShieldButton.jsx | 847 | `_shieldTouchAt` | let number | own | own | - | - | ? |
+| ui/panels/ShieldButton.jsx | 848 | `_shieldTouchAt` | let number | own | own | - | - | ? |
 | ui/panels/TradeWindowPanel.jsx | 232 | `_tradeSide` | let none | own | own | phase | - | never |
 | ui/panels/WeaponPill.jsx | 65 | `_qaTapMs` | let none | own | own | - | - | never |
 | ui/panels/WeaponPill.jsx | 134 | `qa` | const object | own | own | - | - | never |
@@ -2796,7 +2797,7 @@ does not call an edge (a dungeon's end, a window closing).
 | `fireballTex` | rendering/fireGoblinSprites.js:103 | zone | - |
 | `loadPromise` | rendering/fireGoblinSprites.js:104 | zone | - |
 | `_frames` | rendering/footprintSprites.js:60 | zone | - |
-| `_figs` | rendering/formShade.js:149 | zone | - |
+| `_figs` | rendering/formShade.js:157 | zone | - |
 | `_live` | rendering/grottoFx.js:115 | zone | - |
 | `_swayers` | rendering/grottoFx.js:488 | zone | - |
 | `_boxes` | rendering/hairClip.js:63 | zone | - |
@@ -2845,11 +2846,11 @@ does not call an edge (a dungeon's end, a window closing).
 | `deathFrames` | rendering/stormEyeSprites.js:45 | zone | - |
 | `loadPromise` | rendering/stormEyeSprites.js:46 | zone | - |
 | `_wanted` | rendering/stormSparksFx.js:98 | zone | - |
-| `SNOWBALL_BURST` | rendering/systems/effectsRenderer.js:1489 | zone | - |
-| `_snowballBurstLoad` | rendering/systems/effectsRenderer.js:1496 | zone | - |
+| `SNOWBALL_BURST` | rendering/systems/effectsRenderer.js:1490 | zone | - |
+| `_snowballBurstLoad` | rendering/systems/effectsRenderer.js:1497 | zone | - |
 | `_npcDrawn` | rendering/systems/entityRenderer.js:384 | zone | - |
 | `_lastPeerWeaponSprite` | rendering/systems/entityRenderer.js:1609 | zone | - |
-| `_peerQueue` | rendering/systems/entityRenderer.js:3203 | zone | - |
+| `_peerQueue` | rendering/systems/entityRenderer.js:3201 | zone | - |
 | `_wanted` | rendering/waterAttackFx.js:111 | zone | - |
 | `idleSheets` | rendering/waterFrogSprites.js:73 | zone | - |
 | `hopSheets` | rendering/waterFrogSprites.js:74 | zone | - |
@@ -2869,12 +2870,12 @@ does not call an edge (a dungeon's end, a window closing).
 | `_zone` | rendering/wheelMonsterArt.js:104 | zone | - |
 | `_waitSince` | rendering/wheelMonsterArt.js:108 | zone | - |
 | `_looks` | rendering/wheelMonsterArt.js:110 | zone | - |
-| `_idx` | rendering/wheelObjects.js:114 | zone | - |
-| `_pw` | rendering/wheelObjects.js:275 | zone | - |
-| `_pwWait` | rendering/wheelObjects.js:276 | zone | - |
-| `_pages` | rendering/wheelObjects.js:447 | zone | - |
-| `_live` | rendering/wheelObjects.js:964 | zone | - |
-| `_bottoms` | rendering/wheelObjects.js:1006 | zone | - |
+| `_idx` | rendering/wheelObjects.js:113 | zone | - |
+| `_pw` | rendering/wheelObjects.js:274 | zone | - |
+| `_pwWait` | rendering/wheelObjects.js:275 | zone | - |
+| `_pages` | rendering/wheelObjects.js:446 | zone | - |
+| `_live` | rendering/wheelObjects.js:969 | zone | - |
+| `_bottoms` | rendering/wheelObjects.js:1011 | zone | - |
 | `_puff` | rendering/wheelShatter.js:60 | zone | - |
 | `_icons` | rendering/wheelSignposts.js:55 | zone | - |
 | `_iconsLoading` | rendering/wheelSignposts.js:56 | zone | - |
@@ -2908,10 +2909,10 @@ does not call an edge (a dungeon's end, a window closing).
 
 ## What the machine cannot follow
 
-- **The state handed whole to something it cannot resolve** (113 places). Most are a renderer's
+- **The state handed whole to something it cannot resolve** (115 places). Most are a renderer's
   `x.update(S, ...)`, and the method on the other side takes it as a parameter spelt `S`, so the name rule
   still reads it. By kind:
-  - a call not followed: 101 (38: rendering/pixiRenderer.js, rendering/systems/effectsRenderer.js, debug/DebugOverlay.jsx, game/manualCombat.js, +34)
+  - a call not followed: 103 (39: rendering/pixiRenderer.js, rendering/systems/effectsRenderer.js, debug/DebugOverlay.jsx, game/manualCombat.js, +35)
   - put in an object: 10 (3: ui/panels/buildings/SmithyPanel.jsx, ui/BroTown.jsx, ui/panels/buildings/WoodworkPanel.jsx)
   - put in an array: 1 (ui/panels/TradeWindowPanel.jsx)
   - spread: 1 (debug/blankSecrets.js)
@@ -2937,26 +2938,26 @@ The plan's part 2 quoted a reviewer's numbers. These replace them; each says how
 | ... that nothing under `src/` reads | not counted | 84 | no read but its own writes; 37 of them are named under `tools/` or `server/test/` |
 | ... that nothing sets | not counted | 33 | read, or changed inside, and never made |
 | ... marked a phase | not counted | 8 | two or more words set or compared (or one, with a phase's name); 52 more are flags, only ever set to true or false |
-| writes to `S` from `src/rendering/` | 89 | **113** | places: 91 sets and 22 changes inside, over 73 fields; 604 more through a name for the inside |
-| top-of-file variables that hold state | about 850 | **1878** | 1222 `let`/`var` (211 of them never changed) and 656 changed `const` containers; 1667 when the never-changed are left out |
+| writes to `S` from `src/rendering/` | 89 | **113** | places: 91 sets and 22 changes inside, over 73 fields; 602 more through a name for the inside |
+| top-of-file variables that hold state | about 850 | **1879** | 1222 `let`/`var` (211 of them never changed) and 657 changed `const` containers; 1668 when the never-changed are left out |
 | ... written from two or more files | not counted | 10 | through an import |
 | ... marked a phase | not counted | 4 | as for a field; 144 more are flags |
 
-Variables by folder: data 86, debug 61, game 398, lib 0, networking 18, rendering 862, ui 453, the top of `src/` 0.
+Variables by folder: data 86, debug 61, game 400, lib 0, networking 18, rendering 861, ui 453, the top of `src/` 0.
 
 Should reset (suggested, not confirmed):
 
 | suggestion | fields | variables |
 |---|---|---|
-| never | 365 | 1289 (211 of them by machine: never changed) |
+| never | 365 | 1288 (211 of them by machine: never changed) |
 | zone | 171 | 154 |
 | death | 23 | 2 |
 | rejoin | 69 | 50 |
 | zone+rejoin | 19 | 0 |
-| ? | 27 | 383 |
+| ? | 27 | 385 |
 
-Rows not yet read (`?`): 410. Suggestions whose row is gone: 6. Suggested to reset where nothing writes it today: 378.
+Rows not yet read (`?`): 412. Suggestions whose row is gone: 7. Suggested to reset where nothing writes it today: 378.
 
 Edges read off the code: 11 blocks call `changeZone()`, 1 set `S._dying = true`, 1 `case 'state_sync'`. The flow settled in 16 rounds over 2 passes.
 
-**Totals: 674 fields and 1878 top-of-file variables, 2552 rows, from 1400 files.**
+**Totals: 674 fields and 1879 top-of-file variables, 2553 rows, from 1402 files.**

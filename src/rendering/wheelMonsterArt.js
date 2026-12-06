@@ -277,25 +277,28 @@ export function wheelArtTick(S, monsters, now) {
      a zone that is not the Wheel (a dungeon's arena) has no lands: all its own */
   const mine = wheelLandAt(zone, p.x, p.y);
   const [bx, by] = foreignBox(S);
-  const near = new Set(), keep = new Set();
+  const nearOwn = new Map(), nearOther = new Map(), keep = new Set();
   for (const m of monsters || []) {
     if (!m) continue;
     const ks = looksOf(m.archetype || m.type);
     if (!ks.length) continue;
     const dx = m.x - p.x, dy = m.y - p.y;
+    const d2 = dx * dx + dy * dy;
     if (!mine || !m.home || m.home === mine) {
-      const d2 = dx * dx + dy * dy;
-      if (d2 < LOAD_R * LOAD_R) for (const k of ks) near.add(k);
+      if (d2 < LOAD_R * LOAD_R) for (const k of ks) { const prev = nearOwn.get(k); if (prev === undefined || d2 < prev) nearOwn.set(k, d2); }
       if (d2 < FREE_R * FREE_R) for (const k of ks) keep.add(k);
     } else {
       const ax = Math.abs(dx), ay = Math.abs(dy);
-      if (ax < bx && ay < by) for (const k of ks) near.add(k);
+      if (ax < bx && ay < by) for (const k of ks) { const prev = nearOther.get(k); if (prev === undefined || d2 < prev) nearOther.set(k, d2); }
       if (ax < bx + KEEP_EXTRA && ay < by + KEEP_EXTRA) for (const k of ks) keep.add(k);
     }
   }
   wheelArtStats.land = mine;
   wheelArtStats.near = [Math.round(bx), Math.round(by)];
-  for (const k of near) want(k, now);
+  /* v2.3.7184: request your own land's nearest monster looks first, ahead of
+     neighbouring lands' looks across the water */
+  for (const [k] of [...nearOwn.entries()].sort((a, b) => a[1] - b[1])) want(k, now);
+  for (const [k] of [...nearOther.entries()].sort((a, b) => a[1] - b[1])) if (!nearOwn.has(k)) want(k, now);
   for (const [k, e] of _looks) {
     if (keep.has(k)) { e.lastNear = now; continue; }
     if (e.state !== 'ready' || now - e.lastNear < FREE_AFTER) continue;

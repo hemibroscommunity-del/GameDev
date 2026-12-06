@@ -199,7 +199,7 @@ const MON = join(ROOT, 'public/sprites/monsters');
   const imports = sp.match(/^import .*$/gm) || [];
   check('4f. the packer of numbers has no canvas and no import but the packer\'s rules (so a worker and node can run it)', imports.length === 1 && /from '\.\/trimRules\.js'/.test(imports[0]) && !/document|canvas\.|getContext|window\./.test(sp.replace(/\/\*[\s\S]*?\*\//g, '')));
   const sr = src('src/rendering/stripRead.js');
-  check('4g. one strip is asked for at a time (a strip\'s unpacked bytes sit on the worker\'s side meanwhile), the worker is let go when idle, and `?stripworker=0` is the page\'s way', /const p = _line\.then\(job, job\);/.test(sr) && /IDLE_MS/.test(sr) && /stripworker=\(0\|off\|false\)/.test(sr));
+  check('4g. one monster strip is asked for at a time (a strip\'s unpacked bytes sit on the worker\'s side meanwhile), preempting whole reads and background packs, the worker is let go when idle, and `?stripworker=0` is the page\'s way', /_enqueue\(whole \? _sched\.lo : _sched\.hi, job/.test(sr) && /if \(_sched\.hi\.length\) \{[\s\S]{0,160}_sched\.busy = true;/.test(sr) && /IDLE_MS/.test(sr) && /stripworker=\(0\|off\|false\)/.test(sr));
   /* ── v2.3.5044: 4i-4k, the strip numbered for its row on the reader's worker (stripRows.js) ── */
   /* the page's own rule, copied verbatim from picsNumbers.js rowFor and stripAsNumbers (4j holds the copy to it) */
   const pageRule = (pal, live, idx, w, h) => {
