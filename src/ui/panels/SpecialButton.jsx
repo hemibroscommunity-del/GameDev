@@ -198,10 +198,10 @@ export function SpecialButton(props) {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       var s0 = stateRef && stateRef.current;
       var now = Date.now();
-      var vis = !!(s0 && s0.rpg && specialButtonLive(s0, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) && specialsShown(s0, twoButtonsLive(), fightOn));
+      var live0 = !!(s0 && s0.rpg && specialButtonLive(s0, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)));
       var cd0 = s0 ? Math.max(0, SPECIAL_CD_MS - (now - (s0._lastSwipe || 0))) : 0;
-      var key = !vis ? 'off' : ('on|' + (cd0 > 0 ? 1 : 0) + '|' + (((s0.rpg.mana || 0) >= specialManaCost(s0.rpg)) ? 1 : 0) + '|' + (specialQueued(s0) ? 1 : 0) + '|' + (mcArmed(s0) ? 1 : 0) + '|' + (s0.rpg.activeSlot || '') + '|' + (s0._thumbPhase || ''));
-      if (drawNow(st, key, vis && cd0 > 0)) {
+      var key = !live0 ? 'off' : ('on|' + (s0._sightPhase || '') + '|' + (s0._latchPhase || '') + '|' + (s0._thumbPhase || '') + '|' + (fightOn(s0) ? 1 : 0) + '|' + (cd0 > 0 ? 1 : 0) + '|' + (((s0.rpg.mana || 0) >= specialManaCost(s0.rpg)) ? 1 : 0) + '|' + (specialQueued(s0) ? 1 : 0) + '|' + (mcArmed(s0) ? 1 : 0) + '|' + (s0.rpg.activeSlot || ''));
+      if (drawNow(st, key, live0 && cd0 > 0)) {
         React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
       }
     }, 200);

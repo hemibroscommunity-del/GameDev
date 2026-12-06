@@ -845,20 +845,22 @@ export const BottomDashboard = () => {
   useEffect(() => {
     const st = drawStore();
     const id = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const S0 = stateSnapRef.current;
-      const open = dashboardPanelBus.state.mode !== 'bar';
-      let key = '';
-      if (!open && S0) {
-        const R0 = S0.rpg;
-        key = (S0.currentZone || '') + '|' + (S0._dying ? 1 : 0) + '|' + (S0._unreadChats || 0) + '|' + (S0._unreadDm || 0)
-          + '|' + (R0 ? (Math.round(R0.hp || 0) + '/' + Math.round(R0.maxHp || 0) + ',' + Math.round(R0.mana || 0) + ',' + Math.round(R0.stamina || 0)
-            + ',' + (R0.coins || 0) + ',' + (R0.level || 0) + ',' + (R0.activeSlot || '') + ',' + unspentPointsTotal(R0)
-            + ',' + (hasUnseenLevelUps(R0) ? 1 : 0) + ',' + readyQuestCount(R0)
-            + ',' + (R0.weaponStash ? R0.weaponStash.length : 0)) : '0')
-          + '|' + (rewardsWaiting(S0) ? 1 : 0) + '|' + codexFreshCount(S0);
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        const S0 = stateSnapRef.current;
+        const open = dashboardPanelBus.state.mode !== 'bar';
+        let key = '';
+        if (!open && S0) {
+          const R0 = S0.rpg;
+          key = (S0.currentZone || '') + '|' + (S0._dying ? 1 : 0) + '|' + (S0._unreadChats || 0) + '|' + (S0._unreadDm || 0)
+            + '|' + (R0 ? (Math.round(R0.hp || 0) + '/' + Math.round(R0.maxHp || 0) + ',' + Math.round(R0.mana || 0) + ',' + Math.round(R0.stamina || 0)
+              + ',' + (R0.coins || 0) + ',' + (R0.level || 0) + ',' + (R0.activeSlot || '') + ',' + unspentPointsTotal(R0)
+              + ',' + (hasUnseenLevelUps(R0) ? 1 : 0) + ',' + readyQuestCount(R0)
+              + ',' + (R0.weaponStash ? R0.weaponStash.length : 0)) : '0')
+            + '|' + (rewardsWaiting(S0) ? 1 : 0) + '|' + codexFreshCount(S0);
+        }
+        if (!drawNow(st, key, open || !S0)) return;
       }
-      if (!drawNow(st, key, open || !S0)) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (BAND_BEAT_WHOLE) force(v => v + 1);
       else startTransition(() => force(v => v + 1));
     }, 200);
