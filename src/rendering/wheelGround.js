@@ -285,6 +285,9 @@ export class WheelGround {
        world -- the tile layer's black under the ground is not drawn (update) */
     this.coversView = false;
     this.pieces = new Map();   /* "i,j" -> { i, j, sprite, ready, popped, ahead } */
+    this._byInt = new Map();   /* v2.3.7180 (card PERF PR 1): integer (i<<16)|j mirror for zero-string per-frame lookups */
+    this._want = [];           /* v2.3.7180: reused per-frame missing-piece list */
+    this._hasDue = false;      /* v2.3.7180: skip relay scan when zero pieces are due */
     this.inFlight = 0;
     /* v2.3.2959: pieces laid short of a picture (ground-worker.js,
        DOWNLOADS THAT CANNOT STOP THE GROUND) show what they have, plan
@@ -293,7 +296,9 @@ export class WheelGround {
        timer, so one that never comes costs nothing */
     this.relays = 0;
     this._offGot = wheelOnGot((k) => {
-      for (const rec of this.pieces.values()) if (rec.lacking && rec.lacking.indexOf(k) >= 0) rec.due = true;
+      for (const rec of this.pieces.values()) {
+        if (rec.lacking && rec.lacking.indexOf(k) >= 0) { rec.due = true; this._hasDue = true; }
+      }
     });
     this.dead = false;
     this._vx = 0; this._vy = 0;   /* the camera's speed, game px a ms, smoothed */
@@ -344,8 +349,7 @@ export class WheelGround {
     this._placeUnder(info);
     if (this.water) this.water.tick(now);
     const cs = info.chunk.gamePx, C = info.chunk.cols, R = info.chunk.rows;
-    const clampI = (v) => Math.max(0, Math.min(C - 1, v));
-    const clampJ = (v) => Math.max(0, Math.min(R - 1, v));
+    const maxI = C - 1, maxJ = R - 1;
     const grow = isRiding(S) ? Math.max(1, Math.min(groundSendOn(S) ? AHEAD_GROW_SEND : AHEAD_GROW, RIDE_MULT)) : 1;   /* v2.3.3843; v2.3.6382: AHEAD_GROW_SEND */
     const aMax = AHEAD_MAX * grow, aMs = AHEAD_MS * grow;
     const ax = Math.max(-aMax, Math.min(aMax, this._vx * aMs));
@@ -367,10 +371,10 @@ export class WheelGround {
     const mT = T.T ? UNDER_PAD : MARGIN, mB = T.B ? UNDER_PAD : MARGIN;
     const nx0 = cx - mL + Math.min(0, ax), nx1 = cx + viewW + mR + Math.max(0, ax);
     const ny0 = cy - mT + Math.min(0, ay), ny1 = cy + viewH + mB + Math.max(0, ay);
-    const i0 = clampI(Math.floor(nx0 / cs)), i1 = clampI(Math.floor(nx1 / cs));
-    const j0 = clampJ(Math.floor(ny0 / cs)), j1 = clampJ(Math.floor(ny1 / cs));
-    const vi0 = clampI(Math.floor(cx / cs)), vi1 = clampI(Math.floor((cx + viewW) / cs));
-    const vj0 = clampJ(Math.floor(cy / cs)), vj1 = clampJ(Math.floor((cy + viewH) / cs));
+    const i0 = Math.max(0, Math.min(maxI, Math.floor(nx0 / cs))), i1 = Math.max(0, Math.min(maxI, Math.floor(nx1 / cs)));
+    const j0 = Math.max(0, Math.min(maxJ, Math.floor(ny0 / cs))), j1 = Math.max(0, Math.min(maxJ, Math.floor(ny1 / cs)));
+    const vi0 = Math.max(0, Math.min(maxI, Math.floor(cx / cs))), vi1 = Math.max(0, Math.min(maxI, Math.floor((cx + viewW) / cs)));
+    const vj0 = Math.max(0, Math.min(maxJ, Math.floor(cy / cs))), vj1 = Math.max(0, Math.min(maxJ, Math.floor((cy + viewH) / cs)));
     /* ═══ v2.3.3339: THE OVERVIEW UNDER THE PIECES ONLY WHILE ONE IS MISSING ═══
        Found by the frame-rate hunt after the owner's "around 30fps to 40ish
        fps": the whole Wheel's overview was drawn under the ground every frame,
@@ -382,11 +386,12 @@ export class WheelGround {
        wanted, as a piece is only ever asked for here, before the draw. */
     /* v2.3.3452: worked out whether or not the overview is placed yet, as the
        tile layer's black under everything asks it too (coversView, below) */
+    const byInt = this._byInt;
     let covered = true;
-    const ui0 = clampI(Math.floor((cx - UNDER_PAD) / cs)), ui1 = clampI(Math.floor((cx + viewW + UNDER_PAD) / cs));
-    const uj0 = clampJ(Math.floor((cy - UNDER_PAD) / cs)), uj1 = clampJ(Math.floor((cy + viewH + UNDER_PAD) / cs));
+    const ui0 = Math.max(0, Math.min(maxI, Math.floor((cx - UNDER_PAD) / cs))), ui1 = Math.max(0, Math.min(maxI, Math.floor((cx + viewW + UNDER_PAD) / cs)));
+    const uj0 = Math.max(0, Math.min(maxJ, Math.floor((cy - UNDER_PAD) / cs))), uj1 = Math.max(0, Math.min(maxJ, Math.floor((cy + viewH + UNDER_PAD) / cs)));
     for (let j = uj0; j <= uj1 && covered; j++) for (let i = ui0; i <= ui1; i++) {
-      const rec = this.pieces.get(i + ',' + j);
+      const rec = byInt.get((i << 16) | j);
       if (!rec || !rec.ready || !rec.sprite || rec.sprite.destroyed) { covered = false; break; }
     }
     /* QA (mp-frameprofile): window.__btUnderShow keeps it shown, as it was,
@@ -408,9 +413,10 @@ export class WheelGround {
       && cx + viewW + UNDER_PAD <= gw && cy + viewH + UNDER_PAD <= gh;
     const mx = cx + viewW / 2 + ax / 2, my = cy + viewH / 2 + ay / 2;
 
-    const want = [];
+    const want = this._want;
+    want.length = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const rec = this.pieces.get(i + ',' + j);
+      const rec = byInt.get((i << 16) | j);
       const onScreen = i >= vi0 && i <= vi1 && j >= vj0 && j <= vj1;
       if (!rec) {
         const dx = (i + 0.5) * cs - mx, dy = (j + 0.5) * cs - my;
@@ -424,25 +430,28 @@ export class WheelGround {
       }
     }
     /* what is on screen first, then nearest where the camera is heading */
-    want.sort((a, b) => a.on - b.on || a.d - b.d);
+    if (want.length > 1) want.sort((a, b) => a.on - b.on || a.d - b.d);
     if (jumped) want.length = 0;
     const most = inFlightMax(S);   /* v2.3.6382: more on the board */
-    for (const w of want) {
+    for (let wi = 0; wi < want.length; wi++) {
+      const w = want[wi];
       /* a piece laid ahead by the zone gate costs nothing to take */
       if (this.inFlight >= most && !wheelIsWarm(w.i, w.j)) continue;
       this._load(w.i, w.j, info, w.on === 0);
     }
     /* v2.3.2959: then, with room to spare, a short piece whose picture has
        come -- on screen first */
-    if (!this.relays && this.inFlight < most) {
-      let best = null, bestOn = false;
+    if (this._hasDue && !this.relays && this.inFlight < most) {
+      let best = null, bestOn = false, anyDue = false;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const rec = this.pieces.get(i + ',' + j);
+        const rec = byInt.get((i << 16) | j);
         if (!rec || !rec.ready || !rec.due) continue;
+        anyDue = true;
         const on = i >= vi0 && i <= vi1 && j >= vj0 && j <= vj1;
         if (!best || (on && !bestOn)) { best = rec; bestOn = on; }
       }
       if (best) this._relay(best.i + ',' + best.j, best, info);
+      else if (!anyDue) this._hasDue = false;
     }
 
     const kL = T.L ? 0 : KEEP_PX, kR = T.R ? 0 : KEEP_PX;   /* v2.3.6382: none behind the board */
@@ -461,10 +470,12 @@ export class WheelGround {
 
   _load(i, j, info, onScreen) {
     const key = i + ',' + j;
+    const ik = (i << 16) | j;
     const warm = wheelIsWarm(i, j);
     const rec = { i, j, sprite: null, ready: false, popped: false, ahead: warm };   /* v2.3.4094: + ahead */
     if (onScreen && !warm) { rec.popped = true; wheelStats.popIns++; }
     this.pieces.set(key, rec);
+    this._byInt.set(ik, rec);
     if (!warm) this.inFlight++;
     wheelChunk(i, j).then((m) => {
       if (!warm) this.inFlight--;
@@ -485,9 +496,10 @@ export class WheelGround {
          again with whatever has come since, and from here on this ground
          hears of the rest (wheelOnGot, the constructor). */
       if (warm && rec.lacking) rec.due = true;
+      if (rec.due) this._hasDue = true;
     }).catch(() => {
       if (!warm) this.inFlight--;
-      if (this.pieces.get(key) === rec) this.pieces.delete(key);
+      if (this.pieces.get(key) === rec) { this.pieces.delete(key); this._byInt.delete(ik); }
     });
   }
 
@@ -611,14 +623,16 @@ export class WheelGround {
       const due = rec.due;
       this._short(rec, m);
       rec.due = due && !!rec.lacking;
+      if (rec.due) this._hasDue = true;
     }).catch(() => {
       this.relays--;
-      if (this.pieces.get(key) === rec) rec.due = true;
+      if (this.pieces.get(key) === rec) { rec.due = true; this._hasDue = true; }
     });
   }
 
   _free(key, rec) {
     this.pieces.delete(key);
+    this._byInt.delete((rec.i << 16) | rec.j);
     if (!rec.ready) this._dropped = (this._dropped || 0) + 1;   /* v2.3.6382: QA, asked and let go before it came (__btGroundCover) */
     if (this.water) this.water.drop(key);
     if (rec.sprite) {

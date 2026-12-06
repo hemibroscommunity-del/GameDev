@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Effects Renderer — particles, damage numbers, screen flashes, atmosphere,
  * projectiles, telegraphs, lock-on, ambient particles, chat bubbles, building signs.
  * Uses PixiJS Graphics for procedural particles and Text for damage numbers.
@@ -19,6 +19,7 @@ import { keepOnGpuOnly, emptyOnceDrawn } from '../gpuOnly.js';   /* v2.3.3088: p
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.6223: the effects' small minted pictures, kept as images (card FX PR 4) */
 import { emptyHeldOnceDrawn } from '../heldNumbers.js';   /* v2.3.3699: the monsters' strips, held as colour numbers once drawn; v2.3.5250: and a popup kept as numbers, read for its cut */
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's photographs, one readback */
+import { setTextFill, cloneTextStyle, syncVisibleGatherNodes } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded Text.style.fill, TextStyle.clone, reused gather-node Sets */
 
 /* v2.3.1358 (owner directive: ALL animations ready before first use —
    see CLAUDE.md "Animation preloading is LAW"): every Assets.load in
@@ -5486,20 +5487,21 @@ export class EffectsRenderer {
     }
 
     /* v2.3.2078: what the two trails are doing this frame, so a scenario can
-       see that the local one is fed at all.  The bug above was invisible to
-       the suite because an empty list and a drawn-nothing list look the
-       same from outside. */
-    if (typeof window !== 'undefined') {
+       see that the local one is fed at all.  v2.3.7180 (card PERF PR 1):
+       install once instead of allocating a new closure every frame. */
+    this._dodgeState = S;
+    if (typeof window !== 'undefined' && !window.__btDodgeTrails) {
       window.__btDodgeTrails = () => {
+        const ds = this._dodgeState;
         let peer = 0;
-        for (const oid in (S.others || {})) {
-          const o = S.others[oid];
+        for (const oid in ((ds && ds.others) || {})) {
+          const o = ds.others[oid];
           if (o && o._dodgeTrail) peer += o._dodgeTrail.length;
         }
         /* v2.3.2287: + the radius the ghosts were actually drawn at, local
            and peer.  The counts alone cannot see a vista-scale bug: a
            full-size blob and a shrunken one are both "one ghost". */
-        return { rolling: !!S._dodgeRoll, mine: (S._dodgeTrail || []).length, peer,
+        return { rolling: !!(ds && ds._dodgeRoll), mine: ((ds && ds._dodgeTrail) || []).length, peer,
           mineR: this._dodgeGhostR != null ? this._dodgeGhostR : null,
           peerR: this._dodgeGhostPeerR != null ? this._dodgeGhostPeerR : null };
       };
@@ -5929,10 +5931,8 @@ export class EffectsRenderer {
           const subSize = Math.max(11, Math.round(fontSize * 0.65));
           const sub = new Text({
             text: dmg.subText,
-            style: { ...baseStyle, fontSize: subSize, fill: '#888' },
+            style: cloneTextStyle(baseStyle, subSize, '#888'),
           });
-          sub.style.fill = '#888';
-          sub.style.fontSize = subSize;
           sub.anchor.set(0, 0.5);
           this.dmgLayer.addChild(sub);
           this.dmgTexts.push(sub);
@@ -9966,7 +9966,7 @@ export class EffectsRenderer {
         gfx.stroke({ color: ringColor, width: 2 * G_, alpha });
         /* Bag emoji icon. */
         if (!l._pixiIcon || l._pixiIcon.destroyed) {
-          l._pixiIcon = new Text({ text: '💀', style: { ...LABEL_STYLE_EMOJI, fontSize: 18 * G_ } });
+          l._pixiIcon = new Text({ text: '💀', style: cloneTextStyle(LABEL_STYLE_EMOJI, 18 * G_) });
           l._pixiIcon.anchor.set(0.5, 0.5);
           this.lootLayer.addChild(l._pixiIcon);
         }
@@ -9975,19 +9975,19 @@ export class EffectsRenderer {
         l._pixiIcon.alpha = alpha;
         /* Timer text below. */
         if (!l._pixiTimer || l._pixiTimer.destroyed) {
-          l._pixiTimer = new Text({ text: '', style: { ...LABEL_STYLE, fontSize: 8 * G_, fontWeight: '700' } });
+          l._pixiTimer = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 8 * G_, null, '700') });
           l._pixiTimer.anchor.set(0.5, 0);
           this.lootLayer.addChild(l._pixiTimer);
         }
         const tStr = Math.ceil(timeLeft) + 's';
         if (l._pixiTimer.text !== tStr) l._pixiTimer.text = tStr;
-        l._pixiTimer.style.fill = urgency > 0.7 ? '#ff5e6c' : '#ea580c';
+        setTextFill(l._pixiTimer, urgency > 0.7 ? '#ff5e6c' : '#ea580c');
         l._pixiTimer.x = l.x;
         l._pixiTimer.y = l.y + 22 * G_ + bob;
         l._pixiTimer.alpha = alpha;
         /* Item count above. */
         if (!l._pixiCount || l._pixiCount.destroyed) {
-          l._pixiCount = new Text({ text: '', style: { ...LABEL_STYLE, fontSize: 7 * G_, fontWeight: '700' } });
+          l._pixiCount = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7 * G_, null, '700') });
           l._pixiCount.anchor.set(0.5, 1);
           this.lootLayer.addChild(l._pixiCount);
         }
@@ -10015,7 +10015,7 @@ export class EffectsRenderer {
         gfx.circle(l.x, l.y + bob, 12);
         gfx.stroke({ color: wColor, width: 2, alpha });
         if (!l._pixiWpnLabel || l._pixiWpnLabel.destroyed) {
-          l._pixiWpnLabel = new Text({ text: '', style: { ...LABEL_STYLE, fontSize: 7, fontWeight: '700' } });
+          l._pixiWpnLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
           l._pixiWpnLabel.anchor.set(0.5, 0);
           l._pixiWpnLabel.zIndex = LOOT_Z.label;   /* v2.3.2771 */
           this.lootLayer.addChild(l._pixiWpnLabel);
@@ -10027,7 +10027,7 @@ export class EffectsRenderer {
            bit that was missing. */
         const wStr = (l.weaponName || 'Weapon') + (l.weaponMystery ? ' ?' : '');
         if (l._pixiWpnLabel.text !== wStr) l._pixiWpnLabel.text = wStr;
-        l._pixiWpnLabel.style.fill = l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */;
+        setTextFill(l._pixiWpnLabel, l.weaponTierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
         l._pixiWpnLabel.x = l.x;
         l._pixiWpnLabel.y = l.y + 38 + bob;
         l._pixiWpnLabel.alpha = alpha;
@@ -10073,13 +10073,13 @@ export class EffectsRenderer {
         gfx.circle(l.x, l.y + bob, 13);
         gfx.stroke({ color: rColor, width: 2, alpha });
         if (!l._pixiRareLabel || l._pixiRareLabel.destroyed) {
-          l._pixiRareLabel = new Text({ text: '', style: { ...LABEL_STYLE, fontSize: 7, fontWeight: '700' } });
+          l._pixiRareLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
           l._pixiRareLabel.anchor.set(0.5, 0);
           l._pixiRareLabel.zIndex = LOOT_Z.label;   /* v2.3.2771 */
           this.lootLayer.addChild(l._pixiRareLabel);
         }
         if (l._pixiRareLabel.text !== _rareStr) l._pixiRareLabel.text = _rareStr;
-        l._pixiRareLabel.style.fill = '#F5C542';
+        setTextFill(l._pixiRareLabel, '#F5C542');
         l._pixiRareLabel.x = l.x;
         l._pixiRareLabel.y = l.y + (l.hasWeapon ? 48 : 38) + bob;
         l._pixiRareLabel.alpha = alpha;
@@ -10105,7 +10105,7 @@ export class EffectsRenderer {
                       : l.weapon.type === 'staff' ? '🪄'
                       : l.weapon.type === 'greatsword' ? '🗡️'
                       : '⚔️';
-          l._pixiIcon = new Text({ text: emoji, style: { ...LABEL_STYLE_EMOJI, fontSize: 16 } });
+          l._pixiIcon = new Text({ text: emoji, style: cloneTextStyle(LABEL_STYLE_EMOJI, 16) });
           l._pixiIcon.anchor.set(0.5, 0.5);
           this.lootLayer.addChild(l._pixiIcon);
         }
@@ -10114,12 +10114,12 @@ export class EffectsRenderer {
         l._pixiIcon.alpha = alpha;
         /* Name label. */
         if (!l._pixiLabel || l._pixiLabel.destroyed) {
-          l._pixiLabel = new Text({ text: l.weapon.name || '', style: { ...LABEL_STYLE, fontSize: 7, fontWeight: '700' } });
+          l._pixiLabel = new Text({ text: l.weapon.name || '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
           l._pixiLabel.anchor.set(0.5, 0);
           this.lootLayer.addChild(l._pixiLabel);
         }
         if (l._pixiLabel.text !== (l.weapon.name || '')) l._pixiLabel.text = l.weapon.name || '';
-        l._pixiLabel.style.fill = l.tierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */;
+        setTextFill(l._pixiLabel, l.tierColor || '#8B9695' /* v2.3.1233: Lantern common grey (was navy-palette #8890b8) */);
         l._pixiLabel.x = l.x;
         l._pixiLabel.y = l.y + 38 + bob;
         l._pixiLabel.alpha = alpha;
@@ -10283,7 +10283,7 @@ export class EffectsRenderer {
            recipient's per-share value and would otherwise see "0G". */
         if (ownsThis && l.coins) {
           if (!l._pixiLabel || l._pixiLabel.destroyed) {
-            l._pixiLabel = new Text({ text: '', style: { ...LABEL_STYLE, fontSize: 7, fontWeight: '700', fill: '#f5c542' } });
+            l._pixiLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, '#f5c542', '700') });
             l._pixiLabel.anchor.set(0.5, 0);
             this.lootLayer.addChild(l._pixiLabel);
           }
@@ -11153,28 +11153,16 @@ export class EffectsRenderer {
     const _near = wheelNodeView(S);
     /* v2.3.7041 (card TRE part 2; the owner: "Yes show pines"): and the town's
        and the commons' pines, for everyone (lifeSkills.js nodeShown), with
-       their label (the axe's badge) as for a player with the axe */
-    const nodes = _allNodes.filter((n) => nodeShown(_rpg, n) && (!_near || _near(n)));
+       their label (the axe's badge) as for a player with the axe.
+       v2.3.216: dispose orphaned sprites from the previous zone when nodes
+       disappear from S.gatherNodes or leave view.
+       v2.3.7180: reject off-screen nodes before nodeShown and swap two reused Sets. */
+    const nodes = syncVisibleGatherNodes(this, _allNodes, _near, _rpg, nodeShown);
     /* the Wheel's fishing spots in view, for WheelFish after the loop */
     const _wheelSpots = _near ? [] : null;
     if (typeof window !== 'undefined' && window.__btProbe) {
       window.__btWheelNodes = _near ? { total: _allNodes.length, drawn: nodes.length } : null;
     }
-
-    /* v2.3.216: dispose orphaned sprites from the previous zone.
-       _disposeNode only fires for nodes that are STILL in the array
-       but flipped !alive -- when S.gatherNodes is replaced wholesale
-       on a zone transition (e.g. meadow -> town), the previous
-       zone's nodes vanish from the array but their _pixiSprite /
-       _pixiTier / _pixiEmoji / _pixiTip* children stay parented in
-       nodeLayer and keep rendering. Track which nodes had sprites
-       on the last frame and dispose any that disappeared. */
-    if (!this._renderedNodes) this._renderedNodes = new Set();
-    const currentSet = new Set(nodes);
-    for (const oldNode of this._renderedNodes) {
-      if (!currentSet.has(oldNode)) this._disposeNode(oldNode);
-    }
-    this._renderedNodes = currentSet;
     /* Player position for proximity-tooltip distance test. */
     const px = S.player ? S.player.x : 0;
     const py = S.player ? S.player.y : 0;
@@ -11356,7 +11344,12 @@ export class EffectsRenderer {
         const _wantLayer = _isMineTarget ? this.overlayLayer
           : node.nodeType === 'fishSpot' ? this.lootLayer
             : this.entityLayer;
-        if (node._pixiSprite.parent !== _wantLayer) {
+        /* v2.3.7180 (card PERF PR 1): mirror entityRenderer.js:10402 (v2.3.3241) --
+           applyDepthBuckets moves trees/ore south of the player into nodeFrontLayer;
+           do not yank them back into entityLayer every frame (which caused two
+           full scene draw-list rebuilds per frame even standing still). */
+        if (node._pixiSprite.parent !== _wantLayer
+          && !(_wantLayer === this.entityLayer && node._pixiSprite.parent === this.nodeFrontLayer)) {
           if (_wantLayer === this.lootLayer) _wantLayer.addChildAt(node._pixiSprite, 0);
           else _wantLayer.addChild(node._pixiSprite);
         }
@@ -11372,7 +11365,8 @@ export class EffectsRenderer {
           : _ore ? (_ore.footY - node.y) || -0.001
           : _artBase != null
             ? -(NODE_SPRITE_ANCHOR_Y[node.nodeType] - _artBase) * node._pixiSprite.height : 0;
-        node._pixiSprite.zIndex = Math.round((node.y || 0) + node._pixiSprite._groundDy);
+        const _nz = Math.round((node.y || 0) + node._pixiSprite._groundDy);
+        if (node._pixiSprite._zIndex !== _nz && node._pixiSprite.parent !== this.entityLayer && node._pixiSprite.parent !== this.nodeFrontLayer) node._pixiSprite.zIndex = _nz;
       } else if (node.nodeType === 'tree') {
         /* v2.3.1275: procedural fallbacks get the same +50% as the
            sprites so nodes don't visibly shrink once textures resolve. */

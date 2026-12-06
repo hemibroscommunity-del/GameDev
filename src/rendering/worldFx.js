@@ -333,8 +333,13 @@ export class WorldFx {
      getBounds (screen space, so the zoom and the camera are already in it). */
   _nightTargets() {
     const er = this._er;
-    const plates = [], bodies = [];
-    if (!er) return { plates, bodies, props: [] };
+    /* v2.3.7180: reuse scratch arrays to avoid per-frame allocations at night */
+    const plates = this._ntPlates || (this._ntPlates = []);
+    const bodies = this._ntBodies || (this._ntBodies = []);
+    const props = this._ntProps || (this._ntProps = []);
+    plates.length = 0; bodies.length = 0; props.length = 0;
+    const out = this._ntOut || (this._ntOut = { plates, bodies, props });
+    if (!er) return out;
     const shown = (o) => {
       for (let n = o, d = 0; n && d < 8; n = n.parent, d++) {
         if (n.visible === false || (typeof n.alpha === 'number' && n.alpha <= 0.02)) return false;
@@ -355,15 +360,21 @@ export class WorldFx {
         }
       }
     } catch (e) { /* a missing light is a dark plate, never a crash */ }
-    const props = [];
     try {
       if (er.propDisplays) {
+        let pIdx = 0;
+        const pool = this._ntPropPool || (this._ntPropPool = []);
         for (const [id, spr] of er.propDisplays) {
-          if (spr && spr.texture && spr.texture !== Texture.EMPTY && shown(spr)) props.push({ id, spr });
+          if (spr && spr.texture && spr.texture !== Texture.EMPTY && shown(spr)) {
+            let slot = pool[pIdx];
+            if (!slot) { slot = { id, spr }; pool[pIdx] = slot; } else { slot.id = id; slot.spr = spr; }
+            props.push(slot);
+            pIdx++;
+          }
         }
       }
     } catch (e) { /* no props, no prop light */ }
-    return { plates, bodies, props };
+    return out;
   }
 
   update(S, cam, now) {
@@ -481,49 +492,83 @@ export class WorldFx {
     bg.width = w; bg.height = h;
     bg.tint = rgbHex(L.mul[0], L.mul[1], L.mul[2]);
 
-    /* the lights: you, everyone near you, and the fireflies */
-    const list = [];
+    /* the lights: you, everyone near you, and the fireflies
+       v2.3.7180: reuse scratch arrays and slot pools to avoid per-frame night GC */
+    const list = this._lmList || (this._lmList = []);
+    const listPool = this._lmListPool || (this._lmListPool = []);
+    list.length = 0;
+    const pushList = (x, y, r, c, a) => {
+      const i = list.length;
+      let o = listPool[i];
+      if (!o) { o = { x, y, r, c, a }; listPool[i] = o; } else { o.x = x; o.y = y; o.r = r; o.c = c; o.a = a; }
+      list.push(o);
+    };
     /* v2.3.2716: lanterns shrink with the figure carrying them -- the world
        map draws its people as specks (zonePlayerScale), and a full-size pool
        of light round a speck would light half the map */
     const ps = (x, y) => 1;
-    if (S.player && !(S.rpg && S.rpg.hp <= 0)) list.push({ x: S.player.x, y: S.player.y - 18 * ps(S.player.x, S.player.y), r: 165 * ps(S.player.x, S.player.y), c: 0xffd9a0, a: 1 });
+    if (S.player && !(S.rpg && S.rpg.hp <= 0)) pushList(S.player.x, S.player.y - 18 * ps(S.player.x, S.player.y), 165 * ps(S.player.x, S.player.y), 0xffd9a0, 1);
     if (S.others) {
       for (const id in S.others) {
         const o = S.others[id];
         if (!o || o._isDead) continue;
         const ox = o.renderX != null ? o.renderX : o.x, oy = o.renderY != null ? o.renderY : o.y;
         if (ox < cx - 200 || ox > cx + viewW + 200 || oy < cy - 200 || oy > cy + viewH + 200) continue;
-        list.push({ x: ox, y: oy - 18 * ps(ox, oy), r: 125 * ps(ox, oy), c: 0xffd29a, a: 0.85 });
+        pushList(ox, oy - 18 * ps(ox, oy), 125 * ps(ox, oy), 0xffd29a, 0.85);
         if (list.length > 14) break;
       }
     }
     for (let i = 0; i < this._motes.length; i++) {
       const m = this._motes[i];
-      if (m.visible && m._firefly) list.push({ x: m.x, y: m.y, r: 36, c: 0xd8ff8a, a: m.alpha * 0.9 });
+      if (m.visible && m._firefly) pushList(m.x, m.y, 36, 0xd8ff8a, m.alpha * 0.9);
     }
     /* v2.3.6960 (card LIT): the lanterns (you first, then the nearest others)
        as the lit program's lamps, in CSS px from the screen's top left */
     const cssK = (cam.cssW || viewW) / Math.max(1, viewW);
-    const litLamps = [];
-    if (litOn()) {
+    const litLamps = this._lmLit || (this._lmLit = []);
+    const litPool = this._lmLitPool || (this._lmLitPool = []);
+    litLamps.length = 0;
+    const pushLamp = (x, y, r, a, d) => {
+      const i = litLamps.length;
+      let o = litPool[i];
+      if (!o) { o = { x, y, r, a, d }; litPool[i] = o; } else { o.x = x; o.y = y; o.r = r; o.a = a; o.d = d; }
+      litLamps.push(o);
+    };
+    const isLitOn = litOn();
+    if (isLitOn) {
       for (let i = 0; i < list.length && litLamps.length < 2; i++) {
         const l = list[i];
         if (l.r < 100) continue;   /* a firefly lights nothing's shape */
-        litLamps.push({ x: (l.x - cx) * cssK, y: (l.y - cy) * cssK, r: l.r * 1.4 * cssK, a: l.a * L.lamp, d: i });
+        pushLamp((l.x - cx) * cssK, (l.y - cy) * cssK, l.r * 1.4 * cssK, l.a * L.lamp, i);
       }
     }
     /* world-space lights (lanterns, fireflies) into light-map space */
-    const lights = [];
+    const lights = this._lmLights || (this._lmLights = []);
+    const lightPool = this._lmLightPool || (this._lmLightPool = []);
+    lights.length = 0;
+    const pushLight = (tex, x, y, lw, lh, c, a) => {
+      const i = lights.length;
+      let o = lightPool[i];
+      if (!o) { o = { tex, x, y, w: lw, h: lh, c, a }; lightPool[i] = o; } else { o.tex = tex; o.x = x; o.y = y; o.w = lw; o.h = lh; o.c = c; o.a = a; }
+      lights.push(o);
+    };
     const lampK = 0.35 + 0.65 * L.lamp;
     for (let i = 0; i < list.length; i++) {
       const l = list[i];
-      lights.push({ tex: 'glow', x: (l.x - cx) * k, y: (l.y - cy) * k, w: l.r * 2 * k, h: l.r * 2 * k, c: l.c, a: Math.min(1, l.a * lampK) });
+      pushLight('glow', (l.x - cx) * k, (l.y - cy) * k, l.r * 2 * k, l.r * 2 * k, l.c, Math.min(1, l.a * lampK));
     }
     /* screen-space ones: plates and monsters, measured where they are drawn */
     const gk = w / Math.max(1, cam.cssW || viewW);
     const { plates, bodies, props } = this._nightTargets();
-    const halos = [];
+    const halos = this._lmHalos || (this._lmHalos = []);
+    const haloPool = this._lmHaloPool || (this._lmHaloPool = []);
+    halos.length = 0;
+    const pushHalo = (x, y, r, c, a) => {
+      const i = halos.length;
+      let o = haloPool[i];
+      if (!o) { o = { x, y, r, c, a }; haloPool[i] = o; } else { o.x = x; o.y = y; o.r = r; o.c = c; o.a = a; }
+      halos.push(o);
+    };
     const sk = viewW / Math.max(1, cam.cssW || viewW);   /* screen px -> world px */
     /* props: a soft moonlit wash over each, then its own painted lights */
     for (let i = 0; i < props.length; i++) {
@@ -531,7 +576,7 @@ export class WorldFx {
       let b; try { b = spr.getBounds(); } catch (e) { continue; }
       if (!b || b.width < 2) continue;
       const rr = (Math.max(b.width, b.height) * 0.5 / 0.4) * gk;
-      lights.push({ tex: 'glowTight', x: (b.x + b.width / 2) * gk, y: (b.y + b.height * 0.55) * gk, w: rr * 2, h: rr * 2, c: 0xc4d4ff, a: 0.24 * lampK });
+      pushLight('glowTight', (b.x + b.width / 2) * gk, (b.y + b.height * 0.55) * gk, rr * 2, rr * 2, 0xc4d4ff, 0.24 * lampK);
       const pls = Object.prototype.hasOwnProperty.call(PROP_LIGHTS, id) ? PROP_LIGHTS[id] : null;
       if (!pls) continue;
       const flipped = spr.scale && spr.scale.x < 0;
@@ -542,17 +587,17 @@ export class WorldFx {
         /* a flame breathes; a lamp barely; a window holds still */
         const fl = pl.k === 'flame' ? 0.82 + 0.18 * Math.sin(now / 90 + j * 1.7) * Math.sin(now / 37 + j)
           : pl.k === 'lamp' ? 0.95 + 0.05 * Math.sin(now / 400 + j) : 1;
-        lights.push({ tex: 'glow', x: (b.x + u * b.width) * gk, y: (b.y + pl.v * b.height) * gk, w: r * 2, h: r * 2,
-          c: PROP_LIGHT_TINT[pl.k] || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
+        pushLight('glow', (b.x + u * b.width) * gk, (b.y + pl.v * b.height) * gk, r * 2, r * 2,
+          PROP_LIGHT_TINT[pl.k] || 0xffd27a, Math.min(1, 0.95 * fl * lampK));
         /* v2.3.6960: a flame or a lamp lights the shapes round it too */
-        if (pl.k !== 'window' && litOn()) litLamps.push({ x: b.x + u * b.width, y: b.y + pl.v * b.height, r: pl.r * b.height * 1.5, a: 0.9 * fl * L.lamp, d: 2 });
+        if (pl.k !== 'window' && isLitOn) pushLamp(b.x + u * b.width, b.y + pl.v * b.height, pl.r * b.height * 1.5, 0.9 * fl * L.lamp, 2);
         /* ...and a small halo AT the flame or the lamp glass, drawn above the
            night (the `glows` layer), so the source itself shines rather than
            merely being lit.  Windows light the room behind them, not the air,
            so they get none. */
         if (pl.k !== 'window') {
-          halos.push({ x: cam.cx + (b.x + u * b.width) * sk, y: cam.cy + (b.y + pl.v * b.height) * sk,
-            r: pl.r * b.height * sk * 0.32, c: PROP_LIGHT_TINT[pl.k], a: 0.42 * fl * L.lamp });
+          pushHalo(cam.cx + (b.x + u * b.width) * sk, cam.cy + (b.y + pl.v * b.height) * sk,
+            pl.r * b.height * sk * 0.32, PROP_LIGHT_TINT[pl.k], 0.42 * fl * L.lamp);
         }
       }
     }
@@ -568,9 +613,9 @@ export class WorldFx {
         if (gx < cx - 300 || gx > cx + viewW + 300 || gy < cy - 300 || gy > cy + viewH + 300) return;
         const r = 0.55 * hh;
         const fl = 0.95 + 0.05 * Math.sin(now / 400 + fx * 0.01);
-        lights.push({ tex: 'glow', x: (gx - cx) * k, y: (gy - cy) * k, w: r * 2 * k, h: r * 2 * k, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: Math.min(1, 0.95 * fl * lampK) });
-        if (litOn()) litLamps.push({ x: (gx - cx) * cssK, y: (gy - cy) * cssK, r: r * 1.5 * cssK, a: 0.9 * fl * L.lamp, d: 2 });
-        halos.push({ x: gx, y: gy, r: r * 0.32, c: PROP_LIGHT_TINT.lamp || 0xffd27a, a: 0.42 * fl * L.lamp });
+        pushLight('glow', (gx - cx) * k, (gy - cy) * k, r * 2 * k, r * 2 * k, PROP_LIGHT_TINT.lamp || 0xffd27a, Math.min(1, 0.95 * fl * lampK));
+        if (isLitOn) pushLamp((gx - cx) * cssK, (gy - cy) * cssK, r * 1.5 * cssK, 0.9 * fl * L.lamp, 2);
+        pushHalo(gx, gy, r * 0.32, PROP_LIGHT_TINT.lamp || 0xffd27a, 0.42 * fl * L.lamp);
       });
     }
     /* v2.3.6970 (card LIT, PR 11): THE FLAME FIELDS GLOW AT NIGHT.  Their
@@ -586,7 +631,7 @@ export class WorldFx {
         embers++;
         const r = size * 0.95;
         const fl = 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);
-        lights.push({ tex: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
+        lights.push({ k: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
       });
     }
     this._drawHalos(halos);
@@ -606,7 +651,7 @@ export class WorldFx {
          v2.3.2716: the tight-core light, its full part (the inner 40%)
          sized to the body, the tail dispersing well past it */
       const r = (Math.max(b.width, b.height) * 0.55 / 0.4) * gk;
-      lights.push({ tex: 'glowTight', x: (b.x + b.width / 2) * gk, y: (b.y + b.height * 0.55) * gk, w: r * 2, h: r * 2, c: 0xc4d4ff, a: 0.6 * lampK });
+      pushLight('glowTight', (b.x + b.width / 2) * gk, (b.y + b.height * 0.55) * gk, r * 2, r * 2, 0xc4d4ff, 0.6 * lampK);
     }
     /* plates: nine-slice softboxes, their bright middle exactly over the
        plate, full white -- the plate reads as it does by day */
