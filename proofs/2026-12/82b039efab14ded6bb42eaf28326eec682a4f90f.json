@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "82b039efab14ded6bb42eaf28326eec682a4f90f",
+  "tree": "562385b27eda1e4d85b68d10ea233105915c8dc6",
+  "committedAt": "2026-12-06T14:42:03-08:00",
+  "subject": "v2.3.7186 (card PERF): smooth skateboard preload with budgeted GPU upload queue, 1-row palette atlas updates, serialized monster look loads, and staggered display creation (#2634)",
+  "files": 10247,
+  "bytes": 1171720110,
+  "listingSha256": "5c5de20787651357d10f710f25e116b1e0b94fddaaa478b0c92fea848ae346b9",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
