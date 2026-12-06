@@ -67,6 +67,7 @@ import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 import { assetUrl } from '../game/assetUrl.js';                  /* v2.3.6744: each sheet and page at its file's version (card KEEP) */
 import { loadSheetPage, freeSheetPage, forgetSheet } from './sheetPage.js';   /* v2.3.6744: ...the page at its OWN version, not the sheet's */
+import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): pre-upload object pages smoothly ahead of first draw */
 
 const BASE = '/world/objects/';
 const CACHE_PREFIX = 'wheel-object/';
@@ -327,6 +328,7 @@ async function loadPalettePage(url, image) {
   const src = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba,
     alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true, shapeRows: m.shapeRows || 0 });
   if (!src) return null;
+  queueGpuUpload(src, { priority: 0 });   /* v2.3.7186 (card PERF): pre-upload object page ahead of first draw */
   noteShape('page', m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
   const sheet = new Spritesheet({ texture: new Texture({ source: src }), data: m.data, cachePrefix: CACHE_PREFIX });
   sheet.parseSync();

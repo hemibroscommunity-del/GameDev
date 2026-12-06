@@ -125,8 +125,17 @@ function atlas() {
     resource: data, width: ATLAS_W, height: ATLAS_ROWS,
     format: 'rgba8unorm', scaleMode: 'nearest', alphaMode: 'premultiplied-alpha', label: 'bt-palette-atlas',
   });
-  _atlas = { data, source, free: [], next: 0, used: 0 };
+  _atlas = { data, source, free: [], next: 0, used: 0, dirtyRow: -1 };
   return _atlas;
+}
+/* v2.3.7186 (card PERF): when the 256x256 palette atlas is already allocated
+   on the GPU, upload only the single 1 KB modified row via gl.texSubImage2D
+   instead of re-uploading all 256 KB on every ground chunk, object page, or
+   monster strip.  First allocation / rebuild falls through to full upload. */
+function _atlasRowUpdate(A, row) {
+  A.dirtyRow = row;
+  try { A.source.update(); }
+  finally { A.dirtyRow = -1; }
 }
 export function paletteAtlasSource() { return atlas().source; }
 function takeRow(rgba) {
@@ -137,7 +146,7 @@ function takeRow(rgba) {
   A.data.fill(0, o, o + ATLAS_W * 4);
   A.data.set(rgba.subarray(0, Math.min(rgba.length, ATLAS_W * 4)), o);
   A.used++;
-  A.source.update();
+  _atlasRowUpdate(A, row);
   return row;
 }
 function giveRow(row) {
@@ -928,6 +937,12 @@ function patchPipes() {
     const U = glUploadBufferImageResource;
     const up = U.upload;
     U.upload = function (source, glTexture, gl, webGLVersion, targetOverride, forceAllocation = false) {
+      if (_atlas && source === _atlas.source && !forceAllocation && _atlas.dirtyRow >= 0 && glTexture.width === ATLAS_W && glTexture.height === ATLAS_ROWS) {
+        const r = _atlas.dirtyRow;
+        const o = r * ATLAS_W * 4;
+        gl.texSubImage2D(targetOverride || glTexture.target, 0, 0, r, ATLAS_W, 1, glTexture.format, glTexture.type, _atlas.data.subarray(o, o + ATLAS_W * 4));
+        return;
+      }
       if (!source || !source._btPal) return up.call(this, source, glTexture, gl, webGLVersion, targetOverride, forceAllocation);
       /* v2.3.5257: a strip kept deflated a frame at a time (framePack.js) is
          whole again before a chip is sent it (a second renderer, Pixi's
@@ -1336,7 +1351,7 @@ export function paletteRowTake() {
   if (row < 0) { _stats.rowsFull++; return -1; }
   A.data.fill(0, row * ATLAS_W * 4, (row + 1) * ATLAS_W * 4);
   A.used++;
-  A.source.update();
+  _atlasRowUpdate(A, row);
   return row;
 }
 /** The row's colours (`rgba`, 4 bytes each, premultiplied) written again. */
@@ -1344,7 +1359,7 @@ export function paletteRowWrite(row, rgba) {
   if (!_atlas || row < 0) return;
   const o = row * ATLAS_W * 4;
   _atlas.data.set(rgba.subarray(0, Math.min(rgba.length, ATLAS_W * 4)), o);
-  _atlas.source.update();
+  _atlasRowUpdate(_atlas, row);
 }
 export function paletteRowGive(row) { giveRow(row); }
 

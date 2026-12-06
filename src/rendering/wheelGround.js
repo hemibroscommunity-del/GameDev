@@ -48,6 +48,7 @@ import { noteGround, litOn } from './litShape.js';   /* v2.3.6963: the ground li
 import { ZONES, wheelLandAt } from '../data/zones.js';   /* v2.3.6964: the Flame Fields' ground holds fire */
 import { isRiding, RIDE_MULT } from '../game/ride.js';   /* v2.3.3843: further ahead of the board */
 import { sw } from '../game/switches.js';   /* v2.3.6382: `?groundsend=0` */
+import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): pace off-screen ground GPU uploads */
 const LAVA_GLOW = !sw('litfx');   /* v2.3.7108: the Flame Fields' lava glows only with the lit effects (_sprite) */
 
 /* v2.3.6964 (card LIT, PR 5): a point of the Flame Fields, past BroTown's
@@ -482,7 +483,7 @@ export class WheelGround {
       /* freed, or the whole ground torn down, while it was being laid --
          v2.3.3076: or its renderer gone (_orphaned) */
       if (this.dead || this._orphaned() || this.pieces.get(key) !== rec) return;
-      rec.sprite = this._sprite(m, info, i, j);
+      rec.sprite = this._sprite(m, info, i, j, onScreen);
       rec.ready = true;
       if (this.water) this.water.set(key, i, j, m.wf, info, rec.sprite.texture, rec.sprite);
       this._short(rec, m);
@@ -505,7 +506,7 @@ export class WheelGround {
 
   /* the sprite of a piece the worker laid: one ground px of the apron shown
      each side, half a game px */
-  _sprite(m, info, i, j) {
+  _sprite(m, info, i, j, onScreen = true) {
     const a = info.chunk.apronPx - 1, cs = info.chunk.gamePx, half = cs / info.chunk.px;
     /* v2.3.6964 (card LIT, PR 5): a piece in the Flame Fields holds fire --
        its lava's and embers' colours glow (litShape.js litLight).
@@ -517,7 +518,7 @@ export class WheelGround {
     s.x = i * cs - half; s.y = j * cs - half;
     s.width = cs + 2 * half; s.height = cs + 2 * half;
     this.pieceRoot.addChild(s);
-    this._toGpu(src);
+    this._toGpu(src, onScreen);
     return s;
   }
 
@@ -582,9 +583,17 @@ export class WheelGround {
      Kept when there is no renderer to upload with, or its context is lost
      (an upload there would not count), or the upload throws -- the piece is
      then uploaded the usual way, from its source, when first drawn. */
-  _toGpu(src) {
+  _toGpu(src, onScreen = true) {
     const r = this._app && this._app.renderer;
     if (!r || !r.texture || typeof r.texture.initSource !== 'function') return;
+    /* v2.3.7186 (card PERF): ahead (off-screen) ground chunks pace through
+       uploadQueue so 6 in-flight chunks never stack synchronous texImage2D
+       calls on one skateboard frame; onDone frees the CPU bytes right after
+       upload.  On-screen chunks upload immediately. */
+    if (!onScreen) {
+      if (queueGpuUpload(src, { priority: 0, onDone: () => letGoOfColours(src) })) return;
+      if (src._gpuData && src._gpuData[r.uid]) return;
+    }
     try {
       const gl = r.gl;
       if (gl && typeof gl.isContextLost === 'function' && gl.isContextLost()) return;

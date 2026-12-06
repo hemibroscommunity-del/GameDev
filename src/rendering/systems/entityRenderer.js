@@ -54,6 +54,7 @@ import { queueWaterBlow } from '../waterAttackFx.js';   /* v2.3.4355: the water 
 import { WATER_FX } from '@/data/waterAttack.js';
 import { attackStripFrame, attackRecoverMs, attackWindDelay, hopFinishPos, hopIsDown, hopInAir, idleStripFrame, hoverLift } from '@/game/monsterStrips.js';   /* v2.3.4355: the water frog's strips */
 import { wheelArtTick, wheelArtOn, wheelArtReady, wheelArtWaiting } from '../wheelMonsterArt.js'; /* v2.3.2989: the Wheel's monsters' looks, loaded as you walk toward them */
+import { takeMonsterDisplaySlot } from '../uploadQueue.js'; /* v2.3.7186 (card PERF): stagger monster display + nameplate creation per frame */
 import { MONSTER_VARIANTS, maybeTransformMonster } from '../../data/monsterVariants.js';
 import { getDeathFrame as getPlayerDeathFrame, hasDeathSprites as hasPlayerDeathSprites, frameForElapsed as playerDeathFrameForElapsed } from '../playerDeathSprites.js';
 import { deathCrumble } from '../deathCrumble.js';   /* v2.3.2712: the crumbling corpse */
@@ -8232,6 +8233,9 @@ export class EntityRenderer {
       /* v2.3.2913: alive again on the same display -- drop any leftover pieces */
       if (display && display._deathFx) clearMonsterDeath(display);
       if (!display) {
+        /* v2.3.7186 (card PERF): stagger new Wheel monster displays + Canvas2D
+           nameplates to 2/frame in play so approaching a land never spikes one frame. */
+        if (_artOn && !takeMonsterDisplaySlot(now)) continue;
         display = createMonsterDisplay(m);
         this.entityLayer.addChild(display);
         /* v2.3.1472: the above-head UI rides its own layer (above the

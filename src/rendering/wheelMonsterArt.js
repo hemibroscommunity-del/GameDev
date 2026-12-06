@@ -296,9 +296,23 @@ export function wheelArtTick(S, monsters, now) {
   wheelArtStats.land = mine;
   wheelArtStats.near = [Math.round(bx), Math.round(by)];
   /* v2.3.7184: request your own land's nearest monster looks first, ahead of
-     neighbouring lands' looks across the water */
-  for (const [k] of [...nearOwn.entries()].sort((a, b) => a[1] - b[1])) want(k, now);
-  for (const [k] of [...nearOther.entries()].sort((a, b) => a[1] - b[1])) if (!nearOwn.has(k)) want(k, now);
+     neighbouring lands' looks across the water.
+     v2.3.7186 (card PERF): start at most one new look at a time so nearest
+     monsters finish loading faster instead of interleaving strips across
+     multiple looks on stripRead's 1-at-a-time hi lane (and never bursting
+     multiple monster groups ready on the same frame). */
+  let hasLoading = false;
+  for (const e of _looks.values()) if (e.state === 'loading') { hasLoading = true; break; }
+  const ask = (k) => {
+    const had = _looks.get(k);
+    if (had && had.state !== 'failed') { had.lastNear = now; return; }
+    if (hasLoading) return;
+    want(k, now);
+    const after = _looks.get(k);
+    if (after && after.state === 'loading') hasLoading = true;
+  };
+  for (const [k] of [...nearOwn.entries()].sort((a, b) => a[1] - b[1])) ask(k);
+  for (const [k] of [...nearOther.entries()].sort((a, b) => a[1] - b[1])) if (!nearOwn.has(k)) ask(k);
   for (const [k, e] of _looks) {
     if (keep.has(k)) { e.lastNear = now; continue; }
     if (e.state !== 'ready' || now - e.lastNear < FREE_AFTER) continue;
