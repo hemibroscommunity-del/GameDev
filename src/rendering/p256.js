@@ -550,11 +550,14 @@ export function startP256Pack(renderer, canvas) {
   if (_timer) clearInterval(_timer);
   /* v2.3.7184: pack one picture at a time (like framePack.js), largest raw
      buffers first, so _toPack frees multi-MB buffers immediately without
-     allocating dozens of idx.slice() copies or flooding png8Worker at once */
+     allocating dozens of idx.slice() copies or flooding png8Worker at once.
+     v2.3.7186 (card PERF): upload only the ONE chosen source per iteration
+     instead of looping initSource() over every queued source synchronously. */
   let packing = false;
   const drainPack = async () => {
     if (packing) return;
     packing = true;
+    const failed = new Set();
     try {
       while (_toPack.size) {
         const gl = renderer.gl;
@@ -562,15 +565,16 @@ export function startP256Pack(renderer, canvas) {
         let next = null, bestLen = -1;
         for (const src of _toPack) {
           if (src.destroyed) { _toPack.delete(src); continue; }
-          if (!(src._gpuData && src._gpuData[renderer.uid])) {
-            try { renderer.texture.initSource(src); } catch (e) { continue; }
-            if (!(src._gpuData && src._gpuData[renderer.uid])) continue;
-            _pk.sent++;
-          }
+          if (failed.has(src)) continue;
           const len = (src.resource && src.resource.length) || 0;
           if (len > bestLen) { bestLen = len; next = src; }
         }
         if (!next) break;
+        if (!(next._gpuData && next._gpuData[renderer.uid])) {
+          try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
+          if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
+          _pk.sent++;
+        }
         _toPack.delete(next);
         await pack(next, renderer);
       }
