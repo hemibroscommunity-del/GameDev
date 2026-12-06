@@ -548,8 +548,9 @@ let _timer = 0;
 export function startP256Pack(renderer, canvas) {
   if (!WANTED || typeof CompressionStream === 'undefined') return;
   if (_timer) clearInterval(_timer);
-  /* v2.3.7184: pack one picture at a time (like framePack.js) so _toPack never
-     allocates dozens of idx.slice() copies or floods png8Worker simultaneously */
+  /* v2.3.7184: pack one picture at a time (like framePack.js), largest raw
+     buffers first, so _toPack frees multi-MB buffers immediately without
+     allocating dozens of idx.slice() copies or flooding png8Worker at once */
   let packing = false;
   const drainPack = async () => {
     if (packing) return;
@@ -558,7 +559,7 @@ export function startP256Pack(renderer, canvas) {
       while (_toPack.size) {
         const gl = renderer.gl;
         if (!gl || gl.isContextLost()) break;
-        let next = null;
+        let next = null, bestLen = -1;
         for (const src of _toPack) {
           if (src.destroyed) { _toPack.delete(src); continue; }
           if (!(src._gpuData && src._gpuData[renderer.uid])) {
@@ -566,8 +567,8 @@ export function startP256Pack(renderer, canvas) {
             if (!(src._gpuData && src._gpuData[renderer.uid])) continue;
             _pk.sent++;
           }
-          next = src;
-          break;
+          const len = (src.resource && src.resource.length) || 0;
+          if (len > bestLen) { bestLen = len; next = src; }
         }
         if (!next) break;
         _toPack.delete(next);
@@ -585,6 +586,7 @@ export function startP256Pack(renderer, canvas) {
       if (_toPack.size) drainPack();
     } catch (e) { /* next time */ }
   }, 1000);
+  if (_toPack.size) drainPack();
   /* the graphics lost: every packed picture unpacked at once */
   try { canvas.addEventListener('webglcontextlost', () => { for (const s of [..._packed]) unpack(s); }); } catch (e) { /* the rebuild still waits */ }
 }

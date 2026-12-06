@@ -157,19 +157,21 @@ function check(name, ok, info) {
   const stripIdxs = log.map((e, i) => e.kind === 'strip' ? i : -1).filter((i) => i >= 0);
   const wholeIdxs = log.map((e, i) => e.kind === 'whole' ? i : -1).filter((i) => i >= 0);
   const deflateIdxs = log.map((e, i) => e.kind === 'deflate' ? i : -1).filter((i) => i >= 0);
+  const hairIdxs = log.map((e, i) => e.kind === 'hairmask' ? i : -1).filter((i) => i >= 0);
   const firstDeflate = Math.min(...deflateIdxs);
-  const lastRead = Math.max(...log.map((e, i) => e.kind !== 'deflate' ? i : -1));
+  const lastNonMaskRead = Math.max(...stripIdxs, ...wholeIdxs);
+  const tailHairIdxs = hairIdxs.slice(4);   /* first 4 started before strips/whole/deflates were queued */
 
   check('§2a every queued read and deflate resolved cleanly', results.every((r) => !!r), { total: results.length, ok: results.filter(Boolean).length });
   check('§2b monster strips run strictly 1 at a time (peak RAM <= 1 strip)', maxStrip === 1, { maxStrip });
-  check('§2c monster strips preempt remaining hairmasks and all regular whole reads',
-    stripIdxs.length === 3 && Math.max(...stripIdxs) < Math.min(...wholeIdxs) && Math.min(...stripIdxs) <= 4,
-    { stripIdxs, wholeIdxs, order: log.map((e) => e.kind) });
-  check('§2d hairmasks run up to 4 concurrently when no monster strip is waiting, regular whole reads 1 at a time',
+  check('§2c monster strips preempt remaining hairmasks, all regular whole reads, and all deflates',
+    stripIdxs.length === 3 && Math.max(...stripIdxs) < Math.min(...wholeIdxs) && Math.max(...stripIdxs) < firstDeflate && Math.min(...stripIdxs) <= 4,
+    { stripIdxs, wholeIdxs, deflateIdxs, order: log.map((e) => e.kind) });
+  check('§2d hairmasks run up to 4 concurrently when higher lanes are empty, regular whole reads 1 at a time',
     maxHairmask === 4 && maxWholeNonMask === 1, { maxHairmask, maxWholeNonMask });
-  check('§2e deflateOnWorker runs strictly 1 at a time, ONLY after all reads finish, never overlapping reads',
-    maxDeflate === 1 && deflateOverlapRead === 0 && firstDeflate > lastRead,
-    { maxDeflate, deflateOverlapRead, firstDeflate, lastRead });
+  check('§2e deflateOnWorker runs strictly 1 at a time after all strip/whole reads, never overlapping reads, and ahead of remaining hairmasks',
+    maxDeflate === 1 && deflateOverlapRead === 0 && firstDeflate > lastNonMaskRead && Math.max(...deflateIdxs) < Math.min(...tailHairIdxs),
+    { maxDeflate, deflateOverlapRead, firstDeflate, lastNonMaskRead, deflateIdxs, tailHairIdxs });
 }
 
 console.log(`\nlook-expand-lit: ${pass} passed, ${fail} failed`);

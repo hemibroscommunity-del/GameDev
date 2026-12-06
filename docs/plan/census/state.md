@@ -1796,8 +1796,8 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/stripRead.js | 29 | `_w` | let null | own | own | - | - | never |
 | rendering/stripRead.js | 30 | `_wait` | const Map | own | own | - | - | never |
 | rendering/stripRead.js | 31 | `_stats` | const object | own | own | - | - | never |
-| rendering/stripRead.js | 96 | `_sched` | const object | own | own | - | - | ? |
-| rendering/stripRead.js | 210 | `_shapeOf` | let null | own | own | - | - | ? |
+| rendering/stripRead.js | 99 | `_sched` | const object | own | own | - | - | ? |
+| rendering/stripRead.js | 212 | `_shapeOf` | let null | own | own | - | - | ? |
 | rendering/systems/ambientFx.js | 50 | `_TEX` | let null | own | own | - | - | never |
 | rendering/systems/bowFeelFx.js | 31 | `_last` | let null | own | own | - | - | never |
 | rendering/systems/bowFeelFx.js | 32 | `_drawn` | let number | own | own | - | - | never |
