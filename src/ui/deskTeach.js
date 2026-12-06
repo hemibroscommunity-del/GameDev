@@ -127,14 +127,32 @@ function toast(words, now) {
 
 /* ── 2. the resource a quest wants ── */
 function resourceTick(S) {
-  let pt = null;
-  try { pt = questRoutePoint(S.currentZone, S.rpg || null, S); } catch (e) { pt = null; }
-  let kind = null;
-  if (pt && pt.way === 'node') {
-    for (const n of S.gatherNodes || []) { if (n && n.alive && Math.abs(n.x - pt.x) < 2 && Math.abs(n.y - pt.y) < 2) { kind = n.nodeType; break; } }
+  /* v2.3.7182: cache questRoutePoint when player cell, zone, quests, and nodes are unchanged */
+  const q = S.rpg && S.rpg.quests;
+  let qSig = '';
+  if (q && q.active) {
+    for (const k in q.active) qSig += k + ':' + (q.active[k] && q.active[k].count || 0) + ';';
+  }
+  const pxB = S.player ? (S.player.x / 48) | 0 : 0;
+  const pyB = S.player ? (S.player.y / 48) | 0 : 0;
+  const rKey = (S.currentZone || '') + '|' + pxB + '|' + pyB + '|' + qSig + '|' + (S.gatherNodes ? S.gatherNodes.length : 0);
+  const rc = resourceTick._c || (resourceTick._c = { key: '', pt: null, kind: null, nodes: null });
+  let pt, kind;
+  if (rc.key === rKey && rc.nodes === S.gatherNodes) {
+    pt = rc.pt;
+    kind = rc.kind;
+  } else {
+    pt = null;
+    try { pt = questRoutePoint(S.currentZone, S.rpg || null, S); } catch (e) { pt = null; }
+    kind = null;
+    if (pt && pt.way === 'node') {
+      for (const n of S.gatherNodes || []) { if (n && n.alive && Math.abs(n.x - pt.x) < 2 && Math.abs(n.y - pt.y) < 2) { kind = n.nodeType; break; } }
+    }
+    rc.key = rKey; rc.pt = pt; rc.kind = kind; rc.nodes = S.gatherNodes;
   }
   S._teachNode = kind || null;
   qa.node = kind || null;
+  if (!kind && !_rings.length && !_edgeEl) return;
   const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
   let used = 0;
   if (kind) {

@@ -1034,6 +1034,9 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
     return true;
   };
   const counts = { lands: 0, stages: 0, camps: 0, passes: 0, gates: 0, sites: 0, roads: 0 };
+  /* v2.3.7182: bounded measureText width cache (font + text -> px, max 512) so
+     map pans and redraws do not re-shape identical static labels every frame */
+  const _twCache = draw._twCache || (draw._twCache = new Map());
   /* a label of one or two lines centred on (x, y); `mark` draws its icon
      just above it */
   const label = (x, y, lines, opts = {}) => {
@@ -1054,11 +1057,28 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
       const half = n * Math.max(size, sub) + 3;   /* half of the widest the box can be, its 3 px pad included */
       if (top0 + bh0 + 2 < 0 || top0 - 2 > h || x + half < 0 || x - half > w) { more.labelsUnmeasured++; return false; }
     }
-    g.font = `${opts.weight || 700} ${size}px system-ui, -apple-system, sans-serif`;
-    const w0 = g.measureText(lines[0]).width;
+    const f0 = `${opts.weight || 700} ${size}px system-ui, -apple-system, sans-serif`;
+    const k0 = f0 + '\0' + lines[0];
+    let w0 = _twCache.get(k0);
+    if (w0 === undefined) {
+      g.font = f0;
+      w0 = g.measureText(lines[0]).width;
+      if (_twCache.size >= 512) _twCache.clear();
+      _twCache.set(k0, w0);
+    }
     /* v2.3.3522: `same` -- a name wrapped onto two lines keeps its own look */
-    g.font = opts.same ? `${opts.weight || 700} ${size}px system-ui, -apple-system, sans-serif` : `600 ${sub}px system-ui, -apple-system, sans-serif`;
-    const w1 = lines[1] ? g.measureText(lines[1]).width : 0;
+    const f1 = opts.same ? f0 : `600 ${sub}px system-ui, -apple-system, sans-serif`;
+    let w1 = 0;
+    if (lines[1]) {
+      const k1 = f1 + '\0' + lines[1];
+      w1 = _twCache.get(k1);
+      if (w1 === undefined) {
+        g.font = f1;
+        w1 = g.measureText(lines[1]).width;
+        if (_twCache.size >= 512) _twCache.clear();
+        _twCache.set(k1, w1);
+      }
+    }
     const bw = Math.max(w0, w1), bh = size + (lines[1] ? (opts.same ? size : sub) + 3 : 0);
     /* `below`: (x, y) is the label's top middle, under an icon */
     const top = opts.below ? y : y - bh / 2;
@@ -1176,8 +1196,15 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
          left unnamed). */
       if (!ok) {
         const lines = tries[0][0];
-        g.font = `${opt.weight} ${opt.size}px system-ui, -apple-system, sans-serif`;
-        const half = Math.max(...lines.map((ln) => g.measureText(ln).width)) / 2 + 4;
+        const bFont = `${opt.weight} ${opt.size}px system-ui, -apple-system, sans-serif`;
+        let maxW = 0;
+        for (let li = 0; li < lines.length; li++) {
+          const bk = bFont + '\0' + lines[li];
+          let lw = _twCache.get(bk);
+          if (lw === undefined) { g.font = bFont; lw = g.measureText(lines[li]).width; if (_twCache.size >= 512) _twCache.clear(); _twCache.set(bk, lw); }
+          if (lw > maxW) maxW = lw;
+        }
+        const half = maxW / 2 + 4;
         const side = TOWN_ICON_PX / 2 + half + 6;   /* clear of its own picture's box */
         const mid = b.top + 8;   /* level with its picture's upper half: clear of your mark below the door */
         ok = label(b.x, b.y + 22, lines, Object.assign({}, opt, { below: true }))
@@ -1322,8 +1349,15 @@ function draw(g, w, h, dpr, map, V, P, facing, t, S) {
         const E = String(r.name).length * 11 + 7;
         if (mx + E < 0 || mx - E > w || my + E < 0 || my - E > h) { more.labelsUnmeasured++; continue; }
       }
-      g.font = 'italic 600 11px system-ui, -apple-system, sans-serif';
-      const tw = g.measureText(r.name).width;
+      const rFont = 'italic 600 11px system-ui, -apple-system, sans-serif';
+      const rk = rFont + '\0' + r.name;
+      let tw = _twCache.get(rk);
+      g.font = rFont;
+      if (tw === undefined) {
+        tw = g.measureText(r.name).width;
+        if (_twCache.size >= 512) _twCache.clear();
+        _twCache.set(rk, tw);
+      }
       const ext = Math.abs(Math.cos(a)) * tw / 2 + 7, eyt = Math.abs(Math.sin(a)) * tw / 2 + 7;
       if (!free(mx - ext, my - eyt, mx + ext, my + eyt)) continue;
       placed.push([mx - ext, my - eyt, mx + ext, my + eyt]);
