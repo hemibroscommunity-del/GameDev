@@ -426,21 +426,29 @@ function buildSheet(set, name, m, img, roles, place) {
      same pictures.  `?heaptrim=0` makes them all as the sheet loads, one box
      a frame, as before (rendering/heapTrim.js). */
   const lean = heapTrimOn();
-  const makeFrames = () => {
-    const orig = lean ? new Rectangle(0, 0, m.fw || 128, m.fh || 128) : null;
-    return m.cells.map(([ax, ay, tx, ty, w, h], i) => {
-      const r = { i, n: m.cells.length };
-      /* in display texels, which are the source's points (a ds 2 sheet is
-         resolution 2): the old path's own cells */
-      if (tx < 0) r.frame = new Rectangle(ax, ay, w, h);
-      else { r.frame = new Rectangle(ax, ay, w, h); r.orig = orig || new Rectangle(0, 0, m.fw || 128, m.fh || 128); r.trim = new Rectangle(tx, ty, w, h); }
-      return r;
-    });
+  const sharedOrig = lean ? new Rectangle(0, 0, m.fw || 128, m.fh || 128) : null;
+  const makeCell = (i) => {
+    const [ax, ay, tx, ty, w, h] = m.cells[i];
+    const r = { i, n: m.cells.length };
+    /* in display texels, which are the source's points (a ds 2 sheet is
+       resolution 2): the old path's own cells */
+    if (tx < 0) r.frame = new Rectangle(ax, ay, w, h);
+    else { r.frame = new Rectangle(ax, ay, w, h); r.orig = sharedOrig || new Rectangle(0, 0, m.fw || 128, m.fh || 128); r.trim = new Rectangle(tx, ty, w, h); }
+    return r;
   };
+  const makeFrames = () => m.cells.map((_, i) => (sheetRec._cells && sheetRec._cells[i]) || makeCell(i));
   /* v2.3.4993: `look` the sheet's own (its size, its bytes again: make);
-     `member` its place in a page, or null (its own texture, `src`) */
-  const sheetRec = { src, _frames: lean ? null : makeFrames(), get frames() { return this._frames || (this._frames = makeFrames()); },
+     `member` its place in a page, or null (its own texture, `src`).
+     v2.3.7185: `n` and `frameAt(i)` build only drawn cells lazily. */
+  const sheetRec = { src, n: m.cells.length, _cells: null, _frames: null,
+    frameAt(i) {
+      if (this._frames) return this._frames[i];
+      const c = this._cells || (this._cells = new Array(this.n));
+      return c[i] || (c[i] = makeCell(i));
+    },
+    get frames() { return this._frames || (this._frames = makeFrames()); },
     ds: m.ds, bits, book: 0, uploaded: -1, look, member };
+  if (!lean) sheetRec._frames = makeFrames();
   _stats.framesLazy = (_stats.framesLazy || 0) + (lean ? 1 : 0);
   holder.sheet = sheetRec;
   _sheets[set + '/' + name] = sheetRec;
@@ -835,7 +843,7 @@ function sweep(now) {
        destroy rebuilt the page's list of thousands of listeners -- 15 MB of
        garbage in a 26 s fight, in the frame that swept */
     const dying = [];
-    for (const k of Object.keys(look.tex)) for (const t of look.tex[k]) dying.push(t);
+    for (const k of Object.keys(look.tex)) for (const t of look.tex[k]) if (t) dying.push(t);
     destroyTextures(dying);
     look.tex = Object.create(null);
     look.rowHeld = -1;
@@ -849,7 +857,7 @@ function sweep(now) {
  * caller draws the old way).  `entries`: [[rowEntry, [r, g, b] | null], ...]
  * in the set's own range of the row (LOOK_ROW_RANGES).
  */
-function lookFrames(set, sheet, entries, opts) {
+function lookFrames(set, sheet, entries, opts, frameIdx) {
   if (!lookPaletteOn()) return null;
   if (_ok === null) prewarmProgram();   /* not built behind the loading screen (no renderer then): now */
   /* v2.3.4961: `opts.asDrawn` -- a set whose every role left as drawn is still
@@ -883,19 +891,34 @@ function lookFrames(set, sheet, entries, opts) {
   look.used = now;
   sweep(now);
   const name = set + '/' + sheet + (mirror ? '#m' : '');
+  const makeOne = (i) => {
+    const f = sh.frameAt(i);
+    const t = lookSheetTexture(sh, f);   /* v2.3.4993: in its page */
+    t._btLook = look;
+    t._btLookMirror = mirror;
+    t.__btIx = f.i; t.__btN = f.n;
+    return t;
+  };
   let list = look.tex[name];
+  /* v2.3.7185: single-frame draws materialize only the frame drawn (sparse array),
+     saving hundreds of unused Pixi Textures + Rectangles across standing/idle sheets. */
+  if (frameIdx !== undefined && heapTrimOn()) {
+    const n = sh.n;
+    if (!n) return null;
+    if (!list) list = look.tex[name] = new Array(n);
+    const idx = ((frameIdx % n) + n) % n;
+    return list[idx] || (list[idx] = makeOne(idx));
+  }
   if (!list) {
-    list = look.tex[name] = sh.frames.map((f) => {
-      const t = lookSheetTexture(sh, f);   /* v2.3.4993: in its page */
-      t._btLook = look;
-      t._btLookMirror = mirror;
-      t.__btIx = f.i; t.__btN = f.n;
-      return t;
-    });
+    list = look.tex[name] = new Array(sh.n);
+    for (let i = 0; i < sh.n; i++) list[i] = makeOne(i);
+  } else if (heapTrimOn()) {
+    for (let i = 0; i < sh.n; i++) if (!list[i]) list[i] = makeOne(i);
   }
   return list;
 }
 export function getLookPartFrame(set, sheet, frameIdx, entries, opts) {
+  if (heapTrimOn()) return lookFrames(set, sheet, entries, opts, frameIdx);
   const list = lookFrames(set, sheet, entries, opts);
   return list ? list[((frameIdx % list.length) + list.length) % list.length] : null;
 }

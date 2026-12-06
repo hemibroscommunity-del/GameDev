@@ -21,7 +21,7 @@
  *
  * `?heaptrim=0` leaves the engine's own choice (rendering/heapTrim.js).
  */
-import { Rectangle, Matrix, ObservablePoint, Bounds } from 'pixi.js';
+import { Rectangle, Matrix, ObservablePoint, Bounds, Texture, Container, Sprite, Graphics } from 'pixi.js';
 import { heapTrimOn } from './heapTrim.js';
 
 const _stats = { on: false, classes: 0 };
@@ -34,6 +34,13 @@ function generalize(obj, fields) {
     obj[f] = v;
   }
   _stats.classes++;
+}
+
+const VIEW_NUM_FIELDS = ['_cx', '_sx', '_cy', '_sy', '_rotation', 'localAlpha', 'groupAlpha'];
+const UV_FIELDS = ['x0', 'y0', 'x1', 'y1', 'x2', 'y2', 'x3', 'y3'];
+function generalizeView(v) {
+  v.alpha = 0.5; v.rotation = 0.2; v.updateLocalTransform(); v.groupAlpha = 0.5;
+  generalize(v, VIEW_NUM_FIELDS);
 }
 
 let _done = false;
@@ -51,6 +58,23 @@ export function installFieldLean() {
     generalize(p, ['_x', '_y']);
     const b = new Bounds(0.5, 0.5, 1.5, 1.5);
     generalize(b, ['minX', 'minY', 'maxX', 'maxY']);
+    /* v2.3.7185: extend Tagged generalization to Pixi TextureUvs, Container,
+       Sprite (+ _visualBounds), and Graphics so whole numbers stay unboxed
+       across the scene graph (measured ~63-128 B/obj in V8). */
+    const tex = new Texture();
+    if (tex.uvs) {
+      for (const f of UV_FIELDS) tex.uvs[f] = 0.5;
+      generalize(tex.uvs, UV_FIELDS);
+    }
+    generalizeView(new Container());
+    const spr = new Sprite();
+    generalizeView(spr);
+    if (spr._visualBounds) {
+      spr._visualBounds.minX = 0.5; spr._visualBounds.maxX = 1.5;
+      spr._visualBounds.minY = 0.5; spr._visualBounds.maxY = 1.5;
+      generalize(spr._visualBounds, ['minX', 'maxX', 'minY', 'maxY']);
+    }
+    generalizeView(new Graphics());
     _stats.on = true;
   } catch (e) { /* a Pixi without one of them: the engine's own choice */ }
   return _stats.on;

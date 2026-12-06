@@ -34,10 +34,11 @@
  * (freeSignpostIcons).  A plate whose icon did not load is drawn without it,
  * never fetched on sight (the preloading LAW).
  */
-import { Container, Graphics, Sprite, Text, TextStyle, Texture, CanvasSource } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, TextStyle, Texture, CanvasSource, Cache } from 'pixi.js';
 import { WHEEL_LAND_LOOK, WHEEL_LANDS } from '../data/wheelLands.js';
 import { WHEEL_GATE_ROADS, gateOf, SIGNPOST_TOWN_R, SIGNPOST_SHOW_R, SIGNPOST_SHOW_FADE, landLevelsText } from '../data/wheelSignposts.js';
 import { cue } from '../game/eventSounds.js'; /* v2.3.3343: the plates heard popping up */
+import { keepAsImage } from './keepAsImage.js';   /* v2.3.7185: keep signpost icon canvases as PNG images */
 
 const ICON_PX = 64;                   /* the icons' canvas, px a side */
 const PLATE_H = 40, PLATE_R = 9, PAD_L = 10, PAD_R = 14, GAP = 7, STACK = 7;
@@ -72,7 +73,9 @@ function loadOne(land) {
         g.imageSmoothingEnabled = true;
         g.imageSmoothingQuality = 'high';
         g.drawImage(img, 0, 0, ICON_PX, ICON_PX);
-        _icons[land] = new Texture({ source: new CanvasSource({ resource: cv }) });
+        const t = new Texture({ source: new CanvasSource({ resource: cv }) });
+        keepAsImage(t.source, Cache, { quiet: true });
+        _icons[land] = t;
       } catch (e) { /* drawn without it */ }
       resolve();
     };

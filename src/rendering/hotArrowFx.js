@@ -70,9 +70,10 @@
  * LEAF MODULE, like staffCastFx: effectsRenderer imports it, it imports
  * nothing of the renderer's.
  */
-import { Container, Sprite, Texture, Rectangle } from 'pixi.js';
+import { Container, Sprite, Texture, Rectangle, Cache } from 'pixi.js';
 import { BOW_VOLLEY } from '@/game/bowVolley.js';   /* v2.3.2849: a volley burns for its own BURN_MS */
 import { isPaletteSource, paletteRegionRGBA } from './paletteDraw.js';   /* v2.3.6973: the arrow as colour numbers (card LIT, PR 14); imports nothing */
+import { keepAsImage } from './keepAsImage.js';   /* v2.3.7185: keep hot arrow atlas canvas as PNG image */
 
 /* World px.  = the painted special's drawn length; see the header. */
 export const HOT_LEN = 62.8;
@@ -443,6 +444,7 @@ export function buildHotArrowArt(full, noHead, headFrac, anchorX) {
        hitMaterialFx rule) -- a linear-filtered aura is the soft glow the owner
        keeps asking to have removed. */
     base.source.scaleMode = 'nearest';
+    keepAsImage(base.source, Cache, { quiet: true });
     const sub = (x, y, w, h) => new Texture({ source: base.source, frame: new Rectangle(x, y, w, h) });
     ART.aura = [];
     for (let f = 0; f < AURA_N; f++) ART.aura.push(sub(f * (AW + 2), 0, AW, AH));

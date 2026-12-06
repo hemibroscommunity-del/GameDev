@@ -130,6 +130,9 @@ export function readArtBottoms(texture, extras) {
     return out;
   } catch (e) {
     return null;
+  } finally {
+    /* v2.3.7185: release scratch backing store (up to 128x256 = 128 KB) between reads */
+    if (_canvas) { _canvas.width = 0; _canvas.height = 0; }
   }
 }
 

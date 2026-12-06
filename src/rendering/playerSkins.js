@@ -36,7 +36,7 @@ import { getEyeStyle, onEyeStyleChange } from './traits/eyeStyleCatalog.js';   /
    that is where the pants pixels and the bare skin actually are. */
 import { getArt, artHasInk, artHash, artIsSymmetric, onArtChange, sideForDir, emptyArt } from './traits/playerArt.js';   /* v2.3.2042: sideForDir/emptyArt -- a face tattoo does not revolve to the back of a head */
 import { getPattern, parsePattern, patternKey, onPatternChange } from './traits/patternCatalog.js';   /* v2.3.1941 */
-import { lookPaletteWanted, lookPose, getLookFrame, preloadLookSheets, registerLookSheets, lookHas, getLookPartFrames, lookLitDrawing } from './lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.6966: + lookLitDrawing */
+import { lookPaletteWanted, lookPose, getLookFrame, preloadLookSheets, registerLookSheets, lookHas, getLookPartFrame, getLookPartFrames, lookLitDrawing } from './lookPalette.js';   /* v2.3.3716: on unless `?lookpalette=0`; v2.3.6966: + lookLitDrawing; v2.3.7185: + getLookPartFrame */
 import { whenLitKnown } from './litShape.js';   /* v2.3.6966: a body's drawings baked once lit or flat is known */
 import { installLookProbe } from './lookPaletteProbe.js';   /* v2.3.3716: QA, `?lookpalette=1` / `?lookprobe` only */
 import { bodyWorkerWanted, bakeOnWorker, noteWorkerSheet } from './bodyBake.js';   /* v2.3.4930: the bake on a worker */
@@ -1304,9 +1304,14 @@ function _headLookFrames(pose, dir, skinT, blank, a) {
   return getLookPartFrames('bodyheads', sheet, [[1, skinT || null]], { asDrawn: true });
 }
 /** v2.3.4961: will the numbers draw this head (so a bake of it is not needed)?
- *  Asked once the sets are in (preloadLookSheets). */
+ *  Asked once the sets are in (preloadLookSheets).
+ *  v2.3.7185: check frame 0 via getLookPartFrame so availability probes do not
+ *  materialize all 24 head frame Textures up front. */
 function _headByLook(pose, dir, skinT, blank, a) {
-  return !!_headLookFrames(pose, dir, skinT, blank, a);
+  if (HEAD_LOOK_OFF || GARMENT_SPECKS_OFF || blank || _headArtSeg(a) || !lookPaletteWanted()) return false;
+  const sheet = pose + '-' + dir + '-head';
+  if (!lookHas('bodyheads', sheet)) return false;
+  return !!getLookPartFrame('bodyheads', sheet, 0, [[1, skinT || null]], { asDrawn: true });
 }
 /* ═══ v2.3.7125 (card LIT, PR 25): THE HEAD OVER THE ARMOUR, LIT ═══
    The head an armoured figure draws over its plates (picking up, a hit taken,
