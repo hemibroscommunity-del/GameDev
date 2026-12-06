@@ -548,6 +548,34 @@ let _timer = 0;
 export function startP256Pack(renderer, canvas) {
   if (!WANTED || typeof CompressionStream === 'undefined') return;
   if (_timer) clearInterval(_timer);
+  /* v2.3.7184: pack one picture at a time (like framePack.js), largest raw
+     buffers first, so _toPack frees multi-MB buffers immediately without
+     allocating dozens of idx.slice() copies or flooding png8Worker at once */
+  let packing = false;
+  const drainPack = async () => {
+    if (packing) return;
+    packing = true;
+    try {
+      while (_toPack.size) {
+        const gl = renderer.gl;
+        if (!gl || gl.isContextLost()) break;
+        let next = null, bestLen = -1;
+        for (const src of _toPack) {
+          if (src.destroyed) { _toPack.delete(src); continue; }
+          if (!(src._gpuData && src._gpuData[renderer.uid])) {
+            try { renderer.texture.initSource(src); } catch (e) { continue; }
+            if (!(src._gpuData && src._gpuData[renderer.uid])) continue;
+            _pk.sent++;
+          }
+          const len = (src.resource && src.resource.length) || 0;
+          if (len > bestLen) { bestLen = len; next = src; }
+        }
+        if (!next) break;
+        _toPack.delete(next);
+        await pack(next, renderer);
+      }
+    } catch (e) { /* next time */ } finally { packing = false; }
+  };
   _timer = setInterval(() => {
     try {
       const gl = renderer.gl;
@@ -555,18 +583,10 @@ export function startP256Pack(renderer, canvas) {
       /* not on this chip yet: sent now (an effect is loaded behind the
          loading screen to be drawn; at a byte a pixel on the chip it costs
          less than its numbers held in the page until its first draw) */
-      for (const src of _toPack) {
-        if (src.destroyed) { _toPack.delete(src); continue; }
-        if (!(src._gpuData && src._gpuData[renderer.uid])) {
-          try { renderer.texture.initSource(src); } catch (e) { continue; }
-          if (!(src._gpuData && src._gpuData[renderer.uid])) continue;
-          _pk.sent++;
-        }
-        _toPack.delete(src);
-        pack(src, renderer);
-      }
+      if (_toPack.size) drainPack();
     } catch (e) { /* next time */ }
   }, 1000);
+  if (_toPack.size) drainPack();
   /* the graphics lost: every packed picture unpacked at once */
   try { canvas.addEventListener('webglcontextlost', () => { for (const s of [..._packed]) unpack(s); }); } catch (e) { /* the rebuild still waits */ }
 }
