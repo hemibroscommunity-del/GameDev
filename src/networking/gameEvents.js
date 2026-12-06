@@ -203,6 +203,8 @@ export function pvpDealtColor(payload) {
   return '#ffd08a';
 }
 import { saveRpgSoon } from '@/game/rpgSave.js'; /* v2.3.1356 */
+import { monsterById, lootById } from './entityIndex.js'; /* v2.3.7181: O(1) lazy entity lookup */
+import { syncRpgState } from './rpgSync.js'; /* v2.3.7181: microtask-coalesced RPG state sync */
 import { notePvpHit, noteDealt } from '@/game/fightFood.js'; /* v2.3.3133: a pvp_hit starts a fight with a player (the one-bite rule); v2.3.3260: so does a hit you land on a monster */
 import { notePvpBlow } from '@/game/sparTargets.js'; /* v2.3.3268: a blow between you and a player keeps the fight with them on (the shield; a chosen foe) */
 import { adoptHeldShields, shieldsInFrame } from '@/game/shieldAdopt.js'; /* v2.3.6800: the shields the worker holds, added to the phone's bag by id (sitting 71's hold) */
@@ -301,7 +303,7 @@ function _reconcileFacing(other, ang) {
 function _adoptShopShields(S, type, payload, sayArm) {
   if (!S || !S.rpg || !S._serverCaps || !S._serverCaps.shieldshop) return;
   if (adoptHeldShields(S.rpg, shieldsInFrame(type, payload)) > 0) {
-    try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (_le) { /* the next join adopts it */ }
+    saveRpgSoon(); /* v2.3.7181: debounced cache write (the next join adopts it) */
     if (sayArm) { try { syncShieldWorn(S); } catch (_se) { /* the next change reports it */ } }
   }
 }
@@ -350,7 +352,7 @@ export function processGameEvent(type, payload, S, deps) {
                  zone -- an older worker that pre-dates the field -- still
                  applies, so this is deploy-order safe in both directions. */
               if (payload.pile.zone && payload.pile.zone !== S.currentZone) break;
-              var _existing = S.groundLoot.find(function (l) { return l.lootId === payload.pile.lootId; });
+              var _existing = lootById(S.groundLoot, payload.pile.lootId);
               if (_existing) {
                 /* v2.3.3473: a dropped item's clocks, told again (its reveal
                    at a minute reaches its dropper too; /dev/dropage): the
@@ -1999,10 +2001,8 @@ export function processGameEvent(type, payload, S, deps) {
               pushDmgPopup(S, S.player.x, S.player.y - 40, (_gqG.name || 'Guild') + ' quest complete!', _gqG.color || '#f5c542');
               pushDmgPopup(S, S.player.x, S.player.y - 25, '+' + (payload.gold || 0) + 'G +' + (payload.ap || 0) + 'AP', '#f5c542');
               cue('guildQuest');   /* v2.3.3434: every quest's turn-in chime -- collect() is beep()s, silent */
-              setRpgState(_objectSpread({}, _gqR));
-              try {
-                localStorage.setItem('bt_rpg', JSON.stringify(_gqR));
-              } catch (e) {}
+              syncRpgState(setRpgState, _gqR);
+              saveRpgSoon();
               break;
             }
           case 'guild_quest_error':
@@ -2131,7 +2131,7 @@ export function processGameEvent(type, payload, S, deps) {
                      second copy of an id: the state's adopt may have put the
                      worker's copy in first.  A piece with no id goes in as before. */
                   if (_gOk && S.rpg && gearBagPut(S.rpg, _gf, _ep.piece, 'mail')) {
-                    try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+                    saveRpgSoon();
                   }
                 }
                 /* v2.3.3481: the 2026-10-19 UI review -- gold with its thousands
@@ -2765,7 +2765,7 @@ export function processGameEvent(type, payload, S, deps) {
                  -- that local path is now gated on !S._serverMonsters
                  (dungeon / SP only). */
               if (!payload || !S.monsters) break;
-              var tm = S.monsters.find(function (mm) { return mm.id === payload.id; });
+              var tm = monsterById(S.monsters, payload.id);
               if (!tm) break;
               var fromV = MONSTER_VARIANTS[payload.fromVariant];
               tm._transformStart = Date.now();
@@ -2795,7 +2795,7 @@ export function processGameEvent(type, payload, S, deps) {
               try { if (payload.attackerId === S.myId && typeof window !== 'undefined' && window.__btProbe) { var _hl = window.__btHitLog || (window.__btHitLog = []); _hl.push({ id: payload.monsterId, dmg: payload.dmg, up: !!payload.up, spark: payload.spark || null }); if (_hl.length > 300) _hl.shift(); } } catch (e) { /* probe only */ }
               /* A monster was hit — show damage number and hit effects for everyone */
               if (S.monsters) {
-                var hitM = S.monsters.find(function(m) { return m.id === payload.monsterId; });
+                var hitM = monsterById(S.monsters, payload.monsterId);
                 if (hitM) {
                   /* v2.3.3985: the blow, for the death's direction and size (game/deathBlow.js) */
                   noteHitBlow(S, payload, hitM);
@@ -3083,7 +3083,7 @@ export function processGameEvent(type, payload, S, deps) {
                     try { if (typeof window !== 'undefined' && window.__btProbe) (window.__btUpLog || (window.__btUpLog = [])).push({ id: payload.monsterId, dmg: payload.dmg, at: Date.now() }); } catch (e) { /* probe only */ }
                   }
                   if (payload.spark != null) {
-                    var _sparkFrom = S.monsters.find(function(m) { return m.id === payload.spark; });
+                    var _sparkFrom = monsterById(S.monsters, payload.spark);
                     var _sparkDrawn = _sparkFrom ? sparkLine(S, _sparkFrom, hitM) : 0;
                     try { if (typeof window !== 'undefined' && window.__btProbe) (window.__btSparkLog || (window.__btSparkLog = [])).push({ from: payload.spark, to: payload.monsterId, dmg: payload.dmg, drawn: _sparkDrawn, mine: payload.attackerId === S.myId, at: Date.now() }); } catch (e) { /* probe only */ }
                   }
@@ -3107,11 +3107,11 @@ export function processGameEvent(type, payload, S, deps) {
               var _goldList = payload.goldRecipients || payload.recipients || [];
               var _amGoldRecipient = _amRecipient && _goldList.includes(S.myId);
               var _myShare = (payload.shares && typeof payload.shares[S.myId] === 'number') ? payload.shares[S.myId] : 1;
-              var _killVarMult = xpMultFor(S.monsters && S.monsters.find(function(mm) { return mm.id === payload.monsterId; }));
+              var deadM = S.monsters ? monsterById(S.monsters, payload.monsterId) : null;
+              var _killVarMult = xpMultFor(deadM);
               var _killXpPre = _amRecipient ? Math.max(0, Math.round((payload.xp || 0) * _myShare * _killVarMult)) : 0;
               var _killGoldPre = _amGoldRecipient ? Math.max(0, Math.round((payload.gold || 0) * _myShare)) : 0;
               if (S.monsters) {
-                var deadM = S.monsters.find(function(m) { return m.id === payload.monsterId; });
                 if (deadM) {
                   /* In server-mode the local m.curHp -= dmg branches are
                      all gated on !S._serverMonsters, so neither melee nor
@@ -3296,7 +3296,7 @@ export function processGameEvent(type, payload, S, deps) {
                       setLevelUpMsg({ kind: 'char', level: R.level, ts: Date.now() });
                     }
                   }
-                  setRpgState(_objectSpread({}, R));
+                  syncRpgState(setRpgState, R);
                   /* v2.3.1356: debounced — a piercing special one-shotting
                      a pack delivers N monster_kill events back-to-back;
                      the inline full-blob write per event froze the frame
@@ -3330,7 +3330,7 @@ export function processGameEvent(type, payload, S, deps) {
                      their health bar reads (rpgMaxHp). */
                   var _bdmg = typeof payload.dmgTaken === 'number' ? payload.dmgTaken : 0;
                   if (_bdmg > 0 && !payload.blocked && !payload.dodged && !tickKind(payload)) {   /* v2.3.2996: fire does not bleed; v2.3.3014: nor poison, nor a storm's arc */
-                    var _bSrc = (payload.monsterId && S.monsters) ? S.monsters.find(function (mm) { return mm.id === payload.monsterId; }) : null;
+                    var _bSrc = (payload.monsterId && S.monsters) ? monsterById(S.monsters, payload.monsterId) : null;
                     var _bx = (typeof payload.attackerX === 'number') ? payload.attackerX : (_bSrc ? _bSrc.x : null);
                     var _by = (typeof payload.attackerY === 'number') ? payload.attackerY : (_bSrc ? _bSrc.y : null);
                     var _rx = rOther.renderX != null ? rOther.renderX : rOther.x, _ry = rOther.renderY != null ? rOther.renderY : rOther.y;
@@ -3436,7 +3436,7 @@ export function processGameEvent(type, payload, S, deps) {
                  next state_sync any genuine HP delta gets reconciled —
                  this just suppresses the visual "ghost hit" in the
                  normal case. */
-              var atkSrc = (payload.monsterId && S.monsters) ? S.monsters.find(function (mm) { return mm.id === payload.monsterId; }) : null;
+              var atkSrc = (payload.monsterId && S.monsters) ? monsterById(S.monsters, payload.monsterId) : null;
               /* ═══ v2.3.2295: THE PLATE GOES RED WHILE IT IS HITTING YOU ═══
                  Owner: "change the monster name plate to a red background when
                  they're actively attacking you."
@@ -3870,10 +3870,10 @@ export function processGameEvent(type, payload, S, deps) {
                      off.  It sends the move and player_respawned, and saves
                      bt_rpg. */
                   applyLocalRespawn(S, 'town');
-                  setRpgState(_objectSpread({}, R2));
+                  syncRpgState(setRpgState, R2);
                 }, respawnDelay);
               }
-              setRpgState(_objectSpread({}, R2));
+              syncRpgState(setRpgState, R2);
               break;
             }
           case 'player_hurt_by_monster':
