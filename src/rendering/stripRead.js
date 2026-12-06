@@ -20,12 +20,20 @@
 import { pageAddress } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
 const _q = pageAddress();
 const _off = /(^|[?&])stripworker=(0|off|false)(&|$)/.test(_q);
-const IDLE_MS = 4000;
+/* v2.3.7180 (card PERF PR 1): 30 s idle timeout (was 4 s, which terminated and
+   cold-spawned png8Worker repeatedly during skateboard rides: 17-23 ms holds,
+   SB-ride.md row 9). Still tears down immediately when the tab hides. */
+const IDLE_MS = 30000;
 const READ_MS = 20000;      /* a strip not back in this long is unpacked on the page */
 
 let _w = null, _seq = 0, _idle = 0, _dead = false;
 const _wait = new Map();
 const _stats = { asked: 0, read: 0, failed: 0, ms: 0, last: '' };
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && !_wait.size) stop();
+  });
+}
 
 /** Are strips read this way here? */
 export function stripReadOn() { return !_off && !_dead && typeof Worker !== 'undefined'; }

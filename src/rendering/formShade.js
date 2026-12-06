@@ -111,8 +111,13 @@ function mul(c, k) {
   const b = Math.round(((c >>> 16) & 255) * k[2]);
   return ((c & 0xff000000) | (b << 16) | (g << 8) | r) >>> 0;
 }
-function mix(k0, k1, t) {
-  return [k0[0] + (k1[0] - k0[0]) * t, k0[1] + (k1[1] - k0[1]) * t, k0[2] + (k1[2] - k0[2]) * t];
+/* v2.3.7180 (card PERF PR 1): inline linear blend + channel multiply without
+   allocating a 3-element array per vertex inside DefaultBatcher.packQuadAttributes. */
+function mulMix(c, k0, k1, t) {
+  const r = Math.round((c & 255) * (k0[0] + (k1[0] - k0[0]) * t));
+  const g = Math.round(((c >>> 8) & 255) * (k0[1] + (k1[1] - k0[1]) * t));
+  const b = Math.round(((c >>> 16) & 255) * (k0[2] + (k1[2] - k0[2]) * t));
+  return ((c & 0xff000000) | (b << 16) | (g << 8) | r) >>> 0;
 }
 
 /* The figure's head-to-feet span in render-group y, from its spriteBody's
@@ -130,7 +135,10 @@ function figureSpan(p) {
   const bot = top + h * sy;
   const gt = p.groupTransform;
   const y0 = gt.ty + gt.d * top, y1 = gt.ty + gt.d * bot;
-  return y1 > y0 ? [y0, y1] : [y1, y0];
+  const buf = figureSpan._buf || (figureSpan._buf = [0, 0]);
+  if (y1 > y0) { buf[0] = y0; buf[1] = y1; }
+  else { buf[0] = y1; buf[1] = y0; }
+  return buf;
 }
 
 /* ═══ v2.3.3449: A FIGURE'S PIECES ARE SHADED AGAIN WHEN ITS SPAN CHANGES ═══
@@ -219,12 +227,14 @@ if (_on && DefaultBatcher && DefaultBatcher.prototype && DefaultBatcher.prototyp
          gradient is linear, so this is exactly the uncropped shading. */
       const tx = el.texture || r.texture;
       const tr = tx && tx.trim, og = tx && tx.orig;
-      let kTop = spec.top, kBot = spec.bot;
+      let top, bot;
       if (tr && og && og.height > 0) {
-        kTop = mix(spec.top, spec.bot, tr.y / og.height);
-        kBot = mix(spec.top, spec.bot, (tr.y + tr.height) / og.height);
+        top = mulMix(c, spec.top, spec.bot, tr.y / og.height);
+        bot = mulMix(c, spec.top, spec.bot, (tr.y + tr.height) / og.height);
+      } else {
+        top = mul(c, spec.top);
+        bot = mul(c, spec.bot);
       }
-      const top = mul(c, kTop), bot = mul(c, kBot);
       u32[idx + 4] = top; u32[idx + 10] = top;
       u32[idx + 16] = bot; u32[idx + 22] = bot;
     } else {
@@ -233,7 +243,7 @@ if (_on && DefaultBatcher && DefaultBatcher.prototype && DefaultBatcher.prototyp
         const o = idx + v * 6;
         let t = (f32[o + 1] - y0) * inv;
         t = t < 0 ? 0 : (t > 1 ? 1 : t);
-        u32[o + 4] = mul(c, mix(spec.top, spec.bot, t));
+        u32[o + 4] = mulMix(c, spec.top, spec.bot, t);
       }
     }
     _count++;

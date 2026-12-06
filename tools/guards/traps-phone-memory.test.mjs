@@ -183,7 +183,7 @@ const CANVAS_KNOWN = {
 /* ── §254: a Text's style is a clone, never a spread ── */
 
 const SPREAD_KNOWN = {
-  _renderCoinOverlay: 1, _updateDamageNumbers: 1, _updateGroundLoot: 8, prewarmDmgFontPipe: 1,   /* the effects renderer */
+  _renderCoinOverlay: 1, prewarmDmgFontPipe: 1,   /* the effects renderer (v2.3.7180: _updateDamageNumbers + _updateGroundLoot fixed) */
   _updateNPCs: 1, _updatePet: 1, createOtherPlayerDisplay: 1, createPlayerDisplay: 2, drawNodeHpBar: 1,   /* the entity renderer */
 };
 {

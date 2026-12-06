@@ -213,14 +213,18 @@ function isFigure(c) {
  * sure it draws after the prop.  Returns nothing; sets `_raiseTo` and may
  * move a figure into the front layer.
  */
-function raiseOverProps(kids, frontLayer, playerX) {
-  let props = null;
+/* v2.3.7180 (card PERF PR 1): scratch buffers attached to applyDepthBuckets
+   so depth sorting allocates zero arrays per frame without adding module-level
+   state, and figure layer moves happen once (preventing raised figures from
+   ping-ponging backLayer -> frontLayer every frame). */
+function raiseOverProps(kids, backLayer, frontLayer, playerX, props) {
+  props.length = 0;
   for (let i = 0; i < kids.length; i++) {
     const c = kids[i];
     if (c) c._raiseTo = null;
-    if (c && c._propGround && c.visible !== false) (props || (props = [])).push(c);
+    if (c && c._propGround && c.visible !== false) props.push(c);
   }
-  if (!props) return;
+  if (props.length === 0) return;
   for (let i = 0; i < kids.length; i++) {
     const f = kids[i];
     if (!isFigure(f)) continue;
@@ -233,13 +237,15 @@ function raiseOverProps(kids, frontLayer, playerX) {
       if (Math.abs(f.x - g.x) > g.halfW + 24) continue;     /* cannot overlap its art */
       const line = groundLineAt(g, f.x);
       if (!(gy > line)) continue;                            /* behind this prop's base here too */
-      if (f.parent !== p.parent) {
+      const fLayer = f._wantLayer || f.parent;
+      const pLayer = p._wantLayer || p.parent;
+      if (fLayer !== pLayer) {
         /* the prop is in front of the player and the figure behind him.  It
            can come over the prop unless it overlaps the player, whom it must
            stay under -- which a figure standing beside one wall while the
            player stands behind another is well clear of */
-        if (p.parent !== frontLayer || Math.abs(f.x - playerX) < 48) continue;
-        frontLayer.addChild(f);
+        if (pLayer !== frontLayer || Math.abs(f.x - playerX) < 48) continue;
+        f._wantLayer = frontLayer;
       }
       const key = Math.round(g.base) + 0.5 - (g.base - gy) * 1e-4;
       if (f._raiseTo == null || key > f._raiseTo) f._raiseTo = key;
@@ -283,24 +289,36 @@ export function applyDepthBuckets(backLayer, frontLayer, playerGroundY, playerX)
   if (backLayer === frontLayer) { applyGroundSort(backLayer); return; }
   /* Snapshot both child lists before moving anything -- addChild mutates the
      array being walked, and a live walk silently skips every other child. */
-  const moving = [];
-  for (const c of backLayer.children) moving.push(c);
-  for (const c of frontLayer.children) moving.push(c);
+  const moving = applyDepthBuckets._moving || (applyDepthBuckets._moving = []);
+  const props = applyDepthBuckets._props || (applyDepthBuckets._props = []);
+  moving.length = 0;
+  const bk = backLayer.children;
+  for (let i = 0; i < bk.length; i++) moving.push(bk[i]);
+  const fk = frontLayer.children;
+  for (let i = 0; i < fk.length; i++) moving.push(fk[i]);
   const px = Number.isFinite(playerX) ? playerX : NaN;
   for (let i = 0; i < moving.length; i++) {
     const c = moving[i];
     if (!c || !c.parent) continue;
     /* v2.3.4989: a layer's plates (plateLayer.js, `_depthLast`) stand on no
        ground: never moved between the buckets, always drawn last in theirs */
-    if (c._depthLast) continue;
+    if (c._depthLast) { c._wantLayer = c.parent; continue; }
     const isFront = c.parent === frontLayer;
     /* a prop is in front of the player if his feet are north of ITS BASE
        WHERE HE STANDS -- the wall beside him, not its front step */
     const gy = c._propGround && px === px ? groundLineAt(c._propGround, px) : groundOf(c);
-    const want = wantsFront(gy, playerGroundY, isFront) ? frontLayer : backLayer;
-    if (c.parent !== want) want.addChild(c);
+    c._wantLayer = wantsFront(gy, playerGroundY, isFront) ? frontLayer : backLayer;
   }
-  raiseOverProps(moving, frontLayer, px);
+  raiseOverProps(moving, backLayer, frontLayer, px, props);
+  for (let i = 0; i < moving.length; i++) {
+    const c = moving[i];
+    if (!c || !c.parent) continue;
+    const want = c._wantLayer;
+    c._wantLayer = null;
+    if (want && c.parent !== want) want.addChild(c);
+  }
+  moving.length = 0;
+  props.length = 0;
   applyGroundSort(backLayer);
   applyGroundSort(frontLayer);
 }

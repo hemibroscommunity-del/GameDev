@@ -1,4 +1,4 @@
-﻿/* ═══════════════════════════════════════════
+/* ═══════════════════════════════════════════
    GAME — Base
 ═══════════════════════════════════════════ */
 /* ═══ v2.3.2466: NOTHING IN THE UI IS SMALLER THAN 11px ═══
@@ -6869,8 +6869,8 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
      loses to the band at any z (TRAPS §20).  See NpcDialogue.jsx. */
   position:fixed;inset:0;z-index:44;
   display:flex;align-items:center;justify-content:center;
-  padding:16px;background:rgba(4,7,9,.62);
-  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  padding:16px;background:rgba(4,7,9,.72);
+  /* v2.3.7180 (card PERF PR 1): removed backdrop-filter:blur(2px) over live WebGL (Lantern-Slate zero-blur rule on iOS). */
 }
 .bt-npcdlg{
   display:flex;align-items:stretch;gap:12px;
