@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "03170a6580b684a4abe4a6ae64725cdf353ee493",
+  "tree": "db58fd70a8d0759449984ce1ce92fc2162d758de",
+  "committedAt": "2026-12-05T22:47:24-08:00",
+  "subject": "Merge pull request #2631 from hemibroscommunity-del/perf/server-hot-paths",
+  "files": 10244,
+  "bytes": 1171675430,
+  "listingSha256": "467f23b3c6bab67bee82f8eb4a85c1f985a892f4b1148a11be43f62e90b3d258",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
