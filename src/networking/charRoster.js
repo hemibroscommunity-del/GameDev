@@ -483,11 +483,28 @@ export function rememberChar(phrase, info) {
   const i = list.findIndex(function (e) { return e.phrase === phrase; });
   if (i >= 0) {
     const e = list[i];
+    const nextName = (info && typeof info.name === 'string' && info.name) ? info.name : e.name;
+    const nextLevel = (info && info.level > 0) ? (info.level | 0) : e.level;
+    const nextId = _idOf(phrase, (info && info.id) || e.id);
+    const hasLookArg = !!(info && info.look !== undefined);
+    const lookChanged = hasLookArg && (
+      (info.look === null && !!e.look)
+      || (info.look && typeof info.look === 'object' && (!e.look || JSON.stringify(e.look) !== JSON.stringify(info.look)))
+    );
+    let newest = true;
+    for (let k = 0; k < list.length; k++) {
+      if (k !== i && (list[k].at || 0) >= (e.at || 0)) { newest = false; break; }
+    }
+    /* v2.3.7181: skip synchronous localStorage + document.cookie rewrite when
+       nothing on the row changed and it is already the most recently played. */
+    if (newest && !e.provisional && nextName === e.name && nextLevel === e.level && nextId === e.id && !lookChanged) {
+      return _sorted(list);
+    }
     e.at = Date.now();
-    if (info && typeof info.name === 'string' && info.name) e.name = info.name;
-    if (info && info.level > 0) e.level = info.level | 0;
+    if (nextName) e.name = nextName;
+    if (nextLevel > 0) e.level = nextLevel;
     if (info) _keepLook(e, info.look);                             /* v2.3.2193 */
-    e.id = _idOf(phrase, (info && info.id) || e.id);              /* v2.3.3355 */
+    e.id = nextId;                                                 /* v2.3.3355 */
     delete e.provisional;
   } else {
     list.push(_entry(phrase, Date.now(), info));

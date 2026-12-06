@@ -263,6 +263,8 @@ import { noteMoveCaps } from '@/game/monsterMoves.js';   /* v2.3.4011 */
 import { t2OnStateSync } from '@/game/tradeSlot.js';   /* v2.3.4362: the trade window never outlives its server */
 import { rejoinClear, duelResume } from '@/game/rejoinSlots.js';   /* v2.3.4382: a rejoin clears the duel and trade the worker says again */
 import { sw, pageAddress } from '@/game/switches.js';   /* v2.3.5742: the page's one reader (card T2) */
+import { monsterById, nodeById } from './entityIndex.js';   /* v2.3.7181: O(1) lazy entity lookup */
+import { syncRpgState } from './rpgSync.js';   /* v2.3.7181: microtask-coalesced RPG state sync */
 /* v2.3.3689: what your head wears and its colours, as one string -- the
    state_sync record apply tells BroTown when it changed (the 'bt-own-look'
    event: the new pieces prepared, the veil waiting for them) */
@@ -1255,7 +1257,7 @@ export function setupWebSocket(ctx) {
                 if (zoneNodeData) {
                   for (var nni = 0; nni < zoneNodeData.length; nni++) {
                     var nnd = zoneNodeData[nni];
-                    var localN = S.gatherNodes.find(function (gn) { return gn.id === nnd.id; });
+                    var localN = nodeById(S.gatherNodes, nnd.id);
                     if (localN) {
                       localN.alive = !!nnd.alive;
                       localN.respawnAt = nnd.respawnAt || 0;
@@ -1277,11 +1279,7 @@ export function setupWebSocket(ctx) {
                   for (var _mwi = 0; _mwi < _mwList.length; _mwi++) {
                     var _mwd = _mwList[_mwi];
                     if (!_mwd || typeof _mwd.id !== 'string') continue;
-                    var _mwHave = false;
-                    for (var _mwj = 0; _mwj < S.monsters.length; _mwj++) {
-                      if (S.monsters[_mwj] && S.monsters[_mwj].id === _mwd.id) { _mwHave = true; break; }
-                    }
-                    if (!_mwHave) S.monsters.push(_monsterFromWire(_mwd, S));
+                    if (!monsterById(S.monsters, _mwd.id)) S.monsters.push(_monsterFromWire(_mwd, S));
                   }
                 }
               }
@@ -1291,9 +1289,10 @@ export function setupWebSocket(ctx) {
                 var myZone = S.currentZone || 'town';
                 var zoneData = msg.monsters[myZone];
                 if (zoneData) {
+                  var _tickNow = Date.now();
                   for (var mi = 0; mi < zoneData.length; mi++) {
                     var md = zoneData[mi];
-                    var localM = S.monsters.find(function(m) { return m.id === md.id; });
+                    var localM = monsterById(S.monsters, md.id);
                     if (localM) {
                       /* Client-authoritative variants (e.g. fireGoblin)
                          keep their locally-simulated position; server
@@ -1302,7 +1301,7 @@ export function setupWebSocket(ctx) {
                          active so the visual bump on server-driven
                          variants (mummy / skeleton) doesn't get
                          instantly stomped by the next server tick. */
-                      var _kbActive = localM._kbUntil && Date.now() < localM._kbUntil;
+                      var _kbActive = localM._kbUntil && _tickNow < localM._kbUntil;
                       if (!usesClientSideMovement(localM) && !_kbActive) {
                         /* Stamp _lastPosChangeAt whenever the server's
                            rounded position differs from our cached
@@ -3459,7 +3458,7 @@ export function setupWebSocket(ctx) {
                  stays like it's showing up even when the energy has been
                  exhausted and you take damage") */
               poolsLand(S, _poolsFromServer, Date.now(), dropShield);
-              setRpgState(_objectSpread({}, S.rpg));
+              syncRpgState(setRpgState, S.rpg);
               /* v2.3.2330: through the debouncer, not inline.  This case runs
                  1.5-5 times a second through combat (every player_state echo),
                  and each inline write was a full JSON.stringify of S.rpg (~4.5 KB
@@ -3542,7 +3541,7 @@ export function setupWebSocket(ctx) {
               try {
                 var _dCause = msg.payload && msg.payload.cause;
                 var _dKid = (typeof _dCause === 'string' && _dCause.indexOf('monster:') === 0) ? _dCause.slice(8) : null;
-                var _dKm = (_dKid && S.monsters) ? S.monsters.find(function (mm) { return mm && mm.id === _dKid; }) : null;
+                var _dKm = (_dKid && S.monsters) ? monsterById(S.monsters, _dKid) : null;
                 if (_dKm && typeof _dKm.x === 'number') {
                   var _dAng = Math.atan2(S.player.y - _dKm.y, S.player.x - _dKm.x);
                   S._camPunch = { dx: Math.cos(_dAng) * 16, dy: Math.sin(_dAng) * 16, ts: Date.now() };
@@ -3569,7 +3568,7 @@ export function setupWebSocket(ctx) {
                  pose at our last position.  Server already knows. */
               if (S.channel) act('move', { x: S.player.x, y: S.player.y, z: S.currentZone, vx: 0, vy: 0 });   /* v2.3.5189: through the action door (actions.js) */
               if (S.channel) act('player_died_to_monster', { id: S.myId, x: S.player.x, y: S.player.y });
-              setRpgState(_objectSpread({}, S.rpg));
+              syncRpgState(setRpgState, S.rpg);
               break;
             }
           case 'player_respawned':
@@ -3737,8 +3736,8 @@ export function setupWebSocket(ctx) {
               }
               Rsa.unspentPts = (Rsa.unspentT1 || 0) + (Rsa.unspentT2 || 0);
               recalcDerived(Rsa);
-              setRpgState(_objectSpread({}, Rsa));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(Rsa)); } catch (e) {}
+              syncRpgState(setRpgState, Rsa);
+              saveRpgSoon();
               try { cue('pointsSpent'); } catch (e) { /* v2.3.3462: as prog3_allocated's */ }
               break;
             }
@@ -3911,7 +3910,7 @@ export function setupWebSocket(ctx) {
                  state's adopt and every other reply share, so the piece is
                  there once whichever came first. */
               if (gearBagPut(S.rpg, null, _qrs, 'reply', { name: _qrsName })) {
-                try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+                saveRpgSoon();
               }
               /* ═══ v2.3.1746: A REWARD IS NOT A DANGER ═══
                  Owner: "right now it says 'danger iron graves were added to
@@ -3963,8 +3962,8 @@ export function setupWebSocket(ctx) {
                 pushDmgPopup(S, S.player.x, S.player.y - 70,
                   'ON-CHAIN ✓ Lv ' + cs.level, '#8FD3C7');
               }
-              setRpgState(_objectSpread({}, S.rpg));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+              syncRpgState(setRpgState, S.rpg);
+              saveRpgSoon();
               break;
             }
           case 'ability_rejected':
@@ -4045,8 +4044,8 @@ export function setupWebSocket(ctx) {
               /* the pools' ack: pool, poolBy, shared (v2.3.2592), and v2.3.6982 the free points (card PTS PR 3; one call, src/game/sixPoints.js) */
               stampPoints(S.rpg.prog3, p3a, false);
               recalcDerived(S.rpg);
-              setRpgState(_objectSpread({}, S.rpg));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+              syncRpgState(setRpgState, S.rpg);
+              saveRpgSoon();
               /* v2.3.3462: the owner's level-up chime -- "add this sound
                  effect for after applying skill stat points" -- on the
                  worker's word, never the press (a spend it refuses says
@@ -4482,7 +4481,7 @@ export function setupWebSocket(ctx) {
             pushDmgPopup(S, S.player.x, S.player.y - 46 - _ai * 14, 'BAG: ' + _pcName + (_pc.unrevealed ? ' ?' : ''), _pc.unrevealed ? '#5B99DE' : '#f5c542', { ts: Date.now() + 2 + _ai });
           }
           if (_gotArmor > 0) {
-            try { localStorage.setItem('bt_rpg', JSON.stringify(R)); } catch (e) {}
+            saveRpgSoon();
             try { BT_AUDIO.collect && BT_AUDIO.collect(); } catch (e) {}
           }
         }

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { DMG_CRIT_COLOR, FIRE_FRAME_MS } from '@/rendering/systems/effectsRenderer.js'; /* v2.3.2213: the crit preview hook uses the real crit colour; v2.3.3666: + the fire-lighter's cadence */
 import { fireLightSpot } from '@/rendering/campfireFx.js';   /* v2.3.3666: where a light's fire burns, and its campfire */
 import { FIRE_STRIKE_FRAME } from '@/data/fireStrip.js';     /* v2.3.3666: the strip's strike */
@@ -80,6 +80,7 @@ import { WeaponPill } from './panels/WeaponPill.jsx'; /* v2.3.4130: the weapon p
 import { GESTURE_CUE_SPRITES, gestureCueFace, gestureIdle, extractionMeter01, DESK_GESTURE_HINT, PHONE_GESTURE_HINT, FIRST_HINTS } from '@/game/gesturePose.js'; /* v2.3.2760: the mini-tool cue on the button (it replaced v2.3.2245's strip and v2.3.2384's finger); extractionMeter01 v2.3.2514 (shared with the node's HP bar since v2.3.2956, the bar above the head before); DESK_GESTURE_HINT v2.3.3407 (a computer's words over the button) */
 import { isTapLock, engagedStance, bodyFacesLock } from '@/game/targeting.js';   /* v2.3.6551: bodyFacesLock, the body faces mode 5's latched lock */ /* v2.3.2251: the target is acquired automatically; a tap is the only deliberate pick.  v2.3.2260: autoAcquires dropped with the forced-live line it gated -- visibility is input-driven now, not weapon-driven */
 import { discHeld, discHoldProbe } from '@/game/controlVisibility.js'; /* v2.3.2246: the discs hide themselves unless onboarding is pointing at one */
+import { statsUpdateSig, findClosestGatherNode } from '@/networking/rpgSync.js'; /* v2.3.7181: out-of-line stats sig & distance-first gather scan */
 
 /* ═══ v2.3.2260: A JOYSTICK YOU HAVE JUST USED STAYS ON SCREEN ═══
  * Owner: "Regardless of which weapon is equipped, Make the joysticks both each
@@ -3545,44 +3546,8 @@ export var BroTown = function BroTown(_ref0) {
     var amuBon = rpgState._amuletBonus || null;
     var amuletHpRegen = (amuBon && amuBon.stat === 'hpRegen') ? (amuBon.value || 0) : 0;
     var amuletStaminaRegen = (amuBon && amuBon.stat === 'staminaRegen') ? (amuBon.value || 0) : 0;
-    var _sig = [
-      /* v2.3.1158: maxHp/maxStamina/maxMana are OUT of the dedupe
-         signature (they stay in the payload for old-worker compat).
-         The worker ignores and recomputes them, then echoes ITS values
-         back — so any coefficient skew between client and worker made
-         the signature flip on every recalcDerived, re-emitting
-         stats_update in a loop (the "coins flashing" storm when a
-         cached pre-1156 client met the 1156 worker).  Locally-derived
-         values the server overwrites must never re-trigger this effect. */
-      def, amuletHpRegen, amuletStaminaRegen,
-      rpgState.power || 0, rpgState.vitality || 0, rpgState.endurance || 0,
-      rpgState.agility || 0, rpgState.mind || 0,
-      /* v2.3.1155: the five retired T2 stats left the signature with
-         the wire fields below. */
-      /* v2.3.236: include armor in the dedupe so armor swaps trigger
-         a fresh stats_update -- otherwise the worker's view of armor
-         goes stale and its echoed player_state silently re-equips. */
-      rpgState.armor ? JSON.stringify(rpgState.armor) : 'noarmor',
-      /* v2.3.912: include the weapon build channels so spending a point
-         actually changes the signature and re-emits stats_update (otherwise
-         the worker never learns and channel damage stays client-only). */
-      rpgState.weaponSpecs ? JSON.stringify(rpgState.weaponSpecs) : 'nospecs',
-      /* v2.3.1021: weapon/defense SKILL track in the signature so a kill that
-         only levels a weapon skill (or a Tier-2 spend) re-emits stats_update
-         and the worker persists it -- without this a level-up never reaches
-         the server (the sig wouldn't change) and resets on reconnect. */
-      rpgState.weaponSkills ? JSON.stringify(rpgState.weaponSkills) : 'noskills',
-      rpgState.weaponUnspent ? JSON.stringify(rpgState.weaponUnspent) : 'nounspent',
-      rpgState.defenseSkill ? JSON.stringify(rpgState.defenseSkill) : 'nodef',
-      typeof rpgState.defenseUnspent === 'number' ? ('du' + rpgState.defenseUnspent) : 'nodu',
-      rpgState.defenseSpec ? JSON.stringify(rpgState.defenseSpec) : 'nodspec',
-      /* v2.3.1154: HP/Endurance grid track in the signature so a grid
-         spend (or point grant) re-emits stats_update. */
-      rpgState.hpSpec ? JSON.stringify(rpgState.hpSpec) : 'nohp',
-      typeof rpgState.hpUnspent === 'number' ? ('hu' + rpgState.hpUnspent) : 'nohu',
-      rpgState.enduranceSpec ? JSON.stringify(rpgState.enduranceSpec) : 'noen',
-      typeof rpgState.enduranceUnspent === 'number' ? ('eu' + rpgState.enduranceUnspent) : 'noeu',
-    ].join('|');
+    /* v2.3.7181: flat-object signature in rpgSync.js (avoids 7 of 8 JSON.stringify calls) */
+    var _sig = statsUpdateSig(rpgState);
     if (S._lastStatsUpdateSig === _sig) return;
     try {
       /* v2.3.4641: the signature is kept only when the channel TOOK the message
@@ -5949,12 +5914,15 @@ export var BroTown = function BroTown(_ref0) {
            lands above the clamp and is nudged down on its first frame, which is
            what the bottom edge already does. */
         /* v2.3.3765: the rail grew per layout (game.css --bt-bar-k: 34 px
-           of row x k); read once a second, never a style read every frame. */
+           of row x k); read once a second, never a style read every frame.
+           v2.3.7181: read in beforeDraw (top of frame) so the game loop never forces style recalc. */
         var _rNow = Date.now();
         if (!S._railCssAt || _rNow - S._railCssAt > 1000) {
           S._railCssAt = _rNow;
-          var _bk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bt-bar-k'));
-          S._railCss = 46 + 34 * ((_bk > 0 ? _bk : 1) - 1);
+          beforeDraw(function () {
+            var _bk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bt-bar-k'));
+            S._railCss = 46 + 34 * ((_bk > 0 ? _bk : 1) - 1);
+          });
         }
         var _RAIL_CSS = S._railCss || 46;
         var _HEAD_MARGIN = 57 + Math.round(_RAIL_CSS / Math.max(0.2, S._worldScaleY || 1));
@@ -6114,24 +6082,8 @@ export var BroTown = function BroTown(_ref0) {
            _tapResourceAt).  The tapped node is held until it's harvested
            out, respawn-pending, or the player walks out of reach.
            v2.3.853: a lit campfire counts as a node here (Cook). */
-        S._proxNode = null;
-        var closestDist = Infinity;
-        if (S.gatherNodes) {
-          S.gatherNodes.forEach(function (n) {
-            if (!n.alive || n.respawnAt && Date.now() < n.respawnAt) return;
-            /* v2.3.3145: one you hold no tool for is not drawn, so it is not
-               in reach either -- it was, and a hidden copper vein nearer than
-               the pine beside it took this, and the gate below then offered
-               NOTHING: no harvest of the tree you can see (TRAPS §140) */
-            if (n.nodeType && !hasGatherTool(S.rpg, n.nodeType)) return;
-            var nd = nodeReachDist(S, n);
-            if (nd != null && nd < closestDist) { closestDist = nd; S._proxNode = n; }
-          });
-        }
-        if (S._campfire && S._campfire.alive) {
-          var _cfd = nodeReachDist(S, S._campfire);
-          if (_cfd != null && _cfd < closestDist) { closestDist = _cfd; S._proxNode = S._campfire; }
-        }
+        /* v2.3.7181: distance-first AABB rejection + hoisted tool checks in rpgSync.js */
+        S._proxNode = findClosestGatherNode(S, hasGatherTool, nodeReachDist);
         /* ═══ v2.3.2245: DETECTED BY PERIMETER ═══
            Owner: "No resource extraction button in the middle of the screen
            or needing to tap on the resource ... Resource extraction will be
@@ -6405,8 +6357,12 @@ export var BroTown = function BroTown(_ref0) {
                  (landscape's 108px box drew an ~11% short pie).  One forced
                  layout on the first frame of a harvest is the intended cost. */
               if (_ring.style.display !== 'block') _ring.style.display = 'block';
-              if (!_ring._rpxW || (_rnow - (_ring._rpxAt || 0)) > 1000) { _ring._rpxW = _ring.clientWidth || 96; _ring._rpxAt = _rnow; }
-              var _rpx = _ring._rpxW * 0.4;
+              if (!_ring._rpxW || (_rnow - (_ring._rpxAt || 0)) > 1000) {
+                _ring._rpxAt = _rnow;
+                var _ringEl = _ring;
+                beforeDraw(function () { if (_ringEl) _ringEl._rpxW = _ringEl.clientWidth || 96; });
+              }
+              var _rpx = (_ring._rpxW || 96) * 0.4;
               var _circ = 2 * Math.PI * _rpx;
               if (_c) {
                 var _dash = (_circ * _frac).toFixed(1) + ' 9999';
@@ -6681,14 +6637,18 @@ export var BroTown = function BroTown(_ref0) {
             var _grc = S._discRect;
             if (!_grc || _now2 - (S._discRectAt || 0) > 400) {
               S._discRectAt = _now2;
-              var _drb = _rd.getBoundingClientRect();
-              var _cvb = canvasRef.current ? canvasRef.current.getBoundingClientRect() : null;
-              if (_drb.width > 1 && _cvb && _cvb.width > 1) {
-                _grc = S._discRect = {
-                  l: _drb.left - _cvb.left - GHOST_PAD, r: _drb.right - _cvb.left + GHOST_PAD,
-                  t: _drb.top - _cvb.top - GHOST_PAD, b: _drb.bottom - _cvb.top + GHOST_PAD,
-                };
-              } else { _grc = S._discRect = null; }
+              var _rdEl = _rd;
+              beforeDraw(function () {
+                if (!_rdEl || !canvasRef.current) return;
+                var _drb = _rdEl.getBoundingClientRect();
+                var _cvb = canvasRef.current.getBoundingClientRect();
+                if (_drb.width > 1 && _cvb && _cvb.width > 1) {
+                  S._discRect = {
+                    l: _drb.left - _cvb.left - GHOST_PAD, r: _drb.right - _cvb.left + GHOST_PAD,
+                    t: _drb.top - _cvb.top - GHOST_PAD, b: _drb.bottom - _cvb.top + GHOST_PAD,
+                  };
+                } else { S._discRect = null; }
+              });
             }
             if (_grc) {
               var _gsx = S._worldScaleX || 1, _gsy = S._worldScaleY || 1;
@@ -7286,7 +7246,8 @@ export var BroTown = function BroTown(_ref0) {
             if (petPlaceBad(S._petX, S._petY)) { S._petX = P.x - 30; S._petY = P.y + 20; }
 
             /* AUTO-LOOT — pet collects nearby ground loot */
-            if (S.groundLoot) {
+            /* v2.3.7181: skip when groundLoot is empty (zero per-frame array allocation) */
+            if (S.groundLoot && S.groundLoot.length) {
               S.groundLoot = S.groundLoot.filter(function (loot) {
                 var ld = Math.sqrt(Math.pow(S._petX - loot.x, 2) + Math.pow(S._petY - loot.y, 2));
                 if (ld < PET_LOOT_RADIUS && Date.now() > (loot.ts || 0) + 500) {
@@ -9122,7 +9083,6 @@ export var BroTown = function BroTown(_ref0) {
       setAchievementMsg(function (prev) {
         return prev && Date.now() - prev.ts > 3500 ? null : prev;
       });
-      setSwordReady(Date.now() - stateRef.current.swingTimer >= SWING_COOLDOWN);
       setLevelUpMsg(function (prev) {
         return prev && Date.now() - prev.ts > 3500 ? null : prev;
       });
@@ -9166,8 +9126,13 @@ export var BroTown = function BroTown(_ref0) {
           return r.json();
         }).then(function (d) {
           if (!d.ok) return;
-          setArenaStatus(d);
-          if (d.tournament) setArenaTournament(d.tournament);
+          /* v2.3.7181: skip re-rendering BroTown when an idle arena poll returns identical status */
+          var _aSig = JSON.stringify(d);
+          if (setArenaStatus._lastSig !== _aSig) {
+            setArenaStatus._lastSig = _aSig;
+            setArenaStatus(d);
+            if (d.tournament) setArenaTournament(d.tournament);
+          }
           /* v2.3.1623: latch "this player has arena business" from the
              authoritative response, so the gate above can pick the fast or
              idle rate on the NEXT pass.  Queue entries carry playerId; the
@@ -9247,10 +9212,6 @@ export var BroTown = function BroTown(_ref0) {
     _useState210 = _slicedToArray(_useState209, 2),
     specialCd = _useState210[0],
     setSpecialCd = _useState210[1];
-  var _useState211 = useState(true),
-    _useState212 = _slicedToArray(_useState211, 2),
-    swordReady = _useState212[0],
-    setSwordReady = _useState212[1];
   /* v2.3.2156: seeded from playIsLandscape(), not innerWidth>innerHeight —
      on the desktop shell those disagree (a 1920x1080 WINDOW is landscape
      while the aspect-locked 390/715 PLAY AREA is portrait), so the first
