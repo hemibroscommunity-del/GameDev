@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "01862a3c08c9f228158ef3482477879e1d755d66",
+  "tree": "082cb24612aae105403780b955bb9ff8923f75e3",
+  "committedAt": "2026-12-06T04:12:36-08:00",
+  "subject": "fix: invisible monsters and NE/NW armored run debris (v2.3.7184) (#2632)",
+  "files": 10245,
+  "bytes": 1171691287,
+  "listingSha256": "c37f10bb0b00da99f0fda54a71e48f0af1b2cb4d6045bc147dab56aa3de2d2a4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
