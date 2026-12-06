@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a020bfdc430918b03cd1e2c6007af2aca3449905",
+  "tree": "05d94b363b219086149f9a89ad942d886db03cca",
+  "committedAt": "2026-12-05T22:16:31-08:00",
+  "subject": "Merge pull request #2629 from hemibroscommunity-del/perf/network-and-loop",
+  "files": 10243,
+  "bytes": 1171642012,
+  "listingSha256": "521353b2344e6fe1b4864b66830c6f3f44eab26a873d77ee805e78ea40f34987",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

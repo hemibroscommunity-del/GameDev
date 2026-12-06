@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "2a6a4e56699ab7f8cb9ea978f3d01c1681867baa",
+  "tree": "c5c81cc6a81ca875e079d79fbd6f09f94446ccf9",
+  "committedAt": "2026-12-05T22:16:37-08:00",
+  "subject": "Merge pull request #2630 from hemibroscommunity-del/perf/idle-ui-and-reflows",
+  "files": 10243,
+  "bytes": 1171653369,
+  "listingSha256": "924d9cdce3971c9450d173b20eaff646a1770b32597bdd8949bbdfeb23f2bcfe",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
