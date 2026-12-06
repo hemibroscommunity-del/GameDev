@@ -114,24 +114,44 @@ export function JumpButton(props) {
      -- and game.css stands the prompts with no place of their own there.
      Jump gone (dead, swimming, ?jumpbtn=0), sideways, or on a computer (no
      Jump button): the prompt is where it always was. */
+  var jumpClearRef = React.useRef(null);
   React.useEffect(function () {
     var root = typeof document !== 'undefined' && document.documentElement;
-    if (!root) return undefined;
+    if (!root) return;
     var fine = fineInput();   /* v2.3.4804: the device profile */
     var on = !isLandscape && !fine && !!jumpButtonView(stateRef && stateRef.current) && jumpButtonWanted();
-    if (!on) { root.removeAttribute('data-jump-clear'); return undefined; }
+    if (!on) {
+      if (jumpClearRef.current !== 'off') {
+        jumpClearRef.current = 'off';
+        root.removeAttribute('data-jump-clear');
+      }
+      return;
+    }
     var a = thumbAnchor('jump', false) || jumpAnchor(false);   /* v2.3.6549: the prompt clears Jump where it stands (the thumb's arc in the two buttons) */
     var vw = winVw() || 390;   /* v2.3.6241: kept till the window moves (playViewport.js winVw) */
     var lo = LBTN.left + LBTN.w + PROMPT_SIDE_AIR + PROMPT_SWELL;
     var hi = vw - discRight(false) - RBTN.w - PROMPT_SIDE_AIR - PROMPT_SWELL;
     var w = Math.max(0, Math.min(PROMPT_MAX_W, hi - lo));
     var cx = Math.max(lo + w / 2, Math.min(vw / 2 - 10, hi - w / 2));
-    root.style.setProperty('--bt-jump-clear', (a.bottomPx + a.size + JUMP_PROMPT_AIR) + 'px');
-    root.style.setProperty('--bt-prompt-cx', Math.round(cx) + 'px');
-    root.style.setProperty('--bt-prompt-w', Math.floor(w) + 'px');
-    root.setAttribute('data-jump-clear', w < PROMPT_MAX_W ? 'narrow' : '1');
-    return function () { root.removeAttribute('data-jump-clear'); };
+    var clearPx = (a.bottomPx + a.size + JUMP_PROMPT_AIR) + 'px';
+    var cxPx = Math.round(cx) + 'px';
+    var wPx = Math.floor(w) + 'px';
+    var attr = w < PROMPT_MAX_W ? 'narrow' : '1';
+    var sig = clearPx + '|' + cxPx + '|' + wPx + '|' + attr;
+    /* v2.3.7182: only write root CSS vars / attribute when values actually change */
+    if (jumpClearRef.current === sig) return;
+    jumpClearRef.current = sig;
+    root.style.setProperty('--bt-jump-clear', clearPx);
+    root.style.setProperty('--bt-prompt-cx', cxPx);
+    root.style.setProperty('--bt-prompt-w', wPx);
+    root.setAttribute('data-jump-clear', attr);
   });
+  React.useEffect(function () {
+    return function () {
+      var root = typeof document !== 'undefined' && document.documentElement;
+      if (root) root.removeAttribute('data-jump-clear');
+    };
+  }, []);
   /* ...and read again when the screen changes size, or the address (QA) */
   React.useEffect(function () {
     var again = function () { setTick(function (x) { return (x + 1) % 1000000; }); };

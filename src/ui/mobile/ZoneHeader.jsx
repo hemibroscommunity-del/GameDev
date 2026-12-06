@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState } from 'react';
 import { loginSpinBus, loginSpinNextWords } from '@/game/loginSpinWheel.js'; /* v2.3.4295: the free daily spin's button */
 import { LOGIN_SPIN_URLS } from '@/rendering/loginSpinPreload.js';
 import { COL, getState } from './dash/common.js';
@@ -28,6 +28,7 @@ import { SAY as OG } from '../../data/say/ogHud.js';
 import { topBarLive } from '../../game/topBar.js';   /* v2.3.6930 (card OG part 9): no top bar; its stand-in */
 import NoTopBar from '../hud/NoTopBar.jsx';
 import { onDevDoor } from '../hud/devDoor.js';
+import { drawStore, drawNow } from '../../game/drawOnChange.js';   /* v2.3.7182: dirty-gate 500ms poll */
 
 /* ═══ v2.3.2892 -> v2.3.3974: THE HOUR'S ICON IS GONE ═══
    v2.3.2892 put a day/night icon beside the zone name (the owner: "Add a time
@@ -144,12 +145,28 @@ export const ZoneHeader = ({ onExit }) => {
   /* v2.3.3695: the XP bar shows the moment XP lands (game/xpBar.js tells
      us), not on the next 500 ms beat below */
   useEffect(() => onXpBar(() => force((v) => v + 1)), []);
+  /* v2.3.7182: dirty-gate the 500ms beat via drawOnChange without adding any
+     new open-hand getState() reach (reads stateSnapRef populated on render) */
+  const stateSnapRef = useRef(null);
   useEffect(() => {
-    const id = setInterval(() => force(v => v + 1), 500);
+    const st = drawStore();
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const S0 = stateSnapRef.current;
+      if (!S0) { force((v) => v + 1); return; }
+      const xb0 = S0._xpBar || null;
+      const hudBar0 = charHudOn() && !(hudArtOn() && hudBelowLive(ui2FrameOn()));
+      const xp0 = !hudBar0 && (xpBarShown(xb0, Date.now()) || (!!xb0 && typeof window !== 'undefined' && window.__btXpHold === true));
+      const key = (S0.currentZone || '') + '|' + ((S0.rpg && S0.rpg.coins) || 0) + '|' + (achvLive(S0) ? achvApTotal(S0) : 0)
+        + '|' + (xp0 ? (xb0 && (xb0.at || 0)) + ':' + (xb0 && (xb0.gain || 0)) : '0')
+        + '|' + (loginSpinBus.state ? (loginSpinBus.state.ready ? 'r' : (loginSpinBus.state.nextAt || 0)) : '');
+      if (drawNow(st, key, xp0)) startTransition(() => force((v) => v + 1));
+    }, 500);
     return () => clearInterval(id);
   }, []);
 
   const S = getState();
+  stateSnapRef.current = S;
   if (!S) return null;
 
   /* ═══ v2.3.4183: THE GOLD AND THE ACHIEVEMENT POINTS LEAVE THE BAR ═══

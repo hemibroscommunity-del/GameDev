@@ -13,6 +13,7 @@ import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 import { blockFlashEl } from './blockFlash.js';   /* v2.3.6947: the flash when a parry is on (card OG part 27) */
+import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dirty-gate idle 200ms poll */
 
 /* ═══ v2.3.2242: THE SHIELD BUTTON ═══
  *
@@ -852,9 +853,35 @@ export function ShieldButton(props) {
   var _tick = React.useState(0);
   var setTick = _tick[1];
   React.useEffect(function () {
-    var id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    var st = drawStore();
+    var id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      var s0 = stateRef && stateRef.current;
+      var l0 = blockLive(s0);
+      var up0 = !!(s0 && s0._shieldUp);
+      var cd0 = !!(s0 && s0._shieldCdUntil && Date.now() < s0._shieldCdUntil);
+      var key = (l0 ? '1' : '0') + '|' + (up0 ? '1' : '0') + '|' + (cd0 ? '1' : '0') + '|' + (s0 && s0._thumbPhase || '');
+      if (drawNow(st, key, cd0)) {
+        React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+      }
+    }, 200);
     return function () { clearInterval(id); };
-  }, [setTick]);
+  }, [stateRef, setTick]);
+  /* QA probe (house style: __btMonHit, __btCoach): why the button is or is
+     not on screen, which a screenshot cannot say.
+     v2.3.7182: installed once per mount instead of reallocating closure every render. */
+  React.useEffect(function () {
+    if (typeof window === 'undefined') return undefined;
+    var fn = function () {
+      var s2 = stateRef && stateRef.current;
+      return { live: shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
+        hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
+        monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
+        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
+    };
+    window.__btShieldBtn = fn;
+    return function () { if (window.__btShieldBtn === fn) window.__btShieldBtn = null; };
+  }, [stateRef]);
 
   var S = stateRef && stateRef.current;
   /* v2.3.3018: above the early returns (a hook) -- the glow swells once when
@@ -862,17 +889,6 @@ export function ShieldButton(props) {
   var flash = useReadyFlash(!!(S && S._shieldCdUntil && Date.now() < S._shieldCdUntil));
   if (!S || !S.rpg) return null;
   var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
-  /* QA probe (house style: __btMonHit, __btCoach): why the button is or is
-     not on screen, which a screenshot cannot say. */
-  if (typeof window !== 'undefined') {
-    window.__btShieldBtn = function () {
-      var s2 = stateRef && stateRef.current;
-      return { live: shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
-        hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
-        monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
-        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: s2._thumbPhase || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
-    };
-  }
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
   if (!live && !S._shieldUp) return null;

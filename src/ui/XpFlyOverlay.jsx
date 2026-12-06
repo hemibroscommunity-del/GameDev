@@ -8,6 +8,7 @@ import { xpGainWords } from '@/game/xpBar.js';  /* v2.3.3893 */
 import { xpPopAt, XP_POP_INK } from '@/game/xpPop.js';  /* v2.3.3992: the kill's "+N" pops, no pill */
 import { killXpOn, KILL_XP_LINES_AFTER_MS, killXpInbound } from '@/game/killXp.js';      /* v2.3.3893 */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
+import { beforeDraw } from '../game/framePacer.js';   /* v2.3.7182: measure flight destination at top of frame, not at 60 Hz in render */
 
 /* HudPopupOverlay — HUD-anchored "+N XP" / "+N G" feedback, plus the
    transient XP bar the XP popup flies into.  Reads entries pushed to
@@ -177,16 +178,27 @@ export const XpFlyOverlay = () => {
      was not observable at all until this changed.)
      Driven by rAF while there are popups, and idle otherwise — the previous
      interval ran forever whether or not anything was on screen. */
+  /* v2.3.7182: truly idle when S._hudPopups is empty — sleep the rAF loop and
+     wake immediately when pushHudPopup enqueues a new popup. */
   useEffect(() => {
     let raf = 0, alive = true;
     const step = () => {
+      raf = 0;
       if (!alive) return;
       const S0 = (typeof window !== 'undefined') && window._gameState && window._gameState.current;
-      if (S0 && S0._hudPopups && S0._hudPopups.length) force((v) => (v + 1) % 1000000);
-      raf = requestAnimationFrame(step);
+      if (S0 && S0._hudPopups && S0._hudPopups.length) {
+        force((v) => (v + 1) % 1000000);
+        raf = requestAnimationFrame(step);
+      }
     };
-    raf = requestAnimationFrame(step);
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    const wake = () => { if (alive && !raf) raf = requestAnimationFrame(step); };
+    pushHudPopup._wake = wake;
+    wake();
+    return () => {
+      alive = false;
+      if (pushHudPopup._wake === wake) pushHudPopup._wake = null;
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   const S = (typeof window !== 'undefined') && window._gameState && window._gameState.current;
@@ -259,7 +271,8 @@ export const XpFlyOverlay = () => {
  * v2.3.1638 was written to fix. */
 const XpFlyToCard = ({ pop }) => {
   const elRef = useRef(null);
-  const heldRef = useRef(false);
+  const destRef = useRef(null);
+  const cornerRef = useRef({ x: 0, y: 0 });
   const landedRef = useRef(false);
   const [, tick] = useState(0);
 
@@ -269,10 +282,24 @@ const XpFlyToCard = ({ pop }) => {
      moment of the gain — see the note there.  This component only lands it. */
 
   useEffect(() => {
+    let alive = true;
+    /* v2.3.7182: measure destination + fixed corner once at top of frame (beforeDraw)
+       instead of calling querySelector + getBoundingClientRect at 60 Hz in render. */
+    const measure = () => {
+      if (!alive) return;
+      cornerRef.current = fixedCorner(elRef.current);
+      const d = pop.toBar ? topBarXpPoint() : (xpCardPoint(cat) || topBarXpPoint());
+      if (d) destRef.current = d;
+    };
+    beforeDraw(measure);
+    /* Retry once if the top XP bar was still mounting on frame 0 */
+    const retry = setTimeout(() => { if (alive && !destRef.current) beforeDraw(measure); }, 80);
     const t = setTimeout(() => {
       if (!landedRef.current) { landedRef.current = true; landXp(cat); if (pop.toBar) _inbound.end(pop.hold, true); tick((v) => v + 1); }
     }, (FLY_MS + LIFT_MS) * flySlow());
     return () => {
+      alive = false;
+      clearTimeout(retry);
       clearTimeout(t);
       /* Unmounted mid-flight (the entry aged out, or the overlay went away):
          release the hold anyway or the card's number is frozen for good. */
@@ -289,7 +316,7 @@ const XpFlyToCard = ({ pop }) => {
      folded: never floating and fading in place (the orchestrator's call, on
      the owner's "have the xp jump down into whatever combat skill earned
      the xp") */
-  const dest = pop.toBar ? topBarXpPoint() : (xpCardPoint(cat) || topBarXpPoint());
+  const dest = destRef.current;
 
   /* No start point means the popup was pushed with no world anchor (an older
      call site); fall back to the middle of the play area rather than 0,0. */
@@ -330,7 +357,7 @@ const XpFlyToCard = ({ pop }) => {
      left edge (422 px on a 1280 x 800 window) too far right, past the
      column's edge, where the paint box clips it.  The overlay's own root is
      `position: fixed; inset: 0`, the corner itself. */
-  const _o = fixedCorner(elRef.current);
+  const _o = cornerRef.current;
   x -= _o.x; y -= _o.y;
 
   return (
@@ -584,6 +611,7 @@ export function pushHudPopup(S, opts) {
     hold: opts.hold || null,   /* ...and its hold on the bar's "+N" */
     ts: Date.now(),
   });
+  if (typeof pushHudPopup._wake === 'function') pushHudPopup._wake();
 }
 
 /* ═══ v2.3.3893: A KILL'S XP JUMPS INTO THE TOP BAR'S XP BAR ═══

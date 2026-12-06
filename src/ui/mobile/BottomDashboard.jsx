@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState, startTransition } from 'react';   /* v2.3.4470: + startTransition (the band's beat) */
+import React, { useEffect, useRef, useState, startTransition } from 'react';   /* v2.3.4470: + startTransition (the band's beat) */
 /* v2.3.1236: owner feedback r4 §2 — WEAPON_TYPES / calcDisplayDmgRange /
    calcDisplayDps return to this import (r3 §1 had dropped them with the
    DMG/DPS/DEF footer): the readout is reinstated as the icon-based line
@@ -43,6 +43,7 @@ import { chatPeopleDot } from '../menus3/menus3People.js';   /* v2.3.6870 (card 
 import { sheetTransition } from './sheet/motion.js';            /* v2.3.1283 */
 import { bagUnseen, bagEntryKey } from './sheet/bagUnseenModel.js'; /* v2.3.1312 */
 import { bagLife, startBagLife } from './dash/bagLife.js'; /* v2.3.2815: the bag's small motions */
+import { drawStore, drawNow } from '../../game/drawOnChange.js'; /* v2.3.7182: dirty-gate idle dashboard beat */
 import { COMBAT_SKILLS, unspentPointsTotal } from './sheet/heroModel.js'; /* v2.3.1311: hero toolbar badge; v2.3.1635: shared unspent total */
 /* v2.3.1635 -> v2.3.2320: IdentityStrip's band import is gone with the band
    purse (see the row below).  The component's other branch has no caller in
@@ -837,9 +838,27 @@ export const BottomDashboard = () => {
      a TRANSITION React draws it in pieces of 5 ms and lets a frame in between
      them (the root is a concurrent one: main.jsx createRoot).  And not at all
      while the tab is hidden.  `?bandbeat=0`: in one piece, as before. */
+  /* v2.3.7182: dirty-gate the 200ms resting-bar beat via drawOnChange (open
+     panels stay live at 5 Hz; resting bar only re-renders when a visible HUD
+     value or badge actually changes). Reads stateSnapRef (zero new open-hand). */
+  const stateSnapRef = useRef(null);
   useEffect(() => {
+    const st = drawStore();
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const S0 = stateSnapRef.current;
+      const open = dashboardPanelBus.state.mode !== 'bar';
+      let key = '';
+      if (!open && S0) {
+        const R0 = S0.rpg;
+        key = (S0.currentZone || '') + '|' + (S0._dying ? 1 : 0) + '|' + (S0._unreadChats || 0) + '|' + (S0._unreadDm || 0)
+          + '|' + (R0 ? (Math.round(R0.hp || 0) + '/' + Math.round(R0.maxHp || 0) + ',' + Math.round(R0.mana || 0) + ',' + Math.round(R0.stamina || 0)
+            + ',' + (R0.coins || 0) + ',' + (R0.level || 0) + ',' + (R0.activeSlot || '') + ',' + unspentPointsTotal(R0)
+            + ',' + (hasUnseenLevelUps(R0) ? 1 : 0) + ',' + readyQuestCount(R0)
+            + ',' + (R0.weaponStash ? R0.weaponStash.length : 0)) : '0')
+          + '|' + (rewardsWaiting(S0) ? 1 : 0) + '|' + codexFreshCount(S0);
+      }
+      if (!drawNow(st, key, open || !S0)) return;
       if (BAND_BEAT_WHOLE) force(v => v + 1);
       else startTransition(() => force(v => v + 1));
     }, 200);
@@ -883,14 +902,25 @@ export const BottomDashboard = () => {
     let prev = null;
     /* v2.3.2815: stack sizes too, so a growing stack can bump its count */
     let prevCount = null;
+    let lastSig = '';
     const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const S = window._gameState && window._gameState.current;
       if (!S || !S.rpg) return;
+      /* v2.3.7182: cheap bag fingerprint before building full getBagEntries() list */
+      const R = S.rpg;
+      let sig = (R.weaponStash ? R.weaponStash.length : 0) + ',' + (R.armorStash ? R.armorStash.length : 0)
+        + ',' + (R.legsStash ? R.legsStash.length : 0) + ',' + (R.shieldStash ? R.shieldStash.length : 0)
+        + ',' + (R.gearStash ? R.gearStash.length : 0) + ',' + (R.amuletStash ? R.amuletStash.length : 0) + '|';
+      const inv = R.inventory;
+      if (inv) { for (const k in inv) { if (inv[k]) sig += k + ':' + inv[k] + ';'; } }
+      if (sig === lastSig) return;
+      lastSig = sig;
       /* v2.3.1636: sampleQuickbar retired with the quick bar.  It existed
          to remember which life skill and which two combat skills you last
          trained, so nine cells could pick three to show; the COMBAT
          column shows all six parents and needs no such memory. */
-      const entries = getBagEntries(S.rpg);
+      const entries = getBagEntries(R);
       const keys = entries.map(bagEntryKey);
       /* v2.3.2815: the same "new key" that badges the pickup also pops it
          into its slot (bagLife.js) -- and a stack that grew bumps its count */
@@ -1224,6 +1254,7 @@ export const BottomDashboard = () => {
      the one tab, its own having left the row: it lights the one Bro tab's (oneBroRailId) */
   const litId = litRoot && oneBroRailId(litRoot, ONE_BRO_ROW);
   const Sb = (typeof window !== 'undefined') && window._gameState && window._gameState.current;
+  stateSnapRef.current = Sb;
   /* v2.3.1296 (round-5): actionable badges only — skills: unviewed
      level-ups; quests: READY turn-ins (v2.3.1298); hero: the GLOBAL
      unspent-point total (v2.3.1311, one definition since v2.3.1635);
