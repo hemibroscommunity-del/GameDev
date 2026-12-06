@@ -7245,8 +7245,8 @@ export var BroTown = function BroTown(_ref0) {
                a number: whatever made it, the pet is back beside you */
             if (petPlaceBad(S._petX, S._petY)) { S._petX = P.x - 30; S._petY = P.y + 20; }
 
-            /* AUTO-LOOT — pet collects nearby ground loot
-               v2.3.7181: skip when groundLoot is empty (zero per-frame array allocation) */
+            /* AUTO-LOOT — pet collects nearby ground loot */
+            /* v2.3.7181: skip when groundLoot is empty (zero per-frame array allocation) */
             if (S.groundLoot && S.groundLoot.length) {
               S.groundLoot = S.groundLoot.filter(function (loot) {
                 var ld = Math.sqrt(Math.pow(S._petX - loot.x, 2) + Math.pow(S._petY - loot.y, 2));
