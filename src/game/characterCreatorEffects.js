@@ -476,6 +476,9 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
     window.removeEventListener('resize', _onResize);
     try { _offArt(); } catch (e) { /* ignore */ }
     try { _offPat(); } catch (e) { /* ignore */ }
+    /* v2.3.7185: release the 768x768 (2.25 MB at 3x DPR) offscreen composite
+       when the creator unmounts (line 274 lazily recreates it if re-opened) */
+    if (_offCanvas) { _offCanvas.width = 0; _offCanvas.height = 0; _offCanvas = null; }
   };
 }
 

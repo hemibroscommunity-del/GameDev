@@ -155,12 +155,12 @@ const SOURCE_KNOWN = { freeWheelScorch: 'wheelObjects.js: the scorch mark\'s own
 /* the function that makes a canvas, in a file that names no keep, by count: each a scratch canvas, a worker's, or stepped in */
 const CANVAS_KNOWN = {
   '(top)': 5, _buildPickupHeadSheetPage: 1, _maskCanvas: 1, _standInBake: 2, antialiasUpscaledCanvas: 2, atlasRgba: 1, bakeDisplayCanvas: 1,
-  bakeHeadFull: 1, buildFrontBack: 2, buildHotArrowArt: 2, canvas: 1, canvasTexture: 1, composeShirt: 1, cropFilm: 1, cropFrame: 1,
+  bakeHeadFull: 1, buildFrontBack: 2, canvasTexture: 1, composeShirt: 1, cropFilm: 1, cropFrame: 1,
   cropToPaint: 1, ctx2d: 1, display: 1, downscaleByFactor: 1, drawCharacterPortrait: 3, drawIcon: 2, drawSourceRect: 1, dressShirtStrip: 1,
-  fetchSheet: 1, fileKeyMask: 1, logToBark: 1 /* v2.3.6979: lookSets/fire.js, the offline role bake's scratch (the log band read, as _fireLogToBark) */, fitSymbol: 2, footprintTexture: 1, gearNumbersCanvas: 1, glowTex: 1, greyed: 1, headPixelsTick: 1,
-  hemiBustUrl: 1, loadOne: 1, loadSheet: 1, loadStepIcon: 1, lootBeamTexture: 1, make: 1 /* v2.3.7126: litHead.js, a townsperson's head lit on a canvas and let go at once (kept as a PNG blob) */, mintCampfireAtlas: 1, mintFxSheet: 1, mintGrottoFx: 1,
+  fetchSheet: 1, fileKeyMask: 1, logToBark: 1 /* v2.3.6979: lookSets/fire.js, the offline role bake's scratch (the log band read, as _fireLogToBark) */, fitSymbol: 2, footprintTexture: 1, gearNumbersCanvas: 1, glowTex: 1, headPixelsTick: 1,
+  hemiBustUrl: 1, loadSheet: 1, loadStepIcon: 1, lootBeamTexture: 1, make: 1 /* v2.3.7126: litHead.js, a townsperson's head lit on a canvas and let go at once (kept as a PNG blob) */, mintCampfireAtlas: 1, mintFxSheet: 1, mintGrottoFx: 1,
   packTrimmedCore: 2, paletteThumb: 1, portraitDataUrl: 2, processToTransparent: 1, readbackFrames: 1, recolorBodyToCanvas: 2,
-  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 7 /* v2.3.6979: + lookSets/shield.js, the offline role bake's; v2.3.7121: + lookSets/held.js; v2.3.7122: + lookSets/cape.js */, runJob: 1, sameCut: 2, shrink: 3, softBake: 2, source: 14 /* v2.3.6979: + lookSets/fire.js and shield.js, the offline role bake's scratch; v2.3.7121: + lookSets/held.js; v2.3.7122: + cape.js */,
+  recolorHairToCanvas: 1, recordFishRodMask: 1, renderTraitCanvas: 1, run: 7 /* v2.3.6979: + lookSets/shield.js, the offline role bake's; v2.3.7121: + lookSets/held.js; v2.3.7122: + lookSets/cape.js */, runJob: 1, sameCut: 2, shrink: 2, softBake: 2, source: 14 /* v2.3.6979: + lookSets/fire.js and shield.js, the offline role bake's scratch; v2.3.7121: + lookSets/held.js; v2.3.7122: + cape.js */,
   sqTex: 1, stampHeadInk: 1, stampShirtArt: 3, stripDetachedComponents: 1, tex: 1, toolRecoloredCanvas: 1, upscaleToFrameHeight: 1,
 };
 {

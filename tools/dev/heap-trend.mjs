@@ -31,8 +31,10 @@ export const RISE_MB = 1.0;
    are in memory-budget.mjs's header); the rule stands from here: it only falls.
    v2.3.6993: 42.5 -> 44.0 with the line, the owner's word on LOOK: HEAP
    (three days' compiled code and the fast runners' reading; memory-budget.mjs's
-   header); it only falls from here again. */
-export const HEAP_LINE = 44.0;
+   header); it only falls from here again.
+   v2.3.7185: 44.0 -> 42.0, LOWERED with the iPhone memory trim (CI measured
+   41.1 -> 39.0 MB, -2.1 MB; memory-budget.mjs's header). */
+export const HEAP_LINE = 42.0;
 export const HEADING = '## The heap at each sitting';
 
 /* the middle of three readings (never their mean: one slow run moves a mean) */

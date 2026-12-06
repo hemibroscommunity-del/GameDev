@@ -24,7 +24,7 @@ name in a comment or a string is never counted):
   plain or destructured from a component's props; and a parameter or prop of any name that some call the
   machine can follow hands the state to, across files.
   A parameter spelt `S` is NOT the state when every call the machine can follow hands it something plainly
-  else (2 today: `rendering/lookArmour.js:416`, `rendering/sootMarks.js:57`).
+  else (2 today: `rendering/lookArmour.js:420`, `rendering/sootMarks.js:57`).
 - **A write** to a field is one of three kinds, counted apart:
   - *set*: `S.x = v`, `S.x += 1`, `S.x++`, `delete S.x`, `Object.assign(S, { x })`;
   - *inside*: `S.x.y = v`, `S.x[k] = v`, `S.x.push(v)` and the other changing calls (`pop shift unshift splice
@@ -1333,7 +1333,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/farmWorld.js | 80 | `farmArtStats` | const object | own | own | - | - | never |
 | rendering/farmWorld.js | 212 | `_live` | let null | own | own | - | - | zone |
 | rendering/fieldLean.js | 27 | `_stats` | const object | own | own | - | - | never |
-| rendering/fieldLean.js | 39 | `_done` | let bool | own | own | flag | - | never |
+| rendering/fieldLean.js | 46 | `_done` | let bool | own | own | flag | - | never |
 | rendering/fighterCapture.js | 25 | `_effects` | let null | own | own | - | - | never |
 | rendering/fighterCapture.js | 26 | `_entities` | let null | own | own | - | - | never |
 | rendering/fighterCapture.js | 213 | `_films` | const Map | own | own | - | - | never |
@@ -1447,7 +1447,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/hitMaterialFx.js | 264 | `_softPuff` | let null | own | own | - | - | never |
 | rendering/hitMaterialFx.js | 264 | `_softShadow` | let null | own | own | - | - | never |
 | rendering/hitMaterialFx.js | 515 | `_propChips` | const Map | own | own | - | - | zone |
-| rendering/hotArrowFx.js | 169 | `ART` | const object | own | own | - | - | never |
+| rendering/hotArrowFx.js | 170 | `ART` | const object | own | own | - | - | never |
 | rendering/inflateRaw.js | 63 | `FIXED_D` | let null | own | own | - | - | ? |
 | rendering/inflateRaw.js | 63 | `FIXED_L` | let null | own | own | - | - | ? |
 | rendering/keepAsImage.js | 43 | `_on` | let bool | own | own | flag | - | never |
@@ -1556,22 +1556,22 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/lookPalette.js | 184 | `_stats` | const object | own | own | - | - | never |
 | rendering/lookPalette.js | 187 | `_pages` | const array | own | own | - | - | never |
 | rendering/lookPalette.js | 280 | `_lookLit` | let null | own | own | - | - | ? |
-| rendering/lookPalette.js | 464 | `_dirData` | let null | own | own | - | - | never |
-| rendering/lookPalette.js | 464 | `_dirN` | let number | own | own | - | - | never |
-| rendering/lookPalette.js | 464 | `_dirSrc` | let null | own | own | - | - | never |
-| rendering/lookPalette.js | 698 | `_maskSource` | let null | own | own | - | - | never |
-| rendering/lookPalette.js | 742 | `_inPrewarm` | let bool | own | own | flag | - | never |
-| rendering/lookPalette.js | 811 | `_looks` | const Map | own | own | - | - | never |
-| rendering/lookPalette.js | 820 | `_sweepAt` | let number | own | own | - | - | never |
-| rendering/lookPalette.js | 1035 | `_kinds` | const Map | own | own | - | - | never |
-| rendering/lookPalette.js | 1036 | `_built` | let bool | own | own | flag | - | never |
-| rendering/lookPalette.js | 1300 | `_litSpliceMiss` | let number | own | own | - | - | ? |
-| rendering/lookPalette.js | 1363 | `_litTextOk` | let null | own | own | - | - | ? |
-| rendering/lookPalette.js | 1381 | `_shaders` | const object | own | own | - | - | ? |
-| rendering/lookPalette.js | 1415 | `_sheenShaders` | const object | own | own | - | - | ? |
-| rendering/lookPalette.js | 1416 | `_okSheen` | let null | own | own | - | - | never |
-| rendering/lookPalette.js | 1558 | `_patched` | let bool | own | own | flag | - | never |
-| rendering/lookPalette.js | 1712 | `_prewarmedFor` | let null | own | own | - | - | never |
+| rendering/lookPalette.js | 472 | `_dirData` | let null | own | own | - | - | never |
+| rendering/lookPalette.js | 472 | `_dirN` | let number | own | own | - | - | never |
+| rendering/lookPalette.js | 472 | `_dirSrc` | let null | own | own | - | - | never |
+| rendering/lookPalette.js | 706 | `_maskSource` | let null | own | own | - | - | never |
+| rendering/lookPalette.js | 750 | `_inPrewarm` | let bool | own | own | flag | - | never |
+| rendering/lookPalette.js | 819 | `_looks` | const Map | own | own | - | - | never |
+| rendering/lookPalette.js | 828 | `_sweepAt` | let number | own | own | - | - | never |
+| rendering/lookPalette.js | 1058 | `_kinds` | const Map | own | own | - | - | never |
+| rendering/lookPalette.js | 1059 | `_built` | let bool | own | own | flag | - | never |
+| rendering/lookPalette.js | 1323 | `_litSpliceMiss` | let number | own | own | - | - | ? |
+| rendering/lookPalette.js | 1386 | `_litTextOk` | let null | own | own | - | - | ? |
+| rendering/lookPalette.js | 1404 | `_shaders` | const object | own | own | - | - | ? |
+| rendering/lookPalette.js | 1438 | `_sheenShaders` | const object | own | own | - | - | ? |
+| rendering/lookPalette.js | 1439 | `_okSheen` | let null | own | own | - | - | never |
+| rendering/lookPalette.js | 1581 | `_patched` | let bool | own | own | flag | - | never |
+| rendering/lookPalette.js | 1735 | `_prewarmedFor` | let null | own | own | - | - | never |
 | rendering/lookSets/cape.js | 27 | `FILES` | const object | own | own | - | - | ? |
 | rendering/lookSets/gear.js | 52 | `SHEETS` | const object | own | own | - | - | never |
 | rendering/lookSets/gearwalk.js | 50 | `SHEETS` | const object | own | own | - | - | never |
@@ -1614,9 +1614,9 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/mummySprites.js | 53 | `loadPromise` | let null | own | own | - | - | zone |
 | rendering/nftAvatars.js | 26 | `cache` | const Map | own | own | - | - | never |
 | rendering/nftAvatars.js | 28 | `loading` | const Map | own | own | - | - | never |
-| rendering/nodeLabels.js | 78 | `NODE_LABEL_ICONS` | const object | own | own | - | - | never |
-| rendering/nodeLabels.js | 80 | `NODE_LABEL_ICONS_GRAY` | const object | own | own | - | - | never |
-| rendering/nodeLabels.js | 136 | `_p` | let null | own | own | - | - | never |
+| rendering/nodeLabels.js | 79 | `NODE_LABEL_ICONS` | const object | own | own | - | - | never |
+| rendering/nodeLabels.js | 81 | `NODE_LABEL_ICONS_GRAY` | const object | own | own | - | - | never |
+| rendering/nodeLabels.js | 143 | `_p` | let null | own | own | - | - | never |
 | rendering/npcSprites.js | 42 | `_tex` | const object | own | own | - | - | zone |
 | rendering/npcSprites.js | 45 | `_done` | let null | own | own | - | - | never |
 | rendering/npcSprites.js | 131 | `_walk` | const object | own | own | - | - | zone |
@@ -1709,7 +1709,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/playerSkins.js | 1202 | `_pickupHeadSheets` | const object | own | own | - | - | never |
 | rendering/playerSkins.js | 1251 | `_headTrimStats` | const object | own | own | - | - | never |
 | rendering/playerSkins.js | 1252 | `_headTrimFrames` | const object | own | own | - | - | never |
-| rendering/playerSkins.js | 1870 | `_artPrewarmT` | let null | own | own | - | - | never |
+| rendering/playerSkins.js | 1875 | `_artPrewarmT` | let null | own | own | - | - | never |
 | rendering/playerSprites.js | 185 | `manifest` | const object | own | own | - | - | never |
 | rendering/playerSprites.js | 189 | `loadPromise` | let null | own | own | - | - | never |
 | rendering/png8Worker.js | 75 | `_pageAt` | const Map | own | own | - | - | ? |
@@ -2077,10 +2077,10 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/wheelObjects.js | 1013 | `_bottomsLeft` | let number | own | own | - | - | never |
 | rendering/wheelObjects.js | 1013 | `_castFrame` | let number | own | - | no-read | - | never |
 | rendering/wheelShatter.js | 60 | `_puff` | let null | own | own | - | - | zone |
-| rendering/wheelSignposts.js | 55 | `_icons` | const object | own | own | - | - | zone |
-| rendering/wheelSignposts.js | 56 | `_iconsLoading` | let null | own | own | - | - | zone |
-| rendering/wheelSignposts.js | 91 | `_live` | const Set | own | own | - | - | zone |
-| rendering/wheelSignposts.js | 114 | `_found` | let object | own | own | - | - | zone |
+| rendering/wheelSignposts.js | 56 | `_icons` | const object | own | own | - | - | zone |
+| rendering/wheelSignposts.js | 57 | `_iconsLoading` | let null | own | own | - | - | zone |
+| rendering/wheelSignposts.js | 94 | `_live` | const Set | own | own | - | - | zone |
+| rendering/wheelSignposts.js | 117 | `_found` | let object | own | own | - | - | zone |
 | rendering/wheelWater.js | 454 | `_webAll` | let bool | own | own | flag | - | never |
 | rendering/wheelWater.js | 471 | `_waterLit` | let null | own | own | - | - | ? |
 | rendering/wheelWater.js | 476 | `_litMiss` | let number | own | own | - | - | ? |
@@ -2105,7 +2105,7 @@ The system (provisional) is the row's own file. **what** is how it is declared a
 | rendering/worldFx.js | 64 | `ZONE_AIR` | const object | own | own | - | - | never |
 | rendering/worldFx.js | 120 | `PROP_LIGHTS` | const object | own | 2: rendering/worldFx.js, rendering/worldLife.js | - | - | never |
 | rendering/worldFx.js | 211 | `_groundCache` | const object | own | own | - | - | never |
-| rendering/worldFxTextures.js | 20 | `_tex` | const object | own | own | - | - | never |
+| rendering/worldFxTextures.js | 21 | `_tex` | const object | own | own | - | - | never |
 | rendering/worldLife.js | 101 | `FX` | const object | own | own | - | - | never |
 | rendering/worldLife.js | 102 | `PART` | const object | own | own | - | - | never |
 | rendering/worldLife.js | 103 | `_ready` | let null | own | own | - | - | never |
@@ -2877,10 +2877,10 @@ does not call an edge (a dungeon's end, a window closing).
 | `_live` | rendering/wheelObjects.js:969 | zone | - |
 | `_bottoms` | rendering/wheelObjects.js:1011 | zone | - |
 | `_puff` | rendering/wheelShatter.js:60 | zone | - |
-| `_icons` | rendering/wheelSignposts.js:55 | zone | - |
-| `_iconsLoading` | rendering/wheelSignposts.js:56 | zone | - |
-| `_live` | rendering/wheelSignposts.js:91 | zone | - |
-| `_found` | rendering/wheelSignposts.js:114 | zone | - |
+| `_icons` | rendering/wheelSignposts.js:56 | zone | - |
+| `_iconsLoading` | rendering/wheelSignposts.js:57 | zone | - |
+| `_live` | rendering/wheelSignposts.js:94 | zone | - |
+| `_found` | rendering/wheelSignposts.js:117 | zone | - |
 | `_live` | rendering/wheelWater.js:651 | zone | - |
 | `_held` | rendering/zoneBannerPreload.js:62 | zone | - |
 | `_inflight` | rendering/zoneBannerPreload.js:63 | zone | - |

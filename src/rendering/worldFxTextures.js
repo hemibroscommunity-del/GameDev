@@ -15,7 +15,8 @@
  * upload is still a GPU hitch at the worst moment -- the first time you are
  * hit, or the first time you die.  All of it together is well under 1MB.
  */
-import { Texture } from 'pixi.js';
+import { Texture, Cache } from 'pixi.js';
+import { keepAsImage } from './keepAsImage.js';   /* v2.3.7185: keep minted FX canvases as PNG images */
 
 const _tex = Object.create(null);
 
@@ -27,6 +28,7 @@ function canvas(w, h) {
 function toTex(c, nearest) {
   const t = Texture.from(c);
   try { t.source.scaleMode = nearest ? 'nearest' : 'linear'; } catch (e) { /* older pixi */ }
+  keepAsImage(t.source, Cache, { quiet: true });
   return t;
 }
 /* Deterministic noise, so a reload mints the same cloud rather than a new one

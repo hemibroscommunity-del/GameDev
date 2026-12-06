@@ -118,7 +118,7 @@ function _sliceStandIn(cv, fw, fh, n, statKey, keepCanvas) {
       const row = { key: statKey, fullBytes: cv.width * cv.height * 4, packedBytes: packed.canvas.width * packed.canvas.height * 4 };
       const at = _standInTrimStats.findIndex((r) => r.key === statKey);
       if (at >= 0) _standInTrimStats[at] = row; else _standInTrimStats.push(row);
-      _standInTrimFrames.set(statKey, { frames: arr, full: verifyCopy, fw, fh });
+      if (typeof window !== 'undefined' && window.__btTrimVerify) _standInTrimFrames.set(statKey, { frames: arr, full: verifyCopy, fw, fh });
     }
     /* the full-size bake is no longer referenced; hand its backing store back
        now rather than whenever Safari's GC gets to it (see packTrimmed).  A
@@ -14201,7 +14201,7 @@ export class EffectsRenderer {
           const _ts = { key, url: _url, fullBytes: W * H * 4, packedBytes: packed.canvas.width * packed.canvas.height * 4 };
           const _ti = _combatTrimStats.findIndex((t) => t.key === key);
           if (_ti >= 0) _combatTrimStats[_ti] = _ts; else _combatTrimStats.push(_ts);
-          _combatTrimFrames.set(key, arr);
+          if (typeof window !== 'undefined' && window.__btTrimVerify) _combatTrimFrames.set(key, arr);
         }
         registerGearSource(src);
         litDeskTagGear(arr, slot, item, pose, dir);   /* v2.3.6975 (card LIT, PR 15b): its look sheet's shape, on a computer */
