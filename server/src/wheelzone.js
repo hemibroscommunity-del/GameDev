@@ -586,21 +586,64 @@ export const wheelzoneMethods = {
   },
 
   /* v2.3.3195: the Wheel's monsters by GRID_CELL square, as array indices in
-     array order -- built once a tick (tick.js), for _wheelInterest */
+     array order -- built once a tick (tick.js), for _wheelInterest.
+     v2.3.7183: retain `cells` and `cellOf` across ticks so steady monsters
+     cause zero Map/Array allocations; only monsters whose cell actually
+     changed move between buckets (preserving ascending index order). */
   _wheelMonsterGrid(monsters) {
+    const len = monsters.length;
+    const cellSize = WHEEL.GRID_CELL;
+    const cache = this._wheelGridCache;
+    if (cache && cache.monsters === monsters && cache.len === len && cache.cells) {
+      const cells = cache.cells;
+      const cellOf = cache.cellOf;
+      for (let i = 0; i < len; i++) {
+        const m = monsters[i];
+        const cx = Math.floor(m.x / cellSize), cy = Math.floor(m.y / cellSize);
+        let k = NaN;
+        if (Number.isFinite(cx) && Number.isFinite(cy)) {
+          if (!gridKeyOk(cx, cy)) { this._wheelGridCache = null; return { monsters, cells: null }; }
+          k = cx * GRID_KEY + cy;
+        }
+        const prev = cellOf[i];
+        if (k === prev || (k !== k && prev !== prev)) continue;
+        if (prev === prev) {
+          const old = cells.get(prev);
+          if (old) {
+            const idx = old.indexOf(i);
+            if (idx >= 0) old.splice(idx, 1);
+            if (old.length === 0) cells.delete(prev);
+          }
+        }
+        if (k === k) {
+          let c = cells.get(k);
+          if (!c) cells.set(k, [i]);
+          else {
+            let p = c.length;
+            while (p > 0 && c[p - 1] > i) p--;
+            c.splice(p, 0, i);
+          }
+        }
+        cellOf[i] = k;
+      }
+      return { monsters, cells };
+    }
     const cells = new Map();
-    for (let i = 0; i < monsters.length; i++) {
+    const cellOf = new Float64Array(len);
+    for (let i = 0; i < len; i++) {
       const m = monsters[i];
-      const cx = Math.floor(m.x / WHEEL.GRID_CELL), cy = Math.floor(m.y / WHEEL.GRID_CELL);
-      if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;   /* a NaN position is never in reach */
+      const cx = Math.floor(m.x / cellSize), cy = Math.floor(m.y / cellSize);
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) { cellOf[i] = NaN; continue; }   /* a NaN position is never in reach */
       /* v2.3.3201: a number for a key (GRID_KEY); a square no Wheel has
          leaves the grid unusable, and _wheelInterest walks them all */
-      if (!gridKeyOk(cx, cy)) return { monsters, cells: null };
+      if (!gridKeyOk(cx, cy)) { this._wheelGridCache = null; return { monsters, cells: null }; }
       const k = cx * GRID_KEY + cy;
+      cellOf[i] = k;
       let c = cells.get(k);
       if (!c) cells.set(k, c = []);
       c.push(i);
     }
+    this._wheelGridCache = { monsters, len, cells, cellOf };
     return { monsters, cells };
   },
 

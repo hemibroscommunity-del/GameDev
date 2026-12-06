@@ -294,9 +294,9 @@ export const nearJoinMethods = {
     if (!s._looks || !sps) return null;
     let party;   /* read once, only if needed */
     let out = null;
-    const consider = (id) => {
+    const consider = (id, ps) => {
       if (id === s.id) return;
-      const q = this.playerState[id];
+      const q = ps !== undefined ? ps : this.playerState[id];
       if (!q || this._nearJoinHeld(s, id, q)) return;
       if (party === undefined) party = this._presence2Party ? this._presence2Party(s.id) : null;
       if (!this._nearJoinAround(s, sps, id, q, party)) return;
@@ -305,10 +305,10 @@ export const nearJoinMethods = {
       (out || (out = [])).push(JSON.stringify(id) + ':' + JSON.stringify(e));
       s._looks.add(id);
     };
-    if (plan) { for (const e of plan.list) if (!e[2]) consider(e[0]); }
+    if (plan) { for (const e of plan.list) if (!e[2]) consider(e[0], e[1]); }
     else {
       if (roster) for (const id in roster) consider(id);
-      if (dz) for (const e of dz) consider(e[0]);
+      if (dz) for (const e of dz) consider(e[0], e[1]);
     }
     if (extra) for (const id of extra) consider(id);
     return out ? '{' + out.join(',') + '}' : null;

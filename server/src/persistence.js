@@ -731,17 +731,69 @@ export const persistenceMethods = {
   // to coalesce multiple per-tick mutations into one wire emit per
   // affected player.  Action handlers (eat / shop / forge / etc.)
   // still call _sendPlayerState directly for immediate response.
-  _queuePlayerStateFlush(playerId) {
-    if (playerId) this.pendingPlayerStateFlush.add(playerId);
+  // v2.3.7183: `kind === 'vitals'` marks a pools-only flush (regen), which
+  // skips rebuilding stashes and stringifying 38 unchanged fields unless a
+  // full caller also queued this player in the same tick.
+  _queuePlayerStateFlush(playerId, kind) {
+    if (!playerId) return;
+    this.pendingPlayerStateFlush.add(playerId);
+    if (kind !== 'vitals') {
+      (this._pendingFullFlush || (this._pendingFullFlush = new Set())).add(playerId);
+    }
   },
 
   _flushPendingPlayerStates() {
     if (this.pendingPlayerStateFlush.size === 0) return;
+    const full = this._pendingFullFlush;
     for (const id of this.pendingPlayerStateFlush) {
       const ws = this._wsBySessionId(id);
-      if (ws) this._sendPlayerState(ws, id);
+      if (!ws) continue;
+      if (full && full.has(id)) this._sendPlayerState(ws, id);
+      else this._sendPlayerStateVitals(ws, id);
     }
     this.pendingPlayerStateFlush.clear();
+    if (full) full.clear();
+  },
+
+  // v2.3.7183: protocol-v2 fast path for regen-only flushes.  Compares and
+  // emits only the 8 scalar vital pools against `session.lastPlayerStateSent`
+  // (using the exact same JSON representation as _sendPlayerState), falling
+  // back to full _sendPlayerState for v1 or pre-bootstrap sessions.
+  _sendPlayerStateVitals(ws, playerId) {
+    const ps = this.playerState[playerId];
+    if (!ps || !ws) return;
+    const session = this.sessions.get(ws);
+    if (!session || session.protocolVersion !== 2 || !session.lastPlayerStateSent) {
+      this._sendPlayerState(ws, playerId);
+      return;
+    }
+    try {
+      const cache = session.lastPlayerStateSent;
+      const payload = {};
+      let changed = 0;
+      const hp = typeof ps.hp === 'number' ? ps.hp : (ps.maxHp || 100);
+      const maxHp = typeof ps.maxHp === 'number' ? ps.maxHp : 100;
+      const stamina = typeof ps.stamina === 'number' ? ps.stamina : (ps.maxStamina || 100);
+      const maxStamina = typeof ps.maxStamina === 'number' ? ps.maxStamina : 100;
+      const mana = typeof ps.mana === 'number' ? ps.mana : (ps.maxMana || 100);
+      const maxMana = typeof ps.maxMana === 'number' ? ps.maxMana : 100;
+      const manaBlocks = typeof ps.manaBlocks === 'number' ? ps.manaBlocks : 5;
+      const stamBlocks = typeof ps.stamBlocks === 'number' ? ps.stamBlocks : 5;
+      const check = (k, v) => {
+        const s = Number.isFinite(v) ? String(v) : 'null';
+        if (cache[k] !== s) { cache[k] = s; payload[k] = v; changed++; }
+      };
+      check('hp', hp);
+      check('maxHp', maxHp);
+      check('stamina', stamina);
+      check('maxStamina', maxStamina);
+      check('mana', mana);
+      check('maxMana', maxMana);
+      check('manaBlocks', manaBlocks);
+      check('stamBlocks', stamBlocks);
+      if (changed === 0) return;
+      this._send(ws, { type: 'player_state', payload });
+    } catch (e) {}
   },
 
   _sendPlayerState(ws, playerId) {
