@@ -731,26 +731,52 @@ export const persistenceMethods = {
   // to coalesce multiple per-tick mutations into one wire emit per
   // affected player.  Action handlers (eat / shop / forge / etc.)
   // still call _sendPlayerState directly for immediate response.
-  _queuePlayerStateFlush(playerId) {
-    if (playerId) this.pendingPlayerStateFlush.add(playerId);
+  // v2.3.7183: `kind === 'vitals'` marks a pools-only flush (regen), which
+  // skips rebuilding stashes and stringifying 38 unchanged fields unless a
+  // full caller also queued this player in the same tick.
+  _queuePlayerStateFlush(playerId, kind) {
+    if (!playerId) return;
+    this.pendingPlayerStateFlush.add(playerId);
+    if (kind !== 'vitals') {
+      (this._pendingFullFlush || (this._pendingFullFlush = new Set())).add(playerId);
+    }
   },
 
   _flushPendingPlayerStates() {
     if (this.pendingPlayerStateFlush.size === 0) return;
+    const full = this._pendingFullFlush;
     for (const id of this.pendingPlayerStateFlush) {
       const ws = this._wsBySessionId(id);
-      if (ws) this._sendPlayerState(ws, id);
+      if (!ws) continue;
+      this._sendPlayerState(ws, id, !(full && full.has(id)));
     }
     this.pendingPlayerStateFlush.clear();
+    if (full) full.clear();
   },
 
-  _sendPlayerState(ws, playerId) {
+  _sendPlayerState(ws, playerId, vitalsOnly) {
     const ps = this.playerState[playerId];
     if (!ps || !ws) return;
+    const session = this.sessions.get(ws);
+    const fastVitals = !!(vitalsOnly && session && session.protocolVersion === 2 && session.lastPlayerStateSent);
     /* v2.3.6925: your own ATK, DEF and ELO, when your build moved (sheet.js): every handler that changes a build sends player_state, so this is the one place; it sends nothing when nothing changed */
-    try { if (this._sheetOwnSend) this._sheetOwnSend(ws, playerId, ps); } catch (e) { /* a display, never the state */ }
+    if (!fastVitals) {
+      try { if (this._sheetOwnSend) this._sheetOwnSend(ws, playerId, ps); } catch (e) { /* a display, never the state */ }
+    }
     try {
-      const full = {
+      /* v2.3.7183: regen-only fast path builds and compares only the 8 scalar
+         vital pools against `session.lastPlayerStateSent`, skipping stash slices
+         and 38 unchanged fields while emitting byte-identical v2 deltas. */
+      const full = fastVitals ? {
+        hp: typeof ps.hp === 'number' ? ps.hp : (ps.maxHp || 100),
+        maxHp: typeof ps.maxHp === 'number' ? ps.maxHp : 100,
+        stamina: typeof ps.stamina === 'number' ? ps.stamina : (ps.maxStamina || 100),
+        maxStamina: typeof ps.maxStamina === 'number' ? ps.maxStamina : 100,
+        mana: typeof ps.mana === 'number' ? ps.mana : (ps.maxMana || 100),
+        maxMana: typeof ps.maxMana === 'number' ? ps.maxMana : 100,
+        manaBlocks: typeof ps.manaBlocks === 'number' ? ps.manaBlocks : 5,
+        stamBlocks: typeof ps.stamBlocks === 'number' ? ps.stamBlocks : 5,
+      } : {
           /* v2.3.2027: the owner's OWN cape, from the ledger.  Without this the
              local player would have to take its cape from localStorage, which
              means anyone could wear the contest prize by editing a key. Old
@@ -880,7 +906,6 @@ export const persistenceMethods = {
           // the same number the chain attestation carries.
           svKills: ps.svKills || 0,
       };
-      const session = this.sessions.get(ws);
       let payload = full;
       if (session && session.protocolVersion === 2) {
         // Protocol v2 delta: send only fields changed since the last
@@ -895,10 +920,11 @@ export const persistenceMethods = {
         payload = {};
         let changed = 0;
         for (const k of Object.keys(full)) {
-          const s = JSON.stringify(full[k]);
+          const v = full[k];
+          const s = fastVitals ? (Number.isFinite(v) ? String(v) : 'null') : JSON.stringify(v);
           if (cache[k] !== s) {
             cache[k] = s;
-            payload[k] = full[k];
+            payload[k] = v;
             changed++;
           }
         }

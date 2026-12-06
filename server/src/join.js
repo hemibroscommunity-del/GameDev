@@ -937,6 +937,7 @@ export const joinMethods = {
       }
     }
     session.id = msg.id;
+    this._wsByIdCache = null;   /* v2.3.7183: session acquired an id; refresh O(1) index */
     session.phase = 'joined';   /* v2.3.4830: the session's life (leave.js) */
     /* v2.3.6480: the actor is made below, once the record is loaded (v2.3.6481) */
     /* v2.3.1970: see sanitizeDisplayName above -- this is the copy the
