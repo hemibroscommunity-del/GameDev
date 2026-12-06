@@ -626,12 +626,12 @@ export class WorldFx {
        (no halo, no lamp of the lit program: it lights no shape's side); with
        the world lit (`?lit=0`: none), `?litfx=0` none. */
     let embers = 0;
-    if (S.currentZone === 'wheel' && isLitOn && EMBER_NIGHT) {
+    if (S.currentZone === 'wheel' && litOn() && EMBER_NIGHT) {
       forEachEmberPiece(cx - 64, cy - 64, cx + viewW + 64, cy + viewH + 64, 96, (ex, ey, size) => {
         embers++;
         const r = size * 0.95;
         const fl = 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);
-        pushLight('glow', (ex - cx) * k, (ey - cy) * k, r * 2 * k, r * 2 * k, EMBER_NIGHT_TINT, Math.min(1, 0.62 * fl * lampK));
+        lights.push({ k: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
       });
     }
     this._drawHalos(halos);

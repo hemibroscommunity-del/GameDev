@@ -53,15 +53,11 @@ export function drawHandMaskCached(mask, x, y, r) {
   mask.fill({ color: 0xffffff });
 }
 
-export function syncVisibleGatherNodes(host, allNodes, near, rpg, nodeShown) {
-  const nodes = host._nodesBuf || (host._nodesBuf = []);
-  nodes.length = 0;
+export function syncVisibleGatherNodes(host, _allNodes, _near, _rpg, nodeShown) {
+  const nodes = _allNodes.filter((n) => nodeShown(_rpg, n) && (!_near || _near(n)));
   const currentSet = host._renderedNodesNext || (host._renderedNodesNext = new Set());
   currentSet.clear();
-  for (let i = 0; i < allNodes.length; i++) {
-    const n = allNodes[i];
-    if ((!near || near(n)) && nodeShown(rpg, n)) { nodes.push(n); currentSet.add(n); }
-  }
+  for (let i = 0; i < nodes.length; i++) currentSet.add(nodes[i]);
   const prevSet = host._renderedNodes || (host._renderedNodes = new Set());
   for (const oldNode of prevSet) {
     if (!currentSet.has(oldNode)) host._disposeNode(oldNode);

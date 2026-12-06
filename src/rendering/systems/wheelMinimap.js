@@ -819,11 +819,7 @@ export class WheelMinimap {
     let nodeMarks = 0;
     const nodes = S.gatherNodes || [];
     const reach = this.win * 0.6;
-    /* v2.3.7180: hoist tool checks and frame clock once instead of per node */
-    const _rpg = S.rpg || null;
-    const _hasTree = hasGatherTool(_rpg, 'tree');
-    const _hasFish = hasGatherTool(_rpg, 'fishSpot');
-    const _hasOre = hasGatherTool(_rpg, 'oreVein');
+    /* v2.3.7180: hoist frame clock and pulse size once; cull off-minimap nodes before tool check */
     const _now = Date.now();
     const _bigPx = S._teachNode ? NODE_PX * (1.7 + 0.4 * Math.sin(_now / 250)) : NODE_PX;
     for (let i = 0; i < nodes.length; i++) {
@@ -833,7 +829,7 @@ export class WheelMinimap {
       const icon = NODE_ICON[nt];
       if (!icon) continue;
       if (Math.abs(n.x - P.x) > reach || Math.abs(n.y - P.y) > reach) continue;
-      if (nt === 'tree' ? !_hasTree : nt === 'fishSpot' ? !_hasFish : nt === 'oreVein' ? !_hasOre : !hasGatherTool(_rpg, nt)) continue;
+      if (!hasGatherTool(S.rpg || null, n.nodeType)) continue;
       const lvl = n.gatherLvl || 1, tier = lvl >= 21 ? 21 : lvl >= 16 ? 16 : lvl >= 11 ? 11 : lvl >= 6 ? 6 : 1;   /* v2.3.3094: + 16, 21 */
       /* v2.3.4343: the resource a quest wants pulses larger (ui/deskTeach.js sets S._teachNode): the owner's player
          "couldn't identify where the other pine trees were (minimap marker not obvious enough)" */
