@@ -92,6 +92,17 @@ function _viewEdgeDist(S, ox, oy, ang) {
   return arrowEdgeRoom(S && S.camera, S && S._viewW, S && S._viewH, ox, oy, ang);
 }
 
+/* v2.3.7188: a dodge or a raised shield can stop the animation before its
+   hit flags expire. Finish that swing once, using the most recent swing clock. */
+function finishExpiredSwing(S) {
+  if (S.isSwinging && !S._swingCleanupPending) S._swingCleanupPending = true;
+  if (S._swingCleanupPending && Date.now() - S.swingTimer > 450) {
+    S._swingCleanupPending = false;
+    S.isSwinging = false;
+    clearSwingHitFlags(S);
+  }
+}
+
 export function updateMonsterCombat(S, deps) {
   var P = S.player;
   var activeWpn = deps.activeWpn,
@@ -1306,13 +1317,16 @@ export function updateMonsterCombat(S, deps) {
             }
           });
 
-          /* §11 Combat intensity — swell ambient when monsters are nearby */
-          var nearestMonsterDist = S.monsters.reduce(function (min, m) {
-            if (!m.alive) return min;
-            var d = Math.sqrt(Math.pow(m.x - P.x, 2) + Math.pow(m.y - P.y, 2));
-            return d < min ? d : min;
-          }, 9999);
-          BT_AUDIO.setCombatIntensity(nearestMonsterDist < 100);
+          /* v2.3.7188: the procedural ambience is normally off. Only look
+             for a nearby monster when the gain can actually respond. */
+          if (BT_AUDIO._ambientGain && BT_AUDIO.ctx) {
+            const inCombat = S.monsters.some(function (m) {
+              if (!m.alive) return false;
+              const dx = m.x - P.x, dy = m.y - P.y;
+              return dx * dx + dy * dy < 100 * 100;
+            });
+            BT_AUDIO.setCombatIntensity(inCombat);
+          }
 
           /* ═══ LOW HP HEARTBEAT ═══
              v2.3.3462: the owner's heartbeat, on a clock of its own
@@ -3480,26 +3494,11 @@ export function updateMonsterCombat(S, deps) {
               }
             });
           }
-          if (Date.now() - S.swingTimer > 450) {
-            S.isSwinging = false;
-            S.monsters.forEach(function (m) {
-              m._hitThisSwing = false;
-            });
-            if (S.npcs) S.npcs.forEach(function (n) {
-              n._hitThisSwing = false;
-            });
-            Object.values(S.others).forEach(function (o) {
-              o._hitThisSwing = false;
-            });
-          }
+          finishExpiredSwing(S);
 
-          /* Save RPG state periodically */
+          /* Keep the playtime checkpoint, sharing a pending combat save. */
           if (!S._rpgSaveTimer) S._rpgSaveTimer = 0;
           S._rpgSaveTimer++;
-          if (S._rpgSaveTimer % 180 === 0) {
-            try {
-              localStorage.setItem('bt_rpg', JSON.stringify(_R6));
-            } catch (e) {}
-          }
+          if (S._rpgSaveTimer % 180 === 0) saveRpgSoon();
         }
 }
