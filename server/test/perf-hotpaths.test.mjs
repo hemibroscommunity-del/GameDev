@@ -23,6 +23,7 @@
 import { GameRoom } from '../src/index.js';
 import { wireDoorJudge } from '../src/wire/door.js';
 import { WHEEL } from '../src/wheelzone.js';
+import { WHEEL_CENTRE } from '../src/wheelspawns.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -205,6 +206,45 @@ function fakeWs() { return { sent: [], send(s) { this.sent.push(s); }, close() {
     { got: dump(g2), ref: dump(gRef) });
 }
 
+/* v2.3.7187: keep the candidates across ticks, but recompute who is in range. */
+{
+  const room = new GameRoom(mockState(), mockEnv);
+  const C = WHEEL.GRID_CELL;
+  const player = { x: Math.floor(WHEEL_CENTRE[0] / C) * C, y: WHEEL_CENTRE[1] };
+  const monsters = [
+    { id: 'edge', x: player.x + WHEEL.INTEREST_R + 4, y: player.y },
+    { id: 'far', x: player.x + 8 * C, y: player.y },
+  ];
+  const session = {};
+  let grid = room._wheelMonsterGrid(monsters);
+  const outside = room._wheelInterest(session, player, monsters, grid).seen.size === 0;
+  const initialCandidates = [...grid.near.values()][0];
+  monsters[0].x -= 8;
+  grid = room._wheelMonsterGrid(monsters);
+  const inside = room._wheelInterest(session, player, monsters, grid);
+  check('4b same cell reuses the candidate list and still detects a monster entering exact range',
+    outside && inside.entered.has('edge') && [...grid.near.values()][0] === initialCandidates);
+
+  monsters[1].x = player.x + C / 2;
+  grid = room._wheelMonsterGrid(monsters);
+  const crossed = room._wheelInterest(session, player, monsters, grid);
+  check('4c crossing in from outside the rectangle invalidates a previously cached miss',
+    crossed.entered.has('far') && crossed.list.map(m => m.id).join(',') === 'edge,far');
+
+  monsters.pop();
+  grid = room._wheelMonsterGrid(monsters);
+  check('4d shrinking the same monster array rebuilds candidate indices',
+    room._wheelInterest(session, player, monsters, grid).list.length === 1);
+  const replacement = [{ id: 'replacement', x: player.x + 8 * C, y: player.y }];
+  grid = room._wheelMonsterGrid(replacement);
+  check('4e a different list of the same size starts with fresh cells',
+    room._wheelInterest(session, player, replacement, grid).seen.size === 0);
+  for (let i = 0; i < 600; i++) {
+    room._wheelInterest(session, { x: player.x + i * C, y: player.y }, replacement, grid);
+  }
+  check('4f travelling across a stable grid keeps at most 512 rectangles', grid.near.size <= 512);
+}
+
 /* ── 5. send.js UTF-8 byte cache & _sendCount ── */
 {
   const room = new GameRoom(mockState(), mockEnv);
@@ -218,6 +258,30 @@ function fakeWs() { return { sent: [], send(s) { this.sent.push(s); }, close() {
   check('5a _sendRoom tallies exact multi-byte UTF-8 length across recipients',
     tree && tree.chat && tree.chat[0] === 2 && tree.chat[1] === expectedBytes * 2,
     { tree, expectedBytes });
+}
+
+/* Dungeon teardown must release hit-event indices for each unique zone. */
+{
+  const room = new GameRoom(mockState(), mockEnv);
+  const session = { id: 'dungeon-player', name: 'Runner' };
+  const [x, y] = WHEEL_CENTRE;
+  room.playerState[session.id] = { id: session.id, z: 'wheel', x, y, hp: 100, maxHp: 100, level: 10 };
+  room.monsters.wheel = [{ id: 'world-monster', x, y }];
+  const hit = (zone, id) => room._eventPlaces([{ type: 'monster_hit', payload: { zone, monsterId: id, attackerId: session.id } }]);
+  hit('wheel', 'world-monster');
+  const worldIndex = room._eventMonsterIdx.get('wheel');
+  let indexedEveryRun = true;
+  for (let i = 0; i < 3; i++) {
+    room._handleDungeonStart(session, { config: { waves: 2, monsterLevel: 5, hasBoss: false } });
+    const [inst] = room._dungeons.values();
+    const target = room.monsters[inst.zone][0];
+    const place = hit(inst.zone, target.id)[0];
+    indexedEveryRun &&= place.x === target.x && room._eventMonsterIdx.has(inst.zone);
+    room._dungeonCleanup(inst);
+  }
+  check('6a cleaned dungeons release their hit indices and keep the shared world index',
+    indexedEveryRun && room._dungeons.size === 0 && room._eventMonsterIdx.size === 1
+      && room._eventMonsterIdx.get('wheel') === worldIndex);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

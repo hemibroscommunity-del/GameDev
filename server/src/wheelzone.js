@@ -184,6 +184,7 @@ export const WHEEL = Object.freeze({
    search back to the full walk, so no two squares can ever share a key. */
 const GRID_KEY = 2 ** 21;
 const GRID_LIM = 2 ** 20 - 2;
+const MAX_NEAR_RECTANGLES = 512;
 const gridKeyOk = (cx, cy) => cx >= -GRID_LIM && cx <= GRID_LIM && cy >= -GRID_LIM && cy <= GRID_LIM;
 /* the indices found, reused from call to call (read before the next call) */
 let nearIdx = new Int32Array(512);
@@ -219,10 +220,9 @@ function wheelGridNear(grid, x, y, r) {
   return n;
 }
 
-/* v2.3.3242: wheelGridNear's answer for a block of squares, kept on the grid
-   for the tick it was built in (tick.js builds a new grid every tick), so the
-   players standing in the same squares ask once.  A copy, as nearIdx is
-   reused; null when the grid cannot answer (the full walk does). */
+/* v2.3.7187: a rectangle's sorted indices stay valid until a monster changes
+   cells. Exact distances still use this tick's positions in _wheelInterest.
+   Copy nearIdx because the next lookup can overwrite its scratch buffer. */
 function wheelGridNearKept(grid, x, y, r) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return EMPTY_IDX;
   const C = WHEEL.GRID_CELL;
@@ -236,6 +236,7 @@ function wheelGridNearKept(grid, x, y, r) {
     const n = wheelGridNear(grid, x, y, r);
     if (n < 0) return null;
     idx = nearIdx.slice(0, n);
+    if (kept.size >= MAX_NEAR_RECTANGLES) kept.clear();
     kept.set(key, idx);
   }
   return idx;
@@ -547,9 +548,8 @@ export const wheelzoneMethods = {
          and `list` are read only within the tick that made them: tick.js),
          and `entered` is made only when something enters (one shared empty
          set otherwise, never written to);
-       - the grid's answer for a block of squares is kept for the tick
-         (`grid.near`), so the players standing in the same squares -- the
-         town -- ask once.
+       - the grid's answer for a block of squares is shared by nearby
+         players and across ticks with the same cell membership.
      The answer is exactly the old one: tick-share.test.mjs §5 holds it to a
      copy of the code before, tick after tick, monster for monster, in order. */
   _wheelInterest(session, ps, monsters, grid) {
@@ -607,6 +607,7 @@ export const wheelzoneMethods = {
         }
         const prev = cellOf[i];
         if (k === prev || (k !== k && prev !== prev)) continue;
+        if (cache.near?.size) cache.near.clear();
         if (prev === prev) {
           const old = cells.get(prev);
           if (old) {
@@ -626,7 +627,7 @@ export const wheelzoneMethods = {
         }
         cellOf[i] = k;
       }
-      return { monsters, cells };
+      return cache;
     }
     const cells = new Map();
     const cellOf = new Float64Array(len);
@@ -644,7 +645,7 @@ export const wheelzoneMethods = {
       c.push(i);
     }
     this._wheelGridCache = { monsters, len, cells, cellOf };
-    return { monsters, cells };
+    return this._wheelGridCache;
   },
 
   /* The zone a kill pays out for: a Wheel monster's home, everywhere else the
