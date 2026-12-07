@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f8d47720b309d20c5a80cdff7cf1048d034eb944",
+  "tree": "935db50fdca2f5260d492bdcd64ca1bd3fd4851d",
+  "committedAt": "2026-12-07T05:30:28-08:00",
+  "subject": "v2.3.7190: draw bone piles for both mummy and skeleton loot (#2638)",
+  "files": 10247,
+  "bytes": 1171724122,
+  "listingSha256": "27618e6dee5c7a321a8b11f795646e3198c30e9fa32fa2d2c8b3578fe5e46408",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
