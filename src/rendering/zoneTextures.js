@@ -126,11 +126,13 @@ export function loadTrackedStrip(bundle, url, fw, fh) {
     const p = readStrip(url, fw, fh, 0, () => { rows = stripRowsAsk(bundle); return rows && rows.send; }).then((m) => {
       if (m && m.onRow && rows) { plan = m.onRow; plan.asked = rows; stripPlanAnswered(bundle, plan); }
       if ((_gen.get(bundle) || 0) !== gen) return [];   /* its zone was left while it was read */
-      if (!m) return _stripByImage(bundle, url, fw, fh, gen);
+      /* v2.3.7189: a refused numbered strip falls back after this slice releases
+         the line. Queuing its image inside this job would wait on itself. */
+      if (!m) return null;
       /* in play, one strip's texture a slice (the same line and clock as the strips unpacked gently) */
       if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m); });
       return _stripOfNumbers(bundle, url, fw, fh, gen, m);
-    }).catch(() => []);
+    }).then((frames) => frames ?? _stripByImage(bundle, url, fw, fh, gen)).catch(() => []);
     /* v2.3.5044: taken or not (a zone left meanwhile), the plan is done with */
     p.then(() => { if (plan) stripPlanDone(bundle, plan); });
     return p;
@@ -161,21 +163,20 @@ export function loadTrackedStripRetinted(bundle, url, fw, fh, rgb) {
     const m2 = m.palTint
       ? { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: m.palTint, onRow: plan || undefined, feet: m.feet }
       : { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: retintPalette(m.pal, m.idx, rgb), feet: m.feet };   /* v2.3.6209: + feet; v2.3.6961: + its shape (a recoloured monster keeps its shape: card LIT) */
-    if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true); });
-    return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true);
+    if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m2); });
+    return _stripOfNumbers(bundle, url, fw, fh, gen, m2);
   }).catch(() => null);
   p.then(() => { if (plan) stripPlanDone(bundle, plan); });
   return p;
 }
 /* the strip's texture and frames from the numbers the worker read (packed, or whole when its art fills its cells) --
-   or, when the bundle's rows of colours have no room for it, the page's own way (`noImage`: null instead: the
-   caller has its own) */
-function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
+   or null when the caller must use its image fallback. */
+function _stripOfNumbers(bundle, url, fw, fh, gen, m) {
   if ((_gen.get(bundle) || 0) !== gen) return [];
   const _madeT0 = performance.now();
   stripShapeNext(url, m);   /* v2.3.6961: the shape's rows the worker laid, for the call below (card LIT) */
   const numSrc = stripAsNumbers(bundle, null, url, { w: m.w, h: m.h, idx: m.idx, pal: m.pal, onRow: m.onRow });   /* v2.3.5044: + onRow */
-  if (!numSrc) return noImage ? null : _stripByImage(bundle, url, fw, fh, gen);
+  if (!numSrc) return null;
   let set = _crops.get(bundle);
   if (!set) { set = new Set(); _crops.set(bundle, set); }
   set.add(numSrc);

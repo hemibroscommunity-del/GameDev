@@ -203,8 +203,21 @@ const cellBytes = (d, W, i, fw, fh) => { const out = new Uint8ClampedArray(fw * 
   })(SRC);
   const STUB = 'const P = new Proxy(function () {}, { get: (t, k) => (k === "prototype" ? t.prototype : k === Symbol.toPrimitive ? () => 0 : (typeof k === "symbol" ? undefined : P)), apply: () => P, construct: () => ({}) });\nexport default P;\n'
     + [...names].map((x) => `export const ${x} = P;`).join('\n');
+  /* v2.3.7189: a successful worker read and a full palette. The queue, image
+     fallback, and zone lifetime all run from the real strip loader. */
+  const fullPalette = {
+    './picsNumbers.js': `export * from "${new URL('rendering/picsNumbers.js', SRC)}";
+      export const picNumbersOn = () => true, stripAsNumbers = () => null;`,
+    './stripRead.js': `export * from "${new URL('rendering/stripRead.js', SRC)}";
+      export const stripReadOn = () => true;
+      export async function readStrip() { return { w: 2, h: 1, n: 2, idx: new Uint8Array([0, 1]), pal: new Uint32Array([0, 0xffffffff]) }; }`,
+  };
   register('data:text/javascript,' + encodeURIComponent(
     `export async function resolve(s, c, next) {
+       if (c.parentURL?.endsWith('/zoneTextures.js?full-palette')) {
+         const source = ${JSON.stringify(fullPalette)}[s];
+         if (source) return { url: 'data:text/javascript,' + encodeURIComponent(source), shortCircuit: true };
+       }
        if (s === 'pixi.js') return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(STUB)}), shortCircuit: true };
        if (s.startsWith('@/')) return next(${JSON.stringify(SRC.href)} + s.slice(2), c);
        return next(s, c);
@@ -239,6 +252,32 @@ const cellBytes = (d, W, i, fw, fh) => { const out = new Uint8ClampedArray(fw * 
   check('5b. behind a loading screen (the frame\'s length 0): no slice, nothing waits', behind === 0, behind);
   check('5c. the lanes\' rows: full and light 4 ms, thirty 8 (a 60 and a 30 screen\'s quarter, as before)',
     D.LANES.full.row.queue === 4 && D.LANES.light.row.queue === 4 && D.LANES.thirty.row.queue === 8 && D.KNOBS.queue.reader.moved === true);
+  const fallback = await import('../../src/rendering/zoneTextures.js?full-palette');
+  const images = [], savedImage = globalThis.Image;
+  let timer;
+  try {
+    globalThis.Image = class {
+      width = 2;
+      height = 1;
+      set src(url) { images.push(url); queueMicrotask(() => this.onload()); }
+    };
+    fallback.setStripPlay(() => 16);
+    const expired = fallback.loadTrackedStrip('left', 'old-zone', 1, 1);
+    await fallback.unloadBundle('left');
+    check('6a. leaving while the read is in flight drops it without an image request',
+      (await expired).length === 0 && images.length === 0);
+    const tinted = await fallback.loadTrackedStripRetinted('blue', 'blue-idle', 1, 1, [58, 122, 208]);
+    check('6b. a retinted strip gives its caller the fallback without loading the plain image', tinted === null && images.length === 0);
+    const reads = Promise.all(['slime-idle', 'next-monster'].map(url => fallback.loadTrackedStrip('nearby', url, 1, 1)));
+    const done = await Promise.race([reads, new Promise(resolve => { timer = setTimeout(() => resolve(null), 2000); })]);
+    check('6c. a full palette in play draws both strips from images and releases the line for the next monster',
+      done?.every(frames => frames.length === 2 && frames[1].__btIx === 1) && images.length === 2, { frames: done?.map(f => f.length), images });
+  } finally {
+    clearTimeout(timer);
+    fallback.setStripPlay(null);
+    if (savedImage === undefined) delete globalThis.Image; else globalThis.Image = savedImage;
+  }
+
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
