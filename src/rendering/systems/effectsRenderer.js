@@ -10127,12 +10127,8 @@ export class EffectsRenderer {
       }
 
       if (isFodder) {
-        /* Pick the remnants art for this kill.  Variants supply their
-           own remnants texture via variantSprites; raw fodder uses the
-           slime splat.  Falls back to the slime sheet if the variant
-           remnants haven't loaded yet -- unless the variant opts out
-           via noFodderRemnants (e.g. mummy / skeleton, where a green
-           slime splat would look out of place in Desert Winds). */
+        /* v2.3.7190: mummy and skeleton kills award the same bones. Their
+           small ground picture is ready even after the animated look is freed. */
         /* v2.3.1691 (owner: "the slime remnants should be the same blue
            colour ... they are green"): `l.skull` carries whatever the kill
            reported, which for a zone-skinned monster is usually the BASE
@@ -10143,10 +10139,11 @@ export class EffectsRenderer {
            nobody resolved the zone's variant.  Resolve it the way the
            projectile path does, then fall back to the raw key. */
         const _zoneVarMap = ZONE_VARIANT_MAP[S.currentZone] || null;
-        const _variantKey = (_zoneVarMap && _zoneVarMap[l.skull]) || l.skull;
+        const skullKey = (_zoneVarMap && _zoneVarMap[l.skull]) || l.skull;
+        const _variantKey = skullKey === 'mummy' ? 'skeleton' : skullKey;
         const variant = MONSTER_VARIANTS[_variantKey] || null;
         if (variant && variant.noFodderRemnants) continue;
-        const variantSprites = variant ? variantSpritesFor(l.skull) : null;
+        const variantSprites = variant ? variantSpritesFor(_variantKey) : null;
         const variantRemnTex = variantSprites && variantSprites.remnants ? variantSprites.remnants.get() : null;
         /* v2.3.1534 (owner: "recolor the slimes AND slime remnants blue"):
            a slime variant that recolours its body recolours the splat it
@@ -10157,7 +10154,7 @@ export class EffectsRenderer {
           ? getRecoloredFrame(variant, 'remnants', 0)
           : null;
         const slimeRemnantsTex = hasSlimeState('remnants') ? getSlimeFrame('remnants', 0) : null;
-        const remnTex = variantRemnTex || recolorRemnTex || slimeRemnantsTex;
+        const remnTex = variantRemnTex || recolorRemnTex || (_variantKey === 'skeleton' ? LOOT_ICONS.skeletonRemains : slimeRemnantsTex);
         if (remnTex) {
           if (!l._pixiSprite || l._pixiSprite.destroyed) {
             const sp = new Sprite(remnTex);
