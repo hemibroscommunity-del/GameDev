@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4a704bf0cc927b09fb6447564219e24c6a5443eb",
+  "tree": "17c16ce141b38149e425d0b7be905736ee599fb4",
+  "committedAt": "2026-12-07T05:30:05-08:00",
+  "subject": "v2.3.7189: release the strip queue before decoding fallback monster art (#2637)",
+  "files": 10247,
+  "bytes": 1171722585,
+  "listingSha256": "8b3d7d7aea8c5c2ecc041a90838df08fb6b366a0eb75f75ab730a13e7f54636e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
