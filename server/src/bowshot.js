@@ -182,10 +182,17 @@ export const bowShotMethods = {
   /* A `player_projectile` relay (index.js): a bow's arrow leaves.  Counted
      at the bow's own rate; a staff's bolt and a special's are not arrows
      this judges. */
+  /* v2.3.7200 (card ARW PR 1): THE ARROW IS PAID HERE FIRST (arrows.js
+     _arrowPay: one from the bag, a special's volley one an arrow, a paid
+     retreat's too).  Returns false when the bow is dry -- no arrow in the
+     bag: nothing counted, and index.js relays nothing (nobody sees a dry
+     arrow fly) -- else undefined, as before. */
   _bowShotSeen(session, payload, now) {
-    if (!session || !session.id || !payload || typeof payload !== 'object' || payload.isStaff || payload.isSpecial || !this._bowShotOn()) return;
+    if (!session || !session.id || !payload || typeof payload !== 'object') return;
     const ps = this.playerState && this.playerState[session.id];
     if (!ps) return;
+    if (typeof this._arrowPay === 'function' && !this._arrowPay(session, ps, payload, now)) return false;
+    if (payload.isStaff || payload.isSpecial || !this._bowShotOn()) return;
     const sw = (typeof payload.ts === 'number' && Number.isFinite(payload.ts)) ? payload.ts : null;
     /* a paid retreat's arrow is an arrow more, never the bow's own: counted
        free while the retreat the worker charged is on (movement.js
@@ -215,8 +222,12 @@ export const bowShotMethods = {
   },
   /* combat.js's gate: true when this ordinary `ranged` claim is dropped --
      the switch on, no paid special's window live, and no arrow for it */
+  /* v2.3.7200 (card ARW): a special's window lets a claim through only once
+     its volley's arrows were paid (arrows.js _arrowsVolleyPaid; always,
+     with `arrows: false`) */
   _bowShotDrop(ps, sw, id, now) {
-    return this._bowShotOn() && !this._pveVolleyLive(ps, now) && !this._bowShotTake(ps, sw, id, now);
+    const volley = this._pveVolleyLive(ps, now) && (typeof this._arrowsVolleyPaid !== 'function' || this._arrowsVolleyPaid(ps, now));
+    return this._bowShotOn() && !volley && !this._bowShotTake(ps, sw, id, now);
   },
   /* May this ordinary `ranged` claim on monster `id` land now?  Takes a
      target of the arrow it is. */
@@ -249,8 +260,12 @@ export const bowShotMethods = {
       /* v2.3.5901: ...from its own small allowance too, so a script
          sending no relays keeps no reach it lost (THE REACH) */
       if ((reachOn || pathOn) && !this._bowShotLostHas(s, now)) return false;   /* v2.3.5904: the path's too */
+      /* v2.3.7200 (card ARW): ...and its arrow from the bag, so a relay
+         skipped saves no arrow (arrows.js _arrowLostPay; with none, no claim) */
+      if (typeof this._arrowsOn === 'function' && this._arrowsOn() && this._arrowsHeld(ps) < 1) return false;
       const drawn = !!this._bowShotCount(ps, null, key, now);
       if (drawn && (reachOn || pathOn)) s.lost -= 1;
+      if (drawn && typeof this._arrowLostPay === 'function') this._arrowLostPay(ps, now);
       return drawn;
     }
     if (!shot.ids) shot.ids = new Set();

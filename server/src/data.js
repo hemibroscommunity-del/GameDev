@@ -875,6 +875,12 @@ export const QUEST_REWARDS = {
                    which is exactly the sort of thing a rename takes with it. */
                 {kind:'weapon', weaponType:'bow',   tierKey:'pine', name:"Pine Bow"},      /* v2.3.1772 */
                 {kind:'weapon', weaponType:'staff', tierKey:'pine', name:"Pine Staff"},    /* v2.3.1772 */
+                /* v2.3.7200 (card ARW; the owner: "Quest from mayor bro awards
+                   100 arrows now too"): the bow needs arrows (arrows.js), so
+                   the quest that hands you the bow hands you its first 100.
+                   One who handed it in before gets them once at the join
+                   (arrows.js _arrowsWelcome). */
+                {kind:'inv', key:'arrows', n:100},
               ]},
       /* v2.3.1692: tut_2 pays gold + xp only — its staff moved to tut_1. */
       /* v2.3.3525: tut_2 is the TOUR'S FINALE, the snowmen (tut_1's old

@@ -1357,6 +1357,9 @@ export const combatMethods = {
     /* v2.3.3334: a special is a special only inside a window a paid swipe
        opened, one special's shape a window (hitproof.js); else it rolls as an
        ordinary hit, under the ordinary lane below -- never dropped */
+    /* v2.3.7200 (card ARW): a bow special's claims land only once its
+       volley's arrows were paid at their relays (arrows.js) */
+    if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyPaid(attackerPs, _hpNow)) { this._hpTally('shot', attackerPs); return; }
     if (_hp && isSpecial) {
       if (this._pveSpecialTake(attackerPs, _effSlot, monsterId, _orbsWire, _hpNow)) this._hpTally('paid');
       else { isSpecial = false; this._hpTally('unpaid'); }
@@ -2498,6 +2501,11 @@ export const combatMethods = {
        its share lands as a sword's does, no perfect, no mana */
     const _dgPvp = (!_special && (kind === 'ranged' || kind === 'staff'))
       ? this._dgFind(attackerPs, kind, payload.sw) : null;
+    /* v2.3.7200 (card ARW): no arrow, no hit on a player either -- a bow's
+       claim here never passed bowshot's gate, so it lands only on an arrow
+       paid lately, or one from the bag (arrows.js _arrowsPvpDry; a special
+       on its volley's paid arrows; a sparring clone never needs one) */
+    if (kind === 'ranged' && this._arrowsPvpDry(attackerPs, _special, _now0)) return;
 
     // Check all players in room for hits
     for (const [targetId, targetPs] of Object.entries(this.playerState)) {

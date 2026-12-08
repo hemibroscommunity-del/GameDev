@@ -2394,6 +2394,13 @@ export function setupWebSocket(ctx) {
             { if (msg.from) break; try { onRiseChest(S, msg.payload, function (x, y, t, col) { pushDmgPopup(S, x, y, t, col || '#FFF6D6'); }); } catch (_re) { /* display only */ } break; }
           case 'make_traps_result':
             { try { onMakeTrapsResult(S, msg.payload); } catch (_te) { /* display only */ } break; }
+          /* v2.3.7200 (card ARW PR 1): the bow's arrows (server/src/arrows.js): a carve's
+             receipt, its refusal, a dry bow.  Private and PRIVILEGED there; a relayed copy
+             (`from`) is never taken.  Kept on the page's state for card ARW PR 2 to draw. */
+          case 'arrows_carved':
+          case 'carve_refused':
+          case 'arrows_out':
+            { if (msg.from) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; break; }
           /* ═══ v2.3.3525: LIL BRO'S RACE (server/src/race.js) ═══
              The course and the gun, a flag touched, the end.  Here, in the
              direct switch, not the default branch: that hands everything to

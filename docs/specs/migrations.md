@@ -207,3 +207,15 @@ Idempotent by the `sxr` stamp; the sanitizer runs it again at the join (fail
 open). It reads no live flag, so it deals by the new rule even with
 `sixpoints: false`. A worker rolled back past it refuses the record at the
 join (it would drop the free points).
+
+## v24: `arrows-welcome` (v2.3.7200, card ARW PR 1)
+
+The bow needs arrows (`server/src/arrows.js`), and Mayor Bro's `tut_1` pays
+its first 100 from now on. A character who handed `tut_1` in before gets
+them here: the stack filled UP TO 100 (`ARROWS.WELCOME`) through the bag
+door's road `arrow_welcome`. The record's `_v` is the mark (no new field,
+handoff rule 1; no row of its own): a new character is saved at 24 and never
+comes here. Idempotent by filling up to 100, so a re-run on a restored
+snapshot gives nothing the bag holds. It reads no live flag (a bag holding
+arrows under `arrows: false` is harmless). A worker rolled back past it
+refuses the record at the join, as for every migration.

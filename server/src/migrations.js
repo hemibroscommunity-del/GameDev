@@ -55,6 +55,8 @@ import { prog3FromLegacy, prog3SplitAtk, prog3GrantRetroPoints, prog3MoveElemToA
 import { normalizeGearStashes } from './gearstash.js';
 import { convertRecordSwords } from './swordconvert.js';   /* v2.3.3895: v19, swords become greatswords */
 import { convertRecordGreatswords } from './gscopper.js';   /* v2.3.3980: v20, old wooden greatswords become copper */
+import { bagGive, bagCount } from './bag.js';   /* v2.3.7200: v24, the arrows' welcome through the bag door */
+import { ARROWS } from './arrows.js';   /* v2.3.7200: v24, the key and the welcome's count, one table */
 import { weaponIdsAll } from './stash.js';   /* v2.3.5282: v22, every weapon its own id */
 
 /* v2.3.2523: 16, appended above the attributes restructure's v15
@@ -64,7 +66,7 @@ import { weaponIdsAll } from './stash.js';   /* v2.3.5282: v22, every weapon its
 /* v2.3.2592: 17 — the four-column points redesign (luck fold + shared pool). */
 /* v2.3.3538: 18 — one level (the highest skill): every character's points
    dealt again once (prog3Redeal). */
-export const RPG_SCHEMA_VERSION = 23;   /* v2.3.3895: 18 -> 19, swords-become-greatswords; v2.3.3980: 19 -> 20, wooden-greatswords-become-copper; v2.3.5083: 20 -> 21, econ-field; v2.3.5282: 21 -> 22, weapon-gid; v2.3.6981: 22 -> 23, six-points-redeal */
+export const RPG_SCHEMA_VERSION = 24;   /* v2.3.3895: 18 -> 19, swords-become-greatswords; v2.3.3980: 19 -> 20, wooden-greatswords-become-copper; v2.3.5083: 20 -> 21, econ-field; v2.3.5282: 21 -> 22, weapon-gid; v2.3.6981: 22 -> 23, six-points-redeal; v2.3.7200: 23 -> 24, arrows-welcome */
 
 /* ═══ v2.3.5083: `_econ`, THE SECOND EXCEPTION TO RULE 1 ═══
  * (grand plan step 4.4, card E PR 4; docs/SHAPES.md part 7, "Open", ruled;
@@ -856,6 +858,30 @@ export const MIGRATIONS = [
       if (!blob || typeof blob !== 'object') return false;
       if (!blob.prog3 || typeof blob.prog3 !== 'object') return false;
       return prog3SixRedeal(blob.prog3);
+    },
+  },
+  {
+    v: 24,
+    name: 'arrows-welcome',
+    /* v2.3.7200 (card ARW PR 1; arrows.js): THE BOW NEEDS ARROWS, and Mayor
+       Bro's tut_1 pays its first 100 from now on.  A character who handed
+       tut_1 in before gets them here, once, so no bow is left empty: a
+       record at 23 or below is one from before the arrows, and the stamp
+       this run writes is the mark (no new field: handoff rule 1; no row of
+       its own: a new character is saved at 24 and never comes here, its
+       quest pays).  Idempotent: it fills the stack UP TO the welcome, so a
+       re-run (a restored snapshot) gives nothing a bag already holds.
+       Through the bag door's own road (`arrow_welcome`), whatever the
+       switch says: a bag holding arrows with `arrows: false` is harmless. */
+    run(blob) {
+      if (!blob || typeof blob !== 'object') return false;
+      const q = blob._quests;
+      if (!q || typeof q !== 'object' || !Object.prototype.hasOwnProperty.call(q, 'tut_1') || q.tut_1 !== 'turnedIn') return false;
+      if (!blob.inventory || typeof blob.inventory !== 'object') return false;   /* every saved record has its bag (persistence.js) */
+      const have = bagCount(blob.inventory, ARROWS.KEY);
+      if (have >= ARROWS.WELCOME) return false;
+      bagGive(blob.inventory, ARROWS.KEY, ARROWS.WELCOME - have, 'arrow_welcome');
+      return true;
     },
   },
 ];

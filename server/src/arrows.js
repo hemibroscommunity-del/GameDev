@@ -1,0 +1,187 @@
+/* ═══ v2.3.7200: THE BOW NEEDS ARROWS (card ARW PR 1; docs/plan/cards/ARW.md) ═══
+ *
+ * The owner, about 12:00 UTC 2026-12-08: "Make it so bow now requires
+ * arrows. Each wood log can be carved into 100 arrows (all 100 at once).
+ * ... Quest from mayor bro awards 100 arrows now too".
+ *
+ * THE ITEM is the bag key `arrows` (ARROWS.KEY): NEVER a `wood_` key, which
+ * firemaking, the shop's log price and the fire's stand-in all read as a log.
+ * It stacks like any bag key, has no cap of its own (the owner: no play
+ * caps), and has no shop price: no SHOP.BASE family matches it, so Diego
+ * neither buys nor sells it (shop.js _shopBaseValue answers null).
+ *
+ * WHAT COSTS AN ARROW (the bag door's road `bow_shot`, one caller: _arrowSpend):
+ *   - every arrow a bow looses, at its `player_projectile` relay, where the
+ *     worker counts it (bowshot.js _bowShotSeen): an ordinary shot, each
+ *     arrow of a special's volley (the page relays one an arrow:
+ *     playerActions.js), and a paid retreat's arrow;
+ *   - an ordinary claim on a monster whose arrow's relay never came (a
+ *     dropped line, the relay's bucket, or a script that sends none): the
+ *     arrow is paid where the claim lands from the allowance
+ *     (bowshot.js _bowShotTake), so skipping the relay buys nothing;
+ *   - the same for a claim on a PLAYER with no arrow paid in the last
+ *     ARROWS.PAID_MS (combat.js _resolvePvPAttack: a player hit never passed
+ *     _bowShotDrop's gate, so it has this one).
+ * Never a staff's bolt, a sword, or a sparring clone (spar.js: no bag).
+ *
+ * WITH NONE: the relay is refused here (index.js does not relay it: nobody
+ * sees a dry arrow fly) and no shot is counted, so its claims are dropped by
+ * bowshot's own gate; a special's volley claims land only once its arrows
+ * were paid (_arrowsVolleyPaid; combat.js).  `arrows_out` is said ONCE per
+ * running-out, at the first dry relay, never per attempt; a paid arrow
+ * clears it.  The phone (PR 2) does not draw or relay at 0, so the message
+ * is only for a phone whose count was wrong.
+ *
+ * WHAT IT WRITES: a shot writes nothing and sends nothing.  The count rides
+ * the regen drain (`_regenDirty`: at most one put a REGEN_SAVE_MS while
+ * shooting, cost-guard §26) and the player_state the phone already gets.
+ *
+ * CARVING (`carve_arrows {log}`): ONE log of any of the five woods
+ * (TRAPPING.LOGS, the same five the Woodworker's traps take) becomes
+ * ARROWS.PER_LOG arrows: the log taken and the arrows given in ONE
+ * synchronous run (handoff rules 5 and 7), the record saved at the
+ * player's pace (_saveRpgPaced, handoff rule 27) before the reply
+ * `arrows_carved {log, n, arrows}` (rule 10).  Refused, nothing changed:
+ * `carve_refused {why}` -- 'off' (the switch), 'bad-log' (not one of the
+ * five: `arrows`, `fish_cod`, `__proto__`; the wire door refuses them
+ * first), 'no-log' (none in the bag).  No skill, no XP (not asked).
+ *
+ * THE WELCOME: Mayor Bro's first quest (data.js tut_1) pays 100 arrows from
+ * now on.  A character who handed it in before gets ARROWS.WELCOME once, so
+ * no bow is left empty: the save migration `arrows-welcome` (migrations.js,
+ * schema 23 to 24) fills the stack up to 100 at the record's first load by
+ * this worker.  The record's `_v` is the mark: no new rpg field (handoff
+ * rule 1) and no row of its own (the card's `arrowsWelcome` stamp, read
+ * that way); a new character is saved at 24 and never comes there (its
+ * quest pays); the load's own re-put saves it before any message.
+ *
+ * THE SWITCHES: cap `arrows` (join.js, its own line); the live flag
+ * `arrows: false` is the kill switch -- the bow shoots free as before,
+ * carving is refused, no welcome, no `arrows_out`.  It NEEDS `bowshot`
+ * (bowshot.js): the "no arrow, no hit" for monsters is bowshot's gate, so
+ * with `bowshot: false` this is off too (the switch table's rule 4).
+ *
+ * NOT NOW (card ARW part 9): arrows in a shop, arrow drops from monsters,
+ * arrow tiers by wood, a quiver slot.
+ */
+import { bagGive, bagTake, bagCount } from './bag.js';
+import { TRAPPING } from './trapping.js';
+import { HIT_PROOF } from './hitproof.js';
+
+export const ARROWS = Object.freeze({
+  KEY: 'arrows',
+  /* one log, every tier, becomes this many: all at once (the owner) */
+  PER_LOG: 100,
+  /* the logs a carve takes: the Woodworker's five (one table, never a twin) */
+  LOGS: TRAPPING.LOGS,
+  /* a character who handed tut_1 in before this: filled up to this, once
+     (migrations.js arrows-welcome) */
+  WELCOME: 100,
+  /* a claim on a player lands on an arrow paid this recently (an arrow's
+     flight: 150 frames at 60, 2.5 s; a peer's copy 4 s) */
+  PAID_MS: 4000,
+  /* a special's volley claims land on its arrows paid within its window */
+  VOLLEY_MS: HIT_PROOF.SPECIAL_WINDOW_MS,
+});
+
+const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+export const arrowsMethods = {
+  /* `arrows: false` in the live flags is the kill switch (on unless its own
+     falsy value); it needs `bowshot` (off with it) */
+  _arrowsOn() {
+    const f = this._liveFlags;
+    if (typeof this._bowShotOn === 'function' && !this._bowShotOn()) return false;
+    return !(f && typeof f === 'object' && own(f, 'arrows') && !f.arrows);
+  },
+  /* caps.arrows (join.js): 1 while on, else absent */
+  _arrowsCap() { return this._arrowsOn() ? 1 : undefined; },
+  _arrowsHeld(ps) {
+    return ps && ps.inventory && typeof ps.inventory === 'object' ? bagCount(ps.inventory, ARROWS.KEY) : 0;
+  },
+  /* memory only, on the player state: when an arrow was last paid, a
+     volley's, and whether `arrows_out` was said since */
+  _arrowsMem(ps) {
+    return ps._arw || (ps._arw = { paidAt: 0, volAt: 0, said: false });
+  },
+  /* THE ONE TAKE of an arrow (the road `bow_shot`): the caller has seen one
+     in the bag.  Rides the regen drain: no put, no message here. */
+  _arrowSpend(ps, now) {
+    bagTake(ps.inventory, ARROWS.KEY, 1, 'bow_shot'); /* v2.3.7200: the bag door */
+    ps._regenDirty = true;
+    const a = this._arrowsMem(ps);
+    a.paidAt = now;
+    a.said = false;
+  },
+  /* `arrows_out`, once per running-out (cleared by a paid arrow) */
+  _arrowsOutSay(session, ps) {
+    const a = this._arrowsMem(ps);
+    if (a.said) return;
+    a.said = true;
+    const ws = session && session.id ? this._wsBySessionId(session.id) : null;
+    if (ws) { try { this._send(ws, { type: 'arrows_out', payload: { arrows: 0 } }); } catch (e) { /* a dead socket */ } }
+  },
+  /* A `player_projectile` relay (bowshot.js _bowShotSeen, before it counts
+     the shot): true when it may go on (paid, a staff's bolt, or the switch
+     off), false when the bow is dry (index.js then relays nothing). */
+  _arrowPay(session, ps, payload, now) {
+    if (!ps || !payload || typeof payload !== 'object' || payload.isStaff || !this._arrowsOn()) return true;
+    if (this._arrowsHeld(ps) < 1) { this._arrowsOutSay(session, ps); return false; }
+    this._arrowSpend(ps, now);
+    if (payload.isSpecial) this._arrowsMem(ps).volAt = now;
+    return true;
+  },
+  /* A claim whose arrow was never seen (bowshot.js _bowShotTake's lost
+     path, a player claim's): an arrow from the bag, or no claim.  A
+     test-mode character's shadow (playtrace.js) asks this too: answered,
+     never taken. */
+  _arrowLostPay(ps, now) {
+    if (!this._arrowsOn()) return true;
+    if (this._arrowsHeld(ps) < 1) return false;
+    if (typeof this._testMode === 'function' && this._testMode(ps)) return true;
+    this._arrowSpend(ps, now);
+    return true;
+  },
+  /* May a bow special's claim land?  Only once its volley's arrows were
+     paid at their relays (one an arrow), within the special's window */
+  _arrowsVolleyPaid(ps, now) {
+    if (!this._arrowsOn() || !ps) return true;
+    const a = ps._arw;
+    return !!(a && a.volAt && now - a.volAt <= ARROWS.VOLLEY_MS);
+  },
+  /* combat.js _resolvePvPAttack: true when this bow claim on a player is
+     dropped -- no arrow paid lately and none in the bag.  A sparring clone
+     never uses arrows. */
+  _arrowsPvpDry(ps, special, now) {
+    if (!ps || ps._spar || !this._arrowsOn()) return false;
+    if (special) return !this._arrowsVolleyPaid(ps, now);
+    const a = ps._arw;
+    if (a && a.paidAt && now - a.paidAt <= ARROWS.PAID_MS) return false;
+    return !this._arrowLostPay(ps, now);
+  },
+
+  /* ═══ carve_arrows {log} ═══
+     Every refusal before anything is taken; the log and the arrows in one
+     synchronous run; saved at the player's pace before the reply. */
+  _handleCarveArrows(session, payload) {
+    if (!session || !session.id) return;
+    const ws = this._wsBySessionId(session.id);
+    const refuse = (why) => { if (ws) { try { this._send(ws, { type: 'carve_refused', payload: { why } }); } catch (e) { /* a dead socket */ } } };
+    if (!this._arrowsOn()) return refuse('off');
+    const ps = this.playerState[session.id];
+    if (!ps || ps.dying || ps.dead || ps.disconnected) return;
+    const log = payload && typeof payload.log === 'string' ? payload.log : '';
+    if (!own(ARROWS.LOGS, log)) return refuse('bad-log');
+    if (!ps.inventory || typeof ps.inventory !== 'object' || bagCount(ps.inventory, log) < 1) return refuse('no-log');
+
+    bagTake(ps.inventory, log, 1, 'arrow_logs'); /* v2.3.7200: the bag door */
+    const arrows = bagGive(ps.inventory, ARROWS.KEY, ARROWS.PER_LOG, 'arrow_made');
+    this._arrowsMem(ps).said = false;
+
+    this._saveRpgPaced(session.id, ps);
+    if (ws) {
+      try { this._send(ws, { type: 'arrows_carved', payload: { log, n: ARROWS.PER_LOG, arrows } }); } catch (e) { /* a dead socket */ }
+      this._sendPlayerState(ws, session.id);
+    }
+  },
+};
