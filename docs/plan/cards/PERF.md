@@ -15,7 +15,7 @@ to 7186, 7189, 7190. Held by open PRs: 7187 (#2635), 7188 (#2636), 7191
 (PR 12). Free: 7192 to 7199.
 **Model and effort:** the strong model, high (the worker, the two renderers).
 **Read:** `CLAUDE.md` parts 5 and 7; `docs/ARCHITECTURE-HANDOFF.md` part 1;
-`docs/TRAPS.md` §123, §254, §305, §343 and §344 to §351 (this card's);
+`docs/TRAPS.md` §123, §254, §305, §343 and §344 to §352 (this card's);
 `src/game/drawOnChange.js` (its header is the rule for every polled view);
 `docs/plan/census/perf-review.md` (all that the review found).
 **You hold:** only the files named in a line below.
@@ -162,8 +162,22 @@ red again when the gatekeeper's lane plants them.
     wheelMinimap.js`, `src/game/rpgSave.js`, `src/networking/rpgSync.js`,
     `src/ui/BroTown.jsx`, `src/ui/GameApp.jsx`.
 22. The record the pass did not write: this card, its status file,
-    `docs/plan/census/perf-review.md`, TRAPS §344 to §351 and the notes
+    `docs/plan/census/perf-review.md`, TRAPS §344 to §352 and the notes
     under §123 and §254.
+23. **The memory test's standing stops wait for the pictures' pack queue.**
+    `tools/qa/mp/packQuiet.mjs` (new), `tools/qa/mp/mp-membudget.mjs`,
+    `src/rendering/p256.js` (the probe's `waitingMB`, nothing else). Found
+    from this PR's own `memory-budget` check, whose first attempt was over
+    the buffers' line at arrival. 7184 packs the 256-colour pictures'
+    numbers one at a time, where they had all been packed at once, and the
+    arrival's reading had become the page PLUS however much of that queue
+    the runner had not reached: 24.6 or 24.7 MB on nine runs before it,
+    25.3 to 28.6 on twelve readings since, over the line (27.5) on #2632's
+    first head twice and on PR 12's first attempt. On a page main and PR 12
+    hold and pack the same 77 pictures at the same pace, and read 24.7 MB
+    once the queue is empty. Now the arrival and each home wait for the
+    queue, as they wait for the ground, and say what they found waiting.
+    No budget line changed. Guard: `pack-quiet`. TRAPS §352.
 
 ## PR 13 (7192): the off switches the worker's speed-ups never had. NOT STARTED
 
@@ -188,7 +202,10 @@ three plus scatter. GitHub's six runs since (the memory check on #2633 to
 gatekeeper.mjs --heap --trim`) beside them; then `canvases` lowered to lock
 the saving in (about 9 on the reads given). `heap` (0.8 MB of room) and
 `total` (2.9) stay unless the reads say they are too tight: then it is the
-owner's word, asked once with the reads.
+owner's word, asked once with the reads. The same for `buffers` (27.5, not
+one of 7185's four): its highest is at home again, 26.5 to 27.1 on the
+pass's 19 runs, 0.4 MB of room. (Its arrival reading no longer moves with
+the runner: PR 12's line 23.)
 
 ## PR 15 (7194): the Charge button drawn only on a change. NOT STARTED
 

@@ -10,7 +10,8 @@ docs). Then every candidate was tried to DISPROVE (a second reader, or a run
 of the real code in node) before anything was changed. Nothing here was
 played on a real iPhone: the runs are node, on the modules' own text, and
 seven phone scenarios on a session's box (part 4: what they said, and what
-that box cannot say).
+that box cannot say). Row 19 was found after the PR went up, from its own
+memory check (part 4's last section).
 
 Part 1 is what PR 12 mends (the card has the files). Part 2 is what was
 found and LEFT, each with what would settle it. Part 3 is what was probed
@@ -39,6 +40,7 @@ page.
 | 16 | the band, the top rail and the teaching's route stood still while what they show changed | 7182 | `band-look`, `rail-look`, `teach-route` |
 | 17 | after a black-screen rebuild the dodge probe answered for, and kept alive, the dead renderer | 7180 | `dodge-probe` |
 | 18 | `strip-door` 4b no longer held the plain strip door at all | 7189 | `strip-door` 4b, `strip-slices` 6d |
+| 19 | the memory check's arrival reading had become the runner's speed (the pictures' pack queue, read while still full): over its line on 7184's own first head, twice, and on PR 12's first attempt | 7184 | `pack-quiet` |
 
 Also: the reasons deleted when code was moved out of the two big files are
 carried back in their own words (the fist hole, `statsUpdateSig`, the
@@ -80,8 +82,10 @@ worker's own send for a shield carries it; the owed mark covers the rest).
   read about 1.2 MB over slow ones); `total` 197.6 to 207.1 (the line
   210.0: 2.9 MB of room, where the note's own read of 194.7 suggests 15).
   So `canvases` is loose, and `heap` and `total` are tight enough for a
-  run's scatter alone to turn a PR red. (`buffers`, which 7185 left alone,
-  reads 26.7 to 27.1 against 27.5.) Settle: three runs on the test box
+  run's scatter alone to turn a PR red. `buffers` (27.5, not one of 7185's
+  four) is tight as well: its highest is at home again, 26.5 to 27.1 on
+  the pass's 19 runs, 0.4 MB of room. (Its ARRIVAL reading was another
+  matter, and is mended: row 19.) Settle: three runs on the test box
   (`node tools/dev/gatekeeper.mjs --heap --trim`) beside those six.
   Lowering `canvases` is a session's to do; if `heap` or `total` proves
   too tight only the owner's word raises it. The card's PR 14.
@@ -98,16 +102,25 @@ worker's own send for a shield carries it; the owed mark covers the rest).
 
 ### Plausible, not verified (needs a browser or a phone)
 
-- **The 256-colour twins loaded behind the loading screen may now reach the
-  graphics chip after it lifts** (`src/rendering/p256.js` `drainPack`;
-  7186 sends one a pack). In node, when the loading reads
-  end, 1 twin of 120 is on the chip where the base had 98 to 111. Whether
-  the tail outlasts the loading screen: read `window.__btP256().pack`
-  (`waiting`, `sent`) and `__btStripRead().qBg` as the screen lifts. If it
-  does, the mend is "while the world is not in play, send every waiting one
-  at the tick, as before" (the preloading law). Not tried on this session's
-  box: a page that stands 150 s in loading (part 4) is no witness of what
-  is ready when the screen lifts.
+- **The 256-colour twins loaded behind the loading screen reach the
+  graphics chip, and are packed, after it lifts** (`src/rendering/p256.js`
+  `drainPack`: 7184 packs one at a time, 7186 sends one a pack). No longer
+  only plausible: seen on a page (part 4's last section). On a session's
+  box 2 of the 77 pictures had been packed when the world was entered, 50
+  waited (4.2 MB) and 30 more were still to be read; the queue was empty
+  18 to 22 s later. On GitHub's runners the arrival's buffers read 0.6 to
+  3.9 MB over the page's own, 20 to 30 s after the world was entered. What
+  that costs a player is NOT measured: a picture drawn before the queue
+  reaches it is sent at its first draw (a byte a pixel, the largest half a
+  megabyte), and up to 5 MB of numbers are held a while longer, at a time
+  when the page is some 20 MB under its highest. Left as it is: sending
+  them all at once is the burst that 7184 took away (a monster's look
+  waited behind it), and how long the queue takes on an iPhone is not
+  known. Settle: `window.__btP256().pack` (`waiting`, `waitingMB`, `sent`)
+  read on a phone as the screen lifts and every second after. If the tail
+  is long there, the mend is "while the loading screen is up, no wait
+  between two packs", and it is the owner's call (a load moved off the
+  loading screen is theirs: CLAUDE.md part 7).
 - **The Wheel's objects: a page that comes ready in the same frame gap in
   which another is let go is not drawn until the camera moves**
   (`src/rendering/wheelObjects.js`, `ready !== this._visReady`: the key
@@ -381,3 +394,83 @@ that neither list names (the looks' role colours among them).
   within 13 s. And its savings hold on a page: the heap's highest 44.9
   before and 42.9 since, the buffers' 32.3 and 27.0, the canvases' 11.5
   and 7.1.
+
+### The memory check's arrival reading, and the pictures' pack queue (row 19)
+
+Found from PR 12's own `memory-budget` check on GitHub (2026-12-08). Its
+first attempt read 28.6 MB of raw buffers at "BroTown, on arrival", over
+the line's 27.5; the workflow's second attempt (the same machine, the same
+build) read 26.7 and the job went green. Two readings 1.9 MB apart on one
+build were not taken as scatter.
+
+**GitHub's own runs** (the Memory workflow's 19 over the pass, 2026-12-06
+to 12-08; `buffers` at the arrival's stop, the line 27.5):
+
+| runs | the arrival's buffers, MB |
+|---|---|
+| nine before 7184 (the heads of #2628 to #2631) | 24.6 or 24.7, every one: on runners that reached the stop 48 s after the page's start, and 100 s after it |
+| 7184's own first head (#2632 at c85017e72) | 27.8, then 27.9: over on both attempts, the job red |
+| 7184's second head | 26.2 |
+| the seven heads since (7185 twice, 7186, #2635 to #2638) | 26.6, 26.7, 25.6, 26.3, 25.3, 26.3, 25.8 |
+| PR 12 (343168e71) | 28.6, then 26.7 |
+
+The same line at home again reads 26.2 to 27.1 on all 63 of those runs'
+stops, before 7184 and since (each run's highest 26.5 to 27.1), and 20.3
+to 24.1 at the fights. Only the arrival moved.
+
+**Why.** The 256-colour pictures loaded behind the loading screen keep
+their colour numbers in the page, a byte a pixel, until each has been sent
+to the graphics chip and packed to about a fifth (`src/rendering/p256.js`).
+Before 7184 every one on the chip was packed at the next tick of a
+one-second timer, all at once. 7184 made that a queue, one picture at a
+time on the strip reader's last lane but one, so that a monster's look no
+longer waits behind eighty packs (the invisible monsters it mended). The
+price: what still waits stays raw in the page for as long as the queue
+takes, and the memory test reads its standing stops after fixed waits. So
+since 7184 the arrival's reading had been the page PLUS however much of
+the queue that runner had not reached.
+
+**The same on a page** (a session's box, the page read every 1.5 s from
+its start, one run a build; the seconds are since the world was entered):
+
+| | main (f8d47720) | PR 12 (343168e71) |
+|---|---|---|
+| the pictures packed, in all | 77: 6.08 MB of numbers to 1.29 | the same |
+| in the first 2 s | 26.9 MB; 52 waiting, 4.9 MB raw | 32.4, then 27.9; 52, then 57 waiting, 4.9 MB raw |
+| at 3 s | 28.7; 50 waiting, 4.2 MB | 29.0; 54 waiting, 4.1 MB |
+| at about 6 s | 27.0; 2.6 MB waiting | 27.0; 2.6 MB waiting |
+| at about 10 s | 25.7; 1.1 MB waiting | 25.6; 0.9 MB waiting |
+| the queue empty | at 22 s: 24.68 | at 21 s: 24.70 |
+| the 90 s after | 24.68 at every read | 24.69 or 24.70 at every read |
+
+So the two builds hold the same pictures, pack them at the same pace and
+come to rest at the same 24.7 MB: PR 12 adds nothing to the line (its
+script is 5.7 KB longer, which the line also counts). At BroTown no
+monster's look is wanted, and the ground asks for nothing while standing,
+so PR 12's two changes to what loads are not in play at that stop.
+
+**The mend** (the card's line 23): the arrival and each home wait for the
+queue as they wait for the ground (`tools/qa/mp/packQuiet.mjs`: nothing
+waiting, nothing at the reader and nothing moved, over three looks a
+second apart; a minute at most), and each prints what it found waiting. A
+stop read with the queue NOT empty says so in its own label. The fights
+are read as before, in the middle of the fight. No budget line changed.
+
+- **Seen on a page** (a scratch scenario made of the test's own lines):
+  read the instant the world is entered, the buffers were 28.6 MB with 50
+  pictures waiting (4.15 MB raw); the wait found 54 waiting and 30 reads
+  queued, and ended with the queue empty 17.9 s later; read again, 24.7
+  MB; and 24.7 twenty seconds after that.
+- **The real test, once, on the final code** (the same box): the arrival
+  found the queue's last 8 pictures waiting (0.11 MB), empty 4.7 s later,
+  and read 24.7; the three homes found it empty (the two still looks, 2.4
+  to 2.5 s) and read 27.0, 26.5 and 26.5. Red there on `artCache` and
+  `heap` only, as every build is on that box (the section above).
+- **Not settled**: why GitHub's first attempt on PR 12 had hardly begun the
+  queue about half a minute after the world was entered, when its second
+  attempt, on the same machine, was 2 MB further on. The reading no longer
+  turns on it, and each stop's line now says what it found, so the next
+  slow runner says how slow.
+- **Not judged**: what a phone holds in those first seconds (part 2, the
+  twins' item). And `buffers` at home again is 0.4 MB under its line on
+  GitHub's runs, before the pass's queue and since: the card's PR 14.

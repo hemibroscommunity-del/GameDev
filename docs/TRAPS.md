@@ -10679,3 +10679,35 @@ renderer adds: what the page keeps of a renderer goes when the renderer
 does.
 
 Held by: server/test/dodge-probe.test.mjs (tag 7191).
+
+## 352. "It frees the same memory, only a little later: the memory check still passes" (v2.3.7191)
+
+**The plausible move.** A burst of background jobs holds up something a
+player is waiting for: eighty pictures' colour numbers packed at once on the
+strip reader's worker, and a monster's look waiting behind them. Make the
+burst a queue, one job at a time, behind the urgent work. The same memory is
+freed, a little later (v2.3.7184). The memory check runs green.
+
+**Why it is wrong.** "A little later" is the machine's speed, and the memory
+test reads its standing stops after fixed waits. The arrival's buffers had
+read 24.6 or 24.7 MB on every runner, quick or slow. With the queue they
+read 25.3 to 28.6, the slower the runner the higher, against a line of 27.5:
+red on that change's own first head, on both attempts, green on its second,
+and red again two days later on the first attempt of #2639, a PR that
+touches none of it. The check had also lost the megabyte it is there to
+see: a change that really adds one at arrival was inside three of scatter.
+Nothing in the test's output said a queue was in the reading. (Measured on
+a page, 2026-12-08: 27.0 MB six seconds after the world is entered, with
+2.6 MB still waiting; 24.7 once the queue is empty; main and #2639 alike.)
+
+**The rule.** Whatever holds memory until a background queue reaches it has
+a probe that says how much still waits (`window.__btP256().pack`: `waiting`,
+`waitingMB`), and the memory test's standing stops wait for that queue to be
+empty and say what they found, in the same change that makes the queue
+(`tools/qa/mp/packQuiet.mjs`, beside the ground's quiet of v2.3.5005). A red
+line at a standing stop is read with that line of the log first: a stop
+read with its queue not empty says so in its label. And when one reading
+moves with how long the runner took to get there, look for a queue before
+you look for a leak.
+
+Held by: tools/guards/pack-quiet.test.mjs (tag 7191).

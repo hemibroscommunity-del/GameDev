@@ -479,6 +479,12 @@ async function packBytes(idx) {
   return { z, raw: false };
 }
 const isPacked = (src) => !!(src && src.__btPack && src.__btPack.z);
+/* v2.3.7191: the numbers still raw in the page, in bytes (the probe's waitingMB, below; asked by QA only) */
+function waitingBytes() {
+  let n = 0;
+  for (const src of _toPack) n += (src && !src.destroyed && src.resource && src.resource.length) || 0;
+  return n;
+}
 async function pack(src, renderer) {
   const idx = src.resource;
   if (!idx || !idx.length || src.__btPack) return;
@@ -597,5 +603,9 @@ export function startP256Pack(renderer, canvas) {
 
 if (typeof window !== 'undefined') {
   window.__btP256 = () => ({ wanted: WANTED, on: p256On(), all: ALL_TWINS, fxMade: FX_MADE_ON, worldIcons: WORLD_ICONS_ON, fxSheets: FX_SHEETS_ON, elemIcons: ELEM_ICONS_ON, hairMasks: HAIRMASKS_ON, petSheet: PET_SHEET_ON, capeHood: CAPE_HOOD_ON, fishSpot: FISH_SPOT_ON, hudBars: HUD_BARS_ON, playerDeath: PLAYER_DEATH_ON, uploadIcons: UPLOAD_ICONS_ON, twins: Object.keys(P256_FILES).length, ..._stats,
-    pack: { ..._pk, packedNow: _packed.size, waiting: _toPack.size } });
+    /* v2.3.7191 (card PERF PR 12): + waitingMB, what the pictures still waiting hold raw in the page.  Since
+       v2.3.7184 they are packed one at a time, so a reading of the page's buffers taken while some wait is
+       that much over the page's own: mp-membudget's standing stops wait for 0 and say what they found
+       (tools/qa/mp/packQuiet.mjs) */
+    pack: { ..._pk, packedNow: _packed.size, waiting: _toPack.size, waitingMB: +(waitingBytes() / 1048576).toFixed(2) } });
 }
