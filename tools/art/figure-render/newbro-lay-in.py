@@ -15,8 +15,9 @@ frames and not today's:
     the render's points (the built figure's fist bones);
   - each facing's crown and feet rows and neck row, the cycle's median
     (tables/look.js BODY_ROWS.jog, NECK_ROWS.jog);
-  - the frames his boots land on (JOG_FOOT_FRAMES: the run's heel strikes,
-    the stride's phase 0 and 1/2 in ./build.js);
+  - the frames his boots land on (JOG_FOOT_FRAMES: the moments ./build.js
+    finds a new boot planted, its `landings`; without them, the stride's
+    phase 0 and 1/2);
   - his size: ONE scale for every facing (his figure is the same height in
     each; today's run needed a scale a facing because its art did not), the
     scale that makes him as tall as today's bro standing south;
@@ -111,7 +112,7 @@ def main(argv):
     loop_ms = int(round(stride_px / WALK * 1000))
     data = {
         'FRAMES': n_frames, 'SCALE': round(scale, 4), 'LOOP_MS': loop_ms,
-        'FOOT_FRAMES': [0, n_frames // 2],
+        'FOOT_FRAMES': sorted({round(ph * n_frames) % n_frames for ph in marks['landings']}) if marks.get('landings') else [0, n_frames // 2],
         'ROWS': rows, 'NECK_ROWS': necks,
         'BODY_ANCHORS': anchors, 'BODY_TOPS': tops, 'HANDS': hands,
     }
@@ -121,7 +122,8 @@ def main(argv):
                 '   render (card ART): the new bro\'s run, measured per frame -- never edit by\n'
                 '   hand.  Read by ./newBro.js only while ?newbro=1 is on.  No imports. */\n')
         f.write(f'/* the render: {report["colours"]} colours, {n_frames} frames a facing, a stride '
-                f'{marks["strideOverHeight"]} of his height ({round(stride_px)} world px a loop) */\n')
+                f'{marks["strideOverHeight"]} of his height ({round(stride_px)} world px a loop); '
+                f'the motion: {json.dumps(marks.get("motion", "made here"))} */\n')
         for k, v in data.items():
             f.write(f'export const {k} = {json.dumps(v, separators=(",", ":"))};\n')
     print(f'{out_dir}: run-<dir>.png x5 ({n_frames} frames); {js}: scale {scale:.4f}, loop {loop_ms} ms at the walk, '

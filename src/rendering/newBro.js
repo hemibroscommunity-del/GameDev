@@ -3,7 +3,9 @@
  * docs/CHARACTER-REMAKE-PLAN.md part 5, step 5 (part 9, job 5): the proof's
  * switch.  The owner's new mannequin was built in 3D from his own three views
  * and his run rendered in the game's five facings
- * (tools/art/figure-render/, `render.mjs --views`), then laid in by
+ * (tools/art/figure-render/, `render.mjs --views`): a real runner's run,
+ * motion capture put on his figure (`--motion`, ./mocap.js there; the owner
+ * of the run first keyed by hand: "very very rough"), then laid in by
  * `newbro-lay-in.py`: public/sprites/newbro/run-<dir>.png (12 frames of 128,
  * 256 colours) and ./newBroRun.js (what the game measures off a run, per
  * frame: the head box, the crown, the fists, the rows, the feet's frames,

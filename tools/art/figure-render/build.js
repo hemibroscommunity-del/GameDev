@@ -37,6 +37,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { retargetRun } from './mocap.js';
 
 const U = 1000;   // picture px a world unit
 
@@ -387,7 +388,12 @@ export async function buildFromViews(opts) {
     return 0.5 * (2 * v1 + (-v0 + v2) * u + (2 * v0 - 5 * v1 + 4 * v2 - v3) * u2 + (-v0 + 3 * v1 - 3 * v2 + v3) * u3);
   };
   const D = Math.PI / 180, LEAN = 11 * D;
-  const NK = 25, DUR = 0.8, T = Array.from({ length: NK }, (_, i) => (i / (NK - 1)) * DUR), PH = T.map((t) => t / DUR);
+  /* v2.3.7165: or a real runner's (./mocap.js; the owner of the run made
+     here: "very very rough. Not a production grade animation"), when the
+     render is given a recording (--motion) */
+  const mo = opts.motion ? retargetRun(opts.motion, J, PARENT, 49) : null;
+  const NK = mo ? mo.keys.length : 25, DUR = mo ? mo.duration : 0.8;
+  const T = Array.from({ length: NK }, (_, i) => (i / (NK - 1)) * DUR), PH = T.map((t) => t / DUR);
   const thigh = (f) => at(STRIDE.thigh, f) * D;
   const arm = (f) => (6 - 48 * Math.cos(2 * Math.PI * (f - 0.85))) * D;    // + forward; back when his own thigh is up
   const elbow = (f) => (100 + 28 * Math.max(0, Math.sin(arm(f)))) * D;      // fists to the chest, higher when forward
@@ -420,9 +426,15 @@ export async function buildFromViews(opts) {
   }
   const hip0 = bones.Hips.position.clone(), mtx = new THREE.Matrix4(), pv = new THREE.Vector3();
   const lift = (f) => 0.012 * Math.max(0, Math.cos(4 * Math.PI * (f - 0.475))) ** 2;
+  /* each moment's turn of every bone, and how high his lower boot is off the ground */
+  const POSE = mo ? mo.keys : PH.map((f) => Object.fromEntries(Object.entries(ROT).map(([nm, fn]) => [nm, new THREE.Quaternion().setFromEuler(new THREE.Euler(...fn(f)))])));
+  const LIFT = mo ? mo.lift : PH.map(lift);
+  /* a recording's boot is down only when the runner's is (his feet leave the
+     ground between steps); the run made here counts every moment, as it did */
+  const down = (k) => !mo || LIFT[k] < 0.01 * Y(F.top);
   const planted = [];   // each moment: which boot is lowest, and where (forward) it is
-  const hipY = PH.map((f) => {
-    for (const [nm, fn] of Object.entries(ROT)) bones[nm].quaternion.setFromEuler(new THREE.Euler(...fn(f)));
+  const hipY = PH.map((_f, k) => {
+    for (const [nm, q] of Object.entries(POSE[k])) bones[nm].quaternion.copy(q);
     bones.Hips.position.copy(hip0); mesh.updateMatrixWorld(true);
     let lo = Infinity, who = -1, z = 0;
     soles.forEach(([b, inv, pts], k) => {
@@ -430,8 +442,8 @@ export async function buildFromViews(opts) {
       let zs = 0; for (const p of pts) { pv.copy(p).applyMatrix4(mtx); zs += pv.z; if (pv.y < lo) { lo = pv.y; who = k; } }
       if (who === k) z = zs / pts.length;
     });
-    planted.push([who, z]);
-    return hip0.y - (Number.isFinite(lo) ? lo : 0) + lift(f);
+    planted.push([down(k) ? who : -1, z]);
+    return hip0.y - (Number.isFinite(lo) ? lo : 0) + LIFT[k];
   });
   /* HOW FAR THE GROUND GOES BY IN ONE STRIDE: the planted boot slides back
      (he runs on the spot), so the ground must pass under him at that pace
@@ -439,16 +451,18 @@ export async function buildFromViews(opts) {
      moments the same boot is down, over the share of the stride they span
      (the game sets his loop by it: src/rendering/newBroRun.js loopMs) */
   let slid = 0, span = 0;
-  for (let k = 1; k < planted.length; k++) if (planted[k][0] === planted[k - 1][0] && planted[k][1] < planted[k - 1][1]) {
+  for (let k = 1; k < planted.length; k++) if (planted[k][0] >= 0 && planted[k][0] === planted[k - 1][0] && planted[k][1] < planted[k - 1][1]) {
     slid += planted[k - 1][1] - planted[k][1]; span += PH[k] - PH[k - 1];
   }
   const strideOverHeight = span > 0 ? slid / span / Y(F.top) : 0;
+  /* the moments a boot lands: the game's footfalls (JOG_FOOT_FRAMES): the
+     runner's (a foot that reaches the ground); the run made here lands at
+     the stride's start and half way */
+  const landings = mo ? mo.landings : [0, 0.5];
   for (const b of boneList) b.quaternion.identity();
   bones.Hips.position.copy(hip0); mesh.updateMatrixWorld(true);   // back to the rest pose for the export
-  const tr = (nm, fn) => new THREE.QuaternionKeyframeTrack(`${nm}.quaternion`, T,
-    PH.flatMap((f) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...fn(f))).toArray()));
   const tracks = [
-    ...Object.entries(ROT).map(([nm, fn]) => tr(nm, fn)),
+    ...Object.keys(POSE[0]).map((nm) => new THREE.QuaternionKeyframeTrack(`${nm}.quaternion`, T, POSE.flatMap((p) => p[nm].toArray()))),
     new THREE.VectorKeyframeTrack('Hips.position', T, PH.flatMap((f, k) => [hip0.x, hipY[k], hip0.z])),
   ];
   const run = new THREE.AnimationClip('Run', DUR, tracks);
@@ -456,7 +470,7 @@ export async function buildFromViews(opts) {
   const bytes = new Uint8Array(glb);
   let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const marks = { ...M, earTop, earBot, noseTop, noseBot, shoulderTop, shoulderRow, elbowRow, wristRow, hipRow, kneeRow, ankleRow, handZ, chestZ };
-  return { glb: btoa(bin), strideOverHeight: Math.round(strideOverHeight * 1000) / 1000, hipDrop: Math.round((hip0.y - Math.min(...hipY)) * 1000), landmarks: Object.fromEntries(Object.entries(marks).map(([k, v]) => [k, Math.round(v * 10) / 10])), vertices: body.attributes.position.count };
+  return { motion: mo ? mo.source : 'made here', landings, glb: btoa(bin), strideOverHeight: Math.round(strideOverHeight * 1000) / 1000, hipDrop: Math.round((hip0.y - Math.min(...hipY)) * 1000), landmarks: Object.fromEntries(Object.entries(marks).map(([k, v]) => [k, Math.round(v * 10) / 10])), vertices: body.attributes.position.count };
 }
 const R_EX = 3.2;   // the head's roundness (its rings' exponent), shared with the profile face
 window.buildFromViews = buildFromViews;

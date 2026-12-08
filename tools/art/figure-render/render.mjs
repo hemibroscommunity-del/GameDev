@@ -15,6 +15,9 @@
      node tools/art/figure-render/render.mjs --views docs/design/owner-2026-12-08-mannequin --out /tmp/x
           (his figure BUILT from his four views by ./build.js, saved as
           figure.glb beside the frames, then rendered)
+     node tools/art/figure-render/render.mjs --views <folder> --motion run.bvh --out /tmp/x
+          (the same figure, running a real runner's recorded run in place
+          of the one made by hand: ./mocap.js)
 
    Options: --frames 12 (a motion; the plan's cap), --pitch 20 (degrees the
    camera looks down; matched to today's frames by eye on the proof),
@@ -43,6 +46,7 @@ function args(argv) {
     else if (k === '--out') a.out = val();
     else if (k === '--standin') a.standin = true;
     else if (k === '--views') a.views = val();
+    else if (k === '--motion') a.motion = val();
     else if (k === '--clip') a.clip = val();
     else if (k === '--keep-root') a.inPlace = false;
     else if (k === '--no-normals') a.normals = false;
@@ -64,6 +68,7 @@ function serve(modelPath, viewsDir) {
     if (url === '/' || url === '/page.html') file = path.join(here, 'page.html');
     else if (url === '/page.js') file = path.join(here, 'page.js');
     else if (url === '/build.js') file = path.join(here, 'build.js');
+    else if (url === '/mocap.js') file = path.join(here, 'mocap.js');
     else if (url.startsWith('/model/') && modelPath) file = modelPath;
     else for (const [pre, dir] of Object.entries(roots)) if (url.startsWith(pre)) {
       const f = path.join(dir, url.slice(pre.length));
@@ -100,15 +105,16 @@ async function main() {
     if (a.views) {
       const views = ['front', 'side', 'back'].map((v) => fs.readdirSync(a.views).find((f) => f.endsWith(`-${v}.png`) && !f.includes(`other-`)));   // his right side, never the flipped other side
       if (views.some((f) => !f)) throw new Error(`${a.views} needs a *-front.png, *-side.png and *-back.png`);
-      const b = await page.evaluate(async ([front, side, back]) => (await import('/build.js')).buildFromViews({ front, side, back }),
-        views.map((f) => `/views/${f}`));
+      const motion = a.motion ? fs.readFileSync(a.motion, 'utf8') : null;
+      const b = await page.evaluate(async ([front, side, back, m]) => (await import('/build.js')).buildFromViews({ front, side, back, motion: m }),
+        [...views.map((f) => `/views/${f}`), motion]);
       fs.writeFileSync(modelPath, Buffer.from(b.glb, 'base64'));
-      fs.writeFileSync(path.join(a.out, 'landmarks.json'), JSON.stringify({ ...b.landmarks, strideOverHeight: b.strideOverHeight }, null, 2));
-      console.log(`figure built from ${a.views}: ${modelPath} (${b.vertices} corners; a stride ${b.strideOverHeight} of his height)`);
+      fs.writeFileSync(path.join(a.out, 'landmarks.json'), JSON.stringify({ ...b.landmarks, strideOverHeight: b.strideOverHeight, landings: b.landings, motion: b.motion }, null, 2));
+      console.log(`figure built from ${a.views}: ${modelPath} (${b.vertices} corners; a stride ${b.strideOverHeight} of his height; the run: ${JSON.stringify(b.motion)})`);
       console.log(`landmarks: ${Object.entries(b.landmarks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     }
     const opts = { ...a, model: `/model/${path.basename(modelPath)}` };
-    delete opts.out; delete opts.standin;
+    delete opts.out; delete opts.standin; delete opts.motion;
     const t0 = Date.now();
     const r = await page.evaluate((o) => window.renderFigure(o), opts);
     for (const [name, url] of Object.entries(r.files)) fs.writeFileSync(path.join(a.out, name), Buffer.from(url.split(',')[1], 'base64'));

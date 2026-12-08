@@ -372,3 +372,28 @@ the motion and the look): no recolour, no shirt or armour over him while he
 runs, no drawings or eye styles; hair, hats, beards and a weapon ride his
 frames. Standing, the hit and the swing are today's art.
 
+## The character proof, a real runner's run (tag 7165)
+
+The owner, on the preview: *"It works but it's very very rough. Not a
+production grade animation."* The run was keyed here from a few curves
+(arms stuck at the chest, a body that never turns, no weight). It is now a
+real runner's: motion capture, the Carnegie Mellon University Motion
+Capture Database (*"free for use in research and commercial projects
+worldwide"*; credited in `CREDITS.md`), subject 9 trial 1, in Bruce
+Hahne's BVH conversion (`tools/art/figure-render/motions/cmu-09_01.bvh`),
+put on his figure by `tools/art/figure-render/mocap.js` (`render.mjs
+--motion`). Five recorded runs were tried on him (16_35, 35_17, 09_01,
+16_36, 143_01); 09_01 has the longest stride and the most arm. How it
+fits him: his limbs point where the runner's do, each twisted as the
+runner's is; his hips, chest, neck, head and feet turn as the runner's
+turned from standing (pointing the neck bowed his head to the ground);
+the turns are read from the recording's T pose, save the head's (read
+from it he ran chin up). The loop is the stride the recording repeats
+most closely, its last quarter faded into the stride before; his boot is
+planted on the ground when the runner's is, and lifted as high as the
+runner's (scaled to his legs) between steps; the footfalls are the
+runner's own landings (frames 4 and 10). His loop at the walk: 708 ms
+(the hand-made run's was 981: a shorter, quicker stride). The figure is
+the same; the run made by hand stays the build's default without
+`--motion`.
+

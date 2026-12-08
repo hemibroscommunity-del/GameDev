@@ -217,6 +217,10 @@ image tool to draw a frame.
   taps the one that has the right "gist". A session then makes its timing
   match the game's (a sword swing's hit frame lands where the server
   expects it).
+- **Built for the run** (2026-12-08, part 9 job 5b): a recording is put on
+  his figure by `tools/art/figure-render/mocap.js` (`render.mjs --motion
+  <file>.bvh`). The free CMU database (free for commercial use) has runs
+  and walks; Mixamo (free with an Adobe account) has the sword swings.
 - **What the libraries have** (Mixamo and the 3D tools' own): runs, sword
   slashes, dodge rolls, being hit, picking up, mining swings, casting a
   line. Anything they lack is posed by hand in a web tool or by a session
@@ -397,6 +401,7 @@ The townsfolk change with every step, for free.
 | 4 | the paint finish: outline, one 256-colour palette, the colour check | the proof, step 3 | small. **Built** with job 3: the outline outside and at a jump in depth, one palette by the game's reducer |
 | 4b | his figure built from his views, with a skeleton and a run (in place of the web tool) | the proof, step 2 | medium. **Built** (`tools/art/figure-render/build.js`, 2026-12-08): his run in five facings, 12 frames, beside today's |
 | 5 | the proof's switch `?newbro=1` (its row in the switch table), replacing the run, never beside it | the proof, step 5 | small, on screen only. **Built** (2026-12-08): `src/rendering/newBro.js`, laid in by `tools/art/figure-render/newbro-lay-in.py`; the phone test `mp-newbro` |
+| 5b | a real runner's motion on his figure (motion capture, retargeted), in place of the run keyed by hand (the owner: *"very very rough. Not a production grade animation"*) | the proof, step 5 | medium. **Built** (2026-12-08): `tools/art/figure-render/mocap.js` (`render.mjs --motion`), the CMU database's run 09_01 (`motions/`, `CREDITS.md`); the same retarget takes any recording with the same joints (Mixamo's included) |
 | 6 | the motion page: today's animation beside a library candidate | phase 2 on | medium |
 | 7 | each motion's lay-in: the game's frame table, retiring its stand-in | each motion | one PR a motion |
 | 8 | the art law's words for the character: the mannequin and the style key are the references (CLAUDE.md part 2 says never attach the bro; that rule was written for the world's art). The owner approves the wording | before volume | docs |
