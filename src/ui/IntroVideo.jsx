@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getServerReadyState, serverHoldText } from '@/networking/serverReady.js'; /* v2.3.2439 */
 import { markLift } from '@/game/loadTimes.js'; /* v2.3.6760: why the screen lifted (the Test panel's Loading times) */
+import { loadBarOn, startLoadWatch, loadBarStep, stopLoadWatch } from '@/rendering/loadWatch.js'; /* v2.3.7220: the true bar (card LDB) */
+import { mbLine } from '@/game/loadBar.js'; /* v2.3.7220 */
 
 /* Bro Town intro overlay — shown once after character creation.
    Plays the intro clip, then fades to reveal the game world.
@@ -31,8 +33,23 @@ const FADE_MS = 1000;    // opacity fade duration
    its shape up front (width/height 400 x 736, the clip's), and shows its own
    first frame as a picture (POSTER) from the moment it mounts -- a still of
    the same beach, cut from the clip, so there is nothing to jump to. */
-const POSTER = '/intro/loading-ashore-poster.webp';
-export const INTRO_CLIP = '/intro/loading-ashore.mp4';
+/* ═══ v2.3.7220: THE BAR TELLS THE TRUTH (card LDB PR 1) ═══
+   The owner, 2026-12-08: "loading screen appears to freeze when first
+   booting up the game as it loads. Make it loading bar only coincide with
+   loading progress and include numbers if you can of how much is left to
+   download and percentage done".  The clip's baked bar filled by the clip's
+   clock and then held full and still while the gates below were open: the
+   "freeze".  The clip is now the same beach with its caption and bar painted
+   out (offline, ffmpeg: docs/specs/load-bar.md), and this screen draws them
+   itself, in the clip's place and look, from what has really loaded
+   (game/loadBar.js, the page's count in rendering/loadWatch.js): the
+   percentage, the MB left to download, and what it is doing.  With nothing
+   in it filling any more, the clip loops again (v2.3.1347's reason gone).
+   `?loadbar=0`: the clip with its baked bar, as before (kept beside it as
+   -baked, so the switch shows exactly today's screen). */
+const BAR_ON = loadBarOn();
+const POSTER = BAR_ON ? '/intro/loading-ashore-poster.webp' : '/intro/loading-ashore-baked-poster.webp';
+export const INTRO_CLIP = BAR_ON ? '/intro/loading-ashore.mp4' : '/intro/loading-ashore-baked.mp4';
 export const INTRO_POSTER = POSTER;
 
 export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, themeAudio }) => {
@@ -64,6 +81,13 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
   /* maybeFinish lives inside the mount effect (it closes over `cancelled`),
      and the video's error handler is outside it.  The ref is the seam. */
   const maybeFinishRef = useRef(null);
+  /* v2.3.7220: the bar's parts, written straight to the page when the count
+     changes (never a React render a file: the screen's ~1,800 files) */
+  const barFillRef = useRef(null);
+  const barWordsRef = useRef(null);
+  const barMbRef = useRef(null);
+  const barPctRef = useRef(null);
+  const barRef = useRef(null);
 
   const finish = () => {
     if (finishedRef.current) return;
@@ -119,6 +143,41 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
        behind it (wheelHome.js) */
     try { document.body.classList.add('bt-intro-up'); } catch (e) {}
     let cancelled = false;
+    /* ═══ v2.3.7220: THE BAR, DRAWN ON A CHANGE ═══
+       The count (loadWatch.js) calls `queue` when a file is asked for or
+       arrives, or a step ends; one draw a frame at most, and only after a
+       change (TRAPS §343): no timer reads the loaders.  The fill is a
+       transform (no layout), the words two text nodes written only when
+       they read differently. */
+    const bar = startLoadWatch();
+    let drawAsked = false, raf = 0;
+    const last = { words: null, mb: null, p: -1, stage: 'download' };
+    const qa = (() => { try { return (window.__btLoadBar = { log: [], view: () => (bar ? bar.view() : null) }); } catch (e) { return null; } })();
+    const draw = () => {
+      drawAsked = false;
+      if (!bar) return;
+      const v = bar.view();
+      const words = (v.words + (v.stage === 'ready' ? '' : '\u2026')).toUpperCase();
+      const mb = mbLine(v);
+      if (words !== last.words && barWordsRef.current) { barWordsRef.current.textContent = words; last.words = words; }
+      if (mb !== last.mb && barMbRef.current) { barMbRef.current.textContent = mb; last.mb = mb; }
+      if (v.pct !== last.p) {
+        last.p = v.pct;
+        if (barFillRef.current) barFillRef.current.style.transform = 'scaleX(' + (1 - v.pct / 100) + ')';
+        if (barPctRef.current) barPctRef.current.textContent = v.pct + '%';
+        if (barRef.current) barRef.current.setAttribute('aria-valuenow', String(v.pct));
+      }
+      if (v.stage !== last.stage) { last.stage = v.stage; if (barRef.current) barRef.current.setAttribute('data-stage', v.stage); }
+      /* QA (mp-loadbar): each change the player could see, a few hundred at most */
+      if (qa && qa.log.length < 400) qa.log.push({ t: Math.round(performance.now()), pct: v.pct, left: v.left, got: v.got, total: v.total, kept: v.kept, stage: v.stage });
+    };
+    const queue = () => {
+      if (drawAsked || cancelled) return;
+      drawAsked = true;
+      try { raf = requestAnimationFrame(draw); } catch (e) { draw(); }
+    };
+    const unsub = bar ? bar.subscribe(queue) : null;
+    if (bar) queue();
     /* v2.3.6760: did the bro's own preload (waitFor) settle by itself?  The
        safety limit below also sets readyRef, so readyRef alone cannot say; this
        is only ever read to NAME why the screen lifted (markLift), never to
@@ -130,6 +189,8 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
       if (cancelled || finishedRef.current) return;
       if (minDoneRef.current && readyRef.current && serverRef.current && worldRef.current) {
         markLift(!gateSettled, HARD_CAP_MS);   /* v2.3.6760 */
+        /* v2.3.7220: 100% only now, as it lifts; the count's doors put back */
+        if (bar) { stopLoadWatch(); if (unsub) unsub(); try { cancelAnimationFrame(raf); } catch (e) { /* none */ } draw(); }
         setWaiting(false);
         beginTransition();
         setFading(true);
@@ -156,6 +217,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     Promise.resolve(waitForServer).catch(() => {}).then(() => {
       if (cancelled) return;
       serverRef.current = true;
+      loadBarStep('server');   /* v2.3.7220 */
       setHoldMsg('');
       maybeFinish();
     });
@@ -169,6 +231,7 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
     Promise.resolve(waitForWorld).catch(() => {}).then(() => {
       if (cancelled) return;
       worldRef.current = true;
+      loadBarStep('world');   /* v2.3.7220 */
       maybeFinish();
     });
     /* While the server gate holds, say so.  Polled rather than subscribed:
@@ -190,6 +253,8 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
         window.__btIntro.push({ ev: 'unmount', at: Date.now(), finished: finishedRef.current });
       } catch (e) {}
       cancelled = true;
+      /* v2.3.7220: gone without lifting: the count's doors put back too */
+      if (bar) { if (unsub) unsub(); try { cancelAnimationFrame(raf); } catch (e) { /* none */ } stopLoadWatch(); }
       clearTimeout(minTimer);
       clearTimeout(hardCap);
       clearInterval(statusTimer);   /* v2.3.2439 */
@@ -238,10 +303,13 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
         width={400}
         height={736}
         autoPlay
+        /* v2.3.7220: nothing in the clip fills any more: it loops (the
+           baked clip, ?loadbar=0, still plays once and holds) */
+        loop={BAR_ON}
         muted
         playsInline
         preload="auto"
-        onEnded={(e) => { try { e.target.pause(); } catch (err) {} }}
+        onEnded={(e) => { if (BAR_ON) return; try { e.target.pause(); } catch (err) {} }}
         /* ═══ v2.3.1868: A BROKEN VIDEO MUST NOT UNLOCK THE ASSET GATE ═══
            Owner: "When I try to continue my character the screen is black" —
            on the Create-Character pop-up's Continue.
@@ -278,6 +346,21 @@ export const IntroVideo = ({ onComplete, waitFor, waitForServer, waitForWorld, t
           maybeFinishRef.current && maybeFinishRef.current();
         }}
       />
+      {/* v2.3.7220: the bar, drawn by the page in the clip's own place
+          (its box is the clip's, contained as the video is: game.css
+          .bt-ldb-frame), drawn whether or not the clip plays (v2.3.1868) */}
+      {BAR_ON && (
+        <div className="bt-ldb-frame" aria-hidden="false">
+          <div className="bt-ldb-card">
+            <div className="bt-ldb" ref={barRef} role="progressbar" aria-label="Loading"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={0} data-stage="download" data-ldb="1">
+              <div className="bt-ldb-words" ref={barWordsRef}>{'LOADING\u2026'}</div>
+              <div className="bt-ldb-track"><div className="bt-ldb-segs" /><div className="bt-ldb-rest" ref={barFillRef} /><div className="bt-ldb-pct" ref={barPctRef}>0%</div></div>
+              <div className="bt-ldb-mb" ref={barMbRef} />
+            </div>
+          </div>
+        </div>
+      )}
       {/* v2.3.2439: the server gate's own words.  Empty while the clip's baked
           caption is all that is needed; appears once the wait is the server's. */}
       {holdMsg && <div className="bt-intro-status" data-intro-status="1">{holdMsg}</div>}
