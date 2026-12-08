@@ -235,3 +235,47 @@ The hunt (names kept: `vite build --minify false`, `QA_MB_SNAP=5`, the third fig
 holder or constructor over 0.25 MB, nothing kept twice. In the fight's same window the 1.5 page swung 24 times, the
 other 10: a quarter of the pixels draws faster on the box's software renderer, more of the game runs, and more of it
 is compiled (docs/specs/heap-trim-2026-11-13.md: compiled code grows as more runs; not trimmable). No line raised.
+
+## THE SETTLE (v2.3.6508, `?govsettle=1`, off by default; LOOK: GOVERNOR, 2026-12-04)
+
+The heat model (frame-pacer.test §24), on the test box. "Switches" are the
+rate the pacer and the governor ASK for changing, in the second half hour;
+"drops" the 10-second windows drawn below the rate asked (a 60 phone
+dropping frames reads 40 with no switch). "Free": the share of the hour at
+the top rate of the same phone drawing every refresh it can (no pacer, no
+governor). Seeds 7 and 8 (the suite checks seed 7).
+
+| heat (screen/hot/settle) | seed | off: switches, drops, top | on: switches, drops, top | free |
+|---|---|---|---|---|
+| 60/1.4/3 min | 7 | 15, 40, 40% | 2, 4, 20% | 21% |
+| 60/1.4/3 min | 8 | 12, 41, 43% | 2, 8, 17% | 21% |
+| 60/1.4/10 min | 7 | 6, 30, 50% | 2, 12, 41% | 42% |
+| 60/1.4/10 min | 8 | 7, 26, 56% | 1, 7, 41% | 39% |
+| 60/1.5/3 min | 7 | 10, 9, 14% | 2, 4, 8% | 6% |
+| 60/1.5/10 min | 7 | 8, 23, 26% | 2, 5, 23% | 19% |
+| 60/1.6/3 min | 7 | 2, 0, 4% | 2, 5, 4% | 4% |
+| 60/1.6/3 min | 8 | 0, 0, 4% | 2, 3, 5% | 4% |
+| 120/1.2/3 min | 7 | 8, 0, 87% | 0, 0, 99% | 100% |
+| 120/1.2/3 min | 8 | 12, 0, 83% | 0, 0, 95% | 100% |
+| 120/1.2/10 min | 7 | 7, 0, 82% | 0, 0, 98% | 100% |
+| 120/1.2/10 min | 8 | 7, 0, 75% | 1, 0, 82% | 100% |
+| 120/1.3/3 min | 7 | 14, 0, 27% | 2, 0, 10% | 100% |
+| 120/1.3/10 min | 7 | 6, 0, 35% | 2, 0, 35% | 100% |
+
+The hotter heats (60 at 2.1 and 3.2, 120 at 2.4 and 5.4) are 0 switches
+both ways. Off, a phone at its edge holds the faster rate for minutes after
+each try, so the doubled wait never grows: a cycle the length of its heat.
+
+- THE BAR alone (no keep) settled every heat too, but a 120 phone at 1.2
+  settled at 60: 46 to 62% of the hour at 120 (24f asks 80).
+- Waits alone did not settle it (tried first): the doubling kept for 5 or
+  10 minutes, the longest wait 20 minutes; nor LATE_DOWN 0.30 for every
+  step (60/1.6 then hunted: 14 switches; §21a red).
+- A first settle of 15 minutes left 3 switches in a half hour (fall, try,
+  fall); 30 minutes, doubled, holds it to 2.
+- Cost on: the 60/1.4 phone at 60 for less of the hour than off (20% for
+  40%) where off counted the hunt's minutes at 60, and at the free phone's
+  share. 120/1.3 at 120 10 to 35% (off 27 to 35%).
+- The bar is not set where the work did not rise (a step the chip caused):
+  set there, 24k went red with the switch on (a 60 phone held at 30 after
+  its scene went light, 17% at 60 from minute 17).
