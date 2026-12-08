@@ -234,6 +234,7 @@ const FORMS = {
   'materials': '0',
   'memalarm': '0',
   'menus3': '0',
+  'midcard': '0',
   'movementreset': '0',
   'musicdecode': '',
   'narrow': '',

@@ -101,6 +101,58 @@ export function StatBadges({ row, figure, bw, bh, onTap, lit, styleIcon, weapon,
   );
 }
 
+/* ═══ v2.3.7113: THE THREE AS A COLUMN BESIDE THE BRO (the owner's mockup, 2026-12-08; src/game/midCard.js) ═══
+ * The owner: "Change layout of middle lane to match this mockup".  Upright on Info the three stand in a
+ * column at the card's left, the bro at their right: "ELO" in small capitals and the number, the blade and
+ * its number, the shield and its number, each number large (`font`, midCardFont: 14 px on a 390 phone),
+ * plain on the card (no glass chip).  ATK and DEF stay buttons: a tap lights what feeds them, a lit one
+ * wears the gold ring.  The same data hooks as the badges (`data-stat-badges`, `data-stat-badge`, `data-n`,
+ * `data-lit`), so statTap's "a tap elsewhere puts it out" and the tests read them alike; `data-stat-column`
+ * marks the column.  `?midcard=0`: the badges on the bro, as before. */
+function ColRow({ kind, n, onTap, lit, aria, font }) {
+  const style = {
+    position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, margin: 0,
+    padding: '1px 1px', borderRadius: 6, boxSizing: 'border-box', background: lit ? 'rgba(255, 214, 107, 0.12)' : 'transparent',
+    border: `1px solid ${lit ? LIT : 'transparent'}`, boxShadow: lit ? '0 0 8px 1px rgba(255, 214, 107, 0.55)' : 'none',
+    color: COL.text, fontSize: font, fontWeight: 900, lineHeight: 1.1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+    touchAction: 'manipulation',
+  };
+  const lead = kind === 'elo'
+    ? <span style={{ flex: 'none', fontSize: FONT, fontWeight: 800, letterSpacing: '.04em', color: COL.muted }}>ELO</span>
+    : <img src={STAT_BADGE_ICON[kind]} alt="" draggable={false} style={{ flex: 'none', width: font + 1, height: font + 1, objectFit: 'contain', pointerEvents: 'none' }} />;
+  const body = <>{lead}<span>{sheetNum(n)}</span></>;
+  const data = { 'data-stat-badge': kind, 'data-n': n, 'data-lit': lit ? '1' : undefined };
+  if (!onTap) return <span {...data} role="img" aria-label={aria} style={style}>{body}</span>;
+  return (
+    <button type="button" {...data} aria-pressed={!!lit} aria-label={aria}
+      onClick={(e) => { e.stopPropagation(); onTap(kind); }}
+      style={{ ...style, cursor: 'pointer', font: 'inherit', fontSize: font, fontWeight: 900, color: COL.text }}>
+      {body}
+    </button>
+  );
+}
+
+/**
+ * The three as a column (upright Info, the owner's mockup).
+ *   row    sheetDraw's row ({ style, cat, elo, atk, def })
+ *   w, h   the column's box (midCardBox's col and top)
+ *   font   the numbers' size (midCardBox's font)
+ *   onTap  (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
+ */
+export function StatColumn({ row, w, h, font, onTap, lit }) {
+  if (!row) return null;
+  const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
+  return (
+    <div data-stat-badges={row.style} data-stat-column="1" style={{
+      flex: 'none', width: w, height: h, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 6,
+    }}>
+      <ColRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
+      <ColRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
+      <ColRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
+    </div>
+  );
+}
+
 /* a point's picture and word: the Points window's own rows (prog3.js PROG3_ATK_META / PROG3_BODY_META) */
 const META = (() => {
   const m = Object.create(null);
