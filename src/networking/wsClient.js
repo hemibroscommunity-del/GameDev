@@ -1456,7 +1456,11 @@ export function setupWebSocket(ctx) {
                            the monster_kill handler) as the only
                            places that know the kill happened. */
                         localM.alive = false;
-                        if (!localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
+                        /* v2.3.7112: not under S._serverLoot -- the worker's loot_drop is the
+                           pile, and this one's pickup put a remnant in the page's bag the worker
+                           never held (the Mayor's endless Claim: combatHelpers.js
+                           dropLocalRemnantOnce's note; gameEvents.js's monster_kill already skips it) */
+                        if (!S._serverLoot && !localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
                           localM._lootDropped = true;
                           var _shardA = rollMonsterShard(S.currentZone);
                           S.groundLoot.push({

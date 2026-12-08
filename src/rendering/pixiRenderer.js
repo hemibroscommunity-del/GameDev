@@ -82,6 +82,7 @@ import { recordCrash } from '../debug/crashTrap.js';   /* v2.3.3017: a frame tha
 import { PeerImpostors } from './peerImpostor.js';   /* v2.3.4885: one picture per standing player in a crowd (?onepic=1) */
 import { PlateLayers } from './plateLayer.js';   /* v2.3.4989: other players' name plates drawn after the figures (?platelayer=1) */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { loadBarStep } from './loadWatch.js';   /* v2.3.7220: the loading bar's steps (card LDB) */
 import { markLoad, whenMarked, noteSpareLater } from '../game/loadTimes.js';   /* v2.3.6760: the bro's own preload steps in the Test panel's Loading times; v2.3.6763: + the spare sets after the screen */
 import { broChain } from '../game/spareLater.js';   /* v2.3.6763: the chain's order (card LOAD part 3b) */
 import { spareLaterOn, openSpareTime, whenSpareSetsBaked } from '../game/spareTime.js';   /* v2.3.6763: the spare sets' gate */
@@ -117,6 +118,9 @@ function _preStep(k) {
   /* v2.3.6760: and into the Test panel's Loading times, which says what the
      loading screen waited for after the pictures (game/loadTimes.js) */
   if (k !== 'start') markLoad('bro-' + k);
+  /* v2.3.7220: and the loading bar's step (card LDB: the bar moves only as
+     the game really loads; rendering/loadWatch.js) */
+  if (k !== 'start') loadBarStep(k);
 }
 export function preloadPlayerAssets() {
   _preStep('start');
