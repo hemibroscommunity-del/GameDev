@@ -12,6 +12,9 @@
      node tools/art/figure-render/render.mjs --model him.glb --out /tmp/x
      node tools/art/figure-render/render.mjs --standin --out /tmp/x
           (a stick figure with a run, made and rendered: the road proved)
+     node tools/art/figure-render/render.mjs --views docs/design/owner-2026-12-08-mannequin --out /tmp/x
+          (his figure BUILT from his four views by ./build.js, saved as
+          figure.glb beside the frames, then rendered)
 
    Options: --frames 12 (a motion; the plan's cap), --pitch 20 (degrees the
    camera looks down; matched to today's frames by eye on the proof),
@@ -39,25 +42,28 @@ function args(argv) {
     if (k === '--model') a.model = val();
     else if (k === '--out') a.out = val();
     else if (k === '--standin') a.standin = true;
+    else if (k === '--views') a.views = val();
     else if (k === '--clip') a.clip = val();
     else if (k === '--keep-root') a.inPlace = false;
     else if (k === '--no-normals') a.normals = false;
     else if (['--frames', '--pitch', '--yaw', '--height', '--feet', '--cx', '--cell', '--jump'].includes(k)) a[k.slice(2)] = Number(val());
     else throw new Error(`unknown option ${k}`);
   }
-  if (!a.out || (!a.model && !a.standin)) throw new Error('give --out and either --model <file> or --standin');
+  if (!a.out || (!a.model && !a.standin && !a.views)) throw new Error('give --out and one of --model <file>, --views <folder>, --standin');
   return a;
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
-function serve(modelPath) {
+function serve(modelPath, viewsDir) {
   const roots = { '/three/': path.join(repo, 'node_modules/three/'), '/style/': path.join(repo, 'public/tools/style/') };
+  if (viewsDir) roots['/views/'] = path.resolve(viewsDir) + path.sep;
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
     if (url === '/favicon.ico') { res.writeHead(204); return res.end(); }
     let file = null;
     if (url === '/' || url === '/page.html') file = path.join(here, 'page.html');
     else if (url === '/page.js') file = path.join(here, 'page.js');
+    else if (url === '/build.js') file = path.join(here, 'build.js');
     else if (url.startsWith('/model/') && modelPath) file = modelPath;
     else for (const [pre, dir] of Object.entries(roots)) if (url.startsWith(pre)) {
       const f = path.join(dir, url.slice(pre.length));
@@ -73,8 +79,8 @@ function serve(modelPath) {
 async function main() {
   const a = args(process.argv.slice(2));
   fs.mkdirSync(a.out, { recursive: true });
-  let modelPath = a.model ? path.resolve(a.model) : path.join(a.out, 'standin.glb');
-  const server = await serve(modelPath);
+  let modelPath = a.model ? path.resolve(a.model) : path.join(a.out, a.views ? 'figure.glb' : 'standin.glb');
+  const server = await serve(modelPath, a.views);
   const base = `http://127.0.0.1:${server.address().port}`;
   /* the sandbox's pinned Chromium when it exists (as tools/qa/mp/harness.mjs
      launch(), v2.3.1729), Playwright's own otherwise; BT_CHROMIUM overrides */
@@ -90,6 +96,16 @@ async function main() {
       const b64 = await page.evaluate(() => window.buildStandin());
       fs.writeFileSync(modelPath, Buffer.from(b64, 'base64'));
       console.log(`stand-in written: ${modelPath}`);
+    }
+    if (a.views) {
+      const views = ['front', 'side', 'back'].map((v) => fs.readdirSync(a.views).find((f) => f.endsWith(`-${v}.png`) && !f.includes(`other-`)));   // his right side, never the flipped other side
+      if (views.some((f) => !f)) throw new Error(`${a.views} needs a *-front.png, *-side.png and *-back.png`);
+      const b = await page.evaluate(async ([front, side, back]) => (await import('/build.js')).buildFromViews({ front, side, back }),
+        views.map((f) => `/views/${f}`));
+      fs.writeFileSync(modelPath, Buffer.from(b.glb, 'base64'));
+      fs.writeFileSync(path.join(a.out, 'landmarks.json'), JSON.stringify(b.landmarks, null, 2));
+      console.log(`figure built from ${a.views}: ${modelPath} (${b.vertices} corners)`);
+      console.log(`landmarks: ${Object.entries(b.landmarks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     }
     const opts = { ...a, model: `/model/${path.basename(modelPath)}` };
     delete opts.out; delete opts.standin;

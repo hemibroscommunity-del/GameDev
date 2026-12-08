@@ -327,3 +327,27 @@ faintly see-through, alpha 250 to 254, in a halo of red specks; the front
 on light grey), his other side the side flipped. The three line up: 1808
 to 1814 px tall, head and boots on the same rows. Next: his 3D figure in a
 web tool (the mannequin page's step 3).
+
+## The character proof, his figure built from his views (tag 7165)
+
+The owner, 2026-12-08, of Meshy and Tripo: *"Are [they] paid services? Can
+you do it?"* (both have small free tiers; Meshy's free models are CC BY, so
+credit is owed; Tripo's free terms unclear). So his figure is built in the
+box, from his own three views, by `tools/art/figure-render/build.js` (run
+by `render.mjs --views <folder>`):
+
+- the shape: rings read off the front and side outlines a part at a time
+  (head a rounded box, his ears and nose their own parts); the colours:
+  each point from the views that face it (his hand in front of his trousers
+  in the side view never paints his legs; the side view's eye is drawn only
+  in the east facing, so he never has three eyes at three-quarters);
+- the bones where his joints sit, found in the views (nothing written in by
+  hand), with Mixamo's names, so a library motion can be put on him later;
+- the run made there, today's run as the guide (the stride, the lean, the
+  fists at the chest), his lower boot on the ground each moment.
+
+Two traps met on the way (kept in the file's comments): vertex colours are
+LINEAR in glTF (stored as read, he came out washed pale), and a part's
+left-or-right number must not share a name with its side-view reader (both
+legs followed the left leg's bones). Next: the proof's switch `?newbro=1`
+in the game (plan part 9, job 5).

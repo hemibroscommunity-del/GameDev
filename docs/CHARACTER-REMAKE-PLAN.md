@@ -194,6 +194,18 @@ image tool to draw a frame.
 - **Automatic rigging** (the same tools, or Mixamo): a skeleton and its
   weights. Export: one GLB file. The file goes into the repository like
   any other art the owner hands over.
+- **Or built here, free** (2026-12-08; the owner: *"Are [they] paid
+  services? Can you do it?"*): `tools/art/figure-render/build.js` builds his
+  figure from his front, side and back views alone. Each part (head, neck,
+  body, arms, legs, ears, nose) is a stack of rings read off the front and
+  side outlines; its colours come from the views that face it; the bones go
+  where his joints sit, read off the views; the run is made there, today's
+  run as the guide, his lower boot planted on the ground each moment. One
+  command: `node tools/art/figure-render/render.mjs --views
+  docs/design/owner-2026-12-08-mannequin --out <folder>` (the figure, its
+  GLB and the frames in about 7 seconds). Simpler than a web tool's model
+  (no fingers, no cloth folds beyond the painted ones), but nothing to pay,
+  no licence to check, and rebuilt in seconds from new views.
 - If the face comes out poor, that is all right. At his size the face is a
   few pixels, and the eyes are the game's own pieces (eye styles) placed
   at points the render writes out.
@@ -383,6 +395,7 @@ The townsfolk change with every step, for free.
 | 2 | the 3D tool's walkthrough page (which buttons, which export) | the proof, step 2 | small. **Built**, on the same page |
 | 3 | the render script: colour, depth, parts, points and layers, five facings, cells of 128 (three.js in the box's Chromium; tested 2026-12-08) | the proof, step 3 | medium. **Built, first form** (`tools/art/figure-render/`, 2026-12-08): colour, normal pass, points, five facings, 128 px cells, on the spot; proved on a stand-in. Left: the parts pass, the depth in lit 2D's form, the layers |
 | 4 | the paint finish: outline, one 256-colour palette, the colour check | the proof, step 3 | small. **Built** with job 3: the outline outside and at a jump in depth, one palette by the game's reducer |
+| 4b | his figure built from his views, with a skeleton and a run (in place of the web tool) | the proof, step 2 | medium. **Built** (`tools/art/figure-render/build.js`, 2026-12-08): his run in five facings, 12 frames, beside today's |
 | 5 | the proof's switch `?newbro=1` (its row in the switch table), replacing the run, never beside it | the proof, step 5 | small, on screen only |
 | 6 | the motion page: today's animation beside a library candidate | phase 2 on | medium |
 | 7 | each motion's lay-in: the game's frame table, retiring its stand-in | each motion | one PR a motion |

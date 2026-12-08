@@ -137,6 +137,15 @@ function outline(col, dep, cell, ink, jump) {
 }
 
 function setFacing(model, deg, yaw) { model.rotation.y = THREE.MathUtils.degToRad(deg + yaw); }
+/* A part named "..._east" (or any facing) is drawn in that facing only: the
+   built figure's profile face (./build.js), one eye in profile as today's
+   east frame has, never a third eye at three-quarters. */
+function showFor(model, facing) {
+  model.traverse((o) => {
+    const m = /_(south|southwest|east|northeast|north)$/.exec(o.name || '');
+    if (m && o.isMesh) o.visible = m[1] === facing;
+  });
+}
 
 /* The orthographic camera looking down at `pitch` degrees, with the cell's
    frustum placed so the model's origin lands on (cx, feet) before the
@@ -194,7 +203,7 @@ export async function renderFigure(opts) {
   const normalMat = new THREE.MeshNormalMaterial();
 
   let s = o.height / size.y, nudge = { x: 0, y: 0 };
-  setFacing(model, FACINGS.south, o.yaw);
+  setFacing(model, FACINGS.south, o.yaw); showFor(model, 'south');
   for (let pass = 0; pass < 2; pass++) {     // measure, correct, measure again
     frame(cam, o.cell, s, o.feet, o.cx, nudge);
     const { col } = down(grab(renderer, holder, cam, bctx), o.cell);
@@ -224,7 +233,7 @@ export async function renderFigure(opts) {
     report.motions.push({ name, source: clip ? clip.name : '(rest pose)', seconds: clip ? clip.duration : 0, frames: n });
     points[name] = {};
     for (const [facing, deg] of Object.entries(FACINGS)) {
-      setFacing(model, deg, o.yaw);
+      setFacing(model, deg, o.yaw); showFor(model, facing);
       const cells = [], normals = [], pts = [];
       for (let f = 0; f < n; f++) {
         if (action) mixer.setTime((f / n) * clip.duration);
