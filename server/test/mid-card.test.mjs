@@ -7,8 +7,10 @@
  *   1. THE SWITCH: on by default; `?midcard=0` off; its row in the switches'
  *      table;
  *   2. THE BOX: on a 390 phone's card (116 x 132) the numbers are 14 px, the
- *      column leaves the bro at least FIG_MIN, column + gap + bro is the card's
- *      width, the bro's height + the line + the weapons' row fits the room;
+ *      column leaves the bro at least FIG_MIN, the bro's own body clear of the
+ *      column, the bro's height + the line + the weapons' row fits the room;
+ *      v2.3.7115: on the owner's phone (117 x 154) the bro is as tall as the
+ *      room, his box under the column by its clear quarter;
  *      a narrower card shrinks the numbers before the bro, never under the
  *      owner's 11 px floor; no ELO row: the bro takes the whole width; nonsense
  *      (NaN, negative, a string) is a box of whole, non-negative numbers;
@@ -37,18 +39,23 @@ check('1c its row in the switches\' table', /name: '\?midcard'/.test(src('tools/
 {
   const b = midCardBox(116, 132);
   check('2a a 390 phone: 14 px numbers', b.font === 14, b);
-  check('2b the column, the gap and the bro fill the width', b.col + b.gap + b.fig === 116, b);
+  /* v2.3.7115 (the owner, the live card beside the mockup): the bro as tall as the room, his own body clear */
+  const body = (x, w) => x.fig > 0 && w - MID_CARD.BODY_SPAN * x.fig >= x.col + x.gap - 0.5;
+  check('2b the bro\'s own body is clear of the column (his box under it by its clear quarter at most)', body(b, 116), b);
+  const live = midCardBox(117, 154);
+  check('2b2 the owner\'s phone (117 x 154): the bro as tall as the room (box = 52% of it), clear of the numbers',
+    live.fig === Math.round(live.top * MID_CARD.FIG_ASPECT) && body(live, 117) && live.fig + live.col > 117, live);
   check('2c the bro keeps its floor', b.fig >= MID_CARD.FIG_MIN, b);
   check('2d the bro, the line and the row fit the room', b.top + b.gap + b.line + b.gap + b.row <= 132, b);
   check('2e the column is the measured width of its widest row at that size', b.col === MID_CARD.COL_AT[14], b);
   const n = midCardBox(100, 132);
-  check('2f a narrower card shrinks the numbers first', n.font < 14 && n.font >= MID_CARD.FONT_MIN && n.fig >= MID_CARD.FIG_MIN, n);
+  check('2f a narrower card shrinks the numbers first', n.font < 14 && n.font >= MID_CARD.FONT_MIN && n.fig >= MID_CARD.FIG_MIN && body(n, 100), n);
   const tiny = midCardBox(60, 40);
   check('2g never under the owner\'s 11 px floor', midCardFont(10) === 11 && tiny.font === 11 && whole(tiny), tiny);
   const none = midCardBox(116, 132, false);
   check('2h no ELO row: the bro takes the whole width', none.col === 0 && none.fig === 116, none);
   const wide = midCardBox(260, 200);
-  check('2i a computer\'s wide card: the numbers stop at 14, the bro takes the rest', wide.font === 14 && wide.fig === 260 - wide.col - wide.gap, wide);
+  check('2i a computer\'s wide card: the numbers stop at 14, the bro as tall as the room', wide.font === 14 && wide.fig === Math.round(wide.top * MID_CARD.FIG_ASPECT) && body(wide, 260), wide);
   const junk = [midCardBox(NaN, 'x'), midCardBox(-50, -9), midCardBox(undefined, undefined, true)];
   check('2j nonsense is a box of whole, non-negative numbers', junk.every(whole), junk);
   check('2k a 375 phone still 14 px', midCardBox(111, 130).font === 14, midCardBox(111, 130));
@@ -65,6 +72,8 @@ check('1c its row in the switches\' table', /name: '\?midcard'/.test(src('tools/
   check('3b the branch: the column, the bro, the line, the weapons\' row or the lit points', /<StatColumn row=\{row\}/.test(mid)
     && /\{figure\(m\.fig, m\.top\)\}/.test(mid) && /background: COL\.divider/.test(mid) && /<LevelRow R=\{R\}/.test(mid) && /<LitPoints feeds=\{feeds\}/.test(mid));
   check('3c no name line in the mockup\'s branch', !/nameLine\(/.test(mid));
+  check('3c2 the bro at the card\'s right edge, the column drawn above him (v2.3.7115)', /data-onebro-fig="1" style=\{\{ position: 'absolute', right: 0, bottom: 0, width: m\.fig, height: m\.top \}\}/.test(mid)
+    && /position: 'relative', zIndex: 1, width: m\.col/.test(mid) && mid.indexOf('data-onebro-fig') < mid.indexOf('<StatColumn'));
   check('3d sizes from the box, never measured', /midCardBox\(cw, bodyH, !!row\)/.test(mid) && !/getBoundingClientRect|clientWidth|offsetWidth/.test(mid));
   const lr = card.slice(card.indexOf('function LevelRow'), card.indexOf('function WeaponPage'));
   check('3e the weapons\' row keeps the chips\' hooks and opens the page', /data-onebro-chip=\{cat\}/.test(lr) && /data-lv=\{lvl\}/.test(lr)
