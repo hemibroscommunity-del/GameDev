@@ -13469,7 +13469,6 @@ export class EffectsRenderer {
     this._tintGearSprite(this.fireChestSprite, getEquip('chest'), 'fireChest');
     this._placeSkillTraitsOn('fire', sp, fi, 'south', false);
   }
-  }
 
   /* v2.3.2915: the tree a peer is chopping, from their gather_node relay
      (gameEvents), resolved by id against THIS client's own node list -- the
