@@ -161,9 +161,20 @@ for the rest, so the bar painted throughout. The longest, with their causes:
 | 47 ms | 0.6 | a tool's key mask (`loadSheet` < `bakeDisplayCanvas`) | page work on pixels |
 
 The chain's steps after the downloads were quick here (`loads` to `done`: 141 ms,
-the broken-clip run). **The minutes-long hold the orchestrator's box saw right after
-the socket opened was not seen on this box** (on this branch, the longest hold
-1.3 s): it may be that box, or a road this run did not take (a run of `main` on a
-fresh box would tell). The whole list: `tools/qa/mp/out/loadbar-holds.json` (not
+the broken-clip run).
+
+**The minutes-long wait on the session boxes, found.** The list above counted only
+holds with JavaScript in them. A second profile counting the profiler's
+`(program)` time (native code, no script on the stack) found the rest: from 6.2 s
+to 156 s ONE unbroken native wait of 149.8 s, while Chrome's GPU process (the
+software renderer, SwiftShader) ran at 103 to 143% CPU the whole time and the
+page's own process, the worker and the servers stood near idle. Requests begun
+just before it (crowns.json, png8Worker.js, /api/arena/status) completed only
+after it; nothing waited on an outside host. So the page's thread is blocked at a
+sync point with the GPU process, which is busy for two and a half minutes, most
+likely compiling a shader program (Pixi's `generateProgram` holds 1.3 s just
+before). That is this box's software drawing: GitHub's runners pass the same
+scenarios. Naming the program is a later card (outside this one): a probe that
+wraps WebGL's compile and link, and a try of `?onebatch=0`. The whole list: `tools/qa/mp/out/loadbar-holds.json` (not
 kept in the repository). The throttled lane (`BT_QA_CPU_THROTTLE`) was not run in
 this PR.
