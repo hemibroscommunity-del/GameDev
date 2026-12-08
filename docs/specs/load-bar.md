@@ -171,10 +171,10 @@ software renderer, SwiftShader) ran at 103 to 143% CPU the whole time and the
 page's own process, the worker and the servers stood near idle. Requests begun
 just before it (crowns.json, png8Worker.js, /api/arena/status) completed only
 after it; nothing waited on an outside host. So the page's thread is blocked at a
-sync point with the GPU process, which is busy for two and a half minutes, most
-likely compiling a shader program (Pixi's `generateProgram` holds 1.3 s just
-before). That is this box's software drawing: GitHub's runners pass the same
-scenarios. Naming the program is a later card (outside this one): a probe that
-wraps WebGL's compile and link, and a try of `?onebatch=0`. The whole list: `tools/qa/mp/out/loadbar-holds.json` (not
+sync point with the GPU process, busy for two and a half minutes: **the session
+boxes' GPU-process stall, not the game** (GitHub's runners pass the same
+scenarios). Not the one sprite program: this box already draws with the three
+(`paletteTex.js` `oneBatchChoice`). What in SwiftShader (a heavy upload, or the
+box's CPU) is the orchestrator's later card. The whole list: `tools/qa/mp/out/loadbar-holds.json` (not
 kept in the repository). The throttled lane (`BT_QA_CPU_THROTTLE`) was not run in
 this PR.
