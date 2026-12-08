@@ -878,8 +878,9 @@ export const QUEST_REWARDS = {
                 /* v2.3.7200 (card ARW; the owner: "Quest from mayor bro awards
                    100 arrows now too"): the bow needs arrows (arrows.js), so
                    the quest that hands you the bow hands you its first 100.
-                   One who handed it in before gets them once at the join
-                   (arrows.js _arrowsWelcome). */
+                   One who handed it in before gets them once, at the first
+                   load by this worker: the save migration `arrows-welcome`
+                   (migrations.js, schema 23 to 24; arrows.js THE WELCOME). */
                 {kind:'inv', key:'arrows', n:100},
               ]},
       /* v2.3.1692: tut_2 pays gold + xp only — its staff moved to tut_1. */
