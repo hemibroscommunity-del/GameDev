@@ -115,6 +115,8 @@ export function paletteFileFor(url) {
   if (TREE_NUMBERS && /^\/sprites\/trees\/wood-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };
   if (TREE_NUMBERS && /^\/sprites\/ore\/ore-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };   /* v2.3.6222: the rocks, the trees' way */
   if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]farm=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page' };
+  /* v2.3.7164 (card ART, part 14): `stall=1`, the stall town's buildings (rendering/stallArt.js), read the farm's way */
+  if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]stall=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page' };
   return null;
 }
 
