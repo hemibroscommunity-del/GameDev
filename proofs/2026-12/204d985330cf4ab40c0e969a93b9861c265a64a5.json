@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "204d985330cf4ab40c0e969a93b9861c265a64a5",
+  "tree": "421c80e8778cbe7c377392c6ee3687d5a599d77f",
+  "committedAt": "2026-12-08T21:16:24Z",
+  "subject": "v2.3.7164: the four buildings and two tents at the market's edge in the stall town (card ART part 14) (#2625)",
+  "files": 10293,
+  "bytes": 1173683923,
+  "listingSha256": "eb1b5eedb4f409f5f96e8881b2924d2b5e0474a4b69afa7ed72f10fc94eb1ebc",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
