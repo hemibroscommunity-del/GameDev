@@ -20,6 +20,11 @@
  *     stays playable with the old shape and the failed migration
  *     retries on the next load (after the bug is fixed).  Never throw
  *     out of here; a save that can't migrate must still load.
+ *   - v2.3.7200 (card ARW part 3): a migration may WAIT -- return
+ *     MIGRATION_WAIT when the room's switches (`ctx`, the second
+ *     argument: `{ arrows }`) say its change is off.  The run stops
+ *     there unstamped, as a failure does but quietly (`waited`), so it
+ *     runs on the first load after the switch is back on.
  *   - Migrations MUST be: small, idempotent (safe to re-run on a
  *     half-migrated blob — a crash can land between the put and the
  *     stamp), and partial-tolerant (any field may be missing; blobs
@@ -66,6 +71,8 @@ import { weaponIdsAll } from './stash.js';   /* v2.3.5282: v22, every weapon its
 /* v2.3.2592: 17 — the four-column points redesign (luck fold + shared pool). */
 /* v2.3.3538: 18 — one level (the highest skill): every character's points
    dealt again once (prog3Redeal). */
+/* v2.3.7200 (card ARW part 3): a migration's "not now" (the header) */
+export const MIGRATION_WAIT = Object.freeze({ wait: true });
 export const RPG_SCHEMA_VERSION = 24;   /* v2.3.3895: 18 -> 19, swords-become-greatswords; v2.3.3980: 19 -> 20, wooden-greatswords-become-copper; v2.3.5083: 20 -> 21, econ-field; v2.3.5282: 21 -> 22, weapon-gid; v2.3.6981: 22 -> 23, six-points-redeal; v2.3.7200: 23 -> 24, arrows-welcome */
 
 /* ═══ v2.3.5083: `_econ`, THE SECOND EXCEPTION TO RULE 1 ═══
@@ -871,9 +878,13 @@ export const MIGRATIONS = [
        its own: a new character is saved at 24 and never comes here, its
        quest pays).  Idempotent: it fills the stack UP TO the welcome, so a
        re-run (a restored snapshot) gives nothing a bag already holds.
-       Through the bag door's own road (`arrow_welcome`), whatever the
-       switch says: a bag holding arrows with `arrows: false` is harmless. */
-    run(blob) {
+       Through the bag door's own road (`arrow_welcome`).
+       Part 3 (sitting 87's sixth): with `arrows: false` it WAITS
+       (MIGRATION_WAIT; ctx.arrows from persistence.js _loadRpg): no welcome
+       and no stamp, so the record keeps 23 and is paid at the first load
+       after the switch is back on, as the switch row says. */
+    run(blob, ctx) {
+      if (ctx && ctx.arrows === false) return MIGRATION_WAIT;
       if (!blob || typeof blob !== 'object') return false;
       const q = blob._quests;
       if (!q || typeof q !== 'object' || !Object.prototype.hasOwnProperty.call(q, 'tut_1') || q.tut_1 !== 'turnedIn') return false;
@@ -891,13 +902,17 @@ export const MIGRATIONS = [
  * and version stamps (the caller re-puts when true), `failed` is the
  * name of the migration that threw (null when all pending completed).
  * Never throws. */
-export function runRpgMigrations(blob) {
-  const result = { changed: false, version: (blob && typeof blob._v === 'number') ? blob._v : 0, failed: null };
+export function runRpgMigrations(blob, ctx) {
+  const result = { changed: false, version: (blob && typeof blob._v === 'number') ? blob._v : 0, failed: null, waited: null };
   if (!blob || typeof blob !== 'object') return result;
   for (const m of MIGRATIONS) {
     if (m.v <= result.version) continue;
     try {
-      if (m.run(blob)) result.changed = true;
+      const r = m.run(blob, ctx || null);
+      /* v2.3.7200 (card ARW part 3): a migration that waits on a switch
+         stops the run unstamped (the header), quietly */
+      if (r === MIGRATION_WAIT) { result.waited = m.name; break; }
+      if (r) result.changed = true;
     } catch (e) {
       // Fail-open: stop here, don't stamp past the failure.  The blob
       // keeps its pre-failure _v and this migration retries next load.

@@ -175,7 +175,9 @@ export const persistenceMethods = {
       // blob (_v === RPG_SCHEMA_VERSION) costs zero writes; a legacy
       // or restored-snapshot blob converges in ONE re-put and never
       // migrates again.  runRpgMigrations never throws (fail-open).
-      const mig = stored ? runRpgMigrations(stored) : null;
+      /* v2.3.7200 (card ARW part 3): the switches a migration may wait on
+         (migrations.js MIGRATION_WAIT: arrows-welcome waits while `arrows` is off) */
+      const mig = stored ? runRpgMigrations(stored, { arrows: typeof this._arrowsOn === 'function' ? this._arrowsOn() : true }) : null;
       /* ═══ v2.3.3303: A MIGRATION THAT FAILED STAYS UNFINISHED ═══
          runRpgMigrations fails open -- a migration that throws stops there,
          stamps nothing past it and "retries on the next load" -- but this
@@ -221,6 +223,11 @@ export const persistenceMethods = {
     } else if (mig && mig.failed) {
       this._rpgSaveV.set(playerId, mig.version);
       console.error('[migrations] rpg:' + playerId + ' stopped at "' + mig.failed + '"; its saves keep _v ' + mig.version + ' so it runs again on the next load');
+    } else if (mig && mig.waited) {
+      /* v2.3.7200 (card ARW part 3): a migration waiting on its switch
+         (migrations.js MIGRATION_WAIT): the saves keep the version reached,
+         so it runs at the first load after the switch is back on */
+      this._rpgSaveV.set(playerId, mig.version);
     } else {
       this._rpgSaveV.delete(playerId);
     }
