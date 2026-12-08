@@ -32,7 +32,7 @@
    (both feet are up between steps), scaled to his legs: ./build.js plants
    his lower boot on the ground with it.
 
-   retargetRun(bvhText, J, PARENT, nKeys) -> { keys: [{ bone: Quaternion }],
+   retargetRun(bvhText, J, PARENT, nKeys, { push }) -> { keys: [{ bone: Quaternion }],
    lift: [world units], landings: [phases a foot lands], duration: seconds,
    source }  (J: his joints at rest,
    world units; PARENT: his bones' parents). */
@@ -54,7 +54,7 @@ function frameTurn(d0, r0, d, r) {
   return new THREE.Quaternion().setFromRotationMatrix(m);
 }
 
-export function retargetRun(text, J, PARENT, nKeys) {
+export function retargetRun(text, J, PARENT, nKeys, { push = 1 } = {}) {
   const { skeleton, clip } = new BVHLoader().parse(text);
   const root = skeleton.bones[0];
   const mixer = new THREE.AnimationMixer(root); mixer.clipAction(clip).play();
@@ -174,11 +174,33 @@ export function retargetRun(text, J, PARENT, nKeys) {
   /* the moments a foot lands: on the ground after a sixth of the stride or
      more off it (a foot that only grazes the ground as it rolls is not a
      second landing; the last moment is the first again: the loop goes round) */
+  /* PUSHED (an animator's word: a motion made bigger than life so it reads
+     at a game's size; the owner of the first real run: "Is there a different
+     run model that is more dramatic"): each bone's swing away from its
+     average over the stride, times `push`.  Not the feet (planted flat) nor
+     the head (it would nod) */
+  if (push !== 1) {
+    for (const nm of order) {
+      if (/Foot$|^Head$|^Neck$/.test(nm)) continue;
+      const mean = new THREE.Quaternion(0, 0, 0, 0), q0 = keys[0][nm];
+      for (const k of keys) { const q = k[nm], sg = q.dot(q0) < 0 ? -1 : 1; mean.x += sg * q.x; mean.y += sg * q.y; mean.z += sg * q.z; mean.w += sg * q.w; }
+      mean.normalize();
+      const inv = mean.clone().invert();
+      for (const k of keys) {
+        const d = inv.clone().multiply(k[nm]);
+        if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+        const ang = 2 * Math.acos(Math.min(1, d.w)), sn = Math.sqrt(1 - Math.min(1, d.w * d.w));
+        if (sn < 1e-6) continue;
+        const axis = new THREE.Vector3(d.x / sn, d.y / sn, d.z / sn);
+        k[nm] = mean.clone().multiply(new THREE.Quaternion().setFromAxisAngle(axis, ang * push));
+      }
+    }
+  }
   const landings = [], n = nKeys - 1, AIR = Math.ceil(n / 6);
   for (let k = 0; k < n; k++) touch[k].forEach((on, f) => {
     if (!on) return;
     for (let j = 1; j <= AIR; j++) if (touch[(k - j + n) % n][f]) return;
     landings.push(Math.round((k / n) * 1000) / 1000);
   });
-  return { keys, lift, landings: landings.sort((x, y) => x - y), duration: P * ft, source: { stride: P, first: s, seconds: P * ft, mismatch: Math.round(best.dist * 100) / 100, scale } };
+  return { keys, lift, landings: landings.sort((x, y) => x - y), duration: P * ft, source: { stride: P, first: s, seconds: P * ft, mismatch: Math.round(best.dist * 100) / 100, scale, push } };
 }

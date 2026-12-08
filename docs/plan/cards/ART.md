@@ -397,3 +397,15 @@ runner's own landings (frames 4 and 10). His loop at the walk: 708 ms
 the same; the run made by hand stays the build's default without
 `--motion`.
 
+The owner, on it: *"Somehow it still doesn't look right. Is there a
+different run model that is more dramatic"*. The library's runs were tried
+on him (its "action adventure" runs, subject 127, among them) and a
+**push** added (`render.mjs --push 1.35`: each bone swings that much
+further from its average over the stride, an animator's exaggeration; not
+the feet or the head). Three were sent to the owner to pick by eye: A the
+action run 127_07 (819 ms a loop at the walk), B the same pushed 1.35
+(1080 ms: the longer stride plays slower at the walk), C the fast run
+16_55 pushed 1.35 (656 ms). The trade: the game moves him at about 1.4 of
+his heights a second, a jog's pace, so a bigger stride means slower legs
+(his boots never slide).
+

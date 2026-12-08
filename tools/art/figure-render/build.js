@@ -391,7 +391,7 @@ export async function buildFromViews(opts) {
   /* v2.3.7165: or a real runner's (./mocap.js; the owner of the run made
      here: "very very rough. Not a production grade animation"), when the
      render is given a recording (--motion) */
-  const mo = opts.motion ? retargetRun(opts.motion, J, PARENT, 49) : null;
+  const mo = opts.motion ? retargetRun(opts.motion, J, PARENT, 49, { push: opts.push || 1 }) : null;
   const NK = mo ? mo.keys.length : 25, DUR = mo ? mo.duration : 0.8;
   const T = Array.from({ length: NK }, (_, i) => (i / (NK - 1)) * DUR), PH = T.map((t) => t / DUR);
   const thigh = (f) => at(STRIDE.thigh, f) * D;
