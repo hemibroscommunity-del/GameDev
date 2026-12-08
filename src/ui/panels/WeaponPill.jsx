@@ -8,6 +8,7 @@ import { WPN_PILL_ICONS, padArtUrl, padArtOn } from './controlSkin.jsx';
 import { padNow, usePadWidth } from './padSpot.js';   /* v2.3.6641: the controller's three weapon wells (card PAD part 3) */
 import { weaponWell } from '@/game/padSkin.js';
 import { pageAddress } from '../../game/switches.js';   /* v2.3.5311: the page's one read of its address (card T) */
+import { bowBadgeView } from '@/game/arrows.js';   /* v2.3.7201: the bow's arrows on its well (card ARW PR 2) */
 
 /* ═══ v2.3.4130: THE WEAPON PILL, CENTRED AT THE FOOT OF THE WORLD ═══
  *
@@ -77,8 +78,10 @@ function weaponOf(R, slot) {
   return slot === 'ranged' ? R.rangedWeapon : slot === 'staff' ? R.staffWeapon : R.weapon;
 }
 
-/** What the pill draws, as plain data (and the key it re-renders on). */
-export function weaponPillView(R) {
+/** What the pill draws, as plain data (and the key it re-renders on).
+ *  v2.3.7201 (card ARW PR 2): `badge`, the bow's arrows (game/arrows.js
+ *  bowBadgeView: { text, empty }, or null), worn by the bow's well. */
+export function weaponPillView(R, badge) {
   if (!R) return null;
   var owned = ownedWeaponSlots(R);
   var slot = R.activeSlot || 'melee';
@@ -96,6 +99,7 @@ export function weaponPillView(R) {
          the sword's picture all the same -- the well is where a sword goes */
       src: has ? WPN_PILL_ICONS[s][s === slot ? 'on' : 'off'] : null,
       name: w ? weaponDisplayName(w) : (s === 'melee' ? 'Fists' : null),
+      badge: s === 'ranged' && has && badge ? badge : null,
     };
   });
   return {
@@ -103,7 +107,7 @@ export function weaponPillView(R) {
     owned: owned,
     wells: wells,
     canSwap: nextWeaponSlot(R) !== (R.activeSlot || 'melee'),
-    key: slot + '|' + owned.join(','),
+    key: slot + '|' + owned.join(',') + (badge ? '|' + badge.text : ''),
   };
 }
 
@@ -159,7 +163,7 @@ export function WeaponPill(props) {
     var last = null;
     var read = function () {
       var S = stateRef && stateRef.current;
-      var v = weaponPillView(S && S.rpg);
+      var v = weaponPillView(S && S.rpg, bowBadgeView(S));
       var key = v ? v.key : '';
       if (key !== last) { last = key; setView(v); }
     };
@@ -218,7 +222,7 @@ export function WeaponPill(props) {
         else { onCycle(); if ((R.activeSlot || 'melee') !== slot) onCycle(); }
       }
     } catch (err) { /* the swap floats its own feedback */ }
-    setView(weaponPillView(R));
+    setView(weaponPillView(R, bowBadgeView(S)));
   };
 
   var onTouchStart = function (e) {
@@ -364,6 +368,13 @@ export function WeaponPill(props) {
       attrs['data-weapon-chip'] = x.slot;
       attrs['data-weapon-owned'] = view.owned.length;
     }
+    /* v2.3.7201 (card ARW PR 2): the bow's arrows, on its well's lower edge;
+       red at 0 */
+    var badgeEl = x.badge ? React.createElement('span', { key: 'arw', className: 'bt-wpill-arrows', 'data-arrows': x.badge.text, 'data-arrows-empty': x.badge.empty ? '1' : '0',
+      style: { position: 'absolute', left: '50%', bottom: -4, transform: 'translateX(-50%)', minWidth: 18, padding: '1px 4px', borderRadius: 999,
+        background: x.badge.empty ? '#8E2B26' : 'rgba(13,22,27,.92)', border: '1px solid ' + (x.badge.empty ? '#E59A94' : '#5C7280'),
+        color: x.badge.empty ? '#FFE3E0' : '#F1E6CC', font: "800 10px/1.1 'Source Sans 3',sans-serif", whiteSpace: 'nowrap', textAlign: 'center', pointerEvents: 'none' } },
+      x.badge.text) : null;
     if (pw) {
       var look = weaponWell(x.slot, view.slot, x.owned);
       var d = Math.round(pw.d), ic = Math.round(pw.d * 0.6);
@@ -374,12 +385,13 @@ export function WeaponPill(props) {
         padArtOn() ? React.createElement('img', { src: padArtUrl(look.ring + '-down'), alt: '', draggable: false, width: d, height: d, 'data-down': '1', className: 'bt-pad-wellpic',
           style: { position: 'absolute', left: '50%', top: '50%', width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, pointerEvents: 'none' } }) : null,
         look.icon ? React.createElement('img', { src: padArtUrl(look.icon), alt: '', draggable: false, width: ic, height: ic, 'data-pic': look.icon,
-          style: { position: 'absolute', left: '50%', top: '50%', width: ic, height: ic, marginLeft: -ic / 2, marginTop: -ic / 2, objectFit: 'contain', pointerEvents: 'none' } }) : null);
+          style: { position: 'absolute', left: '50%', top: '50%', width: ic, height: ic, marginLeft: -ic / 2, marginTop: -ic / 2, objectFit: 'contain', pointerEvents: 'none' } }) : null,
+        badgeEl);
     }
     return React.createElement('button', attrs, x.src ? React.createElement('img', {
       src: x.src, alt: '', draggable: false, width: a.icon, height: a.icon,
       style: { display: 'block', width: a.icon, height: a.icon, objectFit: 'contain', pointerEvents: 'none' },
-    }) : null);
+    }) : null, badgeEl);
   }));
   var noteEl = noteText ? React.createElement('div', {
     key: 'wpill-note', className: 'bt-wpill-note', role: 'status', 'data-wpill-note': noteText,

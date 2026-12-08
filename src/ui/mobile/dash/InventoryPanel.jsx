@@ -216,12 +216,15 @@ const POTION_THUMBS = {
    below so any zone we add later just needs its shards.js entry and
    the webp dropped in (v2.3.3861: a key shards.js does not name gets
    no picture) -- no new code in the inventory panel. */
+/* v2.3.7201 (card ARW PR 2): the arrow picture the Agility stat already wears */
+const ARROWS_THUMB = '/icons/popups/arrow.webp';
 export const thumbFor = (key) => {
   /* v2.3.4036: an albino or large fish is drawn as its species (no new art) */
   const k = fishPlainKey((key || '').toLowerCase());
   /* v2.3.2104: FIRST. It matches no rule below and would fall to `null`, which
      is what sent it to the emoji fallback. */
   if (isTicketKey(k)) return GOLDEN_TICKET_THUMB;
+  if (k === 'arrows') return ARROWS_THUMB;   /* v2.3.7201: the bow's arrows -- the arrow the game already draws (no new art; card ARW PR 2) */
   if (isChestKey(k)) return DAILY_CHEST_ICON;   /* v2.3.2820: the owner's chest art (chestPreload.js) */
   /* v2.3.2107: the owner's cape art, the same file the character sheet's cape
      slot uses -- one drawing of the garment, two places it appears. */
@@ -324,6 +327,7 @@ export const ITEM_NAMES = Object.assign(Object.create(null), {
   staminaSalts: 'Stamina Tonic',   /* v2.3.3132: brewed at the Cookhouse from carrots, no longer Diego's salts */
   zoomJuice: 'Zoom Juice',         /* v2.3.3525: three carrots at the Cookhouse, 25% faster for 5 minutes */
   daily_chest: 'Daily Chest',   /* v2.3.2820: the daily login reward (server dailychest.js) */
+  arrows: 'Arrows',   /* v2.3.7201: the bow's (server arrows.js; card ARW PR 2) */
   bar_copper: 'Copper Bar',     /* v2.3.2822: prettyName would say "Bar Copper" (server smelting.js) */
   /* v2.3.3127: seeds, crops and compost (server farm.js) -- prettyName would
      say "Seed Carrot" and "Herb Firebloom" */

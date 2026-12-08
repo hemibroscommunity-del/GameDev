@@ -136,6 +136,8 @@ import { armResumeListeners } from '@/game/resumeListeners.js'; /* v2.3.4482: a 
 import { retireSocket } from '@/game/socketLine.js'; /* v2.3.4367: one line at a time */
 
 import { pushDmgPopup } from '@/game/combatHelpers.js';
+import { onArrowsWire } from '@/game/arrows.js';   /* v2.3.7201: the bow's arrows (card ARW PR 2) */
+import { arrowsFx } from '@/game/arrowsFx.js';
 import { takeBackFireWhat, campfireOutMsg } from '@/game/fireRefuse.js'; /* v2.3.4886: a fire the worker refused, taken back; v2.3.4942: and the others told */
 import { noteEatRefused, pvpHealWaitText } from '@/game/fightFood.js'; /* v2.3.3133: the worker's word on a bite it held back */
 
@@ -2396,12 +2398,13 @@ export function setupWebSocket(ctx) {
             { try { onMakeTrapsResult(S, msg.payload); } catch (_te) { /* display only */ } break; }
           /* v2.3.7200 (card ARW PR 1): the bow's arrows (server/src/arrows.js): a carve's
              receipt, its refusal, a dry bow.  Private and PRIVILEGED there; a relayed copy
-             (`from`) is never taken.  Kept on the page's state for card ARW PR 2 to draw;
-             only from a worker that lists the cap (caps.arrows). */
+             (`from`) is never taken.  Only from a worker that lists the cap (caps.arrows).
+             v2.3.7201 (card ARW PR 2): the count, the words and the crouch's end
+             (game/arrows.js onArrowsWire); S._arrowsWire stays, the last one, for QA. */
           case 'arrows_carved':
           case 'carve_refused':
           case 'arrows_out':
-            { if (msg.from || !(S._serverCaps && S._serverCaps.arrows)) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; break; }
+            { if (msg.from || !(S._serverCaps && S._serverCaps.arrows)) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; try { onArrowsWire(S, msg.type, msg.payload, arrowsFx(S)); } catch (_aw) { /* display only */ } break; }
           /* ═══ v2.3.3525: LIL BRO'S RACE (server/src/race.js) ═══
              The course and the gun, a flag touched, the end.  Here, in the
              direct switch, not the default branch: that hands everything to

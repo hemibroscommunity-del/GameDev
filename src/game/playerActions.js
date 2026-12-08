@@ -27,6 +27,8 @@ import { cue, cueLater } from '@/game/eventSounds.js'; /* v2.3.3343: the special
 import { brewMulNow } from '@/game/fightFood.js'; /* v2.3.3133: a special carries the damage brew too */
 import { mcSwingGapMs, mcNoteSwing } from '@/game/manualCombat.js'; /* v2.3.4520: the free-swing trial's gap and share */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { arrowsDryShot, arrowsSpend } from '@/game/arrows.js';   /* v2.3.7201: the bow needs arrows (card ARW PR 2) */
+import { arrowsFx } from '@/game/arrowsFx.js';
 import { bowSpecialMon, bowSpecialTake } from '@/game/bowSpecialNow.js';   /* v2.3.6557: the bow's special at once (card CT part 23 PR 2) */
 import { comboMon } from '@/game/comboAim.js';   /* v2.3.6650: the combo goes at the last target (card PAD part 14) */
 
@@ -146,6 +148,10 @@ export function specialAttack(S) {
 
     var R = S.rpg;
     var now = Date.now();
+    /* v2.3.7201 (card ARW PR 2): a bow with no arrows looses no volley -- above
+       every spend, so a dry special takes no mana and starts no cooldown
+       (game/arrows.js: the words once, a dry pluck) */
+    if (R.activeSlot === 'ranged' && arrowsDryShot(S, now, arrowsFx(S))) return;
 
     /* ═══ v2.3.2473: A BOW SPECIAL WAITS FOR THE LINE, IT IS NOT WASTED ═══
        Owner (backlog §2.5): with the bow now only loosing when its sight line
@@ -471,6 +477,7 @@ export function specialAttack(S) {
       var _shotTg = shotTargetId(S, (ZONES[S.currentZone] || {}).safe) || undefined;
       if (S.channel) {
         for (var bvj = 0; bvj < _bowN; bvj++) {
+          arrowsSpend(S, 1);   /* v2.3.7201 (card ARW PR 2): each of the volley's arrows leaves the bag (the worker takes one a relay) */
           act('player_projectile', {
             id: S.myId, x: Math.round(S.player.x), y: Math.round(S.player.y), ang: aimAng, isStaff: false, isSpecial: true, ts: now, el: hasElement || undefined,   /* v2.3.2919: the element these shots are drawn in (hasElement above: the second element first); see monsterCombat's player_projectile */
             delayMs: Math.round(volleyDelayMs(bvj, BOW_VOLLEY.PEER_PX_PER_FRAME)),

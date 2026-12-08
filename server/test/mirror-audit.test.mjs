@@ -46,6 +46,8 @@ import { FIRE_TRAIL as SRV_FIRE_TRAIL } from '../src/firetrail.js'; /* v2.3.2238
 import { SMELT as SRV_SMELT } from '../src/smelting.js'; /* v2.3.2822 */
 import { HARDEN as SRV_HARDEN, HARDEN_BAR_BY_TIER as SRV_HARDEN_BAR_BY_TIER, HARDEN_WOOD_BY_TIER as SRV_HARDEN_WOOD_BY_TIER, HARDEN_MATERIAL_NAMES as SRV_HARDEN_NAMES, hardenGoldFor as srvHardenGold, hardenAmountFor as srvHardenAmount, hardenMaterialFor as srvHardenMat, hardenIsWood as srvHardenIsWood } from '../src/hardening.js'; /* v2.3.3139 */
 import { HARDENED_WOOD as SRV_HARDENED_WOOD } from '../src/hardenedwood.js'; /* v2.3.3139 */
+import { ARROWS as SRV_ARROWS } from '../src/arrows.js'; /* v2.3.7201 (card ARW PR 2) */
+import { ARROWS as CLI_ARROWS } from '../../src/game/arrows.js'; /* v2.3.7201 */
 import { FORGE_LADDER as SRV_FORGE_LADDER, forgeLevelFor as srvForgeLevel, forgeOffered as srvForgeOffered } from '../src/forgeladder.js'; /* v2.3.3524 */
 import { FORGE_LADDER as CLIENT_FORGE_LADDER, forgeLevelFor as clientForgeLevel, forgeOffered as clientForgeOffered, forgeStatReq as clientForgeStatReq } from '../../src/data/forgeLadder.js'; /* v2.3.3524 */
 import { hardenLevelFor as clientHardenLevel } from '../../src/data/hardenCosts.js'; /* v2.3.3524 */
@@ -3213,6 +3215,16 @@ labelMirror('WEAPON_TYPE', SRV.WEAPON_TYPE_LABELS, WEAPON_TYPES);
   check('a block priced by the hit: the page\'s BLOCK_HIT is the worker\'s, field for field',
     JSON.stringify(keys) === JSON.stringify(Object.keys(PB.BLOCK_HIT).sort()) && keys.every((k) => SRV_BH[k] === PB.BLOCK_HIT[k]),
     { worker: SRV_BH, page: PB.BLOCK_HIT });
+}
+
+// ── v2.3.7201 (card ARW PR 2): the logs a carve takes and the arrows one
+// makes: the page's "Carve arrows" (src/game/arrows.js) offers exactly the
+// worker's five (arrows.js ARROWS.LOGS, the Woodworker's TRAPPING.LOGS)
+{
+  check('the page carves the worker\'s five logs, 100 arrows each, under the worker\'s key',
+    JSON.stringify([...CLI_ARROWS.CARVE_LOGS].sort()) === JSON.stringify(Object.keys(SRV_ARROWS.LOGS).sort())
+      && CLI_ARROWS.PER_LOG === SRV_ARROWS.PER_LOG && CLI_ARROWS.KEY === SRV_ARROWS.KEY,
+    { page: CLI_ARROWS.CARVE_LOGS, worker: Object.keys(SRV_ARROWS.LOGS) });
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);

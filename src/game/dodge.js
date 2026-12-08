@@ -27,6 +27,7 @@ import { shotAimAt } from '@/game/projectiles.js'; /* v2.3.3501: what the retrea
 import { shotAimWire } from '@/game/shotGround.js'; /* v2.3.3501: ...and on the wire */
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5206: a roll ends at the zone door (card L) */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { arrowsDry, arrowsSpend } from '@/game/arrows.js';   /* v2.3.7201: a retreat's arrow from the bag (card ARW PR 2) */
 
 /* ═══ v2.3.2916: HOW LONG A ROLL LASTS -- ONE ANSWER, SENT WITH IT ═══
    Owner: "check all other broadcasted player animations to make sure they
@@ -333,6 +334,9 @@ export var doRetreatShot = function (S, R, ang) {
     var isStaff = slot === 'staff';
     if (!S.arrows) S.arrows = [];
     var pushArrow = function (a) {
+      /* v2.3.7201 (card ARW PR 2): a retreat's arrow leaves the bag too (the
+         worker takes one at its relay); with none, the roll goes and no arrow */
+      if (!isStaff) { if (arrowsDry(S)) return; arrowsSpend(S, 1); }
       var _shotTs = Date.now();   /* v2.3.2919: one stamp for the arrow and its broadcast (the snap roll, data/arrowSnap.js) */
       /* v2.3.3501: what this shot is fired at along its own line -- the lock,
          or whatever stands in front of it -- so its ground line runs from your
