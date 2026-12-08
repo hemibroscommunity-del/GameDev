@@ -105,10 +105,15 @@ export function retargetRun(text, J, PARENT, nKeys, { push = 1 } = {}) {
 
   /* ---- the ground: the lowest the ankles and toes go over the stride ---- */
   const soles = () => ['Left', 'Right'].map((sd) => [pos(`${sd}Foot`).y, P3(endOf(`${sd}ToeBase`)).y]);
-  let ankle0 = Infinity, toe0 = Infinity;
-  for (let i = s - Math.ceil(BLEND * P); i <= s + P; i++) {
+  /* each foot its own, over the stride itself: each foot lands once in it.
+     A recording's two feet need not reach the same lowest (the markers sit a
+     little differently on each), nor its strides (127_07, an action run, is
+     not run on the spot: its left foot came lower the stride before, so in
+     this one it never touched and never landed) */
+  const ankle0 = [Infinity, Infinity], toe0 = [Infinity, Infinity];
+  for (let i = s; i <= s + P; i++) {
     at(i * ft);
-    for (const [a, t] of soles()) { ankle0 = Math.min(ankle0, a); toe0 = Math.min(toe0, t); }
+    soles().forEach(([a, t], f) => { ankle0[f] = Math.min(ankle0[f], a); toe0[f] = Math.min(toe0[f], t); });
   }
   const legLen = (sd, j) => j[`${sd}Leg`].distanceTo(j[`${sd}UpLeg`]) + j[`${sd}Foot`].distanceTo(j[`${sd}Leg`]);
   const Jv = Object.fromEntries(Object.entries(J).map(([k, v]) => [k, new THREE.Vector3(...v)]));
@@ -153,7 +158,7 @@ export function retargetRun(text, J, PARENT, nKeys, { push = 1 } = {}) {
       const p = PARENT[nm];
       keys[nm] = p ? W[p].clone().invert().multiply(W[nm]) : W[nm].clone();
     }
-    const off = soles().map(([a, t2]) => Math.min(a - ankle0, t2 - toe0));   // each foot's height off the ground
+    const off = soles().map(([a, t2], f) => Math.min(a - ankle0[f], t2 - toe0[f]));   // each foot's height off the ground
     return { keys, lift: Math.max(0, Math.min(...off)) * scale, touch: off.map((h) => h < TOUCH) };
   };
 

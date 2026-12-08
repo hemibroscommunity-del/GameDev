@@ -57,7 +57,24 @@ async function loadView(url, flip = false) {
   let top = h, bottom = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x += 2) if (solid(x, y)) { if (y < top) top = y; bottom = y; break; }
   const px = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
-  return { w, h, d, solid, spans, top, bottom, px };
+  /* near skin: within SKIN_R px of a skin pixel (made on first use).  A hand
+     in front of his trousers is its skin AND its rim: the shadow between the
+     fingers and the edge, where skin and olive mix to a grey-brown that is
+     no skin colour (the owner, 2026-12-08: "a hole in his pants like a gray
+     mark on his hip") */
+  let nearSkin = null;
+  const skinNear = (x, y) => {
+    if (!nearSkin) {
+      const R = SKIN_R, a = new Uint8Array(w * h), b2 = new Uint8Array(w * h);
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const i = (yy * w + xx) * 4; if (d[i + 3] > 127 && isSkin([d[i], d[i + 1], d[i + 2]])) a[yy * w + xx] = 1; }
+      for (let yy = 0; yy < h; yy++) { let last = -1e9; for (let xx = 0; xx < w; xx++) { if (a[yy * w + xx]) last = xx; if (xx - last <= R) b2[yy * w + xx] = 1; } last = 1e9; for (let xx = w - 1; xx >= 0; xx--) { if (a[yy * w + xx]) last = xx; if (last - xx <= R) b2[yy * w + xx] = 1; } }
+      nearSkin = new Uint8Array(w * h);
+      for (let xx = 0; xx < w; xx++) { let last = -1e9; for (let yy = 0; yy < h; yy++) { if (b2[yy * w + xx]) last = yy; if (yy - last <= R) nearSkin[yy * w + xx] = 1; } last = 1e9; for (let yy = h - 1; yy >= 0; yy--) { if (b2[yy * w + xx]) last = yy; if (last - yy <= R) nearSkin[yy * w + xx] = 1; } }
+    }
+    x = Math.round(x); y = Math.round(y);
+    return x >= 0 && y >= 0 && x < w && y < h && nearSkin[y * w + x] === 1;
+  };
+  return { w, h, d, solid, spans, top, bottom, px, skinNear };
 }
 
 /* a picture's colour (sRGB, 0..255) as a vertex colour: glTF and three.js
@@ -65,6 +82,7 @@ async function loadView(url, flip = false) {
    colour stored as read comes out washed pale (the first build, 2026-12-08) */
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const isSkin = ([r, g, b]) => r > g + 30 && r > b + 60;
+const SKIN_R = 10;   // a hand's rim, picture px (the views are about 2000 tall)
 const isFeature = ([r, g, b]) => (r + g + b) / 3 < 75 || (r > 205 && g > 205 && b > 205);
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
@@ -251,6 +269,18 @@ export async function buildFromViews(opts) {
     }
   };
 
+  /* his trousers' colour: the middle of the front view's thighs (each
+     channel's median), for where a side view shows his hand over them */
+  const TROUSERS = (() => {
+    const cs = [];
+    for (let y = Math.round(M.crotch + 40); y < M.bootTop - 40; y += 4) for (const side of [-1, 1]) {
+      const sp = legSpan(y, side); if (!sp) continue;
+      const mx = Math.round((sp[0] + sp[1]) / 2);
+      for (let x = mx - 12; x <= mx + 12; x += 3) if (F.solid(x, y)) { const c = F.px(x, y); if (!isSkin(c) && !isFeature(c)) cs.push(c); }
+    }
+    const med = (k) => { const v = cs.map((c) => c[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+    return cs.length ? [med(0), med(1), med(2)] : [110, 115, 60];
+  })();
   // colour at a point, from the views that face it
   const near = (V, x, y) => {
     x = Math.round(x); y = Math.round(y);
@@ -264,6 +294,9 @@ export async function buildFromViews(opts) {
     const bx = bMid - p.x * U / kB, by = B.bottom - p.y * U / kB;
     const lx = (L.w - 1 - M.sMid) - p.z * U / kS;
     const noSideSkin = part.trousersBelow != null && row > part.trousersBelow;
+    /* his trousers where a side view shows his hand over them: the trousers'
+       own colour (TROUSERS, off the front view), at the side view's weight */
+    const hand = noSideSkin && [S.skinNear(sx, sy), L.skinNear(lx, sy)];
     const views = [
       [Math.max(0, nrm.z) ** 2, near(F, fx, fy)], [Math.max(0, -nrm.z) ** 2, near(B, bx, by)],
       [Math.max(0, -nrm.x) ** 2, near(S, sx, sy)], [Math.max(0, nrm.x) ** 2, near(L, lx, sy)],
@@ -271,7 +304,7 @@ export async function buildFromViews(opts) {
     let r = 0, g = 0, b = 0, w = 0;
     views.forEach(([wt, c], k) => {
       if (!c || wt <= 1e-4) return;
-      if (k >= 2 && noSideSkin && isSkin(c)) return;          // his hand in front of his trousers
+      if (k >= 2 && noSideSkin && (isSkin(c) || hand[k - 2])) c = TROUSERS;   // his hand in front of his trousers
       if (k >= 2 && part.name === 'head' && isFeature(c)) return;   // the profile eye goes on its own
       r += c[0] * wt; g += c[1] * wt; b += c[2] * wt; w += wt;
     });

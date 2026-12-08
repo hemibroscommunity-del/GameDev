@@ -409,3 +409,15 @@ action run 127_07 (819 ms a loop at the walk), B the same pushed 1.35
 his heights a second, a jog's pace, so a bigger stride means slower legs
 (his boots never slide).
 
+The owner: *"option A is best"*, and *"there seems to be a hole in his
+pants like a gray mark on his hip"*. A is in the game: the action run
+127_07 as recorded (`motions/cmu-127_07.bvh`; 09_01 removed), 738 ms a loop
+at the walk, his boots landing on frames 1 and 8. The mark was his hand
+in the side view: its skin was kept off his trousers, but not its rim (the
+shadow between the fingers, the edge where skin and olive mix to a
+grey-brown); every side-view pixel within 10 px of skin is now the
+trousers' own colour, the median of the front view's thighs (`build.js`
+`skinNear`, `TROUSERS`). The landings needed each foot's own ground,
+read over the stride itself: this run is not on the spot, and its left
+foot came lower the stride before, so in this one it never touched.
+
