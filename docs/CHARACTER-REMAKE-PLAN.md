@@ -27,6 +27,20 @@ needs nothing new.
 
 ## The one page
 
+> **The owner's decision, 2026-12-08, after the proof's 3D run** (built
+> from his views, then a real runner's recorded run, then the action run
+> 127_07 he picked): *"This 3d still doesn't look very good. Moving the
+> skeleton in a properly animated way is still the bottleneck and finding
+> animations without a hassle sounds too rare. I'm thinking nano banana 3
+> sprite sheets in 2d would just be better."* So **fallback C is the
+> method**: Nano Banana 3 draws the frames, today's animation the gist (the
+> mannequin page's step 4 has the prompt). Method A's tools stay in
+> `tools/art/figure-render/` (unused by the game; `?newbro=1` shows the 3D
+> run until a drawn one replaces it). The cost C carries, said plainly: no
+> skeleton, so every armour piece and shirt is drawn per motion (today's
+> way), and whether Nano Banana 3 keeps him the same frame to frame is
+> the first strip's test.
+
 **The proposed method (A): draw him once, move him with a skeleton, and
 let a script make the frames.**
 

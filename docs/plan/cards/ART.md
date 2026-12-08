@@ -421,3 +421,16 @@ trousers' own colour, the median of the front view's thighs (`build.js`
 read over the stride itself: this run is not on the spot, and its left
 foot came lower the stride before, so in this one it never touched.
 
+## The character remake: method C chosen (tag 7165)
+
+The owner, after run A on the phone: *"This 3d still doesn't look very
+good. Moving the skeleton in a properly animated way is still the
+bottleneck and finding animations without a hassle sounds too rare. I'm
+thinking nano banana 3 sprite sheets in 2d would just be better."* The
+plan's fallback C is now the method (`docs/CHARACTER-REMAKE-PLAN.md`, the
+note at its top): Nano Banana 3 draws his frames, today's animation as the
+gist; the mannequin page's step 4 already holds the run's prompt. Next: the
+owner's first strip (the run facing the viewer), cut, lined up and laid in
+behind `?newbro=1` in place of the 3D run, by a 2D lay-in tool built on
+that first real strip. The 3D tools stay, unused.
+
