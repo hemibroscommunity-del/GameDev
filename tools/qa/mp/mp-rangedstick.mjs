@@ -306,30 +306,81 @@ export async function run({ browser, wsPort, webPort, rec }) {
         } else rec.skip(`7. ${label}: \`?rangedstick=0\``, 'the monster is gone', s7);
         await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.delete('rangedstick'); history.replaceState(null, '', '?' + q.toString()); });
 
-        /* ── 9 ── v2.3.6651 (card PAD; the owner, 2026-12-08: "Make it so bow
-           shoots arrows whenever aim is held down. Not just when object are in
-           front of line of site"): the HELD COMBAT (mode 4, the default), its
-           right stick dragged away from the monster and held with a bow:
-           arrows at empty ground, the thumb's way (freeAttack.js
-           heldAimLoose); with `?freefire=0`, none (the line waits, as before) */
-        await H.equipWeapon(P, 'bow', 'rangedWeapon', 'ranged'); await frames(P, 4);
-        await P.page.evaluate(() => window.__btManual.set(4));
+      }
+    }
+    /* ── 9 ── v2.3.6651 (card PAD; the owner, 2026-12-08: "Make it so bow
+       shoots arrows whenever aim is held down. Not just when object are in
+       front of line of site"): a page of its own in the HELD COMBAT (mode 4,
+       the default: the mode is read once a page), its right stick dragged
+       away from every monster and held with a bow: arrows at empty ground,
+       the thumb's way (freeAttack.js heldAimLoose); `?freefire=0` (read at
+       each ask): the same hold shoots nothing */
+    {
+      const P = await H.newPlayer(browser, { name: 'Heldaim', wsPort, webPort, viewport: UPRIGHT, touch: true, dpr: 2, world: 'wheel', query: 'manual=4&wheelwhole' });
+      players.push(P);
+      P.page.on('pageerror', (e) => errs.push('held: ' + String((e && e.message) || e).slice(0, 200)));
+      await H.enterWorld(P);
+      const inW = await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading, { timeout: 150000, label: 'in the Wheel' }).catch(() => null);
+      rec.ok('9. held combat: in the Wheel (guard)', !!inW, inW);
+      if (inW) {
+        await P.page.waitForTimeout(2000);
+        const cdp = await P.ctx.newCDPSession(P.page);
+        const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+        const me = await H.readState(P, (S) => S.myId);
+        await H.devOp(wsPort, 'vitals', me, { heal: true, god: true, godMinutes: 10 });
+        await H.devOp(wsPort, 'quests', me).catch(() => null);
+        await P.page.evaluate(() => {
+          const keep = () => { const S = window._gameState && window._gameState.current, R = S && S.rpg; if (!R) return; if (!R._quests || typeof R._quests !== 'object') R._quests = {}; if (!R._quests.tut_1) R._quests.tut_1 = true; };
+          keep(); clearInterval(window.__rsGate); window.__rsGate = setInterval(keep, 100);
+        });
+        const armed = await H.armWorker(P, wsPort, me, ['bow']).catch(() => []);
+        const eqB = await H.equipWeapon(P, 'bow', 'rangedWeapon', 'ranged').catch((e) => ({ ok: false, why: String(e) }));
         await frames(P, 4);
-        const s9 = await NOW(P, mon.id);
-        const away9 = s9.mon && s9.mon.alive ? s9.mon.a + Math.PI : 0;
-        const H9 = await hold(away9, 120, 3, SHOTS ? 'rangedstick-mode4-bow-held.png' : null);
-        const s9b = H9.during[H9.during.length - 1] || {};
-        const shots9 = H9.got.shots.filter((x) => !x.tap && !x.late);
-        rec.ok(`9. ${label}: the held combat (mode ${await P.page.evaluate(() => window.__btManual.mode())}, no disc kind: ${s9b.kind}), a bow dragged AWAY and held: ${shots9.length} arrow(s) at empty ground, each the thumb's way (the owner: "whenever aim is held down"); no claim on the monster`,
-          s9b.kind === null && s9b.aiming && s9b.auto && shots9.length >= 2 && shots9.every((x) => off(x.ang, away9) < 2 * DEG) && !H9.got.out.some((o) => o.mid === mon.id),
-          { away9, s9b, shots: shots9.slice(0, 4), out: H9.got.out.slice(0, 4) });
-        await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.set('freefire', '0'); history.replaceState(null, '', '?' + q.toString()); });
-        await frames(P, 4);
-        const H9b = await hold(away9, 60, 0, null);
-        const shots9b = H9b.got.shots.filter((x) => !x.tap && !x.late);
-        rec.ok(`9. ${label}: the held combat with \`?freefire=0\`: the same hold shoots nothing at empty ground (${shots9b.length}), as before`,
-          shots9b.length === 0 && H9b.during.length > 0 && H9b.during.every((x) => x.aiming && x.auto), { shots: shots9b.slice(0, 4), during: H9b.during.slice(0, 2) });
-        await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.delete('freefire'); history.replaceState(null, '', '?' + q.toString()); window.__btManual.set(5); });
+        const mode = await P.page.evaluate(() => window.__btManual.mode());
+        rec.ok(`9. held combat (mode ${mode}): a bow in hand, no disc kind (guard)`, mode === 4 && armed.includes('bow') && !!(eqB && eqB.ok) && (await NOW(P, '')).kind === null, { mode, armed, eqB });
+        /* empty ground: the way with the fewest monsters within the bow's reach */
+        const away = await H.readState(P, (S) => {
+          const P0 = S.player; let best = 0, bestN = Infinity;
+          for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4; let n = 0;
+            for (const m of (S.monsters || [])) {
+              if (!m || !m.alive) continue;
+              const dx = m.x - P0.x, dy = m.y - P0.y, along = dx * Math.cos(a) + dy * Math.sin(a);
+              if (along > 0 && along < 900 && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < 120) n++;
+            }
+            if (n < bestN) { bestN = n; best = a; }
+          }
+          return best;
+        });
+        await P.page.evaluate(TOOLS);
+        const RD = await P.page.evaluate(() => { const el = document.querySelector('.bt-rjoy-base'); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width }; });
+        rec.ok('9. held combat: the right stick is on screen (guard)', !!RD && RD.w > 0, RD);
+        if (RD) {
+          const hold = async (a, n) => {
+            const end = { x: RD.x + DRAG * Math.cos(a), y: RD.y + DRAG * Math.sin(a), id: 2 };
+            const m0 = await MARK(P);
+            await touch('touchStart', [{ x: RD.x, y: RD.y, id: 2 }]);
+            await frames(P, 1);
+            await touch('touchMove', [{ x: RD.x + 14 * Math.cos(a), y: RD.y + 14 * Math.sin(a), id: 2 }]);
+            await touch('touchMove', [end]);
+            await frames(P, n);
+            const during = await NOW(P, '');
+            if (SHOTS) await P.page.screenshot({ path: join(H.REPO, 'docs/shots', 'rangedstick-held-bow.png') });
+            await touch('touchEnd', [end]);
+            await frames(P, 3);
+            return { during, got: await SINCE(P, m0) };
+          };
+          const A = await hold(away, 120);
+          const sh = A.got.shots;
+          rec.ok(`9. held combat: a bow dragged toward empty ground and held: ${sh.length} arrow(s), each the thumb's way (the owner: "whenever aim is held down"); no claim`,
+            A.during.aiming && A.during.auto && sh.length >= 2 && sh.every((x) => off(x.ang, away) < 2 * DEG) && A.got.out.length === 0,
+            { away, during: A.during, shots: sh.slice(0, 4), out: A.got.out.slice(0, 4) });
+          await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.set('freefire', '0'); history.replaceState(null, '', '?' + q.toString()); });
+          await frames(P, 4);
+          const B = await hold(away, 60);
+          rec.ok(`9. held combat with \`?freefire=0\`: the same hold shoots nothing at empty ground (${B.got.shots.length}), as before`,
+            B.during.aiming && B.during.auto && B.got.shots.length === 0, { during: B.during, shots: B.got.shots.slice(0, 4) });
+        }
       }
     }
     rec.ok('8. no page errors', errs.length === 0, errs.slice(0, 5));
