@@ -1,18 +1,17 @@
 card: LDB
 branch: claude/ldb-truebar
-prs: #2643 (7220, draft: checks running)
-state: working
+prs: #2643 (7220, merged 2026-12-08)
+state: done
 
 ## Done
 
-- (none merged yet)
+- #2643 (7220) the true bar: the clip's baked bar painted out, the page's bar from what has
+  really loaded (game/loadBar.js, rendering/loadWatch.js, the build's sizes), ?loadbar=0;
+  load-bar.test, mp-loadbar; the holds during loading listed (docs/specs/load-bar.md).
 
 ## Next
 
-- PR 1 (7220) the true bar: `src/game/loadBar.js` (the rule), `src/rendering/loadWatch.js`
-  (the count), the clip and poster with the baked bar painted out (the baked kept as
-  -baked for `?loadbar=0`), the bar drawn by `IntroVideo.jsx`, the sizes table from the
-  build, `server/test/load-bar.test.mjs`, `mp-loadbar`; the holds while the screen is up.
+- Nothing: the card's one PR is merged.
 
 ## Found
 
