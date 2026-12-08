@@ -245,7 +245,7 @@ function freeMlook(ml) {
   for (const k in ml.books) dropBook(ml.books[k]);
   for (const k in ml.sheets) {
     const S = ml.sheets[k];
-    for (const t of S.tex) { try { t.destroy(false); } catch (e) { /* gone */ } }
+    for (const t of S.tex) if (t) { try { t.destroy(false); } catch (e) { /* gone */ } }
     for (const r of S.residue) if (r) dropResidue(r);
   }
   ml.sheets = Object.create(null);
@@ -360,18 +360,22 @@ export function lookArmourFrame(entries, worn, poseInfo, rank, why) {
   const book = bookFor(ml, lay);
   if (!book) { if (why) why.fallback = true; return null; }
   let S = ml.sheets[sheet];
+  const n = sh.n != null ? sh.n : sh.frames.length;
   if (!S) {
-    S = ml.sheets[sheet] = { state: new Uint8Array(sh.frames.length), tex: [], residue: new Array(sh.frames.length).fill(null), jobs: [] };
-    S.tex = sh.frames.map((f) => {
-      const t = lookSheetTexture(sh, f);   /* v2.3.4993: in its page */
-      t._btLook = ml;
-      t.__btIx = f.i; t.__btN = f.n;
-      return t;
-    });
+    /* v2.3.7185: sparse S.tex allocates each frame's Texture only once baked and drawn */
+    S = ml.sheets[sheet] = { state: new Uint8Array(n), tex: new Array(n), residue: new Array(n).fill(null), jobs: [] };
   }
-  const n = S.tex.length;
   const f = ((poseInfo.frameIdx % n) + n) % n;
-  if (S.state[f] === 2) return { tex: S.tex[f], residue: S.residue[f] };
+  if (S.state[f] === 2) {
+    let t = S.tex[f];
+    if (!t) {
+      const fr = sh.frameAt ? sh.frameAt(f) : sh.frames[f];
+      t = S.tex[f] = lookSheetTexture(sh, fr);   /* v2.3.4993: in its page */
+      t._btLook = ml;
+      t.__btIx = fr.i; t.__btN = fr.n;
+    }
+    return { tex: t, residue: S.residue[f] };
+  }
   if (S.state[f] === 0) ask(ml, S, lay, sh, sheet, f, worn, poseInfo, rank);
   else if (rank > 0 && S.jobs[f] && S.jobs[f].raise) S.jobs[f].raise(rank);
   return null;
@@ -392,7 +396,7 @@ export function lookArmourJob(entries, worn, poseInfo) {
   const sheet = poseInfo.pose + '-' + poseInfo.dir;
   const sh = lookSheetOf('body', sheet);
   if (!entries || !sh) return null;
-  const n = sh.frames.length, f = ((poseInfo.frameIdx % n) + n) % n, fr = sh.frames[f];
+  const n = sh.n != null ? sh.n : sh.frames.length, f = ((poseInfo.frameIdx % n) + n) % n, fr = sh.frameAt ? sh.frameAt(f) : sh.frames[f];
   const cell = {
     x: fr.frame.x, y: fr.frame.y, w: fr.frame.width, h: fr.frame.height,
     tx: fr.trim ? fr.trim.x : 0, ty: fr.trim ? fr.trim.y : 0,
@@ -416,7 +420,7 @@ export function lookArmourReady(entries, wornSig, sheet) {
 function ask(ml, S, lay, sh, sheet, f, worn, poseInfo, rank) {
   S.state[f] = 1;
   _stats.framesAsked++;
-  const fr = sh.frames[f];
+  const fr = sh.frameAt ? sh.frameAt(f) : sh.frames[f];
   const cell = {
     x: fr.frame.x, y: fr.frame.y, w: fr.frame.width, h: fr.frame.height,
     tx: fr.trim ? fr.trim.x : 0, ty: fr.trim ? fr.trim.y : 0,

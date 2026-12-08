@@ -2,7 +2,7 @@ import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { toggleShield, shieldButtonLive } from '@/game/shieldToggle.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
-import { Skin, BlockFace, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
+import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
 import { fightOn } from '@/game/sparTargets.js';
 import { blockShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: Block at a threat (card CT part 16) */   /* v2.3.6543: in the two buttons, Block and the specials come with the sight (card CT PR 4) */
@@ -13,6 +13,7 @@ import { pressGate } from '@/game/padSkin.js';   /* v2.3.6641: Block's one press
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.6241: the window's width, kept (card HB PR 2) */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 import { blockFlashEl } from './blockFlash.js';   /* v2.3.6947: the flash when a parry is on (card OG part 27) */
+import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dirty-gate idle 200ms poll */
 
 /* ═══ v2.3.2242: THE SHIELD BUTTON ═══
  *
@@ -851,28 +852,56 @@ export function ShieldButton(props) {
   var isLandscape = props.isLandscape;
   var _tick = React.useState(0);
   var setTick = _tick[1];
+  /* v2.3.7191: the ready flash's store, shared by the look below and the
+     render (one moment the cooldown is seen to end).  v2.3.7182's key did
+     not hold the flash, so the render that the cooldown's end caused wrote
+     data-flash="1" and nothing drew again to take it off: with the page
+     quiet the button went on pulsing (game.css's [data-flash="1"] rule, the
+     first quest's "tap this" cue) until something else redrew it.  In the
+     key, it is drawn when it starts and when its 700 ms are up
+     (ElementBurstButton's way, v2.3.6720). */
+  var flashRef = React.useRef(null);
+  if (!flashRef.current) flashRef.current = Object.create(null);
   React.useEffect(function () {
-    var id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    var st = drawStore();
+    var id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      var s0 = stateRef && stateRef.current;
+      var l0 = blockLive(s0);
+      var up0 = !!(s0 && s0._shieldUp);
+      var now0 = Date.now();
+      var cd0 = !!(s0 && s0._shieldCdUntil && now0 < s0._shieldCdUntil);
+      var fl0 = readyFlash(flashRef.current, 'one', cd0, now0);   /* v2.3.7191 */
+      var key = (l0 ? '1' : '0') + '|' + (up0 ? '1' : '0') + '|' + (cd0 ? '1' : '0') + '|' + (s0 && s0._thumbPhase || '') + (fl0 ? '|flash' : '');
+      if (drawNow(st, key, cd0)) {
+        React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+      }
+    }, 200);
     return function () { clearInterval(id); };
-  }, [setTick]);
-
-  var S = stateRef && stateRef.current;
-  /* v2.3.3018: above the early returns (a hook) -- the glow swells once when
-     the shield's cooldown runs out. */
-  var flash = useReadyFlash(!!(S && S._shieldCdUntil && Date.now() < S._shieldCdUntil));
-  if (!S || !S.rpg) return null;
-  var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
+  }, [stateRef, setTick]);
   /* QA probe (house style: __btMonHit, __btCoach): why the button is or is
-     not on screen, which a screenshot cannot say. */
-  if (typeof window !== 'undefined') {
-    window.__btShieldBtn = function () {
+     not on screen, which a screenshot cannot say.
+     v2.3.7182: installed once per mount instead of reallocating closure every render. */
+  React.useEffect(function () {
+    if (typeof window === 'undefined') return undefined;
+    var fn = function () {
       var s2 = stateRef && stateRef.current;
       return { live: shieldButtonLive(s2, TARGET_PERIMETER_PX), up: !!(s2 && s2._shieldUp),
         hasShield: !!(s2 && s2.rpg && s2.rpg.shield), lock: !!(s2 && s2.lockedTarget),
         monsters: (s2 && s2.monsters ? s2.monsters.length : 0),
-        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: s2._thumbPhase || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
+        shown: blockShown(s2, twoButtonsLive(), fightOn), phase: (s2 && s2._thumbPhase) || 'calm' };   /* v2.3.6543; v2.3.6549: Block's own moment (thumbSide.js) */
     };
-  }
+    window.__btShieldBtn = fn;
+    return function () { if (window.__btShieldBtn === fn) window.__btShieldBtn = null; };
+  }, [stateRef]);
+
+  var S = stateRef && stateRef.current;
+  /* v2.3.3018: above the early returns (a hook) -- the glow swells once when
+     the shield's cooldown runs out. */
+  var _flNow = Date.now();
+  var flash = readyFlash(flashRef.current, 'one', !!(S && S._shieldCdUntil && _flNow < S._shieldCdUntil), _flNow);   /* v2.3.7191: the look's own store (above) */
+  if (!S || !S.rpg) return null;
+  var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
   /* Keep rendering while it is UP even if the fight moved away, or a raised
      shield could lose its own off switch. */
   if (!live && !S._shieldUp) return null;

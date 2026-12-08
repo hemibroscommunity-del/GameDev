@@ -117,6 +117,22 @@ for (const [id, X] of PLANTS) {
   const ack = { pool: 0, free: 6, freeBy: { sword: 6 } };
   check('stampPoints: an ack (no skill) stamps, never a gain', SIX.stampPoints(ack, { free: 5, freeBy: { sword: 5 } }, true) === 0 && ack.free === 5);
 }
+// ── 3b. v2.3.6995 (card PTS; the owner, 2026-12-08: "Do yes share points pot"): the pot said on screen ──
+{
+  const R = rpg({ free: 138, freeBy: { sword: 138, bow: 0, staff: 0 } });
+  const cats = SIX.potTabCats((c) => P3.prog3FreeBy(R, c));
+  check('potTabCats: Sunburn\'s 138 in the sword: the tab names Melee alone', cats.length === 1 && cats[0] === 'sword', cats);
+  const R2 = rpg({ free: 9, freeBy: { sword: 6, bow: 3, staff: 0 } });
+  const c2 = SIX.potTabCats((c) => P3.prog3FreeBy(R2, c));
+  check('potTabCats: two weapons holding some, in POT_WEAPONS order', c2.join() === 'sword,bow', c2);
+  check('potTabCats: none held (an older worker\'s block): empty, "Unspent Points" as before', SIX.potTabCats((c) => P3.prog3FreeBy(rpg({}), c)).length === 0);
+  check('potTabCats: a reader that throws or is missing: empty, no throw', SIX.potTabCats(() => { throw new Error('x'); }).length === 0 && SIX.potTabCats(null).length === 0);
+  const he = read('src/ui/mobile/sheet/HeroExpanded.jsx'), sw = read('src/ui/mobile/sheet/statWindow.jsx');
+  check('the Points tab draws the pot\'s words as a visible line under the grid (data-points-pot, potWords)',
+    /\{potWords\.length > 0 && \(\s*<div data-points-pot/.test(he) && /\{potWords\.join\(/.test(he));
+  check('the stat window\'s character tab is named by sharedTabLabel(R) (potTabCats)',
+    /label: sharedTabLabel\(R\)/.test(sw) && /potTabCats\(\(c\) => prog3FreeBy\(R, c\)\)/.test(sw));
+}
 // ── 4. the wiring by reading (small files only: the connection is played above) ──
 {
   check('LevelUpBurst: the combat caption says the gain (potSuffix(msg.pot))', /potSuffix\(msg\.pot\)/.test(read('src/ui/LevelUpBurst.jsx')));

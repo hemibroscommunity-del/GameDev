@@ -1,4 +1,4 @@
-﻿/* ═══════════════════════════════════════════
+/* ═══════════════════════════════════════════
    GAME — Base
 ═══════════════════════════════════════════ */
 /* ═══ v2.3.2466: NOTHING IN THE UI IS SMALLER THAN 11px ═══
@@ -5674,6 +5674,44 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
    its veils (zoneTransitions.js) are not painted over the clip.  Hidden, not
    removed: if the clip lifts before the trip is over, the veil is there. */
 body.bt-intro-up .bt-zone-loading{visibility:hidden}
+/* ═══ v2.3.7220: THE LOADING BAR, DRAWN BY THE PAGE (card LDB PR 1) ═══
+   The clip's own caption and bar are painted out of it (IntroVideo.jsx), and
+   these stand in their place and look: the cream lettering, the brass frame,
+   the sixteen segments.  The frame is the video's own box (full screen; a
+   computer's, below, 52px short), and .bt-ldb-card the clip's 400x736 frame
+   CONTAINED in it as the video is (object-fit:contain): pure style, a
+   container's size, no layout read and no script.  Every place and size
+   below is the clip's own, in its px: the bar 213..391 x 693..713, the
+   caption over it, the numbers under it (1cqw = 4 of the clip's px).  The
+   fill is the dark cover (.bt-ldb-rest) shrunk from the right by a transform:
+   a moving bar costs no layout. */
+.bt-intro .bt-ldb-frame{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;pointer-events:none;container-type:size}
+.bt-ldb-card{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh * 400 / 736));aspect-ratio:400/736;transform:translate(-50%,-50%);container-type:inline-size}
+.bt-ldb{position:absolute;left:53.25%;width:44.5%;bottom:.4%;font-family:'Source Sans 3',sans-serif;text-align:center;white-space:nowrap}
+/* the caption in the game's pixel lettering (index.html loads Press Start 2P
+   with the page's fonts), as the clip's own was; anchored at the panel's
+   foot, so a longer caption (what it is doing) takes a second line upward
+   and the bar stays where the clip's was */
+.bt-ldb-words{font-family:'Press Start 2P','Source Sans 3',sans-serif;font-size:3.6cqw;line-height:1.3;font-weight:400;letter-spacing:0;color:#f2e6c6;white-space:normal;
+  text-shadow:.25cqw 0 0 #2a1709,-.25cqw 0 0 #2a1709,0 .25cqw 0 #2a1709,0 -.25cqw 0 #2a1709,0 .5cqw .6cqw rgba(0,0,0,.7)}
+.bt-ldb[data-stage="bro"] .bt-ldb-words,.bt-ldb[data-stage="world"] .bt-ldb-words,
+.bt-ldb[data-stage="server"] .bt-ldb-words{font-size:2.6cqw;line-height:1.45}
+.bt-ldb-track{position:relative;height:5cqw;margin-top:1cqw;box-sizing:border-box;border:.55cqw solid #d9c497;border-radius:.9cqw;background:#170f09;
+  box-shadow:0 0 0 .25cqw #3a2412,0 .4cqw .8cqw rgba(0,0,0,.6);overflow:hidden}
+.bt-ldb-segs{position:absolute;top:.45cqw;bottom:.45cqw;left:.45cqw;right:.45cqw;
+  background:linear-gradient(180deg,rgba(255,236,190,.28) 0,rgba(255,236,190,.28) 34%,rgba(0,0,0,0) 35%,rgba(0,0,0,0) 74%,rgba(40,20,5,.25) 75%),
+    repeating-linear-gradient(90deg,#c98f4a 0,#c98f4a 5.1%,#4a2c15 5.1%,#4a2c15 6.25%)}
+.bt-ldb-rest{position:absolute;top:0;bottom:0;left:0;right:0;background:#170f09;transform-origin:100% 50%;transform:scaleX(1);will-change:transform}
+.bt-ldb-pct{position:absolute;top:0;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;font-size:2.9cqw;font-weight:900;letter-spacing:.04em;color:#fff4dc;
+  text-shadow:.2cqw 0 0 #2a1709,-.2cqw 0 0 #2a1709,0 .2cqw 0 #2a1709,0 -.2cqw 0 #2a1709,0 0 .8cqw rgba(0,0,0,.8)}
+.bt-ldb-mb{margin-top:.5cqw;font-size:2.7cqw;line-height:1.3;font-weight:700;letter-spacing:.02em;color:rgba(242,230,198,.92);text-shadow:0 .25cqw .5cqw rgba(0,0,0,.9);min-height:1.3em}
+/* a browser with no container sizes (before Safari 16): the bar at the foot, centred, in px */
+@supports not (width:1cqw){
+  .bt-ldb-card{width:auto;height:auto;aspect-ratio:auto;top:auto;bottom:14px;left:0;right:0;transform:none}
+  .bt-ldb{position:relative;left:auto;bottom:auto;width:200px;margin:0 auto}
+  .bt-ldb-words{font-size:16px}.bt-ldb[data-stage="bro"] .bt-ldb-words,.bt-ldb[data-stage="world"] .bt-ldb-words,.bt-ldb[data-stage="server"] .bt-ldb-words{font-size:12px}.bt-ldb-pct{font-size:11px}
+  .bt-ldb-track{height:18px;border-width:2px;border-radius:3px;margin-top:4px}.bt-ldb-mb{font-size:11px;margin-top:2px}
+}
 .bt-intro__loading{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:rgba(255,255,255,.82);font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-shadow:0 1px 3px #000;animation:bt-intro-pulse 1.1s ease-in-out infinite}
 @keyframes bt-intro-pulse{0%,100%{opacity:.4}50%{opacity:1}}
 /* v2.3.831: loading-screen caption + progress bar. */
@@ -6361,6 +6399,7 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
     background:url('/intro/loading-ashore-poster.webp') center/cover no-repeat;filter:blur(22px) brightness(.45) saturate(1.1)}
   html.bt-desk-wide .bt-intro video{background:transparent;height:calc(100% - 52px)}   /* a height, not `bottom`: the base rule's height:100% would win over it */
   html.bt-desk-wide .bt-intro .bt-intro-status{bottom:15px}
+  html.bt-desk-wide .bt-intro .bt-ldb-frame{bottom:auto;height:calc(100% - 52px)}   /* v2.3.7220: the bar's box is the video's (LDB) */
   /* THE CONTROLS' COLUMN at the screen's far edge (KeyboardHintsPanel.jsx
      DeskKeysList, from BottomDashboard): the screen's height, its keys in
      groups; folded, the ⌨ alone.  Its width and its edge are set inline from
@@ -6869,6 +6908,17 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
      loses to the band at any z (TRAPS §20).  See NpcDialogue.jsx. */
   position:fixed;inset:0;z-index:44;
   display:flex;align-items:center;justify-content:center;
+  /* v2.3.7191 (card PERF PR 12): THE ONE BLUR THE OWNER KEPT, back as it was.
+     v2.3.7180 took this 2 px blur off "per the zero-blur rule" and darkened
+     the backdrop from 62% to 72%, in a performance change that said nothing
+     of the look: the world behind a townsperson's words and the quest
+     windows went sharp and darker.  This blur is that rule's one exception
+     by the owner's own word, asked once after the review of 2026-10-19:
+     "Keep blur" (v2.3.3481; docs/UI-DESIGN-NOTES.md, "Decided (2026-10-19)",
+     and its "Please don't suggest: Removing the dialogue backdrop's 2 px
+     blur").  If it costs a phone frames while a dialogue is open, that is a
+     question for the owner with the number (docs/PERFORMANCE-IDEAS.md 1f,
+     which needs their yes), never a line in another change. */
   padding:16px;background:rgba(4,7,9,.62);
   -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
 }

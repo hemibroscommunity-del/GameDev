@@ -52,6 +52,18 @@ stays with that PR until it lands, and is marked (held).
 
 ## PH
 
+- THE HEAP TRIM, PROMISED TO THE OWNER (v2.3.7046; the owner, 03:20 UTC
+  2026-12-04: *"Raise it"*). The heap line went from 42.5 to 44.0 (#2602:
+  `tools/qa/mp/memory-budget.mjs`, `heap-trend.mjs` HEAP_LINE), and with it
+  the owner was promised a memory trim on the list for a quiet day, and the
+  line lowered again after it. Its three candidates are PTS 11's, in
+  `docs/specs/heap-trim-2026-11-13.md` (its 2026-12-04 note):
+  - the boxed numbers (~2.3 MB);
+  - Pixi's frame Textures and Rectangles (~2.9 MB);
+  - the shader sources kept 3-4 times (~0.5 MB).
+  FINISH LINE: `mp-membudget`'s heap back under 42.5 MB on fast runners
+  (the note measures by runner speed: under 240 s from arrival to trip 3
+  home), and HEAP_LINE lowered to lock it in. A card PH job.
 - `mp-heldsweep` (stand, town, ride; v2.3.6277, sitting 65) red again on
   this box, on `main` 096d7000 alone (`other: R > J` 22.1 ms x2, ride) and
   on the rehearsal's tree 94b52d3c (`other: wrapped` 26.8 ms x3, town; `other:
@@ -1112,7 +1124,11 @@ tab drops to All when the party breaks (`Menus3Chat.jsx`:268, :289).
   (UI3-type) made "Map" 42 px; #2399 floors it (:100). Also under 44 px
   sideways on main, by estimate: Gear's summary "Eat" about 32 px
   (`gearPanels.css`:67 `min-width:0`, :70 `padding:0 6px`, :69 `flex:0 0
-  auto`; `itemActions.js`:61): card UI2-gear's files.
+  auto`; `itemActions.js`:61): card UI2-gear's files. FLOORED by v2.3.7048
+  (card TRE part 10): `.u2-gp-sum.is-row .u2-gp-acts > .u2-act` at
+  `--ui2-size-touch` (44 px), as #2399 floored "Map". UNPROVEN IN A BROWSER
+  (its box could not enter the world): the next sitting, or a box that can,
+  measures Gear's "Eat" sideways (844 x 390, 667 x 375) on the preview.
 - ~~precheck's [version-tag] WARN "already carry v2.3.N" on a stacked branch
   (72): `tools/dev/precheck.mjs`:437's `git log main..ref` reads the commits
   the other branch shares with this one; :434 skips only an ancestor. Fix:
@@ -1842,9 +1858,16 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   holder only) for those minutes: as designed (either side ships first).
 - OG #2581 (power 1n by a yardstick): clean; `powerOf` keeps no cache, so
   the warm median is a real score.
-- MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
+- ~~MAT #2572 (fast lane): its merge of main took `src/state/ui.js`'s
   `_btnFree` row without TRE's trailing comment (v2.3.7041's note). No
-  behaviour; NEXT JOB (MAT or TRE): put the comment back.
+  behaviour; NEXT JOB (MAT or TRE): put the comment back.~~ Not a debt
+  (v2.3.7046, card TRE part 8): `src/state/ui.js` is MADE BY MACHINE
+  (`node tools/dev/state-census.mjs --ledger ui --write`; its header: "Never
+  type a row"), and no row of it carries a comment. MAT's merge wrote it as
+  the generator does, and TRE's hand comment was the slip: put back, it would
+  go at the next `--write`. The why of `S._btnFree` lives where it is written
+  and read (`src/ui/BroTown.jsx` beside `_monNear`; `src/game/nodeSeen.js`
+  `pressWithoutTool`).
 - OG #2614 (v2.3.7109, qa-facing's login): `tools/qa/legacy-login.mjs` waits
   for the worker's state_sync (`_serverCaps`) within 300 s; it used to
   wait for `myId && currentZone`, the page's own from boot (true before any
@@ -1853,7 +1876,26 @@ Read at main e816cf01; listed on 138722b6 (held by part 72).
   it), sends `join` only then, the worker closes that late socket, and the
   page never opens another ("Still connecting" for ever). So qa-facing,
   and any qa-* harness whose first page meets that block, reads HONESTLY
-  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7110,
+  RED in the hand-only `smoke` job until the reconnect is mended (v2.3.7111,
   card OG, the gatekeeper's lane: src/networking/wsClient.js). Then
   tools/qa/mp/harness.mjs enterWorld's same always-true wait (a third PR,
   after the mend).
+
+## The PRs of sitting 85 (FRM's spot fix, STL's Tavern words, TRE's seen test) (v2.3.6890)
+
+Read at main 8dea43b8.
+
+- FRM #2595 (v2.3.7009, sitting 80's jobs 1 to 5 and #2505's price):
+  clean; sitting 80's plants (1) and (2) RED in farmspots 14.1 to 14.3.
+  NEXT JOB (FRM): `server/src/farmspots.js` a slot's `set()` guard
+  (`if (p && p.p !== pid) return;`) removed alone stays green in
+  farmspots: no op reaches set() on another's plot today (get() hands
+  THEIRS first); pin it by calling a slot's set() straight on another's
+  cell.
+- STL #2607 (v2.3.7062): clean; words only, no cap or switch needed.
+  The page's words became the Tavern in #2604 (fast lane, during the
+  sitting).
+- TRE #2598 (v2.3.7043): sitting 82's two plants RED (6a0, 6b), and a
+  third of this sitting's (the tool through a `window` member: 6b).
+- Fast lane (#2599 #2600 #2601 #2605 #2603 #2606 #2612; during the
+  sitting #2611 #2604 #2593 #2613 #2608): no finding.

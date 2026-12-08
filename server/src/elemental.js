@@ -327,6 +327,22 @@ export function thornRecoil(st) {
   return Math.round(4 + ((st && st.power) || 0) * 0.25);
 }
 
+/* v2.3.7191: is a status ON `m` right now?  Not "has it a holder": the
+ * holder is made empty on every new life (monsterlife.js _monsterNewLife)
+ * and left empty when its last status runs out, so every monster that had
+ * once died or been set alight has one for good.  The tick's list of
+ * "monsters with active statuses" (index.js, v2.3.7183) asked for the
+ * holder, and in a room that had been played a while held nearly every live
+ * monster on every tick: the second walk it was made to spare, plus a list.
+ * (The answers were right all along: the tick below does nothing on an empty
+ * holder.)  Suite: status-list. */
+export function hasElementStatus(m) {
+  const h = m && m.statuses;
+  if (!h) return false;
+  for (const id in h) return true;   /* any key at all */
+  return false;
+}
+
 /* Tick a monster's statuses.  dtSec since the last call; returns DoT
  * damage events [{dmg, sourceId, statusId}] for the caller to apply
  * through the normal damage/credit path.  Mirrors tickStatuses burn/root

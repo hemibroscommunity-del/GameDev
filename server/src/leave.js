@@ -141,8 +141,14 @@ export const leaveMethods = {
       if (_s && _s.phase === 'joined' && _s.id) this._seatHoldLeave(_s.id, Date.now());
     }
     const p = this._leaveRun(ws, row, opts || null);
-    if (row.dropNow) this.sessions.delete(ws);
-    const done = () => { this.sessions.delete(ws); };
+    if (row.dropNow) {
+      this.sessions.delete(ws);
+      this._wsByIdCache = this._firstWsByIdCache = this._wsByIdUnjoined = null;   /* v2.3.7183 */
+    }
+    const done = () => {
+      this.sessions.delete(ws);
+      this._wsByIdCache = this._firstWsByIdCache = this._wsByIdUnjoined = null;   /* v2.3.7183 */
+    };
     return p.then(done, (e) => { done(); if (row.rethrow) throw e; });
   },
 
@@ -292,6 +298,8 @@ export const leaveMethods = {
       if (d.count) this.broadcastAll({ type: 'player_count', count: this.getPlayerCount() - 1 });
     }
     this.sessions.delete(ws);
+    this._wsByIdCache = this._firstWsByIdCache = this._wsByIdUnjoined = null;   /* v2.3.7183 */
+    if (session && session.id && this._pendingFullFlush) this._pendingFullFlush.delete(session.id);   /* v2.3.7183 */
     if (session && session.id && this._guestQuietGone) this._guestQuietGone(session.id);   /* v2.3.5708: a quiet guest's id goes with its last socket (guestlazy.js) */
     /* the room's tail runs on every close the runtime delivers, a second one
        included (a session already gone): the tick must stop in an empty room */

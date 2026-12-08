@@ -22,6 +22,12 @@
  *      handed where the scan cannot follow it (the allow list).
  *      Break: `s.id = null;` in admin.js _floodTallyLeave (s from
  *      `this.sessions.get(ws)`) -> FAIL 3 (plants-scans.json).
+ *      v2.3.7191: a write of the map, or of an id on a thing already there,
+ *      in ANY file (leave.js too), with no reset of the session index
+ *      (index.js _sessionIndex, v2.3.7183) on its line or the two after,
+ *      unless NEEDS_NONE says why; and the index's two cases, played with
+ *      the resets and without (the note and its break proofs are at the
+ *      checks).
  */
 import { readFileSync } from 'node:fs';
 import { SRC_DIR, srcFiles } from './src-walk.mjs';
@@ -317,6 +323,95 @@ const isDef = (ln) => /^\s*(async\s+)?\w+\([^)]*\)\s*\{/.test(ln);
       put('const s = this.sessions && this.sessions.get(ws);\nif (s) s.id = null;') && put('for (const [, s] of this.sessions) s.phase = \'gone\';') && put('for (const s of this.sessions.values()) s.id = null;')
       && put('this.sessions.forEach((s) => { s.phase = \'open\'; });') && put('Object.assign(this.sessions.get(ws), { id: null });') && put('const s = this.sessions.get(ws); s[f] = null;')
       && put('const s = this.sessions.get(ws); s.lastPing = 1; s.data.x = 2;') === 0);
+  }
+  /* ═══ v2.3.7191: THE SESSION INDEX IS RIGHT ONLY BY THE RESETS BESIDE ITS WRITERS ═══
+     v2.3.7183 put an index in front of _sessionById and _wsBySessionId
+     (index.js _sessionIndex) and called it self-validating.  It is not: its
+     own checks see another map, another size, a socket that had no id when
+     the index was made and has one now, and a hit whose socket has gone.
+     They do not see a session NAMED while the map is the size it was (a
+     socket opened since, that joins as another closes): nothing looks at a
+     miss again, so that lookup answers null, or the OLDER socket of the id.
+     In the room that is a send to one player that goes nowhere or to the
+     socket that was replaced (their player_state, a trade's or a duel's
+     other side, a kill's credit).  Nothing was wrong yet (the review of
+     2026-12-07, A1): the one write of a session's id (join.js) and the three
+     deletes (leave.js) each null the index on their next line.  But nothing
+     held a NEW writer to it, and the checks above send its author to their
+     lists, never to the index.  So:
+       - every write of the map, and every write of an `id` on a thing that is
+         already there, in EVERY file (the door's own too), found on the
+         syntax tree however it is spelled, has the reset on its line or one
+         of the two after, or NEEDS_NONE says why it needs none (by file,
+         function and count).  An object written out with an id of its own
+         (`x.note = { id }`) is a new thing: it becomes a session only through
+         the map's `.set`, which is held here;
+       - the two cases the review ran are played on the room's own three
+         methods, with the resets and without.  WITHOUT is the documented
+         limit: if that line goes red because the index has learned to see
+         these, the guard above, this case and the index's comment change
+         together.
+     BREAK PROOFS, tried 2026-12-07 on a copy: join.js's reset taken out ->
+     FAIL "resets the session index" (join.js:939); leave.js's last reset
+     commented out -> the same FAIL (leave.js:300); fetch's `id: null` as
+     `id: 'x'` -> FAIL "with NO id"; `_sessionIndex` made to build on every
+     call -> FAIL "WITHOUT them" (the limit is live). */
+  {
+    const RESET = /\._wsByIdCache = (?:\w+\._firstWsByIdCache = \w+\._wsByIdUnjoined = )?null;/;
+    const NEEDS_NONE = [
+      { file: 'index.js', fn: 'constructor', n: 1, why: 'the room makes its map before any index: the index keeps the map it was made from, and another map is never taken for it' },
+      { file: 'index.js', fn: 'fetch', n: 1, why: 'a new socket\'s session goes in with NO id (held below): no lookup answers it, and the map is one longer than the index knew, which only a delete (with its reset) undoes' },
+      { file: 'leaderboard.js', fn: 'markGone', n: 1, why: 'a leaderboard row of a deleted character renamed gone (a row, never a session)' },
+      { file: 'relay.js', fn: '_relayBuild', n: 1, why: 'a relay rebuilt in the sender\'s name (a message, never a session)' },
+    ];
+    const KNOWN = ['join.js _handleJoin', 'leave.js _leaveRun', 'leave.js _playerLeaves', 'leave.js done'];
+    const MAPW = { fields: ['sessions'], containers: ['sessions'], shallow: ['sessions'] };
+    /* `text`: the sources with their comments blanked (a reset in a comment is no reset) */
+    const near = (text, ws) => ws.filter((w) => !w.out && !/^assign \{/.test(w.how))
+      .map((w) => ({ ...w, reset: RESET.test(text[w.file].split('\n').slice(w.line - 1, w.line + 2).join('\n')) }));
+    /* outside the door the two scans above read them already (`m`, `ids`: their `writes` are every one seen); the door's own file is read here */
+    const inDoor = { 'leave.js': raw['leave.js'] };
+    const all = near(code, [...m.writes, ...ids.writes, ...doorWrites(inDoor, MAPW).writes, ...doorWrites(inDoor, { fields: ['id'] }).writes]);
+    const row = (w) => NEEDS_NONE.find((r) => r.file === w.file && r.fn === w.fn);
+    const bare = all.filter((w) => !w.reset && !row(w));
+    check('3. a write of the map of sessions, or of an `id` on a thing already there, resets the session index on its line or the two after (`this._wsByIdCache = null`, index.js _sessionIndex), or NEEDS_NONE says why it needs none', bare.length === 0, bare.map(whereW));
+    const resets = all.filter((w) => w.reset).map((w) => w.file + ' ' + w.fn);
+    const stale = NEEDS_NONE.filter((r) => all.filter((w) => !w.reset && row(w) === r).length !== r.n).map((r) => r.file + ' ' + r.fn);
+    check('3. ...the known four still reset (the join\'s name, the door\'s three deletes), and each exception still holds its count', KNOWN.every((k) => resets.includes(k)) && stale.length === 0, { resets, stale });
+    check('3. ...and a new socket\'s session still goes into the map with NO id (the reason its `.set` needs no reset)', /this\.sessions\.set\(server, \{ phase: 'open',\s*id: null,/.test(code['index.js']));
+    {
+      const put = (t) => { const src = { 'x.js': 'export const x = {\n  _a(ws, s, id) {\n' + t + '\n  },\n};' }; return near({ 'x.js': strip(src['x.js']) }, [...doorWrites(src, MAPW).writes, ...doorWrites(src, { fields: ['id'] }).writes]).filter((w) => !w.reset).length; };
+      const R = '\nthis._wsByIdCache = null;';
+      check('3. ...planted: a delete, a set, a clear, an alias\'s delete, `s.id = id`, Object.assign, `delete s.id` with no reset; a reset in a comment, or three lines down; each is red, and green with the reset beside it',
+        put('this.sessions.delete(ws);') && put('this.sessions.set(ws, { id });') && put('this.sessions.clear();') && put('const all = this.sessions; all.delete(ws);')
+        && put('s.id = id;') && put('Object.assign(s, { id });') && put('delete s.id;')
+        && put('this.sessions.delete(ws);\n/* this._wsByIdCache = null; */') && put('s.id = id;\n// this._wsByIdCache = null;') && put('s.id = id;\nf();\nf();' + R)
+        && put('this.sessions.delete(ws);\nthis._wsByIdCache = this._firstWsByIdCache = this._wsByIdUnjoined = null;') === 0 && put('s.id = id;' + R) === 0 && put('Object.assign(s, { id });' + R) === 0
+        && put('const o = {}; o.note = { id };') === 0);
+    }
+    /* the two cases, on the room's own three methods (no room is made): a socket is opened with no id (fetch),
+       named (join.js) and closed (leave.js), each with its reset or, for the limit, without */
+    const P = GameRoom.prototype;
+    const indexCases = (withResets) => {
+      const r = { sessions: new Map(), _sessionIndex: P._sessionIndex, _sessionById: P._sessionById, _wsBySessionId: P._wsBySessionId };
+      const open = () => { const ws = fakeWs(); r.sessions.set(ws, { id: null }); return ws; };
+      const name = (ws, id) => { r.sessions.get(ws).id = id; if (withResets) r._wsByIdCache = null; return ws; };
+      const close = (ws) => { r.sessions.delete(ws); if (withResets) r._wsByIdCache = r._firstWsByIdCache = r._wsByIdUnjoined = null; };
+      /* (a) a socket opened after the index was made joins as another closes: the map the same size */
+      name(open(), 'a'); const shut = name(open(), 'b');
+      r._wsBySessionId('a');
+      const late = open(); close(shut); name(late, 'c');
+      const a = { ws: r._wsBySessionId('c') === late, session: r._sessionById('c') === r.sessions.get(late) };
+      /* (b) ...and it joins under an id an older socket still holds: the LAST one wins (v2.3.702) */
+      const old = name(open(), 'p'); const other = name(open(), 'x');
+      r._wsBySessionId('p');
+      close(other); const fresh = name(open(), 'p');
+      const got = r._wsBySessionId('p');
+      return { a, lastWins: got === fresh, older: got === old };
+    };
+    const withR = indexCases(true), without = indexCases(false);
+    check('3. ...played WITH the resets: a socket that joins as another closes is found by both lookups, and the last socket of an id wins (v2.3.702)', withR.a.ws && withR.a.session && withR.lastWins, withR);
+    check('3. ...and WITHOUT them (the limit the resets are there for): the index\'s own checks do not see it, the lookups answer nobody and the OLDER socket', !without.a.ws && !without.a.session && without.older, without);
   }
   const BODY = { 'join.js _handleJoin': 'a join whose record could not be read takes its body back', 'linger.js _lingerEnd': 'the end of a lingering body (its session left before)', 'persistence.js _resetCharacterData': 'the owner\'s reset of a character, its session gone', 'spar.js _sparRemove': 'a sparring CLONE, never a session' };
   const gone = [];

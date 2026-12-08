@@ -11,6 +11,8 @@ import { padTierBus } from './padTier.js';   /* v2.3.6642: ...the shell told whe
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { Skin, TornadoIcon, BashIcon, pressOn, pressOff, readyFlash, tierMetal } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup */
 import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
+import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dirty-gate idle 200ms poll */
+import { abilityLook } from '@/game/abilityLook.js';   /* v2.3.7191: that gate's key, from what the render reads */
 
 /* ═══ v2.3.3018: A PICTURE EACH, IN THE MOCKUP'S FIVE STATES ═══
    Owner: "Make the on screen buttons look more like the improved mockup."
@@ -169,7 +171,28 @@ export function AbilityButtons(props) {
   var flashRef = React.useRef(null);
   if (!flashRef.current) flashRef.current = Object.create(null);
   React.useEffect(function () {
-    var id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    var st = drawStore();
+    var id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      var s0 = stateRef && stateRef.current;
+      var list = liveSpecials(s0);
+      /* v2.3.7191: the key is made from what the render reads, in one place
+         (game/abilityLook.js).  v2.3.7182's read `cdLeft`, `ready` and
+         `afford` off the entry, which has none of them (they are on its
+         `st`): a constant key, so a cast, its arc and its end were never
+         drawn by this poll.  The flash's store is the render's own (one
+         moment the cooldown is seen to end), and the held face is in the key
+         (padHeld.js's rule). */
+      var now0 = Date.now();
+      var look = abilityLook(list, {
+        phase: s0 && s0._thumbPhase,
+        flash: function (kind, cooling) { return readyFlash(flashRef.current, kind, cooling, now0); },
+        held: function (kind) { return padHeld(kind, kind === 'whirl' ? { windup: !!(s0 && s0._whirlWindup) } : dashFacts(s0, 'bash', now0)); },
+      });
+      if (drawNow(st, look.key, look.moving)) {
+        React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+      }
+    }, 200);
     /* ═══ v2.3.2252: THE SHIELD MOVES THIS BUTTON, SO IT MUST NOT WAIT ═══
        Shield Bash's button is visible exactly while the shield is RAISED
        (game/abilities.abilityStatus).  On the 200ms poll alone that reads as a
@@ -179,9 +202,9 @@ export function AbilityButtons(props) {
        on screen and dead.  blockRingBus is the bus shieldToggle already emits
        on for every raise and drop, so the button re-renders on the same edge
        the shield does. */
-    var off = blockRingBus.subscribe(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+    var off = blockRingBus.subscribe(function () { st.key = undefined; setTick(function (v) { return (v + 1) % 1000000; }); });
     return function () { clearInterval(id); try { off(); } catch (e) { /* already gone */ } };
-  }, [setTick]);
+  }, [stateRef, setTick]);
 
   var S = stateRef && stateRef.current;
   /* v2.3.6642 (card PAD part 6): the list is made BEFORE the early returns,

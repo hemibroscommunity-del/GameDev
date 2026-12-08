@@ -293,7 +293,7 @@ const rect = (set, x0, y0, x1, y1, c = 1) => { for (let y = y0; y <= y1; y++) fo
   check('8f. the recolour asks the strip door first, and recolours on a canvas only what cannot come that way',
     /const byNum = await loadTrackedStripRetinted\(entry\.bundle, urls\[state\], FRAME_W, FRAME_H, rgb\);[\s\S]{0,260}?if \(byNum && byNum\.length\) \{ entry\.frames\[state\] = byNum;[\s\S]{0,80}?return; \}\s*const img = await loadImg/.test(mr));
   check('8g. the door\'s retinted way reads the file\'s numbers off the page and changes only the palette',
-    /export function loadTrackedStripRetinted\(bundle, url, fw, fh, rgb\)/.test(zt) && /pal: retintPalette\(m\.pal, m\.idx, rgb\)/.test(zt) && /_stripOfNumbers\(bundle, url, fw, fh, gen, m2, true\)/.test(zt));
+    /export function loadTrackedStripRetinted\(bundle, url, fw, fh, rgb\)/.test(zt) && /pal: retintPalette\(m\.pal, m\.idx, rgb\)/.test(zt) && /_stripOfNumbers\(bundle, url, fw, fh, gen, m2\)/.test(zt));
   check('8h. letting a colour go frees its numbers with their bundle, always (one may still be on its way)', /try \{ unloadBundle\(e\.bundle\); \} catch/.test(mr) && !/if \(e\.byNumbers\) \{ try \{ unloadBundle/.test(mr));
 }
 

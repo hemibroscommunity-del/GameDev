@@ -1179,7 +1179,9 @@ Still to build, for the look:
 1. A picture a stall: `stallArt.js` draws one picture for all; it needs a
    table of whose stall is which picture, each at its own size.
 2. The four buildings and two tents placed at the square's edge, and the
-   five with no stall placed in the square.
+   five with no stall placed in the square. (The five: done in the preview,
+   v2.3.7163, ART part 13: they keep their places with no stall behind
+   them, `stallTownRows.js STALL_FREE`; the buildings and tents still to do.)
 3. The light's shapes for stalls (posts and an awning, not walls), and what
    hangs from them as cloth for the materials table.
 

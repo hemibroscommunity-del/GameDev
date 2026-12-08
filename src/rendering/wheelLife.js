@@ -295,11 +295,27 @@ export class BuildingLife {
     F.tipDy = pos[(FLAG_COLS - 1) * 2 + 1] - base[(FLAG_COLS - 1) * 2 + 1];
   }
 
+  /* v2.3.7180 (card PERF PR 1): keep particle sprites permanently visible=true
+     and hide idle ones with alpha=0 + scale=0 (landAuras.js pattern) so
+     spawning/expiring sparks and smoke never trigger structureDidChange draw-list
+     rebuilds in layers.entities / layers.gatherNodesFront (TRAPS §218). */
+  _liveCount(em) {
+    let n = 0;
+    for (let i = 0; i < em.parts.length; i++) if (em.parts[i].live) n++;
+    return n;
+  }
+
   /* a particle sprite from the emitter's own spares, or a new one */
-  _part(em, tex) {
-    for (const p of em.parts) if (!p.live) { p.live = true; p.s.visible = true; return p; }
+  _part(em, tex, blend) {
+    for (let i = 0; i < em.parts.length; i++) {
+      const p = em.parts[i];
+      if (!p.live) { p.live = true; return p; }
+    }
     const s = new Sprite(tex);
     s.anchor.set(0.5);
+    if (blend) s.blendMode = blend;
+    s.alpha = 0;
+    s.scale.set(0);
     this.view.addChild(s);
     const p = { s, live: true };
     em.parts.push(p);
@@ -319,9 +335,9 @@ export class BuildingLife {
       }
       if (em.fx === 'smoke') {
         em.next -= dt;
-        if (em.next <= 0 && em.parts.filter((p) => p.live).length < 5) {
+        if (em.next <= 0 && this._liveCount(em) < 5) {
           em.next = rand(0.9, 1.5) / (0.6 + 0.4 * em.str);
-          const p = this._part(em, _tex.puff);
+          const p = this._part(em, _tex.puff, null);
           p.t = 0; p.life = rand(3.0, 3.8);
           p.rise = rand(44, 60) * k * (0.7 + 0.3 * em.str);
           p.drift = rand(9, 16) * k; p.ph = rand(0, 6.28);
@@ -332,7 +348,7 @@ export class BuildingLife {
           if (!p.live) continue;
           p.t += dt;
           const u = p.t / p.life;
-          if (u >= 1) { p.live = false; p.s.visible = false; continue; }
+          if (u >= 1) { p.live = false; p.s.alpha = 0; p.s.scale.set(0); continue; }
           p.s.x = em.x + p.drift * u + Math.sin(u * 6.28 + p.ph) * 2 * k;
           p.s.y = em.y - p.rise * u;
           p.s.scale.set(p.size * (0.32 + 0.85 * u));
@@ -345,9 +361,9 @@ export class BuildingLife {
         if (em.next <= 0) {
           em.next = rand(0.25, 0.75);
           const n = Math.random() < 0.35 ? 2 : 1;
-          for (let q = 0; q < n && em.parts.filter((p) => p.live).length < 10; q++) {
-            const p = this._part(em, _tex.spark);
-            p.s.blendMode = 'add';
+          let live = this._liveCount(em);
+          for (let q = 0; q < n && live < 10; q++, live++) {
+            const p = this._part(em, _tex.spark, 'add');
             p.s.tint = SPARK_TINTS[(Math.random() * SPARK_TINTS.length) | 0];
             p.t = 0; p.life = rand(0.45, 0.8);
             p.x = em.x + rand(-4, 4) * k; p.y = em.y;
@@ -358,7 +374,7 @@ export class BuildingLife {
         for (const p of em.parts) {
           if (!p.live) continue;
           p.t += dt;
-          if (p.t >= p.life) { p.live = false; p.s.visible = false; continue; }
+          if (p.t >= p.life) { p.live = false; p.s.alpha = 0; p.s.scale.set(0); continue; }
           p.vy += 95 * k * dt;
           p.x += p.vx * dt; p.y += p.vy * dt;
           p.s.x = p.x; p.s.y = p.y;
@@ -370,8 +386,7 @@ export class BuildingLife {
         if (!em.on) {
           em.next -= dt;
           if (em.next <= 0) {
-            const p = this._part(em, _tex.glint);
-            p.s.blendMode = 'add';
+            const p = this._part(em, _tex.glint, 'add');
             p.s.tint = GLINT_TINT;
             p.s.x = em.x; p.s.y = em.y;
             p.t = 0; p.life = rand(0.55, 0.8); p.size = rand(0.75, 1.05) * k;
@@ -382,7 +397,7 @@ export class BuildingLife {
         if (p) {
           p.t += dt;
           const u = p.t / p.life;
-          if (u >= 1) { p.live = false; p.s.visible = false; em.on = null; em.next = rand(2.5, 6.5); continue; }
+          if (u >= 1) { p.live = false; p.s.alpha = 0; p.s.scale.set(0); em.on = null; em.next = rand(2.5, 6.5); continue; }
           const a = Math.sin(u * Math.PI);
           p.s.scale.set(p.size * (0.3 + 0.7 * a));
           p.s.rotation = u * 0.6;
@@ -392,9 +407,9 @@ export class BuildingLife {
       }
       if (em.fx === 'chaff') {
         em.next -= dt;
-        if (em.next <= 0 && em.parts.filter((p) => p.live).length < 4) {
+        if (em.next <= 0 && this._liveCount(em) < 4) {
           em.next = rand(0.9, 1.8);
-          const p = this._part(em, _tex.chaff);
+          const p = this._part(em, _tex.chaff, null);
           p.s.tint = CHAFF_TINT;
           p.t = 0; p.life = rand(2.0, 2.8);
           p.x0 = em.x + rand(-10, 10) * k; p.fall = rand(18, 28) * k; p.ph = rand(0, 6.28);
@@ -404,7 +419,7 @@ export class BuildingLife {
           if (!p.live) continue;
           p.t += dt;
           const u = p.t / p.life;
-          if (u >= 1) { p.live = false; p.s.visible = false; continue; }
+          if (u >= 1) { p.live = false; p.s.alpha = 0; p.s.scale.set(0); continue; }
           p.s.x = p.x0 + Math.sin(u * 9 + p.ph) * 3 * k;
           p.s.y = em.y + p.fall * u;
           p.s.rotation = Math.sin(u * 7 + p.ph);

@@ -1,5 +1,5 @@
 import { keptQuery } from './keepSwitches.js';   /* v2.3.3888: the address's switches kept through the door */
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { BroTown } from './BroTown.jsx';
 import { DebugOverlay } from './lazyPanels.js';   /* v2.3.3717: ?dev=1 only, its own script (lazyPanels.js) */
 import { wheelBus } from './mobile/wheelBus.js';
@@ -47,8 +47,6 @@ import { sw } from '../game/switches.js';   /* v2.3.5310: the page's one reader 
 /* v2.3.1207: derived-stat helpers for buildSelfProfile's tier2 tiles —
    the same call pairs the dashboard readouts use. */
 import { BT_AUDIO, calcCritChance, calcCritMult, getWeaponCritStat, getWeaponCritDmgStat, passiveDodgeChance, getEvasionPts } from '../data/gameSystems.js';
-
-const NFT_CSV_URL = 'https://raw.githubusercontent.com/hemibroscommunity-del/Hemi-Bros-catalogue/main/Hemi%20Bro%20spreadsheet-CleanDataWithImages.csv';
 
 // Mapping from live game state into the inspect-card profile shape.
 // v2.3.1207: no more mock fallbacks for game DATA.  This read
@@ -117,7 +115,16 @@ const buildSelfProfile = (s) => {
 };
 
 export const GameApp = () => {
-  const [nfts, setNfts] = useState([]);
+  /* v2.3.7181: avoid eager startup fetch/parse of 6,666-row NFT CSV.
+     v2.3.7191: (this note went on "BroTown.lookupNftById fetches lazily on
+     demand".  Nothing does.  lookupNftById has no caller; the avatar picker's
+     choice, which read the list, is never set (BroTown.jsx setSelectedAvatar
+     has no caller either); and the renderer's update() is handed the list and
+     reads nothing of it.  So no page asks for the catalogue at all now, and
+     BroTown gets this one empty list.  Whoever brings the picker back has the
+     list fetched where it is used: lookupNftById does fetch the file itself
+     when the list it is handed has no such bro.) */
+  const emptyNfts = useMemo(() => [], []);
 
   // Unlock the audio context on the first user gesture. Mobile/Safari refuse
   // to play any sound until an AudioContext is created (or resumed) inside a
@@ -410,40 +417,6 @@ export const GameApp = () => {
   }, []);
 
   useEffect(() => {
-    fetch(NFT_CSV_URL)
-      .then(r => r.text())
-      .then(csv => {
-        const lines = csv.split('\n');
-        const parsed = [];
-        for (let i = 1; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (!line) continue;
-          const parts = line.split(',');
-          if (parts.length < 2) continue;
-          const id = parseInt(parts[0]);
-          const image = parts[1];
-          if (!id || !image || !image.includes('ipfs')) continue;
-          parsed.push({
-            ID: id,
-            Image: image,
-            broType: parts[2] || '',
-            headwear: parts[3] || '',
-            clothes: parts[4] || '',
-            eyes: parts[5] || '',
-            eyewear: parts[6] || '',
-            mouth: parts[7] || '',
-            background: parts[8] || '',
-            diScore: 0,
-            rank: 0,
-          });
-        }
-        console.log(`[NFT] Loaded ${parsed.length} Hemi Bros from catalogue`);
-        setNfts(parsed);
-      })
-      .catch(err => {
-        console.warn('[NFT] Failed to fetch catalogue:', err);
-      });
-
     // Expose the self-profile builder so the bottom-dashboard "Self" icon
     // can open the live inspect card without re-importing GameApp internals.
     window.__broBuildSelfProfile = buildSelfProfile;
@@ -712,7 +685,7 @@ export const GameApp = () => {
   return (
     <>
       <BroTown
-        nfts={nfts}
+        nfts={emptyNfts}
         onExit={() => {
           /* v2.3.786: exit means "back to the character screen", but the
              v2.3.777 auto-rejoin treats ANY reload within 10 min as a crash

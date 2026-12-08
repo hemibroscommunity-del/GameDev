@@ -533,6 +533,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   const seq = (canvas.__pseq = (canvas.__pseq || 0) + 1);
   const work = document.createElement('canvas');
   work.width = FRAME * S; work.height = FRAME * S;
+  try {
   const ctx = work.getContext('2d');
   /* Every draw below stays in 256-space; the base transform rasterises it
      at device resolution.  Nothing in this file calls setTransform or
@@ -1291,6 +1292,10 @@ export async function drawCharacterPortrait(canvas, opts) {
   canvas.width = FRAME * S; canvas.height = FRAME * S;
   canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
+  } finally {
+    /* v2.3.7185: release transient portrait composite canvas (up to 768x768 = 2.25 MB) immediately */
+    try { work.width = 0; work.height = 0; } catch (e) { /* gone */ }
+  }
 }
 
 /** v2.3.715: fire-and-forget warm of every preview angle's sprites for the
@@ -1378,8 +1383,9 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
     const hemi = await hemiBustUrl(opts);
     if (hemi) return hemi;
   }
+  let cv = null, out = null;
   try {
-    const cv = document.createElement('canvas');
+    cv = document.createElement('canvas');
     /* ═══ v2.3.1953: A HEADSHOT HAS NO SILHOUETTE ═══
        Build is a whole-figure property: a 13% taller bro reads as tall because
        you can see how much of him there is.  Crop to head-and-shoulders and
@@ -1397,20 +1403,21 @@ export async function portraitDataUrl(opts, headshot, crispScale) {
       : opts);
     if (!headshot) return cv.toDataURL('image/png');
     const _t0 = performance.now();
-    const out = document.createElement('canvas');
+    out = document.createElement('canvas');
     out.width = HEAD_CROP.s * C; out.height = HEAD_CROP.s * C;
     const octx = out.getContext('2d');
     if (C > 1) octx.imageSmoothingEnabled = false;   /* a 1:1 copy: nothing to smooth */
     octx.drawImage(cv, HEAD_CROP.x * C, HEAD_CROP.y * C, HEAD_CROP.s * C, HEAD_CROP.s * C, 0, 0, HEAD_CROP.s * C, HEAD_CROP.s * C);
     const url = out.toDataURL('image/png');
     if (C > 1) {
-      /* v2.3.6959: the 768 px composite and the crop let go now (the URL is the picture), as hemiBust's */
-      try { cv.width = cv.height = 0; out.width = out.height = 0; } catch (e) { /* the GC's */ }
       _portraitStats.crispMade++; _portraitStats.crispLast = { px: HEAD_CROP.s * C, chars: url.length, encodeMs: +(performance.now() - _t0).toFixed(2) };
     }
     return url;
   } catch (e) {
     return '';
+  } finally {
+    /* v2.3.7185: release temporary portrait canvases at every scale (C===1 and C>1) once encoded */
+    try { if (cv) cv.width = cv.height = 0; if (out) out.width = out.height = 0; } catch (e) { /* the GC's */ }
   }
 }
 

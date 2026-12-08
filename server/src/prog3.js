@@ -1526,6 +1526,10 @@ export const prog3Methods = {
     if (charGained > 0 && !six) {   /* v2.3.6981: under six points the level's points were the free ones above */
       pointsGive(p3, charGained * PROG3.SHARED_POINTS_PER_LEVEL, 'level_shared');   /* v2.3.5283: the skill points' door */
     }
+    /* v2.3.7191: a hit's XP with no level-up sends nothing of its own; it is
+       told with the next regen flush, as it was before v2.3.7183's fast path
+       (persistence.js PS_FLUSH: the XP bar fills as you hit) */
+    if (gained === 0 && this._playerStateOwed) this._playerStateOwed(ps);
     if (gained > 0) {
       // A trained level-up IS the character level-up (level = Σ), so
       // the celebration moves server-side (§8): recompute + full

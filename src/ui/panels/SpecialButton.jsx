@@ -10,8 +10,9 @@ import { BOW_SPECIAL_QUEUE_MS } from '@/game/combatHelpers.js'; /* v2.3.2543: th
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: its socket in the controller (card PAD) */
 import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' right thumb's arc (card CT part 16) */
 import { ctlBottom, rightCluster, RCTL_SLOT } from '@/ui/panels/ShieldButton.jsx'; /* v2.3.2574: back to the RIGHT disc, in the shared diagonal cluster above it */
-import { Skin, AbilityFace, SpecialFace, specialArtKind, SkinTag, pressOn, pressOff, useReadyFlash } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3336: the owner's special for each weapon */
+import { Skin, AbilityFace, SpecialFace, specialArtKind, SkinTag, pressOn, pressOff, readyFlash } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3336: the owner's special for each weapon */
 import { padHeld } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
+import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dirty-gate idle 200ms poll */
 
 /* ═══ v2.3.2542: A SPECIAL ATTACK BUTTON, ORBITING THE ATTACK DISC ═══
  *
@@ -191,21 +192,34 @@ export function SpecialButton(props) {
      the mana state both change without a React state change. */
   var _tick = React.useState(0);
   var setTick = _tick[1];
+  /* v2.3.7191: the ready flash's store, shared by the look below and the
+     render, and the flash in the look's key: v2.3.7182's key did not hold
+     it, so data-flash="1" was written at the cooldown's end and never taken
+     off while the page was quiet (ShieldButton.jsx has the story). */
+  var flashRef = React.useRef(null);
+  if (!flashRef.current) flashRef.current = Object.create(null);
   React.useEffect(function () {
-    var id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    var st = drawStore();
+    var id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      var s0 = stateRef && stateRef.current;
+      var now = Date.now();
+      var live0 = !!(s0 && s0.rpg && specialButtonLive(s0, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)));
+      var cd0 = s0 ? Math.max(0, SPECIAL_CD_MS - (now - (s0._lastSwipe || 0))) : 0;
+      var fl0 = readyFlash(flashRef.current, 'one', !!(s0 && cd0 > 0), now);   /* v2.3.7191 */
+      var key = !live0 ? 'off' : ('on|' + (s0._sightPhase || '') + '|' + (s0._latchPhase || '') + '|' + (s0._thumbPhase || '') + '|' + (fightOn(s0) ? 1 : 0) + '|' + (cd0 > 0 ? 1 : 0) + '|' + (((s0.rpg.mana || 0) >= specialManaCost(s0.rpg)) ? 1 : 0) + '|' + (specialQueued(s0) ? 1 : 0) + '|' + (mcArmed(s0) ? 1 : 0) + '|' + (s0.rpg.activeSlot || '') + (fl0 ? '|flash' : ''));
+      if (drawNow(st, key, live0 && cd0 > 0)) {
+        React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+      }
+    }, 200);
     return function () { clearInterval(id); };
-  }, [setTick]);
-
-  var S = stateRef && stateRef.current;
-  /* v2.3.3018: the cooldown's end, read here ABOVE the early returns (a hook)
-     -- the glow swells once when the arc closes. */
-  var flash = useReadyFlash(!!(S && SPECIAL_CD_MS - (Date.now() - (S._lastSwipe || 0)) > 0));
-  if (!S || !S.rpg) return null;
-
+  }, [stateRef, setTick]);
   /* QA probe, house style (__btShieldBtn, __btMonHit): why the button is or is
-     not on screen, which a screenshot cannot say. */
-  if (typeof window !== 'undefined') {
-    window.__btSpecialBtn = function () {
+     not on screen, which a screenshot cannot say.
+     v2.3.7182: installed once per mount instead of reallocating closure every render. */
+  React.useEffect(function () {
+    if (typeof window === 'undefined') return undefined;
+    var fn = function () {
       var s2 = stateRef && stateRef.current;
       if (!s2 || !s2.rpg) return { live: false };
       var cd2 = Math.max(0, SPECIAL_CD_MS - (Date.now() - (s2._lastSwipe || 0)));
@@ -217,7 +231,16 @@ export function SpecialButton(props) {
         queued: specialQueued(s2),
         shown: specialsShown(s2, twoButtonsLive(), fightOn), phase: s2._thumbPhase || 'calm' };   /* v2.3.6543; v2.3.6549: the specials' own moment, and the right side's phase (thumbSide.js) */
     };
-  }
+    window.__btSpecialBtn = fn;
+    return function () { if (window.__btSpecialBtn === fn) window.__btSpecialBtn = null; };
+  }, [stateRef]);
+
+  var S = stateRef && stateRef.current;
+  /* v2.3.3018: the cooldown's end, read here ABOVE the early returns (a hook)
+     -- the glow swells once when the arc closes. */
+  var _flNow = Date.now();
+  var flash = readyFlash(flashRef.current, 'one', !!(S && SPECIAL_CD_MS - (_flNow - (S._lastSwipe || 0)) > 0), _flNow);   /* v2.3.7191: the look's own store (above) */
+  if (!S || !S.rpg) return null;
   if (!specialButtonLive(S, combatReach(twoButtonsLive(), TARGET_PERIMETER_PX)) || !specialsShown(S, twoButtonsLive(), fightOn)) return null;   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js) */
 
   /* v2.3.2574: the shared RIGHT cluster decides the size, the right edge and

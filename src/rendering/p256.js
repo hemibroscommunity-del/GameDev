@@ -479,6 +479,12 @@ async function packBytes(idx) {
   return { z, raw: false };
 }
 const isPacked = (src) => !!(src && src.__btPack && src.__btPack.z);
+/* v2.3.7191: the numbers still raw in the page, in bytes (the probe's waitingMB, below; asked by QA only) */
+function waitingBytes() {
+  let n = 0;
+  for (const src of _toPack) n += (src && !src.destroyed && src.resource && src.resource.length) || 0;
+  return n;
+}
 async function pack(src, renderer) {
   const idx = src.resource;
   if (!idx || !idx.length || src.__btPack) return;
@@ -548,6 +554,38 @@ let _timer = 0;
 export function startP256Pack(renderer, canvas) {
   if (!WANTED || typeof CompressionStream === 'undefined') return;
   if (_timer) clearInterval(_timer);
+  /* v2.3.7184: pack one picture at a time (like framePack.js), largest raw
+     buffers first, so _toPack frees multi-MB buffers immediately without
+     allocating dozens of idx.slice() copies or flooding png8Worker at once.
+     v2.3.7186 (card PERF): upload only the ONE chosen source per iteration
+     instead of looping initSource() over every queued source synchronously. */
+  let packing = false;
+  const drainPack = async () => {
+    if (packing) return;
+    packing = true;
+    const failed = new Set();
+    try {
+      while (_toPack.size) {
+        const gl = renderer.gl;
+        if (!gl || gl.isContextLost()) break;
+        let next = null, bestLen = -1;
+        for (const src of _toPack) {
+          if (src.destroyed) { _toPack.delete(src); continue; }
+          if (failed.has(src)) continue;
+          const len = (src.resource && src.resource.length) || 0;
+          if (len > bestLen) { bestLen = len; next = src; }
+        }
+        if (!next) break;
+        if (!(next._gpuData && next._gpuData[renderer.uid])) {
+          try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
+          if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
+          _pk.sent++;
+        }
+        _toPack.delete(next);
+        await pack(next, renderer);
+      }
+    } catch (e) { /* next time */ } finally { packing = false; }
+  };
   _timer = setInterval(() => {
     try {
       const gl = renderer.gl;
@@ -555,23 +593,19 @@ export function startP256Pack(renderer, canvas) {
       /* not on this chip yet: sent now (an effect is loaded behind the
          loading screen to be drawn; at a byte a pixel on the chip it costs
          less than its numbers held in the page until its first draw) */
-      for (const src of _toPack) {
-        if (src.destroyed) { _toPack.delete(src); continue; }
-        if (!(src._gpuData && src._gpuData[renderer.uid])) {
-          try { renderer.texture.initSource(src); } catch (e) { continue; }
-          if (!(src._gpuData && src._gpuData[renderer.uid])) continue;
-          _pk.sent++;
-        }
-        _toPack.delete(src);
-        pack(src, renderer);
-      }
+      if (_toPack.size) drainPack();
     } catch (e) { /* next time */ }
   }, 1000);
+  if (_toPack.size) drainPack();
   /* the graphics lost: every packed picture unpacked at once */
   try { canvas.addEventListener('webglcontextlost', () => { for (const s of [..._packed]) unpack(s); }); } catch (e) { /* the rebuild still waits */ }
 }
 
 if (typeof window !== 'undefined') {
   window.__btP256 = () => ({ wanted: WANTED, on: p256On(), all: ALL_TWINS, fxMade: FX_MADE_ON, worldIcons: WORLD_ICONS_ON, fxSheets: FX_SHEETS_ON, elemIcons: ELEM_ICONS_ON, hairMasks: HAIRMASKS_ON, petSheet: PET_SHEET_ON, capeHood: CAPE_HOOD_ON, fishSpot: FISH_SPOT_ON, hudBars: HUD_BARS_ON, playerDeath: PLAYER_DEATH_ON, uploadIcons: UPLOAD_ICONS_ON, twins: Object.keys(P256_FILES).length, ..._stats,
-    pack: { ..._pk, packedNow: _packed.size, waiting: _toPack.size } });
+    /* v2.3.7191 (card PERF PR 12): + waitingMB, what the pictures still waiting hold raw in the page.  Since
+       v2.3.7184 they are packed one at a time, so a reading of the page's buffers taken while some wait is
+       that much over the page's own: mp-membudget's arrival is judged without it, and each standing stop
+       says what it found (tools/qa/mp/packQueue.mjs) */
+    pack: { ..._pk, packedNow: _packed.size, waiting: _toPack.size, waitingMB: +(waitingBytes() / 1048576).toFixed(2) } });
 }

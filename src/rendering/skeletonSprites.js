@@ -52,7 +52,7 @@ async function loadRemnants() {
     /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit) */
     const [tex] = await loadTrackedStrip('skeleton', `/sprites/monsters/skeleton/remnants.png?v=${SPRITE_VERSION}`, 256, 256);
     if (tex && tex.source) remnantsTex = tex;
-  } catch { /* missing -- effectsRenderer falls back to slime splat */ }
+  } catch { /* the preloaded ground bone pile remains available */ }
 }
 
 async function loadDeathStrip() {
@@ -130,8 +130,7 @@ export function hasDeathFrames() {
 }
 
 /* Single-frame remnants texture for the loot drop on the ground.
-   Returns null until the PNG resolves; effectsRenderer falls back to
-   the slime splat in that case unless variant.noFodderRemnants is set. */
+   The ground renderer uses its smaller bone pile until this PNG resolves. */
 export function getRemnantsTexture() {
   return remnantsTex;
 }
