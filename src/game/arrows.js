@@ -129,6 +129,16 @@ export function arrowsDryShot(S, now, fx) {
   return true;
 }
 
+/** v2.3.7201 (card ARW part 3, sitting 87's mend 2): how many arrows a bow
+ *  special's volley of `n` looses -- no more than the bag holds (the worker
+ *  pays one a relay and lands one claim an arrow paid), so a volley loosed
+ *  with 1 or 2 flies and relays 1 or 2, and stops at 0.  `n` itself with no
+ *  cap (a worker that takes no arrows). */
+export function arrowsVolleyN(S, n) {
+  const want = Math.max(0, Math.floor(Number(n) || 0));
+  return arrowsOn(S) ? Math.min(want, arrowsHeld(S)) : want;
+}
+
 /** An arrow (or `n`) left the bow: the local count falls, never under 0.
  *  The worker's player_state brings the truth. */
 export function arrowsSpend(S, n) {

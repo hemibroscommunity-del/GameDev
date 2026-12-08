@@ -27,7 +27,7 @@ import { cue, cueLater } from '@/game/eventSounds.js'; /* v2.3.3343: the special
 import { brewMulNow } from '@/game/fightFood.js'; /* v2.3.3133: a special carries the damage brew too */
 import { mcSwingGapMs, mcNoteSwing } from '@/game/manualCombat.js'; /* v2.3.4520: the free-swing trial's gap and share */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
-import { arrowsDryShot, arrowsSpend } from '@/game/arrows.js';   /* v2.3.7201: the bow needs arrows (card ARW PR 2) */
+import { arrowsDryShot, arrowsSpend, arrowsVolleyN } from '@/game/arrows.js';   /* v2.3.7201: the bow needs arrows (card ARW PR 2) */
 import { arrowsFx } from '@/game/arrowsFx.js';
 import { bowSpecialMon, bowSpecialTake } from '@/game/bowSpecialNow.js';   /* v2.3.6557: the bow's special at once (card CT part 23 PR 2) */
 import { comboMon } from '@/game/comboAim.js';   /* v2.3.6650: the combo goes at the last target (card PAD part 14) */
@@ -394,7 +394,7 @@ export function specialAttack(S) {
          ONE PRESS, ONE PRICE: the mana, the cooldown and the swing clock above
          are spent once, for the volley. */
       var _bowVolley = !!(S._serverCaps && S._serverCaps.bowvolley);
-      var _bowN = _bowVolley ? BOW_VOLLEY.N : 1;
+      var _bowN = arrowsVolleyN(S, _bowVolley ? BOW_VOLLEY.N : 1);   /* v2.3.7201 (card ARW part 3): no more arrows than the bag holds (the worker lands one claim an arrow paid) */
       var _bowVol = _bowVolley ? newVolley() : null;
       var _bowStat = bowRangeMult(R || {}) || 1;
       var _bowRange = _bowStat;
