@@ -269,3 +269,20 @@ plains, its two passes and the lava (one evening, the land's ground as far as
 the game is built), and its two far stretches for later. The owner, about
 00:37 UTC 2026-12-04, asked which land comes next with the Flame Fields as
 the pick: *"Go with your pick"*. Handed over after BroTown's six grounds.
+
+## The character remake plan, preliminary (tag 7165)
+
+The owner, 2026-12-08: starting the character over from a new mannequin
+made in Nano Banana 3 (released that day), every motion redone with today's
+as the "gist", and motions not yet made (the sword in all five facings);
+then *"Write a preliminary plan with your proposed method and the best
+alternative fallbacks."* Docs only: `docs/CHARACTER-REMAKE-PLAN.md`. The
+proposed method: the mannequin painted once, made a 3D figure with a
+skeleton in a web tool, and every motion rendered by a session's script into
+the game's 128 px frames in all five facings, with its outline, one palette
+of 256, the depth for lit 2D, the recolour parts and the head's points (a
+render of a skinned test figure in the box's Chromium was proved that day).
+Its fallbacks, in order: the render painted over by Nano Banana 3; frames
+drawn directly; a video; the remake plan's phases 4 to 6 as they stand. It
+replaces those phases only if the owner's proof (part 5 of the new plan)
+says so; the world's phases go on.
