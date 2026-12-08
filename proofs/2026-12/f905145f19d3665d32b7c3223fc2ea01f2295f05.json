@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f905145f19d3665d32b7c3223fc2ea01f2295f05",
+  "tree": "f875ffb767289d0051ceaed39796c2c3f05dc92b",
+  "committedAt": "2026-12-08T22:39:59Z",
+  "subject": "v2.3.7115: the bro as tall as the mockup's on the Bro tab's middle card (card OG part 41) (#2650)",
+  "files": 10293,
+  "bytes": 1173694008,
+  "listingSha256": "1a8c57cb211841f42f1a78b41383a75e0b60c60938cb6e9d90190b9bd89ca351",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
