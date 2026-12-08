@@ -214,7 +214,9 @@ export function discLiftMissed(S, gone, found, release) {
  *  held attack, rJoyAim's): a free arrow along the thumb, at the bow's own
  *  cadence (the gate before it).  The bow's sight gate (monsterCombat.js) asks
  *  it through freeAttack.js freeArrowGo; mode 4 and every other scheme keep
- *  their gate (no stick there). */
+ *  their gate (no stick there).  v2.3.6651: but mode 4's (and 0's) own right
+ *  stick, dragged and held with a bow, looses the same way: freeAttack.js
+ *  heldAimLoose (the owner, 2026-12-08). */
 export function stickLoose(S) {
   return !!S && discKind(S) === 'stick' && !!S.rpg && S.rpg.activeSlot === 'ranged' && S._aiming === true && S.autoAttack === true;
 }

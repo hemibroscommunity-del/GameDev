@@ -1845,7 +1845,7 @@ export function updateMonsterCombat(S, deps) {
                     /* v2.3.4395: ...but a FLICK is an arrow, on a line or not: the hand asked
                        for this one shot, and "I flicked and nothing happened" is worse than
                        a miss (the held bow waited for its line; a flick cannot) */
-                    _mayLoose = freeArrowGo(S, _tapAtkNow);   /* no line, no arrow, and no spent cadence; v2.3.6547: but in the two buttons Attack's press with nothing sighted is an arrow the way you face (game/freeAttack.js; card CT item 8) */
+                    _mayLoose = freeArrowGo(S, _tapAtkNow);   /* no line, no arrow, and no spent cadence; v2.3.6547: but in the two buttons Attack's press with nothing sighted is an arrow the way you face (game/freeAttack.js; card CT item 8); v2.3.6651: and the held combat's right stick, a bow dragged and held, an arrow along the thumb (freeAttack.js heldAimLoose; card PAD) */
                   }
                   /* v2.3.3712: a tap's one attack is had either way -- the
                      special that went, or a line on nothing (the bow looses

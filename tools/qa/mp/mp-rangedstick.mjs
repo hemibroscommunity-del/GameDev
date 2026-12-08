@@ -26,6 +26,9 @@
  *      in sight locks it, as today;
  *   7. `?rangedstick=0` (upright; history.replaceState: read at each ask):
  *      today's bow, a latch: the press locks the monster in sight;
+ *   9. (upright; v2.3.6651) the HELD COMBAT (mode 4, the default: the QA
+ *      handle's set): the bow's right stick dragged away and held looses at
+ *      empty ground; with `?freefire=0` the same hold shoots nothing;
  *   8. no page errors.
  * Each hold is timed by the renderer's frames (S._frameCount), never a 60 fps
  * window (TRAPS 200).  `RS_SHOTS=1` saves the owner's pictures to docs/shots/
@@ -302,6 +305,31 @@ export async function run({ browser, wsPort, webPort, rec }) {
             s7b.kind === 'latch' && s7b.disc === 'latch' && s7b.slot === 'ranged' && ((s7b.latch === 'active' || s7b.latch === 'auto') && s7b.lid === mon.id || s7b.end === 'killed'), s7b);
         } else rec.skip(`7. ${label}: \`?rangedstick=0\``, 'the monster is gone', s7);
         await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.delete('rangedstick'); history.replaceState(null, '', '?' + q.toString()); });
+
+        /* ── 9 ── v2.3.6651 (card PAD; the owner, 2026-12-08: "Make it so bow
+           shoots arrows whenever aim is held down. Not just when object are in
+           front of line of site"): the HELD COMBAT (mode 4, the default), its
+           right stick dragged away from the monster and held with a bow:
+           arrows at empty ground, the thumb's way (freeAttack.js
+           heldAimLoose); with `?freefire=0`, none (the line waits, as before) */
+        await H.equipWeapon(P, 'bow', 'rangedWeapon', 'ranged'); await frames(P, 4);
+        await P.page.evaluate(() => window.__btManual.set(4));
+        await frames(P, 4);
+        const s9 = await NOW(P, mon.id);
+        const away9 = s9.mon && s9.mon.alive ? s9.mon.a + Math.PI : 0;
+        const H9 = await hold(away9, 120, 3, SHOTS ? 'rangedstick-mode4-bow-held.png' : null);
+        const s9b = H9.during[H9.during.length - 1] || {};
+        const shots9 = H9.got.shots.filter((x) => !x.tap && !x.late);
+        rec.ok(`9. ${label}: the held combat (mode ${await P.page.evaluate(() => window.__btManual.mode())}, no disc kind: ${s9b.kind}), a bow dragged AWAY and held: ${shots9.length} arrow(s) at empty ground, each the thumb's way (the owner: "whenever aim is held down"); no claim on the monster`,
+          s9b.kind === null && s9b.aiming && s9b.auto && shots9.length >= 2 && shots9.every((x) => off(x.ang, away9) < 2 * DEG) && !H9.got.out.some((o) => o.mid === mon.id),
+          { away9, s9b, shots: shots9.slice(0, 4), out: H9.got.out.slice(0, 4) });
+        await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.set('freefire', '0'); history.replaceState(null, '', '?' + q.toString()); });
+        await frames(P, 4);
+        const H9b = await hold(away9, 60, 0, null);
+        const shots9b = H9b.got.shots.filter((x) => !x.tap && !x.late);
+        rec.ok(`9. ${label}: the held combat with \`?freefire=0\`: the same hold shoots nothing at empty ground (${shots9b.length}), as before`,
+          shots9b.length === 0 && H9b.during.length > 0 && H9b.during.every((x) => x.aiming && x.auto), { shots: shots9b.slice(0, 4), during: H9b.during.slice(0, 2) });
+        await P.page.evaluate(() => { const q = new URLSearchParams(location.search); q.delete('freefire'); history.replaceState(null, '', '?' + q.toString()); window.__btManual.set(5); });
       }
     }
     rec.ok('8. no page errors', errs.length === 0, errs.slice(0, 5));
