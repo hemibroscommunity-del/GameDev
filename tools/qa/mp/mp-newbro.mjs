@@ -9,13 +9,15 @@
  *      walking armour's jog sheets or the knight figure (the swing's legs,
  *      jog-<dir>-legs, are the swing's own: not counted);
  *   3. walking in each of the five facings he is on the run pose, its frame
- *      one of the new sheet's 12, and moving;
+ *      one of that facing's sheet's (12 rendered, 8 the drawn south's:
+ *      src/rendering/newBroRun.js FRAMES), and moving;
  *   4. a picture of him running in each facing (for the owner), in
  *      test-results/newbro/.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
+import { FRAMES } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -68,7 +70,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const moving = seen.filter((s) => s.a && s.a.pose === 'jog' && s.b && s.b.pose === 'jog');
     rec.ok(`3. on the run in every facing (${moving.map((s) => s.a.dir).join(', ')})`, moving.length === WALK.length, seen);
     const frames = seen.flatMap((s) => [s.a && s.a.frame, s.b && s.b.frame]).filter((n) => n != null);
-    rec.ok(`3. the frames are the new sheet's 12 and they move (${frames.join(' ')})`, frames.length > 0 && frames.every((n) => n >= 0 && n < 12) && new Set(frames).size > 2, frames);
+    /* v2.3.7165: a facing's own count (a drawn strip has its own); a mirrored facing reads the most */
+    const most = (d) => (typeof FRAMES === 'number' ? FRAMES : (FRAMES[d] || Math.max(...Object.values(FRAMES))));
+    const inSheet = seen.every((s) => [s.a, s.b].every((f) => !f || f.frame == null || (f.frame >= 0 && f.frame < most(f.dir))));
+    rec.ok(`3. the frames are their facing's sheet's and they move (${frames.join(' ')})`, frames.length > 0 && inSheet && new Set(frames).size > 2, seen.map((s) => [s.dir, s.a && s.a.frame, s.b && s.b.frame]));
     rec.ok(`4. pictures of him running in ${OUT}`, fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).length === WALK.length);
   } finally { await P.ctx.close().catch(() => {}); }
 }

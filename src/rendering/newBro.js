@@ -9,7 +9,11 @@
  * `newbro-lay-in.py`: public/sprites/newbro/run-<dir>.png (12 frames of 128,
  * 256 colours) and ./newBroRun.js (what the game measures off a run, per
  * frame: the head box, the crown, the fists, the rows, the feet's frames,
- * the loop).
+ * the loop).  Then the owner chose DRAWN frames (method C: "nano banana 3
+ * sprite sheets in 2d would just be better"): a facing drawn as a strip by
+ * an image maker is laid in by `newbro-strip.py` in place of its render
+ * (the first, south: the owner's own, from ChatGPT, 8 frames), the other
+ * facings the render's until theirs come.
  *
  * With the switch on, his run REPLACES today's, for everyone this page draws
  * (you, other players, townsfolk walking: they all walk on the bro's run),
@@ -50,8 +54,10 @@ export const newBroRows = (dir) => RUN.ROWS[dir] || RUN.ROWS.south;
 /** His neck rows by facing (the swim's waterline). */
 export const NEWBRO_NECK_ROWS = RUN.NECK_ROWS;
 /** The run's frames a boot lands on, in a facing: his with the switch on,
- *  today's (`table`, JOG_FOOT_FRAMES) without. */
-export const jogFootFrames = (table, dir) => (NEWBRO ? RUN.FOOT_FRAMES : (table[dir] || table.south));
+ *  today's (`table`, JOG_FOOT_FRAMES) without.  v2.3.7165: by facing, as
+ *  today's: a drawn facing (./newbro-strip.py) has its own count of frames
+ *  and its own landings, the rendered ones the render's. */
+export const jogFootFrames = (table, dir) => (NEWBRO ? (RUN.FOOT_FRAMES[dir] || RUN.FOOT_FRAMES.south) : (table[dir] || table.south));
 
 /** body-anchors.json as loaded, with his run's head boxes in it. */
 export function newBroBodyAnchors(table) {

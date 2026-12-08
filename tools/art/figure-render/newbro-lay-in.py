@@ -28,7 +28,7 @@ Writes public/sprites/newbro/run-<dir>.png (each a 256-colour picture with
 one see-through colour) and src/rendering/newBroRun.js (made here: never
 edit it by hand).
 
-  python3 tools/art/figure-render/newbro-lay-in.py RENDER_FOLDER
+  python3 tools/art/figure-render/newbro-lay-in.py RENDER_FOLDER [--over-drawn]
 """
 import json
 import os
@@ -71,6 +71,13 @@ def main(argv):
     if not argv:
         sys.exit(__doc__)
     src = argv[0]
+    # v2.3.7165: a facing laid in from a drawing (./newbro-strip.py) is never
+    # overwritten by the render: the owner chose the drawings
+    js = os.path.join(REPO, 'src', 'rendering', 'newBroRun.js')
+    drawn = [ln.split(':')[0].strip('/* ') for ln in open(js) if ln.startswith('/*   ')] if os.path.exists(js) else []
+    if drawn and '--over-drawn' not in argv:
+        sys.exit(f'newBroRun.js has DRAWN facings ({", ".join(drawn)}): this would put the render over them. '
+                 'Pass --over-drawn to mean it, then lay the drawings in again (./newbro-strip.py).')
     points = json.load(open(os.path.join(src, 'points.json')))['Run']
     marks = json.load(open(os.path.join(src, 'landmarks.json')))
     report = json.load(open(os.path.join(src, 'report.json')))
@@ -110,13 +117,16 @@ def main(argv):
 
     stride_px = marks['strideOverHeight'] * height_units * scale * LOCAL_SCALE * SIZE_MULT
     loop_ms = int(round(stride_px / WALK * 1000))
+    feet_frames = (sorted({round(ph * n_frames) % n_frames for ph in marks['landings']})
+                   if marks.get('landings') else [0, n_frames // 2])
     data = {
-        'FRAMES': n_frames, 'SCALE': round(scale, 4), 'LOOP_MS': loop_ms,
-        'FOOT_FRAMES': sorted({round(ph * n_frames) % n_frames for ph in marks['landings']}) if marks.get('landings') else [0, n_frames // 2],
+        # v2.3.7165: by facing (a drawn one, ./newbro-strip.py, has its own);
+        # the game's mirrored facings read their source's landings
+        'FRAMES': {d: n_frames for d in DIRS}, 'SCALE': round(scale, 4), 'LOOP_MS': loop_ms,
+        'FOOT_FRAMES': {d: feet_frames for d in DIRS + ['west', 'northwest', 'southeast']},
         'ROWS': rows, 'NECK_ROWS': necks,
         'BODY_ANCHORS': anchors, 'BODY_TOPS': tops, 'HANDS': hands,
     }
-    js = os.path.join(REPO, 'src', 'rendering', 'newBroRun.js')
     with open(js, 'w') as f:
         f.write('/* v2.3.7165: MADE by tools/art/figure-render/newbro-lay-in.py from the figure\n'
                 '   render (card ART): the new bro\'s run, measured per frame -- never edit by\n'

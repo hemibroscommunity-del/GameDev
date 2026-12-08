@@ -434,3 +434,35 @@ owner's first strip (the run facing the viewer), cut, lined up and laid in
 behind `?newbro=1` in place of the 3D run, by a 2D lay-in tool built on
 that first real strip. The 3D tools stay, unused.
 
+
+## The character proof, the first drawn facing (tag 7165)
+
+The owner's first strip, from ChatGPT (*"I'm gonna use ChatGPT for now"*):
+8 frames of him running toward the viewer, on a clear ground
+(`docs/design/owner-2026-12-08-mannequin/run-south-chatgpt.png`). Laid in
+behind `?newbro=1` as the south facing by a new tool,
+`tools/art/figure-render/newbro-strip.py STRIP --dir south --feet 2,6`:
+it cuts the figures apart by their columns, sizes them all by one scale
+(the cycle's median height as tall as today's run south), centres each on
+its head (the strip's own rows kept, so the bob is as drawn), makes them
+small premultiplied with a hard edge, 255 colours and one clear, and
+rewrites that facing's rows in `newBroRun.js`; the other four facings stay
+the 3D run's until their strips come. What it measures:
+
+- the head box by its own measure (`head_box_drawn`): today's `head_box`
+  takes the widest row in the top 90 as the head's, right for today's bro
+  (his head IS his widest part), but on this man that row is his
+  shoulders: it boxed head and chest together, the chin at his navel.
+  The 3D facings' boxes have the same fault (laid in with `head_box`):
+  moot while they wait for their drawings;
+- his fists: a drawing has no skeleton, so today's run's fists at the same
+  moment (the landings matched), moved with his head's crown and sized to
+  him: within about 10 px of his drawn fists, one frame further (a weapon
+  in his hand may sit a little off it);
+- the landings: read off the strip (frames 2 and 6, a boot down flat),
+  so `FOOT_FRAMES` and `FRAMES` are now by facing (`jogFootFrames` reads
+  the facing's; the mirrored facings their source's).
+
+`newbro-lay-in.py` (the render's) now refuses to write over a drawn
+facing unless told (`--over-drawn`). `mp-newbro` 6 of 6, its frame check
+by each facing's own count.

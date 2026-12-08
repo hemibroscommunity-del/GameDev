@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""v2.3.7165: a DRAWN run strip laid into the game behind ?newbro=1 (card ART;
+docs/CHARACTER-REMAKE-PLAN.md, method C).
+
+The owner chose drawn frames over the 3D figure (2026-12-08: "This 3d still
+doesn't look very good ... I'm thinking nano banana 3 sprite sheets in 2d
+would just be better").  An image maker draws one facing's run as a strip:
+one row of frames, the same man, a see-through ground (the mannequin page's
+step 4, today's run for that facing as the guide).  This lays ONE facing in,
+in place of whatever ./newbro-lay-in.py laid in for it; the other facings
+stay as they are:
+
+  - the figures are found by their columns (anything solid) and cut apart;
+  - ONE size for every frame: the cycle's median height made as tall as
+    today's run in that facing (tables/look.js BODY_ROWS.jog x
+    BODY_DIR_SCALE.jog), at the new bro's one scale (newBroRun.js SCALE);
+  - each frame centred on its head (running toward you or away, the head is
+    what holds still); the strip's own rows kept, one shift for all, so the
+    head's bob and the feet are as drawn;
+  - made small (premultiplied, so no dark fringe), its edge made hard (the
+    game's sheets have no half-clear pixels), and 255 colours plus one
+    see-through for the whole sheet;
+  - measured as ./newbro-lay-in.py measures: the crown per frame
+    (tools/derive_body_tops.py top_xy), the facing's crown, feet and neck
+    rows (the cycle's median); and the head box per frame in
+    tools/derive_body_anchors.py's form, by its own measure here
+    (head_box_drawn): today's head_box takes the widest row in his top 90
+    as the head's, right for today's bro, whose head IS his widest part,
+    but on a man of a man's build that row is his shoulders, and it boxed
+    his head and chest together (the chin read at his navel);
+  - his fists: a drawing carries no skeleton, so today's run's fists for
+    the frame at the same moment of the cycle (the boots' landings
+    matched), moved with his head and sized from today's scale to his (a
+    weapon in his hand follows them);
+  - the frames a boot lands on: --feet (a drawing has no ground to measure
+    them on: read off the strip, the frames a boot comes down flat).
+
+Writes public/sprites/newbro/run-<dir>.png and rewrites that facing's rows
+in src/rendering/newBroRun.js (never edit that file by hand).
+
+  python3 tools/art/figure-render/newbro-strip.py STRIP.png --dir south --feet 2,6
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(REPO, 'tools'))
+sys.path.insert(0, HERE)
+from derive_body_anchors import ALPHA_THRESHOLD  # noqa: E402
+from derive_body_tops import top_xy  # noqa: E402
+
+CELL, UP = 128, 2           # a sheet's frame, and the game's 256-unit frame over it
+FEET_AT = 112               # the cycle's median lowest row in the 128 cell
+HEAD_ROWS = 0.16            # the top of a figure the head's centre is read in (of its height)
+MIRRORS = {'west': 'east', 'northwest': 'northeast', 'southeast': 'southwest'}
+JS = os.path.join(REPO, 'src', 'rendering', 'newBroRun.js')
+
+
+def look_tables():
+    """today's jog tables (tables/look.js), read by node: the one copy."""
+    src = ("import('./src/rendering/tables/look.js').then((m) => console.log(JSON.stringify("
+           "{scale: m.BODY_DIR_SCALE.jog, rows: m.BODY_ROWS.jog, feet: m.JOG_FOOT_FRAMES})))")
+    return json.loads(subprocess.check_output(['node', '-e', src], cwd=REPO))
+
+
+def read_run():
+    """newBroRun.js's tables, in order: `export const NAME = <json>;` a line."""
+    tables, notes = {}, []
+    for line in open(JS):
+        m = re.match(r'export const (\w+) = (.*);\s*$', line)
+        if m:
+            tables[m.group(1)] = json.loads(m.group(2))
+        elif not tables:
+            notes.append(line)
+    return tables, notes
+
+
+def figures(alpha):
+    """the strip's figures: runs of columns with anything solid, a gap of
+    a few clear columns allowed inside one (a hand held apart from him)."""
+    cols = (alpha > 127).any(axis=0)
+    runs, start, gap = [], None, 0
+    for x, on in enumerate(cols):
+        if on:
+            start = x if start is None else start
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap > 12:
+                runs.append((start, x - gap))
+                start, gap = None, 0
+    if start is not None:
+        runs.append((start, len(cols) - 1 - gap))
+    return [r for r in runs if r[1] - r[0] > 20]
+
+
+def sample(pre, box, size):
+    """premultiplied pixels (float) of the strip's box, resampled to size
+    (PIL's area-aware Lanczos, to the sub-pixel), then a hard edge: the colour
+    of a pixel half clear is its solid part's, never its mix with the clear
+    ground (the game's sheets have no half-clear pixels)."""
+    out = np.stack([np.array(Image.fromarray(pre[..., c], 'F').resize(size, Image.LANCZOS, box=box))
+                    for c in range(4)], axis=2)
+    al = np.clip(out[..., 3], 0, 255)
+    keep = al >= 128
+    rgb = np.where(keep[..., None], out[..., :3] / np.maximum(al[..., None], 1e-6) * 255, 0)
+    return np.concatenate([np.clip(rgb, 0, 255), keep[..., None] * 255.0], axis=2).round().astype(np.uint8)
+
+
+def head_box_drawn(big):
+    """the head box (tools/derive_body_anchors.py's form) of a figure whose
+    shoulders are wider than his head: down from the crown, the run of
+    solid pixels under it widens to the head's widest, narrows past the jaw
+    (under 0.8 of that), and the head ends at the narrowest row there, the
+    neck, where the run starts to widen again into the shoulders."""
+    solid = big[..., 3] > ALPHA_THRESHOLD
+    rows = np.nonzero(solid.any(axis=1))[0]
+    if not len(rows):
+        return None
+    top = int(rows[0])
+    xs = np.nonzero(solid[top])[0]
+    cx = (int(xs.min()) + int(xs.max())) // 2
+    spans, widest, neck = [], 0, None
+    for r in range(top, min(big.shape[0], top + 120)):
+        line = solid[r]
+        if not line[cx]:
+            break
+        x0 = x1 = cx
+        while x0 > 0 and line[x0 - 1]:
+            x0 -= 1
+        while x1 < len(line) - 1 and line[x1 + 1]:
+            x1 += 1
+        w = x1 - x0 + 1
+        if neck is None and widest and w < 0.8 * widest:
+            neck = (r, w)
+        if neck is not None:
+            if w > neck[1] + 6:
+                break
+            if w <= neck[1]:
+                neck = (r, w)
+        else:
+            widest = max(widest, w)
+        spans.append((r, w, x0, x1))
+        cx = (x0 + x1) // 2
+    if neck is None:
+        return None
+    head = [s for s in spans if s[0] <= neck[0]]
+    left, right, bottom = min(s[2] for s in head), max(s[3] for s in head), neck[0]
+    mid = (left + right) // 2
+    return {'top': [mid, top], 'bottom': [mid, bottom], 'left': [left, (top + bottom) // 2],
+            'right': [right, (top + bottom) // 2], 'center': [mid, (top + bottom) // 2],
+            'width': right - left + 1, 'height': bottom - top + 1}
+
+
+def palette_png(rgba, path):
+    """the sheet as 255 colours (one set for all its frames) plus one clear."""
+    solid = rgba[..., 3] > 0
+    px = rgba[solid][:, :3]
+    q = Image.fromarray(px.reshape(1, -1, 3), 'RGB').quantize(255, method=Image.Quantize.MEDIANCUT,
+                                                               dither=Image.Dither.NONE)
+    pal = np.array(q.getpalette()[:255 * 3], dtype=np.uint8).reshape(-1, 3)
+    idx = np.zeros(rgba.shape[:2], np.uint8)
+    idx[solid] = np.array(q).reshape(-1) + 1
+    im = Image.fromarray(idx, 'P')
+    im.putpalette([0, 0, 0] + [int(v) for v in pal.reshape(-1)] + [0] * (3 * (256 - 1 - len(pal))))
+    trans = bytes([0] + [255] * 255)
+    im.save(path, optimize=True, transparency=trans)
+    out = np.zeros_like(rgba)
+    out[solid, :3] = pal[idx[solid] - 1]
+    out[solid, 3] = 255
+    return out, len(pal) + 1
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('strip')
+    ap.add_argument('--dir', required=True, choices=['south', 'southwest', 'east', 'northeast', 'north'])
+    ap.add_argument('--feet', required=True, help='the frames a boot lands on, e.g. 2,6')
+    ap.add_argument('--preview', help='also write the laid-in frames, big, to this PNG')
+    o = ap.parse_args(argv)
+    d = o.dir
+
+    src = np.array(Image.open(o.strip).convert('RGBA'))
+    runs = figures(src[..., 3])
+    n = len(runs)
+    if n < 4:
+        sys.exit(f'{o.strip}: {n} figures found; a run strip has 6 to 12')
+    solid = src[..., 3] > 127
+    boxes = []
+    for x0, x1 in runs:
+        rows = np.nonzero(solid[:, x0:x1 + 1].any(axis=1))[0]
+        top, bot = int(rows.min()), int(rows.max())
+        hrows = solid[top:top + max(8, int((bot - top) * HEAD_ROWS)), x0:x1 + 1]
+        hx = np.nonzero(hrows.any(axis=0))[0]
+        boxes.append({'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'cx': x0 + (hx.min() + hx.max()) / 2})
+
+    tables, notes = read_run()
+    look = look_tables()
+    scale_new = tables['SCALE']
+    # as tall as today's run in this facing, at his one scale (256 units)
+    old = look['rows'][d]
+    want_units = (old['feet'] - old['crown'] + 1) * look['scale'][d] / scale_new
+    heights = [b['bot'] - b['top'] + 1 for b in boxes]
+    k = want_units / UP / float(np.median(heights))          # strip px -> 128-cell px
+    base = float(np.median([b['bot'] for b in boxes]))
+
+    a = src[..., 3:4].astype(np.float32) / 255
+    pre_all = np.concatenate([src[..., :3] * a, a * 255], axis=2).astype(np.float32)
+    span = CELL / k                                           # a cell, in strip px
+    sheet = np.zeros((CELL, CELL * n, 4), np.uint8)
+    for i, b in enumerate(boxes):
+        # the cell over the strip: its head's centre on the cell's middle, the
+        # cycle's median foot on FEET_AT, to the sub-pixel
+        sx, sy = b['cx'] - (CELL / 2) / k, base - FEET_AT / k
+        if b['x0'] < sx or b['x1'] + 1 > sx + span or b['top'] < sy or b['bot'] + 1 > sy + span:
+            sys.exit(f'frame {i}: the figure runs off the {CELL} px cell')
+        # this figure alone, on clear ground (the cell is wider than its slot)
+        gx0, gy0 = int(np.floor(sx)) - 4, int(np.floor(sy)) - 4
+        gx1, gy1 = int(np.ceil(sx + span)) + 4, int(np.ceil(sy + span)) + 4
+        pre = np.zeros((gy1 - gy0, gx1 - gx0, 4), np.float32)
+        cx0, cx1 = max(gx0, b['x0'] - 6), min(gx1, b['x1'] + 7, src.shape[1])
+        cy0, cy1 = max(gy0, 0), min(gy1, src.shape[0])
+        pre[cy0 - gy0:cy1 - gy0, cx0 - gx0:cx1 - gx0] = pre_all[cy0:cy1, cx0:cx1]
+        box = (sx - gx0, sy - gy0, sx - gx0 + span, sy - gy0 + span)
+        sheet[:, i * CELL:(i + 1) * CELL] = sample(pre, box, (CELL, CELL))
+
+    out_dir = os.path.join(REPO, 'public', 'sprites', 'newbro')
+    sheet, colours = palette_png(sheet, os.path.join(out_dir, f'run-{d}.png'))
+
+    # what the game measures off a run (as ./newbro-lay-in.py does)
+    anchors = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'anchors.json')))[f'jog-{d}']
+    old_heads = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'body-anchors.json')))
+    resize = look['scale'][d] / scale_new                   # today's units -> his
+    crowns, feet, necks, hands = [], [], [], []
+    for key in list(tables['BODY_ANCHORS']):
+        if key.startswith(f'jog-{d}-'):
+            del tables['BODY_ANCHORS'][key]
+    for key in list(tables['BODY_TOPS']):
+        if key.startswith(f'jog-{d}-'):
+            del tables['BODY_TOPS'][key]
+    m = len(anchors)
+    feet_new = sorted({int(v) % n for v in o.feet.split(',')})
+    for i in range(n):
+        big = np.repeat(np.repeat(sheet[:, i * CELL:(i + 1) * CELL], UP, axis=0), UP, axis=1)
+        hb = head_box_drawn(big)
+        if hb:
+            tables['BODY_ANCHORS'][f'jog-{d}-{i}'] = {'head': hb}
+            necks.append(hb['bottom'][1])
+        t = top_xy(big)
+        if t:
+            tables['BODY_TOPS'][f'jog-{d}-{i}'] = t
+        rows = np.nonzero(big[..., 3] > 32)[0]
+        crowns.append(int(rows.min()))
+        feet.append(int(rows.max()))
+        # today's frame at the same moment of the cycle: the first landings
+        # matched (tables/look.js JOG_FOOT_FRAMES), the rest by the phase
+        j = int(round((i - feet_new[0]) * m / n + look['feet'][d][0])) % m
+        # moved with his head: across from its centre line, down from its
+        # crown (today's head is twice his, so its centre sits far lower on
+        # the body: by the centre, his fists rode up to his collar)
+        ob = old_heads[f'jog-{d}-{j}']['head']
+        oc = [ob['center'][0], ob['top'][1]]
+        nc = [hb['center'][0], hb['top'][1]] if hb else [CELL, crowns[-1]]
+        mv = lambda q: [round(nc[0] + (q[0] - oc[0]) * resize, 1), round(nc[1] + (q[1] - oc[1]) * resize, 1)]  # noqa: E731
+        head = [hb['center'][0], hb['top'][1] + round(0.3 * hb['height'])] if hb else mv(anchors[j]['head'])
+        hands.append({'r': mv(anchors[j]['r']), 'l': mv(anchors[j]['l']), 'head': head})
+    tables['HANDS'][f'jog-{d}'] = hands
+    tables['ROWS'][d] = {'crown': int(np.median(crowns)), 'feet': int(np.median(feet))}
+    tables['NECK_ROWS'][d] = int(np.median(necks)) if necks else tables['NECK_ROWS'][d]
+
+    # per facing: the frames and the landings (mirrored facings read their source's)
+    fr, ff = tables['FRAMES'], tables['FOOT_FRAMES']
+    fr = fr if isinstance(fr, dict) else {x: fr for x in tables['ROWS']}
+    ff = ff if isinstance(ff, dict) else {x: ff for x in tables['ROWS']}
+    fr[d] = n
+    ff[d] = feet_new
+    for mirror, source in MIRRORS.items():
+        ff[mirror] = ff.get(source, ff['south'])
+    tables['FRAMES'], tables['FOOT_FRAMES'] = fr, ff
+
+    drawn = [ln for ln in notes if not ln.startswith('/* drawn: ') and not ln.startswith(f'/*   {d}: ')]
+    if not any(ln.startswith('/* drawn: ') for ln in drawn):
+        drawn.append('/* drawn: the facings laid in from a drawn strip (./newbro-strip.py), in place of the render\'s */\n')
+    drawn.append(f'/*   {d}: {os.path.basename(o.strip)}, {n} frames, {colours} colours, '
+                 f'boots down on {ff[d]} */\n')
+    with open(JS, 'w') as f:
+        f.writelines(drawn)
+        for key, v in tables.items():
+            f.write(f'export const {key} = {json.dumps(v, separators=(",", ":"))};\n')
+
+    if o.preview:
+        bigs = np.repeat(np.repeat(sheet, 3, axis=0), 3, axis=1)
+        bg = Image.new('RGBA', (bigs.shape[1], bigs.shape[0]), (226, 222, 205, 255))
+        bg.alpha_composite(Image.fromarray(bigs, 'RGBA'))
+        bg.save(o.preview)
+    print(f'run-{d}.png: {n} frames from {o.strip} (x{k:.4f}), {colours} colours; '
+          f'rows {tables["ROWS"][d]}, neck {tables["NECK_ROWS"][d]}, boots down on {ff[d]}')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

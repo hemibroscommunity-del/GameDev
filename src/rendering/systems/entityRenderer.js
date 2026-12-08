@@ -12818,7 +12818,7 @@ export class EntityRenderer {
            (west/nw/se) reuse their base sheet's frames (mirroring is scale.x,
            the frame index is unchanged). Cadence therefore follows the
            animation: quicker for N/S/E/NE, slower for the long SW/SE cycle. */
-        const _contacts = jogFootFrames(JOG_FOOT_FRAMES, dir);   /* v2.3.7165: ?newbro=1 -- his run's (frames 0 and 6) */
+        const _contacts = jogFootFrames(JOG_FOOT_FRAMES, dir);   /* v2.3.7165: ?newbro=1 -- his run's, by facing */
         /* Edge-trigger: fire once when the animation first lands on a plant
            frame (works forward + backpedal; the jog advances <=1 frame/tick). */
         if (display._prevJogFrame !== frameIdx) {
