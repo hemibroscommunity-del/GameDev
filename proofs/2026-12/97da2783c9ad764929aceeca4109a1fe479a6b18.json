@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "97da2783c9ad764929aceeca4109a1fe479a6b18",
+  "tree": "9ec52d9a628c7ed4984083d349d5939956b541a8",
+  "committedAt": "2026-12-08T11:22:24Z",
+  "subject": "v2.3.7187: release dungeon indices and reuse stable Wheel candidates (#2635)",
+  "files": 10247,
+  "bytes": 1171727585,
+  "listingSha256": "795fba1cf869f183194f0686d7c5d4a1abb6082365150fa0761cc9ce3dfcdab5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "45421814e4e6d11d727f0385fa38a17ec5f4a39b",
+  "tree": "0e963b1108a837e5430a75b807727da2f977d3bb",
+  "committedAt": "2026-12-08T11:22:27Z",
+  "subject": "v2.3.7188: reduce idle combat work and skip distant prop collisions (#2636)",
+  "files": 10247,
+  "bytes": 1171729203,
+  "listingSha256": "4ca7dc9836916615b68d77c74ed2a0c121972e58404a768a5b0c98ac50e492e5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

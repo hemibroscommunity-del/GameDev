@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6fd54b0657943bd6facc6b8a5129711b547c8444",
+  "tree": "169ce0d9a84ed0027fd051278b33eae99791a41a",
+  "committedAt": "2026-12-08T11:22:32Z",
+  "subject": "v2.3.7191: the December performance pass, reviewed and mended (card PERF PR 12) (#2639)",
+  "files": 10274,
+  "bytes": 1172130209,
+  "listingSha256": "b6afd220ee5b551b7fbb3bb3691569a131e95afb9622a5bec80ea9945d6b174f",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
