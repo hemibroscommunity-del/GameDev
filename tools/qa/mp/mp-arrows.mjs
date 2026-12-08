@@ -1,0 +1,164 @@
+/* ═══ v2.3.7201: THE BOW NEEDS ARROWS (card ARW PR 2) ═══
+ *
+ * The owner, 2026-12-08: "Make it so bow now requires arrows. Each wood log
+ * can be carved into 100 arrows (all 100 at once) ... Quest from mayor bro
+ * awards 100 arrows now too".  The worker: server/src/arrows.js (PR 1); the
+ * page: src/game/arrows.js (PR 2).  On an upright phone in the world's
+ * BroTown, against a real worker:
+ *   1. a new bro hands in Mayor Bro's first quest (tut_1): 100 arrows in the
+ *      bag, and the bow's well wears "100";
+ *   2. two real shots (the bow held on a monster in front of you, the game's
+ *      own fire gate deciding): the well says "98", and the worker's count
+ *      comes back 98 (its player_state);
+ *   3. a pine log carved from its item card ("Carve arrows"): the crouch
+ *      plays (S._carving), "+100" comes, 198 arrows and one log fewer;
+ *      ONE picture of the carve, at deviceScaleFactor 2;
+ *   4. the page's count put to 0 (the empty bow's prediction): the bow held
+ *      on the monster sends no shot, the badge is red "0", and the words
+ *      "No arrows: tap a log ..." show once;
+ *   5. a computer (`wide: true`): the same words say "click";
+ *   6. no page errors.
+ *
+ * NOT RUN on a session machine when it was written (2026-12-08): phone
+ * tests hang on every cloud session box (the orchestrator's note, card LDB
+ * hunting it).  Written ready; GitHub's lanes and a later sitting run it.
+ *
+ *   node tools/qa/mp/run.mjs arrows
+ */
+import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import * as H from './harness.mjs';
+export const lane = 'full';
+
+const PHONE = { width: 390, height: 844 };
+const DESK = { width: 1280, height: 800 };
+
+const count = (P) => H.readState(P, (S) => {
+  const inv = (S.rpg && S.rpg.inventory) || {};
+  return { arrows: inv.arrows || 0, pine: inv.wood_pine_log || 0 };
+});
+const badge = (P) => P.page.evaluate(() => {
+  const b = document.querySelector('[data-arrows]');
+  return b ? { text: b.getAttribute('data-arrows'), empty: b.getAttribute('data-arrows-empty') === '1' } : null;
+});
+
+/* hand in tut_1 the player's way: accepted, its four snowmen granted, turned in */
+async function tut1(P, wsPort, id) {
+  await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'quest_accept', payload: { questId: 'tut_1' } }); });
+  await P.page.waitForTimeout(800);
+  await H.grant(wsPort, id, 'item', { invKey: 'snowman', count: 4 }).catch(() => {});
+  await P.page.waitForTimeout(800);
+  await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'quest_turn_in', payload: { questId: 'tut_1', xpCat: 'bow' } }); });
+  return H.waitFor(P, (S) => ({ st: ((S.rpg || {})._quests || {}).tut_1, arrows: ((S.rpg || {}).inventory || {}).arrows || 0, bow: ((S.rpg || {}).weaponStash || []).some((w) => w && w.type === 'bow') }),
+    (v) => v.st === 'turnedIn' && v.arrows >= 100 && v.bow, { timeout: 20000, label: 'tut_1 paid' }).catch(() => null);
+}
+
+/* the bow held on a monster of the page's own, 140 px north of you, until
+   `want` shots left the socket or `ms` passed: the shots counted */
+const holdOn = (P, want, ms) => P.page.evaluate(({ want, ms }) => new Promise((resolve) => {
+  const S = window._gameState.current, F = window._gameFns || {};
+  const ch = S.channel;
+  window.__qaShots = 0;
+  if (ch && !ch.__qaArw) {
+    const send = ch.send.bind(ch);
+    ch.send = (m) => { try { if (m && (m.event === 'player_projectile' || m.type === 'player_projectile')) window.__qaShots++; } catch (e) { /* counting only */ } return send(m); };
+    ch.__qaArw = true;
+  }
+  const serverWas = S._serverMonsters, keep = S.monsters;
+  S._serverMonsters = false;
+  const m = F.createMonster('qa-arw', 'fodder', 2, S.player.x, S.player.y - 140, null);
+  m.alive = true; m.curHp = m.maxHp = 900000; m.spd = 0; m.vx = 0; m.vy = 0; m.renderX = m.x; m.renderY = m.y;
+  S.monsters = [m];
+  S.arrows = []; S.swingTimer = 0; S.lockedTarget = null;
+  S._aimAngle = -Math.PI / 2; S._aiming = true; S._lastAimAngle = -Math.PI / 2; S.autoAttack = true;
+  const t0 = performance.now();
+  const tick = () => {
+    if (window.__qaShots >= want || performance.now() - t0 >= ms) {
+      S.autoAttack = false; S._aiming = false; S.monsters = keep || []; S._serverMonsters = serverWas;
+      resolve(window.__qaShots);
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}), { want, ms });
+
+const popups = (P, re) => H.readState(P, (S) => (S.dmgNumbers || []).map((p) => p && p.text).filter(Boolean)).then((l) => (l || []).filter((t) => re.test(t)));
+
+export async function run({ browser, wsPort, webPort, rec }) {
+  const OUT = join(H.REPO, 'tools/qa/mp/out');
+  mkdirSync(OUT, { recursive: true });
+  const P = await H.newPlayer(browser, { name: 'Fletcher', wsPort, webPort, viewport: PHONE, touch: true, dpr: 2, world: 'wheel' });
+  const errors = [];
+  P.page.on('pageerror', (e) => errors.push(String(e && e.message || e).slice(0, 200)));
+  try {
+    await H.enterWorld(P);
+    const id = await H.readState(P, (S) => S.myId);
+    const cap = await H.readState(P, (S) => !!(S._serverCaps && S._serverCaps.arrows));
+    rec.ok('setup: the worker lists caps.arrows (guard)', cap === true, cap);
+
+    /* 1. tut_1 pays 100 */
+    const paid = await tut1(P, wsPort, id);
+    rec.ok(`1. tut_1 handed in: 100 arrows and the bow (${JSON.stringify(paid)})`, !!paid && paid.arrows === 100, paid);
+    const bowType = await H.readState(P, (S) => ((S.rpg.weaponStash || []).find((w) => w && w.type === 'bow') || {}).type || null);
+    await H.equipWeapon(P, bowType || 'bow', 'rangedWeapon', 'ranged');
+    await P.page.waitForTimeout(800);
+    const b1 = await badge(P);
+    rec.ok(`1. ...the bow's well wears "100" (${JSON.stringify(b1)})`, !!b1 && b1.text === '100' && !b1.empty, b1);
+
+    /* 2. two shots */
+    const shots = await holdOn(P, 2, 8000);
+    await P.page.waitForTimeout(600);
+    const b2 = await badge(P);
+    rec.ok(`2. two shots (${shots} sent): the well says "98" (${JSON.stringify(b2)})`, shots === 2 && !!b2 && b2.text === '98', { shots, b2 });
+    const w2 = await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).arrows, (v) => v === 98, { timeout: 15000, label: 'the worker says 98' }).catch(() => null);
+    rec.ok('2. ...and the worker\'s count is 98 (its player_state)', w2 === 98, w2);
+
+    /* 3. carve a pine log */
+    await H.grant(wsPort, id, 'item', { invKey: 'wood_pine_log', count: 2 }).catch(() => {});
+    await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).wood_pine_log || 0, (v) => v >= 2, { timeout: 10000, label: 'two logs' }).catch(() => null);
+    const c0 = await count(P);
+    await H.unfoldBand(P).catch(() => {});
+    await P.page.locator('[data-inv-key="wood_pine_log"]').first().click({ force: true, timeout: 8000 }).catch(() => {});
+    const carveBtn = P.page.locator('[data-carve-arrows="wood_pine_log"]').first();
+    const hasBtn = await carveBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+    rec.ok('3. the log\'s card offers "Carve arrows"', hasBtn);
+    if (hasBtn) await carveBtn.click({ force: true });
+    else await P.page.evaluate(() => { const S = window._gameState.current; S.channel.send({ type: 'carve_arrows', payload: { log: 'wood_pine_log' } }); });
+    await P.page.waitForTimeout(500);
+    const crouch = await H.readState(P, (S) => !!S._carving);
+    await P.page.screenshot({ path: join(OUT, 'arrows-carve.png') }).catch(() => {});
+    rec.ok('3. ...the carve\'s crouch plays (one picture: tools/qa/mp/out/arrows-carve.png)', crouch === true, crouch);
+    const c1 = await H.waitFor(P, (S) => { const i = (S.rpg || {}).inventory || {}; return { arrows: i.arrows || 0, pine: i.wood_pine_log || 0, wire: S._arrowsWire && S._arrowsWire.t }; },
+      (v) => v.arrows === c0.arrows + 100, { timeout: 15000, label: '+100' }).catch(() => null);
+    rec.ok(`3. ...198 arrows and one log fewer (${JSON.stringify(c0)} -> ${JSON.stringify(c1)})`, !!c1 && c1.arrows === 198 && c1.pine === c0.pine - 1 && c1.wire === 'arrows_carved', { c0, c1 });
+
+    /* 4. the empty bow */
+    await P.page.evaluate(() => { const S = window._gameState.current; delete S.rpg.inventory.arrows; S._arrowsSaid = false; });
+    const dry = await holdOn(P, 1, 2500);
+    const b4 = await badge(P);
+    const said = await popups(P, /No arrows/);
+    rec.ok(`4. at 0 the bow sends no shot (${dry}), the badge is red "0" (${JSON.stringify(b4)})`, dry === 0 && !!b4 && b4.text === '0' && b4.empty, { dry, b4 });
+    rec.ok(`4. ...and "No arrows" shows once (${JSON.stringify(said)})`, said.length === 1 && /tap a log/.test(said[0]), said);
+  } finally {
+    await P.ctx.close().catch(() => {});
+  }
+
+  /* 5. a computer reads "click" */
+  const D = await H.newPlayer(browser, { name: 'DeskArcher', wsPort, webPort, viewport: DESK, world: 'wheel', wide: true });
+  D.page.on('pageerror', (e) => errors.push(String(e && e.message || e).slice(0, 200)));
+  try {
+    await H.enterWorld(D);
+    const did = await H.readState(D, (S) => S.myId);
+    await tut1(D, wsPort, did);
+    const bt = await H.readState(D, (S) => ((S.rpg.weaponStash || []).find((w) => w && w.type === 'bow') || {}).type || null);
+    await H.equipWeapon(D, bt || 'bow', 'rangedWeapon', 'ranged');
+    await D.page.evaluate(() => { const S = window._gameState.current; delete S.rpg.inventory.arrows; S._arrowsSaid = false; });
+    await holdOn(D, 1, 2000);
+    const w = await popups(D, /No arrows/);
+    rec.ok(`5. on a computer the words say "click" (${JSON.stringify(w)})`, w.length === 1 && /click a log/.test(w[0]), w);
+  } finally {
+    await D.ctx.close().catch(() => {});
+  }
+  rec.ok('6. no page errors', errors.length === 0, errors.slice(0, 5));
+}

@@ -1471,6 +1471,13 @@ Screens: gear-*
 
 Sources: src/ui/mobile/dash/GearTab.jsx, src/ui/mobile/dash/gearTabBus.js, src/ui/mobile/dash/itemCategory.js, src/ui/mobile/dash/gearStats.js, src/ui/mobile/dash/itemActions.js, src/ui/mobile/sheet/CharacterView.jsx, src/ui/mobile/sheet/heroStatPills.js, src/ui/mobile/dash/common.js, src/ui/mobile/sheet/VitalBar.jsx, tools/qa/mp/mp-geartab.mjs, tools/qa/mp/mp-gearshots.mjs
 
+## The bow's arrows: Carve arrows, the badge (v2.3.7201, card ARW PR 2)
+
+- **A log's item card** (one of the five woods the Woodworker takes) has **Carve arrows** beside **Light fire**, a plain button, not the primary: lighting a fire is the log's older use and stays the gold one. Its line under the name says both: "Carve it into 100 arrows, or light a campfire to cook at". Only against a worker listing `caps.arrows`.
+- **The carve** is the firemaking crouch without its fire (the strike looped for 1.2 s) with a few pale shavings flicking off the log: no new sheet, nothing to load. "+100 Arrows" goes up over your head at the worker's receipt.
+- **The bow's well** in the weapon picker wears the count on its lower edge: 999 and under whole, then "1.2K"; a red badge at 0. A small dark pill, so it reads on the well's picture and never covers the bow.
+- **The empty bow** says it once a running-out, over your head: "No arrows: tap a log in your bag to carve 100" ("click" on a computer), with the game's own "denied" pluck at most every 0.9 s while held.
+
 ## A mystery piece in the bag
 Screens: bag-unrevealed
 
