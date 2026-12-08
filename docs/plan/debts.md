@@ -1899,3 +1899,72 @@ Read at main 8dea43b8.
   third of this sitting's (the tool through a `window` member: 6b).
 - Fast lane (#2599 #2600 #2601 #2605 #2603 #2606 #2612; during the
   sitting #2611 #2604 #2593 #2613 #2608): no finding.
+
+## The PRs of sitting 87 (card ARW's pair HELD; the fast lane's #2640 and #2643) (v2.3.6891)
+
+ARW #2644 and #2646 are HELD (status/Z.md: card dodge 1 green, a one-arrow
+volley, an honest double pay, the switch not freeing a connected bow, and
+the rehearsal's `player-words` red: 2713 words written in place, line 2710). The
+lines below are NOT holds: they wait for the mended pair, and sitting 88
+holds ARW to them.
+
+- ARW `server/src/combat.js:2508`: the PvP arrows gate written as
+  `kind === 'bow'` (never true) stays green in arrows, pvp-balance,
+  pvp-extras, duel, nomansland, anticheat: the gate is tested only by
+  calling `_arrowsPvpDry` directly, never through a player claim.
+- ARW `server/src/combat.js:1362`: the volley gate given `&& !_hp` (dead
+  while hitproof is on, its default) stays green in arrows, volley-chip,
+  hit-proof, anticheat: no claim reaches it in a suite.
+- ARW `server/src/bowshot.js:254-259`: a paid retreat's claim with no
+  relay returns before the arrows check at :265: one free hit a retreat
+  at 0 arrows (a script, or an old page; an honest new page refuses).
+- ARW `server/src/bowshot.js:194` before `_bowShotCount` at :207: arrows
+  are paid before the bow's rate check (20 relays 20 ms apart paid 20,
+  landed 3; a script, or bunched relays on lag).
+- ARW `server/src/arrows.js:158-163` `_arrowsPvpDry`: one paid arrow lets
+  every ranged claim on a player land for 4 s (PAID_MS): a relay-less
+  script pays one arrow per 4 s; the suite asserts it as intended.
+- ARW `server/src/index.js:6296` (the relay bucket) before
+  `_bowShotSeen` at :6315: a relay dropped there is not paid, but the
+  page has counted it down; the v2 delta never resends an unchanged bag,
+  so the page shows fewer arrows (a red 0 that blocks the bow with one
+  left) until the next bag change. A full `player_state` echo one shot
+  behind also lifts the badge back by one during a held bow.
+- ARW `src/game/arrows.js:163`: a second Carve tap within the round trip
+  gets `no-log`, which clears `S._carving` and cuts the first crouch (the
+  count stays right).
+- ARW `server/src/combat.js:1362`: a bow special claim with no volley
+  relay in its window is now dropped whole, where v2.3.3334 rolled it as
+  an ordinary hit (a script or an edge; the page relays first).
+- ARW `server/src/migrations.js:865` (v24 `arrows-welcome`) reads no
+  flag, yet `tools/guards/lib/switches.mjs:130` and the arrows.js header
+  say the switch stops the welcome. Schema 24 means a worker rolled back
+  from the dashboard refuses the owner's record: the PR body should say
+  "use the `arrows` flag, never a rollback". `server/src/data.js:882`
+  names a non-existent `arrows.js _arrowsWelcome`.
+- ARW `server/test/arrows.test.mjs` firemaking case uses the literal
+  `'arrows'`, so it cannot fail on a rename (check 0 catches dodge 6).
+- ARW `tools/qa/load/bots.mjs:385`, `bot-lab.mjs:393`: load bots are new
+  characters with no arrows; on the new worker their archers' relays are
+  refused and claims dropped, so `load.mjs` reads optimistic and
+  bot-lab's hit path goes quiet with no failure.
+- ARW deploy order: PR 1's worker enforces arrows on an old page that has
+  no count, no Carve and no words (after the 100 its bow draws and lands
+  nothing; a special still charges its mana). The pair lands in one
+  sitting, PR 2 straight after PR 1, as the card says.
+- OG #2640 (v2.3.7113): `StatColumn`'s fixed height `h = m.top` with
+  `TOP_MIN` 24: three rows and 12 px of gap overflow on a very short
+  card; no case feeds a small `bodyH` (check sideways-short and the wide
+  computer card in mp-onebro).
+- LDB #2643 (v2.3.7220): `src/ui/IntroVideo.jsx:155` sets
+  `window.__btLoadBar` and never clears it: the closure keeps the bar
+  (about 1,800 addresses and a 400-row log) after the lift. Delete it at
+  lift and unmount, or keep it on QA pages only.
+- LDB `src/rendering/loadWatch.js` ~86: the observer stops when the world
+  is marked; a later `startLoadWatch` (a world marked before IntroVideo
+  mounts, or a second mount) never makes `_obs` again, so the bar would
+  sit in "download" until the gates settle (the gates are unaffected).
+- LDB `server/test/load-bar.test.mjs` 3.1 and 3.3: the `shown` high-water
+  guard removed alone (`shown = pct`) stays green; dodge 6 and the
+  second-visit and `?loadbar=0` runs are `mp-loadbar`'s only (run it at
+  sitting 88).
