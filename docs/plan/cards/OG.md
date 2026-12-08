@@ -58,6 +58,10 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 - [x] *"after rejoining the game the minimap is in expanded mode for some reason. Reduce the size of the expanded minimap frame so it's less disorienting. Also see if you can improve the quest indicator lines on the minimap"*: the touch that says "I'm back" no longer also opens the map (the minimap takes a press only 0.8 s after the world is up); on a phone the world map is a frame in the middle of the play area (about four fifths of its shorter side, the game round it, a tap outside closes it, the key folded to a chip; `?mapframe=0`); the world map's dashed quest and pin lines read as dashes (round ends paid for), clear of you and short of the star (`src/game/mapFrame.js`). Suite `map-frame`; phone tests `mp-minirejoin`, `mp-questlines`; notes `docs/plan/census/OG-stickmap.md`; pictures `docs/shots/og-map-*.webp`. OG's third block, 7100 to 7119.
 
+## Part 40, tag 7113, `claude/dazzling-heisenberg-i67n5v`: THE BRO TAB'S MIDDLE CARD AS THE OWNER'S MOCKUP (the owner, about 12:00 UTC 2026-12-08, to the orchestrator)
+
+- [x] *"Change layout of middle lane to match this mockup"* (a picture of the band: the bag, the middle card, Equipped): upright on Info, ELO, ATK and DEF a column at the card's left with large numbers, the bro at their right, no name line, a thin line, then Sword, Bow and Staff each its picture and its level, no box and no XP bar (`src/game/midCard.js`, `StatBadges.jsx StatColumn`, `OneBroCard.jsx LevelRow`; `?midcard=0`). The bag and Equipped already matched the mockup. Suite `mid-card`; phone test `mp-onebro` part 5; notes `docs/UI-DESIGN-NOTES.md` (the one Bro tab).
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

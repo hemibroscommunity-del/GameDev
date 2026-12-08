@@ -269,10 +269,10 @@ function nonFiniteIn(v) {
 
 /* every value at a field's path (`a.b`, `a[].b`; an array met on the way is
    read through, its first ARRAY_MAX elements) */
-function valuesAt(root, path) {
+function valuesAtSegs(root, segs) {
   let cur = [root];
-  for (const raw of path.split('.')) {
-    const k = raw.endsWith('[]') ? raw.slice(0, -2) : raw;
+  for (let s = 0; s < segs.length; s++) {
+    const k = segs[s];
     const next = [];
     for (const o of cur) {
       if (!o || typeof o !== 'object') continue;
@@ -283,6 +283,33 @@ function valuesAt(root, path) {
     if (!cur.length) return cur;
   }
   return cur;
+}
+
+function valuesAt(root, path) {
+  const segs = path.split('.').map((raw) => (raw.endsWith('[]') ? raw.slice(0, -2) : raw));
+  return valuesAtSegs(root, segs);
+}
+
+/* v2.3.7183: pre-compile each row's field specs once (keyed by the fields array
+   reference so custom test `rows` maps work untouched).  Single-segment paths
+   read directly via `own(root, key)` without splitting or allocating arrays. */
+const _compiledFields = new WeakMap();
+function compileFields(fields) {
+  let c = _compiledFields.get(fields);
+  if (c && c.len === fields.length) return c;
+  const entries = new Array(fields.length);
+  let needsForm = false;
+  for (let i = 0; i < fields.length; i++) {
+    const [path, trust, form] = fields[i];
+    const simple = path.indexOf('.') === -1 && !path.endsWith('[]');
+    const segs = simple ? null : path.split('.').map((raw) => (raw.endsWith('[]') ? raw.slice(0, -2) : raw));
+    const checkForm = form !== undefined || trust === 'request';
+    if (checkForm) needsForm = true;
+    entries[i] = { path, key: simple ? path : null, segs, trust, form, checkForm };
+  }
+  c = { len: fields.length, entries, needsForm };
+  _compiledFields.set(fields, c);
+  return c;
 }
 
 const reqIdBad = (v) => v !== undefined && !(typeof v === 'string' && WIRE_DOOR.REQ_ID_RE.test(v));
@@ -337,26 +364,55 @@ export function formKnown(form) {
 export function wireDoorJudge(msg, rows = WIRE_DOOR_ROWS.SOCKET, { forms = true } = {}) {
   if (!isPlain(msg)) return 'body';
   if (badKeyIn(msg)) return 'key';
-  if (own(msg, 'payload') && msg.payload !== null && msg.payload !== undefined && !isPlain(msg.payload)) return 'body';
-  if (reqIdBad(msg.reqId) || (isPlain(msg.payload) && reqIdBad(msg.payload.reqId))) return 'reqId';
+  const payload = msg.payload;
+  const hasPayload = isPlain(payload);
+  if (own(msg, 'payload') && payload !== null && payload !== undefined && !hasPayload) return 'body';
+  if (reqIdBad(msg.reqId) || (hasPayload && reqIdBad(payload.reqId))) return 'reqId';
   const fields = typeof msg.type === 'string' && rows.has(msg.type) ? rows.get(msg.type) : null;
   if (!fields) return '';
   /* a field sits in `payload` or at the message's top (the phone's way for
      each type differs: SHAPES part 5 `body`); both are read */
-  const roots = isPlain(msg.payload) ? [msg.payload, msg] : [msg];
-  for (const [path, trust] of fields) {
-    for (const root of roots) {
-      for (const v of valuesAt(root, path)) {
-        const why = fieldWhy(trust, v);
-        if (why) return why + ' ' + path;
+  const compiled = compileFields(fields);
+  const entries = compiled.entries;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!e.segs) {
+      if (hasPayload && own(payload, e.key)) {
+        const why = fieldWhy(e.trust, payload[e.key]);
+        if (why) return why + ' ' + e.path;
+      }
+      if (own(msg, e.key)) {
+        const why = fieldWhy(e.trust, msg[e.key]);
+        if (why) return why + ' ' + e.path;
+      }
+    } else {
+      if (hasPayload) {
+        for (const v of valuesAtSegs(payload, e.segs)) {
+          const why = fieldWhy(e.trust, v);
+          if (why) return why + ' ' + e.path;
+        }
+      }
+      for (const v of valuesAtSegs(msg, e.segs)) {
+        const why = fieldWhy(e.trust, v);
+        if (why) return why + ' ' + e.path;
       }
     }
   }
-  if (!forms) return '';
-  for (const [path, trust, form] of fields) {
-    for (const root of roots) {
-      for (const v of valuesAt(root, path)) {
-        if (formWhy(form, trust, v)) return 'form ' + path;
+  if (!forms || !compiled.needsForm) return '';
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!e.checkForm) continue;
+    if (!e.segs) {
+      if (hasPayload && own(payload, e.key) && formWhy(e.form, e.trust, payload[e.key])) return 'form ' + e.path;
+      if (own(msg, e.key) && formWhy(e.form, e.trust, msg[e.key])) return 'form ' + e.path;
+    } else {
+      if (hasPayload) {
+        for (const v of valuesAtSegs(payload, e.segs)) {
+          if (formWhy(e.form, e.trust, v)) return 'form ' + e.path;
+        }
+      }
+      for (const v of valuesAtSegs(msg, e.segs)) {
+        if (formWhy(e.form, e.trust, v)) return 'form ' + e.path;
       }
     }
   }

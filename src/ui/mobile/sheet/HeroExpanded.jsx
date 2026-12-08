@@ -3026,6 +3026,24 @@ export const HeroExpanded = () => {
                     carry two risks.  It is dead on this screen and should come
                     out in its own commit. */}
                 {statGrid()}
+                {/* ═══ v2.3.6995 (card PTS): THE ONE POT, SAID WHERE A PHONE SEES IT ═══
+                    The owner, 2026-12-08 ("Do yes share points pot"): Sunburn's whole
+                    pot, 138 points, went into HP.  Under six points (v2.3.6982) the
+                    best weapon's free points are ONE pot that pays its weapon's six
+                    stats OR the character's seven, so the weapon's row and the
+                    character's both count it, and "138 points: Character or Melee"
+                    rode only the heads' aria-label and title, which a phone never
+                    shows: on the screen it read as 138 and 138.  One line here, the
+                    same words (potWords, sixPoints.js potHead), under the two rows it
+                    explains; none when no weapon holds free points (today's tab). */}
+                {potWords.length > 0 && (
+                  <div data-points-pot style={{
+                    margin: '6px 4px 0', fontSize: 12, fontWeight: 700, lineHeight: '16px', color: COL.accent,
+                    textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  }}>
+                    {potWords.join(' \u00b7 ')}
+                  </div>
+                )}
                 {/* ═══ v2.3.3541: THE FREE POINTS RESET ═══
                     The owner: "I value SIMPLICITY and INTELLIGIBILITY" -- one
                     button gives every placed point back, so you can try a

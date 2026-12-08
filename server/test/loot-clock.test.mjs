@@ -222,6 +222,26 @@ if (rareSrc) {
   }
 }
 
+/* v2.3.7190: draw a kill before the zone sheet arrives, after it arrives,
+   and after it is freed while the loot is still on the ground. */
+{
+  const select = cut(fx, 'const _zoneVarMap = ZONE_VARIANT_MAP[S.currentZone]', 'if (remnTex)');
+  const { MONSTER_VARIANTS, ZONE_VARIANT_MAP } = await import('../../src/data/monsterVariants.js');
+  let zoneBones = null;
+  const context = { MONSTER_VARIANTS, ZONE_VARIANT_MAP, LOOT_ICONS: { skeletonRemains: 'small bones' },
+    variantSpritesFor: key => key === 'skeleton' ? { remnants: { get: () => zoneBones } } : null,
+    hasRecoloredState: () => false, hasSlimeState: () => true, getSlimeFrame: () => 'green slime' };
+  const choose = vm.runInNewContext('(function (l, S) { do {' + select + ' return remnTex; } while (false); })', context);
+  const pick = (skull, zone = 'wheel') => choose({ skull }, { currentZone: zone });
+  check('7a. mummy and skeleton kills draw bones before their zone picture arrives', pick('mummy') === 'small bones' && pick('skeleton') === 'small bones');
+  zoneBones = 'zone bones';
+  check('7b. the full bone pile takes over for both forms and for a zone-skinned mummy', pick('mummy') === zoneBones && pick('skeleton') === zoneBones && pick('fodder', 'sky') === zoneBones);
+  zoneBones = null;
+  check('7c. after the zone picture is freed bones stay bones, while ordinary slime drops keep their own picture', pick('skeleton') === 'small bones' && pick('fodder') === 'green slime');
+  delete context.LOOT_ICONS.skeletonRemains;
+  check('7d. even if both bone pictures are missing the renderer never borrows a slime', !pick('skeleton'));
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed > 0) { console.log(failed + ' FAILURE(S)'); process.exit(1); }
 console.log('ALL PASS');

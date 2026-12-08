@@ -50,11 +50,21 @@
  *      (the same numbers and formula); a hung piece is read once, null when
  *      its matter does not sway or the table's motions are off; stallArt.js
  *      keeps no copy;
+ *  12. THE CAPE IN THE WIND (v2.3.7148): off by default (`?capewind=1`)
+ *      and with the table's motions; while not running the panels lean by
+ *      the wind (a breeze within its swing, a gust laid downwind), the hood
+ *      does not; running, today's trailing swing exactly; a wind of 0 keeps
+ *      the still cape exactly (§3's pin holds);
+ *  13. HAIR IN THE WIND (v2.3.7149): off by default (`?hairwind=1`) and
+ *      with the table's motions; not running, the hair's rotation is the
+ *      wind's lean times its strength, within the breeze and a gust; running
+ *      or rolling, under a hat or the hood: no lean; off: a standing
+ *      figure's hair is written nothing (§6's rest holds);
  *   5. THE DODGES: D5 (the strength looked up every frame, not once a
  *      piece: pieceStrength counted), D1 on the renderer (the cape's old swing
  *      still written beside the table's: a second writer).
  */
-import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY } from '../../src/game/matterTable.js';
+import { MATTER, matterOf, strengthOf, clothSwing, pieceStrength, matterReads, mattersOn, setMattersOn, moveByMatter, bounceStep, newSpring, setStrengthOverride, HAIR_SPRING, LEAF_SWAY, leafSwayKind, fireArt, metalArt, FIRE_ART, walkBendOn, setWalkBendOn, walkersOf, walkPush, WALK_BEND, flickerOn, setFlickerOn, fireFlicker, FIRE_FLICKER, hungCloth, hangSway, HANG_SWAY , capeWindOn, setCapeWindOn, capeWind, capeWindAt, CAPE_WIND, hairWindOn, setHairWindOn, hairWindAt, HAIR_WIND } from '../../src/game/matterTable.js';
 import { windAt, gustAt } from '../../src/game/timeOfDay.js';
 import { WHEEL_MATERIALS, wheelMaterialOf } from '../../src/data/wheelMaterials.js';
 import { readSystem } from '../../tools/guards/lib/filesOf.mjs';
@@ -152,9 +162,13 @@ let body = '';
 for (const [, src] of readSystem('render')) { const a = src.indexOf('function _placeCape('); if (a >= 0) { body = src.slice(a, src.indexOf('\nfunction ', a + 10)); break; } }
 if (!body) for (const [, src] of readSystem('look')) { const a = src.indexOf('function _placeCape('); if (a >= 0) { body = src.slice(a, src.indexOf('\nfunction ', a + 10)); break; } }
 const code = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-ok(!!body && /clothSwing\(/.test(code), '§5 _placeCape calls the cloth rule');
-ok(!/tune\.tilt\b|tune\.hoodTiltK|tune\.hoodDxK|tune\.dx\b/.test(code), '§5 D1: the cape\'s old swing is not written beside the table');
-ok(/pieceStrength\(display, 'cape', capeId\)/.test(code) && !/strengthOf\(|matterOf\(/.test(code), '§5 D5: the cape\'s strength through pieceStrength, never the table a frame');
+ok(!!body && !/clothSwing\(|pieceStrength\(/.test(code), '§5 v2.3.7150: the materials are OFF (the owner, 2026-12-04): _placeCape works the cape\'s swing itself, as before the card');
+{
+  /* v2.3.7150: nothing in the live game's renderers asks the table any more; only the stall town's preview banner does */
+  const live = [...readSystem('render').values(), ...readSystem('look').values(), ...readSystem('world').values(), ...readSystem('ui').values()];
+  const users = live.filter((src) => /from ['"][^'"]*matterTable\.js['"]/.test(src) && !src.includes('function swayBanner('));
+  ok(users.length === 0, '§5 v2.3.7150: no live renderer imports the materials table (only the stall preview\'s banner)', users.length);
+}
 
 /* §6 hair bounces */
 const sprite = () => {
@@ -229,8 +243,6 @@ ok(mattersOn() === true, '§6 the Test panel turns it on');
 setMattersOn(false);
 const ER2 = [...readSystem('render').values(), ...readSystem('look').values()].find((src) => src.includes('function _placeHair('));
 const hairBody = ER2 ? ER2.slice(ER2.indexOf('function _placeHair('), ER2.indexOf('\n}', ER2.indexOf('function _placeHair('))) : '';
-ok(/moveByMatter\(display, 'hair', hairId, display\._hairSprite/.test(hairBody), '§6 _placeHair asks the table');
-ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule written in the renderer');
 
 /* §7 leaf sways */
 {
@@ -259,8 +271,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(same === ids.length && swaying >= 10, `§7 every catalog object as before (${same} of ${ids.length}, ${swaying} sway)`);
   const WL = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('_updateWheelSway('));
   const WO = [...readSystem('render').values(), ...readSystem('world').values()].find((src) => src.includes('export function forEachWheelSwayer('));
-  ok(!!WL && /const SWAY = LEAF_SWAY;/.test(WL) && !/f0: 0\.42/.test(WL), '§7 D1: worldLife reads the table, no copy of the numbers');
-  ok(!!WO && /leafSwayKind\(id\)/.test(WO) && !/function swayKindOf|new Set\(\['bush'/.test(WO), '§7 D1: wheelObjects asks the table who sways, no copy of the rule');
 }
 
 /* §8 metal and fire */
@@ -276,8 +286,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const all = [...readSystem('render').values(), ...readSystem('look').values(), ...readSystem('world').values()];
   const LS = all.find((src) => src.includes('export function hotArt('));
   const GL = all.find((src) => src.includes('export function armourMetal('));
-  ok(!!LS && /return fireArt\(label\)/.test(LS) && !/const HOT_ART/.test(LS), '§8 D1: litShape asks the table which pictures hold fire');
-  ok(!!GL && /metalArt\(art\)/.test(GL) && !/const METAL_ART/.test(GL), '§8 D1: glint asks the table which armour is metal');
 }
 
 /* §9 walking through */
@@ -302,7 +310,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(walkPush(100, 100, crowd, 3) === WALK_BEND.PUSH, '§9 held to PUSH');
   const all = [...readSystem('render').values(), ...readSystem('world').values()];
   const WL = all.find((src) => src.includes('_updateWheelSway('));
-  ok(!!WL && /kind === 'shrub'\) \? walkPush\(/.test(WL) && /walkBendOn\(\) \? walkersOf\(S, W\)/.test(WL), '§9 worldLife bends bushes and flowers only, the walkers once a frame');
   setWalkBendOn(false); setMattersOn(false);
 }
 
@@ -326,7 +333,6 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   ok(same < n * 0.2, '§10 two fires out of step', [same, n]);
   const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
   const FX = all.find((src) => src.includes('forEachWheelLamp((fx, fy, hh)'));
-  ok(!!FX && /const flk = flickerOn\(\);/.test(FX) && (FX.match(/flickerOn\(\)/g) || []).length === 1 && (FX.match(/fireFlicker\(now, /g) || []).length === 2, '§10 worldFx: the switch read once a frame, the lamps and the embers by the fire rule');
   setFlickerOn(false); setMattersOn(false);
 }
 
@@ -350,6 +356,60 @@ ok(!/bounceStep|_matterSpring|HAIR_SPRING/.test(hairBody), '§6 D2: no hair rule
   const all = [...readSystem('render').values(), ...readSystem('world').values(), ...readSystem('look').values()];
   const SA = all.find((src) => src.includes('function swayBanner('));
   ok(!!SA && /hangSway\(s, performance\.now\(\), Date\.now\(\)\)/.test(SA) && !/BANNER_SWAY = |gustAt\(/.test(SA.replace(/\/\*[\s\S]*?\*\//g, '')), '§11 D1: stallArt asks the table, keeps no copy');
+  setMattersOn(false);
+}
+
+/* §12 the cape in the wind */
+{
+  ok(capeWindOn() === false && capeWind({ x: 1, y: 2 }) === 0, '§12 off by default');
+  setCapeWindOn(true);
+  ok(capeWindOn() === false, '§12 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(capeWindOn() === true, '§12 on with both');
+  const tune = { tilt: 0.75, dx: -28, hoodTiltK: 0, hoodDxK: 0 };
+  const w = 0.05;
+  const st = clothSwing(tune, false, false, 1, 1, w);
+  ok(Math.abs(st.panelTilt - 0.05) < 1e-12 && st.panelSlide === 0 && st.hoodTilt === 0, '§12 standing: the panels lean by the wind, the hood does not');
+  const mir = clothSwing(tune, false, true, 1, 1, w);
+  ok(Math.abs(mir.panelTilt - 0.05) < 1e-12, '§12 the wind is the world\'s: a mirrored facing leans the same way');
+  const run = clothSwing(tune, true, false, 1, 1, w);
+  ok(Math.abs(run.panelTilt - 0.75) < 1e-12, '§12 running: today\'s trailing swing, no wind');
+  const still = clothSwing(tune, false, false, 1, 1, 0);
+  ok(Object.is(still.panelTilt, 0), '§12 a wind of 0: the still cape, exactly');
+  let lo = 9, hi = -9;
+  for (let k = 0; k < 600; k++) { const a = capeWindAt(300, 500, k * 211, 1764800000000 + k * 7000); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+  const maxRad = (CAPE_WIND.amp + CAPE_WIND.gust) * Math.PI / 180;
+  ok(lo >= -maxRad - 1e-9 && hi <= maxRad + 1e-9 && hi - lo > 0.01, '§12 the lean within the breeze and a full gust, and moving', [lo, hi]);
+  ok(capeWind({ x: 300, y: 500 }) !== 0, '§12 on: a figure\'s cape takes the wind');
+  setCapeWindOn(false); setMattersOn(false);
+}
+
+/* §13 hair in the wind */
+{
+  ok(hairWindOn() === false, '§13 off by default');
+  setHairWindOn(true);
+  ok(hairWindOn() === false, '§13 off with the table\'s motions off (node: no page)');
+  setMattersOn(true);
+  ok(hairWindOn() === true, '§13 on with both');
+  const mk = () => { const w = []; return { w, visible: true, _r: 0, _y: 100, get rotation() { return this._r; }, set rotation(v) { w.push('rotation'); this._r = v; },
+    get y() { return this._y; }, set y(v) { w.push('y'); this._y = v; }, scale: { x: 0.4, y: 0.4 } }; };
+  const h = { x: 500, y: 700 };
+  const s1 = mk();
+  moveByMatter(h, 'hair', 'afro', s1, 'stand', false, 0.4);
+  ok(s1.w.includes('rotation') && s1._r !== 0, '§13 standing: the hair leans with the wind', s1._r);
+  const maxRad = (HAIR_WIND.amp + HAIR_WIND.gust) * Math.PI / 180;
+  let lo = 9, hi = -9;
+  for (let k = 0; k < 400; k++) { const a = hairWindAt(500, 700, k * 233, 1764800000000 + k * 9000); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+  ok(lo >= -maxRad - 1e-9 && hi <= maxRad + 1e-9 && hi - lo > 0.005, '§13 within the breeze and a full gust, and moving', [lo, hi]);
+  ok(Math.sign(hairWindAt(0, 0, 0, 0) || 1) !== 0, '§13 a number');
+  const s2 = mk(); moveByMatter({ x: 1, y: 2 }, 'hair', 'afro', s2, 'jog', false, 0.4);
+  ok(!s2.w.includes('rotation'), '§13 running: no lean');
+  const s3 = mk(); moveByMatter({ x: 1, y: 2 }, 'hair', 'afro', s3, 'stand', true, 0.4);
+  ok(s3.w.length === 0, '§13 under a hat or the hood: nothing (D6)');
+  setHairWindOn(false);
+  const hh = { x: 9, y: 9 }, s4 = mk();
+  for (let k = 0; k < 3; k++) { s4.w.length = 0; moveByMatter(hh, 'hair', 'afro', s4, 'stand', false, 0.4); }
+  ok(s4.w.length === 0, '§13 off: a standing figure\'s hair is written nothing');
   setMattersOn(false);
 }
 

@@ -188,20 +188,20 @@ export const eventPlaceMethods = {
     const placeOn = !this._eventPlaceOff();
     const quiet = this._duelQuietOn();
     if (!events || events.length === 0 || (!placeOn && !quiet)) return null;
-    let byZone = null;
+    /* v2.3.7183: reuse per-zone monster id Map across ticks, rebuilding only
+       when the zone's monster array reference or length changes. */
+    const cache = this._eventMonsterIdx || (this._eventMonsterIdx = new Map());
     const monsterOf = (zone, id) => {
-      if (!byZone) byZone = new Map();
-      let idx = byZone.get(zone);
-      if (idx === undefined) {
-        const list = this.monsters && own(this.monsters, zone) ? this.monsters[zone] : null;
-        idx = null;
-        if (Array.isArray(list)) {
-          idx = new Map();
-          for (const m of list) if (m && m.id !== undefined && !idx.has(m.id)) idx.set(m.id, m);
-        }
-        byZone.set(zone, idx);
+      const list = this.monsters && own(this.monsters, zone) ? this.monsters[zone] : null;
+      if (!Array.isArray(list)) return null;
+      let rec = cache.get(zone);
+      if (!rec || rec.list !== list || rec.len !== list.length) {
+        const idx = new Map();
+        for (const m of list) if (m && m.id !== undefined && !idx.has(m.id)) idx.set(m.id, m);
+        rec = { list, len: list.length, idx };
+        cache.set(zone, rec);
       }
-      return idx ? idx.get(id) || null : null;
+      return rec.idx.get(id) || null;
     };
     const playerOf = (id) => (this.playerState && own(this.playerState, id) ? this.playerState[id] : null);
     let out = null;

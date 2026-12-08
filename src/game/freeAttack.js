@@ -40,11 +40,12 @@
  * (tools/guards/free-attack.test.mjs) plays it and reads its road.  The dash
  * gets its own button (Charge) in a later part.
  *
- * Three imports, switches.js, latch.js and (v2.3.6648) rangedStick.js's stickLoose; earlier: two, switches.js and latch.js (the one gate, the latch's press and its hold): node
+ * Four imports, switches.js, latch.js, (v2.3.6648) rangedStick.js's stickLoose (v2.3.6651: and discKind) and (v2.3.6651) manualCombat.js's manualOn; earlier: two, switches.js and latch.js (the one gate, the latch's press and its hold): node
  * tests it (tools/guards/free-attack.test.mjs).
  */
 import { readerFor, sw } from './switches.js';
-import { stickLoose } from './rangedStick.js';   /* v2.3.6648: the bow's held stick (card PAD part 13) */
+import { stickLoose, discKind } from './rangedStick.js';   /* v2.3.6648: the bow's held stick (card PAD part 13); v2.3.6651: + the disc's kind (heldAimLoose) */
+import { manualOn } from './manualCombat.js';   /* v2.3.6651: the held combat's right stick (heldAimLoose) */
 import { twoButtonsLive, latchAttackPress, latchPhase, latchHolds, latchHoldStart, latchRing, latchRelease, latchRingOff, latchSlide, autoHoldMs } from './latch.js';   /* the two buttons' one gate, and the latch's press; v2.3.6548: its hold (tap and hold, card CT part 15) */
 
 /** The free arrow for this page: on unless `?freefire=0`.  `search` is for
@@ -61,11 +62,33 @@ export function freeArrow(tapNow, live, on) {
   return tapNow === true && live === true && on === true;
 }
 
+/** ═══ v2.3.6651 (card PAD): THE HELD COMBAT'S BOW SHOOTS WHILE AIMED ═══
+ *  The owner, 2026-12-08 (an iPhone, the default controls): "Make it so bow
+ *  shoots arrows whenever aim is held down. Not just when object are in front
+ *  of line of site".  v2.3.6547 (the free arrow) and v2.3.6648 (stickLoose)
+ *  passed the bow's sight gate in the two buttons (`?manual=5`) only; the
+ *  held combat (mode 4, the default, and the old 0) kept v2.3.2473's "the bow
+ *  only looses when its line is on something", so the right stick dragged and
+ *  held with nothing in front shot nothing.  Here, off the two buttons (no
+ *  disc kind) and off the swipes (manualOn: 1 to 3 have the flick), a bow in
+ *  hand with the right stick DRAGGED and held (BroTown rJoyAim: S._aiming,
+ *  S._aimSrc 'stick', the held attack) looses along the thumb, a monster or a
+ *  prop on its line or not, at the bow's own cadence (the gate before it).
+ *  A tap, a thumb held still inside the tap's window, the mouse and a lock
+ *  are not asked: the arrow there still waits for its line.  `?freefire=0`
+ *  turns it off with the two buttons' free arrow. */
+export function heldAimLoose(S) {
+  return !!S && typeof S === 'object' && discKind(S) === null && !manualOn()
+    && !!S.rpg && S.rpg.activeSlot === 'ranged'
+    && S._aiming === true && S._aimSrc === 'stick' && S.autoAttack === true;
+}
+
 /** The gate's one call (monsterCombat.js): freeArrow on this page's two
  *  buttons and switch.  A yes is the arrow this frame looses, counted in
  *  `S._freeShots` for QA (mp-twobuttons part 7). */
 export function freeArrowGo(S, tapNow) {
   if (stickLoose(S)) { S._freeShots = (S._freeShots || 0) + 1; return true; }   /* v2.3.6648: a bow's held stick looses along the thumb, a monster on its line or not (game/rangedStick.js; card PAD part 13) */
+  if (heldAimLoose(S) && freeFireOn()) { S._freeShots = (S._freeShots || 0) + 1; return true; }   /* v2.3.6651: the held combat's aimed bow, likewise (above) */
   if (!freeArrow(tapNow, twoButtonsLive(), freeFireOn())) return false;
   if (S && typeof S === 'object') S._freeShots = (S._freeShots || 0) + 1;
   return true;

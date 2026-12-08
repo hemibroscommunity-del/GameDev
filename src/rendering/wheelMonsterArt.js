@@ -38,6 +38,7 @@ import { ZONES, zoneHomes, wheelLandAt } from '../data/zones.js';   /* v2.3.3017
 import { loadSlimeSprites, unloadSlimeSprites, SLIME_WALK } from './slimeSprites.js';   /* v2.3.5256 */
 import { VARIANT_SPRITES, unloadVariantSprites, setVariantKicks } from './monsterVariantSprites.js';
 import { heldBySibling } from './artHolds.js';   /* v2.3.4416: a sibling HELD, not only one near this tick */
+import { lookHolds } from '../game/lookGate.js';   /* v2.3.7191: how long one loading look holds the others back */
 import { loadMonsterRecolor, recolorFamilyOf, freeMonsterRecolor } from './monsterRecolor.js';
 import { loadSnowmanSprites, unloadSnowmanSprites } from './snowmanSprites.js';
 /* (the snowball's burst lives in effectsRenderer, which imports
@@ -277,25 +278,49 @@ export function wheelArtTick(S, monsters, now) {
      a zone that is not the Wheel (a dungeon's arena) has no lands: all its own */
   const mine = wheelLandAt(zone, p.x, p.y);
   const [bx, by] = foreignBox(S);
-  const near = new Set(), keep = new Set();
+  const nearOwn = new Map(), nearOther = new Map(), keep = new Set();
   for (const m of monsters || []) {
     if (!m) continue;
     const ks = looksOf(m.archetype || m.type);
     if (!ks.length) continue;
     const dx = m.x - p.x, dy = m.y - p.y;
+    const d2 = dx * dx + dy * dy;
     if (!mine || !m.home || m.home === mine) {
-      const d2 = dx * dx + dy * dy;
-      if (d2 < LOAD_R * LOAD_R) for (const k of ks) near.add(k);
+      if (d2 < LOAD_R * LOAD_R) for (const k of ks) { const prev = nearOwn.get(k); if (prev === undefined || d2 < prev) nearOwn.set(k, d2); }
       if (d2 < FREE_R * FREE_R) for (const k of ks) keep.add(k);
     } else {
       const ax = Math.abs(dx), ay = Math.abs(dy);
-      if (ax < bx && ay < by) for (const k of ks) near.add(k);
+      if (ax < bx && ay < by) for (const k of ks) { const prev = nearOther.get(k); if (prev === undefined || d2 < prev) nearOther.set(k, d2); }
       if (ax < bx + KEEP_EXTRA && ay < by + KEEP_EXTRA) for (const k of ks) keep.add(k);
     }
   }
   wheelArtStats.land = mine;
   wheelArtStats.near = [Math.round(bx), Math.round(by)];
-  for (const k of near) want(k, now);
+  /* v2.3.7184: request your own land's nearest monster looks first, ahead of
+     neighbouring lands' looks across the water.
+     v2.3.7186 (card PERF): start at most one new look at a time so nearest
+     monsters finish loading faster instead of interleaving strips across
+     multiple looks on stripRead's 1-at-a-time hi lane (and never bursting
+     multiple monster groups ready on the same frame).
+     v2.3.7191 (card PERF PR 12): a look holds the line only for
+     LOOK_GATE.HOLD_MS (game/lookGate.js).  The test was "any look loading",
+     and nothing ends a 'loading' look but its own promise: one strip whose
+     download never answered kept every OTHER look near you from being asked
+     for, so all those monsters went undrawn until you left the world (before
+     v2.3.7186 only the stuck kind was missing).  Past the ceiling the stuck
+     look goes on loading and the next nearest starts.  Suite: look-gate. */
+  let hasLoading = false;
+  for (const e of _looks.values()) if (lookHolds(e, now)) { hasLoading = true; break; }
+  const ask = (k) => {
+    const had = _looks.get(k);
+    if (had && had.state !== 'failed') { had.lastNear = now; return; }
+    if (hasLoading) return;
+    want(k, now);
+    const after = _looks.get(k);
+    if (after && after.state === 'loading') hasLoading = true;
+  };
+  for (const [k] of [...nearOwn.entries()].sort((a, b) => a[1] - b[1])) ask(k);
+  for (const [k] of [...nearOther.entries()].sort((a, b) => a[1] - b[1])) if (!nearOwn.has(k)) ask(k);
   for (const [k, e] of _looks) {
     if (keep.has(k)) { e.lastNear = now; continue; }
     if (e.state !== 'ready' || now - e.lastNear < FREE_AFTER) continue;

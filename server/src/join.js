@@ -937,6 +937,7 @@ export const joinMethods = {
       }
     }
     session.id = msg.id;
+    this._wsByIdCache = null;   /* v2.3.7183: session acquired an id; refresh O(1) index */
     session.phase = 'joined';   /* v2.3.4830: the session's life (leave.js) */
     /* v2.3.6480: the actor is made below, once the record is loaded (v2.3.6481) */
     /* v2.3.1970: see sanitizeDisplayName above -- this is the copy the
@@ -1050,6 +1051,7 @@ export const joinMethods = {
     session.wheelNear = this._wheelNearFor(session, msg);
     session._wheelWhole = null; session._wheelSeen = null;
     session.lastPlayerStateSent = {};
+    session._stateWholeAt = 0;   /* v2.3.7191: nothing told yet, so no regen flush by the pools alone before the first whole send (persistence.js PS_FLUSH) */
     session._sheetSent = null;   /* v2.3.6925: a join sends your own ATK, DEF and ELO again (sheet.js) */
     // v2.3.1178: mint this session's HTTP economy-endpoint token
     // (delivered in state_sync below; validated by _httpAuthCheck --

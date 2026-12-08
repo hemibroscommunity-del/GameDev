@@ -48,6 +48,7 @@ import { noteGround, litOn } from './litShape.js';   /* v2.3.6963: the ground li
 import { ZONES, wheelLandAt } from '../data/zones.js';   /* v2.3.6964: the Flame Fields' ground holds fire */
 import { isRiding, RIDE_MULT } from '../game/ride.js';   /* v2.3.3843: further ahead of the board */
 import { sw } from '../game/switches.js';   /* v2.3.6382: `?groundsend=0` */
+import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): pace off-screen ground GPU uploads */
 const LAVA_GLOW = !sw('litfx');   /* v2.3.7108: the Flame Fields' lava glows only with the lit effects (_sprite) */
 
 /* v2.3.6964 (card LIT, PR 5): a point of the Flame Fields, past BroTown's
@@ -285,6 +286,9 @@ export class WheelGround {
        world -- the tile layer's black under the ground is not drawn (update) */
     this.coversView = false;
     this.pieces = new Map();   /* "i,j" -> { i, j, sprite, ready, popped, ahead } */
+    this._byInt = new Map();   /* v2.3.7180 (card PERF PR 1): integer (i<<16)|j mirror for zero-string per-frame lookups */
+    this._want = [];           /* v2.3.7180: reused per-frame missing-piece list */
+    this._hasDue = false;      /* v2.3.7180: skip relay scan when zero pieces are due; v2.3.7191: zero HELD pieces, said by update's own walk of them */
     this.inFlight = 0;
     /* v2.3.2959: pieces laid short of a picture (ground-worker.js,
        DOWNLOADS THAT CANNOT STOP THE GROUND) show what they have, plan
@@ -293,7 +297,9 @@ export class WheelGround {
        timer, so one that never comes costs nothing */
     this.relays = 0;
     this._offGot = wheelOnGot((k) => {
-      for (const rec of this.pieces.values()) if (rec.lacking && rec.lacking.indexOf(k) >= 0) rec.due = true;
+      for (const rec of this.pieces.values()) {
+        if (rec.lacking && rec.lacking.indexOf(k) >= 0) { rec.due = true; this._hasDue = true; }
+      }
     });
     this.dead = false;
     this._vx = 0; this._vy = 0;   /* the camera's speed, game px a ms, smoothed */
@@ -344,8 +350,7 @@ export class WheelGround {
     this._placeUnder(info);
     if (this.water) this.water.tick(now);
     const cs = info.chunk.gamePx, C = info.chunk.cols, R = info.chunk.rows;
-    const clampI = (v) => Math.max(0, Math.min(C - 1, v));
-    const clampJ = (v) => Math.max(0, Math.min(R - 1, v));
+    const maxI = C - 1, maxJ = R - 1;
     const grow = isRiding(S) ? Math.max(1, Math.min(groundSendOn(S) ? AHEAD_GROW_SEND : AHEAD_GROW, RIDE_MULT)) : 1;   /* v2.3.3843; v2.3.6382: AHEAD_GROW_SEND */
     const aMax = AHEAD_MAX * grow, aMs = AHEAD_MS * grow;
     const ax = Math.max(-aMax, Math.min(aMax, this._vx * aMs));
@@ -367,10 +372,10 @@ export class WheelGround {
     const mT = T.T ? UNDER_PAD : MARGIN, mB = T.B ? UNDER_PAD : MARGIN;
     const nx0 = cx - mL + Math.min(0, ax), nx1 = cx + viewW + mR + Math.max(0, ax);
     const ny0 = cy - mT + Math.min(0, ay), ny1 = cy + viewH + mB + Math.max(0, ay);
-    const i0 = clampI(Math.floor(nx0 / cs)), i1 = clampI(Math.floor(nx1 / cs));
-    const j0 = clampJ(Math.floor(ny0 / cs)), j1 = clampJ(Math.floor(ny1 / cs));
-    const vi0 = clampI(Math.floor(cx / cs)), vi1 = clampI(Math.floor((cx + viewW) / cs));
-    const vj0 = clampJ(Math.floor(cy / cs)), vj1 = clampJ(Math.floor((cy + viewH) / cs));
+    const i0 = Math.max(0, Math.min(maxI, Math.floor(nx0 / cs))), i1 = Math.max(0, Math.min(maxI, Math.floor(nx1 / cs)));
+    const j0 = Math.max(0, Math.min(maxJ, Math.floor(ny0 / cs))), j1 = Math.max(0, Math.min(maxJ, Math.floor(ny1 / cs)));
+    const vi0 = Math.max(0, Math.min(maxI, Math.floor(cx / cs))), vi1 = Math.max(0, Math.min(maxI, Math.floor((cx + viewW) / cs)));
+    const vj0 = Math.max(0, Math.min(maxJ, Math.floor(cy / cs))), vj1 = Math.max(0, Math.min(maxJ, Math.floor((cy + viewH) / cs)));
     /* ═══ v2.3.3339: THE OVERVIEW UNDER THE PIECES ONLY WHILE ONE IS MISSING ═══
        Found by the frame-rate hunt after the owner's "around 30fps to 40ish
        fps": the whole Wheel's overview was drawn under the ground every frame,
@@ -382,11 +387,12 @@ export class WheelGround {
        wanted, as a piece is only ever asked for here, before the draw. */
     /* v2.3.3452: worked out whether or not the overview is placed yet, as the
        tile layer's black under everything asks it too (coversView, below) */
+    const byInt = this._byInt;
     let covered = true;
-    const ui0 = clampI(Math.floor((cx - UNDER_PAD) / cs)), ui1 = clampI(Math.floor((cx + viewW + UNDER_PAD) / cs));
-    const uj0 = clampJ(Math.floor((cy - UNDER_PAD) / cs)), uj1 = clampJ(Math.floor((cy + viewH + UNDER_PAD) / cs));
+    const ui0 = Math.max(0, Math.min(maxI, Math.floor((cx - UNDER_PAD) / cs))), ui1 = Math.max(0, Math.min(maxI, Math.floor((cx + viewW + UNDER_PAD) / cs)));
+    const uj0 = Math.max(0, Math.min(maxJ, Math.floor((cy - UNDER_PAD) / cs))), uj1 = Math.max(0, Math.min(maxJ, Math.floor((cy + viewH + UNDER_PAD) / cs)));
     for (let j = uj0; j <= uj1 && covered; j++) for (let i = ui0; i <= ui1; i++) {
-      const rec = this.pieces.get(i + ',' + j);
+      const rec = byInt.get((i << 16) | j);
       if (!rec || !rec.ready || !rec.sprite || rec.sprite.destroyed) { covered = false; break; }
     }
     /* QA (mp-frameprofile): window.__btUnderShow keeps it shown, as it was,
@@ -408,9 +414,10 @@ export class WheelGround {
       && cx + viewW + UNDER_PAD <= gw && cy + viewH + UNDER_PAD <= gh;
     const mx = cx + viewW / 2 + ax / 2, my = cy + viewH / 2 + ay / 2;
 
-    const want = [];
+    const want = this._want;
+    want.length = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const rec = this.pieces.get(i + ',' + j);
+      const rec = byInt.get((i << 16) | j);
       const onScreen = i >= vi0 && i <= vi1 && j >= vj0 && j <= vj1;
       if (!rec) {
         const dx = (i + 0.5) * cs - mx, dy = (j + 0.5) * cs - my;
@@ -424,20 +431,35 @@ export class WheelGround {
       }
     }
     /* what is on screen first, then nearest where the camera is heading */
-    want.sort((a, b) => a.on - b.on || a.d - b.d);
+    if (want.length > 1) want.sort((a, b) => a.on - b.on || a.d - b.d);
     if (jumped) want.length = 0;
     const most = inFlightMax(S);   /* v2.3.6382: more on the board */
-    for (const w of want) {
+    for (let wi = 0; wi < want.length; wi++) {
+      const w = want[wi];
       /* a piece laid ahead by the zone gate costs nothing to take */
       if (this.inFlight >= most && !wheelIsWarm(w.i, w.j)) continue;
       this._load(w.i, w.j, info, w.on === 0);
     }
     /* v2.3.2959: then, with room to spare, a short piece whose picture has
        come -- on screen first */
-    if (!this.relays && this.inFlight < most) {
+    /* ═══ v2.3.7191 (card PERF PR 12): THE FLAG IS ABOUT EVERY HELD PIECE ═══
+       v2.3.7180 gave this scan a flag, so a frame with nothing due scans
+       nothing, and put the flag down when the scan found nothing due.  But
+       the scan walks the WINDOW, and a late picture marks every HELD piece
+       due (wheelOnGot, the constructor): pieces are held KEEP_PX past the
+       window, so a short piece waiting just outside it had the flag put down
+       over it, and when you walked back it came on screen in the plan's flat
+       colour and stayed so until another late picture put the flag up again,
+       or you walked on far enough to let it go, and back: the plain ground
+       that v2.3.4400 ended for the pieces laid ahead (_load, below).  So the
+       scan never puts the flag down: the walk of the held pieces at the foot
+       of update, which every frame makes anyway, says whether one of them is
+       still due.  A frame with no held piece due still scans nothing.
+       Suite: ground-due. */
+    if (this._hasDue && !this.relays && this.inFlight < most) {
       let best = null, bestOn = false;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const rec = this.pieces.get(i + ',' + j);
+        const rec = byInt.get((i << 16) | j);
         if (!rec || !rec.ready || !rec.due) continue;
         const on = i >= vi0 && i <= vi1 && j >= vj0 && j <= vj1;
         if (!best || (on && !bestOn)) { best = rec; bestOn = on; }
@@ -449,11 +471,12 @@ export class WheelGround {
     const kT = T.T ? 0 : KEEP_PX, kB = T.B ? 0 : KEEP_PX;
     const k0 = Math.floor((nx0 - kL) / cs), k1 = Math.floor((nx1 + kR) / cs);
     const l0 = Math.floor((ny0 - kT) / cs), l1 = Math.floor((ny1 + kB) / cs);
-    let resident = 0, short = 0;
+    let resident = 0, short = 0, heldDue = false;
     for (const [key, rec] of this.pieces) {
       if (rec.i < k0 || rec.i > k1 || rec.j < l0 || rec.j > l1) this._free(key, rec);
-      else if (rec.ready) { resident++; if (rec.lacking) short++; }
+      else if (rec.ready) { resident++; if (rec.lacking) short++; if (rec.due) heldDue = true; }
     }
+    this._hasDue = heldDue;   /* v2.3.7191: a HELD piece is due, in the window or past it (the scan above) */
     wheelStats.resident = resident;
     wheelStats.short = short;
     wheelStats.loading = this.inFlight;
@@ -461,17 +484,19 @@ export class WheelGround {
 
   _load(i, j, info, onScreen) {
     const key = i + ',' + j;
+    const ik = (i << 16) | j;
     const warm = wheelIsWarm(i, j);
     const rec = { i, j, sprite: null, ready: false, popped: false, ahead: warm };   /* v2.3.4094: + ahead */
     if (onScreen && !warm) { rec.popped = true; wheelStats.popIns++; }
     this.pieces.set(key, rec);
+    this._byInt.set(ik, rec);
     if (!warm) this.inFlight++;
     wheelChunk(i, j).then((m) => {
       if (!warm) this.inFlight--;
       /* freed, or the whole ground torn down, while it was being laid --
          v2.3.3076: or its renderer gone (_orphaned) */
       if (this.dead || this._orphaned() || this.pieces.get(key) !== rec) return;
-      rec.sprite = this._sprite(m, info, i, j);
+      rec.sprite = this._sprite(m, info, i, j, onScreen);
       rec.ready = true;
       if (this.water) this.water.set(key, i, j, m.wf, info, rec.sprite.texture, rec.sprite);
       this._short(rec, m);
@@ -485,15 +510,16 @@ export class WheelGround {
          again with whatever has come since, and from here on this ground
          hears of the rest (wheelOnGot, the constructor). */
       if (warm && rec.lacking) rec.due = true;
+      if (rec.due) this._hasDue = true;
     }).catch(() => {
       if (!warm) this.inFlight--;
-      if (this.pieces.get(key) === rec) this.pieces.delete(key);
+      if (this.pieces.get(key) === rec) { this.pieces.delete(key); this._byInt.delete(ik); }
     });
   }
 
   /* the sprite of a piece the worker laid: one ground px of the apron shown
      each side, half a game px */
-  _sprite(m, info, i, j) {
+  _sprite(m, info, i, j, onScreen = true) {
     const a = info.chunk.apronPx - 1, cs = info.chunk.gamePx, half = cs / info.chunk.px;
     /* v2.3.6964 (card LIT, PR 5): a piece in the Flame Fields holds fire --
        its lava's and embers' colours glow (litShape.js litLight).
@@ -505,7 +531,7 @@ export class WheelGround {
     s.x = i * cs - half; s.y = j * cs - half;
     s.width = cs + 2 * half; s.height = cs + 2 * half;
     this.pieceRoot.addChild(s);
-    this._toGpu(src);
+    this._toGpu(src, onScreen);
     return s;
   }
 
@@ -570,9 +596,17 @@ export class WheelGround {
      Kept when there is no renderer to upload with, or its context is lost
      (an upload there would not count), or the upload throws -- the piece is
      then uploaded the usual way, from its source, when first drawn. */
-  _toGpu(src) {
+  _toGpu(src, onScreen = true) {
     const r = this._app && this._app.renderer;
     if (!r || !r.texture || typeof r.texture.initSource !== 'function') return;
+    /* v2.3.7186 (card PERF): ahead (off-screen) ground chunks pace through
+       uploadQueue so 6 in-flight chunks never stack synchronous texImage2D
+       calls on one skateboard frame; onDone frees the CPU bytes right after
+       upload.  On-screen chunks upload immediately. */
+    if (!onScreen) {
+      if (queueGpuUpload(src, { priority: 0, onDone: () => letGoOfColours(src) })) return;
+      if (src._gpuData && src._gpuData[r.uid]) return;
+    }
     try {
       const gl = r.gl;
       if (gl && typeof gl.isContextLost === 'function' && gl.isContextLost()) return;
@@ -611,14 +645,16 @@ export class WheelGround {
       const due = rec.due;
       this._short(rec, m);
       rec.due = due && !!rec.lacking;
+      if (rec.due) this._hasDue = true;
     }).catch(() => {
       this.relays--;
-      if (this.pieces.get(key) === rec) rec.due = true;
+      if (this.pieces.get(key) === rec) { rec.due = true; this._hasDue = true; }
     });
   }
 
   _free(key, rec) {
     this.pieces.delete(key);
+    this._byInt.delete((rec.i << 16) | rec.j);
     if (!rec.ready) this._dropped = (this._dropped || 0) + 1;   /* v2.3.6382: QA, asked and let go before it came (__btGroundCover) */
     if (this.water) this.water.drop(key);
     if (rec.sprite) {

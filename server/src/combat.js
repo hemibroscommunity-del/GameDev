@@ -2322,6 +2322,10 @@ export const combatMethods = {
           // Push player_state synchronously so the bumped hp lands the
           // same tick instead of waiting for _flushPendingPlayerStates.
           this._sendPlayerState(killerWs, killerId);
+          // v2.3.7183: already emitted synchronously above — drop the
+          // duplicate end-of-tick flush queued by the recipients loop.
+          this.pendingPlayerStateFlush.delete(killerId);
+          if (this._pendingFullFlush) this._pendingFullFlush.delete(killerId);
         }
       }
 

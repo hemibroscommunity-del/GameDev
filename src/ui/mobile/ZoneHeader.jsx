@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState } from 'react';
 import { loginSpinBus, loginSpinNextWords } from '@/game/loginSpinWheel.js'; /* v2.3.4295: the free daily spin's button */
 import { LOGIN_SPIN_URLS } from '@/rendering/loginSpinPreload.js';
 import { COL, getState } from './dash/common.js';
@@ -28,6 +28,8 @@ import { SAY as OG } from '../../data/say/ogHud.js';
 import { topBarLive } from '../../game/topBar.js';   /* v2.3.6930 (card OG part 9): no top bar; its stand-in */
 import NoTopBar from '../hud/NoTopBar.jsx';
 import { onDevDoor } from '../hud/devDoor.js';
+import { drawStore, drawNow } from '../../game/drawOnChange.js';   /* v2.3.7182: dirty-gate 500ms poll */
+import { railLook } from '../../game/railLook.js';   /* v2.3.7191: the poll's key holds what the rail draws */
 
 /* ═══ v2.3.2892 -> v2.3.3974: THE HOUR'S ICON IS GONE ═══
    v2.3.2892 put a day/night icon beside the zone name (the owner: "Add a time
@@ -144,12 +146,53 @@ export const ZoneHeader = ({ onExit }) => {
   /* v2.3.3695: the XP bar shows the moment XP lands (game/xpBar.js tells
      us), not on the next 500 ms beat below */
   useEffect(() => onXpBar(() => force((v) => v + 1)), []);
+  /* v2.3.7182: dirty-gate the 500ms beat via drawOnChange without adding any
+     new open-hand getState() reach (reads stateSnapRef populated on render) */
+  /* ═══ v2.3.7191: THE BEAT'S KEY HOLDS WHAT THE RAIL DRAWS (game/railLook.js) ═══
+     v2.3.7182's key was the zone, the gold, the AP, the XP bar and a spin term that read two fields off a METHOD
+     (`loginSpinBus.state`: always 0).  It left out what else this render reads from the game's state, and this
+     component is BroTown's sibling, so each of these waited for an unrelated change where the old beat drew it
+     within half a second: the TEST MODE tag (the owner flips test mode in the Test panel and the tag stays as
+     it was), the place's name, the worker's achievement record coming (`known`: the draw that takes the "+N AP"
+     word's first reading, without which the first gain is not said), and with the bar drawn its gold (hidden
+     until the worker's record is in), its spin slot and its Log out door.  (Read from the code and played in
+     node; none of it was seen on a phone.)  Each fact below is read the way the render under it reads it, and
+     railLook makes the key (server/test/rail-look.test.mjs).  The XP bar keeps the rail drawing only where one
+     is drawn (the bar), not behind the stand-in, which has none. */
+  const stateSnapRef = useRef(null);
   useEffect(() => {
-    const id = setInterval(() => force(v => v + 1), 500);
+    const st = drawStore();
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const S0 = stateSnapRef.current;
+      if (!S0) { force((v) => v + 1); return; }
+      const bar0 = topBarLive(ui2FrameOn());
+      const apOn0 = achvLive(S0);
+      const f = {
+        bar: bar0, zone: S0.currentZone, test: testModeOn(S0), coins: S0.rpg && S0.rpg.coins,
+        /* the stand-in draws a name only off the Wheel (below): on it nothing is asked of the ground */
+        title: (bar0 || S0.currentZone !== 'wheel') ? placeName(S0) : '',
+        ap: apOn0 ? achvApTotal(S0) : 0, apKnown: !!(apOn0 && S0._achv && S0._achv.known),
+      };
+      if (bar0) {
+        const xb0 = S0._xpBar || null;
+        const hudBar0 = charHudOn() && !(hudArtOn() && hudBelowLive(ui2FrameOn()));
+        const gold0 = topGoldModel(S0, topGoldOn());
+        f.xpOn = !hudBar0 && (xpBarShown(xb0, Date.now()) || (!!xb0 && typeof window !== 'undefined' && window.__btXpHold === true));
+        f.xpAt = xb0 && xb0.at;
+        f.xpGain = xb0 && xb0.gain;
+        f.gold = gold0 ? gold0.n : null;
+        f.spinCap = !!(S0._serverCaps && S0._serverCaps.loginspin);
+        f.door = logoutOnBar(menus3On(), !!(isWheelTrialZone(S0.currentZone) && wheelMapInfo()));
+      }
+      const look = railLook(f);
+      if (drawNow(st, look.key, look.moving)) startTransition(() => force((v) => v + 1));
+    }, 500);
     return () => clearInterval(id);
   }, []);
 
   const S = getState();
+  stateSnapRef.current = S;
   if (!S) return null;
 
   /* ═══ v2.3.4183: THE GOLD AND THE ACHIEVEMENT POINTS LEAVE THE BAR ═══

@@ -40,7 +40,7 @@
 import { readFileSync } from 'node:fs';
 import { readSystem } from './lib/filesOf.mjs';
 import { createRequire } from 'node:module';
-import { freeFireOn, freeArrow, freeArrowGo, twoButtonPress, twoButtonRelease, twoButtonSlide } from '../../src/game/freeAttack.js';
+import { freeFireOn, freeArrow, freeArrowGo, heldAimLoose, twoButtonPress, twoButtonRelease, twoButtonSlide } from '../../src/game/freeAttack.js';
 import { setManualCombat } from '../../src/game/manualCombat.js';
 
 let failures = 0, passes = 0;
@@ -80,6 +80,44 @@ for (const [fn, name] of [[freeFireOn, 'freefire']]) {
   delete globalThis.location;
   setManualCombat(4);
   check('3. freeArrowGo: mode 4: no, not counted', freeArrowGo(S, true) === false && S._freeShots === 1, S);
+  setManualCombat(5);
+}
+
+/* 3b. v2.3.6651 (card PAD; the owner, 2026-12-08: "Make it so bow shoots
+   arrows whenever aim is held down"): the held combat's right stick, a bow
+   DRAGGED and held, looses with nothing on its line; a tap, a mouse, a lock,
+   a sword, the swipes, the two buttons' disc and `?freefire=0` do not. */
+{
+  const held = (o) => Object.assign({ rpg: { activeSlot: 'ranged' }, _aiming: true, _aimSrc: 'stick', autoAttack: true }, o || {});
+  setManualCombat(4);
+  const S = held();
+  check('3b. heldAimLoose: mode 4, a bow aimed and held: yes', heldAimLoose(S) === true, S);
+  check('3b. freeArrowGo: mode 4, a bow aimed and held, no tap: yes, counted', freeArrowGo(S, false) === true && S._freeShots === 1, S);
+  setManualCombat(0);
+  check('3b. heldAimLoose: mode 0 (the old held combat): yes', heldAimLoose(held()) === true);
+  setManualCombat(4);
+  const no = [
+    ['the aim let go', held({ _aiming: false })],
+    ['the held attack off', held({ autoAttack: false })],
+    ['the mouse\'s aim', held({ _aimSrc: 'mouse' })],
+    ['a lock\'s aim', held({ _aimSrc: 'lock' })],
+    ['a tap\'s aim', held({ _aimSrc: 'tap' })],
+    ['a sword', held({ rpg: { activeSlot: 'melee' } })],
+    ['a staff (it fires with no target already)', held({ rpg: { activeSlot: 'staff' } })],
+    ['no rpg', held({ rpg: null })],
+    ['the two buttons\' disc (stickLoose\'s)', held({ _discKind: 'latch' })],
+    ['a truthy stand-in for the aim', held({ _aiming: 1 })],
+  ];
+  const wrong = no.filter(([, s]) => heldAimLoose(s) !== false).map(([n]) => n);
+  check('3b. heldAimLoose: no for every other hold', wrong.length === 0, wrong);
+  check('3b. heldAimLoose: no state: no (no throw)', heldAimLoose(null) === false && heldAimLoose(undefined) === false);
+  setManualCombat(1);
+  check('3b. heldAimLoose: the swipes (1): no (a flick is their arrow)', heldAimLoose(held()) === false);
+  setManualCombat(4);
+  globalThis.location = { search: '?freefire=0' };
+  const S2 = held();
+  check('3b. freeArrowGo: ?freefire=0: no, not counted', freeArrowGo(S2, false) === false && !S2._freeShots, S2);
+  delete globalThis.location;
   setManualCombat(5);
 }
 

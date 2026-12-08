@@ -69,7 +69,6 @@ import { npcArtUrl } from './npcSprites.js';
 import { sw } from '../game/switches.js';   /* v2.3.5983: `?townparts=0` */
 import { forEachWheelSwayer, forEachWheelFlag } from './wheelObjects.js';   /* v2.3.3000: the Wheel's trees and bushes sway; v2.3.3382: and the Town Hall's flag waves */
 import { forEachGrottoSwayer } from './grottoFx.js';   /* v2.3.3567: and the Goo Grotto's ferns */
-import { LEAF_SWAY, walkBendOn, walkersOf, walkPush, WALK_BEND } from '../game/matterTable.js';   /* v2.3.7142: the leaf rule's sway numbers (card MAT); v2.3.7145: + bent by a walker */
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -255,10 +254,19 @@ export function loadWorldLifeParts() {
    the world's life; exported from here as before */
 export { gustAt };
 
-/* How each kind of thing moves.  v2.3.7142 (card MAT, PR 3): the leaf rule's
-   numbers, moved verbatim into the matter table (src/game/matterTable.js
-   LEAF_SWAY, its notes with them): one place says how leaf sways. */
-const SWAY = LEAF_SWAY;
+/* How each kind of thing moves.  Degrees at the TOP of the object.
+   f0 is the natural sway frequency (Hz), zeta its damping. */
+const SWAY = {
+  tree:   { f0: 0.42, zeta: 0.12, lean: 0.55, turb: 0.42, gust: 1.5, max: 3.4 },
+  pine:   { f0: 0.36, zeta: 0.14, lean: 0.45, turb: 0.34, gust: 1.2, max: 2.8 },
+  shrub:  { f0: 0.9,  zeta: 0.2,  lean: 0.9,  turb: 0.9,  gust: 2.2, max: 4.5 },
+  canopy: { f0: 0.3,  zeta: 0.28, lean: 0.2,  turb: 0.28, gust: 0.55, max: 1.2 },
+  /* v2.3.3567: a fern -- the owner's "a little Breeze for the ferns": quick
+     and light like a shrub, but a breeze, not a gale: its fronds' tips move a
+     couple of px, so the shade under them cut out of the picture
+     (tools/world/add-dungeon-art.mjs) shows only as their own shadow */
+  fern:   { f0: 0.75, zeta: 0.22, lean: 0.35, turb: 0.8,  gust: 1.2, max: 2.6 },
+};
 
 /* ═══ v2.3.3001: WHAT A GUST SHAKES LOOSE OF A WHEEL TREE ═══
    The old map's trees let a needle go when a strong gust went through them
@@ -444,10 +452,15 @@ export class WorldLife {
     const wind = windAt(filming ? (this._filmT0 || (this._filmT0 = now)) + t * 1000 : now);
     let lamp = 0;
     try { lamp = lightingAt(dayPhase(now)).lamp || 0; } catch (e) { /* no sky: day */ }
-    const probe = { calm, t: +t.toFixed(2), wind: +wind.speed.toFixed(1), sway: [], parts: [], riders: [], smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: [], lootGlints: 0, oreGlints: 0 };
+    /* v2.3.7180 (card PERF PR 1): skip ~50-70 probe object + ~200 string allocs
+       per frame in production when window.__btProbe is not active. */
+    const _probing = typeof window !== 'undefined' && !!window.__btProbe;
+    const probe = _probing
+      ? { calm, t: +t.toFixed(2), wind: +wind.speed.toFixed(1), sway: [], parts: [], riders: [], smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: [], lootGlints: 0, oreGlints: 0 }
+      : (this._noProbe || (this._noProbe = { calm: false, t: 0, wind: 0, sway: null, parts: null, riders: null, smoke: 0, sparks: 0, glints: 0, glows: 0, streaks: 0, needles: 0, breathing: null, lootGlints: 0, oreGlints: 0 }));
     this._cam = cam || null;
     try { this._updateTrees(S, t, dt, wind, fx, calm, now, probe); } catch (e) { this._err('trees', e); }
-    try { this._updateWheelSway(t, dt, wind, calm, probe, S); } catch (e) { this._err('wheelsway', e); }
+    try { this._updateWheelSway(t, dt, wind, calm, probe); } catch (e) { this._err('wheelsway', e); }
     try { this._updateWheelFlags(t, dt, wind, calm, probe); } catch (e) { this._err('wheelflags', e); }
     try { this._updateGrottoSway(t, dt, wind, calm, probe); } catch (e) { this._err('grottosway', e); }
     try { this._updatePropSway(S, t, dt, wind, er, calm, probe); } catch (e) { this._err('props', e); }
@@ -484,11 +497,10 @@ export class WorldLife {
     return deg * DEG;
   }
 
-  _swayStep(kind, st, x, y, t, dt, wind, push = 0) {
+  _swayStep(kind, st, x, y, t, dt, wind) {
     const P = SWAY[kind];
-    /* v2.3.7145 (card MAT): `push`, degrees a walker bends it (matterTable.js walkPush), added to the wind's lean */
-    springStep(st, this._target(kind, st, x, y, t, wind) + push * DEG, dt, P.f0, P.zeta);
-    const mx = (P.max + (push < 0 ? -push : push)) * DEG;
+    springStep(st, this._target(kind, st, x, y, t, wind), dt, P.f0, P.zeta);
+    const mx = P.max * DEG;
     if (st.th > mx) { st.th = mx; st.om = 0; } else if (st.th < -mx) { st.th = -mx; st.om = 0; }
     return st.th;
   }
@@ -527,7 +539,7 @@ export class WorldLife {
       if (st.gust > 0.75 && Math.random() < dt * 0.18) this._dropNeedles(spr, 1, wind);
       /* the ground point is the contract (depth, hit-tests, footprints):
          published so a test can hold it to "never moves" */
-      if (probe.sway.length < 24) probe.sway.push({ kind: 'tree', id: n.id != null ? String(n.id) : null, x: Math.round(n.x), y: Math.round(n.y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2), chopAt: n._lifeChopAt || 0, shiver: +st.shiver.toFixed(2), footDy: +(spr.y - n.y).toFixed(2) });
+      if (probe.sway && probe.sway.length < 24) probe.sway.push({ kind: 'tree', id: n.id != null ? String(n.id) : null, x: Math.round(n.x), y: Math.round(n.y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2), chopAt: n._lifeChopAt || 0, shiver: +st.shiver.toFixed(2), footDy: +(spr.y - n.y).toFixed(2) });
     }
   }
 
@@ -540,18 +552,15 @@ export class WorldLife {
      sprite's own transform, sways with it.  A hit's shake (wheelObjects
      _motion) rotates the same sprite on top; the two add.  Off screen it is
      not drawn, so it is not stepped either. */
-  _updateWheelSway(t, dt, wind, calm, probe, S) {
+  _updateWheelSway(t, dt, wind, calm, probe) {
     let n = 0;
-    /* v2.3.7145 (card MAT): who walks, gathered once a frame (?walkbend=1) */
-    const W = this._walkers || (this._walkers = new Float64Array(2 * WALK_BEND.MAX_WALKERS));
-    const nW = walkBendOn() ? walkersOf(S, W) : 0;
     /* QA (mp-wheelshadows): every tree in a strong gust at once -- a real
        one passes a given tree ~1% of the time */
     const gustAll = typeof window !== 'undefined' && window.__btGustAll === true;
     forEachWheelSwayer((spr, kind, x, y, crown) => {
       if (calm) { if (spr.skew.x !== 0) spr.skew.x = 0; return; }
       const st = this._spring(spr, x, y);
-      const th = this._swayStep(kind, st, x, y, t, dt, wind, (nW && kind === 'shrub') ? walkPush(x, y, W, nW) : 0);
+      const th = this._swayStep(kind, st, x, y, t, dt, wind);
       spr.skew.x = -th;
       n++;
       /* v2.3.3001: a strong gust shakes a bit of its crown loose, at the old
@@ -560,7 +569,7 @@ export class WorldLife {
         this._dropNeedles(spr, 1, wind, CROWN_BITS[crown]);
         this._wheelBits[crown] = (this._wheelBits[crown] || 0) + 1;
       }
-      if (probe.sway.length < 24) probe.sway.push({ kind: 'wheel-' + kind, id: null, x: Math.round(x), y: Math.round(y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2), footDy: +(spr.y - y).toFixed(2) });
+      if (probe.sway && probe.sway.length < 24) probe.sway.push({ kind: 'wheel-' + kind, id: null, x: Math.round(x), y: Math.round(y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2), footDy: +(spr.y - y).toFixed(2) });
     });
     probe.wheelSway = n;
     probe.wheelBits = this._wheelBits;
@@ -610,7 +619,7 @@ export class WorldLife {
       const th = this._swayStep(kind, st, spr.x, spr.y, t, dt, wind);
       spr.skew.x = -th;
       if (kind === 'pine' && st.gust > 0.8 && Math.random() < dt * 0.25) this._dropNeedles(spr, 1, wind);
-      probe.sway.push({ kind, id, x: Math.round(spr.x), y: Math.round(spr.y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2) });
+      if (probe.sway) probe.sway.push({ kind, id, x: Math.round(spr.x), y: Math.round(spr.y), deg: +(th / DEG).toFixed(2), gust: +st.gust.toFixed(2) });
     }
   }
 
@@ -639,8 +648,10 @@ export class WorldLife {
       spr.x = f.x + ax - (c * ax - s * ay);
       spr.y = f.y + ay - (s * ax + c * ay);
       /* where the hang point actually ended up, against where it rests */
-      const hx = spr.x + (c * ax - s * ay) - (f.x + ax), hy = spr.y + (s * ax + c * ay) - (f.y + ay);
-      probe.sway.push({ kind: 'canopy', id: f.id, deg: +(th / DEG).toFixed(2), hangErr: +Math.hypot(hx, hy).toFixed(3) });
+      if (probe.sway) {
+        const hx = spr.x + (c * ax - s * ay) - (f.x + ax), hy = spr.y + (s * ax + c * ay) - (f.y + ay);
+        probe.sway.push({ kind: 'canopy', id: f.id, deg: +(th / DEG).toFixed(2), hangErr: +Math.hypot(hx, hy).toFixed(3) });
+      }
     }
   }
 
@@ -863,7 +874,7 @@ export class WorldLife {
          (depthSort.applyGroundSort) -- see TRAPS §115 */
       if (r.c._ridesOn !== host) r.c._ridesOn = host;
       r.c.visible = true;
-      probe.riders.push({ id, layer: r.c.parent && r.c.parent.label || null, hostLayer: host.parent && host.parent.label || null,
+      if (probe.riders) probe.riders.push({ id, layer: r.c.parent && r.c.parent.label || null, hostLayer: host.parent && host.parent.label || null,
         dy: +(r.c.y - host.y).toFixed(2), dz: +(r.c.zIndex - host.zIndex).toFixed(2), parts: r.parts.length });
       const kx = Math.abs(host.scale.x) || 1;
       this._stepParts(r, id, host, t, dt, wind, calm, probe);
@@ -905,7 +916,7 @@ export class WorldLife {
           th = Math.max(-P.amp * 2, Math.min(P.amp * 2, P.st.th));
         }
         P.s.rotation = th;
-        probe.parts.push({ prop: id, id: P.id, kind: 'swing', deg: +(th / DEG).toFixed(2) });
+        if (probe.parts) probe.parts.push({ prop: id, id: P.id, kind: 'swing', deg: +(th / DEG).toFixed(2) });
       } else if (P.kind === 'flag') {
         /* v2.3.2816: the building's form shade at the flag's height (see _buildRider) */
         const tint = shadeOn ? P.shade : 0xffffff;
@@ -914,7 +925,7 @@ export class WorldLife {
         const base = P.base;
         if (calm) {
           if (!P.rest) { pos.set(base); P.m.geometry.getBuffer('aPosition').update(); P.rest = true; }
-          probe.parts.push({ prop: id, id: P.id, kind: 'flag', amp: 0 });
+          if (probe.parts) probe.parts.push({ prop: id, id: P.id, kind: 'flag', amp: 0 });
           continue;
         }
         P.rest = false;
@@ -933,7 +944,7 @@ export class WorldLife {
           pos[k * 2 + 1] = by + A * env * Math.sin(ph);
         }
         P.m.geometry.getBuffer('aPosition').update();
-        probe.parts.push({ prop: id, id: P.id, kind: 'flag', amp: +A.toFixed(2), tipDy: +(pos[(8) * 2 + 1] - base[(8) * 2 + 1]).toFixed(2) });
+        if (probe.parts) probe.parts.push({ prop: id, id: P.id, kind: 'flag', amp: +A.toFixed(2), tipDy: +(pos[(8) * 2 + 1] - base[(8) * 2 + 1]).toFixed(2) });
       }
     }
   }
@@ -1181,7 +1192,7 @@ export class WorldLife {
         const br = breath(t * TAU / b.T + b.ph);
         fig.scale.y = b.sy * (1 + 0.013 * b.k * br);
         fig.scale.x = b.sx * (1 + 0.004 * b.k * br);
-        if (probe.breathing.length < 12) probe.breathing.push({ who: 'npc', id: String(id), k: +b.k.toFixed(2), sy: +(fig.scale.y / b.sy).toFixed(4) });
+        if (probe.breathing && probe.breathing.length < 12) probe.breathing.push({ who: 'npc', id: String(id), k: +b.k.toFixed(2), sy: +(fig.scale.y / b.sy).toFixed(4) });
       }
     }
     if (er.monsterDisplays && !calm) {
@@ -1197,7 +1208,7 @@ export class WorldLife {
         const br = breath(t * TAU / 2.9 + hashStr(String(id)) * TAU);
         body.scale.y *= 1 + 0.02 * k * br;
         body.scale.x *= 1 - 0.006 * k * br;
-        if (probe.breathing.length < 24) probe.breathing.push({ who: 'monster', id: String(id), k: +k.toFixed(2) });
+        if (probe.breathing && probe.breathing.length < 24) probe.breathing.push({ who: 'monster', id: String(id), k: +k.toFixed(2) });
       }
     }
   }
@@ -1256,7 +1267,11 @@ export class WorldLife {
         const s = new Sprite(FX.star || Texture.EMPTY);
         s.anchor.set(0.5);
         s.blendMode = 'add';
-        s.visible = false;
+        /* v2.3.7180 (card PERF PR 1): keep visible=true and hide via alpha/scale
+           so periodic ore glints never trigger structureDidChange rebuilds in
+           layers.entities / layers.gatherNodesFront (TRAPS §218). */
+        s.alpha = 0;
+        s.scale.set(0);
         c.addChild(s);
         r = { c, s, per: 3.2 + hash01(n.x | 0, n.y | 0) * 2.2, off: hash01(n.y | 0, n.x | 0) };
         this._ore.set(spr, r);
@@ -1264,7 +1279,7 @@ export class WorldLife {
       if (r.c.parent !== spr.parent) spr.parent.addChild(r.c);
       r.c.x = spr.x; r.c.y = spr.y + 1;
       const ph = ((t + r.off * r.per) % r.per) / 0.55;
-      if (calm || ph >= 1) { r.s.visible = false; continue; }
+      if (calm || ph >= 1) { if (r.s.alpha !== 0) { r.s.alpha = 0; r.s.scale.set(0); } continue; }
       if (ph < 0.02 || r.cycle == null) {
         /* a new spot each flash, somewhere on the rock's upper half */
         r.cycle = Math.floor((t + r.off * r.per) / r.per);
@@ -1278,7 +1293,6 @@ export class WorldLife {
       r.s.rotation = ph * 0.5;
       r.s.alpha = 0.85 * pulse * (1 - 0.5 * lamp);
       r.s.tint = 0xe8f4ff;
-      r.s.visible = true;
       probe.oreGlints++;
     }
     for (const [spr, r] of this._ore) {

@@ -24,7 +24,7 @@
  * (`?gearwalk=0`, a Windows or Mac computer, no WebGL2, the look program's
  * shine not built, a sheet not in the set).
  */
-import { getLookPartFrames, lookHas, lookSheenOn, lookSheenState, lookPaletteWanted, lookSetsSettled, registerLookSheets, preloadLookSheets, whenLookKnown } from './lookPalette.js';
+import { getLookPartFrame, lookManifest, lookHas, lookSheenOn, lookSheenState, lookPaletteWanted, lookSetsSettled, registerLookSheets, preloadLookSheets, whenLookKnown } from './lookPalette.js';
 import { getGearFrame, getGearFramePhased, setGearDrawnElsewhere, setGearPreloadSkip } from './gearSheets.js';
 import { gearArtSafe } from './gearVariants.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
@@ -46,8 +46,8 @@ export function gearWalkOn() {
   return _wanted && lookSheenOn();
 }
 
-/* the sheet's frames, 'wait', or null (the RGBA sheet) */
-function framesOf(slot, item, pose, dir) {
+/* the sheet's name, 'wait', or null (the RGBA sheet) */
+function sheetOf(slot, item, pose, dir) {
   if (!_wanted || !SLOTS.has(slot) || !lookPaletteWanted()) return null;
   const art = gearArtSafe(slot, item);
   if (!art) return null;
@@ -65,27 +65,34 @@ function framesOf(slot, item, pose, dir) {
   }
   const sheet = slot + '-' + pose + '-' + dir;
   if (sheen !== true || !lookHas('gearwalk', sheet)) return null;
-  const list = getLookPartFrames('gearwalk', sheet, ENTRIES, OPTS);
-  return list && list.length ? list : null;
+  return sheet;
 }
 
 /** A walking armour piece's frame to draw: the numbers', null (wait), or
  *  the RGBA sheet's (getGearFrame). */
 export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
-  const L = framesOf(slot, item, pose, dir);
-  if (L === 'wait') return null;
-  if (L) { _stats.looked++; return L[((frameIdx % L.length) + L.length) % L.length]; }
+  const sheet = sheetOf(slot, item, pose, dir);
+  if (sheet === 'wait') return null;
+  if (sheet) {
+    const t = getLookPartFrame('gearwalk', sheet, frameIdx, ENTRIES, OPTS);
+    if (t) { _stats.looked++; return t; }
+  }
   _stats.old++;
   return getGearFrame(slot, item, pose, dir, frameIdx);
 }
 /** ...by the jog's phase (the full set's figure: getGearFramePhased). */
 export function gearDrawFramePhased(slot, item, pose, dir, phase) {
-  const L = framesOf(slot, item, pose, dir);
-  if (L === 'wait') return null;
-  if (L) {
-    _stats.looked++;
-    const p = ((phase % 1) + 1) % 1;
-    return L[Math.min(L.length - 1, Math.floor(p * L.length))];
+  const sheet = sheetOf(slot, item, pose, dir);
+  if (sheet === 'wait') return null;
+  if (sheet) {
+    const m = lookManifest('gearwalk');
+    const e = m && m.sheets && m.sheets[sheet];
+    const n = e && e.cells ? e.cells.length : 0;
+    if (n > 0) {
+      const p = ((phase % 1) + 1) % 1;
+      const t = getLookPartFrame('gearwalk', sheet, Math.min(n - 1, Math.floor(p * n)), ENTRIES, OPTS);
+      if (t) { _stats.looked++; return t; }
+    }
   }
   _stats.old++;
   return getGearFramePhased(slot, item, pose, dir, phase);

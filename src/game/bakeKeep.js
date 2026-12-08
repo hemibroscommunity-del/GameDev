@@ -57,8 +57,9 @@
  * (keepTell), so a job that arrives first is baked as today.
  */
 
-/** The keep's own version: bump it to empty every phone's store. */
-export const KEEP_V = 1;
+/** The keep's own version: bump it to empty every phone's store.
+ *  v2.3.7184: bumped to 2 to purge armoured look bakes written while lookExpand.js left bit 32 (lit) in ds. */
+export const KEEP_V = 2;
 /** The store's name (IndexedDB, the worker's alone). */
 export const KEEP_DB = 'bt-bakekeep';
 /** The cap: about four armour sets (a drawn bro's set measured ~4.5 MB raw:

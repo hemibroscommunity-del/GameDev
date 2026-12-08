@@ -111,7 +111,20 @@ export const shieldWearMethods = {
       bagIt(ps, field, worn, 'shield_off');
       ps.shield = null;
       ps._shieldKnown = true;
-      if (worn) this._shieldWearSaved(session.id, ps);
+      if (worn) {
+        this._shieldWearSaved(session.id, ps);
+        /* v2.3.7191: "answered by the player_state echo", and this sends
+           none: the echo rode the regen flush, which since v2.3.7183's fast
+           path sees only the pools.  A shield coming on or off is told all
+           the same, by the regen tick's bars check (partners.js: the Stamina
+           bar's partner is a shield; your own DEF and ELO go with it), but
+           not under `partners: false`, and not one shield swapped for
+           another, below (measured on v2.3.7183, 2026-12-07).  Owed, so the
+           answer does not hang on another system's switch: the next regen
+           flush is the whole compare (persistence.js PS_FLUSH; suite
+           perf-hotpaths 1k). */
+        if (this._playerStateOwed) this._playerStateOwed(ps);
+      }
       return 'none';
     }
 
@@ -150,6 +163,7 @@ export const shieldWearMethods = {
     ps.shield = piece;
     ps._shieldKnown = true;
     this._shieldWearSaved(session.id, ps);
+    if (this._playerStateOwed) this._playerStateOwed(ps);   /* v2.3.7191: as for a shield off, above */
     return 'worn';
   },
 
