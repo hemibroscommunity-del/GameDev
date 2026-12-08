@@ -53,6 +53,8 @@ export const SAY = Object.freeze({
   'heroExpanded.spendButton': 'Spend point',
   'heroExpanded.spentNote': { one: '✓ {n} point spent', other: '✓ {n} points spent' },
   'heroExpanded.lanePickShared': 'Unspent Points',
+  /* v2.3.6995 (card PTS): the character's tab when a weapon's free pot pays it (statWindow.jsx sharedTabLabel) */
+  'heroExpanded.lanePickPot': 'Character or {w}',
 
   /* a column head's explainer */
   'heroExpanded.sharedInfoTitle': 'Shared — Level {level}',
