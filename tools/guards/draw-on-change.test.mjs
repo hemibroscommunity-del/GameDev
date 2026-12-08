@@ -13,11 +13,22 @@
  *   4. a cast, played: the button's own keys through a cooldown and its
  *      flash -- drawn every frame of the 3 s, once when the flash starts,
  *      once when it ends, and not again.
+ *   5. v2.3.7191 (card PERF PR 12): `?drawgate=0`, the rule's off-ramp for
+ *      one phone.  With it in the address every look draws, at rest too, as
+ *      each view did before it was put behind the rule (v2.3.7182 put five
+ *      more there with no switch, three with a key that left out what they
+ *      draw: TRAPS section 346).  Without it, and with any other word in the
+ *      address, the rule is as in 1 to 4.
  *
  * BREAK PROOF, each tried by hand, 2026-11-26:
  *   a. drawNow returns true always                    -> FAIL 1b, 1c, 1e, 2b, 3, 4b
  *   b. drawNow ignores `moving`                        -> FAIL 2a, 4a
  *   c. drawNow never stores the key                    -> FAIL 1b, 1c, 1e, 2b, 3, 4b
+ * and for 5, run in a copy, 2026-12-08:
+ *   d. drawNow never asks the switch                   -> FAIL 5a, 5c
+ *   e. the switch asked by another name (`drawgates`)  -> FAIL 5a, 5c
+ *   f. the switch read the wrong way round (`!sw(...)`) -> FAIL 1b, 1c, 1e, 2b, 3, 4b, 5a, 5b, 5c, 5d
+ *   (a, run again that day: its six, and 5b, 5d)
  *
  * Run from the repository's root: node tools/guards/draw-on-change.test.mjs
  */
@@ -75,6 +86,32 @@ const check = (name, ok, detail) => {
   check(`4a: every frame of the cooldown is drawn (${coolingDraws} of ${coolingLooks})`, coolingDraws === coolingLooks && coolingLooks >= 175, [coolingDraws, coolingLooks]);
   /* outside the cooldown: the first look, the flash starting, the flash ending */
   check(`4b: outside it, three draws in 3.7 s: the first look, the flash on, the flash off (${draws - coolingDraws})`, draws - coolingDraws === 3, draws - coolingDraws);
+}
+
+/* ── 5. `?drawgate=0`: every look draws (v2.3.7191).  The switches' reader asks the page's address at every
+      ask (src/game/switches.js pageAddress: `location.search`), so the test writes one ── */
+{
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  const address = (search) => Object.defineProperty(globalThis, 'location', { value: { search }, configurable: true, writable: true });
+  try {
+    address('?drawgate=0');
+    const st = drawStore();
+    const looks = [];
+    for (let i = 0; i < 300; i++) looks.push(drawNow(st, 'at rest', false));
+    check(`5a: with ?drawgate=0 every look draws, the key the same and nothing moving (${st.draws} of ${st.looks})`,
+      looks.every((v) => v === true) && st.draws === 300 && st.looks === 300, { draws: st.draws, looks: st.looks });
+    address('');
+    const after = [drawNow(st, 'at rest', false), drawNow(st, 'at rest', false), drawNow(st, 'new', false), drawNow(st, 'new', false)];
+    check('5b: the address without it: the rule again (the same key no draw, a new key one)',
+      after.join() === 'false,false,true,false', after);
+    address('?debug=1&drawgate=0&fps=1');
+    check('5c: ...and among other words in the address it is still read', drawNow(st, 'new', false) === true && drawNow(st, 'new', false) === true);
+    address('?drawgate=1&burstidle=0&bandbeat=0');
+    const other = [drawNow(st, 'new', false), drawNow(st, 'new', false)];
+    check('5d: `=1`, or another view\'s own switch thrown, is not this one: the rule holds', other.join() === 'false,false', other);
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'location', had); else delete globalThis.location;
+  }
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall green');

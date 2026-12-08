@@ -819,7 +819,9 @@ export class WheelMinimap {
     let nodeMarks = 0;
     const nodes = S.gatherNodes || [];
     const reach = this.win * 0.6;
-    /* v2.3.7180: hoist frame clock and pulse size once; cull off-minimap nodes before tool check */
+    /* v2.3.7180: hoist frame clock and pulse size once.  (v2.3.7191: its note
+       also said "cull off-minimap nodes before tool check": that is the order
+       this loop always had; nothing was moved.) */
     const _now = Date.now();
     const _bigPx = S._teachNode ? NODE_PX * (1.7 + 0.4 * Math.sin(_now / 250)) : NODE_PX;
     for (let i = 0; i < nodes.length; i++) {

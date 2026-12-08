@@ -5083,6 +5083,16 @@ forever. Re-lay only when the worker says a missing picture has come
 pictures through a deliberately bad connection: all late, one hanging, one
 failing.
 
+**v2.3.7191: the same shape, on the page.** v2.3.7186 started one monster
+look at a time (`wheelMonsterArt.js`) behind the test "is ANY look loading?".
+Nothing ends a loading look but its own promise, so one strip whose download
+never answered kept every other look near you from being asked for: all
+those monsters undrawn until you left the world. A gate that waits on a
+download holds for a bounded time (`src/game/lookGate.js`, `HOLD_MS`), then
+lets the next start while the stuck one goes on loading.
+
+Held by: server/test/look-gate.test.mjs (tag 7191).
+
 ## 124. One palette cut from every picture starves the ground you see most (v2.3.2961)
 
 **Tempting:** make one palette for the whole world (128 colours, median cut
@@ -8723,7 +8733,16 @@ changing them is a change to how they look.
 **Receipt:** `mp-textrelease` (a family built both ways, and two real trips
 to a fight with and without `?textkeep`).
 
-Held by: tools/guards/traps-phone-memory.test.mjs (tag 5763).
+**v2.3.7191: and the other half happened.** v2.3.7180 turned the ground
+loot's eight spread labels into clones WITH their overrides, to save an
+object a label. A clone applies what a spread lost, so the labels changed for
+the first time: a weapon's name on a pile from 11 px regular to 7 px bold,
+your coin count from white to gold, the death pile's skull from 11 px to 27,
+in a performance change that said nothing of the look. A spread made a clone
+carries NO overrides (`cloneTextStyle(BASE)`, nothing set): the picture
+stays, and the sizes the code asked for are the owner's question (§305).
+
+Held by: tools/guards/traps-phone-memory.test.mjs (tag 5763); server/test/loot-label-look.test.mjs (tag 7191).
 
 ## 255. "Fill the gap with something neutral" (v2.3.3640)
 
@@ -10453,3 +10472,210 @@ a new thing that runs every frame when nothing is happening is counted
 before it is trusted: `node tools/qa/mp/run.mjs idlecensus`.
 
 Held by: tools/guards/here-cells.test.mjs; tools/qa/mp/mp-idlecensus.mjs.
+
+## 344. "The regen flush only moves the pools, so compare only the pools" (v2.3.7191)
+
+**The plausible move.** A send that runs on every regen tick for every
+player compares the player's whole state with what the phone last got.
+Nearly always only the eight pools moved (health, stamina, mana, their tops),
+so a fast path builds and compares those alone. The bytes it sends for the
+pools are the same ones.
+
+**Why it is wrong.** "The same bytes for the pools" is not "the same
+messages". The whole compare was also the echo for everything the worker
+changes WITHOUT a send of its own: before v2.3.7183 such a change went out
+within one regen tick (about 670 ms), and nobody had to say so. A hit's
+trained experience rode it (`_prog3AwardXp` queues a flush only on a
+level-up), so with the fast path the XP bar, which fills "as you earn it",
+stood still until a kill or a blow taken. The hand you changed to and one
+shield swapped for another rode it too. The path's note said
+"byte-identical" and every suite was green: no test asked what the OLD path
+would have sent.
+
+**The rule.** A fast path over a part of a compare names what else rode the
+whole one. Find it by RUNNING the suites with a probe that asks the old path
+what it would have sent (how `prog3` was found: 400 times in three suites),
+not by reading. Then hold the fast path to what it can see
+(persistence.js `PS_FLUSH`): a mover with no send of its own marks the
+player owed (`_playerStateOwed`), a session takes the fast path only
+within 2.5 s of its last whole compare (`WHOLE_EVERY_MS`, a stamp on the
+session: not a count, section 202's census of a connection's counters only
+falls), and the path has its switch (`vitalsflush`).
+
+Held by: server/test/perf-hotpaths.test.mjs (tag 7191).
+
+## 345. "Free it in the effect's cleanup: that runs when the screen closes" (v2.3.7191)
+
+**The plausible move.** A screen keeps a big canvas at module level (the
+character creator's composite). To give it back when the screen closes, set
+its width and height to 0 in the function the effect returns.
+
+**Why it is wrong.** React runs an effect's cleanup before EVERY re-run of
+that effect, not only when the component leaves. The creator's portrait
+effect has 22 dependencies, so every pick of a hair, a colour or a turn ran
+the cleanup: the frame after a pick copied an EMPTY canvas to the screen, a
+new canvas was made a pick, and because the draw's sequence number lives ON
+the canvas (`__pseq`), a slow earlier draw could land over a later pick
+(v2.3.7185).
+
+**The rule.** What must happen when a screen CLOSES is tied to the screen
+being gone: the effect's own early return when its element is not mounted
+(`if (!ref.current) { release(); return; }`), never the cleanup of an effect
+that re-runs. A release also bumps whatever counter a late draw checks, so a
+draw that lands after the close is dropped.
+
+Held by: server/test/creator-portrait.test.mjs (tag 7191).
+
+## 346. "The key has what the button draws: `e.cdLeft`, `e.ready`" (v2.3.7191)
+
+**The plausible move.** Put a polled view behind drawOnChange
+(`src/game/drawOnChange.js`): build a key from the fields the view draws, and
+draw again only when the key changes.
+
+**Why it is wrong.** A key written beside the render, by hand, drifts from
+it, and a wrong key fails no test: the view just stops redrawing. Whirlwind's
+and Shield Bash's key (v2.3.7182) read `e.cdLeft`, `e.ready` and `e.afford`
+off a list entry that is `{ kind, st }`: the numbers are on `st`, and `ready`
+exists only inside the render. Every field was `undefined`, the key was a
+constant, and the buttons stayed bright after a cast, their arc still, then
+dark after the cooldown, until something else drew the page. The same PR
+left drawn things OUT of other keys: the ready flash's end on Block and the
+Special, the held face; on the bottom band a stack's count, the worn cells
+and the Quests dot (asked of the character where the function reads the
+state: always 0); on the top rail the TEST MODE tag; and the teaching's
+route was kept by a quests term that read a shape nothing writes.
+
+**The rule.** A view's key is made by ONE function from the values the render
+itself reads, in a module with no imports that a node test can hold
+(`src/game/abilityLook.js`, `bandLook.js`, `railLook.js`), and its test
+changes each drawn thing in turn and expects a new key. What moves by the
+clock says `moving`. A glow that ends by a timer is IN the key, so it is
+drawn when it starts and when it is over. Where the answer's inputs cannot
+all be named (a quest's own check reads anything), a key is not enough: the
+kept answer also gets a short life (`src/game/teachRoute.js`).
+
+Held by: server/test/ability-look.test.mjs (tag 7191).
+
+## 347. "The index is stale when the list's length or its ends changed" (v2.3.7191)
+
+**The plausible move.** Replace `list.find(...)` on a hot path with an index
+kept from one look to the next. Judge "is it stale?" by the list's length
+and its first and last items, and index only the new tail when the list
+grew.
+
+**Why it is wrong.** A list that lost items in the middle and then grew by
+more looks like "only pushes". The ground's loot does exactly that (it is
+compacted in place, then a pile is pushed): the index (v2.3.7181) never saw
+the items that had landed below its old length and went on answering with
+ones that had left, so `loot_drop`'s "do I hold this pile?" said no for a
+pile on the ground and a twin pile was put down. The worker's session index
+(v2.3.7183) makes the same kind of guess and is right only because each of
+its writers resets it on the next line.
+
+**The rule.** An index answers as `find` did, or it is not used. Keep PLACES
+and check every hit against the list where it stands; PROVE "only pushes"
+(the item at the old end is still the one that was there); ask a short list
+itself on a miss; and hold it with a seeded test that makes every kind of
+change and compares each answer with `find`'s (`entity-index`). An index
+that leans on its writers resetting it says so AT the index, and a test
+fails a writer that does not (`session-door` section 3).
+
+Held by: server/test/entity-index.test.mjs; server/test/session-door.test.mjs (tag 7191).
+
+## 348. "The scan found nothing due: put the flag down" (v2.3.7191)
+
+**The plausible move.** A scan runs every frame to find work that is nearly
+never there (a ground piece laid short, to lay again once its picture has
+come). Put it behind a flag: whoever makes work puts the flag up, and the
+scan puts it down when it finds none.
+
+**Why it is wrong.** The scan saw less than the flag was about. It walks the
+WINDOW (the view and its margin); a late picture marks every HELD piece due,
+and pieces are held 96 px past the window. A short piece waiting just
+outside had the flag put down over it. Walk back, and that ground came on
+screen in the plan's flat colour and stayed so until another late picture
+raised the flag or you walked far away and back (`wheelGround.js`,
+v2.3.7180; played on the real file: 0 of 5 pieces flat before, 5 of 5
+after).
+
+**The rule.** A flag that lets a scan be skipped is put down only by
+something that sees EVERYTHING the flag is about: here the walk of the held
+pieces that `update` makes anyway, at its foot. The scan that the flag
+guards never puts it down. Its test plays the piece just outside the scan's
+reach.
+
+Held by: server/test/ground-due.test.mjs (tag 7191).
+
+## 349. "The poll's answer is the same as the last one: skip the set" (v2.3.7191)
+
+**The plausible move.** A timer asks the worker for a status and sets it in
+the page's state, which draws the whole page again. Nearly every answer is
+the same as the one before. Keep the last answer's text beside the poll and
+set only when it differs.
+
+**Why it is wrong.** Twice over (the arena's status poll, v2.3.7181):
+- **The copy was not what the page showed.** The Arena window writes the same
+  state (its own poll, the join, the leave: "none" at once, before the
+  worker has answered). An answer equal to the poll's last one no longer put
+  right what the window had written in between, as every poll did before.
+- **The set was somebody's clock.** The queue's "starts in N s" is read off
+  the clock in the window's render, and the window has no timer: it stepped
+  because the poll's set drew the page every 3 s. The worker's answer does
+  not change in that minute, so the count stood still.
+
+**The rule.** Compare with what is SHOWN, in the setter's own function form
+(`set((prev) => same(prev, next) ? prev : next)`), never with a copy kept on
+the side. And before removing a redraw, ask what else was drawn by it: a
+line that reads the clock in a render with no timer of its own steps only
+when something else draws. Keep the set while such a line is counting
+(`src/game/arenaPoll.js`), or give the line its own clock.
+
+Held by: server/test/arena-poll.test.mjs (tag 7191).
+
+## 350. "A blur is a pass on every frame: take it off" (v2.3.7191)
+
+**The plausible move.** A performance sweep finds the one `backdrop-filter`
+in the stylesheet (the dark backdrop behind a townsperson's words, 2 px) and
+removes it, darkening the backdrop a little to make up for it.
+
+**Why it is wrong.** That blur is the game's one exception to its no-blur
+rule BY THE OWNER'S WORD: the review of 2026-10-19 suggested removing it and
+the owner answered "Keep blur" (v2.3.3481; `docs/UI-DESIGN-NOTES.md`,
+"Decided (2026-10-19)", with a "please don't suggest" line above it).
+`docs/PERFORMANCE-IDEAS.md` 1f lists the removal as an idea that needs the
+owner's yes. v2.3.7180 removed it anyway, said nothing of the look, and
+nothing failed: no test read the rule.
+
+**The rule.** Before a saving changes how something LOOKS, grep
+`docs/UI-DESIGN-NOTES.md` for it. A look the owner chose is theirs to
+change: ask, with the saving measured, and leave it until they answer. A
+decision recorded only in a note gets a test that reads the rule and the
+note together.
+
+Held by: server/test/dialogue-blur.test.mjs (tag 7191).
+
+## 351. "Install the probe once: `if (!window.__btName)`" (v2.3.7191)
+
+**The plausible move.** A renderer hangs a small function on the window
+every frame for the tests to call. That is a new function sixty times a
+second, so make it once: `if (!window.__btDodgeTrails) window.__btDodgeTrails
+= () => { ... this ... };` (v2.3.7180).
+
+**Why it is wrong.** "Once" by the window's name is once A PAGE, and the
+arrow holds the object that made it. A page has more than one renderer in
+its life: the black screen's way back builds a new one on a new canvas
+(`window._rebuildRenderer`). From then on the name still points at the
+FIRST renderer's function: it answers with the dead renderer's numbers, and
+it keeps that destroyed renderer and everything it points at reachable
+until the page is closed, starting at the moment an iPhone has least
+memory. Nothing fails: the probe still answers.
+
+**The rule.** Anything hung on the window that closes over `this` is made
+once AN OBJECT (kept on the object, `this._dodgeProbe`), and the window's
+name follows the object that is in use: `if (!this._probe ||
+window.__btName !== this._probe) window.__btName = this._probe ||
+(this._probe = () => { ... })`. The same for a listener or a timer a
+renderer adds: what the page keeps of a renderer goes when the renderer
+does.
+
+Held by: server/test/dodge-probe.test.mjs (tag 7191).

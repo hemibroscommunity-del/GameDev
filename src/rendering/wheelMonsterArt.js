@@ -38,6 +38,7 @@ import { ZONES, zoneHomes, wheelLandAt } from '../data/zones.js';   /* v2.3.3017
 import { loadSlimeSprites, unloadSlimeSprites, SLIME_WALK } from './slimeSprites.js';   /* v2.3.5256 */
 import { VARIANT_SPRITES, unloadVariantSprites, setVariantKicks } from './monsterVariantSprites.js';
 import { heldBySibling } from './artHolds.js';   /* v2.3.4416: a sibling HELD, not only one near this tick */
+import { lookHolds } from '../game/lookGate.js';   /* v2.3.7191: how long one loading look holds the others back */
 import { loadMonsterRecolor, recolorFamilyOf, freeMonsterRecolor } from './monsterRecolor.js';
 import { loadSnowmanSprites, unloadSnowmanSprites } from './snowmanSprites.js';
 /* (the snowball's burst lives in effectsRenderer, which imports
@@ -300,9 +301,16 @@ export function wheelArtTick(S, monsters, now) {
      v2.3.7186 (card PERF): start at most one new look at a time so nearest
      monsters finish loading faster instead of interleaving strips across
      multiple looks on stripRead's 1-at-a-time hi lane (and never bursting
-     multiple monster groups ready on the same frame). */
+     multiple monster groups ready on the same frame).
+     v2.3.7191 (card PERF PR 12): a look holds the line only for
+     LOOK_GATE.HOLD_MS (game/lookGate.js).  The test was "any look loading",
+     and nothing ends a 'loading' look but its own promise: one strip whose
+     download never answered kept every OTHER look near you from being asked
+     for, so all those monsters went undrawn until you left the world (before
+     v2.3.7186 only the stuck kind was missing).  Past the ceiling the stuck
+     look goes on loading and the next nearest starts.  Suite: look-gate. */
   let hasLoading = false;
-  for (const e of _looks.values()) if (e.state === 'loading') { hasLoading = true; break; }
+  for (const e of _looks.values()) if (lookHolds(e, now)) { hasLoading = true; break; }
   const ask = (k) => {
     const had = _looks.get(k);
     if (had && had.state !== 'failed') { had.lastNear = now; return; }

@@ -24,6 +24,9 @@
  *      `full` 4 ms, `thirty` 8 -- at every frame's length (it no longer
  *      grows with it: docs/BUDGETS.md part 8, #6 gone), and none behind a
  *      loading screen.
+ *   6. v2.3.7189, v2.3.7191: the real door run under a stood-in reader: a
+ *      zone left mid-read, the retinted door, a full palette (6a to 6c), and
+ *      a file the reader cannot read (6d: its break proof is at the case).
  * The phone half is tools/qa/mp/mp-stripgentle.mjs.
  * BREAK PROOF (v2.3.5230), tried by hand 2026-11-14: stripSliceMs as the old
  * quarter of the frame (`stripFrameMs() * 0.25`, 3 to 50) -> FAIL 4e and 5a
@@ -210,7 +213,11 @@ const cellBytes = (d, W, i, fw, fh) => { const out = new Uint8ClampedArray(fw * 
       export const picNumbersOn = () => true, stripAsNumbers = () => null;`,
     './stripRead.js': `export * from "${new URL('rendering/stripRead.js', SRC)}";
       export const stripReadOn = () => true;
-      export async function readStrip() { return { w: 2, h: 1, n: 2, idx: new Uint8Array([0, 1]), pal: new Uint32Array([0, 0xffffffff]) }; }`,
+      export async function readStrip(url) {
+        /* v2.3.7191 (6d): a file the reader cannot read (its name says so) is answered null, and noted */
+        if (/^unread-/.test(url)) { (globalThis.__stripUnreadAsked ||= []).push(url); return null; }
+        return { w: 2, h: 1, n: 2, idx: new Uint8Array([0, 1]), pal: new Uint32Array([0, 0xffffffff]) };
+      }`,
   };
   register('data:text/javascript,' + encodeURIComponent(
     `export async function resolve(s, c, next) {
@@ -272,8 +279,28 @@ const cellBytes = (d, W, i, fw, fh) => { const out = new Uint8ClampedArray(fw * 
     const done = await Promise.race([reads, new Promise(resolve => { timer = setTimeout(() => resolve(null), 2000); })]);
     check('6c. a full palette in play draws both strips from images and releases the line for the next monster',
       done?.every(frames => frames.length === 2 && frames[1].__btIx === 1) && images.length === 2, { frames: done?.map(f => f.length), images });
+    /* ── v2.3.7191: 6d, A FILE THE READER CANNOT READ ──
+       The reader of 6a to 6c always answers a good strip, so nothing played the door's other way out: the reader
+       answers null (a read that ran out of time on a slow line, a worker that died, a file it refuses) and the
+       page unpacks the picture itself.  Only a line of text held it (strip-door 4b), and since v2.3.7189 that was
+       true by the retinted door's line whatever the plain door did.  Played here, in play: the reader is asked
+       for two such strips and answers null for each; each strip's frames come from one picture of its own, loaded
+       on the page, and the second still gets its turn in the line (inside two seconds).
+       BREAK PROOFS, tried 2026-12-07 on a copy: loadTrackedStrip's `if (!m) return null;` as `if (!m) return [];`
+       -> FAIL 6d (no frames, no picture: a monster nobody can see); as
+       `if (!m) return _inLine(() => _stripByImage(bundle, url, fw, fh, gen));` (the picture queued from inside
+       the line, v2.3.7189's fault) -> FAIL 6d (one picture loaded, then it waits on itself: no second strip). */
+    clearTimeout(timer);
+    const seen = images.length;
+    const unread = Promise.all(['unread-idle', 'unread-walk'].map(url => fallback.loadTrackedStrip('slow-line', url, 1, 1)));
+    const got = await Promise.race([unread, new Promise(resolve => { timer = setTimeout(() => resolve(null), 2000); })]);
+    check('6d. a file the reader cannot read is unpacked on the page, in play: each strip\'s frames from one picture of its own, and the next strip still gets its turn',
+      (globalThis.__stripUnreadAsked || []).slice().sort().join() === 'unread-idle,unread-walk'
+      && got?.every(frames => frames?.length === 2 && frames[1].__btIx === 1) && images.slice(seen).sort().join() === 'unread-idle,unread-walk',
+      { asked: globalThis.__stripUnreadAsked, frames: got?.map(f => f?.length), images: images.slice(seen) });
   } finally {
     clearTimeout(timer);
+    delete globalThis.__stripUnreadAsked;
     fallback.setStripPlay(null);
     if (savedImage === undefined) delete globalThis.Image; else globalThis.Image = savedImage;
   }

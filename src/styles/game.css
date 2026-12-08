@@ -6869,8 +6869,19 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
      loses to the band at any z (TRAPS §20).  See NpcDialogue.jsx. */
   position:fixed;inset:0;z-index:44;
   display:flex;align-items:center;justify-content:center;
-  padding:16px;background:rgba(4,7,9,.72);
-  /* v2.3.7180 (card PERF PR 1): removed backdrop-filter:blur(2px) over live WebGL (Lantern-Slate zero-blur rule on iOS). */
+  /* v2.3.7191 (card PERF PR 12): THE ONE BLUR THE OWNER KEPT, back as it was.
+     v2.3.7180 took this 2 px blur off "per the zero-blur rule" and darkened
+     the backdrop from 62% to 72%, in a performance change that said nothing
+     of the look: the world behind a townsperson's words and the quest
+     windows went sharp and darker.  This blur is that rule's one exception
+     by the owner's own word, asked once after the review of 2026-10-19:
+     "Keep blur" (v2.3.3481; docs/UI-DESIGN-NOTES.md, "Decided (2026-10-19)",
+     and its "Please don't suggest: Removing the dialogue backdrop's 2 px
+     blur").  If it costs a phone frames while a dialogue is open, that is a
+     question for the owner with the number (docs/PERFORMANCE-IDEAS.md 1f,
+     which needs their yes), never a line in another change. */
+  padding:16px;background:rgba(4,7,9,.62);
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
 }
 .bt-npcdlg{
   display:flex;align-items:stretch;gap:12px;

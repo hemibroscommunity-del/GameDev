@@ -846,6 +846,10 @@ export const gearMethods = {
          saved at the player's pace (flood.js) -- it wrote a row a message */
       if (ps.activeSlot === slot) return;
       ps.activeSlot = slot;
+      /* v2.3.7191: this sends nothing of its own; the hand is told with the
+         next regen flush, as it was before v2.3.7183's fast path
+         (persistence.js PS_FLUSH; suite perf-hotpaths 1k) */
+      if (this._playerStateOwed) this._playerStateOwed(ps);
       this._saveRpgPaced(session.id, ps);
     }
   },

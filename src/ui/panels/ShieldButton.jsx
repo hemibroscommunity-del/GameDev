@@ -2,7 +2,7 @@ import React from 'react';
 import { TARGET_PERIMETER_PX } from '@/data/index.js';
 import { toggleShield, shieldButtonLive } from '@/game/shieldToggle.js';
 import { GUARD_BREAK_MS } from '@/game/guardBreak.js'; /* v2.3.6554: the cooldown arc is the worker's latch */
-import { Skin, BlockFace, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
+import { Skin, BlockFace, pressOn, pressOff, readyFlash } from './controlSkin.jsx'; /* v2.3.3018: the owner's mockup; v2.3.3522: the owner's shield on Block */
 import { WHEEL_MINI_PX } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: the minimap's side on a phone, in one place */
 import { fightOn } from '@/game/sparTargets.js';
 import { blockShown, combatReach } from '@/game/controlVisibility.js';   /* v2.3.6549: Block at a threat (card CT part 16) */   /* v2.3.6543: in the two buttons, Block and the specials come with the sight (card CT PR 4) */
@@ -852,6 +852,16 @@ export function ShieldButton(props) {
   var isLandscape = props.isLandscape;
   var _tick = React.useState(0);
   var setTick = _tick[1];
+  /* v2.3.7191: the ready flash's store, shared by the look below and the
+     render (one moment the cooldown is seen to end).  v2.3.7182's key did
+     not hold the flash, so the render that the cooldown's end caused wrote
+     data-flash="1" and nothing drew again to take it off: with the page
+     quiet the button went on pulsing (game.css's [data-flash="1"] rule, the
+     first quest's "tap this" cue) until something else redrew it.  In the
+     key, it is drawn when it starts and when its 700 ms are up
+     (ElementBurstButton's way, v2.3.6720). */
+  var flashRef = React.useRef(null);
+  if (!flashRef.current) flashRef.current = Object.create(null);
   React.useEffect(function () {
     var st = drawStore();
     var id = setInterval(function () {
@@ -859,8 +869,10 @@ export function ShieldButton(props) {
       var s0 = stateRef && stateRef.current;
       var l0 = blockLive(s0);
       var up0 = !!(s0 && s0._shieldUp);
-      var cd0 = !!(s0 && s0._shieldCdUntil && Date.now() < s0._shieldCdUntil);
-      var key = (l0 ? '1' : '0') + '|' + (up0 ? '1' : '0') + '|' + (cd0 ? '1' : '0') + '|' + (s0 && s0._thumbPhase || '');
+      var now0 = Date.now();
+      var cd0 = !!(s0 && s0._shieldCdUntil && now0 < s0._shieldCdUntil);
+      var fl0 = readyFlash(flashRef.current, 'one', cd0, now0);   /* v2.3.7191 */
+      var key = (l0 ? '1' : '0') + '|' + (up0 ? '1' : '0') + '|' + (cd0 ? '1' : '0') + '|' + (s0 && s0._thumbPhase || '') + (fl0 ? '|flash' : '');
       if (drawNow(st, key, cd0)) {
         React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
       }
@@ -886,7 +898,8 @@ export function ShieldButton(props) {
   var S = stateRef && stateRef.current;
   /* v2.3.3018: above the early returns (a hook) -- the glow swells once when
      the shield's cooldown runs out. */
-  var flash = useReadyFlash(!!(S && S._shieldCdUntil && Date.now() < S._shieldCdUntil));
+  var _flNow = Date.now();
+  var flash = readyFlash(flashRef.current, 'one', !!(S && S._shieldCdUntil && _flNow < S._shieldCdUntil), _flNow);   /* v2.3.7191: the look's own store (above) */
   if (!S || !S.rpg) return null;
   var live = blockLive(S);   /* v2.3.6543: + the two buttons' sight, its range the perimeter (controlVisibility.js); v2.3.6641: one function, Jump's well asks it too */
   /* Keep rendering while it is UP even if the fight moved away, or a raised

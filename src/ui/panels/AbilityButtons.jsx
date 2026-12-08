@@ -12,6 +12,7 @@ import { thumbAnchor } from './thumbSpot.js';   /* v2.3.6549: the two buttons' r
 import { Skin, TornadoIcon, BashIcon, pressOn, pressOff, readyFlash, tierMetal } from '@/ui/panels/controlSkin.jsx'; /* v2.3.3018: the owner's mockup */
 import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 import { drawStore, drawNow } from '@/game/drawOnChange.js';   /* v2.3.7182: dirty-gate idle 200ms poll */
+import { abilityLook } from '@/game/abilityLook.js';   /* v2.3.7191: that gate's key, from what the render reads */
 
 /* ═══ v2.3.3018: A PICTURE EACH, IN THE MOCKUP'S FIVE STATES ═══
    Owner: "Make the on screen buttons look more like the improved mockup."
@@ -175,17 +176,20 @@ export function AbilityButtons(props) {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       var s0 = stateRef && stateRef.current;
       var list = liveSpecials(s0);
-      var moving = false;
-      var key = '';
-      if (list && list.length) {
-        for (var i = 0; i < list.length; i++) {
-          var e = list[i];
-          if (e.cdLeft > 0) moving = true;
-          key += (i ? ';' : '') + e.kind + ':' + (e.ready ? 1 : 0) + ':' + (e.afford ? 1 : 0) + ':' + (e.cdLeft > 0 ? 1 : 0);
-        }
-        key += '|' + (s0 && s0._thumbPhase || '');
-      }
-      if (drawNow(st, key, moving)) {
+      /* v2.3.7191: the key is made from what the render reads, in one place
+         (game/abilityLook.js).  v2.3.7182's read `cdLeft`, `ready` and
+         `afford` off the entry, which has none of them (they are on its
+         `st`): a constant key, so a cast, its arc and its end were never
+         drawn by this poll.  The flash's store is the render's own (one
+         moment the cooldown is seen to end), and the held face is in the key
+         (padHeld.js's rule). */
+      var now0 = Date.now();
+      var look = abilityLook(list, {
+        phase: s0 && s0._thumbPhase,
+        flash: function (kind, cooling) { return readyFlash(flashRef.current, kind, cooling, now0); },
+        held: function (kind) { return padHeld(kind, kind === 'whirl' ? { windup: !!(s0 && s0._whirlWindup) } : dashFacts(s0, 'bash', now0)); },
+      });
+      if (drawNow(st, look.key, look.moving)) {
         React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
       }
     }, 200);

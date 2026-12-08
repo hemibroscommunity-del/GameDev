@@ -14021,9 +14021,16 @@ export class EntityRenderer {
             let _r = GRIP_HOLE_R_BY_FACING[facingIdx] || GRIP_HOLE_R;   /* v2.3.2925 */
             try { if (typeof window !== 'undefined' && window.__btGripHoleR > 0) _r = window.__btGripHoleR; } catch (e) { /* default */ }
             /* v2.3.7180 (card PERF PR 1): skip Graphics.clear() + rect redraw when
-               the fist mask inputs have not changed since last frame. */
+               the fist mask inputs have not changed since last frame.
+               v2.3.7191: why the hole is the fist's own pixels is with the
+               drawing now (textFill.js, "THE HOLE IS THE FIST"); the two
+               notes below stayed behind in that move and are back. */
+            /* v2.3.2925: on the hand, not on the blade -- the south blade is
+               nudged off the hand anchor to centre its grip under the fist */
             const _gripX = display._gripHandX != null ? display._gripHandX : weaponSprite.x;
             const _gripY = display._gripHandY != null ? display._gripHandY : weaponSprite.y;
+            /* v2.3.2925: a mirrored facing holds the weapon in the sheet's LEFT
+               hand (getAnchor with mirror), so it has its own '-l' mask */
             const _fm = FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];
             const _fr = _fm && _fm.frames[Math.min(display._animFrame || 0, _fm.frames.length - 1)];
             drawGripHoleCached(hole, _gripX, _gripY, _fr, _fm ? _fm.cell : 0, mirror, bodyScale, _r, !!(typeof window !== 'undefined' && window.__btGripHoleR > 0));
