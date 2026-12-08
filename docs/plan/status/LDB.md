@@ -1,6 +1,6 @@
 card: LDB
 branch: claude/ldb-truebar
-prs: (PR 1, tag 7220: working)
+prs: #2643 (7220, draft: checks running)
 state: working
 
 ## Done

@@ -49,6 +49,10 @@ still open: on the owner's iPhone (card LOAD, 2026-11-26) the screen was up
   words text nodes written only when they read differently; one draw a frame
   at most, and only after a change.
 
+Pictures (the test box, an iPhone's 390x844 at deviceScaleFactor 2, `mp-loadbar`):
+`load-bar/loadbar-midway.png` (the bar, 82%, preparing the bro) and
+`load-bar/loadbar-today.png` (`?loadbar=0`, the baked clip, for comparison).
+
 ## What the percentage counts (`src/game/loadBar.js`)
 
 One rule module, no imports, no clock (`server/test/load-bar.test.mjs`):
