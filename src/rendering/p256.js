@@ -605,7 +605,7 @@ if (typeof window !== 'undefined') {
   window.__btP256 = () => ({ wanted: WANTED, on: p256On(), all: ALL_TWINS, fxMade: FX_MADE_ON, worldIcons: WORLD_ICONS_ON, fxSheets: FX_SHEETS_ON, elemIcons: ELEM_ICONS_ON, hairMasks: HAIRMASKS_ON, petSheet: PET_SHEET_ON, capeHood: CAPE_HOOD_ON, fishSpot: FISH_SPOT_ON, hudBars: HUD_BARS_ON, playerDeath: PLAYER_DEATH_ON, uploadIcons: UPLOAD_ICONS_ON, twins: Object.keys(P256_FILES).length, ..._stats,
     /* v2.3.7191 (card PERF PR 12): + waitingMB, what the pictures still waiting hold raw in the page.  Since
        v2.3.7184 they are packed one at a time, so a reading of the page's buffers taken while some wait is
-       that much over the page's own: mp-membudget's standing stops wait for 0 and say what they found
-       (tools/qa/mp/packQuiet.mjs) */
+       that much over the page's own: mp-membudget's arrival is judged without it, and each standing stop
+       says what it found (tools/qa/mp/packQueue.mjs) */
     pack: { ..._pk, packedNow: _packed.size, waiting: _toPack.size, waitingMB: +(waitingBytes() / 1048576).toFixed(2) } });
 }

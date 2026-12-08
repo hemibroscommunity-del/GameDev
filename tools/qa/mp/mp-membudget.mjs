@@ -16,9 +16,10 @@
  *      monster wearing one was within 3,600 px: wheelMonsterArt.js);
  *   4-7. the same trip twice more.
  * A standing stop (1, 3, 5, 7) is read once the page is back from any rejoin
- * (v2.3.7044), the ground has stopped (v2.3.5005) and the pictures' pack
- * queue is empty (v2.3.7191, packQuiet.mjs): what the page HOLDS standing
- * there, not what was still on its way on that runner.
+ * (v2.3.7044) and the ground has stopped (v2.3.5005), and says what the
+ * pictures' pack queue still held (v2.3.7191, packQueue.mjs: the arrival's
+ * buffers are judged without it): what the page HOLDS standing there, not
+ * what was still on its way on that runner.
  * Then:
  *   - each kind of memory's HIGHEST reading must be within its line in
  *     tools/qa/mp/memory-budget.mjs;
@@ -73,7 +74,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MEM_INIT, memSampler } from './memprobe.mjs';
 import { MEMORY_BUDGET, judgeLines } from './memory-budget.mjs';   /* v2.3.6506: judgeLines (card PH, the sitting-59 mend) */
-import { packLook, packTag, waitPackStill } from './packQuiet.mjs';   /* v2.3.7191: a standing stop waits for the pictures' pack queue (card PERF PR 12) */
+import { buffersOwn, packLook, packOut, packSaid, packWords } from './packQueue.mjs';   /* v2.3.7191: what the pictures' pack queue still holds at a standing stop (card PERF PR 12) */
 export const lane = 'full';
 
 const PHONE = { width: 390, height: 844 };
@@ -124,29 +125,32 @@ async function waitGroundQuiet(P) {
   return { ...(q || {}), waitedMs: Date.now() - t0 };
 }
 
-/* ═══ v2.3.7191 (card PERF PR 12): ...AND A PICTURE QUEUE THAT HAS EMPTIED ═══
+/* ═══ v2.3.7191 (card PERF PR 12): ...AND SAYS WHAT THE PICTURES' PACK QUEUE STILL HELD ═══
    Since v2.3.7184 the 256-colour pictures' colour numbers are packed one
    picture at a time (src/rendering/p256.js drainPack: until then, all at
-   once), and a standing stop, read after fixed waits, caught that queue
-   wherever the runner had got to in it: the arrival's buffers read 24.6 or
-   24.7 MB on nine runs before it and 25.3 to 28.6 on twelve readings since,
-   the slower the runner the higher, over the line (27.5) on #2632's first
-   head twice and on #2639's first attempt.  The numbers and the rule are in
-   packQuiet.mjs.  So the arrival and each home wait for the queue as well:
-   nothing waiting, no read queued, nothing moved for PACK_QUIET.STILL_LOOKS
-   looks, PACK_QUIET.WAIT_MS at most.  Each stop says how long it waited and
-   what it found waiting, and a stop read with the queue NOT empty says so in
-   its label, where a red line quotes it.  The fights are read as ever,
-   mid-fight.  No budget line changed with this.  Guard: pack-quiet. */
-const waitPackQuiet = (P) => waitPackStill(
-  () => P.page.evaluate(() => {
-    const p = window.__btP256 ? window.__btP256() : null, r = window.__btStripRead ? window.__btStripRead() : null;
-    return { p: p ? { pack: p.pack } : null, r: r ? { qHi: r.qHi, qLo: r.qLo, qBg: r.qBg, qMask: r.qMask, read: r.read } : null };
-  }).then((v) => packLook(v && v.p, v && v.r)).catch(() => null),
-  (ms) => P.page.waitForTimeout(ms),
-  () => Date.now());
-const packSaid = (where, w) => `    ${where}the pictures' pack queue ${w.quiet ? 'empty' : w.probe ? 'NOT EMPTY' : 'not read (no probe)'} after ${w.waitedMs} ms more `
-  + `(${JSON.stringify({ found: w.found && { waiting: w.found.waiting, waitingMB: w.found.waitingMB, lanes: w.found.lanes }, quiet: w.quiet, looks: w.looks, waitedMs: w.waitedMs })})`;
+   once), and the arrival, read 20 to 50 s after the world is entered,
+   caught that queue wherever the runner had got to in it: its buffers read
+   24.6 or 24.7 MB on nine runs before it and 25.3 to 28.6 on twelve
+   readings since, the slower the runner the higher, over the line (27.5) on
+   #2632's first head twice and on #2639's first attempt.  The numbers and
+   the rule are in packQueue.mjs.
+   NOTHING WAITS for the queue here, and nothing may: this PR's first mend
+   did (27 s at the arrival and 3 s a home on GitHub's runner), the page's
+   heap grows as it plays, and every stop after a wait is read that much
+   later: the tour's highest heap read 42.1 against its line of 42.0 on that
+   mend's own first attempt (TRAPS §353).  So one look at the page's probe,
+   straight AFTER a standing stop's reading (`take`, its third word):
+     'out'  the arrival: its buffers are judged without the numbers still
+            waiting (READ.buffers), and its label gives both figures; its
+            TOTAL counts them still (READ.total: they are in the page);
+     'say'  a home: read as it is; a queue not empty there is in its label;
+     none   a fight: read as ever, mid-fight.
+   No budget line changed with this, and no stop is read later than on main.
+   Guard: pack-queue. */
+const lookPack = (P) => P.page.evaluate(() => {
+  const p = window.__btP256 ? window.__btP256() : null, r = window.__btStripRead ? window.__btStripRead() : null;
+  return { p: p ? { pack: p.pack } : null, r: r ? { qHi: r.qHi, qLo: r.qLo, qBg: r.qBg, qMask: r.qMask } : null };
+}).then((v) => packLook(v && v.p, v && v.r)).catch(() => null);
 
 /* ═══ v2.3.7044: A STANDING STOP IS READ ONCE THE PAGE IS BACK FROM A REJOIN (card TRE part 6) ═══
    The LOOK of 2026-12-04 (docs/plan/debts.md, "the arrival's 11 MB"): on a
@@ -203,12 +207,17 @@ const READ = {
   canvases: (s) => s.canvasMB,
   sound: (s) => s.decodedMB,
   heap: (s) => s.heapMB,
-  buffers: (s) => s.buffersMB,
+  /* v2.3.7191: less the pictures' numbers still waiting to be packed, at the one stop that leaves them out (the
+     arrival: `packOutMB`, set in `take`; PICTURES' PACK QUEUE, above) */
+  buffers: (s) => buffersOwn(s.buffersMB, s.packOutMB),
   workers: (s) => (s.workers && s.workers.length
     ? +s.workers.reduce((a, w) => a + (w.heapMB || 0) + (w.buffersMB || 0), 0).toFixed(1) : null),
   /* v2.3.6502 (card PH PR 3): the seven at the same stop, summed -- what the phone holds at once, near the ~250 MB
-     its page dies at; null where any of the seven was not read */
-  total: (s) => { const v = ['artCache', 'gpu', 'canvases', 'sound', 'heap', 'buffers', 'workers'].map((k) => READ[k](s)); return v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? +v.reduce((a, b) => a + b, 0).toFixed(1) : null; },
+     its page dies at; null where any of the seven was not read.  v2.3.7191: with the buffers AS READ (`s.buffersMB`):
+     the numbers still waiting in the pictures' pack queue are in the page, so they are in its total at every stop,
+     the arrival's too (whose own `buffers` figure, just above, is given without them: there the row's seven sum to
+     that much less than its total, and the stop's label says how much) */
+  total: (s) => { const v = ['artCache', 'gpu', 'canvases', 'sound', 'heap', 'buffers', 'workers'].map((k) => (k === 'buffers' ? s.buffersMB : READ[k](s))); return v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? +v.reduce((a, b) => a + b, 0).toFixed(1) : null; },
 };
 
 /* the GPU a minute later, as Pixi's collector would leave it (see the header):
@@ -400,10 +409,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
     })();
     await P.page.waitForTimeout(8000);
     const { sample, workers } = await memSampler(P, browser);
-    const take = async (label0, opts) => {
+    const take = async (label0, opts, pack) => {
       const tr = trailSince();
       const label = label0 + (tr.words ? ` [${tr.words} since the last stop]` : '');
       const s = await sample(label, opts);
+      /* v2.3.7191: what the pictures' pack queue still holds, looked at straight AFTER the reading (every picture
+         is long read by a standing stop, so the queue only falls: never more than it held when the reading was
+         taken) and with no wait (PICTURES' PACK QUEUE, above) */
+      if (pack) {
+        s.packQueue = await lookPack(P);
+        s.packOutMB = pack === 'out' ? packOut(s.packQueue) : 0;
+        s.label = label + packWords(pack, s.packQueue, s.buffersMB);
+      }
       s.trail = tr.seen;
       s.workers = await workers();
       /* v2.3.3717: what the ground worker was asked (ground-worker.js DIET) -- v2.3.5005: and
@@ -439,7 +456,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         }
       }
       const row = Object.fromEntries(Object.keys(READ).map((k) => [k, READ[k](s)]));
-      console.log(`    ${label}: ${Object.entries(row).map(([k, v]) => `${k} ${v}`).join(', ')} (gpu settled ${s.gpuSettled})`);
+      console.log(`    ${s.label}: ${Object.entries(row).map(([k, v]) => `${k} ${v}`).join(', ')} (gpu settled ${s.gpuSettled})`);
       return s;
     };
 
@@ -461,11 +478,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const wb0 = await backFirst('BroTown, on arrival');
     const gq0 = await waitGroundQuiet(P);   /* v2.3.5005 */
     console.log(`    the ground quiet on arrival after ${gq0.waitedMs} ms more (${JSON.stringify(gq0)})`);
-    const pq0 = await waitPackQuiet(P);   /* v2.3.7191 */
-    console.log(packSaid('on arrival: ', pq0));
-    const arrival = await take('BroTown, on arrival' + tag(wb0) + packTag(pq0));
+    const arrival = await take('BroTown, on arrival' + tag(wb0), undefined, 'out');   /* v2.3.7191: 'out' */
+    console.log(packSaid('on arrival', arrival.packQueue, arrival.buffersMB, arrival.packOutMB));
     arrival.groundQuiet = gq0;
-    arrival.packQuiet = pq0;
     arrival.backFromRejoin = wb0;
     const { WHEEL_SPAWNS } = await import(H.REPO + '/server/src/wheelspawns.js');
     const at = WHEEL_SPAWNS.ember.points[0];
@@ -499,12 +514,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* v2.3.5005: and once the ground has stopped (A STANDING STOP, above) */
       const gq = await waitGroundQuiet(P);
       console.log(`    trip ${k}: the ground quiet at home after ${gq.waitedMs} ms more (${JSON.stringify(gq)})`);
-      /* v2.3.7191: and once the pictures' pack queue is empty (A PICTURE QUEUE, above) */
-      const pq = await waitPackQuiet(P);
-      console.log(packSaid(`trip ${k}, at home: `, pq));
-      const back = await take(`trip ${k}: home again` + tag(wb) + packTag(pq));
+      const back = await take(`trip ${k}: home again` + tag(wb), undefined, 'say');   /* v2.3.7191: 'say' */
+      console.log(packSaid(`trip ${k}, at home`, back.packQueue, back.buffersMB, back.packOutMB));
       back.groundQuiet = gq;
-      back.packQuiet = pq;
       back.backFromRejoin = wb;
       trips.push({ swings, atFight, back });
     }

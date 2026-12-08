@@ -40,7 +40,7 @@ page.
 | 16 | the band, the top rail and the teaching's route stood still while what they show changed | 7182 | `band-look`, `rail-look`, `teach-route` |
 | 17 | after a black-screen rebuild the dodge probe answered for, and kept alive, the dead renderer | 7180 | `dodge-probe` |
 | 18 | `strip-door` 4b no longer held the plain strip door at all | 7189 | `strip-door` 4b, `strip-slices` 6d |
-| 19 | the memory check's arrival reading had become the runner's speed (the pictures' pack queue, read while still full): over its line on 7184's own first head, twice, and on PR 12's first attempt | 7184 | `pack-quiet` |
+| 19 | the memory check's arrival reading had become the runner's speed (the pictures' pack queue, read while still full): over its line on 7184's own first head, twice, and on PR 12's first attempt | 7184 | `pack-queue` |
 
 Also: the reasons deleted when code was moved out of the two big files are
 carried back in their own words (the fist hole, `statsUpdateSig`, the
@@ -85,10 +85,15 @@ worker's own send for a shield carries it; the owed mark covers the rest).
   run's scatter alone to turn a PR red. `buffers` (27.5, not one of 7185's
   four) is tight as well: its highest is at home again, 26.5 to 27.1 on
   the pass's 19 runs, 0.4 MB of room. (Its ARRIVAL reading was another
-  matter, and is mended: row 19.) Settle: three runs on the test box
-  (`node tools/dev/gatekeeper.mjs --heap --trim`) beside those six.
-  Lowering `canvases` is a session's to do; if `heap` or `total` proves
-  too tight only the owner's word raises it. The card's PR 14.
+  matter, and is mended: row 19.) And `heap` reads by the runner's speed
+  and by how long the tour takes (part 4's last section): 39.0 to 39.6 on
+  GitHub's slow runs since 7185, 40.7 to 41.2 on its quick ones, and 41.8
+  and 42.1 on a tour that PR 12's first mend had made 36 s longer; the
+  read the line was set from (39.0) was a slow run's. Settle: three runs
+  on the test box (`node tools/dev/gatekeeper.mjs --heap --trim`) beside
+  GitHub's, the line set from the quick runners' reads. Lowering
+  `canvases` is a session's to do; if `heap` or `total` proves too tight
+  only the owner's word raises it. The card's PR 14.
 - **The Charge button still redraws five times a second at rest**
   (`src/ui/panels/ChargeButton.jsx`, its 200 ms `setTick`). 7182 put its
   three neighbours behind the draw-on-change rule and left this one.
@@ -109,7 +114,11 @@ worker's own send for a shield carries it; the owed mark covers the rest).
   box 2 of the 77 pictures had been packed when the world was entered, 50
   waited (4.2 MB) and 30 more were still to be read; the queue was empty
   18 to 22 s later. On GitHub's runners the arrival's buffers read 0.6 to
-  3.9 MB over the page's own, 20 to 30 s after the world was entered. What
+  3.9 MB over the page's own, 20 to 50 s after the world was entered; on
+  its quick kind the queue's last 44 to 46 pictures (0.8 MB) still waited
+  at that stop and were packed 27 s later (the first mend's run, which
+  counted). The memory test no longer holds that against the `buffers`
+  line at arrival (row 19: it says how much, and the `total` counts it). What
   that costs a player is NOT measured: a picture drawn before the queue
   reaches it is sent at its first draw (a byte a pixel, the largest half a
   megabyte), and up to 5 MB of numbers are held a while longer, at a time
@@ -449,28 +458,108 @@ script is 5.7 KB longer, which the line also counts). At BroTown no
 monster's look is wanted, and the ground asks for nothing while standing,
 so PR 12's two changes to what loads are not in play at that stop.
 
-**The mend** (the card's line 23): the arrival and each home wait for the
-queue as they wait for the ground (`tools/qa/mp/packQuiet.mjs`: nothing
-waiting, nothing at the reader and nothing moved, over three looks a
-second apart; a minute at most), and each prints what it found waiting. A
-stop read with the queue NOT empty says so in its own label. The fights
-are read as before, in the middle of the fight. No budget line changed.
+**The first mend waited for the queue, and was wrong** (the PR's second
+commit, 43592f243). The arrival and each home were read once the queue was
+empty, as they wait for the ground. GitHub's run on it (the Memory
+workflow, 2026-12-08 06:20; one machine, the workflow's two attempts):
 
-- **Seen on a page** (a scratch scenario made of the test's own lines):
-  read the instant the world is entered, the buffers were 28.6 MB with 50
-  pictures waiting (4.15 MB raw); the wait found 54 waiting and 30 reads
-  queued, and ended with the queue empty 17.9 s later; read again, 24.7
-  MB; and 24.7 twenty seconds after that.
-- **The real test, once, on the final code** (the same box): the arrival
-  found the queue's last 8 pictures waiting (0.11 MB), empty 4.7 s later,
-  and read 24.7; the three homes found it empty (the two still looks, 2.4
-  to 2.5 s) and read 27.0, 26.5 and 26.5. Red there on `artCache` and
-  `heap` only, as every build is on that box (the section above).
-- **Not settled**: why GitHub's first attempt on PR 12 had hardly begun the
-  queue about half a minute after the world was entered, when its second
-  attempt, on the same machine, was 2 MB further on. The reading no longer
-  turns on it, and each stop's line now says what it found, so the next
-  slow runner says how slow.
-- **Not judged**: what a phone holds in those first seconds (part 2, the
-  twins' item). And `buffers` at home again is 0.4 MB under its line on
-  GitHub's runs, before the pass's queue and since: the card's PR 14.
+| | attempt 1 | attempt 2 |
+|---|---|---|
+| the arrival: what waited, and the wait | 44 pictures, 0.77 MB; 26.5 s | 46 pictures, 0.85 MB; 27.5 s |
+| each home: what waited, and the wait | nothing; 3.0 to 3.4 s | nothing; 2.9 to 3.4 s |
+| the arrival's buffers | 24.8 | 24.8 |
+| the heap at the seven stops | 36.1, 38.5, 39.3, 40.5, 40.8, 42.1, 41.1 | 36.1, 38.6, 39.5, 40.5, 41.3, 41.7, 41.8 |
+| the heap's line, 42.0 | RED (42.1, the third fight) | green (41.8) |
+
+The buffers came out right, and the heap paid for it. The waits made the
+tour 36 s longer (27 s at the arrival, 3 s at each home), and the page's
+heap grows as it plays. Standing still in BroTown on a session's box, main
+and PR 12 alike: 35.0 MB five seconds after the world is entered, 36.5 at
+thirty, 37.2 at sixty, 38.5 to 38.8 at a hundred and eight. So the
+arrival's heap read 36.1 where the nine readings since 7185 are 34.1 to
+34.9, and every stop after it 0.3 to 1.7 MB over what the three quick
+runners had read there. The heap's highest on GitHub's tours since 7185,
+by how long the tour took:
+
+| the tour took | the heap's highest, MB |
+|---|---|
+| 377 to 397 s (four) | 39.0, 39.3, 39.4, 39.6 |
+| 303 to 314 s (two) | 40.2, 40.2 |
+| 249 to 265 s (three) | 40.7, 40.9, 41.2 |
+| 282 and 288 s: a quick runner's tour and the 36 s of waits | 41.8, 42.1 |
+
+A quick runner was already within 0.8 MB of the line, and the waits took
+the rest: red on a line the mend never touched, and green only by the
+workflow's retry. That is TRAPS §353. (A minute's wait would not have been
+enough on the slow kind of runner either: it reaches the arrival with half
+the queue or more still to go.)
+
+**The mend as it stands** (the card's line 23): NOTHING WAITS. Every stop
+is read when it was on main, and one look at the page's probe straight
+after a standing stop's reading says what the queue still held
+(`tools/qa/mp/packQueue.mjs`):
+
+- the arrival's `buffers` are judged WITHOUT the numbers still waiting,
+  and its label gives both figures and how many pictures. Its `total`
+  counts them still (they are in the page);
+- a home is read as it is. The queue has been empty at every home seen
+  (the soonest is a minute and a half after the world is entered); one
+  that is not says so in its label;
+- a fight is read as ever, mid-fight, with no look.
+
+What that loosens, said as the law asks: one line at one stop. The
+arrival's `buffers` may read over 27.5 by what the queue still holds there
+(0.6 to 3.9 MB over the page's own on GitHub's twelve readings since
+7184). The line's highest has always been a home's (26.5 to 27.1 on every
+run of the pass), which is read as before, so what the line holds of the
+page's own it still holds. No budget line changed.
+
+- **How near the arrival's figure is, seen on a page** (a scratch scenario
+  made of the test's own lines, the final code, read from the moment the
+  world is entered; the page's own with the queue empty: 24.7):
+
+  | seconds in | still waiting | buffers as read | judged |
+  |---|---|---|---|
+  | 2.3 | 51 pictures, 4.42 MB (27 more still to be read) | 29.1 | 24.7 |
+  | 4.1 | 60, 3.00 MB (7 more to be read) | 28.1 | 25.1 |
+  | 6.1 | 63, 2.06 MB | 26.8 | 24.7 |
+  | 7.9 | 53, 1.29 MB | 25.9 | 24.6 |
+  | 9.7 | 43, 0.73 MB | 25.4 | 24.7 |
+  | 11.8 | 32, 0.49 MB | 25.2 | 24.7 |
+  | 14.0 | 22, 0.33 MB | 25.1 | 24.8 |
+  | 15.8 | 12, 0.18 MB | 24.9 | 24.7 |
+  | 17.6 | 3, 0.04 MB | 24.8 | 24.8 |
+  | 19.6 and after | none | 24.7 | 24.7 |
+
+  A run before it, read from 5.3 s: 26.6 down to 24.9 as read, 24.6 or
+  24.7 judged. And worked from the two runs of the table further up: 24.4
+  to 24.9. The figure leaves out what the waiting numbers will pack to
+  (about a fifth) and leaves in the one picture at the worker, which pull
+  opposite ways; at the very most it is under the page's own by the
+  packed size of a whole queue, 1.3 MB, and the arrival has 2.7 MB of
+  room.
+- **The real test, once, on the final code** (the same box): no stop
+  waited for the queue (the ground's own quiet took 0.2 s at each). The
+  arrival found the queue's last 9 pictures waiting (0.13 MB): 24.8 as
+  read, 24.7 judged, and its total (178.7) is the seven with the buffers
+  as read. The three homes found the queue empty and read 27.0, 27.1 and
+  27.0. Red there on `heap` only (42.6 against 42.0), as main is on that
+  box (42.6: the section above).
+- **What GitHub's run on this head should show** (it is the check that
+  counts, and it is read when it lands): both figures in the arrival's
+  row, the arrival's heap back at 34.1 to 34.9, and the heap's highest
+  back where that kind of runner read it before the wait (the table
+  above).
+- **Not settled**: why GitHub's first attempt on PR 12's first head had
+  hardly begun the queue about half a minute after the world was entered,
+  when its second attempt, on the same machine, was 2 MB further on. The
+  reading no longer turns on it, and the arrival's line says what it found,
+  so the next slow runner says how slow. And what makes the heap grow as
+  the page stands (about 3.5 MB in a hundred seconds on a session's box,
+  before and after PR 12) is not traced: a longer tour reads it higher,
+  which is a thing to know before a stop or a wait is added to the test.
+- **Not judged by the `buffers` line any more**: what a phone holds in
+  those first seconds (part 2, the twins' item); the arrival's label and
+  the `total` still say it. And `buffers` at home again is 0.4 MB under
+  its line on GitHub's runs, before the pass's queue and since, and `heap`
+  0.8 under on a quick runner: the card's PR 14.

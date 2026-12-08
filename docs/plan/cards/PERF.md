@@ -15,7 +15,7 @@ to 7186, 7189, 7190. Held by open PRs: 7187 (#2635), 7188 (#2636), 7191
 (PR 12). Free: 7192 to 7199.
 **Model and effort:** the strong model, high (the worker, the two renderers).
 **Read:** `CLAUDE.md` parts 5 and 7; `docs/ARCHITECTURE-HANDOFF.md` part 1;
-`docs/TRAPS.md` §123, §254, §305, §343 and §344 to §352 (this card's);
+`docs/TRAPS.md` §123, §254, §305, §343 and §344 to §353 (this card's);
 `src/game/drawOnChange.js` (its header is the rule for every polled view);
 `docs/plan/census/perf-review.md` (all that the review found).
 **You hold:** only the files named in a line below.
@@ -162,10 +162,11 @@ red again when the gatekeeper's lane plants them.
     wheelMinimap.js`, `src/game/rpgSave.js`, `src/networking/rpgSync.js`,
     `src/ui/BroTown.jsx`, `src/ui/GameApp.jsx`.
 22. The record the pass did not write: this card, its status file,
-    `docs/plan/census/perf-review.md`, TRAPS §344 to §352 and the notes
+    `docs/plan/census/perf-review.md`, TRAPS §344 to §353 and the notes
     under §123 and §254.
-23. **The memory test's standing stops wait for the pictures' pack queue.**
-    `tools/qa/mp/packQuiet.mjs` (new), `tools/qa/mp/mp-membudget.mjs`,
+23. **The memory test's arrival is judged without the pictures' pack
+    queue, and nothing in the test waits for it.**
+    `tools/qa/mp/packQueue.mjs` (new), `tools/qa/mp/mp-membudget.mjs`,
     `src/rendering/p256.js` (the probe's `waitingMB`, nothing else). Found
     from this PR's own `memory-budget` check, whose first attempt was over
     the buffers' line at arrival. 7184 packs the 256-colour pictures'
@@ -175,9 +176,24 @@ red again when the gatekeeper's lane plants them.
     25.3 to 28.6 on twelve readings since, over the line (27.5) on #2632's
     first head twice and on PR 12's first attempt. On a page main and PR 12
     hold and pack the same 77 pictures at the same pace, and read 24.7 MB
-    once the queue is empty. Now the arrival and each home wait for the
-    queue, as they wait for the ground, and say what they found waiting.
-    No budget line changed. Guard: `pack-quiet`. TRAPS §352.
+    once the queue is empty.
+    - **The first mend waited for the queue, and was wrong** (this PR's
+      second commit). GitHub read the arrival's buffers at 24.8 twice, and
+      the tour's heap at 42.1, then 41.8, against its line of 42.0: the
+      waits (27 s at the arrival, 3 s a home) moved the last stops 36 s
+      on, and the page's heap grows as it plays. Red on a line the mend
+      never touched, green by the workflow's retry. TRAPS §353.
+    - **So nothing waits.** One look at the page's probe straight after
+      each standing stop's reading says what the queue still held. The
+      arrival's `buffers` are judged without those numbers, both figures in
+      its label; its `total` counts them still; a home is read as it is,
+      and says so if the queue is not empty; a fight has no look.
+    - **What that loosens, said as the law asks:** one line at one stop.
+      The arrival's `buffers` may now read over 27.5 by what the queue
+      still holds there (it read 0.6 to 3.9 MB over the page's own on
+      GitHub's twelve readings since 7184). The line's highest has always
+      been a home's (26.5 to 27.1), read as before. No budget line changed.
+    Guard: `pack-queue`. TRAPS §352, §353.
 
 ## PR 13 (7192): the off switches the worker's speed-ups never had. NOT STARTED
 
@@ -206,6 +222,15 @@ owner's word, asked once with the reads. The same for `buffers` (27.5, not
 one of 7185's four): its highest is at home again, 26.5 to 27.1 on the
 pass's 19 runs, 0.4 MB of room. (Its arrival reading no longer moves with
 the runner: PR 12's line 23.)
+
+Know this of `heap` before the runs (PR 12, from GitHub's logs): it reads
+by the runner's speed and by the tour's length. Since 7185 its highest was
+39.0 to 39.6 on the four slow runs (377 to 397 s a tour), 40.2 on the two
+middle ones and 40.7 to 41.2 on the three quick (249 to 265 s); the read
+the line was set from (39.0) was a slow one. And the page's heap grows as
+it stands (TRAPS §353), so a tour made 36 s longer read 41.8 and 42.1.
+Three runs on one box do not show that spread: set the line from the quick
+runners' reads, and re-read it whenever the tour's length changes.
 
 ## PR 15 (7194): the Charge button drawn only on a change. NOT STARTED
 

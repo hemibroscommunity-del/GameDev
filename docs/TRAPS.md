@@ -10702,12 +10702,48 @@ a page, 2026-12-08: 27.0 MB six seconds after the world is entered, with
 
 **The rule.** Whatever holds memory until a background queue reaches it has
 a probe that says how much still waits (`window.__btP256().pack`: `waiting`,
-`waitingMB`), and the memory test's standing stops wait for that queue to be
-empty and say what they found, in the same change that makes the queue
-(`tools/qa/mp/packQuiet.mjs`, beside the ground's quiet of v2.3.5005). A red
-line at a standing stop is read with that line of the log first: a stop
-read with its queue not empty says so in its label. And when one reading
-moves with how long the runner took to get there, look for a queue before
-you look for a leak.
+`waitingMB`), and the memory test says what it found at each standing stop
+and judges the stop that meets the queue WITHOUT it, in the same change that
+makes the queue (`tools/qa/mp/packQueue.mjs`: the arrival's buffers less the
+numbers still waiting, both figures in its label, its total counting them
+still; a home is read as it is). Not by waiting for the queue: §353. A red
+line at a standing stop is read with that line of the log first. And when
+one reading moves with how long the runner took to get there, look for a
+queue before you look for a leak.
 
-Held by: tools/guards/pack-quiet.test.mjs (tag 7191).
+Held by: tools/guards/pack-queue.test.mjs (tag 7191).
+
+## 353. "The stop is read too early: make the memory test wait for it" (v2.3.7191)
+
+**The plausible move.** A stop of the memory test catches something still on
+its way (§352's queue). The test already waits at its standing stops for the
+ground to stop (v2.3.5005) and for the page to be back from a rejoin
+(v2.3.7044), so add a third wait: read the arrival and each home once the
+queue is empty. The arrival's buffers come out right, 24.8 MB on both
+attempts.
+
+**Why it is wrong.** The tour is a clock for every line read after the wait.
+The ground's wait costs half a second on GitHub's runner and the rejoin's a
+fixed three; this one cost 27 s at the arrival and 3 s at each home, so the
+last stops were read 36 s later than they had been. The page's heap grows as
+it plays (standing still in BroTown on a session's box: 35.0 MB five seconds
+in, 36.5 at thirty, 38.5 at a hundred and eight). So the arrival's heap read
+36.1 where the nine readings since v2.3.7185 had been 34.1 to 34.9, and the
+tour's highest 42.1 and 41.8 against a line of 42.0, where a quick runner
+had read 41.2 at most: the mend's own first attempt was red on a line it
+never touched, and the check was green only by the workflow's retry. The
+wait had turned one line's scatter into another's. (And a minute would not
+have been long enough on the slow kind of runner, which reaches the arrival
+with half the queue or more still to go.)
+
+**The rule.** A wait added to the memory tour is paid for by every reading
+after it, on every line that grows with play (`heap`, and `total` with it).
+Leave the thing out by its own probe at the stop that meets it (§352), or
+read the lines again over several runs and re-base them in the same PR,
+saying so. Before adding a wait, print how long it waits on GitHub's runner,
+and compare the HEAP at the arrival with the last runs': it is the first
+reading to move. The heap also reads higher on a quick runner than on a slow
+one (the likely reason: it has played more frames by each stop): 39.0 to
+39.6 on the slow kind and 40.7 to 41.2 on the quick, since v2.3.7185.
+
+Held by: tools/guards/pack-queue.test.mjs (tag 7191).
