@@ -379,10 +379,10 @@ The townsfolk change with every step, for free.
 
 | # | what | needed for | size |
 |---|---|---|---|
-| 1 | the mannequin's prompts on a tool page (copy buttons) | the proof, step 1 | small |
-| 2 | the 3D tool's walkthrough page (which buttons, which export) | the proof, step 2 | small |
-| 3 | the render script: colour, depth, parts, points and layers, five facings, cells of 128 (three.js in the box's Chromium; tested 2026-12-08) | the proof, step 3 | medium |
-| 4 | the paint finish: outline, one 256-colour palette, the colour check | the proof, step 3 | small |
+| 1 | the mannequin's prompts on a tool page (copy buttons) | the proof, step 1 | small. **Built**: `/tools/mannequin/` (2026-12-08) |
+| 2 | the 3D tool's walkthrough page (which buttons, which export) | the proof, step 2 | small. **Built**, on the same page |
+| 3 | the render script: colour, depth, parts, points and layers, five facings, cells of 128 (three.js in the box's Chromium; tested 2026-12-08) | the proof, step 3 | medium. **Built, first form** (`tools/art/figure-render/`, 2026-12-08): colour, normal pass, points, five facings, 128 px cells, on the spot; proved on a stand-in. Left: the parts pass, the depth in lit 2D's form, the layers |
+| 4 | the paint finish: outline, one 256-colour palette, the colour check | the proof, step 3 | small. **Built** with job 3: the outline outside and at a jump in depth, one palette by the game's reducer |
 | 5 | the proof's switch `?newbro=1` (its row in the switch table), replacing the run, never beside it | the proof, step 5 | small, on screen only |
 | 6 | the motion page: today's animation beside a library candidate | phase 2 on | medium |
 | 7 | each motion's lay-in: the game's frame table, retiring its stand-in | each motion | one PR a motion |

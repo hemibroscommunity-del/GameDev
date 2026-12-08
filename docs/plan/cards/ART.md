@@ -301,3 +301,18 @@ plain words (image to 3D, texture, rig, a run, GLB), with the licence his
 call; and what to send back. A tool page only: nothing in the game changes.
 Next, a session's: the render script (plan part 9, job 3 and 4) and the
 proof's switch `?newbro=1` (job 5), once his 3D file is in.
+
+## The character proof, the render (tag 7165)
+
+`tools/art/figure-render/render.mjs` (plan part 9, jobs 3 and 4, first
+form): a GLB or FBX with a skeleton in, every motion out in the five facings
+as 128 px cells (94 px tall, feet on row 110, as today's bro), drawn 4x and
+brought down with hard pixels, lit flat, the outline drawn outside and at
+each jump in depth, one palette of 256 for the whole figure by the game's
+reducer, a normal pass, each frame's points from the skeleton
+(`points.json`), a contact sheet. three.js (a dev dependency) in the
+sandbox's pinned Chromium. `--standin` makes a stick figure with a
+skeleton and a run and renders it: 12 frames x 5 facings in under 2 s.
+Writes only to its `--out` folder. Left for when his model is in: the
+parts pass, the depth in lit 2D's form, the layers, the lay-in and the
+proof's switch.
