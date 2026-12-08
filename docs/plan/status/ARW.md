@@ -1,6 +1,6 @@
 card: ARW
 branch: claude/arw-worker (PR 1 #2644, tag 7200, READY); claude/arw-page (PR 2, tag 7201, draft)
-prs: PR 1 #2644 (READY); PR 2 (draft, checks running)
+prs: PR 1 #2644 (READY); PR 2 #2646 (mp-arrows mended, checks running)
 state: working
 
 Done (on the branch, commit "card ARW PR 1, work in progress"):
@@ -12,8 +12,9 @@ Done (on the branch, commit "card ARW PR 1, work in progress"):
 Done in part 2 (this session): every red of the whole server suite mended (772 suites, 2 left then mended: caps-census re-written with `arrows`, the wire ledger's `_arrowsWire` row). The bow suites' archers hold arrows in their setup (anticheat, bow-feel, bow-path, bow-reach, combat-lifecycle, draw-gather, duel, hit-proof, playtrace, pvp-balance, pvp-extras, pvp-lunge, relay, statsim, volley-chip, wheelzone), and a volley's claims follow its relays' paid arrows (`_arrowPay`, the page's own order), no check weakened; claims-gain green without a change. Guards: traps-server-word SCRATCH `arrows: ['_arw']`; traps-money §150 (`_arrowPay`, `_arrowLostPay` read the life phase); traps-economy-social §160 (the literal `'arrows'`); refusal-door +2 (`rate`, FROZEN 280); test-mode (`_testMode` off `_arrowLostPay`: a test-mode shadow spends a lost relay's arrow like anyone's); shop (arrows: no price); tutorial (tut_1's `inv` item skipped by the tier check); wire-form PINNED `carve_arrows`; systems.mjs (arrows.js in combat; SYSTEMS.md); SWITCHES.md; caps-audit (wsClient's cases gated on `caps.arrows`).
 
 Next:
-- PR 1: draft #2644 READY (all checks green, clean; the orchestrator told 15:33 UTC; the owner asked for the pair).
-- PR 2 (tag 7201, `claude/arw-page`, from PR 1's head): pushed, draft PR open; precheck green, build green, the whole suite's reds mended. `mp-arrows` written, NOT run (phone tests hang on session machines). When its checks are green: the READY line to the orchestrator. Never merge.
+- PR 1: #2644 READY (the orchestrator told 15:33 UTC).
+- PR 2: #2646; `mp-arrows` mended after the orchestrator's three runs (tut_1 takes Slime Remains, not snowmen; the slow box's waits; the bag's Gear summary keeps Carve arrows on its Details page) and run on this box with BT_QA_QUERY=lookpalette=0: 12/12 three times. Pushed; when its checks are green, the READY line with the pass count. Never merge.
+- An open question for the orchestrator: Carve arrows is on the log's Details page, not the Gear summary's lead (Light fire leads).
 
 Found:
 - (none outside the card)

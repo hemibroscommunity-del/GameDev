@@ -10,7 +10,8 @@
  *   2. two real shots (the bow held on a monster in front of you, the game's
  *      own fire gate deciding): the well says "98", and the worker's count
  *      comes back 98 (its player_state);
- *   3. a pine log carved from its item card ("Carve arrows"): the crouch
+ *   3. a pine log carved from its item page ("Carve arrows": the bag's Gear
+ *      summary leads with Light fire, Carve arrows is on its Details page): the crouch
  *      plays (S._carving), "+100" comes, 198 arrows and one log fewer;
  *      ONE picture of the carve, at deviceScaleFactor 2;
  *   4. the page's count put to 0 (the empty bow's prediction): the bow held
@@ -135,8 +136,25 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const tile = await P.page.$('[data-inv-key="wood_pine_log"]');
     if (tile) { await tile.dispatchEvent('pointerup'); await P.page.waitForTimeout(1200); }
     const carveBtn = P.page.locator('[data-carve-arrows="wood_pine_log"]').first();
-    const hasBtn = await carveBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-    rec.ok('3. the log\'s card offers "Carve arrows"', hasBtn);
+    /* the bag's Gear summary (GearPanels.jsx) shows one lead action (Light
+       fire, the log's older use) and Details: the item page holds every
+       action (itemPageOpen.js: the one list), Carve arrows among them */
+    let hasBtn = await carveBtn.waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false);
+    let viaMore = false;
+    if (!hasBtn) {
+      const det = await P.page.$('[data-gear-details]') || await P.page.$('[data-gear-act="more"]');
+      if (det) { await det.click({ force: true }).catch(() => {}); viaMore = true; }
+      hasBtn = await carveBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+    }
+    const seen3 = hasBtn ? null : await P.page.evaluate(() => ({
+      tiles: document.querySelectorAll('[data-inv-key]').length,
+      pine: !!document.querySelector('[data-inv-key="wood_pine_log"]'),
+      page: !!document.querySelector('[data-item-page]'),
+      buttons: [...document.querySelectorAll('button')].map((b) => (b.textContent || '').trim()).filter((t) => t && t.length < 24).slice(0, 30),
+      cap: (() => { const S = window._gameState.current; return { arrows: S._serverCaps && S._serverCaps.arrows, carving: !!S._carving, pine: (S.rpg.inventory || {}).wood_pine_log }; })(),
+      words: /Carve it into/.test(document.body.innerText), log: /campfire/.test(document.body.innerText),
+    }));
+    rec.ok(`3. the log's card offers "Carve arrows"${viaMore ? ' (on its Details page)' : ''}`, hasBtn, seen3);
     if (hasBtn) await carveBtn.click({ force: true });
     else await P.page.evaluate(() => { const S = window._gameState.current; S.channel.send({ type: 'carve_arrows', payload: { log: 'wood_pine_log' } }); });
     await P.page.waitForTimeout(500);
