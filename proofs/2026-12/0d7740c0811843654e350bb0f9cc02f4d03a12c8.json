@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0d7740c0811843654e350bb0f9cc02f4d03a12c8",
+  "tree": "64f5f90007c70079b8cdfbf38f1a76a1feb1adf7",
+  "committedAt": "2026-12-08T21:11:28Z",
+  "subject": "v2.3.7011: ?farmearly=1 -- the farmer's moves made when the dig square shows, so the first town dig needs no wait (OFF by default) (#2624)",
+  "files": 10292,
+  "bytes": 1173546863,
+  "listingSha256": "b84504535416e5aa0e523de7727e046d22e6df75fc0c79cb00298b265ed5a8c0",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
