@@ -8,16 +8,16 @@ yet: this is the count a later card moves into one table (`docs/specs/player-wor
 
 | | strings |
 |---|---|
-| player-facing, all | 7746 |
-| ...in a table (`src/data/*`, `deskWords()`) | 4659 |
-| ...written in place on the page | 2703 |
-| ...written in place on the worker (`server/src`) | 384 |
-| ...sure (`yes`) / unclear, counted (`?`) | 2910 / 4836 |
-| developer-only (Test panel, `src/debug`, mock data; NOT_SHOWN, v2.3.6355): not player-facing, total only | 3700 |
+| player-facing, all | 7765 |
+| ...in a table (`src/data/*`, `deskWords()`) | 4673 |
+| ...written in place on the page | 2707 |
+| ...written in place on the worker (`server/src`) | 385 |
+| ...sure (`yes`) / unclear, counted (`?`) | 2907 / 4858 |
+| developer-only (Test panel, `src/debug`, mock data; NOT_SHOWN, v2.3.6355): not player-facing, total only | 3710 |
 | flag: "Wheel" a player reads | 1 |
 | flag: "remnant(s)" a player reads | 0 |
-| flag: "tap" outside `deskWords()` | 161 |
-| files read | 1615 |
+| flag: "tap" outside `deskWords()` | 162 |
+| files read | 1634 |
 
 ## How it reads
 
@@ -47,7 +47,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 
 | screen | files | in place | in a table | server | ? | Wheel | remnant | tap |
 |---|---|---|---|---|---|---|---|---|
-| data: gameSystems | 1 | 0 | 863 | 0 | 299 | 0 | 0 | 19 |
+| data: gameSystems | 1 | 0 | 864 | 0 | 299 | 0 | 0 | 19 |
 | data: gameDisplay | 1 | 0 | 180 | 0 | 123 | 0 | 0 | 1 |
 | data: townBoard | 1 | 0 | 170 | 0 | 109 | 0 | 0 | 0 |
 | data: monsterCodex | 2 | 0 | 159 | 0 | 70 | 0 | 0 | 1 |
@@ -60,27 +60,27 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | data: paint | 1 | 0 | 77 | 0 | 77 | 0 | 0 | 8 |
 | data: itemDetail | 1 | 0 | 71 | 0 | 71 | 0 | 0 | 1 |
 | data: codexDrops | 1 | 0 | 68 | 0 | 16 | 0 | 0 | 0 |
+| data: heroExpanded | 1 | 0 | 68 | 0 | 68 | 0 | 0 | 2 |
 | game: drawLanes | 1 | 68 | 0 | 0 | 44 | 0 | 0 | 0 |
-| data: heroExpanded | 1 | 0 | 67 | 0 | 67 | 0 | 0 | 2 |
 | data: skills | 1 | 0 | 66 | 0 | 66 | 0 | 0 | 0 |
 | infoGlossary | 1 | 66 | 0 | 0 | 0 | 0 | 0 | 0 |
 | game: questJournal | 1 | 65 | 0 | 0 | 34 | 0 | 0 | 1 |
 | networking: wsClient | 1 | 64 | 0 | 0 | 48 | 0 | 0 | 0 |
 | data: menus3 | 1 | 0 | 63 | 0 | 63 | 0 | 0 | 2 |
 | data: leaderboard | 1 | 0 | 58 | 0 | 58 | 0 | 0 | 1 |
-| data: tradeWindow | 1 | 0 | 55 | 0 | 55 | 0 | 0 | 3 |
+| data: tradeWindow | 1 | 0 | 56 | 0 | 56 | 0 | 0 | 3 |
 | data: clan | 1 | 0 | 54 | 0 | 54 | 0 | 0 | 3 |
 | game: speedTest | 1 | 51 | 0 | 0 | 41 | 0 | 0 | 0 |
-| server: store | 1 | 0 | 0 | 50 | 0 | 0 | 0 | 0 |
+| server: store | 1 | 0 | 0 | 51 | 0 | 0 | 0 | 0 |
 | QuestCoach | 1 | 49 | 0 | 0 | 11 | 0 | 0 | 9 |
 | data: pets | 1 | 0 | 48 | 0 | 48 | 0 | 0 | 2 |
 | data: trapping | 1 | 0 | 46 | 0 | 27 | 0 | 0 | 1 |
 | data: partyPanel | 1 | 0 | 45 | 0 | 45 | 0 | 0 | 0 |
 | data: statTree | 1 | 0 | 45 | 0 | 45 | 0 | 0 | 0 |
 | rendering: designCatalog | 1 | 44 | 0 | 0 | 0 | 0 | 0 | 0 |
+| data: stallTownRows | 1 | 0 | 43 | 0 | 27 | 0 | 0 | 0 |
 | data: npcLooks | 1 | 0 | 42 | 0 | 0 | 0 | 0 | 0 |
 | data: morePanel | 1 | 0 | 39 | 0 | 39 | 0 | 0 | 0 |
-| data: stallTownRows | 1 | 0 | 39 | 0 | 23 | 0 | 0 | 0 |
 | rendering: headwearCatalog | 1 | 39 | 0 | 0 | 0 | 0 | 0 | 0 |
 | data: dailyRewards | 1 | 0 | 38 | 0 | 38 | 0 | 0 | 1 |
 | data: dailySpin | 1 | 0 | 38 | 0 | 38 | 0 | 0 | 0 |
@@ -215,6 +215,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | VendorPanel | 1 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | data: gearPanels | 1 | 0 | 12 | 0 | 12 | 0 | 0 | 0 |
 | data: questOffer | 1 | 0 | 12 | 0 | 12 | 0 | 0 | 0 |
+| game: itemDrop | 1 | 12 | 0 | 0 | 12 | 0 | 0 | 0 |
 | game: renameOwner | 1 | 12 | 0 | 0 | 9 | 0 | 0 | 1 |
 | InventoryPanel | 1 | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
 | ItemTooltip | 1 | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
@@ -230,7 +231,6 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | data: questJournal | 1 | 0 | 11 | 0 | 11 | 0 | 0 | 0 |
 | data: raceHud | 1 | 0 | 11 | 0 | 11 | 0 | 0 | 0 |
 | data: woodwork | 1 | 0 | 11 | 0 | 11 | 0 | 0 | 0 |
-| game: itemDrop | 1 | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
 | game: monsterCombat | 1 | 11 | 0 | 0 | 9 | 0 | 0 | 0 |
 | game: pointsTips | 1 | 11 | 0 | 0 | 11 | 0 | 0 | 4 |
 | MonsterCodex | 1 | 10 | 0 | 0 | 9 | 0 | 0 | 0 |
@@ -284,12 +284,12 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | BoardRow | 1 | 7 | 0 | 0 | 2 | 0 | 0 | 0 |
 | ChatBubble | 1 | 7 | 0 | 0 | 4 | 0 | 0 | 0 |
 | InstallHint | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 1 |
-| MatterRow | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | QuestJournalPage | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | StatScreenPanel | 1 | 7 | 0 | 0 | 2 | 0 | 0 | 0 |
 | ThreatIncomingPanel | 1 | 7 | 0 | 0 | 7 | 0 | 0 | 0 |
 | WeaponPill | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
 | data: accountKey | 1 | 0 | 7 | 0 | 7 | 0 | 0 | 0 |
+| data: arrows | 1 | 0 | 7 | 0 | 7 | 0 | 0 | 1 |
 | data: bottomDashboard | 1 | 0 | 7 | 0 | 7 | 0 | 0 | 0 |
 | data: charHud | 1 | 0 | 7 | 0 | 7 | 0 | 0 | 2 |
 | data: duelRequest | 1 | 0 | 7 | 0 | 7 | 0 | 0 | 0 |
@@ -306,6 +306,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | BottomDashboard | 1 | 6 | 0 | 0 | 3 | 0 | 0 | 0 |
 | NotificationsPanel | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 0 |
 | SpendPointConfirm | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| WorldMapOverlay | 1 | 5 | 1 | 0 | 3 | 0 | 0 | 0 |
 | data: effects | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | data: fishWeigh | 1 | 0 | 6 | 0 | 6 | 0 | 0 | 0 |
 | data: gemWorks | 1 | 0 | 6 | 0 | 6 | 0 | 0 | 0 |
@@ -374,6 +375,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | game: abilities | 1 | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
 | game: climb | 1 | 4 | 0 | 0 | 3 | 0 | 0 | 0 |
 | game: farmWalk | 1 | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
+| game: loadBar | 1 | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
 | game: partyRows | 1 | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
 | game: quests | 1 | 4 | 0 | 0 | 3 | 0 | 0 | 0 |
 | game: revealBag | 1 | 4 | 0 | 0 | 3 | 0 | 0 | 0 |
@@ -399,7 +401,6 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | SprintButton | 1 | 3 | 0 | 0 | 2 | 0 | 0 | 0 |
 | WeaponBar | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | WorldChatFeed | 1 | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
-| WorldMapOverlay | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 |
 | data: contextButton | 1 | 0 | 3 | 0 | 3 | 0 | 0 | 0 |
 | data: farmLayout | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | data: fishBoard | 1 | 0 | 3 | 0 | 3 | 0 | 0 | 1 |
@@ -441,6 +442,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | BuildBadge | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ControlsTutorial | 1 | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
 | GameApp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| IntroVideo | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | LevelUpBurst | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | MapPanel | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NpcDialogue | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -490,7 +492,6 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | ElementBurstButton | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | FeedSeedPanel | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | InfoPopup | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| IntroVideo | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ItemDetailPopup | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | JumpButton | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | LeaderboardPanel | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -505,6 +506,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | ShieldButton | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | SmithyPanel | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | SpecialButton | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| StatBadges | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TradeWindowPanel | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | XpTrack | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | ZoneHeader | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -536,6 +538,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 | rendering: campfireFx | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rendering: capeCatalog | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rendering: facialHairCatalog | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| rendering: farmBake | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | rendering: glint | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | rendering: hatColorCatalog | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rendering: minimapRenderer | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -575,7 +578,7 @@ One row a screen (a file under `src/ui/`; the rest by its folder), largest first
 
 CLAUDE.md §1: on screen it is "BroTown", the "World map", "the world". Not fixed here (card WD moves no words).
 
-- `src/ui/BroTown.jsx:9007` (BroTown (the game page), ?) `the Wheel's ground gone,`
+- `src/ui/BroTown.jsx:8983` (BroTown (the game page), ?) `the Wheel's ground gone,`
 
 ## Flag: "remnant(s)" a player reads
 
@@ -588,7 +591,7 @@ None.
 CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskWords()`. A row on a phone-only screen is not a fault, and a table's row (`src/data/*`, the townsfolk's and quests' words) may be swapped by `deskWords()` where its screen draws it: a human reads the list.
 
 - `src/ui/panels/BodyInk.jsx:997` (BodyInk, yes) `Dragging moves the view — tap to go back to drawing`
-- `src/ui/BroTown.jsx:301` (BroTown (the game page), ?) `All done? Tap me!`
+- `src/ui/BroTown.jsx:303` (BroTown (the game page), ?) `All done? Tap me!`
 - `src/ui/mobile/ControlsTutorial.jsx:62` (ControlsTutorial, ?) `Sword: swipe across it, or anywhere on the right side, for each swing. Bow: pull back, ...`
 - `src/ui/mobile/ControlsTutorial.jsx:74` (ControlsTutorial, ?) `Your sword turns to the closest enemy by itself. A bow shoots opposite your pull, a sta...`
 - `src/ui/panels/DesignGallery.jsx:149` (DesignGallery, yes) `Tap one to put it on your`
@@ -608,6 +611,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/ui/mobile/dash/SettingsPanel.jsx:246` (SettingsPanel, yes) `Tap the floating`
 - `src/ui/panels/SilenceButtons.jsx:42` (SilenceButtons, yes) `'s silence? Tap Lift again to do it.`
 - `src/data/say/achievements.js:14` (data: achievements, ?) `No title yet: tap one you have`
+- `src/data/say/arrows.js:5` (data: arrows, ?) `No arrows: tap a log in your bag, then Details, to carve 100`
 - `src/data/say/bank.js:33` (data: bank, ?) `Safe from death: what is in the vault stays here when you die. Materials, food and gold...`
 - `src/data/say/broPages.js:30` (data: broPages, ?) `Tap to inspect`
 - `src/data/say/charHud.js:11` (data: charHud, ?) `Tap to open Bro`
@@ -638,29 +642,29 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/feedSeed.js:31` (data: feedSeed, ?) `Dig your own plots on open ground in BroTown: walk onto grass and tap Dig`
 - `src/data/say/fishBoard.js:12` (data: fishBoard, ?) `Nobody has weighed a {name} yet. Tap a fish in your bag, then Inspect.`
 - `src/data/gameDisplay.js:2128` (data: gameDisplay, ?) `first tap after`
-- `src/data/gameSystems.js:7029` (data: gameSystems, yes) `Open your Bag and tap the log to light a campfire`
-- `src/data/gameSystems.js:7031` (data: gameSystems, yes) `Stand by the fire and tap it to cook your fish`
-- `src/data/gameSystems.js:7046` (data: gameSystems, ?) `🔥 Tap the log in your Bag to light a fire, then tap the fire to cook.`
-- `src/data/gameSystems.js:7139` (data: gameSystems, yes) `Open the Feed & Seed and tap Visit Your Farm`
-- `src/data/gameSystems.js:7159` (data: gameSystems, ?) `Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. ...`
-- `src/data/gameSystems.js:7160` (data: gameSystems, ?) `Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visi...`
-- `src/data/gameSystems.js:7288` (data: gameSystems, yes) `Open your Bag and tap the log to light a campfire`
-- `src/data/gameSystems.js:7290` (data: gameSystems, yes) `Stand by the fire and tap it to cook your fish`
-- `src/data/gameSystems.js:7313` (data: gameSystems, ?) `Hi, I'm Diego! I run the General Store, and I'm writing a cookbook, but I've never cook...`
-- `src/data/gameSystems.js:7314` (data: gameSystems, ?) `I still need 2 cooked fish, amigo. Catch 2 fish at a fishing spot, tap a log in your Ba...`
-- `src/data/gameSystems.js:7433` (data: gameSystems, yes) `Spring 3 traps: target a monster out in the lands, tap TRAP, then kill it.`
-- `src/data/gameSystems.js:7443` (data: gameSystems, yes) `Out in the lands, target a monster and tap TRAP`
-- `src/data/gameSystems.js:7459` (data: gameSystems, ?) `Time to use your traps. Out in the lands, target a monster and tap TRAP to put a box un...`
-- `src/data/gameSystems.js:7460` (data: gameSystems, ?) `Spring 3 traps: target a monster, tap TRAP, then defeat it within 15 seconds. Then come...`
-- `src/data/gameSystems.js:7995` (data: gameSystems, ?) `Lock on and tap the trap.`
-- `src/data/gameSystems.js:8330` (data: gameSystems, ?) `Ready to race? Tap Race! Touch all 4 corner flags, then get back here before me. Sprint...`
-- `src/data/gameSystems.js:8331` (data: gameSystems, ?) `I won! Want a rematch? Tap Race! and touch all 4 corner flags, then get back here befor...`
-- `src/data/gameSystems.js:8332` (data: gameSystems, ?) `I won again! Tap Race! to try again. Farmer Bro's Zoom Juice makes you run faster, so d...`
-- `src/data/gameSystems.js:8333` (data: gameSystems, ?) `wins for me! Don't give up. Drink Zoom Juice from your Bag and sprint the whole way. Ta...`
+- `src/data/gameSystems.js:7030` (data: gameSystems, yes) `Open your Bag and tap the log to light a campfire`
+- `src/data/gameSystems.js:7032` (data: gameSystems, yes) `Stand by the fire and tap it to cook your fish`
+- `src/data/gameSystems.js:7047` (data: gameSystems, ?) `🔥 Tap the log in your Bag to light a fire, then tap the fire to cook.`
+- `src/data/gameSystems.js:7140` (data: gameSystems, yes) `Open the Feed & Seed and tap Visit Your Farm`
+- `src/data/gameSystems.js:7160` (data: gameSystems, ?) `Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. ...`
+- `src/data/gameSystems.js:7161` (data: gameSystems, ?) `Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visi...`
+- `src/data/gameSystems.js:7289` (data: gameSystems, yes) `Open your Bag and tap the log to light a campfire`
+- `src/data/gameSystems.js:7291` (data: gameSystems, yes) `Stand by the fire and tap it to cook your fish`
+- `src/data/gameSystems.js:7314` (data: gameSystems, ?) `Hi, I'm Diego! I run the General Store, and I'm writing a cookbook, but I've never cook...`
+- `src/data/gameSystems.js:7315` (data: gameSystems, ?) `I still need 2 cooked fish, amigo. Catch 2 fish at a fishing spot, tap a log in your Ba...`
+- `src/data/gameSystems.js:7434` (data: gameSystems, yes) `Spring 3 traps: target a monster out in the lands, tap TRAP, then kill it.`
+- `src/data/gameSystems.js:7444` (data: gameSystems, yes) `Out in the lands, target a monster and tap TRAP`
+- `src/data/gameSystems.js:7460` (data: gameSystems, ?) `Time to use your traps. Out in the lands, target a monster and tap TRAP to put a box un...`
+- `src/data/gameSystems.js:7461` (data: gameSystems, ?) `Spring 3 traps: target a monster, tap TRAP, then defeat it within 15 seconds. Then come...`
+- `src/data/gameSystems.js:7996` (data: gameSystems, ?) `Lock on and tap the trap.`
+- `src/data/gameSystems.js:8331` (data: gameSystems, ?) `Ready to race? Tap Race! Touch all 4 corner flags, then get back here before me. Sprint...`
+- `src/data/gameSystems.js:8332` (data: gameSystems, ?) `I won! Want a rematch? Tap Race! and touch all 4 corner flags, then get back here befor...`
+- `src/data/gameSystems.js:8333` (data: gameSystems, ?) `I won again! Tap Race! to try again. Farmer Bro's Zoom Juice makes you run faster, so d...`
+- `src/data/gameSystems.js:8334` (data: gameSystems, ?) `wins for me! Don't give up. Drink Zoom Juice from your Bag and sprint the whole way. Ta...`
 - `src/data/say/hallPanel.js:27` (data: hallPanel, ?) `Pick a player, then tap Duel on their card`
 - `src/data/say/hallPanel.js:32` (data: hallPanel, ?) `Pick a player, then tap Invite to Party on their card`
-- `src/data/say/heroExpanded.js:90` (data: heroExpanded, ?) `Tap a weapon to see its points`
-- `src/data/say/heroExpanded.js:107` (data: heroExpanded, ?) `Tap again: every point comes back`
+- `src/data/say/heroExpanded.js:92` (data: heroExpanded, ?) `Tap a weapon to see its points`
+- `src/data/say/heroExpanded.js:109` (data: heroExpanded, ?) `Tap again: every point comes back`
 - `src/data/say/inspectCard.js:55` (data: inspectCard, ?) `long-press any name or number to learn more · tap to dismiss`
 - `src/data/say/inspectPlayer.js:27` (data: inspectPlayer, ?) `Friends — tap to remove`
 - `src/data/say/inventoryPanel.js:68` (data: inventoryPanel, ?) `No pets. Weaken a monster to <20% HP then tap 🪤 to capture!`
@@ -722,8 +726,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/storePanel.js:58` (data: storePanel, ?) `Be the first — open your bag, tap something and choose Sell.`
 - `src/data/say/storePanel.js:61` (data: storePanel, ?) `Open your bag, tap something and choose Sell.`
 - `src/data/say/tradeWindow.js:52` (data: tradeWindow, ?) `That is a large amount of gold. Check the numbers, then tap Accept twice.`
-- `src/data/say/tradeWindow.js:79` (data: tradeWindow, ?) `Presets subtract gold. Tap to make them add again.`
-- `src/data/say/tradeWindow.js:80` (data: tradeWindow, ?) `Presets add gold. Tap to make them subtract.`
+- `src/data/say/tradeWindow.js:80` (data: tradeWindow, ?) `Presets subtract gold. Tap to make them add again.`
+- `src/data/say/tradeWindow.js:81` (data: tradeWindow, ?) `Presets add gold. Tap to make them subtract.`
 - `src/data/trapping.js:377` (data: trapping, yes) `Tap again to confirm`
 - `src/game/frameSteps.js:76` (game: frameSteps, yes) `tap`
 - `src/game/nmlAsk.js:391` (game: nmlAsk, yes) `tap`
@@ -790,150 +794,150 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### BottomDashboard (6)
 
-- `src/ui/mobile/BottomDashboard.jsx:303` P? `{…}px solid transparent`
-- `src/ui/mobile/BottomDashboard.jsx:304` P? `{…}px solid transparent`
-- `src/ui/mobile/BottomDashboard.jsx:305` P? `{…}px solid {…}`
-- `src/ui/mobile/BottomDashboard.jsx:478` P `Achievements`
-- `src/ui/mobile/BottomDashboard.jsx:510` P `Leaderboards`
-- `src/ui/mobile/BottomDashboard.jsx:625` P `Bro`
+- `src/ui/mobile/BottomDashboard.jsx:317` P? `{…}px solid transparent`
+- `src/ui/mobile/BottomDashboard.jsx:318` P? `{…}px solid transparent`
+- `src/ui/mobile/BottomDashboard.jsx:319` P? `{…}px solid {…}`
+- `src/ui/mobile/BottomDashboard.jsx:492` P `Achievements`
+- `src/ui/mobile/BottomDashboard.jsx:524` P `Leaderboards`
+- `src/ui/mobile/BottomDashboard.jsx:639` P `Bro`
 
 ### BroTown (the game page) (135)
 
-- `src/ui/BroTown.jsx:301` P? `All done? Tap me!`
-- `src/ui/BroTown.jsx:977` P? `Mayor Bro`
-- `src/ui/BroTown.jsx:977` P? `Blacksmith Bro`
-- `src/ui/BroTown.jsx:977` P? `Lil Bro`
-- `src/ui/BroTown.jsx:2787` P `Original`
-- `src/ui/BroTown.jsx:2792` P `Original color`
-- `src/ui/BroTown.jsx:3178` P? `Enter a valid NFT ID (1-6666)`
-- `src/ui/BroTown.jsx:3222` P? `Bro Type`
-- `src/ui/BroTown.jsx:3263` P? `Could not load catalog. Check connection.`
-- `src/ui/BroTown.jsx:4181` P? `WebGL refused, attempt`
-- `src/ui/BroTown.jsx:4208` P? `the canvas context has no stencil buffer: masks draw unclipped`
-- `src/ui/BroTown.jsx:4209` P? `-- a fresh canvas`
-- `src/ui/BroTown.jsx:4209` P? `-- again, played as it is`
-- `src/ui/BroTown.jsx:4219` P? `renderer re-initialized (webgl)`
-- `src/ui/BroTown.jsx:4301` P? `already owed`
-- `src/ui/BroTown.jsx:4351` P? `pictures read back empty (`
-- `src/ui/BroTown.jsx:4353` P? `pictures emptied at a black screen --`
-- `src/ui/BroTown.jsx:5093` P? `YOU DIED`
-- `src/ui/BroTown.jsx:5142` P `Fists`
-- `src/ui/BroTown.jsx:5733` P? `Resting... (3s)`
-- `src/ui/BroTown.jsx:5744` P? `Fully Rested!`
-- `src/ui/BroTown.jsx:5745` P? `+10% XP for 30 min`
-- `src/ui/BroTown.jsx:6831` P `Campfire`
-- `src/ui/BroTown.jsx:7385` P? `BAG FULL -> sold`
-- `src/ui/BroTown.jsx:7397` P? `PET -> sold`
-- `src/ui/BroTown.jsx:7402` P `G`
-- `src/ui/BroTown.jsx:7546` T `I have a task for you! Tap me.`
-- `src/ui/BroTown.jsx:7819` P `ended`
-- `src/ui/BroTown.jsx:7840` P? `War ended in a TIE!`
-- `src/ui/BroTown.jsx:7840` P? `WAR WON!`
-- `src/ui/BroTown.jsx:7840` P? `War lost...`
-- `src/ui/BroTown.jsx:9007` P? `the Wheel's ground gone,`
-- `src/ui/BroTown.jsx:9010` P? `% lit, strike`
-- `src/ui/BroTown.jsx:9031` P? `black on first join, still dark after rebuild -- reloading into game`
-- `src/ui/BroTown.jsx:9035` P? `world dark 20s despite rebuild -- reloading into game`
-- `src/ui/BroTown.jsx:9194` P? `ARENA MATCH! vs`
-- `src/ui/BroTown.jsx:9416` P? `Pull back and let go`
-- `src/ui/BroTown.jsx:9416` P? `Flick to shoot`
-- `src/ui/BroTown.jsx:9416` P? `Swipe to swing`
-- `src/ui/BroTown.jsx:9534` P? `Zzz... Stats restored!`
-- `src/ui/BroTown.jsx:9535` P? `Well Rested +10% XP (30min)`
-- `src/ui/BroTown.jsx:9608` P? `Need raw fish`
-- `src/ui/BroTown.jsx:9869` P? `Lighting fire…`
-- `src/ui/BroTown.jsx:9923` P? `HP full`
-- `src/ui/BroTown.jsx:9972` P? `cooked fish`
-- `src/ui/BroTown.jsx:10587` P? `button, a[href], input, select, textarea, label, summary,`
-- `src/ui/BroTown.jsx:10588` P? `[role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"],`
-- `src/ui/BroTown.jsx:10589` P? `[role="checkbox"], [role="switch"], [role="slider"], [data-bag-key], [data-gear]`
-- `src/ui/BroTown.jsx:10697` P? `Too far away!`
-- `src/ui/BroTown.jsx:10708` P? `Too far away!`
-- `src/ui/BroTown.jsx:10752` P? `has nothing for you right now`
-- `src/ui/BroTown.jsx:11158` P `You`
-- `src/ui/BroTown.jsx:11946` P? `held by a finger the page never saw lift, let go (`
-- `src/ui/BroTown.jsx:12345` P `Please pinch-out to reset zoom (back to 100%) before starting.`
-- `src/ui/BroTown.jsx:12348` P `Anon`
-- `src/ui/BroTown.jsx:12614` P? `recovery reload`
-- `src/ui/BroTown.jsx:12614` P? `fresh snapshot`
-- `src/ui/BroTown.jsx:12937` P? `Dismiss tour prompt`
-- `src/ui/BroTown.jsx:12969` P? `New here? Want a quick tour?`
-- `src/ui/BroTown.jsx:12995` P? `Start tour`
-- `src/ui/BroTown.jsx:13017` P? `No thanks`
-- `src/ui/BroTown.jsx:13736` P? `Achievement Unlocked`
-- `src/ui/BroTown.jsx:13899` P? `🏡 Your Farm`
-- `src/ui/BroTown.jsx:13903` P? `· 🌟 Well Rested`
-- `src/ui/BroTown.jsx:13957` P? `🏡 Your Farm — Safe Zone`
-- `src/ui/BroTown.jsx:14068` P? `Welcome! Use the LEFT STICK to move around.`
-- `src/ui/BroTown.jsx:14068` P? `Nice! Now SWIPE the screen to dodge roll!`
-- `src/ui/BroTown.jsx:14068` P? `Great dodge! Hold the RIGHT STICK to attack enemies.`
-- `src/ui/BroTown.jsx:14068` P? `First kill! Head to the edge of town to explore the wild.`
-- `src/ui/BroTown.jsx:14068` P? `Explore! Walk to the edge of town to enter a combat zone.`
-- `src/ui/BroTown.jsx:14068` P? `Out in the wild! Monsters here are tougher. Reach Level 3 to prove yourself.`
-- `src/ui/BroTown.jsx:14068` P? `Tutorial complete! The world is yours — explore every zone!`
-- `src/ui/BroTown.jsx:14205` P? `SKILL UP!`
-- `src/ui/BroTown.jsx:14205` P? `LEVEL UP!`
-- `src/ui/BroTown.jsx:14243` P? `Keep at it — better yields and faster gathers`
-- `src/ui/BroTown.jsx:14246` P? `Training — keep using this style`
-- `src/ui/BroTown.jsx:14247` P? `You got stronger! HP · Stamina · Mana refilled`
-- `src/ui/BroTown.jsx:14348` P? `QUEST COMPLETED!`
-- `src/ui/BroTown.jsx:14349` P? `QUEST REWARD`
-- `src/ui/BroTown.jsx:14357` P? `QUEST ACCEPTED!`
-- `src/ui/BroTown.jsx:14412` P? `Skip tutorial`
-- `src/ui/BroTown.jsx:14428` P `Cursed`
-- `src/ui/BroTown.jsx:14431` P `-30% dmg`
-- `src/ui/BroTown.jsx:14438` P `Bleed`
-- `src/ui/BroTown.jsx:14457` P `x`
-- `src/ui/BroTown.jsx:14467` P `Mana`
-- `src/ui/BroTown.jsx:14470` P `Surge`
-- `src/ui/BroTown.jsx:14477` P `Regen`
-- `src/ui/BroTown.jsx:14480` P `x2 rest`
-- `src/ui/BroTown.jsx:14487` P `Resist`
-- `src/ui/BroTown.jsx:14505` P `% XP`
-- `src/ui/BroTown.jsx:14516` P `Rested`
-- `src/ui/BroTown.jsx:14519` P `+10% combat XP`
-- `src/ui/BroTown.jsx:14532` P `Speed`
-- `src/ui/BroTown.jsx:14535` P `x`
-- `src/ui/BroTown.jsx:14613` P? `items scattered in`
-- `src/ui/BroTown.jsx:14613` P? `s to recover!`
-- `src/ui/BroTown.jsx:14671` P? `Max 3 snowmen!`
-- `src/ui/BroTown.jsx:14680` P? `Snowman placed!`
-- `src/ui/BroTown.jsx:14797` P? `Raft built! Sail across water.`
-- `src/ui/BroTown.jsx:14801` P? `🚣 Build Raft (`
-- `src/ui/BroTown.jsx:14808` P? `🚣 Raft ready`
-- `src/ui/BroTown.jsx:14867` P? `Torch lit! (2 min)`
-- `src/ui/BroTown.jsx:14871` P? `🔥 Light Torch (`
-- `src/ui/BroTown.jsx:14885` P? `🔊 Echo! 2× aggro`
-- `src/ui/BroTown.jsx:14915` P `Throw Snowball`
-- `src/ui/BroTown.jsx:14945` P `Build Snowman (disabled)`
-- `src/ui/BroTown.jsx:14957` P? `snow (have`
-- `src/ui/BroTown.jsx:14969` P? `Snowman built!`
-- `src/ui/BroTown.jsx:14987` P `Ride Sled`
-- `src/ui/BroTown.jsx:14987` P `Craft Sled (`
-- `src/ui/BroTown.jsx:15006` P? `wood (have`
-- `src/ui/BroTown.jsx:15020` P? `Sled crafted!`
-- `src/ui/BroTown.jsx:15076` P? `Already have a raft!`
-- `src/ui/BroTown.jsx:15105` P? `Raft built!`
-- `src/ui/BroTown.jsx:15109` P? `🚣 Raft Ready`
-- `src/ui/BroTown.jsx:15109` P? `🪵 Build Raft (`
-- `src/ui/BroTown.jsx:15153` P? `Torch already lit!`
-- `src/ui/BroTown.jsx:15185` P? `Torch lit!`
-- `src/ui/BroTown.jsx:15189` P? `🪵 Light Torch (`
-- `src/ui/BroTown.jsx:15197` P? `⚠️ Dark! Monsters hear you.`
-- `src/ui/BroTown.jsx:15343` P? `Shut for now`
-- `src/ui/BroTown.jsx:15369` P? `😴 Sleep (Restore All + Well Rested Buff)`
-- `src/ui/BroTown.jsx:15395` P? `🏗️ Dungeon Workshop`
-- `src/ui/BroTown.jsx:15429` P? `the dungeon`
-- `src/ui/BroTown.jsx:15468` P? `🐾 Pet House`
-- `src/ui/BroTown.jsx:15482` P? `🪑 Furniture Workshop`
-- `src/ui/BroTown.jsx:15675` P? `Snowman placed!`
-- `src/ui/BroTown.jsx:15786` P? `Raft built! You can cross water.`
-- `src/ui/BroTown.jsx:15790` P? `🚣 Build Raft (`
-- `src/ui/BroTown.jsx:15803` P? `🚣 Raft Ready`
-- `src/ui/BroTown.jsx:15850` P? `Torch lit! (2min)`
-- `src/ui/BroTown.jsx:15854` P? `🔥 Light Torch (`
-- `src/ui/BroTown.jsx:15881` P? `📢 ECHO: 2× aggro`
-- `src/ui/BroTown.jsx:15881` P? `📢 Echo: quiet`
+- `src/ui/BroTown.jsx:303` P? `All done? Tap me!`
+- `src/ui/BroTown.jsx:981` P? `Mayor Bro`
+- `src/ui/BroTown.jsx:981` P? `Blacksmith Bro`
+- `src/ui/BroTown.jsx:981` P? `Lil Bro`
+- `src/ui/BroTown.jsx:2791` P `Original`
+- `src/ui/BroTown.jsx:2796` P `Original color`
+- `src/ui/BroTown.jsx:3182` P? `Enter a valid NFT ID (1-6666)`
+- `src/ui/BroTown.jsx:3226` P? `Bro Type`
+- `src/ui/BroTown.jsx:3267` P? `Could not load catalog. Check connection.`
+- `src/ui/BroTown.jsx:4152` P? `WebGL refused, attempt`
+- `src/ui/BroTown.jsx:4179` P? `the canvas context has no stencil buffer: masks draw unclipped`
+- `src/ui/BroTown.jsx:4180` P? `-- a fresh canvas`
+- `src/ui/BroTown.jsx:4180` P? `-- again, played as it is`
+- `src/ui/BroTown.jsx:4190` P? `renderer re-initialized (webgl)`
+- `src/ui/BroTown.jsx:4272` P? `already owed`
+- `src/ui/BroTown.jsx:4322` P? `pictures read back empty (`
+- `src/ui/BroTown.jsx:4324` P? `pictures emptied at a black screen --`
+- `src/ui/BroTown.jsx:5064` P? `YOU DIED`
+- `src/ui/BroTown.jsx:5113` P `Fists`
+- `src/ui/BroTown.jsx:5704` P? `Resting... (3s)`
+- `src/ui/BroTown.jsx:5715` P? `Fully Rested!`
+- `src/ui/BroTown.jsx:5716` P? `+10% XP for 30 min`
+- `src/ui/BroTown.jsx:6806` P `Campfire`
+- `src/ui/BroTown.jsx:7361` P? `BAG FULL -> sold`
+- `src/ui/BroTown.jsx:7373` P? `PET -> sold`
+- `src/ui/BroTown.jsx:7378` P `G`
+- `src/ui/BroTown.jsx:7522` T `I have a task for you! Tap me.`
+- `src/ui/BroTown.jsx:7795` P `ended`
+- `src/ui/BroTown.jsx:7816` P? `War ended in a TIE!`
+- `src/ui/BroTown.jsx:7816` P? `WAR WON!`
+- `src/ui/BroTown.jsx:7816` P? `War lost...`
+- `src/ui/BroTown.jsx:8983` P? `the Wheel's ground gone,`
+- `src/ui/BroTown.jsx:8986` P? `% lit, strike`
+- `src/ui/BroTown.jsx:9007` P? `black on first join, still dark after rebuild -- reloading into game`
+- `src/ui/BroTown.jsx:9011` P? `world dark 20s despite rebuild -- reloading into game`
+- `src/ui/BroTown.jsx:9180` P? `ARENA MATCH! vs`
+- `src/ui/BroTown.jsx:9398` P? `Pull back and let go`
+- `src/ui/BroTown.jsx:9398` P? `Flick to shoot`
+- `src/ui/BroTown.jsx:9398` P? `Swipe to swing`
+- `src/ui/BroTown.jsx:9516` P? `Zzz... Stats restored!`
+- `src/ui/BroTown.jsx:9517` P? `Well Rested +10% XP (30min)`
+- `src/ui/BroTown.jsx:9590` P? `Need raw fish`
+- `src/ui/BroTown.jsx:9851` P? `Lighting fire…`
+- `src/ui/BroTown.jsx:9905` P? `HP full`
+- `src/ui/BroTown.jsx:9954` P? `cooked fish`
+- `src/ui/BroTown.jsx:10569` P? `button, a[href], input, select, textarea, label, summary,`
+- `src/ui/BroTown.jsx:10570` P? `[role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"],`
+- `src/ui/BroTown.jsx:10571` P? `[role="checkbox"], [role="switch"], [role="slider"], [data-bag-key], [data-gear]`
+- `src/ui/BroTown.jsx:10679` P? `Too far away!`
+- `src/ui/BroTown.jsx:10690` P? `Too far away!`
+- `src/ui/BroTown.jsx:10734` P? `has nothing for you right now`
+- `src/ui/BroTown.jsx:11140` P `You`
+- `src/ui/BroTown.jsx:11928` P? `held by a finger the page never saw lift, let go (`
+- `src/ui/BroTown.jsx:12327` P `Please pinch-out to reset zoom (back to 100%) before starting.`
+- `src/ui/BroTown.jsx:12330` P `Anon`
+- `src/ui/BroTown.jsx:12596` P? `recovery reload`
+- `src/ui/BroTown.jsx:12596` P? `fresh snapshot`
+- `src/ui/BroTown.jsx:12919` P? `Dismiss tour prompt`
+- `src/ui/BroTown.jsx:12951` P? `New here? Want a quick tour?`
+- `src/ui/BroTown.jsx:12977` P? `Start tour`
+- `src/ui/BroTown.jsx:12999` P? `No thanks`
+- `src/ui/BroTown.jsx:13718` P? `Achievement Unlocked`
+- `src/ui/BroTown.jsx:13881` P? `🏡 Your Farm`
+- `src/ui/BroTown.jsx:13885` P? `· 🌟 Well Rested`
+- `src/ui/BroTown.jsx:13939` P? `🏡 Your Farm — Safe Zone`
+- `src/ui/BroTown.jsx:14050` P? `Welcome! Use the LEFT STICK to move around.`
+- `src/ui/BroTown.jsx:14050` P? `Nice! Now SWIPE the screen to dodge roll!`
+- `src/ui/BroTown.jsx:14050` P? `Great dodge! Hold the RIGHT STICK to attack enemies.`
+- `src/ui/BroTown.jsx:14050` P? `First kill! Head to the edge of town to explore the wild.`
+- `src/ui/BroTown.jsx:14050` P? `Explore! Walk to the edge of town to enter a combat zone.`
+- `src/ui/BroTown.jsx:14050` P? `Out in the wild! Monsters here are tougher. Reach Level 3 to prove yourself.`
+- `src/ui/BroTown.jsx:14050` P? `Tutorial complete! The world is yours — explore every zone!`
+- `src/ui/BroTown.jsx:14187` P? `SKILL UP!`
+- `src/ui/BroTown.jsx:14187` P? `LEVEL UP!`
+- `src/ui/BroTown.jsx:14225` P? `Keep at it — better yields and faster gathers`
+- `src/ui/BroTown.jsx:14228` P? `Training — keep using this style`
+- `src/ui/BroTown.jsx:14229` P? `You got stronger! HP · Stamina · Mana refilled`
+- `src/ui/BroTown.jsx:14330` P? `QUEST COMPLETED!`
+- `src/ui/BroTown.jsx:14331` P? `QUEST REWARD`
+- `src/ui/BroTown.jsx:14339` P? `QUEST ACCEPTED!`
+- `src/ui/BroTown.jsx:14394` P? `Skip tutorial`
+- `src/ui/BroTown.jsx:14410` P `Cursed`
+- `src/ui/BroTown.jsx:14413` P `-30% dmg`
+- `src/ui/BroTown.jsx:14420` P `Bleed`
+- `src/ui/BroTown.jsx:14439` P `x`
+- `src/ui/BroTown.jsx:14449` P `Mana`
+- `src/ui/BroTown.jsx:14452` P `Surge`
+- `src/ui/BroTown.jsx:14459` P `Regen`
+- `src/ui/BroTown.jsx:14462` P `x2 rest`
+- `src/ui/BroTown.jsx:14469` P `Resist`
+- `src/ui/BroTown.jsx:14487` P `% XP`
+- `src/ui/BroTown.jsx:14498` P `Rested`
+- `src/ui/BroTown.jsx:14501` P `+10% combat XP`
+- `src/ui/BroTown.jsx:14514` P `Speed`
+- `src/ui/BroTown.jsx:14517` P `x`
+- `src/ui/BroTown.jsx:14595` P? `items scattered in`
+- `src/ui/BroTown.jsx:14595` P? `s to recover!`
+- `src/ui/BroTown.jsx:14653` P? `Max 3 snowmen!`
+- `src/ui/BroTown.jsx:14662` P? `Snowman placed!`
+- `src/ui/BroTown.jsx:14779` P? `Raft built! Sail across water.`
+- `src/ui/BroTown.jsx:14783` P? `🚣 Build Raft (`
+- `src/ui/BroTown.jsx:14790` P? `🚣 Raft ready`
+- `src/ui/BroTown.jsx:14849` P? `Torch lit! (2 min)`
+- `src/ui/BroTown.jsx:14853` P? `🔥 Light Torch (`
+- `src/ui/BroTown.jsx:14867` P? `🔊 Echo! 2× aggro`
+- `src/ui/BroTown.jsx:14897` P `Throw Snowball`
+- `src/ui/BroTown.jsx:14927` P `Build Snowman (disabled)`
+- `src/ui/BroTown.jsx:14939` P? `snow (have`
+- `src/ui/BroTown.jsx:14951` P? `Snowman built!`
+- `src/ui/BroTown.jsx:14969` P `Ride Sled`
+- `src/ui/BroTown.jsx:14969` P `Craft Sled (`
+- `src/ui/BroTown.jsx:14988` P? `wood (have`
+- `src/ui/BroTown.jsx:15002` P? `Sled crafted!`
+- `src/ui/BroTown.jsx:15058` P? `Already have a raft!`
+- `src/ui/BroTown.jsx:15087` P? `Raft built!`
+- `src/ui/BroTown.jsx:15091` P? `🚣 Raft Ready`
+- `src/ui/BroTown.jsx:15091` P? `🪵 Build Raft (`
+- `src/ui/BroTown.jsx:15135` P? `Torch already lit!`
+- `src/ui/BroTown.jsx:15167` P? `Torch lit!`
+- `src/ui/BroTown.jsx:15171` P? `🪵 Light Torch (`
+- `src/ui/BroTown.jsx:15179` P? `⚠️ Dark! Monsters hear you.`
+- `src/ui/BroTown.jsx:15325` P? `Shut for now`
+- `src/ui/BroTown.jsx:15351` P? `😴 Sleep (Restore All + Well Rested Buff)`
+- `src/ui/BroTown.jsx:15377` P? `🏗️ Dungeon Workshop`
+- `src/ui/BroTown.jsx:15411` P? `the dungeon`
+- `src/ui/BroTown.jsx:15450` P? `🐾 Pet House`
+- `src/ui/BroTown.jsx:15464` P? `🪑 Furniture Workshop`
+- `src/ui/BroTown.jsx:15657` P? `Snowman placed!`
+- `src/ui/BroTown.jsx:15768` P? `Raft built! You can cross water.`
+- `src/ui/BroTown.jsx:15772` P? `🚣 Build Raft (`
+- `src/ui/BroTown.jsx:15785` P? `🚣 Raft Ready`
+- `src/ui/BroTown.jsx:15832` P? `Torch lit! (2min)`
+- `src/ui/BroTown.jsx:15836` P? `🔥 Light Torch (`
+- `src/ui/BroTown.jsx:15863` P? `📢 ECHO: 2× aggro`
+- `src/ui/BroTown.jsx:15863` P? `📢 Echo: quiet`
 
 ### BuildBadge (2)
 
@@ -1237,8 +1241,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### GameApp (2)
 
-- `src/ui/GameApp.jsx:68` P `You`
-- `src/ui/GameApp.jsx:459` P `You`
+- `src/ui/GameApp.jsx:66` P `You`
+- `src/ui/GameApp.jsx:432` P `You`
 
 ### GearTab (31)
 
@@ -1324,27 +1328,28 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/ui/mobile/InstallHint.jsx:155` P `. Open Bro Town from that icon: no browser bar.`
 - `src/ui/mobile/InstallHint.jsx:161` P `Dismiss`
 
-### IntroVideo (1)
+### IntroVideo (2)
 
-- `src/ui/IntroVideo.jsx:210` P `Loading`
+- `src/ui/IntroVideo.jsx:275` P `Loading`
+- `src/ui/IntroVideo.jsx:355` P `Loading`
 
 ### InventoryPanel (11)
 
-- `src/ui/mobile/dash/InventoryPanel.jsx:316` P? `Fury Tonic`
-- `src/ui/mobile/dash/InventoryPanel.jsx:317` P? `Swift Draught`
-- `src/ui/mobile/dash/InventoryPanel.jsx:323` P? `Mana Draught`
-- `src/ui/mobile/dash/InventoryPanel.jsx:324` P? `Stamina Tonic`
-- `src/ui/mobile/dash/InventoryPanel.jsx:325` P? `Zoom Juice`
-- `src/ui/mobile/dash/InventoryPanel.jsx:326` P? `Daily Chest`
-- `src/ui/mobile/dash/InventoryPanel.jsx:327` P? `Copper Bar`
-- `src/ui/mobile/dash/InventoryPanel.jsx:334` P? `Iron Bar`
-- `src/ui/mobile/dash/InventoryPanel.jsx:335` P? `Black Steel Bar`
-- `src/ui/mobile/dash/InventoryPanel.jsx:336` P? `Box Trap`
-- `src/ui/mobile/dash/InventoryPanel.jsx:1111` P? `{…}px {…}px {…}px`
+- `src/ui/mobile/dash/InventoryPanel.jsx:319` P? `Fury Tonic`
+- `src/ui/mobile/dash/InventoryPanel.jsx:320` P? `Swift Draught`
+- `src/ui/mobile/dash/InventoryPanel.jsx:326` P? `Mana Draught`
+- `src/ui/mobile/dash/InventoryPanel.jsx:327` P? `Stamina Tonic`
+- `src/ui/mobile/dash/InventoryPanel.jsx:328` P? `Zoom Juice`
+- `src/ui/mobile/dash/InventoryPanel.jsx:329` P? `Daily Chest`
+- `src/ui/mobile/dash/InventoryPanel.jsx:331` P? `Copper Bar`
+- `src/ui/mobile/dash/InventoryPanel.jsx:338` P? `Iron Bar`
+- `src/ui/mobile/dash/InventoryPanel.jsx:339` P? `Black Steel Bar`
+- `src/ui/mobile/dash/InventoryPanel.jsx:340` P? `Box Trap`
+- `src/ui/mobile/dash/InventoryPanel.jsx:1115` P? `{…}px {…}px {…}px`
 
 ### ItemDetailPopup (1)
 
-- `src/ui/mobile/dash/ItemDetailPopup.jsx:1259` P? `y mandatory`
+- `src/ui/mobile/dash/ItemDetailPopup.jsx:1262` P? `y mandatory`
 
 ### ItemTooltip (11)
 
@@ -1362,7 +1367,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### JumpButton (1)
 
-- `src/ui/panels/JumpButton.jsx:234` P `jump`
+- `src/ui/panels/JumpButton.jsx:254` P `jump`
 
 ### LandOfficePanel (4)
 
@@ -1396,16 +1401,6 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 - `src/ui/mobile/dash/MapPanel.jsx:136` P `Discovered`
 - `src/ui/mobile/dash/MapPanel.jsx:138` P `Nothing yet.`
-
-### MatterRow (7)
-
-- `src/ui/panels/MatterRow.jsx:25` P `Hair bounce (materials)`
-- `src/ui/panels/MatterRow.jsx:27` P `Now: on.`
-- `src/ui/panels/MatterRow.jsx:27` P `Now: off.`
-- `src/ui/panels/MatterRow.jsx:28` P `Hair bounces on the head as you run, land from a roll or jump, and get hit; never under...`
-- `src/ui/panels/MatterRow.jsx:33` P `Turn hair bounce off`
-- `src/ui/panels/MatterRow.jsx:33` P `Turn hair bounce on`
-- `src/ui/panels/MatterRow.jsx:37` P `Its own`
 
 ### MayorGreeting (5)
 
@@ -1625,7 +1620,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### ShieldButton (1)
 
-- `src/ui/panels/ShieldButton.jsx:931` P? `Shield up`
+- `src/ui/panels/ShieldButton.jsx:960` P? `Shield up`
 
 ### SilenceButtons (12)
 
@@ -1661,7 +1656,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### SpecialButton (1)
 
-- `src/ui/panels/SpecialButton.jsx:331` P `special`
+- `src/ui/panels/SpecialButton.jsx:354` P `special`
 
 ### SpendPointConfirm (6)
 
@@ -1677,6 +1672,10 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/ui/panels/SprintButton.jsx:75` P? `Not enough energy!`
 - `src/ui/panels/SprintButton.jsx:278` P? `Sprint on`
 - `src/ui/panels/SprintButton.jsx:310` P `boot`
+
+### StatBadges (1)
+
+- `src/ui/mobile/dash/StatBadges.jsx:121` P `ELO`
 
 ### StatScreenPanel (7)
 
@@ -1795,13 +1794,13 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### WeaponPill (7)
 
-- `src/ui/panels/WeaponPill.jsx:98` P `Fists`
-- `src/ui/panels/WeaponPill.jsx:204` P `No`
-- `src/ui/panels/WeaponPill.jsx:204` P `equipped`
-- `src/ui/panels/WeaponPill.jsx:312` P `No`
-- `src/ui/panels/WeaponPill.jsx:312` P `yet`
-- `src/ui/panels/WeaponPill.jsx:313` P `Weapon in hand:`
-- `src/ui/panels/WeaponPill.jsx:313` P `Switch to`
+- `src/ui/panels/WeaponPill.jsx:101` P `Fists`
+- `src/ui/panels/WeaponPill.jsx:208` P `No`
+- `src/ui/panels/WeaponPill.jsx:208` P `equipped`
+- `src/ui/panels/WeaponPill.jsx:316` P `No`
+- `src/ui/panels/WeaponPill.jsx:316` P `yet`
+- `src/ui/panels/WeaponPill.jsx:317` P `Weapon in hand:`
+- `src/ui/panels/WeaponPill.jsx:317` P `Switch to`
 
 ### WorldChatFeed (3)
 
@@ -1809,16 +1808,19 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/ui/mobile/WorldChatFeed.jsx:550` P `World Chat`
 - `src/ui/mobile/WorldChatFeed.jsx:580` T `Tap to close`
 
-### WorldMapOverlay (3)
+### WorldMapOverlay (6)
 
 - `src/ui/WorldMapOverlay.jsx:610` P `N`
 - `src/ui/WorldMapOverlay.jsx:637` T `Tap the map to drop a pin`
 - `src/ui/WorldMapOverlay.jsx:660` P `party`
+- `src/ui/WorldMapOverlay.jsx:1060` P? `{…} {…}px system-ui, -apple-system, sans-serif`
+- `src/ui/WorldMapOverlay.jsx:1070` P? `600 {…}px system-ui, -apple-system, sans-serif`
+- `src/ui/WorldMapOverlay.jsx:1199` P? `{…} {…}px system-ui, -apple-system, sans-serif`
 
 ### XpFlyOverlay (2)
 
-- `src/ui/XpFlyOverlay.jsx:410` P `Lv`
-- `src/ui/XpFlyOverlay.jsx:416` P `MAX`
+- `src/ui/XpFlyOverlay.jsx:437` P `Lv`
+- `src/ui/XpFlyOverlay.jsx:443` P `MAX`
 
 ### XpTrack (1)
 
@@ -1826,7 +1828,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### ZoneHeader (1)
 
-- `src/ui/mobile/ZoneHeader.jsx:183` P `AP`
+- `src/ui/mobile/ZoneHeader.jsx:226` P `AP`
 
 ### bagFilterBus (4)
 
@@ -2113,6 +2115,16 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/alliancePart.js:36` T? `Your clan is this party now, and its members keep the tag.`
 - `src/data/say/alliancePart.js:37` T? `When {at} members have played in the last 7 days and are level 5 or more, your party be...`
 - `src/data/say/alliancePart.js:38` T? `A party becomes an alliance when {at} of its members are level 5 or more and played in ...`
+
+### data: arrows (7)
+
+- `src/data/say/arrows.js:5` T? `No arrows: tap a log in your bag, then Details, to carve 100`
+- `src/data/say/arrows.js:7` T? `+{n} Arrows`
+- `src/data/say/arrows.js:9` T? `No log to carve`
+- `src/data/say/arrows.js:10` T? `That cannot be carved into arrows`
+- `src/data/say/arrows.js:11` T? `Carving arrows is closed right now`
+- `src/data/say/arrows.js:13` T? `Carve arrows`
+- `src/data/say/arrows.js:14` T? `Carve it into 100 arrows, or light a campfire to cook at`
 
 ### data: bandGrip (2)
 
@@ -3258,7 +3270,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/gameDisplay.js:7338` T? `Thorn Shambler`
 - `src/data/gameDisplay.js:7339` T? `Great Rotcap`
 
-### data: gameSystems (863)
+### data: gameSystems (864)
 
 - `src/data/gameSystems.js:76` T `gold bars`
 - `src/data/gameSystems.js:81` T `gold`
@@ -3796,333 +3808,334 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/gameSystems.js:6764` T `Copper Great Sword`
 - `src/data/gameSystems.js:6765` T `Pine Shield`
 - `src/data/gameSystems.js:6767` T `Pine Bow`
-- `src/data/gameSystems.js:6768` T `Pine Staff`
-- `src/data/gameSystems.js:6845` T? `Welcome to BroTown! I'm Mayor Bro, and I take care of this town and everyone in it. Her...`
-- `src/data/gameSystems.js:6846` T? `I still need 4 Slime Remains. Defeat the blue slimes in the Earth Forest to collect the...`
-- `src/data/gameSystems.js:6869` T? `You made it back! Sorry, I forgot to tell you that blue slimes explode. Here's a bow an...`
-- `src/data/gameSystems.js:6880` T? `Mayor Bro`
-- `src/data/gameSystems.js:6880` T `Cold Reception`
-- `src/data/gameSystems.js:6881` T `Bring 4 Snowman Remains from Frost Ridge.`
-- `src/data/gameSystems.js:6901` T? `Snowmen on Frost Ridge are scaring people away, and I want everyone to feel safe there....`
-- `src/data/gameSystems.js:6902` T? `I still need 4 Snowman Remains from Frost Ridge. If the snow under your feet starts to ...`
-- `src/data/gameSystems.js:6904` T? `Four Snowman Remains! Thank you, Frost Ridge is safe again. I have another job for you ...`
-- `src/data/gameSystems.js:6910` T? `Mayor Bro`
-- `src/data/gameSystems.js:6910` T `Bad Wind`
-- `src/data/gameSystems.js:6911` T `Bring 5 Skeleton Remains from the Wind Dunes.`
-- `src/data/gameSystems.js:6921` T? `The Wind Dunes are full of mummies. Hit a mummy hard and its wrappings fall off, and a ...`
-- `src/data/gameSystems.js:6922` T? `I still need 5 Skeleton Remains from the Wind Dunes. Hit the mummies until their wrappi...`
-- `src/data/gameSystems.js:6923` T? `Five Skeleton Remains, thank you! The Wind Dunes are safer now. I have one more land fo...`
-- `src/data/gameSystems.js:6929` T? `Mayor Bro`
-- `src/data/gameSystems.js:6929` T `Bro Ascendant`
-- `src/data/gameSystems.js:6930` T `Bring 6 Fire Goblin Remains from the Flame Fields.`
-- `src/data/gameSystems.js:6938` T? `Copper Greaves`
-- `src/data/gameSystems.js:6940` T `Copper Greaves`
-- `src/data/gameSystems.js:6952` T? `The last land on my list is the Flame Fields. The fire goblins there are fast and never...`
-- `src/data/gameSystems.js:6953` T? `I still need 6 Fire Goblin Remains from the Flame Fields. Keep moving while you fight, ...`
-- `src/data/gameSystems.js:6954` T? `Six Fire Goblin Remains! Great work. Here are some Copper Greaves: wear them to protect...`
-- `src/data/gameSystems.js:6990` T? `Mayor Bro`
-- `src/data/gameSystems.js:6990` T `Learn a Trade`
-- `src/data/gameSystems.js:6998` T `Cook 2 fish and bring them to Mayor Bro.`
-- `src/data/gameSystems.js:7025` T `Catch a fish at a fishing spot in any zone`
-- `src/data/gameSystems.js:7027` T `Chop a tree in any zone to get a log`
-- `src/data/gameSystems.js:7029` T `Open your Bag and tap the log to light a campfire`
-- `src/data/gameSystems.js:7031` T `Stand by the fire and tap it to cook your fish`
-- `src/data/gameSystems.js:7033` T `Cook 2 fish in total (fires burn out — light another if needed)`
-- `src/data/gameSystems.js:7035` T `Bring the 2 cooked fish to Mayor Bro in town`
-- `src/data/gameSystems.js:7042` T `Fishing Pole`
-- `src/data/gameSystems.js:7044` T? `Take the axe and the pole — nobody's cutting or casting without them.`
-- `src/data/gameSystems.js:7045` T? `🎣 Catch a fish and 🪓 chop a tree — any zone has both.`
-- `src/data/gameSystems.js:7046` T? `🔥 Tap the log in your Bag to light a fire, then tap the fire to cook.`
-- `src/data/gameSystems.js:7047` T? `Two cooked fish, back to me.`
-- `src/data/gameSystems.js:7048` T? `Two cooked fish. Raw ones do not count — find a fire.`
-- `src/data/gameSystems.js:7049` T? `That's a trade. Here — a pickaxe. The rocks are yours now.`
-- `src/data/gameSystems.js:7053` T? `Mayor Bro`
-- `src/data/gameSystems.js:7053` T `Rock Bottom`
-- `src/data/gameSystems.js:7057` T `Bring 5 Ore to Mayor Bro.`
-- `src/data/gameSystems.js:7076` T? `Copper Torso`
-- `src/data/gameSystems.js:7079` T `Copper Torso`
-- `src/data/gameSystems.js:7082` T? `Ore next. Five lumps, any kind — the rocks in every zone will do.`
-- `src/data/gameSystems.js:7083` T? `Five ore. Swing the pickaxe.`
-- `src/data/gameSystems.js:7084` T? `Copper for the chest, to go with the greaves you already earned. That's real armor — it...`
-- `src/data/gameSystems.js:7130` T? `Farmer Bro`
-- `src/data/gameSystems.js:7130` T `Carrot Comeback`
-- `src/data/gameSystems.js:7132` T `Plant and water 3 carrots on your farm.`
-- `src/data/gameSystems.js:7139` T `Open the Feed & Seed and tap Visit Your Farm`
-- `src/data/gameSystems.js:7141` T `Dig a bed, plant a carrot seed, then water it`
-- `src/data/gameSystems.js:7143` T `Water 3 planted carrots in all`
-- `src/data/gameSystems.js:7145` T `Back to Farmer Bro at the Feed & Seed`
-- `src/data/gameSystems.js:7151` T `3 Carrot Seeds`
-- `src/data/gameSystems.js:7153` T `3 Compost`
-- `src/data/gameSystems.js:7153` T `A Shovel`
-- `src/data/gameSystems.js:7159` T? `Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. ...`
-- `src/data/gameSystems.js:7160` T? `Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visi...`
-- `src/data/gameSystems.js:7165` T? `Three carrots, planted and watered. Thank you, friend! They take a few minutes to grow,...`
-- `src/data/gameSystems.js:7170` T? `Blacksmith Bro`
-- `src/data/gameSystems.js:7170` T `Heavy Metal`
-- `src/data/gameSystems.js:7173` T `Bring 2 Copper Ore to Blacksmith Bro.`
-- `src/data/gameSystems.js:7177` T `Mine copper at the orange rocks outside town`
-- `src/data/gameSystems.js:7179` T `Mine 2 Copper Ore in all`
-- `src/data/gameSystems.js:7181` T `Back to Blacksmith Bro at the forge`
-- `src/data/gameSystems.js:7184` T? `5 Copper Bars`
-- `src/data/gameSystems.js:7187` T `Pickaxe`
-- `src/data/gameSystems.js:7188` T `5 Copper Bars`
-- `src/data/gameSystems.js:7194` T? `Hey, I'm Blacksmith Bro! I love lifting weights almost as much as I love making armor. ...`
-- `src/data/gameSystems.js:7195` T? `I still need 2 Copper Ore. Mine the orange rocks outside town with your pickaxe, then b...`
-- `src/data/gameSystems.js:7196` T? `Great work! Here are your 5 Copper Bars, a few extra for the forge. Now let's make some...`
-- `src/data/gameSystems.js:7200` T? `Blacksmith Bro`
-- `src/data/gameSystems.js:7200` T `Some Assembly Required`
-- `src/data/gameSystems.js:7203` T `Forge a greatsword, a chest plate or greaves at the forge.`
-- `src/data/gameSystems.js:7211` T? `Now let's get you some real gear. Use my forge to make a greatsword, a chest plate or g...`
-- `src/data/gameSystems.js:7212` T? `Use my forge to make one thing: a greatsword, a chest plate or greaves. Then come back ...`
-- `src/data/gameSystems.js:7213` T? `Looking strong! You made your first piece of gear. Next, go see Diego at the General St...`
-- `src/data/gameSystems.js:7217` T? `Woodworker Bro`
-- `src/data/gameSystems.js:7217` T `Knock on Wood`
-- `src/data/gameSystems.js:7220` T `Bring 5 Pine Logs to Woodworker Bro.`
-- `src/data/gameSystems.js:7224` T `Chop a pine tree outside town`
-- `src/data/gameSystems.js:7226` T `Chop 5 Pine Logs in all`
-- `src/data/gameSystems.js:7228` T `Back to Woodworker Bro at the Woodworker`
-- `src/data/gameSystems.js:7231` T? `5 Hardened Pine`
-- `src/data/gameSystems.js:7234` T `Woodcutting Axe`
-- `src/data/gameSystems.js:7235` T `5 Hardened Pine`
-- `src/data/gameSystems.js:7241` T? `Hi, I'm Woodworker Bro! I study wood all day, and pine is my favorite. Here's an axe. C...`
-- `src/data/gameSystems.js:7242` T? `I still need 5 Pine Logs. Chop the pine trees outside town with your axe, then bring th...`
-- `src/data/gameSystems.js:7243` T? `Thank you! Here are 5 Hardened Pine. Hardened wood is stronger, so it makes better weap...`
-- `src/data/gameSystems.js:7247` T? `Woodworker Bro`
-- `src/data/gameSystems.js:7247` T `Branching Out`
-- `src/data/gameSystems.js:7250` T `Make a bow or a staff at the Woodworker, then swap him a pine one for softwood.`
-- `src/data/gameSystems.js:7255` T? `A Softwood Bow or Staff`
-- `src/data/gameSystems.js:7258` T `Softwood Bow`
-- `src/data/gameSystems.js:7259` T `or Softwood Staff`
-- `src/data/gameSystems.js:7265` T? `Use my bench to make a Pine Bow or a Pine Staff with your 5 Hardened Pine. Then bring i...`
-- `src/data/gameSystems.js:7266` T? `Make a Pine Bow or a Pine Staff at my bench, then bring it to me. I'll trade you a Soft...`
-- `src/data/gameSystems.js:7267` T? `Thank you! I'll study your pine weapon, and here's your new Softwood one. Next, go see ...`
-- `src/data/gameSystems.js:7271` T `Something Fishy`
-- `src/data/gameSystems.js:7274` T `Cook 2 fish and bring them to Diego.`
-- `src/data/gameSystems.js:7281` T `Catch a fish at a fishing spot`
-- `src/data/gameSystems.js:7286` T `Get a log for the fire (Diego gave you two, or chop a tree)`
-- `src/data/gameSystems.js:7288` T `Open your Bag and tap the log to light a campfire`
-- `src/data/gameSystems.js:7290` T `Stand by the fire and tap it to cook your fish`
-- `src/data/gameSystems.js:7292` T `Cook 2 fish in all (light another fire if it burns out)`
-- `src/data/gameSystems.js:7294` T `Bring the 2 cooked fish to Diego at the General Store`
-- `src/data/gameSystems.js:7297` T? `10 Cooked Clownfish`
-- `src/data/gameSystems.js:7300` T `Fishing Pole`
-- `src/data/gameSystems.js:7301` T `2 Pine Logs`
-- `src/data/gameSystems.js:7302` T `10 Cooked Clownfish`
-- `src/data/gameSystems.js:7313` T? `Hi, I'm Diego! I run the General Store, and I'm writing a cookbook, but I've never cook...`
-- `src/data/gameSystems.js:7314` T? `I still need 2 cooked fish, amigo. Catch 2 fish at a fishing spot, tap a log in your Ba...`
-- `src/data/gameSystems.js:7317` T? `Two cooked fish, perfect! My cookbook finally has its first page. Here are 10 Cooked Cl...`
-- `src/data/gameSystems.js:7321` T? `Farmer Bro`
-- `src/data/gameSystems.js:7321` T `Zoom Juice`
-- `src/data/gameSystems.js:7325` T `Pick 3 carrots and cook Zoom Juice at the Cookhouse.`
-- `src/data/gameSystems.js:7328` T `Visit your farm and pick 3 ripe carrots`
-- `src/data/gameSystems.js:7331` T `Cook Zoom Juice at the Cookhouse (3 carrots)`
-- `src/data/gameSystems.js:7333` T `Back to Farmer Bro at the Feed & Seed`
-- `src/data/gameSystems.js:7342` T? `Your carrots should be grown now! Visit your farm and pick all 3 carrots, then cook the...`
-- `src/data/gameSystems.js:7343` T? `Pick 3 carrots on your farm, then cook them into Zoom Juice at the Cookhouse. Then come...`
-- `src/data/gameSystems.js:7344` T? `You made Zoom Juice! Drink it from your Bag right before you race Lil Bro, and it will ...`
-- `src/data/gameSystems.js:7348` T? `Lil Bro`
-- `src/data/gameSystems.js:7348` T `Race Day`
-- `src/data/gameSystems.js:7356` T `Beat Lil Bro round the town square: touch all 4 corner flags and get back first.`
-- `src/data/gameSystems.js:7364` T? `Hi, I'm Lil Bro, and I'm the fastest kid in BroTown! Race me around the town square, an...`
-- `src/data/gameSystems.js:7368` T? `You beat me! Okay, you really are fast. Here's your 50 gold. Next, go see Beastmaster B...`
-- `src/data/gameSystems.js:7404` T? `Beastmaster Bro`
-- `src/data/gameSystems.js:7404` T `Box Traps`
-- `src/data/gameSystems.js:7409` T `Make 3 box traps at the Woodworker.`
-- `src/data/gameSystems.js:7412` T? `2 Box Traps`
-- `src/data/gameSystems.js:7415` T `3 Pine Logs`
-- `src/data/gameSystems.js:7416` T `2 Box Traps`
-- `src/data/gameSystems.js:7422` T? `Hi, I'm Beastmaster Bro. I catch wild monsters and keep them as pets. Take these 3 Pine...`
-- `src/data/gameSystems.js:7423` T? `Make 3 Box Traps at the Woodworker's bench, on the Traps tab. Then come back to me.`
-- `src/data/gameSystems.js:7424` T? `Nice traps! Here are 2 more from me. Now let's go and catch something.`
-- `src/data/gameSystems.js:7428` T? `Beastmaster Bro`
-- `src/data/gameSystems.js:7428` T `Set and Spring`
-- `src/data/gameSystems.js:7433` T `Spring 3 traps: target a monster out in the lands, tap TRAP, then kill it.`
-- `src/data/gameSystems.js:7441` T `Carry a box trap (the Woodworker makes them)`
-- `src/data/gameSystems.js:7443` T `Out in the lands, target a monster and tap TRAP`
-- `src/data/gameSystems.js:7445` T `Kill it within 15 seconds: the trap springs`
-- `src/data/gameSystems.js:7447` T `Spring 3 traps in all`
-- `src/data/gameSystems.js:7449` T `Back to Beastmaster Bro by the Woodworker`
-- `src/data/gameSystems.js:7452` T? `5 Box Traps`
-- `src/data/gameSystems.js:7454` T `5 Box Traps`
-- `src/data/gameSystems.js:7459` T? `Time to use your traps. Out in the lands, target a monster and tap TRAP to put a box un...`
-- `src/data/gameSystems.js:7460` T? `Spring 3 traps: target a monster, tap TRAP, then defeat it within 15 seconds. Then come...`
-- `src/data/gameSystems.js:7461` T? `Three traps sprung, well done! Here are 5 more Box Traps. Talk to me again when you wan...`
-- `src/data/gameSystems.js:7465` T? `Beastmaster Bro`
-- `src/data/gameSystems.js:7465` T `A Trapper's Eye`
-- `src/data/gameSystems.js:7471` T `Reach Trapping level 6.`
-- `src/data/gameSystems.js:7476` T? `10 Box Traps`
-- `src/data/gameSystems.js:7478` T `10 Box Traps`
-- `src/data/gameSystems.js:7483` T? `A trap can't hold a monster whose level is higher than your Trapping level. Get your Tr...`
-- `src/data/gameSystems.js:7484` T? `Get your Trapping to level 6. Keep springing traps on monsters, then come back to me.`
-- `src/data/gameSystems.js:7485` T? `Trapping level 6, great job! Now your traps work on monsters up to level 6. Here are 10...`
-- `src/data/gameSystems.js:7489` T? `Beastmaster Bro`
-- `src/data/gameSystems.js:7489` T `Your Own Beast`
-- `src/data/gameSystems.js:7492` T `Catch a pet.`
-- `src/data/gameSystems.js:7494` T? `15 Box Traps`
-- `src/data/gameSystems.js:7496` T `15 Box Traps`
-- `src/data/gameSystems.js:7501` T? `Now let's catch you a pet. Only about 1 box in 100 holds a monster, so you'll need pati...`
-- `src/data/gameSystems.js:7502` T? `Keep trapping monsters until a box holds one. Every box you spring still gives you Trap...`
-- `src/data/gameSystems.js:7503` T? `You caught a pet! It grows stronger as your Trapping level goes up. Here is 500 gold, a...`
-- `src/data/gameSystems.js:7510` T? `Mayor Bro`
-- `src/data/gameSystems.js:7511` T `Welcome Home`
-- `src/data/gameSystems.js:7518` T `Visit 3 buildings in town.`
-- `src/data/gameSystems.js:7545` T? `Welcome! Visit three buildings to learn the town.`
-- `src/data/gameSystems.js:7546` T? `Keep exploring!`
-- `src/data/gameSystems.js:7547` T? `Zone exits are now open! The world awaits.`
-- `src/data/gameSystems.js:7554` T? `Mayor Bro`
-- `src/data/gameSystems.js:7555` T `Into the Wild`
-- `src/data/gameSystems.js:7556` T `Kill 5 monsters in any zone.`
-- `src/data/gameSystems.js:7572` T? `BroTown needs brave heroes, and you're one of the best. Defeat 5 monsters, any kind, in...`
-- `src/data/gameSystems.js:7573` T? `Defeat 5 monsters, any kind, in any land. Then come back to me at the Town Hall.`
-- `src/data/gameSystems.js:7575` T? `Five monsters defeated, great job! I have one last job for you.`
-- `src/data/gameSystems.js:7580` T? `Mayor Bro`
-- `src/data/gameSystems.js:7581` T `Dungeon Delver`
-- `src/data/gameSystems.js:7589` T `Clear any dungeon. The nearest is the Goo Grotto, off the West Road. [Lv`
-- `src/data/gameSystems.js:7635` T? `You've made this town proud, so I saved my biggest job for last: clear a dungeon. [Lv`
-- `src/data/gameSystems.js:7635` T? `+ recommended] The Goo Grotto is off the West Road in the Earth Forest. Not level`
-- `src/data/gameSystems.js:7635` T? `yet? Do the town's quests first, starting with Woodworker Bro at the Woodworker.`
-- `src/data/gameSystems.js:7636` T? `Clear a dungeon, bro. [Lv`
+- `src/data/gameSystems.js:6769` T `Pine Staff`
+- `src/data/gameSystems.js:6769` T `100 Arrows`
+- `src/data/gameSystems.js:6846` T? `Welcome to BroTown! I'm Mayor Bro, and I take care of this town and everyone in it. Her...`
+- `src/data/gameSystems.js:6847` T? `I still need 4 Slime Remains. Defeat the blue slimes in the Earth Forest to collect the...`
+- `src/data/gameSystems.js:6870` T? `You made it back! Sorry, I forgot to tell you that blue slimes explode. Here's a bow an...`
+- `src/data/gameSystems.js:6881` T? `Mayor Bro`
+- `src/data/gameSystems.js:6881` T `Cold Reception`
+- `src/data/gameSystems.js:6882` T `Bring 4 Snowman Remains from Frost Ridge.`
+- `src/data/gameSystems.js:6902` T? `Snowmen on Frost Ridge are scaring people away, and I want everyone to feel safe there....`
+- `src/data/gameSystems.js:6903` T? `I still need 4 Snowman Remains from Frost Ridge. If the snow under your feet starts to ...`
+- `src/data/gameSystems.js:6905` T? `Four Snowman Remains! Thank you, Frost Ridge is safe again. I have another job for you ...`
+- `src/data/gameSystems.js:6911` T? `Mayor Bro`
+- `src/data/gameSystems.js:6911` T `Bad Wind`
+- `src/data/gameSystems.js:6912` T `Bring 5 Skeleton Remains from the Wind Dunes.`
+- `src/data/gameSystems.js:6922` T? `The Wind Dunes are full of mummies. Hit a mummy hard and its wrappings fall off, and a ...`
+- `src/data/gameSystems.js:6923` T? `I still need 5 Skeleton Remains from the Wind Dunes. Hit the mummies until their wrappi...`
+- `src/data/gameSystems.js:6924` T? `Five Skeleton Remains, thank you! The Wind Dunes are safer now. I have one more land fo...`
+- `src/data/gameSystems.js:6930` T? `Mayor Bro`
+- `src/data/gameSystems.js:6930` T `Bro Ascendant`
+- `src/data/gameSystems.js:6931` T `Bring 6 Fire Goblin Remains from the Flame Fields.`
+- `src/data/gameSystems.js:6939` T? `Copper Greaves`
+- `src/data/gameSystems.js:6941` T `Copper Greaves`
+- `src/data/gameSystems.js:6953` T? `The last land on my list is the Flame Fields. The fire goblins there are fast and never...`
+- `src/data/gameSystems.js:6954` T? `I still need 6 Fire Goblin Remains from the Flame Fields. Keep moving while you fight, ...`
+- `src/data/gameSystems.js:6955` T? `Six Fire Goblin Remains! Great work. Here are some Copper Greaves: wear them to protect...`
+- `src/data/gameSystems.js:6991` T? `Mayor Bro`
+- `src/data/gameSystems.js:6991` T `Learn a Trade`
+- `src/data/gameSystems.js:6999` T `Cook 2 fish and bring them to Mayor Bro.`
+- `src/data/gameSystems.js:7026` T `Catch a fish at a fishing spot in any zone`
+- `src/data/gameSystems.js:7028` T `Chop a tree in any zone to get a log`
+- `src/data/gameSystems.js:7030` T `Open your Bag and tap the log to light a campfire`
+- `src/data/gameSystems.js:7032` T `Stand by the fire and tap it to cook your fish`
+- `src/data/gameSystems.js:7034` T `Cook 2 fish in total (fires burn out — light another if needed)`
+- `src/data/gameSystems.js:7036` T `Bring the 2 cooked fish to Mayor Bro in town`
+- `src/data/gameSystems.js:7043` T `Fishing Pole`
+- `src/data/gameSystems.js:7045` T? `Take the axe and the pole — nobody's cutting or casting without them.`
+- `src/data/gameSystems.js:7046` T? `🎣 Catch a fish and 🪓 chop a tree — any zone has both.`
+- `src/data/gameSystems.js:7047` T? `🔥 Tap the log in your Bag to light a fire, then tap the fire to cook.`
+- `src/data/gameSystems.js:7048` T? `Two cooked fish, back to me.`
+- `src/data/gameSystems.js:7049` T? `Two cooked fish. Raw ones do not count — find a fire.`
+- `src/data/gameSystems.js:7050` T? `That's a trade. Here — a pickaxe. The rocks are yours now.`
+- `src/data/gameSystems.js:7054` T? `Mayor Bro`
+- `src/data/gameSystems.js:7054` T `Rock Bottom`
+- `src/data/gameSystems.js:7058` T `Bring 5 Ore to Mayor Bro.`
+- `src/data/gameSystems.js:7077` T? `Copper Torso`
+- `src/data/gameSystems.js:7080` T `Copper Torso`
+- `src/data/gameSystems.js:7083` T? `Ore next. Five lumps, any kind — the rocks in every zone will do.`
+- `src/data/gameSystems.js:7084` T? `Five ore. Swing the pickaxe.`
+- `src/data/gameSystems.js:7085` T? `Copper for the chest, to go with the greaves you already earned. That's real armor — it...`
+- `src/data/gameSystems.js:7131` T? `Farmer Bro`
+- `src/data/gameSystems.js:7131` T `Carrot Comeback`
+- `src/data/gameSystems.js:7133` T `Plant and water 3 carrots on your farm.`
+- `src/data/gameSystems.js:7140` T `Open the Feed & Seed and tap Visit Your Farm`
+- `src/data/gameSystems.js:7142` T `Dig a bed, plant a carrot seed, then water it`
+- `src/data/gameSystems.js:7144` T `Water 3 planted carrots in all`
+- `src/data/gameSystems.js:7146` T `Back to Farmer Bro at the Feed & Seed`
+- `src/data/gameSystems.js:7152` T `3 Carrot Seeds`
+- `src/data/gameSystems.js:7154` T `3 Compost`
+- `src/data/gameSystems.js:7154` T `A Shovel`
+- `src/data/gameSystems.js:7160` T? `Hi, I'm Farmer Bro! I grow the food for the whole town, but a slime ruined my carrots. ...`
+- `src/data/gameSystems.js:7161` T? `Plant and water 3 carrots on your farm. To get there, open the Feed & Seed and tap Visi...`
+- `src/data/gameSystems.js:7166` T? `Three carrots, planted and watered. Thank you, friend! They take a few minutes to grow,...`
+- `src/data/gameSystems.js:7171` T? `Blacksmith Bro`
+- `src/data/gameSystems.js:7171` T `Heavy Metal`
+- `src/data/gameSystems.js:7174` T `Bring 2 Copper Ore to Blacksmith Bro.`
+- `src/data/gameSystems.js:7178` T `Mine copper at the orange rocks outside town`
+- `src/data/gameSystems.js:7180` T `Mine 2 Copper Ore in all`
+- `src/data/gameSystems.js:7182` T `Back to Blacksmith Bro at the forge`
+- `src/data/gameSystems.js:7185` T? `5 Copper Bars`
+- `src/data/gameSystems.js:7188` T `Pickaxe`
+- `src/data/gameSystems.js:7189` T `5 Copper Bars`
+- `src/data/gameSystems.js:7195` T? `Hey, I'm Blacksmith Bro! I love lifting weights almost as much as I love making armor. ...`
+- `src/data/gameSystems.js:7196` T? `I still need 2 Copper Ore. Mine the orange rocks outside town with your pickaxe, then b...`
+- `src/data/gameSystems.js:7197` T? `Great work! Here are your 5 Copper Bars, a few extra for the forge. Now let's make some...`
+- `src/data/gameSystems.js:7201` T? `Blacksmith Bro`
+- `src/data/gameSystems.js:7201` T `Some Assembly Required`
+- `src/data/gameSystems.js:7204` T `Forge a greatsword, a chest plate or greaves at the forge.`
+- `src/data/gameSystems.js:7212` T? `Now let's get you some real gear. Use my forge to make a greatsword, a chest plate or g...`
+- `src/data/gameSystems.js:7213` T? `Use my forge to make one thing: a greatsword, a chest plate or greaves. Then come back ...`
+- `src/data/gameSystems.js:7214` T? `Looking strong! You made your first piece of gear. Next, go see Diego at the General St...`
+- `src/data/gameSystems.js:7218` T? `Woodworker Bro`
+- `src/data/gameSystems.js:7218` T `Knock on Wood`
+- `src/data/gameSystems.js:7221` T `Bring 5 Pine Logs to Woodworker Bro.`
+- `src/data/gameSystems.js:7225` T `Chop a pine tree outside town`
+- `src/data/gameSystems.js:7227` T `Chop 5 Pine Logs in all`
+- `src/data/gameSystems.js:7229` T `Back to Woodworker Bro at the Woodworker`
+- `src/data/gameSystems.js:7232` T? `5 Hardened Pine`
+- `src/data/gameSystems.js:7235` T `Woodcutting Axe`
+- `src/data/gameSystems.js:7236` T `5 Hardened Pine`
+- `src/data/gameSystems.js:7242` T? `Hi, I'm Woodworker Bro! I study wood all day, and pine is my favorite. Here's an axe. C...`
+- `src/data/gameSystems.js:7243` T? `I still need 5 Pine Logs. Chop the pine trees outside town with your axe, then bring th...`
+- `src/data/gameSystems.js:7244` T? `Thank you! Here are 5 Hardened Pine. Hardened wood is stronger, so it makes better weap...`
+- `src/data/gameSystems.js:7248` T? `Woodworker Bro`
+- `src/data/gameSystems.js:7248` T `Branching Out`
+- `src/data/gameSystems.js:7251` T `Make a bow or a staff at the Woodworker, then swap him a pine one for softwood.`
+- `src/data/gameSystems.js:7256` T? `A Softwood Bow or Staff`
+- `src/data/gameSystems.js:7259` T `Softwood Bow`
+- `src/data/gameSystems.js:7260` T `or Softwood Staff`
+- `src/data/gameSystems.js:7266` T? `Use my bench to make a Pine Bow or a Pine Staff with your 5 Hardened Pine. Then bring i...`
+- `src/data/gameSystems.js:7267` T? `Make a Pine Bow or a Pine Staff at my bench, then bring it to me. I'll trade you a Soft...`
+- `src/data/gameSystems.js:7268` T? `Thank you! I'll study your pine weapon, and here's your new Softwood one. Next, go see ...`
+- `src/data/gameSystems.js:7272` T `Something Fishy`
+- `src/data/gameSystems.js:7275` T `Cook 2 fish and bring them to Diego.`
+- `src/data/gameSystems.js:7282` T `Catch a fish at a fishing spot`
+- `src/data/gameSystems.js:7287` T `Get a log for the fire (Diego gave you two, or chop a tree)`
+- `src/data/gameSystems.js:7289` T `Open your Bag and tap the log to light a campfire`
+- `src/data/gameSystems.js:7291` T `Stand by the fire and tap it to cook your fish`
+- `src/data/gameSystems.js:7293` T `Cook 2 fish in all (light another fire if it burns out)`
+- `src/data/gameSystems.js:7295` T `Bring the 2 cooked fish to Diego at the General Store`
+- `src/data/gameSystems.js:7298` T? `10 Cooked Clownfish`
+- `src/data/gameSystems.js:7301` T `Fishing Pole`
+- `src/data/gameSystems.js:7302` T `2 Pine Logs`
+- `src/data/gameSystems.js:7303` T `10 Cooked Clownfish`
+- `src/data/gameSystems.js:7314` T? `Hi, I'm Diego! I run the General Store, and I'm writing a cookbook, but I've never cook...`
+- `src/data/gameSystems.js:7315` T? `I still need 2 cooked fish, amigo. Catch 2 fish at a fishing spot, tap a log in your Ba...`
+- `src/data/gameSystems.js:7318` T? `Two cooked fish, perfect! My cookbook finally has its first page. Here are 10 Cooked Cl...`
+- `src/data/gameSystems.js:7322` T? `Farmer Bro`
+- `src/data/gameSystems.js:7322` T `Zoom Juice`
+- `src/data/gameSystems.js:7326` T `Pick 3 carrots and cook Zoom Juice at the Cookhouse.`
+- `src/data/gameSystems.js:7329` T `Visit your farm and pick 3 ripe carrots`
+- `src/data/gameSystems.js:7332` T `Cook Zoom Juice at the Cookhouse (3 carrots)`
+- `src/data/gameSystems.js:7334` T `Back to Farmer Bro at the Feed & Seed`
+- `src/data/gameSystems.js:7343` T? `Your carrots should be grown now! Visit your farm and pick all 3 carrots, then cook the...`
+- `src/data/gameSystems.js:7344` T? `Pick 3 carrots on your farm, then cook them into Zoom Juice at the Cookhouse. Then come...`
+- `src/data/gameSystems.js:7345` T? `You made Zoom Juice! Drink it from your Bag right before you race Lil Bro, and it will ...`
+- `src/data/gameSystems.js:7349` T? `Lil Bro`
+- `src/data/gameSystems.js:7349` T `Race Day`
+- `src/data/gameSystems.js:7357` T `Beat Lil Bro round the town square: touch all 4 corner flags and get back first.`
+- `src/data/gameSystems.js:7365` T? `Hi, I'm Lil Bro, and I'm the fastest kid in BroTown! Race me around the town square, an...`
+- `src/data/gameSystems.js:7369` T? `You beat me! Okay, you really are fast. Here's your 50 gold. Next, go see Beastmaster B...`
+- `src/data/gameSystems.js:7405` T? `Beastmaster Bro`
+- `src/data/gameSystems.js:7405` T `Box Traps`
+- `src/data/gameSystems.js:7410` T `Make 3 box traps at the Woodworker.`
+- `src/data/gameSystems.js:7413` T? `2 Box Traps`
+- `src/data/gameSystems.js:7416` T `3 Pine Logs`
+- `src/data/gameSystems.js:7417` T `2 Box Traps`
+- `src/data/gameSystems.js:7423` T? `Hi, I'm Beastmaster Bro. I catch wild monsters and keep them as pets. Take these 3 Pine...`
+- `src/data/gameSystems.js:7424` T? `Make 3 Box Traps at the Woodworker's bench, on the Traps tab. Then come back to me.`
+- `src/data/gameSystems.js:7425` T? `Nice traps! Here are 2 more from me. Now let's go and catch something.`
+- `src/data/gameSystems.js:7429` T? `Beastmaster Bro`
+- `src/data/gameSystems.js:7429` T `Set and Spring`
+- `src/data/gameSystems.js:7434` T `Spring 3 traps: target a monster out in the lands, tap TRAP, then kill it.`
+- `src/data/gameSystems.js:7442` T `Carry a box trap (the Woodworker makes them)`
+- `src/data/gameSystems.js:7444` T `Out in the lands, target a monster and tap TRAP`
+- `src/data/gameSystems.js:7446` T `Kill it within 15 seconds: the trap springs`
+- `src/data/gameSystems.js:7448` T `Spring 3 traps in all`
+- `src/data/gameSystems.js:7450` T `Back to Beastmaster Bro by the Woodworker`
+- `src/data/gameSystems.js:7453` T? `5 Box Traps`
+- `src/data/gameSystems.js:7455` T `5 Box Traps`
+- `src/data/gameSystems.js:7460` T? `Time to use your traps. Out in the lands, target a monster and tap TRAP to put a box un...`
+- `src/data/gameSystems.js:7461` T? `Spring 3 traps: target a monster, tap TRAP, then defeat it within 15 seconds. Then come...`
+- `src/data/gameSystems.js:7462` T? `Three traps sprung, well done! Here are 5 more Box Traps. Talk to me again when you wan...`
+- `src/data/gameSystems.js:7466` T? `Beastmaster Bro`
+- `src/data/gameSystems.js:7466` T `A Trapper's Eye`
+- `src/data/gameSystems.js:7472` T `Reach Trapping level 6.`
+- `src/data/gameSystems.js:7477` T? `10 Box Traps`
+- `src/data/gameSystems.js:7479` T `10 Box Traps`
+- `src/data/gameSystems.js:7484` T? `A trap can't hold a monster whose level is higher than your Trapping level. Get your Tr...`
+- `src/data/gameSystems.js:7485` T? `Get your Trapping to level 6. Keep springing traps on monsters, then come back to me.`
+- `src/data/gameSystems.js:7486` T? `Trapping level 6, great job! Now your traps work on monsters up to level 6. Here are 10...`
+- `src/data/gameSystems.js:7490` T? `Beastmaster Bro`
+- `src/data/gameSystems.js:7490` T `Your Own Beast`
+- `src/data/gameSystems.js:7493` T `Catch a pet.`
+- `src/data/gameSystems.js:7495` T? `15 Box Traps`
+- `src/data/gameSystems.js:7497` T `15 Box Traps`
+- `src/data/gameSystems.js:7502` T? `Now let's catch you a pet. Only about 1 box in 100 holds a monster, so you'll need pati...`
+- `src/data/gameSystems.js:7503` T? `Keep trapping monsters until a box holds one. Every box you spring still gives you Trap...`
+- `src/data/gameSystems.js:7504` T? `You caught a pet! It grows stronger as your Trapping level goes up. Here is 500 gold, a...`
+- `src/data/gameSystems.js:7511` T? `Mayor Bro`
+- `src/data/gameSystems.js:7512` T `Welcome Home`
+- `src/data/gameSystems.js:7519` T `Visit 3 buildings in town.`
+- `src/data/gameSystems.js:7546` T? `Welcome! Visit three buildings to learn the town.`
+- `src/data/gameSystems.js:7547` T? `Keep exploring!`
+- `src/data/gameSystems.js:7548` T? `Zone exits are now open! The world awaits.`
+- `src/data/gameSystems.js:7555` T? `Mayor Bro`
+- `src/data/gameSystems.js:7556` T `Into the Wild`
+- `src/data/gameSystems.js:7557` T `Kill 5 monsters in any zone.`
+- `src/data/gameSystems.js:7573` T? `BroTown needs brave heroes, and you're one of the best. Defeat 5 monsters, any kind, in...`
+- `src/data/gameSystems.js:7574` T? `Defeat 5 monsters, any kind, in any land. Then come back to me at the Town Hall.`
+- `src/data/gameSystems.js:7576` T? `Five monsters defeated, great job! I have one last job for you.`
+- `src/data/gameSystems.js:7581` T? `Mayor Bro`
+- `src/data/gameSystems.js:7582` T `Dungeon Delver`
+- `src/data/gameSystems.js:7590` T `Clear any dungeon. The nearest is the Goo Grotto, off the West Road. [Lv`
+- `src/data/gameSystems.js:7636` T? `You've made this town proud, so I saved my biggest job for last: clear a dungeon. [Lv`
 - `src/data/gameSystems.js:7636` T? `+ recommended] The Goo Grotto is off the West Road in the Earth Forest. Not level`
 - `src/data/gameSystems.js:7636` T? `yet? Do the town's quests first, starting with Woodworker Bro at the Woodworker.`
-- `src/data/gameSystems.js:7638` T? `You cleared a dungeon! That was the last job on my list. Thank you for everything you'v...`
-- `src/data/gameSystems.js:7644` T? `Trader Tix`
-- `src/data/gameSystems.js:7645` T `First Purchase`
-- `src/data/gameSystems.js:7646` T `Buy any item from the Vendor.`
-- `src/data/gameSystems.js:7658` T? `Buy something from the Vendor!`
-- `src/data/gameSystems.js:7659` T? `Visit the shop.`
-- `src/data/gameSystems.js:7660` T? `Marketplace now open — trade with players!`
-- `src/data/gameSystems.js:7666` T? `Trader Tix`
-- `src/data/gameSystems.js:7667` T `Gather and Prosper`
-- `src/data/gameSystems.js:7668` T `Harvest 3 gathering nodes.`
-- `src/data/gameSystems.js:7684` T? `Gather from 3 resource nodes.`
-- `src/data/gameSystems.js:7686` T? `Gather 3 times: chop a tree, mine a rock or catch a fish.`
-- `src/data/gameSystems.js:7687` T? `Farm building unlocked! Grow your own ingredients.`
-- `src/data/gameSystems.js:7692` T? `Trader Tix`
-- `src/data/gameSystems.js:7693` T `Farm to Table`
-- `src/data/gameSystems.js:7694` T `Plant and harvest a crop.`
-- `src/data/gameSystems.js:7706` T? `Plant a seed and harvest it!`
-- `src/data/gameSystems.js:7707` T? `Visit the Farm building.`
-- `src/data/gameSystems.js:7708` T? `Herb buff recipes unlocked at the Kitchen!`
-- `src/data/gameSystems.js:7716` T `First Spark`
-- `src/data/gameSystems.js:7717` T `Trigger an elemental collision.`
-- `src/data/gameSystems.js:7728` T? `Two elements on one enemy — make them collide!`
-- `src/data/gameSystems.js:7729` T? `Auto-attack applies one element, swipe the other.`
-- `src/data/gameSystems.js:7730` T? `Enchanter building now open!`
-- `src/data/gameSystems.js:7737` T `Elemental Scholar`
-- `src/data/gameSystems.js:7738` T `Discover 5 different collisions.`
-- `src/data/gameSystems.js:7749` T? `36 collisions exist. Find 5.`
-- `src/data/gameSystems.js:7750` T? `Try different element weapons.`
-- `src/data/gameSystems.js:7751` T? `Gem Cutter building now open!`
-- `src/data/gameSystems.js:7757` T `Master Enchanter`
-- `src/data/gameSystems.js:7758` T `Enchant a weapon at the Enchanter.`
-- `src/data/gameSystems.js:7770` T? `Visit the Enchanter and add elements.`
-- `src/data/gameSystems.js:7771` T? `Bring gold to the Enchanter.`
-- `src/data/gameSystems.js:7772` T? `Amulet and shield gem slotting unlocked!`
-- `src/data/gameSystems.js:7780` T `Zone Hopper`
-- `src/data/gameSystems.js:7781` T `Visit 3 different combat zones.`
-- `src/data/gameSystems.js:7793` T? `Each zone is unique. Explore at least 3!`
-- `src/data/gameSystems.js:7794` T? `Use exits at the edge of town.`
-- `src/data/gameSystems.js:7795` T? `Zone gadgets unlocked — sled, raft, torch!`
-- `src/data/gameSystems.js:7802` T `Elemental Advantage`
-- `src/data/gameSystems.js:7803` T `Kill a monster using element effectiveness.`
-- `src/data/gameSystems.js:7815` T? `Use the effectiveness circle — 25% bonus damage.`
-- `src/data/gameSystems.js:7816` T? `Flame > Frost > Storm > Stone...`
-- `src/data/gameSystems.js:7817` T? `Deep and Abyss depths now accessible!`
-- `src/data/gameSystems.js:7824` T? `Blacksmith Bron`
-- `src/data/gameSystems.js:7825` T `Raw Materials`
-- `src/data/gameSystems.js:7826` T `Mine 5 ore from any zone.`
-- `src/data/gameSystems.js:7842` T? `Mine 5 ore from combat zones.`
-- `src/data/gameSystems.js:7843` T? `Look for rock veins.`
-- `src/data/gameSystems.js:7844` T? `Blacksmith now open! Forge melee weapons.`
-- `src/data/gameSystems.js:7849` T? `Blacksmith Bron`
-- `src/data/gameSystems.js:7850` T `First Forge`
-- `src/data/gameSystems.js:7851` T `Forge a weapon at the Blacksmith.`
-- `src/data/gameSystems.js:7863` T? `Bring ore to my workshop.`
-- `src/data/gameSystems.js:7864` T? `Visit the Blacksmith.`
-- `src/data/gameSystems.js:7865` T? `Woodworker + Reforging unlocked!`
-- `src/data/gameSystems.js:7870` T? `Blacksmith Bron`
-- `src/data/gameSystems.js:7871` T `Woodcraft`
-- `src/data/gameSystems.js:7872` T `Craft a bow or staff at the Woodworker.`
-- `src/data/gameSystems.js:7884` T? `The Woodworker shapes bows and staves.`
-- `src/data/gameSystems.js:7885` T? `Chop trees, then visit Woodworker.`
-- `src/data/gameSystems.js:7886` T? `Hardening unlocked! Risk it for a second bonus.`
-- `src/data/gameSystems.js:7891` T? `Blacksmith Bron`
-- `src/data/gameSystems.js:7892` T `Gem Setter`
-- `src/data/gameSystems.js:7893` T `Cut a gem and slot it into a weapon.`
-- `src/data/gameSystems.js:7905` T? `Cut a gem, slot it at the Enchanter.`
-- `src/data/gameSystems.js:7906` T? `Gem Cutter then Enchanter.`
-- `src/data/gameSystems.js:7907` T? `Shield crafting + Salvage Station unlocked!`
-- `src/data/gameSystems.js:7913` T? `Healer Luna`
-- `src/data/gameSystems.js:7914` T `First Aid`
-- `src/data/gameSystems.js:7915` T `Cook a fish at the Kitchen.`
-- `src/data/gameSystems.js:7927` T? `Cook a fish at the Kitchen!`
-- `src/data/gameSystems.js:7928` T? `Catch fish, bring to Kitchen.`
-- `src/data/gameSystems.js:7929` T? `Field cooking unlocked!`
-- `src/data/gameSystems.js:7935` T? `Healer Luna`
-- `src/data/gameSystems.js:7936` T `Hold the Line`
-- `src/data/gameSystems.js:7937` T `Block 10 enemy attacks.`
-- `src/data/gameSystems.js:7949` T? `Block 10 attacks with your shield.`
-- `src/data/gameSystems.js:7950` T? `Hold the shield button.`
-- `src/data/gameSystems.js:7951` T? `Shield gear slot unlocked!`
-- `src/data/gameSystems.js:7957` T? `Healer Luna`
-- `src/data/gameSystems.js:7958` T `Death and Taxes`
-- `src/data/gameSystems.js:7959` T `Die and recover scattered items.`
-- `src/data/gameSystems.js:7971` T? `Die and recover your items within 30s.`
-- `src/data/gameSystems.js:7972` T? `Rush back to where you fell!`
-- `src/data/gameSystems.js:7973` T? `Amulet crafting unlocked at the Blacksmith!`
-- `src/data/gameSystems.js:7980` T? `Beastmaster Kai`
-- `src/data/gameSystems.js:7981` T `The Weakened Prey`
-- `src/data/gameSystems.js:7982` T `Capture your first pet.`
-- `src/data/gameSystems.js:7994` T? `Weaken a monster below 20% HP, then trap it!`
-- `src/data/gameSystems.js:7995` T? `Lock on and tap the trap.`
-- `src/data/gameSystems.js:7996` T? `Pet combat unlocked! Your pet auto-attacks.`
-- `src/data/gameSystems.js:8002` T? `Beastmaster Kai`
-- `src/data/gameSystems.js:8003` T `Growing Pack`
-- `src/data/gameSystems.js:8004` T `Capture 3 different pets.`
-- `src/data/gameSystems.js:8016` T? `Catch 3 different pets!`
-- `src/data/gameSystems.js:8017` T? `Try different zones.`
-- `src/data/gameSystems.js:8018` T? `Pet loot radius doubled!`
-- `src/data/gameSystems.js:8024` T? `Beastmaster Kai`
-- `src/data/gameSystems.js:8025` T `Pet Power`
-- `src/data/gameSystems.js:8026` T `Pet collects 20 loot drops.`
-- `src/data/gameSystems.js:8038` T? `Let your pet collect 20 drops.`
-- `src/data/gameSystems.js:8039` T? `Keep pet active while fighting.`
-- `src/data/gameSystems.js:8040` T? `Trapping skill cap raised to Lv50!`
-- `src/data/gameSystems.js:8047` T? `Veteran Ash`
-- `src/data/gameSystems.js:8048` T `Critical Moment`
-- `src/data/gameSystems.js:8049` T `Land 10 critical hits.`
-- `src/data/gameSystems.js:8061` T? `Land 10 critical hits.`
-- `src/data/gameSystems.js:8062` T? `Invest in Ferocity.`
-- `src/data/gameSystems.js:8063` T? `Expanded reforge bonus pool!`
-- `src/data/gameSystems.js:8069` T? `Veteran Ash`
-- `src/data/gameSystems.js:8070` T `Status Master`
-- `src/data/gameSystems.js:8071` T `Apply 5 different status effects.`
-- `src/data/gameSystems.js:8083` T? `Apply 5 different statuses.`
-- `src/data/gameSystems.js:8084` T? `Use different element weapons.`
-- `src/data/gameSystems.js:8085` T? `All life skill caps removed! Train to Lv100.`
-- `src/data/gameSystems.js:8091` T? `Veteran Ash`
-- `src/data/gameSystems.js:8092` T `Collision Expert`
-- `src/data/gameSystems.js:8093` T `Discover 15 unique collisions.`
-- `src/data/gameSystems.js:8104` T? `Find 15 of the 36 collisions.`
-- `src/data/gameSystems.js:8105` T? `Experiment with every pair.`
-- `src/data/gameSystems.js:8106` T? `15 collisions mastered! True elemental warrior.`
-- `src/data/gameSystems.js:8112` T? `Veteran Ash`
-- `src/data/gameSystems.js:8113` T `Volatile Heart`
-- `src/data/gameSystems.js:8114` T `Trigger a Volatile weapon collision.`
-- `src/data/gameSystems.js:8126` T? `Volatile weapons are unstable power. Use one.`
-- `src/data/gameSystems.js:8127` T? `Equip a Volatile weapon and trigger a collision.`
-- `src/data/gameSystems.js:8128` T? `Chaos refined into power. You've mastered combat.`
-- `src/data/gameSystems.js:8330` T? `Ready to race? Tap Race! Touch all 4 corner flags, then get back here before me. Sprint...`
-- `src/data/gameSystems.js:8331` T? `I won! Want a rematch? Tap Race! and touch all 4 corner flags, then get back here befor...`
-- `src/data/gameSystems.js:8332` T? `I won again! Tap Race! to try again. Farmer Bro's Zoom Juice makes you run faster, so d...`
-- `src/data/gameSystems.js:8333` T? `wins for me! Don't give up. Drink Zoom Juice from your Bag and sprint the whole way. Ta...`
-- `src/data/gameSystems.js:8344` T? `The Goo Grotto is for level`
-- `src/data/gameSystems.js:8344` T? `and up, so take`
-- `src/data/gameSystems.js:8346` T? `friends. I'm out of eulogies.`
-- `src/data/gameSystems.js:8532` T `Honored`
-- `src/data/gameSystems.js:8537` T `Neutral`
-- `src/data/gameSystems.js:8542` T `Suspect`
-- `src/data/gameSystems.js:8547` T `Outlaw`
+- `src/data/gameSystems.js:7637` T? `Clear a dungeon, bro. [Lv`
+- `src/data/gameSystems.js:7637` T? `+ recommended] The Goo Grotto is off the West Road in the Earth Forest. Not level`
+- `src/data/gameSystems.js:7637` T? `yet? Do the town's quests first, starting with Woodworker Bro at the Woodworker.`
+- `src/data/gameSystems.js:7639` T? `You cleared a dungeon! That was the last job on my list. Thank you for everything you'v...`
+- `src/data/gameSystems.js:7645` T? `Trader Tix`
+- `src/data/gameSystems.js:7646` T `First Purchase`
+- `src/data/gameSystems.js:7647` T `Buy any item from the Vendor.`
+- `src/data/gameSystems.js:7659` T? `Buy something from the Vendor!`
+- `src/data/gameSystems.js:7660` T? `Visit the shop.`
+- `src/data/gameSystems.js:7661` T? `Marketplace now open — trade with players!`
+- `src/data/gameSystems.js:7667` T? `Trader Tix`
+- `src/data/gameSystems.js:7668` T `Gather and Prosper`
+- `src/data/gameSystems.js:7669` T `Harvest 3 gathering nodes.`
+- `src/data/gameSystems.js:7685` T? `Gather from 3 resource nodes.`
+- `src/data/gameSystems.js:7687` T? `Gather 3 times: chop a tree, mine a rock or catch a fish.`
+- `src/data/gameSystems.js:7688` T? `Farm building unlocked! Grow your own ingredients.`
+- `src/data/gameSystems.js:7693` T? `Trader Tix`
+- `src/data/gameSystems.js:7694` T `Farm to Table`
+- `src/data/gameSystems.js:7695` T `Plant and harvest a crop.`
+- `src/data/gameSystems.js:7707` T? `Plant a seed and harvest it!`
+- `src/data/gameSystems.js:7708` T? `Visit the Farm building.`
+- `src/data/gameSystems.js:7709` T? `Herb buff recipes unlocked at the Kitchen!`
+- `src/data/gameSystems.js:7717` T `First Spark`
+- `src/data/gameSystems.js:7718` T `Trigger an elemental collision.`
+- `src/data/gameSystems.js:7729` T? `Two elements on one enemy — make them collide!`
+- `src/data/gameSystems.js:7730` T? `Auto-attack applies one element, swipe the other.`
+- `src/data/gameSystems.js:7731` T? `Enchanter building now open!`
+- `src/data/gameSystems.js:7738` T `Elemental Scholar`
+- `src/data/gameSystems.js:7739` T `Discover 5 different collisions.`
+- `src/data/gameSystems.js:7750` T? `36 collisions exist. Find 5.`
+- `src/data/gameSystems.js:7751` T? `Try different element weapons.`
+- `src/data/gameSystems.js:7752` T? `Gem Cutter building now open!`
+- `src/data/gameSystems.js:7758` T `Master Enchanter`
+- `src/data/gameSystems.js:7759` T `Enchant a weapon at the Enchanter.`
+- `src/data/gameSystems.js:7771` T? `Visit the Enchanter and add elements.`
+- `src/data/gameSystems.js:7772` T? `Bring gold to the Enchanter.`
+- `src/data/gameSystems.js:7773` T? `Amulet and shield gem slotting unlocked!`
+- `src/data/gameSystems.js:7781` T `Zone Hopper`
+- `src/data/gameSystems.js:7782` T `Visit 3 different combat zones.`
+- `src/data/gameSystems.js:7794` T? `Each zone is unique. Explore at least 3!`
+- `src/data/gameSystems.js:7795` T? `Use exits at the edge of town.`
+- `src/data/gameSystems.js:7796` T? `Zone gadgets unlocked — sled, raft, torch!`
+- `src/data/gameSystems.js:7803` T `Elemental Advantage`
+- `src/data/gameSystems.js:7804` T `Kill a monster using element effectiveness.`
+- `src/data/gameSystems.js:7816` T? `Use the effectiveness circle — 25% bonus damage.`
+- `src/data/gameSystems.js:7817` T? `Flame > Frost > Storm > Stone...`
+- `src/data/gameSystems.js:7818` T? `Deep and Abyss depths now accessible!`
+- `src/data/gameSystems.js:7825` T? `Blacksmith Bron`
+- `src/data/gameSystems.js:7826` T `Raw Materials`
+- `src/data/gameSystems.js:7827` T `Mine 5 ore from any zone.`
+- `src/data/gameSystems.js:7843` T? `Mine 5 ore from combat zones.`
+- `src/data/gameSystems.js:7844` T? `Look for rock veins.`
+- `src/data/gameSystems.js:7845` T? `Blacksmith now open! Forge melee weapons.`
+- `src/data/gameSystems.js:7850` T? `Blacksmith Bron`
+- `src/data/gameSystems.js:7851` T `First Forge`
+- `src/data/gameSystems.js:7852` T `Forge a weapon at the Blacksmith.`
+- `src/data/gameSystems.js:7864` T? `Bring ore to my workshop.`
+- `src/data/gameSystems.js:7865` T? `Visit the Blacksmith.`
+- `src/data/gameSystems.js:7866` T? `Woodworker + Reforging unlocked!`
+- `src/data/gameSystems.js:7871` T? `Blacksmith Bron`
+- `src/data/gameSystems.js:7872` T `Woodcraft`
+- `src/data/gameSystems.js:7873` T `Craft a bow or staff at the Woodworker.`
+- `src/data/gameSystems.js:7885` T? `The Woodworker shapes bows and staves.`
+- `src/data/gameSystems.js:7886` T? `Chop trees, then visit Woodworker.`
+- `src/data/gameSystems.js:7887` T? `Hardening unlocked! Risk it for a second bonus.`
+- `src/data/gameSystems.js:7892` T? `Blacksmith Bron`
+- `src/data/gameSystems.js:7893` T `Gem Setter`
+- `src/data/gameSystems.js:7894` T `Cut a gem and slot it into a weapon.`
+- `src/data/gameSystems.js:7906` T? `Cut a gem, slot it at the Enchanter.`
+- `src/data/gameSystems.js:7907` T? `Gem Cutter then Enchanter.`
+- `src/data/gameSystems.js:7908` T? `Shield crafting + Salvage Station unlocked!`
+- `src/data/gameSystems.js:7914` T? `Healer Luna`
+- `src/data/gameSystems.js:7915` T `First Aid`
+- `src/data/gameSystems.js:7916` T `Cook a fish at the Kitchen.`
+- `src/data/gameSystems.js:7928` T? `Cook a fish at the Kitchen!`
+- `src/data/gameSystems.js:7929` T? `Catch fish, bring to Kitchen.`
+- `src/data/gameSystems.js:7930` T? `Field cooking unlocked!`
+- `src/data/gameSystems.js:7936` T? `Healer Luna`
+- `src/data/gameSystems.js:7937` T `Hold the Line`
+- `src/data/gameSystems.js:7938` T `Block 10 enemy attacks.`
+- `src/data/gameSystems.js:7950` T? `Block 10 attacks with your shield.`
+- `src/data/gameSystems.js:7951` T? `Hold the shield button.`
+- `src/data/gameSystems.js:7952` T? `Shield gear slot unlocked!`
+- `src/data/gameSystems.js:7958` T? `Healer Luna`
+- `src/data/gameSystems.js:7959` T `Death and Taxes`
+- `src/data/gameSystems.js:7960` T `Die and recover scattered items.`
+- `src/data/gameSystems.js:7972` T? `Die and recover your items within 30s.`
+- `src/data/gameSystems.js:7973` T? `Rush back to where you fell!`
+- `src/data/gameSystems.js:7974` T? `Amulet crafting unlocked at the Blacksmith!`
+- `src/data/gameSystems.js:7981` T? `Beastmaster Kai`
+- `src/data/gameSystems.js:7982` T `The Weakened Prey`
+- `src/data/gameSystems.js:7983` T `Capture your first pet.`
+- `src/data/gameSystems.js:7995` T? `Weaken a monster below 20% HP, then trap it!`
+- `src/data/gameSystems.js:7996` T? `Lock on and tap the trap.`
+- `src/data/gameSystems.js:7997` T? `Pet combat unlocked! Your pet auto-attacks.`
+- `src/data/gameSystems.js:8003` T? `Beastmaster Kai`
+- `src/data/gameSystems.js:8004` T `Growing Pack`
+- `src/data/gameSystems.js:8005` T `Capture 3 different pets.`
+- `src/data/gameSystems.js:8017` T? `Catch 3 different pets!`
+- `src/data/gameSystems.js:8018` T? `Try different zones.`
+- `src/data/gameSystems.js:8019` T? `Pet loot radius doubled!`
+- `src/data/gameSystems.js:8025` T? `Beastmaster Kai`
+- `src/data/gameSystems.js:8026` T `Pet Power`
+- `src/data/gameSystems.js:8027` T `Pet collects 20 loot drops.`
+- `src/data/gameSystems.js:8039` T? `Let your pet collect 20 drops.`
+- `src/data/gameSystems.js:8040` T? `Keep pet active while fighting.`
+- `src/data/gameSystems.js:8041` T? `Trapping skill cap raised to Lv50!`
+- `src/data/gameSystems.js:8048` T? `Veteran Ash`
+- `src/data/gameSystems.js:8049` T `Critical Moment`
+- `src/data/gameSystems.js:8050` T `Land 10 critical hits.`
+- `src/data/gameSystems.js:8062` T? `Land 10 critical hits.`
+- `src/data/gameSystems.js:8063` T? `Invest in Ferocity.`
+- `src/data/gameSystems.js:8064` T? `Expanded reforge bonus pool!`
+- `src/data/gameSystems.js:8070` T? `Veteran Ash`
+- `src/data/gameSystems.js:8071` T `Status Master`
+- `src/data/gameSystems.js:8072` T `Apply 5 different status effects.`
+- `src/data/gameSystems.js:8084` T? `Apply 5 different statuses.`
+- `src/data/gameSystems.js:8085` T? `Use different element weapons.`
+- `src/data/gameSystems.js:8086` T? `All life skill caps removed! Train to Lv100.`
+- `src/data/gameSystems.js:8092` T? `Veteran Ash`
+- `src/data/gameSystems.js:8093` T `Collision Expert`
+- `src/data/gameSystems.js:8094` T `Discover 15 unique collisions.`
+- `src/data/gameSystems.js:8105` T? `Find 15 of the 36 collisions.`
+- `src/data/gameSystems.js:8106` T? `Experiment with every pair.`
+- `src/data/gameSystems.js:8107` T? `15 collisions mastered! True elemental warrior.`
+- `src/data/gameSystems.js:8113` T? `Veteran Ash`
+- `src/data/gameSystems.js:8114` T `Volatile Heart`
+- `src/data/gameSystems.js:8115` T `Trigger a Volatile weapon collision.`
+- `src/data/gameSystems.js:8127` T? `Volatile weapons are unstable power. Use one.`
+- `src/data/gameSystems.js:8128` T? `Equip a Volatile weapon and trigger a collision.`
+- `src/data/gameSystems.js:8129` T? `Chaos refined into power. You've mastered combat.`
+- `src/data/gameSystems.js:8331` T? `Ready to race? Tap Race! Touch all 4 corner flags, then get back here before me. Sprint...`
+- `src/data/gameSystems.js:8332` T? `I won! Want a rematch? Tap Race! and touch all 4 corner flags, then get back here befor...`
+- `src/data/gameSystems.js:8333` T? `I won again! Tap Race! to try again. Farmer Bro's Zoom Juice makes you run faster, so d...`
+- `src/data/gameSystems.js:8334` T? `wins for me! Don't give up. Drink Zoom Juice from your Bag and sprint the whole way. Ta...`
+- `src/data/gameSystems.js:8345` T? `The Goo Grotto is for level`
+- `src/data/gameSystems.js:8345` T? `and up, so take`
+- `src/data/gameSystems.js:8347` T? `friends. I'm out of eulogies.`
+- `src/data/gameSystems.js:8533` T `Honored`
+- `src/data/gameSystems.js:8538` T `Neutral`
+- `src/data/gameSystems.js:8543` T `Suspect`
+- `src/data/gameSystems.js:8548` T `Outlaw`
 
 ### data: gearPanels (12)
 
@@ -4221,7 +4234,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/hardenedWood.js:30` T? `Maple Wood`
 - `src/data/hardenedWood.js:30` T? `Maple Wood`
 
-### data: heroExpanded (67)
+### data: heroExpanded (68)
 
 - `src/data/say/heroExpanded.js:7` T? `{n} point`
 - `src/data/say/heroExpanded.js:7` T? `{n} points`
@@ -4250,46 +4263,47 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/heroExpanded.js:54` T? `✓ {n} point spent`
 - `src/data/say/heroExpanded.js:54` T? `✓ {n} points spent`
 - `src/data/say/heroExpanded.js:55` T? `Unspent Points`
-- `src/data/say/heroExpanded.js:58` T? `Shared — Level {level}`
-- `src/data/say/heroExpanded.js:59` T? `Every level-up in any combat skill also earns shared points. They buy the stats that be...`
-- `src/data/say/heroExpanded.js:60` T? `The stats that belong to your character rather than to one weapon: HP, Defense, Mana, S...`
-- `src/data/say/heroExpanded.js:61` T? `You have {n} shared point to spend.`
-- `src/data/say/heroExpanded.js:61` T? `You have {n} shared points to spend.`
-- `src/data/say/heroExpanded.js:62` T? `Level up any combat skill to earn more.`
-- `src/data/say/heroExpanded.js:63` T? `{skill} — Level {level}`
-- `src/data/say/heroExpanded.js:64` T? `Its points buy only this weapon's six stats: Range, Power, Speed, Luck, Special and Ele...`
-- `src/data/say/heroExpanded.js:65` T? `You have {n} {lane} point to spend.`
-- `src/data/say/heroExpanded.js:65` T? `You have {n} {lane} points to spend.`
-- `src/data/say/heroExpanded.js:66` T? `Fight with a {lane} weapon to earn more.`
-- `src/data/say/heroExpanded.js:69` T? `{lane}, level {level}`
-- `src/data/say/heroExpanded.js:71` T? `{lane} — level {level} — {n} point to spend — {spent} already applied`
-- `src/data/say/heroExpanded.js:72` T? `{lane} — level {level} — {n} points to spend — {spent} already applied`
-- `src/data/say/heroExpanded.js:74` T? `{n} points to spend on {lane}`
-- `src/data/say/heroExpanded.js:75` T? `{n} PT`
-- `src/data/say/heroExpanded.js:75` T? `{n} PTS`
-- `src/data/say/heroExpanded.js:76` T? `{n} points applied to {lane}`
-- `src/data/say/heroExpanded.js:77` T? `{n} SPENT`
-- `src/data/say/heroExpanded.js:80` T? `{stat}{lane}, {pts}. {perText}{perPoint}.`
-- `src/data/say/heroExpanded.js:81` T? `for {lane}`
-- `src/data/say/heroExpanded.js:82` T? `per point`
-- `src/data/say/heroExpanded.js:83` T? `{stat} — {pts} — now {now} — {perText}{perPoint}`
-- `src/data/say/heroExpanded.js:84` T? `{stat}{lane}: {pts} applied`
-- `src/data/say/heroExpanded.js:87` T? `{lane}, level {level}. {pools}`
-- `src/data/say/heroExpanded.js:88` T? `{lane} {n} to spend`
-- `src/data/say/heroExpanded.js:89` T? `Shared, level {level}. {n} to spend`
-- `src/data/say/heroExpanded.js:90` T? `Tap a weapon to see its points`
-- `src/data/say/heroExpanded.js:91` T? `Shared stats`
-- `src/data/say/heroExpanded.js:92` T? `Show {lane}'s points`
-- `src/data/say/heroExpanded.js:95` T? `Attack Speed`
-- `src/data/say/heroExpanded.js:96` T? `Now {now}`
-- `src/data/say/heroExpanded.js:97` T? `Character · every weapon`
-- `src/data/say/heroExpanded.js:100` T? `Back to categories`
-- `src/data/say/heroExpanded.js:103` T? `About {lane}`
-- `src/data/say/heroExpanded.js:107` T? `Tap again: every point comes back`
-- `src/data/say/heroExpanded.js:108` T? `↺ Reset points (free)`
-- `src/data/say/heroExpanded.js:111` T? `BUILD POINTS`
-- `src/data/say/heroExpanded.js:112` T? `{n} AVAILABLE`
-- `src/data/say/heroExpanded.js:113` T? `Lv {level}`
+- `src/data/say/heroExpanded.js:57` T? `Character or {w}`
+- `src/data/say/heroExpanded.js:60` T? `Shared — Level {level}`
+- `src/data/say/heroExpanded.js:61` T? `Every level-up in any combat skill also earns shared points. They buy the stats that be...`
+- `src/data/say/heroExpanded.js:62` T? `The stats that belong to your character rather than to one weapon: HP, Defense, Mana, S...`
+- `src/data/say/heroExpanded.js:63` T? `You have {n} shared point to spend.`
+- `src/data/say/heroExpanded.js:63` T? `You have {n} shared points to spend.`
+- `src/data/say/heroExpanded.js:64` T? `Level up any combat skill to earn more.`
+- `src/data/say/heroExpanded.js:65` T? `{skill} — Level {level}`
+- `src/data/say/heroExpanded.js:66` T? `Its points buy only this weapon's six stats: Range, Power, Speed, Luck, Special and Ele...`
+- `src/data/say/heroExpanded.js:67` T? `You have {n} {lane} point to spend.`
+- `src/data/say/heroExpanded.js:67` T? `You have {n} {lane} points to spend.`
+- `src/data/say/heroExpanded.js:68` T? `Fight with a {lane} weapon to earn more.`
+- `src/data/say/heroExpanded.js:71` T? `{lane}, level {level}`
+- `src/data/say/heroExpanded.js:73` T? `{lane} — level {level} — {n} point to spend — {spent} already applied`
+- `src/data/say/heroExpanded.js:74` T? `{lane} — level {level} — {n} points to spend — {spent} already applied`
+- `src/data/say/heroExpanded.js:76` T? `{n} points to spend on {lane}`
+- `src/data/say/heroExpanded.js:77` T? `{n} PT`
+- `src/data/say/heroExpanded.js:77` T? `{n} PTS`
+- `src/data/say/heroExpanded.js:78` T? `{n} points applied to {lane}`
+- `src/data/say/heroExpanded.js:79` T? `{n} SPENT`
+- `src/data/say/heroExpanded.js:82` T? `{stat}{lane}, {pts}. {perText}{perPoint}.`
+- `src/data/say/heroExpanded.js:83` T? `for {lane}`
+- `src/data/say/heroExpanded.js:84` T? `per point`
+- `src/data/say/heroExpanded.js:85` T? `{stat} — {pts} — now {now} — {perText}{perPoint}`
+- `src/data/say/heroExpanded.js:86` T? `{stat}{lane}: {pts} applied`
+- `src/data/say/heroExpanded.js:89` T? `{lane}, level {level}. {pools}`
+- `src/data/say/heroExpanded.js:90` T? `{lane} {n} to spend`
+- `src/data/say/heroExpanded.js:91` T? `Shared, level {level}. {n} to spend`
+- `src/data/say/heroExpanded.js:92` T? `Tap a weapon to see its points`
+- `src/data/say/heroExpanded.js:93` T? `Shared stats`
+- `src/data/say/heroExpanded.js:94` T? `Show {lane}'s points`
+- `src/data/say/heroExpanded.js:97` T? `Attack Speed`
+- `src/data/say/heroExpanded.js:98` T? `Now {now}`
+- `src/data/say/heroExpanded.js:99` T? `Character · every weapon`
+- `src/data/say/heroExpanded.js:102` T? `Back to categories`
+- `src/data/say/heroExpanded.js:105` T? `About {lane}`
+- `src/data/say/heroExpanded.js:109` T? `Tap again: every point comes back`
+- `src/data/say/heroExpanded.js:110` T? `↺ Reset points (free)`
+- `src/data/say/heroExpanded.js:113` T? `BUILD POINTS`
+- `src/data/say/heroExpanded.js:114` T? `{n} AVAILABLE`
+- `src/data/say/heroExpanded.js:115` T? `Lv {level}`
 
 ### data: incomingTrade (4)
 
@@ -6308,47 +6322,51 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/socialPanel.js:17` T? `Muted players' messages don't reach you. Saved to your account, so it follows you betwe...`
 - `src/data/say/socialPanel.js:18` T? `Nobody muted.`
 
-### data: stallTownRows (39)
+### data: stallTownRows (43)
 
-- `src/data/stallTownRows.js:14` T? `Guildmaster Gary`
-- `src/data/stallTownRows.js:14` T? `Postmaster Pete`
-- `src/data/stallTownRows.js:14` T? `Blacksmith Bro`
-- `src/data/stallTownRows.js:14` T? `Woodworker Bro`
-- `src/data/stallTownRows.js:15` T? `Beastmaster Bro`
-- `src/data/stallTownRows.js:15` T? `Gavel Greg`
-- `src/data/stallTownRows.js:16` T? `Lil Bro`
-- `src/data/stallTownRows.js:17` T? `Tourist Terry`
-- `src/data/stallTownRows.js:17` T? `Old Man Reel`
-- `src/data/stallTownRows.js:18` T? `Sheriff Buck`
-- `src/data/stallTownRows.js:19` T? `Chef Blaze`
-- `src/data/stallTownRows.js:19` T? `Farmer Bro`
-- `src/data/stallTownRows.js:19` T? `Deed Dave`
-- `src/data/stallTownRows.js:23` T? `Mayor Bro`
-- `src/data/stallTownRows.js:28` T `Town Hall`
-- `src/data/stallTownRows.js:29` T? `Guildmaster Gary`
-- `src/data/stallTownRows.js:29` T `Guild Hall`
-- `src/data/stallTownRows.js:30` T? `Postmaster Pete`
-- `src/data/stallTownRows.js:30` T `Post Office & Telegraph`
-- `src/data/stallTownRows.js:31` T? `Blacksmith Bro`
-- `src/data/stallTownRows.js:31` T `Blacksmith`
-- `src/data/stallTownRows.js:32` T? `Woodworker Bro`
-- `src/data/stallTownRows.js:32` T `Woodworker`
-- `src/data/stallTownRows.js:33` T `Bank`
-- `src/data/stallTownRows.js:34` T `Gem Works`
-- `src/data/stallTownRows.js:35` T? `Gavel Greg`
-- `src/data/stallTownRows.js:35` T `Auction House`
-- `src/data/stallTownRows.js:36` T `Saloon`
-- `src/data/stallTownRows.js:37` T `Gambling Den`
-- `src/data/stallTownRows.js:38` T `Hotel`
-- `src/data/stallTownRows.js:39` T? `Sheriff Buck`
-- `src/data/stallTownRows.js:39` T `Sheriff's Office`
-- `src/data/stallTownRows.js:40` T? `Chef Blaze`
-- `src/data/stallTownRows.js:40` T `Cookhouse`
-- `src/data/stallTownRows.js:41` T? `Farmer Bro`
-- `src/data/stallTownRows.js:41` T `Feed & Seed`
-- `src/data/stallTownRows.js:42` T `General Store`
-- `src/data/stallTownRows.js:43` T? `Deed Dave`
-- `src/data/stallTownRows.js:43` T `Land Office`
+- `src/data/stallTownRows.js:18` T? `Guildmaster Gary`
+- `src/data/stallTownRows.js:18` T? `Postmaster Pete`
+- `src/data/stallTownRows.js:18` T? `Gavel Greg`
+- `src/data/stallTownRows.js:18` T? `Woodworker Bro`
+- `src/data/stallTownRows.js:19` T? `Beastmaster Bro`
+- `src/data/stallTownRows.js:19` T? `Blacksmith Bro`
+- `src/data/stallTownRows.js:20` T? `Lil Bro`
+- `src/data/stallTownRows.js:21` T? `Tourist Terry`
+- `src/data/stallTownRows.js:21` T? `Old Man Reel`
+- `src/data/stallTownRows.js:22` T? `Sheriff Buck`
+- `src/data/stallTownRows.js:23` T? `Chef Blaze`
+- `src/data/stallTownRows.js:23` T? `Farmer Bro`
+- `src/data/stallTownRows.js:23` T? `Deed Dave`
+- `src/data/stallTownRows.js:37` T? `Beastmaster Bro`
+- `src/data/stallTownRows.js:37` T? `Lil Bro`
+- `src/data/stallTownRows.js:37` T? `Tourist Terry`
+- `src/data/stallTownRows.js:37` T? `Old Man Reel`
+- `src/data/stallTownRows.js:40` T? `Mayor Bro`
+- `src/data/stallTownRows.js:45` T `Town Hall`
+- `src/data/stallTownRows.js:46` T? `Guildmaster Gary`
+- `src/data/stallTownRows.js:46` T `Guild Hall`
+- `src/data/stallTownRows.js:47` T? `Postmaster Pete`
+- `src/data/stallTownRows.js:47` T `Post Office & Telegraph`
+- `src/data/stallTownRows.js:48` T? `Blacksmith Bro`
+- `src/data/stallTownRows.js:48` T `Blacksmith`
+- `src/data/stallTownRows.js:49` T? `Woodworker Bro`
+- `src/data/stallTownRows.js:49` T `Woodworker`
+- `src/data/stallTownRows.js:50` T `Bank`
+- `src/data/stallTownRows.js:51` T `Gem Works`
+- `src/data/stallTownRows.js:52` T? `Gavel Greg`
+- `src/data/stallTownRows.js:52` T `Auction House`
+- `src/data/stallTownRows.js:53` T `Saloon`
+- `src/data/stallTownRows.js:54` T `Gambling Den`
+- `src/data/stallTownRows.js:55` T `Hotel`
+- `src/data/stallTownRows.js:56` T? `Sheriff Buck`
+- `src/data/stallTownRows.js:56` T `Sheriff's Office`
+- `src/data/stallTownRows.js:57` T? `Chef Blaze`
+- `src/data/stallTownRows.js:57` T `Cookhouse`
+- `src/data/stallTownRows.js:58` T? `Farmer Bro`
+- `src/data/stallTownRows.js:58` T `Feed & Seed`
+- `src/data/stallTownRows.js:59` T `General Store`
+- `src/data/stallTownRows.js:60` T? `Deed Dave`
+- `src/data/stallTownRows.js:60` T `Land Office`
 
 ### data: statTree (45)
 
@@ -6679,7 +6697,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/townPlot.js:25` T? `You cannot farm there`
 - `src/data/say/townPlot.js:26` T? `You already have a shovel`
 
-### data: tradeWindow (55)
+### data: tradeWindow (56)
 
 - `src/data/say/tradeWindow.js:7` T? `One fewer {name}`
 - `src/data/say/tradeWindow.js:8` T? `One more {name}`
@@ -6715,27 +6733,28 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/data/say/tradeWindow.js:59` T? `Accept (large trade)`
 - `src/data/say/tradeWindow.js:62` T? `Not while one of you is fighting a player. Try again in a few seconds.`
 - `src/data/say/tradeWindow.js:63` T? `Saving is paused for a moment, try again.`
-- `src/data/say/tradeWindow.js:66` T? `Trading with {name}`
-- `src/data/say/tradeWindow.js:67` T? `You offer`
-- `src/data/say/tradeWindow.js:69` T? `Your bag is empty`
-- `src/data/say/tradeWindow.js:70` T? `Nothing staged yet`
-- `src/data/say/tradeWindow.js:71` T? `Your weapons`
-- `src/data/say/tradeWindow.js:72` T? `· max {n}`
-- `src/data/say/tradeWindow.js:73` T? `Your pets`
-- `src/data/say/tradeWindow.js:74` T? `{name} · Lv {lv}`
-- `src/data/say/tradeWindow.js:78` T? `of {n}`
-- `src/data/say/tradeWindow.js:79` T? `Presets subtract gold. Tap to make them add again.`
-- `src/data/say/tradeWindow.js:80` T? `Presets add gold. Tap to make them subtract.`
-- `src/data/say/tradeWindow.js:81` T? `Offer no gold`
-- `src/data/say/tradeWindow.js:83` T? `Take back {n} gold from your offer`
-- `src/data/say/tradeWindow.js:84` T? `Offer {n} more gold`
-- `src/data/say/tradeWindow.js:87` T? `{name} offers`
-- `src/data/say/tradeWindow.js:92` T? `Offer changed — review and confirm again`
-- `src/data/say/tradeWindow.js:93` T? `Add an item or gold`
-- `src/data/say/tradeWindow.js:94` T? `Ready ✓ — waiting`
-- `src/data/say/tradeWindow.js:95` T? `Ready to trade`
-- `src/data/say/tradeWindow.js:96` T? `Confirm trade`
-- `src/data/say/tradeWindow.js:97` T? `Waiting for {name}…`
+- `src/data/say/tradeWindow.js:64` T? `Your tools stay with you.`
+- `src/data/say/tradeWindow.js:67` T? `Trading with {name}`
+- `src/data/say/tradeWindow.js:68` T? `You offer`
+- `src/data/say/tradeWindow.js:70` T? `Your bag is empty`
+- `src/data/say/tradeWindow.js:71` T? `Nothing staged yet`
+- `src/data/say/tradeWindow.js:72` T? `Your weapons`
+- `src/data/say/tradeWindow.js:73` T? `· max {n}`
+- `src/data/say/tradeWindow.js:74` T? `Your pets`
+- `src/data/say/tradeWindow.js:75` T? `{name} · Lv {lv}`
+- `src/data/say/tradeWindow.js:79` T? `of {n}`
+- `src/data/say/tradeWindow.js:80` T? `Presets subtract gold. Tap to make them add again.`
+- `src/data/say/tradeWindow.js:81` T? `Presets add gold. Tap to make them subtract.`
+- `src/data/say/tradeWindow.js:82` T? `Offer no gold`
+- `src/data/say/tradeWindow.js:84` T? `Take back {n} gold from your offer`
+- `src/data/say/tradeWindow.js:85` T? `Offer {n} more gold`
+- `src/data/say/tradeWindow.js:88` T? `{name} offers`
+- `src/data/say/tradeWindow.js:93` T? `Offer changed — review and confirm again`
+- `src/data/say/tradeWindow.js:94` T? `Add an item or gold`
+- `src/data/say/tradeWindow.js:95` T? `Ready ✓ — waiting`
+- `src/data/say/tradeWindow.js:96` T? `Ready to trade`
+- `src/data/say/tradeWindow.js:97` T? `Confirm trade`
+- `src/data/say/tradeWindow.js:98` T? `Waiting for {name}…`
 
 ### data: trapCatch (8)
 
@@ -6994,15 +7013,15 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### deskTeach (9)
 
-- `src/ui/deskTeach.js:102` P `Almost! Press E (or drag) when the bar empties to collect.`
-- `src/ui/deskTeach.js:111` P? `<div data-desk-teach-key="">`
-- `src/ui/deskTeach.js:163` P? `<svg viewBox="0 0 56 56" width="44" height="44" aria-hidden="true"><path d="M3 18 V38 H...`
-- `src/ui/deskTeach.js:163` P? `" stroke-width="3" stroke-linejoin="round"/></svg>`
-- `src/ui/deskTeach.js:203` P? `Click the monster to attack`
-- `src/ui/deskTeach.js:208` P `Click the monster to attack`
-- `src/ui/deskTeach.js:221` P? `Special: then attack</span>`
-- `src/ui/deskTeach.js:221` P? `Special attack</span>`
-- `src/ui/deskTeach.js:222` P? `Shield up / down</span></div>`
+- `src/ui/deskTeach.js:104` P `Almost! Press E (or drag) when the bar empties to collect.`
+- `src/ui/deskTeach.js:113` P? `<div data-desk-teach-key="">`
+- `src/ui/deskTeach.js:188` P? `<svg viewBox="0 0 56 56" width="44" height="44" aria-hidden="true"><path d="M3 18 V38 H...`
+- `src/ui/deskTeach.js:188` P? `" stroke-width="3" stroke-linejoin="round"/></svg>`
+- `src/ui/deskTeach.js:228` P? `Click the monster to attack`
+- `src/ui/deskTeach.js:233` P `Click the monster to attack`
+- `src/ui/deskTeach.js:246` P? `Special: then attack</span>`
+- `src/ui/deskTeach.js:246` P? `Special attack</span>`
+- `src/ui/deskTeach.js:247` P? `Shield up / down</span></div>`
 
 ### equipActions (3)
 
@@ -7215,8 +7234,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 ### game: combatHelpers (3)
 
 - `src/game/combatHelpers.js:426` P? `+0.17 base damage`
-- `src/game/combatHelpers.js:773` P? `Playing in another window`
-- `src/game/combatHelpers.js:777` P `reconnecting`
+- `src/game/combatHelpers.js:790` P? `Playing in another window`
+- `src/game/combatHelpers.js:794` P `reconnecting`
 
 ### game: dailyRewards (34)
 
@@ -7567,14 +7586,14 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: groundLoot (2)
 
-- `src/game/groundLoot.js:337` P? `G (sold)`
-- `src/game/groundLoot.js:407` P `G`
+- `src/game/groundLoot.js:353` P? `G (sold)`
+- `src/game/groundLoot.js:423` P `G`
 
 ### game: harvestDoor (1)
 
 - `src/game/harvestDoor.js:86` P `ready`
 
-### game: itemDrop (11)
+### game: itemDrop (12)
 
 - `src/game/itemDrop.js:56` P? `Nothing can be dropped on your farm`
 - `src/game/itemDrop.js:56` P? `Nothing can be dropped here`
@@ -7585,8 +7604,9 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/game/itemDrop.js:76` P? `You don't have that`
 - `src/game/itemDrop.js:77` P? `You don't have that`
 - `src/game/itemDrop.js:79` P? `Too many of your things on the ground -- pick some up first`
-- `src/game/itemDrop.js:80` P? `Saving is paused for a moment, try again.`
-- `src/game/itemDrop.js:84` P? `You can't drop that right now`
+- `src/game/itemDrop.js:80` P? `Your tools stay with you`
+- `src/game/itemDrop.js:81` P? `Saving is paused for a moment, try again.`
+- `src/game/itemDrop.js:85` P? `You can't drop that right now`
 
 ### game: itemInspect (2)
 
@@ -7621,6 +7641,13 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/game/lifeSkillRewards.js:844` P? `Mining Level`
 - `src/game/lifeSkillRewards.js:869` P? `Paid as`
 - `src/game/lifeSkillRewards.js:888` P? `Cooking XP`
+
+### game: loadBar (4)
+
+- `src/game/loadBar.js:231` P? `Preparing your bro`
+- `src/game/loadBar.js:232` P? `Entering BroTown`
+- `src/game/loadBar.js:233` P? `Connecting to BroTown`
+- `src/game/loadBar.js:244` P? `Kept on this device`
 
 ### game: loadTimes (14)
 
@@ -7677,8 +7704,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: matterTable (2)
 
-- `src/game/matterTable.js:57` P `cloth`
-- `src/game/matterTable.js:59` P `skin`
+- `src/game/matterTable.js:58` P `cloth`
+- `src/game/matterTable.js:60` P `skin`
 
 ### game: mayorTalk (6)
 
@@ -7691,17 +7718,17 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: monsterCombat (11)
 
-- `src/game/monsterCombat.js:115` P `Unarmed`
-- `src/game/monsterCombat.js:881` P? `Defense Lv`
-- `src/game/monsterCombat.js:1122` P? `DEATH SAVE!`
-- `src/game/monsterCombat.js:1241` P? `YOU DIED`
-- `src/game/monsterCombat.js:1244` P? `Items scattered!`
-- `src/game/monsterCombat.js:1244` P? `s to recover`
-- `src/game/monsterCombat.js:2784` P? `New Bestiary Entry!`
-- `src/game/monsterCombat.js:2961` P `XP`
-- `src/game/monsterCombat.js:2983` P? `RARE DROP!`
-- `src/game/monsterCombat.js:3121` P? `Gold Nugget!`
-- `src/game/monsterCombat.js:3128` P? `Critical hit!`
+- `src/game/monsterCombat.js:128` P `Unarmed`
+- `src/game/monsterCombat.js:894` P? `Defense Lv`
+- `src/game/monsterCombat.js:1135` P? `DEATH SAVE!`
+- `src/game/monsterCombat.js:1254` P? `YOU DIED`
+- `src/game/monsterCombat.js:1257` P? `Items scattered!`
+- `src/game/monsterCombat.js:1257` P? `s to recover`
+- `src/game/monsterCombat.js:2802` P? `New Bestiary Entry!`
+- `src/game/monsterCombat.js:2979` P `XP`
+- `src/game/monsterCombat.js:3001` P? `RARE DROP!`
+- `src/game/monsterCombat.js:3139` P? `Gold Nugget!`
+- `src/game/monsterCombat.js:3146` P? `Critical hit!`
 
 ### game: nmlAsk (6)
 
@@ -7772,12 +7799,12 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: playerActions (6)
 
-- `src/game/playerActions.js:249` P? `No weapon equipped!`
-- `src/game/playerActions.js:262` P? `No mana!`
-- `src/game/playerActions.js:761` P? `Element Burst unlocks at level`
-- `src/game/playerActions.js:762` P? `No weapon equipped!`
-- `src/game/playerActions.js:763` P? `Element Burst needs an enchanted weapon`
-- `src/game/playerActions.js:764` P? `Not enough mana!`
+- `src/game/playerActions.js:255` P? `No weapon equipped!`
+- `src/game/playerActions.js:268` P? `No mana!`
+- `src/game/playerActions.js:768` P? `Element Burst unlocks at level`
+- `src/game/playerActions.js:769` P? `No weapon equipped!`
+- `src/game/playerActions.js:770` P? `Element Burst needs an enchanted weapon`
+- `src/game/playerActions.js:771` P? `Not enough mana!`
 
 ### game: pointsReset (6)
 
@@ -7817,11 +7844,11 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: projectiles (5)
 
-- `src/game/projectiles.js:1105` P `land`
-- `src/game/projectiles.js:1110` P `prop`
-- `src/game/projectiles.js:1110` P `land`
-- `src/game/projectiles.js:2370` P `XP`
-- `src/game/projectiles.js:2954` P? `Defense Lv`
+- `src/game/projectiles.js:1107` P `land`
+- `src/game/projectiles.js:1112` P `prop`
+- `src/game/projectiles.js:1112` P `land`
+- `src/game/projectiles.js:2372` P `XP`
+- `src/game/projectiles.js:2956` P? `Defense Lv`
 
 ### game: questCard (3)
 
@@ -8356,19 +8383,19 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### game: zoneTransitions (13)
 
-- `src/game/zoneTransitions.js:628` P `Speak to Mayor Bro first`
-- `src/game/zoneTransitions.js:629` P `He's outside the Mayor's House — he'll arm you`
-- `src/game/zoneTransitions.js:633` P? `Speak to Mayor Bro first`
-- `src/game/zoneTransitions.js:676` P `is not on your map yet`
-- `src/game/zoneTransitions.js:677` P `Mayor Bro will send you when it is time`
-- `src/game/zoneTransitions.js:681` P? `Not yet`
-- `src/game/zoneTransitions.js:721` P `is Lv`
-- `src/game/zoneTransitions.js:722` P `Walk in again to enter`
-- `src/game/zoneTransitions.js:726` P? `is Lv`
-- `src/game/zoneTransitions.js:726` P? `! Walk in again to enter`
-- `src/game/zoneTransitions.js:1225` P? `World View`
-- `src/game/zoneTransitions.js:1286` P? `Exited dungeon`
-- `src/game/zoneTransitions.js:1357` P? `Exited dungeon`
+- `src/game/zoneTransitions.js:629` P `Speak to Mayor Bro first`
+- `src/game/zoneTransitions.js:630` P `He's outside the Mayor's House — he'll arm you`
+- `src/game/zoneTransitions.js:634` P? `Speak to Mayor Bro first`
+- `src/game/zoneTransitions.js:677` P `is not on your map yet`
+- `src/game/zoneTransitions.js:678` P `Mayor Bro will send you when it is time`
+- `src/game/zoneTransitions.js:682` P? `Not yet`
+- `src/game/zoneTransitions.js:722` P `is Lv`
+- `src/game/zoneTransitions.js:723` P `Walk in again to enter`
+- `src/game/zoneTransitions.js:727` P? `is Lv`
+- `src/game/zoneTransitions.js:727` P? `! Walk in again to enter`
+- `src/game/zoneTransitions.js:1226` P? `World View`
+- `src/game/zoneTransitions.js:1287` P? `Exited dungeon`
+- `src/game/zoneTransitions.js:1358` P? `Exited dungeon`
 
 ### gearCells (6)
 
@@ -8557,8 +8584,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### itemActions (2)
 
-- `src/ui/mobile/dash/itemActions.js:60` P? `Light fire`
-- `src/ui/mobile/dash/itemActions.js:62` P? `Open Golden Ticket`
+- `src/ui/mobile/dash/itemActions.js:62` P? `Light fire`
+- `src/ui/mobile/dash/itemActions.js:65` P? `Open Golden Ticket`
 
 ### itemCategory (30)
 
@@ -8646,32 +8673,32 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### networking: gameEvents (106)
 
-- `src/networking/gameEvents.js:467` P? `Golden ticket event: not running.`
-- `src/networking/gameEvents.js:469` P? `Golden ticket event: running (counting tickets…)`
-- `src/networking/gameEvents.js:471` P? `Golden ticket event: {…} of {…} left, ~{…}% per kill.`
-- `src/networking/gameEvents.js:472` P? `Golden ticket event: all tickets have been found.`
-- `src/networking/gameEvents.js:507` P `Sold {…} for {…} coins.`
-- `src/networking/gameEvents.js:542` P `Bought {…} for {…} coins.`
-- `src/networking/gameEvents.js:557` P `He shakes his head.`
-- `src/networking/gameEvents.js:768` P? `Mute list is full`
-- `src/networking/gameEvents.js:782` P? `Report sent to the moderators`
-- `src/networking/gameEvents.js:783` P? `Already reported just now`
-- `src/networking/gameEvents.js:784` P? `Too many reports — try later`
-- `src/networking/gameEvents.js:785` P? `Report failed`
-- `src/networking/gameEvents.js:895` P? `Saving is paused for a moment, try again.`
-- `src/networking/gameEvents.js:895` P? `g to jackpot (`
-- `src/networking/gameEvents.js:906` P? `won the`
-- `src/networking/gameEvents.js:906` P? `g jackpot!`
-- `src/networking/gameEvents.js:978` P `Dungeon`
-- `src/networking/gameEvents.js:1109` P? `BOSS FIGHT!`
-- `src/networking/gameEvents.js:1130` P? `DUNGEON CLEARED!`
-- `src/networking/gameEvents.js:1206` P? `Dungeon unavailable`
-- `src/networking/gameEvents.js:1919` P? `G on`
-- `src/networking/gameEvents.js:1919` P? `a gladiator`
-- `src/networking/gameEvents.js:1937` P? `SPONSORSHIP PAID! +`
-- `src/networking/gameEvents.js:1940` P? `Stake lost (-`
-- `src/networking/gameEvents.js:1948` P? `Stake rejected`
-- `src/networking/gameEvents.js:1999` P? `quest complete!`
+- `src/networking/gameEvents.js:469` P? `Golden ticket event: not running.`
+- `src/networking/gameEvents.js:471` P? `Golden ticket event: running (counting tickets…)`
+- `src/networking/gameEvents.js:473` P? `Golden ticket event: {…} of {…} left, ~{…}% per kill.`
+- `src/networking/gameEvents.js:474` P? `Golden ticket event: all tickets have been found.`
+- `src/networking/gameEvents.js:509` P `Sold {…} for {…} coins.`
+- `src/networking/gameEvents.js:544` P `Bought {…} for {…} coins.`
+- `src/networking/gameEvents.js:559` P `He shakes his head.`
+- `src/networking/gameEvents.js:770` P? `Mute list is full`
+- `src/networking/gameEvents.js:784` P? `Report sent to the moderators`
+- `src/networking/gameEvents.js:785` P? `Already reported just now`
+- `src/networking/gameEvents.js:786` P? `Too many reports — try later`
+- `src/networking/gameEvents.js:787` P? `Report failed`
+- `src/networking/gameEvents.js:897` P? `Saving is paused for a moment, try again.`
+- `src/networking/gameEvents.js:897` P? `g to jackpot (`
+- `src/networking/gameEvents.js:908` P? `won the`
+- `src/networking/gameEvents.js:908` P? `g jackpot!`
+- `src/networking/gameEvents.js:980` P `Dungeon`
+- `src/networking/gameEvents.js:1111` P? `BOSS FIGHT!`
+- `src/networking/gameEvents.js:1132` P? `DUNGEON CLEARED!`
+- `src/networking/gameEvents.js:1208` P? `Dungeon unavailable`
+- `src/networking/gameEvents.js:1921` P? `G on`
+- `src/networking/gameEvents.js:1921` P? `a gladiator`
+- `src/networking/gameEvents.js:1939` P? `SPONSORSHIP PAID! +`
+- `src/networking/gameEvents.js:1942` P? `Stake lost (-`
+- `src/networking/gameEvents.js:1950` P? `Stake rejected`
+- `src/networking/gameEvents.js:2001` P? `quest complete!`
 - `src/networking/gameEvents.js:2010` P? `Turn-in rejected`
 - `src/networking/gameEvents.js:2076` P? `Daily reward`
 - `src/networking/gameEvents.js:2145` P? `a weapon`
@@ -8776,70 +8803,70 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### networking: wsClient (64)
 
-- `src/networking/wsClient.js:305` P `Anon`
-- `src/networking/wsClient.js:558` P? `tab moved`
-- `src/networking/wsClient.js:563` P? `This account connected from another window.`
-- `src/networking/wsClient.js:563` P? `Play here instead`
-- `src/networking/wsClient.js:955` P `joined BroTown!`
-- `src/networking/wsClient.js:1051` P `Anon`
-- `src/networking/wsClient.js:1188` P `Anon`
-- `src/networking/wsClient.js:1580` P? `🧊 Account frozen — contact the game owner`
-- `src/networking/wsClient.js:1636` P? `Not while you are fighting a player`
-- `src/networking/wsClient.js:1637` P `fight`
-- `src/networking/wsClient.js:2230` P? `Smithing XP`
-- `src/networking/wsClient.js:2456` P? `Requires Woodworking`
-- `src/networking/wsClient.js:2457` P? `Cannot harden wood right now`
-- `src/networking/wsClient.js:2460` P? `Hardened Wood`
-- `src/networking/wsClient.js:2462` P? `Woodworking XP`
-- `src/networking/wsClient.js:2481` P? `Smithing XP`
-- `src/networking/wsClient.js:2851` P? `a cape`
-- `src/networking/wsClient.js:2853` P `You claimed the`
-- `src/networking/wsClient.js:2878` P? `Gold Nugget!`
-- `src/networking/wsClient.js:3260` P? `Not handed in`
-- `src/networking/wsClient.js:3547` P? `BURNED TO DEATH`
-- `src/networking/wsClient.js:3547` P? `YOU DIED`
-- `src/networking/wsClient.js:3551` P? `Your bag is safe`
-- `src/networking/wsClient.js:3629` P? `No log to light`
-- `src/networking/wsClient.js:3655` P? `Gem shattered!`
-- `src/networking/wsClient.js:3665` P? `Gem Cutting Lv`
-- `src/networking/wsClient.js:3894` P? `Quest Armor`
-- `src/networking/wsClient.js:3932` P `In your bag — equip it on your legs`
-- `src/networking/wsClient.js:3933` P `In your bag — your chest slot was already full`
-- `src/networking/wsClient.js:3959` P? `ON-CHAIN ✓ Lv`
-- `src/networking/wsClient.js:4076` P `Anon`
-- `src/networking/wsClient.js:4129` P `Anon`
-- `src/networking/wsClient.js:4379` P `G`
-- `src/networking/wsClient.js:4428` P? `+ RARE GEM`
-- `src/networking/wsClient.js:4501` P? `G (sold, stash full)`
-- `src/networking/wsClient.js:4748` P `gone`
-- `src/networking/wsClient.js:4903` P? `Too many wrong Login Keys tried for this character. Trying again in`
-- `src/networking/wsClient.js:4935` P? `joined BroTown!`
-- `src/networking/wsClient.js:4976` P? `You were away, so your character logged out.`
-- `src/networking/wsClient.js:4976` P? `I'm back`
-- `src/networking/wsClient.js:4982` P? `This account connected from another window.`
-- `src/networking/wsClient.js:4982` P? `Play here instead`
-- `src/networking/wsClient.js:5062` P? `One quick check`
-- `src/networking/wsClient.js:5067` P? `That didn't go through. One more try:`
-- `src/networking/wsClient.js:5068` P? `Before your character is made, BroTown checks that a person is here.`
-- `src/networking/wsClient.js:5074` P? `Try again`
-- `src/networking/wsClient.js:5087` P? `The check couldn't load. Check your connection and try again.`
-- `src/networking/wsClient.js:5102` P? `The check didn't go through. Try again.`
-- `src/networking/wsClient.js:5105` P? `The check couldn't start. Try again.`
-- `src/networking/wsClient.js:5116` P? `The check couldn't load. Check your connection and try again.`
-- `src/networking/wsClient.js:5227` P? `still connecting after`
-- `src/networking/wsClient.js:5232` P `silent`
-- `src/networking/wsClient.js:5232` P `s`
-- `src/networking/wsClient.js:5234` P `no answer`
-- `src/networking/wsClient.js:5234` P `s after a settled action`
-- `src/networking/wsClient.js:5245` P? `, forcing rejoin`
-- `src/networking/wsClient.js:5265` P? `dead pipe`
-- `src/networking/wsClient.js:5265` P? `resume resync`
-- `src/networking/wsClient.js:5375` P? `pictures read back empty (`
-- `src/networking/wsClient.js:5377` P? `pictures emptied while away --`
-- `src/networking/wsClient.js:5451` P? `: context LOST on resume, waiting for restore`
-- `src/networking/wsClient.js:6143` P? `idle timeout`
-- `src/networking/wsClient.js:6146` P? `You were away, so your character logged out.`
-- `src/networking/wsClient.js:6146` P? `I'm back`
+- `src/networking/wsClient.js:309` P `Anon`
+- `src/networking/wsClient.js:563` P? `tab moved`
+- `src/networking/wsClient.js:568` P? `This account connected from another window.`
+- `src/networking/wsClient.js:568` P? `Play here instead`
+- `src/networking/wsClient.js:960` P `joined BroTown!`
+- `src/networking/wsClient.js:1056` P `Anon`
+- `src/networking/wsClient.js:1193` P `Anon`
+- `src/networking/wsClient.js:1586` P? `🧊 Account frozen — contact the game owner`
+- `src/networking/wsClient.js:1642` P? `Not while you are fighting a player`
+- `src/networking/wsClient.js:1643` P `fight`
+- `src/networking/wsClient.js:2247` P? `Smithing XP`
+- `src/networking/wsClient.js:2488` P? `Requires Woodworking`
+- `src/networking/wsClient.js:2489` P? `Cannot harden wood right now`
+- `src/networking/wsClient.js:2492` P? `Hardened Wood`
+- `src/networking/wsClient.js:2494` P? `Woodworking XP`
+- `src/networking/wsClient.js:2513` P? `Smithing XP`
+- `src/networking/wsClient.js:2883` P? `a cape`
+- `src/networking/wsClient.js:2885` P `You claimed the`
+- `src/networking/wsClient.js:2910` P? `Gold Nugget!`
+- `src/networking/wsClient.js:3292` P? `Not handed in`
+- `src/networking/wsClient.js:3579` P? `BURNED TO DEATH`
+- `src/networking/wsClient.js:3579` P? `YOU DIED`
+- `src/networking/wsClient.js:3583` P? `Your bag is safe`
+- `src/networking/wsClient.js:3661` P? `No log to light`
+- `src/networking/wsClient.js:3687` P? `Gem shattered!`
+- `src/networking/wsClient.js:3697` P? `Gem Cutting Lv`
+- `src/networking/wsClient.js:3926` P? `Quest Armor`
+- `src/networking/wsClient.js:3964` P `In your bag — equip it on your legs`
+- `src/networking/wsClient.js:3965` P `In your bag — your chest slot was already full`
+- `src/networking/wsClient.js:3991` P? `ON-CHAIN ✓ Lv`
+- `src/networking/wsClient.js:4108` P `Anon`
+- `src/networking/wsClient.js:4161` P `Anon`
+- `src/networking/wsClient.js:4411` P `G`
+- `src/networking/wsClient.js:4460` P? `+ RARE GEM`
+- `src/networking/wsClient.js:4533` P? `G (sold, stash full)`
+- `src/networking/wsClient.js:4780` P `gone`
+- `src/networking/wsClient.js:4935` P? `Too many wrong Login Keys tried for this character. Trying again in`
+- `src/networking/wsClient.js:4967` P? `joined BroTown!`
+- `src/networking/wsClient.js:5008` P? `You were away, so your character logged out.`
+- `src/networking/wsClient.js:5008` P? `I'm back`
+- `src/networking/wsClient.js:5014` P? `This account connected from another window.`
+- `src/networking/wsClient.js:5014` P? `Play here instead`
+- `src/networking/wsClient.js:5094` P? `One quick check`
+- `src/networking/wsClient.js:5099` P? `That didn't go through. One more try:`
+- `src/networking/wsClient.js:5100` P? `Before your character is made, BroTown checks that a person is here.`
+- `src/networking/wsClient.js:5106` P? `Try again`
+- `src/networking/wsClient.js:5119` P? `The check couldn't load. Check your connection and try again.`
+- `src/networking/wsClient.js:5134` P? `The check didn't go through. Try again.`
+- `src/networking/wsClient.js:5137` P? `The check couldn't start. Try again.`
+- `src/networking/wsClient.js:5148` P? `The check couldn't load. Check your connection and try again.`
+- `src/networking/wsClient.js:5259` P? `still connecting after`
+- `src/networking/wsClient.js:5264` P `silent`
+- `src/networking/wsClient.js:5264` P `s`
+- `src/networking/wsClient.js:5266` P `no answer`
+- `src/networking/wsClient.js:5266` P `s after a settled action`
+- `src/networking/wsClient.js:5277` P? `, forcing rejoin`
+- `src/networking/wsClient.js:5297` P? `dead pipe`
+- `src/networking/wsClient.js:5297` P? `resume resync`
+- `src/networking/wsClient.js:5407` P? `pictures read back empty (`
+- `src/networking/wsClient.js:5409` P? `pictures emptied while away --`
+- `src/networking/wsClient.js:5483` P? `: context LOST on resume, waiting for restore`
+- `src/networking/wsClient.js:6187` P? `idle timeout`
+- `src/networking/wsClient.js:6190` P? `You were away, so your character logged out.`
+- `src/networking/wsClient.js:6190` P? `I'm back`
 
 ### playerProfile (6)
 
@@ -8900,8 +8927,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/rendering/bodyBake.js:207` P `no worker`
 - `src/rendering/bodyBake.js:213` P `dropped`
 - `src/rendering/bodyBake.js:217` P `post`
-- `src/rendering/bodyBake.js:252` P `no worker`
-- `src/rendering/bodyBake.js:273` P? `no answer`
+- `src/rendering/bodyBake.js:266` P `no worker`
+- `src/rendering/bodyBake.js:287` P? `no answer`
 
 ### rendering: buildCatalog (2)
 
@@ -8965,22 +8992,22 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: effectsRenderer (16)
 
-- `src/rendering/systems/effectsRenderer.js:2048` P? `Source Sans 3, sans-serif`
-- `src/rendering/systems/effectsRenderer.js:2086` P? `let go`
-- `src/rendering/systems/effectsRenderer.js:2155` P? `-0 BLOCK Dodge!`
-- `src/rendering/systems/effectsRenderer.js:2156` P? `🛡️🔥 Defense Lv 0`
-- `src/rendering/systems/effectsRenderer.js:4268` P? `a tree in reach`
-- `src/rendering/systems/effectsRenderer.js:4269` P? `a campfire in reach`
-- `src/rendering/systems/effectsRenderer.js:4274` P? `a campfire lit`
-- `src/rendering/systems/effectsRenderer.js:4280` P? `the farm`
-- `src/rendering/systems/effectsRenderer.js:4286` P? `lighting a fire`
-- `src/rendering/systems/effectsRenderer.js:4289` P? `a log in the bag`
-- `src/rendering/systems/effectsRenderer.js:4298` P? `another player`
-- `src/rendering/systems/effectsRenderer.js:9510` P? `'s loot`
-- `src/rendering/systems/effectsRenderer.js:9670` P `RARE DROP!`
-- `src/rendering/systems/effectsRenderer.js:10062` P? `Rare Gem`
-- `src/rendering/systems/effectsRenderer.js:14330` P `dressed:`
-- `src/rendering/systems/effectsRenderer.js:17066` P `dressed:`
+- `src/rendering/systems/effectsRenderer.js:2051` P? `Source Sans 3, sans-serif`
+- `src/rendering/systems/effectsRenderer.js:2089` P? `let go`
+- `src/rendering/systems/effectsRenderer.js:2158` P? `-0 BLOCK Dodge!`
+- `src/rendering/systems/effectsRenderer.js:2159` P? `🛡️🔥 Defense Lv 0`
+- `src/rendering/systems/effectsRenderer.js:4271` P? `a tree in reach`
+- `src/rendering/systems/effectsRenderer.js:4272` P? `a campfire in reach`
+- `src/rendering/systems/effectsRenderer.js:4277` P? `a campfire lit`
+- `src/rendering/systems/effectsRenderer.js:4283` P? `the farm`
+- `src/rendering/systems/effectsRenderer.js:4289` P? `lighting a fire`
+- `src/rendering/systems/effectsRenderer.js:4292` P? `a log in the bag`
+- `src/rendering/systems/effectsRenderer.js:4301` P? `another player`
+- `src/rendering/systems/effectsRenderer.js:9520` P? `'s loot`
+- `src/rendering/systems/effectsRenderer.js:9680` P `RARE DROP!`
+- `src/rendering/systems/effectsRenderer.js:10093` P? `Rare Gem`
+- `src/rendering/systems/effectsRenderer.js:14367` P `dressed:`
+- `src/rendering/systems/effectsRenderer.js:17113` P `dressed:`
 
 ### rendering: entity-look (4)
 
@@ -8991,20 +9018,20 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: entityRenderer (14)
 
-- `src/rendering/systems/entityRenderer.js:1095` P `asked again`
-- `src/rendering/systems/entityRenderer.js:1095` P `{…} {…} {…}s [{…}]{…}`
-- `src/rendering/systems/entityRenderer.js:2664` P `worker error`
-- `src/rendering/systems/entityRenderer.js:2858` P `no worker`
-- `src/rendering/systems/entityRenderer.js:2871` P `worker let go`
-- `src/rendering/systems/entityRenderer.js:2872` P `gear numbers not sent`
-- `src/rendering/systems/entityRenderer.js:2900` P `no sheet`
-- `src/rendering/systems/entityRenderer.js:3145` P `worker stuck`
-- `src/rendering/systems/entityRenderer.js:6325` P `LV`
-- `src/rendering/systems/entityRenderer.js:14668` P `stand-in has its own arm`
-- `src/rendering/systems/entityRenderer.js:14799` P `shield down`
-- `src/rendering/systems/entityRenderer.js:15317` P `pet`
-- `src/rendering/systems/entityRenderer.js:16325` P `1 quest available`
-- `src/rendering/systems/entityRenderer.js:16534` P `round`
+- `src/rendering/systems/entityRenderer.js:1096` P `asked again`
+- `src/rendering/systems/entityRenderer.js:1096` P `{…} {…} {…}s [{…}]{…}`
+- `src/rendering/systems/entityRenderer.js:2663` P `worker error`
+- `src/rendering/systems/entityRenderer.js:2857` P `no worker`
+- `src/rendering/systems/entityRenderer.js:2870` P `worker let go`
+- `src/rendering/systems/entityRenderer.js:2871` P `gear numbers not sent`
+- `src/rendering/systems/entityRenderer.js:2899` P `no sheet`
+- `src/rendering/systems/entityRenderer.js:3144` P `worker stuck`
+- `src/rendering/systems/entityRenderer.js:6322` P `LV`
+- `src/rendering/systems/entityRenderer.js:14636` P `stand-in has its own arm`
+- `src/rendering/systems/entityRenderer.js:14767` P `shield down`
+- `src/rendering/systems/entityRenderer.js:15286` P `pet`
+- `src/rendering/systems/entityRenderer.js:16294` P `1 quest available`
+- `src/rendering/systems/entityRenderer.js:16503` P `round`
 
 ### rendering: eyeColorCatalog (4)
 
@@ -9041,6 +9068,10 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/rendering/traits/facialHairColorCatalog.js:22` P `Brown`
 - `src/rendering/traits/facialHairColorCatalog.js:23` P `Auburn`
 - `src/rendering/traits/facialHairColorCatalog.js:24` P `Blonde`
+
+### rendering: farmBake (1)
+
+- `src/rendering/farmBake.js:73` P? `standin farm`
 
 ### rendering: farmWorld (2)
 
@@ -9093,7 +9124,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: glint (1)
 
-- `src/rendering/lightfx/glint.js:386` P? `no self-test on this page (?selftest=0)`
+- `src/rendering/lightfx/glint.js:385` P? `no self-test on this page (?selftest=0)`
 
 ### rendering: hairCatalog (8)
 
@@ -9192,11 +9223,11 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `src/rendering/lookPalette.js:194` P `pants`
 - `src/rendering/lookPalette.js:195` P `boots`
 - `src/rendering/lookPalette.js:196` P `iris`
-- `src/rendering/lookPalette.js:1068` P? `texelFetch(uTextures[{…}], p, 0)`
-- `src/rendering/lookPalette.js:1740` P? `the look program did not build on this device`
-- `src/rendering/lookPalette.js:1766` P? `not built on this device`
-- `src/rendering/lookPalette.js:1781` P? `no self-test on this page (?selftest=0)`
-- `src/rendering/lookPalette.js:1822` P? `the look program drew the wrong picture (the self-test): each look baked`
+- `src/rendering/lookPalette.js:1091` P? `texelFetch(uTextures[{…}], p, 0)`
+- `src/rendering/lookPalette.js:1763` P? `the look program did not build on this device`
+- `src/rendering/lookPalette.js:1789` P? `not built on this device`
+- `src/rendering/lookPalette.js:1804` P? `no self-test on this page (?selftest=0)`
+- `src/rendering/lookPalette.js:1845` P? `the look program drew the wrong picture (the self-test): each look baked`
 
 ### rendering: maskedBakeWorker (3)
 
@@ -9221,7 +9252,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: nodeLabels (1)
 
-- `src/rendering/nodeLabels.js:148` P? `Source Sans 3, sans-serif`
+- `src/rendering/nodeLabels.js:155` P? `Source Sans 3, sans-serif`
 
 ### rendering: npcSprites (1)
 
@@ -9233,24 +9264,24 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: paletteTex (18)
 
-- `src/rendering/paletteTex.js:274` P? `if (vTextureId < {…}.5)`
-- `src/rendering/paletteTex.js:616` P `address`
-- `src/rendering/paletteTex.js:712` P? `if (vTextureId < {…}.5)`
-- `src/rendering/paletteTex.js:739` P? `{ outColor = texture(uTextures[{…}], vUV); }`
-- `src/rendering/paletteTex.js:741` P? `{ outColor = sharpSample(uTextures[{…}], vUV, uvDx, uvDy); }`
-- `src/rendering/paletteTex.js:1088` P? `switched off`
-- `src/rendering/paletteTex.js:1088` P? `no WebGL 2`
-- `src/rendering/paletteTex.js:1144` P? `the palette programs did not build on this device`
-- `src/rendering/paletteTex.js:1153` P? `no self-test on this page (?selftest=0)`
-- `src/rendering/paletteTex.js:1158` P? `the palette program drew the wrong picture (the self-test): whole colours`
-- `src/rendering/paletteTex.js:1161` P? `not built on this device`
-- `src/rendering/paletteTex.js:1195` P? `the three programs chosen (`
-- `src/rendering/paletteTex.js:1195` P? `no WebGL 2`
-- `src/rendering/paletteTex.js:1255` P? `the one program did not build on this device`
-- `src/rendering/paletteTex.js:1264` P? `no self-test on this page (?selftest=0)`
-- `src/rendering/paletteTex.js:1272` P? `the one program drew the wrong picture (the self-test): the three programs`
-- `src/rendering/paletteTex.js:1282` P? `the sharp read is the one program's here: in its test`
-- `src/rendering/paletteTex.js:1283` P? `not built on this device`
+- `src/rendering/paletteTex.js:283` P? `if (vTextureId < {…}.5)`
+- `src/rendering/paletteTex.js:625` P `address`
+- `src/rendering/paletteTex.js:721` P? `if (vTextureId < {…}.5)`
+- `src/rendering/paletteTex.js:748` P? `{ outColor = texture(uTextures[{…}], vUV); }`
+- `src/rendering/paletteTex.js:750` P? `{ outColor = sharpSample(uTextures[{…}], vUV, uvDx, uvDy); }`
+- `src/rendering/paletteTex.js:1103` P? `switched off`
+- `src/rendering/paletteTex.js:1103` P? `no WebGL 2`
+- `src/rendering/paletteTex.js:1159` P? `the palette programs did not build on this device`
+- `src/rendering/paletteTex.js:1168` P? `no self-test on this page (?selftest=0)`
+- `src/rendering/paletteTex.js:1173` P? `the palette program drew the wrong picture (the self-test): whole colours`
+- `src/rendering/paletteTex.js:1176` P? `not built on this device`
+- `src/rendering/paletteTex.js:1210` P? `the three programs chosen (`
+- `src/rendering/paletteTex.js:1210` P? `no WebGL 2`
+- `src/rendering/paletteTex.js:1270` P? `the one program did not build on this device`
+- `src/rendering/paletteTex.js:1279` P? `no self-test on this page (?selftest=0)`
+- `src/rendering/paletteTex.js:1287` P? `the one program drew the wrong picture (the self-test): the three programs`
+- `src/rendering/paletteTex.js:1297` P? `the sharp read is the one program's here: in its test`
+- `src/rendering/paletteTex.js:1298` P? `not built on this device`
 
 ### rendering: patternCatalog (9)
 
@@ -9272,13 +9303,13 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: pixiRenderer (7)
 
-- `src/rendering/pixiRenderer.js:959` P? `(walk failed)`
-- `src/rendering/pixiRenderer.js:1176` P `no renderer`
-- `src/rendering/pixiRenderer.js:1326` P `texture source is not readable`
-- `src/rendering/pixiRenderer.js:1348` P `texture is tainted or unreadable:`
-- `src/rendering/pixiRenderer.js:1469` P `texture source is not readable`
-- `src/rendering/pixiRenderer.js:1501` P `texture is tainted or unreadable:`
-- `src/rendering/pixiRenderer.js:1629` P `texture unreadable`
+- `src/rendering/pixiRenderer.js:965` P? `(walk failed)`
+- `src/rendering/pixiRenderer.js:1186` P `no renderer`
+- `src/rendering/pixiRenderer.js:1336` P `texture source is not readable`
+- `src/rendering/pixiRenderer.js:1358` P `texture is tainted or unreadable:`
+- `src/rendering/pixiRenderer.js:1479` P `texture source is not readable`
+- `src/rendering/pixiRenderer.js:1511` P `texture is tainted or unreadable:`
+- `src/rendering/pixiRenderer.js:1639` P `texture unreadable`
 
 ### rendering: playerSkins (22)
 
@@ -9360,7 +9391,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: stripRead (1)
 
-- `src/rendering/stripRead.js:143` P? `no answer`
+- `src/rendering/stripRead.js:228` P? `no answer`
 
 ### rendering: tileRenderer (1)
 
@@ -9379,9 +9410,9 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### rendering: wheelMinimap (3)
 
-- `src/rendering/systems/wheelMinimap.js:370` P `N`
-- `src/rendering/systems/wheelMinimap.js:1132` P? `{…}x{…}x{…}x{…}x{…}`
-- `src/rendering/systems/wheelMinimap.js:1181` P `N`
+- `src/rendering/systems/wheelMinimap.js:371` P `N`
+- `src/rendering/systems/wheelMinimap.js:1141` P? `{…}x{…}x{…}x{…}x{…}`
+- `src/rendering/systems/wheelMinimap.js:1198` P `N`
 
 ### rendering: wheelObjects (1)
 
@@ -9499,10 +9530,10 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `server/src/data.js:861` S `Pine Shield`
 - `server/src/data.js:876` S `Pine Bow`
 - `server/src/data.js:877` S `Pine Staff`
-- `server/src/data.js:910` S `Copper Greaves`
-- `server/src/data.js:1035` S `Copper Torso`
-- `server/src/data.js:1534` S `Iron Torso`
-- `server/src/data.js:1535` S `Iron Greaves`
+- `server/src/data.js:917` S `Copper Greaves`
+- `server/src/data.js:1042` S `Copper Torso`
+- `server/src/data.js:1541` S `Iron Torso`
+- `server/src/data.js:1542` S `Iron Greaves`
 
 ### server: daybook (1)
 
@@ -9614,8 +9645,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### server: index (2)
 
-- `server/src/index.js:361` S `no such room`
-- `server/src/index.js:5316` S `Shop unavailable`
+- `server/src/index.js:362` S `no such room`
+- `server/src/index.js:5407` S `Shop unavailable`
 
 ### server: killroll (2)
 
@@ -9633,7 +9664,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `server/src/liveops.js:624` S `or be one of`
 - `server/src/liveops.js:627` S `value must be a boolean or finite number`
 - `server/src/liveops.js:634` S `flag budget exhausted (`
-- `server/src/liveops.js:673` S `text required`
+- `server/src/liveops.js:675` S `text required`
 
 ### server: loginspin (2)
 
@@ -9681,7 +9712,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### server: migrations (1)
 
-- `server/src/migrations.js:627` S `Pine Shield`
+- `server/src/migrations.js:636` S `Pine Shield`
 
 ### server: origin (1)
 
@@ -9831,8 +9862,8 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### server: skillpoints (2)
 
-- `server/src/skillpoints.js:166` S `the join adopts the stored block, sanitized (the record IS the character while away), o...`
-- `server/src/skillpoints.js:167` S `a stored record with no block gets one from its legacy tracks, once`
+- `server/src/skillpoints.js:174` S `the join adopts the stored block, sanitized (the record IS the character while away), o...`
+- `server/src/skillpoints.js:175` S `a stored record with no block gets one from its legacy tracks, once`
 
 ### server: spar (13)
 
@@ -9850,7 +9881,7 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `server/src/spar.js:445` S `Pine Bow`
 - `server/src/spar.js:445` S `Pine Staff`
 
-### server: store (50)
+### server: store (51)
 
 - `server/src/store.js:609` S `Not authorized`
 - `server/src/store.js:655` S `Not while you are fighting a player`
@@ -9866,42 +9897,43 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 - `server/src/store.js:758` S `Store is full`
 - `server/src/store.js:773` S `Invalid item`
 - `server/src/store.js:776` S `Invalid quantity`
-- `server/src/store.js:790` S `You do not have that`
-- `server/src/store.js:796` S `You do not have that`
-- `server/src/store.js:809` S `Item not in stash`
-- `server/src/store.js:813` S `Item not in stash`
-- `server/src/store.js:858` S `That pet cannot be sold (`
-- `server/src/store.js:860` S `That pet cannot be sold (no-pet)`
-- `server/src/store.js:926` S `listing failed`
-- `server/src/store.js:944` S `That listing is gone`
-- `server/src/store.js:945` S `Someone is buying that right now`
-- `server/src/store.js:946` S `That listing is being taken down`
-- `server/src/store.js:947` S `That is your own listing`
-- `server/src/store.js:949` S `Not in game`
-- `server/src/store.js:950` S `Not enough gold`
-- `server/src/store.js:975` S `Not enough gold`
-- `server/src/store.js:987` S `Not enough gold`
-- `server/src/store.js:1012` S `That listing is gone`
-- `server/src/store.js:1013` S `Someone is buying that right now`
-- `server/src/store.js:1014` S `That listing is being taken down`
-- `server/src/store.js:1015` S `That is your own listing`
-- `server/src/store.js:1017` S `Invalid bid`
-- `server/src/store.js:1020` S `Bid at least`
-- `server/src/store.js:1022` S `Not in game`
-- `server/src/store.js:1023` S `Not enough gold`
-- `server/src/store.js:1033` S `Not enough gold`
-- `server/src/store.js:1047` S `outbid on`
-- `server/src/store.js:1064` S `That listing is gone`
-- `server/src/store.js:1065` S `Not yours`
-- `server/src/store.js:1066` S `Someone is buying that right now`
-- `server/src/store.js:1067` S `That listing is being taken down`
-- `server/src/store.js:1068` S `No bids yet`
-- `server/src/store.js:1108` S `bid returned on`
-- `server/src/store.js:1165` S `bid returned on`
-- `server/src/store.js:1189` S `Missing params`
-- `server/src/store.js:1191` S `That listing is gone`
-- `server/src/store.js:1192` S `Not yours`
-- `server/src/store.js:1193` S `Someone is buying that right now`
+- `server/src/store.js:778` S `Your tools stay with you`
+- `server/src/store.js:792` S `You do not have that`
+- `server/src/store.js:798` S `You do not have that`
+- `server/src/store.js:811` S `Item not in stash`
+- `server/src/store.js:815` S `Item not in stash`
+- `server/src/store.js:860` S `That pet cannot be sold (`
+- `server/src/store.js:862` S `That pet cannot be sold (no-pet)`
+- `server/src/store.js:928` S `listing failed`
+- `server/src/store.js:946` S `That listing is gone`
+- `server/src/store.js:947` S `Someone is buying that right now`
+- `server/src/store.js:948` S `That listing is being taken down`
+- `server/src/store.js:949` S `That is your own listing`
+- `server/src/store.js:951` S `Not in game`
+- `server/src/store.js:952` S `Not enough gold`
+- `server/src/store.js:977` S `Not enough gold`
+- `server/src/store.js:989` S `Not enough gold`
+- `server/src/store.js:1014` S `That listing is gone`
+- `server/src/store.js:1015` S `Someone is buying that right now`
+- `server/src/store.js:1016` S `That listing is being taken down`
+- `server/src/store.js:1017` S `That is your own listing`
+- `server/src/store.js:1019` S `Invalid bid`
+- `server/src/store.js:1022` S `Bid at least`
+- `server/src/store.js:1024` S `Not in game`
+- `server/src/store.js:1025` S `Not enough gold`
+- `server/src/store.js:1035` S `Not enough gold`
+- `server/src/store.js:1049` S `outbid on`
+- `server/src/store.js:1066` S `That listing is gone`
+- `server/src/store.js:1067` S `Not yours`
+- `server/src/store.js:1068` S `Someone is buying that right now`
+- `server/src/store.js:1069` S `That listing is being taken down`
+- `server/src/store.js:1070` S `No bids yet`
+- `server/src/store.js:1110` S `bid returned on`
+- `server/src/store.js:1167` S `bid returned on`
+- `server/src/store.js:1191` S `Missing params`
+- `server/src/store.js:1193` S `That listing is gone`
+- `server/src/store.js:1194` S `Not yours`
+- `server/src/store.js:1195` S `Someone is buying that right now`
 
 ### server: storeoffer (21)
 
@@ -9938,11 +9970,11 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### server: trade2 (5)
 
-- `server/src/trade2.js:766` S `unstaged from trade`
-- `server/src/trade2.js:795` S `trade cancelled`
+- `server/src/trade2.js:772` S `unstaged from trade`
 - `server/src/trade2.js:801` S `trade cancelled`
-- `server/src/trade2.js:863` S `trade voided (server restart)`
+- `server/src/trade2.js:807` S `trade cancelled`
 - `server/src/trade2.js:869` S `trade voided (server restart)`
+- `server/src/trade2.js:875` S `trade voided (server restart)`
 
 ### server: wheeldungeon (3)
 
@@ -9959,17 +9991,17 @@ CLAUDE.md §7 Desktop: words a computer player reads say "click", through `deskW
 
 ### server: wheelspawns (4)
 
-- `server/src/wheelspawns.js:195` S `the Buried City`
-- `server/src/wheelspawns.js:196` S `the Great Cave`
-- `server/src/wheelspawns.js:197` S `the Foundry Dome`
-- `server/src/wheelspawns.js:198` S `the Goo Grotto`
+- `server/src/wheelspawns.js:201` S `the Buried City`
+- `server/src/wheelspawns.js:202` S `the Great Cave`
+- `server/src/wheelspawns.js:203` S `the Foundry Dome`
+- `server/src/wheelspawns.js:204` S `the Goo Grotto`
 
 ### server: wheelspawns1 (4)
 
-- `server/src/wheelspawns1.js:195` S `the Buried City`
-- `server/src/wheelspawns1.js:196` S `the Great Cave`
-- `server/src/wheelspawns1.js:197` S `the Foundry Dome`
-- `server/src/wheelspawns1.js:198` S `the Goo Grotto`
+- `server/src/wheelspawns1.js:201` S `the Buried City`
+- `server/src/wheelspawns1.js:202` S `the Great Cave`
+- `server/src/wheelspawns1.js:203` S `the Foundry Dome`
+- `server/src/wheelspawns1.js:204` S `the Goo Grotto`
 
 ### skillsModel (30)
 

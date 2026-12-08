@@ -23,12 +23,13 @@ function makeFx(S) {
     try { const P = S && S.player; if (P) pushDmgPopup(S, P.x, P.y - (dy || 40), text, color); } catch (e) { /* popup only */ }
   };
   return {
-    tell(kind, parts) {
-      if (kind === 'carved') { over(say(SAY, 'arrows.carved', { n: (parts && parts.n) || 100 }), COLOR.carved, 40); return; }
-      if (kind === 'dry') { over(say(SAY, 'arrows.dry'), COLOR.dry, 52); return; }
-      if (kind === 'no-log' || kind === 'bad-log' || kind === 'off') {
-        over(say(SAY, kind === 'no-log' ? 'arrows.refusedNoLog' : kind === 'bad-log' ? 'arrows.refusedBadLog' : 'arrows.refusedOff'), COLOR.dry, 40);
-      }
+    /* v2.3.7201 (card ARW part 3): `key` is the say table's own key (game/arrows.js) */
+    tell(key, parts) {
+      if (key === 'arrows.carved') { over(say(SAY, 'arrows.carved', { n: (parts && parts.n) || 100 }), COLOR.carved, 40); return; }
+      if (key === 'arrows.dry') { over(say(SAY, 'arrows.dry'), COLOR.dry, 52); return; }
+      if (key === 'arrows.refusedNoLog') { over(say(SAY, 'arrows.refusedNoLog'), COLOR.dry, 40); return; }
+      if (key === 'arrows.refusedBadLog') { over(say(SAY, 'arrows.refusedBadLog'), COLOR.dry, 40); return; }
+      if (key === 'arrows.refusedOff') over(say(SAY, 'arrows.refusedOff'), COLOR.dry, 40);
     },
     pluck() { try { cue('denied'); } catch (e) { /* sound only */ } },
   };

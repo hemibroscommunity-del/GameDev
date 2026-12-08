@@ -102,7 +102,7 @@ export function carveEnd(S, now, fx) {
   if (!c) return false;
   if (now !== undefined && now < c.doneAt) return false;
   S._carving = null;
-  try { if (fx && fx.tell) fx.tell('carved', { n: c.n }); } catch (e) { /* words only */ }
+  try { if (fx && fx.tell) fx.tell('arrows.carved', { n: c.n }); } catch (e) { /* words only */ }
   return true;
 }
 
@@ -120,7 +120,7 @@ export function arrowsDryShot(S, now, fx) {
   const t = Number.isFinite(now) ? now : Date.now();
   if (!S._arrowsSaid) {
     S._arrowsSaid = true;
-    try { if (fx && fx.tell) fx.tell('dry'); } catch (e) { /* words only */ }
+    try { if (fx && fx.tell) fx.tell('arrows.dry'); } catch (e) { /* words only */ }
   }
   if (!(t - (S._arrowsPluckAt || 0) < ARROWS.DRY_PLUCK_MS)) {
     S._arrowsPluckAt = t;
@@ -151,6 +151,11 @@ export function arrowsSpend(S, n) {
   return take;
 }
 
+/* v2.3.7201 (card ARW part 3): what `fx.tell` is told is the say table's
+   own key (src/data/say/arrows.js: 'arrows.dry', 'arrows.carved',
+   'arrows.refused*'), never a word of its own: the words live in the table
+   (docs/specs/player-words.md; sitting 87's fifth) */
+
 /** The worker's three: `arrows_carved {log, n, arrows}`, `carve_refused
  *  {why}`, `arrows_out {arrows}`.  `fx`: { tell(kind, parts) }.  Returns
  *  what it did, for the tests and QA. */
@@ -167,17 +172,17 @@ export function onArrowsWire(S, type, p, fx) {
     S._arrowsSaid = false;
     const n = Number(q.n) > 0 ? Math.floor(q.n) : ARROWS.PER_LOG;
     /* the crouch, then "+n" at its end (carveEnd); none to play: at once */
-    if (!carveStart(S, q.log, Date.now(), n)) tell('carved', { n });
+    if (!carveStart(S, q.log, Date.now(), n)) tell('arrows.carved', { n });
     return 'carved';
   }
   if (type === 'carve_refused') {
     S._carving = null;
-    tell(q.why === 'no-log' || q.why === 'bad-log' ? q.why : 'off');
+    tell(q.why === 'no-log' ? 'arrows.refusedNoLog' : q.why === 'bad-log' ? 'arrows.refusedBadLog' : 'arrows.refusedOff');
     return 'refused';
   }
   if (type === 'arrows_out') {
     if (S.rpg && S.rpg.inventory) delete S.rpg.inventory[ARROWS.KEY];
-    if (!S._arrowsSaid) { S._arrowsSaid = true; tell('dry'); }
+    if (!S._arrowsSaid) { S._arrowsSaid = true; tell('arrows.dry'); }
     return 'out';
   }
   return null;

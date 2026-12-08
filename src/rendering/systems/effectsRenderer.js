@@ -4286,7 +4286,7 @@ export class EffectsRenderer {
          "Memory is budgeted": art is freed where it stops being used) */
       this._freeFarm();
     }
-    if (S._firemaking || S._carving) ensureStandIn('fire', S._carving ? 'carving arrows' : 'lighting a fire');   /* v2.3.7201: a carve wears its crouch (card ARW PR 2) */
+    if (S._firemaking || S._carving) ensureStandIn('fire', 'lighting a fire');   /* v2.3.7201: a carve wears the fire's crouch (card ARW PR 2); its note the fire's (part 3: no word of its own) */
     else if (!standInStarted('fire')) {
       const inv = S.rpg && S.rpg.inventory;
       if (inv) for (const k in inv) { if (k.indexOf('wood_') === 0 && inv[k] > 0) { ensureStandIn('fire', 'a log in the bag'); break; } }

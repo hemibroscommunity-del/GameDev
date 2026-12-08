@@ -60,7 +60,7 @@ const fx = () => { const f = { said: [], plucks: 0 }; f.tell = (k, p) => f.said.
   const S = page(0), f = fx();
   check('3. a bow at 0 does not shoot', arrowsDryShot(S, 1000, f) === true);
   for (let t = 1016; t < 5000; t += 16) arrowsDryShot(S, t, f);
-  check('3. ...says "No arrows" ONCE a running-out, however long it is held', f.said.length === 1 && f.said[0] === 'dry', f.said);
+  check('3. ...says "No arrows" ONCE a running-out, however long it is held', f.said.length === 1 && f.said[0] === 'arrows.dry', f.said);
   check('3. ...and plucks dry at most a DRY_PLUCK_MS', f.plucks === Math.ceil(4000 / ARROWS.DRY_PLUCK_MS) || f.plucks === Math.floor(4000 / ARROWS.DRY_PLUCK_MS) + 1, f.plucks);
   S.rpg.inventory.arrows = 3;
   check('3. arrows in the bag: it shoots, and the words are owed again', arrowsDryShot(S, 6000, f) === false && S._arrowsSaid === false);
@@ -93,7 +93,7 @@ const fx = () => { const f = { said: [], plucks: 0 }; f.tell = (k, p) => f.said.
   check('5. the crouch starts where you stand', carveStart(S, 'wood_pine_log', 1000, 100) === true && S._carving && S._carving.doneAt === 1000 + ARROWS.CARVE_MS && S._carving.x === 100);
   check('5. ...one at a time', carveStart(S, 'wood_softwood', 1100) === false && !canCarve(S, 'wood_softwood', 1));
   check('5. ...it holds until its time, saying nothing yet', carveEnd(S, 1500, f5) === false && !!S._carving && f5.said.length === 0);
-  check('5. ...and ends on its clock with "+100"', carveEnd(S, 1000 + ARROWS.CARVE_MS, f5) === true && S._carving === null && JSON.stringify(f5.said) === JSON.stringify([['carved', { n: 100 }]]), f5.said);
+  check('5. ...and ends on its clock with "+100"', carveEnd(S, 1000 + ARROWS.CARVE_MS, f5) === true && S._carving === null && JSON.stringify(f5.said) === JSON.stringify([['arrows.carved', { n: 100 }]]), f5.said);
   check('5. no cap: no crouch', carveStart(page(0, {}), 'wood_pine_log', 1) === false);
 }
 
@@ -105,10 +105,10 @@ const fx = () => { const f = { said: [], plucks: 0 }; f.tell = (k, p) => f.said.
     onArrowsWire(S, 'arrows_carved', { log: 'wood_pine_log', n: 100, arrows: 100 }, f) === 'carved'
     && S.rpg.inventory.arrows === 100 && S._arrowsSaid === false && !!S._carving && S._carving.n === 100 && f.said.length === 0, { inv: S.rpg.inventory, said: f.said });
   check('6. ...a second receipt while it plays says "+100" at once', onArrowsWire(S, 'arrows_carved', { log: 'wood_softwood', n: 100, arrows: 200 }, f) === 'carved'
-    && JSON.stringify(f.said[0]) === JSON.stringify(['carved', { n: 100 }]) && S.rpg.inventory.arrows === 200, f.said);
-  check('6. `carve_refused`: the crouch ends, the reason said', onArrowsWire(S, 'carve_refused', { why: 'no-log' }, f) === 'refused' && S._carving === null && f.said[1] === 'no-log');
-  check('6. ...a junk reason reads as off', onArrowsWire(S, 'carve_refused', { why: '<b>' }, f) === 'refused' && f.said[2] === 'off');
-  check('6. `arrows_out`: the count is 0, said once', onArrowsWire(S, 'arrows_out', { arrows: 0 }, f) === 'out' && arrowsHeld(S) === 0 && f.said[3] === 'dry');
+    && JSON.stringify(f.said[0]) === JSON.stringify(['arrows.carved', { n: 100 }]) && S.rpg.inventory.arrows === 200, f.said);
+  check('6. `carve_refused`: the crouch ends, the reason said', onArrowsWire(S, 'carve_refused', { why: 'no-log' }, f) === 'refused' && S._carving === null && f.said[1] === 'arrows.refusedNoLog');
+  check('6. ...a junk reason reads as off', onArrowsWire(S, 'carve_refused', { why: '<b>' }, f) === 'refused' && f.said[2] === 'arrows.refusedOff');
+  check('6. `arrows_out`: the count is 0, said once', onArrowsWire(S, 'arrows_out', { arrows: 0 }, f) === 'out' && arrowsHeld(S) === 0 && f.said[3] === 'arrows.dry');
   check('6. ...and not again while still dry (the held bow\'s words are the same once)', onArrowsWire(S, 'arrows_out', {}, f) === 'out' && arrowsDryShot(S, 9000, f) && f.said.length === 4, f.said);
   /* the worker's five (TRAPPING.LOGS) are held to these by mirror-audit */
   check('6. the five logs a carve takes', ARROWS.CARVE_LOGS.length === 5 && ARROWS.CARVE_LOGS.every(isCarveLog) && ARROWS.CARVE_LOGS.every((k) => /^wood_/.test(k)), ARROWS.CARVE_LOGS);
