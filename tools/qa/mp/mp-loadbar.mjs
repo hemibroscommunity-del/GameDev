@@ -85,7 +85,7 @@ const FRAME_READ = () => {
 };
 
 /* watch the loading screen while it is up: a frame read, and the picture
-   mid-way once the bar is between 25 and 75 */
+   mid-way once the bar is between 15 and 90 (this box draws a few frames a second: the bar may step past a narrow window) */
 async function watchScreen(P, { shotFile = null, wantBar = true } = {}) {
   const out = { frames: [], shot: null, sawBar: false, sawFallback: false };
   const t0 = Date.now();
@@ -104,7 +104,7 @@ async function watchScreen(P, { shotFile = null, wantBar = true } = {}) {
     if (r && r.fallback) out.sawFallback = true;
     if (r && r.up) {
       if (out.frames.length < 6) { const f = await P.page.evaluate(FRAME_READ).catch(() => null); if (f) out.frames.push(f); }
-      if (shotFile && !out.shot && ((wantBar && r.pct != null && r.pct >= 25 && r.pct <= 75) || (!wantBar && out.frames.length >= 2))) {
+      if (shotFile && !out.shot && ((wantBar && r.pct != null && r.pct >= 15 && r.pct <= 90) || (!wantBar && out.frames.length >= 2))) {
         try { mkdirSync(SHOTS, { recursive: true }); await P.page.screenshot({ path: join(SHOTS, shotFile) }); out.shot = join(SHOTS, shotFile); out.shotPct = r.pct; } catch (e) { /* the picture only */ }
       }
     } else if (out.frames.length || out.sawBar || Date.now() - t0 > 20000) {

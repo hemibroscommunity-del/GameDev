@@ -144,4 +144,26 @@ owner's iPhone: not yet measured.
 
 ## The holds while the screen is up (card item 4)
 
-HOLDS
+Profiled on the test box (`QA_DIST=dist-prof BT_LB_HOLDS=1 node tools/qa/mp/run.mjs
+loadbar`, an unminified build; 2026-12-08, a first visit, the screen up 165.6 s on
+this slow box): **71 holds over 12 ms, 4.8 s in all**; the page's thread was free
+for the rest, so the bar painted throughout. The longest, with their causes:
+
+| hold | when (s into the screen) | what ran | what becomes of it |
+|---|---|---|---|
+| 1324 ms, 475 ms, 214 ms, 190 ms | 4.6, 1.2, 162.9, 161.1 | Pixi compiling a shader program at a draw (`generateProgram` < `_setProgram` < the batcher's `start`): the world's first frames drawn behind the screen | this box draws in software, where a compile is slow; on a phone it is the graphics driver's. A later card: compile the programs once at the door (the warm step already does it for four: `prewarmDmgFontPipe`, `warmSheenBatch`, `warmFillBatch`, `prewarmGlintPipe`) |
+| 143, 141, 134, 117, 95, 88, 84, 63, 58, 45 ms | 156 to 161 | the bro's body sheets baked ON THE PAGE (`playerSkins.js _buildBodySheetPage` < `bakeBodyFull` < `recolorBodyToCanvas`, `getImageData`), one sheet a task | each sheet is its own task already (the image's load), so the bar paints between them: no yield to add in `_preStep`'s chain. Each bake over 12 ms is work a worker can do (`bodyBakeWorker.js` runs the same `bakeBodyFull`): a later card, to find why these took the page's road |
+| 124 ms | 1.7 | the game's frame (`gameLoop` < `renderFrame` < updates, `measureText`) | the world's first frame, behind the screen |
+| 114 ms | 0.0 | the guide arrow's first tick reading a style (`startGuideArrow` < `getPropertyValue`) as the screen mounted | a later card (a layout read in a React effect at the screen's start) |
+| 64, 59, 46 ms | 156 to 157 | the shirt's sheet composed (`composeShirt`, `getImageData`), a look's sheet unpacked (`buildSheet`, `unpackNumbers`) | page work on pixels: the palette or a worker, a later card |
+| 64, 42 ms | 4.1, 4.2 | the stand-in body strips (`EffectsRenderer._bakeBodyStrip`) | as above |
+| 47 ms | 163.8 | the minimap's rebuild on the zone change (`rebuild` < `onZoneChange`) | as the screen lifts |
+| 47 ms | 0.6 | a tool's key mask (`loadSheet` < `bakeDisplayCanvas`) | page work on pixels |
+
+The chain's steps after the downloads were quick here (`loads` to `done`: 141 ms,
+the broken-clip run). **The minutes-long hold the orchestrator's box saw right after
+the socket opened was not seen on this box** (on this branch, the longest hold
+1.3 s): it may be that box, or a road this run did not take (a run of `main` on a
+fresh box would tell). The whole list: `tools/qa/mp/out/loadbar-holds.json` (not
+kept in the repository). The throttled lane (`BT_QA_CPU_THROTTLE`) was not run in
+this PR.
