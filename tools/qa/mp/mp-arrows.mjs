@@ -75,7 +75,12 @@ const holdOn = (P, want, ms) => P.page.evaluate(({ want, ms }) => new Promise((r
   S.arrows = []; S.swingTimer = 0; S.lockedTarget = null;
   S._aimAngle = -Math.PI / 2; S._aiming = true; S._lastAimAngle = -Math.PI / 2; S.autoAttack = true;
   const t0 = performance.now();
+  /* the words over your head while held (a popup lives a second or two:
+     sampled each frame, each one once by its stamp) */
+  window.__qaSaid = [];
+  const seen = new Set();
   const tick = () => {
+    for (const p of (S.dmgNumbers || [])) if (p && p.text && /No arrows/.test(p.text) && !seen.has(p)) { seen.add(p); window.__qaSaid.push(p.text); }
     if (window.__qaShots >= want || performance.now() - t0 >= ms) {
       S.autoAttack = false; S._aiming = false; S.monsters = keep || []; S._serverMonsters = serverWas;
       resolve(window.__qaShots);
@@ -86,7 +91,8 @@ const holdOn = (P, want, ms) => P.page.evaluate(({ want, ms }) => new Promise((r
   requestAnimationFrame(tick);
 }), { want, ms });
 
-const popups = (P, re) => H.readState(P, (S) => (S.dmgNumbers || []).map((p) => p && p.text).filter(Boolean)).then((l) => (l || []).filter((t) => re.test(t)));
+/* the "No arrows" words the last hold saw */
+const said = (P) => P.page.evaluate(() => window.__qaSaid || []);
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const OUT = join(H.REPO, 'tools/qa/mp/out');
@@ -123,8 +129,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.grant(wsPort, id, 'item', { invKey: 'wood_pine_log', count: 2 }).catch(() => {});
     await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).wood_pine_log || 0, (v) => v >= 2, { timeout: 60000, label: 'two logs' }).catch(() => null);
     const c0 = await count(P);
-    await H.unfoldBand(P).catch(() => {});
-    await P.page.locator('[data-inv-key="wood_pine_log"]').first().click({ force: true, timeout: 8000 }).catch(() => {});
+    /* the bag, and the log's tile tapped (mp-meals' way: the panel bus, the tile's pointerup) */
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('bag'); } catch (e) { /* the band's own */ } });
+    await P.page.waitForTimeout(1500);
+    const tile = await P.page.$('[data-inv-key="wood_pine_log"]');
+    if (tile) { await tile.dispatchEvent('pointerup'); await P.page.waitForTimeout(1200); }
     const carveBtn = P.page.locator('[data-carve-arrows="wood_pine_log"]').first();
     const hasBtn = await carveBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
     rec.ok('3. the log\'s card offers "Carve arrows"', hasBtn);
@@ -142,9 +151,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.evaluate(() => { const S = window._gameState.current; delete S.rpg.inventory.arrows; S._arrowsSaid = false; });
     const dry = await holdOn(P, 1, 2500);
     const b4 = await badge(P);
-    const said = await popups(P, /No arrows/);
+    const s4 = await said(P);
     rec.ok(`4. at 0 the bow sends no shot (${dry}), the badge is red "0" (${JSON.stringify(b4)})`, dry === 0 && !!b4 && b4.text === '0' && b4.empty, { dry, b4 });
-    rec.ok(`4. ...and "No arrows" shows once (${JSON.stringify(said)})`, said.length === 1 && /tap a log/.test(said[0]), said);
+    rec.ok(`4. ...and "No arrows" shows once (${JSON.stringify(s4)})`, s4.length === 1 && /tap a log/.test(s4[0]), s4);
   } finally {
     await P.ctx.close().catch(() => {});
   }
@@ -161,7 +170,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.equipWeapon(D, bt || 'bow', 'rangedWeapon', 'ranged');
     await D.page.evaluate(() => { const S = window._gameState.current; delete S.rpg.inventory.arrows; S._arrowsSaid = false; });
     await holdOn(D, 1, 2000);
-    const w = await popups(D, /No arrows/);
+    const w = await said(D);
     rec.ok(`5. on a computer the words say "click" (${JSON.stringify(w)})`, w.length === 1 && /click a log/.test(w[0]), w);
   } finally {
     await D.ctx.close().catch(() => {});
