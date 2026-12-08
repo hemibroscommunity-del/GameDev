@@ -1,6 +1,6 @@
 card: ARW
-branch: claude/arw-worker (PR 1, tag 7200: draft PR, precheck green); claude/arw-page (PR 2, tag 7201) after
-prs: PR 1 #2644 (draft, checks running); PR 2 (working)
+branch: claude/arw-worker (PR 1 #2644, tag 7200, READY); claude/arw-page (PR 2, tag 7201, draft)
+prs: PR 1 #2644 (READY); PR 2 (draft, checks running)
 state: working
 
 Done (on the branch, commit "card ARW PR 1, work in progress"):
@@ -12,8 +12,8 @@ Done (on the branch, commit "card ARW PR 1, work in progress"):
 Done in part 2 (this session): every red of the whole server suite mended (772 suites, 2 left then mended: caps-census re-written with `arrows`, the wire ledger's `_arrowsWire` row). The bow suites' archers hold arrows in their setup (anticheat, bow-feel, bow-path, bow-reach, combat-lifecycle, draw-gather, duel, hit-proof, playtrace, pvp-balance, pvp-extras, pvp-lunge, relay, statsim, volley-chip, wheelzone), and a volley's claims follow its relays' paid arrows (`_arrowPay`, the page's own order), no check weakened; claims-gain green without a change. Guards: traps-server-word SCRATCH `arrows: ['_arw']`; traps-money §150 (`_arrowPay`, `_arrowLostPay` read the life phase); traps-economy-social §160 (the literal `'arrows'`); refusal-door +2 (`rate`, FROZEN 280); test-mode (`_testMode` off `_arrowLostPay`: a test-mode shadow spends a lost relay's arrow like anyone's); shop (arrows: no price); tutorial (tut_1's `inv` item skipped by the tier check); wire-form PINNED `carve_arrows`; systems.mjs (arrows.js in combat; SYSTEMS.md); SWITCHES.md; caps-audit (wsClient's cases gated on `caps.arrows`).
 
 Next:
-- PR 1: draft #2644 (head ff0949e76), checks running; the orchestrator told when green.
-- PR 2 (tag 7201, `claude/arw-page`, branched from PR 1's head): built -- `src/game/arrows.js` + `arrowsFx.js` + `src/data/say/arrows.js`, suite `arrows-page` (31) and a mirror-audit check; calls in wsClient, monsterCombat (the held bow's gate), playerActions (the volley's gate and count), projectiles relayShot and dodge (the count), itemActions/ItemDetailPopup (Carve arrows), effectsRenderer (the crouch without fire, shavings), entityRenderer, BroTown (carveEnd), zoneTransitions, WeaponPill (badge), InventoryPanel (name, icon), gameSystems (tut_1's picture); `mp-arrows` written, not run (session machines hang). Docs: specs/arrows.md, GDD-AS-BUILT, UI-DESIGN-NOTES. Left: the whole suite, precheck, push, the draft PR (base main; it holds PR 1's commits until PR 1 lands).
+- PR 1: draft #2644 READY (all checks green, clean; the orchestrator told 15:33 UTC; the owner asked for the pair).
+- PR 2 (tag 7201, `claude/arw-page`, from PR 1's head): pushed, draft PR open; precheck green, build green, the whole suite's reds mended. `mp-arrows` written, NOT run (phone tests hang on session machines). When its checks are green: the READY line to the orchestrator. Never merge.
 
 Found:
 - (none outside the card)
