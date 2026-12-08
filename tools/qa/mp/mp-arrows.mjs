@@ -16,7 +16,7 @@
  *      ONE picture of the carve, at deviceScaleFactor 2;
  *   4. the page's count put to 0 (the empty bow's prediction): the bow held
  *      on the monster sends no shot, the badge is red "0", and the words
- *      "No arrows: tap a log ..." show once;
+ *      "No arrows: tap a log in your bag, then Details, ..." show once;
  *   5. a computer (`wide: true`): the same words say "click";
  *   6. no page errors.
  *
@@ -171,7 +171,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const b4 = await badge(P);
     const s4 = await said(P);
     rec.ok(`4. at 0 the bow sends no shot (${dry}), the badge is red "0" (${JSON.stringify(b4)})`, dry === 0 && !!b4 && b4.text === '0' && b4.empty, { dry, b4 });
-    rec.ok(`4. ...and "No arrows" shows once (${JSON.stringify(s4)})`, s4.length === 1 && /tap a log/.test(s4[0]), s4);
+    rec.ok(`4. ...and "No arrows" shows once (${JSON.stringify(s4)})`, s4.length === 1 && /tap a log in your bag, then Details, to carve 100/.test(s4[0]), s4);
   } finally {
     await P.ctx.close().catch(() => {});
   }
@@ -189,7 +189,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await D.page.evaluate(() => { const S = window._gameState.current; delete S.rpg.inventory.arrows; S._arrowsSaid = false; });
     await holdOn(D, 1, 2000);
     const w = await said(D);
-    rec.ok(`5. on a computer the words say "click" (${JSON.stringify(w)})`, w.length === 1 && /click a log/.test(w[0]), w);
+    rec.ok(`5. on a computer the words say "click" (${JSON.stringify(w)})`, w.length === 1 && /click a log in your bag, then Details, to carve 100/.test(w[0]), w);
   } finally {
     await D.ctx.close().catch(() => {});
   }

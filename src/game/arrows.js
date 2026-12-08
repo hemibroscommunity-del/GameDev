@@ -17,7 +17,7 @@
  *     corrects.  No message a shot (cost-guard).
  *   - THE EMPTY BOW: at 0 the bow does not draw or relay (arrowsDry, asked
  *     by monsterCombat's held loop and the volley); it says ONCE per
- *     running-out "No arrows: tap a log in your bag to carve 100" (say.js
+ *     running-out "No arrows: tap a log in your bag, then Details, to carve 100" (say.js
  *     makes "tap" "click" on a computer) and plucks dry, at most a pluck a
  *     DRY_PLUCK_MS.
  *   - CARVING: a log's card (one of the Woodworker's five, CARVE_LOGS) has
