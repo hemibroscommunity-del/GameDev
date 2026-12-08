@@ -335,13 +335,16 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   T += 300;
   const second = !t.drop('m_b');
   check('3. ...and its arrow covers one lost claim only: a second claim with no relay pays its own (9 -> 8)', !second || arrowsOf(t.ps) === 8, { second, now: arrowsOf(t.ps) });
-  /* an old paid arrow (past ARROWS.PAID_MS) covers nothing */
+  /* an old paid arrow (past ARROWS.PAID_MS) covers nothing: asked of the
+     credit itself, so the answer is the same whatever `bowpath` and
+     `bowreach` say about the claim (switches-thrown) */
   T += 10_000;
   t.relay({ ang: Math.PI });
+  const q = t.room._bowShotState(t.ps).q;
+  const fresh = t.room._arrowsRelayCredit(t.ps, q, T);
   T += ARROWS.PAID_MS + 1000;
-  const n0 = arrowsOf(t.ps);
-  const late = !t.drop('m_a');
-  check('3. ...a paid arrow older than ARROWS.PAID_MS covers no lost claim (the claim pays its own)', !late || arrowsOf(t.ps) === n0 - 1, { late, n0, now: arrowsOf(t.ps) });
+  const stale = t.room._arrowsRelayCredit(t.ps, q, T);
+  check('3. ...a paid arrow older than ARROWS.PAID_MS covers no lost claim (a fresh one does)', !!(fresh && fresh.paid) && stale === null, { fresh: !!fresh, stale: !!stale });
 }
 
 /* ── a claim on a player ── */
