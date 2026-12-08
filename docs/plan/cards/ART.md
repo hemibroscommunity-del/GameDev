@@ -286,3 +286,18 @@ Its fallbacks, in order: the render painted over by Nano Banana 3; frames
 drawn directly; a video; the remake plan's phases 4 to 6 as they stand. It
 replaces those phases only if the owner's proof (part 5 of the new plan)
 says so; the world's phases go on.
+
+## The character proof, its first page (tag 7165)
+
+The owner, 2026-12-08, asked to start the new plan's proof (part 5): *"Proof"*.
+His painted bro (draft #2549) is the starting look, the plan's
+recommendation. `/tools/mannequin/` is the owner's half: the Nano Banana 3
+prompts with Copy for his front, side and back (eye level, an A pose, soft
+even light, no outline: what a 3D tool needs) and for his run drawn
+straight (method C, today's run facing south as the guide, 8 of its 26
+frames read from the game's own file); his painted bro cut from its magenta
+to attach; his other side flipped in the browser; the 3D tool's steps in
+plain words (image to 3D, texture, rig, a run, GLB), with the licence his
+call; and what to send back. A tool page only: nothing in the game changes.
+Next, a session's: the render script (plan part 9, job 3 and 4) and the
+proof's switch `?newbro=1` (job 5), once his 3D file is in.

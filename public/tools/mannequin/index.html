@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- === v2.3.7165: THE NEW MANNEQUIN, THE PROOF'S FIRST PAGE (card ART) ===
+
+  The owner, 2026-12-08, on docs/CHARACTER-REMAKE-PLAN.md part 5: "Proof".
+  This page is the owner's half of the proof, steps 1, 2 and 4 in Nano
+  Banana 3 and step 3 in a web 3D tool: the prompts with Copy, the pictures
+  to attach, and what to send back.  His own painted bro (draft #2549, the
+  picture of 22:44 UTC 2026-12-02, magenta keyed out) is the starting look,
+  the plan's recommendation he accepted with "Proof".
+
+  Why the mannequin's pictures ask for NO outline and soft, even light: the
+  3D tool paints his skin from these pictures, so a painted outline would sit
+  on the model as dark seams, and painted-in sun would turn with him.  The
+  render adds the game's outline; the game's light adds the depth.
+  Why eye level and an A pose: image-to-3D and rigging tools need straight
+  views and arms and legs apart.  The game's own angle (from a little above)
+  is the render's camera, not the picture's.
+
+  Nothing in the game changes.  Nothing is uploaded: a picture chosen in
+  step 2 is flipped in this browser.  Prompts in ./app.js.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BroTown - The New Mannequin</title>
+<style>
+  :root { --bg:#121B20; --card:#1C272D; --line:rgba(238,242,235,.16); --ink:#F7F2E7;
+          --mut:#9AA6A3; --brass:#D8A85F; --ok:#8FCB8A; }
+  * { box-sizing:border-box; touch-action:manipulation; }
+  [hidden] { display:none !important; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:560px; margin:0 auto; padding:0 16px 48px; }
+  header { padding:14px 0 6px; }
+  h1 { font-size:22px; margin:0; }
+  h2 { font-size:17px; margin:0 0 6px; }
+  h3 { font-size:15px; margin:14px 0 4px; }
+  .sub, .mut { color:var(--mut); }
+  .sub { margin:2px 0 0; }
+  .mut { font-size:13px; }
+  a { color:#F3D9A2; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
+  .card p { margin:6px 0; }
+  .card ol, .card ul { margin:6px 0; padding-left:22px; }
+  .card li { margin:3px 0; }
+  .num { display:inline-block; min-width:26px; height:26px; border-radius:13px; background:var(--brass);
+         color:#1b140a; font-weight:800; text-align:center; line-height:26px; margin-right:6px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .btn { min-height:48px; padding:0 16px; border-radius:12px; border:1px solid var(--line);
+         background:#26343B; color:var(--ink); font:600 16px system-ui,-apple-system,sans-serif;
+         display:inline-flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+  .btn.brass { background:var(--brass); color:#1b140a; border-color:transparent; }
+  .prompt { white-space:pre-wrap; background:#0E1519; border:1px solid var(--line); border-radius:10px;
+            padding:10px; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; margin-top:8px;
+            -webkit-user-select:text; user-select:text; }
+  .pics { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .pics figure { margin:0; }
+  .pics img, .pics canvas { display:block; max-height:180px; max-width:100%; border-radius:8px;
+            background:repeating-conic-gradient(#2a3a41 0 25%, #22303a 0 50%) 0 0/16px 16px; }
+  .pics figcaption { font-size:12px; color:var(--mut); margin-top:4px; max-width:240px; line-height:1.35; }
+  .px { image-rendering:pixelated; }
+  .done { color:var(--ok); font-weight:600; }
+  .send li b { color:var(--brass); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>The new mannequin</h1>
+  <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
+</header>
+
+<div class="card">
+  <h2>How this works</h2>
+  <p>You make <b>four pictures</b> of him in Nano Banana 3 (front, side, back, and a run), and <b>a 3D figure</b> from them in a web tool. Then you send them to me. A session turns the 3D figure into his run in the game's own frames, and you see both runs side by side on your phone.</p>
+  <p class="mut">Every picture: a new Nano Banana 3 chat is fine, but keep the same chat for steps 1 and 2 if you can (it keeps him the same). If Nano Banana 3 cannot make a see-through background, a plain light grey one is fine.</p>
+</div>
+
+<div class="card">
+  <h2><span class="num">1</span>His front</h2>
+  <p><b>Attach these two:</b> your painted style key (the one you attach in the Ground Studio), and your painted bro below.</p>
+  <div class="pics">
+    <figure>
+      <img id="bro-img" src="painted-bro.png" alt="Your painted bro, standing">
+      <figcaption>Your painted bro (2 December), the starting look.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="bro-save" href="painted-bro.png" download="brotown-painted-bro.png">Save your painted bro</a>
+  </div>
+  <div class="prompt" id="p-front"></div>
+  <div class="row"><button class="btn brass" data-copy="p-front">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>His whole body, head to boots, facing you straight on.</li>
+    <li>Arms straight and a little away from his sides; feet apart.</li>
+    <li>No dark outline round him; soft light, no strong shine or shadow.</li>
+    <li>Bald, nothing in his hands. His face, skin, olive trousers and grey boots kept.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("the arms further from his body", "no outline"). Keep the best one: it is the picture everything else is matched to.</p>
+</div>
+
+<div class="card">
+  <h2><span class="num">2</span>His side and his back</h2>
+  <p><b>Attach:</b> your front picture from step 1. Two pictures:</p>
+  <h3>His side</h3>
+  <div class="prompt" id="p-side"></div>
+  <div class="row"><button class="btn brass" data-copy="p-side">Copy</button></div>
+  <h3>His back</h3>
+  <div class="prompt" id="p-back"></div>
+  <div class="row"><button class="btn brass" data-copy="p-back">Copy</button></div>
+  <h3>His other side, made here</h3>
+  <p class="mut">The 3D tool may ask for both sides. Choose your side picture and this page flips it for the other side (he is the same both ways).</p>
+  <div class="row">
+    <label class="btn" for="side-in">Choose the side picture</label>
+    <input id="side-in" type="file" accept="image/*" hidden>
+  </div>
+  <div class="pics" id="flip-out" hidden>
+    <figure><canvas id="flip-cv"></canvas><figcaption>His other side.</figcaption></figure>
+  </div>
+  <div class="row" id="flip-row" hidden>
+    <a class="btn" id="flip-save" download="brotown-mannequin-other-side.png">Save his other side</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="num">3</span>The 3D figure</h2>
+  <p>In a web tool that makes a 3D model from pictures. Try <b>two</b> of them; we keep the better one. The two most often recommended are <b>Meshy</b> (meshy.ai) and <b>Tripo</b> (tripo3d.ai); both have a free start. Their buttons get renamed often, so look for the words below.</p>
+  <ol>
+    <li><b>Image to 3D.</b> If it takes several views ("multi-view", "multiple images"), give it front, side, back and other side. If it takes one, give it the front.</li>
+    <li><b>With texture</b> (his colours painted on). Medium detail is plenty: he is about 94 pixels tall in the game.</li>
+    <li><b>Look at it turning round.</b> Good enough: arms and legs apart, his colours, roughly his face. A soft face or mitten hands are fine; the game's eyes are its own.</li>
+    <li><b>Rig it</b> ("auto-rig", "animate", "humanoid"). If it asks you to place points (chin, wrists, elbows, knees, groin), place them on the front view.</li>
+    <li>If it offers <b>ready-made animations</b>, add a <b>run</b>, and a <b>sword slash</b> and a <b>dodge roll</b> if it has them.</li>
+    <li><b>Download as GLB</b> (FBX if there is no GLB), with the skeleton and the animations.</li>
+  </ol>
+  <p class="mut"><b>Before paying for anything:</b> check that its licence lets you use the model in a game you sell. That is your call, not mine.</p>
+</div>
+
+<div class="card">
+  <h2><span class="num">4</span>His run, drawn straight (for comparison)</h2>
+  <p>The other way to make his frames: Nano Banana 3 draws them itself, with today's run as the guide. You see both on your phone and keep the better.</p>
+  <p><b>Attach these three:</b> your front picture from step 1, your painted style key, and today's run below.</p>
+  <div class="pics">
+    <figure>
+      <canvas id="run-cv" class="px"></canvas>
+      <figcaption>Today's run facing you: 8 of its 26 frames, from the game's own file.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="run-save" download="brotown-run-today-south.png" hidden>Save today's run</a>
+    <span class="mut" id="run-wait">Reading the game's run...</span>
+  </div>
+  <div class="prompt" id="p-run"></div>
+  <div class="row"><button class="btn brass" data-copy="p-run">Copy</button></div>
+  <p class="mut">A good one: 8 frames in one row, the same man in every frame, each in the pose of the same frame of today's run.</p>
+</div>
+
+<div class="card send">
+  <h2>What to send me</h2>
+  <p>Attach them in our chat, any order:</p>
+  <ul>
+    <li><b>Step 1</b>: his front.</li>
+    <li><b>Step 2</b>: his side and his back.</li>
+    <li><b>Step 3</b>: the 3D file from each tool you tried (GLB or FBX), and which tool made which.</li>
+    <li><b>Step 4</b>: his run.</li>
+  </ul>
+  <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
+</div>
+
+<p class="mut" style="margin-top:18px">The plan: <code>docs/CHARACTER-REMAKE-PLAN.md</code>, part 5.</p>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

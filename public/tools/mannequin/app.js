@@ -1,0 +1,111 @@
+/* === v2.3.7165: THE NEW MANNEQUIN'S PROMPTS (card ART) ===
+   docs/CHARACTER-REMAKE-PLAN.md parts 3 (A1) and 5.  The owner pastes these
+   into Nano Banana 3.  The words follow the plan's rules:
+
+   - soft, even light (ART-REMAKE-PLAN rule 1: the game's light gives depth);
+   - NO outline on the mannequin's views: the 3D tool paints the model's skin
+     from them, so an outline would sit on him as dark seams; the render adds
+     the game's outline.  The step-4 run IS game frames, so it keeps one;
+   - eye level and an A pose: what image-to-3D and auto-rigging need;
+   - bald, empty hands, nothing loose: hair, hats and weapons stay pieces of
+     their own;
+   - the painted words are bible.js's (PAINTED_GROUND_LINES' first line).
+   ASCII only, as every page script here. */
+
+const STYLE = 'Paint him in the attached style key\'s painted style: a clean digital painting for a 2D game, made of bold, clear shapes, with smooth, gentle shading in a few broad planes. Not pixel art, not a photograph, not a 3D render.';
+const LIGHT = 'Light him with soft, even light from the front: his shading only shows the shape of his body, gently, with no strong highlights, no shine and no cast shadows.';
+const KEEP = 'Keep everything about him: his build and proportions (a big head on a short, sturdy body), his face, his skin tone, his olive trousers and his grey boots.';
+const BARE = 'Bald, with nothing on his head, nothing in his hands, and no belt, jewellery or other clothing.';
+const FRAME = 'His whole body is in the picture, head to boots, centred, with a little space all round. No dark outline around him. A transparent background (plain light grey if transparent is not possible).';
+
+const PROMPTS = {
+  'p-front': [
+    'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
+    'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
+    KEEP, STYLE, LIGHT, BARE, FRAME,
+  ].join('\n\n'),
+  'p-side': [
+    'Attached is a character design, front view.',
+    'Paint the same man, the same in every way (his build, proportions, face, skin, olive trousers, grey boots, the painted style, the soft even light and the A pose), seen from the SIDE: in profile, at eye level, facing the right-hand edge of the picture.',
+    'Same size and same height in the picture as the front view: his head and his boots at the same heights. ' + FRAME,
+  ].join('\n\n'),
+  'p-back': [
+    'Attached is a character design, front view.',
+    'Paint the same man, the same in every way (his build, proportions, skin, olive trousers, grey boots, the painted style, the soft even light and the A pose), seen from directly BEHIND, at eye level.',
+    'Same size and same height in the picture as the front view: his head and his boots at the same heights. ' + FRAME,
+  ].join('\n\n'),
+  'p-run': [
+    'Attached are a character design (front view), the painted style key for my game, and a strip of 8 frames of a game character running towards the viewer.',
+    'Paint the man from the character design running exactly as in the strip: 8 frames in one row, left to right, each frame in the same pose as the frame in the strip, seen from the same angle (from a little above, running towards the viewer).',
+    'The same man in every frame: the same size, the same proportions, the same face and the same colours. Bald, shirtless, olive trousers, grey boots, nothing in his hands.',
+    'The painted style of the style key, with soft, even light and a clean dark outline around him, the same in every frame. The 8 frames evenly spaced, his feet on the same line in each. A transparent background (plain light grey if transparent is not possible).',
+  ].join('\n\n'),
+};
+
+const $ = (id) => document.getElementById(id);
+for (const [id, text] of Object.entries(PROMPTS)) $(id).textContent = text;
+
+// Copy: the clipboard where the browser allows it, else select the text so a
+// long-press copies it (an older iPhone without the clipboard API).
+async function copy(id, btn) {
+  const text = PROMPTS[id];
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { ok = false; }
+  if (!ok) {
+    const r = document.createRange(); r.selectNodeContents($(id));
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+  }
+  const was = btn.textContent;
+  btn.textContent = ok ? 'Copied' : 'Selected: copy it';
+  setTimeout(() => { btn.textContent = was; }, 1600);
+}
+for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', () => copy(b.dataset.copy, b));
+
+// Today's run facing south, from the game's own file: 8 of its frames, evenly
+// picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
+const CELL = 128, PICK = 8, SCALE = 4;
+function makeRun() {
+  const img = new Image();
+  img.onload = () => {
+    const n = Math.max(1, Math.floor(img.width / CELL));
+    const cv = $('run-cv');
+    cv.width = PICK * CELL * SCALE; cv.height = CELL * SCALE;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    for (let k = 0; k < PICK; k++) {
+      const i = Math.min(n - 1, Math.round(k * n / PICK));
+      g.drawImage(img, i * CELL, 0, CELL, CELL, k * CELL * SCALE, 0, CELL * SCALE, CELL * SCALE);
+    }
+    cv.toBlob((b) => {
+      if (!b) return;
+      const a = $('run-save'); a.href = URL.createObjectURL(b); a.hidden = false;
+      $('run-wait').hidden = true;
+    }, 'image/png');
+  };
+  img.onerror = () => { $('run-wait').textContent = 'Could not read the game\'s run picture.'; };
+  img.src = '/sprites/player/jog-south.png';
+}
+makeRun();
+
+// His other side: the chosen side picture mirrored left to right, here.
+$('side-in').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const cv = $('flip-cv');
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const g = cv.getContext('2d');
+    g.translate(cv.width, 0); g.scale(-1, 1);
+    g.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    cv.toBlob((b) => {
+      if (!b) return;
+      $('flip-save').href = URL.createObjectURL(b);
+      $('flip-out').hidden = false; $('flip-row').hidden = false;
+    }, 'image/png');
+  };
+  img.src = url;
+});
