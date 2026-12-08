@@ -45,6 +45,7 @@ async function setup(flags) {
   const ps = room.playerState[PID];
   ps.z = WHEEL_ZONE; ps.x = 0; ps.y = 0;
   ps.rangedWeapon = { type: 'bow', tier: 'common', tierMult: 1, name: 'pine bow' };
+  (ps.inventory || (ps.inventory = {})).arrows = 100;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   /* two monsters of the room's own, placed where each check needs them */
   const mons = room.monsters[WHEEL_ZONE] = [{ id: 'm_a', x: 0, y: 0, alive: true, hp: 50 }, { id: 'm_b', x: 0, y: 0, alive: true, hp: 50 }];
   const session = room.sessions.get(ws);

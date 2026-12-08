@@ -96,6 +96,7 @@ function arm(kind, opts = {}) {
   A.weapon = A.rangedWeapon = A.staffWeapon = null;
   A[SLOT[kind]] = { type: WEAPON[kind], name: kind, tierMult: opts.tm || 1.25, quality: 'normal' };
   A.activeSlot = kind;
+  if (kind === 'ranged') (A.inventory || (A.inventory = {})).arrows = 1000;   /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   room._prog3Recompute(A);
   A.z = B.z = 'town';
   A.dead = A.dying = A.disconnected = false;
@@ -103,6 +104,9 @@ function arm(kind, opts = {}) {
   A._pvpSpecUntil = 0; A._pvpSpecLeft = 0;
   A.x = 0; A.y = 0;
 }
+/* v2.3.7200 (card ARW): a bow special is also its volley's relays, each
+   paying its arrow from the bag (arrows.js _arrowPay): the page's order */
+const volleyRelay = () => { for (let i = 0; i < 3; i++) room._arrowPay(null, A, { isSpecial: true }, T); };
 function target(opts = {}) {
   B.armor = opts.armor || null; B.legsArmor = opts.legs || null;
   room._prog3Recompute(B);
@@ -200,7 +204,7 @@ room._liveFlags = {};
   check('a special claim after SPECIAL_WINDOW_MS is ordinary', !!late && late.dmgBase === plain.dmgBase, late && late.dmgBase);
   /* the bow's volley: three arrows, one claim each */
   arm('ranged'); target({ x: 100 });
-  fresh(); room._pvpSpecialPaid(A, T);
+  fresh(); room._pvpSpecialPaid(A, T); volleyRelay();
   const vol = [];
   for (let i = 0; i < 4; i++) { room._pvpHitLanes = new Map(); T += 50; vol.push(attack({ kind: 'ranged', special: true, part: 3 })); }
   const volRoll = room._computeAttackDamage(A, 'ranged', true).dmg * BOW_VOLLEY_WORTH / 3;
@@ -295,11 +299,11 @@ room._liveFlags = {};
   check('orbs on a sword are ignored', !!swordOrbs && near(swordOrbs.dmgBase, room._computeAttackDamage(A, 'melee', true).dmg), swordOrbs && swordOrbs.dmgBase);
 
   arm('ranged'); target({ x: 100 });
-  fresh(); room._pvpSpecialPaid(A, T); const whole = attack({ kind: 'ranged', special: true });
-  fresh(); room._pvpSpecialPaid(A, T); const part = attack({ kind: 'ranged', special: true, part: 3 });
+  fresh(); room._pvpSpecialPaid(A, T); volleyRelay(); const whole = attack({ kind: 'ranged', special: true });
+  fresh(); room._pvpSpecialPaid(A, T); volleyRelay(); const part = attack({ kind: 'ranged', special: true, part: 3 });
   check('a volley arrow (part 3) is BOW_VOLLEY_WORTH / 3 of the special roll',
     !!whole && !!part && near(part.dmgBase, whole.dmgBase * BOW_VOLLEY_WORTH / 3), { whole: whole && whole.dmgBase, part: part && part.dmgBase });
-  fresh(); room._pvpSpecialPaid(A, T); const part9 = attack({ kind: 'ranged', special: true, part: 9 });
+  fresh(); room._pvpSpecialPaid(A, T); volleyRelay(); const part9 = attack({ kind: 'ranged', special: true, part: 9 });
   check('...part past 3 counts as 3 (never smaller and never bigger)', !!part9 && near(part9.dmgBase, part.dmgBase), part9 && part9.dmgBase);
   fresh(); const arrow = attack({ kind: 'ranged' });
   fresh(); const retreat = attack({ kind: 'ranged', rs: 1 });
@@ -433,9 +437,9 @@ room._liveFlags = {};
     room._prog3Recompute(A);
     const m = monsterAt(level);
     playerAt(level);
-    if (payloadM.special) { fresh(); room._pveSpecialPaid(A, T); }   /* v2.3.3334: paid on a monster too (hitproof.js) */
+    if (payloadM.special) { fresh(); room._pveSpecialPaid(A, T); if (kind === 'ranged') volleyRelay(); }   /* v2.3.3334: paid on a monster too (hitproof.js) */
     const onM = onMonster(m, payloadM);
-    if (payloadP.special) { fresh(); room._pvpSpecialPaid(A, T); } else fresh();
+    if (payloadP.special) { fresh(); room._pvpSpecialPaid(A, T); if (kind === 'ranged') volleyRelay(); } else fresh();
     const h = attack(payloadP);
     return { onM, onP: h ? h.dmgTaken : null, slot: h && h.slot };
   };

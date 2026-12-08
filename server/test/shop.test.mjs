@@ -277,6 +277,7 @@ check('...and a huge one is capped', many.items.length < 100, many.items.length)
   add(DATA.RARE_GEM_KEY, 'rare gem');
   for (const e of GEM_ELEMENTS) { add(gemRawKey(e), 'raw gem'); add(gemCutKey(e), 'gem'); }   /* v2.3.3516 */
   add(CHEST.KEY, 'daily chest');
+  add('arrows', 'arrows');   /* v2.3.7200 (card ARW): carved 100 a log and paid by tut_1; no price, Diego neither buys nor sells them (arrows.js) */
   for (const [id, def] of Object.entries(EVENT_CAPES)) { add(def.ticket, 'ticket'); add(capeItemKey(id), 'cape'); }
   for (const q of Object.values(DATA.QUEST_REWARDS)) {
     for (const it of [].concat(q.item || [], q.grantOnAccept || [])) if (it && it.kind === 'inv') add(it.key, 'quest');
@@ -288,7 +289,7 @@ check('...and a huge one is capped', many.items.length < 100, many.items.length)
     for (const pre in SHOP.BASE) if (k.indexOf(pre) !== -1 && pre.length > best) { best = pre.length; val = SHOP.BASE[pre]; }
     return val;
   };
-  const NO_PRICE = new Set(['ticket', 'cape', 'tool', 'daily chest', 'legacy trap']);
+  const NO_PRICE = new Set(['ticket', 'cape', 'tool', 'daily chest', 'legacy trap', 'arrows']);
   const moved = [], kept = [], dropped = [];
   for (const [k, src] of keys) {
     const now = room._shopBaseValue(k);
@@ -297,7 +298,7 @@ check('...and a huge one is capped', many.items.length < 100, many.items.length)
     if (now !== oldBase(k)) moved.push([k, src, oldBase(k), now]); else kept.push(k);
   }
   check('every key the game mints keeps its exact price (' + kept.length + ' keys)', moved.length === 0 && kept.length > 80, moved);
-  check('...the golden tickets, cape trophies, quest tools, old daily chest and legacy trap have NO price (they had the 20 default)',
+  check('...the golden tickets, cape trophies, quest tools, old daily chest and legacy trap (they had the 20 default) and the arrows have NO price',
     dropped.length === 0 && [...keys.values()].filter((v) => NO_PRICE.has(v)).length >= 6, dropped);
   check('...and the box trap and burnt dust keep that 20 as their own price',
     room._shopBaseValue('trap_box') === 20 && room._shopBaseValue('burnt_dust') === 20);

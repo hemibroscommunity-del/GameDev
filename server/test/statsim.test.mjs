@@ -188,6 +188,13 @@ for (const b of BUILDS) {
     room.eventBuffer = [];
     /* v2.3.3334: a special is paid for first, as the phone's swipe pays it (hitproof.js) */
     if (payload.special) room._pveSpecialPaid(room.playerState[sid], Date.now());
+    /* v2.3.7200 (card ARW): ...and a bow's arrow is paid from the bag at its
+       relay (arrows.js _arrowPay), before its claim, as the phone sends them */
+    if (payload.slot === 'ranged') {
+      const ps = room.playerState[sid];
+      (ps.inventory || (ps.inventory = {})).arrows = 100;
+      room._arrowPay(null, ps, { isSpecial: !!payload.special }, Date.now());
+    }
     rig(dice);
     room._handleMonsterDamage({ id: sid }, Object.assign({ monsterId: m.id, zone: 'meadow' }, payload));
     unrig();

@@ -374,7 +374,8 @@ async function pairRoom(flags, opts = {}) {
   const mon = (pid, dx, dy) => { const p = ps(pid); const m = { id: 'mwho_' + pid.slice(-4) + '_' + (++mn), x: p.x + dx, y: p.y + dy, alive: true, hp: 1e6, maxHp: 1e6, level: 1 }; room.monsters.wheel.push(m); return m; };
   const hit = (pid, m, slot, extra) => send(pid, { type: 'monster_damage', payload: { monsterId: m.id, zone: 'wheel', slot, ...(extra || {}) } });
   const relay = (pid, m) => { const p = ps(pid); return send(pid, { type: 'player_projectile', payload: { x: Math.round(p.x), y: Math.round(p.y), ang: Math.atan2(m.y - p.y, m.x - p.x), isStaff: false, ts: Date.now() } }); };
-  const arm = () => both(async (pid, p) => { p.rangedWeapon = { ...W_BOW }; p.staffWeapon = { ...W_STAFF }; });
+  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
+  const arm = () => both(async (pid, p) => { p.rangedWeapon = { ...W_BOW }; p.staffWeapon = { ...W_STAFF }; (p.inventory || (p.inventory = {})).arrows = 100000; });
   await both(async (pid, p) => { p._zoneEntryGraceUntil = 0; });
   /* a node struck stays standing for the next test's strike (each strike
      here is about its timing, not the node's life) */
@@ -826,7 +827,7 @@ const STRIKE_NO = new Set(['too-early', 'no-start', 'other-node']);
         revive(); await send(TP, { type: 'node_strike', payload: { id: at[TP].id, zone: 'wheel', accuracy: 'good' } });   /* the recovery's clock: untouched */
         await step(1500); await step(-1500);                         /* the shadow's budget: untouched (and back at the node) */
         T.rangedWeapon = null; await hit(TP, mon(TP, 50, 0), 'ranged');   /* no bow */
-        T.rangedWeapon = { ...W_BOW };
+        T.rangedWeapon = { ...W_BOW }; T.inventory.arrows = 1000;   /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
         for (let i = 0; i < 20; i++) await hit(TP, mon(TP, 300, i), 'ranged');   /* the bow's lanes: untouched */
         const during = { n: R.ev.length, wr: wrOf(T), kinds: JSON.stringify(R.kinds), same: T._trace === R };
         room._liveFlags.playtrace = true;   /* and at once: no lane or budget refilled since */

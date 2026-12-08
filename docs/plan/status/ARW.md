@@ -1,6 +1,6 @@
 card: ARW
 branch: claude/arw-worker (PR 1, tag 7200: pushed, NO PR yet, precheck not yet green); claude/arw-page (PR 2, tag 7201) after
-prs: PR 1 (working; handed over at 324,000 tokens of memory, finish.md part 6 rule 1)
+prs: PR 1 (working, part 2: the suite's reds mended)
 state: working
 
 Done (on the branch, commit "card ARW PR 1, work in progress"):
@@ -9,25 +9,14 @@ Done (on the branch, commit "card ARW PR 1, work in progress"):
 - Green alone: `arrows` (51), `bag-door` (292).
 - Orchestrator's approvals (2026-12-08 12:59): migration, six-points pin, the two combat.js lines, `needs: ['bowshot']`. Conditions: the migrations spec line (done), the PR body names the schema bump and the combat.js lines on lines of their own, the suite's migration cases (done: 5 in arrows.test).
 
-Next (the whole suite's reds on this branch, each with its mend):
-- Bow suites whose characters hold no arrows: give the test's archer arrows where it sets `rangedWeapon` (or `inventory: { arrows: N }` in its record), never `arrows: false`: anticheat, bow-feel (5b, 5c), bow-path, bow-reach, combat-lifecycle (ranged, volley), draw-gather 8, duel (ranged), hit-proof, pvp-balance, pvp-extras, pvp-lunge, relay §1, statsim, volley-chip, wheelzone (ranged), playtrace 8b and 11, claims-gain 2 (bowlabel: run again after claimbots.mjs; if still red, the liar's lost claims spend the bag too).
-- caps-audit: the page must read `_serverCaps.arrows`: gate the wsClient cases on it.
-- guards/systems: arrows.js its system in tools/guards/lib/systems.mjs (combat).
-- guards/switches 8: `node tools/guards/switches.test.mjs --write` (docs/SWITCHES.md).
-- guards/state-ledger 4: `state-census.mjs --ledger combat --write` (the new `_arw` row).
-- traps-economy-social §160: write the key as the literal `'arrows'` in the bagGive/bagTake calls (arrows.js `_handleCarveArrows`, `_arrowSpend`; migrations.js `run`).
-- traps-money §150: `_arrowPay` reads the life phase (a dead or dying archer pays nothing, relays nothing).
-- traps-server-word §2: name `_arw` in SCRATCH with why (memory only: the last paid arrow, a volley's, `arrows_out` said).
-- refusal-door 2: list the two combat.js returns in refusal-door-list.mjs (a dropped claim, as `shot`: only a script or a dry bow sends one).
-- test-mode 8: remove `_testMode` from arrows.js `_arrowLostPay` (it is not an honesty check; the shadow then spends a lost relay's arrow for a test-mode character: say so), or list it.
-- shop: the minted-keys price pin: `arrows` is null (no price, not sellable), add it so.
-- tutorial: its tierIndex check walks tut_1's items: skip the `inv` one.
-- wire-form 5: add `carve_arrows`'s form to the pinned list.
-- switches-thrown: after the above, `node tools/guards/switches-thrown.test.mjs --only arrows --baseline` and `--only bowshot`, `--only arrowlane`, `--only bowpath`: list each switch's own fails in its row's `thrownFails` (`bowpath: bow-path.test.mjs: FAIL 5. on: a relay` now passes: take it off that list if so).
-- Then precheck, the whole suite, push, the draft PR (body: the schema bump and combat.js lines on lines of their own; "Decided" nothing for the owner), message the orchestrator the PR number, head and preview.
+Done in part 2 (this session): every red of the whole server suite mended (772 suites, 2 left then mended: caps-census re-written with `arrows`, the wire ledger's `_arrowsWire` row). The bow suites' archers hold arrows in their setup (anticheat, bow-feel, bow-path, bow-reach, combat-lifecycle, draw-gather, duel, hit-proof, playtrace, pvp-balance, pvp-extras, pvp-lunge, relay, statsim, volley-chip, wheelzone), and a volley's claims follow its relays' paid arrows (`_arrowPay`, the page's own order), no check weakened; claims-gain green without a change. Guards: traps-server-word SCRATCH `arrows: ['_arw']`; traps-money §150 (`_arrowPay`, `_arrowLostPay` read the life phase); traps-economy-social §160 (the literal `'arrows'`); refusal-door +2 (`rate`, FROZEN 280); test-mode (`_testMode` off `_arrowLostPay`: a test-mode shadow spends a lost relay's arrow like anyone's); shop (arrows: no price); tutorial (tut_1's `inv` item skipped by the tier check); wire-form PINNED `carve_arrows`; systems.mjs (arrows.js in combat; SYSTEMS.md); SWITCHES.md; caps-audit (wsClient's cases gated on `caps.arrows`).
+
+Next:
+- switches-thrown on the touched rows (running), then `node tools/dev/precheck.mjs`, the whole suite once more, push, the draft PR (body: the schema bump 23 -> 24 and the two combat.js lines on lines of their own), message the orchestrator.
+- Then PR 2 (tag 7201) on `claude/arw-page`.
 
 Found:
 - (none outside the card)
 
 Needs:
-- A fresh session for the rest of PR 1 (this one is past 250,000 tokens).
+- (none)

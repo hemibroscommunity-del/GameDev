@@ -880,7 +880,7 @@ export const MIGRATIONS = [
       if (!blob.inventory || typeof blob.inventory !== 'object') return false;   /* every saved record has its bag (persistence.js) */
       const have = bagCount(blob.inventory, ARROWS.KEY);
       if (have >= ARROWS.WELCOME) return false;
-      bagGive(blob.inventory, ARROWS.KEY, ARROWS.WELCOME - have, 'arrow_welcome');
+      bagGive(blob.inventory, 'arrows', ARROWS.WELCOME - have, 'arrow_welcome');
       return true;
     },
   },

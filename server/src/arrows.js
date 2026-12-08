@@ -107,7 +107,7 @@ export const arrowsMethods = {
   /* THE ONE TAKE of an arrow (the road `bow_shot`): the caller has seen one
      in the bag.  Rides the regen drain: no put, no message here. */
   _arrowSpend(ps, now) {
-    bagTake(ps.inventory, ARROWS.KEY, 1, 'bow_shot'); /* v2.3.7200: the bag door */
+    bagTake(ps.inventory, 'arrows', 1, 'bow_shot'); /* v2.3.7200: the bag door */
     ps._regenDirty = true;
     const a = this._arrowsMem(ps);
     a.paidAt = now;
@@ -126,19 +126,22 @@ export const arrowsMethods = {
      off), false when the bow is dry (index.js then relays nothing). */
   _arrowPay(session, ps, payload, now) {
     if (!ps || !payload || typeof payload !== 'object' || payload.isStaff || !this._arrowsOn()) return true;
+    /* a dying or dead archer looses nothing: pays nothing, relays nothing
+       (TRAPS §150: a take reads the life phase on the way) */
+    if (ps.dying || ps.dead) return false;
     if (this._arrowsHeld(ps) < 1) { this._arrowsOutSay(session, ps); return false; }
     this._arrowSpend(ps, now);
     if (payload.isSpecial) this._arrowsMem(ps).volAt = now;
     return true;
   },
   /* A claim whose arrow was never seen (bowshot.js _bowShotTake's lost
-     path, a player claim's): an arrow from the bag, or no claim.  A
-     test-mode character's shadow (playtrace.js) asks this too: answered,
-     never taken. */
+     path, a player claim's): an arrow from the bag, or no claim.  Not an
+     honesty check (test-mode §8): a test-mode character's shadow
+     (playtrace.js) asks this too, and spends a lost relay's arrow like
+     anyone's. */
   _arrowLostPay(ps, now) {
     if (!this._arrowsOn()) return true;
-    if (this._arrowsHeld(ps) < 1) return false;
-    if (typeof this._testMode === 'function' && this._testMode(ps)) return true;
+    if (!ps || ps.dying || ps.dead || this._arrowsHeld(ps) < 1) return false;
     this._arrowSpend(ps, now);
     return true;
   },
@@ -175,7 +178,7 @@ export const arrowsMethods = {
     if (!ps.inventory || typeof ps.inventory !== 'object' || bagCount(ps.inventory, log) < 1) return refuse('no-log');
 
     bagTake(ps.inventory, log, 1, 'arrow_logs'); /* v2.3.7200: the bag door */
-    const arrows = bagGive(ps.inventory, ARROWS.KEY, ARROWS.PER_LOG, 'arrow_made');
+    const arrows = bagGive(ps.inventory, 'arrows', ARROWS.PER_LOG, 'arrow_made');
     this._arrowsMem(ps).said = false;
 
     this._saveRpgPaced(session.id, ps);

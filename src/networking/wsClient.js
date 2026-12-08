@@ -2396,11 +2396,12 @@ export function setupWebSocket(ctx) {
             { try { onMakeTrapsResult(S, msg.payload); } catch (_te) { /* display only */ } break; }
           /* v2.3.7200 (card ARW PR 1): the bow's arrows (server/src/arrows.js): a carve's
              receipt, its refusal, a dry bow.  Private and PRIVILEGED there; a relayed copy
-             (`from`) is never taken.  Kept on the page's state for card ARW PR 2 to draw. */
+             (`from`) is never taken.  Kept on the page's state for card ARW PR 2 to draw;
+             only from a worker that lists the cap (caps.arrows). */
           case 'arrows_carved':
           case 'carve_refused':
           case 'arrows_out':
-            { if (msg.from) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; break; }
+            { if (msg.from || !(S._serverCaps && S._serverCaps.arrows)) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; break; }
           /* ═══ v2.3.3525: LIL BRO'S RACE (server/src/race.js) ═══
              The course and the gun, a flag touched, the end.  Here, in the
              direct switch, not the default branch: that hands everything to
