@@ -217,6 +217,7 @@ const FORMS = {
   'litportrait': '0',
   'litsheets': '0',
   'litspecies': '0',
+  'loadbar': '0',
   'locknear': '0',
   'login': '1',
   'loginspin': '*',
