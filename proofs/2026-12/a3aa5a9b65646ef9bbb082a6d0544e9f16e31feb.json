@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a3aa5a9b65646ef9bbb082a6d0544e9f16e31feb",
+  "tree": "2601839f487482686d5dec860c6d978298846bd0",
+  "committedAt": "2026-12-08T20:29:00Z",
+  "subject": "v2.3.7113: the Bro tab's middle card as the owner's mockup (card OG part 40) (#2640)",
+  "files": 10279,
+  "bytes": 1172185792,
+  "listingSha256": "957d0019d60a4a11eb62f26749f00073891f39e7d6e52bb1f254bde67b8748b5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
