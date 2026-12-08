@@ -157,7 +157,7 @@ export const ALLOW = {
     "if (_reach !== null && _hdx * _hdx + _hdy * _hdy > _reach * _reach)": "fight",
     "if (_wdx * _wdx + _wdy * _wdy > WHEEL.RANGED_MAX * WHEEL.RANGED_MAX)": "fight",
     "if (_hp && !isSpecial && !this._hitRateTake(attackerPs, _effSlot, _hpNow, _dg ? (_dg.drop ? 0 : _dg.f) : 1))": "rate",
-    "if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyPaid(attackerPs, _hpNow))": "rate: v2.3.7200 (card ARW), a bow special's claim whose volley's arrows were never paid at their relays (arrows.js): only a script or a dry bow sends one, as bowshot's `rate`",
+    "if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyTake(attackerPs, _hpNow))": "rate: v2.3.7200 (card ARW), a bow special's claim past the arrows its volley paid at their relays, one claim an arrow (arrows.js; part 3): only a script or a dry bow sends one, as bowshot's `rate`",
     "if (_effSlot === 'ranged' && !isSpecial && !_tm && this._bowShotDrop(attackerPs, payload.sw, monsterId, _hpNow))": "rate",   /* v2.3.5550: a bow's claim with no arrow (bowshot.js, opt-in), as the lanes' */
     "if (_effSlot === 'melee' && !isSpecial && !_tm && this._swordSwingOn() && !this._freeSwingFor(session) && !this._swordSwingTake(attackerPs, monsterId, _hpNow))": "rate",   /* v2.3.5548: the sword's swing (swordswing.js, opt-in): a claim past the sword's rate, as the lanes' */
     "if (cad.s.length >= 3)": "rate",

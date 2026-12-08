@@ -611,6 +611,23 @@ function distributeKillXpToBuild(R, killXp) {
  */
 export function dropLocalRemnantOnce(S, m) {
   if (!S || !S.groundLoot || !m) return false;
+  /* ═══ v2.3.7112: NOT WHERE THE WORKER DEALS THE LOOT ═══
+     The owner, 2026-12-08: "Once I try to claim reward from first quest from
+     mayor bro it doesn't complete and gets stuck in a loop of claiming with
+     nothing going to my inventory."  With S._serverLoot (the worker sends
+     the pile list: wsClient's state_sync and zone loot) the worker's own
+     loot_drop is the remains' pile, so this one was a SECOND, page-made
+     pile beside it, with no lootId: groundLoot.js's legacy pickup put its
+     remnant straight into the page's bag, which the worker never held.
+     When the worker's own credit for that kill had already come, nothing
+     corrected it, so the page read 4 slime remnants and offered the
+     Mayor's Claim, the worker held 3 and refused (quests.js
+     _collectHeld), and the Claim came back for ever.  The monster_kill
+     handler has skipped its local pile under S._serverLoot since the
+     worker took the loot (gameEvents.js); this and the tick's alive->dead
+     edge (wsClient.js) were the two left.  Without it (an older worker, a
+     zone the worker does not model): as before. */
+  if (S._serverLoot) return false;
   if (!isRemnantSkull(m.type)) return false;
   if (m._localRemnantDropped) return false;
   m._localRemnantDropped = true;

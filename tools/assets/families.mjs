@@ -433,9 +433,16 @@ export const ASSET_FAMILIES = Object.freeze([
     { tool: 'tools/portrait/make-hemi-atlas.mjs', sources: 'assets/portrait-source/hemi-bros/*.png', draw: 'none', note: 'read as colour numbers (hemiBust.js, png8Decode.js) only with ?hemiface=1' }),
   fam('minigame-mining', 'supplied', 'public/minigames/mining/*.mp4', { draw: 'none', note: 'AI clips; extract-success.mp4 is the source of a mining sound' }),
   fam('minigame-mining-pictures', 'made', 'public/minigames/mining/*.webp', { tool: 'unknown', draw: 'none' }),
-  fam('intro-clip', 'supplied', 'public/intro/loading-ashore.mp4', { draw: 'dom', loader: 'src/ui/IntroVideo.jsx', note: 'the loading screen\'s clip' }),
+  /* v2.3.7220 (card LDB): the owner's clip, its caption and bar baked in, is
+     kept as -baked for ?loadbar=0; the loading screen plays it with those
+     painted out (ffmpeg, docs/specs/load-bar.md) and draws its own bar */
+  fam('intro-clip-baked', 'supplied', 'public/intro/loading-ashore-baked.mp4', { draw: 'dom', loader: 'src/ui/IntroVideo.jsx', note: 'the loading screen\'s clip with its baked bar: ?loadbar=0' }),
+  fam('intro-poster-baked', 'made', 'public/intro/loading-ashore-baked-poster.webp',
+    { tool: 'unknown', sources: 'public/intro/loading-ashore-baked.mp4', draw: 'dom', loader: 'src/ui/IntroVideo.jsx' }),
+  fam('intro-clip', 'made', 'public/intro/loading-ashore.mp4',
+    { tool: 'ffmpeg (docs/specs/load-bar.md)', sources: 'public/intro/loading-ashore-baked.mp4', draw: 'dom', loader: 'src/ui/IntroVideo.jsx', note: 'the loading screen\'s clip, its baked caption and bar painted out' }),
   fam('intro-poster', 'made', 'public/intro/loading-ashore-poster.webp',
-    { tool: 'unknown', sources: 'public/intro/loading-ashore.mp4', draw: 'dom', loader: 'src/ui/IntroVideo.jsx' }),
+    { tool: 'ffmpeg (docs/specs/load-bar.md)', sources: 'public/intro/loading-ashore.mp4', draw: 'dom', loader: 'src/ui/IntroVideo.jsx' }),
   fam('intro-retired', 'supplied', 'public/intro/{loading-reef,mayor-welcome}.mp4', { draw: 'none', note: 'MayorGreeting.jsx is unreachable' }),
   fam('intro-retired-poster', 'made', 'public/intro/mayor-welcome-poster.jpg', { tool: 'unknown', sources: 'public/intro/mayor-welcome.mp4', draw: 'none' }),
 

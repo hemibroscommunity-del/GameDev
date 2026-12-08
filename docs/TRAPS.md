@@ -10747,3 +10747,23 @@ one (the likely reason: it has played more frames by each stop): 39.0 to
 39.6 on the slow kind and 40.7 to 41.2 on the quick, since v2.3.7185.
 
 Held by: tools/guards/pack-queue.test.mjs (tag 7191).
+
+## 354. "Drop the remains on the page at once: the worker's pile comes later" (v2.3.7112)
+
+**The move that looks right:** a monster dies on the page before the worker's
+kill message arrives, so make its remains pile at once on the page and let the
+worker's pile follow.
+
+**Why it is wrong:** a pile the page makes has no `lootId`, so walking over it
+goes down groundLoot.js's legacy local pickup, which puts its remnant straight
+into the page's bag. The worker never held it. When the worker's own credit for
+that kill had already arrived, nothing corrected the bag, so the page read more
+remnants than the worker. The owner, 2026-12-08: the Mayor's first quest showed
+4 of 4 slime remnants and offered Claim; the worker held 3 and refused
+(quests.js `_collectHeld`); its echo carries no bag, so Claim came back for
+ever. Under `S._serverLoot` the worker's `loot_drop` IS the pile.
+`combatHelpers.js dropLocalRemnantOnce` and the tick's alive-to-dead edge in
+wsClient.js now ask `!S._serverLoot`, as gameEvents.js's monster_kill already
+did.
+
+Held by: tools/guards/remnant-ghost.test.mjs (tag 7112).

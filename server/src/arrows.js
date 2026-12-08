@@ -18,7 +18,11 @@
  *   - an ordinary claim on a monster whose arrow's relay never came (a
  *     dropped line, the relay's bucket, or a script that sends none): the
  *     arrow is paid where the claim lands from the allowance
- *     (bowshot.js _bowShotTake), so skipping the relay buys nothing;
+ *     (bowshot.js _bowShotTake), so skipping the relay buys nothing --
+ *     unless an arrow paid at its relay in the last ARROWS.PAID_MS is still
+ *     unclaimed: an honest shot whose claim missed its reach or path lands
+ *     there, and is never paid twice (_arrowsRelayCredit; part 3, sitting
+ *     87's mend 3);
  *   - the same for a claim on a PLAYER with no arrow paid in the last
  *     ARROWS.PAID_MS (combat.js _resolvePvPAttack: a player hit never passed
  *     _bowShotDrop's gate, so it has this one).
@@ -26,8 +30,9 @@
  *
  * WITH NONE: the relay is refused here (index.js does not relay it: nobody
  * sees a dry arrow fly) and no shot is counted, so its claims are dropped by
- * bowshot's own gate; a special's volley claims land only once its arrows
- * were paid (_arrowsVolleyPaid; combat.js).  `arrows_out` is said ONCE per
+ * bowshot's own gate; a special's volley claims land ONE AN ARROW PAID
+ * (_arrowsVolleyTake; combat.js): loosed with 1 or 2 in the bag, it lands
+ * 1 or 2, never 3 for 1 (part 3, sitting 87's mend 2).  `arrows_out` is said ONCE per
  * running-out, at the first dry relay, never per attempt; a paid arrow
  * clears it.  The phone (PR 2) does not draw or relay at 0, so the message
  * is only for a phone whose count was wrong.
@@ -57,7 +62,12 @@
  *
  * THE SWITCHES: cap `arrows` (join.js, its own line); the live flag
  * `arrows: false` is the kill switch -- the bow shoots free as before,
- * carving is refused, no welcome, no `arrows_out`.  It NEEDS `bowshot`
+ * carving is refused, no welcome, no `arrows_out`.  Thrown live (it or
+ * `bowshot`), every connected phone is told at once (`arrows_cap {on}`,
+ * _arrowsFlagChanged; part 3, sitting 87's mend 4), so none stays gated
+ * dry while the worker shoots free.  A worker rollback past schema 24
+ * locks saves out (a save from a newer worker is refused): switch arrows
+ * off with the flag, never roll the worker back.  It NEEDS `bowshot`
  * (bowshot.js): the "no arrow, no hit" for monsters is bowshot's gate, so
  * with `bowshot: false` this is off too (the switch table's rule 4).
  *
@@ -96,13 +106,21 @@ export const arrowsMethods = {
   },
   /* caps.arrows (join.js): 1 while on, else absent */
   _arrowsCap() { return this._arrowsOn() ? 1 : undefined; },
+  /* v2.3.7200 (card ARW part 3, sitting 87's mend 4): the switch thrown
+     live (`arrows` or `bowshot`, liveops.js) reaches every phone already
+     playing, as `bowdraw` does (drawgather.js): caps.arrows as a join would
+     now advertise it.  Before, a connected phone kept its gate until a
+     rejoin -- a bow left dry at 0 while the worker shot free */
+  _arrowsFlagChanged() {
+    this.broadcastAll({ type: 'arrows_cap', on: this._arrowsOn() ? 1 : 0 });
+  },
   _arrowsHeld(ps) {
     return ps && ps.inventory && typeof ps.inventory === 'object' ? bagCount(ps.inventory, ARROWS.KEY) : 0;
   },
   /* memory only, on the player state: when an arrow was last paid, a
      volley's, and whether `arrows_out` was said since */
   _arrowsMem(ps) {
-    return ps._arw || (ps._arw = { paidAt: 0, volAt: 0, said: false });
+    return ps._arw || (ps._arw = { paidAt: 0, volAt: 0, vol: 0, said: false });
   },
   /* THE ONE TAKE of an arrow (the road `bow_shot`): the caller has seen one
      in the bag.  Rides the regen drain: no put, no message here. */
@@ -131,7 +149,15 @@ export const arrowsMethods = {
     if (ps.dying || ps.dead) return false;
     if (this._arrowsHeld(ps) < 1) { this._arrowsOutSay(session, ps); return false; }
     this._arrowSpend(ps, now);
-    if (payload.isSpecial) this._arrowsMem(ps).volAt = now;
+    /* v2.3.7200 (card ARW part 3, sitting 87's mend 2): a volley's arrows
+       COUNTED, one claim an arrow paid (_arrowsVolleyTake): with 1 or 2 in
+       the bag, a volley of three lands 1 or 2, never 3 for 1 */
+    if (payload.isSpecial) {
+      const a = this._arrowsMem(ps);
+      if (!a.volAt || now - a.volAt > ARROWS.VOLLEY_MS) a.vol = 0;
+      a.volAt = now;
+      a.vol = (a.vol || 0) + 1;
+    }
     return true;
   },
   /* A claim whose arrow was never seen (bowshot.js _bowShotTake's lost
@@ -145,6 +171,21 @@ export const arrowsMethods = {
     this._arrowSpend(ps, now);
     return true;
   },
+  /* v2.3.7200 (card ARW part 3, sitting 87's mend 3): bowshot.js's lost
+     path asks this before it pays an arrow from the bag: an arrow PAID at
+     its relay (`paid`, bowshot.js _bowShotSeen) within ARROWS.PAID_MS that
+     no claim has taken yet nor covered a lost one, or null.  The caller
+     marks it `credited` (its own target kept for a monster it reaches:
+     bow-reach §3), so each paid arrow covers at most one lost claim, and an
+     honest shot whose claim missed its reach or path is never paid twice */
+  _arrowsRelayCredit(ps, q, now) {
+    if (!this._arrowsOn() || !Array.isArray(q)) return null;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i];
+      if (x && x.paid && !x.credited && !(x.ids && x.ids.size) && now - x.at <= ARROWS.PAID_MS) return x;
+    }
+    return null;
+  },
   /* May a bow special's claim land?  Only once its volley's arrows were
      paid at their relays (one an arrow), within the special's window */
   _arrowsVolleyPaid(ps, now) {
@@ -152,12 +193,25 @@ export const arrowsMethods = {
     const a = ps._arw;
     return !!(a && a.volAt && now - a.volAt <= ARROWS.VOLLEY_MS);
   },
+  /* v2.3.7200 (card ARW part 3, sitting 87's mend 2): a bow SPECIAL's claim
+     (combat.js, on a monster; _arrowsPvpDry, on a player) takes one of its
+     volley's paid arrows, or is dropped.  _arrowsVolleyPaid above stays the
+     window's question for the ordinary claims a paid volley lets through
+     (its chips, its planted arrows: bowshot.js _bowShotDrop) */
+  _arrowsVolleyTake(ps, now) {
+    if (!this._arrowsOn() || !ps) return true;
+    if (!this._arrowsVolleyPaid(ps, now)) return false;
+    const a = ps._arw;
+    if (!(a.vol > 0)) return false;
+    a.vol -= 1;
+    return true;
+  },
   /* combat.js _resolvePvPAttack: true when this bow claim on a player is
      dropped -- no arrow paid lately and none in the bag.  A sparring clone
      never uses arrows. */
   _arrowsPvpDry(ps, special, now) {
     if (!ps || ps._spar || !this._arrowsOn()) return false;
-    if (special) return !this._arrowsVolleyPaid(ps, now);
+    if (special) return !this._arrowsVolleyTake(ps, now);   /* v2.3.7200 (part 3): one claim an arrow paid */
     const a = ps._arw;
     if (a && a.paidAt && now - a.paidAt <= ARROWS.PAID_MS) return false;
     return !this._arrowLostPay(ps, now);

@@ -1458,7 +1458,11 @@ export function setupWebSocket(ctx) {
                            the monster_kill handler) as the only
                            places that know the kill happened. */
                         localM.alive = false;
-                        if (!localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
+                        /* v2.3.7112: not under S._serverLoot -- the worker's loot_drop is the
+                           pile, and this one's pickup put a remnant in the page's bag the worker
+                           never held (the Mayor's endless Claim: combatHelpers.js
+                           dropLocalRemnantOnce's note; gameEvents.js's monster_kill already skips it) */
+                        if (!S._serverLoot && !localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
                           localM._lootDropped = true;
                           var _shardA = rollMonsterShard(S.currentZone);
                           S.groundLoot.push({
@@ -2405,6 +2409,12 @@ export function setupWebSocket(ctx) {
           case 'carve_refused':
           case 'arrows_out':
             { if (msg.from || !(S._serverCaps && S._serverCaps.arrows)) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; try { onArrowsWire(S, msg.type, msg.payload, arrowsFx(S)); } catch (_aw) { /* display only */ } break; }
+          /* v2.3.7200 (card ARW part 3): the arrows' switch thrown live (`arrows` or
+             `bowshot`, server/src/arrows.js _arrowsFlagChanged), as draw_gather: caps.arrows
+             as a join would now advertise it, so a bow the worker shoots free is never held
+             dry by the page's gate.  Privileged there; a relayed copy (`from`) is never taken. */
+          case 'arrows_cap':
+            { if (msg.from) break; if (S._serverCaps) S._serverCaps.arrows = msg.on ? 1 : undefined; break; }
           /* ═══ v2.3.3525: LIL BRO'S RACE (server/src/race.js) ═══
              The course and the gun, a flag touched, the end.  Here, in the
              direct switch, not the default branch: that hands everything to

@@ -193,19 +193,25 @@ export const bowShotMethods = {
     if (!ps) return;
     if (typeof this._arrowPay === 'function' && !this._arrowPay(session, ps, payload, now)) return false;
     if (payload.isStaff || payload.isSpecial || !this._bowShotOn()) return;
+    /* v2.3.7200 (card ARW part 3, sitting 87's mend 3): this arrow was PAID
+       from the bag here -- its shot carries the mark, so a claim of it that
+       falls to the lost path below (its reach or path missed) never pays a
+       second arrow for it (arrows.js _arrowsRelayCredit) */
+    const paid = typeof this._arrowsOn === 'function' && this._arrowsOn();
     const sw = (typeof payload.ts === 'number' && Number.isFinite(payload.ts)) ? payload.ts : null;
     /* a paid retreat's arrow is an arrow more, never the bow's own: counted
        free while the retreat the worker charged is on (movement.js
        _rollStamp, kind 'retreat') */
     if (payload.retreat && ps._rollKind === 'retreat' && now <= (ps._rollUntil || 0) + BOW_SHOT.RETREAT_SLACK_MS) {
       const st = this._bowShotState(ps);
-      st.q.push({ sw, at: now, ids: null });
+      st.q.push({ sw, at: now, ids: null, paid });
       if (st.q.length > BOW_SHOT.KEPT) st.q.shift();
       return;
     }
     const shot = this._bowShotCount(ps, sw, null, now, this._bowReachOn() ? this._bowShotOrigin(ps) : null);
     /* v2.3.5904: and its line, with `bowpath` (THE PATH) */
     if (shot && this._bowPathOn()) shot.p = this._bowShotLine(ps, payload);
+    if (shot) shot.paid = paid;
   },
   /* one arrow from the allowance (refilled at the bow's own rate), or null */
   _bowShotCount(ps, sw, key, now, o) {
@@ -261,11 +267,17 @@ export const bowShotMethods = {
          sending no relays keeps no reach it lost (THE REACH) */
       if ((reachOn || pathOn) && !this._bowShotLostHas(s, now)) return false;   /* v2.3.5904: the path's too */
       /* v2.3.7200 (card ARW): ...and its arrow from the bag, so a relay
-         skipped saves no arrow (arrows.js _arrowLostPay; with none, no claim) */
-      if (typeof this._arrowsOn === 'function' && this._arrowsOn() && this._arrowsHeld(ps) < 1) return false;
+         skipped saves no arrow (arrows.js _arrowLostPay; with none, no claim).
+         Part 3 (sitting 87's mend 3): unless an arrow PAID at its relay is
+         still unclaimed -- an honest shot whose claim missed its reach or
+         path lands here, and its arrow was paid once already (10 -> 9,
+         never 10 -> 9 -> 8): that arrow is this claim's, nothing more paid */
+      const credit = typeof this._arrowsRelayCredit === 'function' ? this._arrowsRelayCredit(ps, live, now) : null;
+      if (!credit && typeof this._arrowsOn === 'function' && this._arrowsOn() && this._arrowsHeld(ps) < 1) return false;
       const drawn = !!this._bowShotCount(ps, null, key, now);
       if (drawn && (reachOn || pathOn)) s.lost -= 1;
-      if (drawn && typeof this._arrowLostPay === 'function') this._arrowLostPay(ps, now);
+      if (drawn && credit) credit.credited = true;   /* its arrow covers this one lost claim; it keeps its own target (bow-reach §3) */
+      else if (drawn && typeof this._arrowLostPay === 'function') this._arrowLostPay(ps, now);
       return drawn;
     }
     if (!shot.ids) shot.ids = new Set();

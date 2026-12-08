@@ -1358,8 +1358,10 @@ export const combatMethods = {
        opened, one special's shape a window (hitproof.js); else it rolls as an
        ordinary hit, under the ordinary lane below -- never dropped */
     /* v2.3.7200 (card ARW): a bow special's claims land only once its
-       volley's arrows were paid at their relays (arrows.js) */
-    if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyPaid(attackerPs, _hpNow)) { this._hpTally('shot', attackerPs); return; }
+       volley's arrows were paid at their relays (arrows.js); part 3
+       (sitting 87's mend 2): ONE claim an arrow paid, so a volley loosed
+       with 1 or 2 arrows lands 1 or 2 (_arrowsVolleyTake) */
+    if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyTake(attackerPs, _hpNow)) { this._hpTally('shot', attackerPs); return; }
     if (_hp && isSpecial) {
       if (this._pveSpecialTake(attackerPs, _effSlot, monsterId, _orbsWire, _hpNow)) this._hpTally('paid');
       else { isSpecial = false; this._hpTally('unpaid'); }

@@ -106,6 +106,92 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   check('1. the room dies before the carve\'s write: the stored bag has neither change (the log and its arrows are one run)',
     rec && rec.inventory.wood_softwood === 2 && !rec.inventory.arrows, rec && rec.inventory);
 }
+/* v2.3.7200 (card ARW part 3, sitting 87's mend 1): THE GUARD the case above
+   could not be -- an `await` between the log's take and the arrows' give, a
+   save between them, or a refusal after the take (a stack "full") all left
+   it green.  Each is planted and goes red here. */
+{
+  /* the running room: the moment the handler returns (never awaited), both
+     changes are in the bag; and they reach storage in exactly ONE batch,
+     so a restart after the carve's first batch never finds one without the
+     other (crashAt(b0 + 1)) */
+  const storage = makeStorage();
+  const t = await setup(undefined, { storage });
+  t.ps.inventory.wood_maple_wood = 1;
+  t.ps.inventory.arrows = 3;
+  t.room._saveRpg(t.pid, t.ps);
+  await settle();
+  T += 120_000;   /* the player's save pace full: the carve saves at once */
+  const b0 = storage.batches();
+  storage.crashAt(b0 + 1);
+  const r = t.room._handleCarveArrows(t.session, { log: 'wood_maple_wood' });
+  const midLog = Object.prototype.hasOwnProperty.call(t.ps.inventory, 'wood_maple_wood');
+  const midArrows = arrowsOf(t.ps);
+  check('1. the carve is ONE synchronous run: the moment its handler returns (no await), the log is gone AND the 100 are in',
+    !(r && typeof r.then === 'function') && !midLog && midArrows === 103, { async: !!(r && typeof r.then === 'function'), midLog, midArrows });
+  await settle();
+  const rec = storage._store.get('rpg:' + t.pid);
+  check('1. ...written in exactly ONE batch: a restart after it finds the log gone and the 100 in, never one without the other',
+    storage.batches() - b0 === 1 && rec && !Object.prototype.hasOwnProperty.call(rec.inventory, 'wood_maple_wood') && rec.inventory.arrows === 103,
+    { batches: storage.batches() - b0, inv: rec && rec.inventory });
+}
+{
+  /* the give is never refused once the log is taken: no stack is "full"
+     (the owner: no play caps), whatever the bag holds */
+  const t = await setup();
+  for (const [held, keys] of [[9_999, 0], [99_999, 0], [1_000_000_000, 0], [0, 400]]) {
+    for (const k of Object.keys(t.ps.inventory)) delete t.ps.inventory[k];
+    for (let i = 0; i < keys; i++) t.ps.inventory['fish_k' + i] = 1;
+    if (held) t.ps.inventory.arrows = held;
+    t.ps.inventory.wood_cedar_wood = 1;
+    const n0 = t.sent('carve_refused').length;
+    t.room._handleCarveArrows(t.session, { log: 'wood_cedar_wood' });
+    const refused = t.sent('carve_refused').length > n0;
+    const logGone = !Object.prototype.hasOwnProperty.call(t.ps.inventory, 'wood_cedar_wood');
+    check('1. a carve with ' + held + ' arrows and ' + keys + ' other stacks: the log taken and the 100 given, no refusal after the take',
+      !refused && logGone && arrowsOf(t.ps) === held + 100, { refused, logGone, arrows: arrowsOf(t.ps) });
+  }
+}
+{
+  /* the syntax tree: in _handleCarveArrows nothing is awaited, and after the
+     log's bagTake no statement returns, throws or refuses -- every refusal
+     comes before anything is taken (a planted `if (...) return
+     refuse('full')` after the take turns this red whatever the bag holds) */
+  const { readFileSync } = await import('node:fs');
+  const { createRequire } = await import('node:module');
+  let B = null;
+  for (const pkg of ['server/package.json', 'package.json']) {
+    try { const req = createRequire(new URL('../../' + pkg, import.meta.url)); const tr = req('@babel/traverse'); B = { parse: req('@babel/parser').parse, traverse: tr.default || tr }; break; } catch (e) { /* the next */ }
+  }
+  check('1. @babel/parser and @babel/traverse load (npm install in the root or server/)', !!B);
+  if (B) {
+    const src = readFileSync(new URL('../src/arrows.js', import.meta.url), 'utf8');
+    const ast = B.parse(src, { sourceType: 'module' });
+    let fn = null;
+    B.traverse(ast, { ObjectMethod(p) { if (p.node.key && p.node.key.name === '_handleCarveArrows') { fn = p; p.stop(); } } });
+    const found = { fn: !!fn, async: !!(fn && (fn.node.async || fn.node.generator)), awaits: 0, after: [] };
+    if (fn) {
+      fn.traverse({ AwaitExpression() { found.awaits++; }, YieldExpression() { found.awaits++; } });
+      const body = fn.node.body.body;
+      const isTake = (st) => { let hit = false; B.traverse(st, { CallExpression(q) { if (q.node.callee.name === 'bagTake') hit = true; } }, fn.scope, null, fn); return hit; };
+      const at = body.findIndex(isTake);
+      found.take = at;
+      for (const st of at < 0 ? [] : body.slice(at + 1)) {
+        if (st.type === 'ReturnStatement' || st.type === 'ThrowStatement') found.after.push(st.type + '@' + st.loc.start.line);
+        B.traverse(st, {
+          Function(q) { q.skip(); },
+          ReturnStatement(q) { found.after.push('return@' + q.node.loc.start.line); },
+          ThrowStatement(q) { found.after.push('throw@' + q.node.loc.start.line); },
+          CallExpression(q) { if (q.node.callee.name === 'refuse') found.after.push('refuse@' + q.node.loc.start.line); },
+        }, fn.scope, null, fn);
+      }
+      const give = body.findIndex((st, i) => i > at && /bagGive\(/.test(src.slice(st.start, st.end)));
+      found.give = give;
+    }
+    check('1. the syntax tree: _handleCarveArrows awaits nothing, and nothing after the log\'s take returns, throws or refuses; the give is the next statement',
+      found.fn && !found.async && found.awaits === 0 && found.take >= 0 && found.after.length === 0 && found.give === found.take + 1, found);
+  }
+}
 {
   const t = await setup();
   t.ps.inventory.wood_pine_log = 1; t.ps.inventory.fish_cod = 4; t.ps.inventory.arrows = 7;
@@ -194,6 +280,68 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   const r = [0, 1, 2].map(() => t.relay({ isSpecial: true, volley: 1 }));
   check('4. a volley with no arrows: its relays refused, its window lets no claim through', r.every((x) => x === false)
     && t.room._arrowsVolleyPaid(t.ps, T) === false && t.drop('m_a') === true, r);
+}
+
+/* v2.3.7200 (card ARW part 3, sitting 87's mend 2): a volley loosed with 1 or
+   2 arrows lands 1 or 2 claims, never 3 for 1 -- through the real claim
+   (combat.js _handleMonsterDamage), one claim an arrow paid */
+{
+  const t = await setup();
+  /* a monster built the room's way (a zone's table: the Wheel's own come
+     from its bake), then set in the archer's Wheel 300 px east */
+  const zc = t.room._getZoneConfig('meadow');
+  const spawn = (zc && zc.spawns && zc.spawns[0]) || { arch: 'fodder' };
+  const mk = (id) => {
+    const m = t.room._makeZoneMonster('meadow', zc, spawn, id, t.ps.x + 300, t.ps.y, 3);
+    m.x = t.ps.x + 300; m.y = t.ps.y;
+    m.hp = m.maxHp = 1e7; m.alive = true; m.atkCd = T + 1e9;
+    t.room.monsters[WHEEL_ZONE].push(m);
+    return m;
+  };
+  const claim = (m) => { const hp0 = m.hp; delete t.ps._monHitCad; t.room._handleMonsterDamage(t.session, { monsterId: m.id, zone: WHEEL_ZONE, slot: 'ranged', special: true, part: 3 }); return hp0 - m.hp; };
+  const volley = (held) => {
+    T += 10_000; t.ps._pveSpec = undefined; t.ps.mana = t.ps.maxMana = 1000;
+    if (held) t.ps.inventory.arrows = held; else delete t.ps.inventory.arrows;
+    const m = mk('arw_v' + held);
+    t.room._pveSpecialPaid(t.ps, T);
+    const relays = [0, 1, 2].map((i) => t.relay({ isSpecial: true, volley: 1, delayMs: i * 60 }));
+    const got = [];
+    for (let i = 0; i < 3; i++) { T += 200; got.push(claim(m)); }
+    return { relays, landed: got.filter((d) => d > 0).length, left: arrowsOf(t.ps) };
+  };
+  const three = volley(10), two = volley(2), one = volley(1), none = volley(0);
+  check('4. a volley with 10 in the bag: three relays paid, three claims land (7 left)', three.landed === 3 && three.left === 7, three);
+  check('4. ...with 2: two relays paid, the third refused, and TWO claims land, never three', two.relays.filter((r) => r !== false).length === 2 && two.landed === 2 && two.left === 0, two);
+  check('4. ...with 1: one paid, ONE claim lands (sitting 87: three landed for one arrow)', one.relays.filter((r) => r !== false).length === 1 && one.landed === 1 && one.left === 0, one);
+  check('4. ...with none: nothing paid, nothing lands', none.relays.every((r) => r === false) && none.landed === 0, none);
+}
+
+/* v2.3.7200 (card ARW part 3, sitting 87's mend 3): one honest shot pays ONE
+   arrow -- its relay paid it, and a claim of it that misses the shot's
+   reach or path falls to the lost path, which must not pay again */
+{
+  const t = await setup();
+  t.ps.inventory.arrows = 10;
+  T += 5000;
+  /* the relay: an arrow shot due west (ang = PI), paid at the relay */
+  t.relay({ ang: Math.PI });
+  const afterRelay = arrowsOf(t.ps);
+  /* its claim names m_a, due EAST: off the shot's path, so the lost path */
+  T += 300;
+  const landed = !t.drop('m_a');
+  check('3. one honest shot whose claim misses its path: the relay paid one (10 -> 9), the lost path pays none (never 9 -> 8)',
+    afterRelay === 9 && arrowsOf(t.ps) === 9, { afterRelay, now: arrowsOf(t.ps), landed });
+  /* that paid arrow covers ONE lost claim: a second pays from the bag */
+  T += 300;
+  const second = !t.drop('m_b');
+  check('3. ...and its arrow covers one lost claim only: a second claim with no relay pays its own (9 -> 8)', !second || arrowsOf(t.ps) === 8, { second, now: arrowsOf(t.ps) });
+  /* an old paid arrow (past ARROWS.PAID_MS) covers nothing */
+  T += 10_000;
+  t.relay({ ang: Math.PI });
+  T += ARROWS.PAID_MS + 1000;
+  const n0 = arrowsOf(t.ps);
+  const late = !t.drop('m_a');
+  check('3. ...a paid arrow older than ARROWS.PAID_MS covers no lost claim (the claim pays its own)', !late || arrowsOf(t.ps) === n0 - 1, { late, n0, now: arrowsOf(t.ps) });
 }
 
 /* ── a claim on a player ── */
