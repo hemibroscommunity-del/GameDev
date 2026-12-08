@@ -16,6 +16,7 @@ import { getGearFrame } from '../gearSheets.js';
 import { getWeaponHandle } from '../playerAnchors.js';
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { weaponTint } from '../traits/materialTints.js';
+import { forgetGripHole } from '../textFill.js';   /* v2.3.7191: the hole's cache is told when the hole is emptied */
 
 /* ── v2.3.6200: level 0 ── */
 /* v2.3.2925: display px the carried greatsword shifts right while its grip
@@ -87,7 +88,10 @@ export function clearGripHole(spr) {
        E/SW/NE (or sheathed, swung, blocked) it drew as a solid white 4.2px dot
        at the grip, over the torso, until he faced E/SW/NE again. */
     const hole = spr._gripHoleGfx;
-    if (hole && !hole.destroyed) { hole.clear(); hole.visible = false; }
+    /* v2.3.7191: ...and tell the cache that drew it (textFill.js
+       forgetGripHole): an emptied hole whose key still stood was never
+       drawn again, and the handle showed over the fist after every swing */
+    if (hole && !hole.destroyed) { hole.clear(); hole.visible = false; forgetGripHole(hole); }
     /* ...and the shine's clip box (lightfx/glint.js) was pinned to the frame
        the MASKED texture had.  It only refreshes while a mask is on, so it
        outlived the hole: an E/SW/NE box laid over the south art cut the tip

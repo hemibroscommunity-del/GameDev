@@ -20,7 +20,17 @@
  *
  * Deliberately NOT used by rare / user-paced sites (equip, shop,
  * settings, respawn): those are one-off writes where inline is fine
- * and immediate persistence is the least surprising behavior. */
+ * and immediate persistence is the least surprising behavior.
+ *
+ * v2.3.7191: (no longer the whole truth.  v2.3.7181 moved eight more
+ * writers here, all of them handlers of the worker's messages in
+ * gameEvents.js and wsClient.js, some of them the answer to a rare tap: a
+ * stat spent, a shield bought.  The paragraph above is still true of the
+ * sites that write on a TAP, in the panels and BroTown.  A site may come
+ * here only if nothing reloads or wipes the page behind it: the two that do
+ * call cancelRpgSave first, below.  And nothing flushes when the page is
+ * closed: a change made in the last 800 ms is in the worker's record, which
+ * wins at the next join, and not in this cache.) */
 
 const MIN_GAP_MS = 800;
 let _timer = null;

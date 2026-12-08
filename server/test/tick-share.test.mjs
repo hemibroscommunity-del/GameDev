@@ -20,10 +20,15 @@
  *   4. The monster scan asks the safe-ground rule only of a player who would
  *      be the nearest: a nearer player on the safe ground is passed over for
  *      one off it, and a nearer one who provoked the monster is picked.
+ *   6. v2.3.7191: item 1 compared a message only for the phone it was BUILT
+ *      for.  The Wheel's shared frames (v2.3.7183) are TAKEN by the phones
+ *      after the first: each of those is compared too now, and section 6 is
+ *      a room that makes them (its break proofs are at the case).
  */
 import { GameRoom } from '../src/index.js';
 import { WHEEL_SPAWNS, WHEEL_CENTRE, WHEEL_SAFE_R } from '../src/wheelspawns.js';
 import { WHEEL } from '../src/wheelzone.js';
+import { FAR_PLAYERS } from '../src/tick.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -364,6 +369,102 @@ function interestBefore3242(session, ps, monsters) {
   const r1 = room._wheelInterest({}, { x: 21500, y: 21500 }, monsters, room._wheelMonsterGrid(monsters));
   const r2 = room._wheelInterest({ _wheelSeen: new Set(r1.seen) }, { x: 21500, y: 21500 }, monsters, room._wheelMonsterGrid(monsters));
   check('5h nothing new in reach: an empty `entered`, and the shared empty set is still empty after it all', r2.entered.size === 0 && r2.seen.size === r1.seen.size);
+}
+
+/* ── 6. v2.3.7191: a frame TAKEN from the tick's cache is the taker's own ──
+   Since v2.3.7183 the v2 phones in the Wheel with nothing of their own in a
+   tick take ONE frame between them (tick.js: the keys `|*n`, and `|*f` on a
+   far send); a phone with monsters changing in its reach, or with its own
+   list of the players near it, is still on its own (`|u:` and its id).
+   Section 1's comparison was made only for the phone a frame was BUILT for,
+   and section 1's room never makes a shared Wheel key at all: every tick of
+   it has a mover far from somebody (counted at f8d47720: 8,400 frames built
+   for one phone each, not one shared).  So no test compared what the other
+   phones took, and a part that is one phone's own put under a shared key
+   would have gone to the rest with section 1 green.  tick.js now compares
+   every frame taken as well, and counts them (`verify.taken`).
+
+   Four v2 phones in the Wheel and nobody else, so a frame taken here IS one
+   of the Wheel's shared ones.  `a` and `b` stand in the middle of the town,
+   no monster in reach; `ma` and `mb` out by its edge on either side, each
+   among monsters, each near one of the two and far from the other.  A
+   monster by each of them is marked changed before every tick but the last
+   (where the monsters are held still), so nothing here waits on what the
+   monsters choose to do.
+
+   BREAK PROOFS, each tried 2026-12-08 on a copy of tick.js, one clause of
+   the key's rule taken out at a time (`noMonDelta && (!plan || plan.far)`,
+   `noMonDelta` being "nothing new in reach, and nothing changed in reach"):
+   - the players clause (`&& (!plan || plan.far)` dropped): FAIL 6a, 6c --
+     `b` took the frame built for `a` and heard `ma`.
+   - the changed-monsters clause (`noMonDelta` as `interest.entered.size ===
+     0` alone): FAIL 6a, 6b, 6d -- `ma` and `mb` took `a`'s frame and heard
+     nothing of their monsters.
+   - the new-in-reach clause (`interest.entered.size === 0 &&` dropped): FAIL
+     6a, 6e.  No other suite held this one, before or after (fourteen were
+     tried: the six more that set `_tickShareVerify`, and eight that tick a
+     room in the Wheel or name its interest).
+   - tick.js's `else if (verify)` branch taken out: FAIL 6b, 6d (no frame is
+     counted as taken).
+   With the comparison as it was before v2.3.7191 and sections 1 to 5 alone,
+   each of the three clauses could go and this suite stayed green, 23 of 23. */
+{
+  const { room, tickFn } = await makeRoom();
+  /* every step goes out: steady-movers would rightly hold a small one on its
+     line (steadymovers.js; far-players.test does the same) */
+  room._liveFlags = { steadymovers: false };
+  const D = 400, R = D + FAR_PLAYERS.NEAR_R - 100;   /* `ma` is near `a` (R - D) and far from `b` (R + D) */
+  const P = {};
+  for (const [k, dy] of [['a', D], ['b', -D], ['ma', R], ['mb', -R]]) {
+    P[k] = await join(room, 'tk' + k, { pv: 2 });
+    await move(room, P[k], WHEEL_CENTRE[0], WHEEL_CENTRE[1] + dy, 'wheel');
+  }
+  const verify = { checked: 0, mismatched: 0, first: null };
+  room._tickShareVerify = verify;
+  const reach = (p) => [...([...room.sessions.values()].find((s) => s.id === p.id)._wheelSeen || [])];
+  /* one tick with a line of chat in it: what each phone got, how many frames
+     were built and how many taken */
+  const step = (stir = true) => {
+    if (stir) for (const p of [P.ma, P.mb]) room._markMonsterDirty('wheel', reach(p)[0]);
+    room.eventBuffer.push({ type: 'chat', from: P.a.id, payload: { id: P.a.id, name: 'S', text: 'line', color: '' } });
+    for (const k in P) P[k].ws.sent.length = 0;
+    const built = verify.checked, taken = verify.taken || 0;
+    tickFn();
+    const got = {};
+    for (const k in P) got[k] = P[k].ws.sent.map((s) => JSON.parse(s)).find((d) => d.type === 'tick') || {};
+    return { built: verify.checked - built, taken: (verify.taken || 0) - taken, got, hears: (k) => Object.keys(got[k].players || {}).join() };
+  };
+  tickFn();   /* the roster's tick: each phone has now seen what is in its reach */
+  const quiet = step();
+  await move(room, P.ma, P.ma.x + 3, P.ma.y, 'wheel');
+  await move(room, P.mb, P.mb.x + 3, P.mb.y, 'wheel');
+  const both = step();
+  room._liveFlags = { steadymovers: false, far_ms: 100 };
+  room._farLastAt = 0;   /* the last far send long ago: one is due, with `ma`'s step in it */
+  await move(room, P.ma, P.ma.x + 3, P.ma.y, 'wheel');
+  const far = step();
+  /* the monsters hold still for one tick, so not one of the Wheel's has
+     changed, and `b` steps to where the one nearest it is just in its reach */
+  room._liveFlags = { steadymovers: false };
+  room._tickMonsters = () => {};
+  const off = (m) => Math.hypot(m.x - P.b.x, m.y - P.b.y);
+  const m0 = room._ensureZoneMonsters('wheel').reduce((n, m) => (off(m) < off(n) ? m : n));
+  const part = 1 - (WHEEL.INTEREST_R - 20) / off(m0);   /* of the way to it: 20 px inside the reach */
+  await move(room, P.b, P.b.x + (m0.x - P.b.x) * part, P.b.y + (m0.y - P.b.y) * part, 'wheel');
+  const still = step(false);
+  check('6a no frame differed from the old build for its phone, built or TAKEN', verify.mismatched === 0, verify.first);
+  check('6b a quiet tick: `a` and `b` take one frame between them; the two among monsters are on their own, and theirs carry their monsters',
+    quiet.built === 3 && quiet.taken === 1 && !!quiet.got.a.events && !!quiet.got.b.events && !quiet.got.a.monsters && !quiet.got.b.monsters && !!quiet.got.ma.monsters && !!quiet.got.mb.monsters,
+    { built: quiet.built, taken: quiet.taken, a: Object.keys(quiet.got.a), b: Object.keys(quiet.got.b), ma: Object.keys(quiet.got.ma), mb: Object.keys(quiet.got.mb) });
+  check('6c `ma` and `mb` both step: `a` hears only `ma` and `b` only `mb`, each in a frame of its own (none taken)',
+    both.built === 4 && both.taken === 0 && both.hears('a') === P.ma.id && both.hears('b') === P.mb.id,
+    { built: both.built, taken: both.taken, a: both.hears('a'), b: both.hears('b') });
+  check('6d a far send (`far_ms`): `b`, far from `ma`, hears it in the frame it takes from `a`',
+    far.built === 3 && far.taken === 1 && far.hears('a') === P.ma.id && far.hears('b') === P.ma.id,
+    { built: far.built, taken: far.taken, a: far.hears('a'), b: far.hears('b') });
+  check('6e a tick on which no monster changed, and one comes into `b`\'s reach: `b` is sent it, and nobody else any monster',
+    ((still.got.b.monsters || {}).wheel || []).some((m) => m.id === m0.id) && !still.got.a.monsters && !still.got.ma.monsters && !still.got.mb.monsters,
+    { built: still.built, taken: still.taken, a: Object.keys(still.got.a), b: Object.keys(still.got.b), ma: Object.keys(still.got.ma), mb: Object.keys(still.got.mb) });
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

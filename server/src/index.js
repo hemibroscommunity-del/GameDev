@@ -23,7 +23,7 @@ export { Feedback } from './feedback.js';
 // v2.3.1114: server-authoritative elemental model (statuses / DoT /
 // collisions) -- see elemental.js header for what is and isn't ported.
 import { WEAPON_STASH_CAP_NEW } from './gearstash.js';   /* v2.3.4224 */
-import { tickElementStatuses, elementMoveMult, thornRecoil } from './elemental.js';
+import { tickElementStatuses, elementMoveMult, thornRecoil, hasElementStatus } from './elemental.js';
 // v2.3.1115 (P4 slice 2): embedded data tables moved to data.js -- the
 // lookup methods stay (call sites unchanged); only the literals moved.
 import {
@@ -1721,8 +1721,9 @@ export class GameRoom {
     // seven versions while snowballs and boss abilities were directional.
     // If you add a reader here, take the full record or widen this comment.
     const playersByZone = new Map();
-    for (const [id, ps] of Object.entries(this.playerState)) {
-      if (ps.dead || ps.disconnected || !ps.z) continue;
+    for (const id in this.playerState) {
+      const ps = this.playerState[id];
+      if (!ps || ps.dead || ps.disconnected || !ps.z) continue;
       if (ps._spar) continue;   /* v2.3.3265: no monster sees a sparring clone (spar.js) */
       let arr = playersByZone.get(ps.z);
       if (!arr) playersByZone.set(ps.z, arr = []);
@@ -1755,6 +1756,11 @@ export class GameRoom {
       const _rests = zoneId === WHEEL_ZONE ? this._wheelRestTest(playersInZone) : null;
       const _awake = _rests ? [] : null;
       let _resting = 0;
+      /* v2.3.7183: live monsters with active elemental statuses.
+         v2.3.7191: ...by a status ON them (elemental.js hasElementStatus),
+         not by the holder, which every monster that has once died keeps
+         empty: the list was nearly every live monster, on every tick */
+      let _statusMons = null;
 
       for (const m of monsters) {
         // Respawn check
@@ -1768,6 +1774,7 @@ export class GameRoom {
           }
           continue;
         }
+        if (hasElementStatus(m)) (_statusMons || (_statusMons = [])).push(m);
         /* v2.3.3299: a live monster nobody is near does nothing this tick
            (its respawn, above, stays on time) */
         if (_rests) {
@@ -2396,12 +2403,17 @@ export class GameRoom {
       // kill pipeline as weapon hits, so DoT kills award XP, gold and
       // loot exactly like a landed blow.  DoT kills resolve with slot
       // 'dot' so melee lifesteal correctly denies ('not-melee').
-      for (const m of monsters) {
-        if (!m.alive || !m.statuses) continue;
-        const dotEvents = tickElementStatuses(m, this.TICK_RATE / 1000, now);
-        for (const ev of dotEvents) {
-          if (m.hp <= 0) break;
-          this._applyMonsterDot(zoneId, m, ev.dmg, ev.sourceId, ev.statusId);
+      // v2.3.7183: iterate only monsters collected with active statuses above
+      // rather than scanning all 1,920 Wheel monsters a second time every tick.
+      if (_statusMons) {
+        for (let _si = 0; _si < _statusMons.length; _si++) {
+          const m = _statusMons[_si];
+          if (!m.alive || !m.statuses) continue;
+          const dotEvents = tickElementStatuses(m, this.TICK_RATE / 1000, now);
+          for (const ev of dotEvents) {
+            if (m.hp <= 0) break;
+            this._applyMonsterDot(zoneId, m, ev.dmg, ev.sourceId, ev.statusId);
+          }
         }
       }
 
@@ -3351,7 +3363,8 @@ export class GameRoom {
   // Rate calibration is approximate -- see plan file "Regen rate math".
   _tickPlayerRegen() {
     const now = Date.now();
-    for (const [id, ps] of Object.entries(this.playerState)) {
+    for (const id in this.playerState) {
+      const ps = this.playerState[id];
       if (!ps || ps.dying || ps.dead || ps.disconnected) continue;
       if (typeof ps.hp !== 'number' || typeof ps.maxHp !== 'number') continue;
       const ooc = (now - (ps.lastDamageAt || 0)) > 5000;
@@ -3588,7 +3601,7 @@ export class GameRoom {
            Any value-bearing mutation (coins, inventory, loot, forge,
            trade) calls _saveRpg directly on its own path and is untouched
            by this -- rule 7's money-at-rest guarantee is not weakened. */
-        this._queuePlayerStateFlush(id);
+        this._queuePlayerStateFlush(id, 'vitals');   /* v2.3.7183: pools-only regen fast path */
         if (!ps._regenSaveAt || now - ps._regenSaveAt >= this.REGEN_SAVE_MS) {
           this._saveRpg(id, ps); // stamps _regenSaveAt / clears _regenDirty
         } else {
@@ -4194,9 +4207,75 @@ export class GameRoom {
     return out;
   }
 
+  /* v2.3.7183: O(1) index over `this.sessions`, rebuilt when `this.sessions`
+     changes identity/size or an unjoined socket acquires an id (and by the
+     two lookups below, when a hit's socket has left the map or carries
+     another id).  Preserves LAST-match-wins for _wsBySessionId (v2.3.702) and
+     FIRST-match-wins for _sessionById.
+     v2.3.7191: IT IS NOT SELF-VALIDATING, as this note said.  Those checks
+     cannot see a session NAMED while the map is the size it was when the
+     index was made: a socket opened since, that joins as another closes.
+     Nothing looks at a MISS again, so a lookup of that player answers null;
+     and with an older socket of the same id still in the map the hit is the
+     OLDER one, which breaks LAST-match-wins (the review of 2026-12-07 played
+     both on these three methods alone).  In the room that is a send to one
+     player that goes nowhere, or to the socket that was replaced: their own
+     player_state, a trade's or a duel's other side, a kill's credit.
+     The index is right ONLY because its writers null `_wsByIdCache` on their
+     next line: the one write of a session's id (join.js, under
+     `session.id = msg.id`) and the three `sessions.delete` (leave.js).  A
+     new socket goes into the map with NO id (fetch, below), so it needs none:
+     no lookup answers it, and the map is one longer than the index knew.
+     A NEW writer of the map or of a session's id makes the same reset on its
+     next line.  session-door.test section 3 fails one that does not, and
+     plays the two cases with the resets and without. */
+  _sessionIndex() {
+    const map = this.sessions;
+    let unjoinedChanged = false;
+    if (this._wsByIdUnjoined) {
+      const u = this._wsByIdUnjoined;
+      for (let i = 0; i < u.length; i++) {
+        if (u[i] && u[i].id) { unjoinedChanged = true; break; }
+      }
+    }
+    if (this._wsByIdCache && this._wsByIdMap === map && this._wsByIdSize === map.size && !unjoinedChanged) {
+      return this._wsByIdCache;
+    }
+    const byWs = new Map();
+    const byFirstWs = new Map();
+    let unjoined = null;
+    for (const [ws, s] of map) {
+      if (s && s.id) {
+        byWs.set(s.id, ws);
+        if (!byFirstWs.has(s.id)) byFirstWs.set(s.id, ws);
+      } else if (s) {
+        (unjoined || (unjoined = [])).push(s);
+      }
+    }
+    this._wsByIdMap = map;
+    this._wsByIdSize = map.size;
+    this._wsByIdCache = byWs;
+    this._firstWsByIdCache = byFirstWs;
+    this._wsByIdUnjoined = unjoined;
+    return byWs;
+  }
+
   _sessionById(sessionId) {
-    for (const [, s] of this.sessions) {
-      if (s.id === sessionId) return s;
+    if (!sessionId) {
+      for (const [, s] of this.sessions) {
+        if (s.id === sessionId) return s;
+      }
+      return null;
+    }
+    this._sessionIndex();
+    const ws = this._firstWsByIdCache.get(sessionId);
+    if (ws !== undefined) {
+      const cur = this.sessions.get(ws);
+      if (cur && cur.id === sessionId) return cur;
+      this._wsByIdCache = null;
+      this._sessionIndex();
+      const retryWs = this._firstWsByIdCache.get(sessionId);
+      return retryWs !== undefined ? (this.sessions.get(retryWs) || null) : null;
     }
     return null;
   }
@@ -4205,11 +4284,22 @@ export class GameRoom {
     /* v2.3.702: LAST match wins -- Map iterates in insertion order, so if a
        stale same-id session somehow survives the join-time eviction, the
        newest socket (most recent join) is the live one. */
-    let found = null;
-    for (const [ws, s] of this.sessions) {
-      if (s.id === sessionId) found = ws;
+    if (!sessionId) {
+      let found = null;
+      for (const [ws, s] of this.sessions) {
+        if (s.id === sessionId) found = ws;
+      }
+      return found;
     }
-    return found;
+    const idx = this._sessionIndex();
+    const hit = idx.get(sessionId);
+    if (hit !== undefined) {
+      const cur = this.sessions.get(hit);
+      if (cur && cur.id === sessionId) return hit;
+      this._wsByIdCache = null;
+      return this._sessionIndex().get(sessionId) || null;
+    }
+    return null;
   }
 
   _despawnLoot(zone, lootId) {

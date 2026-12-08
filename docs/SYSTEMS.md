@@ -206,7 +206,7 @@ Parties, clans, guilds, friends, chat, emotes, duels, the arena, races, boards.
 
 - **Files**: `src/rendering/tables/`: social
 - **Files**: `server/src/`: party, clanparty, clans, guilds, alliance, friends, chatlanes, chatmod, chatguard, reservednames, silence, emotes, boards, arena, gladiator, duel, spar, race, leaderboard, power, statboards, lookform, sheet
-- **Files**: `src/game/`: lookForm, alliance, allyDrafts, duelDoor, partyDoor, arenaDoor, skullDoor, chat, chatChannel, chatColor, chatMute, emotes, emoteMoves, gesturePose, friendErrors, duelLock, duelPending, partyChip, partyEq, partyMarks, partyRows, peerDot, race, raceDoor, spar, sparTargets, bubbleSkins, boardBumps, dictation, ranksPage, playerSheet, sheetDraw, ranksDrum
+- **Files**: `src/game/`: lookForm, alliance, allyDrafts, duelDoor, partyDoor, arenaDoor, arenaPoll, skullDoor, chat, chatChannel, chatColor, chatMute, emotes, emoteMoves, gesturePose, friendErrors, duelLock, duelPending, partyChip, partyEq, partyMarks, partyRows, peerDot, race, raceDoor, spar, sparTargets, bubbleSkins, boardBumps, dictation, ranksPage, playerSheet, sheetDraw, ranksDrum
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#social)
 - **Words**: `party`, `clan`, `guild`, `alliance`, `friend`, `chat`, `emote`, `duel`, `arena`, `gladiator`, `spar`, `race`, `board`, `leaderboard`, `social`, `player-sheet`
@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)
@@ -286,7 +286,7 @@ Touch and the controls on a phone.
 
 A computer: keys, clicks, the wide window and its words.
 
-- **Files**: `src/game/`: deskCombos, deskKeyList, deskKeys, deskTeachState, deskWords, desktopControls, dashSidePref, say
+- **Files**: `src/game/`: deskCombos, deskKeyList, deskKeys, deskTeachState, deskWords, desktopControls, dashSidePref, say, teachRoute
 - **Files**: `src/ui/`: deskTeach, deskWide
 - **Doors**: `NAV_KEYS` in `src/game/deskKeys.js` (every key a computer player presses lives here, worn by its button (data-key))
 - **Switches**: [its rows in the switch table](SWITCHES.md#desktop)
@@ -346,6 +346,7 @@ Loading art in play: strips of 256 colours, the readers off the page's thread, b
 
 - **Files**: `src/rendering/`: zoneTextures, stripRead, stripPack, png8Decode, png8Worker, p256, webpImage, artBottoms, artHolds, workerCanvas, trimPack, trimRules, fxStrips, bodyBake, bodyBakeWorker, maskedBake, maskedBakeWorker, retintPalette, sharpPixels, tiledMaps
 - **Files**: `src/game/`: bakeKeep
+- **Files**: `src/game/`: lookGate
 - **Doors**: `loadTrackedStrip` in `src/rendering/zoneTextures.js` (art that loads while the world is in play)
 - **Switches**: [its rows in the switch table](SWITCHES.md#art)
 - **Words**: `art`, `strip`, `png`, `p256`, `bake`, `sprite`, `pic`
@@ -416,6 +417,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: feats
 - **Files**: `src/game/`: codexView, entityInspect, lootRows, codexGrid, codexBook
 - **Files**: `src/game/`: ownPlate
+- **Files**: `src/game/`: bandLook, railLook
 - **Files**: `src/game/`: hudArt
 - **Files**: `src/game/`: bigHud
 - **Files**: `src/game/`: ogHud

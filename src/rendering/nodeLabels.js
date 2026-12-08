@@ -59,9 +59,10 @@
  * (nodeNameNode), and nothing otherwise.  Trees and veins keep their tool's
  * picture.
  */
-import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, Texture, Cache } from 'pixi.js';
 import { gatherNeed } from '../data/lifeSkills.js';
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
+import { keepAsImage } from './keepAsImage.js';   /* v2.3.7185: keep node icon canvases as PNG images */
 
 /* The bag's tool pictures, and each one's opaque box in its own pixels
    (measured off the webps' alpha): the rod is a thin line in a wide margin
@@ -121,8 +122,14 @@ function load(key) {
       const done = () => {
         try {
           const cv = shrink(img, box);
-          NODE_LABEL_ICONS[key] = Texture.from(cv);
-          try { NODE_LABEL_ICONS_GRAY[key] = Texture.from(greyed(cv)); } catch (e) { /* the colour one, dimmed, stands in */ }
+          const tCol = Texture.from(cv);
+          NODE_LABEL_ICONS[key] = tCol;
+          try {
+            const tGray = Texture.from(greyed(cv));
+            NODE_LABEL_ICONS_GRAY[key] = tGray;
+            keepAsImage(tGray.source, Cache, { quiet: true });
+          } catch (e) { /* the colour one, dimmed, stands in */ }
+          keepAsImage(tCol.source, Cache, { quiet: true });
         } catch (e) { /* the label shows without it */ }
         resolve();
       };

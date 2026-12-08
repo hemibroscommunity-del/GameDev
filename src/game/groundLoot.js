@@ -22,28 +22,44 @@ import { saveRpgSoon } from '@/game/rpgSave.js'; /* v2.3.1356 */
 import { amLootRecipient, mayAsk } from '@/game/lootAsk.js'; /* v2.3.4364: one "may I ask" for the hand and the pet */
 import { dropWaitsForYou } from '@/game/itemDrop.js'; /* v2.3.3473: your own drop, left alone until you step off it */
 import { act } from '@/game/actions.js';   /* v2.3.5188: the page's requests leave through the action door (card K PR 7) */
+import { syncRpgState } from '@/networking/rpgSync.js';   /* v2.3.7181: coalesced React transition */
 export function updateGroundLootPickup(S, deps) {
+  /* v2.3.7181: skip empty groundLoot and compact in-place (zero per-frame array allocation) */
+  if (!S.groundLoot || !S.groundLoot.length) return;
   var P = S.player;
   var pixiRef = deps.pixiRef,
     setRpgState = deps.setRpgState,
     setLevelUpMsg = deps.setLevelUpMsg;
-        /* Pick up ground loot — walk over it */
-        if (S.groundLoot) {
-          S.groundLoot = S.groundLoot.filter(function (loot) {
+  var _glArr = S.groundLoot;
+  var _glNow = Date.now();
+  var _glW = 0;
+  for (var _gli = 0; _gli < _glArr.length; _gli++) {
+    var loot = _glArr[_gli];
+    if (_stepGroundLoot(loot, S, P, pixiRef, setRpgState, setLevelUpMsg, _glNow)) {
+      _glArr[_glW++] = loot;
+    }
+  }
+  if (_glW !== _glArr.length) {
+    _glArr.length = _glW;
+    S.groundLoot = _glArr;
+  }
+}
+
+function _stepGroundLoot(loot, S, P, pixiRef, setRpgState, setLevelUpMsg, _glNow) {
             /* Expire after 60 seconds (death drops use their own expiry
                timer; fodder slime + variant remnants persist forever
                until picked up — pickup-only inventory item, players
                shouldn't lose them to a 60 s clock). */
-            if (loot.isDeathDrop && loot.expiry && Date.now() > loot.expiry) return false;
+            if (loot.isDeathDrop && loot.expiry && _glNow > loot.expiry) return false;
             if (loot._expired) return false;
             /* v2.3.189: post-pickup despawn delay -- pile remains visible
                for 0.75 s after the pickup fires so the player's pickup
                animation has time to play before the pile pops out. */
-            if (loot._collected && loot._despawnAt && Date.now() > loot._despawnAt) {
+            if (loot._collected && loot._despawnAt && _glNow > loot._despawnAt) {
               try { if (pixiRef.current && pixiRef.current.disposeLootRef) pixiRef.current.disposeLootRef(loot); } catch (_e) {}
               return false;
             }
-            if (!loot.isDeathDrop && !isRemnantSkull(loot.skull) && Date.now() - loot.ts > 60000) return false;
+            if (!loot.isDeathDrop && !isRemnantSkull(loot.skull) && _glNow - loot.ts > 60000) return false;
             /* v2.3.3476: a corpse picks nothing up.  Lying on its own death
                pile it asked for it the moment it landed, the worker said yes
                (it read the phone's own "alive" flag: server/src/index.js
@@ -426,7 +442,7 @@ export function updateGroundLootPickup(S, deps) {
                  celebrateLevelUps (levelCelebration.js) — the Build
                  sheet's spend path is a level-up site now too. */
               celebrateLevelUps(S, S.rpg, { setLevelUpMsg: setLevelUpMsg, burstAt: P });
-              setRpgState(_objectSpread({}, S.rpg));
+              syncRpgState(setRpgState, S.rpg);
               saveRpgSoon(); /* v2.3.1356: debounced -- see rpgSave.js */
               /* v2.3.138: explicit Pixi dispose for the picked-up pile.
                  The orphan sweep would catch this next frame, but
@@ -436,10 +452,8 @@ export function updateGroundLootPickup(S, deps) {
                  that race regardless of whether the pile has a lootId. */
               /* v2.3.189: delayed despawn; see top-of-filter dispose. */
               loot._collected = true;
-              loot._despawnAt = Date.now() + 500;
+              loot._despawnAt = _glNow + 500;
               return true; /* keep visible for 0.75 s after pickup */
             }
             return true;
-          });
-        }
 }

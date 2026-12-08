@@ -161,5 +161,43 @@ check('1i the loop\'s melee start waits on !isSwinging, so it cannot start (and 
     res && [res.resonating, res.manaRestored, rpg.mana]);
 }
 
+/* v2.3.7188: an interrupted swing still expires, and idle updates do no sweep. */
+{
+  let now = 1000, sweeps = 0;
+  const finish = vm.runInNewContext('(' + cutBlock(MC, 'function finishExpiredSwing(S)') + ')', {
+    Date: { now: () => now }, clearSwingHitFlags: () => { sweeps++; },
+  });
+  const state = { isSwinging: false, swingTimer: 0 };
+  const update = MC.slice(MC.indexOf('export function updateMonsterCombat'));
+  for (let i = 0; i < 10; i++) finish(state);
+  check('5a the combat update runs expiration and an idle player needs no sweep',
+    update.includes('finishExpiredSwing(S);') && sweeps === 0);
+
+  state.isSwinging = true;
+  state.swingTimer = now;
+  finish(state);
+  state.isSwinging = false;   // shield, dodge or climb before expiration
+  now += 450;
+  finish(state);
+  check('5b an interrupted swing keeps its original 450 ms window', sweeps === 0);
+  now++;
+  finish(state);
+  finish(state);
+  check('5c the interrupted swing clears exactly once', sweeps === 1);
+
+  state.isSwinging = true;
+  state.swingTimer = now;
+  finish(state);
+  now += 300;
+  state.swingTimer = now;   // a fresh swing or special restarts the clock
+  now += 200;
+  finish(state);
+  check('5d the previous deadline cannot expire a fresh swing', state.isSwinging && sweeps === 1);
+  now += 251;
+  finish(state);
+  finish(state);
+  check('5e a completed swing ends once', !state.isSwinging && sweeps === 2);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

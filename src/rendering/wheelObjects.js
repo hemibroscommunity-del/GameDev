@@ -67,7 +67,7 @@ import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 import { assetUrl } from '../game/assetUrl.js';                  /* v2.3.6744: each sheet and page at its file's version (card KEEP) */
 import { loadSheetPage, freeSheetPage, forgetSheet } from './sheetPage.js';   /* v2.3.6744: ...the page at its OWN version, not the sheet's */
-import { leafSwayKind } from '../game/matterTable.js';   /* v2.3.7142: who sways is the matter table's leaf rule (card MAT) */
+import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): pre-upload object pages smoothly ahead of first draw */
 
 const BASE = '/world/objects/';
 const CACHE_PREFIX = 'wheel-object/';
@@ -328,6 +328,7 @@ async function loadPalettePage(url, image) {
   const src = makePaletteSource({ idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba,
     alphaMode: 'premultiplied-alpha', label, autoGarbageCollect: true, shapeRows: m.shapeRows || 0 });
   if (!src) return null;
+  queueGpuUpload(src, { priority: 0 });   /* v2.3.7186 (card PERF): pre-upload object page ahead of first draw */
   noteShape('page', m.stride, src._btPal.shapeRows);   /* v2.3.6960 */
   const sheet = new Spritesheet({ texture: new Texture({ source: src }), data: m.data, cachePrefix: CACHE_PREFIX });
   sheet.parseSync();
@@ -657,69 +658,80 @@ export class WheelObjects {
     }
 
     /* 2. a sprite for every object whose picture can reach the screen */
+    /* v2.3.7180 (card PERF PR 1): skip the spatial grid walk + Set rebuild when
+       camera bounds, page ready count, plot set and break events are unchanged. */
+    let ready = 0, mb = 0;
+    for (const [k, rec] of _pages) if (rec.state === 'ready') { ready++; mb += rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k]; }
     const under = underPlots(ix);   /* v2.3.7004: ...but none under a town plot (above) */
     const vx0 = cx - DRAW_MARGIN, vx1 = cx + viewW + DRAW_MARGIN, vy0 = cy - DRAW_MARGIN, vy1 = cy + viewH + DRAW_MARGIN;
-    const seen = this._seen || (this._seen = new Set());
-    seen.clear();
-    /* v2.3.3000: ...or whose SHADOW can.  The sun is upper left
-       (lightfx/zoneLight.js WHEEL_SUN), so a thing's shadow reaches lx x its
-       height to the right of it and ly x its height below its foot: a tall
-       pine just off the top or the left edge of the screen still darkens
-       the ground on it, and drawn only once its picture came on, its shadow
-       would pop in at the edge. */
-    const SLX = WHEEL_SUN.lx, SLY = WHEEL_SUN.ly;
-    each(ix, vx0 - ix.maxHalfW - SLX * ix.maxH, vy0 - SLY * ix.maxH, vx1 + ix.maxHalfW, vy1 + ix.maxH, (i) => {
-      const x = ix.o.x[i], y = ix.o.y[i], hw = ix.reach[ix.pk[i]], h = ix.h[ix.pk[i]];
-      if (x + hw + SLX * h < vx0 || x - hw > vx1 || y + SLY * h < vy0 || y - h > vy1) return;
-      /* v2.3.2995: broken, it is its shards (wheelShatter.js) until mended */
-      if (isWheelBroken(i)) return;
-      if (under && under.has(i)) return;   /* v2.3.7004: dug over by a town plot */
-      seen.add(i);
-      if (this.sprites.has(i)) return;
-      const rec = _pages.get(ix.page[ix.pk[i]]);
-      if (!rec || rec.state !== 'ready') {
-        /* (late only if its PICTURE was due on screen, not just its shadow) */
-        const pictureIn = !(x + hw < vx0 || y < vy0);
-        if (pictureIn && !jumped && !this._late.has(i)) { this._late.add(i); wheelObjectStats.lateDraws++; }
-        return;
+    const _visDirty = !!(evs && evs.length) || ready !== this._visReady || under !== this._visUnder
+      || vx0 !== this._visX0 || vx1 !== this._visX1 || vy0 !== this._visY0 || vy1 !== this._visY1
+      || this._visIx !== ix;
+    if (_visDirty) {
+      this._visReady = ready; this._visUnder = under; this._visIx = ix;
+      this._visX0 = vx0; this._visX1 = vx1; this._visY0 = vy0; this._visY1 = vy1;
+      const seen = this._seen || (this._seen = new Set());
+      seen.clear();
+      /* v2.3.3000: ...or whose SHADOW can.  The sun is upper left
+         (lightfx/zoneLight.js WHEEL_SUN), so a thing's shadow reaches lx x its
+         height to the right of it and ly x its height below its foot: a tall
+         pine just off the top or the left edge of the screen still darkens
+         the ground on it, and drawn only once its picture came on, its shadow
+         would pop in at the edge. */
+      const SLX = WHEEL_SUN.lx, SLY = WHEEL_SUN.ly;
+      each(ix, vx0 - ix.maxHalfW - SLX * ix.maxH, vy0 - SLY * ix.maxH, vx1 + ix.maxHalfW, vy1 + ix.maxH, (i) => {
+        const x = ix.o.x[i], y = ix.o.y[i], hw = ix.reach[ix.pk[i]], h = ix.h[ix.pk[i]];
+        if (x + hw + SLX * h < vx0 || x - hw > vx1 || y + SLY * h < vy0 || y - h > vy1) return;
+        /* v2.3.2995: broken, it is its shards (wheelShatter.js) until mended */
+        if (isWheelBroken(i)) return;
+        if (under && under.has(i)) return;   /* v2.3.7004: dug over by a town plot */
+        seen.add(i);
+        if (this.sprites.has(i)) return;
+        const rec = _pages.get(ix.page[ix.pk[i]]);
+        if (!rec || rec.state !== 'ready') {
+          /* (late only if its PICTURE was due on screen, not just its shadow) */
+          const pictureIn = !(x + hw < vx0 || y < vy0);
+          if (pictureIn && !jumped && !this._late.has(i)) { this._late.add(i); wheelObjectStats.lateDraws++; }
+          return;
+        }
+        const tex = rec.sheet && rec.sheet.textures && rec.sheet.textures[ix.frame[ix.pk[i]]];
+        if (!tex) return;
+        const pic = new Sprite(tex);
+        pic.anchor.set(ix.ax[ix.pk[i]], 1);
+        pic.scale.set(ix.o.flip[i] ? -ix.scl[ix.pk[i]] : ix.scl[ix.pk[i]], ix.scl[ix.pk[i]]);
+        /* v2.3.2983: a building with life is its picture and its life over it,
+           one Container at its foot, so the depth pass moves them together */
+        const id = ix.o.kinds[ix.o.kind[i]];
+        /* ═══ v2.3.3000: SHADED TOWARD THE GROUND, AS THE OLD PROPS WERE ═══
+           The old map's props were drawn a little darker and cooler toward
+           their base (formShade.js, v2.3.2767: light from above, no texture,
+           no pass); the Wheel's 13,000 never were, and stood flat beside the
+           shaded figures.  Snow things take the near-neutral snow shade
+           (v2.3.2893: a lilac snowbank was the owner's complaint). */
+        const mat = wheelMaterialOf(id);
+        pic._vShade = mat && (mat.canopy === 'snow' || mat.mat === 'snow' || mat.mat === 'ice' || /snow|frost|ice/.test(id)) ? SHADE.propSnow : SHADE.prop;
+        let s = pic;
+        if (this.life && wheelLifeReady() && hasLife(id)) {
+          s = new Container();
+          s.addChild(pic);
+          s._pic = pic;
+          /* v2.3.3382: + its picture, out of which a flag's cloth is cut */
+          s._life = new BuildingLife(id, ix.w[ix.pk[i]], ix.h[ix.pk[i]], ix.ax[ix.pk[i]], ix.scl[ix.pk[i]], pic);
+          s.addChild(s._life.view);
+        }
+        s.x = x; s.y = y;
+        s.label = 'wheelObject';
+        s._wheelObject = i;
+        this.layer.addChild(s);
+        this.sprites.set(i, s);
+      });
+      for (const [i, s] of this.sprites) {
+        if (seen.has(i)) continue;
+        this.sprites.delete(i);
+        try { s.destroy({ children: true }); } catch (e) { /* gone */ }
       }
-      const tex = rec.sheet && rec.sheet.textures && rec.sheet.textures[ix.frame[ix.pk[i]]];
-      if (!tex) return;
-      const pic = new Sprite(tex);
-      pic.anchor.set(ix.ax[ix.pk[i]], 1);
-      pic.scale.set(ix.o.flip[i] ? -ix.scl[ix.pk[i]] : ix.scl[ix.pk[i]], ix.scl[ix.pk[i]]);
-      /* v2.3.2983: a building with life is its picture and its life over it,
-         one Container at its foot, so the depth pass moves them together */
-      const id = ix.o.kinds[ix.o.kind[i]];
-      /* ═══ v2.3.3000: SHADED TOWARD THE GROUND, AS THE OLD PROPS WERE ═══
-         The old map's props were drawn a little darker and cooler toward
-         their base (formShade.js, v2.3.2767: light from above, no texture,
-         no pass); the Wheel's 13,000 never were, and stood flat beside the
-         shaded figures.  Snow things take the near-neutral snow shade
-         (v2.3.2893: a lilac snowbank was the owner's complaint). */
-      const mat = wheelMaterialOf(id);
-      pic._vShade = mat && (mat.canopy === 'snow' || mat.mat === 'snow' || mat.mat === 'ice' || /snow|frost|ice/.test(id)) ? SHADE.propSnow : SHADE.prop;
-      let s = pic;
-      if (this.life && wheelLifeReady() && hasLife(id)) {
-        s = new Container();
-        s.addChild(pic);
-        s._pic = pic;
-        /* v2.3.3382: + its picture, out of which a flag's cloth is cut */
-        s._life = new BuildingLife(id, ix.w[ix.pk[i]], ix.h[ix.pk[i]], ix.ax[ix.pk[i]], ix.scl[ix.pk[i]], pic);
-        s.addChild(s._life.view);
-      }
-      s.x = x; s.y = y;
-      s.label = 'wheelObject';
-      s._wheelObject = i;
-      this.layer.addChild(s);
-      this.sprites.set(i, s);
-    });
-    for (const [i, s] of this.sprites) {
-      if (seen.has(i)) continue;
-      this.sprites.delete(i);
-      try { s.destroy({ children: true }); } catch (e) { /* gone */ }
+      if (this._late.size > 2000) this._late.clear();
     }
-    if (this._late.size > 2000) this._late.clear();
     /* v2.3.2995: shaking from a hit, fading back in mended, and the shards */
     this._motion(ix, now);
     /* v2.3.3230: the buildings' fires, on their pictures and their shards as
@@ -750,8 +762,6 @@ export class WheelObjects {
 
     /* 3. the footprints near the player, for the walk test */
     const P = S && S.player;
-    let ready = 0;
-    for (const rec of _pages.values()) if (rec.state === 'ready') ready++;
     /* v2.3.3566: + a dungeon mouth's picture, standing (wheelDoors.js): its
        mound stops your boots as a building's walls do */
     const mouthVer = wheelMouthBlockVer();
@@ -778,9 +788,6 @@ export class WheelObjects {
     }
 
     /* 4. the numbers */
-    let mb = 0;
-    /* (v2.3.3190: a page kept as colour numbers is a quarter of its colours) */
-    for (const [k, rec] of _pages) if (rec.state === 'ready') mb += rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k];
     wheelObjectStats.drawn = this.sprites.size;
     wheelObjectStats.pages = ready;
     wheelObjectStats.mb = Math.round(mb * 10) / 10;
@@ -1090,9 +1097,12 @@ export function wheelObjectCasters(out) {
  * `tree`, a snow-laden pine (and the stiff dead tree) as a `pine`, a bush, a
  * fern, a sage tuft or a tall flower as a `shrub`.  Stone, metal, buildings,
  * stumps and props stand still.  The kind is worked out once a sprite. */
-/* v2.3.7142 (card MAT, PR 3): who sways, and how, is the matter table's leaf
-   rule (src/game/matterTable.js leafSwayKind: a crown or a shrub is leaf),
-   moved there verbatim with the shrubs' list; read once a sprite below. */
+const SHRUBS = new Set(['bush', 'flowers', 'frostbush', 'sage', 'fern', 'giantflower']);
+function swayKindOf(id) {
+  const m = wheelMaterialOf(id);
+  if (m && m.canopy) return m.canopy === 'snow' || m.canopy === 'char' ? 'pine' : 'tree';
+  return SHRUBS.has(id) ? 'shrub' : null;
+}
 /** fn(sprite, kind, footX, footY, crown) for each drawn object that sways.
  *  v2.3.3001: `crown` is a tree's canopy ('leaf', 'snow', 'char', 'slime'),
  *  null for a shrub -- what a gust shakes loose of it (worldLife). */
@@ -1105,7 +1115,7 @@ export function forEachWheelSwayer(fn) {
     let kind = s._swayKind;
     if (kind === undefined) {
       const id = o.kinds[o.kind[i]];
-      kind = s._swayKind = leafSwayKind(id);
+      kind = s._swayKind = swayKindOf(id);
       const m = kind ? wheelMaterialOf(id) : null;
       s._swayCrown = (m && m.canopy) || null;
     }

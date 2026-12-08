@@ -174,7 +174,12 @@ export const CharacterView = ({ size, weapon, shield, crop, dir, weaponOut, onDr
        own layer); `onDrawn` hands the finished canvas to a caller that needs
        to know where the figure landed on it (__btFigure) -- StatDemo plants
        its attack frames on those feet. */
-    drawCharacterPortrait(cv, localPortraitOpts(dir, weapon, shield, weaponOut ? { weaponOut: true } : null))
+    /* v2.3.7185: cap composite scale to the canvas's rendered device pixels so
+       small dashboard boxes (e.g. GearTab ~60-110 CSS px) don't hold a 768x768
+       (2.25 MB) backing store while staying >= 1:1 with screen pixels */
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const scale = size > 0 ? Math.min(3, Math.max(1, Math.ceil((size * dpr) / 256))) : Math.round(dpr);
+    drawCharacterPortrait(cv, localPortraitOpts(dir, weapon, shield, weaponOut ? { scale, weaponOut: true } : { scale }))
       .then(() => { if (alive && onDrawn) onDrawn(cv); })
       .catch(() => { /* a missing sheet degrades to a bare figure, never a throw */ });
     return () => { alive = false; };

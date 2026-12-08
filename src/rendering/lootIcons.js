@@ -15,8 +15,7 @@
  *
  * PRELOADED, per CLAUDE.md's law: a rare drop is exactly the moment a blank
  * first frame would be seen.  The icons ship at 256px and draw at ~26 world
- * px, so each is shrunk to 64px once at load -- 8 icons, ~130 KB of texture
- * instead of ~2 MB.
+ * px, so each is shrunk to 64px once at load.
  *
  * Also minted here: the shine, a soft vertical beam (canvas, nothing to load).
  */
@@ -32,6 +31,8 @@ const SRC = {
   gem: '/icons/ui/cur-gem.webp',
   armorIron: '/icons/items/chest-plate-iron.webp',
   legsIron: '/icons/items/greaves-iron.webp',
+  /* v2.3.7190: the same ground bone pile at 64px, available while the zone sheet is loading or released. */
+  skeletonRemains: '/icons/monsters/skeleton-remnants.webp',
 };
 const SIZE = 64;
 export const LOOT_ICONS = Object.create(null);

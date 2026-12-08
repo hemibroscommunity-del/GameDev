@@ -56,6 +56,7 @@ import { sw, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12)
 import { readStrip, stripReadOn, setStripShapeOf } from './stripRead.js';   /* v2.3.4470: a strip read from its 256-colour file's own numbers, off the page's thread */
 import { noteShape, litShapeUrl, litQaSun } from './litShape.js';   /* v2.3.6961: a monster strip's shape, and the probe's count (card LIT, PR 2) */
 import { retintPalette } from './retintPalette.js';   /* v2.3.4470: a strip in another colour is its palette in another colour */
+import { queueGpuUpload, setUploadInPlay } from './uploadQueue.js';   /* v2.3.7186 (card PERF): budgeted GPU pre-upload ahead of first draw */
 
 /* bundle name -> the set of URLs loaded under it.  A Set, so a re-entered zone
    re-registering the same sheet costs one entry rather than a growing list. */
@@ -125,11 +126,13 @@ export function loadTrackedStrip(bundle, url, fw, fh) {
     const p = readStrip(url, fw, fh, 0, () => { rows = stripRowsAsk(bundle); return rows && rows.send; }).then((m) => {
       if (m && m.onRow && rows) { plan = m.onRow; plan.asked = rows; stripPlanAnswered(bundle, plan); }
       if ((_gen.get(bundle) || 0) !== gen) return [];   /* its zone was left while it was read */
-      if (!m) return _stripByImage(bundle, url, fw, fh, gen);
+      /* v2.3.7189: a refused numbered strip falls back after this slice releases
+         the line. Queuing its image inside this job would wait on itself. */
+      if (!m) return null;
       /* in play, one strip's texture a slice (the same line and clock as the strips unpacked gently) */
       if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m); });
       return _stripOfNumbers(bundle, url, fw, fh, gen, m);
-    }).catch(() => []);
+    }).then((frames) => frames ?? _stripByImage(bundle, url, fw, fh, gen)).catch(() => []);
     /* v2.3.5044: taken or not (a zone left meanwhile), the plan is done with */
     p.then(() => { if (plan) stripPlanDone(bundle, plan); });
     return p;
@@ -160,21 +163,20 @@ export function loadTrackedStripRetinted(bundle, url, fw, fh, rgb) {
     const m2 = m.palTint
       ? { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: m.palTint, onRow: plan || undefined, feet: m.feet }
       : { w: m.w, h: m.h, idx: m.idx, cells: m.cells, n: m.n, fileW: m.fileW, fileH: m.fileH, shapeRows: m.shapeRows, shapeTail: m.shapeTail, pal: retintPalette(m.pal, m.idx, rgb), feet: m.feet };   /* v2.3.6209: + feet; v2.3.6961: + its shape (a recoloured monster keeps its shape: card LIT) */
-    if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true); });
-    return _stripOfNumbers(bundle, url, fw, fh, gen, m2, true);
+    if (stripFrameMs() > 0) return _inLine(async () => { await stripTurn(); return _stripOfNumbers(bundle, url, fw, fh, gen, m2); });
+    return _stripOfNumbers(bundle, url, fw, fh, gen, m2);
   }).catch(() => null);
   p.then(() => { if (plan) stripPlanDone(bundle, plan); });
   return p;
 }
 /* the strip's texture and frames from the numbers the worker read (packed, or whole when its art fills its cells) --
-   or, when the bundle's rows of colours have no room for it, the page's own way (`noImage`: null instead: the
-   caller has its own) */
-function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
+   or null when the caller must use its image fallback. */
+function _stripOfNumbers(bundle, url, fw, fh, gen, m) {
   if ((_gen.get(bundle) || 0) !== gen) return [];
   const _madeT0 = performance.now();
   stripShapeNext(url, m);   /* v2.3.6961: the shape's rows the worker laid, for the call below (card LIT) */
   const numSrc = stripAsNumbers(bundle, null, url, { w: m.w, h: m.h, idx: m.idx, pal: m.pal, onRow: m.onRow });   /* v2.3.5044: + onRow */
-  if (!numSrc) return noImage ? null : _stripByImage(bundle, url, fw, fh, gen);
+  if (!numSrc) return null;
   let set = _crops.get(bundle);
   if (!set) { set = new Set(); _crops.set(bundle, set); }
   set.add(numSrc);
@@ -198,6 +200,7 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m, noImage) {
     frames.push(t);
   }
   wantFramePack(numSrc, frames.map((t) => t.frame));   /* v2.3.5257: framePack.js */
+  if (stripFrameMs() > 0) queueGpuUpload(numSrc, { priority: /walk|idle|hop/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
   if (numSrc._btPal && numSrc._btPal.lit) noteShape('strip', numSrc._btPal.stride, numSrc._btPal.shapeRows);   /* v2.3.6961: the probe's count (card LIT) */
   _readStats.strips++;
   const ms = performance.now() - _madeT0;
@@ -378,7 +381,7 @@ const _sliceFixed = (() => { try { const m = /^(\d+)$/.exec(swValue('stripslice'
 let _play = null;
 /** BroTown.jsx: `fn()` is the frame's length in ms while the world is in
  *  play, 0 behind a loading screen (or the tab hidden). */
-export function setStripPlay(fn) { _play = typeof fn === 'function' ? fn : null; setGearPackPlay(_play); }   /* v2.3.4873: + the gear sheets' gentle pack */
+export function setStripPlay(fn) { _play = typeof fn === 'function' ? fn : null; setGearPackPlay(_play); setUploadInPlay(_play); }   /* v2.3.4873: + the gear sheets' gentle pack; v2.3.7186: + uploadQueue */
 function stripFrameMs() {
   if (_gentleOff || !_play) return 0;
   try { const v = +_play(); return v > 0 ? v : 0; } catch (e) { return 0; }
@@ -507,6 +510,7 @@ function _stripFrames(bundle, url, fw, fh, img, n, packed, read, wholeCv) {
       frames.push(t);
     }
     if (numSrc) wantFramePack(numSrc, frames.map((t) => t.frame));   /* v2.3.5257: framePack.js */
+    if (stripFrameMs() > 0) queueGpuUpload(src, { priority: /walk|idle|hop/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
     if (_verify) _verify.set(url, { frames, fw, fh });
     return frames;
 }

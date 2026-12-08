@@ -115,6 +115,10 @@ const SCRATCH = {
   /* kept in a record of its own (registered in ARCHITECTURE-HANDOFF's
      rule-2 table), put on `ps` when it loads */
   ownRecord: ['apOnce' /* aponce:<pid> */, 'bro', 'broN' /* the Hemi Bro link */, 'allyTag' /* the party's */],
+  /* v2.3.7191 (card PERF PR 12): something player_state carries moved with no
+     send of its own, so the next regen flush is the whole compare
+     (persistence.js PS_FLUSH): an echo owed to a socket, nothing to keep */
+  echo: ['_echoOwed'],
   /* v2.3.6482 (card WHO): a test-mode sitting's recording while it records,
      and the sitting it ended (playtrace.js): a sample, its one row its own
      record (`play_trace:`), never the character's */

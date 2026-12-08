@@ -270,7 +270,6 @@ const LIST = {
   'src/debug/crashTrap.js': { '*': ['notpic', 1, 'the crash report, sent'] },
   'src/game/buildWatch.js': { '*': ['notpic', 1, 'version.json: is a newer build out'] },
   'src/game/slimeAudio.js': { '*': ['notpic', 1, "the slime's idle sound"] },
-  'src/ui/GameApp.jsx': { '*': ['notpic', 1, 'the NFT list (a CSV)'] },
   'src/ui/panels/DevPanel.jsx': { '*': ['notpic', 1, "the Test panel's admin levers (fetchWithTimeout)"] },
 
   /* -- their own time limit and retry, by hand -- */

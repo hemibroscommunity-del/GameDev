@@ -38,6 +38,7 @@ import { setMonsterDeathRenderer } from './monsterDeathFx.js';   /* v2.3.2913 */
 import { setArrowWoundRenderer } from './arrowWound.js';   /* v2.3.2923 */
 import { LightFx, setLightFx, lightFxOn } from './lightfx/lightFx.js'; /* v2.3.2710: map-lit shadows + metal glint, behind ?lightfx=1; v2.3.2904: + lightFxOn for the loading-screen warm */
 import { sweepTexturePool } from './texturePoolTrim.js'; /* v2.3.3152: Pixi's texture pool lets go of what it does not use */
+import { setUploadRenderer, flushGpuUploads } from './uploadQueue.js'; /* v2.3.7186 (card PERF): budgeted per-frame GPU pre-uploads */
 import { healAfterRenderThrow } from './renderHeal.js'; /* v2.3.3152: a frame that throws does not leave the screen black */
 import { setSheen, prewarmGlintPipe } from './lightfx/glint.js'; /* v2.3.2864: the permanent soft metal shine, behind ?sheen=1; v2.3.2887: on for everyone, ?sheen=0 turns it off; v2.3.2904: its shader built behind the loading screen */
 import { warmSheenBatch } from './lightfx/sheenBatch.js'; /* v2.3.3453: the ordinary metal shine drawn in the frame, not in a pass a piece */
@@ -371,6 +372,7 @@ export async function initPixiRenderer(canvas) {
   /* v2.3.704: let the equip-change re-prewarm GPU-upload its fresh bakes
      (the intro-time uploadBakedTextures only covered the spawn loadout). */
   registerPrewarmRenderer(app.renderer);
+  setUploadRenderer(app.renderer);   /* v2.3.7186 (card PERF): budgeted GPU pre-upload queue */
 
   const tileRenderer = new TileRenderer(layers.tiles, app);
   /* v2.3.1713: layers.gestureFront is passed so the player's own body can be
@@ -976,6 +978,9 @@ export async function initPixiRenderer(canvas) {
     }
     const _t5 = performance.now();
     update._lastStages.appMs = _t5 - _t4;
+    /* v2.3.7186 (card PERF): drain at most 1-2 queued GPU texture pre-uploads
+       within a 2 ms budget after rendering (skips busy frames). */
+    try { flushGpuUploads(app.renderer, _t5 - _t0); } catch (e) { /* best-effort */ }
     /* v2.3.3152: every few seconds, Pixi's texture pool lets go of what has
        sat unused for 30 s (texturePoolTrim.js) */
     if (!(_t5 - (update._poolSweepAt || 0) < 5000)) { update._poolSweepAt = _t5; try { sweepTexturePool(_t5); } catch (e) { /* the pool as it was */ } }
@@ -1010,6 +1015,7 @@ export async function initPixiRenderer(canvas) {
   }
 
   function destroy() {
+    setUploadRenderer(null);   /* v2.3.7186 (card PERF): drop stale uploads on renderer teardown */
     try { silhouettes.destroy(); } catch (e) { /* ignore */ }   /* v2.3.3707 */
     if (wheelObjects) { try { wheelObjects.destroy(); } catch (e) { /* ignore */ } wheelObjects = null; }
     if (farmWorld) { try { farmWorld.destroy(); } catch (e) { /* ignore */ } farmWorld = null; }   /* v2.3.3136 */
