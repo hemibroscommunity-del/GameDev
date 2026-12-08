@@ -16,7 +16,7 @@
  *
  * One import, the page's switch reader (no imports of its own): node tests
  * this (tools/guards/town-plots.test.mjs). */
-import { swValue } from './switches.js';
+import { sw, swValue } from './switches.js';
 
 /* the stand-in's reason in town (standIns.js `why`) */
 export const FARM_TOOLS_TOWN = 'town';
@@ -24,6 +24,20 @@ export const FARM_TOOLS_TOWN = 'town';
 /** `?farmtools=login`: the moves made behind the login screen, kept */
 export function farmToolsAtLogin() {
   try { return swValue('farmtools') === 'login'; } catch (e) { return false; }
+}
+
+/* ═══ v2.3.7011 (card FRM): `?farmearly=1`, THE MOVES MADE WHEN THE SQUARE SHOWS ═══
+   The first town dig of a session waited behind "Getting your tools…" while
+   the moves were made (on the body bake's worker since v2.3.7010): 4.4 s from
+   tap to plot on a session's box, a later dig 2.0 s.  With this switch the
+   making starts, unveiled, as soon as the dig square first shows (a shovel in
+   the bag, on ground you may dig: game/townWork.js), so the tap finds them
+   made.  It moves a load (the moves' 5 to 6 MB, from the first tap to the
+   first square): the owner's call (CLAUDE.md §7), so it is OFF by default and
+   his word turns it on.  Off, nothing here is asked and the game is today's
+   (tools/guards/town-plots.test.mjs §9). */
+export function farmEarlyOn() {
+  try { return !!sw('farmearly'); } catch (e) { return false; }
 }
 
 /** Should the farmer's moves be made (and kept) now? */

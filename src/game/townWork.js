@@ -50,8 +50,8 @@ import { farmSeedToPlant, tickFarmWalk } from '@/game/farmWalk.js';
    four-lines line: TRE's statement and this card's import put it one over) */
 export { startFarmStep } from '@/game/farmWalk.js';
 import { FARM_ERR_TEXT } from '@/game/farmFeedback.js';
-import { holdTownTools } from '@/game/farmTrip.js';
-import { farmToolsAtLogin, farmMovesZone } from '@/game/farmTools.js';
+import { holdTownTools, warmTownTools } from '@/game/farmTrip.js';
+import { farmToolsAtLogin, farmMovesZone, farmEarlyOn } from '@/game/farmTools.js';
 export { farmMovesZone };   /* BroTown's one import of the town's work */
 import { wheelLong } from '@/game/wheelSize.js';
 import { pushDmgPopup, offlineRefused } from '@/game/combatHelpers.js';
@@ -207,6 +207,7 @@ export function tickTownWork(S, now) {
   S._townAim = { c, rev: T.rev, shovel, long: W.long, at: now + AGAIN_MS };
   const ch = c >= 0 ? choiceAt(S, W, c) : null;
   if (!same(ch, S._nearPlot)) S._nearPlot = ch;
+  if (ch && ch.square && !S._townTools && farmEarlyOn()) warmTownTools(S);   /* v2.3.7011: `?farmearly=1` (off: today's) */
 }
 
 /** Take a step at the aimed plot (`what`: 'next', its next step; 'fill', Fill
