@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a7c571f2740374c579ddff8ea31ca1c358e25a78",
+  "tree": "c1be04f4d936cf87725d55d58e34231ba30b42b6",
+  "committedAt": "2026-12-08T16:51:54Z",
+  "subject": "v2.3.7112: no page-made remains pile where the worker deals the loot, so the Mayor's Claim no longer loops (card OG) (#2645)",
+  "files": 10277,
+  "bytes": 1172163119,
+  "listingSha256": "58552afcc53f2de694e436199632854a5c42e2d11aabf2027103e0f7f9671bec",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
