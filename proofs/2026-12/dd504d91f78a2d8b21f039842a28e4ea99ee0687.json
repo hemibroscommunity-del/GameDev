@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "dd504d91f78a2d8b21f039842a28e4ea99ee0687",
+  "tree": "be4a75f90562811678fe6d297e8b2105597e3f90",
+  "committedAt": "2026-12-08T21:40:11Z",
+  "subject": "v2.3.6891: card Z sitting 87's notes -- card ARW's pair held (dodge 1, the volley, a double pay, the switch, player-words); the fast lane's #2640 and #2643 read (#2649)",
+  "files": 10293,
+  "bytes": 1173689354,
+  "listingSha256": "5ce63db4cf13a35d11edd2dc795b8732b288e07f6e7af79eac67626bca4747f7",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
