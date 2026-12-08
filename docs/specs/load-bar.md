@@ -37,7 +37,7 @@ still open: on the owner's iPhone (card LOAD, 2026-11-26) the screen was up
   the page draws, so the fallback (a panel over the box) was not needed.
   With nothing in it filling any more, the clip loops again.
 - **The bar** is drawn by the page in the clip's own place and look (the
-  cream lettering, the brass frame, sixteen segments: `game.css` `.bt-ldb*`).
+  cream pixel lettering in Press Start 2P, which index.html already loads, the brass frame, sixteen segments: `game.css` `.bt-ldb*`).
   Its box is the clip's 400x736 frame contained in the video's box, by
   style alone (a size container and `cqw` units): no layout read, no
   script. The percentage is in the bar; under it "12.4 of 18.0 MB ·

@@ -5687,11 +5687,15 @@ body.bt-intro-up .bt-zone-loading{visibility:hidden}
    a moving bar costs no layout. */
 .bt-intro .bt-ldb-frame{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;pointer-events:none;container-type:size}
 .bt-ldb-card{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh * 400 / 736));aspect-ratio:400/736;transform:translate(-50%,-50%);container-type:inline-size}
-.bt-ldb{position:absolute;left:53.25%;width:44.5%;top:89.1%;font-family:'Source Sans 3',sans-serif;text-align:center;white-space:nowrap}
-.bt-ldb-words{font-size:4.6cqw;line-height:1.15;font-weight:900;letter-spacing:.06em;color:#f2e6c6;
+.bt-ldb{position:absolute;left:53.25%;width:44.5%;bottom:.4%;font-family:'Source Sans 3',sans-serif;text-align:center;white-space:nowrap}
+/* the caption in the game's pixel lettering (index.html loads Press Start 2P
+   with the page's fonts), as the clip's own was; anchored at the panel's
+   foot, so a longer caption (what it is doing) takes a second line upward
+   and the bar stays where the clip's was */
+.bt-ldb-words{font-family:'Press Start 2P','Source Sans 3',sans-serif;font-size:3.6cqw;line-height:1.3;font-weight:400;letter-spacing:0;color:#f2e6c6;white-space:normal;
   text-shadow:.25cqw 0 0 #2a1709,-.25cqw 0 0 #2a1709,0 .25cqw 0 #2a1709,0 -.25cqw 0 #2a1709,0 .5cqw .6cqw rgba(0,0,0,.7)}
 .bt-ldb[data-stage="bro"] .bt-ldb-words,.bt-ldb[data-stage="world"] .bt-ldb-words,
-.bt-ldb[data-stage="server"] .bt-ldb-words{font-size:3cqw;line-height:1.77;letter-spacing:.02em}
+.bt-ldb[data-stage="server"] .bt-ldb-words{font-size:2.6cqw;line-height:1.45}
 .bt-ldb-track{position:relative;height:5cqw;margin-top:1cqw;box-sizing:border-box;border:.55cqw solid #d9c497;border-radius:.9cqw;background:#170f09;
   box-shadow:0 0 0 .25cqw #3a2412,0 .4cqw .8cqw rgba(0,0,0,.6);overflow:hidden}
 .bt-ldb-segs{position:absolute;top:.45cqw;bottom:.45cqw;left:.45cqw;right:.45cqw;
@@ -5704,7 +5708,7 @@ body.bt-intro-up .bt-zone-loading{visibility:hidden}
 /* a browser with no container sizes (before Safari 16): the bar at the foot, centred, in px */
 @supports not (width:1cqw){
   .bt-ldb-card{width:auto;height:auto;aspect-ratio:auto;top:auto;bottom:14px;left:0;right:0;transform:none}
-  .bt-ldb{position:relative;left:auto;top:auto;width:200px;margin:0 auto}
+  .bt-ldb{position:relative;left:auto;bottom:auto;width:200px;margin:0 auto}
   .bt-ldb-words{font-size:16px}.bt-ldb[data-stage="bro"] .bt-ldb-words,.bt-ldb[data-stage="world"] .bt-ldb-words,.bt-ldb[data-stage="server"] .bt-ldb-words{font-size:12px}.bt-ldb-pct{font-size:11px}
   .bt-ldb-track{height:18px;border-width:2px;border-radius:3px;margin-top:4px}.bt-ldb-mb{font-size:11px;margin-top:2px}
 }
