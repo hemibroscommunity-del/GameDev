@@ -246,7 +246,11 @@ const volleyRelay = (p, n) => { for (let i = 0; i < n; i++) p.room._arrowPay(p.s
   T += 5000; fresh(p); p.ps._pveSpec = undefined;
   const v = monster(p, 500);
   p.room._pveSpecialPaid(p.ps, T);
-  volleyRelay(p, 3);
+  /* v2.3.7200 (card ARW part 3): a bow special's claim lands one an arrow
+     PAID (arrows.js _arrowsVolleyTake; arrows.test §4 drops the claim past
+     them), so the fourth claim's arrow is relayed too: what this asks is
+     the WINDOW's three */
+  volleyRelay(p, 4);
   const vol = [];
   for (let i = 0; i < 4; i++) { T += 250; vol.push(hit(p, v, { slot: 'ranged', special: true, part: 3 })); }
   fresh(p); T += 1000; p.ps._pveSpec = undefined;

@@ -195,9 +195,11 @@ await req('DELETE', '/api/admin/flags?name=disable_threats');
   check('arrows: ...and `bowshot` (which arrows needs) the same', offB === 0 && backB === 1, { offB, backB });
   const { PRIVILEGED_EVENTS } = await import('../src/index.js');
   check('arrows: arrows_cap is privileged (a phone cannot forge it)', PRIVILEGED_EVENTS.has('arrows_cap'));
-  const wsc = (await import('node:fs')).readFileSync(new URL('../../src/networking/wsClient.js', import.meta.url), 'utf8');
+  /* the page's side, read by system (tools/guards/lib/filesOf.mjs: the wire's files) */
+  const { readSystem } = await import('../../tools/guards/lib/filesOf.mjs');
+  const caseRe = /case 'arrows_cap':\s*\n\s*\{ if \(msg\.from\) break; if \(S\._serverCaps\) S\._serverCaps\.arrows = msg\.on \? 1 : undefined;/;
   check('arrows: the phone\'s direct switch sets caps.arrows from it (its gate drops at once)',
-    /case 'arrows_cap':\s*\n\s*\{ if \(msg\.from\) break; if \(S\._serverCaps\) S\._serverCaps\.arrows = msg\.on \? 1 : undefined;/.test(wsc));
+    [...readSystem('wire').values()].some((src) => caseRe.test(src)));
 }
 
 // ── 4. xp_mult ──

@@ -276,7 +276,7 @@ export const bowShotMethods = {
       if (!credit && typeof this._arrowsOn === 'function' && this._arrowsOn() && this._arrowsHeld(ps) < 1) return false;
       const drawn = !!this._bowShotCount(ps, null, key, now);
       if (drawn && (reachOn || pathOn)) s.lost -= 1;
-      if (drawn && credit) { if (!credit.ids) credit.ids = new Set(); credit.ids.add(key); }
+      if (drawn && credit) credit.credited = true;   /* its arrow covers this one lost claim; it keeps its own target (bow-reach §3) */
       else if (drawn && typeof this._arrowLostPay === 'function') this._arrowLostPay(ps, now);
       return drawn;
     }

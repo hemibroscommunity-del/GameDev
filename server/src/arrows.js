@@ -18,7 +18,11 @@
  *   - an ordinary claim on a monster whose arrow's relay never came (a
  *     dropped line, the relay's bucket, or a script that sends none): the
  *     arrow is paid where the claim lands from the allowance
- *     (bowshot.js _bowShotTake), so skipping the relay buys nothing;
+ *     (bowshot.js _bowShotTake), so skipping the relay buys nothing --
+ *     unless an arrow paid at its relay in the last ARROWS.PAID_MS is still
+ *     unclaimed: an honest shot whose claim missed its reach or path lands
+ *     there, and is never paid twice (_arrowsRelayCredit; part 3, sitting
+ *     87's mend 3);
  *   - the same for a claim on a PLAYER with no arrow paid in the last
  *     ARROWS.PAID_MS (combat.js _resolvePvPAttack: a player hit never passed
  *     _bowShotDrop's gate, so it has this one).
@@ -26,8 +30,9 @@
  *
  * WITH NONE: the relay is refused here (index.js does not relay it: nobody
  * sees a dry arrow fly) and no shot is counted, so its claims are dropped by
- * bowshot's own gate; a special's volley claims land only once its arrows
- * were paid (_arrowsVolleyPaid; combat.js).  `arrows_out` is said ONCE per
+ * bowshot's own gate; a special's volley claims land ONE AN ARROW PAID
+ * (_arrowsVolleyTake; combat.js): loosed with 1 or 2 in the bag, it lands
+ * 1 or 2, never 3 for 1 (part 3, sitting 87's mend 2).  `arrows_out` is said ONCE per
  * running-out, at the first dry relay, never per attempt; a paid arrow
  * clears it.  The phone (PR 2) does not draw or relay at 0, so the message
  * is only for a phone whose count was wrong.
@@ -57,7 +62,12 @@
  *
  * THE SWITCHES: cap `arrows` (join.js, its own line); the live flag
  * `arrows: false` is the kill switch -- the bow shoots free as before,
- * carving is refused, no welcome, no `arrows_out`.  It NEEDS `bowshot`
+ * carving is refused, no welcome, no `arrows_out`.  Thrown live (it or
+ * `bowshot`), every connected phone is told at once (`arrows_cap {on}`,
+ * _arrowsFlagChanged; part 3, sitting 87's mend 4), so none stays gated
+ * dry while the worker shoots free.  A worker rollback past schema 24
+ * locks saves out (a save from a newer worker is refused): switch arrows
+ * off with the flag, never roll the worker back.  It NEEDS `bowshot`
  * (bowshot.js): the "no arrow, no hit" for monsters is bowshot's gate, so
  * with `bowshot: false` this is off too (the switch table's rule 4).
  *
@@ -164,14 +174,15 @@ export const arrowsMethods = {
   /* v2.3.7200 (card ARW part 3, sitting 87's mend 3): bowshot.js's lost
      path asks this before it pays an arrow from the bag: an arrow PAID at
      its relay (`paid`, bowshot.js _bowShotSeen) within ARROWS.PAID_MS that
-     no claim has taken yet, or null.  The caller marks it taken (its target
-     set), so each paid arrow covers at most one lost claim, and an honest
-     shot whose claim missed its reach or path is never paid twice */
+     no claim has taken yet nor covered a lost one, or null.  The caller
+     marks it `credited` (its own target kept for a monster it reaches:
+     bow-reach §3), so each paid arrow covers at most one lost claim, and an
+     honest shot whose claim missed its reach or path is never paid twice */
   _arrowsRelayCredit(ps, q, now) {
     if (!this._arrowsOn() || !Array.isArray(q)) return null;
     for (let i = 0; i < q.length; i++) {
       const x = q[i];
-      if (x && x.paid && !(x.ids && x.ids.size) && now - x.at <= ARROWS.PAID_MS) return x;
+      if (x && x.paid && !x.credited && !(x.ids && x.ids.size) && now - x.at <= ARROWS.PAID_MS) return x;
     }
     return null;
   },
