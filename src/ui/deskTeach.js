@@ -22,6 +22,8 @@ import { onComputer } from '../game/deskWords.js';
 import { mcSwipes } from '../game/manualCombat.js';   /* v2.3.4396: the right click ARMS a sword's or a bow's special */
 import { worldReady } from './loadingGate.js';
 import { questRoutePoint } from '../game/questRoute.js';
+import { teachRouteKey, teachRouteKept } from '../game/teachRoute.js';   /* v2.3.7191: what the kept road's answer goes by, and for how long */
+import { trackedQuestId } from '../game/trackedQuest.js';               /* v2.3.7191: the road leads to the tracked quest first */
 import { sw } from '../game/switches.js';   /* v2.3.5306: the page's one reader (card T) */
 import { HARVEST_TIMES, ATTACK_TIMES, loadTeach, saveTeach, harvestCoachWanted, gestureWanted, killedAny, edgeArrowSpot, overAny } from '../game/deskTeachState.js';
 
@@ -126,19 +128,24 @@ function toast(words, now) {
 }
 
 /* ── 2. the resource a quest wants ── */
-function resourceTick(S) {
+function resourceTick(S, now) {
   /* v2.3.7182: cache questRoutePoint when player cell, zone, quests, and nodes are unchanged */
-  const q = S.rpg && S.rpg.quests;
-  let qSig = '';
-  if (q && q.active) {
-    for (const k in q.active) qSig += k + ':' + (q.active[k] && q.active[k].count || 0) + ';';
-  }
-  const pxB = S.player ? (S.player.x / 48) | 0 : 0;
-  const pyB = S.player ? (S.player.y / 48) | 0 : 0;
-  const rKey = (S.currentZone || '') + '|' + pxB + '|' + pyB + '|' + qSig + '|' + (S.gatherNodes ? S.gatherNodes.length : 0);
-  const rc = resourceTick._c || (resourceTick._c = { key: '', pt: null, kind: null, nodes: null });
+  /* v2.3.7191: ...and that key's quests term read `S.rpg.quests.active`, a
+     shape nothing writes (the quests are `rpg._quests`), so it was always
+     empty and the answer was kept for as long as the player stood in one
+     48 px cell.  Read from the code, not seen on a phone: a new player who
+     lands the fish of "a fish, then a log" keeps the rings on the water and
+     the fishing marks pulsing on the minimap until he walks a cell, and a
+     quest taken, tracked or made ready while standing changes nothing.  The
+     key is now game/teachRoute.js's (the statuses, the worker's counters,
+     the tracked quest, the level and the bag beside the cell and the nodes),
+     and a kept answer has a LIFE of one second: a quest's own check may read
+     anything, and a node's `alive` flips in place, so no key can name it
+     all.  One ask a second at rest, where v2.3.7182 found five. */
+  const rKey = teachRouteKey(S, trackedQuestId());
+  const rc = resourceTick._c || (resourceTick._c = { key: '', pt: null, kind: null, nodes: null, at: 0 });
   let pt, kind;
-  if (rc.key === rKey && rc.nodes === S.gatherNodes) {
+  if (teachRouteKept(rc, rKey, S.gatherNodes, now)) {
     pt = rc.pt;
     kind = rc.kind;
   } else {
@@ -148,7 +155,7 @@ function resourceTick(S) {
     if (pt && pt.way === 'node') {
       for (const n of S.gatherNodes || []) { if (n && n.alive && Math.abs(n.x - pt.x) < 2 && Math.abs(n.y - pt.y) < 2) { kind = n.nodeType; break; } }
     }
-    rc.key = rKey; rc.pt = pt; rc.kind = kind; rc.nodes = S.gatherNodes;
+    rc.key = rKey; rc.pt = pt; rc.kind = kind; rc.nodes = S.gatherNodes; rc.at = now;
   }
   S._teachNode = kind || null;
   qa.node = kind || null;
@@ -261,7 +268,7 @@ function tick() {
   if (S.myId !== _who) { _who = S.myId; _t = loadTeach(_who); _armed = null; qa.harvest = Number(_t.harvest) || 0; qa.attack = Number(_t.attack) || 0; }
   if (_toastEl && now >= _toastUntil) { _toastEl = gone(_toastEl); qa.toast = ''; }
   try { harvestTick(S, now, _who); } catch (e) { /* a teaching never breaks the game */ }
-  try { resourceTick(S); } catch (e) { /* as above */ }
+  try { resourceTick(S, now); } catch (e) { /* as above */ }
   try { attackTick(S, now, _who); } catch (e) { /* as above */ }
   try { tipsTick(S, now, _who); } catch (e) { /* as above */ }
   qa.harvest = Number(_t.harvest) || 0;

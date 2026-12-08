@@ -117,6 +117,7 @@ const FORMS = {
   'diet': '*',
   'dmgscale': '*',
   'dmgwords': '0',
+  'drawgate': '0',
   'droplines': '0',
   'dtsmooth': '0|off|false',
   'dueldoor': '0',

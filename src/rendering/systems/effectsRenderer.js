@@ -5488,10 +5488,18 @@ export class EffectsRenderer {
 
     /* v2.3.2078: what the two trails are doing this frame, so a scenario can
        see that the local one is fed at all.  v2.3.7180 (card PERF PR 1):
-       install once instead of allocating a new closure every frame. */
+       install once instead of allocating a new closure every frame.
+       v2.3.7191 (card PERF PR 12): once A RENDERER, not once a page.  "Once"
+       was `!window.__btDodgeTrails`, and the arrow holds `this`: after a
+       rebuild (the black screen's way back, window._rebuildRenderer) the
+       page kept the FIRST renderer's probe, which answered with the dead
+       renderer's numbers and kept that destroyed renderer, and all it
+       points at, reachable for the life of the page: at the moment memory
+       is tightest.  The renderer that draws installs its own (made once),
+       and the one before is let go.  Suite: dodge-probe. */
     this._dodgeState = S;
-    if (typeof window !== 'undefined' && !window.__btDodgeTrails) {
-      window.__btDodgeTrails = () => {
+    if (typeof window !== 'undefined' && (!this._dodgeProbe || window.__btDodgeTrails !== this._dodgeProbe)) {
+      window.__btDodgeTrails = this._dodgeProbe || (this._dodgeProbe = () => {
         const ds = this._dodgeState;
         let peer = 0;
         for (const oid in ((ds && ds.others) || {})) {
@@ -5504,7 +5512,7 @@ export class EffectsRenderer {
         return { rolling: !!(ds && ds._dodgeRoll), mine: ((ds && ds._dodgeTrail) || []).length, peer,
           mineR: this._dodgeGhostR != null ? this._dodgeGhostR : null,
           peerR: this._dodgeGhostPeerR != null ? this._dodgeGhostPeerR : null };
-      };
+      });
     }
 
     /* Dodge trail afterimages.
@@ -9965,8 +9973,26 @@ export class EffectsRenderer {
         gfx.circle(l.x, l.y + bob, 15 * G_);
         gfx.stroke({ color: ringColor, width: 2 * G_, alpha });
         /* Bag emoji icon. */
+        /* v2.3.7191 (card PERF PR 12): THE GROUND LOOT'S EIGHT LABELS, DRAWN AS
+           THE OWNER HAS SEEN THEM.  Each was written as a spread of its base
+           style with a size, weight or colour of its own (`{ ...LABEL_STYLE,
+           fontSize: 7, fontWeight: '700' }`), and a spread of a TextStyle
+           loses what it adds (TRAPS section 254; textRelease.js): every one
+           was DRAWN as its base, 11 px, regular, white, and that is what the
+           owner has seen (a fill set each frame below still took).  v2.3.7180
+           made them clones WITH those overrides, and a clone applies them: a
+           weapon's and a rare's name and the coin count went from 11 px
+           regular to 7 px bold, the coin count from white to gold, this skull
+           from 11 to 27 px, the countdown to 12 px bold, "N items" to 10.5 px
+           bold, the old weapon drop's emoji to 16 px, in a performance change
+           that said nothing of the look.  So each is the base's clone with
+           NOTHING set on it: no spread (the rule) and, field by field, the
+           style the spread came to (measured with Pixi 8.17.1's own
+           TextStyle).  What the code asked for is named at each site; whether
+           to draw that is the owner's question, never a fix's (TRAPS section
+           305).  Here: 18 * G_ px.  Suite: loot-label-look. */
         if (!l._pixiIcon || l._pixiIcon.destroyed) {
-          l._pixiIcon = new Text({ text: '💀', style: cloneTextStyle(LABEL_STYLE_EMOJI, 18 * G_) });
+          l._pixiIcon = new Text({ text: '💀', style: cloneTextStyle(LABEL_STYLE_EMOJI) });
           l._pixiIcon.anchor.set(0.5, 0.5);
           this.lootLayer.addChild(l._pixiIcon);
         }
@@ -9975,7 +10001,8 @@ export class EffectsRenderer {
         l._pixiIcon.alpha = alpha;
         /* Timer text below. */
         if (!l._pixiTimer || l._pixiTimer.destroyed) {
-          l._pixiTimer = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 8 * G_, null, '700') });
+          /* v2.3.7191: as drawn, the base's 11 px regular (the skull's note above); the code asked 8 * G_ px bold */
+          l._pixiTimer = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE) });
           l._pixiTimer.anchor.set(0.5, 0);
           this.lootLayer.addChild(l._pixiTimer);
         }
@@ -9987,7 +10014,8 @@ export class EffectsRenderer {
         l._pixiTimer.alpha = alpha;
         /* Item count above. */
         if (!l._pixiCount || l._pixiCount.destroyed) {
-          l._pixiCount = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7 * G_, null, '700') });
+          /* v2.3.7191: as drawn, the base's 11 px regular (the skull's note above); the code asked 7 * G_ px bold */
+          l._pixiCount = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE) });
           l._pixiCount.anchor.set(0.5, 1);
           this.lootLayer.addChild(l._pixiCount);
         }
@@ -10015,7 +10043,8 @@ export class EffectsRenderer {
         gfx.circle(l.x, l.y + bob, 12);
         gfx.stroke({ color: wColor, width: 2, alpha });
         if (!l._pixiWpnLabel || l._pixiWpnLabel.destroyed) {
-          l._pixiWpnLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
+          /* v2.3.7191: as drawn, the base's 11 px regular (the death pile's skull, above); the code asked 7 px bold */
+          l._pixiWpnLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE) });
           l._pixiWpnLabel.anchor.set(0.5, 0);
           l._pixiWpnLabel.zIndex = LOOT_Z.label;   /* v2.3.2771 */
           this.lootLayer.addChild(l._pixiWpnLabel);
@@ -10073,7 +10102,8 @@ export class EffectsRenderer {
         gfx.circle(l.x, l.y + bob, 13);
         gfx.stroke({ color: rColor, width: 2, alpha });
         if (!l._pixiRareLabel || l._pixiRareLabel.destroyed) {
-          l._pixiRareLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
+          /* v2.3.7191: as drawn, the base's 11 px regular (the death pile's skull, above); the code asked 7 px bold */
+          l._pixiRareLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE) });
           l._pixiRareLabel.anchor.set(0.5, 0);
           l._pixiRareLabel.zIndex = LOOT_Z.label;   /* v2.3.2771 */
           this.lootLayer.addChild(l._pixiRareLabel);
@@ -10105,7 +10135,8 @@ export class EffectsRenderer {
                       : l.weapon.type === 'staff' ? '🪄'
                       : l.weapon.type === 'greatsword' ? '🗡️'
                       : '⚔️';
-          l._pixiIcon = new Text({ text: emoji, style: cloneTextStyle(LABEL_STYLE_EMOJI, 16) });
+          /* v2.3.7191: as drawn, the base's 11 px (the death pile's skull, above); the code asked 16 px */
+          l._pixiIcon = new Text({ text: emoji, style: cloneTextStyle(LABEL_STYLE_EMOJI) });
           l._pixiIcon.anchor.set(0.5, 0.5);
           this.lootLayer.addChild(l._pixiIcon);
         }
@@ -10114,7 +10145,8 @@ export class EffectsRenderer {
         l._pixiIcon.alpha = alpha;
         /* Name label. */
         if (!l._pixiLabel || l._pixiLabel.destroyed) {
-          l._pixiLabel = new Text({ text: l.weapon.name || '', style: cloneTextStyle(LABEL_STYLE, 7, null, '700') });
+          /* v2.3.7191: as drawn, the base's 11 px regular (the death pile's skull, above); the code asked 7 px bold */
+          l._pixiLabel = new Text({ text: l.weapon.name || '', style: cloneTextStyle(LABEL_STYLE) });
           l._pixiLabel.anchor.set(0.5, 0);
           this.lootLayer.addChild(l._pixiLabel);
         }
@@ -10280,7 +10312,8 @@ export class EffectsRenderer {
            recipient's per-share value and would otherwise see "0G". */
         if (ownsThis && l.coins) {
           if (!l._pixiLabel || l._pixiLabel.destroyed) {
-            l._pixiLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE, 7, '#f5c542', '700') });
+            /* v2.3.7191: as drawn, the base's 11 px regular WHITE (the death pile's skull, above); the code asked 7 px bold, gold #f5c542 */
+            l._pixiLabel = new Text({ text: '', style: cloneTextStyle(LABEL_STYLE) });
             l._pixiLabel.anchor.set(0.5, 0);
             this.lootLayer.addChild(l._pixiLabel);
           }
@@ -11153,7 +11186,10 @@ export class EffectsRenderer {
        their label (the axe's badge) as for a player with the axe.
        v2.3.216: dispose orphaned sprites from the previous zone when nodes
        disappear from S.gatherNodes or leave view.
-       v2.3.7180: reject off-screen nodes before nodeShown and swap two reused Sets. */
+       v2.3.7180: two reused Sets, swapped each frame (textFill.js
+       syncVisibleGatherNodes).  v2.3.7191: (this note also said "reject
+       off-screen nodes before nodeShown": nodeShown is asked first, as it
+       always was; the pass's second commit put it back.) */
     const nodes = syncVisibleGatherNodes(this, _allNodes, _near, _rpg, nodeShown);
     /* the Wheel's fishing spots in view, for WheelFish after the loop */
     const _wheelSpots = _near ? [] : null;
@@ -11341,7 +11377,9 @@ export class EffectsRenderer {
         const _wantLayer = _isMineTarget ? this.overlayLayer
           : node.nodeType === 'fishSpot' ? this.lootLayer
             : this.entityLayer;
-        /* v2.3.7180 (card PERF PR 1): mirror entityRenderer.js:10402 (v2.3.3241) --
+        /* v2.3.7180 (card PERF PR 1): mirror entityRenderer.js's "...OR THE DEPTH
+           PASS'S FRONT LAYER" (v2.3.3241; v2.3.7191: named by its title, the
+           line number this note gave had already moved) --
            applyDepthBuckets moves trees/ore south of the player into nodeFrontLayer;
            do not yank them back into entityLayer every frame (which caused two
            full scene draw-list rebuilds per frame even standing still). */

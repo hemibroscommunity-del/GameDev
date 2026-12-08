@@ -92,7 +92,57 @@ const BUFF_MAGNITUDES = {
   xpMul: 'xp',           /* v2.3.3131: the Pumpkin Pie's +10% combat XP (prog3.js reads it, bounded; a 2a worker keeps it too, for a rollback) */
 };
 
+/* ═══ v2.3.7191: THE VITALS-ONLY FLUSH SEES ONLY THE POOLS (card PERF PR 12) ═══
+ *
+ * v2.3.7183 gave the regen tick a fast path: its player_state compares the
+ * eight pools alone (2 us a player against 147 for the whole state with a
+ * full weapon bag: this box, 2026-12-07).  Its note said "byte-identical";
+ * it was not.  Before it, every regen flush compared ALL of a player's state,
+ * so anything the worker had changed without a send of its own went out
+ * within a regen tick (~670 ms) -- and one thing did ride that: a hit's
+ * trained XP (prog3.js _prog3AwardXp queues a flush only on a level-up), the
+ * number the XP bar fills from "as you earn it" (src/game/xpBar.js, the
+ * owner's ask of 2026-10-28).  With the fast path the bar stood still until a
+ * kill or a blow taken.  Found by running every suite with a probe that asked
+ * the old path what it would have sent: `prog3` was the one field held back
+ * (400 times in claims-gain, league and aggro-grid).
+ *
+ * So the fast path is held to what it can see:
+ *   1. OWED.  A tick-path change to something player_state carries, with no
+ *      flush of its own, says so (_playerStateOwed: `ps._echoOwed`, memory
+ *      only, never in _saveRpg's list).  The next regen flush for that player
+ *      is the whole compare, as it always was; the XP bar fills as you hit.
+ *   2. THE CLOCK.  A session takes the fast path only within WHOLE_EVERY_MS
+ *      of its last whole compare (`session._stateWholeAt`, a stamp): whatever
+ *      nobody marked is told by the first regen flush 2.5 s after it, instead
+ *      of never.  At the regen tick's pace three flushes in four still take
+ *      the fast path, and a flush that comes after a quiet spell is whole.
+ *      (A stamp and not a count of fast flushes: TRAPS section 202's census
+ *      lists every counter a connection keeps, and its list only falls.)
+ *   3. THE SWITCH.  `vitalsflush: false` in the live flags: every regen flush
+ *      is the whole compare again, the worker of before v2.3.7183.
+ * A v1 session takes the whole path, as v2.3.7183 had it.  So does a session
+ * not yet sent its first state, which v2.3.7183 meant and missed: it asked
+ * for `lastPlayerStateSent`, and the join makes that an empty object long
+ * before its first whole send (join.js), so a regen flush landing in between
+ * went out by the pools alone.  The stamp is put only by a whole send, and
+ * the join takes it off where it empties the record.  Suite: perf-hotpaths §1. */
+export const PS_FLUSH = Object.freeze({ WHOLE_EVERY_MS: 2500 });
+
 export const persistenceMethods = {
+  /* v2.3.7191: `vitalsflush: false` (PS_FLUSH's header) */
+  _vitalsFlushOff() {
+    const f = this._liveFlags;
+    return !!(f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, 'vitalsflush') && !f.vitalsflush);
+  },
+
+  /* v2.3.7191: something player_state carries moved on `ps` and its mover
+     queues no flush of its own: the next regen flush is the whole compare
+     (PS_FLUSH's header, 1) */
+  _playerStateOwed(ps) {
+    if (ps) ps._echoOwed = true;
+  },
+
   /* v2.3.3138: `opts.throwOnError` -- a join must tell a read that FAILED
      from a character that does not exist yet (join.js).  Every other
      caller keeps the old answer: null either way. */
@@ -732,8 +782,9 @@ export const persistenceMethods = {
   // affected player.  Action handlers (eat / shop / forge / etc.)
   // still call _sendPlayerState directly for immediate response.
   // v2.3.7183: `kind === 'vitals'` marks a pools-only flush (regen), which
-  // skips rebuilding stashes and stringifying 38 unchanged fields unless a
+  // skips rebuilding stashes and stringifying the 47 other fields unless a
   // full caller also queued this player in the same tick.
+  // v2.3.7191: or something is owed, or the last whole compare is too long ago (PS_FLUSH's header).
   _queuePlayerStateFlush(playerId, kind) {
     if (!playerId) return;
     this.pendingPlayerStateFlush.add(playerId);
@@ -758,7 +809,13 @@ export const persistenceMethods = {
     const ps = this.playerState[playerId];
     if (!ps || !ws) return;
     const session = this.sessions.get(ws);
-    const fastVitals = !!(vitalsOnly && session && session.protocolVersion === 2 && session.lastPlayerStateSent);
+    /* v2.3.7191: and only while nothing is owed, this session's last whole
+       compare is within WHOLE_EVERY_MS (no stamp, or one from ahead of the
+       clock, is no stamp) and the switch is not thrown (PS_FLUSH's header) */
+    const _psNow = Date.now();
+    const _sinceWhole = session && session._stateWholeAt ? _psNow - session._stateWholeAt : -1;
+    const fastVitals = !!(vitalsOnly && session && session.protocolVersion === 2 && session.lastPlayerStateSent
+      && !ps._echoOwed && _sinceWhole >= 0 && _sinceWhole < PS_FLUSH.WHOLE_EVERY_MS && !this._vitalsFlushOff());
     /* v2.3.6925: your own ATK, DEF and ELO, when your build moved (sheet.js): every handler that changes a build sends player_state, so this is the one place; it sends nothing when nothing changed */
     if (!fastVitals) {
       try { if (this._sheetOwnSend) this._sheetOwnSend(ws, playerId, ps); } catch (e) { /* a display, never the state */ }
@@ -766,7 +823,9 @@ export const persistenceMethods = {
     try {
       /* v2.3.7183: regen-only fast path builds and compares only the 8 scalar
          vital pools against `session.lastPlayerStateSent`, skipping stash slices
-         and 38 unchanged fields while emitting byte-identical v2 deltas. */
+         and the 47 other fields.  v2.3.7191: the same bytes as the whole
+         compare for those eight; what else moved waits for the next whole one
+         (PS_FLUSH's header says when that is). */
       const full = fastVitals ? {
         hp: typeof ps.hp === 'number' ? ps.hp : (ps.maxHp || 100),
         maxHp: typeof ps.maxHp === 'number' ? ps.maxHp : 100,
@@ -906,6 +965,11 @@ export const persistenceMethods = {
           // the same number the chain attestation carries.
           svKills: ps.svKills || 0,
       };
+      /* v2.3.7191: the whole state was built, so nothing is owed any more
+         and the session's clock starts again.  Here, after the build: a
+         build that threw leaves both as they were, and the next flush tries
+         the whole compare again. */
+      if (!fastVitals) { ps._echoOwed = false; if (session) session._stateWholeAt = _psNow; }
       let payload = full;
       if (session && session.protocolVersion === 2) {
         // Protocol v2 delta: send only fields changed since the last

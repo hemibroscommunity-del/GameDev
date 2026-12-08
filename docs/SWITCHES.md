@@ -34,7 +34,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?garmentspecks` | page | switch | v2.3.3658 | 2026-10-27 | =0 | logic |  | no | A garment's specks are drawn the old way (and the body bake goes back to the page). |
 | `?sharp` | page | switch | v2.3.2741 | 2026-09-24 | =0 | chip |  | no | Pictures are not routed to sharp pixels. |
 | `?sparelater` | page | switch | v2.3.6763 | 2026-11-27 | =0 | logic |  | no | The loading screen waits for the spare armour sets again (the sets one equip away bake behind it, as before). |
-| `?stripgentle` | page | switch | v2.3.4400 | 2026-11-10 | =0, off, false | logic |  | no | Strips are packed in one go, not a slice at a time. |
+| `?stripgentle` | page | switch | v2.3.4400 | 2026-11-10 | =0, off, false | logic |  | no | Strips are packed in one go, not a slice at a time. Since v2.3.7186 it also turns off the upload queue (uploadQueue.js): a picture goes to the graphics chip in the frame that first draws it, and the monsters that come into view are all made in that frame, not two a frame. |
 | `?stripslice` | page | lever | v2.3.4400 |  | a number of ms | none |  | no | QA: a fixed slice for strip packing (a phone's, on a slow box), in place of the lane's `queue` ms (v2.3.5230). |
 | `?stripworker` | page | switch | v2.3.4450 | 2026-11-10 | =0, off, false | logic |  | no | Every strip is unpacked on the page, not the worker. |
 
@@ -451,6 +451,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | name | side | kind | born | on | thrown | risk | needs | fallback | off |
 |---|---|---|---|---|---|---|---|---|---|
 | `?beathold` | page | switch | v2.3.6503 | 2026-11-24 | =0 | logic | `?pace` | no | The pacer reads the screen's rate afresh every time again: a hot phone's missed frames can be read as a slower screen (a 120 as a 60, a 60 as a 30 and its lane `thirty`). |
+| `?drawgate` | page | switch | v2.3.7191 | 2026-11-26 | =0 | logic |  | no | Every view behind the draw-on-change rule (game/drawOnChange.js) is drawn again at every look, as before it was put there: the bottom band, the top rail, Whirlwind and Shield Bash, Block, the Special, the sprint arc, the Element Burst button, the block flash, the new menus' power page and a plot's label. For telling a view that stands still because its key is wrong from one that is right. |
 | `?dtsmooth` | page | switch | v2.3.4355 | 2026-11-10 | =0, off, false | logic |  | no | The frame's step is the raw time, not the steady step. |
 | `?framesteps` | page | switch | v2.3.5340 | 2026-11-17 | =0 | logic |  | no | The frame is not marked as named steps: no step times, no step's throw in the crash ring, and window.__btSteps() says off; the loop runs as before. |
 | `?govcool` | page | switch | v2.3.6503 | 2026-11-24 | =0 | logic | `govern` | no | The governor and the pacer try a faster rate again on the wait alone, as before: not only once the game's own work a frame has fallen 8% below the last step down's (a hot phone see-saws between 60 and 30). |
@@ -630,6 +631,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `slimroster` | worker | switch | v2.3.3246 | 2026-10-14 | false | logic |  | no | Sends everyone the whole roster again. |
 | `tickpace` | worker | switch | v2.3.3202 | 2026-10-13 | false | logic |  | no | The tick's plain interval again, from the next tick. |
 | `tickshare` | worker | switch | v2.3.3195 | 2026-10-13 | false | logic |  | no | Builds every tick message whole again. |
+| `vitalsflush` | worker | switch | v2.3.7191 | 2026-12-06 | false | logic |  | no | Every regen flush compares a player's whole state again, as before v2.3.7183: the pools-only fast path (and its "owed" mark and its 2.5 s clock) is not used, so anything changed with no send of its own goes out within a regen tick, at the old cost (about 147 us a player a flush against 2). |
 
 ## session
 

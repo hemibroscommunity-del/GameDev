@@ -631,7 +631,9 @@ export class WorldFx {
         embers++;
         const r = size * 0.95;
         const fl = 0.9 + 0.1 * Math.sin(now / 700 + ex * 0.013 + ey * 0.007);
-        lights.push({ k: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
+        /* v2.3.7191 (card PERF PR 12): `tex`, the field the draw below reads (fxTex(l.tex)).  v2.3.7180's second commit wrote
+           it `k`, so this light had no picture of its own and was right only by that line's fallback to the glow. */
+        lights.push({ tex: 'glow', x: (ex - cx) * k, y: (ey - cy) * k, w: r * 2 * k, h: r * 2 * k, c: EMBER_NIGHT_TINT, a: Math.min(1, 0.62 * fl * lampK) });
       });
     }
     this._drawHalos(halos);

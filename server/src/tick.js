@@ -1278,6 +1278,23 @@ export const tickMethods = {
             if (ref !== msg) { verify.mismatched++; if (!verify.first) verify.first = { zone, pv, ref, got: msg }; }
           }
           groupCache.set(key, msg);
+        } else if (verify) {
+          /* v2.3.7191, tests only: A FRAME TAKEN FROM THE CACHE IS COMPARED TOO,
+             with the old build for the phone that takes it.  Until v2.3.7183
+             every v2 phone in the Wheel had a key of its own, so each one was
+             built and compared above.  Since then the ones with nothing of
+             their own in a tick take one frame between them (`|*n`, `|*f`), and
+             only the first of them was compared: a part that is one phone's own
+             (the monsters in its reach, the players near it) put under a shared
+             key by a later change to the key's rule would have gone to the
+             others with every comparison green (the review of 2026-12-07).
+             `taken` counts these apart from `checked`, so a test can say that
+             frames WERE shared (tick-share.test section 6).  The room in play
+             never comes in here: nothing but a test sets `_tickShareVerify`, and
+             without it this is one look at a local that is not set. */
+          const ref = buildFor(zone, pv, muteKey ? this._chatModMuteSet(s.id) : null, interest, plan, sel);
+          verify.taken = (verify.taken || 0) + 1;
+          if (ref !== msg) { verify.mismatched++; if (!verify.first) verify.first = { zone, pv, took: s.id, key, ref, got: msg }; }
         }
         /* v2.3.3318: a phone that came into the Wheel with only the monsters
            around it (wheelnear.js) is sent, with this tick, each monster this

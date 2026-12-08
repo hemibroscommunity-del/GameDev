@@ -288,7 +288,7 @@ export class WheelGround {
     this.pieces = new Map();   /* "i,j" -> { i, j, sprite, ready, popped, ahead } */
     this._byInt = new Map();   /* v2.3.7180 (card PERF PR 1): integer (i<<16)|j mirror for zero-string per-frame lookups */
     this._want = [];           /* v2.3.7180: reused per-frame missing-piece list */
-    this._hasDue = false;      /* v2.3.7180: skip relay scan when zero pieces are due */
+    this._hasDue = false;      /* v2.3.7180: skip relay scan when zero pieces are due; v2.3.7191: zero HELD pieces, said by update's own walk of them */
     this.inFlight = 0;
     /* v2.3.2959: pieces laid short of a picture (ground-worker.js,
        DOWNLOADS THAT CANNOT STOP THE GROUND) show what they have, plan
@@ -442,28 +442,41 @@ export class WheelGround {
     }
     /* v2.3.2959: then, with room to spare, a short piece whose picture has
        come -- on screen first */
+    /* ═══ v2.3.7191 (card PERF PR 12): THE FLAG IS ABOUT EVERY HELD PIECE ═══
+       v2.3.7180 gave this scan a flag, so a frame with nothing due scans
+       nothing, and put the flag down when the scan found nothing due.  But
+       the scan walks the WINDOW, and a late picture marks every HELD piece
+       due (wheelOnGot, the constructor): pieces are held KEEP_PX past the
+       window, so a short piece waiting just outside it had the flag put down
+       over it, and when you walked back it came on screen in the plan's flat
+       colour and stayed so until another late picture put the flag up again,
+       or you walked on far enough to let it go, and back: the plain ground
+       that v2.3.4400 ended for the pieces laid ahead (_load, below).  So the
+       scan never puts the flag down: the walk of the held pieces at the foot
+       of update, which every frame makes anyway, says whether one of them is
+       still due.  A frame with no held piece due still scans nothing.
+       Suite: ground-due. */
     if (this._hasDue && !this.relays && this.inFlight < most) {
-      let best = null, bestOn = false, anyDue = false;
+      let best = null, bestOn = false;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const rec = byInt.get((i << 16) | j);
         if (!rec || !rec.ready || !rec.due) continue;
-        anyDue = true;
         const on = i >= vi0 && i <= vi1 && j >= vj0 && j <= vj1;
         if (!best || (on && !bestOn)) { best = rec; bestOn = on; }
       }
       if (best) this._relay(best.i + ',' + best.j, best, info);
-      else if (!anyDue) this._hasDue = false;
     }
 
     const kL = T.L ? 0 : KEEP_PX, kR = T.R ? 0 : KEEP_PX;   /* v2.3.6382: none behind the board */
     const kT = T.T ? 0 : KEEP_PX, kB = T.B ? 0 : KEEP_PX;
     const k0 = Math.floor((nx0 - kL) / cs), k1 = Math.floor((nx1 + kR) / cs);
     const l0 = Math.floor((ny0 - kT) / cs), l1 = Math.floor((ny1 + kB) / cs);
-    let resident = 0, short = 0;
+    let resident = 0, short = 0, heldDue = false;
     for (const [key, rec] of this.pieces) {
       if (rec.i < k0 || rec.i > k1 || rec.j < l0 || rec.j > l1) this._free(key, rec);
-      else if (rec.ready) { resident++; if (rec.lacking) short++; }
+      else if (rec.ready) { resident++; if (rec.lacking) short++; if (rec.due) heldDue = true; }
     }
+    this._hasDue = heldDue;   /* v2.3.7191: a HELD piece is due, in the window or past it (the scan above) */
     wheelStats.resident = resident;
     wheelStats.short = short;
     wheelStats.loading = this.inFlight;

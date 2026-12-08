@@ -31,6 +31,7 @@ import DungeonClearHud from './mobile/DungeonClearHud.jsx'; /* v2.3.3556: after 
 import { raceTick, raceHeld, raceDriveNpc } from '@/game/race.js'; /* v2.3.3525: Lil Bro's race (server/src/race.js judges it) */
 import { windowTo } from '@/game/windowDoor.js';   /* v2.3.5526: the window door, what is open over the world (card L) */
 import { arenaTo } from '@/game/arenaDoor.js';   /* v2.3.5531: the arena's page door (card L) */
+import { arenaStatusNext, arenaTournamentNext } from '@/game/arenaPoll.js';   /* v2.3.7191: what the status poll does with an answer (card PERF PR 12) */
 import { dyingTo } from '@/game/dyingDoor.js';   /* v2.3.5534: the life's page door (card L) */
 import { townsfolkFrame, townsfolkStep, folkWalkWanted } from '@/game/townsfolkDay.js';   /* v2.3.4058: the townsfolk walk around and work */
 import { lookFolkOn } from '@/rendering/lookFolk.js';   /* v2.3.4058: only while they are drawn live */
@@ -3546,7 +3547,10 @@ export var BroTown = function BroTown(_ref0) {
     var amuBon = rpgState._amuletBonus || null;
     var amuletHpRegen = (amuBon && amuBon.stat === 'hpRegen') ? (amuBon.value || 0) : 0;
     var amuletStaminaRegen = (amuBon && amuBon.stat === 'staminaRegen') ? (amuBon.value || 0) : 0;
-    /* v2.3.7181: flat-object signature in rpgSync.js (avoids 7 of 8 JSON.stringify calls) */
+    /* v2.3.7181: flat-object signature in rpgSync.js (avoids 7 of 8 JSON.stringify calls).
+       v2.3.7191: (5 of 8 at most: armor is still written out whole, and
+       weaponSpecs and weaponSkills hold an object a weapon, which _flatSig
+       writes out whole too.  The same answers as before.) */
     var _sig = statsUpdateSig(rpgState);
     if (S._lastStatsUpdateSig === _sig) return;
     try {
@@ -6354,8 +6358,16 @@ export var BroTown = function BroTown(_ref0) {
                  1s cache read clientWidth while the ring was still
                  display:none from the idle frame before -- 0 -- so the 96
                  fallback was cached for the first second of every harvest
-                 (landscape's 108px box drew an ~11% short pie).  One forced
-                 layout on the first frame of a harvest is the intended cost. */
+                 (landscape's 108px box drew an ~11% short pie).
+                 v2.3.7191: (this note ended "One forced layout on the first
+                 frame of a harvest is the intended cost".  Not since
+                 v2.3.7181: the read is only ASKED for here, and made at the
+                 top of the game's next frame (framePacer.js beforeDraw), so
+                 it no longer lands among this frame's style writes.  What a
+                 harvest pays now is its first frame drawn at the width last
+                 read, 96 before any read: one frame, with the sweep at its
+                 start.  Showing the ring first still matters: the read must
+                 find it shown.) */
               if (_ring.style.display !== 'block') _ring.style.display = 'block';
               if (!_ring._rpxW || (_rnow - (_ring._rpxAt || 0)) > 1000) {
                 _ring._rpxAt = _rnow;
@@ -9117,8 +9129,10 @@ export var BroTown = function BroTown(_ref0) {
          response below).  It stays a slow poll rather than stopping.
          (v2.3.4911: the old third case, a page-only bet not yet paid,
          went with that bet; the worker pays a stake.)
-         Panel liveness is unaffected: PartyPanel runs its own 3 s poll
-         while it is open. */
+         v2.3.7191: (this note said "Panel liveness is unaffected:
+         PartyPanel runs its own 3 s poll while it is open".  It does not:
+         that poll is an expression in the window's render and runs only
+         when something draws this page again; the window has no timer.) */
       var _arenaBusy = !!(S3._arenaMatch || S3._arenaInvolved);
       if (Date.now() - S3._arenaLastBgPoll > (_arenaBusy ? ARENA_POLL_INTERVAL : ARENA_IDLE_POLL_INTERVAL)) {
         S3._arenaLastBgPoll = Date.now();
@@ -9126,13 +9140,17 @@ export var BroTown = function BroTown(_ref0) {
           return r.json();
         }).then(function (d) {
           if (!d.ok) return;
-          /* v2.3.7181: skip re-rendering BroTown when an idle arena poll returns identical status */
-          var _aSig = JSON.stringify(d);
-          if (setArenaStatus._lastSig !== _aSig) {
-            setArenaStatus._lastSig = _aSig;
-            setArenaStatus(d);
-            if (d.tournament) setArenaTournament(d.tournament);
-          }
+          /* v2.3.7181: skip re-rendering BroTown when an idle arena poll returns identical status.
+             v2.3.7191 (card PERF PR 12): identical to what the window SHOWS, and
+             not while the queue's count runs (game/arenaPoll.js).  The first
+             form compared with its own copy of the last answer, hung on the
+             setter: the window writes this state too (its poll, the join, the
+             leave), and an answer equal to the last no longer put that right;
+             and "starts in N s" stood still, because the window has no clock
+             and stepped only by this set.  Suite: arena-poll. */
+          var _aNow = Date.now();
+          setArenaStatus(function (prev) { return arenaStatusNext(prev, d, _aNow); });
+          if (d.tournament) setArenaTournament(function (prev) { return arenaTournamentNext(prev, d.tournament); });
           /* v2.3.1623: latch "this player has arena business" from the
              authoritative response, so the gate above can pick the fast or
              idle rate on the NEXT pass.  Queue entries carry playerId; the

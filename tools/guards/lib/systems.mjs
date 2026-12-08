@@ -197,7 +197,7 @@ export const SYSTEMS = Object.freeze({
          v2.3.5218 (card L): + raceDoor, the race's page door; v2.3.5594: + reservednames (a name that reads as staff); v2.3.5621: + silence (card MOD);
          v2.3.5807 (card RV): + lookform / lookForm, a player's avatar and colour in the game's own forms (the boards, the friends list) */
       f('server/src', 'party|clanparty|clans|guilds|alliance|friends|chatlanes|chatmod|chatguard|reservednames|silence|emotes|boards|arena|gladiator|duel|spar|race|leaderboard|power|statboards|lookform|sheet'),   /* v2.3.6925 (card OG part 4): + sheet, a player's ATK, DEF and ELO; + playerSheet, the phone's keeper */
-      f('src/game', 'lookForm|alliance|allyDrafts|duelDoor|partyDoor|arenaDoor|skullDoor|chat|chatChannel|chatColor|chatMute|emotes|emoteMoves|gesturePose|friendErrors|duelLock|duelPending|partyChip|partyEq|partyMarks|partyRows|peerDot|race|raceDoor|spar|sparTargets|bubbleSkins|boardBumps|dictation|ranksPage|playerSheet|sheetDraw|ranksDrum'),   /* v2.3.5503 (card LB part 2): + ranksPage, the Ranks page's rules; v2.3.6933: + sheetDraw, how ELO, ATK and DEF are drawn; v2.3.6940: + ranksDrum, the Ranks drum's (card OG part 20) */
+      f('src/game', 'lookForm|alliance|allyDrafts|duelDoor|partyDoor|arenaDoor|arenaPoll|skullDoor|chat|chatChannel|chatColor|chatMute|emotes|emoteMoves|gesturePose|friendErrors|duelLock|duelPending|partyChip|partyEq|partyMarks|partyRows|peerDot|race|raceDoor|spar|sparTargets|bubbleSkins|boardBumps|dictation|ranksPage|playerSheet|sheetDraw|ranksDrum'),   /* v2.3.5503 (card LB part 2): + ranksPage, the Ranks page's rules; v2.3.6933: + sheetDraw, how ELO, ATK and DEF are drawn; v2.3.6940: + ranksDrum, the Ranks drum's (card OG part 20) */
     ],
     words: ['party', 'clan', 'guild', 'alliance', 'friend', 'chat', 'emote', 'duel', 'arena', 'gladiator', 'spar', 'race', 'board', 'leaderboard', 'social', 'player-sheet'],   /* v2.3.6925: + player-sheet, so the `sheet` switch plays its own suite (switches-thrown) */
     traps: ['social'],
@@ -252,14 +252,14 @@ export const SYSTEMS = Object.freeze({
   },
   input: {
     what: 'touch and the controls on a phone',
-    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padHeld|stickShow|blockCue|tutorClear|gatherFace'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */   /* v2.3.6927: + stickShow (card OG part 39, the left stick without its ghost) */
+    files: [f('src/game', 'controlVisibility|playerActions|coachMarkSize|stickZones|sprintChoice|sight|latch|freeAttack|thumbSide|thumbGlue|thumbArc|contextButton|lockFace|bowSpecialNow|rangedStick|comboAim|aimMarks|padSkin|padHeld|stickShow|blockCue|tutorClear|gatherFace|abilityLook'), f('src/ui', 'tapDismiss|swallowTapClick|tutorSpot')],   /* v2.3.7191: + abilityLook (card PERF PR 12, what the Whirlwind and Shield Bash buttons draw, as a key) */   /* v2.3.6952: + gatherFace (card OG part 32, Attack's face at a resource) */   /* v2.3.6947: + blockCue (card OG part 27, the Block button's flash) */   /* v2.3.7021: + sprintChoice (card SPR part 2, Settings' Sprint) */   /* v2.3.6945: + padHeld (card OG part 25, a face held down while active) */   /* v2.3.6791: + the messages' rule clear of the controller and its glue (card UI3 PR 11) */   /* v2.3.6540: + stickZones, sight, latch (card CT, the two buttons); v2.3.6547: + freeAttack (item 8); v2.3.6549: + thumbSide, thumbGlue, thumbArc (part 16); v2.3.6550: + contextButton (part 17); v2.3.6551: + lockFace (part 18); v2.3.6557: + bowSpecialNow (part 23 PR 2); v2.3.6555: + aimMarks (card CT part 22, the aim's frame and caret); v2.3.6640: + padSkin (card PAD, the controller); v2.3.6650: + comboAim (card PAD part 14) */   /* v2.3.6927: + stickShow (card OG part 39, the left stick without its ghost) */
     words: ['touch', 'control', 'tap', 'thumb', 'swallow'],
     traps: ['input'],
     doors: [],
   },
   desktop: {
     what: 'a computer: keys, clicks, the wide window and its words',
-    files: [f('src/game', 'deskCombos|deskKeyList|deskKeys|deskTeachState|deskWords|desktopControls|dashSidePref|say'), f('src/ui', 'deskTeach|deskWide')],   /* v2.3.6320: + say (the words table's one reader, card WD2) */
+    files: [f('src/game', 'deskCombos|deskKeyList|deskKeys|deskTeachState|deskWords|desktopControls|dashSidePref|say|teachRoute'), f('src/ui', 'deskTeach|deskWide')],   /* v2.3.7191: + teachRoute (card PERF PR 12, how long the teaching keeps the quest road's answer) */   /* v2.3.6320: + say (the words table's one reader, card WD2) */
     words: ['desk', 'desktop', 'keyboard', 'computer', 'mouse'],
     traps: ['desktop'],
     doors: [{ name: 'NAV_KEYS', file: 'src/game/deskKeys.js', what: 'every key a computer player presses lives here, worn by its button (data-key)' }],
@@ -297,6 +297,7 @@ export const SYSTEMS = Object.freeze({
     what: 'loading art in play: strips of 256 colours, the readers off the page\'s thread, bakes on workers',
     files: [f('src/rendering', 'zoneTextures|stripRead|stripPack|png8Decode|png8Worker|p256|webpImage|artBottoms|artHolds|workerCanvas|trimPack|trimRules|fxStrips|bodyBake|bodyBakeWorker|maskedBake|maskedBakeWorker|retintPalette|sharpPixels|tiledMaps'),
       f('src/game', 'bakeKeep'),   /* v2.3.6761: the masked bakes kept on the disk, the key and the store's rules (card LOAD) */
+      f('src/game', 'lookGate'),   /* v2.3.7191: how long one loading monster look holds the others back (card PERF PR 12) */
     ],
     words: ['art', 'strip', 'png', 'p256', 'bake', 'sprite', 'pic'],
     traps: ['art'],
@@ -325,6 +326,7 @@ export const SYSTEMS = Object.freeze({
       f('src/game', 'feats') /* v2.3.6695: Feats' rules, AP's two sources, the four tiers, the one title family (card UI2-feats) */,
       f('src/game', 'codexView|entityInspect|lootRows|codexGrid|codexBook') /* v2.3.6693: the Codex's collection, a showcase, a monster's loot rows (card UI2-codex) */,
       f('src/game', 'ownPlate') /* v2.3.6788: your own name plate's rule (card UI3 PR 9) */,
+      f('src/game', 'bandLook|railLook') /* v2.3.7191: what the resting band and the top rail draw, as keys (card PERF PR 12) */,
       f('src/game', 'hudArt') /* v2.3.6787: the character HUD in the owner's pictures (card UI3 PR 8) */, f('src/game', 'bigHud') /* v2.3.6847: the HUD and Attack about twice as big (card UI4) */, f('src/game', 'ogHud') /* v2.3.6923: the HUD as the owner laid it out under the former look, the gear, the tap-away and the bell (card OG PR 2) */, f('src/game', 'topBar') /* v2.3.6930: no top bar, the framed HUD, your plate back (card OG part 9) */, f('src/game', 'crispHead') /* v2.3.6959: the HUD's head drawn clean, its switch (card OG part 38) */],
     rest: [re('^src/ui/'), re('^src/styles/')],
     words: ['ui', 'panel', 'window', 'band', 'banner', 'screen', 'dash', 'sheet', 'popup'],

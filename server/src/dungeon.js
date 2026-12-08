@@ -1060,6 +1060,16 @@ export const dungeonMethods = {
     delete this.dirtyMonsterIds[inst.zone];
     this.dirtyNodes.delete(inst.zone);
     delete this.dirtyNodeIds[inst.zone];
+    /* v2.3.7191: and the two indexes v2.3.7183 keeps from tick to tick by
+       zone (eventplace.js _eventMonsterIdx, tick.js _nodeIdxByZone).  A run's
+       zone is a new name every run ('dungeon:' + a fresh id), so its row was
+       never reused and never dropped: it held the run's whole monster list
+       (every wave, the boss, its adds) for the life of the room, one row a
+       run -- the heap a room cannot spare (128 MB; heap-forget's lesson).
+       Before v2.3.7183 the index was the tick's own and went with it.
+       Suite: dungeon-indexes. */
+    if (this._eventMonsterIdx) this._eventMonsterIdx.delete(inst.zone);
+    if (this._nodeIdxByZone) this._nodeIdxByZone.delete(inst.zone);
   },
 
   // Piggybacks on the tick loop (which only runs while the room has

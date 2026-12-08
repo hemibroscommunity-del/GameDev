@@ -115,7 +115,15 @@ const buildSelfProfile = (s) => {
 };
 
 export const GameApp = () => {
-  /* v2.3.7181: avoid eager startup fetch/parse of 6,666-row NFT CSV; BroTown.lookupNftById fetches lazily on demand */
+  /* v2.3.7181: avoid eager startup fetch/parse of 6,666-row NFT CSV.
+     v2.3.7191: (this note went on "BroTown.lookupNftById fetches lazily on
+     demand".  Nothing does.  lookupNftById has no caller; the avatar picker's
+     choice, which read the list, is never set (BroTown.jsx setSelectedAvatar
+     has no caller either); and the renderer's update() is handed the list and
+     reads nothing of it.  So no page asks for the catalogue at all now, and
+     BroTown gets this one empty list.  Whoever brings the picker back has the
+     list fetched where it is used: lookupNftById does fetch the file itself
+     when the list it is handed has no such bro.) */
   const emptyNfts = useMemo(() => [], []);
 
   // Unlock the audio context on the first user gesture. Mobile/Safari refuse

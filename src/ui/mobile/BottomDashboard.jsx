@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState, startTransition } from 'react';   /
    calcDisplayDps return to this import (r3 §1 had dropped them with the
    DMG/DPS/DEF footer): the readout is reinstated as the icon-based line
    in the Loadout column's freed third row. */
-import { xpRequired, calcMaxHp, calcMaxStam, calcMaxMana, calcCritChance, calcBlockReduction, getDefenseBlockBonus, WEAPON_TYPES, getActiveWeapon, getWeaponCritStat, STAT_TO_WEAPON_CAT, calcDisplayDmgRange, calcDisplayDps } from '../../data/gameSystems.js';
+import { xpRequired, calcMaxHp, calcMaxStam, calcMaxMana, calcCritChance, calcBlockReduction, getDefenseBlockBonus, WEAPON_TYPES, getActiveWeapon, getWeaponCritStat, STAT_TO_WEAPON_CAT, calcDisplayDmgRange, calcDisplayDps, toDisplayHp /* v2.3.7191: the old card's HP bar, for the beat's key */ } from '../../data/gameSystems.js';
 import { skillXpRequired } from '../../data/items.js';
 import { ZONES } from '../../data/zones.js';
 import { portraitDataUrl } from '../../rendering/characterPortrait.js';
@@ -44,6 +44,19 @@ import { sheetTransition } from './sheet/motion.js';            /* v2.3.1283 */
 import { bagUnseen, bagEntryKey } from './sheet/bagUnseenModel.js'; /* v2.3.1312 */
 import { bagLife, startBagLife } from './dash/bagLife.js'; /* v2.3.2815: the bag's small motions */
 import { drawStore, drawNow } from '../../game/drawOnChange.js'; /* v2.3.7182: dirty-gate idle dashboard beat */
+/* v2.3.7191: the beat's key holds what the resting band draws (game/bandLook.js); the lines under it are the
+   readers the Gear tab and the one Bro card draw with, so the key reads what they read (bandFacts, below) */
+import { bandLook, bagMark } from '../../game/bandLook.js';
+import { gearTabBus } from './dash/gearTabBus.js';
+import { WEAPON_SKILLS, combatSkillState } from './dash/combatSkill.js';
+import { charLevel } from './dash/gearStats.js';
+import { BRO_WEAPONS } from './sheet/broStats.js';
+import { lifeTiles } from '@/game/lifeProfile.js';
+import { activePet } from '@/game/petBook.js';
+import { shownUnrevealed } from '@/game/revealBag.js';
+import { dashInspectBus } from '@/game/dashInspect.js';
+import { statTapBus } from '@/game/statTap.js';
+import { getCape } from '@/rendering/traits/capeCatalog.js';
 import { COMBAT_SKILLS, unspentPointsTotal } from './sheet/heroModel.js'; /* v2.3.1311: hero toolbar badge; v2.3.1635: shared unspent total */
 /* v2.3.1635 -> v2.3.2320: IdentityStrip's band import is gone with the band
    purse (see the row below).  The component's other branch has no caller in
@@ -55,7 +68,7 @@ import { DeskKeysList, BandKeys } from '../panels/KeyboardHintsPanel.jsx';   /* 
 import { InventoryPanel }              from './dash/InventoryPanel.jsx';
 import { ItemDetailPopup }             from './dash/ItemDetailPopup.jsx';
 import { itemDetailBus }               from './dash/itemDetailBus.js';
-import { subscribe as subscribeInvLocks } from './dash/inventoryLocks.js';
+import { subscribe as subscribeInvLocks, lockedKeysInOrder /* v2.3.7191: the pinned squares' order, for the beat's key */ } from './dash/inventoryLocks.js';
 import { getBagEntries }               from './dash/bagModel.js';
 import { SelfPanel }         from './dash/SelfPanel.jsx';
 import { JourneyPanel }      from './dash/JourneyPanel.jsx';
@@ -106,7 +119,7 @@ import { SAY } from '@/data/say/bottomDashboard.js';   /* v2.3.6344: its words, 
 import { say } from '@/game/say.js';
 import { tradeBagBus } from './tradeBagBus.js';
 import { startGearFlash } from './gearFlash.js';   /* v2.3.3049: the first quest's gear flashes until it is on */
-import { oneBroWanted, oneBroRail, oneBroRailId } from '@/game/oneBro.js';   /* v2.3.6924: Gear and Bro, one tab (card OG part 3); v2.3.6932: + oneBroRailId (part 12) */
+import { oneBroWanted, oneBroRail, oneBroRailId, oneBroBus, ONE_BRO_CHIPS, xpFrac } from '@/game/oneBro.js';   /* v2.3.6924: Gear and Bro, one tab (card OG part 3); v2.3.6932: + oneBroRailId (part 12); v2.3.7191: + the card's store, its chips and their bar (the beat's key) */
 import { stampSheetH, unstampSheetH } from './sheetStamp.js'; /* v2.3.2197: one --sheet-h formula, shared with resize() + the watchdog */ /* v2.3.2119: fold the band to the identity row */
 
 // Bottom-of-screen dashboard.  Replaces the radial UtilityWheel.
@@ -759,6 +772,102 @@ const CAP_PAGES = Object.freeze({ pets: 'petbook', achievements: 'achievements',
 dashboardPanelBus.setOffers((id) => !!(PANELS[id] || FRAME_PAGES[id]) && (!CAP_PAGES[id] || !_capsNow || !!_capsNow[CAP_PAGES[id]]));
 const titleOf = (id) => (id === 'menu' ? doorWord('dashFrame.menu') : FRAME_PAGES[id] ? doorWord(FRAME_PAGES[id]) : ranksTitle(id, dashboardPanelBus.nav()) || (PANELS[id] && PANELS[id].title) || doorWord('dashFrame.page'));
 
+/* ═══ v2.3.7191: THE BEAT'S KEY HOLDS WHAT THE RESTING BAND DRAWS (game/bandLook.js) ═══
+   v2.3.7182 put the band's 200 ms beat behind drawOnChange with a key of the zone, HP, mana, stamina, gold, the
+   level, the hand, the points to spend, the weapon bag's length and three marks.  The band is BroTown's sibling,
+   so that beat is its only redraw from the game's state, and what the key left out stood still: a player chopping
+   with full pools sees a stack's count stand while the bag fills; the Quests dot never lit by the beat (the key
+   asked readyQuestCount for the character where it reads the state: always 0); More's badge went by two fields
+   nothing writes; the worn cells, a "?" piece's reveal, the name, the chips and the pet were in no key.  And HP,
+   mana and stamina drew the whole band on every tick of a regen though the one Bro tab draws no vitals.
+   (Read from the code and played in node, server/test/band-look.test.mjs: none of it was seen on a phone.)
+   Two helpers, so the key is made from what the render reads:
+     bandDots   the row's marks, made HERE for the render and for the key (they were worked out in the render);
+     bandFacts  what bandLook wants, each read by the function the Gear tab and the one Bro card draw it with.
+   Open, or with a window working through the bag, a pick, a lit badge or another player shown, every look draws,
+   as before v2.3.7182.  No switch of its own: `?bandbeat=0` still draws the beat in one piece. */
+/* the three weapon chips' skills, found as the card finds them (dash/OneBroCard.jsx chipStates) */
+const CHIP_SKILLS = ONE_BRO_CHIPS.map((cat) => {
+  const w = BRO_WEAPONS.find((x) => x.cat === cat);
+  return WEAPON_SKILLS.find((x) => x.key === (w && w.skill)) || null;
+});
+/** The row's marks: `dots` by button id, `pts` the points to spend, `skillsNew` an unseen level-up.
+    `withSocial`: Social's too (the render, and the frame's Menu mark; it reads the friends' store, and the
+    former look's row has no Social button to wear it). */
+function bandDots(Sb, withSocial) {
+  /* v2.3.1296 (round-5): actionable badges only — skills: unviewed
+     level-ups; quests: READY turn-ins (v2.3.1298); hero: the GLOBAL
+     unspent-point total (v2.3.1311, one definition since v2.3.1635);
+     social: pending requests + unread DMs, else an online dot.  The Bag's
+     circle dot was removed at v2.3.1315 (owner) — the pickup pulse and
+     the in-bag sparkles stay. */
+  /* v2.3.4172: Life Skills are inside Bro now, so an unseen level-up marks
+     Bro (a plain dot when there are no points to count) and More carries the
+     bell's unread count (More -> Notifications) */
+  const _skillsNew = hasUnseenLevelUps((Sb && Sb.rpg) || {});
+  const _pts = unspentPointsTotal(Sb && Sb.rpg);
+  const dots = {
+    skills: _skillsNew,
+    /* v2.3.3140: ...or a season tier waiting to be claimed (dailyRewards.js).
+       Only a reward that is really there -- not the free spin, which would
+       light the dot every day for players who never gamble. */
+    quests: readyQuestCount(Sb) > 0 || rewardsWaiting(Sb) > 0,
+    hero: _pts > 0 ? _pts : (_skillsNew ? true : 0),
+    /* v2.3.6924: the one Bro tab carries Bro's mark */
+    ...(ONE_BRO_ROW ? { dashboard: _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
+    more: notifUnread(Sb) + spinOnMore(Sb, ui2FrameOn(), loginSpinBus.get()),   /* v2.3.6930: + a ready spin, with no top bar */
+    /* v2.3.3215: the monsters whose codex page has something you have not
+       looked at yet -- the cards' NEW (game/monsterCodex.js), counted */
+    encyclopedia: codexFreshCount(Sb),
+    social: !withSocial ? false : (() => {
+      try {
+        const actionable = friendsSrv.requestsIn().length + friendsSrv.unreadTotal();
+        if (actionable > 0) return actionable;
+        return getFriendRows(Sb).some(r => r.online) ? 'online' : false;
+      } catch (_e) { return false; }
+    })(),
+  };
+  return { dots, pts: _pts, skillsNew: _skillsNew };
+}
+/** The facts of the band's look at this moment, for bandLook.  `S0` the game's state as the last draw held it,
+    `shape` that draw's shape ({ land, folded, frame }), `ident` a number for each spare piece (the beat's own). */
+function bandFacts(S0, shape, ident) {
+  const sh = shape || {};
+  const gt = gearTabBus.state;
+  const f = {
+    S: S0 || null,
+    open: dashboardPanelBus.state.mode !== 'bar',
+    /* the shop and a trade work through the bag's squares; a pick, the Gear tab's menus, a page of the card, an
+       item's card, another player's panels and a lit ATK or DEF all show the character live */
+    busy: !!(gt.sel || gt.menu || gt.more || oneBroBus.state.page || shopBus.open || tradeBagBus.open
+      || itemDetailBus.state.open || dashInspectBus.state.id != null || statTapBus.state),
+    /* the worker's caps came, or came again: the draw takes them (`_capsNow`, which pages the band offers) */
+    stale: ((S0 && S0._serverCaps) || null) !== _capsNow,
+    land: !!sh.land, folded: !!sh.folded, frame: !!sh.frame,
+  };
+  if (!S0 || f.open || f.busy || f.stale || f.land) return f;
+  const d = bandDots(S0, f.frame);
+  if (f.frame) { f.menu = frameMarks(d.dots, d.pts, d.skillsNew).menu; f.people = chatPeopleDot(S0).dock; }
+  else f.rail = RAIL_ITEMS.map((it) => d.dots[it.id]);
+  const R0 = S0.rpg || null;
+  if (f.folded || !R0) return f;
+  f.hidden = shownUnrevealed;
+  f.ident = ident;
+  f.locks = lockedKeysInOrder().join(',');
+  f.cape = getCape();
+  f.equip = getEquip('chest') + ',' + getEquip('shirt') + ',' + getEquip('legs');
+  if (f.frame) return f;
+  f.level = charLevel(R0);
+  f.oneBro = ONE_BRO_ROW;
+  if (!ONE_BRO_ROW) { f.hp = toDisplayHp; return f; }
+  f.tab = oneBroBus.state.tab;
+  f.skillsNew = d.skillsNew;
+  if (f.tab === 'skills') f.tiles = lifeTiles(R0, null, null);
+  else f.chips = CHIP_SKILLS.map((s) => { const k = s ? combatSkillState(R0, s) : null; return k ? [k.lvl, k.unspent, xpFrac(k.xp)] : null; });
+  f.pet = activePet(S0);
+  return f;
+}
+
 export const BottomDashboard = () => {
   /* v2.3.3049: OPEN, then the sword and the shield (then the bow and the
      staff) flash until worn -- the owner's first-quest flashes (gearFlash.js).
@@ -841,24 +950,29 @@ export const BottomDashboard = () => {
   /* v2.3.7182: dirty-gate the 200ms resting-bar beat via drawOnChange (open
      panels stay live at 5 Hz; resting bar only re-renders when a visible HUD
      value or badge actually changes). Reads stateSnapRef (zero new open-hand). */
+  /* v2.3.7191: ...and that key left out most of what the resting band draws (a stack's count, the Quests dot,
+     More's badge, the worn cells, the chips: the note over bandDots, above).  The key is game/bandLook.js's now,
+     from bandFacts; the saving stays (at rest a look is a few reads, and nothing is drawn). */
   const stateSnapRef = useRef(null);
+  const bandShapeRef = useRef(null);
   useEffect(() => {
     const st = drawStore();
+    /* v2.3.7191: a number for each spare piece, the same while it is the same object: the bag orders its squares
+       by when it first saw each object (bagModel.js stampStash), so a list the worker sends again is a new order */
+    const seen = new WeakMap();
+    let seenN = 0;
+    const ident = (p) => {
+      if (!p || typeof p !== 'object') return 0;
+      let n = seen.get(p);
+      if (!n) { n = ++seenN; seen.set(p, n); }
+      return n;
+    };
     const id = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-        const S0 = stateSnapRef.current;
-        const open = dashboardPanelBus.state.mode !== 'bar';
-        let key = '';
-        if (!open && S0) {
-          const R0 = S0.rpg;
-          key = (S0.currentZone || '') + '|' + (S0._dying ? 1 : 0) + '|' + (S0._unreadChats || 0) + '|' + (S0._unreadDm || 0)
-            + '|' + (R0 ? (Math.round(R0.hp || 0) + '/' + Math.round(R0.maxHp || 0) + ',' + Math.round(R0.mana || 0) + ',' + Math.round(R0.stamina || 0)
-              + ',' + (R0.coins || 0) + ',' + (R0.level || 0) + ',' + (R0.activeSlot || '') + ',' + unspentPointsTotal(R0)
-              + ',' + (hasUnseenLevelUps(R0) ? 1 : 0) + ',' + readyQuestCount(R0)
-              + ',' + (R0.weaponStash ? R0.weaponStash.length : 0)) : '0')
-            + '|' + (rewardsWaiting(S0) ? 1 : 0) + '|' + codexFreshCount(S0);
-        }
-        if (!drawNow(st, key, open || !S0)) return;
+        let look;
+        try { look = bandLook(bandFacts(stateSnapRef.current, bandShapeRef.current, ident)); }
+        catch (e) { look = { key: '', moving: true }; }   /* a look that cannot be made draws, as before v2.3.7182 */
+        if (!drawNow(st, look.key, look.moving)) return;
       }
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (BAND_BEAT_WHOLE) force(v => v + 1);
@@ -910,12 +1024,12 @@ export const BottomDashboard = () => {
       const S = window._gameState && window._gameState.current;
       if (!S || !S.rpg) return;
       /* v2.3.7182: cheap bag fingerprint before building full getBagEntries() list */
+      /* v2.3.7191: ...which was the lists' lengths and the stacks' counts, and blind to the worn cape: a cape
+         taken off comes back into the bag (bagModel.js wornCapeKey) with no count changed, so its square was not
+         marked new, and did not pop in, until some other stack moved.  The mark is bandLook.js's bagMark now
+         (the stacks, and each spare piece in its place: the walk the beat's key makes), and the cape. */
       const R = S.rpg;
-      let sig = (R.weaponStash ? R.weaponStash.length : 0) + ',' + (R.armorStash ? R.armorStash.length : 0)
-        + ',' + (R.legsStash ? R.legsStash.length : 0) + ',' + (R.shieldStash ? R.shieldStash.length : 0)
-        + ',' + (R.gearStash ? R.gearStash.length : 0) + ',' + (R.amuletStash ? R.amuletStash.length : 0) + '|';
-      const inv = R.inventory;
-      if (inv) { for (const k in inv) { if (inv[k]) sig += k + ':' + inv[k] + ';'; } }
+      const sig = bagMark(R) + '|' + getCape();
       if (sig === lastSig) return;
       lastSig = sig;
       /* v2.3.1636: sampleQuickbar retired with the quick bar.  It existed
@@ -1257,38 +1371,11 @@ export const BottomDashboard = () => {
   const litId = litRoot && oneBroRailId(litRoot, ONE_BRO_ROW);
   const Sb = (typeof window !== 'undefined') && window._gameState && window._gameState.current;
   stateSnapRef.current = Sb;
-  /* v2.3.1296 (round-5): actionable badges only — skills: unviewed
-     level-ups; quests: READY turn-ins (v2.3.1298); hero: the GLOBAL
-     unspent-point total (v2.3.1311, one definition since v2.3.1635);
-     social: pending requests + unread DMs, else an online dot.  The Bag's
-     circle dot was removed at v2.3.1315 (owner) — the pickup pulse and
-     the in-bag sparkles stay. */
-  /* v2.3.4172: Life Skills are inside Bro now, so an unseen level-up marks
-     Bro (a plain dot when there are no points to count) and More carries the
-     bell's unread count (More -> Notifications) */
-  const _skillsNew = hasUnseenLevelUps((Sb && Sb.rpg) || {});
-  const _pts = unspentPointsTotal(Sb && Sb.rpg);
-  const dots = {
-    skills: _skillsNew,
-    /* v2.3.3140: ...or a season tier waiting to be claimed (dailyRewards.js).
-       Only a reward that is really there -- not the free spin, which would
-       light the dot every day for players who never gamble. */
-    quests: readyQuestCount(Sb) > 0 || rewardsWaiting(Sb) > 0,
-    hero: _pts > 0 ? _pts : (_skillsNew ? true : 0),
-    /* v2.3.6924: the one Bro tab carries Bro's mark */
-    ...(ONE_BRO_ROW ? { dashboard: _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
-    more: notifUnread(Sb) + spinOnMore(Sb, ui2FrameOn(), loginSpinBus.get()),   /* v2.3.6930: + a ready spin, with no top bar */
-    /* v2.3.3215: the monsters whose codex page has something you have not
-       looked at yet -- the cards' NEW (game/monsterCodex.js), counted */
-    encyclopedia: codexFreshCount(Sb),
-    social: (() => {
-      try {
-        const actionable = friendsSrv.requestsIn().length + friendsSrv.unreadTotal();
-        if (actionable > 0) return actionable;
-        return getFriendRows(Sb).some(r => r.online) ? 'online' : false;
-      } catch (_e) { return false; }
-    })(),
-  };
+  /* v2.3.7191: the shape this draw has, for the beat's key (bandLook: the side column, folded, the frame) */
+  bandShapeRef.current = { land, folded: dashMin, frame: ui2 };
+  /* v2.3.7191: the row's marks are made by bandDots (above the component, with the notes that stood here): the
+     one place the beat's key reads them from too, so the key and the row cannot disagree about a mark */
+  const { dots, pts: _pts, skillsNew: _skillsNew } = bandDots(Sb, true);
 
   /* v2.3.1294: the card's level/gold reads and the v2.3.131 gold
      count-up left with the card — the Hero identity strip owns the

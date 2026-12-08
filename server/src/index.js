@@ -23,7 +23,7 @@ export { Feedback } from './feedback.js';
 // v2.3.1114: server-authoritative elemental model (statuses / DoT /
 // collisions) -- see elemental.js header for what is and isn't ported.
 import { WEAPON_STASH_CAP_NEW } from './gearstash.js';   /* v2.3.4224 */
-import { tickElementStatuses, elementMoveMult, thornRecoil } from './elemental.js';
+import { tickElementStatuses, elementMoveMult, thornRecoil, hasElementStatus } from './elemental.js';
 // v2.3.1115 (P4 slice 2): embedded data tables moved to data.js -- the
 // lookup methods stay (call sites unchanged); only the literals moved.
 import {
@@ -1756,7 +1756,11 @@ export class GameRoom {
       const _rests = zoneId === WHEEL_ZONE ? this._wheelRestTest(playersInZone) : null;
       const _awake = _rests ? [] : null;
       let _resting = 0;
-      let _statusMons = null;   /* v2.3.7183: live monsters with active elemental statuses */
+      /* v2.3.7183: live monsters with active elemental statuses.
+         v2.3.7191: ...by a status ON them (elemental.js hasElementStatus),
+         not by the holder, which every monster that has once died keeps
+         empty: the list was nearly every live monster, on every tick */
+      let _statusMons = null;
 
       for (const m of monsters) {
         // Respawn check
@@ -1770,7 +1774,7 @@ export class GameRoom {
           }
           continue;
         }
-        if (m.statuses) (_statusMons || (_statusMons = [])).push(m);
+        if (hasElementStatus(m)) (_statusMons || (_statusMons = [])).push(m);
         /* v2.3.3299: a live monster nobody is near does nothing this tick
            (its respawn, above, stays on time) */
         if (_rests) {
@@ -4203,10 +4207,28 @@ export class GameRoom {
     return out;
   }
 
-  /* v2.3.7183: O(1) self-validating index over `this.sessions`, rebuilt only
-     when `this.sessions` changes identity/size or an unjoined socket acquires
-     an id.  Preserves LAST-match-wins for _wsBySessionId (v2.3.702) and
-     FIRST-match-wins for _sessionById. */
+  /* v2.3.7183: O(1) index over `this.sessions`, rebuilt when `this.sessions`
+     changes identity/size or an unjoined socket acquires an id (and by the
+     two lookups below, when a hit's socket has left the map or carries
+     another id).  Preserves LAST-match-wins for _wsBySessionId (v2.3.702) and
+     FIRST-match-wins for _sessionById.
+     v2.3.7191: IT IS NOT SELF-VALIDATING, as this note said.  Those checks
+     cannot see a session NAMED while the map is the size it was when the
+     index was made: a socket opened since, that joins as another closes.
+     Nothing looks at a MISS again, so a lookup of that player answers null;
+     and with an older socket of the same id still in the map the hit is the
+     OLDER one, which breaks LAST-match-wins (the review of 2026-12-07 played
+     both on these three methods alone).  In the room that is a send to one
+     player that goes nowhere, or to the socket that was replaced: their own
+     player_state, a trade's or a duel's other side, a kill's credit.
+     The index is right ONLY because its writers null `_wsByIdCache` on their
+     next line: the one write of a session's id (join.js, under
+     `session.id = msg.id`) and the three `sessions.delete` (leave.js).  A
+     new socket goes into the map with NO id (fetch, below), so it needs none:
+     no lookup answers it, and the map is one longer than the index knew.
+     A NEW writer of the map or of a session's id makes the same reset on its
+     next line.  session-door.test section 3 fails one that does not, and
+     plays the two cases with the resets and without. */
   _sessionIndex() {
     const map = this.sessions;
     let unjoinedChanged = false;

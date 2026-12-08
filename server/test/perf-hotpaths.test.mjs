@@ -7,19 +7,74 @@
  *      - upgrades to full flush when a non-vitals caller queues the same id;
  *      - falls back to full for v1 and pre-bootstrap v2 sessions;
  *      - skips emit when no vital actually changed.
+ *      v2.3.7191 (persistence.js PS_FLUSH): the fast path sees only the pools,
+ *      so it is held to them:
+ *      - 1f a hit's trained XP (no level-up, no flush of its own) goes out
+ *        with the next regen flush, as before v2.3.7183: the XP bar's number
+ *        (RED on v2.3.7183: `prog3` stayed on the worker until a kill);
+ *      - 1g the flush after it is the fast one again (the whole state is
+ *        built once, not on every regen flush);
+ *      - 1h what nobody marked is told by the first regen flush
+ *        WHOLE_EVERY_MS after the session's last whole compare, and not by
+ *        the fast ones before; a flush after a quiet spell is whole at once;
+ *        a stamp from ahead of the clock is no stamp;
+ *      - 1d2 a regen flush that lands before a session's first whole send
+ *        is the whole state (RED on v2.3.7183: the join's empty record was
+ *        read as "sent"), and the join takes the stamp off with the record;
+ *      - 1i `vitalsflush: false` makes every regen flush the whole compare;
+ *      - 1j a second session of the same player keeps a clock of its own;
+ *      - 1k the two taps that send nothing of their own (one shield for
+ *        another, the hand you changed to) are told by the next regen flush,
+ *        as before v2.3.7183, and a tap that moved nothing owes nothing.
+ *      Break proofs (run in a copy, 2026-12-08): v2.3.7183's own test back
+ *      (the record alone) -> both 1f, 1h's first, third, fourth and fifth
+ *      lines, 1d2's second, 1i and 1k's first, second and fourth red; the
+ *      `_playerStateOwed` call out of prog3.js -> both 1f red;
+ *      `!ps._echoOwed` out of the fast path's test -> both 1f and all four
+ *      1k red; the clock's test out -> 1h's first, third, fourth and fifth
+ *      and 1d2's second red; a stamp from ahead of the clock trusted -> 1h's
+ *      fourth red; a session with no stamp taken as told just now -> 1h's
+ *      fifth and 1d2's second red; the stamp never set -> 1g, 1h's first,
+ *      fourth and fifth, 1d2's second and 1k's third red; the stamp kept on
+ *      the room, not the session -> 1h's fourth and fifth, 1d2's second and
+ *      1j red; the join leaving the stamp on -> 1d2's first red;
+ *      WHOLE_EVERY_MS ten minutes, or one regen tick -> 1h's second red;
+ *      `_vitalsFlushOff` answering false always -> 1i red; the owed mark
+ *      never taken off -> 1g and 1k's third red; the owed call out of a
+ *      shield on, of a shield off or of set_active_slot -> its 1k line red;
+ *      an owed mark on the same hand or the same shield again -> 1k's third
+ *      red.
+ *      With `vitalsflush: false` thrown on every room (tools/guards/lib/
+ *      thrown.mjs) 1g, 1h's first line, 1j and 1k's third fail, and only
+ *      they: the switch's own checks (they ask that the fast path IS taken).
  *   2. Pre-compiled wireDoorJudge (wire/door.js):
  *      - exact refusal priority (all fieldWhy checks BEFORE any formWhy);
  *      - single-segment, nested, and array paths in payload & top-level;
  *      - forms: false switch and custom rows Map.
- *   3. O(1) self-validating _wsBySessionId / _sessionById (index.js):
+ *   3. O(1) _wsBySessionId / _sessionById over an index (index.js):
  *      - LAST-match-wins for _wsBySessionId, FIRST-match-wins for _sessionById;
- *      - self-heals on add, delete, same-size swap, and unjoined -> joined id.
+ *      - made again on add, delete, a same-size swap to the SAME id, and
+ *        unjoined -> joined id.
+ *      v2.3.7191: this section was titled "self-validating", and the index
+ *      is not: a same-size swap to ANOTHER id is seen only because its
+ *      writers reset the index (session-door.test section 3 holds them, and
+ *      plays the two cases these checks cannot see).
  *   4. Incremental _wheelMonsterGrid (wheelzone.js):
  *      - stays exact when monsters cross cell boundaries or turn NaN.
  *   5. UTF-8 byte cache & _sendCount (send.js):
  *      - exact byte counts for ASCII & multi-byte frames in broadcasts.
+ *   (v2.3.7191: what a dungeon run leaves in the two indexes kept by zone,
+ *   and the tick's list of monsters with a status, are suites of their own:
+ *   dungeon-indexes.test.mjs, status-list.test.mjs.)
+ *
+ * TRAPS §344 (one case): a hit's trained XP is told by the next regen flush though the fast path compares only the pools (the one field the suites showed riding the whole compare). Break: server/src/prog3.js: the `_playerStateOwed` call out of _prog3AwardXp -> FAIL (tried 2026-12-08).
  *
  * Pure node, zero pixi.js imports. */
+import { PS_FLUSH } from '../src/persistence.js';   /* v2.3.7191 */
+import { REGEN_TICKS } from '../src/tick.js';   /* v2.3.7191: the regen tick's pace, for the fast path's clock */
+import { shieldSig } from '../src/shieldwear.js';   /* v2.3.7191: 1k */
+import { makeStorage, openRoom, fakeWs as roomWs, join, settle } from './testroom.mjs';   /* v2.3.7191: a real character (prog3) for §1f-1j */
+import { readFileSync } from 'node:fs';   /* v2.3.7191: 1d2 reads the join's own line */
 import { GameRoom } from '../src/index.js';
 import { wireDoorJudge } from '../src/wire/door.js';
 import { WHEEL } from '../src/wheelzone.js';
@@ -119,6 +174,202 @@ function fakeWs() { return { sent: [], send(s) { this.sent.push(s); }, close() {
     v1 && v1.coins === 250 && v1.level === 7, v1);
 }
 
+/* ── 1f-1j. v2.3.7191: the fast path held to what it can see ── */
+{
+  const VITALS = new Set(['hp', 'maxHp', 'stamina', 'maxStamina', 'mana', 'maxMana', 'manaBlocks', 'stamBlocks']);
+  const states = (ws) => ws.sent.map((s) => (typeof s === 'string' ? JSON.parse(s) : s)).filter((m) => m && m.type === 'player_state').map((m) => m.payload);
+  /* one regen tick with something to give back, and its flush: the frames it
+     sent.  A different drain each time, so the pool it tells is never the
+     number told last (a flush with nothing new sends nothing). */
+  let drains = 0;
+  /* THE CLOCK.  The fast path asks how long ago a session's whole compare
+     was (PS_FLUSH.WHOLE_EVERY_MS), so this section plays on a clock of its
+     own: each regen flush comes one regen tick after the one before (or
+     `step` ms after), as the room's tick brings them. */
+  const realNow = Date.now;
+  let clock = 0;
+  const at = (fn) => { Date.now = () => clock; try { return fn(); } finally { Date.now = realNow; } };
+  const regenMs = (room) => REGEN_TICKS * room.TICK_RATE;
+  const regenFlush = (room, ws, ps, step) => {
+    clock += step === undefined ? regenMs(room) : step;
+    ws.sent.length = 0;
+    ps.stamina = Math.max(0, ps.maxStamina - 30 - (drains++ % 20));
+    ps.lastDamageAt = 0;
+    return at(() => {
+      room._tickPlayerRegen();
+      room._flushPendingPlayerStates();
+      return states(ws);
+    });
+  };
+  /* everything told, now: the session's clock starts here */
+  const tell = (room, ws, pid) => { clock = Math.max(clock, realNow()); at(() => room._sendPlayerState(ws, pid)); };
+  /* how many times the whole state was built (its first field asks the cape ledger) */
+  const countBuilds = (room) => {
+    const c = { n: 0 };
+    const real = room._capeWornBy;
+    room._capeWornBy = function (...a) { c.n++; return real.apply(this, a); };
+    return c;
+  };
+  const open = async (pid, flags) => {
+    const room = await openRoom(makeStorage(), flags);
+    const ws = roomWs(pid); await join(room, ws, pid);
+    await settle();
+    const ps = room.playerState[pid];
+    tell(room, ws, pid);
+    return { room, ws, ps };
+  };
+
+  {
+    const { room, ws, ps } = await open('bp_vitals_xp');
+    const builds = countBuilds(room);
+    const xp0 = ps.prog3.sk.sword.xp, lv0 = ps.prog3.sk.sword.level;
+    room._prog3AwardXp('bp_vitals_xp', ps, 'sword', 20);   /* what a hit does (combat.js) */
+    const got = regenFlush(room, ws, ps);
+    const p3 = got.length === 1 ? got[0].prog3 : null;
+    check('1f a hit\'s trained XP rides the next regen flush (the XP bar fills as you hit)',
+      ps.prog3.sk.sword.level === lv0 && ps.prog3.sk.sword.xp > xp0 && !!p3 && p3.sk.sword.xp === ps.prog3.sk.sword.xp && 'stamina' in got[0],
+      { xp0, now: ps.prog3.sk.sword, sent: got.map((g) => Object.keys(g)) });
+    check('1f ...and it was one whole build', builds.n === 1, builds.n);
+
+    builds.n = 0;
+    const next = regenFlush(room, ws, ps);
+    check('1g the regen flush after it is the fast one again (pools only, nothing rebuilt)',
+      next.length === 1 && Object.keys(next[0]).every((k) => VITALS.has(k)) && builds.n === 0,
+      { keys: next.map((g) => Object.keys(g)), builds: builds.n });
+  }
+
+  {
+    const { room, ws, ps } = await open('bp_vitals_run');
+    const builds = countBuilds(room);
+    const session = room.sessions.get(ws);
+    /* the first regen flush at or past the limit: the fourth, at the tick's pace */
+    const due = Math.ceil(PS_FLUSH.WHOLE_EVERY_MS / regenMs(room));
+    ps.svKills = (ps.svKills || 0) + 1;   /* a change nobody marked and nobody flushed */
+    const told = [];
+    for (let i = 0; i < due; i++) told.push(regenFlush(room, ws, ps).some((g) => 'svKills' in g));
+    check('1h what nobody marked is told by the first regen flush WHOLE_EVERY_MS after the last whole compare (the ' + due + 'th), and not by the fast ones before',
+      told.lastIndexOf(true) === due - 1 && told.indexOf(true) === due - 1 && builds.n === 1,
+      { told, builds: builds.n, due, every: PS_FLUSH.WHOLE_EVERY_MS, regen: regenMs(room) });
+    check('1h at the regen tick\'s pace most regen flushes stay fast (two in a row at least), and nothing waits 6 s',
+      due - 1 >= 2 && PS_FLUSH.WHOLE_EVERY_MS <= 6000, { due, every: PS_FLUSH.WHOLE_EVERY_MS });
+
+    builds.n = 0;
+    ps.svKills++;
+    const late = regenFlush(room, ws, ps, PS_FLUSH.WHOLE_EVERY_MS);   /* a quiet spell: full pools, no flush */
+    check('1h a regen flush that comes WHOLE_EVERY_MS after the last whole compare is whole at once',
+      late.some((g) => 'svKills' in g) && builds.n === 1, { keys: late.map((g) => Object.keys(g)), builds: builds.n });
+
+    builds.n = 0;
+    session._stateWholeAt = clock + 60000;   /* a stamp from ahead of the clock (a clock set back) */
+    ps.svKills++;
+    const ahead = regenFlush(room, ws, ps);
+    check('1h a stamp from ahead of the clock is no stamp: the whole compare, and the stamp is put right',
+      ahead.some((g) => 'svKills' in g) && builds.n === 1 && session._stateWholeAt === clock, { keys: ahead.map((g) => Object.keys(g)), builds: builds.n, stamp: session._stateWholeAt - clock });
+
+    builds.n = 0;
+    delete session._stateWholeAt;   /* no stamp at all */
+    ps.svKills++;
+    const none = regenFlush(room, ws, ps);
+    check('1h a session with no stamp takes the whole compare', none.some((g) => 'svKills' in g) && builds.n === 1 && session._stateWholeAt === clock, { builds: builds.n });
+  }
+
+  {
+    /* 1d2: the join's own state before its first whole send.  1d's session is
+       made by hand with no record at all; the join's has an EMPTY one
+       (join.js), which v2.3.7183's test took for "sent". */
+    const { room, ws, ps } = await open('bp_vitals_boot');
+    const session = room.sessions.get(ws);
+    const joinSrc = readFileSync(new URL('../src/join.js', import.meta.url), 'utf8');
+    check('1d2 the join takes the stamp off where it empties the record',
+      /session\.lastPlayerStateSent = \{\};\n\s*session\._stateWholeAt = 0;/.test(joinSrc));
+    session.lastPlayerStateSent = {}; session._stateWholeAt = 0;   /* as the join leaves it, long before its bootstrap send */
+    const got = regenFlush(room, ws, ps);
+    check('1d2 a regen flush that lands before a session\'s first whole send is the whole state, not the pools alone (RED on v2.3.7183: an empty record read as "sent")',
+      got.length === 1 && 'coins' in got[0] && 'inventory' in got[0] && 'stamina' in got[0] && session._stateWholeAt === clock,
+      { keys: got.map((g) => Object.keys(g).length), stamp: session._stateWholeAt });
+  }
+
+  {
+    const { room, ws, ps } = await open('bp_vitals_off', { vitalsflush: false });
+    const builds = countBuilds(room);
+    ps.svKills = (ps.svKills || 0) + 1;
+    const first = regenFlush(room, ws, ps);
+    const second = regenFlush(room, ws, ps);
+    check('1i vitalsflush: false -- every regen flush is the whole compare (the worker before v2.3.7183)',
+      first.some((g) => 'svKills' in g) && second.length === 1 && builds.n === 2, { first: first.map((g) => Object.keys(g)), builds: builds.n });
+  }
+
+  {
+    /* the clock is a session's: a phone that takes the character over has its own */
+    const { room, ws, ps } = await open('bp_vitals_two');
+    const due = Math.ceil(PS_FLUSH.WHOLE_EVERY_MS / regenMs(room));
+    for (let i = 0; i < due - 1; i++) regenFlush(room, ws, ps);   /* the first session's time is nearly up: its next regen flush would be whole */
+    const s1 = room.sessions.get(ws);
+    const fresh = { ...s1, lastPlayerStateSent: { ...s1.lastPlayerStateSent }, _stateWholeAt: clock };   /* the newer phone: told everything just now */
+    const ws2 = roomWs('bp_vitals_two#2');
+    room.sessions.set(ws2, fresh);
+    const builds = countBuilds(room);
+    const got = regenFlush(room, ws2, ps);   /* LAST match wins: the newer socket is flushed */
+    check('1j a second session of the same player keeps a clock of its own (its regen flush is fast, though the first session\'s time is up)',
+      got.length === 1 && Object.keys(got[0]).every((k) => VITALS.has(k)) && builds.n === 0
+        && clock - s1._stateWholeAt >= PS_FLUSH.WHOLE_EVERY_MS && clock - fresh._stateWholeAt === regenMs(room),
+      { keys: got.map((g) => Object.keys(g)), builds: builds.n, s1: clock - s1._stateWholeAt, fresh: clock - fresh._stateWholeAt });
+  }
+
+  {
+    /* 1k: the two taps that send nothing of their own ("answered by the
+       player_state echo", shieldwear.js; gear.js).  Both rode the regen flush
+       before v2.3.7183.  A shield coming ON or OFF is told anyway, by the
+       regen tick's bars check (partners.js: the Stamina bar's partner is a
+       shield; measured on v2.3.7183, 2026-12-07); one shield for another,
+       and the hand, were not, nor a shield on or off under `partners: false`. */
+    const PINE = { name: 'Pine Shield', gearBase: 'wood', tierMult: 1 };
+    const OAK = { name: 'Oak Shield', gearBase: 'ww_oak', tierMult: 1.25 };
+    const armed = async (pid, flags) => {
+      const o = await open(pid, flags);
+      o.ps.shield = { ...PINE };
+      o.ps.shieldStash = [{ ...OAK }];
+      o.room._prog3Recompute(o.ps);   /* the bars and their stamp, as a join leaves them */
+      tell(o.room, o.ws, pid);   /* all of it told */
+      regenFlush(o.room, o.ws, o.ps);
+      return { ...o, session: o.room.sessions.get(o.ws) };
+    };
+    {
+      const { room, ws, ps, session } = await armed('bp_vitals_taps');
+      ws.sent.length = 0;
+      const swap = room._handleShieldWear(session, { sig: shieldSig(OAK) });
+      const tapSent = ws.sent.length;
+      const gotSwap = regenFlush(room, ws, ps);
+      check('1k one shield for another sends nothing of its own, and the next regen flush tells it (RED on v2.3.7183: the pools alone)',
+        swap === 'worn' && tapSent === 0 && gotSwap.length === 1 && !!gotSwap[0].shield && gotSwap[0].shield.name === OAK.name
+          && Array.isArray(gotSwap[0].shieldStash) && gotSwap[0].shieldStash.length === 1 && gotSwap[0].shieldStash[0].name === PINE.name,
+        { swap, tapSent, keys: gotSwap.map((g) => Object.keys(g)) });
+
+      room._handleSetActiveSlot(session, { slot: ps.activeSlot === 'ranged' ? 'melee' : 'ranged' });
+      const gotHand = regenFlush(room, ws, ps);
+      check('1k the hand you changed to (set_active_slot) is told by the next regen flush (RED on v2.3.7183)',
+        gotHand.length === 1 && gotHand[0].activeSlot === ps.activeSlot, { keys: gotHand.map((g) => Object.keys(g)), slot: ps.activeSlot });
+
+      const builds = countBuilds(room);
+      room._handleSetActiveSlot(session, { slot: ps.activeSlot });   /* the same hand again: nothing moved */
+      const same = room._handleShieldWear(session, { sig: shieldSig(ps.shield) });   /* the same shield again */
+      const gotSame = regenFlush(room, ws, ps);
+      check('1k a tap that moved nothing owes nothing (the next regen flush is the fast one)',
+        same === 'same' && gotSame.length === 1 && Object.keys(gotSame[0]).every((k) => VITALS.has(k)) && builds.n === 0,
+        { same, keys: gotSame.map((g) => Object.keys(g)), builds: builds.n });
+    }
+    {
+      /* with the partners off nothing else tells a shield off */
+      const { room, ws, ps, session } = await armed('bp_vitals_bare', { partners: false });
+      const off = room._handleShieldWear(session, { none: true });
+      const gotOff = regenFlush(room, ws, ps);
+      check('1k a shield off under `partners: false` is told by the next regen flush (RED on v2.3.7183)',
+        off === 'none' && gotOff.length === 1 && gotOff[0].shield === null && 'shieldStash' in gotOff[0],
+        { off, keys: gotOff.map((g) => Object.keys(g)) });
+    }
+  }
+}
+
 /* ── 2. Pre-compiled wireDoorJudge ── */
 {
   const rows = new Map([
@@ -150,7 +401,7 @@ function fakeWs() { return { sent: [], send(s) { this.sent.push(s); }, close() {
   check('2f wireDoorJudge lets valid message through', r6 === '', r6);
 }
 
-/* ── 3. O(1) self-validating _wsBySessionId / _sessionById ── */
+/* ── 3. O(1) _wsBySessionId / _sessionById over an index (v2.3.7191: not "self-validating"; session-door section 3) ── */
 {
   const room = new GameRoom(mockState(), mockEnv);
   const ws1 = fakeWs(), ws2 = fakeWs(), ws3 = fakeWs();
@@ -175,7 +426,7 @@ function fakeWs() { return { sent: [], send(s) { this.sent.push(s); }, close() {
   const s4 = { id: 'p3', tag: 'swapped' };
   room.sessions.delete(ws3);
   room.sessions.set(ws4, s4);
-  check('3e same-size swap self-heals for both _wsBySessionId and _sessionById',
+  check('3e a same-size swap to the same id is seen by both _wsBySessionId and _sessionById',
     room._wsBySessionId('p3') === ws4 && room._sessionById('p3') === s4);
 
   // Delete latest duplicate restores previous

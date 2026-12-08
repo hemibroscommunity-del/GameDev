@@ -208,7 +208,9 @@ const FIG_BOT = 0.977;
 const FADE_BAND = 0.13;
 /* One offscreen composite for the whole session: it is re-drawn in place on
    every change, and a new one per wiring would churn a 768px canvas every time
-   a trait is picked. */
+   a trait is picked.
+   v2.3.7191: ...for as long as the creator is OPEN; it is given back when the
+   creator closes (releaseCreatorPortrait, below), never between two picks. */
 let _offCanvas = null;
 /* Where the camera is RIGHT NOW, kept across re-wirings so changing a trait
    mid-glide does not snap it back to the start. */
@@ -260,6 +262,40 @@ function fitCrown(t, bounds) {
   return { cy: wantTop + h / 2, h: h, crown: true };
 }
 
+/* ═══ v2.3.7191 (card PERF PR 12): THE COMPOSITE IS GIVEN BACK WHEN THE CREATOR CLOSES ═══
+ *
+ * v2.3.7185 released it (768 x 768, 2.25 MB at 3x) in the cleanup that
+ * wireCharacterPortrait returns, "when the creator unmounts".  That cleanup is
+ * not the unmount's: React runs it before EVERY re-run of the effect, and the
+ * effect re-runs on every pick, turn, tab and zoom (22 dependencies,
+ * BroTown.jsx).  So each pick threw the finished figure away and the next
+ * wiring made an empty canvas, and two things the one shared canvas had
+ * guaranteed since v2.3.715 were gone (shown in node on the real text of this
+ * file, 2026-12-07; suite creator-portrait):
+ *   - the frame after a pick copied the EMPTY canvas to the screen: the bro
+ *     vanished for as long as the new look's pictures took to arrive (the
+ *     first tap on each hat, hair, beard, glasses, eyes or species; a turn
+ *     to a facing not yet warmed);
+ *   - a slow earlier pick could land over a later one: the "a newer draw
+ *     superseded this one" counter (`__pseq`) lives ON the canvas, and each
+ *     pick had its own, so the preview could end on a look that was not the
+ *     one selected.
+ * The character MADE was always the selected one; only the preview lied.
+ *
+ * Now the cleanup leaves the canvas alone, and it is given back here: called
+ * when the wiring finds no canvas on screen, which is exactly the re-run the
+ * creator's closing makes (`showNameModal` is one of the 22).  The saving of
+ * v2.3.7185 is kept where it was real.  The counter is bumped first, so a
+ * draw still on its way when the creator closes is stale and never sizes the
+ * canvas again. */
+export function releaseCreatorPortrait() {
+  var c = _offCanvas;
+  if (!c) return;
+  _offCanvas = null;
+  try { c.__pseq = (c.__pseq || 0) + 1; } catch (e) { /* ignore */ }
+  c.width = 0; c.height = 0;
+}
+
 export function wireCharacterPortrait(previewCanvasRef, sel) {
   /* v2.3.1947: only the three the PREWARM needs are unpacked now; everything
      else the draw wants goes through portraitLook(sel). */
@@ -267,7 +303,7 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
     headwearSel = sel.headwearSel, eyewearSel = sel.eyewearSel,   /* v2.3.2361: + eyewear */
     eyeStyleSel = sel.eyeStyleSel,   /* v2.3.2643: + the eye style */
     speciesSel = sel.speciesSel;   /* v2.3.2682: + the species */
-  if (!previewCanvasRef.current) return;
+  if (!previewCanvasRef.current) { releaseCreatorPortrait(); return; }   /* v2.3.7191: the creator is not on screen (it closed, or has not opened) */
   var visible = previewCanvasRef.current;
   /* v2.3.1951: the figure is composited HERE and blitted, cropped, into the
      canvas on screen.  One offscreen per wiring, reused across redraws. */
@@ -476,9 +512,8 @@ export function wireCharacterPortrait(previewCanvasRef, sel) {
     window.removeEventListener('resize', _onResize);
     try { _offArt(); } catch (e) { /* ignore */ }
     try { _offPat(); } catch (e) { /* ignore */ }
-    /* v2.3.7185: release the 768x768 (2.25 MB at 3x DPR) offscreen composite
-       when the creator unmounts (line 274 lazily recreates it if re-opened) */
-    if (_offCanvas) { _offCanvas.width = 0; _offCanvas.height = 0; _offCanvas = null; }
+    /* v2.3.7185 released the offscreen composite here; v2.3.7191: not here
+       (this runs between two picks: releaseCreatorPortrait's header) */
   };
 }
 
