@@ -316,3 +316,14 @@ skeleton and a run and renders it: 12 frames x 5 facings in under 2 s.
 Writes only to its `--out` folder. Left for when his model is in: the
 parts pass, the depth in lit 2D's form, the layers, the lay-in and the
 proof's switch.
+
+## The character proof, his first views (tag 7165)
+
+The owner, 2026-12-08, before Nano Banana 3 reached him: his front, side
+and back from an image tool, smooth and toy-like, his game face kept, arms
+clear of his body. Kept in `docs/design/owner-2026-12-08-mannequin/`, made
+solid by `tools/art/figure-render/clean-views.py` (the side and back were
+faintly see-through, alpha 250 to 254, in a halo of red specks; the front
+on light grey), his other side the side flipped. The three line up: 1808
+to 1814 px tall, head and boots on the same rows. Next: his 3D figure in a
+web tool (the mannequin page's step 3).
