@@ -48,15 +48,22 @@ export const SEND = Object.freeze({
    length; only a frame with a wider character is walked.  JSON.stringify
    writes no lone half of a pair, so each half of a pair is two bytes. */
 const WIDE = /[^\x00-\x7f]/;
+/* v2.3.7183: 1-entry cache so repeated broadcasts (_sendRoom and shared
+   tick group frames) skip rescanning identical serialized frames. */
+let _lastUtf8Str = '';
+let _lastUtf8Len = 0;
 export function utf8Bytes(s) {
   if (typeof s !== 'string') return 0;
-  if (!WIDE.test(s)) return s.length;
+  if (s === _lastUtf8Str) return _lastUtf8Len;
+  if (!WIDE.test(s)) { _lastUtf8Str = s; return (_lastUtf8Len = s.length); }
   let n = s.length;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
     if (c < 0x80) continue;
     n += c < 0x800 || (c >= 0xd800 && c <= 0xdfff) ? 1 : 2;
   }
+  _lastUtf8Str = s;
+  _lastUtf8Len = n;
   return n;
 }
 
@@ -78,8 +85,9 @@ export const sendMethods = {
   _send(ws, msg, type) {
     const s = typeof msg === 'string' ? msg : JSON.stringify(msg);
     ws.send(s);
-    try { if (this._usageSent) this._usageSent(type !== undefined ? type : (msg && msg.type)); } catch (e) { /* a count never stops a send */ }   /* v2.3.6001: the usage meter, a counter bump (usagemeter.js; card CS PR 2) */
-    if (!this._sendCountOff()) this._sendCount(type !== undefined ? type : (msg && msg.type), utf8Bytes(s));   /* v2.3.6445: bytes, not characters */
+    const t = type !== undefined ? type : (msg && msg.type);
+    try { if (this._usageSent) this._usageSent(t); } catch (e) { /* a count never stops a send */ }   /* v2.3.6001: the usage meter, a counter bump (usagemeter.js; card CS PR 2) */
+    if (!this._sendCountOff()) this._sendCount(t, utf8Bytes(s));   /* v2.3.6445: bytes, not characters */
   },
 
   /* The room's form: every socket but `except`, the frame made once; a dead
@@ -104,10 +112,15 @@ export const sendMethods = {
     try {
       let t = this._sendTally;
       if (!t) t = this._sendTally = new Map();   /* keyed by a type: a Map (rule 4) */
-      let k = typeof type === 'string' && SEND.TYPE_RE.test(type) ? type : SEND.OTHER;
-      let e = t.get(k);
-      if (!e && t.size >= SEND.TYPES_MAX) { k = SEND.OTHER; e = t.get(k); }
-      if (!e) { e = [0, 0]; t.set(k, e); }
+      /* v2.3.7183: known keys already validated against SEND.TYPE_RE hit the
+         Map directly without running the regex on every outgoing frame. */
+      let e = typeof type === 'string' ? t.get(type) : undefined;
+      if (!e) {
+        let k = typeof type === 'string' && SEND.TYPE_RE.test(type) ? type : SEND.OTHER;
+        e = t.get(k);
+        if (!e && t.size >= SEND.TYPES_MAX) { k = SEND.OTHER; e = t.get(k); }
+        if (!e) { e = [0, 0]; t.set(k, e); }
+      }
       e[0] += 1; e[1] += len;
     } catch (err) { /* a count must never stop what it counts */ }
   },

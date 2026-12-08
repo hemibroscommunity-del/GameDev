@@ -132,10 +132,15 @@ export const ChestReveal = () => {
      server dailyrewards.js), and a chest still held from before is opened
      from the bag's Open button -- this window only ever opens on that tap.
      The once-a-second re-render stays: the stacked count reads off it. */
+  /* v2.3.7182: only poll stacked chest count while the window is actually open */
   useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 1000);
+    if (!bus.open) return undefined;
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      tick((n) => n + 1);
+    }, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [bus.open]);
 
   const claim = () => {
     const S = getState();

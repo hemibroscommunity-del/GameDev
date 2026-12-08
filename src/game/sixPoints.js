@@ -43,6 +43,18 @@ export function potLines(lane, free, left) {
 }
 
 /**
+ * v2.3.6995 (card PTS; the owner, 2026-12-08: "Do yes share points pot"): the
+ * weapons whose free pot pays a CHARACTER stat, for the stat window's tab
+ * ("Character or Melee"): each of POT_WEAPONS, in that order, holding a
+ * whole point or more (`freeOf(cat)`, the page's prog3FreeBy).  Empty: no
+ * weapon holds any, and the tab says "Unspent Points" as before.
+ */
+export function potTabCats(freeOf) {
+  if (typeof freeOf !== 'function') return Object.freeze([]);
+  return Object.freeze(POT_WEAPONS.filter((c) => { let n = 0; try { n = num(freeOf(c)); } catch (e) { n = 0; } return n >= 1; }));
+}
+
+/**
  * The Points window's header words for a lane (the old Points tab, Melee /
  * Bow / Magic and Character): the say key and its numbers, or null with no
  * pot.  "6 points: Character or Melee".

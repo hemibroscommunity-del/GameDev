@@ -131,7 +131,7 @@ import { showRoomFull, hideRoomFull, roomFullOpen } from '@/ui/RoomFullScreen.js
 import { showLingerWait, hideLingerWait } from '@/ui/LingerScreen.js';   /* v2.3.3260: your bro is still in that fight */
 import { showOriginScreen } from '@/ui/OriginScreen.js';   /* v2.3.3312: a copy on another site is sent to the real game */
 import { showDeviceScreen } from '@/ui/DeviceScreen.js';   /* v2.3.3344: a character's key on a device it was never played on */
-import { markServerReady, resetServerReady, serverReadyReason } from '@/networking/serverReady.js'; /* v2.3.2439: the world waits for the server */
+import { markServerReady, resetServerReady, serverReadyReason, getServerReadyState } from '@/networking/serverReady.js'; /* v2.3.2439: the world waits for the server; v2.3.7111: + its state (idleLogout) */
 import { armResumeListeners } from '@/game/resumeListeners.js'; /* v2.3.4482: a return to the tab heard once, by the live set-up */
 import { retireSocket } from '@/game/socketLine.js'; /* v2.3.4367: one line at a time */
 
@@ -263,6 +263,8 @@ import { noteMoveCaps } from '@/game/monsterMoves.js';   /* v2.3.4011 */
 import { t2OnStateSync } from '@/game/tradeSlot.js';   /* v2.3.4362: the trade window never outlives its server */
 import { rejoinClear, duelResume } from '@/game/rejoinSlots.js';   /* v2.3.4382: a rejoin clears the duel and trade the worker says again */
 import { sw, pageAddress } from '@/game/switches.js';   /* v2.3.5742: the page's one reader (card T2) */
+import { monsterById, nodeById } from './entityIndex.js';   /* v2.3.7181: O(1) lazy entity lookup */
+import { syncRpgState } from './rpgSync.js';   /* v2.3.7181: microtask-coalesced RPG state sync */
 /* v2.3.3689: what your head wears and its colours, as one string -- the
    state_sync record apply tells BroTown when it changed (the 'bt-own-look'
    event: the new pieces prepared, the veil waiting for them) */
@@ -398,6 +400,7 @@ export function setupWebSocket(ctx) {
     var ws = null;
     var reconnectTimer = null;
     var reconnectDelay = 1000;
+    var _firstIn = false;   /* v2.3.7111: this page has been let into the world (state_sync: the AFK clock's start) */
     /* ═══ v2.3.1982: WAITING FOR A SPOT ═══
        `_rfPending` is set by the room_full message and consumed by the
        onclose that follows it (the worker sends, then closes 4009), so the
@@ -1255,7 +1258,7 @@ export function setupWebSocket(ctx) {
                 if (zoneNodeData) {
                   for (var nni = 0; nni < zoneNodeData.length; nni++) {
                     var nnd = zoneNodeData[nni];
-                    var localN = S.gatherNodes.find(function (gn) { return gn.id === nnd.id; });
+                    var localN = nodeById(S.gatherNodes, nnd.id);
                     if (localN) {
                       localN.alive = !!nnd.alive;
                       localN.respawnAt = nnd.respawnAt || 0;
@@ -1277,11 +1280,7 @@ export function setupWebSocket(ctx) {
                   for (var _mwi = 0; _mwi < _mwList.length; _mwi++) {
                     var _mwd = _mwList[_mwi];
                     if (!_mwd || typeof _mwd.id !== 'string') continue;
-                    var _mwHave = false;
-                    for (var _mwj = 0; _mwj < S.monsters.length; _mwj++) {
-                      if (S.monsters[_mwj] && S.monsters[_mwj].id === _mwd.id) { _mwHave = true; break; }
-                    }
-                    if (!_mwHave) S.monsters.push(_monsterFromWire(_mwd, S));
+                    if (!monsterById(S.monsters, _mwd.id)) S.monsters.push(_monsterFromWire(_mwd, S));
                   }
                 }
               }
@@ -1291,9 +1290,10 @@ export function setupWebSocket(ctx) {
                 var myZone = S.currentZone || 'town';
                 var zoneData = msg.monsters[myZone];
                 if (zoneData) {
+                  var _tickNow = Date.now();
                   for (var mi = 0; mi < zoneData.length; mi++) {
                     var md = zoneData[mi];
-                    var localM = S.monsters.find(function(m) { return m.id === md.id; });
+                    var localM = monsterById(S.monsters, md.id);
                     if (localM) {
                       /* Client-authoritative variants (e.g. fireGoblin)
                          keep their locally-simulated position; server
@@ -1302,7 +1302,7 @@ export function setupWebSocket(ctx) {
                          active so the visual bump on server-driven
                          variants (mummy / skeleton) doesn't get
                          instantly stomped by the next server tick. */
-                      var _kbActive = localM._kbUntil && Date.now() < localM._kbUntil;
+                      var _kbActive = localM._kbUntil && _tickNow < localM._kbUntil;
                       if (!usesClientSideMovement(localM) && !_kbActive) {
                         /* Stamp _lastPosChangeAt whenever the server's
                            rounded position differs from our cached
@@ -1456,7 +1456,11 @@ export function setupWebSocket(ctx) {
                            the monster_kill handler) as the only
                            places that know the kill happened. */
                         localM.alive = false;
-                        if (!localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
+                        /* v2.3.7112: not under S._serverLoot -- the worker's loot_drop is the
+                           pile, and this one's pickup put a remnant in the page's bag the worker
+                           never held (the Mayor's endless Claim: combatHelpers.js
+                           dropLocalRemnantOnce's note; gameEvents.js's monster_kill already skips it) */
+                        if (!S._serverLoot && !localM._lootDropped && S.groundLoot && isRemnantSkull(localM.type)) {
                           localM._lootDropped = true;
                           var _shardA = rollMonsterShard(S.currentZone);
                           S.groundLoot.push({
@@ -1710,6 +1714,12 @@ export function setupWebSocket(ctx) {
                  of the sync still applies -- state is harmless to hold, it
                  is SHOWING it that the owner's rule forbids. */
               const _srvReady = markServerReady(S._serverCaps);
+              /* v2.3.7111 (card OG): the page's FIRST way into the world ends
+                 its Play press: the AFK clock counts from here, not from the
+                 tap a freeze before the join left minutes behind (it hung the
+                 player up the moment they arrived; idleLogout's own guard).
+                 Once a page: a joined page left idle goes as before. */
+              if (_srvReady && !_firstIn) { _firstIn = true; S._lastInputAt = Date.now(); }
               veilTo(S, 'net', _srvReady ? null : true);   /* v2.3.5527: the loading door (S._netHold false or true, as before) */
               if (!_srvReady) _rejoinForReadiness(serverReadyReason(S._serverCaps));
               /* v2.3.1982: we are IN.  state_sync is the first message
@@ -3459,7 +3469,7 @@ export function setupWebSocket(ctx) {
                  stays like it's showing up even when the energy has been
                  exhausted and you take damage") */
               poolsLand(S, _poolsFromServer, Date.now(), dropShield);
-              setRpgState(_objectSpread({}, S.rpg));
+              syncRpgState(setRpgState, S.rpg);
               /* v2.3.2330: through the debouncer, not inline.  This case runs
                  1.5-5 times a second through combat (every player_state echo),
                  and each inline write was a full JSON.stringify of S.rpg (~4.5 KB
@@ -3542,7 +3552,7 @@ export function setupWebSocket(ctx) {
               try {
                 var _dCause = msg.payload && msg.payload.cause;
                 var _dKid = (typeof _dCause === 'string' && _dCause.indexOf('monster:') === 0) ? _dCause.slice(8) : null;
-                var _dKm = (_dKid && S.monsters) ? S.monsters.find(function (mm) { return mm && mm.id === _dKid; }) : null;
+                var _dKm = (_dKid && S.monsters) ? monsterById(S.monsters, _dKid) : null;
                 if (_dKm && typeof _dKm.x === 'number') {
                   var _dAng = Math.atan2(S.player.y - _dKm.y, S.player.x - _dKm.x);
                   S._camPunch = { dx: Math.cos(_dAng) * 16, dy: Math.sin(_dAng) * 16, ts: Date.now() };
@@ -3569,7 +3579,7 @@ export function setupWebSocket(ctx) {
                  pose at our last position.  Server already knows. */
               if (S.channel) act('move', { x: S.player.x, y: S.player.y, z: S.currentZone, vx: 0, vy: 0 });   /* v2.3.5189: through the action door (actions.js) */
               if (S.channel) act('player_died_to_monster', { id: S.myId, x: S.player.x, y: S.player.y });
-              setRpgState(_objectSpread({}, S.rpg));
+              syncRpgState(setRpgState, S.rpg);
               break;
             }
           case 'player_respawned':
@@ -3737,8 +3747,8 @@ export function setupWebSocket(ctx) {
               }
               Rsa.unspentPts = (Rsa.unspentT1 || 0) + (Rsa.unspentT2 || 0);
               recalcDerived(Rsa);
-              setRpgState(_objectSpread({}, Rsa));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(Rsa)); } catch (e) {}
+              syncRpgState(setRpgState, Rsa);
+              saveRpgSoon();
               try { cue('pointsSpent'); } catch (e) { /* v2.3.3462: as prog3_allocated's */ }
               break;
             }
@@ -3911,7 +3921,7 @@ export function setupWebSocket(ctx) {
                  state's adopt and every other reply share, so the piece is
                  there once whichever came first. */
               if (gearBagPut(S.rpg, null, _qrs, 'reply', { name: _qrsName })) {
-                try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+                saveRpgSoon();
               }
               /* ═══ v2.3.1746: A REWARD IS NOT A DANGER ═══
                  Owner: "right now it says 'danger iron graves were added to
@@ -3963,8 +3973,8 @@ export function setupWebSocket(ctx) {
                 pushDmgPopup(S, S.player.x, S.player.y - 70,
                   'ON-CHAIN ✓ Lv ' + cs.level, '#8FD3C7');
               }
-              setRpgState(_objectSpread({}, S.rpg));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+              syncRpgState(setRpgState, S.rpg);
+              saveRpgSoon();
               break;
             }
           case 'ability_rejected':
@@ -4045,8 +4055,8 @@ export function setupWebSocket(ctx) {
               /* the pools' ack: pool, poolBy, shared (v2.3.2592), and v2.3.6982 the free points (card PTS PR 3; one call, src/game/sixPoints.js) */
               stampPoints(S.rpg.prog3, p3a, false);
               recalcDerived(S.rpg);
-              setRpgState(_objectSpread({}, S.rpg));
-              try { localStorage.setItem('bt_rpg', JSON.stringify(S.rpg)); } catch (e) {}
+              syncRpgState(setRpgState, S.rpg);
+              saveRpgSoon();
               /* v2.3.3462: the owner's level-up chime -- "add this sound
                  effect for after applying skill stat points" -- on the
                  worker's word, never the press (a spend it refuses says
@@ -4482,7 +4492,7 @@ export function setupWebSocket(ctx) {
             pushDmgPopup(S, S.player.x, S.player.y - 46 - _ai * 14, 'BAG: ' + _pcName + (_pc.unrevealed ? ' ?' : ''), _pc.unrevealed ? '#5B99DE' : '#f5c542', { ts: Date.now() + 2 + _ai });
           }
           if (_gotArmor > 0) {
-            try { localStorage.setItem('bt_rpg', JSON.stringify(R)); } catch (e) {}
+            saveRpgSoon();
             try { BT_AUDIO.collect && BT_AUDIO.collect(); } catch (e) {}
           }
         }
@@ -6127,7 +6137,19 @@ export function setupWebSocket(ctx) {
          Closed with the same 4006 the worker uses so onclose takes the
          one branch either way. */
       idleLogout: function idleLogout() {
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        /* ═══ v2.3.7111 (card OG): ONLY A PAGE THE SERVER LET IN ═══
+           A page frozen past IDLE_LOGOUT_MS between Play and its join (a phone
+           locked right after Play; the first page of a slow test box, 3 min)
+           thawed, opened its line, and BroTown's 2 s slot hung it up at once
+           (4006: its last input was the Play tap) -- a page that had never
+           joined, so the "You were away" banner lay UNDER the loading veil,
+           which said "Still connecting... we keep trying" while nothing
+           tried (qa-facing, docs/plan/debts.md).  Nobody is in the world to
+           log out until the server's state_sync let them in (serverReady.js);
+           till then the join goes on, or the worker's 4011 'no join' takes
+           the ordinary drop's road back.  A joined page left 2 min is logged
+           out as before (the owner's 2 minutes). */
+        if (!ws || ws.readyState !== WebSocket.OPEN || !getServerReadyState().ready) return;
         /* Detach the handlers and drive the banner from HERE rather than
            waiting for onclose, following the v2.3.778 resume-resync
            pattern a few hundred lines up.  Measured in tools/qa/mp/

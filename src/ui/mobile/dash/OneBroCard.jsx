@@ -37,7 +37,14 @@
  * it out.  The unspent-points dots stay on the Sword, Bow and Staff chips.
  * Sideways the preview is a sliver: the three stand in a row beside it.
  * A page's back arrow wears data-esc.  No new art: every picture is one the
- * Bro and Life Skills pages already show.  Inline styles, as the Gear tab. */
+ * Bro and Life Skills pages already show.  Inline styles, as the Gear tab.
+ * v2.3.7113 (the owner, 2026-12-08, with a mockup of the band: "Change layout
+ * of middle lane to match this mockup"): upright on Info, ELO, ATK and DEF
+ * are a column at the card's left with large numbers (StatBadges.jsx
+ * StatColumn), the bro at their right, no name line; under a thin line the
+ * three weapons are each its picture and its level (LevelRow), no box and
+ * no XP bar.  Sizes from the card's box (src/game/midCard.js); `?midcard=0`
+ * the badges on the bro as before.  Sideways and Skills unchanged. */
 import React from 'react';
 import { COL } from './common.js';
 import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
@@ -56,9 +63,11 @@ import { say } from '@/game/say.js';
 import { sheetOwn, sheetLive, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: ELO, ATK and DEF (card OG part 13) */
 import { ownRow } from '@/game/sheetDraw.js';
 import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
-import { StatBadges, LitPoints } from './StatBadges.jsx';
+import { StatBadges, StatColumn, LitPoints } from './StatBadges.jsx';
+import { midCardWanted, midCardBox } from '@/game/midCard.js';   /* v2.3.7113: the owner's mockup (2026-12-08) */
 
 const FONT = 11;            /* the owner's floor for anything in the card */
+const MID_CARD_ON = midCardWanted();   /* v2.3.7113: the owner's mockup; `?midcard=0` the bro with badges, as before */
 const TAB_H = 20;           /* the folder tabs */
 const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
 const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
@@ -232,6 +241,36 @@ function Chips({ R, h, compact }) {
             </span>
             <Thin frac={k ? xpFrac(k.xp) : 0} />
             {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── v2.3.7113: the three weapons as the owner's mockup draws them (src/game/midCard.js) ──
+   Under a thin line, one row: each weapon's picture (its Points icon, the one its page heads with) and its
+   level, large, no box, no word, no XP bar (its page, a tap away, shows the XP); the red dot while it has
+   points to spend.  The chips' hooks kept (data-onebro-chip, data-lv, data-xpbar, the spoken label). */
+function LevelRow({ R, h, font }) {
+  const pic = Math.max(16, Math.min(22, h - 8));
+  return (
+    <div data-onebro-chips="" data-onebro-levels="1" style={{ flex: 'none', display: 'flex', justifyContent: 'space-around', alignItems: 'center', height: h }}>
+      {chipStates(R).map(({ cat, w, s, k }) => {
+        const lvl = k ? k.lvl : 1;
+        const dot = !!(k && k.unspent > 0);
+        return (
+          <button key={cat} type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
+            {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
+            aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: w.label, n: lvl, pts: k ? k.unspent : 0 })}
+            onClick={stop(() => oneBroBus.go({ open: { kind: 'weapon', cat } }))}
+            style={{
+              ...btn, position: 'relative', flex: '0 1 auto', height: h, padding: '0 3px', borderRadius: 7, border: 'none', background: 'transparent',
+              display: 'flex', alignItems: 'center', gap: 2,
+            }}>
+            {s && s.iconSrc ? <img src={s.iconSrc} alt="" draggable={false} style={{ flex: 'none', width: pic, height: pic, objectFit: 'contain', pointerEvents: 'none' }} /> : null}
+            <span style={{ fontSize: font, fontWeight: 900, color: COL.accent, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', lineHeight: 1 }}>{lvl}</span>
+            {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 1, right: 0, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
           </button>
         );
       })}
@@ -449,6 +488,22 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
           {row ? <StatBadges row={row} inline onTap={tapStat} lit={feeds ? lit.kind : null} /> : nameLine(false)}
           {feeds ? <LitPoints feeds={feeds} h={chipH} onOpen={openLit} /> : <Chips R={R} h={chipH} compact />}
         </div>
+      </div>
+    );
+  } else if (MID_CARD_ON) {
+    /* v2.3.7113 (the owner's mockup, 2026-12-08: "Change layout of middle lane to match this mockup"): ELO, ATK
+       and DEF a column at the left, the bro at their right, no name line, a thin line, then the three weapons'
+       pictures and levels (the lit points in their place while a stat is lit).  Sizes from the box, never
+       measured (src/game/midCard.js). */
+    const m = midCardBox(cw, bodyH, !!row);
+    body = (
+      <div data-onebro-mid="1" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
+        <div style={{ flex: 'none', height: m.top, display: 'flex', alignItems: 'stretch', gap: m.gap, minWidth: 0 }}>
+          {row ? <StatColumn row={row} w={m.col} h={m.top} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null}
+          {figure(m.fig, m.top)}
+        </div>
+        <div aria-hidden="true" style={{ flex: 'none', height: m.line, background: COL.divider }} />
+        {feeds ? <LitPoints feeds={feeds} h={m.row} onOpen={openLit} /> : <LevelRow R={R} h={m.row} font={m.font} />}
       </div>
     );
   } else {

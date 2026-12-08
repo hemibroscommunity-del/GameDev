@@ -473,6 +473,10 @@ export function inRoster(phrase) {
 }
 export function isActive(phrase) { return !!phrase && _ls('bt_passphrase') === phrase; }
 
+/* v2.3.7191: how old a row's last-played time may grow before a stamp that
+   changes nothing else is written all the same (rememberChar, below) */
+export const ROSTER_STAMP_MS = 60 * 1000;
+
 /* Upsert.  Called wherever the game learns something true about the key it is
    currently playing — the name and level come from the live character, not
    from a lookup, which is why a roster built by PLAYING never needs the
@@ -483,11 +487,43 @@ export function rememberChar(phrase, info) {
   const i = list.findIndex(function (e) { return e.phrase === phrase; });
   if (i >= 0) {
     const e = list[i];
+    const nextName = (info && typeof info.name === 'string' && info.name) ? info.name : e.name;
+    const nextLevel = (info && info.level > 0) ? (info.level | 0) : e.level;
+    const nextId = _idOf(phrase, (info && info.id) || e.id);
+    const hasLookArg = !!(info && info.look !== undefined);
+    const lookChanged = hasLookArg && (
+      (info.look === null && !!e.look)
+      || (info.look && typeof info.look === 'object' && (!e.look || JSON.stringify(e.look) !== JSON.stringify(info.look)))
+    );
+    let newest = true;
+    for (let k = 0; k < list.length; k++) {
+      if (k !== i && (list[k].at || 0) >= (e.at || 0)) { newest = false; break; }
+    }
+    /* v2.3.7181: skip synchronous localStorage + document.cookie rewrite when
+       nothing on the row changed and it is already the most recently played.
+       v2.3.7191: ...and its last-played time is fresh.  `at` is not only the
+       order's tiebreak: the Continue list prints it ("Played 3d ago",
+       CharacterPicker.jsx ago()), and the skip left it out of "nothing
+       changed".  Both stamps of a play (PLAY, and the 30 s heartbeat) carry
+       the same name and level on an ordinary day, so a character at a level
+       that no longer moves read "Played 7d ago", then "Played a while ago",
+       an hour after it was played.  (The roster's cookie is renewed by the
+       same write: its seven days on iPhone Safari were counted from the last
+       level, not the last play, until a page load made it again.)  Now a
+       stamp is skipped only while the row's own is under ROSTER_STAMP_MS
+       old: one write a minute of play where there were two, and the line is
+       true to the minute it prints.  (A stamp from a clock that ran ahead is
+       not "fresh": it is written over.)  Suite: roster-stamp. */
+    const stampAge = Date.now() - (e.at || 0);
+    if (newest && !e.provisional && nextName === e.name && nextLevel === e.level && nextId === e.id && !lookChanged
+        && stampAge >= 0 && stampAge < ROSTER_STAMP_MS) {
+      return _sorted(list);
+    }
     e.at = Date.now();
-    if (info && typeof info.name === 'string' && info.name) e.name = info.name;
-    if (info && info.level > 0) e.level = info.level | 0;
+    if (nextName) e.name = nextName;
+    if (nextLevel > 0) e.level = nextLevel;
     if (info) _keepLook(e, info.look);                             /* v2.3.2193 */
-    e.id = _idOf(phrase, (info && info.id) || e.id);              /* v2.3.3355 */
+    e.id = nextId;                                                 /* v2.3.3355 */
     delete e.provisional;
   } else {
     list.push(_entry(phrase, Date.now(), info));

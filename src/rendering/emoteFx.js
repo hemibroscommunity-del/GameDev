@@ -190,9 +190,23 @@ export class EmoteFx {
         if (hold && d.visible && this._applySprite(spr, settleFrame(holdFrame(hold, now, (o._poAt || now) + PET_LAG_MS)), PET_K)) p.pets++;
       }
     }
+    /* v2.3.7180 (card PERF PR 1): reuse cached NPC lookup Map across frames
+       (rebuilt only when S.npcs array identity or length changes) instead of
+       allocating a fresh Map every frame. */
     if (er.npcDisplays && er.npcDisplays.size) {
-      const byId = new Map();
-      for (const n of (S.npcs || [])) if (n && n.id != null) byId.set(n.id, n);
+      let byId = this._npcById;
+      if (!byId) byId = this._npcById = new Map();
+      const srcNpcs = S.npcs || null;
+      const srcLen = srcNpcs ? srcNpcs.length : 0;
+      if (this._npcByIdSrc !== srcNpcs || this._npcByIdLen !== srcLen) {
+        this._npcByIdSrc = srcNpcs;
+        this._npcByIdLen = srcLen;
+        byId.clear();
+        for (let i = 0; i < srcLen; i++) {
+          const n = srcNpcs[i];
+          if (n && n.id != null) byId.set(n.id, n);
+        }
+      }
       for (const [id, d] of er.npcDisplays) {
         const fig = d && !d.destroyed ? d._fig : null;
         if (!fig || fig.destroyed) continue;

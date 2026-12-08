@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Entity Renderer — renders player, monsters, other players, NPCs, and pets.
  * Uses PixiJS Graphics for procedural shapes (matching the original Canvas 2D look).
  */
@@ -7,6 +7,7 @@ import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith bor
 import { sw, swHas, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
 import { Assets, Cache, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's roll and jog, one readback */
+import { setTextFill, drawGripHoleCached, drawHandMaskCached } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded style.fill + cached grip/hand masks */
 import { getNpcTexture, getNpcWalkFrame, hasNpcWalk, getPropFrame, propFrameCount, wheelNpcPhotosHeld, loadWheelNpcArt } from '../npcSprites.js'; /* v2.3.1672: NPC figure art; v2.3.2046: walking NPCs; v2.3.2061: animated props */
 import { propsForZone, propFootprint, foregroundForZone } from '../../data/worldProps.js'; /* v2.3.1775: scenery; v2.3.1794: + footprint for the props probe */
 import { propGroundFor, settleProfile, groundLineAt } from '../propGround.js'; /* v2.3.2748: a building's base, read off its art */
@@ -53,6 +54,7 @@ import { queueWaterBlow } from '../waterAttackFx.js';   /* v2.3.4355: the water 
 import { WATER_FX } from '@/data/waterAttack.js';
 import { attackStripFrame, attackRecoverMs, attackWindDelay, hopFinishPos, hopIsDown, hopInAir, idleStripFrame, hoverLift } from '@/game/monsterStrips.js';   /* v2.3.4355: the water frog's strips */
 import { wheelArtTick, wheelArtOn, wheelArtReady, wheelArtWaiting } from '../wheelMonsterArt.js'; /* v2.3.2989: the Wheel's monsters' looks, loaded as you walk toward them */
+import { takeMonsterDisplaySlot } from '../uploadQueue.js'; /* v2.3.7186 (card PERF): stagger monster display + nameplate creation per frame */
 import { MONSTER_VARIANTS, maybeTransformMonster } from '../../data/monsterVariants.js';
 import { getDeathFrame as getPlayerDeathFrame, hasDeathSprites as hasPlayerDeathSprites, frameForElapsed as playerDeathFrameForElapsed } from '../playerDeathSprites.js';
 import { deathCrumble } from '../deathCrumble.js';   /* v2.3.2712: the crumbling corpse */
@@ -173,7 +175,6 @@ import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFra
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
-import { clothSwing, pieceStrength, moveByMatter } from '@/game/matterTable.js';   /* v2.3.7140: the matter table's cloth rule, the cape's one writer (card MAT); v2.3.7141: + the hair's bounce */
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
 import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
@@ -1925,8 +1926,14 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
      it would do it again for the next dir added to _CAPE_JOG_DX without a
      matching entry. A cape one pixel out of place is a bug you can see; a
      cape at NaN is a bug that looks like the feature was never built. */
+  const _tuneDx = Number(tune.dx) || 0;
+  const jogging = (pose === 'jog');
   /* THE PANELS' motion: the tilt and the slide, exactly as tuned in
      v2.3.2024-2127.  Nothing about these two numbers changes. */
+  const panelTilt = jogging ? (tune.tilt * (mirror ? -1 : 1)) : 0;
+  const panelSlide = jogging
+    ? (_tuneDx * Math.abs(spr.scale.x) * (mirror ? -1 : 1))
+    : 0;
   /* ═══ v2.3.2189: A HOOD IS NOT CLOTH ═══
    * Owner: "East jog cape covers player face" and "Southwest jog the cape is
    * aligned too far to the right on his head."
@@ -1963,16 +1970,8 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
    *
    * UNSPLIT facings (north/northeast) are untouched: there is no separate hood
    * sprite there, `spr` IS the whole garment, and it keeps the panel motion. */
-  /* ═══ v2.3.7140: THE SWING IS CLOTH'S RULE (card MAT, PR 1) ═══
-   * The panels' tilt and slide (v2.3.2024-2127, the slide coerced: v2.3.2153)
-   * and the hood's share of them (v2.3.2189: A HOOD IS NOT CLOTH -- the hood
-   * rides the skull, its K's both 0: the notes above)
-   * are worked out by the matter table's cloth rule (src/game/matterTable.js
-   * clothSwing), the one writer of these numbers: pinned equal to what this
-   * block drew inline (matter-table.test §3).  The cape's strength is read
-   * once a cape (pieceStrength keeps it on the display), never looked up a
-   * frame (dodge D5). */
-  const sw = clothSwing(tune, pose === 'jog', mirror, Math.abs(spr.scale.x), pieceStrength(display, 'cape', capeId));
+  const hoodTilt = panelTilt * tune.hoodTiltK;
+  const hoodSlide = panelSlide * tune.hoodDxK;
   /* One seat for every layer, so the scale, the pivot and the y-compensation
      cannot drift between them -- only the two motion terms differ, and they
      are arguments. */
@@ -1983,8 +1982,8 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
     s.x = sb.x + dx + slideVal;
     s.y = sb.y + dy - (0.5 - tune.pivotY) * drawnH;
   };
-  if (back && back.visible) seat(back, sw.panelTilt, sw.panelSlide);
-  seat(spr, split ? sw.hoodTilt : sw.panelTilt, split ? sw.hoodSlide : sw.panelSlide);
+  if (back && back.visible) seat(back, panelTilt, panelSlide);
+  seat(spr, split ? hoodTilt : panelTilt, split ? hoodSlide : panelSlide);
   if (!spr.visible) spr.visible = true;
   /* v2.3.2186: and the hair clip rides the same transform -- v2.3.2189: the
      HOOD's, since it is the hood's silhouette it clips to.  Left INVISIBLE --
@@ -1994,7 +1993,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
     const mtex = split ? getCapeHoodMaskTexture(capeId, dir) : null;
     if (mtex) {
       if (hoodMask.texture !== mtex) hoodMask.texture = mtex;
-      seat(hoodMask, sw.hoodTilt, sw.hoodSlide);
+      seat(hoodMask, hoodTilt, hoodSlide);
       hoodMask._btReady = true;
     } else {
       hoodMask._btReady = false;
@@ -4513,8 +4512,6 @@ function _placeHair(display, hairId, hairColorId, hatId, pose, dir, mirror, fram
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
   _placeTrait(display._hairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     hairPoseTune(pose, dir)); /* v2.3.1454: jog-east size correction (hats keep their own tune) */
-  /* v2.3.7141 (card MAT, PR 2): the hair moves by its matter's rule (hair: a bounce on the crown), never under a hat or the hood (D6); ?materials=1 */
-  moveByMatter(display, 'hair', hairId, display._hairSprite, pose, (!!hatId && hatId !== 'none') || !!(display._capeHoodMask && display._capeHoodMask._btReady), Math.abs(bodyScale));
   _clipHairToHat(display, hatId, hairId, pose, dir, mirror, frameIdx, bodyScale); /* v2.3.1959: hairId — the mask needs the hat's hair-dependent fit too */
   _orderHairOverHat(display, hatId);
 }
@@ -8236,6 +8233,9 @@ export class EntityRenderer {
       /* v2.3.2913: alive again on the same display -- drop any leftover pieces */
       if (display && display._deathFx) clearMonsterDeath(display);
       if (!display) {
+        /* v2.3.7186 (card PERF): stagger new Wheel monster displays + Canvas2D
+           nameplates to 2/frame in play so approaching a land never spikes one frame. */
+        if (_artOn && !takeMonsterDisplaySlot(now)) continue;
         display = createMonsterDisplay(m);
         this.entityLayer.addChild(display);
         /* v2.3.1472: the above-head UI rides its own layer (above the
@@ -9608,7 +9608,7 @@ export class EntityRenderer {
          the factory" and "the label is gone from the screen" are different
          claims, and a plate parented to the wrong container would satisfy
          the first while failing the second. */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         const _pl = window.__btMonsterPlates || (window.__btMonsterPlates = { frame: 0, plates: [] });
         if (_pl.frame !== now) { _pl.frame = now; _pl.plates = []; }
         const _pui = display._hpUi;
@@ -13865,8 +13865,9 @@ export class EntityRenderer {
           weaponSprite.tint = (_feelV && _feelV.dim < 1 && (S.rpg && (S.rpg.activeSlot || 'melee') === 'melee')) ? feelTint(_wTint, _feelV.dim) : _wTint;
           _lastWeaponSprite = weaponSprite; /* v2.3.1760: QA probe */
           /* v2.3.1786: carried-blade probe — a headless run cannot read the
-             canvas, so the blade-up work is measured from here. */
-          try {
+             canvas, so the blade-up work is measured from here.
+             v2.3.7180: QA-only — skip getBounds/toGlobal/getChildIndex on live player frames. */
+          if (typeof window !== 'undefined' && window.__btProbe) try {
             /* No getBounds() here: in pixi v8 it throws on a sprite whose
                texture has not resolved, and the catch below then swallowed the
                whole probe — which read as "the weapon branch never ran" and
@@ -14019,17 +14020,11 @@ export class EntityRenderer {
             hole.visible = true;
             let _r = GRIP_HOLE_R_BY_FACING[facingIdx] || GRIP_HOLE_R;   /* v2.3.2925 */
             try { if (typeof window !== 'undefined' && window.__btGripHoleR > 0) _r = window.__btGripHoleR; } catch (e) { /* default */ }
-            hole.clear();
-            /* ═══ v2.3.2925: THE HOLE IS THE FIST ═══
-               Owner: "The hand is actually supposed to rest over the grip, not
-               beneath it."  A circle cannot: small, it shows the fist's middle
-               and the handle covers the rest; big, it shows the ground round
-               the fist.  Where the fist's own pixels are measured for this
-               frame (fistMasks.js, tools/art/fit-fist-anchors.mjs), the hole IS
-               them -- skin and keyline, one sheet pixel per rect, placed from
-               the anchor the blade is snapped to -- so the whole fist rests on
-               the grip and nothing else is cut.  Anything unmeasured keeps the
-               v2.3.2911 circle. */
+            /* v2.3.7180 (card PERF PR 1): skip Graphics.clear() + rect redraw when
+               the fist mask inputs have not changed since last frame.
+               v2.3.7191: why the hole is the fist's own pixels is with the
+               drawing now (textFill.js, "THE HOLE IS THE FIST"); the two
+               notes below stayed behind in that move and are back. */
             /* v2.3.2925: on the hand, not on the blade -- the south blade is
                nudged off the hand anchor to centre its grip under the fist */
             const _gripX = display._gripHandX != null ? display._gripHandX : weaponSprite.x;
@@ -14038,18 +14033,7 @@ export class EntityRenderer {
                hand (getAnchor with mirror), so it has its own '-l' mask */
             const _fm = FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];
             const _fr = _fm && _fm.frames[Math.min(display._animFrame || 0, _fm.frames.length - 1)];
-            if (_fr && _fr.length && !(typeof window !== 'undefined' && window.__btGripHoleR > 0)) {
-              const _c = _fm.cell * bodyScale;
-              for (let i = 0; i < _fr.length; i += 2) {
-                /* a mirrored facing flips the offset about the anchor (the
-                   pixel's left edge becomes its right) */
-                const _dx = mirror ? -(_fr[i] + _fm.cell) : _fr[i];
-                hole.rect(_gripX + _dx * bodyScale, _gripY + _fr[i + 1] * bodyScale, _c, _c);
-              }
-              hole.fill({ color: 0xffffff });
-            } else {
-              hole.circle(_gripX, _gripY, _r).fill({ color: 0xffffff });
-            }
+            drawGripHoleCached(hole, _gripX, _gripY, _fr, _fm ? _fm.cell : 0, mirror, bodyScale, _r, !!(typeof window !== 'undefined' && window.__btGripHoleR > 0));
             if (!weaponSprite._gripHoleOn) {
               weaponSprite.setMask({ mask: hole, inverse: true });
               weaponSprite._gripHoleOn = true;
@@ -14078,29 +14062,13 @@ export class EntityRenderer {
             handCap.scale.y = _bodyRef.scale.y;
             handCap.tint = _bodyRef.tint;
             handCap.visible = true;
-            /* v2.3.196: layered mask. Base is the original 10-px
-               circle at the hand (handles all forward facings, no
-               impalement of the bamboo blade). For E + jog only,
-               ALSO draw a capsule from shoulder to hand so the upper
-               arm covers the shield during the back-swing of the
-               east run cycle. Capsule uses butt cap (perpendicular
-               slice at hand) instead of round cap so it doesn't
-               extend past the hand in the blade's direction --
-               v2.3.195's round cap was bleeding into the blade base
-               and the user saw the bamboo "impaling" the player on
-               S / SE / E idle and run. With this rule, only E run
-               gets the bigger arm coverage; everything else keeps
-               the v2.3.185 hand-only coverage. */
-            handMask.clear();
             /* v2.3.197: per-facing base radius. SE (idx 1) shrinks
                from 10 -> 6 because the hand pixel can sit closer to
                the waist on SE idle and a 10-px circle was covering
                a large area of the bamboo near the player's torso.
                Everything else keeps the v2.3.185 default of 10. */
             const HAND_CAP_RADIUS = [10, 6, 10, 10, 10, 10, 10, 10];
-            const capRadius = HAND_CAP_RADIUS[facingIdx] || 10;
-            handMask.circle(weaponSprite.x, weaponSprite.y, capRadius);
-            handMask.fill({ color: 0xffffff });
+            drawHandMaskCached(handMask, weaponSprite.x, weaponSprite.y, HAND_CAP_RADIUS[facingIdx] || 10);
           } else if (handCap) {
             handCap.visible = false;
           }
@@ -14895,8 +14863,9 @@ export class EntityRenderer {
     const rs = S.player && S.player._resonanceStreak;
     const rsActive = rs && rs.count > 0 && (now - (rs.lastTs || 0) < 10000);
     if (rsActive) {
-      comboText.text = '↯' + rs.count;
-      comboText.style.fill = '#a0c8ff';
+      const _rsTxt = '↯' + rs.count;
+      if (comboText.text !== _rsTxt) comboText.text = _rsTxt;
+      setTextFill(comboText, '#a0c8ff');
       comboText.alpha = 1;
       comboText.y = display._nameText.y - 12;
     } else {
@@ -16609,7 +16578,7 @@ export class EntityRenderer {
       if (d._resMpBlocks) { d._resMpBlocks.visible = false; d._resMpBlocks.alpha = 0; }
       if (d._resEnBlocks) { d._resEnBlocks.visible = false; d._resEnBlocks.alpha = 0; }
       this._resourceBarsUp = false;
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btResourceBars = {
           mp: 0, en: 0, mpY: RES_MP_Y, enY: RES_EN_Y, barsUp: false,
           plateVisible: !!(d && d._namePill && d._namePill.visible),
@@ -16655,7 +16624,7 @@ export class EntityRenderer {
          plate moved over the head in v2.3.2571 and that hide is gone, so this
          is now just the bars' own state, reported and not acted on. */
       this._resourceBarsUp = (_resAlphaMp > 0.01) || (_resAlphaEn > 0.01);
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btResourceBars = {
           mp: +_resAlphaMp.toFixed(3), en: +_resAlphaEn.toFixed(3),
           mpY: RES_MP_Y, enY: RES_EN_Y, barsUp: this._resourceBarsUp,

@@ -184,6 +184,7 @@ export const WHEEL = Object.freeze({
    search back to the full walk, so no two squares can ever share a key. */
 const GRID_KEY = 2 ** 21;
 const GRID_LIM = 2 ** 20 - 2;
+const MAX_NEAR_RECTANGLES = 512;
 const gridKeyOk = (cx, cy) => cx >= -GRID_LIM && cx <= GRID_LIM && cy >= -GRID_LIM && cy <= GRID_LIM;
 /* the indices found, reused from call to call (read before the next call) */
 let nearIdx = new Int32Array(512);
@@ -219,10 +220,9 @@ function wheelGridNear(grid, x, y, r) {
   return n;
 }
 
-/* v2.3.3242: wheelGridNear's answer for a block of squares, kept on the grid
-   for the tick it was built in (tick.js builds a new grid every tick), so the
-   players standing in the same squares ask once.  A copy, as nearIdx is
-   reused; null when the grid cannot answer (the full walk does). */
+/* v2.3.7187: a rectangle's sorted indices stay valid until a monster changes
+   cells. Exact distances still use this tick's positions in _wheelInterest.
+   Copy nearIdx because the next lookup can overwrite its scratch buffer. */
 function wheelGridNearKept(grid, x, y, r) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return EMPTY_IDX;
   const C = WHEEL.GRID_CELL;
@@ -236,6 +236,7 @@ function wheelGridNearKept(grid, x, y, r) {
     const n = wheelGridNear(grid, x, y, r);
     if (n < 0) return null;
     idx = nearIdx.slice(0, n);
+    if (kept.size >= MAX_NEAR_RECTANGLES) kept.clear();
     kept.set(key, idx);
   }
   return idx;
@@ -547,9 +548,8 @@ export const wheelzoneMethods = {
          and `list` are read only within the tick that made them: tick.js),
          and `entered` is made only when something enters (one shared empty
          set otherwise, never written to);
-       - the grid's answer for a block of squares is kept for the tick
-         (`grid.near`), so the players standing in the same squares -- the
-         town -- ask once.
+       - the grid's answer for a block of squares is shared by nearby
+         players and across ticks with the same cell membership.
      The answer is exactly the old one: tick-share.test.mjs §5 holds it to a
      copy of the code before, tick after tick, monster for monster, in order. */
   _wheelInterest(session, ps, monsters, grid) {
@@ -586,22 +586,66 @@ export const wheelzoneMethods = {
   },
 
   /* v2.3.3195: the Wheel's monsters by GRID_CELL square, as array indices in
-     array order -- built once a tick (tick.js), for _wheelInterest */
+     array order -- built once a tick (tick.js), for _wheelInterest.
+     v2.3.7183: retain `cells` and `cellOf` across ticks so steady monsters
+     cause zero Map/Array allocations; only monsters whose cell actually
+     changed move between buckets (preserving ascending index order). */
   _wheelMonsterGrid(monsters) {
+    const len = monsters.length;
+    const cellSize = WHEEL.GRID_CELL;
+    const cache = this._wheelGridCache;
+    if (cache && cache.monsters === monsters && cache.len === len && cache.cells) {
+      const cells = cache.cells;
+      const cellOf = cache.cellOf;
+      for (let i = 0; i < len; i++) {
+        const m = monsters[i];
+        const cx = Math.floor(m.x / cellSize), cy = Math.floor(m.y / cellSize);
+        let k = NaN;
+        if (Number.isFinite(cx) && Number.isFinite(cy)) {
+          if (!gridKeyOk(cx, cy)) { this._wheelGridCache = null; return { monsters, cells: null }; }
+          k = cx * GRID_KEY + cy;
+        }
+        const prev = cellOf[i];
+        if (k === prev || (k !== k && prev !== prev)) continue;
+        if (cache.near?.size) cache.near.clear();
+        if (prev === prev) {
+          const old = cells.get(prev);
+          if (old) {
+            const idx = old.indexOf(i);
+            if (idx >= 0) old.splice(idx, 1);
+            if (old.length === 0) cells.delete(prev);
+          }
+        }
+        if (k === k) {
+          let c = cells.get(k);
+          if (!c) cells.set(k, [i]);
+          else {
+            let p = c.length;
+            while (p > 0 && c[p - 1] > i) p--;
+            c.splice(p, 0, i);
+          }
+        }
+        cellOf[i] = k;
+      }
+      return cache;
+    }
     const cells = new Map();
-    for (let i = 0; i < monsters.length; i++) {
+    const cellOf = new Float64Array(len);
+    for (let i = 0; i < len; i++) {
       const m = monsters[i];
-      const cx = Math.floor(m.x / WHEEL.GRID_CELL), cy = Math.floor(m.y / WHEEL.GRID_CELL);
-      if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;   /* a NaN position is never in reach */
+      const cx = Math.floor(m.x / cellSize), cy = Math.floor(m.y / cellSize);
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) { cellOf[i] = NaN; continue; }   /* a NaN position is never in reach */
       /* v2.3.3201: a number for a key (GRID_KEY); a square no Wheel has
          leaves the grid unusable, and _wheelInterest walks them all */
-      if (!gridKeyOk(cx, cy)) return { monsters, cells: null };
+      if (!gridKeyOk(cx, cy)) { this._wheelGridCache = null; return { monsters, cells: null }; }
       const k = cx * GRID_KEY + cy;
+      cellOf[i] = k;
       let c = cells.get(k);
       if (!c) cells.set(k, c = []);
       c.push(i);
     }
-    return { monsters, cells };
+    this._wheelGridCache = { monsters, len, cells, cellOf };
+    return this._wheelGridCache;
   },
 
   /* The zone a kill pays out for: a Wheel monster's home, everywhere else the

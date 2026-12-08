@@ -19,6 +19,9 @@
  *      weapon's cell and dims the rest, the lit points stand in the chips'
  *      place, no Points opened; DEF switches it; a second tap, or a tap
  *      elsewhere, puts it out; the lit points open Points.
+ *   5. (v2.3.7113, the owner's mockup of 2026-12-08) upright the three are a
+ *      column at the card's left, the bro at their right, no name line; the
+ *      weapons each a picture and its level, no bar (src/game/midCard.js).
  * Pictures (deviceScaleFactor 1): tools/qa/out/onebro-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -118,9 +121,25 @@ const sheetLook = (P) => P.page.evaluate(() => {
   const r = (el) => (el ? el.getBoundingClientRect() : null);
   const fr = r(fig);
   const inside = !!fr && [e, a, d].every((el) => { const b = r(el); return b && b.left >= fr.left - 1 && b.right <= fr.right + 1 && b.top >= fr.top - 1 && b.bottom <= fr.bottom + 1; });
-  const pics = [e, a, d].every((el) => { const im = el && el.querySelector('img'); return !!(im && im.complete && im.naturalWidth > 0); });
+  /* v2.3.7113 (the owner's mockup, 2026-12-08): upright the three are a COLUMN at the card's left, the bro at their
+     right: each row inside the card, left of the bro, none cut; ELO is its word, ATK and DEF their pictures */
+  const colEl = q('[data-onebro-card] [data-stat-column]');
+  const cardR = r(q('[data-onebro-card]'));
+  const figC = q('[data-onebro-card] [data-gear-figure]');
+  const fcr = r(figC);
+  const column = !!colEl && !!cardR && !!fcr && colEl.scrollWidth <= colEl.clientWidth + 1 && [e, a, d].every((el) => {
+    const b = r(el);
+    return b && b.left >= cardR.left - 1 && b.right <= fcr.left + 1 && b.top >= cardR.top - 1 && b.bottom <= cardR.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) >= 11;
+  });
+  const pics = (colEl ? [a, d] : [e, a, d]).every((el) => { const im = el && el.querySelector('img'); return !!(im && im.complete && im.naturalWidth > 0); });
+  const lv = q('[data-onebro-card] [data-onebro-levels]');
+  const levels = lv ? Array.from(lv.querySelectorAll('[data-onebro-chip]')).map((el) => {
+    const im = el.querySelector('img');
+    return { cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim() };
+  }) : null;
   const S = window._gameState.current;
   return {
+    column, levels, bar: lv ? lv.querySelectorAll('span[aria-hidden="true"] > span').length : null,
     elo: e ? Number(e.getAttribute('data-n')) : null, style: box ? box.getAttribute('data-stat-badges') : null,
     atk: a ? Number(a.getAttribute('data-n')) : null, def: d ? Number(d.getAttribute('data-n')) : null,
     inside, pics, words: [e, a, d].map((el) => (el ? el.textContent : '')).join('|'),
@@ -184,8 +203,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     sv = await waitSheet(P, (x) => x.style === 'bow');
     rec.ok(`a swap to the bow: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def}, the bow's`, agrees(sv, 'bow'), sv);
     /* v2.3.6935: the three are picture badges on the bro, the name line back over him */
-    rec.ok(`upright: ELO, ATK and DEF are pictures with numbers inside the bro's preview (${sv.words})`, sv.inside && sv.pics && !sv.short, sv);
-    rec.ok('upright: the name and level line is back over the bro', sv.name, sv);
+    /* v2.3.7113 (the owner's mockup, 2026-12-08): the three a column at the bro's left, no name line, the weapons
+       each a picture and its level (no box, no bar); `?midcard=0` was v2.3.6935's badges on the bro */
+    rec.ok(`upright: ELO, ATK and DEF a column at the bro's left, inside the card, none cut, 11 px or more (${sv.words})`, sv.column && sv.pics && !sv.short, sv);
+    rec.ok('upright: no name line (the mockup)', !sv.name, sv);
+    rec.ok('upright: the weapons are three pictures with their levels, no XP bar ' + JSON.stringify(sv.levels),
+      Array.isArray(sv.levels) && sv.levels.length === 3 && sv.levels.every((x) => x.pic && x.words === x.lv) && sv.bar === 0, sv.levels);
     /* v2.3.6935: a tap on ATK lights the bow's cell, dims the rest, the lit points in the chips' place, no Points */
     const shown0 = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
     await click(P, '[data-stat-badge="atk"]');

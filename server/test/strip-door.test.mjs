@@ -187,8 +187,20 @@ const MON = join(ROOT, 'public/sprites/monsters');
   const door = zt.slice(zt.indexOf('export function loadTrackedStrip'), zt.indexOf('function _stripByImage'));
   check('4. the door reads the file\'s own numbers off the page\'s thread FIRST, wherever pictures are held as numbers', /if \(stripReadOn\(\) && picNumbersOn\(\) && !\(typeof window !== 'undefined' && window\.__btPicNumVerify === true\)\) \{[\s\S]{0,400}?const p = readStrip\(url, fw, fh, 0, \(\) => \{ rows = stripRowsAsk\(bundle\); return rows && rows\.send; \}\)\.then\(\(m\) => \{/.test(door)
     && /p\.then\(\(\) => \{ if \(plan\) stripPlanDone\(bundle, plan\); \}\);\s*return p;/.test(door));   /* v2.3.5044: + the bundle's rows with the ask, described as the read starts */
-  check('4b. ...what the reader cannot read is unpacked on the page, as before; a zone left meanwhile keeps nothing', /if \(!m\) return _stripByImage\(bundle, url, fw, fh, gen\);/.test(door) && /if \(\(_gen\.get\(bundle\) \|\| 0\) !== gen\) return \[\];/.test(door)
-    && /return _stripByImage\(bundle, url, fw, fh, gen\);\s*\}\s*$/.test(door.slice(0, door.indexOf('/* ═══ v2.3.4470: THE SAME STRIP IN ANOTHER COLOUR'))));
+  /* v2.3.7191: 4b READS THE PLAIN DOOR ALONE.  `door` runs on through loadTrackedStripRetinted, which has had an
+     `if (!m) return null;` of its own since v2.3.5044.  Until v2.3.7189 this check asked for
+     `if (!m) return _stripByImage(...)`, a line only the plain door could hold; re-spelled for v2.3.7189 as
+     `if (!m) return null;` it was true by the retinted door's line whatever the plain door did with a file the
+     reader cannot read.  `if (!m) return [];` there (the spelling of the line two above it) gives such a strip
+     no frames and no picture from the page either: on a phone with a slow line, a monster whose look is "ready"
+     with nothing to draw (monsters nobody can see, as v2.3.7184 had them), and this suite stayed green.  So the
+     clauses read `plain`, cut where the retinted door's banner starts; a banner that is not found leaves the
+     retinted door in the cut, and that fails here too.  The behaviour itself is run in strip-slices 6d.
+     BREAK PROOF, tried 2026-12-07 on a copy: the plain door's `if (!m) return null;` as `if (!m) return [];` ->
+     FAIL 4b (PASS before this cut). */
+  const plain = door.slice(0, door.indexOf('/* ═══ v2.3.4470: THE SAME STRIP IN ANOTHER COLOUR'));
+  check('4b. ...what the reader cannot read is unpacked on the page, as before; a zone left meanwhile keeps nothing', !/loadTrackedStripRetinted/.test(plain) && /if \(!m\) return null;/.test(plain) && /\.then\(\(frames\) => frames \?\? _stripByImage\(bundle, url, fw, fh, gen\)\)/.test(plain) && /if \(\(_gen\.get\(bundle\) \|\| 0\) !== gen\) return \[\];/.test(plain)
+    && /return _stripByImage\(bundle, url, fw, fh, gen\);\s*\}\s*$/.test(plain));
   check('4c. ...in play, one strip\'s texture a slice, in the same line as the strips unpacked gently', /if \(stripFrameMs\(\) > 0\) return _inLine\(async \(\) => \{ await stripTurn\(\); return _stripOfNumbers\(bundle, url, fw, fh, gen, m\); \}\);/.test(door));
   check('4d. ...and its numbers go on the bundle\'s row of colours with no canvas at all', /const numSrc = stripAsNumbers\(bundle, null, url, \{ w: m\.w, h: m\.h, idx: m\.idx, pal: m\.pal, onRow: m\.onRow \}\);/.test(door)
     && /if \(!picNumbersOn\(\) \|\| \(!canvas && !read\)\) return null;/.test(src('src/rendering/picsNumbers.js')));
@@ -199,7 +211,7 @@ const MON = join(ROOT, 'public/sprites/monsters');
   const imports = sp.match(/^import .*$/gm) || [];
   check('4f. the packer of numbers has no canvas and no import but the packer\'s rules (so a worker and node can run it)', imports.length === 1 && /from '\.\/trimRules\.js'/.test(imports[0]) && !/document|canvas\.|getContext|window\./.test(sp.replace(/\/\*[\s\S]*?\*\//g, '')));
   const sr = src('src/rendering/stripRead.js');
-  check('4g. one strip is asked for at a time (a strip\'s unpacked bytes sit on the worker\'s side meanwhile), the worker is let go when idle, and `?stripworker=0` is the page\'s way', /const p = _line\.then\(job, job\);/.test(sr) && /IDLE_MS/.test(sr) && /stripworker=\(0\|off\|false\)/.test(sr));
+  check('4g. one monster strip is asked for at a time (a strip\'s unpacked bytes sit on the worker\'s side meanwhile), preempting whole reads and background packs, the worker is let go when idle, and `?stripworker=0` is the page\'s way', /_enqueue\(whole \? \(_isHairMask\(url\) \? _sched\.mask : _sched\.lo\) : _sched\.hi, job\)/.test(sr) && /if \(_sched\.hi\.length\) \{[\s\S]{0,160}_sched\.busy = true;/.test(sr) && /IDLE_MS/.test(sr) && /stripworker=\(0\|off\|false\)/.test(sr));
   /* ── v2.3.5044: 4i-4k, the strip numbered for its row on the reader's worker (stripRows.js) ── */
   /* the page's own rule, copied verbatim from picsNumbers.js rowFor and stripAsNumbers (4j holds the copy to it) */
   const pageRule = (pal, live, idx, w, h) => {

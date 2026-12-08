@@ -106,6 +106,7 @@ import { placeState, placeLines, bagRiskCount } from '@/game/placeSafety.js';   
 import { placeName } from './placeName.js';
 import { createPortal } from 'react-dom';                                                 /* v2.3.4113: the plate's tap, over the minimap */
 import { nmlSkullLeft, plateRisk } from '@/game/plateSafety.js';                         /* v2.3.4113 */                                              /* v2.3.3974 */
+import { beforeDraw } from '@/game/framePacer.js';   /* v2.3.7182: measure thumb clearance at top of frame, never in a timer */
 
 /* a skull, drawn rather than the emoji (every phone draws 💀 its own way) */
 export function NmlSkull({ size = 18, color = NML_RED }) {
@@ -254,13 +255,31 @@ function clearOfThumbs(p) {
 function PlateTap({ getS, risk }) {
   const [rect, setRect] = useState(null);
   useEffect(() => {
-    const id = setInterval(() => {
+    /* v2.3.7182: measure thumb clearance in beforeDraw (top of frame) only when
+       the plate rect changes, on resize, or on a 1s check — never forcing layout
+       inside a 300ms timer. */
+    let alive = true, pending = false, lastPlate = null, lastAt = 0;
+    const measure = () => {
+      pending = false;
+      if (!alive) return;
       let p = null;
       try { p = window.__btWheelPlate || null; } catch (e) { p = null; }
+      lastPlate = p;
+      lastAt = Date.now();
       if (p) p = clearOfThumbs(p);
       setRect((o) => (o && p && o.left === p.left && o.top === p.top && o.width === p.width && o.height === p.height ? o : p));
+    };
+    const schedule = () => { if (!pending && alive) { pending = true; beforeDraw(measure); } };
+    schedule();
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      let p = null;
+      try { p = window.__btWheelPlate || null; } catch (e) { p = null; }
+      if (p !== lastPlate || (p && Date.now() - lastAt >= 1000)) schedule();
     }, 300);
-    return () => clearInterval(id);
+    const onResize = () => schedule();
+    window.addEventListener('resize', onResize);
+    return () => { alive = false; clearInterval(id); window.removeEventListener('resize', onResize); };
   }, []);
   if (!rect || !(rect.width > 8) || typeof document === 'undefined') return null;
   const open = (e) => {

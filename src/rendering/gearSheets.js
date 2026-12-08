@@ -507,7 +507,7 @@ export function loadCroppedStrip(url, n, opts) {
        each listed URL against cell i of its file) */
     if (packed && !cut) {
       _fxTrimStats.push({ url, fullBytes: W * H * 4, packedBytes, numbers: !!numSrc });
-      _fxTrimFrames.set(url, { frames, fw, fh: H });
+      if (typeof window !== 'undefined' && window.__btTrimVerify) _fxTrimFrames.set(url, { frames, fw, fh: H });
     }
     /* v2.3.3702: the packed strip (or the kept cells' copy) as an image of
        itself; a strip left as the file's own Image is one already */

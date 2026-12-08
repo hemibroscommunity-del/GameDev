@@ -54,7 +54,6 @@ import { swValue } from '../game/switches.js';
 import { softRenderer } from '../game/deviceProfile.js';
 import { assetUrl } from '../game/assetUrl.js';
 import { shapeFileFor } from './litLayout.js';
-import { fireArt } from '../game/matterTable.js';   /* v2.3.7143: which pictures hold fire is the matter table's (card MAT) */
 
 export const LIT = Object.freeze({
   LAMPS: 4,
@@ -89,7 +88,7 @@ export const LIT = Object.freeze({
      (red to yellow), bright (red over GLOW_V), not a plain red (green over
      GLOW_G of red: a roof, a cloak, blood stay shaded) and strong (blue under
      1 - GLOW_S of red: skin, sand, blonde hair and wood stay shaded) -- and
-     its picture is HOT (hotArt, the matter table's FIRE_ART: a bit a row of the colours' atlas,
+     its picture is HOT (HOT_ART: a bit a row of the colours' atlas,
      litHotRow).  The colour alone is not enough: the autumn maple's leaves
      are fire's colours (46% of its pixels), as are the roads (85%) and the
      commons' flowers; so a picture says it holds fire, and the colour says
@@ -102,10 +101,15 @@ export const LIT = Object.freeze({
   GLOW_NIGHT: 0.35,
 });
 
-/* v2.3.6964: the pictures that hold fire.  v2.3.7143 (card MAT, PR 4): which
-   they are is the matter table's fire row (src/game/matterTable.js FIRE_ART,
-   moved there verbatim with its note); the hot row and the glow stay here. */
-export function hotArt(label) { return fireArt(label); }
+/* v2.3.6964: the pictures that hold fire (a texture's label: its file).  The
+   fire goblin (its flame hair, torch, fireball and smouldering remains: card
+   LIT's item 3), the Flame Fields' objects (the charred stumps' embers), and
+   BroTown's lamp posts (town-1: the lamps, with barrels and crates, which are
+   wood).  Not the buildings: their roofs are fire's colours too; their lamps
+   glow by wheelLife.js.  The Flame Fields' ground is hot by its place
+   (wheelGround.js) */
+const HOT_ART = /\/sprites\/monsters\/fire-goblin\/|\/world\/objects\/(?:ember-[0-9]+|town-1)\.png/;
+export function hotArt(label) { return HOT_ART.test(String(label || '')); }
 
 /** v2.3.6964: does this colour glow (0..1 each, straight, not premultiplied)?
  *  The program's litGlow, in JS (lit-lights.test holds the two together). */

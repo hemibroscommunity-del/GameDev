@@ -420,9 +420,17 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
            the reeling hand.  Leg armour reaches the same end by a different
            road (_gearLegs is index 9, above _bodyHead), which is the case the
            owner reported.  Adding the shirt fixes both and the default. */
-        for (const s of [display._spriteBody, display._gearShirt, display._gearLegs, display._gearChest, display._gearShoulders]) {
-          if (s && s.visible && s.parent === display) ref = Math.max(ref, display.getChildIndex(s));
-        }
+        /* v2.3.7180 (card PERF PR 1): avoid allocating a 5-element array every frame */
+        const _sb = display._spriteBody;
+        if (_sb && _sb.visible && _sb.parent === display) ref = Math.max(ref, display.getChildIndex(_sb));
+        const _gs = display._gearShirt;
+        if (_gs && _gs.visible && _gs.parent === display) ref = Math.max(ref, display.getChildIndex(_gs));
+        const _gl = display._gearLegs;
+        if (_gl && _gl.visible && _gl.parent === display) ref = Math.max(ref, display.getChildIndex(_gl));
+        const _gc = display._gearChest;
+        if (_gc && _gc.visible && _gc.parent === display) ref = Math.max(ref, display.getChildIndex(_gc));
+        const _gsh = display._gearShoulders;
+        if (_gsh && _gsh.visible && _gsh.parent === display) ref = Math.max(ref, display.getChildIndex(_gsh));
         if (ref >= 0 && phead.parent === display) { const hi = display.getChildIndex(phead); if (hi < ref) { display.setChildIndex(phead, ref); _headMarksFollow(display, phead); } }
       }
     } catch (e) { /* leave head where it is this frame */ }

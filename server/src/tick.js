@@ -547,7 +547,15 @@ export const tickMethods = {
       /* v2.3.3197: positions and velocities in whole numbers (FAR_PLAYERS
          note), unless `roundpos: false` */
       const rp = this._roundPosOff() ? (v) => v : (v) => (typeof v === 'number' ? Math.round(v) : v);
-      const playerWire = (ps) => { const eqg = armourGradeWire(ps); return {
+      /* v2.3.7183: memoize playerWire per player per tick -- previously rebuilt
+         up to 3-4x per tick across _steadyHold, _steadySent, roster, playersPart,
+         and playerEntryOf; returned objects are read-only. */
+      const playerWireCache = new Map();
+      const playerWire = (ps) => {
+        let w = playerWireCache.get(ps);
+        if (w !== undefined) return w;
+        const eqg = armourGradeWire(ps);
+        w = {
         x: rp(ps.x), y: rp(ps.y), d: ps.d, z: ps.z, vx: rp(ps.vx), vy: rp(ps.vy),
         f: ps.f, eqc: ps.eqc, eql: ps.eql, eqs: ps.eqs, ex: ps.ex,
         /* v2.3.1576: verified Hemi Bro token id, or undefined.  SERVER-OWNED
@@ -588,7 +596,10 @@ export const tickMethods = {
            so a phone that comes near later draws them sitting; absent when
            not posing, so everyone else's wire is unchanged */
         ...(ps.po ? { po: ps.po } : {}),
-      }; };
+      };
+        playerWireCache.set(ps, w);
+        return w;
+      };
 
       /* v2.3.3246: a far player in a phone's roster (ROSTER): the first six
          fields of their whole entry, in its order */
@@ -688,7 +699,8 @@ export const tickMethods = {
       if (presenceTick) {
         roster = Object.create(null);
         rosterPairs = [];
-        for (const [id, ps] of Object.entries(this.playerState)) {
+        for (const id in this.playerState) {
+          const ps = this.playerState[id];
           if (ps) {
             roster[id] = playerWire(ps);
             rosterPairs.push([id, ps]);
@@ -1139,9 +1151,38 @@ export const tickMethods = {
           let list = null;
           if (pv === 2) {
             const ids = this.dirtyNodeIds[zone];
-            if (ids) {
-              const changed = nodes.filter((n) => ids.has(n.id));
-              if (changed.length > 0) list = changed;
+            if (ids && ids.size > 0) {
+              /* v2.3.7183: O(ids.size) lookup via cached per-zone index when
+                 only a few nodes changed, preserving exact `nodes` array order. */
+              const nCache = this._nodeIdxByZone || (this._nodeIdxByZone = new Map());
+              let rec = nCache.get(zone);
+              if (!rec || rec.list !== nodes || rec.len !== nodes.length) {
+                const byId = new Map();
+                for (let i = 0; i < nodes.length; i++) if (nodes[i]) byId.set(nodes[i].id, i);
+                rec = { list: nodes, len: nodes.length, byId, unique: byId.size === nodes.length };
+                nCache.set(zone, rec);
+              }
+              if (rec.unique && ids.size * 4 < nodes.length) {
+                if (ids.size === 1) {
+                  for (const id of ids) {
+                    const idx = rec.byId.get(id);
+                    if (idx !== undefined) list = [nodes[idx]];
+                  }
+                } else {
+                  const idxs = [];
+                  for (const id of ids) {
+                    const idx = rec.byId.get(id);
+                    if (idx !== undefined) idxs.push(idx);
+                  }
+                  if (idxs.length > 0) {
+                    idxs.sort((a, b) => a - b);
+                    list = idxs.map((idx) => nodes[idx]);
+                  }
+                }
+              } else {
+                const changed = nodes.filter((n) => ids.has(n.id));
+                if (changed.length > 0) list = changed;
+              }
             }
           } else {
             list = nodes;
@@ -1214,7 +1255,14 @@ export const tickMethods = {
         if (near) {
           interest = this._wheelInterest(s, ps, this.monsters[zone] || [], share ? wheelGrid() : null);
           plan = playersPlanFor(ps, s);   /* v2.3.3197: far players less often; v2.3.3250: + the session (presence v2) */
-          key += '|' + s.id;
+          /* v2.3.7183: when a Wheel session has no monster delta in reach and no
+             per-session player list (town / quiet wilds / shared farList), share
+             one serialized frame across all matching sessions instead of keying
+             by s.id. */
+          const noMonDelta = interest.entered.size === 0
+            && (!this.dirtyMonsters.has(zone) || interest.list.length === 0);
+          if (noMonDelta && (!plan || plan.far)) key += plan ? '|*f' : '|*n';
+          else key += '|u:' + s.id;
         } else if (s._wheelSeen) s._wheelSeen = null;
         /* v2.3.3318: out of the Wheel, the monsters it was sent whole are
            forgotten with its copies (wheelnear.js); a way back in sends its own */
@@ -1230,6 +1278,23 @@ export const tickMethods = {
             if (ref !== msg) { verify.mismatched++; if (!verify.first) verify.first = { zone, pv, ref, got: msg }; }
           }
           groupCache.set(key, msg);
+        } else if (verify) {
+          /* v2.3.7191, tests only: A FRAME TAKEN FROM THE CACHE IS COMPARED TOO,
+             with the old build for the phone that takes it.  Until v2.3.7183
+             every v2 phone in the Wheel had a key of its own, so each one was
+             built and compared above.  Since then the ones with nothing of
+             their own in a tick take one frame between them (`|*n`, `|*f`), and
+             only the first of them was compared: a part that is one phone's own
+             (the monsters in its reach, the players near it) put under a shared
+             key by a later change to the key's rule would have gone to the
+             others with every comparison green (the review of 2026-12-07).
+             `taken` counts these apart from `checked`, so a test can say that
+             frames WERE shared (tick-share.test section 6).  The room in play
+             never comes in here: nothing but a test sets `_tickShareVerify`, and
+             without it this is one look at a local that is not set. */
+          const ref = buildFor(zone, pv, muteKey ? this._chatModMuteSet(s.id) : null, interest, plan, sel);
+          verify.taken = (verify.taken || 0) + 1;
+          if (ref !== msg) { verify.mismatched++; if (!verify.first) verify.first = { zone, pv, took: s.id, key, ref, got: msg }; }
         }
         /* v2.3.3318: a phone that came into the Wheel with only the monsters
            around it (wheelnear.js) is sent, with this tick, each monster this

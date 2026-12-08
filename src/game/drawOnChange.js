@@ -18,8 +18,20 @@
  * something on it moves by the clock (`moving`: a cooldown's arc), when every
  * look draws.  The first look always draws.
  *
- * No imports: node tests it (tools/guards/draw-on-change.test.mjs).
+ * v2.3.7191 (card PERF PR 12): `?drawgate=0`, THE RULE'S OFF-RAMP for one
+ * phone: every look draws, as each view did before it was put behind the
+ * rule.  v2.3.7182 put five more views behind it with no switch (the bottom
+ * band, the top rail, Whirlwind and Shield Bash, Block, the Special), and
+ * three of their keys left out things they draw (TRAPS section 346): a
+ * stack's count, the Quests dot, the TEST MODE tag stood still.  The keys are
+ * mended, but none of it has been seen on a phone, and a wrong key fails
+ * nothing: the view just stops.  With this address a view that stands still
+ * because of its key can be told at once from one that is right.
+ *
+ * One import, the switches' reader, which node reads too: node tests this
+ * file (tools/guards/draw-on-change.test.mjs).
  */
+import { sw } from './switches.js';
 
 /** a view's own store */
 export function drawStore() {
@@ -30,7 +42,7 @@ export function drawStore() {
  *  from what moves by the clock; `moving` true while that moves. */
 export function drawNow(st, key, moving) {
   st.looks++;
-  if (moving || key !== st.key) {
+  if (moving || key !== st.key || sw('drawgate')) {   /* v2.3.7191: `?drawgate=0` draws at every look (the header) */
     st.key = key;
     st.draws++;
     return true;

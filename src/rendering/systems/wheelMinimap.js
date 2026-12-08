@@ -122,6 +122,7 @@ import { landLook } from '@/data/wheelLands.js';           /* v2.3.3108: the pla
 import { landIconTexture, holdLandIcons, releaseLandIcons } from '../wheelSignposts.js';   /* v2.3.3108: the plate's icon */
 import { wheelBuildingIconTexture, holdBuildingIcons, releaseBuildingIcons } from '../wheelBuildingIcons.js';   /* v2.3.3522: each building's picture */
 import { WHEEL_MINI_PX, wheelMiniK, WHEEL_MINI_WINDOW, WHEEL_MINI_DESK_WINDOW } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: twice as big on a computer */
+import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.7180: cached window width */
 import { leanGraphics } from '../gfxLean.js';   /* v2.3.4080: the lines' building lists let go once drawn (~1 MB of the heap) */
 
 /* v2.3.3986: every size below is in the box's own units, a phone's CSS px; on
@@ -818,16 +819,24 @@ export class WheelMinimap {
     let nodeMarks = 0;
     const nodes = S.gatherNodes || [];
     const reach = this.win * 0.6;
+    /* v2.3.7180: hoist frame clock and pulse size once.  (v2.3.7191: its note
+       also said "cull off-minimap nodes before tool check": that is the order
+       this loop always had; nothing was moved.) */
+    const _now = Date.now();
+    const _bigPx = S._teachNode ? NODE_PX * (1.7 + 0.4 * Math.sin(_now / 250)) : NODE_PX;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      if (!n || !n.alive || !NODE_ICON[n.nodeType]) continue;
+      if (!n || !n.alive) continue;
+      const nt = n.nodeType;
+      const icon = NODE_ICON[nt];
+      if (!icon) continue;
       if (Math.abs(n.x - P.x) > reach || Math.abs(n.y - P.y) > reach) continue;
       if (!hasGatherTool(S.rpg || null, n.nodeType)) continue;
       const lvl = n.gatherLvl || 1, tier = lvl >= 21 ? 21 : lvl >= 16 ? 16 : lvl >= 11 ? 11 : lvl >= 6 ? 6 : 1;   /* v2.3.3094: + 16, 21 */
       /* v2.3.4343: the resource a quest wants pulses larger (ui/deskTeach.js sets S._teachNode): the owner's player
          "couldn't identify where the other pine trees were (minimap marker not obvious enough)" */
-      const big = S._teachNode && S._teachNode === n.nodeType;
-      this._mark(n.x, n.y, NODE_ICON[n.nodeType], C_NODE[n.nodeType][tier], big ? NODE_PX * (1.7 + 0.4 * Math.sin(Date.now() / 250)) : NODE_PX);
+      const big = S._teachNode && S._teachNode === nt;
+      this._mark(n.x, n.y, icon, C_NODE[nt][tier], big ? _bigPx : NODE_PX);
       nodeMarks++;
     }
     /* other bros and monsters (v2.3.3243: each where they are now -- one
@@ -848,12 +857,12 @@ export class WheelMinimap {
     /* v2.3.3250: never a parked copy (src/game/presence2.js) -- it is kept
        past the box's corner anyway, so this only spares it a sprite */
     if (others) {
-      const now = Date.now(), at = _peerAt;
+      const at = _peerAt;
       for (const id in others) {
         const o = others[id];
         if (party && party.has(id)) continue;
         if (o && !o._away && (o.zone || o.z) === S.currentZone) {
-          peerDotAt(o, now, at);
+          peerDotAt(o, _now, at);
           if (inBox(at.x, at.y)) this._mark(at.x, at.y, 'player', C_OTHER, 13);
         }
       }
@@ -866,12 +875,15 @@ export class WheelMinimap {
        reused every frame: no allocation a monster. */
     const mons = S.monsters || [];
     const cells = this._cells, cx = this._cx, cy = this._cy, cn = this._cn;
+    const bosses = this._bossBuf || (this._bossBuf = []);
+    bosses.length = 0;
     cells.clear();
-    let nCells = 0, nIn = 0, nBoss = 0;
-    const live = (m) => !!m && m.alive !== false && !m.dead && !(m.hp != null && m.hp <= 0);
+    let nCells = 0, nIn = 0;
     for (let i = 0; i < mons.length; i++) {
       const m = mons[i];
-      if (!live(m) || m.boss || !inBox(m.x, m.y)) continue;
+      if (!m || m.alive === false || m.dead || (m.hp != null && m.hp <= 0)) continue;
+      if (m.x < bx0 || m.x > bx1 || m.y < by0 || m.y > by1) continue;
+      if (m.boss) { bosses.push(m); continue; }
       nIn++;
       const key = Math.floor((m.x * SCALE) / MON_GRID) * 100003 + Math.floor((m.y * SCALE) / MON_GRID);
       let c = cells.get(key);
@@ -885,14 +897,11 @@ export class WheelMinimap {
       if (n >= MON_MANY) nBig++;
       this._mark(cx[c] / n, cy[c] / n, 'mdot', C_MONSTER, n >= MON_MANY ? MON_BIG_PX : MON_PX);
     }
-    for (let i = 0; i < mons.length; i++) {
-      const m = mons[i];
-      if (!live(m) || !m.boss || !inBox(m.x, m.y)) continue;
-      this._mark(m.x, m.y, 'bossSkull', C_BOSS, BOSS_PX);
-      nBoss++;
+    for (let i = 0; i < bosses.length; i++) {
+      this._mark(bosses[i].x, bosses[i].y, 'bossSkull', C_BOSS, BOSS_PX);
     }
     const mo = this._monOut;
-    mo.dots = nCells; mo.groups = nGroups; mo.big = nBig; mo.bosses = nBoss; mo.inBox = nIn;
+    mo.dots = nCells; mo.groups = nGroups; mo.big = nBig; mo.bosses = bosses.length; mo.inBox = nIn;
     /* ═══ v2.3.3277: YOUR PARTY (src/game/partyMarks.js) ═══
        Over the bros and monsters, in the party's blue with a light rim, a
        little bigger than a bro.  One off the box rides its inner edge on the
@@ -1129,7 +1138,7 @@ export class WheelMinimap {
          with the canvas the same size -- and the world map's button, the No
          man's land card and a land's banner kept the old place (mp-deskplace);
          a sideways phone whose dashboard changes side, the same. */
-      const rk = `${cssW}x${cssH}x${this.root.y}x${window.innerWidth}x${document.documentElement.getAttribute('data-dash-side') || ''}`;
+      const rk = `${cssW}x${cssH}x${this.root.y}x${winVw()}x${document.documentElement.getAttribute('data-dash-side') || ''}`;
       if (rk !== this._rectFor) {
         this._rectFor = rk;
         const c = (canvas || document.querySelector('canvas')).getBoundingClientRect();
@@ -1147,58 +1156,67 @@ export class WheelMinimap {
       if (!S._zoneLoading && !S._spawnToWheel) starCue(quest, this._starAt ? { x: this._rect.left + this._starAt.x * K, y: this._rect.top + this._starAt.y * K } : null, this._rect);
       /* QA probe (tools/qa/mp/mp-wheelmap.mjs).  v2.3.3986: every place and
          size in the box in CSS px (the box's own units times K: the same
-         numbers on a phone); `k` the box's scale, `scale` CSS px a game px */
+         numbers on a phone); `k` the box's scale, `scale` CSS px a game px.
+         v2.3.7180: build the full probe object only under QA (__btProbe); on
+         live frames keep only mapPins (read on minimap tap by WorldMapOverlay). */
       const kp = K === 1 ? (o) => o : (o) => (o && typeof o.x === 'number' ? { ...o, x: o.x * K, y: o.y * K, ...(typeof o.px === 'number' ? { px: o.px * K } : null) } : o);
-      window.__btMinimap = {
-        wheel: true, visible: true, zone: S.currentZone, box: WHEEL_BOX * K, window: this.win, k: K,
-        rootX: this.root.x, topInset: this.root.y, panX: this.pan.x * K, panY: this.pan.y * K,
-        playerBoxX: (P.x * SCALE + this.pan.x) * K, playerBoxY: (P.y * SCALE + this.pan.y) * K,
-        facingRot: this.player.rotation, markers: this.used, under: !!this.under,
-        /* v2.3.3315: the long Wheel's finer lands round you, where they lie (game px) */
-        local: this.local && this.local.visible ? { x: Math.round(this.local.x / SCALE), y: Math.round(this.local.y / SCALE), w: Math.round(this.local.width / SCALE), key: this._localKey } : null,
-        routes: map.routes.length, places: map.places.length, words: w ? { ...w } : null,
-        nodes: nodeMarks,   /* v2.3.3012: the resources marked */
-        frame: FRAME * K, label: false,   /* v2.3.3009: the frame's width; nothing printed under the box */
-        /* v2.3.3986: the frame's look, its corners' radius and its two lines' colours */
-        frameLook: { radius: R_BOX * K, keyline: C_KEYLINE, band: C_CHAR, gold: C_FRAME },
-        /* v2.3.3108: the map's window ends here, and the plate's two lines */
-        h: WHEEL_H * K, mapBottom: MAP_BOT * K,
-        plate: plate ? { ...plate, y: plate.y * K, h: plate.h * K, titlePx: plate.titlePx * K, subPx: plate.subPx * K, rect: this._plateRect || null } : null,
-        /* v2.3.3522: + whose road it is and where it leads (game/questWays.js) */
-        star: this._starAt ? { x: Math.round(this._starAt.x * K), y: Math.round(this._starAt.y * K) } : null,   /* v2.3.3872: the star in the box (mp-starcue) */
-        /* v2.3.3986: the monsters' marks -- dots (one a cell), how many cells
-           hold two or more (groups) and three or more (big), the bosses'
-           skulls, the live monsters in the box, and the marks' sizes */
-        monsters: { ...this._monOut, px: MON_PX * K, bigPx: MON_BIG_PX * K, bossPx: BOSS_PX * K, grid: MON_GRID * K, glyph: 'mdot', bossGlyph: 'bossSkull' },
-        quest: quest ? { x: Math.round(quest.x), y: Math.round(quest.y), npc: quest.npc || null, zoneId: quest.zoneId || null, edge: questEdge,
-          road: road && K !== 1 ? { len: road.len * K, x0: road.x0 * K, y0: road.y0 * K, x1: road.x1 * K, y1: road.y1 * K } : road,
-          qid: quest.qid || null, way: quest.way || null, door: quest.door || null } : null,
-        /* v2.3.3023: the way home: whether town is off the box, whether its
-           badge shows (and where, in the box), town's bearing from you
-           (degrees, 0 east, 90 south) and how far, game px */
-        home: home && K !== 1 ? { ...home, x: home.x == null ? null : home.x * K, y: home.y == null ? null : home.y * K } : home,
-        /* v2.3.3065: the north bead, in the box (its middle and radius) */
-        north: { x: this.north.x * K, y: this.north.y * K, r: NORTH_R * K, up: NORTH_UP * K, text: 'N', visible: !!this.north.visible },
-        /* v2.3.3146: the town's buildings drawn (game px boxes, their size in
-           the box, their doors), and whether the town's square still shows */
-        buildings: this._bld.map((b) => (K === 1 ? { ...b } : { ...b, w: b.w * K, h: b.h * K, iconX: b.iconX * K, iconY: b.iconY * K })), townMark: !!this.townMark.visible,
-        /* v2.3.3678: how many footprints are drawn (a placeholder for a
-           picture not loaded; 0 once every picture is up) */
-        footprints: this._footprints || 0,
-        /* v2.3.3522: the buildings' pictures on the box (how many, and their
-           size, CSS px) */
-        buildingIcons: { n: this.townIcons.children.length, px: BLD_ICON_PX * K },
-        scale: SCALE * K,
-        /* v2.3.3277: your party's marks (in the box, and whether on its edge) */
-        party: K === 1 ? partyMarks : partyMarks.map(kp),
-        /* v2.3.3525: the quest pins drawn (who, which, where in the box, and
-           whether in the owner's picture) */
-        questPins: K === 1 ? questPins : questPins.map(kp),
-        /* v2.3.3766; v2.3.4045: both pins, board rows (id) or places (id null),
-           each with its line, in CSS px like every place here (v2.3.3986) */
-        mapPins: K === 1 ? mapPins : mapPins.map((m) => ({ ...kp(m), line: m.line ? { ...m.line, x0: m.line.x0 * K, y0: m.line.y0 * K, x1: m.line.x1 * K, y1: m.line.y1 * K } : null })),
-        pinLineDraws: this._pinDraws || 0,   /* v2.3.4045: how often the pins' lines were redrawn (mp-mappin: not while you stand) */
-      };
+      const scaledMapPins = mapPins.length === 0 ? mapPins : (K === 1 ? mapPins : mapPins.map((m) => ({ ...kp(m), line: m.line ? { ...m.line, x0: m.line.x0 * K, y0: m.line.y0 * K, x1: m.line.x1 * K, y1: m.line.y1 * K } : null })));
+      if (!window.__btProbe) {
+        const mm = this._liveMini || (this._liveMini = { mapPins: scaledMapPins });
+        mm.mapPins = scaledMapPins;
+        window.__btMinimap = mm;
+      } else {
+        window.__btMinimap = {
+          wheel: true, visible: true, zone: S.currentZone, box: WHEEL_BOX * K, window: this.win, k: K,
+          rootX: this.root.x, topInset: this.root.y, panX: this.pan.x * K, panY: this.pan.y * K,
+          playerBoxX: (P.x * SCALE + this.pan.x) * K, playerBoxY: (P.y * SCALE + this.pan.y) * K,
+          facingRot: this.player.rotation, markers: this.used, under: !!this.under,
+          /* v2.3.3315: the long Wheel's finer lands round you, where they lie (game px) */
+          local: this.local && this.local.visible ? { x: Math.round(this.local.x / SCALE), y: Math.round(this.local.y / SCALE), w: Math.round(this.local.width / SCALE), key: this._localKey } : null,
+          routes: map.routes.length, places: map.places.length, words: w ? { ...w } : null,
+          nodes: nodeMarks,   /* v2.3.3012: the resources marked */
+          frame: FRAME * K, label: false,   /* v2.3.3009: the frame's width; nothing printed under the box */
+          /* v2.3.3986: the frame's look, its corners' radius and its two lines' colours */
+          frameLook: { radius: R_BOX * K, keyline: C_KEYLINE, band: C_CHAR, gold: C_FRAME },
+          /* v2.3.3108: the map's window ends here, and the plate's two lines */
+          h: WHEEL_H * K, mapBottom: MAP_BOT * K,
+          plate: plate ? { ...plate, y: plate.y * K, h: plate.h * K, titlePx: plate.titlePx * K, subPx: plate.subPx * K, rect: this._plateRect || null } : null,
+          /* v2.3.3522: + whose road it is and where it leads (game/questWays.js) */
+          star: this._starAt ? { x: Math.round(this._starAt.x * K), y: Math.round(this._starAt.y * K) } : null,   /* v2.3.3872: the star in the box (mp-starcue) */
+          /* v2.3.3986: the monsters' marks -- dots (one a cell), how many cells
+             hold two or more (groups) and three or more (big), the bosses'
+             skulls, the live monsters in the box, and the marks' sizes */
+          monsters: { ...this._monOut, px: MON_PX * K, bigPx: MON_BIG_PX * K, bossPx: BOSS_PX * K, grid: MON_GRID * K, glyph: 'mdot', bossGlyph: 'bossSkull' },
+          quest: quest ? { x: Math.round(quest.x), y: Math.round(quest.y), npc: quest.npc || null, zoneId: quest.zoneId || null, edge: questEdge,
+            road: road && K !== 1 ? { len: road.len * K, x0: road.x0 * K, y0: road.y0 * K, x1: road.x1 * K, y1: road.y1 * K } : road,
+            qid: quest.qid || null, way: quest.way || null, door: quest.door || null } : null,
+          /* v2.3.3023: the way home: whether town is off the box, whether its
+             badge shows (and where, in the box), town's bearing from you
+             (degrees, 0 east, 90 south) and how far, game px */
+          home: home && K !== 1 ? { ...home, x: home.x == null ? null : home.x * K, y: home.y == null ? null : home.y * K } : home,
+          /* v2.3.3065: the north bead, in the box (its middle and radius) */
+          north: { x: this.north.x * K, y: this.north.y * K, r: NORTH_R * K, up: NORTH_UP * K, text: 'N', visible: !!this.north.visible },
+          /* v2.3.3146: the town's buildings drawn (game px boxes, their size in
+             the box, their doors), and whether the town's square still shows */
+          buildings: this._bld.map((b) => (K === 1 ? { ...b } : { ...b, w: b.w * K, h: b.h * K, iconX: b.iconX * K, iconY: b.iconY * K })), townMark: !!this.townMark.visible,
+          /* v2.3.3678: how many footprints are drawn (a placeholder for a
+             picture not loaded; 0 once every picture is up) */
+          footprints: this._footprints || 0,
+          /* v2.3.3522: the buildings' pictures on the box (how many, and their
+             size, CSS px) */
+          buildingIcons: { n: this.townIcons.children.length, px: BLD_ICON_PX * K },
+          scale: SCALE * K,
+          /* v2.3.3277: your party's marks (in the box, and whether on its edge) */
+          party: K === 1 ? partyMarks : partyMarks.map(kp),
+          /* v2.3.3525: the quest pins drawn (who, which, where in the box, and
+             whether in the owner's picture) */
+          questPins: K === 1 ? questPins : questPins.map(kp),
+          /* v2.3.3766; v2.3.4045: both pins, board rows (id) or places (id null),
+             each with its line, in CSS px like every place here (v2.3.3986) */
+          mapPins: scaledMapPins,
+          pinLineDraws: this._pinDraws || 0,   /* v2.3.4045: how often the pins' lines were redrawn (mp-mappin: not while you stand) */
+        };
+      }
     } catch (e) { /* never breaks the frame */ }
   }
 

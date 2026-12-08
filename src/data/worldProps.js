@@ -797,6 +797,9 @@ if (typeof window !== 'undefined') window.__btTownPropsEnabled = () => TOWN_PROP
  *  (an arrow steps up to 48px a frame), and planting at the frame's start
  *  would leave it hanging short. */
 function segEnterT(x0, y0, x1, y1, b) {
+  /* v2.3.7188: most rays miss most props. Let the slab test decide edge contacts. */
+  if ((x0 < b.x0 && x1 < b.x0) || (x0 > b.x1 && x1 > b.x1) ||
+      (y0 < b.y0 && y1 < b.y0) || (y0 > b.y1 && y1 > b.y1)) return -1;
   const dx = x1 - x0, dy = y1 - y0;
   let t0 = 0, t1 = 1;
   /* Each axis narrows the surviving span of t. A zero component means the
