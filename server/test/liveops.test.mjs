@@ -181,18 +181,21 @@ await req('DELETE', '/api/admin/flags?name=disable_threats');
   const wsR = fakeWs('arw');
   await join(wsR, 'bp_lo_arw');
   const capOf = () => { const c = msgsOfType(wsR, 'arrows_cap'); return c.length ? c[c.length - 1].on : null; };
-  check('arrows: on at the join (caps.arrows 1)', msgsOfType(wsR, 'state_sync').slice(-1)[0].caps.arrows === 1);
+  /* what a join would now advertise (on unless a flag, here or thrown
+     around the suite, holds it off: switches-thrown) */
+  const joinSays = () => (room._arrowsCap() ? 1 : 0);
+  check('arrows: the join advertises caps.arrows as the worker holds it', (msgsOfType(wsR, 'state_sync').slice(-1)[0].caps.arrows ? 1 : 0) === joinSays());
   await setFlag('arrows', false);
   const off = capOf();
   await req('DELETE', '/api/admin/flags?name=arrows');
-  const back = capOf();
+  const back = capOf(), backWant = joinSays();
   await setFlag('bowshot', false);
   const offB = capOf();
   await req('DELETE', '/api/admin/flags?name=bowshot');
-  const backB = capOf();
-  check('arrows: `arrows: false` set live tells a connected phone (arrows_cap on 0), clearing it tells it on 1',
-    off === 0 && back === 1, { off, back });
-  check('arrows: ...and `bowshot` (which arrows needs) the same', offB === 0 && backB === 1, { offB, backB });
+  const backB = capOf(), backBWant = joinSays();
+  check('arrows: `arrows: false` set live tells a connected phone (arrows_cap on 0), clearing it tells it what a join would now say',
+    off === 0 && back === backWant, { off, back, backWant });
+  check('arrows: ...and `bowshot` (which arrows needs) the same', offB === 0 && backB === backBWant, { offB, backB, backBWant });
   const { PRIVILEGED_EVENTS } = await import('../src/index.js');
   check('arrows: arrows_cap is privileged (a phone cannot forge it)', PRIVILEGED_EVENTS.has('arrows_cap'));
   /* the page's side, read by system (tools/guards/lib/filesOf.mjs: the wire's files) */
