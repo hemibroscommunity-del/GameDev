@@ -411,6 +411,30 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   check('5. the migration fills UP TO 100 (a re-run gives nothing a bag holds), and reads only its own key', again.inventory.arrows === 130 && some.inventory.arrows === 100 && !proto.inventory.arrows, { again, some, proto: proto.inventory });
 }
 
+/* v2.3.7200 (card ARW part 3, sitting 87's sixth): with `arrows: false` the
+   welcome WAITS, as the switch row says -- no arrows and no stamp, so the
+   record keeps 23 and is paid at the first load after the switch is back on */
+{
+  const storage = makeStorage();
+  const pid = 'bp_arw_wait';
+  storage._store.set('rpg:' + pid, { coins: 50, inventory: { wood_pine_log: 1 }, level: 3, xp: 0, _quests: { tut_1: 'turnedIn' }, _v: 23 });
+  const off = await setup({ arrows: false }, { storage, pid });
+  await settle();
+  off.room._saveRpg(pid, off.ps);
+  await settle();
+  const recOff = storage._store.get('rpg:' + pid);
+  check('5. `arrows: false`: a character who handed tut_1 in before gets no welcome at the join, and its saves keep schema 23 (the welcome waits)',
+    arrowsOf(off.ps) === 0 && recOff && !recOff.inventory.arrows && recOff._v === 23, recOff && { inv: recOff.inventory, v: recOff._v });
+  const on = await setup(undefined, { storage, pid });
+  await settle();
+  const recOn = storage._store.get('rpg:' + pid);
+  check('5. ...the switch back on: the next join pays the 100 and stamps 24, once', arrowsOf(on.ps) === 100 && recOn && recOn.inventory.arrows === 100 && recOn._v === RPG_SCHEMA_VERSION,
+    recOn && { inv: recOn.inventory, v: recOn._v });
+  const pure = { inventory: {}, _quests: { tut_1: 'turnedIn' }, _v: 23 };
+  const r = runRpgMigrations(pure, { arrows: false });
+  check('5. ...the migration itself: told the switch is off it waits (no arrows, no stamp, nothing failed)', r.waited === 'arrows-welcome' && !r.failed && pure._v === 23 && !pure.inventory.arrows, { r, pure });
+}
+
 /* ── 6. firemaking reads `arrows` as no log ── */
 {
   const t = await setup();

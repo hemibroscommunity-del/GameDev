@@ -216,6 +216,11 @@ them here: the stack filled UP TO 100 (`ARROWS.WELCOME`) through the bag
 door's road `arrow_welcome`. The record's `_v` is the mark (no new field,
 handoff rule 1; no row of its own): a new character is saved at 24 and never
 comes here. Idempotent by filling up to 100, so a re-run on a restored
-snapshot gives nothing the bag holds. It reads no live flag (a bag holding
-arrows under `arrows: false` is harmless). A worker rolled back past it
-refuses the record at the join, as for every migration.
+snapshot gives nothing the bag holds. Part 3 (sitting 87's sixth): with the
+live flag `arrows: false` it WAITS (`MIGRATION_WAIT`; `runRpgMigrations(blob,
+ctx)` with `ctx.arrows` from `_loadRpg`): no welcome and no stamp, the run
+stops there quietly (`waited`, as a failure stops but with no error), the
+saves keep `_v` 23, and it is paid at the first load after the switch is back
+on. A worker rolled back past it refuses the record at the join, as for
+every migration: to undo arrows, switch them off with the flag, never roll
+the worker back.
