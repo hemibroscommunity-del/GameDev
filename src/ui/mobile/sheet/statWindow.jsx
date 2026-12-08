@@ -25,11 +25,12 @@ import { act } from '@/game/actions.js';
 import { DISPLAY_SCALE_K, getActiveWeapon, weaponForCat } from '../../../data/gameSystems.js';
 import {
   PROG3_FADE_NOTE, PROG3_SKILL_META, prog3ActiveCat, prog3AtkPts, prog3Pts, prog3SharedSpendCat, prog3StatCap, prog3StatFrac,
-  isStamBlockOn /* v2.3.6988 */,
+  isStamBlockOn /* v2.3.6988 */, prog3FreeBy /* v2.3.6995: the one pot's weapons (sharedTabLabel) */,
 } from '../../../data/prog3.js';
 import { POINTS_ART_DIR, POINTS_ART_V } from '../../../data/pointsHeadArt.js';
 import { firstSpendHint } from '../../../game/pointsTips.js';
 import { pointsResetOn } from '../../../game/pointsReset.js';
+import { potTabCats } from '../../../game/sixPoints.js';   /* v2.3.6995: the one pot's weapons (sharedTabLabel) */
 import { SAY } from '@/data/say/heroExpanded.js';
 import { say } from '@/game/say.js';
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
@@ -63,6 +64,19 @@ export const STAY_WAIT_MS = 3000;
  * ctx  { R, buildCat, laneAvail(cat), sharedAvail, stayRef, readOnly, live() (the game's state now) }
  * Returns { spendFor(st, cat), openStatInfo(st, cat, spend, extra), stayCheck() }.
  */
+/* ═══ v2.3.6995 (card PTS): THE CHARACTER'S TAB NAMES THE POT THAT PAYS IT ═══
+   The owner, 2026-12-08 ("Do yes share points pot"): under six points a
+   character stat's point comes from the best weapon's free pot when the
+   shared pool is empty (the worker's prog3.js _handleProg3Allocate), and the
+   tab said "Unspent Points", so a player spending HP could not see that the
+   same points were the weapon's too (Sunburn's 138, all into HP).  When a
+   weapon holds free points the tab says whose: "Character or Melee" (two:
+   "Character or Melee / Bow").  None held: "Unspent Points", as before. */
+export function sharedTabLabel(R) {
+  const ws = potTabCats((c) => prog3FreeBy(R, c)).map((c) => (PROG3_SKILL_META.find((k) => k.key === c) || {}).label || c);
+  return ws.length ? say(SAY, 'heroExpanded.lanePickPot', { w: ws.join(' / ') }) : say(SAY, 'heroExpanded.lanePickShared');
+}
+
 export function statWindow(ctx) {
   const { R, buildCat, laneAvail, sharedAvail, stayRef } = ctx;
   const readOnly = !!ctx.readOnly;
@@ -380,7 +394,7 @@ export function statWindow(ctx) {
               }))
             /* v2.3.2695: owner -- "on the highlighted button instead
                of 'shared' just say 'Unspent Points'". */
-            : [{ key: 'shared', label: say(SAY, 'heroExpanded.lanePickShared'), icon: POINTS_ICONS.shared, pts: sharedAvail }],
+            : [{ key: 'shared', label: sharedTabLabel(R), icon: POINTS_ICONS.shared, pts: sharedAvail }],
           onPick: st.atk ? ((k) => {
             /* v2.3.3051: the tab aims the WINDOW only; the grid behind
                it stays on the weapon in your hand (the owner's "show
