@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "236b196c86ebd3779a6d071f8790d705b39b96e6",
+  "tree": "eac9d773624bb10ad44a0fab20d4087f15c9a162",
+  "committedAt": "2026-12-08T21:12:33Z",
+  "subject": "v2.3.6508: the governor's settle behind ?govsettle=1, off by default (card PH) (#2626)",
+  "files": 10292,
+  "bytes": 1173561010,
+  "listingSha256": "15cc225e2c8bf44c7f401cd72e8d7980d2e9e1fba0bba886f039ac414e847d1c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
