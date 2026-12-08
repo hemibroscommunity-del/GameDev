@@ -7,6 +7,19 @@
 > `docs/specs/manual-combat.md` "A bow: flick to shoot"). The gate below
 > still holds for the held bow of the old combat (`?manual=0`), and an
 > armed special still waits for a line in both.
+>
+> **v2.3.6651 (card PAD): A HELD AIM IS ALWAYS ARROWS.** The owner,
+> 2026-12-08, on an iPhone with the default controls: *"Make it so bow shoots
+> arrows whenever aim is held down. Not just when object are in front of line
+> of site"*. The two buttons (`?manual=5`) had it since v2.3.6648
+> (`rangedStick.js stickLoose`); the held combat (mode 4, the default, and the
+> old `?manual=0`) still kept the gate below. Now a bow whose right stick is
+> DRAGGED and held looses along the thumb at its own cadence, on a line or not
+> (`freeAttack.js heldAimLoose`, asked by the gate's `freeArrowGo`). A tap, a
+> thumb held still inside the tap's window, the mouse and a lock are not asked:
+> there the gate below still holds, and a special still waits for a line.
+> `?freefire=0` gives one phone the gate back. Guard:
+> `tools/guards/free-attack.test.mjs` §3b.
 
 **Status:** shipped, client-only. Lane C of the 2026-09-14 backlog triage
 (`docs/BACKLOG-TRIAGE-2026-09-14.md` §2.5).
