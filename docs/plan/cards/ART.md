@@ -466,3 +466,33 @@ the 3D run's until their strips come. What it measures:
 `newbro-lay-in.py` (the render's) now refuses to write over a drawn
 facing unless told (`--over-drawn`). `mp-newbro` 6 of 6, its frame check
 by each facing's own count.
+
+## The character proof, all five facings drawn (tag 7165)
+
+The owner asked for the full prompts for the other facings (*"It looks
+good but I need the full prompts"*): one a facing, with its pose guide,
+today's run from its first landing over one cycle in 8 frames (south-west
+over its first cycle of two: its loop has four landings). The owner sent
+all four from ChatGPT; with the south they are the run in every facing,
+the 3D sheets gone from the game (the 3D tools and the recording stay).
+
+- **Size:** each strip as tall as today's run in its facing, as the
+  south. ChatGPT drew the side and three-quarter views at about 0.82 of
+  the front's size (head width 83-85 against 99, crown to waistband
+  160-168 against 202); sizing by the height makes up for it: crown to
+  waistband laid in, every facing 95-99 units.
+- **The head box:** in profile and three-quarters his shoulder meets his
+  jaw with no pinch, so the pinch measure ran to his waist; there his head
+  is as tall as the front's (REF, south) and as wide as its top four
+  fifths.
+- **His fists:** today's for the guide's frame (no longer shifted by the
+  landings: the drawing was made from frame i of the guide), and moved
+  onto him where they miss.
+- **The landings,** read off each strip: the frame a boot comes down after
+  he was off the ground (his lowest point back on the line): south 2, 6;
+  south-west 0, 4 (no frame off the ground: the guide's landings); east
+  1, 5; north-east 0, 3; north 2, 7.
+- **East repeats itself:** ChatGPT drew its first four frames twice (the
+  last four differ by under 4 levels in 255), so the same leg leads every
+  step. Told the owner; a second step with the other leg is theirs to ask
+  for.

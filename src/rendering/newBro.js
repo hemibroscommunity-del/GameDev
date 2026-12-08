@@ -11,9 +11,9 @@
  * frame: the head box, the crown, the fists, the rows, the feet's frames,
  * the loop).  Then the owner chose DRAWN frames (method C: "nano banana 3
  * sprite sheets in 2d would just be better"): a facing drawn as a strip by
- * an image maker is laid in by `newbro-strip.py` in place of its render
- * (the first, south: the owner's own, from ChatGPT, 8 frames), the other
- * facings the render's until theirs come.
+ * an image maker is laid in by `newbro-strip.py` in place of its render:
+ * all five now the owner's own, from ChatGPT, 8 frames a facing (the
+ * render's size and loop kept: newBroRun.js SCALE, LOOP_MS).
  *
  * With the switch on, his run REPLACES today's, for everyone this page draws
  * (you, other players, townsfolk walking: they all walk on the bro's run),

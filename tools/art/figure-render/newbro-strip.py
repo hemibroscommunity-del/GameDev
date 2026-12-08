@@ -27,13 +27,17 @@ stay as they are:
     (head_box_drawn): today's head_box takes the widest row in his top 90
     as the head's, right for today's bro, whose head IS his widest part,
     but on a man of a man's build that row is his shoulders, and it boxed
-    his head and chest together (the chin read at his navel);
+    his head and chest together (the chin read at his navel); in profile
+    or three-quarters, where his shoulder meets his jaw with no pinch, his
+    head as tall as facing you (REF, laid in first);
   - his fists: a drawing carries no skeleton, so today's run's fists for
-    the frame at the same moment of the cycle (the boots' landings
-    matched), moved with his head and sized from today's scale to his (a
-    weapon in his hand follows them);
-  - the frames a boot lands on: --feet (a drawing has no ground to measure
-    them on: read off the strip, the frames a boot comes down flat).
+    the frame the drawing was made from (the guide: today's run from its
+    first landing, one cycle in as many frames), moved with his head, sized
+    from today's scale to his, and put on him where they miss (a weapon in
+    his hand follows them);
+  - the frames a boot lands on: --feet, read off the strip (a drawing has
+    no ground to measure them on): the frame a boot comes down after he
+    was off the ground (his lowest point back on the line).
 
 Writes public/sprites/newbro/run-<dir>.png and rewrites that facing's rows
 in src/rendering/newBroRun.js (never edit that file by hand).
@@ -60,6 +64,7 @@ from derive_body_tops import top_xy  # noqa: E402
 CELL, UP = 128, 2           # a sheet's frame, and the game's 256-unit frame over it
 FEET_AT = 112               # the cycle's median lowest row in the 128 cell
 HEAD_ROWS = 0.16            # the top of a figure the head's centre is read in (of its height)
+REF = 'south'               # the facing whose head the others' measure falls back to: facing you, his neck always shows
 MIRRORS = {'west': 'east', 'northwest': 'northeast', 'southeast': 'southwest'}
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroRun.js')
 
@@ -115,7 +120,7 @@ def sample(pre, box, size):
     return np.concatenate([np.clip(rgb, 0, 255), keep[..., None] * 255.0], axis=2).round().astype(np.uint8)
 
 
-def head_box_drawn(big):
+def head_box_drawn(big, expect=None):
     """the head box (tools/derive_body_anchors.py's form) of a figure whose
     shoulders are wider than his head: down from the crown, the run of
     solid pixels under it widens to the head's widest, narrows past the jaw
@@ -150,14 +155,35 @@ def head_box_drawn(big):
             widest = max(widest, w)
         spans.append((r, w, x0, x1))
         cx = (x0 + x1) // 2
-    if neck is None:
+    if expect and (neck is None or not 0.75 * expect <= neck[0] - top + 1 <= 1.3 * expect):
+        # in profile or three-quarters his shoulder meets his jaw with no
+        # pinch between (the run above ends at his waist): his head as tall
+        # as facing you (REF's), as wide as its top four fifths
+        bottom = top + int(round(expect)) - 1
+        head = [s for s in spans if s[0] <= top + 0.8 * expect]
+        if not head:
+            return None
+        left, right = min(s[2] for s in head), max(s[3] for s in head)
+    elif neck is None:
         return None
-    head = [s for s in spans if s[0] <= neck[0]]
-    left, right, bottom = min(s[2] for s in head), max(s[3] for s in head), neck[0]
+    else:
+        head = [s for s in spans if s[0] <= neck[0]]
+        left, right, bottom = min(s[2] for s in head), max(s[3] for s in head), neck[0]
     mid = (left + right) // 2
     return {'top': [mid, top], 'bottom': [mid, bottom], 'left': [left, (top + bottom) // 2],
             'right': [right, (top + bottom) // 2], 'center': [mid, (top + bottom) // 2],
             'width': right - left + 1, 'height': bottom - top + 1}
+
+
+def onto(q, solid):
+    """a point moved onto the figure if it is off him: the nearest solid
+    pixel (today's fists, moved onto his frame, can land in the air beside
+    an arm drawn a little differently; a weapon in his fist would float)."""
+    y, x = int(round(q[1])), int(round(q[0]))
+    if 0 <= y < UP * CELL and 0 <= x < UP * CELL and ((solid[:, 0] == y) & (solid[:, 1] == x)).any():
+        return q
+    k = int(np.argmin((solid[:, 0] - q[1]) ** 2 + (solid[:, 1] - q[0]) ** 2))
+    return [float(solid[k, 1]), float(solid[k, 0])]
 
 
 def palette_png(rgba, path):
@@ -248,9 +274,19 @@ def main(argv):
             del tables['BODY_TOPS'][key]
     m = len(anchors)
     feet_new = sorted({int(v) % n for v in o.feet.split(',')})
+    # today's run as the guide showed it (the mannequin page's step 4, the
+    # guide strips): its frames from its first landing over one cycle, two
+    # steps (south-west's loop is two cycles: JOG_FOOT_FRAMES has 4 landings)
+    old_feet = look['feet'][d]
+    span = (old_feet[2] - old_feet[0]) if len(old_feet) >= 4 else m
+    expect = None
+    if d != REF:
+        hs = [v['head']['height'] for k, v in tables['BODY_ANCHORS'].items() if k.startswith(f'jog-{REF}-')]
+        drawn_ref = any(ln.startswith(f'/*   {REF}: ') for ln in notes)
+        expect = float(np.median(hs)) if hs and drawn_ref else None
     for i in range(n):
         big = np.repeat(np.repeat(sheet[:, i * CELL:(i + 1) * CELL], UP, axis=0), UP, axis=1)
-        hb = head_box_drawn(big)
+        hb = head_box_drawn(big, expect)
         if hb:
             tables['BODY_ANCHORS'][f'jog-{d}-{i}'] = {'head': hb}
             necks.append(hb['bottom'][1])
@@ -260,18 +296,18 @@ def main(argv):
         rows = np.nonzero(big[..., 3] > 32)[0]
         crowns.append(int(rows.min()))
         feet.append(int(rows.max()))
-        # today's frame at the same moment of the cycle: the first landings
-        # matched (tables/look.js JOG_FOOT_FRAMES), the rest by the phase
-        j = int(round((i - feet_new[0]) * m / n + look['feet'][d][0])) % m
+        # today's frame this one was drawn from: frame i of the guide
+        j = (old_feet[0] + int(round(i * span / n))) % m
         # moved with his head: across from its centre line, down from its
         # crown (today's head is twice his, so its centre sits far lower on
         # the body: by the centre, his fists rode up to his collar)
         ob = old_heads[f'jog-{d}-{j}']['head']
-        oc = [ob['center'][0], ob['top'][1]]
+        oc = [ob['center'][0], ob['top'][1] if isinstance(ob['top'], list) else ob['top']]   # a few old entries keep the top as a row alone
         nc = [hb['center'][0], hb['top'][1]] if hb else [CELL, crowns[-1]]
         mv = lambda q: [round(nc[0] + (q[0] - oc[0]) * resize, 1), round(nc[1] + (q[1] - oc[1]) * resize, 1)]  # noqa: E731
         head = [hb['center'][0], hb['top'][1] + round(0.3 * hb['height'])] if hb else mv(anchors[j]['head'])
-        hands.append({'r': mv(anchors[j]['r']), 'l': mv(anchors[j]['l']), 'head': head})
+        solid = np.argwhere(big[..., 3] > ALPHA_THRESHOLD)
+        hands.append({'r': onto(mv(anchors[j]['r']), solid), 'l': onto(mv(anchors[j]['l']), solid), 'head': head})
     tables['HANDS'][f'jog-{d}'] = hands
     tables['ROWS'][d] = {'crown': int(np.median(crowns)), 'feet': int(np.median(feet))}
     tables['NECK_ROWS'][d] = int(np.median(necks)) if necks else tables['NECK_ROWS'][d]
@@ -286,11 +322,13 @@ def main(argv):
         ff[mirror] = ff.get(source, ff['south'])
     tables['FRAMES'], tables['FOOT_FRAMES'] = fr, ff
 
-    drawn = [ln for ln in notes if not ln.startswith('/* drawn: ') and not ln.startswith(f'/*   {d}: ')]
-    if not any(ln.startswith('/* drawn: ') for ln in drawn):
-        drawn.append('/* drawn: the facings laid in from a drawn strip (./newbro-strip.py), in place of the render\'s */\n')
-    drawn.append(f'/*   {d}: {os.path.basename(o.strip)}, {n} frames, {colours} colours, '
+    # the notes: the render's first, then a line a drawn facing
+    lines = [ln for ln in notes if ln.startswith('/*   ') and not ln.startswith(f'/*   {d}: ')]
+    lines.append(f'/*   {d}: {os.path.basename(o.strip)}, {n} frames, {colours} colours, '
                  f'boots down on {ff[d]} */\n')
+    drawn = [ln for ln in notes if not ln.startswith('/* drawn: ') and not ln.startswith('/*   ')]
+    drawn.append('/* drawn: the facings laid in from a drawn strip (./newbro-strip.py), in place of the render\'s */\n')
+    drawn += sorted(lines, key=lambda ln: ['south', 'southwest', 'east', 'northeast', 'north'].index(ln[5:].split(':')[0]))
     with open(JS, 'w') as f:
         f.writelines(drawn)
         for key, v in tables.items():

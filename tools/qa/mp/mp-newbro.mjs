@@ -9,8 +9,8 @@
  *      walking armour's jog sheets or the knight figure (the swing's legs,
  *      jog-<dir>-legs, are the swing's own: not counted);
  *   3. walking in each of the five facings he is on the run pose, its frame
- *      one of that facing's sheet's (12 rendered, 8 the drawn south's:
- *      src/rendering/newBroRun.js FRAMES), and moving;
+ *      one of that facing's sheet's (src/rendering/newBroRun.js FRAMES:
+ *      8 a drawn facing, 12 a rendered one), and moving;
  *   4. a picture of him running in each facing (for the owner), in
  *      test-results/newbro/.
  */
