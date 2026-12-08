@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6d721679a1ca20e03a6c6a30a6b5e3da27812e78",
+  "tree": "08941155f27a14209b9979579fa5dad52e70c30d",
+  "committedAt": "2026-12-08T12:11:43Z",
+  "subject": "v2.3.7111: a page frozen between Play and its join is not logged out as idle before it gets in (card OG) (#2622)",
+  "files": 10276,
+  "bytes": 1172140017,
+  "listingSha256": "bccaeeb9de80e309a9d3655f72ae54a9b13d8f21c0e1186a1ef9001c30f8ed4a",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
