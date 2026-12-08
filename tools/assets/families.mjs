@@ -141,6 +141,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7081: the bro proof page's way (B), made from today's standing sprite (card ART part 2) */
   fam('bro-proof-pictures', 'made', 'public/tools/bro-proof/{tidy,smooth}.png',
     { tool: 'tools/art/bro-proof.py', sources: 'public/sprites/player/stand-south.png', draw: 'none', px: 'frame 256x256', note: 'the tool page /tools/bro-proof/ only; the game never loads them' }),
+  /* v2.3.7165: the owner's painted bro (his upload of 22:44 UTC 2026-12-02, draft #2549), magenta keyed out and cut to him, for the mannequin page to hand back to him to attach (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5) */
+  fam('mannequin-page-pictures', 'supplied', 'public/tools/mannequin/painted-bro.png',
+    { draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads it' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',
