@@ -6,9 +6,9 @@ export const SAY = Object.freeze({
   /* a carve's receipt, over your head */
   'arrows.carved': '+{n} Arrows',
   /* a carve the worker refused */
-  'arrows.refused-no-log': 'No log to carve',
-  'arrows.refused-bad-log': 'That cannot be carved into arrows',
-  'arrows.refused-off': 'Carving arrows is closed right now',
+  'arrows.refusedNoLog': 'No log to carve',
+  'arrows.refusedBadLog': 'That cannot be carved into arrows',
+  'arrows.refusedOff': 'Carving arrows is closed right now',
   /* a log's item card */
   'arrows.carveButton': 'Carve arrows',
   'arrows.logInfo': 'Carve it into 100 arrows, or light a campfire to cook at',

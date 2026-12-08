@@ -21,11 +21,11 @@
  *     makes "tap" "click" on a computer) and plucks dry, at most a pluck a
  *     DRY_PLUCK_MS.
  *   - CARVING: a log's card (one of the Woodworker's five, CARVE_LOGS) has
- *     "Carve arrows" (canCarve); the tap starts the crouch at once
- *     (carveStart: S._carving, drawn by effectsRenderer's firemaking figure
- *     without its fire) and sends `carve_arrows {log}` through the action
- *     door; the receipt `arrows_carved` puts "+100 Arrows" up, a refusal
- *     says why and ends the crouch (onArrowsWire).
+ *     "Carve arrows" (canCarve); the tap sends `carve_arrows {log}` through
+ *     the action door with the knife's sound; the receipt `arrows_carved`
+ *     starts the crouch (carveStart: S._carving, drawn by effectsRenderer's
+ *     firemaking figure without its fire, with shavings) and "+100 Arrows"
+ *     comes at its end (carveEnd); a refusal says why (onArrowsWire).
  *   - THE BADGE on the bow's well (WeaponPill): the count, 999 and under
  *     whole, then "1.2K", red at 0 (arrowBadge).
  */
@@ -85,21 +85,24 @@ export function canCarve(S, key, count) {
   return arrowsOn(S) && isCarveLog(key) && Number(count) > 0 && !(S && S._carving);
 }
 
-/** The tap on "Carve arrows": the crouch starts now, where you stand; the
- *  caller sends `carve_arrows {log}`.  False when nothing should be sent. */
-export function carveStart(S, key, now) {
+/** The crouch starts where you stand, at the worker's receipt (the tap only
+ *  asks: itemActions sends `carve_arrows {log}`), its "+n" kept for its end.
+ *  False when there is none to play (the words then come at once). */
+export function carveStart(S, key, now, n) {
   if (!S || !S.player || !arrowsOn(S) || !isCarveLog(key) || S._carving) return false;
   const t = Number.isFinite(now) ? now : Date.now();
-  S._carving = { log: key, startedAt: t, doneAt: t + ARROWS.CARVE_MS, x: S.player.x, y: S.player.y + 6, zone: S.currentZone };
+  S._carving = { log: key, n: n > 0 ? Math.floor(n) : ARROWS.PER_LOG, startedAt: t, doneAt: t + ARROWS.CARVE_MS, x: S.player.x, y: S.player.y + 6, zone: S.currentZone };
   return true;
 }
 
-/** The crouch is over (its time, or the worker's refusal). */
-export function carveEnd(S, now) {
+/** The crouch is over on its clock: "+100" comes now, at its end (`fx`:
+ *  { tell }).  True when it ended. */
+export function carveEnd(S, now, fx) {
   const c = S && S._carving;
   if (!c) return false;
   if (now !== undefined && now < c.doneAt) return false;
   S._carving = null;
+  try { if (fx && fx.tell) fx.tell('carved', { n: c.n }); } catch (e) { /* words only */ }
   return true;
 }
 
@@ -111,13 +114,13 @@ export function arrowsDry(S) {
 
 /** The held bow's gate: true when it must not shoot.  Says the words once a
  *  running-out (S._arrowsSaid; a carve or new arrows clear it) and asks for
- *  a dry pluck at most a DRY_PLUCK_MS.  `fx`: { say(text), pluck() }. */
+ *  a dry pluck at most a DRY_PLUCK_MS.  `fx`: { tell(kind), pluck() }. */
 export function arrowsDryShot(S, now, fx) {
   if (!arrowsDry(S)) { if (S && S._arrowsSaid && arrowsHeld(S) > 0) S._arrowsSaid = false; return false; }
   const t = Number.isFinite(now) ? now : Date.now();
   if (!S._arrowsSaid) {
     S._arrowsSaid = true;
-    try { if (fx && fx.say) fx.say('dry'); } catch (e) { /* words only */ }
+    try { if (fx && fx.tell) fx.tell('dry'); } catch (e) { /* words only */ }
   }
   if (!(t - (S._arrowsPluckAt || 0) < ARROWS.DRY_PLUCK_MS)) {
     S._arrowsPluckAt = t;
@@ -139,11 +142,11 @@ export function arrowsSpend(S, n) {
 }
 
 /** The worker's three: `arrows_carved {log, n, arrows}`, `carve_refused
- *  {why}`, `arrows_out {arrows}`.  `fx`: { say(kind, parts) }.  Returns
+ *  {why}`, `arrows_out {arrows}`.  `fx`: { tell(kind, parts) }.  Returns
  *  what it did, for the tests and QA. */
 export function onArrowsWire(S, type, p, fx) {
   if (!S || !arrowsOn(S)) return null;
-  const tell = (kind, parts) => { try { if (fx && fx.say) fx.say(kind, parts || null); } catch (e) { /* words only */ } };
+  const tell = (kind, parts) => { try { if (fx && fx.tell) fx.tell(kind, parts || null); } catch (e) { /* words only */ } };
   const q = p && typeof p === 'object' ? p : {};
   if (type === 'arrows_carved') {
     const total = Number(q.arrows);
@@ -152,13 +155,14 @@ export function onArrowsWire(S, type, p, fx) {
       else delete S.rpg.inventory[ARROWS.KEY];
     }
     S._arrowsSaid = false;
-    tell('carved', { n: Number(q.n) > 0 ? Math.floor(q.n) : ARROWS.PER_LOG });
+    const n = Number(q.n) > 0 ? Math.floor(q.n) : ARROWS.PER_LOG;
+    /* the crouch, then "+n" at its end (carveEnd); none to play: at once */
+    if (!carveStart(S, q.log, Date.now(), n)) tell('carved', { n });
     return 'carved';
   }
   if (type === 'carve_refused') {
     S._carving = null;
-    const why = q.why === 'no-log' || q.why === 'bad-log' || q.why === 'off' ? q.why : 'off';
-    tell('refused-' + why);
+    tell(q.why === 'no-log' || q.why === 'bad-log' ? q.why : 'off');
     return 'refused';
   }
   if (type === 'arrows_out') {

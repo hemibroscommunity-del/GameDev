@@ -13,6 +13,7 @@ import { sparkZigzag } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's sp
 import { recordCrash } from '@/debug/crashTrap.js';   /* v2.3.3689: crowns.json's failure, logged */
 import { sw, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
 import { Assets, BitmapText, Cache, CanvasTextMetrics, Container, FillGradient, Graphics, Matrix, Rectangle, Sprite, Text, Texture, TextStyle } from 'pixi.js';
+import { carveChips } from '../carveChips.js';   /* v2.3.7201: a carve's shavings (card ARW PR 2) */
 import { LockReticle, nearestInMeleeReach, AimFrame, AimCaret } from '@/rendering/lockReticle.js';   /* v2.3.3876: the lock you chose wears a reticle; v2.3.6555: + the aim's frame and caret (card CT part 22) */
 import { aimGate, aimMarks } from '@/game/aimMarks.js';   /* v2.3.6555: what the aim shows in the two buttons (card CT part 22) */
 import { keepOnGpuOnly, emptyOnceDrawn } from '../gpuOnly.js';   /* v2.3.3088: pictures kept on the graphics chip only; v2.3.3698: or once drawn */
@@ -450,9 +451,6 @@ export { CHOP_STANDIN_H, COOK_STANDIN_H, COOK_PAN_DX, CHOP_OFFSET, FIRE_STANDIN_
    QA harness all need the same number, and the previous arrangement had three
    copies of 200 that could drift apart silently. */
 export const FIRE_FRAME_MS = 67;
-/* v2.3.7201 (card ARW PR 2): a carve's shavings: how many, and one's flight */
-const CARVE_CHIPS = 6;
-const CARVE_CHIP_MS = 420;
 /* The channel-ratio window that separates this figure's painted skin from the
    campfire it is lighting.  MEASURED on firemaking-strip.webp: body skin runs
    g/r 0.49-0.74 and b/r 0.13-0.46; the glow halo sits at b/r 0.57-0.84 and the
@@ -3210,16 +3208,6 @@ export class EffectsRenderer {
     this.fireInkSprite.anchor.set(0.5, 1);
     this.fireInkSprite.visible = false;
     this.gestureLayer.addChild(this.fireInkSprite);
-    /* v2.3.7201 (card ARW PR 2): a carve's pale shavings flicking off the
-       log -- a few specks of Texture.WHITE (no sheet, nothing to load),
-       made once and only shown or hidden at a carve's start and end */
-    this._carveChips = [];
-    for (let i = 0; i < CARVE_CHIPS; i++) {
-      const c = new Sprite(Texture.WHITE);
-      c.anchor.set(0.5); c.width = 3; c.height = 2; c.tint = 0xEAD9B0; c.visible = false;
-      this.gestureLayer.addChild(c);
-      this._carveChips.push(c);
-    }
     this._fireFramesInk = null;
     /* v2.3.1715: the fire-lighter's LEG ARMOUR, the cook's cookLegsSprite for
        this pose (v2.3.1114).  Added BEFORE the shirt so the shirt draws in
@@ -13343,9 +13331,9 @@ export class EffectsRenderer {
     if (this.fireChestSprite) this.fireChestSprite.visible = false;
     /* v2.3.7201 (card ARW PR 2): a carve wears the same crouch, its log in
        its bark, with no fire (campfireFx reads S._firemaking alone), the
-       strike looped for the carve's time, and shavings off the log */
-    const carve = !!(S && !S._firemaking && S._carving);
-    if (!carve) this._carveChipsShow(false);
+       strike looped for the carve's time, and shavings off the log
+       (rendering/carveChips.js) */
+    carveChips(this, S, now);
     const fm = S && (S._firemaking || S._carving);
     if (!fm || !S.player || !this.fireSprite || !this._fireFrames.length || !standInReady('fire')) return;   /* v2.3.3077: drawn once made whole (rendering/standIns.js) */
     if (this._selfCorpse) return;   /* v2.3.2281 */
@@ -13363,7 +13351,7 @@ export class EffectsRenderer {
        reads as a freeze rather than a faster animation. */
     const FH = FIRE_STANDIN_H, FRAME_MS = FIRE_FRAME_MS;   /* v2.3.3146: was a literal 154, shared with the peer SPEC row now */
     const elapsed = now - (fm.startedAt || now);
-    const fi = carve ? Math.floor(elapsed / FRAME_MS) % this._fireFrames.length
+    const fi = !S._firemaking ? Math.floor(elapsed / FRAME_MS) % this._fireFrames.length
       : Math.min(this._fireFrames.length - 1, Math.floor(elapsed / FRAME_MS));
     const sp = this.fireSprite;
     sp.texture = this._fireFrames[fi];
@@ -13480,32 +13468,7 @@ export class EffectsRenderer {
     this._tintGearSprite(this.fireLegsSprite, getEquip('legs'), 'fireLegs');   /* v2.3.1764 */
     this._tintGearSprite(this.fireChestSprite, getEquip('chest'), 'fireChest');
     this._placeSkillTraitsOn('fire', sp, fi, 'south', false);
-    if (carve) this._carveChipsAt(_ax, _ay, elapsed);
   }
-
-  /* v2.3.7201 (card ARW PR 2): the shavings, shown or hidden only on a
-     change (a visibility flip rebuilds the layer's draw list: TRAPS §218) */
-  _carveChipsShow(on) {
-    const cs = this._carveChips;
-    if (!cs || this._carveChipsOn === on) return;
-    this._carveChipsOn = on;
-    for (let i = 0; i < cs.length; i++) cs[i].visible = on;
-  }
-  /* each speck leaves the log on its own arc, CARVE_CHIP_MS a flight,
-     staggered, so a few are always in the air; moved, never redrawn */
-  _carveChipsAt(x, y, elapsed) {
-    const cs = this._carveChips;
-    if (!cs) return;
-    this._carveChipsShow(true);
-    const lx = x + 10, ly = y - 8;   /* the log under the knife, at the figure's hands */
-    for (let i = 0; i < cs.length; i++) {
-      const t = ((elapsed + i * (CARVE_CHIP_MS / cs.length)) % CARVE_CHIP_MS) / CARVE_CHIP_MS;
-      const dir = (i % 2 ? 1 : -1) * (0.6 + 0.25 * (i % 3));
-      cs[i].x = lx + dir * 26 * t;
-      cs[i].y = ly - 22 * t + 30 * t * t;
-      cs[i].alpha = 1 - t;
-      cs[i].rotation = t * 6 * dir;
-    }
   }
 
   /* v2.3.2915: the tree a peer is chopping, from their gather_node relay

@@ -28,7 +28,7 @@ const page = (n, caps) => ({
   rpg: { rangedWeapon: bow, inventory: n == null ? {} : { arrows: n, wood_pine_log: 2 } },
   player: { x: 100, y: 200 }, currentZone: 'wheel',
 });
-const fx = () => { const f = { said: [], plucks: 0 }; f.say = (k, p) => f.said.push(p ? [k, p] : k); f.pluck = () => { f.plucks++; }; return f; };
+const fx = () => { const f = { said: [], plucks: 0 }; f.tell = (k, p) => f.said.push(p ? [k, p] : k); f.pluck = () => { f.plucks++; }; return f; };
 
 /* 1. the cap gates everything */
 {
@@ -85,10 +85,11 @@ const fx = () => { const f = { said: [], plucks: 0 }; f.say = (k, p) => f.said.p
   check('5. ...not a key that is no log (arrows, a fish, __proto__, hardened wood)',
     ['arrows', 'fish_cod', '__proto__', 'hardened_pine', 'wood_arrows'].every((k) => !canCarve(S, k, 5)));
   check('5. ...nor a log you have none of', !canCarve(S, 'wood_pine_log', 0));
-  check('5. the tap starts the crouch where you stand', carveStart(S, 'wood_pine_log', 1000) === true && S._carving && S._carving.doneAt === 1000 + ARROWS.CARVE_MS && S._carving.x === 100);
+  const f5 = fx();
+  check('5. the crouch starts where you stand', carveStart(S, 'wood_pine_log', 1000, 100) === true && S._carving && S._carving.doneAt === 1000 + ARROWS.CARVE_MS && S._carving.x === 100);
   check('5. ...one at a time', carveStart(S, 'wood_softwood', 1100) === false && !canCarve(S, 'wood_softwood', 1));
-  check('5. ...it holds until its time', carveEnd(S, 1500) === false && !!S._carving);
-  check('5. ...and ends on its clock', carveEnd(S, 1000 + ARROWS.CARVE_MS) === true && S._carving === null);
+  check('5. ...it holds until its time, saying nothing yet', carveEnd(S, 1500, f5) === false && !!S._carving && f5.said.length === 0);
+  check('5. ...and ends on its clock with "+100"', carveEnd(S, 1000 + ARROWS.CARVE_MS, f5) === true && S._carving === null && JSON.stringify(f5.said) === JSON.stringify([['carved', { n: 100 }]]), f5.said);
   check('5. no cap: no crouch', carveStart(page(0, {}), 'wood_pine_log', 1) === false);
 }
 
@@ -96,13 +97,13 @@ const fx = () => { const f = { said: [], plucks: 0 }; f.say = (k, p) => f.said.p
 {
   const S = page(0), f = fx();
   S._arrowsSaid = true;
-  carveStart(S, 'wood_pine_log', 1);
-  check('6. `arrows_carved`: the new total in the bag, "+100", the words owed again',
+  check('6. `arrows_carved`: the new total in the bag, the crouch begins, the words owed again',
     onArrowsWire(S, 'arrows_carved', { log: 'wood_pine_log', n: 100, arrows: 100 }, f) === 'carved'
-    && S.rpg.inventory.arrows === 100 && S._arrowsSaid === false && JSON.stringify(f.said[0]) === JSON.stringify(['carved', { n: 100 }]), { inv: S.rpg.inventory, said: f.said });
-  carveStart(S, 'wood_pine_log', 5000);
-  check('6. `carve_refused`: the crouch ends, the reason said', onArrowsWire(S, 'carve_refused', { why: 'no-log' }, f) === 'refused' && S._carving === null && f.said[1] === 'refused-no-log');
-  check('6. ...a junk reason reads as off', onArrowsWire(S, 'carve_refused', { why: '<b>' }, f) === 'refused' && f.said[2] === 'refused-off');
+    && S.rpg.inventory.arrows === 100 && S._arrowsSaid === false && !!S._carving && S._carving.n === 100 && f.said.length === 0, { inv: S.rpg.inventory, said: f.said });
+  check('6. ...a second receipt while it plays says "+100" at once', onArrowsWire(S, 'arrows_carved', { log: 'wood_softwood', n: 100, arrows: 200 }, f) === 'carved'
+    && JSON.stringify(f.said[0]) === JSON.stringify(['carved', { n: 100 }]) && S.rpg.inventory.arrows === 200, f.said);
+  check('6. `carve_refused`: the crouch ends, the reason said', onArrowsWire(S, 'carve_refused', { why: 'no-log' }, f) === 'refused' && S._carving === null && f.said[1] === 'no-log');
+  check('6. ...a junk reason reads as off', onArrowsWire(S, 'carve_refused', { why: '<b>' }, f) === 'refused' && f.said[2] === 'off');
   check('6. `arrows_out`: the count is 0, said once', onArrowsWire(S, 'arrows_out', { arrows: 0 }, f) === 'out' && arrowsHeld(S) === 0 && f.said[3] === 'dry');
   check('6. ...and not again while still dry (the held bow\'s words are the same once)', onArrowsWire(S, 'arrows_out', {}, f) === 'out' && arrowsDryShot(S, 9000, f) && f.said.length === 4, f.said);
   /* the worker's five (TRAPPING.LOGS) are held to these by mirror-audit */

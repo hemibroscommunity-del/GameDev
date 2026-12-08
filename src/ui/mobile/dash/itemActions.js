@@ -24,8 +24,6 @@ import { askFishWeigh } from '@/game/fishWeigh.js';   /* v2.3.4151: v2.3.4036's 
 import { getState } from './common.js';
 import { eatBus } from '../eatBus.js';
 import { firemakingBus } from '../firemakingBus.js';
-import { carveStart } from '@/game/arrows.js';   /* v2.3.7201: Carve arrows (card ARW PR 2) */
-import { arrowsFx } from '@/game/arrowsFx.js';
 import { say } from '@/game/say.js';
 import { SAY as SAY_ARROWS } from '@/data/say/arrows.js';
 import { chestRevealBus } from '../ChestReveal.jsx';
@@ -109,16 +107,13 @@ export function runItemAction(id, target, card, ui, opts) {
   switch (id) {
     /* v2.3.853: logs no longer cook directly -- they light a campfire. */
     case 'light': firemakingBus.open(target.key); close(); return;
-    /* v2.3.7201 (card ARW PR 2): one log, 100 arrows -- the crouch starts at
-       the tap, the worker's receipt says "+100" (game/arrows.js) */
-    case 'carve': {
-      const S = getState();
-      if (S && S.channel && carveStart(S, target.key, Date.now())) {
-        try { arrowsFx(S).carve(); } catch (e) { /* sound only */ }
-        try { act('carve_arrows', { log: target.key }); } catch (e) { S._carving = null; }
-      }
+    /* v2.3.7201 (card ARW PR 2): one log, 100 arrows -- the tap asks, with
+       the knife's sound; the worker's receipt plays the crouch and "+100"
+       (game/arrows.js onArrowsWire) */
+    case 'carve':
+      try { cue('woodwork'); } catch (e) { /* sound only */ }
+      try { act('carve_arrows', { log: target.key }); } catch (e) { /* socket gone */ }
       close(); return;
-    }
     case 'eat': eatBus.open(target.key); close(); return;
     /* v2.3.2103: SEND AND WAIT -- the consume, the grant and the echo are all
        the worker's; the opId makes a retry converge instead of redeeming

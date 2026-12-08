@@ -650,6 +650,7 @@ import { act } from '@/game/actions.js';   /* v2.3.5192: the page's requests lea
 import { dashInspectLive, inspectIsWindow, dashInspectCheck } from '@/game/dashInspect.js';   /* v2.3.6926: a tapped player in the band, not a window (card OG part 5) */
 import { ui2FrameOn } from './mobile/ui2Frame.js';   /* v2.3.6926: the new frame keeps today's pop-up */
 import { carveEnd } from '@/game/arrows.js';   /* v2.3.7201: the carve's crouch ends on its clock (card ARW PR 2) */
+import { arrowsFx } from '@/game/arrowsFx.js';
 
 /* ═══ v2.3.2062: THE MANA DRAUGHT'S FLOOR, IN CLIENT FRAMES ═══
  * The server holds the surge as a flat amount PER REGEN TICK (660 ms); this
@@ -6765,7 +6766,7 @@ export var BroTown = function BroTown(_ref0) {
         /* v2.3.853: firemaking → campfire lifecycle.  Firemaking is a one-shot
            animation (set when a log is lit from the Bag); when it finishes,
            light a campfire at the player.  Campfires burn out after ~45s. */
-        carveEnd(S, Date.now());   /* v2.3.7201: the carve's crouch ends on its clock (game/arrows.js; card ARW PR 2) */
+        carveEnd(S, Date.now(), arrowsFx(S));   /* v2.3.7201: the carve's crouch ends on its clock, "+100" then (game/arrows.js; card ARW PR 2) */
         if (S._firemaking && Date.now() >= S._firemaking.doneAt) {
           var _fm = S._firemaking;
           S._firemaking = null;
