@@ -27,6 +27,7 @@ import { loadWebpOrPng } from './webpImage.js'; /* v2.3.1122: prefer lossless We
 import { recolorToolKeyCanvas, recordFishRodMask, TOOL_SPECS } from './toolRecolor.js'; /* v2.3.2761: the fishing rod's pine */
 import { jogPace, legSyncOn, jogStridePx, LEG_WALK_SPEED } from '../game/legSync.js';   /* v2.3.4077: the legs keep pace with the feet */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { NEWBRO, newBroRun, newBroRunUrl, NEWBRO_LOOP_MS } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 
 /* v2.3.166: bumped from 128 to 256 per user request.  256 source +
    plain Lanczos (no outline overlay) gives a more naturally-rendered
@@ -189,6 +190,7 @@ const manifest = {
 let loadPromise = null;
 
 function spriteUrl(pose, dir) {
+  if (newBroRun(pose)) return `${newBroRunUrl(dir)}?v=${VERSION}`;   /* v2.3.7165: ?newbro=1 -- his run IN PLACE of today's, never beside it */
   return `/sprites/player/${pose}-${dir}.png?v=${VERSION}`;
 }
 
@@ -252,7 +254,7 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
     /* v2.3.1239: strip the jog-NE marker-scrub residue (detached specks off
        the head crown) that reads as a trailing outline; NW mirrors this sheet
        so the one clean fixes both.  See stripDetachedComponents above. */
-    if (pose === 'jog' && dir === 'northeast') small = stripDetachedComponents(small, frames);
+    if (pose === 'jog' && dir === 'northeast' && !NEWBRO) small = stripDetachedComponents(small, frames);   /* v2.3.7165: today's sheet's specks only */
     /* ═══ v2.3.2761: THE ROD IS PINE, NOT THE PIPELINE'S MAGENTA KEY ═══
        Owner: "recolor the tools in the animations (they're still magenta from
        the creation phase) ... pine wood for the pole."  The rod's SHAPE is
@@ -276,7 +278,10 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
        the body.  `orig` is the whole frame, so every Sprite lands where it did;
        the readers that cut or copy body pixels by position go through
        subTexture / drawGearFrame (entityRenderer, TRAPS §106). */
-    const out = litDeskTag(sliceCropped(small, fw, fh, frames), 'body', pose + '-' + dir);   /* v2.3.6965: its look sheet's shape, on a computer */
+    /* v2.3.6965: its look sheet's shape, on a computer.  v2.3.7165: not the new
+       bro's run (?newbro=1): those shapes are today's run's, frame by frame */
+    const _cut = sliceCropped(small, fw, fh, frames);
+    const out = newBroRun(pose) ? _cut : litDeskTag(_cut, 'body', pose + '-' + dir);
     const source = out[0].source;
     source.scaleMode = 'linear';
     source.autoGenerateMipmaps = true;
@@ -365,6 +370,7 @@ export function getFrame(pose, dir, frameIdx) {
  *  override map (e.g. northeast plays faster); stand is a 1s
  *  placeholder; hit is 250ms. */
 export function cycleMs(pose, dir, armored) {
+  if (newBroRun(pose)) return NEWBRO_LOOP_MS;   /* v2.3.7165: ?newbro=1 -- his loop at the walk, every facing */
   if (pose === 'jog') {
     /* v2.3.603: the NE/NW jog speed-up (v2.3.601, +35%) is for the NAKED body
        only; the armoured figure keeps its prior (slower) cadence.  So jog
@@ -396,9 +402,13 @@ export function cycleMs(pose, dir, armored) {
    the fixed cadences, exactly as before. */
 export { JOG_STRIDE_PX } from '../game/legSync.js';
 export const LEG_SYNC = legSyncOn(pageAddress());
+/* v2.3.7165: ?newbro=1 -- his loop is by the walk in every facing (the
+   stride table, JOG_STRIDE_PX, is today's art's): the facings without a
+   stride there scale the loop by the speed, which is his */
+const strideDir = (dir) => (NEWBRO ? 'north' : dir);
 export function jogCycle(state, dir, armored, o) {
   return jogPace(state, {
-    dir, fixedMs: cycleMs('jog', dir, armored),
+    dir: strideDir(dir), fixedMs: cycleMs('jog', dir, armored),
     speed: o && o.speed, mult: o && o.mult, scale: o && o.scale, aimSlow: !!(o && o.aimSlow),
     sync: LEG_SYNC,
   });
@@ -410,7 +420,7 @@ export function jogCycle(state, dir, armored, o) {
    npcWalkCell), so they read this; ?legsync=0 the old walk x tuned loop. */
 export function jogStride(dir) {
   const fixed = cycleMs('jog', dir) || 1000;
-  return LEG_SYNC ? jogStridePx(dir, fixed) : LEG_WALK_SPEED * fixed / 1000;
+  return LEG_SYNC ? jogStridePx(strideDir(dir), fixed) : LEG_WALK_SPEED * fixed / 1000;
 }
 
 /** Which authored dodge sheet a facing plays on, by dominant axis.

@@ -207,10 +207,14 @@ export async function buildFromViews(opts) {
   for (const side of [-1, 1]) {
     const nm = side < 0 ? 'Right' : 'Left';
     for (const [b, row] of [['ForeArm', elbowRow], ['Hand', wristRow]]) { const s = armSpan(Math.round(row), side); if (s) J[`${nm}${b}`][0] = X((s[0] + s[1]) / 2); }
+    /* the middle of his fist (the game holds a weapon there: anchors.json's
+       hands), half way from the wrist to his fingertips; no ring follows it */
+    const fistRow = (wristRow + M.handEnd) / 2, fs = armSpan(Math.round(fistRow), side);
+    J[`${nm}Hand_End`] = [fs ? X((fs[0] + fs[1]) / 2) : J[`${nm}Hand`][0], Y(fistRow), Z(handZ)];
   }
   const PARENT = { Spine: 'Hips', Spine2: 'Spine', Neck: 'Spine2', Head: 'Neck', HeadTop_End: 'Head',
     RightArm: 'Spine2', RightForeArm: 'RightArm', RightHand: 'RightForeArm', LeftArm: 'Spine2', LeftForeArm: 'LeftArm', LeftHand: 'LeftForeArm',
-    RightUpLeg: 'Hips', RightLeg: 'RightUpLeg', RightFoot: 'RightLeg', LeftUpLeg: 'Hips', LeftLeg: 'LeftUpLeg', LeftFoot: 'LeftLeg' };
+    RightUpLeg: 'Hips', RightLeg: 'RightUpLeg', RightFoot: 'RightLeg', LeftUpLeg: 'Hips', LeftLeg: 'LeftUpLeg', LeftFoot: 'LeftLeg', RightHand_End: 'RightHand', LeftHand_End: 'LeftHand' };
   const bones = {}, order = ['Hips', ...Object.keys(PARENT)];
   for (const nm of order) {
     const b = new THREE.Bone(); b.name = nm; bones[nm] = b;
@@ -416,13 +420,29 @@ export async function buildFromViews(opts) {
   }
   const hip0 = bones.Hips.position.clone(), mtx = new THREE.Matrix4(), pv = new THREE.Vector3();
   const lift = (f) => 0.012 * Math.max(0, Math.cos(4 * Math.PI * (f - 0.475))) ** 2;
+  const planted = [];   // each moment: which boot is lowest, and where (forward) it is
   const hipY = PH.map((f) => {
     for (const [nm, fn] of Object.entries(ROT)) bones[nm].quaternion.setFromEuler(new THREE.Euler(...fn(f)));
     bones.Hips.position.copy(hip0); mesh.updateMatrixWorld(true);
-    let lo = Infinity;
-    for (const [b, inv, pts] of soles) { mtx.multiplyMatrices(b.matrixWorld, inv); for (const p of pts) lo = Math.min(lo, pv.copy(p).applyMatrix4(mtx).y); }
+    let lo = Infinity, who = -1, z = 0;
+    soles.forEach(([b, inv, pts], k) => {
+      mtx.multiplyMatrices(b.matrixWorld, inv);
+      let zs = 0; for (const p of pts) { pv.copy(p).applyMatrix4(mtx); zs += pv.z; if (pv.y < lo) { lo = pv.y; who = k; } }
+      if (who === k) z = zs / pts.length;
+    });
+    planted.push([who, z]);
     return hip0.y - (Number.isFinite(lo) ? lo : 0) + lift(f);
   });
+  /* HOW FAR THE GROUND GOES BY IN ONE STRIDE: the planted boot slides back
+     (he runs on the spot), so the ground must pass under him at that pace
+     for the boot to stand still on it: its backward travel between two
+     moments the same boot is down, over the share of the stride they span
+     (the game sets his loop by it: src/rendering/newBroRun.js loopMs) */
+  let slid = 0, span = 0;
+  for (let k = 1; k < planted.length; k++) if (planted[k][0] === planted[k - 1][0] && planted[k][1] < planted[k - 1][1]) {
+    slid += planted[k - 1][1] - planted[k][1]; span += PH[k] - PH[k - 1];
+  }
+  const strideOverHeight = span > 0 ? slid / span / Y(F.top) : 0;
   for (const b of boneList) b.quaternion.identity();
   bones.Hips.position.copy(hip0); mesh.updateMatrixWorld(true);   // back to the rest pose for the export
   const tr = (nm, fn) => new THREE.QuaternionKeyframeTrack(`${nm}.quaternion`, T,
@@ -436,7 +456,7 @@ export async function buildFromViews(opts) {
   const bytes = new Uint8Array(glb);
   let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const marks = { ...M, earTop, earBot, noseTop, noseBot, shoulderTop, shoulderRow, elbowRow, wristRow, hipRow, kneeRow, ankleRow, handZ, chestZ };
-  return { glb: btoa(bin), hipDrop: Math.round((hip0.y - Math.min(...hipY)) * 1000), landmarks: Object.fromEntries(Object.entries(marks).map(([k, v]) => [k, Math.round(v * 10) / 10])), vertices: body.attributes.position.count };
+  return { glb: btoa(bin), strideOverHeight: Math.round(strideOverHeight * 1000) / 1000, hipDrop: Math.round((hip0.y - Math.min(...hipY)) * 1000), landmarks: Object.fromEntries(Object.entries(marks).map(([k, v]) => [k, Math.round(v * 10) / 10])), vertices: body.attributes.position.count };
 }
 const R_EX = 3.2;   // the head's roundness (its rings' exponent), shared with the profile face
 window.buildFromViews = buildFromViews;

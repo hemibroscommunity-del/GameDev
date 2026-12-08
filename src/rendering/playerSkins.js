@@ -44,6 +44,7 @@ import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characte
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
 import { lookArmourOn } from './lookArmour.js';
+import { NEWBRO, newBroRun } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
@@ -720,6 +721,10 @@ export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shir
   const _dirArt = artForFacing(art, dir);
   const _art = bodyArtSeg(_dirArt) ? _dirArt : null;
   if (!skinT && !pantsT && !shoesT && !shirtT && !eye && !_art && !blank) return getFrame(pose, dir, frameIdx);
+  /* v2.3.7165: ?newbro=1 -- the new bro's run in his own colours: no recolour
+     (it keys on today's art's colours), no eyes or drawings (placed by today's
+     frames) */
+  if (newBroRun(pose)) return getFrame(pose, dir, frameIdx);
   const sheetKey = bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eye && eye.id, pose, dir, _art, blank && blank.id);
   if (_askOnly) { _askOnly.push(sheetKey); return null; }   /* v2.3.6202: only which sheet (bodyKeysAsked): nothing baked */
   const entry = _bodySheets[sheetKey];
@@ -1644,6 +1649,7 @@ export function preloadBodyAll() {
      but a flicker); now that hit-<dir> gear ships, the same frame also wants
      a masked-body bake, so it is preloaded behind the intro like the rest. */
   for (const pose of ['stand', 'jog', 'hit']) {
+    if (newBroRun(pose)) continue;   /* v2.3.7165: ?newbro=1 -- his run is never baked */
     for (const dir of SOURCE_DIRS) prewarm(pose, dir);
   }
   /* ═══ v2.3.2083: + 'dodge', FOR EVERYONE AND NOT ONLY THE ARMOURED ═══
@@ -1752,7 +1758,8 @@ function _preloadJogHeads() {
   const skinT = skinTarget(skinId), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);
   const tasks = [];
   const styleId = getEyeStyle();   /* v2.3.2643: local player, as prewarmBody */
-  const want = [['jog', 'south'], ['jog', 'southwest'], ['jog', 'north'], ['jog', 'east']];
+  /* v2.3.7165: ?newbro=1 -- today's run's head overlays not fetched */
+  const want = NEWBRO ? [] : [['jog', 'south'], ['jog', 'southwest'], ['jog', 'north'], ['jog', 'east']];
   /* v2.3.1479: the hit-react (all five base dirs) and mining (south only)
      overlays ride the same gate — a lazy first build would drop the head for
      the first hit taken, which is exactly when it is being looked at. */
@@ -1792,6 +1799,7 @@ export function preloadBodyVariant(shirtT, shirtKey) {
   if (!skinT && !pantsT && !shoesT && !shirtT && !anyStyle && !art) return Promise.resolve();
   const tasks = [];
   for (const pose of ['stand', 'jog', 'hit']) {   /* v2.3.1477: hit ships gear now */
+    if (newBroRun(pose)) continue;   /* v2.3.7165: ?newbro=1 */
     for (const dir of SOURCE_DIRS) {
       const eye = eyeFor(pose, dir, getEyeColor());   /* local player */
       const blank = eyeBlankFor(pose, dir, styleId);   /* v2.3.2643 */

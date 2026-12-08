@@ -28,6 +28,7 @@ import { getLookPartFrame, lookManifest, lookHas, lookSheenOn, lookSheenState, l
 import { getGearFrame, getGearFramePhased, setGearDrawnElsewhere, setGearPreloadSkip } from './gearSheets.js';
 import { gearArtSafe } from './gearVariants.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { newBroRun } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 
 const _wanted = (() => { try { return !/(^|[?&])gearwalk=0(&|$)/.test(pageAddress()); } catch (e) { return true; } })();
 /* v2.3.5000: its own load, when this module came after the loading screen
@@ -71,6 +72,7 @@ function sheetOf(slot, item, pose, dir) {
 /** A walking armour piece's frame to draw: the numbers', null (wait), or
  *  the RGBA sheet's (getGearFrame). */
 export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
+  if (newBroRun(pose)) return null;   /* v2.3.7165: ?newbro=1 -- nothing worn over the new bro's run (today's armour fits today's frames) */
   const sheet = sheetOf(slot, item, pose, dir);
   if (sheet === 'wait') return null;
   if (sheet) {
@@ -82,6 +84,7 @@ export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
 }
 /** ...by the jog's phase (the full set's figure: getGearFramePhased). */
 export function gearDrawFramePhased(slot, item, pose, dir, phase) {
+  if (newBroRun(pose)) return null;   /* v2.3.7165: ?newbro=1 */
   const sheet = sheetOf(slot, item, pose, dir);
   if (sheet === 'wait') return null;
   if (sheet) {

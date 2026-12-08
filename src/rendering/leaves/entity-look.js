@@ -13,6 +13,7 @@ import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUN
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
 import { gearArt, gearMaterial, gearTint } from '../gearVariants.js';
 import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
+import { NEWBRO, newBroRun, newBroRows, NEWBRO_SCALE, NEWBRO_NECK_ROWS } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
@@ -61,11 +62,13 @@ export function _jogPlantCrossed(contacts, prev, cur, fc, backward, gapMs, cycMs
 /* South is the fallback because it is the pair the old constants encoded, so
    an unknown facing lands exactly where it used to rather than somewhere new. */
 export function bodyRows(pose, dir) {
+  if (newBroRun(pose)) return newBroRows(dir);   /* v2.3.7165: ?newbro=1 -- his run's rows */
   const m = BODY_ROWS[pose] || BODY_ROWS.stand;
   return m[dir] || m.south;
 }
 export function bodyDirScale(pose, dir) {
   if (pose === 'hit') return dir === 'east' ? 0.88 : 1.0;
+  if (newBroRun(pose)) return NEWBRO_SCALE;   /* v2.3.7165: ?newbro=1 -- one size, every facing */
   const m = BODY_DIR_SCALE[pose];
   return (m && m[dir]) || 1.0;
 }
@@ -106,6 +109,7 @@ export function _fullsetCrown(dir, phase) {
    painted-figure path under the half-res memory mode. */
 export function _fullsetFrame(chestItem, legsItem, pose, dir, frameIdx, phase) {
   if (pose !== 'jog') return null;
+  if (NEWBRO) return null;   /* v2.3.7165: ?newbro=1 -- the knight figure is today's run's (and its head overlay with it) */
   /* v2.3.3846: north-east (and north-west, its mirror) ships no knight figure
      (gearSheets preloadFullsetFigures: south, south-west, north, east; and
      _fullsetCoversBake below), so it is never asked for.  Asked, the sheet
@@ -620,7 +624,7 @@ export function figureSwimLine(display) {
   const pose = (display && display._animPose) === 'jog' ? 'jog' : 'stand';
   const dir = (display && display._animDir) || 'south';
   const rows = bodyRows(pose, dir);
-  const necks = NECK_ROWS[pose];
+  const necks = newBroRun(pose) ? NEWBRO_NECK_ROWS : NECK_ROWS[pose];   /* v2.3.7165: ?newbro=1 */
   const neck = necks[dir] != null ? necks[dir] : necks.south;
   const k = bodyDirScale(pose, dir) * LOCAL_BODY_SCALE;
   return { water: (neck - BODY_CELL_MID) * k, feet: (rows.feet - BODY_CELL_MID) * k, crown: (rows.crown - BODY_CELL_MID) * k };

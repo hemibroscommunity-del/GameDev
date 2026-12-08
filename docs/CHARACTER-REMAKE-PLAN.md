@@ -396,7 +396,7 @@ The townsfolk change with every step, for free.
 | 3 | the render script: colour, depth, parts, points and layers, five facings, cells of 128 (three.js in the box's Chromium; tested 2026-12-08) | the proof, step 3 | medium. **Built, first form** (`tools/art/figure-render/`, 2026-12-08): colour, normal pass, points, five facings, 128 px cells, on the spot; proved on a stand-in. Left: the parts pass, the depth in lit 2D's form, the layers |
 | 4 | the paint finish: outline, one 256-colour palette, the colour check | the proof, step 3 | small. **Built** with job 3: the outline outside and at a jump in depth, one palette by the game's reducer |
 | 4b | his figure built from his views, with a skeleton and a run (in place of the web tool) | the proof, step 2 | medium. **Built** (`tools/art/figure-render/build.js`, 2026-12-08): his run in five facings, 12 frames, beside today's |
-| 5 | the proof's switch `?newbro=1` (its row in the switch table), replacing the run, never beside it | the proof, step 5 | small, on screen only |
+| 5 | the proof's switch `?newbro=1` (its row in the switch table), replacing the run, never beside it | the proof, step 5 | small, on screen only. **Built** (2026-12-08): `src/rendering/newBro.js`, laid in by `tools/art/figure-render/newbro-lay-in.py`; the phone test `mp-newbro` |
 | 6 | the motion page: today's animation beside a library candidate | phase 2 on | medium |
 | 7 | each motion's lay-in: the game's frame table, retiring its stand-in | each motion | one PR a motion |
 | 8 | the art law's words for the character: the mannequin and the style key are the references (CLAUDE.md part 2 says never attach the bro; that rule was written for the world's art). The owner approves the wording | before volume | docs |

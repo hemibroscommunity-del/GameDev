@@ -142,6 +142,9 @@ export const ASSET_FAMILIES = Object.freeze([
   fam('bro-proof-pictures', 'made', 'public/tools/bro-proof/{tidy,smooth}.png',
     { tool: 'tools/art/bro-proof.py', sources: 'public/sprites/player/stand-south.png', draw: 'none', px: 'frame 256x256', note: 'the tool page /tools/bro-proof/ only; the game never loads them' }),
   /* v2.3.7165: the owner's painted bro (his upload of 22:44 UTC 2026-12-02, draft #2549), magenta keyed out and cut to him, for the mannequin page to hand back to him to attach (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5) */
+  /* v2.3.7165: the proof of the character remake (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5): the new bro's run, built in 3D from the owner's views and rendered (tools/art/figure-render/render.mjs --views), laid in by newbro-lay-in.py; drawn only with ?newbro=1 */
+  fam('newbro-run', 'made', 'public/sprites/newbro/run-{east,north,northeast,south,southwest}.png',
+    { tool: ['tools/art/figure-render/render.mjs', 'tools/art/figure-render/newbro-lay-in.py'], sources: 'docs/design/owner-2026-12-08-mannequin/mannequin-{front,side,back}.png', draw: 'none', px: 'frame 128x128', note: 'only with ?newbro=1 (src/rendering/newBro.js), loaded by playerSprites.js IN PLACE of jog-<dir>.png; 256 colours, one see-through' }),
   fam('mannequin-page-pictures', 'supplied', 'public/tools/mannequin/painted-bro.png',
     { draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads it' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',

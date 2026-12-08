@@ -45,6 +45,7 @@ const POINTS = {
   chest: /^(spine2|spine_?02|chest|upperchest|spine1)$/, hips: /^(hips|pelvis|hip)$/,
   handL: /^(left_?hand|hand_?l|l_?hand)$/, handR: /^(right_?hand|hand_?r|r_?hand)$/,
   footL: /^(left_?foot|foot_?l|l_?foot)$/, footR: /^(right_?foot|foot_?r|r_?foot)$/,
+  fistL: /^(left_?hand_?end|left_?fist)$/, fistR: /^(right_?hand_?end|right_?fist)$/,   // v2.3.7165: the built figure's fists (./build.js)
 };
 const plain = (n) => n.toLowerCase().replace(/^.*[:|]/, '').replace(/^mixamorig_?/, '').replace(/[.\s-]/g, '_');
 

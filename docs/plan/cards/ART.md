@@ -351,3 +351,24 @@ LINEAR in glTF (stored as read, he came out washed pale), and a part's
 left-or-right number must not share a name with its side-view reader (both
 legs followed the left leg's bones). Next: the proof's switch `?newbro=1`
 in the game (plan part 9, job 5).
+
+## The character proof, his run in the game (tag 7165)
+
+`?newbro=1` (plan part 9, job 5): his run IN PLACE of today's, for every
+figure the page draws (you, other players, townsfolk walking: all walk on
+the bro's run), and today's run never loaded beside it: its body sheets,
+its colour-number sheets, its head overlays, the walking armour's run
+sheets and the knight figure are not asked for (`src/rendering/newBro.js`,
+one gate in each loader; `mp-newbro` reads the page's fetches). Laid in by
+`tools/art/figure-render/newbro-lay-in.py` from the render: the five sheets
+(`public/sprites/newbro/run-<dir>.png`, 12 frames of 128, 256 colours, 21 KB
+each) and what the game measures off a run per frame
+(`src/rendering/newBroRun.js`, made by the tool): the head boxes and crowns
+by the same tools as today's run, his fists from the figure's own fist
+bones, one size for every facing (as tall as today's bro standing south),
+the frames his boots land on, and his loop at the walk (981 ms) from the
+ground's pace under his planted boot. Left out on purpose (the owner judges
+the motion and the look): no recolour, no shirt or armour over him while he
+runs, no drawings or eye styles; hair, hats, beards and a weapon ride his
+frames. Standing, the hit and the swing are today's art.
+

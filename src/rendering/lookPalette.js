@@ -66,6 +66,7 @@ import { LIT, litOn, litUniforms, whenLitKnown, litQaSun, LIT_VERT_DECL, LIT_VER
 import { lookShapeOffsets, lookShapeBand, LOOK_SHAPE_FILE_W } from './lookUnpack.js';   /* v2.3.6962 */
 import { readLookShapes } from './stripRead.js';   /* v2.3.6962: a set's shapes read on the reader's worker */
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6962 */
+import { newBroLookManifest } from './newBro.js';   /* v2.3.7165: ?newbro=1 -- today's run's sheets never loaded (card ART) */
 
 export const LOOK_BATCHER = 'bt-look';
 /* ═══ v2.3.4998: THE LOOK PROGRAM WITH THE METAL'S SHINE ═══
@@ -633,7 +634,9 @@ function manifestOf(s) {
     s.mf = (async () => {
       const res = await timeLimit(fetch(s.url + '?v=v2.3.3737'), SET_FILE_TIMEOUT_MS);
       if (!res.ok) throw new Error(s.url + ' ' + res.status);
-      return timeLimit(res.json(), SET_FILE_TIMEOUT_MS);
+      /* v2.3.7165: ?newbro=1 -- less today's run (the jog falls to the new
+         bro's frames, playerSkins getBodyFrame) */
+      return newBroLookManifest(s.name, await timeLimit(res.json(), SET_FILE_TIMEOUT_MS));
     })();
   }
   return s.mf;

@@ -103,8 +103,8 @@ async function main() {
       const b = await page.evaluate(async ([front, side, back]) => (await import('/build.js')).buildFromViews({ front, side, back }),
         views.map((f) => `/views/${f}`));
       fs.writeFileSync(modelPath, Buffer.from(b.glb, 'base64'));
-      fs.writeFileSync(path.join(a.out, 'landmarks.json'), JSON.stringify(b.landmarks, null, 2));
-      console.log(`figure built from ${a.views}: ${modelPath} (${b.vertices} corners)`);
+      fs.writeFileSync(path.join(a.out, 'landmarks.json'), JSON.stringify({ ...b.landmarks, strideOverHeight: b.strideOverHeight }, null, 2));
+      console.log(`figure built from ${a.views}: ${modelPath} (${b.vertices} corners; a stride ${b.strideOverHeight} of his height)`);
       console.log(`landmarks: ${Object.entries(b.landmarks).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     }
     const opts = { ...a, model: `/model/${path.basename(modelPath)}` };

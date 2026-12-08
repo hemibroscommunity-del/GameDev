@@ -62,6 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
+import { newBroBodyAnchors, newBroBodyTops, jogFootFrames } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -1171,8 +1172,9 @@ function _ensureBodyData() {
   const round = _bodyDataRounds++;
   const g = round > 0 ? `&g=${round}` : '';
   const p = _bodyDataPromise = Promise.allSettled([
-    _bodyAnchors ? null : _fetchJson(`/sprites/player/body-anchors.json?v=${TRAIT_VER}${g}`, (j) => { _bodyAnchors = j; }),
-    _bodyTops ? null : _fetchJson(`/sprites/player/body-tops.json?v=${TRAIT_VER}${g}`, (j) => { _bodyTops = j; }),
+    /* v2.3.7165: ?newbro=1 -- the new bro's run's head boxes and crowns in place of today's run's */
+    _bodyAnchors ? null : _fetchJson(`/sprites/player/body-anchors.json?v=${TRAIT_VER}${g}`, (j) => { _bodyAnchors = newBroBodyAnchors(j); }),
+    _bodyTops ? null : _fetchJson(`/sprites/player/body-tops.json?v=${TRAIT_VER}${g}`, (j) => { _bodyTops = newBroBodyTops(j); }),
   ]).then((r) => {
     if (!_bodyAnchors || !_bodyTops) {
       try { recordCrash('sheet', `body data missing after round ${round} (anchors ${!!_bodyAnchors}, tops ${!!_bodyTops})`); } catch (e) { /* telemetry */ }
@@ -10872,7 +10874,7 @@ export class EntityRenderer {
              frames (the ground's colour is yours to look up only under your
              own boots: a peer's is the dirt's) */
           if (!_rJump && !_rClimb && display._prevJogFrame !== frameIdx) {
-            const _rPlant = _jogPlantCrossed(JOG_FOOT_FRAMES[dir] || JOG_FOOT_FRAMES.south, display._prevJogFrame, frameIdx, fc, false,
+            const _rPlant = _jogPlantCrossed(jogFootFrames(JOG_FOOT_FRAMES, dir), display._prevJogFrame,   /* v2.3.7165: ?newbro=1, his */ frameIdx, fc, false,
               now - (display._prevJogAt || 0), _rCyc);
             /* ═══ v2.3.3343: ...AND IS HEARD AT EVERY FOOTFALL ═══
                Another player's steps were silent (SOUND-GAPS §5): on the same
@@ -12816,7 +12818,7 @@ export class EntityRenderer {
            (west/nw/se) reuse their base sheet's frames (mirroring is scale.x,
            the frame index is unchanged). Cadence therefore follows the
            animation: quicker for N/S/E/NE, slower for the long SW/SE cycle. */
-        const _contacts = JOG_FOOT_FRAMES[dir] || JOG_FOOT_FRAMES.south;
+        const _contacts = jogFootFrames(JOG_FOOT_FRAMES, dir);   /* v2.3.7165: ?newbro=1 -- his run's (frames 0 and 6) */
         /* Edge-trigger: fire once when the animation first lands on a plant
            frame (works forward + backpedal; the jog advances <=1 frame/tick). */
         if (display._prevJogFrame !== frameIdx) {
