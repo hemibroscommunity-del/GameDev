@@ -19,9 +19,9 @@
  *   5. a computer (`wide: true`): the same words say "click";
  *   6. no page errors.
  *
- * NOT RUN on a session machine when it was written (2026-12-08): phone
- * tests hang on every cloud session box (the orchestrator's note, card LDB
- * hunting it).  Written ready; GitHub's lanes and a later sitting run it.
+ * On a session box (2026-12-08) the world is slow to enter: the waits are
+ * long, and BT_QA_QUERY=lookpalette=0 halves the run (the look palette's
+ * shader is most of SwiftShader's stall).
  *
  *   node tools/qa/mp/run.mjs arrows
  */
@@ -42,15 +42,18 @@ const badge = (P) => P.page.evaluate(() => {
   return b ? { text: b.getAttribute('data-arrows'), empty: b.getAttribute('data-arrows-empty') === '1' } : null;
 });
 
-/* hand in tut_1 the player's way: accepted, its four snowmen granted, turned in */
+/* hand in tut_1: accepted, its four Slime Remains granted (data.js tut_1's
+   objective: `slime-remnants`, 4; a first draft granted snowmen, and the
+   orchestrator's runs on a session box found it never paid), turned in.
+   The worker asks no nearness for either (quests.js). */
 async function tut1(P, wsPort, id) {
   await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'quest_accept', payload: { questId: 'tut_1' } }); });
-  await P.page.waitForTimeout(800);
-  await H.grant(wsPort, id, 'item', { invKey: 'snowman', count: 4 }).catch(() => {});
-  await P.page.waitForTimeout(800);
+  await H.waitFor(P, (S) => ((S.rpg || {})._quests || {}).tut_1, (v) => v === 'active', { timeout: 60000, label: 'tut_1 taken' }).catch(() => null);
+  await H.grant(wsPort, id, 'item', { invKey: 'slime-remnants', count: 4 }).catch(() => {});
+  await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {})['slime-remnants'] || 0, (v) => v >= 4, { timeout: 60000, label: 'four Slime Remains' }).catch(() => null);
   await P.page.evaluate(() => { const S = window._gameState.current; if (S && S.channel) S.channel.send({ type: 'quest_turn_in', payload: { questId: 'tut_1', xpCat: 'bow' } }); });
   return H.waitFor(P, (S) => ({ st: ((S.rpg || {})._quests || {}).tut_1, arrows: ((S.rpg || {}).inventory || {}).arrows || 0, bow: ((S.rpg || {}).weaponStash || []).some((w) => w && w.type === 'bow') }),
-    (v) => v.st === 'turnedIn' && v.arrows >= 100 && v.bow, { timeout: 20000, label: 'tut_1 paid' }).catch(() => null);
+    (v) => v.st === 'turnedIn' && v.arrows >= 100 && v.bow, { timeout: 60000, label: 'tut_1 paid' }).catch(() => null);
 }
 
 /* the bow held on a monster of the page's own, 140 px north of you, until
@@ -92,9 +95,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String(e && e.message || e).slice(0, 200)));
   try {
-    await H.enterWorld(P);
+    /* a session box draws a few frames a second: a long way in, and the
+       caps waited for (the orchestrator's runs, 2026-12-08) */
+    await H.enterWorld(P, 400000);
     const id = await H.readState(P, (S) => S.myId);
-    const cap = await H.readState(P, (S) => !!(S._serverCaps && S._serverCaps.arrows));
+    const cap = await H.waitFor(P, (S) => !!(S._serverCaps && S._serverCaps.arrows), (v) => v === true, { timeout: 300000, label: 'caps.arrows' }).catch(() => false);
     rec.ok('setup: the worker lists caps.arrows (guard)', cap === true, cap);
 
     /* 1. tut_1 pays 100 */
@@ -111,12 +116,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(600);
     const b2 = await badge(P);
     rec.ok(`2. two shots (${shots} sent): the well says "98" (${JSON.stringify(b2)})`, shots === 2 && !!b2 && b2.text === '98', { shots, b2 });
-    const w2 = await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).arrows, (v) => v === 98, { timeout: 15000, label: 'the worker says 98' }).catch(() => null);
+    const w2 = await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).arrows, (v) => v === 98, { timeout: 60000, label: 'the worker says 98' }).catch(() => null);
     rec.ok('2. ...and the worker\'s count is 98 (its player_state)', w2 === 98, w2);
 
     /* 3. carve a pine log */
     await H.grant(wsPort, id, 'item', { invKey: 'wood_pine_log', count: 2 }).catch(() => {});
-    await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).wood_pine_log || 0, (v) => v >= 2, { timeout: 10000, label: 'two logs' }).catch(() => null);
+    await H.waitFor(P, (S) => ((S.rpg || {}).inventory || {}).wood_pine_log || 0, (v) => v >= 2, { timeout: 60000, label: 'two logs' }).catch(() => null);
     const c0 = await count(P);
     await H.unfoldBand(P).catch(() => {});
     await P.page.locator('[data-inv-key="wood_pine_log"]').first().click({ force: true, timeout: 8000 }).catch(() => {});
@@ -130,7 +135,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.screenshot({ path: join(OUT, 'arrows-carve.png') }).catch(() => {});
     rec.ok('3. ...the carve\'s crouch plays (one picture: tools/qa/mp/out/arrows-carve.png)', crouch === true, crouch);
     const c1 = await H.waitFor(P, (S) => { const i = (S.rpg || {}).inventory || {}; return { arrows: i.arrows || 0, pine: i.wood_pine_log || 0, wire: S._arrowsWire && S._arrowsWire.t }; },
-      (v) => v.arrows === c0.arrows + 100, { timeout: 15000, label: '+100' }).catch(() => null);
+      (v) => v.arrows === c0.arrows + 100, { timeout: 60000, label: '+100' }).catch(() => null);
     rec.ok(`3. ...198 arrows and one log fewer (${JSON.stringify(c0)} -> ${JSON.stringify(c1)})`, !!c1 && c1.arrows === 198 && c1.pine === c0.pine - 1 && c1.wire === 'arrows_carved', { c0, c1 });
 
     /* 4. the empty bow */
@@ -148,7 +153,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const D = await H.newPlayer(browser, { name: 'DeskArcher', wsPort, webPort, viewport: DESK, world: 'wheel', wide: true });
   D.page.on('pageerror', (e) => errors.push(String(e && e.message || e).slice(0, 200)));
   try {
-    await H.enterWorld(D);
+    await H.enterWorld(D, 400000);
+    await H.waitFor(D, (S) => !!(S._serverCaps && S._serverCaps.arrows), (v) => v === true, { timeout: 300000, label: 'caps.arrows' }).catch(() => false);
     const did = await H.readState(D, (S) => S.myId);
     await tut1(D, wsPort, did);
     const bt = await H.readState(D, (S) => ((S.rpg.weaponStash || []).find((w) => w && w.type === 'bow') || {}).type || null);
