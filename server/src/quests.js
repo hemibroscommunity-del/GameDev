@@ -301,7 +301,7 @@ export const questMethods = {
        and +5 achievement points before the worker answers, and the old echo
        left them standing (the phone adopts the AP only when it is sent).
        `disable_quest_echo` puts back the old two fields.
-       v2.3.7113: and the BAG.  A hand-in refused because the objective is
+       v2.3.7114: and the BAG.  A hand-in refused because the objective is
        unmet (a `collect` the worker counts short) left the phone's own count
        standing, so it kept offering Claim for ever: the owner, 2026-12-08,
        "stuck in a loop of claiming with nothing going to my inventory" (the

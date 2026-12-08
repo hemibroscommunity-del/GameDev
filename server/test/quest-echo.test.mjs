@@ -17,7 +17,7 @@
  *   - a refusal writes nothing to storage;
  *   - the kill switch `disable_quest_echo` puts back the old silence;
  *   - a hand-in the worker accepts still pays, once;
- *   - v2.3.7113: the echo carries the worker's own BAG, so a phone that
+ *   - v2.3.7114: the echo carries the worker's own BAG, so a phone that
  *     counts more of a `collect` item than the worker (the Mayor's first
  *     quest: page 4 slime remnants, worker 3) reads the worker's count and
  *     its Claim closes, instead of looping (the owner, 2026-12-08).
@@ -190,7 +190,7 @@ for (const pv of [1, 2]) {
   }
 }
 
-/* ── 11. v2.3.7113: a collect hand-in the worker counts short sends the bag
+/* ── 11. v2.3.7114: a collect hand-in the worker counts short sends the bag
    back, the worker's own count in it; the kill switch leaves it out ── */
 for (const pv of [1, 2]) {
   const tag = ' (v' + pv + ')';

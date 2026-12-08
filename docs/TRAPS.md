@@ -10766,7 +10766,7 @@ ever. Under `S._serverLoot` the worker's `loot_drop` IS the pile.
 wsClient.js now ask `!S._serverLoot`, as gameEvents.js's monster_kill already
 did.
 
-Held by: tools/guards/remnant-ghost.test.mjs (tag 7112).  And v2.3.7113: the
+Held by: tools/guards/remnant-ghost.test.mjs (tag 7112).  And v2.3.7114: the
 worker's refusal echo (quests.js `_questRefusedEcho`) now sends the bag back
 too, so a page that counts more than the worker for any reason reads the
 worker's count and its Claim closes (quest-echo.test §11).
