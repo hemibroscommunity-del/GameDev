@@ -11981,7 +11981,7 @@ export class EntityRenderer {
        are made the first time each can be wanted (rendering/standIns.js), and
        a body hidden for a figure not there yet would be an empty spot. */
     const _chopHide = (_exSkill === 'woodcutting' && standInReady('chop')) || (_exSkill === 'cooking' && standInReady('cook'))
-      || (!!S._firemaking && standInReady('fire'))
+      || (!!(S._firemaking || S._carving) && standInReady('fire'))   /* v2.3.7201: a carve wears the fire's crouch (card ARW PR 2) */
       || (!!S._farmWork && farmFigureReady());   /* v2.3.3136; v2.3.3439: the farmer's own moves (effectsRenderer _updateFarmWork) */
     display.visible = !_chopHide;
     S._standInBody = _chopHide;   /* v2.3.3077 QA: the body is put away for a gathering pose (mp-gatherposes) */

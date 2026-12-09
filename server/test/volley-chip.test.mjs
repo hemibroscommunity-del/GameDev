@@ -107,6 +107,7 @@ async function bowSetup(liveflags, id) {
   const [tree] = nodesOf(S.nodes, 'tree');
   stand(S.ps, tree);
   S.ps.rangedWeapon = { type: 'bow', tierMult: 1 };
+  (S.ps.inventory || (S.ps.inventory = {})).arrows = 1000;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   S.ps.activeSlot = 'ranged';
   const mon = S.room._ensureZoneMonsters(ZONE)[0];
   mon.alive = true; mon.hp = mon.maxHp = 100000; mon.x = tree.x + 120; mon.y = tree.y;

@@ -332,6 +332,7 @@ room.stateHistory['bp_duel_b'] = []; // force current-state fallback
    the matching weapon; give A both so the §9 geometry checks still
    exercise the widened caps. */
 psA.rangedWeapon = { type: 'bow', tierMult: 1 };
+(psA.inventory || (psA.inventory = {})).arrows = 1000;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
 psA.staffWeapon = { type: 'staff', tierMult: 1 };
 /* v2.3.1306: back-to-back resolves in these tests would trip the new
    per-pair cadence floor — clear the lanes before each landed hit. */

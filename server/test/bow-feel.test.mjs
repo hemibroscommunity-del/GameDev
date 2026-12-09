@@ -151,6 +151,7 @@ const FULL = 371;   /* a new character's full draw (draw-gather.test §1) */
   for (const ms of [60, 185, 300, FULL, FULL + 120, FULL + 300, FULL + 301, 1500]) {
     ps.weapon = { type: 'sword', name: 'sword', tierMult: 1.25, quality: 'normal' };
     ps.rangedWeapon = { type: 'bow', tierMult: 1 }; ps.activeSlot = 'ranged';
+    (ps.inventory || (ps.inventory = {})).arrows = 100;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
     ps.z = ZONE; ps.x = 500; ps.y = 500; ps.dead = false; ps.dying = false; ps.disconnected = false; ps.maxMana = 100; ps.mana = 0; ps.manaBlocks = 5; ps.amulet = null;
     delete ps._monHitCad; delete ps._hitBucket; ps._dg = undefined; ps._pfb = undefined; ps._fs = undefined; sess.relayTokens = undefined;
     room.monsters[ZONE] = [];

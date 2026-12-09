@@ -232,7 +232,7 @@ async function combatStart(W, ph, gear) {
   const m0 = f[0];
   ph.x = m0.x + 300; ph.y = m0.y; ph.z = WHEEL_ZONE;
   await W.join(PID, ph.where(), ph);
-  const arm = () => { const ps = W.ps(PID); if (!ps) return; ps.weapon = { ...SWORD }; if (gear === 'bow') ps.rangedWeapon = { ...BOW }; if (gear === 'staff') ps.staffWeapon = { ...STAFF }; ps._zoneEntryGraceUntil = 0; };
+  const arm = () => { const ps = W.ps(PID); if (!ps) return; ps.weapon = { ...SWORD }; if (gear === 'bow') { ps.rangedWeapon = { ...BOW }; if (!ps.inventory || !(ps.inventory.arrows > 1000)) ps.inventory = { ...(ps.inventory || {}), arrows: 100000 }; /* v2.3.7200 (card ARW): a bow needs arrows; the bench measures claims, never the quiver */ } if (gear === 'staff') ps.staffWeapon = { ...STAFF }; ps._zoneEntryGraceUntil = 0; };
   arm();
   ph.onRejoin = async () => { arm(); };
 }

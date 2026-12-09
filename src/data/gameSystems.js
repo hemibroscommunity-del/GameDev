@@ -6765,7 +6765,8 @@ export const QUEST_CHAINS = {
       { when: 'accept',   icon: '/icons/items/shield.webp', label: "Pine Shield" },
       /* v2.3.1692 (owner): all three combat styles land on quest one. */
       { when: 'complete', icon: '/icons/items/bow.webp',    label: "Pine Bow" },
-      { when: 'complete', icon: '/icons/items/staff.webp',  label: "Pine Staff" },
+      /* v2.3.7201 (card ARW PR 2): + the bow's 100 arrows (server data.js tut_1, card ARW PR 1), on the staff's line (four-lines: the file's lines only fall) */
+      { when: 'complete', icon: '/icons/items/staff.webp',  label: "Pine Staff" }, { when: 'complete', icon: '/icons/popups/arrow.webp', label: "100 Arrows" },
     ],
     dialogue: {
       /* v2.3.3575: the owner's satire pass replaces v2.3.3570's script; the Life Skills lines stay reworded (docs/specs/npc-dialogue-v2.md) */
