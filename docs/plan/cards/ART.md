@@ -586,3 +586,25 @@ first frame a boot is back on the line after both were off it.
   `head_box_drawn` now cuts back a side that jumps out more than 6 px in
   a row above the neck. No other frame's box moved (checked over all
   forty).
+
+**Running right, redone** (the owner: *"Redo right (east run)"*). Why it
+went wrong twice: the guide the image makers were given was today's game
+bro running right, a small pixel figure whose two legs look alike, so its
+two steps read as one step twice (and his chest turns to us halfway); both
+ChatGPT and Gemini copied that. The new guide,
+`tools/art/figure-render/pose-guide.py` (its picture
+`docs/design/owner-2026-12-08-mannequin/run-right-pose-guide.png`): 8 stick
+figures, his near arm and leg blue, his far ones orange, each pose named
+frame by frame in the prompt (the second step the first's mirror, never a
+copy; side on in every frame). Gemini's strip from it replaces
+`run-east-gemini.png`:
+
+- every frame redrawn (against the one four on: a colour difference of
+  12-25 in 255, where the last strip's was 4: a copy); his near or his far
+  arm swung back by turns; side on throughout;
+- both feet off the ground in frames 4 and 8, as the guide asks: a boot
+  lands on 1 and 5 (`--feet 0,4`); drawn level, so the bounce adds 5.6 px
+  (his head's rise and fall 5 px, highest in the air).
+
+A guide like it, for the next motion, is a change of LEG (and LIFT) in
+pose-guide.py; the other facings' guides are still today's run.
