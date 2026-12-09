@@ -15,8 +15,9 @@ stay as they are:
     today's run in that facing (tables/look.js BODY_ROWS.jog x
     BODY_DIR_SCALE.jog), at the new bro's one scale (newBroRun.js SCALE);
   - each frame centred on its head (running toward you or away, the head is
-    what holds still); the strip's own rows kept, one shift for all, so the
-    head's bob and the feet are as drawn;
+    what holds still), the head alone: the run under the crown, never a
+    fist swung up beside it (head_mid); the strip's own rows kept, one
+    shift for all, so the head's bob and the feet are as drawn;
   - made small (premultiplied, so no dark fringe), its edge made hard (the
     game's sheets have no half-clear pixels), and 255 colours plus one
     see-through for the whole sheet;
@@ -105,6 +106,28 @@ def figures(alpha):
     if start is not None:
         runs.append((start, len(cols) - 1 - gap))
     return [r for r in runs if r[1] - r[0] > 20]
+
+
+def head_mid(rows):
+    """the middle of his head across, in the rows under his crown: row by
+    row the run of solid pixels through it, from the crown down.  v2.3.7165:
+    never every solid column in those rows: the owner, *"Southwest frame
+    character jumps around the time of the arm backswing"*: running
+    down-left, his back fist swings up beside his head in frame 8, was
+    counted as head, and that frame was centred 17 strip px (5 cell px) off."""
+    xs = np.nonzero(rows[0])[0]
+    cx, lo, hi = (int(xs.min()) + int(xs.max())) // 2, None, None
+    for line in rows:
+        if not line[cx]:
+            continue
+        a = b = cx
+        while a > 0 and line[a - 1]:
+            a -= 1
+        while b < len(line) - 1 and line[b + 1]:
+            b += 1
+        lo, hi = (a, b) if lo is None else (min(lo, a), max(hi, b))
+        cx = (a + b) // 2
+    return (lo + hi) / 2
 
 
 def sample(pre, box, size):
@@ -225,8 +248,7 @@ def main(argv):
         rows = np.nonzero(solid[:, x0:x1 + 1].any(axis=1))[0]
         top, bot = int(rows.min()), int(rows.max())
         hrows = solid[top:top + max(8, int((bot - top) * HEAD_ROWS)), x0:x1 + 1]
-        hx = np.nonzero(hrows.any(axis=0))[0]
-        boxes.append({'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'cx': x0 + (hx.min() + hx.max()) / 2})
+        boxes.append({'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'cx': x0 + head_mid(hrows)})
 
     tables, notes = read_run()
     look = look_tables()

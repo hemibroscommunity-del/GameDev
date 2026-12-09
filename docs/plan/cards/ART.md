@@ -496,3 +496,10 @@ the 3D sheets gone from the game (the 3D tools and the recording stay).
   last four differ by under 4 levels in 255), so the same leg leads every
   step. Told the owner; a second step with the other leg is theirs to ask
   for.
+
+**The owner on the phone:** *"Southwest frame character jumps around the
+time of the arm backswing"*. Running down-left, his back fist swings up
+beside his head in frame 8; the head's centre was read from every solid
+column under the crown, so the fist counted as head and that frame sat 17
+strip px (5 cell px) off: the jump. Now the head alone (`head_mid`: row by
+row the run through the crown). No other frame of any facing moved.
