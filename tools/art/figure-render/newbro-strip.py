@@ -36,6 +36,8 @@ stay as they are:
     first landing, one cycle in as many frames), moved with his head, sized
     from today's scale to his, and put on him where they miss (a weapon in
     his hand follows them);
+  - a bounce (--bounce, cell px): lifted between landings, highest midway,
+    the rows the game stands him on measured without it (bounce());
   - the frames a boot lands on: --feet, read off the strip (a drawing has
     no ground to measure them on): the frame a boot comes down after he
     was off the ground (his lowest point back on the line).
@@ -64,6 +66,7 @@ from derive_body_tops import top_xy  # noqa: E402
 
 CELL, UP = 128, 2           # a sheet's frame, and the game's 256-unit frame over it
 FEET_AT = 112               # the cycle's median lowest row in the 128 cell
+BOUNCE = 4                  # his lift between landings, cell px (see bounce())
 HEAD_ROWS = 0.16            # the top of a figure the head's centre is read in (of its height)
 REF = 'south'               # the facing whose head the others' measure falls back to: facing you, his neck always shows
 MIRRORS = {'west': 'east', 'northwest': 'northeast', 'southeast': 'southwest'}
@@ -128,6 +131,23 @@ def head_mid(rows):
         lo, hi = (a, b) if lo is None else (min(lo, a), max(hi, b))
         cx = (a + b) // 2
     return (lo + hi) / 2
+
+
+def bounce(n, landings, top):
+    """his lift in each frame, cell px: none on the frame a boot lands, his
+    highest midway to the next landing (a half cosine each step: up as the
+    leg pushes off, down to the next boot).  v2.3.7165: the owner, "maybe a
+    slight bounce when the leg lifts off the ground? It's perfectly straight
+    when running like the character glides around": the strips carry only
+    the bob the image maker drew (0-4 px, and none at all running away), so
+    a set one is added to every facing, on top of it (a fraction of a
+    pixel is fine: each frame is resampled onto the cell to the sub-pixel)."""
+    out = []
+    for k in range(n):
+        last = max([L for L in landings if L <= k] or [landings[-1] - n])
+        nxt = min([L for L in landings if L > k] or [landings[0] + n])
+        out.append(round(float(top * (1 - np.cos(2 * np.pi * (k - last) / (nxt - last))) / 2), 3))
+    return out
 
 
 def sample(pre, box, size):
@@ -233,6 +253,7 @@ def main(argv):
     ap.add_argument('strip')
     ap.add_argument('--dir', required=True, choices=['south', 'southwest', 'east', 'northeast', 'north'])
     ap.add_argument('--feet', required=True, help='the frames a boot lands on, e.g. 2,6')
+    ap.add_argument('--bounce', type=float, default=BOUNCE, help=f'his lift between landings, cell px (default {BOUNCE})')
     ap.add_argument('--preview', help='also write the laid-in frames, big, to this PNG')
     o = ap.parse_args(argv)
     d = o.dir
@@ -263,11 +284,13 @@ def main(argv):
     a = src[..., 3:4].astype(np.float32) / 255
     pre_all = np.concatenate([src[..., :3] * a, a * 255], axis=2).astype(np.float32)
     span = CELL / k                                           # a cell, in strip px
+    feet_new = sorted({int(v) % n for v in o.feet.split(',')})
+    lift = bounce(n, feet_new, o.bounce)
     sheet = np.zeros((CELL, CELL * n, 4), np.uint8)
     for i, b in enumerate(boxes):
         # the cell over the strip: its head's centre on the cell's middle, the
         # cycle's median foot on FEET_AT, to the sub-pixel
-        sx, sy = b['cx'] - (CELL / 2) / k, base - FEET_AT / k
+        sx, sy = b['cx'] - (CELL / 2) / k, base - FEET_AT / k + lift[i] / k
         if b['x0'] < sx or b['x1'] + 1 > sx + span or b['top'] < sy or b['bot'] + 1 > sy + span:
             sys.exit(f'frame {i}: the figure runs off the {CELL} px cell')
         # this figure alone, on clear ground (the cell is wider than its slot)
@@ -295,7 +318,6 @@ def main(argv):
         if key.startswith(f'jog-{d}-'):
             del tables['BODY_TOPS'][key]
     m = len(anchors)
-    feet_new = sorted({int(v) % n for v in o.feet.split(',')})
     # today's run as the guide showed it (the mannequin page's step 4, the
     # guide strips): its frames from its first landing over one cycle, two
     # steps (south-west's loop is two cycles: JOG_FOOT_FRAMES has 4 landings)
@@ -311,13 +333,13 @@ def main(argv):
         hb = head_box_drawn(big, expect)
         if hb:
             tables['BODY_ANCHORS'][f'jog-{d}-{i}'] = {'head': hb}
-            necks.append(hb['bottom'][1])
+            necks.append(hb['bottom'][1] + lift[i] * UP)
         t = top_xy(big)
         if t:
             tables['BODY_TOPS'][f'jog-{d}-{i}'] = t
         rows = np.nonzero(big[..., 3] > 32)[0]
-        crowns.append(int(rows.min()))
-        feet.append(int(rows.max()))
+        crowns.append(int(rows.min()) + lift[i] * UP)     # the rows on the ground: without the lift,
+        feet.append(int(rows.max()) + lift[i] * UP)       # which the game must never stand him on
         # today's frame this one was drawn from: frame i of the guide
         j = (old_feet[0] + int(round(i * span / n))) % m
         # moved with his head: across from its centre line, down from its
@@ -331,8 +353,8 @@ def main(argv):
         solid = np.argwhere(big[..., 3] > ALPHA_THRESHOLD)
         hands.append({'r': onto(mv(anchors[j]['r']), solid), 'l': onto(mv(anchors[j]['l']), solid), 'head': head})
     tables['HANDS'][f'jog-{d}'] = hands
-    tables['ROWS'][d] = {'crown': int(np.median(crowns)), 'feet': int(np.median(feet))}
-    tables['NECK_ROWS'][d] = int(np.median(necks)) if necks else tables['NECK_ROWS'][d]
+    tables['ROWS'][d] = {'crown': int(round(np.median(crowns))), 'feet': int(round(np.median(feet)))}
+    tables['NECK_ROWS'][d] = int(round(np.median(necks))) if necks else tables['NECK_ROWS'][d]
 
     # per facing: the frames and the landings (mirrored facings read their source's)
     fr, ff = tables['FRAMES'], tables['FOOT_FRAMES']
@@ -347,7 +369,7 @@ def main(argv):
     # the notes: the render's first, then a line a drawn facing
     lines = [ln for ln in notes if ln.startswith('/*   ') and not ln.startswith(f'/*   {d}: ')]
     lines.append(f'/*   {d}: {os.path.basename(o.strip)}, {n} frames, {colours} colours, '
-                 f'boots down on {ff[d]} */\n')
+                 f'boots down on {ff[d]}, a bounce of {o.bounce:g} px */\n')
     drawn = [ln for ln in notes if not ln.startswith('/* drawn: ') and not ln.startswith('/*   ')]
     drawn.append('/* drawn: the facings laid in from a drawn strip (./newbro-strip.py), in place of the render\'s */\n')
     drawn += sorted(lines, key=lambda ln: ['south', 'southwest', 'east', 'northeast', 'north'].index(ln[5:].split(':')[0]))

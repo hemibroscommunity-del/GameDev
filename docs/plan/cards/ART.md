@@ -503,3 +503,22 @@ beside his head in frame 8; the head's centre was read from every solid
 column under the crown, so the fist counted as head and that frame sat 17
 strip px (5 cell px) off: the jump. Now the head alone (`head_mid`: row by
 row the run through the crown). No other frame of any facing moved.
+
+**The owner, next:** *"I think east run needs fixed the arms and legs are
+doing something weird. Also maybe a slight bounce when the leg lifts off
+the ground? It's perfectly straight when running like the character glides
+around"*.
+
+- **The bounce:** the strips carry only the bob the image maker drew (0-4
+  px; none running away), so `newbro-strip.py --bounce` (default 4 cell
+  px) lifts each frame between landings: none on the frame a boot lands,
+  highest midway to the next (a half cosine a step), on top of the drawn
+  bob. The rows the game stands him on (ROWS, NECK_ROWS) are measured
+  without it; the per-frame head box, crown and fists with it. His head's
+  path now swings 4-5 px a step facing you, away and down-left, 8 right
+  and up-right (their drawn bob adds to it).
+- **East:** not fixable in code: ChatGPT drew one step and repeated it
+  (the same leg leads every step), and his chest turns to us in frames 4
+  and 8 and away in the others. The owner has a strict prompt for a new
+  strip, its 8 poses named frame by frame (the near leg's step, then the
+  far leg's; arms opposite; his right side to us in every frame).
