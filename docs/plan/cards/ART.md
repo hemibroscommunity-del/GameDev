@@ -562,3 +562,27 @@ come. The ChatGPT south strip stays beside it, unused, to compare.
   the even bounce adds 3.45 px (newBroRun.js's notes).
 - **Credits:** a Gemini row in CREDITS.md. Its terms were not read here
   (no open internet): the owner checks them before a commercial release.
+
+**All five from Gemini.** The owner sent Gemini's other four strips
+(down-left, right, up-right, up), all see-through like the first (the
+colour under clear pixels blanked: 1.0-1.3 MB each). The ChatGPT strips
+stay beside them, no longer laid in. Read off the strips:
+
+| facing | boots land (0-based) | its own bob | added | what the strip does |
+|---|---|---|---|---|
+| south | 2, 6 | 2.6 px | 3.45 | two real steps, right then left |
+| southwest | 0, 4 | 6.6 px | none | two real steps; square to us in frames 1-2 and 7-8, turned left in 3-6 (he twists) |
+| east | 1, 5 | 4.7 px | 2.85 | frames 5-8 COPY 1-4 (a colour difference of 4 in 255): one step drawn twice; his back to us in 1-2, his chest in 3-4 |
+| northeast | 3, 7 | 7.0 px | none | two real steps; three-quarters in 1-5, nearly his whole back in 6-8 |
+| north | 2, 7 | 1.5 px | 4.4 | his left boot down 4 frames, his right 2: an uneven stride |
+
+Southwest and northeast hop more than the 5 px the others share (Gemini
+drew them so; the tool only adds, never takes away). A landing is the
+first frame a boot is back on the line after both were off it.
+
+- **A raised fist beside his head:** running down-left, frame 8, his
+  back fist is up beside his head and touches it, and the head box took
+  it in (92 px wide, not 44): a hat would sit off his head there.
+  `head_box_drawn` now cuts back a side that jumps out more than 6 px in
+  a row above the neck. No other frame's box moved (checked over all
+  forty).

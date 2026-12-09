@@ -357,7 +357,7 @@ the rough motions. Nothing done in A to D takes it away.
 | 1 | the owner, Nano Banana 3 | the mannequin from the front, then his turnaround (about 1 evening; the prompts on a tool page) |
 | 2 | the owner, a web tool | his 3D model and skeleton, from two tools (about 1 evening; the page walks him through) |
 | 3 | a session | the render script, the paint finish and the points; his run facing south and east at 12 frames |
-| 4 | the owner, Nano Banana 3 | the same run, south, drawn directly (method C), today's frames as the gist. v2.3.7165: the owner's first strip came from ChatGPT (8 frames, south), in the game behind `?newbro=1` by `tools/art/figure-render/newbro-strip.py` (card ART, "the first drawn facing"); then all five from ChatGPT; then the owner moved to Gemini, its south strip first (card ART, "Gemini") |
+| 4 | the owner, Nano Banana 3 | the same run, south, drawn directly (method C), today's frames as the gist. v2.3.7165: the owner's first strip came from ChatGPT (8 frames, south), in the game behind `?newbro=1` by `tools/art/figure-render/newbro-strip.py` (card ART, "the first drawn facing"); then all five from ChatGPT; then the owner moved to Gemini: all five from Gemini (card ART, "Gemini") |
 | 5 | a session | both in the game behind a switch (`?newbro=1`), each REPLACING today's run while on, never loaded beside it; on a preview link |
 
 **Finish line:** the owner watches both on his phone, in BroTown, running

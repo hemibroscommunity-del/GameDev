@@ -15,7 +15,8 @@
  * all five now the owner's own, 8 frames a facing (the render's size and
  * loop kept: newBroRun.js SCALE, LOOP_MS): first from ChatGPT, then the
  * owner moved to Gemini ("Change of plan here's Geminis first south run
- * strip"), facing you first; the notes in newBroRun.js say which is which.
+ * strip"), and all five are Gemini's now (newBroRun.js's notes name each
+ * facing's strip).
  *
  * With the switch on, his run REPLACES today's, for everyone this page draws
  * (you, other players, townsfolk walking: they all walk on the bro's run),

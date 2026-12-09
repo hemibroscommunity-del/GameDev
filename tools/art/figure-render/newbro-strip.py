@@ -195,7 +195,9 @@ def head_box_drawn(big, expect=None):
     shoulders are wider than his head: down from the crown, the run of
     solid pixels under it widens to the head's widest, narrows past the jaw
     (under 0.8 of that), and the head ends at the narrowest row there, the
-    neck, where the run starts to widen again into the shoulders."""
+    neck, where the run starts to widen again into the shoulders.  Above
+    the neck a side that jumps out more than 6 px in a row is something
+    beside his head, not head (a raised fist), and is cut back."""
     solid = big[..., 3] > ALPHA_THRESHOLD
     rows = np.nonzero(solid.any(axis=1))[0]
     if not len(rows):
@@ -213,6 +215,14 @@ def head_box_drawn(big, expect=None):
             x0 -= 1
         while x1 < len(line) - 1 and line[x1 + 1]:
             x1 += 1
+        if neck is None and len(spans) >= 4:
+            # v2.3.7165: a fist raised beside his head (Gemini's running
+            # down-left, frame 8) joins the run: the head's edge moves a few
+            # px a row, so a sudden jump on one side is not head
+            if x0 < spans[-1][2] - 6:
+                x0 = spans[-1][2]
+            if x1 > spans[-1][3] + 6:
+                x1 = spans[-1][3]
         w = x1 - x0 + 1
         if neck is None and widest and w < 0.8 * widest:
             neck = (r, w)
