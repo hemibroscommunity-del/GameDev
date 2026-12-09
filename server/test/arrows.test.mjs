@@ -316,6 +316,96 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   check('4. ...with none: nothing paid, nothing lands', none.relays.every((r) => r === false) && none.landed === 0, none);
 }
 
+/* v2.3.7200 (card ARW part 4, sitting 88's hold 1): a volley's arrows
+   pierce with no limit (src/game/playerActions.js), so an honest volley
+   through monsters in a line claims each monster once an arrow.  Counted per
+   claim, 3 arrows through 2 monsters landed 3 of 6 (and 3 of 9 through
+   three); counted per TARGET, each paid arrow hits each monster once, through
+   the real claim (combat.js _handleMonsterDamage) */
+{
+  const t = await setup();
+  const zc = t.room._getZoneConfig('meadow');
+  const spawn = (zc && zc.spawns && zc.spawns[0]) || { arch: 'fodder' };
+  let made = 0;
+  const mk = (dx) => {
+    const m = t.room._makeZoneMonster('meadow', zc, spawn, 'arw_line' + (made++), t.ps.x + dx, t.ps.y, 3);
+    m.x = t.ps.x + dx; m.y = t.ps.y;
+    m.hp = m.maxHp = 1e7; m.alive = true; m.atkCd = T + 1e9;
+    t.room.monsters[WHEEL_ZONE].push(m);
+    return m;
+  };
+  const claim = (m) => { const hp0 = m.hp; delete t.ps._monHitCad; t.room._handleMonsterDamage(t.session, { monsterId: m.id, zone: WHEEL_ZONE, slot: 'ranged', special: true, part: 3 }); return hp0 - m.hp > 0; };
+  /* `held` in the bag, three relays, then each arrow's claims on every
+     monster of `line` (`times` claims an arrow on each: 1 the page's own) */
+  const volley = (held, line, times = 1) => {
+    T += 10_000; t.ps._pveSpec = undefined; t.ps.mana = t.ps.maxMana = 1000;
+    t.ps._hitBucket = undefined;
+    if (held) t.ps.inventory.arrows = held; else delete t.ps.inventory.arrows;
+    const ms = line.map((dx) => mk(dx));
+    t.room._pveSpecialPaid(t.ps, T);
+    const relays = [0, 1, 2].map((i) => t.relay({ isSpecial: true, volley: 1, delayMs: i * 60 }));
+    const each = ms.map(() => 0);
+    for (let i = 0; i < 3 * times; i++) { T += 120; ms.forEach((m, k) => { if (claim(m)) each[k]++; }); }
+    return { paid: relays.filter((r) => r !== false).length, landed: each.reduce((a, b) => a + b, 0), each };
+  };
+  const two = volley(10, [300, 340]);
+  check('4. a volley of three through TWO monsters in a line lands 6, three on each (sitting 88: 3 of 6)', two.paid === 3 && two.landed === 6 && two.each.every((n) => n === 3), two);
+  const three = volley(10, [300, 340, 380]);
+  check('4. ...through THREE lands 9 (sitting 88: 3 of 9)', three.paid === 3 && three.landed === 9, three);
+  const oneTwo = volley(1, [300, 340]);
+  check('4. ...with ONE arrow paid, through two monsters: 2 land, one on each, never 3 or more', oneTwo.paid === 1 && oneTwo.landed === 2 && oneTwo.each.every((n) => n === 1), oneTwo);
+  const twoThree = volley(2, [300, 340, 380]);
+  check('4. ...with TWO paid through three: 6 land, two on each', twoThree.paid === 2 && twoThree.landed === 6 && twoThree.each.every((n) => n === 2), twoThree);
+  const script = volley(1, [300, 340], 3);
+  check('4. a script claiming each monster three times on ONE arrow paid lands one on each (2), never 3 for 1 again', script.paid === 1 && script.landed === 2, script);
+}
+
+/* ...and the same on players (combat.js _resolvePvPAttack, the per-player
+   take in its loop): a consented pair, two targets in a line, the target
+   named on each claim as the page names it */
+{
+  const t = await setup();
+  const others = ['bp_arw_p1', 'bp_arw_p2'];
+  for (const id of others) await join(t.room, fakeWs(id), id, { loginTaken: true, data: { x: 0, y: 0, z: WHEEL_ZONE } });
+  const B = others.map((id) => t.room.playerState[id]);
+  if (!t.room._pvpConsent) t.room._pvpConsent = new Map();
+  t.room._saveRpg = () => {}; t.room._saveRpgVitals = () => {}; t.room._queuePlayerStateFlush = () => {};
+  t.room.stateHistory = {};
+  let landed = Object.create(null);
+  const origApply = t.room._applyDamage.bind(t.room);
+  t.room._applyDamage = function (ps, raw, blk, opts) { if (ps && ps.id !== undefined) landed[ps.id] = (landed[ps.id] || 0) + 1; else { for (const id of others) if (t.room.playerState[id] === ps) landed[id] = (landed[id] || 0) + 1; } return origApply(ps, raw, blk, opts); };
+  const pvpVolley = (held, times = 1) => {
+    T += 10_000;
+    t.room._pvpHitLanes = new Map();
+    landed = Object.create(null);
+    if (held) t.ps.inventory.arrows = held; else delete t.ps.inventory.arrows;
+    t.ps.z = WHEEL_ZONE; t.ps.x = 0; t.ps.y = 0; t.ps.dead = t.ps.dying = false;
+    B.forEach((b, k) => {
+      Object.assign(b, { z: WHEEL_ZONE, x: 40 + 40 * k, y: 0, dead: false, dying: false, disconnected: false, blocking: false, dodging: false, _zoneEntryGraceUntil: 0 });
+      b.maxHp = 1e6; b.hp = 1e6;
+      t.room._pvpConsent.set(t.room._pvpPairKey(t.pid, others[k]), T + 3_600_000);
+    });
+    /* a paid PvP special window wide enough for every claim: what this asks
+       is the ARROWS' count, not pvpbalance's three a window */
+    t.room._pvpSpecialPaid(t.ps, T); t.ps._pvpSpecLeft = 99;
+    const relays = [0, 1, 2].map((i) => t.relay({ isSpecial: true, volley: 1, delayMs: i * 60 }));
+    for (let i = 0; i < 3 * times; i++) {
+      T += 60;
+      for (const id of others) { t.room._pvpHitLanes = new Map(); t.room._resolvePvPAttack(t.session, { kind: 'ranged', special: true, part: 3, range: 900, arc: 3, angle: 0, target: id }); }
+    }
+    const each = others.map((id) => landed[id] || 0);
+    return { paid: relays.filter((r) => r !== false).length, landed: each[0] + each[1], each };
+  };
+  const full = pvpVolley(10);
+  check('4. a volley of three through TWO players in a line lands 6, three on each', full.paid === 3 && full.landed === 6 && full.each.every((n) => n === 3), full);
+  const one = pvpVolley(1);
+  check('4. ...with ONE arrow paid: 2 land, one on each player, never 3 or more', one.paid === 1 && one.landed === 2 && one.each.every((n) => n === 1), one);
+  const script = pvpVolley(1, 3);
+  check('4. ...and a script claiming each player three times on one arrow still lands 2', script.paid === 1 && script.landed === 2, script);
+  const none = pvpVolley(0);
+  check('4. ...with none paid, nothing lands on a player', none.paid === 0 && none.landed === 0, none);
+}
+
 /* v2.3.7200 (card ARW part 3, sitting 87's mend 3): one honest shot pays ONE
    arrow -- its relay paid it, and a claim of it that misses the shot's
    reach or path falls to the lost path, which must not pay again */
@@ -435,6 +525,57 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   check('5. ...the migration itself: told the switch is off it waits (no arrows, no stamp, nothing failed)', r.waited === 'arrows-welcome' && !r.failed && pure._v === 23 && !pure.inventory.arrows, { r, pure });
 }
 
+/* v2.3.7200 (card ARW part 4, sitting 88's advice b): the switch turned back
+   on MID-SESSION pays a player online the welcome they waited for at their
+   join (a kept-body takeover never loads the record again): the arrows, the
+   stamp 24 and the put in one run, then their state; never twice */
+{
+  const storage = makeStorage();
+  const pid = 'bp_arw_live';
+  storage._store.set('rpg:' + pid, { coins: 50, inventory: { wood_pine_log: 1 }, level: 3, xp: 0, _quests: { tut_1: 'turnedIn' }, _v: 23 });
+  const t = await setup({ arrows: false }, { storage, pid });
+  await settle();
+  const before = arrowsOf(t.ps);
+  const states0 = t.sent('player_state').length + t.sent('state_sync').length;
+  delete t.room._liveFlags.arrows;
+  const b0 = storage.batches();
+  t.room._arrowsFlagChanged();
+  /* the moment it returns: the arrows in, the put issued (nothing awaited) */
+  const inRun = arrowsOf(t.ps) === 100 && (await t.room.state.storage.get('rpg:' + pid) || {})._v === RPG_SCHEMA_VERSION;
+  await settle();
+  const oneBatch = storage.batches() - b0;
+  const rec = storage._store.get('rpg:' + pid);
+  check('5. `arrows` turned back on mid-session: the player who waited gets the 100 at once, saved with its stamp 24 before their state is sent',
+    before === 0 && inRun && oneBatch === 1 && arrowsOf(t.ps) === 100 && rec && rec.inventory.arrows === 100 && rec._v === RPG_SCHEMA_VERSION
+    && t.sent('player_state').length + t.sent('state_sync').length > states0, { before, inRun, oneBatch, rec: rec && { inv: rec.inventory, v: rec._v } });
+  t.ps.inventory.arrows = 40;
+  t.room._liveFlags.arrows = false; t.room._arrowsFlagChanged();
+  delete t.room._liveFlags.arrows; t.room._arrowsFlagChanged();
+  t.room._saveRpg(pid, t.ps);
+  await settle();
+  check('5. ...and never twice: off and on again, 40 left stays 40, the record at 24', arrowsOf(t.ps) === 40 && storage._store.get('rpg:' + pid)._v === RPG_SCHEMA_VERSION && storage._store.get('rpg:' + pid).inventory.arrows === 40);
+}
+
+/* v2.3.7200 (card ARW part 4, sitting 88's advice a): the welcome waits ONLY
+   for a record owed it.  Waiting first held every record at 23: one still to
+   hand tut_1 in got the quest's 100 meanwhile and, once the switch was back
+   on, this top-up again (shot down to 20, it came back to 100) */
+{
+  const notOwed = { inventory: {}, _quests: { tut_1: 'active' }, _v: 23 };
+  const r1 = runRpgMigrations(notOwed, { arrows: false });
+  const full = { inventory: { arrows: 100 }, _quests: { tut_1: 'turnedIn' }, _v: 23 };
+  const r2 = runRpgMigrations(full, { arrows: false });
+  check('5. `arrows: false`: a record owed no welcome (tut_1 not handed in; or 100 held) never waits: stamped 24 at once',
+    !r1.waited && notOwed._v === RPG_SCHEMA_VERSION && !r2.waited && full._v === RPG_SCHEMA_VERSION && full.inventory.arrows === 100, { r1, notOwed, r2, full });
+  /* ...so it hands tut_1 in (the quest's 100), shoots 80, and the switch
+     comes back on: no second 100 */
+  notOwed._quests.tut_1 = 'turnedIn';
+  notOwed.inventory.arrows = 20;
+  const r3 = runRpgMigrations(notOwed);
+  check('5. ...and that record, handing tut_1 in while the switch was off and shooting down to 20, gets no top-up when it is back on',
+    notOwed.inventory.arrows === 20 && !r3.changed, { r3, inv: notOwed.inventory });
+}
+
 /* ── 6. firemaking reads `arrows` as no log ── */
 {
   const t = await setup();
@@ -458,6 +599,21 @@ const arrowsOf = (ps) => (ps.inventory && Object.prototype.hasOwnProperty.call(p
   check('8. ...carving is refused (`off`), nothing changed', t.sent('carve_refused').slice(-1)[0]?.payload.why === 'off' && t.ps.inventory.wood_pine_log === 1 && arrowsOf(t.ps) === 4);
   T += 5000;
   check('8. ...a volley\'s window and a player claim need no arrow', t.room._arrowsVolleyPaid(t.ps, T) === true && t.room._arrowsPvpDry(t.ps, false, T) === false && t.room._arrowsPvpDry(t.ps, true, T) === false);
+}
+/* v2.3.7200 (card ARW part 4, sitting 88's hold 2): the LOST path with the
+   flag off -- a claim whose relay never came (bowshot.js _bowShotTake's
+   `drawn` branch) spends no bag arrow.  _arrowLostPay's own `_arrowsOn()`
+   is the only thing between that claim and a bag arrow: deleted, the
+   cases above stayed green */
+{
+  const t = await setup({ arrows: false });
+  t.ps.inventory.arrows = 7;
+  T += 5000;
+  const landed = t.drop('m_a') === false;
+  T += 400;
+  const second = t.drop('m_b') === false;
+  check('8. `arrows: false`: a claim with no relay (the lost path) lands and leaves the bag\'s arrows untouched (7)', landed && arrowsOf(t.ps) === 7, { landed, second, arrows: arrowsOf(t.ps) });
+  check('8. ...and asked directly, the lost path pays nothing', t.room._arrowLostPay(t.ps, T) === true && arrowsOf(t.ps) === 7);
 }
 {
   const t = await setup({ bowshot: false });

@@ -249,7 +249,12 @@ const volleyRelay = (p, n) => { for (let i = 0; i < n; i++) p.room._arrowPay(p.s
   /* v2.3.7200 (card ARW part 3): a bow special's claim lands one an arrow
      PAID (arrows.js _arrowsVolleyTake; arrows.test §4 drops the claim past
      them), so the fourth claim's arrow is relayed too: what this asks is
-     the WINDOW's three */
+     the WINDOW's three.  Part 4 (sitting 88): the arrows are counted per
+     target, so with three relayed a fourth claim on this one monster is
+     dropped by the ARROWS (arrows.test §4), never reaching this rule; the
+     fourth relay (an honest page never sends one) keeps this check on
+     hitproof's own downgrade -- planted (_pveSpecialTake always yes for a
+     bow), the fourth check goes red */
   volleyRelay(p, 4);
   const vol = [];
   for (let i = 0; i < 4; i++) { T += 250; vol.push(hit(p, v, { slot: 'ranged', special: true, part: 3 })); }

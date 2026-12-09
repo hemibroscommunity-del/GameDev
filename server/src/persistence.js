@@ -231,6 +231,12 @@ export const persistenceMethods = {
     } else {
       this._rpgSaveV.delete(playerId);
     }
+    /* v2.3.7200 (card ARW part 4, sitting 88's advice b): who waited on the
+       arrows' welcome, so a switch turned back on mid-session pays them
+       (arrows.js _arrowsWelcomeWaited); any other load forgets it */
+    if (!this._arrowsWaiting) this._arrowsWaiting = new Set();
+    if (!newer && mig && mig.waited === 'arrows-welcome') this._arrowsWaiting.add(playerId);
+    else this._arrowsWaiting.delete(playerId);
   },
 
   /* ═══ v2.3.5083: THE JOIN'S `_econ` REACHES THE NEXT SAVE ═══
