@@ -41,8 +41,8 @@
  * Bank's door, the Hotel's rest, Lil Bro's race, the farm plots' ground) is
  * not here: docs/plan/census/STL-stalltown.md lists it.
  */
-import { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE } from '../data/stallTownRows.js';
-export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE };
+import { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE, STALL_EDGE, STALL_EDGE_DOOR } from '../data/stallTownRows.js';
+export { STALL_ROWS, STALL_DOORS, STALL_MAYOR_NAME, STALL_FREE, STALL_EDGE, STALL_EDGE_DOOR };
 
 /* `?stalltown` is read on the page through the one reader (switches.js
    swHas('stalltown')); the plan's copy of its word is plan.js
@@ -79,12 +79,24 @@ export const STALL_PICTURE = Object.freeze({ src: '/sprites/props/market-stall.p
    (tools/art/forge-stall-standin.py: the plain stall and a drawn red
    banner); tools/art/forge-stall.mjs lays his in at the same paths.  Anyone
    not listed keeps the plain stall. */
-export const STALL_ART = Object.freeze(Object.assign(Object.create(null), {
+const _art = Object.assign(Object.create(null), {
   'Blacksmith Bro': Object.freeze({
     key: 'forge', src: '/sprites/props/stall-forge.png', w: 160, back: 14,
     banner: Object.freeze({ src: '/sprites/props/stall-forge-banner.png', h: 40, beam: Object.freeze([-0.3, 0.36]) }),
   }),
-}));
+});
+/* v2.3.7164 (card ART, part 14): the four buildings and two tents at the
+   market's edge (stallTownRows.js STALL_EDGE), each its keeper's picture:
+   today's building, read as colour numbers (`stall=1`: paletteLoad.js reads
+   a sheet page so, the memory law's 256 colours).  Its foot is `back` px
+   behind his feet: STALL_EDGE_DOOR for a keeper at its door, and for the
+   Mayor the whole way from his spot in the square's middle to the hall north
+   of the market (`at` is straight north of him: the suite holds it). */
+for (const e of STALL_EDGE) {
+  const back = e.keeper === STALL_MAYOR_NAME ? STALL_MAYOR[1] - e.at[1] : STALL_EDGE_DOOR;
+  _art[e.keeper] = Object.freeze({ key: e.frame, src: e.src, sheet: true, w: e.w, back, kind: e.kind });
+}
+export const STALL_ART = Object.freeze(_art);
 /** The stall picture of the one called `name`: his own, or the plain one. */
 export function stallArtFor(name) {
   return (name && STALL_ART[name]) || null;
@@ -103,6 +115,11 @@ export function stallSpots(c) {
     });
   });
   out.set(STALL_MAYOR_NAME, { x: c.x + STALL_MAYOR[0], y: c.y + STALL_MAYOR[1] });
+  /* v2.3.7164: the keepers of the buildings and tents at the market's edge,
+     at their doors (the Mayor stays in the middle) */
+  for (const e of STALL_EDGE) {
+    if (e.keeper !== STALL_MAYOR_NAME) out.set(e.keeper, { x: c.x + e.at[0], y: c.y + e.at[1] + STALL_EDGE_DOOR });
+  }
   return out;
 }
 
@@ -111,7 +128,9 @@ export function stallSpots(c) {
  *  (STALL_FREE: they stand free in the square, ART-REMAKE-PLAN 13b); the
  *  Mayor has none either (he stands in its middle). */
 export function hasStall(name) {
-  return !!name && name !== STALL_MAYOR_NAME && STALL_FREE.indexOf(name) < 0;
+  if (!name) return false;
+  if (STALL_ART[name]) return true;   /* v2.3.7164: his own picture -- a stall, a tent or a building (the Mayor's Town Hall) */
+  return name !== STALL_MAYOR_NAME && STALL_FREE.indexOf(name) < 0;
 }
 
 /** The stalls to draw: [{ name, x, y }] -- the foot of each picture (its
@@ -119,7 +138,11 @@ export function hasStall(name) {
  *  nor have the five who keep no building (hasStall). */
 export function stallFeet(c) {
   const out = [];
-  for (const [name, at] of stallSpots(c)) if (hasStall(name)) out.push({ name, x: at.x, y: at.y - STALL_PICTURE.back });
+  for (const [name, at] of stallSpots(c)) {
+    if (!hasStall(name)) continue;
+    const own = STALL_ART[name];   /* v2.3.7164: a building's foot is its own `back` behind him */
+    out.push({ name, x: at.x, y: at.y - (own ? own.back : STALL_PICTURE.back) });
+  }
   return out;
 }
 

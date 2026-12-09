@@ -60,19 +60,24 @@ const names = WD.WHEEL_TOWNSFOLK.map((f) => f.name).concat(['Mayor Bro']);
 ok('1. all 21 townsfolk (WHEEL_TOWNSFOLK\'s 20 and the Mayor) have a place, and nobody else',
   names.length === 21 && spots.size === 21 && names.every((n) => spots.has(n)), { size: spots.size, missing: names.filter((n) => !spots.has(n)) });
 const listed = ST.STALL_ROWS.flat().filter(Boolean);
-ok('1. each has ONE place in the rows (no name twice), twenty in the rows, the Mayor in none',
-  listed.length === 20 && new Set(listed).size === 20 && !listed.includes('Mayor Bro'), listed);
+/* v2.3.7164 (card ART, part 14): the keepers of the buildings and tents at
+   the market's edge are not in the rows (STALL_EDGE) */
+const edgeKeepers = ST.STALL_EDGE.map((e) => e.keeper).filter((n) => n !== 'Mayor Bro');
+ok('1. each has ONE place (no name twice in the rows, none both in the rows and at the edge): fifteen in the rows, five at the market\'s edge, the Mayor in neither',
+  listed.length === 15 && new Set(listed).size === 15 && !listed.includes('Mayor Bro') && edgeKeepers.length === 5
+    && edgeKeepers.every((n) => !listed.includes(n)) && listed.concat(edgeKeepers).length === 20, { listed, edgeKeepers });
 /* v2.3.7163 (card ART, part 13): the owner's split (ART-REMAKE-PLAN 13b):
    the five who keep no building stand free in the square, with no stall */
 const keepers = Object.keys(ST.STALL_DOORS).map((id) => ST.STALL_DOORS[id].keeper);
 ok('1. the five who keep no building (STALL_FREE) are townsfolk in the rows, keep no plot\'s door, and have no stall',
   ST.STALL_FREE.length === 5 && ST.STALL_FREE.every((n) => listed.includes(n) && !keepers.includes(n) && !ST.hasStall(n))
     && !ST.stallFeet(C).some((s) => ST.STALL_FREE.includes(s.name)), ST.STALL_FREE);
-ok('1. ...so fifteen stalls, each of a plot\'s keeper, and the Mayor at none (he keeps the Town Hall from the square\'s middle)',
-  ST.stallFeet(C).length === 15 && ST.stallFeet(C).every((s) => keepers.includes(s.name) && ST.hasStall(s.name))
-    && !ST.stallFeet(C).some((s) => s.name === 'Mayor Bro') && !ST.hasStall('Mayor Bro') && !ST.hasStall(''), ST.stallFeet(C).map((s) => s.name));
-ok('1. a stall stands behind (north of) its townsperson, by its picture\'s `back`',
-  ST.stallFeet(C).every((s) => { const at = spots.get(s.name); return at.x === s.x && at.y - s.y === ST.STALL_PICTURE.back && s.y < at.y; }));
+ok('1. ...so sixteen pictures, each of a plot\'s keeper: ten stalls, and the four buildings and two tents (the Mayor\'s the Town Hall)',
+  ST.stallFeet(C).length === 16 && ST.stallFeet(C).every((s) => keepers.includes(s.name) && ST.hasStall(s.name))
+    && ST.stallFeet(C).filter((s) => !(ST.STALL_ART[s.name] && ST.STALL_ART[s.name].sheet)).length === 10
+    && ST.hasStall('Mayor Bro') && !ST.hasStall(''), ST.stallFeet(C).map((s) => s.name));
+ok('1. each picture stands behind (north of) its townsperson, by its `back`',
+  ST.stallFeet(C).every((s) => { const at = spots.get(s.name), own = ST.STALL_ART[s.name]; return at.x === s.x && at.y - s.y === (own ? own.back : ST.STALL_PICTURE.back) && s.y < at.y; }));
 
 /* ── 2 ── */
 const pts = [...spots.entries()];
@@ -83,8 +88,8 @@ for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
 }
 const TAP_APART = 88 / 0.474;   /* two tap circles, game px, at the upright phone's measured scale */
 ok(`2. no two closer than two tap circles (${Math.round(TAP_APART)} game px): the nearest two ${Math.round(nearest)} apart (${pair})`, nearest >= TAP_APART, { nearest, pair });
-const wide = Math.max(...pts.map(([, p]) => Math.abs(p.x - C.x)));
-ok(`2. all inside an upright phone's 822 game px across with a figure to spare (the outermost ${wide} from the middle, under 411 - 60)`, wide <= 411 - 60, wide);
+const wide = Math.max(...pts.filter(([n]) => !edgeKeepers.includes(n)).map(([, p]) => Math.abs(p.x - C.x)));
+ok(`2. the market (all but the five at its edge) inside an upright phone's 822 game px across with a figure to spare (the outermost ${wide} from the middle, under 411 - 60)`, wide <= 411 - 60, wide);
 ok('2. the Mayor is in the square\'s open middle: nobody within two tap circles of him',
   pts.every(([n, p]) => n === 'Mayor Bro' || Math.hypot(p.x - spots.get('Mayor Bro').x, p.y - spots.get('Mayor Bro').y) >= TAP_APART));
 
@@ -136,9 +141,10 @@ ok('6. the page: in the stall town a townsperson stands at his stall and the May
     && SP.folkSpotAt(ace, [], C, false) === null && SP.folkSpotAt(ace, [den], null, true) === null
     && SP.stallMayorAt(C, true).y === spots.get('Mayor Bro').y && SP.stallMayorAt(C, false) === C && SP.stallMayorAt(null, true) === null
     && SP.stallTownOn() === false);
-ok('6. the page: a stall behind a keeper in the stall town only, never behind the five who keep no building (BroTown.jsx asks folkHasStall)',
+ok('6. the page: a stall behind a keeper in the stall town only, never behind the five who keep no building (BroTown.jsx asks folkHasStall, for the townsfolk and the Mayor)',
   SP.folkHasStall('Ace', true) === true && SP.folkHasStall('Ace', false) === false && SP.folkHasStall('Bean', true) === false
-    && findIn('ui', /stall: folkHasStall\(f\.name\)/).length === 1);
+    && SP.folkHasStall('Mayor Bro', true) === true
+    && findIn('ui', /stall: folkHasStall\(f\.name\)/).length === 1 && findIn('ui', /stall: folkHasStall\(npc\.name\)/).length === 1);
 const day = src('src/game/townsfolkDay.js');
 ok('6. ...and their day\'s walk is off there: folkWalkWanted is false in the stall town (they stand still)',
   /const _off = sw\('folkwalk'\) \|\| stallTownOn\(\);/.test(day) && /export function folkWalkWanted\(\) \{ return !_off; \}/.test(day));
@@ -146,6 +152,46 @@ ok('6. ...and their day\'s walk is off there: folkWalkWanted is false in the sta
 const pre = src('src/rendering/preloadAnimations.js'), art = src('src/rendering/stallArt.js');
 ok('the stall\'s picture loads behind the loading screen (a group of preloadWorldAnimations), in the stall town only',
   /\n\s*stallArt: loadStallArt\(\),/.test(pre) && /import \{ loadStallArt \} from '\.\/stallArt\.js'/.test(pre) && /if \(!stallTownOn\(\)\) return Promise\.resolve\(null\);/.test(art) && /loadSetLater\(/.test(art));
+
+/* ── 7. v2.3.7164 (card ART, part 14): the four buildings and two tents at the market's edge ── */
+const E = ST.STALL_EDGE;
+const SPLIT = { townhall: ['building', 'Town Hall'], saloon: ['building', 'Saloon'], bank: ['building', 'Bank'], hotel: ['building', 'Hotel'], guildhall: ['tent', 'Guild Hall'], gambling: ['tent', 'Gambling Den'] };
+ok('7. the owner\'s split: four buildings (the Town Hall, the Tavern -- the Saloon\'s plot --, the Bank, the Hotel) and two tents (the Guild Hall, the Gambling Den), each kept by its plot\'s keeper',
+  E.length === 6 && E.every((e) => SPLIT[e.door] && SPLIT[e.door][0] === e.kind && ST.STALL_DOORS[e.door] && ST.STALL_DOORS[e.door].keeper === e.keeper && ST.STALL_DOORS[e.door].name === SPLIT[e.door][1])
+    && new Set(E.map((e) => e.door)).size === 6 && E.filter((e) => e.kind === 'building').length === 4, E.map((e) => [e.door, e.kind, e.keeper]));
+const sheets = E.map((e) => {
+  const page = /^\/world\/objects\/buildings-\d+\.png$/.test(e.src) ? 'public' + e.src : null;
+  const j = page ? JSON.parse(src(page.replace(/\.png$/, '.json'))) : null, f = j && j.frames && j.frames[e.frame];
+  return { e, f: f && f.frame, scale: j ? +j.meta.scale : 0, png: !!page && src(page).length > 0 && j.meta.image === page.split('/').pop() };
+});
+ok('7. each drawn from today\'s building (its sheet holds its frame), at its width in game px (the frame over the sheet\'s 2 picture px a game px)',
+  sheets.every((q) => q.png && q.f && q.f.x === 0 && q.f.y === 0 && q.scale === 2 && q.e.w === q.f.w / q.scale && q.e.frame === q.e.door + '-1'),
+  sheets.map((q) => [q.e.frame, q.f, q.scale, q.e.w]));
+ok('7. each its keeper\'s own picture, read as colour numbers (a sheet page: stall=1, paletteLoad.js), its foot at `at` from the square\'s middle',
+  E.every((e) => { const a = ST.STALL_ART[e.keeper], f = ST.stallFeet(C).find((s) => s.name === e.keeper); return a && a.sheet && a.key === e.frame && f && f.x === C.x + e.at[0] && f.y === C.y + e.at[1]; })
+    && /\[\?&\]stall=1\(&\|\$\)/.test(src('src/rendering/paletteLoad.js')) && /'stall=1'/.test(src('src/rendering/stallArt.js')));
+ok('7. the Mayor stays in the square\'s middle, the Town Hall straight north of him beyond the market; the others stand at their doors',
+  E[0].keeper === 'Mayor Bro' && E[0].at[0] === ST.STALL_MAYOR[0] && spots.get('Mayor Bro').y === C.y + ST.STALL_MAYOR[1]
+    && E.slice(1).every((e) => { const p = spots.get(e.keeper); return p.x === C.x + e.at[0] && p.y === C.y + e.at[1] + ST.STALL_EDGE_DOOR; }));
+/* the pictures' boxes (game px: `w` wide, the frame's height over the scale,
+   standing on the foot), and the market's own: the stalls and the figures */
+const boxes = sheets.map((q) => ({ n: q.e.frame, x0: C.x + q.e.at[0] - q.e.w / 2, x1: C.x + q.e.at[0] + q.e.w / 2, y0: C.y + q.e.at[1] - q.f.h / q.scale, y1: C.y + q.e.at[1] }));
+const meet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const market = [];
+for (const [n, p] of spots) {
+  if (edgeKeepers.includes(n)) continue;
+  market.push({ n, x0: p.x - 80, x1: p.x + 80, y0: p.y - 140, y1: p.y + 60 });   /* a stall (150 x 112 behind him) or a figure, and his name plate */
+}
+const clash = [];
+for (let i = 0; i < boxes.length; i++) {
+  for (let j = i + 1; j < boxes.length; j++) if (meet(boxes[i], boxes[j])) clash.push([boxes[i].n, boxes[j].n]);
+  for (const m of market) if (meet(boxes[i], m)) clash.push([boxes[i].n, m.n]);
+  for (const k of edgeKeepers) {   /* a keeper and his plate, never under another picture drawn in front of him (a lower foot) */
+    const p = spots.get(k), fig = { x0: p.x - 30, x1: p.x + 30, y0: p.y - 95, y1: p.y + 60 };
+    if (boxes[i].y1 > p.y && meet(boxes[i], fig)) clash.push([boxes[i].n, k]);
+  }
+}
+ok('7. no picture over another, over the market, or over a keeper in front of it', clash.length === 0, clash);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
