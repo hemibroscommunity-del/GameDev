@@ -1,7 +1,7 @@
 card: ARW
 branch: claude/arw-worker (PR 1 #2644, tag 7200); claude/arw-page (PR 2 #2646, tag 7201, PR 1 merged in)
 prs: PR 1 #2644 and PR 2 #2646: sitting 87's six mends done in part 3, both merged with main (LDB #2643, #2640); READY to the orchestrator once both are green
-state: review
+state: ready
 
 Done (parts 1 and 2):
 - PR 1 (`server/src/arrows.js` + bowshot/combat/index/join/data/migrations 23->24/wire/bag roads): the spend at the relay, the lost-claim pay, the volley and PvP gates, the carve, the welcome, cap+flag `arrows` (needs `bowshot`).
