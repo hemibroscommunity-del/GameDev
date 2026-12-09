@@ -637,3 +637,18 @@ placeholders keep the drawn overlap: the redraw puts the blue leg in front.
 Gemini is asked to redraw frames 5-8 only; the filled strip lays in for
 east with `--feet 1,5` (frame 2's boot is down; frame 1's is still
 reaching).
+
+**Running right, a real cycle** (the owner, from the placeholder sheet and
+two frames Gemini drew one at a time: *"Ok I think I did it. Here is
+east"*). The first strip of running right with two different steps: his
+trouser pocket, on the outside of his near thigh, shows which leg is near,
+and it changes legs from one half to the other (on the trailing leg in
+frame 1, the raised front knee in 4, the landing leg in 5, the trailing leg
+in 8). Frames 5-8 keep frames 1-4's outlines (a colour difference of 10-21
+in 255 from the frame four on, where the copies were 4), as a side-on run's
+two steps do. It replaces `run-east-gemini.png` (the guide-based redo is in
+the history). A boot is on the ground in every frame (the back boot's toe
+in 4 and 8); a boot lands on 1 and 5 (`--feet 0,4`); the drawing already
+bobs his head 5 px, so the bounce adds nothing. His head box is 54-56 px
+wide in frames 5 and 6, against 50 (it reaches further back there): a hat
+there would sit 1-2 game px back.
