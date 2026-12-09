@@ -12,7 +12,9 @@
  * the loop).  Then the owner chose DRAWN frames (method C: "nano banana 3
  * sprite sheets in 2d would just be better"): a facing drawn as a strip by
  * an image maker is laid in by `newbro-strip.py` in place of its render:
- * all five now the owner's own, 8 frames a facing (the render's size and
+ * all five now the owner's own, 8 frames a facing, running right 12
+ * (v2.3.7165: "Try this instead for east run"; its frames show shorter,
+ * its footsteps still at south's pace: newBroLoopMs) (the render's size and
  * loop kept: newBroRun.js SCALE, LOOP_MS): first from ChatGPT, then the
  * owner moved to Gemini ("Change of plan here's Geminis first south run
  * strip"), and all five are Gemini's now (newBroRun.js's notes name each

@@ -711,3 +711,27 @@ strikes (frames 1 and 5) no longer show briefly, every frame 92 ms at the
 walk, as in every other facing. The footsteps stay at running down's pace
 (a 738 ms loop). The shares stay in the code for a facing given one again
 (`east: 0.6` was the row); `newbro-frame-times.test` still holds them.
+
+**Running right in twelve frames** (the owner: *"Try this instead for east
+run"*, a grid: two rows of six under "Frame 1" to "Frame 12" labels and a
+title, on white). `tools/art/figure-render/grid-strip.py` (new) makes the
+grid one see-through strip for `newbro-strip.py`: the white joined to the
+edge cut out, and any white pocket shut in by his limbs of 60 px or more
+(the gaps between arm and body in frames 5, 9 and 11 were 90-346 px; the
+white of his eye is 23 at most, and stays); a 3 px band round them unmixed
+from white; the rows found by what is drawn in them, the short bands (the
+title, the labels) cleared; each row stood on one ground, the median of
+its figures' lowest rows (the two rows' grounds were 500 px apart, the
+labels 503). The grid is `run-east-gemini-grid.jpg`; the strip from it is
+`run-east-gemini.png` (the eight-frame ones before it are in the history).
+Laid in with `--feet 0,6`: a boot lands on frames 1 and 7, after frames 12
+and 6 with both boots in the air (about 30 px over the ground in the grid).
+The loop stays 738 ms (two footsteps at running down's pace), so each of
+the twelve frames shows 62 ms at the walk, against 92 for the eight of
+every other facing; every frame alike (`HEEL_SHARE` empty). His head bobs
+8 cell px as drawn (crowns 32, 38, 36, 22, 22, 22, 30, 38, 36, 34, 22, 22
+in the game's 256 frame: the second step's passing frame, 10, is 6 px
+lower than the first's, 4, as drawn). His head box is 56-58 px wide in
+frames 1 and 2, against 50 (his back shoulder runs into it there): a hat
+there would sit a game px or two back. The grid's skin is a more orange
+tone than the other facings' strips.
