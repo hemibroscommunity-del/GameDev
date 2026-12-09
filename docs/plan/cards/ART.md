@@ -522,3 +522,25 @@ around"*.
   and 8 and away in the others. The owner has a strict prompt for a new
   strip, its 8 poses named frame by frame (the near leg's step, then the
   far leg's; arms opposite; his right side to us in every frame).
+
+**The owner's new running-right strip** (*"Is this better"*): better. 8
+different poses, his back turned to us in every one (the chest no longer
+flips), and real time in the air: frames 4 and 8 have both boots off the
+ground (their soles 43-46 strip px over the others'), so a boot lands on
+frames 1 and 5 (`--feet 0,4`). Still one step drawn twice: frames 5-8
+are frames 1-4 again (the same arm and the same leg forward), which may
+read as a skip on the phone; the owner judges it there. The old strip is
+replaced (it is in git).
+
+- **The bounce, moved:** lowest a quarter step after a boot lands (his
+  foot flat under him) and highest three quarters on (in the air), no
+  longer lowest on the landing frame itself: this strip shows him in the
+  air the frame before each landing, and a runner is highest there.
+- **The bounce, even:** 4 px added to every facing bobbed him 4 px
+  running away (that strip is drawn level) and 8 running right (the new
+  strip already rises 5 px into its frames in the air). The world's up
+  and down is the same whichever way he faces, so `--bounce` (default 5
+  cell px) is now his head's WHOLE rise and fall, and `top_up()` adds the
+  least lift that reaches it: south 4.25 px added, southwest 2.55, east
+  0.15, northeast 1.05, north 5.25. His head swings 5 px a step in every
+  facing (the newBroRun.js notes say what was added).
