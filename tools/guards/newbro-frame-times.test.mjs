@@ -2,9 +2,11 @@
  * The owner, of running right: "Can you slow down east jog a bit just the
  * frame to frame not the run speed. Maybe quicker transition specifically
  * for just when heel strikes ground and transitions to next frame where foot
- * is flat too".  src/rendering/newBro.js gives a facing its own loop at the
- * walk (LOOP_AT_WALK) and a short heel strike (HEEL_SHARE: the frames a boot
- * lands on, RUN.FOOT_FRAMES).  This fails:
+ * is flat too", then "Just time the footsteps of east consistently with the
+ * footsteps of south".  src/rendering/newBro.js gives every facing a loop of
+ * one footstep's time (STEP_MS, south's) a boot it lands, and running right a
+ * short heel strike (HEEL_SHARE: the frames a boot lands on,
+ * RUN.FOOT_FRAMES).  This fails:
  *
  *   1. the frames' ends not rising to exactly 1 (a loop that skips or holds);
  *   2. a heel strike not shorter than every other frame, or the others not
@@ -13,11 +15,13 @@
  *      fraction of any loop share (a negative one: running backward);
  *   4. a share that makes no sense (none, all heels, an other frame of no
  *      time) taken: frameEnds gives null, the renderer's even frames stand;
- *   5. with the switch off (node: no page) anything but the even frame.
+ *   5. with the switch off (node: no page) anything but the even frame;
+ *   6. a facing whose footsteps do not fall at south's pace (its loop over
+ *      its landings not south's).
  * Break: newBro.js frameEnds `at += heels.includes(i) ? other : heel` ->
  * FAIL 2.
  */
-import { frameEnds, frameAt, newBroFrameAt, newBroLoopMs } from '../../src/rendering/newBro.js';
+import { frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS } from '../../src/rendering/newBro.js';
 import * as RUN from '../../src/rendering/newBroRun.js';
 
 let failed = 0;
@@ -46,7 +50,9 @@ check('4: an other frame of no time: even frames stand', frameEnds(2, [0], 2) ==
 check('4: a heel out of the loop is not one', frameEnds(8, [9], 0.6) === null);
 
 check('5: switch off, the even frame', newBroFrameAt('east', 0.01, 8, 5) === 5);
-check('5: switch off still knows the loop: east and its mirror alike', newBroLoopMs('east') === newBroLoopMs('west') && newBroLoopMs('north') === RUN.LOOP_MS, [newBroLoopMs('east'), newBroLoopMs('west'), newBroLoopMs('north')]);
+const pace = ['south', 'southwest', 'east', 'northeast', 'north', 'west', 'northwest', 'southeast'].map((d) => [d, newBroLoopMs(d) / RUN.FOOT_FRAMES[d].length]);
+check("6: every facing's footsteps at south's pace", pace.every(([, p]) => Math.abs(p - STEP_MS) < 1e-9) && Math.abs(STEP_MS - RUN.LOOP_MS / RUN.FOOT_FRAMES.south.length) < 1e-9, pace);
+check('6: running right and left alike', newBroLoopMs('east') === newBroLoopMs('west'), [newBroLoopMs('east'), newBroLoopMs('west')]);
 
 console.log(failed ? `\n${failed} FAIL` : '\nall ok');
 process.exit(failed ? 1 : 0);

@@ -41,27 +41,34 @@ export const newBroRun = (pose) => NEWBRO && pose === 'jog';
 /** His run's sheet for a source facing (west, north-west and south-east are
  *  the game's mirrors, as today's). */
 export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
-/** His loop at the walk, ms: the ground's pace under his planted boot. */
-export const NEWBRO_LOOP_MS = RUN.LOOP_MS;
-
 /* ═══ v2.3.7165: A FACING'S OWN FRAME TIMES ═══
    The owner, of running right: "Can you slow down east jog a bit just the
    frame to frame not the run speed. Maybe quicker transition specifically
    for just when heel strikes ground and transitions to next frame where
    foot is flat too".  Only how long each drawn frame shows: his speed over
    the ground is the move's, untouched (the loop still follows it, as every
-   facing's does: playerSprites jogCycle).  LOOP_AT_WALK is a facing's loop
-   at the walk, ms (the rest: RUN.LOOP_MS); HEEL_SHARE how long a frame a
+   facing's does: playerSprites jogCycle).  HEEL_SHARE is how long a frame a
    boot lands on (RUN.FOOT_FRAMES, the heel strike) shows against an even
    frame, the other frames sharing what it gives up.  West is east's mirror,
-   so it runs the same. */
+   so it runs the same.
+   The loop: east's was made slower (900 ms, then 1100: "Slow down east
+   frame to frame by about 50%"), then the owner: "Just time the footsteps
+   of east consistently with the footsteps of south. Frames should be sped
+   up a bit. It's hard for me to eyeball it."  So every facing's footsteps
+   fall at south's pace: a loop is STEP_MS for each boot it lands
+   (RUN.FOOT_FRAMES), south's loop over its two. */
 const MIRROR = Object.freeze({ west: 'east', northwest: 'northeast', southeast: 'southwest' });
-const LOOP_AT_WALK = Object.freeze({ east: 1100 });   /* 900 first; the owner: "Slow down east frame to frame by about 50%" (of the 738) */
 const HEEL_SHARE = Object.freeze({ east: 0.6 });
 const srcDir = (dir) => MIRROR[dir] || dir;
+/** A footstep's time at the walk, ms: south's (its loop over its landings). */
+export const STEP_MS = RUN.LOOP_MS / ((RUN.FOOT_FRAMES.south || [0, 0]).length || 2);
 
-/** A facing's loop at the walk, ms. */
-export const newBroLoopMs = (dir) => LOOP_AT_WALK[srcDir(dir)] || RUN.LOOP_MS;
+/** A facing's loop at the walk, ms: a footstep's time for each boot it
+ *  lands, so its footsteps fall at south's pace. */
+export const newBroLoopMs = (dir) => {
+  const land = RUN.FOOT_FRAMES[srcDir(dir)];
+  return land && land.length ? STEP_MS * land.length : RUN.LOOP_MS;
+};
 
 /** Where each frame of a loop of `n` ends, a 0..1 share of the loop: the
  *  frames in `heels` get `heel` of an even frame, the others the rest. */

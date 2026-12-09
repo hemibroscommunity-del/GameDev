@@ -69,7 +69,7 @@ from derive_body_tops import top_xy  # noqa: E402
 
 CELL, UP = 128, 2           # a sheet's frame, and the game's 256-unit frame over it
 FEET_AT = 112               # the cycle's median lowest row in the 128 cell
-BOUNCE = 8                  # his head's whole rise and fall in a run, cell px (see top_up()); v2.3.7165: 5, then the owner: "Try bigger bob"
+BOUNCE = 5                  # his head's whole rise and fall in a run, cell px (see top_up()); v2.3.7165: 8 tried ("Try bigger bob"), then "Go back to the 5 point bob"
 HEAD_ROWS = 0.16            # the top of a figure the head's centre is read in (of its height)
 REF = 'south'               # the facing whose head the others' measure falls back to: facing you, his neck always shows
 MIRRORS = {'west': 'east', 'northwest': 'northeast', 'southeast': 'southwest'}

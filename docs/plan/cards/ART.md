@@ -676,3 +676,17 @@ still follows it. The renderer's two jog clocks (yours, other players')
 ask `newBroFrameAt` for the frame; any facing without times of its own,
 and the switch off, keep the even frames. Running left is the mirror, the
 same. `tools/guards/newbro-frame-times.test.mjs` holds the shares.
+
+**Back to the 5 px bob; running right's footsteps at running down's pace**
+(the owner: *"Go back to the 5 point bob. Just time the footsteps of east
+consistently with the footsteps of south. Frames should be sped up a bit.
+It's hard for me to eyeball it."*). `BOUNCE` is 5 again (the sheets and
+measures are exactly as before the 8). The loop: `newBro.js` no longer
+gives a facing a loop by hand (`LOOP_AT_WALK` is gone): every facing's loop
+is `STEP_MS` (south's loop over its landings, 369 ms at the walk) for each
+boot it lands, so footsteps fall at the same pace whichever way he runs.
+Every facing lands twice a loop, so all five loop in 738 ms; running right
+is back from 1100. The quick heel strike stays (0.6 of an even frame: 55
+ms at the walk, the other frames 105). `newbro-frame-times.test` check 6
+holds the pace. A GIF of south and east side by side with each footstep
+marked, east shifted to land with south, showed the markers together.
