@@ -54,6 +54,13 @@
 7. A message sent a shot: cost-guard.
 8. The flag off still spending: the suite.
 
+9. (sitting 88, hold 1) A volley's piercing arrows landing one claim an arrow instead of one a target an arrow (3 arrows through 2 monsters landing 3, not 6), or the extras rolled as ordinary hits (3 for 1 again): arrows.test §4's line cases, on monsters and on players.
+10. (sitting 88, hold 2) `_arrowLostPay`'s own switch question deleted (a lost claim spends a bag arrow with `arrows: false`): arrows.test §8's lost-path case.
+
+## Next jobs (not now)
+
+- bowshot.js `_bowShotTake` (about :279, sitting 88's advice c): a CREDITED shot (an arrow paid at its relay that covered one lost claim) keeps its own target too, so a script that sends a relay and then a lost claim on a second monster gets two hits for one arrow. Mend: a credited shot's own target is spent with it (or the credit only covers a claim on the shot's own path), with a case in arrows.test §3 and bow-reach §3 kept green.
+
 ## What never changes
 
 The staff and the sword cost nothing new. Gold, quests other than `tut_1`, and the bag's other roads are untouched. No new play caps.

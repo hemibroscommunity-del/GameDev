@@ -1360,8 +1360,10 @@ export const combatMethods = {
     /* v2.3.7200 (card ARW): a bow special's claims land only once its
        volley's arrows were paid at their relays (arrows.js); part 3
        (sitting 87's mend 2): ONE claim an arrow paid, so a volley loosed
-       with 1 or 2 arrows lands 1 or 2 (_arrowsVolleyTake) */
-    if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyTake(attackerPs, _hpNow)) { this._hpTally('shot', attackerPs); return; }
+       with 1 or 2 arrows lands 1 or 2 (_arrowsVolleyTake); part 4
+       (sitting 88's hold 1): counted on THIS monster, so each paid arrow
+       hits each monster it pierces once (3 arrows through 2 land 6) */
+    if (isSpecial && _effSlot === 'ranged' && !_tm && !this._arrowsVolleyTake(attackerPs, _hpNow, 'm:' + String(monsterId))) { this._hpTally('shot', attackerPs); return; }
     if (_hp && isSpecial) {
       if (this._pveSpecialTake(attackerPs, _effSlot, monsterId, _orbsWire, _hpNow)) this._hpTally('paid');
       else { isSpecial = false; this._hpTally('unpaid'); }
@@ -2543,6 +2545,10 @@ export const combatMethods = {
          loop left to spin, whatever the inputs are (see `angle` above). */
       const angleDiff = Math.atan2(Math.sin(targetAngle - angle), Math.cos(targetAngle - angle));
       if (Math.abs(angleDiff) > arc / 2) continue;
+      /* v2.3.7200 (card ARW part 4, sitting 88's hold 1): a volley's arrow
+         on THIS player -- each paid arrow hits each player it pierces once
+         (arrows.js _arrowsVolleyTake), counted before the lane spends */
+      if (kind === 'ranged' && _special && this._arrowsPvpDry(attackerPs, true, _now0, targetId)) continue;
 
       /* v2.3.1306: per-(attacker,target) hit-cadence floor — mirrors
          the monster-damage lanes (v2.3.1134).  In-memory only (rule 11:

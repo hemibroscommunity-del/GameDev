@@ -32,7 +32,10 @@
  * sees a dry arrow fly) and no shot is counted, so its claims are dropped by
  * bowshot's own gate; a special's volley claims land ONE AN ARROW PAID
  * (_arrowsVolleyTake; combat.js): loosed with 1 or 2 in the bag, it lands
- * 1 or 2, never 3 for 1 (part 3, sitting 87's mend 2).  `arrows_out` is said ONCE per
+ * 1 or 2, never 3 for 1 (part 3, sitting 87's mend 2).  Counted PER
+ * TARGET (part 4, sitting 88's hold 1): a volley's arrows pierce, so each
+ * paid arrow lands once on each monster or player it passes through (3
+ * through 2 monsters land 6; 1 through 2 lands 2).  `arrows_out` is said ONCE per
  * running-out, at the first dry relay, never per attempt; a paid arrow
  * clears it.  The phone (PR 2) does not draw or relay at 0, so the message
  * is only for a phone whose count was wrong.
@@ -77,6 +80,7 @@
 import { bagGive, bagTake, bagCount } from './bag.js';
 import { TRAPPING } from './trapping.js';
 import { HIT_PROOF } from './hitproof.js';
+import { RPG_SCHEMA_VERSION, ARROWS_WELCOME_V, arrowsWelcomeOwed, arrowsWelcomePay } from './migrations.js';   /* v2.3.7200 (part 4): the waited welcome */
 
 export const ARROWS = Object.freeze({
   KEY: 'arrows',
@@ -113,6 +117,32 @@ export const arrowsMethods = {
      rejoin -- a bow left dry at 0 while the worker shot free */
   _arrowsFlagChanged() {
     this.broadcastAll({ type: 'arrows_cap', on: this._arrowsOn() ? 1 : 0 });
+    if (this._arrowsOn()) this._arrowsWelcomeWaited();
+  },
+  /* v2.3.7200 (card ARW part 4, sitting 88's advice b): the switch back on
+     MID-SESSION pays the welcome a player online waited for at their join
+     (persistence.js _rpgSaveVNote keeps who): their record sits at 23, and
+     a kept-body takeover never loads it again, so without this their bow
+     stayed dry until a full rejoin.  Per player ONE run of writes: the
+     arrows (the migration's own fill, migrations.js arrowsWelcomePay: the
+     road `arrow_welcome`), the stamp (their saves stamp 24 from now) and
+     the put (_saveRpg issues it before its first await), then the state
+     they see.  Offline, or no longer owed: forgotten here, and their next
+     load runs the migration as ever. */
+  _arrowsWelcomeWaited() {
+    const w = this._arrowsWaiting;
+    if (!(w instanceof Set) || !w.size) return;
+    for (const pid of [...w]) {
+      w.delete(pid);
+      const ps = this.playerState[pid];
+      if (!ps || ps._spar || !this._rpgSaveV || this._rpgSaveV.get(pid) !== ARROWS_WELCOME_V - 1) continue;
+      if (arrowsWelcomeOwed(ps)) arrowsWelcomePay(ps);
+      if (ARROWS_WELCOME_V >= RPG_SCHEMA_VERSION) this._rpgSaveV.delete(pid);   /* the constant */
+      else this._rpgSaveV.set(pid, ARROWS_WELCOME_V);   /* a later migration still runs at their next load */
+      this._saveRpg(pid, ps);
+      const ws = this._wsBySessionId(pid);
+      if (ws) this._sendPlayerState(ws, pid);
+    }
   },
   _arrowsHeld(ps) {
     return ps && ps.inventory && typeof ps.inventory === 'object' ? bagCount(ps.inventory, ARROWS.KEY) : 0;
@@ -154,7 +184,7 @@ export const arrowsMethods = {
        the bag, a volley of three lands 1 or 2, never 3 for 1 */
     if (payload.isSpecial) {
       const a = this._arrowsMem(ps);
-      if (!a.volAt || now - a.volAt > ARROWS.VOLLEY_MS) a.vol = 0;
+      if (!a.volAt || now - a.volAt > ARROWS.VOLLEY_MS) { a.vol = 0; a.volHit = null; }
       a.volAt = now;
       a.vol = (a.vol || 0) + 1;
     }
@@ -194,24 +224,40 @@ export const arrowsMethods = {
     return !!(a && a.volAt && now - a.volAt <= ARROWS.VOLLEY_MS);
   },
   /* v2.3.7200 (card ARW part 3, sitting 87's mend 2): a bow SPECIAL's claim
-     (combat.js, on a monster; _arrowsPvpDry, on a player) takes one of its
-     volley's paid arrows, or is dropped.  _arrowsVolleyPaid above stays the
-     window's question for the ordinary claims a paid volley lets through
-     (its chips, its planted arrows: bowshot.js _bowShotDrop) */
-  _arrowsVolleyTake(ps, now) {
+     (combat.js, on a monster; _arrowsPvpDry, on a player) lands only on its
+     volley's paid arrows.  _arrowsVolleyPaid above stays the window's
+     question for the ordinary claims a paid volley lets through (its chips,
+     its planted arrows: bowshot.js _bowShotDrop).
+     Part 4 (sitting 88's hold 1): COUNTED PER TARGET, never per claim.  A
+     volley's arrows pierce with no limit (src/game/playerActions.js), so an
+     honest volley through two monsters sends two claims an arrow; counting
+     claims let ONE land an arrow and dropped the rest (3 of 6 through two,
+     3 of 9 through three).  Now each paid arrow hits each target at most
+     once: a claim on `key` ('m:<id>' or 'p:<id>') lands while that target's
+     count in this window is below the arrows paid (3 arrows x 2 monsters
+     land 6; 1 arrow x 2 lands 2, never 3).  The extras are never rolled as
+     ordinary hits (that was 3 for 1).  A Map: the ids are a claim's */
+  _arrowsVolleyTake(ps, now, key) {
     if (!this._arrowsOn() || !ps) return true;
     if (!this._arrowsVolleyPaid(ps, now)) return false;
     const a = ps._arw;
     if (!(a.vol > 0)) return false;
-    a.vol -= 1;
+    if (!(a.volHit instanceof Map)) a.volHit = new Map();
+    const k = String(key);
+    const n = a.volHit.get(k) || 0;
+    if (n >= a.vol) return false;
+    a.volHit.set(k, n + 1);
     return true;
   },
   /* combat.js _resolvePvPAttack: true when this bow claim on a player is
-     dropped -- no arrow paid lately and none in the bag.  A sparring clone
-     never uses arrows. */
-  _arrowsPvpDry(ps, special, now) {
+     dropped -- no arrow paid lately and none in the bag.  A special asks
+     twice: before the loop with no `targetId` (its volley's window paid at
+     all: nothing taken), then for each player it reaches (that player's
+     count, _arrowsVolleyTake: part 4, hold 1).  A sparring clone never uses
+     arrows. */
+  _arrowsPvpDry(ps, special, now, targetId) {
     if (!ps || ps._spar || !this._arrowsOn()) return false;
-    if (special) return !this._arrowsVolleyTake(ps, now);   /* v2.3.7200 (part 3): one claim an arrow paid */
+    if (special) return targetId === undefined ? !this._arrowsVolleyPaid(ps, now) : !this._arrowsVolleyTake(ps, now, 'p:' + targetId);
     const a = ps._arw;
     if (a && a.paidAt && now - a.paidAt <= ARROWS.PAID_MS) return false;
     return !this._arrowLostPay(ps, now);

@@ -882,20 +882,45 @@ export const MIGRATIONS = [
        Part 3 (sitting 87's sixth): with `arrows: false` it WAITS
        (MIGRATION_WAIT; ctx.arrows from persistence.js _loadRpg): no welcome
        and no stamp, so the record keeps 23 and is paid at the first load
-       after the switch is back on, as the switch row says. */
+       after the switch is back on, as the switch row says.
+       Part 4 (sitting 88's advice a): it waits ONLY for a record actually
+       owed the welcome (tut_1 handed in, fewer than 100 held), asked
+       first.  Waiting before those questions held EVERY record at 23 while
+       the switch was off: one that handed tut_1 in meanwhile got the
+       quest's 100 and then this top-up once the switch was back on (up to
+       100 more when the first were banked, dropped or shot), and every
+       later migration (25 on) waited behind it too.  A record owed
+       nothing is stamped 24 whatever the switch says. */
     run(blob, ctx) {
+      if (!arrowsWelcomeOwed(blob)) return false;
       if (ctx && ctx.arrows === false) return MIGRATION_WAIT;
-      if (!blob || typeof blob !== 'object') return false;
-      const q = blob._quests;
-      if (!q || typeof q !== 'object' || !Object.prototype.hasOwnProperty.call(q, 'tut_1') || q.tut_1 !== 'turnedIn') return false;
-      if (!blob.inventory || typeof blob.inventory !== 'object') return false;   /* every saved record has its bag (persistence.js) */
-      const have = bagCount(blob.inventory, ARROWS.KEY);
-      if (have >= ARROWS.WELCOME) return false;
-      bagGive(blob.inventory, 'arrows', ARROWS.WELCOME - have, 'arrow_welcome');
-      return true;
+      return arrowsWelcomePay(blob);
     },
   },
 ];
+
+/* v2.3.7200 (card ARW part 4, sitting 88's advice b): the arrows welcome's
+   two halves, for the migration above AND for a player online when the
+   switch comes back on (arrows.js _arrowsWelcomeWaited: their record waited
+   at 23 at the join, and a kept-body takeover never loads it again).
+   `blob` is a record or the live player state: `_quests` and `inventory`
+   have the same shape in both (join.js).  Owed: tut_1 handed in and fewer
+   than ARROWS.WELCOME held; paid: filled UP TO the welcome (idempotent),
+   through the bag door's one road `arrow_welcome`. */
+export function arrowsWelcomeOwed(blob) {
+  if (!blob || typeof blob !== 'object') return false;
+  const q = blob._quests;
+  if (!q || typeof q !== 'object' || !Object.prototype.hasOwnProperty.call(q, 'tut_1') || q.tut_1 !== 'turnedIn') return false;
+  if (!blob.inventory || typeof blob.inventory !== 'object') return false;   /* every saved record has its bag (persistence.js) */
+  return bagCount(blob.inventory, ARROWS.KEY) < ARROWS.WELCOME;
+}
+export function arrowsWelcomePay(blob) {
+  if (!arrowsWelcomeOwed(blob)) return false;
+  bagGive(blob.inventory, 'arrows', ARROWS.WELCOME - bagCount(blob.inventory, ARROWS.KEY), 'arrow_welcome');
+  return true;
+}
+/* the welcome's schema number: what a paid welcome's saves stamp */
+export const ARROWS_WELCOME_V = 24;
 
 /* Run every migration newer than blob._v, in order.  Returns
  * { changed, version, failed } — `changed` covers BOTH data mutations
