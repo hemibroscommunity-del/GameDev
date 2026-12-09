@@ -608,3 +608,27 @@ copy; side on in every frame). Gemini's strip from it replaces
 
 A guide like it, for the next motion, is a change of LEG (and LIFT) in
 pose-guide.py; the other facings' guides are still today's run.
+
+**Running right, the second step to be drawn** (the owner, of three more
+strips: *"Is there a way you can just take frames and stitch them together
+to make a full run cycle with proper run pose with alternating arms and
+legs?"*). No: every strip drawn so far (ChatGPT's two, Gemini's four,
+strips A, B and C among them) holds ONE step drawn twice, frames 5-8 with
+frames 1-4's outlines exactly. Side on, a run's two steps share their
+outline; only which arm and leg are nearer changes, so no choice of frames
+makes a cycle. Shading the far arm and leg to make the second step was
+tried and turned down (*"No the shadow doesn't look right. Just try to
+continue the sequence with placeholders for what needs to be redrawn"*).
+
+`tools/art/figure-render/step-placeholders.py` makes
+`docs/design/owner-2026-12-08-mannequin/run-east-gemini-a-placeholders.png`:
+strip A's (`run-east-gemini-a.png`) frames 1-4 as drawn, then frames 5-8
+as the same four poses with the other arm and leg near, each limb that
+changes painted flat (near blue, far yellow: orange read as his skin; the
+boots darker), the head and chest as drawn. In strip A the near arm swings
+with the near leg in frames 1, 3 and 4; the placeholders swap both, so the
+two steps match and arms and legs alternate. Where two legs cross, the
+placeholders keep the drawn overlap: the redraw puts the blue leg in front.
+Gemini is asked to redraw frames 5-8 only; the filled strip lays in for
+east with `--feet 1,5` (frame 2's boot is down; frame 1's is still
+reaching).
