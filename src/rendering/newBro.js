@@ -44,6 +44,57 @@ export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
 /** His loop at the walk, ms: the ground's pace under his planted boot. */
 export const NEWBRO_LOOP_MS = RUN.LOOP_MS;
 
+/* ═══ v2.3.7165: A FACING'S OWN FRAME TIMES ═══
+   The owner, of running right: "Can you slow down east jog a bit just the
+   frame to frame not the run speed. Maybe quicker transition specifically
+   for just when heel strikes ground and transitions to next frame where
+   foot is flat too".  Only how long each drawn frame shows: his speed over
+   the ground is the move's, untouched (the loop still follows it, as every
+   facing's does: playerSprites jogCycle).  LOOP_AT_WALK is a facing's loop
+   at the walk, ms (the rest: RUN.LOOP_MS); HEEL_SHARE how long a frame a
+   boot lands on (RUN.FOOT_FRAMES, the heel strike) shows against an even
+   frame, the other frames sharing what it gives up.  West is east's mirror,
+   so it runs the same. */
+const MIRROR = Object.freeze({ west: 'east', northwest: 'northeast', southeast: 'southwest' });
+const LOOP_AT_WALK = Object.freeze({ east: 1100 });   /* 900 first; the owner: "Slow down east frame to frame by about 50%" (of the 738) */
+const HEEL_SHARE = Object.freeze({ east: 0.6 });
+const srcDir = (dir) => MIRROR[dir] || dir;
+
+/** A facing's loop at the walk, ms. */
+export const newBroLoopMs = (dir) => LOOP_AT_WALK[srcDir(dir)] || RUN.LOOP_MS;
+
+/** Where each frame of a loop of `n` ends, a 0..1 share of the loop: the
+ *  frames in `heels` get `heel` of an even frame, the others the rest. */
+export function frameEnds(n, heels, heel) {
+  const h = heels.filter((i) => Number.isInteger(i) && i >= 0 && i < n).length;
+  if (!(n > 0) || !(heel > 0) || !h || h >= n) return null;
+  const other = (n - h * heel) / (n - h);
+  if (!(other > 0)) return null;
+  const ends = [];
+  let at = 0;
+  for (let i = 0; i < n; i++) { at += heels.includes(i) ? heel : other; ends.push(at / n); }
+  ends[n - 1] = 1;
+  return ends;
+}
+/** The frame a loop's share `t` (any real: its fraction is used) falls in. */
+export function frameAt(ends, t) {
+  const ph = ((t % 1) + 1) % 1;
+  for (let i = 0; i < ends.length; i++) if (ph < ends[i]) return i;
+  return ends.length - 1;
+}
+/* made once, frozen (never changed after: not the page's state) */
+const ENDS = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(Object.keys(HEEL_SHARE)
+  .map((d) => [d, frameEnds(RUN.FRAMES[d], RUN.FOOT_FRAMES[d] || [], HEEL_SHARE[d])]).filter(([, e]) => e))));
+/** His run's frame for a facing at loop share `t` (backward: the loop's
+ *  share run back, so the heel strike stays short): a facing with frame
+ *  times of its own, by them; any other (or the switch off, or a sheet of
+ *  another count), `even`, the frame the renderer picked as before. */
+export function newBroFrameAt(dir, t, fc, even) {
+  if (!NEWBRO) return even;
+  const ends = ENDS[srcDir(dir)];
+  return ends && ends.length === fc ? frameAt(ends, t) : even;
+}
+
 /* The run's tables, his measures in place of today's run's (tables/look.js
    BODY_DIR_SCALE.jog, BODY_ROWS.jog, NECK_ROWS.jog, JOG_FOOT_FRAMES), asked
    where they are read (leaves/entity-look.js bodyRows, bodyDirScale,

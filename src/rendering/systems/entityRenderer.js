@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { newBroBodyAnchors, newBroBodyTops, jogFootFrames } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -10864,6 +10864,7 @@ export class EntityRenderer {
           }
           const _rT = now + (display._jogOff || 0);
           frameIdx = Math.floor((_rT / _rCyc) * fc) % fc;
+          frameIdx = newBroFrameAt(dir, _rT / _rCyc, fc, frameIdx);   /* v2.3.7165: ?newbro=1 -- a facing's own frame times, as yours */
           /* v2.3.1367: cycle phase for native-count fullset playback. */
           _rJogPhase = ((_rT / _rCyc) % 1 + 1) % 1;
           /* v2.3.3017: mid-jump, the leaping frame, held (as the local branch);
@@ -12772,6 +12773,7 @@ export class EntityRenderer {
         const _jt = now + (display._jogOff || 0);
         const rawIdx = Math.floor((_jt / effectiveCycle) * fc) % fc;
         frameIdx = isMovingBackward ? ((fc - 1) - rawIdx) : rawIdx;
+        frameIdx = newBroFrameAt(dir, (isMovingBackward ? -_jt : _jt) / effectiveCycle, fc, frameIdx);   /* v2.3.7165: ?newbro=1 -- a facing's own frame times (running right: the heel strike quick) */
         /* v2.3.1367: the same clock as rawIdx, as a 0..1 phase — drives
            native-frame-count fullset sheets (east: 25f vs 28f body). */
         _jogPhase = ((_jt / effectiveCycle) % 1 + 1) % 1;

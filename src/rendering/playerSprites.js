@@ -27,7 +27,7 @@ import { loadWebpOrPng } from './webpImage.js'; /* v2.3.1122: prefer lossless We
 import { recolorToolKeyCanvas, recordFishRodMask, TOOL_SPECS } from './toolRecolor.js'; /* v2.3.2761: the fishing rod's pine */
 import { jogPace, legSyncOn, jogStridePx, LEG_WALK_SPEED } from '../game/legSync.js';   /* v2.3.4077: the legs keep pace with the feet */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
-import { NEWBRO, newBroRun, newBroRunUrl, NEWBRO_LOOP_MS } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { NEWBRO, newBroRun, newBroRunUrl, newBroLoopMs } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 
 /* v2.3.166: bumped from 128 to 256 per user request.  256 source +
    plain Lanczos (no outline overlay) gives a more naturally-rendered
@@ -370,7 +370,7 @@ export function getFrame(pose, dir, frameIdx) {
  *  override map (e.g. northeast plays faster); stand is a 1s
  *  placeholder; hit is 250ms. */
 export function cycleMs(pose, dir, armored) {
-  if (newBroRun(pose)) return NEWBRO_LOOP_MS;   /* v2.3.7165: ?newbro=1 -- his loop at the walk, every facing */
+  if (newBroRun(pose)) return newBroLoopMs(dir);   /* v2.3.7165: ?newbro=1 -- his loop at the walk, a facing's own (newBro.js LOOP_AT_WALK) */
   if (pose === 'jog') {
     /* v2.3.603: the NE/NW jog speed-up (v2.3.601, +35%) is for the NAKED body
        only; the armoured figure keeps its prior (slower) cadence.  So jog

@@ -649,6 +649,30 @@ in 255 from the frame four on, where the copies were 4), as a side-on run's
 two steps do. It replaces `run-east-gemini.png` (the guide-based redo is in
 the history). A boot is on the ground in every frame (the back boot's toe
 in 4 and 8); a boot lands on 1 and 5 (`--feet 0,4`); the drawing already
-bobs his head 5 px, so the bounce adds nothing. His head box is 54-56 px
+bobs his head 8 px (more than the 5 then asked: `top_up()` only adds), so
+the bounce adds nothing. His head box is 54-56 px
 wide in frames 5 and 6, against 50 (it reaches further back there): a hat
 there would sit 1-2 game px back.
+
+**A bigger bob** (the owner: *"Try bigger bob"*). `BOUNCE` in
+`newbro-strip.py` is 8 cell px, not 5: his head's whole rise and fall in a
+run, every facing re-laid (`--feet` as before). Before, it was 5 running
+toward and away from you, 6 down-left, 7 up-right and 8 running right (the
+drawing's own bob: the tool adds lift, never takes it away); now 8 in all
+five, added: south 6.45 px, southwest 1.9, east 0, northeast 1.05, north
+7.7. Running right and left are unchanged.
+
+**Running right, slower frame to frame, the heel strike quick** (the
+owner: *"Can you slow down east jog a bit just the frame to frame not the
+run speed. Maybe quicker transition specifically for just when heel strikes
+ground and transitions to next frame where foot is flat too"*).
+`src/rendering/newBro.js` gives a facing its own loop at the walk
+(`LOOP_AT_WALK`, east 1100 ms against the others' 738: 900 first, then
+the owner: *"Slow down east frame to frame by about 50%"*) and a short
+frame where a boot lands (`HEEL_SHARE`, east 0.6 of an even frame): at the
+walk the heel strikes (frames 1 and 5) show 83 ms, the other frames 156
+(all 92 before). His speed over the ground is the move's, untouched; the loop
+still follows it. The renderer's two jog clocks (yours, other players')
+ask `newBroFrameAt` for the frame; any facing without times of its own,
+and the switch off, keep the even frames. Running left is the mirror, the
+same. `tools/guards/newbro-frame-times.test.mjs` holds the shares.
