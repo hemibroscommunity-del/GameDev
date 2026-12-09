@@ -101,6 +101,7 @@ export const DYNAMIC = Object.freeze([
 export const NOT_ADDRESS = Object.freeze([
   Object.freeze({ name: 'farm', file: 'src/rendering/paletteLoad.js', why: 'a world object\'s own asset URL (`?farm=1` on a farm picture), not the page\'s address' }),
   Object.freeze({ name: 'farm', file: 'src/rendering/paletteTex.js', why: 'a texture\'s label (its asset URL) counted for the memory report' }),
+  Object.freeze({ name: 'stall', file: 'src/rendering/paletteLoad.js', why: 'v2.3.7164: a world object sheet\'s own asset URL (`?stall=1`, the stall town\'s buildings: rendering/stallArt.js), not the page\'s address' }),
 ]);
 
 /* A worker name a shape finds that is not a flag (a local reused).  None

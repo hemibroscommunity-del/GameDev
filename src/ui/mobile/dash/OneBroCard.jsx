@@ -498,9 +498,12 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
     const m = midCardBox(cw, bodyH, !!row);
     body = (
       <div data-onebro-mid="1" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
-        <div style={{ flex: 'none', height: m.top, display: 'flex', alignItems: 'stretch', gap: m.gap, minWidth: 0 }}>
-          {row ? <StatColumn row={row} w={m.col} h={m.top} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null}
-          {figure(m.fig, m.top)}
+        {/* v2.3.7115 (the owner, the live card beside the mockup: "the game does not look like the mockup"):
+            the bro as tall as the room, his box at the card's right edge and under the column (drawn above
+            him) by at most its clear quarter (midCard.js BODY_SPAN) */}
+        <div style={{ flex: 'none', height: m.top, position: 'relative', minWidth: 0 }}>
+          <div data-onebro-fig="1" style={{ position: 'absolute', right: 0, bottom: 0, width: m.fig, height: m.top }}>{figure(m.fig, m.top)}</div>
+          {row ? <div style={{ position: 'relative', zIndex: 1, width: m.col, height: m.top }}><StatColumn row={row} w={m.col} h={m.top} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /></div> : null}
         </div>
         <div aria-hidden="true" style={{ flex: 'none', height: m.line, background: COL.divider }} />
         {feeds ? <LitPoints feeds={feeds} h={m.row} onOpen={openLit} /> : <LevelRow R={R} h={m.row} font={m.font} />}

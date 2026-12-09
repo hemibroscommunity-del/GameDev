@@ -1035,7 +1035,7 @@ function _spawnWheelNpcs(S) {
   var out = NPC_DATA.filter(function (n) { return n.name === 'Mayor Bro'; })
     .map(function (npc) {
       return _objectSpread(_objectSpread({}, npc), { x: spot.x, y: spot.y, spawnX: spot.x, spawnY: spot.y,
-        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y }, stallTownOn() ? { pathRadius: 0 } : null);
+        renderX: spot.x, renderY: spot.y, targetX: spot.x, targetY: spot.y }, stallTownOn() ? { pathRadius: 0, stall: folkHasStall(npc.name) } : null);   /* v2.3.7164: + his Town Hall behind him, north of the market (card ART) */
     });
   /* ═══ v2.3.3032: DIEGO KEEPS THE GENERAL STORE ═══
      "Push to main. Then after that add doors." -- the Wheel's General Store

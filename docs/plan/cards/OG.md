@@ -62,6 +62,10 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 - [x] *"Change layout of middle lane to match this mockup"* (a picture of the band: the bag, the middle card, Equipped): upright on Info, ELO, ATK and DEF a column at the card's left with large numbers, the bro at their right, no name line, a thin line, then Sword, Bow and Staff each its picture and its level, no box and no XP bar (`src/game/midCard.js`, `StatBadges.jsx StatColumn`, `OneBroCard.jsx LevelRow`; `?midcard=0`). The bag and Equipped already matched the mockup. Suite `mid-card`; phone test `mp-onebro` part 5; notes `docs/UI-DESIGN-NOTES.md` (the one Bro tab).
 
+## Part 41, tag 7115, `claude/dazzling-heisenberg-i67n5v`: THE BRO AS TALL AS THE MOCKUP'S (the owner, about 21:45 UTC 2026-12-08, the live card beside the mockup)
+
+- [ ] *"Found another problem the game does not look like the mockup for middle panel"*: part 40 sized the bro to the slot beside the column (45 px wide on a 390 phone, so 86 px of crop and about 70 px of bro under empty room); the mockup's bro fills the room above the line. Now his box is 52% as wide as the room is tall (`midCard.js FIG_ASPECT`), at the card's right edge, under the column (drawn above him) by its clear quarter at most (`BODY_SPAN`). Suite `mid-card` 2b, 2b2, 2f, 2i, 3c2; `mp-onebro`: the rows end before his body, he is as tall as the room.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

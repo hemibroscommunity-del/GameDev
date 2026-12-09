@@ -129,8 +129,12 @@ const sheetLook = (P) => P.page.evaluate(() => {
   const fcr = r(figC);
   const column = !!colEl && !!cardR && !!fcr && colEl.scrollWidth <= colEl.clientWidth + 1 && [e, a, d].every((el) => {
     const b = r(el);
-    return b && b.left >= cardR.left - 1 && b.right <= fcr.left + 1 && b.top >= cardR.top - 1 && b.bottom <= cardR.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) >= 11;
+    /* v2.3.7115: the bro's box passes under the column by its clear quarter (midCard.js BODY_SPAN): each row
+       ends before the bro's own body, the box's right three quarters */
+    return b && b.left >= cardR.left - 1 && b.right <= fcr.right - 0.75 * fcr.width + 1 && b.top >= cardR.top - 1 && b.bottom <= cardR.bottom + 1 && parseFloat(getComputedStyle(el).fontSize) >= 11;
   });
+  /* v2.3.7115 (the owner, the live card beside the mockup): the bro as tall as the room above the line */
+  const tall = !!figC && !!fcr && Number(figC.getAttribute('data-size')) >= fcr.height - 2;
   const pics = (colEl ? [a, d] : [e, a, d]).every((el) => { const im = el && el.querySelector('img'); return !!(im && im.complete && im.naturalWidth > 0); });
   const lv = q('[data-onebro-card] [data-onebro-levels]');
   const levels = lv ? Array.from(lv.querySelectorAll('[data-onebro-chip]')).map((el) => {
@@ -139,7 +143,7 @@ const sheetLook = (P) => P.page.evaluate(() => {
   }) : null;
   const S = window._gameState.current;
   return {
-    column, levels, bar: lv ? lv.querySelectorAll('span[aria-hidden="true"] > span').length : null,
+    column, tall, figH: fcr ? Math.round(fcr.height) : null, figSize: figC ? Number(figC.getAttribute('data-size')) : null, levels, bar: lv ? lv.querySelectorAll('span[aria-hidden="true"] > span').length : null,
     elo: e ? Number(e.getAttribute('data-n')) : null, style: box ? box.getAttribute('data-stat-badges') : null,
     atk: a ? Number(a.getAttribute('data-n')) : null, def: d ? Number(d.getAttribute('data-n')) : null,
     inside, pics, words: [e, a, d].map((el) => (el ? el.textContent : '')).join('|'),
@@ -206,6 +210,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* v2.3.7113 (the owner's mockup, 2026-12-08): the three a column at the bro's left, no name line, the weapons
        each a picture and its level (no box, no bar); `?midcard=0` was v2.3.6935's badges on the bro */
     rec.ok(`upright: ELO, ATK and DEF a column at the bro's left, inside the card, none cut, 11 px or more (${sv.words})`, sv.column && sv.pics && !sv.short, sv);
+    rec.ok(`upright: the bro as tall as the room above the line (${sv.figSize} px in ${sv.figH}; v2.3.7115)`, sv.tall, sv);
     rec.ok('upright: no name line (the mockup)', !sv.name, sv);
     rec.ok('upright: the weapons are three pictures with their levels, no XP bar ' + JSON.stringify(sv.levels),
       Array.isArray(sv.levels) && sv.levels.length === 3 && sv.levels.every((x) => x.pic && x.words === x.lv) && sv.bar === 0, sv.levels);
