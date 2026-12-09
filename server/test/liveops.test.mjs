@@ -172,6 +172,39 @@ check('disable_threats: threat relays NOTHING (dropped, rule 15)',
   && msgsOfType(wsT, 'pvp_threat').length === 0);
 await req('DELETE', '/api/admin/flags?name=disable_threats');
 
+/* v2.3.7200 (card ARW part 3, sitting 87's mend 4): the arrows' kill switch
+   thrown mid-session reaches every phone already playing (as `bowdraw`'s
+   draw_gather): `arrows_cap {on}`, caps.arrows as a join would now advertise
+   it.  Before, a connected phone kept its gate (dry at 0) until a rejoin
+   while the worker shot free. */
+{
+  const wsR = fakeWs('arw');
+  await join(wsR, 'bp_lo_arw');
+  const capOf = () => { const c = msgsOfType(wsR, 'arrows_cap'); return c.length ? c[c.length - 1].on : null; };
+  /* what a join would now advertise (on unless a flag, here or thrown
+     around the suite, holds it off: switches-thrown) */
+  const joinSays = () => (room._arrowsCap() ? 1 : 0);
+  check('arrows: the join advertises caps.arrows as the worker holds it', (msgsOfType(wsR, 'state_sync').slice(-1)[0].caps.arrows ? 1 : 0) === joinSays());
+  await setFlag('arrows', false);
+  const off = capOf();
+  await req('DELETE', '/api/admin/flags?name=arrows');
+  const back = capOf(), backWant = joinSays();
+  await setFlag('bowshot', false);
+  const offB = capOf();
+  await req('DELETE', '/api/admin/flags?name=bowshot');
+  const backB = capOf(), backBWant = joinSays();
+  check('arrows: `arrows: false` set live tells a connected phone (arrows_cap on 0), clearing it tells it what a join would now say',
+    off === 0 && back === backWant, { off, back, backWant });
+  check('arrows: ...and `bowshot` (which arrows needs) the same', offB === 0 && backB === backBWant, { offB, backB, backBWant });
+  const { PRIVILEGED_EVENTS } = await import('../src/index.js');
+  check('arrows: arrows_cap is privileged (a phone cannot forge it)', PRIVILEGED_EVENTS.has('arrows_cap'));
+  /* the page's side, read by system (tools/guards/lib/filesOf.mjs: the wire's files) */
+  const { readSystem } = await import('../../tools/guards/lib/filesOf.mjs');
+  const caseRe = /case 'arrows_cap':\s*\n\s*\{ if \(msg\.from\) break; if \(S\._serverCaps\) S\._serverCaps\.arrows = msg\.on \? 1 : undefined;/;
+  check('arrows: the phone\'s direct switch sets caps.arrows from it (its gate drops at once)',
+    [...readSystem('wire').values()].some((src) => caseRe.test(src)));
+}
+
 // ── 4. xp_mult ──
 {
   const w = await jbody(await setFlag('xp_mult', 9));

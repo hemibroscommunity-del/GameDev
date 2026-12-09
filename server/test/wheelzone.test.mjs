@@ -614,6 +614,7 @@ await room.webSocketMessage(wsA, JSON.stringify({ type: 'join', id: 'wa', name: 
   const ps = room.playerState.wa;
   ps.z = WHEEL_ZONE; ps.dead = false;
   ps.rangedWeapon = ps.rangedWeapon || { type: 'bow', tierMult: 1 };
+  (ps.inventory || (ps.inventory = {})).arrows = 100;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   const m = wheel.find((q) => q.home === 'tidal');
   m.alive = true; m.hp = m.maxHp;
   ps.x = m.x + 9000; ps.y = m.y;

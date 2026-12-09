@@ -93,6 +93,7 @@ function arm(p, kinds) {
   const { ps } = p;
   ps.weapon = kinds.includes('sword') ? { type: 'sword', tierMult: 1 } : null;
   ps.rangedWeapon = kinds.includes('bow') ? { type: 'bow', tierMult: 1 } : null;
+  (ps.inventory || (ps.inventory = {})).arrows = 1000;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   ps.staffWeapon = kinds.includes('staff') ? { type: 'staff', tierMult: 1 } : null;
 }
 /* the real handler; how much the hit took */
@@ -103,6 +104,10 @@ function hit(p, m, payload) {
   return hp0 - m.hp;
 }
 const fresh = (p) => { delete p.ps._monHitCad; };
+/* v2.3.7200 (card ARW): a volley's arrows are relayed (player_projectile,
+   isSpecial) before their claims, and each relay pays its arrow
+   (arrows.js _arrowPay): the page's own order */
+const volleyRelay = (p, n) => { for (let i = 0; i < n; i++) p.room._arrowPay(p.sess, p.ps, { isSpecial: true }, T); };
 
 // ── 1. the numbers ──
 {
@@ -241,6 +246,16 @@ const fresh = (p) => { delete p.ps._monHitCad; };
   T += 5000; fresh(p); p.ps._pveSpec = undefined;
   const v = monster(p, 500);
   p.room._pveSpecialPaid(p.ps, T);
+  /* v2.3.7200 (card ARW part 3): a bow special's claim lands one an arrow
+     PAID (arrows.js _arrowsVolleyTake; arrows.test §4 drops the claim past
+     them), so the fourth claim's arrow is relayed too: what this asks is
+     the WINDOW's three.  Part 4 (sitting 88): the arrows are counted per
+     target, so with three relayed a fourth claim on this one monster is
+     dropped by the ARROWS (arrows.test §4), never reaching this rule; the
+     fourth relay (an honest page never sends one) keeps this check on
+     hitproof's own downgrade -- planted (_pveSpecialTake always yes for a
+     bow), the fourth check goes red */
+  volleyRelay(p, 4);
   const vol = [];
   for (let i = 0; i < 4; i++) { T += 250; vol.push(hit(p, v, { slot: 'ranged', special: true, part: 3 })); }
   fresh(p); T += 1000; p.ps._pveSpec = undefined;
@@ -308,6 +323,7 @@ const fresh = (p) => { delete p.ps._monHitCad; };
   p.room._pveSpecialPaid(p.ps, T);
   hit(p, sh, { slot: 'melee', special: true });
   fresh(p); T += 400;
+  volleyRelay(p, 1);
   const shArrow = hit(p, sh, { slot: 'ranged', special: true, part: 3 });
   fresh(p); T += 1000; p.ps._pveSpec = undefined;
   check('4. a window the sword\'s special took buys no volley arrow as well', shArrow === hit(p, sh, { slot: 'ranged' }), shArrow);

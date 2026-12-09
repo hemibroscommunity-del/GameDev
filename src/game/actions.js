@@ -136,6 +136,8 @@ export const ACTIONS = Object.freeze({
   heap_burn: A('alone', { req: 1 }),
   /* v2.3.3123: more room in the Pet House */
   make_traps: A('alone', { req: 1 }),
+  /* v2.3.7200 (card ARW): one log into 100 arrows (server/src/arrows.js) */
+  carve_arrows: A('alone', { req: 1 }),
   trap_arm: A('alone'),
   pet_active: A('alone'),
   pet_name: A('alone'),

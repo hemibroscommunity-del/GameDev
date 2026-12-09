@@ -648,6 +648,7 @@ export const liveopsMethods = {
       if (name === 'freeswing' && typeof this._freeSwingFlagChanged === 'function') this._freeSwingFlagChanged();   /* v2.3.4520: the free-swing trial, every phone told (freeswing.js) */
       if (name === 'sitting') sitFlagSet(this);   /* v2.3.6484: thrown off, no card goes on counting on the same socket (sitting.js) */
       if ((name === 'bowdraw' || name === 'staffgather') && typeof this._drawGatherFlagChanged === 'function') this._drawGatherFlagChanged();   /* v2.3.4799: the bow's draw and the staff's gather, every phone told (drawgather.js) */
+      if ((name === 'arrows' || name === 'bowshot') && typeof this._arrowsFlagChanged === 'function') this._arrowsFlagChanged();   /* v2.3.7200 (card ARW part 3): the arrows' switch, every phone told (arrows.js) */
       return json({ ok: true, flags });
     }
     if (request.method === 'DELETE' && path === '/flags') {
@@ -664,6 +665,7 @@ export const liveopsMethods = {
         if (name === 'disable_bigbags' || name === 'bagonesum' || name === 'econ') this._syncBagCaps();   /* v2.3.4224; v2.3.4900; v2.3.5085: + `econ` */
         if (name === 'freeswing' && typeof this._freeSwingFlagChanged === 'function') this._freeSwingFlagChanged();   /* v2.3.4520 */
         if ((name === 'bowdraw' || name === 'staffgather') && typeof this._drawGatherFlagChanged === 'function') this._drawGatherFlagChanged();   /* v2.3.4799 */
+        if ((name === 'arrows' || name === 'bowshot') && typeof this._arrowsFlagChanged === 'function') this._arrowsFlagChanged();   /* v2.3.7200 (card ARW part 3) */
       }
       return json({ ok: true, flags });
     }

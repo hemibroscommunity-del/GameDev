@@ -144,7 +144,8 @@ const sess = { id: 'bp_t' };
      what exposed it — the requirement being asserted (tierIndex 0, so
      _prog3EquipOk asks for 0 points) is still exactly the same claim. */
   check('the granted weapon is tierIndex 0 (equippable at any trained level)',
-    QUEST_REWARDS.tut_1.item.every((i) => {
+    /* v2.3.7200 (card ARW): tut_1's 100 arrows are a bag stack, no weapon */
+    QUEST_REWARDS.tut_1.item.filter((i) => i.kind !== 'inv').every((i) => {
       const ww = i.weaponType === 'bow' || i.weaponType === 'staff';
       const table = ww ? WOODWORKING_TIERS : BLACKSMITH_TIERS;
       return Object.keys(table).indexOf(i.tierKey) === 0;
