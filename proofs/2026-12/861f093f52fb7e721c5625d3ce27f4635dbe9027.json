@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "861f093f52fb7e721c5625d3ce27f4635dbe9027",
+  "tree": "ffedac8c1f0dde33a687d7d516f343e34163c4b3",
+  "committedAt": "2026-12-09T03:31:04Z",
+  "subject": "v2.3.6892: card Z sitting 88's notes -- card ARW's pair held again (#2651)",
+  "files": 10293,
+  "bytes": 1173700229,
+  "listingSha256": "8957d5eca3611174a7d563e1e412ffd9667f50d09f165715a11ea89525753102",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
