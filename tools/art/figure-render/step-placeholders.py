@@ -16,10 +16,16 @@ that changes is painted flat (near blue, far yellow, their boots darker), the
 rest of him (head, chest, the outline) as drawn.  An image maker is then asked
 to redraw only frames 5-8.
 
-Which limbs the drawing has near (DRAWN): in the owner's strip A, the near
-arm swings with the near leg in every pose (frames 1, 3, 4); the second step
-swaps both, so arms and legs alternate from step to step and the two steps
-match.  Pose 2 (both fists at his belly) keeps its arms as drawn.
+Which limbs the drawing has near (DRAWN), as the owner reads strip A: the
+leg that swings through is the near one, so frame 4's forward leg is near and
+comes down next ("Frame 4 in the placeholder sheet is drawn closest to what
+the next frame should be with the blue leg coming down in the next frame";
+the first sheet had read the overlaps at his hip the other way, the near leg
+the one he lands on, and so painted frame 5's forward leg far).  Read so, the
+near arm swings against the near leg in frames 1, 3 and 4: a run.  The second
+step swaps both, so frame 5's forward leg is blue, coming down, and arms and
+legs alternate from step to step.  Pose 2 (both fists at his belly) keeps its
+arms as drawn.
 
 Each limb is found in the pose by colour (trousers, boots, skin) and, where
 it touches his body, by an outline the spec draws round it (SPEC, in the
@@ -61,8 +67,9 @@ SPEC = {
     3: dict(front=dict(poly=[(296, 134), (300, 160), (304, 205), (318, 255), (405, 255), (405, 128), (330, 132)]),
             back=dict(poly=[(222, 108), (205, 172), (185, 176), (150, 172), (130, 240), (45, 240), (45, 105)])),
 }
-# the near leg and arm as strip A draws them, pose by pose (front = the one ahead of him)
-DRAWN = [('front', 'front'), ('front', None), ('back', 'back'), ('back', 'back')]
+# the near leg and arm as strip A draws them (the owner's reading), pose by pose
+# (front = the one ahead of him): the near leg is the one swinging through
+DRAWN = [('back', 'front'), ('back', None), ('front', 'back'), ('front', 'back')]
 OTHER = {'front': 'back', 'back': 'front', None: None}
 NEAR, NEAR_BOOT = (37, 104, 219), (22, 55, 130)
 FAR, FAR_BOOT = (240, 196, 0), (165, 120, 0)   # yellow: orange read as his skin

@@ -625,9 +625,14 @@ continue the sequence with placeholders for what needs to be redrawn"*).
 strip A's (`run-east-gemini-a.png`) frames 1-4 as drawn, then frames 5-8
 as the same four poses with the other arm and leg near, each limb that
 changes painted flat (near blue, far yellow: orange read as his skin; the
-boots darker), the head and chest as drawn. In strip A the near arm swings
-with the near leg in frames 1, 3 and 4; the placeholders swap both, so the
-two steps match and arms and legs alternate. Where two legs cross, the
+boots darker), the head and chest as drawn. Which leg strip A has near is
+the owner's reading: the one swinging through, so frame 4's forward leg is
+near and comes down in frame 5 (*"Frame 4 in the placeholder sheet is drawn
+closest to what the next frame should be with the blue leg coming down in
+the next frame"*; the first sheet had read the overlap at his hip the other
+way and painted frame 5's forward leg far). Read so, strip A is a run (the
+near arm swings against the near leg), and the placeholders swap both, so
+arms and legs alternate from step to step. Where two legs cross, the
 placeholders keep the drawn overlap: the redraw puts the blue leg in front.
 Gemini is asked to redraw frames 5-8 only; the filled strip lays in for
 east with `--feet 1,5` (frame 2's boot is down; frame 1's is still
