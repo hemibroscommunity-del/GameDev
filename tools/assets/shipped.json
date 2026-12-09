@@ -1293,7 +1293,7 @@
     {"path":"public/sprites/newbro/run-east.png","bytes":24901,"sha256":"b9b4b5dd61289b45c45b1bbd267301ef06f203e310b723338cab6e93d1b4c0b9","family":"newbro-run","kind":"made"},
     {"path":"public/sprites/newbro/run-north.png","bytes":19022,"sha256":"5246435a6d7ef4f28056e59c22229eb52c1a57161a97080828e01356923aff74","family":"newbro-run","kind":"made"},
     {"path":"public/sprites/newbro/run-northeast.png","bytes":21709,"sha256":"e52b15e00bd5d043a40fd176890aef00c9196e75f16c5076257687bd35086656","family":"newbro-run","kind":"made"},
-    {"path":"public/sprites/newbro/run-south.png","bytes":19806,"sha256":"eb2496af34d2c6ff18db85524502afda6e0e2a3a1bb6fce185bfaf9fd928fad0","family":"newbro-run","kind":"made"},
+    {"path":"public/sprites/newbro/run-south.png","bytes":18783,"sha256":"8375d27ce1f2d08f1500ec0659eb4ce0255e79992b4d2070b0bdc82c1b6a3654","family":"newbro-run","kind":"made"},
     {"path":"public/sprites/newbro/run-southwest.png","bytes":21811,"sha256":"72ac4124e18c9ae5706ec0de6d8db669514d412e9bc8985349e041702f8e10f0","family":"newbro-run","kind":"made"},
     {"path":"public/sprites/npc/bean-head.webp","bytes":432,"sha256":"194aadd06dc127e74fb9e782f8ea37354c8b828e407975f09130e1c791561966","family":"npc-heads","kind":"made"},
     {"path":"public/sprites/npc/bean.webp","bytes":3604,"sha256":"c1ebca67c22e2c15f73e2437cc0d288076e3ef715ad662616db87a9ca44085da","family":"npc-bakes","kind":"made"},

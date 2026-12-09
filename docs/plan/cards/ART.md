@@ -544,3 +544,21 @@ replaced (it is in git).
   least lift that reaches it: south 4.25 px added, southwest 2.55, east
   0.15, northeast 1.05, north 5.25. His head swings 5 px a step in every
   facing (the newBroRun.js notes say what was added).
+
+**Gemini** (the owner: *"Change of plan here's Geminis first south run
+strip"*). Running toward you now comes from Gemini
+(`run-south-gemini.png`); the other four stay ChatGPT's until Gemini's
+come. The ChatGPT south strip stays beside it, unused, to compare.
+
+- **Clear already:** the strip looks like it is on grey concrete, but the
+  concrete is only the colour kept under see-through pixels (the picture
+  is 86% fully clear, its edges clean). That colour was blanked, which
+  changes nothing visible (checked pixel for pixel) and takes the file
+  from 4.6 MB to 1.2 MB. No change to newbro-strip.py was needed.
+- **Two real steps:** unlike ChatGPT's, its two steps are mirror images
+  (his right knee up, then his left), each with real time in the air: a
+  boot reaches down in frames 2 and 6 and lands in 3 and 7 (`--feet
+  2,6`, as ChatGPT's south). It already rises 2.6 px into the air, so
+  the even bounce adds 3.45 px (newBroRun.js's notes).
+- **Credits:** a Gemini row in CREDITS.md. Its terms were not read here
+  (no open internet): the owner checks them before a commercial release.
