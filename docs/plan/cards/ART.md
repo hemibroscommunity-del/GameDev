@@ -690,3 +690,16 @@ is back from 1100. The quick heel strike stays (0.6 of an even frame: 55
 ms at the walk, the other frames 105). `newbro-frame-times.test` check 6
 holds the pace. A GIF of south and east side by side with each footstep
 marked, east shifted to land with south, showed the markers together.
+
+**Running right, the torso corrected** (the owner: *"Correction: run
+mechanics for east were incorrect on torso. Here is the corrected
+version"*). A new strip of running right, the same eight frames and legs,
+his torso now leaning and turning with each stride. It came as a picture on
+white, not a see-through one: the white joined to the picture's edge is cut
+out, and a 3 px band round it unmixed from white (colour to alpha), so his
+dark outline keeps its soft edge and no white rim (the white of his eye,
+inside the outline, stays). It replaces `run-east-gemini.png` (the earlier
+one is in the history), laid in as before (`--feet 0,4`): his head still
+bobs 8 cell px as drawn (crowns 34, 40, 38, 24 twice over, in the game's
+256 frame: within 2 of before), the neck row 85 (86 before). The timing is
+unchanged: footsteps at running down's pace, the heel strike quick.
