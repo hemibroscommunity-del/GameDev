@@ -56,9 +56,14 @@ export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
    of east consistently with the footsteps of south. Frames should be sped
    up a bit. It's hard for me to eyeball it."  So every facing's footsteps
    fall at south's pace: a loop is STEP_MS for each boot it lands
-   (RUN.FOOT_FRAMES), south's loop over its two. */
+   (RUN.FOOT_FRAMES), south's loop over its two.
+   Then, with running right's torso redrawn: "Actually just let each frame
+   progress at the same speed on east. I want to see what that feels like
+   now".  So no facing has a heel share (east's was 0.6): every frame shows
+   alike, the footsteps still at south's pace.  The shares stay (frameEnds)
+   for a facing given one again: a row here, e.g. `east: 0.6`. */
 const MIRROR = Object.freeze({ west: 'east', northwest: 'northeast', southeast: 'southwest' });
-const HEEL_SHARE = Object.freeze({ east: 0.6 });
+const HEEL_SHARE = Object.freeze({});
 const srcDir = (dir) => MIRROR[dir] || dir;
 /** A footstep's time at the walk, ms: south's (its loop over its landings). */
 export const STEP_MS = RUN.LOOP_MS / ((RUN.FOOT_FRAMES.south || [0, 0]).length || 2);

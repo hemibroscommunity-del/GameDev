@@ -703,3 +703,11 @@ one is in the history), laid in as before (`--feet 0,4`): his head still
 bobs 8 cell px as drawn (crowns 34, 40, 38, 24 twice over, in the game's
 256 frame: within 2 of before), the neck row 85 (86 before). The timing is
 unchanged: footsteps at running down's pace, the heel strike quick.
+
+**Running right, every frame alike** (the owner: *"Actually just let each
+frame progress at the same speed on east. I want to see what that feels
+like now"*). `HEEL_SHARE` in `newBro.js` is empty: running right's heel
+strikes (frames 1 and 5) no longer show briefly, every frame 92 ms at the
+walk, as in every other facing. The footsteps stay at running down's pace
+(a 738 ms loop). The shares stay in the code for a facing given one again
+(`east: 0.6` was the row); `newbro-frame-times.test` still holds them.

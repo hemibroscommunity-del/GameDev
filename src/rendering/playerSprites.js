@@ -370,7 +370,7 @@ export function getFrame(pose, dir, frameIdx) {
  *  override map (e.g. northeast plays faster); stand is a 1s
  *  placeholder; hit is 250ms. */
 export function cycleMs(pose, dir, armored) {
-  if (newBroRun(pose)) return newBroLoopMs(dir);   /* v2.3.7165: ?newbro=1 -- his loop at the walk, a facing's own (newBro.js LOOP_AT_WALK) */
+  if (newBroRun(pose)) return newBroLoopMs(dir);   /* v2.3.7165: ?newbro=1 -- his loop at the walk, a footstep (newBro.js STEP_MS) for each boot it lands */
   if (pose === 'jog') {
     /* v2.3.603: the NE/NW jog speed-up (v2.3.601, +35%) is for the NAKED body
        only; the armoured figure keeps its prior (slower) cadence.  So jog

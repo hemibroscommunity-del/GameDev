@@ -4,9 +4,11 @@
  * for just when heel strikes ground and transitions to next frame where foot
  * is flat too", then "Just time the footsteps of east consistently with the
  * footsteps of south".  src/rendering/newBro.js gives every facing a loop of
- * one footstep's time (STEP_MS, south's) a boot it lands, and running right a
- * short heel strike (HEEL_SHARE: the frames a boot lands on,
- * RUN.FOOT_FRAMES).  This fails:
+ * one footstep's time (STEP_MS, south's) a boot it lands, and could give a
+ * facing a short heel strike (HEEL_SHARE: the frames a boot lands on,
+ * RUN.FOOT_FRAMES; running right had 0.6 until the owner: "Actually just
+ * let each frame progress at the same speed on east"; the shares are still
+ * held here, at 0.6, for a facing given one again).  This fails:
  *
  *   1. the frames' ends not rising to exactly 1 (a loop that skips or holds);
  *   2. a heel strike not shorter than every other frame, or the others not
