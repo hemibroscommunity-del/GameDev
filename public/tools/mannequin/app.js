@@ -18,6 +18,23 @@ const KEEP = 'Keep everything about him: his build and proportions (a big head o
 const BARE = 'Bald, with nothing on his head, nothing in his hands, and no belt, jewellery or other clothing.';
 const FRAME = 'His whole body is in the picture, head to boots, centred, with a little space all round. No dark outline around him. A transparent background (plain light grey if transparent is not possible).';
 
+/* v2.3.7165: step 5, his standing pose (the owner: "yes let's do standing
+   next"), drawn straight in Gemini as his run was: one still pose a facing,
+   as the game stands him today (playerSprites STAND_FRAMES = 1), the five
+   facings the game draws (south, south-west, east, north-east, north: west,
+   north-west and south-east are their mirrors) in one row.  Two pictures
+   attached: his look, cut from the owner's own five run strips
+   (his-run-look.png), and the pose and the turn, today's standing figure in
+   the five facings from the game's own files (stand-guide.png).  The words
+   name each turn, because a guide's look is never to be copied. */
+const STAND_TURNS = [
+  '1. facing the viewer;',
+  '2. turned three-quarters towards the viewer\'s left: his front mostly towards us, facing down and to the left;',
+  '3. in profile, facing the right-hand edge of the picture;',
+  '4. turned three-quarters away: his back mostly towards us, facing up and to the right, the side of his face just showing;',
+  '5. his back to the viewer.',
+].join('\n');
+
 const PROMPTS = {
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
@@ -39,6 +56,13 @@ const PROMPTS = {
     'Paint the man from the character design running exactly as in the strip: 8 frames in one row, left to right, each frame in the same pose as the frame in the strip, seen from the same angle (from a little above, running towards the viewer).',
     'The same man in every frame: the same size, the same proportions, the same face and the same colours. Bald, shirtless, olive trousers, grey boots, nothing in his hands.',
     'The painted style of the style key, with soft, even light and a clean dark outline around him, the same in every frame. The 8 frames evenly spaced, his feet on the same line in each. A transparent background (plain light grey if transparent is not possible).',
+  ].join('\n\n'),
+  'p-stand': [
+    'Attached are two pictures. The first is my game\'s hero, running, seen from five directions: this is how he looks. The second is my game\'s standing pose, seen from the same five directions: copy only its pose and which way each figure is turned, never its look.',
+    'Paint the man from the first picture standing still, five times in one row, left to right, each turned the same way as the figure in the same place in the second picture:\n' + STAND_TURNS,
+    'Standing relaxed and ready, as in the second picture: upright, feet a little apart, arms hanging at his sides, hands closed in loose fists, his weight even on both feet. Not running, not mid-step, no action pose.',
+    'The same man in all five, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading. His skin the tone of the first figure of the first picture (facing the viewer), his olive cargo trousers and black boots. Bald, shirtless, nothing in his hands.',
+    'All five the same height and the same size as each other, their boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
   ].join('\n\n'),
 };
 

@@ -71,6 +71,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
+  <p class="sub"><b>Now: <a href="#stand">step 5, his standing pose</a>.</b> Steps 1 to 4 are done (his run is in the game).</p>
 </header>
 
 <div class="card">
@@ -159,6 +160,36 @@
   <p class="mut">A good one: 8 frames in one row, the same man in every frame, each in the pose of the same frame of today's run.</p>
 </div>
 
+<div class="card" id="stand">
+  <!-- v2.3.7165: step 5 (the owner: "yes let's do standing next"); its words in ./app.js p-stand -->
+  <h2><span class="num">5</span>His standing pose</h2>
+  <p>Drawn straight, as his run was: <b>one picture</b>, him standing still in the game's five directions, in one row. The game shows standing as one still pose a direction, as today.</p>
+  <p><b>Attach these two</b> (save each, then attach it in Gemini):</p>
+  <div class="pics">
+    <figure>
+      <img src="his-run-look.png" alt="Him running, five directions">
+      <figcaption>1. How he looks: one frame from each of your five run strips.</figcaption>
+    </figure>
+    <figure>
+      <img class="px" src="stand-guide.png" alt="Today's standing pose, five directions">
+      <figcaption>2. The pose and the turn: today's standing figure in the game's five directions.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" href="his-run-look.png" download="brotown-his-look.png">Save picture 1</a>
+    <a class="btn" href="stand-guide.png" download="brotown-standing-guide.png">Save picture 2</a>
+  </div>
+  <div class="prompt" id="p-stand"></div>
+  <div class="row"><button class="btn brass" data-copy="p-stand">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>Five figures in one row, left to right: facing you, three-quarters to the left, profile to the right, three-quarters away to the right, his back.</li>
+    <li>Standing still, arms at his sides, feet a little apart; all five the same height, boots on one line.</li>
+    <li>He looks like his run: the same face, skin, trousers, boots and outline.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("the third one should face right", "the same skin as the first"). Labels or a white background are fine: I cut them away.</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -167,6 +198,7 @@
     <li><b>Step 2</b>: his side and his back.</li>
     <li><b>Step 3</b>: the 3D file from each tool you tried (GLB or FBX), and which tool made which.</li>
     <li><b>Step 4</b>: his run.</li>
+    <li><b>Step 5</b>: his standing pose (one picture, five directions).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

@@ -758,3 +758,20 @@ hat's size running over standing to his head's within 3% in all five
 facings (1.00 in each; before, running right was 0.87), with a picture of
 him standing after each run (`stand-<dir>.png`); a diagonal's two keys are
 let go in one go, or he stood facing a straight way.
+
+**Running right keeps its 8 px bob; standing next** (the owner: *"Keep
+current Bob and yes let's do standing next"*). Running right stays as
+drawn, 8 cell px of rise and fall, the other facings 5. Standing is drawn
+straight, as the run was: the mannequin page's step 5 (`/tools/mannequin/
+#stand`, `public/tools/mannequin/app.js` `p-stand`) asks Gemini for one
+still pose a facing, as the game stands him today (`STAND_FRAMES` 1), the
+five facings in one row. Two pictures to attach, both made here, not in
+the page: `his-run-look.png` (how he looks: the narrowest frame of each of
+the owner's five run strips, each made 420 px tall, on white, 256 colours)
+and `stand-guide.png` (the pose and the turn: today's `stand-<dir>.png` in
+the five facings, 3x with hard pixels, on white). The prompt names each
+turn in words and says to copy the guide's pose and turn, never its look,
+the skin to be the first figure's (running right's grid is a more orange
+tone). What comes back goes through `grid-strip.py` (labels and white are
+fine); its lay-in, one frame a facing in place of today's standing, is the
+next change.
