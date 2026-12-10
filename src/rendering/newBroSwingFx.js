@@ -24,6 +24,11 @@
  *     the other way from the way his turns (newBroSwingSweep) is the same
  *     frames, made to turn back as today's: facing you or away, the mirrored
  *     figure; from the side or a corner, the frames run back.
+ *   - BEFORE HIS HEAD OR NOT (the owner: "Sword needs to be in front of
+ *     beard"): in a frame where the strip has the sword over his face, his
+ *     crown or his chest under his chin (newBroSwingFront), the sword goes
+ *     over his hat, hair and beard; in the rest under them (a blade swung up
+ *     behind his head stays under his hat).  It moves only when that changes.
  *   - HEAD PIECES: on his crown in each frame (NEWBRO_SWING_CROWNS), sized as
  *     on his standing (NEWBRO_SWING_TRAIT_MUL), his own beard, no eye style
  *     and no cape (as on his run and standing: newBro.js), through the
@@ -32,7 +37,9 @@
  * No import from the renderers (four-lines rule 3): they hand in what this
  * needs.  QA: window.__btNewBroSwing (the last swing drawn), mp-newbro.
  */
-import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingUrls, newBroSwingKey, newBroBeard } from './newBro.js';
+import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroBeard } from './newBro.js';
+import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
+import { clipBoxOrSelf } from './hairClip.js';
 import { weaponTint } from './traits/materialTints.js';
 import { swordCutDir } from '../game/swordFeel.js';
 import { getHair } from './traits/hairCatalog.js';
@@ -116,6 +123,30 @@ function place(art, at, body, sword, x, footY, bodyH) {
   return s;
 }
 
+/* the sword over his head pieces (`over`) or back just above `home` (the
+   layer's piece today's order puts it over: your shirt, their armour), when
+   it is not where the frame wants it: a move rebuilds the layer's draw list,
+   so it moves only on a change (TRAPS §218).  Returns where it is: 'over',
+   'under' or null (no head pieces in its layer). */
+function swordOverHead(wsp, home, traits, over) {
+  const layer = wsp && wsp.parent;
+  if (!layer || !traits) return null;
+  let lo = Infinity, hi = -1;
+  for (const k of _STAND_IN_TRAIT_KEYS) {
+    const t = traits[k] && clipBoxOrSelf(traits[k]);
+    if (!t || t.parent !== layer) continue;
+    const i = layer.getChildIndex(t);
+    lo = Math.min(lo, i);
+    hi = Math.max(hi, i);
+  }
+  if (hi < 0) return null;
+  const wi = layer.getChildIndex(wsp);
+  if (over && wi < hi) layer.setChildIndex(wsp, hi);
+  else if (!over && wi > lo && home && home.parent === layer) layer.setChildIndex(wsp, layer.getChildIndex(home) + (layer.getChildIndex(home) < wi ? 1 : 0));
+  const now = layer.getChildIndex(wsp);
+  return now > hi ? 'over' : now < lo ? 'under' : null;
+}
+
 /* a figure's head pieces as his body wears them: his beard, no eye style, no cape */
 function hisLooks(l) {
   return { ...l, facialhair: newBroBeard(l.facialhair, true), facialHairColor: null, eyeStyle: null, eyeColor: null, cape: null };
@@ -140,12 +171,15 @@ export function drawNewBroSwing(r, S, p) {
     hair: getHair(), hairColor: getHairColor(), facialhair: getFacialHair(), eyewear: getEyewear(), eyewearColor: getEyewearColor(),
     species: getSpecies(), skin: getSkin(), headwear: getHeadwear(), hatColor: getHatColor(),
   }), r.skillTraits);
+  const front = newBroSwingFront(at.src, at.fi);
+  const head = swordOverHead(wsp, r.swordShirtSprite, r.skillTraits, front);
   if (typeof window !== 'undefined') {
     window.__btNewBroSwing = {
       facing: swingFacing(S) || null, sheet: at.src, mirror: at.mirror, back: at.back, frame: at.fi, scale: s,
       body: !!(sp && sp.visible), sword: !!(wsp && wsp.visible), x: sp ? sp.x : null, footY,
       hat: !!(r.skillTraits && r.skillTraits.hat && r.skillTraits.hat.visible), beard: !!(r.skillTraits && r.skillTraits.beard && r.skillTraits.beard.visible),
       swordAbove: !!(wsp && sp && wsp.parent && wsp.parent === sp.parent && wsp.parent.getChildIndex(wsp) > wsp.parent.getChildIndex(sp)),
+      front, head,
     };
   }
 }
@@ -170,6 +204,7 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
     hair: o.hair, hairColor: o.hairColor, facialhair: o.facialhair, eyewear: o.eyewear, eyewearColor: o.eyewearColor,
     species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,
   }), set.traits);
+  swordOverHead(set.weapon, set.chest, set.traits, newBroSwingFront(at.src, at.fi));
   active.add(id);
   return true;
 }

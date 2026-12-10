@@ -50,7 +50,14 @@ one in:
     standing frame's middle, from its highest frame to its lowest after
     it), for the cut that follows the thumb (game/swordFeel.js: a cut the
     other way is his mirrored figure facing you or away, his frames run back
-    otherwise, as today's).
+    otherwise, as today's);
+  - the frames whose sword is before his head pieces (FRONT; the owner:
+    "Sword needs to be in front of beard"): the sword drawn over his head
+    (a blade before his face, or over his crown), or, facing you, down-left
+    or right, over his chest under his chin where his beard hangs
+    (before_him).  The game draws the sword over his hat, hair and beard in
+    those frames and under them in the rest (a blade up behind his head
+    goes under his hat).
 
 Writes public/sprites/newbro/swing-<dir>.png and swing-<dir>-sword.png (the
 8 frames in a row) and src/rendering/newBroSwing.js (never edit that file by
@@ -97,6 +104,9 @@ MARGIN = 2            # clear px round the sword's reach in the sheet's frame
 CROSS = 32            # strip px: the next figure's blade this wide across him is a gap in him, filled
 RIM = 3               # ... from this far in from its edge
 TURNS = np.arange(-45, 45.1, 2.5)   # his head's turns looked for (a swing turns it less than a flinch)
+FRONT_N = 4           # sword px over his head or his beard's place: the sword is before his head pieces that frame
+FACE_ON = ('south', 'southwest', 'east')   # facings that show his chin and chest (where his beard hangs)
+BEARD = (0.5, 2.2, 1.15)   # his beard's place: from half his head's half-height below its middle to 2.2 of it, 1.15 its half-width each side
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroSwing.js')
 STAND_JS = os.path.join(REPO, 'src', 'rendering', 'newBroStand.js')
 OUT = os.path.join(REPO, 'public', 'sprites', 'newbro')
@@ -310,6 +320,45 @@ def track_head(ref, frame, hidden, box, turns=TURNS):
     return best
 
 
+def before_him(d, body, sword, head, stand, hd, at):
+    """is the sword before his head pieces in this frame? (the owner,
+    2026-12-10: "Sword needs to be in front of beard").  The sword's sheet
+    holds only what of it shows, so a sword pixel over him is in front of
+    him; Gemini drew it over his HEAD (his standing head moved and turned as
+    the frame's HEAD says: a blade before his face, or over his crown in a
+    swing up behind it), or, in a facing that shows his chin, over his body
+    under his chin where his beard hangs (his body closed over the blade's
+    cut).  Hands near his head are not his head: seen from behind, the
+    sword in his fists beside his head stays under his hat.
+    body, sword: the frame's sheet px (RGBA); head [cx, cy, turn] in 256
+    units; stand: his standing frame (RGBA); hd: his standing head box (256
+    units); at: (hx, hy) his standing head's middle in the sheet's 256
+    units, (x, y) his standing frame's place in the sheet.  (over, n)."""
+    (hx, hy), (x, y) = at
+    s = sword[..., 3] > 0
+    ys, xs = np.nonzero(s)
+    if not len(ys):
+        return False, 0
+    cx, cy, turn = head[0] / UP, head[1] / UP, head[2]
+    st = stand[..., 3] > 0
+    hm = np.zeros_like(st)
+    hm[int(np.floor(hd['top'][1] / UP)):int(np.ceil(hd['bottom'][1] / UP)) + 1,
+       int(np.floor(hd['left'][0] / UP)):int(np.ceil(hd['right'][0] / UP)) + 1] = True
+    hm &= shrink(st, 1)
+    c, sn = np.cos(-turn), np.sin(-turn)   # back onto his standing: the turn undone about his head
+    ix = np.round(c * (xs - cx) - sn * (ys - cy) + hx / UP - x).astype(int)
+    iy = np.round(sn * (xs - cx) + c * (ys - cy) + hy / UP - y).astype(int)
+    ok = (ix >= 0) & (iy >= 0) & (ix < st.shape[1]) & (iy < st.shape[0])
+    n = int(hm[iy[ok], ix[ok]].sum())
+    if d in FACE_ON:
+        hw, hh = hd['width'] / 2 / UP, hd['height'] / 2 / UP
+        zone = np.zeros_like(s)
+        zone[max(0, int(cy + BEARD[0] * hh)):int(np.ceil(cy + BEARD[1] * hh)),
+             max(0, int(cx - BEARD[2] * hw)):int(np.ceil(cx + BEARD[2] * hw))] = True
+        n += int((s & zone & shrink(grow(body[..., 3] > 0, 3), 3)).sum())
+    return n >= FRONT_N, n
+
+
 class Swing:
     """a facing's eight figures and where each goes in the sheet."""
 
@@ -467,6 +516,11 @@ def main(argv):
         crowns.append([round(c[0] / UP, 1), round(c[1] / UP, 1)])   # the sheet's px, the stand-in crowns' form
         misses.append(miss)
 
+    # the frames whose sword is before his head pieces (FRONT)
+    stand_px = np.array(Image.open(os.path.join(OUT, f'stand-{d}.png')).convert('RGBA'))
+    fronts = [before_him(d, body_sheet[:, i * w:(i + 1) * w], sword_sheet[:, i * w:(i + 1) * w], heads[i],
+                         stand_px, sh, ((hx, hy), (x, y))) for i in range(FRAMES)]
+
     # which way the cut sweeps on screen (the game's cut that follows the
     # thumb plays the other way by the mirror or the frames run back:
     # effectsRenderer SWORD_FEEL_AUTHORED_DIR, today's -1): the blade's middle
@@ -485,13 +539,14 @@ def main(argv):
     sweep = 1 if travel >= 0 else -1
 
     tables, notes = HIT.read_tables(JS)
-    for name in ('SHEET', 'HEAD', 'CROWNS', 'SWEEP'):
+    for name in ('SHEET', 'HEAD', 'CROWNS', 'SWEEP', 'FRONT'):
         tables.setdefault(name, {})
     tables['SHEET'][d] = {**sheet, 'n': FRAMES, 'mid': x + CELL // 2, 'foot': round(y + rows['feet'] / UP, 1),
                           'standH': rows['feet'] - rows['crown'] + 1}
     tables['HEAD'][d] = {'stand': [round(hx, 1), round(hy, 1)], 'frames': heads}
     tables['CROWNS'][d] = {'fw': w, 'fh': h, 'crowns': crowns}
     tables['SWEEP'][d] = sweep
+    tables['FRONT'][d] = [int(f[0]) for f in fronts]
     tables['FACINGS'] = [f for f in ORDER if f in tables['SHEET']]
 
     turns = ', '.join(f'{np.degrees(-t[2]):+.0f}' for t in heads)
@@ -511,9 +566,10 @@ def main(argv):
                  '   head\'s centre standing and in each frame [x, y, turn] (the sheet\'s 256\n'
                  '   units; turn in radians, clockwise on screen).  CROWNS: his crown in each\n'
                  '   frame, the sheet\'s px, in the effects\' stand-in crowns\' form.  SWEEP:\n'
-                 '   which way his cut turns on screen, +1 clockwise (y down). */\n')
+                 '   which way his cut turns on screen, +1 clockwise (y down).  FRONT: 1 in\n'
+                 '   a frame whose sword is before his head pieces (drawn over them). */\n')
         fh.writelines(lines)
-        for key in ('FACINGS', 'SHEET', 'HEAD', 'CROWNS', 'SWEEP'):
+        for key in ('FACINGS', 'SHEET', 'HEAD', 'CROWNS', 'SWEEP', 'FRONT'):
             fh.write(f'export const {key} = {json.dumps(tables[key], separators=(",", ":"))};\n')
 
     if o.preview:
@@ -542,7 +598,9 @@ def main(argv):
         bg.save(o.preview)
     print(f'swing-{d}.png: {FRAMES} frames of {w}x{h} from {o.cutout} (x{k:.4f}, head read in {read}), '
           f'the cut frame {top} to {low}, {np.degrees(travel):+.0f} degrees (sweep {sweep:+d}), '
-          f'{colours} + {sword_colours} colours; his head turned {turns}, misses {", ".join(f"{m:.0f}" for m in misses)}')
+          f'{colours} + {sword_colours} colours; his head turned {turns}, misses {", ".join(f"{m:.0f}" for m in misses)}; '
+          f'the sword before his head pieces in frames {[i for i in range(FRAMES) if fronts[i][0]]} '
+          f'({", ".join(str(f[1]) for f in fronts)} px)')
 
 
 if __name__ == '__main__':

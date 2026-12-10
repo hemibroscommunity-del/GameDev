@@ -72,8 +72,11 @@
  *      each of the EIGHT ways and swinging (the page's clock held on each of
  *      its 8 frames, 300 ms): the figure drawn is his, from the facing's own
  *      sheet (the five drawn, the three mirrored), the frame the clock says,
- *      the sword drawn over him, his hat and beard on; a picture of each
- *      frame for the owner (swing-<dir>-<i>.png).
+ *      the sword drawn over him, his hat and beard on; the sword over his
+ *      head pieces in the frames whose strip has it before his face or beard
+ *      and under them in the rest (newBroSwing.js FRONT; the owner: "Sword
+ *      needs to be in front of beard"); a picture of each frame for the
+ *      owner (swing-<dir>-<i>.png).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -83,7 +86,7 @@ import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.j
 import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
 import { FACINGS as HIT_FACINGS, HEAD as HIT_HEAD } from '../../../src/rendering/newBroHit.js';   /* v2.3.7165: his getting hit (no imports) */
 import { FISTS, FISTS_HI } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his fists' holes (10) */
-import { FACINGS as SWING_FACINGS, SHEET as SWING_SHEET } from '../../../src/rendering/newBroSwing.js';   /* v2.3.7165: his sword swing (11; no imports) */
+import { FACINGS as SWING_FACINGS, SHEET as SWING_SHEET, FRONT as SWING_FRONT } from '../../../src/rendering/newBroSwing.js';   /* v2.3.7165: his sword swing (11; no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -305,6 +308,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
         worn.every((w) => w.hat === 8 && (BEARD_FACINGS.includes(SWING8.find((r) => r[0] === w.dir)[3]) ? w.beard === 8 : true)), worn);
       /* his size: the sprite's scale is his standing's, 2 x his standing height in world px over standH (newBroSwing.js SHEET) */
       const scales = swings.map((w) => ({ dir: w.dir, s: w.frames[0] && +w.frames[0].scale.toFixed(4) }));
+      const heads = swings.map((w) => {
+        const row = SWING8.find((r) => r[0] === w.dir);
+        return { dir: w.dir, got: w.frames.map((f, i) => (f && f.head === (SWING_FRONT[row[3]][i] ? 'over' : 'under') ? 'ok' : `${i}:${f ? f.head : 'none'}`)) };
+      });
+      rec.ok(`11. the sword over his head pieces where the strip has it before his face or beard (${Object.entries(SWING_FRONT).map(([d, f]) => d + ' ' + f.map((v, i) => (v ? i : null)).filter((v) => v !== null).join('')).join(', ')}), under them in the rest`,
+        heads.length === 8 && heads.every((h) => h.got.every((g) => g === 'ok')), heads);
       rec.ok(`11. one size for every way he swings (${scales.map((x) => x.dir + ' ' + x.s).join(', ')})`, scales.every((x) => x.s > 0) && Math.max(...scales.map((x) => x.s)) / Math.min(...scales.map((x) => x.s)) < 1.15, { scales, standH: Object.fromEntries(Object.entries(SWING_SHEET).map(([k, v]) => [k, v.standH])) });
       rec.ok(`11. pictures of him swinging in ${OUT}`, SWING8.every(([d]) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => fs.existsSync(path.join(OUT, `swing-${d}-${i}.png`)))));
     }

@@ -1057,6 +1057,18 @@ joins two figures, and one near the top broke it).
   strips, their colour numbers, the swing's armour and shirt) is never loaded
   beside it. No armour or shirt is drawn over him while he swings, as on his
   run and standing.
+- **The sword before his beard** (the owner: *"Sword needs to be in front of
+  beard"*): his hat, hair and beard are pieces laid over him, so at first they
+  covered the blade wherever it passed his face. The tool now marks the
+  frames whose strip has the sword over his head (a blade before his face, or
+  over his crown) or, facing you, down-left or right, over his chest under
+  his chin where his beard hangs (`before_him`, `FRONT`); the game draws the
+  sword over his head pieces in those frames and under them in the rest (a
+  blade up behind his head stays under his hat). Seen from behind, his fists
+  beside his head are not his head: the sword there stays under his hat.
+  Frames over: facing you 1, 3, 4, 5, 8; down-left 1, 5, 8; right 2 to 4;
+  up-right 2 (counted from 1).
 - Check: `mp-newbro` part 11 (the ten sheets fetched and none of today's; the
-  eight ways, each frame his, the sword over him, his hat and beard on; a
-  picture of each frame).
+  eight ways, each frame his, the sword over him, his hat and beard on, the
+  sword over or under his head pieces as `FRONT` says; a picture of each
+  frame).

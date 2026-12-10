@@ -374,6 +374,10 @@ export const newBroSwingFacing = (facing, dir4) => SWING_FACING[facing] || SWING
 export const newBroSwingSheet = (src) => SWING.SHEET[src] || null;
 /** Which way his cut turns on screen in a source facing (+1 clockwise). */
 export const newBroSwingSweep = (src) => SWING.SWEEP[src] || 1;
+/** Is his sword before his head pieces in frame `fi` of a source facing (the
+ *  owner: "Sword needs to be in front of beard"; newbro-swing.py before_him):
+ *  drawn over his hat, hair and beard then, under them otherwise. */
+export const newBroSwingFront = (src, fi) => !!(SWING.FRONT && SWING.FRONT[src] && SWING.FRONT[src][fi]);
 /** The five source facings his swing is drawn from. */
 export const NEWBRO_SWING_FACINGS = SWING.FACINGS;
 /** His swing's body and sword sheets for a source facing. */
