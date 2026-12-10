@@ -871,3 +871,17 @@ on today's art keeps today's beard), in its own colour (no beard colour on him
 yet: its colour numbers are not baked). Until the owner's edit is laid in
 (`FACINGS` empty) nothing changes. `mp-newbro` check 8: his beard's art fetched,
 worn running and standing in each facing it has, none from behind.
+
+### Getting hit, the next motion: its prompt (v2.3.7165)
+
+After his standing (and while his beard waits on the owner's edit), the
+mannequin page's step 7 asks Gemini for his getting hit as his run was drawn:
+one picture a direction, 6 frames in a row (today's hit is 6 frames, 250 ms:
+`playerSprites.js HIT_FRAMES`, `HIT_DURATION_MS`). For each of the five
+directions, two pictures (`tools/art/figure-render/hit-prompt-pictures.py`):
+his own standing figure that way round (`hit-look-<dir>.png`, cut from
+`stand-gemini.png` by `newbro-stand.py placements`) and today's six frames that
+way round (`hit-guide-<dir>.png`), with words that change with the direction
+picked (`app.js hitPrompt`, the turns `STAND_TURNS`'): copy the poses, never
+the guide's look; no dust or sparks (the game adds its own). Laying them in
+waits for the owner's strips: `newbro-strip.py`'s way, a third pose.

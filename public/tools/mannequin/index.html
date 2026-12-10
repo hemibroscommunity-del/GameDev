@@ -53,6 +53,7 @@
          background:#26343B; color:var(--ink); font:600 16px system-ui,-apple-system,sans-serif;
          display:inline-flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
   .btn.brass { background:var(--brass); color:#1b140a; border-color:transparent; }
+  .btn.on { border-color:var(--brass); color:var(--brass); }   /* v2.3.7165: step 7's direction picked */
   .prompt { white-space:pre-wrap; background:#0E1519; border:1px solid var(--line); border-radius:10px;
             padding:10px; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; margin-top:8px;
             -webkit-user-select:text; user-select:text; }
@@ -215,6 +216,42 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("shorter", "keep his face exactly as it was").</p>
 </div>
 
+<div class="card" id="hit">
+  <!-- v2.3.7165: step 7, his getting hit (the next motion after his standing); its words in ./app.js p-hit, one direction at a time -->
+  <h2><span class="num">7</span>Getting hit</h2>
+  <p>The next motion, drawn as his run was: <b>one picture for each direction</b>, 6 frames in a row, him flinching from a blow. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
+  <div class="row" id="hit-dirs">
+    <button class="btn on" data-hit="south">Facing you</button>
+    <button class="btn" data-hit="southwest">Down-left</button>
+    <button class="btn" data-hit="east">Right</button>
+    <button class="btn" data-hit="northeast">Up-right</button>
+    <button class="btn" data-hit="north">Away</button>
+  </div>
+  <div class="pics">
+    <figure>
+      <img id="hit-look" src="hit-look-south.png" alt="Him, this way round">
+      <figcaption>1. How he looks this way round: your standing figure.</figcaption>
+    </figure>
+    <figure>
+      <img id="hit-guide" class="px" src="hit-guide-south.png" alt="Today's getting hit, this way round">
+      <figcaption>2. The motion: today's 6 frames of getting hit this way round.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="hit-look-save" href="hit-look-south.png" download="brotown-hit-look-south.png">Save picture 1</a>
+    <a class="btn" id="hit-guide-save" href="hit-guide-south.png" download="brotown-hit-guide-south.png">Save picture 2</a>
+  </div>
+  <div class="prompt" id="p-hit"></div>
+  <div class="row"><button class="btn brass" data-copy="p-hit">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>6 frames in one row, the same man in each, turned the way picture 1 is.</li>
+    <li>Each frame in the pose of the same frame of picture 2: standing, struck, thrown back, catching himself.</li>
+    <li>No dust, sparks or blood: the game adds its own.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("he should face right like picture 1", "the same skin as picture 1"). Labels or a white background are fine: I cut them away.</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -225,6 +262,7 @@
     <li><b>Step 4</b>: his run.</li>
     <li><b>Step 5</b>: his standing pose (one picture, five directions).</li>
     <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
+    <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

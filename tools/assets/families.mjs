@@ -161,6 +161,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7165: the mannequin page's step 5, the two pictures the owner attaches in Gemini for his standing pose (the owner: "yes let's do standing next"; card ART) */
   fam('mannequin-stand-pictures', 'made', 'public/tools/mannequin/{his-run-look,stand-guide,his-standing}.png',   /* v2.3.7165: + his-standing.png, step 6's (his beard) */
     { tool: 'tools/art/figure-render/stand-prompt-pictures.py', sources: 'the owner\'s Gemini run strips docs/design/owner-2026-12-08-mannequin/run-<dir>-gemini.png (his look); public/sprites/player/stand-<dir>.png (the pose and the turn); his-standing.png: docs/design/owner-2026-12-08-mannequin/stand-gemini.png', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7165: the mannequin page's step 7, the two pictures a direction the owner attaches in Gemini for his getting hit (the next motion after his standing; card ART) */
+  fam('mannequin-hit-pictures', 'made', 'public/tools/mannequin/hit-{look,guide}-{east,north,northeast,south,southwest}.png',
+    { tool: 'tools/art/figure-render/hit-prompt-pictures.py', sources: 'docs/design/owner-2026-12-08-mannequin/stand-gemini.png (his look, cut by newbro-stand.py placements); public/sprites/player/hit-<dir>.png (the motion)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',

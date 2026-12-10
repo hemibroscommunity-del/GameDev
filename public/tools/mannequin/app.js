@@ -35,6 +35,25 @@ const STAND_TURNS = [
   '5. his back to the viewer.',
 ].join('\n');
 
+/* v2.3.7165: step 7, his getting hit, one direction at a time: his own
+   standing figure that way round (hit-look-<dir>.png) and today's six frames
+   of getting hit that way round (hit-guide-<dir>.png), both made by
+   tools/art/figure-render/hit-prompt-pictures.py; the words name the turn
+   (STAND_TURNS'), because the guide's look is never to be copied. */
+const HIT_TURN = {
+  south: 'facing the viewer',
+  southwest: 'turned three-quarters towards the viewer\'s left: his front mostly towards us, facing down and to the left',
+  east: 'in profile, facing the right-hand edge of the picture',
+  northeast: 'turned three-quarters away: his back mostly towards us, facing up and to the right, the side of his face just showing',
+  north: 'his back to the viewer',
+};
+const hitPrompt = (dir) => [
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 6 frames of a game character getting hit, seen from the same angle: copy only its poses, never its look.`,
+  `Paint the man from the first picture getting hit, 6 frames in one row, left to right, each frame in the same pose as the frame in the same place in the second picture, him ${HIT_TURN[dir]} in every frame.`,
+  'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald, shirtless, nothing in his hands. A pained face from the second frame on, where his face shows.',
+  'All 6 frames the same size as each other, his boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no dust, no sparks, no blood, no motion lines, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+].join('\n\n');
+
 const PROMPTS = {
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
@@ -64,6 +83,7 @@ const PROMPTS = {
     'The same man in all five, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading. His skin the tone of the first figure of the first picture (facing the viewer), his olive cargo trousers and black boots. Bald, shirtless, nothing in his hands.',
     'All five the same height and the same size as each other, their boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
   ].join('\n\n'),
+  'p-hit': hitPrompt('south'),   /* v2.3.7165: step 7, the direction picked (pickHit) */
   /* v2.3.7165: step 6, his beard (the owner: "Beard needs replaced to fit new character and be occluded in
      frame 4 and 5 (just doesn't exist)"): an EDIT of his own standing, cut out as the difference
      (tools/art/figure-render/newbro-beard.py), so the picture must come back the same but for the beard */
@@ -95,6 +115,20 @@ async function copy(id, btn) {
   setTimeout(() => { btn.textContent = was; }, 1600);
 }
 for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', () => copy(b.dataset.copy, b));
+
+// v2.3.7165: step 7's direction: its two pictures, their saves and its words
+function pickHit(dir) {
+  PROMPTS['p-hit'] = hitPrompt(dir);
+  $('p-hit').textContent = PROMPTS['p-hit'];
+  for (const k of ['look', 'guide']) {
+    $(`hit-${k}`).src = `hit-${k}-${dir}.png`;
+    const a = $(`hit-${k}-save`);
+    a.href = `hit-${k}-${dir}.png`;
+    a.download = `brotown-hit-${k}-${dir}.png`;
+  }
+  for (const b of document.querySelectorAll('[data-hit]')) b.classList.toggle('on', b.dataset.hit === dir);
+}
+for (const b of document.querySelectorAll('[data-hit]')) b.addEventListener('click', () => pickHit(b.dataset.hit));
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
