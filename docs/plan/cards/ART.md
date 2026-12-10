@@ -1100,3 +1100,30 @@ rollPrompt`, the turns `HIT_TURN`'s).
 - Laying it in waits for the owner's strips. Today's roll has two sheets
   (`dodgeSheetDir`: south's for south and north, east's for the sides), so his
   is five facings where today's has two, and the roll faces where it goes.
+
+### His armour and shirt, a test on his standing: its prompts (v2.3.7165)
+
+The owner, offered the roll or an armour test first: *"Armor first"*; then:
+*"This is an opportunity to much improve the armor (and shirt) I don't want it
+looking like a badly drawn cartoon"*. So the mannequin page's step 10 asks
+Gemini for NEW armour and a new shirt, described as real, well-made armour in
+his painted style; today's pieces are never attached or described. Each is an
+EDIT of his standing (`his-standing.png`), as his beard was, so it fits him
+and is cut out as the difference (`newbro-beard.py`'s way of lining an edit
+up with the picture):
+
+- **A, the legs** (a new chat): steel thigh plates, knee guards and greaves
+  over his trousers, his boots showing. Its cut: A less his picture.
+- **B, the chest** (the same chat, on A's picture, so they match): a
+  breastplate and backplate, shoulder plates, arm plates, gauntlets and a
+  short mail skirt over the leg armour. Its cut: B less A, so the legs' layer
+  is whole under the skirt and the chest's is drawn over it.
+- **C, the shirt** (a new chat, on his picture): a plain light grey T-shirt,
+  tinted in the game to the picked colour as today's white tee is.
+- **Steel, made copper in the game**: today's copper set is the steel art in
+  another metal (`gearVariants.js`; one tier in the game at a time,
+  `gearCatalog.js`), so a later metal is the same drawing.
+- **A test on his standing first**: if it comes out well, each motion gets the
+  same edits, with the standing armour attached so the design stays the same.
+  The cost then: about three edits a strip (legs, chest, shirt) for each
+  motion's five strips.

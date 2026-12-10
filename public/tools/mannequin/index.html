@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#roll">step 9, his dodge roll</a>.</b> Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game).</p>
+  <p class="sub"><b>Now: <a href="#armour">step 10, his armour and shirt</a></b> (a test on his standing, before more motions). Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game); step 9, his dodge roll, waits for it.</p>
 </header>
 
 <div class="card">
@@ -331,6 +331,41 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("he should be upside down in frame 3, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
+<div class="card" id="armour">
+  <!-- v2.3.7165: step 10, his armour and shirt, a test on his standing (the owner: "Armor first"; "This is an opportunity to much improve the armor (and shirt) I don't want it looking like a badly drawn cartoon"); its words in ./app.js p-legs, p-chest, p-shirt -->
+  <h2><span class="num">10</span>His armour and shirt (a test)</h2>
+  <p>New armour and a new shirt, <b>designed to look as good as he does</b>, not today's pieces redrawn. As with his beard, Gemini <b>edits your standing picture</b>, so they fit him exactly, and I cut each one out as the difference. The game then draws them on him, copper as today (I make the copper from the steel, so later metals are the same drawing).</p>
+  <p class="mut">A test on his standing first: if they come out well, each motion (his run, getting hit, the swing, the roll) gets the same edits, with this picture attached so the armour stays the same design.</p>
+  <p><b>Attach this one</b> (save it, then attach it in Gemini):</p>
+  <div class="pics">
+    <figure>
+      <img src="his-standing.png" alt="Him standing, five directions">
+      <figcaption>Your standing picture, on white.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" href="his-standing.png" download="brotown-armour-his-standing.png">Save the picture</a>
+  </div>
+  <h3>A. His leg armour (a new chat)</h3>
+  <div class="prompt" id="p-legs"></div>
+  <div class="row"><button class="btn brass" data-copy="p-legs">Copy</button></div>
+  <h3>B. His chest armour (the SAME chat, right after A)</h3>
+  <p class="mut">In the same chat so it matches the legs. Nothing to attach: it edits A's picture.</p>
+  <div class="prompt" id="p-chest"></div>
+  <div class="row"><button class="btn brass" data-copy="p-chest">Copy</button></div>
+  <h3>C. His shirt (a NEW chat, the same picture attached)</h3>
+  <div class="prompt" id="p-shirt"></div>
+  <div class="row"><button class="btn brass" data-copy="p-shirt">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>The same five figures, the same size and in the same places; only the armour or the shirt added.</li>
+    <li>Armour that looks real and well made: shaped to his body, with straps, edges and a steel sheen. If it looks chunky, toy-like or cartoonish, ask again.</li>
+    <li>The chest armour (B) changes nothing on his legs; the shirt (C) is plain light grey, with no print.</li>
+    <li>Nothing else changed: not his face, his skin, his trousers, his boots or the white.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("more detail in the steel", "slimmer shoulder plates", "keep his face exactly as it was"). It's your design: ask for the look you want.</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -344,6 +379,7 @@
     <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
     <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
     <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
+    <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

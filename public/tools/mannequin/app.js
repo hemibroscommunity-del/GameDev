@@ -127,6 +127,33 @@ const PROMPTS = {
   /* v2.3.7165: step 6, his beard (the owner: "Beard needs replaced to fit new character and be occluded in
      frame 4 and 5 (just doesn't exist)"): an EDIT of his own standing, cut out as the difference
      (tools/art/figure-render/newbro-beard.py), so the picture must come back the same but for the beard */
+  /* v2.3.7165: step 10, his armour and shirt, a test on his standing (the owner, offered the roll or an armour
+     test first: "Armor first"; then: "This is an opportunity to much improve the armor (and shirt) I don't want
+     it looking like a badly drawn cartoon").  So NOT today's pieces redrawn (never attached, never described):
+     new ones, described as real, well-made armour in his own painted style.  Each is an EDIT of his standing,
+     as his beard was (newbro-beard.py), so it fits him and is cut out as the difference: A, the legs, on his
+     picture; B, the chest, on A's in the same chat (so they match, and the mail skirt is drawn over the leg
+     armour: the chest's cut is B less A, the legs' A less his picture, whole under the skirt); C, the shirt, on
+     his picture in a new chat.  Steel, not copper: the copper (today's only metal, gearCatalog's ONE TIER) is
+     made from it, as today's copper set is the steel art in another metal, so a later metal is the same
+     drawing.  The shirt light grey and plain: the game tints it to the picked colour, as today's white tee. */
+  'p-legs': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: give him steel plate armour on his legs, the same in all five views: shaped thigh plates, knee guards and shin plates (greaves), worn over his trousers and held on with dark leather straps and buckles. His boots still show below them.',
+    'Make it look like real, well-made armour, finely painted: plates shaped to his legs, with believable thickness, rolled edges, rivets and a worn steel sheen with soft reflections. Not cartoonish, not toy-like, not chunky. In the same painted style as him, with the same clean dark outline and the same light.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his body, his face, his skin, his boots and the plain white background all untouched. Only add the leg armour.',
+  ].join('\n\n'),
+  'p-chest': [
+    'Now edit that picture again: keeping everything in it exactly as it is (his leg armour too), add matching steel armour to his upper body, the same in all five views: a breastplate shaped to his chest with a backplate behind, shoulder plates, plates on his upper arms and forearms, steel gauntlets on his hands, and a short mail skirt below the breastplate, hanging over the top of his leg armour.',
+    'The same steel, straps, buckles and painted finish as his leg armour, real and well made: plates that follow his build, with believable thickness, edges and rivets, and a worn steel sheen. Not cartoonish, not toy-like, not bulky. In the same painted style as him, with the same clean dark outline and the same light.',
+    'Change nothing else: the same picture at the same size, the five figures exactly where they are, his pose, his face, his leg armour, his boots and the plain white background untouched. Only add the upper-body armour.',
+  ].join('\n\n'),
+  'p-shirt': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: dress him in a plain short-sleeved crew-neck T-shirt, the same in all five views: light grey cotton, fitted to his build, with natural soft folds and creases, its hem hanging just over the top of his trousers.',
+    'Finely painted, believable cloth, not cartoonish: the folds follow his body and his arms. In the same painted style as him, with the same clean dark outline and the same light. Plain light grey all over, with no print, logo, pattern or stripes: my game recolours it to each shirt colour.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his arms, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the T-shirt.',
+  ].join('\n\n'),
   'p-beard': [
     'Attached is a picture of my game\'s hero standing, seen from five directions.',
     'Edit this picture: give him a full, thick, dark brown beard with a moustache, reaching down to the top of his chest, the same beard in all five views.',
