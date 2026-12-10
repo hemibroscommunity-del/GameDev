@@ -817,3 +817,31 @@ world's figure, and standing after each run the frame drawn is his
 the menus' portrait (`characterPortrait.js`), a picture-maker of its own
 with today's standing, its gear, recolour and drawings: it still loads and
 draws today's five facings (listed by the test, not failed).
+
+### His standing in the menus (v2.3.7165, `?newbro=1`)
+
+The owner, offered the menus' figure or the next motion: *"Go recommended. I'd
+like to get as much done as possible with this art rework"*. The figure the
+menus draw (`characterPortrait.js`: the login screen's creator, the Bro
+window, the Equipment screen, the stat explainer, the codex) is now his
+standing as the world draws it (`newBro.js newBroPortrait`): his own picture
+on his crown and feet, the head pieces sized by his head (`HEAD_FIT`), a
+weapon in his fist; no recolour, shirt, armour, cape, drawings, eye style or
+species on him, none of them loaded. From a menus' copy made by
+`newbro-stand.py` beside the world's: `public/sprites/newbro/portrait/
+stand-<dir>.png`, the same box at the 256 frame's own size (the menus draw on
+a canvas, as they draw today's traits from their `hi/` art: nothing on the
+graphics chip; today's five 256 standing sheets are no longer loaded in their
+place). One zoom for every facing (his figure is one size in all five). The
+two drawing screens (PlayerPaint, BodyInk) keep today's body (`todaysBody`):
+they paint on it, and the drawings are not worn over his. Then the owner, of
+the five pictures: *"Move frame 3 to Show blade handle slightly overlapping his
+hand. Frame 4 the sword should be in front of his body (occluded) same with
+frame 5"*: facing right his fist's grip point moves up and back 5 units
+(`newbro-stand.py HAND_NUDGE`; the middle of his skin below the belt was his
+wrist's end of the fist), in the world too; facing away (up, up-right and
+their mirror) the weapon is drawn behind him in the menus, and his standing's
+greatsword facing up-right goes behind him in the world too (`entity-combat.js
+heldWeaponInFront`; facing up it was behind already). `mp-newbro` check 7:
+the menus' figure is his in every facing, from its five 256 pictures, and
+today's standing is fetched by nothing (check 6 counts the menus' too).

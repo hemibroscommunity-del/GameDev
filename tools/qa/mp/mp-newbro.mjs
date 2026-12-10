@@ -27,10 +27,16 @@
  *      playerSprites and the skin bakes ask), its colour numbers, its shirt,
  *      the standing armour's sheets or the bare figure; and standing after
  *      each run, the frame drawn is his (the body sprite's picture is his:
- *      playerSprites marks his frames).  The login screen's and the menus'
- *      portrait (characterPortrait.js, its own picture-maker) still draws
- *      today's standing, and asks for its five .png files: listed, not
- *      failed (its remake is a step of its own).
+ *      playerSprites marks his frames).
+ *   7. v2.3.7165, the menus' figure (characterPortrait.js: the login
+ *      screen's creator, the Bro window, the Equipment screen; the owner,
+ *      offered it or the next motion: "Go recommended"): drawn in each of
+ *      the five facings in a hat, beard and hair, a greatsword in his fist, it is
+ *      his standing (the canvas's mark), from the menus' 256 copy
+ *      (public/sprites/newbro/portrait/stand-<dir>.png, five fetched), as
+ *      tall as his rows say; and today's standing is fetched by NOTHING now,
+ *      the menus included (6 counts its .png files too).  Its pictures, for
+ *      the owner: test-results/newbro/menu-<dir>.png.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,6 +49,8 @@ const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['no
 const OUT = path.resolve('test-results/newbro');
 const HAT = 'cowboy-hat';   /* v2.3.7165: a hat of the common kind (0.87 of its standing fit running right, before) */
 const INIT = `try { localStorage.setItem('bt-headwear', '${HAT}'); localStorage.setItem('bt-hatcolor', 'default'); } catch (e) {}`;
+const MENU_LOOK = { headwear: HAT, hair: 'flat-top', facialHair: 'beard', weapon: { type: 'greatsword' } };   /* v2.3.7165: the menus' figure dressed (7) */
+const MENU_DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
 
 const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.replace(/^https?:\/\/[^/]+/, '').split('?')[0]));
 const figure = (P) => P.page.evaluate(() => {
@@ -73,7 +81,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const asked = [];
   P.page.on('request', (r) => { try { asked.push(r.url().replace(/^https?:\/\/[^/]+/, '').split('?')[0]); } catch (e) { /* gone */ } });
   try {
-    await H.enterWorld(P);
+    /* v2.3.7165: four minutes, not 90 s: on this box the page sometimes stops for about 125 s at the door
+       (a 125,420 ms frame, all of it outside the game's own work), with ?newbro=0 as with 1 */
+    await H.enterWorld(P, 240000);
     const inW = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
     rec.ok('in the world (guard)', !!inW, inW);
     if (!inW) return;
@@ -96,6 +106,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await shoot(P, `stand-${dir}.png`);
       seen.push({ dir, a, b, c });
     }
+    /* v2.3.7165: the menus' figure, each facing (7) */
+    const menu = [];
+    for (const dir of MENU_DIRS) {
+      const m = await P.page.evaluate((o) => (window.__btPortraitFigure ? window.__btPortraitFigure(o) : null), { ...MENU_LOOK, dir }).catch((e) => ({ err: String(e) }));
+      if (m && m.url) fs.writeFileSync(path.join(OUT, `menu-${dir}.png`), Buffer.from(m.url.split(',')[1], 'base64'));
+      menu.push({ dir, newBro: m && m.newBro, drew: m && m.dir, bodyPx: m && m.figure && Math.round(m.figure.bodyPx), err: m && m.err });
+    }
     const got = [...new Set([...(await fetched(P)), ...asked])];
     const runs = got.filter((u) => /^\/sprites\/newbro\/run-[a-z]+\.png$/.test(u));
     rec.ok(`1. his run's sheets fetched (${runs.length} of 5)`, new Set(runs).size === 5, runs);
@@ -105,8 +122,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const stands = got.filter((u) => /^\/sprites\/newbro\/stand-[a-z]+\.png$/.test(u));
     rec.ok(`6. his standing's sheets fetched (${stands.length} of 5)`, new Set(stands).size === 5, stands);
     const oldStand = got.filter((u) => /\/sprites\/player\/stand-[a-z]+(-head)?\.webp$/.test(u) || /\/sprites\/player-naked\/stand-/.test(u) || /\/look\/(bodyheads\/|shirt\/)?stand-/.test(u) || /\/gearwalk\/.*-stand-/.test(u) || /\/gear\/[^?]*\/stand-/.test(u));
-    const portrait = got.filter((u) => /\/sprites\/player\/stand-[a-z]+\.png$/.test(u));
-    rec.ok(`6. today's standing not fetched for the world's figure (${oldStand.length} of its sheets; the portrait's own: ${portrait.length})`, oldStand.length === 0, { oldStand: oldStand.slice(0, 12), portrait });
+    /* v2.3.7165: and the menus' (its .png files): by nothing now */
+    const oldMenu = got.filter((u) => /\/sprites\/player\/stand-[a-z]+\.png$/.test(u));
+    rec.ok(`6. today's standing not fetched (${oldStand.length} of the world's sheets, ${oldMenu.length} of the menus')`, oldStand.length === 0 && oldMenu.length === 0, { oldStand: oldStand.slice(0, 12), oldMenu });
+    const menuArt = got.filter((u) => /^\/sprites\/newbro\/portrait\/stand-[a-z]+\.png$/.test(u));
+    rec.ok(`7. the menus' copy of his standing fetched (${menuArt.length} of 5)`, new Set(menuArt).size === 5, menuArt);
+    /* his body 187 rows (newBroStand.js ROWS), zoomed 1.06 x 1.03 and by PORTRAIT_FIT: about 175 to 205 px of the 256 */
+    rec.ok(`7. the menus' figure is his in every facing (${menu.map((m) => m.dir + ' ' + m.bodyPx).join(', ')})`, menu.every((m) => m.newBro === true && m.drew === m.dir && m.bodyPx >= 150 && m.bodyPx <= 215), menu);
+    rec.ok(`7. pictures of the menus' figure in ${OUT}`, MENU_DIRS.every((d) => fs.existsSync(path.join(OUT, `menu-${d}.png`))));
     const his = seen.filter((s) => s.c && s.c.pose === 'stand' && /^stand-/.test(s.c.body || ''));
     rec.ok(`6. standing, the frame drawn is his (${his.map((s) => s.dir).join(', ')})`, his.length === WALK.length, seen.map((s) => [s.dir, s.c && s.c.pose, s.c && s.c.body]));
     const moving = seen.filter((s) => s.a && s.a.pose === 'jog' && s.b && s.b.pose === 'jog');

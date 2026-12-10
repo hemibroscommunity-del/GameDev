@@ -40,7 +40,12 @@ standing is one), in place of today's public/sprites/player/stand-<dir>.png:
     sizes them by this on him (newBro.js newBroHeadFit).
 
 Writes public/sprites/newbro/stand-<dir>.png and src/rendering/newBroStand.js
-(never edit that file by hand), its measures under keys of their own,
+(never edit that file by hand), and public/sprites/newbro/portrait/
+stand-<dir>.png: the menus' copy (characterPortrait.js), the same box made
+at the 256 frame's own size, so the figure on the login screen and in the
+Bro window is drawn from twice the pixels the world's 128 has (as the menus
+draw today's traits from their `hi/` art: a canvas, nothing on the graphics
+chip), the measures the same (256 units, one to one), its measures under keys of their own,
 `newstand-<dir>-0` and `newstand-<dir>`: today's `stand-<dir>` keys are the
 reference other poses read while today's art is drawn (newBro.js
 newBroKeyPose).
@@ -78,7 +83,15 @@ CELL, UP, FEET_AT, HEAD_ROWS = STRIP.CELL, STRIP.UP, STRIP.FEET_AT, STRIP.HEAD_R
 ORDER = ['south', 'southwest', 'east', 'northeast', 'north']
 RIGHT_ON_LEFT = {'south', 'southwest'}   # facing you, his right fist is on your left
 FIST_MIN = 0.004   # a patch of skin below his belt smaller than this share of his figure is not a fist (a speck of shading)
+# v2.3.7165: a found fist moved, 256 units, by the owner's eye.  Facing right the
+# middle of his skin below the belt is his wrist's end of his fist, so a held
+# handle covered half his hand; the owner, of the menus' figure there: "Move
+# frame 3 to Show blade handle slightly overlapping his hand".  Up and back, 5
+# units square to the greatsword's carried slant (40 degrees): the handle
+# crosses the top of his fist, the rest of his hand showing.
+HAND_NUDGE = {'east': (-3.2, -3.9)}
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroStand.js')
+PORTRAIT = os.path.join(REPO, 'public', 'sprites', 'newbro', 'portrait')   # the menus' copy, 256 a facing
 
 
 def look_tables():
@@ -154,9 +167,12 @@ def main(argv):
         cx0, cx1 = max(gx0, x0 - 6), min(gx1, x1 + 7, src.shape[1])
         cy0, cy1 = max(gy0, 0), min(gy1, src.shape[0])
         pre[cy0 - gy0:cy1 - gy0, cx0 - gx0:cx1 - gx0] = pre_all[cy0:cy1, cx0:cx1]
-        cell = STRIP.sample(pre, (sx - gx0, sy - gy0, sx - gx0 + span, sy - gy0 + span), (CELL, CELL))
+        box = (sx - gx0, sy - gy0, sx - gx0 + span, sy - gy0 + span)
+        cell = STRIP.sample(pre, box, (CELL, CELL))
         cell, colours = STRIP.palette_png(cell, os.path.join(REPO, 'public', 'sprites', 'newbro', f'stand-{d}.png'))
         frames.append(cell)
+        os.makedirs(PORTRAIT, exist_ok=True)   # the menus' copy: the same box at the 256 frame's size
+        STRIP.palette_png(STRIP.sample(pre, box, (CELL * UP, CELL * UP)), os.path.join(PORTRAIT, f'stand-{d}.png'))
 
         big = np.repeat(np.repeat(cell, UP, axis=0), UP, axis=1)
         hb = STRIP.head_box_drawn(big, expect)
@@ -179,7 +195,8 @@ def main(argv):
         fs, belt = fists(src[top:bot + 1, x0:x1 + 1])
         if not fs:
             sys.exit(f'{d}: no fists found below his belt')
-        pts = [to256(p) for p in fs]
+        nx, ny = HAND_NUDGE.get(d, (0, 0))
+        pts = [[round(p[0] + nx, 1), round(p[1] + ny, 1)] for p in (to256(p) for p in fs)]
         if len(pts) >= 2:
             left, right = pts[0], pts[-1]
             r, l = (left, right) if d in RIGHT_ON_LEFT else (right, left)
@@ -193,7 +210,9 @@ def main(argv):
         out['HANDS'][f'newstand-{d}'] = [{'r': r, 'l': l, 'head': head}]
         marks.append((r, l, hb))
         notes.append(f'/*   {d}: {colours} colours, {want_units * scale_new:.1f} game px tall (x{k:.4f}), '
-                     f'{len(fs)} fist{"s" if len(fs) != 1 else ""} found below his belt, head fit {out["HEAD_FIT"][d]} */\n')
+                     f'{len(fs)} fist{"s" if len(fs) != 1 else ""} found below his belt'
+                     + (f' (moved {HAND_NUDGE[d][0]:+g}, {HAND_NUDGE[d][1]:+g}: HAND_NUDGE)' if d in HAND_NUDGE else '')
+                     + f', head fit {out["HEAD_FIT"][d]} */\n')
         print(f'stand-{d}.png: rows {out["ROWS"][d]}, neck {out["NECK_ROWS"][d]}, head {hb["width"]}x{hb["height"]} '
               f'(today {today["width"]}: fit {out["HEAD_FIT"][d]}), fists r {r} l {l}')
 

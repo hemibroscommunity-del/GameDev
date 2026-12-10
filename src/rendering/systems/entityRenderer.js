@@ -11504,7 +11504,7 @@ export class EntityRenderer {
            behaviour for everyone else on screen. */
         const inFront = oIsShielding
           ? (facingIdx >= 0 && facingIdx <= 3)
-          : (_oHeldInHand ? heldWeaponInFront(oWpnType, facingIdx, _oInFrontBase) : _oInFrontBase);
+          : (_oHeldInHand ? heldWeaponInFront(oWpnType, facingIdx, _oInFrontBase, newBroDrawn('stand', display)) : _oInFrontBase);   /* v2.3.7165: + his standing */
         if (oWpnType === 'staff') other._staffTipBehind = !inFront;   /* v2.3.2841: see the local path */
         const bodyIdx = display.getChildIndex(oSpriteBody);
         const wcIdx   = display.getChildIndex(display._weaponContainer);
@@ -14351,7 +14351,7 @@ export class EntityRenderer {
         /* v2.3.2322: the bow parts company with the greatsword here — see
            heldWeaponInFront at the top of this file for the measurements and
            for why the v2.3.1787 exception does not transfer to it. */
-        const inFrontHeld = heldWeaponInFront(wpn && wpn.type, facingIdx, inFrontInHand)
+        const inFrontHeld = heldWeaponInFront(wpn && wpn.type, facingIdx, inFrontInHand, newBroDrawn('stand', display))   /* v2.3.7165: + his standing */
           /* v2.3.2911: SW carried comes in front, fist over the handle */
           || gripHoleWanted(wpn && wpn.type, facingIdx, swingActive, sheathed, pose);
         const inFront = _heldInHand ? inFrontHeld : (sheathed ? !inFrontInHand : inFrontInHand);

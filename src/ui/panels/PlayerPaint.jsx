@@ -685,6 +685,9 @@ function WornPreview({ look, target, side, art, pat, className, label, fit, focu
            ink or not (playerDecal's `wantPantsArt` rule and its siblings), which
            is work the inspect card and the creator's ink card have no use for. */
         reportGrids: !!onZonesRef.current,
+        /* v2.3.7165: ?newbro=1 -- today's body, the one the drawings are painted
+           on (the new bro wears none: newBro.js newBroPortrait) */
+        todaysBody: true,
       });
       if (target === 'shirt') {
         opts.shirtArt = art; opts.shirtPattern = pat;

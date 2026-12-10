@@ -224,3 +224,26 @@ export function newBroLookManifest(setName, m) {
   for (const k of Object.keys(m.sheets)) if (!DRAWN_KEY.test(k)) sheets[k] = m.sheets[k];
   return { ...m, sheets };
 }
+
+/* ═══ v2.3.7165: HIS STANDING IN THE MENUS ═══
+   The owner, offered the menus' figure or the next motion: "Go recommended"
+   (the figure first, so he looks the same everywhere you see him).  The
+   figure the menus draw (characterPortrait.js: the login screen's creator,
+   the Bro window, the Equipment screen, the stat explainer, the codex) is
+   his standing as the world draws it: his own picture, his crown and his
+   fist, the head pieces sized by his head (newBroHeadFit, his standing's
+   key), and nothing fitted to today's standing frame on him (no recolour,
+   shirt, armour, cape, drawings, eye style, species).  From the menus'
+   copy, portrait/stand-<dir>.png (./newbro-stand.py): the same picture
+   made at the 256 frame's own size, as the menus draw today's traits from
+   their `hi/` art (a canvas: nothing on the graphics chip).  Not on the two
+   drawing screens (PlayerPaint, BodyInk pass `todaysBody`): they paint on
+   today's body, and the drawings are not worn over his. */
+/** Does this menus' figure draw him? (the switch on, and not a drawing screen) */
+export const newBroPortrait = (opts) => NEWBRO && !(opts && opts.todaysBody);
+/** The menus' copy of his standing for a facing (the mirrors as today's). */
+export const newBroPortraitUrl = (dir) => `/sprites/newbro/portrait/stand-${srcDir(dir)}.png`;
+/** His standing's crown, 256 units, for a facing. */
+export const newBroStandTop = (dir) => STAND.BODY_TOPS[`${NEW_STAND}-${srcDir(dir)}-0`] || null;
+/** His standing's key pose (anchors.json's fists, newBroHeadFit). */
+export const NEWBRO_STAND_KEY = NEW_STAND;

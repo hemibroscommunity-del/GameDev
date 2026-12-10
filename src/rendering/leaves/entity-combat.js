@@ -40,7 +40,7 @@ export function carryWobble(now, moving, wpnType) {
   const amp = (typeof window !== 'undefined' && typeof window.__btSwordWobble === 'number') ? window.__btSwordWobble : CARRY_WOBBLE;
   return amp * Math.sin(now / 120 - 0.9);
 }
-export function heldWeaponInFront(wpnType, facingIdx, inFrontBase) {
+export function heldWeaponInFront(wpnType, facingIdx, inFrontBase, standsNew) {
   /* Bow: E and S only.  SE, SW and NE are all near-diagonals where the limb
      lies across the figure, and the owner named each of them in turn — SW and
      SE first ("partial occlusion of the weapon behind the players body"), then
@@ -68,6 +68,11 @@ export function heldWeaponInFront(wpnType, facingIdx, inFrontBase) {
    * introducing a new rule.  The swing's own z-order is the matching half and
    * lives in effectsRenderer's _updateSwordSwing -- see the v2.3.2516 note on
    * _orderSwingWeapon's `behind` argument there. */
+  /* v2.3.7165: ?newbro=1, his standing (`standsNew`: newBro.js newBroDrawn) facing
+     up-right: the blade behind him, as facing up (the owner, of the menus' figure:
+     "Frame 4 the sword should be in front of his body (occluded) same with frame 5";
+     frame 5, facing up, was behind already).  His run keeps today's order. */
+  if (standsNew && facingIdx === 7) return false;
   return inFrontBase;   /* greatsword: point-up, clears the torso -- E/SE only */
 }
 export function gripHoleWanted(wpnType, facingIdx, swingActive, sheathed, pose) {
