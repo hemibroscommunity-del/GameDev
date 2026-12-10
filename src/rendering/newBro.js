@@ -385,8 +385,6 @@ export const newBroSwingUrls = (src) => [`/sprites/newbro/swing-${src}.png`, `/s
 const SWING_KEY = 'newswing-';
 /** The effects' stand-in key his head pieces are placed by, a facing (crowns, trait size). */
 export const newBroSwingKey = (src) => SWING_KEY + src;
-/** Is this stand-in key his swing's? (his beard, no cape, no eye style) */
-export const isNewBroSwingKey = (k) => NEWBRO_SWING && typeof k === 'string' && k.startsWith(SWING_KEY);
 /** The stand-in crowns his head pieces sit on (effectsRenderer _placeSkillTraitsOn's
  *  form: { fw, fh, crowns }, read off a sprite anchored at (fw / 2, fh) -- his
  *  standing's middle across, his feet's row -- as his swing's sprite is). */
