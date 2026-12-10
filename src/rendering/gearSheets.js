@@ -32,7 +32,7 @@ import { gearNumbersKey, gearNumbersCanvas } from './gearNumbers.js';   /* v2.3.
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.5251: a packing slice's time on the page, by its hold's name */
 import { sw, pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { litDeskTagGear } from './litDesk.js';   /* v2.3.6975 (card LIT, PR 15b): a computer's armour lit */
-import { NEWBRO } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART); his drawn poses */
 
 /* ═══ v2.3.3702: A STRIP PACKED HERE IS KEPT AS AN IMAGE OF ITSELF ═══
  * The owner, 2026-10-28: "Memory seems to be the persistent bottleneck in
@@ -1241,7 +1241,7 @@ export function preloadGear() {
      same 404 reason 'mine' does. */
   const SETS = [['stand', DIRS], ['jog', DIRS], ['hit', DIRS],
     ['mine', ['south']], ['dodge', ['south', 'east']],
-    ['pickup', ['south']], ['fish', ['south']]].filter(([pose]) => !(NEWBRO && (pose === 'jog' || pose === 'stand')));   /* v2.3.7165: ?newbro=1 -- none worn over his run or his standing */
+    ['pickup', ['south']], ['fish', ['south']]].filter(([pose]) => !newBroPose(pose));   /* v2.3.7165: ?newbro=1 -- none worn over his run, his standing or his getting hit */
   const tasks = [];
   const later = [];   /* v2.3.5000: the sheets the numbers replace, loaded only if they are not drawn */
   for (const slot of GEAR_SLOTS) {

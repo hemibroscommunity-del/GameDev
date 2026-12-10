@@ -895,3 +895,41 @@ way round (`hit-guide-<dir>.png`), with words that change with the direction
 picked (`app.js hitPrompt`, the turns `STAND_TURNS`'): copy the poses, never
 the guide's look; no dust or sparks (the game adds its own). Laying them in
 waits for the owner's strips: `newbro-strip.py`'s way, a third pose.
+
+### His getting hit, laid in (v2.3.7165, `?newbro=1`)
+
+The owner sent the five strips (2026-12-10), six frames each:
+`docs/design/owner-2026-12-08-mannequin/hit-<dir>-gemini-sheet.png` (north-east's
+`.jpg`), cut off their grounds by `grid-strip.py` (`hit-<dir>-gemini.png`) and
+laid in by `tools/art/figure-render/newbro-hit.py STRIP --dir <dir>`:
+`public/sprites/newbro/hit-<dir>.png` (six frames of 128, 256 colours) and
+`src/rendering/newBroHit.js` (made; never by hand).
+
+- **His size**: the first frame's head as wide as his standing head that way
+  round. Not by height: down-left starts bent over (as today's guide does), and
+  today's hit frames are no guide either (drawn 9% bigger than today's standing
+  facing you, and running right shorter than its own standing). Facing you his
+  first frame comes out exactly his standing.
+- **Where he stands**: the first frame as his standing (head on the frame's
+  middle, feet on the line), every later frame with its boots where the first
+  frame's are: he flinches on the spot.
+- **His head**: he turns it up to 65 degrees as he flinches, and a raised fist
+  is often his highest point (from behind, frames 4-6), so the crown is never
+  the topmost pixel. The tool finds his STANDING head in each frame, moved and
+  turned (matched with the clear ground round it: by his head's pixels alone
+  it slid onto his chest and back, the same skin), and records it as the roll's
+  head is recorded (`newBroHit.js HEAD`, `flipHead.js`'s form). The game
+  carries his head pieces with it the roll's way (`entityRenderer _placeTrait`,
+  `newBro.js newBroHitHead`): the hat, hair, beard, glasses and the hat's hair
+  mask are placed as they sit on his standing, then moved and turned with his
+  head.
+- **No fists**: today's hit has none, so a weapon is drawn where it is today
+  while he flinches.
+- **In place of today's**, on the same terms as his run and standing
+  (`newBro.js newBroHit`, all five facings laid in): today's hit sheets, their
+  head overlays (`playerSkins getPickupHeadFrame`), colour numbers and the hit's
+  armour are never fetched; nothing fitted to today's frames is drawn over him.
+- `mp-newbro` check 9: his five sheets fetched, today's hit not; in each
+  facing, a hit with the page's clock held on each frame (as `mp-ghostaudit`
+  plays it): his frame drawn, the one the clock says, his hat and beard turned
+  as his head; a picture of every frame (`test-results/newbro/hit-<dir>-<i>.png`).

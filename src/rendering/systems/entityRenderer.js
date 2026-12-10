@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -1332,9 +1332,12 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
      to fix the hat and skin recolor that it looks like you fixed for the
      double jump"): it is the same sheet, frame for frame, so every roll, the
      dodge, the dash's loop and the flip, carries the head pieces with the
-     head (the flag the flip set, display._flipHead, is gone). */
-  if (pose === 'dodge') {
-    const fh = flipHeadAt(dir, frameIdx);
+     head (the flag the flip set, display._flipHead, is gone).
+     v2.3.7165: ?newbro=1 -- and his getting hit, his head turning up to 65
+     degrees as he flinches: placed as on HIS standing (newBro.js
+     newBroKeyPose), carried by his head's move and turn (newBroHitHead). */
+  const fh = pose === 'dodge' ? flipHeadAt(dir, frameIdx) : newBroHitHead(pose, dir, frameIdx, display);
+  if (pose === 'dodge' || fh) {
     if (!fh) { sprite.visible = false; sprite._btHide = 'dodge'; return; }
     _placeTrait(sprite, entry, display, 'stand', dir, mirror, 0, bodyScale, tune);
     if (!sprite.visible) return;

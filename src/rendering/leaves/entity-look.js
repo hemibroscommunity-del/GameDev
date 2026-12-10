@@ -67,8 +67,8 @@ export function bodyRows(pose, dir) {
   return m[dir] || m.south;
 }
 export function bodyDirScale(pose, dir) {
+  if (newBroPose(pose)) return NEWBRO_SCALE;   /* v2.3.7165: ?newbro=1 -- one size, every facing, running, standing and (first: today's 0.88 is its art's) getting hit */
   if (pose === 'hit') return dir === 'east' ? 0.88 : 1.0;
-  if (newBroPose(pose)) return NEWBRO_SCALE;   /* v2.3.7165: ?newbro=1 -- one size, every facing, running and standing */
   const m = BODY_DIR_SCALE[pose];
   return (m && m[dir]) || 1.0;
 }
@@ -590,13 +590,14 @@ export function _shirtLook(front, back, patternStr, tint) {
   const pattern = parsePattern(patternStr, 'shirt');
   return (art || pattern) ? { art, pattern, tint: tint || null } : null;
 }
-/* v2.3.7165: ?newbro=1 -- a pose that borrows the standing's rows (the
-   flinch, a swing, the roll, mining...: everything but the run) is TODAY's
+/* v2.3.7165: ?newbro=1 -- a pose that borrows the standing's rows (a
+   swing, the roll, mining...: everything but his drawn ones) is TODAY's
    art, so it borrows today's standing's rows and size, not his standing's
-   (his only while his standing is the pose drawn) */
+   (his while his standing is the pose drawn, or his getting hit: drawn on
+   his standing's feet, at his size) */
 function _borrowsTodayStand(display) {
   const p = display && display._animPose;
-  return NEWBRO && p !== 'jog' && p !== 'stand';
+  return NEWBRO && !newBroPose(p);
 }
 export function _feetOffsetUnits(display) {
   const pose = (display && display._animPose) === 'jog' ? 'jog' : 'stand';

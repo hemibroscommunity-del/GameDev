@@ -46,6 +46,15 @@
  *      his meta's: today's sits elsewhere) in each facing it has, and in a
  *      facing it has not (his back) none, hidden by design.  Before it is
  *      laid in: today's beard is worn, as before (said, not failed).
+ *   9. v2.3.7165, his GETTING HIT (the mannequin page's step 7; the owner's
+ *      five Gemini strips, tools/art/figure-render/newbro-hit.py): its five
+ *      sheets fetched (public/sprites/newbro/hit-<dir>.png) and today's hit
+ *      NOT (its body sheets, head overlays, colour numbers, armour); after
+ *      standing in each facing, a hit (the page's clock held on each of its
+ *      six frames, as mp-ghostaudit plays it): the frame drawn is his, the
+ *      one the clock says, and his hat and beard are carried with his head,
+ *      turned as it turns (newBroHit.js HEAD; entityRenderer _placeTrait);
+ *      a picture of each frame for the owner (hit-<dir>-<i>.png).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +62,7 @@ import * as H from './harness.mjs';
 import { FRAMES, HEAD_FIT } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
 import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his standing head (no imports) */
 import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
+import { FACINGS as HIT_FACINGS, HEAD as HIT_HEAD } from '../../../src/rendering/newBroHit.js';   /* v2.3.7165: his getting hit (no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -68,6 +78,7 @@ const figure = (P) => P.page.evaluate(() => {
   const d = R && R.playerDisplayRaw && R.playerDisplayRaw();
   const h = d && d._headwearSprite, b = d && d._spriteBody, fh = d && d._facialHairSprite;
   return d ? { pose: d._animPose, dir: d._animDir, frame: d._animFrame != null ? d._animFrame : null, hat: h && h.visible ? Math.abs(h.scale.y) : null,
+    hatTurn: h && h.visible ? +h.rotation.toFixed(3) : null, beardTurn: fh && fh.visible ? +fh.rotation.toFixed(3) : null,   /* v2.3.7165: carried with his head (9) */
     body: (b && b.visible && b.texture && b.texture._btNewBro) || null,   /* v2.3.7165: his frame's mark (playerSprites) */
     beard: fh ? (fh.visible ? { y: +fh.anchor.y.toFixed(4) } : { hid: fh._btHide || 'hidden' }) : null } : null;   /* v2.3.7165: the beard drawn (8) */
 });
@@ -77,13 +88,17 @@ async function shoot(P, file) {
     const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw();
     const c = document.querySelector('canvas');
     if (!d || !c) return null;
-    const g = d.getGlobalPosition(), r = c.getBoundingClientRect();
+    const r = c.getBoundingClientRect();
     const k = r.width / (R.app && R.app.screen ? R.app.screen.width : r.width);
-    return { x: r.left + g.x * k, y: r.top + g.y * k };
+    /* v2.3.7165: the middle of his drawn body (its bounds), not the display's point: north's hit sat on the edge */
+    const b = d._spriteBody && d._spriteBody.visible ? d._spriteBody.getBounds() : null;
+    if (b && b.width > 0) return { x: r.left + (b.x + b.width / 2) * k, y: r.top + (b.y + b.height / 2) * k };
+    const g = d.getGlobalPosition();
+    return { x: r.left + g.x * k, y: r.top + g.y * k - 35 };
   }).catch(() => null);
   const vp = P.page.viewportSize();
   const cx = at ? at.x : vp.width / 2, cy = at ? at.y : vp.height / 2;
-  await P.page.screenshot({ path: path.join(OUT, file), clip: { x: Math.max(0, cx - 75), y: Math.max(0, cy - 110), width: 150, height: 150 } }).catch(() => {});
+  await P.page.screenshot({ path: path.join(OUT, file), clip: { x: Math.max(0, cx - 75), y: Math.max(0, cy - 75), width: 150, height: 150 } }).catch(() => {});
 }
 
 export async function run({ browser, wsPort, webPort, rec }) {
@@ -115,7 +130,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(900);
       const c = await figure(P);   /* v2.3.7165: standing, the same facing */
       await shoot(P, `stand-${dir}.png`);
-      seen.push({ dir, a, b, c });
+      /* v2.3.7165: a hit, the clock held on each of its six frames (250 ms; the renderer's clock is Date.now) (9) */
+      const hits = [];
+      const T = await P.page.evaluate(() => { window.__nbNow = window.__nbNow || Date.now; const T = window.__nbNow.call(Date); window._gameState.current._hitFlash = T; return T; });
+      for (let i = 0; i < 6; i++) {
+        await P.page.evaluate((t) => { Date.now = () => t; }, T + Math.round((i + 0.5) * 250 / 6));
+        await P.page.waitForTimeout(450);
+        hits.push(await figure(P));
+        await shoot(P, `hit-${dir}-${i}.png`);
+      }
+      await P.page.evaluate(() => { Date.now = window.__nbNow; });
+      await P.page.waitForTimeout(300);
+      seen.push({ dir, a, b, c, hits });
     }
     /* v2.3.7165: the menus' figure, each facing (7) */
     const menu = [];
@@ -171,6 +197,26 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const ok = (b, d) => (BEARD_FACINGS.includes(d) ? !!(b && b.y != null && Math.abs(b.y - meta.anchors[d][1] / 256) < 0.002) : !!(b && b.hid === 'design'));
       rec.ok(`8. he wears his beard running and standing where it has a facing, none from behind (${beards.map((b) => b.dir + (BEARD_FACINGS.includes(b.dir) ? '' : ' none')).join(', ')})`,
         beards.every((b) => ok(b.run, b.dir) && ok(b.stand, b.dir)), beards);
+    }
+    /* v2.3.7165: his getting hit (9) */
+    if (HIT_FACINGS.length < 5) {
+      rec.ok(`9. his getting hit not laid in yet (newBroHit.js FACINGS: ${HIT_FACINGS.length} of 5): today's, as before`, true);
+    } else {
+      const hitArt = got.filter((u) => /^\/sprites\/newbro\/hit-[a-z]+\.png$/.test(u));
+      rec.ok(`9. his getting hit's sheets fetched (${hitArt.length} of 5)`, new Set(hitArt).size === 5, hitArt);
+      const oldHit = got.filter((u) => /\/sprites\/player\/hit-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?hit-/.test(u) || /\/gearwalk\/.*-hit-/.test(u) || /\/gear\/[^?]*\/hit-/.test(u));
+      rec.ok(`9. today's hit not fetched (${oldHit.length} of its sheets)`, oldHit.length === 0, oldHit.slice(0, 12));
+      const drawn = seen.map((s) => ({ dir: s.dir, got: (s.hits || []).map((h, i) => (h && h.pose === 'hit' && h.frame === i && h.body === `hit-${s.dir}` ? i : `${h && h.pose}/${h && h.frame}/${h && h.body}`)) }));
+      rec.ok(`9. getting hit, the frames drawn are his, one by one (${drawn.map((d) => d.dir).join(', ')})`, drawn.every((d) => d.got.every((g, i) => g === i)), drawn);
+      /* his hat and beard turned as his head (none of these five facings is drawn mirrored) */
+      const carried = seen.map((s) => ({ dir: s.dir, turns: (s.hits || []).map((h, i) => {
+        const want = HIT_HEAD[s.dir].frames[i][2];
+        return { want, hat: h && h.hatTurn, beard: h && h.beardTurn };
+      }) }));
+      const near = (v, w) => v != null && Math.abs(v - w) < 0.01;
+      rec.ok(`9. his hat and beard carried with his head, turned as it turns (${carried.map((c) => c.dir + ' ' + Math.round(Math.max(...c.turns.map((t) => Math.abs(t.want)))* 180 / Math.PI) + '\u00b0').join(', ')})`,
+        carried.every((c) => c.turns.every((t) => near(t.hat, t.want) && (!BEARD_FACINGS.includes(c.dir) || near(t.beard, t.want)))), carried);
+      rec.ok(`9. pictures of him getting hit in ${OUT}`, WALK.every(([d]) => [0, 1, 2, 3, 4, 5].every((i) => fs.existsSync(path.join(OUT, `hit-${d}-${i}.png`)))));
     }
   } finally { await P.ctx.close().catch(() => {}); }
 }
