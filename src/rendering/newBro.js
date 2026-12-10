@@ -25,9 +25,11 @@
  * and today's run is NEVER loaded beside it (the memory law): its sheets,
  * its colour-number sheets, its armour and head overlays are not asked for.
  * What the proof leaves out, on purpose (the owner judges the motion and the
- * look, not the dressing): no recolour (his own colours: skin, trousers,
- * boots), no shirt or armour over him while he runs, no drawings or eye
- * styles on him.  Hair, hats, beards and a weapon in his fist ride the new
+ * look, not the dressing): no shirt or armour over him while he runs, no
+ * drawings or eye styles on him.  (v2.3.7165: and his colours were his own
+ * until the owner asked "this is the mannequin that can be recolored ...
+ * right?": a player's skin, trousers and boots go on him now by his own
+ * palette, ./newBroLook.js; townsfolk keep his.)  Hair, hats, beards and a weapon in his fist ride the new
  * frames' own measures.  The rest are today's art: his run, (v2.3.7165) his
  * standing, his getting hit and his sword swing are what the proof remakes,
  * on the same terms (HIS STANDING, HIS GETTING HIT, HIS SWORD SWING, below).

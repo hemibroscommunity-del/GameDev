@@ -1682,7 +1682,7 @@ export function prewarmFolkBodies(jobs) {
       if (isFolkSkill(j.pose)) continue;   /* v2.3.5462: a trade's figure is never a body sheet: its numbers (folkSkill.js), or he stands */
       if (!lookBodyRefused(j.pose, dir, art, look.eyeStyle)) continue;   /* drawn from the numbers: nothing to bake */
       /* v2.3.7123: lit, his drawings' sheet (folkPrewarmMarks answers true) and never the copy */
-      folkPrewarmMarks(look, j.pose, dir, art) || getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle);
+      folkPrewarmMarks(look, j.pose, dir, art) || getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle, true);   /* v2.3.7165: a townsperson (folk): his own colours on him (newBroLook.js) */
     }
   }).then((n) => folkSkillPrepare().then(() => n, () => n));   /* v2.3.5462: and the trades' figures in, their crowns read, behind the same screen */
 }
@@ -15796,7 +15796,7 @@ export class EntityRenderer {
        display, folk._fmk); neither (flat, `?litfolk=0`, the drawings' sheet
        not in): the copy (folkLookTex) */
     const tex = folkLookTex(folk, look, pose, dir, frameIdx, art)
-      || getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle);
+      || getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle, true);   /* v2.3.7165: folk */
     if (!tex) { folk.visible = false; return true; }
     if (spriteBody.texture !== tex) spriteBody.texture = tex;
     folk._animPose = pose; folk._animDir = dir; folk._animFrame = frameIdx;

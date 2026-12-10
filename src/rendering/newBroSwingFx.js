@@ -33,6 +33,8 @@
  *     on his standing (NEWBRO_SWING_TRAIT_MUL), his own beard, no eye style
  *     and no cape (as on his run and standing: newBro.js), through the
  *     effects' placer for any figure's looks (_placeSkillTraitsOnFor).
+ *   - (v2.3.7165) HIS BODY IN THE PLAYER'S LOOK: skin, trousers and boots,
+ *     as his run's (./newBroLook.js, HIS SWING IN A PLAYER'S LOOK below).
  *
  * No import from the renderers (four-lines rule 3): they hand in what this
  * needs.  QA: window.__btNewBroSwing (the last swing drawn), mp-newbro.
@@ -48,7 +50,9 @@ import { getFacialHair } from './traits/facialHairCatalog.js';
 import { getEyewear } from './traits/eyewearCatalog.js';
 import { getEyewearColor } from './traits/eyewearColorCatalog.js';
 import { getSpecies } from './traits/speciesCatalog.js';
-import { getSkin } from './playerSkins.js';
+import { getSkin, getPants, getShoes, skinTarget, pantsTarget, shoesTarget } from './playerSkins.js';
+import { newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, newBroLookImage } from './newBroLook.js';   /* his swing in a player's look */
+import { releaseFrames } from './releaseCanvasTexture.js';
 import { getHeadwear } from './traits/headwearCatalog.js';
 import { getHatColor } from './traits/hatColorCatalog.js';
 
@@ -74,7 +78,7 @@ const FLIPS = Object.freeze({ south: true, north: true });
  *  null with the switch off. */
 export function loadNewBroSwing(r, load, slice, preload, ver) {
   if (!NEWBRO_SWING) return null;
-  const art = { body: Object.create(null), sword: Object.create(null) };
+  const art = { body: Object.create(null), sword: Object.create(null), r, slice, ver, looks: new Map() };
   for (const src of NEWBRO_SWING_FACINGS) {
     const sh = newBroSwingSheet(src);
     newBroSwingUrls(src).forEach((url, i) => {
@@ -83,7 +87,44 @@ export function loadNewBroSwing(r, load, slice, preload, ver) {
       }).catch((err) => console.warn('[newbro swing ' + src + '] load failed', err)));
     });
   }
+  /* v2.3.7165: his body in a player's look, as his run's (./newBroLook.js):
+     each look newBroLook.js holds, and yours behind the loading screen */
+  _art = art;
+  newBroLookOnNew(_onNewLook);
+  const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
+  const mine = lookOf(art, newBroLookKey(sT, pT, bT), sT, pT, bT);
+  if (mine) preload.push(mine.done);
   return art;
+}
+
+/* ═══ v2.3.7165: HIS SWING IN A PLAYER'S LOOK ═══
+   His swing's body sheets in a look (the sword is steel: the weapon's
+   tint), held while the look is (newBroLook.js: a drop frees them), asked
+   by each swing drawn.  Until one is in, his own colours. */
+let _art = null;
+function _onNewLook(key, sT, pT, bT) { if (_art && !_art.r._destroyed) lookOf(_art, key, sT, pT, bT); }
+function lookOf(art, key, sT, pT, bT) {
+  const slot = art && key ? newBroLookAsk(key, sT, pT, bT) : null;
+  if (!slot) return null;
+  let L = art.looks.get(key);
+  if (L) return L;
+  L = { body: Object.create(null), done: null };
+  art.looks.set(key, L);
+  slot.drops.push(() => {
+    if (art.looks.get(key) === L) art.looks.delete(key);
+    for (const k of Object.keys(L.body)) releaseFrames(L.body[k]);
+    L.body = Object.create(null);
+  });
+  L.done = Promise.all(NEWBRO_SWING_FACINGS.map((src) => {
+    const sh = newBroSwingSheet(src);
+    return newBroLookImage(newBroSwingUrls(src)[0] + '?v=' + art.ver, 'swing-' + src, sT, pT, bT).then((img) => {
+      if (!img || art.r._destroyed) return;
+      const out = art.r._own(art.slice(img, sh.w, sh.h, sh.n, 'newswing-' + src + '-look'));
+      if (newBroLookHeld(key, slot)) L.body[src] = out;
+      else releaseFrames(out);   /* dropped while it loaded */
+    }).catch(() => {});
+  }));
+  return L;
 }
 
 /* the frame to draw at `p` (0..1 through the swing) in a facing, and the
@@ -105,10 +146,10 @@ function pick(art, facing, p, cut) {
 }
 
 /* his body and the sword at frame `at` on two sprites, planted at (x, footY), his standing `bodyH` tall */
-function place(art, at, body, sword, x, footY, bodyH) {
+function place(art, at, body, sword, x, footY, bodyH, look) {
   const sh = newBroSwingSheet(at.src);
   const s = 2 * bodyH / sh.standH;   /* the sheet's px are two of the 256 frame's units */
-  const pairs = [[body, art.body[at.src]], [sword, art.sword[at.src]]];
+  const pairs = [[body, (look && look.body[at.src]) || art.body[at.src]], [sword, art.sword[at.src]]];   /* v2.3.7165: his body in the look, when in */
   for (const [sp, frames] of pairs) {
     if (!sp) continue;
     const tex = frames && frames[at.fi];
@@ -161,7 +202,9 @@ export function drawNewBroSwing(r, S, p) {
   const bodyH = (S._swordBodyH != null) ? S._swordBodyH : 84;
   const footY = (S._swordFootY != null) ? S._swordFootY : S.player.y;
   const sp = r.swordSprite, wsp = r.swordWeaponSprite;
-  const s = place(r._newSwing, at, sp, wsp, S.player.x, footY, bodyH);
+  const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
+  const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);   /* v2.3.7165: yours */
+  const s = place(r._newSwing, at, sp, wsp, S.player.x, footY, bodyH, look);
   const w = S.rpg && S.rpg.weapon;
   if (wsp) wsp.tint = weaponTint(w && w.type, w && w.gearBase);
   r._orderSwingWeapon(wsp, sp, r.swordShirtSprite, false);
@@ -179,7 +222,7 @@ export function drawNewBroSwing(r, S, p) {
       body: !!(sp && sp.visible), sword: !!(wsp && wsp.visible), x: sp ? sp.x : null, footY,
       hat: !!(r.skillTraits && r.skillTraits.hat && r.skillTraits.hat.visible), beard: !!(r.skillTraits && r.skillTraits.beard && r.skillTraits.beard.visible),
       swordAbove: !!(wsp && sp && wsp.parent && wsp.parent === sp.parent && wsp.parent.getChildIndex(wsp) > wsp.parent.getChildIndex(sp)),
-      front, head,
+      front, head, look: !!(look && look.body[at.src] && sp && sp.texture === look.body[at.src][at.fi]),   /* v2.3.7165: drawn in your look */
     };
   }
 }
@@ -197,7 +240,8 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
   if (!at) return false;
   const set = r._ensureRemoteSwordSet(id);
   set.shirt.visible = set.chest.visible = set.legs.visible = set.jogLegs.visible = set.jogLegsGear.visible = false;
-  place(r._newSwing, at, set.body, set.weapon, (o.renderX != null) ? o.renderX : o.x, g.footY, g.bodyH);
+  const sT = skinTarget(o.skin), pT = pantsTarget(o.pants), bT = shoesTarget(o.shoes);
+  place(r._newSwing, at, set.body, set.weapon, (o.renderX != null) ? o.renderX : o.x, g.footY, g.bodyH, lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT));   /* v2.3.7165: in their look */
   set.weapon.tint = weaponTint(o.wpnType, o.wpnMat);
   r._orderSwingWeapon(set.weapon, set.body, set.chest, false);
   r._placeSkillTraitsOnFor(newBroSwingKey(at.src), set.body, at.fi, at.src, at.mirror, hisLooks({

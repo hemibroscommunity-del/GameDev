@@ -1127,3 +1127,39 @@ up with the picture):
   same edits, with the standing armour attached so the design stays the same.
   The cost then: about three edits a strip (legs, chest, shirt) for each
   motion's five strips.
+
+### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
+
+The owner asked whether he *"can be recolored and used with other art traits"*
+(the proof had drawn him in his own colours), then, of the first test
+pictures: *"Black character idle east and southwest has eyes getting
+recolored. Also spot on south and southwest boot when jogging identified for
+recoloring when it should just be black outline of boot"*.
+
+- **By his palette, never his pixels**: every sheet of his is a 256-colour
+  PNG, and `tools/art/figure-render/newbro-roles.py` gives each palette colour
+  a role offline (keep, skin, trousers, boots), written to
+  `src/rendering/newBroRoles.js` with a hash of the palette it was made for.
+  In the game a look is the same file with its PLTE colours changed
+  (`src/rendering/newBroLook.js`): no pixel read or written on the page.
+- **The roles**: by colour first (skin's and trousers' hues, the greys and
+  blacks kept), then by where the pixels are: an eye's white and a tooth
+  (pale, in his head, touching a pupil, a lash or a lip line) kept; a colour
+  used almost only on his boots (the dull olive glints) a boot's; a few
+  pixels of a colour drawn where it does not belong moved to the nearest
+  colour that does (the tool rewrites the PNG then: 0 to 150 pixels a sheet).
+  Run it again after any sheet of his is redrawn: a sheet whose palette no
+  longer matches its hash is drawn in his own colours.
+- **The maths** is today's recolour's (brightness over the role's ref, times
+  the picked colour); his refs are today's scaled to his own art.
+- **Who wears it**: you and the other players, on his run, standing, getting
+  hit, sword swing and in the menus. Townsfolk keep his own colours: their
+  twenty-odd looks would hold about 40 MB. Yours is made behind the loading
+  screen; up to six looks are held, a look nobody has drawn for 2 seconds
+  freed for a new one.
+- **Checks**: `tools/guards/newbro-look.test.mjs` (the files and their roles
+  agree, the maths, the PNG's check number, the cap) and the phone test
+  `mp-newbrolook` (the darkest skin, black trousers and red boots: his frame
+  in the look running, standing, getting hit and swinging, darker than his
+  own; townsfolk in his own; the menus' figure; pictures in
+  `test-results/newbrolook/`).

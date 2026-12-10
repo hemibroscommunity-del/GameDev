@@ -21,7 +21,7 @@
 import { laterRounds } from './retryLooks.js';   /* v2.3.3882 */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400: a first-sight bake says how long it held the page */
 import { Rectangle, Texture } from 'pixi.js';
-import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */
+import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount, getNewBroLookFrame, loadNewBroLook } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */   /* v2.3.7165: + his looks */
 import { bakeDisplayCanvas, DISPLAY_DS } from './spriteScale.js'; /* v2.3.1108: normalize downscaled sheets to the 256px frame before recolour; v2.3.1120: downscale the final DISPLAY texture for VRAM; v2.3.1237: bakeDisplayCanvas smooths nearest-upscaled sheets at DISPLAY_DS=1 (jog-shimmer fix) */
 import { loadWebpOrPng, spriteUrls } from './webpImage.js'; /* v2.3.1122: prefer lossless WebP, fall back to PNG */
 import { packTrimmed, sliceCropped } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
@@ -45,6 +45,7 @@ import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECK
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
 import { lookArmourOn } from './lookArmour.js';
 import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { newBroLookKey } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in a player's look */
 import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
@@ -705,8 +706,19 @@ function eyeBlankForSheet(sheet, eyeStyleId) {
    local player: a call site that has not been updated then loses the effect,
    which is invisible, instead of putting your eyes on a stranger's face, which
    is a bug someone would have to reproduce to understand. */
-export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId) {
+export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId, folk) {
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
+  /* ═══ v2.3.7165: ?newbro=1, his run, standing and getting hit in a
+     player's look (./newBroLook.js: his palette's skin, trousers and boots
+     changed; the owner: "this is the mannequin that can be recolored ...
+     right?"): the skin's own target, not poseSkinTarget's (his hit is
+     drawn in his walking skin), and no eyes or drawings (placed by today's
+     frames).  `folk` (a townsperson: entityRenderer's two calls): his own
+     colours, as their twenty-odd looks would hold 40 MB (newBroLook.js). */
+  if (newBroPose(pose)) {
+    const sT = skinTarget(skinId), key = !folk && newBroLookKey(sT, pantsT, shoesT);
+    return key ? getNewBroLookFrame(key, sT, pantsT, shoesT, pose, dir, frameIdx) : getFrame(pose, dir, frameIdx);
+  }
   const eye = eyeFor(pose, dir, eyeId);
   /* v2.3.2643: LAST in the list, so the two dev harnesses that call this
      positionally with eight arguments are untouched, and PASSED IN for the
@@ -721,10 +733,6 @@ export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shir
   const _dirArt = artForFacing(art, dir);
   const _art = bodyArtSeg(_dirArt) ? _dirArt : null;
   if (!skinT && !pantsT && !shoesT && !shirtT && !eye && !_art && !blank) return getFrame(pose, dir, frameIdx);
-  /* v2.3.7165: ?newbro=1 -- the new bro's run and standing in his own
-     colours: no recolour (it keys on today's art's colours), no eyes or
-     drawings (placed by today's frames) */
-  if (newBroPose(pose)) return getFrame(pose, dir, frameIdx);
   const sheetKey = bodySheetKey(skinId, pantsId, shoesId, shirtT, shirtKey, eye && eye.id, pose, dir, _art, blank && blank.id);
   if (_askOnly) { _askOnly.push(sheetKey); return null; }   /* v2.3.6202: only which sheet (bodyKeysAsked): nothing baked */
   const entry = _bodySheets[sheetKey];
@@ -1622,6 +1630,8 @@ export function preloadBodyAll() {
      flash the painted orange while it baked (animation-preload law). */
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
+  /* v2.3.7165: ?newbro=1 -- your look's sheets of his, behind the loading screen (none for his own colours) */
+  if (NEWBRO) tasks.push(loadNewBroLook(newBroLookKey(skinT, pantsT, shoesT), skinT, pantsT, shoesT));
   const marksAsk = [];   /* v2.3.6966 */
   const spareAsk = [];   /* v2.3.7120 */
   const bake = (pose, dir, a) => {

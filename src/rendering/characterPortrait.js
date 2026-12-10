@@ -57,6 +57,7 @@ import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figu
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
+import { newBroMenuImage } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
 import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, NEWBRO_FISTS_HI, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, his beard and his fist over the grip (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
@@ -192,6 +193,15 @@ function loadImage(url) {
   });
   _imgCache.set(url, p);
   return p;
+}
+
+/* v2.3.7165: ?newbro=1 -- his standing for the menus in a look (skin,
+   trousers, boots: newBroLook.js, his palette changed, the last few kept),
+   his own colours when the look is his own or cannot be made */
+function _newBroBody(DIR, skin, pants, shoes) {
+  const url = newBroPortraitUrl(DIR);
+  return newBroMenuImage(url, 'portrait/stand-' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
+    .then((im) => im || loadImage(url));
 }
 
 function loadMeta(cat, id) {
@@ -571,9 +581,11 @@ export async function drawCharacterPortrait(canvas, opts) {
      The figure is his standing as the world draws it: his own picture (the
      menus' 256 copy) on his crown and feet, the head pieces sized by his
      head, a weapon in his fist; the pieces fitted to today's standing frame
-     (the recolour, the shirt, the armour, the cape, the drawings, the eye
-     style, the species) not loaded and not drawn, as the world leaves them
-     off him.  Off, not a byte of this changes. */
+     (today's recolour, the shirt, the armour, the cape, the drawings, the
+     eye style, the species) not loaded and not drawn, as the world leaves
+     them off him; his picture comes in your skin, trousers and boots, as
+     the world's (_newBroBody: newBroLook.js).  Off, not a byte of this
+     changes. */
   const _nb = newBroPortrait(opts);
   const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
   const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
@@ -614,7 +626,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      cached after the first draw, so later redraws/rotations are instant. */
   const [bodyTops, bodyImg, shirtImg, legsImg, chestImg, shouldersImg, hairImg, hairMeta, fhImg, fhMeta, hwImg, hwMeta, maskImg, hatRef, ewImg, ewMeta, ewRef, esImg, esMeta, esRef, spArt] = await Promise.all([
     loadBodyTops(),
-    loadImage(_nb ? newBroPortraitUrl(DIR) : `/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),   /* v2.3.7165: his, never today's beside it */
+    _nb ? _newBroBody(DIR, skin, pants, shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),   /* v2.3.7165: his, never today's beside it; in your look */
     /* v2.3.757: the LAYERED shirt sheet (white-base, tinted below) -- the
        baked torso-retint shirt is retired, so the preview composites the
        same layer the game renders. */
@@ -941,7 +953,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     if (_stillThere(_kept)) { _bodyKeep.set(_bodyKey, _kept); _bodyCv = _kept.cv; _portraitStats.bodyKept++; }
     else { _portraitStats.bodyEmptied++; try { _kept.cv.width = 0; _kept.cv.height = 0; } catch (e) { /* gone */ } }
   }
-  if (!_bodyCv && !_nb) {   /* v2.3.7165: his own colours, not recoloured (the world's) */
+  if (!_bodyCv && !_nb) {   /* v2.3.7165: not on him: his picture comes in its look (_newBroBody) */
     _bodyCv = recolorBodyToCanvas(bodyImg, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes), null, FRAME,
       eyeColorTarget(_eyeId), EYE_MASK[`stand-${DIR}`], _bodyArt, undefined, undefined,
       wantEs ? EYE_BLANK[`stand-${DIR}`] : null);
@@ -1364,7 +1376,7 @@ export function prewarmPortraitDirs(opts) {
   const _cape = _nb ? null : (opts && opts.cape !== undefined) ? opts.cape : getCape();
   loadBodyTops();
   for (const DIR of ['east', 'north', 'south', 'northeast', 'southwest']) {
-    loadImage(_nb ? newBroPortraitUrl(DIR) : `/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`).catch(() => {});
+    (_nb ? _newBroBody(DIR, opts && opts.skin, opts && opts.pants, opts && opts.shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`)).catch(() => {});   /* v2.3.7165: in the look */
     if (_cape && _cape !== 'none') {
       loadImage(`/sprites/traits/cape/${_cape}/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => {});
       if (CAPE_SPLIT_DIRS.includes(DIR)) {
