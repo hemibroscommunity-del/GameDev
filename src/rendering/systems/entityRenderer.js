@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -14046,7 +14046,7 @@ export class EntityRenderer {
             const _gripY = display._gripHandY != null ? display._gripHandY : weaponSprite.y;
             /* v2.3.2925: a mirrored facing holds the weapon in the sheet's LEFT
                hand (getAnchor with mirror), so it has its own '-l' mask */
-            const _fm = newBroDrawn(display._animPose, display) ? null : FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];   /* v2.3.7165: ?newbro=1 -- today's fists' */
+            const _fm = (newBroDrawn(display._animPose, display) ? NEWBRO_FISTS : FIST_MASKS)[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];   /* v2.3.7165: ?newbro=1 -- his own fists', never today's (newBro.js HIS FIST OVER THE GRIP) */
             const _fr = _fm && _fm.frames[Math.min(display._animFrame || 0, _fm.frames.length - 1)];
             drawGripHoleCached(hole, _gripX, _gripY, _fr, _fm ? _fm.cell : 0, mirror, bodyScale, _r, !!(typeof window !== 'undefined' && window.__btGripHoleR > 0));
             if (!weaponSprite._gripHoleOn) {

@@ -846,6 +846,32 @@ heldWeaponInFront`; facing up it was behind already). `mp-newbro` check 7:
 the menus' figure is his in every facing, from its five 256 pictures, and
 today's standing is fetched by nothing (check 6 counts the menus' too).
 
+### His fist over the grip (v2.3.7165, `?newbro=1`)
+
+The owner (2026-12-10), of his greatsword: *"I want to fix the way the sword
+fits in his hand. It's just resting on top of his wrist"*. Two causes. His
+standing's fist point was the middle of ALL his skin below the belt, which
+reaches up his forearm: his wrist (and facing right `HAND_NUDGE` had moved it
+5 units further up and back, for the earlier ask). And the hole today's fist
+cuts in a held greatsword's handle (v2.3.2911, the owner then: *"The hand is
+actually supposed to rest over the grip, not beneath it"*) was off for him,
+being cut to today's fists. Now `newbro-stand.py fist_parts()` finds each
+fist below its wrist (the patch's narrowest row 8 to 16 units above its foot)
+on the menus' 256 copy: its middle is the point (anchors: facing right
+(116.4, 138.4) became (120.7, 145.7), facing you 3 units lower), and its own
+pixels, skin and outline, are its hole (`newBroStand.js FISTS`, fistMasks.js's
+form, from his 128 frame; `FISTS_HI` from the 256 copy): facing you and
+down-left the creases between his fingers are left out, a sliver of grip
+showing (today's, as the owner asked of it), facing right none. The world cuts
+it where today's is cut, standing with a greatsword, in the facings he holds it
+in front (`entity-combat.js gripHoleWanted`, `newBro.js newBroGripHole`:
+right, down-right (down-left's left hand, mirrored), down, down-left); the
+menus draw his fist again over the grip (`characterPortrait.js`). `HAND_NUDGE`
+is empty. Both his fists' points moved, so a shield in his left hand sits a few
+units lower too. `mp-newbro` check 10: a greatsword in hand, the handle cut by
+his own fist in those facings and by none facing up; in the menus his fist drawn
+over it facing you, down-left and right.
+
 ### His beard (v2.3.7165, `?newbro=1`)
 
 The owner, of the menus' figure: *"Beard needs replaced to fit new character
@@ -881,6 +907,15 @@ boots, then each figure's own sideways shift from its legs (left lined up
 within half a pixel, no nudge needed). All five facings have a picture: the
 whole beard facing you, three-quarters to your left and in profile; its edge
 past his cheek three-quarters away; from behind only its sides past his neck.
+
+The grey edge (owner, 2026-12-10: *"There's still a small grayish outline on
+his beard"*): where the beard hangs past his face, its outermost pixels were
+greys, the edit's light ground blended into its edge (and the change, found
+blurred, reached a pixel past it). `newbro-beard.py washed()` drops a pixel
+past his outline that is both lighter and greyer than his beard (under 0.85 of
+its darkness and under half its colour): his beard's dark lines and light
+brown strands each fail one test and stay. 115 to 199 edge pixels a facing at
+the source's size.
 
 ### Getting hit, the next motion: its prompt (v2.3.7165)
 

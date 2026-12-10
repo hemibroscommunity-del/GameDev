@@ -283,6 +283,27 @@ export const newBroStandTop = (dir) => STAND.BODY_TOPS[`${NEW_STAND}-${srcDir(di
 /** His standing's key pose (anchors.json's fists, newBroHeadFit). */
 export const NEWBRO_STAND_KEY = NEW_STAND;
 
+/* ═══ v2.3.7165: HIS FIST OVER THE GRIP ═══
+   The owner, of his greatsword: "I want to fix the way the sword fits in his
+   hand. It's just resting on top of his wrist".  His standing's fist point
+   was the middle of all his skin below the belt (his wrist), and the hole
+   today's fist cuts in a held greatsword's handle (v2.3.2911: "The hand is
+   actually supposed to rest over the grip, not beneath it") was off for him:
+   cut to today's fists (fistMasks.js).  ./newbro-stand.py now finds the fist
+   below his wrist, its middle the point (anchors), and writes its own
+   pixels, skin and outline, as his hole, in fistMasks.js's form: FISTS the
+   world's (his 128 frame), FISTS_HI the menus' (their 256 copy).  The world
+   cuts it where today's is cut, standing (entity-combat.js gripHoleWanted),
+   in the facings he holds it in front of him; the menus draw his fist again
+   over the weapon (characterPortrait.js). */
+/** His fists' holes, keyed as fistMasks.js's (`stand-<dir>`, `-l` the left hand). */
+export const NEWBRO_FISTS = (NEWBRO && STAND.FISTS) || {};
+/** The menus' (256), keyed `stand-<dir>` (the sheet's right hand). */
+export const NEWBRO_FISTS_HI = (NEWBRO && STAND.FISTS_HI) || {};
+const GRIP_KEYS = ['stand-east', 'stand-southwest-l', 'stand-south', 'stand-southwest'];   /* facing 0 E, 1 SE (south-west mirrored), 2 S, 3 SW */
+/** Is his fist cut into a held greatsword in this pose and facing (0 east ... 7 north-east)? */
+export const newBroGripHole = (pose, facingIdx) => NEWBRO && pose === 'stand' && !!NEWBRO_FISTS[GRIP_KEYS[facingIdx]];
+
 /* ═══ v2.3.7165: HIS BEARD ═══
    The owner, of the menus' figure: "Beard needs replaced to fit new
    character and be occluded in frame 4 and 5 (just doesn't exist)".

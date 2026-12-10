@@ -16,7 +16,7 @@ import { getGearFrame } from '../gearSheets.js';
 import { getWeaponHandle } from '../playerAnchors.js';
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { weaponTint } from '../traits/materialTints.js';
-import { newBroPose } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { newBroPose, newBroGripHole } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART); his fist over the grip */
 import { forgetGripHole } from '../textFill.js';   /* v2.3.7191: the hole's cache is told when the hole is emptied */
 
 /* ── v2.3.6200: level 0 ── */
@@ -76,7 +76,9 @@ export function heldWeaponInFront(wpnType, facingIdx, inFrontBase, standsNew) {
   return inFrontBase;   /* greatsword: point-up, clears the torso -- E/SE only */
 }
 export function gripHoleWanted(wpnType, facingIdx, swingActive, sheathed, pose) {
-  if (newBroPose(pose)) return false;   /* v2.3.7165: ?newbro=1 -- the hole is cut to today's fists (fistMasks.js), not his */
+  /* v2.3.7165: ?newbro=1 -- never today's fists' (fistMasks.js) on him; standing, his own
+     (newBro.js HIS FIST OVER THE GRIP: "It's just resting on top of his wrist") */
+  if (newBroPose(pose)) return wpnType === 'greatsword' && !swingActive && !sheathed && newBroGripHole(pose, facingIdx);
   if (facingIdx === 3 && pose === 'jog') return false;
   /* SE is measured for the idle hand only (fistMasks 'stand-southwest-l'); its
      jog has no mask and was never asked for, so it keeps the plain blade. */

@@ -55,6 +55,14 @@
  *      one the clock says, and his hat and beard are carried with his head,
  *      turned as it turns (newBroHit.js HEAD; entityRenderer _placeTrait);
  *      a picture of each frame for the owner (hit-<dir>-<i>.png).
+ *  10. v2.3.7165, his FIST OVER THE GRIP (the owner, of his greatsword: "It's
+ *      just resting on top of his wrist"): a greatsword in hand, standing in
+ *      each facing he holds it in front (south, south-west, east, south-east:
+ *      south-west's left hand, mirrored), its handle is cut by HIS fist's own
+ *      hole (newBroStand.js FISTS; entityRenderer's grip hole), and facing up
+ *      by none (it is behind him); in the menus his fist is drawn again over
+ *      the grip facing you, down-left and right (FISTS_HI), not from behind;
+ *      a picture of each (sword-<dir>.png, menu-<dir>.png).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,6 +71,7 @@ import { FRAMES, HEAD_FIT } from '../../../src/rendering/newBroRun.js';   /* v2.
 import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his standing head (no imports) */
 import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
 import { FACINGS as HIT_FACINGS, HEAD as HIT_HEAD } from '../../../src/rendering/newBroHit.js';   /* v2.3.7165: his getting hit (no imports) */
+import { FISTS, FISTS_HI } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his fists' holes (10) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -71,6 +80,14 @@ const HAT = 'cowboy-hat';   /* v2.3.7165: a hat of the common kind (0.87 of its 
 const INIT = `try { localStorage.setItem('bt-headwear', '${HAT}'); localStorage.setItem('bt-hatcolor', 'default'); localStorage.setItem('bt-facialhair', 'beard'); } catch (e) {}`;   /* v2.3.7165: + the beard (8) */
 const MENU_LOOK = { headwear: HAT, hair: 'flat-top', facialHair: 'beard', weapon: { type: 'greatsword' } };   /* v2.3.7165: the menus' figure dressed (7) */
 const MENU_DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
+/* v2.3.7165: a greatsword held, the facings and the hole each cuts (10): south-east is south-west's left hand */
+const SWORD = [['south', ['s'], 'stand-south'], ['southwest', ['s', 'a'], 'stand-southwest'], ['east', ['d'], 'stand-east'], ['southeast', ['s', 'd'], 'stand-southwest-l'], ['north', ['w'], null]];
+const held = (P) => P.page.evaluate(() => {
+  const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw();
+  const w = d && d._weaponSprite, h = w && w._gripHoleGfx;
+  return d ? { pose: d._animPose, dir: d._animDir, weapon: !!(w && w.visible), on: !!(w && w._gripHoleOn && h && h.visible),
+    kind: h && h._btGripKey ? String(h._btGripKey).slice(0, 1) : null, px: h && h._btGripFr ? h._btGripFr.length / 2 : 0 } : null;
+});
 
 const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.replace(/^https?:\/\/[^/]+/, '').split('?')[0]));
 const figure = (P) => P.page.evaluate(() => {
@@ -143,12 +160,39 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(300);
       seen.push({ dir, a, b, c, hits });
     }
+    /* v2.3.7165: a greatsword in hand, standing in each facing (10) */
+    const swords = [];
+    const myId = await H.readState(P, (S) => S.myId).catch(() => null);
+    let inBag = [];
+    for (let i = 0; i < 4 && myId && !inBag.includes('greatsword'); i++) {
+      await H.devOp(wsPort, 'kit', myId, { what: 'weapons' }).catch(() => null);
+      for (let j = 0; j < 40 && !(inBag = await H.readState(P, (S) => ((S.rpg && S.rpg.weaponStash) || []).map((w) => w && w.type)).catch(() => [])).includes('greatsword'); j++) await P.page.waitForTimeout(250);
+    }
+    await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch(() => null);
+    let inHand = await H.waitFor(P, (S) => (S.rpg && S.rpg.weapon ? S.rpg.weapon.type : null), (v) => v === 'greatsword', { timeout: 30000, label: 'a greatsword in hand' }).catch(() => null);
+    if (inHand !== 'greatsword') {   /* the worker slow or refusing: in hand on the page alone (all the drawing reads) */
+      inHand = await P.page.evaluate(() => {
+        const S = window._gameState.current, R = S.rpg, w = (R.weaponStash || []).find((x) => x && x.type === 'greatsword');
+        if (!w) return null;
+        R.weapon = Object.assign({}, w); R.activeSlot = 'melee'; S._userCycledSlot = true;
+        return R.weapon.type;
+      });
+    }
+    for (const [dir, keys, key] of SWORD) {
+      for (const k of keys) await P.page.keyboard.down(k);
+      await P.page.waitForTimeout(500);
+      await P.page.evaluate((ks) => { for (const k of ks) window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase() })); }, keys).catch(() => {});
+      for (const k of keys) await P.page.keyboard.up(k);
+      await P.page.waitForTimeout(1200);
+      swords.push({ dir, key, ...(await held(P)) });
+      await shoot(P, `sword-${dir}.png`);
+    }
     /* v2.3.7165: the menus' figure, each facing (7) */
     const menu = [];
     for (const dir of MENU_DIRS) {
       const m = await P.page.evaluate((o) => (window.__btPortraitFigure ? window.__btPortraitFigure(o) : null), { ...MENU_LOOK, dir }).catch((e) => ({ err: String(e) }));
       if (m && m.url) fs.writeFileSync(path.join(OUT, `menu-${dir}.png`), Buffer.from(m.url.split(',')[1], 'base64'));
-      menu.push({ dir, newBro: m && m.newBro, drew: m && m.dir, bodyPx: m && m.figure && Math.round(m.figure.bodyPx), err: m && m.err });
+      menu.push({ dir, newBro: m && m.newBro, drew: m && m.dir, bodyPx: m && m.figure && Math.round(m.figure.bodyPx), fist: m && m.fist, err: m && m.err });
     }
     const got = [...new Set([...(await fetched(P)), ...asked])];
     const runs = got.filter((u) => /^\/sprites\/newbro\/run-[a-z]+\.png$/.test(u));
@@ -217,6 +261,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`9. his hat and beard carried with his head, turned as it turns (${carried.map((c) => c.dir + ' ' + Math.round(Math.max(...c.turns.map((t) => Math.abs(t.want)))* 180 / Math.PI) + '\u00b0').join(', ')})`,
         carried.every((c) => c.turns.every((t) => near(t.hat, t.want) && (!BEARD_FACINGS.includes(c.dir) || near(t.beard, t.want)))), carried);
       rec.ok(`9. pictures of him getting hit in ${OUT}`, WALK.every(([d]) => [0, 1, 2, 3, 4, 5].every((i) => fs.existsSync(path.join(OUT, `hit-${d}-${i}.png`)))));
+    }
+    /* v2.3.7165: his fist over the grip (10) */
+    rec.ok(`10. a greatsword in hand (guard): ${inHand || 'none'}`, inHand === 'greatsword', { inBag });
+    if (inHand === 'greatsword') {
+      const want = (key) => (key ? FISTS[key].frames[0].length / 2 : 0);
+      rec.ok(`10. standing, its handle cut by his own fist (${swords.map((w) => w.dir + (w.key ? ' ' + w.px + ' px' : ' none')).join(', ')})`,
+        swords.every((w) => w.pose === 'stand' && w.weapon && (w.key ? w.on && w.kind === 'f' && w.px === want(w.key) : !w.on)), swords);
+      const fists = menu.map((m) => ({ dir: m.dir, fist: m.fist, want: FISTS_HI[`stand-${m.dir}`] ? FISTS_HI[`stand-${m.dir}`].frames[0].length / 2 : 0 }));
+      rec.ok(`10. the menus draw his fist over the grip (${fists.map((f) => f.dir + ' ' + (f.fist || 0)).join(', ')})`, fists.every((f) => f.fist === f.want), fists);
+      rec.ok(`10. pictures of him holding it in ${OUT}`, SWORD.every(([d]) => fs.existsSync(path.join(OUT, `sword-${d}.png`))));
     }
   } finally { await P.ctx.close().catch(() => {}); }
 }

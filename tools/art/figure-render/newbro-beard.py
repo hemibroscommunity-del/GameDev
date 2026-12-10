@@ -25,7 +25,9 @@ and changing nothing else, and this cuts the beard out as the difference:
     (the beard's dark lines sit on his old jaw and mouth lines, which match),
     only the patches touching his head kept (a beard grows from his face)
     and specks dropped; nothing found in a facing is a facing with no beard
-    (his back, as the owner said: "just doesn't exist");
+    (his back, as the owner said: "just doesn't exist"); past his outline,
+    less the pixels that are the edit's ground blended into the beard's edge
+    (washed(): the owner saw "a small grayish outline on his beard");
   - laid into his standing's own cells by ./newbro-stand.py's placements
     (the same box a facing's figure was cut by), so it sits on his face as
     drawn, and from behind only what Gemini showed past his head: the world's
@@ -76,6 +78,7 @@ EDGE = 200         # a pixel of either picture darker than this (its darkest cha
 NUDGE = 4          # a figure lined up on its own, this many pixels each way
 TOUCH = 2          # a beard patch this near his head (the picture's px) is his
 INK = 235          # a pixel of the picture darker than this (its darkest channel) is him, not the white
+WASHED_LIGHT, WASHED_COLOUR = 0.85, 0.5   # past his outline, a pixel this much lighter AND greyer than his beard is the ground's (washed())
 
 
 def rgb(path, size=None):
@@ -170,6 +173,31 @@ def kept(mask, head):
     return np.isin(lab, [i for i in ok if sizes[i] >= SPECK * big])
 
 
+def washed(mask, e, ground):
+    """v2.3.7165: the beard's pixels past his outline that are Gemini's ground
+    blended into its edge, not beard.  The owner, of the beard laid in:
+    "There's still a small grayish outline on his beard": where it hangs past
+    his face its outermost pixels were greys (lightness 140 to 225, hardly any
+    colour) -- the edit's light ground mixed into the edge, and the change
+    found a pixel past the edge besides (measured blurred).  Blending with a
+    grey ground makes a pixel lighter AND greyer, by the same share, so one
+    is dropped when both say it is under a share of beard: lighter than
+    WASHED_LIGHT of the way from the ground to his beard's middle lightness,
+    and under WASHED_COLOUR of his beard's colour (max - min channel).  His
+    beard's dark lines (dark, hardly any colour) and its light strands (light,
+    brown) each fail one test and stay; inside his outline nothing is touched."""
+    inside = mask & ~ground
+    if not (mask & ground).any() or not inside.any():
+        return mask
+    light = e.mean(axis=2)
+    colour = e.max(axis=2) - e.min(axis=2)
+    clear = ground & ~mask
+    g = float(np.median(light[clear])) if clear.any() else 255.0
+    b, c = float(np.median(light[inside])), max(1.0, float(np.median(colour[inside])))
+    share_light = (g - light) / max(1.0, g - b)
+    return mask & ~(ground & (share_light < WASHED_LIGHT) & (colour / c < WASHED_COLOUR))
+
+
 def stand_tables():
     """his standing's crowns and head fits, as newbro-stand.py wrote them (src/rendering/newBroStand.js)"""
     out = {}
@@ -233,9 +261,12 @@ def main(argv):
         head = top + int(HEAD_SHARE * (bot - top))
         e, (err, ny, nx) = lined_up(before, edit, (head, bot, x0, x1 + 1))
         dist = np.sqrt(((blur(e[top:head, bx0:bx1]) - blur(before[top:head, bx0:bx1])) ** 2).sum(axis=2))
-        mask = kept(filled(dist > DIFF), before[top:head, bx0:bx1].min(axis=2) < INK)
+        his = before[top:head, bx0:bx1].min(axis=2) < INK
+        mask = kept(filled(dist > DIFF), his)
+        was = int(mask.sum())
+        mask = kept(washed(mask, e[top:head, bx0:bx1], ~his), his)   # v2.3.7165: less the ground blended into its edge
         n = int(mask.sum())
-        found.append(f'{d}: {n} px changed (fitted {fit}, then {ny:+d}, {nx:+d}; body {err:.1f} apart)')
+        found.append(f'{d}: {n} px changed (fitted {fit}, then {ny:+d}, {nx:+d}; body {err:.1f} apart; {was - n} washed edge px dropped)')
         for f in (os.path.join(OUT, f'{d}.png'), os.path.join(OUT, 'hi', f'{d}.png')):
             if os.path.exists(f):
                 os.remove(f)

@@ -57,7 +57,7 @@ import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figu
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
-import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, and his beard (card ART) */
+import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, NEWBRO_FISTS_HI, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, his beard and his fist over the grip (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
 const FRAME = 256;
@@ -961,6 +961,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     }
   }
   let _weaponPlace = null;   /* v2.3.2986: see opts.weaponOut at the weapon; v2.3.7165 declared above _drawWeapon */
+  let _fistPx = 0;   /* v2.3.7165: his fist's pixels drawn over the grip (QA: __btPortraitFigure) */
   /* v2.3.7165: the weapon, as a step drawn where its facing puts it: in front
      of the figure (after the armour, as below), or, his back to you
      (?newbro=1, north, north-east and their mirror), BEHIND him, drawn
@@ -1030,6 +1031,20 @@ export async function drawCharacterPortrait(canvas, opts) {
           ctx.drawImage(_wLayer, -grip[0] * k, -grip[1] * k, tw * k, th * k);
         }
         ctx.restore();
+        /* v2.3.7165: ?newbro=1 -- his fist drawn again over the grip, from his own
+           picture through his fist's hole (newBro.js HIS FIST OVER THE GRIP), as the
+           world cuts it: the owner, "It's just resting on top of his wrist" */
+        const _fist = _nb && !_wpnBehind && !(opts && opts.weaponOut) && NEWBRO_FISTS_HI[`stand-${DIR}`];
+        if (_fist) {
+          ctx.save();
+          ctx.beginPath();
+          const _fr = _fist.frames[0];
+          for (let i = 0; i < _fr.length; i += 2) ctx.rect(hand[0] + _fr[i], hand[1] + _fr[i + 1], _fist.cell, _fist.cell);
+          ctx.clip();
+          ctx.drawImage(bodyImg, 0, 0);
+          ctx.restore();
+          _fistPx = _fr.length / 2;
+        }
       }
     }
   };
@@ -1327,7 +1342,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   canvas.width = FRAME * S; canvas.height = FRAME * S;
   canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
-  _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure };   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure) */
+  _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx };   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure) */
   } finally {
     /* v2.3.7185: release transient portrait composite canvas (up to 768x768 = 2.25 MB) immediately */
     try { work.width = 0; work.height = 0; } catch (e) { /* gone */ }
