@@ -968,3 +968,37 @@ laid in by `tools/art/figure-render/newbro-hit.py STRIP --dir <dir>`:
   facing, a hit with the page's clock held on each frame (as `mp-ghostaudit`
   plays it): his frame drawn, the one the clock says, his hat and beard turned
   as his head; a picture of every frame (`test-results/newbro/hit-<dir>-<i>.png`).
+
+### His sword swing, the next motion: its prompt (v2.3.7165)
+
+After his getting hit, the mannequin page's step 8 asks Gemini for his sword
+swing, the fight's most-seen motion, as getting hit was drawn: one picture a
+direction, 8 frames in a row. All five directions (the owner, in the plan's
+first words: "animations that haven't been done yet (like sword swings per 5
+directional angles)"), though today's swing is drawn in only three (south,
+east, north: `effectsRenderer _swordFacing` serves south-west with the south
+strip and north-east with the north one). For each direction, two pictures:
+his own standing figure that way round (step 7's `hit-look-<dir>.png`, saved
+under a swing name) and 8 of today's swing frames
+(`swing-guide-<south|east|north>.png`, by
+`tools/art/figure-render/swing-prompt-pictures.py`: evenly picked, the first
+and the last kept, from the plain strips `sword-<dir>.png`: south 14 frames,
+east 11, north 9). South-west takes the south guide and north-east the north
+one, and their words ask Gemini to turn each pose to picture 1 (`app.js
+SWING_GUIDE`, `SWING_SEEN`; the turns `HIT_TURN`'s).
+
+- **The sword in one key colour.** The words ask for the whole sword (blade,
+  crossguard, grip and pommel) in bright magenta, shaded but magenta all over,
+  as the guide's stand-in sword is (its cyan crossguard is painted magenta in
+  the guide, so there is one colour to key). The cut keys the magenta into its
+  own layer, made grey at its own lightness and drawn in each sword's metal as
+  today's swing's weapon layer is (`weaponTint`); everything else is his
+  body's layer, his fingers over the grip included. The weapon layer holds
+  only the sword's VISIBLE pixels, so it is right drawn in front of him or
+  behind (`_swingBehind`).
+- Laying it in waits for the owner's strips: today's swing is a layered
+  stand-in (body, torso for the jogging legs, chest, legs, shirt, weapon,
+  traits by crown key), so his swing is its own pose there, not a swap of one
+  file; and five facings where today's has three (`_swordFacing`, and the cut
+  that follows the thumb, `SWORD_FEEL_FLIP`, which mirrors the front and back
+  views and runs the side view backwards).

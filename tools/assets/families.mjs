@@ -167,6 +167,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7165: the mannequin page's step 7, the two pictures a direction the owner attaches in Gemini for his getting hit (the next motion after his standing; card ART) */
   fam('mannequin-hit-pictures', 'made', 'public/tools/mannequin/hit-{look,guide}-{east,north,northeast,south,southwest}.png',
     { tool: 'tools/art/figure-render/hit-prompt-pictures.py', sources: 'docs/design/owner-2026-12-08-mannequin/stand-gemini.png (his look, cut by newbro-stand.py placements); public/sprites/player/hit-<dir>.png (the motion)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7165: the mannequin page's step 8, the motion picture a direction the owner attaches in Gemini for his sword swing (the next motion after his getting hit; picture 1 is step 7's look; card ART) */
+  fam('mannequin-swing-pictures', 'made', 'public/tools/mannequin/swing-guide-{east,north,south}.png',
+    { tool: 'tools/art/figure-render/swing-prompt-pictures.py', sources: 'public/sprites/player/sword-<dir>.png (the motion: 8 frames evenly picked, the cyan crossguard painted magenta)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',

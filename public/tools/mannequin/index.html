@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#beard">step 6, his beard</a>.</b> Steps 1 to 5 are done (his run and his standing are in the game).</p>
+  <p class="sub"><b>Now: <a href="#swing">step 8, his sword swing</a>.</b> Steps 1 to 7 are done (his run, his standing, his beard and his getting hit are in the game).</p>
 </header>
 
 <div class="card">
@@ -252,6 +252,45 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("he should face right like picture 1", "the same skin as picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
+<div class="card" id="swing">
+  <!-- v2.3.7165: step 8, his sword swing (the fight's most-seen motion); its words in ./app.js p-swing, one direction at a time -->
+  <h2><span class="num">8</span>Sword swing</h2>
+  <p>The next motion, drawn as getting hit was: <b>one picture for each direction</b>, 8 frames in a row, him swinging a big sword. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
+  <p class="mut">All five directions, a swing the game has never had: today's is drawn in only three, so for down-left and up-right picture 2 is today's facing-you or away swing, and the words ask Gemini to turn him like picture 1.</p>
+  <p class="mut">The sword comes back bright pink on purpose, as in picture 2: I cut it out by that colour, and the game paints it in each sword's metal (iron, copper, ...), as it does today.</p>
+  <div class="row" id="swing-dirs">
+    <button class="btn on" data-swing="south">Facing you</button>
+    <button class="btn" data-swing="southwest">Down-left</button>
+    <button class="btn" data-swing="east">Right</button>
+    <button class="btn" data-swing="northeast">Up-right</button>
+    <button class="btn" data-swing="north">Away</button>
+  </div>
+  <div class="pics">
+    <figure>
+      <img id="swing-look" src="hit-look-south.png" alt="Him, this way round">
+      <figcaption>1. How he looks this way round: your standing figure.</figcaption>
+    </figure>
+    <figure>
+      <img id="swing-guide" class="px" src="swing-guide-south.png" alt="Today's sword swing, this way round">
+      <figcaption>2. The motion: 8 frames of today's sword swing this way round.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="swing-look-save" href="hit-look-south.png" download="brotown-swing-look-south.png">Save picture 1</a>
+    <a class="btn" id="swing-guide-save" href="swing-guide-south.png" download="brotown-swing-guide-south.png">Save picture 2</a>
+  </div>
+  <div class="prompt" id="p-swing"></div>
+  <div class="row"><button class="btn brass" data-copy="p-swing">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>8 frames in one row, the same man in each, turned the way picture 1 is.</li>
+    <li>Each frame in the pose of the same frame of picture 2: the sword raised, the cut across, the follow-through.</li>
+    <li>The whole sword bright pink (magenta), his fingers wrapped over the grip.</li>
+    <li>No trail, blur or sparks: the game adds its own.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("paint the whole sword magenta, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -263,6 +302,7 @@
     <li><b>Step 5</b>: his standing pose (one picture, five directions).</li>
     <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
     <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
+    <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>
