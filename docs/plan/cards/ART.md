@@ -735,3 +735,26 @@ lower than the first's, 4, as drawn). His head box is 56-58 px wide in
 frames 1 and 2, against 50 (his back shoulder runs into it there): a hat
 there would sit a game px or two back. The grid's skin is a more orange
 tone than the other facings' strips.
+
+**His head pieces on his run** (the owner: *"East run still looks a little
+weird I think objects like hats sit a little small on it? Maybe it's just a
+specific one that I chose for my character but it looks off."*). Not one
+hat: every hat, hair, beard, glasses and eye style on his run was fitted to
+TODAY's run (`scaleByPose.jog`, `poseNudge.jog`, the per-hat
+`JOG_EW_HAT_TUNE`, the hair's 1.40 and the blanket 0.67 running right and
+left, which cancelled today's 1.25 body there). Measured against how each
+sits standing, over his head running against standing, the 39 hats were a
+median 13% small running right (21% the sombrero, 19% the wizard hat), 23%
+big running down-left, and within 7% the other three ways. Now, on his run
+(`newBro.js traitPose`, `newBroHeadFit`; `entityRenderer _placeTrait`,
+`_hatTune`, `hairPoseTune`), a head piece is fitted as STANDING in that
+facing (its own owner-dialled size, nudges and tunes), sized by his running
+head over his standing head (`newBroRun.js HEAD_FIT`: south 0.98,
+down-left 0.815, right 1.02, up-right 0.938, up 0.936, written by
+`newbro-strip.py head_fit()`: the median of the run's head boxes over
+today's `stand-<dir>.png`'s, by the same measure), and pinned to his run's
+crown as before. `mp-newbro` wears a cowboy hat now: check 5 holds the
+hat's size running over standing to his head's within 3% in all five
+facings (1.00 in each; before, running right was 0.87), with a picture of
+him standing after each run (`stand-<dir>.png`); a diagonal's two keys are
+let go in one go, or he stood facing a straight way.

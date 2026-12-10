@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -1266,6 +1266,7 @@ if (typeof window !== 'undefined') {
   window.__btHatNudge256 = (v) => { _qaHatDy256 = +v || 0; };
 }
 function _hatTune(hatId, meta, hairId, pose, dir, mirror) {
+  pose = traitPose(pose);   /* v2.3.7165: ?newbro=1 -- on his run, a hat's standing tune (newBro.js) */
   let tune = hatPoseTune(hatId, pose, dir); /* v2.3.1353/1354 */
   const nudge = _folkHatDy256 + _qaHatDy256;   /* v2.3.3915 */
   if (nudge) tune = { ...(tune || {}), dy256: ((tune && tune.dy256) || 0) + nudge };
@@ -1292,7 +1293,7 @@ function _hatTune(hatId, meta, hairId, pose, dir, mirror) {
    stays exactly as rated. */
 const JOG_EW_HAIR_TUNE = { mul: 1.40 };
 function hairPoseTune(pose, dir) {
-  return (pose === 'jog' && dir === 'east') ? JOG_EW_HAIR_TUNE : null;
+  return (traitPose(pose) === 'jog' && dir === 'east') ? JOG_EW_HAIR_TUNE : null;   /* v2.3.7165: ?newbro=1 -- not on his run */
 }
 
 let _crownOverride = null;   // set around the trait placements when fullset is active
@@ -1382,13 +1383,14 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
   const nudge = _pick(meta.crownNudge) || [0, 0];
   /* poseNudge[pose][dir]: optional per-pose tweak (stand sheet crown can
      differ from the jog sheet's, so idle vs run may need different lift). */
-  const poseN = _pick(meta.poseNudge && meta.poseNudge[pose]) || [0, 0];
+  const fitPose = traitPose(pose);   /* v2.3.7165: ?newbro=1 -- on his run, fitted as standing, then sized by his head (newBro.js) */
+  const poseN = _pick(meta.poseNudge && meta.poseNudge[fitPose]) || [0, 0];
   /* scale[dir]: optional per-direction size multiplier (default 1).
      scaleByPose[pose][dir]: optional per-pose MULTIPLIER on top of scale,
      for when the body renders a different size in jog vs stand (the jog
      sheet carries per-direction body-size bumps the hat would otherwise
      ride).  Defaults to 1, so a hat with no scaleByPose is unchanged. */
-  const poseScaleObj = meta.scaleByPose && meta.scaleByPose[pose];
+  const poseScaleObj = meta.scaleByPose && meta.scaleByPose[fitPose];
   const poseScale = (poseScaleObj && _pick(poseScaleObj)) || 1;
   /* v2.3.875: the mine/fish body art is drawn at a different in-frame height
      than stand (mine ~221px vs stand ~182px, fish ~160px), so a trait scaled
@@ -1428,8 +1430,9 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
      preview_headwear.py, species_frames.py, species_contact_sheet.py). */
   const poseTraitMul = meta.poseFit ? 1
     : pose === 'mine' ? MINE_TRAIT_MUL : pose === 'fish' ? FISH_TRAIT_MUL
-      : (pose === 'jog' && dir === 'east') ? 0.67 : 1;
-  const dscale = (_pick(meta.scale) || 1) * poseScale * poseTraitMul * ((tune && tune.mul) || 1);
+      : (fitPose === 'jog' && dir === 'east') ? 0.67 : 1;
+  const dscale = (_pick(meta.scale) || 1) * poseScale * poseTraitMul * ((tune && tune.mul) || 1)
+    * newBroHeadFit(pose, dir);   /* v2.3.7165: ?newbro=1 -- his running head over his standing head */
   if (headwear.texture !== headwearTex) headwear.texture = headwearTex;
   /* Anchor the hat sprite on its own crown pixel, then pin that point to
      the body crown's SCREEN position (mirror-correct) + the nudge, with

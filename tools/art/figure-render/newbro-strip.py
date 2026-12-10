@@ -255,6 +255,26 @@ def head_box_drawn(big, expect=None):
             'width': right - left + 1, 'height': bottom - top + 1}
 
 
+def head_fit(tables):
+    """v2.3.7165: his head on his run against his head standing, a facing
+    (the owner: "East run still looks a little weird I think objects like
+    hats sit a little small on it?").  A hat, hair, a beard, glasses and eyes
+    are fitted to today's STANDING head, and on his run the game sizes them
+    as standing times this (newBro.js newBroHeadFit): the run's head's width
+    (the median of its frames' head boxes, head_box_drawn) over the standing
+    figure's (today's stand-<dir>.png, by the same measure), both in the
+    256 frame, so each sits on his running head as it sits standing."""
+    fit = {}
+    for f in ['south', 'southwest', 'east', 'northeast', 'north']:
+        run = [a['head']['width'] for k, a in tables['BODY_ANCHORS'].items()
+               if k.startswith(f'jog-{f}-') and a.get('head')]
+        stand = head_box_drawn(np.array(Image.open(os.path.join(
+            REPO, 'public', 'sprites', 'player', f'stand-{f}.png')).convert('RGBA')))
+        if run and stand:
+            fit[f] = round(float(np.median(run)) / stand['width'], 3)
+    return fit
+
+
 def onto(q, solid):
     """a point moved onto the figure if it is off him: the nearest solid
     pixel (today's fists, moved onto his frame, can land in the air beside
@@ -403,6 +423,7 @@ def main(argv):
     for mirror, source in MIRRORS.items():
         ff[mirror] = ff.get(source, ff['south'])
     tables['FRAMES'], tables['FOOT_FRAMES'] = fr, ff
+    tables['HEAD_FIT'] = head_fit(tables)
 
     # the notes: the render's first, then a line a drawn facing
     lines = [ln for ln in notes if ln.startswith('/*   ') and not ln.startswith(f'/*   {d}: ')]

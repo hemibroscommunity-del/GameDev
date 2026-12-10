@@ -127,6 +127,24 @@ export const NEWBRO_NECK_ROWS = RUN.NECK_ROWS;
  *  and its own landings, the rendered ones the render's. */
 export const jogFootFrames = (table, dir) => (NEWBRO ? (RUN.FOOT_FRAMES[dir] || RUN.FOOT_FRAMES.south) : (table[dir] || table.south));
 
+/* ═══ v2.3.7165: HIS HEAD PIECES ON HIS RUN ═══
+   The owner: "East run still looks a little weird I think objects like hats
+   sit a little small on it?".  A hat, hair, a beard, glasses and eyes were
+   fitted to TODAY's run, facing by facing (scaleByPose.jog, poseNudge.jog,
+   entity-look hatPoseTune, entityRenderer hairPoseTune, and the blanket 0.67
+   running right and left that cancelled today's 1.25 body there): on his run
+   they sat 13% small running right (21% on the worst hat) and 23% big
+   running down-left, against how each sits standing.  On his run they are
+   fitted as STANDING (that facing's own owner-dialled sizes, nudges and
+   tunes), then sized by his running head over his standing head
+   (newBroRun.js HEAD_FIT, measured by ./newbro-strip.py), and pinned to his
+   run's crown as before. */
+/** The pose a head piece is fitted as: standing, on his run; else its own. */
+export const traitPose = (pose) => (newBroRun(pose) ? 'stand' : pose);
+/** On his run, a head piece's size over its size standing in that facing
+ *  (his running head over his standing head); 1 anywhere else. */
+export const newBroHeadFit = (pose, dir) => (newBroRun(pose) ? ((RUN.HEAD_FIT && RUN.HEAD_FIT[srcDir(dir)]) || 1) : 1);
+
 /** body-anchors.json as loaded, with his run's head boxes in it. */
 export function newBroBodyAnchors(table) {
   if (NEWBRO && table) Object.assign(table, RUN.BODY_ANCHORS);
