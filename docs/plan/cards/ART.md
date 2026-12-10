@@ -872,6 +872,16 @@ yet: its colour numbers are not baked). Until the owner's edit is laid in
 (`FACINGS` empty) nothing changes. `mp-newbro` check 8: his beard's art fetched,
 worn running and standing in each facing it has, none from behind.
 
+Laid in (2026-12-10): the owner's edit is
+`docs/design/owner-2026-12-08-mannequin/stand-beard-gemini.jpg`. Gemini sent
+it back reframed, 16:9 for a 1.6:1 picture, each figure at one scale but moved
+sideways on its own, so `newbro-beard.py fitted` lines it up by its figures,
+not the whole picture: one scale and height from every figure's crown and
+boots, then each figure's own sideways shift from its legs (left lined up
+within half a pixel, no nudge needed). All five facings have a picture: the
+whole beard facing you, three-quarters to your left and in profile; its edge
+past his cheek three-quarters away; from behind only its sides past his neck.
+
 ### Getting hit, the next motion: its prompt (v2.3.7165)
 
 After his standing (and while his beard waits on the owner's edit), the

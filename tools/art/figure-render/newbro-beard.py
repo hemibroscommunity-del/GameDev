@@ -11,11 +11,14 @@ standing picture (public/tools/mannequin/his-standing.png: ./grid-strip.py's
 cut of the owner's standing sheet, on white, at half size), adding a beard
 and changing nothing else, and this cuts the beard out as the difference:
 
-  - the edit brought to the picture's size and lined up with it (phase
-    correlation over the whole picture, then each figure on its own, a few
-    pixels each way, over his body below the head, where nothing changed),
-    and its colours matched there (a shift a channel: an edit often comes
-    back a shade warmer or darker all over);
+  - the edit lined up with the picture figure by figure: Gemini gives an
+    edit back at its own size and shape, its figures spread out (the
+    owner's first came back 16:9 for a 1.6:1 picture, every figure at one
+    scale, each moved sideways), so the scale is fitted from the figures'
+    crowns and boots, and each figure's sideways place from its legs
+    (fitted()); then each a few pixels each way over his body below the
+    head, where nothing changed, and its colours matched there (a shift a
+    channel: an edit often comes back a shade warmer or darker all over);
   - the beard: where the two differ (a colour distance over DIFF, each
     blurred a pixel first, so the edit's resampling is not counted) in the
     top of each figure (HEAD_SHARE of its height), the holes inside closed
@@ -69,6 +72,7 @@ JS = os.path.join(REPO, 'src', 'rendering', 'newBroBeard.js')
 DIFF = 45          # colour distance (RGB, each blurred a pixel) over which a pixel changed
 HEAD_SHARE = 0.42  # the top of a figure a beard is looked for in (crown to the top of his chest)
 SPECK = 0.08       # a changed patch under this share of a facing's largest is not beard (the edit's noise)
+EDGE = 200         # a pixel of either picture darker than this (its darkest channel) is a figure's, finding them
 NUDGE = 4          # a figure lined up on its own, this many pixels each way
 TOUCH = 2          # a beard patch this near his head (the picture's px) is his
 INK = 235          # a pixel of the picture darker than this (its darkest channel) is him, not the white
@@ -81,14 +85,47 @@ def rgb(path, size=None):
     return np.asarray(im, dtype=np.float32)
 
 
-def shift_of(a, b):
-    """the whole-pixel (dy, dx) that moves b onto a (phase correlation)"""
-    ga, gb = 255 - a.mean(axis=2), 255 - b.mean(axis=2)
-    f = np.fft.fft2(ga) * np.conj(np.fft.fft2(gb))
-    r = np.fft.ifft2(f / (np.abs(f) + 1e-6)).real
-    dy, dx = np.unravel_index(np.argmax(r), r.shape)
-    h, w = r.shape
-    return int(dy - h if dy > h // 2 else dy), int(dx - w if dx > w // 2 else dx)
+def figures_in(a):
+    """the figures of a picture on white, left to right: (top, bottom + 1,
+    legs' left, legs' right + 1), the legs the bottom 40% of each"""
+    ink = a.min(axis=2) < EDGE
+    cols = np.nonzero(ink.sum(axis=0) > 2)[0]
+    runs, s, q = [], cols[0], cols[0]
+    for v in cols[1:]:
+        if v > q + 12:
+            runs.append((s, q))
+            s = v
+        q = v
+    runs.append((s, q))
+    out = []
+    for x0, x1 in (r for r in runs if r[1] - r[0] > 30):
+        rows = np.nonzero(ink[:, x0:x1 + 1].sum(axis=1) > 1)[0]
+        top, bot = int(rows.min()), int(rows.max())
+        ly = int(top + 0.6 * (bot - top))
+        lc = np.nonzero(ink[ly:bot + 1, x0:x1 + 1].any(axis=0))[0]
+        out.append((top, bot + 1, int(x0 + lc.min()), int(x0 + lc.max()) + 1))
+    return out
+
+
+def fitted(edit_path, mine, size):
+    """the edit, figure by figure, on the picture's pixels: `mine` is the
+    picture's figures (as figures_in), `size` its (W, H).  One scale and one
+    rise for all (fitted to the crowns and boots), each figure's own
+    sideways shift (from its legs).  A list of (RGB, fit note) a figure."""
+    im = Image.open(edit_path).convert('RGB')
+    theirs = figures_in(np.asarray(im, dtype=np.float32))
+    if len(theirs) != len(mine):
+        sys.exit(f'{edit_path}: {len(theirs)} figures found; his standing is {len(mine)}')
+    m, t = np.array(mine, float), np.array(theirs, float)
+    X, Y = m[:, :2].ravel(), t[:, :2].ravel()
+    k, c = np.linalg.lstsq(np.vstack([X, np.ones_like(X)]).T, Y, rcond=None)[0]
+    off = float(np.abs(Y - (k * X + c)).max())
+    out = []
+    for f, g in zip(m, t):
+        cx = float(((g[2] - k * f[2]) + (g[3] - k * f[3])) / 2)
+        warp = im.transform(size, Image.AFFINE, (k, 0, cx, 0, k, c), resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+        out.append((np.asarray(warp, dtype=np.float32), f'x{1 / k:.4f}, crowns and boots within {off:.1f} px'))
+    return out
 
 
 def moved(b, dy, dx):
@@ -168,13 +205,17 @@ def main(argv):
 
     before = rgb(BEFORE)
     H, W = before.shape[:2]
-    edit = rgb(o.edit, (W, H))
-    dy, dx = shift_of(before, edit)
-    edit = moved(edit, dy, dx)
     sheet = np.array(Image.open(SHEET).convert('RGBA'))
     scx, scy = sheet.shape[1] / W, sheet.shape[0] / H   # the sheet's pixels over the picture's
     tables = stand_tables()
     places = STAND.placements(sheet, SHEET)
+    solid = sheet[..., 3] > 127
+    mine = []                                     # the picture's figures, from the sheet's own cut (as figures_in)
+    for _, p in places:
+        ly = int(p['top'] + 0.6 * (p['bot'] - p['top']))
+        lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
+        mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx, (p['x0'] + lc.max() + 1) / scx))
+    edits = fitted(o.edit, mine, (W, H))
     M = 4 + int(np.ceil(max(max(-q['sx'] / scx, -q['sy'] / scy, (q['sx'] + q['span']) / scx - W,
                                 (q['sy'] + q['span']) / scy - H) for _, q in places)))
     M = max(M, 4)                                 # a clear margin round the picture, for a cell's box past its edge
@@ -183,7 +224,7 @@ def main(argv):
     os.makedirs(os.path.join(OUT, 'hi'), exist_ok=True)
     edges = [q['x0'] for _, q in places[1:]] + [sheet.shape[1] * 2]
     left = -sheet.shape[1]
-    for (d, p), nxt in zip(places, edges):
+    for (d, p), nxt, (edit, fit) in zip(places, edges, edits):
         # a beard may reach past his outline (in profile, forward of his face), never past halfway to the next figure
         bx0, bx1 = max(0, int((left + p['x0']) / 2 / scx)), min(W, int(np.ceil((p['x1'] + nxt) / 2 / scx)))
         left = p['x1']
@@ -194,7 +235,7 @@ def main(argv):
         dist = np.sqrt(((blur(e[top:head, bx0:bx1]) - blur(before[top:head, bx0:bx1])) ** 2).sum(axis=2))
         mask = kept(filled(dist > DIFF), before[top:head, bx0:bx1].min(axis=2) < INK)
         n = int(mask.sum())
-        found.append(f'{d}: {n} px changed (lined up {dy + ny:+d}, {dx + nx:+d}; body {err:.1f} apart)')
+        found.append(f'{d}: {n} px changed (fitted {fit}, then {ny:+d}, {nx:+d}; body {err:.1f} apart)')
         for f in (os.path.join(OUT, f'{d}.png'), os.path.join(OUT, 'hi', f'{d}.png')):
             if os.path.exists(f):
                 os.remove(f)
