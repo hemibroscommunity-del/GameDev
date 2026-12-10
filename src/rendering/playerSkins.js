@@ -1344,7 +1344,8 @@ function _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a) {
 /** v2.3.7125: { head, marks } -- the numbers' head and its drawings alone --
  *  for a head the numbers refuse whole, while lit; null: getPickupHeadFrame. */
 export function getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) {
-  if ((pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') || newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head) */
+  if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head); its own line: lit-pickup §2b reads the one above */
   const skinT = poseSkinTarget(skinTarget(skinId), pose);
   const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);
   const a = art ? artForFacing(art, dir) : null;
@@ -1533,7 +1534,8 @@ export function getPickupHeadFrame(skinId, pantsId, shoesId, pose, dir, frameIdx
      band (owner: "the head ... disappears behind the armor due to AI drift").
      Drawing the head from its own sheet above the gear is the same cure the
      pickup crouch got in v2.3.1055. */
-  if ((pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') || newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head) */
+  if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head); its own line: lit-pickup §2b reads the one above */
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
   const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);   /* v2.3.2643 */
   /* v2.3.2862: the drawings, resolved for this facing exactly as the body
