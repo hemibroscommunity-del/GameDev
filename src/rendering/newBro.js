@@ -37,6 +37,7 @@
 import { sw } from '../game/switches.js';
 import * as RUN from './newBroRun.js';
 import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
+import { FACINGS as BEARD_FACINGS } from './newBroBeard.js';   /* v2.3.7165: his beard (tools/art/figure-render/newbro-beard.py) */
 
 export const NEWBRO = (() => { try { return sw('newbro'); } catch (e) { return false; } })();
 
@@ -247,3 +248,30 @@ export const newBroPortraitUrl = (dir) => `/sprites/newbro/portrait/stand-${srcD
 export const newBroStandTop = (dir) => STAND.BODY_TOPS[`${NEW_STAND}-${srcDir(dir)}-0`] || null;
 /** His standing's key pose (anchors.json's fists, newBroHeadFit). */
 export const NEWBRO_STAND_KEY = NEW_STAND;
+
+/* ═══ v2.3.7165: HIS BEARD ═══
+   The owner, of the menus' figure: "Beard needs replaced to fit new
+   character and be occluded in frame 4 and 5 (just doesn't exist)".
+   Today's beard is drawn for today's face and has no back views.  His is
+   cut by tools/art/figure-render/newbro-beard.py from Gemini's edit of his
+   own standing picture (the mannequin page's step 6): it sits on his face
+   as drawn, and a facing it is hidden in (his back) has no picture and no
+   anchor, so the placing hides it there by design (_placeTrait's 'design').
+   It is the beard id `newbro-beard`, worn in place of 'beard' wherever his
+   body is drawn (newBroDrawn: his run and his standing; a pose still on
+   today's art keeps today's beard, as its body is today's), its files in
+   public/sprites/newbro/beard/ (traitDir) and its meta.json placing it as
+   any beard: anchored at his standing crown, sized 1 on his standing head
+   (meta `scale` x newBroHeadFit), by his running head on his run.  In its
+   own colour for now: no beard colour on him yet (its colour numbers are
+   not baked: tools/art/head-bake.mjs reads the catalog).  Until the edit
+   is laid in (./newBroBeard.js FACINGS empty) nothing changes: 'beard'
+   stays 'beard'. */
+const NEW_BEARD = 'newbro-beard';
+export const NEWBRO_BEARD = NEW_BEARD;
+/** The beard id to draw: his in place of 'beard' when his body is drawn and his beard is laid in. */
+export const newBroBeard = (id, drawn) => (drawn && id === 'beard' && BEARD_FACINGS.length ? NEW_BEARD : id);
+/** A head piece's folder (his beard's is his own). */
+export const traitDir = (cat, id) => (cat === 'facialhair' && id === NEW_BEARD ? '/sprites/newbro/beard' : `/sprites/traits/${cat}/${id}`);
+/** For the loading screen's catalog walk: his beard, when laid in and the switch on (the preload law). */
+export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length ? [{ id: NEW_BEARD }] : []);

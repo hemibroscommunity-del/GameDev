@@ -64,6 +64,16 @@ const PROMPTS = {
     'The same man in all five, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading. His skin the tone of the first figure of the first picture (facing the viewer), his olive cargo trousers and black boots. Bald, shirtless, nothing in his hands.',
     'All five the same height and the same size as each other, their boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
   ].join('\n\n'),
+  /* v2.3.7165: step 6, his beard (the owner: "Beard needs replaced to fit new character and be occluded in
+     frame 4 and 5 (just doesn't exist)"): an EDIT of his own standing, cut out as the difference
+     (tools/art/figure-render/newbro-beard.py), so the picture must come back the same but for the beard */
+  'p-beard': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: give him a full, thick, dark brown beard with a moustache, reaching down to the top of his chest, the same beard in all five views.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his body, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the beard.',
+    'Where his back is towards us (the fourth and fifth views), his head and neck hide the beard: show only the parts of it you would really see from there, if any.',
+    'The beard in the same painted style as him, with the same clean dark outline and shading.',
+  ].join('\n\n'),
 };
 
 const $ = (id) => document.getElementById(id);

@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -933,7 +933,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(`/sprites/traits/${category}/${id}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)
+  fetch(`${traitDir(category, id)}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (timer) clearTimeout(timer); if (j) { e.meta = _traitMetaLean(j); return; } again(); })
     .catch(() => { if (timer) clearTimeout(timer); again(); });
@@ -981,7 +981,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}${bust}`, 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })
+  return loadCroppedStrip(`${traitDir(category, id)}/${dir}.png?v=${TRAIT_VER}${bust}`, 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js) */
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];
@@ -1072,7 +1072,7 @@ function _watchOwnHead(display, pose, dir, mirror) {
   const worn = [
     ['headwear', getHeadwear(), display._headwearSprite],
     ['hair', getHair(), display._hairSprite],
-    ['facialhair', getFacialHair(), display._facialHairSprite],
+    ['facialhair', newBroBeard(getFacialHair(), newBroDrawn(pose, display)), display._facialHairSprite],   /* v2.3.7165: the beard drawn (newBro.js) */
     ['eyewear', getEyewear(), display._eyewearSprite],
     ['eyestyle', getEyeStyle(), display._eyeStyleSprite],
   ];
@@ -1494,12 +1494,15 @@ function _placeHeadwear(display, hatId, hatColorId, pose, dir, mirror, frameIdx,
   const tune = _hatTune(hatId, entry && entry.meta, hairId, pose, dir, mirror);
   _placeTrait(display._headwearSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
-function _placeFacialHair(display, fhId, fhColorId, pose, dir, mirror, frameIdx, bodyScale) {
+/* v2.3.7165: ?newbro=1 -- on his body, his beard (newBro.js newBroBeard), in
+   its own colour: `fhId`, the beard drawn, is worked out from the one worn
+   (callers pass eight arguments; the ninth is never given) */
+function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameIdx, bodyScale, fhId = newBroBeard(fhWorn, newBroDrawn(pose, display))) {
   const baseEntry = _ensureFacialHairLoaded(fhId);
   /* v2.3.395: retint the beard to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
   let entry = baseEntry;
-  const colored = getColoredFacialHairTextures(fhId, fhColorId);
+  const colored = getColoredFacialHairTextures(fhId, fhId === NEWBRO_BEARD ? null : fhColorId);
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
   _placeTrait(display._facialHairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     hairPoseTune(pose, dir)); /* v2.3.1454: beards share the jog-east 0.67 shortfall — same geometric correction */
@@ -5016,6 +5019,7 @@ export function preloadTraits() {
     ['headwear', HEADWEAR_CATALOG],
     ['hair', HAIR_CATALOG],
     ['facialhair', FACIALHAIR_CATALOG],
+    ['facialhair', NEWBRO_BEARD_CATALOG],   /* v2.3.7165: ?newbro=1, his beard once laid in (newBro.js); empty otherwise */
     ['eyewear', EYEWEAR_CATALOG],   /* v2.3.2361: on the gate from day one (CLAUDE.md: preloading is LAW); costs nothing while the catalog is only 'none' */
     ['eyestyle', EYE_STYLE_CATALOG],   /* v2.3.2643: the same law -- every style loads on the gate, not on first sighting */
   ];

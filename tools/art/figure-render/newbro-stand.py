@@ -128,27 +128,20 @@ def fists(rgba):
     return sorted(out), belt
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('strip')
-    ap.add_argument('--preview', help='also write the laid-in frames, big, with his fists marked, to this PNG')
-    o = ap.parse_args(argv)
-
-    src = np.array(Image.open(o.strip).convert('RGBA'))
+def placements(src, name='the picture'):
+    """each facing's figure in his standing picture (see-through, as
+    ./grid-strip.py cut it) and the box its cell is cut by, in strip px: a
+    list of (dir, {x0, x1, top, bot, k, sx, sy, span, want_units}) in ORDER.
+    ./newbro-beard.py cuts his beard by the same boxes, so it sits on his
+    face as drawn (v2.3.7165)."""
     runs = STRIP.figures(src[..., 3])
     if len(runs) != len(ORDER):
-        sys.exit(f'{o.strip}: {len(runs)} figures found; his standing is {len(ORDER)}, in the order {ORDER}')
+        sys.exit(f'{name}: {len(runs)} figures found; his standing is {len(ORDER)}, in the order {ORDER}')
     solid = src[..., 3] > 127
     run_tables, _ = STRIP.read_run()
     scale_new = run_tables['SCALE']
     look = look_tables()
-    old_hands = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'anchors.json')))
-    a = src[..., 3:4].astype(np.float32) / 255
-    pre_all = np.concatenate([src[..., :3] * a, a * 255], axis=2).astype(np.float32)
-
-    out = {'ROWS': {}, 'NECK_ROWS': {}, 'BODY_ANCHORS': {}, 'BODY_TOPS': {}, 'HANDS': {}, 'HEAD_FIT': {}}
-    notes, frames, marks = [], [], []
-    expect = None
+    out = []
     for (x0, x1), d in zip(runs, ORDER):
         rows = np.nonzero(solid[:, x0:x1 + 1].any(axis=1))[0]
         top, bot = int(rows.min()), int(rows.max())
@@ -161,6 +154,32 @@ def main(argv):
         sx, sy = cx - (CELL / 2) / k, bot + 1 - FEET_AT / k
         if x0 < sx or x1 + 1 > sx + span or top < sy:
             sys.exit(f'{d}: the figure runs off the {CELL} px cell')
+        out.append((d, {'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'k': k, 'sx': sx, 'sy': sy, 'span': span,
+                        'want_units': want_units}))
+    return out
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('strip')
+    ap.add_argument('--preview', help='also write the laid-in frames, big, with his fists marked, to this PNG')
+    o = ap.parse_args(argv)
+
+    src = np.array(Image.open(o.strip).convert('RGBA'))
+    places = placements(src, o.strip)
+    run_tables, _ = STRIP.read_run()
+    scale_new = run_tables['SCALE']
+    look = look_tables()
+    old_hands = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'anchors.json')))
+    a = src[..., 3:4].astype(np.float32) / 255
+    pre_all = np.concatenate([src[..., :3] * a, a * 255], axis=2).astype(np.float32)
+
+    out = {'ROWS': {}, 'NECK_ROWS': {}, 'BODY_ANCHORS': {}, 'BODY_TOPS': {}, 'HANDS': {}, 'HEAD_FIT': {}}
+    notes, frames, marks = [], [], []
+    expect = None
+    for d, p in places:
+        x0, x1, top, bot, k, sx, sy, span = (p[n] for n in ('x0', 'x1', 'top', 'bot', 'k', 'sx', 'sy', 'span'))
+        want_units = p['want_units']
         gx0, gy0 = int(np.floor(sx)) - 4, int(np.floor(sy)) - 4
         gx1, gy1 = int(np.ceil(sx + span)) + 4, int(np.ceil(sy + span)) + 4
         pre = np.zeros((gy1 - gy0, gx1 - gx0, 4), np.float32)

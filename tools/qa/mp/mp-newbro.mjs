@@ -37,18 +37,28 @@
  *      tall as his rows say; and today's standing is fetched by NOTHING now,
  *      the menus included (6 counts its .png files too).  Its pictures, for
  *      the owner: test-results/newbro/menu-<dir>.png.
+ *   8. v2.3.7165, his BEARD (the owner: "Beard needs replaced to fit new
+ *      character and be occluded in frame 4 and 5 (just doesn't exist)"):
+ *      wearing the beard, once his is laid in (newBroBeard.js FACINGS has a
+ *      facing; tools/art/figure-render/newbro-beard.py), its pictures and
+ *      meta fetched from public/sprites/newbro/beard/ (the menus' from its
+ *      hi/), and running and standing he wears HIS (the beard's anchor is
+ *      his meta's: today's sits elsewhere) in each facing it has, and in a
+ *      facing it has not (his back) none, hidden by design.  Before it is
+ *      laid in: today's beard is worn, as before (said, not failed).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
 import { FRAMES, HEAD_FIT } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
 import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his standing head (no imports) */
+import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
 const OUT = path.resolve('test-results/newbro');
 const HAT = 'cowboy-hat';   /* v2.3.7165: a hat of the common kind (0.87 of its standing fit running right, before) */
-const INIT = `try { localStorage.setItem('bt-headwear', '${HAT}'); localStorage.setItem('bt-hatcolor', 'default'); } catch (e) {}`;
+const INIT = `try { localStorage.setItem('bt-headwear', '${HAT}'); localStorage.setItem('bt-hatcolor', 'default'); localStorage.setItem('bt-facialhair', 'beard'); } catch (e) {}`;   /* v2.3.7165: + the beard (8) */
 const MENU_LOOK = { headwear: HAT, hair: 'flat-top', facialHair: 'beard', weapon: { type: 'greatsword' } };   /* v2.3.7165: the menus' figure dressed (7) */
 const MENU_DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
 
@@ -56,9 +66,10 @@ const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resou
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
   const d = R && R.playerDisplayRaw && R.playerDisplayRaw();
-  const h = d && d._headwearSprite, b = d && d._spriteBody;
+  const h = d && d._headwearSprite, b = d && d._spriteBody, fh = d && d._facialHairSprite;
   return d ? { pose: d._animPose, dir: d._animDir, frame: d._animFrame != null ? d._animFrame : null, hat: h && h.visible ? Math.abs(h.scale.y) : null,
-    body: (b && b.visible && b.texture && b.texture._btNewBro) || null } : null;   /* v2.3.7165: his frame's mark (playerSprites) */
+    body: (b && b.visible && b.texture && b.texture._btNewBro) || null,   /* v2.3.7165: his frame's mark (playerSprites) */
+    beard: fh ? (fh.visible ? { y: +fh.anchor.y.toFixed(4) } : { hid: fh._btHide || 'hidden' }) : null } : null;   /* v2.3.7165: the beard drawn (8) */
 });
 /* a picture round HIM (the camera does not hold him in the middle) */
 async function shoot(P, file) {
@@ -148,5 +159,18 @@ export async function run({ browser, wsPort, webPort, rec }) {
       return { dir: s.dir, standing: s.c && s.c.dir, run, stand, fit: run && stand ? +(run / stand / head).toFixed(3) : null };
     });
     rec.ok(`5. a ${HAT} sits on his running head as standing (${fit.map((f) => f.dir + ' ' + f.fit).join(', ')})`, fit.every((f) => f.standing === f.dir && f.fit != null && Math.abs(f.fit - 1) <= 0.03), fit);
+    /* v2.3.7165: his beard (8): his where it has a facing, none from behind; or, not laid in yet, today's worn as before */
+    const beards = seen.map((s) => ({ dir: s.dir, run: s.b && s.b.pose === 'jog' ? s.b.beard : 'not running', stand: s.c && s.c.pose === 'stand' ? s.c.beard : 'not standing' }));
+    if (!BEARD_FACINGS.length) {
+      rec.ok('8. his beard not laid in yet (newBroBeard.js FACINGS empty): today\'s worn standing facing you, as before', !!(beards[0].stand && beards[0].stand.y), beards);
+    } else {
+      const meta = JSON.parse(fs.readFileSync(path.resolve('public/sprites/newbro/beard/meta.json'), 'utf8'));
+      const art = got.filter((u) => /^\/sprites\/newbro\/beard\/(hi\/)?[a-z]+\.png$/.test(u) || u === '/sprites/newbro/beard/meta.json');
+      const want = ['/sprites/newbro/beard/meta.json', ...BEARD_FACINGS.flatMap((d) => [`/sprites/newbro/beard/${d}.png`, `/sprites/newbro/beard/hi/${d}.png`])];
+      rec.ok(`8. his beard's art fetched (${want.filter((u) => art.includes(u)).length} of ${want.length}: its meta, the world's and the menus' each facing)`, want.every((u) => art.includes(u)), { art, missing: want.filter((u) => !art.includes(u)) });
+      const ok = (b, d) => (BEARD_FACINGS.includes(d) ? !!(b && b.y != null && Math.abs(b.y - meta.anchors[d][1] / 256) < 0.002) : !!(b && b.hid === 'design'));
+      rec.ok(`8. he wears his beard running and standing where it has a facing, none from behind (${beards.map((b) => b.dir + (BEARD_FACINGS.includes(b.dir) ? '' : ' none')).join(', ')})`,
+        beards.every((b) => ok(b.run, b.dir) && ok(b.stand, b.dir)), beards);
+    }
   } finally { await P.ctx.close().catch(() => {}); }
 }

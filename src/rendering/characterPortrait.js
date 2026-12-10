@@ -57,7 +57,7 @@ import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figu
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
-import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus (card ART) */
+import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, and his beard (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
 const FRAME = 256;
@@ -166,10 +166,10 @@ const CAPE_SPLIT_DIRS = ['south', 'southwest', 'east'];
  * is no longer an upscale to keep crisp.  tools/restore-trait-hires.mjs
  * recovers the art from the commit before the halving. */
 function traitUrl(cat, id, dir) {
-  return `/sprites/traits/${cat}/${id}/${dir}.png?v=${TRAIT_VER}`;
+  return `${traitDir(cat, id)}/${dir}.png?v=${TRAIT_VER}`;   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
 }
 function traitUrlHi(cat, id, dir) {
-  return `/sprites/traits/${cat}/${id}/hi/${dir}.png?v=${TRAIT_VER}`;
+  return `${traitDir(cat, id)}/hi/${dir}.png?v=${TRAIT_VER}`;
 }
 /* Try hi-res, fall back to the shipped frame.  A missing hi/ file is an
    expected, silent outcome — not every id has one. */
@@ -197,7 +197,7 @@ function loadImage(url) {
 function loadMeta(cat, id) {
   const key = cat + '/' + id;
   if (_metaCache.has(key)) return _metaCache.get(key);
-  const p = fetch(`/sprites/traits/${cat}/${id}/meta.json?v=${TRAIT_VER}`)
+  const p = fetch(`${traitDir(cat, id)}/meta.json?v=${TRAIT_VER}`)
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   _metaCache.set(key, p);
@@ -509,7 +509,7 @@ if (typeof window !== 'undefined') {
 
 export async function drawCharacterPortrait(canvas, opts) {
   if (!canvas) return;
-  const { skin, pants, shoes, hair, hairColor, facialHair, facialHairColor, headwear, hatColor, eyewear, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
+  const { skin, pants, shoes, hair, hairColor, facialHair: _fhWorn, facialHairColor, headwear, hatColor, eyewear, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
   /* v2.3.1580 (owner: traits still soft after the v2.3.1579 re-bake).
      OPT-IN supersampling.  This canvas has always composited at a fixed
      256 with no devicePixelRatio scaling -- the WORLD canvas is DPR-aware
@@ -576,6 +576,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      off him.  Off, not a byte of this changes. */
   const _nb = newBroPortrait(opts);
   const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
+  const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
   const wantHair = hair && hair !== 'none';
   const wantFh = facialHair && facialHair !== 'none';
   const wantHw = headwear && headwear !== 'none';
@@ -1182,7 +1183,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (!(await _turn())) return;   /* v2.3.5042 */
   const _beardOverHat = wantHw && headwearBehindBeard(headwear);
   const drawBeard = () => {
-    if (fhImg && fhMeta) placeTrait(ctx, facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
+    if (fhImg && fhMeta) placeTrait(ctx, facialHairColor && facialHair === _fhWorn ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
   if (!_beardOverHat) drawBeard();
   /* v2.3.1959: the hat's hair-dependent adjustments — the float lift and the
@@ -1357,7 +1358,7 @@ export function prewarmPortraitDirs(opts) {
       }
     }
     if (hair && hair !== 'none') loadTraitBest('hair', hair, DIR);
-    if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', facialHair, DIR);
+    if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', newBroBeard(facialHair, _nb), DIR);   /* v2.3.7165: his beard, on him */
     if (eyewear && eyewear !== 'none') loadTraitBest('eyewear', eyewear, DIR);   /* v2.3.2361 */
     if (!_nb && eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {

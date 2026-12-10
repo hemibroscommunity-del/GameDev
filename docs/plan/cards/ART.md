@@ -845,3 +845,29 @@ greatsword facing up-right goes behind him in the world too (`entity-combat.js
 heldWeaponInFront`; facing up it was behind already). `mp-newbro` check 7:
 the menus' figure is his in every facing, from its five 256 pictures, and
 today's standing is fetched by nothing (check 6 counts the menus' too).
+
+### His beard (v2.3.7165, `?newbro=1`)
+
+The owner, of the menus' figure: *"Beard needs replaced to fit new character
+and be occluded in frame 4 and 5 (just doesn't exist)"*. Today's beard is
+drawn for today's face and has no back views, so his is not drawn alone: the
+mannequin page's step 6 hands the owner his own standing picture
+(`public/tools/mannequin/his-standing.png`, `stand-gemini.png` on white at half
+size, made by `stand-prompt-pictures.py`) and asks Gemini to EDIT a beard into
+it, changing nothing else (`app.js p-beard`). `newbro-beard.py` cuts the beard
+out as the difference between the two: the edit lined up (the whole picture,
+then each figure over his body below the head) and its colours matched there;
+the changed pixels in the top of each figure, only those touching his head,
+holes closed, specks dropped; laid into his standing's own cells by
+`newbro-stand.py placements` (the same boxes), so it sits on his face as drawn,
+and from behind only what Gemini showed past his head (a facing with nothing,
+his back, has no picture: hidden there by design). Its files are
+`public/sprites/newbro/beard/` (128, and `hi/` 256 for the menus) and a
+`meta.json` placing it as any beard (his standing crown, sized 1 on his
+standing head, by his running head on his run); `src/rendering/newBroBeard.js`
+lists its facings. The game wears it as `newbro-beard` in place of `beard`
+wherever his body is drawn (`newBro.js newBroBeard`, `traitDir`; a pose still
+on today's art keeps today's beard), in its own colour (no beard colour on him
+yet: its colour numbers are not baked). Until the owner's edit is laid in
+(`FACINGS` empty) nothing changes. `mp-newbro` check 8: his beard's art fetched,
+worn running and standing in each facing it has, none from behind.

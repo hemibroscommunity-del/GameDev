@@ -71,7 +71,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#stand">step 5, his standing pose</a>.</b> Steps 1 to 4 are done (his run is in the game).</p>
+  <p class="sub"><b>Now: <a href="#beard">step 6, his beard</a>.</b> Steps 1 to 5 are done (his run and his standing are in the game).</p>
 </header>
 
 <div class="card">
@@ -190,6 +190,31 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("the third one should face right", "the same skin as the first"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
+<div class="card" id="beard">
+  <!-- v2.3.7165: step 6 (the owner: "Beard needs replaced to fit new character and be occluded in frame 4 and 5"); its words in ./app.js p-beard -->
+  <h2><span class="num">6</span>His beard</h2>
+  <p>Not drawn from scratch: Gemini <b>edits your standing picture</b>, adding a beard and changing nothing else. I cut the beard out as the difference between the two, so it fits his face exactly, and from behind only the bits you would really see come through.</p>
+  <p><b>Attach this one</b> (save it, then attach it in Gemini):</p>
+  <div class="pics">
+    <figure>
+      <img src="his-standing.png" alt="Him standing, five directions">
+      <figcaption>Your standing picture, on white.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" href="his-standing.png" download="brotown-his-standing.png">Save the picture</a>
+  </div>
+  <div class="prompt" id="p-beard"></div>
+  <div class="row"><button class="btn brass" data-copy="p-beard">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>The same five figures, the same size and in the same places; only a beard added.</li>
+    <li>Facing you, to the left and to the right: the whole beard. The fourth (away, to the right): just its edge past his cheek. The fifth (his back): little or none.</li>
+    <li>Nothing else changed: not his face, his body, his trousers or the white.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("shorter", "keep his face exactly as it was").</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -199,6 +224,7 @@
     <li><b>Step 3</b>: the 3D file from each tool you tried (GLB or FBX), and which tool made which.</li>
     <li><b>Step 4</b>: his run.</li>
     <li><b>Step 5</b>: his standing pose (one picture, five directions).</li>
+    <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

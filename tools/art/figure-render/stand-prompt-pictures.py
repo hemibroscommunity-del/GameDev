@@ -14,7 +14,17 @@ p-stand):
     facing), the five cut to the rows any of them uses, GUIDE_K x with hard
     pixels, on white.
 
-Both 256 colours (the asset door's bar).  The page never makes them: they
+And step 6's (v2.3.7165; the owner: "Beard needs replaced to fit new
+character and be occluded in frame 4 and 5"; the prompt app.js p-beard):
+
+  - public/tools/mannequin/his-standing.png, his own standing as he was cut
+    from the owner's picture (docs/design/owner-2026-12-08-mannequin/
+    stand-gemini.png), on white, at HALF_K of its size: Gemini edits a beard
+    into it, and ./newbro-beard.py cuts the beard out as the difference
+    between this file and the edit (so this file is what it compares with:
+    re-make it and an edit made from the old one no longer lines up).
+
+All three 256 colours (the asset door's bar).  The page never makes them: they
 are files, as its painted bro is.
 
   python3 tools/art/figure-render/stand-prompt-pictures.py
@@ -31,6 +41,7 @@ STAND = os.path.join(REPO, 'public', 'sprites', 'player')
 OUT = os.path.join(REPO, 'public', 'tools', 'mannequin')
 LOOK_H, LOOK_GAP = 420, 60
 GUIDE_K, GUIDE_GAP = 3, 30
+HALF_K = 0.5
 
 
 def runs(idx, gap):
@@ -90,7 +101,15 @@ def guide():
     return out.convert('RGB').quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
 
 
+def his_standing():
+    a = Image.open(os.path.join(STRIPS, 'stand-gemini.png')).convert('RGBA')
+    out = Image.new('RGBA', a.size, (255, 255, 255, 255))
+    out.alpha_composite(a)
+    out = out.convert('RGB').resize((round(a.width * HALF_K), round(a.height * HALF_K)), Image.LANCZOS)
+    return out.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+
+
 if __name__ == '__main__':
-    for name, im in (('his-run-look.png', look()), ('stand-guide.png', guide())):
+    for name, im in (('his-run-look.png', look()), ('stand-guide.png', guide()), ('his-standing.png', his_standing())):
         im.save(os.path.join(OUT, name), optimize=True)
         print(f'public/tools/mannequin/{name}: {im.size[0]}x{im.size[1]}')
