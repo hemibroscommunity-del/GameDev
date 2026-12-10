@@ -4156,7 +4156,8 @@ export class EffectsRenderer {
          again -- those tables already own each facing's frame box, and a literal
          here is exactly the copy TRAPS §51 is about.  Both tables are built
          earlier in this constructor, so they are populated by now. */
-      for (const [_map, _fallbackPose] of [[this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
+      /* v2.3.7165: ?newbro=1, his swing is his own body and sword (newBroSwingFx.js): today's swing's shirt and armour never load beside it */
+      for (const [_map, _fallbackPose] of [[this._newSwing ? {} : this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
         for (const _dirKey of Object.keys(_map)) {
           const _cfg = _map[_dirKey];
           const _gp = _cfg.gearPose || _fallbackPose;
