@@ -775,3 +775,45 @@ the skin to be the first figure's (running right's grid is a more orange
 tone). What comes back goes through `grid-strip.py` (labels and white are
 fine); its lay-in, one frame a facing in place of today's standing, is the
 next change.
+
+**His standing, laid in** (the owner, with Gemini's five figures: *"How
+about this"*). Five figures in one row on a textured grey ground, no
+words. `grid-strip.py` now reads the ground off the picture's edge: white
+as before, or a grey, cut out as what looks like the edge (grey, as light
+as the edge's darkest to lightest, widened), joined to the edge or shut in
+by his limbs if it looks like the edge's ground (the gaps between his arms
+and body go: 2,807-4,164 px and a 207 px sliver; his boot soles, darker,
+and the whites of his eyes, warmer, stay), plus the image maker's halo
+warmed by his skin (light, and less saturated than skin), and the ground's
+darker specks; the white grid cuts byte for byte as before.
+`docs/design/owner-2026-12-08-mannequin/stand-gemini-sheet.png` is his
+picture, `stand-gemini.png` the cut. `tools/art/figure-render/
+newbro-stand.py` lays each facing in as ONE frame of 128
+(`public/sprites/newbro/stand-<dir>.png`, 256 colours): as tall as today's
+standing (200 game px in every facing) at his one scale, his head's middle
+on the frame's middle and his lowest row on the run's feet row, measured as
+his run is (crown, head box, rows, neck), his fists FOUND (the skin below
+his belt) rather than carried over from today's, and a head piece's fit,
+his standing head over today's (`newBroStand.js HEAD_FIT`: 0.74-0.86; his
+head is a little smaller standing than running, as Gemini drew it).
+In the game (`newBro.js` HIS STANDING): his standing in place of today's,
+for everyone this page draws, on the run's terms. Nothing fitted to today's
+standing is drawn over him or loaded: no recolour or skin bake (the
+warm-up bake too), no shirt or armour (`gearDrawFrame`, the gear preload,
+the colour-number sets `body`, `shirt`, `gearwalk`), no cape, eye style,
+fist mask, grip hole or species frame overlay, no south-block splice, and
+not today's bare figure. His measures are kept under keys of their own
+(`newstand-<dir>`), read only while his standing is the frame drawn
+(`newBroKeyPose`): today's `stand-<dir>` keys are the reference other poses
+read while today's art is drawn (the roll's hat, a pose with no crown of
+its own, a cape's fit), and a pose that borrows the standing's rows (the
+flinch, a swing) borrows today's (`entity-look _borrowsTodayStand`). Found
+by a read of every standing path, and by `mp-newbro` counting the page's
+requests (a worker's too): that also caught the monkey's and the alien's
+frame overlays of today's run still loading under his run, now not.
+`mp-newbro` check 6: his five standing sheets fetched, today's not by the
+world's figure, and standing after each run the frame drawn is his
+(`playerSprites` marks his frames). Left as it is: the login screen's and
+the menus' portrait (`characterPortrait.js`), a picture-maker of its own
+with today's standing, its gear, recolour and drawings: it still loads and
+draws today's five facings (listed by the test, not failed).

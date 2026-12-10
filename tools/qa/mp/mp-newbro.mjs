@@ -16,16 +16,27 @@
  *   5. in a hat (v2.3.7165, the owner: "East run still looks a little weird
  *      I think objects like hats sit a little small on it?"), the hat sits on
  *      his running head as it sits on his standing head, in every facing:
- *      the hat's size running over standing, against his head's (newBroRun.js
- *      HEAD_FIT, his figure's SCALE against tables/look.js BODY_DIR_SCALE
- *      .stand), within 3% (it was 13% small running right, 23% big running
- *      down-left: newBro.js traitPose, newBroHeadFit).
+ *      the hat's size running over standing, against his heads' (newBroRun.js
+ *      HEAD_FIT over newBroStand.js HEAD_FIT: both fitted to today's standing
+ *      head), within 3% (it was 13% small running right, 23% big running
+ *      down-left: newBro.js traitPose, newBroHeadFit);
+ *   6. v2.3.7165, his STANDING (the owner: "yes let's do standing next";
+ *      Gemini's five, "How about this"): its five sheets fetched
+ *      (public/sprites/newbro/stand-<dir>.png), and today's standing NOT by
+ *      the world's figure: no stand-<dir> body sheet (its .webp twin, as
+ *      playerSprites and the skin bakes ask), its colour numbers, its shirt,
+ *      the standing armour's sheets or the bare figure; and standing after
+ *      each run, the frame drawn is his (the body sprite's picture is his:
+ *      playerSprites marks his frames).  The login screen's and the menus'
+ *      portrait (characterPortrait.js, its own picture-maker) still draws
+ *      today's standing, and asks for its five .png files: listed, not
+ *      failed (its remake is a step of its own).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
-import { FRAMES, HEAD_FIT, SCALE } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
-import { BODY_DIR_SCALE } from '../../../src/rendering/tables/look.js';   /* v2.3.7165: the standing figure's size (no imports) */
+import { FRAMES, HEAD_FIT } from '../../../src/rendering/newBroRun.js';   /* v2.3.7165: a facing's count (no imports) */
+import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his standing head (no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -37,8 +48,9 @@ const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resou
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
   const d = R && R.playerDisplayRaw && R.playerDisplayRaw();
-  const h = d && d._headwearSprite;
-  return d ? { pose: d._animPose, dir: d._animDir, frame: d._animFrame != null ? d._animFrame : null, hat: h && h.visible ? Math.abs(h.scale.y) : null } : null;
+  const h = d && d._headwearSprite, b = d && d._spriteBody;
+  return d ? { pose: d._animPose, dir: d._animDir, frame: d._animFrame != null ? d._animFrame : null, hat: h && h.visible ? Math.abs(h.scale.y) : null,
+    body: (b && b.visible && b.texture && b.texture._btNewBro) || null } : null;   /* v2.3.7165: his frame's mark (playerSprites) */
 });
 /* a picture round HIM (the camera does not hold him in the middle) */
 async function shoot(P, file) {
@@ -57,6 +69,9 @@ async function shoot(P, file) {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Newbro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, dpr: 2, query: 'newbro=1', init: INIT });
+  /* v2.3.7165: the requests too, a worker's among them (a skin bake fetches its sheet off the page) */
+  const asked = [];
+  P.page.on('request', (r) => { try { asked.push(r.url().replace(/^https?:\/\/[^/]+/, '').split('?')[0]); } catch (e) { /* gone */ } });
   try {
     await H.enterWorld(P);
     const inW = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
@@ -81,11 +96,19 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await shoot(P, `stand-${dir}.png`);
       seen.push({ dir, a, b, c });
     }
-    const got = await fetched(P);
+    const got = [...new Set([...(await fetched(P)), ...asked])];
     const runs = got.filter((u) => /^\/sprites\/newbro\/run-[a-z]+\.png$/.test(u));
     rec.ok(`1. his run's sheets fetched (${runs.length} of 5)`, new Set(runs).size === 5, runs);
-    const old = got.filter((u) => /\/jog-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/)?jog-/.test(u) || /\/gearwalk\/.*-jog-/.test(u) || /\/fullset\//.test(u) || /\/gear\/[^?]*\/jog-/.test(u));
+    const old = got.filter((u) => /\/jog-[a-z]+(-head)?\.(png|webp)$/.test(u) || /\/look\/(bodyheads\/|shirt\/)?jog-/.test(u) || /\/gearwalk\/.*-jog-/.test(u) || /\/fullset\//.test(u) || /\/gear\/[^?]*\/jog-/.test(u));
     rec.ok(`2. today's run not fetched (${old.length} of its sheets)`, old.length === 0, old.slice(0, 12));
+    /* v2.3.7165: his standing in place of today's */
+    const stands = got.filter((u) => /^\/sprites\/newbro\/stand-[a-z]+\.png$/.test(u));
+    rec.ok(`6. his standing's sheets fetched (${stands.length} of 5)`, new Set(stands).size === 5, stands);
+    const oldStand = got.filter((u) => /\/sprites\/player\/stand-[a-z]+(-head)?\.webp$/.test(u) || /\/sprites\/player-naked\/stand-/.test(u) || /\/look\/(bodyheads\/|shirt\/)?stand-/.test(u) || /\/gearwalk\/.*-stand-/.test(u) || /\/gear\/[^?]*\/stand-/.test(u));
+    const portrait = got.filter((u) => /\/sprites\/player\/stand-[a-z]+\.png$/.test(u));
+    rec.ok(`6. today's standing not fetched for the world's figure (${oldStand.length} of its sheets; the portrait's own: ${portrait.length})`, oldStand.length === 0, { oldStand: oldStand.slice(0, 12), portrait });
+    const his = seen.filter((s) => s.c && s.c.pose === 'stand' && /^stand-/.test(s.c.body || ''));
+    rec.ok(`6. standing, the frame drawn is his (${his.map((s) => s.dir).join(', ')})`, his.length === WALK.length, seen.map((s) => [s.dir, s.c && s.c.pose, s.c && s.c.body]));
     const moving = seen.filter((s) => s.a && s.a.pose === 'jog' && s.b && s.b.pose === 'jog');
     rec.ok(`3. on the run in every facing (${moving.map((s) => s.a.dir).join(', ')})`, moving.length === WALK.length, seen);
     const frames = seen.flatMap((s) => [s.a && s.a.frame, s.b && s.b.frame]).filter((n) => n != null);
@@ -94,10 +117,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const inSheet = seen.every((s) => [s.a, s.b].every((f) => !f || f.frame == null || (f.frame >= 0 && f.frame < most(f.dir))));
     rec.ok(`3. the frames are their facing's sheet's and they move (${frames.join(' ')})`, frames.length > 0 && inSheet && new Set(frames).size > 2, seen.map((s) => [s.dir, s.a && s.a.frame, s.b && s.b.frame]));
     rec.ok(`4. pictures of him running and standing in ${OUT}`, fs.readdirSync(OUT).filter((f) => /^(run|stand)-[a-z]+\.png$/.test(f)).length === 2 * WALK.length);
-    /* v2.3.7165: the hat's size running over standing, over his head's: 1 is the hat sitting on his running head as standing */
+    /* v2.3.7165: the hat's size running over standing, over his heads': 1 is the hat sitting on his running head as standing
+       (both his, at his one scale: his running head over his standing head) */
     const fit = seen.map((s) => {
       const run = s.b && s.b.pose === 'jog' ? s.b.hat : null, stand = s.c && s.c.pose === 'stand' ? s.c.hat : null;
-      const head = (HEAD_FIT[s.dir] || 1) * SCALE / ((BODY_DIR_SCALE.stand && BODY_DIR_SCALE.stand[s.dir]) || 1);
+      const head = (HEAD_FIT[s.dir] || 1) / (STAND_HEAD_FIT[s.dir] || 1);
       return { dir: s.dir, standing: s.c && s.c.dir, run, stand, fit: run && stand ? +(run / stand / head).toFixed(3) : null };
     });
     rec.ok(`5. a ${HAT} sits on his running head as standing (${fit.map((f) => f.dir + ' ' + f.fit).join(', ')})`, fit.every((f) => f.standing === f.dir && f.fit != null && Math.abs(f.fit - 1) <= 0.03), fit);

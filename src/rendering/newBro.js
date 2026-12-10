@@ -28,13 +28,15 @@
  * look, not the dressing): no recolour (his own colours: skin, trousers,
  * boots), no shirt or armour over him while he runs, no drawings or eye
  * styles on him.  Hair, hats, beards and a weapon in his fist ride the new
- * frames' own measures.  Standing, the hit, the swing and the rest are
- * today's art: the run is the one motion the proof remakes.
+ * frames' own measures.  The hit, the swing and the rest are today's art:
+ * his run and (v2.3.7165) his standing are what the proof remakes, his
+ * standing on the same terms (HIS STANDING, below).
  *
  * Off (the default), nothing here changes anything: every gate asks NEWBRO.
  */
 import { sw } from '../game/switches.js';
 import * as RUN from './newBroRun.js';
+import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
 
 export const NEWBRO = (() => { try { return sw('newbro'); } catch (e) { return false; } })();
 
@@ -43,6 +45,40 @@ export const newBroRun = (pose) => NEWBRO && pose === 'jog';
 /** His run's sheet for a source facing (west, north-west and south-east are
  *  the game's mirrors, as today's). */
 export const newBroRunUrl = (dir) => `/sprites/newbro/run-${dir}.png`;
+/* ═══ v2.3.7165: HIS STANDING ═══
+   The owner, after his run: "yes let's do standing next"; then Gemini's
+   five standing figures (2026-12-10: "How about this"), laid in by
+   tools/art/figure-render/newbro-stand.py: public/sprites/newbro/
+   stand-<dir>.png, one frame of 128 a facing as today's standing is one,
+   and ./newBroStand.js (his rows, neck, head box, crown, fists, head fit).
+   With the switch on his standing REPLACES today's as his run replaced
+   today's run, and with the same terms: today's standing never loaded
+   beside it, nothing fitted to today's standing frame drawn over him (no
+   recolour, shirt, armour, drawings, eye styles), hair, hats, beards and a
+   weapon in his fist riding his frame's own measures. */
+/** Is this pose his standing? (the stand, while the switch is on) */
+export const newBroStand = (pose) => NEWBRO && pose === 'stand';
+/** Is this pose one of his drawn ones (his run or his standing)? */
+export const newBroPose = (pose) => newBroRun(pose) || newBroStand(pose);
+/** His standing's sheet for a source facing (the mirrors as today's). */
+export const newBroStandUrl = (dir) => `/sprites/newbro/stand-${dir}.png`;
+/** His sheet for a drawn pose and source facing. */
+export const newBroUrl = (pose, dir) => (pose === 'stand' ? newBroStandUrl(dir) : newBroRunUrl(dir));
+/** Is his drawn frame the one this figure shows in this pose: his run, or
+ *  his standing AS DRAWN (not a pose that only borrows the standing's
+ *  measures, as the roll's head pieces do: entityRenderer _placeTrait)? */
+export const newBroDrawn = (pose, display) => newBroPose(pose) && !!display && display._animPose === pose;
+/* His standing's measures are kept under keys of their own, `newstand-<dir>-0`
+   (body-tops, body-anchors) and `newstand-<dir>` (anchors.json's fists):
+   today's `stand-<dir>` keys are the reference other poses read while
+   TODAY's art is drawn (the roll's head pieces placed as standing, then
+   carried; a pose with no crown of its own, headCrowns.js; a cape's fit to
+   today's standing crown; the menus' portrait), so they stay today's.  His
+   run's frames had no such readers: his run's keys are `jog-<dir>-<i>`. */
+const NEW_STAND = 'newstand';
+/** The pose a figure's measures are looked up by: his standing's own keys
+ *  while his standing is the frame drawn, else the pose. */
+export const newBroKeyPose = (pose, display) => (newBroStand(pose) && newBroDrawn(pose, display) ? NEW_STAND : pose);
 /* ═══ v2.3.7165: A FACING'S OWN FRAME TIMES ═══
    The owner, of running right: "Can you slow down east jog a bit just the
    frame to frame not the run speed. Maybe quicker transition specifically
@@ -117,10 +153,13 @@ export function newBroFrameAt(dir, t, fc, even) {
    height in each, where today's art needed one a facing. */
 /** His size, every facing. */
 export const NEWBRO_SCALE = RUN.SCALE;
-/** His crown and feet rows for a facing (256 units, the cycle's median). */
-export const newBroRows = (dir) => RUN.ROWS[dir] || RUN.ROWS.south;
-/** His neck rows by facing (the swim's waterline). */
-export const NEWBRO_NECK_ROWS = RUN.NECK_ROWS;
+/** His crown and feet rows for a drawn pose and facing (256 units: his
+ *  run's, the cycle's median; standing, his one frame's). */
+export const newBroRows = (pose, dir) => (pose === 'stand'
+  ? (STAND.ROWS[srcDir(dir)] || STAND.ROWS.south)
+  : (RUN.ROWS[dir] || RUN.ROWS.south));
+/** His neck rows by facing, for a drawn pose (the swim's waterline). */
+export const newBroNeckRows = (pose) => (pose === 'stand' ? STAND.NECK_ROWS : RUN.NECK_ROWS);
 /** The run's frames a boot lands on, in a facing: his with the switch on,
  *  today's (`table`, JOG_FOOT_FRAMES) without.  v2.3.7165: by facing, as
  *  today's: a drawn facing (./newbro-strip.py) has its own count of frames
@@ -141,23 +180,30 @@ export const jogFootFrames = (table, dir) => (NEWBRO ? (RUN.FOOT_FRAMES[dir] || 
    run's crown as before. */
 /** The pose a head piece is fitted as: standing, on his run; else its own. */
 export const traitPose = (pose) => (newBroRun(pose) ? 'stand' : pose);
-/** On his run, a head piece's size over its size standing in that facing
- *  (his running head over his standing head); 1 anywhere else. */
-export const newBroHeadFit = (pose, dir) => (newBroRun(pose) ? ((RUN.HEAD_FIT && RUN.HEAD_FIT[srcDir(dir)]) || 1) : 1);
+/** On his run or his standing, a head piece's size over its size on
+ *  today's standing in that facing (his head over today's standing head:
+ *  newBroRun.js / newBroStand.js HEAD_FIT); 1 anywhere else.  v2.3.7165:
+ *  standing too, now his standing is drawn (his head 0.74-0.86 of today's);
+ *  `pose` is the key pose (newBroKeyPose): his standing's only while drawn,
+ *  never the roll's borrowed standing. */
+export const newBroHeadFit = (pose, dir) => {
+  const fit = newBroRun(pose) ? RUN.HEAD_FIT : (NEWBRO && pose === NEW_STAND) ? STAND.HEAD_FIT : null;
+  return (fit && fit[srcDir(dir)]) || 1;
+};
 
-/** body-anchors.json as loaded, with his run's head boxes in it. */
+/** body-anchors.json as loaded, with his run's and standing's head boxes in it. */
 export function newBroBodyAnchors(table) {
-  if (NEWBRO && table) Object.assign(table, RUN.BODY_ANCHORS);
+  if (NEWBRO && table) Object.assign(table, RUN.BODY_ANCHORS, STAND.BODY_ANCHORS);
   return table;
 }
-/** body-tops.json as loaded, with his run's crowns in it. */
+/** body-tops.json as loaded, with his run's and standing's crowns in it. */
 export function newBroBodyTops(table) {
-  if (NEWBRO && table) Object.assign(table, RUN.BODY_TOPS);
+  if (NEWBRO && table) Object.assign(table, RUN.BODY_TOPS, STAND.BODY_TOPS);
   return table;
 }
-/** anchors.json as loaded, with his run's fists and head in it. */
+/** anchors.json as loaded, with his run's and standing's fists and head in it. */
 export function newBroHands(table) {
-  if (NEWBRO && table) Object.assign(table, RUN.HANDS);
+  if (NEWBRO && table) Object.assign(table, RUN.HANDS, STAND.HANDS);
   return table;
 }
 
@@ -165,12 +211,16 @@ export function newBroHands(table) {
    on: the body's run (`jog-<dir>`), its head overlays (`jog-<dir>-head`), the
    walking armour's (`chest-jog-<dir>`, `legs-jog-<dir>`, ...).  The legs the
    sword and bow stand-ins wear while moving (`standinlegs`) are the swing's,
-   a motion of their own: kept. */
-const RUN_SETS = new Set(['body', 'bodyheads', 'gearwalk']);
-/** A set's manifest as fetched, less today's run with the switch on. */
+   a motion of their own: kept.  v2.3.7165: and today's standing's: the
+   body's (`stand-<dir>`), the shirt's and the standing armour's
+   (`chest-stand-<dir>`, ...); and the shirt's run (`shirt/jog-<dir>`),
+   a shirt being one of the things never worn over his. */
+const DRAWN_SETS = new Set(['body', 'bodyheads', 'gearwalk', 'shirt']);
+const DRAWN_KEY = /(^|-)(jog|stand)(-|$)/;
+/** A set's manifest as fetched, less today's run and standing with the switch on. */
 export function newBroLookManifest(setName, m) {
-  if (!NEWBRO || !m || !m.sheets || !RUN_SETS.has(setName)) return m;
+  if (!NEWBRO || !m || !m.sheets || !DRAWN_SETS.has(setName)) return m;
   const sheets = Object.create(null);
-  for (const k of Object.keys(m.sheets)) if (!/(^|-)jog(-|$)/.test(k)) sheets[k] = m.sheets[k];
+  for (const k of Object.keys(m.sheets)) if (!DRAWN_KEY.test(k)) sheets[k] = m.sheets[k];
   return { ...m, sheets };
 }

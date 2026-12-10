@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -1360,7 +1360,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
   const headwearTex = entry && (entry.tex[dir] || (entry.fallbackTex && entry.fallbackTex[dir]));
   const meta = entry && entry.meta;
   const spriteBody = display._spriteBody;
-  const bodyTop = _crownOverride || _lookupBodyTop(pose, dir, frameIdx); /* v2.3.1389 */
+  const bodyTop = _crownOverride || _lookupBodyTop(newBroKeyPose(pose, display), dir, frameIdx); /* v2.3.1389; v2.3.7165: ?newbro=1 -- his standing's own crown while it is drawn (newBro.js) */
   const anchorPx = (meta && meta.anchors && meta.anchors[dir]) || null;
   if (!(headwearTex && meta && meta.fullFrame && spriteBody && bodyTop && anchorPx)) {
     sprite.visible = false;
@@ -1432,7 +1432,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
     : pose === 'mine' ? MINE_TRAIT_MUL : pose === 'fish' ? FISH_TRAIT_MUL
       : (fitPose === 'jog' && dir === 'east') ? 0.67 : 1;
   const dscale = (_pick(meta.scale) || 1) * poseScale * poseTraitMul * ((tune && tune.mul) || 1)
-    * newBroHeadFit(pose, dir);   /* v2.3.7165: ?newbro=1 -- his running head over his standing head */
+    * newBroHeadFit(newBroKeyPose(pose, display), dir);   /* v2.3.7165: ?newbro=1 -- his running or standing head over today's standing head */
   if (headwear.texture !== headwearTex) headwear.texture = headwearTex;
   /* Anchor the hat sprite on its own crown pixel, then pin that point to
      the body crown's SCREEN position (mirror-correct) + the nudge, with
@@ -1556,7 +1556,8 @@ function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, b
   const colored = getColoredEyeStyleTextures(esId, esColorId);
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex };
   const tune = (entry && entry.meta && entry.meta.poseFit) ? null : hairPoseTune(pose, dir);
-  _placeTrait(display._eyeStyleSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
+  /* v2.3.7165: ?newbro=1 -- no eye style on his run or standing: painted for today's face (newBro.js); no entry hides it */
+  _placeTrait(display._eyeStyleSprite, newBroDrawn(pose, display) ? null : entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
 /* ═══ v2.3.2682: SPECIES (the monkey) ═══
    Eyewear's twin with two additions, both data (speciesArt.js,
@@ -1581,7 +1582,7 @@ function _placeSpecies(display, spId, skinId, pose, dir, mirror, frameIdx, bodyS
   const b = (spId && spId !== 'none' && pose !== 'dodge') ? getSpeciesBuild(spId, skinId) : null;
   if (!b) { sprite.visible = false; return; }
   const key = pose + '-' + dir;
-  const rect = !_crownOverride && b.meta.frameOverlays && b.meta.frameOverlays[key] && b.meta.frameOverlays[key][frameIdx];
+  const rect = !_crownOverride && !newBroDrawn(pose, display) && b.meta.frameOverlays && b.meta.frameOverlays[key] && b.meta.frameOverlays[key][frameIdx];   /* v2.3.7165: ?newbro=1 -- a frame's overlay is today's frame's */
   const fr = rect && b.frames[key];   /* v2.3.6972: read once (a lit build asks the numbers on each read: speciesArt.js _litBuild) */
   const ftex = fr && fr[frameIdx];
   const spriteBody = display._spriteBody;
@@ -1821,7 +1822,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
   if (!spr) return;
   const back = display._capeBackSprite || null;              /* v2.3.2186 */
   const sb = display._spriteBody;
-  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose]);
+  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose] || newBroDrawn(pose, display));   /* v2.3.7165: ?newbro=1 -- a cape is fitted to today's standing: none over his */
   const tex = off ? null : getCapeTexture(capeId, dir);
   /* ═══ v2.3.2516: THE SOUTH BLOCK IS STILL A BODY ═══
    * Owner (backlog triage 2026-09-14, art item 9): "no cape on the south shield
@@ -2250,7 +2251,7 @@ function _placeSouthBlockLegs(display, sb, o) {
   const top = display && display._southTop, legs = display && display._southLegs;
   if (!top || !legs) return false;
   const park = () => { top.visible = false; legs.visible = false; return false; };
-  if (!o || !o.active || !sb || !o.standTex) return park();
+  if (!o || !o.active || !sb || !o.standTex || NEWBRO) return park();   /* v2.3.7165: ?newbro=1 -- the cut is at today's run's waist: his frames are drawn whole */
   const cut = jogWaistRow(o.dir, o.jogFrame);
   if (!cut || cut <= 0 || cut >= 256) return park();
   const jogRaw = getBodyFrame(o.skin, o.pants, o.shoes, 'jog', o.dir, o.jogFrame, o.shirtT, o.shirtKey, o.eyeId, o.bodyArt, o.eyeStyleId);   /* v2.3.2643 */
@@ -4968,7 +4969,7 @@ function _ensureTraitTextures() {
         }
       })
       .catch(() => {});
-    Assets.load(`/sprites/player-naked/stand-${dir}.png?v=${TRAIT_VER}`)
+    (NEWBRO ? Promise.resolve(null) : Assets.load(`/sprites/player-naked/stand-${dir}.png?v=${TRAIT_VER}`))   /* v2.3.7165: ?newbro=1 -- today's standing never loaded beside his */
       .then(t => {
         _mannequinTex[dir] = t;
         if (t && t.source) {
@@ -11355,8 +11356,8 @@ export class EntityRenderer {
           /* v2.3.1040: forward-hand pick for the doubled half-cycle jogs (east/NE). */
           const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
           const hand = display._animPose
-            ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(display._animPose, dir, animFrame, mirror))
-                       : getAnchor(display._animPose, dir, animFrame, mirror))
+            ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+                       : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
             : null;
           let wpnX = 0, wpnY = 0;
           if (hand) {
@@ -13460,8 +13461,8 @@ export class EntityRenderer {
          hand is forward this frame, so it stops "kicking up" on the back-swing. */
       const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
       const hand = (spritesAvailable && display._animPose)
-        ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(display._animPose, dir, animFrame, mirror))
-                   : getAnchor(display._animPose, dir, animFrame, mirror))
+        ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+                   : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
         : null;
       let wpnX, wpnY;
       if (hand) {
@@ -13611,7 +13612,7 @@ export class EntityRenderer {
             /* facingIdx: 0=E 1=SE 2=S 3=SW 4=W 5=NW 6=N 7=NE */
             const WOOD_NUDGE_X = [-8, 0, -8, 0, 8, 8, 0, -8];
             /* v2.3.208: SW idle only, +3 px right (user reset). */
-            const SW_IDLE_NUDGE = (facingIdx === 3 && pose === 'stand') ? 3 : 0;
+            const SW_IDLE_NUDGE = (facingIdx === 3 && pose === 'stand' && !newBroDrawn(pose, display)) ? 3 : 0;   /* v2.3.7165: today's standing's */
             /* ═══ v2.3.2322: THE OCCLUDED BOW NEEDS TO CLEAR THE SILHOUETTE ═══
                Sending the bow behind the body on the near diagonals
                (heldWeaponInFront, top of this file) is what the owner asked
@@ -14038,7 +14039,7 @@ export class EntityRenderer {
             const _gripY = display._gripHandY != null ? display._gripHandY : weaponSprite.y;
             /* v2.3.2925: a mirrored facing holds the weapon in the sheet's LEFT
                hand (getAnchor with mirror), so it has its own '-l' mask */
-            const _fm = FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];
+            const _fm = newBroDrawn(display._animPose, display) ? null : FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];   /* v2.3.7165: ?newbro=1 -- today's fists' */
             const _fr = _fm && _fm.frames[Math.min(display._animFrame || 0, _fm.frames.length - 1)];
             drawGripHoleCached(hole, _gripX, _gripY, _fr, _fm ? _fm.cell : 0, mirror, bodyScale, _r, !!(typeof window !== 'undefined' && window.__btGripHoleR > 0));
             if (!weaponSprite._gripHoleOn) {

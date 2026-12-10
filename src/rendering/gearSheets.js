@@ -1241,7 +1241,7 @@ export function preloadGear() {
      same 404 reason 'mine' does. */
   const SETS = [['stand', DIRS], ['jog', DIRS], ['hit', DIRS],
     ['mine', ['south']], ['dodge', ['south', 'east']],
-    ['pickup', ['south']], ['fish', ['south']]].filter(([pose]) => !(NEWBRO && pose === 'jog'));   /* v2.3.7165: ?newbro=1 -- none worn over his run */
+    ['pickup', ['south']], ['fish', ['south']]].filter(([pose]) => !(NEWBRO && (pose === 'jog' || pose === 'stand')));   /* v2.3.7165: ?newbro=1 -- none worn over his run or his standing */
   const tasks = [];
   const later = [];   /* v2.3.5000: the sheets the numbers replace, loaded only if they are not drawn */
   for (const slot of GEAR_SLOTS) {
