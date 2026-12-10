@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#swing">step 8, his sword swing</a>.</b> Steps 1 to 7 are done (his run, his standing, his beard and his getting hit are in the game).</p>
+  <p class="sub"><b>Now: <a href="#roll">step 9, his dodge roll</a>.</b> Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game).</p>
 </header>
 
 <div class="card">
@@ -292,6 +292,45 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("paint the whole sword magenta, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
+<div class="card" id="roll">
+  <!-- v2.3.7165: step 9, his dodge roll (the owner: "Go recommended", 2026-12-10); its words in ./app.js p-roll, one direction at a time -->
+  <h2><span class="num">9</span>Dodge roll</h2>
+  <p>The next motion, drawn as the swing was: <b>one picture for each direction</b>, 8 frames in a row, him doing a forward roll. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
+  <p class="mut">Picture 2 is one roll on the same plain figure, filmed from all five directions: a crouch, the dive onto his hands, over his shoulders and back, up onto his feet, and standing again. He rolls on the spot: the game moves him along. No sword: the game hides it while he rolls.</p>
+  <div class="row" id="roll-dirs">
+    <button class="btn on" data-roll="south">Facing you</button>
+    <button class="btn" data-roll="southwest">Down-left</button>
+    <button class="btn" data-roll="east">Right</button>
+    <button class="btn" data-roll="northeast">Up-right</button>
+    <button class="btn" data-roll="north">Away</button>
+  </div>
+  <div class="pics">
+    <figure>
+      <img id="roll-look" src="hit-look-south.png" alt="Him, this way round">
+      <figcaption>1. How he looks this way round: your standing figure.</figcaption>
+    </figure>
+    <figure>
+      <img id="roll-guide" src="roll-guide-south.png" alt="The roll on a plain figure, this way round">
+      <figcaption>2. The motion: the roll on a plain figure, this way round (its right arm and leg blue).</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="roll-look-save" href="hit-look-south.png" download="brotown-roll-look-south.png">Save picture 1</a>
+    <a class="btn" id="roll-guide-save" href="roll-guide-south.png" download="brotown-roll-guide-south.png">Save picture 2</a>
+  </div>
+  <div class="prompt" id="p-roll"></div>
+  <div class="row"><button class="btn brass" data-copy="p-roll">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>8 frames in one row, the same man in each, turned the way picture 1 is.</li>
+    <li>Each frame in the pose of the same frame of picture 2: crouched, diving onto his hands, upside down over his shoulders, curled in a ball, back on his feet, rising, standing.</li>
+    <li>His right arm and leg where picture 2's blue ones are.</li>
+    <li>Nothing in his hands, and the last frame standing as in picture 1.</li>
+    <li>No dust, blur or motion lines: the game adds its own.</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("he should be upside down in frame 3, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -304,6 +343,7 @@
     <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
     <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
     <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
+    <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

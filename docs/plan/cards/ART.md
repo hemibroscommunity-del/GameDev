@@ -1072,3 +1072,31 @@ joins two figures, and one near the top broke it).
   eight ways, each frame his, the sword over him, his hat and beard on, the
   sword over or under his head pieces as `FRONT` says; a picture of each
   frame).
+
+### His dodge roll, the next motion: its prompt (v2.3.7165)
+
+After his sword swing, the mannequin page's step 9 asks Gemini for his dodge
+roll (the owner, offered the roll or the bow shot next: *"Go recommended"*),
+drawn as the swing was: one picture a direction, 8 frames in a row, all five
+directions. For each, two pictures: his standing figure that way round
+(step 7's `hit-look-<dir>.png`, saved under a roll name) and the motion
+(`roll-guide-<dir>.png`), with words that change with the direction (`app.js
+rollPrompt`, the turns `HIT_TURN`'s).
+
+- **One forward roll on the spot**, keyed on the swing's plain figure (right
+  arm and leg blue, left orange, a nose and boots) by
+  `tools/art/figure-render/roll-guide.mjs` and filmed from the five facings:
+  crouched, the dive onto his hands, his shoulders down, over his back in a
+  ball, onto his feet, crouched, rising, standing. Each frame is a pose in
+  his body's frame (`KEYS`: his back's curl, his chin's tuck, his hips and
+  knees, where his hands go, by two-bone IK, or holding his shins), the
+  whole body then turned forward by `roll` degrees and set down on the
+  ground, centred front to back: the game moves him along the roll
+  (6 px a frame), so the art stays on the spot.
+- **Nothing in his hands**: the game hides the sword while he rolls (v2.3.2925:
+  *"When dodge rolling hide the great sword"*). Its last frame is his
+  standing, as today's roll's last frame is (`dodge-<dir>.png`, 9 frames,
+  played once over the roll's window).
+- Laying it in waits for the owner's strips. Today's roll has two sheets
+  (`dodgeSheetDir`: south's for south and north, east's for the sides), so his
+  is five facings where today's has two, and the roll faces where it goes.

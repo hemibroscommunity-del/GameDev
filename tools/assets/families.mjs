@@ -173,6 +173,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7165: the mannequin page's step 8, the motion picture a direction the owner attaches in Gemini for his sword swing (the next motion after his getting hit; picture 1 is step 7's look; card ART): ONE swing keyed on a plain figure, filmed from the five facings (the owner: "I want it in all 8 directions") */
   fam('mannequin-swing-pictures', 'made', 'public/tools/mannequin/swing-guide-{east,north,northeast,south,southwest}.png',
     { tool: 'tools/art/figure-render/swing-guide.mjs', sources: 'none: the swing is keyed in the tool (KEYS) on a figure of capsules', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7165: the mannequin page's step 9, the motion picture a direction for his dodge roll (the owner: "Go recommended", 2026-12-10; picture 1 is step 7's look): ONE forward roll on the spot keyed on the plain figure, filmed from the five facings */
+  fam('mannequin-roll-pictures', 'made', 'public/tools/mannequin/roll-guide-{east,north,northeast,south,southwest}.png',
+    { tool: 'tools/art/figure-render/roll-guide.mjs', sources: 'none: the roll is keyed in the tool (KEYS) on a figure of capsules', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',

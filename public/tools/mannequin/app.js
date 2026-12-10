@@ -76,6 +76,22 @@ const swingPrompt = (dir) => [
   'All 8 frames the same size as each other, his boots on one level line, evenly spaced, his whole body and the whole sword in each frame. Nothing else in the picture: no motion blur, no swoosh or trail behind the sword, no sparks, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
 ].join('\n\n');
 
+/* v2.3.7165: step 9, his dodge roll (the owner: "Go recommended",
+   2026-12-10, the roll picked over the bow shot), one direction at a time,
+   as his swing: his own standing figure that way round (step 7's
+   hit-look-<dir>.png, saved under a roll name) and ONE forward roll on the
+   spot, keyed once on the plain figure and filmed from that direction
+   (roll-guide-<dir>.png, made by tools/art/figure-render/roll-guide.mjs).
+   The game moves him along the roll and hides his sword while he rolls
+   (v2.3.2925: "When dodge rolling hide the great sword"), so nothing is in
+   his hands; its last frame is his standing, as today's roll's is. */
+const rollPrompt = (dir) => [
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 8 frames of a plain grey figure doing a forward roll on the spot, seen from the same angle: its right arm and leg are blue, its left arm and leg orange. Copy only its poses and which arm and leg is where; never its look or its colours.`,
+  `Paint the man from the first picture doing a forward roll, 8 frames in one row, left to right, each frame in the same pose as the figure in the same place in the second picture: crouching, diving forward onto his hands, rolling over his shoulders and his back curled in a ball, coming up onto his feet, rising, and standing. His right arm and leg where its blue ones are, his body turned as the figure's is, him ${HIT_TURN[dir]} in the first and last frames.`,
+  'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald, shirtless, nothing in his hands. A focused face where his face shows.',
+  'All 8 frames the same size as each other, evenly spaced, the lowest part of him in each frame on one level line (his boots, his hands, his back or his shoulders, whichever is touching the ground), his whole body in each. Nothing else in the picture: no dust, no motion blur, no motion lines, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+].join('\n\n');
+
 const PROMPTS = {
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
@@ -107,6 +123,7 @@ const PROMPTS = {
   ].join('\n\n'),
   'p-hit': hitPrompt('south'),   /* v2.3.7165: step 7, the direction picked (pickHit) */
   'p-swing': swingPrompt('south'),   /* v2.3.7165: step 8, the direction picked (pickSwing) */
+  'p-roll': rollPrompt('south'),   /* v2.3.7165: step 9, the direction picked (pickRoll) */
   /* v2.3.7165: step 6, his beard (the owner: "Beard needs replaced to fit new character and be occluded in
      frame 4 and 5 (just doesn't exist)"): an EDIT of his own standing, cut out as the difference
      (tools/art/figure-render/newbro-beard.py), so the picture must come back the same but for the beard */
@@ -168,6 +185,22 @@ function pickSwing(dir) {
   for (const b of document.querySelectorAll('[data-swing]')) b.classList.toggle('on', b.dataset.swing === dir);
 }
 for (const b of document.querySelectorAll('[data-swing]')) b.addEventListener('click', () => pickSwing(b.dataset.swing));
+
+// v2.3.7165: step 9's direction: its two pictures (the look is step 7's,
+// saved under this direction's roll name), their saves and its words
+function pickRoll(dir) {
+  PROMPTS['p-roll'] = rollPrompt(dir);
+  $('p-roll').textContent = PROMPTS['p-roll'];
+  const pics = { look: `hit-look-${dir}.png`, guide: `roll-guide-${dir}.png` };
+  for (const [k, file] of Object.entries(pics)) {
+    $(`roll-${k}`).src = file;
+    const a = $(`roll-${k}-save`);
+    a.href = file;
+    a.download = `brotown-roll-${k}-${dir}.png`;
+  }
+  for (const b of document.querySelectorAll('[data-roll]')) b.classList.toggle('on', b.dataset.roll === dir);
+}
+for (const b of document.querySelectorAll('[data-roll]')) b.addEventListener('click', () => pickRoll(b.dataset.roll));
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
