@@ -56,29 +56,21 @@ const hitPrompt = (dir) => [
 
 /* v2.3.7165: step 8, his sword swing (the fight's most-seen motion), one
    direction at a time, as his getting hit: his own standing figure that way
-   round (step 7's hit-look-<dir>.png, saved under a swing name) and today's
-   swing that way round, 8 of its frames (swing-guide-<dir>.png, made by
-   tools/art/figure-render/swing-prompt-pictures.py).  All five directions
-   (the owner, CHARACTER-REMAKE-PLAN: "animations that haven't been done yet
-   (like sword swings per 5 directional angles)"), though today's swing is
-   drawn in three (effectsRenderer _swordFacing: south serves south-west,
-   north serves north-east): those two take the front or back strip as
-   their guide (SWING_GUIDE) and the words ask Gemini to turn him to
-   picture 1 (SWING_SEEN).  The sword is asked for in
+   round (step 7's hit-look-<dir>.png, saved under a swing name) and ONE
+   swing, keyed once on a plain figure and filmed from that direction
+   (swing-guide-<dir>.png, made by tools/art/figure-render/swing-guide.mjs).
+   The owner: "The swing originally was in 3 directions.  I want it in all
+   8 directions" (five drawn, three their mirrors); today's three swings
+   are three different swings, so they guide nothing ("Yes I'll wait", to
+   the guide made instead).  The figure's right arm and leg are blue, its
+   left orange (./pose-guide.py's colours, which got Gemini to draw the run
+   to the right frame by frame).  The sword is asked for in
    ONE flat key colour, magenta, as the guide's is: the cut keys it into its
    own layer, drawn in each sword's metal as today's swing's weapon layer is
    (weaponTint), and his fingers stay on his body's layer, over the grip. */
-const SWING_GUIDE = { south: 'south', southwest: 'south', east: 'east', northeast: 'north', north: 'north' };
-const SWING_SEEN = {
-  south: 'seen from the same angle: copy only its poses and where the sword is, never its look',
-  southwest: 'seen from the front: copy only its poses and where the sword is, never its look, and turn each pose the way he is turned in the first picture',
-  east: 'seen from the same angle: copy only its poses and where the sword is, never its look',
-  northeast: 'seen from behind: copy only its poses and where the sword is, never its look, and turn each pose the way he is turned in the first picture',
-  north: 'seen from the same angle: copy only its poses and where the sword is, never its look',
-};
 const swingPrompt = (dir) => [
-  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 8 frames of a game character swinging a big two-handed sword, ${SWING_SEEN[dir]}.`,
-  `Paint the man from the first picture swinging a big two-handed sword, 8 frames in one row, left to right, each frame in the same pose as the frame in the same place in the second picture, the sword held in both hands where that frame holds it, him ${HIT_TURN[dir]} in every frame.`,
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 8 frames of a plain grey figure swinging a big two-handed sword, seen from the same angle: its right arm and leg are blue, its left arm and leg orange. Copy only its poses, which arm and leg is where, and where the sword is; never its look or its colours.`,
+  `Paint the man from the first picture swinging a big two-handed sword, 8 frames in one row, left to right, each frame in the same pose as the figure in the same place in the second picture, the sword held in both hands where that frame holds it, his right arm and leg where its blue ones are, him ${HIT_TURN[dir]} in every frame.`,
   'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald and shirtless. A fierce, focused face where his face shows.',
   'The sword: a plain, straight greatsword, the whole of it (blade, crossguard, grip and pommel) painted bright magenta, shaded lighter and darker like painted metal but magenta all over, with the same dark outline as him: my game recolours it to each sword\'s metal. His fingers wrap round the grip, in front of it. Nothing else in the picture is magenta or pink.',
   'All 8 frames the same size as each other, his boots on one level line, evenly spaced, his whole body and the whole sword in each frame. Nothing else in the picture: no motion blur, no swoosh or trail behind the sword, no sparks, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
@@ -162,12 +154,11 @@ function pickHit(dir) {
 for (const b of document.querySelectorAll('[data-hit]')) b.addEventListener('click', () => pickHit(b.dataset.hit));
 
 // v2.3.7165: step 8's direction: its two pictures (the look is step 7's,
-// the guide SWING_GUIDE's, each saved under this direction's swing name),
-// their saves and its words
+// saved under this direction's swing name), their saves and its words
 function pickSwing(dir) {
   PROMPTS['p-swing'] = swingPrompt(dir);
   $('p-swing').textContent = PROMPTS['p-swing'];
-  const pics = { look: `hit-look-${dir}.png`, guide: `swing-guide-${SWING_GUIDE[dir]}.png` };
+  const pics = { look: `hit-look-${dir}.png`, guide: `swing-guide-${dir}.png` };
   for (const [k, file] of Object.entries(pics)) {
     $(`swing-${k}`).src = file;
     const a = $(`swing-${k}-save`);

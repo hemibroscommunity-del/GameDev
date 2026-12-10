@@ -973,29 +973,41 @@ laid in by `tools/art/figure-render/newbro-hit.py STRIP --dir <dir>`:
 
 After his getting hit, the mannequin page's step 8 asks Gemini for his sword
 swing, the fight's most-seen motion, as getting hit was drawn: one picture a
-direction, 8 frames in a row. All five directions (the owner, in the plan's
-first words: "animations that haven't been done yet (like sword swings per 5
-directional angles)"), though today's swing is drawn in only three (south,
-east, north: `effectsRenderer _swordFacing` serves south-west with the south
-strip and north-east with the north one). For each direction, two pictures:
-his own standing figure that way round (step 7's `hit-look-<dir>.png`, saved
-under a swing name) and 8 of today's swing frames
-(`swing-guide-<south|east|north>.png`, by
-`tools/art/figure-render/swing-prompt-pictures.py`: evenly picked, the first
-and the last kept, from the plain strips `sword-<dir>.png`: south 14 frames,
-east 11, north 9). South-west takes the south guide and north-east the north
-one, and their words ask Gemini to turn each pose to picture 1 (`app.js
-SWING_GUIDE`, `SWING_SEEN`; the turns `HIT_TURN`'s).
+direction, 8 frames in a row, all five directions (the owner: "The swing
+originally was in 3 directions. I want it in all 8 directions"; the other
+three are mirrors, as his run, standing and getting hit). For each, two
+pictures: his own standing figure that way round (step 7's
+`hit-look-<dir>.png`, saved under a swing name) and the motion
+(`swing-guide-<dir>.png`), with words that change with the direction (`app.js
+swingPrompt`, the turns `HIT_TURN`'s).
 
+- **One swing, not today's three.** Today's three swing strips
+  (`sword-<dir>.png`: south 14 frames, east 11, north 9) are three different
+  swings, not one seen from three sides: facing you a diagonal cut, right an
+  overhead lift and a thrust, away a sideways sweep; and the diagonals have
+  none (`effectsRenderer _swordFacing` serves south-west with the south strip,
+  north-east with the north). Copied, the cut would change as he turned. A
+  first version of the step did copy them (8 frames each, the diagonals told
+  to turn him); the owner, shown both: "Yes I'll wait". The guide is now ONE
+  swing keyed on a plain figure and filmed from the five facings by
+  `tools/art/figure-render/swing-guide.mjs` (headless Chromium, three.js):
+  the figure is posed by points (`KEYS`: the top hand on the grip, the
+  blade's direction, the shoulders' and hips' turn, how low he sits, his
+  lean), his arms reach the grip and his legs the planted feet by two-bone
+  IK, drawn as capsules; his right arm and leg blue and his left orange
+  (`pose-guide.py`'s colours, which got Gemini to draw the run to the right
+  frame by frame), a nose and boots so his facing reads, the sword magenta.
+  The cut: raised over his right shoulder, pulled back, across his body (the
+  blade level out in front at frame 4), past his left hip, back to a guard.
+  The camera looks down 20 degrees, as `render.mjs`'s.
 - **The sword in one key colour.** The words ask for the whole sword (blade,
   crossguard, grip and pommel) in bright magenta, shaded but magenta all over,
-  as the guide's stand-in sword is (its cyan crossguard is painted magenta in
-  the guide, so there is one colour to key). The cut keys the magenta into its
-  own layer, made grey at its own lightness and drawn in each sword's metal as
-  today's swing's weapon layer is (`weaponTint`); everything else is his
-  body's layer, his fingers over the grip included. The weapon layer holds
-  only the sword's VISIBLE pixels, so it is right drawn in front of him or
-  behind (`_swingBehind`).
+  as the guide's is. The cut keys the magenta into its own layer, made grey
+  at its own lightness and drawn in each sword's metal as today's swing's
+  weapon layer is (`weaponTint`); everything else is his body's layer, his
+  fingers over the grip included. The weapon layer holds only the sword's
+  VISIBLE pixels, so it is right drawn in front of him or behind
+  (`_swingBehind`).
 - Laying it in waits for the owner's strips: today's swing is a layered
   stand-in (body, torso for the jogging legs, chest, legs, shirt, weapon,
   traits by crown key), so his swing is its own pose there, not a swap of one
