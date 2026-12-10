@@ -29,6 +29,7 @@
  * wrong.  A leaf: no renderer, no Pixi (four-lines rule 3).
  */
 import { REFS, ROLES } from './newBroRoles.js';
+import { timeLimit } from './retryLooks.js';   /* a request that never answers ends (TRAPS §257) */
 
 /** A look's key (its three targets), or null when it is his own colours. */
 export function newBroLookKey(skinT, pantsT, shoesT) {
@@ -92,20 +93,38 @@ export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT) {
   return null;
 }
 
+/* the file's bytes, with a time limit a try and two more tries (TRAPS §257:
+   the loading screen waits on yours, so a request that never answers must
+   end): null when every try failed, his own colours drawn then.  The file is
+   the plain sheet's own (the browser's copy, its loader's retries before it). */
+const LOOK_MS = 20000, LOOK_TRIES = 3, LOOK_AGAIN_MS = 2000;
+function lookBytes(url, n = 0) {
+  return timeLimit(fetch(url), LOOK_MS).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('http ' + r.status))))
+    .catch(() => {
+      /* v2.3.7165: the next try's promise is handed back, so a loading screen waiting on
+         this waits for the retry too (TRAPS §266) */
+      if (n + 1 >= LOOK_TRIES) return null;
+      return new Promise((res) => setTimeout(res, LOOK_AGAIN_MS * (n + 1))).then(() => lookBytes(url, n + 1));
+    });
+}
+/* a recoloured PNG's own bytes as a picture (a blob URL, let go once decoded) */
+function blobImage(png) {
+  const u = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); res(null); };
+    im.src = u;
+  });
+}
+
 /** His sheet at `url` in a look, decoded: a promise of an Image, or of null
- *  (drawn as drawn: no roles, another palette, a failed fetch). */
+ *  (drawn as drawn: no roles, another palette, the file not got). */
 export function newBroLookImage(url, sheet, skinT, pantsT, shoesT) {
   if (!newBroLookKey(skinT, pantsT, shoesT) || !ROLES[sheet]) return Promise.resolve(null);
-  return fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
-    const png = newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT);
-    if (!png) return null;
-    const u = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
-    return new Promise((res) => {
-      const im = new Image();
-      im.onload = () => { URL.revokeObjectURL(u); res(im); };
-      im.onerror = () => { URL.revokeObjectURL(u); res(null); };
-      im.src = u;
-    });
+  return lookBytes(url).then((buf) => {
+    const png = buf && newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT);
+    return png ? blobImage(png) : null;
   }).catch(() => null);
 }
 

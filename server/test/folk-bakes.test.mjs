@@ -125,8 +125,9 @@ const jobs = folkBakeJobs();
 {
   const er = readFileSync(join(ROOT, 'src/rendering/systems/entityRenderer.js'), 'utf8');
   const pw = er.slice(er.indexOf('export function prewarmFolkBodies'), er.indexOf('function _remoteBodyArt(other, mirror) {'));
-  const call = "getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle)";
-  const mine = "getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle)";
+  /* v2.3.7165: + `true`, a townsperson (playerSkins getBodyFrame `folk`: the new bro's colours stay his own on them, ?newbro=1) */
+  const call = "getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle, true)";
+  const mine = "getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle, true)";
   check('4. the renderer asks for each sheet with the very call that draws him (the same key)', er.includes(call) && pw.includes(mine));
   check('4b. ...his drawings worked out the same way (the facing\'s direction and mirror)', /const \{ dir, mirror \} = resolveDirection\(j\.facing\);\s*const art = _remoteBodyArt\(look, mirror\);/.test(pw)
     && /const \{ dir, mirror \} = resolveDirection\(facing\);/.test(er) && /const art = _remoteBodyArt\(look, mirror\);/.test(er));

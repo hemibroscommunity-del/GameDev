@@ -12,12 +12,12 @@
  * boots (the look that showed the owner's two faults):
  *   1. your look's sheets of his are made behind the loading screen: in the
  *      world, the look is held with its fifteen sheets (his run, standing
- *      and getting hit, five facings), and what they hold (MB) is said;
+ *      and getting hit, five facings), and what they hold (MB) is said
+ *      (src/rendering/newBroLookSheets.js);
  *   2. running and standing in each of the five facings, and getting hit
  *      (facing up, the way he last walked), the frame drawn is his IN YOUR
- *      LOOK (its mark), and
- *      darker than his own colours' same frame (the skin, trousers and
- *      boots it changed);
+ *      LOOK (its mark: the colours themselves are held by the guard, and
+ *      seen in the menus' figure, 5, and the pictures);
  *   3. swinging (the greatsword in hand, facing you), his body is drawn in
  *      your look (newBroSwingFx.js);
  *   4. townsfolk walk in his own colours (never recoloured: their twenty-odd
@@ -44,7 +44,6 @@ const body = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw(), b = d && d._spriteBody, t = b && b.visible && b.texture;
   return d ? { pose: d._animPose, dir: d._animDir, frame: d._animFrame != null ? d._animFrame : 0, his: (t && t._btNewBro) || null, look: (t && t._btNewBroLook) || null } : null;
 });
-const lumOf = (P, pose, dir, f) => P.page.evaluate((a) => (window.__btNewBroLookLum ? window.__btNewBroLookLum(...a) : null), [KEY, pose, dir, f]);
 /* every visible sprite drawing a frame of his: in a look or his own colours */
 const census = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer, st = R && R.app && R.app.stage, out = { look: [], own: 0 };
@@ -93,14 +92,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await P.page.waitForTimeout(900);
       const run = await body(P);
       await shoot(P, `run-${dir}.png`);
-      const runLum = run ? await lumOf(P, 'jog', run.dir, run.frame) : null;
       await keysUp(P, keys);
       for (const k of keys) await P.page.keyboard.up(k);
       await P.page.waitForTimeout(900);
       const stand = await body(P);
       await shoot(P, `stand-${dir}.png`);
-      const standLum = stand ? await lumOf(P, 'stand', stand.dir, 0) : null;
-      seen.push({ dir, run, stand, runLum, standLum });
+      seen.push({ dir, run, stand });
     }
     /* getting hit facing you, the clock held mid-flinch (as mp-newbro 9) */
     const T = await P.page.evaluate(() => { window.__nbNow = window.__nbNow || Date.now; const T = window.__nbNow.call(Date); window._gameState.current._hitFlash = T; return T; });
@@ -108,7 +105,6 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(450);
     const hit = await body(P);
     await shoot(P, 'hit-north.png');
-    const hitLum = hit ? await lumOf(P, 'hit', hit.dir, hit.frame) : null;
     await P.page.evaluate(() => { Date.now = window.__nbNow; });
     await P.page.waitForTimeout(400);
     const crowd = await census(P);
@@ -172,13 +168,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
       menu.push({ dir, look: await one(LOOK, `menu-${dir}.png`), own: await one({ skin: 'default', pants: 'default', shoes: 'default' }, `menu-own-${dir}.png`) });
     }
 
-    const darker = (l) => !!(l && l.look && l.own && l.look.n === l.own.n && l.look.lum < 0.8 * l.own.lum);
     const inLook = (f) => !!(f && f.look === KEY && f.his);
-    rec.ok(`2. running, his frame in your look, darker than his own (${seen.map((s) => s.dir + ' ' + (s.runLum && s.runLum.look ? s.runLum.look.lum + '/' + s.runLum.own.lum : '-')).join(', ')})`,
-      seen.every((s) => s.run && s.run.pose === 'jog' && inLook(s.run) && darker(s.runLum)), seen.map((s) => [s.dir, s.run, s.runLum]));
-    rec.ok(`2. standing, his frame in your look, darker than his own (${seen.map((s) => s.dir + ' ' + (s.standLum && s.standLum.look ? s.standLum.look.lum + '/' + s.standLum.own.lum : '-')).join(', ')})`,
-      seen.every((s) => s.stand && s.stand.pose === 'stand' && inLook(s.stand) && darker(s.standLum)), seen.map((s) => [s.dir, s.stand, s.standLum]));
-    rec.ok(`2. getting hit, his frame in your look (${hit && hit.pose}/${hitLum && hitLum.look ? hitLum.look.lum + '/' + hitLum.own.lum : '-'})`, !!hit && hit.pose === 'hit' && inLook(hit) && darker(hitLum), { hit, hitLum });
+    rec.ok(`2. running, his frame in your look (${seen.map((s) => s.dir + ' ' + (inLook(s.run) ? 'yes' : 'no')).join(', ')})`,
+      seen.every((s) => s.run && s.run.pose === 'jog' && inLook(s.run)), seen.map((s) => [s.dir, s.run]));
+    rec.ok(`2. standing, his frame in your look (${seen.map((s) => s.dir + ' ' + (inLook(s.stand) ? 'yes' : 'no')).join(', ')})`,
+      seen.every((s) => s.stand && s.stand.pose === 'stand' && inLook(s.stand)), seen.map((s) => [s.dir, s.stand]));
+    rec.ok(`2. getting hit, his frame in your look (${hit && hit.pose} ${hit && hit.dir})`, !!hit && hit.pose === 'hit' && inLook(hit), hit);
     rec.ok(`3. a greatsword in hand (guard): ${inHand || 'none'}`, inHand === 'greatsword', { inBag });
     rec.ok(`3. swinging, his body in your look (${swings.map((w) => (w ? w.frame + (w.look ? '' : ' own') : 'none')).join(', ')})`, swings.every((w) => w && w.body && w.look), swings);
     rec.ok(`4. townsfolk in his own colours: ${crowd.own} of his frames drawn so, ${crowd.look.length} in a look (yours alone)`, crowd.look.every((k) => k === KEY) && crowd.look.length <= 1, crowd);

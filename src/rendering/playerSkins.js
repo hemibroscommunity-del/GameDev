@@ -21,7 +21,7 @@
 import { laterRounds } from './retryLooks.js';   /* v2.3.3882 */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400: a first-sight bake says how long it held the page */
 import { Rectangle, Texture } from 'pixi.js';
-import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount, getNewBroLookFrame, loadNewBroLook } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */   /* v2.3.7165: + his looks */
+import { getFrame, SPRITE_VERSION, stripDetachedComponents, frameCount as playerFrameCount } from './playerSprites.js';   /* v2.3.3716: + frameCount, the look probe's */
 import { bakeDisplayCanvas, DISPLAY_DS } from './spriteScale.js'; /* v2.3.1108: normalize downscaled sheets to the 256px frame before recolour; v2.3.1120: downscale the final DISPLAY texture for VRAM; v2.3.1237: bakeDisplayCanvas smooths nearest-upscaled sheets at DISPLAY_DS=1 (jog-shimmer fix) */
 import { loadWebpOrPng, spriteUrls } from './webpImage.js'; /* v2.3.1122: prefer lossless WebP, fall back to PNG */
 import { packTrimmed, sliceCropped } from './gearSheets.js';   /* v2.3.2775: the head sheets are cropped; v2.3.2791: + the body sheets */
@@ -46,6 +46,7 @@ import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page'
 import { lookArmourOn } from './lookArmour.js';
 import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { newBroLookKey } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in a player's look */
+import { getNewBroLookFrame, loadNewBroLook } from './newBroLookSheets.js';
 import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
