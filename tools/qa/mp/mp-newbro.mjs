@@ -63,6 +63,17 @@
  *      by none (it is behind him); in the menus his fist is drawn again over
  *      the grip facing you, down-left and right (FISTS_HI), not from behind;
  *      a picture of each (sword-<dir>.png, menu-<dir>.png).
+ *  11. v2.3.7165, his SWORD SWING (the owner: "I want it in all 8
+ *      directions"; the mannequin page's step 8, the owner's five Gemini
+ *      strips, tools/art/figure-render/newbro-swing.py): its ten sheets
+ *      fetched (public/sprites/newbro/swing-<dir>.png and -sword.png) and
+ *      today's swing NOT (its body, torso and blade strips, their colour
+ *      numbers, the swing's armour and shirt); the greatsword in hand, facing
+ *      each of the EIGHT ways and swinging (the page's clock held on each of
+ *      its 8 frames, 300 ms): the figure drawn is his, from the facing's own
+ *      sheet (the five drawn, the three mirrored), the frame the clock says,
+ *      the sword drawn over him, his hat and beard on; a picture of each
+ *      frame for the owner (swing-<dir>-<i>.png).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -72,6 +83,7 @@ import { HEAD_FIT as STAND_HEAD_FIT } from '../../../src/rendering/newBroStand.j
 import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js';   /* v2.3.7165: his beard's facings (no imports) */
 import { FACINGS as HIT_FACINGS, HEAD as HIT_HEAD } from '../../../src/rendering/newBroHit.js';   /* v2.3.7165: his getting hit (no imports) */
 import { FISTS, FISTS_HI } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his fists' holes (10) */
+import { FACINGS as SWING_FACINGS, SHEET as SWING_SHEET } from '../../../src/rendering/newBroSwing.js';   /* v2.3.7165: his sword swing (11; no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -89,6 +101,10 @@ const held = (P) => P.page.evaluate(() => {
     kind: h && h._btGripKey ? String(h._btGripKey).slice(0, 1) : null, px: h && h._btGripFr ? h._btGripFr.length / 2 : 0 } : null;
 });
 
+/* v2.3.7165: the eight ways he swings (11): the facing, its keys, its angle (y down), the sheet and mirror it draws */
+const SWING8 = [['south', ['s'], 90, 'south', false], ['southwest', ['s', 'a'], 135, 'southwest', false], ['west', ['a'], 180, 'east', true],
+  ['northwest', ['w', 'a'], -135, 'northeast', true], ['north', ['w'], -90, 'north', false], ['northeast', ['w', 'd'], -45, 'northeast', false],
+  ['east', ['d'], 0, 'east', false], ['southeast', ['s', 'd'], 45, 'southwest', true]];
 const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.replace(/^https?:\/\/[^/]+/, '').split('?')[0]));
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
@@ -187,6 +203,34 @@ export async function run({ browser, wsPort, webPort, rec }) {
       swords.push({ dir, key, ...(await held(P)) });
       await shoot(P, `sword-${dir}.png`);
     }
+    /* v2.3.7165: his sword swing, each of the eight ways, the clock held on each frame (11) */
+    const swings = [];
+    if (SWING_FACINGS.length === 5) {
+      for (const [dir, keys, deg] of SWING8) {
+        for (const k of keys) await P.page.keyboard.down(k);
+        await P.page.waitForTimeout(500);
+        await P.page.evaluate((ks) => { for (const k of ks) window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase() })); }, keys).catch(() => {});
+        for (const k of keys) await P.page.keyboard.up(k);
+        await P.page.waitForTimeout(900);
+        const T = await P.page.evaluate((a) => {
+          window.__nbNow = window.__nbNow || Date.now;
+          const T = window.__nbNow.call(Date), S = window._gameState.current;
+          window.__btNewBroSwing = null;
+          S._aimAngle = a; S.isSwinging = true; S.swingTimer = T;
+          return T;
+        }, deg * Math.PI / 180);
+        const frames = [];
+        for (let i = 0; i < 8; i++) {
+          await P.page.evaluate((t) => { Date.now = () => t; }, T + Math.round((i + 0.5) * 300 / 8));
+          await P.page.waitForTimeout(450);
+          frames.push(await P.page.evaluate(() => (window.__btNewBroSwing ? { ...window.__btNewBroSwing } : null)));
+          await shoot(P, `swing-${dir}-${i}.png`);
+        }
+        await P.page.evaluate(() => { Date.now = window.__nbNow; const S = window._gameState.current; S._aimAngle = null; S.isSwinging = false; });
+        await P.page.waitForTimeout(400);
+        swings.push({ dir, frames });
+      }
+    }
     /* v2.3.7165: the menus' figure, each facing (7) */
     const menu = [];
     for (const dir of MENU_DIRS) {
@@ -241,6 +285,28 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const ok = (b, d) => (BEARD_FACINGS.includes(d) ? !!(b && b.y != null && Math.abs(b.y - meta.anchors[d][1] / 256) < 0.002) : !!(b && b.hid === 'design'));
       rec.ok(`8. he wears his beard running and standing where it has a facing, none from behind (${beards.map((b) => b.dir + (BEARD_FACINGS.includes(b.dir) ? '' : ' none')).join(', ')})`,
         beards.every((b) => ok(b.run, b.dir) && ok(b.stand, b.dir)), beards);
+    }
+    /* v2.3.7165: his sword swing (11) */
+    if (SWING_FACINGS.length !== 5) {
+      rec.ok(`11. his swing not laid in yet (newBroSwing.js FACINGS: ${SWING_FACINGS.length} of 5): today's, as before`, true);
+    } else {
+      const want = SWING_FACINGS.flatMap((d) => [`/sprites/newbro/swing-${d}.png`, `/sprites/newbro/swing-${d}-sword.png`]);
+      rec.ok(`11. his swing's sheets fetched (${want.filter((u) => got.includes(u)).length} of 10)`, want.every((u) => got.includes(u)), want.filter((u) => !got.includes(u)));
+      const oldSwing = got.filter((u) => /\/sprites\/player\/sword-[a-z]+(-body|-torso|-weapon|-armored)?\.(png|webp)$/.test(u) || /\/look\/standin\/sword-/.test(u) || /\/look\/weapons\/swing-/.test(u) || /\/look\/gear\/[a-z]+-swing-/.test(u) || /\/gear\/[^?]*\/swing-/.test(u));
+      rec.ok(`11. today's swing not fetched (${oldSwing.length} of its sheets)`, oldSwing.length === 0, oldSwing.slice(0, 12));
+      const drawn = swings.map((w) => {
+        const row = SWING8.find((r) => r[0] === w.dir);
+        return { dir: w.dir, want: row[3] + (row[4] ? ' mirrored' : ''), got: w.frames.map((f, i) => (f && f.sheet === row[3] && f.mirror === row[4] && f.frame === i && f.body && f.sword && f.swordAbove
+          ? i : (f ? `${f.sheet}${f.mirror ? '/m' : ''}/${f.frame}/${f.body ? 'b' : '-'}${f.sword ? 's' : '-'}${f.swordAbove ? '^' : 'v'}` : 'none'))) };
+      });
+      rec.ok(`11. swinging, the frames drawn are his, one by one, from the facing's sheet, the sword over him (${drawn.map((d) => d.dir).join(', ')})`, drawn.length === 8 && drawn.every((d) => d.got.every((g, i) => g === i)), drawn);
+      const worn = swings.map((w) => ({ dir: w.dir, hat: w.frames.filter((f) => f && f.hat).length, beard: w.frames.filter((f) => f && f.beard).length }));
+      rec.ok(`11. his hat on in every frame of every swing, his beard where it has a facing (${worn.map((w) => w.dir + ' ' + w.hat + '/' + w.beard).join(', ')})`,
+        worn.every((w) => w.hat === 8 && (BEARD_FACINGS.includes(SWING8.find((r) => r[0] === w.dir)[3]) ? w.beard === 8 : true)), worn);
+      /* his size: the sprite's scale is his standing's, 2 x his standing height in world px over standH (newBroSwing.js SHEET) */
+      const scales = swings.map((w) => ({ dir: w.dir, s: w.frames[0] && +w.frames[0].scale.toFixed(4) }));
+      rec.ok(`11. one size for every way he swings (${scales.map((x) => x.dir + ' ' + x.s).join(', ')})`, scales.every((x) => x.s > 0) && Math.max(...scales.map((x) => x.s)) / Math.min(...scales.map((x) => x.s)) < 1.15, { scales, standH: Object.fromEntries(Object.entries(SWING_SHEET).map(([k, v]) => [k, v.standH])) });
+      rec.ok(`11. pictures of him swinging in ${OUT}`, SWING8.every(([d]) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => fs.existsSync(path.join(OUT, `swing-${d}-${i}.png`)))));
     }
     /* v2.3.7165: his getting hit (9) */
     if (HIT_FACINGS.length < 5) {

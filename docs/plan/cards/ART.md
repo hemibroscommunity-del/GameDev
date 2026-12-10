@@ -1014,3 +1014,49 @@ swingPrompt`, the turns `HIT_TURN`'s).
   file; and five facings where today's has three (`_swordFacing`, and the cut
   that follows the thumb, `SWORD_FEEL_FLIP`, which mirrors the front and back
   views and runs the side view backwards).
+
+### His sword swing, laid in (v2.3.7165, `?newbro=1`)
+
+The owner's five Gemini strips (2026-12-10: *"Ok here try these"*), 8 frames
+each, the sword magenta. Laid in by `tools/art/figure-render/newbro-swing.py`
+after `grid-strip.py SHEET OUT --whole` (a new mode: the picture keyed and
+written as it is; the column cut could not take them: a blade reaching out
+joins two figures, and one near the top broke it).
+
+- **His figures by their bodies.** The strip less its magenta, the eight
+  largest pieces left to right; a piece of him the blade cut off (his face
+  behind an upright blade, his chest behind a level one) goes to the nearest.
+  A sword piece goes to the figure holding it: the WIDER end of a piece of
+  blade is its hilt (or where his body hides the rest), and the body nearest
+  that end holds it. By nearness alone, a point that reached into the next
+  figure's elbow went to the next figure. Where a neighbour's blade crossed
+  him in the picture (south frames 5 to 7: a shin, an arm), the gap is
+  filled from the colours round it.
+- **His size and place as his getting hit's**: his head as wide as standing
+  (the median of the frames his head reads clear in), the first frame's head
+  on his standing frame's middle, every frame's boots where the first's are,
+  his lowest row on `FEET_AT`. The sheet's frame is his standing's 128 grown
+  to hold the sword (`newBroSwing.js SHEET`), so the game draws his body
+  exactly as big as standing, anchored at his standing's middle and feet.
+- **Body and sword decided together** when made small: a pixel is solid where
+  the two cover half of it between them, the sword's where the sword covers
+  more, so no seam opens between them. The sword is made grey (its magenta's
+  brightness) and tinted in game as today's blade (`weaponTint`), always over
+  him: its sheet has only what of it shows.
+- **His head in each frame** as his getting hit's (his standing head matched,
+  moved and turned), with the sword's pixels left out of the match (south's
+  last frame, the blade upright before his face, slid onto his shoulder): his
+  crown carried with it is where his hat goes (`CROWNS`).
+- **In the game** (`src/rendering/newBroSwingFx.js`, called from the effects'
+  swing stand-in): by the swing's own 8-way facing (five drawn, three
+  mirrored), where today's picks one of three sheets by the aim's main axis;
+  his hat, hair and beard (his own) on his crown, no cape or eye style (as on
+  his run and standing); the cut that follows the thumb by his own turn
+  (`SWEEP`: the mirror facing you or away, the frames run back otherwise);
+  other players' swings his too. Today's swing (its body, torso and blade
+  strips, their colour numbers, the swing's armour and shirt) is never loaded
+  beside it. No armour or shirt is drawn over him while he swings, as on his
+  run and standing.
+- Check: `mp-newbro` part 11 (the ten sheets fetched and none of today's; the
+  eight ways, each frame his, the sword over him, his hat and beard on; a
+  picture of each frame).

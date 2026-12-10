@@ -28,9 +28,9 @@
  * look, not the dressing): no recolour (his own colours: skin, trousers,
  * boots), no shirt or armour over him while he runs, no drawings or eye
  * styles on him.  Hair, hats, beards and a weapon in his fist ride the new
- * frames' own measures.  The swing and the rest are today's art: his run,
- * (v2.3.7165) his standing and his getting hit are what the proof remakes,
- * on the same terms (HIS STANDING, HIS GETTING HIT, below).
+ * frames' own measures.  The rest are today's art: his run, (v2.3.7165) his
+ * standing, his getting hit and his sword swing are what the proof remakes,
+ * on the same terms (HIS STANDING, HIS GETTING HIT, HIS SWORD SWING, below).
  *
  * Off (the default), nothing here changes anything: every gate asks NEWBRO.
  */
@@ -39,6 +39,7 @@ import * as RUN from './newBroRun.js';
 import * as STAND from './newBroStand.js';   /* v2.3.7165: his standing (tools/art/figure-render/newbro-stand.py) */
 import { FACINGS as BEARD_FACINGS } from './newBroBeard.js';   /* v2.3.7165: his beard (tools/art/figure-render/newbro-beard.py) */
 import * as HIT from './newBroHit.js';   /* v2.3.7165: his getting hit (tools/art/figure-render/newbro-hit.py) */
+import * as SWING from './newBroSwing.js';   /* v2.3.7165: his sword swing (tools/art/figure-render/newbro-swing.py) */
 
 export const NEWBRO = (() => { try { return sw('newbro'); } catch (e) { return false; } })();
 
@@ -252,11 +253,19 @@ export function newBroHands(table) {
    (`hit-<dir>-head`), the hit's armour (`chest-hit-<dir>`, ...). */
 const DRAWN_SETS = new Set(['body', 'bodyheads', 'gearwalk', 'shirt']);
 const DRAWN_KEY = HIT_ON ? /(^|-)(jog|stand|hit)(-|$)/ : /(^|-)(jog|stand)(-|$)/;
-/** A set's manifest as fetched, less today's run and standing with the switch on. */
+/* v2.3.7165: and today's swing's, once his is laid in (HIS SWORD SWING,
+   below): its body and torso (`standin`: `sword-<dir>-body`, ...), its blade
+   (`weapons`: `swing-<dir>`) and the swing's armour and shirt (`gear`:
+   `chest-swing-<dir>`, `shirt-swing-<dir>`, ...).  The legs the stand-ins
+   wear while moving (`standinlegs`) are the bow's too: kept. */
+const SWING_SETS = new Set(['standin', 'weapons', 'gear']);
+const SWING_SHEET = /(^|-)(sword|swing)(-|$)/;
+/** A set's manifest as fetched, less today's run and standing (and swing) with the switch on. */
 export function newBroLookManifest(setName, m) {
-  if (!NEWBRO || !m || !m.sheets || !DRAWN_SETS.has(setName)) return m;
+  const drop = [DRAWN_SETS.has(setName) && DRAWN_KEY, NEWBRO_SWING && SWING_SETS.has(setName) && SWING_SHEET].filter(Boolean);
+  if (!NEWBRO || !m || !m.sheets || !drop.length) return m;
   const sheets = Object.create(null);
-  for (const k of Object.keys(m.sheets)) if (!DRAWN_KEY.test(k)) sheets[k] = m.sheets[k];
+  for (const k of Object.keys(m.sheets)) if (!drop.some((re) => re.test(k))) sheets[k] = m.sheets[k];
   return { ...m, sheets };
 }
 
@@ -330,3 +339,56 @@ export const newBroBeard = (id, drawn) => (drawn && id === 'beard' && BEARD_FACI
 export const traitDir = (cat, id) => (cat === 'facialhair' && id === NEW_BEARD ? '/sprites/newbro/beard' : `/sprites/traits/${cat}/${id}`);
 /** For the loading screen's catalog walk: his beard, when laid in and the switch on (the preload law). */
 export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length ? [{ id: NEW_BEARD }] : []);
+
+/* ═══ v2.3.7165: HIS SWORD SWING ═══
+   The owner: "The swing originally was in 3 directions. I want it in all 8
+   directions."  The mannequin page's step 8 asked Gemini for ONE swing,
+   keyed on a plain figure (tools/art/figure-render/swing-guide.mjs) and
+   filmed from the five facings, 8 frames each; the owner sent the five back
+   ("Ok here try these"), laid in by tools/art/figure-render/newbro-swing.py:
+   public/sprites/newbro/swing-<dir>.png (his body) and swing-<dir>-sword.png
+   (the sword, grey for the game's metal tints, drawn in front of him), and
+   ./newBroSwing.js (each facing's frame, his head and crown in each frame,
+   which way the cut turns).  Today's swing is a stand-in drawn by the
+   effects (effectsRenderer _updateSwordSwing: the real body hidden, a figure
+   of its own in its place); with the switch on and his five laid in, his
+   swing is drawn there instead (./newBroSwingFx.js), for you and for the
+   other players this page draws, on the same terms as his run, standing and
+   getting hit: today's swing never loaded beside it (its body, torso and
+   blade strips), nothing fitted to today's swing drawn over him (no shirt,
+   armour, recolour, jogging legs, cape, eye style), his own beard.  In all
+   eight directions: the five drawn and three mirrors (west running right's,
+   north-west north-east's, south-east south-west's), by the swing's own
+   8-way facing, where today's chose one of three sheets by the aim's main
+   axis. */
+/** Is his swing drawn? (the switch on, and his five facings laid in) */
+export const NEWBRO_SWING = NEWBRO && SWING.FACINGS.length === 5;
+const SWING_FACING = Object.freeze({
+  south: ['south', false], southwest: ['southwest', false], southeast: ['southwest', true], east: ['east', false],
+  west: ['east', true], northeast: ['northeast', false], northwest: ['northeast', true], north: ['north', false],
+});
+/** His swing's sheet and mirror for an 8-way facing (else the 4-way swing
+ *  direction's): [source facing, mirrored], or null. */
+export const newBroSwingFacing = (facing, dir4) => SWING_FACING[facing] || SWING_FACING[dir4] || null;
+/** His swing's frame for a source facing (newBroSwing.js SHEET), or null. */
+export const newBroSwingSheet = (src) => SWING.SHEET[src] || null;
+/** Which way his cut turns on screen in a source facing (+1 clockwise). */
+export const newBroSwingSweep = (src) => SWING.SWEEP[src] || 1;
+/** The five source facings his swing is drawn from. */
+export const NEWBRO_SWING_FACINGS = SWING.FACINGS;
+/** His swing's body and sword sheets for a source facing. */
+export const newBroSwingUrls = (src) => [`/sprites/newbro/swing-${src}.png`, `/sprites/newbro/swing-${src}-sword.png`];
+const SWING_KEY = 'newswing-';
+/** The effects' stand-in key his head pieces are placed by, a facing (crowns, trait size). */
+export const newBroSwingKey = (src) => SWING_KEY + src;
+/** Is this stand-in key his swing's? (his beard, no cape, no eye style) */
+export const isNewBroSwingKey = (k) => NEWBRO_SWING && typeof k === 'string' && k.startsWith(SWING_KEY);
+/** The stand-in crowns his head pieces sit on (effectsRenderer _placeSkillTraitsOn's
+ *  form: { fw, fh, crowns }, read off a sprite anchored at (fw / 2, fh) -- his
+ *  standing's middle across, his feet's row -- as his swing's sprite is). */
+export const NEWBRO_SWING_CROWNS = Object.freeze(NEWBRO_SWING ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
+  { fw: 2 * SWING.SHEET[d].mid, fh: SWING.SHEET[d].foot, crowns: SWING.CROWNS[d].crowns }])) : {});
+/** Their size: a head piece sits on his swing as on his standing (his head
+ *  fit; halved, the sheet's px being two of the 256 frame's units). */
+export const NEWBRO_SWING_TRAIT_MUL = Object.freeze(NEWBRO_SWING ? Object.fromEntries(SWING.FACINGS.map((d) => [SWING_KEY + d,
+  (STAND.HEAD_FIT[d] || 1) / 2])) : {});

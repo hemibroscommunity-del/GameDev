@@ -47,7 +47,13 @@ edge (ground_look): white as above, or else a grey, cut out by key_grey:
     to unmix): ./newbro-strip.py makes him small, which softens it, then
     hardens it again as the game's sheets are.
 
-  python3 tools/art/figure-render/grid-strip.py GRID.jpg STRIP.png
+His sword swing came as eight figures in a row on a grey ground (2026-12-10),
+the blade of one reaching past the next figure's columns and the tallest
+sword's tip near the picture's top: neither cut apart by columns nor laid
+out with room above.  --whole writes the picture as keyed, the words
+cleared, every figure where it was: ./newbro-swing.py finds them as pieces.
+
+  python3 tools/art/figure-render/grid-strip.py GRID.jpg STRIP.png [--whole]
 """
 import sys
 
@@ -213,6 +219,8 @@ def key_out(rgb):
 
 
 def main(argv):
+    whole = '--whole' in argv
+    argv = [a for a in argv if a != '--whole']
     if len(argv) != 2:
         sys.exit(__doc__)
     src, out = argv
@@ -227,6 +235,11 @@ def main(argv):
     for b0, b1 in rows:
         keep[b0:b1 + 1] = True
     rgba[~keep] = 0   # the words (a title, the labels) gone: a figure's window reaches up past them
+    if whole:   # v2.3.7165: the swing's figures overlap in columns; they stay where they are
+        Image.fromarray(rgba, 'RGBA').save(out)
+        print(f'{out}: keyed whole, {rgba.shape[1]}x{rgba.shape[0]} (bands {bands}); '
+              f'pockets of the ground cut out: {holes or "none"}')
+        return
     figs = []
     for r, (b0, b1) in enumerate(rows):
         row = []
