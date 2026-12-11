@@ -44,7 +44,7 @@
  * The probe: window.__btPalette() counts these as livefarm.
  */
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
-import { paletteOn, makePaletteSource, isPaletteSource } from './paletteTex.js';
+import { paletteOn, makePaletteSource, isPaletteSource, makePaletteSourceOnRow, takePaletteRow, givePaletteRow } from './paletteTex.js';
 import { whenPaletteDecided } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do */
 import { sw } from '../game/switches.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
@@ -176,6 +176,29 @@ function coloursOf(m) {
   return rgba;
 }
 
+/* v2.3.7195: the town's copies have fixed numbers assigned in the reader.
+   Their sources stay independent (including their shapes and eviction).
+   A row goes back only when its last source is destroyed. */
+const plotRows = new Map();
+function pictureSource(group, options) {
+  if (!group) return makePaletteSource(options);
+  let entry = plotRows.get(group);
+  if (!entry) {
+    const row = takePaletteRow(options.rgba);
+    if (row < 0) return null;
+    entry = { row, rgba: options.rgba, refs: 0 };
+    plotRows.set(group, entry);
+  }
+  const src = makePaletteSourceOnRow({ ...options, row: entry.row, rgba: entry.rgba });
+  entry.refs++;
+  src.once('destroy', () => {
+    if (--entry.refs) return;
+    plotRows.delete(group);
+    givePaletteRow(entry.row);
+  });
+  return src;
+}
+
 /* Pixi's createTexture, with the picture's own frame: its rows are padded to
    4 bytes (paletteStride), and a texture with no frame of its own takes its
    source's padded width -- and takes it again on every resize */
@@ -207,7 +230,7 @@ export const paletteLoadParser = {
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     if (!_wait.size) _t0 = now();
     const m = want ? await readPng8(want.file, (want.kind === 'ground' || want.kind === 'floor') ? null : litShapeUrl(want.file)) : null;
-    const src = m && m.ok ? makePaletteSource({
+    const src = m && m.ok ? pictureSource(m.townRow, {
       idx: m.idx, w: m.w, h: m.h, stride: m.stride, rgba: coloursOf(m),
       alphaMode: want.opaque ? 'no-premultiply-alpha' : 'premultiplied-alpha',
       label: String(url), autoGarbageCollect: true, shapeRows: m.shapeRows || 0,
@@ -237,5 +260,5 @@ extensions.add(paletteLoadParser);
 /* QA probe, house style: what was read as numbers, what fell back to a
    picture, the time spent reading, and whether the reader is alive */
 if (typeof window !== 'undefined') {
-  window.__btPaletteLoad = () => ({ ...stats, reader: !!_w, reading: _wait.size });
+  window.__btPaletteLoad = () => ({ ...stats, plotRows: plotRows.size, reader: !!_w, reading: _wait.size });
 }
