@@ -249,6 +249,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const Q = await H.newPlayer(browser, { name: 'Broshowside', wsPort, webPort, world: 'wheel', viewport: { width: 844, height: 390 }, touch: true, lookDefault: true });
   try {
     if (!(await inWorld(Q, rec, 'sideways'))) return;
+    /* the same weapons as upright: a new bro with none has a sheet of noughts, and the card draws no three for it */
+    await wearSome(Q, wsPort);
+    await holdSlot(Q, 'melee');
     await H.unfoldBand(Q);
     await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
     await Q.page.waitForTimeout(1500);
