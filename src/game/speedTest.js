@@ -11,7 +11,7 @@
  * the panel and, while you stand still, times the frames for a few seconds:
  *   - with everything on, as you play;
  *   - with the shadows (and the shine) off, then the metal shine alone, then
- *     the water still, then at a lower resolution (2x, a phone above 2x only);
+ *     the water still, then at a lower resolution if available;
  *   - v2.3.3453: and the metal shine drawn the old way, a pass of its own for
  *     each piece (lightfx/sheenBatch.js), which says what drawing it in the
  *     frame saves on that phone (a note, never "the biggest gain");
@@ -29,7 +29,7 @@
  * another picture -- each one costs a phone), so a screenshot of it says what
  * costs the most on that phone.
  *
- * Nothing is sent.  `window.__btSpeedTest` is the last result (QA:
+ * The usual rows can ride the next smoothness report.  `window.__btSpeedTest` is the last result (QA:
  * mp-speedtest); `?speedms=<ms>` shortens each step for a slow test machine.
  *
  * v2.3.5125: THE CARD IS SENT (the grand plan's step 1.2).  Each step's
@@ -58,7 +58,11 @@ import { queueSpeedCard, SPEED_MODELS, speedModel, setSpeedModel, reportOn } fro
 
 const SETTLE_MS = 1500;
 const MEASURE_MS = 4000;
-const LOW_RES = 2;
+/* v2.3.7195 (PERF): a phone already draws at 2x. Offer a real comparison
+   with 1.5x, only in the test. A smaller canvas keeps its present setting. */
+function lowerRatio(current) {
+  return current > 2.01 ? 2 : current > 1.51 ? 1.5 : 0;
+}
 
 function stepMs() {
   try {
@@ -72,10 +76,9 @@ function waves() {
   return (typeof window !== 'undefined' && window.__btWaves) || null;
 }
 
-/* the steps: what each switches off.  `can` says whether it means anything
-   here (no water module, no resolution to lower). */
+/* Offer only the steps available at this resolution. */
 function steps() {
-  const dev = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  const current = renderDpr(), low = lowerRatio(current);
   const w = waves();
   const list = [
     { k: 'all', label: 'Everything on (as you play)', off: {} },
@@ -95,8 +98,11 @@ function steps() {
      frame saves on this phone */
   if (shadowPrepassOn()) list.push({ k: 'shadowpass', label: 'Shadows the old way (a pass mid-frame)', off: { shadowPass: true }, old: true });
   if (w && w.off && w.on) list.push({ k: 'still', label: 'Still water', off: { water: true } });
-  if (dev > LOW_RES + 0.01) list.push({ k: 'res2', label: 'Lower resolution (' + LOW_RES + 'x, not ' + (Math.round(dev * 10) / 10) + 'x)', off: { res: true } });
-  list.push({ k: 'bare', label: 'All of those off', off: { light: true, shine: true, water: !!(w && w.off), res: dev > LOW_RES + 0.01 } });
+  if (low === 2) list.push({ k: 'res2', label: 'Resolution 2x', off: { res: low } });
+  /* Local comparison only. The report protocol has a 2x slot but none for 1.5x. */
+  if (low === 1.5) list.push({ label: 'Resolution 1.5x', k: 'res15', off: { res: low } });
+  /* Preserve the reported combination's historical 2x cap. */
+  list.push({ k: 'bare', label: low === 2 ? 'Effects off at 2x' : 'Effects off', off: { light: true, shine: true, water: !!(w && w.off), res: low === 2 ? 2 : 0 } });
   return list;
 }
 
@@ -118,7 +124,7 @@ function apply(off, was) {
   setLightFx(off.light ? false : was.light, false);
   setSheen(off.shine ? false : was.shine, false);
   setWater(waves(), off.water ? false : was.water);
-  setRenderResLive(off.res ? LOW_RES : 0);
+  setRenderResLive(off.res || 0);
   setSheenPass(!!off.shinePass);
   if (was.one) setOneBatchLive(!off.threeProg);
   if (was.pre) setShadowPrepass(!off.shadowPass);
@@ -135,8 +141,9 @@ function restore(was) {
 }
 
 /* count what the graphics chip is asked to do, a frame */
-function glCounter() {
-  const R = window._pixiRenderer && window._pixiRenderer.app && window._pixiRenderer.app.renderer;
+function glCounter(onFrame) {
+  const app = window._pixiRenderer && window._pixiRenderer.app;
+  const R = app && app.renderer;
   const gl = R && R.gl;
   /* v2.3.3458: + `resumes`, the frame set aside and picked up again -- a bind
      of the screen after a bind of another picture, while the frame is drawn
@@ -147,7 +154,13 @@ function glCounter() {
   if (!gl) return { c, stop() {} };
   const fb = gl.bindFramebuffer, de = gl.drawElements, da = gl.drawArrays, rr = R.render;
   let last;
-  R.render = function (o, ...rest) { if (!(o && o.target)) last = undefined; return rr.call(this, o, ...rest); };
+  R.render = function (o, ...rest) {
+    const game = o && !o.target && o.container === app.stage;
+    if (!(o && o.target)) last = undefined;
+    const result = rr.call(this, o, ...rest);
+    if (game) onFrame(c);
+    return result;
+  };
   gl.bindFramebuffer = function (t, f) { c.binds++; if (f == null && last != null) c.resumes++; last = f; return fb.call(this, t, f); };
   gl.drawElements = function () { c.draws++; return de.apply(this, arguments); };
   gl.drawArrays = function () { c.draws++; return da.apply(this, arguments); };
@@ -157,61 +170,64 @@ function glCounter() {
   };
 }
 
-/* time the frames for `ms` */
+/* The governor can change cadence without changing the drawing settings. */
+function paceKey() {
+  const p = window.__btPace?.();
+  return p?.every ? p.every + '/' + p.changes : '';
+}
+
+/* v2.3.7195: the pacer can accept one callback in two. Count only
+   successful game renders. The browser clock bounds the sample even when
+   no draw succeeds. Like the GL counters this runs only during a test. */
 function measure(ms) {
   return new Promise((resolve) => {
-    const t = [];
-    /* v2.3.3458: counted from the end of the first frame timed, so the frames
-       counted are the intervals timed: put on before it, the counter took in
-       one frame's draws and binds too many (a half again on the QA box's
-       two-frame steps; nothing to speak of on a phone's hundred) */
-    let counter = null;
-    /* v2.3.3458: and counted a frame at a time (`per`: what the chip was
-       asked between two animation frames -- one frame's update and draw), the
-       card saying the MIDDLE frame's: a one-off between two frames (a
-       picture made once, a pool let go) is not what a frame costs, and on
-       the QA box's two- and three-frame steps it moved the average by half */
-    const per = [];
-    let lastB = 0, lastR = 0, lastD = 0;
+    const t = [], per = [];
+    const pace = paceKey();
+    const counter = glCounter(counted);
+    let lastB = 0, lastR = 0, lastD = 0, callbacks = 0;
     const t0 = performance.now();
-    const f = (now) => {
-      t.push(now);
-      if (!counter) counter = glCounter();
-      else {
-        const c = counter.c;
-        per.push({ binds: c.binds - lastB, resumes: c.resumes - lastR, draws: c.draws - lastD });
+    function counted(c) {
+      if (t.length) per.push({ binds: c.binds - lastB, resumes: c.resumes - lastR, draws: c.draws - lastD });
+      lastB = c.binds; lastR = c.resumes; lastD = c.draws;
+      t.push(performance.now());
+    }
+    function end() {
+      callbacks++;
+      const now = performance.now();
+      if (now - t0 < ms || (t.length < 3 && now - t0 < ms + 1500)) {
+        requestAnimationFrame(end);
+        return;
       }
-      lastB = counter.c.binds; lastR = counter.c.resumes; lastD = counter.c.draws;
-      if (now - t0 < ms) requestAnimationFrame(f);
-      else {
-        counter.stop();
-        const d = [];
-        for (let i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]);
-        d.sort((a, b) => a - b);
-        const secs = (t[t.length - 1] - t[0]) / 1000;
-        const frames = Math.max(1, t.length - 1);
-        let work = null;
-        try {
-          const s = (window.perfTracker && window.perfTracker.getSamples && window.perfTracker.getSamples()) || [];
-          const inWin = s.filter((x) => x && x.t >= t0 && x.t <= t[t.length - 1] && typeof x.workMs === 'number');
-          if (inWin.length) work = inWin.reduce((a, x) => a + x.workMs, 0) / inWin.length;
-        } catch (e) { /* none */ }
-        resolve({
-          fps: secs > 0 ? frames / secs : 0,
-          p50: d.length ? d[Math.floor(d.length * 0.5)] : 0,
-          p95: d.length ? d[Math.min(d.length - 1, Math.floor(d.length * 0.95))] : 0,
-          work,
-          passes: middle(per, 'binds') / 2,   /* a pass is a switch away and back */
-          resumes: middle(per, 'resumes'),   /* v2.3.3458: the frame picked up again mid-frame */
-          draws: middle(per, 'draws'),
-          frames,
-          res: renderDpr(),
-          cw: ((typeof document !== 'undefined' && document.querySelector('.brotown-canvas')) || {}).width || 0,
-        });
-      }
-    };
-    requestAnimationFrame(f);
+      counter.stop();
+      let work = null;
+      try {
+        const s = (window.perfTracker && window.perfTracker.getSamples && window.perfTracker.getSamples()) || [];
+        const inWin = s.filter((x) => x && x.t >= t0 && x.t <= now && typeof x.workMs === 'number');
+        if (inWin.length) work = inWin.reduce((a, x) => a + x.workMs, 0) / inWin.length;
+      } catch (e) { /* none */ }
+      const canvas = typeof document !== 'undefined' && document.querySelector('.brotown-canvas');
+      resolve({
+        ...drawStats(t), callbacks, callbackFps: callbacks * 1000 / (now - t0), work,
+        pace, paceChanged: paceKey() !== pace,
+        passes: middle(per, 'binds') / 2,
+        resumes: middle(per, 'resumes'),
+        draws: middle(per, 'draws'),
+        res: renderDpr(),
+        cw: canvas?.width || 0, ch: canvas?.height || 0,
+      });
+    }
+    requestAnimationFrame(end);
   });
+}
+
+function drawStats(t) {
+  const d = [];
+  for (let i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]);
+  d.sort((a, b) => a - b);
+  const at = (q) => d[Math.min(d.length - 1, Math.floor(d.length * q))] || 0;
+  const span = t[t.length - 1] - t[0];
+  return { fps: span > 0 ? d.length * 1000 / span : 0, frames: t.length,
+    p50: at(0.5), p95: at(0.95), p99: at(0.99), maxMs: at(1), over50: d.filter((ms) => ms > 50).length };
 }
 
 /* v2.3.3458: the middle frame's count (two middles averaged) */
@@ -256,13 +272,14 @@ function showResult(r) {
     + '<td style="padding:3px 6px 3px 0">' + esc(x.label) + '</td>'
     + '<td style="padding:3px 6px;text-align:right;font-weight:700;color:' + COL.text + '">' + x.fps.toFixed(0) + '</td>'
     + '<td style="padding:3px 0 3px 6px;text-align:right;color:' + COL.text2 + '">' + x.p95.toFixed(0) + '</td>'
+    + '<td style="padding:3px 0 3px 6px;text-align:right;color:' + COL.text2 + '">' + x.p99.toFixed(0) + '</td>'
     + '</tr>').join('');
   el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<b style="color:' + COL.accent + '">Speed test</b>'
     + '<button type="button" data-speed-close style="min-width:44px;min-height:36px;border-radius:8px;border:1px solid ' + COL.border
     + ';background:' + COL.raised + ';color:' + COL.text + ';font-weight:700">Close</button></div>'
     + '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums">'
-    + '<tr style="color:' + COL.muted + ';font-size:11px"><td>Setting</td><td style="text-align:right">frames/s</td><td style="text-align:right">slowest ms</td></tr>'
+    + '<tr style="color:' + COL.muted + ';font-size:11px"><td>Setting</td><td style="text-align:right">Game FPS</td><td style="text-align:right">p95 ms</td><td style="text-align:right">p99 ms</td></tr>'
     + rows + '</table>'
     + '<div style="color:' + COL.text2 + ';margin-top:7px">' + r.notes.map(esc).join('<br>') + '</div>'
     + '<div style="color:' + COL.muted + ';margin-top:6px;font-size:11px">' + esc(r.device) + '</div>'
@@ -284,26 +301,16 @@ function showResult(r) {
 
 let _running = false;
 
-/* which side holds the frame, in words -- v2.3.3383: never the graphics chip
-   at the screen's own pace.  The owner's first run read 60 frames a second in
-   every step, 17 ms each, and was told "Most of each frame (17 ms) is the
-   graphics chip's": the 17 ms there is only the screen's own refresh (a
-   frame at 60 Hz is 16.7 ms however little is drawn), so a frame much longer
-   than the game's own work says the chip (or the screen) is the wait only
-   when the frame rate is under the screen's. */
-const AT_SCREEN_PACE_FPS = 55;
+/* v2.3.7195: gaps between draws can include pacing, a busy browser or
+   graphics work. They do not by themselves identify the slowest part. */
 export function frameNote(base) {
-  if (!base || base.work == null || !(base.p50 > 0)) return null;
-  if (base.fps >= AT_SCREEN_PACE_FPS) {
-    return 'Every frame is ready in time for the screen (' + Math.round(base.fps) + ' a second, the game\'s code ' + base.work.toFixed(1)
-      + ' ms of each): nothing is holding the frame rate back here.';
-  }
-  return base.work < 0.5 * base.p50
-    ? 'Most of each frame (' + base.p50.toFixed(0) + ' ms) is the graphics chip\'s, not the game\'s code: drawing less helps most.'
-    : 'The game\'s own code takes most of each frame (' + base.p50.toFixed(0) + ' ms): the code is what to speed up.';
+  if (!base || !base.frames) return 'No game frames were drawn during the sample.';
+  if (base.callbacks > 1.3 * base.frames) return 'The game drew fewer frames than the browser offered. Check the frame rate setting.';
+  if (base.work != null && base.p50 > 0 && base.work >= 0.5 * base.p50) return 'Game code took more than half of a typical frame.';
+  return null;
 }
 
-/** Run it: about 35 s.  Resolves with the result (also window.__btSpeedTest). */
+/** Run it: about a minute.  Resolves with the result (also window.__btSpeedTest). */
 export async function runSpeedTest() {
   if (_running) return null;
   _running = true;
@@ -315,15 +322,23 @@ export async function runSpeedTest() {
   const list = steps();
   const ms = stepMs();
   const rows = [];
+  let repeat;
   try {
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      showProgress(i, list.length, s.label);
+      showProgress(i, list.length + 1, s.label);
       apply(s.off, was);
       await wait(Math.min(SETTLE_MS, ms));
       const m = await measure(ms);
+      /* A pixel budget may have clamped both ratios to the same canvas. */
+      if (s.k.startsWith('res') && (m.res >= rows[0].res || (m.cw && m.cw === rows[0].cw && m.ch === rows[0].ch))) continue;
       rows.push({ k: s.k, label: s.label, ...m });
     }
+    /* One repeat catches a changing baseline without doubling the test. */
+    showProgress(list.length, list.length + 1, 'Checking original settings');
+    apply({}, was);
+    await wait(Math.min(SETTLE_MS, ms));
+    repeat = await measure(ms);
   } finally {
     restore(was);
     holdLadder(false);
@@ -335,10 +350,15 @@ export async function runSpeedTest() {
      shine's pass each, the shadows' pass mid-frame, the three programs) is not a setting to switch off, so it is
      never "the biggest gain"; it says what the new way saves */
   const isOld = (x) => !!(list.find((st) => st.k === x.k) || {}).old;
-  const best = rows.slice(1).filter((x) => !isOld(x)).reduce((a, x) => (!a || x.fps > a.fps ? x : a), null);
-  const oldShine = rows.find((x) => x.k === 'shinepass');
-  const oldProg = rows.find((x) => x.k === 'threeprog');
-  const oldShadows = rows.find((x) => x.k === 'shadowpass');
+  const stable = base && base.fps > 0 && repeat && repeat.cw === base.cw && repeat.ch === base.ch && repeat.fps > 0
+    && [...rows, repeat].every((r) => r.pace === base.pace && !r.paceChanged)
+    && Math.abs(repeat.fps - base.fps) <= base.fps * 0.1;
+  if (!stable) notes.push('The frame rate or pacing changed during this test. Setting comparisons are inconclusive.');
+  const comparisons = stable ? rows.filter((x) => x.frames > 1 && x.fps > 0) : [];
+  const best = comparisons.slice(1).filter((x) => !isOld(x)).reduce((a, x) => (!a || x.fps > a.fps ? x : a), null);
+  const oldShine = comparisons.find((x) => x.k === 'shinepass');
+  const oldProg = comparisons.find((x) => x.k === 'threeprog');
+  const oldShadows = comparisons.find((x) => x.k === 'shadowpass');
   if (base && best && best.fps - base.fps >= 4) notes.push('The biggest gain: ' + best.label.toLowerCase() + ' (+' + (best.fps - base.fps).toFixed(0) + ' frames a second).');
   if (base && oldShine && base.fps - oldShine.fps >= 2) {
     notes.push('The metal shine drawn the new way saves ' + (base.fps - oldShine.fps).toFixed(0) + ' frames a second here (the old way: '
@@ -354,10 +374,8 @@ export async function runSpeedTest() {
   } else if (base && oldProg && oldProg.fps - base.fps >= 2) {
     notes.push('The old way (three programs) was ' + (oldProg.fps - base.fps).toFixed(0) + ' frames a second faster here: please send this card.');
   }
-  if (rows.length && rows.every((x) => x.fps < 33) && Math.max(...rows.map((x) => x.fps)) - Math.min(...rows.map((x) => x.fps)) < 4) {
-    notes.push('Every setting ran at about 30: Low Power Mode, or a hot phone, may be holding the frame rate at 30.');
-  }
   if (base) {
+    notes.push('Browser callbacks per second ' + base.callbackFps.toFixed(0) + '. Longest gap ' + base.maxMs.toFixed(0) + ' ms. Gaps over 50 ms ' + base.over50 + '.');
     notes.push('The game\'s own work: ' + (base.work != null ? base.work.toFixed(1) + ' ms a frame' : 'not measured')
       + '; the graphics chip switched pictures ' + base.passes.toFixed(1) + ' times a frame (set the screen aside ' + base.resumes.toFixed(1) + '), with ' + base.draws.toFixed(0) + ' draws.');
     const held = frameNote(base);
@@ -372,7 +390,7 @@ export async function runSpeedTest() {
     + (() => { try { const d = deviceProfile(); return ', ' + d.input + (d.computerFrame ? ', computer window' : '') + (d.ios ? ', iOS' : '') + ', looks palette ' + d.palette; } catch (e) { return ''; } })()
     /* v2.3.5221: and the lane it draws in (game/drawLanes.js) */
     + (() => { try { return ', lane ' + drawLane(); } catch (e) { return ''; } })();
-  const result = { rows, notes, device, at: Date.now() };
+  const result = { rows, notes, device, repeat, stable, at: Date.now() };
   /* v2.3.5125: the card rides the next smoothness report (debug/report.js) */
   result.queued = reportOn() && queueSpeedCard(result);
   result.unsent = result.queued ? null : (reportOn() ? 'server' : 'off');   /* v2.3.5127: why not, in the card's words */

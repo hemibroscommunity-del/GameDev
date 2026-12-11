@@ -70,7 +70,7 @@ export function renderFrame(S, deps) {
           var W = _wv.W;
           var H = _wv.H;
           try {
-            pixiRef.current.update(S, W, H, nfts);
+            pixiRef.current.update(S, W, H, nfts, _perfNow);
             S.__pixiErrStreak = 0;
           } catch (pixiErr) {
             if (!window.__pixiUpdateErrLogged) {
