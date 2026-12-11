@@ -24,11 +24,17 @@
  *      life skill opened on the Life skills page goes back to it, then back to
  *      the list; a weapon from Info still opens on Info (the card before);
  *      the same page again changes nothing (the same object); every state frozen;
- *   5. WHAT LEFT INFO WENT TO CHARACTER: the showcase's Info draws no ELO, ATK
- *      or DEF; Character's page draws them and opens the shared Points; the
- *      words exist. */
+ *   5. ELO, ATK AND DEF ON INFO, AT THE BRO'S LEFT (the owner's next mockup,
+ *      the same day: "Putting elo, attack, and def on the left hand side"):
+ *      the column and the bro share the card's width without his body under a
+ *      number, the bro as tall as with no column on the phone, the numbers
+ *      large (the floor 11 px) and the three inside the stage; Info draws them
+ *      (a word over a number upright, a row sideways) and lights what feeds
+ *      them; Character's page keeps the body's stats and the shared Points;
+ *      the words exist. */
 import { readFileSync } from 'node:fs';
 import { broShowWanted, broShowInfo, broShowList, broShowStrip, BRO_SHOW } from '../../src/game/broShow.js';
+import { sheetNum } from '../../src/game/sheetDraw.js';
 import { oneBroTo, ONE_BRO_START } from '../../src/game/oneBro.js';
 import { midCardBox } from '../../src/game/midCard.js';
 import { SAY } from '../../src/data/say/oneBro.js';
@@ -118,14 +124,30 @@ check('4l a life skill opened elsewhere has nothing to go back to but its tab', 
 check('4m a weapon\'s tab that is no tab: Info', oneBroTo(ONE_BRO_START, { open: { kind: 'weapon', cat: 'bow', tab: 'zzz' } }).tab === 'info');
 check('4n the pill takes you to the list from any page', oneBroTo(oneBroTo(s, { open: { kind: 'character' } }), { tab: 'skills' }).page === null);
 
-/* ── 5. what left Info ── */
+/* ── 5. ELO, ATK and DEF at the bro's left ── */
+const ms = broShowInfo(CW, bodyH, true);
+check('5a the bro as tall beside the column as with none, on the phone', ms.size === m.size, { with: ms.size, without: m.size });
+check('5b the column and the bro share the width: his body never under a number',
+  ms.col + ms.gap <= ms.figLeft + Math.ceil(BRO_SHOW.CLEAR_SIDE * ms.figW) && ms.figLeft + ms.figW <= CW, ms);
+/* the widest number at the column's size, in the fallback font (the wider), inside the column */
+check('5c the widest number ("12.4K") fits the column', Math.ceil(BRO_SHOW.NUM_PER_PX * ms.font) + 2 <= ms.col && sheetNum(12400) === '12.4K', { col: ms.col, font: ms.font });
+check('5d the numbers large on the phone (14 px or more)', ms.font >= 14, ms.font);
+check('5e the three blocks fit the stage', 3 * (BRO_SHOW.LABEL_H + Math.ceil(ms.font * 1.05) + BRO_SHOW.COL_PAD - 1) <= ms.stage, ms);
+for (const [w, h] of [[98, 120], [116, 140], [122, 152], [276, 160], [60, 80]]) {
+  const b = broShowInfo(w, h, true);
+  check(`5f ${w}x${h}: never under the floor, the bro inside the card`, b.font >= BRO_SHOW.FONT_MIN && b.figLeft + b.figW <= Math.max(w, b.figW) && b.figLeft >= 0, b);
+  check(`5g ${w}x${h}: his body clear of the column`, b.figLeft + Math.ceil(BRO_SHOW.CLEAR_SIDE * b.figW) >= b.col + b.gap || b.figW >= w, b);
+  check(`5h ${w}x${h}: the shadow under him, inside the card`, b.shadow.left >= 0 && b.shadow.left + b.shadow.w <= w, b.shadow);
+}
+check('5i no sheet: no column, the bro centred', broShowInfo(CW, bodyH, false).col === 0 && Math.abs(m.figLeft - (CW - m.figW) / 2) <= 1, m);
 const CARD = src('src/ui/mobile/dash/OneBroCard.jsx');
 const show = CARD.slice(CARD.indexOf('if (SHOW_ON) {'), CARD.indexOf("} else if (st.page && st.page.kind === 'weapon')"));
 const infoPart = show.slice(show.indexOf("else if (short) {"));
-check('5a the showcase\'s Info draws no ELO, ATK or DEF', infoPart.length > 0 && !/StatColumn|StatBadges/.test(infoPart), infoPart.length);
+check('5j Info draws the three (a column upright, a row sideways) and they light what feeds them',
+  /<StatStack row=\{row\}[^>]*onTap=\{tapStat\}/.test(infoPart) && /<StatBadges row=\{row\} inline onTap=\{tapStat\}/.test(infoPart) && /<LitPoints /.test(infoPart));
 const charPage = CARD.slice(CARD.indexOf('function CharacterPage'), CARD.indexOf('function LifeSkillsPage'));
-check('5b Character\'s page draws them (the sheet\'s row) and lights what feeds them', /StatColumn row=\{row\}[^>]*\bpair\b/.test(charPage) && /onTap=\{onTap\}/.test(charPage) && /LitPoints/.test(charPage));
-check('5c Character\'s Points opens the shared lane', /openPoints\(SHARED_LANE_KEY\)/.test(charPage));
+check('5k Character\'s page: the body\'s stats, not the three again', /BODY_ROWS/.test(charPage) && !/StatColumn|StatStack|StatBadges/.test(charPage));
+check('5l Character\'s Points opens the shared lane', /openPoints\(SHARED_LANE_KEY\)/.test(charPage));
 for (const k of ['oneBro.weaponLevels', 'oneBro.character', 'oneBro.lifeSkills', 'oneBro.characterAria', 'oneBro.lifeSkillsAria', 'oneBro.lifeSkillsAriaNew', 'oneBro.points']) {
   check('5d the words: ' + k, typeof SAY[k] === 'string' && SAY[k].length > 0);
 }

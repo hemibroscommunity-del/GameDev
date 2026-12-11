@@ -10,17 +10,23 @@
  *      - the pill: Info lit gold, Skills not; the bro on his stage, his
  *        square larger than the card before drew it (112 px), his drawn body
  *        inside the card and above "Weapon levels", the glow behind him; no
- *        ELO, ATK, DEF or name on Info; "Weapon levels", then three pictures
- *        with their levels, no XP bar;
+ *        name; "Weapon levels", then three pictures with their levels, no XP
+ *        bar;
+ *      - ELO, ATK and DEF a column at his left (the owner's next mockup, the
+ *        same day: "Putting elo, attack, and def on the left hand side"): the
+ *        worker's numbers for the weapon in hand, each word and number whole
+ *        and at least 11 px, the column clear of his body; ATK lights the held
+ *        weapon's cell and shows its points in the weapons' place;
  *      - Skills: five doors (Character, Sword, Bow, Staff, Life skills), each
  *        inside the card, its picture loaded, its words whole;
- *      - Character: ELO, ATK and DEF are the worker's numbers for the weapon in
- *        hand; ATK lights the held weapon's cell; Points opens the shared lane;
+ *      - Character: the body's stats, not the three again; Points opens the
+ *        shared lane;
  *      - Sword: its page, stats, ON Skills; back: the list;
  *      - Life skills: the ten tiles (pictures, no words); a skill's page; back:
  *        the ten; back: the list; the pill's Info: the bro again;
- *   2. SIDEWAYS (844 x 390): Info is the bro and the weapons' row; Skills is the
- *      five as squares inside the card; a door opens its page.
+ *   2. SIDEWAYS (844 x 390): Info is the bro, the three a row (the worker's),
+ *      and the weapons' row; Skills is the five as squares inside the card; a
+ *      door opens its page.
  * Pictures (deviceScaleFactor 1): tools/qa/out/broshow-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -70,6 +76,22 @@ const look = (P) => P.page.evaluate(() => {
     rows: document.querySelectorAll('[data-onebro-stats] [data-bro-stat]').length,
     tiles: { n: tiles.length, pics: tiles.filter((t) => { const i = t.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length, words: tiles.filter((t) => !/^[0-9-]+$/.test((t.textContent || '').trim())).length },
     life: q('[data-onebro-life-skill]') ? q('[data-onebro-life-skill]').getAttribute('data-onebro-life-skill') : null,
+    /* v2.3.7116 (the left mockup): the three at his left -- each block whole, its sizes, the column against his box */
+    col: (() => {
+      const box = q('[data-onebro-show="info"] [data-stat-stack]');
+      const f = r(q('[data-onebro-show="info"] [data-onebro-fig]'));
+      if (!box) return null;
+      const b = r(box);
+      const rows = Array.from(box.querySelectorAll('[data-stat-badge]')).map((el) => {
+        const sp = el.querySelectorAll('span');
+        return {
+          kind: el.getAttribute('data-stat-badge'), inside: inside(el),
+          cut: Array.from(sp).some((x) => x.scrollWidth > x.clientWidth + 1) || el.scrollWidth > el.clientWidth + 1,
+          word: sp[0] ? parseFloat(getComputedStyle(sp[0]).fontSize) : 0, num: sp[1] ? parseFloat(getComputedStyle(sp[1]).fontSize) : 0,
+        };
+      });
+      return { right: Math.round(b.right), figLeft: f ? Math.round(f.left) : null, figW: f ? Math.round(f.width) : null, rows };
+    })(),
   };
 });
 
@@ -96,12 +118,18 @@ async function inWorld(P, rec, who) {
 const holdSlot = (P, slot) => P.page.evaluate((sl) => {
   const S = window._gameState.current; S.channel.send({ type: 'set_active_slot', payload: { slot: sl } }); S.rpg.activeSlot = sl; S._userCycledSlot = true;
 }, slot);
-/* Character's three against the worker's own sheet (mp-onebro's agrees) */
+/* Info's three against the worker's own sheet (mp-onebro's agrees) */
 const sheetOf = (P) => P.page.evaluate(() => {
   const q = (s) => document.querySelector(s);
-  const n = (k) => { const el = q('[data-onebro-page="character"] [data-stat-badge="' + k + '"]'); return el ? Number(el.getAttribute('data-n')) : null; };
-  const box = q('[data-onebro-page="character"] [data-stat-badges]');
+  const n = (k) => { const el = q('[data-onebro-show="info"] [data-stat-badge="' + k + '"]'); return el ? Number(el.getAttribute('data-n')) : null; };
+  const box = q('[data-onebro-show="info"] [data-stat-badges]');
   return { style: box ? box.getAttribute('data-stat-badges') : null, elo: n('elo'), atk: n('atk'), def: n('def'), own: window.__btSheet ? window.__btSheet().own : null };
+});
+const litOf = (P) => P.page.evaluate(() => {
+  const cells = {};
+  for (const el of document.querySelectorAll('[data-gear-cell]')) cells[el.getAttribute('data-gear-cell')] = el.getAttribute('data-stat-light') || '';
+  const pts = document.querySelector('[data-stat-points]');
+  return { cells, pts: pts ? pts.getAttribute('data-stat-points') : null, lane: pts ? pts.getAttribute('data-lane') : null, chips: document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]').length };
 });
 const agrees = (v) => !!v.own && !!v.style && !!v.own[v.style] && v.elo === v.own[v.style].elo && v.atk === v.own[v.style].atk && v.def === v.own[v.style].def && v.elo > 0;
 
@@ -120,10 +148,30 @@ export async function run({ browser, wsPort, webPort, rec }) {
       a.card === 'info' && a.pill && a.tabs.length === 2 && a.tabs[0].on && /gradient/.test(a.tabs[0].bg) && !a.tabs[1].on && a.tabs[1].bg === 'none', a.tabs);
     rec.ok(`the bro larger than the card before drew him (${a.figSize} px square, was 112), inside the card, above the heading, on his glow`,
       a.figSize >= 125 && a.figInside && a.figAboveHead && a.glow, a);
-    rec.ok('no ELO, ATK, DEF or name on Info (they went to Skills, Character)', !a.stats && !a.name, a);
+    rec.ok('no name on Info', !a.name, a);
     rec.ok(`"Weapon levels" (${a.head}), then three pictures with their levels, no XP bar ` + JSON.stringify(a.levels),
       a.head === 'Weapon levels' && a.levels.length === 3 && a.levels.every((x) => x.pic && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
+    let sv = await sheetOf(P);
+    for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
+    rec.ok(`Info: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def} at his left, the worker's numbers for the sword in hand`, sv.style === 'melee' && agrees(sv), sv);
+    a = await look(P);
+    const c = a.col;
+    rec.ok('the three a column, each word and number whole, inside the card, at least 11 px ' + JSON.stringify(c && c.rows),
+      !!c && c.rows.length === 3 && JSON.stringify(c.rows.map((x) => x.kind)) === '["elo","atk","def"]' && c.rows.every((x) => x.inside && !x.cut && x.word >= 11 && x.num >= 11), c);
+    rec.ok(`the column clear of his body (its right ${c && c.right}, his box ${c && c.figLeft} + ${c && c.figW})`,
+      !!c && c.figLeft != null && c.right <= c.figLeft + Math.ceil(0.1 * c.figW) + 1, c);
     await shot(P, 'info');
+    await click(P, '[data-onebro-show="info"] [data-stat-badge="atk"]');
+    await P.page.waitForTimeout(700);
+    let lit = await litOf(P);
+    rec.ok('ATK lights the held sword, dims the rest, its points in the weapons\' place ' + JSON.stringify(lit),
+      lit.cells.sword === 'lit' && lit.cells.bow === 'dim' && lit.pts === 'atk' && lit.lane === 'sword' && lit.chips === 0, lit);
+    await shot(P, 'info-lit');
+    await click(P, '[data-onebro-show="info"] [data-stat-badge="atk"]');
+    await P.page.waitForTimeout(500);
+    lit = await litOf(P);
+    rec.ok('ATK again: the weapons back', !lit.pts && lit.chips === 3, lit);
 
     await click(P, '[data-onebro-tab="skills"]');
     await P.page.waitForTimeout(800);
@@ -134,26 +182,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
       a.doors.every((d) => d.inside && d.pic && !d.cut && d.h >= 24), a.doors);
     await shot(P, 'skills');
 
-    /* Character: what left Info */
+    /* Character: the body's stats and the shared Points (the three are on Info) */
     await click(P, '[data-onebro-door="character"]');
-    let sv = await sheetOf(P);
-    for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
-    a = await look(P);
-    rec.ok(`Character: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def}, the worker's numbers for the sword in hand`, a.open === 'character' && sv.style === 'melee' && agrees(sv), sv);
-    rec.ok(`Character: the body's stats (${a.rows} rows)`, a.rows >= 5, a.rows);
-    await shot(P, 'character');
-    await click(P, '[data-onebro-page="character"] [data-stat-badge="atk"]');
     await P.page.waitForTimeout(700);
-    const lit = await P.page.evaluate(() => {
-      const cells = {};
-      for (const el of document.querySelectorAll('[data-gear-cell]')) cells[el.getAttribute('data-gear-cell')] = el.getAttribute('data-stat-light') || '';
-      const pts = document.querySelector('[data-stat-points]');
-      return { cells, pts: pts ? pts.getAttribute('data-stat-points') : null, lane: pts ? pts.getAttribute('data-lane') : null };
-    });
-    rec.ok('ATK lights the held sword, dims the rest, its points shown ' + JSON.stringify(lit), lit.cells.sword === 'lit' && lit.cells.bow === 'dim' && lit.pts === 'atk' && lit.lane === 'sword', lit);
-    await shot(P, 'character-lit');
-    await click(P, '[data-onebro-page="character"] [data-stat-badge="atk"]');
-    await P.page.waitForTimeout(400);
+    a = await look(P);
+    const three = await P.page.evaluate(() => document.querySelectorAll('[data-onebro-page="character"] [data-stat-badge]').length);
+    rec.ok(`Character: the body's stats (${a.rows} rows), not the three again`, a.open === 'character' && a.rows >= 5 && three === 0, { rows: a.rows, three });
+    await shot(P, 'character');
     await click(P, '[data-onebro-points="shared"]');
     await P.page.waitForTimeout(900);
     const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
@@ -219,7 +254,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await Q.page.waitForTimeout(1500);
     let a = await look(Q);
     rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card ' + JSON.stringify(a.levels),
-      a.card === 'info' && a.pill && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside) && !a.stats, a);
+      a.card === 'info' && a.pill && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside), a);
+    let sq = await sheetOf(Q);
+    for (let t = 0; t < 8000 && !agrees(sq); t += 400) { await Q.page.waitForTimeout(400); sq = await sheetOf(Q); }
+    rec.ok(`sideways: ELO ${sq.elo}, ATK ${sq.atk}, DEF ${sq.def} a row over the weapons, the worker's`, agrees(sq), sq);
     await shot(Q, 'sideways-info');
     await click(Q, '[data-onebro-tab="skills"]');
     await Q.page.waitForTimeout(800);

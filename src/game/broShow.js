@@ -36,6 +36,13 @@
  * stood beside him at 45 px wide, about x1.5; the mockup's own bro is about
  * 104 px on that phone).
  *
+ * v2.3.7116, the same day (the owner, with ChatGPT's next pair of mockups:
+ * "I also like this addition; on the left. Putting elo, attack, and def on
+ * the left hand side"): Info's ELO, ATK and DEF come back as a COLUMN at the
+ * card's left, each its word over its number, large, the bro as tall as
+ * before at its right (`stats`: broShowInfo's column).  Character's page
+ * keeps the body's stats and the shared Points.
+ *
  * Pure numbers from the card's box (cw, bodyH: handed in, never measured).
  * Suite: server/test/bro-show.test.mjs. */
 import { readerFor, sw } from './switches.js';
@@ -58,6 +65,18 @@ export const BRO_SHOW = Object.freeze({
   LIST_ROW_MAX: 32,
   LIST_ROW_MIN: 20,
   LIST_LINE: 1,      /* the thin line between two rows */
+  /* the column of ELO, ATK and DEF (v2.3.7116, the left mockup): a word over its number */
+  FONT_MAX: 16,
+  FONT_MIN: 11,      /* the owner's floor */
+  LABEL_H: 13,       /* "ELO" at 11 px */
+  COL_PAD: 5,        /* a block's ring and padding (2 + 2) and a pixel */
+  /* the widest number, "12.4K" (sheetNum: whole to 9,999, then short) bold, per px of its size: measured once in
+     Chromium (2026-12-08, midCard.js COL_AT's numbers): 35.0 px at 14 in Source Sans 3, 37.4 in the fallback font
+     a phone draws before Google's font arrives; the wider */
+  NUM_PER_PX: 37.4 / 14,
+  /* the bro's window is 52% of his square, his body 43.8% of it (CharacterView): the window's clear side is about
+     8% of its width, the most the column may lie over it */
+  CLEAR_SIDE: 0.08,
 });
 
 const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
@@ -65,6 +84,8 @@ const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
 /**
  * The upright Info body, from its box.
  *   cw     the card's inner width     bodyH  the room under the pill
+ *   stats  (v2.3.7116) true: ELO, ATK and DEF a column at the left (`col` wide, numbers `font` px), the bro at
+ *          its right (`figLeft`); false (no sheet yet): no column, the bro centred
  * Returns whole numbers, never negative but the shadow's `bottom`:
  *   stage  the room above "Weapon levels" (the glow's box)
  *   size   the figure's square (CharacterView size)
@@ -72,9 +93,10 @@ const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
  *   sink   how far its bottom sits under the stage's (his feet's clear, over the heading)
  *   lift   how far the square rises above the stage (under the pill)
  *   head, row, gap   "Weapon levels", the weapons' row, the gaps
- *   shadow { w, h, bottom }   the ellipse at his feet, from the stage's bottom
+ *   shadow { w, h, bottom, left }   the ellipse at his feet (from the stage's bottom and left)
+ *   col, font, figLeft   the column's width and its numbers' size (0 with no column), the bro's box's left
  */
-export function broShowInfo(cw, bodyH) {
+export function broShowInfo(cw, bodyH, stats = false) {
   const w = whole(cw), h = whole(bodyH);
   const { GAP, HEAD_H, ROW_H, HEADROOM, FIG_W, FEET, FIG_MIN } = BRO_SHOW;
   const stage = Math.max(0, h - HEAD_H - ROW_H - 2 * GAP);
@@ -82,14 +104,37 @@ export function broShowInfo(cw, bodyH) {
      wider than the card */
   const byStage = Math.floor(stage / (1 - HEADROOM - FEET));
   const byWidth = Math.floor(w / FIG_W);
-  const size = Math.max(Math.min(FIG_MIN, byWidth), Math.min(byStage, byWidth));
+  let size = Math.max(Math.min(FIG_MIN, byWidth), Math.min(byStage, byWidth));
+  /* v2.3.7116: the column at the left.  Its numbers as large as the stage's height and the card's width allow
+     beside the bro at full height (his window's clear side may lie under it); a card too narrow even at the
+     floor gives the bro less height instead */
+  let col = 0, font = 0;
+  if (stats) {
+    const { FONT_MAX, FONT_MIN, LABEL_H, COL_PAD, NUM_PER_PX, CLEAR_SIDE } = BRO_SHOW;
+    const colOf = (f) => Math.ceil(NUM_PER_PX * f) + COL_PAD;
+    const tallest = Math.floor(((stage - 2 * 3) / 3 - LABEL_H - COL_PAD + 1) / 1.05);
+    const figNeed = Math.round(size * FIG_W) * (1 - CLEAR_SIDE);
+    font = FONT_MIN;
+    for (let f = Math.min(FONT_MAX, Math.max(FONT_MIN, tallest)); f > FONT_MIN; f--) {
+      if (colOf(f) + GAP + figNeed <= w) { font = f; break; }
+    }
+    col = colOf(font);
+    const room = Math.max(0, w - col - GAP);
+    if (Math.round(size * FIG_W) * (1 - CLEAR_SIDE) > room) size = Math.max(Math.min(FIG_MIN, byWidth), Math.floor(room / (1 - CLEAR_SIDE) / FIG_W));
+  }
   const figW = Math.min(w, Math.round(size * FIG_W));
+  /* the bro's box: centred with no column; beside it, centred in what is left, or at the right edge when he
+     needs the column's clear side */
+  const left = Math.max(0, w - col - GAP);
+  const figLeft = !stats ? Math.max(0, Math.round((w - figW) / 2))
+    : figW <= left ? col + GAP + Math.floor((left - figW) / 2) : Math.max(0, w - figW);
   const sink = Math.min(Math.floor(size * FEET), HEAD_H);
   const lift = Math.max(0, size - stage - sink);
   const shW = Math.min(Math.max(0, w - 6), Math.round(size * 0.62));
   const shH = Math.max(4, Math.round(size * 0.07));
   const shB = 1 - Math.round(shH / 2);   /* the ellipse's middle at his soles, on the stage's bottom (the one number that may be negative) */
-  return { stage, size, figW, sink, lift, head: HEAD_H, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB } };
+  const shL = Math.max(0, Math.min(w - shW, Math.round(figLeft + figW / 2 - shW / 2)));
+  return { stage, size, figW, sink, lift, head: HEAD_H, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
 }
 
 /**

@@ -139,22 +139,9 @@ function ColRow({ kind, n, onTap, lit, aria, font }) {
  *   font   the numbers' size (midCardBox's font)
  *   onTap  (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
  */
-export function StatColumn({ row, w, h, font, onTap, lit, pair }) {
+export function StatColumn({ row, w, h, font, onTap, lit }) {
   if (!row) return null;
   const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
-  /* v2.3.7116 (card OG part 42): `pair` -- the showcase's Character page: ELO on its line, ATK and DEF side by
-     side under it, as tall as they are (no box height: the body's stats follow them) */
-  if (pair) {
-    return (
-      <div data-stat-badges={row.style} data-stat-column="1" data-stat-pair="1" style={{ flex: 'none', width: w, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-        <ColRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: '100%', flexWrap: 'wrap' }}>
-          <ColRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
-          <ColRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
-        </div>
-      </div>
-    );
-  }
   return (
     <div data-stat-badges={row.style} data-stat-column="1" style={{
       flex: 'none', width: w, height: h, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 6,
@@ -162,6 +149,57 @@ export function StatColumn({ row, w, h, font, onTap, lit, pair }) {
       <ColRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
       <ColRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
       <ColRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
+    </div>
+  );
+}
+
+/* ═══ v2.3.7116: THE THREE AS THE SHOWCASE'S LEFT COLUMN (card OG part 42; src/game/broShow.js) ═══
+ * The owner, 2026-12-11, with ChatGPT's pair of mockups: "I also like this addition; on the left. Putting elo,
+ * attack, and def on the left hand side."  Each is its word over its number, large and cream: ELO (steel), ATK
+ * (ember), DEF (sky), spread down the bro's stage at his left.  ATK and DEF stay buttons (a tap lights what feeds
+ * them, a lit one wears the gold ring); the badges' hooks kept (`data-stat-badges`, `data-stat-badge`, `data-n`,
+ * `data-lit`, `data-stat-column`). */
+const STACK_TONE = Object.freeze({ elo: '#B4C6DA', atk: '#F2A56E', def: '#8CC8F2' });
+const STACK_WORD = Object.freeze({ elo: 'ELO', atk: 'ATK', def: 'DEF' });
+function StackRow({ kind, n, onTap, lit, aria, font }) {
+  const style = {
+    position: 'relative', flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, margin: 0,
+    padding: '1px 1px', borderRadius: 7, boxSizing: 'border-box', width: '100%',
+    background: lit ? 'rgba(255, 214, 107, 0.12)' : 'transparent', border: `1px solid ${lit ? LIT : 'transparent'}`,
+    boxShadow: lit ? '0 0 8px 1px rgba(255, 214, 107, 0.55)' : 'none',
+    color: '#F3EBD8', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', touchAction: 'manipulation',
+  };
+  const body = (
+    <>
+      <span style={{ fontSize: FONT, fontWeight: 900, letterSpacing: '.04em', color: STACK_TONE[kind], lineHeight: 1.15, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{STACK_WORD[kind]}</span>
+      <span style={{ fontSize: font, fontWeight: 900, lineHeight: 1.05, textShadow: '0 1px 2px rgba(0, 0, 0, 0.75)' }}>{sheetNum(n)}</span>
+    </>
+  );
+  const data = { 'data-stat-badge': kind, 'data-n': n, 'data-lit': lit ? '1' : undefined };
+  if (!onTap) return <span {...data} role="img" aria-label={aria} style={style}>{body}</span>;
+  return (
+    <button type="button" {...data} aria-pressed={!!lit} aria-label={aria}
+      onClick={(e) => { e.stopPropagation(); onTap(kind); }}
+      style={{ ...style, cursor: 'pointer', font: 'inherit', color: '#F3EBD8' }}>
+      {body}
+    </button>
+  );
+}
+/**
+ * The three as the showcase's left column.
+ *   row    sheetDraw's row      w, h   the column's box (broShowInfo's col and stage)
+ *   font   the numbers' size    onTap  (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
+ */
+export function StatStack({ row, w, h, font, onTap, lit }) {
+  if (!row) return null;
+  const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
+  return (
+    <div data-stat-badges={row.style} data-stat-column="1" data-stat-stack="1" style={{
+      flex: 'none', width: w, height: h, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', alignItems: 'stretch',
+    }}>
+      <StackRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
+      <StackRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
+      <StackRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
     </div>
   );
 }

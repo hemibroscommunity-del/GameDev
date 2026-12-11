@@ -48,11 +48,12 @@
  * v2.3.7116 (card OG part 42; the owner, 2026-12-11, with ChatGPT's mockups of
  * the whole game: "I like how this mockup looks"; src/game/broShow.js): Info
  * and Skills are one gold pill; Info is the bro, large, on a soft blue glow,
- * "Weapon levels" and the three weapons' pictures and levels under him (no
- * ELO, ATK, DEF, no name); Skills is a list of doors, Character (ELO, ATK and
- * DEF, the body's stats, the shared Points), Sword, Bow, Staff (today's
- * pages) and Life skills (the ten tiles, a page).  `?broshow=0` the card of
- * v2.3.7115 (and `?midcard=0` under it, as before). */
+ * ELO, ATK and DEF a column at his left (the owner's next mockup, the same
+ * day: "Putting elo, attack, and def on the left hand side"), "Weapon levels"
+ * and the three weapons' pictures and levels under him (no name); Skills is a
+ * list of doors, Character (the body's stats, the shared Points), Sword, Bow,
+ * Staff (today's pages) and Life skills (the ten tiles, a page).  `?broshow=0`
+ * the card of v2.3.7115 (and `?midcard=0` under it, as before). */
 import React from 'react';
 import { COL } from './common.js';
 import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
@@ -71,7 +72,7 @@ import { say } from '@/game/say.js';
 import { sheetOwn, sheetLive, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: ELO, ATK and DEF (card OG part 13) */
 import { ownRow, SHARED_LANE_KEY } from '@/game/sheetDraw.js';   /* v2.3.7116: + the shared lane, Character's Points */
 import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
-import { StatBadges, StatColumn, LitPoints } from './StatBadges.jsx';
+import { StatBadges, StatColumn, StatStack, LitPoints } from './StatBadges.jsx';   /* v2.3.7116: + StatStack, the showcase's left column */
 import { midCardWanted, midCardBox } from '@/game/midCard.js';   /* v2.3.7113: the owner's mockup (2026-12-08) */
 import { broShowWanted, broShowInfo, broShowList, broShowStrip, BRO_SHOW } from '@/game/broShow.js';   /* v2.3.7116: the showcase mockup (2026-12-11) */
 import { portraitStore, portraitSrc } from '../sheet/portraitStore.js';
@@ -549,19 +550,25 @@ function ShowLevels({ R, h }) {
   );
 }
 
-/* the bro on his stage: the glow behind, the shadow at his feet, his square rising under the pill (broShowInfo) */
-function Stage({ figure, cw, m, h, fw }) {
+/* the bro on his stage: the glow behind, the shadow at his feet, his square rising under the pill (broShowInfo);
+   v2.3.7116 (the left mockup): with `column`, ELO, ATK and DEF at the stage's left, drawn above him */
+function Stage({ figure, cw, m, h, fw, column }) {
   const size = m ? m.size : h;
   const bw = m ? Math.min(cw, Math.ceil(m.size * BRO_SHOW.FIG_W)) : fw;
   const lift = m ? m.lift : 0;
   const sink = m ? m.sink : 0;   /* his feet's clear under the stage, over the heading (drawn above it) */
-  const sh = m ? m.shadow : { w: Math.round(fw * 1.1), h: 5, bottom: 1 };
   const W = m ? cw : fw;
+  const sh = m ? m.shadow : { w: Math.round(fw * 1.1), h: 5, bottom: 1, left: Math.round((fw - Math.round(fw * 1.1)) / 2) };
+  const figLeft = m ? m.figLeft : Math.round((W - bw) / 2);
+  /* the glow centred on him, wherever he stands */
+  const cx = W > 0 ? Math.round(((figLeft + bw / 2) / W) * 100) : 50;
+  const glow = SHOW.glow.replace('at 50% 46%', `at ${cx}% 46%`);
   return (
     <div data-onebro-stage="1" style={{ position: 'relative', flex: 'none', width: m ? '100%' : fw, height: m ? m.stage : h }}>
-      <div aria-hidden="true" data-onebro-glow="1" style={{ position: 'absolute', left: 0, right: 0, top: -Math.round(lift / 2), bottom: 0, background: SHOW.glow, pointerEvents: 'none' }} />
-      <div aria-hidden="true" style={{ position: 'absolute', left: Math.round((W - sh.w) / 2), bottom: sh.bottom, width: sh.w, height: sh.h, borderRadius: '50%', background: SHOW.floor, pointerEvents: 'none' }} />
-      <div data-onebro-fig="1" style={{ position: 'absolute', left: Math.round((W - bw) / 2), bottom: -sink, width: bw, height: size, pointerEvents: 'none' }}>{figure(bw, size)}</div>
+      <div aria-hidden="true" data-onebro-glow="1" style={{ position: 'absolute', left: 0, right: 0, top: -Math.round(lift / 2), bottom: 0, background: glow, pointerEvents: 'none' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', left: sh.left, bottom: sh.bottom, width: sh.w, height: sh.h, borderRadius: '50%', background: SHOW.floor, pointerEvents: 'none' }} />
+      <div data-onebro-fig="1" style={{ position: 'absolute', left: figLeft, bottom: -sink, width: bw, height: size, pointerEvents: 'none' }}>{figure(bw, size)}</div>
+      {column ? <div style={{ position: 'absolute', zIndex: 1, left: 0, top: 0, width: m.col, height: m.stage }}>{column}</div> : null}
     </div>
   );
 }
@@ -637,11 +644,11 @@ function SkillList({ R, S, h, short, w, lifeDot }) {
   );
 }
 
-/* ── Character's page: what left Info (ELO, ATK and DEF of the weapon in your hand; a tap lights what feeds it),
-   the body's stats (broStats' rows of the held weapon: Defense, Armor, Dodge, Resist, Move speed) and the
-   shared lane's Points ── */
+/* ── Character's page: the body's stats (broStats' rows of the held weapon: Defense, Armor, Dodge, Resist, Move
+   speed) and the shared lane's Points.  (ELO, ATK and DEF were here for an hour of v2.3.7116; the owner's next
+   mockup put them back on Info, at the bro's left.) ── */
 const BODY_ROWS = Object.freeze(['def', 'armor', 'dodge', 'eres', 'move']);
-function CharacterPage({ R, short, row, lit, feeds, onTap, onLit, cw }) {
+function CharacterPage({ R, short, row }) {
   const held = (row && row.cat) || 'sword';
   const stats = broWeaponStats(R, held);
   const lv = say(SAY, 'oneBro.lv', { n: charLevel(R) });
@@ -657,28 +664,17 @@ function CharacterPage({ R, short, row, lit, feeds, onTap, onLit, cw }) {
       <b style={{ flex: 'none', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{r.value}</b>
     </div>
   ));
-  const three = row
-    ? (short
-      ? <StatBadges row={row} inline onTap={onTap} lit={lit} />
-      : <StatColumn row={row} w={cw} font={13} onTap={onTap} lit={lit} pair />)
-    : null;
   if (short) {
     return (
       <div data-onebro-page="character" data-onebro-short="" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
         <Head title={say(SAY, 'oneBro.character')} h={20} action={points} />
-        <div data-onebro-stats="" style={scroller}>
-          {three}
-          {feeds ? <LitPoints feeds={feeds} h={22} onOpen={onLit} /> : null}
-          {rows}
-        </div>
+        <div data-onebro-stats="" style={scroller}>{rows}</div>
       </div>
     );
   }
   return (
     <div data-onebro-page="character" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
       <Head title={say(SAY, 'oneBro.character')} right={lv} />
-      {three}
-      {feeds ? <LitPoints feeds={feeds} h={24} onOpen={onLit} /> : null}
       <div data-onebro-stats="" style={scroller}>{rows}</div>
       {points}
     </div>
@@ -748,29 +744,36 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
     if (st.page && st.page.kind === 'weapon') body = <WeaponPage R={R} cat={st.page.cat} short={short} />;
     else if (st.page && st.page.kind === 'life') body = <LifePage R={R} skill={st.page.key} short={short} />;
     else if (st.page && st.page.kind === 'character') {
-      body = <CharacterPage R={R} short={short} row={row} lit={feeds ? lit.kind : null} feeds={feeds} onTap={tapStat} onLit={openLit} cw={cw} />;
+      body = <CharacterPage R={R} short={short} row={row} />;
     } else if (st.page && st.page.kind === 'lifeskills') body = <LifeSkillsPage R={R} fresh={fresh} w={cw} h={pageH} short={short} />;
     else if (st.tab === 'skills') body = <SkillList R={R} S={S} h={bodyH} w={cw} short={short} lifeDot={unseen} />;
     else if (short) {
-      /* sideways: the bro on his glow at the left, the weapons (and their heading where it fits) beside him */
+      /* sideways: the bro on his glow at the left, beside him ELO, ATK and DEF in a row (v2.3.7116, the left
+         mockup: the short band has no room for a column) over the weapons, and their heading where it fits */
       const fw = Math.max(28, Math.round(bodyH * BRO_SHOW.FIG_W) + 4);
-      const headed = bodyH >= BRO_SHOW.HEAD_H + 20 + BRO_SHOW.GAP;
+      const badges = row ? 20 + BRO_SHOW.GAP : 0;
+      const headed = bodyH >= badges + BRO_SHOW.HEAD_H + 20 + BRO_SHOW.GAP;
+      const rowH = Math.max(14, bodyH - badges - (headed ? BRO_SHOW.HEAD_H + BRO_SHOW.GAP : 0));
       body = (
         <div data-onebro-show="info" style={{ display: 'flex', gap: 6, height: '100%', alignItems: 'stretch' }}>
           <Stage figure={figure} fw={fw} h={bodyH} />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: BRO_SHOW.GAP }}>
+            {row ? <StatBadges row={row} inline onTap={tapStat} lit={feeds ? lit.kind : null} /> : null}
             {headed ? <WeaponHead h={BRO_SHOW.HEAD_H} /> : null}
-            <ShowLevels R={R} h={headed ? bodyH - BRO_SHOW.HEAD_H - BRO_SHOW.GAP : bodyH} />
+            {feeds ? <LitPoints feeds={feeds} h={rowH} onOpen={openLit} /> : <ShowLevels R={R} h={rowH} />}
           </div>
         </div>
       );
     } else {
-      const m = broShowInfo(cw, bodyH);
+      /* v2.3.7116 (the owner's next mockup, "Putting elo, attack, and def on the left hand side"): the three a
+         column at the bro's left, a word over its number; while one is lit, its points in the weapons' place */
+      const m = broShowInfo(cw, bodyH, !!row);
+      const column = row ? <StatStack row={row} w={m.col} h={m.stage} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null;
       body = (
         <div data-onebro-show="info" data-onebro-figsize={m.size} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
-          <Stage figure={figure} cw={cw} m={m} />
+          <Stage figure={figure} cw={cw} m={m} column={column} />
           <WeaponHead h={m.head} />
-          <ShowLevels R={R} h={m.row} />
+          {feeds ? <LitPoints feeds={feeds} h={m.row} onOpen={openLit} /> : <ShowLevels R={R} h={m.row} />}
         </div>
       );
     }
