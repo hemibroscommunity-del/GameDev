@@ -649,7 +649,7 @@ export async function initPixiRenderer(canvas) {
    * @param {number} viewH - Logical viewport height
    * @param {Array} nfts - NFT catalogue
    */
-  function update(S, viewW, viewH, nfts) {
+  function update(S, viewW, viewH, nfts, frameStart) {
     const now = Date.now();
     /* v2.3.3469: `let` -- moved onto whole device pixels below, before
        anything is placed from it (THE CAMERA IN WHOLE DEVICE PIXELS) */
@@ -984,7 +984,9 @@ export async function initPixiRenderer(canvas) {
     update._lastStages.appMs = _t5 - _t4;
     /* v2.3.7186 (card PERF): drain at most 1-2 queued GPU texture pre-uploads
        within a 2 ms budget after rendering (skips busy frames). */
-    try { flushGpuUploads(app.renderer, _t5 - _t0); } catch (e) { /* best-effort */ }
+    /* v2.3.7195: simulation and early scene work spent this frame's time too. */
+    const elapsed = _t5 - (Number.isFinite(frameStart) ? frameStart : _t0);
+    try { flushGpuUploads(app.renderer, elapsed); } catch (e) { /* best-effort */ }
     /* v2.3.3152: every few seconds, Pixi's texture pool lets go of what has
        sat unused for 30 s (texturePoolTrim.js) */
     if (!(_t5 - (update._poolSweepAt || 0) < 5000)) { update._poolSweepAt = _t5; try { sweepTexturePool(_t5); } catch (e) { /* the pool as it was */ } }

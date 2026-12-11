@@ -150,12 +150,16 @@ export function wheelArtReady(arch) {
   return true;
 }
 
-function loadLook(k) {
+function loadLook(k, inPlay = false) {
   if (k === 'snowman') return Promise.all([loadSnowmanSprites(), fx().then((m) => m.ensureSnowballBurstTex())]);
   if (k === 'slime') return loadSlimeSprites();   /* v2.3.5256 */
   const tasks = [];
   const v = VARIANT_SPRITES[k];
-  if (v && v.load) tasks.push(v.load());
+  /* v2.3.7195: the Wheel needs every combat strip (including the skeleton a
+     mummy can become immediately). Only the ground loot may arrive later.
+     A zone preload still waits on the whole bundle. */
+  if (inPlay && v && v.loadCombat) tasks.push(v.loadCombat());
+  else if (v && v.load) tasks.push(v.load());
   const mv = MONSTER_VARIANTS[k];
   const fam = mv ? recolorFamilyOf(mv) : null;
   if (fam) tasks.push(loadMonsterRecolor(fam, mv.recolor));
@@ -199,8 +203,16 @@ function want(k, now) {
   const e = { state: 'loading', gen: _gen, t0: now, lastNear: now };
   _looks.set(k, e);
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  Promise.resolve().then(() => loadLook(k)).then(() => {
+  Promise.resolve().then(() => loadLook(k, true)).then(() => {
     if (e.gen !== _gen || _looks.get(k) !== e) { lateFree(k); return; }
+    /* A missing strip can settle with no frames. Drop that memoised load
+       so the existing five-second retry can actually fetch the body. */
+    const v = VARIANT_SPRITES[k];
+    if (v && v.loadCombat && !v.walk.has()) {
+      e.state = 'failed';
+      freeLook(k);
+      return;
+    }
     e.state = 'ready';
     const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
     wheelArtStats.loads++;

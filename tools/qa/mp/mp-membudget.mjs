@@ -421,6 +421,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
         s.packOutMB = pack === 'out' ? packOut(s.packQueue) : 0;
         s.label = label + packWords(pack, s.packQueue, s.buffersMB);
       }
+      /* v2.3.7195: count shared rows separately from sources, and watch
+         for full-colour fallbacks at the fight and on each return. */
+      s.art = await P.page.evaluate(() => {
+        const p = window.__btPalette?.(), l = window.__btPaletteLoad?.();
+        return { plots: l?.plotRows, rows: p?.rowsUsed, full: p?.rowsFull, rgba: p?.pagesRgba };
+      });
       s.trail = tr.seen;
       s.workers = await workers();
       /* v2.3.3717: what the ground worker was asked (ground-worker.js DIET) -- v2.3.5005: and
@@ -456,7 +462,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         }
       }
       const row = Object.fromEntries(Object.keys(READ).map((k) => [k, READ[k](s)]));
-      console.log(`    ${s.label}: ${Object.entries(row).map(([k, v]) => `${k} ${v}`).join(', ')} (gpu settled ${s.gpuSettled})`);
+      console.log(`    ${s.label}: ${Object.entries(row).map(([k, v]) => `${k} ${v}`).join(', ')} (gpu settled ${s.gpuSettled}, art ${JSON.stringify(s.art)})`);
       return s;
     };
 

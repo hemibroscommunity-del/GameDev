@@ -200,7 +200,7 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m) {
     frames.push(t);
   }
   wantFramePack(numSrc, frames.map((t) => t.frame));   /* v2.3.5257: framePack.js */
-  if (stripFrameMs() > 0) queueGpuUpload(numSrc, { priority: /walk|idle|hop/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
+  if (stripFrameMs() > 0) queueGpuUpload(numSrc, { priority: /walk|idle|hop|run-/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
   if (numSrc._btPal && numSrc._btPal.lit) noteShape('strip', numSrc._btPal.stride, numSrc._btPal.shapeRows);   /* v2.3.6961: the probe's count (card LIT) */
   _readStats.strips++;
   const ms = performance.now() - _madeT0;
@@ -510,7 +510,7 @@ function _stripFrames(bundle, url, fw, fh, img, n, packed, read, wholeCv) {
       frames.push(t);
     }
     if (numSrc) wantFramePack(numSrc, frames.map((t) => t.frame));   /* v2.3.5257: framePack.js */
-    if (stripFrameMs() > 0) queueGpuUpload(src, { priority: /walk|idle|hop/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
+    if (stripFrameMs() > 0) queueGpuUpload(src, { priority: /walk|idle|hop|run-/.test(String(url)) ? 0 : 1 });   /* v2.3.7186 (card PERF): pre-upload ahead of first draw */
     if (_verify) _verify.set(url, { frames, fw, fh });
     return frames;
 }
