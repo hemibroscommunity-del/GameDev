@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "a3e6058185683e431f6fd87204f663394fd8377c",
+  "tree": "4726a3fcbe68b9cbf1983eaef231e3fbc045c6ba",
+  "committedAt": "2026-12-11T21:47:28Z",
+  "subject": "v2.3.7195: free 66 town palette rows and prioritize combat art (card PERF) (#2653)",
+  "files": 10297,
+  "bytes": 1173723526,
+  "listingSha256": "7e9b60225e89202fe4d1b1e5b1164f2f2a33f65e1fcfe98f2110d1a1cb2f95b5",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
