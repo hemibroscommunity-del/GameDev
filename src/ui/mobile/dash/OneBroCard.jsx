@@ -74,9 +74,10 @@ import { say } from '@/game/say.js';
 import { sheetOwn, sheetLive, subscribeSheet } from '@/game/playerSheet.js';   /* v2.3.6933: ELO, ATK and DEF (card OG part 13) */
 import { ownRow, SHARED_LANE_KEY } from '@/game/sheetDraw.js';   /* v2.3.7116: + the shared lane, Character's Points */
 import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
-import { StatBadges, StatColumn, StatStack, LitPoints } from './StatBadges.jsx';   /* v2.3.7116: + StatStack, the showcase's left column */
+import { StatBadges, StatColumn, StatStack, StatRows, LitPoints } from './StatBadges.jsx';   /* v2.3.7116: + StatStack, the showcase's left column */
 import { midCardWanted, midCardBox } from '@/game/midCard.js';   /* v2.3.7113: the owner's mockup (2026-12-08) */
-import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '@/game/broShow.js';   /* v2.3.7116: the showcase mockup (2026-12-11) */
+import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '@/game/broShow.js';
+import { sideBroInfo, SIDE_PANELS } from '@/game/sidePanels.js';   /* v2.3.7117: the card standing up in the sideways phone's left panel (card OG part 43) */   /* v2.3.7116: the showcase mockup (2026-12-11) */
 import { portraitStore, portraitSrc } from '../sheet/portraitStore.js';
 import { charLevel } from './gearStats.js';
 
@@ -720,7 +721,7 @@ function LifeSkillsPage({ R, fresh, w, h, short }) {
  *   short      the sideways band's short row
  *   S          the game's state (v2.3.6933: the worker's caps, for the sheet's row)
  */
-export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
+export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }) {
   const st = useOneBro();
   const own = useOwnSheet(S);   /* S: the game's state, handed in (the cap), never read from the window */
   const row = ownRow(own.sheet, R && R.activeSlot, own.live);   /* v2.3.6933: null: no row drawn */
@@ -753,7 +754,22 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short }) {
       body = <CharacterPage R={R} short={short} row={row} />;
     } else if (st.page && st.page.kind === 'lifeskills') body = <LifeSkillsPage R={R} fresh={fresh} w={cw} h={pageH} short={short} />;
     else if (st.tab === 'skills') body = <SkillList R={R} S={S} h={bodyH} w={cw} short={short} lifeDot={unseen} />;
-    else if (short) {
+    else if (side) {
+      /* v2.3.7117 (card OG part 43; the owner's sideways mockups: "Make landscape look like this"): the card
+         standing up in the left bar -- the bro on his glow, his HP, MP and EN bars (GearTab's own, handed in),
+         ELO, Attack and Defense a row each, a thin line, the three weapons; while ATK or DEF is lit, its points
+         in the weapons' place (src/game/sidePanels.js sideBroInfo) */
+      const m = sideBroInfo(cw, bodyH);
+      body = (
+        <div data-onebro-show="side" data-onebro-figsize={m.size} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
+          <Stage figure={figure} cw={cw} m={m} />
+          {bars ? bars(m.barThick, cw, m.barGap) : null}
+          {row ? <StatRows row={row} h={m.rowH} gap={m.rowGap} font={m.font} long={m.long} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null}
+          {m.line ? <div aria-hidden="true" data-onebro-line="1" style={{ flex: 'none', height: SIDE_PANELS.LINE, margin: `${SIDE_PANELS.LINE_AIR}px 0`, background: SHOW.line }} /> : null}
+          {feeds ? <LitPoints feeds={feeds} h={m.lev} onOpen={openLit} /> : <ShowLevels R={R} h={m.lev} w={cw} />}
+        </div>
+      );
+    } else if (short) {
       /* sideways: the bro on his glow at the left, beside him ELO, ATK and DEF in a row (v2.3.7116, the left
          mockup: the short band has no room for a column) over the weapons, their pictures as large as the rest */
       const fw = Math.max(28, Math.round(bodyH * BRO_SHOW.FIG_W) + 4);

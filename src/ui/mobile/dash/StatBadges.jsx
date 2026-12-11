@@ -22,6 +22,7 @@ import { sheetNum } from '@/game/sheetDraw.js';
 import { feedPointsTotal } from '@/game/statTap.js';
 import { SAY as SHEET } from '@/data/say/sheetDraw.js';
 import { say } from '@/game/say.js';
+import { SAY as SIDE_SAY } from '@/data/say/sidePanels.js';   /* v2.3.7117: the side panel's rows (card OG part 43) */
 
 const FONT = 11;   /* the owner's floor for anything in the card */
 /* the pictures: already on the page (the bottom bar's Ranks trophy; the hero sheet's blade and shield) */
@@ -200,6 +201,58 @@ export function StatStack({ row, w, h, font, onTap, lit }) {
       <StackRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
       <StackRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
       <StackRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
+    </div>
+  );
+}
+
+/* ═══ v2.3.7117: THE THREE AS ROWS, IN THE SIDEWAYS PHONE'S LEFT PANEL (card OG part 43) ═══
+ * The owner's sideways mockup ("Make landscape look like this"): under the bro and his bars, ELO, Attack and
+ * Defense a row each -- the badge's picture, the word, the number at the row's right.  ATK and DEF stay buttons
+ * (a tap lights what feeds them, the gold ring); the badges' hooks kept (`data-stat-badges`, `data-stat-badge`,
+ * `data-n`, `data-lit`), and `data-stat-rows` for the panel's. */
+const ROW_WORD = Object.freeze({ elo: 'sidePanels.elo', atk: 'sidePanels.atk', def: 'sidePanels.def' });
+const ROW_SHORT = Object.freeze({ elo: 'sidePanels.elo', atk: 'sidePanels.atkShort', def: 'sidePanels.defShort' });
+function SideRow({ kind, n, onTap, lit, aria, h, font, long }) {
+  const pic = Math.max(11, Math.min(h - 3, 15));   /* sidePanels.js ROW_PIC */
+  const style = {
+    position: 'relative', flex: 'none', height: h, display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, margin: 0,
+    padding: '0 3px', borderRadius: 6, boxSizing: 'border-box', width: '100%',
+    background: lit ? 'rgba(255, 214, 107, 0.12)' : 'transparent', border: `1px solid ${lit ? LIT : 'transparent'}`,
+    boxShadow: lit ? '0 0 6px 1px rgba(255, 214, 107, 0.5)' : 'none',
+    color: '#F3EBD8', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', touchAction: 'manipulation',
+    fontSize: font, fontWeight: 800,
+  };
+  const body = (
+    <>
+      <img src={STAT_BADGE_ICON[kind]} alt="" draggable={false} style={{ flex: 'none', width: pic, height: pic, objectFit: 'contain', pointerEvents: 'none' }} />
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', color: STACK_TONE[kind] }}>{say(SIDE_SAY, (long ? ROW_WORD : ROW_SHORT)[kind])}</span>
+      <span data-stat-num="" style={{ flex: 'none', fontWeight: 900, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{sheetNum(n)}</span>
+    </>
+  );
+  const data = { 'data-stat-badge': kind, 'data-n': n, 'data-lit': lit ? '1' : undefined };
+  if (!onTap) return <span {...data} role="img" aria-label={aria} style={style}>{body}</span>;
+  return (
+    <button type="button" {...data} aria-pressed={!!lit} aria-label={aria}
+      onClick={(e) => { e.stopPropagation(); onTap(kind); }}
+      style={{ ...style, cursor: 'pointer', fontFamily: 'inherit' }}>
+      {body}
+    </button>
+  );
+}
+/**
+ * The three as rows (the side panel's).
+ *   row   sheetDraw's row     h  a row's height     gap  between rows     font  the words' and numbers' size
+ *   long  "Attack" and "Defense" (else "ATK" and "DEF": sidePanels.js sideRowWords)
+ *   onTap (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
+ */
+export function StatRows({ row, h, gap, font, long, onTap, lit }) {
+  if (!row) return null;
+  const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
+  return (
+    <div data-stat-badges={row.style} data-stat-rows="1" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap }}>
+      <SideRow kind="elo" n={row.elo} h={h} font={font} long={long} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
+      <SideRow kind="atk" n={row.atk} h={h} font={font} long={long} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
+      <SideRow kind="def" n={row.def} h={h} font={font} long={long} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
     </div>
   );
 }

@@ -878,6 +878,24 @@ Screens: one-bro, one-bro-skills, one-bro-worn, one-bro-lit, one-bro-character
 
 Sources: src/game/oneBro.js, src/game/wornLook.js, src/game/statTap.js, src/game/midCard.js, src/game/broShow.js, src/ui/mobile/dash/StatBadges.jsx, src/ui/mobile/dash/OneBroCard.jsx, src/ui/mobile/dash/GearTab.jsx, src/ui/mobile/BottomDashboard.jsx, src/ui/mobile/dash/MorePanel.jsx, server/test/one-bro.test.mjs, tools/qa/mp/mp-onebro.mjs
 
+## Sideways, the band open: the two side panels (v2.3.7117, card OG part 43)
+Screens: side-panels, side-panels-item
+
+**What it is for:** The owner, 2026-12-11, with two ChatGPT mockups drawn over this game's own sideways screenshot: *"Make landscape look like this"*. On a phone on its side with the band open, the world above the band is held to 2.2 : 1 (`sheetGeometry oneBandFootprint`), so its two sides were black bars (136 px each at 844 x 390). The mockups put them to work and leave the world clean.
+
+**Decisions, and why:**
+- **The left panel is the Bro tab's Info card standing up** (`OneBroCard` `side`): the bro on his glow, the HP, MP and EN bars (the HUD's numbers, which leave the world), ELO, Attack and Defense a row each (picture, word, number at the right; ATK and DEF still light what feeds them), a thin line, the three weapons. The Info | Skills pill stays, so Skills, Character and Life skills are a tap away in the same panel. On the narrowest panel (an iPhone with the wider Island, ~82 px inside) the rows say ATK and DEF; the words drop to 11 px before that (`sideRowWords`).
+- **The right panel is "Quest" with the bell, then the quest you follow** with its giver's face: the corner card's own choice (`QuestCard.jsx`: the quest you track first, else the tour's next giver). A brand-new bro, before any tutorial quest (the tour is silent then), reads "Talk to Mayor Bro, He has your first quest". The coach's "Talk to Mayor Bro" card steps aside while it shows (its ring and arrow stay): the panel says the same.
+- **The band is Inventory and Equipped, half each**, with the mockup's heads (the bag's picture and "Inventory", All Items and the coins; the loadout picture and "Equipped"). The card that stood between them is the left panel now, so the squares grow to the band's height (40 px at 844 x 390).
+- **The five buttons are the band's bottom row, the fold at their right** (the mockup), by CSS alone: the two rows are pinned where the other was, so no geometry changes. With the Bro page open the panels sit in the band's page box, whose room for the buttons moves below it too.
+- **A bag item picked is a bar in the buttons' place** (the second mockup): its picture, name and stars, up to three stats against what you wear ("Defense 9 → 12", green up, red down: the card's own `gainRows`, the piece against the piece you wear), its main action (Equip...) with "⋯" where it has more, and the ✕. The bro stays on the left.
+- **Only while it fits and the band rests on its columns**: a phone on its side (`bandSideways`), the band open, both bars at least 84 px after the iPhone's side insets (an iPhone SE on its side has 58 px bars and keeps the band of three). Folded, or with a page open (Quests, Ranks...), the panels go and the HUD comes back. Another player's panels (Inspect) keep the three.
+- **The minimap stays on the world for now**: the game's canvas covers the world alone, so moving it into the right panel is renderer work (a later piece). The mockup's whole-sheet preview (how your DEF would change with the piece on) needs the worker's sheet (a later piece); today's bar compares the two pieces.
+
+**Please don't suggest:** a HUD over the world while the panels show (its bars are the left panel's); putting the card back between the bag and the gear sideways (the left panel is the card); moving the controls into the bars (the band open hides the controls: sideways the world above an open band is 260 px tall, `bandSideways.js`).
+
+Sources: src/game/sidePanels.js (the switch, the boxes, the left panel's Info, the bus); src/ui/mobile/dash/SidePanels.jsx, GearTab.jsx (`sideMode`, the bar), OneBroCard.jsx (`side`), StatBadges.jsx (`StatRows`); src/ui/hud/TapAway.jsx (the bell); src/styles/game.css (`html.bt-side-panels`); server/test/side-panels.test.mjs; tools/qa/mp/mp-sidepanels.mjs. `?sidepanels=0`: the sideways band as it was.
+
 ## Another player, inside the dashboard (v2.3.6926, card OG part 5)
 Screens: dash-inspect
 

@@ -33,6 +33,8 @@ import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';
 import { swallowTapClick } from '@/ui/swallowTapClick.js';
 import { SAY } from '@/data/say/ogHud.js';
 import { say } from '@/game/say.js';
+import { sideBellBox } from '@/game/sidePanels.js';   /* v2.3.7117: the bell in the sideways phone's right panel (card OG part 43) */
+import { useSidePanels } from '@/ui/mobile/useSidePanels.js';
 
 /** Is the tap-away on in this look (the former look, `?tapaway` not thrown)? */
 export function tapAwayOn() { return tapAwayLive(ui2FrameOn()); }
@@ -145,6 +147,7 @@ export function AlertsBell({ mini, plate, stateRef }) {
   const on = tapAwayOn();
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
+  const sp = useSidePanels();   /* v2.3.7117: sideways with the side panels, the bell is the right panel's (card OG part 43) */
   useEffect(() => {
     if (!on) return undefined;
     const bump = () => setTick((n) => n + 1);
@@ -152,7 +155,7 @@ export function AlertsBell({ mini, plate, stateRef }) {
     return () => { for (const f of offs) { try { f(); } catch (e) { /* gone */ } } };
   }, [on]);
   /* QA only: the bell's place and number, for mp-oghud */
-  const box = on ? bellBox(mini, plate, winVh() <= 480) : null;   /* sideways beside it (hudArt.css's own short screen) */
+  const box = on ? (sp.shown && sideBellBox(sp.box)) || bellBox(mini, plate, winVh() <= 480) : null;   /* sideways beside it (hudArt.css's own short screen); v2.3.7117: in the right side panel's head while it shows */
   const n = box ? bellMark(notifUnread(getS())) : 0;
   useEffect(() => {
     try { window.__btBell = () => (box ? { ...box, n, open } : null); } catch (e) { /* QA only */ }

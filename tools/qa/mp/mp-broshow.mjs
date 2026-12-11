@@ -252,7 +252,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways ── */
-  const Q = await H.newPlayer(browser, { name: 'Broshowside', wsPort, webPort, world: 'wheel', viewport: { width: 844, height: 390 }, touch: true, lookDefault: true });
+  /* v2.3.7117: the short band's card, as the side panels leave it (`?sidepanels=0`; a phone too narrow for them
+     draws it too): mp-sidepanels plays the default */
+  const Q = await H.newPlayer(browser, { name: 'Broshowside', wsPort, webPort, world: 'wheel', viewport: { width: 844, height: 390 }, touch: true, lookDefault: true, query: 'sidepanels=0' });
   try {
     if (!(await inWorld(Q, rec, 'sideways'))) return;
     /* the same weapons as upright: a new bro with none has a sheet of noughts, and the card draws no three for it */

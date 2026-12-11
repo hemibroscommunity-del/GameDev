@@ -986,6 +986,33 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
+  /* v2.3.7117 (card OG part 43): a phone on its side with the band open -- the two side panels (src/game/sidePanels.js) */
+  { id: 'side-panels', group: 'Dashboard', title: 'Sideways, the band open: the two side panels', views: ['landscape'],
+    about: 'A phone on its side with the band open (the owner, 2026-12-11, with two mockups: "Make landscape look like this"): the world\'s two bars hold a panel each. Left: the Info | Skills pill, the bro on a soft blue glow, his HP, MP and EN bars, ELO, Attack and Defense a row each (its picture, its word, its number), a thin line, the three weapons\' pictures and levels. Right: "Quest" with its scroll and the bell, then the quest you follow with its giver\'s face ("Talk to Mayor Bro" for a new bro). The world has no HUD over it (its bars are the left panel\'s) and no coach card for Mayor Bro. The band: "Inventory" (the bag\'s picture, All Items, the coins) and "Equipped" share its width, nine squares each, over the five buttons, the fold at their right. `?sidepanels=0`: the band of three panels, the HUD on the world.',
+    run: async ({ P }) => {
+      await unfoldBand(P);
+      await evalIn(P, () => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+      await wait(P, 1500);
+      if (!(await has(P, '[data-side-panel="left"]'))) return 'no side panels (a narrow phone, or ?sidepanels=0)';
+    } },
+  { id: 'side-panels-item', group: 'Dashboard', title: 'Sideways, the band open: a bag item picked', views: ['landscape'],
+    about: 'The same with a bag item tapped (the owner\'s second mockup): the five buttons\' row is the item\'s bar -- its picture and name with its stars, up to three of its stats against what you wear ("Defense 9 → 12", the new number green when it is more, red when less), Equip (or the item\'s own main action, with "⋯" for the rest) and the ✕ that puts it down. The bro stays in the left panel; the picked square wears the blue ring.',
+    run: async ({ P }) => {
+      await unfoldBand(P);
+      await evalIn(P, () => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+      await wait(P, 1500);
+      const ok = await evalIn(P, () => {
+        const tiles = Array.from(document.querySelectorAll('[data-gear-bag] [data-bag-key]'));
+        const t = tiles.find((el) => /^stash/.test(el.getAttribute('data-bag-key'))) || tiles[0];
+        if (!t) return false;
+        t.click();
+        return true;
+      });
+      await wait(P, 800);
+      if (!ok) return 'nothing in the bag to pick';
+      if (!(await has(P, '[data-gear-bar="1"]'))) return 'no item bar (a narrow phone, or ?sidepanels=0)';
+    },
+    after: async ({ P }) => { await evalIn(P, () => { const x = document.querySelector('[data-gear-bar="1"] [data-gear-card-close]'); if (x) x.click(); }).catch(() => {}); } },
   /* v2.3.6924 (card OG part 3): ONE BRO TAB under the former look -- Info (the bro, three chips) and Skills (the ten) */
   ...[['one-bro', 'info', 'The one Bro tab: Info', 'Gear and Bro as ONE tab, "Bro" (the owner, 2026-12-01: "I really like the system prototyped here where "bro" is consolidated into one menu"): the row Close, Bro, Quests, Ranks, Codex, More; the bag at the left, Equipped at the right with a Pet bar under the nine, and the middle card on Info: the bro wearing his gear, his name and Lv, and beneath him three chips, Sword, Bow and Staff, each Lv N and a thin XP bar. On the bro (v2.3.6935, card OG part 15), once the worker sends your sheet: ELO (the Ranks trophy) top left, ATK (a blade) bottom left, DEF (a shield) bottom right, each its picture and number, all three of the weapon in your hand; his name and Lv over him. ?onebro=0 the two tabs. Since v2.3.7116 (card OG part 42, the owner\'s showcase mockups) Info and Skills are one gold pill and Info is the bro, large, on a soft blue glow with a shadow at his feet, ELO, ATK and DEF a column at his left (each its word over a large number; a tap on ATK or DEF lights what feeds it), then the three weapons, each its picture large (35 px on a phone) with its level on a tag at its corner (no heading, the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary weapon skill icons"; no name); `?broshow=0` the card before.'],
     ['one-bro-skills', 'skills', 'The one Bro tab: Skills', 'The middle card\'s Skills half of the pill (v2.3.7116, card OG part 42, the owner\'s showcase mockup): a list of doors, Character (your face), Sword, Bow and Staff (each Lv N), Life skills, a thin line between two, each a tap to its page in the card (upright; sideways the five are squares in one row). `?broshow=0`: the ten life skills as picture tiles (v2.3.6928).'],
