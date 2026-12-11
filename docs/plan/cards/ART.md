@@ -1184,6 +1184,18 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   worker are untouched. A phone run (`newbro=1&tryon=copper`, today's
   default look) saw him standing in his copper pieces, the menus' figure
   too, with an empty bag; the guard's check 7 holds the read.
+- **The owner's word on it, and a second try** (seen through `?tryon`):
+  *"I think the armor is too small on the screen. It needs to be larger.
+  I also done like the hole in the back so you can see the pants of the
+  character"*. The first prompts asked for plates *"shaped to his legs ...
+  not chunky, not bulky"*: at the game's size it read as little more than a
+  colour on him, and from behind his trousers showed at the seat and
+  between the leg plates' straps. The page's step 10 now has a second try:
+  A2 and B2, Gemini's edits OF the two pictures the armour was cut from
+  (`newbro-gear.py --page` hands them back as
+  `public/tools/mannequin/armour-{legs,full}-now.jpg`), bigger and standing
+  out from him, closed all round, the mail skirt to mid-thigh; the cut is
+  unchanged (legs = A2 less his picture, chest = B2 less A2), the tee kept.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

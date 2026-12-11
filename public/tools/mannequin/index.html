@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#armour">step 10, his armour and shirt</a></b> (a test on his standing, before more motions). Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game); step 9, his dodge roll, waits for it.</p>
+  <p class="sub"><b>Now: <a href="#armour-again">step 10's second try, bigger armour with no gaps</a></b> (two edits of your armour pictures). Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game), and step 10's first armour and shirt are on his standing; step 9, his dodge roll, waits for it.</p>
 </header>
 
 <div class="card">
@@ -364,6 +364,39 @@
     <li>Nothing else changed: not his face, his skin, his trousers, his boots or the white.</li>
   </ul>
   <p class="mut">Not quite right? Say what to change in the same chat ("more detail in the steel", "slimmer shoulder plates", "keep his face exactly as it was"). It's your design: ask for the look you want.</p>
+
+  <!-- v2.3.7165: the second try (the owner: "I think the armor is too small on the screen. It needs to be larger. I also done like the hole in the back so you can see the pants of the character"); its words in ./app.js p-legs2, p-chest2; its pictures written by tools/art/figure-render/newbro-gear.py --page -->
+  <h3 id="armour-again">Second try: bigger, and no trousers showing</h3>
+  <p>The armour from your first edits is in the game, but it reads too small, and from behind his trousers show. So: two more edits, <b>of the two armour pictures you already made</b>. The shirt (C) stays as it is.</p>
+  <p><b>Save both</b>:</p>
+  <div class="pics">
+    <figure>
+      <img src="armour-legs-now.jpg" alt="His leg armour, five directions">
+      <figcaption>1. His leg armour now (your picture A).</figcaption>
+    </figure>
+    <figure>
+      <img src="armour-full-now.jpg" alt="His full armour, five directions">
+      <figcaption>2. His full armour now (your picture B).</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" href="armour-legs-now.jpg" download="brotown-armour-legs-now.jpg">Save picture 1</a>
+    <a class="btn" href="armour-full-now.jpg" download="brotown-armour-full-now.jpg">Save picture 2</a>
+  </div>
+  <h3>A2. Bigger leg armour (a new chat, picture 1 attached)</h3>
+  <div class="prompt" id="p-legs2"></div>
+  <div class="row"><button class="btn brass" data-copy="p-legs2">Copy</button></div>
+  <h3>B2. Bigger chest armour (the SAME chat, right after A2, picture 2 attached)</h3>
+  <p class="mut">Picture 2 only shows the design: Gemini edits the picture it just made in A2.</p>
+  <div class="prompt" id="p-chest2"></div>
+  <div class="row"><button class="btn brass" data-copy="p-chest2">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>Clearly bigger than before: plates that stand out past his body, broad shoulders.</li>
+    <li>No olive trousers anywhere in A2 or B2, the two back views included.</li>
+    <li>A2 has armour on his legs only (his chest still bare); B2 keeps A2's legs exactly.</li>
+    <li>The same five figures, the same size and in the same places; his face, skin and boots unchanged.</li>
+  </ul>
 </div>
 
 <div class="card send">
@@ -379,7 +412,7 @@
     <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
     <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
     <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
-    <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which).</li>
+    <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which). The second try: A2 and B2.</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

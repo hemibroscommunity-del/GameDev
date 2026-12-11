@@ -179,6 +179,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7165: the mannequin page's step 9, the motion picture a direction for his dodge roll (the owner: "Go recommended", 2026-12-10; picture 1 is step 7's look): ONE forward roll on the spot keyed on the plain figure, filmed from the five facings */
   fam('mannequin-roll-pictures', 'made', 'public/tools/mannequin/roll-guide-{east,north,northeast,south,southwest}.png',
     { tool: 'tools/art/figure-render/roll-guide.mjs', sources: 'none: the roll is keyed in the tool (KEYS) on a figure of capsules', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7165: the mannequin page's step 10 second try (the owner: "I think the armor is too small on the screen. It needs to be larger. I also done like the hole in the back so you can see the pants of the character"): the two Gemini pictures the game's armour was cut from, handed back to edit again */
+  fam('mannequin-armour-pictures', 'made', 'public/tools/mannequin/armour-{legs,full}-now.jpg',
+    { tool: 'tools/art/figure-render/newbro-gear.py', sources: 'docs/design/owner-2026-12-08-mannequin/gear-{legs,chest}-gemini.jpg (CREDITS.md, the Gemini row), copied as they are (--page)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',

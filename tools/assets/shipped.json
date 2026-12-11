@@ -2841,6 +2841,8 @@
     {"path":"public/sprites/world/ore-vein.webp","bytes":78748,"sha256":"2012d0112993707a16e27afb4edf26d4219266820e951003a0efe39e57fda931","family":"world-originals","kind":"supplied"},
     {"path":"public/tools/bro-proof/smooth.png","bytes":1897,"sha256":"b49b8d6807b0cee89293ed35243fc2218fae8a3b28e87317e93196d37bf5233e","family":"bro-proof-pictures","kind":"made"},
     {"path":"public/tools/bro-proof/tidy.png","bytes":1856,"sha256":"38e7e4eb72535a995f9c7228512c9b5678046fe340aa3331442b43335f40b097","family":"bro-proof-pictures","kind":"made"},
+    {"path":"public/tools/mannequin/armour-full-now.jpg","bytes":669071,"sha256":"5d93444aed0952a8a98f9fd625f6174005d3eaabb9ffcd90d84717c80d2b5086","family":"mannequin-armour-pictures","kind":"made"},
+    {"path":"public/tools/mannequin/armour-legs-now.jpg","bytes":556710,"sha256":"98a16fc0764b4e8df305e949ca203c23490f81be497248f737016cadea30edff","family":"mannequin-armour-pictures","kind":"made"},
     {"path":"public/tools/mannequin/his-run-look.png","bytes":136107,"sha256":"839baa6354cf52263bead8f4ce91d86b8f2b7bf6b0f695fc2001ce3ab25e1930","family":"mannequin-stand-pictures","kind":"made"},
     {"path":"public/tools/mannequin/his-standing.png","bytes":280919,"sha256":"c7b0f4290a83b5c8d097e7732729bf3bbc72d81f76c0fc69fdf2401f3d587204","family":"mannequin-stand-pictures","kind":"made"},
     {"path":"public/tools/mannequin/hit-guide-east.png","bytes":31273,"sha256":"cd7bd7ab0fe25298fbbc75c8bb9604c71ba1c0ce98bb46e44020348e74b4e8de","family":"mannequin-hit-pictures","kind":"made"},

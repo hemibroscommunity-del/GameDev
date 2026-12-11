@@ -47,12 +47,13 @@ beard (its line-up, its cut and its laying in, reused):
   - written to src/rendering/newBroGear.js (never edit by hand): the facings
     each layer was found in.
 
-  python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png]
+  python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png] [--page]
 """
 import argparse
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import zlib
 
@@ -76,6 +77,7 @@ STRIP, STAND, GRID = BEARD.STRIP, BEARD.STAND, BEARD.GRID
 CELL, UP = STRIP.CELL, STRIP.UP
 OUT = os.path.join(REPO, 'public', 'sprites', 'newbro', 'gear')
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroGear.js')
+PAGE = os.path.join(REPO, 'public', 'tools', 'mannequin')   # --page: A and B for step 10's second try
 LAYERS = ('shirt', 'legs', 'chest')   # the order the game draws them in, over him
 DIFF = 45          # colour distance (RGB, each blurred a pixel) over which a pixel changed
 CHROMA = 2         # a colour's colour (Cb, Cr) counts this many times its lightness in a distance
@@ -297,6 +299,8 @@ def main(argv):
     ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
     ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
     ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
+    ap.add_argument('--page', action='store_true',
+                    help="also write A and B, as they are laid in, for the mannequin page's step 10 second try (PAGE)")
     o = ap.parse_args(argv)
 
     before = BEARD.rgb(BEARD.BEFORE)
@@ -407,6 +411,13 @@ def main(argv):
     for line in notes:
         print(line)
     print(f'the tee\'s white: {white:.1f}')
+    if o.page:
+        # v2.3.7165: the owner, of the armour laid in: "I think the armor is too small on the screen. It
+        # needs to be larger. I also done like the hole in the back so you can see the pants of the
+        # character".  The page's second try edits A and B themselves (bigger, closed all round), so the
+        # page hands back the two pictures the game's armour was cut from
+        for src, name in ((o.legs, 'armour-legs-now.jpg'), (o.chest, 'armour-full-now.jpg')):
+            shutil.copyfile(src, os.path.join(PAGE, name))   # as Gemini gave them back (re-saved, a JPEG only grows)
 
     if o.preview:
         k2 = 2

@@ -154,6 +154,27 @@ const PROMPTS = {
     'Finely painted, believable cloth, not cartoonish: the folds follow his body and his arms. In the same painted style as him, with the same clean dark outline and the same light. Plain light grey all over, with no print, logo, pattern or stripes: my game recolours it to each shirt colour.',
     'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his arms, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the T-shirt.',
   ].join('\n\n'),
+  /* v2.3.7165: step 10's second try.  The owner, of the armour laid in (seen with ?tryon=copper): "I think the
+     armor is too small on the screen. It needs to be larger. I also done like the hole in the back so you can
+     see the pants of the character".  The first prompts asked for armour "shaped to his legs ... not chunky,
+     not bulky", and at the game's size it read as little more than a colour on him; from behind, his olive
+     trousers showed at the seat and between the leg plates' straps.  So the same two edits again, ON the
+     pictures the game's armour was cut from (newbro-gear.py --page writes them): bigger, standing out from
+     him, and closed all round.  Still real, well made: the owner's first ask stands ("I don't want it looking
+     like a badly drawn cartoon").  The legs first, then the chest on the legs' picture in the same chat, as
+     before, so the cut is the same: legs = A less his picture, chest = B less A. */
+  'p-legs2': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions, wearing steel leg armour.',
+    'Edit this picture: make his leg armour bigger and bolder, the same in all five views, so it reads clearly when the figure is small on a phone screen. Thicker plates that stand out from his legs, larger knee guards, and the plates wrapping all the way round each leg, front, sides and back, from the tops of his boots up to his waist, with a plate piece covering his hips and seat. None of his trousers may show from any side, the back views included.',
+    'Keep the same design, steel, straps and painted finish: real, well-made armour, finely painted, in the same style as him with the same clean dark outline and the same light. Bold and solid, but not cartoonish or toy-like.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are: his pose, his bare upper body, his face, his skin, his boots and the plain white background all untouched. Only the leg armour changes.',
+  ].join('\n\n'),
+  'p-chest2': [
+    'Now edit the picture you just made (not the one I am attaching now): add his upper-body armour, matching his new leg armour, the same in all five views.',
+    'The picture I am attaching shows the design: the same breastplate and backplate, shoulder plates, arm plates, steel gauntlets and mail skirt. Make them bigger and bolder, as you made the legs: broad shoulder plates that stand out past his shoulders, a breastplate and backplate that stand out from his body, thicker arm plates and gauntlets with no skin showing between them, and the mail skirt longer, down to the middle of his thighs, all the way round. None of his trousers showing anywhere, front or back.',
+    'Real, well-made armour in the same steel and painted finish as his legs, with the same clean dark outline and the same light. Bold and solid, but not cartoonish or toy-like.',
+    'Change nothing else: the same picture at the same size, the five figures exactly where they are, his pose, his face, his leg armour, his boots and the plain white background untouched. Only add the upper-body armour.',
+  ].join('\n\n'),
   'p-beard': [
     'Attached is a picture of my game\'s hero standing, seen from five directions.',
     'Edit this picture: give him a full, thick, dark brown beard with a moustache, reaching down to the top of his chest, the same beard in all five views.',
