@@ -26,10 +26,15 @@
  *      bakes read (they cut the body under a worn piece: his is drawn whole)
  *      (the renderer read by its system, tools/guards/lib/filesOf.mjs);
  *   6. his pieces not loaded behind the loading screen (preloadAnimations.js
- *      names loadNewBroGear: the preload law).
+ *      names loadNewBroGear: the preload law);
+ *   7. `?tryon=<metal>` not honoured first in syncArmorLayers, the drawn
+ *      layers' one writer (gearCatalog.js TRYON: the owner's way to see a
+ *      set with no Test panel key; a phone run of 2026-12-11 saw him drawn in
+ *      copper with nothing owned).
  * Break: newBroGear.js FACINGS.chest + 'west' -> FAIL 1 and 2; gearDrawFrame's
  * `if (newBroPose(pose)) return null;` made `return newBroGearFrame(slot, item,
- * pose, dir);` -> FAIL 5 (both tried 2026-12-11).
+ * pose, dir);` -> FAIL 5; gearCatalog.js's swValue('tryon') made 'tryonx' -> FAIL 7
+ * (all tried 2026-12-11).
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { LAYERS, FACINGS } from '../../src/rendering/newBroGear.js';
@@ -99,6 +104,10 @@ check('5: his pieces drawn through gearPieceFrame at _placeGear, and in the menu
     && frameAskers.join() === 'src/rendering/gearWalkFrame.js,src/rendering/newBroGearSheets.js' && callers(/newBroGear(Has|Url)\(/).includes('src/rendering/characterPortrait.js'),
   { pieceCalls: pieceCalls.map((c) => c.f), inPlaceGear: inPlaceGear.length, frameAskers });
 check('6: loaded behind the loading screen (preloadAnimations.js names loadNewBroGear)', /loadNewBroGear\(\)/.test(src('src/rendering/preloadAnimations.js')));
+const cat = code(src('src/rendering/gearCatalog.js'));
+const sync = body(cat, 'syncArmorLayers');
+check('7: ?tryon read (swValue) and asked first in syncArmorLayers, before the worn stat pieces',
+  /swValue\('tryon'\)/.test(cat) && /if \(TRYON\)/.test(sync) && sync.indexOf('if (TRYON)') < sync.indexOf('R.armor'), { at: sync.indexOf('if (TRYON)'), armor: sync.indexOf('R.armor') });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

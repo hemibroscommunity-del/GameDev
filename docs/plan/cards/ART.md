@@ -1173,6 +1173,17 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   `mp-newbro` check 12 (each set and facing standing: his pieces, on his
   body; copper a tint steel is not; none running; the menus; pictures
   `gear-<set>-<dir>.png`, `menu-gear-<dir>.png`).
+- **Seeing it without the Test panel: `?tryon=copper`** (iron, steel,
+  blacksteel too). The owner pressed the panel's kit and no armour came:
+  its line read "Key rejected (401)", the key saved on the preview's page
+  refused. They asked: *"Is there a better way to do this? Feels like
+  wasting time"*. With `?tryon=<metal>` in the address he is DRAWN in that
+  metal's plate and greaves, nothing owned: `gearCatalog.js TRYON`, asked
+  first in `syncArmorLayers` (the drawn layers' one writer), so the world,
+  the menus' figure and other phones agree; the bag, the stats and the
+  worker are untouched. A phone run (`newbro=1&tryon=copper`, today's
+  default look) saw him standing in his copper pieces, the menus' figure
+  too, with an empty bag; the guard's check 7 holds the read.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

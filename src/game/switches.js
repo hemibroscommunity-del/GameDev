@@ -393,6 +393,7 @@ const FORMS = {
   'treenumbers': '0',
   'trial': '',
   'trialhud': '',
+  'tryon': '*',
   'turnzone': '*',
   'ui2': '0',
   'ui2look': '0',

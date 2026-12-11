@@ -7,6 +7,7 @@
 
 import { onShirtChange } from './traits/shirtCatalog.js';
 import { gearIdFor } from './gearVariants.js'; /* v2.3.1758: material -> art */
+import { swValue } from '../game/switches.js';   /* v2.3.7165: ?tryon (below) */
 
 export const GEAR_SLOTS = ['shirt', 'legs', 'chest', 'shoulders'];
 
@@ -183,8 +184,27 @@ export function onEquipChange(slot, fn) { return _stores[slot] ? _stores[slot].o
    set is retired with it — reconcileGearStash purges any copy rather
    than issuing one, because a steel plate that reduces no damage is a
    costume the loadout screen would still call armour. */
+/* ═══ v2.3.7165 (card ART): `?tryon=copper` -- A SET'S LOOK WITHOUT OWNING IT ═══
+   The owner, 2026-12-11, after the Test panel's armour never came (its key
+   refused): "Is there a better way to do this? Feels like wasting time".
+   With `?tryon=copper` (or iron, steel, blacksteel) in the address the bro
+   is DRAWN in that metal's plate and greaves, nothing in the bag: the look
+   only.  Here, in the one writer of the drawn layers, so the world, the
+   menus' figure and other phones (the move's eqc/eql, a look) all agree; the
+   stat pieces, their damage reduction and the bag are not touched, and the
+   worker is asked nothing.  Gone from the address, the next sync (every
+   load's reconcileGearStash) puts back what is really worn. */
+const TRYON_MATS = Object.freeze(['copper', 'iron', 'steel', 'blacksteel']);
+export const TRYON = (() => { try { const v = swValue('tryon'); return TRYON_MATS.includes(v) ? v : null; } catch (e) { return null; } })();
+
 export function syncArmorLayers(R) {
   if (!R) return;
+  if (TRYON) {
+    const m = TRYON === 'steel' ? null : TRYON;   /* steel is the art with no metal (gearIdFor's default) */
+    setEquip('chest', gearIdFor('chest', m));
+    setEquip('legs', gearIdFor('legs', m));
+    return;
+  }
   /* v2.3.1758: ...and the piece's MATERIAL decides which art, so the copper
      tier the mining quest now pays out renders as copper without a second
      equip system.  A piece with no material is steel, which is every save
