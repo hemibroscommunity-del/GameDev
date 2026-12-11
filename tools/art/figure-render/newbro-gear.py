@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""v2.3.7165: his ARMOUR and SHIRT, cut from Gemini's edits of his own standing
+picture (card ART; ?newbro=1).
+
+The owner, of today's armour on him: "This is an opportunity to much improve
+the armor (and shirt) I don't want it looking like a badly drawn cartoon".
+The mannequin page's step 10 has Gemini EDIT his standing picture
+(public/tools/mannequin/his-standing.png) three times, in one chat:
+
+  A  leg armour (greaves, knees, thighs) on his picture;
+  B  chest armour (breastplate, shoulders, arms, a mail skirt) on A's picture,
+     so B less A is the chest alone and the legs stay whole under its skirt;
+  C  a plain light grey tee on his picture (the game tints it).
+
+and this cuts each LAYER out as a difference, as ./newbro-beard.py cuts his
+beard (its line-up, its cut and its laying in, reused):
+
+  - each edit lined up with his picture figure by figure (newbro-beard.py
+    fitted(): one scale from the figures' crowns and boots, each figure's
+    sideways place from its legs), then a few pixels each way over his HEAD
+    (the one part no edit touches) and its colours matched there;
+  - a layer is where the edit differs from what it was made on (a colour
+    distance over DIFF, each blurred a pixel): legs = A less his picture,
+    chest = B less A, shirt = C less his picture; its small holes closed
+    (HOLE), the edit's white ground never in it (a pixel of the ground can
+    only show where his body was: a layer drawn OVER him cannot take him
+    away), only the patches touching his body (newbro-beard.py kept(), past
+    specks of SPECK picture px), the ground blended into its edge past his
+    outline dropped (newbro-beard.py washed());
+  - and where the layer is only HIM again (a skin or trousers colour over his
+    own skin or trousers: the plain thigh above a greave, the arm between two
+    plates) it is left out, so his own body shows there, in a player's own
+    colours (his roles, ./newbro-roles.py), and never a copy of it in his;
+  - laid into his standing's own cells by ./newbro-stand.py's placements:
+    the world's 128 frame (public/sprites/newbro/gear/<layer>/<dir>.png) and
+    the menus' 256 (.../<layer>/hi/<dir>.png), hard-edged, 255 colours and
+    one see-through, each pixel exactly over the pixel of him it covers;
+  - drawn by the game as today's pieces are (entityRenderer _placeGear, through
+    ./newBroGearSheets.js; the menus' figure, characterPortrait.js): over his
+    standing in the slots' order, the metal and the shirt's colour a MULTIPLY
+    over the whole piece (traits/materialTints.js; the sprite's tint): the
+    plates are a grey, so steel is the art as drawn and copper its multiply,
+    and the tee is made a grey tint base as today's tee sheet is (its cloth a
+    grey, its light WHITE_AT share white).  So a layer must hold no skin or
+    trousers of his (they would be coppered): the cut leaves them to his own
+    body, and a sheet that still has some is warned of;
+  - written to src/rendering/newBroGear.js (never edit by hand): the facings
+    each layer was found in.
+
+  python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png]
+"""
+import argparse
+import importlib.util
+import json
+import os
+import sys
+import zlib
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+
+
+def _load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+BEARD = _load('newbro_beard', 'newbro-beard.py')   # fitted(), lined_up(), blur(), kept(), washed(), stand_tables()
+ROLES = _load('newbro_roles', 'newbro-roles.py')   # hsv(), colour_roles(), plte(), plte_hash()
+STRIP, STAND, GRID = BEARD.STRIP, BEARD.STAND, BEARD.GRID
+CELL, UP = STRIP.CELL, STRIP.UP
+OUT = os.path.join(REPO, 'public', 'sprites', 'newbro', 'gear')
+JS = os.path.join(REPO, 'src', 'rendering', 'newBroGear.js')
+LAYERS = ('shirt', 'legs', 'chest')   # the order the game draws them in, over him
+DIFF = 45          # colour distance (RGB, each blurred a pixel) over which a pixel changed
+CHROMA = 2         # a colour's colour (Cb, Cr) counts this many times its lightness in a distance
+TEXTURE = 90       # a pixel's own distance (blurred after, so a line found a pixel off stays thin) over which it changed
+HEAD_ROWS = 0.2    # the top share of a figure lined up on (his head: no edit touches it)
+HOLE = 60          # a hole in a layer under this many picture px is closed (a highlight on a plate the same as his skin's)
+SPECK = 40         # a patch of a layer under this many picture px is the edit's noise
+WHITE = 236        # the edit's ground: lighter than this in every channel, reaching the figure's box edge
+METAL_SAT = 0.2    # a plate, the mail and their outline: a grey, this unsaturated at most (the multiply darkens all of it, as today's tint)
+CLOTH_V = 0.25     # the tee: a grey this light at least (its folds' shade; darker is its outline)
+SKIN_V = 0.5       # his skin: a warm hue this light at least (the leather straps are a darker warm brown, kept)...
+SKIN_S = 0.5       # ...and this saturated (a plate's warm glint is greyer; his skin is 0.66 and over)
+PANTS_S = 0.3      # his trousers: an olive this saturated at least
+CLOSE = 5          # a piece's notches and gaps narrower than this (picture px) are closed
+EDGE_IN = 4        # the ground and a layer's light edge are looked for this far inside his outline too
+PEEL, PEEL_LIGHT = 2, 160   # past his outline (or EDGE_IN inside it), a layer's edge pixel lighter than this (its darkest channel) is dropped, this many deep
+THIN = 3           # a layer's lines thinner than this (picture px) are his outline found a pixel off, not a piece: opened away
+WHITE_AT = 95      # the tee's cloth this share up its lightness made white (the tint base)
+LEG_BAND = (0.65, 0.9)   # the rows, a share of the picture's figures' height, the figures are found by
+LEG_GAP = 40       # columns closer than this in that band are one figure's (his two legs)
+NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
+
+
+def figures_by_legs(a, want=5):
+    """newbro-beard.py figures_in, for an edit whose figures touch (B's shoulder
+    plates and gauntlets reach the next figure's): the figures found by their
+    legs (a band of rows low on them, LEG_BAND, where they never touch; a run
+    of columns under LEG_GAP apart is one figure's two legs), each figure the
+    columns halfway to its neighbours, its crown and boots the ink there, its
+    legs' left and right as figures_in measures them"""
+    ink = a.min(axis=2) < BEARD.EDGE
+    rows = np.nonzero(ink.sum(axis=1) > 2)[0]
+    t, b = int(rows.min()), int(rows.max())
+    band = ink[int(t + LEG_BAND[0] * (b - t)):int(t + LEG_BAND[1] * (b - t))]
+    cols = np.nonzero(band.sum(axis=0) > 2)[0]
+    runs, s, q = [], cols[0], cols[0]
+    for v in cols[1:]:
+        if v > q + LEG_GAP:
+            runs.append((s, q))
+            s = v
+        q = v
+    runs.append((s, q))
+    runs = [r for r in runs if r[1] - r[0] > 30]
+    if len(runs) != want:
+        return runs
+    mids = [0] + [(runs[i][1] + runs[i + 1][0]) // 2 for i in range(len(runs) - 1)] + [a.shape[1]]
+    out = []
+    for i in range(len(runs)):
+        x0, x1 = mids[i], mids[i + 1]
+        rr = np.nonzero(ink[:, x0:x1].sum(axis=1) > 1)[0]
+        top, bot = int(rr.min()), int(rr.max())
+        ly = int(top + 0.6 * (bot - top))
+        lc = np.nonzero(ink[ly:bot + 1, x0:x1].any(axis=0))[0]
+        out.append((top, bot + 1, int(x0 + lc.min()), int(x0 + lc.max()) + 1))
+    return out
+
+
+def ground_of(e, his):
+    """the edit's white ground in a figure's box: near-white pixels joined to the box's
+    edge, past his outline or within EDGE_IN of it (where his trousers are wider
+    than the greave over them); never deeper in him (the mail's light links would
+    join it through the gap by his arm)"""
+    inner = np.asarray(Image.fromarray(his.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MinFilter(2 * EDGE_IN + 1))) > 0
+    light = (e.min(axis=2) > WHITE) & ~inner
+    lab, n = GRID.components(light)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    return np.isin(lab, list(edge)) if edge else np.zeros_like(light)
+
+
+def holes_closed(mask):
+    """the mask with its small holes (under HOLE px) closed"""
+    lab, n = GRID.components(~mask)
+    if not n:
+        return mask
+    sizes = np.bincount(lab.ravel(), minlength=n + 1)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    small = [i for i in range(1, n + 1) if i not in edge and sizes[i] < HOLE]
+    return mask | np.isin(lab, small)
+
+
+def closed(mask):
+    """the mask with its notches and gaps under CLOSE px closed (grown, then shrunk back)"""
+    im = Image.fromarray(mask.astype(np.uint8) * 255)
+    return np.asarray(im.filter(BEARD.ImageFilter.MaxFilter(CLOSE)).filter(BEARD.ImageFilter.MinFilter(CLOSE))) > 0
+
+
+def peeled(mask, e, his):
+    """the layer's edge past his outline less its light pixels, PEEL deep: a piece's
+    edge is its dark outline, a light one there is the edit's ground blended in"""
+    inner = np.asarray(Image.fromarray(his.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MinFilter(2 * EDGE_IN + 1))) > 0
+    light = (e.min(axis=2) > PEEL_LIGHT) & ~inner
+    for _ in range(PEEL):
+        inner = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MinFilter(3))) > 0
+        mask = mask & ~(light & ~inner)
+    return mask
+
+
+def opened(mask):
+    """the mask less its lines under THIN px thick (eroded, then grown back where it was)"""
+    im = Image.fromarray(mask.astype(np.uint8) * 255)
+    return np.asarray(im.filter(BEARD.ImageFilter.MinFilter(THIN)).filter(BEARD.ImageFilter.MaxFilter(THIN))) > 0
+
+
+def unspecked(mask, his):
+    """the mask's patches touching his body, less those under SPECK px"""
+    lab, n = GRID.components(mask)
+    if not n:
+        return mask
+    sizes = np.bincount(lab.ravel(), minlength=n + 1)
+    near = np.asarray(Image.fromarray(his.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(5))) > 0
+    touching = set(np.unique(lab[near & mask])) - {0}
+    return np.isin(lab, [i for i in touching if sizes[i] >= SPECK])
+
+
+def body_roles(rgb):
+    """skin (1) and trousers (2) by colour alone, lit enough to be his (newbro-roles.py colour_roles, less its boots)"""
+    r = ROLES.colour_roles(rgb.reshape(-1, 3).clip(0, 255).astype(np.uint8)).reshape(rgb.shape[:2])
+    r[r == 3] = 0
+    _, sat, v = (x.reshape(rgb.shape[:2]) for x in ROLES.hsv(rgb.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+    r[(r == 1) & ((v < SKIN_V) | (sat < SKIN_S))] = 0
+    r[(r == 2) & (sat < PANTS_S)] = 0
+    return r
+
+
+def ycc(rgb):
+    """lightness and colour (Y, Cb, Cr), the colour weighed CHROMA times"""
+    y = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+    return np.stack([y, CHROMA * (rgb[..., 2] - y), CHROMA * (rgb[..., 0] - y)], axis=-1)
+
+
+def cut(e, under, his_rgb, his):
+    """a layer: where e differs from `under` (what it was made on), as a mask"""
+    # the mail in shade is as light as his trousers in shade, a grey against an olive:
+    # the distance weighs a colour's colour CHROMA times its lightness (Y, Cb, Cr)
+    dist = np.sqrt(((ycc(BEARD.blur(e)) - ycc(BEARD.blur(under))) ** 2).sum(axis=2))
+    # and its light and dark links, blurred, are one grey: a pixel's own distance,
+    # blurred after, counts too (TEXTURE)
+    each = np.sqrt(((ycc(e) - ycc(under)) ** 2).sum(axis=2))
+    each = np.asarray(Image.fromarray(np.minimum(each, 255).astype(np.uint8)).filter(BEARD.ImageFilter.GaussianBlur(1)), np.float32)
+    m = (dist > DIFF) | (each > TEXTURE)
+    ground = ground_of(e, his)
+    # a piece is whole inside its outline: where it matches him beneath (a greave's
+    # shade as dark as his boot) it is still the piece, so its notches are closed
+    # (CLOSE) and its holes filled, and only what is him again is taken out after
+    m = BEARD.filled(closed(m) & ~ground) & ~ground
+    m = opened(m)
+    m = unspecked(m, his)
+    m = BEARD.washed(m, e, ~his)
+    m = peeled(m, e, his)
+    mine = body_roles(e)
+    under_him = ROLES.colour_roles(his_rgb.reshape(-1, 3).clip(0, 255).astype(np.uint8)).reshape(his.shape)
+    # only him again (skin on his skin, trousers on his trousers) is left to his own
+    # body; and a skin or trousers colour on his boot is the edit's repaint of it
+    m &= ~((mine > 0) & ((mine == body_roles(his_rgb)) | (under_him == 3)))
+    return unspecked(m, his)
+
+
+def layer_roles(layer, pal):
+    """a layer sheet's palette roles, an entry each (its 255 colours after the see-through)"""
+    h, s, v = ROLES.hsv(pal)
+    role = body_roles(pal.reshape(1, -1, 3).astype(np.float32)).reshape(-1)
+    grey = (role == 0) & (s < METAL_SAT)
+    if layer == 'shirt':
+        role[grey & (v >= CLOTH_V)] = 6
+    else:
+        role[grey] = 5
+    return role
+
+
+LOOK = {1: (92, 58, 40), 2: (58, 78, 140), 3: (60, 44, 36), 6: (176, 44, 44)}   # the preview's look: dark skin, blue trousers, brown boots, a red tee
+COPPER = (166, 103, 57)   # traits/materialTints.js MATERIALS.copper
+
+
+def tint_of(rgb, level=1.0):
+    """traits/materialTints.js tintFromRgb, as three channels"""
+    k = 255 / max(1, *rgb) * level
+    return np.array([min(255, round(c * k)) for c in rgb], np.float32)
+
+
+def his_roles():
+    """his own sheets' roles and refs (src/rendering/newBroRoles.js, ./newbro-roles.py's)"""
+    import re
+    src = open(os.path.join(REPO, 'src', 'rendering', 'newBroRoles.js')).read()
+    refs = {k: float(v) for k, v in re.findall(r'(skin|pants|boots|eye): ([0-9.]+)', src.split('ROLES')[0])}
+    rows = {k: r for k, h, r in re.findall(r"'([^']+)': \{ hash: 0x([0-9a-f]+), roles: '([0-9]+)' \}", src)}
+    return refs, rows
+
+
+def multiplied(path, tint):
+    """a piece as the game draws it: the sprite's tint, a multiply"""
+    a = np.array(Image.open(path).convert('RGBA'), np.float32)
+    a[..., :3] = np.round(a[..., :3] * np.array(tint, np.float32) / 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def recoloured(path, roles, refs, metal=None):
+    """a palette sheet of his in the preview's look, as newBroLook.js draws it (a
+    role's entries: target x lum / ref)"""
+    im = Image.open(path)
+    pal = np.array(im.getpalette()[:768], np.float32).reshape(-1, 3)
+    lum = ROLES.lum(pal)
+    for i, ch in enumerate(roles[:len(pal)]):
+        r = int(ch)
+        if r in LOOK and r in refs:
+            pal[i] = np.minimum(255, np.round(np.array(LOOK[r]) * lum[i] / refs[r]))
+        elif r == 4 and 1 in LOOK:
+            pal[i] = np.minimum(255, np.round(np.array((240, 236, 228)) * lum[i] / refs[4]))
+        elif r == 5 and metal is not None:
+            pal[i] = np.round(pal[i] * metal / 255)
+    im = im.copy()
+    im.putpalette([int(v) for v in pal.reshape(-1)])
+    return im.convert('RGBA')
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--legs', required=True, help="A: Gemini's edit of his picture with leg armour")
+    ap.add_argument('--chest', required=True, help="B: Gemini's edit of A with chest armour")
+    ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
+    ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
+    ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
+    o = ap.parse_args(argv)
+
+    before = BEARD.rgb(BEARD.BEFORE)
+    H, W = before.shape[:2]
+    sheet = np.array(Image.open(BEARD.SHEET).convert('RGBA'))
+    scx, scy = sheet.shape[1] / W, sheet.shape[0] / H
+    places = STAND.placements(sheet, BEARD.SHEET)
+    solid = sheet[..., 3] > 127
+    mine = []
+    for _, p in places:
+        ly = int(p['top'] + 0.6 * (p['bot'] - p['top']))
+        lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
+        mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx, (p['x0'] + lc.max() + 1) / scx))
+    BEARD.figures_in = figures_by_legs   # v2.3.7165: B's figures touch (fitted() finds them through this)
+    edits = {k: BEARD.fitted(getattr(o, k), mine, (W, H)) for k in ('legs', 'chest', 'shirt')}
+    M = 4 + int(np.ceil(max(max(-q['sx'] / scx, -q['sy'] / scy, (q['sx'] + q['span']) / scx - W,
+                                (q['sy'] + q['span']) / scy - H) for _, q in places)))
+    found = {k: [] for k in LAYERS}
+    notes = []
+    sheets = {}
+    edges = [q['x0'] for _, q in places[1:]] + [sheet.shape[1] * 2]
+    left = -sheet.shape[1]
+    for fi, ((d, p), nxt) in enumerate(zip(places, edges)):
+        bx0, bx1 = max(0, int((left + p['x0']) / 2 / scx)), min(W, int(np.ceil((p['x1'] + nxt) / 2 / scx)))
+        left = p['x1']
+        x0, x1 = int(p['x0'] / scx), int(np.ceil(p['x1'] / scx))
+        top, bot = int(p['top'] / scy), int(np.ceil(p['bot'] / scy))
+        head = top + int(HEAD_ROWS * (bot - top))
+        lined = {}
+        for k in ('legs', 'chest', 'shirt'):
+            e, fit = edits[k][fi]
+            lined[k], (err, ny, nx) = BEARD.lined_up(before, e, (top, head, x0, x1 + 1))
+            notes.append(f'{d} {k}: fitted {fit}, then {ny:+d}, {nx:+d}; head {err:.1f} apart')
+        box = (slice(top, bot), slice(bx0, bx1))
+        his_rgb = before[box]
+        his = his_rgb.min(axis=2) < BEARD.INK
+        made_on = {'legs': before, 'chest': lined['legs'], 'shirt': before}
+        for k in LAYERS:
+            e = lined[k][box]
+            m = cut(e, made_on[k][box], his_rgb, his)
+            if o.debug:
+                os.makedirs(o.debug, exist_ok=True)
+                v = np.where(m[..., None], e, e * 0.25 + 190).astype(np.uint8)
+                Image.fromarray(v).save(os.path.join(o.debug, f'{k}-{d}.png'))
+                Image.fromarray(np.concatenate([e, made_on[k][box]], axis=1).clip(0, 255).astype(np.uint8)).save(
+                    os.path.join(o.debug, f'{k}-{d}-pair.png'))
+            n = int(m.sum())
+            notes.append(f'{d} {k}: {n} px')
+            if not n:
+                continue
+            pre = np.zeros((H + 2 * M, W + 2 * M, 4), np.float32)
+            al = np.zeros((H, W), np.float32)
+            al[box] = m * 255.0
+            full = np.zeros((H, W, 3), np.float32)
+            full[box] = e
+            pre[M:M + H, M:M + W, :3] = full * (al[..., None] / 255)
+            pre[M:M + H, M:M + W, 3] = al
+            cbox = (p['sx'] / scx + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + M, (p['sy'] + p['span']) / scy + M)
+            for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
+                c = STRIP.sample(pre, cbox, (size, size))
+                if not (c[..., 3] > 0).any():
+                    continue
+                path = os.path.join(OUT, k, sub, f'{d}.png')
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                STRIP.palette_png(c, path)
+                sheets[(k, sub, d)] = path
+            if (k, '', d) in sheets:
+                found[k].append(d)
+
+    # the tee made a GREY TINT BASE, as today's tee sheet is (gearSheets.js): its cloth
+    # a grey, its lit part white, so the game's shirt colour (the sprite's multiply,
+    # entityRenderer _placeGear) lands on it as on today's
+    cloth = []
+    for (k, sub, d), path in sheets.items():
+        if k == 'shirt':
+            pal = np.array(Image.open(path).getpalette()[:768], np.float32).reshape(-1, 3)[1:]
+            used = np.bincount(np.array(Image.open(path)).ravel(), minlength=256)[1:len(pal) + 1]
+            sel = layer_roles(k, pal[:len(used)]) == 6
+            cloth.extend(np.repeat(ROLES.lum(pal[:len(used)])[sel], used[sel]).tolist())
+    white = float(np.percentile(cloth, WHITE_AT)) if cloth else 255.0
+    for (k, sub, d), path in sorted(sheets.items()):
+        im = Image.open(path)
+        pal = np.array(im.getpalette()[:768], np.float32).reshape(-1, 3)
+        used = np.bincount(np.array(im).ravel(), minlength=256)
+        role = np.zeros(256, int)
+        role[1:] = layer_roles(k, pal[1:])
+        if k == 'shirt':
+            grey = np.minimum(255, np.round(ROLES.lum(pal) * 255 / white))
+            pal[role == 6] = grey[role == 6, None]
+            im = im.copy()
+            im.putpalette([int(v) for v in pal.reshape(-1)])
+            im.save(path, optimize=True, transparency=bytes([0] + [255] * 255))
+        counts = {NAMES[r]: int(used[role == r].sum()) for r in NAMES if used[role == r].sum() > 0 and r}
+        notes.append(f'{k}/{sub + "/" if sub else ""}{d}: {counts}')
+        body = int(used[(role == 1) | (role == 2)].sum())
+        if body:
+            notes.append(f'  WARNING: {body} px of skin or trousers in it would take the piece\'s tint')
+    with open(JS, 'w') as f:
+        f.write('/* v2.3.7165: MADE by tools/art/figure-render/newbro-gear.py from Gemini\'s\n'
+                '   edits of his standing picture (card ART): his armour and shirt, and the\n'
+                '   facings each is drawn in (public/sprites/newbro/gear/<layer>/) -- never\n'
+                '   edit by hand.  Read by ./newBroGearSheets.js and ./characterPortrait.js\n'
+                '   only while ?newbro=1 is on.  No imports. */\n')
+        f.write(f'/* from {os.path.basename(o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}; '
+                f'the tee\'s white at {white:.1f} */\n')
+        f.write(f'export const LAYERS = {json.dumps(list(LAYERS))};\n')
+        f.write(f'export const FACINGS = {json.dumps(found, separators=(",", ":"))};\n')
+    for line in notes:
+        print(line)
+    print(f'the tee\'s white: {white:.1f}')
+
+    if o.preview:
+        k2 = 2
+        rows = []
+        for combo in (('shirt',), ('legs',), ('chest',), ('legs', 'chest'), ('shirt', 'legs', 'chest')):
+            tiles = []
+            for d in STAND.ORDER:
+                body = Image.open(os.path.join(REPO, 'public', 'sprites', 'newbro', 'portrait', f'stand-{d}.png')).convert('RGBA')
+                t = Image.new('RGBA', body.size, (226, 222, 205, 255))
+                t.alpha_composite(body)
+                for k in LAYERS:
+                    if k in combo and (k, 'hi', d) in sheets:
+                        t.alpha_composite(Image.open(sheets[(k, 'hi', d)]).convert('RGBA'))
+                tiles.append(t.resize((t.width * k2, t.height * k2), Image.NEAREST))
+            row = Image.new('RGBA', (sum(t.width for t in tiles), tiles[0].height))
+            for i, t in enumerate(tiles):
+                row.paste(t, (i * t.width, 0))
+            rows.append(row)
+        # the same in a look: a dark skin, blue trousers (his roles, newBroLook.js), and the
+        # pieces as the game draws them: the sprite's multiply (copper plates, a red tee)
+        hrefs, hrows = his_roles()
+        rr = {1: hrefs['skin'], 2: hrefs['pants'], 3: hrefs['boots'], 4: hrefs['eye']}
+        for combo in (('shirt',), ('shirt', 'legs', 'chest')):
+            tiles = []
+            for d in STAND.ORDER:
+                bp = os.path.join(REPO, 'public', 'sprites', 'newbro', 'portrait', f'stand-{d}.png')
+                body = recoloured(bp, hrows[f'portrait/stand-{d}'], rr)
+                t = Image.new('RGBA', body.size, (226, 222, 205, 255))
+                t.alpha_composite(body)
+                for k in LAYERS:
+                    if k in combo and (k, 'hi', d) in sheets:
+                        t.alpha_composite(multiplied(sheets[(k, 'hi', d)], LOOK[6] if k == 'shirt' else tint_of(COPPER)))
+                tiles.append(t.resize((t.width * k2, t.height * k2), Image.NEAREST))
+            row = Image.new('RGBA', (sum(t.width for t in tiles), tiles[0].height))
+            for i, t in enumerate(tiles):
+                row.paste(t, (i * t.width, 0))
+            rows.append(row)
+        out = Image.new('RGBA', (rows[0].width, sum(r.height for r in rows)))
+        for i, r in enumerate(rows):
+            out.paste(r, (0, i * r.height))
+        out.save(o.preview)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

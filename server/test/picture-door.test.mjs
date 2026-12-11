@@ -432,6 +432,7 @@ const SHARED = {
       'src/rendering/lookSets/gearwalk.js': 'off: the offline role bake',   /* v2.3.4999 */
       'src/rendering/lookSets/weapons.js': "off: the offline role bake (the swing's blade)",   /* v2.3.5002 */
       'src/rendering/gearLookProbe.js': "off: a QA probe (`?lookprobe`): the swing's blade the old way",   /* v2.3.5002 */
+      'src/rendering/newBroGearSheets.js': "v2.3.7165 (card ART, ?newbro=1): the new bro's armour and tee, inside loadSetLater: 20 s a try, and later rounds where drawn",
     },
   },
   warmOnce: {

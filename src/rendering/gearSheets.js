@@ -667,6 +667,9 @@ export function gearSheetWaiting(slot, item, pose, dir) {
    the five are ~32 MB of canvases a player who never wears both pieces does
    not need. */
 export function preloadBeltSheets() {
+  /* v2.3.7165: ?newbro=1 -- the belt is painted only into a jog's masked bake,
+     and his run has none (beltHold.js beltHoldsJog): never loaded beside it */
+  if (newBroPose('jog')) return Promise.resolve([]);
   return Promise.all(['east', 'north', 'northeast', 'south', 'southwest'].map((dir) => gearSheetLoad('belt', 'chainbelt', 'jog', dir)));
 }
 /* ═══ v2.3.5014: A DRAWN SHIRT DRESSED ON THE BODY BAKE'S WORKER ═══

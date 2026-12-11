@@ -77,6 +77,20 @@
  *      and under them in the rest (newBroSwing.js FRONT; the owner: "Sword
  *      needs to be in front of beard"); a picture of each frame for the
  *      owner (swing-<dir>-<i>.png).
+ *  12. v2.3.7165, his ARMOUR AND TEE standing (the owner: "This is an
+ *      opportunity to much improve the armor (and shirt)"; the mannequin
+ *      page's step 10, the owner's three Gemini edits of his standing,
+ *      tools/art/figure-render/newbro-gear.py): their pictures fetched
+ *      (public/sprites/newbro/gear/<layer>/<dir>.png, the menus' from hi/);
+ *      wearing a tee and steel greaves, then a steel plate over them, then
+ *      the copper set, standing in each facing (west: east's mirrored) the
+ *      pieces drawn are HIS (newBroGearSheets.js marks them), on his body's
+ *      own place and scale, the tee hidden under the plate (the owner's rule
+ *      for today's), the copper a tint the steel is not; running, none (his
+ *      run wears none yet, nor today's), and today's chain belt (painted
+ *      into a run's masked bake, beltHold.js) not fetched; the menus' figure
+ *      draws his pieces too; a picture of each (gear-<set>-<dir>.png,
+ *      menu-gear-<dir>.png).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,6 +101,7 @@ import { FACINGS as BEARD_FACINGS } from '../../../src/rendering/newBroBeard.js'
 import { FACINGS as HIT_FACINGS, HEAD as HIT_HEAD } from '../../../src/rendering/newBroHit.js';   /* v2.3.7165: his getting hit (no imports) */
 import { FISTS, FISTS_HI } from '../../../src/rendering/newBroStand.js';   /* v2.3.7165: his fists' holes (10) */
 import { FACINGS as SWING_FACINGS, SHEET as SWING_SHEET, FRONT as SWING_FRONT } from '../../../src/rendering/newBroSwing.js';   /* v2.3.7165: his sword swing (11; no imports) */
+import { FACINGS as GEAR_FACINGS } from '../../../src/rendering/newBroGear.js';   /* v2.3.7165: his armour and tee (12; no imports) */
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -109,6 +124,20 @@ const SWING8 = [['south', ['s'], 90, 'south', false], ['southwest', ['s', 'a'], 
   ['northwest', ['w', 'a'], -135, 'northeast', true], ['north', ['w'], -90, 'north', false], ['northeast', ['w', 'd'], -45, 'northeast', false],
   ['east', ['d'], 0, 'east', false], ['southeast', ['s', 'd'], 45, 'southwest', true]];
 const fetched = (P) => P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.replace(/^https?:\/\/[^/]+/, '').split('?')[0]));
+/* v2.3.7165: his armour and tee (12): what each gear sprite draws, its place and scale beside his body's */
+const ARMOUR = [['tee', { shirt: 'tshirt', legs: 'steelgreaves', chest: 'none' }], ['plate', { chest: 'steelplate' }], ['copper', { chest: 'copperplate', legs: 'coppergreaves' }]];
+const ARMOUR_WAYS = [...WALK, ['west', ['a']]];
+const BACK = { w: 's', s: 'w', a: 'd', d: 'a' };   /* the keys that walk him back where he was (12: kept in the open) */
+const pieces = (P) => P.page.evaluate(() => {
+  const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw();
+  const sb = d && d._spriteBody;
+  if (!d || !sb) return null;
+  const one = (k) => { const s = d[k]; return s && s.visible && s.texture ? { his: s.texture._btNewBroGear || null, tint: s.tint, sx: +s.scale.x.toFixed(4), sy: +s.scale.y.toFixed(4), x: +s.x.toFixed(2), y: +s.y.toFixed(2) } : null; };
+  return { pose: d._animPose, dir: d._animDir, body: (sb.visible && sb.texture && sb.texture._btNewBro) || null,
+    worn: window.__btGearCatalog ? window.__btGearCatalog().worn : null,
+    sb: { sx: +sb.scale.x.toFixed(4), sy: +sb.scale.y.toFixed(4), x: +sb.x.toFixed(2), y: +sb.y.toFixed(2) },
+    shirt: one('_gearShirt'), legs: one('_gearLegs'), chest: one('_gearChest') };
+});
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
   const d = R && R.playerDisplayRaw && R.playerDisplayRaw();
@@ -234,6 +263,41 @@ export async function run({ browser, wsPort, webPort, rec }) {
         swings.push({ dir, frames });
       }
     }
+    /* v2.3.7165: his armour and tee standing, each set and facing; and running, none (12) */
+    const dressed = [];
+    if (GEAR_FACINGS.chest && GEAR_FACINGS.chest.length) {
+      /* the layers are the worn stat pieces' (gearCatalog.js syncArmorLayers): a stats echo from the
+         worker sets them back to the character's, so each set is put on again before each facing */
+      let wearing = {};
+      for (const [set, wear] of ARMOUR) {
+        wearing = { ...wearing, ...wear };
+        for (const [dir, keys] of ARMOUR_WAYS) {
+          await P.page.evaluate((w) => { for (const [s, i] of Object.entries(w)) if (window.__btSetGear) window.__btSetGear(s, i); }, wearing);
+          for (const k of keys) await P.page.keyboard.down(k);
+          await P.page.waitForTimeout(450);
+          const run = await pieces(P);
+          await P.page.evaluate((ks) => { for (const k of ks) window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase() })); }, keys).catch(() => {});
+          for (const k of keys) await P.page.keyboard.up(k);
+          await P.page.waitForTimeout(1000);
+          dressed.push({ set, dir, wearing: { ...wearing }, run, stand: await pieces(P) });
+          await shoot(P, `gear-${set}-${dir}.png`);
+          const back = keys.map((k) => BACK[k]);   /* back where he was, so he stays in the open */
+          for (const k of back) await P.page.keyboard.down(k);
+          await P.page.waitForTimeout(450);
+          await P.page.evaluate((ks) => { for (const k of ks) window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase() })); }, back).catch(() => {});
+          for (const k of back) await P.page.keyboard.up(k);
+          await P.page.waitForTimeout(300);
+        }
+      }
+    }
+    const menuGear = [];
+    for (const dir of MENU_DIRS) {
+      const m = await P.page.evaluate((o) => (window.__btPortraitFigure ? window.__btPortraitFigure(o) : null),
+        { ...MENU_LOOK, dir, shirt: 'tshirt', gear: { legs: 'steelgreaves', chest: dir === 'south' || dir === 'east' ? 'copperplate' : 'none' } }).catch((e) => ({ err: String(e) }));
+      if (m && m.url) fs.writeFileSync(path.join(OUT, `menu-gear-${dir}.png`), Buffer.from(m.url.split(',')[1], 'base64'));
+      menuGear.push({ dir, newBro: m && m.newBro, gear: m && m.gear, err: m && m.err, chest: dir === 'south' || dir === 'east' });
+    }
+    await P.page.evaluate(() => { if (window.__btSetGear) { window.__btSetGear('chest', 'none'); window.__btSetGear('legs', 'none'); } });
     /* v2.3.7165: the menus' figure, each facing (7) */
     const menu = [];
     for (const dir of MENU_DIRS) {
@@ -288,6 +352,45 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const ok = (b, d) => (BEARD_FACINGS.includes(d) ? !!(b && b.y != null && Math.abs(b.y - meta.anchors[d][1] / 256) < 0.002) : !!(b && b.hid === 'design'));
       rec.ok(`8. he wears his beard running and standing where it has a facing, none from behind (${beards.map((b) => b.dir + (BEARD_FACINGS.includes(b.dir) ? '' : ' none')).join(', ')})`,
         beards.every((b) => ok(b.run, b.dir) && ok(b.stand, b.dir)), beards);
+    }
+    /* v2.3.7165: his armour and tee (12) */
+    if (!(GEAR_FACINGS.chest && GEAR_FACINGS.chest.length)) {
+      rec.ok('12. his armour not laid in yet (newBroGear.js FACINGS empty): none worn over his standing, as before', true);
+    } else {
+      /* the world's, behind the loading screen; the menus', those it drew (its pieces load as drawn, as today's) */
+      const want = Object.entries(GEAR_FACINGS).flatMap(([l, ds]) => ds.map((d) => `/sprites/newbro/gear/${l}/${d}.png`))
+        .concat(menuGear.flatMap((m) => (m.chest ? ['legs', 'chest'] : ['shirt', 'legs']).map((l) => `/sprites/newbro/gear/${l}/hi/${m.dir}.png`)));
+      rec.ok(`12. his armour's and tee's pictures fetched (${want.filter((u) => got.includes(u)).length} of ${want.length}: the world's 15, the menus' drawn)`, want.every((u) => got.includes(u)), want.filter((u) => !got.includes(u)));
+      const oldBelt = got.filter((u) => /\/gear\/belt\//.test(u));
+      rec.ok(`12. today's chain belt not fetched in his armour (${oldBelt.length} of its sheets)`, oldBelt.length === 0, oldBelt);
+      const src = (d) => (d === 'west' ? 'east' : d);
+      /* on him: his piece for the facing, at his body's place, its scale his body's (a 128 piece: x 256/128 / DISPLAY_DS 2) */
+      const on = (p, sb, layer, d) => !!(p && p.his === `${layer}-${src(d)}` && Math.abs(p.x - sb.x) < 0.01 && Math.abs(p.y - sb.y) < 0.01 && Math.abs(p.sx - sb.sx) < 1e-3 && Math.abs(p.sy - sb.sy) < 1e-3);
+      const wears = { tee: ['shirt', 'legs'], plate: ['legs', 'chest'], copper: ['legs', 'chest'] };
+      const rows = dressed.map((r) => {
+        const s = r.stand || {};
+        const bad = [];
+        const w = s.worn || {};
+        if (Object.entries(r.wearing).some(([k, v]) => w[k] !== v)) bad.push(`worn ${JSON.stringify(w)}, put on ${JSON.stringify(r.wearing)}`);
+        if (s.pose !== 'stand' || !/^stand-/.test(s.body || '')) bad.push(`not his standing: ${s.pose}/${s.body}`);
+        for (const layer of ['shirt', 'legs', 'chest']) {
+          const p = s[layer];
+          if (wears[r.set].includes(layer)) { if (!on(p, s.sb || {}, layer, r.dir)) bad.push(`${layer}: ${JSON.stringify(p)}`); }
+          else if (p) bad.push(`${layer} drawn: ${JSON.stringify(p)}`);
+        }
+        return { set: r.set, dir: r.dir, bad };
+      });
+      rec.ok(`12. standing, the pieces drawn are his, on his body (${ARMOUR.map(([set]) => set + ': ' + wears[set].join('+')).join('; ')}; the tee hidden under the plate) in ${ARMOUR_WAYS.map(([d]) => d).join(', ')}`,
+        rows.length === ARMOUR.length * ARMOUR_WAYS.length && rows.every((r) => !r.bad.length), rows.filter((r) => r.bad.length).concat(rows.length ? [] : ['none']));
+      const tints = ['plate', 'copper'].map((set) => ({ set, chest: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.chest).map((r) => r.stand.chest.tint))], legs: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.legs).map((r) => r.stand.legs.tint))] }));
+      rec.ok(`12. the copper set a tint the steel is not (${tints.map((t) => t.set + ' ' + t.chest.map((n) => n.toString(16)).join('/')).join(', ')})`,
+        tints.every((t) => t.chest.length === 1 && t.legs.length === 1) && tints[0].chest[0] !== tints[1].chest[0] && tints[0].legs[0] !== tints[1].legs[0], tints);
+      const running = dressed.filter((r) => r.run && r.run.pose === 'jog');
+      rec.ok(`12. running, no armour or tee over his run (${running.length} of ${dressed.length} read running)`, running.length >= dressed.length - 3 && running.every((r) => !r.run.shirt && !r.run.legs && !r.run.chest),
+        running.filter((r) => r.run.shirt || r.run.legs || r.run.chest).map((r) => ({ set: r.set, dir: r.dir, run: r.run })));
+      rec.ok(`12. the menus' figure wears his greaves, his tee or his plate (${menuGear.map((m) => m.dir + ' ' + (m.gear ? ['shirt', 'legs', 'chest'].filter((l) => m.gear[l]).join('+') : '?')).join(', ')})`,
+        menuGear.every((m) => m.newBro === true && m.gear && m.gear.his && m.gear.legs && (m.chest ? m.gear.chest && !m.gear.shirt : m.gear.shirt && !m.gear.chest)), menuGear);
+      rec.ok(`12. pictures of him dressed in ${OUT}`, ARMOUR.every(([set]) => ARMOUR_WAYS.every(([d]) => fs.existsSync(path.join(OUT, `gear-${set}-${d}.png`)))) && MENU_DIRS.every((d) => fs.existsSync(path.join(OUT, `menu-gear-${d}.png`))));
     }
     /* v2.3.7165: his sword swing (11) */
     if (SWING_FACINGS.length !== 5) {

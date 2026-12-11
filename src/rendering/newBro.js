@@ -26,7 +26,9 @@
  * its colour-number sheets, its armour and head overlays are not asked for.
  * What the proof leaves out, on purpose (the owner judges the motion and the
  * look, not the dressing): no shirt or armour over him while he runs, no
- * drawings or eye styles on him.  (v2.3.7165: and his colours were his own
+ * drawings or eye styles on him.  (v2.3.7165: standing, his own armour and
+ * tee, Gemini's edits of his standing picture: ./newBroGearSheets.js; the
+ * owner: "I don't want it looking like a badly drawn cartoon".)  (v2.3.7165: and his colours were his own
  * until the owner asked "this is the mannequin that can be recolored ...
  * right?": a player's skin, trousers and boots go on him now by his own
  * palette, ./newBroLook.js; townsfolk keep his.)  Hair, hats, beards and a weapon in his fist ride the new

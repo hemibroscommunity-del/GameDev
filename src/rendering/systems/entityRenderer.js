@@ -103,7 +103,7 @@ import { getFacialHairColor, getColoredFacialHairTextures, coloredFacialHairRead
 import { getShirt } from '../traits/shirtCatalog.js';
 import { getShirtColor, shirtFill } from '../traits/shirtColorCatalog.js';
 import { getGearFrame, getGearFramePhased, getShirtLookFrame, drawGearFrame, loadCroppedStrip, subTexture, frameBounds, packTrimmed, preloadBeltSheets, gearSheetLoad } from '../gearSheets.js';   /* v2.3.1938; v2.3.1941 renamed — it bakes colour + pattern + print now */
-import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers */
+import { gearDrawFrame, gearDrawFramePhased, gearPieceFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers; v2.3.7165: + the piece drawn (his, ?newbro=1) */
 import { gearNumbersKey } from '../gearNumbers.js';   /* v2.3.5000: the bakes read the armour's numbers */
 import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, bakeWorkerStuck } from '../bakeByAddress.js';   /* v2.3.5043: an input as its address */
 import { sideForDir, getShirtArt, sanitizeShirtArt, artHasInk } from '../traits/playerArt.js';   /* v2.3.1938 */
@@ -2040,7 +2040,12 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
     const _gPose = _from ? _from.pose : pose;
     const _gFrame = _from ? _from.frameIdx : frameIdx;
     /* v2.3.4999: the chest and the greaves from the colour numbers (gearWalkFrame.js) */
-    let tex = (sb && item && item !== 'none' && !hiddenUnderChest) ? gearDrawFrame(_slotName, item, _gPose, dir, _gFrame) : null;
+    /* v2.3.7165: ?newbro=1 -- on his standing, his own pieces (gearPieceFrame:
+       newBroGearSheets.js; gearDrawFrame has none for his poses, today's fit
+       today's frames).  Asked here, at the draw: the masked bakes read
+       gearDrawFrame alone, and his body is drawn whole under his pieces */
+    let tex = (sb && item && item !== 'none' && !hiddenUnderChest)
+      ? gearPieceFrame(_slotName, item, _gPose, dir, _gFrame) : null;
     /* v2.3.1938: a drawn shirt swaps in a second bake of the same sheet with
        the print on it.  Falls through to the plain frame while that bakes, so
        putting a drawing on never blinks the shirt off.
@@ -2056,7 +2061,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
        or printed tee no longer a copy per player.  A plain tee stays the
        shared sheet and its tint (the numbers save it nothing).  Null: as
        before. */
-    if (tex && _slotName === 'shirt') {
+    if (tex && _slotName === 'shirt' && !tex._btNewBroGear) {   /* v2.3.7165: his tee is not today's look tee */
       const _L = display._shirtLook;
       /* v2.3.4992: `plain` -- the body is drawn from the numbers this frame,
          so a plain tee is too (lookShirtFrame.js: one look batch, not two) */
@@ -2068,7 +2073,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       });
       if (_lt) { tex = _lt; _shirtBaked = true; }
     }
-    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook) {
+    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook && !tex._btNewBroGear) {
       /* Mirroring never changes WHICH side shows: every mirror pair stays in
          the same hemisphere (east/west and southwest/southeast are both front,
          northeast/northwest both back), so the base dir decides the side and

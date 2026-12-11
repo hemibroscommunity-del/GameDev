@@ -1128,6 +1128,52 @@ up with the picture):
   The cost then: about three edits a strip (legs, chest, shirt) for each
   motion's five strips.
 
+### His armour and shirt laid in on his standing (v2.3.7165, `?newbro=1`)
+
+The owner sent the three edits (2026-12-11), each five facings in a row
+(`docs/design/owner-2026-12-08-mannequin/gear-{legs,chest,shirt}-gemini.jpg`).
+`tools/art/figure-render/newbro-gear.py` cuts them:
+
+- **Lining up**: one scale for each picture from the crowns and boots, each
+  figure's place from its legs (B's figures touch at the pauldrons, so they
+  are found by their legs, not as separate shapes), nudged over his head,
+  its colours matched there.
+- **The cut**: what changed, by colour more than brightness (the mail in
+  shade is close in brightness to his olive trousers), and by each pixel's
+  own difference (the mail's texture); the picture's white ground and a
+  light edge past his outline removed; holes filled; specks dropped; any
+  skin or trouser colour over his own skin or trousers (or his boots) left
+  out. The layers hold metal and cloth only.
+- **Out**: `public/sprites/newbro/gear/<layer>/<dir>.png` (128, the world's)
+  and `<layer>/hi/<dir>.png` (256, the menus'), 256 colours each, in his
+  standing's cells; `src/rendering/newBroGear.js` the facings found. The tee
+  is made a grey tint base (its 95th-percentile light at white), so a picked
+  shirt colour multiplies over it as today's white tee.
+- **In the game** (`src/rendering/newBroGearSheets.js`): on his standing a
+  worn greave, plate or tee is his piece, placed as today's (the body's
+  transform; legs, then the tee, then the plate; the tee hidden under a
+  plate, the owner's rule for today's), the metal coloured by today's tint
+  (copper a multiply over the steel). Asked for at the draw
+  (`entityRenderer.js _placeGear`), never inside `gearDrawFrame`: the masked
+  bakes read that and cut the body under a piece, and his is drawn whole.
+  The menus' figure draws the same pieces from their 256 copies. Loaded
+  behind the loading screen; 15 pictures of 128 held.
+- **Today's chain belt**: it is painted only into a run's masked bake, and
+  his run has none, so with the switch on its five run sheets are no longer
+  loaded (`gearSheets.js preloadBeltSheets`) or waited for
+  (`beltHold.js beltHoldsJog`, which held his run as standing while they
+  came). The phone test caught them loading once he wore a plate and
+  greaves.
+- **Not yet**: his run, getting hit and swing wear none (as before, and
+  today's never); no pattern or print on his tee; no shoulders or helmet
+  of his. If the owner likes the standing, each motion's strips get the same
+  three edits.
+- **Checks**: `tools/guards/newbro-gear.test.mjs` (the files, their form and
+  size, the tee a tint base, where they are asked for, the preload) and
+  `mp-newbro` check 12 (each set and facing standing: his pieces, on his
+  body; copper a tint steel is not; none running; the menus; pictures
+  `gear-<set>-<dir>.png`, `menu-gear-<dir>.png`).
+
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 
 The owner asked whether he *"can be recolored and used with other art traits"*

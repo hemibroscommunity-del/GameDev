@@ -44,7 +44,8 @@ import { upscaleToFrameHeight } from './spriteScale.js'; /* v2.3.1110: restore d
    to its DONOR sheet (copperplate -> steelplate) and materialRgb gives the
    metal to multiply it by — the same two-step the world renderer uses, so a
    copper plate cannot come out steel here while it is copper in play. */
-import { gearArt, gearMaterial } from './gearVariants.js';
+import { gearArt, gearMaterial, gearArtSafe } from './gearVariants.js';
+import { newBroGearHas, newBroGearUrl } from './newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his armour and shirt in the menus (card ART) */
 import { materialRgb, weaponMaterial } from './traits/materialTints.js'; /* v2.3.1842: weapons share the metals table */
 
 import { weaponArtUrl, weaponFitH } from './weaponSprites.js';        /* v2.3.1841; weaponFitH v2.3.2910 */
@@ -584,8 +585,9 @@ export async function drawCharacterPortrait(canvas, opts) {
      (today's recolour, the shirt, the armour, the cape, the drawings, the
      eye style, the species) not loaded and not drawn, as the world leaves
      them off him; his picture comes in your skin, trousers and boots, as
-     the world's (_newBroBody: newBroLook.js).  Off, not a byte of this
-     changes. */
+     the world's (_newBroBody: newBroLook.js), and his own armour and tee
+     where laid in (newBroGearSheets.js; WORN ARMOUR below).  Off, not a
+     byte of this changes. */
   const _nb = newBroPortrait(opts);
   const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
   const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
@@ -614,11 +616,16 @@ export async function drawCharacterPortrait(canvas, opts) {
      mirror here.  (3) The shirt is hidden under a chest piece, which is the
      renderer's own rule (v2.3.809, owner's call) and matters because the
      plate silhouette is not a strict superset of the tee's. */
-  const _g = (!_nb && gear) || {};   /* v2.3.7165: no armour on him */
-  const _wornChest = (_g.chest && _g.chest !== 'none') ? _g.chest : null;
-  const _wornLegs = (_g.legs && _g.legs !== 'none') ? _g.legs : null;
-  const _wornShoulders = (_g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
-  const wantShirt = !_nb && shirt && shirt !== 'none' && !_wornChest;   /* v2.3.7165: no shirt on him */
+  /* v2.3.7165: on him, none of today's pieces (fitted to today's standing) but his
+     own where laid in (newBroGearSheets.js: greaves, a plate, a tee), from their
+     menus' 256 copies, coloured as today's below (the metal's multiply; the tee's
+     colour, no pattern or print on his yet) */
+  const _g = gear || {};
+  const _his = (slot, it) => !_nb || (newBroGearHas(slot, DIR) && !!gearArtSafe(slot, it));
+  const _wornChest = (_g.chest && _g.chest !== 'none' && _his('chest', _g.chest)) ? _g.chest : null;
+  const _wornLegs = (_g.legs && _g.legs !== 'none' && _his('legs', _g.legs)) ? _g.legs : null;
+  const _wornShoulders = (!_nb && _g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
+  const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirt);
 
   /* Fire EVERY fetch concurrently.  This used to be three sequential await
      stages (body-tops -> body sprite -> traits), so on a cold load the preview
@@ -630,12 +637,12 @@ export async function drawCharacterPortrait(canvas, opts) {
     /* v2.3.757: the LAYERED shirt sheet (white-base, tinted below) -- the
        baked torso-retint shirt is retired, so the preview composites the
        same layer the game renders. */
-    wantShirt ? loadImage(`/sprites/gear/shirt/tshirt/stand-${DIR}.png?v=${SHIRT_ART_VER}`).catch(() => null) : null,
+    wantShirt ? loadImage(_nb ? `${newBroGearUrl('shirt', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/shirt/tshirt/stand-${DIR}.png?v=${SHIRT_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his tee on him */
     /* v2.3.1815: in the SAME concurrent batch as everything else — a
        sequential await here would put the armour a round-trip behind the
        body, and the figure would visibly dress itself. */
-    _wornLegs ? loadImage(`/sprites/gear/legs/${gearArt(_wornLegs)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
-    _wornChest ? loadImage(`/sprites/gear/chest/${gearArt(_wornChest)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
+    _wornLegs ? loadImage(_nb ? `${newBroGearUrl('legs', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/legs/${gearArt(_wornLegs)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his greaves */
+    _wornChest ? loadImage(_nb ? `${newBroGearUrl('chest', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/chest/${gearArt(_wornChest)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his plate */
     _wornShoulders ? loadImage(`/sprites/gear/shoulders/${gearArt(_wornShoulders)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
     wantHair ? loadTraitBest('hair', hair, DIR) : null,
     wantHair ? loadMeta('hair', hair) : null,
@@ -1137,8 +1144,8 @@ export async function drawCharacterPortrait(canvas, opts) {
        touched -- the same arrangement the body regions have. */
     const _shirtRep = (opts && opts.reportGrids) ? [] : null;
     const layer = composeShirt(shirtUp, FRAME, {
-      tint: shirtColor || null, pattern: parsePattern(_shirtPat, 'shirt'),
-      art: _art, mirror: false, report: _shirtRep,
+      tint: shirtColor || null, pattern: _nb ? null : parsePattern(_shirtPat, 'shirt'),   /* v2.3.7165: his tee, its colour only */
+      art: _nb ? null : _art, mirror: false, report: _shirtRep,
     });
     ctx.drawImage(layer, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
     if (_shirtRep && _shirtRep.length) {
@@ -1354,7 +1361,8 @@ export async function drawCharacterPortrait(canvas, opts) {
   canvas.width = FRAME * S; canvas.height = FRAME * S;
   canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
-  _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx };   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure) */
+  _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
+    gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), his: !!_nb } };   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
   } finally {
     /* v2.3.7185: release transient portrait composite canvas (up to 768x768 = 2.25 MB) immediately */
     try { work.width = 0; work.height = 0; } catch (e) { /* gone */ }

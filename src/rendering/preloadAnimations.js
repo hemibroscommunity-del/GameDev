@@ -57,6 +57,7 @@ import { effectsAnimationsReady, ensureSnowballBurstTex, freeFrostImpactTex, ens
 import { fxStripsReady } from './fxStrips.js'; /* v2.3.1735: stun ring + whirl vortex (preloading is law) */
 import { settleGroups } from './preloadReport.js';   /* v2.3.4415: each group's true ending in __btPreloadReport */
 import { preloadTraits, preloadBroBadge, preloadSmallIconTextures, preloadQuestPinTextures } from './systems/entityRenderer.js'; /* v2.3.2345: + the verified-Bro plate badge; v2.3.3279: + the owner's small icons; v2.3.3481: + their quest pins */
+import { loadNewBroGear } from './newBroGearSheets.js'; /* v2.3.7165: ?newbro=1, his armour and shirt (card ART) */
 import { preloadCapes } from './capeSprites.js'; /* v2.3.2023: cosmetic capes are GLOBAL, not per-zone */
 import { preloadFullsetFigures } from './gearSheets.js'; /* v2.3.1376: fullset knight figures */
 import { preloadJogHeadOverlays } from './playerSkins.js'; /* v2.3.1376: their head overlays */
@@ -437,6 +438,8 @@ export async function preloadWorldAnimations() {
        is worn everywhere, so it belongs on the gate with the player's own
        art, not behind a zone overlay. */
     capes: preloadCapes(),
+    /* v2.3.7165: ?newbro=1, his armour and shirt on his standing (newBroGearSheets.js); nothing with the switch off */
+    newBroGear: loadNewBroGear(),
     /* v2.3.1672: NPC art.  GLOBAL, not per-zone: the only NPC art today is
        Mayor Bro, who stands in town — and town is a resident hub that is
        never freed (see the ZONE-ASSET EXCEPTION in CLAUDE.md), so there is no

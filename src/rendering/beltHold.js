@@ -37,6 +37,7 @@ import { resolveDirection } from './playerSprites.js';
 import { gearArt, gearMaterial } from './gearVariants.js';
 import { gearSheetState, gearSheetWaiting } from './gearSheets.js';
 import { sw } from '../game/switches.js';
+import { newBroRun } from './newBro.js';   /* v2.3.7165: ?newbro=1, his run (card ART) */
 
 /* the page's one reader of its switches (src/game/switches.js, card T's #1863) */
 const BELT_HOLD = !sw('beltstandin');
@@ -71,6 +72,11 @@ export function fullsetCoversBake(worn, pose, dir) {
  *  asked); `peer` counts it as another player's (QA). */
 export function beltHoldsJog(facing, chest, legs, peer) {
   if (!BELT_HOLD || !chest || chest === 'none' || !legs || legs === 'none') return false;
+  /* v2.3.7165: ?newbro=1 -- his run wears no masked bake and no chain belt
+     (none of today's armour over him), so it never waits for the belt's jog
+     sheet: asking here would load it beside his run, and hold him standing
+     while it came (mp-newbro 2 caught the five sheets fetched in his greaves) */
+  if (newBroRun('jog')) return false;
   const dir = resolveDirection(facing).dir;
   if (fullsetCoversBake([{ k: 'chest:' + chest }, { k: 'legs:' + legs }], 'jog', dir)) return false;
   if (!gearSheetWaiting('belt', 'chainbelt', 'jog', dir)) return false;

@@ -1,0 +1,8 @@
+/* v2.3.7165: MADE by tools/art/figure-render/newbro-gear.py from Gemini's
+   edits of his standing picture (card ART): his armour and shirt, and the
+   facings each is drawn in (public/sprites/newbro/gear/<layer>/) -- never
+   edit by hand.  Read by ./newBroGearSheets.js and ./characterPortrait.js
+   only while ?newbro=1 is on.  No imports. */
+/* from gear-legs-gemini.jpg, gear-chest-gemini.jpg, gear-shirt-gemini.jpg; the tee's white at 215.1 */
+export const LAYERS = ["shirt", "legs", "chest"];
+export const FACINGS = {"shirt":["south","southwest","east","northeast","north"],"legs":["south","southwest","east","northeast","north"],"chest":["south","southwest","east","northeast","north"]};
