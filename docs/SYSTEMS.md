@@ -410,6 +410,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: wornLook
 - **Files**: `src/game/`: statTap
 - **Files**: `src/game/`: midCard
+- **Files**: `src/game/`: broShow
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide

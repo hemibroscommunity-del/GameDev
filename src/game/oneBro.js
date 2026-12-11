@@ -112,14 +112,24 @@ export const pointsBack = makePointsBack();
 export const ONE_BRO_START = Object.freeze({ tab: 'info', page: null });
 
 const okPage = (p) => !!p && ((p.kind === 'weapon' && ONE_BRO_CHIPS.indexOf(p.cat) >= 0)
-  || (p.kind === 'life' && typeof p.key === 'string' && p.key.length > 0));
+  || (p.kind === 'life' && typeof p.key === 'string' && p.key.length > 0)
+  || p.kind === 'character' || p.kind === 'lifeskills');   /* v2.3.7116: the Skills list's two doors (card OG part 42) */
+/* v2.3.7116 (card OG part 42, the owner's showcase mockup; src/game/broShow.js): the Skills tab is a LIST of
+   doors (Character, Sword, Bow, Staff, Life skills).  A weapon's page opened from it stays on Skills (`tab`), and
+   a life skill opened from the Life skills page goes back to that page (`up`), so back returns where you came
+   from.  Without a `tab`, a weapon's page is on Info and a life skill's `up` is none: as before. */
+const PAGE_TAB = Object.freeze({ weapon: 'info', life: 'skills', character: 'skills', lifeskills: 'skills' });
 
 /**
  * The card's one transition.  `act`:
  *   { tab: 'info' | 'skills' }       a folder tab (its page closed);
  *   { open: { kind: 'weapon', cat } } a chip's page (on Info);
  *   { open: { kind: 'life', key } }   a life skill's page (on Skills);
- *   { back: true }                   the page closed, the tab kept;
+ *   { open: { kind: 'character' } }   (v2.3.7116) Character's page (on Skills);
+ *   { open: { kind: 'lifeskills' } }  (v2.3.7116) the ten tiles as a page (on Skills);
+ *     a weapon's `open` may name its tab ({ kind: 'weapon', cat, tab: 'skills' }: from the list); a life skill
+ *     opened on the Life skills page keeps it as its `up`;
+ *   { back: true }                   the page closed (to its `up`, if it has one), the tab kept;
  *   { reset: true }                  the start.
  * Anything else leaves the state as it is (the same object).
  */
@@ -127,7 +137,7 @@ export function oneBroTo(st, act) {
   const s = st && ONE_BRO_TABS.indexOf(st.tab) >= 0 ? st : ONE_BRO_START;
   if (!act || typeof act !== 'object') return s;
   if (act.reset) return ONE_BRO_START;
-  if (act.back) return s.page ? Object.freeze({ tab: s.tab, page: null }) : s;
+  if (act.back) return s.page ? Object.freeze({ tab: s.tab, page: s.page.up || null }) : s;
   if (typeof act.tab === 'string') {
     if (ONE_BRO_TABS.indexOf(act.tab) < 0) return s;
     return s.tab === act.tab && !s.page ? s : Object.freeze({ tab: act.tab, page: null });
@@ -135,8 +145,14 @@ export function oneBroTo(st, act) {
   if (act.open) {
     const p = act.open;
     if (!okPage(p)) return s;
-    const tab = p.kind === 'weapon' ? 'info' : 'skills';
-    const page = p.kind === 'weapon' ? Object.freeze({ kind: 'weapon', cat: p.cat }) : Object.freeze({ kind: 'life', key: p.key });
+    const tab = p.kind === 'weapon' && ONE_BRO_TABS.indexOf(p.tab) >= 0 ? p.tab : PAGE_TAB[p.kind];
+    let page;
+    if (p.kind === 'weapon') page = Object.freeze({ kind: 'weapon', cat: p.cat });
+    else if (p.kind === 'life') {
+      const up = s.page && s.page.kind === 'lifeskills' ? s.page : null;   /* v2.3.7116: back to the ten */
+      page = up ? Object.freeze({ kind: 'life', key: p.key, up }) : Object.freeze({ kind: 'life', key: p.key });
+    } else page = Object.freeze({ kind: p.kind });
+    if (s.tab === tab && s.page && s.page.kind === page.kind && s.page.cat === page.cat && s.page.key === page.key) return s;
     return Object.freeze({ tab, page });
   }
   return s;

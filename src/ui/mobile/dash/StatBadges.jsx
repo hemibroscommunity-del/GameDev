@@ -139,9 +139,22 @@ function ColRow({ kind, n, onTap, lit, aria, font }) {
  *   font   the numbers' size (midCardBox's font)
  *   onTap  (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
  */
-export function StatColumn({ row, w, h, font, onTap, lit }) {
+export function StatColumn({ row, w, h, font, onTap, lit, pair }) {
   if (!row) return null;
   const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
+  /* v2.3.7116 (card OG part 42): `pair` -- the showcase's Character page: ELO on its line, ATK and DEF side by
+     side under it, as tall as they are (no box height: the body's stats follow them) */
+  if (pair) {
+    return (
+      <div data-stat-badges={row.style} data-stat-column="1" data-stat-pair="1" style={{ flex: 'none', width: w, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+        <ColRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: '100%', flexWrap: 'wrap' }}>
+          <ColRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
+          <ColRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-stat-badges={row.style} data-stat-column="1" style={{
       flex: 'none', width: w, height: h, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 6,

@@ -1,0 +1,239 @@
+/* ═══ v2.3.7116: THE BRO TAB'S SHOWCASE CARD, PLAYED (card OG part 42; src/game/broShow.js, dash/OneBroCard.jsx) ═══
+ *
+ * The owner, 2026-12-11, with ChatGPT's mockups of the whole game: "I like how
+ * this mockup looks" ("Enlarge the character ... Remove the redundant
+ * character name and combat level ... one compact, illustrated row ... a
+ * subtle illuminated backdrop ... Move detailed attributes and point
+ * allocation into Skills").  Plays the game's default (`lookDefault`: the
+ * former look, the one Bro tab, the showcase on):
+ *   1. UPRIGHT (390 x 844, touch), a character wearing the three weapons:
+ *      - the pill: Info lit gold, Skills not; the bro on his stage, his
+ *        square larger than the card before drew it (112 px), his drawn body
+ *        inside the card and above "Weapon levels", the glow behind him; no
+ *        ELO, ATK, DEF or name on Info; "Weapon levels", then three pictures
+ *        with their levels, no XP bar;
+ *      - Skills: five doors (Character, Sword, Bow, Staff, Life skills), each
+ *        inside the card, its picture loaded, its words whole;
+ *      - Character: ELO, ATK and DEF are the worker's numbers for the weapon in
+ *        hand; ATK lights the held weapon's cell; Points opens the shared lane;
+ *      - Sword: its page, stats, ON Skills; back: the list;
+ *      - Life skills: the ten tiles (pictures, no words); a skill's page; back:
+ *        the ten; back: the list; the pill's Info: the bro again;
+ *   2. SIDEWAYS (844 x 390): Info is the bro and the weapons' row; Skills is the
+ *      five as squares inside the card; a door opens its page.
+ * Pictures (deviceScaleFactor 1): tools/qa/out/broshow-*.png. */
+import path from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as H from './harness.mjs';
+export const lane = 'full';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const OUT = path.join(ROOT, 'tools', 'qa', 'out');
+
+async function shot(P, name) {
+  try { mkdirSync(OUT, { recursive: true }); await P.page.screenshot({ path: path.join(OUT, 'broshow-' + name + '.png') }); } catch (e) { /* a picture only */ }
+}
+const click = (P, sel) => P.page.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }, sel);
+
+/* the card as a player sees it, read off the page */
+const look = (P) => P.page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const r = (el) => (el ? el.getBoundingClientRect() : null);
+  const card = q('[data-onebro-card]');
+  const cr = r(card);
+  const inside = (el) => { const b = r(el); return !!b && !!cr && b.left >= cr.left - 1 && b.right <= cr.right + 1 && b.top >= cr.top - 1 && b.bottom <= cr.bottom + 1; };
+  const tabs = Array.from(document.querySelectorAll('[data-onebro-pill] [data-onebro-tab]')).map((el) => ({
+    id: el.getAttribute('data-onebro-tab'), on: el.getAttribute('aria-selected') === 'true', bg: getComputedStyle(el).backgroundImage,
+  }));
+  const fig = q('[data-onebro-show="info"] [data-gear-figure]');
+  const head = q('[data-onebro-weaponhead]');
+  const levels = Array.from(document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]')).map((el) => {
+    const im = el.querySelector('img');
+    return { cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el) };
+  });
+  const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
+    const im = el.querySelector('img');
+    return { id: el.getAttribute('data-onebro-door'), pic: !!(im && im.complete && im.naturalWidth > 0), inside: inside(el), cut: el.scrollWidth > el.clientWidth + 1, h: Math.round(r(el).height) };
+  });
+  const tiles = Array.from(document.querySelectorAll('[data-onebro-skill]'));
+  return {
+    card: card ? card.getAttribute('data-onebro-card') : null, open: card ? card.getAttribute('data-onebro-open') : null,
+    pill: !!q('[data-onebro-pill]'), tabs,
+    figSize: fig ? Number(fig.getAttribute('data-size')) : null,
+    figInside: !!fig && inside(fig.parentElement.parentElement),
+    figAboveHead: (() => { const f = r(q('[data-onebro-stage]')), h = r(head); return !!f && !!h && f.bottom <= h.top + 1; })(),
+    glow: !!q('[data-onebro-glow]'),
+    stats: !!q('[data-onebro-show="info"] [data-stat-badge]'), name: !!q('[data-onebro-card] [data-gear-who]'),
+    head: head ? head.textContent.trim() : null, levels, bar: q('[data-onebro-levels]') ? q('[data-onebro-levels]').querySelectorAll('span[aria-hidden="true"] > span').length : null,
+    doors, list: q('[data-onebro-list]') ? q('[data-onebro-list]').getAttribute('data-onebro-list') : null,
+    weapon: q('[data-onebro-weapon]') ? q('[data-onebro-weapon]').getAttribute('data-onebro-weapon') : null,
+    rows: document.querySelectorAll('[data-onebro-stats] [data-bro-stat]').length,
+    tiles: { n: tiles.length, pics: tiles.filter((t) => { const i = t.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length, words: tiles.filter((t) => !/^[0-9-]+$/.test((t.textContent || '').trim())).length },
+    life: q('[data-onebro-life-skill]') ? q('[data-onebro-life-skill]').getAttribute('data-onebro-life-skill') : null,
+  };
+});
+
+/* the weapons worn and a shield (devtools.js kits): mp-onebro's seed */
+async function wearSome(P, wsPort) {
+  const id = await H.readState(P, (S) => S.myId);
+  await H.armWorker(P, wsPort, id, ['bow', 'staff']).catch(() => null);
+  await H.devOp(wsPort, 'kit', id, { what: 'weapons' }).catch(() => null);
+  await P.page.waitForTimeout(1200);
+  const r0 = await P.page.evaluate(() => !!(window._gameState.current.rpg || {}).weapon);
+  if (!r0) { await H.equipWeapon(P, 'greatsword', 'weapon', 'melee').catch(() => null); await P.page.waitForTimeout(1500); }
+  await H.devOp(wsPort, 'kit', id, { what: 'shield' }).catch(() => null);
+  await P.page.waitForTimeout(2500);
+}
+async function inWorld(P, rec, who) {
+  await H.enterWorld(P);
+  const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
+  rec.ok(`${who}: in the world (BroTown)`, !!w, w);
+  if (!w) return false;
+  await P.page.waitForFunction(() => !!window.__broDashPanelBus, null, { timeout: 30000 }).catch(() => {});
+  await P.page.waitForTimeout(2500);
+  return true;
+}
+const holdSlot = (P, slot) => P.page.evaluate((sl) => {
+  const S = window._gameState.current; S.channel.send({ type: 'set_active_slot', payload: { slot: sl } }); S.rpg.activeSlot = sl; S._userCycledSlot = true;
+}, slot);
+/* Character's three against the worker's own sheet (mp-onebro's agrees) */
+const sheetOf = (P) => P.page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const n = (k) => { const el = q('[data-onebro-page="character"] [data-stat-badge="' + k + '"]'); return el ? Number(el.getAttribute('data-n')) : null; };
+  const box = q('[data-onebro-page="character"] [data-stat-badges]');
+  return { style: box ? box.getAttribute('data-stat-badges') : null, elo: n('elo'), atk: n('atk'), def: n('def'), own: window.__btSheet ? window.__btSheet().own : null };
+});
+const agrees = (v) => !!v.own && !!v.style && !!v.own[v.style] && v.elo === v.own[v.style].elo && v.atk === v.own[v.style].atk && v.def === v.own[v.style].def && v.elo > 0;
+
+export async function run({ browser, wsPort, webPort, rec }) {
+  /* ── 1. upright ── */
+  const P = await H.newPlayer(browser, { name: 'Broshow', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
+  try {
+    if (!(await inWorld(P, rec, 'upright'))) return;
+    await wearSome(P, wsPort);
+    await holdSlot(P, 'melee');
+    await H.unfoldBand(P);
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
+    await P.page.waitForTimeout(1500);
+    let a = await look(P);
+    rec.ok('the card opens on Info, Info and Skills one pill, Info lit gold ' + JSON.stringify(a.tabs),
+      a.card === 'info' && a.pill && a.tabs.length === 2 && a.tabs[0].on && /gradient/.test(a.tabs[0].bg) && !a.tabs[1].on && a.tabs[1].bg === 'none', a.tabs);
+    rec.ok(`the bro larger than the card before drew him (${a.figSize} px square, was 112), inside the card, above the heading, on his glow`,
+      a.figSize >= 125 && a.figInside && a.figAboveHead && a.glow, a);
+    rec.ok('no ELO, ATK, DEF or name on Info (they went to Skills, Character)', !a.stats && !a.name, a);
+    rec.ok(`"Weapon levels" (${a.head}), then three pictures with their levels, no XP bar ` + JSON.stringify(a.levels),
+      a.head === 'Weapon levels' && a.levels.length === 3 && a.levels.every((x) => x.pic && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    await shot(P, 'info');
+
+    await click(P, '[data-onebro-tab="skills"]');
+    await P.page.waitForTimeout(800);
+    a = await look(P);
+    rec.ok('Skills: five doors in the mockup\'s order ' + JSON.stringify(a.doors.map((d) => d.id)),
+      a.card === 'skills' && a.list === 'rows' && JSON.stringify(a.doors.map((d) => d.id)) === '["character","sword","bow","staff","life"]', a.doors);
+    rec.ok('each door inside the card, its picture loaded, its words whole, a thumb tall ' + JSON.stringify(a.doors),
+      a.doors.every((d) => d.inside && d.pic && !d.cut && d.h >= 24), a.doors);
+    await shot(P, 'skills');
+
+    /* Character: what left Info */
+    await click(P, '[data-onebro-door="character"]');
+    let sv = await sheetOf(P);
+    for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
+    a = await look(P);
+    rec.ok(`Character: ELO ${sv.elo}, ATK ${sv.atk}, DEF ${sv.def}, the worker's numbers for the sword in hand`, a.open === 'character' && sv.style === 'melee' && agrees(sv), sv);
+    rec.ok(`Character: the body's stats (${a.rows} rows)`, a.rows >= 5, a.rows);
+    await shot(P, 'character');
+    await click(P, '[data-onebro-page="character"] [data-stat-badge="atk"]');
+    await P.page.waitForTimeout(700);
+    const lit = await P.page.evaluate(() => {
+      const cells = {};
+      for (const el of document.querySelectorAll('[data-gear-cell]')) cells[el.getAttribute('data-gear-cell')] = el.getAttribute('data-stat-light') || '';
+      const pts = document.querySelector('[data-stat-points]');
+      return { cells, pts: pts ? pts.getAttribute('data-stat-points') : null, lane: pts ? pts.getAttribute('data-lane') : null };
+    });
+    rec.ok('ATK lights the held sword, dims the rest, its points shown ' + JSON.stringify(lit), lit.cells.sword === 'lit' && lit.cells.bow === 'dim' && lit.pts === 'atk' && lit.lane === 'sword', lit);
+    await shot(P, 'character-lit');
+    await click(P, '[data-onebro-page="character"] [data-stat-badge="atk"]');
+    await P.page.waitForTimeout(400);
+    await click(P, '[data-onebro-points="shared"]');
+    await P.page.waitForTimeout(900);
+    const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
+    rec.ok(`Character's Points opens Points (${shown})`, shown === 'Build', shown);
+    await click(P, '[data-bro-popup-close="Build"]');
+    await P.page.waitForTimeout(700);
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await P.page.waitForTimeout(700);
+    a = await look(P);
+    rec.ok('back from Points: Character still open', a.open === 'character', a.open);
+    await click(P, '[data-onebro-back]');
+    await P.page.waitForTimeout(500);
+    a = await look(P);
+    rec.ok('back: the list', a.card === 'skills' && !a.open && a.doors.length === 5, a);
+
+    /* a weapon from the list stays on Skills */
+    await click(P, '[data-onebro-door="sword"]');
+    await P.page.waitForTimeout(700);
+    a = await look(P);
+    rec.ok('Sword: its page and stats, on Skills', a.card === 'skills' && a.open === 'weapon' && a.weapon === 'sword' && a.rows > 5, a);
+    await click(P, '[data-onebro-back]');
+    await P.page.waitForTimeout(500);
+    a = await look(P);
+    rec.ok('back: the list', a.card === 'skills' && !a.open, a);
+
+    /* Life skills: the ten, a skill, back, back */
+    await click(P, '[data-onebro-door="life"]');
+    await P.page.waitForTimeout(900);
+    a = await look(P);
+    rec.ok('Life skills: the ten as pictures, no words ' + JSON.stringify(a.tiles), a.open === 'lifeskills' && a.tiles.n === 10 && a.tiles.pics === 10 && a.tiles.words === 0, a.tiles);
+    await shot(P, 'lifeskills');
+    await click(P, '[data-onebro-skill="fishing"]');
+    await P.page.waitForTimeout(700);
+    a = await look(P);
+    rec.ok('a skill opens its page', a.open === 'life' && a.life === 'fishing', a);
+    await click(P, '[data-onebro-back]');
+    await P.page.waitForTimeout(500);
+    a = await look(P);
+    rec.ok('back: the ten', a.open === 'lifeskills', a.open);
+    await click(P, '[data-onebro-back]');
+    await P.page.waitForTimeout(500);
+    a = await look(P);
+    rec.ok('back again: the list', a.card === 'skills' && !a.open, a);
+    await click(P, '[data-onebro-tab="info"]');
+    await P.page.waitForTimeout(600);
+    a = await look(P);
+    rec.ok('the pill\'s Info: the bro again', a.card === 'info' && a.figSize >= 125, a);
+    /* a weapon from Info's row opens on Info, back returns there */
+    await click(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
+    await P.page.waitForTimeout(600);
+    a = await look(P);
+    rec.ok('a weapon from Info\'s row: its page on Info', a.card === 'info' && a.open === 'weapon' && a.weapon === 'bow', a);
+    await click(P, '[data-onebro-back]');
+    await P.page.waitForTimeout(400);
+  } finally { await P.ctx?.close?.().catch(() => {}); }
+
+  /* ── 2. sideways ── */
+  const Q = await H.newPlayer(browser, { name: 'Broshowside', wsPort, webPort, world: 'wheel', viewport: { width: 844, height: 390 }, touch: true, lookDefault: true });
+  try {
+    if (!(await inWorld(Q, rec, 'sideways'))) return;
+    await H.unfoldBand(Q);
+    await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await Q.page.waitForTimeout(1500);
+    let a = await look(Q);
+    rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card ' + JSON.stringify(a.levels),
+      a.card === 'info' && a.pill && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside) && !a.stats, a);
+    await shot(Q, 'sideways-info');
+    await click(Q, '[data-onebro-tab="skills"]');
+    await Q.page.waitForTimeout(800);
+    a = await look(Q);
+    rec.ok('sideways: Skills is the five as squares inside the card ' + JSON.stringify(a.doors),
+      a.list === 'strip' && a.doors.length === 5 && a.doors.every((d) => d.inside && d.pic), a.doors);
+    await shot(Q, 'sideways-skills');
+    await click(Q, '[data-onebro-door="life"]');
+    await Q.page.waitForTimeout(800);
+    a = await look(Q);
+    rec.ok('sideways: Life skills opens the ten', a.open === 'lifeskills' && a.tiles.n === 10, a.tiles);
+    await click(Q, '[data-onebro-back]');
+    await Q.page.waitForTimeout(500);
+    a = await look(Q);
+    rec.ok('sideways: back to the five', a.card === 'skills' && !a.open && a.doors.length === 5, a);
+  } finally { await Q.ctx?.close?.().catch(() => {}); }
+}
