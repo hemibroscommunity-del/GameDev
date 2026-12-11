@@ -1196,6 +1196,26 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   `public/tools/mannequin/armour-{legs,full}-now.jpg`), bigger and standing
   out from him, closed all round, the mail skirt to mid-thigh; the cut is
   unchanged (legs = A2 less his picture, chest = B2 less A2), the tee kept.
+- **The second try, laid in** (`docs/design/owner-2026-12-08-mannequin/
+  gear-{legs2-gemini-front,legs2-gemini-back,torso2-gemini,chest2-gemini}.jpg`):
+  Gemini REDREW him rather than edited the pictures: A2 came back in two
+  pictures (three figures facing you, two from behind), the owner added a
+  torso-only one (*"I also included just torso on if helpful too"*), and
+  B2 (the whole set) is kept as the reference. Gemini drew A2's down-left
+  figure facing down-RIGHT; laid over his down-left figure it doubled his
+  face, which the owner caught in the first rough cut (*"It looks like
+  you're confusing Southwest with southeast on some of your
+  placeholders"*). `newbro-gear.py` now: joins the pictures and whitens
+  their stray bottom lines (they had put the boots at the edge and the fit
+  3% out: 9 px off, now 3); flips the turned figure back (`--flip
+  legs:southwest`); cuts the chest from the torso picture against HIS
+  picture (`--chest-on him`); and for a redrawn picture (`--redrawn`) keeps
+  only the armour's own colours (none of Gemini's skin, lit trousers, head
+  or boots; an outline only beside a plate; its pale haze by the legs is
+  ground), evens the steel to one grey all round (the views from behind
+  were bluer), and fills wherever his trousers would show between the leg
+  plates with a dark padding (the owner's "hole in the back"). The shirt is
+  unchanged. The command is in the tool's header.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

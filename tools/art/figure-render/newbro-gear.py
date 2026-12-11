@@ -47,7 +47,30 @@ beard (its line-up, its cut and its laying in, reused):
   - written to src/rendering/newBroGear.js (never edit by hand): the facings
     each layer was found in.
 
+The SECOND TRY (v2.3.7165; the owner, of the first: "I think the armor is too
+small on the screen. It needs to be larger. I also done like the hole in the
+back so you can see the pants of the character"): Gemini REDREW him rather
+than edited his picture (his body re-proportioned, his arms elsewhere), gave
+A2's five figures back in two pictures (the three facing you, the two from
+behind) with its down-left figure facing down-RIGHT, and the chest as a
+torso-only picture made on his own (not on A2).  So:
+
+  - prepared(): the pictures joined, their stray bottom lines whitened, the
+    turned figure flipped back (--flip legs:southwest);
+  - --chest-on him: the chest is the torso picture less HIS picture;
+  - --redrawn legs/chest: a difference finds Gemini's own body wherever it is
+    not over his, so those layers keep only the armour's own colours
+    (redrawn_only: no skin, trousers, head or boots of Gemini's; an outline
+    only beside a plate; Gemini's pale haze by the legs is ground), the steel
+    made one grey all round (steel_evened: its views from behind are bluer),
+    and the legs a dark padding wherever his trousers would show.
+
   python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png] [--page]
+
+  the second try (docs/design/owner-2026-12-08-mannequin/):
+  python3 tools/art/figure-render/newbro-gear.py --legs gear-legs2-gemini-front.jpg gear-legs2-gemini-back.jpg
+      --flip legs:southwest --chest gear-torso2-gemini.jpg --chest-on him --redrawn legs --redrawn chest
+      --shirt gear-shirt-gemini.jpg
 """
 import argparse
 import importlib.util
@@ -98,6 +121,17 @@ THIN = 3           # a layer's lines thinner than this (picture px) are his outl
 WHITE_AT = 95      # the tee's cloth this share up its lightness made white (the tint base)
 LEG_BAND = (0.65, 0.9)   # the rows, a share of the picture's figures' height, the figures are found by
 LEG_GAP = 40       # columns closer than this in that band are one figure's (his two legs)
+NECK_ROWS = (0.15, 0.4)   # his_rows(): his neck, the narrowest row of him in this share of his height
+PANTS_V = 0.35     # redrawn_only(): Gemini's trousers this light at least (darker olive: the padding between plates, kept)
+BOOT_V = 0.3       # ...its boots, in his boots' rows: a grey this dark at most (a plate there is lighter)...
+BOOT_NEAR = 2      # ...kept within this many picture px of a plate's lighter pixels (the plate's outline)
+CHEST_ROWS = 0.62  # ...a chest piece nothing below this share of his height (the torso-only picture's trousers)
+OUTLINE_V, OUTLINE_NEAR = 0.25, 3   # ...a plate a grey this light at least, and the rest (outline, straps) kept only this near it (picture px)
+STEEL_HUE, STEEL_SAT = (150, 260), 0.45   # steel(): a blue-grey, this hue and at most this saturated, is Gemini's steel too
+EVEN_SAT = 0.15    # steel_evened(): a redrawn layer's steel this saturated at most (its views facing you: 0.14 the median)
+PAD_K = 0.5        # a redrawn legs layer's padding where his trousers would show: their lightness times this, a grey
+SOFT_WHITE = 200   # ground_of(anywhere): a redrawn picture's ground this light at least (its pale haze by the legs)
+BAR_GAP, BAR_ROWS = 8, 6   # prepared(): ink rows past a white gap this tall, and this thin, along a picture's bottom are stray
 NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
 
 
@@ -135,13 +169,46 @@ def figures_by_legs(a, want=5):
     return out
 
 
-def ground_of(e, his):
+def prepared(paths, flips=()):
+    """v2.3.7165 (step 10's second try): Gemini's pictures made one edit: joined left
+    to right (it split A2's five figures over two pictures, the three facing you and
+    the two from behind), each one's stray dark lines along its bottom edge whitened
+    (a thin run of ink rows under its figures past a white gap, BAR_GAP rows: they
+    made each figure's boots reach the edge and the fit's scale 3% out), and each
+    figure named in `flips` (STAND.ORDER's names) mirrored where it stands: Gemini
+    drew A2's down-left figure facing down-RIGHT, and laid over his down-left figure
+    it doubled his face (the owner: "It looks like you're confusing Southwest with
+    southeast on some of your placeholders").  A PIL picture."""
+    ims = []
+    for p in paths:
+        a = np.array(Image.open(p).convert('RGB'))
+        rows = np.nonzero(((a.min(axis=2) < BEARD.EDGE).sum(axis=1) > 2))[0]
+        gaps = np.nonzero(np.diff(rows) > BAR_GAP)[0]
+        if len(gaps) and rows[-1] - rows[gaps[-1] + 1] < BAR_ROWS:
+            a[rows[gaps[-1] + 1]:] = 255
+        ims.append(a)
+    h = max(a.shape[0] for a in ims)
+    a = np.concatenate([np.pad(x, ((0, h - x.shape[0]), (0, 0), (0, 0)), constant_values=255) for x in ims], axis=1)
+    if flips:
+        figs = figures_by_legs(a.astype(np.float32))
+        if len(figs) != len(STAND.ORDER):
+            sys.exit(f'{paths}: {len(figs)} figures found to flip in; his standing is {len(STAND.ORDER)}')
+        cuts = [0] + [(figs[i][3] + figs[i + 1][2]) // 2 for i in range(len(figs) - 1)] + [a.shape[1]]
+        for d in flips:
+            i = STAND.ORDER.index(d)
+            a[:, cuts[i]:cuts[i + 1]] = a[:, cuts[i]:cuts[i + 1]][:, ::-1]
+    return Image.fromarray(a)
+
+
+def ground_of(e, his, anywhere=False):
     """the edit's white ground in a figure's box: near-white pixels joined to the box's
     edge, past his outline or within EDGE_IN of it (where his trousers are wider
     than the greave over them); never deeper in him (the mail's light links would
-    join it through the gap by his arm)"""
+    join it through the gap by his arm).  v2.3.7165: `anywhere`, deeper too and
+    lighter than SOFT_WHITE: a redrawn figure's ground is wherever Gemini's figure
+    is narrower than his, with the pale haze it paints by a figure's legs"""
     inner = np.asarray(Image.fromarray(his.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MinFilter(2 * EDGE_IN + 1))) > 0
-    light = (e.min(axis=2) > WHITE) & ~inner
+    light = (e.min(axis=2) > SOFT_WHITE) if anywhere else (e.min(axis=2) > WHITE) & ~inner
     lab, n = GRID.components(light)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     return np.isin(lab, list(edge)) if edge else np.zeros_like(light)
@@ -208,8 +275,74 @@ def ycc(rgb):
     return np.stack([y, CHROMA * (rgb[..., 2] - y), CHROMA * (rgb[..., 0] - y)], axis=-1)
 
 
-def cut(e, under, his_rgb, his):
-    """a layer: where e differs from `under` (what it was made on), as a mask"""
+def his_rows(his_rgb, his):
+    """v2.3.7165: where his head ends and his boots begin in a figure's box (rows):
+    his neck, the narrowest row of him in NECK_ROWS of his height, and his boots'
+    top, the first row low on him (past newbro-roles.py BOOT_ROWS) that is half boot"""
+    n = his.shape[0]
+    wide = his.sum(axis=1)
+    a, b = int(NECK_ROWS[0] * n), int(NECK_ROWS[1] * n)
+    neck = a + int(np.argmin(wide[a:b]))
+    boot = ROLES.colour_roles(his_rgb.reshape(-1, 3).clip(0, 255).astype(np.uint8)).reshape(his.shape) == 3
+    half = np.nonzero(boot.sum(axis=1) > 0.5 * np.maximum(1, wide))[0]
+    half = half[half > int(ROLES.BOOT_ROWS * n)]
+    return neck, int(half.min()) if len(half) else n
+
+
+def steel(h, s):
+    """v2.3.7165: Gemini's steel: a grey, or a blue-grey up to STEEL_SAT (its views from
+    behind are bluer, 0.2 to 0.36, than those facing you)"""
+    return (s < METAL_SAT) | ((h >= STEEL_HUE[0]) & (h <= STEEL_HUE[1]) & (s < STEEL_SAT))
+
+
+def steel_evened(e, m):
+    """v2.3.7165: a redrawn layer's blue-grey steel made as grey as its views facing you
+    (its saturation at most EVEN_SAT, its lightness and hue kept), so a set is one steel
+    all round and its metal's multiply (copper, ...) lands alike"""
+    rgb = e.reshape(-1, 3).clip(0, 255)
+    h, s, v = ROLES.hsv(rgb.astype(np.uint8))
+    mx = rgb.max(axis=1, keepdims=True)
+    k = np.where(steel(h, s) & (s > EVEN_SAT), EVEN_SAT / np.maximum(s, 1e-6), 1.0)[:, None]
+    out = (mx - (mx - rgb) * k).reshape(e.shape)
+    return np.where(m[..., None], out, e)
+
+
+def redrawn_only(m, e, his_rgb, his, layer):
+    """v2.3.7165 (step 10's second try): a layer cut from a picture Gemini REDREW
+    rather than edited (its body re-proportioned, its arms elsewhere): a
+    difference finds Gemini's own body wherever it is not over his, so the layer
+    keeps only the ARMOUR's colours: none of its skin or lit trousers anywhere
+    (the dark olive padding between plates is the piece's shade, kept), nothing
+    of its head (above his neck), its boots' dark greys not in his boots' rows
+    (his own boots show there), a chest nothing under CHEST_ROWS of him (the
+    torso-only picture's trousers); and the dark outline only within OUTLINE_NEAR
+    of its plates (a grey: a strap or the padding between two plates is, Gemini's
+    arm's outline beside a plate, the arm itself dropped, is not the plate's)"""
+    h, s, v = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+    roles = body_roles(e)
+    m = m & ~((roles == 1) | ((roles == 2) & (v >= PANTS_V)))
+    neck, boot = his_rows(his_rgb, his)
+    m[:neck] = False
+    # its boots: in his boots' rows only a plate and its outline (its dark pixels
+    # within BOOT_NEAR of a plate's lighter ones), and only what hangs from the
+    # piece above them (a boot's lit lace or toe cap on its own is not the piece)
+    plate = m & (v >= BOOT_V)
+    near = np.asarray(Image.fromarray(plate.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(2 * BOOT_NEAR + 1))) > 0
+    m[boot:] &= (plate | near)[boot:]
+    lab, n = GRID.components(m)
+    if n:
+        hang = set(np.unique(lab[:boot][m[:boot]])) - {0}
+        m[boot:] &= np.isin(lab[boot:], list(hang))
+    if layer == 'chest':
+        m[int(CHEST_ROWS * his.shape[0]):] = False
+    metal = m & (v >= OUTLINE_V) & steel(h, s)
+    near = np.asarray(Image.fromarray(metal.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(2 * OUTLINE_NEAR + 1))) > 0
+    return m & (metal | near)
+
+
+def cut(e, under, his_rgb, his, redrawn=None):
+    """a layer: where e differs from `under` (what it was made on), as a mask
+    (v2.3.7165: `redrawn`, the layer's name if its picture was redrawn: redrawn_only)"""
     # the mail in shade is as light as his trousers in shade, a grey against an olive:
     # the distance weighs a colour's colour CHROMA times its lightness (Y, Cb, Cr)
     dist = np.sqrt(((ycc(BEARD.blur(e)) - ycc(BEARD.blur(under))) ** 2).sum(axis=2))
@@ -218,7 +351,7 @@ def cut(e, under, his_rgb, his):
     each = np.sqrt(((ycc(e) - ycc(under)) ** 2).sum(axis=2))
     each = np.asarray(Image.fromarray(np.minimum(each, 255).astype(np.uint8)).filter(BEARD.ImageFilter.GaussianBlur(1)), np.float32)
     m = (dist > DIFF) | (each > TEXTURE)
-    ground = ground_of(e, his)
+    ground = ground_of(e, his, anywhere=bool(redrawn))
     # a piece is whole inside its outline: where it matches him beneath (a greave's
     # shade as dark as his boot) it is still the piece, so its notches are closed
     # (CLOSE) and its holes filled, and only what is him again is taken out after
@@ -232,6 +365,8 @@ def cut(e, under, his_rgb, his):
     # only him again (skin on his skin, trousers on his trousers) is left to his own
     # body; and a skin or trousers colour on his boot is the edit's repaint of it
     m &= ~((mine > 0) & ((mine == body_roles(his_rgb)) | (under_him == 3)))
+    if redrawn:
+        m = opened(redrawn_only(m, e, his_rgb, his, redrawn))
     return unspecked(m, his)
 
 
@@ -294,8 +429,15 @@ def recoloured(path, roles, refs, metal=None):
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--legs', required=True, help="A: Gemini's edit of his picture with leg armour")
+    ap.add_argument('--legs', required=True, nargs='+',
+                    help="A: Gemini's edit of his picture with leg armour (v2.3.7165: or its pictures, joined left to right)")
     ap.add_argument('--chest', required=True, help="B: Gemini's edit of A with chest armour")
+    ap.add_argument('--chest-on', choices=('legs', 'him'), default='legs',
+                    help="what B was made on: A (B less A is the chest), or v2.3.7165 his picture (a torso-only picture)")
+    ap.add_argument('--flip', action='append', default=[], metavar='LAYER:DIR',
+                    help="v2.3.7165: a figure Gemini drew the other way round, mirrored where it stands (legs:southwest)")
+    ap.add_argument('--redrawn', action='append', default=[], choices=LAYERS,
+                    help="v2.3.7165: a layer whose picture Gemini redrew, not edited: only the armour's colours kept (redrawn_only)")
     ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
     ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
     ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
@@ -315,7 +457,13 @@ def main(argv):
         lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
         mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx, (p['x0'] + lc.max() + 1) / scx))
     BEARD.figures_in = figures_by_legs   # v2.3.7165: B's figures touch (fitted() finds them through this)
-    edits = {k: BEARD.fitted(getattr(o, k), mine, (W, H)) for k in ('legs', 'chest', 'shirt')}
+    flips = {k: [f.split(':', 1)[1] for f in o.flip if f.split(':', 1)[0] == k] for k in LAYERS}
+    for f in o.flip:
+        if f.count(':') != 1 or f.split(':')[0] not in LAYERS or f.split(':')[1] not in STAND.ORDER:
+            sys.exit(f'--flip {f}: a layer and a facing, e.g. legs:southwest')
+    pics = {'legs': o.legs, 'chest': [o.chest], 'shirt': [o.shirt]}
+    # v2.3.7165: a picture made one (prepared: joined, its stray bottom lines whitened, a figure flipped)
+    edits = {k: BEARD.fitted(prepared(pics[k], flips[k]), mine, (W, H)) for k in ('legs', 'chest', 'shirt')}
     M = 4 + int(np.ceil(max(max(-q['sx'] / scx, -q['sy'] / scy, (q['sx'] + q['span']) / scx - W,
                                 (q['sy'] + q['span']) / scy - H) for _, q in places)))
     found = {k: [] for k in LAYERS}
@@ -337,10 +485,20 @@ def main(argv):
         box = (slice(top, bot), slice(bx0, bx1))
         his_rgb = before[box]
         his = his_rgb.min(axis=2) < BEARD.INK
-        made_on = {'legs': before, 'chest': lined['legs'], 'shirt': before}
+        made_on = {'legs': before, 'chest': before if o.chest_on == 'him' else lined['legs'], 'shirt': before}
         for k in LAYERS:
             e = lined[k][box]
-            m = cut(e, made_on[k][box], his_rgb, his)
+            m = cut(e, made_on[k][box], his_rgb, his, k if k in o.redrawn else None)
+            if k in o.redrawn:
+                e = steel_evened(e, m)
+            if k == 'legs' and k in o.redrawn:
+                # v2.3.7165: none of his trousers between and around the plates (the owner: "I also
+                # done like the hole in the back so you can see the pants of the character"): where
+                # they would show, a dark padding under the plates, his trousers' own shading made a
+                # dark grey (PAD_K of its lightness), the metal's multiply landing on it as on the plates
+                pad = (body_roles(his_rgb) == 2) & ~m
+                e = np.where(pad[..., None], ROLES.lum(his_rgb)[..., None] * PAD_K, e)
+                m = m | pad
             if o.debug:
                 os.makedirs(o.debug, exist_ok=True)
                 v = np.where(m[..., None], e, e * 0.25 + 190).astype(np.uint8)
@@ -404,7 +562,7 @@ def main(argv):
                 '   facings each is drawn in (public/sprites/newbro/gear/<layer>/) -- never\n'
                 '   edit by hand.  Read by ./newBroGearSheets.js and ./characterPortrait.js\n'
                 '   only while ?newbro=1 is on.  No imports. */\n')
-        f.write(f'/* from {os.path.basename(o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}; '
+        f.write(f'/* from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}; '
                 f'the tee\'s white at {white:.1f} */\n')
         f.write(f'export const LAYERS = {json.dumps(list(LAYERS))};\n')
         f.write(f'export const FACINGS = {json.dumps(found, separators=(",", ":"))};\n')
@@ -416,7 +574,9 @@ def main(argv):
         # needs to be larger. I also done like the hole in the back so you can see the pants of the
         # character".  The page's second try edits A and B themselves (bigger, closed all round), so the
         # page hands back the two pictures the game's armour was cut from
-        for src, name in ((o.legs, 'armour-legs-now.jpg'), (o.chest, 'armour-full-now.jpg')):
+        if len(o.legs) != 1 or o.chest_on != 'legs':
+            sys.exit('--page: A and B as one edit each (B made on A)')
+        for src, name in ((o.legs[0], 'armour-legs-now.jpg'), (o.chest, 'armour-full-now.jpg')):
             shutil.copyfile(src, os.path.join(PAGE, name))   # as Gemini gave them back (re-saved, a JPEG only grows)
 
     if o.preview:

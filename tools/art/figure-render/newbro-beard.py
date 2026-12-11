@@ -115,7 +115,7 @@ def fitted(edit_path, mine, size):
     picture's figures (as figures_in), `size` its (W, H).  One scale and one
     rise for all (fitted to the crowns and boots), each figure's own
     sideways shift (from its legs).  A list of (RGB, fit note) a figure."""
-    im = Image.open(edit_path).convert('RGB')
+    im = (edit_path if isinstance(edit_path, Image.Image) else Image.open(edit_path)).convert('RGB')   # v2.3.7165: or a picture (newbro-gear.py prepared)
     theirs = figures_in(np.asarray(im, dtype=np.float32))
     if len(theirs) != len(mine):
         sys.exit(f'{edit_path}: {len(theirs)} figures found; his standing is {len(mine)}')
