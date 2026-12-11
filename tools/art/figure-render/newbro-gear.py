@@ -60,10 +60,24 @@ torso-only picture made on his own (not on A2).  So:
   - --chest-on him: the chest is the torso picture less HIS picture;
   - --redrawn legs/chest: a difference finds Gemini's own body wherever it is
     not over his, so those layers keep only the armour's own colours
-    (redrawn_only: no skin, trousers, head or boots of Gemini's; an outline
-    only beside a plate; Gemini's pale haze by the legs is ground), the steel
-    made one grey all round (steel_evened: its views from behind are bluer),
-    and the legs a dark padding wherever his trousers would show.
+    (redrawn_only: no skin, trousers, head or boots of Gemini's; Gemini's
+    pale haze by the legs is ground), the steel made one grey all round
+    (steel_evened: its views from behind are bluer), and the legs a dark
+    padding wherever his trousers would show.
+  - the cleaner cut (the owner, of the first laying-in: "The cuts aren't very
+    clean"): a piece is the SHAPE of its plates (joined over their seams, its
+    spikes and slivers opened away, PIECE_CLOSE/PIECE_OPEN), never the
+    pixels that happened to differ, so no white armpit sliver or red scrap of
+    Gemini's arm is left at its edge; a light patch touching the ground is
+    ground (SOFT_WHITE); inside, what is not armour is the padding's grey
+    (dressed()); and round it a fresh outline of one colour, one pixel wide
+    at each sheet's own size (outlined()), as his own outline is.
+  - his feet (the owner, of the cleaner cut: "the feet stick out and aren't
+    aligned"): Gemini's greaves flared over ITS boots, not his, so a greave
+    now ends on his boot (on_his_feet(), legs_room()): no wider there than
+    his boot's shaft and FOOT_SIDE, down over it FOOT_OVER of its height,
+    its bottom smoothed; his own boots show whole below, and the padding
+    keeps off them.
 
   python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png] [--page]
 
@@ -126,11 +140,18 @@ PANTS_V = 0.35     # redrawn_only(): Gemini's trousers this light at least (dark
 BOOT_V = 0.3       # ...its boots, in his boots' rows: a grey this dark at most (a plate there is lighter)...
 BOOT_NEAR = 2      # ...kept within this many picture px of a plate's lighter pixels (the plate's outline)
 CHEST_ROWS = 0.62  # ...a chest piece nothing below this share of his height (the torso-only picture's trousers)
-OUTLINE_V, OUTLINE_NEAR = 0.25, 3   # ...a plate a grey this light at least, and the rest (outline, straps) kept only this near it (picture px)
+OUTLINE_V = 0.25   # ...a plate a grey this light at least (darker: an outline, a seam)
 STEEL_HUE, STEEL_SAT = (150, 260), 0.45   # steel(): a blue-grey, this hue and at most this saturated, is Gemini's steel too
 EVEN_SAT = 0.15    # steel_evened(): a redrawn layer's steel this saturated at most (its views facing you: 0.14 the median)
+PIECE_CLOSE, PIECE_OPEN = 9, 15  # redrawn_only(): a piece's plates joined over seams narrower than this, its spikes narrower than this dropped (picture px)
+PIECE_RING = 3     # ...and its outline this wide (picture px: the menus' 1 px), one colour:
+OUTLINE_RGB = (34, 32, 36)   # ...a near black, a touch warm as Gemini's (the metal's multiply darkens it alike)
+FOOT_SIDE = 7      # on_his_feet(): a greave in his boots' rows this far past his boot at most (picture px: 2 of the menus', 1 of the world's)
+FOOT_RISE = 20     # ...his boot's top looked for no higher than this above his_rows()'s (its top slants, side on)
+FOOT_OVER = 0.3    # ...and down over his boot this share of the boot's height, from its top (his boot shows whole below)
+FOOT_SMOOTH = 7    # ...its bottom edge's notches and spurs narrower than this closed and opened away (picture px)
 PAD_K = 0.5        # a redrawn legs layer's padding where his trousers would show: their lightness times this, a grey
-SOFT_WHITE = 200   # ground_of(anywhere): a redrawn picture's ground this light at least (its pale haze by the legs)
+SOFT_WHITE = 175   # ground_of(anywhere): a redrawn picture's ground this light at least (its pale haze by the legs)
 BAR_GAP, BAR_ROWS = 8, 6   # prepared(): ink rows past a white gap this tall, and this thin, along a picture's bottom are stray
 NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
 
@@ -315,12 +336,18 @@ def redrawn_only(m, e, his_rgb, his, layer):
     (the dark olive padding between plates is the piece's shade, kept), nothing
     of its head (above his neck), its boots' dark greys not in his boots' rows
     (his own boots show there), a chest nothing under CHEST_ROWS of him (the
-    torso-only picture's trousers); and the dark outline only within OUTLINE_NEAR
-    of its plates (a grey: a strap or the padding between two plates is, Gemini's
-    arm's outline beside a plate, the arm itself dropped, is not the plate's)"""
+    torso-only picture's trousers); and of what is left, its plates' shape with a
+    fresh outline round it (below)"""
     h, s, v = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
     roles = body_roles(e)
     m = m & ~((roles == 1) | ((roles == 2) & (v >= PANTS_V)))
+    # its pale ground left between an arm and its body once the arm is dropped (a light
+    # patch touching what is not the piece; a plate's highlight is inside the plate)
+    light = m & (e.min(axis=2) > SOFT_WHITE)
+    lab, n = GRID.components(light)
+    if n:
+        edge = _morph(~m, 3, True) & light
+        m = m & ~np.isin(lab, list(set(np.unique(lab[edge])) - {0}))
     neck, boot = his_rows(his_rgb, his)
     m[:neck] = False
     # its boots: in his boots' rows only a plate and its outline (its dark pixels
@@ -335,9 +362,92 @@ def redrawn_only(m, e, his_rgb, his, layer):
         m[boot:] &= np.isin(lab[boot:], list(hang))
     if layer == 'chest':
         m[int(CHEST_ROWS * his.shape[0]):] = False
+    # v2.3.7165 (the owner, of the first cut of it: "The cuts aren't very clean"): Gemini's
+    # outline is the same dark red-brown round a plate as round its arm, so no colour tells
+    # them apart; the piece is its PLATES' shape instead (its steel, the gaps and seams
+    # between plates closed, PIECE_CLOSE; its spikes, a strap or a scrap of an arm's
+    # outline, opened away, PIECE_OPEN) and a fresh outline round it, PIECE_RING wide
+    # (painted in main(): dressed())
     metal = m & (v >= OUTLINE_V) & steel(h, s)
-    near = np.asarray(Image.fromarray(metal.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(2 * OUTLINE_NEAR + 1))) > 0
-    return m & (metal | near)
+    piece = BEARD.filled(_morph(_morph(metal, PIECE_CLOSE, True), PIECE_CLOSE, False))
+    piece = _morph(_morph(piece, PIECE_OPEN, False), PIECE_OPEN, True)
+    piece[:neck] = False
+    if layer == 'chest':
+        piece[int(CHEST_ROWS * his.shape[0]):] = False
+    piece = _morph(piece, 2 * PIECE_RING + 1, True)
+    return on_his_feet(piece, his_rgb, his) if layer == 'legs' else piece
+
+
+def on_his_feet(piece, his_rgb, his):
+    """v2.3.7165 (the owner, of the cleaner cut: "the feet stick out and aren't aligned"):
+    Gemini's greaves flare out over ITS boots, which are not where his are, so a flare
+    landed beside or across his feet.  A greave ends on HIS boot instead (legs_room()),
+    its bottom edge smoothed (FOOT_SMOOTH: no notch where a flare was cut off), so his
+    own boots show whole below it, in line in every facing"""
+    room = legs_room(his_rgb, his)
+    out = piece & room
+    out = _morph(_morph(out, FOOT_SMOOTH, True), FOOT_SMOOTH, False) & room
+    return _morph(_morph(out, FOOT_SMOOTH, False), FOOT_SMOOTH, True)
+
+
+def legs_room(his_rgb, his):
+    """v2.3.7165: where a redrawn legs layer may be (its plates and the padding alike): in
+    his boots' rows (from his_rows()'s) no wider than his boot there and FOOT_SIDE px, and
+    each column down to his boot's own top there and FOOT_OVER of his boot's height (a
+    column further out than FOOT_SIDE from his boot's SHAFT, beside his sole's flare or
+    his toe, ends at his boots' row); his boots whole below"""
+    n, w = his.shape
+    _, boot = his_rows(his_rgb, his)
+    mine = ROLES.colour_roles(his_rgb.reshape(-1, 3).clip(0, 255).astype(np.uint8)).reshape(his.shape) == 3
+    mine &= his
+    mine[:max(0, boot - FOOT_RISE)] = False   # (a dark fold of his trousers reads as boot)
+    room = np.ones_like(his)
+    if not mine.any():
+        return room
+    rows = np.nonzero(mine.any(axis=1))[0]
+    over = int(round(FOOT_OVER * (rows.max() - boot)))
+    top = np.where(mine.any(axis=0), mine.argmax(axis=0), n)
+    top[top >= boot + over] = n   # a column whose first boot is its sole's flare or toe: not the shaft
+    near = np.array([top[max(0, x - FOOT_SIDE):x + FOOT_SIDE + 1].min() for x in range(w)])
+    end = np.where(near < n, near + over, boot)
+    room &= np.arange(n)[:, None] < end[None, :]
+    room[boot:] &= _morph(his, 2 * FOOT_SIDE + 1, True)[boot:]
+    return room
+
+
+def _morph(mask, k, grow):
+    """the mask grown (a max) or shrunk (a min) by a k x k square"""
+    f = BEARD.ImageFilter.MaxFilter(k) if grow else BEARD.ImageFilter.MinFilter(k)
+    return np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(f)) > 0
+
+
+def outlined(c):
+    """v2.3.7165: a redrawn layer's sheet with its outline drawn AT ITS OWN SIZE: its edge
+    pixels (a solid pixel beside a clear one, up, down, left or right) the outline colour,
+    one pixel wide as his own outline is (PIECE_RING's, drawn at the picture's size, is
+    half a pixel in the world's 128 frame and blurs away)"""
+    a = c[..., 3] > 0
+    inner = a.copy()
+    inner[1:] &= a[:-1]
+    inner[:-1] &= a[1:]
+    inner[:, 1:] &= a[:, :-1]
+    inner[:, :-1] &= a[:, 1:]
+    out = c.copy()
+    out[a & ~inner, :3] = OUTLINE_RGB
+    return out
+
+
+def dressed(e, m, his_rgb):
+    """v2.3.7165: a redrawn layer's colours once its shape is cut (redrawn_only): its outer
+    PIECE_RING px the one outline colour (OUTLINE_RGB), and inside it what is not the
+    piece's (the white between two plates, a skin or trousers colour) a dark grey, its
+    own lightness PAD_K times (the padding under the plates)"""
+    ring = m & ~_morph(m, 2 * PIECE_RING + 1, False)
+    roles = body_roles(e)
+    _, _, v = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+    odd = m & ~ring & ((roles == 1) | ((roles == 2) & (v >= PANTS_V)) | (e.min(axis=2) > WHITE))
+    out = np.where(odd[..., None], ROLES.lum(e)[..., None] * PAD_K, e)
+    return np.where(ring[..., None], np.array(OUTLINE_RGB, np.float32), out)
 
 
 def cut(e, under, his_rgb, his, redrawn=None):
@@ -490,13 +600,13 @@ def main(argv):
             e = lined[k][box]
             m = cut(e, made_on[k][box], his_rgb, his, k if k in o.redrawn else None)
             if k in o.redrawn:
-                e = steel_evened(e, m)
+                e = dressed(steel_evened(e, m), m, his_rgb)
             if k == 'legs' and k in o.redrawn:
                 # v2.3.7165: none of his trousers between and around the plates (the owner: "I also
                 # done like the hole in the back so you can see the pants of the character"): where
                 # they would show, a dark padding under the plates, his trousers' own shading made a
                 # dark grey (PAD_K of its lightness), the metal's multiply landing on it as on the plates
-                pad = (body_roles(his_rgb) == 2) & ~m
+                pad = (body_roles(his_rgb) == 2) & ~m & legs_room(his_rgb, his)   # (not his boots' olive specks)
                 e = np.where(pad[..., None], ROLES.lum(his_rgb)[..., None] * PAD_K, e)
                 m = m | pad
             if o.debug:
@@ -519,6 +629,8 @@ def main(argv):
             cbox = (p['sx'] / scx + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + M, (p['sy'] + p['span']) / scy + M)
             for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
                 c = STRIP.sample(pre, cbox, (size, size))
+                if k in o.redrawn:
+                    c = outlined(c)
                 if not (c[..., 3] > 0).any():
                     continue
                 path = os.path.join(OUT, k, sub, f'{d}.png')

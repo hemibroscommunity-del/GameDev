@@ -1211,11 +1211,31 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   legs:southwest`); cuts the chest from the torso picture against HIS
   picture (`--chest-on him`); and for a redrawn picture (`--redrawn`) keeps
   only the armour's own colours (none of Gemini's skin, lit trousers, head
-  or boots; an outline only beside a plate; its pale haze by the legs is
-  ground), evens the steel to one grey all round (the views from behind
-  were bluer), and fills wherever his trousers would show between the leg
-  plates with a dark padding (the owner's "hole in the back"). The shirt is
-  unchanged. The command is in the tool's header.
+  or boots; its pale haze by the legs is ground), evens the steel to one
+  grey all round (the views from behind were bluer), and fills wherever his
+  trousers would show between the leg plates with a dark padding (the
+  owner's "hole in the back"). The shirt is unchanged. The command is in
+  the tool's header.
+- **The cleaner cut** (the owner, of that laying-in: *"The cuts aren't very
+  clean"*: white slivers by the armpits, red scraps of Gemini's arm, a
+  ragged edge). A piece is now the SHAPE of its plates, not the pixels that
+  happened to differ from him: the plates joined over their seams, their
+  spikes and slivers opened away (`PIECE_CLOSE`, `PIECE_OPEN`); a light
+  patch touching the ground is ground (`SOFT_WHITE`); inside the shape,
+  what is not armour is the padding's grey (`dressed()`); and round it one
+  fresh outline colour, one pixel wide at each sheet's own size
+  (`outlined()`), as his own outline is. Before and after, world and menus,
+  went to the owner.
+- **His feet** (the owner, of the cleaner cut: *"It looks better but the
+  feet stick out and aren't aligned"*). Gemini's greaves flare out over ITS
+  boots, which are not where his are, so the flares landed beside and
+  across his feet (and the padding caught his boots' olive specks as
+  trousers). A greave now ends on HIS boot (`on_his_feet()`,
+  `legs_room()`): in his boots' rows no wider than his boot's shaft and
+  `FOOT_SIDE`, down over it `FOOT_OVER` of its height (a column by his
+  sole's flare or toe is not the shaft: it set the spurs of the first
+  try), its bottom edge smoothed (`FOOT_SMOOTH`). His own boots show whole
+  below in every facing, and the padding keeps off them.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 
