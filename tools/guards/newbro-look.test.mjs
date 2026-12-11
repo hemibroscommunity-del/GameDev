@@ -7,22 +7,27 @@
  *   1. a sheet with roles whose file is gone, or whose palette is not the one
  *      its roles were made for (the art redrawn and the tool not run again:
  *      the game would draw it in his own colours, silently);
- *   2. a roles row not one digit 0-3 a palette colour;
+ *   2. a roles row not one digit 0-4 a palette colour;
  *   3. a recoloured file whose PLTE check number (CRC-32) is wrong (the
  *      browser refuses the picture), or whose other bytes changed;
- *   4. a kept colour changed, or a skin, trousers or boots colour not taken
- *      to its target by today's maths (brightness over the role's ref);
- *   5. a role with no target (null) changed;
+ *   4. a kept colour changed, or a skin, trousers, boots or eye's white colour
+ *      not taken to its target by today's maths (brightness over the role's
+ *      ref; an eye's white to EYE_WHITE when the skin is recoloured);
+ *   5. a role with no target (null) changed (an eye's white with the skin);
  *   6. another palette recoloured (it must come back null: drawn as drawn);
  *   7. his own colours (no target at all) given a look key;
  *   8. the look cap not holding: a look past LOOK_CAP held while every
- *      look is drawn, or not taking the idlest's place (its sheets freed).
+ *      look is drawn, or not taking the idlest's place (its sheets freed);
+ *   9. a facing that shows his face (south, southwest, east) with no eye's
+ *      white (the owner: "Dark skin east still needs the whites of his eyes
+ *      fixed"), one that shows the back of his head with one, or an eye's
+ *      white in a look not a white.
  * Break: newBroLook.js crc32's `0xedb88320` -> `0xedb88321` -> FAIL 3.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { crc32 as zcrc } from 'node:zlib';
 import { REFS, ROLES } from '../../src/rendering/newBroRoles.js';
-import { newBroRecolourPng, newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, LOOK_CAP, LOOK_IDLE_MS } from '../../src/rendering/newBroLook.js';
+import { newBroRecolourPng, newBroLookKey, newBroLookAsk, newBroLookHeld, newBroLookOnNew, LOOK_CAP, LOOK_IDLE_MS, EYE_WHITE } from '../../src/rendering/newBroLook.js';
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -51,14 +56,14 @@ for (const s of sheets) {
   if (!existsSync(file(s))) { gone.push(s); continue; }
   const b = readFileSync(file(s)), c = plte(b);
   if (!c || fnv(b, c.d, c.d + c.len) !== ROLES[s].hash) other.push(s);
-  if (!c || !/^[0-3]+$/.test(ROLES[s].roles) || ROLES[s].roles.length !== c.len / 3) badRow.push([s, c && c.len / 3, ROLES[s].roles.length]);
+  if (!c || !/^[0-4]+$/.test(ROLES[s].roles) || ROLES[s].roles.length !== c.len / 3) badRow.push([s, c && c.len / 3, ROLES[s].roles.length]);
 }
 check(`1: every sheet with roles is there, its palette the roles' (${sheets.length} sheets)`, sheets.length >= 15 && !gone.length && !other.length, { gone, other });
-check('2: each roles row is a digit 0-3 a palette colour', !badRow.length, badRow);
+check('2: each roles row is a digit 0-4 a palette colour', !badRow.length, badRow);
 
 const SKIN = [116, 76, 48], PANTS = [46, 56, 120], BOOTS = [182, 56, 44];
-const T = [null, SKIN, PANTS, BOOTS], REF = [0, REFS.skin, REFS.pants, REFS.boots];
-const crcBad = [], restBad = [], colourBad = [], nullBad = [];
+const T = [null, SKIN, PANTS, BOOTS, EYE_WHITE], REF = [0, REFS.skin, REFS.pants, REFS.boots, REFS.eye];
+const crcBad = [], restBad = [], colourBad = [], nullBad = [], notWhite = [];
 for (const s of sheets) {
   const b = readFileSync(file(s)), c = plte(b);
   const out = newBroRecolourPng(b, s, SKIN, PANTS, BOOTS);
@@ -74,11 +79,13 @@ for (const s of sheets) {
       const w = k ? Math.min(255, Math.round(T[k][ch] * lum / REF[k])) : b[o + ch];
       if (out[o + ch] !== w) { colourBad.push([s, i, k]); break; }
     }
+    if (k === 4 && Math.max(out[o], out[o + 1], out[o + 2]) - Math.min(out[o], out[o + 1], out[o + 2]) > 16) notWhite.push([s, i, [...out.subarray(o, o + 3)]]);
   }
-  const skinOnly = newBroRecolourPng(b, s, SKIN, null, null);
+  const skinOnly = newBroRecolourPng(b, s, SKIN, null, null), noSkin = newBroRecolourPng(b, s, null, PANTS, BOOTS);
   for (let i = 0; i < roles.length; i++) {
     const o = c.d + i * 3;
-    if (roles[i] !== '1' && (skinOnly[o] !== b[o] || skinOnly[o + 1] !== b[o + 1] || skinOnly[o + 2] !== b[o + 2])) { nullBad.push([s, i]); break; }
+    if (roles[i] !== '1' && roles[i] !== '4' && (skinOnly[o] !== b[o] || skinOnly[o + 1] !== b[o + 1] || skinOnly[o + 2] !== b[o + 2])) { nullBad.push([s, i]); break; }
+    if (roles[i] === '4' && (noSkin[o] !== b[o] || noSkin[o + 1] !== b[o + 1] || noSkin[o + 2] !== b[o + 2])) { nullBad.push([s, i, 'his own skin, an eye changed']); break; }
   }
 }
 check('3: a recoloured file\'s PLTE check number is right, its other bytes its own', !crcBad.length && !restBad.length, { crcBad, restBad });
@@ -103,6 +110,12 @@ const later = newBroLookAsk('look-new', SKIN, null, null, T0 + LOOK_IDLE_MS + 10
 check(`8: the cap holds (${LOOK_CAP} looks), a new one waits while all are drawn, then takes the idlest (its sheets freed)`,
   asked.length === LOOK_CAP + 1 && full === null && !!later && dropped.join() === '1' && newBroLookHeld('look-new', later)
   && newBroLookAsk(null) === null, { asked: asked.length, full, dropped });
+
+const face = (s) => /-(south|southwest|east)$/.test(s), back = (s) => /-(north|northeast)$/.test(s);
+const eyeless = sheets.filter((s) => face(s) && !ROLES[s].roles.includes('4'));
+const backEyes = sheets.filter((s) => back(s) && ROLES[s].roles.includes('4'));
+check(`9: every facing that shows his face has an eye's white, the back of his head none, a look's whites white (${sheets.filter(face).length} faces)`,
+  sheets.filter(face).length >= 15 && !eyeless.length && !backEyes.length && !notWhite.length, { eyeless, backEyes, notWhite: notWhite.slice(0, 5) });
 
 if (failed) { console.log(`\n${failed} FAILED`); process.exit(1); }
 console.log('\nall ok');

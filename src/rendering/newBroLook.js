@@ -11,8 +11,8 @@
  *
  * HOW: every sheet of his is a palette picture (256 colours, the memory
  * law), and tools/art/figure-render/newbro-roles.py gives each of its
- * palette's colours a role offline (keep, skin, trousers, boots: an eye, a
- * tooth, an outline and his steel kept; ./newBroRoles.js).  A look is the
+ * palette's colours a role offline (keep, skin, trousers, boots, an eye's
+ * white: an iris, an outline and his steel kept; ./newBroRoles.js).  A look is the
  * same file with its palette's colours changed, and nothing else: the file
  * is fetched (the one the plain sheet loaded: the browser's copy), its PLTE
  * chunk rewritten (and its check number), and the browser decodes it as any
@@ -24,12 +24,21 @@
  * lands on him as it lands on today's art; his refs are today's scaled to
  * his own art (newBroRoles.js REFS, measured by the tool).
  *
+ * HIS EYES' WHITES (and teeth) are a fifth role: painted warm, a pale orange
+ * in the east facing's shade, they read as an orange eye on a dark skin (the
+ * owner, after the first fix: "Dark skin east still needs the whites of his
+ * eyes fixed").  In any skin but his own they are EYE_WHITE at their own
+ * shading (the same maths, REFS.eye); in his own skin, drawn as drawn.
+ *
  * A sheet whose palette is not the one the roles were made for (redrawn and
  * the tool not run again: its hash) is drawn as drawn, never recoloured
  * wrong.  A leaf: no renderer, no Pixi (four-lines rule 3).
  */
 import { REFS, ROLES } from './newBroRoles.js';
 import { timeLimit } from './retryLooks.js';   /* a request that never answers ends (TRAPS §257) */
+
+/** an eye's white in a look whose skin is not his own (the brightest of his whites comes out as this) */
+export const EYE_WHITE = Object.freeze([240, 236, 228]);
 
 /** A look's key (its three targets), or null when it is his own colours. */
 export function newBroLookKey(skinT, pantsT, shoesT) {
@@ -69,7 +78,7 @@ export function newBroRecolourPng(buf, sheet, skinT, pantsT, shoesT) {
   const row = ROLES[sheet];
   if (!row || !buf) return null;
   const b = new Uint8Array(buf);
-  const T = [null, skinT, pantsT, shoesT], R = [0, REFS.skin, REFS.pants, REFS.boots];
+  const T = [null, skinT, pantsT, shoesT, skinT && EYE_WHITE], R = [0, REFS.skin, REFS.pants, REFS.boots, REFS.eye];
   for (let p = 8; p + 12 <= b.length;) {
     const len = u32(b, p), d = p + 8;
     const type = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]);

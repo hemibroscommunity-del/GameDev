@@ -1143,11 +1143,24 @@ recoloring when it should just be black outline of boot"*.
   In the game a look is the same file with its PLTE colours changed
   (`src/rendering/newBroLook.js`): no pixel read or written on the page.
 - **The roles**: by colour first (skin's and trousers' hues, the greys and
-  blacks kept), then by where the pixels are: an eye's white and a tooth
-  (pale, in his head, touching a pupil, a lash or a lip line) kept; a colour
-  used almost only on his boots (the dull olive glints) a boot's; a few
-  pixels of a colour drawn where it does not belong moved to the nearest
-  colour that does (the tool rewrites the PNG then: 0 to 150 pixels a sheet).
+  blacks kept), then by where the pixels are: a colour used almost only on
+  his boots (the dull olive glints) a boot's; a few pixels of a colour drawn
+  where it does not belong moved to the nearest colour that does (the tool
+  rewrites the PNG then: 0 to 150 pixels a sheet).
+- **His eyes** (the owner, after the first fix: *"Dark skin east still needs
+  the whites of his eyes fixed"*): an eye's white (and a tooth) is a fifth
+  role. His whites are painted warm, a pale orange in the east facing's
+  shade, so kept as drawn they read as an orange eye on a dark skin; in any
+  skin but his own they are now a white at their own shading
+  (`newBroLook.js` `EYE_WHITE`), in his own drawn as drawn. A white is found
+  from the pupil (dark and grey: his other dark lines are red-brown): light
+  and less orange than his skin, in the pupil's rows (on the portrait a
+  little past its ends, inside the lid lines), in the east facing only
+  behind the pupil (in front is his cheek's light), never in a facing that
+  shows the back of his head. His olive irises are kept too (before, a
+  player's red trousers reddened them). A colour used both in an eye and
+  elsewhere (his crown's light) is copied into a free palette entry, so no
+  pixel of his own look changes colour for it.
   Run it again after any sheet of his is redrawn: a sheet whose palette no
   longer matches its hash is drawn in his own colours.
 - **The maths** is today's recolour's (brightness over the role's ref, times

@@ -19,7 +19,12 @@ ROLE, once, offline, and the game recolours the entries of a role
   2 pants  an olive hue (HUE_PANTS), a little saturated;
   3 boots  a grey (unsaturated) between his outline and the light greys, in
            the lower part of a frame (BOOT_ROWS of the figure's height: a grey
-           as high as his face is his eye's, kept).
+           as high as his face is his eye's, kept);
+  4 eye    an eye's white (or a tooth): drawn as drawn in his own skin, a
+           white at its own shading in any other (newBroLook.js EYE_WHITE).
+           His whites are painted warm, a pale orange in the east facing's
+           shade: kept as drawn they read as an orange eye on a dark skin (the
+           owner: "Dark skin east still needs the whites of his eyes fixed").
 
 An entry is one colour, so its role is one: but a grey's role also asks WHERE
 its pixels are.  An entry whose pixels fall both in the boots and above them
@@ -58,6 +63,7 @@ DIRS = ['south', 'southwest', 'east', 'northeast', 'north']
 SHEETS = ([f'{p}-{d}' for p in ('stand', 'run', 'hit', 'swing') for d in DIRS]
           + [f'portrait/stand-{d}' for d in DIRS])
 TODAY_REF = {1: 149, 2: 112, 3: 75}   # bodyRecolor.js SKIN_REF, PANTS_REF, SHOES_REF
+EYE_TOP = 0.9      # an eye's white this share up its brightness comes out as newBroLook.js EYE_WHITE (the rest shaded under it)
 DARK = 0.16        # a value under this is his outline: kept
 GREY = 0.22        # a saturation under this is a grey
 LIGHT = 0.5        # a grey this light or more is an eye's white or a tooth: kept
@@ -67,12 +73,21 @@ PANTS_SAT = 0.15
 BOOT_ROWS = 0.45   # a boot is in a frame's figure below this share of its height
 ISLAND = 6         # a patch of a role this small (px, a 128 cell) inside another is a stray
 HEAD_ROWS = 0.4    # a frame's figure's top share his head is in (the swing's raised fists above it)
-EYE_GR = 0.70      # a warm colour this pale (green over red; his skin 0.46 to 0.68) in his head: an eye's white, a tooth
-EYE_R = 120        # ...and this bright (red)
-EYE_DARK = 0.3     # ...and touching a pixel this dark: a pupil, a lash, a lip line (his crown's shine touches none)
+EYE_DARK = 0.3     # a pupil, an iris's dark: this dark...
+PUPIL_SAT = 0.5    # ...and this grey (his outline, brows, lids, ears and nostrils are a dark red-brown)
+EYE_SAT = 0.62     # an eye's white, a tooth: this unsaturated at most (his skin 0.66 and over)...
+EYE_LUM = 140      # ...this light at least (his iris and the eye's shade under it)...
+EYE_NEAR = 2       # ...within this many px of a pupil in its row (a 128 cell; 2 x on the 256 portrait; an olive this near is an iris's)...
+EYE_TALL = 2       # ...or this many rows past its ends on the 256 portrait (its whites round them; none on a 128 cell)...
+EYE_ROWS = 0.25    # ...in this top share of the figure (his face: the swing's fists are below it)
+IRIS_V = 0.6       # the portrait's iris: this dark at most...
+IRIS_SAT = 0.56    # ...and this grey or olive (its lid lines are red-brown, 0.65 and over)
+FRONT = ('east',)  # a profile: its pupil at the eye's front, the white a row's run behind it (left; west is east
+EYE_RUN = 3        #   mirrored), this many px at most (2 x on the portrait): in front and under it is his cheek's light
+BACK = ('north', 'northeast')   # facings that show the back of his head: no eye there (a pupil-dark ear line is)
 GLINT = 2 / 3      # a skin or trousers colour this share of whose pixels are on a boot (BOOT_NEAR px) is the boot's
 BOOT_NEAR = 2
-NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 3: 'boots'}
+NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 3: 'boots', 4: 'eye'}
 
 
 def hsv(rgb):
@@ -140,6 +155,58 @@ def grown(m, n):
     return m
 
 
+def eye_whites(sheet, a, pal):
+    """the pixels of his eyes' whites (and teeth), and of his eyes (an olive
+    iris in them): a white is light and less orange than his skin (EYE_SAT,
+    EYE_LUM: his skin's lights are as light but more saturated) near a pupil
+    (dark and grey: his other dark lines are red-brown) in its own row
+    (EYE_NEAR: above and under it are his brow's and lids' lights; on the
+    portrait a little past its ends, reached from it through the eye's white
+    and iris, never over a lid line: EYE_TALL, IRIS_V, IRIS_SAT), in a
+    profile only in a run behind it (FRONT, EYE_RUN: in front of it is his
+    cheek's light), in his face (EYE_ROWS), off his outline, and
+    never in a facing that shows the back of his head (BACK).  v2.3.7165: it was a pale colour
+    touching any dark pixel, which missed the east facing's whites (two px
+    from the pupil, warmer) and took a light on his brow's edge (touching
+    the outline)."""
+    if sheet.rsplit('-', 1)[-1] in BACK:
+        return np.zeros(a.shape, bool), np.zeros(a.shape, bool)
+    big = 2 if sheet.startswith('portrait/') else 1
+    inner = (a != 0) & ~grown(a == 0, big) & high(sheet, a, EYE_ROWS)
+    _, s, v = hsv(pal)
+    c = pal.astype(int)
+    white = ((s <= EYE_SAT) & (lum(pal) >= EYE_LUM) & (c[:, 0] >= c[:, 2]))[a] & inner
+    pupil = ((v < EYE_DARK) & (s < PUPIL_SAT))[a] & inner
+    iris = ((v < IRIS_V) & (s < IRIS_SAT))[a] & inner
+    near = inner & grown(pupil, EYE_NEAR * big)
+    if sheet.rsplit('-', 1)[-1] not in FRONT:
+        beside = pupil.copy()   # in a pupil's own rows: above and under it are his brow's and lids' lights
+        for d in range(1, EYE_NEAR * big + 1):
+            beside[:, d:] |= pupil[:, :-d]
+            beside[:, :-d] |= pupil[:, d:]
+        if big == 1:   # a 128 cell's eye is two or three px: its iris's shade as red as a lid line, nothing to flood through
+            return white & beside, near
+        for d in range(1, EYE_TALL * (big - 1) + 1):   # the portrait's whites round past its pupil's ends...
+            beside[d:] |= beside[:-d].copy()
+            beside[:-d] |= beside[d:].copy()
+        inside = beside & (white | iris)   # ...inside the eye: reached from the pupil through its white and iris, not over a lid line
+        eye = pupil.copy()
+        while True:
+            more = grown(eye, 1) & inside
+            if (more & ~eye).sum() == 0:
+                break
+            eye |= more
+        return white & eye, near
+    eye = np.zeros(a.shape, bool)
+    run = pupil
+    for _ in range(EYE_RUN * big):
+        nxt = np.zeros(a.shape, bool)
+        nxt[:, :-1] = run[:, 1:]
+        run = nxt & white & ~pupil
+        eye |= run
+    return eye, near
+
+
 def decide(sheet, a, pal):
     """each entry's role, and the few pixels moved where their entry's role is
     wrong for where they are: moved to the nearest colour of a role that is
@@ -147,12 +214,12 @@ def decide(sheet, a, pal):
     Returns (roles, how many moved).
       - a GREY most of whose pixels are above the boots is kept (an eye's grey),
         and a boots grey's pixels up there go to the nearest kept colour;
-      - an EYE: a warm colour as pale as an eye's white or a tooth (EYE_GR,
-        EYE_R) in his head and touching a dark pixel (a pupil, a lash, a lip
-        line: EYE_DARK); a colour most of whose pixels are such is kept (the
-        owner: a dark skin "has eyes getting recolored"), its other pixels (the
-        shine on his crown, as pale but touching no dark) moved to the nearest
-        skin colour, and an eye's pixels of a skin colour to the nearest kept;
+      - an EYE's white (eye_whites) is the eye's (role 4; the owner: a dark
+        skin "has eyes getting recolored"), and an IRIS's olive (a trousers
+        colour in an eye) kept (a player's red trousers never redden his
+        eyes): split_off gives those pixels their role without changing a
+        pixel's colour (a colour also used elsewhere, the light on his crown,
+        a fold of his trousers, copied into a free palette entry);
       - a GLINT: a skin or trousers colour most of whose pixels (GLINT) are on
         a boot (within BOOT_NEAR px of its greys) is the boot's (the owner:
         "spot on south and southwest boot when jogging identified for
@@ -172,13 +239,12 @@ def decide(sheet, a, pal):
     for i in np.nonzero(role == 3)[0]:
         if used[i] and on(up)[i] * 2 > used[i]:
             role[i] = 0
+    eye, near_eye = eye_whites(sheet, a, pal)
+    split = 0
+    for mask, was, to in ((eye, (0, 1), 4), (near_eye & (role[a] == 2), (2,), 0)):
+        n, used = split_off(a, pal, role, mask & np.isin(role[a], was), to, used)
+        split += n
     c = pal.astype(int)
-    pale = (c[:, 0] >= EYE_R) & (c[:, 1] >= EYE_GR * c[:, 0]) & (c[:, 0] >= c[:, 2])
-    _, _, val = hsv(pal)
-    eye = pale[a] & head & grown((val[a] < EYE_DARK) & (a != 0), 1)   # beside a pupil, a lash, a lip line
-    in_eye = on(eye)
-    eyes = [i for i in np.nonzero((role == 1) & pale)[0] if used[i] and in_eye[i] * 2 > used[i]]
-    role[eyes] = 0
     boots = grown(role[a] == 3, BOOT_NEAR) & (a != 0)
     on_boots = on(boots)
     glints = [i for i in np.nonzero((role == 1) | (role == 2))[0] if used[i] and on_boots[i] >= GLINT * used[i]]
@@ -196,11 +262,10 @@ def decide(sheet, a, pal):
             moved += 1
     R = np.where(a == 0, -1, role[a].astype(int))
     move((R == 3) & up, lambda i: (0,))
-    move(np.isin(a, eyes) & ~eye, lambda i: (1,))
-    move((R == 1) & eye, lambda i: (0,))
     move(np.isin(a, glints) & ~boots, lambda i: (int(first[i]),))
     big = 4 if sheet.startswith('portrait/') else 1
     R = np.where(a == 0, -1, role[a].astype(int))
+    R[R == 4] = 0   # an eye's white is drawn as drawn here: a fleck beside it (an iris's) never becomes one
     for x in (1, 2, 3):
         lab, n = GRID.components(R == x)
         if not n:
@@ -219,7 +284,43 @@ def decide(sheet, a, pal):
             if y == x or (around == y).sum() * 2 < len(around):
                 continue
             move(m, lambda i, y=y: (0, y))
-    return role, moved
+    return role, moved + split
+
+
+def split_off(a, pal, role, mask, to, used):
+    """the pixels `mask` (an eye's white, an iris) given role `to` WITHOUT
+    changing a pixel's colour: a colour all of whose pixels are in the mask
+    takes the role; one with pixels elsewhere too (his eye's white is also a
+    light on his crown, his iris a fold of his trousers) is COPIED into a free
+    palette entry with the role, the mask's pixels moved to the copy.  No
+    free entry: the two nearest skin colours outside the mask are made one
+    (a shade no eye sees), freeing one.  Returns (pixels moved, used)."""
+    n = 0
+    for i in np.unique(a[mask]):
+        here = mask & (a == i)
+        if here.sum() == used[i]:
+            role[i] = to
+            continue
+        free = [k for k in range(1, 256) if not used[k]]
+        if not free:
+            c = pal.astype(int)
+            skin = [k for k in range(1, 256) if role[k] == 1 and used[k] and not (mask & (a == k)).any()]
+            k, m = min(((k, m) for k in skin for m in skin if k < m), key=lambda p: int(((c[p[0]] - c[p[1]]) ** 2).sum()))
+            if used[k] > used[m]:
+                k, m = m, k
+            a[a == k] = m
+            n += int(used[k])
+            used[m] += used[k]
+            used[k] = 0
+            free = [k]
+        j = free[0]
+        pal[j] = pal[i]
+        role[j] = to
+        a[here] = j
+        used[j] = int(here.sum())
+        used[i] -= used[j]
+        n += used[j]
+    return n, used
 
 
 def plte(path):
@@ -255,7 +356,7 @@ def main(argv):
     ap.add_argument('--preview', help='also write each sheet beside its roles, big, to this PNG')
     o = ap.parse_args(argv)
 
-    rows, his = {}, {1: [], 2: [], 3: []}
+    rows, his = {}, {1: [], 2: [], 3: [], 4: []}
     previews = []
     for sheet in SHEETS:
         path = os.path.join(ART, sheet + '.png')
@@ -267,20 +368,23 @@ def main(argv):
         role, moved = decide(sheet, a, pal)
         if moved:
             out = Image.fromarray(a, 'P')
-            out.putpalette(im.getpalette())
+            out.putpalette(pal.reshape(-1).tolist())
             out.save(path, optimize=True, transparency=im.info.get('transparency'))
             im = Image.open(path)
+            back = np.array(im.getpalette()[:768] + [0] * max(0, 768 - len(im.getpalette())), np.uint8).reshape(256, 3)
+            if not (np.array_equal(np.array(im), a) and np.array_equal(back[1:], pal[1:])):
+                sys.exit(f'{sheet}: the saved PNG\'s indices or palette are not the ones decided')
         if not sheet.startswith('portrait/'):
             L = lum(pal)
-            for k in (1, 2, 3):
+            for k in (1, 2, 3, 4):
                 for i in np.nonzero(role == k)[0]:
                     his[k].append((float(L[i]), int((a == i).sum())))
-        counts = {NAMES[k]: int(sum((a == i).sum() for i in np.nonzero(role == k)[0])) for k in (1, 2, 3)}
+        counts = {NAMES[k]: int(sum((a == i).sum() for i in np.nonzero(role == k)[0])) for k in (1, 2, 3, 4)}
         P = plte(path)
         rows[sheet] = (''.join(str(int(r)) for r in role[:len(P) // 3]), plte_hash(P))
         print(f'{sheet:24s} {counts}  moved {moved}')
         if o.preview:
-            col = np.array([[230, 230, 230], [240, 120, 140], [60, 200, 60], [60, 120, 255]], np.uint8)
+            col = np.array([[230, 230, 230], [240, 120, 140], [60, 200, 60], [60, 120, 255], [0, 230, 230]], np.uint8)
             rgb = col[role[a]]
             rgb[(a != 0) & (role[a] == 0)] = (0, 0, 0)
             rgb[a == 0] = (230, 230, 230)
@@ -299,14 +403,21 @@ def main(argv):
         med = float(v[order[np.searchsorted(cum, cum[-1] / 2)], 0])
         refs[k] = round(TODAY_REF[k] / today[k] * med, 1)
         print(f'{NAMES[k]}: his median {med:.1f}, today\'s {today[k]:.1f} (ref {TODAY_REF[k]}) -> ref {refs[k]}')
+    # an eye's white: its brightest (EYE_TOP of its pixels under it) comes out as EYE_WHITE itself
+    v = np.array(his[4])
+    order = np.argsort(v[:, 0])
+    cum = np.cumsum(v[order, 1])
+    refs[4] = round(float(v[order[np.searchsorted(cum, cum[-1] * EYE_TOP)], 0]), 1)
+    print(f'eye: {int(cum[-1])} px, ref {refs[4]}')
 
     lines = [
         '/* v2.3.7165: GENERATED by tools/art/figure-render/newbro-roles.py -- never edit by hand.',
-        '   His sheets\' palette entries, each given its role (0 keep, 1 skin, 2 trousers, 3 boots), and',
+        '   His sheets\' palette entries, each given its role (0 keep, 1 skin, 2 trousers, 3 boots, 4 an',
+        '   eye\'s white: a white in any skin but his own), and',
         '   each role\'s ref (the brightness that comes out as the picked colour, as today\'s refs land on',
         '   today\'s art): newBroLook.js recolours a look as a palette, never a pixel.  `hash`: the palette',
         '   it was made for (FNV-1a 32 of the PNG\'s PLTE bytes); another is drawn as drawn. */',
-        f'export const REFS = Object.freeze({{ skin: {refs[1]}, pants: {refs[2]}, boots: {refs[3]} }});',
+        f'export const REFS = Object.freeze({{ skin: {refs[1]}, pants: {refs[2]}, boots: {refs[3]}, eye: {refs[4]} }});',
         'export const ROLES = Object.freeze({',
     ]
     for sheet, (r, h) in rows.items():
