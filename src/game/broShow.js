@@ -12,8 +12,8 @@
  *     (the folder tabs' place and height);
  *   - Info is the bro, large, on a soft blue glow with a shadow at his feet;
  *     no ELO, ATK and DEF on it (they moved, below), no name line; under him
- *     "Weapon levels" between two thin lines, then the three weapons each its
- *     picture and its level, a thin upright line between them;
+ *     the three weapons each its picture and its level, a thin upright line
+ *     between them (no heading: below);
  *   - Skills is a LIST, a row a door: Character (your face), Sword, Bow,
  *     Staff (each "Lv N"), and Life skills (the ten picture tiles, a page of
  *     their own: the mockup's list has no room for them, and nothing the game
@@ -29,7 +29,7 @@
  * 2026-12-11: a 112 px square showed an 88 px bro).  So the square may rise
  * ABOVE the stage by HEADROOM of itself, under the pill (drawn above it, and
  * the figure takes no touch), and sink under it by FEET (the clear under his
- * feet, over the heading's top, drawn above it): his head then starts at the
+ * feet, over the weapons' row, drawn above it): his head then starts at the
  * stage's top, his feet stand on its bottom, and he is as tall as the stage.
  * On a 390 x 844 phone the bro goes from 88 px to about 106 (x1.2 here;
  * against the first card the mockup was made from, where ELO, ATK and DEF
@@ -43,6 +43,14 @@
  * before at its right (`stats`: broShowInfo's column).  Character's page
  * keeps the body's stats and the shared Points.
  *
+ * v2.3.7116, the same day again (the owner: "Skip adding the "weapon levels"
+ * text to just enlargen the 3 primary weapon skill icons"): no heading over
+ * the weapons; its 13 px and its gap go to their row (22 -> 37 px), each
+ * picture as large as its third of the card allows (35 px on the phone, 18
+ * before), its level beside it where that fits, else a small tag on the
+ * picture's lower right corner (broShowLevels).  The bro's stage is as tall
+ * as before.
+ *
  * Pure numbers from the card's box (cw, bodyH: handed in, never measured).
  * Suite: server/test/bro-show.test.mjs. */
 import { readerFor, sw } from './switches.js';
@@ -54,8 +62,15 @@ export const BRO_SHOW = Object.freeze({
   PILL_H: 22,        /* the Info | Skills pill, upright (the folder tabs were 20) */
   PILL_H_SHORT: 16,  /* sideways: the folder tabs' own 16 */
   GAP: 2,
-  HEAD_H: 13,        /* "Weapon levels" between its two lines (11 px words: the owner's floor) */
-  ROW_H: 22,         /* the three weapons: an 18 px picture and its level */
+  ROW_H: 37,         /* the three weapons, their pictures large: 22, then the heading's 13 and its gap given to it
+                        (v2.3.7116, the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary
+                        weapon skill icons") */
+  SINK_MAX: 13,      /* the most the figure's square sinks under the stage (the heading's height, its old cap) */
+  /* the weapons' levels: beside the picture, or a tag on its corner (broShowLevels) */
+  LEVEL_FONT: 14,
+  TAG_FONT: 12,      /* over the owner's floor of 11 */
+  DIGIT_PER_PX: 0.62,  /* a bold digit's width per px of its size (tabular figures; the wider of the two fonts) */
+  PIC_MIN: 14,
   HEADROOM: 0.16,    /* how far the figure's square may rise over the stage: under the 17% clear above his head */
   FIG_W: 0.52,       /* CharacterView's crop window, as a fraction of its size */
   FEET: 0.04,        /* how far it may sink under the stage: inside the 4.5% clear under his feet */
@@ -87,19 +102,20 @@ const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
  *   stats  (v2.3.7116) true: ELO, ATK and DEF a column at the left (`col` wide, numbers `font` px), the bro at
  *          its right (`figLeft`); false (no sheet yet): no column, the bro centred
  * Returns whole numbers, never negative but the shadow's `bottom`:
- *   stage  the room above "Weapon levels" (the glow's box)
+ *   stage  the room above the weapons' row (the glow's box)
  *   size   the figure's square (CharacterView size)
  *   figW   its crop window's width (centred in the card)
- *   sink   how far its bottom sits under the stage's (his feet's clear, over the heading)
+ *   sink   how far its bottom sits under the stage's (his feet's clear, over the row's top: drawn above it,
+ *          clear pixels, no touch)
  *   lift   how far the square rises above the stage (under the pill)
- *   head, row, gap   "Weapon levels", the weapons' row, the gaps
+ *   row, gap   the weapons' row, the gap over it
  *   shadow { w, h, bottom, left }   the ellipse at his feet (from the stage's bottom and left)
  *   col, font, figLeft   the column's width and its numbers' size (0 with no column), the bro's box's left
  */
 export function broShowInfo(cw, bodyH, stats = false) {
   const w = whole(cw), h = whole(bodyH);
-  const { GAP, HEAD_H, ROW_H, HEADROOM, FIG_W, FEET, FIG_MIN } = BRO_SHOW;
-  const stage = Math.max(0, h - HEAD_H - ROW_H - 2 * GAP);
+  const { GAP, ROW_H, SINK_MAX, HEADROOM, FIG_W, FEET, FIG_MIN } = BRO_SHOW;
+  const stage = Math.max(0, h - ROW_H - GAP);
   /* as tall as the stage once the square's clear top rises over it and its clear bottom sinks under it; no
      wider than the card */
   const byStage = Math.floor(stage / (1 - HEADROOM - FEET));
@@ -128,13 +144,32 @@ export function broShowInfo(cw, bodyH, stats = false) {
   const left = Math.max(0, w - col - GAP);
   const figLeft = !stats ? Math.max(0, Math.round((w - figW) / 2))
     : figW <= left ? col + GAP + Math.floor((left - figW) / 2) : Math.max(0, w - figW);
-  const sink = Math.min(Math.floor(size * FEET), HEAD_H);
+  const sink = Math.min(Math.floor(size * FEET), SINK_MAX);
   const lift = Math.max(0, size - stage - sink);
   const shW = Math.min(Math.max(0, w - 6), Math.round(size * 0.62));
   const shH = Math.max(4, Math.round(size * 0.07));
   const shB = 1 - Math.round(shH / 2);   /* the ellipse's middle at his soles, on the stage's bottom (the one number that may be negative) */
   const shL = Math.max(0, Math.min(w - shW, Math.round(figLeft + figW / 2 - shW / 2)));
-  return { stage, size, figW, sink, lift, head: HEAD_H, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
+  return { stage, size, figW, sink, lift, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
+}
+
+/**
+ * The weapons' row (v2.3.7116, the owner: "just enlargen the 3 primary weapon skill icons"): each third's picture
+ * as large as its cell allows; its level beside it when the picture loses little for it, else a tag on the
+ * picture's lower right corner (a third of the phone's card is 40 px: a 35 px picture leaves no room beside).
+ *   rowW, rowH  the row's box     n  its cells (a 1 px line between two)     digits  the widest level's (2: to 99)
+ * Returns { cell, pic, font, tag } (tag true: the level on the picture's corner).
+ */
+export function broShowLevels(rowW, rowH, n = 3, digits = 2) {
+  const W = whole(rowW), H = whole(rowH), k = Math.max(1, whole(n)), d = Math.max(1, whole(digits));
+  const { LEVEL_FONT, TAG_FONT, DIGIT_PER_PX, PIC_MIN } = BRO_SHOW;
+  const cell = Math.max(0, Math.floor((W - (k - 1)) / k));
+  const numW = Math.ceil(d * DIGIT_PER_PX * LEVEL_FONT) + 2;
+  const fit = (p) => Math.max(0, Math.min(H, cell, Math.max(Math.min(PIC_MIN, H, cell), p)));
+  const beside = fit(Math.min(H - 4, cell - numW - 4));
+  const onIt = fit(Math.min(H - 2, cell - 4));
+  const besideFits = beside + 2 + numW <= cell;
+  return besideFits && beside >= 0.85 * onIt ? { cell, pic: beside, font: LEVEL_FONT, tag: false } : { cell, pic: onIt, font: TAG_FONT, tag: true };
 }
 
 /**

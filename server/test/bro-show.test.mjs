@@ -31,9 +31,14 @@
  *      large (the floor 11 px) and the three inside the stage; Info draws them
  *      (a word over a number upright, a row sideways) and lights what feeds
  *      them; Character's page keeps the body's stats and the shared Points;
- *      the words exist. */
+ *      the words exist;
+ *   6. THE WEAPONS' PICTURES LARGE (the owner, the same day: "Skip adding the
+ *      "weapon levels" text to just enlargen the 3 primary weapon skill
+ *      icons"): no heading, its room the row's; the bro as tall as before;
+ *      on the phone each picture 30 px or more, its level a tag on it; a
+ *      level beside its picture only where it fits; never under 11 px. */
 import { readFileSync } from 'node:fs';
-import { broShowWanted, broShowInfo, broShowList, broShowStrip, BRO_SHOW } from '../../src/game/broShow.js';
+import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '../../src/game/broShow.js';
 import { sheetNum } from '../../src/game/sheetDraw.js';
 import { oneBroTo, ONE_BRO_START } from '../../src/game/oneBro.js';
 import { midCardBox } from '../../src/game/midCard.js';
@@ -68,13 +73,13 @@ check('2b larger than the card before drew him (beside the column)', m.size >= 1
    HEADROOM of itself, inside the pill's room) */
 check('2c the square rises over the stage no further than the pill and its gap', m.lift <= BRO_SHOW.PILL_H + 2, m);
 check('2d his head (17% down the square) starts inside the stage', 0.17 * m.size >= m.lift - 1, m);
-check('2e the square sinks no further than his feet\'s clear (4.5%)', m.sink <= 0.045 * m.size && m.sink <= BRO_SHOW.HEAD_H, m);
+check('2e the square sinks no further than his feet\'s clear (4.5%)', m.sink <= 0.045 * m.size && m.sink <= BRO_SHOW.SINK_MAX, m);
 check('2f never wider than the card', m.figW <= CW && Math.round(m.size * BRO_SHOW.FIG_W) <= CW, m);
-check('2g the stage, the heading and the row fill the body', m.stage + m.head + m.row + 2 * m.gap === bodyH, { m, bodyH });
+check('2g the stage and the row fill the body (no heading)', m.stage + m.row + m.gap === bodyH && m.head === undefined, { m, bodyH });
 check('2h the shadow under him, no wider than the card', m.shadow.w <= CW && m.shadow.w > m.figW * 0.9 && m.shadow.h >= 4, m.shadow);
 for (const [w, h] of [[98, 120], [116, 150], [122, 152], [150, 170], [276, 160], [300, 260], [40, 30], [0, 0]]) {
   const b = broShowInfo(w, h);
-  const nums = [b.stage, b.size, b.figW, b.lift, b.sink, b.head, b.row, b.gap, b.shadow.w, b.shadow.h];
+  const nums = [b.stage, b.size, b.figW, b.lift, b.sink, b.row, b.gap, b.shadow.w, b.shadow.h];
   check(`2i ${w}x${h}: every number whole, none negative`, nums.every((n) => isWhole(n) && n >= 0) && isWhole(b.shadow.bottom), b);
   check(`2j ${w}x${h}: never wider than the card`, b.figW <= Math.max(w, BRO_SHOW.FIG_MIN), b);
   if (h >= 80) check(`2k ${w}x${h}: the head inside (lift within the 17% clear)`, b.lift <= Math.ceil(0.17 * b.size), b);
@@ -148,10 +153,23 @@ check('5j Info draws the three (a column upright, a row sideways) and they light
 const charPage = CARD.slice(CARD.indexOf('function CharacterPage'), CARD.indexOf('function LifeSkillsPage'));
 check('5k Character\'s page: the body\'s stats, not the three again', /BODY_ROWS/.test(charPage) && !/StatColumn|StatStack|StatBadges/.test(charPage));
 check('5l Character\'s Points opens the shared lane', /openPoints\(SHARED_LANE_KEY\)/.test(charPage));
-for (const k of ['oneBro.weaponLevels', 'oneBro.character', 'oneBro.lifeSkills', 'oneBro.characterAria', 'oneBro.lifeSkillsAria', 'oneBro.lifeSkillsAriaNew', 'oneBro.points']) {
-  check('5d the words: ' + k, typeof SAY[k] === 'string' && SAY[k].length > 0);
+for (const k of ['oneBro.character', 'oneBro.lifeSkills', 'oneBro.characterAria', 'oneBro.lifeSkillsAria', 'oneBro.lifeSkillsAriaNew', 'oneBro.points']) {
+  check('5m the words: ' + k, typeof SAY[k] === 'string' && SAY[k].length > 0);
 }
-check('5e Weapon levels as the mockup says it', SAY['oneBro.weaponLevels'] === 'Weapon levels');
+check('6h no "Weapon levels" heading (the owner: "Skip adding the "weapon levels" text")', !('oneBro.weaponLevels' in SAY) && !/WeaponHead|weaponLevels/.test(CARD));
+
+/* ── 6. the weapons' pictures large (the owner: "just enlargen the 3 primary weapon skill icons") ── */
+check('6a the row takes the heading\'s room: 22 + 13 + 2', BRO_SHOW.ROW_H === 37, BRO_SHOW.ROW_H);
+check('6b the bro as tall as with the heading (the stage unchanged)', m.stage === bodyH - 13 - 22 - 2 * 2, { stage: m.stage, bodyH });
+const lv = broShowLevels(CW, m.row, 3);
+check('6c the phone: each picture 30 px or more (18 before), its level a tag on it', lv.pic >= 30 && lv.tag && lv.font >= BRO_SHOW.FONT_MIN, lv);
+for (const [w, h] of [[122, 37], [135, 33], [98, 37], [300, 37], [60, 20], [40, 14], [0, 0]]) {
+  const L = broShowLevels(w, h, 3);
+  check(`6d ${w}x${h}: the picture inside its cell and the row, the level never under 11 px`, L.pic <= Math.max(0, Math.min(h, L.cell)) && L.font >= BRO_SHOW.FONT_MIN && [L.cell, L.pic].every(isWhole), L);
+  if (!L.tag) check(`6e ${w}x${h}: a level beside its picture fits the cell`, L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) + 2 <= L.cell, L);
+}
+check('6f a wide row: the level beside its picture', broShowLevels(300, 37, 3).tag === false, broShowLevels(300, 37, 3));
+check('6g the card draws the row at the card\'s width, upright and sideways', /<ShowLevels R=\{R\} h=\{m\.row\} w=\{cw\} \/>/.test(CARD) && /<ShowLevels R=\{R\} h=\{rowH\} w=\{Math\.max\(0, cw - fw - 6\)\} \/>/.test(CARD));
 
 console.log(`bro-show: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);

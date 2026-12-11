@@ -9,9 +9,10 @@
  *   1. UPRIGHT (390 x 844, touch), a character wearing the three weapons:
  *      - the pill: Info lit gold, Skills not; the bro on his stage, his
  *        square larger than the card before drew it (112 px), his drawn body
- *        inside the card and above "Weapon levels", the glow behind him; no
- *        name; "Weapon levels", then three pictures with their levels, no XP
- *        bar;
+ *        inside the card and above the weapons, the glow behind him; no name;
+ *        no heading (the owner: "Skip adding the "weapon levels" text to just
+ *        enlargen the 3 primary weapon skill icons"): the three pictures 30
+ *        px or more (18 before), each its level, no XP bar;
  *      - ELO, ATK and DEF a column at his left (the owner's next mockup, the
  *        same day: "Putting elo, attack, and def on the left hand side"): the
  *        worker's numbers for the weapon in hand, each word and number whole
@@ -52,10 +53,13 @@ const look = (P) => P.page.evaluate(() => {
     id: el.getAttribute('data-onebro-tab'), on: el.getAttribute('aria-selected') === 'true', bg: getComputedStyle(el).backgroundImage,
   }));
   const fig = q('[data-onebro-show="info"] [data-gear-figure]');
-  const head = q('[data-onebro-weaponhead]');
   const levels = Array.from(document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]')).map((el) => {
     const im = el.querySelector('img');
-    return { cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el) };
+    return {
+      cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el),
+      size: im ? Math.round(r(im).width) : 0, tag: !!el.querySelector('[data-onebro-lvtag]'),
+      tagFont: el.querySelector('[data-onebro-lvtag]') ? parseFloat(getComputedStyle(el.querySelector('[data-onebro-lvtag]')).fontSize) : 0,
+    };
   });
   const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
     const im = el.querySelector('img');
@@ -67,10 +71,10 @@ const look = (P) => P.page.evaluate(() => {
     pill: !!q('[data-onebro-pill]'), tabs,
     figSize: fig ? Number(fig.getAttribute('data-size')) : null,
     figInside: !!fig && inside(fig.parentElement.parentElement),
-    figAboveHead: (() => { const f = r(q('[data-onebro-stage]')), h = r(head); return !!f && !!h && f.bottom <= h.top + 1; })(),
+    figAboveRow: (() => { const f = r(q('[data-onebro-stage]')), h = r(q('[data-onebro-levels]')); return !!f && !!h && f.bottom <= h.top + 1; })(),
     glow: !!q('[data-onebro-glow]'),
     stats: !!q('[data-onebro-show="info"] [data-stat-badge]'), name: !!q('[data-onebro-card] [data-gear-who]'),
-    head: head ? head.textContent.trim() : null, levels, bar: q('[data-onebro-levels]') ? q('[data-onebro-levels]').querySelectorAll('span[aria-hidden="true"] > span').length : null,
+    head: !!q('[data-onebro-weaponhead]') || /Weapon levels/.test((q('[data-onebro-show="info"]') || {}).textContent || ''), levels, bar: q('[data-onebro-levels]') ? q('[data-onebro-levels]').querySelectorAll('span[aria-hidden="true"] > span').length : null,
     doors, list: q('[data-onebro-list]') ? q('[data-onebro-list]').getAttribute('data-onebro-list') : null,
     weapon: q('[data-onebro-weapon]') ? q('[data-onebro-weapon]').getAttribute('data-onebro-weapon') : null,
     rows: document.querySelectorAll('[data-onebro-stats] [data-bro-stat]').length,
@@ -107,7 +111,9 @@ async function wearSome(P, wsPort) {
   await P.page.waitForTimeout(2500);
 }
 async function inWorld(P, rec, who) {
-  await H.enterWorld(P);
+  /* the loading screen preloads every animation (the law): on this 4-vCPU box the second phone's took over the
+     default 90 s twice in four runs; 240 s as mp-onebro's neighbours give it */
+  await H.enterWorld(P, 240000);
   const w = await H.waitFor(P, (S) => ({ z: S.currentZone, l: !!S._zoneLoading }), (v) => v.z === 'wheel' && !v.l, { timeout: 150000, label: 'in the world' }).catch(() => null);
   rec.ok(`${who}: in the world (BroTown)`, !!w, w);
   if (!w) return false;
@@ -146,11 +152,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     let a = await look(P);
     rec.ok('the card opens on Info, Info and Skills one pill, Info lit gold ' + JSON.stringify(a.tabs),
       a.card === 'info' && a.pill && a.tabs.length === 2 && a.tabs[0].on && /gradient/.test(a.tabs[0].bg) && !a.tabs[1].on && a.tabs[1].bg === 'none', a.tabs);
-    rec.ok(`the bro larger than the card before drew him (${a.figSize} px square, was 112), inside the card, above the heading, on his glow`,
-      a.figSize >= 125 && a.figInside && a.figAboveHead && a.glow, a);
+    rec.ok(`the bro larger than the card before drew him (${a.figSize} px square, was 112), inside the card, above the weapons, on his glow`,
+      a.figSize >= 125 && a.figInside && a.figAboveRow && a.glow, a);
     rec.ok('no name on Info', !a.name, a);
-    rec.ok(`"Weapon levels" (${a.head}), then three pictures with their levels, no XP bar ` + JSON.stringify(a.levels),
-      a.head === 'Weapon levels' && a.levels.length === 3 && a.levels.every((x) => x.pic && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    rec.ok('no "Weapon levels" heading; the three pictures large (30 px or more, 18 before), each its level on it (11 px or more), inside the card, no XP bar ' + JSON.stringify(a.levels),
+      !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.size >= 30 && x.tag && x.tagFont >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
     /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
     let sv = await sheetOf(P);
     for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
@@ -256,8 +262,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
     await Q.page.waitForTimeout(1500);
     let a = await look(Q);
-    rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card ' + JSON.stringify(a.levels),
-      a.card === 'info' && a.pill && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside), a);
+    rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card, their pictures 24 px or more, no heading ' + JSON.stringify(a.levels),
+      a.card === 'info' && a.pill && !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside && x.size >= 24 && x.words === x.lv), a);
     let sq = await sheetOf(Q);
     for (let t = 0; t < 8000 && !agrees(sq); t += 400) { await Q.page.waitForTimeout(400); sq = await sheetOf(Q); }
     rec.ok(`sideways: ELO ${sq.elo}, ATK ${sq.atk}, DEF ${sq.def} a row over the weapons, the worker's`, agrees(sq), sq);
