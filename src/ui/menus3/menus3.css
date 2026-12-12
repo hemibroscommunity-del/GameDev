@@ -83,10 +83,7 @@
        Roster's, Chat's, Settings'): flat words, no face, the chosen one underlined with a low warm tag
        (34 tall to the eye, 44 to the finger); a row that scrolls fades at its right edge.
    The Today strip's chips (Quests, .m3-chip) are places with a dot, not a filter: they keep their face. */
-.m3-dockbar { background: #0B141B; border: 1px solid rgba(0, 0, 0, .6); border-top-color: rgba(234, 196, 116, .35); border-radius: 10px; padding: 3px; }
-.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] { color: #141D22; border-color: var(--ui2-text-gold, #EAC474);
-  background: linear-gradient(180deg, #F0CF86, #D9A955); box-shadow: inset 0 3px 0 #FFF1C7, 0 0 8px rgba(234, 196, 116, .45); }
-.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] .u2-tile-label { color: #141D22; text-decoration: none; }
+/* The dock stays with the page in game.css (v2.3.7196). */
 [data-menus3-panel] .m3-head { background: #0E1A23; border-bottom: 2px solid var(--ui2-text-gold, #EAC474); }
 [data-menus3-panel] .m3-head .m3-title, [data-menus3-panel] .m3-head [data-menus3-back] { align-self: center; margin-bottom: 2px; }
 [data-menus3-panel] .m3-head [data-menus3-x] { margin-bottom: 2px; }

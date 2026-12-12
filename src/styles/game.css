@@ -7388,6 +7388,11 @@ html.bt-one-band:not(.bt-band-side) [data-band-box="page"]{width:100%}
    the moment it folds.  The two touch zones go too: a drag on the world does
    not start a walk under a page you are reading.  Lane D's controls are not
    edited for this: each is found by the hook it already carries. */
+/* v2.3.7196 (PERF). The dock is visible before the alternate panel loads. */
+.m3-dockbar { background: #0B141B; border: 1px solid rgba(0, 0, 0, .6); border-top-color: rgba(234, 196, 116, .35); border-radius: 10px; padding: 3px; }
+.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] { color: #141D22; border-color: var(--ui2-text-gold, #EAC474);
+  background: linear-gradient(180deg, #F0CF86, #D9A955); box-shadow: inset 0 3px 0 #FFF1C7, 0 0 8px rgba(234, 196, 116, .45); }
+.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] .u2-tile-label { color: #141D22; text-decoration: none; }
 /* v2.3.6860 (card MN step 1): the new menus' panel layer (menus3/Menus3Panel.jsx):
    the play area above the band's resting row, the dock; only its box takes a tap */
 .bt-menus3-layer{position:fixed;left:0;right:0;top:0;bottom:var(--dash-h,0px);pointer-events:none;z-index:40}
