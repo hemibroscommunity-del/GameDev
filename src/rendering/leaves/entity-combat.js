@@ -16,6 +16,7 @@ import { getGearFrame } from '../gearSheets.js';
 import { getWeaponHandle } from '../playerAnchors.js';
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { weaponTint } from '../traits/materialTints.js';
+import { newBroPose, newBroGripHole } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART); his fist over the grip */
 import { forgetGripHole } from '../textFill.js';   /* v2.3.7191: the hole's cache is told when the hole is emptied */
 
 /* ── v2.3.6200: level 0 ── */
@@ -39,7 +40,7 @@ export function carryWobble(now, moving, wpnType) {
   const amp = (typeof window !== 'undefined' && typeof window.__btSwordWobble === 'number') ? window.__btSwordWobble : CARRY_WOBBLE;
   return amp * Math.sin(now / 120 - 0.9);
 }
-export function heldWeaponInFront(wpnType, facingIdx, inFrontBase) {
+export function heldWeaponInFront(wpnType, facingIdx, inFrontBase, standsNew) {
   /* Bow: E and S only.  SE, SW and NE are all near-diagonals where the limb
      lies across the figure, and the owner named each of them in turn — SW and
      SE first ("partial occlusion of the weapon behind the players body"), then
@@ -67,9 +68,17 @@ export function heldWeaponInFront(wpnType, facingIdx, inFrontBase) {
    * introducing a new rule.  The swing's own z-order is the matching half and
    * lives in effectsRenderer's _updateSwordSwing -- see the v2.3.2516 note on
    * _orderSwingWeapon's `behind` argument there. */
+  /* v2.3.7165: ?newbro=1, his standing (`standsNew`: newBro.js newBroDrawn) facing
+     up-right: the blade behind him, as facing up (the owner, of the menus' figure:
+     "Frame 4 the sword should be in front of his body (occluded) same with frame 5";
+     frame 5, facing up, was behind already).  His run keeps today's order. */
+  if (standsNew && facingIdx === 7) return false;
   return inFrontBase;   /* greatsword: point-up, clears the torso -- E/SE only */
 }
 export function gripHoleWanted(wpnType, facingIdx, swingActive, sheathed, pose) {
+  /* v2.3.7165: ?newbro=1 -- never today's fists' (fistMasks.js) on him; standing, his own
+     (newBro.js HIS FIST OVER THE GRIP: "It's just resting on top of his wrist") */
+  if (newBroPose(pose)) return wpnType === 'greatsword' && !swingActive && !sheathed && newBroGripHole(pose, facingIdx);
   if (facingIdx === 3 && pose === 'jog') return false;
   /* SE is measured for the idle hand only (fistMasks 'stand-southwest-l'); its
      jog has no mask and was never asked for, so it keeps the plain blade. */

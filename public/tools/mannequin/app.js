@@ -1,0 +1,299 @@
+/* === v2.3.7165: THE NEW MANNEQUIN'S PROMPTS (card ART) ===
+   docs/CHARACTER-REMAKE-PLAN.md parts 3 (A1) and 5.  The owner pastes these
+   into Nano Banana 3.  The words follow the plan's rules:
+
+   - soft, even light (ART-REMAKE-PLAN rule 1: the game's light gives depth);
+   - NO outline on the mannequin's views: the 3D tool paints the model's skin
+     from them, so an outline would sit on him as dark seams; the render adds
+     the game's outline.  The step-4 run IS game frames, so it keeps one;
+   - eye level and an A pose: what image-to-3D and auto-rigging need;
+   - bald, empty hands, nothing loose: hair, hats and weapons stay pieces of
+     their own;
+   - the painted words are bible.js's (PAINTED_GROUND_LINES' first line).
+   ASCII only, as every page script here. */
+
+const STYLE = 'Paint him in the attached style key\'s painted style: a clean digital painting for a 2D game, made of bold, clear shapes, with smooth, gentle shading in a few broad planes. Not pixel art, not a photograph, not a 3D render.';
+const LIGHT = 'Light him with soft, even light from the front: his shading only shows the shape of his body, gently, with no strong highlights, no shine and no cast shadows.';
+const KEEP = 'Keep everything about him: his build and proportions (a big head on a short, sturdy body), his face, his skin tone, his olive trousers and his grey boots.';
+const BARE = 'Bald, with nothing on his head, nothing in his hands, and no belt, jewellery or other clothing.';
+const FRAME = 'His whole body is in the picture, head to boots, centred, with a little space all round. No dark outline around him. A transparent background (plain light grey if transparent is not possible).';
+
+/* v2.3.7165: step 5, his standing pose (the owner: "yes let's do standing
+   next"), drawn straight in Gemini as his run was: one still pose a facing,
+   as the game stands him today (playerSprites STAND_FRAMES = 1), the five
+   facings the game draws (south, south-west, east, north-east, north: west,
+   north-west and south-east are their mirrors) in one row.  Two pictures
+   attached: his look, cut from the owner's own five run strips
+   (his-run-look.png), and the pose and the turn, today's standing figure in
+   the five facings from the game's own files (stand-guide.png).  The words
+   name each turn, because a guide's look is never to be copied. */
+const STAND_TURNS = [
+  '1. facing the viewer;',
+  '2. turned three-quarters towards the viewer\'s left: his front mostly towards us, facing down and to the left;',
+  '3. in profile, facing the right-hand edge of the picture;',
+  '4. turned three-quarters away: his back mostly towards us, facing up and to the right, the side of his face just showing;',
+  '5. his back to the viewer.',
+].join('\n');
+
+/* v2.3.7165: step 7, his getting hit, one direction at a time: his own
+   standing figure that way round (hit-look-<dir>.png) and today's six frames
+   of getting hit that way round (hit-guide-<dir>.png), both made by
+   tools/art/figure-render/hit-prompt-pictures.py; the words name the turn
+   (STAND_TURNS'), because the guide's look is never to be copied. */
+const HIT_TURN = {
+  south: 'facing the viewer',
+  southwest: 'turned three-quarters towards the viewer\'s left: his front mostly towards us, facing down and to the left',
+  east: 'in profile, facing the right-hand edge of the picture',
+  northeast: 'turned three-quarters away: his back mostly towards us, facing up and to the right, the side of his face just showing',
+  north: 'his back to the viewer',
+};
+const hitPrompt = (dir) => [
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 6 frames of a game character getting hit, seen from the same angle: copy only its poses, never its look.`,
+  `Paint the man from the first picture getting hit, 6 frames in one row, left to right, each frame in the same pose as the frame in the same place in the second picture, him ${HIT_TURN[dir]} in every frame.`,
+  'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald, shirtless, nothing in his hands. A pained face from the second frame on, where his face shows.',
+  'All 6 frames the same size as each other, his boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no dust, no sparks, no blood, no motion lines, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+].join('\n\n');
+
+/* v2.3.7165: step 8, his sword swing (the fight's most-seen motion), one
+   direction at a time, as his getting hit: his own standing figure that way
+   round (step 7's hit-look-<dir>.png, saved under a swing name) and ONE
+   swing, keyed once on a plain figure and filmed from that direction
+   (swing-guide-<dir>.png, made by tools/art/figure-render/swing-guide.mjs).
+   The owner: "The swing originally was in 3 directions.  I want it in all
+   8 directions" (five drawn, three their mirrors); today's three swings
+   are three different swings, so they guide nothing ("Yes I'll wait", to
+   the guide made instead).  The figure's right arm and leg are blue, its
+   left orange (./pose-guide.py's colours, which got Gemini to draw the run
+   to the right frame by frame).  The sword is asked for in
+   ONE flat key colour, magenta, as the guide's is: the cut keys it into its
+   own layer, drawn in each sword's metal as today's swing's weapon layer is
+   (weaponTint), and his fingers stay on his body's layer, over the grip. */
+const swingPrompt = (dir) => [
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 8 frames of a plain grey figure swinging a big two-handed sword, seen from the same angle: its right arm and leg are blue, its left arm and leg orange. Copy only its poses, which arm and leg is where, and where the sword is; never its look or its colours.`,
+  `Paint the man from the first picture swinging a big two-handed sword, 8 frames in one row, left to right, each frame in the same pose as the figure in the same place in the second picture, the sword held in both hands where that frame holds it, his right arm and leg where its blue ones are, him ${HIT_TURN[dir]} in every frame.`,
+  'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald and shirtless. A fierce, focused face where his face shows.',
+  'The sword: a plain, straight greatsword, the whole of it (blade, crossguard, grip and pommel) painted bright magenta, shaded lighter and darker like painted metal but magenta all over, with the same dark outline as him: my game recolours it to each sword\'s metal. His fingers wrap round the grip, in front of it. Nothing else in the picture is magenta or pink.',
+  'All 8 frames the same size as each other, his boots on one level line, evenly spaced, his whole body and the whole sword in each frame. Nothing else in the picture: no motion blur, no swoosh or trail behind the sword, no sparks, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+].join('\n\n');
+
+/* v2.3.7165: step 9, his dodge roll (the owner: "Go recommended",
+   2026-12-10, the roll picked over the bow shot), one direction at a time,
+   as his swing: his own standing figure that way round (step 7's
+   hit-look-<dir>.png, saved under a roll name) and ONE forward roll on the
+   spot, keyed once on the plain figure and filmed from that direction
+   (roll-guide-<dir>.png, made by tools/art/figure-render/roll-guide.mjs).
+   The game moves him along the roll and hides his sword while he rolls
+   (v2.3.2925: "When dodge rolling hide the great sword"), so nothing is in
+   his hands; its last frame is his standing, as today's roll's is. */
+const rollPrompt = (dir) => [
+  `Attached are two pictures. The first is my game's hero, ${HIT_TURN[dir]}: this is how he looks. The second is a strip of 8 frames of a plain grey figure doing a forward roll on the spot, seen from the same angle: its right arm and leg are blue, its left arm and leg orange. Copy only its poses and which arm and leg is where; never its look or its colours.`,
+  `Paint the man from the first picture doing a forward roll, 8 frames in one row, left to right, each frame in the same pose as the figure in the same place in the second picture: crouching, diving forward onto his hands, rolling over his shoulders and his back curled in a ball, coming up onto his feet, rising, and standing. His right arm and leg where its blue ones are, his body turned as the figure's is, him ${HIT_TURN[dir]} in the first and last frames.`,
+  'The same man in every frame, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading, his skin, his olive cargo trousers and his black boots. Bald, shirtless, nothing in his hands. A focused face where his face shows.',
+  'All 8 frames the same size as each other, evenly spaced, the lowest part of him in each frame on one level line (his boots, his hands, his back or his shoulders, whichever is touching the ground), his whole body in each. Nothing else in the picture: no dust, no motion blur, no motion lines, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+].join('\n\n');
+
+const PROMPTS = {
+  'p-front': [
+    'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
+    'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
+    KEEP, STYLE, LIGHT, BARE, FRAME,
+  ].join('\n\n'),
+  'p-side': [
+    'Attached is a character design, front view.',
+    'Paint the same man, the same in every way (his build, proportions, face, skin, olive trousers, grey boots, the painted style, the soft even light and the A pose), seen from the SIDE: in profile, at eye level, facing the right-hand edge of the picture.',
+    'Same size and same height in the picture as the front view: his head and his boots at the same heights. ' + FRAME,
+  ].join('\n\n'),
+  'p-back': [
+    'Attached is a character design, front view.',
+    'Paint the same man, the same in every way (his build, proportions, skin, olive trousers, grey boots, the painted style, the soft even light and the A pose), seen from directly BEHIND, at eye level.',
+    'Same size and same height in the picture as the front view: his head and his boots at the same heights. ' + FRAME,
+  ].join('\n\n'),
+  'p-run': [
+    'Attached are a character design (front view), the painted style key for my game, and a strip of 8 frames of a game character running towards the viewer.',
+    'Paint the man from the character design running exactly as in the strip: 8 frames in one row, left to right, each frame in the same pose as the frame in the strip, seen from the same angle (from a little above, running towards the viewer).',
+    'The same man in every frame: the same size, the same proportions, the same face and the same colours. Bald, shirtless, olive trousers, grey boots, nothing in his hands.',
+    'The painted style of the style key, with soft, even light and a clean dark outline around him, the same in every frame. The 8 frames evenly spaced, his feet on the same line in each. A transparent background (plain light grey if transparent is not possible).',
+  ].join('\n\n'),
+  'p-stand': [
+    'Attached are two pictures. The first is my game\'s hero, running, seen from five directions: this is how he looks. The second is my game\'s standing pose, seen from the same five directions: copy only its pose and which way each figure is turned, never its look.',
+    'Paint the man from the first picture standing still, five times in one row, left to right, each turned the same way as the figure in the same place in the second picture:\n' + STAND_TURNS,
+    'Standing relaxed and ready, as in the second picture: upright, feet a little apart, arms hanging at his sides, hands closed in loose fists, his weight even on both feet. Not running, not mid-step, no action pose.',
+    'The same man in all five, exactly as in the first picture: the same build, proportions, face and drawing style, the same clean dark outline and shading. His skin the tone of the first figure of the first picture (facing the viewer), his olive cargo trousers and black boots. Bald, shirtless, nothing in his hands.',
+    'All five the same height and the same size as each other, their boots on one level line, evenly spaced, his whole body in each, head to boots. Nothing else in the picture: no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
+  ].join('\n\n'),
+  'p-hit': hitPrompt('south'),   /* v2.3.7165: step 7, the direction picked (pickHit) */
+  'p-swing': swingPrompt('south'),   /* v2.3.7165: step 8, the direction picked (pickSwing) */
+  'p-roll': rollPrompt('south'),   /* v2.3.7165: step 9, the direction picked (pickRoll) */
+  /* v2.3.7165: step 6, his beard (the owner: "Beard needs replaced to fit new character and be occluded in
+     frame 4 and 5 (just doesn't exist)"): an EDIT of his own standing, cut out as the difference
+     (tools/art/figure-render/newbro-beard.py), so the picture must come back the same but for the beard */
+  /* v2.3.7165: step 10, his armour and shirt, a test on his standing (the owner, offered the roll or an armour
+     test first: "Armor first"; then: "This is an opportunity to much improve the armor (and shirt) I don't want
+     it looking like a badly drawn cartoon").  So NOT today's pieces redrawn (never attached, never described):
+     new ones, described as real, well-made armour in his own painted style.  Each is an EDIT of his standing,
+     as his beard was (newbro-beard.py), so it fits him and is cut out as the difference: A, the legs, on his
+     picture; B, the chest, on A's in the same chat (so they match, and the mail skirt is drawn over the leg
+     armour: the chest's cut is B less A, the legs' A less his picture, whole under the skirt); C, the shirt, on
+     his picture in a new chat.  Steel, not copper: the copper (today's only metal, gearCatalog's ONE TIER) is
+     made from it, as today's copper set is the steel art in another metal, so a later metal is the same
+     drawing.  The shirt light grey and plain: the game tints it to the picked colour, as today's white tee. */
+  'p-legs': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: give him steel plate armour on his legs, the same in all five views: shaped thigh plates, knee guards and shin plates (greaves), worn over his trousers and held on with dark leather straps and buckles. His boots still show below them.',
+    'Make it look like real, well-made armour, finely painted: plates shaped to his legs, with believable thickness, rolled edges, rivets and a worn steel sheen with soft reflections. Not cartoonish, not toy-like, not chunky. In the same painted style as him, with the same clean dark outline and the same light.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his body, his face, his skin, his boots and the plain white background all untouched. Only add the leg armour.',
+  ].join('\n\n'),
+  'p-chest': [
+    'Now edit that picture again: keeping everything in it exactly as it is (his leg armour too), add matching steel armour to his upper body, the same in all five views: a breastplate shaped to his chest with a backplate behind, shoulder plates, plates on his upper arms and forearms, steel gauntlets on his hands, and a short mail skirt below the breastplate, hanging over the top of his leg armour.',
+    'The same steel, straps, buckles and painted finish as his leg armour, real and well made: plates that follow his build, with believable thickness, edges and rivets, and a worn steel sheen. Not cartoonish, not toy-like, not bulky. In the same painted style as him, with the same clean dark outline and the same light.',
+    'Change nothing else: the same picture at the same size, the five figures exactly where they are, his pose, his face, his leg armour, his boots and the plain white background untouched. Only add the upper-body armour.',
+  ].join('\n\n'),
+  'p-shirt': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: dress him in a plain short-sleeved crew-neck T-shirt, the same in all five views: light grey cotton, fitted to his build, with natural soft folds and creases, its hem hanging just over the top of his trousers.',
+    'Finely painted, believable cloth, not cartoonish: the folds follow his body and his arms. In the same painted style as him, with the same clean dark outline and the same light. Plain light grey all over, with no print, logo, pattern or stripes: my game recolours it to each shirt colour.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his arms, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the T-shirt.',
+  ].join('\n\n'),
+  /* v2.3.7165: step 10's second try.  The owner, of the armour laid in (seen with ?tryon=copper): "I think the
+     armor is too small on the screen. It needs to be larger. I also done like the hole in the back so you can
+     see the pants of the character".  The first prompts asked for armour "shaped to his legs ... not chunky,
+     not bulky", and at the game's size it read as little more than a colour on him; from behind, his olive
+     trousers showed at the seat and between the leg plates' straps.  So the same two edits again, ON the
+     pictures the game's armour was cut from (newbro-gear.py --page writes them): bigger, standing out from
+     him, and closed all round.  Still real, well made: the owner's first ask stands ("I don't want it looking
+     like a badly drawn cartoon").  The legs first, then the chest on the legs' picture in the same chat, as
+     before, so the cut is the same: legs = A less his picture, chest = B less A. */
+  'p-legs2': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions, wearing steel leg armour.',
+    'Edit this picture: make his leg armour bigger and bolder, the same in all five views, so it reads clearly when the figure is small on a phone screen. Thicker plates that stand out from his legs, larger knee guards, and the plates wrapping all the way round each leg, front, sides and back, from the tops of his boots up to his waist, with a plate piece covering his hips and seat. None of his trousers may show from any side, the back views included.',
+    'Keep the same design, steel, straps and painted finish: real, well-made armour, finely painted, in the same style as him with the same clean dark outline and the same light. Bold and solid, but not cartoonish or toy-like.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are: his pose, his bare upper body, his face, his skin, his boots and the plain white background all untouched. Only the leg armour changes.',
+  ].join('\n\n'),
+  'p-chest2': [
+    'Now edit the picture you just made (not the one I am attaching now): add his upper-body armour, matching his new leg armour, the same in all five views.',
+    'The picture I am attaching shows the design: the same breastplate and backplate, shoulder plates, arm plates, steel gauntlets and mail skirt. Make them bigger and bolder, as you made the legs: broad shoulder plates that stand out past his shoulders, a breastplate and backplate that stand out from his body, thicker arm plates and gauntlets with no skin showing between them, and the mail skirt longer, down to the middle of his thighs, all the way round. None of his trousers showing anywhere, front or back.',
+    'Real, well-made armour in the same steel and painted finish as his legs, with the same clean dark outline and the same light. Bold and solid, but not cartoonish or toy-like.',
+    'Change nothing else: the same picture at the same size, the five figures exactly where they are, his pose, his face, his leg armour, his boots and the plain white background untouched. Only add the upper-body armour.',
+  ].join('\n\n'),
+  'p-beard': [
+    'Attached is a picture of my game\'s hero standing, seen from five directions.',
+    'Edit this picture: give him a full, thick, dark brown beard with a moustache, reaching down to the top of his chest, the same beard in all five views.',
+    'Change nothing else. The same picture at the same size, the five figures exactly where they are and exactly as they are: his pose, his body, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the beard.',
+    'Where his back is towards us (the fourth and fifth views), his head and neck hide the beard: show only the parts of it you would really see from there, if any.',
+    'The beard in the same painted style as him, with the same clean dark outline and shading.',
+  ].join('\n\n'),
+};
+
+const $ = (id) => document.getElementById(id);
+for (const [id, text] of Object.entries(PROMPTS)) $(id).textContent = text;
+
+// Copy: the clipboard where the browser allows it, else select the text so a
+// long-press copies it (an older iPhone without the clipboard API).
+async function copy(id, btn) {
+  const text = PROMPTS[id];
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { ok = false; }
+  if (!ok) {
+    const r = document.createRange(); r.selectNodeContents($(id));
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+  }
+  const was = btn.textContent;
+  btn.textContent = ok ? 'Copied' : 'Selected: copy it';
+  setTimeout(() => { btn.textContent = was; }, 1600);
+}
+for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', () => copy(b.dataset.copy, b));
+
+// v2.3.7165: step 7's direction: its two pictures, their saves and its words
+function pickHit(dir) {
+  PROMPTS['p-hit'] = hitPrompt(dir);
+  $('p-hit').textContent = PROMPTS['p-hit'];
+  for (const k of ['look', 'guide']) {
+    $(`hit-${k}`).src = `hit-${k}-${dir}.png`;
+    const a = $(`hit-${k}-save`);
+    a.href = `hit-${k}-${dir}.png`;
+    a.download = `brotown-hit-${k}-${dir}.png`;
+  }
+  for (const b of document.querySelectorAll('[data-hit]')) b.classList.toggle('on', b.dataset.hit === dir);
+}
+for (const b of document.querySelectorAll('[data-hit]')) b.addEventListener('click', () => pickHit(b.dataset.hit));
+
+// v2.3.7165: step 8's direction: its two pictures (the look is step 7's,
+// saved under this direction's swing name), their saves and its words
+function pickSwing(dir) {
+  PROMPTS['p-swing'] = swingPrompt(dir);
+  $('p-swing').textContent = PROMPTS['p-swing'];
+  const pics = { look: `hit-look-${dir}.png`, guide: `swing-guide-${dir}.png` };
+  for (const [k, file] of Object.entries(pics)) {
+    $(`swing-${k}`).src = file;
+    const a = $(`swing-${k}-save`);
+    a.href = file;
+    a.download = `brotown-swing-${k}-${dir}.png`;
+  }
+  for (const b of document.querySelectorAll('[data-swing]')) b.classList.toggle('on', b.dataset.swing === dir);
+}
+for (const b of document.querySelectorAll('[data-swing]')) b.addEventListener('click', () => pickSwing(b.dataset.swing));
+
+// v2.3.7165: step 9's direction: its two pictures (the look is step 7's,
+// saved under this direction's roll name), their saves and its words
+function pickRoll(dir) {
+  PROMPTS['p-roll'] = rollPrompt(dir);
+  $('p-roll').textContent = PROMPTS['p-roll'];
+  const pics = { look: `hit-look-${dir}.png`, guide: `roll-guide-${dir}.png` };
+  for (const [k, file] of Object.entries(pics)) {
+    $(`roll-${k}`).src = file;
+    const a = $(`roll-${k}-save`);
+    a.href = file;
+    a.download = `brotown-roll-${k}-${dir}.png`;
+  }
+  for (const b of document.querySelectorAll('[data-roll]')) b.classList.toggle('on', b.dataset.roll === dir);
+}
+for (const b of document.querySelectorAll('[data-roll]')) b.addEventListener('click', () => pickRoll(b.dataset.roll));
+
+// Today's run facing south, from the game's own file: 8 of its frames, evenly
+// picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
+const CELL = 128, PICK = 8, SCALE = 4;
+function makeRun() {
+  const img = new Image();
+  img.onload = () => {
+    const n = Math.max(1, Math.floor(img.width / CELL));
+    const cv = $('run-cv');
+    cv.width = PICK * CELL * SCALE; cv.height = CELL * SCALE;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    for (let k = 0; k < PICK; k++) {
+      const i = Math.min(n - 1, Math.round(k * n / PICK));
+      g.drawImage(img, i * CELL, 0, CELL, CELL, k * CELL * SCALE, 0, CELL * SCALE, CELL * SCALE);
+    }
+    cv.toBlob((b) => {
+      if (!b) return;
+      const a = $('run-save'); a.href = URL.createObjectURL(b); a.hidden = false;
+      $('run-wait').hidden = true;
+    }, 'image/png');
+  };
+  img.onerror = () => { $('run-wait').textContent = 'Could not read the game\'s run picture.'; };
+  img.src = '/sprites/player/jog-south.png';
+}
+makeRun();
+
+// His other side: the chosen side picture mirrored left to right, here.
+$('side-in').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const cv = $('flip-cv');
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const g = cv.getContext('2d');
+    g.translate(cv.width, 0); g.scale(-1, 1);
+    g.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    cv.toBlob((b) => {
+      if (!b) return;
+      $('flip-save').href = URL.createObjectURL(b);
+      $('flip-out').hidden = false; $('flip-row').hidden = false;
+    }, 'image/png');
+  };
+  img.src = url;
+});

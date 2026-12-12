@@ -28,6 +28,8 @@ import { getLookPartFrame, lookManifest, lookHas, lookSheenOn, lookSheenState, l
 import { getGearFrame, getGearFramePhased, setGearDrawnElsewhere, setGearPreloadSkip } from './gearSheets.js';
 import { gearArtSafe } from './gearVariants.js';
 import { pageAddress } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { newBroGearFrame } from './newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his own pieces (gearPieceFrame) */
 
 const _wanted = (() => { try { return !/(^|[?&])gearwalk=0(&|$)/.test(pageAddress()); } catch (e) { return true; } })();
 /* v2.3.5000: its own load, when this module came after the loading screen
@@ -71,6 +73,7 @@ function sheetOf(slot, item, pose, dir) {
 /** A walking armour piece's frame to draw: the numbers', null (wait), or
  *  the RGBA sheet's (getGearFrame). */
 export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- nothing worn over the new bro's run or standing (today's armour fits today's frames) */
   const sheet = sheetOf(slot, item, pose, dir);
   if (sheet === 'wait') return null;
   if (sheet) {
@@ -80,8 +83,17 @@ export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
   _stats.old++;
   return getGearFrame(slot, item, pose, dir, frameIdx);
 }
+/* v2.3.7165: ?newbro=1 -- THE PIECE THE FIGURE DRAWS: today's (above), or,
+   on his standing, his own (newBroGearSheets.js: greaves, a plate, a tee from
+   the owner's Gemini edits).  The draw site asks this (entityRenderer
+   _placeGear); the masked bakes ask gearDrawFrame alone, which has none of
+   his, so his body is never cut under a piece (it is drawn whole under it). */
+export function gearPieceFrame(slot, item, pose, dir, frameIdx) {
+  return gearDrawFrame(slot, item, pose, dir, frameIdx) || newBroGearFrame(slot, item, pose, dir);
+}
 /** ...by the jog's phase (the full set's figure: getGearFramePhased). */
 export function gearDrawFramePhased(slot, item, pose, dir, phase) {
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 */
   const sheet = sheetOf(slot, item, pose, dir);
   if (sheet === 'wait') return null;
   if (sheet) {

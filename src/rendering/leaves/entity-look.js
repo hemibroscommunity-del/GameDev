@@ -13,6 +13,7 @@ import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUN
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
 import { gearArt, gearMaterial, gearTint } from '../gearVariants.js';
 import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
+import { NEWBRO, newBroPose, newBroRows, NEWBRO_SCALE, newBroNeckRows } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
@@ -23,6 +24,7 @@ import { pageAddress, sw } from '@/game/switches.js';   /* v2.3.6971: + sw (`?li
 import { parsePattern, sanitizePattern } from '../traits/patternCatalog.js';
 import { wornSigOf } from '../maskedEvict.js';
 import { buildScale } from '../traits/buildCatalog.js';
+import { newBroArmsFrame } from '../newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his arms over his plate (placeNewBroArms) */
 
 /* ── v2.3.6200: level 0 ── */
 /* v2.3.3520: the arm capsule's body clone and every clone riding on it
@@ -61,10 +63,12 @@ export function _jogPlantCrossed(contacts, prev, cur, fc, backward, gapMs, cycMs
 /* South is the fallback because it is the pair the old constants encoded, so
    an unknown facing lands exactly where it used to rather than somewhere new. */
 export function bodyRows(pose, dir) {
+  if (newBroPose(pose)) return newBroRows(pose, dir);   /* v2.3.7165: ?newbro=1 -- his run's rows, his standing's */
   const m = BODY_ROWS[pose] || BODY_ROWS.stand;
   return m[dir] || m.south;
 }
 export function bodyDirScale(pose, dir) {
+  if (newBroPose(pose)) return NEWBRO_SCALE;   /* v2.3.7165: ?newbro=1 -- one size, every facing, running, standing and (first: today's 0.88 is its art's) getting hit */
   if (pose === 'hit') return dir === 'east' ? 0.88 : 1.0;
   const m = BODY_DIR_SCALE[pose];
   return (m && m[dir]) || 1.0;
@@ -106,6 +110,7 @@ export function _fullsetCrown(dir, phase) {
    painted-figure path under the half-res memory mode. */
 export function _fullsetFrame(chestItem, legsItem, pose, dir, frameIdx, phase) {
   if (pose !== 'jog') return null;
+  if (NEWBRO) return null;   /* v2.3.7165: ?newbro=1 -- the knight figure is today's run's (and its head overlay with it) */
   /* v2.3.3846: north-east (and north-west, its mirror) ships no knight figure
      (gearSheets preloadFullsetFigures: south, south-west, north, east; and
      _fullsetCoversBake below), so it is never asked for.  Asked, the sheet
@@ -429,6 +434,8 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
         if (_gl && _gl.visible && _gl.parent === display) ref = Math.max(ref, display.getChildIndex(_gl));
         const _gc = display._gearChest;
         if (_gc && _gc.visible && _gc.parent === display) ref = Math.max(ref, display.getChildIndex(_gc));
+        const _ga = display._gearArms;   /* v2.3.7165: ?newbro=1, his arms over his plate */
+        if (_ga && _ga.visible && _ga.parent === display) ref = Math.max(ref, display.getChildIndex(_ga));
         const _gsh = display._gearShoulders;
         if (_gsh && _gsh.visible && _gsh.parent === display) ref = Math.max(ref, display.getChildIndex(_gsh));
         if (ref >= 0 && phead.parent === display) { const hi = display.getChildIndex(phead); if (hi < ref) { display.setChildIndex(phead, ref); _headMarksFollow(display, phead); } }
@@ -463,7 +470,7 @@ export function _orderTraitsAndWeapon(display, facingIdx, hatId) {
          chest, so on toward-camera facings it must sit above the t-shirt too,
          not just the armour. Without it, a shirt worn with no armour rendered
          OVER the beard (beard "behind the t-shirt" on south). */
-      for (const s of [display._gearShirt, display._gearLegs, display._gearChest, display._gearShoulders,
+      for (const s of [display._gearShirt, display._gearLegs, display._gearChest, display._gearArms, display._gearShoulders,   /* v2.3.7165: + his arms over his plate */
                        display._bodyHead,   /* v2.3.1055: pickup head overlay */
                        display._handCapSprite, display._handArmSprite,
                        display._shieldSprite]) {
@@ -566,6 +573,35 @@ export function hideNft(display) {
   if (display._nftFront) display._nftFront.visible = false;
   if (display._nftBack)  display._nftBack.visible = false;
 }
+/* ═══ v2.3.7165: ?newbro=1, HIS ARMS OVER HIS PLATE (card ART) ═══
+   The owner, of the bulked-up armour on him: "Arms look too skinny".  Gemini's
+   bulked arms (newBroGearSheets.js newBroArmsFrame: each bent so its fist lands
+   on his, the sword's grip cut round HIS fist) are drawn wherever his chest piece
+   is: its facing (the piece's mark), its place and scale, over it, in the look
+   his body is drawn in (the body frame's _btNewBroLook: skin as his), never
+   tinted (skin, not metal).  Called at the end of entityRenderer.js _placeGear,
+   it reads the chest sprite as _placeGear left it, so whatever does not draw his
+   plate (today's art, the fullset figure, running) draws no arms.  The sprite is
+   made the first time arms are drawn, just above _gearChest (no figure without
+   ?newbro=1 carries one); the hide lists that run after _placeGear (a peer's
+   hidden body, a swing's stand-in) and the weapon's front-reference lists name
+   _gearArms. */
+export function placeNewBroArms(display) {
+  const ch = display._gearChest, sb = display._spriteBody;
+  const mark = ch && ch.visible && ch.texture && ch.texture._btNewBroGear;
+  const t = mark ? newBroArmsFrame(mark.slice(mark.indexOf('-') + 1), sb && sb.texture ? sb.texture._btNewBroLook : null) : null;
+  let arms = display._gearArms;
+  if (!t) { if (arms && arms.visible) arms.visible = false; return; }
+  if (!arms) {
+    arms = display._gearArms = new Sprite(); arms.anchor.set(0.5, 0.5);
+    display.addChildAt(arms, display.getChildIndex(ch) + 1);
+  }
+  if (arms.texture !== t) arms.texture = t;
+  arms.x = ch.x; arms.y = ch.y;
+  arms.scale.x = ch.scale.x; arms.scale.y = ch.scale.y;
+  if (arms.tint !== 0xffffff) arms.tint = 0xffffff;
+  if (!arms.visible) arms.visible = true;
+}
 /* v2.3.3392: the x a figure stands at -- its x, or, while it emotes, the x
    its feet are planted at (a tilt about the feet moves its origin) */
 export function figureFeetX(display) {
@@ -586,11 +622,21 @@ export function _shirtLook(front, back, patternStr, tint) {
   const pattern = parsePattern(patternStr, 'shirt');
   return (art || pattern) ? { art, pattern, tint: tint || null } : null;
 }
+/* v2.3.7165: ?newbro=1 -- a pose that borrows the standing's rows (a
+   swing, the roll, mining...: everything but his drawn ones) is TODAY's
+   art, so it borrows today's standing's rows and size, not his standing's
+   (his while his standing is the pose drawn, or his getting hit: drawn on
+   his standing's feet, at his size) */
+function _borrowsTodayStand(display) {
+  const p = display && display._animPose;
+  return NEWBRO && !newBroPose(p);
+}
 export function _feetOffsetUnits(display) {
   const pose = (display && display._animPose) === 'jog' ? 'jog' : 'stand';
   const dir = (display && display._animDir) || 'south';
-  const rows = bodyRows(pose, dir);
-  return (rows.feet - BODY_CELL_MID) * bodyDirScale(pose, dir) * LOCAL_BODY_SCALE;
+  const today = _borrowsTodayStand(display);   /* v2.3.7165 */
+  const rows = today ? (BODY_ROWS.stand[dir] || BODY_ROWS.stand.south) : bodyRows(pose, dir);
+  return (rows.feet - BODY_CELL_MID) * (today ? (BODY_DIR_SCALE.stand[dir] || 1) : bodyDirScale(pose, dir)) * LOCAL_BODY_SCALE;
 }
 export function standFootDy(zoneScale) {
   const rows = bodyRows('stand', 'south');
@@ -619,10 +665,11 @@ export function nominalStandFigure(dir) {
 export function figureSwimLine(display) {
   const pose = (display && display._animPose) === 'jog' ? 'jog' : 'stand';
   const dir = (display && display._animDir) || 'south';
-  const rows = bodyRows(pose, dir);
-  const necks = NECK_ROWS[pose];
+  const today = _borrowsTodayStand(display);   /* v2.3.7165: a borrowed standing is today's */
+  const rows = today ? (BODY_ROWS.stand[dir] || BODY_ROWS.stand.south) : bodyRows(pose, dir);
+  const necks = (newBroPose(pose) && !today) ? newBroNeckRows(pose) : NECK_ROWS[pose];   /* v2.3.7165: ?newbro=1, his run's and standing's */
   const neck = necks[dir] != null ? necks[dir] : necks.south;
-  const k = bodyDirScale(pose, dir) * LOCAL_BODY_SCALE;
+  const k = (today ? (BODY_DIR_SCALE.stand[dir] || 1) : bodyDirScale(pose, dir)) * LOCAL_BODY_SCALE;
   return { water: (neck - BODY_CELL_MID) * k, feet: (rows.feet - BODY_CELL_MID) * k, crown: (rows.crown - BODY_CELL_MID) * k };
 }
 

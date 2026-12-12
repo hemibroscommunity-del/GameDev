@@ -36,6 +36,8 @@
  *   express this directly as anchor.set(hx/srcW, hy/srcH).
  */
 
+import { newBroHands } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run (card ART) */
+
 const ANCHORS_URL = '/sprites/player/anchors.json?v=17'; /* v17 (v2.3.2925): jog-south right hand pulled from the tap onto the middle of the fist (tools/art/fit-fist-anchors.mjs), so the greatsword's grip hole shows the fist round the handle; v16: hands re-tapped after the animation re-cut (idle + jog); jog frame counts corrected */
 const HANDLES_URL = '/sprites/weapons/handles.json?v=10'; /* v10 (v2.3.2910): greatsword-<dir> grips re-pinned for the widened art; v8: metal greatsword art re-grip (re-pinned for new sprites); v9 (v2.3.2354): sword + sword:wood grips rescaled into the 256px twins' space -- a cached v8 against the new art would fling the blade off the hand */
 
@@ -55,7 +57,7 @@ let loadPromise = null;
 export function loadPlayerAnchors() {
   if (loadPromise) return loadPromise;
   loadPromise = Promise.allSettled([
-    fetch(ANCHORS_URL).then(r => r.ok ? r.json() : null).then(j => { if (j) anchors = j; }),
+    fetch(ANCHORS_URL).then(r => r.ok ? r.json() : null).then(j => { if (j) anchors = newBroHands(j); }),   /* v2.3.7165: ?newbro=1, his fists */
     fetch(HANDLES_URL).then(r => r.ok ? r.json() : null).then(j => { if (j) weaponHandles = j; }),
   ]);
   return loadPromise;

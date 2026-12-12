@@ -4,6 +4,7 @@
  * Uses PixiJS Graphics for procedural particles and Text for damage numbers.
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
+import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
 import { coinPileTexture } from '../coinPileArt.js';   /* v2.3.3734: the owner's coin piles, one an amount */
 import { SMITH_STRIKE_MS, SMITH_STRIKE_FRAME, SMITH_ANVIL_DX, SMITH_ANVIL_DY, SMITH_FIRE_DX, SMITH_SCALE } from '@/game/smithing.js';   /* v2.3.2827 */
@@ -3756,6 +3757,8 @@ export class EffectsRenderer {
       };
       window.__btStandInLegs = probe;
     }
+    /* v2.3.7165: ?newbro=1 -- his swing, in place of today's (newBroSwingFx.js): today's strips below never loaded beside it */
+    this._newSwing = loadNewBroSwing(this, _loadImg, _sliceStandIn, _fxPreload, SWORD_ART_VERSION);
     for (const dir of Object.keys(this._swordCfg)) {
       const cfg = this._swordCfg[dir];
       /* ═══ v2.3.2353: THE FALLBACKS ARE NOT LOADED WHEN NOTHING CAN REACH THEM ═══
@@ -3772,7 +3775,7 @@ export class EffectsRenderer {
          platform whose texture budget the whole P7 list is about.
          Loaded still if a cfg ever ships WITHOUT bodyUrl, which is exactly
          what the fallback was written for. */
-      if (!cfg.bodyUrl) {
+      if (!cfg.bodyUrl && !this._newSwing) {
         _loadSwordStrip(this._swordFrames, dir, cfg.url, cfg);
         if (cfg.armorUrl) _loadSwordStrip(this._swordArmorFrames, dir, cfg.armorUrl, cfg);
       }
@@ -3780,8 +3783,8 @@ export class EffectsRenderer {
          _loadWeaponStrips below, only where it is not drawn from the colour
          numbers) */
       const _swMirror = _mirroredDirs(this._swordFacing).has(dir);   /* v2.3.2429 */
-      if (cfg.bodyUrl)   _loadRecoloredBody(this._swordBodyFrames, dir, cfg.bodyUrl, cfg, SWORD_ART_VERSION, _swMirror);
-      if (cfg.torsoUrl)  _loadRecoloredBody(this._swordTorsoFrames, dir, cfg.torsoUrl, cfg, SWORD_ART_VERSION, _swMirror);
+      if (cfg.bodyUrl && !this._newSwing)   _loadRecoloredBody(this._swordBodyFrames, dir, cfg.bodyUrl, cfg, SWORD_ART_VERSION, _swMirror);
+      if (cfg.torsoUrl && !this._newSwing)  _loadRecoloredBody(this._swordTorsoFrames, dir, cfg.torsoUrl, cfg, SWORD_ART_VERSION, _swMirror);
     }
 
     /* v2.3.925: bow-shoot stand-in -- same self-contained pattern as the sword
@@ -3936,7 +3939,7 @@ export class EffectsRenderer {
       }
       return out;
     };
-    const _warmWeapons = () => [...this._loadWeaponStrips('swing'), ...this._loadWeaponStrips('bowshot')];
+    const _warmWeapons = () => [...(this._newSwing ? [] : this._loadWeaponStrips('swing')), ...this._loadWeaponStrips('bowshot')];   /* v2.3.7165: his sword is his own sheet */
     if (!weaponLookWanted()) _warmWeapons();
     else {
       _fxPreload.push(weaponLookDecided().then((on) => {
@@ -4058,7 +4061,7 @@ export class EffectsRenderer {
        a grown head.  1.65 now.  The lumberjack's (46 and 40-45 against 51 and
        43) and the fire-lighter's (101 and 90-100, at his 512 frame) fit their
        0.91 and 1.98 within a tenth, and stay. */
-    this._skillTraitMul = { chop: 0.91, cook: 1.65, fire: 1.98, sword: 1.03, sword_se: 1.03, sword_e: 1.03, sword_n: 1.03, bow_e: 1.0, bow_sw: 1.0, bow_s: 1.0, bow_nw: 1.0, bow_n: 1.0 };
+    this._skillTraitMul = { chop: 0.91, cook: 1.65, fire: 1.98, sword: 1.03, sword_se: 1.03, sword_e: 1.03, sword_n: 1.03, bow_e: 1.0, bow_sw: 1.0, bow_s: 1.0, bow_nw: 1.0, bow_n: 1.0, ...NEWBRO_SWING_TRAIT_MUL };   /* v2.3.7165: + his swing's (?newbro=1; newBro.js) */
     /* v2.3.3439: the farmer's three -- his head is FARM_ANIM_HEAD px in every
        strip, so FARM_ANIM_HEAD / 51, the fire-lighter's rule */
     for (const a of Object.keys(FARM_ANIMS)) this._skillTraitMul[FARM_ANIMS[a].pose] = FARM_ANIM_HEAD / 51;
@@ -4083,7 +4086,7 @@ export class EffectsRenderer {
     const _crowns = (n) => fetch('/sprites/skills/crowns.json?v=2.3.1715' + (n ? `&g=${n}` : ''))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('status ' + r.status)))).then((j) => {
         for (const a of Object.keys(FARM_ANIMS)) j[FARM_ANIMS[a].pose] = FARM_ANIMS[a];
-        this._skillCrowns = j;
+        this._skillCrowns = Object.assign(j, NEWBRO_SWING_CROWNS);   /* v2.3.7165: + his swing's crowns (?newbro=1; newBro.js) */
       }).catch(() => {
         try { if (!n) recordCrash('sheet', 'crowns.json failed'); } catch (e) { /* telemetry */ }
         setTimeout(() => { if (!this._skillCrowns && !this._destroyed) _crowns(n + 1); }, [2000, 6000][n] || 20000);
@@ -4153,7 +4156,8 @@ export class EffectsRenderer {
          again -- those tables already own each facing's frame box, and a literal
          here is exactly the copy TRAPS §51 is about.  Both tables are built
          earlier in this constructor, so they are populated by now. */
-      for (const [_map, _fallbackPose] of [[this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
+      /* v2.3.7165: ?newbro=1, his swing is his own body and sword (newBroSwingFx.js): today's swing's shirt and armour never load beside it */
+      for (const [_map, _fallbackPose] of [[this._newSwing ? {} : this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
         for (const _dirKey of Object.keys(_map)) {
           const _cfg = _map[_dirKey];
           const _gp = _cfg.gearPose || _fallbackPose;
@@ -14887,6 +14891,7 @@ export class EffectsRenderer {
         spx.visible = true;
         activeSlash.add(id);
       }
+      if (this._newSwing) { drawNewBroSwingPeer(this, S, id, o, elapsed / SWORD_SWING_MS, ang, active); continue; }   /* v2.3.7165: ?newbro=1 -- theirs his too (newBroSwingFx.js) */
       const sdx = Math.cos(ang), sdy = Math.sin(ang);
       const dir4 = Math.abs(sdx) >= Math.abs(sdy) ? (sdx >= 0 ? 'east' : 'west') : (sdy >= 0 ? 'south' : 'north');
       const fmap = this._swordFacing[dir4];
@@ -15524,6 +15529,7 @@ export class EffectsRenderer {
       spx.alpha = 0.95;
       spx.visible = true;
     }
+    if (this._newSwing) return drawNewBroSwing(this, S, (now - (S.swingTimer || now)) / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
     /* entityRenderer published the active facing; resolve it to a sheet + mirror. */
     let fmap = this._swordFacing[S._swordSwingDir];
     if (!fmap) return;

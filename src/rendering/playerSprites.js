@@ -27,6 +27,7 @@ import { loadWebpOrPng } from './webpImage.js'; /* v2.3.1122: prefer lossless We
 import { recolorToolKeyCanvas, recordFishRodMask, TOOL_SPECS } from './toolRecolor.js'; /* v2.3.2761: the fishing rod's pine */
 import { jogPace, legSyncOn, jogStridePx, LEG_WALK_SPEED } from '../game/legSync.js';   /* v2.3.4077: the legs keep pace with the feet */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { NEWBRO, newBroRun, newBroPose, newBroUrl, newBroLoopMs } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 
 /* v2.3.166: bumped from 128 to 256 per user request.  256 source +
    plain Lanczos (no outline overlay) gives a more naturally-rendered
@@ -189,6 +190,7 @@ const manifest = {
 let loadPromise = null;
 
 function spriteUrl(pose, dir) {
+  if (newBroPose(pose)) return `${newBroUrl(pose, dir)}?v=${VERSION}`;   /* v2.3.7165: ?newbro=1 -- his run and standing IN PLACE of today's, never beside them */
   return `/sprites/player/${pose}-${dir}.png?v=${VERSION}`;
 }
 
@@ -233,54 +235,7 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
        smaller on disk. No-op for full-res art (upscaleToFrameHeight returns
        the image untouched when already >= 256 tall). */
     const img = await loadWebpOrPng(url);   // v2.3.1122: WebP w/ PNG fallback
-    const normalized = upscaleToFrameHeight(img, FRAME_H);
-    /* v2.3.1120: frame COUNT comes from the full-res (256-space) width BEFORE the
-       display downscale, so the per-direction jog count is unchanged. */
-    const _fullW = normalized.naturalWidth || normalized.width || 0;
-    const frames = deriveFrameCount(pose, { source: { width: _fullW } });
-    /* v2.3.1120: store the DISPLAY texture at 256/DISPLAY_DS px (the figure shows
-       ~100px on a phone) -> ~DISPLAY_DS^2 less VRAM.
-       v2.3.1121: mipmaps back ON.  The 128px frame still renders ~1.2x minified
-       and, while JOGGING, the sub-pixel motion made the thin shoe outline crawl
-       ("chewed up") without a mip chain.  Mipmaps on the small texture cost ~33%
-       of an already 4x-smaller texture -- worth it to kill the jog shimmer.
-       v2.3.1237: owner feedback — jog-shimmer at DISPLAY_DS=1: bakeDisplayCanvas
-       gives 128px-on-disk sheets the anti-aliasing resample the DS=2 'high'
-       downscale (v2.3.1121) used to provide; at DS>1 it defers to
-       downscaleByFactor unchanged, and native 256px sheets pass through sharp. */
-    let small = bakeDisplayCanvas(normalized, img.naturalHeight || img.height || 0);
-    /* v2.3.1239: strip the jog-NE marker-scrub residue (detached specks off
-       the head crown) that reads as a trailing outline; NW mirrors this sheet
-       so the one clean fixes both.  See stripDetachedComponents above. */
-    if (pose === 'jog' && dir === 'northeast') small = stripDetachedComponents(small, frames);
-    /* ═══ v2.3.2761: THE ROD IS PINE, NOT THE PIPELINE'S MAGENTA KEY ═══
-       Owner: "recolor the tools in the animations (they're still magenta from
-       the creation phase) ... pine wood for the pole."  The rod's SHAPE is
-       recorded from the key first (the armour bakes find the rod by it --
-       see toolRecolor.js), then this display copy is recoloured.  The skin
-       bakes load their own copy of the sheet and recolour after the skin
-       pass (playerSkins buildBodySheet), so the key is still there for them. */
-    if (pose === 'fish') {
-      recordFishRodMask(img, frames);
-      if (!small.getContext) {
-        const _c = document.createElement('canvas');
-        _c.width = small.naturalWidth || small.width; _c.height = small.naturalHeight || small.height;
-        _c.getContext('2d').drawImage(small, 0, 0);
-        small = _c;
-      }
-      recolorToolKeyCanvas(small, TOOL_SPECS.rod);
-    }
-    const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS));
-    const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
-    /* v2.3.2791: cropped (gearSheets.sliceCropped) -- 16% of a body frame is
-       the body.  `orig` is the whole frame, so every Sprite lands where it did;
-       the readers that cut or copy body pixels by position go through
-       subTexture / drawGearFrame (entityRenderer, TRAPS §106). */
-    const out = litDeskTag(sliceCropped(small, fw, fh, frames), 'body', pose + '-' + dir);   /* v2.3.6965: its look sheet's shape, on a computer */
-    const source = out[0].source;
-    source.scaleMode = 'linear';
-    source.autoGenerateMipmaps = true;
-    manifest[pose][dir] = out;
+    manifest[pose][dir] = framesOf(img, pose, dir);
   } catch {
     /* Sheet missing — retry on a backoff, then leave undefined (caller
        falls back to procedural / the stand frame). */
@@ -301,6 +256,64 @@ async function loadSheet(pose, dir, attempt = 0, round = 0) {
       _later.gaveUp(key, (g) => loadSheet(pose, dir, 0, g));   /* v2.3.3882 */
     }
   }
+}
+
+/** v2.3.7165: a loaded sheet's picture made into its frames (loadSheet's
+ *  steps, moved here whole: the new bro's looks go through them too,
+ *  ./newBroLookSheets.js). */
+export function framesOf(img, pose, dir) {
+  const normalized = upscaleToFrameHeight(img, FRAME_H);
+  /* v2.3.1120: frame COUNT comes from the full-res (256-space) width BEFORE the
+     display downscale, so the per-direction jog count is unchanged. */
+  const _fullW = normalized.naturalWidth || normalized.width || 0;
+  const frames = deriveFrameCount(pose, { source: { width: _fullW } });
+  /* v2.3.1120: store the DISPLAY texture at 256/DISPLAY_DS px (the figure shows
+     ~100px on a phone) -> ~DISPLAY_DS^2 less VRAM.
+     v2.3.1121: mipmaps back ON.  The 128px frame still renders ~1.2x minified
+     and, while JOGGING, the sub-pixel motion made the thin shoe outline crawl
+     ("chewed up") without a mip chain.  Mipmaps on the small texture cost ~33%
+     of an already 4x-smaller texture -- worth it to kill the jog shimmer.
+     v2.3.1237: owner feedback — jog-shimmer at DISPLAY_DS=1: bakeDisplayCanvas
+     gives 128px-on-disk sheets the anti-aliasing resample the DS=2 'high'
+     downscale (v2.3.1121) used to provide; at DS>1 it defers to
+     downscaleByFactor unchanged, and native 256px sheets pass through sharp. */
+  let small = bakeDisplayCanvas(normalized, img.naturalHeight || img.height || 0);
+  /* v2.3.1239: strip the jog-NE marker-scrub residue (detached specks off
+     the head crown) that reads as a trailing outline; NW mirrors this sheet
+     so the one clean fixes both.  See stripDetachedComponents above. */
+  if (pose === 'jog' && dir === 'northeast' && !NEWBRO) small = stripDetachedComponents(small, frames);   /* v2.3.7165: today's sheet's specks only */
+  /* ═══ v2.3.2761: THE ROD IS PINE, NOT THE PIPELINE'S MAGENTA KEY ═══
+     Owner: "recolor the tools in the animations (they're still magenta from
+     the creation phase) ... pine wood for the pole."  The rod's SHAPE is
+     recorded from the key first (the armour bakes find the rod by it --
+     see toolRecolor.js), then this display copy is recoloured.  The skin
+     bakes load their own copy of the sheet and recolour after the skin
+     pass (playerSkins buildBodySheet), so the key is still there for them. */
+  if (pose === 'fish') {
+    recordFishRodMask(img, frames);
+    if (!small.getContext) {
+      const _c = document.createElement('canvas');
+      _c.width = small.naturalWidth || small.width; _c.height = small.naturalHeight || small.height;
+      _c.getContext('2d').drawImage(small, 0, 0);
+      small = _c;
+    }
+    recolorToolKeyCanvas(small, TOOL_SPECS.rod);
+  }
+  const fw = Math.max(1, Math.round(FRAME_W / DISPLAY_DS));
+  const fh = Math.max(1, Math.round(FRAME_H / DISPLAY_DS));
+  /* v2.3.2791: cropped (gearSheets.sliceCropped) -- 16% of a body frame is
+     the body.  `orig` is the whole frame, so every Sprite lands where it did;
+     the readers that cut or copy body pixels by position go through
+     subTexture / drawGearFrame (entityRenderer, TRAPS §106). */
+  /* v2.3.6965: its look sheet's shape, on a computer.  v2.3.7165: not the new
+     bro's run (?newbro=1): those shapes are today's run's, frame by frame */
+  const _cut = sliceCropped(small, fw, fh, frames);
+  const out = newBroPose(pose) ? _cut : litDeskTag(_cut, 'body', pose + '-' + dir);   /* v2.3.7165: his standing too */
+  const source = out[0].source;
+  source.scaleMode = 'linear';
+  source.autoGenerateMipmaps = true;
+  if (newBroPose(pose)) for (const t of out) t._btNewBro = pose + '-' + dir;   /* v2.3.7165: his frame, as a test reads it off the body (mp-newbro) */
+  return out;
 }
 
 /** Kick off every (pose, dir) sheet load POSE_DIRS allows.  Idempotent;
@@ -365,6 +378,7 @@ export function getFrame(pose, dir, frameIdx) {
  *  override map (e.g. northeast plays faster); stand is a 1s
  *  placeholder; hit is 250ms. */
 export function cycleMs(pose, dir, armored) {
+  if (newBroRun(pose)) return newBroLoopMs(dir);   /* v2.3.7165: ?newbro=1 -- his loop at the walk, a footstep (newBro.js STEP_MS) for each boot it lands */
   if (pose === 'jog') {
     /* v2.3.603: the NE/NW jog speed-up (v2.3.601, +35%) is for the NAKED body
        only; the armoured figure keeps its prior (slower) cadence.  So jog
@@ -396,9 +410,13 @@ export function cycleMs(pose, dir, armored) {
    the fixed cadences, exactly as before. */
 export { JOG_STRIDE_PX } from '../game/legSync.js';
 export const LEG_SYNC = legSyncOn(pageAddress());
+/* v2.3.7165: ?newbro=1 -- his loop is by the walk in every facing (the
+   stride table, JOG_STRIDE_PX, is today's art's): the facings without a
+   stride there scale the loop by the speed, which is his */
+const strideDir = (dir) => (NEWBRO ? 'north' : dir);
 export function jogCycle(state, dir, armored, o) {
   return jogPace(state, {
-    dir, fixedMs: cycleMs('jog', dir, armored),
+    dir: strideDir(dir), fixedMs: cycleMs('jog', dir, armored),
     speed: o && o.speed, mult: o && o.mult, scale: o && o.scale, aimSlow: !!(o && o.aimSlow),
     sync: LEG_SYNC,
   });
@@ -410,7 +428,7 @@ export function jogCycle(state, dir, armored, o) {
    npcWalkCell), so they read this; ?legsync=0 the old walk x tuned loop. */
 export function jogStride(dir) {
   const fixed = cycleMs('jog', dir) || 1000;
-  return LEG_SYNC ? jogStridePx(dir, fixed) : LEG_WALK_SPEED * fixed / 1000;
+  return LEG_SYNC ? jogStridePx(strideDir(dir), fixed) : LEG_WALK_SPEED * fixed / 1000;
 }
 
 /** Which authored dodge sheet a facing plays on, by dominant axis.
