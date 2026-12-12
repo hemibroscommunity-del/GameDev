@@ -614,7 +614,8 @@ const {
 import { _regenerator, _regeneratorDefine2, _asyncToGenerator, _typeof, _slicedToArray, _toConsumableArray, _objectSpread, _defineProperty, _toPropertyKey, _toPrimitive, ownKeys, _arrayWithHoles, _iterableToArrayLimit, _unsupportedIterableToArray, _arrayLikeToArray, _nonIterableRest, _arrayWithoutHoles, _iterableToArray, _nonIterableSpread, _createForOfIteratorHelper, asyncGeneratorStep } from '@/lib/babelHelpers.js';
 import { SpriteHpBar } from './SpriteHpBar.jsx'; /* v2.3.1273: owner's HP-bar art (desktop HUD row) */
 import { navSlotSize, bandFootprint, DASH_GAP, LAND_FOLD_CHIP_W, deskFoldStripW, bandBlockFor } from './mobile/sheet/sheetGeometry.js'; /* v2.3.1283; v2.3.1290 bar-height canvas; v2.3.1325 slot-derived bar; v2.3.1560 two-row band; v2.3.1635 three-row band; v2.3.1636 columns row; v2.3.2156 one footprint for resize + watchdog */
-import { ctlLandscape } from './mobile/bandSideways.js'; /* v2.3.4152: the controls' sideways geometry over a folded band */
+import { ctlLandscape, bandSideways } from './mobile/bandSideways.js'; /* v2.3.4152: the controls' sideways geometry over a folded band; v2.3.7117: + bandSideways, the side panels' */
+import { sidePanelsBus, sidePanelsBox, sidePanelsWanted } from '@/game/sidePanels.js'; /* v2.3.7117: a phone on its side, the band open: two side panels (card OG part 43) */
 import { playIsLandscape, winVw, winVh } from './mobile/playViewport.js'; /* v2.3.2156: the data-orient stamp + the isLandscape seed */
 import { resolveDashSide, screenAngle } from '../game/dashSidePref.js'; /* v2.3.2177: which edge the landscape dashboard takes, and the player's pin */
 import { dashMinBus } from './mobile/dashMinBus.js'; /* v2.3.2119: folded band = identity row only */
@@ -3939,6 +3940,8 @@ export var BroTown = function BroTown(_ref0) {
       document.documentElement.style.setProperty('--sat', _sat + 'px');
       document.documentElement.style.setProperty('--world-pad-l', _insL + 'px');
       document.documentElement.style.setProperty('--world-pad-r', _insR + 'px');
+      /* v2.3.7117: the side panels' boxes, from the numbers just stamped (src/game/sidePanels.js; card OG part 43) */
+      sidePanelsBus.set(sidePanelsBox({ vw: vw, vh: vhFull, barW: _fp.barW || 0, insL: _insL, insR: _insR, sat: _sat, sab: _sab, dashH: bar, colsH: colsH, side: bandSideways(), open: !dashMinBus.min, want: sidePanelsWanted() }));
       /* ═══ v2.3.2176b: THE RESTING FOLD CHIP'S FOOTPRINT ═══
          Found by looking at a screenshot of the resting landscape world:
          the ▴ chip and the v2.3.2155 notification bell were drawn in the

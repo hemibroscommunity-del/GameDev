@@ -59,7 +59,9 @@ const badges = src('src/ui/mobile/dash/StatBadges.jsx');
 check('4b ATK and DEF are badges that light in place; Points from the lit points only', /<StatBadges /.test(card) && /onTap=\{tapStat\}/.test(card)
   && /statTapBus\.go\(\{ tap: kind/.test(card) && /data-stat-badge/.test(badges) && /<LitPoints /.test(card)
   && /openLit = \(lane\) => \{ statTapBus\.go\(\{ clear: true \}\); openPoints\(lane\); \}/.test(card)
-  && (card.match(/openPoints\(/g) || []).length === 3);
+  /* v2.3.7116 (card OG part 42): + the showcase's Character page, its Points for the shared lane (the mockup:
+     "Move detailed attributes and point allocation into Skills"); the badges still open nothing themselves */
+  && (card.match(/openPoints\(/g) || []).length === 4);
 check('4c no "% of" line', !/%\s*of/i.test(card));
 const ins = src('src/ui/mobile/dash/DashInspect.jsx');
 check('4d the inspect asks once an open (an effect keyed by the player), follows the sheet', /askSheet\(/.test(ins) && /subscribeSheet\(/.test(ins) && !/setInterval/.test(ins));

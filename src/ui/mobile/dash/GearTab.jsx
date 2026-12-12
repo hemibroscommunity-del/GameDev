@@ -33,6 +33,12 @@ import { DashInspect } from './DashInspect.jsx';   /* v2.3.6926: another player'
 import { dashInspectBus } from '@/game/dashInspect.js';
 import { wornMarks } from '@/game/wornLook.js';   /* v2.3.6929: green for worn (card OG part 8); v2.3.6935: the green ground only (card OG part 15) */
 import { statTapBus, statFeeds, cellLight } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
+import { createPortal } from 'react-dom';
+import { SidePanels } from './SidePanels.jsx';   /* v2.3.7117: a phone on its side, the band open: two side panels (card OG part 43) */
+import { useSidePanels } from '../useSidePanels.js';
+import { sidePanelsBus, SIDE_PANELS } from '@/game/sidePanels.js';
+import { SAY as SIDE_SAY } from '@/data/say/sidePanels.js';
+import { say } from '@/game/say.js';
 /* v2.3.6924: under the former look (this tab draws only there) Gear and Bro are one tab, unless `?onebro=0` */
 const ONE_BRO = (() => { try { return oneBroLive(false); } catch (e) { return false; } })();
 
@@ -215,6 +221,8 @@ const PILL_ICON = {
 const PILL_WORD = { Damage: 'DAMAGE', DPS: 'DPS', Speed: 'SPEED', Range: 'RANGE', Block: 'BLOCK', Stamina: 'ENERGY', Defence: 'DEFENCE', 'Damage cut': 'ARMOR' };   /* v2.3.4191: the owner, of 'CUT': "ARMOR" (42% = you take 42% less damage) */
 /* a narrow pill (the 390 phone's ~58 px): three letters, the picture beside them says the rest */
 const PILL_SHORT = { Damage: 'DMG', DPS: 'DPS', Speed: 'SPD', Range: 'RNG', Block: 'BLK', Stamina: 'EN', Defence: 'DEF', 'Damage cut': 'ARMOR' };
+/* v2.3.7117: the item bar's words, as the owner's mockup spells them ("Defense 9 → 12") */
+const BAR_WORD = { Damage: 'Damage', DPS: 'DPS', Speed: 'Speed', Range: 'Range', Block: 'Block', Stamina: 'Energy', Defence: 'Defense', 'Damage cut': 'Armor' };
 const STAR_COUNT = { normal: 1, rare: 2, elite: 3, godly: 4 };
 const GEAR_MORE_ONLY = { drop: 1, lock: 1, inspect: 1 };   /* never the gold button: always behind "⋯" */
 const HARDNESS_MAX = 5;   /* weapon.hardness is an int 0-5 (hardening.js) */
@@ -230,9 +238,39 @@ const Stars = ({ q }) => {
    diff, tone, old}); `cmp` true when the change is shown (a bag piece:
    against what you wear, a missing stat or an empty slot as 0, v2.3.4191);
    `w` the card's inner width, for the words */
-const StatPills = ({ rows, cmp, w, line }) => {
+const StatPills = ({ rows, cmp, w, line, bar }) => {
   const pw = Math.floor(((w || 120) - 4) / 2);
   const words = pw >= 78 ? PILL_WORD : PILL_SHORT;
+  /* v2.3.7117 (card OG part 43, the owner's sideways mockup: "Defense 9 → 12" in green): the item bar's form, up
+     to three in a row, each its picture, its word, and against what you wear "worn → this" in the change's colour
+     (green up, red down); the piece's own number alone where nothing is worn to compare */
+  if (bar) {
+    return (
+      <div data-gear-grid="" data-gear-bar-pills="" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, overflow: 'hidden' }}>
+        {rows.slice(0, 3).map((r) => {
+          const up = cmp && r.tone > 0, down = cmp && r.tone < 0;
+          const was = cmp && r.old != null && r.old !== '—' ? r.old : null;
+          const tone = up ? '#7FD69B' : down ? '#E8817A' : COL.text;
+          return (
+            <span key={r.k} {...(cmp ? { 'data-gear-cmp': r.k, 'data-tone': r.tone } : { 'data-gear-stat': r.key || r.k })}
+              title={was != null ? `${r.k}: ${was} → ${r.now}` : r.k}
+              style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              {PILL_ICON[r.k] && <img src={PILL_ICON[r.k]} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain', flex: 'none', pointerEvents: 'none' }} />}
+              <span style={{ fontSize: 12, fontWeight: 800, color: COL.text2 }}>{BAR_WORD[r.k] || r.k}</span>
+              {was != null && was !== r.now ? (
+                <span style={{ fontSize: 13, fontWeight: 900 }}>
+                  <span style={{ color: COL.text }}>{was}</span>
+                  <span style={{ color: tone }}>{' → ' + (r.now != null ? r.now : r.v)}</span>
+                </span>
+              ) : (
+                <span style={{ fontSize: 13, fontWeight: 900, color: COL.text }}>{r.now != null ? r.now : r.v}</span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
+  }
   if (line) {
     /* the short band: the first three on one line, "WORD value change" */
     return (
@@ -488,6 +526,7 @@ const GearTab = ({ R: Rin, desk }) => {
   React.useEffect(() => shopBus.subscribe(() => tick()), []);   /* v2.3.2059: the bag is half the shop */
   React.useEffect(() => itemDetailBus.subscribe(() => tick()), []);
   React.useEffect(() => dashInspectBus.subscribe(() => tick()), []);   /* v2.3.6926: a player shown or gone */
+  const sp = useSidePanels();   /* v2.3.7117: the side panels' boxes (card OG part 43) */
   /* v2.3.4191: no XP count-up here any more (the skills' tiles left for the
      Bro page), so no frame loop either */
   const bro = React.useRef(null);
@@ -559,7 +598,21 @@ const GearTab = ({ R: Rin, desk }) => {
   const cols = short ? 9 : BAG_COLS, rows = short ? 1 : BAG_ROWS;
   const hdr = short ? 28 : HDR_H;   /* the filter row: 26 px controls in the short band */
   const side = (x) => cols * x + (cols - 1) * gg + 2 * pp + 2;
-  if (short) {
+  /* v2.3.7117 (card OG part 43; the owner's sideways mockups: "Make landscape look like this"): a phone on its
+     side with the world's bars wide enough, the card stands up in the left bar (SidePanels.jsx) and the bag and
+     the gear share the band's width, each grid centred in its half; a bag item picked shows as a bar in the
+     five buttons' row (below).  Not while another player's panels are shown (DashInspect keeps the three). */
+  const sideMode = !!(ONE_BRO && short && sp.box && sp.box.on && dashInspectBus.state.id == null);
+  if (short && sideMode) {
+    sideH = H - 2 * PAD - footH;
+    const half = Math.floor((W - 2 * PAD - GAP) / 2);
+    const tW = Math.floor((half - 2 * pp - 2 - 8 * gg) / 9);
+    const tH = sideH - 2 * pp - 2 - hdr - gg;
+    t = Math.max(24, Math.min(tW, tH, 44));
+    padX = Math.max(0, Math.floor((half - side(t)) / 2));
+    broW = 0;
+    broH = sideH;
+  } else if (short) {
     const inner = W - 2 * PAD - 2 * GAP;
     sideH = H - 2 * PAD - footH;
     const tW = Math.floor((inner - 170 - 2 * (8 * gg + 2 * pp + 2)) / 18);
@@ -600,6 +653,9 @@ const GearTab = ({ R: Rin, desk }) => {
     broH = H > 0 ? Math.max(120, H - 2 * rp - footH - sideH - rg) : 160;
   }
   const sideW = side(t) + 2 * padX;
+  /* v2.3.7117: the page's one answer to "are the side panels showing" (game.css html.bt-side-panels, the bell) */
+  React.useEffect(() => { sidePanelsBus.show(sideMode); }, [sideMode]);
+  React.useEffect(() => () => sidePanelsBus.show(false), []);
   const gridH = sideH - 2 * pp - 2 - hdr - gg;
   const rowsIn = Math.max(1, Math.min(rows, Math.floor((gridH + gg) / (t + gg))));
   /* v2.3.6929 (card OG part 8), the owner: "show the next row of the inventory slots as shadowed cutoff. Looks like
@@ -632,10 +688,18 @@ const GearTab = ({ R: Rin, desk }) => {
       {/* the mockup's head -- "All Items" (or the filter on, with its ×) and
           the coins beside it */}
       <div style={{ height: hdr, flex: 'none', display: 'flex', alignItems: 'center', gap: 3 }}>
+        {/* v2.3.7117: sideways with the side panels, the mockup's head: the bag's picture and "Inventory" */}
+        {sideMode ? (
+          <span data-gear-invhead="" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 4, marginRight: 'auto', paddingLeft: 2, fontSize: 13, fontWeight: 800, color: COL.text, whiteSpace: 'nowrap' }}>
+            {/* the Bag button's sack (nav-inventory), the mockup's bag: bag.webp's backpack is small in its square and dark here */}
+            <img src="/icons/ui/nav-inventory.webp" alt="" draggable={false} style={{ width: 20, height: 20, objectFit: 'contain', pointerEvents: 'none' }} />
+            {say(SIDE_SAY, 'sidePanels.inventory')}
+          </span>
+        ) : null}
         <button type="button" data-gear-filter={fid} aria-expanded={st.menu} aria-label={'Filter: ' + filterWord}
           onClick={(e) => { e.stopPropagation(); gearTabBus.setMenu(!st.menu); }}
           style={{
-            flex: '1 1 auto', minWidth: 0, height: hdr - 2, padding: '0 5px', borderRadius: 8,
+            flex: sideMode ? '0 1 150px' : '1 1 auto', minWidth: 0, height: hdr - 2, padding: '0 5px', borderRadius: 8,
             display: 'flex', alignItems: 'center', gap: 4,
             border: `1px solid ${fid === 'all' ? COL.borderStrong : COL.accent}`,
             background: fid === 'all' ? COL.wellSoft : COL.accentFill, color: COL.text,
@@ -728,12 +792,20 @@ const GearTab = ({ R: Rin, desk }) => {
   const equipment = (
     <div data-gear-pane="equip" style={panel({ width: sideW, height: sideH, flex: 'none', padding: `${pp}px ${pp + padX}px`, alignItems: 'center', justifyContent: 'flex-start' })}>
       {/* the mockup's "Equipped" head */}
-      <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
+      {/* v2.3.7117: sideways with the side panels, the mockup's head: as tall as the bag's, at the left, with its picture */}
+      {sideMode ? (
+        <div data-gear-eqhead="" style={{ height: hdr, width: '100%', flex: 'none', display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 2, boxSizing: 'border-box', fontSize: 13, fontWeight: 800, color: COL.text, whiteSpace: 'nowrap' }}>
+          <img src="/icons/ui/panel-loadout.webp" alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain', pointerEvents: 'none' }} />
+          {say(SIDE_SAY, 'sidePanels.equipped')}
+        </div>
+      ) : (
+        <div data-gear-eqhead="" style={{ height: EQ_HEAD, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 800, color: COL.text, letterSpacing: '.02em' }}>Equipped</div>
+      )}
       {/* v2.3.6929 (card OG part 8), the owner: "move the 9 equipment slots down a little bit to them vertically
           centered in that space": with the Pet bar, the nine sit in the middle of the room between "Equipped" and
           the bar (they sat high under the title) */}
       <div data-gear-eqroom="" style={petH ? { flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' } : { display: 'contents' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${t}px)`, gridAutoRows: `${t}px`, gap: gg, marginTop: petH ? 0 : Math.max(0, Math.min(hdr + gg - EQ_HEAD, Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg) / 2))) }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${t}px)`, gridAutoRows: `${t}px`, gap: gg, marginTop: sideMode ? gg : petH ? 0 : Math.max(0, Math.min(hdr + gg - EQ_HEAD, Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 3 * t - 2 * gg) / 2))) }}>
         {GEAR_CELLS.map((c) => <GearCellView key={c.id} c={c} R={R} slots={slots} selCell={selCell} hand={hand} t={t} />)}
       </div>
       </div>
@@ -787,7 +859,7 @@ const GearTab = ({ R: Rin, desk }) => {
   const head = (pic, name, quality, opts) => {
     const o = opts || {};
     return (
-      <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', minWidth: 0, flex: 'none', ...(linked0 ? { paddingRight: cardXRoom ? cardX + 4 : 5 } : null) }}>
+      <div style={{ display: 'flex', gap: 6, alignItems: barOn ? 'center' : 'flex-start', minWidth: 0, flex: barOn ? '0 1 auto' : 'none', ...(barOn ? { maxWidth: '40%' } : linked0 ? { paddingRight: cardXRoom ? cardX + 4 : 5 } : null) }}>
         {pic}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {nameEl(name, quality)}
@@ -830,122 +902,11 @@ const GearTab = ({ R: Rin, desk }) => {
       }}>{label}</button>
   );
 
-  let footer = null;
-  let body;
-  let moreList = [];
-  let morePress = null;
-  if (selCell) {
-    const c = gearCell(selCell);
-    const ct = cellContent(R, selCell, slots);
-    if (ct.item && ct.unequip) footer = goldBtn('unequip', 'Unequip', () => { ct.unequip(); gearTabBus.afterChange(); });
-    const word = c.label.toLowerCase();
-    const cellPic = selCell === 'gem'
-      ? art(ct.els && ct.els.length ? gemIcon(gemCutKey(ct.els[0])) : null, ct.els && ct.els.length ? null : '💎', false)
-      : art(ct.item ? ct.icon : null, null, false);
-    body = (
-      <div data-gear-stats="cell" data-gear-stats-for={selCell} style={{ display: 'flex', flexDirection: 'column', gap: short ? 2 : 3, flex: 1, minHeight: 0 }}>
-        {selCell === 'gem' ? (
-          <>
-            {head(cellPic, ct.els && ct.els.length ? ct.name : 'No gem yet', null, { noStars: true })}
-            {sentence(ct.hand
-              ? (ct.els && ct.els.length ? 'Set in your ' + weaponDisplayName(ct.hand) + '. Gems are set at the Gem Works.' : 'Your ' + weaponDisplayName(ct.hand) + ' has no gem in it. Gems are set at the Gem Works.')
-              : 'Nothing in your hand.', null, short ? 1 : 2)}
-          </>
-        ) : ct.item ? (
-          <>
-            {head(cellPic, ct.name, ct.quality)}
-            {!short && hardLine(c.field ? hardOf(ct.item) : null)}
-            {ct.rows.length > 0 ? <StatPills rows={ct.rows} w={iw} line={short} /> : sentence(SLOT_SENTENCE[selCell], null, short ? 1 : 2)}
-          </>
-        ) : (
-          <>
-            {head(art(null, null, false), c.label, null, { noStars: true, extra: 'Empty' })}
-            {sentence(`No ${word} yet. Pick one from your bag.`, null, short ? 1 : 2)}
-          </>
-        )}
-      </div>
-    );
-  } else if (selGold) {
-    /* v2.3.4233, the owner: "allow the gold amount to be tapped on to have its
-       own item detail in the second pane similar to how every other object can
-       be tapped on": the coin picture, the name, the amount, a line on what
-       gold is for; no buttons */
-    body = (
-      <div data-gear-stats="gold" data-gear-stats-for="gold" style={{ display: 'flex', flexDirection: 'column', gap: short ? 2 : 3, flex: 1, minHeight: 0 }}>
-        {head(art(coinArtFor(coins), null, false), 'Gold', null, { noStars: true, extra: coins.toLocaleString() })}
-        {sentence('Gold buys gear and food at the shops.', null, short ? 1 : 2)}
-      </div>
-    );
-  } else if (selEntry) {
-    const target = entryTarget(selEntry);
-    const card = (() => { try { return resolveItemCard(target); } catch (e) { return null; } })() || {};
-    const o = selEntry.obj || null;
-    /* v2.3.4191: the change is always shown, against what you wear; a stat
-       the worn piece lacks, or an empty slot, reads as 0 -- a real gain, the
-       green "▲ +N" (gearStats gainRows); the same number stays "--" */
-    let rows = null;
-    if (selEntry.kind === 'stashWeapon' && o) {
-      const cur = R[weaponSlotFor(o.type)] || null;
-      rows = gainRows(cur ? weaponRows(R, cur) : [], weaponRows(R, o));
-    } else if (selEntry.kind === 'stashShield' && o) {
-      rows = gainRows(shieldRows(R.shield), shieldRows(o));
-    } else if ((selEntry.kind === 'stashArmor' || selEntry.kind === 'stashLegs') && o) {
-      const slot = selEntry.kind === 'stashArmor' ? 'chest' : 'legs';
-      const cur = slot === 'chest' ? R.armor : R.legsArmor;
-      rows = gainRows(armourRows(cur, slot), armourRows(o, slot));
-    }
-    /* a "?" piece (v2.3.4012's mystery reveal) shows its card's name, "Rare
-       or better" and no numbers -- they would give its grade away */
-    const hidden = !!card.unrevealed;
-    if (hidden) rows = null;
-    if (rows) rows = rows.filter((r) => r.now !== '—');   /* a stat the new piece lacks is not its pill */
-    const name = !hidden && selEntry.kind === 'stashWeapon' && o ? weaponDisplayName(o) : (card.name || '');
-    /* the one action list (itemActions.js), Sell left out here */
-    const list = itemActionList(target, card).filter((x) => x.id !== 'sell');
-    const anchorOf = () => {
-      try { const r = bro.current.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; } catch (e) { return null; }
-    };
-    const ui = {
-      close: () => gearTabBus.deselect(),
-      sell: () => {},
-      drop: () => { gearTabBus.setMore(false); itemDetailBus.open({ ...target, anchor: anchorOf(), flow: 'drop' }); },
-    };
-    const press = (x) => {
-      if (x.off) return;
-      const changes = x.id === 'equip' || x.id === 'unequip' || x.id === 'capeOn' || x.id === 'capeOff';
-      runItemAction(x.id, target, card, changes ? { ...ui, close: () => gearTabBus.afterChange() } : ui, { equip: { activate: false } });
-    };
-    /* the gold one: the list's own primary (Equip, Reveal, Drink, Eat,
-       Light fire...), else the first that is not Drop, Pin or Inspect -- those
-       three are the "⋯"'s (the owner's brief); a stack with nothing to do
-       (an ore) has no gold button, only its "⋯" */
-    const lead = list.find((x) => !x.off && x.tone === 'primary')
-      || list.find((x) => !x.off && !GEAR_MORE_ONLY[x.id]) || null;
-    moreList = list.filter((x) => x !== lead);
-    morePress = press;
-    /* the foot: the gold button and, beside it, "⋯" (alone when there is no
-       main action) */
-    /* v2.3.4191, the owner: a piece you can wear (a weapon, a shield, armour)
-       has NO "⋯" -- its gold Equip alone, the full width; "⋯" stays on what
-       has more to do (materials, potions...) and on a "?" piece, whose Equip
-       sits behind it beside the gold Reveal */
-    const wearable = /^stash(Weapon|Shield|Armor|Legs|Gear)$/.test(selEntry.kind) && !hidden;
-    if (wearable) moreList = [];
-    if (lead || moreList.length) footer = (<>{lead ? goldBtn(lead.id, lead.label, () => press(lead), lead.attrs) : <span style={{ flex: 1 }} />}{moreBtn(moreList.length > 0)}</>);
-    const q = !hidden && o ? o.quality : null;
-    body = (
-      <div data-gear-stats="bag" data-gear-stats-for={selEntry.kind === 'item' ? 'i-' + selEntry.key : selEntry.kind} style={{ display: 'flex', flexDirection: 'column', gap: short ? 2 : 3, flex: 1, minHeight: 0 }}>
-        {head(art(card.thumb, card.glyph, hidden), name, q, {
-          hidden, info: card.info, infoColor: card.infoColor,
-          qty: selEntry.count || 0,
-        })}
-        {!short && hardLine(!hidden && selEntry.kind === 'stashWeapon' ? hardOf(o) : null)}
-        {rows && rows.length > 0
-          ? <StatPills rows={rows} cmp w={iw} line={short} />
-          : hidden ? null : sentence(/^Quantity:/.test(card.info || '') ? null : card.info, card.infoColor, short ? 1 : 2)}
-      </div>
-    );
-  } else {
+  /* v2.3.7117: the overview (your bro) as a function of its box: the band's card as before, or `side`, the left
+     side panel's (SidePanels.jsx; card OG part 43), drawn beside a pick shown as the bar.  `broW`, `broH`,
+     `short` are the box's, shadowing the band card's, so the arrangement below reads as it always did. */
+  const overview = (broW, broH, short, side) => {
+    let body;
     /* v2.3.4191: THE OVERVIEW IS YOUR BRO.  The owner (2026-11-03): "Move
        the 3 primary combat skills out of the gear menu and put them into the
        bro menu", then "I want the character preview in the middle panel by
@@ -969,8 +930,8 @@ const GearTab = ({ R: Rin, desk }) => {
     const handWpn = R[HAND_FIELD[R.activeSlot || 'melee']] || null;
     /* the card's inner box, the figure's room is measured from */
     const cardPad = short ? 2 : PAD;
-    const cw = Math.max(40, broW - 2 * cardPad - 2 - (short ? 2 : 4));
-    const ch = Math.max(30, broH - 2 * cardPad - 2 - (short ? 0 : 5));
+    const cw = side ? Math.max(40, broW) : Math.max(40, broW - 2 * cardPad - 2 - (short ? 2 : 4));   /* v2.3.7117: the side panel's box is its inside */
+    const ch = side ? Math.max(30, broH) : Math.max(30, broH - 2 * cardPad - 2 - (short ? 0 : 5));
     /* a bar: its picture and word where there is room, the numbers always */
     const bar = (kind, cur, max, thick, w) => {
       const roomy = w == null || w >= 96, wordy = w == null || w >= 74;
@@ -1050,11 +1011,136 @@ const GearTab = ({ R: Rin, desk }) => {
     /* v2.3.6924 (card OG part 3): the one Bro tab -- Info (the bro, his name, three chips) and Skills (the ten) */
     if (ONE_BRO) {
       body = (
-        <div data-gear-stats="mine" data-gear-arrangement={short ? 'short' : 'centred'} style={{ height: '100%', boxSizing: 'border-box' }}>
-          <OneBroCard R={R} S={S} figure={figure} nameLine={nameLine} cw={cw} ch={ch} short={short} />
+        <div data-gear-stats="mine" data-gear-arrangement={side ? 'side' : short ? 'short' : 'centred'} style={{ height: '100%', boxSizing: 'border-box' }}>
+          <OneBroCard R={R} S={S} figure={figure} nameLine={nameLine} cw={cw} ch={ch} short={short} side={side} bars={side ? bars : null} />
         </div>
       );
     }
+    return body;
+  };
+  /* v2.3.7117: sideways with the side panels, a pick is a bar in the five buttons' row (the mockup's "Wooden
+     Shield | Defense 9 → 12 | Equip | ✕"): its parts in a row, the card's own parts */
+  const barOn = sideMode && view === 'item';
+  const itemBox = barOn
+    ? { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 0, minWidth: 0, height: '100%' }
+    : { display: 'flex', flexDirection: 'column', gap: short ? 2 : 3, flex: 1, minHeight: 0 };
+  let footer = null;
+  let body;
+  let moreList = [];
+  let morePress = null;
+  if (selCell) {
+    const c = gearCell(selCell);
+    const ct = cellContent(R, selCell, slots);
+    if (ct.item && ct.unequip) footer = goldBtn('unequip', 'Unequip', () => { ct.unequip(); gearTabBus.afterChange(); });
+    const word = c.label.toLowerCase();
+    const cellPic = selCell === 'gem'
+      ? art(ct.els && ct.els.length ? gemIcon(gemCutKey(ct.els[0])) : null, ct.els && ct.els.length ? null : '💎', false)
+      : art(ct.item ? ct.icon : null, null, false);
+    body = (
+      <div data-gear-stats="cell" data-gear-stats-for={selCell} style={itemBox}>
+        {selCell === 'gem' ? (
+          <>
+            {head(cellPic, ct.els && ct.els.length ? ct.name : 'No gem yet', null, { noStars: true })}
+            {sentence(ct.hand
+              ? (ct.els && ct.els.length ? 'Set in your ' + weaponDisplayName(ct.hand) + '. Gems are set at the Gem Works.' : 'Your ' + weaponDisplayName(ct.hand) + ' has no gem in it. Gems are set at the Gem Works.')
+              : 'Nothing in your hand.', null, short ? 1 : 2)}
+          </>
+        ) : ct.item ? (
+          <>
+            {head(cellPic, ct.name, ct.quality)}
+            {!short && hardLine(c.field ? hardOf(ct.item) : null)}
+            {ct.rows.length > 0 ? <StatPills rows={ct.rows} w={iw} line={short} bar={barOn} /> : sentence(SLOT_SENTENCE[selCell], null, short ? 1 : 2)}
+          </>
+        ) : (
+          <>
+            {head(art(null, null, false), c.label, null, { noStars: true, extra: 'Empty' })}
+            {sentence(`No ${word} yet. Pick one from your bag.`, null, short ? 1 : 2)}
+          </>
+        )}
+      </div>
+    );
+  } else if (selGold) {
+    /* v2.3.4233, the owner: "allow the gold amount to be tapped on to have its
+       own item detail in the second pane similar to how every other object can
+       be tapped on": the coin picture, the name, the amount, a line on what
+       gold is for; no buttons */
+    body = (
+      <div data-gear-stats="gold" data-gear-stats-for="gold" style={itemBox}>
+        {head(art(coinArtFor(coins), null, false), 'Gold', null, { noStars: true, extra: coins.toLocaleString() })}
+        {sentence('Gold buys gear and food at the shops.', null, short ? 1 : 2)}
+      </div>
+    );
+  } else if (selEntry) {
+    const target = entryTarget(selEntry);
+    const card = (() => { try { return resolveItemCard(target); } catch (e) { return null; } })() || {};
+    const o = selEntry.obj || null;
+    /* v2.3.4191: the change is always shown, against what you wear; a stat
+       the worn piece lacks, or an empty slot, reads as 0 -- a real gain, the
+       green "▲ +N" (gearStats gainRows); the same number stays "--" */
+    let rows = null;
+    if (selEntry.kind === 'stashWeapon' && o) {
+      const cur = R[weaponSlotFor(o.type)] || null;
+      rows = gainRows(cur ? weaponRows(R, cur) : [], weaponRows(R, o));
+    } else if (selEntry.kind === 'stashShield' && o) {
+      rows = gainRows(shieldRows(R.shield), shieldRows(o));
+    } else if ((selEntry.kind === 'stashArmor' || selEntry.kind === 'stashLegs') && o) {
+      const slot = selEntry.kind === 'stashArmor' ? 'chest' : 'legs';
+      const cur = slot === 'chest' ? R.armor : R.legsArmor;
+      rows = gainRows(armourRows(cur, slot), armourRows(o, slot));
+    }
+    /* a "?" piece (v2.3.4012's mystery reveal) shows its card's name, "Rare
+       or better" and no numbers -- they would give its grade away */
+    const hidden = !!card.unrevealed;
+    if (hidden) rows = null;
+    if (rows) rows = rows.filter((r) => r.now !== '—');   /* a stat the new piece lacks is not its pill */
+    const name = !hidden && selEntry.kind === 'stashWeapon' && o ? weaponDisplayName(o) : (card.name || '');
+    /* the one action list (itemActions.js), Sell left out here */
+    const list = itemActionList(target, card).filter((x) => x.id !== 'sell');
+    const anchorOf = () => {
+      try { const r = bro.current.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; } catch (e) { return null; }
+    };
+    const ui = {
+      close: () => gearTabBus.deselect(),
+      sell: () => {},
+      drop: () => { gearTabBus.setMore(false); itemDetailBus.open({ ...target, anchor: anchorOf(), flow: 'drop' }); },
+    };
+    const press = (x) => {
+      if (x.off) return;
+      const changes = x.id === 'equip' || x.id === 'unequip' || x.id === 'capeOn' || x.id === 'capeOff';
+      runItemAction(x.id, target, card, changes ? { ...ui, close: () => gearTabBus.afterChange() } : ui, { equip: { activate: false } });
+    };
+    /* the gold one: the list's own primary (Equip, Reveal, Drink, Eat,
+       Light fire...), else the first that is not Drop, Pin or Inspect -- those
+       three are the "⋯"'s (the owner's brief); a stack with nothing to do
+       (an ore) has no gold button, only its "⋯" */
+    const lead = list.find((x) => !x.off && x.tone === 'primary')
+      || list.find((x) => !x.off && !GEAR_MORE_ONLY[x.id]) || null;
+    moreList = list.filter((x) => x !== lead);
+    morePress = press;
+    /* the foot: the gold button and, beside it, "⋯" (alone when there is no
+       main action) */
+    /* v2.3.4191, the owner: a piece you can wear (a weapon, a shield, armour)
+       has NO "⋯" -- its gold Equip alone, the full width; "⋯" stays on what
+       has more to do (materials, potions...) and on a "?" piece, whose Equip
+       sits behind it beside the gold Reveal */
+    const wearable = /^stash(Weapon|Shield|Armor|Legs|Gear)$/.test(selEntry.kind) && !hidden;
+    if (wearable) moreList = [];
+    if (lead || moreList.length) footer = (<>{lead ? goldBtn(lead.id, lead.label, () => press(lead), lead.attrs) : <span style={{ flex: 1 }} />}{moreBtn(moreList.length > 0)}</>);
+    const q = !hidden && o ? o.quality : null;
+    body = (
+      <div data-gear-stats="bag" data-gear-stats-for={selEntry.kind === 'item' ? 'i-' + selEntry.key : selEntry.kind} style={itemBox}>
+        {head(art(card.thumb, card.glyph, hidden), name, q, {
+          hidden, info: card.info, infoColor: card.infoColor,
+          qty: selEntry.count || 0,
+        })}
+        {!short && hardLine(!hidden && selEntry.kind === 'stashWeapon' ? hardOf(o) : null)}
+        {rows && rows.length > 0
+          ? <StatPills rows={rows} cmp w={iw} line={short} bar={barOn} />
+          : hidden ? null : sentence(/^Quantity:/.test(card.info || '') ? null : card.info, card.infoColor, short ? 1 : 2)}
+      </div>
+    );
+  } else {
+    body = sideMode ? null : overview(broW, broH, short, false);   /* v2.3.7117: sideways with the panels, the bro is the left panel's */
   }
 
   /* the card: data-gear-pane="bro" since v2.3.4151's first layout (mp-revealbag
@@ -1062,12 +1148,16 @@ const GearTab = ({ R: Rin, desk }) => {
      the pick's own blue (GEAR_SEL_BLUE, the ring's colour) and a faint blue
      wash -- the owner's link between the blue outline and the card. */
   const linked = view === 'item';
+  const barBox = barOn ? sp.box.bar : null;
   const broPane = (
-    <div ref={bro} data-gear-pane="bro" data-gear-view={view} data-gear-linked={linked ? '1' : undefined}
+    <div ref={bro} data-gear-pane="bro" data-gear-view={view} data-gear-linked={linked ? '1' : undefined} data-gear-bar={barOn ? '1' : undefined}
       style={panel({
         width: broW, height: broH, flex: 'none', padding: short ? 2 : PAD,
         border: `1px solid ${linked ? GEAR_SEL_BLUE : COL.edgeWarm}`,
         background: COL.wellDeep,
+        /* v2.3.7117: the item bar, fixed over the five buttons' row (sidePanels.js box.bar), its parts in a row */
+        ...(barBox ? { position: 'fixed', left: barBox.x, bottom: barBox.bottom, width: barBox.w, height: barBox.h, zIndex: 31,
+          padding: '3px 6px', flexDirection: 'row', alignItems: 'center', gap: 10, fontFamily: 'Source Sans 3, sans-serif', color: COL.text } : null),
         ...(linked ? { backgroundImage: `linear-gradient(${GEAR_SEL_TINT}, ${GEAR_SEL_TINT})`, boxShadow: `inset 0 0 0 1px ${GEAR_SEL_BLUE}, 0 0 12px 1px rgba(140, 196, 255, 0.45)` } : null),
       })}>
       {/* v2.3.4253, the owner: "Make the x larger in the top right corner": 18 px
@@ -1086,16 +1176,17 @@ const GearTab = ({ R: Rin, desk }) => {
           onClick={(e) => { e.stopPropagation(); gearTabBus.deselect(); }}
           style={{
             position: 'absolute', top: 2, right: 2, zIndex: 3, width: cardX, height: cardX, padding: 0, minHeight: 0,
+            ...(barOn ? { position: 'relative', top: 'auto', right: 'auto', order: 9, flex: 'none', width: 36, height: 36 } : null),
             fontFamily: 'inherit', fontSize: cardXRoom ? 22 : 17, fontWeight: 900, lineHeight: 1, color: COL.text, cursor: 'pointer',
             touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>{'✕'}</button>
       )}
       {/* never scrolls: every state is laid out to fit (mp-geartab measures
           scrollHeight against clientHeight at 390 and 360 px) */}
-      <div data-gear-scroll="" style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: short ? '0 1px' : '1px 2px 0' }}>
+      <div data-gear-scroll="" style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', padding: short ? '0 1px' : '1px 2px 0', ...(barOn ? { minWidth: 0, height: '100%', justifyContent: 'center' } : null) }}>
         {body}
       </div>
-      {footer && <div data-gear-foot="" style={{ flex: 'none', paddingTop: short ? 1 : 2, display: 'flex', gap: 4, alignItems: 'stretch' }}>{footer}</div>}
+      {footer && <div data-gear-foot="" style={{ flex: 'none', paddingTop: short ? 1 : 2, display: 'flex', gap: 4, alignItems: 'stretch', ...(barOn ? { width: Math.max(96, Math.min(160, Math.round(barBox.w * 0.18))), paddingTop: 0, height: Math.max(26, barBox.h - 14) } : null) }}>{footer}</div>}
       {/* v2.3.4191: the "⋯" list -- over the card, never beside it (the card
           never scrolls and keeps its size); its ✕ is the window's (data-esc) */}
       {st.more && moreList.length > 0 && morePress && (
@@ -1154,7 +1245,7 @@ const GearTab = ({ R: Rin, desk }) => {
         <>
           {wide ? (
             <div style={{ flex: 'none', display: 'flex', gap: GAP, justifyContent: 'center', alignItems: 'flex-start' }}>
-              {inventory}{broPane}{equipment}
+              {inventory}{sideMode ? null : broPane}{equipment}
             </div>
           ) : (
             <>
@@ -1162,6 +1253,11 @@ const GearTab = ({ R: Rin, desk }) => {
               {broPane}
             </>
           )}
+          {/* v2.3.7117 (card OG part 43): sideways with the side panels, the bro stands in the left bar and the quest
+              in the right (SidePanels.jsx), and a pick is the bar over the five buttons */}
+          {sideMode ? <SidePanels box={sp.box} R={R} S={S}
+            left={overview(sp.box.left.w - 2 * SIDE_PANELS.PAD - 2, sp.box.left.h - 2 * SIDE_PANELS.PAD - 2, false, true)} /> : null}
+          {barOn && typeof document !== 'undefined' ? createPortal(broPane, document.body) : null}
         </>
       )}
     </div>
