@@ -26,6 +26,7 @@
  *      panels and the bar only in side mode; the bell reads the right panel's
  *      box; game.css's rules sit under html.bt-side-panels; the mockup's words. */
 import { readFileSync } from 'node:fs';
+import { findIn } from '../../tools/guards/lib/filesOf.mjs';
 import { sidePanelsWanted, sidePanelsBox, sideBellBox, sideBroInfo, sideRowWords, sidePanelsBus, SIDE_PANELS } from '../../src/game/sidePanels.js';
 import { SAY } from '../../src/data/say/sidePanels.js';
 import { BRO_SHOW } from '../../src/game/broShow.js';
@@ -140,8 +141,9 @@ sidePanelsBus.set(on);
 check('5e unsubscribed: told no more', told === 4 && sidePanelsBus.live() === false, told);
 
 /* ── 6. the parts are wired ── */
-const TOWN = src('src/ui/BroTown.jsx');
-check('6a resize() hands the boxes in, from its own numbers', /sidePanelsBus\.set\(sidePanelsBox\(\{ vw: vw, vh: vhFull, barW: _fp\.barW \|\| 0, insL: _insL, insR: _insR, sat: _sat, sab: _sab, dashH: bar, colsH: colsH, side: bandSideways\(\), open: !dashMinBus\.min, want: sidePanelsWanted\(\) \}\)\)/.test(TOWN));
+/* the screen's resize(), found by system, never by the big file's path (tools/guards/tests-by-system) */
+const HANDS_IN = /sidePanelsBus\.set\(sidePanelsBox\(\{ vw: vw, vh: vhFull, barW: _fp\.barW \|\| 0, insL: _insL, insR: _insR, sat: _sat, sab: _sab, dashH: bar, colsH: colsH, side: bandSideways\(\), open: !dashMinBus\.min, want: sidePanelsWanted\(\) \}\)\)/;
+check('6a resize() hands the boxes in, from its own numbers', findIn('ui', HANDS_IN).length === 1, findIn('ui', HANDS_IN).map((m) => m.file));
 const GEAR = src('src/ui/mobile/dash/GearTab.jsx');
 check('6b GearTab: side mode only in the short band, the boxes on, no other player shown', /const sideMode = !!\(ONE_BRO && short && sp\.box && sp\.box\.on && dashInspectBus\.state\.id == null\);/.test(GEAR));
 check('6c GearTab: says when it draws them, and stops on leaving', /sidePanelsBus\.show\(sideMode\)/.test(GEAR) && /\(\) => \(\) => sidePanelsBus\.show\(false\)/.test(GEAR));

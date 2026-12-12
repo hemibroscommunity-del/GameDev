@@ -210,8 +210,10 @@ export function StatStack({ row, w, h, font, onTap, lit }) {
  * Defense a row each -- the badge's picture, the word, the number at the row's right.  ATK and DEF stay buttons
  * (a tap lights what feeds them, the gold ring); the badges' hooks kept (`data-stat-badges`, `data-stat-badge`,
  * `data-n`, `data-lit`), and `data-stat-rows` for the panel's. */
-const ROW_WORD = Object.freeze({ elo: 'sidePanels.elo', atk: 'sidePanels.atk', def: 'sidePanels.def' });
-const ROW_SHORT = Object.freeze({ elo: 'sidePanels.elo', atk: 'sidePanels.atkShort', def: 'sidePanels.defShort' });
+/* each key a literal (the say guard reads every reader's key): the long word, or ATK / DEF where the panel is narrow */
+const rowWord = (kind, long) => (kind === 'elo' ? say(SIDE_SAY, 'sidePanels.elo')
+  : kind === 'atk' ? say(SIDE_SAY, long ? 'sidePanels.atk' : 'sidePanels.atkShort')
+    : say(SIDE_SAY, long ? 'sidePanels.def' : 'sidePanels.defShort'));
 function SideRow({ kind, n, onTap, lit, aria, h, font, long }) {
   const pic = Math.max(11, Math.min(h - 3, 15));   /* sidePanels.js ROW_PIC */
   const style = {
@@ -225,7 +227,7 @@ function SideRow({ kind, n, onTap, lit, aria, h, font, long }) {
   const body = (
     <>
       <img src={STAT_BADGE_ICON[kind]} alt="" draggable={false} style={{ flex: 'none', width: pic, height: pic, objectFit: 'contain', pointerEvents: 'none' }} />
-      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', color: STACK_TONE[kind] }}>{say(SIDE_SAY, (long ? ROW_WORD : ROW_SHORT)[kind])}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', color: STACK_TONE[kind] }}>{rowWord(kind, long)}</span>
       <span data-stat-num="" style={{ flex: 'none', fontWeight: 900, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{sheetNum(n)}</span>
     </>
   );
