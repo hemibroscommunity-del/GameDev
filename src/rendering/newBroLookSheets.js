@@ -15,6 +15,7 @@ import { NEWBRO, newBroPose, newBroUrl } from './newBro.js';
 import { getFrame, framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { newBroLookImage, newBroLookAsk, newBroLookHeld } from './newBroLook.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
+import { FACINGS as GEAR_FACINGS } from './newBroGear.js';   /* v2.3.7165: his arms over his plate */
 
 /* his drawn sheets: the poses and the five drawn facings (the rest mirrors) */
 const POSES = Object.freeze(['stand', 'jog', 'hit']);
@@ -46,8 +47,31 @@ function _loadLook(key, skinT, pantsT, shoesT) {
       }).catch(() => {}));
     }
   }
+  /* v2.3.7165: his arms over his plate (newBroGearSheets.js newBroArmsFrame; the
+     owner: "Arms look too skinny"), in the look's skin as his body: five small
+     pieces a look, held and let go with it */
+  for (const dir of GEAR_FACINGS.arms || []) {
+    const path = `/sprites/newbro/gear/arms/${dir}.png`;
+    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, `gear/arms/${dir}`, skinT, pantsT, shoesT).then((img) => {
+      const t = img ? framesOf(img, 'stand', dir)[0] : null;
+      if (!t) return;
+      if (!newBroLookHeld(key, slot)) { releaseFrames([t]); return; }   /* dropped while it loaded */
+      delete t._btNewBro;   /* framesOf marks his body's frames: this is a piece over it */
+      t._btNewBroGear = 'arms-' + dir;   /* QA: the piece drawn (mp-newbro) */
+      t._btNewBroLook = key;
+      L.sheets['arms-' + dir] = [t];
+    }).catch(() => {}));
+  }
   L.done = Promise.all(tasks);
   return L;
+}
+
+/** His arms over his plate in a look (newBroGearSheets.js newBroArmsFrame): the
+ *  look's piece when in, else null (his own colours' drawn).  Never asks for the
+ *  look: his body's frame does, every frame it is drawn. */
+export function getNewBroLookArms(key, dir) {
+  const L = _looks.get(key), set = L && L.sheets['arms-' + dir];
+  return set && set[0] ? set[0] : null;
 }
 
 /** Load his drawn sheets in a look (targets [r, g, b] or null; `key`

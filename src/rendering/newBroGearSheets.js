@@ -34,6 +34,7 @@ import { framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { loadWebpOrPng } from './webpImage.js';
 import { gearArtSafe } from './gearVariants.js';
 import { loadSetLater } from './loadSetLater.js';   /* a time limit, and a piece that failed asked again (picture-door.test) */
+import { getNewBroLookArms } from './newBroLookSheets.js';   /* v2.3.7165: his arms in his body's look */
 
 /* the gear slots his pieces stand in for (shoulders and a helmet: none of his yet) */
 const SLOT_LAYER = Object.freeze({ shirt: 'shirt', legs: 'legs', chest: 'chest' });
@@ -84,6 +85,27 @@ export function newBroGearFrame(slot, item, pose, dir) {
   const t = _got[SLOT_LAYER[slot] + '-' + dir] || null;
   if (t) _stats.drawn++;
   else if (_set) { _stats.asked++; _set.ensure(); }
+  return t;
+}
+
+/* ═══ v2.3.7165: HIS ARMS OVER HIS PLATE (the owner, of the bulked-up armour on
+   him: "Arms look too skinny") ═══
+   newbro-gear.py --arms cut Gemini's bulked arms off its chest picture, each bent
+   so its fist lands on his (the sword's grip is cut round HIS fist: newBro.js
+   NEWBRO_FISTS), as a layer of their own (<gear>/arms/): drawn over his chest
+   piece wherever it is drawn (leaves/entity-look.js placeNewBroArms, the menus), in his
+   body's look (skin: newBroLookSheets.js getNewBroLookArms, the frame his body is
+   drawn from naming the look), never tinted by the metal.  Not a gear slot: no
+   item asks for them, the plate does. */
+/** Are his arms over his plate cut in this source facing? (the menus) */
+export const newBroArmsHas = (dir) => !!(NEWBRO && FACINGS.arms && FACINGS.arms.includes(dir));
+/** His arms' frame over his plate in a source facing: the look's (`look`, the
+ *  key his body's frame carries) when in, else his own colours'; null where
+ *  none is cut (and a picture not in yet asked for again, its round come). */
+export function newBroArmsFrame(dir, look) {
+  if (!newBroArmsHas(dir)) return null;
+  const t = (look && getNewBroLookArms(look, dir)) || _got['arms-' + dir] || null;
+  if (!t && _set) _set.ensure();
   return t;
 }
 

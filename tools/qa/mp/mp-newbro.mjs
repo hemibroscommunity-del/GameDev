@@ -132,11 +132,12 @@ const pieces = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw();
   const sb = d && d._spriteBody;
   if (!d || !sb) return null;
-  const one = (k) => { const s = d[k]; return s && s.visible && s.texture ? { his: s.texture._btNewBroGear || null, tint: s.tint, sx: +s.scale.x.toFixed(4), sy: +s.scale.y.toFixed(4), x: +s.x.toFixed(2), y: +s.y.toFixed(2) } : null; };
+  const one = (k) => { const s = d[k]; return s && s.visible && s.texture ? { his: s.texture._btNewBroGear || null, tint: s.tint, sx: +s.scale.x.toFixed(4), sy: +s.scale.y.toFixed(4), x: +s.x.toFixed(2), y: +s.y.toFixed(2),
+    look: s.texture._btNewBroLook || null, at: d.getChildIndex(s) } : null; };   /* v2.3.7165: + its look and place in the stack (his arms) */
   return { pose: d._animPose, dir: d._animDir, body: (sb.visible && sb.texture && sb.texture._btNewBro) || null,
     worn: window.__btGearCatalog ? window.__btGearCatalog().worn : null,
-    sb: { sx: +sb.scale.x.toFixed(4), sy: +sb.scale.y.toFixed(4), x: +sb.x.toFixed(2), y: +sb.y.toFixed(2) },
-    shirt: one('_gearShirt'), legs: one('_gearLegs'), chest: one('_gearChest') };
+    sb: { sx: +sb.scale.x.toFixed(4), sy: +sb.scale.y.toFixed(4), x: +sb.x.toFixed(2), y: +sb.y.toFixed(2), look: (sb.texture && sb.texture._btNewBroLook) || null },
+    shirt: one('_gearShirt'), legs: one('_gearLegs'), chest: one('_gearChest'), arms: one('_gearArms') };   /* v2.3.7165: + his arms over his plate */
 });
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
@@ -369,37 +370,42 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else {
       /* the world's, behind the loading screen; the menus', those it drew (its pieces load as drawn, as today's) */
       const want = Object.entries(GEAR_FACINGS).flatMap(([l, ds]) => ds.map((d) => `/sprites/newbro/gear/${l}/${d}.png`))
-        .concat(menuGear.flatMap((m) => (m.chest ? ['legs', 'chest'] : ['shirt', 'legs']).map((l) => `/sprites/newbro/gear/${l}/hi/${m.dir}.png`)));
+        .concat(menuGear.flatMap((m) => (m.chest ? ['legs', 'chest'].concat(GEAR_FACINGS.arms ? ['arms'] : []) : ['shirt', 'legs']).map((l) => `/sprites/newbro/gear/${l}/hi/${m.dir}.png`)));
       rec.ok(`12. his armour's and tee's pictures fetched (${want.filter((u) => got.includes(u)).length} of ${want.length}: the world's 15, the menus' drawn)`, want.every((u) => got.includes(u)), want.filter((u) => !got.includes(u)));
       const oldBelt = got.filter((u) => /\/gear\/belt\//.test(u));
       rec.ok(`12. today's chain belt not fetched in his armour (${oldBelt.length} of its sheets)`, oldBelt.length === 0, oldBelt);
       const src = (d) => (d === 'west' ? 'east' : d);
       /* on him: his piece for the facing, at his body's place, its scale his body's (a 128 piece: x 256/128 / DISPLAY_DS 2) */
       const on = (p, sb, layer, d) => !!(p && p.his === `${layer}-${src(d)}` && Math.abs(p.x - sb.x) < 0.01 && Math.abs(p.y - sb.y) < 0.01 && Math.abs(p.sx - sb.sx) < 1e-3 && Math.abs(p.sy - sb.sy) < 1e-3);
-      const wears = { tee: ['shirt', 'legs'], plate: ['legs', 'chest'], copper: ['legs', 'chest'] };
+      /* v2.3.7165: his arms over his plate (the owner: "Arms look too skinny"), wherever it is: above
+         it, untinted (skin), in the look his body is drawn in */
+      const ARMS = !!(GEAR_FACINGS.arms && GEAR_FACINGS.arms.length);
+      const wears = { tee: ['shirt', 'legs'], plate: ['legs', 'chest'].concat(ARMS ? ['arms'] : []), copper: ['legs', 'chest'].concat(ARMS ? ['arms'] : []) };
       const rows = dressed.map((r) => {
         const s = r.stand || {};
         const bad = [];
         const w = s.worn || {};
         if (Object.entries(r.wearing).some(([k, v]) => w[k] !== v)) bad.push(`worn ${JSON.stringify(w)}, put on ${JSON.stringify(r.wearing)}`);
         if (s.pose !== 'stand' || !/^stand-/.test(s.body || '')) bad.push(`not his standing: ${s.pose}/${s.body}`);
-        for (const layer of ['shirt', 'legs', 'chest']) {
+        for (const layer of ['shirt', 'legs', 'chest', 'arms']) {
           const p = s[layer];
           if (wears[r.set].includes(layer)) { if (!on(p, s.sb || {}, layer, r.dir)) bad.push(`${layer}: ${JSON.stringify(p)}`); }
           else if (p) bad.push(`${layer} drawn: ${JSON.stringify(p)}`);
         }
+        if (s.arms && !(s.chest && s.arms.at > s.chest.at && s.arms.tint === 0xffffff && s.arms.look === ((s.sb || {}).look || null))) bad.push(`arms not over the plate, untinted, in his body's look: ${JSON.stringify({ arms: s.arms, chest: s.chest && s.chest.at, body: (s.sb || {}).look })}`);
         return { set: r.set, dir: r.dir, bad };
       });
-      rec.ok(`12. standing, the pieces drawn are his, on his body (${ARMOUR.map(([set]) => set + ': ' + wears[set].join('+')).join('; ')}; the tee hidden under the plate) in ${ARMOUR_WAYS.map(([d]) => d).join(', ')}`,
+      rec.ok(`12. standing, the pieces drawn are his, on his body (${ARMOUR.map(([set]) => set + ': ' + wears[set].join('+')).join('; ')}; the tee hidden under the plate${ARMS ? '; his arms over the plate, untinted, in his look' : ''}) in ${ARMOUR_WAYS.map(([d]) => d).join(', ')}`,
         rows.length === ARMOUR.length * ARMOUR_WAYS.length && rows.every((r) => !r.bad.length), rows.filter((r) => r.bad.length).concat(rows.length ? [] : ['none']));
       const tints = ['plate', 'copper'].map((set) => ({ set, chest: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.chest).map((r) => r.stand.chest.tint))], legs: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.legs).map((r) => r.stand.legs.tint))] }));
       rec.ok(`12. the copper set a tint the steel is not (${tints.map((t) => t.set + ' ' + t.chest.map((n) => n.toString(16)).join('/')).join(', ')})`,
         tints.every((t) => t.chest.length === 1 && t.legs.length === 1) && tints[0].chest[0] !== tints[1].chest[0] && tints[0].legs[0] !== tints[1].legs[0], tints);
       const running = dressed.filter((r) => r.run && r.run.pose === 'jog');
-      rec.ok(`12. running, no armour or tee over his run (${running.length} of ${dressed.length} read running)`, running.length >= dressed.length - 3 && running.every((r) => !r.run.shirt && !r.run.legs && !r.run.chest),
-        running.filter((r) => r.run.shirt || r.run.legs || r.run.chest).map((r) => ({ set: r.set, dir: r.dir, run: r.run })));
+      rec.ok(`12. running, no armour, tee or arms over his run (${running.length} of ${dressed.length} read running)`, running.length >= dressed.length - 3 && running.every((r) => !r.run.shirt && !r.run.legs && !r.run.chest && !r.run.arms),
+        running.filter((r) => r.run.shirt || r.run.legs || r.run.chest || r.run.arms).map((r) => ({ set: r.set, dir: r.dir, run: r.run })));
       rec.ok(`12. the menus' figure wears his greaves, his tee or his plate (${menuGear.map((m) => m.dir + ' ' + (m.gear ? ['shirt', 'legs', 'chest'].filter((l) => m.gear[l]).join('+') : '?')).join(', ')})`,
-        menuGear.every((m) => m.newBro === true && m.gear && m.gear.his && m.gear.legs && (m.chest ? m.gear.chest && !m.gear.shirt : m.gear.shirt && !m.gear.chest)), menuGear);
+        menuGear.every((m) => m.newBro === true && m.gear && m.gear.his && m.gear.legs && (m.chest ? m.gear.chest && !m.gear.shirt : m.gear.shirt && !m.gear.chest)
+          && !!m.gear.arms === (m.chest && !!(GEAR_FACINGS.arms && GEAR_FACINGS.arms.includes(m.dir)))), menuGear);   /* v2.3.7165: his arms with his plate */
       rec.ok(`12. pictures of him dressed in ${OUT}`, ARMOUR.every(([set]) => ARMOUR_WAYS.every(([d]) => fs.existsSync(path.join(OUT, `gear-${set}-${d}.png`)))) && MENU_DIRS.every((d) => fs.existsSync(path.join(OUT, `menu-gear-${d}.png`))));
     }
     /* v2.3.7165: his sword swing (11) */

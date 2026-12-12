@@ -170,7 +170,7 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
@@ -1265,8 +1265,10 @@ let _qaHatDy256 = 0;
 if (typeof window !== 'undefined') {
   window.__btHatNudge256 = (v) => { _qaHatDy256 = +v || 0; };
 }
-function _hatTune(hatId, meta, hairId, pose, dir, mirror) {
-  pose = traitPose(pose);   /* v2.3.7165: ?newbro=1 -- on his run, a hat's standing tune (newBro.js) */
+/* v2.3.7165: ?newbro=1 -- on his run, a hat's standing tune (newBro.js
+   traitPose): `pose`, the one fitted, is worked out from the one drawn
+   (callers pass six arguments; the seventh is never given) */
+function _hatTune(hatId, meta, hairId, drawnPose, dir, mirror, pose = traitPose(drawnPose)) {
   let tune = hatPoseTune(hatId, pose, dir); /* v2.3.1353/1354 */
   const nudge = _folkHatDy256 + _qaHatDy256;   /* v2.3.3915 */
   if (nudge) tune = { ...(tune || {}), dy256: ((tune && tune.dy256) || 0) + nudge };
@@ -2023,7 +2025,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       const spr = display[_GEAR_SLOTS[s][1]];
       if (spr && spr.visible) spr.visible = false;
     }
-    return;
+    return placeNewBroArms(display);   /* v2.3.7165: none, with the plate (entity-look.js) */
   }
   for (let s = 0; s < _GEAR_SLOTS.length; s++) {
     const spr = display[_GEAR_SLOTS[s][1]];
@@ -2144,6 +2146,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
      belt/chainbelt/jog-<dir>.png as the texture source.  The art's own
      hand-drawn depth (arm over waist, plate over seam) applies to the chain
      automatically.  Other poses keep their baked belts (backlog). */
+  placeNewBroArms(display);   /* v2.3.7165: ?newbro=1, his arms over his plate (entity-look.js) */
 }
 /* v2.3.608: per-region body sub-sprites.  Helmet/chest/legs are independent
    slots; the body is drawn as three region sprites (head / torso+arms / legs)
@@ -11528,7 +11531,7 @@ export class EntityRenderer {
            added later joins the list instead of ending up over the blade. */
         let frontRefIdx = bodyIdx;
         for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest,
+                          display._gearLegs, display._gearShirt, display._gearChest, display._gearArms,   /* v2.3.7165: + his arms over his plate */
                           display._gearShoulders, display._gearHead, display._shirtSprite]) {
           if (_r && _r.visible) {
             const _i = display.getChildIndex(_r);
@@ -11579,7 +11582,7 @@ export class EntityRenderer {
           if (body) body.visible = false;
           _hideBodyRegions(display);
           for (const _k of ['_headwearSprite', '_facialHairSprite', '_eyewearSprite', '_eyeStyleSprite', '_speciesSprite', '_hairSprite', '_shirtSprite',   /* v2.3.2361: + eyewear; v2.3.2643: + the eye style; v2.3.2682: + the species */
-            '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead']) {
+            '_gearShirt', '_gearLegs', '_gearChest', '_gearArms', '_gearShoulders', '_gearHead']) {   /* v2.3.7165: + his arms over his plate */
             if (display[_k]) display[_k].visible = false;
           }
           /* v2.3.2304: ...and the cape, for the reason spelled out on the
@@ -13342,6 +13345,7 @@ export class EntityRenderer {
       /* Hide the worn gear too -- otherwise the equipped armour stands in
          place while the (shirtless) swing stand-in plays above it. */
       for (const _g of [display._gearShirt, display._gearLegs, display._gearChest,
+                        display._gearArms,   /* v2.3.7165: his arms over his plate */
                         display._gearShoulders, display._gearHead]) {
         if (_g) _g.visible = false;
       }
@@ -14394,7 +14398,7 @@ export class EntityRenderer {
            the same defect). */
         let frontRefIdx = bodyIdx;
         for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest,
+                          display._gearLegs, display._gearShirt, display._gearChest, display._gearArms,   /* v2.3.7165: + his arms over his plate */
                           display._gearShoulders, display._gearHead, display._shirtSprite]) {
           if (_r && _r.visible) {
             const _i = display.getChildIndex(_r);

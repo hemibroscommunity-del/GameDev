@@ -1274,6 +1274,18 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   arm side on (the back plate, the shoulder guard's lower rings, the hip
   plate behind his hand). An armour drawn alone is now cut only where his
   own skin is there too: his arm in front of it, the plate filled in behind.
+- **His arms bulked too** (the owner, of it on him: *"Arms look too
+  skinny"*): his own thin arms under the bulky plate. Gemini's bulked arms
+  are cut off the fourth try's chest picture as their own layer
+  (`gear/arms/`, `newbro-gear.py --arms`), each bent so its fist lands on
+  HIS fist (the sword's grip is cut round his: `NEWBRO_FISTS`), and drawn
+  OVER the chest piece save their top share (`ARM_TUCK`), tucked under the
+  shoulder guard. They are skin, so they take the player's skin as his body
+  does (their palette rows: `newbro-roles.py --only gear/`), never a metal's
+  tint, and are drawn only while his chest piece is (`placeNewBroArms`, in
+  `leaves/entity-look.js`: entityRenderer.js sits at its size line, so the
+  arms add no statement there; the menus' figure the same; held by
+  `newbro-gear.test` 8 and `mp-newbro`).
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

@@ -61,7 +61,10 @@ TODAY = os.path.join(REPO, 'public', 'sprites', 'player', 'stand-south.png')
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroRoles.js')
 DIRS = ['south', 'southwest', 'east', 'northeast', 'north']
 SHEETS = ([f'{p}-{d}' for p in ('stand', 'run', 'hit', 'swing') for d in DIRS]
-          + [f'portrait/stand-{d}' for d in DIRS])
+          + [f'portrait/stand-{d}' for d in DIRS]
+          # v2.3.7165: his bulked arms over his armour (newbro-gear.py --arms; the owner: "Arms look
+          # too skinny"), worn in his look's skin as his body is: their skin entries only (gear_roles)
+          + [f'gear/arms/{d}' for d in DIRS] + [f'gear/arms/hi/{d}' for d in DIRS])
 TODAY_REF = {1: 149, 2: 112, 3: 75}   # bodyRecolor.js SKIN_REF, PANTS_REF, SHOES_REF
 EYE_TOP = 0.9      # an eye's white this share up its brightness comes out as newBroLook.js EYE_WHITE (the rest shaded under it)
 DARK = 0.16        # a value under this is his outline: kept
@@ -205,6 +208,15 @@ def eye_whites(sheet, a, pal):
         run = nxt & white & ~pupil
         eye |= run
     return eye, near
+
+
+def gear_roles(pal):
+    """v2.3.7165: a sheet of his arms over his armour: its skin entries his skin (role 1), the rest
+    kept (its outline, the shoulder guard's edge where they meet); nothing moved"""
+    role = colour_roles(pal)
+    role[role != 1] = 0
+    role[0] = 0
+    return role, 0
 
 
 def decide(sheet, a, pal):
@@ -354,18 +366,33 @@ def today_medians():
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--preview', help='also write each sheet beside its roles, big, to this PNG')
+    ap.add_argument('--only', metavar='PREFIX',
+                    help="v2.3.7165: only the sheets whose name starts so (gear/: the arms); every other row and the "
+                         "refs as the written table has them, their sheets untouched (a re-run moves a few pixels again)")
     o = ap.parse_args(argv)
+    kept_rows, kept_refs = {}, None
+    if o.only:
+        import re
+        src = open(JS).read()
+        kept_refs = {k: float(v) for k, v in re.findall(r'(skin|pants|boots|eye): ([0-9.]+)', src.split('ROLES')[0])}
+        kept_rows = {k: (r, int(h, 16)) for k, h, r in re.findall(r"'([^']+)': \{ hash: 0x([0-9a-f]+), roles: '([0-9]+)' \}", src)}
 
     rows, his = {}, {1: [], 2: [], 3: [], 4: []}
     previews = []
     for sheet in SHEETS:
         path = os.path.join(ART, sheet + '.png')
+        if o.only and not sheet.startswith(o.only):
+            if sheet in kept_rows:
+                rows[sheet] = kept_rows[sheet]
+            continue
+        if sheet.startswith('gear/') and not os.path.exists(path):
+            continue   # (no arms cut)
         im = Image.open(path)
         if im.mode != 'P':
             sys.exit(f'{sheet}: not a palette picture ({im.mode})')
         a = np.array(im)
         pal = np.array(im.getpalette()[:3 * 256] + [0] * max(0, 768 - len(im.getpalette())), np.uint8).reshape(256, 3)
-        role, moved = decide(sheet, a, pal)
+        role, moved = gear_roles(pal) if sheet.startswith('gear/') else decide(sheet, a, pal)
         if moved:
             out = Image.fromarray(a, 'P')
             out.putpalette(pal.reshape(-1).tolist())
@@ -374,7 +401,7 @@ def main(argv):
             back = np.array(im.getpalette()[:768] + [0] * max(0, 768 - len(im.getpalette())), np.uint8).reshape(256, 3)
             if not (np.array_equal(np.array(im), a) and np.array_equal(back[1:], pal[1:])):
                 sys.exit(f'{sheet}: the saved PNG\'s indices or palette are not the ones decided')
-        if not sheet.startswith('portrait/'):
+        if not sheet.startswith(('portrait/', 'gear/')):   # his refs from his own world sheets
             L = lum(pal)
             for k in (1, 2, 3, 4):
                 for i in np.nonzero(role == k)[0]:
@@ -396,19 +423,22 @@ def main(argv):
 
     today = today_medians()
     refs = {}
-    for k in (1, 2, 3):
+    for k in ((1, 2, 3) if not o.only else ()):
         v = np.array(his[k])
         order = np.argsort(v[:, 0])
         cum = np.cumsum(v[order, 1])
         med = float(v[order[np.searchsorted(cum, cum[-1] / 2)], 0])
         refs[k] = round(TODAY_REF[k] / today[k] * med, 1)
         print(f'{NAMES[k]}: his median {med:.1f}, today\'s {today[k]:.1f} (ref {TODAY_REF[k]}) -> ref {refs[k]}')
-    # an eye's white: its brightest (EYE_TOP of its pixels under it) comes out as EYE_WHITE itself
-    v = np.array(his[4])
-    order = np.argsort(v[:, 0])
-    cum = np.cumsum(v[order, 1])
-    refs[4] = round(float(v[order[np.searchsorted(cum, cum[-1] * EYE_TOP)], 0]), 1)
-    print(f'eye: {int(cum[-1])} px, ref {refs[4]}')
+    if o.only:
+        refs = {1: kept_refs['skin'], 2: kept_refs['pants'], 3: kept_refs['boots'], 4: kept_refs['eye']}
+    else:
+        # an eye's white: its brightest (EYE_TOP of its pixels under it) comes out as EYE_WHITE itself
+        v = np.array(his[4])
+        order = np.argsort(v[:, 0])
+        cum = np.cumsum(v[order, 1])
+        refs[4] = round(float(v[order[np.searchsorted(cum, cum[-1] * EYE_TOP)], 0]), 1)
+        print(f'eye: {int(cum[-1])} px, ref {refs[4]}')
 
     lines = [
         '/* v2.3.7165: GENERATED by tools/art/figure-render/newbro-roles.py -- never edit by hand.',

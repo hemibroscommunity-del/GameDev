@@ -30,7 +30,20 @@
  *   7. `?tryon=<metal>` not honoured first in syncArmorLayers, the drawn
  *      layers' one writer (gearCatalog.js TRYON: the owner's way to see a
  *      set with no Test panel key; a phone run of 2026-12-11 saw him drawn in
- *      copper with nothing owned).
+ *      copper with nothing owned);
+ *   8. his arms over his plate (the fourth layer, `arms`: newbro-gear.py
+ *      --arms; the owner: "Arms look too skinny") without their colour roles
+ *      in newBroRoles.js, world's and menus' (a look would draw his own skin
+ *      on another's body), or asked for anywhere but placeNewBroArms
+ *      (leaves/entity-look.js, out of the renderer: its four lines), itself
+ *      called only by _placeGear (read off the chest piece it leaves, so
+ *      whatever hides his plate hides his arms), or the arms sprite missing
+ *      from the two hide lists that run after it (a peer's hidden body, a
+ *      swing's stand-in).  The files are found by what they hold (the
+ *      renderer read by its system, as 5).
+ *      Break: _placeGear's last placeNewBroArms(display) moved after its
+ *      closing brace -> FAIL 8; '_gearArms' taken off the hidden body's list
+ *      -> FAIL 8 (both tried 2026-12-12).
  * Break: newBroGear.js FACINGS.chest + 'west' -> FAIL 1 and 2; gearDrawFrame's
  * `if (newBroPose(pose)) return null;` made `return newBroGearFrame(slot, item,
  * pose, dir);` -> FAIL 5; gearCatalog.js's swValue('tryon') made 'tryonx' -> FAIL 7
@@ -61,7 +74,8 @@ function png(path) {
 
 const FIVE = ['south', 'southwest', 'east', 'northeast', 'north'];
 const odd = Object.entries(FACINGS).flatMap(([l, ds]) => (LAYERS.includes(l) ? ds.filter((d) => !FIVE.includes(d)).map((d) => l + '/' + d) : ['layer ' + l]));
-check(`1: the layers are the three, each facing one of his five (${LAYERS.join(', ')})`, LAYERS.join() === 'shirt,legs,chest' && !odd.length, { LAYERS, odd });
+check(`1: the layers are the three (and his arms over the plate), each facing one of his five (${LAYERS.join(', ')})`,
+  ['shirt,legs,chest', 'shirt,legs,chest,arms'].includes(LAYERS.join()) && !odd.length, { LAYERS, odd });
 
 const files = LAYERS.flatMap((l) => (FACINGS[l] || []).flatMap((d) => [
   { l, d, path: `public/sprites/newbro/gear/${l}/${d}.png`, his: `public/sprites/newbro/stand-${d}.png` },
@@ -108,6 +122,24 @@ const cat = code(src('src/rendering/gearCatalog.js'));
 const sync = body(cat, 'syncArmorLayers');
 check('7: ?tryon read (swValue) and asked first in syncArmorLayers, before the worn stat pieces',
   /swValue\('tryon'\)/.test(cat) && /if \(TRYON\)/.test(sync) && sync.indexOf('if (TRYON)') < sync.indexOf('R.armor'), { at: sync.indexOf('if (TRYON)'), armor: sync.indexOf('R.armor') });
+
+if (LAYERS.includes('arms')) {
+  const roles = src('src/rendering/newBroRoles.js');
+  const noRoles = (FACINGS.arms || []).flatMap((d) => [`gear/arms/${d}`, `gear/arms/hi/${d}`]).filter((k) => !roles.includes(`'${k}':`));
+  const fn = (t, name) => { const i = t.indexOf(`function ${name}(`); if (i < 0) return ''; const j = t.slice(i + 1).search(/\n(export )?function /); return t.slice(i, j < 0 ? undefined : i + 1 + j); };
+  /* the renderer, the file whose _placeGear draws the pieces; the arms' placer, by its definition */
+  const [gearFile] = callers(/\nfunction _placeGear\(/), [armsFile] = callers(/export function placeNewBroArms\(/);
+  const er = client.get(gearFile) || '', placer = fn(client.get(armsFile) || '', 'placeNewBroArms');
+  const calls = [...client].reduce((n, [, t]) => n + (t.match(/(?<!function )placeNewBroArms\(display\);/g) || []).length, 0);
+  const inGear = (fn(er, '_placeGear').match(/placeNewBroArms\(display\);/g) || []).length;
+  const askers = callers(/newBroArmsFrame\(/);
+  const asks = (client.get(armsFile) || '').split('newBroArmsFrame(').length - 1;
+  const hidden = /'_gearChest', '_gearArms'/.test(er) && /display\._gearChest,\s*display\._gearArms,/.test(er);
+  check(`8: his arms over his plate: their colour roles (${(FACINGS.arms || []).length * 2} pictures), asked only by placeNewBroArms at _placeGear, hidden with his plate`,
+    !noRoles.length && !!gearFile && !!armsFile && calls >= 1 && calls === inGear && /newBroArmsFrame\(/.test(placer) && asks === 1
+      && askers.join() === ['src/rendering/newBroGearSheets.js', armsFile].sort().join() && hidden,
+    { noRoles, gearFile, armsFile, calls, inGear, askers, asks, hidden });
+}
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

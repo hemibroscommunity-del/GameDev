@@ -110,14 +110,21 @@ the armour alone, on white, standing exactly where it stands in those.  So:
     his own; and PAD_X white margins round his picture, as the end figures'
     plates reach past its edges;
   - the armoured feet cover his boots (a redrawn legs layer would end at
-    them: --shod keeps them for one).
+    them: --shod keeps them for one);
+  - --arms (the owner, of it on him: "Arms look too skinny"): Gemini's
+    bulked arms off the chest picture, their own layer (gear/arms/), each
+    bent so its fist lands on HIS (the sword's grip is cut round his fist:
+    NEWBRO_FISTS), drawn over the chest piece save their top (ARM_TUCK,
+    under the shoulder guard), recoloured in the player's skin as his body
+    (newbro-roles.py --only gear/).
 
   python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png] [--page]
 
   the fourth try, in the game (docs/design/owner-2026-12-08-mannequin/):
   python3 tools/art/figure-render/newbro-gear.py --legs gear-legs4-gemini.jpg --chest gear-chest4-gemini.jpg
       --chest-on him --alone legs:gear-legs5-gemini.jpg --alone chest:gear-chest5-gemini.jpg
-      --shirt gear-shirt-gemini.jpg
+      --arms --shirt gear-shirt-gemini.jpg
+  then: python3 tools/art/figure-render/newbro-roles.py --only gear/   (the arms' skin rows)
 
   the third try (docs/design/owner-2026-12-08-mannequin/):
   python3 tools/art/figure-render/newbro-gear.py --legs gear-legs3-gemini.jpg --chest gear-chest3-gemini.jpg
@@ -197,6 +204,15 @@ PAD_K = 0.5        # a redrawn legs layer's padding where his trousers would sho
 SOFT_WHITE = 175   # ground_of(anywhere): a redrawn picture's ground this light at least (its pale haze by the legs)
 PAD_X = 200        # v2.3.7165 (the fourth try): white margins this wide each side of his picture (picture px): the bulky end figures' plates reach past it
 ALONE_WHITE = 215  # alone_cut(): an armour-only picture's ground, this light at least in every channel, joined to the box's edge
+# v2.3.7165 (the owner, of the bulked-up armour on him: "Arms look too skinny"): arms_of(), --arms
+ARM_TOP = 0.2      # an arm: a patch of Gemini's skin starting below this share of the figure (its head and neck above)...
+ARM_MIN = 0.18     # ...and this share of the figure tall at least (the neck in the collar is shorter)...
+ARM_JOIN = 9       # ...its fist joined on across the finger lines (a gap this many px closed)
+ARM_INK = 0.3      # a pixel this dark beside an arm is its outline (a value)
+FIST_ROWS = 0.2    # an arm's bottom share its fist is found in (its middle bent onto his)
+WAIST_PX = 20      # his waist: the first row with this many px of his trousers (his hands hang below it)...
+HAND_PX = 20       # ...a hand: this many px of his skin below it at least
+ARM_TUCK = 0.12    # an arm's top share drawn under the chest piece where they meet (the shoulder guard over it)
 BAR_GAP, BAR_ROWS = 8, 6   # prepared(): ink rows past a white gap this tall, and this thin, along a picture's bottom are stray
 NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
 
@@ -265,6 +281,50 @@ def alone_cut(e):
     lab, n = GRID.components(light)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     return opened(~np.isin(lab, list(edge)))
+
+
+def arms_of(e, his_rgb):
+    """v2.3.7165 (the owner, of the bulked-up armour: "Arms look too skinny"): Gemini's bulked arms
+    off its chest picture (lined up on him, his colours: e), each bent so its fist lands on his
+    (the game cuts the sword's grip round HIS fist: newBro.js NEWBRO_FISTS), its top kept where
+    Gemini put it (under the shoulder guard).  Returns the arms' mask and colours, and the rows
+    each arm's top share covers (ARM_TUCK: drawn under the chest piece where they meet)."""
+    n, w = e.shape[:2]
+    skin = body_roles(e) == 1
+    joined = np.asarray(Image.fromarray(skin.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(ARM_JOIN))
+                        .filter(BEARD.ImageFilter.MinFilter(ARM_JOIN))) > 0
+    lab, cnt = GRID.components(joined)
+    _, _, v = (x.reshape(n, w) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+    hs = body_roles(his_rgb)
+    rows = np.nonzero((hs == 2).sum(axis=1) >= WAIST_PX)[0]
+    waist = int(rows.min()) if len(rows) else n // 2
+    hlab, hn = GRID.components((hs == 1) & (np.arange(n)[:, None] > waist))
+    hands = [h for h in (np.nonzero(hlab == j) for j in range(1, hn + 1)) if len(h[0]) >= HAND_PX]
+    mask, out, tuck, info = np.zeros((n, w), bool), np.zeros_like(e), np.zeros((n, w), bool), []
+    Y, X = np.mgrid[0:n, 0:w]
+    for i in range(1, cnt + 1):
+        ys, xs = np.nonzero(lab == i)
+        t, gb = int(ys.min()), int(ys.max())
+        if t < ARM_TOP * n or gb - t < ARM_MIN * n or not hands:
+            continue
+        arm = BEARD.filled(lab == i)
+        arm |= (np.asarray(Image.fromarray(arm.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(5))) > 0) & (v < ARM_INK)
+        fh = FIST_ROWS * (gb - t)
+        gx = float(xs[ys >= gb - fh].mean())
+        hy, hx = min(hands, key=lambda h: abs(h[1].mean() - gx))   # his hand on its side
+        hb = int(hy.max())
+        dx, k = float(hx[hy >= hb - fh].mean()) - gx, (gb - t) / max(1, hb - t)
+        # each of its rows from Gemini's: its top where it was, its fist's bottom on his, its
+        # middle across by the fists' difference as it goes down
+        sy = t + (Y - t) * k
+        sx = X - dx * np.clip((sy - t) / max(1, gb - t), 0, 1)
+        yi, xi = np.rint(sy).astype(int).clip(0, n - 1), np.rint(sx).astype(int).clip(0, w - 1)
+        got = (Y >= t) & (sy < n) & (sx >= 0) & (sx < w) & arm[yi, xi]
+        mask |= got
+        out[got] = e[yi[got], xi[got]]
+        tuck[t:int(t + ARM_TUCK * (hb - t)) + 1] = True
+        info.append(f'top {t}, fist {gb} -> {hb}, across {dx:+.1f}')
+    return mask, out, tuck, info
 
 
 def their_rooms(pic, mine):
@@ -659,6 +719,9 @@ def main(argv):
                          "its shape and colours from this, its fit and his skin's holes from the layer's picture")
     ap.add_argument('--shod', action='store_true',
                     help="v2.3.7165: the leg armour has its own armoured feet over his boots: a redrawn legs layer not ended at his boots (on_his_feet)")
+    ap.add_argument('--arms', action='store_true',
+                    help="v2.3.7165: Gemini's bulked arms off the chest picture as their own layer, over the chest piece, "
+                         "each bent so its fist lands on his (arms_of; the owner: \"Arms look too skinny\")")
     ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
     ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
     ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
@@ -700,7 +763,8 @@ def main(argv):
         alone[k] = fitted_as(preps[k], prepared([path], flips[k]), mine, (W, H))
     M = 4 + int(np.ceil(max(max(-q['sx'] / scx - PX, -q['sy'] / scy, (q['sx'] + q['span']) / scx + PX - W,
                                 (q['sy'] + q['span']) / scy - H) for _, q in places)))
-    found = {k: [] for k in LAYERS}
+    layers = LAYERS + (('arms',) if o.arms else ())   # v2.3.7165: the arms over the chest piece
+    found = {k: [] for k in layers}
     notes = []
     sheets = {}
     edges = [q['x0'] for _, q in places[1:]] + [sheet.shape[1] * 2]
@@ -736,6 +800,10 @@ def main(argv):
             his = his_rgb.min(axis=2) < BEARD.INK
             under = his_rgb if made_on[k] is before else made_on[k][box]
             e = lined[k][box]
+            am = None
+            if k == 'chest' and o.arms:
+                am, ae, tuck, info = arms_of(e, his_rgb)
+                notes.extend(f'{d} arms: {x}' for x in info)
             if k in alone:
                 m = alone_cut(own[k][box])
             else:
@@ -754,6 +822,10 @@ def main(argv):
                     # left a hole behind his thinner one; an armour drawn alone is cut only where his
                     # own skin is there too (his arm in front of it), and fills in behind his arm
                     bare &= body_roles(his_rgb) == 1
+                if am is not None and am.any():
+                    # v2.3.7165 (--arms): the plate whole under Gemini's arms, drawn over it; its
+                    # holes only above them (his neck in the collar)
+                    bare[int(np.nonzero(am.any(axis=1))[0].min()):] = False
                 m &= ~bare
                 # ...nor a green (the waistband's shade, too dark to read as trousers): the steel
                 # is a blue-grey, its straps brown (both judged in the colours matched to his:
@@ -772,36 +844,42 @@ def main(argv):
                 pad = (body_roles(his_rgb) == 2) & ~m & legs_room(his_rgb, his)   # (not his boots' olive specks)
                 e = np.where(pad[..., None], ROLES.lum(his_rgb)[..., None] * PAD_K, e)
                 m = m | pad
-            if o.debug:
-                os.makedirs(o.debug, exist_ok=True)
-                v = np.where(m[..., None], e, e * 0.25 + 190).astype(np.uint8)
-                Image.fromarray(v).save(os.path.join(o.debug, f'{k}-{d}.png'))
-                Image.fromarray(np.concatenate([e, under], axis=1).clip(0, 255).astype(np.uint8)).save(
-                    os.path.join(o.debug, f'{k}-{d}-pair.png'))
-            n = int(m.sum())
-            notes.append(f'{d} {k}: {n} px')
-            if not n:
-                continue
-            pre = np.zeros((H + 2 * M, W + 2 * M, 4), np.float32)
-            al = np.zeros((H, W), np.float32)
-            al[box] = m * 255.0
-            full = np.zeros((H, W, 3), np.float32)
-            full[box] = e
-            pre[M:M + H, M:M + W, :3] = full * (al[..., None] / 255)
-            pre[M:M + H, M:M + W, 3] = al
-            cbox = (p['sx'] / scx + PX + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + PX + M, (p['sy'] + p['span']) / scy + M)
-            for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
-                c = STRIP.sample(pre, cbox, (size, size))
-                if k in o.redrawn or k in alone:
-                    c = outlined(c)
-                if not (c[..., 3] > 0).any():
-                    continue
-                path = os.path.join(OUT, k, sub, f'{d}.png')
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                STRIP.palette_png(c, path)
-                sheets[(k, sub, d)] = path
-            if (k, '', d) in sheets:
-                found[k].append(d)
+            outs = [(k, m, e)]
+            if am is not None:
+                # ...each arm's top share under the chest piece where they meet (its shoulder guard over it)
+                outs.append(('arms', am & ~(tuck & m), ae))
+            for k, m, e in outs:
+                if o.debug:
+                    os.makedirs(o.debug, exist_ok=True)
+                    v = np.where(m[..., None], e, e * 0.25 + 190).astype(np.uint8)
+                    Image.fromarray(v).save(os.path.join(o.debug, f'{k}-{d}.png'))
+                    Image.fromarray(np.concatenate([e, under], axis=1).clip(0, 255).astype(np.uint8)).save(
+                        os.path.join(o.debug, f'{k}-{d}-pair.png'))
+                    Image.fromarray((lined[k] if k in lined else lined['chest'])[box].clip(0, 255).astype(np.uint8)).save(os.path.join(o.debug, f'{k}-{d}-lined.png'))
+                n = int(m.sum())
+                notes.append(f'{d} {k}: {n} px')
+                if not n:
+                    continue   # (the next of outs)
+                pre = np.zeros((H + 2 * M, W + 2 * M, 4), np.float32)
+                al = np.zeros((H, W), np.float32)
+                al[box] = m * 255.0
+                full = np.zeros((H, W, 3), np.float32)
+                full[box] = e
+                pre[M:M + H, M:M + W, :3] = full * (al[..., None] / 255)
+                pre[M:M + H, M:M + W, 3] = al
+                cbox = (p['sx'] / scx + PX + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + PX + M, (p['sy'] + p['span']) / scy + M)
+                for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
+                    c = STRIP.sample(pre, cbox, (size, size))
+                    if k in o.redrawn or k in alone or k == 'arms':
+                        c = outlined(c)
+                    if not (c[..., 3] > 0).any():
+                        continue
+                    path = os.path.join(OUT, k, sub, f'{d}.png')
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    STRIP.palette_png(c, path)
+                    sheets[(k, sub, d)] = path
+                if (k, '', d) in sheets:
+                    found[k].append(d)
 
     # the tee made a GREY TINT BASE, as today's tee sheet is (gearSheets.js): its cloth
     # a grey, its lit part white, so the game's shirt colour (the sprite's multiply,
@@ -829,7 +907,7 @@ def main(argv):
         counts = {NAMES[r]: int(used[role == r].sum()) for r in NAMES if used[role == r].sum() > 0 and r}
         notes.append(f'{k}/{sub + "/" if sub else ""}{d}: {counts}')
         body = int(used[(role == 1) | (role == 2)].sum())
-        if body:
+        if body and k != 'arms':
             notes.append(f'  WARNING: {body} px of skin or trousers in it would take the piece\'s tint')
     with open(JS, 'w') as f:
         f.write('/* v2.3.7165: MADE by tools/art/figure-render/newbro-gear.py from Gemini\'s\n'
@@ -840,7 +918,7 @@ def main(argv):
         f.write(f'/* from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}'
                 + ''.join(f'; {a.split(":", 1)[0]} alone: {os.path.basename(a.split(":", 1)[1])}' for a in o.alone)
                 + f'; the tee\'s white at {white:.1f} */\n')
-        f.write(f'export const LAYERS = {json.dumps(list(LAYERS))};\n')
+        f.write(f'export const LAYERS = {json.dumps(list(layers))};\n')
         f.write(f'export const FACINGS = {json.dumps(found, separators=(",", ":"))};\n')
     for line in notes:
         print(line)
@@ -864,8 +942,8 @@ def main(argv):
                 body = Image.open(os.path.join(REPO, 'public', 'sprites', 'newbro', 'portrait', f'stand-{d}.png')).convert('RGBA')
                 t = Image.new('RGBA', body.size, (226, 222, 205, 255))
                 t.alpha_composite(body)
-                for k in LAYERS:
-                    if k in combo and (k, 'hi', d) in sheets:
+                for k in layers:
+                    if (k in combo or (k == 'arms' and 'chest' in combo)) and (k, 'hi', d) in sheets:
                         t.alpha_composite(Image.open(sheets[(k, 'hi', d)]).convert('RGBA'))
                 tiles.append(t.resize((t.width * k2, t.height * k2), Image.NEAREST))
             row = Image.new('RGBA', (sum(t.width for t in tiles), tiles[0].height))
@@ -883,8 +961,12 @@ def main(argv):
                 body = recoloured(bp, hrows[f'portrait/stand-{d}'], rr)
                 t = Image.new('RGBA', body.size, (226, 222, 205, 255))
                 t.alpha_composite(body)
-                for k in LAYERS:
-                    if k in combo and (k, 'hi', d) in sheets:
+                for k in layers:
+                    if k == 'arms' and 'chest' in combo and (k, 'hi', d) in sheets:
+                        # v2.3.7165: his arms in the look's skin, as his body (their skin entries recoloured)
+                        apal = np.array(Image.open(sheets[(k, 'hi', d)]).getpalette()[:768], np.float32).reshape(-1, 3)
+                        t.alpha_composite(recoloured(sheets[(k, 'hi', d)], ''.join('1' if r == 1 else '0' for r in body_roles(apal.reshape(1, -1, 3)).reshape(-1)), rr))
+                    elif k in combo and (k, 'hi', d) in sheets:
                         t.alpha_composite(multiplied(sheets[(k, 'hi', d)], LOOK[6] if k == 'shirt' else tint_of(COPPER)))
                 tiles.append(t.resize((t.width * k2, t.height * k2), Image.NEAREST))
             row = Image.new('RGBA', (sum(t.width for t in tiles), tiles[0].height))

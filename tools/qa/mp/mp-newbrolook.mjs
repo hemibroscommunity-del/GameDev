@@ -12,8 +12,9 @@
  * boots (the look that showed the owner's two faults):
  *   1. your look's sheets of his are made behind the loading screen: in the
  *      world, the look is held with its fifteen sheets (his run, standing
- *      and getting hit, five facings), and what they hold (MB) is said
- *      (src/rendering/newBroLookSheets.js);
+ *      and getting hit, five facings) and one of his bulked arms a facing
+ *      they are drawn in (drawn over his plate in his skin), and what they
+ *      hold (MB) is said (src/rendering/newBroLookSheets.js);
  *   2. running and standing in each of the five facings, and getting hit
  *      (facing up, the way he last walked), the frame drawn is his IN YOUR
  *      LOOK (its mark: the colours themselves are held by the guard, and
@@ -30,6 +31,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
+import { FACINGS as GEAR_FACINGS } from '../../../src/rendering/newBroGear.js';
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -39,6 +41,7 @@ const TARGETS = { skin: [82, 56, 39], pants: [46, 46, 52], shoes: [182, 56, 44] 
 const KEY = [TARGETS.skin, TARGETS.pants, TARGETS.shoes].map((t) => t.join(',')).join('|');   /* newBroLookKey's */
 const INIT = `try { localStorage.setItem('bt-skin', '${LOOK.skin}'); localStorage.setItem('bt-pants', '${LOOK.pants}'); localStorage.setItem('bt-shoes', '${LOOK.shoes}'); } catch (e) {}`;
 const DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
+const SHEETS = 15 + ((GEAR_FACINGS && GEAR_FACINGS.arms) || []).length;   /* v2.3.7165: and his arms over his plate, one a facing */
 
 const body = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw(), b = d && d._spriteBody, t = b && b.visible && b.texture;
@@ -85,7 +88,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(7000);   /* the WELCOME banner gone */
     fs.mkdirSync(OUT, { recursive: true });
     const mine = held0 && held0.find((l) => l.key === KEY);
-    rec.ok(`1. your look's sheets of his made behind the loading screen (${mine ? mine.sheets + ' sheets, ' + mine.mb + ' MB' : 'none'})`, !!mine && mine.sheets === 15, held0);
+    rec.ok(`1. your look's sheets of his made behind the loading screen (${mine ? mine.sheets + ' sheets, ' + mine.mb + ' MB' : 'none'})`, !!mine && mine.sheets === SHEETS, held0);
     const seen = [];
     for (const [dir, keys] of WALK) {
       for (const k of keys) await P.page.keyboard.down(k);

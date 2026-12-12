@@ -45,7 +45,7 @@ import { upscaleToFrameHeight } from './spriteScale.js'; /* v2.3.1110: restore d
    metal to multiply it by — the same two-step the world renderer uses, so a
    copper plate cannot come out steel here while it is copper in play. */
 import { gearArt, gearMaterial, gearArtSafe } from './gearVariants.js';
-import { newBroGearHas, newBroGearUrl } from './newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his armour and shirt in the menus (card ART) */
+import { newBroGearHas, newBroGearUrl, newBroArmsHas } from './newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his armour and shirt in the menus (card ART) */
 import { materialRgb, weaponMaterial } from './traits/materialTints.js'; /* v2.3.1842: weapons share the metals table */
 
 import { weaponArtUrl, weaponFitH } from './weaponSprites.js';        /* v2.3.1841; weaponFitH v2.3.2910 */
@@ -626,6 +626,13 @@ export async function drawCharacterPortrait(canvas, opts) {
   const _wornLegs = (_g.legs && _g.legs !== 'none' && _his('legs', _g.legs)) ? _g.legs : null;
   const _wornShoulders = (!_nb && _g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
   const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirt);
+  /* v2.3.7165: his arms over his plate (the owner: "Arms look too skinny"), in his
+     look's skin as his body is, never the metal's multiply; asked beside the batch */
+  const _armsUrl = _nb && _wornChest && newBroArmsHas(DIR) ? newBroGearUrl('arms', DIR, true) : null;
+  const _armsP = _armsUrl
+    ? newBroMenuImage(_armsUrl, 'gear/arms/hi/' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
+      .then((im) => im || loadImage(`${_armsUrl}?v=${SPRITE_VERSION}`)).catch(() => null)
+    : null;
 
   /* Fire EVERY fetch concurrently.  This used to be three sequential await
      stages (body-tops -> body sprite -> traits), so on a cold load the preview
@@ -1190,6 +1197,8 @@ export async function drawCharacterPortrait(canvas, opts) {
   _drawGearLayer(legsImg, _wornLegs);
   if (!(await _turn())) return;   /* v2.3.5042 */
   _drawGearLayer(chestImg, _wornChest);
+  const armsImg = _armsP ? await _armsP : null;   /* v2.3.7165: his arms over his plate, as drawn (skin) */
+  if (armsImg && chestImg) ctx.drawImage(upscaleToFrameHeight(armsImg, FRAME), 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
   if (!(await _turn())) return;   /* v2.3.5042 */
   _drawGearLayer(shouldersImg, _wornShoulders);
   /* ═══ v2.3.1841: THE WEAPON, IN THE HAND ═══
@@ -1362,7 +1371,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
   _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
-    gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), his: !!_nb } };   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
+    gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), arms: !!(armsImg && chestImg), his: !!_nb } };   /* v2.3.7165: + his arms */   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
   } finally {
     /* v2.3.7185: release transient portrait composite canvas (up to 768x768 = 2.25 MB) immediately */
     try { work.width = 0; work.height = 0; } catch (e) { /* gone */ }
