@@ -1268,6 +1268,12 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   shoulders were cut off flat), and his picture has white margins
   (`PAD_X`), as the end figures' plates reach past its edges. The armoured
   feet cover his boots (`--shod` keeps them on a redrawn layer).
+- **Behind his arm** (the owner: *"On east, behind the arm armor got
+  erased"*): Gemini's bulked arm is thicker than his, so cutting an
+  armour-alone piece wherever ITS arm hung left a hole behind his thinner
+  arm side on (the back plate, the shoulder guard's lower rings, the hip
+  plate behind his hand). An armour drawn alone is now cut only where his
+  own skin is there too: his arm in front of it, the plate filled in behind.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

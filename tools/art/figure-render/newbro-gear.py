@@ -747,7 +747,14 @@ def main(argv):
                 # the waistband under the chest plate: drawn over the leg armour's hip plates)
                 m[int(CHEST_ROWS * his.shape[0]):] = False
             if k != 'shirt':
-                m &= ~np.isin(body_roles(e), (1, 2))
+                bare = np.isin(body_roles(e), (1, 2))
+                if k in alone:
+                    # v2.3.7165 (the owner: "On east, behind the arm armor got erased"): Gemini's
+                    # bulked-up arm is thicker than his, so cutting the armour wherever ITS arm hung
+                    # left a hole behind his thinner one; an armour drawn alone is cut only where his
+                    # own skin is there too (his arm in front of it), and fills in behind his arm
+                    bare &= body_roles(his_rgb) == 1
+                m &= ~bare
                 # ...nor a green (the waistband's shade, too dark to read as trousers): the steel
                 # is a blue-grey, its straps brown (both judged in the colours matched to his:
                 # in Gemini's own its dark lines read green, and their gaps showed his trousers)
