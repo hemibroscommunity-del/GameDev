@@ -1236,6 +1236,38 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   sole's flare or toe is not the shaft: it set the spurs of the first
   try), its bottom edge smoothed (`FOOT_SMOOTH`). His own boots show whole
   below in every facing, and the padding keeps off them.
+- **The third try, in the game** (the owner: *"Use these instead. The armor
+  cuts looked really bad. These should be better"*; `gear-legs3-gemini.jpg`,
+  `gear-chest3-gemini.jpg`, `gear-full3-gemini.jpg`, 2026-12-11). This time
+  each picture is a faithful EDIT of his standing (his proportions, only the
+  armour changed): the leg armour alone with armoured feet over his boots,
+  the chest alone over his own trousers, and the whole set (a reference).
+  So the plain difference cut again (no `--redrawn`), with three fixes:
+  the chest stops at his waist (`CHEST_ROWS`: Gemini repainted his trousers
+  darker from behind, and the cut took them); no skin, trousers colour or
+  green in any armour (the waistband's dark-green shade under the chest
+  plate, which is drawn over the hip plates); and an armour keeps Gemini's
+  OWN colours (`lined_up` shifts an edit's colours to match his skin, which
+  turned the steel blue: blue less red 20, Gemini's 0), the cut still judged
+  in the matched ones (judged in Gemini's own, its dark lines read green
+  and their gaps showed his trousers). The second try's `--redrawn` path
+  stays for a redrawn picture.
+- **The fourth try, bulked up, in the game** (the owner: *"Actually I'd
+  prefer if you use this bulked up version. I don't like the dainty armor
+  look"*, then *"Let me see if this works better. I had it extract just the
+  armor"*; `gear-{legs,chest,full}4-gemini.jpg` and the armour alone,
+  `gear-{legs,chest,full}5-gemini.jpg`, 2026-12-11). Gemini redrew him
+  bulkier on a wider picture, then gave the armour alone on white, standing
+  exactly where it stands in those (offset 0, 0). `--alone LAYER:PATH`: a
+  piece's shape and colours come from the armour-only picture (its white
+  ground cut away: its own clean outline, no body to tell apart), its fit
+  from the bulked picture (`fitted_as`), and where that picture shows
+  Gemini's skin (his neck in the collar, his arm before the breastplate
+  side on) is a hole. Two more: a layer is looked for out to halfway to ITS
+  picture's neighbours (`their_rooms`: at his own midpoints the bulky
+  shoulders were cut off flat), and his picture has white margins
+  (`PAD_X`), as the end figures' plates reach past its edges. The armoured
+  feet cover his boots (`--shod` keeps them on a redrawn layer).
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

@@ -79,7 +79,49 @@ torso-only picture made on his own (not on A2).  So:
     its bottom smoothed; his own boots show whole below, and the padding
     keeps off them.
 
+The THIRD TRY (v2.3.7165; the owner: "Use these instead. The armor cuts
+looked really bad. These should be better"): three pictures, each a faithful
+EDIT of his standing again (his picture's proportions, 2566x1600): the leg
+armour alone (his chest bare, the greaves down over his boots), the chest
+alone over his own trousers and boots, and the whole set (a reference).  So
+the plain difference cut, no --redrawn: the chest against him (--chest-on
+him), nothing of it below CHEST_ROWS (Gemini repainted his trousers darker
+from behind) and no skin, trousers colour or green in any armour (an arm's
+edge; the waistband's shade under the chest plate, which is drawn over the
+hip plates); and an armour keeps Gemini's OWN colours (lined_up shifts an
+edit's colours to match his skin, which turned the steel blue), its cut
+judged in the matched ones.
+
+The FOURTH TRY, in the game (v2.3.7165; the owner: "Actually I'd prefer if you
+use this bulked up version. I don't like the dainty armor look", then, with
+the armour alone: "Let me see if this works better. I had it extract just the
+armor"): Gemini REDREW him bulkier on a wider picture (2576x1104), then gave
+the armour alone, on white, standing exactly where it stands in those.  So:
+
+  - --alone LAYER:PATH: a piece's shape and colours are its armour-only
+    picture's (alone_cut: everything but its white ground; its own clean
+    outline, no body to tell apart), laid on his figures as its bulked
+    picture is (fitted_as: that picture's crowns and boots and legs), and
+    where that picture shows Gemini's skin (his neck in the collar, his
+    arm before the breastplate side on) it is taken out;
+  - their_rooms(): a layer is looked for out to halfway to ITS picture's
+    neighbouring figures (Gemini spaced its bulkier ones wider; at his
+    midpoints their shoulders were cut off flat), his picture white past
+    his own; and PAD_X white margins round his picture, as the end figures'
+    plates reach past its edges;
+  - the armoured feet cover his boots (a redrawn legs layer would end at
+    them: --shod keeps them for one).
+
   python3 tools/art/figure-render/newbro-gear.py --legs A.jpg --chest B.jpg --shirt C.jpg [--preview OUT.png] [--page]
+
+  the fourth try, in the game (docs/design/owner-2026-12-08-mannequin/):
+  python3 tools/art/figure-render/newbro-gear.py --legs gear-legs4-gemini.jpg --chest gear-chest4-gemini.jpg
+      --chest-on him --alone legs:gear-legs5-gemini.jpg --alone chest:gear-chest5-gemini.jpg
+      --shirt gear-shirt-gemini.jpg
+
+  the third try (docs/design/owner-2026-12-08-mannequin/):
+  python3 tools/art/figure-render/newbro-gear.py --legs gear-legs3-gemini.jpg --chest gear-chest3-gemini.jpg
+      --chest-on him --shirt gear-shirt-gemini.jpg
 
   the second try (docs/design/owner-2026-12-08-mannequin/):
   python3 tools/art/figure-render/newbro-gear.py --legs gear-legs2-gemini-front.jpg gear-legs2-gemini-back.jpg
@@ -139,6 +181,7 @@ NECK_ROWS = (0.15, 0.4)   # his_rows(): his neck, the narrowest row of him in th
 PANTS_V = 0.35     # redrawn_only(): Gemini's trousers this light at least (darker olive: the padding between plates, kept)
 BOOT_V = 0.3       # ...its boots, in his boots' rows: a grey this dark at most (a plate there is lighter)...
 BOOT_NEAR = 2      # ...kept within this many picture px of a plate's lighter pixels (the plate's outline)
+GREEN_HUE, GREEN_SAT = (50, 165), 0.25   # an armour piece no colour this green and this saturated (trousers' shade)
 CHEST_ROWS = 0.62  # ...a chest piece nothing below this share of his height (the torso-only picture's trousers)
 OUTLINE_V = 0.25   # ...a plate a grey this light at least (darker: an outline, a seam)
 STEEL_HUE, STEEL_SAT = (150, 260), 0.45   # steel(): a blue-grey, this hue and at most this saturated, is Gemini's steel too
@@ -152,6 +195,8 @@ FOOT_OVER = 0.3    # ...and down over his boot this share of the boot's height, 
 FOOT_SMOOTH = 7    # ...its bottom edge's notches and spurs narrower than this closed and opened away (picture px)
 PAD_K = 0.5        # a redrawn legs layer's padding where his trousers would show: their lightness times this, a grey
 SOFT_WHITE = 175   # ground_of(anywhere): a redrawn picture's ground this light at least (its pale haze by the legs)
+PAD_X = 200        # v2.3.7165 (the fourth try): white margins this wide each side of his picture (picture px): the bulky end figures' plates reach past it
+ALONE_WHITE = 215  # alone_cut(): an armour-only picture's ground, this light at least in every channel, joined to the box's edge
 BAR_GAP, BAR_ROWS = 8, 6   # prepared(): ink rows past a white gap this tall, and this thin, along a picture's bottom are stray
 NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
 
@@ -187,6 +232,65 @@ def figures_by_legs(a, want=5):
         ly = int(top + 0.6 * (bot - top))
         lc = np.nonzero(ink[ly:bot + 1, x0:x1].any(axis=0))[0]
         out.append((top, bot + 1, int(x0 + lc.min()), int(x0 + lc.max()) + 1))
+    return out
+
+
+def fitted_as(pic, alone, mine, size):
+    """v2.3.7165 (the fourth try): an armour-only picture laid on his figures as its layer's
+    picture is (BEARD.fitted: one scale and rise from that picture's crowns and boots, each
+    figure's own shift from its legs); it has no heads or bodies to fit by itself.  A list,
+    a figure each, of RGB at his picture's size"""
+    a = np.asarray(pic, dtype=np.float32)
+    theirs = BEARD.figures_in(a)
+    m, t = np.array(mine, float), np.array(theirs, float)
+    X, Y = m[:, :2].ravel(), t[:, :2].ravel()
+    k, c = np.linalg.lstsq(np.vstack([X, np.ones_like(X)]).T, Y, rcond=None)[0]
+    if alone.size != pic.size:
+        sys.exit(f'an --alone picture is {alone.size}, its layer\'s {pic.size}: it must stand where the armour stands in it')
+    out = []
+    for f, g in zip(m, t):
+        cx = float(((g[2] - k * f[2]) + (g[3] - k * f[3])) / 2)
+        warp = alone.transform(size, Image.AFFINE, (k, 0, cx, 0, k, c), resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+        out.append(np.asarray(warp, dtype=np.float32))
+    return out
+
+
+def alone_cut(e):
+    """v2.3.7165 (the fourth try; the owner: "Let me see if this works better. I had it extract
+    just the armor"): a piece from its armour-only picture, everything but its white ground
+    (lighter than ALONE_WHITE, joined to the box's edge): its own outline, no body's colours
+    or outline to tell apart.  What his skin covers in the layer's own picture (his neck in
+    the collar, his waist in the greaves' top) is taken out after (main)"""
+    light = e.min(axis=2) > ALONE_WHITE
+    lab, n = GRID.components(light)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    return opened(~np.isin(lab, list(edge)))
+
+
+def their_rooms(pic, mine):
+    """v2.3.7165 (the fourth try): for each figure of a picture, the columns of HIS picture
+    (as BEARD.fitted lays that figure on his: one scale, each figure's own shift) halfway
+    to the picture's neighbouring figures, each figure's whole width (its arms and
+    plates, not only its legs); the picture's edges at the ends"""
+    a = np.asarray(pic, dtype=np.float32)
+    theirs = BEARD.figures_in(a)
+    m, t = np.array(mine, float), np.array(theirs, float)
+    X, Y = m[:, :2].ravel(), t[:, :2].ravel()
+    k, c = np.linalg.lstsq(np.vstack([X, np.ones_like(X)]).T, Y, rcond=None)[0]
+    ink = (a.min(axis=2) < BEARD.EDGE).sum(axis=0) > 2
+    spans = []
+    for g in t:
+        x0, x1 = int(g[2]), int(g[3]) - 1
+        while x0 > 0 and ink[x0 - 1]:
+            x0 -= 1
+        while x1 < len(ink) - 1 and ink[x1 + 1]:
+            x1 += 1
+        spans.append((x0, x1))
+    mids = [0.0] + [(spans[i][1] + spans[i + 1][0]) / 2 for i in range(len(spans) - 1)] + [float(a.shape[1])]
+    out = []
+    for i, (f, g) in enumerate(zip(m, t)):
+        cx = ((g[2] - k * f[2]) + (g[3] - k * f[3])) / 2
+        out.append(((mids[i] - cx) / k, (mids[i + 1] - cx) / k))
     return out
 
 
@@ -328,7 +432,7 @@ def steel_evened(e, m):
     return np.where(m[..., None], out, e)
 
 
-def redrawn_only(m, e, his_rgb, his, layer):
+def redrawn_only(m, e, his_rgb, his, layer, shod=False):
     """v2.3.7165 (step 10's second try): a layer cut from a picture Gemini REDREW
     rather than edited (its body re-proportioned, its arms elsewhere): a
     difference finds Gemini's own body wherever it is not over his, so the layer
@@ -375,7 +479,9 @@ def redrawn_only(m, e, his_rgb, his, layer):
     if layer == 'chest':
         piece[int(CHEST_ROWS * his.shape[0]):] = False
     piece = _morph(piece, 2 * PIECE_RING + 1, True)
-    return on_his_feet(piece, his_rgb, his) if layer == 'legs' else piece
+    # v2.3.7165 (the fourth try): armour with its own armoured feet (sabatons) covers his
+    # boots, so it is not held to them (shod)
+    return on_his_feet(piece, his_rgb, his) if layer == 'legs' and not shod else piece
 
 
 def on_his_feet(piece, his_rgb, his):
@@ -450,7 +556,7 @@ def dressed(e, m, his_rgb):
     return np.where(ring[..., None], np.array(OUTLINE_RGB, np.float32), out)
 
 
-def cut(e, under, his_rgb, his, redrawn=None):
+def cut(e, under, his_rgb, his, redrawn=None, shod=False):
     """a layer: where e differs from `under` (what it was made on), as a mask
     (v2.3.7165: `redrawn`, the layer's name if its picture was redrawn: redrawn_only)"""
     # the mail in shade is as light as his trousers in shade, a grey against an olive:
@@ -476,7 +582,7 @@ def cut(e, under, his_rgb, his, redrawn=None):
     # body; and a skin or trousers colour on his boot is the edit's repaint of it
     m &= ~((mine > 0) & ((mine == body_roles(his_rgb)) | (under_him == 3)))
     if redrawn:
-        m = opened(redrawn_only(m, e, his_rgb, his, redrawn))
+        m = opened(redrawn_only(m, e, his_rgb, his, redrawn, shod))
     return unspecked(m, his)
 
 
@@ -548,6 +654,11 @@ def main(argv):
                     help="v2.3.7165: a figure Gemini drew the other way round, mirrored where it stands (legs:southwest)")
     ap.add_argument('--redrawn', action='append', default=[], choices=LAYERS,
                     help="v2.3.7165: a layer whose picture Gemini redrew, not edited: only the armour's colours kept (redrawn_only)")
+    ap.add_argument('--alone', action='append', default=[], metavar='LAYER:PATH',
+                    help="v2.3.7165: the layer's armour ALONE (Gemini's extraction of it, on white, where it stands in the layer's picture): "
+                         "its shape and colours from this, its fit and his skin's holes from the layer's picture")
+    ap.add_argument('--shod', action='store_true',
+                    help="v2.3.7165: the leg armour has its own armoured feet over his boots: a redrawn legs layer not ended at his boots (on_his_feet)")
     ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
     ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
     ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
@@ -559,13 +670,18 @@ def main(argv):
     H, W = before.shape[:2]
     sheet = np.array(Image.open(BEARD.SHEET).convert('RGBA'))
     scx, scy = sheet.shape[1] / W, sheet.shape[0] / H
+    # v2.3.7165 (the fourth try): his picture in white margins, PX each side (every x from the
+    # sheet moved by PX), so a bulky end figure's plates past its edge are not lost
+    PX = PAD_X
+    before = np.pad(before, ((0, 0), (PX, PX), (0, 0)), constant_values=255)
+    W = before.shape[1]
     places = STAND.placements(sheet, BEARD.SHEET)
     solid = sheet[..., 3] > 127
     mine = []
     for _, p in places:
         ly = int(p['top'] + 0.6 * (p['bot'] - p['top']))
         lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
-        mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx, (p['x0'] + lc.max() + 1) / scx))
+        mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx + PX, (p['x0'] + lc.max() + 1) / scx + PX))
     BEARD.figures_in = figures_by_legs   # v2.3.7165: B's figures touch (fitted() finds them through this)
     flips = {k: [f.split(':', 1)[1] for f in o.flip if f.split(':', 1)[0] == k] for k in LAYERS}
     for f in o.flip:
@@ -573,8 +689,16 @@ def main(argv):
             sys.exit(f'--flip {f}: a layer and a facing, e.g. legs:southwest')
     pics = {'legs': o.legs, 'chest': [o.chest], 'shirt': [o.shirt]}
     # v2.3.7165: a picture made one (prepared: joined, its stray bottom lines whitened, a figure flipped)
-    edits = {k: BEARD.fitted(prepared(pics[k], flips[k]), mine, (W, H)) for k in ('legs', 'chest', 'shirt')}
-    M = 4 + int(np.ceil(max(max(-q['sx'] / scx, -q['sy'] / scy, (q['sx'] + q['span']) / scx - W,
+    preps = {k: prepared(pics[k], flips[k]) for k in ('legs', 'chest', 'shirt')}
+    edits = {k: BEARD.fitted(preps[k], mine, (W, H)) for k in ('legs', 'chest', 'shirt')}
+    rooms = {k: their_rooms(preps[k], mine) for k in ('legs', 'chest', 'shirt')}
+    alone = {}
+    for a in o.alone:
+        k, _, path = a.partition(':')
+        if k not in ('legs', 'chest') or not path:
+            sys.exit(f'--alone {a}: an armour layer and its picture, e.g. legs:armour-legs.jpg')
+        alone[k] = fitted_as(preps[k], prepared([path], flips[k]), mine, (W, H))
+    M = 4 + int(np.ceil(max(max(-q['sx'] / scx - PX, -q['sy'] / scy, (q['sx'] + q['span']) / scx + PX - W,
                                 (q['sy'] + q['span']) / scy - H) for _, q in places)))
     found = {k: [] for k in LAYERS}
     notes = []
@@ -582,26 +706,58 @@ def main(argv):
     edges = [q['x0'] for _, q in places[1:]] + [sheet.shape[1] * 2]
     left = -sheet.shape[1]
     for fi, ((d, p), nxt) in enumerate(zip(places, edges)):
-        bx0, bx1 = max(0, int((left + p['x0']) / 2 / scx)), min(W, int(np.ceil((p['x1'] + nxt) / 2 / scx)))
+        bx0, bx1 = max(0, int((left + p['x0']) / 2 / scx) + PX), min(W, int(np.ceil((p['x1'] + nxt) / 2 / scx)) + PX)
         left = p['x1']
-        x0, x1 = int(p['x0'] / scx), int(np.ceil(p['x1'] / scx))
+        x0, x1 = int(p['x0'] / scx) + PX, int(np.ceil(p['x1'] / scx)) + PX
         top, bot = int(p['top'] / scy), int(np.ceil(p['bot'] / scy))
         head = top + int(HEAD_ROWS * (bot - top))
-        lined = {}
+        lined, own = {}, {}
         for k in ('legs', 'chest', 'shirt'):
             e, fit = edits[k][fi]
             lined[k], (err, ny, nx) = BEARD.lined_up(before, e, (top, head, x0, x1 + 1))
+            # v2.3.7165 (the third try): lined_up also shifts the edit's colours by its head's
+            # difference from his (so his skin cuts out cleanly), which turned Gemini's neutral
+            # steel blue (blue less red 20 where Gemini's is 0); an armour keeps Gemini's OWN
+            # colours, so the metal's multiply lands on a true grey
+            own[k] = BEARD.moved(alone[k][fi] if k in alone else e, ny, nx)
             notes.append(f'{d} {k}: fitted {fit}, then {ny:+d}, {nx:+d}; head {err:.1f} apart')
-        box = (slice(top, bot), slice(bx0, bx1))
-        his_rgb = before[box]
-        his = his_rgb.min(axis=2) < BEARD.INK
         made_on = {'legs': before, 'chest': before if o.chest_on == 'him' else lined['legs'], 'shirt': before}
         for k in LAYERS:
+            # v2.3.7165 (the fourth try, "bulked up"): a layer is looked for out to halfway to ITS
+            # picture's neighbouring figures (their_rooms), not only to his: Gemini spaced its
+            # bulkier figures wider, and their shoulders and hips were cut off flat at his
+            # midpoints; past those his picture is white ground (his neighbours are not him)
+            lo, hi = rooms[k][fi]
+            kx0, kx1 = max(0, min(bx0, int(lo))), min(W, max(bx1, int(np.ceil(hi))))
+            box = (slice(top, bot), slice(kx0, kx1))
+            his_rgb = before[box].copy()
+            his_rgb[:, :bx0 - kx0] = 255
+            his_rgb[:, bx1 - kx0:] = 255
+            his = his_rgb.min(axis=2) < BEARD.INK
+            under = his_rgb if made_on[k] is before else made_on[k][box]
             e = lined[k][box]
-            m = cut(e, made_on[k][box], his_rgb, his, k if k in o.redrawn else None)
+            if k in alone:
+                m = alone_cut(own[k][box])
+            else:
+                m = cut(e, under, his_rgb, his, k if k in o.redrawn else None, o.shod)
+            if k == 'chest' and o.chest_on == 'him':
+                # v2.3.7165 (the third try: its chest picture is an edit of HIS, trousers and boots
+                # kept, but Gemini repainted them darker from behind): a chest nothing below
+                # CHEST_ROWS of him, and no skin or trousers colour in any armour (an arm's edge,
+                # the waistband under the chest plate: drawn over the leg armour's hip plates)
+                m[int(CHEST_ROWS * his.shape[0]):] = False
+            if k != 'shirt':
+                m &= ~np.isin(body_roles(e), (1, 2))
+                # ...nor a green (the waistband's shade, too dark to read as trousers): the steel
+                # is a blue-grey, its straps brown (both judged in the colours matched to his:
+                # in Gemini's own its dark lines read green, and their gaps showed his trousers)
+                gh, gs, _ = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+                m &= ~((gh >= GREEN_HUE[0]) & (gh <= GREEN_HUE[1]) & (gs > GREEN_SAT))
+                m = unspecked(m, his)
+                e = own[k][box]
             if k in o.redrawn:
                 e = dressed(steel_evened(e, m), m, his_rgb)
-            if k == 'legs' and k in o.redrawn:
+            if k == 'legs' and (k in o.redrawn or k in alone):
                 # v2.3.7165: none of his trousers between and around the plates (the owner: "I also
                 # done like the hole in the back so you can see the pants of the character"): where
                 # they would show, a dark padding under the plates, his trousers' own shading made a
@@ -613,7 +769,7 @@ def main(argv):
                 os.makedirs(o.debug, exist_ok=True)
                 v = np.where(m[..., None], e, e * 0.25 + 190).astype(np.uint8)
                 Image.fromarray(v).save(os.path.join(o.debug, f'{k}-{d}.png'))
-                Image.fromarray(np.concatenate([e, made_on[k][box]], axis=1).clip(0, 255).astype(np.uint8)).save(
+                Image.fromarray(np.concatenate([e, under], axis=1).clip(0, 255).astype(np.uint8)).save(
                     os.path.join(o.debug, f'{k}-{d}-pair.png'))
             n = int(m.sum())
             notes.append(f'{d} {k}: {n} px')
@@ -626,10 +782,10 @@ def main(argv):
             full[box] = e
             pre[M:M + H, M:M + W, :3] = full * (al[..., None] / 255)
             pre[M:M + H, M:M + W, 3] = al
-            cbox = (p['sx'] / scx + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + M, (p['sy'] + p['span']) / scy + M)
+            cbox = (p['sx'] / scx + PX + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + PX + M, (p['sy'] + p['span']) / scy + M)
             for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
                 c = STRIP.sample(pre, cbox, (size, size))
-                if k in o.redrawn:
+                if k in o.redrawn or k in alone:
                     c = outlined(c)
                 if not (c[..., 3] > 0).any():
                     continue
@@ -674,8 +830,9 @@ def main(argv):
                 '   facings each is drawn in (public/sprites/newbro/gear/<layer>/) -- never\n'
                 '   edit by hand.  Read by ./newBroGearSheets.js and ./characterPortrait.js\n'
                 '   only while ?newbro=1 is on.  No imports. */\n')
-        f.write(f'/* from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}; '
-                f'the tee\'s white at {white:.1f} */\n')
+        f.write(f'/* from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}'
+                + ''.join(f'; {a.split(":", 1)[0]} alone: {os.path.basename(a.split(":", 1)[1])}' for a in o.alone)
+                + f'; the tee\'s white at {white:.1f} */\n')
         f.write(f'export const LAYERS = {json.dumps(list(LAYERS))};\n')
         f.write(f'export const FACINGS = {json.dumps(found, separators=(",", ":"))};\n')
     for line in notes:

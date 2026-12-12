@@ -279,7 +279,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
           await P.page.evaluate((ks) => { for (const k of ks) window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase() })); }, keys).catch(() => {});
           for (const k of keys) await P.page.keyboard.up(k);
           await P.page.waitForTimeout(1000);
-          dressed.push({ set, dir, wearing: { ...wearing }, run, stand: await pieces(P) });
+          let stand = await pieces(P);
+          /* v2.3.7165: a full snapshot landing in the wait sets the layers back to the character's
+             (wsClient's syncArmorLayers: the test's put-on is not in his bag), seen on the first
+             facing twice; put the set on again and read once more, standing still */
+          const off = (s) => Object.entries(wearing).some(([k, v]) => ((s && s.worn) || {})[k] !== v);
+          if (off(stand)) {
+            await P.page.evaluate((w) => { for (const [s, i] of Object.entries(w)) if (window.__btSetGear) window.__btSetGear(s, i); }, wearing);
+            await P.page.waitForTimeout(600);
+            stand = { ...(await pieces(P)), again: true };
+          }
+          dressed.push({ set, dir, wearing: { ...wearing }, run, stand });
           await shoot(P, `gear-${set}-${dir}.png`);
           const back = keys.map((k) => BACK[k]);   /* back where he was, so he stays in the open */
           for (const k of back) await P.page.keyboard.down(k);
