@@ -92,7 +92,45 @@ const rollPrompt = (dir) => [
   'All 8 frames the same size as each other, evenly spaced, the lowest part of him in each frame on one level line (his boots, his hands, his back or his shoulders, whichever is touching the ground), his whole body in each. Nothing else in the picture: no dust, no motion blur, no motion lines, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
 ].join('\n\n');
 
+/* v2.3.7165: step 11, his armour on his run (the owner, of his standing in steel and copper: "Yeah those look
+   good"; the card's plan: each motion the same edits, the standing armour attached so the design stays the
+   same).  One direction at a time, facing you first as a test.  Two pictures attached: the owner's own Gemini
+   run strip for the direction (run-strip-<dir>.jpg, THE picture his run was cut from, on white:
+   tools/art/figure-render/run-armour-pictures.py), so each armoured frame lands on the frame it was cut
+   from; and the design, the fourth try's whole set on him (armour-design.jpg).  Then, in the same chat, the
+   chest armour alone and the leg armour alone, as the owner did for his standing ("I had it extract just
+   the armor"): their shapes and colours are cut from those, their fit from the armoured strip (newbro-gear.py's
+   --alone way).  The tee in a chat of its own, as step 10's C.  Running right is 12 frames, the rest 8
+   (newbro-strip.py). */
+const RUN_FRAMES = { south: 8, southwest: 8, east: 12, northeast: 8, north: 8 };
+const runArmourPrompts = (dir) => {
+  const n = RUN_FRAMES[dir], turn = HIT_TURN[dir];
+  return {
+    'p-runarm': [
+      `Attached are two pictures. The first is a strip of ${n} frames of my game's hero running, ${turn} in every frame. The second shows the steel armour he wears, seen from five directions.`,
+      `Edit the first picture: put this exact armour on him in all ${n} frames: the same breastplate and backplate, the same broad shoulder plates, the same hip plates, thigh plates, knee guards, greaves and armoured boots, in the same steel, with the same straps, rivets and painted finish. Fit it to each frame's pose so it moves with him: the shoulder plates riding on his swinging arms, the leg plates bending at his knees, the boots planted or lifted as his feet are.`,
+      'His arms stay bare below the shoulder plates, as in the second picture, and as thick and muscular as the arms in the second picture.',
+      `Change nothing else: the same picture at the same size, the ${n} frames exactly where they are and in exactly the same poses, his head and face untouched, the plain white background. Only add the armour and thicken his arms.`,
+    ].join('\n\n'),
+    'p-runchest': [
+      'Now make a copy of the armoured picture you just made with ONLY his chest armour in it: the breastplate, the backplate and the shoulder plates, each exactly where it is in each frame, on plain white.',
+      'Take away everything else: the man, his head, his arms and all the leg armour. The same picture at the same size, nothing moved and nothing redrawn.',
+    ].join('\n\n'),
+    'p-runlegs': [
+      'And one more copy of the armoured picture (the first one you made, with the man in it) with ONLY his leg armour in it: the hip plates, the thigh plates, the knee guards, the greaves and the armoured boots, each exactly where it is in each frame, on plain white.',
+      'Take away everything else: the man, his head, his arms, the breastplate, the backplate and the shoulder plates. The same picture at the same size, nothing moved and nothing redrawn.',
+    ].join('\n\n'),
+    'p-runshirt': [
+      `Attached is a strip of ${n} frames of my game's hero running, ${turn} in every frame.`,
+      `Edit this picture: dress him in a plain short-sleeved crew-neck T-shirt in all ${n} frames: light grey cotton, fitted to his build, with natural soft folds that move with him as he runs, its hem hanging just over the top of his trousers.`,
+      'Finely painted, believable cloth, not cartoonish: the folds follow his body and his swinging arms. In the same painted style as him, with the same clean dark outline and the same light. Plain light grey all over, with no print, logo, pattern or stripes: my game recolours it to each shirt colour.',
+      `Change nothing else. The same picture at the same size, the ${n} frames exactly where they are and in exactly the same poses: his arms, his face, his skin, his trousers, his boots and the plain white background all untouched. Only add the T-shirt.`,
+    ].join('\n\n'),
+  };
+};
+
 const PROMPTS = {
+  ...runArmourPrompts('south'),   /* v2.3.7165: step 11, the direction picked (pickRunArmour) */
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
     'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
@@ -249,6 +287,19 @@ function pickRoll(dir) {
   for (const b of document.querySelectorAll('[data-roll]')) b.classList.toggle('on', b.dataset.roll === dir);
 }
 for (const b of document.querySelectorAll('[data-roll]')) b.addEventListener('click', () => pickRoll(b.dataset.roll));
+
+// v2.3.7165: step 11's direction: its run strip (the design is one picture for
+// every direction), the strip's save and the four prompts' words
+function pickRunArmour(dir) {
+  for (const [id, text] of Object.entries(runArmourPrompts(dir))) { PROMPTS[id] = text; $(id).textContent = text; }
+  $('runarm-strip').src = `run-strip-${dir}.jpg`;
+  const a = $('runarm-strip-save');
+  a.href = `run-strip-${dir}.jpg`;
+  a.download = `brotown-run-strip-${dir}.jpg`;
+  $('runarm-frames').textContent = String(RUN_FRAMES[dir]);
+  for (const b of document.querySelectorAll('[data-runarm]')) b.classList.toggle('on', b.dataset.runarm === dir);
+}
+for (const b of document.querySelectorAll('[data-runarm]')) b.addEventListener('click', () => pickRunArmour(b.dataset.runarm));
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.

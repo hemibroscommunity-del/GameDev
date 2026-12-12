@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#armour-again">step 10's second try, bigger armour with no gaps</a></b> (two edits of your armour pictures). Steps 1 to 8 are done (his run, his standing, his beard, his getting hit and his sword swing are in the game), and step 10's first armour and shirt are on his standing; step 9, his dodge roll, waits for it.</p>
+  <p class="sub"><b>Now: <a href="#run-armour">step 11, his armour on his run</a></b> (facing you first, as a test). Steps 1 to 8 and step 10 are done: his run, his standing, his beard, his getting hit, his sword swing and his armour standing are in the game. Step 9, his dodge roll, is still to do.</p>
 </header>
 
 <div class="card">
@@ -399,6 +399,57 @@
   </ul>
 </div>
 
+<!-- v2.3.7165: step 11, his armour on his run (the owner, of his standing in steel and copper: "Yeah those look good"); its words in ./app.js runArmourPrompts, one direction at a time; its pictures by tools/art/figure-render/run-armour-pictures.py -->
+<div class="card" id="run-armour">
+  <h2><span class="num">11</span>His armour, running</h2>
+  <p>You liked the armour standing, so now the same armour on his run. <b>Start with "Facing you" as a test</b>: if it comes out well, do the other four directions the same way.</p>
+  <p class="mut">Gemini edits your own run picture, the one the game's run was cut from, so the armour lands on each frame exactly. Then, in the same chat, it gives the chest armour alone and the leg armour alone, as you did for his standing. I cut each piece from those, and the game draws them on his run.</p>
+  <div class="row" id="runarm-dirs">
+    <button class="btn on" data-runarm="south">Facing you</button>
+    <button class="btn" data-runarm="southwest">Down-left</button>
+    <button class="btn" data-runarm="east">Right</button>
+    <button class="btn" data-runarm="northeast">Up-right</button>
+    <button class="btn" data-runarm="north">Away</button>
+  </div>
+  <p><b>Save both</b> (picture 2 is the same for every direction):</p>
+  <div class="pics">
+    <figure>
+      <img id="runarm-strip" src="run-strip-south.jpg" alt="His run, this direction">
+      <figcaption>1. His run this direction (<span id="runarm-frames">8</span> frames): your own run picture.</figcaption>
+    </figure>
+    <figure>
+      <img src="armour-design.jpg" alt="His armour, five directions">
+      <figcaption>2. The armour: your bulked-up set, as he wears it standing.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="runarm-strip-save" href="run-strip-south.jpg" download="brotown-run-strip-south.jpg">Save picture 1</a>
+    <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg">Save picture 2</a>
+  </div>
+  <h3>A. The armour on him (a new chat, both pictures attached)</h3>
+  <div class="prompt" id="p-runarm"></div>
+  <div class="row"><button class="btn brass" data-copy="p-runarm">Copy</button></div>
+  <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
+  <p class="mut">Nothing to attach.</p>
+  <div class="prompt" id="p-runchest"></div>
+  <div class="row"><button class="btn brass" data-copy="p-runchest">Copy</button></div>
+  <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
+  <p class="mut">Nothing to attach.</p>
+  <div class="prompt" id="p-runlegs"></div>
+  <div class="row"><button class="btn brass" data-copy="p-runlegs">Copy</button></div>
+  <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
+  <div class="prompt" id="p-runshirt"></div>
+  <div class="row"><button class="btn brass" data-copy="p-runshirt">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's.</li>
+    <li>B and C: the same size as A, each piece exactly where it was in A, on white. B has no leg armour; C has no chest or shoulder plates.</li>
+    <li>D: a plain light grey T-shirt, with nothing else changed.</li>
+    <li>The armour looks the same in every frame (the same plates, not redesigned frame to frame).</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -413,6 +464,7 @@
     <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
     <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
     <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which). The second try: A2 and B2.</li>
+    <li><b>Step 11</b>: for each direction you did, Gemini's four pictures, A (the armour on him), B (the chest armour alone), C (the leg armour alone) and D (the T-shirt), each whole as it gave it back (say the direction, and which is which).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>

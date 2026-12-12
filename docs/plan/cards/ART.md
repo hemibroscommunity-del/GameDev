@@ -1286,6 +1286,36 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   `leaves/entity-look.js`: entityRenderer.js sits at its size line, so the
   arms add no statement there; the menus' figure the same; held by
   `newbro-gear.test` 8 and `mp-newbro`).
+- **The owner's yes** (shown him in steel and copper, the world's six ways
+  through `?tryon=steel` and the menus' five, after *"I don't know if the
+  armor looks good or not the test panel never works for me to get armor"*):
+  *"Yeah those look good"*. The standing armour is done; the motions next.
+
+### His armour on his run, a test facing you first: its prompts (v2.3.7165)
+
+The card's plan once the standing was liked: each motion gets the same
+edits, the standing armour attached so the design stays the same. The run
+first (the motion seen most). The mannequin page's step 11, one direction at
+a time, facing you first as a test, the others once it comes out well:
+
+- **Two pictures**: the owner's own Gemini run strip for the direction, on
+  white (`run-strip-<dir>.jpg`, THE picture `newbro-strip.py` cut his run
+  from, so each armoured frame lands on the frame it was cut from), and the
+  design, the fourth try's whole set on him (`armour-design.jpg`, a copy of
+  `gear-full4-gemini.jpg`); both by
+  `tools/art/figure-render/run-armour-pictures.py`.
+- **Four edits** (`app.js runArmourPrompts`, the frame count and the turn
+  changing with the direction: running right 12 frames, the rest 8):
+  A, the armour on him with his arms as thick as the design's (the fit,
+  and his arms); B, in the same chat, the chest armour alone; C, the leg
+  armour alone (their shapes and colours, `newbro-gear.py`'s `--alone`
+  way, as the owner made them for his standing: *"I had it extract just the
+  armor"*); D, in a new chat, the plain grey tee.
+- **Laying it in waits for the owner's pictures**: a run's armour is a
+  sheet a layer a facing, a frame for each of his run's, drawn over his run
+  frame by frame (today his run wears none). The arms there follow his run's
+  hands frame by frame (the weapon held running is placed by its hand,
+  `getJogForwardHand`).
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 
