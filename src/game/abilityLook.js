@@ -50,3 +50,17 @@ export function abilityLook(list, opts) {
   }
   return { key, moving };
 }
+
+/* v2.3.7194 (PERF): Charge has its own readiness rule and socket. Use
+   the same values to draw it and to decide when it needs a redraw. */
+export function chargeLook(st, at, held, flash) {
+  const cooling = st.cdLeft > 0;
+  const ready = !cooling && st.afford !== false;
+  const skinState = cooling ? 'cooldown' : ready ? 'normal' : 'disabled';
+  const lit = ready && flash;
+  return {
+    key: [skinState, held, lit, at.size, at.right, at.bottomPx, at.pad, at.face, at.dy].join('|'),
+    moving: cooling, at, held, ready, skinState, flash: lit,
+    progress: cooling ? 1 - st.cdFrac : null,
+  };
+}

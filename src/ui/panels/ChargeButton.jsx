@@ -1,6 +1,7 @@
 import React from 'react';
-import { abilityStatus } from '@/game/abilities.js';
-import { maybeSwordDash } from '@/game/abilities.js';
+import { abilityStatus, maybeSwordDash } from '@/game/abilities.js';
+import { drawStore, drawNow } from '@/game/drawOnChange.js';
+import { chargeLook } from '@/game/abilityLook.js';
 import { updateTargeting } from '@/game/targeting.js';
 import { twoButtonsLive } from '@/game/latch.js';
 import { chargeShown } from '@/game/controlVisibility.js';
@@ -8,7 +9,7 @@ import { chargeLock } from '@/game/thumbSide.js';
 import { thumbAnchor } from './thumbSpot.js';
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
 import { ctlBottom, rightCluster } from './ShieldButton.jsx';
-import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx';
+import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, readyFlash } from './controlSkin.jsx';
 import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
 
 /* ═══ v2.3.6549: CHARGE, THE SWORD'S DASH AS ITS OWN BUTTON (card CT part 16) ═══
@@ -58,11 +59,11 @@ export function chargeShowing(S) {
 }
 
 /** A melee weapon in hand, and the dash this character has. */
-export function chargeMelee(S) {
+export function chargeMelee(S, status) {
   if (!S || !S.rpg) return false;
   const slot = S.rpg.activeSlot;
   if (slot === 'ranged' || slot === 'staff') return false;
-  const st = abilityStatus(S, 'sworddash');
+  const st = status || abilityStatus(S, 'sworddash');
   return !!(st && st.visible && st.equipped !== false);
 }
 
@@ -79,21 +80,45 @@ function SpeedLines(props) {
   LINES.map(function (l, i) { return line(l, 'f' + i, 8, props.grey ? '#9aa1a8' : '#ffd36a'); }));
 }
 
+/* v2.3.7194 (PERF): keep the flash clock even while the socket shows
+   Ride. Hidden cooldowns need no renders. */
+function readCharge(S, isLandscape, flashes) {
+  const st = S && S.rpg ? abilityStatus(S, 'sworddash') : null;
+  const now = Date.now();
+  const flash = readyFlash(flashes, 'one', !!(st && st.cdLeft > 0), now);
+  if (!st || !chargeShown(S, twoButtonsLive(), chargeMelee(S, st))) return null;
+  const arc = thumbAnchor('charge', isLandscape);
+  const col = arc ? null : rightCluster(isLandscape);
+  /* v2.3.6640: in the controller, the context socket (padSpot.js) */
+  const at = padAnchor('charge', isLandscape, arc || { size: col.size, right: col.rightPx(1), bottomPx: col.bottomPx(1) });
+  return chargeLook(st, at, padHeld('charge', dashFacts(S, 'sworddash', now)), flash);
+}
+
 export function ChargeButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   const stateRef = props.stateRef;
   const isLandscape = props.isLandscape;
-  /* the 200 ms render of its neighbours (AbilityButtons, SpecialButton): the
-     phase and the cooldown change without a React state change */
   const [, setTick] = React.useState(0);
+  const flashes = React.useRef(null);
+  const store = React.useRef(null);
+  if (!flashes.current) flashes.current = Object.create(null);
+  if (!store.current) store.current = drawStore();
+  const view = readCharge(stateRef && stateRef.current, isLandscape, flashes.current);
+  const shown = !!view;
+  /* A resize or parent render can show a different state between polls. */
+  React.useLayoutEffect(function () { store.current.key = view && view.key; });
   React.useEffect(function () {
-    const id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    const id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const state = stateRef && stateRef.current;
+      if (!shown && (!state || !state.rpg)) return;
+      const next = readCharge(state, isLandscape, flashes.current);
+      if (drawNow(store.current, next && next.key, next && next.moving)) {
+        React.startTransition(function () { setTick(v => v + 1); });
+      }
+    }, 200);
     return function () { clearInterval(id); };
-  }, []);
-  const S = stateRef && stateRef.current;
-  const st = S && S.rpg ? abilityStatus(S, 'sworddash') : null;
-  const cooling = !!(st && st.cdLeft > 0);
-  const flash = useReadyFlash(cooling);
+  }, [stateRef, isLandscape, shown]);
   if (typeof window !== 'undefined') {
     /* QA probe, house style (__btShieldBtn, __btSpecialBtn): why it is or is not on screen */
     window.__btChargeBtn = function () {
@@ -105,18 +130,11 @@ export function ChargeButton(props) {
         cdLeft: st2 ? st2.cdLeft : null, presses: _presses, dashes: _dashes };
     };
   }
-  if (!S || !S.rpg || !st) return null;
-  if (!chargeShown(S, twoButtonsLive(), chargeMelee(S))) return null;
-
-  const arc = thumbAnchor('charge', isLandscape);
-  const col = arc ? null : rightCluster(isLandscape);
-  /* v2.3.6640: in the controller, the context socket (padSpot.js) */
-  const at = padAnchor('charge', isLandscape, arc || { size: col.size, right: col.rightPx(1), bottomPx: col.bottomPx(1) });
+  if (!shown) return null;
+  const { at, ready, skinState } = view;
   const size = at.size;
   const right = at.right;
   const bottomPx = at.bottomPx;
-  const ready = !cooling && st.afford !== false;
-  const skinState = cooling ? 'cooldown' : (ready ? 'normal' : 'disabled');
   const grey = skinState !== 'normal';
   const art = Math.round(size * 0.62);
 
@@ -153,9 +171,9 @@ export function ChargeButton(props) {
       touchAction: 'manipulation',
       WebkitTapHighlightColor: 'transparent', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
     },
-  }, React.createElement(Skin, { size: size, tone: 'slate', state: skinState, progress: cooling ? 1 - st.cdFrac : null, flash: flash && skinState === 'normal',
+  }, React.createElement(Skin, { size: size, tone: 'slate', state: skinState, progress: view.progress, flash: view.flash,
     pad: at.pad ? 'charge' : null, face: at.face, dy: at.dy,   /* v2.3.6640: the painted face, no word (the mockup's) */
-    held: padHeld('charge', dashFacts(S, 'sworddash', Date.now())) },   /* v2.3.6945 (card OG part 25): held down while the dash runs (padHeld.js) */
+    held: view.held },   /* v2.3.6945 (card OG part 25): held down while the dash runs (padHeld.js) */
     React.createElement('span', { className: 'bt-skin-art', 'data-icon': 'charge', style: { position: 'relative', display: 'block', width: size, height: size } },
       React.createElement(SpeedLines, { size: size, grey: grey }),
       React.createElement('img', { src: grey ? WPN_PILL_ICONS.melee.off : WPN_PILL_ICONS.melee.on, alt: '', draggable: false, width: art, height: art,
@@ -163,3 +181,6 @@ export function ChargeButton(props) {
     /* its word, as Special's state words (SkinTag): the right side's buttons carry words there */
     React.createElement(SkinTag, null, 'Charge')));
 }
+
+/* The idle census can identify this control in a production build. */
+ChargeButton.displayName = 'ChargeButton';

@@ -34,7 +34,7 @@ function fakeSource(label) {
   return { label, destroyed: false, _gpuData: Object.create(null) };
 }
 
-function fakeRenderer(uid) {
+function fakeRenderer(uid, onUpload) {
   const order = [];
   const R = {
     uid,
@@ -46,6 +46,7 @@ function fakeRenderer(uid) {
         if (!src._gpuData[uid]) {
           src._gpuData[uid] = { texture: {} };
           order.push(src.label);
+          if (onUpload) onUpload();
         }
       },
     },
@@ -75,9 +76,23 @@ const Q = await import('../../src/rendering/uploadQueue.js');
     { queuedImm, doneCount });
 }
 
+/* v2.3.7194 (PERF). A runner pause during the first fake upload cost
+   3.06 ms and correctly ended the frame. Only charge simulated GPU time. */
+function withUploadClock(run) {
+  const realClock = globalThis.performance;
+  let now = 0;
+  try {
+    globalThis.performance = { now: () => now };
+    run(ms => { now += ms; });
+  } finally {
+    globalThis.performance = realClock;
+  }
+}
+
 /* ── 2. Priority, dedupe, destroyed/already-uploaded, adaptive frame caps ── */
-{
-  const R = fakeRenderer(2);
+withUploadClock(advance => {
+  let uploadMs = 1.75;
+  const R = fakeRenderer(2, () => advance(uploadMs));
   Q.setUploadRenderer(R);
   Q.setUploadInPlay(() => 16);
 
@@ -140,7 +155,16 @@ const Q = await import('../../src/rendering/uploadQueue.js');
   check('2: remaining lo-priority item drains once context is live',
     nLast === 1 && R.order[4] === 'lo-death-2' && Q.uploadQueueStats().pending === 0,
     { nLast, order: R.order });
-}
+
+  uploadMs = 2;
+  Q.queueGpuUpload(fakeSource('takes-full-budget'), { priority: 0 });
+  Q.queueGpuUpload(fakeSource('next-frame'), { priority: 0 });
+  const first = Q.flushGpuUploads(R, 4);
+  check('2: one upload taking exactly 2 ms ends a normal frame',
+    first === 1 && R.order.at(-1) === 'takes-full-budget' && Q.uploadQueueStats().pending === 1);
+  check('2: the deferred upload runs next frame',
+    Q.flushGpuUploads(R, 4) === 1 && R.order.at(-1) === 'next-frame' && Q.uploadQueueStats().pending === 0);
+});
 
 /* ── 3. Renderer teardown clears stale queue ── */
 {

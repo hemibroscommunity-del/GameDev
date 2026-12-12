@@ -232,16 +232,18 @@ it stands (TRAPS §353), so a tour made 36 s longer read 41.8 and 42.1.
 Three runs on one box do not show that spread: set the line from the quick
 runners' reads, and re-read it whenever the tour's length changes.
 
-## PR 15 (7194): the Charge button drawn only on a change. NOT STARTED
+## PR 15 (7194) — Charge redraws only when its appearance changes
 
-`src/ui/panels/ChargeButton.jsx` redraws on a 200 ms timer whatever
-happens: 7182 put its three neighbours behind the draw-on-change rule and
-left it, and it is now the one control that renders at rest
-(`mp-idlecensus` on PR 12: 5.0 React commits a second standing still, all
-of them this button). A key of what it shows, in `src/game/` so node can
-play it (as `abilityLook.js`), through `drawOnChange`; a suite red on
-today's file; then `IDLE_LINES.commitsPerSec` (`tools/qa/mp/
-idle-census.mjs`) lowered to what is left. The fast lane (the page only).
+Charge still checks the game every 200 ms and redraws throughout a visible
+cooldown. The timer no longer schedules React work while the button is hidden
+or unchanged. `?drawgate=0` restores a redraw at every check.
+
+In two 14-second idle samples of the production build in Chromium, the page
+went from 70 React commits on `a3e6058` to 2 with this change. The idle test
+now allows one commit per second. It checks the React hook at mount so a
+quiet sample with zero commits can pass. `tools/guards/charge-look.test.mjs`
+also exercises the button with a controlled clock. The old button scheduled
+300 renders in a minute while hidden.
 
 ## Not yours
 
