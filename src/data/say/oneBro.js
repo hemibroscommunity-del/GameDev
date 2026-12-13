@@ -17,4 +17,11 @@ export const SAY = Object.freeze({
   'oneBro.allReached': 'All reached',
   'oneBro.more': 'More',
   'oneBro.homestead': 'Homestead',
+  /* v2.3.7116 (card OG part 42): the owner's showcase mockup (src/game/broShow.js) */
+  'oneBro.character': 'Character',
+  'oneBro.lifeSkills': 'Life skills',
+  'oneBro.characterAria': 'Character: your defense stats and points',
+  'oneBro.lifeSkillsAria': 'Life skills: the ten skills',
+  'oneBro.lifeSkillsAriaNew': 'Life skills: the ten skills, a new level',
+  'oneBro.points': 'Points',
 });

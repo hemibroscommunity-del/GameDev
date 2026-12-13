@@ -286,7 +286,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
   /* ══ the upright phone ══ */
   {
-    const P = await H.newPlayer(browser, { name: 'Geary', wsPort, webPort, touch: true, world: 'wheel', query: 'ui2=0', viewport: { width: 390, height: 844 } });
+    /* v2.3.7117: `sidepanels=0` -- its sideways step reads the short band's three panes (the bag | the card |
+       the gear), the layout the side panels leave off (a phone too narrow for them draws it too); upright it
+       changes nothing.  mp-sidepanels plays the default. */
+    const P = await H.newPlayer(browser, { name: 'Geary', wsPort, webPort, touch: true, world: 'wheel', query: 'ui2=0&sidepanels=0', viewport: { width: 390, height: 844 } });
     try {
       await H.enterWorld(P);
       await seed(P, wsPort, rec, '390x844');

@@ -84,7 +84,8 @@ check('1c its row in the switches\' table', /name: '\?midcard'/.test(src('tools/
   check('3g the column keeps the badges\' hooks (statTap\'s "a tap elsewhere", the tests)', /'data-stat-badge': kind/.test(col)
     && /data-stat-badges=\{row\.style\}/.test(col) && /data-stat-column="1"/.test(col) && /onTap\(kind\)/.test(col));
   check('3h the column never opens Points itself', !/openPoints|heroSectionBus|dashboardPanelBus/.test(col));
-  check('3i sideways and ?midcard=0 keep today\'s badges', (card.match(/<StatBadges /g) || []).length === 2);
+  /* v2.3.7116 (card OG part 42): + the showcase's Info, sideways (ELO, ATK and DEF a row beside the bro) */
+  check('3i sideways and ?midcard=0 keep today\'s badges', (card.match(/<StatBadges /g) || []).length === 3);
   check('3j the floor: nothing in the column under 11 px', !/fontSize: (?:[0-9]|10)\b/.test(col));
 }
 

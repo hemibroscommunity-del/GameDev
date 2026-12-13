@@ -22,6 +22,9 @@
  *   5. (v2.3.7113, the owner's mockup of 2026-12-08) upright the three are a
  *      column at the card's left, the bro at their right, no name line; the
  *      weapons each a picture and its level, no bar (src/game/midCard.js).
+ * v2.3.7116 (card OG part 42): the showcase card (src/game/broShow.js) is the
+ * default and is played by mp-broshow; this scenario plays the card before it,
+ * which stays under `?broshow=0` (every page here passes it: BEFORE below).
  * Pictures (deviceScaleFactor 1): tools/qa/out/onebro-*.png. */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -185,8 +188,11 @@ async function inWorld(P, rec, who) {
   return true;
 }
 
+/* v2.3.7116: the card of v2.3.7115, kept under `?broshow=0` (mp-broshow plays the default) */
+const BEFORE = 'broshow=0';
+
 export async function run({ browser, wsPort, webPort, rec }) {
-  const P = await H.newPlayer(browser, { name: 'Onebro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
+  const P = await H.newPlayer(browser, { name: 'Onebro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: BEFORE });
   try {
     if (!(await inWorld(P, rec, 'upright'))) return;
     await wearSome(P, wsPort);
@@ -291,7 +297,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 2. sideways, from a fresh load; and `?onebro=0` beside it (a picture only) ── */
   /* v2.3.6935: the green ground is the one look (`?wornlook` gone), so no second pair of runs */
   for (const [who, query, vp] of [['Onebroside', '', [844, 390]], ['Twotabside', 'onebro=0', [844, 390]]]) {
-    const Q = await H.newPlayer(browser, { name: who, wsPort, webPort, world: 'wheel', viewport: { width: vp[0], height: vp[1] }, touch: true, lookDefault: true, query });
+    const Q = await H.newPlayer(browser, { name: who, wsPort, webPort, world: 'wheel', viewport: { width: vp[0], height: vp[1] }, touch: true, lookDefault: true, query: [query, BEFORE].filter(Boolean).join('&') });
     try {
       if (!(await inWorld(Q, rec, who))) continue;
       if (query !== 'onebro=0') await wearSome(Q, wsPort);

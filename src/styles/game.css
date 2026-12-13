@@ -7401,6 +7401,36 @@ html.bt-one-band:not(.bt-band-side) [data-band-box="page"]{width:100%}
   visibility:hidden!important;
   pointer-events:none!important;
 }
+/* ═══ v2.3.7117: A PHONE ON ITS SIDE, THE BAND OPEN: THE TWO SIDE PANELS (card OG part 43) ═══
+   The owner's sideways mockups ("Make landscape look like this"): while the side panels show (src/game/
+   sidePanels.js; html.bt-side-panels, stamped by its bus while GearTab draws them, a write, never a read):
+     - the HUD over the world steps aside: its bars are the left panel's now (hidden and not touchable, its box
+       kept for the probes, as the controls' rule above);
+     - the coach's "Talk to Mayor Bro" card steps aside: the right panel's quest line says it (its ring and
+       arrow on Mayor Bro stay);
+     - the band's two rows swap: the panels (Inventory, Equipped) on top, the five buttons the bottom row, the
+       fold at their right (BottomDashboard's rows are pinned from the band's bottom by inline styles: here
+       each is pinned where the other was; --dash-h is --sab + the buttons' row + --cols-h). */
+html.bt-side-panels :is(.bt-hudart, .bt-charhud, [data-coach-card="mayor"]){
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html.bt-side-panels .bt-dashboard [data-band-box="nav"]{
+  bottom:var(--sab,0px)!important;
+  border-bottom:none!important;
+  border-top:1px solid rgba(229, 237, 233, 0.11);
+}
+html.bt-side-panels .bt-dashboard [data-band-box="cols"]{
+  bottom:calc(var(--dash-h,145px) - var(--cols-h,93px))!important;
+}
+html.bt-side-panels .bt-dashboard [data-band-box="nav"] > .bt-band-close{order:2}
+/* The Bro page open (the band's page box, not its resting row): its inline margin reserves the buttons' row
+   ABOVE it; with the row at the bottom the reservation goes below, or the page starts a row low and the
+   buttons cover its cells (the first phone run, 2026-12-11). */
+html.bt-side-panels .bt-dashboard [data-band-box="page"]{
+  margin-top:0!important;
+  margin-bottom:calc(var(--dash-h,145px) - var(--cols-h,93px) - var(--sab,0px))!important;
+}
 /* v2.3.6861 (card MN step 4): the new panel open as the right drawer (a phone on its side,
    a computer): the right-hand fight controls stand LEFT of it, moved by the drawer's own
    width (40% of the window, menus3Panel.js), never resized nor hidden (the owner's decision 1).
