@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4c5a2544994dd7d05b4d4afccdbe5541b0968653",
+  "tree": "5402506a6f84113dc06df42d0787f896320dbbbf",
+  "committedAt": "2026-12-13T13:58:15-08:00",
+  "subject": "v2.3.7197: reuse scenery visibility as the camera moves (card PERF) (#2658)",
+  "files": 10308,
+  "bytes": 1173892319,
+  "listingSha256": "d7cb052dbd533be0128aac477dbdfc5bee91a3eee92f15fdd0bba796d013289e",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
