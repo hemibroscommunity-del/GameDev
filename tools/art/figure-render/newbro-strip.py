@@ -305,6 +305,44 @@ def palette_png(rgba, path):
     return out, len(pal) + 1
 
 
+def placements(src, d, feet, lift_px, tables=None):
+    """v2.3.7165: where each frame of a drawn run strip goes in its cell (main's
+    own measure, kept in one place so his run's ARMOUR, cut from Gemini's edits
+    of the same strip, lands texel for texel on the frame it was cut from:
+    ./newbro-gear.py --run).  `src` the strip (RGBA, a see-through ground),
+    `feet` the frames a boot lands on, `lift_px` the bounce (cell px).  Returns
+    (boxes, k, base, lift, added): a figure each, its columns, rows, head's
+    middle and its cell's top-left in strip px (`sx`, `sy`; the cell CELL / k
+    strip px square); k strip px -> cell px; base the cycle's median foot row;
+    lift each frame's rise (cell px); added the bounce topped up"""
+    runs = figures(src[..., 3])
+    n = len(runs)
+    if n < 4:
+        sys.exit(f'{n} figures found; a run strip has 6 to 12')
+    solid = src[..., 3] > 127
+    boxes = []
+    for x0, x1 in runs:
+        rows = np.nonzero(solid[:, x0:x1 + 1].any(axis=1))[0]
+        top, bot = int(rows.min()), int(rows.max())
+        hrows = solid[top:top + max(8, int((bot - top) * HEAD_ROWS)), x0:x1 + 1]
+        boxes.append({'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'cx': x0 + head_mid(hrows)})
+    tables = tables or read_run()[0]
+    look = look_tables()
+    # as tall as today's run in this facing, at his one scale (256 units)
+    old = look['rows'][d]
+    want_units = (old['feet'] - old['crown'] + 1) * look['scale'][d] / tables['SCALE']
+    heights = [b['bot'] - b['top'] + 1 for b in boxes]
+    k = want_units / UP / float(np.median(heights))          # strip px -> 128-cell px
+    base = float(np.median([b['bot'] for b in boxes]))
+    added = top_up([(b['top'] - base) * k for b in boxes], feet, lift_px)
+    lift = bounce(n, feet, added)
+    for i, b in enumerate(boxes):
+        # the cell over the strip: its head's centre on the cell's middle, the
+        # cycle's median foot on FEET_AT, to the sub-pixel
+        b['sx'], b['sy'] = b['cx'] - (CELL / 2) / k, base - FEET_AT / k + lift[i] / k
+    return boxes, k, base, lift, added
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('strip')
@@ -316,39 +354,16 @@ def main(argv):
     d = o.dir
 
     src = np.array(Image.open(o.strip).convert('RGBA'))
-    runs = figures(src[..., 3])
-    n = len(runs)
-    if n < 4:
-        sys.exit(f'{o.strip}: {n} figures found; a run strip has 6 to 12')
-    solid = src[..., 3] > 127
-    boxes = []
-    for x0, x1 in runs:
-        rows = np.nonzero(solid[:, x0:x1 + 1].any(axis=1))[0]
-        top, bot = int(rows.min()), int(rows.max())
-        hrows = solid[top:top + max(8, int((bot - top) * HEAD_ROWS)), x0:x1 + 1]
-        boxes.append({'x0': x0, 'x1': x1, 'top': top, 'bot': bot, 'cx': x0 + head_mid(hrows)})
-
     tables, notes = read_run()
-    look = look_tables()
-    scale_new = tables['SCALE']
-    # as tall as today's run in this facing, at his one scale (256 units)
-    old = look['rows'][d]
-    want_units = (old['feet'] - old['crown'] + 1) * look['scale'][d] / scale_new
-    heights = [b['bot'] - b['top'] + 1 for b in boxes]
-    k = want_units / UP / float(np.median(heights))          # strip px -> 128-cell px
-    base = float(np.median([b['bot'] for b in boxes]))
-
+    feet_new = sorted({int(v) % max(1, len(figures(src[..., 3]))) for v in o.feet.split(',')})
+    boxes, k, base, lift, added = placements(src, d, feet_new, o.bounce, tables)
+    n = len(boxes)
     a = src[..., 3:4].astype(np.float32) / 255
     pre_all = np.concatenate([src[..., :3] * a, a * 255], axis=2).astype(np.float32)
     span = CELL / k                                           # a cell, in strip px
-    feet_new = sorted({int(v) % n for v in o.feet.split(',')})
-    added = top_up([(b['top'] - base) * k for b in boxes], feet_new, o.bounce)
-    lift = bounce(n, feet_new, added)
     sheet = np.zeros((CELL, CELL * n, 4), np.uint8)
     for i, b in enumerate(boxes):
-        # the cell over the strip: its head's centre on the cell's middle, the
-        # cycle's median foot on FEET_AT, to the sub-pixel
-        sx, sy = b['cx'] - (CELL / 2) / k, base - FEET_AT / k + lift[i] / k
+        sx, sy = b['sx'], b['sy']
         if b['x0'] < sx or b['x1'] + 1 > sx + span or b['top'] < sy or b['bot'] + 1 > sy + span:
             sys.exit(f'frame {i}: the figure runs off the {CELL} px cell')
         # this figure alone, on clear ground (the cell is wider than its slot)
@@ -364,6 +379,8 @@ def main(argv):
     out_dir = os.path.join(REPO, 'public', 'sprites', 'newbro')
     sheet, colours = palette_png(sheet, os.path.join(out_dir, f'run-{d}.png'))
 
+    look = look_tables()
+    scale_new = tables['SCALE']
     # what the game measures off a run (as ./newbro-lay-in.py does)
     anchors = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'anchors.json')))[f'jog-{d}']
     old_heads = json.load(open(os.path.join(REPO, 'public', 'sprites', 'player', 'body-anchors.json')))
