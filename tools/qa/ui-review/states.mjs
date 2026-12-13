@@ -1089,7 +1089,7 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6940 (card OG part 20): Ranks as the owner's wireframe v9.8 draws it (dash/RanksDrum.jsx; ?ranksdrum=0 today's page) */
-  { id: 'og-ranks-drum', group: 'Dashboard', title: 'Ranks: the drum, five rows and YOUR RANK', about: 'Since v2.3.6940 (the owner, about 01:15 UTC 2026-12-02, with the wireframe v9.8: "Build high score mockup like this"): the Ranks tab in today\'s band is three columns. On the left a drum of boards, a 3D barrel you drag, the chosen board on the gold crest, the group heads CORE, FUN, STATS and SKILLS (a tap on one, or the corner button, opens the directory); in the middle the head line ("CORE · OVERALL ELO"), five rows (the rank, the top three a medal ring; the name; the value, "Lv 46", "9,850g"), yours green framed in gold, and the pager "‹ 1/10 ›"; on the right YOUR RANK: "#7", your score, the cue ("+12 to #6", "#1 Leader!") and Tap to Find / Tap for Top 5. Nothing scrolls upright. ?ranksdrum=0 gives back today\'s page.',
+  { id: 'og-ranks-drum', group: 'Dashboard', title: 'Ranks and your place', about: 'A full-width board with five places per page, medal shields and a highlighted personal row. A shortcut appears when your place is on another page.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
@@ -1105,7 +1105,7 @@ export const STATES = [
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'og-ranks-dir', group: 'Dashboard', title: 'Ranks: the directory of every board', about: 'The Ranks drum\'s directory (v2.3.6940): ALL RANKS and "Here: Core › Overall", a ✕; the boards as chips in four boxes, CORE and FUN over STATS (the attack stat warm, the body stats cool) and SKILLS (two columns); the board showing glows gold with a dot. A tap on a chip jumps the wheel to it, page 1.',
+  { id: 'og-ranks-dir', group: 'Dashboard', title: 'All Ranks', about: 'One group at a time with large icons. Skills has ten buttons in two rows. A tap opens its board and the close button returns to the previous page.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
@@ -1115,7 +1115,10 @@ export const STATES = [
       if (e) return e;
       await wait(P, 1200);
       if (!(await has(P, '[data-lb-page="drum"]'))) return 'the drum did not open';
-      return tapSel(P, '[data-drum-dir-open]');
+      const opened = await tapSel(P, '[data-drum-dir-open]');
+      if (opened) return opened;
+      await wait(P, 300);
+      return tapSel(P, '[data-rank-group="skills"]');
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
@@ -1123,7 +1126,7 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6930 (card OG part 9): no top bar; the owner's framed HUD; your name plate under your bro; the spin on More */
-  { id: 'hud-frame', group: 'The world (HUD)', title: 'No top bar, the framed HUD and your name plate', about: 'Since v2.3.6930 (the owner, 2026-12-01: "remove the whole top bar and move its controls into More ... Use this for the player HUD and just fill the resource bars. Put the player name and level back as the name plate below your character"): no top bar; at the top left the owner\'s steel frame, your face in its window and the HP, MP and EN bars filled in its three slots (no words, no numbers); your name and level on the old name plate under your bro; Settings, Log out and (while one is ready) the Free daily spin in More. ?topbar=1 gives back the bar and the HUD of og-hud.',
+  { id: 'hud-frame', group: 'The world (HUD)', title: 'Round Bro portrait and three gauges', about: 'The compact steel case shows HP, MP and EN with centred numbers, resource icons and a gold portrait ring. The name and level stay under your bro. A tap opens Bro.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('ui2', '0'); u.searchParams.delete('topbar');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });

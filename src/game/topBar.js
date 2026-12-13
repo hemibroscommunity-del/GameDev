@@ -270,3 +270,34 @@ export function spinOnMore(S, frame, spin) {
   if (topBarLive(frame)) return 0;
   return spinTileShown(spin, S && S._serverCaps) ? 1 : 0;
 }
+
+/* v2.3.7240: spend the rectangular portrait's spare width on the bars and
+   their icons. The compact group's width already respects the minimap.
+   The older sizing options still select the corresponding rectangular HUD. */
+export function hudRingLive(search) {
+  return barsOutLive(search) && hudShortLive(search) && !headSizeLive(search)
+    && !(typeof search === 'string' ? readerFor(search).sw('hudring') : sw('hudring'));
+}
+
+export function ringGroup(base) {
+  const { k, w } = base;
+  const px = (n) => r2(n * k);
+  const h = px(72);
+  const faceW = px(62);
+  const ring = { x: px(5), y: px(5), size: faceW, rim: px(2.5) };
+  const head = { x: px(7.5), y: px(7.5), w: px(57), over: 0 };
+  const x = px(87);
+  const width = Math.floor((w - x - px(10)) * 2) / 2;
+  const bars = FRAME_VITALS.map((_, i) => ({ x, y: px(9 + i * 19.5), w: width, h: px(15) }));
+  return { k, w, h, faceW, faceH: faceW, fk: k, ring, head, bars, fs: px(13.8), short: true };
+}
+
+/* Size against the maximum so losing one digit of health never makes the
+   label jump. Preserve four-digit pairs on phones. For extraordinary values
+   prefer a legible current value to squeezing the label beyond the track. */
+export function ringNumber(cur, max, w, fs) {
+  const digits = Math.max(String(cur).length, String(max).length);
+  const fit = Math.floor((w - 4) / (digits * 1.26 + 0.4) * 10) / 10;
+  if (fit < Math.min(10, fs * 0.8)) return { text: String(cur), size: fs };
+  return { text: cur + '/' + max, size: Math.min(fs, fit) };
+}

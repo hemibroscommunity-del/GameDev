@@ -1,3 +1,4 @@
+/* v2.3.7240: keep exercising the previous layout. mp-ringranks covers the default. */
 /* ═══ v2.3.6930: NO TOP BAR; THE FRAMED HUD; YOUR NAME PLATE BACK (card OG, part 9) ═══
  *
  * The owner, 2026-12-01: "remove the whole top bar and move its controls into
@@ -122,7 +123,7 @@ async function framedChecks(P, rec, who) {
 export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 1. upright ── */
   /* v2.3.6959: at an iPhone's 3x (was 2), where the crisp head is drawn pixelated */
-  const P = await H.newPlayer(browser, { name: 'Framed', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, dpr: 3 });
+  const P = await H.newPlayer(browser, { name: 'Framed', wsPort, webPort, world: 'wheel', query: 'ui2=0&hudring=0', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, dpr: 3 });
   /* v2.3.6950: an iPhone's notch (the page is drawn under the status bar, viewport-fit=cover): 47 px on top */
   const notch = await P.page.context().newCDPSession(P.page).then((c) => c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, left: 0, right: 0, bottom: 34 } })).then(() => true).catch(() => false);
   console.log(`upright: the notch emulated: ${notch}`);
@@ -252,8 +253,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   /* ── 3. sideways and a computer ── */
   for (const who of ['sideways', 'computer']) {
     const Q = who === 'sideways'
-      ? await H.newPlayer(browser, { name: 'Framedside', wsPort, webPort, world: 'wheel', lookDefault: true, viewport: { width: 844, height: 390 }, touch: true })
-      : await H.newPlayer(browser, { name: 'Frameddesk', wsPort, webPort, world: 'wheel', lookDefault: true, viewport: { width: 1280, height: 800 }, wide: true });
+      ? await H.newPlayer(browser, { name: 'Framedside', wsPort, webPort, world: 'wheel', query: 'ui2=0&hudring=0', lookDefault: true, viewport: { width: 844, height: 390 }, touch: true })
+      : await H.newPlayer(browser, { name: 'Frameddesk', wsPort, webPort, world: 'wheel', query: 'ui2=0&hudring=0', lookDefault: true, viewport: { width: 1280, height: 800 }, wide: true });
     try {
       if (await inWorld(Q, rec, who)) {
         await Q.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});

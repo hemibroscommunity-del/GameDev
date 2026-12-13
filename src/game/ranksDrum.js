@@ -163,11 +163,49 @@ export function drumStep(st, ev, ids) {
       const p = Math.max(1, Math.min(top, Math.floor(Number(e.to) || 1)));
       return p === s.page ? s : Object.freeze({ ...s, page: p });
     }
-    case 'dir': return s.view === 'dir' ? s : Object.freeze({ ...s, view: 'dir', who: null });
+    case 'dir': return s.view === 'dir' ? s : Object.freeze({ ...s, view: 'dir', group: drumGroupOf(s.board), who: null });
+    case 'group': return s.view === 'dir' && kept.some((id) => drumGroupOf(id) === e.group)
+      ? Object.freeze({ ...s, group: e.group }) : s;
     case 'close': return s.view === 'dir' ? Object.freeze({ ...s, view: 'wheel' }) : s;
     case 'sheet': return e.who ? Object.freeze({ ...s, view: 'sheet', who: e.who }) : s;
     case 'back': return s.view === 'sheet' ? Object.freeze({ ...s, view: 'wheel', who: null }) : s;
     case 'fit': return kept.includes(s.board) ? s : Object.freeze({ view: 'wheel', board: firstOf(kept), page: 1, who: null, pulse: s.pulse });
     default: return s;
   }
+}
+
+/* v2.3.7240: the same five places on any screen. When the dashboard is
+   short and wide, turn the five rows into five columns with controls in
+   the header. Upright use the entire height, even for a three-player list.
+   A partial final page keeps the first page's row height. */
+export function standingsFit(room, total) {
+  const w = room.w || 390, h = room.h || 191;
+  const wide = w >= 560 && h < 155;
+  const compact = h < 174;
+  const pages = drumPages(total);
+  const slots = Math.min(DRUM_PAGE, Math.max(3, total));
+  const gap = compact ? 2 : 3;
+  const inset = compact ? 4 : 6;
+  const header = compact ? 26 : Math.min(42, Math.round(h * 0.185));
+  const footer = pages > 1 && !wide ? (compact ? 24 : Math.min(36, Math.round(h * 0.16))) : 0;
+  const body = h - 2 * inset - header - footer - gap * (footer ? 2 : 1);
+  const row = wide ? body : (body - (slots - 1) * gap) / slots;
+  const face = Math.max(14, Math.min(wide ? Math.min(36, Math.floor(w / 32)) : 38, Math.floor(row) - 4));
+  const font = wide ? (w < 700 ? 12 : 14) : Math.min(w < 360 ? 15 : 18, Math.max(12, Math.floor(9 + row * 0.21)));
+  const showFaces = !wide || w / slots >= 144;
+  return { wide, compact, slots, gap, inset, header, footer, face, font, showFaces, narrow: w < 355 };
+}
+
+/* v2.3.7240: use the worker's available boards. Stats has four columns,
+   Skills five, and short screens put the icons beside their labels. */
+export function rankTileFit(room, count) {
+  const fit = standingsFit(room, 0);
+  const cols = Math.max(1, count <= 5 ? count : Math.ceil(count / 2));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  const cellW = ((room.w || 390) - 2 * fit.inset - (cols - 1) * fit.gap) / cols;
+  const cellH = ((room.h || 191) - 2 * fit.inset - fit.header - rows * fit.gap) / rows;
+  const beside = cellH < 46 && cellW >= 100;
+  const font = Math.max(11, Math.min(beside ? 14 : 16, Math.floor(cellW / 5.35)));
+  const icon = Math.max(14, Math.floor(Math.min(60, cellW * 0.72, beside ? cellH - 4 : cellH - font - 9)));
+  return { ...fit, cols, rows, beside, icon, font };
 }
