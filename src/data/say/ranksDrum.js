@@ -37,7 +37,10 @@ export const SAY = Object.freeze({
   /* another player's sheet */
   'ranksDrum.back': '‹ Ranks',
   /* the directory (View B) */
-  'ranksDrum.dirTitle': 'All ranks',
+  'ranksDrum.dirTitle': 'All Ranks',
+  'ranksDrum.topFive': 'Top 5',
+  'ranksDrum.jump': 'Find my rank, #{rank}, {value}',
+  'ranksDrum.fishTitle': 'Biggest {fish}',
   'ranksDrum.here': 'Here: {group} › {board}',
   'ranksDrum.close': 'Close',
   'ranksDrum.boxCount': '{group} {n}',

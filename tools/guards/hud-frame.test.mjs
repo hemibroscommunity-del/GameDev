@@ -286,5 +286,25 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* the system's */ }
 }
 
+/* v2.3.7240: the default ring reuses the compact envelope. */
+{
+  check('11a round by default, all explicit older layouts still available', M.hudRingLive('') &&
+    ['?hudring=0', '?headsize=1', '?hudshort=0', '?barsout=0'].every((q) => !M.hudRingLive(q)));
+  for (const [k, avail] of [[1, 197], [1.2, 242], [1.3, 274], [1.6, 480], [0.92, 600]]) {
+    const base = M.barsGroup({ k, avail, short: true });
+    const g = M.ringGroup(base);
+    check('11b ' + avail + 'px: one smaller housing, no overlap with the ring, icons or minimap',
+      g.w === base.w && g.w < avail && g.h < base.h && g.faceH === g.faceW &&
+      g.bars.every((b, i) => b.w > base.bars[i].w && b.x - 19 * g.k >= g.ring.x + g.ring.size - 0.01 &&
+        b.x + b.w < g.w && b.y > 0 && b.y + b.h < g.h && (!i || b.y > g.bars[i - 1].y + b.h)), g);
+    const b = g.bars[0];
+    const full = M.ringNumber(1164, 1164, b.w, g.fs);
+    const low = M.ringNumber(0, 1164, b.w, g.fs);
+    check('11c ' + avail + 'px: same label size from full to empty, partial fill is half width',
+      full.text === '1164/1164' && low.text === '0/1164' && full.size === low.size &&
+      Math.abs(M.barFillPx(b, 0.5) - b.w / 2) <= 0.25, { full, low });
+  }
+}
+
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

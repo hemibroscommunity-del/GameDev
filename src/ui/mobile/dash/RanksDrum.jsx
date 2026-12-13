@@ -39,6 +39,9 @@ import { FISH_SPECIES } from '@/data/fishVariants.js';
 import { SAY } from '@/data/say/ranksDrum.js';
 import { SAY as SAY_LB } from '@/data/say/leaderboard.js';
 import { say } from '@/game/say.js';
+import { sw } from '@/game/switches.js';
+import { portraitSrc } from '../sheet/portraitStore.js';
+import { RankPicker, Standings } from './RankTiles.jsx';
 
 const GOLD = '#F2C462';
 const GOLD_LIT = '#FFE7A6';
@@ -299,7 +302,7 @@ const pagerBtn = (on) => ({
 });
 
 /* ── one board: the centre and YOUR RANK (keyed by the board: its hooks never change order) ── */
-function BoardView({ board, group, parts, getS, page, onPage, onSheet, fishWant }) {
+function BoardView({ board, group, parts, getS, page, onPage, onSheet, fishWant, tileRoom, onPick }) {
   const kind = board.kind || null;
   const [fish, setFish] = useState(() => (FISH_SPECIES.some((f) => f.id === fishWant) ? fishWant : (FISH_SPECIES[0] && FISH_SPECIES[0].id) || 'minnow'));
   /* RankStandings' sources read the board's id for the ask and hand the row to the value: the board's own here */
@@ -347,6 +350,16 @@ function BoardView({ board, group, parts, getS, page, onPage, onSheet, fishWant 
     : unit === 'gold' ? say(SAY, 'ranksDrum.gapGold', { n: cue.n.toLocaleString('en-US'), to: cue.to })
     : say(SAY, 'ranksDrum.gap', { n: cue.n.toLocaleString('en-US'), to: cue.to });
   const waiting = src.waiting;
+  if (tileRoom) {
+    return <Standings room={tileRoom} board={board} Icon={parts.Icon}
+      title={kind === 'fish' ? say(SAY, 'ranksDrum.fishTitle', { fish: fishName })
+        : board.id === 'combat' ? say(SAY_LB, 'leaderboard.combatLevelBoard') : boardWord}
+      fish={kind === 'fish' ? fish : null} nextFish={nextFish}
+      page={sl.page} first={sl.first} rows={sl.rows} pages={pages} total={rows.length}
+      valueOf={(r) => shown(unit, src.value(r))} me={me} portrait={portraitSrc(getS())}
+      find={find} cueWord={cueWord} onPage={onPage} onPick={onPick} tapRow={tapRow} toast={toast}
+      empty={waiting ? say(SAY_LB, 'leaderboard.loading') : (src.state || src.empty)} />;
+  }
   return (
     <>
       <div data-drum-centre="" style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 4, position: 'relative' }}>
@@ -494,8 +507,6 @@ export function RanksDrum({ boards, want, onBoard, parts, getS, fishWant }) {
   const [ref, room] = useRoom();
   const groups = drumGroups(ids);
   const byId = (id) => boards.find((b) => b.id === id) || null;
-  const items = drumItems(groups).map((it) => (it.id ? { ...it, b: byId(it.id) } : it));
-  const sel = Math.max(0, items.findIndex((it) => it.id === st.board));
   const cur = byId(st.board);
   const side = room.short;
   const root = {
@@ -520,6 +531,25 @@ export function RanksDrum({ boards, want, onBoard, parts, getS, fishWant }) {
       </div>
     );
   }
+  /* v2.3.7240: a full-width board. The picker covers it without
+     reloading it, so closing the picker keeps the page and fish. */
+  if (!sw('ranktiles')) {
+    const picking = st.view === 'dir';
+    return (
+      <div ref={ref} data-lb-page="drum" data-drum-view={st.view} data-drum-open={cur.id}
+        data-rank-tiles="" style={{ ...root, padding: 0, minWidth: 0, overflow: 'hidden' }}>
+        <div hidden={picking} style={{ position: 'absolute', inset: 0 }}>
+          <BoardView key={cur.id} board={cur} parts={parts} getS={getS} page={st.page} fishWant={fishWant}
+            onPage={(to, pages) => step({ type: 'page', to, pages: pages || 10 })}
+            onSheet={(who) => step({ type: 'sheet', who })} tileRoom={room} onPick={() => step({ type: 'dir' })} />
+        </div>
+        {picking ? <RankPicker groups={groups} byId={byId} current={cur.id} group={st.group}
+          room={room} Icon={parts.Icon} groupWord={groupWord} shortWord={shortWord} step={step} /> : null}
+      </div>
+    );
+  }
+  const items = drumItems(groups).map((it) => (it.id ? { ...it, b: byId(it.id) } : it));
+  const sel = Math.max(0, items.findIndex((it) => it.id === st.board));
   const group = (items[sel] && items[sel].group) || 'fun';
   return (
     <div ref={ref} data-lb-page="drum" data-drum-view={st.view} data-drum-open={cur.id} data-drum-side={side ? 1 : 0} style={root}>
