@@ -1290,6 +1290,17 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   through `?tryon=steel` and the menus' five, after *"I don't know if the
   armor looks good or not the test panel never works for me to get armor"*):
   *"Yeah those look good"*. The standing armour is done; the motions next.
+- **Side on, less round** (the owner, after: *"Actually east idle armor
+  looks a bit fat. Like a rounded body"*): Gemini bulked his whole figure up
+  for the armour, deeper side on than he is, so the pieces fitted to it stood
+  out a body's depth past his front and back (east, the menus' 256: a 56 px
+  breastplate over his 34, 49 px of thigh over his 28). Side on, an armour
+  drawn alone is now squeezed front to back (`side_squeezed`,
+  `SIDE_SQUEEZE` east 0.78 a side, around his middle), each side less where
+  that would bare what of him it covered (`SIDE_COVER`: his boots under the
+  sabatons), smoothed down the figure: the breastplate 44 px, the thigh 39,
+  about a quarter over him as the other facings' plates are over him. Only
+  east (and its mirror, west) changed; the arms' shoulder tuck re-cut with it.
 
 ### His armour on his run, a test facing you first: its prompts (v2.3.7165)
 

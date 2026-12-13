@@ -125,6 +125,8 @@ the armour alone, on white, standing exactly where it stands in those.  So:
       --chest-on him --alone legs:gear-legs5-gemini.jpg --alone chest:gear-chest5-gemini.jpg
       --arms --shirt gear-shirt-gemini.jpg
   then: python3 tools/art/figure-render/newbro-roles.py --only gear/   (the arms' skin rows)
+  (side on, each alone piece squeezed front to back: side_squeezed, SIDE_SQUEEZE; the owner:
+  "Actually east idle armor looks a bit fat. Like a rounded body")
 
   the third try (docs/design/owner-2026-12-08-mannequin/):
   python3 tools/art/figure-render/newbro-gear.py --legs gear-legs3-gemini.jpg --chest gear-chest3-gemini.jpg
@@ -213,6 +215,11 @@ FIST_ROWS = 0.2    # an arm's bottom share its fist is found in (its middle bent
 WAIST_PX = 20      # his waist: the first row with this many px of his trousers (his hands hang below it)...
 HAND_PX = 20       # ...a hand: this many px of his skin below it at least
 ARM_TUCK = 0.12    # an arm's top share drawn under the chest piece where they meet (the shoulder guard over it)
+# v2.3.7165 (the owner, of the armour standing side on: "Actually east idle armor looks a bit fat. Like a
+# rounded body"): side_squeezed(), an armour drawn alone made thinner front to back in a facing side on
+SIDE_SQUEEZE = {'east': 0.78}   # its width this share, around his middle (Gemini's bulked figure is deeper than him)...
+SIDE_COVER = 5     # ...but never so thin that what of him it covered shows: this many picture px past him each side
+SIDE_SMOOTH = 0.03 # ...each row's share smoothed over this share of the figure's height (no kinks in its outline)
 BAR_GAP, BAR_ROWS = 8, 6   # prepared(): ink rows past a white gap this tall, and this thin, along a picture's bottom are stray
 NAMES = {0: 'keep', 1: 'skin', 2: 'pants', 5: 'metal', 6: 'cloth'}
 
@@ -269,6 +276,51 @@ def fitted_as(pic, alone, mine, size):
         warp = alone.transform(size, Image.AFFINE, (k, 0, cx, 0, k, c), resample=Image.BICUBIC, fillcolor=(255, 255, 255))
         out.append(np.asarray(warp, dtype=np.float32))
     return out
+
+
+def side_squeezed(pics, cover, share):
+    """v2.3.7165 (the owner: "Actually east idle armor looks a bit fat. Like a rounded body"):
+    an armour drawn alone, side on, made thinner front to back.  Gemini bulked his whole figure
+    up for the armour, deeper side on than he is, and a piece fitted to that figure stands out
+    a body's depth past his front and back (east: 56 menus' px of breastplate over his 34).
+    Each row's two sides, front and back of his middle (the median middle of the rows of him
+    it covers), are squeezed to `share` of their width, each less where that would bare what
+    of him it covered (`cover`, out to SIDE_COVER past it: his boots under the sabatons), the
+    shares smoothed down the figure.  The same squeeze for every picture in `pics` (the alone piece, and the edit
+    its holes are judged in), the ground white"""
+    h, w = cover.shape
+    rows = np.nonzero(cover.any(axis=1))[0]
+    if not len(rows):
+        return pics
+    ends = [(np.nonzero(cover[y])[0][[0, -1]]) for y in rows]
+    mid = float(np.median([(a + b) / 2 for a, b in ends]))
+    piece = alone_cut(pics[0])
+    # each side its own share (the front's breastplate and greaves stand out further than the back)
+    want = np.full((2, h), float(share))
+    for y, (b0, b1) in zip(rows, ends):
+        cols = np.nonzero(piece[y])[0]
+        if not len(cols):
+            continue
+        a0, a1 = cols[0], cols[-1]
+        if a0 < mid:
+            want[0, y] = max(want[0, y], (mid - b0 + SIDE_COVER) / (mid - a0))
+        if a1 > mid:
+            want[1, y] = max(want[1, y], (b1 + SIDE_COVER - mid) / (a1 - mid))
+    want = want.clip(share, 1)
+    r = max(1, int(SIDE_SMOOTH * (rows[-1] - rows[0])))
+    bell = np.exp(-0.5 * (np.arange(-2 * r, 2 * r + 1) / r) ** 2)
+    for i in (0, 1):
+        # the most any row near needs (so the smoothing never bares him), then a smooth bell over it
+        near = np.lib.stride_tricks.sliding_window_view(np.pad(want[i], r, mode='edge'), 2 * r + 1).max(axis=1)
+        want[i] = np.convolve(np.pad(near, 2 * r, mode='edge'), bell / bell.sum(), mode='valid')
+    cx = np.arange(w)[None, :] - mid
+    xs = mid + cx / np.where(cx < 0, want[0][:, None], want[1][:, None])
+    x0 = np.floor(xs).astype(int)
+    f = (xs - x0)[..., None]
+    inside = ((xs >= 0) & (xs <= w - 1))[..., None]
+    x0, x1 = x0.clip(0, w - 1), (x0 + 1).clip(0, w - 1)
+    yy = np.arange(h)[:, None]
+    return tuple(np.where(inside, p[yy, x0] * (1 - f) + p[yy, x1] * f, 255.0) for p in pics)
 
 
 def alone_cut(e):
@@ -804,8 +856,12 @@ def main(argv):
             if k == 'chest' and o.arms:
                 am, ae, tuck, info = arms_of(e, his_rgb)
                 notes.extend(f'{d} arms: {x}' for x in info)
-            if k in alone:
-                m = alone_cut(own[k][box])
+            ob = own[k][box] if k in alone else None
+            if ob is not None and d in SIDE_SQUEEZE:
+                ob, e = side_squeezed((ob, e), alone_cut(ob) & his, SIDE_SQUEEZE[d])
+                notes.append(f'{d} {k}: squeezed side on to {SIDE_SQUEEZE[d]} of its width')
+            if ob is not None:
+                m = alone_cut(ob)
             else:
                 m = cut(e, under, his_rgb, his, k if k in o.redrawn else None, o.shod)
             if k == 'chest' and o.chest_on == 'him':
@@ -833,7 +889,7 @@ def main(argv):
                 gh, gs, _ = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
                 m &= ~((gh >= GREEN_HUE[0]) & (gh <= GREEN_HUE[1]) & (gs > GREEN_SAT))
                 m = unspecked(m, his)
-                e = own[k][box]
+                e = own[k][box] if ob is None else ob
             if k in o.redrawn:
                 e = dressed(steel_evened(e, m), m, his_rgb)
             if k == 'legs' and (k in o.redrawn or k in alone):
