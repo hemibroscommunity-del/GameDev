@@ -49,6 +49,8 @@ for (const [pid, name] of [['bp_rl_amy', 'Amy'], ['bp_rl_bob', 'Bob']]) {
 }
 const A = 'bp_rl_amy', B = 'bp_rl_bob';
 check('setup: two players joined', !!room.playerState[A] && !!room.playerState[B]);
+/* v2.3.7200 (card ARW): a bow's arrow is relayed only when the bag pays it */
+for (const pid of [A, B]) (room.playerState[pid].inventory || (room.playerState[pid].inventory = {})).arrows = 100;
 const NAME_A = room._relayName(room.sessions.get(ws[A]));
 check('setup: the worker\'s name for the sender', NAME_A === 'Amy', NAME_A);
 

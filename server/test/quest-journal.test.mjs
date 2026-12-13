@@ -108,8 +108,8 @@ const after1 = { npc: 'Blacksmith Bro', title: QUEST_CHAINS.smith_1.title, meet:
   check('tut_1 taken: WHO is Mayor Bro, "Talked to Mayor Bro ✓"', p.who.npc === 'Mayor Bro' && p.who.talked === 'Talked to Mayor Bro ✓' && !p.who.todo, p.who);
   check('tut_1 taken: GIVEN TO YOU still shows the sword and shield (it vanished once taken before)',
     !!p.given && p.given.items.map((i) => i.label).join('|') === 'Copper Great Sword|Pine Shield' && /gave you these/.test(p.given.note), p.given);
-  check('tut_1 taken: REWARD is 25 gold, no XP, the bow and the staff, and +5 Achievement Points',
-    p.reward.gold === 25 && p.reward.xp === 0 && p.reward.items.map((i) => i.label).join('|') === 'Pine Bow|Pine Staff'
+  check('tut_1 taken: REWARD is 25 gold, no XP, the bow, the staff and 100 arrows (v2.3.7201, card ARW), and +5 Achievement Points',
+    p.reward.gold === 25 && p.reward.xp === 0 && p.reward.items.map((i) => i.label).join('|') === 'Pine Bow|Pine Staff|100 Arrows'
       && p.reward.apText === '+' + QUEST_AP_REWARD + ' Achievement Points' && QUEST_AP_REWARD === 5, p.reward);
   check('tut_1 taken: NEXT says who comes after, and where ("Then: talk to Blacksmith Bro at the forge for “Heavy Metal”.")',
     p.next.text === 'Then: talk to Blacksmith Bro at the forge for “Heavy Metal”.' && p.next.more === 4, p.next);

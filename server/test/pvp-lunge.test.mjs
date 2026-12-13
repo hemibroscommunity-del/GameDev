@@ -184,6 +184,7 @@ const dist = () => Math.hypot(B.x - A.x, B.y - A.y);
   /* a shot: B carries a bow too.  Its claim comes when it lands, so one loosed
      before the daze arrives inside it -- the worker lets it land */
   B.rangedWeapon = { type: 'bow', name: 'bow', tierMult: 1.0, quality: 'normal' };
+  (B.inventory || (B.inventory = {})).arrows = 100;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   room.eventBuffer.length = 0;
   const aHp = A.hp;
   room._resolvePvPAttack(sessB, { kind: 'ranged', target: 'bp_lu_a', range: Math.round(dist()) + 60, arc: 0.9,

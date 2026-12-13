@@ -409,6 +409,7 @@ export function clearZoneLocalFx(S) {
      that map's nodes. */
   if (S._peerGatherNode && S._peerGatherNode.clear) S._peerGatherNode.clear();
   S._firemaking = null;
+  S._carving = null;   /* v2.3.7201: a carve's crouch ends with the zone (its arrows are the worker's) */
   S._farmWork = null;   /* v2.3.3136: a step at a bed ends with the farm (it sends nothing unfinished) */
   harvestTo(S, null, 'zone');   /* v2.3.5219: the harvest ends with the zone, through its page door (game/harvestDoor.js) */
   S._remoteProjectiles = [];

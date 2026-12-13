@@ -1038,6 +1038,7 @@ import { nmlAsk, nmlAskOn, nmlAskCurrent } from '@/game/nmlAsk.js'; /* v2.3.3253
 import { nmlHere } from '@/game/noMansLand.js'; /* v2.3.3253: ...only while you stand in No man's land */
 import { shotPlayerTargets, isLiveFighter } from '@/game/sparTargets.js'; /* v2.3.3267: your sparring clones are hit like monsters, locked or not; v2.3.3268: and the players you chose to attack */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { arrowsSpend } from '@/game/arrows.js';   /* v2.3.7201: an arrow leaves the bag (card ARW PR 2) */
 
 /* ═══ v2.3.5905 (card K4 PR 6): A BOW'S RELAY AT ITS RELEASE ═══
    A bow's arrow is fired nocked at the grip and leaves on the line the aim
@@ -1050,6 +1051,7 @@ import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests lea
    other shot, and a bow against any other worker, relays at fire as before.
    The watchers' copy then starts on the true line too (gameEvents.js). */
 export function relayShot(S, isStaff, payload) {
+  if (!isStaff) arrowsSpend(S, 1);   /* v2.3.7201 (card ARW PR 2): the arrow leaves the bag (a prediction; the worker's count follows) */
   var arr = S.arrows && S.arrows[S.arrows.length - 1];
   if (!isStaff && arr && arr.fromGrip && S._serverCaps && S._serverCaps.bowPath) { arr._relayAtRelease = payload; return; }
   act('player_projectile', payload);

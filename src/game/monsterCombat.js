@@ -18,6 +18,8 @@
    - `setRpgState` / `setLevelUpMsg` are the React setters.
    `window._pixiRenderer` stays a runtime global (same as the other
    extracted loop modules). S is stateRef.current. */
+import { arrowsDryShot } from '@/game/arrows.js';   /* v2.3.7201: the bow needs arrows (card ARW PR 2) */
+import { arrowsFx } from '@/game/arrowsFx.js';
 import { DMG_CRIT_COLOR } from '@/rendering/systems/effectsRenderer.js'; /* v2.3.2212: one crit colour, every door */
 import {
   BT_AUDIO, DEATH_GOLD_PENALTY, DEATH_SCATTER_RECOVERY,
@@ -1680,6 +1682,8 @@ export function updateMonsterCombat(S, deps) {
              a life skill's pose plays (S._extraction) and not on the vines
              (climbRefused, swimRefused's other half).  A held attack swung or
              shot through both.  Silent, like the daze test: the press says why. */
+          /* v2.3.7201 (card ARW PR 2): a bow with no arrows does not draw or shoot; it says so once and plucks dry (game/arrows.js) */
+          if (_wantAtk && _aSlot === 'ranged' && arrowsDryShot(S, Date.now(), arrowsFx(S))) _wantAtk = false;
           if (_wantAtk && (_mcOn || !_flickWait) && !S._shieldUp && !S._extraction && !climbRefused(S) && !isWheelSwimming(S) && !isDazed(S, Date.now()) && !jumpAirborne(S) /* v2.3.3017: a held attack waits for the landing */ && S.rpg && _eqWpn && Date.now() - S.swingTimer >= (_sfFire !== null ? STAFF_FEEL.GAP_MS : effectiveSwingCd + _staffCdExtra)) {
             /* Loot pickup freeze suppresses auto-swing — keeps the
                0.5s pickup animation clean instead of mid-swing. */

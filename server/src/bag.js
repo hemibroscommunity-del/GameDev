@@ -133,6 +133,10 @@ export const BAG_ROADS = Object.freeze({
   hardwood_made:      R('give', 'ownWhole', 'none', 'hardenedwood.js _handleMakeHardenedWood: the hardened wood', 'mint'),
   smelt_ore:          R('take', 'whole', 'leZero', 'smelting.js _handleSmeltBar: the ore', 'burn'),
   smelt_bar:          R('give', 'whole', 'none', 'smelting.js _handleSmeltBar: the bars', 'mint'),
+  /* v2.3.7200 (card ARW): one log into 100 arrows, and the bow's arrow */
+  arrow_logs:         R('take', 'ownWholeFloor', 'leZero', 'arrows.js _handleCarveArrows: the log', 'burn'),
+  arrow_made:         R('give', 'ownWholeFloor', 'none', 'arrows.js _handleCarveArrows: the arrows', 'mint'),
+  bow_shot:           R('take', 'ownWholeFloor', 'leZero', 'arrows.js _arrowSpend: an arrow loosed (its relay, or a claim whose relay never came)', 'burn'),
   salvage_bars:       R('give', 'whole', 'none', 'salvage.js _handleSmithSalvage: the bars', 'mint'),
   salvage_essence:    R('give', 'whole', 'none', 'salvage.js _handleSmithSalvage: the essence', 'mint'),
   essence_apply:      R('take', 'whole', 'leZero', 'salvage.js _handleEssenceApply', 'burn'),
@@ -173,6 +177,7 @@ export const BAG_ROADS = Object.freeze({
   boss_chest_item:    R('give', 'ownWholeFloor', 'none', 'dungeonreward.js _dungeonReward', 'mint'),
   quest_collect:      R('take', 'orZero', 'gtZero', 'quests.js _collectConsume', 'burn'),
   quest_item:         R('give', 'orZero', 'none', 'quests.js _grantQuestItem', 'mint', null, true),
+  arrow_welcome:      R('give', 'ownWholeFloor', 'none', 'migrations.js arrows-welcome: once, a character who handed tut_1 in before the arrows (filled up to 100)', 'mint'),   /* v2.3.7200 */
   cape_ticket:        R('give', 'orZero', 'none', 'eventcapes.js _claimCapeTicket', 'mint'),
   cape_ticket_spent:  R('take', 'plain', 'leZero', 'eventcapes.js _handleCapeRedeem: the ticket', 'burn'),
   cape_trophy:        R('give', 'whole', 'none', 'eventcapes.js _handleCapeRedeem: the cape', 'mint'),

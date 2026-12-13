@@ -2154,6 +2154,8 @@ export const joinMethods = {
         stamBlock: this._blockByHitOn() && this._stamBlockOn() ? 1 : undefined,
         /* v2.3.7002 (card FRM PR 2): FARMING ANYWHERE IN BROTOWN (farmspots.js, docs/specs/farm-anywhere.md): `farm_look` answers `farm_spots` (the town's plots, everyone's), and `farm_act` takes `spots` (the town's cells) beside `beds`, with `fill`.  A COUNT (TRAPS §9): 1 the town's plots; 2 (card FRM PR 3) the shovel sold at the Feed & Seed too.  `farmspots: false` in the live flags (or the farm off whole) un-advertises it, and every plot stays as it is in storage. */
         farmspots: this._farmSpotsCap(),
+        /* v2.3.7200 (card ARW PR 1): THE BOW NEEDS ARROWS (arrows.js): a shot costs one from the bag key `arrows`, none and the bow is dry; `carve_arrows` makes 100 from one log (`arrows_carved`, `carve_refused`), `arrows_out` once per running-out.  The phone gates its count, its carving and its dry bow on this; `arrows: false` in the live flags un-advertises it and the bow shoots free -- lower case, a kill switch (needs `bowshot`) */
+        arrows: this._arrowsCap(),
         accuracy: this._accOn() /* v2.3.4545: ACCURACY (accuracy.js) -- the phone numbers its basic shots a weapon and sends the counts on `track` (`ac`) and each hit's shot (`sn`); `acc_request` answers `acc_state`; `accuracy: false` in liveflags un-advertises it and counts nothing -- lower case, a kill switch */ },
       // v2.3.1178: this session's private economy-endpoint token.
       // state_sync goes to the joining socket ONLY -- never broadcast.

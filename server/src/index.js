@@ -66,6 +66,7 @@ import { hitMethods } from './hits.js'; /* v2.3.3296: one door for every monster
 import { monsterLifeMethods } from './monsterlife.js'; /* v2.3.4843: a world monster's one reset for a new life */
 import { monsterMoveMethods } from './monstermoves.js'; /* v2.3.4011: the tiers' moves (combo, charge, volley, slams, enrage) */
 import { sendMethods } from './send.js'; /* v2.3.5193: the send door (card K PR 8) */
+import { arrowsMethods } from './arrows.js'; /* v2.3.7200: the bow needs arrows (card ARW) */
 import { bowShotMethods } from './bowshot.js'; /* v2.3.5550: a bow's claim is an arrow the worker saw leave (card K, step 4.2; `bowshot`, off) */
 import { swordSwingMethods } from './swordswing.js'; /* v2.3.5548: the sword's swing and reach (card K, step 4.2; `swordswing`, off) */
 import { relayMethods } from './relay.js'; /* v2.3.3304: the relay is an allowlist, in the sender's name */
@@ -5980,6 +5981,11 @@ export class GameRoom {
       case 'make_traps':
         if (session.id) this._handleMakeTraps(session, msg.payload || msg);
         break;
+      /* v2.3.7200 (card ARW): one log into 100 arrows (arrows.js) --
+         explicit, as above: the default branch would relay it to the room */
+      case 'carve_arrows':
+        if (session.id) this._handleCarveArrows(session, msg.payload || msg);
+        break;
       /* v2.3.3139: five logs into one hardened wood at the Woodworker
          (hardenedwood.js) -- explicit, as above: the default branch would
          relay it to the room and settle nothing. */
@@ -6305,7 +6311,8 @@ export class GameRoom {
              _pfBowShot; a session not on the trial: nothing) */
           if (msg.type === 'player_projectile') this._pfBowShot(session, msg.payload, Date.now());
           /* v2.3.5550: ...and counted as an arrow for its claims (bowshot.js, `bowshot: true` only) */
-          if (msg.type === 'player_projectile') this._bowShotSeen(session, msg.payload, Date.now());
+          /* v2.3.7200 (card ARW): ...and paid for with an arrow: a dry bow's relay is not relayed (arrows.js) */
+          if (msg.type === 'player_projectile' && this._bowShotSeen(session, msg.payload, Date.now()) === false) break;
           /* v2.3.3304: rebuilt -- {type, payload} and nothing else, the
              payload a copy in the worker's name for the sender (relay.js):
              a phone relayed "Bob died" by putting Bob's id in the payload,
@@ -6618,6 +6625,7 @@ Object.assign(GameRoom.prototype, monsterMoveMethods); /* v2.3.4011 */
 Object.assign(GameRoom.prototype, monsterLifeMethods); /* v2.3.4843 */
 Object.assign(GameRoom.prototype, relayMethods); /* v2.3.3304 */
 Object.assign(GameRoom.prototype, sendMethods); /* v2.3.5193: the send door */
+Object.assign(GameRoom.prototype, arrowsMethods); /* v2.3.7200: the bow needs arrows */
 Object.assign(GameRoom.prototype, bowShotMethods); /* v2.3.5550: a bow's claim is an arrow seen */
 Object.assign(GameRoom.prototype, swordSwingMethods); /* v2.3.5548: the sword's swing and reach */
 Object.assign(GameRoom.prototype, dailyChestMethods); /* v2.3.2820 */

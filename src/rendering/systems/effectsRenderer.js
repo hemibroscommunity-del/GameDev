@@ -13,6 +13,7 @@ import { sparkZigzag } from '@/game/shockSpark.js';   /* v2.3.3518: a shock's sp
 import { recordCrash } from '@/debug/crashTrap.js';   /* v2.3.3689: crowns.json's failure, logged */
 import { sw, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
 import { Assets, BitmapText, Cache, CanvasTextMetrics, Container, FillGradient, Graphics, Matrix, Rectangle, Sprite, Text, Texture, TextStyle } from 'pixi.js';
+import { carveChips } from '../carveChips.js';   /* v2.3.7201: a carve's shavings (card ARW PR 2) */
 import { LockReticle, nearestInMeleeReach, AimFrame, AimCaret } from '@/rendering/lockReticle.js';   /* v2.3.3876: the lock you chose wears a reticle; v2.3.6555: + the aim's frame and caret (card CT part 22) */
 import { aimGate, aimMarks } from '@/game/aimMarks.js';   /* v2.3.6555: what the aim shows in the two buttons (card CT part 22) */
 import { keepOnGpuOnly, emptyOnceDrawn } from '../gpuOnly.js';   /* v2.3.3088: pictures kept on the graphics chip only; v2.3.3698: or once drawn */
@@ -4285,7 +4286,7 @@ export class EffectsRenderer {
          "Memory is budgeted": art is freed where it stops being used) */
       this._freeFarm();
     }
-    if (S._firemaking) ensureStandIn('fire', 'lighting a fire');
+    if (S._firemaking || S._carving) ensureStandIn('fire', 'lighting a fire');   /* v2.3.7201: a carve wears the fire's crouch (card ARW PR 2); its note the fire's (part 3: no word of its own) */
     else if (!standInStarted('fire')) {
       const inv = S.rpg && S.rpg.inventory;
       if (inv) for (const k in inv) { if (k.indexOf('wood_') === 0 && inv[k] > 0) { ensureStandIn('fire', 'a log in the bag'); break; } }
@@ -13328,7 +13329,12 @@ export class EffectsRenderer {
        campfire when the light finishes or the player dies mid-light. */
     if (this.fireLegsSprite) this.fireLegsSprite.visible = false;
     if (this.fireChestSprite) this.fireChestSprite.visible = false;
-    const fm = S && S._firemaking;
+    /* v2.3.7201 (card ARW PR 2): a carve wears the same crouch, its log in
+       its bark, with no fire (campfireFx reads S._firemaking alone), the
+       strike looped for the carve's time, and shavings off the log
+       (rendering/carveChips.js) */
+    carveChips(this, S, now);
+    const fm = S && (S._firemaking || S._carving);
     if (!fm || !S.player || !this.fireSprite || !this._fireFrames.length || !standInReady('fire')) return;   /* v2.3.3077: drawn once made whole (rendering/standIns.js) */
     if (this._selfCorpse) return;   /* v2.3.2281 */
     if (fm.doneAt && now > fm.doneAt) return;
@@ -13345,7 +13351,8 @@ export class EffectsRenderer {
        reads as a freeze rather than a faster animation. */
     const FH = FIRE_STANDIN_H, FRAME_MS = FIRE_FRAME_MS;   /* v2.3.3146: was a literal 154, shared with the peer SPEC row now */
     const elapsed = now - (fm.startedAt || now);
-    const fi = Math.min(this._fireFrames.length - 1, Math.floor(elapsed / FRAME_MS));
+    const fi = !S._firemaking ? Math.floor(elapsed / FRAME_MS) % this._fireFrames.length
+      : Math.min(this._fireFrames.length - 1, Math.floor(elapsed / FRAME_MS));
     const sp = this.fireSprite;
     sp.texture = this._fireFrames[fi];
     /* ═══ v2.3.2287: THE TERM THE PEER COPY GOT AND THIS ONE NEVER DID ═══

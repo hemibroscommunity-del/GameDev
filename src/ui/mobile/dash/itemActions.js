@@ -24,6 +24,8 @@ import { askFishWeigh } from '@/game/fishWeigh.js';   /* v2.3.4151: v2.3.4036's 
 import { getState } from './common.js';
 import { eatBus } from '../eatBus.js';
 import { firemakingBus } from '../firemakingBus.js';
+import { say } from '@/game/say.js';
+import { SAY as SAY_ARROWS } from '@/data/say/arrows.js';
 import { chestRevealBus } from '../ChestReveal.jsx';
 import { lock as lockItem, unlock as unlockItem, isLocked as itemIsLocked } from './inventoryLocks.js';
 import {
@@ -58,6 +60,7 @@ export function itemActionList(target, card) {
   const out = [];
   const add = (id, label, tone, extra) => out.push({ id, label, tone, off: false, why: '', attrs: null, ...(extra || null) });
   if (a.light) add('light', 'Light fire', 'primary');
+  if (a.carve) add('carve', say(SAY_ARROWS, 'arrows.carveButton'), undefined, { attrs: { 'data-carve-arrows': (target && target.key) || '' } });   /* v2.3.7201 (card ARW PR 2) */
   if (a.eat) add('eat', 'Eat', 'primary');
   if (a.open) add('open', 'Open Golden Ticket', 'primary');
   if (a.openChest) add('openChest', 'Claim', 'primary', { attrs: { 'data-open-chest': '' } });
@@ -104,6 +107,13 @@ export function runItemAction(id, target, card, ui, opts) {
   switch (id) {
     /* v2.3.853: logs no longer cook directly -- they light a campfire. */
     case 'light': firemakingBus.open(target.key); close(); return;
+    /* v2.3.7201 (card ARW PR 2): one log, 100 arrows -- the tap asks, with
+       the knife's sound; the worker's receipt plays the crouch and "+100"
+       (game/arrows.js onArrowsWire) */
+    case 'carve':
+      try { cue('woodwork'); } catch (e) { /* sound only */ }
+      try { act('carve_arrows', { log: target.key }); } catch (e) { /* socket gone */ }
+      close(); return;
     case 'eat': eatBus.open(target.key); close(); return;
     /* v2.3.2103: SEND AND WAIT -- the consume, the grant and the echo are all
        the worker's; the opId makes a retry converge instead of redeeming

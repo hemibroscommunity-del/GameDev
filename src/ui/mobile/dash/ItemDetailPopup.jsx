@@ -64,6 +64,8 @@ import {
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
 import { SAY } from '@/data/say/itemDetail.js';   /* v2.3.6321: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+import { SAY as SAY_ARROWS } from '@/data/say/arrows.js';   /* v2.3.7201 (card ARW PR 2) */
+import { arrowsOn, canCarve, isCarveLog } from '@/game/arrows.js';
 import { assetUrl } from '../../../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 /* v2.3.3516: the card's line for a gem, a shard with a gem in it, or the Rare
@@ -291,7 +293,7 @@ function resolveTarget(target) {
       const hw = hardenedWoodRecipe(HARDENED_WOOD_BY_LOG[key], !!SR._serverCaps.onetoone);
       info = say(SAY, 'itemDetail.logHarden', { n: hw.logCost, name: hw.name });
     }
-    else if (isLog) info = say(SAY, 'itemDetail.log');
+    else if (isLog) info = isCarveLog(key) && arrowsOn(SR) ? say(SAY_ARROWS, 'arrows.logInfo') : say(SAY, 'itemDetail.log');   /* v2.3.7201: a carve's 100 arrows too (card ARW PR 2) */
     else if (Object.prototype.hasOwnProperty.call(HARDENED_WOOD_RECIPES, key)) {
       const hw = hardenedWoodRecipe(key, !!(SR && SR._serverCaps && SR._serverCaps.onetoone));   /* v2.3.3981 */
       info = (SR && SR._serverCaps && SR._serverCaps.hardenmats)
@@ -331,6 +333,7 @@ function resolveTarget(target) {
          through an alias so the caps-audit can see the gate. */
       actions: {
         light: isLog && count > 0,
+        carve: canCarve(SR, key, count),   /* v2.3.7201: one log, 100 arrows (game/arrows.js; card ARW PR 2) */
         eat: (isCookedFish && count > 0) || (!!dish && (dish.slot === 'meal' || dish.slot === 'now') && count > 0 && dishesKnown)
           || (cropHeal > 0 && count > 0),   /* v2.3.3537: a crop, raw */
         open: isTicket && count > 0
