@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "1e5cd02624f9b75fb3943623deda95989211c5cf",
+  "tree": "802cd537e36653200ed9f58fd025d8f3e26319cb",
+  "committedAt": "2026-12-13T15:41:37Z",
+  "subject": "v2.3.7116 + v2.3.7117: the Bro tab's middle card, and the sideways screen, as the owner's mockups (card OG parts 42 and 43) (#2654)",
+  "files": 10306,
+  "bytes": 1173884240,
+  "listingSha256": "4df2d164ddf1aa279f6eb0c4876d24995472f9b2b2d3230950d3c9a7cad00bae",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
