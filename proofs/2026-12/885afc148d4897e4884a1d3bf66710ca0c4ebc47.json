@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "885afc148d4897e4884a1d3bf66710ca0c4ebc47",
+  "tree": "09978f4ce61b2c0129c1c9467b6e89d2c6aabb1c",
+  "committedAt": "2026-12-13T14:04:30-08:00",
+  "subject": "v2.3.7240: Round player HUD and full-width BroTown leaderboards (#2659)",
+  "files": 10312,
+  "bytes": 1173933890,
+  "listingSha256": "35cc520ad34182512e4e30d5b8c44bda7e704a2461e6cc8e85f57fd983db4a8b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
