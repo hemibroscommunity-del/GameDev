@@ -239,6 +239,8 @@ const OLD_FRAMES = [
     jackpot_deposit: { amount: 'count' },
     trade2_cancel: { id: 'id' },
     sheet_ask: { id: 'id' },   /* v2.3.6925 (card OG part 4): the player asked about */
+    /* v2.3.7200 (card ARW): the log a carve takes, one of the Woodworker's five */
+    carve_arrows: { log: ['wood_pine_log', 'wood_softwood', 'wood_hardwood', 'wood_cedar_wood', 'wood_maple_wood'] },
   };
   const held = Object.create(null);
   for (const r of [...WIRE_IN, ...WIRE_RELAY]) if (Object.prototype.hasOwnProperty.call(r, 'form')) held[r.name] = r.form;

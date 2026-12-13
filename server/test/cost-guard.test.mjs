@@ -1091,6 +1091,37 @@ const FAST = 110;
   check('25. a plant, a feed and a harvest write TWO (the sector and rpg:)', two(plant) && two(feed) && two(harvest), all);
 }
 
+/* ── 26. a minute of shooting, the bow's arrows (v2.3.7200, card ARW PR 1; arrows.js) ──
+   A shot takes an arrow from the bag and writes nothing itself: the count
+   rides the regen drain (`_regenDirty`), at most one put a REGEN_SAVE_MS
+   while shooting, and the player_state the phone already gets -- never a
+   message a shot.  Against `arrows: false` (a shot as before: nothing). */
+{
+  const shoot = async (flags) => {
+    const { room, tickFn, state } = await makeRoom();
+    Object.assign(room._liveFlags, flags || {});
+    const pid = 'cg_bow';
+    state.store.set('rpg:' + pid, { _v: 22, coins: 50, level: 5, inventory: { arrows: 1000 } });
+    const p = await join(room, pid);
+    const ps = room.playerState[pid];
+    ps.rangedWeapon = { type: 'bow', tier: 'common', tierMult: 1, name: 'pine bow' };
+    await run(room, tickFn, 15000);   /* the join's own saves settle first */
+    const w0 = state.writes.length, s0 = p.ws.sent;
+    let since = 0, shots = 0;
+    await run(room, tickFn, 60000, async (dt) => {
+      since += dt;
+      if (since >= 500) { since = 0; shots++; await send(room, p, { type: 'player_projectile', payload: { x: ps.x, y: ps.y, ang: 0, isStaff: false, ts: NOW } }); }
+    });
+    return { rpg: mine(state, pid, w0).filter((k) => k.startsWith('rpg:')).length, all: byPrefix(mine(state, pid, w0)), msgs: p.ws.sent - s0, shots, left: ps.inventory.arrows };
+  };
+  const on = await shoot(), off = await shoot({ arrows: false });
+  const lim = Math.ceil(60000 / 10000) + 1;
+  console.log('     26. a minute of shooting: ' + JSON.stringify({ on, off }));
+  check(`26. a minute of shooting (${on.shots} arrows) spends them, and writes your record at most once a REGEN_SAVE_MS (${on.rpg}, at most ${lim})`,
+    on.left === 1000 - on.shots && on.rpg <= lim, on);
+  check('26. ...and sends you no more messages than shooting free (`arrows: false`): never a message a shot', on.msgs <= off.msgs + 2 && off.left === 1000, { on: on.msgs, off: off.msgs });
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
 console.log('all cost-guard checks passed');

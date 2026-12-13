@@ -96,7 +96,12 @@ const room = new GameRoom(mockState, mockEnv);
    specials' own numbers, so they pay first, as an honest phone's swipe does
    -- two windows, so that a test of the LANE's limit meets the lane, not the
    window's shape. */
-const paySpecials = (ps, n = 2) => { ps._pveSpec = undefined; for (let i = 0; i < n; i++) room._pveSpecialPaid(ps, Date.now()); };
+const paySpecials = (ps, n = 2) => {
+  ps._pveSpec = undefined; for (let i = 0; i < n; i++) room._pveSpecialPaid(ps, Date.now());
+  /* v2.3.7200 (card ARW): a bow special is also its volley's relays, each
+     paying its arrow from the bag (arrows.js _arrowPay): the page's order */
+  if (ps.rangedWeapon) { (ps.inventory || (ps.inventory = {})).arrows = 1000; for (let i = 0; i < 3; i++) room._arrowPay(null, ps, { isSpecial: true }, Date.now()); }
+};
 
 const wsA = fakeWs('killer');
 const wsB = fakeWs('bystander');
@@ -721,6 +726,7 @@ for (const m of meadowMonsters) m._wanderPausedUntil = Date.now() + 600000;
   psA.weapon = null;
   psA.staffWeapon = { type: 'staff', tierMult: 1 };
   psA.rangedWeapon = { type: 'bow', tierMult: 1 };
+  (psA.inventory || (psA.inventory = {})).arrows = 1000;   /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   psA.power = 0; psA.mind = 0; psA.agility = 0; psA.weaponSpecs = {};
   if (psA._monHitCad) psA._monHitCad.clear(); psA._ss = undefined;   /* v2.3.5551: and the sword's swing (swordswing.js, ON): the next swing a cycle later, as in real play */
   const rs = meadowMonsters[7];

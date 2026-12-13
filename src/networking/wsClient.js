@@ -2398,6 +2398,20 @@ export function setupWebSocket(ctx) {
             { if (msg.from) break; try { onRiseChest(S, msg.payload, function (x, y, t, col) { pushDmgPopup(S, x, y, t, col || '#FFF6D6'); }); } catch (_re) { /* display only */ } break; }
           case 'make_traps_result':
             { try { onMakeTrapsResult(S, msg.payload); } catch (_te) { /* display only */ } break; }
+          /* v2.3.7200 (card ARW PR 1): the bow's arrows (server/src/arrows.js): a carve's
+             receipt, its refusal, a dry bow.  Private and PRIVILEGED there; a relayed copy
+             (`from`) is never taken.  Kept on the page's state for card ARW PR 2 to draw;
+             only from a worker that lists the cap (caps.arrows). */
+          case 'arrows_carved':
+          case 'carve_refused':
+          case 'arrows_out':
+            { if (msg.from || !(S._serverCaps && S._serverCaps.arrows)) break; S._arrowsWire = { t: msg.type, p: msg.payload || null }; break; }
+          /* v2.3.7200 (card ARW part 3): the arrows' switch thrown live (`arrows` or
+             `bowshot`, server/src/arrows.js _arrowsFlagChanged), as draw_gather: caps.arrows
+             as a join would now advertise it, so a bow the worker shoots free is never held
+             dry by the page's gate.  Privileged there; a relayed copy (`from`) is never taken. */
+          case 'arrows_cap':
+            { if (msg.from) break; if (S._serverCaps) S._serverCaps.arrows = msg.on ? 1 : undefined; break; }
           /* ═══ v2.3.3525: LIL BRO'S RACE (server/src/race.js) ═══
              The course and the gun, a flag touched, the end.  Here, in the
              direct switch, not the default branch: that hands everything to

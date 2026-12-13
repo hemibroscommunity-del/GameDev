@@ -103,6 +103,11 @@ const EXPECT = {
   trap_made:         (b, k, n) => { b[k] = trapsIn(b, k) + n; },                  // = trapsIn(ps) + count
   trap_sprung:       (b, k, n) => { b[k] = trapsIn(b, k) - n; if (b[k] <= 0) delete b[k]; },
   trap_legacy_in:    (b, k, n) => { b[k] = trapsIn(b, k) + n; },
+  /* v2.3.7200 (card ARW): arrows.js -- the reads the door's row names (born with it, no line before) */
+  arrow_logs:        haveLe(ownWholeFloor),                                       // one log: held - 1, <= 0 delete
+  arrow_made:        (b, k, n) => { b[k] = ownWholeFloor(b, k) + n; },
+  bow_shot:          haveLe(ownWholeFloor),                                       // one arrow: held - 1, <= 0 delete
+  arrow_welcome:     (b, k, n) => { b[k] = ownWholeFloor(b, k) + n; },
   gem_take:          haveGt((b, k) => (has(b, k) ? num(b[k]) : 0)),               // gems.js: have = num(bag[k]); if (have - t > 0) .. else delete
   gem_give:          (b, k, n) => { b[k] = (has(b, k) ? num(b[k]) : 0) + n; },
   shard_crack:       haveGt(ownWholeFloor),
@@ -468,8 +473,9 @@ setBagOneSum(true);
   check('8. every BAG_ROADS row has a class, a move or an escrow its other side', bf.length === 0, bf);
   const counts = {};
   for (const r of Object.values(BAG_ROADS)) counts[r.class] = (counts[r.class] || 0) + 1;
-  /* v2.3.5285: + the restore's two (restore, restore_vault: mints judged by their difference) */
-  check('8. at v2.3.5285: 34 mints, 25 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 34 && counts.burn === 25 && counts.escrow === 10 && counts.move === 2, counts);
+  /* v2.3.5285: + the restore's two (restore, restore_vault: mints judged by their difference).
+     v2.3.7200 (card ARW): + the arrows' two mints (arrow_made, arrow_welcome) and two burns (arrow_logs, bow_shot) */
+  check('8. at v2.3.7200: 36 mints, 27 burns, 10 escrows, 2 moves (a change of class is a change here)', counts.mint === 36 && counts.burn === 27 && counts.escrow === 10 && counts.move === 2, counts);
   const moves = Object.entries(BAG_ROADS).filter(([, r]) => r.class === 'move');
   check('8. every goods move lands by mail_item, the mail paid on (an escrow of inbox:)',
     moves.every(([, r]) => r.other === 'mail_item') && BAG_ROADS.mail_item.class === 'escrow' && BAG_ROADS.mail_item.other === 'inbox:', moves.map(([n, r]) => n + '>' + r.other));

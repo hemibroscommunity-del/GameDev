@@ -692,6 +692,31 @@ export const WIRE_OUT = [
     reqId: 'none', trust: {},
     absent: 'dropped: no payload is ignored; default: made 0 or absent shows nothing', bad: ['clamped'],
     answer: 'none' },
+  /* v2.3.7200 (card ARW): the bow's arrows (arrows.js), private.  Forged,
+     `arrows_carved` would show arrows that never reached a bag, `carve_refused`
+     a carve refused that the worker made, and `arrows_out` a dry bow that is
+     not. */
+  { name: 'arrows_carved', dir: 'out', at: 'arrows.js _handleCarveArrows; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
+    reqId: 'none', trust: {},
+    absent: 'dropped: no payload is ignored; default: no arrows keeps the phone\'s count', bad: ['clamped'],
+    answer: 'none' },
+  { name: 'carve_refused', dir: 'out', at: 'arrows.js _handleCarveArrows; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
+    reqId: 'none', trust: {},
+    absent: 'dropped: no payload is ignored; default: an unknown why shows the general words', bad: ['clamped'],
+    answer: 'none' },
+  /* v2.3.7200 (card ARW part 3): the arrows' switch thrown live (arrows.js
+     _arrowsFlagChanged) -- forged, it would gate a bow the worker shoots
+     free, or ungate one the worker holds to its arrows */
+  { name: 'arrows_cap', dir: 'out', at: 'arrows.js _arrowsFlagChanged; phone: wsClient direct',
+    wayIn: 'admin', envelope: 'room', phase: ['none checked'], mayStart: 'owner', doesWhat: ['reads'],
+    reqId: 'none', trust: {}, absent: 'default: a missing on reads as off', bad: ['taken'], answer: 'none' },
+  { name: 'arrows_out', dir: 'out', at: 'arrows.js _arrowsOutSay; phone: wsClient direct',
+    wayIn: 'socket', envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'],
+    reqId: 'none', trust: {},
+    absent: 'dropped: no payload is ignored; default: no arrows reads as 0', bad: ['clamped'],
+    answer: 'none' },
   /* why: the comment on make_traps_result's row (one comment of the old list, v2.3.5181) */
   { name: 'trap_armed', dir: 'out', at: 'trapping.js _handleTrapArm; phone: wsClient direct', wayIn: 'socket',
     envelope: 'direct', phase: ['none checked'], mayStart: 'system', doesWhat: ['reads'], reqId: 'monsterId',

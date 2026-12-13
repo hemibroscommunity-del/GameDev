@@ -123,6 +123,10 @@ const SCRATCH = {
      and the sitting it ended (playtrace.js): a sample, its one row its own
      record (`play_trace:`), never the character's */
   trace: ['_trace', '_traceDone'],
+  /* v2.3.7200 (card ARW): the bow's arrows (arrows.js): when the last arrow
+     was paid, a volley's, and whether `arrows_out` was said since -- the
+     count itself is the bag's, saved; these are the moment's */
+  arrows: ['_arw'],
 };
 /* Stepped in today: written meaning to last, in neither list.  Each is a
    line under Found in docs/plan/status/V.md, for the card whose file it is. */

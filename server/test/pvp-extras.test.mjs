@@ -95,6 +95,7 @@ function reset(k, x, opts = {}) {
   p.prog3.sk.sword.level = LV;
   p.weapon = { type: 'greatsword', name: 'sword', tierMult: 1.25, quality: 'normal', ...(opts.element ? { element1: opts.element } : null) };
   p.rangedWeapon = { type: 'bow', name: 'bow', tierMult: 1.25, quality: 'normal' };
+  (p.inventory || (p.inventory = {})).arrows = 1000;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   p.staffWeapon = { type: 'staff', name: 'staff', tierMult: 1.25, quality: 'normal' };
   p.shield = { name: 'Shield' };
   p.armor = null; p.legsArmor = null;
@@ -597,6 +598,7 @@ function monster(id, x, y, level) {
      yet") */
   resetAll(); T += 10000;
   room._pvpSpecialPaid(P.A, T);
+  room._arrowPay(sess('A'), P.A, { isSpecial: true }, T);   /* v2.3.7200 (card ARW): the volley's arrow relayed and paid first, the page's own order */
   const a1 = claim('ranged', { special: true, part: 3 });
   check('a volley arrow lands on a player', !!a1.length && a1[0].dmgTaken > 0, a1);
   const after = [];

@@ -287,7 +287,7 @@ const A = room.playerState.bp_six_a;
   check('5: ...the old placed total (78) back to the point', !!p3 && total(p3) === 78, p3 && total(p3));
   check('5: skills, XP, gold and the bag kept', !!p3 && p3.sk.sword.level === 12 && p3.sk.sword.xp === 90 && p3.sk.bow.xp === 3 && P.coins === 321 && P.inventory.wood_pine === 4 && P.level === 12, p3 && { sk: p3.sk, coins: P.coins });
   const saved = state._store.get('rpg:' + id);
-  check('5: the deal is saved, stamped (sxr), at schema 23', !!saved && saved.prog3.sxr === SIX_REDEAL && saved._v === RPG_SCHEMA_VERSION && RPG_SCHEMA_VERSION === 23 && saved.prog3.free === 66, saved && { sxr: saved.prog3.sxr, v: saved._v, free: saved.prog3.free });
+  check('5: the deal is saved, stamped (sxr), at schema 23', !!saved && saved.prog3.sxr === SIX_REDEAL && saved._v === RPG_SCHEMA_VERSION && RPG_SCHEMA_VERSION >= 23 /* v2.3.7200: 24, arrows-welcome */ && saved.prog3.free === 66, saved && { sxr: saved.prog3.sxr, v: saved._v, free: saved.prog3.free });
   await spend(ws, 'def'); await spend(ws, 'dmg', 'sword');
   room._saveRpg(id, P);
   await room.webSocketClose(ws); room.sessions.delete(ws);

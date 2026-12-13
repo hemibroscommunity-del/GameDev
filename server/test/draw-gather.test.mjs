@@ -107,6 +107,7 @@ let mid = 0;
 function arm(p, slot) {
   p.ps.weapon = { type: 'sword', name: 'sword', tierMult: 1.25, quality: 'normal' };
   p.ps.rangedWeapon = { type: 'bow', tierMult: 1 };
+  (p.ps.inventory || (p.ps.inventory = {})).arrows = 1000;  /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   p.ps.staffWeapon = { type: 'staff', tierMult: 1 };
   p.ps.activeSlot = slot || 'ranged';
   p.ps.z = ZONE; p.ps.x = 500; p.ps.y = 500;

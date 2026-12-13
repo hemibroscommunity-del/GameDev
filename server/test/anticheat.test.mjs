@@ -1388,6 +1388,7 @@ room._recomputeMaxes(psA); room._recomputeMaxes(psB);
   psM.dead = false; psM.dying = false; psM.disconnected = false;
   psM.z = 'meadow'; psM.x = tgt.x + 1300; psM.y = tgt.y;
   psM.rangedWeapon = { type: 'bow', tierMult: 1 };
+  (psM.inventory || (psM.inventory = {})).arrows = 100;   /* v2.3.7200 (card ARW): a bow shoots arrows from the bag */
   tgt.hp = hp0; delete psM._monHitCad; psM._ss = undefined;
   await room.webSocketMessage(wsM, JSON.stringify({
     type: 'monster_damage', payload: { monsterId: tgt.id, zone: 'meadow', slot: 'ranged' },
