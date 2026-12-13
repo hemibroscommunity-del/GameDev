@@ -1301,6 +1301,7 @@ The owner sent the three edits (2026-12-11), each five facings in a row
   sabatons), smoothed down the figure: the breastplate 44 px, the thigh 39,
   about a quarter over him as the other facings' plates are over him. Only
   east (and its mirror, west) changed; the arms' shoulder tuck re-cut with it.
+  The owner, shown it: *"Looks good. What's next"*.
 
 ### His armour on his run, a test facing you first: its prompts (v2.3.7165)
 
