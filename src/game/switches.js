@@ -305,6 +305,7 @@ const FORMS = {
   'playvwlive': '1',
   'plusminus': '0',
   'pointsfly': '0',
+  'pointstraining': '0',
   'poolkeep': '',
   'popupworld': '',
   'portraitgentle': '0|off|false',

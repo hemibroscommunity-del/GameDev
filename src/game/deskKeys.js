@@ -24,6 +24,7 @@
    NEVER WITH Ctrl, Cmd OR Alt: those are the browser's (Ctrl+P prints, Cmd+L
    is the address bar, Ctrl+J the downloads).  Nothing here imports React:
    NavRail reads NAV_KEYS. */
+import { pointsShortcut, openPoints } from '@/ui/mobile/sheet/pointsRoute.js';
 import { dashboardPanelBus } from '@/ui/mobile/dashboardPanelBus.js';
 import { dashMinBus } from '@/ui/mobile/dashMinBus.js';
 import { playIsLandscape } from '@/ui/mobile/playViewport.js';
@@ -91,6 +92,7 @@ export function navKey(id) {
      pressed with its own up closes the dashboard (dashNav.js dashNavKey) */
   if (bus.frameOn && bus.frameOn()) { bus.key(id); return; }
   const open = bus.state.mode === 'expanded';
+  if (id === 'hero' && pointsShortcut && !(open && bus.root() === id)) { openPoints(); return; }
   if (id === 'dashboard') {
     if (playIsLandscape()) {
       if (open && bus.root() === 'dashboard') bus.toBar();

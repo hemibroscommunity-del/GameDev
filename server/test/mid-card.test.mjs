@@ -76,8 +76,11 @@ check('1c its row in the switches\' table', /name: '\?midcard'/.test(src('tools/
     && /position: 'relative', zIndex: 1, width: m\.col/.test(mid) && mid.indexOf('data-onebro-fig') < mid.indexOf('<StatColumn'));
   check('3d sizes from the box, never measured', /midCardBox\(cw, bodyH, !!row\)/.test(mid) && !/getBoundingClientRect|clientWidth|offsetWidth/.test(mid));
   const lr = card.slice(card.indexOf('function LevelRow'), card.indexOf('function WeaponPage'));
-  check('3e the weapons\' row keeps the chips\' hooks and opens the page', /data-onebro-chip=\{cat\}/.test(lr) && /data-lv=\{lvl\}/.test(lr)
-    && /'data-xpbar': k\.p3cat/.test(lr) && /oneBroBus\.go\(\{ open: \{ kind: 'weapon', cat \} \}\)/.test(lr) && /data-onebro-dot=\{cat\}/.test(lr));
+  check('3e the weapons\' row keeps the chips\' hooks and passes the tapped weapon', /data-onebro-chip=\{cat\}/.test(lr) && /data-lv=\{lvl\}/.test(lr)
+    && /'data-xpbar': k\.p3cat/.test(lr) && /onClick=\{stop\(\(\) => openWeaponChip\(cat\)\)\}/.test(lr) && /data-onebro-dot=\{cat\}/.test(lr));
+  const route = card.slice(card.indexOf('function openWeaponChip('), card.indexOf('function chipStates('));
+  check('3e2 the tapped weapon opens its Points tab', /if \(pointsTraining\) openPoints\(cat\)/.test(route));
+  check('3e3 ?pointstraining=0 keeps the weapon page', /else oneBroBus\.go\(\{ open: \{ kind: 'weapon', cat \} \}\)/.test(route));
   check('3f the weapons\' row draws no XP bar (the mockup)', !/<Thin /.test(lr));
   const badges = src('src/ui/mobile/dash/StatBadges.jsx');
   const col = badges.slice(badges.indexOf('function ColRow'), badges.indexOf('/* a point\'s picture and word'));

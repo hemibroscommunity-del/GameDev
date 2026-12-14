@@ -48,6 +48,9 @@ import { playIsLandscape, panelVw } from '../playViewport.js';                  
 import { deskWideActive } from '../../deskWide.js';                               /* v2.3.3687: a computer's taller column */
 import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            /* v2.3.3324: a stat's name whole or short, never cut */
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
+import { PointsTraining } from './PointsTraining.jsx';
+import { pointsTraining } from './pointsRoute.js';
+import { isSixPointsEnabled } from '../../../data/prog3.js';
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
 import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
 import { pointsBack } from '../../../game/oneBro.js';      /* v2.3.6932: Points left by another road (card OG part 12) */
@@ -896,6 +899,11 @@ export const HeroExpanded = () => {
           onPoints={() => setSection('Build')} />
       </div>
     );
+  }
+  /* v2.3.7241: keep the existing window for workers with the earlier two-pool rules. */
+  if (section === 'Build' && p3 && pointsTraining && isSixPointsEnabled()) {
+    return <PointsTraining R={R} S={S} requested={selCat || buildCatState}
+      onClose={() => { setSection('Card'); oneBroPointsBack(); }} />;
   }
   const popupLabel = SECTION_LABEL[section] || section;
   const popupHead = (

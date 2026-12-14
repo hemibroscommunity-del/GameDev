@@ -169,6 +169,13 @@ for (const [w, h] of [[122, 37], [135, 33], [98, 37], [300, 37], [60, 20], [40, 
   if (!L.tag) check(`6e ${w}x${h}: a level beside its picture fits the cell`, L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) + 2 <= L.cell, L);
 }
 check('6f a wide row: the level beside its picture', broShowLevels(300, 37, 3).tag === false, broShowLevels(300, 37, 3));
+/* v2.3.7241: Info's direct Points shortcuts use the same 2 px gap at
+   every width. Leave room for level 99 even on a level-one character. */
+for (const [w, h, minPic] of [[122, 37, 20], [132, 30, 24]]) {
+  const L = broShowLevels(w, h, 3, 2, true);
+  check(`6f2 ${w}x${h}: the icon and level fit side by side`, !L.tag && L.pic >= minPic && L.font >= BRO_SHOW.FONT_MIN &&
+    L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) <= L.cell, L);
+}
 check('6g the card draws the row at the card\'s width, upright and sideways', /<ShowLevels R=\{R\} h=\{m\.row\} w=\{cw\} \/>/.test(CARD) && /<ShowLevels R=\{R\} h=\{rowH\} w=\{Math\.max\(0, cw - fw - 6\)\} \/>/.test(CARD));
 
 console.log(`bro-show: ${passes} passed, ${failures} failed`);
