@@ -107,14 +107,6 @@ function selfStandIns(fx, out) {
 }
 
 const MONSTER_CELL = 256;   /* a look's cell (liveScalePx is measured against it) */
-/* A sprite anchored at its own feet: the ground point is where its origin
-   lands in the display's parent space. */
-function anchoredFeet(display, spr) {
-  return {
-    x: display.x + spr.x * display.scale.x,
-    y: display.y + spr.y * display.scale.y,
-  };
-}
 
 /**
  * The figures that cast a shadow this frame.
@@ -125,20 +117,56 @@ function anchoredFeet(display, spr) {
 let _worldCasts = true;
 export function setWorldCasts(on) { _worldCasts = !!on; }
 
+function _takeRec(recPool, idx) {
+  let r = recPool[idx];
+  if (!r) r = recPool[idx] = { key: '', px: 0, py: 0, sprites: null, present: true, standIns: 0, flat: null, noHold: false, depth: null };
+  r.present = true;
+  r.standIns = 0;
+  r.flat = null;
+  r.noHold = false;
+  r.depth = null;
+  return r;
+}
+
+function _takeOneSpr(oneSprPool, idx, sp) {
+  let a = oneSprPool[idx];
+  if (!a) a = oneSprPool[idx] = [sp];
+  else a[0] = sp;
+  return a;
+}
+
 export function collectCasters(S, er, fx, zone) {
-  const out = [];
-  if (!er) return out;
+  if (!er) return [];
+  /* v2.3.7193: reuse caster output array, caster records, and sprite lists per
+     renderer instance (eliminates ~400-500 object/array allocations per daytime
+     frame with zero module-level mutable state). Non-player casters never swap
+     to stand-ins so they pass noHold: true. */
+  let pools = er._casterPools;
+  if (!pools) {
+    pools = er._casterPools = { out: [], rec: [], one: [], self: [], peer: [] };
+  }
+  const out = pools.out;
+  const recPool = pools.rec;
+  const onePool = pools.one;
+  const selfSprites = pools.self;
+  const peerPool = pools.peer;
+  out.length = 0;
+  let ri = 0, oi = 0, pi = 0;
 
   /* you */
   const pd = er.playerDisplay;
   /* v2.3.3003: not while you swim -- only your head is out of the water
      (rendering/swimFx.js marks the figure with how far under it is) */
   if (pd && !pd.destroyed && S && S.player && !(pd._swimK > 0)) {
-    const sprites = [];
+    const sprites = selfSprites;
+    sprites.length = 0;
     if (pd.visible) walkDisplay(pd, sprites, pd._uiLayer);
     const own = sprites.length;
     selfStandIns(fx, sprites);
-    out.push({ key: 'self', px: figureFeetX(pd), py: figureFeetY(pd), sprites, alive: true, standIns: sprites.length - own });
+    const r = _takeRec(recPool, ri++);
+    r.key = 'self'; r.px = figureFeetX(pd); r.py = figureFeetY(pd);
+    r.sprites = sprites; r.standIns = sprites.length - own;
+    out.push(r);
   }
 
   /* other players in this zone */
@@ -148,11 +176,17 @@ export function collectCasters(S, er, fx, zone) {
       if (!d || d.destroyed || d._swimK > 0) continue;   /* v2.3.3003: a swimmer casts nothing */
       const o = others && others[id];
       const here = !!(o && (o.zone || o.z || 'town') === zone && !o._isDead);
-      const sprites = [];
+      let sprites = peerPool[pi];
+      if (!sprites) sprites = peerPool[pi] = [];
+      sprites.length = 0;
       if (d.visible) walkDisplay(d, sprites, d._uiLayer);
       peerStandIns(fx, id, sprites);
       if (!sprites.length && !here) continue;
-      out.push({ key: 'p:' + id, px: figureFeetX(d), py: figureFeetY(d), sprites, alive: here });
+      pi++;
+      const r = _takeRec(recPool, ri++);
+      r.key = 'p:' + id; r.px = figureFeetX(d); r.py = figureFeetY(d);
+      r.sprites = sprites; r.present = here;
+      out.push(r);
     }
   }
 
@@ -161,8 +195,13 @@ export function collectCasters(S, er, fx, zone) {
     for (const [id, d] of er.npcDisplays) {
       const f = d && !d.destroyed && d.visible && d._fig;
       if (!f || !f.visible) continue;
-      const g = anchoredFeet(d, f);
-      out.push({ key: 'n:' + id, px: g.x, py: g.y, sprites: [f], alive: true });
+      const r = _takeRec(recPool, ri++);
+      r.key = 'n:' + id;
+      r.px = d.x + f.x * d.scale.x;
+      r.py = d.y + f.y * d.scale.y;
+      r.sprites = _takeOneSpr(onePool, oi++, f);
+      r.noHold = true;
+      out.push(r);
     }
   }
 
@@ -172,7 +211,6 @@ export function collectCasters(S, er, fx, zone) {
     for (const [id, d] of er.monsterDisplays) {
       const b = d && !d.destroyed && d.visible && d._spriteBody;
       if (!b || !b.visible) continue;
-      const g = anchoredFeet(d, b);
       /* ═══ v2.3.4493: A LOOK WHOSE FEET ARE NOT ON ITS CELL'S BOTTOM ROW ═══
          The owner: "the water frogs currently have floating shadows and need fixed."  A look's body
          (MONSTER_VARIANTS) is anchored at the BOTTOM of its 256 px cell, and rule 3 above took that
@@ -193,7 +231,14 @@ export function collectCasters(S, er, fx, zone) {
       /* v2.3.4511: ...and a squat look's shadow is its footprint (`shadowFlat`), not cast like a standing
          figure's: the owner, of the frog's once it hung from the feet, "The water frog shadow is too
          far south of the sprite" (shadows.js) */
-      out.push({ key: 'm:' + id, px: g.x, py: g.y - pad, sprites: [b], alive: true, flat: v && v.shadowFlat ? v.shadowFlat : null });
+      const r = _takeRec(recPool, ri++);
+      r.key = 'm:' + id;
+      r.px = d.x + b.x * d.scale.x;
+      r.py = d.y + b.y * d.scale.y - pad;
+      r.sprites = _takeOneSpr(onePool, oi++, b);
+      r.flat = v && v.shadowFlat ? v.shadowFlat : null;
+      r.noHold = true;
+      out.push(r);
     }
   }
 
@@ -226,10 +271,25 @@ export function collectCasters(S, er, fx, zone) {
         /* v2.3.2817: with the pieces worldLife cut out of it (the signs, the
            flags), which cast through the same columns -- shadows.js
            _placePieces */
-        if (g.bottoms) out.push({ key: 'prop:' + id, depth: { spr, g, back: fp.y0, pieces: spr._lifePieces || null }, alive: true });
+        if (g.bottoms) {
+          const r = _takeRec(recPool, ri++);
+          r.key = 'prop:' + id;
+          r.sprites = null;
+          r.noHold = true;
+          let dep = r._dep;
+          if (!dep) dep = r._dep = { spr: null, g: null, back: 0, pieces: null };
+          dep.spr = spr; dep.g = g; dep.back = fp.y0; dep.pieces = spr._lifePieces || null;
+          r.depth = dep;
+          out.push(r);
+        }
         continue;
       }
-      out.push({ key: 'prop:' + id, px: spr.x, py: fp ? (fp.y0 + fp.y1) / 2 : spr.y, sprites: [spr], alive: true });
+      const r = _takeRec(recPool, ri++);
+      r.key = 'prop:' + id;
+      r.px = spr.x; r.py = fp ? (fp.y0 + fp.y1) / 2 : spr.y;
+      r.sprites = _takeOneSpr(onePool, oi++, spr);
+      r.noHold = true;
+      out.push(r);
     }
   }
   const nodes = S && S.gatherNodes;
@@ -238,7 +298,12 @@ export function collectCasters(S, er, fx, zone) {
       const n = nodes[i];
       const s = n && n._pixiSprite;
       if (!s || s.destroyed || !s.visible || !s._groundDy) continue;   /* a fishing hole lies flat: no base, no shadow */
-      out.push({ key: 'node:' + (n.id != null ? n.id : i), px: s.x, py: s.y + s._groundDy, sprites: [s], alive: true });
+      const r = _takeRec(recPool, ri++);
+      r.key = 'node:' + (n.id != null ? n.id : i);
+      r.px = s.x; r.py = s.y + s._groundDy;
+      r.sprites = _takeOneSpr(onePool, oi++, s);
+      r.noHold = true;
+      out.push(r);
     }
   }
   /* v2.3.3000: the Wheel's trees, rocks, props and buildings -- the

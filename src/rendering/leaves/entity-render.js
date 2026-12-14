@@ -33,3 +33,53 @@ export function _hideExceptDeep(display, keep) {
     }
   }
 }
+
+/* ── v2.3.7193: hoisted key lists & pure Pixi stand-in/z-order helpers ── */
+export const _FRONT_REF_KEYS = Object.freeze([
+  '_bodyHead', '_bodyTorso', '_bodyLegs',
+  '_gearLegs', '_gearShirt', '_gearChest',
+  '_gearShoulders', '_gearHead', '_shirtSprite',
+]);
+export const _PEER_STANDIN_HIDE_KEYS = Object.freeze([
+  '_headwearSprite', '_facialHairSprite', '_eyewearSprite', '_eyeStyleSprite',
+  '_speciesSprite', '_hairSprite', '_shirtSprite',
+  '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead',
+  '_capeSprite', '_capeBackSprite',
+]);
+export const _LOCAL_STANDIN_HIDE_KEYS = Object.freeze([
+  '_traitFace', '_headwearSprite', '_facialHairSprite', '_eyewearSprite',
+  '_eyeStyleSprite', '_speciesSprite', '_hairSprite', '_shirtSprite',
+  '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead',
+  '_capeSprite', '_capeBackSprite', '_southTop', '_southLegs',
+]);
+export function _findFrontRefIdx(display, bodyIdx) {
+  let frontRefIdx = bodyIdx;
+  for (let i = 0; i < _FRONT_REF_KEYS.length; i++) {
+    const r = display[_FRONT_REF_KEYS[i]];
+    if (r && r.visible) {
+      const idx = display.getChildIndex(r);
+      if (idx > frontRefIdx) frontRefIdx = idx;
+    }
+  }
+  return frontRefIdx;
+}
+export function _hideStandInDisplay(display, body, keys, hideBodyRegionsFn, hideWeapon) {
+  if (display._spriteBody && display._spriteBody.visible) display._spriteBody.visible = false;
+  if (body && body.visible) body.visible = false;
+  hideBodyRegionsFn(display);
+  for (let i = 0; i < keys.length; i++) {
+    const s = display[keys[i]];
+    if (s && s.visible) s.visible = false;
+  }
+  if (display._capeHoodMask) display._capeHoodMask._btReady = false;
+  if (hideWeapon && display._weaponContainer && display._weaponContainer.visible) {
+    display._weaponContainer.visible = false;
+  }
+}
+export function _freshSet(holder, key) {
+  const s = holder[key] || (holder[key] = new Set());
+  s.clear();
+  return s;
+}
+
+

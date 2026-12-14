@@ -96,16 +96,20 @@ function bodyBox(d, sb, out) {
   if (!fr) return null;
   const fw = fr.width, fh = fr.height;
   const ax = sb.anchor ? sb.anchor.x : 0, ay = sb.anchor ? sb.anchor.y : 0;
-  const us = [-ax * fw, (1 - ax) * fw], vs = [-ay * fh, (1 - ay) * fh];
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const u of us) {
-    for (const v of vs) {
-      const px = sb.x + sb.scale.x * u, py = sb.y + sb.scale.y * v;
-      const X = d.x + d.scale.x * px, Y = d.y + d.scale.y * py;
-      if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
-    }
-  }
-  out.x0 = x0; out.y0 = y0; out.x1 = x1; out.y1 = y1;
+  /* v2.3.7193: compute axis-aligned corners directly without allocating
+     two temporary arrays (us, vs) per monster per frame. */
+  const u0 = -ax * fw, u1 = (1 - ax) * fw;
+  const v0 = -ay * fh, v1 = (1 - ay) * fh;
+  const sx = sb.scale.x, sy = sb.scale.y;
+  const dsx = d.scale.x, dsy = d.scale.y;
+  const X0 = d.x + dsx * (sb.x + sx * u0);
+  const X1 = d.x + dsx * (sb.x + sx * u1);
+  const Y0 = d.y + dsy * (sb.y + sy * v0);
+  const Y1 = d.y + dsy * (sb.y + sy * v1);
+  out.x0 = X0 < X1 ? X0 : X1;
+  out.x1 = X0 < X1 ? X1 : X0;
+  out.y0 = Y0 < Y1 ? Y0 : Y1;
+  out.y1 = Y0 < Y1 ? Y1 : Y0;
   return out;
 }
 
@@ -119,7 +123,9 @@ export class MonsterSilhouettes {
     this._things = [];       /* reused records, one a thing drawn: no garbage a frame */
     this._n = 0;
     this._cands = [];        /* reused records, one a monster drawn */
+    this._candPool = [];     /* v2.3.7193: pooled spare records so cands.length === nc when sorting */
     this._nc = 0;
+    this._chain = [];        /* v2.3.7193: reused transform chain array in _place */
     this._seen = new Set();
     this._box = { x0: 0, y0: 0, x1: 0, y1: 0 };
     this._add = (s, pic, foot, x0, y0, x1, y1) => {
@@ -143,17 +149,20 @@ export class MonsterSilhouettes {
     if (!MonsterSilhouettes.on() || !displays || !displays.size) { if (this.recs.size) this._sweep(now, null); return; }
     /* the monsters drawn, nearest you first */
     const cands = this._cands;
+    const candPool = this._candPool;
     let nc = 0;
     for (const [id, d] of displays) {
       if (!d || d.destroyed || !d.visible || d.renderable === false || !d.parent || d._deathFx || (alive && !alive.has(id))) continue;
       const sb = d._spriteBody;
       if (!sb || sb.destroyed || !sb.visible || !sb.texture || sb.texture === Texture.EMPTY || !sb.texture.source) continue;
       const dx = d.x - px, dy = d.y - py;
-      let c = cands[nc];
-      if (!c) c = cands[nc] = { id: null, d: null, sb: null, dist: 0 };
+      let c = candPool[nc];
+      if (!c) c = candPool[nc] = { id: null, d: null, sb: null, dist: 0 };
       c.id = id; c.d = d; c.sb = sb; c.dist = dx * dx + dy * dy;
+      cands[nc] = c;
       nc++;
     }
+    cands.length = nc;
     this._nc = nc;
     if (!nc) { if (this.recs.size) this._sweep(now, null); return; }
     this._n = 0;
@@ -161,10 +170,8 @@ export class MonsterSilhouettes {
     const seen = this._seen;
     seen.clear();
     if (this._n) {
-      /* nearest first; the spare records past nc (a frame with fewer
-         monsters) kept for the next, sorted last */
-      for (let i = nc; i < cands.length; i++) cands[i].dist = Infinity;
-      cands.sort(byDist);
+      /* v2.3.7193: sort only the active nc entries (not the high-water pool). */
+      if (nc > 1) cands.sort(byDist);
       for (let i = 0; i < nc && seen.size < MAX; i++) {
         const { id, d, sb } = cands[i];
         const box = bodyBox(d, sb, this._box);
@@ -224,16 +231,18 @@ export class MonsterSilhouettes {
     if (root._ridesOn !== host) root._ridesOn = host;
     r.host = host;
     const m = this._m;
+    const chain = this._chain;
     /* the mask: the thing's own picture where the thing draws it */
     host.updateLocalTransform();
     m.copyFrom(host.localTransform);
     m.tx -= root.x; m.ty -= root.y;
     if (hostPic !== host) {
       let c = hostPic;
-      const chain = [];
+      chain.length = 0;
       while (c && c !== host) { chain.push(c); c = c.parent; }
-      if (c !== host) return false;
+      if (c !== host) { chain.length = 0; return false; }
       for (let k = chain.length - 1; k >= 0; k--) { chain[k].updateLocalTransform(); m.append(chain[k].localTransform); }
+      chain.length = 0;
     }
     const pic = r.pic;
     if (pic.texture !== hostPic.texture) pic.texture = hostPic.texture;
@@ -245,10 +254,11 @@ export class MonsterSilhouettes {
     m.copyFrom(d.localTransform);
     m.tx -= root.x; m.ty -= root.y;
     let c = sb;
-    const chain = [];
+    chain.length = 0;
     while (c && c !== d) { chain.push(c); c = c.parent; }
-    if (c !== d) return false;
+    if (c !== d) { chain.length = 0; return false; }
     for (let k = chain.length - 1; k >= 0; k--) { chain[k].updateLocalTransform(); m.append(chain[k].localTransform); }
+    chain.length = 0;
     const body = r.body;
     if (body.texture !== sb.texture) body.texture = sb.texture;
     body.anchor.set(sb.anchor.x, sb.anchor.y);

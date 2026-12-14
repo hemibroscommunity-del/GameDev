@@ -857,6 +857,32 @@ function sweep(now) {
  * caller draws the old way).  `entries`: [[rowEntry, [r, g, b] | null], ...]
  * in the set's own range of the row (LOOK_ROW_RANGES).
  */
+/* v2.3.7193: hoisted out of lookFrames() so 60 Hz cache hits never allocate a closure */
+function _makeOneFrame(sh, look, mirror, i) {
+  const f = sh.frameAt(i);
+  const t = lookSheetTexture(sh, f);   /* v2.3.4993: in its page */
+  t._btLook = look;
+  t._btLookMirror = mirror;
+  t.__btIx = f.i; t.__btN = f.n;
+  return t;
+}
+
+/* v2.3.7193: zero-alloc key builder without .map().join() arrays on 60 Hz lookups */
+function _entriesKey(entries) {
+  let k = '';
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (i) k += '/';
+    k += e[0] + ':' + tkey(e[1]);
+  }
+  return k;
+}
+
+function _hasAnyColor(entries) {
+  for (let i = 0; i < entries.length; i++) if (entries[i][1]) return true;
+  return false;
+}
+
 function lookFrames(set, sheet, entries, opts, frameIdx) {
   if (!lookPaletteOn()) return null;
   if (_ok === null) prewarmProgram();   /* not built behind the loading screen (no renderer then): now */
@@ -869,14 +895,15 @@ function lookFrames(set, sheet, entries, opts, frameIdx) {
      numbers too, as drawn: its shipped sheet is full colour (Pixi's own
      program), which the light never reaches.  One row of the colours' atlas;
      `?lit=0`: its shipped sheet, as before */
-  if (!(opts && opts.asDrawn) && _lookLit !== true && !entries.some((e) => e[1])) return null;
-  const sh = _sheets[set + '/' + sheet];
+  if (!(opts && opts.asDrawn) && _lookLit !== true && !_hasAnyColor(entries)) return null;
+  const sheetKey = set + '/' + sheet;
+  const sh = _sheets[sheetKey];
   if (!sh) return null;
   /* v2.3.3737 (P2): `opts.key` -- the caller's own key for these entries
      (a printed shirt's ~55, not joined every frame); `opts.mirror` -- the
      flipped facings' frames, a texture list of their own, the flag to the
      shader (a print pre-flipped there, as the old path's 'm' bake) */
-  const key = (opts && opts.key) || entries.map((e) => e[0] + ':' + tkey(e[1])).join('/');
+  const key = (opts && opts.key) || _entriesKey(entries);
   const mirror = !!(opts && opts.mirror);
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   let look = _looks.get(key);
@@ -890,15 +917,7 @@ function lookFrames(set, sheet, entries, opts, frameIdx) {
   }
   look.used = now;
   sweep(now);
-  const name = set + '/' + sheet + (mirror ? '#m' : '');
-  const makeOne = (i) => {
-    const f = sh.frameAt(i);
-    const t = lookSheetTexture(sh, f);   /* v2.3.4993: in its page */
-    t._btLook = look;
-    t._btLookMirror = mirror;
-    t.__btIx = f.i; t.__btN = f.n;
-    return t;
-  };
+  const name = mirror ? (sheetKey + '#m') : sheetKey;
   let list = look.tex[name];
   /* v2.3.7185: single-frame draws materialize only the frame drawn (sparse array),
      saving hundreds of unused Pixi Textures + Rectangles across standing/idle sheets. */
@@ -907,13 +926,13 @@ function lookFrames(set, sheet, entries, opts, frameIdx) {
     if (!n) return null;
     if (!list) list = look.tex[name] = new Array(n);
     const idx = ((frameIdx % n) + n) % n;
-    return list[idx] || (list[idx] = makeOne(idx));
+    return list[idx] || (list[idx] = _makeOneFrame(sh, look, mirror, idx));
   }
   if (!list) {
     list = look.tex[name] = new Array(sh.n);
-    for (let i = 0; i < sh.n; i++) list[i] = makeOne(i);
+    for (let i = 0; i < sh.n; i++) list[i] = _makeOneFrame(sh, look, mirror, i);
   } else if (heapTrimOn()) {
-    for (let i = 0; i < sh.n; i++) if (!list[i]) list[i] = makeOne(i);
+    for (let i = 0; i < sh.n; i++) if (!list[i]) list[i] = _makeOneFrame(sh, look, mirror, i);
   }
   return list;
 }
@@ -936,6 +955,25 @@ export function getLookPartFrames(set, sheet, entries, opts) {
  * only on a sheet with an eye.
  */
 export function getLookFrame(pose, dir, frameIdx, skinT, pantsT, shoesT, eyeT) {
+  /* v2.3.7193: zero-allocation fast path on cached body looks (avoids 5 array
+     allocs + .map().join() on every 60 Hz player/peer/townsperson lookup).
+     Delegates to lookFrames on miss/off so lookPaletteOn() keeps TRAPS §340 callers. */
+  if (_ok === true && _wanted && !clientOff('lookpalette')) {
+    if (_lookLit !== true && !skinT && !pantsT && !shoesT && !eyeT) return null;
+    const sheetKey = 'body/' + pose + '-' + dir;
+    const sh = _sheets[sheetKey];
+    const look = sh && _looks.get('1:' + tkey(skinT) + '/2:' + tkey(pantsT) + '/3:' + tkey(shoesT) + '/4:' + tkey(eyeT));
+    const list = look && look.tex[sheetKey];
+    if (list) {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      look.used = now;
+      sweep(now);
+      if (!sh.n) return null;
+      const idx = ((frameIdx % sh.n) + sh.n) % sh.n;
+      if (list[idx]) return list[idx];
+      if (heapTrimOn()) return (list[idx] = _makeOneFrame(sh, look, false, idx));
+    }
+  }
   return getLookPartFrame('body', pose + '-' + dir, frameIdx, [[1, skinT], [2, pantsT], [3, shoesT], [4, eyeT]]);
 }
 
