@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "dfecbe9e31dfde7b4a22f81c5976ea8420b9da0c",
+  "tree": "a4197a6af067b039c9d06563b5ecc23aea781faa",
+  "committedAt": "2026-12-14T06:52:43-08:00",
+  "subject": "v2.3.7241: Plan weapon and Body upgrades with an optional combat demo (#2660)",
+  "files": 10320,
+  "bytes": 1173988201,
+  "listingSha256": "220ba4a1edce2e0f659b3e2695f350502f5754ed89aba953dd1d502746fe6559",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
