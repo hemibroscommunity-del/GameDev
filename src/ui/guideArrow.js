@@ -38,7 +38,7 @@
  * Mounted by QuestCoach.jsx (startGuideArrow), beside the coach it helps.
  */
 import { gearFlashWants, gearFlashSelectors } from './mobile/gearFlash.js';
-import { pointsTipWanted, pointsTipDone } from '../game/pointsTips.js';
+import { pointsTipWanted, pointsTipDone, pointsWaiting } from '../game/pointsTips.js';
 import { deskWords, onComputer } from '../game/deskWords.js';
 import { mcSwipes } from '../game/manualCombat.js';   /* v2.3.4396: a sword's or a bow's special is armed, then made */
 import { ownedWeaponSlots } from '../game/weaponSlots.js';   /* v2.3.4130: the swap lesson */
@@ -347,7 +347,9 @@ export function guideOwedAgain(rpg) {
   if (!killedAny(rpg)) out.push('combat');   /* v2.3.4343 */
   if (q.smith_2 !== 'turnedIn') out.push('forge');   /* v2.3.4196 */   /* v2.3.4130 */
   const p3 = rpg.prog3;
-  if (p3 && typeof p3 === 'object' && !pointsTipDone(rpg) && !(Number(p3.pool) > 0) && !(Number(p3.shared) > 0)) out.push('points');
+  /* v2.3.7241: six flexible points also count. A player saving them has
+     already earned a level, so don't keep restarting the first lesson. */
+  if (p3 && typeof p3 === 'object' && !pointsTipDone(rpg) && !pointsWaiting(rpg).total) out.push('points');
   return out;
 }
 
@@ -446,7 +448,7 @@ let _stopFollow = null;
    there is room -- the Mayor's step, whose coach card stands over his head.
    v2.3.4360: `follow` -- r is something in the world, placed again after
    every frame (followFrame): no glide, whole device pixels */
-function place(r, words, fromLeft, follow) {
+function place(r, words, fromLeft, follow, pointsButton = false) {
   ensureEl();
   /* (only while the game is drawing frames: on a page where it is not, the
      tick alone moves the arrow, gliding as it always did) */
@@ -460,6 +462,9 @@ function place(r, words, fromLeft, follow) {
     if (m && m.w > 0 && ax + SIZE / 2 > m.left && ax - SIZE / 2 < m.left + m.w && at < m.top + m.h && r.top > m.top) side = 'below';
   }
   if (fromLeft && r.left >= SIZE + GAP + 4) side = 'left';
+  /* v2.3.7241: the controller is right above the Points shortcut. Come
+     up from the bag when it fits so the tip lands on the button. */
+  if (pointsButton && r.bottom + GAP + SIZE + WORDS_H + 8 <= winVh()) side = 'below';
   const cx = r.left + r.width / 2;
   const vw = window.innerWidth || 0;
   const sp = spotOf(r, side);
@@ -571,10 +576,12 @@ function tick(getS) {
     const shown = (sel) => { try { return Array.from(document.querySelectorAll(sel)).some((el) => !!shownRect(el)); } catch (e) { return false; } };
     const hit = firstShown(guideTargets(id, rpg, shown));
     if (!hit || !onTop(hit.r, hit.el)) continue;   /* v2.3.4166: not over an open card */
+    const pointsButton = id === 'points' && hit.el.hasAttribute('data-points-nav');
+    if (pointsButton && (_pace.skipped() || _pace.plateUp(now) || shown('[data-point-award]'))) continue;
     if (_seen[id] === 0) { qa.n++; if (id === 'swap') _swapFrom = rpg.activeSlot || 'melee'; }
     _seen[id] += Math.max(1, dt);
     qa.lesson = id; qa.sel = hit.sel;
-    place(hit.r, guideWords(id, hit.sel));
+    place(hit.r, guideWords(id, hit.sel), false, false, pointsButton);
     return;
   }
   hide();

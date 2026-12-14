@@ -171,8 +171,9 @@ export function broShowLevels(rowW, rowH, n = 3, digits = 2, preferBeside = fals
   const besideFits = beside + 2 + numW <= cell;
   /* v2.3.7241: two separate silhouettes on a phone. Leave room for a level tag at very narrow widths. */
   if (preferBeside && cell >= 34) {
-    const font = Math.min(LEVEL_FONT, Math.max(10, Math.floor(cell * .31)));
-    const pic = Math.min(H - 2, cell - Math.ceil(d * DIGIT_PER_PX * font) - 3);
+    const font = Math.min(LEVEL_FONT, Math.max(BRO_SHOW.FONT_MIN, Math.floor(cell * .31)));
+    /* ShowLevels uses a 2 px flex gap and no horizontal padding. */
+    const pic = Math.min(H - 2, cell - Math.ceil(d * DIGIT_PER_PX * font) - 2);
     if (pic >= PIC_MIN) return { cell, pic, font, tag: false };
   }
   return besideFits && beside >= 0.85 * onIt ? { cell, pic: beside, font: LEVEL_FONT, tag: false } : { cell, pic: onIt, font: TAG_FONT, tag: true };

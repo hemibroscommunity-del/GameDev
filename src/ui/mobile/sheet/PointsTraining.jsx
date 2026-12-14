@@ -50,7 +50,7 @@ function WeaponTab({ cat, R, active, onClick }) {
   if (only && flex) sub = say(SAY, 'pointsTraining.both', { n: only, f: flex });
   else if (only || flex) sub = say(SAY, only ? 'pointsTraining.only' : 'pointsTraining.flex', { w });
   return <button type="button" data-point-tab={cat} data-prog3-lane={cat}
-    aria-pressed={active} onClick={onClick} className="pt-weapon">
+    aria-pressed={active} data-hundreds={only + flex >= 100} onClick={onClick} className="pt-weapon">
     <span>{icon(POINTS_ICONS[cat])}{w}<b data-empty={only + flex === 0}>{only + flex}</b></span>
     <small>{sub}</small>
   </button>;

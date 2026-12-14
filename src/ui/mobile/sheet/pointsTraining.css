@@ -41,6 +41,10 @@
 .pt-weapon b { background:#ffcf6b; color:#402504; border-radius:10px; min-width:17px; padding:1px 3px; font-size:.95em }
 .pt-weapon b[data-empty="true"] { background:#314754; color:#a2b3bb }
 .pt-weapon small { display:block; margin-top:2px; color:var(--pt-muted); font-size:clamp(10px,2.85cqw,13px); white-space:nowrap }
+/* Leave the three-digit balance clear of the gold frame. */
+.pt-weapon[data-hundreds=true] span { font-size:.93em; gap:2px }
+.pt-weapon[data-hundreds=true] img { width:clamp(14px,4.1cqw,21px) }
+.pt-weapon[data-hundreds=true] small { font-size:clamp(9px,2.55cqw,12px) }
 .pt-grid .pt-play { color:#9be9ff; font-size:clamp(11px,3cqw,14px) }
 .pt-play span { display:block; width:0; height:0; border:6px solid transparent; border-left:10px solid currentColor; border-right:0; margin:0 auto 3px }
 .pt-play[aria-pressed=true] span { width:10px; height:10px; border:none; border-radius:2px; background:currentColor }

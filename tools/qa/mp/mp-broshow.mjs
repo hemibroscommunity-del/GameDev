@@ -11,8 +11,8 @@
  *        square larger than the card before drew it (112 px), his drawn body
  *        inside the card and above the weapons, the glow behind him; no name;
  *        no heading (the owner: "Skip adding the "weapon levels" text to just
- *        enlargen the 3 primary weapon skill icons"): the three pictures 30
- *        px or more (18 before), each its level, no XP bar;
+ *        enlargen the 3 primary weapon skill icons"): the three pictures
+ *        with separate levels, no XP bar. A tap opens that weapon's Points;
  *      - ELO, ATK and DEF a column at his left (the owner's next mockup, the
  *        same day: "Putting elo, attack, and def on the left hand side"): the
  *        worker's numbers for the weapon in hand, each word and number whole
@@ -41,6 +41,9 @@ async function shot(P, name) {
   try { mkdirSync(OUT, { recursive: true }); await P.page.screenshot({ path: path.join(OUT, 'broshow-' + name + '.png') }); } catch (e) { /* a picture only */ }
 }
 const click = (P, sel) => P.page.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }, sel);
+/* v2.3.7241: the editor mounts in the dashboard after its section changes.
+   Wait for the visible control on each side of that transition. */
+const visible = (P, sel) => P.page.locator(sel).waitFor({ state: 'visible', timeout: 20000 });
 
 /* the card as a player sees it, read off the page */
 const look = (P) => P.page.evaluate(() => {
@@ -55,10 +58,12 @@ const look = (P) => P.page.evaluate(() => {
   const fig = q('[data-onebro-show="info"] [data-gear-figure]');
   const levels = Array.from(document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]')).map((el) => {
     const im = el.querySelector('img');
+    const number = el.querySelector('[data-onebro-lvtag], img + span:not([aria-hidden])');
     return {
       cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el),
       size: im ? Math.round(r(im).width) : 0, tag: !!el.querySelector('[data-onebro-lvtag]'),
-      tagFont: el.querySelector('[data-onebro-lvtag]') ? parseFloat(getComputedStyle(el.querySelector('[data-onebro-lvtag]')).fontSize) : 0,
+      font: number ? parseFloat(getComputedStyle(number).fontSize) : 0,
+      separate: !!(number && im && r(im).right <= r(number).left && r(number).right <= r(el).right + 1),
     };
   });
   const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
@@ -70,6 +75,7 @@ const look = (P) => P.page.evaluate(() => {
     card: card ? card.getAttribute('data-onebro-card') : null, open: card ? card.getAttribute('data-onebro-open') : null,
     pill: !!q('[data-onebro-pill]'), tabs,
     figSize: fig ? Number(fig.getAttribute('data-size')) : null,
+    square: Number(q('[data-onebro-show="info"]')?.getAttribute('data-onebro-figsize')),
     figInside: !!fig && inside(fig.parentElement.parentElement),
     figAboveRow: (() => { const f = r(q('[data-onebro-stage]')), h = r(q('[data-onebro-levels]')); return !!f && !!h && f.bottom <= h.top + 1; })(),
     glow: !!q('[data-onebro-glow]'),
@@ -152,11 +158,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     let a = await look(P);
     rec.ok('the card opens on Info, Info and Skills one pill, Info lit gold ' + JSON.stringify(a.tabs),
       a.card === 'info' && a.pill && a.tabs.length === 2 && a.tabs[0].on && /gradient/.test(a.tabs[0].bg) && !a.tabs[1].on && a.tabs[1].bg === 'none', a.tabs);
-    rec.ok(`the bro larger than the card before drew him (${a.figSize} px square, was 112), inside the card, above the weapons, on his glow`,
-      a.figSize >= 125 && a.figInside && a.figAboveRow && a.glow, a);
+    rec.ok(`the bro leaves headroom under Info (${a.figSize} of ${a.square} px), above the weapons and on his glow`,
+      a.square >= 125 && a.figSize === Math.floor(a.square * .90) && a.figInside && a.figAboveRow && a.glow, a);
     rec.ok('no name on Info', !a.name, a);
-    rec.ok('no "Weapon levels" heading; the three pictures large (30 px or more, 18 before), each its level on it (11 px or more), inside the card, no XP bar ' + JSON.stringify(a.levels),
-      !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.size >= 30 && x.tag && x.tagFont >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    rec.ok('three weapon pictures and separate levels, inside the card, no heading or XP bar ' + JSON.stringify(a.levels),
+      !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.size >= 20 && !x.tag && x.separate && x.font >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
     /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
     let sv = await sheetOf(P);
     for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
@@ -196,17 +202,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`Character: the body's stats (${a.rows} rows), not the three again`, a.open === 'character' && a.rows >= 5 && three === 0, { rows: a.rows, three });
     await shot(P, 'character');
     await click(P, '[data-onebro-points="shared"]');
-    await P.page.waitForTimeout(900);
+    await visible(P, '[data-point-training] [data-bro-popup-close="Build"]');
     const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
     rec.ok(`Character's Points opens Points (${shown})`, shown === 'Build', shown);
     await click(P, '[data-bro-popup-close="Build"]');
-    await P.page.waitForTimeout(700);
-    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
-    await P.page.waitForTimeout(700);
+    await visible(P, '[data-onebro-open="character"] [data-onebro-back]');
     a = await look(P);
     rec.ok('back from Points: Character still open', a.open === 'character', a.open);
     await click(P, '[data-onebro-back]');
-    await P.page.waitForTimeout(500);
+    await visible(P, '[data-onebro-door="sword"]');
     a = await look(P);
     rec.ok('back: the list', a.card === 'skills' && !a.open && a.doors.length === 5, a);
 
@@ -241,14 +245,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await click(P, '[data-onebro-tab="info"]');
     await P.page.waitForTimeout(600);
     a = await look(P);
-    rec.ok('the pill\'s Info: the bro again', a.card === 'info' && a.figSize >= 125, a);
-    /* a weapon from Info's row opens on Info, back returns there */
+    rec.ok('the pill\'s Info: the bro again', a.card === 'info' && a.square >= 125 && a.figSize === Math.floor(a.square * .90), a);
+    /* v2.3.7241: a weapon in Info opens its Points tab. Its page is in Skills. */
     await click(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
-    await P.page.waitForTimeout(600);
-    a = await look(P);
-    rec.ok('a weapon from Info\'s row: its page on Info', a.card === 'info' && a.open === 'weapon' && a.weapon === 'bow', a);
-    await click(P, '[data-onebro-back]');
-    await P.page.waitForTimeout(400);
+    await visible(P, '[data-point-training] [data-bro-popup-close="Build"]');
+    rec.ok('Bow on Info opens Bow points', await P.page.locator('[data-point-tab="bow"][aria-pressed=true]').count() === 1);
+    await click(P, '[data-bro-popup-close="Build"]');
+    await visible(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
+    rec.ok('closing Points returns to Info', (await look(P)).card === 'info');
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways ── */
