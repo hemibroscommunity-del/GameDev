@@ -316,6 +316,17 @@ export function takenOf(R, slime) {
      formula has no cap of a player's own now -- combat.js _applyDamage) */
   return { dmg, dodge };
 }
+/* v2.3.7242: the price strip and both lanes quote a landed hit,
+   using the same slime, armour, floor and display units as hitsPass.
+   This is cheap even with the scene closed. No simulated fights here. */
+export function slimeDamagePreview(R, n) {
+  const after = withPoints(R, 'def', null, n);
+  if (!after) return null;
+  const slime = sceneSlime();
+  const damage = c => toDisplayDamage(takenOf(c, slime).dmg);
+  return [damage(pooled(R)), damage(derivedInPlace(after))];
+}
+
 /** The blue slime's burst: flat, ELEMENTAL -- so Dodge and Defense never meet
  *  it and Resist is the only cut (combat.js v2.3.2680) -- and never more than
  *  half your max HP (telegraph.js MAX_HIT_PCT). */

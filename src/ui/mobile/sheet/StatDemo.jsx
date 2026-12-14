@@ -852,7 +852,7 @@ const liveState = () => {
    a simulation, so the stepper is how you see what a batch buys.
    `rpg` / `cat` are the character and the lane the window is about; both fall
    back to the live game state for a caller that does not pass them. */
-export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = false }) => {
+export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = false, renderComparison }) => {
   const has = SIM_STATS.includes(stat);
   const pts = Math.max(1, Math.floor(Number(n) || 1));
   /* v2.3.2231: the attack this scene plays, read off the weapon in the
@@ -1187,6 +1187,13 @@ export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = fa
       </div>
     );
   };
+  /* v2.3.7242: in Points the same two fights sit between the
+     allocation and its outcome. Leave all other stat windows alone. */
+  if (renderComparison) return (
+    <div className="bt-sd" data-stat-demo={stat} data-sd-kind={prep?.kind} data-sd-lanes={lanes.length}>
+      {renderComparison(prep, lanes.map(lane))}
+    </div>
+  );
   return (
     <div className="bt-sd" data-stat-demo={stat} data-sd-kind={prep ? prep.kind : ''} data-sd-lanes={lanes.length} aria-hidden="true">
       {lanes.map(lane)}

@@ -793,9 +793,17 @@ export const STATES = [
     },
   },
   {
-    id: 'dash-bro-points', group: 'Dashboard', title: 'Bro: Points (a window over the card)',
-    about: 'The Points window, opened from the Bro tab\'s Points door (Progress) or its gold points chip (Overview): spending points on each weapon skill and on the character, under a title row with a close back to the card.',
+    id: 'dash-bro-points', group: 'Dashboard', title: 'Bro: Points in the dashboard',
+    about: 'Four tabs show the weapon and Body stats. The demo occupies the same space as the grid, keeping the payment source and Apply visible.',
     run: async ({ P }) => {
+      if (await has(P, '[data-points-nav]')) {
+        await unfoldBand(P);
+        const e = await tapSel(P, '[data-points-nav]');
+        if (e) return e;
+        await wait(P, 600);
+        if (!(await has(P, '[data-point-training]'))) return 'the Points dashboard did not open';
+        return;
+      }
       await evalIn(P, () => { if (window.__btHeroSection) window.__btHeroSection.request('Card'); });
       await bus(P, 'open', 'hero');
       /* v2.3.3481 (the 2026-10-19 UI review): the computer's picture showed

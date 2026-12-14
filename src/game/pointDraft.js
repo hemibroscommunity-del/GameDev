@@ -7,9 +7,12 @@ import {
 } from '../data/prog3.js';
 
 export function firstPointTab(R, requested) {
-  if (PROG3.SKILLS.includes(requested)) return requested;
+  /* v2.3.7242: the Body shortcut opens its own tab. A returning
+     character with only a legacy Body balance can use it immediately. */
+  if (requested === 'shared' || PROG3.SKILLS.includes(requested)) return requested;
   const held = prog3ActiveCat(R);
-  return prog3PoolFor(R, held) ? held : PROG3.SKILLS.find(c => prog3PoolFor(R, c)) || held;
+  if (prog3PoolFor(R, held)) return held;
+  return PROG3.SKILLS.find(c => prog3PoolFor(R, c)) || (prog3Shared(R) ? 'shared' : held);
 }
 
 export const pointCount = (R, { cat, stat }) => cat ? prog3AtkPts(R, cat, stat) : prog3Pts(R, stat);
@@ -36,7 +39,7 @@ export function planPoints(R, changes) {
     if (!source || (cat && !PROG3.SKILLS.includes(cat)) ||
         !Object.hasOwn(cat ? PROG3.ATK : PROG3.BODY, stat)) return null;
     const id = (cat || 'shared') + '.' + stat;
-    const row = rows.get(id) || { id, stat, cat, before: pointCount(R, change), n: 0, costs: {} };
+    const row = rows.get(id) || { id, stat, cat, before: pointCount(R, change), n: 0, costs: {}, sources: {} };
     if (row.before + row.n >= prog3StatCap(R, stat)) return null;
     if (source.kind === 'flex') {
       copy.free--;
@@ -46,11 +49,15 @@ export function planPoints(R, changes) {
       copy.pool--;
       if (source.kind === 'only') copy.poolBy[cat]--;
     }
+    /* v2.3.7242: a weapon can pay a single row with both its exclusive
+       and flexible balances. Keep that distinction in the receipt. */
     const name = source.cat || source.kind;
+    const price = source.kind + '.' + name;
+    row.sources[price] = (row.sources[price] || 0) + 1;
     row.costs[name] = (row.costs[name] || 0) + 1;
     row.n++;
     rows.set(id, row);
-    costs.push(source.kind + '.' + name);
+    costs.push(price);
   }
   return { left, rows: Array.from(rows.values()), costs };
 }

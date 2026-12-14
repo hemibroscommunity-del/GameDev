@@ -1,4 +1,4 @@
-/* v2.3.7241: the default phone dashboard and a real local worker. */
+/* v2.3.7242: the default phone dashboard and a real local worker. */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
@@ -25,7 +25,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   const fits = async label => {
     const result = await page.evaluate(() => {
       const d = document.querySelector('[data-point-training]'), r = d.getBoundingClientRect();
-      const bad = [...d.querySelectorAll('button,small,.pt-change')].filter(el => {
+      const bad = [...d.querySelectorAll('button,small,.pt-change,.pt-read,.pt-info > span,.pt-info > img,[data-pts],.pt-result,.pt-phase')].filter(el => {
         const b = el.getBoundingClientRect();
         return b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1 ||
           el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2;
@@ -33,6 +33,30 @@ export async function run({ browser, wsPort, webPort, rec }) {
       return { w: r.width, h: r.height, bad, bottom: r.bottom, height: innerHeight };
     });
     rec.ok(label + ' fits ' + result.w + ' × ' + result.h, !result.bad.length && result.bottom <= result.height + 1, result);
+  };
+  const geometry = () => page.evaluate(() => {
+    const box = el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height]; };
+    const dock = document.querySelector('[data-point-training]');
+    return JSON.stringify([dock, dock.querySelector('header'), dock.querySelector('footer'),
+      dock.querySelector('[data-point-confirm]'), document.querySelector('[data-padhousing="shell"]')].filter(Boolean).map(box));
+  });
+  const body = '[data-point-tab="shared"]';
+  const compare = async (stat, label) => {
+    const grid = await geometry();
+    await tap('[data-point-demo-toggle]');
+    await wait('[data-stat-demo="' + stat + '"]');
+    await page.waitForTimeout(380);
+    rec.ok(label + ' swaps only the stat tiles', await geometry() === grid &&
+      await page.locator('[data-point-training] [data-points-demo]').count() === 1 &&
+      await page.locator('[data-point-training] [data-prog3-row]').count() === 0);
+    const playable = await page.locator('.pt-tracks[data-lanes="2"]').count();
+    rec.ok(label + ' only offers Replay for a real comparison',
+      await page.locator('[data-pt-replay]').count() === playable);
+    await fits(label + ' demo');
+    await tap('[data-pt-hide]');
+    await wait('[data-prog3-row]');
+    rec.ok(label + ' restores the same selection', await geometry() === grid &&
+      await page.locator('[data-prog3-row$=".' + stat + '"][aria-pressed=true]').count() === 1);
   };
   let stop;
   try {
@@ -53,23 +77,39 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tap('[data-points-nav]');
     await wait('[data-point-training]');
     await wait('[data-point-tab="bow"][aria-pressed=true]');
-    await fits('all 13 stats');
-    rec.ok('six weapon and seven Body cells', await page.locator('[data-prog3-row]').count() === 13);
-    if (!(await page.locator('[data-points-demo]').count())) await tap('[data-point-demo-toggle]');
-    await wait('[data-stat-demo="dmg"]');
-    await page.waitForTimeout(1200);
-    await shot('demo');
+    await fits('weapon grid');
+    rec.ok('four tabs, six weapon cells, demo by request', await page.locator('[data-point-tab]').count() === 4
+      && await page.locator('[data-prog3-row]').count() === 6 && !(await page.locator('[data-points-demo]').count()));
+    rec.ok('a zero balance prints once', (await page.locator('[data-point-tab="staff"] .pt-wallet').textContent()) === '0');
+    await shot('weapon');
+    await compare('dmg', 'Bow');
     await tap('[data-prog3-row="bow.dmg"]');
     await tap('[data-point-plus]');
+    await tap(body);
+    await fits('Body grid');
+    rec.ok('seven Body stats and a guide', await page.locator('[data-prog3-row]').count() === 7 &&
+      await page.locator('[data-point-rules]').count() === 1);
+    await tap('[data-prog3-row="shared.def"]');
+    await tap('[data-point-plus]');
+    await shot('defense');
+    await compare('def', 'Defense');
+    await tap('[data-point-minus]');
     await tap('[data-prog3-row="shared.hp"]');
-    await wait('[data-stat-demo="hp"]');
     await tap('[data-point-plus]');
     await tap('[data-point-plus]');
     await tap('[data-point-minus]');
+    await tap('[data-point-demo-toggle]');
     await wait('[data-stat-demo="hp"][data-sd-lanes="2"]');
     await tap('[data-pt-replay]');
+    await page.waitForTimeout(1250);
     await shot('fight');
     await tap('[data-pt-hide]');
+    await tap('[data-point-tab="bow"]');
+    await tap(body);
+    rec.ok('tab changes preserve both the source and pending points',
+      await page.locator('[data-prog3-row="shared.hp"][data-draft=true][aria-pressed=true]').count() === 1 &&
+      (await page.locator('.pt-source').innerText()).includes('Bow') &&
+      (await page.locator('[data-point-confirm]').innerText()).includes('2'));
     await shot('draft');
     await tap('[data-point-confirm]');
     await wait('[data-pt-apply]');
@@ -83,8 +123,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await tap('[data-bro-popup-close]');
     await tap('[data-onebro-chip="staff"]');
     await wait('[data-point-tab="staff"][aria-pressed=true]');
-    rec.ok('Staff shortcut, remembered dismissal, no weapon cross-spend', !(await page.locator('[data-points-demo]').count())
+    rec.ok('Staff shortcut, optional demo, no weapon cross-spend', !(await page.locator('[data-points-demo]').count())
       && await page.locator('[data-point-plus]').isDisabled());
+    await tap(body);
     await tap('[data-point-rules]');
     await wait('[data-points-reset]');
     await shot('info');
@@ -119,14 +160,42 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await wait('[data-point-training]');
       await fits(width + 'px');
       await shot(String(width));
-      if (width > height) {
-        await tap('[data-prog3-row="shared.hp"]');
-        await tap('[data-point-demo-toggle]');
-        await wait('[data-stat-demo="hp"]');
-        await shot('side-demo');
-        await tap('[data-pt-hide]');
+      await tap(body);
+      await tap('[data-prog3-row="shared.def"]');
+      await tap('[data-point-plus]');
+      await fits(width + 'px Body');
+      await shot('body-' + width);
+      await compare('def', width + 'px Defense');
+      await tap('[data-point-demo-toggle]');
+      await page.waitForTimeout(600);
+      await shot('demo-' + width);
+      await tap('[data-pt-hide]');
+      await tap('[data-point-minus]');
+      if (width === 320) {
+        await tap('[data-prog3-row="shared.mana"]');
+        await fits('small phone MP preview');
+        await tap('[data-prog3-row="shared.dodge"]');
+        await fits('small phone Dodge preview');
       }
+      await tap('[data-point-tab="staff"]');
     }
+    /* v2.3.7242: a character with one gold and three silver Staff points.
+       Stage the last gold point on Body without sending an allocation. */
+    await page.evaluate(() => {
+      window.__btWsEvent({ type: 'prog3_allocated', payload: { stat: 'hp', pool: 3,
+        poolBy: { sword: 0, bow: 0, staff: 3 }, free: 1, freeBy: { sword: 0, bow: 0, staff: 1 } } });
+    });
+    const split = '[data-point-tab="staff"] .pt-split';
+    await wait(split);
+    await tap(body);
+    await tap('[data-prog3-row="shared.hp"]');
+    await tap('[data-point-plus]');
+    rec.ok('spending the last flex leaves three Staff-only points',
+      (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦0' &&
+      await page.locator('[data-point-plus]').isDisabled());
+    await tap('[data-point-minus]');
+    rec.ok('removing the draft restores the gold point',
+      (await page.locator(split + ' span').allTextContents()).join('/') === '3/✦1');
   } catch (err) {
     console.log(String(err).slice(0, 900));
     await shot('error').catch(() => {});

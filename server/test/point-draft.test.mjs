@@ -26,6 +26,17 @@ const p = planPoints(R, taps);
 assert.deepEqual(R, before);
 assert.equal(firstPointTab(R), 'bow');
 assert.equal(firstPointTab(R, 'staff'), 'staff');
+/* v2.3.7242: a shortcut to Body survives a weapon balance. An unlabelled
+   shortcut also finds the last of an old character's Body-only points. */
+assert.equal(firstPointTab(R, 'shared'), 'shared');
+assert.equal(firstPointTab({ prog3: { shared: 1 } }), 'shared');
+assert.equal(firstPointTab(R, 'missing'), 'bow');
+const mixed = planPoints(R, [bow, bow]);
+assert.deepEqual(mixed.rows[0].sources, { 'only.bow': 1, 'flex.bow': 1 });
+assert.deepEqual(mixed.rows[0].costs, { bow: 2 });
+assert.equal(mixed.left.prog3.freeBy.bow, 1);
+assert.deepEqual(planPoints(R, removePoint([bow, bow], bow)).rows[0].sources, { 'only.bow': 1 });
+assert.deepEqual(R, before);
 assert.equal(firstPointTab({ ...R, activeSlot: 'staff' }), 'sword');
 assert.deepEqual(p.costs, ['only.bow', 'flex.bow', 'only.sword', 'flex.bow', 'flex.sword']);
 assert.equal(p.rows.length, 3);
