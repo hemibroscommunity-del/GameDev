@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6e35a53df0df9a54d94ff8cd2e62d14021fb2d8d",
+  "tree": "460deca5da364c7f53304a67d8272e8d6782268e",
+  "committedAt": "2026-12-14T08:07:30-08:00",
+  "subject": "v2.3.7242: Fit Points and the combat demo inside the BroTown dashboard (#2662)",
+  "files": 10320,
+  "bytes": 1174006875,
+  "listingSha256": "0a4482e8083e5785e89623b52d3f39c67c2594ea48882ed08713f6dc3f3ab11b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
