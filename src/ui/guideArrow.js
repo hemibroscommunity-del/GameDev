@@ -581,7 +581,8 @@ function tick(getS) {
     if (_seen[id] === 0) { qa.n++; if (id === 'swap') _swapFrom = rpg.activeSlot || 'melee'; }
     _seen[id] += Math.max(1, dt);
     qa.lesson = id; qa.sel = hit.sel;
-    place(hit.r, guideWords(id, hit.sel), false, false, pointsButton);
+    if (pointsButton) place(hit.r, guideWords(id, hit.sel), false, false, true);
+    else place(hit.r, guideWords(id, hit.sel));
     return;
   }
   hide();
