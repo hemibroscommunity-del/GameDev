@@ -1262,14 +1262,40 @@ export function QuestCoach(props) {
   }, []);
 
   React.useEffect(function () {
-    let raf = 0, tick = 0, stop = false, walkAsked = false;   /* v2.3.6280: walkAsked, the walk waiting for the frame's top */
+    let raf = 0, sleepId = 0, tick = 0, stop = false, walkAsked = false;   /* v2.3.6280: walkAsked, the walk waiting for the frame's top; v2.3.7198: sleepId, 500ms idle poll when tutorial is inactive */
     /* The mark's own pulse is time-driven rather than a CSS animation so
        the ring and the progress arc stay in step with one frame's read of
        the game state — see the arc write below. */
+    const schedule = function (rpg) {
+      if (stop) return;
+      if (rpg && !viewRef.current && !discHoldRef.current.sides.length) {
+        const skipped = tutorialSkipped();
+        const tutNow = !skipped && (inTutorial(rpg) || preTutorial(rpg));
+        if (!tutNow) {
+          let anyLive = false;
+          if (!skipped) {
+            const done = doneRef.current;
+            const S0 = stateRef && stateRef.current;
+            for (const L of LESSONS) {
+              if (!L.anytime || done[L.id]) continue;
+              if (L.done && L.done(rpg)) continue;
+              if (L.live(rpg, S0)) { anyLive = true; break; }
+            }
+          }
+          if (!anyLive) {
+            sleepId = setTimeout(step, 500);
+            return;
+          }
+        }
+      }
+      raf = requestAnimationFrame(step);
+    };
     const step = function () {
       if (stop) return;
-      raf = requestAnimationFrame(step);
+      raf = 0; sleepId = 0;
       const S = stateRef && stateRef.current;
+      const _schedRpg = (S && S._rpgFromServer && S.rpg) || null;
+      schedule(_schedRpg);
       /* v2.3.2765: no character until the worker has sent it.  Before the
          first player_state S.rpg is a cache or a blank level-1 default, and
          the blank passes preTutorial -- which folded a returning player's
@@ -1362,7 +1388,7 @@ export function QuestCoach(props) {
          window opening IS it done, card or no card).  `minimap` and
          `questPill`: shown for FIRST_INFO_MS (a tap on the card ends them
          sooner, as every card's), counted only while shown. */
-      if (!done.mayor) {
+      if (!done.mayor && rpg && !tutorialSkipped() && (inTutorial(rpg) || preTutorial(rpg))) {
         try {
           const nm = document.querySelector('.bt-npcdlg-name');
           if (nm && /Mayor Bro/.test(nm.textContent || '')) { done.mayor = true; saveDone(done); }
@@ -1783,7 +1809,7 @@ export function QuestCoach(props) {
     } catch (_e) {}
     raf = requestAnimationFrame(step);
     return function () {
-      stop = true; cancelAnimationFrame(raf);
+      stop = true; cancelAnimationFrame(raf); clearTimeout(sleepId);
       /* v2.3.2246: unmount releases too, so a remount cannot double-hold. */
       for (const sd of discHoldRef.current.sides) releaseDisc(sd, 'coach');
       discHoldRef.current = { id: null, sides: [] };

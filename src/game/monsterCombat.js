@@ -43,9 +43,10 @@ import { MONSTER_VARIANTS, baseArchetypeOf, hitShapeOf, hitMaterialOf /* v2.3.22
 import { monsterNewLife } from '@/game/monsterCarry.js'; /* v2.3.4910: the one new-life reset (TRAPS §245) */
 import { isWearingArmor } from '@/rendering/gearCatalog.js'; /* v2.3.1104: armoured-hit SFX check */
 import { rollMonsterShard } from '@/data/shards.js';
-import { addBuildUse, applyMeleeLifesteal, clearSwingHitFlags, distributeKillXpToBuild, trackMonsterDamage, pushDmgPopup, monsterPopupY, isPlayerDead, hurtPlayerLocal, isAttackInShieldArc, lockAimPoint, spawnHitDebris /* v2.3.2200; v2.3.2843: its decal twin is retired here */, dropLocalRemnantOnce /* v2.3.2233 */, rangedAimAngle, bowGripPoint /* v2.3.2543 */, BOW_SPECIAL_QUEUE_MS /* v2.3.2473 */, propSwingHit /* v2.3.2730 */, shotGroundDy /* v2.3.3206: a shot's ground is under the boots */ } from '@/game/combatHelpers.js';
+import { addBuildUse, applyMeleeLifesteal, trackSwingHit, clearSwingHitFlags, distributeKillXpToBuild, trackMonsterDamage, pushDmgPopup, monsterPopupY, isPlayerDead, hurtPlayerLocal, isAttackInShieldArc, lockAimPoint, spawnHitDebris /* v2.3.2200; v2.3.2843: its decal twin is retired here */, dropLocalRemnantOnce /* v2.3.2233 */, rangedAimAngle, bowGripPoint /* v2.3.2543 */, BOW_SPECIAL_QUEUE_MS /* v2.3.2473 */, propSwingHit /* v2.3.2730 */, shotGroundDy /* v2.3.3206: a shot's ground is under the boots */ } from '@/game/combatHelpers.js';
 import { accShot, accSn } from './accuracy.js';   /* v2.3.4545: a basic shot is numbered, and its hits claim its number (accuracy) */
 import { updateTargeting } from '@/game/targeting.js'; /* v2.3.2243 */
+import { stepMonsterStatuses, stepMonsterInterp } from '@/game/loopScratch.js'; /* v2.3.7198: zero-alloc status & interp helpers */
 import { firstSightHit, shotLowAim, lowAimAlong, arrowSureReachPast, shotAimAt, nmlSightAsk, relayShot } from '@/game/projectiles.js'; /* v2.3.2473: the bow's on-target gate reads the hit test's own radii; v2.3.3206: + the low thing a shot is aimed at; v2.3.3528: + No man's land's ask on an empty line */
 import { shotTargetId } from '@/game/peerShots.js'; /* v2.3.3266: the player a shot is aimed at, for the others' screens */
 import { isStaggered } from '@/game/elemHits.js'; /* v2.3.4387: nor a held attack while a parry has you staggered */
@@ -221,12 +222,14 @@ export function updateMonsterCombat(S, deps) {
              resolved here: closing it either nerfs a real amulet or is a
              server balance change, and neither is a display fix. */
           if (!_p3Cat && ((_R6$_amuletBonus2 = _R6._amuletBonus) === null || _R6$_amuletBonus2 === void 0 ? void 0 : _R6$_amuletBonus2.stat) === 'critDmg') critMult += _R6._amuletBonus.value / 100;
-          var invuln = Date.now() < S.respawnTimer;
+          var _loopNow = Date.now();
+          var invuln = _loopNow < S.respawnTimer;
+          var _statusOpts = { applyHp: !S._serverMonsters };
           S.monsters.forEach(function (m) {
             if (!m.alive) {
               /* Server handles respawns when _serverMonsters active */
               if (S._serverMonsters) return;
-              if (Date.now() > m.respawnAt) {
+              if (_loopNow > m.respawnAt) {
                 /* v2.3.4910: the one reset for a new life, the same list
                    the worker's respawn edge uses (game/monsterCarry.js
                    monsterNewLife): the pile, the stuck arrows, the death
@@ -246,26 +249,11 @@ export function updateMonsterCombat(S, deps) {
             /* §9 — Tick statuses (DoT damage, expiry).
                v2.3.1114: for server-driven monsters the WORKER ticks
                authoritative DoT (its monster_hit events carry the damage
-               + popups); local tick keeps only duration/FX bookkeeping. */
-            tickStatuses(m, 16.7 / 1000, Date.now(), _R6, { applyHp: !S._serverMonsters });
-
-            /* ═══ ELEMENT STATUS OVERLAY — ambient particles on statused monsters ═══ */
-            /* v2.3.1347: budget-capped. This runs per statused monster per
-               FRAME; a pack of burning fire goblins fed S.hitParticles
-               (and, below, S.dmgNumbers — each popup mints a Pixi Text)
-               without bound, and the game visibly slowed (owner playtest).
-               Past ~250 live particles the extra FX are invisible noise
-               anyway, so skip spawning instead of queueing. */
-            if (m.statuses && m.alive && S.hitParticles.length < 250) {
-              Object.entries(m.statuses).forEach(function (_ref13) {
-                var _ref14 = _slicedToArray(_ref13, 2),
-                  st = _ref14[1];
-                if (!st || !st.element) return;
-                var fx = spawnElementStatusFX(m.x, m.y, st.element, Math.random());
-                if (fx) S.hitParticles.push(fx);
-              });
-            }
-            if (m._lastDotDmg && Date.now() - m._lastDotDmg.ts < 100) {
+               + popups); local tick keeps only duration/FX bookkeeping.
+               v2.3.7198: fast-skip empty statuses map to avoid 1,920x/frame
+               Object.entries + options object allocations on stationary Wheel monsters. */
+            stepMonsterStatuses(m, _loopNow, _R6, _statusOpts, tickStatuses, spawnElementStatusFX, S.hitParticles);
+            if (m._lastDotDmg && _loopNow - m._lastDotDmg.ts < 100) {
               var dot = m._lastDotDmg;
               /* v2.3.1347: DoT popups yield when the popup field is already
                  crowded — every burning monster emits one each 0.5s tick,
@@ -407,28 +395,7 @@ export function updateMonsterCombat(S, deps) {
                 m._popFrom = null;
                 m.renderX = m.x; m.renderY = m.y;
               }
-              var mInterpDx = m.x - m.renderX;
-              var mInterpDy = m.y - m.renderY;
-              var mInterpDist = Math.sqrt(mInterpDx * mInterpDx + mInterpDy * mInterpDy);
-              if (mInterpDist > 80) {
-                m.renderX = m.x;
-                m.renderY = m.y;
-              } else if (mInterpDist > 0.05) {
-                /* v2.3.1771: 25% OF THE GAP PER FRAME IS A RATE, NOT A SPEED.
-                   The comment above reasons entirely in frames at 60fps, and
-                   that is the only screen it is true on.  On a 144Hz monitor
-                   the same line closes the gap 2.4x faster and lands the
-                   monster ON the server position every frame — which is
-                   exactly the 1-frame-of-motion / 3-frames-of-standstill
-                   stutter this smoothing was added to remove, since the
-                   server only bumps the rounded integer x every ~44ms.  On a
-                   phone mid-dip it converges too slowly and monsters trail.
-                   pow() makes "25% per 60Hz frame" mean the same amount of
-                   catch-up per SECOND on every screen. */
-                var _mLerp = 1 - Math.pow(0.75, S._dtScale || 1);
-                m.renderX += mInterpDx * _mLerp;
-                m.renderY += mInterpDy * _mLerp;
-              }
+              stepMonsterInterp(m, S._dtScale);
               return; /* skip all local AI below */
             }
 
@@ -2257,6 +2224,7 @@ export function updateMonsterCombat(S, deps) {
               if (_inShape) {
                 var _ELEMENTS$collisionRe2;
                 m._hitThisSwing = true;
+                trackSwingHit(S, m);
                 if (!_swingHitTarget) _swingHitTarget = m;
                 var isCrit = Math.random() < critChance;
                 var specialMult = S._specialAttack ? specialAtkMultFor(_activeWpn.type, _R6) : 1; /* v2.3.1397: melee special 3x (owner); v2.3.2592: × the SPECIAL stat */
@@ -3183,6 +3151,7 @@ export function updateMonsterCombat(S, deps) {
                 while (naDiff < -Math.PI) naDiff += Math.PI * 2;
                 if (Math.abs(naDiff) < SWING_ARC / 2) {
                   npc._hitThisSwing = true;
+                  trackSwingHit(S, npc);
                   var npcDmg = pDmg;
                   /* ═══ v2.3.3534: A TOWNSPERSON IS NEVER KILLED ═══
                      The review's check, a week before a reviewer swings a
@@ -3478,6 +3447,7 @@ export function updateMonsterCombat(S, deps) {
               while (aDiff < -Math.PI) aDiff += Math.PI * 2;
               if (Math.abs(aDiff) < SWING_ARC / 2) {
                 o._hitThisSwing = true;
+                trackSwingHit(S, o);
                 BT_AUDIO.swordHit({ vol: 0.55 }, 'flesh');  /* v2.3.2452 */
                 var pvpKbA = Math.atan2(o.y - P.y, o.x - P.x);
                 for (var _pp = 0; _pp < 12; _pp++) S.hitParticles.push({

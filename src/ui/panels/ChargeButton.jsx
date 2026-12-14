@@ -8,8 +8,10 @@ import { chargeLock } from '@/game/thumbSide.js';
 import { thumbAnchor } from './thumbSpot.js';
 import { padAnchor, usePadWidth } from './padSpot.js';   /* v2.3.6640: the controller's context socket (card PAD) */
 import { ctlBottom, rightCluster } from './ShieldButton.jsx';
-import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, useReadyFlash } from './controlSkin.jsx';
+import { Skin, SkinTag, WPN_PILL_ICONS, pressOn, pressOff, readyFlash } from './controlSkin.jsx';
 import { padHeld, dashFacts } from '@/game/padHeld.js';   /* v2.3.6945: the controller's faces held down while active (card OG part 25) */
+import { drawStore, drawNow } from '@/game/drawOnChange.js';
+import { chargeLook } from '@/game/chargeLook.js';
 
 /* ═══ v2.3.6549: CHARGE, THE SWORD'S DASH AS ITS OWN BUTTON (card CT part 16) ═══
  * The owner, 2026-11-24: "I want to change the melee behavior so that it
@@ -79,21 +81,40 @@ function SpeedLines(props) {
   LINES.map(function (l, i) { return line(l, 'f' + i, 8, props.grey ? '#9aa1a8' : '#ffd36a'); }));
 }
 
-export function ChargeButton(props) {
+export const ChargeButton = React.memo(function ChargeButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   const stateRef = props.stateRef;
   const isLandscape = props.isLandscape;
-  /* the 200 ms render of its neighbours (AbilityButtons, SpecialButton): the
-     phase and the cooldown change without a React state change */
+  /* v2.3.7198 (PERF PR 15): poll behind drawOnChange + chargeLook + startTransition so
+     standing idle produces 0 React commits/sec while cooldown arcs and ready flashes
+     remain crisp (honors ?drawgate=0 via drawNow). */
   const [, setTick] = React.useState(0);
+  const flashRef = React.useRef(null);
+  if (!flashRef.current) flashRef.current = Object.create(null);
   React.useEffect(function () {
-    const id = setInterval(function () { setTick(function (v) { return (v + 1) % 1000000; }); }, 200);
+    const gate = drawStore();
+    const id = setInterval(function () {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const s0 = stateRef && stateRef.current;
+      const st0 = s0 && s0.rpg ? abilityStatus(s0, 'sworddash') : null;
+      const shown0 = !!(s0 && s0.rpg && st0 && chargeShown(s0, twoButtonsLive(), chargeMelee(s0)));
+      const now0 = Date.now();
+      const look = chargeLook(shown0, st0, {
+        phase: s0 && s0._thumbPhase,
+        flash: function (cooling) { return readyFlash(flashRef.current, 'charge', cooling, now0); },
+        held: shown0 ? padHeld('charge', dashFacts(s0, 'sworddash', now0)) : 'up',
+      });
+      if (drawNow(gate, look.key, look.moving)) {
+        React.startTransition(function () { setTick(function (v) { return (v + 1) % 1000000; }); });
+      }
+    }, 200);
     return function () { clearInterval(id); };
-  }, []);
+  }, [stateRef]);
   const S = stateRef && stateRef.current;
   const st = S && S.rpg ? abilityStatus(S, 'sworddash') : null;
   const cooling = !!(st && st.cdLeft > 0);
-  const flash = useReadyFlash(cooling);
+  const nowR = Date.now();
+  const flash = readyFlash(flashRef.current, 'charge', cooling, nowR);
   if (typeof window !== 'undefined') {
     /* QA probe, house style (__btShieldBtn, __btSpecialBtn): why it is or is not on screen */
     window.__btChargeBtn = function () {
@@ -155,11 +176,11 @@ export function ChargeButton(props) {
     },
   }, React.createElement(Skin, { size: size, tone: 'slate', state: skinState, progress: cooling ? 1 - st.cdFrac : null, flash: flash && skinState === 'normal',
     pad: at.pad ? 'charge' : null, face: at.face, dy: at.dy,   /* v2.3.6640: the painted face, no word (the mockup's) */
-    held: padHeld('charge', dashFacts(S, 'sworddash', Date.now())) },   /* v2.3.6945 (card OG part 25): held down while the dash runs (padHeld.js) */
+    held: padHeld('charge', dashFacts(S, 'sworddash', nowR)) },   /* v2.3.6945 (card OG part 25): held down while the dash runs (padHeld.js) */
     React.createElement('span', { className: 'bt-skin-art', 'data-icon': 'charge', style: { position: 'relative', display: 'block', width: size, height: size } },
       React.createElement(SpeedLines, { size: size, grey: grey }),
       React.createElement('img', { src: grey ? WPN_PILL_ICONS.melee.off : WPN_PILL_ICONS.melee.on, alt: '', draggable: false, width: art, height: art,
         style: { position: 'absolute', left: '60%', top: '50%', width: art, height: art, transform: 'translate(-50%,-50%)', objectFit: 'contain', pointerEvents: 'none' } })),
     /* its word, as Special's state words (SkinTag): the right side's buttons carry words there */
     React.createElement(SkinTag, null, 'Charge')));
-}
+});

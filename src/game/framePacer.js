@@ -386,6 +386,8 @@ export function makeFramePacer(opts) {
       if (runs >= JUDGE_RUNS) verdict(ts);
       return true;
     },
+    /* v2.3.7198: zero-alloc scalar getter for the 60 Hz game loop */
+    every() { return every; },
     /* the frame meter's line, and the tests' */
     read() {
       return { refresh, every, most, trial, upWait, changes, lateShare: lastShare, settle: settle.read(),   /* v2.3.6508 */

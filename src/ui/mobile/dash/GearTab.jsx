@@ -1278,10 +1278,11 @@ const GearTab = ({ R: Rin, desk }) => {
    only the export is renamed GearTabChoice), so under the frame the two panels never mounted: DashColumns ->
    GearTabDeferred -> here -> today's Gear.  tools/guards/gear-mount.test.mjs follows the syntax tree's bindings
    from DashColumns, so a rename cannot dodge it. */
-const GearTabTurn = React.memo(function GearTabTurn({ p }) {
+const GearTabTurn = React.memo(function GearTabTurn(p) {
   return <GearTabChoice R={p.R} desk={p.desk} />;
 });
 export const GearTabDeferred = (props) => {
-  const later = React.useDeferredValue(props);
-  return <GearTabTurn p={AFTER_PAINT ? later : props} />;
+  const laterR = React.useDeferredValue(props.R);
+  const laterDesk = React.useDeferredValue(props.desk);
+  return <GearTabTurn R={AFTER_PAINT ? laterR : props.R} desk={AFTER_PAINT ? laterDesk : props.desk} />;
 };
