@@ -118,14 +118,15 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
     try { ro = new ResizeObserver(measure); ro.observe(el); } catch (e) { ro = null; }
     return () => { try { if (ro) ro.disconnect(); } catch (e) { /* gone */ } };
   }, [items.length]);
-  const words = navLabelMode(fill ? (realW || size.w) : size.w);
+  const width = fill ? (realW || size.w) : size.w;
+  const words = width < NAV_WORDS_STACK && items.some(d => d.points) ? 'stack' : navLabelMode(width);
   /* v2.3.4273, the owner: "Also make the button labels larger": the name badge is
      as large as the button fits -- up to 15 px beside the picture's room (a
      computer), 14 over it on a phone -- by the longest name ("Quests", "Codex"
      six letters at ~0.6 em each, a 3 px rim), never under the old 11 px: "More"
      and "Quests" stay whole at 320 px */
   const btnPx = fill ? (realW || size.w) : size.w;
-  const badgePx = Math.max(11, Math.min(words === 'beside' ? 15 : 14, Math.floor((btnPx - 10) / 3.7)));
+  const badgePx = Math.max(items.some(d => d.points) && width < 45 ? 10 : 11, Math.min(words === 'beside' ? 15 : 14, Math.floor((btnPx - 10) / 3.7)));
   /* stacked, the picture gives the word its line (the row's height is
      today's); beside, a little smaller than alone */
   const icon0 = iconPx || 24;
@@ -185,6 +186,8 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                finding anything and quietly asserts nothing.  That is TRAPS §29,
                and mp-hudface is the fifth scenario it killed. */
             data-nav={d.id}
+            data-points-nav={d.points ? '' : undefined}
+            data-section={d.points ? 'Build' : undefined}
             /* v2.3.4393: a button whose word is short for its page ("Ranks")
                is named in full where there is room for it (`title`) */
             role="button" aria-label={d.title || d.label} aria-pressed={on}
@@ -273,6 +276,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 if (!playIsLandscape()) dashMinBus.set(false);
                 return;
               }
+              if (d.points) { d.run(); return; }
               dashboardPanelBus.open(d.id);
             }}
             style={{
@@ -344,7 +348,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
               position: 'absolute', inset: 1, overflow: 'hidden', borderRadius: 9, pointerEvents: 'none',
               opacity: on ? 1 : 0.9,
             }}>
-              {(d.id === 'hero' || d.face) && profilePortrait ? (   /* v2.3.6924: the one Bro tab wears your face (`face`) */
+              {!d.points && (d.id === 'hero' || d.face) && profilePortrait ? (   /* v2.3.6924: the one Bro tab wears your face (`face`) */
                 <img src={profilePortrait} alt="" draggable={false}
                   style={{ position: 'absolute', left: '50%', top: 0, height: '100%', aspectRatio: '1', transform: 'translateX(-50%)', maxWidth: 'none', objectFit: 'contain', imageRendering: 'pixelated' }} />
               ) : (() => {
@@ -395,7 +399,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 borderRadius: 7, background: COL.accent, color: COL.onAccent,
                 fontSize: 11, fontWeight: 900, lineHeight: '13px', textAlign: 'center',
                 fontVariantNumeric: 'tabular-nums', pointerEvents: 'none',
-              }}>{count > 9 ? '9+' : count}</span>
+              }}>{!d.points && count > 9 ? '9+' : count}</span>
             ) : null}
           </div>
         );

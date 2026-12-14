@@ -160,7 +160,7 @@ export function broShowInfo(cw, bodyH, stats = false) {
  *   rowW, rowH  the row's box     n  its cells (a 1 px line between two)     digits  the widest level's (2: to 99)
  * Returns { cell, pic, font, tag } (tag true: the level on the picture's corner).
  */
-export function broShowLevels(rowW, rowH, n = 3, digits = 2) {
+export function broShowLevels(rowW, rowH, n = 3, digits = 2, preferBeside = false) {
   const W = whole(rowW), H = whole(rowH), k = Math.max(1, whole(n)), d = Math.max(1, whole(digits));
   const { LEVEL_FONT, TAG_FONT, DIGIT_PER_PX, PIC_MIN } = BRO_SHOW;
   const cell = Math.max(0, Math.floor((W - (k - 1)) / k));
@@ -169,6 +169,12 @@ export function broShowLevels(rowW, rowH, n = 3, digits = 2) {
   const beside = fit(Math.min(H - 4, cell - numW - 4));
   const onIt = fit(Math.min(H - 2, cell - 4));
   const besideFits = beside + 2 + numW <= cell;
+  /* v2.3.7241: two separate silhouettes on a phone. Leave room for a level tag at very narrow widths. */
+  if (preferBeside && cell >= 34) {
+    const font = Math.min(LEVEL_FONT, Math.max(10, Math.floor(cell * .31)));
+    const pic = Math.min(H - 2, cell - Math.ceil(d * DIGIT_PER_PX * font) - 3);
+    if (pic >= PIC_MIN) return { cell, pic, font, tag: false };
+  }
   return besideFits && beside >= 0.85 * onIt ? { cell, pic: beside, font: LEVEL_FONT, tag: false } : { cell, pic: onIt, font: TAG_FONT, tag: true };
 }
 

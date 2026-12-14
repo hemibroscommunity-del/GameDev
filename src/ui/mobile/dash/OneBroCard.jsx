@@ -63,7 +63,7 @@ import { BRO_WEAPONS, broWeaponStats } from '../sheet/broStats.js';
 import { lifeTiles, lifeSkillProgress, lifeSkillFacts, lifeSkillOf } from '@/game/lifeProfile.js';
 import { unseenSkillKeys, markSkillsSeen, hasUnseenLevelUps } from '../sheet/skillsModel.js';
 import { skillDetailBus } from '../sheet/skillDetailBus.js';
-import { heroSectionBus } from '../sheet/heroSectionBus.js';
+import { openPoints, pointsTraining } from '../sheet/pointsRoute.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { infoPopupBus } from '../infoPopupBus.js';
 import { profileFromSelf } from '../../panels/playerProfile.js';
@@ -100,14 +100,6 @@ const Thin = ({ frac, h = 3 }) => (
   </span>
 );
 
-/* the points the Bro page's Points window opens on, for a weapon's lane; its close comes back here.
-   v2.3.6932 (card OG part 12): where its x returns to is ONE field (oneBro.js pointsBack), not a flag that
-   outlived the window: HeroExpanded drops it when Points is left by any other road. */
-function openPoints(skillKey) {
-  heroSectionBus.request('Build', skillKey || undefined);
-  dashboardPanelBus.open('hero');
-  pointsBack.go({ open: 'onebro' });   /* after the open: the page's own Points (dropped on a leave) is not this one */
-}
 /** HeroExpanded's close of the Points window: true when it was opened from the one tab (the band back at rest). */
 export function oneBroPointsBack() {
   if (pointsBack.go({ close: true }) !== 'onebro') return false;
@@ -227,6 +219,12 @@ const actBtn = (short) => ({
 const scroller = { flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y' };
 
 /* ── the three chips beneath the bro ── */
+/* v2.3.7241: Info shortcuts go straight to that weapon. Its detail page
+   is still in Skills, including when there are no points to spend. */
+function openWeaponChip(cat) {
+  if (pointsTraining) openPoints(cat);
+  else oneBroBus.go({ open: { kind: 'weapon', cat } });
+}
 function chipStates(R) {
   return ONE_BRO_CHIPS.map((cat) => {
     const w = BRO_WEAPONS.find((x) => x.cat === cat);
@@ -245,7 +243,7 @@ function Chips({ R, h, compact }) {
           <button key={cat} type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
             {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
             aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: w.label, n: lvl, pts: k ? k.unspent : 0 })}
-            onClick={stop(() => oneBroBus.go({ open: { kind: 'weapon', cat } }))}
+            onClick={stop(() => openWeaponChip(cat))}
             style={{
               ...btn, position: 'relative', flex: 1, height: h, padding: compact ? '1px 2px' : '2px 1px', borderRadius: 7,
               border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft,
@@ -279,7 +277,7 @@ function LevelRow({ R, h, font }) {
           <button key={cat} type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
             {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
             aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: w.label, n: lvl, pts: k ? k.unspent : 0 })}
-            onClick={stop(() => oneBroBus.go({ open: { kind: 'weapon', cat } }))}
+            onClick={stop(() => openWeaponChip(cat))}
             style={{
               ...btn, position: 'relative', flex: '0 1 auto', height: h, padding: '0 3px', borderRadius: 7, border: 'none', background: 'transparent',
               display: 'flex', alignItems: 'center', gap: 2,
@@ -514,7 +512,7 @@ function Pill({ st, skillsDot, h }) {
    each picture as large as its third of the row (broShowLevels), its level beside it where that fits, else a tag
    on its lower right corner */
 function ShowLevels({ R, h, w }) {
-  const L = broShowLevels(w, h, ONE_BRO_CHIPS.length);
+  const L = broShowLevels(w, h, ONE_BRO_CHIPS.length, 2, pointsTraining);
   const pic = L.pic, font = L.font;
   const cells = chipStates(R);
   return (
@@ -528,7 +526,7 @@ function ShowLevels({ R, h, w }) {
             <button type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
               {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
               aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: w.label, n: lvl, pts: k ? k.unspent : 0 })}
-              onClick={stop(() => oneBroBus.go({ open: { kind: 'weapon', cat } }))}
+              onClick={stop(() => openWeaponChip(cat))}
               style={{
                 ...btn, position: 'relative', flex: '1 1 0', height: h, padding: 0, border: 'none', background: 'transparent', borderRadius: 6,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
@@ -560,7 +558,8 @@ function ShowLevels({ R, h, w }) {
 /* the bro on his stage: the glow behind, the shadow at his feet, his square rising under the pill (broShowInfo);
    v2.3.7116 (the left mockup): with `column`, ELO, ATK and DEF at the stage's left, drawn above him */
 function Stage({ figure, cw, m, h, fw, column }) {
-  const size = m ? m.size : h;
+  /* v2.3.7241: leave the boots at the floor. Tall hair used to sit under Info. */
+  const size = m && column && pointsTraining ? Math.floor(m.size * .90) : m ? m.size : h;
   const bw = m ? Math.min(cw, Math.ceil(m.size * BRO_SHOW.FIG_W)) : fw;
   const lift = m ? m.lift : 0;
   const sink = m ? m.sink : 0;   /* his feet's clear under the stage, over the weapons' row (clear pixels, no touch) */

@@ -1102,7 +1102,8 @@ const LESSONS = [
         body: function (S) { return pointsTipWords('side', S && S.rpg); } },
     ],
     label: 'Level up!',
-    live: function (rpg, S) { return pointsTipWanted(rpg, S); },
+    /* v2.3.7241: the inline demo and the editor teach this step themselves. */
+    live: function (rpg, S) { return !document.querySelector('[data-point-training]') && pointsTipWanted(rpg, S); },
     done: function (rpg) { return pointsTipDone(rpg); },
   },
   {

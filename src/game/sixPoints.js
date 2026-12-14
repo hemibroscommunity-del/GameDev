@@ -81,6 +81,14 @@ export function levelPotGain(on, skill, beforeFreeBy, payload) {
   return Math.max(0, num(after[skill]) - was);
 }
 
+/* v2.3.7241: publish the two actual gains together. A single award can
+   cross the old high. No observer for this level can block the stamp. */
+const listeners = new Set();
+export function onPointsAward(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 /**
  * The worker's pools stamped onto the page's block from prog3_level or
  * prog3_allocated (wsClient), each field only when the message carries it
@@ -92,11 +100,19 @@ export function levelPotGain(on, skill, beforeFreeBy, payload) {
 export function stampPoints(p3, msg, on) {
   if (!p3 || typeof p3 !== 'object' || !msg || typeof msg !== 'object') return 0;
   const gain = levelPotGain(on, msg.skill, p3.freeBy, msg);
+  const only = on && POT_WEAPONS.includes(msg.skill)
+    ? Math.max(0, num(msg.poolBy?.[msg.skill]) - num(p3.poolBy?.[msg.skill])) : 0;
   if (typeof msg.shared === 'number') p3.shared = msg.shared;
   if (typeof msg.pool === 'number') p3.pool = msg.pool;
   if (msg.poolBy && typeof msg.poolBy === 'object') p3.poolBy = msg.poolBy;
   if (typeof msg.free === 'number') p3.free = msg.free;
   if (msg.freeBy && typeof msg.freeBy === 'object') p3.freeBy = msg.freeBy;
+  if (only || gain) {
+    const award = { cat: msg.skill, only, flex: gain, at: Date.now() };
+    for (const fn of listeners) {
+      try { fn(award); } catch { /* a closed page */ }
+    }
+  }
   return gain;
 }
 
