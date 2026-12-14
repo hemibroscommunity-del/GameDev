@@ -89,6 +89,11 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] Full-width standings, medal shields, portraits and a shortcut to an off-page rank. All Ranks opens four groups of illustrated boards. The existing Ranks data, five-place pages and player inspection are shared.
 - [x] The previous layouts are available with `?hudring=0` and `?ranktiles=0`. Coverage in hud-frame, ranks-drum and mp-ringranks. The OG block continues at 7240–7259.
 
+## Part 47, tag 7242, 2026-12-14, compact Points dashboard
+
+- [x] Four tabs and two rows in the existing band, using live allocations and a separate Body shortcut. Keep the native comparison inside the band and show it on request. Preserve the draft and use the same review and server confirmation flow.
+- [x] Coverage in point-draft, statsim, mp-pointstraining and mp-broshow. The existing pointstraining switch retains the older fallback.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

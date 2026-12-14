@@ -204,7 +204,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await click(P, '[data-onebro-points="shared"]');
     await visible(P, '[data-point-training] [data-bro-popup-close="Build"]');
     const shown = await P.page.evaluate(() => window.__btHeroSection && window.__btHeroSection.shown);
-    rec.ok(`Character's Points opens Points (${shown})`, shown === 'Build', shown);
+    rec.ok(`Character's Points opens Body (${shown})`, shown === 'Build' &&
+      await P.page.locator('[data-point-tab="shared"][aria-pressed=true]').count() === 1, shown);
     await click(P, '[data-bro-popup-close="Build"]');
     await visible(P, '[data-onebro-open="character"] [data-onebro-back]');
     a = await look(P);
