@@ -44,6 +44,9 @@ import { litDeskTag } from './litDesk.js';   /* v2.3.6965: a computer's characte
 import { FRAME_W, FRAME_H, setBakeTag, bakeBodyFull, bakeHeadFull, GARMENT_SPECKS_OFF, recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit } from './bodyRecolor.js';   /* v2.3.4930: the recolour, moved verbatim (a worker runs it too) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T); v2.3.7120: + sw (`?litsheets=0`) */
 import { lookArmourOn } from './lookArmour.js';
+import { NEWBRO, newBroPose } from './newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { newBroLookKey } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in a player's look */
+import { getNewBroLookFrame, loadNewBroLook } from './newBroLookSheets.js';
 import { getEquip, onEquipChange } from './gearCatalog.js';   /* v2.3.7124: fishing bare or dressed (_fishBare) */   /* v2.3.7120: fullSheetSpared (under armour the numbers draw only where it is on) */
 export { recolorBodyToCanvas, retintSkinPixels, recolorStandInSkin, recolorStandInSkinSplit };
 
@@ -704,8 +707,19 @@ function eyeBlankForSheet(sheet, eyeStyleId) {
    local player: a call site that has not been updated then loses the effect,
    which is invisible, instead of putting your eyes on a stranger's face, which
    is a bug someone would have to reproduce to understand. */
-export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId) {
+export function getBodyFrame(skinId, pantsId, shoesId, pose, dir, frameIdx, shirtT, shirtKey, eyeId, art, eyeStyleId, folk) {
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
+  /* ═══ v2.3.7165: ?newbro=1, his run, standing and getting hit in a
+     player's look (./newBroLook.js: his palette's skin, trousers and boots
+     changed; the owner: "this is the mannequin that can be recolored ...
+     right?"): the skin's own target, not poseSkinTarget's (his hit is
+     drawn in his walking skin), and no eyes or drawings (placed by today's
+     frames).  `folk` (a townsperson: entityRenderer's two calls): his own
+     colours, as their twenty-odd looks would hold 40 MB (newBroLook.js). */
+  if (newBroPose(pose)) {
+    const sT = skinTarget(skinId), key = !folk && newBroLookKey(sT, pantsT, shoesT);
+    return key ? getNewBroLookFrame(key, sT, pantsT, shoesT, pose, dir, frameIdx) : getFrame(pose, dir, frameIdx);
+  }
   const eye = eyeFor(pose, dir, eyeId);
   /* v2.3.2643: LAST in the list, so the two dev harnesses that call this
      positionally with eight arguments are untouched, and PASSED IN for the
@@ -1340,6 +1354,7 @@ function _headMarksSheet(skinId, pantsId, shoesId, pose, dir, blank, a) {
  *  for a head the numbers refuse whole, while lit; null: getPickupHeadFrame. */
 export function getHeadMarks(skinId, pantsId, shoesId, pose, dir, frameIdx, phase, eyeStyleId, art) {
   if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head); its own line: lit-pickup §2b reads the one above */
   const skinT = poseSkinTarget(skinTarget(skinId), pose);
   const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);
   const a = art ? artForFacing(art, dir) : null;
@@ -1529,6 +1544,7 @@ export function getPickupHeadFrame(skinId, pantsId, shoesId, pose, dir, frameIdx
      Drawing the head from its own sheet above the gear is the same cure the
      pickup crouch got in v2.3.1055. */
   if (pose !== 'pickup' && pose !== 'jog' && pose !== 'hit' && pose !== 'mine') return null;
+  if (newBroPose(pose)) return null;   /* v2.3.7165: ?newbro=1 -- none over his drawn frames (today's head); its own line: lit-pickup §2b reads the one above */
   const skinT = poseSkinTarget(skinTarget(skinId), pose), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);   /* v2.3.2861: poseSkinTarget */
   const blank = eyeBlankForSheet(`${pose}-${dir}-head`, eyeStyleId);   /* v2.3.2643 */
   /* v2.3.2862: the drawings, resolved for this facing exactly as the body
@@ -1583,6 +1599,7 @@ export function prewarmBody(skinId, pantsId, shoesId, shirtT, shirtKey) {
      also runs at module load, on the login screen, for a look the stored
      record may yet replace. */
   if (_fishFollows) _fishPrewarm(art, skinId, pantsId, shoesId);   /* v2.3.7124: lit and bare, his drawings' sheet */
+  if (newBroPose('stand')) return;   /* v2.3.7165: ?newbro=1 -- his standing is never baked (today's would be fetched to bake) */
   if (!skinT && !pantsT && !shoesT && !shirtT && !anyEye && !anyStyle && !art) return; /* default combo: nothing to bake */
   for (const dir of SOURCE_DIRS) {
     const eye = eyeFor('stand', dir, getEyeColor());   /* local player */
@@ -1614,6 +1631,8 @@ export function preloadBodyAll() {
      flash the painted orange while it baked (animation-preload law). */
   const plain = !skinT && !pantsT && !shoesT && !anyEye && !anyStyle && !art;
   const tasks = [];
+  /* v2.3.7165: ?newbro=1 -- your look's sheets of his, behind the loading screen (none for his own colours) */
+  if (NEWBRO) tasks.push(loadNewBroLook(newBroLookKey(skinT, pantsT, shoesT), skinT, pantsT, shoesT));
   const marksAsk = [];   /* v2.3.6966 */
   const spareAsk = [];   /* v2.3.7120 */
   const bake = (pose, dir, a) => {
@@ -1644,6 +1663,7 @@ export function preloadBodyAll() {
      but a flicker); now that hit-<dir> gear ships, the same frame also wants
      a masked-body bake, so it is preloaded behind the intro like the rest. */
   for (const pose of ['stand', 'jog', 'hit']) {
+    if (newBroPose(pose)) continue;   /* v2.3.7165: ?newbro=1 -- his run and standing are never baked */
     for (const dir of SOURCE_DIRS) prewarm(pose, dir);
   }
   /* ═══ v2.3.2083: + 'dodge', FOR EVERYONE AND NOT ONLY THE ARMOURED ═══
@@ -1752,11 +1772,12 @@ function _preloadJogHeads() {
   const skinT = skinTarget(skinId), pantsT = pantsTarget(pantsId), shoesT = shoesTarget(shoesId);
   const tasks = [];
   const styleId = getEyeStyle();   /* v2.3.2643: local player, as prewarmBody */
-  const want = [['jog', 'south'], ['jog', 'southwest'], ['jog', 'north'], ['jog', 'east']];
+  /* v2.3.7165: ?newbro=1 -- today's run's head overlays not fetched */
+  const want = NEWBRO ? [] : [['jog', 'south'], ['jog', 'southwest'], ['jog', 'north'], ['jog', 'east']];
   /* v2.3.1479: the hit-react (all five base dirs) and mining (south only)
      overlays ride the same gate — a lazy first build would drop the head for
      the first hit taken, which is exactly when it is being looked at. */
-  for (const dir of ['south', 'southwest', 'east', 'northeast', 'north']) want.push(['hit', dir]);
+  for (const dir of (newBroPose('hit') ? [] : ['south', 'southwest', 'east', 'northeast', 'north'])) want.push(['hit', dir]);   /* v2.3.7165: ?newbro=1 -- not today's hit's, his laid in */
   want.push(['mine', 'south']);
   /* v2.3.2862: with the local drawings, and the mirrored bake as well for the
      directions that are also drawn flipped (west is east flipped, and so on)
@@ -1792,6 +1813,7 @@ export function preloadBodyVariant(shirtT, shirtKey) {
   if (!skinT && !pantsT && !shoesT && !shirtT && !anyStyle && !art) return Promise.resolve();
   const tasks = [];
   for (const pose of ['stand', 'jog', 'hit']) {   /* v2.3.1477: hit ships gear now */
+    if (newBroPose(pose)) continue;   /* v2.3.7165: ?newbro=1, his run and standing */
     for (const dir of SOURCE_DIRS) {
       const eye = eyeFor(pose, dir, getEyeColor());   /* local player */
       const blank = eyeBlankFor(pose, dir, styleId);   /* v2.3.2643 */

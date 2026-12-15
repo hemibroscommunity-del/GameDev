@@ -44,7 +44,8 @@ import { upscaleToFrameHeight } from './spriteScale.js'; /* v2.3.1110: restore d
    to its DONOR sheet (copperplate -> steelplate) and materialRgb gives the
    metal to multiply it by — the same two-step the world renderer uses, so a
    copper plate cannot come out steel here while it is copper in play. */
-import { gearArt, gearMaterial } from './gearVariants.js';
+import { gearArt, gearMaterial, gearArtSafe } from './gearVariants.js';
+import { newBroGearHas, newBroGearUrl, newBroArmsHas } from './newBroGearSheets.js';   /* v2.3.7165: ?newbro=1, his armour and shirt in the menus (card ART) */
 import { materialRgb, weaponMaterial } from './traits/materialTints.js'; /* v2.3.1842: weapons share the metals table */
 
 import { weaponArtUrl, weaponFitH } from './weaponSprites.js';        /* v2.3.1841; weaponFitH v2.3.2910 */
@@ -57,6 +58,8 @@ import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figu
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
+import { newBroMenuImage } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
+import { newBroPortrait, newBroPortraitUrl, newBroStandTop, newBroRows, newBroHeadFit, NEWBRO_STAND_KEY, NEWBRO_FISTS_HI, newBroBeard, traitDir } from './newBro.js';   /* v2.3.7165: ?newbro=1, his standing in the menus, his beard and his fist over the grip (card ART) */
 import { litPortraitOn, litPortraitForce, portraitGridStart, portraitGridRows, portraitGridEnd, portraitBandRows, portraitBands, portraitApply, notePortraitLit, notePortraitFlat } from './litPortrait.js';   /* v2.3.6967: the portraits lit (card LIT, PR 8) */
 
 const FRAME = 256;
@@ -165,10 +168,10 @@ const CAPE_SPLIT_DIRS = ['south', 'southwest', 'east'];
  * is no longer an upscale to keep crisp.  tools/restore-trait-hires.mjs
  * recovers the art from the commit before the halving. */
 function traitUrl(cat, id, dir) {
-  return `/sprites/traits/${cat}/${id}/${dir}.png?v=${TRAIT_VER}`;
+  return `${traitDir(cat, id)}/${dir}.png?v=${TRAIT_VER}`;   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
 }
 function traitUrlHi(cat, id, dir) {
-  return `/sprites/traits/${cat}/${id}/hi/${dir}.png?v=${TRAIT_VER}`;
+  return `${traitDir(cat, id)}/hi/${dir}.png?v=${TRAIT_VER}`;
 }
 /* Try hi-res, fall back to the shipped frame.  A missing hi/ file is an
    expected, silent outcome — not every id has one. */
@@ -193,10 +196,19 @@ function loadImage(url) {
   return p;
 }
 
+/* v2.3.7165: ?newbro=1 -- his standing for the menus in a look (skin,
+   trousers, boots: newBroLook.js, his palette changed, the last few kept),
+   his own colours when the look is his own or cannot be made */
+function _newBroBody(DIR, skin, pants, shoes) {
+  const url = newBroPortraitUrl(DIR);
+  return newBroMenuImage(url, 'portrait/stand-' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
+    .then((im) => im || loadImage(url));
+}
+
 function loadMeta(cat, id) {
   const key = cat + '/' + id;
   if (_metaCache.has(key)) return _metaCache.get(key);
-  const p = fetch(`/sprites/traits/${cat}/${id}/meta.json?v=${TRAIT_VER}`)
+  const p = fetch(`${traitDir(cat, id)}/meta.json?v=${TRAIT_VER}`)
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   _metaCache.set(key, p);
@@ -326,15 +338,17 @@ export function recolorHairToCanvas(img, hairColor, refOverride) {
    makes its answer identical to the world renderer's unmirrored one. */
 
 /* Place one trait sprite (already recolored if needed) onto ctx using the
-   stand/<dir> meta math.  Mirrors entityRenderer._placeTrait. */
-function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX) {
+   stand/<dir> meta math.  Mirrors entityRenderer._placeTrait.
+   v2.3.7165: `fit` the new bro's head over today's standing head
+   (newBroHeadFit; 1 for today's), on the size as the world puts it. */
+function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX, fit) {
   if (!traitImg || !meta || !meta.fullFrame || !meta.anchors || !meta.anchors[dir]) return;
   const anchor = meta.anchors[dir];
   const cn = (meta.crownNudge && meta.crownNudge[dir]) || [0, 0];
   const pn = (meta.poseNudge && meta.poseNudge.stand && meta.poseNudge.stand[dir]) || [0, 0];
   const sc = (meta.scale && meta.scale[dir]) || 1;
   const sbp = (meta.scaleByPose && meta.scaleByPose.stand && meta.scaleByPose.stand[dir]) || 1;
-  const dscale = sc * sbp;
+  const dscale = sc * sbp * (fit || 1);
   /* v2.3.1943: `mulX` widens a trait without making it taller — the band refit,
      which depends on the hair worn under the hat and so cannot live in meta.
      Mirrors entityRenderer's tune.mulX so both renderers agree. */
@@ -369,10 +383,10 @@ function placeTrait(ctx, traitImg, meta, crown, dir, liftY, mulX) {
    the hat had no float lift and no band refit, while the hat itself was
    placed with both.  A canvas that cannot express the hat's own placement
    cannot hold the hat's own silhouette. */
-function renderTraitCanvas(traitImg, meta, crown, dir, liftY, mulX) {
+function renderTraitCanvas(traitImg, meta, crown, dir, liftY, mulX, fit) {
   const cv = document.createElement('canvas');
   cv.width = FRAME; cv.height = FRAME;
-  placeTrait(cv.getContext('2d'), traitImg, meta, crown, dir, liftY, mulX);
+  placeTrait(cv.getContext('2d'), traitImg, meta, crown, dir, liftY, mulX, fit);
   return cv;
 }
 
@@ -470,6 +484,11 @@ if (typeof window !== 'undefined') {
      same over pixels at least half opaque in both (a nearly see-through edge
      pixel read back is divided by its small alpha, which magnifies one step
      of the browser's own premultiplied numbers) */
+  /* v2.3.7165: QA (mp-newbro): one figure drawn as the menus draw it ->
+     its picture (portraitDataUrl's, the whole figure: no canvas of its own)
+     and what the last figure drawn drew (_portraitStats.figure: his standing
+     or today's, the facing, where its feet landed and how tall its body is) */
+  window.__btPortraitFigure = async (opts) => ({ url: await portraitDataUrl(opts, false), ...(_portraitStats.figure || {}) });
   window.__btPortraitCompare = async (opts, a0, b0) => {
     const one = document.createElement('canvas'), slow = document.createElement('canvas');
     const t0 = performance.now();
@@ -501,7 +520,7 @@ if (typeof window !== 'undefined') {
 
 export async function drawCharacterPortrait(canvas, opts) {
   if (!canvas) return;
-  const { skin, pants, shoes, hair, hairColor, facialHair, facialHairColor, headwear, hatColor, eyewear, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
+  const { skin, pants, shoes, hair, hairColor, facialHair: _fhWorn, facialHairColor, headwear, hatColor, eyewear, eyewearColor, eyeStyle, species, shirt, shirtColor, dir, gear, weapon, shield } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2424: + eyewearColor; v2.3.2643: + eyeStyle */
   /* v2.3.1580 (owner: traits still soft after the v2.3.1579 re-bake).
      OPT-IN supersampling.  This canvas has always composited at a fixed
      256 with no devicePixelRatio scaling -- the WORLD canvas is DPR-aware
@@ -559,12 +578,25 @@ export async function drawCharacterPortrait(canvas, opts) {
     southwest: ['southwest', false], southeast: ['southwest', true] };
   const _dm = _DMAP[dir] || _DMAP.southwest;
   const DIR = _dm[0], _mirror = _dm[1];
+  /* ═══ v2.3.7165: ?newbro=1, HIS STANDING (card ART; newBro.js newBroPortrait) ═══
+     The figure is his standing as the world draws it: his own picture (the
+     menus' 256 copy) on his crown and feet, the head pieces sized by his
+     head, a weapon in his fist; the pieces fitted to today's standing frame
+     (today's recolour, the shirt, the armour, the cape, the drawings, the
+     eye style, the species) not loaded and not drawn, as the world leaves
+     them off him; his picture comes in your skin, trousers and boots, as
+     the world's (_newBroBody: newBroLook.js), and his own armour and tee
+     where laid in (newBroGearSheets.js; WORN ARMOUR below).  Off, not a
+     byte of this changes. */
+  const _nb = newBroPortrait(opts);
+  const _hf = _nb ? newBroHeadFit(NEWBRO_STAND_KEY, DIR) : 1;
+  const facialHair = _nb ? newBroBeard(_fhWorn, true) : _fhWorn;   /* v2.3.7165: on him, his beard once laid in (newBro.js), in its own colour */
   const wantHair = hair && hair !== 'none';
   const wantFh = facialHair && facialHair !== 'none';
   const wantHw = headwear && headwear !== 'none';
   const wantEw = eyewear && eyewear !== 'none';   /* v2.3.2361 */
-  const wantEs = eyeStyle && eyeStyle !== 'none';   /* v2.3.2643 */
-  const wantSp = species && species !== 'none';   /* v2.3.2682 */
+  const wantEs = !_nb && eyeStyle && eyeStyle !== 'none';   /* v2.3.2643; v2.3.7165 not on him */
+  const wantSp = !_nb && species && species !== 'none';   /* v2.3.2682; v2.3.7165 not on him */
   /* v2.3.2645: hoisted above the batch below, which now needs it -- the eye
      colour drives the STYLE's recolour as well as the painted-in iris (see
      eyeStyleColorCatalog.js: one control, not two).  Still read again at its
@@ -584,11 +616,23 @@ export async function drawCharacterPortrait(canvas, opts) {
      mirror here.  (3) The shirt is hidden under a chest piece, which is the
      renderer's own rule (v2.3.809, owner's call) and matters because the
      plate silhouette is not a strict superset of the tee's. */
+  /* v2.3.7165: on him, none of today's pieces (fitted to today's standing) but his
+     own where laid in (newBroGearSheets.js: greaves, a plate, a tee), from their
+     menus' 256 copies, coloured as today's below (the metal's multiply; the tee's
+     colour, no pattern or print on his yet) */
   const _g = gear || {};
-  const _wornChest = (_g.chest && _g.chest !== 'none') ? _g.chest : null;
-  const _wornLegs = (_g.legs && _g.legs !== 'none') ? _g.legs : null;
-  const _wornShoulders = (_g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
-  const wantShirt = shirt && shirt !== 'none' && !_wornChest;
+  const _his = (slot, it) => !_nb || (newBroGearHas(slot, DIR) && !!gearArtSafe(slot, it));
+  const _wornChest = (_g.chest && _g.chest !== 'none' && _his('chest', _g.chest)) ? _g.chest : null;
+  const _wornLegs = (_g.legs && _g.legs !== 'none' && _his('legs', _g.legs)) ? _g.legs : null;
+  const _wornShoulders = (!_nb && _g.shoulders && _g.shoulders !== 'none') ? _g.shoulders : null;
+  const wantShirt = shirt && shirt !== 'none' && !_wornChest && _his('shirt', shirt);
+  /* v2.3.7165: his arms over his plate (the owner: "Arms look too skinny"), in his
+     look's skin as his body is, never the metal's multiply; asked beside the batch */
+  const _armsUrl = _nb && _wornChest && newBroArmsHas(DIR) ? newBroGearUrl('arms', DIR, true) : null;
+  const _armsP = _armsUrl
+    ? newBroMenuImage(_armsUrl, 'gear/arms/hi/' + DIR, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes))
+      .then((im) => im || loadImage(`${_armsUrl}?v=${SPRITE_VERSION}`)).catch(() => null)
+    : null;
 
   /* Fire EVERY fetch concurrently.  This used to be three sequential await
      stages (body-tops -> body sprite -> traits), so on a cold load the preview
@@ -596,16 +640,16 @@ export async function drawCharacterPortrait(canvas, opts) {
      cached after the first draw, so later redraws/rotations are instant. */
   const [bodyTops, bodyImg, shirtImg, legsImg, chestImg, shouldersImg, hairImg, hairMeta, fhImg, fhMeta, hwImg, hwMeta, maskImg, hatRef, ewImg, ewMeta, ewRef, esImg, esMeta, esRef, spArt] = await Promise.all([
     loadBodyTops(),
-    loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),
+    _nb ? _newBroBody(DIR, skin, pants, shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`),   /* v2.3.7165: his, never today's beside it; in your look */
     /* v2.3.757: the LAYERED shirt sheet (white-base, tinted below) -- the
        baked torso-retint shirt is retired, so the preview composites the
        same layer the game renders. */
-    wantShirt ? loadImage(`/sprites/gear/shirt/tshirt/stand-${DIR}.png?v=${SHIRT_ART_VER}`).catch(() => null) : null,
+    wantShirt ? loadImage(_nb ? `${newBroGearUrl('shirt', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/shirt/tshirt/stand-${DIR}.png?v=${SHIRT_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his tee on him */
     /* v2.3.1815: in the SAME concurrent batch as everything else — a
        sequential await here would put the armour a round-trip behind the
        body, and the figure would visibly dress itself. */
-    _wornLegs ? loadImage(`/sprites/gear/legs/${gearArt(_wornLegs)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
-    _wornChest ? loadImage(`/sprites/gear/chest/${gearArt(_wornChest)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
+    _wornLegs ? loadImage(_nb ? `${newBroGearUrl('legs', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/legs/${gearArt(_wornLegs)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his greaves */
+    _wornChest ? loadImage(_nb ? `${newBroGearUrl('chest', DIR, true)}?v=${SPRITE_VERSION}` : `/sprites/gear/chest/${gearArt(_wornChest)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,   /* v2.3.7165: his plate */
     _wornShoulders ? loadImage(`/sprites/gear/shoulders/${gearArt(_wornShoulders)}/stand-${DIR}.png?v=${GEAR_ART_VER}`).catch(() => null) : null,
     wantHair ? loadTraitBest('hair', hair, DIR) : null,
     wantHair ? loadMeta('hair', hair) : null,
@@ -644,7 +688,9 @@ export async function drawCharacterPortrait(canvas, opts) {
        the world recolours them (speciesArt.js). */
     wantSp ? speciesCanvases(species, skin).catch(() => null) : null,
   ]);
-  const crown = (bodyTops && bodyTops[`stand-${DIR}-0`]) || [FRAME / 2, 33];
+  const crown = (_nb && newBroStandTop(DIR)) || (bodyTops && bodyTops[`stand-${DIR}-0`]) || [FRAME / 2, 33];   /* v2.3.7165: his crown */
+  /* v2.3.7165: his feet row (newBroStand.js ROWS), where FOOT_ROW is today's */
+  const _footRow = _nb ? newBroRows('stand', DIR).feet : (FOOT_ROW[DIR] || 221);
 
   /* ═══ v2.3.1841: the weapon + shield art, and the geometry to place them ═══
      Loaded here rather than in the Promise.all above only because both depend
@@ -680,7 +726,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      the local player's equip screen live for free while an inspect card of
      SOMEONE ELSE cannot borrow your cape -- the v2.3.1930 eye-colour lesson. */
   const _capeId = (opts && opts.cape !== undefined) ? opts.cape : getCape();
-  const _wantCape = !!(_capeId && _capeId !== 'none');
+  const _wantCape = !_nb && !!(_capeId && _capeId !== 'none');   /* v2.3.7165: no cape on him (the world's _placeCape) */
   const _capeSplit = _wantCape && CAPE_SPLIT_DIRS.includes(DIR);
   const [wpnImg, shieldImg, capeImg, capeHoodImg, capeHoodMaskImg] = await Promise.all([
     _wpnUrl ? loadImage(_wpnUrl).catch(() => null) : null,
@@ -712,7 +758,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   /* Painted height of THIS facing's figure, so world px convert to frame px.
      crown[1] is measured (body-tops.json); the foot row is the measured
      lowest opaque row. */
-  const _bodyH = Math.max(1, (FOOT_ROW[DIR] || 221) - (crown[1] || 33));
+  const _bodyH = Math.max(1, _footRow - (crown[1] || 33));   /* v2.3.7165: _footRow, his or today's */
   const _w2f = _bodyH / WORLD_BODY_PX;      /* world px -> this frame's px */
   /* v2.3.1815 dev probe: which facing this canvas actually composited.  The
      equip screen pins itself to southwest, and southwest vs south is not
@@ -726,6 +772,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   try {
     canvas.__btDir = DIR; canvas.__btMirror = !!_mirror;
     canvas.__btWeapon = (weapon && weapon.type) || null;
+    canvas.__btNewBro = _nb;   /* v2.3.7165: his standing drawn (mp-newbro) */
   } catch (e) { /* ignore */ }
 
   ctx.clearRect(0, 0, FRAME, FRAME);
@@ -738,7 +785,10 @@ export async function drawCharacterPortrait(canvas, opts) {
      the southwest source frames ~10% large (shrink it + its mirror SE), and
      south / north read a touch small (bump 5%). */
   const _DIRZOOM = { southwest: 0.9, south: 1.05, north: 1.05 };
-  const Z = 1.06 * (_DIRZOOM[DIR] || 1), ZCX = FRAME / 2, ZCY = 64, YOFF = 10;
+  /* v2.3.7165: his figure is the same size in every facing (newBroStand.js
+     ROWS): one zoom, 204 px tall, between today's facings (198 to 213), his
+     boots no lower than today's south's */
+  const Z = 1.06 * (_nb ? 1.03 : (_DIRZOOM[DIR] || 1)), ZCX = FRAME / 2, ZCY = 64, YOFF = 10;
   if (_mirror) { ctx.translate(FRAME, 0); ctx.scale(-1, 1); }
   ctx.translate(0, YOFF);
   ctx.translate(ZCX, ZCY);
@@ -767,7 +817,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     const _fit = (opts && opts.buildFit === false) ? 1 : PORTRAIT_FIT;
     const _fx = _fit * _bs.sx, _fy = _fit * _bs.sy;
     if (_fx !== 1 || _fy !== 1) {
-      const _footY = FOOT_ROW[DIR] || 221;
+      const _footY = _footRow;   /* v2.3.7165: his or today's */
       ctx.translate(FRAME / 2, _footY);
       ctx.scale(_fx, _fy);
       ctx.translate(-FRAME / 2, -_footY);
@@ -791,7 +841,7 @@ export async function drawCharacterPortrait(canvas, opts) {
        the ellipse peeks around the boots; stronger/wider for the
        half-scale hero display. */
     const _FOOT_Y = { south: 224, north: 222, east: 226, northeast: 230, southwest: 237 };
-    const fy = _FOOT_Y[DIR] || 226;
+    const fy = _nb ? _footRow + 3 : (_FOOT_Y[DIR] || 226);   /* v2.3.7165: under his boots */
     const g = ctx.createRadialGradient(FRAME / 2, fy, 2, FRAME / 2, fy, 48);
     /* v2.3.1300c: ~45% darker (owner: increase intensity). */
     g.addColorStop(0, 'rgba(0,0,0,0.52)');
@@ -908,7 +958,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (!(await _turn())) return;   /* v2.3.5042 */
   /* v2.3.5042: kept for this look and facing (_bodyKeep, the note above
      drawCharacterPortrait): every input of the recolour is in the key */
-  const _bodyKey = ((opts && opts.reportGrids) || _portraitForce === 'fresh') ? null : JSON.stringify([(bodyImg && (bodyImg.currentSrc || bodyImg.src)) || '',
+  const _bodyKey = (_nb || (opts && opts.reportGrids) || _portraitForce === 'fresh') ? null : JSON.stringify([(bodyImg && (bodyImg.currentSrc || bodyImg.src)) || '',
     skinTarget(skin), pantsTarget(pants), shoesTarget(shoes), eyeColorTarget(_eyeId), wantEs ? 1 : 0, DIR, _bodyArt]);
   const _kept = _bodyKey ? _bodyKeep.get(_bodyKey) : null;
   let _bodyCv = null;
@@ -917,7 +967,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     if (_stillThere(_kept)) { _bodyKeep.set(_bodyKey, _kept); _bodyCv = _kept.cv; _portraitStats.bodyKept++; }
     else { _portraitStats.bodyEmptied++; try { _kept.cv.width = 0; _kept.cv.height = 0; } catch (e) { /* gone */ } }
   }
-  if (!_bodyCv) {
+  if (!_bodyCv && !_nb) {   /* v2.3.7165: not on him: his picture comes in its look (_newBroBody) */
     _bodyCv = recolorBodyToCanvas(bodyImg, skinTarget(skin), pantsTarget(pants), shoesTarget(shoes), null, FRAME,
       eyeColorTarget(_eyeId), EYE_MASK[`stand-${DIR}`], _bodyArt, undefined, undefined,
       wantEs ? EYE_BLANK[`stand-${DIR}`] : null);
@@ -936,7 +986,96 @@ export async function drawCharacterPortrait(canvas, opts) {
       }
     }
   }
-  ctx.drawImage(_bodyCv, 0, 0);
+  let _weaponPlace = null;   /* v2.3.2986: see opts.weaponOut at the weapon; v2.3.7165 declared above _drawWeapon */
+  let _fistPx = 0;   /* v2.3.7165: his fist's pixels drawn over the grip (QA: __btPortraitFigure) */
+  /* v2.3.7165: the weapon, as a step drawn where its facing puts it: in front
+     of the figure (after the armour, as below), or, his back to you
+     (?newbro=1, north, north-east and their mirror), BEHIND him, drawn
+     before his body: the owner, of the menus' figure: "Frame 4 the sword
+     should be in front of his body (occluded) same with frame 5" (the world
+     puts it behind him there too: entity-combat.js heldWeaponInFront) */
+  const _wpnBehind = _nb && (DIR === 'north' || DIR === 'northeast');
+  const _drawWeapon = () => {
+    if (wpnImg && _wpnType) {
+      const th = wpnImg.naturalHeight || wpnImg.height || 0;
+      const tw = wpnImg.naturalWidth || wpnImg.width || 0;
+      if (th > 0 && tw > 0) {
+        const key = weapon.gearBase ? `${_wpnType}:${weapon.gearBase}` : _wpnType;
+        const worldH = WORLD_WEAPON_PX[key] || WORLD_WEAPON_PX[_wpnType] || 36;
+        /* v2.3.2910: weaponFitH -- the widened greatsword keeps its old length. */
+        const k = (worldH * _w2f) / weaponFitH(_wpnType, weapon.gearBase, DIR, th);
+        /* ═══ v2.3.1842: THE METAL, not the donor art ═══
+           Owner: "it should show the copper sword in the character preview
+           (it's still the iron color - it was recolored to be copper for the
+           first tier)."
+           Every metal weapon shares ONE steel-grey sheet and the world tints it
+           (entityRenderer: weaponSprite.tint = weaponTint(...)).  This canvas
+           drew the sheet raw, so a copper sword came out the donor's iron.
+           Same two-step the armour layers above use — multiply the metal over
+           the art, then destination-in to put the sheet's own alpha back so the
+           fill is confined to the blade instead of flooding the frame — and the
+           material comes from weaponMaterial, the same function the renderer
+           asks, so a new metal is wired up in both places at once. */
+        const _wRgb = materialRgb(weaponMaterial(_wpnType, weapon.gearBase));
+        let _wLayer = wpnImg;
+        if (_wRgb) {
+          const wc = document.createElement('canvas');
+          wc.width = tw; wc.height = th;
+          const wx = wc.getContext('2d');
+          wx.drawImage(wpnImg, 0, 0, tw, th);
+          wx.globalCompositeOperation = 'multiply';
+          wx.fillStyle = `rgb(${_wRgb[0]},${_wRgb[1]},${_wRgb[2]})`;
+          wx.fillRect(0, 0, tw, th);
+          wx.globalCompositeOperation = 'destination-in';
+          wx.drawImage(wpnImg, 0, 0, tw, th);
+          _wLayer = wc;
+        }
+        const hand = getAnchor(_nb ? NEWBRO_STAND_KEY : 'stand', DIR, 0, false) || [FRAME / 2 + 14, crown[1] + _bodyH * 0.55];   /* v2.3.7165: his fist */
+        const grip = getWeaponHandle(_wpnType, weapon.gearBase, DIR) || [tw * 0.17, th * 0.12];
+        ctx.save();
+        ctx.translate(hand[0], hand[1]);
+        /* v2.3.1786's blade-up flip, in the same terms: reflect about the grip
+           so the crossguard lands just above the hand.  A rotation would mirror
+           left-right too and point the tip back over the shoulder.
+           v2.3.2841: not for a staff -- its icon already stands head-up, and
+           the world now carries it that way (entityRenderer); flipping it here
+           would show the Hero sheet a broom the world no longer draws. */
+        if (_wpnType !== 'staff') ctx.scale(1, -1);
+        /* ═══ v2.3.2986: OR HAND IT BACK, PLACED ═══
+           StatDemo's staff KICKS when it casts (staffCastPose: the world turns
+           the held staff about this same grip).  A portrait per step of the
+           kick would be a ~2.4MB canvas each at a phone's scale, so instead the
+           staff is left OUT of the figure and returned with exactly where it
+           would have gone -- the layer, the matrix at the grip, and its box in
+           grip space -- and the caller draws it as its own layer, turned about
+           the origin of that matrix.  Same numbers as the line below; nothing
+           is re-derived. */
+        if (opts && opts.weaponOut) {
+          const _gm = ctx.getTransform();
+          _weaponPlace = { layer: _wLayer, m: [_gm.a, _gm.b, _gm.c, _gm.d, _gm.e, _gm.f], x: -grip[0] * k, y: -grip[1] * k, w: tw * k, h: th * k };
+        } else {
+          ctx.drawImage(_wLayer, -grip[0] * k, -grip[1] * k, tw * k, th * k);
+        }
+        ctx.restore();
+        /* v2.3.7165: ?newbro=1 -- his fist drawn again over the grip, from his own
+           picture through his fist's hole (newBro.js HIS FIST OVER THE GRIP), as the
+           world cuts it: the owner, "It's just resting on top of his wrist" */
+        const _fist = _nb && !_wpnBehind && !(opts && opts.weaponOut) && NEWBRO_FISTS_HI[`stand-${DIR}`];
+        if (_fist) {
+          ctx.save();
+          ctx.beginPath();
+          const _fr = _fist.frames[0];
+          for (let i = 0; i < _fr.length; i += 2) ctx.rect(hand[0] + _fr[i], hand[1] + _fr[i + 1], _fist.cell, _fist.cell);
+          ctx.clip();
+          ctx.drawImage(bodyImg, 0, 0);
+          ctx.restore();
+          _fistPx = _fr.length / 2;
+        }
+      }
+    }
+  };
+  if (_wpnBehind) _drawWeapon();   /* v2.3.7165: behind him */
+  ctx.drawImage(_nb ? bodyImg : _bodyCv, 0, 0);   /* v2.3.7165: his picture, 256 as today's sheet */
   /* ═══ v2.3.2986: WHERE THIS FIGURE STANDS, FOR A FIGURE DRAWN ELSEWHERE ═══
      StatDemo's hero plays his ATTACKS from frames the world's own stand-in
      renderer photographs (fighterCapture.js), and between them stands as this
@@ -952,12 +1091,11 @@ export async function drawCharacterPortrait(canvas, opts) {
      canvas's backing pixels (FRAME * S); stamped with the blit below, so a
      superseded draw cannot leave a stale one. */
   let _figure = null;
-  let _weaponPlace = null;   /* v2.3.2986: see opts.weaponOut at the weapon */
   let _artPx = 2 * S;   /* v2.3.6967: canvas px a figure's ART px (a stand sheet's display texel: two of the body sheet's), for the light's grid */
   try {
     const _m = ctx.getTransform();
     _artPx = 2 * Math.hypot(_m.a, _m.b);
-    const _fr = FOOT_ROW[DIR] || 221;
+    const _fr = _footRow;   /* v2.3.7165 */
     const _at = (x, y) => [_m.a * x + _m.c * y + _m.e, _m.b * x + _m.d * y + _m.f];
     _figure = { feet: _at(FRAME / 2, _fr), bodyPx: Math.abs(_m.d) * (_fr - crown[1] + 1), px: FRAME * S, dir: DIR, mirror: !!_mirror };
   } catch (e) { _figure = null; }
@@ -974,7 +1112,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      canvas back into a cell. */
   if (opts && opts.reportGrids) {
     try {
-      canvas.__btGrids = _bodyCv.__btGrids || null;
+      canvas.__btGrids = (_bodyCv && _bodyCv.__btGrids) || null;   /* v2.3.7165: no body canvas for his */
       const _m = ctx.getTransform();
       canvas.__btGridXform = { a: _m.a, b: _m.b, c: _m.c, d: _m.d, e: _m.e, f: _m.f };
     } catch (e) { /* no DOMMatrix (very old Safari): the caller falls back */ }
@@ -1013,8 +1151,8 @@ export async function drawCharacterPortrait(canvas, opts) {
        touched -- the same arrangement the body regions have. */
     const _shirtRep = (opts && opts.reportGrids) ? [] : null;
     const layer = composeShirt(shirtUp, FRAME, {
-      tint: shirtColor || null, pattern: parsePattern(_shirtPat, 'shirt'),
-      art: _art, mirror: false, report: _shirtRep,
+      tint: shirtColor || null, pattern: _nb ? null : parsePattern(_shirtPat, 'shirt'),   /* v2.3.7165: his tee, its colour only */
+      art: _nb ? null : _art, mirror: false, report: _shirtRep,
     });
     ctx.drawImage(layer, 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
     if (_shirtRep && _shirtRep.length) {
@@ -1059,6 +1197,8 @@ export async function drawCharacterPortrait(canvas, opts) {
   _drawGearLayer(legsImg, _wornLegs);
   if (!(await _turn())) return;   /* v2.3.5042 */
   _drawGearLayer(chestImg, _wornChest);
+  const armsImg = _armsP ? await _armsP : null;   /* v2.3.7165: his arms over his plate, as drawn (skin) */
+  if (armsImg && chestImg) ctx.drawImage(upscaleToFrameHeight(armsImg, FRAME), 0, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
   if (!(await _turn())) return;   /* v2.3.5042 */
   _drawGearLayer(shouldersImg, _wornShoulders);
   /* ═══ v2.3.1841: THE WEAPON, IN THE HAND ═══
@@ -1077,69 +1217,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      is asked for with the mirror flag and the whole layer flips with the
      body. */
   if (!(await _turn())) return;   /* v2.3.5042 */
-  if (wpnImg && _wpnType) {
-    const th = wpnImg.naturalHeight || wpnImg.height || 0;
-    const tw = wpnImg.naturalWidth || wpnImg.width || 0;
-    if (th > 0 && tw > 0) {
-      const key = weapon.gearBase ? `${_wpnType}:${weapon.gearBase}` : _wpnType;
-      const worldH = WORLD_WEAPON_PX[key] || WORLD_WEAPON_PX[_wpnType] || 36;
-      /* v2.3.2910: weaponFitH -- the widened greatsword keeps its old length. */
-      const k = (worldH * _w2f) / weaponFitH(_wpnType, weapon.gearBase, DIR, th);
-      /* ═══ v2.3.1842: THE METAL, not the donor art ═══
-         Owner: "it should show the copper sword in the character preview
-         (it's still the iron color - it was recolored to be copper for the
-         first tier)."
-         Every metal weapon shares ONE steel-grey sheet and the world tints it
-         (entityRenderer: weaponSprite.tint = weaponTint(...)).  This canvas
-         drew the sheet raw, so a copper sword came out the donor's iron.
-         Same two-step the armour layers above use — multiply the metal over
-         the art, then destination-in to put the sheet's own alpha back so the
-         fill is confined to the blade instead of flooding the frame — and the
-         material comes from weaponMaterial, the same function the renderer
-         asks, so a new metal is wired up in both places at once. */
-      const _wRgb = materialRgb(weaponMaterial(_wpnType, weapon.gearBase));
-      let _wLayer = wpnImg;
-      if (_wRgb) {
-        const wc = document.createElement('canvas');
-        wc.width = tw; wc.height = th;
-        const wx = wc.getContext('2d');
-        wx.drawImage(wpnImg, 0, 0, tw, th);
-        wx.globalCompositeOperation = 'multiply';
-        wx.fillStyle = `rgb(${_wRgb[0]},${_wRgb[1]},${_wRgb[2]})`;
-        wx.fillRect(0, 0, tw, th);
-        wx.globalCompositeOperation = 'destination-in';
-        wx.drawImage(wpnImg, 0, 0, tw, th);
-        _wLayer = wc;
-      }
-      const hand = getAnchor('stand', DIR, 0, false) || [FRAME / 2 + 14, crown[1] + _bodyH * 0.55];
-      const grip = getWeaponHandle(_wpnType, weapon.gearBase, DIR) || [tw * 0.17, th * 0.12];
-      ctx.save();
-      ctx.translate(hand[0], hand[1]);
-      /* v2.3.1786's blade-up flip, in the same terms: reflect about the grip
-         so the crossguard lands just above the hand.  A rotation would mirror
-         left-right too and point the tip back over the shoulder.
-         v2.3.2841: not for a staff -- its icon already stands head-up, and
-         the world now carries it that way (entityRenderer); flipping it here
-         would show the Hero sheet a broom the world no longer draws. */
-      if (_wpnType !== 'staff') ctx.scale(1, -1);
-      /* ═══ v2.3.2986: OR HAND IT BACK, PLACED ═══
-         StatDemo's staff KICKS when it casts (staffCastPose: the world turns
-         the held staff about this same grip).  A portrait per step of the
-         kick would be a ~2.4MB canvas each at a phone's scale, so instead the
-         staff is left OUT of the figure and returned with exactly where it
-         would have gone -- the layer, the matrix at the grip, and its box in
-         grip space -- and the caller draws it as its own layer, turned about
-         the origin of that matrix.  Same numbers as the line below; nothing
-         is re-derived. */
-      if (opts && opts.weaponOut) {
-        const _gm = ctx.getTransform();
-        _weaponPlace = { layer: _wLayer, m: [_gm.a, _gm.b, _gm.c, _gm.d, _gm.e, _gm.f], x: -grip[0] * k, y: -grip[1] * k, w: tw * k, h: th * k };
-      } else {
-        ctx.drawImage(_wLayer, -grip[0] * k, -grip[1] * k, tw * k, th * k);
-      }
-      ctx.restore();
-    }
-  }
+  if (!_wpnBehind) _drawWeapon();   /* v2.3.7165: in front (behind him: before his body, above) */
   /* Beard BELOW hair so hair strands lay over the beard (per user -- the NW
      view had the beard covering the hair).
      v2.3.1934: ...and below the HAT too, except for the few the beard hangs in
@@ -1148,7 +1226,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   if (!(await _turn())) return;   /* v2.3.5042 */
   const _beardOverHat = wantHw && headwearBehindBeard(headwear);
   const drawBeard = () => {
-    if (fhImg && fhMeta) placeTrait(ctx, facialHairColor ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR);
+    if (fhImg && fhMeta) placeTrait(ctx, facialHairColor && facialHair === _fhWorn ? recolorHairToCanvas(fhImg, facialHairColor) : fhImg, fhMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf; his beard in its own colour */
   };
   if (!_beardOverHat) drawBeard();
   /* v2.3.1959: the hat's hair-dependent adjustments — the float lift and the
@@ -1162,9 +1240,9 @@ export async function drawCharacterPortrait(canvas, opts) {
        silhouette mask (same as the in-game _clipHairToHat) before
        compositing -- keeps long hair from poking out the top/sides of a
        helmet while the forehead hair under the brim still shows. */
-    const hairCv = renderTraitCanvas(recolorHairToCanvas(hairImg, hairColor), hairMeta, crown, DIR);
+    const hairCv = renderTraitCanvas(recolorHairToCanvas(hairImg, hairColor), hairMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
     if (hwImg && hwMeta && hwMeta.clipsHair && maskImg) {
-      const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX);
+      const maskCv = renderTraitCanvas(maskImg, hwMeta, crown, DIR, _hwFit.dy256, _hwFit.mulX, _hf);   /* v2.3.7165: _hf */
       const hctx = hairCv.getContext('2d');
       hctx.globalCompositeOperation = 'destination-in';
       hctx.drawImage(maskCv, 0, 0);
@@ -1225,7 +1303,7 @@ export async function drawCharacterPortrait(canvas, opts) {
      it is drawn beside does not change, which is the exact failure the part
      label was added to avoid: a control that says what it paints and then
      paints nothing. */
-  if (ewImg && ewMeta) placeTrait(ctx, eyewearColor ? recolorHairToCanvas(ewImg, eyewearColor, ewRef) : ewImg, ewMeta, crown, DIR);
+  if (ewImg && ewMeta) placeTrait(ctx, eyewearColor ? recolorHairToCanvas(ewImg, eyewearColor, ewRef) : ewImg, ewMeta, crown, DIR, 0, 1, _hf);   /* v2.3.7165: _hf */
   /* v2.3.1493: same `solid` gate as getColoredHatTextures -- without it the
      creator preview would still show a recolored hat the game refuses to
      render, which is worse than not offering the color at all. */
@@ -1233,7 +1311,7 @@ export async function drawCharacterPortrait(canvas, opts) {
   /* v2.3.1943: the band refit, same numbers the world renderer uses — and
      since v2.3.1959 the same object the hair mask above was placed with. */
   if (hwImg && hwMeta) placeTrait(ctx, _hwCol ? recolorHairToCanvas(hwImg, hatColor, hatRef) : hwImg, hwMeta, crown, DIR,
-    _hwFit.dy256, _hwFit.mulX); /* v2.3.1561; v2.3.1943 */
+    _hwFit.dy256, _hwFit.mulX, _hf); /* v2.3.1561; v2.3.1943; v2.3.7165 _hf */
   /* v2.3.1934: the beard goes on LAST for draping headwear.  Deliberately
      after the hair-clip block as well, so the beard is not clipped to the
      hat's silhouette the way hair is -- it is in front of the hat, not under
@@ -1292,6 +1370,8 @@ export async function drawCharacterPortrait(canvas, opts) {
   canvas.width = FRAME * S; canvas.height = FRAME * S;
   canvas.getContext('2d').drawImage(work, 0, 0);
   try { canvas.__btFigure = _figure; canvas.__btWeaponPlace = _weaponPlace; } catch (e) { /* ignore */ }   /* v2.3.2986 */
+  _portraitStats.figure = { newBro: _nb, dir: DIR, mirror: !!_mirror, figure: _figure, fist: _fistPx,
+    gear: { shirt: !!(shirtImg && wantShirt), legs: !!(legsImg && _wornLegs), chest: !!(chestImg && _wornChest), arms: !!(armsImg && chestImg), his: !!_nb } };   /* v2.3.7165: + his arms */   /* v2.3.7165: QA, the last figure drawn (__btPortraitFigure); + his pieces drawn */
   } finally {
     /* v2.3.7185: release transient portrait composite canvas (up to 768x768 = 2.25 MB) immediately */
     try { work.width = 0; work.height = 0; } catch (e) { /* gone */ }
@@ -1304,15 +1384,16 @@ export async function drawCharacterPortrait(canvas, opts) {
  *  hit memory; expected misses (e.g. hairmask 404s) are harmless. */
 export function prewarmPortraitDirs(opts) {
   const { hair, facialHair, headwear, eyewear, eyeStyle, species } = opts || {};   /* v2.3.2361: + eyewear; v2.3.2643: + eyeStyle; v2.3.2682: + species */
-  if (species && species !== 'none') loadSpeciesArt(species);   /* v2.3.2682: every facing's art in one go */
+  const _nb = newBroPortrait(opts);   /* v2.3.7165: ?newbro=1, his standing: what the draw loads, and only that */
+  if (!_nb && species && species !== 'none') loadSpeciesArt(species);   /* v2.3.2682: every facing's art in one go */
   /* v2.3.2516: the cape too.  ANIMATION PRELOADING IS LAW (CLAUDE.md): a cape
      that fetched on the first rotate would pop in over a figure the player is
      already looking at, which is the first-use hitch the law exists to stop.
      Same opts-or-store rule the draw uses. */
-  const _cape = (opts && opts.cape !== undefined) ? opts.cape : getCape();
+  const _cape = _nb ? null : (opts && opts.cape !== undefined) ? opts.cape : getCape();
   loadBodyTops();
   for (const DIR of ['east', 'north', 'south', 'northeast', 'southwest']) {
-    loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`).catch(() => {});
+    (_nb ? _newBroBody(DIR, opts && opts.skin, opts && opts.pants, opts && opts.shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`)).catch(() => {});   /* v2.3.7165: in the look */
     if (_cape && _cape !== 'none') {
       loadImage(`/sprites/traits/cape/${_cape}/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => {});
       if (CAPE_SPLIT_DIRS.includes(DIR)) {
@@ -1321,9 +1402,9 @@ export function prewarmPortraitDirs(opts) {
       }
     }
     if (hair && hair !== 'none') loadTraitBest('hair', hair, DIR);
-    if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', facialHair, DIR);
+    if (facialHair && facialHair !== 'none') loadTraitBest('facialhair', newBroBeard(facialHair, _nb), DIR);   /* v2.3.7165: his beard, on him */
     if (eyewear && eyewear !== 'none') loadTraitBest('eyewear', eyewear, DIR);   /* v2.3.2361 */
-    if (eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
+    if (!_nb && eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
       loadImage(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png?v=${TRAIT_VER}`).catch(() => {});

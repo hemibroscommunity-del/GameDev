@@ -324,7 +324,11 @@ await section(6, async () => {
     fetches.push(f);
     if (opt && opt.signal) opt.signal.fire = () => rej(new Error('aborted'));
   });
-  const ctx = context(clock, '', { fetch, AbortController: AC, recordCrash: () => {}, TRAIT_VER: '1', RETRY_ROUNDS: 10, _traitRetryOn: true, _looksRetryOn: true });
+  /* v2.3.7165: + newBroBodyAnchors / newBroBodyTops, the tables as loaded with
+     the new bro's run in them (src/rendering/newBro.js; ?newbro=1 only):
+     handed back as they came here, the switch off */
+  const ctx = context(clock, '', { fetch, AbortController: AC, recordCrash: () => {}, TRAIT_VER: '1', RETRY_ROUNDS: 10, _traitRetryOn: true, _looksRetryOn: true,
+    newBroBodyAnchors: (j) => j, newBroBodyTops: (j) => j });
   vm.runInContext('let _bodyAnchors = null, _bodyTops = null, _bodyDataPromise = null, _bodyDataRounds = 0; const BODY_DATA_TIMEOUT_MS = 15000;\n' + code
     + '\n;globalThis.__b = { _ensureBodyData, has: () => !!(_bodyAnchors && _bodyTops), rounds: () => _bodyDataRounds };', ctx);
   const b = ctx.__b;

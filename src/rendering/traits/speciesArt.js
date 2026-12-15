@@ -28,6 +28,7 @@ import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { skinTarget, retintSkinPixels, poseSkinTarget } from '../playerSkins.js';   /* v2.3.2861: + poseSkinTarget */
 import { SPECIES_CATALOG } from './speciesCatalog.js';
 import { sw } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { newBroPose } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { registerLookSheets, lookManifest, lookHas, getLookPartFrames, lookLitDrawing } from '../lookPalette.js';   /* v2.3.6972 */
 import { litDeskTagSpecies } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's face piece lit */
 
@@ -125,8 +126,9 @@ export function loadSpeciesArt(id) {
         jobs.push(one(`${d}.png`, 'base', d));
       }
       for (const d of (fur.base || [])) jobs.push(one(`${d}.fur.png`, 'baseFur', d));
-      for (const k of Object.keys(meta.frameOverlays || {})) jobs.push(one(`frames/${k}.png`, 'strips', k));
-      for (const k of (fur.frames || [])) jobs.push(one(`frames/${k}.fur.png`, 'stripFur', k));
+      /* v2.3.7165: ?newbro=1 -- a frame overlay of today's run is never drawn on his (entityRenderer _placeSpecies), so never loaded */
+      for (const k of Object.keys(meta.frameOverlays || {})) if (!newBroPose(k.split('-')[0])) jobs.push(one(`frames/${k}.png`, 'strips', k));
+      for (const k of (fur.frames || [])) if (!newBroPose(k.split('-')[0])) jobs.push(one(`frames/${k}.fur.png`, 'stripFur', k));
       return Promise.all(jobs).then(() => { _artReady[id] = art; _gaveUp(art); return art; });
     });
   return _art[id];
