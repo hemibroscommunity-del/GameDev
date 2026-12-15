@@ -111,6 +111,21 @@ const DEFAULT_VIEWS = ['portrait', 'landscape', 'desktop'];
 const WANT_VIEWS = (ARGS.views ? String(ARGS.views).split(',') : DEFAULT_VIEWS).filter((v) => VIEWS[v]);
 const ONLY = ARGS.only ? new Set(String(ARGS.only).split(',')) : null;
 const log = (...a) => console.log('[ui-review]', ...a);
+/* ═══ v2.3.7260: THE LOOK A PLAYER GETS, NOT THE HARNESS'S ═══
+   The owner, 2026-12-15: "a very detailed and labeled screenshot session of
+   every menu for each device".  The phone tests play the new frame (`ui2=1`,
+   harness.mjs: the scenarios were written for it), and this review rode that
+   pin, so since v2.3.6920 (the owner, 2026-11-29: "I just want to restore the
+   original dashboard") every bundle showed a dashboard no player gets: the
+   new frame's Gear and Menu row with the old menus under it.  The review now
+   plays the game's default (`lookDefault`: no `ui2=`, as a phone with nothing
+   remembered); `--look=new` the new frame as before.  A state written only
+   for the new frame says `look: 'new'` and is left out of a default run
+   (named in the README), and a state that steps into a look and back returns
+   to the run's (states.mjs backToLook). */
+const LOOK = ARGS.look === 'new' ? 'new' : 'default';
+/* the states a run left out for their look (README names them) */
+const leftOut = new Set();
 
 /* ── close whatever a state left open, so screens never stack ── */
 async function closeAll(P) {
@@ -237,7 +252,7 @@ async function runView(browser, ports, view) {
   const rows = [];
   const P = await H.newPlayer(browser, {
     name: 'Reviewer', wsPort: ports.ws, webPort: ports.web, viewport: view.viewport,
-    touch: !!view.touch, dpr: view.dpr, world: 'wheel',
+    touch: !!view.touch, dpr: view.dpr, world: 'wheel', lookDefault: LOOK === 'default',
     /* v2.3.3687: a computer's screens as players get them, never the phone
        tests' upright column (v2.3.4152: the band at the bottom, the default) */
     wide: true,
@@ -255,7 +270,7 @@ async function runView(browser, ports, view) {
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
   const stopAlive = H.keepAlive(P, 15000);
-  const ctx = { P, view, wsPort: ports.ws, myId: null, used: [], inWorld: false };
+  const ctx = { P, view, wsPort: ports.ws, myId: null, used: [], inWorld: false, look: LOOK };
   let n = 0;
   try {
     const pre = STATES.filter((s) => s.pre);
@@ -271,7 +286,10 @@ async function runView(browser, ports, view) {
       rows.push(await captureState(ctx, st, n));
     }
     /* into the world, as a new player goes (the harness fills the name and plays) */
-    await H.enterWorld(P);
+    /* v2.3.7260: four minutes, not the harness's ninety seconds: on a session's
+       box (4 processors) the upright phone's first world often took longer, and
+       the whole view stopped there */
+    await H.enterWorld(P, 240000);
     ctx.inWorld = true;
     ctx.myId = await H.readState(P, (S) => S.myId);
     /* v2.3.3481: ...and the run says so when the skip did not take (the coach
@@ -301,6 +319,7 @@ async function runView(browser, ports, view) {
         continue;
       }
       if (st.views && !st.views.includes(view.id)) continue;
+      if (st.look && st.look !== LOOK) { leftOut.add(st.id); continue; }
       rows.push(await captureState(ctx, st, n));
     }
     /* one picture of the whole window on a computer: the column and its bars */

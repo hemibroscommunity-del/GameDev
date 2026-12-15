@@ -24,6 +24,14 @@ import * as H from '../mp/harness.mjs';
 /* ── small helpers every state uses (ctx carries P and the worker) ── */
 const evalIn = (P, fn, arg) => P.page.evaluate(fn, arg);
 const wait = (P, ms) => P.page.waitForTimeout(ms);
+/* v2.3.7260: a state that steps into the former look (`ui2=0`) and back returns
+   to the RUN's look (capture.mjs LOOK): the new frame under `--look=new`, the
+   game's default (no `ui2=`) otherwise -- it set `ui2=1` here, which pinned every
+   later screen of a default run to the new frame */
+function backToLook(u, look) {
+  if (look === 'new') u.searchParams.set('ui2', '1');
+  else u.searchParams.delete('ui2');
+}
 const bus = (P, method, id) => evalIn(P, ([m, i]) => {
   const b = window.__broDashPanelBus;
   if (!b || typeof b[m] !== 'function') return 'no dashboard bus';
@@ -988,9 +996,9 @@ export const STATES = [
       await wait(P, 3000);
       await unfoldBand(P);
     },
-    after: async ({ P }) => {
+    after: async ({ P, look }) => {
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
@@ -1051,11 +1059,11 @@ export const STATES = [
         if (!(await has(P, '[data-stat-points="' + lit + '"]'))) return 'nothing lit (no sheet yet?)';
       }
     },
-    after: async ({ P }) => {
+    after: async ({ P, look }) => {
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-back]'); if (b) b.click(); }).catch(() => {});
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-tab="info"]'); if (b) b.click(); }).catch(() => {});
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } })),
@@ -1073,9 +1081,9 @@ export const STATES = [
       await P.page.evaluate(() => { const b = document.querySelector('[data-alerts-bell]'); if (b) b.click(); }).catch(() => {});
       await wait(P, 600);
     },
-    after: async ({ P }) => {
+    after: async ({ P, look }) => {
       await P.page.evaluate(() => { const b = document.querySelector('[data-bell-close]'); if (b) b.click(); }).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1'); u.searchParams.delete('topbar');
+      const u = new URL(P.page.url()); backToLook(u, look); u.searchParams.delete('topbar');
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
@@ -1091,8 +1099,8 @@ export const STATES = [
       await wait(P, 800);
       if (!(await has(P, '[data-quests-page="cards"]'))) return 'the rail and card did not open';
     },
-    after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+    after: async ({ P, look }) => {
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
@@ -1108,8 +1116,8 @@ export const STATES = [
       await wait(P, 1200);
       if (!(await has(P, '[data-lb-page="drum"]'))) return 'the drum did not open';
     },
-    after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+    after: async ({ P, look }) => {
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
@@ -1128,8 +1136,8 @@ export const STATES = [
       await wait(P, 300);
       return tapSel(P, '[data-rank-group="skills"]');
     },
-    after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+    after: async ({ P, look }) => {
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
@@ -1143,8 +1151,8 @@ export const STATES = [
       await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
       await wait(P, 600);
     },
-    after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
+    after: async ({ P, look }) => {
+      const u = new URL(P.page.url()); backToLook(u, look);
       await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
       await wait(P, 1500);
     } },
