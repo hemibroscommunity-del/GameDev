@@ -111,7 +111,8 @@ check(`8: the cap holds (${LOOK_CAP} looks), a new one waits while all are drawn
   asked.length === LOOK_CAP + 1 && full === null && !!later && dropped.join() === '1' && newBroLookHeld('look-new', later)
   && newBroLookAsk(null) === null, { asked: asked.length, full, dropped });
 
-const face = (s) => /-(south|southwest|east)$/.test(s), back = (s) => /-(north|northeast)$/.test(s);
+/* v2.3.7165: his armour's sheets (gear/, the arms on his run named run-<dir>) show no face */
+const face = (s) => !s.startsWith('gear/') && /-(south|southwest|east)$/.test(s), back = (s) => !s.startsWith('gear/') && /-(north|northeast)$/.test(s);
 const eyeless = sheets.filter((s) => face(s) && !ROLES[s].roles.includes('4'));
 const backEyes = sheets.filter((s) => back(s) && ROLES[s].roles.includes('4'));
 check(`9: every facing that shows his face has an eye's white, the back of his head none, a look's whites white (${sheets.filter(face).length} faces)`,

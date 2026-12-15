@@ -111,6 +111,9 @@ const runArmourPrompts = (dir) => {
       `Edit the first picture: put this exact armour on him in all ${n} frames: the same breastplate and backplate, the same broad shoulder plates, the same hip plates, thigh plates, knee guards, greaves and armoured boots, in the same steel, with the same straps, rivets and painted finish. Fit it to each frame's pose so it moves with him: the shoulder plates riding on his swinging arms, the leg plates bending at his knees, the boots planted or lifted as his feet are.`,
       'His arms stay bare below the shoulder plates, as in the second picture, and as thick and muscular as the arms in the second picture.',
       `Change nothing else: the same picture at the same size, the ${n} frames exactly where they are and in exactly the same poses, his head and face untouched, the plain white background. Only add the armour and thicken his arms.`,
+      /* v2.3.7165 (the owner, of the first, facing you: "Frame 8 of armor run might need nudged down a few
+         pixels it armor covers his chin"): Gemini drew one frame's collar up over his chin */
+      'In every frame the top of the breastplate sits at the base of his neck, as in the second picture: never up over his chin or jaw.',
     ].join('\n\n'),
     'p-runchest': [
       'Now make a copy of the armoured picture you just made with ONLY his chest armour in it: the breastplate, the backplate and the shoulder plates, each exactly where it is in each frame, on plain white.',

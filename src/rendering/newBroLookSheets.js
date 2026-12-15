@@ -15,7 +15,7 @@ import { NEWBRO, newBroPose, newBroUrl } from './newBro.js';
 import { getFrame, framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { newBroLookImage, newBroLookAsk, newBroLookHeld } from './newBroLook.js';
 import { releaseFrames } from './releaseCanvasTexture.js';
-import { FACINGS as GEAR_FACINGS } from './newBroGear.js';   /* v2.3.7165: his arms over his plate */
+import { FACINGS as GEAR_FACINGS, RUN_FACINGS as GEAR_RUN_FACINGS } from './newBroGear.js';   /* v2.3.7165: his arms over his plate (standing; and running) */
 
 /* his drawn sheets: the poses and the five drawn facings (the rest mirrors) */
 const POSES = Object.freeze(['stand', 'jog', 'hit']);
@@ -62,6 +62,21 @@ function _loadLook(key, skinT, pantsT, shoesT) {
       L.sheets['arms-' + dir] = [t];
     }).catch(() => {}));
   }
+  /* v2.3.7165: ...and over his plate on his run, a frame for each of his run's */
+  for (const dir of GEAR_RUN_FACINGS.arms || []) {
+    const path = `/sprites/newbro/gear/arms/run-${dir}.png`;
+    tasks.push(newBroLookImage(`${path}?v=${SPRITE_VERSION}`, `gear/arms/run-${dir}`, skinT, pantsT, shoesT).then((img) => {
+      const out = img ? framesOf(img, 'jog', dir) : null;
+      if (!out || !out.length) return;
+      if (!newBroLookHeld(key, slot)) { releaseFrames(out); return; }   /* dropped while it loaded */
+      out.forEach((t, i) => {
+        delete t._btNewBro;
+        t._btNewBroGear = 'arms-run-' + dir + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
+        t._btNewBroLook = key;
+      });
+      L.sheets['arms-run-' + dir] = out;
+    }).catch(() => {}));
+  }
   L.done = Promise.all(tasks);
   return L;
 }
@@ -69,9 +84,9 @@ function _loadLook(key, skinT, pantsT, shoesT) {
 /** His arms over his plate in a look (newBroGearSheets.js newBroArmsFrame): the
  *  look's piece when in, else null (his own colours' drawn).  Never asks for the
  *  look: his body's frame does, every frame it is drawn. */
-export function getNewBroLookArms(key, dir) {
-  const L = _looks.get(key), set = L && L.sheets['arms-' + dir];
-  return set && set[0] ? set[0] : null;
+export function getNewBroLookArms(key, dir, i = 0) {
+  const L = _looks.get(key), set = L && L.sheets['arms-' + dir];   /* v2.3.7165: 'run-<dir>' and its frame `i` on his run */
+  return set && set[i] ? set[i] : null;
 }
 
 /** Load his drawn sheets in a look (targets [r, g, b] or null; `key`

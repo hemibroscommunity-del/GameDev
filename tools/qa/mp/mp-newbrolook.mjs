@@ -31,7 +31,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from './harness.mjs';
-import { FACINGS as GEAR_FACINGS } from '../../../src/rendering/newBroGear.js';
+import { FACINGS as GEAR_FACINGS, RUN_FACINGS as GEAR_RUN } from '../../../src/rendering/newBroGear.js';
 export const lane = 'full';
 
 const WALK = [['south', ['s']], ['southwest', ['s', 'a']], ['east', ['d']], ['northeast', ['w', 'd']], ['north', ['w']]];
@@ -41,7 +41,7 @@ const TARGETS = { skin: [82, 56, 39], pants: [46, 46, 52], shoes: [182, 56, 44] 
 const KEY = [TARGETS.skin, TARGETS.pants, TARGETS.shoes].map((t) => t.join(',')).join('|');   /* newBroLookKey's */
 const INIT = `try { localStorage.setItem('bt-skin', '${LOOK.skin}'); localStorage.setItem('bt-pants', '${LOOK.pants}'); localStorage.setItem('bt-shoes', '${LOOK.shoes}'); } catch (e) {}`;
 const DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
-const SHEETS = 15 + ((GEAR_FACINGS && GEAR_FACINGS.arms) || []).length;   /* v2.3.7165: and his arms over his plate, one a facing */
+const SHEETS = 15 + ((GEAR_FACINGS && GEAR_FACINGS.arms) || []).length + ((GEAR_RUN && GEAR_RUN.arms) || []).length;   /* v2.3.7165: and his arms over his plate, one a facing; and on his run, one a facing cut */
 
 const body = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer, d = R && R.playerDisplayRaw && R.playerDisplayRaw(), b = d && d._spriteBody, t = b && b.visible && b.texture;

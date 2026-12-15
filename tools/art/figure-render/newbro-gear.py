@@ -128,6 +128,12 @@ the armour alone, on white, standing exactly where it stands in those.  So:
   (side on, each alone piece squeezed front to back: side_squeezed, SIDE_SQUEEZE; the owner:
   "Actually east idle armor looks a bit fat. Like a rounded body")
 
+  his run, a facing at a time (step 11; docs/design/owner-2026-12-08-mannequin/):
+  python3 tools/art/figure-render/newbro-gear.py --run south --legs run-south-arm-a-gemini.jpg
+      --chest run-south-arm-a-gemini.jpg --chest-on him --alone legs:run-south-arm-legs-gemini.jpg
+      --alone chest:run-south-arm-chest-gemini.jpg --arms --shirt run-south-arm-shirt-gemini.jpg
+  then newbro-roles.py --only gear/ as above (a frame nudged: RUN_NUDGE)
+
   the third try (docs/design/owner-2026-12-08-mannequin/):
   python3 tools/art/figure-render/newbro-gear.py --legs gear-legs3-gemini.jpg --chest gear-chest3-gemini.jpg
       --chest-on him --shirt gear-shirt-gemini.jpg
@@ -141,6 +147,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import zlib
@@ -166,6 +173,9 @@ CELL, UP = STRIP.CELL, STRIP.UP
 OUT = os.path.join(REPO, 'public', 'sprites', 'newbro', 'gear')
 JS = os.path.join(REPO, 'src', 'rendering', 'newBroGear.js')
 PAGE = os.path.join(REPO, 'public', 'tools', 'mannequin')   # --page: A and B for step 10's second try
+# v2.3.7165 (--run; the owner, offered the run or the roll next: "Run"): his run strip as the owner's
+# Gemini drew it (the picture newbro-strip.py laid his run in from; step 11 attaches it on white)
+RUN_STRIP = os.path.join(REPO, 'docs', 'design', 'owner-2026-12-08-mannequin', 'run-{}-gemini.png')
 LAYERS = ('shirt', 'legs', 'chest')   # the order the game draws them in, over him
 DIFF = 45          # colour distance (RGB, each blurred a pixel) over which a pixel changed
 CHROMA = 2         # a colour's colour (Cb, Cr) counts this many times its lightness in a distance
@@ -215,6 +225,11 @@ FIST_ROWS = 0.2    # an arm's bottom share its fist is found in (its middle bent
 WAIST_PX = 20      # his waist: the first row with this many px of his trousers (his hands hang below it)...
 HAND_PX = 20       # ...a hand: this many px of his skin below it at least
 ARM_TUCK = 0.12    # an arm's top share drawn under the chest piece where they meet (the shoulder guard over it)
+RUN_ARM_MIN = 0.08 # arms_run(): an arm on his run this share of the frame tall at least (bent, shorter than hanging)
+# v2.3.7165 (the owner, of his run facing you: "Frame 8 of armor run might need nudged down a few
+# pixels it armor covers his chin"): a frame's plate and the arms cut with it moved down this many
+# game px (Gemini drew that frame's collar higher than the rest; 3 sits it as frame 4's)
+RUN_NUDGE = {'south-7': 3}
 # v2.3.7165 (the owner, of the armour standing side on: "Actually east idle armor looks a bit fat. Like a
 # rounded body"): side_squeezed(), an armour drawn alone made thinner front to back in a facing side on
 SIDE_SQUEEZE = {'east': 0.78}   # its width this share, around his middle (Gemini's bulked figure is deeper than him)...
@@ -376,6 +391,34 @@ def arms_of(e, his_rgb):
         out[got] = e[yi[got], xi[got]]
         tuck[t:int(t + ARM_TUCK * (hb - t)) + 1] = True
         info.append(f'top {t}, fist {gb} -> {hb}, across {dx:+.1f}')
+    return mask, out, tuck, info
+
+
+def arms_run(e):
+    """v2.3.7165 (--run): Gemini's bulked arms off its armoured run frame, as drawn.  The standing's
+    arms are bent onto his fists (arms_of: Gemini re-proportioned that figure); step 11's edit
+    keeps each frame's pose where his is (his run's fists, newBroRun.js HANDS, hold a weapon), so
+    its arms are taken where they are: every patch of its skin below the head share ARM_TOP, its
+    outline with it, and the rows of its top share ARM_TUCK under the shoulder guard.  As arms_of
+    returns: the mask, the colours, the tucked rows, the notes"""
+    n, w = e.shape[:2]
+    skin = body_roles(e) == 1
+    joined = np.asarray(Image.fromarray(skin.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(ARM_JOIN))
+                        .filter(BEARD.ImageFilter.MinFilter(ARM_JOIN))) > 0
+    lab, cnt = GRID.components(joined)
+    _, _, v = (x.reshape(n, w) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+    mask, out, tuck, info = np.zeros((n, w), bool), np.zeros_like(e), np.zeros((n, w), bool), []
+    for i in range(1, cnt + 1):
+        ys, xs = np.nonzero(lab == i)
+        t, gb = int(ys.min()), int(ys.max())
+        if t < ARM_TOP * n or gb - t < RUN_ARM_MIN * n:
+            continue
+        arm = BEARD.filled(lab == i)
+        arm |= (np.asarray(Image.fromarray(arm.astype(np.uint8) * 255).filter(BEARD.ImageFilter.MaxFilter(5))) > 0) & (v < ARM_INK)
+        mask |= arm
+        out[arm] = e[arm]
+        tuck[t:int(t + ARM_TUCK * (gb - t)) + 1] = True
+        info.append(f'rows {t} to {gb}, {int(arm.sum())} px')
     return mask, out, tuck, info
 
 
@@ -777,27 +820,45 @@ def main(argv):
     ap.add_argument('--shirt', required=True, help="C: Gemini's edit of his picture with a plain light grey tee")
     ap.add_argument('--preview', help='also write each layer on his standing, big, to this PNG')
     ap.add_argument('--debug', help='a folder for the cut masks at the picture size')
+    ap.add_argument('--run', choices=('south', 'southwest', 'east', 'northeast', 'north'),
+                    help="v2.3.7165: the edits are of his RUN in this facing (step 11: Gemini's edits of his own run strip, "
+                         "RUN_STRIP), laid into his run's cells frame by frame (gear/<layer>/run-<dir>.png; the world's "
+                         "128 only: the menus draw him standing)")
     ap.add_argument('--page', action='store_true',
                     help="also write A and B, as they are laid in, for the mannequin page's step 10 second try (PAGE)")
     o = ap.parse_args(argv)
 
-    before = BEARD.rgb(BEARD.BEFORE)
+    if o.run:
+        # v2.3.7165 (--run): his run strip, on white as step 11 gave it to Gemini, is his picture,
+        # and its own cut (see-through) the sheet its frames are placed from
+        sheet = np.array(Image.open(RUN_STRIP.format(o.run)).convert('RGBA'))
+        al = sheet[..., 3:4].astype(np.float32) / 255
+        before = sheet[..., :3] * al + 255 * (1 - al)
+    else:
+        before = BEARD.rgb(BEARD.BEFORE)
+        sheet = np.array(Image.open(BEARD.SHEET).convert('RGBA'))
     H, W = before.shape[:2]
-    sheet = np.array(Image.open(BEARD.SHEET).convert('RGBA'))
     scx, scy = sheet.shape[1] / W, sheet.shape[0] / H
     # v2.3.7165 (the fourth try): his picture in white margins, PX each side (every x from the
     # sheet moved by PX), so a bulky end figure's plates past its edge are not lost
     PX = PAD_X
     before = np.pad(before, ((0, 0), (PX, PX), (0, 0)), constant_values=255)
     W = before.shape[1]
-    places = STAND.placements(sheet, BEARD.SHEET)
+    if o.run:
+        # each frame's cell, as newbro-strip.py laid his run in (placements(): the same boxes, so a
+        # piece lands texel for texel on the frame it was cut from)
+        tables, _ = STRIP.read_run()
+        boxes, kr = STRIP.placements(sheet, o.run, tables['FOOT_FRAMES'][o.run], STRIP.BOUNCE, tables)[:2]
+        places = [(f'{o.run}-{i}', dict(b, span=CELL / kr)) for i, b in enumerate(boxes)]
+    else:
+        places = STAND.placements(sheet, BEARD.SHEET)
     solid = sheet[..., 3] > 127
     mine = []
     for _, p in places:
         ly = int(p['top'] + 0.6 * (p['bot'] - p['top']))
         lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
         mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx + PX, (p['x0'] + lc.max() + 1) / scx + PX))
-    BEARD.figures_in = figures_by_legs   # v2.3.7165: B's figures touch (fitted() finds them through this)
+    BEARD.figures_in = lambda a: figures_by_legs(a, len(places))   # v2.3.7165: B's figures touch (fitted() finds them through this); a run's 8 or 12
     flips = {k: [f.split(':', 1)[1] for f in o.flip if f.split(':', 1)[0] == k] for k in LAYERS}
     for f in o.flip:
         if f.count(':') != 1 or f.split(':')[0] not in LAYERS or f.split(':')[1] not in STAND.ORDER:
@@ -820,6 +881,7 @@ def main(argv):
     notes = []
     sheets = {}
     edges = [q['x0'] for _, q in places[1:]] + [sheet.shape[1] * 2]
+    cells = {}
     left = -sheet.shape[1]
     for fi, ((d, p), nxt) in enumerate(zip(places, edges)):
         bx0, bx1 = max(0, int((left + p['x0']) / 2 / scx) + PX), min(W, int(np.ceil((p['x1'] + nxt) / 2 / scx)) + PX)
@@ -854,16 +916,24 @@ def main(argv):
             e = lined[k][box]
             am = None
             if k == 'chest' and o.arms:
-                am, ae, tuck, info = arms_of(e, his_rgb)
+                am, ae, tuck, info = arms_run(e) if o.run else arms_of(e, his_rgb)
                 notes.extend(f'{d} arms: {x}' for x in info)
             ob = own[k][box] if k in alone else None
-            if ob is not None and d in SIDE_SQUEEZE:
-                ob, e = side_squeezed((ob, e), alone_cut(ob) & his, SIDE_SQUEEZE[d])
-                notes.append(f'{d} {k}: squeezed side on to {SIDE_SQUEEZE[d]} of its width')
+            face = o.run or d   # (a run's frames are named <dir>-<i>)
+            if ob is not None and face in SIDE_SQUEEZE:
+                ob, e = side_squeezed((ob, e), alone_cut(ob) & his, SIDE_SQUEEZE[face])
+                notes.append(f'{d} {k}: squeezed side on to {SIDE_SQUEEZE[face]} of its width')
             if ob is not None:
                 m = alone_cut(ob)
             else:
                 m = cut(e, under, his_rgb, his, k if k in o.redrawn else None, o.shod)
+            if k == 'shirt':
+                # v2.3.7165 (his run's tee, step 11): the tee only a grey (its cloth) or a dark (its
+                # outline). Gemini drew his run at under half his strip's size, its edges by his ears,
+                # neck and fists not quite his, and a warm light edge there was cut as tee (and took
+                # the shirt's colour: a red speck on his ear)
+                _, ts, tv = (x.reshape(e.shape[:2]) for x in ROLES.hsv(e.reshape(-1, 3).clip(0, 255).astype(np.uint8)))
+                m = unspecked(m & ~((ts >= METAL_SAT) & (tv >= CLOTH_V)), his)
             if k == 'chest' and o.chest_on == 'him':
                 # v2.3.7165 (the third try: its chest picture is an edit of HIS, trousers and boots
                 # kept, but Gemini repainted them darker from behind): a chest nothing below
@@ -924,11 +994,14 @@ def main(argv):
                 pre[M:M + H, M:M + W, :3] = full * (al[..., None] / 255)
                 pre[M:M + H, M:M + W, 3] = al
                 cbox = (p['sx'] / scx + PX + M, p['sy'] / scy + M, (p['sx'] + p['span']) / scx + PX + M, (p['sy'] + p['span']) / scy + M)
-                for size, sub in ((CELL, ''), (CELL * UP, 'hi')):
+                for size, sub in ((CELL, ''),) if o.run else ((CELL, ''), (CELL * UP, 'hi')):
                     c = STRIP.sample(pre, cbox, (size, size))
                     if k in o.redrawn or k in alone or k == 'arms':
                         c = outlined(c)
                     if not (c[..., 3] > 0).any():
+                        continue
+                    if o.run:
+                        cells.setdefault(k, {})[fi] = c   # (one strip a layer, after: one palette)
                         continue
                     path = os.path.join(OUT, k, sub, f'{d}.png')
                     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -936,6 +1009,24 @@ def main(argv):
                     sheets[(k, sub, d)] = path
                 if (k, '', d) in sheets:
                     found[k].append(d)
+
+    if o.run:
+        # v2.3.7165 (--run): a layer's frames one strip, laid out as his run's (newbro-strip.py),
+        # one palette for all its frames
+        for k, got in cells.items():
+            strip = np.zeros((CELL, CELL * len(places), 4), np.uint8)
+            for i, c in got.items():
+                n = RUN_NUDGE.get(f'{o.run}-{i}', 0) if k in ('chest', 'arms') else 0
+                strip[n:, i * CELL:(i + 1) * CELL] = c[:CELL - n]
+                if n:
+                    notes.append(f'{o.run}-{i} {k}: moved down {n} px')
+            path = os.path.join(OUT, k, f'run-{o.run}.png')
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            STRIP.palette_png(strip, path)
+            sheets[(k, '', f'run-{o.run}')] = path
+            found[k].append(o.run)
+            if len(got) < len(places):
+                notes.append(f'  WARNING: {k} found in {len(got)} of the run\'s {len(places)} frames')
 
     # the tee made a GREY TINT BASE, as today's tee sheet is (gearSheets.js): its cloth
     # a grey, its lit part white, so the game's shirt colour (the sprite's multiply,
@@ -956,7 +1047,10 @@ def main(argv):
         role[1:] = layer_roles(k, pal[1:])
         if k == 'shirt':
             grey = np.minimum(255, np.round(ROLES.lum(pal) * 255 / white))
-            pal[role == 6] = grey[role == 6, None]
+            # v2.3.7165: and any light colour (newbro-gear.test 4: over 100 is cloth to the eye), a
+            # tee's edge blended with its warm dark outline in the shrink to the game's cell
+            cl = (role == 6) | (ROLES.lum(pal) > 100)
+            pal[cl] = grey[cl, None]
             im = im.copy()
             im.putpalette([int(v) for v in pal.reshape(-1)])
             im.save(path, optimize=True, transparency=bytes([0] + [255] * 255))
@@ -965,17 +1059,37 @@ def main(argv):
         body = int(used[(role == 1) | (role == 2)].sum())
         if body and k != 'arms':
             notes.append(f'  WARNING: {body} px of skin or trousers in it would take the piece\'s tint')
+    # v2.3.7165 (--run): the standing's lines and the run's kept apart, each rewritten only by its own cut
+    kept = open(JS).read() if os.path.exists(JS) else ''
+    def kept_obj(name):
+        m = re.search(rf'export const {name} = (\{{.*?\}});', kept)
+        return json.loads(m.group(1)) if m else {}
+    froms = [ln for ln in kept.splitlines() if ln.startswith('/* from ') or ln.startswith('/* run ')]
+    picked = (f' from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}'
+              + ''.join(f'; {a.split(":", 1)[0]} alone: {os.path.basename(a.split(":", 1)[1])}' for a in o.alone)
+              + f'; the tee\'s white at {white:.1f} */')
+    if o.run:
+        facings, run = kept_obj('FACINGS'), kept_obj('RUN_FACINGS')
+        for k in layers:
+            run[k] = [x for x in run.get(k, []) if x != o.run] + ([o.run] if o.run in found[k] else [])
+            run[k].sort(key=STAND.ORDER.index)
+        froms = [ln for ln in froms if not ln.startswith(f'/* run {o.run} ')] + [f'/* run {o.run}{picked}']
+    else:
+        facings, run = found, kept_obj('RUN_FACINGS')
+        froms = ['/*' + picked] + [ln for ln in froms if ln.startswith('/* run ')]
+    every = [k for k in LAYERS + ('arms',) if k in facings or k in run]
     with open(JS, 'w') as f:
         f.write('/* v2.3.7165: MADE by tools/art/figure-render/newbro-gear.py from Gemini\'s\n'
                 '   edits of his standing picture (card ART): his armour and shirt, and the\n'
                 '   facings each is drawn in (public/sprites/newbro/gear/<layer>/) -- never\n'
                 '   edit by hand.  Read by ./newBroGearSheets.js and ./characterPortrait.js\n'
-                '   only while ?newbro=1 is on.  No imports. */\n')
-        f.write(f'/* from {" + ".join(os.path.basename(x) for x in o.legs)}, {os.path.basename(o.chest)}, {os.path.basename(o.shirt)}'
-                + ''.join(f'; {a.split(":", 1)[0]} alone: {os.path.basename(a.split(":", 1)[1])}' for a in o.alone)
-                + f'; the tee\'s white at {white:.1f} */\n')
-        f.write(f'export const LAYERS = {json.dumps(list(layers))};\n')
-        f.write(f'export const FACINGS = {json.dumps(found, separators=(",", ":"))};\n')
+                '   only while ?newbro=1 is on.  No imports.  RUN_FACINGS (--run): the\n'
+                '   facings his RUN wears each in, from Gemini\'s edits of his run strip\n'
+                '   (<layer>/run-<dir>.png, a frame for each of his run\'s). */\n')
+        f.write(''.join(ln + '\n' for ln in froms))
+        f.write(f'export const LAYERS = {json.dumps(every)};\n')
+        f.write(f'export const FACINGS = {json.dumps(facings, separators=(",", ":"))};\n')
+        f.write(f'export const RUN_FACINGS = {json.dumps(run, separators=(",", ":"))};\n')
     for line in notes:
         print(line)
     print(f'the tee\'s white: {white:.1f}')
@@ -989,7 +1103,24 @@ def main(argv):
         for src, name in ((o.legs[0], 'armour-legs-now.jpg'), (o.chest, 'armour-full-now.jpg')):
             shutil.copyfile(src, os.path.join(PAGE, name))   # as Gemini gave them back (re-saved, a JPEG only grows)
 
-    if o.preview:
+    if o.preview and o.run:
+        # v2.3.7165 (--run): his run's frames, then with the tee, the armour, and the armour in copper
+        body = np.array(Image.open(os.path.join(REPO, 'public', 'sprites', 'newbro', f'run-{o.run}.png')).convert('RGBA'))
+        got = {k: Image.open(path).convert('RGBA') for (k, sub, d), path in sheets.items()}
+        tints = {k: (tint_of(COPPER) if k in ('legs', 'chest') else None) for k in got}
+        rows = []
+        for combo, copper in (((), False), (('shirt',), False), (('legs', 'chest', 'arms'), False), (('legs', 'chest', 'arms'), True)):
+            t = Image.new('RGBA', (body.shape[1], body.shape[0]), (226, 222, 205, 255))
+            t.alpha_composite(Image.fromarray(body, 'RGBA'))
+            for k in ('shirt', 'legs', 'chest', 'arms'):
+                if k in combo and k in got:
+                    t.alpha_composite(multiplied(sheets[(k, '', f'run-{o.run}')], tints[k]) if copper and tints[k] is not None else got[k])
+            rows.append(t.resize((t.width * 3, t.height * 3), Image.NEAREST))
+        out = Image.new('RGBA', (rows[0].width, sum(r.height for r in rows)))
+        for i, r in enumerate(rows):
+            out.paste(r, (0, i * r.height))
+        out.save(o.preview)
+    elif o.preview:
         k2 = 2
         rows = []
         for combo in (('shirt',), ('legs',), ('chest',), ('legs', 'chest'), ('shirt', 'legs', 'chest')):

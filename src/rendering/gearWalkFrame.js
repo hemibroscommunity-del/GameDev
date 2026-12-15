@@ -89,7 +89,7 @@ export function gearDrawFrame(slot, item, pose, dir, frameIdx) {
    _placeGear); the masked bakes ask gearDrawFrame alone, which has none of
    his, so his body is never cut under a piece (it is drawn whole under it). */
 export function gearPieceFrame(slot, item, pose, dir, frameIdx) {
-  return gearDrawFrame(slot, item, pose, dir, frameIdx) || newBroGearFrame(slot, item, pose, dir);
+  return gearDrawFrame(slot, item, pose, dir, frameIdx) || newBroGearFrame(slot, item, pose, dir, frameIdx);   /* v2.3.7165: + his run's frame */
 }
 /** ...by the jog's phase (the full set's figure: getGearFramePhased). */
 export function gearDrawFramePhased(slot, item, pose, dir, phase) {

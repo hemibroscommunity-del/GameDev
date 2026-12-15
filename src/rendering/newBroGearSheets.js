@@ -22,6 +22,16 @@
  * likes these).  A shirt's pattern or print is not on his tee yet: its
  * colour only.
  *
+ * v2.3.7165: HIS RUN WEARS THEM TOO (the owner, of the standing: "Yeah those
+ * look good", then offered the run or the roll next: "Run").  The mannequin
+ * page's step 11 has Gemini dress his own run strip (the armour on him, then
+ * the chest and the leg armour alone, and the tee), and newbro-gear.py --run
+ * cuts each piece onto every frame of his run, laid out as his run's sheet
+ * (<layer>/run-<dir>.png; ./newBroGear.js RUN_FACINGS the facings done).  On
+ * his run (the jog) a worn piece is that frame's: the same frame index as
+ * his body's, so it rides his stride and bob as drawn.  A facing not done yet
+ * wears none on his run, as before.
+ *
  * Loaded behind the loading screen (preloadAnimations.js, the preload law),
  * cut into frames by his standing's own steps (playerSprites.js framesOf),
  * so each piece sits on him texel for texel; held for the page's life, as
@@ -29,7 +39,7 @@
  * loads or draws.
  */
 import { NEWBRO } from './newBro.js';
-import { LAYERS, FACINGS } from './newBroGear.js';
+import { LAYERS, FACINGS, RUN_FACINGS } from './newBroGear.js';
 import { framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { loadWebpOrPng } from './webpImage.js';
 import { gearArtSafe } from './gearVariants.js';
@@ -44,6 +54,15 @@ const _stats = { drawn: 0, asked: 0 };
 
 /** A piece's picture: the world's 128 frame, or the menus' 256 copy (`hi`). */
 export const newBroGearUrl = (layer, dir, hi) => `/sprites/newbro/gear/${layer}/${hi ? 'hi/' : ''}${dir}.png`;
+
+/** His run's piece for a layer in a source facing: a frame for each of his run's. */
+export const newBroGearRunUrl = (layer, dir) => `/sprites/newbro/gear/${layer}/run-${dir}.png`;
+
+/** Is his RUN's piece for this gear slot laid in, in this facing? (the switch on) */
+export function newBroGearRunHas(slot, dir) {
+  const layer = SLOT_LAYER[slot];
+  return !!(NEWBRO && layer && RUN_FACINGS[layer] && RUN_FACINGS[layer].includes(dir));
+}
 
 /** Is his piece for this gear slot laid in, in this facing? (the switch on) */
 export function newBroGearHas(slot, dir) {
@@ -63,6 +82,21 @@ function pieceOf(url) {
   });
 }
 
+/* his run's piece made into his run's frames (framesOf's jog steps, as his run
+   sheet is cut), each marked as his piece and its frame */
+function runOf(url) {
+  const m = /\/gear\/([a-z]+)\/run-([a-z]+)\.png/.exec(url);
+  return loadWebpOrPng(url).then((img) => {
+    const out = m ? framesOf(img, 'jog', m[2]) : null;
+    if (!out || !out.length) return null;
+    out.forEach((t, i) => {
+      delete t._btNewBro;
+      t._btNewBroGear = m[1] + '-run-' + m[2] + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
+    });
+    return out;
+  });
+}
+
 /** Load his pieces behind the loading screen (preloadAnimations.js), as a
  *  loadSetLater set (picture-door.test): each picture 20 s at most, and one
  *  that failed asked again in later rounds where it is drawn
@@ -72,17 +106,23 @@ export function loadNewBroGear() {
   if (!_set) {
     const files = Object.create(null);
     for (const layer of LAYERS) for (const dir of FACINGS[layer] || []) files[layer + '-' + dir] = `${newBroGearUrl(layer, dir)}?v=${SPRITE_VERSION}`;
-    _set = loadSetLater({ files, into: _got, load: pieceOf });
+    for (const layer of LAYERS) for (const dir of RUN_FACINGS[layer] || []) files[layer + '-run-' + dir] = `${newBroGearRunUrl(layer, dir)}?v=${SPRITE_VERSION}`;
+    _set = loadSetLater({ files, into: _got, load: (url) => (url.indexOf('/run-') >= 0 ? runOf(url) : pieceOf(url)) });
   }
   return _set.start();   /* the same promise each call: every first try settled */
 }
 
 /** His piece's frame for a worn gear slot (an item the game ships art for,
- *  gearArtSafe), on his standing in a source facing; null otherwise (and a
- *  piece not in yet asked for again, its round come). */
-export function newBroGearFrame(slot, item, pose, dir) {
-  if (pose !== 'stand' || !item || item === 'none' || !newBroGearHas(slot, dir) || !gearArtSafe(slot, item)) return null;
-  const t = _got[SLOT_LAYER[slot] + '-' + dir] || null;
+ *  gearArtSafe), on his standing in a source facing, or (v2.3.7165) on his
+ *  run's frame `frameIdx`; null otherwise (and a piece not in yet asked for
+ *  again, its round come). */
+export function newBroGearFrame(slot, item, pose, dir, frameIdx) {
+  if (!item || item === 'none') return null;
+  const run = pose === 'jog';
+  if (run ? !newBroGearRunHas(slot, dir) : (pose !== 'stand' || !newBroGearHas(slot, dir))) return null;
+  if (!gearArtSafe(slot, item)) return null;
+  const got = _got[SLOT_LAYER[slot] + (run ? '-run-' : '-') + dir] || null;
+  const t = run ? (got && got.length ? got[(((frameIdx | 0) % got.length) + got.length) % got.length] : null) : got;
   if (t) _stats.drawn++;
   else if (_set) { _stats.asked++; _set.ensure(); }
   return t;
@@ -101,8 +141,18 @@ export function newBroGearFrame(slot, item, pose, dir) {
 export const newBroArmsHas = (dir) => !!(NEWBRO && FACINGS.arms && FACINGS.arms.includes(dir));
 /** His arms' frame over his plate in a source facing: the look's (`look`, the
  *  key his body's frame carries) when in, else his own colours'; null where
- *  none is cut (and a picture not in yet asked for again, its round come). */
+ *  none is cut (and a picture not in yet asked for again, its round come).
+ *  v2.3.7165: on his run, `dir` is the plate's run frame (`run-<dir>-<i>`, its
+ *  mark's tail: leaves/entity-look.js placeNewBroArms), the arms its frame. */
 export function newBroArmsFrame(dir, look) {
+  const run = /^run-([a-z]+)-(\d+)$/.exec(dir);
+  if (run) {
+    if (!(NEWBRO && RUN_FACINGS.arms && RUN_FACINGS.arms.includes(run[1]))) return null;
+    const own = _got['arms-run-' + run[1]];
+    const r = (look && getNewBroLookArms(look, 'run-' + run[1], +run[2])) || (own && own[+run[2]]) || null;
+    if (!r && _set) _set.ensure();
+    return r;
+  }
   if (!newBroArmsHas(dir)) return null;
   const t = (look && getNewBroLookArms(look, dir)) || _got['arms-' + dir] || null;
   if (!t && _set) _set.ensure();
@@ -110,5 +160,5 @@ export function newBroArmsFrame(dir, look) {
 }
 
 if (typeof window !== 'undefined' && NEWBRO) {
-  window.__btNewBroGear = () => ({ layers: LAYERS, facings: FACINGS, held: Object.keys(_got), ..._stats });
+  window.__btNewBroGear = () => ({ layers: LAYERS, facings: FACINGS, runFacings: RUN_FACINGS, held: Object.keys(_got), ..._stats });
 }

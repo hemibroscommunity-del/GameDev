@@ -50,7 +50,7 @@
  * (all tried 2026-12-11).
  */
 import { readFileSync, existsSync } from 'node:fs';
-import { LAYERS, FACINGS } from '../../src/rendering/newBroGear.js';
+import { LAYERS, FACINGS, RUN_FACINGS } from '../../src/rendering/newBroGear.js';
 import { readSystem } from './lib/filesOf.mjs';
 
 let failed = 0;
@@ -140,6 +140,26 @@ if (LAYERS.includes('arms')) {
       && askers.join() === ['src/rendering/newBroGearSheets.js', armsFile].sort().join() && hidden,
     { noRoles, gearFile, armsFile, calls, inGear, askers, asks, hidden });
 }
+
+/* v2.3.7165: his run wearing them (step 11) -- one strip a layer a facing, on
+ * his run's own cells, so a piece is the body's frame at the body's index. */
+const RUN = RUN_FACINGS || {};
+const runOdd = Object.entries(RUN).flatMap(([l, ds]) => (LAYERS.includes(l) ? ds.filter((d) => !FIVE.includes(d)).map((d) => l + '/' + d) : ['layer ' + l]));
+const runFiles = Object.entries(RUN).flatMap(([l, ds]) => ds.map((d) => ({ l, d, path: `public/sprites/newbro/gear/${l}/run-${d}.png`, his: `public/sprites/newbro/run-${d}.png` })));
+const runBad = runFiles.flatMap((f) => {
+  if (!existsSync(root(f.path))) return [{ path: f.path, gone: true }];
+  const a = png(f.path), h = png(f.his);
+  return a.type !== 3 || !a.plte || a.plte.length > 256 || a.w !== h.w || a.h !== h.h ? [{ path: f.path, type: a.type, colours: a.plte && a.plte.length, size: [a.w, a.h], his: [h.w, h.h] }] : [];
+});
+const runTee = runFiles.filter((f) => f.l === 'shirt' && existsSync(root(f.path))).flatMap((f) => {
+  const { plte } = png(f.path);
+  const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  const tinted = (plte || []).filter((c) => lum(c) > 100 && Math.max(...c) - Math.min(...c) > 2);
+  return tinted.length || Math.max(...(plte || [[0, 0, 0]]).map(lum)) < 230 ? [{ path: f.path, tinted: tinted.slice(0, 4) }] : [];
+});
+const runRoles = (RUN.arms || []).map((d) => `gear/arms/run-${d}`).filter((k) => !src('src/rendering/newBroRoles.js').includes(`'${k}':`));
+check(`9: his run's pieces (${runFiles.length} strips): each facing one of his five, a palette picture his run strip's size, the tee a tint base, the arms' roles`,
+  !runOdd.length && !runBad.length && !runTee.length && !runRoles.length, { runOdd, runBad, runTee, runRoles });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

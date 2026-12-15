@@ -1328,6 +1328,28 @@ a time, facing you first as a test, the others once it comes out well:
   frame by frame (today his run wears none). The arms there follow his run's
   hands frame by frame (the weapon held running is placed by its hand,
   `getJogForwardHand`).
+- **Facing you, laid in** (the owner: *"Run"*, then the four edits: the tee,
+  the leg armour alone, the chest armour alone, the armour on him;
+  `docs/design/owner-2026-12-08-mannequin/run-south-arm-*-gemini.jpg`).
+  `newbro-gear.py --run south` cuts them on his run strip's own frame
+  places (`newbro-strip.py placements`, the frames found in Gemini's strip
+  by their legs), every layer one strip, 8 frames of 128
+  (`public/sprites/newbro/gear/<layer>/run-south.png`). His arms in the
+  armour are Gemini's own as drawn (`arms_run`: no bend onto his fists;
+  his run's fists move every frame). `newBroGear.js RUN_FACINGS` names
+  what is drawn; a piece is the body's frame at the body's index
+  (`newBroGearFrame`, pose `jog`), and the other facings run bare until
+  theirs come. The tee holds only greys and darks (Gemini's smaller run
+  picture left warm edges by his ears, neck and fists that took the
+  shirt's colour; `newbro-gear.test` 9).
+- **Frame 8** (the owner, shown the preview: *"Frame 8 of armor run might
+  need nudged down a few pixels it armor covers his chin"*): Gemini drew
+  that frame's collar higher than the rest; its plate and the arms cut with
+  it moved down 3 px (`RUN_NUDGE`), sitting as frame 4's. Step 11's first
+  prompt now asks for the breastplate's top at the base of his neck in
+  every frame, for the other four facings (the owner: *"Can you give me
+  more prompts meanwhile to finish armor run"*: they are step 11's
+  direction buttons).
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 
