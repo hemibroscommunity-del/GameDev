@@ -152,6 +152,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const full = await P.page.evaluate(() => { const r = document.querySelector('[data-codex-grid]'); return r ? r.getAttribute('data-codex-grid') : null; });
     rec.ok(`More opens today's whole monster page (${full})`, full === 'full', full);
     await shot(P, 'full');
+    const drops = () => P.page.evaluate(() => {
+      const page = document.querySelector('[data-cx-page]');
+      const ids = [...page.querySelectorAll('[data-cx-drop]')].map((r) => r.dataset.cxDrop);
+      return { ids, next: !!page.querySelector('[data-cx-drop-page] button:last-child:not(:disabled)'),
+        chances: page.querySelectorAll('[data-cx-pct]').length, fits: page.scrollHeight <= page.clientHeight + 1 };
+    });
+    const first = await drops();
+    rec.ok('The first four drops have their chances and fit', first.ids.length === 4 && first.chances === 4 && first.fits, first);
+    if (first.next) {
+      await click(P, '[data-cx-drop-page] button:last-child');
+      const second = await drops();
+      rec.ok('Next shows the next items', second.ids.length > 0 && !second.ids.some((id) => first.ids.includes(id)), second);
+      await click(P, '[data-cx-drop]');
+      await click(P, '[data-cx-item-close]');
+      const back = await drops();
+      rec.ok('Closing the item keeps the current page', back.ids.join() === second.ids.join(), back);
+    }
     const all = await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('[data-codex-grid="full"] button')).find((x) => /All/.test(x.textContent || '') || /All/.test(x.getAttribute('aria-label') || '')); if (!b) return false; b.click(); return true; });
     await P.page.waitForTimeout(700);
     v = await look(P);

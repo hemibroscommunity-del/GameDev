@@ -673,7 +673,7 @@ const GearTab = ({ R: Rin, desk }) => {
   const fillTo = Math.max(Math.ceil((entries.length + 1) / cols), rows + 1) * cols;
 
   const panel = (extra) => ({
-    background: COL.well, border: `1px solid ${COL.borderStrong}`, borderRadius: 10,
+    background: ONE_BRO ? 'linear-gradient(#1a3045,#0f1d2c)' : COL.well, border: `1px solid ${ONE_BRO ? '#3c566e' : COL.borderStrong}`, borderRadius: 10,
     boxSizing: 'border-box', padding: PAD, minWidth: 0, minHeight: 0, position: 'relative',
     display: 'flex', flexDirection: 'column', overflow: 'hidden', ...(extra || null),
   });

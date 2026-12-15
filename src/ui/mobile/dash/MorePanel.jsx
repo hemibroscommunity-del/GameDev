@@ -22,7 +22,7 @@ import { SAY } from '@/data/say/morePanel.js';   /* v2.3.6344: its words, in the
 import { say } from '@/game/say.js';
 import { spinOnMore } from '@/game/topBar.js';   /* v2.3.6930: the spin's tile, with no top bar (card OG part 9) */
 import { loginSpinBus } from '@/game/loginSpinWheel.js';
-import { LOGIN_SPIN_URLS } from '@/rendering/loginSpinPreload.js';
+import { OWNER_ICON } from '@/data/ownerIcons.js';
 import { ui2FrameOn } from '../ui2Frame.js';
 import { oneBroWanted } from '@/game/oneBro.js';   /* v2.3.6924: Bro's other doors, More's tiles (card OG part 3) */
 import { openFarmInfo } from './OneBroCard.jsx';
@@ -110,7 +110,7 @@ export const TILES = [
   /* v2.3.6930 (card OG part 9; the owner, 2026-12-01: "remove the whole top bar and move its controls into
      More"): the bar's Free daily spin, a tile only while a spin is ready (game/topBar.js spinOnMore), its
      picture the bar's button's (preloaded, loginSpinPreload.js); a tap opens the wheel as the button did */
-  { id: 'spin',        src: LOGIN_SPIN_URLS[2],                           label: say(SAY, 'morePanel.labelSpin'),     glyph: '🎡', group: 'System',    iconScale: 1 },
+  { id: 'spin',        src: OWNER_ICON.prizeWheel.src,                           label: say(SAY, 'morePanel.labelSpin'),     glyph: '🎡', group: 'System',    iconScale: 1 },
   { id: 'about',       svg: 'about',                                      label: say(SAY, 'morePanel.labelAbout'),    glyph: 'ℹ', group: 'System',    iconScale: 1 },
   /* v2.3.3120: the Pets page (docs/PET-TRAPPING-PLAN.md: "More -> Pets, with
      the paw-print icon"), beside Life Skills, whose Trapping it belongs to */
@@ -263,13 +263,13 @@ const SVG_ICON = {
     </>
   ),
 };
-const Icon = ({ t, px }) => t.svg ? (
-  <svg width={px} height={px} viewBox="0 0 20 20" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>{SVG_ICON[t.svg]}</svg>
+const Icon = ({ t, px, fit }) => t.svg ? (
+  <svg width={fit ? '100%' : px} height={fit ? '100%' : px} viewBox="0 0 20 20" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>{SVG_ICON[t.svg]}</svg>
 ) : t.src ? (
   <img src={t.src} alt="" draggable={false}
     style={{
-      width: Math.round(px * (t.iconScale || 1)),
-      height: Math.round(px * (t.iconScale || 1)),
+      width: fit ? '100%' : Math.round(px * (t.iconScale || 1)),
+      height: fit ? '100%' : Math.round(px * (t.iconScale || 1)),
       objectFit: 'contain', flex: 'none',
       filter: t.iconFilter || 'none',
     }} />
@@ -334,6 +334,15 @@ export const MorePanel = () => {
      about as wide as they are tall, the owner's "Every menu needs to look
      like it fits the space" */
   const desk = deskWideActive();
+  /* v2.3.7243: reserve a wider first row for the two long names. Five across
+     below it, whether or not a spin is available. Keep the side columns. */
+  const portrait = ONE_BRO_MORE && !narrow && !desk;
+  const spin = spinOnMore(S, ui2FrameOn(), loginSpinBus.get());
+  const places = ['map', 'social', 'clan', 'guild', 'pets', 'journey', 'settings', 'account', 'feedback', 'about'];
+  const first = [...(spin ? ['spin'] : []), ...(ONE_BRO_MORE ? ['achievements', 'homestead'] : [])];
+  const ids = portrait ? [...first, 'notifications', ...places]
+    : [...first, ...places.slice(0, 8), 'notifications', ...places.slice(8)];
+  const spans = spin ? [4, 6, 6, 4] : [7, 7, 6];
 
   return (
     <div style={{ ...panelStyle, overflowY: 'auto' }}>
@@ -374,8 +383,9 @@ export const MorePanel = () => {
            keeps its five-across one-screen grid (v2.3.1648). */
         /* v2.3.3120: six across -- Pets made eleven, and a third row of one
            would have shrunk every tile to fit it (the rows stretch, 1fr) */
-        gridTemplateColumns: narrow || desk ? 'repeat(2, 1fr)' : (ONE_BRO_MORE ? 'repeat(7, 1fr)' : 'repeat(6, 1fr)'),
-        gridAutoRows: narrow ? undefined : '1fr',
+        gridTemplateColumns: narrow || desk ? 'repeat(2, 1fr)' : (portrait ? 'repeat(20, minmax(0, 1fr))' : 'repeat(6, 1fr)'),
+        gridAutoRows: narrow ? undefined : 'minmax(0, 1fr)',
+        containerType: portrait ? 'size' : undefined,
         gap: desk ? 6 : 4,
         height: narrow ? undefined : '100%', boxSizing: 'border-box',
       }}>
@@ -402,10 +412,7 @@ export const MorePanel = () => {
         {/* v2.3.6924 (card OG part 3): under the one Bro tab, Bro's doors the tab has no room for come here:
             Achievements (its Titles on its rows) and Homestead; Clan and Pets were here.  Thirteen: seven
             across upright (moreCols), the rows as tall as before. */}
-        {/* v2.3.6930 (card OG part 9): the Free daily spin first, while one is ready, with no top bar */}
-        {(spinOnMore(S, ui2FrameOn(), loginSpinBus.get()) ? ['spin'] : []).concat(ONE_BRO_MORE ? ['achievements', 'homestead', 'map', 'social', 'clan', 'guild', 'pets', 'journey',
-          'settings', 'account', 'notifications', 'feedback', 'about'] : ['map', 'social', 'clan', 'guild', 'pets', 'journey',
-          'settings', 'account', 'notifications', 'feedback', 'about']).map(id => {
+        {ids.map((id, index) => {
           const t = tile(id);
           if (!t) return null;
           /* v2.3.4172: the bell's unread count rides its tile, as on the More
@@ -418,7 +425,7 @@ export const MorePanel = () => {
                  (this very change renames one), and a selector keyed to a
                  renamed label does not fail loudly, it quietly finds nothing
                  and asserts nothing. */
-              data-more-tile={id}
+              data-more-tile={id} aria-label={labelFor(t, S)}
               onPointerUp={(e) => { e.stopPropagation(); open(id, S); }}
               title={say(SAY, 'morePanel.tileTitle', { label: labelFor(t, S), status: statusFor(id, S) })}
               style={{
@@ -426,9 +433,18 @@ export const MorePanel = () => {
                 flexDirection: 'column', gap: desk ? 6 : 2, padding: narrow ? '2px 2px' : (desk ? '8px 8px' : '4px 2px'),
                 justifyContent: 'center',
                 minWidth: 0,
+                ...(portrait ? {
+                  gridColumn: 'span ' + (spans[index] || 4), padding: '1px', minHeight: 0,
+                  background: badge ? 'linear-gradient(#51432b,#322b22)' : 'linear-gradient(#273e54,#182c40)',
+                  borderColor: badge ? '#daa952' : '#425971', borderRadius: 8,
+                } : null),
                 position: 'relative',   /* v2.3.4172: the unread badge's corner */
               }}>
-              <Icon t={t} px={narrow ? 24 : (desk ? 52 : 30)} />
+              {portrait ? (
+                <span style={{ display: 'grid', placeItems: 'center', height: 'clamp(15px,16cqh,34px)', aspectRatio: '1' }}>
+                  <Icon t={t} px={28} fit />
+                </span>
+              ) : <Icon t={t} px={narrow ? 24 : (desk ? 52 : 30)} />}
               {badge > 0 ? (
                 <span data-more-badge={badge} aria-hidden="true" style={{
                   position: 'absolute', top: 3, right: 3,
@@ -439,13 +455,13 @@ export const MorePanel = () => {
                 }}>{badge > 99 ? '99+' : badge}</span>
               ) : null}
               <span style={{
-                fontSize: desk ? 14 : 11, fontWeight: 700, color: COL.text,
+                fontSize: desk ? 14 : portrait ? 'clamp(10px, 3.1cqw, 13px)' : 11, fontWeight: 700, color: COL.text,
                 lineHeight: 1.1, textAlign: 'center',
                 maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 /* v2.3.3527: a label with a soft hyphen breaks there, onto a
                    second line, rather than lose its end to an ellipsis */
-                ...(t.soft && !desk ? { whiteSpace: 'normal', textOverflow: 'clip' } : null),
-              }}>{(!desk && t.soft) || labelFor(t, S)}</span>
+                ...(t.soft && !desk && !portrait ? { whiteSpace: 'normal', textOverflow: 'clip' } : null),
+              }}>{portrait && id === 'notifications' ? say(SAY, 'morePanel.alerts') : (!desk && !portrait && t.soft) || labelFor(t, S)}</span>
               {/* v2.3.3687: a computer's tile has the room for the line the
                   tile's title carries (statusFor) */}
               {desk ? (
