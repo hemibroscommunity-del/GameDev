@@ -20,7 +20,7 @@ export const SAY = Object.freeze({
   /* a monster's card */
   'codexGrid.kills': 'Kills {n}',
   'codexGrid.lootTable': 'Loot table',
-  'codexGrid.fullPage': 'More ›',
+  'codexGrid.fullPage': 'Drops ›',
   'codexGrid.fullPageAria': 'Open its full page: what it does, its fight, where it lives and its story',
   /* a gathering's card */
   'codexGrid.skillMining': 'Mining',

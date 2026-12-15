@@ -33,16 +33,24 @@
  * (matterTable.js hungCloth, hangSway, HANG_SWAY: the interim BANNER_SWAY's
  * very numbers, moved there as agreed with ART part 7); `?materials=0` holds
  * it still (`?stallsway` is gone).
+ *
+ * v2.3.7164 (card ART, part 14): the four buildings and two tents at the
+ * market's edge (stallTownRows.js STALL_EDGE) are keepers' own pictures too:
+ * today's buildings, a page of the Wheel's object sheets each, read as colour
+ * numbers (`stall=1`, paletteLoad.js: the memory law's 256 colours) at the
+ * page's version (assetUrl: /world/objects/ is kept a year).  The QA probe
+ * names each keeper's own picture by its key.
  */
 import { Assets, Sprite } from 'pixi.js';
 import { stallTownOn } from '../game/stallTownPage.js';
 import { STALL_PICTURE, STALL_ART, stallArtFor } from '../game/stallTown.js';
 import { hungCloth, hangSway, mattersOn } from '../game/matterTable.js';   /* v2.3.7147: the cloth rule's hung sway (card MAT) */
 import { loadSetLater } from './loadSetLater.js';
+import { assetUrl } from '../game/assetUrl.js';   /* v2.3.7164: a sheet page at its file's version (card KEEP) */
 
 const _got = Object.create(null);
 let _set = null;
-let _shown = null;   /* QA: the last keeper's own stall hung, and its banner (__btStallArt) */
+const _shown = Object.create(null);   /* QA: each keeper's own picture drawn, by its key, and its banner (__btStallArt); v2.3.7164: by key */
 
 /* every picture the stall town draws: the plain stall, and each keeper's own
    and its banner (stallTown.js STALL_ART) */
@@ -50,7 +58,8 @@ function stallFiles() {
   const files = { stall: STALL_PICTURE.src };
   for (const name of Object.keys(STALL_ART)) {
     const a = STALL_ART[name];
-    files[a.key] = a.src;
+    /* v2.3.7164: a building's sheet page, as colour numbers at its version */
+    if (a.sheet) { const u = assetUrl(a.src); files[a.key] = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'stall=1'; } else files[a.key] = a.src;
     if (a.banner) files[a.key + '-banner'] = a.banner.src;
   }
   return files;
@@ -100,7 +109,7 @@ export function npcStall(layer, display, npc) {
     st.addChild(b);
     display._stallBanner = b;
   }
-  if (own) _shown = { key: own.key, stall: st, banner: display._stallBanner || null };
+  if (own) _shown[own.key] = { key: own.key, stall: st, banner: display._stallBanner || null };
   display.once('destroyed', () => { try { st.destroy({ children: true }); } catch (e) { /* gone */ } });
 }
 
@@ -113,10 +122,11 @@ function swayBanner(b) {
 
 /* QA (mp-stalltown): the keepers' own stalls drawn and their banners hung */
 if (typeof window !== 'undefined') {
-  window.__btStallArt = () => {
-    const sh = _shown && !_shown.stall.destroyed ? _shown : null;
+  window.__btStallArt = (key = 'forge') => {
+    const s0 = _shown[key];
+    const sh = s0 && !s0.stall.destroyed ? s0 : null;
     const b = sh && sh.banner && !sh.banner.destroyed ? sh.banner : null;
-    return { loaded: Object.keys(_got).sort(), sway: mattersOn(),
+    return { loaded: Object.keys(_got).sort(), sway: mattersOn(), drawn: Object.keys(_shown).filter((k) => !_shown[k].stall.destroyed).sort(),
       own: sh ? { key: sh.key, w: Math.round(sh.stall.width), h: Math.round(sh.stall.height),
         banner: b ? { rot: +b.rotation.toFixed(4), h: Math.round(b.height * Math.abs(sh.stall.scale.y)) } : null } : null };
   };

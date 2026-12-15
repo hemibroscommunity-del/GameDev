@@ -155,7 +155,7 @@ check('6h the harness asks it', /oneBroNavSel/.test(src('tools/qa/mp/harness.mjs
   const hx = src('src/ui/mobile/sheet/HeroExpanded.jsx');
   check('7f the page drops it when Points is left by any road', /section === 'Build' \? \(\) => \{ pointsBack\.go\(\{ left: true \}\); \}/.test(hx));
   check('7g the x consumes it', /setSection\('Card'\); if \(section === 'Build'\) oneBroPointsBack\(\);/.test(hx)
-    && /pointsBack\.go\(\{ close: true \}\) !== 'onebro'/.test(card) && /pointsBack\.go\(\{ open: 'onebro' \}\)/.test(card));
+    && /pointsBack\.go\(\{ close: true \}\) !== 'onebro'/.test(card) && /pointsBack\.go\(\{ open: 'onebro' \}\)/.test(src('src/ui/mobile/sheet/pointsRoute.js')));
   check('7h no flag left', !/_pointsFromOneBro/.test(card) && !/_pointsFromOneBro/.test(src('src/state/ui.js')));
 }
 

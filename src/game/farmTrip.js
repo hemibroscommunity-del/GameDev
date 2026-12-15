@@ -134,6 +134,18 @@ export function holdFarmUntilReady(S) {
  * goes on at once. */
 let _toolsSeq = 0;
 const TOOLS_WHY = 'town';   /* the stand-in's reason (standIns.js `why`, the QA probe's) */
+/** v2.3.7011 (`?farmearly=1`, game/farmTools.js farmEarlyOn): the moves made
+ *  now, with no veil and nothing held, as the dig square first shows; kept
+ *  (S._townTools) while you stay on the safe ground, let go of off it, as
+ *  holdTownTools's are.  A tap meanwhile still holds, behind the veil, until
+ *  they are made (holdTownTools: the same make, asked once). */
+export function warmTownTools(S) {
+  if (!S || S._townTools) return false;
+  S._townTools = true;
+  if (farmFigureReady() || standInMaking('farm')) return false;
+  Promise.resolve(ensureStandIn('farm', TOOLS_WHY)).catch(() => null);
+  return true;
+}
 export function holdTownTools(S, then) {
   if (!S) return false;
   S._townTools = true;   /* wanted: kept while you stay on the safe ground (effectsRenderer _standInTriggers) */

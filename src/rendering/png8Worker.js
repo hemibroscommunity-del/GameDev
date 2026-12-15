@@ -50,6 +50,7 @@
  *                   false, error } (`no: true` when a piece did not come back)
  */
 import { decodePng8 } from './png8Decode.js';
+import { numberTownPlot } from './townPalette.js';
 import { packStripNumbers } from './stripPack.js';   /* v2.3.4470: a monster's strip, cropped and packed from its own numbers */
 import { planOnRows, remapToRow } from './stripRows.js';   /* v2.3.5044: ...and numbered for its bundle's row of colours */
 import { retintPalette } from './retintPalette.js';   /* v2.3.5044: ...a colour variant's palette retinted first (the page's own rule) */
@@ -221,10 +222,11 @@ self.onmessage = async (ev) => {
       if (!pr.ok) throw new Error('picture ' + pr.status);
       const dec = await decodePng8(new Uint8Array(await pr.arrayBuffer()), undefined, 4);
       if (!dec) throw new Error('not a palette PNG');
+      const townRow = numberTownPlot(m.png, dec);   /* v2.3.7195: before the shape */
       const shapeRows = await shapeUnder(dec, m.shape);   /* v2.3.6960 */
       const rgb = dec.rgb.slice(), alpha = dec.alpha;
       self.postMessage({ id: m.id, ok: true, w: dec.w, h: dec.h, stride: dec.stride, n: dec.n,
-        idx: dec.idx, rgb, alpha, shapeRows }, [dec.idx.buffer, rgb.buffer, alpha.buffer]);
+        idx: dec.idx, rgb, alpha, shapeRows, townRow }, [dec.idx.buffer, rgb.buffer, alpha.buffer]);
       return;
     }
     const jr = await fetch(new URL(m.url, self.location.href).href);

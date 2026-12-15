@@ -7,8 +7,9 @@
  *
  *   1. the preview opens in BroTown (the world, its short preview Wheel) and
  *      all 21 townsfolk stand at their places (the 20 of WHEEL_TOWNSFOLK and
- *      Mayor Bro), still, 15 drawn with a stall behind him (v2.3.7163: the
- *      five who keep no building stand free, with none);
+ *      Mayor Bro), still, 16 drawn with a picture behind him (v2.3.7163: the
+ *      five who keep no building stand free, with none; v2.3.7164: four
+ *      buildings and two tents at the market's edge, 2c);
  *   2. standing in the middle of the square on an upright iPhone-sized
  *      screen (390 x 844 CSS px): how many of the 21 are WHOLLY on the play
  *      area (figure and name plate, inside the canvas and above the band at
@@ -53,15 +54,23 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await H.devOp(wsPort, 'vitals', id, { god: true, godMinutes: 30 });
     await P.page.evaluate(() => { setInterval(() => { const S = window._gameState && window._gameState.current; if (S) S._isDesktop = false; }, 120); });
 
-    /* the square's middle: the twenty stand symmetric round it */
+    /* the square's middle */
     const folk = await H.readState(P, (S) => (S.npcs || []).map((n) => ({ id: n.id, name: n.name, x: n.x, y: n.y, stall: !!n.stall })));
     const stalls = folk.filter((n) => n.stall);
-    const mid = stalls.length ? { x: stalls.reduce((a, n) => a + n.x, 0) / stalls.length, y: stalls.reduce((a, n) => a + n.y, 0) / stalls.length } : null;
+    /* v2.3.7164 (card ART, part 14): from the Mayor, who stands half a row
+       north of it (stallTown.js STALL_MAYOR, STALL_ROW 190): the average of
+       those with a picture leaned east and south once the buildings and
+       tents stood at the market's edge (three east, two west) */
+    const mayorAt = folk.find((n) => n.name === 'Mayor Bro');
+    const mid = mayorAt ? { x: mayorAt.x, y: mayorAt.y + 95 } : null;
     /* v2.3.7163 (card ART, part 13): fifteen stalls -- the five who keep no
        building stand free in the square (stallTownRows.js STALL_FREE) */
     const FREE = ['Beastmaster Bro', 'Lil Bro', 'Bean', 'Tourist Terry', 'Old Man Reel'];
-    rec.ok(`1. fifteen stand at stalls, the Mayor and the five who keep no building free in the square (${stalls.length} with a stall)`,
-      stalls.length === 15 && folk.some((n) => n.name === 'Mayor Bro' && !n.stall) && FREE.every((w) => folk.some((n) => n.name === w && !n.stall)), folk.map((n) => [n.name, n.stall]));
+    /* v2.3.7164 (card ART, part 14): ...and the four buildings and two tents
+       at the market's edge, each behind its keeper (the Mayor's Town Hall
+       north of the market): sixteen pictures */
+    rec.ok(`1. sixteen stand before a picture (ten stalls, four buildings, two tents; the Mayor's the Town Hall), the five who keep no building free in the square (${stalls.length} with one)`,
+      stalls.length === 16 && folk.some((n) => n.name === 'Mayor Bro' && n.stall) && FREE.every((w) => folk.some((n) => n.name === w && !n.stall)), folk.map((n) => [n.name, n.stall]));
     if (mid) await H.hopTo(P, mid.x, mid.y, { step: 100, gap: 260, tries: 90 });
     /* the camera settled on him (this box draws a few frames a second) */
     let prevCam = null;
@@ -173,6 +182,26 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const o1 = f1 && f1.own, o2 = f2 && f2.own;
     rec.ok(`2b. Blacksmith Bro's own stall, the forge, ${o1 && o1.w} game px wide, with its banner hung (${o1 && o1.banner && o1.banner.h} game px), moving in the wind`,
       !!o1 && o1.key === 'forge' && o1.w === 160 && !!o1.banner && o1.banner.h >= 38 && o1.banner.h <= 42 && !!o2 && !!o2.banner && o2.banner.rot !== o1.banner.rot, { f1, f2 });
+
+    /* ── 2c. v2.3.7164 (card ART, part 14): the four buildings and two tents,
+       today's pictures as stand-ins, loaded behind the loading screen as
+       colour numbers (paletteLoad.js `stall=1`) and drawn behind their
+       keepers at the market's edge ── */
+    const EDGE = ['townhall-1', 'guildhall-1', 'bank-1', 'saloon-1', 'gambling-1', 'hotel-1'];
+    const edge = await P.page.evaluate((keys) => {
+      const a = window.__btStallArt ? window.__btStallArt('townhall-1') : null;
+      const pl = window.__btPaletteLoad ? window.__btPaletteLoad() : null;
+      return { loaded: a && a.loaded, drawn: a && a.drawn, hall: a && a.own, pages: pl && pl.pages, asPictures: pl && pl.asPictures,
+        missing: keys.filter((k) => !(a && a.loaded.includes(k))) };
+    }, EDGE);
+    console.log('    the market\'s edge: ' + JSON.stringify(edge));
+    rec.ok(`2c. the four buildings and two tents loaded behind the loading screen (${EDGE.length - (edge.missing ? edge.missing.length : EDGE.length)} of 6), the Town Hall drawn ${edge.hall && edge.hall.w} game px wide behind the Mayor`,
+      !!edge.missing && edge.missing.length === 0 && !!edge.hall && edge.hall.w === 406, edge);
+    /* as colour numbers where the renderer draws pictures so (paletteLoad.js
+       `stall=1`; server/test/stall-town.test.mjs §7 holds the road): this
+       box's software renderer reads none so, on main too -- reported */
+    console.log(`    read as colour numbers here: ${edge.pages} sheet pages (as pictures: ${edge.asPictures})`);
+    await P.page.screenshot({ path: join(OUT, 'stalltown-edge.png') }).catch(() => {});
 
     /* ── 4. two real taps, each from a few steps in front of his stall (a tap
        answers from NPC_TAP_REACH, 300 game px: the square's middle reaches

@@ -194,7 +194,7 @@ Quests, achievements, the codex, pets' book, points.
 - **Files**: `server/src/`: skillpoints
 - **Files**: `server/src/`: xp
 - **Files**: `server/src/`: queststate
-- **Files**: `src/game/`: quests, questCard, questCards, questComplete, questDone, questFly, questHandIn, questJournal, questKept, questPages, questPins, questRoute, questTrailStyle, questWays, trackedQuest, achievements, petBook, petPages, petFetch, pointsBubbles, pointsReset, sixPoints, pointsTips, tour, levelCelebration, xpBar, xpPop, welcomeBanner
+- **Files**: `src/game/`: quests, questCard, questCards, questComplete, questDone, questFly, questHandIn, questJournal, questKept, questPages, questPins, questRoute, questTrailStyle, questWays, trackedQuest, achievements, petBook, petPages, petFetch, pointsBubbles, pointDraft, pointsReset, sixPoints, pointsTips, tour, levelCelebration, xpBar, xpPop, welcomeBanner
 - **Doors**: `pointsGive` in `server/src/skillpoints.js` (POINT_ROADS: every change to a player's build points (pointsGive, pointsTake, pointsSet, pointsDeal; v2.3.5283, card R)); `xpGive` in `server/src/xp.js` (XP_ROADS: every change to a character's experience and levels (xpGive, xpLevelUp, xpSet, xpMake; v2.3.5289, card R)); `questStateSet` in `server/src/queststate.js` (QUEST_ROADS: every change to a quest's state, progress, flags and kept lists (seven verbs; v2.3.5284, card R))
 - **Switches**: [its rows in the switch table](SWITCHES.md#quests)
 - **Words**: `quest`, `achievement`, `codex`, `pet`, `points`, `tour`, `xp`, `level`
@@ -335,6 +335,8 @@ What loads behind the loading screen, and what loads later on purpose.
 - **Files**: `src/game/`: assetUrl, assetTable
 - **Files**: `src/rendering/`: sheetPage
 - **Files**: `src/game/`: spareLater, spareTime
+- **Files**: `src/game/`: loadBar, loadSizes
+- **Files**: `src/rendering/`: loadWatch
 - **Doors**: `preloadWorldAnimations` in `src/rendering/preloadAnimations.js` (every animation and sprite loads behind the loading screen); `assetUrl` in `src/game/assetUrl.js` (an address BUILT from parts gets its file's version, so its folder can be kept a year (v2.3.6742, card KEEP))
 - **Switches**: [its rows in the switch table](SWITCHES.md#preload)
 - **Words**: `preload`, `loading`, `lazy`, `warm`
@@ -407,6 +409,9 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: dashInspect
 - **Files**: `src/game/`: wornLook
 - **Files**: `src/game/`: statTap
+- **Files**: `src/game/`: midCard
+- **Files**: `src/game/`: broShow
+- **Files**: `src/game/`: sidePanels
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide

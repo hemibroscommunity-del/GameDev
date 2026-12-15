@@ -82,6 +82,7 @@ import { recordCrash } from '../debug/crashTrap.js';   /* v2.3.3017: a frame tha
 import { PeerImpostors } from './peerImpostor.js';   /* v2.3.4885: one picture per standing player in a crowd (?onepic=1) */
 import { PlateLayers } from './plateLayer.js';   /* v2.3.4989: other players' name plates drawn after the figures (?platelayer=1) */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
+import { loadBarStep } from './loadWatch.js';   /* v2.3.7220: the loading bar's steps (card LDB) */
 import { markLoad, whenMarked, noteSpareLater } from '../game/loadTimes.js';   /* v2.3.6760: the bro's own preload steps in the Test panel's Loading times; v2.3.6763: + the spare sets after the screen */
 import { broChain } from '../game/spareLater.js';   /* v2.3.6763: the chain's order (card LOAD part 3b) */
 import { spareLaterOn, openSpareTime, whenSpareSetsBaked } from '../game/spareTime.js';   /* v2.3.6763: the spare sets' gate */
@@ -117,6 +118,9 @@ function _preStep(k) {
   /* v2.3.6760: and into the Test panel's Loading times, which says what the
      loading screen waited for after the pictures (game/loadTimes.js) */
   if (k !== 'start') markLoad('bro-' + k);
+  /* v2.3.7220: and the loading bar's step (card LDB: the bar moves only as
+     the game really loads; rendering/loadWatch.js) */
+  if (k !== 'start') loadBarStep(k);
 }
 export function preloadPlayerAssets() {
   _preStep('start');
@@ -645,7 +649,7 @@ export async function initPixiRenderer(canvas) {
    * @param {number} viewH - Logical viewport height
    * @param {Array} nfts - NFT catalogue
    */
-  function update(S, viewW, viewH, nfts) {
+  function update(S, viewW, viewH, nfts, frameStart) {
     const now = Date.now();
     /* v2.3.3469: `let` -- moved onto whole device pixels below, before
        anything is placed from it (THE CAMERA IN WHOLE DEVICE PIXELS) */
@@ -980,7 +984,9 @@ export async function initPixiRenderer(canvas) {
     update._lastStages.appMs = _t5 - _t4;
     /* v2.3.7186 (card PERF): drain at most 1-2 queued GPU texture pre-uploads
        within a 2 ms budget after rendering (skips busy frames). */
-    try { flushGpuUploads(app.renderer, _t5 - _t0); } catch (e) { /* best-effort */ }
+    /* v2.3.7195: simulation and early scene work spent this frame's time too. */
+    const elapsed = _t5 - (Number.isFinite(frameStart) ? frameStart : _t0);
+    try { flushGpuUploads(app.renderer, elapsed); } catch (e) { /* best-effort */ }
     /* v2.3.3152: every few seconds, Pixi's texture pool lets go of what has
        sat unused for 30 s (texturePoolTrim.js) */
     if (!(_t5 - (update._poolSweepAt || 0) < 5000)) { update._poolSweepAt = _t5; try { sweepTexturePool(_t5); } catch (e) { /* the pool as it was */ } }

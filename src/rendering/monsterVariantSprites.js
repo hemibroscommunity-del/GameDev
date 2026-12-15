@@ -114,6 +114,7 @@ import {
 export const VARIANT_SPRITES = {
   fireGoblin: {
     load: loadFireGoblinSprites,
+    loadCombat: () => loadFireGoblinSprites(true),
     unload: unloadFireGoblinSprites,
     walk:   { get: fgWalkFrame,   has: fgHasWalk,   count: fgWalkCount   },
     attack: { get: fgAttackFrame, has: fgHasAttack, count: fgAttackCount },
@@ -138,6 +139,7 @@ export const VARIANT_SPRITES = {
   },
   skeleton: {
     load: loadSkeletonSprites,
+    loadCombat: () => loadSkeletonSprites(true),
     unload: unloadSkeletonSprites,
     /* Skeleton uses the run strip for both moving and standing
        (frame 0 holds the contact pose for the standing case in

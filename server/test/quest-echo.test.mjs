@@ -16,7 +16,11 @@
  *     only the first two);
  *   - a refusal writes nothing to storage;
  *   - the kill switch `disable_quest_echo` puts back the old silence;
- *   - a hand-in the worker accepts still pays, once.
+ *   - a hand-in the worker accepts still pays, once;
+ *   - v2.3.7114: the echo carries the worker's own BAG, so a phone that
+ *     counts more of a `collect` item than the worker (the Mayor's first
+ *     quest: page 4 slime remnants, worker 3) reads the worker's count and
+ *     its Claim closes, instead of looping (the owner, 2026-12-08).
  */
 import { GameRoom } from '../src/index.js';
 
@@ -184,6 +188,26 @@ for (const pv of [1, 2]) {
     const r2 = await ask(ws, id, 'quest_turn_in', { questId: 'mayor_2', xpCat: 'sword' });
     check('9. a second hand-in pays nothing and is answered' + tag, p.coins === 107 && r2.ps.length === 1 && r2.rows.length === 0, { coins: p.coins, ps: r2.ps });
   }
+}
+
+/* ── 11. v2.3.7114: a collect hand-in the worker counts short sends the bag
+   back, the worker's own count in it; the kill switch leaves it out ── */
+for (const pv of [1, 2]) {
+  const tag = ' (v' + pv + ')';
+  const id = 'bp_qecho_bag_' + pv;
+  const { ws, p } = await fresh(id, pv, { tut_1: 'active' }, (q) => {
+    q.inventory = Object.assign(q.inventory || {}, { 'slime-remnants': 3 });
+  });
+  const r = await ask(ws, id, 'quest_turn_in', { questId: 'tut_1', xpCat: 'sword' });
+  const last = r.ps[r.ps.length - 1];
+  check('11. a collect hand-in counted short is answered with the bag' + tag,
+    r.ps.length === 1 && !!last && !!last.inventory && last.inventory['slime-remnants'] === 3, r.ps);
+  check('11. and pays nothing, takes nothing, writes nothing' + tag,
+    p._quests.tut_1 === 'active' && p.coins === 7 && p.inventory['slime-remnants'] === 3 && r.rows.length === 0, { coins: p.coins, rows: r.rows });
+  room._liveFlags = { disable_quest_echo: true };
+  const r2 = await ask(ws, id, 'quest_turn_in', { questId: 'tut_1', xpCat: 'sword' });
+  room._liveFlags = {};
+  check('11. disable_quest_echo: silent, no bag' + tag, r2.ps.length === 0, r2.ps);
 }
 
 /* ── 10. a join with the echo in place writes what it wrote before ── */

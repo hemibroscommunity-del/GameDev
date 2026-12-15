@@ -60,6 +60,7 @@ import { WHEEL_SUN } from './lightfx/zoneLight.js';             /* v2.3.3000: ho
 import { SHADE } from './formShade.js';                         /* v2.3.3000: shaded toward the ground, as the old props */
 import { noteMade } from '../debug/madeLog.js';   /* v2.3.4400 */
 import { readArtBottoms } from './propGround.js';               /* v2.3.3028: where each column of a picture meets the ground */
+import { buildObjectGrid, each } from './wheelObjectGrid.js';
 import { pageDropDue } from './artHolds.js';                    /* v2.3.4416: a failed page is asked for again */
 import { litShapeUrl, noteShape } from './litShape.js';      /* v2.3.6960: a page's shape, laid under it on the worker (card LIT) */
 import { drawSourceRect } from './paletteDraw.js';              /* v2.3.3190: a page kept as colour numbers, read on the CPU */
@@ -71,7 +72,6 @@ import { queueGpuUpload } from './uploadQueue.js';   /* v2.3.7186 (card PERF): p
 
 const BASE = '/world/objects/';
 const CACHE_PREFIX = 'wheel-object/';
-const BUCKET = 512;          /* game px a side, the index's cells */
 const LOAD_MARGIN = 480;     /* game px past the view: a page loads when one of its objects stands this near */
 const DROP_MARGIN = 1000;    /* ...and is let go once none is within this, */
 const DROP_MS = 4000;        /* ...for this long */
@@ -138,8 +138,6 @@ function index() {
     return m.pieces.map((pc) => ({ page: pageOf[pc.atlas] != null ? pageOf[pc.atlas] : -1, frame: pc.frame, w: pc.gameW * ks, h: pc.gameH * ks, ks,
       ax: pc.foot && pc.w > 0 ? Math.min(1, Math.max(0, pc.foot[0] / pc.w)) : 0.5 }));
   });
-  const n = o.n, worldW = o.worldW, worldH = o.worldH;
-  const cols = Math.ceil(worldW / BUCKET), rows = Math.ceil(worldH / BUCKET);
   /* ═══ v2.3.3315: WHAT EACH OBJECT IS DRAWN AS, KEPT ONCE A PIECE ═══
      Its page, frame, size, anchor, reach and scale depend only on its kind
      and piece, so they are kept once for each piece -- `page`, `w`, `h`,
@@ -162,30 +160,11 @@ function index() {
     ax[p] = pc.ax; reach[p] = Math.max(pc.ax, 1 - pc.ax) * pc.w; scl[p] = pc.ks;
   }
   if (np > 65535) throw new Error('wheelObjects: more pieces than a Uint16Array holds');
-  const pk = new Uint16Array(n);
-  /* (and the index's numbers in 16 bits while every object's number fits) */
-  const Ix = n < 65536 ? Uint16Array : Uint32Array;
-  const count = new Ix(cols * rows + 1);
-  let maxH = 0, maxHalfW = 0, placed = 0;
-  for (let i = 0; i < n; i++) {
-    const ks = kinds[o.kind[i]];
-    if (!ks || !o.present[o.kind[i]]) continue;
-    const p = pkOf[o.kind[i]][o.piece[i] % ks.length];
-    if (!p) continue;
-    pk[i] = p;
-    if (h[p] > maxH) maxH = h[p];
-    if (reach[p] > maxHalfW) maxHalfW = reach[p];
-    placed++;
-    count[cellOf(o.x[i], o.y[i], cols, rows) + 1]++;
-  }
-  for (let c = 1; c < count.length; c++) count[c] += count[c - 1];
-  const fill = count.slice(0, cols * rows);
-  const items = new Ix(placed);
-  for (let i = 0; i < n; i++) if (pk[i]) items[fill[cellOf(o.x[i], o.y[i], cols, rows)]++] = i;
+  const grid = buildObjectGrid(o, pkOf, h, reach);
   const pageMB = man.atlases.map((a) => (a.w * a.h * 4) / 1048576);
   /* v2.3.3190: which pages are palette PNGs (all of them: the manifest says) */
   const palette = man.atlases.map((a) => a.palette !== false);
-  wheelObjectStats.placed = placed;
+  wheelObjectStats.placed = grid.placed;
   wheelObjectStats.pagesOf = pageNames.length;
   wheelObjectStats.placeMs = o.placeMs != null ? o.placeMs : null;
   /* v2.3.2999: which placing made them (placing.js PLACING, or PLACING_V2
@@ -196,7 +175,7 @@ function index() {
      year (public/_headers): a changed page is a new address.  The page is
      asked for by its own address, never the sheet's with its query copied
      on (png8Worker.js, sheetPage.js) */
-  _idx = { src: o, o, n, cols, rows, start: count, items, pk, page, w, h, ax, reach, scl, frame, maxH, maxHalfW, pageNames, pageMB, palette,
+  _idx = { src: o, o, n: o.n, ...grid, page, w, h, ax, reach, scl, frame, pageNames, pageMB, palette,
     sheets: man.atlases.map((a) => assetUrl(BASE + a.sheet)),
     images: man.atlases.map((a) => assetUrl(BASE + (a.image || a.sheet.replace(/\.json$/, '.png')))) };
   return _idx;
@@ -237,23 +216,6 @@ export function wheelObjectsIn(x0, y0, x1, y1) {
   let n = 0;
   each(ix, x0, y0, x1, y1, () => { n++; });
   return n;
-}
-function cellOf(x, y, cols, rows) {
-  const c = Math.max(0, Math.min(cols - 1, Math.floor(x / BUCKET))), r = Math.max(0, Math.min(rows - 1, Math.floor(y / BUCKET)));
-  return r * cols + c;
-}
-/* every object whose foot is in the rectangle (game px) */
-function each(ix, x0, y0, x1, y1, fn) {
-  const c0 = Math.max(0, Math.floor(x0 / BUCKET)), c1 = Math.min(ix.cols - 1, Math.floor(x1 / BUCKET));
-  const r0 = Math.max(0, Math.floor(y0 / BUCKET)), r1 = Math.min(ix.rows - 1, Math.floor(y1 / BUCKET));
-  const ox = ix.o.x, oy = ix.o.y;
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-    const k = r * ix.cols + c;
-    for (let q = ix.start[k], e = ix.start[k + 1]; q < e; q++) {
-      const i = ix.items[q], x = ox[i], y = oy[i];
-      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) fn(i);
-    }
-  }
 }
 
 /* ═══ v2.3.3190: A PAGE KEPT AS ITS COLOUR NUMBERS ═══
@@ -447,6 +409,7 @@ async function readPageBottoms(sheet, bytes) {
 /* ── the pages ── */
 const _pages = new Map();     /* page index -> { state: 'loading'|'ready'|'failed', sheet, wanted, p, palette } */
 let _loading = 0;
+let _pageRev = 0;    /* only changes to the ready set, independent of resettable QA counts */
 function loadPage(ix, k) {
   let rec = _pages.get(k);
   if (rec) return rec.p;
@@ -484,6 +447,7 @@ function loadPage(ix, k) {
     if (_pages.get(k) !== rec || rec.gen !== _gen) { freeSheet(url, rec, sheet); return null; }
     rec.state = 'ready';
     rec.sheet = sheet;
+    _pageRev++;
     wheelObjectStats.loads++;
     return sheet;
   }, () => {
@@ -520,7 +484,11 @@ function dropPage(ix, k) {
      releaseShadowTextures).  Before the objects' own update and the
      shadows' in the same frame, so the ones still wanted are placed again
      before anything is drawn. */
-  if (rec.state === 'ready') { releaseShadowTextures(); freeSheet(ix.sheets[k], rec, rec.sheet); }
+  if (rec.state === 'ready') {
+    _pageRev++;
+    releaseShadowTextures();
+    freeSheet(ix.sheets[k], rec, rec.sheet);
+  }
 }
 let _gen = 0;
 
@@ -576,7 +544,6 @@ export class WheelObjects {
     this._wantAt = 0;
     this._blockers = [];
     this._blockAt = null;
-    this._pagesSeen = -1;
     this._late = new Set();
     this._offHook = setZoneBlockerHook((zoneId) => (zoneId === this._zone ? this._blockers : null));
     this._zone = null;
@@ -614,7 +581,7 @@ export class WheelObjects {
     if (this.dead) return;
     this._zone = S ? S.currentZone : null;
     const ix = index();
-    if (!ix) { this._clearSprites(); this._blockers = []; return; }
+    if (!ix) { this._clearSprites(); this._visIx = null; this._blockers = []; this._blockAt = null; return; }
     const now = performance.now();
     /* v2.3.2995: what was hit, broken and mended since last frame */
     tickWheelBreak(S, Date.now());
@@ -658,34 +625,47 @@ export class WheelObjects {
     }
 
     /* 2. a sprite for every object whose picture can reach the screen */
-    /* v2.3.7180 (card PERF PR 1): skip the spatial grid walk + Set rebuild when
-       camera bounds, page ready count, plot set and break events are unchanged. */
-    let ready = 0, mb = 0;
-    for (const [k, rec] of _pages) if (rec.state === 'ready') { ready++; mb += rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k]; }
-    const under = underPlots(ix);   /* v2.3.7004: ...but none under a town plot (above) */
+    /* v2.3.7197 (PERF): a page can arrive as another leaves. Even at
+       rest the pictures and the walk test must follow both changes. */
+    const pagesChanged = this._visIx !== ix || this._visRev !== _pageRev;
+    if (pagesChanged) {
+      let ready = 0, mb = 0;
+      for (const [k, rec] of _pages) if (rec.state === 'ready') { ready++; mb += rec.palette ? ix.pageMB[k] / 4 : ix.pageMB[k]; }
+      wheelObjectStats.pages = ready;
+      wheelObjectStats.mb = Math.round(mb * 10) / 10;
+      this._blockAt = null;
+    }
+    const under = underPlots(ix);
     const vx0 = cx - DRAW_MARGIN, vx1 = cx + viewW + DRAW_MARGIN, vy0 = cy - DRAW_MARGIN, vy1 = cy + viewH + DRAW_MARGIN;
-    const _visDirty = !!(evs && evs.length) || ready !== this._visReady || under !== this._visUnder
-      || vx0 !== this._visX0 || vx1 !== this._visX1 || vy0 !== this._visY0 || vy1 !== this._visY1
-      || this._visIx !== ix;
-    if (_visDirty) {
-      this._visReady = ready; this._visUnder = under; this._visIx = ix;
-      this._visX0 = vx0; this._visX1 = vx1; this._visY0 = vy0; this._visY1 = vy1;
+    const moved = vx0 !== this._visX0 || vx1 !== this._visX1 || vy0 !== this._visY0 || vy1 !== this._visY1;
+    /* The last grid walk covers 64 px beyond each edge. While all four
+       edges stay within 64 px of THAT walk (including a resize), only
+       objects in the border can enter or leave. Still test those against
+       the exact view each frame we move, including the cast shadow. */
+    const pad = 64;
+    const rescan = pagesChanged || under !== this._visUnder || (evs && evs.length)
+      || Math.abs(vx0 - this._scanX0) > pad || Math.abs(vx1 - this._scanX1) > pad
+      || Math.abs(vy0 - this._scanY0) > pad || Math.abs(vy1 - this._scanY1) > pad;
+    if (moved || rescan) {
       const seen = this._seen || (this._seen = new Set());
-      seen.clear();
-      /* v2.3.3000: ...or whose SHADOW can.  The sun is upper left
-         (lightfx/zoneLight.js WHEEL_SUN), so a thing's shadow reaches lx x its
-         height to the right of it and ly x its height below its foot: a tall
-         pine just off the top or the left edge of the screen still darkens
-         the ground on it, and drawn only once its picture came on, its shadow
-         would pop in at the edge. */
+      const edge = this._edge || (this._edge = []);
       const SLX = WHEEL_SUN.lx, SLY = WHEEL_SUN.ly;
-      each(ix, vx0 - ix.maxHalfW - SLX * ix.maxH, vy0 - SLY * ix.maxH, vx1 + ix.maxHalfW, vy1 + ix.maxH, (i) => {
+      const visit = (i) => {
         const x = ix.o.x[i], y = ix.o.y[i], hw = ix.reach[ix.pk[i]], h = ix.h[ix.pk[i]];
-        if (x + hw + SLX * h < vx0 || x - hw > vx1 || y + SLY * h < vy0 || y - h > vy1) return;
-        /* v2.3.2995: broken, it is its shards (wheelShatter.js) until mended */
-        if (isWheelBroken(i)) return;
-        if (under && under.has(i)) return;   /* v2.3.7004: dug over by a town plot */
-        seen.add(i);
+        const left = x - hw, right = x + hw + SLX * h, top = y - h, bottom = y + SLY * h;
+        if (rescan) {
+          if (right < vx0 - pad || left > vx1 + pad || bottom < vy0 - pad || top > vy1 + pad) return;
+          if (isWheelBroken(i) || (under && under.has(i))) return;
+          /* The picture can cross the left/top after its shadow. Keep
+             those crossings for lateDraws, including after a jump. */
+          if (x + hw < vx0 + pad || left > vx1 - pad || y < vy0 + pad || top > vy1 - pad
+            || (jumped && _pages.get(ix.page[ix.pk[i]])?.state !== 'ready')) edge.push(i);
+        }
+        if (right < vx0 || left > vx1 || bottom < vy0 || top > vy1) {
+          if (!rescan) this._removeSprite(i);
+          return;
+        }
+        if (rescan) seen.add(i);
         if (this.sprites.has(i)) return;
         const rec = _pages.get(ix.page[ix.pk[i]]);
         if (!rec || rec.state !== 'ready') {
@@ -724,12 +704,19 @@ export class WheelObjects {
         s._wheelObject = i;
         this.layer.addChild(s);
         this.sprites.set(i, s);
-      });
-      for (const [i, s] of this.sprites) {
-        if (seen.has(i)) continue;
-        this.sprites.delete(i);
-        try { s.destroy({ children: true }); } catch (e) { /* gone */ }
+      };
+      if (rescan) {
+        seen.clear();
+        edge.length = 0;
+        each(ix, vx0 - pad - ix.maxHalfW - SLX * ix.maxH, vy0 - pad - SLY * ix.maxH,
+          vx1 + pad + ix.maxHalfW, vy1 + pad + ix.maxH, visit);
+        for (const i of this.sprites.keys()) if (!seen.has(i)) this._removeSprite(i);
+        this._scanX0 = vx0; this._scanX1 = vx1; this._scanY0 = vy0; this._scanY1 = vy1;
+        this._visRev = _pageRev; this._visUnder = under; this._visIx = ix;
+      } else {
+        for (const i of edge) visit(i);
       }
+      this._visX0 = vx0; this._visX1 = vx1; this._visY0 = vy0; this._visY1 = vy1;
       if (this._late.size > 2000) this._late.clear();
     }
     /* v2.3.2995: shaking from a hit, fading back in mended, and the shards */
@@ -765,9 +752,8 @@ export class WheelObjects {
     /* v2.3.3566: + a dungeon mouth's picture, standing (wheelDoors.js): its
        mound stops your boots as a building's walls do */
     const mouthVer = wheelMouthBlockVer();
-    if (P && (!this._blockAt || ready !== this._pagesSeen || mouthVer !== this._mouthSeen || Math.abs(P.x - this._blockAt.x) + Math.abs(P.y - this._blockAt.y) > BLOCK_MOVE)) {
+    if (P && (!this._blockAt || mouthVer !== this._mouthSeen || Math.abs(P.x - this._blockAt.x) + Math.abs(P.y - this._blockAt.y) > BLOCK_MOVE)) {
       this._blockAt = { x: P.x, y: P.y };
-      this._pagesSeen = ready;
       this._mouthSeen = mouthVer;
       const out = [], o = ix.o;
       each(ix, P.x - BLOCK_R - ix.maxHalfW, P.y - BLOCK_R, P.x + BLOCK_R + ix.maxHalfW, P.y + BLOCK_R + ix.maxH, (i) => {
@@ -789,8 +775,6 @@ export class WheelObjects {
 
     /* 4. the numbers */
     wheelObjectStats.drawn = this.sprites.size;
-    wheelObjectStats.pages = ready;
-    wheelObjectStats.mb = Math.round(mb * 10) / 10;
     wheelObjectStats.loading = _loading;
     wheelObjectStats.blockers = this._blockers.length;
   }
@@ -811,8 +795,7 @@ export class WheelObjects {
     if (ev.type === 'break') {
       this._shakes.delete(i);
       this._fadeIn.delete(i);
-      const s = this.sprites.get(i);
-      if (s) { this.sprites.delete(i); try { s.destroy({ children: true }); } catch (e) { /* gone */ } }
+      this._removeSprite(i);
       const tex = texOf(ix, i);
       const o = ix.o;
       let depth = 12;
@@ -935,13 +918,16 @@ export class WheelObjects {
     wheelObjectStats.seeThrough = seeing;
   }
 
+  _removeSprite(i) {
+    const s = this.sprites.get(i);
+    if (!s) return;
+    this.sprites.delete(i);
+    try { s.destroy({ children: true }); } catch (e) { /* gone */ }
+  }
+
   _dropPage(ix, k) {
     /* its sprites first: drop the reference, then the texture (CLAUDE.md) */
-    for (const [i, s] of this.sprites) {
-      if (ix.page[ix.pk[i]] !== k) continue;
-      this.sprites.delete(i);
-      try { s.destroy({ children: true }); } catch (e) { /* gone */ }
-    }
+    for (const i of this.sprites.keys()) if (ix.page[ix.pk[i]] === k) this._removeSprite(i);
     dropPage(ix, k);
   }
 

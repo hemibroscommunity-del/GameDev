@@ -26,6 +26,10 @@ import { dashboardPanelBus } from './dashboardPanelBus.js';
 import { expandedSheetHeight, drillSheetHeight, dashPanelWidths, DASH_GAP, bandFootprint, LAND_NAV_BTN_W, landscapeNavGroupW, landscapeSheetW, identityRowHeight, LAND_FOLD_CHIP_W, landDockFootprint, deskFoldStripW, DESK_NAV_BTN_H, DESK_NAV_ICON, DESK_FOLD_CHIP_W, navButtonSize, navRowFills } from './sheet/sheetGeometry.js'; /* v2.3.1283; v2.3.1350 two-state; v2.3.1311e drill height; v2.3.2197 barHeight left with the --sheet-h formula; v2.3.2157 the sideways band; v2.3.2166 the nav dock; v2.3.2168 the barless landscape */
 import { DashColumns, DeskRailWeapons } from './dash/DashColumns.jsx';           /* v2.3.1636; v2.3.3769 the folded rail's weapons */
 import { ItemPage, itemPageTitle } from './dash/ItemPage.jsx';   /* v2.3.6687: the one item page, a page of Gear's stack (card UI2-gear) */
+import { pointsShortcut, openPoints } from './sheet/pointsRoute.js';
+import { PointReminder } from './sheet/PointReminder.jsx';
+import { SAY as POINTS } from '@/data/say/pointsTraining.js';
+import { POINTS_ICONS } from './sheet/statWindow.jsx';
 import { NavRail } from './dash/NavRail.jsx';                   /* v2.3.1637 */
 import { OneBandColumns } from './dash/OneBandColumns.jsx';    /* v2.3.4072 */
 import { oneBandActive } from '../oneBand.js';                  /* v2.3.4072 */
@@ -752,6 +756,8 @@ const RAIL_ITEMS = [
   ONE_BRO_ROW
     ? { id: 'dashboard', label: say(SAY, 'bottomDashboard.navBro'), icon: '/icons/ui/nav-dashboard.png?v=2.3.3784', face: true }
     : { id: 'dashboard', label: say(SAY, 'bottomDashboard.navGear'), icon: '/icons/ui/nav-dashboard.png?v=2.3.3784' },   /* v2.3.3784: the bag and its three fights; v2.3.4172: "Gear" */
+  /* v2.3.7241: put the Points button back in the space the merged Bro tab freed. */
+  ...(pointsShortcut ? [{ id: 'hero', label: say(POINTS, 'pointsTraining.points'), icon: POINTS_ICONS.shared, points: true, run: openPoints }] : []),
   ...oneBroRail(RAIL_ORDER, ONE_BRO_ROW).map(id => DESTINATIONS.find(d => d.id === id)).filter(Boolean),
 ];
 
@@ -812,9 +818,9 @@ function bandDots(Sb, withSocial) {
        Only a reward that is really there -- not the free spin, which would
        light the dot every day for players who never gamble. */
     quests: readyQuestCount(Sb) > 0 || rewardsWaiting(Sb) > 0,
-    hero: _pts > 0 ? _pts : (_skillsNew ? true : 0),
+    hero: pointsShortcut ? _pts : _pts > 0 ? _pts : (_skillsNew ? true : 0),
     /* v2.3.6924: the one Bro tab carries Bro's mark */
-    ...(ONE_BRO_ROW ? { dashboard: _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
+    ...(ONE_BRO_ROW ? { dashboard: pointsShortcut ? _skillsNew : _pts > 0 ? _pts : (_skillsNew ? true : 0) } : null),
     more: notifUnread(Sb) + spinOnMore(Sb, ui2FrameOn(), loginSpinBus.get()),   /* v2.3.6930: + a ready spin, with no top bar */
     /* v2.3.3215: the monsters whose codex page has something you have not
        looked at yet -- the cards' NEW (game/monsterCodex.js), counted */
@@ -1410,6 +1416,7 @@ export const BottomDashboard = () => {
           dashboard's React tree but its position:fixed inset:0 makes it
           float above the entire app at zIndex 50. */}
       <ItemDetailPopup />
+      {pointsShortcut && !ui2 && <PointReminder stateRef={stateSnapRef} />}
       {/* v2.3.911: build-skill point-spend confirmation window (floats above
           the dashboard at zIndex 60, over the Builds menu). */}
       <SpendPointConfirm />
@@ -2191,14 +2198,14 @@ export const BottomDashboard = () => {
             assembly the same way it appears on mobile"), so the row's ends
             are the open tab's ends; a phone's row is as it was */}
         {!land && !ui2 && (
-          <div data-nav-fill={navFill ? '1' : undefined} style={{ flex: navFill ? '1 1 0' : 'none', minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          <div data-nav-fill={navFill ? '1' : undefined} style={{ flex: navFill || pointsShortcut ? '1 1 0' : 'none', minWidth: 0, display: 'flex', alignItems: 'center' }}>
             <NavRail
               items={RAIL_ITEMS}
               litId={litId}
               atRest={mode === 'bar'}
               vw={playVw()}   /* v2.3.1715 */
               vh={typeof window !== 'undefined' ? window.innerHeight : 844}
-              fill={navFill}
+              fill={navFill || pointsShortcut}
               dots={dots}
               profilePortrait={profilePortrait} />
           </div>

@@ -17,6 +17,7 @@
  *   5. the card shows a row a step and goes on Close;
  *   6. a page opened with ?res=2 draws its canvas at 2x, smoothly stretched,
  *      with the world the same size on screen as at 3x.
+ *   10. v2.3.7195: at 2x the test compares 1.5x locally and restores 2x.
  * Plus the frame-time changes found by the same hunt:
  *   7. the overview under the Wheel's ground is shown only while a piece is
  *      missing, and the ground looks the same with it shown;
@@ -92,7 +93,7 @@ const look = (P) => P.page.evaluate(() => {
 });
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  const P = await H.newPlayer(browser, { name: 'Speedy', wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true, dpr: DPR, query: 'speedms=1500' });
+  const P = await H.newPlayer(browser, { name: 'Speedy', wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true, dpr: DPR, query: 'phoneres=0&speedms=1500' });
   const stopAlive = H.keepAlive(P);
   let before = null;
   try {
@@ -166,6 +167,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const rows = (result && result.rows) || [];
     console.log('    RESULT ' + JSON.stringify(rows.map((r) => ({ k: r.k, fps: +r.fps.toFixed(1), p95: +r.p95.toFixed(0), work: r.work && +r.work.toFixed(1), passes: +r.passes.toFixed(2), resumes: r.resumes != null ? +r.resumes.toFixed(2) : null, draws: +r.draws.toFixed(0), cw: r.cw, res: r.res, frames: r.frames }))));
     const keys = rows.map((r) => r.k);
+    rec.ok('every row measures game frames and callbacks, and repeats the baseline',
+      !!result?.repeat && result.repeat.cw === before.cw && result.repeat.frames > 1
+        && rows.every(r => r.callbacks > 0 && r.p99 >= r.p95 && r.maxMs >= r.p99 && r.over50 < r.frames));
     /* v2.3.3447: + the sprites drawn by three programs, the old way
        (paletteTex.js) -- only where the one program draws: never on this
        box's software renderer, which keeps the three (TRAPS §225) */
@@ -215,7 +219,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
   }
 
   /* ── 6. ?res=2 ── */
-  const Q = await H.newPlayer(browser, { name: 'Lowres', wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true, dpr: DPR, query: 'res=2' });
+  const Q = await H.newPlayer(browser, { name: 'Lowres', wsPort, webPort, world: 'wheel', viewport: PHONE, touch: true, dpr: DPR, query: 'res=2&speedms=1000' });
   try {
     rec.ok('?res=2: in the Wheel (guard)', !!(await intoWheel(Q)));
     await Q.page.waitForTimeout(4000);
@@ -225,6 +229,15 @@ export async function run({ browser, wsPort, webPort, rec }) {
       L.res === 2 && Math.abs(L.cw - Math.round(L.cssW * 2)) <= 2 && Math.abs(L.ch - Math.round(L.cssH * 2)) <= 2 && L.soft && L.rendering === 'auto', L);
     rec.ok(`...and the world is the same size on screen as at 3x (scale ${L.scale} against ${before && before.scale})`,
       !!before && L.scale > 0 && Math.abs(L.scale - before.scale) < 1e-6, { now: L.scale, at3x: before && before.scale });
+    if (!(await openPanel(Q))) throw new Error('2x test panel did not open');
+    await Q.page.evaluate(() => document.querySelector('[data-dev-speed-test]').click());
+    const two = await H.waitFor(Q, () => window.__btSpeedTest || null, v => !!v, { timeout: 120000, label: '2x test' });
+    const low = two.rows.find(r => r.k === 'res15');
+    const back = await look(Q);
+    rec.ok('10. 2x compares with 1.5x once and restores the 2x canvas and view',
+      !two.rows.some(r => r.k === 'res2') && low?.res === 1.5 && low.frames > 1
+        && Math.abs(low.cw - Math.round(L.cssW * 1.5)) <= 2 && back.res === L.res
+        && back.cw === L.cw && back.ch === L.ch && back.scale === L.scale, { low, back });
   } finally {
     await Q.ctx.close().catch(() => {});
   }

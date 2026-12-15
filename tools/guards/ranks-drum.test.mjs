@@ -15,7 +15,7 @@
  *       pulses, the sheet's Back keeps the board and page, a board gone settles.
  *
  * Run: node tools/guards/ranks-drum.test.mjs */
-import { drumGroups, drumItems, drumSnap, drumPages, drumSlice, drumPageOf, drumFind, drumNum, drumCue, drumStart, drumStep, drumGroupOf, drumUnit } from '../../src/game/ranksDrum.js';
+import { standingsFit, rankTileFit, drumGroups, drumItems, drumSnap, drumPages, drumSlice, drumPageOf, drumFind, drumNum, drumCue, drumStart, drumStep, drumGroupOf, drumUnit } from '../../src/game/ranksDrum.js';
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -97,6 +97,33 @@ const TODAY = ['power', 'melee', 'bow', 'magic', 'combat', 'pts_def', 'pts_hp', 
   check('D5i ✕ closes the directory only', drumStep(dir, { type: 'close' }, ids).view === 'wheel' && drumStep(s, { type: 'close' }, ids) === s);
   check('D5j the boards change: a board gone settles on the first', drumStep(s, { type: 'fit' }, ['melee', 'kills']).board === 'melee' && drumStep(s, { type: 'fit' }, ids) === s);
   check('D5k anything else: the same state', drumStep(s, { type: 'what' }, ids) === s && drumStep(s, null, ids) === s);
+}
+
+/* v2.3.7240: browse without navigating away, then choose or cancel. */
+{
+  const s = drumStep(drumStart(TODAY, 'mining'), { type: 'page', to: 4, pages: 10 }, TODAY);
+  const dir = drumStep(s, { type: 'dir' }, TODAY);
+  const tabs = drumStep(dir, { type: 'group', group: 'core' }, TODAY);
+  const closed = drumStep(tabs, { type: 'close' }, TODAY);
+  const picked = drumStep(tabs, { type: 'board', board: 'power' }, TODAY);
+  check('D6a opens on the current group and changing tabs does not change the board',
+    dir.group === 'skills' && tabs.group === 'core' && tabs.board === 'mining' && tabs.page === 4, tabs);
+  check('D6b cancel keeps the page and reopening selects the board group',
+    closed.page === 4 && closed.board === 'mining' && drumStep(closed, { type: 'dir' }, TODAY).group === 'skills', closed);
+  check('D6c a new board resets to page one and unavailable groups are ignored',
+    picked.board === 'power' && picked.page === 1 && picked.view === 'wheel' &&
+    drumStep(dir, { type: 'group', group: 'fun' }, ['mining']) === dir && drumStep(s, { type: 'group', group: 'core' }, TODAY) === s);
+  for (const [w, h] of [[320, 148], [390, 191], [430, 210], [844, 82], [1100, 245]]) {
+    const room = { w, h };
+    const short = standingsFit(room, 3), long = standingsFit(room, 50);
+    check('D6d ' + w + ': no pager on one page, five slots on the long board, controls move up sideways',
+      short.slots === 3 && !short.footer && long.slots === 5 && (long.wide ? !long.footer : long.footer >= 24), long);
+    for (const n of [5, 8, 10]) {
+      const f = rankTileFit(room, n);
+      check('D6e ' + w + ': ' + n + ' choices fit in one or two rows',
+        f.cols * f.rows === n && f.rows <= 2 && f.font >= 11 && f.icon >= 14, f);
+    }
+  }
 }
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }

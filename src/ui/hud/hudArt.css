@@ -122,3 +122,65 @@ html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-inde
 /* v2.3.6959 (card OG part 38; HudFrame.jsx `crisp`): the 288 px crisp head shown at least that size: its last
    stretch nearest, so the pixel art's lines stay hard (Safari reads the first, the rest the second) */
 .bt-hudframe .bt-hudframe__head--crisp{image-rendering:-webkit-optimize-contrast;image-rendering:pixelated}
+
+/* v2.3.7240: one rim, and three fixed dark troughs. The gloss stays on
+   each fill. Labels stay centred on the entire track, even at zero. */
+.bt-ring, .bt-ring__steel, .bt-ring__icon, .bt-ring__rim, .bt-ring__track {
+  position: absolute;
+  display: block;
+}
+.bt-ring { inset: 0; }
+.bt-ring__steel {
+  inset: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-image-repeat: stretch;
+}
+.bt-ring__steel::before {
+  content: '';
+  position: absolute;
+  inset: calc(-17px * var(--ha-k));
+  border-radius: calc(11px * var(--ha-k));
+  background: linear-gradient(155deg, #162e40, #08141e 58%, #102739);
+  box-shadow: inset 0 2px 5px #020910;
+  z-index: -1;
+}
+.bt-ring__rim {
+  border-radius: 50%;
+  background: linear-gradient(148deg, #ffefab 6%, #c0771f 32%, #ffdd72 54%, #985514 78%, #fff0ba);
+  box-shadow: 0 0 0 1px #1c1105, 0 1px 3px #000, inset 0 1px 1px #fffbd7;
+}
+.bt-ring__portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 80%, #254969, #0a1725 72%);
+  box-shadow: 0 0 0 1px #362009, inset 0 2px 4px #000;
+}
+.bt-ring__portrait img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bt-ring__track {
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0c1a25;
+  box-shadow: 0 0 0 1px #02080d, 0 1px 1px #788696, inset 0 2px 3px #000b;
+}
+.bt-ring__track .bt-hudframe__fill {
+  background: linear-gradient(#ff8074, #e82b28 30%, #be1517 63%, #8a0d0b);
+  box-shadow: inset 0 1px 1px #fff7, inset 0 -1px 1px #0006;
+}
+.bt-ring__track[data-hudframe-vital="mana"] .bt-hudframe__fill {
+  background: linear-gradient(#89cdff, #397cfa 30%, #1751ca 63%, #103087);
+}
+.bt-ring__track[data-hudframe-vital="stamina"] .bt-hudframe__fill {
+  background: linear-gradient(#ffe39c, #ffbd26 30%, #e5980b 63%, #97540b);
+}
+.bt-ring__track .bt-hudframe__num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  letter-spacing: 0;
+}

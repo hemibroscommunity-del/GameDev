@@ -300,9 +300,17 @@ export const questMethods = {
     /* v2.3.4401 (state-machine sweep V9a): the game also adds the quest's XP
        and +5 achievement points before the worker answers, and the old echo
        left them standing (the phone adopts the AP only when it is sent).
-       `disable_quest_echo` puts back the old two fields. */
+       `disable_quest_echo` puts back the old two fields.
+       v2.3.7114: and the BAG.  A hand-in refused because the objective is
+       unmet (a `collect` the worker counts short) left the phone's own count
+       standing, so it kept offering Claim for ever: the owner, 2026-12-08,
+       "stuck in a loop of claiming with nothing going to my inventory" (the
+       page held 4 slime remnants, the worker 3; v2.3.7112 took away the
+       page-made pile that caused it, TRAPS §354).  The worker's own bag now
+       goes back with every refusal, so whatever made the two disagree, the
+       phone reads the worker's count and the Claim closes. */
     this._resendPlayerState(ws, pid, this._questEchoOff() ? ['_quests', 'coins']
-      : ['_quests', 'coins', 'achievementPoints', 'xp', 'prog3']);
+      : ['_quests', 'coins', 'achievementPoints', 'xp', 'prog3', 'inventory']);
   },
 
   /* ═══ v2.3.4401: A QUEST TAP THE WORKER REFUSES IS ANSWERED ═══

@@ -109,6 +109,15 @@
  *      at the top rate from minute 17, no flutter, the doubled wait holding
  *      the hot ten minutes); a step the work caused waits for its margin
  *      (24l, 24m: heatSeen); §13 runs `?govcool=0` too (the doubling).
+ *      v2.3.6508 (card PH, LOOK: GOVERNOR): §24's heats run twice, today's and
+ *      with THE SETTLE (`?govsettle=1`, off by default), each check both
+ *      ways; a switch is the rate ASKED for changing (24a: a 60 phone
+ *      dropping frames reads 40 in a 10-second window with no switch), the
+ *      windows drawn below the ask reported beside it.  24o: THE KNOWN HUNT,
+ *      a phone at its edge (60/1.4, 120/1.2): checked to be there with the
+ *      switch off (6 to 15 switches the second half hour) and gone with it on
+ *      (at most two), and doubled over four hours.  The rest of the suite
+ *      (§13 to §23) was run by hand with the switch's default turned on.
  *
  * BREAK PROOF (rule 8), tried by hand 2026-11-14:
  *  13. framePacer.js makeGovernor down(): `upWait = Math.min(UP_WAIT_MAX_MS, upWait * 2)`
@@ -150,6 +159,12 @@
  *      the governor's down() `hotWork = workNow` (the margin on the work alone, PR 4's line)
  *                                  -> FAIL 24k (60: at 30 from minute 5 to the end) and 24m (no try up on the wait)
  *      the pacer's down() `hotRate = w` (the same, a fast screen's own rate) -> FAIL 24k (120: 0% and 38% at 120 from minute 17)
+ *  24, THE SETTLE (v2.3.6508, card PH, LOOK: GOVERNOR; tried by hand 2026-12-04; makeSettle in framePacer.js)
+ *      may() as `return true || ...` (no bar, no settle)       -> FAIL 24o (60/1.4/3 min: 15 switches with the switch on)
+ *      the pacer's keep taken out (`share > LATE_DOWN` alone)  -> FAIL 24f [on] (120 at 1.2: 49% at 120) and 24o
+ *      fell() told the work rose on every step (a bar on the chip's) -> FAIL 24k [on] (60: 17% at 60 from minute 17)
+ *      the doubling taken out (`wait` always SETTLE_MS)        -> FAIL 24o (four hours: 12 switches)
+ *      and with the switch's default turned ON for the whole suite (govSettleOn() as true): 194 of 194
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -1081,17 +1096,18 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
      the phone can: no pacer, no governor) */
   /* v2.3.6507 (the gatekeeper's sitting 60): chipAt / workAt, a factor on the chip's cost alone or the work's alone
      (the scene, not the heat); after, the share at the top rate and the rate changes from that minute on */
-  const heatRun = ({ b, base, hot, hotAt = null, chipAt = null, workAt = null, after = 0, tau, mins = 60, seed = 7, cool = true, beatHold = true, gov = true, pace = true }) => {
+  const heatRun = ({ b, base, hot, hotAt = null, chipAt = null, workAt = null, after = 0, tau, mins = 60, seed = 7, cool = true, beatHold = true, gov = true, pace = true, settle = false }) => {
     _resetLanes(); _liveKnobs(null);
     const live = new Set(liveKnobs());
     const eff = (k, r) => (live.has(k) && EFFECT[k] ? EFFECT[k][KNOBS[k].steps.indexOf(knobAt('full', k, r))] : 1);
-    const G = makeGovernor({ on: gov, store: memStore(), cool });
-    const P = makeFramePacer({ gov: G, beatHold });
+    const G = makeGovernor({ on: gov, store: memStore(), cool, settle });
+    const P = makeFramePacer({ gov: G, beatHold, settle });
     const ring = [];
     useFrameSamples((fromT, fn) => { let i = ring.length; while (i > 0 && ring[i - 1].t > fromT) i--; for (let j = i; j < ring.length; j++) fn(ring[j]); return ring.length ? ring[ring.length - 1].t : fromT; }, null);
     const r = rng(seed);
     const ms = mins * 60000, nominal = base.work + base.chip, WIN = 10000, win = [];
-    let T = 0, k = 0, prevT = null, prevWork = 0, lastT = 0, misMs = 0;
+    let T = 0, k = 0, prevT = null, prevWork = 0, lastT = 0, misMs = 0, wantNow = null;
+    const asks = [], wantAt = [];   /* v2.3.6508: the times the rate asked for changed; each window's lowest ask */
     while (k * b < ms) {
       const t = k * b;
       let did = 0;
@@ -1107,6 +1123,8 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
         did = work + chip;
         const w = Math.floor(t / WIN); win[w] = win[w] || { n: 0 }; win[w].n++;
       } else k += 1;
+      /* v2.3.6508: the rate the pacer and the governor ASK for (a real switch), apart from the frames drawn */
+      if (pace) { const rq = P.read(); const want = rq.refresh ? Math.round(1000 / (rq.refresh * rq.every)) : null; if (want !== wantNow) { if (wantNow != null) asks.push(t); wantNow = want; } const w = Math.floor(t / WIN); wantAt[w] = Math.min(wantAt[w] || Infinity, want || Infinity); }
       const now = k * b, dt = now - lastT;
       T += (Math.min(1.3, (did / dt) / (nominal / b)) - T) * Math.min(1, dt / tau);
       const rd = P.read();
@@ -1123,7 +1141,10 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
     const from = Math.floor(after / WIN);
     let chgA = 0; for (let i = from + 1; i < rates.length; i++) if (rates[i] !== rates[i - 1]) chgA++;
     const out = { hz: top, hot: hotAt ? 'turns' : hot, tauS: tau / 1000, chg2, top: shareAt(0), top2: shareAt(half), mis: Math.round(100 * misMs / ms), steps: G.read().stepsN, changes: P.read().changes,
-      topA: shareAt(from), chgA, rates };
+      topA: shareAt(from), chgA, rates,
+      /* v2.3.6508: real switches in the second half hour, and the windows that drew below what was asked (dropped frames) */
+      real: asks.filter((t) => t >= ms / 2).length, realA: asks.filter((t) => t >= after).length,
+      drops: rates.slice(half).filter((x, i) => wantAt[half + i] != null && wantAt[half + i] !== Infinity && x < snap(wantAt[half + i])).length };
     _resetLanes();
     return out;
   };
@@ -1132,51 +1153,78 @@ _liveKnobs(null);   /* v2.3.5224: from here, today's live knobs */
      owner's (2.4: "Prefer Page Rendering Updates near 60fps" off) and §13's own (5.4); each heat settling in 3 and 10 minutes */
   const RUNS = [];
   for (const [M, hot] of [[B60M, 1.6], [B60M, 2.1], [B60M, 3.2], [B120M, 2.4], [B120M, 5.4]]) for (const tau of [180000, 600000]) RUNS.push({ ...M, hot, tau });
-  const mended = RUNS.map((R) => ({ R, x: heatRun(R), free: heatRun({ ...R, gov: false, pace: false }), old: heatRun({ ...R, cool: false, beatHold: false }) }));
-  if (process.env.FP_SAY) console.log(JSON.stringify(mended.map(({ x, free, old }) => ({ x, free: free.top, old: [old.chg2, old.top, old.mis] }))));
-  const say = (L) => L.map(({ x }) => `${x.hz}/${x.hot}/${x.tauS}s: ${x.chg2} changes, top ${x.top}%, misread ${x.mis}%`);
-  check('24a. a phone that heats with its work SETTLES: at most two rate changes in the second half hour, at 60 and 120, every heat (today\'s: 10 and 14 at 60/1.6)',
-    mended.every(({ x }) => x.chg2 <= 2), say(mended));
-  check('24b. ...and holds the higher rate for the share of the time its phone can: no less than drawing every refresh it can, with no pacer and no governor (3 points\' slack)',
-    mended.every(({ x, free }) => x.top >= free.top - 3), mended.map(({ x, free }) => `${x.hz}/${x.hot}/${x.tauS}s: ${x.top}% (free ${free.top}%)`));
-  check('24c. the pacer reads the screen it is on: a hot phone\'s missed frames are never a slower screen (misread at most 1% of the hour; today\'s up to 90%)',
-    mended.every(({ x }) => x.mis <= 1), say(mended));
-  /* THE BREAK PROOF, in the suite: the same phones with both switches thrown are today's governor and pacer */
-  check('24d. THE BREAK PROOF: today\'s (`?govcool=0` and `?beathold=0`) fails 24a and 24c on the same phones -- the see-saw at 60/1.6 (8 or more changes), the hot 120 read as a 60',
-    mended.filter(({ R }) => R.b === B60 && R.hot === 1.6).every(({ old }) => old.chg2 >= 8) && mended.filter(({ R }) => R.b === B120 && R.hot === 2.4).every(({ old }) => old.mis >= 50),
-    mended.map(({ old }) => `${old.hz}/${old.hot}/${old.tauS}s: ${old.chg2} changes, misread ${old.mis}%`));
-  /* COMES BACK: the margin is the work's, so a phone that cools (a fight over, the scene lighter) tries again; a cool one is never stepped */
-  const back = [
-    heatRun({ ...B60M, hot: 2.1, hotAt: (t) => (t < 1200000 ? 2.1 : 1.15), tau: 180000 }),
-    heatRun({ ...B60M, hot: 1.6, hotAt: (t) => (t < 1200000 ? 1.6 : 1.2), tau: 600000 }),
-    heatRun({ ...B120M, hot: 5.4, hotAt: (t) => (t < 1200000 ? 5.4 : 1.2), tau: 180000 }),
-  ];
-  check('24e. ...and COMES BACK: a phone hot for 20 minutes, then cooler, holds the higher rate most of the second half hour (60: 95%, 120: 70%)',
-    back.every((x) => x.top2 >= (x.hz === 60 ? 95 : 70)), back.map((x) => `${x.hz}/${x.tauS}s: ${x.top2}% of the second half, ${x.chg2} changes`));
-  const coolP = [heatRun({ ...B60M, hot: 1.2, tau: 180000 }), heatRun({ ...B120M, hot: 1.2, tau: 180000 })];
-  check('24f. a cool phone: a 60 never stepped; a 120 at its edge (1.2) at 120 four fifths of the hour, its long cycle the phone\'s own heat',
-    coolP[0].top === 100 && coolP[0].steps === 0 && coolP[1].top >= 80, coolP.map((x) => `${x.hz}: top ${x.top}%, ${x.chg2} changes, ${x.steps} rungs`));
-  /* v2.3.6507 (the gatekeeper's sitting 60 on #2318, A BUG IN BEHAVIOUR): the margin read the game's own work, so a step
-     down the CHIP caused never came back -- the probe: the suite's phone, the chip's cost x1.8 or x2.6 for minutes 5 to 15
-     (a scene heavy for the chip), the work unchanged, took the rate at 304 s and was still at 30 half an hour after the
-     scene went light (`?govcool=0`: 58.4).  The mend (heatSeen): the margin only where the work rose past it */
+  /* v2.3.6508 (card PH, LOOK: GOVERNOR): every heat below runs twice, today's and with THE SETTLE (`?govsettle=1`,
+     makeSettle): each must hold both ways.  A switch is counted where the pacer and the governor ASK for another rate
+     (x.real), not where a 10-second window reads another (x.chg2: a 60 phone dropping frames reads 40 without a
+     switch); the windows drawn below the rate asked (x.drops) are reported beside it */
+  const free = RUNS.map((R) => heatRun({ ...R, gov: false, pace: false }));
   const MINS = 60000, scene = (f) => (t) => (t >= 5 * MINS && t < 15 * MINS ? f : 1);
-  const chipRuns = [];
-  for (const [M, f] of [[B60M, 1.8], [B60M, 2.6], [B120M, 1.8], [B120M, 2.6]]) for (const seed of [7, 8]) chipRuns.push({ M, f, seed, x: heatRun({ ...M, hot: 1, chipAt: scene(f), tau: 180000, mins: 45, after: 17 * MINS, seed }) });
-  /* ...and AT THE EDGE (heatSeen's line, the work up 17%): the chip x2.6 with the work x1.1, x1.2 and x1.3 as well */
-  for (const [M, w] of [[B60M, 1.1], [B60M, 1.2], [B60M, 1.3], [B120M, 1.1], [B120M, 1.2], [B120M, 1.3]]) chipRuns.push({ M, f: `2.6+work x${w}`, seed: 9, x: heatRun({ ...M, hot: 1, chipAt: scene(2.6), workAt: scene(w), tau: 180000, mins: 45, after: 17 * MINS, seed: 9 }) });
-  const sayC = (L) => L.map(({ x, f, seed }) => `${x.hz}/chip x${f}/seed ${seed}: ${x.steps} steps, ${x.changes} rate changes, top ${x.topA}% from minute 17, ${x.chgA} changes`);
-  check('24k. A STEP THE CHIP CAUSED COMES BACK: the chip x1.8 or x2.6 for minutes 5 to 15, the work unchanged (or up 10 to 30%: the edge) -- stepped down, and at the top rate from minute 17 on (98%), at 60 and 120',
-    chipRuns.every(({ x }) => x.steps + x.changes >= 1 && x.topA >= 98), sayC(chipRuns));
-  /* the chip's step now tries on the wait alone, so the DOUBLED wait is what holds a see-saw while the chip stays hot:
-     a try up and its fall back are two steps (the ladder's) or two changes (a fast screen's own rate) */
-  const hotSteps = 2 * triesAllowed(10 * MINS) + 2;
-  check(`24k. ...and no flutter: at most one rate change from minute 17 on (the climb back), and no see-saw while the chip is hot (the doubled wait: at most ${hotSteps} steps in all)`,
-    chipRuns.every(({ x }) => x.chgA <= 1 && Math.max(x.steps, x.changes) <= hotSteps), sayC(chipRuns));
-  /* a work-caused one: the same ten minutes with the WORK x1.8 (the chip's cost unchanged) -- it waits for its margin, and comes back once the work falls */
-  const workRuns = [7, 8].map((seed) => heatRun({ ...B60M, hot: 1, workAt: scene(2.2), tau: 180000, mins: 45, after: 17 * MINS, seed }));
-  check('24l. a step the WORK caused (the work x2.2 for minutes 5 to 15) comes back once the work falls (98% from minute 17), with no flutter',
-    workRuns.every((x) => x.steps + x.changes >= 1 && x.topA >= 98 && x.chgA <= 1), workRuns.map((x) => `${x.hz}: ${x.steps} steps, top ${x.topA}% from minute 17, ${x.chgA} changes`));
+  for (const settle of [false, true]) {
+    const on = settle ? ' [?govsettle=1]' : '';
+    const run = (R) => heatRun({ settle, ...R });
+    const mended = RUNS.map((R, i) => ({ R, x: run(R), free: free[i], old: settle ? null : heatRun({ ...R, cool: false, beatHold: false }) }));
+    if (process.env.FP_SAY) console.log(JSON.stringify(mended.map(({ x, free, old }) => ({ x, free: free.top, old: old && [old.real, old.top, old.mis] }))));
+    const say = (L) => L.map(({ x }) => `${x.hz}/${x.hot}/${x.tauS}s: ${x.real} switches (${x.drops} windows dropping frames), top ${x.top}%, misread ${x.mis}%`);
+    check(`24a. a phone that heats with its work SETTLES: at most two rate switches in the second half hour, at 60 and 120, every heat (today's: 10 and 14 at 60/1.6)${on}`,
+      mended.every(({ x }) => x.real <= 2), say(mended));
+    check(`24b. ...and holds the higher rate for the share of the time its phone can: no less than drawing every refresh it can, with no pacer and no governor (3 points' slack)${on}`,
+      mended.every(({ x, free }) => x.top >= free.top - 3), mended.map(({ x, free }) => `${x.hz}/${x.hot}/${x.tauS}s: ${x.top}% (free ${free.top}%)`));
+    check(`24c. the pacer reads the screen it is on: a hot phone's missed frames are never a slower screen (misread at most 1% of the hour; today's up to 90%)${on}`,
+      mended.every(({ x }) => x.mis <= 1), say(mended));
+    /* THE BREAK PROOF, in the suite: the same phones with both switches thrown are today's governor and pacer */
+    if (!settle) check('24d. THE BREAK PROOF: today\'s (`?govcool=0` and `?beathold=0`) fails 24a and 24c on the same phones -- the see-saw at 60/1.6 (8 or more switches), the hot 120 read as a 60',
+      mended.filter(({ R }) => R.b === B60 && R.hot === 1.6).every(({ old }) => old.real >= 8) && mended.filter(({ R }) => R.b === B120 && R.hot === 2.4).every(({ old }) => old.mis >= 50),
+      mended.map(({ old }) => `${old.hz}/${old.hot}/${old.tauS}s: ${old.real} switches, misread ${old.mis}%`));
+    /* COMES BACK: the margin is the work's, so a phone that cools (a fight over, the scene lighter) tries again; a cool one is never stepped */
+    const back = [
+      run({ ...B60M, hot: 2.1, hotAt: (t) => (t < 1200000 ? 2.1 : 1.15), tau: 180000 }),
+      run({ ...B60M, hot: 1.6, hotAt: (t) => (t < 1200000 ? 1.6 : 1.2), tau: 600000 }),
+      run({ ...B120M, hot: 5.4, hotAt: (t) => (t < 1200000 ? 5.4 : 1.2), tau: 180000 }),
+    ];
+    check(`24e. ...and COMES BACK: a phone hot for 20 minutes, then cooler, holds the higher rate most of the second half hour (60: 95%, 120: 70%)${on}`,
+      back.every((x) => x.top2 >= (x.hz === 60 ? 95 : 70)), back.map((x) => `${x.hz}/${x.tauS}s: ${x.top2}% of the second half, ${x.real} switches`));
+    const coolP = [run({ ...B60M, hot: 1.2, tau: 180000 }), run({ ...B120M, hot: 1.2, tau: 180000 })];
+    check(`24f. a cool phone: a 60 never stepped; a 120 at its edge (1.2) at 120 four fifths of the hour, its long cycle the phone's own heat${on}`,
+      coolP[0].top === 100 && coolP[0].steps === 0 && coolP[1].top >= 80, coolP.map((x) => `${x.hz}: top ${x.top}%, ${x.real} switches, ${x.steps} rungs`));
+    /* v2.3.6507 (the gatekeeper's sitting 60 on #2318, A BUG IN BEHAVIOUR): the margin read the game's own work, so a step
+       down the CHIP caused never came back -- the probe: the suite's phone, the chip's cost x1.8 or x2.6 for minutes 5 to 15
+       (a scene heavy for the chip), the work unchanged, took the rate at 304 s and was still at 30 half an hour after the
+       scene went light (`?govcool=0`: 58.4).  The mend (heatSeen): the margin only where the work rose past it */
+    const chipRuns = [];
+    for (const [M, f] of [[B60M, 1.8], [B60M, 2.6], [B120M, 1.8], [B120M, 2.6]]) for (const seed of [7, 8]) chipRuns.push({ M, f, seed, x: run({ ...M, hot: 1, chipAt: scene(f), tau: 180000, mins: 45, after: 17 * MINS, seed }) });
+    /* ...and AT THE EDGE (heatSeen's line, the work up 17%): the chip x2.6 with the work x1.1, x1.2 and x1.3 as well */
+    for (const [M, w] of [[B60M, 1.1], [B60M, 1.2], [B60M, 1.3], [B120M, 1.1], [B120M, 1.2], [B120M, 1.3]]) chipRuns.push({ M, f: `2.6+work x${w}`, seed: 9, x: run({ ...M, hot: 1, chipAt: scene(2.6), workAt: scene(w), tau: 180000, mins: 45, after: 17 * MINS, seed: 9 }) });
+    const sayC = (L) => L.map(({ x, f, seed }) => `${x.hz}/chip x${f}/seed ${seed}: ${x.steps} steps, ${x.changes} rate changes, top ${x.topA}% from minute 17, ${x.chgA} changes`);
+    check(`24k. A STEP THE CHIP CAUSED COMES BACK: the chip x1.8 or x2.6 for minutes 5 to 15, the work unchanged (or up 10 to 30%: the edge) -- stepped down, and at the top rate from minute 17 on (98%), at 60 and 120${on}`,
+      chipRuns.every(({ x }) => x.steps + x.changes >= 1 && x.topA >= 98), sayC(chipRuns));
+    /* the chip's step now tries on the wait alone, so the DOUBLED wait is what holds a see-saw while the chip stays hot:
+       a try up and its fall back are two steps (the ladder's) or two changes (a fast screen's own rate) */
+    const hotSteps = 2 * triesAllowed(10 * MINS) + 2;
+    check(`24k. ...and no flutter: at most one rate change from minute 17 on (the climb back), and no see-saw while the chip is hot (the doubled wait: at most ${hotSteps} steps in all)${on}`,
+      chipRuns.every(({ x }) => x.chgA <= 1 && Math.max(x.steps, x.changes) <= hotSteps), sayC(chipRuns));
+    /* a work-caused one: the same ten minutes with the WORK x1.8 (the chip's cost unchanged) -- it waits for its margin, and comes back once the work falls */
+    const workRuns = [7, 8].map((seed) => run({ ...B60M, hot: 1, workAt: scene(2.2), tau: 180000, mins: 45, after: 17 * MINS, seed }));
+    check(`24l. a step the WORK caused (the work x2.2 for minutes 5 to 15) comes back once the work falls (98% from minute 17), with no flutter${on}`,
+      workRuns.every((x) => x.steps + x.changes >= 1 && x.topA >= 98 && x.chgA <= 1), workRuns.map((x) => `${x.hz}: ${x.steps} steps, top ${x.topA}% from minute 17, ${x.chgA} changes`));
+  }
+  /* v2.3.6508 (card PH, LOOK: GOVERNOR): THE KNOWN HUNT.  A phone at its EDGE -- 60 at 1.4, 120 at 1.2 (24f's own) --
+     held the faster rate for minutes after each try, so the doubled wait never grew: today's governor (the switch off)
+     switches back and forth for the whole hour, its cycle the heat's.  THE SETTLE (`?govsettle=1`) takes it away.
+     Not a skipped test: the hunt is CHECKED to be there with the switch off, and gone with it on */
+  {
+    const EDGE = [];
+    for (const [M, hot] of [[B60M, 1.4], [B120M, 1.2]]) for (const tau of [180000, 600000]) EDGE.push({ ...M, hot, tau });
+    const edge = EDGE.map((R) => ({ off: heatRun({ ...R, settle: false }), on: heatRun({ ...R, settle: true }), free: heatRun({ ...R, gov: false, pace: false }) }));
+    const sayE = (k) => edge.map((e) => `${e[k].hz}/${e[k].hot}/${e[k].tauS}s: ${e[k].real} switches (${e[k].drops} windows dropping frames), top ${e[k].top}% (free ${e.free.top}%), misread ${e[k].mis}%`);
+    check('24o. THE KNOWN HUNT, the switch off: a phone at its edge (60/1.4, 120/1.2; heat in 3 and 10 minutes) switches 5 times or more in the second half hour (today\'s: 6 to 15)',
+      edge.every((e) => e.off.real >= 5), sayE('off'));
+    check('24o. ...the switch on (`?govsettle=1`): at most two switches, the screen read right, and the higher rate no less than the phone drawing every refresh it can (3 points\' slack)',
+      edge.every((e) => e.on.real <= 2 && e.on.mis <= 1 && e.on.top >= e.free.top - 3), sayE('on'));
+    /* ...and over hours: each hunt that comes back after its settle doubles the next (30 minutes, an hour, two) */
+    const long = heatRun({ ...B60M, hot: 1.4, tau: 180000, settle: true, mins: 240, after: 30 * MINS });
+    check('24o. ...over four hours, the settle doubled by each hunt: at most 8 switches after the first half hour (one each 30 minutes: 12)',
+      long.realA <= 8, `${long.realA} switches, top ${long.topA}% after minute 30`);
+  }
   {
     /* the governor itself, verdict by verdict: samples of a known work a frame (late frames 30 ms apart) */
     const ring = [];

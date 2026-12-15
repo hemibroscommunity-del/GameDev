@@ -1,4 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { chipPage, pagerWords, stepPage } from '@/game/codexGrid.js';
+import { SAY as GRID } from '@/data/say/codexGrid.js';
+import './codexDrops.css';
 import { SAY } from '@/data/say/monsterCodex.js';   /* v2.3.6326: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say, sayPieces } from '@/game/say.js';   /* v2.3.6326: a plain row's "tap" reads "click" on a computer, as deskWords did here */
 import { COL, getState, QUALITY_COLOR, QUALITY_LABEL, QUALITY_PRISM, qualityInk } from './common.js';
@@ -272,8 +275,8 @@ function TabIcon({ id }) {
     </svg>
   );
 }
-function Tabs({ tab, setTab, onBack, name }) {
-  const words = panelVw() >= BACK_WORDS_MIN_VW;
+function Tabs({ tab, setTab, onBack, name, compact }) {
+  const words = compact || panelVw() >= BACK_WORDS_MIN_VW;
   const btn = { minHeight: 40, boxSizing: 'border-box', borderRadius: 9, fontFamily: 'inherit', fontWeight: 800, cursor: 'pointer', touchAction: 'manipulation',
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, whiteSpace: 'nowrap' };
   return (
@@ -683,7 +686,49 @@ function LocationsTab({ kind, e }) {
   );
 }
 
-function Page({ kind, S, onBack }) {
+/* v2.3.7243: the dashboard's detailed table uses the same four-row pager
+   as the collection and the same kill-roll/shard rules as the long view.
+   The exact roll interval, grades and description remain on the item card. */
+function DashboardDrops({ rows, page, turn, sel, onPick, n, n2 }) {
+  const p = chipPage(rows, page);
+  return (
+    <div className="bt-drop-sheet" data-cx-drops={rows.length}>
+      <div data-cx-drops-head="">
+        <span>{say(SAY, 'monsterCodex.dropsItemHead')}</span>
+        <span>{say(SAY, 'monsterCodex.dropsTypeHead')}</span>
+        <span>{say(SAY, 'monsterCodex.chance')}</span>
+      </div>
+      <div className="bt-drop-rows">
+        {p.slots.map((r) => r ? (
+          <button type="button" key={r.id} onClick={() => onPick(r.id)} data-cx-drop={r.id}
+            data-cx-sel={sel === r.id ? 1 : 0} data-cx-who={r.who}>
+            <span data-cx-name-cell="">
+              <img src={r.icon} alt="" draggable={false} />
+              <span>{r.name}{r.amount ? <small>{' '}{r.amount}</small> : null}</span>
+            </span>
+            <span data-cx-type="">{r.type}</span>
+            <b data-cx-pct="" data-cx-roll={r.from ? r.from + '-' + r.to : 'always'}>{r.pct}</b>
+          </button>
+        ) : null)}
+      </div>
+      <div className="bt-drop-foot">
+        <span>{say(SAY, 'monsterCodex.pageKills', { n })}{n2 ? say(SAY, 'monsterCodex.pageKillsElder', { n: n2 }) : ''}</span>
+        {p.pages > 1 ? (
+          <div data-cx-drop-page={p.page + 1}>
+            <button type="button" aria-label={say(GRID, 'codexGrid.prevPage')} disabled={!p.page}
+              onClick={() => turn(stepPage(p.page, -1, p.pages))}>{'‹'}</button>
+            <b>{pagerWords(p)}</b>
+            <button type="button" aria-label={say(GRID, 'codexGrid.nextPage')} disabled={p.page >= p.pages - 1}
+              onClick={() => turn(stepPage(p.page, 1, p.pages))}>{'›'}</button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Page({ kind, S, onBack, compact }) {
+  const [dropPage, setDropPage] = useState(0);
   const e = CODEX_ENTRIES[kind];
   const [n, n2] = codexCounts(S, kind);
   const [elder, setElder] = useState(false);
@@ -713,8 +758,10 @@ function Page({ kind, S, onBack }) {
   const crack = !!(S && S._serverCaps && S._serverCaps.shardcrack);
   const rows = known ? (codexDropsFor(kind, { shared, crack }) || []) : [];
   const open = card ? rows.find((r) => r.id === card) : null;
+  const paged = compact && known && !open && tab === 'drops';
+  const pickDrop = (id) => { setSel(id); setCard(id); };
   return (
-    <div ref={root} data-cx-page={kind} data-cx-kills={n} data-cx-tabbed={known ? tab : ''}>
+    <div ref={root} className={paged ? 'bt-drop-page' : undefined} data-cx-page={kind} data-cx-kills={n} data-cx-tabbed={known ? tab : ''}>
       {/* v2.3.3215: a known page's way back is the tab bar's first button
          (`Tabs`, pinned while you scroll); a page not yet open has no tabs,
          so it keeps its own */}
@@ -734,11 +781,12 @@ function Page({ kind, S, onBack }) {
       ) : (
         <>
           {/* v2.3.3972: the bar, with the name, first; the header under it */}
-          <Tabs tab={tab} setTab={(id) => { setTab(id); setTabTap((v) => v + 1); }} onBack={onBack}
+          <Tabs compact={compact} tab={tab} setTab={(id) => { setTab(id); setTabTap((v) => v + 1); }} onBack={onBack}
             name={elder && e.elder ? e.elder.name : e.name} />
-          <Header kind={kind} e={e} n={n} n2={n2} elder={elder} />
-          <div ref={body}>
-            {tab === 'drops' ? <DropsTab rows={rows} sel={sel} shared={shared} onPick={(id) => { setSel(id); setCard(id); }} />
+          {paged ? null : <Header kind={kind} e={e} n={n} n2={n2} elder={elder} />}
+          <div ref={body} className={paged ? 'bt-drop-body' : undefined}>
+            {paged ? <DashboardDrops rows={rows} page={dropPage} turn={setDropPage} sel={sel} onPick={pickDrop} n={n} n2={n2} />
+              : tab === 'drops' ? <DropsTab rows={rows} sel={sel} shared={shared} onPick={pickDrop} />
               : tab === 'info' ? <InfoTab kind={kind} e={e} S={S} elder={elder} setElder={setElder} />
                 : <LocationsTab kind={kind} e={e} />}
           </div>
@@ -750,7 +798,7 @@ function Page({ kind, S, onBack }) {
 
 /* `open` / `setOpen`: the page open, held by EncyclopediaPanel, which puts
    the Codex's own tabs away in the same render while one is */
-export function MonsterCodex({ open = null, setOpen = () => {} } = {}) {
+export function MonsterCodex({ open = null, setOpen = () => {}, compact = false } = {}) {
   const [, force] = useState(0);
   const grid = useRef(null);
   const from = useRef(null);
@@ -771,7 +819,7 @@ export function MonsterCodex({ open = null, setOpen = () => {} } = {}) {
   }, []);
   const S = getState();
   const c = S._codex;
-  if (open) return <Page kind={open} S={S} onBack={() => setOpen(null)} />;
+  if (open) return <Page key={open} compact={compact} kind={open} S={S} onBack={() => setOpen(null)} />;
   const rows = CODEX_KINDS.map((k) => ({ k, counts: codexCounts(S, k), fresh: codexFresh(S, k).length > 0 }));
   const met = rows.filter((r) => codexMet(r.counts[0])).length;
   const narrow = panelVw() < 300;

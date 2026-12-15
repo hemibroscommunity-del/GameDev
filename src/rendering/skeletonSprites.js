@@ -37,6 +37,7 @@ const runSheets = {};
 let deathFrames = [];      // Texture[] -- non-directional crumble + bone pile
 let remnantsTex = null;    // single-frame texture for the loot drop on the ground
 let loadPromise = null;
+let combatPromise = null;   /* v2.3.7195: same load, before the optional loot picture */
 
 async function loadStrip(url, into, key) {
   try {
@@ -47,11 +48,11 @@ async function loadStrip(url, into, key) {
   } catch { /* missing strip -- caller falls back */ }
 }
 
-async function loadRemnants() {
+async function loadRemnants(owner) {
   try {
     /* v2.3.6964 (card LIT, PR 5): through the strip door, its colour numbers and its shape (lit) */
     const [tex] = await loadTrackedStrip('skeleton', `/sprites/monsters/skeleton/remnants.png?v=${SPRITE_VERSION}`, 256, 256);
-    if (tex && tex.source) remnantsTex = tex;
+    if (owner === combatPromise && tex && tex.source) remnantsTex = tex;
   } catch { /* the preloaded ground bone pile remains available */ }
 }
 
@@ -62,15 +63,24 @@ async function loadDeathStrip() {
   } catch { /* missing -- renderer falls back to no death anim */ }
 }
 
-export function loadSkeletonSprites() {
-  if (loadPromise) return loadPromise;
+export function loadSkeletonSprites(combatOnly = false) {
+  if (loadPromise) return combatOnly === true ? combatPromise : loadPromise;
   const tasks = [];
   for (const d of RUN_DIRS) {
     tasks.push(loadStrip(`/sprites/monsters/skeleton/run-${d}.png?v=${SPRITE_VERSION}`, runSheets, d));
   }
   tasks.push(loadDeathStrip());
-  tasks.push(loadRemnants());
-  loadPromise = Promise.all(tasks);
+  combatPromise = Promise.all(tasks);
+  const owner = combatPromise;
+  loadPromise = Promise.all([owner, loadRemnants(owner)]);
+  /* The Wheel may await only combat. Observe the full load too and let a
+     later request retry on rejection, without clearing a newer bundle. */
+  loadPromise.catch(() => {
+    if (combatPromise !== owner) return;
+    combatPromise = null;
+    loadPromise = null;
+  });
+  if (combatOnly === true) return combatPromise;
   return loadPromise;
 }
 
@@ -146,6 +156,7 @@ export function getRemnantsTexture() {
  * Called only from preloadAnimations' freeZoneAssets, which never frees art
  * the zone you are walking INTO needs. */
 export function unloadSkeletonSprites() {
+  combatPromise = null;
   loadPromise = null;
   for (const k in runSheets) delete runSheets[k];
   deathFrames = [];

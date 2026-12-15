@@ -21,6 +21,8 @@ state: working (part 10: sitting 60's three holds mended on ONE new branch on th
   report.test 15.11-15.13, gate-steps 6-10, heap-trend 10-12.
 - Sitting 60 (review-z60), mended (part 10, 6507): (1) #2318's chip-caused step never came back: heatSeen (framePacer.js) keeps the margin only where the work rose; frame-pacer 24k-24m (the gatekeeper's probe, at 60 and 120, and the edge). (2) The doubling masked by the margin: §13 runs `?govcool=0` too; break proof 13 true again. (3) #2323's three worker plants: report.test 15.14. All five plants red, tried by hand 2026-11-24.
 
+- v2.3.6508 (part 72's LOOK: GOVERNOR): THE SETTLE behind `?govsettle=1`, OFF by default (framePacer.js makeSettle: the bar after a held try that fell, 30 minutes doubled; the pacer's keep at 30% late after two minutes held). frame-pacer §24 runs both ways, counts real switches (24a), 24o the known hunt (60/1.4, 120/1.2). Readings: census/PH-phone.md. STOPPED (owner, 04:40 UTC 12-04, usage limit): pushed as #2626 (draft), its CI was running; next: READY and PREVIEW to the orchestrator once its four checks are green.
+
 ## Next
 - PR 4 (#2318): DECIDED FOR THE OWNER WHILE AWAY (orchestrator part 9,
   2026-11-24): heap line 40.0 -> 42.5 (reads 39.4, 40.2 CI; 41.5, 39.3

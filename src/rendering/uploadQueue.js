@@ -54,6 +54,8 @@ const _q = {
     skipped: 0,
     budgetSkips: 0,
     maxMs: 0,
+    maxWaitMs: 0,    /* v2.3.7195: oldest request at its turn */
+    alreadyOnGpu: 0, /* the source reached the GPU before its queued turn */
     monsterDeferred: 0,
   },
 };
@@ -131,7 +133,8 @@ export function queueGpuUpload(src, opts) {
   }
   if (_q.seen.has(src)) return true;
   _q.seen.add(src);
-  const item = { src, onDone, hi: priority <= 0 };
+  const queuedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const item = { src, onDone, hi: priority <= 0, queuedAt };
   if (item.hi) _q.hi.push(item);
   else _q.lo.push(item);
   _q.stats.queued++;
@@ -167,12 +170,14 @@ export function flushGpuUploads(renderer, frameElapsedMs) {
     const item = _q.hi.length ? _q.hi.shift() : _q.lo.shift();
     _q.seen.delete(item.src);
     if (!item.src || item.src.destroyed) { _q.stats.skipped++; continue; }
+    const u0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    _q.stats.maxWaitMs = Math.max(_q.stats.maxWaitMs, Math.round(u0 - item.queuedAt));
     if (_isOnGpu(item.src, r)) {
+      _q.stats.alreadyOnGpu++;
       _q.stats.skipped++;
       if (item.onDone) { try { item.onDone(item.src); } catch (e) { /* best-effort */ } }
       continue;
     }
-    const u0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const ok = _uploadOne(item.src, r);
     const ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - u0;
     if (ms > _q.stats.maxMs) _q.stats.maxMs = +ms.toFixed(2);

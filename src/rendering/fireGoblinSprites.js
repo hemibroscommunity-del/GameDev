@@ -102,6 +102,7 @@ let deathFrames = [];    // Texture[] — non-directional, plays once
 let remnantsTex = null;  // single-frame texture for the loot drop
 let fireballTex = null;  // single-frame texture for the projectile
 let loadPromise = null;
+let combatPromise = null;   /* v2.3.7195: same load, before the optional loot picture */
 
 async function loadStrip(url, into, key) {
   try {
@@ -114,8 +115,8 @@ async function loadStrip(url, into, key) {
   }
 }
 
-export function loadFireGoblinSprites() {
-  if (loadPromise) return loadPromise;
+export function loadFireGoblinSprites(combatOnly = false) {
+  if (loadPromise) return combatOnly === true ? combatPromise : loadPromise;
   const tasks = [];
   for (const d of WALK_DIRS) {
     tasks.push(loadStrip(`/sprites/monsters/fire-goblin/walk-${d}.png?v=${SPRITE_VERSION}`, walkSheets, d));
@@ -127,9 +128,18 @@ export function loadFireGoblinSprites() {
     tasks.push(loadStrip(`/sprites/monsters/fire-goblin/hit-${d}.png?v=${SPRITE_VERSION}`, hitSheets, d));
   }
   tasks.push(loadDeathStrip());
-  tasks.push(loadRemnants());
   tasks.push(loadFireball());
-  loadPromise = Promise.all(tasks);
+  combatPromise = Promise.all(tasks);
+  const owner = combatPromise;
+  loadPromise = Promise.all([owner, loadRemnants(owner)]);
+  /* The Wheel may await only combat. Observe the full load too and let a
+     later request retry on rejection, without clearing a newer bundle. */
+  loadPromise.catch(() => {
+    if (combatPromise !== owner) return;
+    combatPromise = null;
+    loadPromise = null;
+  });
+  if (combatOnly === true) return combatPromise;
   return loadPromise;
 }
 
@@ -140,11 +150,11 @@ async function loadDeathStrip() {
   } catch { /* missing — caller leaves death blank */ }
 }
 
-async function loadRemnants() {
+async function loadRemnants(owner) {
   try {
     /* v2.3.6964 (card LIT, PR 5): through the strip door (lit), as the fireball */
     const [tex] = await loadTrackedStrip('fireGoblin', `/sprites/monsters/fire-goblin/remnants.png?v=${SPRITE_VERSION}`, 256, 256);
-    if (tex && tex.source) remnantsTex = tex;
+    if (owner === combatPromise && tex && tex.source) remnantsTex = tex;
   } catch { /* missing — caller falls back to slime remnants */ }
 }
 
@@ -262,6 +272,7 @@ export function getFireballTexture() {
  * Called only from preloadAnimations' freeZoneAssets, which never frees art
  * the zone you are walking INTO needs. */
 export function unloadFireGoblinSprites() {
+  combatPromise = null;
   loadPromise = null;
   for (const k in walkSheets) delete walkSheets[k];
   for (const k in attackSheets) delete attackSheets[k];

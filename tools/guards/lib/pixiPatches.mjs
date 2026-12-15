@@ -72,6 +72,8 @@ export const PIXI_PATCHES = Object.freeze([
 const n = (file, key, why) => Object.freeze({ file, key, why });
 export const NOT_PIXI = Object.freeze([
   n('src/data/gameDisplay.js', 'BT_AUDIO.*', 'the game\'s own sound object, built a method at a time'),
+  n('src/rendering/loadWatch.js', 'Object.defineProperty(proto,src)', 'v2.3.7220: an <img>\'s src noted as the loading screen asks for it (the loading bar, card LDB); put back as the screen lifts'),
+  n('src/rendering/loadWatch.js', 'Object.defineProperty(proto,src)', 'v2.3.7220: ...and the putting back'),
   n('src/debug/debugBus.js', 'ws.send', 'the socket\'s send, wrapped for the debug log'),
   n('src/game/avatarHold.js', 'h._also', 'the game\'s own hold'),
   n('src/game/soundStudio.js', 'au.play', 'an Audio element'),

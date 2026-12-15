@@ -30,7 +30,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { ROOT, versionTable, pageTable, pageTableModule } from './versions.mjs';
+import { ROOT, versionTable, pageTable, pageTableModule, sizeTable, sizeTableJson } from './versions.mjs';
 import { stampScript, stampCss, stampHtml, topFolders, unstampable } from './stamp.mjs';
 
 /* A LOADER THAT JOINS ITS OWN KEY to a stamped address (npcArtUrl's
@@ -116,7 +116,30 @@ export function keepVersions({ root = ROOT, report = process.env.KEEP_STAMP_REPO
   const tableFile = join(root, 'src', 'game', 'assetTable.js');
   let tableRows = null, tableBytes = 0;
 
+  /* v2.3.7220: the loading bar's sizes (card LDB PR 1): src/game/loadSizes.js
+     becomes the address of one JSON file of every file's bytes, emitted into
+     /assets/ (its name its hash, so kept a year like the scripts) */
+  const sizesFile = join(root, 'src', 'game', 'loadSizes.js');
+  let sizesBytes = 0, sizesRows = 0;
+
   return [
+    {
+      name: 'keep-load-sizes',
+      apply: 'build',
+      enforce: 'pre',
+      load(id) {
+        if (typeof id !== 'string' || id.split('?')[0] !== sizesFile) return null;
+        const t = sizeTable({ root });
+        const source = sizeTableJson(t);
+        sizesBytes = Buffer.byteLength(source);
+        sizesRows = t.size;
+        const ref = this.emitFile({ type: 'asset', name: 'load-sizes.json', source });
+        return { code: `export default import.meta.ROLLUP_FILE_URL_${ref};\n`, map: null };
+      },
+      buildEnd() {
+        if (sizesRows) console.log(`[keep-versions] the loading bar's sizes (src/game/loadSizes.js): ${sizesRows} files, ${(sizesBytes / 1024).toFixed(1)} KB of JSON`);
+      },
+    },
     {
       name: 'keep-versions-table',
       apply: 'build',

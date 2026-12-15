@@ -1899,3 +1899,166 @@ Read at main 8dea43b8.
   third of this sitting's (the tool through a `window` member: 6b).
 - Fast lane (#2599 #2600 #2601 #2605 #2603 #2606 #2612; during the
   sitting #2611 #2604 #2593 #2613 #2608): no finding.
+
+## The PRs of sitting 87 (card ARW's pair HELD; the fast lane's #2640 and #2643) (v2.3.6891)
+
+ARW #2644 and #2646 are HELD (status/Z.md: card dodge 1 green, a one-arrow
+volley, an honest double pay, the switch not freeing a connected bow, and
+the rehearsal's `player-words` red: 2713 words written in place, line 2710). The
+lines below are NOT holds: they wait for the mended pair, and sitting 88
+holds ARW to them.
+
+- ARW `server/src/combat.js:2508`: the PvP arrows gate written as
+  `kind === 'bow'` (never true) stays green in arrows, pvp-balance,
+  pvp-extras, duel, nomansland, anticheat: the gate is tested only by
+  calling `_arrowsPvpDry` directly, never through a player claim.
+- ARW `server/src/combat.js:1362`: the volley gate given `&& !_hp` (dead
+  while hitproof is on, its default) stays green in arrows, volley-chip,
+  hit-proof, anticheat: no claim reaches it in a suite.
+- ARW `server/src/bowshot.js:254-259`: a paid retreat's claim with no
+  relay returns before the arrows check at :265: one free hit a retreat
+  at 0 arrows (a script, or an old page; an honest new page refuses).
+- ARW `server/src/bowshot.js:194` before `_bowShotCount` at :207: arrows
+  are paid before the bow's rate check (20 relays 20 ms apart paid 20,
+  landed 3; a script, or bunched relays on lag).
+- ARW `server/src/arrows.js:158-163` `_arrowsPvpDry`: one paid arrow lets
+  every ranged claim on a player land for 4 s (PAID_MS): a relay-less
+  script pays one arrow per 4 s; the suite asserts it as intended.
+- ARW `server/src/index.js:6296` (the relay bucket) before
+  `_bowShotSeen` at :6315: a relay dropped there is not paid, but the
+  page has counted it down; the v2 delta never resends an unchanged bag,
+  so the page shows fewer arrows (a red 0 that blocks the bow with one
+  left) until the next bag change. A full `player_state` echo one shot
+  behind also lifts the badge back by one during a held bow.
+- ARW `src/game/arrows.js:163`: a second Carve tap within the round trip
+  gets `no-log`, which clears `S._carving` and cuts the first crouch (the
+  count stays right).
+- ARW `server/src/combat.js:1362`: a bow special claim with no volley
+  relay in its window is now dropped whole, where v2.3.3334 rolled it as
+  an ordinary hit (a script or an edge; the page relays first).
+- ARW `server/src/migrations.js:865` (v24 `arrows-welcome`) reads no
+  flag, yet `tools/guards/lib/switches.mjs:130` and the arrows.js header
+  say the switch stops the welcome. Schema 24 means a worker rolled back
+  from the dashboard refuses the owner's record: the PR body should say
+  "use the `arrows` flag, never a rollback". `server/src/data.js:882`
+  names a non-existent `arrows.js _arrowsWelcome`.
+- ARW `server/test/arrows.test.mjs` firemaking case uses the literal
+  `'arrows'`, so it cannot fail on a rename (check 0 catches dodge 6).
+- ARW `tools/qa/load/bots.mjs:385`, `bot-lab.mjs:393`: load bots are new
+  characters with no arrows; on the new worker their archers' relays are
+  refused and claims dropped, so `load.mjs` reads optimistic and
+  bot-lab's hit path goes quiet with no failure.
+- ARW deploy order: PR 1's worker enforces arrows on an old page that has
+  no count, no Carve and no words (after the 100 its bow draws and lands
+  nothing; a special still charges its mana). The pair lands in one
+  sitting, PR 2 straight after PR 1, as the card says.
+- OG #2640 (v2.3.7113): `StatColumn`'s fixed height `h = m.top` with
+  `TOP_MIN` 24: three rows and 12 px of gap overflow on a very short
+  card; no case feeds a small `bodyH` (check sideways-short and the wide
+  computer card in mp-onebro).
+- LDB #2643 (v2.3.7220): `src/ui/IntroVideo.jsx:155` sets
+  `window.__btLoadBar` and never clears it: the closure keeps the bar
+  (about 1,800 addresses and a 400-row log) after the lift. Delete it at
+  lift and unmount, or keep it on QA pages only.
+- LDB `src/rendering/loadWatch.js` ~86: the observer stops when the world
+  is marked; a later `startLoadWatch` (a world marked before IntroVideo
+  mounts, or a second mount) never makes `_obs` again, so the bar would
+  sit in "download" until the gates settle (the gates are unaffected).
+- LDB `server/test/load-bar.test.mjs` 3.1 and 3.3: the `shown` high-water
+  guard removed alone (`shown = pct`) stays green; dodge 6 and the
+  second-visit and `?loadbar=0` runs are `mp-loadbar`'s only (run it at
+  sitting 88).
+
+## The PRs of sitting 88 (card ARW's pair HELD again; #2647 read; the fast lane's four) (v2.3.6892)
+
+ARW #2644 (9eb57ed0) and #2646 (d17bf28a) are HELD (status/Z.md): a
+piercing volley's claims dropped (a bug in combat made by mend 2) and the
+card's dodge 8 green. Sitting 87's six mends hold (each planted again,
+RED). The two holds go to ARW part 4; sitting 89 plants them again.
+
+HOLDS, the mends owed:
+- ARW `server/src/combat.js`:1364 (`_arrowsVolleyTake`, `arrows.js`:201)
+  and :2510 (`_arrowsPvpDry`): volley arrows pierce with no limit
+  (`src/game/playerActions.js`:462 `pierce: true`, no `pierceLeft`), one
+  `special` claim a target passed; the gate lands one claim per paid
+  arrow and `return`s the rest before `_pveSpecialTake` (v2.3.3334 rolled
+  them as ordinary hits). The probe (real `_bowShotSeen` and
+  `_handleMonsterDamage`, 3 relays, claims a, b, a, b, a, b): main
+  f905145f 6 landed, 1c789034 6, d17bf28a 3. Mend: count per arrow per
+  target (each paid arrow hits each target at most once); never back to
+  ordinary rolls (3 for 1). Cases: 3 arrows x 2 monsters lands 6, 1 x 2
+  lands 2; a PvP one. hit-proof §4's fourth relay (no honest page sends
+  one) hid it.
+- ARW `server/src/arrows.js` ~:168 `_arrowLostPay`: its
+  `if (!this._arrowsOn()) return true` deleted stays green in arrows: the
+  card's dodge 8 (the flag off still spending) on the lost path
+  (`bowshot.js`:280). Mend: an arrows §8 case, flag off, arrows in the
+  bag, a claim with no relay: the bag unchanged.
+
+ADVISED in the same mend (not holds):
+- ARW `server/src/migrations.js`:887: MIGRATION_WAIT returns before the
+  tut_1 check, so EVERY record at 23 or below waits while `arrows` or
+  `bowshot` is off: a record waiting at 23 that hands tut_1 in gets the
+  quest's 100, then the welcome's top-up when the switch is back on (up
+  to 100 more once the first were banked, dropped or shot: the top-up
+  reads the bag only); and every v25+ waits behind it for every old
+  record. Wait only for a record owed the welcome (tut_1 turned in, under
+  100); stamp the rest.
+- ARW `server/src/arrows.js`:114 `_arrowsFlagChanged`: `arrows_cap {on:1}`
+  mid-session reaches a player whose welcome waited: the page gates the
+  bow at 0 and the worker refuses it until a full rejoin (a kept-body
+  takeover skips `_loadRpg`, `join.js` ~:1122). Pay the waited welcome to
+  the players online at the flip, or say so in the switch row.
+
+NEXT JOBS (not holds):
+- ARW `server/src/bowshot.js`:279: a credited shot keeps its own target,
+  so a script's relay pays one arrow for two hits (a lost claim on the
+  credit, then a fitting one); measured 10 claims for 5 arrows. Put the
+  key in the shot's `ids`, or credit only past the shot's own window.
+- ARW `server/src/bowshot.js`:235 / `combat.js`:1364: within a paid
+  volley's window an ordinary (`special: false`) claim asks only
+  `_arrowsVolleyPaid` (part 2's), up to CHIP_GRANT: a script's 3 for 1
+  at ordinary damage.
+- ARW `server/src/combat.js`:2510: the PvP gate as `kind === 'bow'` still
+  GREEN (sitting 87's; arrows, pvp-balance, duel, nomansland): no case
+  sends a bow claim through `_resolvePvPAttack`; the PvP volley through
+  `_arrowsPvpDry(…, true)` asking `_arrowsVolleyPaid` also GREEN.
+- ARW `server/src/index.js` (the relay): ignoring `_bowShotSeen() ===
+  false` (a dry arrow still relayed to others) GREEN: no case relays
+  through index.js.
+- ARW the wire door passes a relay's unnamed fields: a handler spending
+  a bag key the phone names (`payload.ammo`) on `bow_shot` stays green in
+  arrows, wire, relay, traps-wire, world-sum, player-roads, bag-door.
+- ARW `server/test/arrows.test.mjs` case 6 burns the literal `'arrows'`,
+  never `ARROWS.KEY` (case 0 catches the rename).
+- ARW `src/game/arrows.js`:141 `arrowsVolleyN` reads the page's count: a
+  relay dropped by the bucket (index.js ~:6303) before `_bowShotSeen`
+  leaves the page low until the next bag change (sitting 87's, the
+  volley now sized by it).
+- ARW `src/networking/wsClient.js` ~:2411: `arrows_cap 0` before an
+  in-flight carve's `carve_refused {off}` drops the refusal (a tap with
+  no answer; a tiny window).
+
+READ, merged on the owner's own word (the orchestrator's account), not the
+fast lane:
+- #2647 (v2.3.7114) `server/src/quests.js` `_questRefusedEcho` sends the
+  bag back on a refusal; deployed 20:52 UTC 12-08. No bug: off with
+  `disable_quest_echo`; the same as `cooking.js`:140, `farmorders.js`:279.
+- #2645 (src/networking): not read here.
+
+FAST LANE READ (condition 1 holds for each; no bug in behaviour):
+- #2624 `?farmearly`: `src/rendering/farmBake.js`: under `?farmearly=1`
+  the farm trip's own make also asks its strips one at a time (a slower
+  loading screen there); mp-farmearly does not cover it.
+  `docs/plan/status/FRM.md`'s "#2624 (draft)" line is stale.
+- #2626 `?govsettle`: off is today's (`makeSettle(false)`).
+  `docs/plan/status/PH.md`'s "#2626 (draft)" line is stale.
+- #2625 stall-town buildings: `src/rendering/stallArt.js`: six sheets of
+  about 800x800 under `?stalltown`, about 15 MB in full colour; no memory
+  line covers the preview: measure before it becomes the default.
+  `docs/plan/cards/ART.md` part 14's status line is stale.
+- #2650 the bro on the middle card: `tools/qa/mp/mp-onebro.mjs` checks
+  the "left quarter is clear" (`midCard.js` `BODY_SPAN` 0.75) on the box
+  only: a worn weapon or shield under the ELO/ATK/DEF numbers (no
+  background) is unchecked. `docs/plan/cards/OG.md` part 41's box is
+  still `[ ]`.

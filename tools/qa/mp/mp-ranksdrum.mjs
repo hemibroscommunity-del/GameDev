@@ -1,3 +1,4 @@
+/* v2.3.7240: keep exercising the previous layout. mp-ringranks covers the default. */
 /* ═══ v2.3.6940: THE RANKS DRUM, PLAYED (card OG part 20; dash/RanksDrum.jsx) ═══
  *
  * The owner, about 01:15 UTC 2026-12-02, with the wireframe v9.8: "Build high
@@ -104,7 +105,7 @@ const settle = async (P, pred, ms = 8000) => {
 };
 
 export async function run({ browser, wsPort, webPort, rec }) {
-  const P = await H.newPlayer(browser, { name: 'Drumbro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
+  const P = await H.newPlayer(browser, { name: 'Drumbro', wsPort, webPort, world: 'wheel', query: 'ui2=0&ranktiles=0', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true });
   const bots = [];
   let stop = null;
   try {

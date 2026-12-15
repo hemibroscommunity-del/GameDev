@@ -1,40 +1,40 @@
 card: Z
-branch: claude/plan-z-sitting-85
-prs: this PR (tag 6890, Z's fifth block 6880 to 6899), the list's last line
+branch: claude/plan-z-sitting-88
+prs: this PR (tag 6892, Z's fifth block 6880 to 6899)
 state: ready
 
-## Done (sitting 85, 2026-12-04, started by the orchestrator part 72; main 3b68c586)
-- LISTED, in this order (each base main, each merging clean on the one
-  before; one merge base at every step), all three together: ONE worker
-  deploy:
-  1. #2595 frm-spotfix 9d769fe9 (tree f288b7da) DEPLOYS (sitting 80's
-     jobs: a second digger told `taken`, never over another's plot; the
-     dying seconds asked after the await; a restart with `farmspots` off
-     reads nothing; the forged shovel price pinned)
-  2. #2607 stl-tavern-worker 3723c732 (a8a1d02b) DEPLOYS (words: the
-     clan refusal says the Tavern)
-  3. #2598 tre-seentest b7c0a862 (FINAL TREE 9bde1656) (server/test only)
-  then this notes PR.
-- #2607 needs no cap and no kill switch: one refusal's words, no new
-  path; the page shows `clan_error.text` as sent. The page's own words
-  became the Tavern in #2604 (fast lane): until the deploy the worker's
-  refusal alone still says the Saloon.
-- Purpose review, plants in a scratch copy: #2595 seven, six RED (the
-  slot reading the made-time `q`: 14.3; the dying check on `ps.dead`
-  alone: 14.4; `why` a snapshot: 14.3; the page's price under 20: 14.6;
-  the reset's switch check gone: 14.5; get() never THEIRS: 14.3); ONE
-  green, `set()`'s guard removed alone (no op reaches set() on THEIRS:
-  get() turns them all away first): a NEXT JOB, not a hold (debts.md 85).
-  #2598 three, all RED (an `as nodeShown` alias: 6a0; a computed
-  `DATA['hasGather' + 'Tool']` in the ellipse: 6b; a tool read through a
-  `window` member: 6b).
-- Rehearsal, precheck on the chained final tree twice: 4c067b9a over
-  8dea43b8 0 FAIL (749 server suites, switches-thrown, caps, storage
-  keys, lint); 9bde1656 over 3b68c586 0 FAIL too. No local build or
-  phone run (server and test files only); `test`, `playable`,
-  `memory-budget`, `lint-build` green on GitHub on every head.
-- Fast lane read since sitting 84 (#2599 #2600 #2601 #2605 #2603 #2606
-  #2612; during the sitting #2611 #2604 #2593 #2613 #2608): condition 1 holds on each (the four server/test files import
-  no worker code); no bug in behaviour. #2606's slower first dig (4.4 s
-  against 2.4 s, the orchestrator's note) is the known cost; nothing
-  worse seen in the diff.
+## Sitting 88, 2026-12-09 (main f905145f): card ARW's pair HELD again, nothing merged or deployed
+- The list was the owner's word of about 20:25 UTC 12-08 ("Yes to all 3"):
+  #2644 arw-worker 9eb57ed0 (DEPLOYS), then #2646 arw-page d17bf28a
+  (ARW part 3's mends). `test`, `playable`, `memory-budget`, `lint-build`
+  green on both heads; both based on main, merge clean. No other PR is
+  ready (every other open one is a draft).
+- Rehearsed (gatekeeper.mjs, `BT_QA_QUERY=lookpalette=0`; tree 0216ec31,
+  the page head's own): precheck PASS 0 FAIL 1 WARN (`player-words`
+  green), switches-thrown --whole PASS, claims-gain --whole PASS, build
+  PASS, questline PASS, heldsweep (stand, town, ride) PASS.
+- SITTING 87'S HOLDS, planted again on the new heads: all RED. Mend 1
+  (an await, `await null`, a refusal after the take: arrows §1 and the
+  syntax tree), 2 (the volley's count, page §7 too), 3 (never 9 -> 8),
+  4 (`arrows_cap` on a live flip: liveops; page §8), 5 (player-words),
+  6 (the welcome waits). Sitting 87's own two plants: the volley gate
+  `&& !_hp` now RED; the PvP gate `kind === 'bow'` still GREEN (a next job).
+- HOLDS (purpose review on the top model, /repo-review's seven angles on
+  part 3's delta; details and the plants in debts.md 88):
+  1. A BUG IN COMBAT made by mend 2: a volley's arrows pierce
+     (`playerActions.js`:462), one special claim a monster passed;
+     `combat.js`:1364 `_arrowsVolleyTake` lands ONE claim an arrow paid
+     and drops the rest before hitproof. Measured on the worker's own
+     code: 3 arrows through 2 monsters land 6 on main and on 1c789034,
+     3 on d17bf28a (3 of 9 through three). PvP the same (:2510).
+     Mend: count per arrow per target, never back to ordinary rolls.
+  2. CARD DODGE 8 GREEN: `_arrowLostPay`'s flag check deleted
+     (`arrows.js` ~:168): with `arrows: false` a lost-path claim
+     (`bowshot.js`:280) spends a bag arrow; arrows.test stays green.
+  Sent to the orchestrator; ARW part 4 mends them; a new sitting then.
+- Card dodges 1-7 RED (21 plants); next jobs in debts.md 88.
+- #2647 (v2.3.7114, `server/src/quests.js`, deployed 20:52 UTC 12-08) and
+  #2645 (src/networking) were merged on the owner's own "Merge it" (the
+  orchestrator's account), not the fast lane. #2647 read: no bug (a
+  refused hand-in sends the bag back, as cooking and farmorders do).
+- Fast lane read (#2624, #2626, #2625, #2650): condition 1 holds, no bug.

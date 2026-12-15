@@ -185,6 +185,7 @@ const Q = await import('../../src/rendering/uploadQueue.js');
   const p256 = read('src/rendering/p256.js');
   check('5: p256 drainPack uploads only the single chosen source per iteration',
     /if \(!\(next\._gpuData && next\._gpuData\[renderer\.uid\]\)\)/.test(p256)
+    && /if \(uploadInPlay\(\)\) \{\s+queueGpuUpload\(next, \{ priority: 1,/.test(p256)
     && /renderer\.texture\.initSource\(next\)/.test(p256));
 
   const wma = read('src/rendering/wheelMonsterArt.js');
@@ -198,8 +199,8 @@ const Q = await import('../../src/rendering/uploadQueue.js');
   const zt = read('src/rendering/zoneTextures.js');
   check('5: zoneTextures forwards setUploadInPlay and queues monster strips while in play',
     /setUploadInPlay\(_play\)/.test(zt)
-    && /queueGpuUpload\(numSrc, \{ priority: \/walk\|idle\|hop\/\.test\(String\(url\)\) \? 0 : 1 \}\)/.test(zt)
-    && /queueGpuUpload\(src, \{ priority: \/walk\|idle\|hop\/\.test\(String\(url\)\) \? 0 : 1 \}\)/.test(zt));
+    && /queueGpuUpload\(numSrc, \{ priority: \/walk\|idle\|hop\|run-\/\.test\(String\(url\)\) \? 0 : 1 \}\)/.test(zt)
+    && /queueGpuUpload\(src, \{ priority: \/walk\|idle\|hop\|run-\/\.test\(String\(url\)\) \? 0 : 1 \}\)/.test(zt));
 
   const wg = read('src/rendering/wheelGround.js');
   check('5: wheelGround queues off-screen chunks with onDone letGoOfColours',
@@ -209,7 +210,9 @@ const Q = await import('../../src/rendering/uploadQueue.js');
   const pr = read('src/rendering/pixiRenderer.js');
   check('5: pixiRenderer registers renderer, flushes upload queue each frame, and clears on destroy',
     /setUploadRenderer\(app\.renderer\)/.test(pr)
-    && /flushGpuUploads\(app\.renderer, _t5 - _t0\)/.test(pr)
+    && /update\(S, W, H, nfts, _perfNow\)/.test(read('src/game/renderFrame.js'))
+    && /elapsed = _t5 - \(Number\.isFinite\(frameStart\) \? frameStart : _t0\)/.test(pr)
+    && /flushGpuUploads\(app\.renderer, elapsed\)/.test(pr)
     && /setUploadRenderer\(null\)/.test(pr));
 
   check('5: render system staggers Wheel monster display creation via takeMonsterDisplaySlot',

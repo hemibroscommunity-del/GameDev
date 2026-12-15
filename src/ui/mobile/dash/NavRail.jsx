@@ -118,16 +118,21 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
     try { ro = new ResizeObserver(measure); ro.observe(el); } catch (e) { ro = null; }
     return () => { try { if (ro) ro.disconnect(); } catch (e) { /* gone */ } };
   }, [items.length]);
-  const words = navLabelMode(fill ? (realW || size.w) : size.w);
+  const width = fill ? (realW || size.w) : size.w;
+  const words = width < NAV_WORDS_STACK && items.some(d => d.points) ? 'stack' : navLabelMode(width);
   /* v2.3.4273, the owner: "Also make the button labels larger": the name badge is
      as large as the button fits -- up to 15 px beside the picture's room (a
      computer), 14 over it on a phone -- by the longest name ("Quests", "Codex"
      six letters at ~0.6 em each, a 3 px rim), never under the old 11 px: "More"
      and "Quests" stay whole at 320 px */
+  /* v2.3.7243: in the upright six-button row reserve a separate line for the
+     caption. Keep the existing rectangles, unread dots, actions and keycaps. */
+  const captions = words === 'stack' && size.h >= 36 && items.some((d) => d.points);
   const btnPx = fill ? (realW || size.w) : size.w;
-  const badgePx = Math.max(11, Math.min(words === 'beside' ? 15 : 14, Math.floor((btnPx - 10) / 3.7)));
+  const badgePx = Math.max(items.some(d => d.points) && width < 45 ? 10 : 11, Math.min(words === 'beside' ? 15 : 14, Math.floor((btnPx - 10) / 3.7)));
   /* stacked, the picture gives the word its line (the row's height is
      today's); beside, a little smaller than alone */
+  const wordH = captions ? Math.round(badgePx * 1.3) : 0;
   const icon0 = iconPx || 24;
   const icon = words === 'stack' ? Math.max(18, Math.min(icon0, size.h - 22)) : words === 'beside' ? Math.min(icon0, Math.max(24, size.h - 20)) : icon0;
   return (
@@ -185,6 +190,8 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                finding anything and quietly asserts nothing.  That is TRAPS §29,
                and mp-hudface is the fifth scenario it killed. */
             data-nav={d.id}
+            data-points-nav={d.points ? '' : undefined}
+            data-section={d.points ? 'Build' : undefined}
             /* v2.3.4393: a button whose word is short for its page ("Ranks")
                is named in full where there is room for it (`title`) */
             role="button" aria-label={d.title || d.label} aria-pressed={on}
@@ -273,6 +280,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 if (!playIsLandscape()) dashMinBus.set(false);
                 return;
               }
+              if (d.points) { d.run(); return; }
               dashboardPanelBus.open(d.id);
             }}
             style={{
@@ -326,6 +334,11 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                  uses), so this is the scale the rest of the UI already wears
                  rather than a number picked to look right in one screenshot. */
               borderRadius: 11,
+              ...(captions ? {
+                background: on ? 'linear-gradient(#54432d,#342d25)' : '#142639',
+                border: '1px solid ' + (on ? '#dda956' : '#365067'), borderRadius: 7,
+                boxShadow: on ? 'inset 0 -2px #ffd176' : 'none',
+              } : null),
               cursor: 'pointer', touchAction: 'manipulation',
             }}>
             {/* The Hero button is the player's own bust when it has
@@ -341,16 +354,16 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 bag's own .bt-item-qty look, bottom centre -- the key cap
                 (top-left) and the red count (top-right) stay clear of it. */}
             <span aria-hidden="true" data-nav-art={d.id} style={{
-              position: 'absolute', inset: 1, overflow: 'hidden', borderRadius: 9, pointerEvents: 'none',
+              position: 'absolute', inset: 1, bottom: 1 + wordH, overflow: 'hidden', borderRadius: captions ? 4 : 9, pointerEvents: 'none',
               opacity: on ? 1 : 0.9,
             }}>
-              {(d.id === 'hero' || d.face) && profilePortrait ? (   /* v2.3.6924: the one Bro tab wears your face (`face`) */
+              {!d.points && (d.id === 'hero' || d.face) && profilePortrait ? (   /* v2.3.6924: the one Bro tab wears your face (`face`) */
                 <img src={profilePortrait} alt="" draggable={false}
                   style={{ position: 'absolute', left: '50%', top: 0, height: '100%', aspectRatio: '1', transform: 'translateX(-50%)', maxWidth: 'none', objectFit: 'contain', imageRendering: 'pixelated' }} />
               ) : (() => {
                 const k = navTrim(d.icon);
                 const bw = Math.max(8, (fill ? (realW || size.w) : size.w) - 6);
-                const bh = Math.max(8, size.h - 6);
+                const bh = Math.max(8, size.h - 6 - wordH);
                 const sc = Math.min(bw / (k[2] - k[0]), bh / (k[3] - k[1]));
                 const cx = bw / 2 + 2, cy = bh / 2 + 2;
                 return (
@@ -367,6 +380,8 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 right: 'auto', left: '50%', bottom: 2, transform: 'translateX(-50%)',
                 height: Math.round(badgePx * 1.3), padding: '0 3px', fontSize: badgePx, maxWidth: 'calc(100% - 4px)', overflow: 'hidden', whiteSpace: 'nowrap',
                 color: on ? NAV_YELLOW : '#F2F3EF', borderColor: on ? NAV_YELLOW : undefined,
+                ...(captions ? { bottom: 2, padding: 0, border: 'none', background: 'none', boxShadow: 'none',
+                  color: on ? '#ffda87' : '#e5eff6' } : null),
                 pointerEvents: 'none',
               }}>{d.label}</span>
             ) : null}
@@ -395,7 +410,7 @@ export const NavRail = ({ items, litId, atRest, vw, vh, dots, profilePortrait, b
                 borderRadius: 7, background: COL.accent, color: COL.onAccent,
                 fontSize: 11, fontWeight: 900, lineHeight: '13px', textAlign: 'center',
                 fontVariantNumeric: 'tabular-nums', pointerEvents: 'none',
-              }}>{count > 9 ? '9+' : count}</span>
+              }}>{!d.points && count > 9 ? '9+' : count}</span>
             ) : null}
           </div>
         );

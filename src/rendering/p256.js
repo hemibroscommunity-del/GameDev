@@ -36,6 +36,7 @@ import { stripReadOn, readWhole, deflateOnWorker } from './stripRead.js';   /* v
 import { inflateRawSync } from './inflateRaw.js';   /* v2.3.6284: a raw pack unpacked where the browser has no deflate-raw */
 import { isPaletteSource } from './paletteDraw.js';
 import { paletteDecided } from './paletteTex.js';
+import { queueGpuUpload, uploadInPlay } from './uploadQueue.js';
 import { addPictureRestorer } from './picsOnce.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10); v2.3.6973: + litOn (the lit pieces' twins only while lit) */
 import { lookPaletteChoice } from '../game/lookPaletteChoice.js';   /* v2.3.7121: the carried kit's twins only where the look program draws (card LIT, PR 20) */
@@ -565,7 +566,7 @@ export function startP256Pack(renderer, canvas) {
     packing = true;
     const failed = new Set();
     try {
-      while (_toPack.size) {
+      while (_timer === timer && _toPack.size) {
         const gl = renderer.gl;
         if (!gl || gl.isContextLost()) break;
         let next = null, bestLen = -1;
@@ -577,6 +578,18 @@ export function startP256Pack(renderer, canvas) {
         }
         if (!next) break;
         if (!(next._gpuData && next._gpuData[renderer.uid])) {
+          /* v2.3.7195: in play, movement strips get first claim on the
+             frame. Keep the raw source in _toPack until a confirmed upload.
+             A duplicate, reset or lost context can drop the callback: the
+             timer will recheck it. Never wait on a queue promise. */
+          if (uploadInPlay()) {
+            queueGpuUpload(next, { priority: 1, onDone: () => {
+              if (_timer !== timer) return;
+              _pk.sent++;
+              Promise.resolve().then(drainPack);
+            } });
+            break;
+          }
           try { renderer.texture.initSource(next); } catch (e) { failed.add(next); continue; }
           if (!(next._gpuData && next._gpuData[renderer.uid])) { failed.add(next); continue; }
           _pk.sent++;
@@ -586,7 +599,7 @@ export function startP256Pack(renderer, canvas) {
       }
     } catch (e) { /* next time */ } finally { packing = false; }
   };
-  _timer = setInterval(() => {
+  const timer = _timer = setInterval(() => {
     try {
       const gl = renderer.gl;
       if (!gl || gl.isContextLost()) return;

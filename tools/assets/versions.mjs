@@ -52,7 +52,7 @@
  * tools/guards/asset-versions.test.mjs.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -112,6 +112,31 @@ export function versionTable({ root = ROOT, rows = null, twins = true } = {}) {
     }
   }
   return table;
+}
+
+/* ═══ v2.3.7220: EVERY FILE'S SIZE, FOR THE LOADING BAR (card LDB PR 1) ═══
+   The loading bar (src/game/loadBar.js) weighs each file the loading screen
+   asks for by its bytes, and must know them BEFORE the file arrives: the
+   table the build writes beside the versions (keepVersions.mjs
+   `keep-load-sizes`, one JSON file in /assets/).  Every address the version
+   table knows, its bytes ON DISK (the bytes win, as for the versions: a
+   stale row of shipped.json is never what is told), the sprite bot's twins
+   included. */
+export function sizeTable({ root = ROOT, rows = null, twins = true } = {}) {
+  const out = new Map();
+  for (const a of versionTable({ root, rows, twins }).keys()) {
+    const file = join(root, 'public', a);
+    let b = 0;
+    try { b = statSync(file).size; } catch { b = 0; }
+    if (b > 0) out.set(a, b);
+  }
+  return out;
+}
+
+/** The JSON the page reads: { address: bytes }, sorted (one line, no spaces). */
+export function sizeTableJson(table) {
+  const keys = [...table.keys()].sort();
+  return '{' + keys.map((a) => `${JSON.stringify(a)}:${table.get(a)}`).join(',') + '}';
 }
 
 /* ═══ v2.3.6742: THE PAGE'S TABLE (card KEEP, PR 3) ═══
