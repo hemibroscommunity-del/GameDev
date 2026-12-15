@@ -19,11 +19,13 @@
  *      time) taken: frameEnds gives null, the renderer's even frames stand;
  *   5. with the switch off (node: no page) anything but the even frame;
  *   6. a facing whose footsteps do not fall at south's pace (its loop over
- *      its landings not south's).
+ *      its landings not south's), times its FRAME_SLOW (v2.3.7166: the owner,
+ *      "Try slowing down east frame speed by 50%": running right and left
+ *      1.5, each frame as long as south's; no other facing slowed).
  * Break: newBro.js frameEnds `at += heels.includes(i) ? other : heel` ->
  * FAIL 2.
  */
-import { frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS } from '../../src/rendering/newBro.js';
+import { frameEnds, frameAt, newBroFrameAt, newBroLoopMs, STEP_MS, FRAME_SLOW } from '../../src/rendering/newBro.js';   /* v2.3.7166: + FRAME_SLOW */
 import * as RUN from '../../src/rendering/newBroRun.js';
 
 let failed = 0;
@@ -52,8 +54,13 @@ check('4: an other frame of no time: even frames stand', frameEnds(2, [0], 2) ==
 check('4: a heel out of the loop is not one', frameEnds(8, [9], 0.6) === null);
 
 check('5: switch off, the even frame', newBroFrameAt('east', 0.01, 8, 5) === 5);
-const pace = ['south', 'southwest', 'east', 'northeast', 'north', 'west', 'northwest', 'southeast'].map((d) => [d, newBroLoopMs(d) / RUN.FOOT_FRAMES[d].length]);
-check("6: every facing's footsteps at south's pace", pace.every(([, p]) => Math.abs(p - STEP_MS) < 1e-9) && Math.abs(STEP_MS - RUN.LOOP_MS / RUN.FOOT_FRAMES.south.length) < 1e-9, pace);
+const SRC = { west: 'east', northwest: 'northeast', southeast: 'southwest' };
+const pace = ['south', 'southwest', 'east', 'northeast', 'north', 'west', 'northwest', 'southeast'].map((d) => [d, newBroLoopMs(d) / RUN.FOOT_FRAMES[d].length / (FRAME_SLOW[SRC[d] || d] || 1)]);
+check("6: every facing's footsteps at south's pace, times its FRAME_SLOW", pace.every(([, p]) => Math.abs(p - STEP_MS) < 1e-9) && Math.abs(STEP_MS - RUN.LOOP_MS / RUN.FOOT_FRAMES.south.length) < 1e-9, pace);
+/* v2.3.7166: running right's frames as long as south's (12 over its loop against south's 8) */
+const frameMs = (d) => newBroLoopMs(d) / RUN.FRAMES[SRC[d] || d];
+check("6: running right's frames 1.5 x as long as before, as long as south's", FRAME_SLOW.east === 1.5 && Object.keys(FRAME_SLOW).join() === 'east'
+  && Math.abs(frameMs('east') - frameMs('south')) < 0.5, [frameMs('east'), frameMs('south')]);
 check('6: running right and left alike', newBroLoopMs('east') === newBroLoopMs('west'), [newBroLoopMs('east'), newBroLoopMs('west')]);
 
 console.log(failed ? `\n${failed} FAIL` : '\nall ok');

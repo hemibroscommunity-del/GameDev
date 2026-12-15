@@ -62,7 +62,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART) */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -14077,7 +14077,8 @@ export class EntityRenderer {
                _updatePlayer EVERY combat frame since v2.3.756 (caught by the
                headless QA bot).  The cap clones shirtless body pixels, so it
                stays off while the layered shirt is worn. */
-            && getEquip('shirt') === 'none';
+            && getEquip('shirt') === 'none'
+            && !newBroDressed(display);   /* v2.3.7166: ?newbro=1 -- nor over his armour: it copies his bare body (newBro.js) */
           if (handCapEligible) {
             handCap.texture = _bodyRef.texture;
             handCap.x = _bodyRef.x;
@@ -14108,7 +14109,8 @@ export class EntityRenderer {
           const useArmCapsule = handArm && armMask && _bodyRef
             && _bodyRef.visible && _bodyRef.texture
             && !swingActive && isInCombat
-            && (facingIdx === 0 && pose === 'jog');
+            && (facingIdx === 0 && pose === 'jog')
+            && !newBroDressed(display);   /* v2.3.7166: ?newbro=1 -- nor over his armour (newBro.js) */
           /* ═══ v2.3.2516 QA probe: WHY the capsule did or did not run ═══
              The owner's seventh report of a bare jog-east shoulder names the
              SHIELD as the suspect, and the capsule is the only shield-shaped

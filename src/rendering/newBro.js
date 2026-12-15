@@ -91,6 +91,20 @@ export const newBroUrl = (pose, dir) => (pose === 'stand' ? newBroStandUrl(dir) 
  *  his standing AS DRAWN (not a pose that only borrows the standing's
  *  measures, as the roll's head pieces do: entityRenderer _placeTrait)? */
 export const newBroDrawn = (pose, display) => newBroPose(pose) && !!display && display._animPose === pose;
+/* v2.3.7166: NO COPY OF HIS BARE BODY OVER HIS ARMOUR.  Today's hand cap
+   (a circle of the body's own pixels drawn over a sword's grip, so the fist
+   wraps it; v2.3.185) and arm capsule (the body's arm drawn over a slung
+   shield running right; v2.3.200) copy the BODY's picture, and his armour
+   is layers over his bare body, as the tee is (the cap stays off under the
+   tee: v2.3.749).  So over his plate the cap stamped a round patch of bare
+   skin at the grip: the owner, his south run, sword out, red skin, dark
+   plate: "a big reddish blob by his hand where he holds sword ... It's just
+   a badly cropped hole for the hand holding the sword so it's showing
+   through his armor".  Neither copy while a piece of his armour is drawn
+   over him (entityRenderer handCapEligible, useArmCapsule); bare, as before. */
+const ARMOUR_LAYERS = ['_gearLegs', '_gearChest', '_gearArms'];
+/** Is his body drawn with a piece of his armour over it? */
+export const newBroDressed = (display) => !!display && newBroDrawn(display._animPose, display) && ARMOUR_LAYERS.some((k) => !!(display[k] && display[k].visible));
 /* His standing's measures are kept under keys of their own, `newstand-<dir>-0`
    (body-tops, body-anchors) and `newstand-<dir>` (anchors.json's fists):
    today's `stand-<dir>` keys are the reference other poses read while
@@ -133,18 +147,30 @@ export function newBroHitHead(pose, dir, f, display) {
    progress at the same speed on east. I want to see what that feels like
    now".  So no facing has a heel share (east's was 0.6): every frame shows
    alike, the footsteps still at south's pace.  The shares stay (frameEnds)
-   for a facing given one again: a row here, e.g. `east: 0.6`. */
+   for a facing given one again: a row here, e.g. `east: 0.6`.
+   v2.3.7166: then, after it landed: "I think east jog can be better by just
+   removing some frames from that run. It looks silly"; twelve frames cut to
+   eight, then nine, and the owner: "No the before looks better ... I think
+   the problem isn't with the animation I think it's with the speed it's set
+   per frame. Try slowing down east frame speed by 50%".  Its twelve frames
+   over two footsteps at south's pace each showed 62 ms, south's eight 92:
+   FRAME_SLOW makes a facing's every frame that many times as long (its
+   loop, so its footsteps too: his speed over the ground is still the
+   move's).  Running right, 1.5: each frame 92 ms, as south's. */
 const MIRROR = Object.freeze({ west: 'east', northwest: 'northeast', southeast: 'southwest' });
 const HEEL_SHARE = Object.freeze({});
+/** A facing's frames shown this many times as long (v2.3.7166: the owner's "slowing down east frame speed by 50%"). */
+export const FRAME_SLOW = Object.freeze({ east: 1.5 });
 const srcDir = (dir) => MIRROR[dir] || dir;
 /** A footstep's time at the walk, ms: south's (its loop over its landings). */
 export const STEP_MS = RUN.LOOP_MS / ((RUN.FOOT_FRAMES.south || [0, 0]).length || 2);
 
 /** A facing's loop at the walk, ms: a footstep's time for each boot it
- *  lands, so its footsteps fall at south's pace. */
+ *  lands, so its footsteps fall at south's pace; times its FRAME_SLOW
+ *  (v2.3.7166: running right and left, 1.5). */
 export const newBroLoopMs = (dir) => {
   const land = RUN.FOOT_FRAMES[srcDir(dir)];
-  return land && land.length ? STEP_MS * land.length : RUN.LOOP_MS;
+  return (land && land.length ? STEP_MS * land.length : RUN.LOOP_MS) * (FRAME_SLOW[srcDir(dir)] || 1);
 };
 
 /** Where each frame of a loop of `n` ends, a 0..1 share of the loop: the
