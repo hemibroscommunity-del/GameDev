@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0062fdbd1b3ee7d3fda341fd5f3d5c2414d95f99",
+  "tree": "dc7adc6229d8adb219258d8ed587f3a105d81fc5",
+  "committedAt": "2026-12-14T22:32:13-08:00",
+  "subject": "v2.3.7243: Fit the dashboard menus and separate Survival from weapon stats (#2664)",
+  "files": 10323,
+  "bytes": 1174029935,
+  "listingSha256": "3267bbbfba0d17c72ad1204d00fd4deafb1c31dd6b309928d1edac16c5afcbaf",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
