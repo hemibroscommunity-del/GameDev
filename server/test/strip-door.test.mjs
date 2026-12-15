@@ -165,7 +165,7 @@ const MON = join(ROOT, 'public/sprites/monsters');
 {
   /* NOT strips of frames, and not this door's: an effect's picture Pixi's own loader loads whole.  Their 256-colour
      twins are the effects' own switch (p256.js, v2.3.3728: measured, off by default).  This list only SHRINKS. */
-  const NOT_YET = new Set(['snowman/impact.png', 'snowman/snowball.png']);
+  const NOT_YET = new Set(['snowman/snowball.png']);
   const files = walk(MON).filter((f) => /\.png$/.test(f));
   const notPalette = [], listedButFine = [];
   for (const f of files) {
@@ -176,7 +176,7 @@ const MON = join(ROOT, 'public/sprites/monsters');
   }
   check(`3. every one of the ${files.length} monster pictures is a 256-colour file the reader can read (8 bits a pixel, a list of colours, not interlaced).  A new one that is not: put it on 256 colours with tools/art/strip256.mjs (--shared for a monster's strips together)`,
     notPalette.length === 0 && files.length >= 80, notPalette);
-  check('3b. the two left are still as listed (one converted comes OFF the list here)', listedButFine.length === 0 && NOT_YET.size === 2, listedButFine);
+  check('3b. the one left is still as listed (one converted or retired comes OFF the list here)', listedButFine.length === 0 && NOT_YET.size === 1, listedButFine);
   const others = walk(MON).filter((f) => !/\.png$/.test(f));
   check('3c. nothing but PNG files there (a twin in another format would dodge this suite)', others.length === 0, others.map((f) => relative(MON, f)));
 }

@@ -130,6 +130,26 @@ export function lazyPanel(load, name, close, quiet) {
   return LazyPanel;
 }
 
+/** v2.3.7199: bus-driven modal wrapper that defers loading its chunk until the
+ *  bus first opens (staying mounted afterward so no subsequent open misses). */
+export function lazyBusPanel(bus, isOpen, load, name, close, quiet) {
+  const Inner = lazyPanel(load, name, close, quiet);
+  function LazyBusPanel(props) {
+    const [active, setActive] = React.useState(() => {
+      try { return !!isOpen(bus); } catch (e) { return false; }
+    });
+    React.useEffect(() => {
+      if (active) return undefined;
+      return bus.subscribe(() => {
+        try { if (isOpen(bus)) setActive(true); } catch (e) { /* ignore */ }
+      });
+    }, [active]);
+    return active ? React.createElement(Inner, props) : null;
+  }
+  LazyBusPanel.displayName = 'LazyBus(' + name + ')';
+  return LazyBusPanel;
+}
+
 /* v2.3.3736: the window that could not open.  Plain words, Reload and Close,
    in the middle of the play column (fixedBox), over the game but stopping
    nothing in it.  On the page's body (a portal), not where the window would

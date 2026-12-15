@@ -154,7 +154,7 @@ export function sizeTableJson(table) {
      '/world/objects/' v2.3.6744: the world's object sheets (81 files, their
                JSON, their pages and the manifest; PR 3c: wheelObjects.js,
                farmWorld.js and the ground worker's manifest ask through it) */
-export const PAGE_FAMILIES = Object.freeze(['/sfx/', '/icons/', '/world/objects/']);
+export const PAGE_FAMILIES = Object.freeze(['/sfx/', '/icons/', '/world/objects/', '/world/shapes/']);
 
 /** The page's rows: [address, version], sorted, for the addresses of
  *  `table` (a Map, versionTable's) under `prefixes`; `versionOf` (the

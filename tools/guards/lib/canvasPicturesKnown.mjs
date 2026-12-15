@@ -25,7 +25,6 @@ export const KNOWN = Object.freeze({
   'src/rendering/systems/ambientFx.js': 1,
   'src/rendering/systems/tileRenderer.js': 1,
   'src/rendering/systems/wheelMinimap.js': 2,
-  'src/rendering/weaponSprites.js': 1,
   'src/rendering/wheelBuildingIcons.js': 1,
   'src/rendering/wheelGround.js': 1,
   'src/rendering/wheelObjects.js': 1,

@@ -25,6 +25,7 @@ import { SPRINT_GRUNT } from './sprintGrunt.js';   /* v2.3.3455: the owner's spr
 import { EVENT_SOUNDS } from './eventSounds.js';   /* v2.3.3343: each creature its own death (monsterDeath) */
 import { OWNER_SOUNDS, OWNER_LOOPS } from './ownerSoundClips.js';   /* v2.3.3462: the owner's recordings for the sounds still needed */
 import { foldForGame } from './soundFold.js';   /* v2.3.3706: a stereo sound whose two sides are one is kept as one; v2.3.5045: a few ms at a time (`?foldgentle=0` in one go) */
+import { sfxDietLowRate, needsFullSample, finishSfxDiet } from './sfxDiet.js';   /* v2.3.7199: 24 kHz chimes/SFX (?sfx24k=0), mono SFX (?sfxmono=0), combat-slice pinning & wind-dunes trim */
 import { PINNED as SFX_PINNED, PREFETCH as SFX_PREFETCH, BUDGET_MB as SFX_BUDGET_MB, COLD_MS as SFX_COLD_MS, LATE_MS as SFX_LATE_MS, familyOf as sfxFamilyOf, makeLru as makeSfxLru, parseSfxCache, AHEAD as SFX_AHEAD_KEYS, AHEAD_WHEN as SFX_AHEAD_WHEN, parseSfxAhead } from './sfxCache.js';   /* v2.3.3714: decoded sound held only while it is needed (on by default since v2.3.3735; `?sfxcache=0` off) */
 /* v2.3.5006: AHEAD, AHEAD_WHEN, parseSfxAhead: the four slow decodes decoded ahead, not pinned (`?sfxahead=0` pins them); v2.3.6742: one import with the line above, so this file gained no statement for assetUrl's */
 import { makeVoiceCap, parseVoiceCap, exempt as voiceExempt } from './voiceCap.js';   /* v2.3.3727: a crowd of one sound starts as a few (`?voicecap`) */
@@ -37,646 +38,7 @@ import { bowSynth, bowDrawDemo } from './bowFeelSound.js';   /* v2.3.4802: the b
 /* ── Babel helper polyfill (from pre-transpiled source) ── */
 function _defineProperty(e, r, t) { return (r in e) ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
 
-/* ═══ COSMETIC MASKS — §MASK ═══ */
-/* Wearable face items. One active at a time. Stored in rpg._masks (owned) and rpg._activeMask */
-export const MASKS = [{
-  id: 'clown',
-  name: 'Clown Mask',
-  emoji: '🤡',
-  cost: 200,
-  minLvl: 1,
-  desc: 'Honk honk.',
-  colors: {
-    face: '#fff',
-    nose: '#ff0000',
-    cheeks: '#ff69b4',
-    eyes: '#2563eb'
-  }
-}, {
-  id: 'troll',
-  name: 'Troll Mask',
-  emoji: '👹',
-  cost: 350,
-  minLvl: 10,
-  desc: 'Chaos incarnate.',
-  colors: {
-    face: '#2d6b22',
-    horns: '#5d4037',
-    eyes: '#ff5e6c',
-    mouth: '#1a1a1a'
-  }
-}, {
-  id: 'anonymous',
-  name: 'Anonymous Mask',
-  emoji: '🎭',
-  cost: 500,
-  minLvl: 20,
-  desc: 'We are legion.',
-  colors: {
-    face: '#f5f0e1',
-    eyebrows: '#1a1a1a',
-    smile: '#cc0000',
-    cheeks: '#d4a9a9'
-  }
-}, {
-  id: 'skull',
-  name: 'Skull Mask',
-  emoji: '💀',
-  cost: 750,
-  minLvl: 30,
-  desc: 'Memento mori.',
-  colors: {
-    bone: '#e8e0d0',
-    shadow: '#1a1a1a',
-    cracks: '#8B8680',
-    teeth: '#fff'
-  }
-}, {
-  id: 'demon',
-  name: 'Demon Mask',
-  emoji: '👿',
-  cost: 1000,
-  minLvl: 40,
-  desc: 'From the deep.',
-  colors: {
-    face: '#8B0000',
-    horns: '#2a0000',
-    eyes: '#f5c542',
-    marks: '#ff5e6c'
-  }
-}, {
-  id: 'cat',
-  name: 'Cat Mask',
-  emoji: '😺',
-  cost: 150,
-  minLvl: 5,
-  desc: 'Purrfect disguise.',
-  colors: {
-    face: '#f5c542',
-    ears: '#ea580c',
-    nose: '#ff69b4',
-    whiskers: '#3a3a3a'
-  }
-}, {
-  id: 'robot',
-  name: 'Robot Visor',
-  emoji: '🤖',
-  cost: 600,
-  minLvl: 25,
-  desc: 'BEEP BOOP.',
-  colors: {
-    face: '#607D8B',
-    visor: '#00e5ff',
-    antenna: '#b0b0b0',
-    mouth: '#3dd497'
-  }
-}, {
-  id: 'ghost',
-  name: 'Ghost Sheet',
-  emoji: '👻',
-  cost: 300,
-  minLvl: 15,
-  desc: 'BOO!',
-  colors: {
-    face: '#f0f0f0',
-    eyes: '#1a1a1a',
-    blush: 'rgba(150,100,200,.3)'
-  }
-}, {
-  id: 'ninja',
-  name: 'Ninja Hood',
-  emoji: '🥷',
-  cost: 450,
-  minLvl: 20,
-  desc: 'Silent but deadly.',
-  colors: {
-    wrap: '#1a1a1a',
-    eyes: '#dc2626',
-    band: '#5b52ff'
-  }
-}, {
-  id: 'crown',
-  name: 'Royal Crown',
-  emoji: '👑',
-  cost: 2000,
-  minLvl: 50,
-  desc: 'Bow before me.',
-  colors: {
-    gold: '#f5c542',
-    jewel: '#dc2626',
-    trim: '#d4a030',
-    velvet: '#5b0000'
-  }
-}, {
-  id: 'alien',
-  name: 'Alien Head',
-  emoji: '👽',
-  cost: 400,
-  minLvl: 15,
-  desc: 'Take me to your leader.',
-  colors: {
-    face: '#90EE90',
-    eyes: '#1a1a1a',
-    mouth: '#2d6b22'
-  }
-}, {
-  id: 'pumpkin',
-  name: 'Pumpkin Head',
-  emoji: '🎃',
-  cost: 300,
-  minLvl: 10,
-  desc: 'Spooky season never ends.',
-  colors: {
-    face: '#FF7518',
-    eyes: '#f5c542',
-    stem: '#2d6b22',
-    mouth: '#1a1a1a'
-  }
-}, {
-  id: 'rage',
-  name: 'Rage Face',
-  emoji: '🤬',
-  cost: 500,
-  minLvl: 25,
-  desc: 'PURE ANGER.',
-  colors: {
-    face: '#dc2626',
-    eyes: '#fff',
-    brows: '#1a1a1a',
-    veins: '#8B0000'
-  }
-}, {
-  id: 'cool',
-  name: 'Cool Shades',
-  emoji: '😎',
-  cost: 250,
-  minLvl: 8,
-  desc: 'Deal with it.',
-  colors: {
-    lens: '#1a1a1a',
-    frame: '#333',
-    shine: 'rgba(255,255,255,.3)'
-  }
-}, {
-  id: 'monocle',
-  name: 'Distinguished',
-  emoji: '🧐',
-  cost: 800,
-  minLvl: 35,
-  desc: 'Quite.',
-  colors: {
-    glass: 'rgba(200,220,255,.3)',
-    frame: '#d4a030',
-    chain: '#f5c542'
-  }
-}];
-
-/* ═══ STAT-BASED VISUAL CHANGES — §STATVIS ═══ */
-/* Character appearance subtly changes based on stat allocation */
-export function getStatVisuals(rpg) {
-  if (!rpg) return {};
-  /* v2.3.1155: T1-only scoring — the retired T2 terms (ferocity /
-     elementalMastery / fortification / restoration / influence) were
-     ×0 for every live player since v2.3.910; the healer/leader
-     archetypes now key off vitality/mind spreads instead of dead
-     stats so they remain reachable. */
-  var power = rpg.power || 0,
-    vit = rpg.vitality || 0,
-    end = rpg.endurance || 0;
-  var agi = rpg.agility || 0,
-    mind = rpg.mind || 0;
-  var total = power + vit + end + agi + mind;
-  if (total < 10) return {}; /* no visible changes below 10 total */
-
-  /* Find dominant stat archetype */
-  var archetypes = [{
-    key: 'berserker',
-    score: power * 2,
-    color: '#dc2626',
-    glow: 'rgba(220,38,38,.15)',
-    scale: 1.08,
-    desc: 'bulkier arms'
-  }, {
-    key: 'tank',
-    score: vit * 2 + end,
-    color: '#607D8B',
-    glow: 'rgba(96,125,139,.12)',
-    scale: 1.12,
-    desc: 'wider torso'
-  }, {
-    key: 'mage',
-    score: mind * 2,
-    color: '#9333ea',
-    glow: 'rgba(147,51,234,.15)',
-    scale: 0.95,
-    desc: 'arcane aura'
-  }, {
-    key: 'rogue',
-    score: agi * 3,
-    color: '#22c55e',
-    glow: 'rgba(34,197,94,.1)',
-    scale: 0.92,
-    desc: 'sleeker frame'
-  }, {
-    key: 'healer',
-    score: vit + mind,
-    color: '#38bdf8',
-    glow: 'rgba(56,189,248,.12)',
-    scale: 1.0,
-    desc: 'gentle glow'
-  }, {
-    key: 'leader',
-    score: mind + agi,
-    color: '#f5c542',
-    glow: 'rgba(245,197,66,.1)',
-    scale: 1.0,
-    desc: 'commanding presence'
-  }];
-  archetypes.sort(function (a, b) {
-    return b.score - a.score;
-  });
-  var dominant = archetypes[0];
-  if (dominant.score < 15) return {}; /* need meaningful investment */
-
-  /* Intensity scales with how specialized (0-1) */
-  var intensity = Math.min(1, dominant.score / 150);
-  return {
-    archetype: dominant.key,
-    glowColor: dominant.glow,
-    accentColor: dominant.color,
-    bodyScale: 1 + (dominant.scale - 1) * intensity,
-    intensity: intensity,
-    /* Specific visual tweaks */
-    bulkArms: dominant.key === 'berserker' ? intensity * 3 : 0,
-    widerTorso: dominant.key === 'tank' ? intensity * 4 : 0,
-    slimmer: dominant.key === 'rogue' ? intensity * 2 : 0,
-    arcaneParticles: dominant.key === 'mage' ? Math.floor(intensity * 3) : 0,
-    healGlow: dominant.key === 'healer' ? intensity * 0.15 : 0,
-    crownGlow: dominant.key === 'leader' ? intensity * 0.12 : 0
-  };
-}
-
-/* Draw a mask on a head circle at (cx, cy) with radius r */
-export function drawMask(ctx, maskId, cx, cy, r, now) {
-  var mask = MASKS.find(function (m) {
-    return m.id === maskId;
-  });
-  if (!mask) return;
-  var c = mask.colors;
-  ctx.save();
-  if (maskId === 'clown') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.nose;
-    ctx.beginPath();
-    ctx.arc(cx, cy + 1, r * 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.cheeks;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.5, cy + r * 0.15, r * 0.2, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.5, cy + r * 0.15, r * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.3, cy - r * 0.2, r * 0.15, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.3, cy - r * 0.2, r * 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff0000';
-    ctx.fillRect(cx - r * 0.5, cy - r * 0.55, r, r * 0.15); /* red hair */
-  } else if (maskId === 'troll') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.horns;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.6, cy - r * 0.8);
-    ctx.lineTo(cx - r * 0.3, cy - r * 0.2);
-    ctx.lineTo(cx - r * 0.8, cy - r * 0.3);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.6, cy - r * 0.8);
-    ctx.lineTo(cx + r * 0.3, cy - r * 0.2);
-    ctx.lineTo(cx + r * 0.8, cy - r * 0.3);
-    ctx.fill();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.mouth;
-    ctx.fillRect(cx - r * 0.4, cy + r * 0.3, r * 0.8, r * 0.15);
-  } else if (maskId === 'anonymous') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.eyebrows;
-    ctx.fillRect(cx - r * 0.5, cy - r * 0.35, r * 0.35, 2);
-    ctx.fillRect(cx + r * 0.15, cy - r * 0.35, r * 0.35, 2);
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.1, r * 0.08, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = c.smile;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.35, cy + r * 0.2);
-    ctx.quadraticCurveTo(cx, cy + r * 0.55, cx + r * 0.35, cy + r * 0.2);
-    ctx.stroke();
-    ctx.fillStyle = c.cheeks;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.5, cy + r * 0.1, r * 0.12, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.5, cy + r * 0.1, r * 0.12, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (maskId === 'skull') {
-    ctx.fillStyle = c.bone;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.shadow;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.1, r * 0.2, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.shadow;
-    ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.15, r * 0.12, 0, Math.PI * 2);
-    ctx.fill(); /* nose */
-    ctx.fillStyle = c.teeth;
-    ctx.fillRect(cx - r * 0.35, cy + r * 0.4, r * 0.7, r * 0.12);
-    ctx.fillStyle = c.shadow;
-    for (var i = 0; i < 4; i++) ctx.fillRect(cx - r * 0.3 + i * r * 0.18, cy + r * 0.4, 1, r * 0.12); /* tooth gaps */
-  } else if (maskId === 'demon') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.horns;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.5, cy - r);
-    ctx.lineTo(cx - r * 0.2, cy - r * 0.4);
-    ctx.lineTo(cx - r * 0.7, cy - r * 0.5);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.5, cy - r);
-    ctx.lineTo(cx + r * 0.2, cy - r * 0.4);
-    ctx.lineTo(cx + r * 0.7, cy - r * 0.5);
-    ctx.fill();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = c.marks;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.5, cy);
-    ctx.lineTo(cx - r * 0.15, cy + r * 0.2);
-    ctx.moveTo(cx + r * 0.5, cy);
-    ctx.lineTo(cx + r * 0.15, cy + r * 0.2);
-    ctx.stroke();
-  } else if (maskId === 'cat') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.ears;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.7, cy - r * 0.9);
-    ctx.lineTo(cx - r * 0.2, cy - r * 0.5);
-    ctx.lineTo(cx - r * 0.6, cy - r * 0.3);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.7, cy - r * 0.9);
-    ctx.lineTo(cx + r * 0.2, cy - r * 0.5);
-    ctx.lineTo(cx + r * 0.6, cy - r * 0.3);
-    ctx.fill();
-    ctx.fillStyle = c.nose;
-    ctx.beginPath();
-    ctx.arc(cx, cy + r * 0.05, r * 0.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = c.whiskers;
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.15, cy + r * 0.1);
-    ctx.lineTo(cx - r * 0.8, cy);
-    ctx.moveTo(cx - r * 0.15, cy + r * 0.2);
-    ctx.lineTo(cx - r * 0.8, cy + r * 0.2);
-    ctx.moveTo(cx + r * 0.15, cy + r * 0.1);
-    ctx.lineTo(cx + r * 0.8, cy);
-    ctx.moveTo(cx + r * 0.15, cy + r * 0.2);
-    ctx.lineTo(cx + r * 0.8, cy + r * 0.2);
-    ctx.stroke();
-    ctx.fillStyle = '#1a1a2e';
-    ctx.beginPath();
-    ctx.ellipse(cx - r * 0.25, cy - r * 0.15, r * 0.08, r * 0.15, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + r * 0.25, cy - r * 0.15, r * 0.08, r * 0.15, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (maskId === 'robot') {
-    ctx.fillStyle = c.face;
-    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    ctx.fillStyle = c.visor;
-    ctx.fillRect(cx - r * 0.7, cy - r * 0.3, r * 1.4, r * 0.35);
-    var scanX = cx - r * 0.6 + now / 20 % r * 1.2;
-    ctx.fillStyle = '#fff';
-    ctx.globalAlpha = 0.4;
-    ctx.fillRect(scanX, cy - r * 0.3, 2, r * 0.35);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = c.antenna;
-    ctx.fillRect(cx - 1, cy - r - 4, 2, 6);
-    ctx.fillStyle = '#ff0000';
-    ctx.beginPath();
-    ctx.arc(cx, cy - r - 5, 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.mouth;
-    ctx.fillRect(cx - r * 0.3, cy + r * 0.4, r * 0.6, 2);
-    ctx.fillRect(cx - r * 0.3, cy + r * 0.5, r * 0.6, 2);
-  } else if (maskId === 'ghost') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy - r * 0.1, r * 1.1, 0, Math.PI * 2);
-    ctx.fill();
-    /* Wavy bottom */
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 1.1, cy + r * 0.3);
-    for (var w = 0; w < 6; w++) ctx.quadraticCurveTo(cx - r + w * r * 0.4, cy + r * (0.8 + Math.sin(now / 300 + w) * 0.15), cx - r + (w + 0.5) * r * 0.4, cy + r * 0.5);
-    ctx.lineTo(cx + r * 1.1, cy + r * 0.3);
-    ctx.fill();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.ellipse(cx - r * 0.3, cy - r * 0.15, r * 0.15, r * 0.22, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + r * 0.3, cy - r * 0.15, r * 0.15, r * 0.22, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (maskId === 'ninja') {
-    ctx.fillStyle = c.wrap;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.band;
-    ctx.fillRect(cx - r, cy + r * 0.55, r * 2, r * 0.25);
-    ctx.fillStyle = c.eyes;
-    ctx.fillRect(cx - r * 0.6, cy - r * 0.15, r * 1.2, r * 0.22);
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.05, r * 0.08, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.05, r * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (maskId === 'crown') {
-    /* Crown sits on top of head, doesn't replace it */
-    ctx.fillStyle = c.gold;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.8, cy - r * 0.3);
-    ctx.lineTo(cx - r * 0.6, cy - r * 1.1);
-    ctx.lineTo(cx - r * 0.25, cy - r * 0.7);
-    ctx.lineTo(cx, cy - r * 1.2);
-    ctx.lineTo(cx + r * 0.25, cy - r * 0.7);
-    ctx.lineTo(cx + r * 0.6, cy - r * 1.1);
-    ctx.lineTo(cx + r * 0.8, cy - r * 0.3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = c.jewel;
-    ctx.beginPath();
-    ctx.arc(cx, cy - r * 0.85, r * 0.12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#3498DB';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.4, cy - r * 0.55, r * 0.08, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.4, cy - r * 0.55, r * 0.08, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = c.trim;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(cx - r * 0.8, cy - r * 0.3, r * 1.6, r * 0.15);
-  } else if (maskId === 'alien') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - r * 0.1, r * 0.85, r * 1.1, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.ellipse(cx - r * 0.3, cy - r * 0.2, r * 0.2, r * 0.12, -0.3, 0, Math.PI * 2);
-    ctx.ellipse(cx + r * 0.3, cy - r * 0.2, r * 0.2, r * 0.12, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = c.mouth;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r * 0.3, r * 0.15, r * 0.06, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (maskId === 'pumpkin') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.05, 0, Math.PI * 2);
-    ctx.fill();
-    /* Ridges */
-    ctx.strokeStyle = '#CC5500';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);
-    ctx.lineTo(cx, cy + r);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.5, cy - r * 0.9);
-    ctx.lineTo(cx - r * 0.5, cy + r * 0.9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.5, cy - r * 0.9);
-    ctx.lineTo(cx + r * 0.5, cy + r * 0.9);
-    ctx.stroke();
-    /* Face */
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.45, cy - r * 0.3);
-    ctx.lineTo(cx - r * 0.2, cy - r * 0.1);
-    ctx.lineTo(cx - r * 0.45, cy - r * 0.05);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.45, cy - r * 0.3);
-    ctx.lineTo(cx + r * 0.2, cy - r * 0.1);
-    ctx.lineTo(cx + r * 0.45, cy - r * 0.05);
-    ctx.fill();
-    ctx.fillStyle = c.mouth;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.4, cy + r * 0.2);
-    for (var t = 0; t < 5; t++) ctx.lineTo(cx - r * 0.4 + t * r * 0.2, cy + r * (t % 2 === 0 ? 0.2 : 0.45));
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = c.stem;
-    ctx.fillRect(cx - 2, cy - r * 1.1, 4, r * 0.2);
-  } else if (maskId === 'rage') {
-    ctx.fillStyle = c.face;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    /* Angry brows */
-    ctx.fillStyle = c.brows;
-    ctx.save();
-    ctx.translate(cx - r * 0.3, cy - r * 0.35);
-    ctx.rotate(-0.3);
-    ctx.fillRect(-r * 0.25, 0, r * 0.4, r * 0.08);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(cx + r * 0.3, cy - r * 0.35);
-    ctx.rotate(0.3);
-    ctx.fillRect(-r * 0.15, 0, r * 0.4, r * 0.08);
-    ctx.restore();
-    ctx.fillStyle = c.eyes;
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.1, r * 0.12, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.08, r * 0.06, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.25, cy - r * 0.08, r * 0.06, 0, Math.PI * 2);
-    ctx.fill();
-    /* Veins */
-    ctx.strokeStyle = c.veins;
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.6, cy - r * 0.4);
-    ctx.lineTo(cx - r * 0.35, cy - r * 0.2);
-    ctx.moveTo(cx + r * 0.6, cy - r * 0.4);
-    ctx.lineTo(cx + r * 0.35, cy - r * 0.2);
-    ctx.stroke();
-    /* Gritting teeth */
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(cx - r * 0.35, cy + r * 0.3, r * 0.7, r * 0.15);
-    ctx.fillStyle = '#1a1a1a';
-    for (var _i13 = 0; _i13 < 5; _i13++) ctx.fillRect(cx - r * 0.3 + _i13 * r * 0.15, cy + r * 0.3, 1, r * 0.15);
-  } else if (maskId === 'cool') {
-    /* Sunglasses on top of normal face */
-    ctx.fillStyle = c.frame;
-    ctx.fillRect(cx - r * 0.8, cy - r * 0.3, r * 1.6, r * 0.08);
-    ctx.fillStyle = c.lens;
-    ctx.fillRect(cx - r * 0.7, cy - r * 0.25, r * 0.55, r * 0.35);
-    ctx.fillRect(cx + r * 0.15, cy - r * 0.25, r * 0.55, r * 0.35);
-    ctx.fillStyle = c.shine;
-    ctx.fillRect(cx - r * 0.65, cy - r * 0.22, r * 0.15, r * 0.08);
-    ctx.fillRect(cx + r * 0.2, cy - r * 0.22, r * 0.15, r * 0.08);
-  } else if (maskId === 'monocle') {
-    /* Monocle over right eye */
-    ctx.strokeStyle = c.frame;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.25, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = c.glass;
-    ctx.beginPath();
-    ctx.arc(cx + r * 0.25, cy - r * 0.1, r * 0.24, 0, Math.PI * 2);
-    ctx.fill();
-    /* Chain */
-    ctx.strokeStyle = c.chain;
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.25, cy + r * 0.15);
-    ctx.quadraticCurveTo(cx + r * 0.5, cy + r * 0.5, cx + r * 0.1, cy + r * 0.7);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
+/* v2.3.7199: dead cosmetic MASKS & drawMask (zero callers) removed. */
 
 /* Generate a zone map. Town has buildings+paths. Combat zones have themed terrain. */
 export function generateZoneMap(zoneId) {
@@ -3073,7 +2435,7 @@ BT_AUDIO.SFX_MANIFEST = {
   'arrow-hit':     '/sfx/bow/arrow-hit.mp3',
   'magic-cast':    '/sfx/magic/magic-cast.mp3',
   'magic-hit':     '/sfx/magic/magic-hit.mp3',
-  'magic-hit2':    '/sfx/magic/magic-hit2.mp3',
+  'magic-hit2':    '/sfx/magic/magic-hit.mp3',   /* v2.3.7199: byte-identical to magic-hit.mp3; tag dedupe saves 0.38 MB */
   'monster-death': '/sfx/monster/Monster%20death-bony.mp3',   /* v2.3.6742: the space written %20, so the build can read the address whole and give it its version (a space reads as a sentence: tools/assets/stamp.mjs readAddress) */
   'slime-projectile-hit': '/sfx/monster/slime-projectile-hit.mp3',
   'monster-hit':   '/sfx/monster/monster-hit.mp3',
@@ -3403,7 +2765,7 @@ BT_AUDIO.LOW_RATE_SFX = (function () {
   return o;
 })();
 BT_AUDIO._lowRate = function (key) {
-  return !!(this.LOW_RATE_SFX[key] || /^(zoneamb|amb)-/.test(key));
+  return !!(this.LOW_RATE_SFX[key] || /^(zoneamb|amb)-/.test(key) || sfxDietLowRate(key));
 };
 
 /* Regular sword-hit alternation. The two samples cycle so a flurry of hits
@@ -4340,7 +3702,9 @@ BT_AUDIO.loadSample = function (key, url) {
      and 'fishing-fish-on-hook' (0.95 MB each), 'lure-drop' and
      'fishing-lure-drop'.  A key whose file another key holds, or is fetching,
      at the same rate, now takes that buffer (decodedMB counts it once). */
-  var tag = (url = assetUrl(url)) + (this._lowRate(key) ? '@low' : '');
+  var isFull = key.endsWith('@full');
+  var baseKey = isFull ? key.slice(0, -5) : key;
+  var tag = (url = assetUrl(url)) + (this._lowRate(key) ? '@low' : '') + (isFull ? '@full' : '');
   if (!this._sampleTag) { this._sampleTag = Object.create(null); this._tagLoads = Object.create(null); }
   for (var k in this._sampleTag) {
     if (this._sampleTag[k] === tag && this._samples[k]) {
@@ -4355,7 +3719,7 @@ BT_AUDIO.loadSample = function (key, url) {
     var low = this._lowRate(key);
     /* v2.3.3714: with the sound cache on, the file's bytes come from the ones
        it holds (fetched once); off, or a pinned one, fetched as before */
-    p = this._tagLoads[tag] = (this.SFX_CACHE && !this._sfxPinned[key] && this.SFX_MANIFEST[key] ? this._sfxRead(url) : fetch(url).then(function (r) { return r.arrayBuffer(); }))
+    p = this._tagLoads[tag] = (this.SFX_CACHE && !this._sfxPinned[key] && this.SFX_MANIFEST[baseKey] ? this._sfxRead(url) : fetch(url).then(function (r) { return r.arrayBuffer(); }))
       .then(function (buf) {
         return new Promise(function (resolve, reject) {
           if (low) self._decodeLow(buf, resolve, reject);
@@ -4389,7 +3753,9 @@ BT_AUDIO._folded = [];
 BT_AUDIO._fold = function (b, key) {
   if (!b || this._stereoSfx) return b;
   var ctx = this.ctx, self = this;
-  return foldForGame(b, function (c, n, r) { return ctx.createBuffer(c, n, r); }, function (out) { if (out !== b) self._folded.push({ key: key, savedBytes: b.length * 4 }); });
+  var mk = function (c, n, r) { return ctx.createBuffer(c, n, r); };
+  var res = foldForGame(b, function (c, n, r) { return ctx.createBuffer(c, n, r); }, function (out) { if (out !== b) self._folded.push({ key: key, savedBytes: b.length * 4 }); });
+  return finishSfxDiet(res, b, key, mk, function (out, prev) { self._folded.push({ key: key, savedBytes: prev.length * 4 }); }, this._sfxPinned, this.SFX_CACHE, this._stereoSfx);
 };
 try {
   if (typeof location !== 'undefined' && /[?&]stereosfx\b/.test(location.search || '')) BT_AUDIO._stereoSfx = true;
@@ -4520,7 +3886,8 @@ BT_AUDIO._sfxRead = function (url) {
    (every key of theirs that is not pinned -- a playing source keeps its own
    buffer, so nothing sounding is cut). */
 BT_AUDIO._sfxKeep = function (key, tag, buf) {
-  if (!this.SFX_CACHE || this._sfxPinned[key] || !this.SFX_MANIFEST[key]) return;
+  var baseKey = key.endsWith('@full') ? key.slice(0, -5) : key;
+  if (!this.SFX_CACHE || this._sfxPinned[key] || !this.SFX_MANIFEST[baseKey]) return;
   if (this._sfxPinnedTag(tag)) return;   /* a pinned key's file too */
   if (!this._sfxLru) this._sfxLru = makeSfxLru(this.SFX_CACHE_MB * 1048576);
   var out = this._sfxLru.add(tag, this._bufBytes(buf));
@@ -4936,6 +4303,12 @@ BT_AUDIO.startSfxLoop = function (key, vol, bus) {
      and starts when the world is drawn */
   if (this.soundGateClosed()) { this._gateLoops[key] = [vol, bus]; return; }
   var buf = this._samples[key];
+  if (buf && buf.__btSliceSec > 0) {
+    var _fk = key + '@full';
+    buf = this._samples[_fk];
+    if (buf && this.SFX_CACHE) this._sfxTouch(_fk);
+    if (!buf) { var _fu = this.SFX_MANIFEST[key]; if (_fu) this.loadSample(_fk, _fu); return; }
+  }
   /* v2.3.3714: a loop's start is a family's first sound too (the river under
      a cast warms the reel), with the sound cache on */
   if (this.SFX_CACHE && !this._sfxLoopSeen) this._sfxLoopSeen = Object.create(null);
@@ -6012,6 +5385,16 @@ BT_AUDIO.play = function (key, opts) {
     _st.played[key] = (_st.played[key] || 0) + 1;
     if (_st.played[key] === 1) { var _fam = sfxFamilyOf(key); if (_fam.length) this.sfxPrefetch(_fam); }
     if (buf) this._sfxTouch(key);
+  }
+  if (needsFullSample(buf, opts)) {
+    var _fk = key + '@full', _fu = this.SFX_MANIFEST[key];
+    buf = this._samples[_fk];
+    if (buf && this.SFX_CACHE) this._sfxTouch(_fk);
+    else {
+      if (_fu && this.SFX_CACHE) { try { return this._playCold(_fk, _fu, opts); } catch (e) { return null; } }
+      if (_fu) this.loadSample(_fk, _fu);
+      return null;
+    }
   }
   if (!buf) {
     // Lazily load on first miss so a sound is at least cached for next time.

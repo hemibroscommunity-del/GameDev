@@ -100,8 +100,8 @@
  * before the Wheel opened (behind its loading screen); the lines and marks
  * are drawn once from numbers.
  */
-import { Container, Graphics, Sprite, Texture, CanvasSource, Text, Assets } from 'pixi.js';
-import { wheelOverviewLands, wheelMapInfo, wheelHere, wheelObjectsInfo, wheelLocalLands } from '@/game/wheelTrial.js';
+import { Container, Graphics, Sprite, Texture, CanvasSource, ImageSource, Text, Assets } from 'pixi.js';
+import { wheelOverviewLands, watchOverviewCanvas, wheelMapInfo, wheelHere, wheelObjectsInfo, wheelLocalLands } from '@/game/wheelTrial.js';
 import { wheelTownDoors } from '@/game/wheelTownDoors.js';   /* v2.3.3146: the town's buildings */
 import { questRoutePoint } from '@/game/questRoute.js';   /* v2.3.2990: the quest's way */
 import { starCue } from '@/ui/starCue.js';                 /* v2.3.3872: a new star, shown */
@@ -678,7 +678,12 @@ export class WheelMinimap {
     if (!c || !c.width) return;
     /* a fresh source, as wheelGround.js makes its own (never Texture.from
        a canvas: that one is cached by the canvas and shared) */
-    const tex = new Texture({ source: new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' }) });
+    const isImg = typeof HTMLImageElement !== 'undefined' && c instanceof HTMLImageElement;
+    const src = isImg
+      ? new ImageSource({ resource: c, resolution: 1, scaleMode: 'linear' })
+      : new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' });
+    if (!isImg) watchOverviewCanvas(c, (img) => { if (!src.destroyed && src.resource === c) src.resource = img; });
+    const tex = new Texture({ source: src });
     const s = new Sprite(tex);
     s.width = map.worldW * SCALE; s.height = map.worldH * SCALE;
     /* a touch darker than the ground, so every mark on it reads --

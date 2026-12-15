@@ -11,10 +11,23 @@
    entry) fall back to the initial disc, which the spec allows. */
 import { portraitDataUrl, portraitOptsFromPeer } from '../../../rendering/characterPortrait.js';   /* v2.3.2690: + the shared recipe */
 
-const cache = Object.create(null); /* fid -> { key, url, pending } */
+const _CAP = 48;
+const cache = Object.create(null); /* fid -> { key, url, pending, at } */
+const _now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+function _evictIfOver() {
+  const keys = Object.keys(cache);
+  if (keys.length <= _CAP) return;
+  let oldest = keys[0], minAt = cache[oldest].at || 0;
+  for (let i = 1; i < keys.length; i++) {
+    const at = cache[keys[i]].at || 0;
+    if (at < minAt) { minAt = at; oldest = keys[i]; }
+  }
+  delete cache[oldest];
+}
 
 export function friendPortrait(fid, peer, onReady) {
   const c = cache[fid];
+  if (c) c.at = _now();
   if (!peer) return (c && c.url) || null;
   /* ═══ v2.3.2690: THE SHARED RECIPE, AND THE KEY IS WHAT IT DRAWS ═══
      This tile kept its own hand-written copy of "somebody else's portrait"
@@ -27,9 +40,10 @@ export function friendPortrait(fid, peer, onReady) {
   const opts = portraitOptsFromPeer(peer);
   const key = JSON.stringify(opts);
   if (c && (c.key === key || c.pending === key)) return c.url || null;
-  cache[fid] = { ...(c || {}), pending: key };
+  cache[fid] = { ...(c || {}), pending: key, at: _now() };
+  _evictIfOver();
   portraitDataUrl(opts, true).then(url => {
-    if (url) { cache[fid] = { key, url }; if (onReady) onReady(); }
+    if (url) { cache[fid] = { key, url, at: _now() }; _evictIfOver(); if (onReady) onReady(); }
     else if (cache[fid]) cache[fid].pending = null;
   }).catch(() => { if (cache[fid]) cache[fid].pending = null; });
   return (c && c.url) || null;

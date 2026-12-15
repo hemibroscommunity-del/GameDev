@@ -44,7 +44,8 @@ import { isWheelTrialZone } from '@/game/worldTrial.js';          /* v2.3.3000: 
 import { wheelHere, wheelGroundAt } from '@/game/wheelTrial.js';
 import { fxTex, SOFTBOX_EDGE } from './worldFxTextures.js';
 import { ZONES } from '@/data/zones.js';
-import { GROUND_GRID, GROUND_COLORS } from '@/data/groundColors.js';   /* v2.3.2825: the ground's own colour, baked */
+/* v2.3.7199: groundColors.js (45.5 KB of non-Wheel zone RGB tables) is loaded
+   lazily on demand when groundColorAt() is called in a non-Wheel zone. */
 import { deathCrumble } from './deathCrumble.js';
 import { frameBounds } from './gearSheets.js';   /* v2.3.2870: a cropped monster's whole-cell box */
 import { jumpActive } from '@/game/jump.js';
@@ -210,7 +211,17 @@ const shade = (hex, k) => (Math.round(((hex >> 16) & 255) * k) << 16) | (Math.ro
    Returns the raw ground RGB, -1 for water (no dust), or null (no grid). */
 const _groundCache = Object.create(null);
 function groundColorAt(zone, x, y) {
-  if (!zone || !Object.prototype.hasOwnProperty.call(GROUND_COLORS, zone)) return null;
+  if (!zone || zone === 'wheel') return null;
+  const mod = _groundCache.__mod;
+  if (!mod) {
+    if (!_groundCache.__loading) {
+      _groundCache.__loading = true;
+      import('@/data/groundColors.js').then((m) => { _groundCache.__mod = m; }).catch(() => { _groundCache.__loading = false; });
+    }
+    return null;
+  }
+  const GROUND_COLORS = mod.GROUND_COLORS, GROUND_GRID = mod.GROUND_GRID;
+  if (!Object.prototype.hasOwnProperty.call(GROUND_COLORS, zone)) return null;
   let g = _groundCache[zone];
   if (!g) {
     try {

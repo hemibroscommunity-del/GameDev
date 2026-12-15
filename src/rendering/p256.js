@@ -526,6 +526,15 @@ export function unpack(src) {
   }).catch(() => { _pk.failed++; P.out = null; return false; });
   return P.out;
 }
+/* v2.3.7199: townPlots and trees palette sources can ride the same post-GPU
+   deflate queue to free ~2.5 MB of raw buffers; ?plotpack=0 keeps them raw. */
+const PLOT_PACK_ON = !sw('plotpack');
+export function queueSourcePack(src) {
+  if (!PLOT_PACK_ON || !WANTED || typeof CompressionStream === 'undefined' || !src || src.destroyed) return false;
+  src.autoGarbageCollect = false;
+  _toPack.add(src);
+  return true;
+}
 addPictureRestorer(() => Promise.all([..._packed].map((s) => unpack(s))));
 
 let _upInstalled = false;

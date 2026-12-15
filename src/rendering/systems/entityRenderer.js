@@ -809,7 +809,7 @@ export function drawNodeHpBar(layer, holder, bar) {
    north, northeast, south, southwest); W / NW / SE render via mirror.
    Currently hard-coded to the `test-1` NFT for demo; later this will
    read the active player's NFT ID from R.nftId or similar. */
-const TRAIT_NFT_ID = 'test-1';
+/* v2.3.7199: TRAIT_NFT_ID removed with dead _ensureTraitTextures() */
 /* v2.3.708: bumped for the regenerated NE jog body-tops/body-anchors. */
 /* v2.3.1394: bumped — bandana gains hairmask/*.png + clipsHair in meta.json
    (owner: hair not clipped under the bandana on NE/NW).
@@ -888,6 +888,16 @@ function _traitGaveUp(e) {
   const n = e.retries || 0;
   e.retryAt = Date.now() + TRAIT_RETRY_LATER_MS[Math.min(n, TRAIT_RETRY_LATER_MS.length - 1)];
 }
+/* v2.3.7199: front-only traits ship no north/northeast PNGs (eyestyle and
+   facialhair have no north/northeast; eyewear has no north, and golden-monocle
+   has no northeast). Skip fetching nonexistent directions on cold load (-42
+   guaranteed 404 requests); if meta.json later declares an anchor for any
+   unstarted dir, _fetchTraitMeta kicks it then. */
+function _traitShippedDirs(category, id) {
+  if (category === 'eyestyle' || category === 'facialhair') return ['east', 'south', 'southwest'];
+  if (category === 'eyewear') return id === 'golden-monocle' ? ['east', 'south', 'southwest'] : ['east', 'northeast', 'south', 'southwest'];
+  return ['east', 'north', 'northeast', 'south', 'southwest'];
+}
 function _ensureTraitLoaded(category, id) {
   if (!id || id === 'none') return null;
   const key = category + '/' + id;
@@ -901,9 +911,12 @@ function _ensureTraitLoaded(category, id) {
   }
   if (!e.loadStarted) {
     e.loadStarted = true;
+    const dirs = _traitShippedDirs(category, id);
+    e.startedDirs = Object.create(null);
+    for (const d of dirs) e.startedDirs[d] = true;
     _fetchTraitMeta(e, category, id, 0, 0);
     /* v2.3.2776: the per-dir loads are kept, so preloadTraits can await them */
-    e.ready = Promise.allSettled(Object.keys(e.tex).map((dir) => _loadTraitDir(e, category, id, dir, 0)));
+    e.ready = Promise.allSettled(dirs.map((dir) => _loadTraitDir(e, category, id, dir, 0)));
   }
   /* v2.3.3606: given up on, and its time come round: another round */
   if (e.retryAt && Date.now() >= e.retryAt) {
@@ -934,7 +947,23 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
   fetch(`/sprites/traits/${category}/${id}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)
     .then(r => r.ok ? r.json() : null)
-    .then(j => { if (timer) clearTimeout(timer); if (j) { e.meta = _traitMetaLean(j); return; } again(); })
+    .then(j => {
+      if (timer) clearTimeout(timer);
+      if (j) {
+        e.meta = _traitMetaLean(j);
+        if (e.meta && e.meta.anchors) {
+          for (const d of Object.keys(e.tex)) {
+            if (e.meta.anchors[d] && !(e.startedDirs && e.startedDirs[d])) {
+              if (!e.startedDirs) e.startedDirs = Object.create(null);
+              e.startedDirs[d] = true;
+              _loadTraitDir(e, category, id, d, 0);
+            }
+          }
+        }
+        return;
+      }
+      again();
+    })
     .catch(() => { if (timer) clearTimeout(timer); again(); });
 }
 /* ═══ v2.3.5007: A HEAD PIECE'S NOTES ARE NOT KEPT ═══
@@ -4932,48 +4961,8 @@ function _lookupBodyTop(pose, dir, frame) {
   /* v2.3.3880: the head's own crown where the topmost pixel is a fist (headCrowns.js, TRAPS §100) */
   return headCrown(_bodyTops, pose, dir, frame);
 }
-const _traitTex = { east: null, north: null, northeast: null, south: null, southwest: null };
-/* v2.3.264: faceless mannequin textures used as the stand-pose body
-   when a trait is active.  The default player body has baked-in face
-   features that show through any trait overlay; swapping to the
-   mannequin gives the trait a faceless head to land on.  Only stand
-   pose has mannequin assets so far -- jog/hit/pickup still use the
-   default body sheets. */
-const _mannequinTex = { east: null, north: null, northeast: null, south: null, southwest: null };
-/* Per-direction trait metadata: bbox + bbox-center anchor.  Computed
-   by Python at extract time; the renderer uses anchor / 256 to place
-   the trait's center on the body's head anchor regardless of AI
-   drift in the original extraction. */
-let _traitMeta = null;
-let _traitLoadStarted = false;
-function _ensureTraitTextures() {
-  if (_traitLoadStarted) return;
-  _traitLoadStarted = true;
-  fetch(`/sprites/traits/nft/${TRAIT_NFT_ID}/meta.json?v=${TRAIT_VER}`)
-    .then(r => r.ok ? r.json() : null)
-    .then(j => { if (j) _traitMeta = j; })
-    .catch(() => {});
-  for (const dir of Object.keys(_traitTex)) {
-    Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)
-      .then(t => {
-        _traitTex[dir] = t;
-        if (t && t.source) {
-          t.source.scaleMode = 'linear';
-          t.source.autoGenerateMipmaps = true;
-        }
-      })
-      .catch(() => {});
-    Assets.load(`/sprites/player-naked/stand-${dir}.png?v=${TRAIT_VER}`)
-      .then(t => {
-        _mannequinTex[dir] = t;
-        if (t && t.source) {
-          t.source.scaleMode = 'linear';
-          t.source.autoGenerateMipmaps = true;
-        }
-      })
-      .catch(() => {});
-  }
-}
+/* v2.3.7199: dead write-only _traitTex/_mannequinTex/_traitMeta/_ensureTraitTextures
+   removed (-2.50 MB artCache, -11 startup HTTP requests; zero readers in src/). */
 
 /* Heart-icon HUD: drawn above the head of player + monsters whenever
    curHp < maxHp (or within HOLD_MS of last hp change for the player).
@@ -5042,7 +5031,6 @@ export function preloadTraits() {
     own.push(coloredEyeStyleReady(getEyeStyle(), getEyeColor()));
     const _mask = _ensureHairMaskLoaded(getHeadwear());
     if (_mask && _mask.ready) own.push(_mask.ready);
-    _ensureTraitTextures();
     _ensureHudBarTextures();
   } catch (e) { /* individual warms are best-effort */ }
   /* Await the base art via Assets' per-URL dedup (same URLs the ensure

@@ -82,15 +82,21 @@ function prizeIcon(p) {
   if (p.kind === 'armor' && p.piece) return armorIconFor(p.piece.slot === 'legsArmor' ? 'legsArmor' : 'armor', p.piece.mat);
   return null;
 }
-/* Warm the prize icons once, at mount (the app shell mounts this at boot), so
-   the reveal never waits on a fetch. */
+/* Warm the prize icons lazily when the chest opens, releasing refs once settled. */
 const _warm = [];
 function warmPrizeIcons() {
   if (_warm.length || typeof Image === 'undefined') return;
   const urls = [thumbFor('fish_minnow'), thumbFor('rare_gem'),
     armorIconFor('armor', 'copper'), armorIconFor('legsArmor', 'copper'),
     armorIconFor('armor', 'iron'), armorIconFor('legsArmor', 'iron')];
-  for (const u of urls) { if (!u) continue; const i = new Image(); i.src = u; _warm.push(i); }
+  for (const u of urls) {
+    if (!u) continue;
+    const i = new Image();
+    const idx = _warm.length;
+    _warm.push(i);
+    i.onload = i.onerror = () => { _warm[idx] = null; };
+    i.src = u;
+  }
 }
 
 const chestCount = () => {
@@ -120,7 +126,7 @@ export const ChestReveal = () => {
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
-  useEffect(() => { warmPrizeIcons(); return chestRevealBus.subscribe(setBus); }, []);
+  useEffect(() => chestRevealBus.subscribe(setBus), []);
   useEffect(() => () => clearTimers(), []);
 
   /* ═══ v2.3.3140: NO LOGIN OFFER ANY MORE ═══
@@ -135,6 +141,7 @@ export const ChestReveal = () => {
   /* v2.3.7182: only poll stacked chest count while the window is actually open */
   useEffect(() => {
     if (!bus.open) return undefined;
+    warmPrizeIcons();
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       tick((n) => n + 1);

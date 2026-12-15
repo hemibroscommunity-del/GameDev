@@ -282,7 +282,6 @@ const LIST = {
   'src/rendering/systems/entityRenderer.js': {
     _fetchTraitMeta: ['own', 1, "a head piece's meta.json: aborted at 15 s, into the pieces' rounds"],
     _fetchLimited: ['own', 1, "the body's placement tables: BODY_DATA_TIMEOUT_MS, retried by _ensureBodyData's rounds"],
-    _ensureTraitTextures: ['once', 3, "the NFT trait's meta.json and pictures and the mannequin's: no time limit, no retry"],
   },
 
   /* -- the candidates and the rest -- */
@@ -290,6 +289,7 @@ const LIST = {
   'src/game/characterCreatorEffects.js': { '*': ['warm', 1, "the intro video's poster, warmed"] },
   'src/game/dungeonArt.js': { load: ['once', 1, "a dungeon arena's walls, things and chest: no time limit, no retry (a failure is null)"] },
   'src/game/wheelDungeons.js': { loadDungeonFloor: ['once', 2, "a dungeon's floor picture and the ground manifest read before it: no time limit, no retry"] },
+  'src/game/wheelTrial.js': { _shrinkOverview: ['local', 1, "the wheel overview canvas's own pixels encoded as an <img> (a blob/data URL)"] },
   /* v2.3.4676: worldTrial.js's two loads and chunkGround.js went with `?trial=world` (the island trial, deleted) */
   'src/rendering/characterPortrait.js': {
     loadImage: ['once', 1, "the portrait's pictures: no time limit; a failure stays in the cache"],

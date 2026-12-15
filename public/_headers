@@ -143,3 +143,16 @@
 # year of immutable is safe.  Held by tools/guards/keep-sfx.test.mjs.
 /world/objects/*
   Cache-Control: public, max-age=31536000, immutable
+
+# v2.3.7199: /audio/* (14/14 table-versioned, 0 hand, 0 bare in KEEP-requests.md),
+# /intro/* (2/2 table-versioned, 0 hand, 0 bare), and /world/shapes/* (every
+# shape URL routed through assetUrl() with '/world/shapes/' in PAGE_FAMILIES).
+/audio/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/intro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/world/shapes/*
+  Cache-Control: public, max-age=31536000, immutable
+

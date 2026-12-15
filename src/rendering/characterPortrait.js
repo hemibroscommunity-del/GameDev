@@ -176,30 +176,51 @@ function loadTraitBest(cat, id, dir) {
   return loadImage(traitUrlHi(cat, id, dir)).catch(() => loadImage(traitUrl(cat, id, dir))).catch(() => null);
 }
 
-/* ── tiny async caches ── */
+/* ── tiny async LRU caches (v2.3.7199: bounded caps prevent unbounded session growth) ── */
+const _IMG_CAP = 96;
+const _META_CAP = 96;
 const _imgCache = new Map();            // url -> Promise<HTMLImageElement>
 const _metaCache = new Map();           // 'cat/id' -> Promise<meta|null>
 let _bodyTopsPromise = null;
 
+function _lruTrim(map, cap) {
+  while (map.size > cap) map.delete(map.keys().next().value);
+}
+
 function loadImage(url) {
-  if (_imgCache.has(url)) return _imgCache.get(url);
+  if (_imgCache.has(url)) {
+    const p = _imgCache.get(url);
+    _imgCache.delete(url);
+    _imgCache.set(url, p);
+    return p;
+  }
   const p = new Promise((res, rej) => {
     const im = new Image();
     im.onload = () => res(im);
-    im.onerror = rej;
+    im.onerror = (err) => {
+      if (_imgCache.get(url) === p) _imgCache.delete(url);
+      rej(err);
+    };
     im.src = url;
   });
   _imgCache.set(url, p);
+  _lruTrim(_imgCache, _IMG_CAP);
   return p;
 }
 
 function loadMeta(cat, id) {
   const key = cat + '/' + id;
-  if (_metaCache.has(key)) return _metaCache.get(key);
+  if (_metaCache.has(key)) {
+    const p = _metaCache.get(key);
+    _metaCache.delete(key);
+    _metaCache.set(key, p);
+    return p;
+  }
   const p = fetch(`/sprites/traits/${cat}/${id}/meta.json?v=${TRAIT_VER}`)
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   _metaCache.set(key, p);
+  _lruTrim(_metaCache, _META_CAP);
   return p;
 }
 

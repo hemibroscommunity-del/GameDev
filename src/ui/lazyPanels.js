@@ -8,7 +8,13 @@
    (lazyPanel.js): closed, the game is no longer "busy" behind it.  The
    buildings' windows sit in BroTown's card, whose backdrop closes it, and the
    dashboard's pages under its own back; neither needs one. */
-import { lazyPanel } from './lazyPanel.js';
+import { lazyPanel, lazyBusPanel } from './lazyPanel.js';
+import { shopBus } from './mobile/shopBus.js';
+import { aceFlipBus } from './mobile/aceFlipBus.js';
+import { controlsTutorialBus } from './mobile/controlsTutorialBus.js';
+import { infoPopupBus } from './mobile/infoPopupBus.js';
+import { dailyRewardsBus } from '../game/dailyRewards.js';
+import { menus3Bus } from './menus3/menus3Wire.js';
 
 /* the old windows, BroTown.jsx */
 export const LeaderboardPanel = lazyPanel(() => import('./panels/LeaderboardPanel.jsx'), 'LeaderboardPanel', (p) => p.setShowLeaderboard(false));
@@ -20,6 +26,25 @@ export const DungeonCreatorPanel = lazyPanel(() => import('./panels/DungeonCreat
 export const EncyclopediaPanel = lazyPanel(() => import('./panels/EncyclopediaPanel.jsx'), 'EncyclopediaPanel', (p) => p.setShowEncyclopedia(false));
 export const StatScreenPanel = lazyPanel(() => import('./panels/StatScreenPanel.jsx'), 'StatScreenPanel', (p) => p.setShowStatScreen(false));
 export const TradeWindowPanel = lazyPanel(() => import('./panels/TradeWindowPanel.jsx'), 'TradeWindowPanel', (p) => p.setTrade2(null));
+/* v2.3.7199: off-by-default Menus3Panel (201 KB + 40.8 KB CSS + fixes MonsterShowcase
+   split leak), character creator NameModal (146 KB), and rarely-opened legacy panels */
+export const Menus3Panel = lazyBusPanel(menus3Bus, (b) => b.state && b.state.open, () => import('./menus3/Menus3Panel.jsx'), 'Menus3Panel', () => menus3Bus.close());
+export const NameModal = lazyPanel(() => import('./panels/NameModal.jsx'), 'NameModal');
+export const InfoPanel = lazyPanel(() => import('./panels/InfoPanel.jsx'), 'InfoPanel', (p) => p.setShowInfo && p.setShowInfo(false));
+export const GuildPanel = lazyPanel(() => import('./panels/GuildPanel.jsx'), 'GuildPanel', (p) => p.setShowGuildPanel(false));
+export const SocialPanel = lazyPanel(() => import('./panels/SocialPanel.jsx'), 'SocialPanel', (p) => p.setShowSocialPanel(false));
+export const SkillsPanel = lazyPanel(() => import('./panels/SkillsPanel.jsx'), 'SkillsPanel', (p) => p.setShowSkills(false));
+export const QuestPanel = lazyPanel(() => import('./panels/QuestPanel.jsx'), 'QuestPanel', (p) => p.setQuestPanel(null));
+export const InventoryPanel = lazyPanel(() => import('./panels/InventoryPanel.jsx'), 'InventoryPanel', (p) => p.setShowInventory(false));
+export const TradePanel = lazyPanel(() => import('./panels/TradePanel.jsx'), 'TradePanel', (p) => p.setShowTrade(false));
+export const IncomingTradePanel = lazyPanel(() => import('./panels/IncomingTradePanel.jsx'), 'IncomingTradePanel', (p) => p.setIncomingTrade(null));
+export const PlayerListPanel = lazyPanel(() => import('./panels/PlayerListPanel.jsx'), 'PlayerListPanel', (p) => p.setShowPlayerList(false));
+export const EmotePanel = lazyPanel(() => import('./panels/EmotePanel.jsx'), 'EmotePanel', (p) => p.onClose && p.onClose());
+export const WheelHallPanel = lazyPanel(() => import('./panels/buildings/WheelHallPanel.jsx'), 'WheelHallPanel');
+export const SaloonPanel = lazyPanel(() => import('./panels/buildings/WheelHallPanel.jsx'), 'SaloonPanel');
+export const DuelRequestPanel = lazyPanel(() => import('./panels/DuelRequestPanel.jsx'), 'DuelRequestPanel', (p) => p.setDuelRequest(null));
+export const ThreatIncomingPanel = lazyPanel(() => import('./panels/ThreatIncomingPanel.jsx'), 'ThreatIncomingPanel', (p) => p.setThreatIncoming(null));
+export const ClanInviteCard = lazyPanel(() => import('./panels/ClanInviteCard.jsx'), 'ClanInviteCard', (p) => p.onDone && p.onDone());
 /* a player's card and profile (PlayerProfilePanel.jsx comes with it) */
 export const InspectPlayerPanel = lazyPanel(() => import('./panels/InspectPlayerPanel.jsx'), 'InspectPlayerPanel', (p) => p.setInspectPlayer(null));
 /* the buildings' windows: the exchange, the gambling den (DailySpin.jsx with
@@ -45,6 +70,7 @@ export const LandOfficePanel = lazyPanel(() => import('./panels/buildings/LandOf
 /* the dashboard's pages, BottomDashboard.jsx: the codex (MonsterCodex.jsx and
    its stage, CodexStage.jsx, with it), achievements, ranks, the clan,
    feedback, settings */
+export const DashHeroExpanded = lazyPanel(() => import('./mobile/sheet/HeroExpanded.jsx'), 'HeroExpanded');
 export const DashAchievementsPanel = lazyPanel(() => import('./mobile/dash/AchievementsPanel.jsx'), 'AchievementsPanel');
 export const DashAchievementsHead = lazyPanel(() => import('./mobile/dash/AchievementsPanel.jsx'), 'AchievementsHead', null, true);   /* v2.3.3736: quiet: its page says it */
 export const DashEncyclopediaPanel = lazyPanel(() => import('./mobile/dash/EncyclopediaPanel.jsx'), 'EncyclopediaPanel');
@@ -60,8 +86,13 @@ export const Menus3SettingsLazy = lazyPanel(() => import('./menus3/Menus3Setting
 export const Menus3SkillsLazy = lazyPanel(() => import('./menus3/Menus3Skills.jsx'), 'Menus3Skills');
 export const Menus3CounterLazy = lazyPanel(() => import('./menus3/Menus3Counter.jsx'), 'Menus3Counter');   /* v2.3.6872 (card MN step 13): the Counter, its own script */
 
-/* the debug overlay (?dev=1 only), GameApp.jsx */
+/* the debug overlay (?dev=1 only) and infrequent bus-driven overlays, GameApp.jsx */
 export const DebugOverlay = lazyPanel(() => import('../debug/DebugOverlay.jsx'), 'DebugOverlay');
+export const ShopkeeperPanel = lazyBusPanel(shopBus, (b) => b.open, () => import('./panels/ShopkeeperPanel.jsx'), 'ShopkeeperPanel');
+export const AceFlipPanel = lazyBusPanel(aceFlipBus, (b) => b.open, () => import('./panels/AceFlipPanel.jsx'), 'AceFlipPanel');
+export const ControlsTutorial = lazyBusPanel(controlsTutorialBus, (b) => b.isOpen(), () => import('./mobile/ControlsTutorial.jsx'), 'ControlsTutorial');
+export const InfoPopup = lazyBusPanel(infoPopupBus, (b) => b.isOpen(), () => import('./mobile/InfoPopup.jsx'), 'InfoPopup');
+export const DailyRewardsWindow = lazyBusPanel(dailyRewardsBus, (b) => b.win().open, () => import('./mobile/DailyRewardsWindow.jsx'), 'DailyRewardsWindow');
 
 /* v2.3.6695 (card UI2-feats): Feats, the new dashboard's Achievements, in the same script (its landing drawn by
    sheet/BroCard.jsx's door, its deeper pages BottomDashboard's PANELS rows) */
