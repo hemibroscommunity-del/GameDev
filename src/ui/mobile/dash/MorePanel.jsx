@@ -337,12 +337,12 @@ export const MorePanel = () => {
   /* v2.3.7243: reserve a wider first row for the two long names. Five across
      below it, whether or not a spin is available. Keep the side columns. */
   const portrait = ONE_BRO_MORE && !narrow && !desk;
-  const spin = spinOnMore(S, ui2FrameOn(), loginSpinBus.get());
+  const spin = spinOnMore(S, ui2FrameOn(), loginSpinBus.get()) ? ['spin'] : [];
   const places = ['map', 'social', 'clan', 'guild', 'pets', 'journey', 'settings', 'account', 'feedback', 'about'];
-  const first = [...(spin ? ['spin'] : []), ...(ONE_BRO_MORE ? ['achievements', 'homestead'] : [])];
+  const first = [...spin, ...(ONE_BRO_MORE ? ['achievements', 'homestead'] : [])];
   const ids = portrait ? [...first, 'notifications', ...places]
     : [...first, ...places.slice(0, 8), 'notifications', ...places.slice(8)];
-  const spans = spin ? [4, 6, 6, 4] : [7, 7, 6];
+  const spans = spin.length ? [4, 6, 6, 4] : [7, 7, 6];
 
   return (
     <div style={{ ...panelStyle, overflowY: 'auto' }}>
