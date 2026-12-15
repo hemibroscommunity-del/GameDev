@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "370ee2e3c661dabed8ae99c6309f00fa1bd3eae0",
+  "tree": "29781b8d16673d8957fad04bd41aa27002ecaf63",
+  "committedAt": "2026-12-15T09:40:33-08:00",
+  "subject": "v2.3.7244: Connect the phone HUD and minimap, add a minimize button and square both controller grips (#2665)",
+  "files": 10578,
+  "bytes": 1283029808,
+  "listingSha256": "d478c73dd8c5bf2ee053c16d9d68980efaff76e09d51f81f495370a18bade12c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
