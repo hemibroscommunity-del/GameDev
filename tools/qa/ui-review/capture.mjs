@@ -40,6 +40,11 @@
  *   node tools/qa/ui-review/capture.mjs --check-notes       which screens have
  *                                         no design notes (no game, no build)
  *   --no-kit                              no chatgpt/ folder (makeKit)
+ *   --skip-shots                          a picture of the page as each skipped
+ *                                         screen left it (skipped-<view>/ beside
+ *                                         the output, never in a zip)
+ *   --look=new                            the new frame (?ui2=1) instead of the
+ *                                         look a player gets (v2.3.7260)
  * Writes tools/qa/out/ui-review/ (git-ignored) and, unless --no-zip,
  * ui-review-<view>.zip per view, ui-review-all.zip and (v2.3.3460)
  * ui-review-for-chatgpt.zip beside it: chatgpt/, a folder a chat -- each
@@ -201,11 +206,17 @@ async function shoot(P, file, clip) {
   await P.page.screenshot(opts);
 }
 
+/* v2.3.7260 (card UIR): a state whose screen differs in the look photographed
+   names it in `titleDefault` / `aboutDefault` (most descriptions were written
+   for the new frame, and the default look shows the page from before it) */
+const titleOf = (st, look) => (look === 'default' && st.titleDefault) || st.title;
+const aboutOf = (st, look) => (look === 'default' && st.aboutDefault) || st.about;
+
 async function captureState(ctx, st, n) {
   const { P, view } = ctx;
   const nn = String(n).padStart(2, '0');
   const base = `${nn}-${st.id}`;
-  const row = { id: st.id, n, group: st.group, title: st.title, about: st.about, view: view.id, file: null, labels: null, controls: [], skipped: null };
+  const row = { id: st.id, n, group: st.group, title: titleOf(st, ctx.look), about: aboutOf(st, ctx.look), view: view.id, file: null, labels: null, controls: [], skipped: null };
   let res = null;
   try {
     res = await st.run(ctx);
@@ -215,6 +226,12 @@ async function captureState(ctx, st, n) {
   if (typeof res === 'string') {
     row.skipped = res;
     log(`  SKIP ${view.id}/${base}: ${res}`);
+    /* v2.3.7260: --skip-shots keeps what was on screen when a screen was
+       skipped (beside the run, never in the bundle), to see why */
+    if (ARGS['skip-shots']) {
+      const dir = join(OUT, '..', 'skipped-' + view.id);
+      try { mkdirSync(dir, { recursive: true }); await P.page.screenshot({ path: join(dir, `${base}.jpg`), type: 'jpeg', quality: 70 }); } catch (e) { /* the page is gone */ }
+    }
   } else {
     await P.page.waitForTimeout(st.settle != null ? st.settle : 900);
     const clip = await clipBox(P, view);
@@ -746,7 +763,7 @@ function gameVersion() {
    longer visits (daily-season, gone with the season) leaves the report, its
    pictures the bundle.  `retaken`: rows of a --only run's screens from the
    run before, whose pictures go unless the new ones have their names. */
-function tidyShots(byView, retaken = []) {
+function tidyShots(byView, retaken = [], look = LOOK) {
   const order = [...STATES.filter((st) => st.pre), ...STATES.filter((st) => !st.pre)];
   const nOf = new Map(order.map((st, i) => [st.id, i + 1]));
   /* and the words are states.mjs's as it is now, so a title or a description
@@ -755,7 +772,7 @@ function tidyShots(byView, retaken = []) {
   for (const v of Object.keys(byView)) {
     for (const r of byView[v].rows) {
       const st = byId.get(r.id);
-      if (st) { r.title = st.title; r.about = st.about; r.group = st.group; }
+      if (st) { r.title = titleOf(st, look); r.about = aboutOf(st, look); r.group = st.group; }
     }
   }
   const gone = [];
@@ -846,7 +863,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'capture.mjs') {
     const results = {};
     for (const sh of man.shots) (results[sh.view] = results[sh.view] || { rows: [], errors: [] }).rows.push(sh);
     /* the words, the numbers and the screens as states.mjs has them now */
-    tidyShots(results);
+    tidyShots(results, [], man.look || 'default');
     /* the same commit is the same version: a manifest of this checkout's
        commit is named by gameVersion() as it reads now */
     const now = gameVersion();

@@ -57,20 +57,58 @@ async function reEnter(P, u) {
   await clickText(P, /skip tutorial/i).catch(() => {});
   await bannersGone(P).catch(() => {});
 }
-const bus = (P, method, id) => evalIn(P, ([m, i]) => {
+const busRaw = (P, method, id) => evalIn(P, ([m, i]) => {
   const b = window.__broDashPanelBus;
   if (!b || typeof b[m] !== 'function') return 'no dashboard bus';
   b[m](i);
   return null;
 }, [method, id]);
+/* v2.3.7260 (card UIR): A PAGE OPENS AS A PLAYER OPENS IT, UNFOLDED.
+   The review folds the band between screens (capture.mjs closeAll), and a
+   page opened through the bus from outside the page stayed folded: the
+   review photographed the Bro, Codex, More, Ranks and Settings pages squeezed
+   under the button row at the foot of the screen.  A player never sees that:
+   a real tap on the row's button, or on the HUD's portrait, from a folded
+   band opens the page unfolded (both checked by hand, 2026-12-15).  So a
+   page opens from the bar by a real press: its own button on the row where
+   it has one, else the More button to unfold the band first (Bro's page
+   too: the row's Bro is the band at rest); then the bus names the exact
+   page (open is idempotent, and drills keep the band as it is). */
+async function pressOpen(P, id) {
+  await busRaw(P, 'toBar');
+  await wait(P, 250);
+  const shown = (sel) => evalIn(P, (s0) => Array.from(document.querySelectorAll(s0)).some((x) => {
+    const r = x.getBoundingClientRect();
+    return r.width > 8 && r.height > 8 && r.top >= 0 && r.bottom <= innerHeight;
+  }), sel).catch(() => false);
+  const own = '[data-nav="' + id + '"]';
+  let sel = null;
+  if (await shown(own)) sel = own;
+  else if (await shown('[data-nav="more"]')) sel = '[data-nav="more"]';   /* (not the portrait: a coach card's scrim can sit over it) */
+  /* a state's one-shot ask of Bro's page (heroSectionBus: the card, the
+     Equipment window) is taken by the page that renders next, so the press
+     would spend it on More: asked again after it, for the page it was for
+     (else Bro opened on Points, the test character's points waiting) */
+  const ask = await evalIn(P, () => { const h = window.__btHeroSection; return h && h.peek ? h.peek() : null; }).catch(() => null);
+  if (sel) { await tapSel(P, sel).catch(() => {}); await wait(P, 500); }
+  if (ask) await evalIn(P, (a) => { const h = window.__btHeroSection; if (h && !h.peek()) h.request(a.section, a.cat || undefined); }, ask).catch(() => {});
+  return busRaw(P, 'open', id);
+}
+const bus = (P, method, id) => (method === 'open' ? pressOpen(P, id) : busRaw(P, method, id));
 /* v2.3.6695 (card UI2-feats): a push with its entry's `sel` (a medal's id, a tree layer's path), as the pages do */
-const busGo = (P, a) => evalIn(P, (x) => {
+const busGoRaw = (P, a) => evalIn(P, (x) => {
   const b = window.__broDashPanelBus;
   if (!b || typeof b.go !== 'function') return 'no dashboard bus';
   b.open('hero');
   b.go(x);
   return null;
 }, a);
+/* v2.3.7260: ...from Bro's page opened as a player opens it (pressOpen) */
+const busGo = async (P, a) => {
+  const e = await pressOpen(P, 'hero');
+  if (e) return e;
+  return busGoRaw(P, a);
+};
 /* A real press where a player's finger (a phone) or mouse (a computer) would
    go: the game's tabs, rows and bag tiles answer pointer events, not a
    synthetic click.  P.view is set by the runner. */
@@ -197,6 +235,27 @@ async function openGear(P, view) {
   await wait(P, 700);
   if (!(await has(P, '[data-gear-tab]'))) return 'no Gear tab on screen';
   return null;
+}
+/* v2.3.7260: a bag square by its key, brought into the bag's view first, as a
+   thumb scrolls to it (tapSel presses only what shows); on a miss, the keys
+   the bag has, so the report says why */
+async function tapBagKey(P, sel) {
+  await evalIn(P, (s0) => { const t = document.querySelector(s0); if (t) t.scrollIntoView({ block: 'nearest' }); }, sel).catch(() => {});
+  await wait(P, 300);
+  const e = await tapSel(P, sel);
+  if (!e) return null;
+  const keys = await evalIn(P, () => Array.from(document.querySelectorAll('[data-gear-bag] [data-bag-key]')).map((x) => x.getAttribute('data-bag-key')).slice(0, 12).join(' ')).catch(() => '');
+  return e + ' (the bag has: ' + (keys || 'nothing') + ')';
+}
+/* v2.3.7260: the Test panel shut by its ✕, brought into view first: a box read
+   low in the panel scrolls the ✕ off the top, tapSel pressed nothing, and the
+   panel lay over every screen after it (Pets, in a 2026-12-15 trial) */
+async function devClose(P) {
+  await evalIn(P, () => { const x = document.querySelector('[data-dev-close]'); if (x) x.scrollIntoView({ block: 'nearest' }); }).catch(() => {});
+  await wait(P, 200);
+  const e = await tapSel(P, '[data-dev-close]').catch(() => 'no');
+  if (e) await evalIn(P, () => { const x = document.querySelector('[data-dev-close]'); if (x) x.click(); }).catch(() => {});
+  await wait(P, 400);
 }
 /* the test kit's three weapons (a spare greatsword in the bag beside the one in
    hand) and its shield, for the compare picture */
@@ -548,6 +607,7 @@ export const STATES = [
   },
   {
     id: 'hud', group: 'The world (HUD)', title: 'BroTown, nothing open',
+    aboutDefault: 'The resting game screen in the town square, as a player has it (v2.3.6920 on: no top bar): at the top left your round portrait in its steel frame with the HP, MP and energy bars running out to its right (a tap on the portrait opens Bro; your name and level are the plate under your bro); at the top right the minimap with its name plate ("BroTown", "safe") and the alerts bell under it with its count; the townsfolk with their name plates and quest marks; the controls (the stick, the weapon slots, the jump and attack buttons); and the dashboard band at the foot: its button row (the fold chip, Bro, Points, Quests, Ranks, Codex, More) and, unfolded, the Bro tab at rest (the bag and your gold at the left, your bro with Info and Skills in the middle, the nine worn slots and the pet bar at the right).',
     about: 'The resting game screen in the town square: top bar (only the log-out door since v2.3.4183: the coins are in the Gear tab\'s header and the achievement points on the Bro card, a gain said as a "+12 gold" / "+5 AP" word under the bar; since v2.3.4113 nothing in its centre: the place and "safe" are on the minimap\'s name plate), the quest card just under the top bar (since v2.3.4163 no player frame: your HP and energy show over your bro\'s head and on the dashboard), the minimap with its name plate, the dashboard folded to its button row, and on a phone the controls appearing when touched (on a computer, the keyboard keys strip).',
     run: async ({ P }) => { await wait(P, 600); },
   },
@@ -591,6 +651,7 @@ export const STATES = [
      left the top bar; the minimap's name plate says it and takes the tap */
   {
     id: 'hud-pvp', group: 'The world (HUD)', title: 'No man\'s land on the minimap',
+    aboutDefault: 'In No man\'s land the minimap\'s name plate says "No man\'s land 1" in red under the land\'s name. Nothing is said or played on the way in; the plate and the red line along the band show it, and a tap on the plate says who can attack you.',
     about: 'In No man\'s land the minimap\'s name plate says "No man\'s land 1" in red under the land\'s name (the top bar\'s centre is clear since v2.3.4113: the owner, "Remove name of town and "safe" or other designation from top bar"). Nothing is said or played on the way in; the plate and the red line along the band show it, and a tap on the plate says who can attack you.',
     run: async ({ P }) => { await evalIn(P, () => { window.__btPlaceHold = { nml: 1, red: 0 }; }); await wait(P, 700); },
     after: async ({ P }) => { await evalIn(P, () => { window.__btPlaceHold = null; }).catch(() => {}); await wait(P, 400); },
@@ -965,12 +1026,23 @@ export const STATES = [
   dash('encyclopedia', 'Codex', 'v2.3.6938 (card OG part 18, the owner\'s wireframe v9.5), under the former look (the default): the zero-scroll Codex. Four folder tabs (Monsters, Townsfolk, Gather, Items); on the left six picture tiles two by three (a monster\'s kills or "???", a spare slot dashed) and the pager "1 / 2"; on the right one card: the monster\'s picture, name, "Lv 1-40 · land · type", More, its element and kills, and its LOOT TABLE four chips two by two with a small pager past four. Nothing scrolls. `?cxgrid=0`: today\'s nine cards. Under the new frame (?ui2=1): The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
   {
     id: 'dash-codex-monster', group: 'Dashboard', title: 'Codex: a monster',
+    aboutDefault: 'The zero-scroll Codex\'s Monsters tab with every monster met (the owner\'s lever): six picture tiles two by three on the left with each one\'s kills, the pager under them; the second tile pressed, its card on the right -- its name, its land and levels, and its drops as rows (each its picture, name and chance: Every kill, or a percent), a Drops door at its top.',
     about: "A monster's showcase (v2.3.6693; the header its name, Back Codex): the monster large in its idle strip on the left, four doors on the right each with its summary (Combat: its special; Loot: its count of drops; Habitat: its land and levels; Story: its elder form), its essentials flat under them (levels, element, type, your kills, Strength By level). `?ui2=0`: today's page with its Drops, Info and Locations tabs.",
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await bus(P, 'open', 'encyclopedia');
       await wait(P, 800);
+      /* v2.3.7260: the default look's Codex is the zero-scroll grid (card OG part 18): a monster's tile on the
+         Monsters tab, its second (the first is chosen as the tab opens); a press on the words "snowman" took
+         one of its DROPS, the Items tab */
+      if (P.look !== 'new' && await has(P, '[data-cx-tile]')) {
+        await tapSel(P, '[data-cx-tab="monsters"]').catch(() => {});
+        await wait(P, 400);
+        const t = await evalIn(P, () => { const all = Array.from(document.querySelectorAll('[data-cx-tile]')); return all.length > 1 ? all[1].getAttribute('data-cx-tile') : null; });
+        if (!t) return 'no second monster tile';
+        return tapSel(P, '[data-cx-tile="' + t + '"]');
+      }
       const ok = !(await clickText(P, /snowman|slime|goblin|mummy/i, DASH));
       if (!ok) return 'no monster card to open';
     },
@@ -993,7 +1065,10 @@ export const STATES = [
       await wait(P, 400);
       return tapSel(P, '[data-cx-drop="iron_greatsword"]');
     } },
-  dash('more', 'Menu (More under ?ui2=0)', 'v2.3.6681 (card UI2-frame): the Menu\'s root, the directory -- eight equal tiles four by two (Bro, Quests, Social, Ranks, Codex, Homestead, Map, Settings), each its picture and one word, under the one header (\u2039 Gear, Menu, Close); v2.3.6784 (card UI3-menus): each picture the largest the tile holds, 58 px upright and 35 sideways (src/game/menuTile.js), on a tile of 2 px padding, every word in the header\'s type. Under ?ui2=0 the old More page: its fifteen tiles.'),
+  dash('more', 'Menu (More under ?ui2=0)', 'v2.3.6681 (card UI2-frame): the Menu\'s root, the directory -- eight equal tiles four by two (Bro, Quests, Social, Ranks, Codex, Homestead, Map, Settings), each its picture and one word, under the one header (\u2039 Gear, Menu, Close); v2.3.6784 (card UI3-menus): each picture the largest the tile holds, 58 px upright and 35 sideways (src/game/menuTile.js), on a tile of 2 px padding, every word in the header\'s type. Under ?ui2=0 the old More page: its fifteen tiles.', {
+    titleDefault: 'More',
+    aboutDefault: 'The row\'s More button: the game\'s other pages as tiles in three rows filling the band -- Daily spin, Achievements, Homestead, Alerts; Map, Social, Party, Guild, Pets; Journey, Settings, Account, Feedback, About -- each its picture and one word, gold-edged with a count where something waits (the daily spin, the alerts). A tile opens its page with a back button to More.',
+  }),
   /* v2.3.6681 (card UI2-frame): the new frame's own screens */
   { id: 'dash-frame-closed', look: 'new', group: 'Dashboard', title: 'The dashboard closed: Gear and Menu', about: 'The band closed: the slim row keeps two buttons, Gear and Menu (a count on Menu while points wait); the handle on its edge.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'close' }); }); } },
@@ -1092,8 +1167,12 @@ export const STATES = [
         if (!(await has(P, '[data-onebro-page="' + door + '"]'))) return 'no ' + door + ' page (?broshow=0?)';
       }
       if (lit) {
-        await evalIn(P, (k) => { const b = document.querySelector('[data-stat-badge="' + k + '"]'); if (b) b.click(); }, lit);
-        await wait(P, 600);
+        /* v2.3.7260: the badges wait on the worker's sheet: in a long run it came after the 600 ms */
+        await P.page.waitForSelector('button[data-stat-badge="' + lit + '"]', { timeout: 15000 }).catch(() => {});
+        /* v2.3.7260: the badge a player can press (a button; a read-only one is a span), pressed for real */
+        const tb = await tapSel(P, 'button[data-stat-badge="' + lit + '"]');
+        if (tb) return tb;
+        await P.page.waitForSelector('[data-stat-points="' + lit + '"]', { timeout: 5000 }).catch(() => {});
         if (!(await has(P, '[data-stat-points="' + lit + '"]'))) return 'nothing lit (no sheet yet?)';
       }
     },
@@ -1636,7 +1715,7 @@ export const STATES = [
   { id: 'ui4-combat-shared', look: 'new', group: 'Dashboard', title: 'Combat: Shared Attributes, the upgrades first (V17)', about: 'The Shared page with ?v17combat on (the default; v2.3.6844, V17:55 "upgrade choices and available points first, supporting current strength below in portrait or to the right in landscape"): the line "Attributes" with the shared points to spend, then the seven -- Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist -- each the game\'s picture over its name (never the bare tiles that cut words at 320 and 360 wide), then Max HP (its tap explains it), Defense, and where the row holds it the game\'s rule: "+3 each level of your best weapon" (flag Q1: V17 says three a weapon level; the worker gives them by the best weapon\'s level).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broShared' }); }); } },
   /* v2.3.6687: the one item page (card UI2-gear PR 1): Gear's worn sword, its Details */
-  { id: 'dash-item-page', group: 'Dashboard', title: 'The one item page', about: 'Gear\'s worn sword, its summary\'s Details pressed (v2.3.6688): the one item page on Gear\'s stack under the header [\u2039 Gear] Sword [Menu] [\u2715]; the picture in its grade\'s outline with its stars, the name, the grade\'s word and "Worn"; the facts three across (Damage, DPS, Attack speed, Range, Hardness...); Unequip full width at the foot with Pin beside it.',
+  { id: 'dash-item-page', group: 'Dashboard', look: 'new', title: 'The one item page', about: 'Gear\'s worn sword, its summary\'s Details pressed (v2.3.6688): the one item page on Gear\'s stack under the header [\u2039 Gear] Sword [Menu] [\u2715]; the picture in its grade\'s outline with its stars, the name, the grade\'s word and "Worn"; the facts three across (Damage, DPS, Attack speed, Range, Hardness...); Unequip full width at the foot with Pin beside it.',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); });
       await wait(P, 400);
@@ -1646,15 +1725,15 @@ export const STATES = [
       return tapSel(P, '[data-gear-summary] [data-gear-details]');
     } },
   /* v2.3.6688: Gear's two panels (card UI2-gear PR 2): management, a look from the bag, a look from the worn cells */
-  { id: 'dash-gear-panels', group: 'Dashboard', title: 'Gear: two panels', about: 'Gear under the frame: Inventory left (the storage grid, the filter and the coins in its label row), Equipped right (the nine cells in a body\'s shape: the weapons down the left, Cape, Chest and Legs on the figure\'s line, Shield, Amulet and Gem down the right); no middle column, no bars. v2.3.6784 (card UI3-menus): the label rows 24 px (their words 11 px caps), the gold a recessed pill, the bag\'s squares the kit\'s socket (the worn cells\'), the bag in WHOLE rows (three wherever 44 px squares allow; the scroll snaps to a row: src/game/gearGeometry.js). Tag 6698 (card UI2-equipgreen): the Equipped panel on a pale green ground (gearPanels.css --u2-gp-equip-ground), its label in the kit\'s dark ink, a worn picture 94% of its slot as a bag square\'s; ?equiplook=0 the dark well and 72%.',
+  { id: 'dash-gear-panels', group: 'Dashboard', look: 'new', title: 'Gear: two panels', about: 'Gear under the frame: Inventory left (the storage grid, the filter and the coins in its label row), Equipped right (the nine cells in a body\'s shape: the weapons down the left, Cape, Chest and Legs on the figure\'s line, Shield, Amulet and Gem down the right); no middle column, no bars. v2.3.6784 (card UI3-menus): the label rows 24 px (their words 11 px caps), the gold a recessed pill, the bag\'s squares the kit\'s socket (the worn cells\'), the bag in WHOLE rows (three wherever 44 px squares allow; the scroll snaps to a row: src/game/gearGeometry.js). Tag 6698 (card UI2-equipgreen): the Equipped panel on a pale green ground (gearPanels.css --u2-gp-equip-ground), its label in the kit\'s dark ink, a worn picture 94% of its slot as a bag square\'s; ?equiplook=0 the dark well and 72%.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); }); } },
-  { id: 'dash-gear-look-bag', group: 'Dashboard', title: 'Gear: a look from the bag', about: 'A bag square tapped: the Inventory stays left, the square pushed in; the Equipped panel\'s place is its summary (a piece you could wear: your DPS or Damage cut now and if equipped, the change, Details and Equip).',
+  { id: 'dash-gear-look-bag', group: 'Dashboard', look: 'new', title: 'Gear: a look from the bag', about: 'A bag square tapped: the Inventory stays left, the square pushed in; the Equipped panel\'s place is its summary (a piece you could wear: your DPS or Damage cut now and if equipped, the change, Details and Equip).',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
       return tapSel(P, '[data-gear-bag] [data-bag-key^="stash"], [data-gear-bag] [data-bag-key]');
     } },
-  { id: 'dash-gear-look-worn', group: 'Dashboard', title: 'Gear: a look from what you wear', about: 'The worn sword tapped: Equipped stays right, the cell pushed in; the Inventory\'s place is its summary ("Worn", its DPS on you, Details and Unequip).',
+  { id: 'dash-gear-look-worn', group: 'Dashboard', look: 'new', title: 'Gear: a look from what you wear', about: 'The worn sword tapped: Equipped stays right, the cell pushed in; the Inventory\'s place is its summary ("Worn", its DPS on you, Details and Unequip).',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
@@ -1662,7 +1741,7 @@ export const STATES = [
     } },
   /* v2.3.6845 (card UI4 PR 6, `?v17gear`): a look at a thing with no action to wear it (a material): Details keeps its
      half of the row, in the place it has beside an Equip (V17:57 "fixed buttons") */
-  { id: 'dash-gear-look-thing', group: 'Dashboard', title: 'Gear: a look at a thing you cannot wear', about: 'A material or a fish tapped in the bag: the Equipped panel becomes its summary (its name, how many, what it does), Details in the left half of the button row where it stands beside Equip for a piece you could wear (the right half its own action, or empty): the buttons never move (V17:57). The reason an action is off sits above the buttons.',
+  { id: 'dash-gear-look-thing', group: 'Dashboard', look: 'new', title: 'Gear: a look at a thing you cannot wear', about: 'A material or a fish tapped in the bag: the Equipped panel becomes its summary (its name, how many, what it does), Details in the left half of the button row where it stands beside Equip for a piece you could wear (the right half its own action, or empty): the buttons never move (V17:57). The reason an action is off sits above the buttons.',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
@@ -1763,18 +1842,22 @@ export const STATES = [
      only under ?ui2=0, which mp-achievements plays, so this state shows Feats, as Ranks' did (v2.3.6692) */
   {
     id: 'dash-bro-achievements', group: 'Dashboard', title: 'Bro: Feats',
+    titleDefault: 'Bro: Achievements',
+    aboutDefault: 'The Achievements page (a tile on More, a door on Bro\'s Progress): the back chip and ACHIEVEMENTS, your achievement points and "n/33", the title line ("No title yet: tap one you have"), the tier tabs (All, Common, Rare, Super-rare), then one row an achievement -- its picture, name, what it asks, its AP and the day it was earned; the test character has two (First Blood, Blooded).',
     about: 'Bro\'s Feats tile (v2.3.6695, card UI2-feats): under the one header (\u2039 Bro, Feats, Close) your achievement points LARGE, the worker\'s total, sunk (the kit\'s stat), a door to where they came from; under it four equal raised doors two by two: Achievements ("2 of 33"), Titles (the title you wear), Quest History, Lifetime Records. Sideways one row, AP first. When the points cannot be split honestly (a row lit by the owner\'s test lever pays nothing) the line "Where these came from is not known" and no door. Under ?ui2=0 today\'s Achievements page.',
     run: async ({ P, wsPort, myId }) => {
       for (const id of ['first_blood', 'combat_10']) await H.devOp(wsPort, 'achv', myId, { id }).catch(() => {});
       await wait(P, 600);
       const e = await bus(P, 'open', 'achievements');
       if (e) return e;
+      /* v2.3.7260: Feats is the new frame's; the default look opens today's Achievements page */
+      if (P.look !== 'new') { await wait(P, 900); return; }
       await P.page.waitForSelector('[data-feats-page]', { timeout: 8000 }).catch(() => {});
       if (!(await has(P, '[data-feats-page]'))) return 'Feats did not open';
     },
   },
   {
-    id: 'ui2-feats-tiers', group: 'Dashboard', title: 'Feats: the medals by tier',
+    id: 'ui2-feats-tiers', look: 'new', group: 'Dashboard', title: 'Feats: the medals by tier',
     about: 'Feats, Achievements (header "Medals", \u2039 Feats): the game\'s four tiers, each its own -- Common, Rare, Arena, Super-rare (never Gold, Silver, Bronze; the arena not under Rare) -- as raised tiles: the tier\'s latest earned badge ringed in its colour (grey, blue, orange, prismatic), or its first badge muted with a lock when none is earned; "n of N" and the points earned of the points possible, by each row\'s own points. Each opens its gallery.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'achv', myId, { id: 'first_blood' }).catch(() => {});
@@ -1785,7 +1868,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-gallery', group: 'Dashboard', title: 'Feats: a tier\'s badges',
+    id: 'ui2-feats-gallery', look: 'new', group: 'Dashboard', title: 'Feats: a tier\'s badges',
     about: 'A tier\'s gallery (here Common, header "Common", \u2039 Medals): its badges in the table\'s order, two rows upright and one sideways, each a raised tile 44 px or more; earned ones full, the rest muted with a lock mark and "Not earned" for a screen reader. Each opens its medal\'s page.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'achv', myId, { id: 'first_blood' }).catch(() => {});
@@ -1796,7 +1879,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-medal', group: 'Dashboard', title: 'Feats: one medal',
+    id: 'ui2-feats-medal', look: 'new', group: 'Dashboard', title: 'Feats: one medal',
     about: 'A medal\'s page (here Veteran, not earned; header "Achievement"): the badge large (muted, "Not earned") and its name beside the kit\'s facts in one flat container: its tier, its AP, "Not earned yet" or the day it was earned, its requirement word for word, how far along you are where the game has a hint ("Your best: Lv 12") and nothing where it has none; an earned one of yours adds "Title: <name>", a door to Titles.',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsMedal', sel: 'combat_50' });
@@ -1805,7 +1888,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-ap', group: 'Dashboard', title: 'Feats: where your AP came from',
+    id: 'ui2-feats-ap', look: 'new', group: 'Dashboard', title: 'Feats: where your AP came from',
     about: 'AP\'s tree, one layer at a time (the stat tree\'s own page, header "Achievement points"): your total, the line that says how its rows add up, and its rows: From achievements (a door to its tiers, then each tier\'s medals, each a door to its page) and From quests, guild rungs and the arena (one row: the game keeps those three as one total).',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsAp0', sel: { path: [] } });
@@ -1814,7 +1897,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-quests', group: 'Dashboard', title: 'Feats: Quest History',
+    id: 'ui2-feats-quests', look: 'new', group: 'Dashboard', title: 'Feats: Quest History',
     about: 'Feats, Quest History: the Quests pages\' own Completed list, called as it is -- the AP your hand-ins paid, added, then each quest handed in with its +5; a row opens that quest\'s page. None yet: "No quests handed in yet" and how to.',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsQuests' });
@@ -1921,7 +2004,7 @@ export const STATES = [
     run: async ({ P, view }) => {
       const e = await openGear(P, view);
       if (e) return e;
-      const e1 = await tapSel(P, '[data-gear-bag] [data-bag-key^="i-"]');
+      const e1 = await tapBagKey(P, '[data-gear-bag] [data-bag-key^="i-"]');
       if (e1) return e1;
       await wait(P, 500);
       return tapSel(P, '[data-gear-pane="bro"] [data-gear-act="more"]');
@@ -1934,7 +2017,7 @@ export const STATES = [
     run: async ({ P, view }) => {
       const e = await openGear(P, view);
       if (e) return e;
-      return tapSel(P, '[data-gear-bag] [data-bag-key^="i-"]');
+      return tapBagKey(P, '[data-gear-bag] [data-bag-key^="i-"]');
     },
     after: async ({ P }) => { await gearReset(P); },
   },
@@ -1975,9 +2058,11 @@ export const STATES = [
          the fish into its view first, as a thumb would */
       await evalIn(P, () => { const t = document.querySelector('[data-bag-key="i-fish_trout_albino"]'); if (t) t.scrollIntoView({ block: 'nearest' }); });
       await wait(P, 300);
-      const e = await tapSel(P, '[data-bag-key="i-fish_trout_albino"]');
+      const e = await tapBagKey(P, '[data-bag-key="i-fish_trout_albino"]');
       if (e) return e;
       await wait(P, 600);
+      /* v2.3.7260: under the default look a fish's card keeps Inspect behind its "⋯" (gear-more) */
+      if (!(await has(P, '[data-fish-inspect]'))) { await tapSel(P, '[data-gear-act="more"]').catch(() => {}); await wait(P, 500); }
       const e2 = await tapSel(P, '[data-fish-inspect]');
       if (e2) return e2;
       await P.page.waitForSelector('[data-fish-weigh="weighed"]', { timeout: 8000 }).catch(() => {});
@@ -1996,6 +2081,20 @@ export const STATES = [
       const e = await bus(P, 'open', 'leaderboard');
       if (e) return e;
       await wait(P, 500);
+      /* v2.3.7260: the default look's Ranks (the drum, card OG part 20): All Ranks, then its Biggest fish chip */
+      if (P.look !== 'new') {
+        await wait(P, 700);
+        const d = await tapSel(P, '[data-drum-dir-open]');
+        if (d) return 'no All Ranks button (' + d + ')';
+        await wait(P, 400);
+        const g = await tapSel(P, '[data-rank-group="fun"]');   /* one group at a time: Biggest fish is Fun's */
+        if (g) return 'no Fun group (' + g + ')';
+        await wait(P, 400);
+        const c = await tapSel(P, '[data-dir-chip="fish"]');
+        if (c) return 'no Biggest fish chip (' + c + ')';
+        await wait(P, 1200);
+        return;
+      }
       const e2 = await rankTo(P, 'feats', 'fish');   /* v2.3.6692: Ranks under the new dashboard, Feats */
       if (e2) return 'no Biggest fish board (' + e2 + ')';
       await tapSel(P, '[data-rank-fish="trout"]');
@@ -2773,7 +2872,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2803,7 +2902,7 @@ export const STATES = [
       await evalIn(P, () => { const c = document.querySelector('[data-econ-card]'); if (c) c.scrollIntoView({ block: 'start' }); });
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.6001: THE USAGE METER (src/ui/panels/UsageMeter.jsx; card CS PR 2):
      a box of the Test panel, opened and keyed as the economy box above, then
@@ -2815,7 +2914,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2845,7 +2944,7 @@ export const STATES = [
       await evalIn(P, () => { const c = document.querySelector('[data-usage-card]'); if (c) c.scrollIntoView({ block: 'start' }); });
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.5602: the Test panel's "Set a switch" row (card OPS PR 3), opened
      and keyed as the economy box above, then newersave picked, off, and the
@@ -2857,7 +2956,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2890,7 +2989,7 @@ export const STATES = [
       if (e) return 'no Set button (' + e + ')';
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.5611: the Test panel renames (card OPS PR 12), opened and keyed as
      above, then the Character section's Rename my character: a name typed,
@@ -2902,7 +3001,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2942,7 +3041,7 @@ export const STATES = [
       if (e) return 'no Rename button (' + e + ')';
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-rename-close]').catch(() => {}); await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await tapSel(P, '[data-rename-close]').catch(() => {}); await devClose(P); },
   },
   /* v2.3.5603: the Test panel's feedback rows (card OPS PR 4), opened and
      keyed as above, then "Show the newest posts": the board's posts, each
@@ -2954,7 +3053,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2983,27 +3082,32 @@ export const STATES = [
       await evalIn(P, () => { const b = document.querySelector('[data-fb-owner]'); if (b) b.scrollIntoView({ block: 'start' }); });
       await wait(P, 300);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.6693 (card UI2-codex): a monster's Loot, and a drop's one item page */
-  { id: 'dash-codex-loot', group: 'Dashboard', title: 'Codex: a monster\'s Loot', about: 'The Mummy\'s Loot door: one plain row a drop (its picture, its name, its type, ONE chance: the table\'s percent or Every kill, gold with its amount, a gear piece "rolls a grade"), each a flat door with its chevron; under them the roll\'s true words once ("One roll a kill: at most one of the drops with a chance") and the four grades with their shares. No dice, no roll range, no bar.',
+  { id: 'dash-codex-loot', look: 'new', group: 'Dashboard', title: 'Codex: a monster\'s Loot', about: 'The Mummy\'s Loot door: one plain row a drop (its picture, its name, its type, ONE chance: the table\'s percent or Every kill, gold with its amount, a gear piece "rolls a grade"), each a flat door with its chevron; under them the roll\'s true words once ("One roll a kill: at most one of the drops with a chance") and the four grades with their shares. No dice, no roll range, no bar.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('encyclopedia'); b.go({ type: 'push', id: 'codexMonster', sel: 'mumling' }); b.go({ type: 'push', id: 'codexLoot', sel: 'mumling' }); });
       await wait(P, 900);
     } },
-  { id: 'dash-codex-item', group: 'Dashboard', title: 'Codex: a drop\'s item page', about: 'A drop of the Loot (the Iron Greatsword): THE SAME item page Gear opens, read-only ("In the Codex": no action), its facts "Drops from Mummy 0.2%" and that it rolls its grade as it drops, and its door Found from (every monster that drops it, with its land; one not met is "???").',
+  { id: 'dash-codex-item', look: 'new', group: 'Dashboard', title: 'Codex: a drop\'s item page', about: 'A drop of the Loot (the Iron Greatsword): THE SAME item page Gear opens, read-only ("In the Codex": no action), its facts "Drops from Mummy 0.2%" and that it rolls its grade as it drops, and its door Found from (every monster that drops it, with its land; one not met is "???").',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('encyclopedia'); b.go({ type: 'push', id: 'codexMonster', sel: 'mumling' }); b.go({ type: 'push', id: 'codexLoot', sel: 'mumling' }); });
       await wait(P, 900);
+      /* v2.3.7260: the drop's row brought into view first, as a thumb would (tapSel presses only what shows) */
+      await evalIn(P, () => { const r = document.querySelector('[data-codex-loot] [data-cx-drop="irongreatsword"]'); if (r) r.scrollIntoView({ block: 'center' }); });
+      await wait(P, 300);
       return tapSel(P, '[data-codex-loot] [data-cx-drop="irongreatsword"]');
     } },
   /* v2.3.6696 (card UI2-pets): Pets under the new dashboard (before the kit's row, which must stay last);
      the empty state is more-pets (the landing, before these seed two pets) */
   { id: 'dash-pets-companion', group: 'Dashboard', title: 'Pets: the companion',
+    titleDefault: 'Pets: with two pets',
+    aboutDefault: 'The Pets page with two pets caught (a frost pet at level 20 out with you, an ember one at 35): "2/30 in your collection" and the one out with you, the Pet House\'s room and its More room button (its price), then each pet a card -- its picture, name, level and "With you" on the one out, its XP -- on one page that scrolls. More, Pets with no pets is its empty state.',
     about: 'Bro\'s Pets door under the new dashboard (v2.3.6696): the pet out with you large on the left (a tap opens its page), its name and its kind, Golden and Big over two doors, Owned ("2 of 30") and All ("2 of 18 caught"), and its level, XP and ward flat under them; its XP bar under its name; one action, Put away. With none out: "No pet out with you" and the doors; with no pets: how to catch one. `?ui2=0`: today\'s one scrolling page.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'trapping', myId, { level: 30, pet: { home: 'frost', level: 20 } }).catch(() => {});
@@ -3013,16 +3117,16 @@ export const STATES = [
       const e = await bus(P, 'open', 'pets');
       if (e) return e;
     } },
-  { id: 'dash-pets-owned', group: 'Dashboard', title: 'Pets: Owned', about: 'Owned: the Pet House\'s More room at the top (its price; asked once, the kit\'s confirmation; at 120 "as many as it can"), then a card a pet, three across: its picture, its name, the level it works at (held under your Trapping level: "Lv 30 (35)"), Golden and Big, "With you" on the one out. A card opens the pet\'s page.',
+  { id: 'dash-pets-owned', look: 'new', group: 'Dashboard', title: 'Pets: Owned', about: 'Owned: the Pet House\'s More room at the top (its price; asked once, the kit\'s confirmation; at 120 "as many as it can"), then a card a pet, three across: its picture, its name, the level it works at (held under your Trapping level: "Lv 30 (35)"), Golden and Big, "With you" on the one out. A card opens the pet\'s page.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsOwned' }); }); } },
-  { id: 'dash-pets-one', group: 'Dashboard', title: 'Pets: a pet\'s page', about: 'One pet (the header its name, Back Owned): the pet large, its kind and badges, its level, XP and ward ("when out" on one not out), the held note when it works under its own level; the row of actions: Take out or Put away, Rename (both at once), Release (asked once, for good), Sell where the store sells pets (off on the pet out, "Put it away to trade or sell it").',
+  { id: 'dash-pets-one', look: 'new', group: 'Dashboard', title: 'Pets: a pet\'s page', about: 'One pet (the header its name, Back Owned): the pet large, its kind and badges, its level, XP and ward ("when out" on one not out), the held note when it works under its own level; the row of actions: Take out or Put away, Rename (both at once), Release (asked once, for good), Sell where the store sells pets (off on the pet out, "Put it away to trade or sell it").',
     run: async ({ P }) => {
       const id = await evalIn(P, () => { const b = window._gameState.current._petBook; return b && b.list.length ? b.list[b.list.length - 1].id : null; });
       if (!id) return 'no pet to open';
       await evalIn(P, (pid) => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsOwned' }); b.go({ type: 'push', id: 'petsOne', sel: pid }); }, id);
     } },
   /* v2.3.6696, the mend of sitting 72: the Release question is a state of its own (the kit's dialog in the actions' zone) */
-  { id: 'dash-pets-release', group: 'Dashboard', title: 'Pets: Release asks first', about: 'A pet\'s page after Release: the row of actions gives way to the kit\'s question, "Release <name> for good?", with Release in red (Enter) and Keep (Esc); nothing is sent until Release is pressed again, and Keep gives the row back. The pet stays.',
+  { id: 'dash-pets-release', look: 'new', group: 'Dashboard', title: 'Pets: Release asks first', about: 'A pet\'s page after Release: the row of actions gives way to the kit\'s question, "Release <name> for good?", with Release in red (Enter) and Keep (Esc); nothing is sent until Release is pressed again, and Keep gives the row back. The pet stays.',
     run: async ({ P }) => {
       const id = await evalIn(P, () => { const b = window._gameState.current._petBook; return b && b.list.length ? b.list[b.list.length - 1].id : null; });
       if (!id) return 'no pet to open';
@@ -3030,13 +3134,13 @@ export const STATES = [
       await wait(P, 400);
       await evalIn(P, () => { const b = document.querySelector('[data-pets-one] [data-u2-action="release"] button'); if (b) b.click(); });
     } },
-  { id: 'dash-pets-all', group: 'Dashboard', title: 'Pets: All (the journal)', about: 'All: the pet journal, the Codex\'s Pets door\'s page too: the two stages as its kinds (Levels 1-20, Levels 21-40), nine cards each: a caught one its picture, name, land, catches and biggest, golden on its picture; an uncaught one its shape, "Not tried" or "Not caught"; "2 of 18 caught". A card opens its monster\'s page in the Codex.',
+  { id: 'dash-pets-all', look: 'new', group: 'Dashboard', title: 'Pets: All (the journal)', about: 'All: the pet journal, the Codex\'s Pets door\'s page too: the two stages as its kinds (Levels 1-20, Levels 21-40), nine cards each: a caught one its picture, name, land, catches and biggest, golden on its picture; an uncaught one its shape, "Not tried" or "Not caught"; "2 of 18 caught". A card opens its monster\'s page in the Codex.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsAll' }); }); } },
   /* v2.3.6694 (card UI2-life): Life Skills under the new frame -- the landing (PANELS skills, every road
      in), a skill's page, its All unlocks (dash-bro-skill-detail is its How it works); today's page only
      under ?ui2=0 (mp-ui2life plays it) */
   {
-    id: 'ui2-life-landing', group: 'Dashboard', title: 'Life Skills: the total and the ten',
+    id: 'ui2-life-landing', look: 'new', group: 'Dashboard', title: 'Life Skills: the total and the ten',
     about: 'Bro\'s Life Skills door (v2.3.6694, card UI2-life; the owner 2026-11-26: "Enlarge the icons and cards to occupy the unused vertical space. Put level indicators inside the cards instead of having badges protrude from them. Match the rest of the game\'s typography"): under the one header (\u2039 Bro, Life Skills, Menu, Close) "Total level", the sum of the ten levels, sunk with its number large; under it the ten as raised doors filling the rest of the page, five by two (one row of eleven sideways, the total the first cell), the gather row over the craft row: each its picture, its name (on two lines at its joint where a fifth of the phone is too narrow), "Lv N" and a thin XP bar inside the face, and the brass dot inside its edge on a level-up not yet looked at. No label of what kind of player you are, no radar. Under ?ui2=0 today\'s page.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
@@ -3046,7 +3150,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-life-skill', group: 'Dashboard', title: 'Life Skills: a skill\'s page (Fishing)',
+    id: 'ui2-life-skill', look: 'new', group: 'Dashboard', title: 'Life Skills: a skill\'s page (Fishing)',
     about: 'The landing\'s Fishing door (header "Fishing", \u2039 Life Skills): its level and XP bar (now / the worker\'s need, and what is left to the next level), then one flat container of facts -- the next unlock ("Lv 5: Clownfish"), the latest one, and its guild\'s line (Angler\'s Circle: your rank), a door with its chevron to Guilds -- beside two raised doors, All unlocks (n) and How it works. Sideways one row; the latest unlock is All unlocks\' there.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
@@ -3059,7 +3163,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-life-unlocks', group: 'Dashboard', title: 'Life Skills: All unlocks (Fishing)',
+    id: 'ui2-life-unlocks', look: 'new', group: 'Dashboard', title: 'Life Skills: All unlocks (Fishing)',
     about: 'Fishing\'s All unlocks door (header "All unlocks", \u2039 Fishing): every rung of its real ladder, one row each -- its level, its name, and Got, Next or Later by a word and a mark (never colour alone) -- the one Life Skills page that scrolls, opened with the next rung in view. Trapping and Enchanting unlock nothing by level: the kit\'s empty state with how the skill is earned.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
