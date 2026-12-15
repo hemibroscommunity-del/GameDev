@@ -661,9 +661,12 @@ export const STATES = [
     about: 'A tap on the minimap\'s name plate in No man\'s land: who can attack you here and exactly what a player kill would take ("your 2,550 gold and the 12 things in your bag"), the Bank to keep things safe, then the rules.',
     run: async ({ P }) => {
       await evalIn(P, () => { window.__btPlaceHold = { nml: 1, red: 0 }; });
-      await wait(P, 600);
+      /* v2.3.7260: waited for, not timed (TRAPS §200: this box draws a few frames a second; a full run's
+         600 ms found no plate to press and 700 more no window) */
+      await P.page.waitForSelector('[data-plate-tap]', { timeout: 8000 }).catch(() => {});
+      await wait(P, 300);
       await evalIn(P, () => { const b = document.querySelector('[data-plate-tap]'); if (b) b.click(); });
-      await wait(P, 700);
+      await P.page.waitForSelector('[data-place-lead]', { timeout: 6000 }).catch(() => {});
       if (!(await has(P, '[data-place-lead]'))) return 'the plate\'s window did not open';
     },
     after: async ({ P }) => { await evalIn(P, () => { if (window.__btInfoPopup) window.__btInfoPopup.close(); window.__btPlaceHold = null; }).catch(() => {}); await wait(P, 400); },
