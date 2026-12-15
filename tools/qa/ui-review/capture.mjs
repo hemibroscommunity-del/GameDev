@@ -634,7 +634,7 @@ async function makeKit(browser, results, meta) {
       rowsById[r.id][v] = { ...r, notes: topicsFor(notes.topics, r.id === 'desktop-window' ? 'hud' : r.id, { general: true }).map((t) => t.title) };
     }
   }
-  const packets = packetsFor(order.sort((a, b) => a.n - b.n).map((o) => o.id));
+  const packets = packetsFor(order.sort((a, b) => a.n - b.n).map((o) => o.id), meta.look || LOOK);
   const viewAbout = Object.fromEntries(views.map((v) => [v, VIEWS[v].about]));
   const page = await browser.newPage({ viewport: { width: KIT_W, height: 1000 }, deviceScaleFactor: 1 });
   /* the pictures served from one made-up site, so the page may read their
