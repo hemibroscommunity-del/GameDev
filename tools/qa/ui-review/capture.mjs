@@ -40,6 +40,11 @@
  *   node tools/qa/ui-review/capture.mjs --check-notes       which screens have
  *                                         no design notes (no game, no build)
  *   --no-kit                              no chatgpt/ folder (makeKit)
+ *   --skip-shots                          a picture of the page as each skipped
+ *                                         screen left it (skipped-<view>/ beside
+ *                                         the output, never in a zip)
+ *   --look=new                            the new frame (?ui2=1) instead of the
+ *                                         look a player gets (v2.3.7260)
  * Writes tools/qa/out/ui-review/ (git-ignored) and, unless --no-zip,
  * ui-review-<view>.zip per view, ui-review-all.zip and (v2.3.3460)
  * ui-review-for-chatgpt.zip beside it: chatgpt/, a folder a chat -- each
@@ -111,6 +116,21 @@ const DEFAULT_VIEWS = ['portrait', 'landscape', 'desktop'];
 const WANT_VIEWS = (ARGS.views ? String(ARGS.views).split(',') : DEFAULT_VIEWS).filter((v) => VIEWS[v]);
 const ONLY = ARGS.only ? new Set(String(ARGS.only).split(',')) : null;
 const log = (...a) => console.log('[ui-review]', ...a);
+/* ═══ v2.3.7260: THE LOOK A PLAYER GETS, NOT THE HARNESS'S ═══
+   The owner, 2026-12-15: "a very detailed and labeled screenshot session of
+   every menu for each device".  The phone tests play the new frame (`ui2=1`,
+   harness.mjs: the scenarios were written for it), and this review rode that
+   pin, so since v2.3.6920 (the owner, 2026-11-29: "I just want to restore the
+   original dashboard") every bundle showed a dashboard no player gets: the
+   new frame's Gear and Menu row with the old menus under it.  The review now
+   plays the game's default (`lookDefault`: no `ui2=`, as a phone with nothing
+   remembered); `--look=new` the new frame as before.  A state written only
+   for the new frame says `look: 'new'` and is left out of a default run
+   (named in the README), and a state that steps into a look and back returns
+   to the run's (states.mjs backToLook). */
+const LOOK = ARGS.look === 'new' ? 'new' : 'default';
+/* the states a run left out for their look (README names them) */
+const leftOut = new Set();
 
 /* ── close whatever a state left open, so screens never stack ── */
 async function closeAll(P) {
@@ -186,11 +206,17 @@ async function shoot(P, file, clip) {
   await P.page.screenshot(opts);
 }
 
+/* v2.3.7260 (card UIR): a state whose screen differs in the look photographed
+   names it in `titleDefault` / `aboutDefault` (most descriptions were written
+   for the new frame, and the default look shows the page from before it) */
+const titleOf = (st, look) => (look === 'default' && st.titleDefault) || st.title;
+const aboutOf = (st, look) => (look === 'default' && st.aboutDefault) || st.about;
+
 async function captureState(ctx, st, n) {
   const { P, view } = ctx;
   const nn = String(n).padStart(2, '0');
   const base = `${nn}-${st.id}`;
-  const row = { id: st.id, n, group: st.group, title: st.title, about: st.about, view: view.id, file: null, labels: null, controls: [], skipped: null };
+  const row = { id: st.id, n, group: st.group, title: titleOf(st, ctx.look), about: aboutOf(st, ctx.look), view: view.id, file: null, labels: null, controls: [], skipped: null };
   let res = null;
   try {
     res = await st.run(ctx);
@@ -200,6 +226,12 @@ async function captureState(ctx, st, n) {
   if (typeof res === 'string') {
     row.skipped = res;
     log(`  SKIP ${view.id}/${base}: ${res}`);
+    /* v2.3.7260: --skip-shots keeps what was on screen when a screen was
+       skipped (beside the run, never in the bundle), to see why */
+    if (ARGS['skip-shots']) {
+      const dir = join(OUT, '..', 'skipped-' + view.id);
+      try { mkdirSync(dir, { recursive: true }); await P.page.screenshot({ path: join(dir, `${base}.jpg`), type: 'jpeg', quality: 70 }); } catch (e) { /* the page is gone */ }
+    }
   } else {
     await P.page.waitForTimeout(st.settle != null ? st.settle : 900);
     const clip = await clipBox(P, view);
@@ -237,7 +269,7 @@ async function runView(browser, ports, view) {
   const rows = [];
   const P = await H.newPlayer(browser, {
     name: 'Reviewer', wsPort: ports.ws, webPort: ports.web, viewport: view.viewport,
-    touch: !!view.touch, dpr: view.dpr, world: 'wheel',
+    touch: !!view.touch, dpr: view.dpr, world: 'wheel', lookDefault: LOOK === 'default',
     /* v2.3.3687: a computer's screens as players get them, never the phone
        tests' upright column (v2.3.4152: the band at the bottom, the default) */
     wide: true,
@@ -252,10 +284,11 @@ async function runView(browser, ports, view) {
     init: () => { try { localStorage.setItem('bt_tutorial_skipped', '1'); } catch (e) { /* private mode */ } },
   });
   P.view = view;   /* states.mjs tapAt: a finger on a phone, the mouse on a computer */
+  P.look = LOOK;   /* v2.3.7260: states.mjs backToLook, formerLook */
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
   const stopAlive = H.keepAlive(P, 15000);
-  const ctx = { P, view, wsPort: ports.ws, myId: null, used: [], inWorld: false };
+  const ctx = { P, view, wsPort: ports.ws, myId: null, used: [], inWorld: false, look: LOOK };
   let n = 0;
   try {
     const pre = STATES.filter((s) => s.pre);
@@ -271,7 +304,10 @@ async function runView(browser, ports, view) {
       rows.push(await captureState(ctx, st, n));
     }
     /* into the world, as a new player goes (the harness fills the name and plays) */
-    await H.enterWorld(P);
+    /* v2.3.7260: four minutes, not the harness's ninety seconds: on a session's
+       box (4 processors) the upright phone's first world often took longer, and
+       the whole view stopped there */
+    await H.enterWorld(P, 240000);
     ctx.inWorld = true;
     ctx.myId = await H.readState(P, (S) => S.myId);
     /* v2.3.3481: ...and the run says so when the skip did not take (the coach
@@ -301,6 +337,9 @@ async function runView(browser, ports, view) {
         continue;
       }
       if (st.views && !st.views.includes(view.id)) continue;
+      if (st.look && st.look !== LOOK) { leftOut.add(st.id); continue; }
+      /* v2.3.7260: a screen behind a switch that is off by default (`trial`) only with --trials */
+      if (st.trial && LOOK === 'default' && !ARGS.trials) { leftOut.add(st.id); continue; }
       rows.push(await captureState(ctx, st, n));
     }
     /* one picture of the whole window on a computer: the column and its bars */
@@ -349,7 +388,10 @@ function writeReport(results, meta) {
   else rmSync(join(OUT, 'DESIGN-NOTES.md'), { force: true });
   const general = generalTopics(notes.topics);
   const notesOf = (r) => (r.id === 'view-error' ? [] : topicsFor(notes.topics, r.id === 'desktop-window' ? 'hud' : r.id));
-  const manifest = { made: meta.made, game: meta.game, views: views.map((v) => ({ id: v, title: VIEWS[v].title, about: VIEWS[v].about })), shots: [] };
+  /* v2.3.7260: which look, and the screens it left out (kept in the manifest for --report-only) */
+  const look = meta.look || LOOK;
+  const left = meta.leftOut || [...leftOut];
+  const manifest = { made: meta.made, game: meta.game, look, leftOut: left, views: views.map((v) => ({ id: v, title: VIEWS[v].title, about: VIEWS[v].about })), shots: [] };
   if (hasNotes) manifest.designNotes = { file: 'DESIGN-NOTES.md', everyScreen: general.map((t) => t.title) };
   for (const v of views) for (const r of results[v].rows) manifest.shots.push(hasNotes ? { ...r, notes: notesOf(r).map((t) => t.title) } : r);
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
@@ -390,6 +432,14 @@ function writeReport(results, meta) {
   const R = [];
   R.push('# BroTown: every screen, for a UI review', '');
   R.push(`Captured ${meta.made} from game version ${meta.game}, by \`tools/qa/ui-review/capture.mjs\`.`, '');
+  /* v2.3.7260: what a reviewer must know before the first picture: whose screen this is */
+  if (look === 'default') {
+    R.push('Every picture is the game as a player with nothing remembered gets it: the dashboard along the bottom with its row of buttons (Bro, Points, Quests, Ranks, Codex, More), the round portrait and three bars at the top left. '
+      + 'The game also has a newer menu style (a "Gear | Menu" row and a different set of pages) that is switched OFF for players; its screens are not in these pictures'
+      + (left.length ? ` (${left.length} left out: ${left.map((i) => '`' + i + '`').join(', ')})` : '') + '. Where a screen\'s description below mentions "the new frame", "the Menu\'s tile" or `?ui2=1`, that is the switched-off style.', '');
+  } else {
+    R.push('These pictures are the NEWER menu style (`?ui2=1`, the "Gear | Menu" row), which players do NOT get by default.', '');
+  }
   /* v2.3.3460: as many views as the run took (a laptop's made it four) */
   const inWords = ['no', 'one', 'two', 'three', 'four', 'five'][views.length] || String(views.length);
   R.push(`BroTown is a multiplayer action RPG played in the browser, mainly on iPhones. These are pictures of its screens in ${inWords} view${views.length === 1 ? '' : 's'}:`, '');
@@ -584,7 +634,7 @@ async function makeKit(browser, results, meta) {
       rowsById[r.id][v] = { ...r, notes: topicsFor(notes.topics, r.id === 'desktop-window' ? 'hud' : r.id, { general: true }).map((t) => t.title) };
     }
   }
-  const packets = packetsFor(order.sort((a, b) => a.n - b.n).map((o) => o.id));
+  const packets = packetsFor(order.sort((a, b) => a.n - b.n).map((o) => o.id), meta.look || LOOK);
   const viewAbout = Object.fromEntries(views.map((v) => [v, VIEWS[v].about]));
   const page = await browser.newPage({ viewport: { width: KIT_W, height: 1000 }, deviceScaleFactor: 1 });
   /* the pictures served from one made-up site, so the page may read their
@@ -713,7 +763,7 @@ function gameVersion() {
    longer visits (daily-season, gone with the season) leaves the report, its
    pictures the bundle.  `retaken`: rows of a --only run's screens from the
    run before, whose pictures go unless the new ones have their names. */
-function tidyShots(byView, retaken = []) {
+function tidyShots(byView, retaken = [], look = LOOK) {
   const order = [...STATES.filter((st) => st.pre), ...STATES.filter((st) => !st.pre)];
   const nOf = new Map(order.map((st, i) => [st.id, i + 1]));
   /* and the words are states.mjs's as it is now, so a title or a description
@@ -722,7 +772,7 @@ function tidyShots(byView, retaken = []) {
   for (const v of Object.keys(byView)) {
     for (const r of byView[v].rows) {
       const st = byId.get(r.id);
-      if (st) { r.title = st.title; r.about = st.about; r.group = st.group; }
+      if (st) { r.title = titleOf(st, look); r.about = aboutOf(st, look); r.group = st.group; }
     }
   }
   const gone = [];
@@ -813,12 +863,12 @@ if (process.argv[1] && basename(process.argv[1]) === 'capture.mjs') {
     const results = {};
     for (const sh of man.shots) (results[sh.view] = results[sh.view] || { rows: [], errors: [] }).rows.push(sh);
     /* the words, the numbers and the screens as states.mjs has them now */
-    tidyShots(results);
+    tidyShots(results, [], man.look || 'default');
     /* the same commit is the same version: a manifest of this checkout's
        commit is named by gameVersion() as it reads now */
     const now = gameVersion();
     const sameCommit = / \(([0-9a-f]+)\)$/.exec(man.game || '');
-    const meta = { made: man.made, game: sameCommit && now.endsWith(' (' + sameCommit[1] + ')') ? now : man.game, sheets: [] };
+    const meta = { made: man.made, game: sameCommit && now.endsWith(' (' + sameCommit[1] + ')') ? now : man.game, sheets: [], look: man.look, leftOut: man.leftOut };
     const browser = await H.launch();
     try {
       if (!ARGS['no-sheets']) meta.sheets = await makeSheets(browser, results);
@@ -856,6 +906,10 @@ if (process.argv[1] && basename(process.argv[1]) === 'capture.mjs') {
       const priorAt = Date.parse(String(prior.made || '').replace(' UTC', 'Z').replace(' ', 'T'));
       if (prior.game && priorAt && builtAt < priorAt) { meta.game = prior.game; meta.made = prior.made; }
       else if (prior.game && prior.game !== meta.game) log(`the game was built again since the bundle was taken: the retaken screens are ${meta.game}, the rest ${prior.game}`);
+      /* v2.3.7260: a retake walks only its own screens, so it never meets the
+         other look's: the list of what the run left out is the last run's
+         (a 2026-12-15 retake dropped the README's 85 from the upright phone) */
+      if (Array.isArray(prior.leftOut) && prior.leftOut.length) meta.leftOut = [...new Set([...prior.leftOut, ...leftOut])];
       const merged = {};
       for (const sh of prior.shots) (merged[sh.view] = merged[sh.view] || { rows: [], errors: [] }).rows.push(sh);
       const retaken = [];

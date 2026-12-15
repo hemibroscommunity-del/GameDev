@@ -24,20 +24,91 @@ import * as H from '../mp/harness.mjs';
 /* ── small helpers every state uses (ctx carries P and the worker) ── */
 const evalIn = (P, fn, arg) => P.page.evaluate(fn, arg);
 const wait = (P, ms) => P.page.waitForTimeout(ms);
-const bus = (P, method, id) => evalIn(P, ([m, i]) => {
+/* v2.3.7260: a state that steps into the former look (`ui2=0`) and back returns
+   to the RUN's look (capture.mjs LOOK): the new frame under `--look=new`, the
+   game's default (no `ui2=`) otherwise -- it set `ui2=1` here, which pinned every
+   later screen of a default run to the new frame */
+function backToLook(u, look) {
+  if (look === 'new') u.searchParams.set('ui2', '1');
+  else u.searchParams.delete('ui2');
+}
+/* v2.3.7260: and a state that wants the former look asks it through here: the
+   game's default IS the former look, so a default run changes nothing (and
+   reloads nothing: reEnter below) */
+function formerLook(u, look) {
+  if (look === 'new') formerLook(u, P.look);
+  else u.searchParams.delete('ui2');
+}
+/* ═══ v2.3.7260: A RELOAD WALKS BACK INTO THE WORLD ═══
+   A state that changes a switch reloads the page, and since v2.3.2447 nobody
+   walks in by themselves: the reload lands on the login door ("Continue",
+   "Create character"), and the review photographed that door for every state
+   after the first reload (the 2026-12-15 trial: 61 onward).  This goes to the
+   new address only when it differs from the page's, then takes the door as the
+   same device coming back (harness enterWorld: Continue, its row) and waits
+   for the world and its arrival banners, as the run's first entry does. */
+async function reEnter(P, u) {
+  const to = u.toString();
+  if (to === P.page.url()) return;
+  await P.page.goto(to, { waitUntil: 'domcontentloaded' });
+  await H.enterWorld(P, 240000);
+  await H.waitFor(P, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }),
+    (v) => v.zone === 'wheel' && !v.loading, { timeout: 150000, label: 'back in the world' }).catch(() => {});
+  await clickText(P, /skip tutorial/i).catch(() => {});
+  await bannersGone(P).catch(() => {});
+}
+const busRaw = (P, method, id) => evalIn(P, ([m, i]) => {
   const b = window.__broDashPanelBus;
   if (!b || typeof b[m] !== 'function') return 'no dashboard bus';
   b[m](i);
   return null;
 }, [method, id]);
+/* v2.3.7260 (card UIR): A PAGE OPENS AS A PLAYER OPENS IT, UNFOLDED.
+   The review folds the band between screens (capture.mjs closeAll), and a
+   page opened through the bus from outside the page stayed folded: the
+   review photographed the Bro, Codex, More, Ranks and Settings pages squeezed
+   under the button row at the foot of the screen.  A player never sees that:
+   a real tap on the row's button, or on the HUD's portrait, from a folded
+   band opens the page unfolded (both checked by hand, 2026-12-15).  So a
+   page opens from the bar by a real press: its own button on the row where
+   it has one, else the More button to unfold the band first (Bro's page
+   too: the row's Bro is the band at rest); then the bus names the exact
+   page (open is idempotent, and drills keep the band as it is). */
+async function pressOpen(P, id) {
+  await busRaw(P, 'toBar');
+  await wait(P, 250);
+  const shown = (sel) => evalIn(P, (s0) => Array.from(document.querySelectorAll(s0)).some((x) => {
+    const r = x.getBoundingClientRect();
+    return r.width > 8 && r.height > 8 && r.top >= 0 && r.bottom <= innerHeight;
+  }), sel).catch(() => false);
+  const own = '[data-nav="' + id + '"]';
+  let sel = null;
+  if (await shown(own)) sel = own;
+  else if (await shown('[data-nav="more"]')) sel = '[data-nav="more"]';   /* (not the portrait: a coach card's scrim can sit over it) */
+  /* a state's one-shot ask of Bro's page (heroSectionBus: the card, the
+     Equipment window) is taken by the page that renders next, so the press
+     would spend it on More: asked again after it, for the page it was for
+     (else Bro opened on Points, the test character's points waiting) */
+  const ask = await evalIn(P, () => { const h = window.__btHeroSection; return h && h.peek ? h.peek() : null; }).catch(() => null);
+  if (sel) { await tapSel(P, sel).catch(() => {}); await wait(P, 500); }
+  if (ask) await evalIn(P, (a) => { const h = window.__btHeroSection; if (h && !h.peek()) h.request(a.section, a.cat || undefined); }, ask).catch(() => {});
+  return busRaw(P, 'open', id);
+}
+const bus = (P, method, id) => (method === 'open' ? pressOpen(P, id) : busRaw(P, method, id));
 /* v2.3.6695 (card UI2-feats): a push with its entry's `sel` (a medal's id, a tree layer's path), as the pages do */
-const busGo = (P, a) => evalIn(P, (x) => {
+const busGoRaw = (P, a) => evalIn(P, (x) => {
   const b = window.__broDashPanelBus;
   if (!b || typeof b.go !== 'function') return 'no dashboard bus';
   b.open('hero');
   b.go(x);
   return null;
 }, a);
+/* v2.3.7260: ...from Bro's page opened as a player opens it (pressOpen) */
+const busGo = async (P, a) => {
+  const e = await pressOpen(P, 'hero');
+  if (e) return e;
+  return busGoRaw(P, a);
+};
 /* A real press where a player's finger (a phone) or mouse (a computer) would
    go: the game's tabs, rows and bag tiles answer pointer events, not a
    synthetic click.  P.view is set by the runner. */
@@ -164,6 +235,27 @@ async function openGear(P, view) {
   await wait(P, 700);
   if (!(await has(P, '[data-gear-tab]'))) return 'no Gear tab on screen';
   return null;
+}
+/* v2.3.7260: a bag square by its key, brought into the bag's view first, as a
+   thumb scrolls to it (tapSel presses only what shows); on a miss, the keys
+   the bag has, so the report says why */
+async function tapBagKey(P, sel) {
+  await evalIn(P, (s0) => { const t = document.querySelector(s0); if (t) t.scrollIntoView({ block: 'nearest' }); }, sel).catch(() => {});
+  await wait(P, 300);
+  const e = await tapSel(P, sel);
+  if (!e) return null;
+  const keys = await evalIn(P, () => Array.from(document.querySelectorAll('[data-gear-bag] [data-bag-key]')).map((x) => x.getAttribute('data-bag-key')).slice(0, 12).join(' ')).catch(() => '');
+  return e + ' (the bag has: ' + (keys || 'nothing') + ')';
+}
+/* v2.3.7260: the Test panel shut by its ✕, brought into view first: a box read
+   low in the panel scrolls the ✕ off the top, tapSel pressed nothing, and the
+   panel lay over every screen after it (Pets, in a 2026-12-15 trial) */
+async function devClose(P) {
+  await evalIn(P, () => { const x = document.querySelector('[data-dev-close]'); if (x) x.scrollIntoView({ block: 'nearest' }); }).catch(() => {});
+  await wait(P, 200);
+  const e = await tapSel(P, '[data-dev-close]').catch(() => 'no');
+  if (e) await evalIn(P, () => { const x = document.querySelector('[data-dev-close]'); if (x) x.click(); }).catch(() => {});
+  await wait(P, 400);
 }
 /* the test kit's three weapons (a spare greatsword in the bag beside the one in
    hand) and its shield, for the compare picture */
@@ -515,6 +607,7 @@ export const STATES = [
   },
   {
     id: 'hud', group: 'The world (HUD)', title: 'BroTown, nothing open',
+    aboutDefault: 'The resting game screen in the town square, as a player has it (v2.3.6920 on: no top bar): at the top left your round portrait in its steel frame with the HP, MP and energy bars running out to its right (a tap on the portrait opens Bro; your name and level are the plate under your bro); at the top right the minimap with its name plate ("BroTown", "safe") and the alerts bell under it with its count; the townsfolk with their name plates and quest marks; the controls (the stick, the weapon slots, the jump and attack buttons); and the dashboard band at the foot: its button row (the fold chip, Bro, Points, Quests, Ranks, Codex, More) and, unfolded, the Bro tab at rest (the bag and your gold at the left, your bro with Info and Skills in the middle, the nine worn slots and the pet bar at the right).',
     about: 'The resting game screen in the town square: top bar (only the log-out door since v2.3.4183: the coins are in the Gear tab\'s header and the achievement points on the Bro card, a gain said as a "+12 gold" / "+5 AP" word under the bar; since v2.3.4113 nothing in its centre: the place and "safe" are on the minimap\'s name plate), the quest card just under the top bar (since v2.3.4163 no player frame: your HP and energy show over your bro\'s head and on the dashboard), the minimap with its name plate, the dashboard folded to its button row, and on a phone the controls appearing when touched (on a computer, the keyboard keys strip).',
     run: async ({ P }) => { await wait(P, 600); },
   },
@@ -522,34 +615,34 @@ export const STATES = [
      name, "Lv N" and the gold bar of the weapon whose next level raises it;
      (v2.3.6790: no quest line under it, the HUD alone in the corner).  Its own row a layout: upright,
      sideways (compact, 176 x 48) and a computer. */
-  { id: 'charhud', group: 'The world (HUD)', title: 'The character HUD, top left (upright)', views: ['portrait'],
+  { id: 'charhud', look: 'new', group: 'The world (HUD)', title: 'The character HUD, top left (upright)', views: ['portrait'],
     about: 'Top left under the top bar, opposite the minimap: your face (the dashboard\'s own portrait), your name and "Lv N" (the combat level) beside it, and under them a gold XP bar labelled with the weapon whose next level raises your combat level (its picture and its word, "45 / 120" in the bar). Nothing else always there (v2.3.6790, the owner: "Leave only character hud in top left corner"): no quest tracker over the world (the quests are on the Quests page; ?questline=1 brings the one line back), and the status chips and the party chip, when they show, right under the HUD. A tap anywhere on the HUD opens Bro. 184 x 52. No health or energy (the owner took those off the game screen, v2.3.4163). ?hud=0 gives back the old top left.',
     run: async ({ P }) => { await wait(P, 600); } },
-  { id: 'charhud-side', group: 'The world (HUD)', title: 'The character HUD, top left (sideways)', views: ['landscape'],
+  { id: 'charhud-side', look: 'new', group: 'The world (HUD)', title: 'The character HUD, top left (sideways)', views: ['landscape'],
     about: 'The same HUD on a phone held sideways: compact, 176 x 48, the face drawn 40 in its 44 px tap box; the status chips under it and the party chip beside it (no quest line: v2.3.6790), clear of the minimap.',
     run: async ({ P }) => { await wait(P, 600); } },
-  { id: 'charhud-desk', group: 'The world (HUD)', title: 'The character HUD, top left (a computer)', views: ['desktop'],
+  { id: 'charhud-desk', look: 'new', group: 'The world (HUD)', title: 'The character HUD, top left (a computer)', views: ['desktop'],
     about: 'The same HUD on a computer playing wide (184 x 52): a click on it opens Bro and never swings; its tooltip says "Click to open Bro".',
     run: async ({ P }) => { await wait(P, 600); } },
   /* tag 6787 (card UI3, PR 8): the same HUD in the owner's pictures of
      2026-11-26 (on by default; ?hudart=0 the panel above) */
-  { id: 'hudart', group: 'The world (HUD)', title: 'The character HUD in the owner\'s pictures (upright)', views: ['portrait'],
+  { id: 'hudart', look: 'new', group: 'The world (HUD)', title: 'The character HUD in the owner\'s pictures (upright)', views: ['portrait'],
     about: 'Top left under the top bar, opposite the minimap, the owner\'s pictures: your face in a steel ring, your COMBAT level in the gold badge hanging under it, and to its right one steel bar: the weapon in your hand in its small ring, the green fill its progress to its next level, its LEVEL in the pill at the bar\'s right end; your name above the bar and "45 / 120" in it. A tap on the face opens Bro, on the bar that weapon\'s page. 184 x 52 under ?bighud=0 (bigger by default on a phone since tag 6847: bighud).',
     run: async ({ P }) => { await wait(P, 600); } },
-  { id: 'hudart-side', group: 'The world (HUD)', title: 'The character HUD in the owner\'s pictures (sideways)', views: ['landscape'],
+  { id: 'hudart-side', look: 'new', group: 'The world (HUD)', title: 'The character HUD in the owner\'s pictures (sideways)', views: ['landscape'],
     about: 'The same on a phone held sideways, every piece at 92 % (169 x 48); the quest line and the status chips under it, the party chip beside it, clear of the minimap. Since tag 6847 these sizes are ?bighud=0\'s (bighud below is the default on a phone).',
     run: async ({ P }) => { await wait(P, 600); } },
   /* tag 6847 (card UI4): the owner, 2026-11-28, "Attack button and HUD need to
      be about twice as big" (game/bigHud.js; ?bighud=0 today's sizes) */
-  { id: 'bighud', group: 'The world (HUD)', title: 'The HUD and Attack, bigger (upright)', views: ['portrait'],
+  { id: 'bighud', look: 'new', group: 'The world (HUD)', title: 'The HUD and Attack, bigger (upright)', views: ['portrait'],
     about: 'On a phone upright the character HUD (the face ring, the badge, the name, the weapon\'s bar) is drawn bigger, as wide as the room left of the minimap holds (at 390 wide 241 x 68, 1.31 times today\'s 184 x 52), and the controller\'s Attack button grows from its well as far as it stays clear of Jump or Block, the top row and the band (at 390 wide 71 px, 1.20 times today\'s 59), its touch box with it. Twice did not fit either way at 390: the owner\'s call (docs/UI-DESIGN-NOTES.md). ?bighud=0 gives today\'s sizes.',
     run: async ({ P }) => { await wait(P, 600); } },
-  { id: 'bighud-side', group: 'The world (HUD)', title: 'The HUD and Attack, bigger (sideways)', views: ['landscape'],
+  { id: 'bighud-side', look: 'new', group: 'The world (HUD)', title: 'The HUD and Attack, bigger (sideways)', views: ['landscape'],
     about: 'The same held sideways: the HUD at twice today\'s sideways size where the room over the stick\'s lobe holds it, the party chip beside it, the status chips under it; Attack as far as its neighbours allow. ?bighud=0 gives today\'s.',
     run: async ({ P }) => { await wait(P, 600); } },
   /* v2.3.6786 (card UI3, PR 7): the gold on the top bar, between BroTown and
      the daily spin (ZoneHeader.jsx, game/topGold.js).  Every layout. */
-  { id: 'topbar-gold', group: 'The world (HUD)', title: 'The top bar: your gold, between BroTown and the daily spin',
+  { id: 'topbar-gold', look: 'new', group: 'The world (HUD)', title: 'The top bar: your gold, between BroTown and the daily spin',
     about: 'The top bar in the world: LOGOUT at the left, the BroTown logo centred on the screen, and to its right your gold (a coin and the number, as Gear says it: "9,999", "12.4K", "2.55M") just left of the free daily spin\'s button. The gold keeps its place when the spin\'s button is not shown; it takes no tap. `?topgold=0` takes it off the bar.',
     run: async ({ P }) => { await wait(P, 600); } },
   /* v2.3.3974: the top bar's place chip in its other two states (staged with
@@ -558,6 +651,7 @@ export const STATES = [
      left the top bar; the minimap's name plate says it and takes the tap */
   {
     id: 'hud-pvp', group: 'The world (HUD)', title: 'No man\'s land on the minimap',
+    aboutDefault: 'In No man\'s land the minimap\'s name plate says "No man\'s land 1" in red under the land\'s name. Nothing is said or played on the way in; the plate and the red line along the band show it, and a tap on the plate says who can attack you.',
     about: 'In No man\'s land the minimap\'s name plate says "No man\'s land 1" in red under the land\'s name (the top bar\'s centre is clear since v2.3.4113: the owner, "Remove name of town and "safe" or other designation from top bar"). Nothing is said or played on the way in; the plate and the red line along the band show it, and a tap on the plate says who can attack you.',
     run: async ({ P }) => { await evalIn(P, () => { window.__btPlaceHold = { nml: 1, red: 0 }; }); await wait(P, 700); },
     after: async ({ P }) => { await evalIn(P, () => { window.__btPlaceHold = null; }).catch(() => {}); await wait(P, 400); },
@@ -567,9 +661,12 @@ export const STATES = [
     about: 'A tap on the minimap\'s name plate in No man\'s land: who can attack you here and exactly what a player kill would take ("your 2,550 gold and the 12 things in your bag"), the Bank to keep things safe, then the rules.',
     run: async ({ P }) => {
       await evalIn(P, () => { window.__btPlaceHold = { nml: 1, red: 0 }; });
-      await wait(P, 600);
+      /* v2.3.7260: waited for, not timed (TRAPS §200: this box draws a few frames a second; a full run's
+         600 ms found no plate to press and 700 more no window) */
+      await P.page.waitForSelector('[data-plate-tap]', { timeout: 8000 }).catch(() => {});
+      await wait(P, 300);
       await evalIn(P, () => { const b = document.querySelector('[data-plate-tap]'); if (b) b.click(); });
-      await wait(P, 700);
+      await P.page.waitForSelector('[data-place-lead]', { timeout: 6000 }).catch(() => {});
       if (!(await has(P, '[data-place-lead]'))) return 'the plate\'s window did not open';
     },
     after: async ({ P }) => { await evalIn(P, () => { if (window.__btInfoPopup) window.__btInfoPopup.close(); window.__btPlaceHold = null; }).catch(() => {}); await wait(P, 400); },
@@ -693,6 +790,19 @@ export const STATES = [
       }
       return 'no arrow showed (the sword and shield not in the bag, or already worn)';
     },
+    /* v2.3.7260: and then no more arrows.  The weapon lesson stays up to a
+       minute (guideArrow.js WEAPON_MS) and the CLOSE and points lessons follow
+       it, so "Tap to open" stood on every Bro page after this one.  The switch
+       is read off the address live (switches.js pageAddress), so the run's own
+       `?guidearrow=0` puts it away without a reload, and every later reload
+       (which copies the address) keeps it */
+    after: async ({ P }) => {
+      await evalIn(P, () => {
+        const u = new URL(location.href); u.searchParams.set('guidearrow', '0');
+        history.replaceState(history.state, '', u.toString());
+      }).catch(() => {});
+      await wait(P, 400);
+    },
   },
   /* v2.3.6953 (card OG part 33): a quest's tasks done -- the card that stays 8 s with the giver's face, the Quests button flashing (ui/panels/QuestDonePop.jsx) */
   {
@@ -776,7 +886,13 @@ export const STATES = [
       await evalIn(P, () => { const c = window.__btBroCard; if (c && c.to) c.to({ to: 'overview' }); });
       await wait(P, 300);
       const t = await tapSel(P, '[data-bro-progress]');
-      if (t) return t;
+      if (t) {
+        /* v2.3.7260: 600 px and wider the three pages stand side by side (sideways, a tablet): Progress is
+           already on screen beside the Overview, with no row to press -- the picture is taken as it is */
+        const shown = await evalIn(P, () => { const g = document.querySelector('[data-bro-pg="progress"]'); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.left < innerWidth && r.top < innerHeight; });
+        if (!shown) return t;
+        return;
+      }
       await wait(P, 400);
       if (!(await has(P, '[data-bro-pg="progress"]'))) return 'Progress did not open';
     },
@@ -831,7 +947,7 @@ export const STATES = [
      (dash/QuestsLanding.jsx, QuestPage.jsx); today's pages only under ?ui2=0 (mp-questpages plays them),
      so the four states that showed them are the new pages' (a run has taken Into the Blue at quest-accepted) */
   {
-    id: 'ui2-quest-landing', group: 'Dashboard', title: 'Quests: your quests as rows',
+    id: 'ui2-quest-landing', look: 'new', group: 'Dashboard', title: 'Quests: your quests as rows',
     about: 'The Menu\'s Quests tile (v2.3.6691, card UI2-quests): under the one header (‹ Menu, Quests, Close) your quests in hand as rows -- the giver\'s face, the quest\'s name, its count ("0/4") where it counts, a green "Ready" once it can be handed in, the gold star on the one you track (first) -- scrolling inside their zone; under them the doors Daily (when the game shows it today), Completed (n) and On offer (n). No tabs, no page marks, no picker. Nothing in hand: the game\'s own line and the same doors. Sideways the doors sit at the rows\' end. Under ?ui2=0 today\'s pages.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'quests');
@@ -841,7 +957,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-page', group: 'Dashboard', title: 'Quests: a quest\'s journey up to now',
+    id: 'ui2-quest-page', look: 'new', group: 'Dashboard', title: 'Quests: a quest\'s journey up to now',
     about: 'A row of the landing opens the quest\'s own page (header "Quest"): the giver\'s face, the name and its state; the steps behind you, each with its green tick (and what the giver handed over), scrolling inside their zone; then NOW, framed in gold and never behind a scroll: the thing\'s picture, what to do, its count and bar, and the place; then one quiet line, "The adventure continues". No step still to come, no hand-in until it is ready, no "Then:", no count of steps, no percent. At the bottom Track (☆/★, at once), Show on map (only where the game can show the road) and the Rewards door. Sideways the name and the steps stand on the left, NOW and its actions beside them.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -853,7 +969,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-rewards', group: 'Dashboard', title: 'Quests: a quest\'s Rewards',
+    id: 'ui2-quest-rewards', look: 'new', group: 'Dashboard', title: 'Quests: a quest\'s Rewards',
     about: 'The quest page\'s Rewards door (header "Rewards", ‹ Quest): the quest\'s name and its completion rewards as the game\'s tiles (the gold, the XP, the achievement points, the items with their pictures). Back returns to the quest. No Story door: the game has no story text for a quest.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -867,7 +983,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-road', group: 'Dashboard', title: 'Quests: a quest opened from the world',
+    id: 'ui2-quest-road', look: 'new', group: 'Dashboard', title: 'Quests: a quest opened from the world',
     about: 'A quest opened by name, as the pinned quest card in the world opens it ("Open quest"): that quest\'s own page (as from the landing), its header\'s Back saying "World" (it closes the dashboard again). Completed and On offer open the same page: a done quest shows its whole history, the hand-in done and the journal\'s "Next: ..." line (no Track, no map); an offer shows the talk to its giver as NOW.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -919,12 +1035,23 @@ export const STATES = [
   dash('encyclopedia', 'Codex', 'v2.3.6938 (card OG part 18, the owner\'s wireframe v9.5), under the former look (the default): the zero-scroll Codex. Four folder tabs (Monsters, Townsfolk, Gather, Items); on the left six picture tiles two by three (a monster\'s kills or "???", a spare slot dashed) and the pager "1 / 2"; on the right one card: the monster\'s picture, name, "Lv 1-40 · land · type", More, its element and kills, and its LOOT TABLE four chips two by two with a small pager past four. Nothing scrolls. `?cxgrid=0`: today\'s nine cards. Under the new frame (?ui2=1): The Codex (v2.3.6693): the kinds in one row at the top (Monsters chosen; Items, Resources, Townsfolk, Lands with their honest "Not in the Codex yet", Pets with its door to the pet journal), and under them a card for each kind of monster, three across: its picture first and largest, its name, its element and land, your kills, NEW; one not met a shape, "???" and "Not met yet". Sideways the kinds a column at the left and the cards one row. `?ui2=0`: today\'s tabs and grid.'),
   {
     id: 'dash-codex-monster', group: 'Dashboard', title: 'Codex: a monster',
+    aboutDefault: 'The zero-scroll Codex\'s Monsters tab with every monster met (the owner\'s lever): six picture tiles two by three on the left with each one\'s kills, the pager under them; the second tile pressed, its card on the right -- its name, its land and levels, and its drops as rows (each its picture, name and chance: Every kill, or a percent), a Drops door at its top.',
     about: "A monster's showcase (v2.3.6693; the header its name, Back Codex): the monster large in its idle strip on the left, four doors on the right each with its summary (Combat: its special; Loot: its count of drops; Habitat: its land and levels; Story: its elder form), its essentials flat under them (levels, element, type, your kills, Strength By level). `?ui2=0`: today's page with its Drops, Info and Locations tabs.",
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await bus(P, 'open', 'encyclopedia');
       await wait(P, 800);
+      /* v2.3.7260: the default look's Codex is the zero-scroll grid (card OG part 18): a monster's tile on the
+         Monsters tab, its second (the first is chosen as the tab opens); a press on the words "snowman" took
+         one of its DROPS, the Items tab */
+      if (P.look !== 'new' && await has(P, '[data-cx-tile]')) {
+        await tapSel(P, '[data-cx-tab="monsters"]').catch(() => {});
+        await wait(P, 400);
+        const t = await evalIn(P, () => { const all = Array.from(document.querySelectorAll('[data-cx-tile]')); return all.length > 1 ? all[1].getAttribute('data-cx-tile') : null; });
+        if (!t) return 'no second monster tile';
+        return tapSel(P, '[data-cx-tile="' + t + '"]');
+      }
       const ok = !(await clickText(P, /snowman|slime|goblin|mummy/i, DASH));
       if (!ok) return 'no monster card to open';
     },
@@ -947,51 +1074,54 @@ export const STATES = [
       await wait(P, 400);
       return tapSel(P, '[data-cx-drop="iron_greatsword"]');
     } },
-  dash('more', 'Menu (More under ?ui2=0)', 'v2.3.6681 (card UI2-frame): the Menu\'s root, the directory -- eight equal tiles four by two (Bro, Quests, Social, Ranks, Codex, Homestead, Map, Settings), each its picture and one word, under the one header (\u2039 Gear, Menu, Close); v2.3.6784 (card UI3-menus): each picture the largest the tile holds, 58 px upright and 35 sideways (src/game/menuTile.js), on a tile of 2 px padding, every word in the header\'s type. Under ?ui2=0 the old More page: its fifteen tiles.'),
+  dash('more', 'Menu (More under ?ui2=0)', 'v2.3.6681 (card UI2-frame): the Menu\'s root, the directory -- eight equal tiles four by two (Bro, Quests, Social, Ranks, Codex, Homestead, Map, Settings), each its picture and one word, under the one header (\u2039 Gear, Menu, Close); v2.3.6784 (card UI3-menus): each picture the largest the tile holds, 58 px upright and 35 sideways (src/game/menuTile.js), on a tile of 2 px padding, every word in the header\'s type. Under ?ui2=0 the old More page: its fifteen tiles.', {
+    titleDefault: 'More',
+    aboutDefault: 'The row\'s More button: the game\'s other pages as tiles in three rows filling the band -- Daily spin, Achievements, Homestead, Alerts; Map, Social, Party, Guild, Pets; Journey, Settings, Account, Feedback, About -- each its picture and one word, gold-edged with a count where something waits (the daily spin, the alerts). A tile opens its page with a back button to More.',
+  }),
   /* v2.3.6681 (card UI2-frame): the new frame's own screens */
-  { id: 'dash-frame-closed', group: 'Dashboard', title: 'The dashboard closed: Gear and Menu', about: 'The band closed: the slim row keeps two buttons, Gear and Menu (a count on Menu while points wait); the handle on its edge.',
+  { id: 'dash-frame-closed', look: 'new', group: 'Dashboard', title: 'The dashboard closed: Gear and Menu', about: 'The band closed: the slim row keeps two buttons, Gear and Menu (a count on Menu while points wait); the handle on its edge.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'close' }); }); } },
-  { id: 'dash-frame-gear', group: 'Dashboard', title: 'Gear\'s root under the one header', about: 'Gear: the header [Close] Gear [Menu \u203a] over today\'s Gear tab (the bag, your bro, the three weapons).',
+  { id: 'dash-frame-gear', look: 'new', group: 'Dashboard', title: 'Gear\'s root under the one header', about: 'Gear: the header [Close] Gear [Menu \u203a] over today\'s Gear tab (the bag, your bro, the three weapons).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); }); } },
-  { id: 'dash-frame-social', group: 'Dashboard', title: 'Social\'s hub', about: 'The Menu\'s Social tile: three equal tiles, Friends (today\'s Social page), Party (Clan under its kill switch) and Guilds; Back says Menu.',
+  { id: 'dash-frame-social', look: 'new', group: 'Dashboard', title: 'Social\'s hub', about: 'The Menu\'s Social tile: three equal tiles, Friends (today\'s Social page), Party (Clan under its kill switch) and Guilds; Back says Menu.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'socialHub' }); }); } },
-  { id: 'dash-frame-settings', group: 'Dashboard', title: 'Settings\' hub', about: 'The Menu\'s Settings tile: six equal tiles, Settings (today\'s page), Notifications, Account, Feedback, About and Journey (until Bro\'s Feats gives it a home).',
+  { id: 'dash-frame-settings', look: 'new', group: 'Dashboard', title: 'Settings\' hub', about: 'The Menu\'s Settings tile: six equal tiles, Settings (today\'s page), Notifications, Account, Feedback, About and Journey (until Bro\'s Feats gives it a home).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'settingsHub' }); }); } },
-  { id: 'dash-frame-homestead', group: 'Dashboard', title: 'Homestead', about: 'The Menu\'s Homestead tile: the farm\'s picture and what the Bro row says today (plots ready to harvest, and that the farm is reached from the Feed & Seed); nothing to manage from here.',
+  { id: 'dash-frame-homestead', look: 'new', group: 'Dashboard', title: 'Homestead', about: 'The Menu\'s Homestead tile: the farm\'s picture and what the Bro row says today (plots ready to harvest, and that the farm is reached from the Feed & Seed); nothing to manage from here.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'homestead' }); }); } },
   /* v2.3.6683 (card UI2-bro): Bro's landing and its two frame pages */
   /* v2.3.6782 (card UI3-bro): Bro and Character are ONE page for yourself */
-  { id: 'ui2-bro-landing', group: 'Dashboard', title: 'Bro: one page, six doors and the strip', about: 'The Menu\'s Bro tile (v2.3.6782, the owner 2026-11-26: "turn the Bro menu into a unified character management dashboard"): six equal tiles, three by two (one row sideways) -- Combat, Equipment, Life Skills / Feats, Pets, Journey -- each its picture and one word, under the one header (\u2039 Menu, Bro, Close); under them (beside them sideways) ONE flat strip: AP, Quests done, Clan (or Party), Guilds and your title, each its label and value and a door with its chevron (no raised face). No portrait, no name, no combat level, no weapon doors (the HUD has who you are; Combat has the weapons). A value on its way is a placeholder, never 0. On the narrowest sideways page Quests, Clan, Guilds and the title are their pictures\' doors. Under ?ui2=0 today\'s three pages. Since v2.3.6843 (card UI4 PR 4) this is ?v17bro=0\'s Bro (ui4-bro is the default).',
+  { id: 'ui2-bro-landing', look: 'new', group: 'Dashboard', title: 'Bro: one page, six doors and the strip', about: 'The Menu\'s Bro tile (v2.3.6782, the owner 2026-11-26: "turn the Bro menu into a unified character management dashboard"): six equal tiles, three by two (one row sideways) -- Combat, Equipment, Life Skills / Feats, Pets, Journey -- each its picture and one word, under the one header (\u2039 Menu, Bro, Close); under them (beside them sideways) ONE flat strip: AP, Quests done, Clan (or Party), Guilds and your title, each its label and value and a door with its chevron (no raised face). No portrait, no name, no combat level, no weapon doors (the HUD has who you are; Combat has the weapons). A value on its way is a placeholder, never 0. On the narrowest sideways page Quests, Clan, Guilds and the title are their pictures\' doors. Under ?ui2=0 today\'s three pages. Since v2.3.6843 (card UI4 PR 4) this is ?v17bro=0\'s Bro (ui4-bro is the default).',
     /* v2.3.6843 (card UI4 PR 4): V17's Bro is the default (ui4-bro); this is ?v17bro=0's, cleared after (it is remembered) */
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17bro', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!window.__broDashPanelBus, null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2500);
       await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); });
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17bro', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6843 (card UI4 PR 4, the owner's V17:55): Bro leads with the three weapons (sheet/BroV17.jsx; ?v17bro=0 the six tiles) */
-  { id: 'ui4-bro', group: 'Dashboard', title: 'Bro: the three weapons first (V17)', about: 'The Menu\'s Bro tile with ?v17bro on (the default; v2.3.6843, the owner\'s V17: "Bro presents recognizable Sword/Bow/Staff artwork, levels/progress and available points first, then Character stats and Pets, with active weapon damage and health afterward"): Sword, Bow and Staff first, each the game\'s picture, its level, its XP bar, its state in words (In hand, framed; Worn; Not worn) and its points ONLY while it has some (no plus at zero); one tap opens that weapon\'s page. Under them the Shared Attributes door (its points by the same rule) and Pets, and quieter, flat, the held weapon\'s DPS and Max HP. Then ONE quiet strip: Equipment, Life Skills, Feats, Journey, AP, Quests, Clan, Guilds, whole entries only, a "more" control (1/2) where the width does not hold them all. Sideways ONE row; on a computer the weapons, the doors and the facts in one row and the strip whole. No portrait, name or combat level (the HUD has them).',
+  { id: 'ui4-bro', look: 'new', group: 'Dashboard', title: 'Bro: the three weapons first (V17)', about: 'The Menu\'s Bro tile with ?v17bro on (the default; v2.3.6843, the owner\'s V17: "Bro presents recognizable Sword/Bow/Staff artwork, levels/progress and available points first, then Character stats and Pets, with active weapon damage and health afterward"): Sword, Bow and Staff first, each the game\'s picture, its level, its XP bar, its state in words (In hand, framed; Worn; Not worn) and its points ONLY while it has some (no plus at zero); one tap opens that weapon\'s page. Under them the Shared Attributes door (its points by the same rule) and Pets, and quieter, flat, the held weapon\'s DPS and Max HP. Then ONE quiet strip: Equipment, Life Skills, Feats, Journey, AP, Quests, Clan, Guilds, whole entries only, a "more" control (1/2) where the width does not hold them all. Sideways ONE row; on a computer the weapons, the doors and the facts in one row and the strip whole. No portrait, name or combat level (the HUD has them).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); }); } },
   /* v2.3.6920 (card OG PR 1): THE FORMER DASHBOARD, the game's default (src/game/switches.js FORMER_LOOK); the
      harness pins the review to the new frame (ui2=1), so this state takes it off and puts it back */
-  { id: 'former-look', group: 'Dashboard', title: 'The former dashboard: the default since card OG', about: 'What a phone with nothing remembered plays since v2.3.6920 (the owner, 2026-11-29: "I just want to restore the original dashboard (3 panel and shorter) with the navigation buttons on top"; "Only revert the menu style to what you showed but keep new features like controller etc"): the old dashboard frame -- the row of Close, Gear, Bro, Quests, Codex, More and Ranks on top of the band, Gear in three panels (the bag, one card, Equipped), the shorter band -- and with it the old menus; the controller, the big sizes and the HUD as before. ?ui2=1 (remembered) brings back the new frame and the new menus.',
+  { id: 'former-look', look: 'new', group: 'Dashboard', title: 'The former dashboard: the default since card OG', about: 'What a phone with nothing remembered plays since v2.3.6920 (the owner, 2026-11-29: "I just want to restore the original dashboard (3 panel and shorter) with the navigation buttons on top"; "Only revert the menu style to what you showed but keep new features like controller etc"): the old dashboard frame -- the row of Close, Gear, Bro, Quests, Codex, More and Ranks on top of the band, Gear in three panels (the bag, one card, Equipped), the shorter band -- and with it the old menus; the controller, the big sizes and the HUD as before. ?ui2=1 (remembered) brings back the new frame and the new menus.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look);
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       await unfoldBand(P);
     },
     after: async ({ P }) => {
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.7117 (card OG part 43): a phone on its side with the band open -- the two side panels (src/game/sidePanels.js) */
@@ -1032,8 +1162,8 @@ export const STATES = [
     ['one-bro-lit', 'info', 'The one Bro tab: ATK lit', 'A tap on the ATK badge on the bro (v2.3.6935, card OG part 15: "highlight the items and points contributing to that stat instead of taking to points allocation screen"): the weapon in hand wears a gold ring and glow outside its green, its damage on a small tag under it, every other slot dimmed; the three chips under the bro give way to the lit points (each spent point that adds to ATK, its picture and +n; a tap opens Points at that lane). A second tap or a tap anywhere else puts it out.', 'atk']].map(([id, tab, title, about, lit, door]) => ({
     id, group: 'Dashboard', title, about,
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look);
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       await unfoldBand(P);
@@ -1046,8 +1176,12 @@ export const STATES = [
         if (!(await has(P, '[data-onebro-page="' + door + '"]'))) return 'no ' + door + ' page (?broshow=0?)';
       }
       if (lit) {
-        await evalIn(P, (k) => { const b = document.querySelector('[data-stat-badge="' + k + '"]'); if (b) b.click(); }, lit);
-        await wait(P, 600);
+        /* v2.3.7260: the badges wait on the worker's sheet: in a long run it came after the 600 ms */
+        await P.page.waitForSelector('button[data-stat-badge="' + lit + '"]', { timeout: 15000 }).catch(() => {});
+        /* v2.3.7260: the badge a player can press (a button; a read-only one is a span), pressed for real */
+        const tb = await tapSel(P, 'button[data-stat-badge="' + lit + '"]');
+        if (tb) return tb;
+        await P.page.waitForSelector('[data-stat-points="' + lit + '"]', { timeout: 5000 }).catch(() => {});
         if (!(await has(P, '[data-stat-points="' + lit + '"]'))) return 'nothing lit (no sheet yet?)';
       }
     },
@@ -1055,18 +1189,18 @@ export const STATES = [
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-back]'); if (b) b.click(); }).catch(() => {});
       await evalIn(P, () => { const b = document.querySelector('[data-onebro-tab="info"]'); if (b) b.click(); }).catch(() => {});
       await foldBand(P).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } })),
   /* v2.3.6923 (card OG PR 2): THE HUD AS THE OWNER LAID IT OUT under the former look: the face alone, the
      name and the HP, MP and EN bars under it, the gear at the top bar's left end, the bell under the minimap
      (its window open: each display's Show / Hide).  The harness pins the review to the new frame (ui2=1), so
      this state takes it off and puts it back */
-  { id: 'og-hud', group: 'The world (HUD)', title: 'The HUD, the gear and the bell under the former look', about: 'Since v2.3.6923 (the owner, 2026-11-29: "Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"): the face ring and its level badge at the top left, the name and the HP, MP and EN bars under it; the weapon\'s XP shows in the top bar\'s middle while you earn; a gear at the top bar\'s left end opens Settings; the party chip and the quest tracker wear a small x that hides them on this phone; the bell under the minimap (open here) brings them back and opens all notifications. ?hudbelow=0, ?topgear=0 and ?tapaway=0 each give back what was.',
+  { id: 'og-hud', trial: '?topbar=1', group: 'The world (HUD)', title: 'The HUD, the gear and the bell under the former look', about: 'Since v2.3.6923 (the owner, 2026-11-29: "Keep hud but move settings to top left bar. Move stat resource bars below hud. Move player name below hud. Instead of to right of it. Move weapon xp bar somewhere else. Make on screen displays like party count, quests, fully removable by tapping (can bring back in alerts button notification bell - put it below minimap)"): the face ring and its level badge at the top left, the name and the HP, MP and EN bars under it; the weapon\'s XP shows in the top bar\'s middle while you earn; a gear at the top bar\'s left end opens Settings; the party chip and the quest tracker wear a small x that hides them on this phone; the bell under the minimap (open here) brings them back and opens all notifications. ?hudbelow=0, ?topgear=0 and ?tapaway=0 each give back what was.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0'); u.searchParams.set('topbar', '1');   /* v2.3.6930: the bar and this HUD are ?topbar=1's */
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look); u.searchParams.set('topbar', '1');   /* v2.3.6930: the bar and this HUD are ?topbar=1's */
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       await P.page.waitForFunction(() => !!document.querySelector('[data-alerts-bell]'), null, { timeout: 20000 }).catch(() => {});
@@ -1075,15 +1209,15 @@ export const STATES = [
     },
     after: async ({ P }) => {
       await P.page.evaluate(() => { const b = document.querySelector('[data-bell-close]'); if (b) b.click(); }).catch(() => {});
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1'); u.searchParams.delete('topbar');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look); u.searchParams.delete('topbar');
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6937 (card OG part 17): the Quests tab as the owner's wireframe of 2026-12-01 draws it (dash/QuestCards.jsx; ?questcards=0 today's pages) */
   { id: 'og-quest-cards', group: 'Dashboard', title: 'Quests: one list (a word beside each giver) and one card', about: 'Since v2.3.6951 (the owner, 2026-12-02: "They don\'t realize which one they\'re on"): no tab row; ONE list on the left, every quest in it (in hand, the tracked one first; the daily rewards as one entry; untaken; done, dimmed), each the giver\'s picture with its kind\'s word beside it (Active gold, Daily blue, Untaken lavender, Done green) and its name under the word; the card\'s top says the same word (?questwords=0: the four tabs). Since v2.3.6937 (the owner, 2026-12-01, with their wireframe: "Modify the structures of quest and codex to be like this wireframe mockup."): the Quests tab in today\'s band is four folder tabs (Active | Daily | Untaken | Done); on the left a 60 px rail of quest tiles (the thing\'s picture, a gold star on the one you track, a corner badge: the count "0/4", a green tick once it can be handed in, "!" for one on offer); on the right ONE card: the giver\'s face (a tap shows their line in a bubble), the quest\'s name, "giver · place", the star (Track); what to do with its count and bar ("Ready! Return to <giver>" once it is all there); the reward chips; Gold Road (the world map\'s gold road, only where the map can show it) and Codex (the Codex tab). The card never scrolls on an upright phone. Daily is today\'s daily rewards card; an empty tab says "No quests here". ?questcards=0 gives back today\'s pages.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look);
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       const e = await bus(P, 'open', 'quests');
@@ -1092,15 +1226,15 @@ export const STATES = [
       if (!(await has(P, '[data-quests-page="cards"]'))) return 'the rail and card did not open';
     },
     after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6940 (card OG part 20): Ranks as the owner's wireframe v9.8 draws it (dash/RanksDrum.jsx; ?ranksdrum=0 today's page) */
   { id: 'og-ranks-drum', group: 'Dashboard', title: 'Ranks and your place', about: 'A full-width board with five places per page, medal shields and a highlighted personal row. A shortcut appears when your place is on another page.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look);
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       const e = await bus(P, 'open', 'leaderboard');
@@ -1109,14 +1243,14 @@ export const STATES = [
       if (!(await has(P, '[data-lb-page="drum"]'))) return 'the drum did not open';
     },
     after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   { id: 'og-ranks-dir', group: 'Dashboard', title: 'All Ranks', about: 'One group at a time with large icons. Skills has ten buttons in two rows. A tap opens its board and the close button returns to the previous page.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look);
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       const e = await bus(P, 'open', 'leaderboard');
@@ -1129,43 +1263,43 @@ export const STATES = [
       return tapSel(P, '[data-rank-group="skills"]');
     },
     after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6930 (card OG part 9): no top bar; the owner's framed HUD; your name plate under your bro; the spin on More */
   { id: 'hud-frame', group: 'The world (HUD)', title: 'Round Bro portrait and three gauges', about: 'The compact steel case shows HP, MP and EN with centred numbers, resource icons and a gold portrait ring. The name and level stay under your bro. A tap opens Bro.',
     run: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '0'); u.searchParams.delete('topbar');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      const u = new URL(P.page.url()); formerLook(u, P.look); u.searchParams.delete('topbar');
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 3000);
       await P.page.waitForFunction(() => !!document.querySelector('[data-hudframe]'), null, { timeout: 20000 }).catch(() => {});
       await wait(P, 600);
     },
     after: async ({ P }) => {
-      const u = new URL(P.page.url()); u.searchParams.set('ui2', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const u = new URL(P.page.url()); backToLook(u, P.look);
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6860 (card MN step 1, `?menus3`): the owner's new menus' shell -- the dock on the band's resting row, the gear by the minimap */
-  { id: 'menus3-dock', group: 'Dashboard', title: 'The new menus: the dock and the gear', about: 'The owner\'s new menus, step 1 (docs/design/menus3/): the band\'s resting row is the dock -- Bro, World, People -- where yesterday\'s Gear and Menu sat; each opens its first section (the Bag, the Quests, the Roster), today\'s screen in today\'s band until its step rebuilds it. A round gear left of the minimap opens Settings. Sideways the three buttons sit compact in the middle of the row, the corners under the stick and the Attack cluster left empty. Upright the fight controls step aside while a menu is open; a tap on the world, a swipe down on the header, Esc, the X and a hit outside a safe place close it. ?menus3=0 (remembered) is yesterday\'s game.',
+  { id: 'menus3-dock', look: 'new', group: 'Dashboard', title: 'The new menus: the dock and the gear', about: 'The owner\'s new menus, step 1 (docs/design/menus3/): the band\'s resting row is the dock -- Bro, World, People -- where yesterday\'s Gear and Menu sat; each opens its first section (the Bag, the Quests, the Roster), today\'s screen in today\'s band until its step rebuilds it. A round gear left of the minimap opens Settings. Sideways the three buttons sit compact in the middle of the row, the corners under the stick and the Attack cluster left empty. Upright the fight controls step aside while a menu is open; a tap on the world, a swipe down on the header, Esc, the X and a hit outside a safe place close it. ?menus3=0 (remembered) is yesterday\'s game.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2500);
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6869 (card MN step 12, `?menus3`): Settings in the new panel, the rail of five */
-  { id: 'menus3-settings', group: 'Dashboard', title: 'The new menus: Settings', about: 'The owner\'s new menus, step 12 (docs/design/menus3/): the gear left of the minimap opens the new panel on Settings, always on Sound. A rail of five under the title: Sound (the switch, Music and Effects sliders 44 tall), Screen (the landscape menu side, the controls lesson, full screen in iPhone Safari), Alerts (silence them, chat on screen, the chat and news lines), Account (today\'s Account: Log out or Switch Bro, the Login Key, continue a character; Restart under it), Help (Feedback, About). Each writes what today\'s Settings writes.',
+  { id: 'menus3-settings', look: 'new', group: 'Dashboard', title: 'The new menus: Settings', about: 'The owner\'s new menus, step 12 (docs/design/menus3/): the gear left of the minimap opens the new panel on Settings, always on Sound. A rail of five under the title: Sound (the switch, Music and Effects sliders 44 tall), Screen (the landscape menu side, the controls lesson, full screen in iPhone Safari), Alerts (silence them, chat on screen, the chat and news lines), Account (today\'s Account: Log out or Switch Bro, the Login Key, continue a character; Restart under it), Help (Feedback, About). Each writes what today\'s Settings writes.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('hud.gear'); });
@@ -1174,14 +1308,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6872 (card MN step 13, `?menus3`): the Counter, in Make, at the Blacksmith */
-  { id: 'menus3-counter', group: 'Dashboard', title: 'The new menus: the Counter, the Blacksmith', about: 'The owner\'s new menus, step 13 (docs/design/menus3/): the Blacksmith\'s door and keeper open the new panel as the Counter, in Make. Its header says "Blacksmith · Make" with the gold and the X. Under it the Smithing level, today\'s tabs on a rail (Smelt, Forge, Armor, Upgrade, Amulet when you hold gold for it, Salvage), and each tab\'s real recipes as rows with today\'s costs, locks and chips. A tap selects a recipe (no quick-tap); the foot shows the whole order\'s costs, the one quantity picker (minus, plus, Max, capped at what the materials allow) and one commit. A number over one sends today\'s request one after another; a refusal is said and stops the rest. Salvage is today\'s tab.',
+  { id: 'menus3-counter', look: 'new', group: 'Dashboard', title: 'The new menus: the Counter, the Blacksmith', about: 'The owner\'s new menus, step 13 (docs/design/menus3/): the Blacksmith\'s door and keeper open the new panel as the Counter, in Make. Its header says "Blacksmith · Make" with the gold and the X. Under it the Smithing level, today\'s tabs on a rail (Smelt, Forge, Armor, Upgrade, Amulet when you hold gold for it, Salvage), and each tab\'s real recipes as rows with today\'s costs, locks and chips. A tap selects a recipe (no quick-tap); the foot shows the whole order\'s costs, the one quantity picker (minus, plus, Max, capped at what the materials allow) and one commit. A number over one sends today\'s request one after another; a refusal is said and stops the rest. Salvage is today\'s tab.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window._uiPanels.building('forge'); });
@@ -1190,14 +1324,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6873 (card MN step 13b, `?menus3`): the Counter, in Make, at the Counter, Woodworker */
-  { id: 'menus3-woodworker', group: 'Dashboard', title: 'The new menus: the Counter, the Woodworker', about: 'The owner\'s new menus, step 13b (docs/design/menus3/): the Woodworker\'s door and keeper open the new panel as the Counter, in Make, "Woodworker · Make" with the gold. Under it the Woodworking level and today\'s tabs on a rail (Bow, Staff, Hardened, Upgrade, Traps, each on today\'s cap) with today\'s rows, costs, locks and chips. A tap selects; the foot is the whole order, the one quantity picker and one commit. A bow or a staff is today\'s request one after another; the hardened wood and the traps are today\'s one counted request; a hardening is one at a time.',
+  { id: 'menus3-woodworker', look: 'new', group: 'Dashboard', title: 'The new menus: the Counter, the Woodworker', about: 'The owner\'s new menus, step 13b (docs/design/menus3/): the Woodworker\'s door and keeper open the new panel as the Counter, in Make, "Woodworker · Make" with the gold. Under it the Woodworking level and today\'s tabs on a rail (Bow, Staff, Hardened, Upgrade, Traps, each on today\'s cap) with today\'s rows, costs, locks and chips. A tap selects; the foot is the whole order, the one quantity picker and one commit. A bow or a staff is today\'s request one after another; the hardened wood and the traps are today\'s one counted request; a hardening is one at a time.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window._uiPanels.building('woodwork'); });
@@ -1206,14 +1340,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6873 (card MN step 13b, `?menus3`): the Counter, in Make, at the Counter, Cookhouse */
-  { id: 'menus3-cookhouse', group: 'Dashboard', title: 'The new menus: the Counter, the Cookhouse', about: 'The owner\'s new menus, step 13b (docs/design/menus3/): the Cookhouse\'s door and keeper open the new panel as the Counter, in Make, "Cookhouse · Make" with the gold. Under it the Cooking level, today\'s lines (what it cooks, where raw fish are cooked, the meals\' rule) and the recipes the worker cooks, each with its tier, what the dish does, how many you carry and its herbs have / need. A tap selects; the one quantity picker; one commit cooks them one after another, each the worker\'s. The Eat list is gone (the owner\'s document): a cooked fish is eaten from the bag.',
+  { id: 'menus3-cookhouse', look: 'new', group: 'Dashboard', title: 'The new menus: the Counter, the Cookhouse', about: 'The owner\'s new menus, step 13b (docs/design/menus3/): the Cookhouse\'s door and keeper open the new panel as the Counter, in Make, "Cookhouse · Make" with the gold. Under it the Cooking level, today\'s lines (what it cooks, where raw fish are cooked, the meals\' rule) and the recipes the worker cooks, each with its tier, what the dish does, how many you carry and its herbs have / need. A tap selects; the one quantity picker; one commit cooks them one after another, each the worker\'s. The Eat list is gone (the owner\'s document): a cooked fish is eaten from the bag.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window._uiPanels.building('cook'); });
@@ -1222,14 +1356,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6877 (card MN step 13c, `?menus3`): the Counter, in Make, at the Gem Works */
-  { id: 'menus3-gemcut', group: 'Dashboard', title: 'The new menus: the Counter, the Gem Works (Cut gems)', about: 'The owner\'s new menus, step 13c (docs/design/menus3/): the Gem Cutter\'s door opens the new panel as the Counter, in Make, "Gem Works · Make" with the gold, on Cut gems. Under it the Gem Cutting level and its chance a shard, today\'s two tabs on a rail, today\'s lines, and today\'s sections: Shards (a land\'s shards, its chance), Raw gems (three into one), the Rare Gem (cut into the gem you pick) and Your gems. A tap selects a row; the foot carries its cost, the one quantity picker (minus, plus, Max) and one commit: a crack is today\'s one counted ask, a combine one ask after another. A crack plays today\'s reveal under its row.',
+  { id: 'menus3-gemcut', look: 'new', group: 'Dashboard', title: 'The new menus: the Counter, the Gem Works (Cut gems)', about: 'The owner\'s new menus, step 13c (docs/design/menus3/): the Gem Cutter\'s door opens the new panel as the Counter, in Make, "Gem Works · Make" with the gold, on Cut gems. Under it the Gem Cutting level and its chance a shard, today\'s two tabs on a rail, today\'s lines, and today\'s sections: Shards (a land\'s shards, its chance), Raw gems (three into one), the Rare Gem (cut into the gem you pick) and Your gems. A tap selects a row; the foot carries its cost, the one quantity picker (minus, plus, Max) and one commit: a crack is today\'s one counted ask, a combine one ask after another. A crack plays today\'s reveal under its row.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window._uiPanels.building('gemcut'); });
@@ -1238,14 +1372,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6877 (card MN step 13c, `?menus3`): the Counter, in Make, at the Gem Works */
-  { id: 'menus3-gemset', group: 'Dashboard', title: 'The new menus: the Counter, the Gem Works (Set gems)', about: 'The owner\'s new menus, step 13c: the Enchanter\'s door opens the Counter on Set gems, its own tab. The Enchanting level, today\'s lines (the 400 XP a made gem pays), and a section for each weapon (its name, rarity, gems, slots, what each gem does), the amulet and the shield, with a row for each gem it can take: a set is one at a time (no picker: a slot fills, a gem is replaced); Take out with its gold; a refusal under what it was about.',
+  { id: 'menus3-gemset', look: 'new', group: 'Dashboard', title: 'The new menus: the Counter, the Gem Works (Set gems)', about: 'The owner\'s new menus, step 13c: the Enchanter\'s door opens the Counter on Set gems, its own tab. The Enchanting level, today\'s lines (the 400 XP a made gem pays), and a section for each weapon (its name, rarity, gems, slots, what each gem does), the amulet and the shield, with a row for each gem it can take: a set is one at a time (no picker: a slot fills, a gem is replaced); Take out with its gold; a refusal under what it was about.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window._uiPanels.building('enchant'); });
@@ -1254,14 +1388,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6861 (card MN step 4, `?menus3`): Bro · Bag in the new panel, and its Item page */
-  { id: 'menus3-bag', group: 'Dashboard', title: 'The new menus: Bro, the Bag', about: 'The owner\'s new menus, step 4 (docs/design/menus3/): the Bro button opens the new panel on the Bag, always. Bro\'s tabs Bag, Gear, Power, Skills on a dark strip, the chosen one filled gold (v2.3.6878, the owner\'s look on their iPhone). The Bag\'s flat filter row (All, Weapons, Armor, Use, Mats, Pets; the bag\'s count, or the weapon bag\'s fill, said once under it) over a grid three across, a tile its picture at 48 straight on it, its name on up to two lines and its count in the corner. Upright the panel is 48% of the screen above the dock, the fight controls hidden and the world\'s view moved up; sideways and on a computer a right drawer 40% wide with the fight controls left of it.',
+  { id: 'menus3-bag', look: 'new', group: 'Dashboard', title: 'The new menus: Bro, the Bag', about: 'The owner\'s new menus, step 4 (docs/design/menus3/): the Bro button opens the new panel on the Bag, always. Bro\'s tabs Bag, Gear, Power, Skills on a dark strip, the chosen one filled gold (v2.3.6878, the owner\'s look on their iPhone). The Bag\'s flat filter row (All, Weapons, Armor, Use, Mats, Pets; the bag\'s count, or the weapon bag\'s fill, said once under it) over a grid three across, a tile its picture at 48 straight on it, its name on up to two lines and its count in the corner. Upright the panel is 48% of the screen above the dock, the fight controls hidden and the world\'s view moved up; sideways and on a computer a right drawer 40% wide with the fight controls left of it.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.bro'); });
@@ -1270,14 +1404,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6878 (the owner's look, 2026-11-29: "gear isn't really a filter like the other buttons in the ribbon"): Bro · Gear, its own tab */
-  { id: 'menus3-gear', group: 'Dashboard', title: 'The new menus: Bro, Gear', about: 'Bro\'s Gear tab (the second of Bag, Gear, Power, Skills; it was the Bag\'s filter row\'s "Gear (9)"): the nine slots, each what is worn, and the pet out with you. A slot opens its page, what is worn and what in the bag fits, each with Equip.',
+  { id: 'menus3-gear', look: 'new', group: 'Dashboard', title: 'The new menus: Bro, Gear', about: 'Bro\'s Gear tab (the second of Bag, Gear, Power, Skills; it was the Bag\'s filter row\'s "Gear (9)"): the nine slots, each what is worn, and the pet out with you. A slot opens its page, what is worn and what in the bag fits, each with Equip.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.bro'); });
@@ -1288,13 +1422,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-item', group: 'Dashboard', title: 'The new menus: the one Item page', about: 'The owner\'s new menus, step 4: a tile of the Bag opens the one Item page inside the panel -- the item\'s picture, name and grade, its facts, the game\'s own actions (Equip, Eat, Drink, Light fire, Reveal, Claim, Pin, Drop, Inspect a fish), the lead one full width at the foot, and what is done at a town counter greyed with where. Back (top left) goes one page and gives the grid back with its filter and scroll.',
+  { id: 'menus3-item', look: 'new', group: 'Dashboard', title: 'The new menus: the one Item page', about: 'The owner\'s new menus, step 4: a tile of the Bag opens the one Item page inside the panel -- the item\'s picture, name and grade, its facts, the game\'s own actions (Equip, Eat, Drink, Light fire, Reveal, Claim, Pin, Drop, Inspect a fish), the lead one full width at the foot, and what is done at a town counter greyed with where. Back (top left) goes one page and gives the grid back with its filter and scroll.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.bro'); });
@@ -1305,15 +1439,15 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6863 (card MN step 7, `?menus3`): World, the Quests in the new panel, and a quest's page */
   /* v2.3.6868 (card MN step 9, `?menus3`): World · Feats in the new panel */
-  { id: 'menus3-feats', group: 'Dashboard', title: 'The new menus: World, the Feats', about: 'The owner\'s new menus, step 9 (docs/design/menus3/): World\'s Feats tab opens the new panel on Feats. At the top the AP line: the worker\'s total, how many medals of how many, its split (medals; quests, guilds and the arena together) where the parts add up; a press opens where the AP came from; Ranks opens today\'s leaderboards. Then the rail Medals | Titles | Records: the four tiers\' medals as rows (a drawn medal, Earned, its progress or Not yet), every earned title with Equip (Remove on the worn one), the counters the game keeps with the accuracy of the three weapons. No claim and no dot: the game has no feat reward to claim.',
+  { id: 'menus3-feats', look: 'new', group: 'Dashboard', title: 'The new menus: World, the Feats', about: 'The owner\'s new menus, step 9 (docs/design/menus3/): World\'s Feats tab opens the new panel on Feats. At the top the AP line: the worker\'s total, how many medals of how many, its split (medals; quests, guilds and the arena together) where the parts add up; a press opens where the AP came from; Ranks opens today\'s leaderboards. Then the rail Medals | Titles | Records: the four tiers\' medals as rows (a drawn medal, Earned, its progress or Not yet), every earned title with Equip (Remove on the worn one), the counters the game keeps with the accuracy of the three weapons. No claim and no dot: the game has no feat reward to claim.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.world'); });
@@ -1324,13 +1458,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-quests', group: 'Dashboard', title: 'The new menus: World, the Quests', about: 'The owner\'s new menus, step 7 (docs/design/menus3/): the World button opens the new panel on Quests, always. At the top the Today strip, only what the game has today: the free daily spin (lit while it waits; Spin opens the wheel as the top bar does), the login streak with its freezes and the Gambling Den\'s spin, the farm\'s three orders (read; delivered at Feed & Seed); a place\'s words open under it. Then the rail Active | On offer | Done (no Daily: the daily quests are off) over the rows: the giver\'s face, the name, its count, Ready, the star of the tracked one (first), and Map where the game can show the place.',
+  { id: 'menus3-quests', look: 'new', group: 'Dashboard', title: 'The new menus: World, the Quests', about: 'The owner\'s new menus, step 7 (docs/design/menus3/): the World button opens the new panel on Quests, always. At the top the Today strip, only what the game has today: the free daily spin (lit while it waits; Spin opens the wheel as the top bar does), the login streak with its freezes and the Gambling Den\'s spin, the farm\'s three orders (read; delivered at Feed & Seed); a place\'s words open under it. Then the rail Active | On offer | Done (no Daily: the daily quests are off) over the rows: the giver\'s face, the name, its count, Ready, the star of the tracked one (first), and Map where the game can show the place.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.world'); });
@@ -1339,13 +1473,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-quest', group: 'Dashboard', title: 'The new menus: a quest\'s page', about: 'The owner\'s new menus, step 7: a quest\'s row opens its page inside the panel, Back top left -- the steps behind you, NOW (what to do, its count and bar, its place), The adventure continues, and nothing still to come; Track, Show on map (the map opens over the panel, which is still there when it closes) and the Rewards door; under it the quest\'s links (the monster in the Codex, the item\'s page, its place on the map), today\'s pages until the new Codex, the panel back on the quest when their Back leaves.',
+  { id: 'menus3-quest', look: 'new', group: 'Dashboard', title: 'The new menus: a quest\'s page', about: 'The owner\'s new menus, step 7: a quest\'s row opens its page inside the panel, Back top left -- the steps behind you, NOW (what to do, its count and bar, its place), The adventure continues, and nothing still to come; Track, Show on map (the map opens over the panel, which is still there when it closes) and the Rewards door; under it the quest\'s links (the monster in the Codex, the item\'s page, its place on the map), today\'s pages until the new Codex, the panel back on the quest when their Back leaves.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.world'); });
@@ -1356,14 +1490,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6867 (card MN step 8, `?menus3`): World, the Codex in the new panel, and a monster's page */
-  { id: 'menus3-codex', group: 'Dashboard', title: 'The new menus: World, the Codex', about: 'The owner\'s new menus, step 8 (docs/design/menus3/): World\'s Codex tab (and the NEW MONSTER card) opens the Codex in the new panel. Today\'s Codex is what it holds: the six kinds on a rail of pills (Monsters, Items, Resources, Townsfolk, Lands, Pets; Monsters chosen), how many are met, and the monsters as tiles four across (the picture, the name, the land; a monster not met dimmed as ???, NEW in the corner). A kind with no pages yet says so; Pets has its door to the pet journal.',
+  { id: 'menus3-codex', look: 'new', group: 'Dashboard', title: 'The new menus: World, the Codex', about: 'The owner\'s new menus, step 8 (docs/design/menus3/): World\'s Codex tab (and the NEW MONSTER card) opens the Codex in the new panel. Today\'s Codex is what it holds: the six kinds on a rail of pills (Monsters, Items, Resources, Townsfolk, Lands, Pets; Monsters chosen), how many are met, and the monsters as tiles four across (the picture, the name, the land; a monster not met dimmed as ???, NEW in the corner). A kind with no pages yet says so; Pets has its door to the pet journal.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.panel('world', 'codex'); });
@@ -1372,13 +1506,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-cxmonster', group: 'Dashboard', title: 'The new menus: a monster\'s Codex page', about: 'The owner\'s new menus, step 8: a monster\'s tile opens its page inside the panel, Back top left: today\'s showcase (the monster in its idle strip, its essentials) and its four doors, Combat, Loot, Habitat and Story, each a page of the panel; a drop on Loot opens its item\'s page (Drops from, Found from). A quest\'s links open the same pages over the quest, Back the quest.',
+  { id: 'menus3-cxmonster', look: 'new', group: 'Dashboard', title: 'The new menus: a monster\'s Codex page', about: 'The owner\'s new menus, step 8: a monster\'s tile opens its page inside the panel, Back top left: today\'s showcase (the monster in its idle strip, its essentials) and its four doors, Combat, Loot, Habitat and Story, each a page of the panel; a drop on Loot opens its item\'s page (Drops from, Found from). A quest\'s links open the same pages over the quest, Back the quest.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.panel('world', 'codex'); });
@@ -1389,14 +1523,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6865 (card MN step 6, `?menus3`): Bro · Skills in the new panel, and a skill's page with its guild */
-  { id: 'menus3-skills', group: 'Dashboard', title: 'The new menus: Bro, the Skills', about: 'The owner\'s new menus, step 6 (docs/design/menus3/): Bro\'s Skills tab (and L on a computer) opens the ten life skills in the new panel, three across as the wireframe draws them: each its picture, name, level and a thin XP bar, the brass dot of a level-up not yet looked at; Total level over them; a guild whose quest is done and waits for its reward is a row over the grid with its Claim (today\'s request).',
+  { id: 'menus3-skills', look: 'new', group: 'Dashboard', title: 'The new menus: Bro, the Skills', about: 'The owner\'s new menus, step 6 (docs/design/menus3/): Bro\'s Skills tab (and L on a computer) opens the ten life skills in the new panel, three across as the wireframe draws them: each its picture, name, level and a thin XP bar, the brass dot of a level-up not yet looked at; Total level over them; a guild whose quest is done and waits for its reward is a row over the grid with its Claim (today\'s request).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.panel('bro', 'skills'); });
@@ -1405,13 +1539,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-skill', group: 'Dashboard', title: 'The new menus: a skill\'s page and its guild', about: 'The owner\'s new menus, step 6: a skill opens its page in the panel, Back top left and the skill\'s name: its level and the XP to the next, the next and latest unlock and All unlocks (the whole ladder, a page with Back); its guild inline as today\'s guild window tells it (the guildmaster, the rank and the way to the next, the guild quest with its reward and its one Claim, the ranks with their AP, the guildmaster\'s line, the titles earned); How it works (today\'s lines).',
+  { id: 'menus3-skill', look: 'new', group: 'Dashboard', title: 'The new menus: a skill\'s page and its guild', about: 'The owner\'s new menus, step 6: a skill opens its page in the panel, Back top left and the skill\'s name: its level and the XP to the next, the next and latest unlock and All unlocks (the whole ladder, a page with Back); its guild inline as today\'s guild window tells it (the guildmaster, the rank and the way to the next, the guild quest with its reward and its one Claim, the ranks with their AP, the guildmaster\'s line, the titles earned); How it works (today\'s lines).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.panel('bro', 'skills'); });
@@ -1422,14 +1556,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6862 (card MN step 5, `?menus3`): Bro · Power in the new panel, a draft staged */
-  { id: 'menus3-power', group: 'Dashboard', title: 'The new menus: Bro, Power', about: 'The owner\'s new menus, step 5 (docs/design/menus3/): the face, the weapon bar and the Power tab open the new panel on Power. The overall level and XP at the top (and the free Reset, quiet, two taps); four lanes (Sword, Bow, Staff with their levels and XP; Body, the shared upgrades), a gold dot where points wait; the kinds of point told apart (the weapon\'s, the shared, a spare that buys anything); the lane\'s real upgrades as cards two across, a tap stages a point (its number now -> after), a minus beside it takes one back; the footer\'s stats line (DPS, or Max HP for the body: it opens the lane\'s real numbers, DPS its breakdown), the arrow that clears the draft and ONE "Apply N points". Nothing is sent before Apply.',
+  { id: 'menus3-power', look: 'new', group: 'Dashboard', title: 'The new menus: Bro, Power', about: 'The owner\'s new menus, step 5 (docs/design/menus3/): the face, the weapon bar and the Power tab open the new panel on Power. The overall level and XP at the top (and the free Reset, quiet, two taps); four lanes (Sword, Bow, Staff with their levels and XP; Body, the shared upgrades), a gold dot where points wait; the kinds of point told apart (the weapon\'s, the shared, a spare that buys anything); the lane\'s real upgrades as cards two across, a tap stages a point (its number now -> after), a minus beside it takes one back; the footer\'s stats line (DPS, or Max HP for the body: it opens the lane\'s real numbers, DPS its breakdown), the arrow that clears the draft and ONE "Apply N points". Nothing is sent before Apply.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('hud.face'); });
@@ -1440,14 +1574,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6985 (card PTS PR 6): each stat's partner on its Power card (Menus3Partner.jsx) */
-  { id: 'menus3-partners', group: 'Dashboard', title: 'The new menus: Bro, Power, each stat\'s partner', about: 'Card PTS PR 6 (docs/specs/six-points.md (b), (g) 5): on Bro · Power every card says, under its points, the stat\'s partner and whether you have it: "Full · no shield" in gold when you do, "4/5 · chest armour" muted when not (without its partner a stat buys four fifths). The Body lane here, a Defense point staged: the line under the cards says it whole ("4/5 now: full with chest armour on."). Shown only while the worker says caps.partners.',
+  { id: 'menus3-partners', look: 'new', group: 'Dashboard', title: 'The new menus: Bro, Power, each stat\'s partner', about: 'Card PTS PR 6 (docs/specs/six-points.md (b), (g) 5): on Bro · Power every card says, under its points, the stat\'s partner and whether you have it: "Full · no shield" in gold when you do, "4/5 · chest armour" muted when not (without its partner a stat buys four fifths). The Body lane here, a Defense point staged: the line under the cards says it whole ("4/5 now: full with chest armour on."). Shown only while the worker says caps.partners.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('hud.face'); });
@@ -1460,14 +1594,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6864 (card MN step 10, `?menus3`): People, the Roster in the new panel, and the one Player page */
-  { id: 'menus3-roster', group: 'Dashboard', title: 'The new menus: People, the Roster', about: 'The owner\'s new menus, step 10 (docs/design/menus3/): the People button opens the new panel on Roster, always (its tabs Roster, Chat, Ranks; Chat and Ranks still today\'s). Pinned at the top the party bar: alone ONE slim "No party" line with Create (the game has no create request: a party starts when someone you invite says yes, so Create lights Nearby and says so); in a party its members (the leader first, then you), Invite and Leave (two taps), and an Alliance line only when the party is one or wears its former clan\'s tag. Under it the segments Nearby, Friends, Requests, Blocked with their real counts; a row is the player\'s drawn disc, name and what the phone knows, with one action (Invite, Message, Unblock); Friends has Add friend with the invite link. The old top-left player list is gone under ?menus3: its doors open Roster on Nearby.',
+  { id: 'menus3-roster', look: 'new', group: 'Dashboard', title: 'The new menus: People, the Roster', about: 'The owner\'s new menus, step 10 (docs/design/menus3/): the People button opens the new panel on Roster, always (its tabs Roster, Chat, Ranks; Chat and Ranks still today\'s). Pinned at the top the party bar: alone ONE slim "No party" line with Create (the game has no create request: a party starts when someone you invite says yes, so Create lights Nearby and says so); in a party its members (the leader first, then you), Invite and Leave (two taps), and an Alliance line only when the party is one or wears its former clan\'s tag. Under it the segments Nearby, Friends, Requests, Blocked with their real counts; a row is the player\'s drawn disc, name and what the phone knows, with one action (Invite, Message, Unblock); Friends has Add friend with the invite link. The old top-left player list is gone under ?menus3: its doors open Roster on Nearby.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.people'); });
@@ -1476,13 +1610,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-player', group: 'Dashboard', title: 'The new menus: the one Player page', about: 'The owner\'s new menus, step 10: a Roster row (or a party member) opens the one Player page inside the panel, Back top left and the player\'s name -- their drawn disc, level and where (only what the phone already has: the full remote page stays off), In your party, Friend, the Hemi Bro count; then today\'s actions two across, each the request today\'s player card sends: Message (today\'s chat box on the whisper lane aimed at them; the panel comes back when it shuts), Invite to party, Remove from party (the leader, two taps), Trade, Duel, Add or Remove friend, Player card (today\'s card and its Inspect card), Mute, Block or Unblock, Report (its four reasons). The Chat and Ranks steps open it by one call.',
+  { id: 'menus3-player', look: 'new', group: 'Dashboard', title: 'The new menus: the one Player page', about: 'The owner\'s new menus, step 10: a Roster row (or a party member) opens the one Player page inside the panel, Back top left and the player\'s name -- their drawn disc, level and where (only what the phone already has: the full remote page stays off), In your party, Friend, the Hemi Bro count; then today\'s actions two across, each the request today\'s player card sends: Message (today\'s chat box on the whisper lane aimed at them; the panel comes back when it shuts), Invite to party, Remove from party (the leader, two taps), Trade, Duel, Add or Remove friend, Player card (today\'s card and its Inspect card), Mute, Block or Unblock, Report (its four reasons). The Chat and Ranks steps open it by one call.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.people'); });
@@ -1494,14 +1628,14 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6870 (card MN step 11, `?menus3`): People · Chat and People · Ranks in the new panel */
-  { id: 'menus3-chat', group: 'Dashboard', title: 'The new menus: People, Chat', about: 'The owner\'s new menus, step 11 (docs/design/menus3/): ONE chat box for a phone and a computer, People · Chat in the panel (the chat lines on the play screen, a tap on your own bro and the Chat tab open it). Its channels are the game\'s real lanes: All (the log whole, as the play screen\'s lines), Area, Party (in a party) and Whispers only where the worker carries them, News (the game\'s own lines, read only, opening it marks them seen; Show on screen for the play screen\'s feed). The log newest at the foot; a player\'s name opens their Player page. The composer: the Emotes smiley (today\'s picker; the panel comes back when it shuts), the box, the microphone where the browser has speech, Send: every line through the game\'s one sender. Whispers adds the whisper\'s name box and the friends\' threads (moved from the Social page), each its own page with Back. The People button\'s dot says why: a friend\'s message, then news.',
+  { id: 'menus3-chat', look: 'new', group: 'Dashboard', title: 'The new menus: People, Chat', about: 'The owner\'s new menus, step 11 (docs/design/menus3/): ONE chat box for a phone and a computer, People · Chat in the panel (the chat lines on the play screen, a tap on your own bro and the Chat tab open it). Its channels are the game\'s real lanes: All (the log whole, as the play screen\'s lines), Area, Party (in a party) and Whispers only where the worker carries them, News (the game\'s own lines, read only, opening it marks them seen; Show on screen for the play screen\'s feed). The log newest at the foot; a player\'s name opens their Player page. The composer: the Emotes smiley (today\'s picker; the panel comes back when it shuts), the box, the microphone where the browser has speech, Send: every line through the game\'s one sender. Whispers adds the whisper\'s name box and the friends\' threads (moved from the Social page), each its own page with Back. The People button\'s dot says why: a friend\'s message, then news.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('hud.chatLines'); });
@@ -1510,13 +1644,13 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
-  { id: 'menus3-ranks', group: 'Dashboard', title: 'The new menus: People, Ranks', about: 'The owner\'s new menus, step 11: People · Ranks in the panel, today\'s boards: a rail of the kinds the game keeps (Combat, Life Skills, Feats: the records, the spin, the flip and the fish, are Feats\' own), the kind\'s boards as a second rail (the stat boards at the end of Combat\'s), and today\'s standings under them (your row marked, pinned at the foot when out of view; the record boards\' choices). A row opens that player\'s one Player page (Message, Add friend, the row\'s own card), your own row Bro · Power.',
+  { id: 'menus3-ranks', look: 'new', group: 'Dashboard', title: 'The new menus: People, Ranks', about: 'The owner\'s new menus, step 11: People · Ranks in the panel, today\'s boards: a rail of the kinds the game keeps (Combat, Life Skills, Feats: the records, the spin, the flip and the fish, are Feats\' own), the kind\'s boards as a second rail (the stat boards at the end of Combat\'s), and today\'s standings under them (your row marked, pinned at the foot when out of view; the record boards\' choices). A row opens that player\'s one Player page (Message, Add friend, the row\'s own card), your own row Bro · Power.',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!(window.__btMenus3 && document.querySelector('[data-menus3-dock]')), null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2000);
       await evalIn(P, () => { window.__btMenus3.go('dock.people'); setTimeout(() => { const t = document.querySelector('[data-menus3-tab="ranks"]'); if (t) t.click(); }, 400); });
@@ -1525,72 +1659,72 @@ export const STATES = [
     after: async ({ P }) => {
       await evalIn(P, () => { try { const x = document.querySelector('[data-menus3-x]'); if (x) x.click(); } catch (e) { /* shut */ } });
       const u = new URL(P.page.url()); u.searchParams.set('menus3', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6842 (card UI4, PR 3): a computer's open band, V17's 840 block (game/v17Wide.js; ?v17wide=0 the 480 one) */
-  { id: 'v17wide-bro', group: 'Dashboard', title: 'A computer\'s open band, 840 wide (V17)', views: ['desktop'], about: 'On a computer (or a tablet) the open band\'s block -- the header row, the open page and the resting columns -- is 840 px wide and centred, as the owner\'s V17 handoff draws it (2026-11-27: "840 x 243 centered"; "use extra horizontal space for additional entries, not larger art, text or gameplay view"). The band\'s height (243), the header (52), the world above it and the camera are the same as before; the words and pictures keep their phone sizes, and the pages that lay out from their box (the Menu\'s tiles, Bro\'s doors, Gear\'s bag) use the room for more in a row. A phone is unchanged (its band is its own width). ?v17wide=0 (remembered) gives the 480 px block of 2026-11-05 ("Simply make the container areas smaller"): the owner\'s choice (card UI4, Q9).',
+  { id: 'v17wide-bro', look: 'new', group: 'Dashboard', title: 'A computer\'s open band, 840 wide (V17)', views: ['desktop'], about: 'On a computer (or a tablet) the open band\'s block -- the header row, the open page and the resting columns -- is 840 px wide and centred, as the owner\'s V17 handoff draws it (2026-11-27: "840 x 243 centered"; "use extra horizontal space for additional entries, not larger art, text or gameplay view"). The band\'s height (243), the header (52), the world above it and the camera are the same as before; the words and pictures keep their phone sizes, and the pages that lay out from their box (the Menu\'s tiles, Bro\'s doors, Gear\'s bag) use the room for more in a row. A phone is unchanged (its band is its own width). ?v17wide=0 (remembered) gives the 480 px block of 2026-11-05 ("Simply make the container areas smaller"): the owner\'s choice (card UI4, Q9).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); }); } },
-  { id: 'ui2-bro-combat', group: 'Dashboard', title: 'Bro: Combat, the hub', about: 'Bro\'s Combat door (v2.3.6685, card UI2-combat; v2.3.6783, card UI3-combat): four doors under the header (\u2039 Bro, Combat, Menu, Close) -- Sword, Bow, Staff in a row, each its picture as large as the room leaves (48 px upright), its level large (24 px), a thin XP bar, and "n points" in gold ONLY while there are points to spend (at 0 nothing drawn; the door glows while points wait); Shared Attributes under them, its count by the same rule. Sideways one row of four, each its picture beside its name, count and level. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-bro-combat', look: 'new', group: 'Dashboard', title: 'Bro: Combat, the hub', about: 'Bro\'s Combat door (v2.3.6685, card UI2-combat; v2.3.6783, card UI3-combat): four doors under the header (\u2039 Bro, Combat, Menu, Close) -- Sword, Bow, Staff in a row, each its picture as large as the room leaves (48 px upright), its level large (24 px), a thin XP bar, and "n points" in gold ONLY while there are points to spend (at 0 nothing drawn; the door glows while points wait); Shared Attributes under them, its count by the same rule. Sideways one row of four, each its picture beside its name, count and level. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!window.__broDashPanelBus, null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2500);
       await evalIn(P, (ids) => { const b = window.__broDashPanelBus; b.open('more'); for (const id of ids) b.go({ type: 'push', id }); }, ['hero', 'broCombat']);
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6684 (card UI2-bro PR 2): Character, the passport, and its Titles.  v2.3.6782 (card UI3-bro): Character is
      ANOTHER player's page (Ranks' tap, step 9); Titles is the strip's title entry's */
-  { id: 'ui2-bro-character', group: 'Dashboard', title: 'Bro: another player\'s Character', about: 'Another player\'s Character (v2.3.6782: yours is the one Bro page; nothing opens theirs until Ranks\' tap, step 9): their face large, their name in a compact label, the title, Sword, Bow and Staff levels, Clan, Guilds, AP and Quests ("Not shared": their phone\'s count); no Equip, no Journey (your phone\'s own records), none of the owner\'s marks. Sideways one row.',
+  { id: 'ui2-bro-character', look: 'new', group: 'Dashboard', title: 'Bro: another player\'s Character', about: 'Another player\'s Character (v2.3.6782: yours is the one Bro page; nothing opens theirs until Ranks\' tap, step 9): their face large, their name in a compact label, the title, Sword, Bow and Staff levels, Clan, Guilds, AP and Quests ("Not shared": their phone\'s count); no Equip, no Journey (your phone\'s own records), none of the owner\'s marks. Sideways one row.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCharacter', who: { name: 'Sunburn', portrait: '/icons/ui/panel-self.webp' } }); }); } },
-  { id: 'ui2-bro-titles', group: 'Dashboard', title: 'Bro: Titles (from the strip)', about: 'The Bro strip\'s title entry (v2.3.6782; the passport\'s door until then): your title at the top with how many you have earned; the titles you have earned (a title is the name of an achievement you have earned), the one you wear marked "Equipped"; Equip and Remove title in the row of actions, each in its place, off with its reason beside it; the pressed one spins until the server answers, and says "Not confirmed yet" if no answer came.',
+  { id: 'ui2-bro-titles', look: 'new', group: 'Dashboard', title: 'Bro: Titles (from the strip)', about: 'The Bro strip\'s title entry (v2.3.6782; the passport\'s door until then): your title at the top with how many you have earned; the titles you have earned (a title is the name of an achievement you have earned), the one you wear marked "Equipped"; Equip and Remove title in the row of actions, each in its place, off with its reason beside it; the pressed one spins until the server answers, and says "Not confirmed yet" if no answer came.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broTitles' }); }); } },
   /* v2.3.6685 (card UI2-combat): a weapon's page */
-  { id: 'ui2-combat-weapon', group: 'Dashboard', title: 'Combat: a weapon\'s page (Sword)', about: 'The hub\'s Sword door (\u2039 Combat, Sword, Menu, Close), the ONE template Bow and Staff share (v2.3.6783, card UI3-combat): row 1 the level and its XP (now / needed) over a thin bar, with the one line a level gives ("Each Sword level gives 3 Sword points") where it fits; row 2 the summary strip, DPS the sunk stat ("120.5 DPS \u203a": a tap opens its tree) then Damage, Attack speed, Crit chance and Range as facts in one container; row 3 the full-width line, "Attributes" and "n Sword points to spend" (gold while there are points, muted at 0), then the six (Range, Power, Speed, Luck, Special, Element) three by two, each a gold "+" while points wait: a tap opens today\'s preview. At 375 x 667 the line folds onto the level row. Sideways one row, the four facts one door, All stats, on a narrow phone. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-combat-weapon', look: 'new', group: 'Dashboard', title: 'Combat: a weapon\'s page (Sword)', about: 'The hub\'s Sword door (\u2039 Combat, Sword, Menu, Close), the ONE template Bow and Staff share (v2.3.6783, card UI3-combat): row 1 the level and its XP (now / needed) over a thin bar, with the one line a level gives ("Each Sword level gives 3 Sword points") where it fits; row 2 the summary strip, DPS the sunk stat ("120.5 DPS \u203a": a tap opens its tree) then Damage, Attack speed, Crit chance and Range as facts in one container; row 3 the full-width line, "Attributes" and "n Sword points to spend" (gold while there are points, muted at 0), then the six (Range, Power, Speed, Luck, Special, Element) three by two, each a gold "+" while points wait: a tap opens today\'s preview. At 375 x 667 the line folds onto the level row. Sideways one row, the four facts one door, All stats, on a narrow phone. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!window.__broDashPanelBus, null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2500);
       await evalIn(P, (ids) => { const b = window.__broDashPanelBus; b.open('more'); for (const id of ids) b.go({ type: 'push', id }); }, ['hero', 'broCombat', 'broSword']);
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6686 (card UI2-combat PR 2): the stat tree (a layer a page) and the Shared page */
-  { id: 'ui2-combat-tree', group: 'Dashboard', title: 'Combat: Sword DPS, the stat tree\'s first layer', about: 'The Sword page\'s DPS tapped (\u2039 Sword, DPS, Menu, Close): the headline "Sword DPS" with its number, one line saying how its rows join (damage a swing \u00f7 seconds a swing \u00f7 the display scale), and its three rows: Damage a swing and Seconds a swing raised (each opens its own layer), Display scale sunk (a game rule).',
+  { id: 'ui2-combat-tree', look: 'new', group: 'Dashboard', title: 'Combat: Sword DPS, the stat tree\'s first layer', about: 'The Sword page\'s DPS tapped (\u2039 Sword, DPS, Menu, Close): the headline "Sword DPS" with its number, one line saying how its rows join (damage a swing \u00f7 seconds a swing \u00f7 the display scale), and its three rows: Damage a swing and Seconds a swing raised (each opens its own layer), Display scale sunk (a game rule).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); b.go({ type: 'push', id: 'broTree0', sel: 'sword|' }); }); } },
-  { id: 'ui2-combat-tree-deep', group: 'Dashboard', title: 'Combat: the stat tree, a hit\'s base', about: 'Three layers down from Sword DPS (Damage a swing, Average hit, Least hit, then Hit base): the line "(Weapon base + level damage) \u00d7 Power \u00d7 tier \u00d7 grade" and its five reasons, each naming its source: the worn sword (a door to its card), the Sword level, the Power points placed, the tier and grade of the weapon.',
+  { id: 'ui2-combat-tree-deep', look: 'new', group: 'Dashboard', title: 'Combat: the stat tree, a hit\'s base', about: 'Three layers down from Sword DPS (Damage a swing, Average hit, Least hit, then Hit base): the line "(Weapon base + level damage) \u00d7 Power \u00d7 tier \u00d7 grade" and its five reasons, each naming its source: the worn sword (a door to its card), the Sword level, the Power points placed, the tier and grade of the weapon.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); b.go({ type: 'push', id: 'broTree0', sel: 'sword|' }); b.go({ type: 'push', id: 'broTree1', sel: 'sword|perSwing' }); b.go({ type: 'push', id: 'broTree2', sel: 'sword|perSwing/avg' }); b.go({ type: 'push', id: 'broTree3', sel: 'sword|perSwing/avg/least' }); b.go({ type: 'push', id: 'broTree4', sel: 'sword|perSwing/avg/least/hitBase' }); }); } },
-  { id: 'ui2-combat-shared', group: 'Dashboard', title: 'Combat: Shared Attributes', about: 'The hub\'s Shared door (\u2039 Combat, Shared Attributes, Menu, Close), the weapon page\'s template (v2.3.6783): the strip, Max HP the sunk stat (a tap explains it) and Defense a fact in its container; the full-width line, "Attributes" and "n shared points to spend" (gold while there are points); the seven (Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist), four and three, each a gold "+" while points wait; a tap opens the preview on its Shared tab. No effective-health number. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-combat-shared', look: 'new', group: 'Dashboard', title: 'Combat: Shared Attributes', about: 'The hub\'s Shared door (\u2039 Combat, Shared Attributes, Menu, Close), the weapon page\'s template (v2.3.6783): the strip, Max HP the sunk stat (a tap explains it) and Defense a fact in its container; the full-width line, "Attributes" and "n shared points to spend" (gold while there are points); the seven (Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist), four and three, each a gold "+" while points wait; a tap opens the preview on its Shared tab. No effective-health number. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       await P.page.waitForFunction(() => !!window.__broDashPanelBus, null, { timeout: 60000 }).catch(() => {});
       await wait(P, 2500);
       await evalIn(P, (ids) => { const b = window.__broDashPanelBus; b.open('more'); for (const id of ids) b.go({ type: 'push', id }); }, ['hero', 'broCombat', 'broShared']);
     },
     after: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     } },
   /* v2.3.6844 (card UI4 PR 5, the owner's V17:55; the owner 02:10 UTC 2026-11-28: "Too confusing for first time player and doesn't use visuals first"): the hub, a weapon's page and Shared under ?v17combat (the default; =0 the ui2-* states above) */
-  { id: 'ui4-combat-hub', group: 'Dashboard', title: 'Combat: the hub, Bro\'s own tiles (V17)', about: 'The Combat hub with ?v17combat on (the default; v2.3.6844): Sword, Bow and Staff as Bro\'s own level tiles (the kit\'s Ui2LevelTile: the game\'s picture, Lv, the XP bar, the state in words: In hand, framed; Worn; Not worn; the points ONLY while there are some), and the Shared Attributes door showing what it opens: the seven upgrades\' own pictures after its name (as many as its width holds, none rather than one or two) and its points. V17 draws no Combat hub (its Bro is the hub): whether this page stays is flagged for the owner.',
+  { id: 'ui4-combat-hub', look: 'new', group: 'Dashboard', title: 'Combat: the hub, Bro\'s own tiles (V17)', about: 'The Combat hub with ?v17combat on (the default; v2.3.6844): Sword, Bow and Staff as Bro\'s own level tiles (the kit\'s Ui2LevelTile: the game\'s picture, Lv, the XP bar, the state in words: In hand, framed; Worn; Not worn; the points ONLY while there are some), and the Shared Attributes door showing what it opens: the seven upgrades\' own pictures after its name (as many as its width holds, none rather than one or two) and its points. V17 draws no Combat hub (its Bro is the hub): whether this page stays is flagged for the owner.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); }); } },
-  { id: 'ui4-combat-weapon', group: 'Dashboard', title: 'Combat: a weapon\'s page, the upgrades first (V17)', about: 'The Sword\'s page with ?v17combat on (the default; v2.3.6844, V17:55 "Tap weapon to see actionable upgrades and available points first, then level/progress and actual weapon damage"): the line "Attributes" with the Sword points to spend, then the six -- Range, Power, Speed, Luck, Special, Element -- each the game\'s picture over its name over what is placed, a "+" cue on each only while there are points (none at zero: a tap still explains); then, under them (to their right sideways), the level and its XP, and DPS (its tap opens the seven-page stat tree) with Damage, Attack speed, Crit chance and Range where the row holds them, else one "All stats" door. A tap on an attribute opens today\'s preview: the real before and after, the stepper, and Spend in the commit role (V17\'s gold).',
+  { id: 'ui4-combat-weapon', look: 'new', group: 'Dashboard', title: 'Combat: a weapon\'s page, the upgrades first (V17)', about: 'The Sword\'s page with ?v17combat on (the default; v2.3.6844, V17:55 "Tap weapon to see actionable upgrades and available points first, then level/progress and actual weapon damage"): the line "Attributes" with the Sword points to spend, then the six -- Range, Power, Speed, Luck, Special, Element -- each the game\'s picture over its name over what is placed, a "+" cue on each only while there are points (none at zero: a tap still explains); then, under them (to their right sideways), the level and its XP, and DPS (its tap opens the seven-page stat tree) with Damage, Attack speed, Crit chance and Range where the row holds them, else one "All stats" door. A tap on an attribute opens today\'s preview: the real before and after, the stepper, and Spend in the commit role (V17\'s gold).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); }); } },
-  { id: 'ui4-combat-shared', group: 'Dashboard', title: 'Combat: Shared Attributes, the upgrades first (V17)', about: 'The Shared page with ?v17combat on (the default; v2.3.6844, V17:55 "upgrade choices and available points first, supporting current strength below in portrait or to the right in landscape"): the line "Attributes" with the shared points to spend, then the seven -- Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist -- each the game\'s picture over its name (never the bare tiles that cut words at 320 and 360 wide), then Max HP (its tap explains it), Defense, and where the row holds it the game\'s rule: "+3 each level of your best weapon" (flag Q1: V17 says three a weapon level; the worker gives them by the best weapon\'s level).',
+  { id: 'ui4-combat-shared', look: 'new', group: 'Dashboard', title: 'Combat: Shared Attributes, the upgrades first (V17)', about: 'The Shared page with ?v17combat on (the default; v2.3.6844, V17:55 "upgrade choices and available points first, supporting current strength below in portrait or to the right in landscape"): the line "Attributes" with the shared points to spend, then the seven -- Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist -- each the game\'s picture over its name (never the bare tiles that cut words at 320 and 360 wide), then Max HP (its tap explains it), Defense, and where the row holds it the game\'s rule: "+3 each level of your best weapon" (flag Q1: V17 says three a weapon level; the worker gives them by the best weapon\'s level).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broShared' }); }); } },
   /* v2.3.6687: the one item page (card UI2-gear PR 1): Gear's worn sword, its Details */
-  { id: 'dash-item-page', group: 'Dashboard', title: 'The one item page', about: 'Gear\'s worn sword, its summary\'s Details pressed (v2.3.6688): the one item page on Gear\'s stack under the header [\u2039 Gear] Sword [Menu] [\u2715]; the picture in its grade\'s outline with its stars, the name, the grade\'s word and "Worn"; the facts three across (Damage, DPS, Attack speed, Range, Hardness...); Unequip full width at the foot with Pin beside it.',
+  { id: 'dash-item-page', group: 'Dashboard', look: 'new', title: 'The one item page', about: 'Gear\'s worn sword, its summary\'s Details pressed (v2.3.6688): the one item page on Gear\'s stack under the header [\u2039 Gear] Sword [Menu] [\u2715]; the picture in its grade\'s outline with its stars, the name, the grade\'s word and "Worn"; the facts three across (Damage, DPS, Attack speed, Range, Hardness...); Unequip full width at the foot with Pin beside it.',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); });
       await wait(P, 400);
@@ -1600,15 +1734,15 @@ export const STATES = [
       return tapSel(P, '[data-gear-summary] [data-gear-details]');
     } },
   /* v2.3.6688: Gear's two panels (card UI2-gear PR 2): management, a look from the bag, a look from the worn cells */
-  { id: 'dash-gear-panels', group: 'Dashboard', title: 'Gear: two panels', about: 'Gear under the frame: Inventory left (the storage grid, the filter and the coins in its label row), Equipped right (the nine cells in a body\'s shape: the weapons down the left, Cape, Chest and Legs on the figure\'s line, Shield, Amulet and Gem down the right); no middle column, no bars. v2.3.6784 (card UI3-menus): the label rows 24 px (their words 11 px caps), the gold a recessed pill, the bag\'s squares the kit\'s socket (the worn cells\'), the bag in WHOLE rows (three wherever 44 px squares allow; the scroll snaps to a row: src/game/gearGeometry.js). Tag 6698 (card UI2-equipgreen): the Equipped panel on a pale green ground (gearPanels.css --u2-gp-equip-ground), its label in the kit\'s dark ink, a worn picture 94% of its slot as a bag square\'s; ?equiplook=0 the dark well and 72%.',
+  { id: 'dash-gear-panels', group: 'Dashboard', look: 'new', title: 'Gear: two panels', about: 'Gear under the frame: Inventory left (the storage grid, the filter and the coins in its label row), Equipped right (the nine cells in a body\'s shape: the weapons down the left, Cape, Chest and Legs on the figure\'s line, Shield, Amulet and Gem down the right); no middle column, no bars. v2.3.6784 (card UI3-menus): the label rows 24 px (their words 11 px caps), the gold a recessed pill, the bag\'s squares the kit\'s socket (the worn cells\'), the bag in WHOLE rows (three wherever 44 px squares allow; the scroll snaps to a row: src/game/gearGeometry.js). Tag 6698 (card UI2-equipgreen): the Equipped panel on a pale green ground (gearPanels.css --u2-gp-equip-ground), its label in the kit\'s dark ink, a worn picture 94% of its slot as a bag square\'s; ?equiplook=0 the dark well and 72%.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); }); } },
-  { id: 'dash-gear-look-bag', group: 'Dashboard', title: 'Gear: a look from the bag', about: 'A bag square tapped: the Inventory stays left, the square pushed in; the Equipped panel\'s place is its summary (a piece you could wear: your DPS or Damage cut now and if equipped, the change, Details and Equip).',
+  { id: 'dash-gear-look-bag', group: 'Dashboard', look: 'new', title: 'Gear: a look from the bag', about: 'A bag square tapped: the Inventory stays left, the square pushed in; the Equipped panel\'s place is its summary (a piece you could wear: your DPS or Damage cut now and if equipped, the change, Details and Equip).',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
       return tapSel(P, '[data-gear-bag] [data-bag-key^="stash"], [data-gear-bag] [data-bag-key]');
     } },
-  { id: 'dash-gear-look-worn', group: 'Dashboard', title: 'Gear: a look from what you wear', about: 'The worn sword tapped: Equipped stays right, the cell pushed in; the Inventory\'s place is its summary ("Worn", its DPS on you, Details and Unequip).',
+  { id: 'dash-gear-look-worn', group: 'Dashboard', look: 'new', title: 'Gear: a look from what you wear', about: 'The worn sword tapped: Equipped stays right, the cell pushed in; the Inventory\'s place is its summary ("Worn", its DPS on you, Details and Unequip).',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
@@ -1616,14 +1750,14 @@ export const STATES = [
     } },
   /* v2.3.6845 (card UI4 PR 6, `?v17gear`): a look at a thing with no action to wear it (a material): Details keeps its
      half of the row, in the place it has beside an Equip (V17:57 "fixed buttons") */
-  { id: 'dash-gear-look-thing', group: 'Dashboard', title: 'Gear: a look at a thing you cannot wear', about: 'A material or a fish tapped in the bag: the Equipped panel becomes its summary (its name, how many, what it does), Details in the left half of the button row where it stands beside Equip for a piece you could wear (the right half its own action, or empty): the buttons never move (V17:57). The reason an action is off sits above the buttons.',
+  { id: 'dash-gear-look-thing', group: 'Dashboard', look: 'new', title: 'Gear: a look at a thing you cannot wear', about: 'A material or a fish tapped in the bag: the Equipped panel becomes its summary (its name, how many, what it does), Details in the left half of the button row where it stands beside Equip for a piece you could wear (the right half its own action, or empty): the buttons never move (V17:57). The reason an action is off sits above the buttons.',
     run: async ({ P }) => {
       await evalIn(P, () => { const b = window.__broDashPanelBus; if (b && b.go) b.go({ type: 'rest' }); const g = window.__btGearTab; if (g) g.bus.reset(); });
       await wait(P, 400);
       return tapSel(P, '[data-gear-bag] [data-bag-key*="ore"], [data-gear-bag] [data-bag-key*="fish"], [data-gear-bag] [data-bag-key]');
     } },
   /* v2.3.6689: Bro's Equipment door, a showcase (card UI2-gear PR 3) */
-  { id: 'ui2-bro-equipment', group: 'Dashboard', title: 'Bro: Equipment, the showcase', about: 'Bro\'s Equipment door (\u2039 Bro, Equipment, Menu, Close): your figure with Manage Gear under it, and beside it the nine worn cells in Gear\'s body shape (the weapons down the left, Cape, Chest and Legs in the middle, Shield, Amulet and Gem down the right); no bag. A worn cell opens the one item page; Manage Gear opens Gear\'s two panels. Sideways the figure, the cells in one row and the button in one line. Tag 6698: a worn picture 94% of its slot (as Gear\'s); its own ground, not Gear\'s green.',
+  { id: 'ui2-bro-equipment', look: 'new', group: 'Dashboard', title: 'Bro: Equipment, the showcase', about: 'Bro\'s Equipment door (\u2039 Bro, Equipment, Menu, Close): your figure with Manage Gear under it, and beside it the nine worn cells in Gear\'s body shape (the weapons down the left, Cape, Chest and Legs in the middle, Shield, Amulet and Gem down the right); no bag. A worn cell opens the one item page; Manage Gear opens Gear\'s two panels. Sideways the figure, the cells in one row and the button in one line. Tag 6698: a worn picture 94% of its slot (as Gear\'s); its own ground, not Gear\'s green.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broEquip' }); }); } },
   /* v2.3.4393: the Leaderboards have a button of their own on the row
      ("Ranks"); v2.3.5501 (card LB): the new look after the owner's mockups --
@@ -1634,7 +1768,7 @@ export const STATES = [
      only under ?ui2=0, which mp-ranksstyle, mp-boards and mp-boardslook play, so the four states that showed
      it are the new pages' */
   {
-    id: 'ui2-ranks-landing', group: 'Dashboard', title: 'Ranks: Combat, Life Skills, Feats',
+    id: 'ui2-ranks-landing', look: 'new', group: 'Dashboard', title: 'Ranks: Combat, Life Skills, Feats',
     about: 'The Menu\'s Ranks tile (v2.3.6692, card UI2-ranks; the owner\'s specification part 7, "Mirror character inspection categories"): under the one header (‹ Menu, Leaderboards, Close) three equal doors, Combat, Life Skills and Feats, each with the picture of Bro\'s door of that name. No Equipment (the game keeps no gear board). Sideways one row.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'leaderboard');
@@ -1644,7 +1778,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-group', group: 'Dashboard', title: 'Ranks: Combat\'s boards',
+    id: 'ui2-ranks-group', look: 'new', group: 'Dashboard', title: 'Ranks: Combat\'s boards',
     about: 'Ranks, Combat (header "Combat", ‹ Leaderboards): its boards as doors, each the board\'s picture and word -- Overall, Sword, Bow, Staff, Combat level -- and one door, Points placed, to the eight stat boards. Upright five across; sideways one row.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'combat');
@@ -1652,7 +1786,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-board', group: 'Dashboard', title: 'Ranks: Woodcutting, your row',
+    id: 'ui2-ranks-board', look: 'new', group: 'Dashboard', title: 'Ranks: Woodcutting, your row',
     about: 'Life Skills, Woodcutting (header "Woodcutting", ‹ Life Skills): the heads Rank, Player, Level; one row a player, at least 44 px each, every row the same surface -- 1, 2 and 3 told by the game\'s gold, silver and bronze medal only, no bars, no gradients, no laurels -- the face, the name and the one value; no level beside the name (part 7: "No unrelated combat level"). Your own row edged in brass with "You" by the name wherever it stands, and pinned at the foot only while the real one is out of view. Off the board: "Not ranked on this board" at the foot. Each row opens that player.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'life', 'woodcutting');
@@ -1660,7 +1794,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-spin', group: 'Dashboard', title: 'Ranks: Daily spin',
+    id: 'ui2-ranks-spin', look: 'new', group: 'Dashboard', title: 'Ranks: Daily spin',
     about: 'Feats, Daily spin: Biggest wins and Biggest losses on the board\'s top line (the choice kept on Back), then the biggest pots taken from the daily spin, one row a player: the medal or place, the face, the name, the gold. A deleted character\'s row is flat and quiet, "Deleted character", and opens nothing.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'feats', 'spin');
@@ -1668,7 +1802,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-points', group: 'Dashboard', title: 'Ranks: Points placed',
+    id: 'ui2-ranks-points', look: 'new', group: 'Dashboard', title: 'Ranks: Points placed',
     about: 'Combat, Points placed (header "Points placed", ‹ Combat): the eight stat boards as doors (Defense ... Damage), each its stat\'s own picture and word, as many as the worker ranks. Under ?ui2=0 today\'s Ranks page keeps its picker (mp-ranksstyle plays it).',
     run: async ({ P }) => {
       const e = await rankTo(P, 'combat');
@@ -1717,18 +1851,22 @@ export const STATES = [
      only under ?ui2=0, which mp-achievements plays, so this state shows Feats, as Ranks' did (v2.3.6692) */
   {
     id: 'dash-bro-achievements', group: 'Dashboard', title: 'Bro: Feats',
+    titleDefault: 'Bro: Achievements',
+    aboutDefault: 'The Achievements page (a tile on More, a door on Bro\'s Progress): the back chip and ACHIEVEMENTS, your achievement points and "n/33", the title line ("No title yet: tap one you have"), the tier tabs (All, Common, Rare, Super-rare), then one row an achievement -- its picture, name, what it asks, its AP and the day it was earned; the test character has two (First Blood, Blooded).',
     about: 'Bro\'s Feats tile (v2.3.6695, card UI2-feats): under the one header (\u2039 Bro, Feats, Close) your achievement points LARGE, the worker\'s total, sunk (the kit\'s stat), a door to where they came from; under it four equal raised doors two by two: Achievements ("2 of 33"), Titles (the title you wear), Quest History, Lifetime Records. Sideways one row, AP first. When the points cannot be split honestly (a row lit by the owner\'s test lever pays nothing) the line "Where these came from is not known" and no door. Under ?ui2=0 today\'s Achievements page.',
     run: async ({ P, wsPort, myId }) => {
       for (const id of ['first_blood', 'combat_10']) await H.devOp(wsPort, 'achv', myId, { id }).catch(() => {});
       await wait(P, 600);
       const e = await bus(P, 'open', 'achievements');
       if (e) return e;
+      /* v2.3.7260: Feats is the new frame's; the default look opens today's Achievements page */
+      if (P.look !== 'new') { await wait(P, 900); return; }
       await P.page.waitForSelector('[data-feats-page]', { timeout: 8000 }).catch(() => {});
       if (!(await has(P, '[data-feats-page]'))) return 'Feats did not open';
     },
   },
   {
-    id: 'ui2-feats-tiers', group: 'Dashboard', title: 'Feats: the medals by tier',
+    id: 'ui2-feats-tiers', look: 'new', group: 'Dashboard', title: 'Feats: the medals by tier',
     about: 'Feats, Achievements (header "Medals", \u2039 Feats): the game\'s four tiers, each its own -- Common, Rare, Arena, Super-rare (never Gold, Silver, Bronze; the arena not under Rare) -- as raised tiles: the tier\'s latest earned badge ringed in its colour (grey, blue, orange, prismatic), or its first badge muted with a lock when none is earned; "n of N" and the points earned of the points possible, by each row\'s own points. Each opens its gallery.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'achv', myId, { id: 'first_blood' }).catch(() => {});
@@ -1739,7 +1877,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-gallery', group: 'Dashboard', title: 'Feats: a tier\'s badges',
+    id: 'ui2-feats-gallery', look: 'new', group: 'Dashboard', title: 'Feats: a tier\'s badges',
     about: 'A tier\'s gallery (here Common, header "Common", \u2039 Medals): its badges in the table\'s order, two rows upright and one sideways, each a raised tile 44 px or more; earned ones full, the rest muted with a lock mark and "Not earned" for a screen reader. Each opens its medal\'s page.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'achv', myId, { id: 'first_blood' }).catch(() => {});
@@ -1750,7 +1888,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-medal', group: 'Dashboard', title: 'Feats: one medal',
+    id: 'ui2-feats-medal', look: 'new', group: 'Dashboard', title: 'Feats: one medal',
     about: 'A medal\'s page (here Veteran, not earned; header "Achievement"): the badge large (muted, "Not earned") and its name beside the kit\'s facts in one flat container: its tier, its AP, "Not earned yet" or the day it was earned, its requirement word for word, how far along you are where the game has a hint ("Your best: Lv 12") and nothing where it has none; an earned one of yours adds "Title: <name>", a door to Titles.',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsMedal', sel: 'combat_50' });
@@ -1759,7 +1897,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-ap', group: 'Dashboard', title: 'Feats: where your AP came from',
+    id: 'ui2-feats-ap', look: 'new', group: 'Dashboard', title: 'Feats: where your AP came from',
     about: 'AP\'s tree, one layer at a time (the stat tree\'s own page, header "Achievement points"): your total, the line that says how its rows add up, and its rows: From achievements (a door to its tiers, then each tier\'s medals, each a door to its page) and From quests, guild rungs and the arena (one row: the game keeps those three as one total).',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsAp0', sel: { path: [] } });
@@ -1768,7 +1906,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-feats-quests', group: 'Dashboard', title: 'Feats: Quest History',
+    id: 'ui2-feats-quests', look: 'new', group: 'Dashboard', title: 'Feats: Quest History',
     about: 'Feats, Quest History: the Quests pages\' own Completed list, called as it is -- the AP your hand-ins paid, added, then each quest handed in with its +5; a row opens that quest\'s page. None yet: "No quests handed in yet" and how to.',
     run: async ({ P }) => {
       const e = await busGo(P, { type: 'push', id: 'featsQuests' });
@@ -1875,7 +2013,7 @@ export const STATES = [
     run: async ({ P, view }) => {
       const e = await openGear(P, view);
       if (e) return e;
-      const e1 = await tapSel(P, '[data-gear-bag] [data-bag-key^="i-"]');
+      const e1 = await tapBagKey(P, '[data-gear-bag] [data-bag-key^="i-"]');
       if (e1) return e1;
       await wait(P, 500);
       return tapSel(P, '[data-gear-pane="bro"] [data-gear-act="more"]');
@@ -1888,7 +2026,7 @@ export const STATES = [
     run: async ({ P, view }) => {
       const e = await openGear(P, view);
       if (e) return e;
-      return tapSel(P, '[data-gear-bag] [data-bag-key^="i-"]');
+      return tapBagKey(P, '[data-gear-bag] [data-bag-key^="i-"]');
     },
     after: async ({ P }) => { await gearReset(P); },
   },
@@ -1929,9 +2067,11 @@ export const STATES = [
          the fish into its view first, as a thumb would */
       await evalIn(P, () => { const t = document.querySelector('[data-bag-key="i-fish_trout_albino"]'); if (t) t.scrollIntoView({ block: 'nearest' }); });
       await wait(P, 300);
-      const e = await tapSel(P, '[data-bag-key="i-fish_trout_albino"]');
+      const e = await tapBagKey(P, '[data-bag-key="i-fish_trout_albino"]');
       if (e) return e;
       await wait(P, 600);
+      /* v2.3.7260: under the default look a fish's card keeps Inspect behind its "⋯" (gear-more) */
+      if (!(await has(P, '[data-fish-inspect]'))) { await tapSel(P, '[data-gear-act="more"]').catch(() => {}); await wait(P, 500); }
       const e2 = await tapSel(P, '[data-fish-inspect]');
       if (e2) return e2;
       await P.page.waitForSelector('[data-fish-weigh="weighed"]', { timeout: 8000 }).catch(() => {});
@@ -1950,6 +2090,20 @@ export const STATES = [
       const e = await bus(P, 'open', 'leaderboard');
       if (e) return e;
       await wait(P, 500);
+      /* v2.3.7260: the default look's Ranks (the drum, card OG part 20): All Ranks, then its Biggest fish chip */
+      if (P.look !== 'new') {
+        await wait(P, 700);
+        const d = await tapSel(P, '[data-drum-dir-open]');
+        if (d) return 'no All Ranks button (' + d + ')';
+        await wait(P, 400);
+        const g = await tapSel(P, '[data-rank-group="fun"]');   /* one group at a time: Biggest fish is Fun's */
+        if (g) return 'no Fun group (' + g + ')';
+        await wait(P, 400);
+        const c = await tapSel(P, '[data-dir-chip="fish"]');
+        if (c) return 'no Biggest fish chip (' + c + ')';
+        await wait(P, 1200);
+        return;
+      }
       const e2 = await rankTo(P, 'feats', 'fish');   /* v2.3.6692: Ranks under the new dashboard, Feats */
       if (e2) return 'no Biggest fish board (' + e2 + ')';
       await tapSel(P, '[data-rank-fish="trout"]');
@@ -2727,7 +2881,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2757,7 +2911,7 @@ export const STATES = [
       await evalIn(P, () => { const c = document.querySelector('[data-econ-card]'); if (c) c.scrollIntoView({ block: 'start' }); });
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.6001: THE USAGE METER (src/ui/panels/UsageMeter.jsx; card CS PR 2):
      a box of the Test panel, opened and keyed as the economy box above, then
@@ -2769,7 +2923,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2799,7 +2953,7 @@ export const STATES = [
       await evalIn(P, () => { const c = document.querySelector('[data-usage-card]'); if (c) c.scrollIntoView({ block: 'start' }); });
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.5602: the Test panel's "Set a switch" row (card OPS PR 3), opened
      and keyed as the economy box above, then newersave picked, off, and the
@@ -2811,7 +2965,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2844,7 +2998,7 @@ export const STATES = [
       if (e) return 'no Set button (' + e + ')';
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.5611: the Test panel renames (card OPS PR 12), opened and keyed as
      above, then the Character section's Rename my character: a name typed,
@@ -2856,7 +3010,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2896,7 +3050,7 @@ export const STATES = [
       if (e) return 'no Rename button (' + e + ')';
       await wait(P, 400);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-rename-close]').catch(() => {}); await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await tapSel(P, '[data-rename-close]').catch(() => {}); await devClose(P); },
   },
   /* v2.3.5603: the Test panel's feedback rows (card OPS PR 4), opened and
      keyed as above, then "Show the newest posts": the board's posts, each
@@ -2908,7 +3062,7 @@ export const STATES = [
       const up = () => evalIn(P, () => !!Array.from(document.querySelectorAll('strong')).find((n) => n.textContent === 'Test panel'));
       if (!(await up())) {
         await evalIn(P, async () => {
-          const el = document.querySelector('.bt-zone-header__title');
+          const el = Array.from(document.querySelectorAll('[data-dev-door]')).find((d) => { const q = d.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) || document.querySelector('.bt-zone-header__title');   /* v2.3.7260: the default look has no top bar: the door shown (the HUD's frame) is the hold (devDoor.js) */
           if (!el) return;
           const r = el.getBoundingClientRect();
           const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch' };
@@ -2937,27 +3091,32 @@ export const STATES = [
       await evalIn(P, () => { const b = document.querySelector('[data-fb-owner]'); if (b) b.scrollIntoView({ block: 'start' }); });
       await wait(P, 300);
     },
-    after: async ({ P }) => { await tapSel(P, '[data-dev-close]').catch(() => {}); await wait(P, 400); },
+    after: async ({ P }) => { await devClose(P); },
   },
   /* v2.3.6693 (card UI2-codex): a monster's Loot, and a drop's one item page */
-  { id: 'dash-codex-loot', group: 'Dashboard', title: 'Codex: a monster\'s Loot', about: 'The Mummy\'s Loot door: one plain row a drop (its picture, its name, its type, ONE chance: the table\'s percent or Every kill, gold with its amount, a gear piece "rolls a grade"), each a flat door with its chevron; under them the roll\'s true words once ("One roll a kill: at most one of the drops with a chance") and the four grades with their shares. No dice, no roll range, no bar.',
+  { id: 'dash-codex-loot', look: 'new', group: 'Dashboard', title: 'Codex: a monster\'s Loot', about: 'The Mummy\'s Loot door: one plain row a drop (its picture, its name, its type, ONE chance: the table\'s percent or Every kill, gold with its amount, a gear piece "rolls a grade"), each a flat door with its chevron; under them the roll\'s true words once ("One roll a kill: at most one of the drops with a chance") and the four grades with their shares. No dice, no roll range, no bar.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('encyclopedia'); b.go({ type: 'push', id: 'codexMonster', sel: 'mumling' }); b.go({ type: 'push', id: 'codexLoot', sel: 'mumling' }); });
       await wait(P, 900);
     } },
-  { id: 'dash-codex-item', group: 'Dashboard', title: 'Codex: a drop\'s item page', about: 'A drop of the Loot (the Iron Greatsword): THE SAME item page Gear opens, read-only ("In the Codex": no action), its facts "Drops from Mummy 0.2%" and that it rolls its grade as it drops, and its door Found from (every monster that drops it, with its land; one not met is "???").',
+  { id: 'dash-codex-item', look: 'new', group: 'Dashboard', title: 'Codex: a drop\'s item page', about: 'A drop of the Loot (the Iron Greatsword): THE SAME item page Gear opens, read-only ("In the Codex": no action), its facts "Drops from Mummy 0.2%" and that it rolls its grade as it drops, and its door Found from (every monster that drops it, with its land; one not met is "???").',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'codex', myId, { all: true, n: 3 }).catch(() => {});
       await wait(P, 800);
       await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('encyclopedia'); b.go({ type: 'push', id: 'codexMonster', sel: 'mumling' }); b.go({ type: 'push', id: 'codexLoot', sel: 'mumling' }); });
       await wait(P, 900);
+      /* v2.3.7260: the drop's row brought into view first, as a thumb would (tapSel presses only what shows) */
+      await evalIn(P, () => { const r = document.querySelector('[data-codex-loot] [data-cx-drop="irongreatsword"]'); if (r) r.scrollIntoView({ block: 'center' }); });
+      await wait(P, 300);
       return tapSel(P, '[data-codex-loot] [data-cx-drop="irongreatsword"]');
     } },
   /* v2.3.6696 (card UI2-pets): Pets under the new dashboard (before the kit's row, which must stay last);
      the empty state is more-pets (the landing, before these seed two pets) */
   { id: 'dash-pets-companion', group: 'Dashboard', title: 'Pets: the companion',
+    titleDefault: 'Pets: with two pets',
+    aboutDefault: 'The Pets page with two pets caught (a frost pet at level 20 out with you, an ember one at 35): "2/30 in your collection" and the one out with you, the Pet House\'s room and its More room button (its price), then each pet a card -- its picture, name, level and "With you" on the one out, its XP -- on one page that scrolls. More, Pets with no pets is its empty state.',
     about: 'Bro\'s Pets door under the new dashboard (v2.3.6696): the pet out with you large on the left (a tap opens its page), its name and its kind, Golden and Big over two doors, Owned ("2 of 30") and All ("2 of 18 caught"), and its level, XP and ward flat under them; its XP bar under its name; one action, Put away. With none out: "No pet out with you" and the doors; with no pets: how to catch one. `?ui2=0`: today\'s one scrolling page.',
     run: async ({ P, wsPort, myId }) => {
       await H.devOp(wsPort, 'trapping', myId, { level: 30, pet: { home: 'frost', level: 20 } }).catch(() => {});
@@ -2967,16 +3126,16 @@ export const STATES = [
       const e = await bus(P, 'open', 'pets');
       if (e) return e;
     } },
-  { id: 'dash-pets-owned', group: 'Dashboard', title: 'Pets: Owned', about: 'Owned: the Pet House\'s More room at the top (its price; asked once, the kit\'s confirmation; at 120 "as many as it can"), then a card a pet, three across: its picture, its name, the level it works at (held under your Trapping level: "Lv 30 (35)"), Golden and Big, "With you" on the one out. A card opens the pet\'s page.',
+  { id: 'dash-pets-owned', look: 'new', group: 'Dashboard', title: 'Pets: Owned', about: 'Owned: the Pet House\'s More room at the top (its price; asked once, the kit\'s confirmation; at 120 "as many as it can"), then a card a pet, three across: its picture, its name, the level it works at (held under your Trapping level: "Lv 30 (35)"), Golden and Big, "With you" on the one out. A card opens the pet\'s page.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsOwned' }); }); } },
-  { id: 'dash-pets-one', group: 'Dashboard', title: 'Pets: a pet\'s page', about: 'One pet (the header its name, Back Owned): the pet large, its kind and badges, its level, XP and ward ("when out" on one not out), the held note when it works under its own level; the row of actions: Take out or Put away, Rename (both at once), Release (asked once, for good), Sell where the store sells pets (off on the pet out, "Put it away to trade or sell it").',
+  { id: 'dash-pets-one', look: 'new', group: 'Dashboard', title: 'Pets: a pet\'s page', about: 'One pet (the header its name, Back Owned): the pet large, its kind and badges, its level, XP and ward ("when out" on one not out), the held note when it works under its own level; the row of actions: Take out or Put away, Rename (both at once), Release (asked once, for good), Sell where the store sells pets (off on the pet out, "Put it away to trade or sell it").',
     run: async ({ P }) => {
       const id = await evalIn(P, () => { const b = window._gameState.current._petBook; return b && b.list.length ? b.list[b.list.length - 1].id : null; });
       if (!id) return 'no pet to open';
       await evalIn(P, (pid) => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsOwned' }); b.go({ type: 'push', id: 'petsOne', sel: pid }); }, id);
     } },
   /* v2.3.6696, the mend of sitting 72: the Release question is a state of its own (the kit's dialog in the actions' zone) */
-  { id: 'dash-pets-release', group: 'Dashboard', title: 'Pets: Release asks first', about: 'A pet\'s page after Release: the row of actions gives way to the kit\'s question, "Release <name> for good?", with Release in red (Enter) and Keep (Esc); nothing is sent until Release is pressed again, and Keep gives the row back. The pet stays.',
+  { id: 'dash-pets-release', look: 'new', group: 'Dashboard', title: 'Pets: Release asks first', about: 'A pet\'s page after Release: the row of actions gives way to the kit\'s question, "Release <name> for good?", with Release in red (Enter) and Keep (Esc); nothing is sent until Release is pressed again, and Keep gives the row back. The pet stays.',
     run: async ({ P }) => {
       const id = await evalIn(P, () => { const b = window._gameState.current._petBook; return b && b.list.length ? b.list[b.list.length - 1].id : null; });
       if (!id) return 'no pet to open';
@@ -2984,13 +3143,13 @@ export const STATES = [
       await wait(P, 400);
       await evalIn(P, () => { const b = document.querySelector('[data-pets-one] [data-u2-action="release"] button'); if (b) b.click(); });
     } },
-  { id: 'dash-pets-all', group: 'Dashboard', title: 'Pets: All (the journal)', about: 'All: the pet journal, the Codex\'s Pets door\'s page too: the two stages as its kinds (Levels 1-20, Levels 21-40), nine cards each: a caught one its picture, name, land, catches and biggest, golden on its picture; an uncaught one its shape, "Not tried" or "Not caught"; "2 of 18 caught". A card opens its monster\'s page in the Codex.',
+  { id: 'dash-pets-all', look: 'new', group: 'Dashboard', title: 'Pets: All (the journal)', about: 'All: the pet journal, the Codex\'s Pets door\'s page too: the two stages as its kinds (Levels 1-20, Levels 21-40), nine cards each: a caught one its picture, name, land, catches and biggest, golden on its picture; an uncaught one its shape, "Not tried" or "Not caught"; "2 of 18 caught". A card opens its monster\'s page in the Codex.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('pets'); b.go({ type: 'push', id: 'petsAll' }); }); } },
   /* v2.3.6694 (card UI2-life): Life Skills under the new frame -- the landing (PANELS skills, every road
      in), a skill's page, its All unlocks (dash-bro-skill-detail is its How it works); today's page only
      under ?ui2=0 (mp-ui2life plays it) */
   {
-    id: 'ui2-life-landing', group: 'Dashboard', title: 'Life Skills: the total and the ten',
+    id: 'ui2-life-landing', look: 'new', group: 'Dashboard', title: 'Life Skills: the total and the ten',
     about: 'Bro\'s Life Skills door (v2.3.6694, card UI2-life; the owner 2026-11-26: "Enlarge the icons and cards to occupy the unused vertical space. Put level indicators inside the cards instead of having badges protrude from them. Match the rest of the game\'s typography"): under the one header (\u2039 Bro, Life Skills, Menu, Close) "Total level", the sum of the ten levels, sunk with its number large; under it the ten as raised doors filling the rest of the page, five by two (one row of eleven sideways, the total the first cell), the gather row over the craft row: each its picture, its name (on two lines at its joint where a fifth of the phone is too narrow), "Lv N" and a thin XP bar inside the face, and the brass dot inside its edge on a level-up not yet looked at. No label of what kind of player you are, no radar. Under ?ui2=0 today\'s page.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
@@ -3000,7 +3159,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-life-skill', group: 'Dashboard', title: 'Life Skills: a skill\'s page (Fishing)',
+    id: 'ui2-life-skill', look: 'new', group: 'Dashboard', title: 'Life Skills: a skill\'s page (Fishing)',
     about: 'The landing\'s Fishing door (header "Fishing", \u2039 Life Skills): its level and XP bar (now / the worker\'s need, and what is left to the next level), then one flat container of facts -- the next unlock ("Lv 5: Clownfish"), the latest one, and its guild\'s line (Angler\'s Circle: your rank), a door with its chevron to Guilds -- beside two raised doors, All unlocks (n) and How it works. Sideways one row; the latest unlock is All unlocks\' there.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
@@ -3013,7 +3172,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-life-unlocks', group: 'Dashboard', title: 'Life Skills: All unlocks (Fishing)',
+    id: 'ui2-life-unlocks', look: 'new', group: 'Dashboard', title: 'Life Skills: All unlocks (Fishing)',
     about: 'Fishing\'s All unlocks door (header "All unlocks", \u2039 Fishing): every rung of its real ladder, one row each -- its level, its name, and Got, Next or Later by a word and a mark (never colour alone) -- the one Life Skills page that scrolls, opened with the next rung in view. Trapping and Enchanting unlock nothing by level: the kit\'s empty state with how the skill is earned.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'skills');
@@ -3026,13 +3185,13 @@ export const STATES = [
   /* v2.3.6680: the new dashboard kit's page (card UI2): last, since it loads the page again with
      ?uikit=1 (the kit lies over the game; the world goes on under it), and `after` loads it back */
   {
-    id: 'ui2-kit', group: 'The new dashboard (in build)', title: 'The new dashboard kit (?uikit=1)',
+    id: 'ui2-kit', look: 'new', group: 'The new dashboard (in build)', title: 'The new dashboard kit (?uikit=1)',
     /* v2.3.6780 (card UI3-kit): its about brought up to date (the three weights, the owner's palette, ?ui2look=0) */
     about: 'Not a screen a player meets yet: the new dashboard\'s kit on a page of its own, each piece in every state and two samples (the Bro landing, the Character page with your real data), each inside a box the size of the band on this screen. Since 2026-11-26 it wears the owner\'s palette (base #14232F, navigation #223D53, recessed #0E1D29, line #4B6275, text #F1F0E9, gold #EAC474) and shows the three weights side by side: raised only for a door or an action, a stat sunk with a large number (a chevron only when it opens), facts flat in one container. Its header links ?ui2look=0, the look before, to compare.',
     run: async ({ P }) => {
       const u = new URL(P.page.url());
       u.searchParams.set('uikit', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       const up = await P.page.waitForFunction(() => window.__btUiKit && window.__btUiKit.ready, null, { timeout: 60000 }).then(() => true, () => false);
       if (!up) return 'the kit\'s page did not come up';
       await wait(P, 800);
@@ -3040,7 +3199,7 @@ export const STATES = [
     after: async ({ P }) => {
       const u = new URL(P.page.url());
       u.searchParams.delete('uikit');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     },
   },  /* v2.3.6840 (card UI4 PR 1, the owner's V17): the nine roles, and the five pieces V17 names that the kit
@@ -3056,11 +3215,11 @@ export const STATES = [
     ['leveltile', 'The kit\'s level tile (?uikit=1)', 'A weapon\'s door (Bro\'s Sword, Bow, Staff): its picture, level and XP bar, its state in words (In hand, framed; Worn; Not worn), its points drawn only while it has some.'],
     ['strip', 'The kit\'s quiet strip (?uikit=1)', 'A row of entries that never cuts a word at its edge: whole entries only, and a more control (1/3) that turns to the next where they do not all fit.'],
   ].map(([plate, title, about]) => ({
-    id: 'ui4-kit-' + plate, group: 'The new dashboard (in build)', title, about,
+    id: 'ui4-kit-' + plate, look: 'new', group: 'The new dashboard (in build)', title, about,
     run: async ({ P }) => {
       const u = new URL(P.page.url());
       u.searchParams.set('uikit', '1');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       const up = await P.page.waitForFunction(() => window.__btUiKit && window.__btUiKit.ready, null, { timeout: 60000 }).then(() => true, () => false);
       if (!up) return 'the kit\'s page did not come up';
       const at = await P.page.evaluate((id) => { const el = document.querySelector('[data-u2-plate="' + id + '"]'); if (!el) return false; el.scrollIntoView({ block: 'start' }); return true; }, plate);
@@ -3070,20 +3229,20 @@ export const STATES = [
     after: async ({ P }) => {
       const u = new URL(P.page.url());
       u.searchParams.delete('uikit');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     },
   })),
   /* v2.3.6841 (card UI4 PR 2): the nine roles in the look of the day before V17 (?v17look=0), beside
      ui4-kit-roles in V17's, so the owner compares; the switch is cleared after (it is remembered) */
   {
-    id: 'ui4-look-before', group: 'The new dashboard (in build)', title: 'The kit\'s nine roles before V17 (?uikit=1&v17look=0)',
+    id: 'ui4-look-before', look: 'new', group: 'The new dashboard (in build)', title: 'The kit\'s nine roles before V17 (?uikit=1&v17look=0)',
     about: 'The same plate as ui4-kit-roles in the look of the day before the owner\'s V17: five light action faces, the chosen one pushed in, gold stat numbers and chevrons.',
     run: async ({ P }) => {
       const u = new URL(P.page.url());
       u.searchParams.set('uikit', '1');
       u.searchParams.set('v17look', '0');
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' });
+      await reEnter(P, u);
       const up = await P.page.waitForFunction(() => window.__btUiKit && window.__btUiKit.ready, null, { timeout: 60000 }).then(() => true, () => false);
       if (!up) return 'the kit\'s page did not come up';
       const at = await P.page.evaluate(() => { const el = document.querySelector('[data-u2-plate="roles"]'); if (!el) return false; el.scrollIntoView({ block: 'start' }); return true; });
@@ -3094,7 +3253,7 @@ export const STATES = [
       const u = new URL(P.page.url());
       u.searchParams.delete('uikit');
       u.searchParams.set('v17look', '1');   /* clears the remembered =0 */
-      await P.page.goto(u.toString(), { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await reEnter(P, u).catch(() => {});
       await wait(P, 1500);
     },
   },
