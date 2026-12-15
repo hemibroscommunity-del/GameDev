@@ -47,9 +47,10 @@
  * text to just enlargen the 3 primary weapon skill icons"): no heading over
  * the weapons; its 13 px and its gap go to their row (22 -> 37 px), each
  * picture as large as its third of the card allows (35 px on the phone, 18
- * before), its level beside it where that fits, else a small tag on the
- * picture's lower right corner (broShowLevels).  The bro's stage is as tall
- * as before.
+ * before). The bro's stage is as tall as before.
+ *
+ * v2.3.7245: at minimum zoom, reserve the whole square for the picture.
+ * Its level is always a corner badge, including on the Points shortcuts.
  *
  * Pure numbers from the card's box (cw, bodyH: handed in, never measured).
  * Suite: server/test/bro-show.test.mjs. */
@@ -66,11 +67,6 @@ export const BRO_SHOW = Object.freeze({
                         (v2.3.7116, the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary
                         weapon skill icons") */
   SINK_MAX: 13,      /* the most the figure's square sinks under the stage (the heading's height, its old cap) */
-  /* the weapons' levels: beside the picture, or a tag on its corner (broShowLevels) */
-  LEVEL_FONT: 14,
-  TAG_FONT: 12,      /* over the owner's floor of 11 */
-  DIGIT_PER_PX: 0.62,  /* a bold digit's width per px of its size (tabular figures; the wider of the two fonts) */
-  PIC_MIN: 14,
   HEADROOM: 0.16,    /* how far the figure's square may rise over the stage: under the 17% clear above his head */
   FIG_W: 0.52,       /* CharacterView's crop window, as a fraction of its size */
   FEET: 0.04,        /* how far it may sink under the stage: inside the 4.5% clear under his feet */
@@ -153,30 +149,20 @@ export function broShowInfo(cw, bodyH, stats = false) {
   return { stage, size, figW, sink, lift, row: ROW_H, gap: GAP, shadow: { w: shW, h: shH, bottom: shB, left: shL }, col, font, figLeft };
 }
 
-/**
- * The weapons' row (v2.3.7116, the owner: "just enlargen the 3 primary weapon skill icons"): each third's picture
- * as large as its cell allows; its level beside it when the picture loses little for it, else a tag on the
- * picture's lower right corner (a third of the phone's card is 40 px: a 35 px picture leaves no room beside).
- *   rowW, rowH  the row's box     n  its cells (a 1 px line between two)     digits  the widest level's (2: to 99)
- * Returns { cell, pic, font, tag } (tag true: the level on the picture's corner).
- */
-export function broShowLevels(rowW, rowH, n = 3, digits = 2, preferBeside = false) {
-  const W = whole(rowW), H = whole(rowH), k = Math.max(1, whole(n)), d = Math.max(1, whole(digits));
-  const { LEVEL_FONT, TAG_FONT, DIGIT_PER_PX, PIC_MIN } = BRO_SHOW;
+/** v2.3.7245: one square per skill, separated by 1 px rules. The badge
+ * can use a little extra room on the right or below, but stays attached
+ * to the picture even on a wide card. The level never shrinks the icon. */
+export function broShowLevels(rowW, rowH, n = 3) {
+  const W = whole(rowW), H = whole(rowH), k = Math.max(1, whole(n));
   const cell = Math.max(0, Math.floor((W - (k - 1)) / k));
-  const numW = Math.ceil(d * DIGIT_PER_PX * LEVEL_FONT) + 2;
-  const fit = (p) => Math.max(0, Math.min(H, cell, Math.max(Math.min(PIC_MIN, H, cell), p)));
-  const beside = fit(Math.min(H - 4, cell - numW - 4));
-  const onIt = fit(Math.min(H - 2, cell - 4));
-  const besideFits = beside + 2 + numW <= cell;
-  /* v2.3.7241: two separate silhouettes on a phone. Leave room for a level tag at very narrow widths. */
-  if (preferBeside && cell >= 34) {
-    const font = Math.min(LEVEL_FONT, Math.max(BRO_SHOW.FONT_MIN, Math.floor(cell * .31)));
-    /* ShowLevels uses a 2 px flex gap and no horizontal padding. */
-    const pic = Math.min(H - 2, cell - Math.ceil(d * DIGIT_PER_PX * font) - 2);
-    if (pic >= PIC_MIN) return { cell, pic, font, tag: false };
-  }
-  return besideFits && beside >= 0.85 * onIt ? { cell, pic: beside, font: LEVEL_FONT, tag: false } : { cell, pic: onIt, font: TAG_FONT, tag: true };
+  const pic = Math.min(H, cell);
+  const font = Math.max(BRO_SHOW.FONT_MIN, Math.min(13, Math.round(pic * 0.36)));
+  /* In the short landscape strip the badge can be as tall as the icon.
+     Let it sit farther to the right and keep its 1 px rim inside the row. */
+  const width = Math.min(cell, pic + (H < 24 ? 14 : 8));
+  const height = Math.min(H, pic + 6);
+  const badgeH = Math.max(0, Math.min(font + 3, height - 2));
+  return { cell, pic, font, width, height, badgeH };
 }
 
 /**

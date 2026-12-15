@@ -35,8 +35,8 @@
  *   6. THE WEAPONS' PICTURES LARGE (the owner, the same day: "Skip adding the
  *      "weapon levels" text to just enlargen the 3 primary weapon skill
  *      icons"): no heading, its room the row's; the bro as tall as before;
- *      on the phone each picture 30 px or more, its level a tag on it; a
- *      level beside its picture only where it fits; never under 11 px. */
+ *      v2.3.7245: each picture fills the available square with a level
+ *      badge on its corner, never under 11 px. */
 import { readFileSync } from 'node:fs';
 import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '../../src/game/broShow.js';
 import { sheetNum } from '../../src/game/sheetDraw.js';
@@ -162,20 +162,17 @@ check('6h no "Weapon levels" heading (the owner: "Skip adding the "weapon levels
 check('6a the row takes the heading\'s room: 22 + 13 + 2', BRO_SHOW.ROW_H === 37, BRO_SHOW.ROW_H);
 check('6b the bro as tall as with the heading (the stage unchanged)', m.stage === bodyH - 13 - 22 - 2 * 2, { stage: m.stage, bodyH });
 const lv = broShowLevels(CW, m.row, 3);
-check('6c the phone: each picture 30 px or more (18 before), its level a tag on it', lv.pic >= 30 && lv.tag && lv.font >= BRO_SHOW.FONT_MIN, lv);
-for (const [w, h] of [[122, 37], [135, 33], [98, 37], [300, 37], [60, 20], [40, 14], [0, 0]]) {
+check('6c the phone: the picture gets the full 37 px of the row', lv.pic === 37 && lv.font >= 12, lv);
+for (const [w, h] of [[122, 37], [135, 33], [132, 30], [98, 37], [76, 22], [300, 37], [60, 20], [40, 14], [152, 14], [0, 0]]) {
   const L = broShowLevels(w, h, 3);
-  check(`6d ${w}x${h}: the picture inside its cell and the row, the level never under 11 px`, L.pic <= Math.max(0, Math.min(h, L.cell)) && L.font >= BRO_SHOW.FONT_MIN && [L.cell, L.pic].every(isWhole), L);
-  if (!L.tag) check(`6e ${w}x${h}: a level beside its picture fits the cell`, L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) + 2 <= L.cell, L);
+  const cell = Math.max(0, Math.floor((w - 2) / 3));
+  check(`6d ${w}x${h}: the picture fills its square, the level never under 11 px`,
+    L.pic === Math.min(h, cell) && L.font >= BRO_SHOW.FONT_MIN && Object.values(L).every(isWhole), L);
+  check(`6e ${w}x${h}: the picture and badge share a frame inside the button`,
+    L.width >= L.pic && L.width <= cell && L.height >= L.pic && L.height <= h && L.badgeH <= Math.max(0, L.height - 2), L);
 }
-check('6f a wide row: the level beside its picture', broShowLevels(300, 37, 3).tag === false, broShowLevels(300, 37, 3));
-/* v2.3.7241: Info's direct Points shortcuts use the same 2 px gap at
-   every width. Leave room for level 99 even on a level-one character. */
-for (const [w, h, minPic] of [[122, 37, 20], [132, 30, 24]]) {
-  const L = broShowLevels(w, h, 3, 2, true);
-  check(`6f2 ${w}x${h}: the icon and level fit side by side`, !L.tag && L.pic >= minPic && L.font >= BRO_SHOW.FONT_MIN &&
-    L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) <= L.cell, L);
-}
+const wide = broShowLevels(300, 37);
+check('6f a wide row: the corner badge still overlaps the picture', wide.width - wide.pic < wide.font, wide);
 check('6g the card draws the row at the card\'s width, upright and sideways', /<ShowLevels R=\{R\} h=\{m\.row\} w=\{cw\} \/>/.test(CARD) && /<ShowLevels R=\{R\} h=\{rowH\} w=\{Math\.max\(0, cw - fw - 6\)\} \/>/.test(CARD));
 
 console.log(`bro-show: ${passes} passed, ${failures} failed`);

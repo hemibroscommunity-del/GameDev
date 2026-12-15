@@ -12,7 +12,7 @@
  *        inside the card and above the weapons, the glow behind him; no name;
  *        no heading (the owner: "Skip adding the "weapon levels" text to just
  *        enlargen the 3 primary weapon skill icons"): the three pictures
- *        with separate levels, no XP bar. A tap opens that weapon's Points;
+ *        with level badges, no XP bar. A tap opens that weapon's Points;
  *      - ELO, ATK and DEF a column at his left (the owner's next mockup, the
  *        same day: "Putting elo, attack, and def on the left hand side"): the
  *        worker's numbers for the weapon in hand, each word and number whole
@@ -58,12 +58,16 @@ const look = (P) => P.page.evaluate(() => {
   const fig = q('[data-onebro-show="info"] [data-gear-figure]');
   const levels = Array.from(document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]')).map((el) => {
     const im = el.querySelector('img');
-    const number = el.querySelector('[data-onebro-lvtag], img + span:not([aria-hidden])');
+    const number = el.querySelector('[data-onebro-lvtag]');
+    const chip = r(el), icon = r(im), badge = r(number), dot = r(el.querySelector('[data-onebro-dot]'));
     return {
       cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el),
-      size: im ? Math.round(r(im).width) : 0, tag: !!el.querySelector('[data-onebro-lvtag]'),
-      font: number ? parseFloat(getComputedStyle(number).fontSize) : 0,
-      separate: !!(number && im && r(im).right <= r(number).left && r(number).right <= r(el).right + 1),
+      size: im ? im.offsetWidth : 0, font: number ? parseFloat(getComputedStyle(number).fontSize) : 0,
+      overlay: !!(badge && icon && badge.left < icon.right && badge.top < icon.bottom &&
+        badge.right > icon.x + icon.width / 2 && badge.bottom > icon.y + icon.height / 2),
+      hit: !!badge && document.elementFromPoint(badge.x + badge.width / 2, badge.y + badge.height / 2)?.closest('[data-onebro-chip]') === el,
+      fits: !!(badge && badge.left >= chip.left && badge.right <= chip.right && badge.top >= chip.top && badge.bottom <= chip.bottom &&
+        number.scrollWidth <= number.clientWidth + 1 && (!dot || dot.bottom < badge.top || dot.right < badge.left)),
     };
   });
   const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
@@ -151,6 +155,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
   try {
     if (!(await inWorld(P, rec, 'upright'))) return;
     await wearSome(P, wsPort);
+    /* v2.3.7245: exercise all three badge widths on the same row. */
+    const id = await H.readState(P, (S) => S.myId);
+    for (const [skill, level] of [['sword', 24], ['bow', 100], ['staff', 9]]) {
+      await H.devOp(wsPort, 'combat', id, { skill, level, deal: true });
+    }
     await holdSlot(P, 'melee');
     await H.unfoldBand(P);
     await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
@@ -161,8 +170,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`the bro leaves headroom under Info (${a.figSize} of ${a.square} px), above the weapons and on his glow`,
       a.square >= 125 && a.figSize === Math.floor(a.square * .90) && a.figInside && a.figAboveRow && a.glow, a);
     rec.ok('no name on Info', !a.name, a);
-    rec.ok('three weapon pictures and separate levels, inside the card, no heading or XP bar ' + JSON.stringify(a.levels),
-      !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.size >= 20 && !x.tag && x.separate && x.font >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    rec.ok('three full-size skill icons with level badges inside their buttons, no heading or XP bar ' + JSON.stringify(a.levels),
+      !a.head && a.levels.map((x) => x.words).join(',') === '24,100,9' &&
+      a.levels.every((x) => x.pic && x.size >= 35 && x.overlay && x.fits && x.font >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
     /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
     let sv = await sheetOf(P);
     for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
@@ -247,13 +257,24 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(600);
     a = await look(P);
     rec.ok('the pill\'s Info: the bro again', a.card === 'info' && a.square >= 125 && a.figSize === Math.floor(a.square * .90), a);
-    /* v2.3.7241: a weapon in Info opens its Points tab. Its page is in Skills. */
-    await click(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
+    /* v2.3.7245: a tap on the number itself reaches the same Points shortcut. */
+    const badge = await P.page.locator('[data-onebro-chip="bow"] [data-onebro-lvtag]').boundingBox();
+    await P.page.touchscreen.tap(badge.x + badge.width / 2, badge.y + badge.height / 2);
     await visible(P, '[data-point-training] [data-bro-popup-close="Build"]');
-    rec.ok('Bow on Info opens Bow points', await P.page.locator('[data-point-tab="bow"][aria-pressed=true]').count() === 1);
+    rec.ok('Tapping the Bow badge opens Bow points', await P.page.locator('[data-point-tab="bow"][aria-pressed=true]').count() === 1);
     await click(P, '[data-bro-popup-close="Build"]');
     await visible(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
     rec.ok('closing Points returns to Info', (await look(P)).card === 'info');
+
+    /* v2.3.7245: a small phone used to stack the entire card below the screen. */
+    await P.page.setViewportSize({ width: 320, height: 568 });
+    await P.page.waitForFunction(() => {
+      const r = document.querySelector('[data-onebro-levels]')?.getBoundingClientRect();
+      return r && r.width < 110 && r.bottom <= innerHeight;
+    }, null, { timeout: 20000 });
+    const narrow = await look(P);
+    rec.ok('320 px: all three level badges are visible and tappable',
+      narrow.levels.length === 3 && narrow.levels.every((x) => x.pic && x.size >= 28 && x.overlay && x.fits && x.hit), narrow.levels);
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways ── */
@@ -270,7 +291,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await Q.page.waitForTimeout(1500);
     let a = await look(Q);
     rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card, their pictures 24 px or more, no heading ' + JSON.stringify(a.levels),
-      a.card === 'info' && a.pill && !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside && x.size >= 24 && x.words === x.lv), a);
+      a.card === 'info' && a.pill && !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside && x.size >= 24 && x.overlay && x.fits && x.words === x.lv), a);
     let sq = await sheetOf(Q);
     for (let t = 0; t < 8000 && !agrees(sq); t += 400) { await Q.page.waitForTimeout(400); sq = await sheetOf(Q); }
     rec.ok(`sideways: ELO ${sq.elo}, ATK ${sq.atk}, DEF ${sq.def} a row over the weapons, the worker's`, agrees(sq), sq);

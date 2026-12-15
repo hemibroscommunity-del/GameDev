@@ -507,13 +507,11 @@ function Pill({ st, skillsDot, h }) {
   );
 }
 
-/* the three weapons: each its picture and its level, a thin upright line between them (LevelRow's hooks kept).
-   v2.3.7116 (the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary weapon skill icons"):
-   each picture as large as its third of the row (broShowLevels), its level beside it where that fits, else a tag
-   on its lower right corner */
+/* v2.3.7245: the three Info shortcuts share one layout at every zoom.
+   Use the clear margins in the art and keep the level off the tip. */
 function ShowLevels({ R, h, w }) {
-  const L = broShowLevels(w, h, ONE_BRO_CHIPS.length, 2, pointsTraining);
-  const pic = L.pic, font = L.font;
+  const { pic, font, width, height, badgeH } = broShowLevels(w, h, ONE_BRO_CHIPS.length);
+  const dotSize = pic < 30 ? 5 : 6;
   const cells = chipStates(R);
   return (
     <div data-onebro-chips="" data-onebro-levels="1" data-onebro-show="1" style={{ flex: 'none', display: 'flex', alignItems: 'center', height: h, minWidth: 0 }}>
@@ -529,24 +527,21 @@ function ShowLevels({ R, h, w }) {
               onClick={stop(() => openWeaponChip(cat))}
               style={{
                 ...btn, position: 'relative', flex: '1 1 0', height: h, padding: 0, border: 'none', background: 'transparent', borderRadius: 6,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-              {s && s.iconSrc && L.tag ? (
-                <span data-onebro-pic={cat} style={{ position: 'relative', flex: 'none', width: pic, height: pic, pointerEvents: 'none' }}>
-                  <img src={s.iconSrc} alt="" draggable={false} style={{ display: 'block', width: pic, height: pic, objectFit: 'contain', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} />
-                  <span data-onebro-lvtag="" style={{
-                    position: 'absolute', right: -2, bottom: -1, minWidth: font + 3, height: font + 3, padding: '0 3px', boxSizing: 'border-box', borderRadius: font,
-                    background: 'rgba(6, 13, 24, 0.86)', boxShadow: `0 0 0 1px ${SHOW.line}`, color: SHOW.cream, fontSize: font, fontWeight: 900, lineHeight: `${font + 3}px`,
-                    textAlign: 'center', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-                  }}>{lvl}</span>
-                </span>
-              ) : (
-                <>
-                  {s && s.iconSrc ? <img data-onebro-pic={cat} src={s.iconSrc} alt="" draggable={false} style={{ flex: 'none', width: pic, height: pic, objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} /> : null}
-                  <span style={{ fontSize: font, fontWeight: 900, color: SHOW.cream, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', lineHeight: 1, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{lvl}</span>
-                </>
-              )}
-              {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+              <span data-onebro-pic={cat} style={{ position: 'relative', flex: 'none', width, height, overflow: 'hidden', pointerEvents: 'none' }}>
+                {s && s.iconSrc ? <img src={s.iconSrc} alt="" draggable={false} style={{
+                  display: 'block', width: pic, height: pic, objectFit: 'contain', transform: 'scale(1.16)',
+                  filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))',
+                }} /> : null}
+                <span data-onebro-lvtag="" style={{
+                  position: 'absolute', right: width >= 32 ? 2 : 1, bottom: 1, display: 'grid', placeItems: 'center',
+                  minWidth: font + 3, height: badgeH, padding: lvl >= 100 ? '0 1px' : '0 3px', boxSizing: 'border-box', borderRadius: font,
+                  background: 'linear-gradient(#223448, #0A111C)', boxShadow: '0 0 0 1px #C9A360', color: SHOW.cream,
+                  fontSize: font, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+                }}>{lvl}</span>
+              </span>
+              {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 1, width: dotSize, height: dotSize, borderRadius: '50%', background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
             </button>
           </React.Fragment>
         );
