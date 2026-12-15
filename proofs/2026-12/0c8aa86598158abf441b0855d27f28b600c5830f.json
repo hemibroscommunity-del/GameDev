@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "0c8aa86598158abf441b0855d27f28b600c5830f",
+  "tree": "5a7267eb4db0e82082cb2555c3199ff81a46f109",
+  "committedAt": "2026-12-15T17:28:16Z",
+  "subject": "v2.3.7260: the UI review photographs the game players get (card UIR) (#2667)",
+  "files": 10577,
+  "bytes": 1283006688,
+  "listingSha256": "e9f4144343986e6b4ff139c095f704792ef41227285d84b1fb49befa32a2e400",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
