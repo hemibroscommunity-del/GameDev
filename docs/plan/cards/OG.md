@@ -101,6 +101,13 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] Show one loot name per row and four drops per page. The item opens the exact roll and grade detail. Keep Info and Where, item links, the previous page on return, and all kill and shard rules.
 - [x] Keep the current dashboard footprint, HUD, Points and Ranks. Coverage in bro-pages, mp-bropages, mp-geartab and mp-codexgrid.
 
+## Part 49, tag 7244, 2026-12-15, screen corners
+
+- [x] Join the portrait phone HUD and minimap in a single 101 px frame. Keep the map window at its original scale and put the location and safety message in one line below the gauges.
+- [x] Extend both metal grips straight to the dashboard, including the full height of the extra button row. Keep the stick round, with the same touch positions and dashboard height.
+- [x] Let the player fold the top bar and minimap into one plus button. Keep the setting through rotation and dashboard changes. Keep location banners and music active.
+- [x] Cover the grips, HUD toggle, rotation and safety tap in mp-screencorners, the raised tray in mp-padskin and the alternate HUD in mp-hudframe.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

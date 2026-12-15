@@ -306,5 +306,14 @@ check('7c the HUD is the Test panel\'s door', /data-dev-door="1"/.test(hf) && /h
   }
 }
 
+/* v2.3.7244: the phone gauges end at the full-size map, above the location. */
+for (const w of [300, 320, 360, 375, 390, 430, 540]) {
+  const g = M.phoneRingGroup(w - 132, 101);
+  check('12 ' + w + 'px: one bar, room for four-digit pairs, the location and a round portrait',
+    g.w + 132 === w && g.h === 101 && g.ring.y + g.ring.size < 73 &&
+    g.bars.every((b, i) => b.x - 19 > g.ring.x + g.ring.size && b.x + b.w < g.w &&
+      b.y > 0 && b.y + b.h < 73 && (!i || b.y > g.bars[i - 1].y + b.h) &&
+      M.ringNumber(1234, 4321, b.w, g.fs).text === '1234/4321'), g);
+}
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

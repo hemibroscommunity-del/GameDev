@@ -112,11 +112,11 @@ async function framedChecks(P, rec, who) {
     { facePic: L.facePic, frame: L.frame, today: today && { faceW: today.faceW, faceH: today.faceH, bars: today.bars }, probe: pr && { bars: pr.bars, faceW: pr.faceW, h: pr.h } });
   /* v2.3.6950 (card OG part 30; the owner: "anchor HUD to top left corner of screen so there's no screen gap"):
      the frame on the play column's left edge and on the notch's edge; its backing up to the screen's top */
-  const k13 = 13 * (pr && pr.k ? pr.k : 1);
+  const backing = L.frame?.h - TB.HUD_FACE.SLICE / 2 * (pr?.k || 1);
   rec.ok(`${who}: the HUD hard in the corner (frame at ${L.frame && L.frame.x},${L.frame && L.frame.y}; the column's left ${L.col && L.col.x}, the notch ${L.sat})`,
     L.flush === '1' && !!L.frame && !!L.col && Math.abs(L.frame.x - L.col.x) <= 1 && Math.abs(L.frame.y - Math.max(0, L.col.y) - (L.sat || 0)) <= 1, { frame: L.frame, col: L.col, sat: L.sat, flush: L.flush });
-  rec.ok(`${who}: its backing fills the notch's strip (${L.back && L.back.top}, ${L.back && L.back.h} px) and takes no tap`,
-    !!L.back && L.back.content !== 'none' && L.back.pe === 'none' && Math.abs(L.back.top + (L.sat || 0)) <= 1 && Math.abs(L.back.h - (L.sat || 0) - k13) <= 1.5, L.back);
+  rec.ok(`${who}: its backing covers the notch and outer steel corner (${L.back && L.back.top}, ${L.back && L.back.h} px) and takes no tap`,
+    !!L.back && L.back.content !== 'none' && L.back.pe === 'none' && Math.abs(L.back.top + (L.sat || 0)) <= 1 && Math.abs(L.back.h - (L.sat || 0) - backing) <= 1.5, L.back);
   return L;
 }
 

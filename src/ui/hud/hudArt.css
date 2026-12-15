@@ -91,9 +91,12 @@
    `?hudflush=0` (HudFrame.jsx then writes no html[data-hudflush]): the 8 px back. */
 html[data-hudflush="1"] .bt-hudframe{top:env(safe-area-inset-top,0px);left:0}
 html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;pointer-events:none;left:0;
-  top:calc(-1 * env(safe-area-inset-top,0px));width:100%;height:calc(env(safe-area-inset-top,0px) + 13px * var(--ha-k,1));
+  /* v2.3.7244: the outside curve spans 46 art px at 2x. Back the
+     translucent straight edges too, stopping before the other curves. */
+  --hud-corner:calc(23px * var(--ha-k,1));
+  top:calc(-1 * env(safe-area-inset-top,0px));width:100%;height:calc(env(safe-area-inset-top,0px) + 100% - var(--hud-corner));
   background:linear-gradient(#040D15,#040D15) 0 0/100% env(safe-area-inset-top,0px) no-repeat,
-    linear-gradient(#040D15,#040D15) 0 100%/calc(13px * var(--ha-k,1)) calc(13px * var(--ha-k,1)) no-repeat}
+    linear-gradient(#040D15,#040D15) 0 0/calc(100% - var(--hud-corner)) 100% no-repeat}
 .bt-hudframe__window{position:absolute;display:block;overflow:hidden;background:#102536}
 .bt-hudframe__window img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 30%}
 .bt-hudframe__slot{position:absolute;display:block;overflow:hidden;background:#102536}
@@ -130,6 +133,55 @@ html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-inde
   display: block;
 }
 .bt-ring { inset: 0; }
+/* v2.3.7244: one pair of steel rails spans both independent tap targets.
+   Leave the window below the gauges open to Pixi's live location row. */
+html[data-hudflush="1"] .bt-hudframe[data-hud-joined]::before { content: none; }
+.bt-hudframe[data-hud-joined] .bt-hudframe__num { padding-top: 2px; }
+/* The whole square takes a tap. The small minus sits on the lower rim. */
+.bt-hud-fold {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+html[data-hudflush="1"] .bt-hud-fold { top: env(safe-area-inset-top,0px); left: 0; }
+.bt-hud-fold img { width: 100%; height: 100%; pointer-events: none; }
+.bt-hud-fold[aria-expanded="true"] img { width: 55%; height: 55%; margin-bottom: 9%; }
+.bt-hud-fold[aria-expanded="false"] { background: #040d15; border-bottom-right-radius: 10px; }
+.bt-hud-fold:focus-visible { outline: 2px solid #ffe096; outline-offset: -2px; }
+/* Pixi's map and its DOM buttons update on different clocks. Drop the
+   hit areas immediately, including a rules button over the location. */
+html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-alerts-bell], [data-menus3-gear], [data-star-cue]) {
+  display: none !important;
+}
+.bt-ring__rail {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #050c14, #526d82 1px, #142332 3px, transparent 4px) left/5px 100% no-repeat,
+    linear-gradient(90deg, #010911, #7993a7 36%, #273e51 64%, #070e17) right/4px 100% no-repeat,
+    linear-gradient(165deg, #193448, #081420 74%, #102739) top/100% var(--gauges-h) no-repeat;
+}
+.bt-ring__rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--mini-width)) 0 0;
+  background:
+    linear-gradient(#040d15, #a9bfd2 40%, #405972 70%, #101e2f) top/100% 3px no-repeat,
+    linear-gradient(#08131e, #a3baca 36%, #375268 70%, #020811) bottom/100% 3px no-repeat;
+  box-shadow: 0 2px 3px #02081077;
+}
+.bt-ring__rail::after {
+  content: '';
+  position: absolute;
+  inset: var(--gauges-h) 5px auto;
+  height: 1px;
+  background: linear-gradient(90deg, #39516733, #688497, #39516733);
+}
 .bt-ring__steel {
   inset: 0;
   border-style: solid;
