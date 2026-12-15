@@ -36,8 +36,13 @@ export const MAP_BOTTOM = 98;
 export const MAP_EDGE = 3;
 export const PHONE_HUD_H = MAP_BOTTOM + MAP_EDGE;
 export const PLACE_ROW_Y = 73;
+export const HUD_TOGGLE_PX = 44;
 export let phoneHudWidth = 0;
-export function setPhoneHudWidth(width) { phoneHudWidth = width; }
+export let hudMinimized = false;
+export function setHudLayout(width, minimized = false) {
+  phoneHudWidth = width;
+  hudMinimized = minimized;
+}
 /* v2.3.4263 (owner: "Make the desktop version of the minimap somewhat larger"):
    a computer under the one band (the default) draws it 1.35x -- 178 px, its
    frame, plate and markers with it (the world shows the phone's 3,200 game px

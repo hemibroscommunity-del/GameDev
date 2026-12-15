@@ -467,6 +467,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         out.shell = rect(document.querySelector('[data-padhousing="shell"]'));
         const t = document.querySelector('[data-padhousing="tier"]');
         out.tier = t && vis(t) ? rect(t) : null;
+        out.grip = rect(document.querySelector('.bt-pad-grip-right'));
         for (const k of Object.keys(sel)) {
           const el = document.querySelector(sel[k]);
           if (!el || !vis(el)) { out.c[k] = null; continue; }
@@ -548,6 +549,21 @@ export async function run({ browser, wsPort, webPort, rec }) {
       }, null, { timeout: 8000, polling: 100 }).catch(() => null);
       const G = await LOOK8();
       if (shots) await P.page.screenshot({ path: shots + '/pad6-specials-' + label + '.png' });
+      /* v2.3.7244: both heights use one metal edge. Check the actual
+         column edge, including the transition across the old top rim. */
+      const edge = G.grip;
+      let gaps = 0;
+      if (edge && G.tier) {
+        const pixels = H.decodePng(await P.page.screenshot());
+        const dpr = pixels.width / viewport.width, x = Math.round(G.shell.r * dpr) - 1;
+        for (let y = Math.ceil((G.tier.t + 10) * dpr); y < (G.shell.b - 10) * dpr; y++) {
+          const [r, g, b] = pixels.at(x, y);
+          if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) gaps++;
+        }
+      }
+      rec.ok(`8. ${label}: the straight right rim reaches the top of the extra row`,
+        !!G.tier && !!edge && edge.t === G.tier.t && edge.b === G.shell.b &&
+        edge.r >= G.shell.r && edge.r < G.shell.r + 1 && gaps === 0, { edge, gaps, tier: G.tier });
       const T = G.pad && G.pad.tier, L8 = G.pad && G.pad.layout;
       const tw = (k) => (T && T.wells[k] && G.shell ? { x: G.shell.l + T.wells[k].x, y: G.bandTop - T.wells[k].y } : null);
       const inTier = (k) => !!G.c[k] && !!G.tier && G.c[k].face.l >= G.tier.l - 0.5 && G.c[k].face.r <= G.tier.r + 0.5 && G.c[k].face.t >= G.tier.t - 0.5;

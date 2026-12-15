@@ -8222,6 +8222,22 @@ html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
   background:linear-gradient(90deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
   clip-path:polygon(0 0,100% 9.5%,100% 89%,0 100%);
 }
+/* A flat 74 px strip from the same 860 x 262 tray. Fade the join
+   before the old corner starts. Both rows share one continuous bevel. */
+.bt-pad-grip-right{
+  position:absolute;bottom:0;pointer-events:none;background:#202326;
+  -webkit-mask-image:linear-gradient(to right,transparent,black 18%);
+  mask-image:linear-gradient(to right,transparent,black 18%);
+}
+.bt-pad-grip-right::before{
+  content:'';position:absolute;inset:0;
+  border-image:var(--pad-leather) 21 141 21 645 fill / var(--rim) 0 var(--rim) 0 stretch;
+}
+.bt-pad-grip-right::after{
+  content:'';position:absolute;inset:0 0 0 auto;width:var(--rim);
+  background:linear-gradient(270deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
+  clip-path:polygon(100% 0,0 var(--rim),0 calc(100% - var(--rim)),100% 100%);
+}
 @media not (pointer:fine){
   html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}
 }

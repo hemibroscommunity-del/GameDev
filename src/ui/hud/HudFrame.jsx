@@ -43,7 +43,8 @@ import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, fr
 import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
 import { hudShortLive, barNumText, headBox } from '@/game/topBar.js';   /* v2.3.6946 */
 import { headSizeLive, headShare } from '@/game/topBar.js';   /* v2.3.6957: the portrait 15% smaller (card OG part 36) */
-import { wheelMiniBox, WHEEL_MINI_PX, PHONE_HUD_H, setPhoneHudWidth } from '@/ui/wheelMiniSize.js';
+import { wheelMiniBox, WHEEL_MINI_PX, PHONE_HUD_H, HUD_TOGGLE_PX, setHudLayout } from '@/ui/wheelMiniSize.js';
+import { FOLD_MINUS_URL, FOLD_PLUS_URL } from '@/ui/mobile/dash/foldArrowSwitch.js';
 import { isWheelTrialZone } from '@/game/worldTrial.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
@@ -173,15 +174,20 @@ export default function HudFrame({ live, rpg, hud }) {
   /* v2.3.7240: one footprint for the button, the status chips and QA. Keep
      geometry stable while the game changes a value or the portrait. */
   const ring = hudRingLive();
+  const [minimized, setMinimized] = React.useState(false);
   /* v2.3.7244: only the upright phone's full map meets the portrait.
      Side panels, desktop and the smaller indoor map keep their own fit. */
   const flush = hudFlushLive();
   const joinedWidth = ring && flush && sc.big && !sc.short && sc.worldW >= 300 && sc.worldW <= 540
     && sc.worldW < winVh() && isWheelTrialZone(live?.currentZone) ? Math.round(sc.worldW) - WHEEL_MINI_PX : 0;
   React.useLayoutEffect(() => {
-    setPhoneHudWidth(joinedWidth);
-    return () => setPhoneHudWidth(0);
-  }, [joinedWidth]);
+    setHudLayout(joinedWidth, minimized);
+    document.documentElement.toggleAttribute('data-hud-minimized', minimized);
+    return () => {
+      setHudLayout(0);
+      document.documentElement.removeAttribute('data-hud-minimized');
+    };
+  }, [joinedWidth, minimized]);
   const { g, head, fk, W } = useMemo(() => {
     if (joinedWidth) {
       const g = phoneRingGroup(joinedWidth, PHONE_HUD_H);
@@ -199,8 +205,9 @@ export default function HudFrame({ live, rpg, hud }) {
     return { g, head, fk, W };
   }, [out, shortOn, ring, sc.k, sc.avail, joinedWidth]);
   const k = g ? g.k : sc.k;
-  const stackPx = g ? groupStack(g) : frameStack(k);
-  const besideLeft = sc.short ? (g ? groupBesideLeft(g) : frameBesideLeft(k)) : null;
+  const box = minimized ? { w: HUD_TOGGLE_PX, h: HUD_TOGGLE_PX } : g;
+  const stackPx = box ? groupStack(box) : frameStack(k);
+  const besideLeft = sc.short ? (box ? groupBesideLeft(box) : frameBesideLeft(k)) : null;
   useEffect(() => {
     /* the stack under the HUD moves down under it; sideways the status chips
        and the party chip stand beside it (game.css html[data-oghud="1"], the
@@ -221,6 +228,26 @@ export default function HudFrame({ live, rpg, hud }) {
     try { document.documentElement.setAttribute(HUD_FLUSH_ATTR, '1'); } catch (e) { return undefined; }
     return () => { try { document.documentElement.removeAttribute(HUD_FLUSH_ATTR); } catch (e) { /* no page */ } };
   }, [flush]);
+
+  const stop = (e) => e.stopPropagation();
+  const label = say(SAY, minimized ? 'charHud.expand' : 'charHud.minimize');
+  /* The minus occupies the left end of the place row. On the separate
+     frame it sits on the outer rim, clear of the centre of the face.
+     Keep the button outside Bro so neither a tap nor a hold reaches it. */
+  const side = minimized || joinedWidth ? HUD_TOGGLE_PX : Math.min(HUD_TOGGLE_PX, Math.floor((g?.h || 72) / 2));
+  const toggle = ring ? (
+    <button key="hud-fold" type="button" className="bt-hudart bt-hud-fold" data-hud-fold=""
+      data-charhud-box={minimized ? '1' : undefined} aria-expanded={!minimized} aria-label={label} title={label}
+      style={{ width: side, height: side, marginTop: minimized ? 0 : g.h - side }}
+      onPointerDown={stop} onMouseDown={stop} onTouchStart={stop}
+      onClick={(e) => { stop(e); hold.stop(); setMinimized((v) => !v); }}>
+      <img src={minimized ? FOLD_PLUS_URL : FOLD_MINUS_URL} alt="" draggable={false} />
+    </button>
+  ) : null;
+  if (minimized) {
+    publish({ minimized, w: side, h: side, stack: stackPx, beside: besideLeft, fills: [] });
+    return <>{toggle}</>;
+  }
 
   const vit = ogVitals(rpg, toDisplayHp);
   const fills = FRAME_VITALS.map((kind, i) => {
@@ -244,9 +271,7 @@ export default function HudFrame({ live, rpg, hud }) {
     if (hold.held()) return;   /* the release after a hold that opened the Test panel */
     try { dashboardPanelBus.open('hero'); } catch (e2) { /* the dashboard not mounted yet */ }
   };
-  const stop = (e) => e.stopPropagation();
-
-  return (
+  const frame = (
     <div
       className="bt-hudart bt-hudframe"
       style={{ '--ha-k': String(k), width: g ? g.w + 'px' : px(F.W, k), height: g ? g.h + 'px' : px(F.H, k) }}
@@ -293,4 +318,5 @@ export default function HudFrame({ live, rpg, hud }) {
       )}
     </div>
   );
+  return <>{frame}{toggle}</>;
 }

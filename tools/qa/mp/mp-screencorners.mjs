@@ -27,12 +27,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const frame = rect('[data-hudframe]'), shell = rect('.bt-pad-shell'), grip = rect('.bt-pad-grip');
         const m = window.__btWheelMini, p = window.__btWheelPlate;
         const hits = (x, y, s) => !!document.elementFromPoint(x, y)?.closest(s);
-        return { frame, m, p, grip, seam: shell.bottom, band: rect('.bt-dashboard').top, dpr: devicePixelRatio,
+        return { frame, m, p, grip, right: rect('.bt-pad-grip-right'), shell, seam: shell.bottom, band: rect('.bt-dashboard').top, dpr: devicePixelRatio,
           bro: hits(34, frame.top + 38, '[data-hudframe]'),
           map: hits(m.left + 60, m.top + 50, '[data-world-map-open]'),
           place: hits(p.left + p.width / 2, p.top + 10, '[data-map-place]') };
       });
-      const { frame, m, p, grip, dpr } = box;
+      const { frame, m, p, grip, right, dpr } = box;
       rec.ok(mode + ' has one flush bar with matching top and bottom edges', state.now === mode &&
         frame.top === 59 && frame.left === 0 && frame.right === m.left && m.left + m.w === 430 &&
         frame.top === m.top && frame.height === m.h && m.h === 101 && m.w === 132, box);
@@ -55,17 +55,29 @@ export async function run({ browser, wsPort, webPort, rec }) {
          grip can extend a fraction beyond x=0. Check every visible
          pixel at the edge, excluding the two bevels. */
       const side = [];
-      for (let y = Math.ceil((grip.top + 12) * dpr); y <= seam - 9 * dpr; y++) {
-        const [r, g, b] = pic.at(0, y);
-        if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) side.push(y);
+      for (const [x, edge] of [[0, grip], [pic.width - 1, right]]) {
+        for (let y = Math.ceil((edge.top + 12) * dpr); y <= seam - 9 * dpr; y++) {
+          const [r, g, b] = pic.at(x, y);
+          if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) side.push([x, y]);
+        }
       }
       const tray = [3, pic.width - 4].map((i) => pic.at(i, seam + 6));
-      rec.ok(mode + ' has a straight metal grip down to the dashboard and no gap at either end',
+      rec.ok(mode + ' has straight metal grips down to the dashboard and no gap at either end',
         grip.left <= 0 && grip.left > -1 && Math.abs(grip.bottom - box.seam) < 0.5 && Math.abs(box.seam - box.band) < 0.5 &&
-        side.length === 0 &&
-        Math.max(...pic.at(pic.width - 4, seam - 18)) < 40 &&
-        tray.every(([r, g, b]) => b > g && g > r && b > 60), { grip, side, tray });
+        right.right >= 430 && right.right < 431 && right.top === box.shell.top && right.bottom === box.seam && side.length === 0 &&
+        tray.every(([r, g, b]) => b > g && g > r && b > 60), { grip, right, side: side.slice(0, 4), tray });
     }
+    const toggle = page.locator('[data-hud-fold]');
+    await page.touchscreen.tap(22, 59 + 85);
+    await page.waitForFunction(() => !window.__btWheelMini && !document.querySelector('[data-hudframe], [data-world-map-open], [data-alerts-bell]'));
+    const folded = await toggle.boundingBox();
+    rec.ok('a minus tap leaves one 44 px restore button under the safe area', folded?.x === 0 && folded.y === 59 &&
+      folded.width === 44 && folded.height === 44 && await toggle.getAttribute('aria-expanded') === 'false', folded);
+    await page.screenshot({ path: join(out, 'corners-folded-hud.png') });
+    await toggle.tap();
+    await page.waitForFunction(() => window.__btWheelMini?.place && document.querySelector('[data-map-place]'));
+    rec.ok('the plus brings back the gauges and the map', await page.locator('[data-hudframe-vital]').count() === 3 &&
+      await toggle.getAttribute('aria-expanded') === 'true');
     await safe(0);
     await page.setViewportSize({ width: 320, height: 680 });
     await page.evaluate(() => { window.__btPlaceHold = { nml: 28, red: 0 }; });
@@ -82,8 +94,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     rec.ok('320 px keeps the safety text and its own rules tap', small.right === 188 && small.risk &&
       small.plate.fits && small.plate.safety === 'pvp' && small.plate.sub.includes('28'), small);
+    await toggle.tap();
+    await page.waitForFunction(() => !window.__btWheelPlate && !document.querySelector('[data-plate-tap], [data-hudframe]'));
     await page.evaluate(() => { delete window.__btPlaceHold; });
     await page.setViewportSize({ width: 844, height: 390 });
+    await H.foldBand(P, { timeout: 15000 });
+    rec.ok('the HUD stays minimized through rotation and a dashboard change', await toggle.isVisible() &&
+      await page.evaluate(() => !window.__btMinimap && !document.querySelector('[data-hudframe], [data-world-map-open], [data-plate-tap]')));
+    await toggle.tap();
     await page.waitForFunction(() => window.__btWheelMini?.h === 132 && !document.querySelector('[data-hud-joined], [data-map-place]'));
     rec.ok('landscape restores the separate map and its plate', await page.evaluate(() =>
       window.__btWheelPlate.left >= window.__btWheelMini.left));

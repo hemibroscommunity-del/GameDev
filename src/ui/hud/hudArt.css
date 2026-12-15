@@ -137,6 +137,27 @@ html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-inde
    Leave the window below the gauges open to Pixi's live location row. */
 html[data-hudflush="1"] .bt-hudframe[data-hud-joined]::before { content: none; }
 .bt-hudframe[data-hud-joined] .bt-hudframe__num { padding-top: 2px; }
+/* The whole square takes a tap. The small minus sits on the lower rim. */
+.bt-hud-fold {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+html[data-hudflush="1"] .bt-hud-fold { top: env(safe-area-inset-top,0px); left: 0; }
+.bt-hud-fold img { width: 100%; height: 100%; pointer-events: none; }
+.bt-hud-fold[aria-expanded="true"] img { width: 55%; height: 55%; margin-bottom: 9%; }
+.bt-hud-fold[aria-expanded="false"] { background: #040d15; border-bottom-right-radius: 10px; }
+.bt-hud-fold:focus-visible { outline: 2px solid #ffe096; outline-offset: -2px; }
+/* Pixi's map and its DOM buttons update on different clocks. Drop the
+   hit areas immediately, including a rules button over the location. */
+html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-alerts-bell], [data-menus3-gear], [data-star-cue]) {
+  display: none !important;
+}
 .bt-ring__rail {
   position: absolute;
   inset: 0;

@@ -121,7 +121,7 @@ import { BT_AUDIO } from '@/data/gameDisplay.js';
 import { landLook } from '@/data/wheelLands.js';           /* v2.3.3108: the plate's land colour */
 import { landIconTexture, holdLandIcons, releaseLandIcons } from '../wheelSignposts.js';   /* v2.3.3108: the plate's icon */
 import { wheelBuildingIconTexture, holdBuildingIcons, releaseBuildingIcons } from '../wheelBuildingIcons.js';   /* v2.3.3522: each building's picture */
-import { MAP_BOTTOM as MAP_BOT, MAP_EDGE as FRAME, PHONE_HUD_H, PLACE_ROW_Y, phoneHudWidth } from '@/ui/wheelMiniSize.js';
+import { MAP_BOTTOM as MAP_BOT, MAP_EDGE as FRAME, PHONE_HUD_H, PLACE_ROW_Y, HUD_TOGGLE_PX, phoneHudWidth, hudMinimized } from '@/ui/wheelMiniSize.js';
 import { WHEEL_MINI_PX, wheelMiniK, WHEEL_MINI_WINDOW, WHEEL_MINI_DESK_WINDOW } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: twice as big on a computer */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.7180: cached window width */
 import { leanGraphics } from '../gfxLean.js';   /* v2.3.4080: the lines' building lists let go once drawn (~1 MB of the heap) */
@@ -420,9 +420,10 @@ export class WheelMinimap {
     this._rectFor = '';
   }
 
-  hide() {
+  hide(keepPlace = false) {
     if (this.root.visible) this.root.visible = false;
-    this._lastWords = null;
+    if (!keepPlace) this._lastWords = null;
+    try { if (window.__btMinimap) window.__btMinimap = null; } catch (e) { /* no page */ }
     try { if (window.__btWheelMini) window.__btWheelMini = null; } catch (e) { /* no page */ }
     try { if (window.__btWheelPlate) window.__btWheelPlate = null; } catch (e) { /* no page */ }
   }
@@ -464,7 +465,7 @@ export class WheelMinimap {
       bg.rect(-width, -1, B + width, H + 1).fill(0x0b1a28);
       mask.roundRect(FRAME, FRAME, IN, MH, R_IN).fill(0xffffff);
       border.rect(0, 0, B, H).fill(C_KEYLINE);
-      this._plateBox = { x: -width + 5, y: PLACE_ROW_Y, w: width - 10, h: H - FRAME - PLACE_ROW_Y };
+      this._plateBox = { x: -width + HUD_TOGGLE_PX, y: PLACE_ROW_Y, w: width - HUD_TOGGLE_PX - 5, h: H - FRAME - PLACE_ROW_Y };
     } else {
       for (const [g, a] of [[4, 0.08], [2.5, 0.12], [1.2, 0.2]]) {
         shadow.roundRect(-g, -g + 1.5, B + 2 * g, H + 2 * g, R_BOX + g).fill({ color: 0x000000, alpha: a });
@@ -495,8 +496,7 @@ export class WheelMinimap {
      ui/mobile/NmlBadge.jsx; since v2.3.3629 just left of this box, level
      with this plate, so the place, its levels and the skull read together),
      so the plate keeps the level band there too. */
-  _plate(w, region, safety) {
-    if (w && w.title) this._lastWords = { title: w.title, sub: w.sub || '', region: region || null };
+  _plate(safety) {
     const at = this._lastWords;
     const look = at ? landLook(at.region) : null;
     const icon = look && look.element ? landIconTexture(at.region) : null;
@@ -831,6 +831,15 @@ export class WheelMinimap {
     const P = S && S.player;
     const map = wheelMapInfo();
     if (!P || !map) { this.hide(); return; }
+    /* Keep the last land over water and play crossings and music even
+       while the player has put the entire top bar away. */
+    const here = wheelHere(P.x, P.y);
+    const w = here && here.words;
+    if (w && w.title) this._lastWords = { title: w.title, sub: w.sub || '', region: here.region || null };
+    try { noteWheelLand(here ? here.region : null, w ? w.title : null, S); } catch (e) { /* never breaks the frame */ }
+    try { noteNoMansLand(S); } catch (e) { /* never breaks the frame */ }
+    try { noteWheelMusic(here, S, BT_AUDIO); } catch (e) { /* sound only */ }
+    if (hudMinimized) { this.hide(true); return; }
     /* v2.3.3986: the box's scale (_setK) */
     const K = wheelMiniK();
     if (K !== this._k) this._setK(K);
@@ -1160,27 +1169,15 @@ export class WheelMinimap {
     this.player.x = P.x * SCALE; this.player.y = P.y * SCALE;
     this.player.rotation = f >= 0 ? f * Math.PI / 4 + Math.PI / 2 : 0;
 
-    /* where you are, in words: v2.3.3108 on the plate again (the top bar had
-       them from v2.3.3009) */
     /* v2.3.4080: the roads, river and railway of the whole Wheel (and the
        town's buildings and the places), drawn once: once Pixi has made their
        own buffers, the three lists it built them from are let go
        (rendering/gfxLean.js; ~1 MB of the page's heap, the same pixels) */
     leanGraphics(this.lines); leanGraphics(this.buildings); leanGraphics(this.places);
-    const here = wheelHere(P.x, P.y);
-    const w = here && here.words;
     let plate = null;
     let safety = null;
     try { safety = plateSafety(S); } catch (e) { safety = null; }   /* v2.3.4113 */
-    try { plate = this._plate(w, here ? here.region : null, safety); } catch (e) { plate = null; }
-    /* v2.3.3024: crossing into an elemental land plays its banner
-       (zoneBannerOverlay.js noteWheelLand; this frame is the one that asks
-       where you are every frame) */
-    try { noteWheelLand(here ? here.region : null, w ? w.title : null, S); } catch (e) { /* never breaks the frame */ }
-    /* v2.3.3058: and No man's land's banner and lines (src/game/noMansLand.js) */
-    try { noteNoMansLand(S); } catch (e) { /* never breaks the frame */ }
-    /* v2.3.3064: ...and its music (game/wheelMusic.js) */
-    try { noteWheelMusic(here, S, BT_AUDIO); } catch (e) { /* sound only */ }
+    try { plate = this._plate(safety); } catch (e) { plate = null; }
 
     /* the box's place on the page, for the button that opens the world map */
     try {

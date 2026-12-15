@@ -58,6 +58,7 @@ import { ZONES } from '@/data/zones.js';
 import { TILE } from '@/data/constants.js';
 import { questRouteExits, questRoutePoint } from '@/game/questRoute.js'; /* v2.3.1817: which portal the active quest wants; v2.3.2128: plural; v2.3.2992: the road's end */
 import { isWheelTrialZone } from '@/game/worldTrial.js';
+import { hudMinimized } from '@/ui/wheelMiniSize.js';
 import { WheelMinimap } from './wheelMinimap.js';   /* v2.3.2966: the Wheel's own, bigger box */
 import { PARTY_MARK, partyIdsOf } from '@/game/partyMarks.js';   /* v2.3.3277: your party, in its blue */
 
@@ -827,6 +828,7 @@ export class MinimapRenderer {
       return;
     }
     this.wheel.hide();
+    if (hudMinimized) { this.root.visible = false; return; }
 
     const zoneW = zone.w * TILE;
     const zoneH = zone.h * TILE;

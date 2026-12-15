@@ -83,20 +83,26 @@ export function PadHousings(props) {
     className: 'bt-desktop-hide bt-pad-shell', 'data-padhousing': 'shell', 'aria-hidden': 'true',
     style: {
       position: 'fixed', left: 0, bottom: 'var(--sheet-h, var(--dash-h))', width: sh.w, height: sh.h, zIndex: 7, pointerEvents: 'none',
+      '--pad-leather': art2 ? 'url(' + padArtUrl('housing') + ')' : undefined,
       boxSizing: 'border-box', borderStyle: 'solid', borderColor: 'transparent',
       borderWidth: '0 ' + sh.cutR + 'px 0 ' + sh.cutL + 'px',
       borderImage: 'url(' + padArtUrl('housing') + ') 0 ' + cutR + ' 0 ' + cutL + ' fill / 0 ' + sh.cutR + 'px 0 ' + sh.cutL + 'px stretch',
     },
   },
+  tier,
+  /* Use the tray's flat top and bottom rails all the way to the right.
+     Only the leather between them grows when the extra row is present. */
+  art2 ? React.createElement('span', { className: 'bt-pad-grip-right', style: {
+    right: -sh.cutR, width: 74 * sh.h / H.h, height: sh.h + (T ? T.rise : 0),
+    '--rim': 21 * sh.h / H.h + 'px',
+  } }) : null,
   /* the wells are placed from the column's left; the border box's content
      starts after the left cut, so they sit in a layer over the whole shell */
-  tier,
   React.createElement('div', { style: { position: 'absolute', left: -sh.cutL, bottom: 0, width: sh.w, height: sh.h, pointerEvents: 'none' } },
     /* v2.3.7244: the leather shell's straight left grip, under the round
        stick. Scale with the fixed end of the housing, never its centre. */
     art2 ? React.createElement('span', { className: 'bt-pad-grip', style: {
       width: 110 * sh.cutL / cutL, height: (H.h - 41) / H.h * sh.h,
-      '--pad-leather': 'url(' + padArtUrl('housing') + ')',
     } }) : null,
     wells(pic, W, art2 ? WELL : null),
     pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb')));
