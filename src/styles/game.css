@@ -2607,6 +2607,9 @@ html[data-charhud="1"][data-questline="1"]{--bt-status-top:calc(var(--bt-hud-top
 html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
 .bt-topedge{position:fixed;top:0;left:var(--world-x,0px);width:var(--play-w,100%);height:env(safe-area-inset-top,0px);
   pointer-events:none;z-index:0}
+/* v2.3.7244: keep the status area continuous over both corner frames
+   when the browser draws the game behind the clock. Zero height elsewhere. */
+html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 .bt-notopbar{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:var(--world-x,0px);width:var(--play-w,100%);
   z-index:20;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
 .bt-notopbar__title{pointer-events:auto;touch-action:manipulation;padding:2px 10px;border-radius:10px;
@@ -8192,6 +8195,15 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}
 html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
+/* v2.3.7244: the stick curves away from the edge over the bottom 100 of
+   262 art pixels. Back both ends under the painted rim, below the low
+   centre rail. The border box includes both grips at every width. */
+.bt-pad-shell{
+  background:linear-gradient(#202326,#0A1419) bottom/100% 40% no-repeat border-box;
+}
+@media not (pointer:fine){
+  html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}
+}
 
 /* ═══ v2.3.3030: THE QUEST WINDOWS IN THE OWNER'S PAINTED ART ═══
    Owner: "Add these for the new quest windows" -- three sheets of frames,

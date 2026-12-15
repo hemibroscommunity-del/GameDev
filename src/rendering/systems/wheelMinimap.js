@@ -216,14 +216,10 @@ const HOME_R = 10, HOME_ICON_PX = 13, C_HOME = 0xf4f0e7, C_HOME_BG = 0x0b161b, C
    go on building the list ("Continue building recommended"), and a north mark
    was on it.  The box never turns -- up is always north -- and nothing said so;
    the lands are named by where they lie (Frost Ridge north-west, the Water
-   Caves south).  A brass N on a slate bead, set in the middle of the frame's
-   top band, where a compass bezel has it.  Its middle is on the band: it
-   stands NORTH_UP above the box and reaches 3 px past the band into the map,
-   so the quest's star riding the top edge (QUEST_EDGE in) loses only its
-   tip under it. */
-/* v2.3.3986: a touch smaller (6, was 6.5), on the slimmer frame: its middle
-   still on the band, charcoal with the muted-gold N */
-const NORTH_R = 6, NORTH_Y = FRAME / 2, NORTH_FONT = 9, NORTH_UP = NORTH_R - NORTH_Y;
+   Caves south).  A brass N on a slate bead over the top band.
+   v2.3.7244: keep the letter below the status area. Only the top of its
+   rim can extend above the box. */
+const NORTH_R = 6, NORTH_Y = FRAME + 1, NORTH_FONT = 9, NORTH_UP = NORTH_R - NORTH_Y;
 /* ═══ v2.3.3146: THE TOWN'S BUILDINGS (the header's note) ═══
    A roof's terracotta on the town's tan ground, under a dark keyline; a shut
    one (nothing behind its door yet) the world map's grey; the door a light
@@ -290,7 +286,11 @@ export class WheelMinimap {
     for (const [g, a] of [[4, 0.08], [2.5, 0.12], [1.2, 0.2]]) {
       shadow.roundRect(-g, -g + 1.5, WHEEL_BOX + 2 * g, WHEEL_H + 2 * g, R_BOX + g).fill({ color: 0x000000, alpha: a });
     }
-    const bg = new Graphics().roundRect(0, 0, WHEEL_BOX, MAP_BOT + R_IN, R_BOX).fill(C_SEA);
+    /* v2.3.7244: back the top edge through the screen corner, with
+       one pixel under the status area for canvas resampling at 3x.
+       Keep the gold rim and the map's clipping window round. */
+    const bg = new Graphics().rect(R_BOX, -1, WHEEL_BOX - R_BOX, R_BOX + 1).fill(C_KEYLINE)
+      .roundRect(0, 0, WHEEL_BOX, MAP_BOT + R_IN, R_BOX).fill(C_SEA);
     this.root.addChild(shadow, bg);
     this.clip = new Container();
     this.root.addChild(this.clip);

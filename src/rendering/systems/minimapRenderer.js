@@ -295,7 +295,9 @@ export class MinimapRenderer {
     this.root.addChild(this.shadow);
 
     this.bg = new Graphics();
-    this.bg.roundRect(0, 0, MINIMAP_PX, MINIMAP_PX, 6).fill(C_FRAME_BG);
+    /* v2.3.7244: close the same corner on the small indoor map. */
+    this.bg.rect(MINIMAP_PX - 6, 0, 6, 6).fill(C_FRAME_BG)
+      .roundRect(0, 0, MINIMAP_PX, MINIMAP_PX, 6).fill(C_FRAME_BG);
     this.root.addChild(this.bg);
 
     /* Everything that pans lives under `pan`, so the map image and every

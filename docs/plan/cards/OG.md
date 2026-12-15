@@ -101,6 +101,11 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] Show one loot name per row and four drops per page. The item opens the exact roll and grade detail. Keep Info and Where, item links, the previous page on return, and all kill and shard rules.
 - [x] Keep the current dashboard footprint, HUD, Points and Ranks. Coverage in bro-pages, mp-bropages, mp-geartab and mp-codexgrid.
 
+## Part 49, tag 7244, 2026-12-15, screen corners
+
+- [x] Close the gaps behind the HUD, minimap and controller where they meet the edges of the play area. Keep the rounded rims, button positions and dashboard height.
+- [x] Check the rendered corners with the dashboard open and folded in mp-screencorners. Check the alternate HUD in mp-hudframe.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.
