@@ -93,7 +93,10 @@
  *      over the plate; in the others none (nor today's); and today's chain belt (painted
  *      into a run's masked bake, beltHold.js) not fetched; the menus' figure
  *      draws his pieces too; a picture of each (gear-<set>-<dir>.png,
- *      menu-gear-<dir>.png).
+ *      menu-gear-<dir>.png).  v2.3.7166: and, standing or running in it, no
+ *      copy of his bare body drawn over it (the hand cap at a sword's grip,
+ *      the arm capsule: the owner, "a big reddish blob by his hand where he
+ *      holds sword"; newBro.js newBroDressed).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -140,7 +143,8 @@ const pieces = (P) => P.page.evaluate(() => {
   return { pose: d._animPose, dir: d._animDir, frame: d._animFrame, body: (sb.visible && sb.texture && sb.texture._btNewBro) || null,   /* v2.3.7165: + the body's frame (his run's pieces) */
     worn: window.__btGearCatalog ? window.__btGearCatalog().worn : null,
     sb: { sx: +sb.scale.x.toFixed(4), sy: +sb.scale.y.toFixed(4), x: +sb.x.toFixed(2), y: +sb.y.toFixed(2), look: (sb.texture && sb.texture._btNewBroLook) || null },
-    shirt: one('_gearShirt'), legs: one('_gearLegs'), chest: one('_gearChest'), arms: one('_gearArms') };   /* v2.3.7165: + his arms over his plate */
+    shirt: one('_gearShirt'), legs: one('_gearLegs'), chest: one('_gearChest'), arms: one('_gearArms'),   /* v2.3.7165: + his arms over his plate */
+    copy: !!((d._handCapSprite && d._handCapSprite.visible) || (d._handArmSprite && d._handArmSprite.visible)) };   /* v2.3.7166: a copy of his bare body drawn (the hand cap, the arm capsule) */
 });
 const figure = (P) => P.page.evaluate(() => {
   const R = window._pixiRenderer;
@@ -410,6 +414,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok(`12. standing, the pieces drawn are his, on his body (${ARMOUR.map(([set]) => set + ': ' + wears[set].join('+')).join('; ')}; the tee hidden under the plate${ARMS ? '; his arms over the plate, untinted, in his look' : ''}) in ${ARMOUR_WAYS.map(([d]) => d).join(', ')}`,
         rows.length === ARMOUR.length * ARMOUR_WAYS.length && rows.every((r) => !r.bad.length), rows.filter((r) => r.bad.length).concat(rows.length ? [] : ['none']));
       const tints = ['plate', 'copper'].map((set) => ({ set, chest: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.chest).map((r) => r.stand.chest.tint))], legs: [...new Set(dressed.filter((r) => r.set === set && r.stand && r.stand.legs).map((r) => r.stand.legs.tint))] }));
+      /* v2.3.7166: standing in it too, no copy of his bare body over it */
+      const copied = dressed.filter((r) => r.stand && r.stand.copy && (r.stand.legs || r.stand.chest || r.stand.arms)).map((r) => r.set + ' ' + r.dir);
+      rec.ok(`12. standing in his armour, no copy of his bare body over it (the hand cap): ${copied.length ? copied.join(', ') : 'none'}`, copied.length === 0, copied);
       rec.ok(`12. the copper set a tint the steel is not (${tints.map((t) => t.set + ' ' + t.chest.map((n) => n.toString(16)).join('/')).join(', ')})`,
         tints.every((t) => t.chest.length === 1 && t.legs.length === 1) && tints[0].chest[0] !== tints[1].chest[0] && tints[0].legs[0] !== tints[1].legs[0], tints);
       const running = dressed.filter((r) => r.run && r.run.pose === 'jog');
@@ -425,6 +432,9 @@ export async function run({ browser, wsPort, webPort, rec }) {
           } else if (p) bad.push(`${layer} drawn: ${JSON.stringify(p)}`);
         }
         if (s.arms && !(s.chest && s.arms.at > s.chest.at && s.arms.tint === 0xffffff && s.arms.look === ((s.sb || {}).look || null))) bad.push(`arms not over the plate, untinted, in his body's look: ${JSON.stringify({ arms: s.arms, chest: s.chest && s.chest.at })}`);
+        /* v2.3.7166: no copy of his bare body over his armour (the owner, his south run, a greatsword out:
+           "a big reddish blob by his hand where he holds sword"; newBro.js newBroDressed) */
+        if (s.copy && (s.legs || s.chest || s.arms)) bad.push('a copy of his bare body over his armour (the hand cap or the arm capsule)');
         return { set: r.set, dir: r.dir, frame: f, dressed: ['shirt', 'legs', 'chest', 'arms'].filter((l) => s[l]).join('+') || 'none', bad };
       });
       const runDirs = [...new Set(Object.values(GEAR_RUN || {}).flat())];

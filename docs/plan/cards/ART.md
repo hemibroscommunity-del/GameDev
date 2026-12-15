@@ -1446,3 +1446,39 @@ recoloring when it should just be black outline of boot"*.
   in the look running, standing, getting hit and swinging, darker than his
   own; townsfolk in his own; the menus' figure; pictures in
   `test-results/newbrolook/`).
+
+### After it landed: the sword hand and running right (v2.3.7166, `?newbro=1`)
+
+PR #2648 landed on `main` by the fast lane (the owner: *"Push to main"*).
+Then, on his phone:
+
+- **A red blob at the sword hand** (the owner, his south run, a greatsword
+  out, a red skin and dark plate: *"On South run there's a big reddish blob
+  by his hand where he holds sword"*; then *"It's just a badly cropped hole
+  for the hand holding the sword so it's showing through his armor"*).
+  Today's hand cap draws a circle of the BODY's own picture over a sword's
+  grip so the fist wraps it (v2.3.185), and the arm capsule the body's arm
+  over a slung shield running right (v2.3.200). His armour is layers over
+  his bare body, as the tee is (the cap was already off under the tee,
+  v2.3.749), so over his plate the cap stamped bare skin. Neither copy is
+  drawn while a piece of his armour is on him (`newBro.js` `newBroDressed`;
+  `entityRenderer` `handCapEligible`, `useArmCapsule`); bare, as before.
+  `mp-newbro` 12 reads it standing and running.
+- **Running right, each frame half as long again** (the owner: *"I think
+  east jog can be better by just removing some frames from that run. It
+  looks silly"*). Its twelve drawn frames were cut to eight, then to nine
+  (frames 2, 6 and 8, the owner's pick), and the owner: *"No the before
+  looks better"*, then *"I think the problem isn't with the animation I
+  think it's with the speed it's set per frame. Try slowing down east frame
+  speed by 50%"*. All twelve are kept (the cutting tool went with them);
+  `newBro.js` `FRAME_SLOW` gives a facing's frames a length of their own:
+  running right and left, 1.5. Its twelve frames over two footsteps at
+  south's pace showed 62 ms each, south's eight 92; now 92 too, a loop of
+  1107 ms. His speed over the ground is still the move's, so his footsteps
+  running right now fall slower than south's (`newbro-frame-times` 6 holds
+  the exception to east alone).
+- **Found**: `newbro-roles.py` run on `main` today rewrites three sheets it
+  did not write last (`portrait/stand-east`, `swing-north`, `swing-south`:
+  the eye-white copy into free palette entries), the portrait's hash with
+  them, and the trousers' ref by 0.1; all left as they are here (the game
+  draws each sheet as its hash says).
