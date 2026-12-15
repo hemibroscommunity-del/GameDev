@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "49e9248b7a485f2a30fcd263fc627dfdf8d3326b",
+  "tree": "06f9da26b32c7aa9c09b81d03079b747dc626f4d",
+  "committedAt": "2026-12-15T18:34:32Z",
+  "subject": "v2.3.7166: the new bro's sword hand in armour, and running right 50% slower (card ART) (#2668)",
+  "files": 10578,
+  "bytes": 1283036420,
+  "listingSha256": "4988946c9022007a8a5d4b1a8b72169a938f59b04fdd144791e15ab91e77b770",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
