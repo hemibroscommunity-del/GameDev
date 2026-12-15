@@ -877,7 +877,7 @@ export const STATES = [
      (dash/QuestsLanding.jsx, QuestPage.jsx); today's pages only under ?ui2=0 (mp-questpages plays them),
      so the four states that showed them are the new pages' (a run has taken Into the Blue at quest-accepted) */
   {
-    id: 'ui2-quest-landing', group: 'Dashboard', title: 'Quests: your quests as rows',
+    id: 'ui2-quest-landing', look: 'new', group: 'Dashboard', title: 'Quests: your quests as rows',
     about: 'The Menu\'s Quests tile (v2.3.6691, card UI2-quests): under the one header (‹ Menu, Quests, Close) your quests in hand as rows -- the giver\'s face, the quest\'s name, its count ("0/4") where it counts, a green "Ready" once it can be handed in, the gold star on the one you track (first) -- scrolling inside their zone; under them the doors Daily (when the game shows it today), Completed (n) and On offer (n). No tabs, no page marks, no picker. Nothing in hand: the game\'s own line and the same doors. Sideways the doors sit at the rows\' end. Under ?ui2=0 today\'s pages.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'quests');
@@ -887,7 +887,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-page', group: 'Dashboard', title: 'Quests: a quest\'s journey up to now',
+    id: 'ui2-quest-page', look: 'new', group: 'Dashboard', title: 'Quests: a quest\'s journey up to now',
     about: 'A row of the landing opens the quest\'s own page (header "Quest"): the giver\'s face, the name and its state; the steps behind you, each with its green tick (and what the giver handed over), scrolling inside their zone; then NOW, framed in gold and never behind a scroll: the thing\'s picture, what to do, its count and bar, and the place; then one quiet line, "The adventure continues". No step still to come, no hand-in until it is ready, no "Then:", no count of steps, no percent. At the bottom Track (☆/★, at once), Show on map (only where the game can show the road) and the Rewards door. Sideways the name and the steps stand on the left, NOW and its actions beside them.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -899,7 +899,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-rewards', group: 'Dashboard', title: 'Quests: a quest\'s Rewards',
+    id: 'ui2-quest-rewards', look: 'new', group: 'Dashboard', title: 'Quests: a quest\'s Rewards',
     about: 'The quest page\'s Rewards door (header "Rewards", ‹ Quest): the quest\'s name and its completion rewards as the game\'s tiles (the gold, the XP, the achievement points, the items with their pictures). Back returns to the quest. No Story door: the game has no story text for a quest.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -913,7 +913,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-quest-road', group: 'Dashboard', title: 'Quests: a quest opened from the world',
+    id: 'ui2-quest-road', look: 'new', group: 'Dashboard', title: 'Quests: a quest opened from the world',
     about: 'A quest opened by name, as the pinned quest card in the world opens it ("Open quest"): that quest\'s own page (as from the landing), its header\'s Back saying "World" (it closes the dashboard again). Completed and On offer open the same page: a done quest shows its whole history, the hand-in done and the journal\'s "Next: ..." line (no Track, no map); an offer shows the talk to its giver as NOW.',
     run: async ({ P }) => {
       await bus(P, 'open', 'quests');
@@ -1575,9 +1575,9 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6842 (card UI4, PR 3): a computer's open band, V17's 840 block (game/v17Wide.js; ?v17wide=0 the 480 one) */
-  { id: 'v17wide-bro', group: 'Dashboard', title: 'A computer\'s open band, 840 wide (V17)', views: ['desktop'], about: 'On a computer (or a tablet) the open band\'s block -- the header row, the open page and the resting columns -- is 840 px wide and centred, as the owner\'s V17 handoff draws it (2026-11-27: "840 x 243 centered"; "use extra horizontal space for additional entries, not larger art, text or gameplay view"). The band\'s height (243), the header (52), the world above it and the camera are the same as before; the words and pictures keep their phone sizes, and the pages that lay out from their box (the Menu\'s tiles, Bro\'s doors, Gear\'s bag) use the room for more in a row. A phone is unchanged (its band is its own width). ?v17wide=0 (remembered) gives the 480 px block of 2026-11-05 ("Simply make the container areas smaller"): the owner\'s choice (card UI4, Q9).',
+  { id: 'v17wide-bro', look: 'new', group: 'Dashboard', title: 'A computer\'s open band, 840 wide (V17)', views: ['desktop'], about: 'On a computer (or a tablet) the open band\'s block -- the header row, the open page and the resting columns -- is 840 px wide and centred, as the owner\'s V17 handoff draws it (2026-11-27: "840 x 243 centered"; "use extra horizontal space for additional entries, not larger art, text or gameplay view"). The band\'s height (243), the header (52), the world above it and the camera are the same as before; the words and pictures keep their phone sizes, and the pages that lay out from their box (the Menu\'s tiles, Bro\'s doors, Gear\'s bag) use the room for more in a row. A phone is unchanged (its band is its own width). ?v17wide=0 (remembered) gives the 480 px block of 2026-11-05 ("Simply make the container areas smaller"): the owner\'s choice (card UI4, Q9).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); }); } },
-  { id: 'ui2-bro-combat', group: 'Dashboard', title: 'Bro: Combat, the hub', about: 'Bro\'s Combat door (v2.3.6685, card UI2-combat; v2.3.6783, card UI3-combat): four doors under the header (\u2039 Bro, Combat, Menu, Close) -- Sword, Bow, Staff in a row, each its picture as large as the room leaves (48 px upright), its level large (24 px), a thin XP bar, and "n points" in gold ONLY while there are points to spend (at 0 nothing drawn; the door glows while points wait); Shared Attributes under them, its count by the same rule. Sideways one row of four, each its picture beside its name, count and level. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-bro-combat', look: 'new', group: 'Dashboard', title: 'Bro: Combat, the hub', about: 'Bro\'s Combat door (v2.3.6685, card UI2-combat; v2.3.6783, card UI3-combat): four doors under the header (\u2039 Bro, Combat, Menu, Close) -- Sword, Bow, Staff in a row, each its picture as large as the room leaves (48 px upright), its level large (24 px), a thin XP bar, and "n points" in gold ONLY while there are points to spend (at 0 nothing drawn; the door glows while points wait); Shared Attributes under them, its count by the same rule. Sideways one row of four, each its picture beside its name, count and level. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
       await reEnter(P, u);
@@ -1592,12 +1592,12 @@ export const STATES = [
     } },
   /* v2.3.6684 (card UI2-bro PR 2): Character, the passport, and its Titles.  v2.3.6782 (card UI3-bro): Character is
      ANOTHER player's page (Ranks' tap, step 9); Titles is the strip's title entry's */
-  { id: 'ui2-bro-character', group: 'Dashboard', title: 'Bro: another player\'s Character', about: 'Another player\'s Character (v2.3.6782: yours is the one Bro page; nothing opens theirs until Ranks\' tap, step 9): their face large, their name in a compact label, the title, Sword, Bow and Staff levels, Clan, Guilds, AP and Quests ("Not shared": their phone\'s count); no Equip, no Journey (your phone\'s own records), none of the owner\'s marks. Sideways one row.',
+  { id: 'ui2-bro-character', look: 'new', group: 'Dashboard', title: 'Bro: another player\'s Character', about: 'Another player\'s Character (v2.3.6782: yours is the one Bro page; nothing opens theirs until Ranks\' tap, step 9): their face large, their name in a compact label, the title, Sword, Bow and Staff levels, Clan, Guilds, AP and Quests ("Not shared": their phone\'s count); no Equip, no Journey (your phone\'s own records), none of the owner\'s marks. Sideways one row.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCharacter', who: { name: 'Sunburn', portrait: '/icons/ui/panel-self.webp' } }); }); } },
-  { id: 'ui2-bro-titles', group: 'Dashboard', title: 'Bro: Titles (from the strip)', about: 'The Bro strip\'s title entry (v2.3.6782; the passport\'s door until then): your title at the top with how many you have earned; the titles you have earned (a title is the name of an achievement you have earned), the one you wear marked "Equipped"; Equip and Remove title in the row of actions, each in its place, off with its reason beside it; the pressed one spins until the server answers, and says "Not confirmed yet" if no answer came.',
+  { id: 'ui2-bro-titles', look: 'new', group: 'Dashboard', title: 'Bro: Titles (from the strip)', about: 'The Bro strip\'s title entry (v2.3.6782; the passport\'s door until then): your title at the top with how many you have earned; the titles you have earned (a title is the name of an achievement you have earned), the one you wear marked "Equipped"; Equip and Remove title in the row of actions, each in its place, off with its reason beside it; the pressed one spins until the server answers, and says "Not confirmed yet" if no answer came.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broTitles' }); }); } },
   /* v2.3.6685 (card UI2-combat): a weapon's page */
-  { id: 'ui2-combat-weapon', group: 'Dashboard', title: 'Combat: a weapon\'s page (Sword)', about: 'The hub\'s Sword door (\u2039 Combat, Sword, Menu, Close), the ONE template Bow and Staff share (v2.3.6783, card UI3-combat): row 1 the level and its XP (now / needed) over a thin bar, with the one line a level gives ("Each Sword level gives 3 Sword points") where it fits; row 2 the summary strip, DPS the sunk stat ("120.5 DPS \u203a": a tap opens its tree) then Damage, Attack speed, Crit chance and Range as facts in one container; row 3 the full-width line, "Attributes" and "n Sword points to spend" (gold while there are points, muted at 0), then the six (Range, Power, Speed, Luck, Special, Element) three by two, each a gold "+" while points wait: a tap opens today\'s preview. At 375 x 667 the line folds onto the level row. Sideways one row, the four facts one door, All stats, on a narrow phone. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-combat-weapon', look: 'new', group: 'Dashboard', title: 'Combat: a weapon\'s page (Sword)', about: 'The hub\'s Sword door (\u2039 Combat, Sword, Menu, Close), the ONE template Bow and Staff share (v2.3.6783, card UI3-combat): row 1 the level and its XP (now / needed) over a thin bar, with the one line a level gives ("Each Sword level gives 3 Sword points") where it fits; row 2 the summary strip, DPS the sunk stat ("120.5 DPS \u203a": a tap opens its tree) then Damage, Attack speed, Crit chance and Range as facts in one container; row 3 the full-width line, "Attributes" and "n Sword points to spend" (gold while there are points, muted at 0), then the six (Range, Power, Speed, Luck, Special, Element) three by two, each a gold "+" while points wait: a tap opens today\'s preview. At 375 x 667 the line folds onto the level row. Sideways one row, the four facts one door, All stats, on a narrow phone. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
       await reEnter(P, u);
@@ -1611,11 +1611,11 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6686 (card UI2-combat PR 2): the stat tree (a layer a page) and the Shared page */
-  { id: 'ui2-combat-tree', group: 'Dashboard', title: 'Combat: Sword DPS, the stat tree\'s first layer', about: 'The Sword page\'s DPS tapped (\u2039 Sword, DPS, Menu, Close): the headline "Sword DPS" with its number, one line saying how its rows join (damage a swing \u00f7 seconds a swing \u00f7 the display scale), and its three rows: Damage a swing and Seconds a swing raised (each opens its own layer), Display scale sunk (a game rule).',
+  { id: 'ui2-combat-tree', look: 'new', group: 'Dashboard', title: 'Combat: Sword DPS, the stat tree\'s first layer', about: 'The Sword page\'s DPS tapped (\u2039 Sword, DPS, Menu, Close): the headline "Sword DPS" with its number, one line saying how its rows join (damage a swing \u00f7 seconds a swing \u00f7 the display scale), and its three rows: Damage a swing and Seconds a swing raised (each opens its own layer), Display scale sunk (a game rule).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); b.go({ type: 'push', id: 'broTree0', sel: 'sword|' }); }); } },
-  { id: 'ui2-combat-tree-deep', group: 'Dashboard', title: 'Combat: the stat tree, a hit\'s base', about: 'Three layers down from Sword DPS (Damage a swing, Average hit, Least hit, then Hit base): the line "(Weapon base + level damage) \u00d7 Power \u00d7 tier \u00d7 grade" and its five reasons, each naming its source: the worn sword (a door to its card), the Sword level, the Power points placed, the tier and grade of the weapon.',
+  { id: 'ui2-combat-tree-deep', look: 'new', group: 'Dashboard', title: 'Combat: the stat tree, a hit\'s base', about: 'Three layers down from Sword DPS (Damage a swing, Average hit, Least hit, then Hit base): the line "(Weapon base + level damage) \u00d7 Power \u00d7 tier \u00d7 grade" and its five reasons, each naming its source: the worn sword (a door to its card), the Sword level, the Power points placed, the tier and grade of the weapon.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); b.go({ type: 'push', id: 'broTree0', sel: 'sword|' }); b.go({ type: 'push', id: 'broTree1', sel: 'sword|perSwing' }); b.go({ type: 'push', id: 'broTree2', sel: 'sword|perSwing/avg' }); b.go({ type: 'push', id: 'broTree3', sel: 'sword|perSwing/avg/least' }); b.go({ type: 'push', id: 'broTree4', sel: 'sword|perSwing/avg/least/hitBase' }); }); } },
-  { id: 'ui2-combat-shared', group: 'Dashboard', title: 'Combat: Shared Attributes', about: 'The hub\'s Shared door (\u2039 Combat, Shared Attributes, Menu, Close), the weapon page\'s template (v2.3.6783): the strip, Max HP the sunk stat (a tap explains it) and Defense a fact in its container; the full-width line, "Attributes" and "n shared points to spend" (gold while there are points); the seven (Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist), four and three, each a gold "+" while points wait; a tap opens the preview on its Shared tab. No effective-health number. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
+  { id: 'ui2-combat-shared', look: 'new', group: 'Dashboard', title: 'Combat: Shared Attributes', about: 'The hub\'s Shared door (\u2039 Combat, Shared Attributes, Menu, Close), the weapon page\'s template (v2.3.6783): the strip, Max HP the sunk stat (a tap explains it) and Defense a fact in its container; the full-width line, "Attributes" and "n shared points to spend" (gold while there are points); the seven (Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist), four and three, each a gold "+" while points wait; a tap opens the preview on its Shared tab. No effective-health number. Since v2.3.6844 (card UI4 PR 5) this is ?v17combat=0\'s (ui4-combat-* are the default).',
     run: async ({ P }) => {
       const u = new URL(P.page.url()); u.searchParams.set('v17combat', '0');
       await reEnter(P, u);
@@ -1629,11 +1629,11 @@ export const STATES = [
       await wait(P, 1500);
     } },
   /* v2.3.6844 (card UI4 PR 5, the owner's V17:55; the owner 02:10 UTC 2026-11-28: "Too confusing for first time player and doesn't use visuals first"): the hub, a weapon's page and Shared under ?v17combat (the default; =0 the ui2-* states above) */
-  { id: 'ui4-combat-hub', group: 'Dashboard', title: 'Combat: the hub, Bro\'s own tiles (V17)', about: 'The Combat hub with ?v17combat on (the default; v2.3.6844): Sword, Bow and Staff as Bro\'s own level tiles (the kit\'s Ui2LevelTile: the game\'s picture, Lv, the XP bar, the state in words: In hand, framed; Worn; Not worn; the points ONLY while there are some), and the Shared Attributes door showing what it opens: the seven upgrades\' own pictures after its name (as many as its width holds, none rather than one or two) and its points. V17 draws no Combat hub (its Bro is the hub): whether this page stays is flagged for the owner.',
+  { id: 'ui4-combat-hub', look: 'new', group: 'Dashboard', title: 'Combat: the hub, Bro\'s own tiles (V17)', about: 'The Combat hub with ?v17combat on (the default; v2.3.6844): Sword, Bow and Staff as Bro\'s own level tiles (the kit\'s Ui2LevelTile: the game\'s picture, Lv, the XP bar, the state in words: In hand, framed; Worn; Not worn; the points ONLY while there are some), and the Shared Attributes door showing what it opens: the seven upgrades\' own pictures after its name (as many as its width holds, none rather than one or two) and its points. V17 draws no Combat hub (its Bro is the hub): whether this page stays is flagged for the owner.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); }); } },
-  { id: 'ui4-combat-weapon', group: 'Dashboard', title: 'Combat: a weapon\'s page, the upgrades first (V17)', about: 'The Sword\'s page with ?v17combat on (the default; v2.3.6844, V17:55 "Tap weapon to see actionable upgrades and available points first, then level/progress and actual weapon damage"): the line "Attributes" with the Sword points to spend, then the six -- Range, Power, Speed, Luck, Special, Element -- each the game\'s picture over its name over what is placed, a "+" cue on each only while there are points (none at zero: a tap still explains); then, under them (to their right sideways), the level and its XP, and DPS (its tap opens the seven-page stat tree) with Damage, Attack speed, Crit chance and Range where the row holds them, else one "All stats" door. A tap on an attribute opens today\'s preview: the real before and after, the stepper, and Spend in the commit role (V17\'s gold).',
+  { id: 'ui4-combat-weapon', look: 'new', group: 'Dashboard', title: 'Combat: a weapon\'s page, the upgrades first (V17)', about: 'The Sword\'s page with ?v17combat on (the default; v2.3.6844, V17:55 "Tap weapon to see actionable upgrades and available points first, then level/progress and actual weapon damage"): the line "Attributes" with the Sword points to spend, then the six -- Range, Power, Speed, Luck, Special, Element -- each the game\'s picture over its name over what is placed, a "+" cue on each only while there are points (none at zero: a tap still explains); then, under them (to their right sideways), the level and its XP, and DPS (its tap opens the seven-page stat tree) with Damage, Attack speed, Crit chance and Range where the row holds them, else one "All stats" door. A tap on an attribute opens today\'s preview: the real before and after, the stepper, and Spend in the commit role (V17\'s gold).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broSword' }); }); } },
-  { id: 'ui4-combat-shared', group: 'Dashboard', title: 'Combat: Shared Attributes, the upgrades first (V17)', about: 'The Shared page with ?v17combat on (the default; v2.3.6844, V17:55 "upgrade choices and available points first, supporting current strength below in portrait or to the right in landscape"): the line "Attributes" with the shared points to spend, then the seven -- Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist -- each the game\'s picture over its name (never the bare tiles that cut words at 320 and 360 wide), then Max HP (its tap explains it), Defense, and where the row holds it the game\'s rule: "+3 each level of your best weapon" (flag Q1: V17 says three a weapon level; the worker gives them by the best weapon\'s level).',
+  { id: 'ui4-combat-shared', look: 'new', group: 'Dashboard', title: 'Combat: Shared Attributes, the upgrades first (V17)', about: 'The Shared page with ?v17combat on (the default; v2.3.6844, V17:55 "upgrade choices and available points first, supporting current strength below in portrait or to the right in landscape"): the line "Attributes" with the shared points to spend, then the seven -- Max HP, Defense, Max Mana, Stamina, Dodge, Move speed, Resist -- each the game\'s picture over its name (never the bare tiles that cut words at 320 and 360 wide), then Max HP (its tap explains it), Defense, and where the row holds it the game\'s rule: "+3 each level of your best weapon" (flag Q1: V17 says three a weapon level; the worker gives them by the best weapon\'s level).',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broCombat' }); b.go({ type: 'push', id: 'broShared' }); }); } },
   /* v2.3.6687: the one item page (card UI2-gear PR 1): Gear's worn sword, its Details */
   { id: 'dash-item-page', group: 'Dashboard', title: 'The one item page', about: 'Gear\'s worn sword, its summary\'s Details pressed (v2.3.6688): the one item page on Gear\'s stack under the header [\u2039 Gear] Sword [Menu] [\u2715]; the picture in its grade\'s outline with its stars, the name, the grade\'s word and "Worn"; the facts three across (Damage, DPS, Attack speed, Range, Hardness...); Unequip full width at the foot with Pin beside it.',
@@ -1669,7 +1669,7 @@ export const STATES = [
       return tapSel(P, '[data-gear-bag] [data-bag-key*="ore"], [data-gear-bag] [data-bag-key*="fish"], [data-gear-bag] [data-bag-key]');
     } },
   /* v2.3.6689: Bro's Equipment door, a showcase (card UI2-gear PR 3) */
-  { id: 'ui2-bro-equipment', group: 'Dashboard', title: 'Bro: Equipment, the showcase', about: 'Bro\'s Equipment door (\u2039 Bro, Equipment, Menu, Close): your figure with Manage Gear under it, and beside it the nine worn cells in Gear\'s body shape (the weapons down the left, Cape, Chest and Legs in the middle, Shield, Amulet and Gem down the right); no bag. A worn cell opens the one item page; Manage Gear opens Gear\'s two panels. Sideways the figure, the cells in one row and the button in one line. Tag 6698: a worn picture 94% of its slot (as Gear\'s); its own ground, not Gear\'s green.',
+  { id: 'ui2-bro-equipment', look: 'new', group: 'Dashboard', title: 'Bro: Equipment, the showcase', about: 'Bro\'s Equipment door (\u2039 Bro, Equipment, Menu, Close): your figure with Manage Gear under it, and beside it the nine worn cells in Gear\'s body shape (the weapons down the left, Cape, Chest and Legs in the middle, Shield, Amulet and Gem down the right); no bag. A worn cell opens the one item page; Manage Gear opens Gear\'s two panels. Sideways the figure, the cells in one row and the button in one line. Tag 6698: a worn picture 94% of its slot (as Gear\'s); its own ground, not Gear\'s green.',
     run: async ({ P }) => { await evalIn(P, () => { const b = window.__broDashPanelBus; b.open('more'); b.go({ type: 'push', id: 'hero' }); b.go({ type: 'push', id: 'broEquip' }); }); } },
   /* v2.3.4393: the Leaderboards have a button of their own on the row
      ("Ranks"); v2.3.5501 (card LB): the new look after the owner's mockups --
@@ -1680,7 +1680,7 @@ export const STATES = [
      only under ?ui2=0, which mp-ranksstyle, mp-boards and mp-boardslook play, so the four states that showed
      it are the new pages' */
   {
-    id: 'ui2-ranks-landing', group: 'Dashboard', title: 'Ranks: Combat, Life Skills, Feats',
+    id: 'ui2-ranks-landing', look: 'new', group: 'Dashboard', title: 'Ranks: Combat, Life Skills, Feats',
     about: 'The Menu\'s Ranks tile (v2.3.6692, card UI2-ranks; the owner\'s specification part 7, "Mirror character inspection categories"): under the one header (‹ Menu, Leaderboards, Close) three equal doors, Combat, Life Skills and Feats, each with the picture of Bro\'s door of that name. No Equipment (the game keeps no gear board). Sideways one row.',
     run: async ({ P }) => {
       const e = await bus(P, 'open', 'leaderboard');
@@ -1690,7 +1690,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-group', group: 'Dashboard', title: 'Ranks: Combat\'s boards',
+    id: 'ui2-ranks-group', look: 'new', group: 'Dashboard', title: 'Ranks: Combat\'s boards',
     about: 'Ranks, Combat (header "Combat", ‹ Leaderboards): its boards as doors, each the board\'s picture and word -- Overall, Sword, Bow, Staff, Combat level -- and one door, Points placed, to the eight stat boards. Upright five across; sideways one row.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'combat');
@@ -1698,7 +1698,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-board', group: 'Dashboard', title: 'Ranks: Woodcutting, your row',
+    id: 'ui2-ranks-board', look: 'new', group: 'Dashboard', title: 'Ranks: Woodcutting, your row',
     about: 'Life Skills, Woodcutting (header "Woodcutting", ‹ Life Skills): the heads Rank, Player, Level; one row a player, at least 44 px each, every row the same surface -- 1, 2 and 3 told by the game\'s gold, silver and bronze medal only, no bars, no gradients, no laurels -- the face, the name and the one value; no level beside the name (part 7: "No unrelated combat level"). Your own row edged in brass with "You" by the name wherever it stands, and pinned at the foot only while the real one is out of view. Off the board: "Not ranked on this board" at the foot. Each row opens that player.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'life', 'woodcutting');
@@ -1706,7 +1706,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-spin', group: 'Dashboard', title: 'Ranks: Daily spin',
+    id: 'ui2-ranks-spin', look: 'new', group: 'Dashboard', title: 'Ranks: Daily spin',
     about: 'Feats, Daily spin: Biggest wins and Biggest losses on the board\'s top line (the choice kept on Back), then the biggest pots taken from the daily spin, one row a player: the medal or place, the face, the name, the gold. A deleted character\'s row is flat and quiet, "Deleted character", and opens nothing.',
     run: async ({ P }) => {
       const e = await rankTo(P, 'feats', 'spin');
@@ -1714,7 +1714,7 @@ export const STATES = [
     },
   },
   {
-    id: 'ui2-ranks-points', group: 'Dashboard', title: 'Ranks: Points placed',
+    id: 'ui2-ranks-points', look: 'new', group: 'Dashboard', title: 'Ranks: Points placed',
     about: 'Combat, Points placed (header "Points placed", ‹ Combat): the eight stat boards as doors (Defense ... Damage), each its stat\'s own picture and word, as many as the worker ranks. Under ?ui2=0 today\'s Ranks page keeps its picker (mp-ranksstyle plays it).',
     run: async ({ P }) => {
       const e = await rankTo(P, 'combat');
