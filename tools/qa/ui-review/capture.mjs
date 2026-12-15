@@ -267,6 +267,7 @@ async function runView(browser, ports, view) {
     init: () => { try { localStorage.setItem('bt_tutorial_skipped', '1'); } catch (e) { /* private mode */ } },
   });
   P.view = view;   /* states.mjs tapAt: a finger on a phone, the mouse on a computer */
+  P.look = LOOK;   /* v2.3.7260: states.mjs backToLook, formerLook */
   const errors = [];
   P.page.on('pageerror', (e) => errors.push(String((e && e.message) || e).slice(0, 200)));
   const stopAlive = H.keepAlive(P, 15000);
@@ -320,6 +321,8 @@ async function runView(browser, ports, view) {
       }
       if (st.views && !st.views.includes(view.id)) continue;
       if (st.look && st.look !== LOOK) { leftOut.add(st.id); continue; }
+      /* v2.3.7260: a screen behind a switch that is off by default (`trial`) only with --trials */
+      if (st.trial && LOOK === 'default' && !ARGS.trials) { leftOut.add(st.id); continue; }
       rows.push(await captureState(ctx, st, n));
     }
     /* one picture of the whole window on a computer: the column and its bars */
@@ -368,7 +371,10 @@ function writeReport(results, meta) {
   else rmSync(join(OUT, 'DESIGN-NOTES.md'), { force: true });
   const general = generalTopics(notes.topics);
   const notesOf = (r) => (r.id === 'view-error' ? [] : topicsFor(notes.topics, r.id === 'desktop-window' ? 'hud' : r.id));
-  const manifest = { made: meta.made, game: meta.game, views: views.map((v) => ({ id: v, title: VIEWS[v].title, about: VIEWS[v].about })), shots: [] };
+  /* v2.3.7260: which look, and the screens it left out (kept in the manifest for --report-only) */
+  const look = meta.look || LOOK;
+  const left = meta.leftOut || [...leftOut];
+  const manifest = { made: meta.made, game: meta.game, look, leftOut: left, views: views.map((v) => ({ id: v, title: VIEWS[v].title, about: VIEWS[v].about })), shots: [] };
   if (hasNotes) manifest.designNotes = { file: 'DESIGN-NOTES.md', everyScreen: general.map((t) => t.title) };
   for (const v of views) for (const r of results[v].rows) manifest.shots.push(hasNotes ? { ...r, notes: notesOf(r).map((t) => t.title) } : r);
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
@@ -409,6 +415,14 @@ function writeReport(results, meta) {
   const R = [];
   R.push('# BroTown: every screen, for a UI review', '');
   R.push(`Captured ${meta.made} from game version ${meta.game}, by \`tools/qa/ui-review/capture.mjs\`.`, '');
+  /* v2.3.7260: what a reviewer must know before the first picture: whose screen this is */
+  if (look === 'default') {
+    R.push('Every picture is the game as a player with nothing remembered gets it: the dashboard along the bottom with its row of buttons (Bro, Points, Quests, Ranks, Codex, More), the round portrait and three bars at the top left. '
+      + 'The game also has a newer menu style (a "Gear | Menu" row and a different set of pages) that is switched OFF for players; its screens are not in these pictures'
+      + (left.length ? ` (${left.length} left out: ${left.map((i) => '`' + i + '`').join(', ')})` : '') + '. Where a screen\'s description below mentions "the new frame", "the Menu\'s tile" or `?ui2=1`, that is the switched-off style.', '');
+  } else {
+    R.push('These pictures are the NEWER menu style (`?ui2=1`, the "Gear | Menu" row), which players do NOT get by default.', '');
+  }
   /* v2.3.3460: as many views as the run took (a laptop's made it four) */
   const inWords = ['no', 'one', 'two', 'three', 'four', 'five'][views.length] || String(views.length);
   R.push(`BroTown is a multiplayer action RPG played in the browser, mainly on iPhones. These are pictures of its screens in ${inWords} view${views.length === 1 ? '' : 's'}:`, '');
@@ -837,7 +851,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'capture.mjs') {
        commit is named by gameVersion() as it reads now */
     const now = gameVersion();
     const sameCommit = / \(([0-9a-f]+)\)$/.exec(man.game || '');
-    const meta = { made: man.made, game: sameCommit && now.endsWith(' (' + sameCommit[1] + ')') ? now : man.game, sheets: [] };
+    const meta = { made: man.made, game: sameCommit && now.endsWith(' (' + sameCommit[1] + ')') ? now : man.game, sheets: [], look: man.look, leftOut: man.leftOut };
     const browser = await H.launch();
     try {
       if (!ARGS['no-sheets']) meta.sheets = await makeSheets(browser, results);
