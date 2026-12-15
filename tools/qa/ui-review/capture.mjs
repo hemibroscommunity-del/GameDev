@@ -906,6 +906,10 @@ if (process.argv[1] && basename(process.argv[1]) === 'capture.mjs') {
       const priorAt = Date.parse(String(prior.made || '').replace(' UTC', 'Z').replace(' ', 'T'));
       if (prior.game && priorAt && builtAt < priorAt) { meta.game = prior.game; meta.made = prior.made; }
       else if (prior.game && prior.game !== meta.game) log(`the game was built again since the bundle was taken: the retaken screens are ${meta.game}, the rest ${prior.game}`);
+      /* v2.3.7260: a retake walks only its own screens, so it never meets the
+         other look's: the list of what the run left out is the last run's
+         (a 2026-12-15 retake dropped the README's 85 from the upright phone) */
+      if (Array.isArray(prior.leftOut) && prior.leftOut.length) meta.leftOut = [...new Set([...prior.leftOut, ...leftOut])];
       const merged = {};
       for (const sh of prior.shots) (merged[sh.view] = merged[sh.view] || { rows: [], errors: [] }).rows.push(sh);
       const retaken = [];
