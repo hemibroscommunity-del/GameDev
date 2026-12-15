@@ -230,6 +230,12 @@ RUN_ARM_MIN = 0.08 # arms_run(): an arm on his run this share of the frame tall 
 # pixels it armor covers his chin"): a frame's plate and the arms cut with it moved down this many
 # game px (Gemini drew that frame's collar higher than the rest; 3 sits it as frame 4's)
 RUN_NUDGE = {'south-7': 3}
+# ...and in every facing that shows his face, a frame's plate and arms moved down as far as their collar
+# rises over his chin (chin_nudge: Gemini drew it up over his chin in most frames running down-left)
+CHIN_FACES, CHIN_MAX = ('south', 'southwest', 'east'), 6
+# ...and a run frame's plate and arms without their loose specks, under this many px apart from the
+# piece (the collar's top, cut round Gemini's neck: once lowered they read as stubble under his chin)
+RUN_SPECK = 12
 # v2.3.7165 (the owner, of the armour standing side on: "Actually east idle armor looks a bit fat. Like a
 # rounded body"): side_squeezed(), an armour drawn alone made thinner front to back in a facing side on
 SIDE_SQUEEZE = {'east': 0.78}   # its width this share, around his middle (Gemini's bulked figure is deeper than him)...
@@ -392,6 +398,25 @@ def arms_of(e, his_rgb):
         tuck[t:int(t + ARM_TUCK * (hb - t)) + 1] = True
         info.append(f'top {t}, fist {gb} -> {hb}, across {dx:+.1f}')
     return mask, out, tuck, info
+
+
+def chin_nudge(body, chest):
+    """v2.3.7165: how far a run frame's chest piece must move down for its collar to sit under his chin:
+    its top, in his head's middle half of columns, at most a row over his chin line (the dark outline
+    closing his face, 12 to 31 rows under the top of his head); 0 if it already does"""
+    a = body[..., 3] > 0
+    if not a.any() or not (chest[..., 3] > 0).any():
+        return 0
+    top = int(np.nonzero(a.any(1))[0].min())
+    xs = np.nonzero(a[top + 8])[0]
+    x0, x1 = int(xs.min()), int(xs.max())
+    mid = slice(x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4 + 1)
+    dark = (ROLES.lum(body[..., :3].astype(np.float32)) < 70) & a
+    chin = next((y for y in range(top + 12, top + 32) if dark[y, mid].mean() > 0.5), None)
+    ct = np.nonzero((chest[:, mid, 3] > 0).any(1))[0]
+    if chin is None or not len(ct):
+        return 0
+    return min(CHIN_MAX, max(0, chin - 1 - int(ct.min())))
 
 
 def arms_run(e):
@@ -859,6 +884,20 @@ def main(argv):
         lc = np.nonzero(solid[ly:p['bot'] + 1, p['x0']:p['x1'] + 1].any(axis=0))[0]
         mine.append((p['top'] / scy, (p['bot'] + 1) / scy, (p['x0'] + lc.min()) / scx + PX, (p['x0'] + lc.max() + 1) / scx + PX))
     BEARD.figures_in = lambda a: figures_by_legs(a, len(places))   # v2.3.7165: B's figures touch (fitted() finds them through this); a run's 8 or 12
+    if o.run:
+        def run_figures(a, n=len(places), mine=tuple(mine)):
+            """v2.3.7165 (running right: its 12 figures packed so close their legs overlap, 7 found):
+            a run edit is Gemini's of his own strip, the frames where they were, so when its figures
+            cannot be told apart by their legs they are his, scaled to the edit (one scale, as its width
+            to his; lined_up() then fits each on his head)"""
+            got = figures_by_legs(a, n)
+            if len(got) == n:
+                return got
+            k = a.shape[1] / (W - 2 * PX)
+            if abs(a.shape[0] / H - k) > 0.02 * k:
+                return got
+            return [(t * k, b * k, (l - PX) * k, (r - PX) * k) for t, b, l, r in mine]
+        BEARD.figures_in = run_figures
     flips = {k: [f.split(':', 1)[1] for f in o.flip if f.split(':', 1)[0] == k] for k in LAYERS}
     for f in o.flip:
         if f.count(':') != 1 or f.split(':')[0] not in LAYERS or f.split(':')[1] not in STAND.ORDER:
@@ -1013,10 +1052,22 @@ def main(argv):
     if o.run:
         # v2.3.7165 (--run): a layer's frames one strip, laid out as his run's (newbro-strip.py),
         # one palette for all its frames
+        body = np.array(Image.open(os.path.join(REPO, 'public', 'sprites', 'newbro', f'run-{o.run}.png')).convert('RGBA'))
+        nudge = {i: max(RUN_NUDGE.get(f'{o.run}-{i}', 0),
+                        chin_nudge(body[:, i * CELL:(i + 1) * CELL], c) if o.run in CHIN_FACES else 0)
+                 for i, c in cells.get('chest', {}).items()}
         for k, got in cells.items():
             strip = np.zeros((CELL, CELL * len(places), 4), np.uint8)
             for i, c in got.items():
-                n = RUN_NUDGE.get(f'{o.run}-{i}', 0) if k in ('chest', 'arms') else 0
+                n = nudge.get(i, 0) if k in ('chest', 'arms') else 0
+                if k in ('chest', 'arms'):
+                    lab, m = GRID.components(c[..., 3] > 0)
+                    sizes = np.bincount(lab.ravel(), minlength=m + 1)
+                    loose = (lab > 0) & (sizes[lab] < RUN_SPECK)
+                    if loose.any():
+                        c = c.copy()
+                        c[loose] = 0
+                        notes.append(f'{o.run}-{i} {k}: {int(loose.sum())} px of loose specks dropped')
                 strip[n:, i * CELL:(i + 1) * CELL] = c[:CELL - n]
                 if n:
                     notes.append(f'{o.run}-{i} {k}: moved down {n} px')

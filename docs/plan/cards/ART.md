@@ -1350,6 +1350,31 @@ a time, facing you first as a test, the others once it comes out well:
   every frame, for the other four facings (the owner: *"Can you give me
   more prompts meanwhile to finish armor run"*: they are step 11's
   direction buttons).
+- **All five facings** (the owner's four other sets, down-left, right,
+  up-right and away, after *"Can you give me more prompts meanwhile to
+  finish armor run"*): cut the same way. Three things the cut learned:
+  - **The chin** (`chin_nudge`, `CHIN_FACES`): where his face shows (facing
+    you, down-left, right), a frame's plate and arms move down until the
+    collar sits no more than a row over his chin line (the dark outline
+    closing his face, in his head's middle columns), at most `CHIN_MAX` 6;
+    Gemini drew the collar up over his chin in most down-left frames, and
+    facing you in frames 2 and 6 (3 px each) as well as 8. From behind the
+    backplate's collar meets his skull, as drawn.
+  - **Loose specks** (`RUN_SPECK` 12): the collar's top, cut round Gemini's
+    neck, left a few loose pixels that, once lowered, read as stubble under
+    his chin; a plate's or arm's patch under 12 px apart from it is dropped.
+  - **Running right's twelve** (`run_figures`): Gemini's twelve runners
+    stand so close their legs overlap, and finding them by their legs found
+    7. A run edit is Gemini's of his own strip with the frames where they
+    were, so its figures are then his own, scaled to the edit, and each is
+    lined up on his head as before. Side on, the plate and leg armour are
+    squeezed front to back as his standing's are (`SIDE_SQUEEZE` east).
+  - **Its memory** (only with `?newbro=1`): the 20 strips are drawn as full
+    colour pictures, about 15 MB on the graphics chip (estimated: 4 bytes a
+    pixel and the mip chain), where today's walking armour is never on the
+    chip (MEMORY-MAP's armour row). Putting his pieces on colour numbers is
+    the next memory step for his armour, before the switch could become
+    everyone's.
 
 ### His colours: a player's skin, trousers and boots on him (v2.3.7165, `?newbro=1`)
 

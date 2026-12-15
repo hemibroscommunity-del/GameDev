@@ -267,7 +267,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         swings.push({ dir, frames });
       }
     }
-    /* v2.3.7165: his armour and tee standing, each set and facing; and running, none (12) */
+    /* v2.3.7165: his armour and tee standing, each set and facing; and running, his run's pieces where they are cut (12) */
     const dressed = [];
     if (GEAR_FACINGS.chest && GEAR_FACINGS.chest.length) {
       /* the layers are the worn stat pieces' (gearCatalog.js syncArmorLayers): a stats echo from the
