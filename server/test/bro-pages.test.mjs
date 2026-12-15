@@ -59,6 +59,16 @@ check('2j junk state: starts over on its weapon', eq(broPageTo({ page: 'nope', w
   && eq(broPageTo(null, { to: 'combat' }), { page: 'combat', weapon: 'sword' }));
 check('2k junk state, a junk weapon in it: the sword', eq(broPageTo({ page: 'x', weapon: 'y' }, null), { page: 'overview', weapon: 'sword' }));
 check('2m an empty page or weapon is not ours: the same state', broPageTo(c, { to: '', weapon: 'staff' }) === c && broPageTo(c, { to: 'progress', weapon: '' }) === c);
+/* v2.3.7243: Survival doesn't become a weapon, even when returning to the same skill. */
+for (const weapon of BRO_PAGE_WEAPONS) {
+  const inspect = broPageTo(o, { to: 'combat', weapon });
+  const body = broPageTo(inspect, { survival: true });
+  check('2n Survival from ' + weapon, body.survival && body.weapon === weapon && body.page === 'combat'
+    && broPageTo(body, { survival: true }) === body && broPageTo(body, { weapon: 'survival' }) === body);
+  check('2o back to ' + weapon, eq(broPageTo(body, { weapon }), inspect)
+    && broPageTo(body, { weapon: 'staff' }).survival !== true);
+}
+
 check('2l a weapon-only action on the Overview stays there', eq(broPageTo(o, { weapon: 'bow' }), { page: 'overview', weapon: 'bow' }));
 
 console.log('3. the shape from the box');

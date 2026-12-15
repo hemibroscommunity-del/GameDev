@@ -94,6 +94,13 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] Four tabs and two rows in the existing band, using live allocations and a separate Body shortcut. Keep the native comparison inside the band and show it on request. Preserve the draft and use the same review and server confirmation flow.
 - [x] Coverage in point-draft, statsim, mp-pointstraining and mp-broshow. The existing pointstraining switch retains the older fallback.
 
+## Part 48, tag 7243, 2026-12-14, dashboard menus
+
+- [x] Bro Overview and Combat show the server's ELO, Attack and Defense. Overview follows the held weapon, Combat the inspected skill. Survival has its own shield and shows only the five character stats. Base DEF is the percentage.
+- [x] Group the inventory filters in the left column. Give quests room for the full title and objective, and keep the route and tracking actions. Give the wider More labels room while the daily spin comes and goes.
+- [x] Show one loot name per row and four drops per page. The item opens the exact roll and grade detail. Keep Info and Where, item links, the previous page on return, and all kill and shard rules.
+- [x] Keep the current dashboard footprint, HUD, Points and Ranks. Coverage in bro-pages, mp-bropages, mp-geartab and mp-codexgrid.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.
