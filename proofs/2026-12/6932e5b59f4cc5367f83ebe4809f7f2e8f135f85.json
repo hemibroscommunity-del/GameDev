@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "6932e5b59f4cc5367f83ebe4809f7f2e8f135f85",
+  "tree": "86c628aab8133c3a81f8afb03faf62c0d8d1fa94",
+  "committedAt": "2026-12-15T16:29:38Z",
+  "subject": "v2.3.7165: the new painted bro behind ?newbro=1: his standing, run, getting hit, sword swing and armour (card ART) (#2648)",
+  "files": 10576,
+  "bytes": 1282985536,
+  "listingSha256": "ad921c7649a00e846e850f68be7e6b860b3d8b58f995235d7347aaf4cba88288",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
