@@ -886,7 +886,13 @@ export const STATES = [
       await evalIn(P, () => { const c = window.__btBroCard; if (c && c.to) c.to({ to: 'overview' }); });
       await wait(P, 300);
       const t = await tapSel(P, '[data-bro-progress]');
-      if (t) return t;
+      if (t) {
+        /* v2.3.7260: 600 px and wider the three pages stand side by side (sideways, a tablet): Progress is
+           already on screen beside the Overview, with no row to press -- the picture is taken as it is */
+        const shown = await evalIn(P, () => { const g = document.querySelector('[data-bro-pg="progress"]'); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.left < innerWidth && r.top < innerHeight; });
+        if (!shown) return t;
+        return;
+      }
       await wait(P, 400);
       if (!(await has(P, '[data-bro-pg="progress"]'))) return 'Progress did not open';
     },
