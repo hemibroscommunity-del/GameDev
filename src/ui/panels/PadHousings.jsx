@@ -92,6 +92,12 @@ export function PadHousings(props) {
      starts after the left cut, so they sit in a layer over the whole shell */
   tier,
   React.createElement('div', { style: { position: 'absolute', left: -sh.cutL, bottom: 0, width: sh.w, height: sh.h, pointerEvents: 'none' } },
+    /* v2.3.7244: the leather shell's straight left grip, under the round
+       stick. Scale with the fixed end of the housing, never its centre. */
+    art2 ? React.createElement('span', { className: 'bt-pad-grip', style: {
+      width: 110 * sh.cutL / cutL, height: (H.h - 41) / H.h * sh.h,
+      '--pad-leather': 'url(' + padArtUrl('housing') + ')',
+    } }) : null,
     wells(pic, W, art2 ? WELL : null),
     pic('stick-base', W.stick, 'stick'), pic('stick-thumb', thumb, 'thumb')));
 }

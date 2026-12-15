@@ -392,8 +392,6 @@ Sources: src/ui/mobile/NmlBadge.jsx, src/ui/mobile/placeName.js, src/game/placeS
 ## The character HUD (top left)
 Screens: charhud, charhud-side, charhud-desk, hudart, hudart-side
 
-The outer edges meet the screen (v2.3.7244). The backing follows the steel frame's outer curve and the phone's status area. The minimap fills its upper-right corner behind the round map window. The controller meets a straight dashboard edge on touch screens, with the curved metal rim still visible over both ends. None of these fills takes a tap.
-
 **What it is for:** Who you are and how you are progressing, always, whatever menu is open: the owner, 2026-11-26 (docs/design/UI_FEEDBACK_2026-11-26.md part 1): "I strongly agree with moving the character portrait into the top-left corner. It gives players a persistent sense of identity and progression, regardless of which menu they have open." "Portrait: Always visible and tappable. Name and combat level: Immediately adjacent to the portrait. XP bar: Persistent gold progression bar. Quest: Smaller, single-line tracker underneath." "Since combat level is determined by the highest weapon level, I would display the XP progress of whichever weapon is closest to increasing the overall combat level. Label the XP bar with that weapon so players understand the relationship." "Tapping the portrait should immediately open the character dashboard." And: "the upper HUD tells you who you are and how you're progressing, while the bottom dashboard lets you manage your character. Those two areas shouldn't unnecessarily repeat each other's information."
 
 **Decisions, and why:**

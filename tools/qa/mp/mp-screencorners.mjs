@@ -1,6 +1,5 @@
-/* v2.3.7244: the boxes already touched the edges when terrain showed
-   through. Check the painted pixels in BroTown, including the two places
-   where the old 13px fill ended before the steel met the screen. */
+/* v2.3.7244: exercise the actual pixels. A round housing can touch the
+   edge of the viewport and still leave a triangle of world exposed. */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as H from './harness.mjs';
@@ -15,35 +14,86 @@ export async function run({ browser, wsPort, webPort, rec }) {
   let stop;
   try {
     const cdp = await P.ctx.newCDPSession(page);
-    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+    const safe = (top) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top ? 34 : 0 } });
+    await safe(59);
     await H.enterWorld(P, 180000);
     await H.waitFor(P, (s) => s.currentZone === 'wheel' && !s._zoneLoading, Boolean, { timeout: 180000, label: 'BroTown' });
     stop = H.keepAlive(P);
-    await page.waitForFunction(() => window.__btWheelMini && document.querySelector('[data-hud-ring]') && document.querySelector('.bt-pad-shell'));
+    await page.waitForFunction(() => window.__btWheelMini?.place && document.querySelector('[data-map-place]') && document.querySelector('.bt-pad-grip'));
     for (const [mode, change] of [['min', H.foldBand], ['open', H.unfoldBand]]) {
       const state = await change(P, { timeout: 15000 });
       const box = await page.evaluate(() => {
         const rect = (s) => document.querySelector(s).getBoundingClientRect();
-        const frame = rect('[data-hudframe]'), shell = rect('.bt-pad-shell');
-        const map = window.__btWheelMini;
-        return { top: frame.top, left: frame.left, mapTop: map.top, right: map.left + map.w,
-          seam: shell.bottom, band: rect('.bt-dashboard').top, scale: frame.height / 72, dpr: devicePixelRatio };
+        const frame = rect('[data-hudframe]'), shell = rect('.bt-pad-shell'), grip = rect('.bt-pad-grip');
+        const m = window.__btWheelMini, p = window.__btWheelPlate;
+        const hits = (x, y, s) => !!document.elementFromPoint(x, y)?.closest(s);
+        return { frame, m, p, grip, seam: shell.bottom, band: rect('.bt-dashboard').top, dpr: devicePixelRatio,
+          bro: hits(34, frame.top + 38, '[data-hudframe]'),
+          map: hits(m.left + 60, m.top + 50, '[data-world-map-open]'),
+          place: hits(p.left + p.width / 2, p.top + 10, '[data-map-place]') };
       });
-      rec.ok(mode + ' has flush frames and a continuous controller seam', state.now === mode &&
-        box.top === 59 && box.mapTop === box.top && box.left === 0 && box.right === 430 && Math.abs(box.seam - box.band) < 0.5, box);
+      const { frame, m, p, grip, dpr } = box;
+      rec.ok(mode + ' has one flush bar with matching top and bottom edges', state.now === mode &&
+        frame.top === 59 && frame.left === 0 && frame.right === m.left && m.left + m.w === 430 &&
+        frame.top === m.top && frame.height === m.h && m.h === 101 && m.w === 132, box);
+      rec.ok(mode + ' keeps the location under the gauges and the map and Bro taps separate',
+        p.left >= frame.left && p.left + p.width <= frame.right && p.top >= frame.top + 70 && p.top + p.height <= frame.bottom &&
+        box.bro && box.map && box.place, box);
       const pic = H.decodePng(await page.screenshot({ path: join(out, 'corners-' + mode + '.png') }));
-      const y = Math.round(box.top * box.dpr), x = pic.width - 1;
-      const a = Math.round(14 * box.scale * box.dpr);
-      const hud = [pic.at(a, y), pic.at(0, y + a), pic.at(x - 5, y - 12)];
-      const mini = [pic.at(x - 3, y + 3), pic.at(x, y)];
-      const dark = (rgb) => Math.max(...rgb) < 40;
-      rec.ok(mode + ' covers the status area, both ends of the HUD curve and the minimap corner', hud.every(dark) && mini.every(dark), { hud, mini });
-      const seam = Math.round(box.seam * box.dpr);
-      const ends = [3, x - 3].map((i) => pic.at(i, seam - 18));
-      const tray = [3, x - 3].map((i) => pic.at(i, seam + 6));
-      rec.ok(mode + ' closes both ends above and below the seam', ends.every(dark) &&
-        tray.every(([r, g, b]) => b > g && g > r && b > 60), { ends, tray });
+      const top = Math.round(frame.top * dpr), bottom = Math.round(frame.bottom * dpr);
+      let holes = 0;
+      for (let x = 0; x < pic.width; x++) {
+        if (Math.max(...pic.at(x, top - 5)) > 40) holes++;
+        for (const y of [top + dpr, bottom - 2 * dpr]) {
+          const [r, g, b] = pic.at(x, y);
+          if (!(b > g && g > r && r > 80)) holes++;
+        }
+      }
+      rec.ok(mode + ' paints continuous steel rails and a dark status area', holes === 0, { holes });
+      const seam = Math.round(box.seam * dpr);
+      /* Border-image snaps the shell's left cut to a device pixel. Its
+         grip can extend a fraction beyond x=0. Check every visible
+         pixel at the edge, excluding the two bevels. */
+      const side = [];
+      for (let y = Math.ceil((grip.top + 12) * dpr); y <= seam - 9 * dpr; y++) {
+        const [r, g, b] = pic.at(0, y);
+        if (r < 43 || r >= 80 || Math.abs(g - r) >= 6 || Math.abs(b - r) >= 8) side.push(y);
+      }
+      const tray = [3, pic.width - 4].map((i) => pic.at(i, seam + 6));
+      rec.ok(mode + ' has a straight metal grip down to the dashboard and no gap at either end',
+        grip.left <= 0 && grip.left > -1 && Math.abs(grip.bottom - box.seam) < 0.5 && Math.abs(box.seam - box.band) < 0.5 &&
+        side.length === 0 &&
+        Math.max(...pic.at(pic.width - 4, seam - 18)) < 40 &&
+        tray.every(([r, g, b]) => b > g && g > r && b > 60), { grip, side, tray });
     }
+    await safe(0);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.evaluate(() => { window.__btPlaceHold = { nml: 28, red: 0 }; });
+    /* The safety button updates its kept rectangle on the next UI tick. */
+    await page.waitForFunction(() => {
+      const b = document.querySelector('[data-nml-badge="28"]')?.getBoundingClientRect();
+      const p = window.__btWheelPlate;
+      return window.__btWheelMini?.left === 188 && b && p && b.top === p.top && b.width === p.width;
+    });
+    const small = await page.evaluate(() => {
+      const p = window.__btWheelPlate, tip = document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2);
+      return { plate: window.__btMinimap.plate, risk: !!tip?.closest('[data-plate-tap]'),
+        right: document.querySelector('[data-hudframe]').getBoundingClientRect().right };
+    });
+    rec.ok('320 px keeps the safety text and its own rules tap', small.right === 188 && small.risk &&
+      small.plate.fits && small.plate.safety === 'pvp' && small.plate.sub.includes('28'), small);
+    await page.evaluate(() => { delete window.__btPlaceHold; });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => window.__btWheelMini?.h === 132 && !document.querySelector('[data-hud-joined], [data-map-place]'));
+    rec.ok('landscape restores the separate map and its plate', await page.evaluate(() =>
+      window.__btWheelPlate.left >= window.__btWheelMini.left));
+    await safe(59);
+    await page.setViewportSize({ width: 430, height: 932 });
+    await page.waitForFunction(() => window.__btWheelMini?.left === 298 && window.__btWheelMini?.top === 59 &&
+      document.elementFromPoint(145, 145)?.closest('[data-map-place]'));
+    await page.touchscreen.tap(145, 145);
+    const opened = await page.waitForSelector('[data-world-map]', { timeout: 15000 }).then(() => true, () => false);
+    rec.ok('the relocated label opens the full map after rotating back', opened);
   } finally {
     if (stop) stop();
     await P.ctx.close();

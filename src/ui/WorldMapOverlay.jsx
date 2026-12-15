@@ -236,7 +236,7 @@ export function WorldMapOverlay({ stateRef }) {
                (wheelMinimap.js mapPins, the box's own px); a tap on one puts
                up "Remove the red pin?" (PinCards.jsx), anywhere else opens
                the map.  A click a key made (detail 0) opens the map. */
-            if (e && e.detail !== 0 && mapPinsOn()) {
+            if (e && e.detail !== 0 && e.clientX >= rect.left && mapPinsOn()) {
               let c = null;
               try { const mm = window.__btMinimap; c = miniPinAt(mm && mm.mapPins, e.clientX - rect.left, e.clientY - rect.top, rect.k || 1); } catch (er) { c = null; }
               if (c) { pinAskOpen('remove', c); return; }
@@ -247,10 +247,17 @@ export function WorldMapOverlay({ stateRef }) {
             setOpen(true);
           }}
           style={{ position: 'fixed', left: rect.left, top: rect.top, width: rect.w, height: rect.h, zIndex: 45,
+            overflow: 'visible', WebkitAppearance: 'none',
             background: 'transparent', border: 0, padding: 0, margin: 0, cursor: 'pointer', touchAction: 'manipulation',
             '--key-x': ((rect.mark ? rect.mark.x + rect.mark.w : 26) + 3) + 'px',
             '--key-y': (rect.mark ? rect.mark.y : 73) + 'px' }}
-        />
+        >
+          {/* v2.3.7244: the location row moved, but still opens the map.
+              The safety rules tap stays above it when the player is at risk. */}
+          {rect.place ? <span data-map-place="" style={{ position: 'absolute',
+            left: rect.place.left - rect.left, top: rect.place.top - rect.top,
+            width: rect.place.width, height: rect.place.height }} /> : null}
+        </button>
       )}
       {/* v2.3.6860 (card MN step 1): the owner's gear, Settings, beside the
           minimap as the wireframe draws it -- placed off the minimap's own

@@ -121,6 +121,7 @@ import { BT_AUDIO } from '@/data/gameDisplay.js';
 import { landLook } from '@/data/wheelLands.js';           /* v2.3.3108: the plate's land colour */
 import { landIconTexture, holdLandIcons, releaseLandIcons } from '../wheelSignposts.js';   /* v2.3.3108: the plate's icon */
 import { wheelBuildingIconTexture, holdBuildingIcons, releaseBuildingIcons } from '../wheelBuildingIcons.js';   /* v2.3.3522: each building's picture */
+import { MAP_BOTTOM as MAP_BOT, MAP_EDGE as FRAME, PHONE_HUD_H, PLACE_ROW_Y, phoneHudWidth } from '@/ui/wheelMiniSize.js';
 import { WHEEL_MINI_PX, wheelMiniK, WHEEL_MINI_WINDOW, WHEEL_MINI_DESK_WINDOW } from '@/ui/wheelMiniSize.js';   /* v2.3.3986: twice as big on a computer */
 import { winVw } from '@/ui/mobile/playViewport.js';   /* v2.3.7180: cached window width */
 import { leanGraphics } from '../gfxLean.js';   /* v2.3.4080: the lines' building lists let go once drawn (~1 MB of the heap) */
@@ -135,7 +136,7 @@ export const WHEEL_BOX = WHEEL_MINI_PX;   /* a side (v2.3.3108: across; and tall
    v2.3.3986: slimmer -- the map's window 98 (was 92), the plate 29 px tall
    (was 33), on the frame's charcoal */
 export const WHEEL_H = WHEEL_BOX;
-const MAP_BOT = 98, PLATE_GAP = 2, PLATE_PAD = 3;
+const PLATE_GAP = 2, PLATE_PAD = 3;
 const TITLE_PX = 13, SUB_PX = 11, MIN_PX = 11, ICON_PX = 14, ICON_GAP = 4;
 const C_PLATE = 0x141d22, C_SUB = 0xeac675, C_TITLE = 0xf7f2e7;
 export const WHEEL_WINDOW = WHEEL_MINI_WINDOW;  /* game px across the box on a phone: about three zones (v2.3.3986: 4,800 on a computer) */
@@ -155,7 +156,7 @@ const C_PLAYER = 0xf4f0e7, C_OTHER = 0x58b97b, C_MONSTER = 0xe35d5b;
    soft shadow -- the owner's "thin charcoal or muted gold border, gentle
    corner rounding".  The charcoal runs on under the map as the plate's
    ground. */
-const FRAME = 3, R_BOX = 12, R_IN = R_BOX - FRAME, C_KEYLINE = 0x0b1013, C_CHAR = 0x1c2328;
+const R_BOX = 12, R_IN = R_BOX - FRAME, C_KEYLINE = 0x0b1013, C_CHAR = 0x1c2328;
 /* v2.3.3986: the lands' wash (the world's warm ground, faint: their flat
    colours softened toward it) and the window's gentle inner shade */
 const C_WASH = 0x6e6852, WASH_A = 0.2;
@@ -280,24 +281,15 @@ export class WheelMinimap {
     this._cx = []; this._cy = []; this._cn = [];
     this._monOut = { dots: 0, groups: 0, big: 0, bosses: 0, inBox: 0 };
 
-    /* v2.3.3986: a SOFT shadow (was one 2 px ring at 0.45): three faint
-       rounded rects, each wider, a touch low, so the box lifts off the world */
-    const shadow = new Graphics();
-    for (const [g, a] of [[4, 0.08], [2.5, 0.12], [1.2, 0.2]]) {
-      shadow.roundRect(-g, -g + 1.5, WHEEL_BOX + 2 * g, WHEEL_H + 2 * g, R_BOX + g).fill({ color: 0x000000, alpha: a });
-    }
-    /* v2.3.7244: back the top edge through the screen corner, with
-       one pixel under the status area for canvas resampling at 3x.
-       Keep the gold rim and the map's clipping window round. */
-    const bg = new Graphics().rect(R_BOX, -1, WHEEL_BOX - R_BOX, R_BOX + 1).fill(C_KEYLINE)
-      .roundRect(0, 0, WHEEL_BOX, MAP_BOT + R_IN, R_BOX).fill(C_SEA);
-    this.root.addChild(shadow, bg);
+    this._frameShadow = new Graphics();
+    this._frameBack = new Graphics();
+    this.root.addChild(this._frameShadow, this._frameBack);
     this.clip = new Container();
     this.root.addChild(this.clip);
     this.pan = new Container();
     this.clip.addChild(this.pan);
     /* v2.3.3108: the map's window only -- the plate below is the frame's */
-    const mask = new Graphics().roundRect(0, 0, WHEEL_BOX, MAP_BOT + R_IN, R_BOX).fill(0xffffff);
+    const mask = this._windowMask = new Graphics();
     this.root.addChild(mask);
     this.clip.mask = mask;
     this.lines = new Graphics();     /* roads, river, railway: drawn once */
@@ -330,26 +322,14 @@ export class WheelMinimap {
        just inside it -- so the box reads as a panel, not a hole in the world */
     /* v2.3.3108: the box is B across and WHEEL_H tall; the map's window
        (the cut) ends at MAP_BOT and the slate runs on below it as the plate */
-    const B = WHEEL_BOX, H = WHEEL_H, IN = B - 2 * FRAME, MH = MAP_BOT - FRAME;
+    const IN = WHEEL_BOX - 2 * FRAME, MH = MAP_BOT - FRAME;
     /* v2.3.3986: the window's gentle inner shade, over the map's edge and
        under the frame: two faint dark rings just inside it */
     const shade = new Graphics();
     shade.roundRect(FRAME + 1, FRAME + 1, IN - 2, MH - 2, R_IN - 1).stroke({ width: 2, color: 0x000000, alpha: 0.2 })
       .roundRect(FRAME + 3, FRAME + 3, IN - 6, MH - 6, R_IN - 3).stroke({ width: 2.5, color: 0x000000, alpha: 0.07 });
     this.root.addChild(shade);
-    /* v2.3.3986: the slim frame (FRAME's note): charcoal with the window cut
-       out of it, the keyline round its outside, the muted-gold line its
-       inside px, on whole px of the box so each line is one px of colour */
-    const border = new Graphics();
-    border.roundRect(0, 0, B, H, R_BOX).fill(C_CHAR)
-      .roundRect(FRAME, FRAME, IN, MH, R_IN).cut();
-    border.roundRect(0.5, 0.5, B - 1, H - 1, R_BOX - 0.5).stroke({ width: 1, color: C_KEYLINE });
-    border.roundRect(FRAME - 0.5, FRAME - 0.5, IN + 1, MH + 1, R_IN + 0.5).stroke({ width: 1, color: C_FRAME, alpha: 0.92 });
-    /* the plate: a darker well in the charcoal, as the bars' inset readouts
-       (v2.3.3986: no rim of its own) */
-    const PT = MAP_BOT + PLATE_GAP, PH = H - PLATE_PAD - PT;
-    border.roundRect(PLATE_PAD, PT, B - 2 * PLATE_PAD, PH, R_IN - 3).fill(C_PLATE);
-    this._plateBox = { x: PLATE_PAD, y: PT, w: B - 2 * PLATE_PAD, h: PH };
+    const border = this._frameBorder = new Graphics();
     /* the "tap me" mark: two corner arrows, bottom left (v2.3.3009: inside
        the frame) */
     const expand = new Graphics();
@@ -411,7 +391,9 @@ export class WheelMinimap {
       fontFamily: 'Source Sans 3, sans-serif', fontSize: SUB_PX, fontWeight: '700', fill: C_SUB,
     } });
     this.plateSub.anchor.set(0.5, 0.5);
-    this.plate.addChild(this.plateIcon, this.plateTitle, this.plateSub);
+    this._plateTrim = new Graphics();
+    this.plate.addChild(this._plateTrim, this.plateIcon, this.plateTitle, this.plateSub);
+    this._setFrame(0);
     this.root.addChild(this.plate);
     this._plateKey = '';
     this._plateOut = null;
@@ -468,6 +450,44 @@ export class WheelMinimap {
     if (this._doorsFor) this._buildTown(this._doorsFor);
   }
 
+  /* v2.3.7244: only the frame and label move. The same map, pins, quest
+     edges and player stay in the original 132 x 101 window. At width
+     zero use the separate map with its plate underneath. */
+  _setFrame(width) {
+    this._hudWidth = width;
+    const B = WHEEL_BOX, H = width ? PHONE_HUD_H : WHEEL_H;
+    this._height = H;
+    const IN = B - 2 * FRAME, MH = MAP_BOT - FRAME;
+    const shadow = this._frameShadow.clear(), bg = this._frameBack.clear();
+    const border = this._frameBorder.clear(), mask = this._windowMask.clear();
+    if (width) {
+      bg.rect(-width, -1, B + width, H + 1).fill(0x0b1a28);
+      mask.roundRect(FRAME, FRAME, IN, MH, R_IN).fill(0xffffff);
+      border.rect(0, 0, B, H).fill(C_KEYLINE);
+      this._plateBox = { x: -width + 5, y: PLACE_ROW_Y, w: width - 10, h: H - FRAME - PLACE_ROW_Y };
+    } else {
+      for (const [g, a] of [[4, 0.08], [2.5, 0.12], [1.2, 0.2]]) {
+        shadow.roundRect(-g, -g + 1.5, B + 2 * g, H + 2 * g, R_BOX + g).fill({ color: 0x000000, alpha: a });
+      }
+      bg.rect(R_BOX, -1, B - R_BOX, R_BOX + 1).fill(C_KEYLINE);
+      mask.roundRect(0, 0, B, MAP_BOT + R_IN, R_BOX).fill(0xffffff);
+      border.roundRect(0, 0, B, H, R_BOX).fill(C_CHAR);
+      const y = MAP_BOT + PLATE_GAP;
+      this._plateBox = { x: PLATE_PAD, y, w: B - 2 * PLATE_PAD, h: H - PLATE_PAD - y };
+    }
+    bg.roundRect(0, 0, B, width ? H : MAP_BOT + R_IN, R_BOX).fill(C_SEA);
+    border.roundRect(FRAME, FRAME, IN, MH, R_IN).cut();
+    if (!width) {
+      border.roundRect(0.5, 0.5, B - 1, H - 1, R_BOX - 0.5).stroke({ width: 1, color: C_KEYLINE });
+      const p = this._plateBox;
+      border.roundRect(p.x, p.y, p.w, p.h, R_IN - 3).fill(C_PLATE);
+    }
+    border.roundRect(FRAME - 0.5, FRAME - 0.5, IN + 1, MH + 1, R_IN + 0.5).stroke({ width: 1, color: C_FRAME, alpha: 0.92 });
+    this.north.y = width ? FRAME + NORTH_R : NORTH_Y;
+    this._plateKey = null;
+    this._rectFor = '';
+  }
+
   /* v2.3.3108: the name plate's two lines, redrawn only when they change.
      `w` the worker's words for the spot under you ({title, sub}), kept while
      you are over open water (no land, no words) so the plate never blinks;
@@ -510,21 +530,51 @@ export class WheelMinimap {
     /* fit: a long name ("Electric Foundry") steps down to the 11 px floor,
        and only past that is it narrowed */
     const iconW = icon ? ICON_PX + ICON_GAP : 0;
-    let px = TITLE_PX;
+    const joined = !!this._hudWidth;
+    const safe = joined && !safety && /^safe\b/i.test(sub);
+    const trim = this._plateTrim.clear();
+    let px = joined ? 15 : TITLE_PX, subPx = joined ? 13 : SUB_PX;
     T.style.fontSize = px; T.scale.x = 1;
-    while (px > MIN_PX && iconW + T.width > avail) { px -= 0.5; T.style.fontSize = px; }
-    if (iconW + T.width > avail) T.scale.x = (avail - iconW) / T.width;
-    U.style.fontSize = SUB_PX; U.scale.x = 1;
-    if (U.width > avail) U.scale.x = avail / U.width;
-    const rowW = iconW + T.width;
-    const x0 = P.x + (P.w - rowW) / 2, y1 = P.y + P.h * 0.32, y2 = P.y + P.h * 0.74;
-    I.x = Math.round(x0); I.y = Math.round(y1);
-    T.x = Math.round(x0 + iconW); T.y = Math.round(y1);
-    U.x = Math.round(P.x + P.w / 2); U.y = Math.round(y2);
+    U.style.fontSize = subPx; U.scale.x = 1;
+    const gap = joined && sub ? (safe ? 37 : 22) : 0;
+    if (joined) {
+      /* One line, including the worker's entire safety message. Shrink
+         the text together before narrowing either part on a small phone. */
+      const room = avail - iconW - gap;
+      while (px > MIN_PX && T.width + U.width > room) {
+        px -= 0.5;
+        subPx = Math.max(MIN_PX, px - 2);
+        T.style.fontSize = px; U.style.fontSize = subPx;
+      }
+      const ratio = Math.min(1, room / Math.max(1, T.width + U.width));
+      T.scale.x = U.scale.x = ratio;
+      const x = Math.round(P.x + (P.w - iconW - T.width - gap - U.width) / 2);
+      const y = Math.round(P.y + P.h / 2);
+      I.x = x; T.x = x + iconW; U.x = Math.round(T.x + T.width + gap + U.width / 2);
+      I.y = T.y = U.y = y;
+      const line = Math.round(T.x + T.width) + 11;
+      if (sub) trim.rect(line, y - 6, 1, 12).fill(0x526b7c);
+      if (safe) {
+        const mid = line + 16;
+        trim.poly([mid - 5, y - 5, mid, y - 7, mid + 5, y - 5, mid + 4, y + 2, mid, y + 6, mid - 4, y + 2])
+          .fill(0x73542a).stroke({ width: 1.3, color: C_SUB, join: 'round' });
+        trim.moveTo(mid - 2, y - 1).lineTo(mid - 0.5, y + 1).lineTo(mid + 2, y - 3)
+          .stroke({ width: 1.4, color: 0xffedb4, cap: 'round', join: 'round' });
+      }
+    } else {
+      while (px > MIN_PX && iconW + T.width > avail) { px -= 0.5; T.style.fontSize = px; }
+      if (iconW + T.width > avail) T.scale.x = (avail - iconW) / T.width;
+      if (U.width > avail) U.scale.x = avail / U.width;
+      const x0 = P.x + (P.w - iconW - T.width) / 2, y1 = P.y + P.h * 0.32, y2 = P.y + P.h * 0.74;
+      I.x = Math.round(x0); I.y = Math.round(y1);
+      T.x = Math.round(x0 + iconW); T.y = Math.round(y1);
+      U.x = Math.round(P.x + P.w / 2); U.y = Math.round(y2);
+    }
+    const rowW = iconW + T.width + (joined && sub ? gap + U.width : 0);
     this._plateOut = { title: T.text, sub: U.text, land: at ? at.region : null, icon: !!icon, red: !!safety,
       safety: safety ? safety.kind : null,   /* v2.3.4113 */
       color: '#' + Number(T.style.fill).toString(16).padStart(6, '0'),
-      titlePx: px, subPx: SUB_PX, squeezed: T.scale.x < 1 || U.scale.x < 1,
+      titlePx: px, subPx, joined, squeezed: T.scale.x < 1 || U.scale.x < 1,
       fits: rowW <= avail + 0.5 && U.width <= avail + 0.5, y: P.y, h: P.h };
     return this._plateOut;
   }
@@ -784,6 +834,8 @@ export class WheelMinimap {
     /* v2.3.3986: the box's scale (_setK) */
     const K = wheelMiniK();
     if (K !== this._k) this._setK(K);
+    const width = K === 1 && phoneHudWidth === Math.round(cssW - WHEEL_BOX) ? phoneHudWidth : 0;
+    if (width !== this._hudWidth) this._setFrame(width);
     const SCALE = this.sc;
     /* a new map is a new Wheel (left and come back): its overview is a new
        canvas too */
@@ -1144,10 +1196,11 @@ export class WheelMinimap {
         const c = (canvas || document.querySelector('canvas')).getBoundingClientRect();
         /* v2.3.3986: in CSS px -- the box's own units times K */
         const mk = K === 1 ? EXPAND_MARK : { x: EXPAND_MARK.x * K, y: EXPAND_MARK.y * K, w: EXPAND_MARK.w * K, h: EXPAND_MARK.h * K };
-        this._rect = { left: Math.round(c.left + this.root.x), top: Math.round(c.top + this.root.y), w: WHEEL_BOX * K, h: WHEEL_H * K, mark: mk, k: K };
+        this._rect = { left: Math.round(c.left + this.root.x), top: Math.round(c.top + this.root.y), w: WHEEL_BOX * K, h: this._height * K, mark: mk, k: K };
         /* v2.3.3108: the plate's own box, where a land's banner docks */
         const pb = this._plateBox;
         this._plateRect = { left: this._rect.left + pb.x * K, top: this._rect.top + pb.y * K, width: pb.w * K, height: pb.h * K };
+        if (this._hudWidth) this._rect.place = this._plateRect;
       }
       window.__btWheelMini = this._rect;
       window.__btWheelPlate = this._plateRect;
@@ -1179,7 +1232,7 @@ export class WheelMinimap {
           /* v2.3.3986: the frame's look, its corners' radius and its two lines' colours */
           frameLook: { radius: R_BOX * K, keyline: C_KEYLINE, band: C_CHAR, gold: C_FRAME },
           /* v2.3.3108: the map's window ends here, and the plate's two lines */
-          h: WHEEL_H * K, mapBottom: MAP_BOT * K,
+          h: this._height * K, mapBottom: MAP_BOT * K,
           plate: plate ? { ...plate, y: plate.y * K, h: plate.h * K, titlePx: plate.titlePx * K, subPx: plate.subPx * K, rect: this._plateRect || null } : null,
           /* v2.3.3522: + whose road it is and where it leads (game/questWays.js) */
           star: this._starAt ? { x: Math.round(this._starAt.x * K), y: Math.round(this._starAt.y * K) } : null,   /* v2.3.3872: the star in the box (mp-starcue) */
@@ -1195,7 +1248,7 @@ export class WheelMinimap {
              (degrees, 0 east, 90 south) and how far, game px */
           home: home && K !== 1 ? { ...home, x: home.x == null ? null : home.x * K, y: home.y == null ? null : home.y * K } : home,
           /* v2.3.3065: the north bead, in the box (its middle and radius) */
-          north: { x: this.north.x * K, y: this.north.y * K, r: NORTH_R * K, up: NORTH_UP * K, text: 'N', visible: !!this.north.visible },
+          north: { x: this.north.x * K, y: this.north.y * K, r: NORTH_R * K, up: (this._hudWidth ? 0 : NORTH_UP) * K, text: 'N', visible: !!this.north.visible },
           /* v2.3.3146: the town's buildings drawn (game px boxes, their size in
              the box, their doors), and whether the town's square still shows */
           buildings: this._bld.map((b) => (K === 1 ? { ...b } : { ...b, w: b.w * K, h: b.h * K, iconX: b.iconX * K, iconY: b.iconY * K })), townMark: !!this.townMark.visible,

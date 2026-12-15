@@ -43,7 +43,8 @@ import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, fr
 import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
 import { hudShortLive, barNumText, headBox } from '@/game/topBar.js';   /* v2.3.6946 */
 import { headSizeLive, headShare } from '@/game/topBar.js';   /* v2.3.6957: the portrait 15% smaller (card OG part 36) */
-import { wheelMiniBox } from '@/ui/wheelMiniSize.js';
+import { wheelMiniBox, WHEEL_MINI_PX, PHONE_HUD_H, setPhoneHudWidth } from '@/ui/wheelMiniSize.js';
+import { isWheelTrialZone } from '@/game/worldTrial.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
 import { portraitSrc } from '@/ui/mobile/sheet/portraitStore.js';
@@ -60,7 +61,7 @@ import { fineInput } from '@/game/deviceProfile.js';
 import { devHold } from './devDoor.js';
 import { crispHeadOn, CRISP_HEAD_PX } from '@/game/crispHead.js';   /* v2.3.6959: the crisp head (card OG part 38) */
 import { hudFlushLive, HUD_FLUSH_ATTR } from '@/game/hudCorner.js';   /* v2.3.6950: hard in the corner (`?hudflush=0` the 8 px) */
-import { hudRingLive, ringGroup } from '@/game/topBar.js';
+import { hudRingLive, ringGroup, phoneRingGroup } from '@/game/topBar.js';
 import { RingHud } from './RingHud.jsx';
 import './hudArt.css';
 
@@ -81,7 +82,7 @@ function scaleNow(out) {
     : null;
   /* v2.3.6934: the room from the HUD's left to the minimap's air (bigHud.js hudScale's own sum; kept sizes, never measured) */
   const avail = worldW > 0 ? worldL + worldW - wheelMiniBox() - 16 : Infinity;
-  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short, avail };
+  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short, avail, worldW };
 }
 
 /* QA only: what the HUD shows and where, for mp-hudframe */
@@ -172,7 +173,20 @@ export default function HudFrame({ live, rpg, hud }) {
   /* v2.3.7240: one footprint for the button, the status chips and QA. Keep
      geometry stable while the game changes a value or the portrait. */
   const ring = hudRingLive();
+  /* v2.3.7244: only the upright phone's full map meets the portrait.
+     Side panels, desktop and the smaller indoor map keep their own fit. */
+  const flush = hudFlushLive();
+  const joinedWidth = ring && flush && sc.big && !sc.short && sc.worldW >= 300 && sc.worldW <= 540
+    && sc.worldW < winVh() && isWheelTrialZone(live?.currentZone) ? Math.round(sc.worldW) - WHEEL_MINI_PX : 0;
+  React.useLayoutEffect(() => {
+    setPhoneHudWidth(joinedWidth);
+    return () => setPhoneHudWidth(0);
+  }, [joinedWidth]);
   const { g, head, fk, W } = useMemo(() => {
+    if (joinedWidth) {
+      const g = phoneRingGroup(joinedWidth, PHONE_HUD_H);
+      return { g, head: g.head, fk: g.fk };
+    }
     const g0 = out ? barsGroup({ k: sc.k, avail: sc.avail, short: shortOn, head: headShare(headSizeLive()) }) : null;
     if (ring && g0) {
       const g = ringGroup(g0);
@@ -183,7 +197,7 @@ export default function HudFrame({ live, rpg, hud }) {
     const fk = g ? g.fk : sc.k;
     const head = shortOn ? headBox(fk, W) : null;
     return { g, head, fk, W };
-  }, [out, shortOn, ring, sc.k, sc.avail]);
+  }, [out, shortOn, ring, sc.k, sc.avail, joinedWidth]);
   const k = g ? g.k : sc.k;
   const stackPx = g ? groupStack(g) : frameStack(k);
   const besideLeft = sc.short ? (g ? groupBesideLeft(g) : frameBesideLeft(k)) : null;
@@ -202,7 +216,6 @@ export default function HudFrame({ live, rpg, hud }) {
   }, [stackPx, besideLeft]);
   /* v2.3.6950 (card OG part 30): the HUD hard in the screen's corner, its backing
      under the notch (hudArt.css html[data-hudflush="1"]; game/hudCorner.js) */
-  const flush = hudFlushLive();
   useEffect(() => {
     if (!flush) return undefined;
     try { document.documentElement.setAttribute(HUD_FLUSH_ATTR, '1'); } catch (e) { return undefined; }
@@ -238,6 +251,7 @@ export default function HudFrame({ live, rpg, hud }) {
       className="bt-hudart bt-hudframe"
       style={{ '--ha-k': String(k), width: g ? g.w + 'px' : px(F.W, k), height: g ? g.h + 'px' : px(F.H, k) }}
       data-hudframe-out={out ? '1' : '0'}
+      data-hud-joined={joinedWidth ? '1' : undefined}
       data-charhud-box="1"
       data-hudframe="1"
       data-dev-door="1"

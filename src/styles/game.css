@@ -8199,7 +8199,28 @@ html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
    262 art pixels. Back both ends under the painted rim, below the low
    centre rail. The border box includes both grips at every width. */
 .bt-pad-shell{
-  background:linear-gradient(#202326,#0A1419) bottom/100% 40% no-repeat border-box;
+  background:linear-gradient(transparent 60%,#202326 60%,#0A1419) border-box;
+}
+/* v2.3.7244: extend the straight leather and steel rails to the left
+   edge. Use the housing's own top and bottom strips at the same scale
+   (860 x 262 art, 110 x 221 grip). Leave the circular stick well intact. */
+.bt-pad-grip{
+  position:absolute;left:0;bottom:0;pointer-events:none;
+  overflow:hidden;
+  background:var(--pad-leather) 38% bottom/781.82% 118.55% no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
+  mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
+}
+.bt-pad-grip::after{
+  content:'';position:absolute;inset:0 0 37.5%;
+  background:var(--pad-leather) 83% top/781.82% 241% no-repeat;
+}
+.bt-pad-grip::before{
+  content:'';position:absolute;top:0;bottom:0;left:0;width:19%;z-index:1;
+  background:linear-gradient(90deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
+  clip-path:polygon(0 0,100% 9.5%,100% 89%,0 100%);
 }
 @media not (pointer:fine){
   html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}

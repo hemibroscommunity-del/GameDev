@@ -103,7 +103,8 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 
 ## Part 49, tag 7244, 2026-12-15, screen corners
 
-- [x] Close the gaps behind the HUD, minimap and controller where they meet the edges of the play area. Keep the rounded rims, button positions and dashboard height.
+- [x] Join the portrait phone HUD and minimap in a single 101 px frame. Keep the map window at its original scale and put the location and safety message in one line below the gauges.
+- [x] Extend the controller's metal rim straight down the left side to the dashboard. Keep the stick round, with the same touch positions and dashboard height.
 - [x] Check the rendered corners with the dashboard open and folded in mp-screencorners. Check the alternate HUD in mp-hudframe.
 
 ## What never changes
