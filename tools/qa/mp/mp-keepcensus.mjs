@@ -72,6 +72,24 @@ const SETTLE_MS = 4000;
 /* the folders the card keeps (its "Stop after"), first in the table */
 const KEPT_FIRST = ['/sprites', '/ui', '/sfx', '/icons', '/world/objects'];
 const STAGES = ['load', 'land', 'fight', 'home', 'windows'];
+/* v2.3.6745 (card KEEP part 6): a SUB-FOLDER is a folder for rule 2 (the
+   orchestrator's reading): a family under /sprites is kept by its own block
+   ('/sprites/traits/*') when its own count is 0, without waiting for all of
+   /sprites.  Each gets a row here, the folder whole and each folder in it
+   (/sprites/traits/cape ...), with its requests for files not shipped (a
+   bare ask for a file the build does not hold: safe under a year's keep,
+   since the file, once added, is asked for at its version). */
+const SUB_FOLDERS = ['/sprites/traits'];
+const subFoldersOf = (address) => {
+  const out = [];
+  for (const s of SUB_FOLDERS) {
+    if (!address.startsWith(s + '/')) continue;
+    out.push(s);
+    const kind = address.slice(s.length + 1).split('/')[0];
+    if (kind && address.slice(s.length + 1).includes('/')) out.push(s + '/' + kind);
+  }
+  return out;
+};
 
 /* the ground quiet: nothing in flight and no piece back for 5 s (mp-membudget's waitGroundQuiet) */
 async function waitGroundQuiet(P, ms = 30000) {
@@ -152,6 +170,8 @@ function tally(reqs, table, familyOf) {
   const blank = () => ({ n: 0, table: 0, hand: 0, bare: 0, files: new Set() });
   const byFolder = new Map(), byFamily = new Map(), none = new Map(), byStage = new Map();
   const handKeys = new Map(), elsewhere = new Map(), missing = new Map();
+  const bySub = new Map();   /* v2.3.6745: the sub-folders' rows */
+  const subOf = (f) => bySub.get(f) || (bySub.set(f, { ...blank(), missing: 0 }), bySub.get(f));
   for (const r of reqs) {
     /* another site (the fonts, the catalogue): not the game's to keep */
     if (!r.own) { elsewhere.set(r.host, (elsewhere.get(r.host) || 0) + 1); continue; }
@@ -165,6 +185,7 @@ function tally(reqs, table, familyOf) {
       /* a file that does not ship, answered by the page's fallback (or a 404) */
       const f = folderOf(c.address);
       if (r.missing) { const d = c.address.replace(/[^/]+$/, '*'); missing.set(d, (missing.get(d) || 0) + 1); }
+      if (r.missing) for (const s of subFoldersOf(c.address)) subOf(s).missing++;
       else none.set(f, (none.get(f) || 0) + 1);
       continue;
     }
@@ -172,6 +193,7 @@ function tally(reqs, table, familyOf) {
     const e = byFolder.get(f) || blank();
     e.n++; e[c.kind]++; e.files.add(c.address);
     byFolder.set(f, e);
+    for (const s of subFoldersOf(c.address)) { const g = subOf(s); g.n++; g[c.kind]++; g.files.add(c.address); }
     const fam = familyOf.get(c.address) || '(a sprite bot twin)';
     const g = byFamily.get(fam) || { ...blank(), folder: f };
     g.n++; g[c.kind]++; g.files.add(c.address);
@@ -187,7 +209,7 @@ function tally(reqs, table, familyOf) {
       handKeys.set(hk, (handKeys.get(hk) || 0) + 1);
     }
   }
-  return { byFolder, byFamily, none, byStage, handKeys, elsewhere, missing };
+  return { byFolder, byFamily, none, byStage, handKeys, elsewhere, missing, bySub };
 }
 
 function markdown({ t, reqs, sha, when, swings, reach }) {
@@ -220,6 +242,17 @@ function markdown({ t, reqs, sha, when, swings, reach }) {
     L.push(`| \`${f}\` | ${e.n} | ${e.files.size} | ${e.table} | ${e.hand} | ${e.bare} | ${KEPT_FIRST.includes(f) ? 'yes' : 'only if easy'} |`);
   }
   L.push(`| **all** | **${sum('n')}** | | **${sum('table')}** | **${sum('hand')}** | **${sum('bare')}** | |`);
+  L.push('');
+  /* v2.3.6745: the sub-folders kept on their own (SUB_FOLDERS) */
+  L.push('## By sub-folder (a family kept by its own block, v2.3.6745)');
+  L.push('');
+  L.push('A sub-folder is kept a year (its own `_headers` block, `' + SUB_FOLDERS[0] + '/*` or one folder in it) only when its own hand + bare is 0. '
+    + '"Not shipped" counts the asks for a file the build does not hold (bare, the page\'s fallback answered): safe under a year\'s keep, since the file, once added, is asked for at its version.');
+  L.push('');
+  L.push('| sub-folder | requests | files | table | hand | bare | not shipped |');
+  L.push('|---|---:|---:|---:|---:|---:|---:|');
+  for (const [f, e] of [...t.bySub].sort((a, b) => (a[0] < b[0] ? -1 : 1))) L.push(`| \`${f}\` | ${e.n} | ${e.files.size} | ${e.table} | ${e.hand} | ${e.bare} | ${e.missing} |`);
+  if (!t.bySub.size) L.push('| (none) | 0 | 0 | 0 | 0 | 0 | 0 |');
   L.push('');
   L.push('## By family (the ranking for PR 3: a family a PR, biggest first)');
   L.push('');

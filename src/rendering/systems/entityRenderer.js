@@ -5,6 +5,7 @@
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { sw, swHas, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
+import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { Assets, Cache, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's roll and jog, one readback */
 import { setTextFill, drawGripHoleCached, drawHandMaskCached } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded style.fill + cached grip/hand masks */
@@ -817,6 +818,19 @@ const TRAIT_NFT_ID = 'test-1';
    v2.3.1561: bumped — halo gains floatsAboveHair in meta.json.  A meta-only
    change still needs the bust, or a returning browser serves the cached
    meta and the halo goes on placing itself flat on the hair. */
+/* ═══ v2.3.6745: THE HEAD PIECES AT THEIR FILES' VERSIONS (card KEEP part 6) ═══
+   Every trait address (a head piece's picture, its meta.json, a hat's hair
+   mask, the NFT set) asks through assetUrl (src/game/assetUrl.js): its own
+   file's version, the first 10 characters of its bytes' SHA-256, so a
+   changed picture or placing is a new address by itself and
+   /sprites/traits/ can be kept a year.  TRAIT_VER below stays only for the
+   body's own files under /sprites/player/ and /sprites/player-naked/ (a
+   family of their own), and for a hat's hair mask (_loadHairMaskDir: a
+   server suite runs that function with the key; a phone asks for the
+   mask's 256-colour twin, at the twin's own version: p256.js).  A retry's bust (`&r=`, a later round's `&g=`)
+   joins the address as its second field, or its first where assetUrl gave
+   no version (his beard's own folder, newBro.js traitDir). */
+const _bustOn = (url, bust) => (bust ? url + (url.indexOf('?') >= 0 ? '&' : '?') + bust.replace(/^[&?]/, '') : url);
 const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
@@ -933,7 +947,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(`${traitDir(category, id)}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
+  fetch(_bustOn(assetUrl(`${traitDir(category, id)}/meta.json`), bust), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (timer) clearTimeout(timer); if (j) { e.meta = _traitMetaLean(j); return; } again(); })
     .catch(() => { if (timer) clearTimeout(timer); again(); });
@@ -981,7 +995,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(`${traitDir(category, id)}/${dir}.png?v=${TRAIT_VER}${bust}`, 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js) */
+  return loadCroppedStrip(_bustOn(assetUrl(`${traitDir(category, id)}/${dir}.png`), bust), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];
@@ -4460,7 +4474,7 @@ function _ensureHairMaskLoaded(hatId) {
    `?retrylooks=0` (P1's switch, shared) is the game as it was. */
 const HAIR_MASK_ROUNDS = 10;
 function _loadHairMaskDir(e, hatId, dir, round) {
-  const url = `/sprites/traits/headwear/${hatId}/hairmask/${dir}.png?v=${TRAIT_VER}${round > 0 ? `&g=${round}` : ''}`;
+  const url = `/sprites/traits/headwear/${hatId}/hairmask/${dir}.png?v=${TRAIT_VER}${round > 0 ? `&g=${round}` : ''}`;   /* v2.3.6745 (card KEEP part 6): LEFT with its hand key -- server/test/loader-retries.test.mjs 5 runs this function in a sandbox with TRAIT_VER; a phone asks for its 256-colour twin, at the twin's own version (p256.js p256Twin) */
   return timeLimit(Assets.load(url), (_traitRetryOn && _looksRetryOn) ? TRAIT_LOAD_TIMEOUT_MS : 0, (t) => _takeHairMask(e, dir, t, url))
     .then((t) => _takeHairMask(e, dir, t, url))
     .catch(() => {
@@ -4969,12 +4983,12 @@ let _traitLoadStarted = false;
 function _ensureTraitTextures() {
   if (_traitLoadStarted) return;
   _traitLoadStarted = true;
-  fetch(`/sprites/traits/nft/${TRAIT_NFT_ID}/meta.json?v=${TRAIT_VER}`)
+  fetch(assetUrl(`/sprites/traits/nft/${TRAIT_NFT_ID}/meta.json`))   /* v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (j) _traitMeta = j; })
     .catch(() => {});
   for (const dir of Object.keys(_traitTex)) {
-    Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)
+    Assets.load(assetUrl(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png`))
       .then(t => {
         _traitTex[dir] = t;
         if (t && t.source) {
