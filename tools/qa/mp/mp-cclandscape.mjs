@@ -121,7 +121,10 @@ const tabState = (P) => P.page.evaluate(() => {
        the cap it scrolls"), so a colour below them is reached by a flick: for
        a tool inside a scroller it is the scroller's box that must be in the
        card; any other tool must be in the card itself. */
-    const scroller = (b) => { for (let e = b.parentElement; e && e !== card; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if (o === 'auto' || o === 'scroll') return e; } return null; };
+    /* v2.3.7380 (card TCH): or SIDEWAYS -- held sideways the palette is one
+       row of 32 px cells that scrolls left and right, the rest a flick away
+       just the same */
+    const scroller = (b) => { for (let e = b.parentElement; e && e !== card; e = e.parentElement) { const cs = getComputedStyle(e); if (/^(auto|scroll)$/.test(cs.overflowY) || /^(auto|scroll)$/.test(cs.overflowX)) return e; } return null; };
     const out = (r) => r.right > kr.right + 0.5 || r.bottom > kr.bottom + 0.5 || r.left < kr.left - 0.5 || r.top < kr.top - 0.5;
     const clipped = btns.filter((b) => { const sc = scroller(b); return out((sc || b).getBoundingClientRect()); });
     const pane = card.querySelector('.bt-cc-ink-pane').getBoundingClientRect();

@@ -22,6 +22,12 @@ import { BUILD_INFO } from '../BuildBadge.jsx';
 import { BT_AUDIO } from '@/data/index.js';   /* v2.3.4323: the creator has the session music */
 import { joinBlockReason } from '@/data/joinGate.js';   /* v2.3.2388 */
 import { checkCharName, CHAR_NAME_WORDS } from '@/game/charName.js';   /* v2.3.5622: the worker's name rule (card MOD) */
+import { sw } from '@/game/switches.js';
+/* v2.3.7380 (card TCH): the touch floor -- the ink cells, Default, the shoe
+   patterns and the editor's Flip at their floors (src/game/touchFloor.js;
+   game.css ".bt-tf").  `?touchfloor=0` (the switch table): the creator's sizes
+   and the Flip's place as before. */
+const TOUCH_FLOOR_ON = typeof location === 'undefined' || !sw('touchfloor');
 /* v2.3.1143: account login -- "Already have a character?" entry point
    for a player on a NEW device, who lands on this splash with a fresh
    silent identity and needs a way in with their saved Login Key before
@@ -1026,7 +1032,7 @@ export function NameModal(props) {
      cc-random-name.webp, matching cc-random-look.webp on the Randomize
      button below it. */
   return /*#__PURE__*/React.createElement("div", {
-    className: "bt-name-modal",
+    className: "bt-name-modal" + (TOUCH_FLOOR_ON ? " bt-tf" : ""),   /* v2.3.7380: the touch floor's rules hang on bt-tf */
     ref: _modalRef   /* v2.3.2391: the keyboard-height effect writes to this */
   }, /*#__PURE__*/React.createElement("video", {
     /* v2.3.824: animated splash backdrop — the owner's painted vista as a
@@ -1329,7 +1335,20 @@ export function NameModal(props) {
        transform stays for the same reason it did on Trait Picker: it is what
        keeps the two headings' rule identical rather than one of them relying
        on how its string happens to be typed. */
-  }, say(SAY, 'nameModal.nameHeading')), /*#__PURE__*/React.createElement("input", {
+  }, say(SAY, 'nameModal.nameHeading')), /*#__PURE__*/React.createElement("div", {
+    /* ═══ v2.3.7380: THE DIE HAS ITS OWN COLUMN (card TCH; review screen 02) ═══
+       The review: "The name generator overlaps the input on four layouts ...
+       Give the 50 px die its own grid column."  The die sat ON the field,
+       absolute at its right end, with 54 px of the field's padding kept clear
+       under it: a tap landed right and a long name stopped short of it, but the
+       two boxes were one inside the other, which every automatic check (the
+       review's, and v2.3.3481's "partly covered by") reads as a covered field.
+       So the gold frame moves to this well, and inside it the field and the die
+       are two grid columns (game.css .bt-cc-namewell): the same pixels, the
+       die still inside the frame where v2.3.1251 put it on purpose, and the
+       field's box ending where the die's begins.  mp-cctouch section 1. */
+    className: "bt-cc-namewell"
+  }, /*#__PURE__*/React.createElement("input", {
     id: 'bt-cc-name-input',
     ref: _nameFieldRef,   /* v2.3.2388: the blocked button focuses this */
     value: nameInput,
@@ -1455,7 +1474,11 @@ export function NameModal(props) {
        44 square at bottom 2 -- (48 - 44) / 2 -- from game.css (the short-screen
        plate block, !important over these inline numbers); mp-ccfeet asserts
        the same relationship there. */
-    style: { position: 'absolute', right: 2, bottom: 3, width: 50, height: 50, borderRadius: 12, cursor: 'pointer',
+    /* v2.3.7380: no longer absolute: the die is the well's second grid column
+       (.bt-cc-namewell), centred on it by the grid's align-items, so the
+       bottom:3 arithmetic above is the grid's now and mp-ccsize's relationship
+       (button centre == well centre) holds by construction. */
+    style: { position: 'relative', width: 50, height: 50, borderRadius: 12, cursor: 'pointer',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }
     /* v2.3.1576: the owner PAINTED cc-random-name.webp and it was sitting
        unreferenced in public/ui/welcome/cc/ while this button drew the
@@ -1538,7 +1561,7 @@ export function NameModal(props) {
        /*#__PURE__*/React.createElement("path", {
          d: "M20.9 19.1v-4.8h-4.8",
          stroke: "url(#btCcRerollGold)", strokeWidth: "2.6",
-         strokeLinecap: "round", strokeLinejoin: "round" }))), /*#__PURE__*/React.createElement("div", {
+         strokeLinecap: "round", strokeLinejoin: "round" })))), /*#__PURE__*/React.createElement("div", {
     /* v2.3.1307: inline validation line — green check once the name
        clears the local rules, quiet guidance otherwise.  Fixed height
        so the cluster never jumps.  (Names are not unique server-side,
@@ -1702,7 +1725,12 @@ export function NameModal(props) {
          a pixel taken from a gap nobody was reading is a pixel of his boots
          back.  The gap alone still separates it from ENTER BRO TOWN, and the
          34px target is untouched. */
-      display: 'block', margin: '0 auto', minHeight: 34, padding: 0,
+      /* v2.3.7380 (card TCH; the review's 02, "Enlarge Back beneath Enter"):
+         a 44 px box, 96 wide, that still takes the 34 px of column it took --
+         4 px of it in the 4-6 px gap under ENTER, 6 in the version line, which
+         is no control -- so not a pixel comes off the bro (TRAPS §227).  Still
+         the quiet word, for the reason above. */
+      display: 'block', margin: '-4px auto -6px', minHeight: 44, minWidth: 96, padding: 0,
       background: 'none', border: 'none', cursor: 'pointer',
       fontSize: 14, fontWeight: 700, color: '#8B9895',
       fontFamily: 'Source Sans 3, sans-serif',

@@ -3028,8 +3028,10 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    version row, but both sit on z-index:1 above it and keep their own taps,
    and the version row is no control.  position:relative also puts Back above
    the bro's scaled stage, as v2.3.1527 put every control under him. */
+/* v2.3.7380: the box itself is 44 x 96 now (NameModal.jsx, its negative
+   margins keep its 34 px of column), so the ring only widens it. */
 .bt-cc-back{position:relative}
-.bt-cc-back::after{content:"";position:absolute;inset:-5px -8px}
+.bt-cc-back::after{content:"";position:absolute;inset:0 -8px}
 /* v2.3.803: menu goes ROW — vertical tab rail left, drawer right
    (owner: tabs span down vertically, the container expands to the
    right).
@@ -3707,6 +3709,28 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   box-shadow:inset 0 2px 6px rgba(3,8,16,.46),inset 0 1px 0 rgba(255,255,255,.04);
   color:#F2EDE0}
 .bt-cc-name.bt-cc-name::placeholder{color:#9FB0C2;opacity:1}
+/* ═══ v2.3.7380: THE WELL WEARS THE FRAME; THE DIE HAS ITS OWN COLUMN ═══
+   (card TCH; the review's screen 02: "Give the 50 px die its own grid
+   column".)  The frame above moves from the field to the well round it
+   (NameModal.jsx .bt-cc-namewell), and inside the well the field and the die
+   are two columns, so the field's box ends where the die's begins.  The same
+   pixels as before, by the same three numbers: the text starts 11 px inside
+   the frame's outer edge (2 of frame, 9 of padding), it stops 56 px short of
+   its right edge (2 + the die's 50 + 4) -- v2.3.2464's measured ceiling for a
+   whole "Tap to name" -- and the die's right edge is 2 px in, centred on the
+   well (align-items; it was bottom:3, (56 - 50) / 2). */
+.bt-cc-namewell{
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) 50px;align-items:center;
+  height:56px;box-sizing:border-box;
+  border:2px solid transparent;border-radius:12px;
+  background:
+    linear-gradient(180deg,#16293C 0%,#101F2F 100%) padding-box,
+    linear-gradient(180deg,#F8EAB8 0%,#DDB668 30%,#A9822F 66%,#EDD293 100%) border-box;
+  box-shadow:inset 0 2px 6px rgba(3,8,16,.46),inset 0 1px 0 rgba(255,255,255,.04)}
+.bt-cc-namewell>.bt-cc-name.bt-cc-name{
+  height:100%;min-width:0;border:0;border-radius:10px;background:none;box-shadow:none;
+  padding:0 4px 0 9px!important}
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn{justify-self:end}
 
 /* Randomize: the name well's frame at button weight. */
 .bt-cc-btn.bt-cc-randomize{
@@ -3728,12 +3752,12 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    the 40px target is unchanged either way.  Divider as a pseudo-element
    because the button carries an inline border-radius (layout, NameModal.jsx)
    and a lone border-left would curve with it. */
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn{
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn{
   background:none;border:none;box-shadow:none;color:#F4E4B8}
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn::before{
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn::before{
   content:'';position:absolute;left:0;top:9px;bottom:9px;width:1px;
   background:rgba(216,180,110,.38)}
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn:active{background:rgba(247,226,163,.10)}
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn:active{background:rgba(247,226,163,.10)}
 
 /* Reset stays the odd one out ON PURPOSE: it is the only destructive control
    in the column, so it keeps red ink and does NOT get the gold frame -- a
@@ -4757,6 +4781,21 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   z-index:2;
 }
 .bt-zone-flip:active{transform:translate(-50%,42%) scale(.94)}
+/* ═══ v2.3.7380: FLIP HANGS UNDER THE FIGURE, OFF THE BODY (card TCH) ═══
+   The review's 13: "The rotation target touches the chest selection ... Move
+   Flip just off the chest hit area.  Keep it visually attached to the
+   figure."  Measured in its picture at 390x844: the chest's zone ends 3 px
+   above the pane's foot and the button's top stood 19 px above that, and the
+   pants' legs reach the foot -- no place ON the pane is clear of every zone.
+   So the button's top sits on the pane's bottom edge, centred under him, and
+   the pane keeps room for the whole button below it (its width is 26% of
+   the pane, 44 at least; a margin's percentage is of the same column), so
+   the zone's name moves down by what the button no longer overlaps.  The
+   z-index of v2.3.2541 stays: nothing is under it now, but it costs nothing.
+   `?touchfloor=0` (.bt-tf off): as before.  mp-cctouch section 5. */
+.bt-tf .bt-zonepick{margin-bottom:calc(max(44px,26%) + 2px)}
+.bt-tf .bt-zone-flip{transform:translate(-50%,100%)}
+.bt-tf .bt-zone-flip:active{transform:translate(-50%,100%) scale(.94)}
 /* The two lines under the figure. The mockup sets them in a serif; this uses
    the panel's own family because none of the four faces the app loads
    (src/index.html) is one, and pulling a fifth over the network for one label
@@ -5394,7 +5433,10 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 @media (max-height:690px) and (orientation:portrait){
   .bt-cc-cluster{--cc-stackgap:15px}
   .bt-cc-name{height:48px}
-  .bt-cc-namewrap>.bt-cc-btn.bt-cc-btn{width:44px!important;height:44px!important;bottom:2px!important}
+  /* v2.3.7380: the well wears the frame now (.bt-cc-namewell), so it is the
+     well that comes down to 48; the die in its column, centred by the grid */
+  .bt-cc-namewell{height:48px}
+  .bt-cc-namewell>.bt-cc-btn.bt-cc-btn{width:44px!important;height:44px!important}
   .bt-cc-actions>button{min-height:46px}
 }
 /* v2.3.1251: 320px-class widths — the five tabs and five tiles keep one
@@ -5604,6 +5646,107 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   .bt-cc-panel>.bt-cc-tabs{gap:3px}
   .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:38px;gap:1px;padding-block:2px}
   .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{width:20px;height:20px}
+}
+/* ═══ v2.3.7380: THE CREATOR'S TOUCH FLOOR (card TCH; the review's 06, 07, 10 to 12) ═══
+   The owner, 2026-12-16, of the menu review: "I want you to begin building
+   this out".  The review measured 22 px ink cells "on all touch views", a 22 px
+   Default "between eye shapes and colors" and five 28 px shoe patterns; the
+   floor is src/game/touchFloor.js (36 upright, 32 sideways, 44 on a tablet;
+   40 for the patterns, a row aimed at often) and mp-cctouch measures it.
+   v2.3.3481 gave these invisible rings instead, because a reflow "would take
+   the card's picture (the owner's call)"; the owner's call is this review.
+
+   THE PICTURE STILL GETS ITS ROOM: the palette shows two rows of 36 and the
+   top 10 px of the third (the cue that it scrolls), 90 px where three rows of
+   22 were 76, so the upright card's picture gives up 14 px at 390x844; on a
+   short phone and sideways one row that scrolls sideways (below).  The rest
+   of the sixteen are one flick away (scroll-snap), and every one of them
+   opens the editor, where all sixteen are 38 px.
+   ROUND, so the drawing colours read as a different control from the fabric
+   swatches above the card (the review's 10 and 11: "Fabric and drawing colors
+   both use squares"): a tile with a tick is what the garment is dyed, a drop
+   is what you draw with.  On every device, the computer's too; only the SIZES
+   are touch-only (the review rated the computer's rows "Polish").
+
+   All of it hangs on .bt-tf (NameModal.jsx), which `?touchfloor=0` takes
+   off: the creator as it was.
+   Three groups, the same partition as touchFloor.js touchView: an upright
+   phone, a sideways phone, a tablet (a short side of 600 or more, either way
+   round).  A computer matches none and keeps its sizes. */
+.bt-tf .bt-cc-ink-chip{border-radius:50%}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px){
+  /* Four a row at 390 (the review's "four 36 px ink cells per row"): the
+     tools' side padding 5 -> 3 and a 3 px column gap make the 168 px card's
+     palette 156 wide for 4 x 36 + 3 x 3 = 153; a 320 phone's takes three. */
+  .bt-tf .bt-cc-ink-tools{padding-left:3px;padding-right:3px}
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:36px;
+    grid-template-columns:repeat(auto-fill,var(--ink-cell));grid-auto-rows:var(--ink-cell);
+    gap:4px 3px;padding:2px;scroll-padding-top:2px;scroll-snap-type:y mandatory;
+    max-height:calc(var(--ink-cell)*2 + 4px + 10px + 4px)}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  /* Default: a 36 px row across the colours' four columns, not a 22 px pill
+     (the review's 07: "Make Default a 36 px row above the eight colors").
+     Still the light well with a word in it, never a swatch (v2.3.2035). The
+     ring of v2.3.3481 goes: the box is the target now. */
+  .bt-tf .bt-cc-colors-head{height:36px}
+  .bt-tf .bt-cc-defcolor{height:36px;border-radius:18px;flex:1 1 auto;max-width:calc(var(--cc-swatch)*4 + 19px)}
+  .bt-tf .bt-cc-defcolor::after{inset:0}
+  /* Shoes: five equal cells across the card, 40 px tall, Plain first (the
+     review's 12).  The tile is a repeat, so the canvas covers its cell rather
+     than stretching: object-fit on a canvas crops, it never distorts. */
+  .bt-tf .bt-cc-ink-pats>button{height:40px}
+  .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+}
+/* A short upright phone and a sideways one: ONE row that scrolls sideways,
+   the next cell cut at the card's edge as the cue -- 40 px tall where two rows
+   of 22 were 49, which pays for most of Default's 14 (mp-cctouch at 320x568:
+   the Shirt tab keeps its whole row of shirts). */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:760px){
+  /* ...and the card's floor is its real content, not 148: the picture's 60,
+     the tools at 4 px of padding (40 + 5 + 26) and its border.  Measured at
+     320x568 on Shirt (mp-cctouch): with Default's 14 and the card held at 148
+     the shirts lost their whole row; this gives the column back 3 px more than
+     the old 22 px rows took. */
+  .bt-tf .bt-cc-ink{min-height:calc(60px + 4px + 36px + 4px + 5px + 26px + 4px + 2px)}
+  .bt-tf .bt-cc-ink-tools{padding-top:4px;padding-bottom:4px}
+  .bt-tf .bt-cc-colors-head{margin-bottom:0}
+  .bt-tf .bt-cc-ink-pal{
+    grid-template-columns:none;grid-template-rows:var(--ink-cell);grid-auto-flow:column;grid-auto-columns:var(--ink-cell);
+    justify-content:start;max-height:none;overflow-x:auto;overflow-y:hidden;
+    touch-action:pan-x;overscroll-behavior-x:contain;scroll-padding-left:2px;scroll-snap-type:x mandatory}
+}
+/* Sideways the card lies on its side, its tools beside the picture, in about
+   93 px of height: one row of 32 and the cue (the review's "Page the colors if
+   they cannot fit at 32 px"), the brushes under it as before. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:32px;
+    grid-template-columns:none;grid-template-rows:var(--ink-cell);grid-auto-flow:column;grid-auto-columns:var(--ink-cell);
+    justify-content:start;gap:4px;padding:2px;max-height:none;overflow-x:auto;overflow-y:hidden;
+    touch-action:pan-x;overscroll-behavior-x:contain;scroll-padding-left:2px;scroll-snap-type:x mandatory}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  .bt-tf .bt-cc-colors-head{height:32px}
+  .bt-tf .bt-cc-defcolor{height:32px;border-radius:16px}
+  .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
+  /* three a row in two rows of 32: five across a 667 phone's card were 12 px
+     slivers (mp-cctouch), and two rows fit its 87 px */
+  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(3,1fr);gap:4px}
+  .bt-tf .bt-cc-ink-pats>button{height:32px}
+  .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+}
+/* A tablet: 44 px, two rows of eight (the review's 06 and 10), all sixteen
+   showing where the card is that wide; a narrower card scrolls as a phone's. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:600px){
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:44px;
+    grid-template-columns:repeat(auto-fill,var(--ink-cell));grid-auto-rows:var(--ink-cell);
+    gap:4px;padding:2px;scroll-padding-top:2px;scroll-snap-type:y mandatory;
+    max-height:calc(var(--ink-cell)*2 + 4px + 10px + 4px)}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  .bt-tf .bt-cc-colors-head{height:40px}
+  .bt-tf .bt-cc-defcolor{height:40px;border-radius:20px;padding:0 24px}
+  .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
 }
 /* ═══ v2.3.3589: SPECIES, A WIDE BUTTON OVER THE OTHER NINE ═══
    Owner: "Yes make species it's own button."  A tenth tab in the 3-wide grid
