@@ -427,6 +427,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: bigHud
 - **Files**: `src/game/`: ogHud
 - **Files**: `src/game/`: topBar
+- **Files**: `src/game/`: hudCap
 - **Files**: `src/game/`: crispHead
 - **Rest of**: `src/ui/`
 - **Rest of**: `src/styles/`

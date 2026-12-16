@@ -90,6 +90,11 @@
    shows above or left of it.  Behind the frame (its stacking context's -1), never a tap.
    `?hudflush=0` (HudFrame.jsx then writes no html[data-hudflush]): the 8 px back. */
 html[data-hudflush="1"] .bt-hudframe{top:env(safe-area-inset-top,0px);left:0}
+/* v2.3.7320 (card HUDC PR 1; src/game/hudCap.js): the frame's bottom as ONE value for the cards that open under
+   it (the review's 179, 180, 182, 185, 35): its top as the two rules above place it, plus the height HudFrame.jsx
+   writes (--bt-hudframe-h, its own number, never measured).  No frame: its top, nothing under it. */
+html{--bt-hudframe-top:var(--bt-hud-base,56px);--bt-hudframe-bottom:calc(var(--bt-hudframe-top) + var(--bt-hudframe-h,0px))}
+html[data-hudflush="1"]{--bt-hudframe-top:env(safe-area-inset-top,0px)}
 html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;pointer-events:none;left:0;
   /* v2.3.7244: the outside curve spans 46 art px at 2x. Back the
      translucent straight edges too, stopping before the other curves. */
