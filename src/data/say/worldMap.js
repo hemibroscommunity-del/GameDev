@@ -17,6 +17,13 @@ export const SAY = Object.freeze({
   /* your pins */
   'worldMap.removeOne': 'Remove {pin}',
   'worldMap.removePin': 'Remove pin',
+  /* v2.3.7400: the map's pin header (game/mapPinBar.js): each button's spoken label names its colour,
+     and replacing a pin the header asks, with Blue, Red and Cancel */
+  'worldMap.removeAria': 'Remove the {pin} pin',
+  'worldMap.replaceAsk': 'Replace which pin?',
+  'worldMap.pickAria': 'Move the {pin} pin here',
+  'worldMap.cancel': 'Cancel',
+  'worldMap.cancelAria': 'Cancel: keep both pins where they are',
   /* the key */
   'worldMap.keyTown': 'town',
   'worldMap.keyCamp': 'camp',

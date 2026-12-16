@@ -75,6 +75,8 @@ import { wheelBuildingIconCanvas } from '../rendering/wheelBuildingIcons.js';   
    (worldMapPins.js); the cards that ask (PinCards.jsx) */
 import { loadPins, PIN, PIN_SLOTS, PIN_CSS, PIN_NAME, pinsUp, freePinSlot, dropPin, liftPin, mapPinsOn, isMapTap, miniPinAt, pinAskOpen } from '../game/pinSlots.js';
 import { drawMapPins } from './worldMapPins.js';
+/* v2.3.7400: the pin changes in the map's header, zoom on its own rail (card PIN; the review's screens 176 to 178) */
+import { pinBarOn, pinBarItems, pinBarPlace, frameMinW, PIN_BAR } from '../game/mapPinBar.js';
 import { PinAskCard, PinReplaceCard, PinMark } from './PinCards.jsx';
 import { deskWords } from '../game/deskWords.js';   /* v2.3.3879: the pin hint says "Click" on a computer */
 import { SAY } from '@/data/say/worldMap.js';   /* v2.3.6346: its words, in the one table (docs/specs/player-words.md, W1) */
@@ -300,6 +302,22 @@ function WorldMap({ stateRef, onClose }) {
   const [cvBox, setCvBox] = useState(null);
   /* v2.3.7101: in the phone's frame the key starts folded to a chip (it covered half the small map) */
   const [keyOpen, setKeyOpen] = useState(false);
+  /* ═══ v2.3.7400: THE PIN HEADER (game/mapPinBar.js; card PIN) ═══
+     The 2026-12-15 review: sideways "Remove red" sat on "Zoom in" (31 x 43 px), and "Replace which pin?" was a
+     card over the map's controls.  Every pin change is in the header now, zoom and ◎ on the right edge's rail,
+     which nothing else uses; replacing, the header asks with Blue, Red and Cancel.  On a computer the choice
+     takes the keyboard's focus and gives it back to the map (Esc presses Cancel).  `?pinbar=0`: as before. */
+  const bar = pinBarOn(sw('pinbar')) && mapPinsOn();
+  const asking = !!(bar && replaceAt);
+  const pickRef = useRef(null);
+  const wasAsking = useRef(false);
+  useEffect(() => {
+    if (!fineInput()) return;
+    try {
+      if (asking) { wasAsking.current = true; if (pickRef.current) pickRef.current.focus({ preventScroll: true }); }
+      else if (wasAsking.current) { wasAsking.current = false; if (cvRef.current) cvRef.current.focus({ preventScroll: true }); }
+    } catch (e) { /* no page */ }
+  }, [asking]);
 
   /* v2.3.3250: presence v2 (src/game/presence2.js) -- the worker sends the far
      players only while this map is open: say so now, keep saying so, and say
@@ -586,29 +604,79 @@ function WorldMap({ stateRef, onClose }) {
   /* a press that began in the frame and ended outside it (a drag of the map) is no tap outside */
   const outDown = useRef(false);
   const inFrame = (e) => { outDown.current = false; stop(e); };
+  /* v2.3.7400: a sideways frame is widened so its header holds the title and the chips in one row (a row of
+     their own would leave its ~173 px map too short for the rail); the header's buttons beside the title when
+     it is that wide, else a row under it (an upright phone's 312 px frame) */
+  const frameStyle = fr && bar && fr.wide ? { ...fr.frame, minWidth: frameMinW(fr.wide, fr.cap, playVw()) } : (fr && fr.frame);
+  const pb = bar ? pinBarItems(upList, asking, PIN_SLOTS) : null;
+  const pbAt = pb && pb.kind !== 'none' ? pinBarPlace(cvBox ? cvBox.ow : (fr ? fr.cap : playVw()), !!(fr && fr.wide)) : null;
+  const pbBtn = { appearance: 'none', font: 'inherit', boxSizing: 'border-box', minHeight: PIN_BAR.CHIP_H, minWidth: 44, padding: '0 12px', borderRadius: 22,
+    fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', touchAction: 'manipulation', whiteSpace: 'nowrap' };
+  const pinBar = pbAt ? (
+    <div data-world-map-pinbar={pb.kind} data-world-map-pinbar-at={pbAt}
+      data-pin-replace={pb.kind === 'replace' ? '' : undefined} role={pb.kind === 'replace' ? 'group' : undefined}
+      aria-label={pb.kind === 'replace' ? say(SAY, 'worldMap.replaceAsk') : undefined}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, flex: pbAt === 'row' ? '1 0 100%' : '0 0 auto', order: pbAt === 'row' ? 3 : 1 }}>
+      {pb.items.map((it, i) => {
+        const k = it.color, pin = k ? PIN_NAME[k].toLowerCase() : '';
+        if (it.act === 'remove') {
+          return (
+            <button key={'r' + k} type="button" data-world-map-unpin={k} aria-label={say(SAY, 'worldMap.removeAria', { pin })} onClick={removePin(k)}
+              style={{ ...pbBtn, border: `2px solid ${PIN_CSS[k]}`, background: 'rgba(17,30,35,0.94)', color: INK }}>
+              <PinMark color={k} />{upList.length > 1 ? say(SAY, 'worldMap.removeOne', { pin }) : say(SAY, 'worldMap.removePin')}
+            </button>
+          );
+        }
+        if (it.act === 'pick') {
+          return (
+            <button key={'p' + k} ref={i === 0 ? pickRef : undefined} type="button" data-pin-replace-pick={k} aria-label={say(SAY, 'worldMap.pickAria', { pin })}
+              data-enter={i === 0 ? '' : undefined} data-key={i === 0 ? 'Enter' : undefined} data-key-at={i === 0 ? 'inline' : undefined}
+              onClick={(e) => { e.stopPropagation(); pickReplace(k); }}
+              style={{ ...pbBtn, border: `2px solid ${PIN_CSS[k]}`, background: PIN_CSS[k], color: '#FFFFFF' }}>
+              <PinMark color={k} />{PIN_NAME[k]}
+            </button>
+          );
+        }
+        return (
+          <button key="cancel" type="button" data-pin-replace-cancel="" aria-label={say(SAY, 'worldMap.cancelAria')}
+            data-esc="" data-key="Esc" data-key-at="inline"   /* Esc cancels the choice, not the map (it comes after the ✕) */
+            onClick={(e) => { e.stopPropagation(); cancelReplace(); }}
+            style={{ ...pbBtn, border: '1px solid rgba(238,242,235,.24)', background: 'transparent', color: '#B9C1BF' }}>{say(SAY, 'worldMap.cancel')}</button>
+        );
+      })}
+    </div>
+  ) : null;
   const body = (
     <div
       data-world-map=""
       data-map-frame={fr ? (fr.wide ? 'wide' : 'square') : undefined}
       onPointerDown={inFrame}
       onTouchStart={stop}
-      style={fr ? fr.frame : { position: 'fixed', inset: 0, zIndex: 9200, background: '#0B161B', display: 'flex', flexDirection: 'column', touchAction: 'none' }}
+      style={fr ? frameStyle : { position: 'fixed', inset: 0, zIndex: 9200, background: '#0B161B', display: 'flex', flexDirection: 'column', touchAction: 'none' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: fr ? '6px 8px 6px 12px' : 'calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px', background: '#111E23', borderBottom: '1px solid rgba(216,170,88,0.35)' }}>
+      <div data-world-map-head="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, rowGap: 6, padding: fr ? '6px 8px 6px 12px' : 'calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px', background: '#111E23', borderBottom: '1px solid rgba(216,170,88,0.35)' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ color: BRASS, fontWeight: 800, fontSize: 16, letterSpacing: '.04em' }}>{(ZONES.wheel && ZONES.wheel.name) || say(SAY, 'worldMap.world') /* v2.3.3039: the name players see */}</div>
-          <div data-world-map-where="" style={{ color: INK, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{where ? say(SAY, 'worldMap.where', { where }) : say(SAY, 'worldMap.finding')}</div>
+          <div style={{ color: BRASS, fontWeight: 800, fontSize: 16, letterSpacing: '.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(ZONES.wheel && ZONES.wheel.name) || say(SAY, 'worldMap.world') /* v2.3.3039: the name players see */}</div>
+          {asking ? (
+            <div data-world-map-ask="" style={{ color: BRASS, fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{say(SAY, 'worldMap.replaceAsk')}</div>
+          ) : (
+            <div data-world-map-where="" style={{ color: INK, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{where ? say(SAY, 'worldMap.where', { where }) : say(SAY, 'worldMap.finding')}</div>
+          )}
         </div>
         <button type="button" aria-label={say(SAY, 'worldMap.close')} data-world-map-close="" onClick={onClose}
-          data-esc="" data-key="Esc" data-key-at="hang"   /* v2.3.3407: Esc presses it (game/deskKeys.js) */
-          style={{ ...btn, fontSize: 24, position: 'relative' }}>×</button>
+          data-esc="" data-key={asking ? undefined : 'Esc'} data-key-at="hang"   /* v2.3.3407: Esc presses it (game/deskKeys.js) */
+          style={{ ...btn, fontSize: 24, position: 'relative', order: 2 }}>×</button>
+        {/* v2.3.7400: the pin header AFTER the ✕ in the page's order (drawn before it by its CSS order): Esc presses
+            the last control in front (deskKeys.js frontControl), so while the header asks Esc is its Cancel, not the map's ✕ */}
+        {pinBar}
       </div>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <canvas
           ref={cvRef}
           data-world-map-canvas=""
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onWheel={onWheel}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }}
+          tabIndex={bar ? -1 : undefined}   /* v2.3.7400: the choice gives the keyboard's focus back to the map */
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none', outline: 'none' }}
         />
         {/* v2.3.3065: north, as on the minimap's frame -- the map never turns */}
         <svg data-world-map-north="" aria-label={say(SAY, 'worldMap.north')} role="img" viewBox="0 0 44 44" width="44" height="44"
@@ -618,15 +686,17 @@ function WorldMap({ stateRef, onClose }) {
           <path d="M22 18 L26 29 L22 27 L18 29 Z" fill={BRASS} />
           <path d="M22 38 L26 29 L22 31 L18 29 Z" fill="#5E6B70" />
         </svg>
-        <div style={{ position: 'absolute', right: fr ? 8 : 12, bottom: fr ? 8 : 'calc(env(safe-area-inset-bottom, 0px) + 14px)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* v2.3.7400: the rail, the map's right edge: zoom and ◎ only (game/mapPinBar.js railBox) */}
+        <div data-world-map-rail="" style={{ position: 'absolute', right: fr ? PIN_BAR.RAIL_EDGE : PIN_BAR.RAIL_EDGE_FULL, bottom: fr ? PIN_BAR.RAIL_EDGE : 'calc(env(safe-area-inset-bottom, 0px) + 14px)', display: 'flex', flexDirection: 'column', gap: PIN_BAR.RAIL_GAP }}>
           <button type="button" aria-label={say(SAY, 'worldMap.zoomIn')} data-world-map-zoom-in="" onClick={() => zoomBtn(1.6)} style={btn}>+</button>
           <button type="button" aria-label={say(SAY, 'worldMap.zoomOut')} data-world-map-zoom-out="" onClick={() => zoomBtn(1 / 1.6)} style={btn}>−</button>
           <button type="button" aria-label={say(SAY, 'worldMap.backToYou')} data-world-map-me="" onClick={centreOnMe} style={{ ...btn, fontSize: 18 }}>◎</button>
         </div>
         {/* ═══ v2.3.3879: YOUR PIN -- how to drop one, and how to lift it ═══
             v2.3.4045: a chip for each pin up, in its colour ("Remove pin"
-            for one, "Remove blue" and "Remove red" for two) */}
-        {mapPinsOn() ? (upList.length ? (
+            for one, "Remove blue" and "Remove red" for two).
+            v2.3.7400: under the pin header they are in the header (above); here only under ?pinbar=0 */}
+        {mapPinsOn() ? (upList.length ? (bar ? null : (
           <div style={{ position: 'absolute', left: '50%', top: 10, transform: 'translateX(-50%)', display: 'flex', gap: 8 }}>
             {upList.map((k) => (
               <button key={k} type="button" data-world-map-unpin={k} onClick={removePin(k)} onPointerDown={(e) => e.stopPropagation()}
@@ -637,14 +707,14 @@ function WorldMap({ stateRef, onClose }) {
               </button>
             ))}
           </div>
-        ) : (
+        )) : (
           <div data-world-map-pinhint="" style={{ position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', pointerEvents: 'none',
             padding: '6px 12px', borderRadius: 16, background: 'rgba(17,30,35,0.85)', color: INK, fontSize: 12.5, fontWeight: 700,
             display: fr ? 'none' : 'flex' /* v2.3.7101: not in the phone's small frame */, alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <PinMark color={PIN_SLOTS[0]} />{deskWords('Tap the map to drop a pin')}
           </div>
         )) : null}
-        {replaceAt && mapPinsOn() ? <PinReplaceCard onPick={pickReplace} onCancel={cancelReplace} /> : null}
+        {replaceAt && mapPinsOn() && !bar ? <PinReplaceCard onPick={pickReplace} onCancel={cancelReplace} /> : null}
         {fr && !keyOpen ? (
           <button type="button" data-world-map-keychip="" onClick={() => setKeyOpen(true)}
             style={{ position: 'absolute', left: 8, bottom: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: '1px solid rgba(216,170,88,0.55)',

@@ -2338,7 +2338,7 @@ export const STATES = [
   },
   {
     id: 'world-map-pin', group: 'Maps and chat', title: 'World map, your pins',
-    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" at the top, "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
+    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" in the map\'s header (v2.3.7400: never on the map; +, − and ◎ alone on its right edge), "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {
@@ -2356,7 +2356,7 @@ export const STATES = [
   /* v2.3.4045: the pins' three cards (ui/PinCards.jsx) */
   {
     id: 'map-pin-replace', group: 'Maps and chat', title: 'World map, replace which pin?',
-    about: 'Both pins are up and you tap open ground on the world map: a small card under the top chips asks "Replace which pin?" with Blue, Red and Cancel (and a ✕), and a white ghost pin stands where you tapped (v2.3.4045).',
+    about: 'Both pins are up and you tap open ground on the world map: the map\'s header asks "Replace which pin?" and its chips become Blue, Red and Cancel (v2.3.7400; a card over the map until then, v2.3.4045), and a white ghost pin stands where you tapped.',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {
