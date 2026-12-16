@@ -13,7 +13,9 @@ state: working
   catcher, the hit in the band's beat), sheetStamp (`--sheet-h`), the switch
   `?tallsheet=0` and its row, `mp-tallsheet`, docs (one-band.md, the band's
   lines in UI-DESIGN-NOTES). Codex, Life Skills and More take their own
-  taller layouts from the box (no page file changed).
+  taller layouts from the box; a life skill's page (49) is two columns on
+  the tall sheet with a 44 px "All skills" (SkillsPanel hooks, tallSheet.css).
+  Guards: its system (systems.mjs), its ledger rows (src/state/ui.js).
 
 ## Next
 
