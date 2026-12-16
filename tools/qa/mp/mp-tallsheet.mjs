@@ -45,7 +45,8 @@ const band = (P) => P.page.evaluate(() => {
   return {
     h: r ? Math.round(r.height) : 0, top: r ? Math.round(r.top) : 0, vh: innerHeight,
     navTop: n ? Math.round(n.top) : -1, navH: n ? Math.round(n.height) : 0,
-    tall: document.documentElement.classList.contains('bt-tall-sheet'),
+    tall: !!(d && d.getAttribute('data-tall')),
+    cls: document.documentElement.classList.contains('bt-tall-sheet'),
     probe: window.__btTallSheet ? window.__btTallSheet() : null,
     side: window.__btBandSide ? window.__btBandSide() : null,
     mode: st ? st.mode : null, stack: st ? st.stack.slice() : [],
@@ -93,6 +94,8 @@ async function openPage(P, id) {
   const sel = `[data-nav="${id}"]`;
   const tapped = await P.page.evaluate((s) => { const b = document.querySelector(s); if (!b) return null; const r = b.getBoundingClientRect(); return r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, sel);
   const cur = await P.page.evaluate(() => { const st = window.__broDashPanelBus.state; return st.mode === 'expanded' ? st.stack[0] : null; });
+  /* another page open (Points' window lies over the row): shut it first, as a player's CLOSE would */
+  if (tapped && cur && cur !== id) { await busDo(P, 'toBar'); await P.page.waitForTimeout(400); await settle(P); }
   if (tapped && cur !== id) await P.page.touchscreen.tap(Math.round(tapped.x), Math.round(tapped.y));
   else await busDo(P, 'open', id);
   await P.page.waitForTimeout(600);
@@ -116,7 +119,7 @@ async function waitCodex(P) {
   for (let t = 0; t < 8000 && !v; t += 500) { await P.page.waitForTimeout(500); v = await codex(P); }   /* a lazy import */
   return v;
 }
-const tallOk = (b) => !!b && b.tall && b.h >= Math.round(b.vh * 0.6) - 1 && b.h <= Math.round(b.vh * 0.75) + 1 && b.top > 0;
+const tallOk = (b) => !!b && b.tall && b.cls && b.probe && b.probe.px === b.h && b.h >= Math.round(b.vh * 0.6) - 1 && b.h <= Math.round(b.vh * 0.75) + 1 && b.top > 0;
 
 /* the review's whole route: a monster, the pager forward, a drop, its sources, Back to the same monster */
 async function route(P, rec, who) {
@@ -218,10 +221,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* 4. the fight pages keep the band */
     await openPage(P, 'bag');
     b = await band(P);
-    rec.ok(`the bag keeps the band's third (${b.h} px)`, !b.tall && b.h <= Math.round(b.vh / 3) + 2, b);
+    rec.ok(`the bag keeps the band's third (${b.h} px)`, !b.tall && !b.cls && b.h <= Math.round(b.vh / 3) + 2, b);
     await openPage(P, 'hero');
     b = await band(P);
-    rec.ok(`Points (hero) keeps the band's third (${b.h} px)`, !b.tall && b.h <= Math.round(b.vh / 3) + 2, b);
+    rec.ok(`Points (hero) keeps the band's third (${b.h} px)`, !b.tall && !b.cls && b.h <= Math.round(b.vh / 3) + 2, b);
 
     /* 5. a tap on the world folds it; a hit outside a safe place too, not one on safe ground */
     await openPage(P, 'encyclopedia');

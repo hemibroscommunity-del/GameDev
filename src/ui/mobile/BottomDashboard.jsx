@@ -980,7 +980,7 @@ export const BottomDashboard = () => {
     const id = setInterval(() => {
       /* v2.3.7360 (card SHT): a hit taken outside a safe place with the tall sheet up folds it (the menus3 rule:
          no fight fought blind); one compare of the hurt stamp, before the draw's gate (tallSheetWire.js) */
-      try { tallHitTick(window._gameState && window._gameState.current); } catch (e) { /* its own */ }
+      try { tallHitTick(stateSnapRef.current); } catch (e) { /* its own */ }   /* the state the band was handed (zero new open-hand) */
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
         let look;
         try { look = bandLook(bandFacts(stateSnapRef.current, bandShapeRef.current, ident)); }
@@ -1379,7 +1379,7 @@ export const BottomDashboard = () => {
   const tallPx = !land ? tallSheetNow() : 0;
   /* ...its class and probe follow what is drawn; the status frame's kept foot moving (its ResizeObserver,
      tallSheetWire.js) draws the band again */
-  useEffect(() => { tallSheetShown(tallPx); }, [tallPx]);
+  useEffect(() => { tallSheetShown(tallPx); });   /* every commit: a toggle that is a no-op when nothing moved */
   useEffect(() => tallSheetSubscribe(() => force((v) => v + 1)), []);
   const litRoot = mode === 'bar' ? null
     /* v2.3.2176: 'dashboard' is a real destination sideways (PANELS.dashboard,
@@ -1789,6 +1789,7 @@ export const BottomDashboard = () => {
     <div
       ref={dashRef}
       className="bt-dashboard"
+      data-tall={tallPx > 0 && mode === 'expanded' ? tallPx : undefined}   /* v2.3.7360: the tall sheet, as drawn (mp-tallsheet) */
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
