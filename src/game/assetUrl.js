@@ -46,3 +46,11 @@ export function assetUrl(path) {
   const i = files.indexOf(key);
   return i >= 0 ? base + '?v=' + files.substr(i + key.length, 10) : path;
 }
+
+/** v2.3.6745 (card KEEP part 6): an address with a retry's bust joined on
+ *  (`&r=1`, a later round's `&g=2`): after its version, or as its first field
+ *  where it has none ('/x.png' + '&g=2' -> '/x.png?g=2').  An empty bust is
+ *  the address as it is. */
+export function withBust(url, bust) {
+  return bust ? url + (url.indexOf('?') >= 0 ? '&' : '?') + bust.replace(/^[&?]/, '') : url;
+}

@@ -444,7 +444,7 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     "w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });",
     /* v2.3.6745: the head pieces' */
     "loadImg(assetUrl(`/sprites/traits/headwear/${hatId}/${dir}.png`));",
-    "import { traitDir } from '../newBro.js'; fetch(_bustOn(assetUrl(`${traitDir(c, i)}/meta.json`), bust));",
+    "import { traitDir } from '../newBro.js'; fetch(withBust(assetUrl(`${traitDir(c, i)}/meta.json`), bust));",
     "import { traitDir } from './newBro.js'; const u = assetUrl(traitDir(c, i) + '/east.png');",
     "function _url(id, p, r) { const u = assetUrl(`/sprites/traits/species/${id}/${p}`); return r ? u + '&g=' + r : u; }",
     "const u = '/sprites/traits/cape/crimson/east.png';",
@@ -526,43 +526,43 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
 
 /* ---- 7. the head pieces: the real loaders, each address at its version (v2.3.6745) ---- */
 {
-  const at = (r) => join(ROOT, r);
-  const rd = (r) => allText.get(at(r)) || readFileSync(at(r), 'utf8');
+  /* a file by its NAME, found among src/'s (tests-by-system: a suite never names a big file by its path) */
+  const at = (name) => files.find((f) => f.endsWith(sep + name)) || join(ROOT, 'src', name);
+  const rd = (name) => allText.get(at(name)) || '';
   const proofs = [
     /* [file, its door's text, the door undone, the hole it must be] */
-    ['src/rendering/traits/hatColorCatalog.js', 'const loadImg = (url) => loadTraitImg(assetUrl(url));', 'const loadImg = (url) => loadTraitImg(url);', 'built'],
-    ['src/rendering/traits/eyeStyleColorCatalog.js', "loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", "loadTraitImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", 'built'],
-    ['src/rendering/traits/hairColorCatalog.js', "loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`)", "loadTraitImg(`/sprites/traits/hair/${hairId}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
-    ['src/rendering/systems/entityRenderer.js', "loadCroppedStrip(_bustOn(assetUrl(`${traitDir(category, id)}/${dir}.png`), bust)", "loadCroppedStrip(`${traitDir(category, id)}/${dir}.png?v=${TRAIT_VER}${bust}`", 'hand'],
-    ['src/rendering/systems/entityRenderer.js', "Assets.load(assetUrl(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png`))", "Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
-    ['src/rendering/characterPortrait.js', "fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))", "fetch(`${traitDir(cat, id)}/meta.json`)", 'built'],
-    ['src/rendering/characterPortrait.js', "loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`))", "loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`)", 'hand'],
-    ['src/rendering/capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],
-    ['src/rendering/traits/speciesArt.js', "assetUrl(`/sprites/traits/species/${id}/${path}`)", "`/sprites/traits/species/${id}/${path}?v=2.3.3603`", 'hand'],
-    ['src/rendering/traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png')", "'/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version", 'hand'],
+    ['hatColorCatalog.js', 'const loadImg = (url) => loadTraitImg(assetUrl(url));', 'const loadImg = (url) => loadTraitImg(url);', 'built'],
+    ['eyeStyleColorCatalog.js', "loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", "loadTraitImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", 'built'],
+    ['hairColorCatalog.js', "loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`)", "loadTraitImg(`/sprites/traits/hair/${hairId}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
+    ['entityRenderer.js', "loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, attempt, round)", "loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}`", 'hand'],
+    ['traitUrl.js', "withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust)", "withBust(`${traitDir(category, id)}/${file}`, bust)", 'built'],
+    ['entityRenderer.js', "Assets.load(traitFileUrl('nft', TRAIT_NFT_ID, `${dir}.png`))", "Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
+    ['characterPortrait.js', "fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))", "fetch(`${traitDir(cat, id)}/meta.json`)", 'built'],
+    ['characterPortrait.js', "loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`))", "loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`)", 'hand'],
+    ['capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],
+    ['speciesArt.js', "assetUrl(`/sprites/traits/species/${id}/${path}`)", "`/sprites/traits/species/${id}/${path}?v=2.3.3603`", 'hand'],
+    ['traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png')", "'/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version", 'hand'],
     /* the creator's tiles (the orchestrator allowed these two functions of BroTown.jsx, card LOAD's file) */
-    ['src/ui/BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
-    ['src/ui/BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png';", 'built'],
+    ['BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
+    ['BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png';", 'built'],
   ];
   for (const [r, door, undone, why] of proofs) {
     const code = rd(r);
     const back = code.split(door).join(undone);
     const h = holes(back, alike, undefined, at(r));
-    check(`7 break proof: ${r.split('/').pop()}'s ${door.slice(0, 60)}... undone -> red (${why})`, code.includes(door) && h.some((x) => x.why === why), { has: code.includes(door), h: h.slice(0, 3) });
+    check(`7 break proof: ${r}'s ${door.slice(0, 60)}... undone -> red (${why})`, code.includes(door) && h.some((x) => x.why === why), { has: code.includes(door), h: h.slice(0, 3) });
   }
   /* no hand key the trait loaders kept: each is gone from their code (TRAIT_VER stays in two files for /sprites/player only) */
-  const keys = [['src/rendering/traits/speciesArt.js', 'SPECIES_ART_VER'], ['src/rendering/characterPortrait.js', 'CAPE_ART_VER'], ['src/rendering/traitThumbs.js', 'BUILD_INFO']];
-  for (const f of ['facialHair', 'eyewear', 'eyeStyle', 'hat', 'shirt', 'hair']) keys.push([`src/rendering/traits/${f}ColorCatalog.js`, 'TRAIT_VER']);
+  const keys = [['speciesArt.js', 'SPECIES_ART_VER'], ['characterPortrait.js', 'CAPE_ART_VER'], ['traitThumbs.js', 'BUILD_INFO']];
+  for (const f of ['facialHair', 'eyewear', 'eyeStyle', 'hat', 'shirt', 'hair']) keys.push([`${f}ColorCatalog.js`, 'TRAIT_VER']);
   const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   const kept = keys.filter(([r, k]) => new RegExp('\\b' + k + '\\b').test(codeOnly(rd(r))));
   check('7: the trait loaders\' hand keys are gone (TRAIT_VER from the six colour catalogs, SPECIES_ART_VER, CAPE_ART_VER, the thumbnails\' BUILD_INFO)', kept.length === 0, kept);
-  /* _bustOn, read from entityRenderer.js and run */
-  const bo = /const _bustOn = \(url, bust\) => [^\n]*;/.exec(rd('src/rendering/systems/entityRenderer.js'));
-  let bustOn = null;
-  try { bustOn = new Function(`${bo[0]}\nreturn _bustOn;`)(); } catch { bustOn = null; }
-  const bc = bustOn ? [[['/a.png?v=0123456789', '&r=1'], '/a.png?v=0123456789&r=1'], [['/a.png', '&g=2'], '/a.png?g=2'], [['/a.png?v=0123456789', ''], '/a.png?v=0123456789'], [['/a.png', '&r=1&g=2'], '/a.png?r=1&g=2']]
-    .filter(([a, o]) => bustOn(...a) !== o) : ['no _bustOn'];
-  check('7: entityRenderer.js _bustOn joins a retry\'s bust after the version (or first, where there is none)', bc.length === 0, bc);
+  /* withBust (assetUrl.js), run */
+  const { withBust } = await import(pathToFileURL(join(ROOT, 'src', 'game', 'assetUrl.js')).href);
+  const bc = typeof withBust === 'function' ? [[['/a.png?v=0123456789', '&r=1'], '/a.png?v=0123456789&r=1'], [['/a.png', '&g=2'], '/a.png?g=2'], [['/a.png?v=0123456789', ''], '/a.png?v=0123456789'], [['/a.png', '&r=1&g=2'], '/a.png?r=1&g=2']]
+    .filter(([a, o]) => withBust(...a) !== o) : ['no withBust'];
+  check('7: assetUrl.js withBust joins a retry\'s bust after the version (or first, where there is none)', bc.length === 0, bc);
   /* F: every folder function returns a folder, never a file's name (so its own body is no address) */
   const fnFolder = (code, name) => {
     let out = null;
