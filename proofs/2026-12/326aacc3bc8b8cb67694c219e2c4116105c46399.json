@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "326aacc3bc8b8cb67694c219e2c4116105c46399",
+  "tree": "9f3663c3f8e6623e5daa29dfc132f7f7f6d0a925",
+  "committedAt": "2026-12-16T23:45:26Z",
+  "subject": "v2.3.6426: a phone test's page loads in seconds on a session's machine (card CK-renderer) (#2680)",
+  "files": 10595,
+  "bytes": 1287215354,
+  "listingSha256": "51d7683e55867b8d64bb432467581ba947ec53aabeaad3fcd18b66ed0bdfbb10",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
