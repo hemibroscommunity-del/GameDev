@@ -35,6 +35,12 @@
  * markLift) are in the readout too, in the same order every time.  Marks and
  * words only: nothing about when the screen lifts changes.
  *
+ * v2.3.6764: AND THE DOOR'S HEAD START (card LOAD-doorwarm).  The world's
+ * picture groups now start at the door (game/doorWarm.js): the readout says
+ * how many seconds before the tap they began, and how many of the door's
+ * groups were ready at the tap (noteDoorWarm: the door's own state, read
+ * when the readout is), so the owner's next copy shows it.
+ *
  * No imports, so node can test it.
  */
 
@@ -84,6 +90,11 @@ export function timeLoadGroups(groups) {
   return groups;
 }
 
+/* v2.3.6764: the door's warm, read when the readout is (preloadAnimations.js
+   gives its state; none on a road with no door) */
+let _door = null;
+export function noteDoorWarm(read) { _door = typeof read === 'function' ? read : null; }
+
 let _lift = null;                        /* v2.3.6760: { limit, capS, armour, t } */
 
 /** v2.3.6760: the loading screen began to lift (IntroVideo.jsx maybeFinish):
@@ -132,7 +143,9 @@ export function loadTimes() {
   const groups = Object.keys(_groups).map((name) => ({ name, s: s(_groups[name]) }))
     .sort((a, b) => b.s - a.s);
   const lift = _lift ? { limit: _lift.limit, capS: _lift.capS, armour: _lift.armour, at: s(_lift.t) } : null;
-  return { steps, screen, groups, groupsFrom: s(_groupsFrom), bro, lift, spareLater: _spareLater };
+  let door = null;
+  try { door = _door ? _door() : null; } catch (e) { door = null; }
+  return { steps, screen, groups, groupsFrom: s(_groupsFrom), bro, lift, spareLater: _spareLater, door };
 }
 
 /** The same as lines of text, for the panel's copy button (and a screenshot).

@@ -33,6 +33,7 @@ So, for a player in armour, today:
    - The first login in a set never seen is as today (the limit): say so in the PR body. Do not change the limit.
    - The strong model, high. Runs beside part 1; its own test reads `window.__btPreloadSteps`, `__btMaskedCoverage` and `__btIntro`, which exist today, never part 1's new lines.
 3. **(6762) Only if part 2's numbers call for it: what the pictures' queue waits on.** The same seven groups end last on the phone and on the box (pet sheet, arrow blast, player death, effect strips, effects, capes, the bro badge), a single small icon among them taking the whole phase: they are the last of one queue of about 1,800 loads. Name the queue's limit on the box with a profile (`mp-phoneframe`'s tools; `mp-coldload`) and write it down; no mend in this PR.
+4. **(6764) The world's pictures start at the door** (the owner's "Go with your recommended", 2026-12-16; its card `docs/plan/cards/LOAD-doorwarm.md`, as part 3b's is `LOAD-sparelater.md`): the world's picture groups start on the login screen and in the creator through their own loaders, a few at a time, the loading screen awaiting the same promises; `?doorwarm=0` the game as it was.
 
 ## Readings chosen for you
 - Nothing a player sees changes, except a shorter loading screen on a second login and armour that is whole from the first frame.
@@ -41,3 +42,10 @@ So, for a player in armour, today:
 - A frame that fails to read back is baked again and replaced; a store that throws is switched off for the session. Never a wrong picture: when in doubt, bake.
 - iPhone Safari may empty a site's storage after a week unused: then the next login bakes again, as today. Not a fault.
 - The owner may ask for the 7 s back before part 2 lands (lift the screen without waiting for a bake that cannot finish): that is theirs to say, under the preloading law. Do not do it unasked.
+
+## LATER (written by part 4, LOAD-doorwarm, 2026-12-16; not started)
+
+- (i) Packing the head pieces into sheets: about 547 requests, 1.6 MB (headwear 287, species 69, hair 66, eyewear 64, eyestyle 45, facialhair 16; 889 requests under 8 KB are 2.55 MB; measured 12-16 on the test machine). It is in `entityRenderer.js`; it waits for part 4's and KEEP's numbers and the phone's paste.
+- (ii) What the phone's own 12 s of picture work is (part 3; needs the owner's paste).
+- (iii) #2666's body claims 42 requests for missing head-piece files on a cold load: not verified.
+- (iv) The page's first request is Google Fonts' stylesheet, a third-party host before first paint: a note.

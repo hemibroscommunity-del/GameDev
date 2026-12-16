@@ -124,6 +124,50 @@ the graphics chip behind the screen.
   `node tools/qa/mp/run.mjs sparelater` (first logins in fresh browsers, both
   orders; the iron torso put on the moment the chain is done).
 
+## The world's pictures start at the door (v2.3.6764, card LOAD part 4, `LOAD-doorwarm.md`)
+
+The owner, 2026-12-16, told the world's roughly 1,000 files only start at the
+tap into the game: "Go with your recommended". So the login screen, the
+character list and the creator (BroTown's bootPhase `login` and `create`) start
+the world's picture groups early, through their OWN loaders
+(`rendering/preloadAnimations.js` DOOR_STARTS: each door group's name to the
+very function its line in `preloadWorldAnimations` calls, `doorwarm.test`
+holding every pair equal): every address is the loader's, and at the tap the
+loading screen calls the same loaders and gets the same kept promises. The
+loading screen's own list of groups is unchanged, word for word (the
+preloading law's suites read it). The rule is
+`src/game/doorWarm.js`: 2.5 s after the first door (its own art first), on the
+creator the bro's base sheets first, then two groups at a time; at the tap the
+pacing ends and the loading screen starts the rest as before. A resume and
+the auto-rejoin show no door: nothing starts early on those roads.
+`?doorwarm=0`: the game as it was.
+
+- **Which groups.** Only those whose loaders never wait for the renderer
+  (DOOR_ORDER: the townsfolk, the loot, small and node icons, the quest pins,
+  the coin piles, the daily chest, the ride, and the DOM pictures of the XP
+  bar, the controls, the gesture cue and the quest windows). Every other group
+  is named in DOOR_LEFT_OUT with its reason, and `doorwarm.test` fails a new
+  group in neither list.
+- **Why not the slow ones.** The renderer, and with it the decision to draw
+  colour numbers, is made only once the door is gone. A picture with a
+  256-colour twin (`p256.js`) waits for that decision 20 s and then takes the
+  full-colour original: at the door that is a second address and four times
+  the memory. Measured (mp-doorwarm's first run, the session's test machine,
+  the browser's own software renderer): `pet-sheet.png` and
+  `arrow-blast-v1.webp` were asked at the door where the loading screen asks
+  their `.p256` twins. So the pet sheet, the arrow blast, the death strip,
+  the capes, the slimes and the town plots stay behind the loading screen, as
+  do the head pieces (the player's own look, which the creator changes).
+- **What it gains, so far** (the session's test machine, the browser's own
+  software renderer, 30 s at the door): the 13 groups all ready at the tap;
+  the loading screen's wait for the pictures 18.6 s against 20.4 s with
+  `?doorwarm=0`. The groups that end last are the renderer's.
+- **A visitor who never taps in has downloaded those files** (a few hundred
+  KB of icons and the townsfolk): accepted (the card's reading 7).
+- **The readout**: "The door's head start: N s before the tap, K of T picture
+  groups ready at the tap" (`none (switched off)`, `none (no door on this
+  road)`), after the armour line.
+
 ## Tests
 
 `node tools/qa/mp/run.mjs loadtimes`: every step noted in a load's order, each
@@ -133,3 +177,9 @@ lines exist and are in order (the why, the bro's six steps, the armour).
 `node tools/qa/mp/run.mjs loadlift` (card LOAD part 1): a character in the
 copper torso and greaves logging in for the FIRST time in a fresh browser reads
 "its 20 s limit" with the armour's frames part-baked; a bare one reads "ready".
+`node tools/qa/mp/run.mjs doorwarm` (card LOAD part 4): two new players, 30 s
+each at the door, with the warm and with `?doorwarm=0`: the warm ran (and not
+when off), the pictures' wait, no address asked twice because of it, the
+door's longest hold within a margin (`BT_QA_CPU_THROTTLE=4` for the slow
+phone) with a tap on the creator landing, the panel's line, every group still
+awaited. `node tools/guards/doorwarm.test.mjs`: the rule.

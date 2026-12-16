@@ -1,5 +1,6 @@
 import { drawCharacterPortrait, prewarmPortraitDirs } from '@/rendering/characterPortrait.js';
 import { prewarmBaseSheets } from '@/rendering/pixiRenderer.js';
+import { warmAtDoor } from '@/rendering/preloadAnimations.js';   /* v2.3.6764: the world's pictures start at the door */
 import { preloadTraitThumbs } from '@/rendering/traitThumbs.js';
 import { setHairColor, hairColorTarget } from '@/rendering/traits/hairColorCatalog.js';
 import { hatColorTarget } from '@/rendering/traits/hatColorCatalog.js';
@@ -560,6 +561,20 @@ export function wireSplashPrewarm(showNameModal, introWarmRef) {
     } catch (e) {}
   }, 2500);
   return function () { clearTimeout(t); };
+}
+
+/* v2.3.6764: THE WORLD'S PICTURES START AT THE DOOR (card LOAD-doorwarm; the
+   rule is game/doorWarm.js).  Every door (the login screen, the character
+   list, the creator: BroTown's bootPhase 'login' or 'create'), not only the
+   creator's: the first one starts the floor, and after it the world's
+   picture groups start a few at a time through their own loaders.  On the
+   creator the bro's base sheets go first (as wireSplashPrewarm's own warm
+   above, the same kept promises).  'checking' and null (a resume, the
+   auto-rejoin, in the game) are no door: nothing starts early on those roads.
+   `?doorwarm=0`: nothing starts early anywhere. */
+export function wireDoorWarm(bootPhase) {
+  if (bootPhase !== 'login' && bootPhase !== 'create') return;
+  try { warmAtDoor(bootPhase, bootPhase === 'create' ? prewarmBaseSheets : null); } catch (e) { /* the loading screen loads it all, as before */ }
 }
 
 /* The long-hair sprite is ~88% pure black, so a light hair color over-
