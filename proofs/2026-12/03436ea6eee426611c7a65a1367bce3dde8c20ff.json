@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "03436ea6eee426611c7a65a1367bce3dde8c20ff",
+  "tree": "809544adddc8c9b734e1acad018d4470fb70ad1c",
+  "committedAt": "2026-12-16T23:42:25Z",
+  "subject": "v2.3.7194: skip idle Charge redraws and preserve cooldown animation (card PERF) (#2655)",
+  "files": 10589,
+  "bytes": 1287191131,
+  "listingSha256": "8de92651ee7944182c1fa409946ae1e5b130f0ee66470f710e7f48ed75a91124",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
