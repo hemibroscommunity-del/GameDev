@@ -1482,3 +1482,29 @@ Then, on his phone:
   the eye-white copy into free palette entries), the portrait's hash with
   them, and the trousers' ref by 0.1; all left as they are here (the game
   draws each sheet as its hash says).
+
+### His armour swinging and getting hit: its prompts (v2.3.7167)
+
+His armour is drawn on his standing and his run only (`newBroGearSheets.js`
+`newBroGearFrame`: `stand` and `jog`), so in a fight it came off him for
+every swing and every flinch. Offered the dodge roll's armour or this next,
+the owner: *"Yes add step 12 for swing and hit armour"*.
+
+- **Step 12 on the tool page** (`public/tools/mannequin/`, `#act-armour`):
+  step 11's four edits (A, the armour on him with the design attached; B,
+  the chest armour alone, and C, the legs alone, in the same chat; D, the
+  tee, in a new one) on each motion's own strip, picked by motion (sword
+  swing, getting hit) and direction. Its words: `app.js`
+  `actArmourPrompts`; its pictures: `swing-strip-<dir>.jpg` and
+  `hit-strip-<dir>.jpg`, the owner's own Gemini strips the game's were cut
+  from (`newbro-swing.py`, `newbro-hit.py`), on white at their own size, by
+  `tools/art/figure-render/run-armour-pictures.py` (the run's unchanged).
+- **The swing's sword stays magenta**: it is the colour `newbro-swing.py`
+  keys the sword's own sheet by (the game draws a sword of the worn metal in
+  front of him). A keeps it untouched and in front of the armour; B and C
+  leave it out and paint the armour whole behind it; D keeps it.
+- **The swing facing you first, as a test**: once its four pictures lay in
+  well, the other nine (two motions by five directions, less the first).
+  Laying them in needs `newbro-gear.py` to learn the swing (its frames are
+  wider than his standing's, the sword's layer) and the hit (six frames),
+  and `newBroGearFrame` to draw them on those poses.

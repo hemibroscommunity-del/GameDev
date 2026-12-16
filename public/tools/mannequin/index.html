@@ -72,7 +72,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#run-armour">step 11, his armour on his run</a></b> (facing you first, as a test). Steps 1 to 8 and step 10 are done: his run, his standing, his beard, his getting hit, his sword swing and his armour standing are in the game. Step 9, his dodge roll, is still to do.</p>
+  <p class="sub"><b>Now: <a href="#act-armour">step 12, his armour on his sword swing and getting hit</a></b> (the swing facing you first, as a test). Steps 1 to 8, 10 and 11 are done: his run, his standing, his beard, his getting hit, his sword swing and his armour standing and running are in the game. Step 9, his dodge roll, is still to do.</p>
 </header>
 
 <div class="card">
@@ -450,6 +450,61 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
 </div>
 
+<!-- v2.3.7167: step 12, his armour on his sword swing and getting hit (the owner: "Yes add step 12 for swing and hit armour"); its words in ./app.js actArmourPrompts, one motion and direction at a time; its pictures by tools/art/figure-render/run-armour-pictures.py -->
+<div class="card" id="act-armour">
+  <h2><span class="num">12</span>His armour, swinging and getting hit</h2>
+  <p>His armour is only drawn standing and running, so in a fight it comes off him for every swing and every flinch. This step is step 11 again, on his sword swing and his getting hit. <b>Start with the swing facing you as a test</b>: send me its four pictures, and once it looks right in the game, do the rest the same way.</p>
+  <p class="mut">Gemini edits your own swing or hit picture, the one the game's was cut from, so the armour lands on each frame exactly. On the swing, the sword stays bright pink: that is how I tell the sword from him. The game draws the sword in the metal you carry.</p>
+  <div class="row" id="actarm-motions">
+    <button class="btn on" data-actmotion="swing">Sword swing</button>
+    <button class="btn" data-actmotion="hit">Getting hit</button>
+  </div>
+  <div class="row" id="actarm-dirs">
+    <button class="btn on" data-actdir="south">Facing you</button>
+    <button class="btn" data-actdir="southwest">Down-left</button>
+    <button class="btn" data-actdir="east">Right</button>
+    <button class="btn" data-actdir="northeast">Up-right</button>
+    <button class="btn" data-actdir="north">Away</button>
+  </div>
+  <p><b>Save both</b> (picture 2 is step 11's, the same for every direction and both motions):</p>
+  <div class="pics">
+    <figure>
+      <img id="actarm-strip" src="swing-strip-south.jpg" alt="His swing or getting hit, this direction">
+      <figcaption>1. His <span id="actarm-what">sword swing</span> this direction (<span id="actarm-frames">8</span> frames): your own picture.</figcaption>
+    </figure>
+    <figure>
+      <img src="armour-design.jpg" alt="His armour, five directions">
+      <figcaption>2. The armour: your bulked-up set, as he wears it standing.</figcaption>
+    </figure>
+  </div>
+  <div class="row">
+    <a class="btn" id="actarm-strip-save" href="swing-strip-south.jpg" download="brotown-swing-strip-south.jpg">Save picture 1</a>
+    <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg">Save picture 2</a>
+  </div>
+  <h3>A. The armour on him (a new chat, both pictures attached)</h3>
+  <div class="prompt" id="p-actarm"></div>
+  <div class="row"><button class="btn brass" data-copy="p-actarm">Copy</button></div>
+  <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
+  <p class="mut">Nothing to attach.</p>
+  <div class="prompt" id="p-actchest"></div>
+  <div class="row"><button class="btn brass" data-copy="p-actchest">Copy</button></div>
+  <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
+  <p class="mut">Nothing to attach.</p>
+  <div class="prompt" id="p-actlegs"></div>
+  <div class="row"><button class="btn brass" data-copy="p-actlegs">Copy</button></div>
+  <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
+  <div class="prompt" id="p-actshirt"></div>
+  <div class="row"><button class="btn brass" data-copy="p-actshirt">Copy</button></div>
+  <h3>A good one</h3>
+  <ul class="mut">
+    <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's. On the swing, the sword still bright pink and in his hands, untouched.</li>
+    <li>B and C: the same size as A, each piece exactly where it was in A, on white, with no sword. B has no leg armour; C has no chest or shoulder plates.</li>
+    <li>D: a plain light grey T-shirt, with nothing else changed (the swing's sword still pink).</li>
+    <li>The armour looks the same in every frame (the same plates, not redesigned frame to frame).</li>
+  </ul>
+  <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2", "keep the sword bright pink exactly as it was"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
+</div>
+
 <div class="card send">
   <h2>What to send me</h2>
   <p>Attach them in our chat, any order:</p>
@@ -465,6 +520,7 @@
     <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
     <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which). The second try: A2 and B2.</li>
     <li><b>Step 11</b>: for each direction you did, Gemini's four pictures, A (the armour on him), B (the chest armour alone), C (the leg armour alone) and D (the T-shirt), each whole as it gave it back (say the direction, and which is which).</li>
+    <li><b>Step 12</b>: the same four, A, B, C and D, for each motion and direction you did (say the motion, the direction, and which is which).</li>
   </ul>
   <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
 </div>
