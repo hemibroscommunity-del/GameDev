@@ -15416,8 +15416,10 @@ export var BroTown = function BroTown(_ref0) {
     style: { display: 'block', fontSize: 10.5, fontWeight: 600, opacity: 0.9, marginTop: 1 }
   }, wheelDungeonDoorLine(stateRef.current, nearWheelDoor))),
   /* v2.3.3136: the bed you stand at on your farm, its next step as a button
-     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx */
-  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hidden: buildingPanel !== null || !!showPetHouse }),
+     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx.  v2.3.7300 (card
+     PRM): what is open, for the prompt layer to stand aside (game/promptLayer.js
+     promptHidden: a card, a trade, a window; the menu review's 183, 188, 189) */
+  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hide: { window: _anyPanelOpen, building: buildingPanel !== null, petHouse: !!showPetHouse, card: !!inspectPlayer, trade: !!(trade2 || incomingTrade || showTrade), duel: !!duelRequest } }),
   ((_stateRef$current54 = stateRef.current) === null || _stateRef$current54 === void 0 ? void 0 : _stateRef$current54._nearPetHouse) && !showPetHouse && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {

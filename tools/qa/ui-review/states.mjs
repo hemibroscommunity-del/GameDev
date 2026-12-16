@@ -2168,7 +2168,7 @@ export const STATES = [
      "Digging and working a plot in town") */
   {
     id: 'town-plot-noshovel', group: 'Buildings (BroTown)', title: 'Digging in town with no shovel',
-    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Dig: needs a shovel"; a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
+    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Need a shovel" (v2.3.7300, card PRM: short, over the controller, not on it); a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
     settle: 1500,
     run: async ({ P }) => {
       const cell = await evalIn(P, () => {
@@ -2183,7 +2183,7 @@ export const STATES = [
       if (!cell) return 'no open cell named (window.__btDigCells)';
       await standAt(P, cell.x, cell.y - 40);
       await wait(P, 1200);
-      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "needs a shovel" button showed';
+      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "Need a shovel" button showed';
     },
   },
   {
