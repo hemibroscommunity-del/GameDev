@@ -49,3 +49,4 @@ So, for a player in armour, today:
 - (ii) What the phone's own 12 s of picture work is (part 3; needs the owner's paste).
 - (iii) #2666's body claims 42 requests for missing head-piece files on a cold load: not verified.
 - (iv) The page's first request is Google Fonts' stylesheet, a third-party host before first paint: a note.
+- (v) The 256-colour decision at the door (found by part 4): the slowest picture groups (pet sheet, arrow blast, death strip, capes, slimes, town plots, the head pieces' hair masks) wait for the renderer's word on their twins (`p256.js whenPaletteDecided`), and the renderer is made only after the door (`BroTown.jsx`, the canvas at bootPhase null; `paletteTex.js setPaletteRenderer`). Deciding it at the door (a hidden renderer, or the decision alone) would let part 4's warm start them too; until then they stay behind the loading screen (`doorWarm.js` `twin`).
