@@ -1,7 +1,9 @@
-card: UIF
+card: BDG
 branch: claude/bdg-skill-badges
 prs: 7281 (Bro Info weapons lying level, no lines; carries #2669; this branch's draft PR): working
 state: working
+
+Lane BDG of card UIF (docs/plan/cards/UIF.md, the menu review).
 
 ## Done
 
