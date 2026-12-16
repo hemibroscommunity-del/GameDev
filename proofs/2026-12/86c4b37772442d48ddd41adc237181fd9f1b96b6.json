@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "86c4b37772442d48ddd41adc237181fd9f1b96b6",
+  "tree": "f9ddc7287b88f5fe6ffec03824b4f58d420ab0c4",
+  "committedAt": "2026-12-16T23:44:23Z",
+  "subject": "v2.3.7196: skip alternate menu code and styles on the default dashboard (card PERF) (#2656)",
+  "files": 10592,
+  "bytes": 1287199866,
+  "listingSha256": "5ebba3d7b31d6e3b17706690c014fd41c7bb9b6c341ab571684692a3a7be60dd",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
