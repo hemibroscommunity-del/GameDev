@@ -534,7 +534,7 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
     ['hatColorCatalog.js', 'const loadImg = (url) => loadTraitImg(assetUrl(url));', 'const loadImg = (url) => loadTraitImg(url);', 'built'],
     ['eyeStyleColorCatalog.js', "loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", "loadTraitImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", 'built'],
     ['hairColorCatalog.js', "loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`)", "loadTraitImg(`/sprites/traits/hair/${hairId}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
-    ['entityRenderer.js', "loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, attempt, round)", "loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}`", 'hand'],
+    ['entityRenderer.js', "loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : ''))", "loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}`", 'hand'],
     ['traitUrl.js', "withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust)", "withBust(`${traitDir(category, id)}/${file}`, bust)", 'built'],
     ['entityRenderer.js', "Assets.load(traitFileUrl('nft', TRAIT_NFT_ID, `${dir}.png`))", "Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
     ['characterPortrait.js', "fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))", "fetch(`${traitDir(cat, id)}/meta.json`)", 'built'],

@@ -944,7 +944,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(traitFileUrl(category, id, 'meta.json', attempt, round), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
+  fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (timer) clearTimeout(timer); if (j) { e.meta = _traitMetaLean(j); return; } again(); })
     .catch(() => { if (timer) clearTimeout(timer); again(); });
@@ -991,7 +991,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, attempt, round), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
+  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];

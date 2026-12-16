@@ -11,7 +11,7 @@
  * year (public/_headers).  It took the place of TRAIT_VER, a key kept by
  * hand.  A retry's bust rides after the version: `&r=<attempt>` (the same
  * round's second and third asks) and `&g=<round>` (a later round, past any
- * cache of a failed load), as the renderer's own were.
+ * cache of a failed load), built by the caller as before.
  *
  * Here, not in entityRenderer.js: a big file gains calls, not logic (the
  * plan's rule 5; tools/guards/four-lines.test.mjs holds its statements).
@@ -20,8 +20,8 @@
 import { assetUrl, withBust } from '../../game/assetUrl.js';
 import { traitDir } from '../newBro.js';
 
-/** '/sprites/traits/<category>/<id>/<file>?v=<10>' (+ '&r=1&g=2' on a retry) */
-export function traitFileUrl(category, id, file, attempt = 0, round = 0) {
-  const bust = (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '');
+/** '/sprites/traits/<category>/<id>/<file>?v=<10>', and a retry's bust after it ('&r=1&g=2': the caller's,
+ *  written where it was: server/test/keep-as-image.test.mjs 7d reads `&g=${round}` in the renderer's loaders) */
+export function traitFileUrl(category, id, file, bust = '') {
   return withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust);
 }
