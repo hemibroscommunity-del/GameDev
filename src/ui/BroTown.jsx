@@ -2768,8 +2768,8 @@ export var BroTown = function BroTown(_ref0) {
    * onError falls back to thumb.png rather than leaving a broken tile.  All 49
    * traits have southwest art today and the generator asserts it (--check), but
    * a trait added without it should look old, not broken. */
-  /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not the build's number, which made every
-     phone fetch every thumbnail again after every merge; /sprites/traits/ is kept a year */
+  /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not BUILD_INFO.version (package.json's
+     hand-kept 2.3.2324, which a redrawn thumbnail never moved: a phone kept the old one); /sprites/traits/ kept a year */
   var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png'); };
   var _thumbFallback = function (e, cat, id) {
     var el = e && e.currentTarget;

@@ -408,7 +408,7 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     ['4n: a head piece built on traitDir, no assetUrl', "import { traitDir } from '../newBro.js'; fetch(`${traitDir(c, i)}/meta.json`);", 'built'],
     ['4o: traitDir(..) + a file, no assetUrl', "import { traitDir } from './newBro.js'; const u = traitDir(c, i) + '/east.png';", 'built'],
     ['4p: a folder from traitDir kept first (out of sight)', "import { traitDir } from './newBro.js'; const d = traitDir(c, i); fetch(assetUrl(d + '/meta.json'));", 'folder'],
-    ['4q: the thumbnails at the build\'s number', "img.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;", 'hand'],
+    ['4q: the thumbnails at package.json\'s number (BUILD_INFO.version)', "img.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;", 'hand'],
     ['4r: the species\' address with its hand key, handed to assetUrl with a second', "const u = assetUrl(`/sprites/traits/species/${id}/${p}?v=${SPECIES_ART_VER}?v=2`);", 'twice'],
     ['4t: a loader that is no door (its argument not handed to assetUrl)', "const loadImg = (url) => loadTraitImg(url); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
     ['4u: a door that also uses its argument bare', "const loadImg = (url) => (url.length ? loadTraitImg(assetUrl(url)) : fetch(url)); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
