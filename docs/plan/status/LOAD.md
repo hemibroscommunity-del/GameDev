@@ -13,8 +13,8 @@ state: working
   "The door's head start"). `doorwarm` guard 27 ok, plants a-h RED. Precheck 0 FAIL.
 - `mp-doorwarm` (the session's test machine, the browser's own software renderer, 30 s at the door): 7 of 8.
   Head start 28.1 s, 13 of 13 groups ready at the tap; 210 addresses asked at the door, none twice; longest
-  hold at the door 95 ms on, 58 ms off (margin 50); the creator's tab tap 84 ms. RED done-when 1: loading to
-  pictures 19.8 s on, 20.9 s off (run 2: 18.6 vs 20.4): the slow groups are the renderer's (below).
+  hold at the door 95 ms on, 58 ms off (margin 50); the creator's tab tap 84 ms. Done-when 1 NOT MET (a base,
+  not ticked): pictures 19.8 s on, 20.9 s off (run 2: 18.6 vs 20.4); the slow groups wait for the renderer.
 
 ## Left out of the door's warm (each named in `doorWarm.js` DOOR_LEFT_OUT)
 - petSheet, arrowBlast, playerDeath, capes, slime, townPlots (and traits' hair masks): wait for the renderer's
@@ -28,7 +28,7 @@ state: working
   loads. stallArt, newBroGear, hemiBust, farmTools: behind a switch, not checked.
 
 ## Next
-- The dodges and neighbours by a helper (membudget, loadtimes, the slow-phone run); the orchestrator's answer.
+- The dodges and neighbours by a helper (membudget, loadtimes, the slow-phone run), then the ready message.
 
 ## Found (not mended: outside the card)
 - The renderer, and with it the 256-colour decision, is made only once the door is gone (`BroTown.jsx` the
@@ -36,5 +36,4 @@ state: working
   start earlier than that without the decision being made at the door.
 
 ## Needs
-- The orchestrator's answer (asked once, 12-16): ship the warm with the renderer-free groups only, or a card
-  that makes the 256-colour decision at the door so the big groups can start there too.
+- Nothing: the orchestrator answered "SHIP as it is" (12-16); LOAD.md LATER (v) holds the gated groups.

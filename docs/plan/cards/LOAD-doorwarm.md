@@ -45,3 +45,8 @@
 - (ii) What the phone's own 12 s of picture work is (the card's part 3; needs the owner's paste).
 - (iii) #2666's body claims 42 requests for missing head-piece files on a cold load: not verified.
 - (iv) The page's first request is Google Fonts' stylesheet, a third-party host before first paint: a note.
+
+## As built (part 4's session, 2026-12-16; the orchestrator: "SHIP as it is")
+
+- **Done-when 1 is NOT met** (a base, not ticked as its purpose): loading to pictures 19.8 s with the warm against 20.9 s with `?doorwarm=0` (an earlier run 18.6 against 20.4), the session's test machine, the browser's own software renderer, 30 s at the door. Why: the slowest groups (pet sheet, arrow blast, death strip, capes, slimes, town plots, the head pieces' hair masks) wait for the renderer's word on colour numbers (`p256.js whenPaletteDecided`), and the renderer is made only after the door; started at the door they wait 20 s and take the full-colour original (a second address, four times the memory: measured). They are left out and named (`doorWarm.js` DOOR_LEFT_OUT, `twin`); the 13 groups that never wait start at the door. LOAD.md LATER (v).
+- **Reading 1, taken this way** (the orchestrator agreed): the loading screen's list in `preloadWorldAnimations` is unchanged word for word (ten of the preloading law's suites read its lines: done-when 5); the door has its own table `DOOR_STARTS` of the very same loader functions, and `doorwarm.test` 7d holds each pair equal.
