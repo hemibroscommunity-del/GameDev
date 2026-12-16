@@ -60,8 +60,9 @@
  * point to the right (the files are drawn on the diagonal; turned, not
  * redrawn: the art law), in a short wide band at the top of its cell, and
  * its level under it in #2669's gold-rimmed plate, as large as the cell
- * allows (broShowFlat, broShowArt).  A row too short to stack (the short
- * sideways band) puts the plate beside the art.  `?flatlevels=0`: #2669.
+ * allows (broShowFlat, broShowArt).  A row under 26 px tall (a short
+ * sideways band on a small phone) puts the plate beside the art.
+ * `?flatlevels=0`: #2669.
  *
  * Pure numbers from the card's box (cw, bodyH: handed in, never measured).
  * Suite: server/test/bro-show.test.mjs. */
@@ -191,10 +192,11 @@ export function broShowInfo(cw, bodyH, stats = false) {
  * v2.3.7281: the three weapons lying level, no lines (the owner: "remove the visible separators and turn all of
  * the icons horizontal so there's more room for the number").  The row's width split three ways, nothing
  * between; in each cell the art's band and the level's plate:
- *   stack (a row STACK_MIN tall or more: the upright card, the left side panel, a tablet, a computer): the band
+ *   stack (a row STACK_MIN tall or more: the upright card, the left side panel, a tablet, a computer, the short
+ *     sideways band at 844 x 390): the band
  *     across the top, EDGE clear at each side, the plate centred under it, AIR between; the number as large as
  *     the cell's width allows three digits and the band keeps its share of the height;
- *   beside (a shorter row: the short sideways band): the band at the left, the plate at its right, the number
+ *   beside (a row under STACK_MIN: a short sideways band on a small phone): the band at the left, the plate at its right, the number
  *     as large as the row's height allows while the sword stays ART_MIN long.
  * The size is the same at levels 1, 12 and 100 (the plate is sized for three digits), so a level-up to 100
  * never shrinks it.  Returns whole numbers:
