@@ -85,7 +85,9 @@ export const SkillsPanel = () => {
       </div>
     );
     return (
-      <div style={{ ...panelStyle, overflowY: 'auto' }}>
+      /* v2.3.7360 (card SHT; the review's 49, "Place Mining and XP beside current yield and next level"): on the
+         tall sheet sideways the skill and its XP stand at the left, what it unlocks at the right (tallSheet.css) */
+      <div data-skill-detail={sd.key} style={{ ...panelStyle, overflowY: 'auto' }}>
         {/* Back to the roster — in-panel, no sheet-height change. */}
         {/* v2.3.3481: the 2026-10-19 UI review -- the only way back was a
             53 x 25 target.  game.css .bt-back-link gives it an invisible
@@ -102,6 +104,7 @@ export const SkillsPanel = () => {
             fontFamily: 'inherit', cursor: 'pointer', padding: '2px 4px 6px 0',
             touchAction: 'manipulation',
           }}>{say(SAY, 'skills.back')}</button>
+        <div data-skill-head="">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
           {sd.iconSrc
             ? <img src={sd.iconSrc} alt="" draggable={false}
@@ -119,6 +122,8 @@ export const SkillsPanel = () => {
         <div style={{ fontSize: 11, color: COL.text2, fontVariantNumeric: 'tabular-nums', marginBottom: 6 }}>
           {say(SAY, 'skills.detailXp', { xp, need, left: Math.max(0, need - xp), next: lvl + 1 })}
         </div>
+        </div>
+        <div data-skill-how="">
         <SkillHow S={S} sd={sd} lvl={lvl} row={row} hint={(t) => (
           <div style={{ fontSize: 11.5, color: COL.text2, lineHeight: 1.4, paddingTop: 6 }}>{t}</div>
         )}>
@@ -131,6 +136,7 @@ export const SkillsPanel = () => {
             {say(SAY, 'skills.noUnlocks')}
           </div>
         )}
+        </div>
       </div>
     );
   }

@@ -175,6 +175,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await shot(P, 'codex');
     /* 2. the route, then rotated and again */
     await route(P, rec, 'sideways');
+    /* the Townsfolk and Gather tabs (the review's 52, 53): whole, nothing scrolling, the pager in view */
+    for (const t of ['folk', 'gather']) {
+      await click(P, `[data-cx-tab="${t}"]`);
+      await P.page.waitForTimeout(700);
+      const v = await codex(P);
+      rec.ok(`sideways ${t}: six tiles and a card, the pager in view, nothing scrolling`, !!v && v.tab === t && v.tiles === 6 && !!v.card && v.pagerInView && !v.scroll, v);
+      await shot(P, 'codex-' + t);
+    }
     await P.page.setViewportSize({ width: 390, height: 844 });
     await P.page.waitForTimeout(1800);
     b = await band(P);
@@ -217,6 +225,21 @@ export async function run({ browser, wsPort, webPort, rec }) {
     });
     rec.ok(`Life Skills: ten tiles, every one whole in view (${life.n})`, life.n === 10 && life.whole, life);
     await shot(P, 'skills');
+    /* a skill's page (the review's 49): one 44 px Back; the skill and its XP beside what it unlocks next */
+    const mining = await P.page.evaluate(() => { const b = document.querySelector('[data-skill="mining"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    if (mining) {
+      await P.page.touchscreen.tap(Math.round(mining.x), Math.round(mining.y));
+      await P.page.waitForTimeout(900);
+      const det = await P.page.evaluate(() => {
+        const d = document.querySelector('[data-skill-detail]');
+        if (!d) return null;
+        const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; };
+        return { back: r(d.querySelector('.bt-back-link')), head: r(d.querySelector('[data-skill-head]')), how: r(d.querySelector('[data-skill-how]')), vh: innerHeight };
+      });
+      rec.ok(`a skill's page: "All skills" a 44 px Back (${det && det.back && det.back.h} px)`, !!det && !!det.back && det.back.h >= 44 && det.back.w >= 44, det);
+      rec.ok(`a skill's page: the skill and its XP beside what it unlocks, both in view`, !!det && !!det.head && !!det.how && det.how.l >= det.head.r - 1 && det.how.t < det.vh - 40 && det.head.b <= det.vh + 1, det);
+      await shot(P, 'skill-detail');
+    } else rec.ok(`a skill's page: the Mining tile found`, false, null);
 
     /* 4. the fight pages keep the band */
     await openPage(P, 'bag');

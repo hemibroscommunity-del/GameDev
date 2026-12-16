@@ -1,2 +1,10 @@
 /* v2.3.7360: the tall reading sheet on a phone on its side (card SHT; src/game/tallSheet.js). The owner,
    2026-12-16: "I'm ok with allowing taller overlay on sideways phone". html.bt-tall-sheet is up while it is drawn. */
+
+/* A life skill's page (the review's 49): the skill, its level, its XP bar and words at the left, what it gives
+   and unlocks next at the right, so the next unlock is in view beside the skill, not under it; "All skills" is
+   one 44 px Back (the touch minimum) at the head of the left column. */
+html.bt-tall-sheet [data-skill-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);column-gap:16px;align-content:start}
+html.bt-tall-sheet [data-skill-detail] > .bt-back-link{grid-column:1 / -1;min-height:44px;min-width:44px;font-size:13px!important;padding:0 10px 0 0!important}
+html.bt-tall-sheet [data-skill-detail] > [data-skill-head]{grid-column:1}
+html.bt-tall-sheet [data-skill-detail] > [data-skill-how]{grid-column:2;min-width:0}
