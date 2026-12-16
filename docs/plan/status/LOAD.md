@@ -1,13 +1,13 @@
 card: LOAD
 branch: claude/load-doorwarm (part 4, LOAD-doorwarm; earlier parts on their own branches)
-prs: #2386 (part 1, 6760: merged); #2401 (part 2, 6761); #2423 (part 3b, 6763); part 4 (6764): a draft, opening
+prs: #2386 (part 1, 6760: merged); #2401 (part 2, 6761); #2423 (part 3b, 6763); #2679 (part 4, 6764: a draft)
 state: working
 
 ## Done
 - Part 1 (#2386, 6760, merged): the Loading times readout says what the screen waited for and why it lifted.
 - Part 2 (#2401, 6761): the masked bakes kept on the phone's disk (`?bakekeep=0`; `docs/specs/bake-keep.md`).
 - Part 3b (#2423, 6763): the spare armour sets bake after the loading screen (`?sparelater=0`).
-- Part 4 (6764, the owner's "Go with your recommended" 12-16; draft PR): the world's picture groups start at
+- Part 4 (#2679, 6764, the owner's "Go with your recommended" 12-16): the world's picture groups start at
   the door (`src/game/doorWarm.js` the rule; `preloadAnimations.js` DOOR_STARTS, each door group's own loader,
   the screen's list unchanged; `wireDoorWarm` on bootPhase 'login'/'create'; `?doorwarm=0`; the Test panel's
   "The door's head start"). `doorwarm` guard 27 ok, plants a-h RED. Precheck 0 FAIL.
@@ -19,14 +19,13 @@ state: working
 ## Left out of the door's warm (each named in `doorWarm.js` DOOR_LEFT_OUT)
 - petSheet, arrowBlast, playerDeath, capes, slime, townPlots (and traits' hair masks): wait for the renderer's
   word on their 256-colour twins (`p256.js whenPaletteDecided`); the renderer is made only after the door, so
-  at the door they wait 20 s and take the FULL-COLOUR original (mp-doorwarm run 1, the session's test machine,
-  the browser's own renderer: `pet-sheet.png` and `arrow-blast-v1.webp` asked where the screen asks the
-  `.p256` twins; only 2 of 22 groups ready after 28 s at the door).
+  at the door they wait 20 s and take the FULL-COLOUR original (mp-doorwarm run 1, same machine: `pet-sheet.png`
+  and `arrow-blast-v1.webp` asked where the screen asks the `.p256` twins; 2 of 22 groups ready after 28 s).
 - traits, levelUpBurst, fullset, jogHeads: read the player's own look (the creator changes it).
 - broBadge: rejects on this box. loginSpin: a raw fetch each call (no kept promise).
-- townScenery, worldLife: decided by townSkippedOnTheWay(). statDemo, worldFx, monsterShots, elemWindup,
-  waterAttack, stormSparks, soot, farmTools, hemiBust: pixel work on the page. selfTest, litDesk: the renderer's.
-- fx, fxStrips: already asked as the page loads. stallArt, newBroGear: off by default, not checked.
+- townScenery, worldLife: townSkippedOnTheWay(). statDemo, worldFx, monsterShots, elemWindup, waterAttack,
+  stormSparks, soot: pixel work on the page. selfTest, litDesk: the renderer's. fx, fxStrips: asked as the page
+  loads. stallArt, newBroGear, hemiBust, farmTools: behind a switch, not checked.
 
 ## Next
 - The dodges and neighbours by a helper (membudget, loadtimes, the slow-phone run); the orchestrator's answer.
