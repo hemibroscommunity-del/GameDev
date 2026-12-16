@@ -18,8 +18,19 @@
 /* what a hidden word looks like: four dots, the length of none of the words */
 export const MASK_TEXT = '••••';
 
-/* every way the page stops being looked at, each of which masks the key again */
-export const MASKING_EVENTS = Object.freeze(['hide', 'leave', 'background', 'fold', 'unmount']);
+/* every event the card SENDS that masks the key again while it stays mounted: the app going to the
+   background ('background', AccountKeyCard's visibilitychange and pagehide) and the band folded
+   ('fold', dashMinBus).  Leaving the page needs no event: the card unmounts and opens masked
+   (v2.3.7420: the first list named 'hide', 'leave' and 'unmount' too, which nothing sent). */
+export const MASKING_EVENTS = Object.freeze(['background', 'fold']);
+
+/* the page's own events, as the card hears them: which masking event each one is, or null (the page
+   coming BACK to the front masks nothing and reveals nothing) */
+export function keyMaskOnPage(type, visibilityState) {
+  if (type === 'pagehide') return 'background';
+  if (type === 'visibilitychange' && visibilityState === 'hidden') return 'background';
+  return null;
+}
 
 /* the one transition: only 'reveal' (or the toggle from masked) shows; every
    masking event masks */

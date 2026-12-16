@@ -115,17 +115,18 @@ export const AccountPanel = ({ alwaysLogout = false } = {}) => {
   const many = accountDoorKind(alwaysLogout || hudFrameNow(), manyBros()) === 'switch';
   return (
     <div style={panelStyle}>
-      {/* ═══ v2.3.7420 (card ACC PR 1; screen 132): THE KEY FIRST, MASKED; LOG OUT SET APART BELOW IT ═══
+      {/* ═══ v2.3.7420 (card ACC PR 1; screen 132): THE KEY MASKED; LOG OUT SET APART AT THE END OF ITS ROW ═══
           The 2026-12-15 menu review: Log out was the page's first control, in the same raised chip as the
-          key's buttons, and the key in plain view under it.  Now the card leads (its words masked until
-          Reveal, AccountKeyCard.jsx), so the page's first focus is Reveal and never Log out; Log out
-          follows after its own wide gap, a red door (the destroy red only when it reads as an exit, the
-          rule v2.3.2421 gave the confirm) with its icon, nothing like Reveal's plain outline; the form
-          to continue another character is last.  The door itself, its words, its confirm and its
-          address are as v2.3.4172 made them. */}
-      <AccountKeyCard />
-      <div style={{ height: 1, background: COL.divider, margin: '20px 0 14px' }} />
-      <div style={{ paddingBottom: 4 }}>
+          key's buttons, and the key in plain view under it.  Now the card (AccountKeyCard.jsx) opens on
+          one compact row, [Reveal key] [Copy] and, at its far end after a gap, this door; the eight
+          words masked under it.  The first version put Log out below the whole card, which sideways in
+          the default look (a 50 px page) left it 192 px below the fold, and there it is the only way out
+          of the world (the audit of #2673): the row is the page's first 44 px on every device.  Reveal
+          comes first in the DOM, so the page's first focus is never Log out; Log out is the destroy red
+          (the confirm's rule, v2.3.2421: red only when it reads as an exit, so "Switch character" with
+          several bros stays the plain chip) with its icon, Reveal a plain outline: they never look
+          alike.  The door itself, its words, its confirm and its address are as v2.3.4172 made them. */}
+      <AccountKeyCard door={
         <button
           type="button"
           data-account-door={many ? 'switch' : 'logout'}
@@ -133,15 +134,15 @@ export const AccountPanel = ({ alwaysLogout = false } = {}) => {
           aria-label={say(SAY, many ? 'accountPanel.doorSwitchLabel' : 'accountPanel.doorLogoutLabel')}
           onClick={(e) => { e.stopPropagation(); setConfirming(true); }}
           style={{
-            width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            fontSize: 14, fontWeight: 800, color: many ? COL.text : undefined, touchAction: 'manipulation', cursor: 'pointer',
+            minHeight: 44, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap', color: many ? COL.text : undefined, touchAction: 'manipulation', cursor: 'pointer',
           }}
         >
           <img src="/icons/ui/logout-door-icon.svg?v=2.3.1333c" alt="" draggable={false}
-            style={{ width: 20, height: 20, objectFit: 'contain', pointerEvents: 'none' }} />
+            style={{ width: 18, height: 18, objectFit: 'contain', pointerEvents: 'none' }} />
           {say(SAY, many ? 'accountPanel.doorSwitch' : 'accountPanel.doorLogout')}
         </button>
-      </div>
+      } />
       <div style={{ height: 1, background: COL.divider, margin: '14px 0 16px' }} />
       <AccountLoginForm />
       {confirming ? <LogoutConfirm many={many} onCancel={() => setConfirming(false)} /> : null}
