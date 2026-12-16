@@ -20,11 +20,29 @@
  *     which pin?" (the ghost pin on the map says where);
  *   - THE RAIL: zoom in, zoom out and back to you, 46 px buttons in one
  *     column on the map's right edge, which nothing else uses;
- *   - where the header goes: beside the title when the header is wide
- *     enough for the title and the widest set of chips (INLINE_MIN), or on a
- *     sideways frame (which is widened to WIDE_MIN so it is: a row there
- *     would leave the map too short for the rail); else a row of its own
- *     under the title (an upright phone's 312 px frame).
+ *   - where the header's buttons go (pinBarPlace): beside the title on a
+ *     header INLINE_MIN wide (a tablet's frame, a computer); IN THE TITLE'S
+ *     PLACE on a sideways phone's frame; a row of their own under the title
+ *     on an upright phone's 312 px frame.
+ *
+ * v2.3.7400 (the audit of the first draft, 2026-12-16):
+ *   - upright, the row is kept whenever pins are on, "Tap the map to drop a
+ *     pin" in it with no pin up: the first drop grew the header by its row,
+ *     the map shrank 310 x 251 -> 310 x 201, zoomed out and moved, and the
+ *     pin landed 30-35 px from the finger (mp-mappin red);
+ *   - sideways the frame keeps its old width (the draft widened it to 452 px:
+ *     68% of a 667 x 375 screen, and the owner asked for a SMALLER map in
+ *     November, v2.3.7101); the buttons take the title's place instead, short
+ *     (the dot and the colour's word), "Remove" or "Replace which pin?" as
+ *     the row's label where it fits (sideShort);
+ *   - after Blue, Red or Cancel the same spots become "Remove blue" and
+ *     "Remove red": a quick second tap (a real double tap) removed a pin.  A
+ *     removal is ignored for SETTLE_MS after the header changed (settled);
+ *   - on a computer every ✕ with data-esc wears its "Esc" cap to its LEFT
+ *     (game.css, v2.3.3813): it sat 14 px over the last chip ("Remove
+ *     re[Esc]").  The chips keep CAP_ROOM clear of the ✕ there (capGap);
+ *   - the rail's gap shrinks when its 46 px buttons would not stand whole on
+ *     a short map (railGap: a 667 x 375 phone's map is ~161 px tall).
  * `?pinbar=0`: the chips on the map and the replace card, as before.
  *
  * No imports: node tests it (server/test/map-pin-bar.test.mjs).
@@ -33,13 +51,16 @@
 export const PIN_BAR = Object.freeze({
   RAIL_BTN: 46,     /* px: a zoom button's side, the rail's width */
   RAIL_GAP: 8,      /* px between the rail's buttons */
+  RAIL_GAP_MIN: 2,  /* px: the least gap, on a map too short for RAIL_GAP */
   RAIL_EDGE: 8,     /* px from the map's right and bottom edges in the phone's frame */
   RAIL_EDGE_FULL: 12,   /* ...and on a computer's whole window (or ?mapframe=0) */
   RAIL_N: 3,        /* zoom in, zoom out, back to you */
   CHIP_H: 44,       /* px: every header button's height (the touch guide) */
   ROW_H: 50,        /* px the header grows by when its chips take a row of their own */
   INLINE_MIN: 452,  /* px of header that hold the title (~96), the widest set (two removals, ~262) and the ✕ */
-  WIDE_MIN: 452,    /* px: a sideways frame is never narrower (it was 1.35 x its height: ~314 on an 844 x 390 phone) */
+  HEAD_GAP: 10,     /* px between the header's parts (its flex gap) */
+  CAP_ROOM: 30,     /* px between the last chip and the ✕ where the ✕ wears its "Esc" cap (~26 px, 2 px off it) */
+  SETTLE_MS: 450,   /* ms a removal is ignored after the header changed (a double tap is ~100 to 300 ms) */
 });
 
 /** whether the header is in force: `?pinbar=0` throws it */
@@ -69,38 +90,75 @@ export function pinBarItems(up, replacing, slots) {
   };
 }
 
-/** Where the header's buttons go: 'inline' beside the title, or 'row'
- *  under it.  `headerW` the header's width in CSS px (the map's own box, as
- *  the draw loop keeps it; null before its first frame), `wide` a sideways
- *  frame (always inline: it is widened for it, and a row would leave its
- *  map too short for the rail). */
+/** Where the header's buttons go: 'title' in the title's place (a sideways
+ *  phone's frame, its old width: the title steps aside while they show),
+ *  'inline' beside the title (a header INLINE_MIN wide), or 'row' under it
+ *  (an upright phone's 312 px frame).  `headerW` the header's width in CSS px
+ *  (the map's own box, as the draw loop keeps it; null before its first
+ *  frame), `wide` a sideways frame. */
 export function pinBarPlace(headerW, wide) {
-  if (wide) return 'inline';
+  if (wide) return 'title';
   return (+headerW || 0) >= PIN_BAR.INLINE_MIN ? 'inline' : 'row';
 }
 
-/** A sideways frame's least width in px, so its header holds the title and
- *  the chips in one row: WIDE_MIN, never past the frame's own cap (four
- *  fifths of the column) or the column less its margins.  null upright. */
-export function frameMinW(wide, cap, playW) {
-  if (!wide) return null;
-  const lim = Math.min(+cap || Infinity, (+playW || Infinity) - 16);
-  return Math.max(0, Math.round(Math.min(PIN_BAR.WIDE_MIN, lim)));
+/** whether the header shows its row with no pin up (the drop hint in it):
+ *  upright, so the first drop never changes the map's size (the map shrank
+ *  and zoomed out under the finger) */
+export function pinBarKeepsRow(place) {
+  return place === 'row';
 }
 
+/** whether the buttons are short (the dot and the colour's word, "Remove" or
+ *  "Replace which pin?" the row's label): in the title's place, where a
+ *  sideways frame's ~221 to 237 px beside the ✕ hold "Blue Red Cancel" but
+ *  not "Remove blue" and "Remove red" (~260) */
+export function sideShort(place) {
+  return place === 'title';
+}
+
+/** px between the last header button and the ✕: CAP_ROOM where the ✕ wears
+ *  its "Esc" cap (a mouse: game.css's (pointer:fine)), else the header's own
+ *  gap; a row of its own (upright) needs none */
+export function capGap(fine, place) {
+  return fine && place !== 'row' ? PIN_BAR.CAP_ROOM : PIN_BAR.HEAD_GAP;
+}
+
+/** whether a removal counts: not within SETTLE_MS of the header's last change
+ *  (`changedAt`, the same clock as `now`; a pick, Cancel, a removal or a
+ *  drop changes it).  After Blue, Red or Cancel the same spots read "Remove
+ *  blue" and "Remove red": the second tap of a double tap is not a removal. */
+export function settled(changedAt, now) {
+  const a = +changedAt, n = +now;
+  if (!Number.isFinite(a) || !Number.isFinite(n)) return true;
+  return n - a >= PIN_BAR.SETTLE_MS || n < a;
+}
+
+const edgeOf = (framed) => (framed ? PIN_BAR.RAIL_EDGE : PIN_BAR.RAIL_EDGE_FULL);
+
 /** The rail's box in the map's own px (left, top, w, h), for a map `w` x `h`:
- *  the buttons stacked up from the bottom right corner. */
-export function railBox(w, h, framed) {
-  const B = PIN_BAR, e = framed ? B.RAIL_EDGE : B.RAIL_EDGE_FULL;
-  const rh = B.RAIL_N * B.RAIL_BTN + (B.RAIL_N - 1) * B.RAIL_GAP;
+ *  the buttons stacked up from the bottom right corner, `gap` apart
+ *  (RAIL_GAP by default). */
+export function railBox(w, h, framed, gap) {
+  const B = PIN_BAR, e = edgeOf(framed), g = gap == null ? B.RAIL_GAP : gap;
+  const rh = B.RAIL_N * B.RAIL_BTN + (B.RAIL_N - 1) * g;
   return { left: w - e - B.RAIL_BTN, top: h - e - rh, w: B.RAIL_BTN, h: rh };
 }
 
 /** whether the rail stands whole on a map `h` px tall (its top at least
- *  its edge below the map's top) */
-export function railFits(h, framed) {
-  const r = railBox(100, h, framed);
-  return r.top >= (framed ? PIN_BAR.RAIL_EDGE : PIN_BAR.RAIL_EDGE_FULL);
+ *  its edge below the map's top), at `gap` (RAIL_GAP by default) */
+export function railFits(h, framed, gap) {
+  const r = railBox(100, h, framed, gap);
+  return r.top >= edgeOf(framed);
+}
+
+/** The rail's gap on a map `h` px tall: RAIL_GAP where it fits, else the
+ *  widest that does, never under RAIL_GAP_MIN (the 46 px buttons stay 46);
+ *  not yet measured (null): RAIL_GAP */
+export function railGap(h, framed) {
+  const B = PIN_BAR;
+  if (h == null || !Number.isFinite(+h) || railFits(+h, framed)) return B.RAIL_GAP;
+  const room = +h - 2 * edgeOf(framed) - B.RAIL_N * B.RAIL_BTN;
+  return Math.max(B.RAIL_GAP_MIN, Math.min(B.RAIL_GAP, Math.floor(room / (B.RAIL_N - 1))));
 }
 
 /** The overlap of two boxes {left, top, w, h} (or {x, y, width, height}),

@@ -24,6 +24,8 @@ export const SAY = Object.freeze({
   'worldMap.pickAria': 'Move the {pin} pin here',
   'worldMap.cancel': 'Cancel',
   'worldMap.cancelAria': 'Cancel: keep both pins where they are',
+  /* ...and sideways, where the buttons take the title's place and read only their colour, the row's label */
+  'worldMap.removeLabel': 'Remove',
   /* the key */
   'worldMap.keyTown': 'town',
   'worldMap.keyCamp': 'camp',
