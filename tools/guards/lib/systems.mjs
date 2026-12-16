@@ -83,7 +83,7 @@ export const SYSTEMS = Object.freeze({
   },
   identity: {
     what: 'who a player is: ids, accounts, the device lock, login keys, the account check, the sites that may open a socket',
-    files: [f('server/src', 'account|devicelock|loginkeys|verify|broverify|origin|httpauth|charname'), f('src/game', 'tabIdentity|characterRecord|charName'), re('^src/ui/account/')],   /* v2.3.5622: + charname, charName (card MOD) */
+    files: [f('server/src', 'account|devicelock|loginkeys|verify|broverify|origin|httpauth|charname'), f('src/game', 'tabIdentity|characterRecord|charName|keyMask'), re('^src/ui/account/')],   /* v2.3.5622: + charname, charName (card MOD); v2.3.7420: + keyMask (card ACC) */
     words: ['account', 'login', 'devicelock', 'device-lock', 'identity', 'origin', 'verify', 'turnstile'],
     traps: ['identity'],
     doors: [],

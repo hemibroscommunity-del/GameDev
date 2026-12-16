@@ -1,5 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getBtPassphrase, isNewKey } from '@/networking/index.js';
+import { keyReveal, keyCells } from '@/game/keyMask.js';   /* v2.3.7420: the key masked until Reveal (card ACC PR 1) */
+import { dashMinBus } from '../mobile/dashMinBus.js';       /* v2.3.7420: folding the band masks it again */
 import { SAY } from '@/data/say/accountKey.js';   /* v2.3.6354: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say, sayPieces } from '@/game/say.js';
 
@@ -11,8 +13,25 @@ import { say, sayPieces } from '@/game/say.js';
    navigator.clipboard is unavailable. */
 export const AccountKeyCard = () => {
   const [copied, setCopied] = useState(false);
+  /* v2.3.7420 (card ACC PR 1, screen 132): the words are MASKED when the page opens and shown only after
+     a Reveal; src/game/keyMask.js holds the one transition.  A page left unmounts this card (state gone,
+     masked on return); the band folded and the app going to the background mask it while it stays up. */
+  const [revealed, setRevealed] = useState(false);
   const inputRef = useRef(null);
   const phrase = getBtPassphrase();
+  useEffect(() => {
+    const mask = (why) => setRevealed((r) => keyReveal(r, why));
+    const onVis = () => { if (document.visibilityState === 'hidden') mask('background'); };
+    const onHide = () => mask('background');
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onHide);
+    const off = dashMinBus.subscribe((min) => { if (min) mask('fold'); });
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', onHide);
+      if (typeof off === 'function') off();
+    };
+  }, []);
 
   if (!phrase) {
     return (
@@ -50,7 +69,13 @@ export const AccountKeyCard = () => {
   const selectFallback = () => {
     try {
       const el = inputRef.current;
-      if (el) { el.focus(); el.select(); document.execCommand && document.execCommand('copy'); setCopied(true); }
+      /* v2.3.7420: an eight-word key's field is EMPTY while the words are masked (a value there is
+         readable from the page), so the key goes in for the copy and out again after it */
+      if (el) {
+        if (hideField) el.value = phrase;
+        el.focus(); el.select(); document.execCommand && document.execCommand('copy'); setCopied(true);
+        if (hideField) { el.blur(); el.value = ''; }
+      }
     } catch (e) {}
   };
 
@@ -93,18 +118,18 @@ export const AccountKeyCard = () => {
           1 to 8, row by row (mp-newkey reads it).  19 px is the three 6 px
           gaps and a pixel to spare, so rounding never drops the fourth. */}
       {isNewKey(phrase) && (
-        <ol data-bt="account-keycard-words" style={{
+        <ol data-bt="account-keycard-words" data-keyshown={revealed ? '1' : '0'} aria-label={say(SAY, revealed ? 'accountKey.listShown' : 'accountKey.listHidden')} style={{
           listStyle: 'none', margin: '0 0 6px', padding: 0,
           display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(max(80px, calc((100% - 19px) / 4)), 1fr))', gap: '4px 6px',
         }}>
-          {phrase.split('-').map((w, i) => (
+          {keyCells(phrase, revealed).map((c, i) => (
             <li key={i} style={{
               display: 'flex', alignItems: 'baseline', gap: 6, minHeight: 28,
               padding: '4px 6px', borderRadius: 6, background: 'var(--ui-well)',
               border: '1px solid var(--ui-line-strong)',
             }}>
-              <span style={{ fontSize: 11, color: 'var(--ui-text-muted)', fontVariantNumeric: 'tabular-nums', minWidth: 12 }}>{i + 1}</span>
-              <span style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 16, fontWeight: 700, color: '#EAC675' }}>{w}</span>
+              <span style={{ fontSize: 11, color: 'var(--ui-text-muted)', fontVariantNumeric: 'tabular-nums', minWidth: 12 }}>{c.n}</span>
+              <span style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 16, fontWeight: 700, color: c.word ? '#EAC675' : 'var(--ui-text-muted)', letterSpacing: c.word ? undefined : '.08em' }}>{c.text}</span>
             </li>
           ))}
         </ol>
@@ -125,7 +150,7 @@ export const AccountKeyCard = () => {
         <input
           ref={inputRef}
           readOnly
-          value={phrase}
+          {...(hideField ? {} : { value: phrase })}
           tabIndex={hideField ? -1 : undefined}
           onFocus={(e) => { try { e.target.select(); } catch (err) {} }}
           style={hideField ? {
@@ -144,6 +169,26 @@ export const AccountKeyCard = () => {
             minHeight: 44,
           }}
         />
+        {/* v2.3.7420 (card ACC PR 1): Reveal / Hide, the deliberate act.  A plain outlined button with its
+            own words, nothing like Log out (a red door at the page's foot, AccountPanel.jsx); aria-pressed
+            says whether the words are showing.  An old key has no masked words, so no Reveal. */}
+        {isNewKey(phrase) && (
+          <button
+            type="button"
+            data-bt="account-keycard-reveal"
+            aria-pressed={revealed ? 'true' : 'false'}
+            onClick={() => setRevealed((r) => keyReveal(r, 'toggle'))}
+            style={{
+              flex: 1, minWidth: 74, minHeight: 44, padding: '0 12px', fontSize: 15, fontWeight: 700,
+              touchAction: 'manipulation', cursor: 'pointer', borderRadius: 8,
+              color: revealed ? '#EAC675' : 'var(--ui-text)',
+              background: 'transparent',
+              border: `1px solid ${revealed ? '#EAC675' : 'var(--ui-line-strong)'}`,
+            }}
+          >
+            {say(SAY, revealed ? 'accountKey.hide' : 'accountKey.reveal')}
+          </button>
+        )}
         <button
           onClick={copy}
           className="button-secondary"
@@ -158,6 +203,11 @@ export const AccountKeyCard = () => {
           {say(SAY, copied ? 'accountKey.copied' : hideField ? 'accountKey.copyKey' : 'accountKey.copy')}
         </button>
       </div>
+      {isNewKey(phrase) && (
+        <div data-bt="account-keycard-masknote" style={{ fontSize: 12, color: 'var(--ui-text-muted)', marginTop: 6, lineHeight: 1.4 }}>
+          {say(SAY, revealed ? 'accountKey.noteShown' : 'accountKey.noteHidden')}
+        </div>
+      )}
       <div style={{ fontSize: 12, color: 'var(--ui-text-secondary)', marginTop: 8, lineHeight: 1.4 }}>
         {sayPieces(SAY, 'accountKey.onlyWay', { only: <b key="only">{say(SAY, 'accountKey.only')}</b> })}
       </div>
