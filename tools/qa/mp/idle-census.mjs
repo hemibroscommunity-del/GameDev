@@ -44,14 +44,9 @@ export const IDLE_LINES = Object.freeze({
      only on a change: game/drawOnChange.js); 1.0 a frame before, drawing
      nothing on a character with no enchanted weapon. */
   burstRendersPerFrame: 0.05,
-  /* React commits a second, everything.  15.9 read 2026-11-26 on the test
-     box after the burst button's mend (21.9 before, at 11.9 frames a second;
-     on a 60 Hz phone the button alone was 60 more).  What is left rides
-     clocks, not frames, so a faster screen does not raise it: the band's
-     redraw every 200 ms (27 components, 4.9 a second each), the four combat
-     buttons' (5 a second each), the top bar's (2) -- docs/plan/census/
-     PRT-findings.md rows 3 and 4: this line falls as they are mended. */
-  commitsPerSec: 20,
+  /* v2.3.7194: Charge alone used to trigger five commits a second
+     while hidden. Leave room for occasional changes elsewhere on the page. */
+  commitsPerSec: 1,
 });
 export const CORNER_FRAMES = 60;
 
@@ -110,7 +105,7 @@ export const IDLE_HOOKS = () => {
    is the same objects as before and is never walked.  So the walk counts exactly the components that ran.  Names
    need the unminified build (QA_DIST=dist-prof); a minified build counts under the bundler's short names. */
 export const REACT_HOOK = () => {
-  const st = window.__qaReact = { on: false, commits: 0, by: Object.create(null) };
+  const st = window.__qaReact = { on: false, seen: false, commits: 0, by: Object.create(null) };
   const fnName = (g) => (g && (g.displayName || g.name)) || '';
   const nameOf = (f) => {
     const t = f.type;
@@ -141,6 +136,7 @@ export const REACT_HOOK = () => {
   if (typeof hook.inject !== 'function') hook.inject = () => 1;
   const was = hook.onCommitFiberRoot;
   hook.onCommitFiberRoot = function (id, root) {
+    if (root && root.current) st.seen = true;  /* An idle window can have zero commits. */
     if (st.on && root && root.current) { st.commits++; try { count(root.current); } catch (e) { st.err = String(e); } }
     if (typeof was === 'function') return was.apply(this, arguments);
   };
@@ -165,7 +161,7 @@ export const censusRead = () => {
   if (c) c.on = false;
   if (r) r.on = false;
   return { toWorker: c ? c.toWorker : {}, fromWorker: c ? c.fromWorker : {}, timers: c ? c.timers : {},
-    commits: r ? r.commits : 0, by: r ? r.by : {}, err: (r && r.err) || null, counted: !!r,
+    reactSeen: !!(r && r.seen), commits: r ? r.commits : 0, by: r ? r.by : {}, err: (r && r.err) || null, counted: !!r,
     frames: ((window.perfTracker && window.perfTracker.getSamples()) || []).length };
 };
 
