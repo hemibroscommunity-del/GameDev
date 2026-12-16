@@ -345,6 +345,7 @@ const FORMS = {
   'sheen': '*',
   'sheenpass': '',
   'sheetfetch': '0',
+  'shell': '0',
   'shieldaim': 'mouse',
   'shieldretry': '0',
   'shine': '*',

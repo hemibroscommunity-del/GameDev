@@ -1954,7 +1954,7 @@ export const STATES = [
        the 'sell' option for now"), so the card's sell sheet is opened the
        way the Gear tab's Drop opens its own sheet: itemDetailBus with a flow */
     id: 'item-card', group: 'Dashboard', title: 'An item card',
-    about: 'The item card on its sell sheet: the item\'s picture and name over the Auction House\'s price sheet (how many, your price, Put it up / Back). The Gear tab offers no Sell (v2.3.4191); the card keeps its own.',
+    about: 'The item card on its sell sheet, in the window shell (v2.3.7340, card SHL): the pin, the item\'s name and the ✕ on top; the picture, its numbers and (sideways) how many on the left; the Auction House\'s price (a 44 px field) and its terms; Put it up / Back pinned at the foot, 44 px. Upright one column beside its tile; sideways two columns in the middle of the screen; typing the price on a touch screen, one bar at the top. The Gear tab offers no Sell (v2.3.4191); the card keeps its own.',
     run: async ({ P, view }) => {
       const e0 = await openGear(P, view);
       if (e0) return e0;

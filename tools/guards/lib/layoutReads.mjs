@@ -74,6 +74,8 @@ export const APPROVED = [
     why: 'the window\'s own size, kept till the BROWSER resizes it (a script\'s `resize`, isTrusted false, never clears it: v2.3.6241, HB PR 2). winVw() / winVh() read it' },
   { file: 'src/ui/mayorScreen.js', fn: 'canvasBox', alias: '_measureBox',
     why: 'the canvas\'s place on the page, kept; measured again on a resize, a turn, its ResizeObserver, or after RECT_MS (v2.3.4470); card HB2 (#2224, v2.3.6280) moves the measuring into `_measureBox`, run at the top of the frame' },
+  { file: 'src/ui/kit/visibleViewport.js', fn: '_vvRead',
+    why: 'the visible part of the page (the visual viewport\'s offset and height: the keyboard), kept; read on the visual viewport\'s own resize and scroll events, which the browser sends, and once at the top of a frame (beforeDraw) when the first listener arrives; the window shell\'s keyboard bar reads the kept numbers (v2.3.7340, card SHL PR 1)' },
   { file: 'src/ui/doorPrompt.js', fn: 'placeOverHeadNow',
     why: 'measured at the top of the next frame (requestAnimationFrame), where the page the browser just drew is laid out (`?afterpaint`, v2.3.6244, HB PR 5)' },
 ];

@@ -46,6 +46,8 @@ import { setShirt } from '../../../rendering/traits/shirtCatalog.js';
 import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker learns which shield is on the arm */
 import { playVw } from '../playViewport.js';
 import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the card layer's box -- a computer's is the game's column (TRAPS §232) */
+import { WindowShell, shellWanted, useShellMode, useShellTyping } from '@/ui/kit/WindowShell.jsx';   /* v2.3.7340: the window shell (card SHL PR 1) */
+import { SHELL, shellSize, shellPlace } from '@/game/shellLayout.js';   /* v2.3.7340: its rules: which way it lies, its size, its place */
 import { canInspectFish } from '@/game/fishWeigh.js'; /* v2.3.4036: Inspect weighs a fish (server fishlog.js); v2.3.4151: itemActions.js asks it */
 import {
   WEAPON_TYPES,
@@ -714,6 +716,10 @@ const stepStyle = {
   WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation',
 };
 
+/* v2.3.7340: the three pickers (the loadout, the chest's layers, the legs)
+   keep their own small card; the item's card is the one in the window shell */
+const PICKER_KINDS = new Set(['loadout', 'chestLayers', 'legsArmor']);
+
 /* Compute an anchored position for the tooltip.
    Prefer right-of-anchor; flip to left if no room.  Clamp the whole
    popup inside the bottom dashboard rect when possible, otherwise
@@ -806,6 +812,21 @@ export const ItemDetailPopup = () => {
   const [dropOpen, setDropOpen] = useState(false);
   const [dropQty, setDropQty] = useState(1);
   const dropInFlight = useRef(false);
+  /* ═══ v2.3.7340: THE CARD IN THE WINDOW SHELL (card SHL PR 1; the menu review's screen 137) ═══
+     On a 390 px-tall sideways phone the price sheet ran from y 364 to 400 and
+     Put it up and Back fell off the screen.  In the shell (src/ui/kit/
+     WindowShell.jsx, its rules src/game/shellLayout.js) the actions are pinned
+     at the card's foot and never leave the screen: upright the card stands
+     where it always did, beside its tile; sideways it is two columns in the
+     middle of the screen (the picture and how many left, the price, the terms
+     and the two 44 px actions right); typing the price on a touch screen it is
+     one bar at the top of what the keyboard leaves (the name, the price, Put
+     it up, Back).  What is sent is exactly as before: only where the parts sit
+     changed.  `?shell=0`: the card as it was. */
+  const shellOn = shellWanted();
+  const typer = useShellTyping();
+  const shellActive = shellOn && !!itemDetailBus.state.open && !!itemDetailBus.state.target && !PICKER_KINDS.has(itemDetailBus.state.target.kind);
+  const shell = useShellMode(shellActive, typer.typing);
 
   useEffect(() => {
     const u1 = itemDetailBus.subscribe(() => force((v) => v + 1));
@@ -824,6 +845,7 @@ export const ItemDetailPopup = () => {
     sellInFlight.current = false;
     sellCard.current += 1;   /* v2.3.4412: an answer still out belongs to the card before */
     setDropOpen(flow === 'drop'); setDropQty(1); dropInFlight.current = false;   /* v2.3.3473 */
+    typer.reset();   /* v2.3.7340: a new card is not being typed in */
   }, [itemDetailBus.state.open, itemDetailBus.state.target]);
 
   /* Measure popup size after render, then reposition.  setLayoutEffect
@@ -869,9 +891,18 @@ export const ItemDetailPopup = () => {
          exceeds it -- so the old reading told positionFor the card was 60vh
          when it was drawing half as much again, and it placed a box it had the
          wrong size for.  scrollHeight is what is actually being drawn. */
-      const h = Math.max(el.offsetHeight || 0, el.scrollHeight || 0) || 240;
-      const next = positionFor(itemDetailBus.state.target && itemDetailBus.state.target.anchor, w, h,
-        fixedBox(el.parentElement));   /* v2.3.3470: the layer's box */
+      const oh = el.offsetHeight || 0;   /* v2.3.7340: kept, the shell places by it (one read, as before) */
+      const h = Math.max(oh, el.scrollHeight || 0) || 240;
+      const box = fixedBox(el.parentElement);   /* v2.3.3470: the layer's box */
+      let next = positionFor(itemDetailBus.state.target && itemDetailBus.state.target.anchor, w, h, box);
+      /* v2.3.7340: in the shell its size is capped to the box, so it is its
+         drawn height (offsetHeight) that is placed: beside the tile upright,
+         wholly inside the box; sideways in the middle; typing, the top of
+         what the keyboard leaves (shellLayout.js shellPlace) */
+      if (shellActive) {
+        next = shellPlace(shell.mode, { w, h: oh || h }, box && box.w > 0 ? box.w : shell.w,
+          box && box.h > 0 ? box.h : shell.h, next, shell.visTop - (box ? box.y : 0));
+      }
       setPos((prev) => (prev && prev.left === next.left && prev.top === next.top) ? prev : next);
     };
     place();
@@ -881,7 +912,7 @@ export const ItemDetailPopup = () => {
     const ro = new ResizeObserver(place);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [itemDetailBus.state.open, itemDetailBus.state.target]);
+  }, [itemDetailBus.state.open, itemDetailBus.state.target, shellActive && shell.mode, shellActive && shell.visTop]);   /* v2.3.7340: the shell's mode and the bar's top place it again */
 
   if (!itemDetailBus.state.open) return null;
   const target = itemDetailBus.state.target;
@@ -1637,6 +1668,309 @@ export const ItemDetailPopup = () => {
     itemDetailBus.close();
   };
 
+  /* ═══ v2.3.7340: THE CARD'S PARTS, NAMED ONCE ═══
+     The same parts make the card as it was (`?shell=0`, the return at the
+     end) and the card in the window shell (the return before it).  `big`:
+     in the shell a field and a stepper are the 44 px touch floor (the
+     review: "Use a 44 px field and 44 px buttons"); as it was, 36. */
+  const big = shellActive;
+  const step = big ? { ...stepStyle, width: SHELL.ACTION_MIN, minHeight: SHELL.ACTION_MIN } : stepStyle;
+  /* ═══ v2.3.2476: THE ANCHOR IS A HEADER ICON NOW ═══
+      It used to be a full-width button in the action row, sitting
+      among Equip / Eat / Sell as if it were the same kind of thing.
+      It is not: anchoring only pins the item to the top-left of your
+      own bag (inventoryLocks.js, an in-memory sort key) -- it moves
+      nothing, costs nothing and tells nobody.  Demoted to a 26px chip
+      in the card's own header, the pattern the loadout card's close
+      chip already uses, so the action row is left for actions that
+      actually do something.  Same toggle, same state; the ⚓ badge on
+      the portrait below still says when it is on. */
+  /* v2.3.3481: the 2026-10-19 UI review -- a 26 px chip is under the
+      44 px touch floor.  .bt-card-pin (game.css) grows the PRESS to
+      44 x 44 with an invisible ::before, inside the card's 10 px
+      padding and clear of the portrait well, so it looks the same. */
+  const pinChip = (
+    <button type="button" className="bt-card-pin"
+      aria-label={say(SAY, locked ? 'itemDetail.unpin' : 'itemDetail.pin')}
+      title={say(SAY, locked ? 'itemDetail.unpin' : 'itemDetail.pin')}
+      onPointerUp={(e) => { e.stopPropagation(); onToggleLock(); }}
+      style={{
+        position: 'relative',   /* v2.3.3481: holds the ::before tap ring */
+        flex: '0 0 auto', width: 26, height: 26, lineHeight: '24px', textAlign: 'center', padding: 0,
+        fontSize: 13, borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
+        border: '1px solid ' + (locked ? '#F0C878' : 'rgba(238, 242, 235, .14)'),
+        background: locked ? 'rgba(216,170,88,.15)' : 'linear-gradient(180deg, #304047 0%, #2B3940 100%)',
+        color: locked ? '#F0C878' : '#B9C1BF',
+        WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation',
+      }}>⚓</button>
+  );
+  const portrait = (
+    <div style={{ position: 'relative', width: 80, height: 80, alignSelf: 'center', ...(big ? { flex: 'none' } : null) }}>
+      {/* v2.3.1232: portrait sits in a recessed well (#121B20, slot radius) */}
+      {/* v2.3.2815: the portrait PRESENTS the item when the card opens
+          (.bt-card-art, game.css) and then lives as it does in the bag --
+          the scheduler in bagLife.js gives the open card half its turns.
+          data-bag-key makes this well a "tile" for that CSS; 'card' is
+          no bag entry's key, so nothing else ever finds it by key. */}
+      <div data-bag-key="card" style={{
+        position: 'relative',
+        width: '100%', height: '100%',
+        background: '#121B20',
+        border: '1px solid ' + COL.divider,
+        borderRadius: 8,
+        boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.035)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 40,
+      }}>
+        {thumb
+          ? <img src={thumb} alt={name} draggable={false} className="bt-bag-art bt-card-art" data-life={cardLife || undefined}
+              style={{ width: '94%', height: '94%', objectFit: 'contain', imageRendering: 'auto', /* v2.3.4222: the new item art fills the slot */
+                /* v2.3.4012: a "?" is its silhouette, as in the reveal (RevealOverlay) */
+                ...(resolved.unrevealed ? { filter: 'brightness(0) opacity(.55)' } : null) }} />
+          : <span className="bt-bag-art bt-card-art" data-life={cardLife || undefined} style={{ display: 'inline-block' }}>{glyph}</span>}
+        {resolved.unrevealed && <UnrevealedMark size={40} />}
+        <span className="bt-bag-fx" aria-hidden="true" />
+      </div>
+      {locked && (
+        /* v2.3.1070: ⚓ anchor glyph replaces the old "L" -- an anchored
+           item stays pinned to the bag instead of scrolling off. */
+        <div style={{
+          position: 'absolute', top: 2, right: 2,
+          width: 18, height: 18,
+          background: 'rgba(9, 14, 17, 0.85)',
+          border: '1px solid #F0C878', /* v2.3.1232: focus ring token (was legacy #f5c542) */
+          borderRadius: 4,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 12, lineHeight: 1,
+        }}>⚓</div>
+      )}
+    </div>
+  );
+  /* v2.3.1232: stat line lives in a recessed well-soft cell, tabular numerals */
+  const infoEl = info ? (
+    <div style={{
+      fontSize: 12, color: resolved.infoColor || COL.text, fontVariantNumeric: 'tabular-nums',   /* v2.3.4012: a "?"'s "Rare or better" in the rare blue */
+      textAlign: 'center',
+      padding: '5px 0',
+      background: '#19252A',
+      border: '1px solid ' + COL.divider,
+      boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.035)',
+      borderRadius: 8,
+    }}>{info}</div>
+  ) : null;
+  /* v2.3.1313 (round-8 §8): comparison vs equipped — green
+      upgrade / red downgrade / muted tie.  Only stash cards set
+      it (no counterpart -> no line). */
+  const deltaEl = delta ? (
+    <div style={{
+      fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+      textAlign: 'center',
+      /* Palette tokens: xp green for gains, danger red for losses
+         (no off-palette colors — v2.3.1235 correction-pass rule). */
+      color: delta.tone > 0 ? COL.xp : delta.tone < 0 ? COL.danger : COL.muted,
+    }}>{delta.text}</div>
+  ) : null;
+  /* v2.3.1232: category caption — 10/600 uppercase metadata
+      (v2.3.3130: data-item-caption, read by mp-meals) */
+  const descEl = desc ? (
+    <div data-item-caption={desc} style={{
+      fontSize: 11, fontWeight: 600, color: COL.muted,
+      textTransform: 'uppercase', letterSpacing: '0.08em',
+      textAlign: 'center',
+    }}>{desc}</div>
+  ) : null;
+  /* v2.3.4151: one list (itemActions.js), the Gear tab's too.  Sell and
+      Drop hide while either sheet is open; a greyed one keeps its
+      button and says why below (v2.3.2551, v2.3.3473). */
+  const actionButtons = actionList.map((x) => {
+    if ((x.id === 'sell' || x.id === 'drop') && (sellOpen || dropOpen)) return null;
+    if (x.off) {
+      return <button key={x.id} disabled aria-disabled="true" {...(x.attrs || {})}
+        className={buttonClass(x.tone)} style={{ ...buttonStyle(x.tone), opacity: 0.45 }}>{x.label}</button>;
+    }
+    return <button key={x.id} onClick={() => runAction(x.id)} {...(x.attrs || {})}
+      className={buttonClass(x.tone)} style={buttonStyle(x.tone)}>{x.label}</button>;
+  });
+  const sellWhyEl = actions.sell && !sellOpen && !!sellWhy ? (
+    <div style={{ marginTop: 2, fontSize: 11, fontWeight: 600, color: COL.muted, lineHeight: 1.4, textAlign: 'center' }}>
+      {sellWhy}
+    </div>
+  ) : null;
+  const dropWhyEl = actions.drop && !sellOpen && !dropOpen && !!dropWhy ? (
+    <div data-item-drop-why="" style={{ marginTop: 2, fontSize: 11, fontWeight: 600, color: COL.muted, lineHeight: 1.4, textAlign: 'center' }}>
+      {dropWhy}
+    </div>
+  ) : null;
+  /* ═══ v2.3.3473: THE DROP SHEET ═══
+      How many (a stack), what happens to it, and the drop.  The owner:
+      "After about a minute they become visible to other players. After
+      2 minutes it begins flashing and disappears". */
+  const dropShown = actions.drop && dropOpen;
+  const sheetTitle = (words) => (
+    <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: COL.muted }}>
+      {words}
+    </div>
+  );
+  const dropQtyRow = sellMax > 1 ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
+      <button type="button" data-drop-less="" onClick={() => setDropQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
+        style={step}>−</button>
+      <span data-drop-qty={dropN} style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
+        {dropN}
+      </span>
+      <button type="button" data-drop-more="" onClick={() => setDropQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
+        style={step}>+</button>
+      <button type="button" data-drop-all="" onClick={() => setDropQty(sellMax)} style={{ ...step, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
+    </div>
+  ) : null;
+  const dropRuleEl = (
+    <div style={{ fontSize: 11, color: COL.muted, lineHeight: 1.4 }}>
+      {say(SAY, 'itemDetail.dropRule')}
+    </div>
+  );
+  const dropButtons = [
+    <button key="drop" onClick={onDropConfirm} data-drop-confirm=""
+      className={buttonClass('danger')} style={buttonStyle('danger')}>
+      {dropN > 1 ? say(SAY, 'itemDetail.dropN', { n: dropN }) : say(SAY, 'itemDetail.dropIt')}
+    </button>,
+    <button key="back" onClick={() => setDropOpen(false)} className={buttonClass()} style={buttonStyle()}>{say(SAY, 'itemDetail.back')}</button>,
+  ];
+  /* ═══ v2.3.2476: THE PRICE SHEET ═══
+      Your price, nobody else's -- the store has no suggested value and
+      no floor beyond one gold, because the whole point of it is that
+      the seller sets the price.  A stack asks how many as well, capped
+      at what you are holding; the worker checks that again against its
+      own copy, so a nudged number buys nothing. */
+  const sellShown = actions.sell && sellOpen;
+  const sellN = Math.max(1, Math.min(sellMax, Math.floor(Number(sellQty)) || 1));
+  const sellQtyRow = sellMax > 1 ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
+      <button type="button" onClick={() => setSellQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
+        style={step}>−</button>
+      <span style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
+        {sellN}
+      </span>
+      <button type="button" onClick={() => setSellQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
+        style={step}>+</button>
+      <button type="button" onClick={() => setSellQty(sellMax)} style={{ ...step, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
+    </div>
+  ) : null;
+  /* v2.3.7340: in the shell the field is the 44 px floor, reports its focus
+     (the keyboard bar), and is marked to stay in the bar (data-shell-kbd) */
+  const priceRow = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} {...(big ? { 'data-shell-kbd': '' } : null)}>
+      <span style={{ flex: 1, fontSize: 12, color: COL.text }} {...(big ? { 'data-shell-kbd-label': '' } : null)}>{say(SAY, 'itemDetail.price')}</span>
+      <input type="number" inputMode="numeric" value={sellPrice} placeholder="0"
+        onChange={(e) => setSellPrice(e.target.value)}
+        {...(big ? { onFocus: typer.onFocus, onBlur: typer.onBlur, 'data-sell-price': '', 'aria-label': say(SAY, 'itemDetail.price') } : null)}
+        style={{
+          width: big ? 96 : 84, minHeight: big ? SHELL.FIELD_MIN : 36, textAlign: 'right', padding: '0 7px',
+          fontSize: big ? 16 : 13, fontWeight: 700, fontFamily: 'inherit', color: '#F7F2E7',   /* v2.3.7340: 16 px in the shell: iOS zooms the page into a smaller field */
+          background: '#121B20', border: '1px solid rgba(238,242,235,.20)', borderRadius: 8,
+        }} />
+    </div>
+  );
+  const sellErrEl = sellErr ? <div style={{ fontSize: 11, fontWeight: 600, color: COL.danger }} {...(big ? { 'data-shell-kbd': '', 'data-sell-err': '' } : null)}>{sellErr}</div> : null;
+  const sellRuleEl = (
+    <div style={{ fontSize: 11, color: COL.muted, lineHeight: 1.4 }}>
+      {say(SAY, 'itemDetail.sellRule')}
+    </div>
+  );
+  const sellButtons = [
+    <button key="put" onClick={onSellConfirm} disabled={sellBusy} {...(big ? { 'data-sell-put': '' } : null)}
+      className={buttonClass('primary')} style={{ ...buttonStyle('primary'), opacity: sellBusy ? 0.5 : 1 }}>
+      {say(SAY, sellBusy && !sellErr ? 'itemDetail.listing' : 'itemDetail.putUp')}
+    </button>,
+    <button key="back" onClick={() => { setSellOpen(false); setSellErr(''); typer.reset(); }} {...(big ? { 'data-sell-back': '' } : null)}
+      className={buttonClass()} style={buttonStyle()}>{say(SAY, 'itemDetail.back')}</button>,
+  ];
+
+  /* ═══ v2.3.7340: THE CARD IN THE SHELL ═══
+     The header: the pin, the item's name, the ✕ (Esc).  `a`, what it is: the
+     picture, its numbers, its caption (and, sideways, how many to sell or
+     drop: the review's "art and quantity at left").  `b`, what to do: the
+     sheet's price and terms, or why Sell or Drop is greyed.  The footer: the
+     sheet's two actions, or the item's own (Equip, Eat, Sell, Drop...); the
+     item's own come back with Back.  Typing the price on a touch screen, the
+     bar: the name, the price, Put it up, Back (windowShell.css).  A tap on the
+     world while typing puts the keyboard away and keeps the card; a tap
+     inside never closes it. */
+  if (shellActive) {
+    const mode = shell.mode;
+    const size = shellSize(mode, shell.w, shell.h, 240);
+    const qtyLeft = mode === 'columns';
+    const sheetQty = dropShown ? dropQtyRow : sellShown ? sellQtyRow : null;
+    const a = (
+      <>
+        {portrait}
+        {infoEl}
+        {deltaEl}
+        {descEl}
+        {qtyLeft ? sheetQty : null}
+      </>
+    );
+    const b = dropShown ? (
+      <>
+        <div data-drop-sheet="" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {sheetTitle(say(SAY, 'itemDetail.dropTitle'))}
+          {qtyLeft ? null : dropQtyRow}
+          {dropRuleEl}
+        </div>
+      </>
+    ) : sellShown ? (
+      <>
+        {sheetTitle(say(SAY, 'itemDetail.sellTitle'))}
+        {qtyLeft ? null : sellQtyRow}
+        {priceRow}
+        {sellErrEl}
+        {sellRuleEl}
+      </>
+    ) : (
+      <>
+        {sellWhyEl}
+        {dropWhyEl}
+      </>
+    );
+    const foot = dropShown ? dropButtons : sellShown ? sellButtons : actionButtons.filter(Boolean);
+    const onBackdrop = () => {
+      if (mode === 'keyboard') {
+        try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) { /* none */ }
+        return;
+      }
+      onClose();
+    };
+    return (
+      <div className="bt-noselect" onPointerDown={onBackdrop}
+        style={{ position: 'fixed', inset: 0, background: 'transparent', zIndex: 50, pointerEvents: 'auto' }}>
+        <WindowShell mode={mode} shellRef={cardRef}
+          data-item-card=""   /* v2.3.3470: a test handle (mp-deskplace) */
+          data-shell-card="item"
+          title={name}
+          lead={pinChip}
+          onClose={onClose}
+          closeLabel={say(SAY, 'itemDetail.closeAria')}
+          a={a} b={b} foot={foot.length ? foot : null}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            left: pos ? pos.left : -9999,
+            top: pos ? pos.top : -9999,
+            width: size.w,
+            maxHeight: size.maxH == null ? undefined : size.maxH,
+            background: '#2B3940',
+            border: '1px solid ' + COL.border,
+            borderRadius: 10,
+            color: COL.text,
+            fontFamily: 'Source Sans 3, sans-serif',
+            boxShadow: '0 14px 30px rgba(4,7,9,.38)',
+            opacity: pos ? 1 : 0,
+            transition: 'opacity 140ms ease-out',
+          }} />
+      </div>
+    );
+  }
+
   /* v2.3.4151: v2.3.4012's Reveal and "Equip on a '?' reveals first" run
      from the one action list too (itemActions.js 'reveal' / 'equip') */
   return (
@@ -1675,7 +2009,10 @@ export const ItemDetailPopup = () => {
              backdrop and CLOSED the card.  That is the owner's exact
              complaint, manufactured by the fix for it.
              So the spill stays until this card is laid out to fit a short
-             viewport, which is a different change. */
+             viewport, which is a different change.
+             v2.3.7340: that change is the window shell (above): its actions
+             are pinned OUTSIDE the scroller.  This is the card under
+             `?shell=0`. */
           background: '#2B3940',
           border: '1px solid ' + COL.border,
           borderRadius: 10, /* v2.3.1232: card radius per Lantern Slate */
@@ -1691,80 +2028,15 @@ export const ItemDetailPopup = () => {
           transition: 'opacity 140ms ease-out',
         }}
       >
-        {/* ═══ v2.3.2476: THE ANCHOR IS A HEADER ICON NOW ═══
-            It used to be a full-width button in the action row, sitting
-            among Equip / Eat / Sell as if it were the same kind of thing.
-            It is not: anchoring only pins the item to the top-left of your
-            own bag (inventoryLocks.js, an in-memory sort key) -- it moves
-            nothing, costs nothing and tells nobody.  Demoted to a 26px chip
-            in the card's own header, the pattern the loadout card's close
-            chip already uses, so the action row is left for actions that
-            actually do something.  Same toggle, same state; the ⚓ badge on
-            the portrait below still says when it is on. */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, minHeight: 26 }}>
           <span style={{
             fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.12em',
             color: '#F0C878', opacity: locked ? 1 : 0,
           }}>{say(SAY, 'itemDetail.anchored')}</span>
-          {/* v2.3.3481: the 2026-10-19 UI review -- a 26 px chip is under the
-              44 px touch floor.  .bt-card-pin (game.css) grows the PRESS to
-              44 x 44 with an invisible ::before, inside the card's 10 px
-              padding and clear of the portrait well, so it looks the same. */}
-          <button type="button" className="bt-card-pin"
-            aria-label={say(SAY, locked ? 'itemDetail.unpin' : 'itemDetail.pin')}
-            title={say(SAY, locked ? 'itemDetail.unpin' : 'itemDetail.pin')}
-            onPointerUp={(e) => { e.stopPropagation(); onToggleLock(); }}
-            style={{
-              position: 'relative',   /* v2.3.3481: holds the ::before tap ring */
-              flex: '0 0 auto', width: 26, height: 26, lineHeight: '24px', textAlign: 'center', padding: 0,
-              fontSize: 13, borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
-              border: '1px solid ' + (locked ? '#F0C878' : 'rgba(238, 242, 235, .14)'),
-              background: locked ? 'rgba(216,170,88,.15)' : 'linear-gradient(180deg, #304047 0%, #2B3940 100%)',
-              color: locked ? '#F0C878' : '#B9C1BF',
-              WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation',
-            }}>⚓</button>
+          {pinChip}
         </div>
 
-        <div style={{ position: 'relative', width: 80, height: 80, alignSelf: 'center' }}>
-          {/* v2.3.1232: portrait sits in a recessed well (#121B20, slot radius) */}
-          {/* v2.3.2815: the portrait PRESENTS the item when the card opens
-              (.bt-card-art, game.css) and then lives as it does in the bag --
-              the scheduler in bagLife.js gives the open card half its turns.
-              data-bag-key makes this well a "tile" for that CSS; 'card' is
-              no bag entry's key, so nothing else ever finds it by key. */}
-          <div data-bag-key="card" style={{
-            position: 'relative',
-            width: '100%', height: '100%',
-            background: '#121B20',
-            border: '1px solid ' + COL.divider,
-            borderRadius: 8,
-            boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.035)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 40,
-          }}>
-            {thumb
-              ? <img src={thumb} alt={name} draggable={false} className="bt-bag-art bt-card-art" data-life={cardLife || undefined}
-                  style={{ width: '94%', height: '94%', objectFit: 'contain', imageRendering: 'auto', /* v2.3.4222: the new item art fills the slot */
-                    /* v2.3.4012: a "?" is its silhouette, as in the reveal (RevealOverlay) */
-                    ...(resolved.unrevealed ? { filter: 'brightness(0) opacity(.55)' } : null) }} />
-              : <span className="bt-bag-art bt-card-art" data-life={cardLife || undefined} style={{ display: 'inline-block' }}>{glyph}</span>}
-            {resolved.unrevealed && <UnrevealedMark size={40} />}
-            <span className="bt-bag-fx" aria-hidden="true" />
-          </div>
-          {locked && (
-            /* v2.3.1070: ⚓ anchor glyph replaces the old "L" -- an anchored
-               item stays pinned to the bag instead of scrolling off. */
-            <div style={{
-              position: 'absolute', top: 2, right: 2,
-              width: 18, height: 18,
-              background: 'rgba(9, 14, 17, 0.85)',
-              border: '1px solid #F0C878', /* v2.3.1232: focus ring token (was legacy #f5c542) */
-              borderRadius: 4,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 12, lineHeight: 1,
-            }}>⚓</div>
-          )}
-        </div>
+        {portrait}
 
         {/* v2.3.1232: item name 15/700 warm-white per Lantern Slate */}
         <div style={{
@@ -1773,159 +2045,49 @@ export const ItemDetailPopup = () => {
           letterSpacing: '.02em',
         }}>{name}</div>
 
-        {/* v2.3.1232: stat line lives in a recessed well-soft cell, tabular numerals */}
-        {info && (
-          <div style={{
-            fontSize: 12, color: resolved.infoColor || COL.text, fontVariantNumeric: 'tabular-nums',   /* v2.3.4012: a "?"'s "Rare or better" in the rare blue */
-            textAlign: 'center',
-            padding: '5px 0',
-            background: '#19252A',
-            border: '1px solid ' + COL.divider,
-            boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.035)',
-            borderRadius: 8,
-          }}>{info}</div>
-        )}
-
-        {/* v2.3.1313 (round-8 §8): comparison vs equipped — green
-            upgrade / red downgrade / muted tie.  Only stash cards set
-            it (no counterpart -> no line). */}
-        {delta && (
-          <div style={{
-            fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-            textAlign: 'center',
-            /* Palette tokens: xp green for gains, danger red for losses
-               (no off-palette colors — v2.3.1235 correction-pass rule). */
-            color: delta.tone > 0 ? COL.xp : delta.tone < 0 ? COL.danger : COL.muted,
-          }}>{delta.text}</div>
-        )}
-
-        {/* v2.3.1232: category caption — 10/600 uppercase metadata
-            (v2.3.3130: data-item-caption, read by mp-meals) */}
-        {desc && (
-          <div data-item-caption={desc} style={{
-            fontSize: 11, fontWeight: 600, color: COL.muted,
-            textTransform: 'uppercase', letterSpacing: '0.08em',
-            textAlign: 'center',
-          }}>{desc}</div>
-        )}
+        {infoEl}
+        {deltaEl}
+        {descEl}
 
         <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
-          {/* v2.3.4151: one list (itemActions.js), the Gear tab's too.  Sell and
-              Drop hide while either sheet is open; a greyed one keeps its
-              button and says why below (v2.3.2551, v2.3.3473). */}
-          {actionList.map((x) => {
-            if ((x.id === 'sell' || x.id === 'drop') && (sellOpen || dropOpen)) return null;
-            if (x.off) {
-              return <button key={x.id} disabled aria-disabled="true" {...(x.attrs || {})}
-                className={buttonClass(x.tone)} style={{ ...buttonStyle(x.tone), opacity: 0.45 }}>{x.label}</button>;
-            }
-            return <button key={x.id} onClick={() => runAction(x.id)} {...(x.attrs || {})}
-              className={buttonClass(x.tone)} style={buttonStyle(x.tone)}>{x.label}</button>;
-          })}
+          {actionButtons}
           {/* v2.3.3407: Esc presses it, and on a computer it says so after its
               X (game/deskKeys.js; game.css [data-key]) */}
           <button onClick={onClose} className={buttonClass()} style={buttonStyle()}
             data-esc="" data-key="Esc" data-key-at="inline">{say(SAY, 'itemDetail.closeX')}</button>
         </div>
 
-        {actions.sell && !sellOpen && !!sellWhy && (
-          <div style={{ marginTop: 2, fontSize: 11, fontWeight: 600, color: COL.muted, lineHeight: 1.4, textAlign: 'center' }}>
-            {sellWhy}
-          </div>
-        )}
-        {actions.drop && !sellOpen && !dropOpen && !!dropWhy && (
-          <div data-item-drop-why="" style={{ marginTop: 2, fontSize: 11, fontWeight: 600, color: COL.muted, lineHeight: 1.4, textAlign: 'center' }}>
-            {dropWhy}
-          </div>
-        )}
+        {sellWhyEl}
+        {dropWhyEl}
 
-        {/* ═══ v2.3.3473: THE DROP SHEET ═══
-            How many (a stack), what happens to it, and the drop.  The owner:
-            "After about a minute they become visible to other players. After
-            2 minutes it begins flashing and disappears". */}
-        {actions.drop && dropOpen && (
+        {dropShown && (
           <div data-drop-sheet="" style={{
             marginTop: 6, padding: 8, borderRadius: 8,
             background: '#19252A', border: '1px solid ' + COL.divider,
             display: 'flex', flexDirection: 'column', gap: 6,
           }}>
-            <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: COL.muted }}>
-              {say(SAY, 'itemDetail.dropTitle')}
-            </div>
-            {sellMax > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
-                <button type="button" data-drop-less="" onClick={() => setDropQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
-                  style={stepStyle}>−</button>
-                <span data-drop-qty={dropN} style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
-                  {dropN}
-                </span>
-                <button type="button" data-drop-more="" onClick={() => setDropQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
-                  style={stepStyle}>+</button>
-                <button type="button" data-drop-all="" onClick={() => setDropQty(sellMax)} style={{ ...stepStyle, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
-              </div>
-            )}
-            <div style={{ fontSize: 11, color: COL.muted, lineHeight: 1.4 }}>
-              {say(SAY, 'itemDetail.dropRule')}
-            </div>
+            {sheetTitle(say(SAY, 'itemDetail.dropTitle'))}
+            {dropQtyRow}
+            {dropRuleEl}
             <div style={{ display: 'flex', gap: 6 }}>
-              <button onClick={onDropConfirm} data-drop-confirm=""
-                className={buttonClass('danger')} style={buttonStyle('danger')}>
-                {dropN > 1 ? say(SAY, 'itemDetail.dropN', { n: dropN }) : say(SAY, 'itemDetail.dropIt')}
-              </button>
-              <button onClick={() => setDropOpen(false)} className={buttonClass()} style={buttonStyle()}>{say(SAY, 'itemDetail.back')}</button>
+              {dropButtons}
             </div>
           </div>
         )}
 
-        {/* ═══ v2.3.2476: THE PRICE SHEET ═══
-            Your price, nobody else's -- the store has no suggested value and
-            no floor beyond one gold, because the whole point of it is that
-            the seller sets the price.  A stack asks how many as well, capped
-            at what you are holding; the worker checks that again against its
-            own copy, so a nudged number buys nothing. */}
-        {actions.sell && sellOpen && (
+        {sellShown && (
           <div style={{
             marginTop: 6, padding: 8, borderRadius: 8,
             background: '#19252A', border: '1px solid ' + COL.divider,
             display: 'flex', flexDirection: 'column', gap: 6,
           }}>
-            <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: COL.muted }}>
-              {say(SAY, 'itemDetail.sellTitle')}
-            </div>
-            {sellMax > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
-                <button type="button" onClick={() => setSellQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
-                  style={stepStyle}>−</button>
-                <span style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
-                  {Math.max(1, Math.min(sellMax, Math.floor(Number(sellQty)) || 1))}
-                </span>
-                <button type="button" onClick={() => setSellQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
-                  style={stepStyle}>+</button>
-                <button type="button" onClick={() => setSellQty(sellMax)} style={{ ...stepStyle, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
-              </div>
-            )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.price')}</span>
-              <input type="number" inputMode="numeric" value={sellPrice} placeholder="0"
-                onChange={(e) => setSellPrice(e.target.value)}
-                style={{
-                  width: 84, minHeight: 36, textAlign: 'right', padding: '0 7px',
-                  fontSize: 13, fontWeight: 700, fontFamily: 'inherit', color: '#F7F2E7',
-                  background: '#121B20', border: '1px solid rgba(238,242,235,.20)', borderRadius: 8,
-                }} />
-            </div>
-            {sellErr && <div style={{ fontSize: 11, fontWeight: 600, color: COL.danger }}>{sellErr}</div>}
-            <div style={{ fontSize: 11, color: COL.muted, lineHeight: 1.4 }}>
-              {say(SAY, 'itemDetail.sellRule')}
-            </div>
+            {sheetTitle(say(SAY, 'itemDetail.sellTitle'))}
+            {sellQtyRow}
+            {priceRow}
+            {sellErrEl}
+            {sellRuleEl}
             <div style={{ display: 'flex', gap: 6 }}>
-              <button onClick={onSellConfirm} disabled={sellBusy}
-                className={buttonClass('primary')} style={{ ...buttonStyle('primary'), opacity: sellBusy ? 0.5 : 1 }}>
-                {say(SAY, sellBusy && !sellErr ? 'itemDetail.listing' : 'itemDetail.putUp')}
-              </button>
-              <button onClick={() => { setSellOpen(false); setSellErr(''); }} className={buttonClass()} style={buttonStyle()}>{say(SAY, 'itemDetail.back')}</button>
+              {sellButtons}
             </div>
           </div>
         )}
