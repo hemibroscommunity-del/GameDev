@@ -1,10 +1,13 @@
 /* v2.3.7360: the tall reading sheet on a phone on its side (card SHT; src/game/tallSheet.js). The owner,
    2026-12-16: "I'm ok with allowing taller overlay on sideways phone". html.bt-tall-sheet is up while it is drawn. */
 
-/* A life skill's page (the review's 49): the skill, its level, its XP bar and words at the left, what it gives
-   and unlocks next at the right, so the next unlock is in view beside the skill, not under it; "All skills" is
-   one 44 px Back (the touch minimum) at the head of the left column. */
-html.bt-tall-sheet [data-skill-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);column-gap:16px;align-content:start}
-html.bt-tall-sheet [data-skill-detail] > .bt-back-link{grid-column:1 / -1;min-height:44px;min-width:44px;font-size:13px!important;padding:0 10px 0 0!important}
-html.bt-tall-sheet [data-skill-detail] > [data-skill-head]{grid-column:1}
-html.bt-tall-sheet [data-skill-detail] > [data-skill-how]{grid-column:2;min-width:0}
+/* A life skill's page (the review's 49: "Use one 44 px Back column. Place Mining and XP beside current yield and
+   next level"): the skill, its level, its XP bar and words at the left under ONE 44 px Back ("All skills": the
+   band's own drill Back, to Bro, steps aside while the skill is open, so two returns to two places do not stack
+   88 px over the page); what it gives and unlocks next at the right, from the page's top, so the next unlock is
+   in view beside the skill.  Each column as tall as its own lines (no stretch). */
+html.bt-tall-sheet [data-band-box="page"]:has([data-skill-detail]) [data-dash-back]{display:none}
+html.bt-tall-sheet [data-skill-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);column-gap:16px;align-content:start;align-items:start}
+html.bt-tall-sheet [data-skill-detail] > .bt-back-link{grid-column:1;grid-row:1;min-height:44px;min-width:44px;font-size:13px!important;padding:0 10px 0 0!important}
+html.bt-tall-sheet [data-skill-detail] > [data-skill-head]{grid-column:1;grid-row:2}
+html.bt-tall-sheet [data-skill-detail] > [data-skill-how]{grid-column:2;grid-row:1 / span 2;min-width:0}

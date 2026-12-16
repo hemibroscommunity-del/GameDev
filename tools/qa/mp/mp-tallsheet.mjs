@@ -92,10 +92,12 @@ async function settle(P) {
 /* a page opened as a player does: its nav button's tap where the row has one, else the bus (Life Skills, the bag) */
 async function openPage(P, id) {
   const sel = `[data-nav="${id}"]`;
-  const tapped = await P.page.evaluate((s) => { const b = document.querySelector(s); if (!b) return null; const r = b.getBoundingClientRect(); return r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, sel);
+  const at = () => P.page.evaluate((s) => { const b = document.querySelector(s); if (!b) return null; const r = b.getBoundingClientRect(); return r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, sel);
+  let tapped = await at();
   const cur = await P.page.evaluate(() => { const st = window.__broDashPanelBus.state; return st.mode === 'expanded' ? st.stack[0] : null; });
-  /* another page open (Points' window lies over the row): shut it first, as a player's CLOSE would */
-  if (tapped && cur && cur !== id) { await busDo(P, 'toBar'); await P.page.waitForTimeout(400); await settle(P); }
+  /* another page open (Points' window lies over the row): shut it first, as a player's CLOSE would; the band
+     folds sideways, so the row moves: its button is found again where it now stands */
+  if (tapped && cur && cur !== id) { await busDo(P, 'toBar'); await P.page.waitForTimeout(400); await settle(P); tapped = await at(); }
   if (tapped && cur !== id) await P.page.touchscreen.tap(Math.round(tapped.x), Math.round(tapped.y));
   else await busDo(P, 'open', id);
   await P.page.waitForTimeout(600);
@@ -234,10 +236,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const d = document.querySelector('[data-skill-detail]');
         if (!d) return null;
         const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; };
-        return { back: r(d.querySelector('.bt-back-link')), head: r(d.querySelector('[data-skill-head]')), how: r(d.querySelector('[data-skill-how]')), vh: innerHeight };
+        const next = Array.from(d.querySelectorAll('[data-skill-how] *')).find((el) => el.children.length === 0 && /next unlock/i.test(el.textContent || ''));
+        const backs = Array.from(document.querySelectorAll('[data-dash-back], [data-skill-detail] .bt-back-link')).filter((el) => el.getBoundingClientRect().height > 0).length;
+        return { back: r(d.querySelector('.bt-back-link')), head: r(d.querySelector('[data-skill-head]')), how: r(d.querySelector('[data-skill-how]')), next: r(next), backs, vh: innerHeight };
       });
-      rec.ok(`a skill's page: "All skills" a 44 px Back (${det && det.back && det.back.h} px)`, !!det && !!det.back && det.back.h >= 44 && det.back.w >= 44, det);
-      rec.ok(`a skill's page: the skill and its XP beside what it unlocks, both in view`, !!det && !!det.head && !!det.how && det.how.l >= det.head.r - 1 && det.how.t < det.vh - 40 && det.head.b <= det.vh + 1, det);
+      rec.ok(`a skill's page: ONE Back, "All skills", 44 px (${det && det.back && det.back.h} px; ${det && det.backs} shown)`, !!det && !!det.back && det.back.h >= 44 && det.back.w >= 44 && det.backs === 1, det);
+      rec.ok(`a skill's page: the skill and its XP beside what it gives, both in view`, !!det && !!det.head && !!det.how && det.how.l >= det.head.r - 1 && det.how.t < det.vh - 40 && det.head.b <= det.vh + 1, det);
+      rec.ok(`a skill's page: its next unlock in view beside the skill (${det && det.next ? det.next.b : 'none'})`, !!det && (!det.next || det.next.b <= det.vh + 1), det);
       await shot(P, 'skill-detail');
     } else rec.ok(`a skill's page: the Mining tile found`, false, null);
 
