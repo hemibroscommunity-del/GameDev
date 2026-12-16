@@ -34,6 +34,10 @@ import { NavRail } from './dash/NavRail.jsx';                   /* v2.3.1637 */
 import { OneBandColumns } from './dash/OneBandColumns.jsx';    /* v2.3.4072 */
 import { oneBandActive } from '../oneBand.js';                  /* v2.3.4072 */
 import { bandSideways } from './bandSideways.js';             /* v2.3.4182: the nav row fills its block, not sideways */
+import { tallSheetNow, tallSheetSubscribe, tallSheetShown, tallHitTick } from './sheet/tallSheetWire.js';   /* v2.3.7360: the tall reading sheet sideways (card SHT) */
+import { TALL_TAP_PX } from '../../game/tallSheet.js';          /* v2.3.7360 */
+import { swallowTapClick } from '../swallowTapClick.js';         /* v2.3.7360: the world's tap that folds the tall sheet (TRAPS §247) */
+import './sheet/tallSheet.css';                                  /* v2.3.7360 */
 import { portraitStore } from './sheet/portraitStore.js';          /* v2.3.1294 */
 import { hasUnseenLevelUps } from './sheet/skillsModel.js';        /* v2.3.1296 */
 import { getFriendRows } from './sheet/friendsModel.js';           /* v2.3.1323 */
@@ -974,6 +978,9 @@ export const BottomDashboard = () => {
       return n;
     };
     const id = setInterval(() => {
+      /* v2.3.7360 (card SHT): a hit taken outside a safe place with the tall sheet up folds it (the menus3 rule:
+         no fight fought blind); one compare of the hurt stamp, before the draw's gate (tallSheetWire.js) */
+      try { tallHitTick(window._gameState && window._gameState.current); } catch (e) { /* its own */ }
       if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
         let look;
         try { look = bandLook(bandFacts(stateSnapRef.current, bandShapeRef.current, ident)); }
@@ -1363,6 +1370,17 @@ export const BottomDashboard = () => {
      detail...) rather than at a destination's root — the condition the old
      in-flow header rendered on, now read by the toolbar row instead. */
   const drill = mode === 'expanded' && stack.length > 1;
+  /* ═══ v2.3.7360: THE TALL READING SHEET ON A PHONE ON ITS SIDE (card SHT PR 1) ═══
+     The owner, 2026-12-16: "I'm ok with allowing taller overlay on sideways phone".  This relaxes the band's
+     third (v2.3.1258's hard lock, barHeight) for READING pages on a sideways phone only: the Codex, Quests,
+     Ranks, Life Skills, More and its pages open about 70% of the screen tall (game/tallSheet.js), the band's
+     button row at their top, over the world's lower part (the canvas keeps its size: an overlay, as asked);
+     the bag, gear, the resting row and Points keep the band.  0 everywhere else; `?tallsheet=0` the third. */
+  const tallPx = !land ? tallSheetNow() : 0;
+  /* ...its class and probe follow what is drawn; the status frame's kept foot moving (its ResizeObserver,
+     tallSheetWire.js) draws the band again */
+  useEffect(() => { tallSheetShown(tallPx); }, [tallPx]);
+  useEffect(() => tallSheetSubscribe(() => force((v) => v + 1)), []);
   const litRoot = mode === 'bar' ? null
     /* v2.3.2176: 'dashboard' is a real destination sideways (PANELS.dashboard,
        the 2x4 column) but it is not in DESTINATIONS, so it fell through to the
@@ -1756,6 +1774,18 @@ export const BottomDashboard = () => {
           (XpFlyOverlay) still land top-right; combat health stays on
           the above-head bars (v2.3.1272). */}
 
+    {/* ═══ v2.3.7360: A TAP ON THE WORLD ABOVE THE TALL SHEET FOLDS IT (card SHT PR 1) ═══
+        Clear, over the world the sheet leaves (z 29, just under the band's 30): the tap lands here, never on the
+        canvas (its React touch handlers lock a monster or talk), so the tap that folds the sheet does nothing
+        else.  It folds on the lift and swallows the click that follows (TRAPS §247); the page shuts and the band
+        folds to its row (bandSideways.js), the controls back. */}
+    {tallPx > 0 && mode === 'expanded' ? (
+      <div data-tall-scrim="" aria-hidden="true"
+        style={{ position: 'fixed', left: 0, right: 0, top: 0, bottom: `calc(${tallPx}px + var(--sab, 0px))`, zIndex: 29,
+          background: 'transparent', touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => { e.stopPropagation(); swallowTapClick(e); try { dashboardPanelBus.toBar(); } catch (err) { /* no dashboard */ } }} />
+    ) : null}
     <div
       ref={dashRef}
       className="bt-dashboard"
@@ -1788,6 +1818,9 @@ export const BottomDashboard = () => {
            and every desktop check missed it -- the same blind spot, in the
            same arithmetic, that v2.3.2178's note describes. */
         height: land ? 'var(--dash-h)'
+          /* v2.3.7360: a reading page on a phone on its side, the tall sheet (card SHT; the owner, 2026-12-16:
+             "I'm ok with allowing taller overlay on sideways phone"); it pays the inset as the band does */
+          : mode === 'expanded' && tallPx > 0 ? `calc(${tallPx}px + var(--sab, 0px))`
           : mode === 'expanded'
             ? `calc(${stack.length > 1 ? snapPx.drill : snapPx.expanded}px + var(--sab, 0px))` /* v2.3.1311e: drill = taller */
           : 'var(--dash-h)',
@@ -1966,7 +1999,9 @@ export const BottomDashboard = () => {
                   style={{
                     flex: 'none',
                     display: 'flex', alignItems: 'center', gap: 7,
-                    minHeight: 32, margin: 0, padding: '0 2px 2px',
+                    /* v2.3.7360: on the tall sheet Back takes the touch minimum (card SHT: "gives Back and Close
+                       44 px"; the review's 49, "one 44 px Back"); the band's 82 px page keeps its 32 */
+                    minHeight: tallPx > 0 ? TALL_TAP_PX : 32, minWidth: tallPx > 0 ? TALL_TAP_PX : undefined, margin: 0, padding: '0 2px 2px',
                     background: 'transparent', border: 'none', textAlign: 'left',
                     cursor: 'pointer', touchAction: 'manipulation',
                     fontFamily: 'inherit',
@@ -2058,7 +2093,10 @@ export const BottomDashboard = () => {
       <div data-band-box="nav" style={{
         position: 'absolute',
         left: 0, right: 0,
-        bottom: 'calc(var(--sab, 0px) + var(--cols-h, 93px))',
+        /* v2.3.7360: on the tall sheet the row stays at the sheet's TOP (card SHT: "the sheet keeps the band's
+           button row at its top"): pinned from the bottom it would stand in the middle of the page.  At the
+           band's own height the two are the same place (the band's height less the columns and the inset). */
+        ...(tallPx > 0 ? { top: 0 } : { bottom: 'calc(var(--sab, 0px) + var(--cols-h, 93px))' }),
         /* v2.3.2178: --dash-h carries the home-indicator inset now (see
            bandFootprint), and this row is offset from the band's bottom by
            that same inset -- so it must come OUT of the height, or the row

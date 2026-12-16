@@ -376,6 +376,7 @@ const FORMS = {
   'swingbonus': '0',
   'swordfeel': '0',
   'tabid': '0',
+  'tallsheet': '0',
   'tapaway': '0',
   'tapms': '*',
   'tapthrough': '',
