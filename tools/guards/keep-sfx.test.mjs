@@ -75,13 +75,15 @@ const FAMILIES = [
   { folder: '/world/objects', prefix: '/world/objects/', kept: true },
   /* v2.3.6745 (card KEEP part 6): the head pieces, species, capes and the NFT
      set.  A sub-folder is a folder for rule 2 (the orchestrator's reading):
-     the block is /sprites/traits/*, held to the census's row for
-     /sprites/traits, which is not 0 while BroTown.jsx (card LOAD's) builds
-     the creator's thumbnails with the build's number (LEFT).  The kinds that
-     file never names are kept on their own, each held to its own row. */
+     the block would be /sprites/traits/*, held to the census's row for
+     /sprites/traits; it waits for the hats' hair masks (entityRenderer.js
+     _loadHairMaskDir, TRAIT_VER: LEFT, a server suite runs it), so each
+     other kind is kept on its own (/sprites/traits/<kind>/*), each held to
+     its own row, and headwear is not kept yet. */
   { folder: '/sprites/traits', prefix: '/sprites/traits/', kept: false },
-  { folder: '/sprites/traits/cape', prefix: '/sprites/traits/cape/', kept: true },
-  { folder: '/sprites/traits/nft', prefix: '/sprites/traits/nft/', kept: true },
+  ...['cape', 'eyestyle', 'eyewear', 'facialhair', 'hair', 'nft', 'shirt', 'species']
+    .map((k) => ({ folder: '/sprites/traits/' + k, prefix: '/sprites/traits/' + k + '/', kept: true })),
+  { folder: '/sprites/traits/headwear', prefix: '/sprites/traits/headwear/', kept: false },
 ];
 /* ═══ v2.3.6745: A FOLDER FUNCTION (card KEEP part 6) ═══
    newBro.js traitDir(cat, id) returns a head piece's FOLDER built from parts
@@ -112,13 +114,6 @@ export const LEFT = [
   { file: 'InventoryPanel.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
   { file: 'InventoryPanel.jsx', value: '/icons/items/', why: 'built', holder: 'server/test/bag-icons.test.mjs 5c reads the line' },
   { file: 'ItemDetailPopup.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
-  /* v2.3.6745 (card KEEP part 6): the creator's thumbnails, at the build's
-     number (BUILD_INFO.version, a new key every build): BroTown.jsx is held
-     by card LOAD (branch claude/load-doorwarm) beside this part.  Two lines
-     there (_thumbSrc, _thumbFallback: assetUrl, no key) and the census's
-     /sprites/traits row reads 0, and /sprites/traits/* lands. */
-  { file: 'BroTown.jsx', value: '/sprites/traits/', why: 'hand', holder: 'card LOAD (BroTown.jsx: _thumbSrc, the thumb-sw.png tile)' },
-  { file: 'BroTown.jsx', value: '/sprites/traits/', why: 'hand', holder: 'card LOAD (BroTown.jsx: _thumbFallback, thumb.png)' },
   /* a hat's hair mask, at TRAIT_VER: server/test/loader-retries.test.mjs 5
      runs _loadHairMaskDir in a sandbox with that key and reads its address
      back (a server file is not this card's).  A phone asks for the mask's
@@ -545,6 +540,9 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
     ['src/rendering/capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],
     ['src/rendering/traits/speciesArt.js', "assetUrl(`/sprites/traits/species/${id}/${path}`)", "`/sprites/traits/species/${id}/${path}?v=2.3.3603`", 'hand'],
     ['src/rendering/traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png')", "'/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version", 'hand'],
+    /* the creator's tiles (the orchestrator allowed these two functions of BroTown.jsx, card LOAD's file) */
+    ['src/ui/BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
+    ['src/ui/BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png';", 'built'],
   ];
   for (const [r, door, undone, why] of proofs) {
     const code = rd(r);
