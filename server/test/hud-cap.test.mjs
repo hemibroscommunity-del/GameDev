@@ -3,9 +3,12 @@
  * gives within the review's sizes (row 75: about 240 x 84 and 300 x 104), the
  * minimize button's finger-sized side, and the kept box the cards under the
  * frame read (told on a change only, a copy out, a bad listener never stops
- * the rest).  The drawn group is measured on a real page by mp-hudcap. */
+ * the rest).  The drawn group is measured on a real page by mp-hudcap; the
+ * real topBar.js group at the cap's scale is held by tools/guards/hud-frame.test
+ * (13).  And the minimize tab under the capped frame (7: the audit's finding
+ * that the 44 px button inside the corner covered the face's centre). */
 import { readFileSync } from 'node:fs';
-import { HUD_CAP, hudCapK, cappedK, hudToggleSide, hudFrameBoxSet, hudFrameBoxClear, hudFrameBox, onHudFrameBox } from '../../src/game/hudCap.js';
+import { HUD_CAP, hudCapK, cappedK, hudToggleSide, hudFoldTab, hudFrameBoxSet, hudFrameBoxClear, hudFrameBox, onHudFrameBox } from '../../src/game/hudCap.js';
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => {
@@ -54,11 +57,41 @@ check('5b: the same box again tells nobody', hudFrameBoxSet({ w: 242, h: 83.52, 
 check('5c: minimized is a change (the 44 px button), and a bad listener never stops the rest', hudFrameBoxSet({ w: 44, h: 44, minimized: true, kind: 'side' }) === true && got.length === 2 && got[1].minimized && threw === 2);
 const copy = hudFrameBox(); copy.h = 999;
 check('5d: hudFrameBox gives a copy (a reader cannot move the frame)', hudFrameBox().h === 44);
-check('5e: cleared when the frame goes: on false, nothing to keep clear of', hudFrameBoxClear() === true && got.length === 3 && !got[2].on && got[2].h === 0 && hudFrameBoxClear() === false);
+check('5e: cleared when the frame goes: on false, nothing to keep clear of', hudFrameBoxClear() === true && got.length === 3 && !got[2].on && got[2].h === 0 && got[2].over === 0 && hudFrameBoxClear() === false);
 stop(); stopBad();
 hudFrameBoxSet({ w: 300, h: 103.68, kind: 'tablet' });
 check('5f: a listener that stopped hears nothing more', got.length === 3 && hudFrameBox().kind === 'tablet');
 check('5g: a non-function listener is refused, its stop harmless', typeof onHudFrameBox(null) === 'function');
+{
+  const heard = [];
+  const off = onHudFrameBox((b) => heard.push(b));
+  check('5h: the tab\'s overhang is part of the box (a change told; never below 0)',
+    hudFrameBoxSet({ w: 300, h: 103.68, over: 36.8, kind: 'tablet' }) === true && heard.length === 1 && heard[0].over === 36.8
+    && hudFrameBoxSet({ w: 300, h: 103.68, over: -5, kind: 'tablet' }) === true && hudFrameBox().over === 0, heard);
+  off();
+}
+
+/* 7. the minimize tab under the capped frame (the ring group's own numbers: topBar.js ringGroup, h 72k, the
+   portrait's circle from 5k to 67k) */
+for (const [name, k] of [['sideways', side.k], ['tablet', tab.k]]) {
+  const h = Math.round(72 * k * 100) / 100, cy = 36 * k, r = 31 * k, cx = 36 * k;
+  const t = hudFoldTab({ h, faceBottom: Math.round(67 * k * 100) / 100, k });
+  /* the share of the portrait's disc inside the 44 px hit area (x 0-44, y top..top+44), on a 0.25 px grid */
+  let inDisc = 0, both = 0;
+  for (let x = cx - r; x <= cx + r; x += 0.25) for (let y = cy - r; y <= cy + r; y += 0.25) {
+    if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue;
+    inDisc++;
+    if (x >= 0 && x <= t.side && y >= t.top && y <= t.top + t.side) both++;
+  }
+  const share = both / inDisc;
+  check(`7a ${name}: a 44 px hit area from the rim under the face (top ${t.top} of ${h}), covering ${(share * 100).toFixed(2)}% of the portrait (at most 10%), not its centre`,
+    t.side === 44 && t.top >= 67 * k - 0.01 && t.top <= h && share <= 0.1 && !(cx <= t.side && cy >= t.top), { t, share });
+  check(`7b ${name}: the overhang ${t.over} counted (foot ${t.foot} = frame ${h} + over), the lip ${t.lip} the frame's part`,
+    Math.abs(t.foot - (h + t.over)) < 0.02 && Math.abs(t.foot - (t.top + 44)) < 0.02 && t.over > 0 && t.over < 44 && Math.abs(t.lip - (h - t.top)) < 0.02, t);
+  check(`7c ${name}: the minus scales with the group, about 15 px (${t.img})`, t.img >= 13 && t.img <= 20 && Math.abs(t.img - 13 * k) < 0.02, t);
+}
+check('7d: a hit area never starts above the frame\'s top or below its bottom; no argument, no throw',
+  hudFoldTab({ h: 80, faceBottom: -5 }).top === 0 && hudFoldTab({ h: 80, faceBottom: 200 }).top === 80 && hudFoldTab().foot === 44);
 
 /* 6. the module has no imports (node and every suite can load it) */
 const src = readFileSync(new URL('../../src/game/hudCap.js', import.meta.url), 'utf8');

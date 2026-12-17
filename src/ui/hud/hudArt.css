@@ -92,8 +92,9 @@
 html[data-hudflush="1"] .bt-hudframe{top:env(safe-area-inset-top,0px);left:0}
 /* v2.3.7320 (card HUDC PR 1; src/game/hudCap.js): the frame's bottom as ONE value for the cards that open under
    it (the review's 179, 180, 182, 185, 35): its top as the two rules above place it, plus the height HudFrame.jsx
-   writes (--bt-hudframe-h, its own number, never measured).  No frame: its top, nothing under it. */
-html{--bt-hudframe-top:var(--bt-hud-base,56px);--bt-hudframe-bottom:calc(var(--bt-hudframe-top) + var(--bt-hudframe-h,0px))}
+   writes (--bt-hudframe-h, its own number, never measured), plus what hangs below it (--bt-hudframe-over: the
+   minimize tab under the capped frame, hudCap.js hudFoldTab; 0 elsewhere).  No frame: its top, nothing under it. */
+html{--bt-hudframe-top:var(--bt-hud-base,56px);--bt-hudframe-bottom:calc(var(--bt-hudframe-top) + var(--bt-hudframe-h,0px) + var(--bt-hudframe-over,0px))}
 html[data-hudflush="1"]{--bt-hudframe-top:env(safe-area-inset-top,0px)}
 html[data-hudflush="1"] .bt-hudframe::before{content:'';position:absolute;z-index:-1;pointer-events:none;left:0;
   /* v2.3.7244: the outside curve spans 46 art px at 2x. Back the
@@ -158,6 +159,14 @@ html[data-hudflush="1"] .bt-hud-fold { top: env(safe-area-inset-top,0px); left: 
 .bt-hud-fold[aria-expanded="true"] img { width: 55%; height: 55%; margin-bottom: 9%; }
 .bt-hud-fold[aria-expanded="false"] { background: #040d15; border-bottom-right-radius: 10px; }
 .bt-hud-fold:focus-visible { outline: 2px solid #ffe096; outline-offset: -2px; }
+/* v2.3.7320 (the audit of card HUDC PR 1; hudCap.js hudFoldTab): under the cap the button is a tab hanging under the
+   frame's lower-left corner over the world, never over the face.  Its 44 px hit area is see-through; drawn is a
+   small dark tab in the frame's own outline colour, flush under the frame, the owner's minus about 15 px on it
+   (its size inline, times the group's scale). */
+.bt-hud-fold[data-hud-fold-tab] { align-items: start; }
+.bt-hud-fold__tab { display: block; background: #040d15; border-radius: 0 0 7px 7px; line-height: 0;
+  box-shadow: 0 1px 0 1px rgba(121,147,167,.45); pointer-events: none; }
+.bt-hud-fold[data-hud-fold-tab] .bt-hud-fold__tab img { display: block; margin: 0; }
 /* Pixi's map and its DOM buttons update on different clocks. Drop the
    hit areas immediately, including a rules button over the location. */
 html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-alerts-bell], [data-menus3-gear], [data-star-cue]) {
