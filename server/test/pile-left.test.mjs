@@ -20,6 +20,8 @@
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+/* v2.3.7198: the refusal handler now looks up the actual pile by id. */
+import { lootById } from '../../src/networking/entityIndex.js';
 import { GameRoom } from '../src/index.js';
 import { WHEEL_ZONE } from '../src/wheelzone.js';
 import { makeWorkerClock, rebasePiles } from '../../src/game/workerClock.js';
@@ -183,7 +185,7 @@ if (buildSrc) {
     const body = rjSrc.replace("case 'loot_pickup_rejected':", '').replace(/\bbreak;/g, 'return;');
     const run = (payload) => vm.runInNewContext('(function () {' + body + '})', {
       msg: { payload }, S: { player: {}, groundLoot: [p] }, console: { log() {} },
-      notRecipientRetry: () => false, Date: { now: () => 1000 },
+      lootById, notRecipientRetry: () => false, Date: { now: () => 1000 },
     })();
     run({ lootId: 'K', reason: 'out-of-range', viaPet: true });
     check('5c the pet\'s out-of-range leaves the hand\'s ask and its tries alone', p._pickupPending === true && !p._pickupTries, p);

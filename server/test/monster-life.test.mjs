@@ -231,10 +231,12 @@ const hitsOn = (m, id) => room.eventBuffer.filter((e) => e.type === 'monster_att
   const e1 = ws.indexOf('if (md.alive && !localM.alive) {');
   const tickEdge = ws.slice(e1, ws.indexOf('if (!md.alive && localM.alive) {', e1));
   const mc = src('game/monsterCombat.js');
-  const e2 = mc.indexOf('if (Date.now() > m.respawnAt) {');
+  /* v2.3.7198: one wall-clock sample covers the whole loop. */
+  const loopClock = mc.indexOf('var _loopNow = Date.now();');
+  const e2 = mc.indexOf('if (_loopNow > m.respawnAt) {', loopClock);
   const ownEdge = mc.slice(e2, mc.indexOf('return;', e2));
   check('6: the worker\'s tick edge calls the one reset', e1 > 0 && /monsterNewLife\(localM\b/.test(tickEdge));
-  check('6: the phone\'s own respawn calls the one reset', e2 > 0 && /monsterNewLife\(m\b/.test(ownEdge));
+  check('6: the phone\'s own respawn calls the one reset', loopClock >= 0 && e2 > loopClock && /monsterNewLife\(m\b/.test(ownEdge));
   const byHand = Object.keys(LIST || {}).filter((k) => new RegExp('\\.' + k + '\\s*=[^=]').test(tickEdge + ownEdge));
   check('6: neither edge keeps a hand list beside it', byHand.length === 0, { byHand });
 }
