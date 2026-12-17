@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "f5494dde6e8f55545e8dba9d79d7701eec3d240b",
+  "tree": "6ca3dc8582e48fab6dfc7d13b1331480fc199520",
+  "committedAt": "2026-12-17T08:19:04-08:00",
+  "subject": "v2.3.7420: the Account page's Login Key is masked until Reveal, and Log out is set apart (#2673)",
+  "files": 10627,
+  "bytes": 1287820918,
+  "listingSha256": "03a116dce6d0866d68bcfb78ac40fec0d4c27f2dfa2095b6bf66fdfc9825490d",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
