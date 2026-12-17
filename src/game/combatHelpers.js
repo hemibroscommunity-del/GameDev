@@ -735,11 +735,26 @@ function peerPopupY(o) {
    "already hit" marks and silently skipped those monsters — the
    owner's "special right after a normal swing doesn't register the
    hit". */
+/* v2.3.7198: record every entity marked _hitThisSwing in a per-state WeakMap
+   so clearSwingHitFlags clears O(hits) instead of walking 1,920 monsters + NPCs +
+   Object.values(S.others) per swing, without adding a new field to S. */
+const _swingHits = new WeakMap();
+function trackSwingHit(S, entity) {
+  if (!S || !entity) return;
+  var list = _swingHits.get(S);
+  if (!list) { list = []; _swingHits.set(S, list); }
+  list.push(entity);
+}
+
 function clearSwingHitFlags(S) {
   if (!S) return;
-  if (S.monsters) S.monsters.forEach(function (m) { if (m) m._hitThisSwing = false; });
-  if (S.npcs) S.npcs.forEach(function (n) { if (n) n._hitThisSwing = false; });
-  if (S.others) Object.values(S.others).forEach(function (o) { if (o) o._hitThisSwing = false; });
+  var list = _swingHits.get(S);
+  if (list && list.length) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i]) list[i]._hitThisSwing = false;
+    }
+    list.length = 0;
+  }
 }
 
 /* v2.3.1473 (owner: "don't ... allow them to keep attacking during the
@@ -1222,10 +1237,12 @@ function leavePlaceFight(S) {
   S._peerDmgQueue = {};
   S._peerDmgLastRel = {};
   S._dmgFromMonster = null;
+  _swingHits.delete(S);
 }
 resetOn('zone', leavePlaceFight, 'combat');
 
 export {
+  trackSwingHit,
   clearSwingHitFlags,
   pushDmgPopup,
   monsterPopupY,

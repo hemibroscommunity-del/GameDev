@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Tile Map Renderer — draws a zone's ground.  In practice that is one
  * Sprite: every live zone has a painted single-image map (or a looping
  * video, for town), so the map is a single texture covering world bounds.
@@ -1189,9 +1189,10 @@ export class TileRenderer {
        the painted artwork.  Other zones use a tighter rectangle since
        the procedural ground tiles already provide visual contrast. */
     this.overlayGfx.clear();
-    /* v2.3.2764: the footprints are sprites, not overlay paths, so "clear"
-       for them is hiding the pool; _trailSteps shows what it uses. */
-    for (const sp of this._footPool) sp.visible = false;
+    /* v2.3.7193: defer hiding unused _footPool sprites until AFTER _drawQuestTrail
+       so active footprints never flip visible false->true every frame inside
+       layers.ground (TRAPS §218). */
+    this._footUsed = 0;
     /* ═══ v2.3.2121: THE ROUTE IS READ ONCE, FOR BOTH USERS ═══
        The gold beam (inside the exits loop) and the road on the ground both
        want it, and it is hoisted OUT of `if (this._exitTiles.length)` on
@@ -1218,8 +1219,9 @@ export class TileRenderer {
       /* v2.3.1822: QA probe — what each portal is ACTUALLY painted as this
          frame.  "The portals still look open" is a claim about pixels, and
          re-deriving the answer in the test from the quest table would just be
-         asserting the test's own copy of the rule. */
-      const _portalProbe = (typeof window !== 'undefined') ? [] : null;
+         asserting the test's own copy of the rule.
+         v2.3.7193: gated on __btProbe so production skips per-frame allocs. */
+      const _portalProbe = (typeof window !== 'undefined' && window.__btProbe) ? [] : null;
       /* v2.3.2070: cache-only lookup, deliberately.  PORTAL_BEAM is registered
          in the central preload manifest (preloadAnimations.js), so by the time
          a zone renders it is warm; reading it here without a load call is what
@@ -1368,6 +1370,13 @@ export class TileRenderer {
     }
     /* v2.3.2121: the road, drawn whether or not this zone declared exits. */
     this._drawQuestTrail(S, _questTo, _now);
+    /* v2.3.7193: hide only unused _footPool tail sprites AFTER drawing the trail
+       so active footprints never flip visible false->true every frame. */
+    const _fUsed = this._footUsed || 0;
+    for (let i = _fUsed; i < this._footPool.length; i++) {
+      const sp = this._footPool[i];
+      if (sp.visible) sp.visible = false;
+    }
 
     // Two-pass background, matching the Canvas 2D path:
     //   1. Solid BLACK extending well beyond the map so out-of-bounds
@@ -1425,7 +1434,7 @@ export class TileRenderer {
        states that look identical from outside and would otherwise make the
        off switch untestable. */
     const style = getTrailStyle();
-    const _probe = (typeof window !== 'undefined')
+    const _probe = (typeof window !== 'undefined' && window.__btProbe)
       ? { to: to ? { x: to.x, y: to.y, npc: to.npc || null, zoneId: to.zoneId || null } : null,
           motes: 0, limitTiles: 0, legs: 0, bent: false, style }
       : null;
@@ -1563,6 +1572,7 @@ export class TileRenderer {
     const TOE_OUT = 0.14;                /* radians, outward */
     const sc = LEN / FOOT_TEX_LEN;
     const N = samples.length;
+    this._footUsed = N;
     /* The walker: one step every 190ms, a short breath at the end of the
        road, then round again. */
     const STEP_MS = 190, REST = 3;
@@ -1592,7 +1602,7 @@ export class TileRenderer {
       /* flare as the walker lands on it, then settle over ~1s */
       const flare = since >= 0 ? Math.exp(-since / 2.2) : 0;
       sp.alpha = Math.min(1, s.a * (0.78 + 0.22 * flare));
-      sp.visible = true;
+      if (!sp.visible) sp.visible = true;
     }
   }
 

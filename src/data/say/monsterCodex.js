@@ -31,6 +31,7 @@ export const SAY = Object.freeze({
   /* Drops: the table and its dice key */
   'monsterCodex.dropsItemHead': 'Item',
   'monsterCodex.dropsTypeHead': 'Type',
+  'monsterCodex.chance': 'Chance',
   'monsterCodex.dropsRollHead': 'Roll',
   'monsterCodex.dropsAlways': 'Always',
   'monsterCodex.diceShared': 'Each kill rolls once, 1–{sides}. The item whose numbers it lands on drops{free}.',

@@ -208,6 +208,14 @@ export class BuildingLife {
   constructor(id, w, h, ax, k = 1, pic = null) {
     this.view = new Container();
     this.view.label = 'wheelLife';
+    /* v2.3.7193: keep normal-blend smoke and additive sparks/glows in separate
+       sub-containers so random spawn order never interleaves GPU batch breaks. */
+    this._normalL = new Container();
+    this._normalL.label = 'wheelLife_normal';
+    this._addL = new Container();
+    this._addL.label = 'wheelLife_add';
+    this.view.addChild(this._normalL);
+    this.view.addChild(this._addL);
     this.k = k;
     this.emitters = [];
     this.flag = null;
@@ -228,7 +236,7 @@ export class BuildingLife {
         const r = Math.max(7, (e.s || 0.04) * w * 2.1);
         s.scale.set((2 * r) / 64);
         s.alpha = 0;
-        this.view.addChild(s);
+        this._addL.addChild(s);
         this.emitters.push({ fx: 'glow', s, ph: rand(0, 6.28), ph2: rand(0, 6.28), t: 0 });
       } else {
         this.emitters.push({ fx: e.fx, x, y, str: e.s || 1, next: rand(0.1, 1.6), parts: [], t: 0, on: null });
@@ -255,7 +263,21 @@ export class BuildingLife {
     holder.addChild(mesh);
     this.view.addChildAt(holder, 0);
     const pos = mesh.geometry.positions;
-    const rec = this.flag = { mesh, pic, base: Float32Array.from(pos), w: cut.cw, h: cut.ch, pole: cut.pole, ph: Math.random() * TAU, rest: true, amp: 0, tipDy: 0, gust: 0, t: 0 };
+    const base = Float32Array.from(pos);
+    /* v2.3.7193: precompute per-vertex phase offsets and Math.pow(u, 1.25)
+       envelope once at creation instead of 36 Math.pow() calls per frame. */
+    const n = base.length / 2;
+    const span = Math.max(1, cut.cw - cut.pole);
+    const invH = cut.ch ? (1 / cut.ch) : 0;
+    const env = new Float32Array(n);
+    const phOff = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const u = Math.max(0, (base[i * 2] - cut.pole) / span);
+      const v = base[i * 2 + 1] * invH;
+      env[i] = Math.pow(u, 1.25);
+      phOff[i] = u * TAU * 1.05 + v * 0.5;
+    }
+    const rec = this.flag = { mesh, pic, base, env, phOff, w: cut.cw, h: cut.ch, pole: cut.pole, ph: Math.random() * TAU, rest: true, amp: 0, tipDy: 0, gust: 0, t: 0 };
     _flags.add(rec);
     /* gone with its building (walked away from, or shattered): out of the
        probe's list at once, never kept "until the page closes" */
@@ -280,13 +302,11 @@ export class BuildingLife {
     F.ph += TAU * (1.15 + 0.85 * sp + 0.6 * g) * dt;
     F.t += dt;
     const A = FLAG_AMP * (1.5 + 1.2 * sp + 1.6 * g);
-    const n = pos.length / 2, span = Math.max(1, F.w - F.pole);
+    const n = pos.length / 2, envArr = F.env, phOffArr = F.phOff, fph = F.ph;
     for (let i = 0; i < n; i++) {
       const bx = base[i * 2], by = base[i * 2 + 1];
-      const u = Math.max(0, (bx - F.pole) / span);
-      const v = by / F.h;
-      const env = Math.pow(u, 1.25);
-      const ph = F.ph - u * TAU * 1.05 - v * 0.5;
+      const env = envArr[i];
+      const ph = fph - phOffArr[i];
       pos[i * 2] = bx - A * 0.35 * env * (1 - Math.cos(ph));
       pos[i * 2 + 1] = by + A * env * Math.sin(ph);
     }
@@ -316,7 +336,7 @@ export class BuildingLife {
     if (blend) s.blendMode = blend;
     s.alpha = 0;
     s.scale.set(0);
-    this.view.addChild(s);
+    (blend === 'add' ? this._addL : this._normalL).addChild(s);
     const p = { s, live: true };
     em.parts.push(p);
     return p;

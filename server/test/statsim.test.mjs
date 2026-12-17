@@ -42,12 +42,12 @@ import {
   setProg3RelEnabled, setMilestonesRetired,
   setLuckSizeEnabled, setManaRungEnabled, prog3ManaPointWeight, /* v2.3.6984: the page's six-points caps */
 } from '../../src/data/prog3.js';
-import { setGearQEnabled, recalcDerived, STAFF_BIG_BOLT_BAND } from '../../src/data/gameSystems.js';
+import { setGearQEnabled, recalcDerived, STAFF_BIG_BOLT_BAND, toDisplayDamage } from '../../src/data/gameSystems.js';
 import { setBlockScaleEnabled } from '../../src/data/abilities.js';
 import { setOneFormulaEnabled } from '../../src/data/oneFormula.js'; /* v2.3.3260 */
 import { BOW_VOLLEY } from '../../src/game/bowVolley.js';
 import {
-  sceneSlime, offenseOf, rollHit, landedDmg, takenOf, burstOf, simulateStatScene, prepareStatScene,
+  sceneSlime, offenseOf, rollHit, landedDmg, takenOf, burstOf, simulateStatScene, prepareStatScene, slimeDamagePreview,
   SLIME_THROW, SLIME_SWING, SERVER_TICK_MS, BLUE_BURST, GUARD, SIM_STATS, sceneDie, hitsToDown, killStats, dotOf, thornOf,
   guardHoldMs, walkPxPerSec, specialsOnABar, slimeSwingBlockCost /* v2.3.6987 */,
 } from '../../src/ui/mobile/sheet/statSim.js';
@@ -243,6 +243,19 @@ for (const b of BUILDS) {
     check(`a slime ball lands for what the scene says (${d.label})`, res.dmgTaken === tk.dmg, { worker: res.dmgTaken, scene: tk.dmg });
     check(`...and dodges at the worker's own chance (${d.label})`,
       Math.abs(tk.dodge - room._prog3DodgePct(ch, slime.level)) < 1e-12, { worker: room._prog3DodgePct(ch, slime.level), scene: tk.dodge });
+    /* v2.3.7242: the compact DEF readout quotes a landed hit. Compare
+       both ends of a staged batch with the worker, including armour. */
+    const before = JSON.stringify(ch);
+    const [now, after] = slimeDamagePreview(ch, 3);
+    const planned = withPoints(ch, 'def', null, 3);
+    recalcDerived(planned);
+    planned.hp = planned.maxHp;
+    rig([0.999999]);
+    const hit = room._applyDamage(planned, slime.dmg, false, { attackerLevel: slime.level });
+    unrig();
+    check(`the Points demo and worker land the same hit before and after +3 DEF (${d.label})`,
+      now === toDisplayDamage(res.dmgTaken) && after === toDisplayDamage(hit.dmgTaken) && JSON.stringify(ch) === before,
+      { now, after, beforeHit: res.dmgTaken, afterHit: hit.dmgTaken });
     const down = hitsToDown(ch, slime);
     check(`...and "hits to drop you" is the pool over the hit (${d.label})`,
       Math.abs(down - Math.ceil(ch.maxHp / tk.dmg) / (1 - tk.dodge)) < 1e-9, { down });

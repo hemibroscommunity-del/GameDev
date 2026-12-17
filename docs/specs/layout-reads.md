@@ -91,6 +91,14 @@ was 58 to 114 ms held (`docs/plan/census/HB-holds.md`, rows 3, 4, 5, 7, 10,
    event (a window opened, a resize the browser sent) say when to look
    again.
 
+8. **The visible part of the page, kept** (v2.3.7340, card SHL PR 1):
+   `src/ui/kit/visibleViewport.js` `_vvRead` reads the visual viewport's
+   offset and height (where the keyboard leaves room) on the visual
+   viewport's own `resize` and `scroll` events, which the browser sends,
+   and once at the top of a frame when its first listener arrives; it is
+   wired only while a listener is subscribed (the window shell's keyboard
+   bar). A render reads `visibleTop()` / `visibleHeight()`.
+
 `fixedBox(layer)` (`src/ui/fixedBox.js`) is NOT a kept size: it measures
 the layer every call. Its reads are on the list; a caller in a render or a
 frame measures the page.

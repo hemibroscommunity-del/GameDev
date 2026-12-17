@@ -332,7 +332,7 @@ export const BroCard = ({ points, onPoints, door, who, page, sel }) => {
       else if (o.kind === 'farm') farmInfo();
     };
     const d = {
-      portrait: portraitSrc(S), name, level, title, apOn, sum, ap, kills, pet, plots, worn, slots,
+      S, activeSlot: R.activeSlot, portrait: portraitSrc(S), name, level, title, apOn, sum, ap, kills, pet, plots, worn, slots,
       lifeTotal, lifeNew, party, clanWords, icon: ICON,
     };
     const tiles = skills.map(({ s: sk, k }) => ({

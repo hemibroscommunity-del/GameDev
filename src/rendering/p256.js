@@ -41,6 +41,7 @@ import { addPictureRestorer } from './picsOnce.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6969: the pet sheet's shape (card LIT, PR 10); v2.3.6973: + litOn (the lit pieces' twins only while lit) */
 import { lookPaletteChoice } from '../game/lookPaletteChoice.js';   /* v2.3.7121: the carried kit's twins only where the look program draws (card LIT, PR 20) */
 import { pageAddress, sw } from '../game/switches.js';   /* v2.3.5313: the page's one reader (card T) */
+import { notePalette, noteTwinRead } from '../game/loadTimes.js';   /* v2.3.6765: what the pictures waited for (the Test panel's Loading times) */
 import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6743: an icon built from parts gets its file's version (card KEEP PR 3b) */
 
 const _q = pageAddress();
@@ -243,6 +244,11 @@ function queryOf(url) {
   const s = String(url || ''), q = s.indexOf('?');
   return q < 0 ? '' : s.slice(q);
 }
+/* v2.3.6745: an address's fields but its version ('?v=<10>&g=2' -> '&g=2'), for a twin asked for at its own */
+function bustsOf(url) {
+  const rest = queryOf(url).slice(1).split(/[&?]/).filter((f) => f && !/^v=/.test(f));
+  return rest.length ? '&' + rest.join('&') : '';
+}
 
 /* v2.3.5562: the picture's bundle of rows on the colour atlas: a file's own,
    but the hats' hair masks one bundle together -- each is the same two
@@ -270,13 +276,13 @@ function listed(url) {
 const DECIDE_MS = 20000;
 let _decided = null;
 export function whenPaletteDecided() {
-  if (paletteDecided()) return Promise.resolve(true);
+  if (paletteDecided()) { notePalette(true); return Promise.resolve(true); }   /* v2.3.6765: the first answer noted */
   if (_decided) return _decided;
   _decided = new Promise((res) => {
     const t0 = Date.now();
     const tick = () => {
-      if (paletteDecided()) { _decided = null; res(true); return; }
-      if (Date.now() - t0 > DECIDE_MS) { _decided = null; _stats.undecided++; res(false); return; }
+      if (paletteDecided()) { _decided = null; notePalette(true); res(true); return; }
+      if (Date.now() - t0 > DECIDE_MS) { _decided = null; _stats.undecided++; notePalette(false); res(false); return; }
       setTimeout(tick, 50);
     };
     tick();
@@ -306,10 +312,14 @@ export function p256Twin(url) {
      ITS OWN file's version (assetUrl), never its original's query joined on
      (the build had stamped both, and the census read
      'x.p256.png?v=<its own>?v=<the original's>').  The other folders' twins
-     keep the original's query until their own family's PR. */
-  if (e.twin.startsWith('/icons/')) {
+     keep the original's query until their own family's PR.
+     v2.3.6745 (card KEEP part 6): the head pieces' twins too (the hats' hair
+     masks, '/sprites/traits/'), and a retry's bust on the original (`&g=`, a
+     later round: entityRenderer.js _loadHairMaskDir) rides on the twin's own
+     version, so a later round is still never answered from a cache. */
+  if (e.twin.startsWith('/icons/') || e.twin.startsWith('/sprites/traits/')) {
     const own = assetUrl(e.twin.split('?')[0]);
-    if (own.indexOf('?') >= 0) return own;
+    if (own.indexOf('?') >= 0) return own + bustsOf(url);
   }
   return e.twin + queryOf(url);
 }
@@ -393,6 +403,7 @@ export const p256LoadParser = {
            numbers (litLayout.js), so every pet is lit with the monsters it was cut from; `?lit=0` asks for none */
         const shape = litWholeShapeUrl(pathOf(url), twin);
         const m = await readWhole(twin, () => { rows = stripRowsAsk(bundle); return rows && rows.send; }, shape);
+        if (m) noteTwinRead(pathOf(twin));   /* v2.3.6765: a twin's read on the worker ended (the page's own account never sees it) */
         if (m && m.onRow && rows) { plan = m.onRow; plan.asked = rows; stripPlanAnswered(bundle, plan); }
         if (m) {
           stripShapeNext(String(url), m);   /* v2.3.6969: the shape's rows, for the page's own numbering (none: flat) */

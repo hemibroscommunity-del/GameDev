@@ -71,7 +71,10 @@ export const PACKETS = [
   { slug: 'harvesting-and-fighting', title: 'Your party, harvesting and fighting',
     screens: ['party-hud', 'party-hud-open', 'harvest-near', 'harvest-windup', 'harvest-ready', 'spar-fight', 'death-card', 'two-buttons', 'two-buttons-sighted'] },   /* v2.3.6543: + the two buttons (card CT PR 4) */
   /* v2.3.6696 (card UI2-pets): Pets under the new dashboard (today's under ?ui2=0 only) */
-  { slug: 'ui2-pets', title: 'Pets under the new dashboard: the companion, Owned, a pet, Release asks first, All (the journal)', screens: ['dash-pets-companion', 'dash-pets-owned', 'dash-pets-one', 'dash-pets-release', 'dash-pets-all'] },
+  /* v2.3.7260: in the default look only the companion is left, and it is today's page with two pets: its own words
+     there (`titleDefault`, `slugDefault`), not the new dashboard's */
+  { slug: 'ui2-pets', title: 'Pets under the new dashboard: the companion, Owned, a pet, Release asks first, All (the journal)', screens: ['dash-pets-companion', 'dash-pets-owned', 'dash-pets-one', 'dash-pets-release', 'dash-pets-all'],
+    slugDefault: 'pets', titleDefault: 'Pets: the Pets page with two pets' },
 ];
 
 /* the views as the briefs name them, in the order a picture shows them */
@@ -88,14 +91,26 @@ export const PROMPT = 'Please review these screens exactly as brief.md describes
 
 /* the packets with the screens this run has, in order, and any screen no
    packet names in "Other screens" packets of MAX_PICTURES; numbered 01.. */
-export function packetsFor(ids) {
+export function packetsFor(ids, look) {
   const have = new Set(ids);
   const placed = new Set();
   const out = [];
   for (const p of PACKETS) {
     const screens = p.screens.filter((id) => have.has(id));
     for (const id of screens) placed.add(id);
-    if (screens.length) out.push({ ...p, screens });
+    if (!screens.length) continue;
+    /* v2.3.7260: a packet's words for the look the run took (capture.mjs --look) */
+    const slug = (look === 'default' && p.slugDefault) || p.slug;
+    const title = (look === 'default' && p.titleDefault) || p.title;
+    /* v2.3.7260: a packet past MAX_PICTURES goes in even parts, each its own
+       brief: ChatGPT takes ten files a message, and the 2026-12-15 runs put
+       twelve screens in 'arriving-and-the-world' and ten in 'maps-chat-players'
+       (thirteen and eleven files with the brief) */
+    const parts = Math.ceil(screens.length / MAX_PICTURES);
+    const per = Math.ceil(screens.length / parts);
+    for (let k = 0; k < parts; k++) {
+      out.push({ ...p, slug: parts > 1 ? `${slug}-${k + 1}` : slug, title: parts > 1 ? `${title} (part ${k + 1} of ${parts})` : title, screens: screens.slice(k * per, (k + 1) * per) });
+    }
   }
   const rest = ids.filter((id) => !placed.has(id));
   for (let i = 0; i < rest.length; i += MAX_PICTURES) {

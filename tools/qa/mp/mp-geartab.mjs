@@ -404,9 +404,17 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const s5 = await look(P);
       await P.page.screenshot({ path: `${OUT}/phone-5-menu.png` });
       const ids = s5.rows.map((r) => r.id);
+      const seen = [];
+      for (const group of ['weapons', 'armour', 'supplies', 'materials']) {
+        await tapEl(P, `[data-gear-group="${group}"]`);
+        const menu = await look(P);
+        ids.push(...menu.rows.map((r) => r.id));
+        seen.push(...menu.rows);
+        if (group !== 'materials') await tapEl(P, '[data-gear-back]');
+      }
       rec.ok('[390x844] the pill drops its menu over the bag: every group, each with its count',
         s5.menu && ['all', 'sword', 'bow', 'staff', 'shield', 'chest', 'legs', 'cape', 'amulet', 'gem', 'ore', 'wood', 'crops', 'fish', 'food', 'potion', 'quest', 'other'].every((x) => ids.includes(x))
-          && (s5.rows.find((r) => r.id === 'fish') || {}).n >= 1, s5.rows);
+          && (seen.find((r) => r.id === 'fish') || {}).n >= 1, seen);
       rec.ok('[390x844] ...over the inventory panel only (the other two stay put)',
         JSON.stringify(s5.panes.bro) === JSON.stringify(s4.panes.bro) && JSON.stringify(s5.panes.equip) === JSON.stringify(s4.panes.equip), { s4: s4.panes, s5: s5.panes });
       await tapEl(P, '[data-gear-filter-row="fish"]');
@@ -414,6 +422,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       rec.ok('[390x844] Fish: the menu shut, the pill "Fish ×", the bag the fish', !s6.menu && /Fish/.test(s6.pill || '') && s6.pillClear
         && s6.bag.length >= 1 && s6.bag.every((k) => /^i-fish_/.test(k)), s6);
       await tapEl(P, '[data-gear-filter]');
+      await tapEl(P, '[data-gear-group="supplies"]');
       await tapEl(P, '[data-gear-filter-row="potion"]');
       const s7 = await look(P);
       await P.page.screenshot({ path: `${OUT}/phone-6-empty.png` });
@@ -744,13 +753,22 @@ export async function run({ browser, wsPort, webPort, rec }) {
       await tapEl(P, '[data-gear-filter]');
       const n1 = await nlook(P);
       const ids = n1.rows.map((r) => r.id);
+      const seen = [];
+      for (const group of ['weapons', 'armour', 'supplies', 'materials']) {
+        await tapEl(P, `[data-gear-group="${group}"]`);
+        const menu = await nlook(P);
+        ids.push(...menu.rows.map((r) => r.id));
+        seen.push(...menu.rows);
+        if (group !== 'materials') await tapEl(P, '[data-gear-back]');
+      }
       rec.ok('[new 390x844] the pill drops its menu over the bag: every group, each with its count',
         n1.menu && ['all', 'sword', 'bow', 'staff', 'shield', 'chest', 'legs', 'cape', 'amulet', 'gem', 'ore', 'wood', 'crops', 'fish', 'food', 'potion', 'quest', 'other'].every((x) => ids.includes(x))
-          && (n1.rows.find((r) => r.id === 'fish') || {}).n >= 1, n1.rows);
+          && (seen.find((r) => r.id === 'fish') || {}).n >= 1, seen);
       await tapEl(P, '[data-gear-filter-row="fish"]');
       const n2 = await nlook(P);
       rec.ok('[new 390x844] Fish: the menu shut, the pill "Fish", the bag the fish', !n2.menu && n2.pill === 'fish' && n2.bag.length >= 1 && n2.bag.every((k) => /^i-fish_/.test(k)), n2);
       await tapEl(P, '[data-gear-filter]');
+      await tapEl(P, '[data-gear-group="supplies"]');
       await tapEl(P, '[data-gear-filter-row="potion"]');
       const n3 = await nlook(P);
       rec.ok('[new 390x844] an empty kind is never a mysterious empty bag: "No potions in your bag" and Show all', /No potions in your bag/.test(n3.empty || '') && n3.showAll, n3);

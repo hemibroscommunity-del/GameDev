@@ -386,9 +386,8 @@ export function processGameEvent(type, payload, S, deps) {
                  visual reverts to a plain coin pile and a subsequent
                  pickup doesn't try to claim the inventory again. */
               if (!payload || !payload.lootId || !S.groundLoot) break;
-              for (var _lcj = 0; _lcj < S.groundLoot.length; _lcj++) {
-                var _loCl = S.groundLoot[_lcj];
-                if (_loCl.lootId !== payload.lootId) continue;
+              var _loCl = lootById(S.groundLoot, payload.lootId);
+              if (_loCl) {
                 if (payload.inventoryClaimedNow) {
                   _loCl.inventoryClaimed = true;
                   _loCl.skull = null;
@@ -402,7 +401,6 @@ export function processGameEvent(type, payload, S, deps) {
                 /* If WE are the one who claimed, the loot_credit case
                    (top-level) handles the local despawn -- nothing
                    else to do here for the picker. */
-                break;
               }
               break;
             }
@@ -414,12 +412,8 @@ export function processGameEvent(type, payload, S, deps) {
                  of latency between _expired and the orphan sweep can't
                  leave a stale coin sprite (mummy / skeleton bug). */
               if (!payload || !payload.lootId || !S.groundLoot) break;
-              for (var _lde = 0; _lde < S.groundLoot.length; _lde++) {
-                if (S.groundLoot[_lde].lootId === payload.lootId) {
-                  S.groundLoot[_lde]._expired = true;
-                  break;
-                }
-              }
+              var _loDe = lootById(S.groundLoot, payload.lootId);
+              if (_loDe) _loDe._expired = true;
               try {
                 if (pixiRef.current && pixiRef.current.disposeLootById) {
                   pixiRef.current.disposeLootById(payload.lootId);
@@ -1468,7 +1462,7 @@ export function processGameEvent(type, payload, S, deps) {
                  "this circle is about to hurt", rather than a second one the
                  player has to learn. */
               if (payload.ability === 'burst') {
-                var _sbM = (S.monsters || []).find(function (mm) { return mm.id === payload.monsterId; });
+                var _sbM = monsterById(S.monsters, payload.monsterId);
                 if (payload.phase === 'swell') {
                   var _sbMs = Math.max(120, Math.min(4000, Number(payload.ms) || 800));
                   if (_sbM) {
@@ -1544,7 +1538,7 @@ export function processGameEvent(type, payload, S, deps) {
               }
               var _burPhases = { dig: 1, pile: 1, emerge: 1 };
               if (payload.ability === 'burrow' && _burPhases[payload.phase]) {
-                var _buM = (S.monsters || []).find(function (mm) { return mm.id === payload.monsterId; });
+                var _buM = monsterById(S.monsters, payload.monsterId);
                 if (_buM) {
                   /* v2.3.2244 (post-review): the ceiling was 6000 from when
                      PILE_MAX_MS was 4000; v2.3.2225 doubled the pile to 8000
@@ -1626,7 +1620,7 @@ export function processGameEvent(type, payload, S, deps) {
               var _bwKinds = { swing: 1, throw: 1 };
               if (payload.phase === 'windup' && _bwKinds[payload.ability]) {
                 var _bwMs = Math.max(80, Math.min(3000, Number(payload.ms) || 400));
-                var _bwM = (S.monsters || []).find(function (mm) { return mm.id === payload.monsterId; });
+                var _bwM = monsterById(S.monsters, payload.monsterId);
                 if (_bwM) {
                   /* The existing throb (entityRenderer _windupFx) reads these
                      two, so the tell is the same visual language as a kit
@@ -1689,28 +1683,24 @@ export function processGameEvent(type, payload, S, deps) {
                    wind-up on the monster lets entityRenderer make the body
                    itself load up, so the tell is where the eye already is.
                    monsterId is already in this payload; no wire change. */
-                if (payload.monsterId && S.monsters) {
-                  for (var _tgi = 0; _tgi < S.monsters.length; _tgi++) {
-                    var _tgm = S.monsters[_tgi];
-                    if (_tgm && _tgm.id === payload.monsterId) {
-                      _tgm._tgFrom = Date.now();
-                      _tgm._tgUntil = Date.now() + (payload.ms || 800);
-                      /* v2.3.4355: a look whose attack strip is its specials'
-                         wind-up too (the water frog: MONSTER_VARIANTS
-                         `telegraphAttack`) plays it over this warning, as a
-                         swing's wind-up does above */
-                      var _tgV = MONSTER_VARIANTS[_tgm.archetype || _tgm.type];
-                      if (_tgV && _tgV.telegraphAttack) {
-                        _tgm._shootAnimStart = Date.now();
-                        _tgm._shootAnimEnd = Date.now() + Math.max(80, Math.min(3000, Number(payload.ms) || 800));
-                        _tgm._shootAnimKind = 'swing';
-                        /* ...and its water: a ring for a slam, at the
-                           worker's own radius (data/waterAttack.js) */
-                        _tgm._blowKind = waterBlowKind(payload.ability);
-                        _tgm._blowR = Number(payload.radius) > 0 ? Number(payload.radius) : 0;
-                      }
-                      break;
-                    }
+                var _tgm = payload.monsterId ? monsterById(S.monsters, payload.monsterId) : null;
+                if (_tgm) {
+                  var _tgNow = Date.now();
+                  _tgm._tgFrom = _tgNow;
+                  _tgm._tgUntil = _tgNow + (payload.ms || 800);
+                  /* v2.3.4355: a look whose attack strip is its specials'
+                     wind-up too (the water frog: MONSTER_VARIANTS
+                     `telegraphAttack`) plays it over this warning, as a
+                     swing's wind-up does above */
+                  var _tgV = MONSTER_VARIANTS[_tgm.archetype || _tgm.type];
+                  if (_tgV && _tgV.telegraphAttack) {
+                    _tgm._shootAnimStart = _tgNow;
+                    _tgm._shootAnimEnd = _tgNow + Math.max(80, Math.min(3000, Number(payload.ms) || 800));
+                    _tgm._shootAnimKind = 'swing';
+                    /* ...and its water: a ring for a slam, at the
+                       worker's own radius (data/waterAttack.js) */
+                    _tgm._blowKind = waterBlowKind(payload.ability);
+                    _tgm._blowR = Number(payload.radius) > 0 ? Number(payload.radius) : 0;
                   }
                 }
                 /* v2.3.3248: the warning beep for whoever is near the caster
@@ -1805,7 +1795,7 @@ export function processGameEvent(type, payload, S, deps) {
                  `_popFrom`).  All display: its blast's damage comes on the
                  authoritative monster_attack, as every boss move's does. */
               if (payload.ability === 'split') {
-                var _spM = (S.monsters || []).find(function (mm) { return mm && mm.id === payload.monsterId; });
+                var _spM = monsterById(S.monsters, payload.monsterId);
                 if (payload.phase === 'telegraph') {
                   var _spMs = Math.max(120, Math.min(4000, Number(payload.ms) || 1600));
                   if (_spM) {
@@ -1828,7 +1818,7 @@ export function processGameEvent(type, payload, S, deps) {
                   var _ppIds = Array.isArray(payload.ids) ? payload.ids : [];
                   for (var _ppI = 0; _ppI < _ppIds.length && _ppI < 40; _ppI++) {
                     var _ppId = _ppIds[_ppI];
-                    var _ppM = (S.monsters || []).find(function (mm) { return mm && mm.id === _ppId; });
+                    var _ppM = monsterById(S.monsters, _ppId);
                     if (_ppM) _ppM._quietDeath = true;
                   }
                   if (_ppIds.length) {
@@ -1852,7 +1842,7 @@ export function processGameEvent(type, payload, S, deps) {
                 var _spAt = Date.now();
                 for (var _spI = 0; _spI < _spIds.length && _spI < 24; _spI++) {
                   var _spId = _spIds[_spI];
-                  var _spS = (S.monsters || []).find(function (mm) { return mm && mm.id === _spId; });
+                  var _spS = monsterById(S.monsters, _spId);
                   if (_spS) _spS._popFrom = { x: _dbaX, y: _dbaY, at: _spAt, ms: 420, hop: 46 };
                 }
                 break;
@@ -1889,7 +1879,7 @@ export function processGameEvent(type, payload, S, deps) {
                    any v1 dirty-list resend) restores the server color,
                    but the event repeats every ramp step so it comes
                    back; the popup is the primary signal. */
-                var _dbaBoss = (S.monsters || []).find(function (mm) { return mm && mm.id === payload.monsterId; });
+                var _dbaBoss = monsterById(S.monsters, payload.monsterId);
                 if (_dbaBoss) _dbaBoss.color = '#ff2020';
                 if (payload.stacks > 1) {
                   pushDmgPopup(S, _dbaX, _dbaY - 45, '+' + (payload.pct || 0) + '% DMG', '#ff2020');
@@ -2664,7 +2654,7 @@ export function processGameEvent(type, payload, S, deps) {
                    time is unchanged (life is frames, speed is re-derived
                    from the new distance), so it still lands exactly when
                    the authoritative hit does. */
-                var _pmM = (S.monsters || []).find(function (mm) { return mm.id === payload.monsterId; });
+                var _pmM = monsterById(S.monsters, payload.monsterId);
                 if (_pmM) _pmM._throwReleaseAt = Date.now();
                 var _sbX = (payload.x || 0) + ((_pmM && Number(_pmM._muzzleX)) || 0);
                 var _sbY = (payload.y || 0) + ((_pmM && Number(_pmM._muzzleY)) || 0);

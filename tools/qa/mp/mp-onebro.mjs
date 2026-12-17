@@ -188,8 +188,9 @@ async function inWorld(P, rec, who) {
   return true;
 }
 
-/* v2.3.7116: the card of v2.3.7115, kept under `?broshow=0` (mp-broshow plays the default) */
-const BEFORE = 'broshow=0';
+/* v2.3.7241: keep playing the old five-button bar and weapon detail route.
+   mp-broshow and mp-pointstraining exercise the current shortcuts. */
+const BEFORE = 'broshow=0&pointstraining=0';
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const P = await H.newPlayer(browser, { name: 'Onebro', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: BEFORE });

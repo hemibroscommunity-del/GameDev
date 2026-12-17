@@ -714,10 +714,13 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
   /* v2.3.3515: every target on the line, behind a rock or not, and the first
      of them -- what the shot is aimed at (the cover note, below) */
   var cands = [], first = null;
+  var g = opts && opts.ground;
+  var hasRockGate = !!(g && isFinite(g.x) && isFinite(g.y) && S.currentZone);
+  var _gSkip = hasRockGate ? shotSkip(null) : null;
   /* The one place a ray meets a circle: project the centre onto the ray, and
      the entry point is that projection minus the half-chord.  A centre BEHIND
      the origin by more than its own radius can never be hit. */
-  var consider = function (cx, cy, r, id, ref, gate, fx, fy, mon) {
+  var consider = function (cx, cy, r, id, ref, useRockGate, fx, fy, mon) {
     if (!isFinite(cx) || !isFinite(cy)) return;
     var vx = cx - ox, vy = cy - oy;
     var t = vx * dx + vy * dy;
@@ -729,10 +732,9 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
     var enter = t - hc;
     if (enter < 0) enter = 0;          /* the origin is already inside it */
     if (enter > maxLen) return;
-    /* v2.3.3485: a target the hit test would refuse is not on the line (the
-       rock gate, below) -- v2.3.3515: but it is still on it, for the cover
-       note below; `t` its nearest approach, as shotGroundOffset measures it */
-    var clear = !gate || !!gate(enter, t + hc, t);
+    /* v2.3.7198: evaluate attackBlocked only AFTER the ray hits this circle
+       (eliminates up to 1,920 rockGate closure allocations per bow aim frame). */
+    var clear = !useRockGate || !attackBlocked(S.currentZone, g.x, g.y, fx, fy, _gSkip);
     /* v2.3.3501: + what a shot fired now is aimed at (shotGround.js): the
        circle measured here and the feet the rock gate asked from */
     var on = { dist: enter, id: id, m: ref, aim: shotAim(cx, cy, r, fx, fy), t: t, fx: fx, fy: fy, clear: clear, mon: !!mon };
@@ -742,32 +744,8 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
     if (!best || enter < best.dist) best = { dist: enter, id: id, m: ref, aim: on.aim };
     return true;   /* v2.3.3206: on the line, for the prop's let-in below */
   };
-  /* ═══ v2.3.3206: AND THE PROPS -- a building, a tree, a barrel ═══
-     Owner: "Make the bow able to shoot at any props including buildings".
-     The arrow already stopped at a prop and the Wheel's objects already took
-     the hit (v2.3.2730, v2.3.2995) -- but this gate asked only about monsters
-     and the duel target, so the bow would not loose at a prop at all: held on
-     the Town Hall, it drew its line through the wall and waited.
-
-     The prop on the line is the one the ARROW will stop at: its own step test
-     (sweepBlockPoint, a box the line starts inside never counting) along its
-     own ground track, cast from the shooter's boots (`opts.ground`,
-     combatHelpers.shotGroundDy) at the same heading.  That track runs parallel
-     to the drawn line, so a distance along one is the same distance along the
-     other.  The farm's edge is a boundary, not a thing: it stops an arrow but
-     is not something to aim at.  A monster standing IN the box the line meets
-     is still the target, as _quarryInBox lets the arrow in to it. */
-  /* `ground.len`, when given, is how far the arrow really flies before it
-     comes down: a plain arrow plants at the edge of the screen (the
-     v2.3.1095 range rule), so a prop past it -- a building off to the side of
-     an upright phone -- is not something this shot can reach, and must not
-     set the bow firing at it. */
-  /* v2.3.3206: the shot flies over the low things (_isLow), so the prop that
-     STOPS it is the first one past them; and the first low thing before that,
-     `low`, is what it is aimed at if nothing else is on the line (below). */
   var prop = null, low = null;
-  var g = opts && opts.ground;
-  if (g && isFinite(g.x) && isFinite(g.y) && S.currentZone) {
+  if (hasRockGate) {
     var gLen = (typeof g.len === 'number' && g.len >= 0) ? Math.min(maxLen, g.len) : maxLen;
     if (gLen > 0) {
       var gx1 = g.x + dx * gLen, gy1 = g.y + dy * gLen;
@@ -777,49 +755,7 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
       if (lh && lh.box && (!ph || lh.t < ph.t)) low = { dist: lh.t * gLen, box: lh.box };
     }
   }
-  /* ═══ v2.3.3485: NOT BEHIND A ROCK, BY THE HIT TEST'S OWN RULE ═══
-     Found by mp-hitreal on the QA box: frost's bow row lost arrows that the
-     sight had promised.  A snowman stood just north of a snowbank (its box
-     202 x 42), you just south of it, 98 px apart.  Its hit circle reaches
-     back to the bow, so this gate said "on the snowman" at distance 0 and the
-     bow loosed; the drawn arrow passed 0-4 px from its centre, well inside the
-     38.6 px; and the hit test refused it on both frames, because a hit also
-     has to pass _rockBetween -- no prop between the arrow's ground point and
-     the monster's FEET -- and the snowbank stood between them.  The arrow
-     stuck in the snowbank's face, drawn at the snowman's feet, and it took
-     nothing.  Seen on the screen: a shot the line said would land, landing on
-     the monster's body for no damage -- the guide lying, which is what this
-     function is for (the header above).  And an arrow whose own ground track
-     passes BESIDE a prop that stands between that track and a monster's feet
-     flies on through the monster, untouched.
-     So a monster or player counts as on the line only if the hit test could
-     take it somewhere along the stretch where the arrow's capsule meets its
-     circle: from where the arrowhead first reaches it (enter - front) to where
-     the tail leaves it (exit + back), cut short of the face of the prop on the
-     ground track unless its feet are in that prop's box (the let-in).  Three
-     ground points of that stretch are asked -- its start, the nearest
-     approach, its end -- as the hit test asks at a step's start, with the low
-     things flown over (no low thing is aimed at when something else is on the
-     line).  If none is clear the target is passed over: the line ends at the
-     prop on the ground track, or at nothing, as the arrow will.
-     Only with `ground` (the game's own shots; firstSightHit's other askers
-     and a hand-made arrow keep the old meaning). */
-  /* ═══ v2.3.3501: ...ALONG THE LINE THE SHOT NOW TAKES, BOOTS TO FEET ═══
-     A shot fired at a target now asks the ground from your boots to its feet
-     (shotGround.js), so the question is that one line, the very one
-     _rockBetween asks of the hit: clear (the low things flown over), and the
-     arrow's ground line meets no prop before the target, so the target is on
-     the line whatever the parallel line would have met (below); blocked, and
-     the target is passed over -- the line ends at the prop, or at nothing, as
-     the arrow will.  (v2.3.3485 sampled three points of the parallel line, the
-     ground the shot then took.) */
-  var rockGate = null;
-  if (g && isFinite(g.x) && isFinite(g.y) && S.currentZone) {
-    var _gSkip = shotSkip(null);
-    rockGate = function (fx, fy) {
-      return function () { return !attackBlocked(S.currentZone, g.x, g.y, fx, fy, _gSkip); };
-    };
-  }
+  var rockGate = hasRockGate;
   var letIn = false;
   var list = S.monsters;
   if (list) {
@@ -832,7 +768,7 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
       var mArch = hitShapeOf(m.archetype || m.type);
       /* v2.3.2845: the monster the shot is aimed at, round its torso -- as the hit test will */
       var onLine = consider(mx, my - ((opts && opts.aimAt != null && opts.aimAt === m.id) ? torsoLift(m, S.currentZone) : monsterBodyOffsetY(mArch) * bossSizeK(m)),   /* v2.3.3556: x a boss's size */
-        monsterProjRadius(m, S, opts) + half, m.id, m, rockGate ? rockGate(mx, my) : null, mx, my, true);   /* v2.3.3485: + the rock gate, at its feet; v2.3.3501: + the feet; v2.3.3515: a monster */
+        monsterProjRadius(m, S, opts) + half, m.id, m, rockGate, mx, my, true);   /* v2.3.3485: + the rock gate, at its feet; v2.3.3501: + the feet; v2.3.3515: a monster */
       /* v2.3.3206: on the line with its feet in the prop's box: the arrow is let in */
       if (onLine && prop) {
         var b = prop.box;
@@ -861,10 +797,10 @@ function _sightLine(S, ox, oy, ang, maxLen, opts) {
       var oyp = (typeof o.renderY === 'number' && isFinite(o.renderY)) ? o.renderY : o.y;
       var pr = PVP_BODY_R;
       if (opts && opts.isSpecial) pr *= 1.5;
+      var ogY = oyp + playerGroundDy(S.currentZone, oxp, oyp);
       /* v2.3.3485: + the rock gate, at their boots (the PvP hit test's _pvpGy) */
       consider(oxp, oyp - 24, Math.max(pr, PVP_BODY_R + half), 'p_' + pids[pk], o,
-        rockGate ? rockGate(oxp, oyp + playerGroundDy(S.currentZone, oxp, oyp)) : null,
-        oxp, oyp + playerGroundDy(S.currentZone, oxp, oyp));   /* v2.3.3501: + their boots */
+        rockGate, oxp, ogY);   /* v2.3.3501: + their boots */
     }
   }
   /* ═══ v2.3.3515: A TARGET BEHIND A ROCK IS STILL WHAT THE SHOT IS AT ═══
@@ -1038,6 +974,7 @@ import { nmlAsk, nmlAskOn, nmlAskCurrent } from '@/game/nmlAsk.js'; /* v2.3.3253
 import { nmlHere } from '@/game/noMansLand.js'; /* v2.3.3253: ...only while you stand in No man's land */
 import { shotPlayerTargets, isLiveFighter } from '@/game/sparTargets.js'; /* v2.3.3267: your sparring clones are hit like monsters, locked or not; v2.3.3268: and the players you chose to attack */
 import { act } from '@/game/actions.js';   /* v2.3.5187: the page's requests leave through the action door (card K PR 7) */
+import { monsterById } from '@/networking/entityIndex.js';
 
 /* ═══ v2.3.5905 (card K4 PR 6): A BOW'S RELAY AT ITS RELEASE ═══
    A bow's arrow is fired nocked at the grip and leaves on the line the aim
@@ -1819,7 +1756,11 @@ export function updateArrows(S, deps) {
               if (_propStop) { a._renderX = _propStop.x + _offS[0]; a._renderY = _propStop.y + _offS[1]; }
             }
             var hit = false;
-            if (S.monsters) S.monsters.forEach(function (m) {
+            if (S.monsters && S.monsters.length) {
+              var _capMinX = Math.min(_capAx, _capBx) - 320, _capMaxX = Math.max(_capAx, _capBx) + 320;
+              var _capMinY = Math.min(_capAy, _capBy) - 360, _capMaxY = Math.max(_capAy, _capBy) + 360;
+              for (var _ami = 0; _ami < S.monsters.length; _ami++) {
+              var m = S.monsters[_ami];
               /* Non-piercing arrows bail after the first hit (default).
                  Piercing arrows keep iterating so a single shot chains
                  through every monster in its hit radius; hitIds still
@@ -1844,8 +1785,19 @@ export function updateArrows(S, deps) {
                  collide with.  NOT added to hitIds, so a pierce shot does not
                  spend one of its targets on a mound of snow, and the arrow
                  flies on to whatever is behind it. */
-              if (!m.alive || isIntangible(m) || a.hitIds.has(m.id) || (hit && !a.pierce) || a.stuckIn
-                  || (a.volleyHitIds && a.volleyHitIds.has(m.id))) return;
+              if ((hit && !a.pierce) || a.stuckIn) break;
+              if (!m || !m.alive) continue;
+              /* v2.3.1111: hit-test against the RENDERED position when the
+                 monster is interpolating (server-driven monsters draw at
+                 renderX/Y, trailing the logic m.x by ~4 frames of motion) --
+                 a visually-on-target shot at a walking monster used to miss
+                 in the travel direction because the hitbox led the sprite. */
+              var _hitX = (typeof m.renderX === 'number') ? m.renderX : m.x;
+              if (_hitX < _capMinX || _hitX > _capMaxX) continue;
+              var _hitBaseY = (typeof m.renderY === 'number') ? m.renderY : m.y;
+              if (_hitBaseY < _capMinY || _hitBaseY > _capMaxY) continue;
+              if (isIntangible(m) || a.hitIds.has(m.id)
+                  || (a.volleyHitIds && a.volleyHitIds.has(m.id))) continue;
               /* Same y-offset fix as the melee path — fodder slimes
                  render at 96 px anchored at the feet, sprite mid-frame
                  at m.y - 40, so projectiles aim there (v2.1.72).
@@ -1866,13 +1818,6 @@ export function updateArrows(S, deps) {
                  v2.3.6702: the `_archProj` once kept here for the body centre
                  was read by nothing; its unused name is deleted (card TD PR 3). */
               var _hitR = monsterProjRadius(m, S, a);
-              /* v2.3.1111: hit-test against the RENDERED position when the
-                 monster is interpolating (server-driven monsters draw at
-                 renderX/Y, trailing the logic m.x by ~4 frames of motion) --
-                 a visually-on-target shot at a walking monster used to miss
-                 in the travel direction because the hitbox led the sprite. */
-              var _hitX = (typeof m.renderX === 'number') ? m.renderX : m.x;
-              var _hitBaseY = (typeof m.renderY === 'number') ? m.renderY : m.y;
               var _mProjY = _hitBaseY - _projCentreLift(S, a, m);   /* v2.3.2845: round the torso, for the monster it was aimed at */
               /* v2.3.2426: the SEGMENT this frame, not the endpoint — see the
                  header.  a._prevX is undefined on the first flight frame and
@@ -1887,7 +1832,7 @@ export function updateArrows(S, deps) {
               var _segD = _segGap(_hitX, _mProjY, _capAx, _capAy, _capBx, _capBy);
               var _hitRE = _hitR + _hitHalf;
               /* v2.3.2701: touching is not enough if a rock stands between. */
-              if (_segD < _hitRE && _rockBetween(S, a, _off0[0], _off0[1], _hitX, _hitBaseY)) return;   /* v2.3.3501: _off0 */
+              if (_segD < _hitRE && _rockBetween(S, a, _off0[0], _off0[1], _hitX, _hitBaseY)) continue;   /* v2.3.3501: _off0 */
               if (_segD < _hitRE) {
                 /* ═══ PUT THE IMPACT WHERE IT HAPPENED ═══
                    Only in the case the old test would have MISSED, which keeps
@@ -1927,7 +1872,7 @@ export function updateArrows(S, deps) {
                 if (m._invulnerable) {
                   pushDmgPopup(S, m.x, m.y - 20, 'IMMUNE', '#888');
                   a.hit = true;
-                  return;
+                  continue;
                 }
                 var _hpBefore = m.curHp;
                 /* v2.3.2848: the bow volley shoves a monster once -- its first
@@ -2335,7 +2280,7 @@ export function updateArrows(S, deps) {
                        flight, anything during an exploding slime's fuse)
                        came through here and minted another claimable pile. */
                     dropLocalRemnantOnce(S, m);
-                    return;
+                    continue;
                   }
                   /* Mummy -> skeleton on overkill (v2.3.135). */
                   maybeTransformMonster(m);
@@ -2494,7 +2439,8 @@ export function updateArrows(S, deps) {
                   a.pierce = false;
                 }
               }
-            });
+              }
+            }
             /* ── PvP projectile hits (v2.3.1302) ──
                Duel bug (owner two-player report): only the melee swing
                ever emitted player_attack, so bow arrows and staff bolts
@@ -2877,10 +2823,7 @@ export function updateSlimeProjectiles(S) {
               /* v2.3.3001: on your raised shield, if it faces the thrower --
                  the worker's own question at impact (_blockArcCovers from the
                  monster), so the ball breaks on the shield, half as loud */
-              var _thr = null;
-              for (var _ti = 0; S.monsters && _ti < S.monsters.length; _ti++) {
-                if (S.monsters[_ti] && S.monsters[_ti].id === proj.ownerId) { _thr = S.monsters[_ti]; break; }
-              }
+              var _thr = S.monsters ? monsterById(S.monsters, proj.ownerId) : null;
               var _thrX = _thr ? _thr.x : P.x - Math.cos(proj.ang) * 50;
               var _thrY = _thr ? _thr.y : P.y - Math.sin(proj.ang) * 50;
               proj._shotShield = !!(S._shieldUp && isAttackInShieldArc(S, _thrX, _thrY));

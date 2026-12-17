@@ -16,7 +16,8 @@
  *   4. a stand-in's gear strip (effectsRenderer _gearStripFrame): a failure
  *      and a stall are asked for again, ten rounds at most, `?gearretry=0`
  *      off.
- *   5. a hat's hair mask: a stall is a failure; a late copy is let go.
+ *   5. a hat's hair mask: a stall is a failure; a late copy is let go; each
+ *      asked for at its file's version (v2.3.6747).
  *   6. the body's placement tables: a time limit, and ten later rounds.
  *   7. picsOnce: a blank chip copy's failed restore is asked for again.
  *   8. look-palette sets: a time limit, and no sheet built into a failed set.
@@ -286,29 +287,41 @@ await section(5, async () => {
   const ER = src('src/rendering/systems/entityRenderer.js') + src('src/rendering/leaves/entity-look.js');   /* v2.3.6200: + its leaves (card EN) */
   const code = [cut(ER, '_ensureHairMaskLoaded'), cut(ER, '_takeHairMask'), cut(ER, '_loadHairMaskDir')].join('\n');
   check('5a the hair mask\'s loader is found', /function _loadHairMaskDir/.test(code) && /function _takeHairMask/.test(code));
+  /* v2.3.6747 (card KEEP part 8): the mask's address is no longer built at
+     TRAIT_VER (a key kept by hand) but at its file's version: the real
+     traits/traitUrl.js hairMaskUrl and game/assetUrl.js assetUrl and withBust
+     run beside the loader, over a table holding the cowboy hat's five masks
+     at V (the build writes the real one: versions.mjs pageTableModule) */
+  const AU = src('src/game/assetUrl.js'), TU = src('src/rendering/traits/traitUrl.js');
+  const door = [cut(AU, 'assetUrl'), cut(AU, 'withBust'), cut(TU, 'hairMaskUrl')].join('\n');
+  check('5a\' the mask\'s address door is found (hairMaskUrl, assetUrl, withBust)', /function hairMaskUrl/.test(door) && /function assetUrl/.test(door) && /function withBust/.test(door));
+  const V = '0a1b2c3d4e';
+  const TABLE = { '/sprites/traits/headwear/cowboy/hairmask/': ['east', 'north', 'northeast', 'south', 'southwest'].map((d) => `/${d}.png/${V}`).join('') + '/' };
   const clock = fakeClock();
   const L = handLoads();
   const unloaded = [];
   const ctx = context(clock, '', { Assets: { load: L.load, unload: (u) => { unloaded.push(u); return Promise.resolve(); } },
-    TRAIT_VER: '1', TRAIT_LOAD_TIMEOUT_MS: 20000, TRAIT_RETRY_LATER_MS: [5000, 10000, 20000, 40000, 60000], _traitRetryOn: true, _looksRetryOn: true });
-  vm.runInContext(RETRY + '\nconst _hairMaskCache = {};\nconst HAIR_MASK_ROUNDS = 10;\n' + code + '\n;globalThis.__h = { _ensureHairMaskLoaded };', ctx);
+    TABLE, TRAIT_LOAD_TIMEOUT_MS: 20000, TRAIT_RETRY_LATER_MS: [5000, 10000, 20000, 40000, 60000], _traitRetryOn: true, _looksRetryOn: true });
+  vm.runInContext(RETRY + '\n' + door + '\nconst _hairMaskCache = {};\nconst HAIR_MASK_ROUNDS = 10;\n' + code + '\n;globalThis.__h = { _ensureHairMaskLoaded };', ctx);
   const h = ctx.__h;
   const e = h._ensureHairMaskLoaded('cowboy');
   let gate = 'waiting';
   e.ready.then(() => { gate = 'open'; });
+  check('5a\'\' each facing\'s mask is asked for at its file\'s version, no hand key (v2.3.6747)',
+    L.asked.length === 5 && L.asked.every((a) => new RegExp(`/sprites/traits/headwear/cowboy/hairmask/[a-z]+\\.png\\?v=${V}$`).test(a.url)), L.asked.map((a) => a.url));
   for (const a of L.asked) if (!/north\.png/.test(a.url)) a.res({ source: {}, n: a.url });
   await clock.advance(20000);
   check('5b a north mask that never answers has failed at its limit: the loading screen goes on', gate === 'open' && !e.tex.north, gate);
   await clock.advance(5000);
   h._ensureHairMaskLoaded('cowboy');
-  const again = L.asked.filter((a) => /north\.png.*&g=1$/.test(a.url));
+  const again = L.asked.filter((a) => new RegExp(`north\\.png\\?v=${V}&g=1$`).test(a.url));
   check('5c ...and it is asked for again on the head pieces\' rounds (&g=1)', again.length === 1, L.asked.map((a) => a.url));
   again[0].res({ source: {}, n: 'round1' });
   await flush();
-  L.asked.find((a) => /north\.png\?v=1$/.test(a.url)).res({ source: {}, n: 'late' });
+  L.asked.find((a) => new RegExp(`north\\.png\\?v=${V}$`).test(a.url)).res({ source: {}, n: 'late' });
   await flush();
   check('5d the round\'s mask is drawn; the late first answer is let go of, not held twice',
-    e.tex.north && e.tex.north.n === 'round1' && unloaded.length === 1 && /north\.png\?v=1$/.test(unloaded[0]), { tex: e.tex.north, unloaded });
+    e.tex.north && e.tex.north.n === 'round1' && unloaded.length === 1 && new RegExp(`north\\.png\\?v=${V}$`).test(unloaded[0]), { tex: e.tex.north, unloaded });
 });
 
 /* ── 6. the body's placement tables ── */
@@ -324,7 +337,11 @@ await section(6, async () => {
     fetches.push(f);
     if (opt && opt.signal) opt.signal.fire = () => rej(new Error('aborted'));
   });
-  const ctx = context(clock, '', { fetch, AbortController: AC, recordCrash: () => {}, TRAIT_VER: '1', RETRY_ROUNDS: 10, _traitRetryOn: true, _looksRetryOn: true });
+  /* v2.3.7165: + newBroBodyAnchors / newBroBodyTops, the tables as loaded with
+     the new bro's run in them (src/rendering/newBro.js; ?newbro=1 only):
+     handed back as they came here, the switch off */
+  const ctx = context(clock, '', { fetch, AbortController: AC, recordCrash: () => {}, TRAIT_VER: '1', RETRY_ROUNDS: 10, _traitRetryOn: true, _looksRetryOn: true,
+    newBroBodyAnchors: (j) => j, newBroBodyTops: (j) => j });
   vm.runInContext('let _bodyAnchors = null, _bodyTops = null, _bodyDataPromise = null, _bodyDataRounds = 0; const BODY_DATA_TIMEOUT_MS = 15000;\n' + code
     + '\n;globalThis.__b = { _ensureBodyData, has: () => !!(_bodyAnchors && _bodyTops), rounds: () => _bodyDataRounds };', ctx);
   const b = ctx.__b;

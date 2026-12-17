@@ -13,9 +13,7 @@
  *      404s on eyestyle/facialhair/eyewear back facings.
  *   5. Canvas & cache hygiene: weaponSprites keepAsImage, wheelTrial overview PNG
  *      shrink + watchOverviewCanvas, characterPortrait & friendPortraits LRU caps.
- *   6. Bundle lazy-splitting & immutable headers: lazyBusPanel Menus3Panel and
- *      GameApp modals, lazy NameModal & DashHeroExpanded, lazy groundColors in
- *      worldFx.js, and /audio/*, /intro/*, /world/shapes/* Cache-Control headers.
+ *   6. Lazy panels, ground colours and versioned trait thumbnails.
  *
  * Pure node; uses findIn() for big files (never hardcodes the 8 big paths). */
 import { readFileSync } from 'node:fs';
@@ -159,18 +157,20 @@ check('4b: _traitShippedDirs skips unshipped back-facing dirs for eyestyle/facia
   const wf = readFileSync(join(ROOT, 'src/rendering/worldFx.js'), 'utf8');
   const hdr = readFileSync(join(ROOT, 'public/_headers'), 'utf8');
   const ver = readFileSync(join(ROOT, 'tools/assets/versions.mjs'), 'utf8');
-  check('6a: Menus3Panel and GameApp modals use lazyBusPanel; NameModal and DashHeroExpanded are lazy',
-    /export const Menus3Panel = lazyBusPanel\(/.test(lp)
+  const host = readFileSync(join(ROOT, 'src/ui/menus3/Menus3Host.jsx'), 'utf8');
+  const thumbs = readFileSync(join(ROOT, 'src/rendering/traitThumbs.js'), 'utf8');
+  check('6a: Menus3Host owns the lazy menu, GameApp modals, NameModal and DashHeroExpanded stay lazy',
+    host.includes("lazyPanel(() => import('./Menus3Panel.jsx')") && !lp.includes('export const Menus3Panel =')
     && /export const NameModal = lazyPanel\(/.test(lp)
     && /export const DashHeroExpanded = lazyPanel\(/.test(lp)
     && /export const ShopkeeperPanel = lazyBusPanel\(/.test(lp));
   check('6b: worldFx.js no longer statically imports groundColors.js',
     !/^import[^\n]*groundColors\.js/m.test(wf) && /import\(['"]@\/data\/groundColors\.js['"]\)/.test(wf));
-  check('6c: public/_headers caches /audio/*, /intro/*, /world/shapes/* immutable and versions.mjs stamps /world/shapes/',
-    /\/audio\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hdr)
-    && /\/intro\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hdr)
-    && /\/world\/shapes\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hdr)
-    && /'\/world\/shapes\/'/.test(ver));
+  check('6c: immutable trait images have per-file versions and release thumbnail references',
+    /\/sprites\/traits\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hdr)
+    && ver.includes("'/sprites/traits/'")
+    && thumbs.includes("img.src = assetUrl('/sprites/traits/'")
+    && thumbs.includes('img.onload = img.onerror = () => { _imgs[idx] = null; }'));
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall green');

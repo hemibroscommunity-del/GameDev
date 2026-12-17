@@ -1,0 +1,38 @@
+/* v2.3.7243: the dashboard holds one page. The classic Codex keeps its long table. */
+.bt-drop-page {
+  flex: 1 0 148px; display: flex; min-width: 0; flex-direction: column; background: #112437;
+  container: drop-page / size; padding: 2px 5px; box-sizing: border-box;
+}
+.bt-drop-page .bt-cx-tabbar { flex: none; }
+.bt-drop-page [data-cx-tabbar] button { min-height: clamp(27px,18cqh,40px) !important; }
+.bt-drop-body { min-height: 0; flex: 1; }
+.bt-drop-sheet {
+  display: flex; height: 100%; flex-direction: column; gap: 2px; color: #bfd3e6;
+  font-size: clamp(11px,3cqw,14px); font-variant-numeric: tabular-nums;
+}
+.bt-drop-sheet [data-cx-drops-head], .bt-drop-rows button {
+  display: grid; grid-template-columns: minmax(0,1fr) 23% 19%; align-items: center;
+  gap: 5px; padding: 0 6px; text-align: left;
+}
+.bt-drop-sheet [data-cx-drops-head] { height: clamp(15px,9cqh,23px); font-weight: 700; }
+.bt-drop-sheet [data-cx-drops-head] :last-child, .bt-drop-sheet [data-cx-pct] { text-align: right; color: #ffda8b; }
+.bt-drop-rows { display: grid; flex: 1; gap: 2px; grid-template-rows: repeat(4,minmax(0,1fr)); }
+.bt-drop-sheet button {
+  border: none; cursor: pointer; touch-action: manipulation; border-radius: 5px; background: #223b52;
+  font-family: inherit; font-size: clamp(12px,3.4cqw,16px); line-height: 1.04; color: inherit;
+}
+.bt-drop-rows [data-cx-sel="1"] { box-shadow: inset 0 0 0 1px #e4b359; }
+.bt-drop-rows [data-cx-name-cell] { display: flex; gap: 5px; align-items: center; font-weight: 750; color: #f7f6f0; }
+.bt-drop-rows img { flex: none; width: min(11cqh,30px); height: min(11cqh,30px); object-fit: contain; }
+.bt-drop-rows [data-cx-type], .bt-drop-rows small { color: #c2d4e6; font-size: .91em; font-weight: 550; }
+.bt-drop-foot, .bt-drop-foot > div { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.bt-drop-foot button { width: 36px; height: clamp(22px,14cqh,36px); color: #ffd580; font-size: 19px; font-weight: 800; }
+.bt-drop-foot button:disabled { opacity: .42; }
+.bt-drop-foot b { min-width: 36px; white-space: nowrap; text-align: center; }
+@container drop-page (width < 355px) {
+  .bt-drop-page [data-cx-tab] svg, .bt-drop-page [data-cx-back] span, .bt-drop-rows img { display: none; }
+  .bt-drop-page [data-cx-tab] { padding: 0 5px !important; }
+  .bt-drop-page [data-cx-back] { min-width: 25px !important; padding: 0 3px !important; }
+  .bt-drop-page [data-cx-name] { font-size: 13px !important; }
+  .bt-drop-sheet button[data-cx-drop] { font-size: 11px; }
+}

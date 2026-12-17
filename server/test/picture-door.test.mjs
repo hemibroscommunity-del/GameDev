@@ -201,6 +201,7 @@ const DOOR_BODIES = { 'src/rendering/traits/traitImg.js': 'loadTraitImg', 'publi
 const TIMED_AND_RETRIED = {
   'src/rendering/systems/entityRenderer.js': "the hat's hair mask (_loadHairMaskDir): its catch sets the next round (HAIR_MASK_ROUNDS, TRAIT_RETRY_LATER_MS)",
   'src/rendering/townPlots.js': "v2.3.7004 (card FRM PR 4): the town's plot pictures (loadOne): 20 s, and its failure gives the picture to laterRounds, asked again while a plot wants it (want)",
+  'src/rendering/newBroLook.js': "v2.3.7165 (card ART, ?newbro=1): the new bro's sheets in a look (lookBytes): 20 s a try, and its failure asks again, three tries, then his own colours are drawn",
 };
 
 /** Every picture load in one file: [{ line, owner, what, door }] (door: the door it goes through, or null). */
@@ -315,6 +316,7 @@ const LIST = {
     sheetOf: ['limit', 1, "a sheet for the masked bake's inputs, read by its address (bakeByAddress.js frameInput): cut after 4 s (SHEET_URL_MS, its decode too since v2.3.5050) or on any failure, answered `urlFail`, and the page cuts that address's frames itself from then on, as before: the page's road is the retry"] },
   'src/rendering/bodyBakeWorker.js': { loadBitmap: ['limit', 1, "a body sheet for the body bake's worker: bounded by the page's 20 s (bodyBake.js WORKER_MS), then the page bakes it itself, with its retries and later rounds"] },
   'src/rendering/keepAsImage.js': { keepAsImage: ['local', 1, "a canvas's own pixels as an <img> (a blob URL)"] },
+  'src/rendering/newBroLook.js': { blobImage: ['local', 1, "v2.3.7165: the new bro's sheet in a look, its own recoloured bytes as an <img> (a blob URL)"] },
   'src/rendering/levelUpBurstPreload.js': { warmPortrait: ['warm', 1, 'the level-up portrait, warmed; the <img> loads it at use'] },
   'src/rendering/loginSpinPreload.js': { preloadLoginSpin: ['warm', 1, "the login spin's art, fetched into the browser's cache"] },
   'src/rendering/lookPalette.js': {
@@ -431,6 +433,7 @@ const SHARED = {
       'src/rendering/lookSets/gearwalk.js': 'off: the offline role bake',   /* v2.3.4999 */
       'src/rendering/lookSets/weapons.js': "off: the offline role bake (the swing's blade)",   /* v2.3.5002 */
       'src/rendering/gearLookProbe.js': "off: a QA probe (`?lookprobe`): the swing's blade the old way",   /* v2.3.5002 */
+      'src/rendering/newBroGearSheets.js': "v2.3.7165 (card ART, ?newbro=1): the new bro's armour and tee, inside loadSetLater: 20 s a try, and later rounds where drawn",
     },
   },
   warmOnce: {
@@ -602,12 +605,12 @@ await section(3, async () => {
   /* v2.3.5004: and the level-up burst's colour numbers (levelUpBurstNumbers.js, a fetch inside loadSetLater);
      v2.3.5256: and the slime's hit still for the stat window's films (slimeSprites.js loadHitStill, a fetch inside loadSetLater);
      v2.3.7060: and the stall town's stall (stallArt.js loadStallArt, card STL) */
-  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the stall town\'s stall',
-    JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater', 'src/rendering/shieldSprites.js:loadSetLater',
-      'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/stallArt.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
+  check('3d. the doors are where they are said to be: capes, shields, weapons, the health bars, the badges and the hat\'s hair mask, the head pieces\' pictures, the ground worker\'s start lists, the level-up burst\'s numbers, the slime\'s hit still, the stall town\'s stall, the new bro\'s looks',
+    JSON.stringify(doorFiles) === JSON.stringify(['public/tools/world/core/startFetch.js:startFetch', 'src/rendering/capeSprites.js:loadSetLater', 'src/rendering/levelUpBurstNumbers.js:loadSetLater',
+      'src/rendering/newBroLook.js:timeLimit' /* v2.3.7165: the new bro's looks */, 'src/rendering/shieldSprites.js:loadSetLater', 'src/rendering/slimeSprites.js:loadSetLater', 'src/rendering/stallArt.js:loadSetLater', 'src/rendering/systems/entityRenderer.js:loadSetLater+timeLimit+loadSetLater', 'src/rendering/townPlots.js:timeLimit' /* v2.3.7004 */, 'src/rendering/traits/traitImg.js:loadTraitImg', 'src/rendering/weaponSprites.js:loadSetLater']), doorFiles);
   const timed = [...texts].filter(([, t]) => /(?<![\w$.])timeLimit\s*\(/.test(blank(t))).map(([f]) => f).filter((f) => f !== 'src/rendering/retryLooks.js').sort();
   check('3e. the callers of timeLimit are the known ones (a new one says where its retry is, in TIMED_AND_RETRIED, or its loads go on the list)',
-    JSON.stringify(timed) === JSON.stringify(['src/rendering/litDesk.js', 'src/rendering/lookPalette.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js']), timed);   /* v2.3.6965: + litDesk.js (its load on the list: no retry); v2.3.7004: + the town's plots (card FRM PR 4) */
+    JSON.stringify(timed) === JSON.stringify(['src/rendering/litDesk.js', 'src/rendering/lookPalette.js', 'src/rendering/newBroLook.js', 'src/rendering/systems/entityRenderer.js', 'src/rendering/townPlots.js']), timed);   /* v2.3.6965: + litDesk.js (its load on the list: no retry); v2.3.7004: + the town's plots (card FRM PR 4); v2.3.7165: + the new bro's looks (three tries) */
 });
 
 /* 4: the shared loaders' callers */

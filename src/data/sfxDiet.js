@@ -165,9 +165,9 @@ export function trimAudioBuffer(buf, maxSec, make, crossfadeLoop = false) {
  *  foldForGame completes (supporting both Promise and sync return values). */
 export function finishSfxDiet(foldedOrP, origBuf, key, make, onFold, pinnedSet, cacheOn, stereoOff) {
   const apply = (cur) => {
-    if (!cur) return cur;
+    if (!cur || !SFX_MONO_ON) return cur;
     const isAmb = /^(zoneamb|amb)-/.test(key || '');
-    const wantMono = SFX_MONO_ON && !stereoOff && cur.numberOfChannels === 2 && (!isAmb || key === 'zoneamb-sky');
+    const wantMono = !stereoOff && cur.numberOfChannels === 2 && (!isAmb || key === 'zoneamb-sky');
     const afterMono = (mono) => {
       if (mono !== cur && onFold) onFold(mono, cur);
       if (key === 'zoneamb-sky') {

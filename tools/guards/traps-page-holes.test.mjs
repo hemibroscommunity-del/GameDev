@@ -71,6 +71,7 @@ const HOLES_KNOWN = {
   'slime-projectile-v1.png': [324, 324],
   'snowman-hit.png': [245, 245],
   'snowman-remnants.png': [5, 0],
+  'snowman/impact.png': [11, 11],
   'snowman/snowman-e.png': [14, 14],
   'snowman/snowman-n.png': [178, 178],
   'snowman/snowman-ne.png': [54, 54],

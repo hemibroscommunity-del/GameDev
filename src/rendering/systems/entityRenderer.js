@@ -5,6 +5,7 @@
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { sw, swHas, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
+import { traitFileUrl, hairMaskUrl } from '../traits/traitUrl.js';   /* v2.3.6745: a trait's file at its file's version, a retry's bust after it (card KEEP part 6); v2.3.6747: + a hat's hair mask (part 8) */
 import { Assets, Cache, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's roll and jog, one readback */
 import { setTextFill, drawGripHoleCached, drawHandMaskCached } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded style.fill + cached grip/hand masks */
@@ -62,6 +63,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -102,7 +104,7 @@ import { getFacialHairColor, getColoredFacialHairTextures, coloredFacialHairRead
 import { getShirt } from '../traits/shirtCatalog.js';
 import { getShirtColor, shirtFill } from '../traits/shirtColorCatalog.js';
 import { getGearFrame, getGearFramePhased, getShirtLookFrame, drawGearFrame, loadCroppedStrip, subTexture, frameBounds, packTrimmed, preloadBeltSheets, gearSheetLoad } from '../gearSheets.js';   /* v2.3.1938; v2.3.1941 renamed — it bakes colour + pattern + print now */
-import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers */
+import { gearDrawFrame, gearDrawFramePhased, gearPieceFrame } from '../gearWalkFrame.js';   /* v2.3.4999: the walking armour from the numbers; v2.3.7165: + the piece drawn (his, ?newbro=1) */
 import { gearNumbersKey } from '../gearNumbers.js';   /* v2.3.5000: the bakes read the armour's numbers */
 import { frameInput, bakeTransfer, bakeUrlAnswer, bakeUrlProbe, bakeUrlsRead, bakeWorkerStuck } from '../bakeByAddress.js';   /* v2.3.5043: an input as its address */
 import { sideForDir, getShirtArt, sanitizeShirtArt, artHasInk } from '../traits/playerArt.js';   /* v2.3.1938 */
@@ -169,14 +171,14 @@ import { MONSTER_SIZE_MULT } from '../tables/monsters.js';   /* v2.3.5345: the m
 import { PREWARM_POSES } from '../tables/preload.js';   /* v2.3.5345: the preload system's hand-tuned tables, moved verbatim (card M) */
 import { CARET_OUT, _blockHandPoint, _drawBlockCaret, _hideBlockArm, _hideBlockCaret, _orderPeerHeldShield, _placeBlockArm, _placeSouthBlockWeapon, carryWobble, clearGripHole, gripHoleWanted, gripNudgeX, heldWeaponInFront, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: its leaves (card EN) */
 export { SELF_DEATH_HOLD_MS, selfCorpseUp, selfGathering } from '../leaves/entity-combat.js';   /* v2.3.6200: exported as before */
-import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries */
+import { _applyBuildScale, _bareOf, _localLookMarks, _peerLookMarks, _capeTune, _chestFrameOf, _colouredEntry, _croppedTexture, _feetOffsetUnits, _fullsetCrown, _fullsetFrame, _fullsetTint, _hideArmClones, _hideBodyRegions, _jogPlantCrossed, _localWornSig, _lookArmourBody, headFrameLit, headShow, _lookInline, _maskedKey, _orderHairOverHat, _orderTraitsAndWeapon, _peerArmourSig, _prewarmLookEntries, _remoteBodyArtBuild, _sendGearSheets, _shirtArtPair, _shirtLook, _takeHairMask, _traitState, applyNftTransform, bodyDirScale, bodyRows, hatPoseTune, hideNft, placeNewBroArms } from '../leaves/entity-look.js';   /* v2.3.6200: its leaves (card EN); v2.3.6976: + _prewarmLookEntries; v2.3.7165: + placeNewBroArms (?newbro=1) */
 export { figureFeetUnits, figureFeetX, figureFeetY, figureSwimLine, fittedShadeSpan, nominalStandFigure, standFootDy, standShadeSpan } from '../leaves/entity-look.js';   /* v2.3.6200: exported as before */
 import { _whirlGlow, cssColorToHex, getMonsterColor, getMonsterSize, getSlimeFrame, slimeTintFor } from '../leaves/entity-monsters.js';   /* v2.3.6200: its leaves (card EN) */
 export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: exported as before */
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
-import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
+import { _hideExceptDeep, drawnAsContent, _PEER_STANDIN_HIDE_KEYS, _LOCAL_STANDIN_HIDE_KEYS, _findFrontRefIdx, _hideStandInDisplay, _freshSet } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
 import { _chatBubbleUp } from '../leaves/entity-social.js';   /* v2.3.6200: its leaves (card EN) */
 import { CAPTURE_SHEET, NPC_BRO_MULT, NPC_SCALE_MULT, _drawQuestBadge, _folkBodyPx, folkSheetsStep, FOLK_MARKS, folkLookTex, folkPrewarmMarks, npcDirFromDelta, npcFigureHeight, npcFigureSize, npcSpriteScale, npcStandFrame, npcWalkCell } from '../leaves/entity-townsfolk.js';   /* v2.3.6200: its leaves (card EN) */
@@ -816,6 +818,18 @@ export function drawNodeHpBar(layer, holder, bar) {
    v2.3.1561: bumped — halo gains floatsAboveHair in meta.json.  A meta-only
    change still needs the bust, or a returning browser serves the cached
    meta and the halo goes on placing itself flat on the hair. */
+/* ═══ v2.3.6745: THE HEAD PIECES AT THEIR FILES' VERSIONS (card KEEP part 6) ═══
+   Every trait address (a head piece's picture, its meta.json, a hat's hair
+   mask, the NFT set) asks through assetUrl (src/game/assetUrl.js): its own
+   file's version, the first 10 characters of its bytes' SHA-256, so a
+   changed picture or placing is a new address by itself and
+   /sprites/traits/ can be kept a year.  TRAIT_VER below stays only for the
+   body's own files under /sprites/player/ and /sprites/player-naked/ (a
+   family of their own).  The address, with a retry's bust after its
+   version: traits/traitUrl.js traitFileUrl.
+   v2.3.6747 (card KEEP part 8): and a hat's hair mask (_loadHairMaskDir),
+   the last one that kept the key: traitUrl.js hairMaskUrl; so ONE block,
+   /sprites/traits/*, keeps the whole folder (public/_headers). */
 const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
@@ -936,7 +950,6 @@ function _ensureTraitLoaded(category, id) {
    _ensureTraitLoaded so a later round can call it, and `round` (that round's
    number) in the bust, so a later round is never answered from a cache. */
 function _fetchTraitMeta(e, category, id, attempt, round) {
-  const bust = (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '');
   const again = () => {
     if (attempt < 2) setTimeout(() => _fetchTraitMeta(e, category, id, attempt + 1, round), [2000, 6000][attempt]);
     else { e.metaGaveUp = true; _traitGaveUp(e); }   /* v2.3.3606 */
@@ -945,7 +958,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(`/sprites/traits/${category}/${id}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)
+  fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => {
       if (timer) clearTimeout(timer);
@@ -989,7 +1002,6 @@ function _traitMetaLean(j) {
 function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
   /* v2.3.3606: `round`, a later round's number (_ensureTraitLoaded), in the
      bust too */
-  const bust = (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '');
   /* ═══ v2.3.2776: CROPPED ═══
      Owner: "Do all of it" (the memory list).  A trait frame is the whole
      128/256 body frame with a hat, a beard or a pair of glasses in one corner:
@@ -1009,7 +1021,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}${bust}`, 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })
+  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];
@@ -1100,7 +1112,7 @@ function _watchOwnHead(display, pose, dir, mirror) {
   const worn = [
     ['headwear', getHeadwear(), display._headwearSprite],
     ['hair', getHair(), display._hairSprite],
-    ['facialhair', getFacialHair(), display._facialHairSprite],
+    ['facialhair', newBroBeard(getFacialHair(), newBroDrawn(pose, display)), display._facialHairSprite],   /* v2.3.7165: the beard drawn (newBro.js) */
     ['eyewear', getEyewear(), display._eyewearSprite],
     ['eyestyle', getEyeStyle(), display._eyeStyleSprite],
   ];
@@ -1200,8 +1212,9 @@ function _ensureBodyData() {
   const round = _bodyDataRounds++;
   const g = round > 0 ? `&g=${round}` : '';
   const p = _bodyDataPromise = Promise.allSettled([
-    _bodyAnchors ? null : _fetchJson(`/sprites/player/body-anchors.json?v=${TRAIT_VER}${g}`, (j) => { _bodyAnchors = j; }),
-    _bodyTops ? null : _fetchJson(`/sprites/player/body-tops.json?v=${TRAIT_VER}${g}`, (j) => { _bodyTops = j; }),
+    /* v2.3.7165: ?newbro=1 -- the new bro's run's head boxes and crowns in place of today's run's */
+    _bodyAnchors ? null : _fetchJson(`/sprites/player/body-anchors.json?v=${TRAIT_VER}${g}`, (j) => { _bodyAnchors = newBroBodyAnchors(j); }),
+    _bodyTops ? null : _fetchJson(`/sprites/player/body-tops.json?v=${TRAIT_VER}${g}`, (j) => { _bodyTops = newBroBodyTops(j); }),
   ]).then((r) => {
     if (!_bodyAnchors || !_bodyTops) {
       try { recordCrash('sheet', `body data missing after round ${round} (anchors ${!!_bodyAnchors}, tops ${!!_bodyTops})`); } catch (e) { /* telemetry */ }
@@ -1292,7 +1305,10 @@ let _qaHatDy256 = 0;
 if (typeof window !== 'undefined') {
   window.__btHatNudge256 = (v) => { _qaHatDy256 = +v || 0; };
 }
-function _hatTune(hatId, meta, hairId, pose, dir, mirror) {
+/* v2.3.7165: ?newbro=1 -- on his run, a hat's standing tune (newBro.js
+   traitPose): `pose`, the one fitted, is worked out from the one drawn
+   (callers pass six arguments; the seventh is never given) */
+function _hatTune(hatId, meta, hairId, drawnPose, dir, mirror, pose = traitPose(drawnPose)) {
   let tune = hatPoseTune(hatId, pose, dir); /* v2.3.1353/1354 */
   const nudge = _folkHatDy256 + _qaHatDy256;   /* v2.3.3915 */
   if (nudge) tune = { ...(tune || {}), dy256: ((tune && tune.dy256) || 0) + nudge };
@@ -1319,7 +1335,7 @@ function _hatTune(hatId, meta, hairId, pose, dir, mirror) {
    stays exactly as rated. */
 const JOG_EW_HAIR_TUNE = { mul: 1.40 };
 function hairPoseTune(pose, dir) {
-  return (pose === 'jog' && dir === 'east') ? JOG_EW_HAIR_TUNE : null;
+  return (traitPose(pose) === 'jog' && dir === 'east') ? JOG_EW_HAIR_TUNE : null;   /* v2.3.7165: ?newbro=1 -- not on his run */
 }
 
 let _crownOverride = null;   // set around the trait placements when fullset is active
@@ -1358,9 +1374,12 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
      to fix the hat and skin recolor that it looks like you fixed for the
      double jump"): it is the same sheet, frame for frame, so every roll, the
      dodge, the dash's loop and the flip, carries the head pieces with the
-     head (the flag the flip set, display._flipHead, is gone). */
-  if (pose === 'dodge') {
-    const fh = flipHeadAt(dir, frameIdx);
+     head (the flag the flip set, display._flipHead, is gone).
+     v2.3.7165: ?newbro=1 -- and his getting hit, his head turning up to 65
+     degrees as he flinches: placed as on HIS standing (newBro.js
+     newBroKeyPose), carried by his head's move and turn (newBroHitHead). */
+  const fh = pose === 'dodge' ? flipHeadAt(dir, frameIdx) : newBroHitHead(pose, dir, frameIdx, display);
+  if (pose === 'dodge' || fh) {
     if (!fh) { sprite.visible = false; sprite._btHide = 'dodge'; return; }
     _placeTrait(sprite, entry, display, 'stand', dir, mirror, 0, bodyScale, tune);
     if (!sprite.visible) return;
@@ -1386,7 +1405,7 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
   const headwearTex = entry && (entry.tex[dir] || (entry.fallbackTex && entry.fallbackTex[dir]));
   const meta = entry && entry.meta;
   const spriteBody = display._spriteBody;
-  const bodyTop = _crownOverride || _lookupBodyTop(pose, dir, frameIdx); /* v2.3.1389 */
+  const bodyTop = _crownOverride || _lookupBodyTop(newBroKeyPose(pose, display), dir, frameIdx); /* v2.3.1389; v2.3.7165: ?newbro=1 -- his standing's own crown while it is drawn (newBro.js) */
   const anchorPx = (meta && meta.anchors && meta.anchors[dir]) || null;
   if (!(headwearTex && meta && meta.fullFrame && spriteBody && bodyTop && anchorPx)) {
     sprite.visible = false;
@@ -1409,13 +1428,14 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
   const nudge = _pick(meta.crownNudge) || [0, 0];
   /* poseNudge[pose][dir]: optional per-pose tweak (stand sheet crown can
      differ from the jog sheet's, so idle vs run may need different lift). */
-  const poseN = _pick(meta.poseNudge && meta.poseNudge[pose]) || [0, 0];
+  const fitPose = traitPose(pose);   /* v2.3.7165: ?newbro=1 -- on his run, fitted as standing, then sized by his head (newBro.js) */
+  const poseN = _pick(meta.poseNudge && meta.poseNudge[fitPose]) || [0, 0];
   /* scale[dir]: optional per-direction size multiplier (default 1).
      scaleByPose[pose][dir]: optional per-pose MULTIPLIER on top of scale,
      for when the body renders a different size in jog vs stand (the jog
      sheet carries per-direction body-size bumps the hat would otherwise
      ride).  Defaults to 1, so a hat with no scaleByPose is unchanged. */
-  const poseScaleObj = meta.scaleByPose && meta.scaleByPose[pose];
+  const poseScaleObj = meta.scaleByPose && meta.scaleByPose[fitPose];
   const poseScale = (poseScaleObj && _pick(poseScaleObj)) || 1;
   /* v2.3.875: the mine/fish body art is drawn at a different in-frame height
      than stand (mine ~221px vs stand ~182px, fish ~160px), so a trait scaled
@@ -1455,8 +1475,9 @@ function _placeTrait(sprite, entry, display, pose, dir, mirror, frameIdx, bodySc
      preview_headwear.py, species_frames.py, species_contact_sheet.py). */
   const poseTraitMul = meta.poseFit ? 1
     : pose === 'mine' ? MINE_TRAIT_MUL : pose === 'fish' ? FISH_TRAIT_MUL
-      : (pose === 'jog' && dir === 'east') ? 0.67 : 1;
-  const dscale = (_pick(meta.scale) || 1) * poseScale * poseTraitMul * ((tune && tune.mul) || 1);
+      : (fitPose === 'jog' && dir === 'east') ? 0.67 : 1;
+  const dscale = (_pick(meta.scale) || 1) * poseScale * poseTraitMul * ((tune && tune.mul) || 1)
+    * newBroHeadFit(newBroKeyPose(pose, display), dir);   /* v2.3.7165: ?newbro=1 -- his running or standing head over today's standing head */
   if (headwear.texture !== headwearTex) headwear.texture = headwearTex;
   /* Anchor the hat sprite on its own crown pixel, then pin that point to
      the body crown's SCREEN position (mirror-correct) + the nudge, with
@@ -1518,12 +1539,15 @@ function _placeHeadwear(display, hatId, hatColorId, pose, dir, mirror, frameIdx,
   const tune = _hatTune(hatId, entry && entry.meta, hairId, pose, dir, mirror);
   _placeTrait(display._headwearSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
-function _placeFacialHair(display, fhId, fhColorId, pose, dir, mirror, frameIdx, bodyScale) {
+/* v2.3.7165: ?newbro=1 -- on his body, his beard (newBro.js newBroBeard), in
+   its own colour: `fhId`, the beard drawn, is worked out from the one worn
+   (callers pass eight arguments; the ninth is never given) */
+function _placeFacialHair(display, fhWorn, fhColorId, pose, dir, mirror, frameIdx, bodyScale, fhId = newBroBeard(fhWorn, newBroDrawn(pose, display))) {
   const baseEntry = _ensureFacialHairLoaded(fhId);
   /* v2.3.395: retint the beard to the selected color (recolored textures
      reuse the base meta; fall back to native color while they bake). */
   let entry = baseEntry;
-  const colored = getColoredFacialHairTextures(fhId, fhColorId);
+  const colored = getColoredFacialHairTextures(fhId, fhId === NEWBRO_BEARD ? null : fhColorId);
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex }; /* v2.3.1305 */
   _placeTrait(display._facialHairSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale,
     hairPoseTune(pose, dir)); /* v2.3.1454: beards share the jog-east 0.67 shortfall — same geometric correction */
@@ -1580,7 +1604,8 @@ function _placeEyeStyle(display, esId, esColorId, pose, dir, mirror, frameIdx, b
   const colored = getColoredEyeStyleTextures(esId, esColorId);
   if (colored && baseEntry) entry = { tex: colored, meta: baseEntry.meta, fallbackTex: baseEntry.tex };
   const tune = (entry && entry.meta && entry.meta.poseFit) ? null : hairPoseTune(pose, dir);
-  _placeTrait(display._eyeStyleSprite, entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
+  /* v2.3.7165: ?newbro=1 -- no eye style on his run or standing: painted for today's face (newBro.js); no entry hides it */
+  _placeTrait(display._eyeStyleSprite, newBroDrawn(pose, display) ? null : entry, display, pose, dir, mirror, frameIdx, bodyScale, tune);
 }
 /* ═══ v2.3.2682: SPECIES (the monkey) ═══
    Eyewear's twin with two additions, both data (speciesArt.js,
@@ -1605,7 +1630,7 @@ function _placeSpecies(display, spId, skinId, pose, dir, mirror, frameIdx, bodyS
   const b = (spId && spId !== 'none' && pose !== 'dodge') ? getSpeciesBuild(spId, skinId) : null;
   if (!b) { sprite.visible = false; return; }
   const key = pose + '-' + dir;
-  const rect = !_crownOverride && b.meta.frameOverlays && b.meta.frameOverlays[key] && b.meta.frameOverlays[key][frameIdx];
+  const rect = !_crownOverride && !newBroDrawn(pose, display) && b.meta.frameOverlays && b.meta.frameOverlays[key] && b.meta.frameOverlays[key][frameIdx];   /* v2.3.7165: ?newbro=1 -- a frame's overlay is today's frame's */
   const fr = rect && b.frames[key];   /* v2.3.6972: read once (a lit build asks the numbers on each read: speciesArt.js _litBuild) */
   const ftex = fr && fr[frameIdx];
   const spriteBody = display._spriteBody;
@@ -1699,7 +1724,7 @@ export function prewarmFolkBodies(jobs) {
       if (isFolkSkill(j.pose)) continue;   /* v2.3.5462: a trade's figure is never a body sheet: its numbers (folkSkill.js), or he stands */
       if (!lookBodyRefused(j.pose, dir, art, look.eyeStyle)) continue;   /* drawn from the numbers: nothing to bake */
       /* v2.3.7123: lit, his drawings' sheet (folkPrewarmMarks answers true) and never the copy */
-      folkPrewarmMarks(look, j.pose, dir, art) || getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle);
+      folkPrewarmMarks(look, j.pose, dir, art) || getBodyFrame(look.skin, look.pants, look.shoes, j.pose, dir, 0, null, 'none', look.eyeColor, art, look.eyeStyle, true);   /* v2.3.7165: a townsperson (folk): his own colours on him (newBroLook.js) */
     }
   }).then((n) => folkSkillPrepare().then(() => n, () => n));   /* v2.3.5462: and the trades' figures in, their crowns read, behind the same screen */
 }
@@ -1845,7 +1870,7 @@ function _placeCape(display, capeId, pose, dir, mirror, frameIdx) {
   if (!spr) return;
   const back = display._capeBackSprite || null;              /* v2.3.2186 */
   const sb = display._spriteBody;
-  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose]);
+  const off = (!capeId || capeId === 'none' || _CAPE_HIDDEN_POSES[pose] || newBroDrawn(pose, display));   /* v2.3.7165: ?newbro=1 -- a cape is fitted to today's standing: none over his */
   const tex = off ? null : getCapeTexture(capeId, dir);
   /* ═══ v2.3.2516: THE SOUTH BLOCK IS STILL A BODY ═══
    * Owner (backlog triage 2026-09-14, art item 9): "no cape on the south shield
@@ -2040,7 +2065,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       const spr = display[_GEAR_SLOTS[s][1]];
       if (spr && spr.visible) spr.visible = false;
     }
-    return;
+    return placeNewBroArms(display);   /* v2.3.7165: none, with the plate (entity-look.js) */
   }
   for (let s = 0; s < _GEAR_SLOTS.length; s++) {
     const spr = display[_GEAR_SLOTS[s][1]];
@@ -2057,7 +2082,12 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
     const _gPose = _from ? _from.pose : pose;
     const _gFrame = _from ? _from.frameIdx : frameIdx;
     /* v2.3.4999: the chest and the greaves from the colour numbers (gearWalkFrame.js) */
-    let tex = (sb && item && item !== 'none' && !hiddenUnderChest) ? gearDrawFrame(_slotName, item, _gPose, dir, _gFrame) : null;
+    /* v2.3.7165: ?newbro=1 -- on his standing, his own pieces (gearPieceFrame:
+       newBroGearSheets.js; gearDrawFrame has none for his poses, today's fit
+       today's frames).  Asked here, at the draw: the masked bakes read
+       gearDrawFrame alone, and his body is drawn whole under his pieces */
+    let tex = (sb && item && item !== 'none' && !hiddenUnderChest)
+      ? gearPieceFrame(_slotName, item, _gPose, dir, _gFrame) : null;
     /* v2.3.1938: a drawn shirt swaps in a second bake of the same sheet with
        the print on it.  Falls through to the plain frame while that bakes, so
        putting a drawing on never blinks the shirt off.
@@ -2073,7 +2103,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
        or printed tee no longer a copy per player.  A plain tee stays the
        shared sheet and its tint (the numbers save it nothing).  Null: as
        before. */
-    if (tex && _slotName === 'shirt') {
+    if (tex && _slotName === 'shirt' && !tex._btNewBroGear) {   /* v2.3.7165: his tee is not today's look tee */
       const _L = display._shirtLook;
       /* v2.3.4992: `plain` -- the body is drawn from the numbers this frame,
          so a plain tee is too (lookShirtFrame.js: one look batch, not two) */
@@ -2085,7 +2115,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
       });
       if (_lt) { tex = _lt; _shirtBaked = true; }
     }
-    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook) {
+    if (tex && !_shirtBaked && _slotName === 'shirt' && display._shirtLook && !tex._btNewBroGear) {
       /* Mirroring never changes WHICH side shows: every mirror pair stays in
          the same hemisphere (east/west and southwest/southeast are both front,
          northeast/northwest both back), so the base dir decides the side and
@@ -2156,6 +2186,7 @@ function _placeGear(display, equip, pose, dir, frameIdx, legsFrom) {
      belt/chainbelt/jog-<dir>.png as the texture source.  The art's own
      hand-drawn depth (arm over waist, plate over seam) applies to the chain
      automatically.  Other poses keep their baked belts (backlog). */
+  placeNewBroArms(display);   /* v2.3.7165: ?newbro=1, his arms over his plate (entity-look.js) */
 }
 /* v2.3.608: per-region body sub-sprites.  Helmet/chest/legs are independent
    slots; the body is drawn as three region sprites (head / torso+arms / legs)
@@ -2274,7 +2305,7 @@ function _placeSouthBlockLegs(display, sb, o) {
   const top = display && display._southTop, legs = display && display._southLegs;
   if (!top || !legs) return false;
   const park = () => { top.visible = false; legs.visible = false; return false; };
-  if (!o || !o.active || !sb || !o.standTex) return park();
+  if (!o || !o.active || !sb || !o.standTex || NEWBRO) return park();   /* v2.3.7165: ?newbro=1 -- the cut is at today's run's waist: his frames are drawn whole */
   const cut = jogWaistRow(o.dir, o.jogFrame);
   if (!cut || cut <= 0 || cut >= 256) return park();
   const jogRaw = getBodyFrame(o.skin, o.pants, o.shoes, 'jog', o.dir, o.jogFrame, o.shirtT, o.shirtKey, o.eyeId, o.bodyArt, o.eyeStyleId);   /* v2.3.2643 */
@@ -3278,6 +3309,58 @@ function _peerMaskedFrame(display, bodyTex, worn, dilate, poseInfo, mirror) {
 /* v2.3.4878: the two slots a peer's armour is masked by, in their old order
    (chest, then legs: the order of the worn keys every cache is keyed by) */
 const _PEER_WORN_SLOTS = Object.freeze(['chest', 'legs']);
+function _hasOwnKeys(obj) {
+  if (!obj) return false;
+  for (const k in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) return true;
+  }
+  return false;
+}
+function _applyMonsterSpawnFx(m, display, now, mk) {
+  const at = m._spawnFxAt || 0;
+  display._spawnAt = at;   /* published for spawnFxProbe */
+  if (!at) return;
+  const t = (now - at) / SPAWN_FX_MS;
+  if (t >= 1) {
+    m._spawnFxAt = 0;
+    display._spawnAt = 0;
+    if (display.filters) display.filters = null;
+    if (display.alpha !== 1) display.alpha = 1;
+    if (display._hpUi && !display._hpUi.visible && m.alive) display._hpUi.visible = true;
+    return;
+  }
+  if (!display.filters) display.filters = [SPAWN_WHITE_FILTER];
+  /* Ease-out growth: quick off the mark, settling into full size, so it
+     reads as arriving rather than as inflating at a constant rate. */
+  const e = 1 - Math.pow(1 - t, 2);
+  const k = mk * (0.12 + 0.88 * e);
+  display.scale.set(k);
+  /* The white leaves over the last third — before that it is a
+     silhouette, after it the real monster. */
+  display.alpha = t < 0.66 ? 0.55 + 0.45 * (t / 0.66) : 1;
+  if (t > 0.66 && display.filters) display.filters = null;
+  /* No HP bar over something that has not finished arriving. */
+  if (display._hpUi && display._hpUi.visible) display._hpUi.visible = false;
+}
+function _applyMonsterWindupFx(m, display, now, mk) {
+  const until = m._tgUntil || 0;
+  if (!until) return;
+  if (now >= until) {
+    m._tgUntil = 0; m._tgFrom = 0;
+    if (display.scale.x !== mk) display.scale.set(mk);
+    return;
+  }
+  /* v2.3.3619: drawn this frame, so its element's wind-up may be too
+     (rendering/elemWindup.js draws only a monster stamped this frame:
+     never one far off screen, or whose look is not loaded) */
+  m._tgSeen = now;
+  const from = m._tgFrom || (until - 800);
+  const t = Math.max(0, Math.min(1, (now - from) / Math.max(1, until - from)));
+  /* Throb faster and wider as it winds up — the last beat before the
+     hit is the loudest, which is the one worth reading. */
+  const beat = 0.5 + 0.5 * Math.sin(now / (52 - 26 * t));
+  display.scale.set(mk * (1 + (0.05 + 0.09 * t) * beat));
+}
 function _peerPrewarmIfChanged(display, sig, bodyFor, gearIds) {
   if (display._peerPrewarmSig === sig) return;
   display._peerPrewarmSig = sig;
@@ -4469,7 +4552,7 @@ function _ensureHairMaskLoaded(hatId) {
    `?retrylooks=0` (P1's switch, shared) is the game as it was. */
 const HAIR_MASK_ROUNDS = 10;
 function _loadHairMaskDir(e, hatId, dir, round) {
-  const url = `/sprites/traits/headwear/${hatId}/hairmask/${dir}.png?v=${TRAIT_VER}${round > 0 ? `&g=${round}` : ''}`;
+  const url = hairMaskUrl(hatId, dir, round > 0 ? `&g=${round}` : '');   /* v2.3.6747 (card KEEP part 8): at its file's version, TRAIT_VER gone from it (traitUrl.js); a phone with the twins asks for the 256-colour twin, at the twin's own version (p256.js p256Twin) */
   return timeLimit(Assets.load(url), (_traitRetryOn && _looksRetryOn) ? TRAIT_LOAD_TIMEOUT_MS : 0, (t) => _takeHairMask(e, dir, t, url))
     .then((t) => _takeHairMask(e, dir, t, url))
     .catch(() => {
@@ -4999,6 +5082,7 @@ export function preloadTraits() {
     ['headwear', HEADWEAR_CATALOG],
     ['hair', HAIR_CATALOG],
     ['facialhair', FACIALHAIR_CATALOG],
+    ['facialhair', NEWBRO_BEARD_CATALOG],   /* v2.3.7165: ?newbro=1, his beard once laid in (newBro.js); empty otherwise */
     ['eyewear', EYEWEAR_CATALOG],   /* v2.3.2361: on the gate from day one (CLAUDE.md: preloading is LAW); costs nothing while the catalog is only 'none' */
     ['eyestyle', EYE_STYLE_CATALOG],   /* v2.3.2643: the same law -- every style loads on the gate, not on first sighting */
   ];
@@ -7711,7 +7795,7 @@ export class EntityRenderer {
 
   _updateMonsters(S, now) {
     const monsters = S.monsters || [];
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_monActiveIds');
     /* v2.3.2989: in the Wheel its monsters' looks load as you walk toward
        them (wheelMonsterArt.js): which are wanted, loaded and let go is
        decided here, before any monster is drawn */
@@ -8299,33 +8383,7 @@ export class EntityRenderer {
        * Filters are not free (each filtered object renders to its own target),
        * so this holds for SPAWN_FX_MS and then detaches — and `filters = null`
        * is set once on the finishing frame, not every frame after it. */
-      const _spawnFx = () => {
-        const at = m._spawnFxAt || 0;
-        display._spawnAt = at;   /* published for spawnFxProbe */
-        if (!at) return;
-        const t = (now - at) / SPAWN_FX_MS;
-        if (t >= 1) {
-          m._spawnFxAt = 0;
-          display._spawnAt = 0;
-          if (display.filters) display.filters = null;
-          if (display.alpha !== 1) display.alpha = 1;
-          if (display._hpUi && !display._hpUi.visible && m.alive) display._hpUi.visible = true;
-          return;
-        }
-        if (!display.filters) display.filters = [SPAWN_WHITE_FILTER];
-        /* Ease-out growth: quick off the mark, settling into full size, so it
-           reads as arriving rather than as inflating at a constant rate. */
-        const e = 1 - Math.pow(1 - t, 2);
-        const k = _mk * (0.12 + 0.88 * e);
-        display.scale.set(k);
-        /* The white leaves over the last third — before that it is a
-           silhouette, after it the real monster. */
-        display.alpha = t < 0.66 ? 0.55 + 0.45 * (t / 0.66) : 1;
-        if (t > 0.66 && display.filters) display.filters = null;
-        /* No HP bar over something that has not finished arriving. */
-        if (display._hpUi && display._hpUi.visible) display._hpUi.visible = false;
-      };
-      try { _spawnFx(); } catch (e) { /* an FX must never take the frame down */ }
+      try { _applyMonsterSpawnFx(m, display, now, _mk); } catch (e) { /* an FX must never take the frame down */ }
 
       /* ═══ v2.3.1811: A MONSTER WINDING UP LOADS UP ═══
          Owner: "add monster attack animations or just having you add
@@ -8344,26 +8402,7 @@ export class EntityRenderer {
          Written AFTER _spawnFx and restoring MONSTER_SIZE_MULT on the way
          out, so the two can never fight over display.scale: spawn wins while
          it is arriving, this wins after, and neither leaves it stranded. */
-      const _windupFx = () => {
-        const until = m._tgUntil || 0;
-        if (!until) return;
-        if (now >= until) {
-          m._tgUntil = 0; m._tgFrom = 0;
-          if (display.scale.x !== _mk) display.scale.set(_mk);
-          return;
-        }
-        /* v2.3.3619: drawn this frame, so its element's wind-up may be too
-           (rendering/elemWindup.js draws only a monster stamped this frame:
-           never one far off screen, or whose look is not loaded) */
-        m._tgSeen = now;
-        const from = m._tgFrom || (until - 800);
-        const t = Math.max(0, Math.min(1, (now - from) / Math.max(1, until - from)));
-        /* Throb faster and wider as it winds up — the last beat before the
-           hit is the loudest, which is the one worth reading. */
-        const beat = 0.5 + 0.5 * Math.sin(now / (52 - 26 * t));
-        display.scale.set(_mk * (1 + (0.05 + 0.09 * t) * beat));
-      };
-      try { _windupFx(); } catch (e) { /* an FX must never take the frame down */ }
+      try { _applyMonsterWindupFx(m, display, now, _mk); } catch (e) { /* an FX must never take the frame down */ }
       /* ═══ v2.3.3556: A HUGE BOSS NEVER HIDES YOU ═══
          Twice your height, a boss you walk behind (north of its feet, inside
          its drawn body) would cover you whole -- so it goes see-through
@@ -9276,19 +9315,27 @@ export class EntityRenderer {
         display._mLastFrac = hpPct;
         const fx = display._hpBarFx;
         if (fx) {
-          fx.clear();
-          const inL = -MONSTER_HPBAR_W / 2 + MONSTER_HPBAR_W * HPBAR_IN_X;
-          const inW = MONSTER_HPBAR_W * HPBAR_IN_W;
-          const inT = barY - MONSTER_HPBAR_H / 2 + MONSTER_HPBAR_H * HPBAR_IN_Y;
-          const inH = MONSTER_HPBAR_H * HPBAR_IN_H;
-          if (display._mGhost > hpPct + 0.001) {
-            fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
-            fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
-          }
+          const hasGhost = display._mGhost > hpPct + 0.001;
           const fl = (display._mFlashUntil || 0) - now;
-          if (fl > 0 && hpPct > 0) {
-            fx.rect(inL, inT, inW * hpPct, inH);
-            fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+          const hasFlash = fl > 0 && hpPct > 0;
+          if (hasGhost || hasFlash) {
+            fx.clear();
+            const inL = -MONSTER_HPBAR_W / 2 + MONSTER_HPBAR_W * HPBAR_IN_X;
+            const inW = MONSTER_HPBAR_W * HPBAR_IN_W;
+            const inT = barY - MONSTER_HPBAR_H / 2 + MONSTER_HPBAR_H * HPBAR_IN_Y;
+            const inH = MONSTER_HPBAR_H * HPBAR_IN_H;
+            if (hasGhost) {
+              fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
+              fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
+            }
+            if (hasFlash) {
+              fx.rect(inL, inT, inW * hpPct, inH);
+              fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+            }
+            fx._fxDirty = true;
+          } else if (fx._fxDirty) {
+            fx.clear();
+            fx._fxDirty = false;
           }
         }
         /* ═══ v2.3.3558: WHERE A SPLITTING BOSS WILL BURST ═══
@@ -9426,7 +9473,10 @@ export class EntityRenderer {
         display._hpHeart.alpha = 0;
         display._hpText.alpha = 0;
         if (display._hpBarFill) display._hpBarFill.alpha = 0;
-        if (display._hpBarFx) { display._hpBarFx.clear(); display._hpBarFx.alpha = 0; }
+        if (display._hpBarFx) {
+          if (display._hpBarFx._fxDirty) { display._hpBarFx.clear(); display._hpBarFx._fxDirty = false; }
+          display._hpBarFx.alpha = 0;
+        }
         /* v2.3.2573: parked, not merely transparent -- the same argument the
            player's plate makes for itself a few hundred lines down.  An
            alpha-0 Pixi node is still measured, still uploaded and still walked
@@ -9717,9 +9767,9 @@ export class EntityRenderer {
          (statuses, aggro alert, threat arrow, stun, stuck arrows) here.
          Skip the entire pass when nothing relevant has changed since last
          frame — most monsters most frames have no dynamic content. */
-      const statuses = m.statuses || {};
-      const statusKeys = Object.keys(statuses);
-      const numStatuses = statusKeys.length;
+      const statuses = m.statuses;
+      const statusKeys = _hasOwnKeys(statuses) ? Object.keys(statuses) : null;
+      const numStatuses = statusKeys ? statusKeys.length : 0;
       /* v2.3.2295: 600 -> 1100ms. Owner: "when they notice you put a BRIEF
          exclamation point over their head". 600ms of a fading 4px dot on a
          phone held at arm's length is not a cue, it is a flicker -- and until
@@ -10107,7 +10157,7 @@ export class EntityRenderer {
     /* v2.3.1917: QA probe (tools/qa/mp/mp-duel.mjs).  Reports the LAST peer
        considered this frame, which in a duel is the opponent — enough to
        assert the bar armed, tracked a real fraction, and hid again. */
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
       window.__btPeerHpBar = { shown: show, hp, maxHp, frac: +frac.toFixed(3), sinceHitMs: now - seen, dead: !!other._isDead,
         /* v2.3.2572: the number this bar DRAWS, so mp-hpscale can hold it
            against the player's own and the monster's. */
@@ -10216,7 +10266,7 @@ export class EntityRenderer {
 
   _updateOtherPlayers(S, now) {
     const others = S.others || {};
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_peerActiveIds');
     /* v2.3.2921: each drawn peer's standing-body geometry, for their attack
        stand-ins -- see the note where it is filled.  A Map on S rather than a
        field on the peer object, for two reasons.  Peer objects take relayed
@@ -10408,7 +10458,7 @@ export class EntityRenderer {
          grass and the no-art CONTROL starts counting green off the town, which
          is TRAPS §34 and the exact bug the tight box exists for.  A crop needs
          a better ANCHOR, not a bigger box. */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         const _pd = (window.__btPeersDrawn && window.__btPeersDrawn._m) || null;
         if (_pd) {
           const _pb2 = display._spriteBody;
@@ -10850,6 +10900,7 @@ export class EntityRenderer {
           }
           const _rT = now + (display._jogOff || 0);
           frameIdx = Math.floor((_rT / _rCyc) * fc) % fc;
+          frameIdx = newBroFrameAt(dir, _rT / _rCyc, fc, frameIdx);   /* v2.3.7165: ?newbro=1 -- a facing's own frame times, as yours */
           /* v2.3.1367: cycle phase for native-count fullset playback. */
           _rJogPhase = ((_rT / _rCyc) % 1 + 1) % 1;
           /* v2.3.3017: mid-jump, the leaping frame, held (as the local branch);
@@ -10860,7 +10911,7 @@ export class EntityRenderer {
              frames (the ground's colour is yours to look up only under your
              own boots: a peer's is the dirt's) */
           if (!_rJump && !_rClimb && display._prevJogFrame !== frameIdx) {
-            const _rPlant = _jogPlantCrossed(JOG_FOOT_FRAMES[dir] || JOG_FOOT_FRAMES.south, display._prevJogFrame, frameIdx, fc, false,
+            const _rPlant = _jogPlantCrossed(jogFootFrames(JOG_FOOT_FRAMES, dir), display._prevJogFrame,   /* v2.3.7165: ?newbro=1, his */ frameIdx, fc, false,
               now - (display._prevJogAt || 0), _rCyc);
             /* ═══ v2.3.3343: ...AND IS HEARD AT EVERY FOOTFALL ═══
                Another player's steps were silent (SOUND-GAPS §5): on the same
@@ -10946,6 +10997,20 @@ export class EntityRenderer {
             frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(t * fc)));
           }
         }
+        /* v2.3.1011 / v2.3.7193: check stand-in state BEFORE placing the normal
+           body/gear/traits so a swinging/shooting/blocking peer never flips
+           spriteBody/gear/traits visible true -> false in the same frame. */
+        const _sw = other._swingWpn;
+        const _melee = !_sw || _sw === 'sword' || _sw === 'greatsword';
+        const _oStandIn = (_melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS)
+          || !!(other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS)
+          || _oBlockPose;
+        if (_oStandIn) {
+          display._animPose = pose;
+          display._animDir = dir;
+          display._animFrame = frameIdx;
+          useSprite = true;
+        } else {
         /* v2.3.389: remote players render in their own skin tone.
            v2.3.399: + their pants / shoes colors.
            v2.3.497: + their baked shirt (torso-fill). */
@@ -11208,6 +11273,7 @@ export class EntityRenderer {
         if (display._shirtSprite) display._shirtSprite.visible = false;
           if (display._hairSprite) display._hairSprite.visible = false;
         }
+        }
       } else {
         display._spriteBody.visible = false;
         body.visible = true;
@@ -11337,8 +11403,8 @@ export class EntityRenderer {
           /* v2.3.1040: forward-hand pick for the doubled half-cycle jogs (east/NE). */
           const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
           const hand = display._animPose
-            ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(display._animPose, dir, animFrame, mirror))
-                       : getAnchor(display._animPose, dir, animFrame, mirror))
+            ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+                       : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
             : null;
           let wpnX = 0, wpnY = 0;
           if (hand) {
@@ -11485,7 +11551,7 @@ export class EntityRenderer {
            behaviour for everyone else on screen. */
         const inFront = oIsShielding
           ? (facingIdx >= 0 && facingIdx <= 3)
-          : (_oHeldInHand ? heldWeaponInFront(oWpnType, facingIdx, _oInFrontBase) : _oInFrontBase);
+          : (_oHeldInHand ? heldWeaponInFront(oWpnType, facingIdx, _oInFrontBase, newBroDrawn('stand', display)) : _oInFrontBase);   /* v2.3.7165: + his standing */
         if (oWpnType === 'staff') other._staffTipBehind = !inFront;   /* v2.3.2841: see the local path */
         const bodyIdx = display.getChildIndex(oSpriteBody);
         const wcIdx   = display.getChildIndex(display._weaponContainer);
@@ -11495,15 +11561,7 @@ export class EntityRenderer {
            anchoring there buried the blade under the torso, the armour and the
            shirt.  Asked of the layers rather than hard-coded, so a gear slot
            added later joins the list instead of ending up over the blade. */
-        let frontRefIdx = bodyIdx;
-        for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest,
-                          display._gearShoulders, display._gearHead, display._shirtSprite]) {
-          if (_r && _r.visible) {
-            const _i = display.getChildIndex(_r);
-            if (_i > frontRefIdx) frontRefIdx = _i;
-          }
-        }
+        const frontRefIdx = _findFrontRefIdx(display, bodyIdx);
         const targetIdx = inFront
           ? (wcIdx > frontRefIdx ? frontRefIdx : frontRefIdx - 1) + 1
           : (wcIdx > bodyIdx ? bodyIdx : Math.max(0, bodyIdx - 1));
@@ -11544,21 +11602,7 @@ export class EntityRenderer {
         const _meleeSwing = _melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS;
         const _bowDraw = other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS;
         if (_meleeSwing || _bowDraw || _oBlockPose) {
-          if (display._spriteBody) display._spriteBody.visible = false;
-          if (body) body.visible = false;
-          _hideBodyRegions(display);
-          for (const _k of ['_headwearSprite', '_facialHairSprite', '_eyewearSprite', '_eyeStyleSprite', '_speciesSprite', '_hairSprite', '_shirtSprite',   /* v2.3.2361: + eyewear; v2.3.2643: + the eye style; v2.3.2682: + the species */
-            '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead']) {
-            if (display[_k]) display[_k].visible = false;
-          }
-          /* v2.3.2304: ...and the cape, for the reason spelled out on the
-             local twin of this block. Same defect, both paths -- which is the
-             fourth time a fix has had to land twice in this file because the
-             local and remote renders are parallel implementations. */
-          if (display._capeSprite) display._capeSprite.visible = false;
-          if (display._capeBackSprite) display._capeBackSprite.visible = false;
-          if (display._capeHoodMask) display._capeHoodMask._btReady = false;
-          if (display._weaponContainer) display._weaponContainer.visible = false;
+          _hideStandInDisplay(display, body, _PEER_STANDIN_HIDE_KEYS, _hideBodyRegions, true);
         }
       }
 
@@ -11590,7 +11634,6 @@ export class EntityRenderer {
           _shS.rotation = 0;
           _shS.tint = 0xffffff;
           _shS.alpha = 0.95;
-          _shS.visible = true;
           _orderPeerHeldShield(display, facingIdx);
           /* In the block pose this display is under the pose's own layer (see
              effectsRenderer's shieldHi), so the same shield, at the same
@@ -11603,17 +11646,19 @@ export class EntityRenderer {
               x: display.x + _shS.x * _dsx, y: display.y + _shS.y * _dsy,
               w: HELD_SHIELD_PX * Math.abs(_dsx), h: HELD_SHIELD_PX * Math.abs(_dsy),
             };
-            _shS.visible = false;
+            if (_shS.visible) _shS.visible = false;
+          } else if (!_shS.visible) {
+            _shS.visible = true;
           }
           const _armT = (!_oBlockPose && S._peerArmTex) ? S._peerArmTex.get(id) : null;
           if (_armT && _armT.facing === facing && _armT.tex && _armT.tex.source && !_armT.tex.source.destroyed) {
             _armOn = !!_placeBlockArm(display, facing, _hBodyH, bobY,
               { tex: _armT.tex, chest: (other.equip && other.equip.chest) || null });
           }
-        } else if (_shS) {
+        } else if (_shS && _shS.visible) {
           _shS.visible = false;
         }
-        if (!_armOn && display._blockArmGroup) display._blockArmGroup.visible = false;
+        if (!_armOn && display._blockArmGroup && display._blockArmGroup.visible) display._blockArmGroup.visible = false;
         /* QA probe (mp-peerblock), armed only and null-prototype as
            __btPeerShield: what this screen drew in the peer's hands. */
         if (window.__btProbe) {
@@ -11911,25 +11956,28 @@ export class EntityRenderer {
        This reports the figure the renderer really drew -- its world footY
        and its drawn width/height, exactly the three numbers _npcDrawn
        carries -- so a crop can be derived instead of estimated. */
-    if (typeof window !== 'undefined') {
-      const _pb = display._spriteBody;
-      window.__btPlayerDrawn = () => ({
-        x: display.x,
-        footY: display.y,
-        width: _pb && _pb.texture ? Math.abs(_pb.texture.width * _pb.scale.x) : 0,
-        height: _pb && _pb.texture ? Math.abs(_pb.texture.height * _pb.scale.y) : 0,
-        /* ═══ v2.3.2124: THE NUMBER THAT WAS MISSING ═══
-           width/height above read the BODY sprite's own scale, and the zone's
-           perspective shrink is applied to the CONTAINER -- so on a vista map
-           this probe reported an unchanged 115x115 while the figure on screen
-           was at 55% and falling to 3% toward the rim.  That gap cost two
-           wrong measurements and a wrong answer to the owner about whether
-           the character shrinks outside town (it does, on the World View, by
-           design since v2.3.859).  The container scale is the one number that
-           settles it, so it is published. */
-        scale: display.scale && typeof display.scale.y === 'number' ? display.scale.y : null,
-        visible: display.visible,
-      });
+    if (typeof window !== 'undefined' && this._playerProbeDisplay !== display) {
+      this._playerProbeDisplay = display;
+      window.__btPlayerDrawn = () => {
+        const _pb = display._spriteBody;
+        return {
+          x: display.x,
+          footY: display.y,
+          width: _pb && _pb.texture ? Math.abs(_pb.texture.width * _pb.scale.x) : 0,
+          height: _pb && _pb.texture ? Math.abs(_pb.texture.height * _pb.scale.y) : 0,
+          /* ═══ v2.3.2124: THE NUMBER THAT WAS MISSING ═══
+             width/height above read the BODY sprite's own scale, and the zone's
+             perspective shrink is applied to the CONTAINER -- so on a vista map
+             this probe reported an unchanged 115x115 while the figure on screen
+             was at 55% and falling to 3% toward the rim.  That gap cost two
+             wrong measurements and a wrong answer to the owner about whether
+             the character shrinks outside town (it does, on the World View, by
+             design since v2.3.859).  The container scale is the one number that
+             settles it, so it is published. */
+          scale: display.scale && typeof display.scale.y === 'number' ? display.scale.y : null,
+          visible: display.visible,
+        };
+      };
       /* ═══ v2.3.2262: THE PLATE AS THE SCREEN SEES IT ═══
          The owner's request is about legibility, which is a SCREEN size --
          and the plate's own height is in world units, so reading it off the
@@ -12167,7 +12215,7 @@ export class EntityRenderer {
          A probe that survives the thing it describes is worse than no probe:
          it is what a test believes.  Stamped here so the reading matches the
          screen.  (Same trap as __btSouthBlockWeapon, v2.3.1871.) */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btBackShield = { on: false, dead: true, behind: false, front: false };
       }
       return;
@@ -12758,6 +12806,7 @@ export class EntityRenderer {
         const _jt = now + (display._jogOff || 0);
         const rawIdx = Math.floor((_jt / effectiveCycle) * fc) % fc;
         frameIdx = isMovingBackward ? ((fc - 1) - rawIdx) : rawIdx;
+        frameIdx = newBroFrameAt(dir, (isMovingBackward ? -_jt : _jt) / effectiveCycle, fc, frameIdx);   /* v2.3.7165: ?newbro=1 -- a facing's own frame times (running right: the heel strike quick) */
         /* v2.3.1367: the same clock as rawIdx, as a 0..1 phase — drives
            native-frame-count fullset sheets (east: 25f vs 28f body). */
         _jogPhase = ((_jt / effectiveCycle) % 1 + 1) % 1;
@@ -12804,7 +12853,7 @@ export class EntityRenderer {
            (west/nw/se) reuse their base sheet's frames (mirroring is scale.x,
            the frame index is unchanged). Cadence therefore follows the
            animation: quicker for N/S/E/NE, slower for the long SW/SE cycle. */
-        const _contacts = JOG_FOOT_FRAMES[dir] || JOG_FOOT_FRAMES.south;
+        const _contacts = jogFootFrames(JOG_FOOT_FRAMES, dir);   /* v2.3.7165: ?newbro=1 -- his run's, by facing */
         /* Edge-trigger: fire once when the animation first lands on a plant
            frame (works forward + backpedal; the jog advances <=1 frame/tick). */
         if (display._prevJogFrame !== frameIdx) {
@@ -12975,6 +13024,15 @@ export class EntityRenderer {
       /* v2.3.2854: fishing keeps the drawings -- getFishFrame stamps them onto
          the raw sheet without the recolour above (playerSkins), baked behind
          the loading screen by preloadBodyAll. */
+      let _pubAnim = false;
+      if (_swordSwing || _bowShot) {
+        display._spritePathRendered = true;
+        display._animPose = pose;
+        display._animDir = dir;
+        display._animFrame = frameIdx;
+        _localBakeDir = dir;
+        _pubAnim = true;
+      } else {
       /* v2.3.3716: the look palette (on; `?lookpalette=0` off) -- the stand and jog frames from the shared
          colour numbers and this look's row (lookPalette.js), where the frame is
          drawn as it is: not under chest or leg armour (masked from the body's
@@ -13008,9 +13066,7 @@ export class EntityRenderer {
         display._animDir = dir;
         display._animFrame = frameIdx;
         _localBakeDir = dir;   /* v2.3.2904: the prewarm bakes the way you face first */
-        /* v2.3.1072: publish the live jog frame so the bow stand-in can composite
-           animated legs under its torso (jogging-legs-during-attack). */
-        S._bodyAnimFrame = frameIdx; S._bodyAnimDir = dir; S._bodyMoving = (pose === 'jog'); S._bodyAnimMirror = mirror;
+        _pubAnim = true;
         /* The v2.3.576 window.__btHideArmor debug toggle was retired in
            v2.3.678 (armour visibility is governed by the equip slots); its
            reads were removed in the v2.3.688 cleanup. */
@@ -13284,6 +13340,12 @@ export class EntityRenderer {
         if (display._shirtSprite) display._shirtSprite.visible = false;
         if (display._hairSprite) display._hairSprite.visible = false;
       }
+      }
+      /* v2.3.1072: publish the live jog frame so the bow stand-in can composite
+         animated legs under its torso (jogging-legs-during-attack). */
+      if (_pubAnim) {
+        S._bodyAnimFrame = frameIdx; S._bodyAnimDir = dir; S._bodyMoving = (pose === 'jog'); S._bodyAnimMirror = mirror;
+      }
     } else {
       display._spriteBody.visible = false;
       body.visible = true;
@@ -13295,38 +13357,8 @@ export class EntityRenderer {
        here.  v2.3.925: same for the bow-shoot stand-in.  _spritePathRendered
        stays true so the NFT / procedural fallbacks below don't draw a body. */
     if (_swordSwing || _bowShot) {
-      display._spriteBody.visible = false;
-      body.visible = false;
-      _hideBodyRegions(display);
       display._spritePathRendered = true;
-      if (display._traitFace) display._traitFace.visible = false;
-      if (display._headwearSprite) display._headwearSprite.visible = false;
-      if (display._facialHairSprite) display._facialHairSprite.visible = false;
-      if (display._eyewearSprite) display._eyewearSprite.visible = false;   /* v2.3.2361 */
-      if (display._eyeStyleSprite) display._eyeStyleSprite.visible = false;   /* v2.3.2643 */
-      if (display._speciesSprite) display._speciesSprite.visible = false;   /* v2.3.2682 */
-      if (display._hairSprite) display._hairSprite.visible = false;
-      if (display._shirtSprite) display._shirtSprite.visible = false;
-      /* Hide the worn gear too -- otherwise the equipped armour stands in
-         place while the (shirtless) swing stand-in plays above it. */
-      for (const _g of [display._gearShirt, display._gearLegs, display._gearChest,
-                        display._gearShoulders, display._gearHead]) {
-        if (_g) _g.visible = false;
-      }
-      /* ═══ v2.3.2304: THE CAPE GOES WITH THE BODY ═══
-         _placeCape bails on `!sb.visible`, and its own header says that is
-         what holds the line -- but the CALL ORDER defeats it: _placeCape runs
-         earlier in the pass than this hide block, so it has already drawn
-         against a body that was still visible. And `pose` never reads 'swing'
-         during a sword swing (the ladder yields stand/jog/hit), so the
-         hidden-pose list never fires either. The result was two capes: the
-         worn one hanging over a hidden body while the stand-in drew its own.
-         The hood mask is cleared with them -- leaving it set clips the hair to
-         a hood that is not on screen, which is a bald patch rather than a
-         cosmetic slip. */
-      if (display._capeSprite) display._capeSprite.visible = false;
-      if (display._capeBackSprite) display._capeBackSprite.visible = false;
-      if (display._capeHoodMask) display._capeHoodMask._btReady = false;
+      _hideStandInDisplay(display, body, _LOCAL_STANDIN_HIDE_KEYS, _hideBodyRegions, false);
       /* Publish the avatar's foot world-Y so the stand-in (effectsRenderer)
          plants its feet exactly where the real body's feet were, instead of
          floating up.  The body is anchored frame-centre (256-frame, feet row
@@ -13441,8 +13473,8 @@ export class EntityRenderer {
          hand is forward this frame, so it stops "kicking up" on the back-swing. */
       const _jogFwd = display._animPose === 'jog' && (dir === 'east' || dir === 'northeast');
       const hand = (spritesAvailable && display._animPose)
-        ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(display._animPose, dir, animFrame, mirror))
-                   : getAnchor(display._animPose, dir, animFrame, mirror))
+        ? (_jogFwd ? (getJogForwardHand(dir, animFrame) || getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
+                   : getAnchor(newBroKeyPose(display._animPose, display), dir, animFrame, mirror))
         : null;
       let wpnX, wpnY;
       if (hand) {
@@ -13592,7 +13624,7 @@ export class EntityRenderer {
             /* facingIdx: 0=E 1=SE 2=S 3=SW 4=W 5=NW 6=N 7=NE */
             const WOOD_NUDGE_X = [-8, 0, -8, 0, 8, 8, 0, -8];
             /* v2.3.208: SW idle only, +3 px right (user reset). */
-            const SW_IDLE_NUDGE = (facingIdx === 3 && pose === 'stand') ? 3 : 0;
+            const SW_IDLE_NUDGE = (facingIdx === 3 && pose === 'stand' && !newBroDrawn(pose, display)) ? 3 : 0;   /* v2.3.7165: today's standing's */
             /* ═══ v2.3.2322: THE OCCLUDED BOW NEEDS TO CLEAR THE SILHOUETTE ═══
                Sending the bow behind the body on the near diagonals
                (heldWeaponInFront, top of this file) is what the owner asked
@@ -14019,7 +14051,7 @@ export class EntityRenderer {
             const _gripY = display._gripHandY != null ? display._gripHandY : weaponSprite.y;
             /* v2.3.2925: a mirrored facing holds the weapon in the sheet's LEFT
                hand (getAnchor with mirror), so it has its own '-l' mask */
-            const _fm = FIST_MASKS[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];
+            const _fm = (newBroDrawn(display._animPose, display) ? NEWBRO_FISTS : FIST_MASKS)[(display._animPose || '') + '-' + dir + (mirror ? '-l' : '')];   /* v2.3.7165: ?newbro=1 -- his own fists', never today's (newBro.js HIS FIST OVER THE GRIP) */
             const _fr = _fm && _fm.frames[Math.min(display._animFrame || 0, _fm.frames.length - 1)];
             drawGripHoleCached(hole, _gripX, _gripY, _fr, _fm ? _fm.cell : 0, mirror, bodyScale, _r, !!(typeof window !== 'undefined' && window.__btGripHoleR > 0));
             if (!weaponSprite._gripHoleOn) {
@@ -14041,7 +14073,8 @@ export class EntityRenderer {
                _updatePlayer EVERY combat frame since v2.3.756 (caught by the
                headless QA bot).  The cap clones shirtless body pixels, so it
                stays off while the layered shirt is worn. */
-            && getEquip('shirt') === 'none';
+            && getEquip('shirt') === 'none'
+            && !newBroDressed(display);   /* v2.3.7166: ?newbro=1 -- nor over his armour: it copies his bare body (newBro.js) */
           if (handCapEligible) {
             handCap.texture = _bodyRef.texture;
             handCap.x = _bodyRef.x;
@@ -14072,7 +14105,8 @@ export class EntityRenderer {
           const useArmCapsule = handArm && armMask && _bodyRef
             && _bodyRef.visible && _bodyRef.texture
             && !swingActive && isInCombat
-            && (facingIdx === 0 && pose === 'jog');
+            && (facingIdx === 0 && pose === 'jog')
+            && !newBroDressed(display);   /* v2.3.7166: ?newbro=1 -- nor over his armour (newBro.js) */
           /* ═══ v2.3.2516 QA probe: WHY the capsule did or did not run ═══
              The owner's seventh report of a bare jog-east shoulder names the
              SHIELD as the suspect, and the capsule is the only shield-shaped
@@ -14083,7 +14117,7 @@ export class EntityRenderer {
              different fixes -- so each input is published rather than the
              verdict alone.  mp-teeshield reads it; nothing in the game does.
              House style: __btWeapon, __btSouthBlockBody, __btStandInCape. */
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && window.__btProbe) {
             window.__btArmCapsule = {
               on: !!useArmCapsule,
               hasSprites: !!(handArm && armMask),
@@ -14331,7 +14365,7 @@ export class EntityRenderer {
         /* v2.3.2322: the bow parts company with the greatsword here — see
            heldWeaponInFront at the top of this file for the measurements and
            for why the v2.3.1787 exception does not transfer to it. */
-        const inFrontHeld = heldWeaponInFront(wpn && wpn.type, facingIdx, inFrontInHand)
+        const inFrontHeld = heldWeaponInFront(wpn && wpn.type, facingIdx, inFrontInHand, newBroDrawn('stand', display))   /* v2.3.7165: + his standing */
           /* v2.3.2911: SW carried comes in front, fist over the handle */
           || gripHoleWanted(wpn && wpn.type, facingIdx, swingActive, sheathed, pose);
         const inFront = _heldInHand ? inFrontHeld : (sheathed ? !inFrontInHand : inFrontInHand);
@@ -14360,15 +14394,7 @@ export class EntityRenderer {
            sit above the weapon by build order and should stay there (v2.3.378
            records a swinging arm clipping the hair; a blade over the scalp is
            the same defect). */
-        let frontRefIdx = bodyIdx;
-        for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest,
-                          display._gearShoulders, display._gearHead, display._shirtSprite]) {
-          if (_r && _r.visible) {
-            const _i = display.getChildIndex(_r);
-            if (_i > frontRefIdx) frontRefIdx = _i;
-          }
-        }
+        const frontRefIdx = _findFrontRefIdx(display, bodyIdx);
         /* Pixi setChildIndex removes the child, then inserts at the
            given index in the post-removal array.  When weaponContainer
            is currently AFTER the reference, removing it leaves the
@@ -14688,7 +14714,7 @@ export class EntityRenderer {
              caret's tip landed.  None of the three can be read off a
              screenshot — you cannot count arms in a 110px crop — so the test
              reads the facts instead.  See tools/qa/mp/mp-blockstance.mjs. */
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && window.__btProbe) {
             const _g = display._blockCaretGfx;
             window.__btBlockPose = {
               pose: pose,
@@ -14799,12 +14825,12 @@ export class EntityRenderer {
           ? backShieldPlacement(backFacing, pose === 'jog', bobY)
           : null;
         if (!place) {
-          _shLo.visible = false;
-          _shHi.visible = false;
+          if (_shLo.visible) _shLo.visible = false;
+          if (_shHi.visible) _shHi.visible = false;
         } else {
           const shown = place.behind ? _shLo : _shHi;
           const hidden = place.behind ? _shHi : _shLo;
-          hidden.visible = false;
+          if (hidden.visible) hidden.visible = false;
           applyBackShield(shown, place, BACK_SHIELD_PX);
           shown.x = place.dx;
           shown.y = place.dy;
@@ -14812,7 +14838,7 @@ export class EntityRenderer {
         const backFrame = place && place.frame;
         /* QA probe — a headless run cannot read the WebGL canvas, so the
            z-order assertions in mp-backshield read this. */
-        try {
+        if (typeof window !== 'undefined' && window.__btProbe) try {
           window.__btBackShield = {
             on: !!(_shLo.visible || _shHi.visible),
             facingIdx: SECTORS.indexOf(facing), pose,
@@ -15391,7 +15417,7 @@ export class EntityRenderer {
     /* only against a worker that says it shows them (caps.petshow); its
        `petshow: false` takes every one away at once */
     const others = (S._serverCaps && S._serverCaps.petshow) ? (S.others || {}) : {};
-    const seen = new Set();
+    const seen = _freshSet(this, '_peerPetSeen');
     const dt = this._peerPetLastNow ? Math.max(0, Math.min(100, now - this._peerPetLastNow)) : 16;
     this._peerPetLastNow = now;
     const ease = 1 - Math.exp(-dt / 160);
@@ -15493,12 +15519,8 @@ export class EntityRenderer {
     const props = propsForZone(S.currentZone);
     this._propFrameNo = (this._propFrameNo || 0) + 1;   /* v2.3.2748: settleProfile's one-per-frame budget */
 
-    /* id -> prop, so the probe below can ask for a footprint by the same id
-       the display map is keyed on. */
-    const _propById = Object.create(null);
-    for (const _p of props) _propById[_p.id] = _p;
     if (!this.propDisplays) this.propDisplays = new Map();
-    const live = new Set();
+    const live = _freshSet(this, '_propLiveIds');
     for (const p of props) {
       live.add(p.id);
       let spr = this.propDisplays.get(p.id);
@@ -15591,7 +15613,11 @@ export class EntityRenderer {
         spr.texture = Texture.EMPTY;
       }
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
+      /* id -> prop, so the probe below can ask for a footprint by the same id
+         the display map is keyed on. */
+      const _propById = Object.create(null);
+      for (const _p of props) _propById[_p.id] = _p;
       _propsDrawn.length = 0;
       for (const [id, spr] of this.propDisplays) {
         if (!spr.visible) continue;
@@ -15658,7 +15684,7 @@ export class EntityRenderer {
     if (!this.foregroundLayer) return;
     const list = foregroundForZone(S.currentZone);
     if (!this.fgDisplays) this.fgDisplays = new Map();
-    const live = new Set();
+    const live = _freshSet(this, '_fgLiveIds');
     for (const f of list) {
       live.add(f.id);
       let spr = this.fgDisplays.get(f.id);
@@ -15690,7 +15716,7 @@ export class EntityRenderer {
     for (const [id, spr] of this.fgDisplays) {
       if (!live.has(id)) { spr.visible = false; spr.texture = Texture.EMPTY; }
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
       _fgDrawn.length = 0;
       for (const [id, spr] of this.fgDisplays) {
         if (!spr.visible) continue;
@@ -15769,7 +15795,7 @@ export class EntityRenderer {
        display, folk._fmk); neither (flat, `?litfolk=0`, the drawings' sheet
        not in): the copy (folkLookTex) */
     const tex = folkLookTex(folk, look, pose, dir, frameIdx, art)
-      || getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle);
+      || getBodyFrame(look.skin, look.pants, look.shoes, pose, dir, frameIdx, null, 'none', look.eyeColor, art, look.eyeStyle, true);   /* v2.3.7165: folk */
     if (!tex) { folk.visible = false; return true; }
     if (spriteBody.texture !== tex) spriteBody.texture = tex;
     folk._animPose = pose; folk._animDir = dir; folk._animFrame = frameIdx;
@@ -15809,7 +15835,7 @@ export class EntityRenderer {
 
   _updateNPCs(S, now) {
     const npcs = S.npcs || [];
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_npcActiveIds');
     let _folkNearest = Infinity;   /* v2.3.6202: past the view's half-diagonal, the nearest townsperson (_folkSheetsStep) */
 
     for (const npc of npcs) {
@@ -16175,7 +16201,7 @@ export class EntityRenderer {
            screen, and the only honest way to check it is to read the live
            sprite: the asset could be any size and the renderer's own
            normalisation is exactly what the test needs to exercise. */
-        if (typeof window !== 'undefined' && drawn) {
+        if (typeof window !== 'undefined' && window.__btProbe && drawn) {
           _npcDrawn[npc.id] = {
             id: npc.id, name: npc.name, x: npc.x, y: npc.y,
             /* v2.3.3809: drawn live, his figure's body as drawn */
@@ -16784,21 +16810,27 @@ export class EntityRenderer {
         }
       }
       /* ghost + flash rectangles over the fill's inset region. */
-      ring.clear();
-      if (hpNewAlpha > 0.02) {
+      const _hasRingGhost = hpNewAlpha > 0.02 && ring._ghostFrac > hpFrac + 0.001;
+      const _ringFl = hpNewAlpha > 0.02 ? ((ring._flashUntil || 0) - now) : 0;
+      const _hasRingFlash = _ringFl > 0 && hpFrac > 0;
+      if (_hasRingGhost || _hasRingFlash) {
+        ring.clear();
         const inL = cx - PLAYER_HPBAR_W / 2 + PLAYER_HPBAR_W * HPBAR_IN_X;
         const inW = PLAYER_HPBAR_W * HPBAR_IN_W;
         const inT = cy - PLAYER_HPBAR_H / 2 + PLAYER_HPBAR_H * HPBAR_IN_Y;
         const inH = PLAYER_HPBAR_H * HPBAR_IN_H;
-        if (ring._ghostFrac > hpFrac + 0.001) {
+        if (_hasRingGhost) {
           ring.rect(inL + inW * hpFrac, inT, inW * (ring._ghostFrac - hpFrac), inH);
           ring.fill({ color: HP_GHOST_WHITE, alpha: 0.92 * hpNewAlpha });
         }
-        const fl = (ring._flashUntil || 0) - now;
-        if (fl > 0 && hpFrac > 0) {
+        if (_hasRingFlash) {
           ring.rect(inL, inT, inW * hpFrac, inH);
-          ring.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) * hpNewAlpha });
+          ring.fill({ color: 0xffffff, alpha: 0.85 * (_ringFl / HPBAR_FLASH_MS) * hpNewAlpha });
         }
+        ring._fxDirty = true;
+      } else if (ring._fxDirty) {
+        ring.clear();
+        ring._fxDirty = false;
       }
       heartText.x = cx; heartText.y = cy;
       /* v2.3.1472 (owner: "a small 100 beneath the character hp bar and
@@ -16809,7 +16841,7 @@ export class EntityRenderer {
          object (rather than deleted) so the pooled-Text layout above
          and the fade bookkeeping stay untouched. */
       maxText.alpha = 0;
-      maxText.visible = false;
+      if (maxText.visible) maxText.visible = false;
       /* ═══ v2.3.2572: YOUR OWN HP NUMBER JOINS THE DISPLAY SCALE (§5.8 D1) ═══
          Owner: "character HP bar should read based on the new HP display
          (lower) ... same with other combat numbers."
@@ -16836,7 +16868,7 @@ export class EntityRenderer {
          Read off the Text node, not off the expression that fed it: "the call
          site was changed" and "the screen changed" are different claims, and
          the second is the one the owner is making. */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btHpReads = {
           rawHp: Math.ceil(hpCur), rawMaxHp: Math.ceil(hpMax),
           drawn: heartText.text,

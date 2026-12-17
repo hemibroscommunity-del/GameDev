@@ -265,7 +265,11 @@ export class WorldFx {
     this._rtW = 0; this._rtH = 0;
     this._lightScene = new Container();
     this._lightBg = new Sprite(Texture.WHITE);
-    this._lightScene.addChild(this._lightBg);
+    /* v2.3.7193: keep NineSliceSprite plate lights (MeshPipe) and glow Sprites
+       (SpritePipe) in separate containers so Pixi never interleaves pipe flushes. */
+    this._plateLightLayer = new Container();
+    this._spriteLightLayer = new Container();
+    this._lightScene.addChild(this._lightBg, this._plateLightLayer, this._spriteLightLayer);
     this._lights = [];
     this._overlay = new Sprite(Texture.WHITE);
     this._overlay.blendMode = 'multiply';
@@ -309,14 +313,14 @@ export class WorldFx {
       /* where the fireflies are, for a close-up */
       window.__btWorldFxFlies = () => this._motes.filter((m) => m.visible && m._firefly).map((m) => ({ x: m.x, y: m.y }));
       window.__btWorldFx = () => ({
-        tod: this._probeTod || null,
-        prints: this._prints.filter((p) => p.visible).length,
-        puffs: this._puffs.filter((p) => p.visible).length,
+        tod: this._probeTod || (this._L ? { name: this._L.name, phase: +this._L.phase.toFixed(3), sky: !!this._skyNow, lamp: +this._L.lamp.toFixed(2) } : null),
+        prints: this._prints.filter((p) => p._live).length,
+        puffs: this._puffs.filter((p) => p._live).length,
         lastDust: this._lastDust || null,   /* v2.3.2825: {ground, puff} of the last step */
         landDust: this._landDust || null,   /* v2.3.3017: where your last jump came down, and its puffs */
         liftDust: this._liftDust || null,   /* v2.3.3499: where it took off, and its kick of dust */
-        drops: this._drops.filter((p) => p.visible).length,
-        splats: this._splats.filter((p) => p.visible).length,
+        drops: this._drops.filter((p) => p._live).length,
+        splats: this._splats.filter((p) => p._live).length,
         lastBlood: this._lastBlood || null,
         motes: this._motes.filter((m) => m.visible).length,
         moteKind: this._moteKind,
@@ -412,7 +416,10 @@ export class WorldFx {
     const sky = zoneHasSky(S.currentZone, S);
     const L = lightingAt(dayPhase(now));
     this._L = L;
-    this._probeTod = { name: L.name, phase: +L.phase.toFixed(3), sky, lamp: +L.lamp.toFixed(2) };
+    this._skyNow = sky;
+    if (typeof window !== 'undefined' && window.__btProbe) {
+      this._probeTod = { name: L.name, phase: +L.phase.toFixed(3), sky, lamp: +L.lamp.toFixed(2) };
+    }
     const ov = this._overlay;
     const { cx, cy, viewW, viewH } = cam;
 
@@ -678,7 +685,7 @@ export class WorldFx {
       if (!s) {
         s = new NineSliceSprite({ texture: sb, leftWidth: SOFTBOX_EDGE, rightWidth: SOFTBOX_EDGE, topHeight: SOFTBOX_EDGE, bottomHeight: SOFTBOX_EDGE });
         s.blendMode = 'add';
-        this._lightScene.addChild(s); pl.push(s);
+        this._plateLightLayer.addChild(s); pl.push(s);
       }
       s.x = b.x * gk - SOFTBOX_EDGE; s.y = b.y * gk - SOFTBOX_EDGE;
       s.width = b.width * gk + SOFTBOX_EDGE * 2; s.height = b.height * gk + SOFTBOX_EDGE * 2;
@@ -693,7 +700,7 @@ export class WorldFx {
       if (!s) {
         s = new Sprite(fxTex('glow') || Texture.WHITE);
         s.anchor.set(0.5); s.blendMode = 'add';
-        this._lightScene.addChild(s); this._lights.push(s);
+        this._spriteLightLayer.addChild(s); this._lights.push(s);
       }
       const t = fxTex(l.tex) || fxTex('glow');
       if (t && s.texture !== t) s.texture = t;
@@ -857,9 +864,9 @@ export class WorldFx {
 
     for (let i = 0; i < this._prints.length; i++) {
       const p = this._prints[i];
-      if (!p.visible) continue;
+      if (!p._live) continue;
       const t = (now - p._ts) / PRINT_MS;
-      if (t >= 1) { p.visible = false; continue; }
+      if (t >= 1) { p._live = false; p.alpha = 0; p.scale.set(0); continue; }
       /* pressed in, holds a beat, then the breeze takes it: it slides
          downwind, spreads and thins -- blown away, not faded out */
       const blow = t < 0.3 ? 0 : (t - 0.3) / 0.7;
@@ -870,9 +877,9 @@ export class WorldFx {
     }
     for (let i = 0; i < this._puffs.length; i++) {
       const p = this._puffs[i];
-      if (!p.visible) continue;
+      if (!p._live) continue;
       const t = (now - p._ts) / PUFF_MS;
-      if (t >= 1) { p.visible = false; continue; }
+      if (t >= 1) { p._live = false; p.alpha = 0; p.scale.set(0); continue; }
       p.x += (wind.x * 1.3 + (p._bx || 0) * (1 - t)) * dt;
       p.y += (wind.y * 1.3 - 10 + (p._by || 0) * (1 - t)) * dt;
       p.scale.set(p._s * (0.55 + t * 0.8));
@@ -977,7 +984,7 @@ export class WorldFx {
     this._printI = (this._printI + 1) % PRINT_POOL;
     p.x = x; p.y = y; p.rotation = rot; p.tint = color;
     p._s = 0.8; p.scale.set(p._s);   /* ~13x19 world px: a foot, beside a ~100px body */
-    p._ts = now; p.alpha = 0; p.visible = true;
+    p._ts = now; p.alpha = 0; p._live = true;
   }
 
   _spawnPuff(x, y, color, now, bx, by) {
@@ -994,7 +1001,7 @@ export class WorldFx {
     /* v2.3.2825: bigger, stronger, and drifting back off the heel */
     p._s = rand(1.0, 1.35); p.scale.set(p._s * 0.55);
     p._bx = (bx || 0) * rand(14, 26); p._by = (by || 0) * rand(8, 16);
-    p._ts = now; p.alpha = PUFF_ALPHA; p.visible = true;
+    p._ts = now; p.alpha = PUFF_ALPHA; p._live = true;
   }
 
   /* ─────────────────────────── blood ─────────────────────────── */
@@ -1009,11 +1016,11 @@ export class WorldFx {
     }
     for (let i = 0; i < this._drops.length; i++) {
       const d = this._drops[i];
-      if (!d.visible) continue;
+      if (!d._live) continue;
       d._vz -= GRAV * dt;
       d._gx += d._vx * dt; d._gy += d._vy * dt; d._z += d._vz * dt;
       if (d._z <= 0) {
-        d.visible = false;
+        d._live = false; d.alpha = 0; d.scale.set(0);
         if (Math.random() < d._splatP) this._spawnSplat(d._gx, d._gy, rand(0.16, 0.3), now);
         continue;
       }
@@ -1025,9 +1032,9 @@ export class WorldFx {
     }
     for (let i = 0; i < this._splats.length; i++) {
       const s = this._splats[i];
-      if (!s.visible) continue;
+      if (!s._live) continue;
       const age = now - s._ts;
-      if (age >= SPLAT_MS) { s.visible = false; continue; }
+      if (age >= SPLAT_MS) { s._live = false; s.alpha = 0; s.scale.set(0); continue; }
       /* soaks in: full for the first two thirds, then gone over the rest */
       const t = age / SPLAT_MS;
       s.alpha = s._a * (t < 0.66 ? 1 : 1 - (t - 0.66) / 0.34);
@@ -1036,9 +1043,9 @@ export class WorldFx {
     }
     for (let i = 0; i < this._mists.length; i++) {
       const m = this._mists[i];
-      if (!m.visible) continue;
+      if (!m._live) continue;
       const t = (now - m._ts) / 380;
-      if (t >= 1) { m.visible = false; continue; }
+      if (t >= 1) { m._live = false; m.alpha = 0; m.scale.set(0); continue; }
       m.x += m._vx * dt; m.y += m._vy * dt;
       m.scale.set(m._s * (0.6 + t * 0.7));
       m.alpha = 0.75 * (1 - t);
@@ -1076,7 +1083,8 @@ export class WorldFx {
       d._s = rand(0.42, 0.8);
       d._splatP = cfg.splats;
       d.x = d._gx; d.y = d._gy - d._z;
-      d.alpha = 1; d.visible = true;
+      d.scale.set(d._s);
+      d.alpha = 1; d._live = true;
     }
     if (cfg.mist && fxTex('mist')) {
       let m = this._mists[this._mistI];
@@ -1090,7 +1098,8 @@ export class WorldFx {
       m.x = b.x + Math.cos(base) * 6; m.y = b.y - z0;
       m._vx = Math.cos(base) * 40; m._vy = Math.sin(base) * 25;
       m._s = tier === 'heavy' ? 0.9 : 0.55;
-      m._ts = now; m.alpha = 0.75; m.visible = true;
+      m.scale.set(m._s * 0.6);
+      m._ts = now; m.alpha = 0.75; m._live = true;
     }
     if (cfg.pool) {
       /* a heavy blow leaves a mark where you stood, just downrange */
@@ -1113,7 +1122,7 @@ export class WorldFx {
     p.rotation = rot != null ? rot : Math.random() * Math.PI * 2;
     p._s = s; p.scale.set(s * 0.6, s * 0.6 * 0.72);   /* lying on the ground: flattened toward the camera */
     p._a = 0.85; p.alpha = 0.85;
-    p._ts = now; p.visible = true;
+    p._ts = now; p._live = true;
   }
 }
 

@@ -19,7 +19,7 @@ export const SAY = Object.freeze({
   'questCards.ready': 'Ready! Return to {npc}',
   'questCards.faceAria': '{npc}. Tap to hear what they said',
   'questCards.speechClose': 'Close',
-  'questCards.goldRoad': 'Gold Road',
+  'questCards.goldRoad': 'Show route',
   'questCards.goldRoadAria': 'Show the way on the world map',
   'questCards.codex': 'Codex',
   'questCards.rewardsAria': 'Rewards',

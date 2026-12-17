@@ -85,7 +85,8 @@ let lastWordSel = null;
    UI-DESIGN-NOTES; gold the quests in hand, the game's accent; blue the daily, as the XP chip;
    lavender the ones on offer) */
 const KIND_COL = Object.freeze({ active: COL.accent, daily: '#9DB8FA', open: '#C3A6F5', done: '#7FD6AC' });
-const WORD_RAIL_W = 118, WORD_ROW_H = 44, WORD_PIC = 40;
+/* v2.3.7243: let names wrap. Only the list grows for longer titles. */
+const WORD_RAIL_W = 'clamp(111px, 36%, 185px)', WORD_PIC = 32;
 
 const GREEN = '#59BF91', GREEN_TEXT = '#7FD6AC';
 const TOP_H = 30, RAIL_W = 60, TILE = 48, GAP = 3;
@@ -218,7 +219,7 @@ export const QuestCards = ({ getS }) => {
             ...BTN, flex: '1 1 0', minWidth: 0, height: TOP_H, padding: '0 4px',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             /* a folder tab: rounded on top, the lit one joined to the panel under it */
-            background: lit ? COL.raised : COL.wellSoft, borderRadius: '9px 9px 0 0',
+            background: lit ? '#483c2a' : '#182d42', borderRadius: '9px 9px 0 0',
             border: `1px solid ${lit ? COL.accent : COL.tileBor}`, borderBottom: lit ? `2px solid ${COL.accent}` : `1px solid ${COL.tileBor}`,
             color: lit ? COL.accent : COL.text2, fontSize: 14, fontWeight: 800,
           }}><span style={ONE_LINE}>{tabWord(t)}</span></button>
@@ -245,7 +246,7 @@ export const QuestCards = ({ getS }) => {
             {...tap(() => choose(shownTab, r.id))} style={{
               ...BTN, flex: 'none', position: 'relative', width: TILE, height: TILE, padding: 2,
               display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8,
-              background: r.ready ? 'rgba(89, 191, 145, 0.16)' : lit ? COL.raised : COL.wellSoft,
+              background: r.ready ? 'rgba(89, 191, 145, 0.16)' : lit ? '#483c2a' : '#182d42',
               border: `${lit ? 2 : 1.5}px solid ${lit ? COL.accent : r.ready ? GREEN : COL.tileBor}`,
             }}>
             {pic ? <img src={pic.src} alt="" draggable={false} style={{ width: pic.face ? 38 : 32, height: pic.face ? 38 : 32, objectFit: 'contain', imageRendering: 'pixelated', opacity: r.group === 'done' ? 0.6 : 1 }} /> : null}
@@ -286,14 +287,14 @@ export const QuestCards = ({ getS }) => {
         return (
           <button key={r.id} type="button" role="tab" aria-selected={lit} aria-label={word + ': ' + title} title={title} data-quest-kind={r.kind} {...hooks}
             {...tap(() => choose(null, r.id))} style={{
-              ...BTN, flex: 'none', position: 'relative', width: '100%', height: WORD_ROW_H, padding: '1px 3px 1px 1px',
+              ...BTN, flex: 'none', position: 'relative', width: '100%', minHeight: 'max(38px, calc(25% - 3px))', padding: '2px 3px 2px 1px',
               display: 'flex', alignItems: 'center', gap: 4, borderRadius: 8, textAlign: 'left',
-              background: r.ready ? 'rgba(89, 191, 145, 0.16)' : lit ? COL.raised : COL.wellSoft,
+              background: r.ready ? 'rgba(89, 191, 145, 0.16)' : lit ? '#483c2a' : '#182d42',
               border: `${lit ? 2 : 1.5}px solid ${lit ? COL.accent : r.ready ? GREEN : COL.tileBor}`,
               opacity: done && !lit ? 0.62 : 1,
             }}>
             <span style={{ flex: 'none', position: 'relative', width: WORD_PIC - 2, height: WORD_PIC - 2, display: 'grid', placeItems: 'center' }}>
-              {pic ? <img src={pic.src} alt="" draggable={false} style={{ width: pic.face ? 36 : 30, height: pic.face ? 36 : 30, objectFit: 'contain', imageRendering: 'pixelated' }} /> : null}
+              {pic ? <img src={pic.src} alt="" draggable={false} style={{ width: pic.face ? 30 : 26, height: pic.face ? 30 : 26, objectFit: 'contain', imageRendering: 'pixelated' }} /> : null}
               {r.tracked ? <span aria-hidden="true" data-quest-tile-star="" style={{ position: 'absolute', top: -2, right: -2, fontSize: 13, lineHeight: '14px', color: COL.accent }}>★</span> : null}
               {/* the count or the tick on the picture, as the tiles wore it ("!" and Done's tick: the word says it) */}
               {b && (b.kind === 'count' || b.kind === 'ready') ? (
@@ -305,8 +306,8 @@ export const QuestCards = ({ getS }) => {
               ) : null}
             </span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <span data-quest-word={r.kind} style={{ ...ONE_LINE, display: 'block', fontSize: 13.5, fontWeight: 900, lineHeight: '17px', color: KIND_COL[r.kind] }}>{word}</span>
-              <span data-quest-word-title="" style={{ ...ONE_LINE, display: 'block', fontSize: 13, fontWeight: 700, lineHeight: '16px', color: COL.text2 }}>{title}</span>
+              <span data-quest-word={r.kind} style={{ ...ONE_LINE, display: 'block', fontSize: 13, fontWeight: 750, lineHeight: '14px', color: KIND_COL[r.kind] }}>{word}</span>
+              <span data-quest-word-title="" style={{ display: 'block', fontSize: 13, fontWeight: 750, lineHeight: '14px', color: COL.text, overflowWrap: 'anywhere' }}>{title}</span>
             </span>
           </button>
         );
@@ -316,17 +317,18 @@ export const QuestCards = ({ getS }) => {
 
   /* ── the card ── */
   /* v2.3.6951: the card's top says the chosen entry's kind in its word and colour (read in two places) */
+  const compact = room.h > 0 && room.h < 180;
   const kindTop = list && item ? (
     <span data-quest-card-kind={item.kind} style={{ ...ONE_LINE, display: 'block', flex: 'none', fontSize: 13, fontWeight: 900, lineHeight: '15px', letterSpacing: 0.4, textTransform: 'uppercase', color: KIND_COL[item.kind] }}>{tabWord(item.kind)}</span>
   ) : null;
-  const short = room.short;
+  const short = room.short || room.h < 161;
   const roomy = room.h >= 215;
   const cardBox = {
     flex: 1, minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box',
-    display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: GAP, padding: '4px 7px 5px',
-    background: COL.raised, border: `1px solid ${COL.border}`, borderRadius: 10,
+    display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: list ? 3 : GAP, padding: compact ? '2px 4px' : '4px 6px',
+    background: 'linear-gradient(#22384e,#112336)', border: '1px solid #455f76', borderRadius: 9,
     /* a phone on its side (a band about 63-80 px) has no room for the card whole: there it scrolls */
-    overflowY: short ? 'auto' : 'hidden', overscrollBehavior: 'contain', touchAction: short ? 'pan-y' : 'manipulation',
+    overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y',
   };
   let card;
   if (shownTab === 'daily') {
@@ -357,11 +359,10 @@ export const QuestCards = ({ getS }) => {
     const aim = cxGrid ? questCodexAim(quest) : null;
     const acts = cardActions(page, cxGrid ? !!aim : true);
     card = (
-      <div data-quest-card={page.id} data-journal-focus={page.id} data-journal-status={page.status} style={cardBox}>
-        {kindTop}
+      <div key={page.id} data-quest-card={page.id} data-journal-focus={page.id} data-journal-status={page.status} style={cardBox}>
         {speech && line ? (
           <div data-quest-speech="" role="dialog" style={{
-            position: 'absolute', top: kindTop ? 61 : 44, left: 6, right: 6, zIndex: 2, display: 'flex', alignItems: 'flex-start', gap: 4,
+            position: 'absolute', top: 48, left: 6, right: 6, zIndex: 2, display: 'flex', alignItems: 'flex-start', gap: 4,
             padding: '5px 4px 5px 8px', borderRadius: 8, background: COL.well, border: `1.5px solid ${COL.accent}`, boxShadow: '0 8px 18px rgba(0,0,0,0.8)',
           }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: '16px', color: COL.text, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -383,11 +384,15 @@ export const QuestCards = ({ getS }) => {
             {face ? <img data-journal-face={page.npc || ''} src={face} alt="" draggable={false} style={{ width: 34, height: 34, objectFit: 'contain', imageRendering: 'pixelated' }} /> : null}
           </button>
           <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
-            <span data-journal-title="" style={{ ...ONE_LINE, display: 'block', fontSize: 15, fontWeight: 800, lineHeight: '18px', color: COL.text }}>{page.title}</span>
+            {compact && kindTop ? <span style={{ position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden' }}>{kindTop}</span> : kindTop}
+            <span data-journal-title="" style={{ display: 'block', fontSize: 15, fontWeight: 800, lineHeight: '16px', color: COL.text, overflowWrap: 'anywhere' }}>{page.title}</span>
             {note ? (
               <span data-quest-track-note="" style={{ ...ONE_LINE, display: 'block', fontSize: 13, lineHeight: '16px', color: COL.text2 }}>{say(SAY_J, 'questJournal.trackNote')}</span>
             ) : (
-              <span data-quest-card-sub="" style={{ ...ONE_LINE, display: 'block', fontSize: 13, lineHeight: '16px', color: COL.text2 }}>{deskWords(cardSubline(giver, page.where ? page.where.text : ''))}</span>
+              <span data-quest-card-sub="" title={deskWords(cardSubline(giver, page.where ? page.where.text : ''))}
+                style={{ display: 'block', fontSize: 13, lineHeight: '14px', color: '#c2d6e8' }}>
+                {compact && room.w < 365 && giver ? giver : deskWords(cardSubline(giver, page.where ? page.where.text : ''))}
+              </span>
             )}
           </span>
           {inHand ? (
@@ -404,9 +409,9 @@ export const QuestCards = ({ getS }) => {
         <div data-journal="now" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
             <span data-journal-now="" style={{
-              flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 800, lineHeight: '17px',
+              flex: 1, minWidth: 0, fontSize: roomy ? 14 : 13, fontWeight: 750, lineHeight: '16px',
               color: ready || page.status === 'done' ? GREEN_TEXT : COL.text,
-              ...(roomy ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } : ONE_LINE),
+              overflowWrap: 'anywhere',
             }} title={deskWords(now ? now.text : '')}>{doing}</span>
             {c ? <span data-journal-count={c.have + '/' + c.n} style={{ flex: 'none', fontSize: 14, fontWeight: 800, color: c.have >= c.n ? GREEN_TEXT : COL.text, fontVariantNumeric: 'tabular-nums' }}>{c.have + '/' + c.n}</span> : null}
           </span>
@@ -423,13 +428,13 @@ export const QuestCards = ({ getS }) => {
           {acts.includes('road') ? (
             <button type="button" data-journal-map={page.id} data-quest-road={page.id} aria-label={say(SAY, 'questCards.goldRoadAria')}
               {...tap(() => showQuestOnMap(page))} style={{
-                ...BTN, flex: 1, minWidth: 0, height: 34, padding: '0 6px', borderRadius: 8,
-                background: COL.accentFill, border: `1px solid ${COL.accent}`, color: COL.accent, fontSize: 14, fontWeight: 800,
+                ...BTN, flex: 1, minWidth: 0, height: short ? 29 : 34, padding: '0 3px', borderRadius: 7,
+                background: 'linear-gradient(#ffdc8e,#e3ad4b)', border: '1px solid #ffd889', color: '#2e210c', fontSize: 13, fontWeight: 850,
               }}><span style={ONE_LINE}>{say(SAY, 'questCards.goldRoad')}</span></button>
           ) : null}
           {acts.includes('codex') ? (
           <button type="button" data-quest-codex={aim ? (aim.key || aim.node) : ''} {...tap(() => { if (aim) codexOpenAt(aim, page.id); dashboardPanelBus.open('encyclopedia'); })} style={{
-            ...BTN, flex: 1, minWidth: 0, height: 34, padding: '0 6px', borderRadius: 8,
+            ...BTN, flex: 1, minWidth: 0, height: short ? 29 : 34, padding: '0 3px', borderRadius: 7,
             background: COL.wellSoft, border: `1px solid ${COL.borderStrong}`, color: COL.text, fontSize: 14, fontWeight: 800,
           }}><span style={ONE_LINE}>{say(SAY, 'questCards.codex')}</span></button>
           ) : null}

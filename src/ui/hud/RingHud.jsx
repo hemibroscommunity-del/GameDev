@@ -3,6 +3,7 @@
 import React from 'react';
 import { HUD_FACE, HUD_FACE_URL, ringNumber } from '@/game/topBar.js';
 import { VITAL_ICONS } from '@/data/vitalIcons.js';
+import { WHEEL_MINI_PX, PLACE_ROW_Y } from '@/ui/wheelMiniSize.js';
 
 const Gauges = React.memo(function Gauges({ g, fills, nums }) {
   return fills.map((f, i) => {
@@ -28,8 +29,10 @@ export function RingHud({ g, src, crisp, ...gauges }) {
   const r = g.ring;
   return (
     <span className="bt-ring" data-hud-ring="">
-      <span className="bt-ring__steel" style={{ borderWidth: HUD_FACE.SLICE / 2 * g.k,
-        borderImageSource: 'url(' + HUD_FACE_URL + ')', borderImageSlice: String(HUD_FACE.SLICE) }} />
+      {g.joined
+        ? <span className="bt-ring__rail" style={{ '--mini-width': WHEEL_MINI_PX + 'px', '--gauges-h': PLACE_ROW_Y + 'px' }} />
+        : <span className="bt-ring__steel" style={{ borderWidth: HUD_FACE.SLICE / 2 * g.k,
+          borderImageSource: 'url(' + HUD_FACE_URL + ')', borderImageSlice: String(HUD_FACE.SLICE) }} />}
       <span className="bt-ring__rim" data-hudframe-face="1"
         style={{ left: r.x, top: r.y, width: r.size, height: r.size, padding: r.rim }}>
         <span className="bt-ring__portrait">

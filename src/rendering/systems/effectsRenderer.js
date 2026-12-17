@@ -4,6 +4,7 @@
  * Uses PixiJS Graphics for procedural particles and Text for damage numbers.
  */
 import { swordCutDir } from '../../game/swordFeel.js';   /* v2.3.4800: the cut's turn (forehand / backhand) */
+import { loadNewBroSwing, drawNewBroSwing, drawNewBroSwingPeer, NEWBRO_SWING_CROWNS, NEWBRO_SWING_TRAIT_MUL } from '../newBroSwingFx.js';   /* v2.3.7165: ?newbro=1, his sword swing (card ART) */
 import { notePileShine } from '@/game/dropLines.js';   /* v2.3.3746: a pile's shine, its best line's colour */
 import { coinPileTexture } from '../coinPileArt.js';   /* v2.3.3734: the owner's coin piles, one an amount */
 import { SMITH_STRIKE_MS, SMITH_STRIKE_FRAME, SMITH_ANVIL_DX, SMITH_ANVIL_DY, SMITH_FIRE_DX, SMITH_SCALE } from '@/game/smithing.js';   /* v2.3.2827 */
@@ -432,7 +433,23 @@ import { LOOT_SCALE, LOOT_Z, DROP_GROW, BEAM_H_PX, BEAM_W_PX, BEAM_TEX_W, BEAM_T
 import { _swingBehind, _projSrcPx, readDmgScale, _mixHex, DMG_BMP_FONT, DMG_WORD_FONT, DMG_WORDS_ON, DMG_FONT_2X, _installOneDmgFont, _dmgFontNames, _dmgSig, _dmgFontsNow } from '../leaves/effects-combat.js';   /* v2.3.6220: the combat system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + _dmgFontsNow */   /* v2.3.7199: + DMG_FONT_2X */
 import { _hexTint, LOOT_POP, _hash, landAgeOf, applySquash, pileLayout, MOTE_TEX, makeBeamTexture, makeMoteTexture } from '../leaves/effects-economy.js';   /* v2.3.6220: the economy system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + pileLayout */   /* v2.3.6223: + MOTE_TEX, makeBeamTexture, makeMoteTexture */
 import { _localBuild, _peerBuild, _standInSheet, _probeStandInSkin, _dressedKeyOf, _shirtLookOf, _standInColourKey, _twinWouldDiffer, LEGS_LOOK_OFF, _standInLook, _legsLookHas, _peerStandInColours, _localStandInColourKey } from '../leaves/effects-look.js';   /* v2.3.6220: the look system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + LEGS_LOOK_OFF, _standInLook, _legsLookHas, _peerStandInColours, _localStandInColourKey */
-import { _peerNotDrawn, clearIfDrawn } from '../leaves/effects-render.js';   /* v2.3.6220: the render system's leaves, moved verbatim (card FX) */
+import { _peerNotDrawn, clearIfDrawn, parkSprite, parkPoolTail, countLivePool, destroySpritePool, clearEffectsOverlays, acquireDmgBmp, acquireDmgIcon, drawAtmosphereOverlay, hidePeerExEntry, hidePeerBowSet } from '../leaves/effects-render.js';   /* v2.3.6220: the render system's leaves, moved verbatim (card FX) */
+function _poolDmgText(poolMap, pt) {
+  if (!pt || pt.destroyed) return poolMap;
+  if (pt._btBmpPoolKey) {
+    const bp = poolMap || Object.create(null), arr = bp[pt._btBmpPoolKey] || (bp[pt._btBmpPoolKey] = []);
+    if (arr.length < 48) { pt.alpha = 0; pt.scale.set(0, 0); arr.push(pt); return bp; }
+  }
+  pt.destroy();
+  return poolMap;
+}
+function _poolDmgIcon(iconPool, pi) {
+  if (!pi || pi.destroyed) return iconPool;
+  const ip = iconPool || [];
+  if (ip.length < 48) { pi.alpha = 0; pi.scale.set(0, 0); pi.texture = Texture.EMPTY; ip.push(pi); return ip; }
+  pi.destroy();
+  return iconPool;
+}
 import { beamStream } from '../leaves/effects-sight.js';   /* v2.3.6543: the bow's stream (card CT PR 4) */
 import { drawSightLine } from '../sightLineDraw.js';   /* v2.3.6544: the two buttons' sight line, its QA record off the leaf (main's leaves guard; card CT PR 5) */
 import { _chopArtAsymmetric, _peerChopArt, _chopKeyMask, COOK_FW, COOK_FH, _loadStandInImg, _bakeCookSplit, placeFarmFigProxy, makeFarmFigProxy, chopStandInSpot, cookStandInSpot, FIRE_FW, FIRE_FH, _fireFrameShift, _litLogKey, _figBytes, _crossedFrame } from '../leaves/effects-skills.js';   /* v2.3.6220: the skills system's leaves, moved verbatim (card FX) */
@@ -3759,6 +3776,8 @@ export class EffectsRenderer {
       };
       window.__btStandInLegs = probe;
     }
+    /* v2.3.7165: ?newbro=1 -- his swing, in place of today's (newBroSwingFx.js): today's strips below never loaded beside it */
+    this._newSwing = loadNewBroSwing(this, _loadImg, _sliceStandIn, _fxPreload, SWORD_ART_VERSION);
     for (const dir of Object.keys(this._swordCfg)) {
       const cfg = this._swordCfg[dir];
       /* ═══ v2.3.2353: THE FALLBACKS ARE NOT LOADED WHEN NOTHING CAN REACH THEM ═══
@@ -3775,7 +3794,7 @@ export class EffectsRenderer {
          platform whose texture budget the whole P7 list is about.
          Loaded still if a cfg ever ships WITHOUT bodyUrl, which is exactly
          what the fallback was written for. */
-      if (!cfg.bodyUrl) {
+      if (!cfg.bodyUrl && !this._newSwing) {
         _loadSwordStrip(this._swordFrames, dir, cfg.url, cfg);
         if (cfg.armorUrl) _loadSwordStrip(this._swordArmorFrames, dir, cfg.armorUrl, cfg);
       }
@@ -3783,8 +3802,8 @@ export class EffectsRenderer {
          _loadWeaponStrips below, only where it is not drawn from the colour
          numbers) */
       const _swMirror = _mirroredDirs(this._swordFacing).has(dir);   /* v2.3.2429 */
-      if (cfg.bodyUrl)   _loadRecoloredBody(this._swordBodyFrames, dir, cfg.bodyUrl, cfg, SWORD_ART_VERSION, _swMirror);
-      if (cfg.torsoUrl)  _loadRecoloredBody(this._swordTorsoFrames, dir, cfg.torsoUrl, cfg, SWORD_ART_VERSION, _swMirror);
+      if (cfg.bodyUrl && !this._newSwing)   _loadRecoloredBody(this._swordBodyFrames, dir, cfg.bodyUrl, cfg, SWORD_ART_VERSION, _swMirror);
+      if (cfg.torsoUrl && !this._newSwing)  _loadRecoloredBody(this._swordTorsoFrames, dir, cfg.torsoUrl, cfg, SWORD_ART_VERSION, _swMirror);
     }
 
     /* v2.3.925: bow-shoot stand-in -- same self-contained pattern as the sword
@@ -3939,7 +3958,7 @@ export class EffectsRenderer {
       }
       return out;
     };
-    const _warmWeapons = () => [...this._loadWeaponStrips('swing'), ...this._loadWeaponStrips('bowshot')];
+    const _warmWeapons = () => [...(this._newSwing ? [] : this._loadWeaponStrips('swing')), ...this._loadWeaponStrips('bowshot')];   /* v2.3.7165: his sword is his own sheet */
     if (!weaponLookWanted()) _warmWeapons();
     else {
       _fxPreload.push(weaponLookDecided().then((on) => {
@@ -4061,7 +4080,7 @@ export class EffectsRenderer {
        a grown head.  1.65 now.  The lumberjack's (46 and 40-45 against 51 and
        43) and the fire-lighter's (101 and 90-100, at his 512 frame) fit their
        0.91 and 1.98 within a tenth, and stay. */
-    this._skillTraitMul = { chop: 0.91, cook: 1.65, fire: 1.98, sword: 1.03, sword_se: 1.03, sword_e: 1.03, sword_n: 1.03, bow_e: 1.0, bow_sw: 1.0, bow_s: 1.0, bow_nw: 1.0, bow_n: 1.0 };
+    this._skillTraitMul = { chop: 0.91, cook: 1.65, fire: 1.98, sword: 1.03, sword_se: 1.03, sword_e: 1.03, sword_n: 1.03, bow_e: 1.0, bow_sw: 1.0, bow_s: 1.0, bow_nw: 1.0, bow_n: 1.0, ...NEWBRO_SWING_TRAIT_MUL };   /* v2.3.7165: + his swing's (?newbro=1; newBro.js) */
     /* v2.3.3439: the farmer's three -- his head is FARM_ANIM_HEAD px in every
        strip, so FARM_ANIM_HEAD / 51, the fire-lighter's rule */
     for (const a of Object.keys(FARM_ANIMS)) this._skillTraitMul[FARM_ANIMS[a].pose] = FARM_ANIM_HEAD / 51;
@@ -4086,7 +4105,7 @@ export class EffectsRenderer {
     const _crowns = (n) => fetch('/sprites/skills/crowns.json?v=2.3.1715' + (n ? `&g=${n}` : ''))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('status ' + r.status)))).then((j) => {
         for (const a of Object.keys(FARM_ANIMS)) j[FARM_ANIMS[a].pose] = FARM_ANIMS[a];
-        this._skillCrowns = j;
+        this._skillCrowns = Object.assign(j, NEWBRO_SWING_CROWNS);   /* v2.3.7165: + his swing's crowns (?newbro=1; newBro.js) */
       }).catch(() => {
         try { if (!n) recordCrash('sheet', 'crowns.json failed'); } catch (e) { /* telemetry */ }
         setTimeout(() => { if (!this._skillCrowns && !this._destroyed) _crowns(n + 1); }, [2000, 6000][n] || 20000);
@@ -4156,7 +4175,8 @@ export class EffectsRenderer {
          again -- those tables already own each facing's frame box, and a literal
          here is exactly the copy TRAPS §51 is about.  Both tables are built
          earlier in this constructor, so they are populated by now. */
-      for (const [_map, _fallbackPose] of [[this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
+      /* v2.3.7165: ?newbro=1, his swing is his own body and sword (newBroSwingFx.js): today's swing's shirt and armour never load beside it */
+      for (const [_map, _fallbackPose] of [[this._newSwing ? {} : this._swordCfg, 'swing'], [this._bowCfg, 'bowshot']]) {
         for (const _dirKey of Object.keys(_map)) {
           const _cfg = _map[_dirKey];
           const _gp = _cfg.gearPose || _fallbackPose;
@@ -5134,6 +5154,7 @@ export class EffectsRenderer {
     _placeStandInCapeOn(this.skillTraits, _gathering ? null : getCape(), dir, mirror,
       cwx, cwy, (data.fh - cr[1]) * Math.abs(sp.scale.y), sp, skillKey, belowSprite);
     placeSkillTraits(this.skillTraits, cwx, cwy, dir, mirror, scaleVal);
+    this._skillTraitsPlaced = true;
   }
 
   /**
@@ -5145,9 +5166,10 @@ export class EffectsRenderer {
     _bakeFrame++;
     if (this._remoteBodyCache && this._remoteBodyCache.size > REMOTE_BAKE_CACHE_MAX) _trimBakeCache(this._remoteBodyCache, this._bakes);
     if (this._remoteSheetCache && this._remoteSheetCache.size > REMOTE_BAKE_CACHE_MAX) _trimBakeCache(this._remoteSheetCache, this._bakes);
-    /* v2.3.867: hide the skill-stand-in traits up front; whichever stand-in is
-       active this frame (firemaking / chopper / cook) re-shows + places them. */
-    hideSkillTraits(this.skillTraits);
+    /* v2.3.867: defer hiding the skill-stand-in traits until after local
+       stand-ins run so an active stand-in never flips visible false -> true
+       in the same frame (which rebuilds Pixi's container draw list). */
+    this._skillTraitsPlaced = false;
     /* ═══ v2.3.2281: A CORPSE IS NOT DOING ANYTHING ═══
        Owner: "Make sure during death animation only that plays and character
        doesn't have any items frozen in place around it."
@@ -5233,6 +5255,7 @@ export class EffectsRenderer {
        once and the frame goes on. */
     try { this._updateFarmWork(S, now); }
     catch (e) { if (!this._farmWorkErr) { this._farmWorkErr = true; console.error('[effects] farm work threw', e && e.message); } }
+    if (!this._skillTraitsPlaced) hideSkillTraits(this.skillTraits);
     /* v2.3.1092: full-character harvest stand-ins for OTHER players
        (chop/cook/fire). Guarded like the remote attack stand-ins. */
     try { this._updateRemoteExtraction(S, now); } catch (e) { /* skip remote skill stand-in */ }
@@ -5256,9 +5279,10 @@ export class EffectsRenderer {
   /* ── Particles ── */
   /* v2.3.2331: one dot from the sprite pool.  Sprites are created on demand,
      parented to _dotLayer (v2.3.2336, see the constructor), and never destroyed
-     -- hidden when unused (see _hideSpareDots).  The cap is above the 400
-     hit-particle ceiling plus a few explosions' worth; past it a dot is simply
-     not drawn, which is what the old Graphics cap did too. */
+     -- parked at zero alpha/scale when unused (see _hideSpareDots) so the layer
+     never rebuilds its draw list.  The cap is above the 400 hit-particle
+     ceiling plus a few explosions' worth; past it a dot is simply not drawn,
+     which is what the old Graphics cap did too. */
   _dot(x, y, r, tint, alpha) {
     if (!this._dotPool) this._dotPool = [];
     if (this._dotUsed >= 700) return;
@@ -5276,17 +5300,14 @@ export class EffectsRenderer {
     sp.scale.set(sc, sc);
     if (sp.tint !== tint) sp.tint = tint;
     sp.alpha = alpha;
-    if (!sp.visible) sp.visible = true;
+    sp._live = true;
   }
 
   _hideSpareDots() {
     const pool = this._dotPool;
     if (!pool) return;
     const used = this._dotUsed || 0;
-    for (let i = used; i < pool.length; i++) {
-      const sp = pool[i];
-      if (sp && !sp.destroyed && sp.visible) sp.visible = false;
-    }
+    parkPoolTail(pool, used);
     /* QA probe (tools/qa/mp/mp-partpool.mjs): what the field cost this frame.
        Gated like every other per-frame probe (v2.3.2272) so a player never
        pays for it; the accessor is defined once, unguarded, so a scenario
@@ -5295,10 +5316,8 @@ export class EffectsRenderer {
       if (!window.__btParticleStats) window.__btParticleStats = () => window.__btParticles || null;
       if (window.__btProbe) {
         const ctx = this.particleGfx && this.particleGfx.context;
-        let vis = 0;
-        for (let i = 0; i < pool.length; i++) if (pool[i] && pool[i].visible) vis++;
         window.__btParticles = {
-          dots: used, pool: pool.length, visible: vis,
+          dots: used, pool: pool.length, visible: countLivePool(pool),
           gfxInstr: ctx && ctx.instructions ? ctx.instructions.length : -1,
         };
       }
@@ -5638,9 +5657,9 @@ export class EffectsRenderer {
       const age = (now - dmg.ts) / 1000;
       const ttl = dmg.ttl || 1.5;
       if (age > ttl) {
-        if (dmg._pixiText && !dmg._pixiText.destroyed) { dmg._pixiText.destroy(); }
-        if (dmg._pixiIcon && !dmg._pixiIcon.destroyed) { dmg._pixiIcon.destroy(); }
-        if (dmg._pixiSub  && !dmg._pixiSub.destroyed)  { dmg._pixiSub.destroy(); }
+        this._dmgBmpPool = _poolDmgText(this._dmgBmpPool, dmg._pixiText);
+        this._dmgIconPool = _poolDmgIcon(this._dmgIconPool, dmg._pixiIcon);
+        if (dmg._pixiSub && !dmg._pixiSub.destroyed) dmg._pixiSub.destroy();
         dmg._pixiText = null;
         dmg._pixiIcon = null;
         dmg._pixiSub  = null;
@@ -5736,6 +5755,7 @@ export class EffectsRenderer {
            rasterizing a fresh canvas — the pack-fight frame killer.  Tint
            colors the white fill; the black stroke stays black (0 x tint). */
         let text = null;
+        let reusedBmp = false;
         /* v2.3.5008: which font: the digits' (every damage number), or the
            words' for a message with a letter, unless it is drawn bigger than
            the words' bake allows (then classic Text, as before 1357) */
@@ -5748,10 +5768,9 @@ export class EffectsRenderer {
              PERMANENTLY for the session instead of taking the whole
              frame down on every subsequent popup. */
           try {
-            text = new BitmapText({
-              text: dmg.text,
-              style: { fontFamily: bmpFont, fontSize: bmpBake },
-            });
+            const got = acquireDmgBmp(this._dmgBmpPool, bmpFont, dmg.text, bmpBake, BitmapText);
+            text = got.text;
+            reusedBmp = got.reused;
             /* Bake is 2x — scale down to the popup size (crisp on retina).
                NOTE the spawn-pop animation below multiplies .scale; stash
                the base so it scales around this, not around 1. */
@@ -5760,8 +5779,9 @@ export class EffectsRenderer {
             text.tint = displayColor;
           } catch (e) {
             _dmgBmpReady = false;
-            if (text) { try { text.destroy(); } catch (e2) { /* best-effort */ } }
+            if (text && !reusedBmp) { try { text.destroy(); } catch (e2) { /* best-effort */ } }
             text = null;
+            reusedBmp = false;
           }
         }
         if (!text) {
@@ -5883,8 +5903,10 @@ export class EffectsRenderer {
            would otherwise push the offset positive and re-open the exact
            hole this fix closes. */
         dmg._stackOffset = hasNeighbor ? Math.min(0, ((highestY - Z * highestSp) - myY) / Z) : 0;
-        this.dmgLayer.addChild(text);
-        this.dmgTexts.push(text);
+        if (!reusedBmp) {
+          this.dmgLayer.addChild(text);
+          this.dmgTexts.push(text);
+        }
         dmg._pixiText = text;
         /* Icon: explicit dmg.iconKey wins; otherwise fall back to detecting
            gold from text pattern. Damage popups need an explicit iconKey
@@ -5898,7 +5920,7 @@ export class EffectsRenderer {
         }
         if (iconKey && (coinTex || POPUP_ICONS[iconKey])) {
           const tex = coinTex || POPUP_ICONS[iconKey];
-          const icon = new Sprite(tex);
+          const { icon, reused: reusedIcon } = acquireDmgIcon(this._dmgIconPool, tex, Sprite);
           icon.anchor.set(0, 0.5);
           /* v2.3.2212 (owner: "make the crit icon much larger (I can barely
              see it)").  The 22px cap was the whole reason: it applied
@@ -5918,7 +5940,7 @@ export class EffectsRenderer {
           icon.scale.set(Math.min(targetH / tex.height, _wide));
           /* v2.3.3192: its popup-px scale, drawn x Z each frame (below) */
           icon._popupScale = icon.scale.x;
-          this.dmgLayer.addChild(icon);
+          if (!reusedIcon) this.dmgLayer.addChild(icon);
           dmg._pixiIcon = icon;
           /* v2.3.2996: QA -- which icons the numbers were actually drawn with
              (mp-elemhits), house style: armed by the harness only */
@@ -6110,46 +6132,20 @@ export class EffectsRenderer {
 
   /* ── Atmosphere ── */
   _updateAtmosphere(S, viewW, viewH, now) {
-    const gfx = this.atmosphereGfx;
-    clearIfDrawn(gfx);   /* v2.3.3339 */
-
     const zone = ZONES[S.currentZone];
-    if (zone?.atmosphere) {
-      if (zone.atmosphere.tint) {
-        gfx.rect(0, 0, viewW, viewH);
-        gfx.fill({ color: 0x000000, alpha: 0.05 });
-      }
-      if (zone.atmosphere.vignette) {
-        gfx.rect(0, 0, viewW, 30);
-        gfx.fill({ color: 0x000000, alpha: 0.1 });
-        /* v2.3.1239: owner feedback — the BOTTOM vignette strip is removed.
-           The atmosphere layer is screen-space and the world canvas ends at
-           bottom:var(--dash-h) (butted against the BottomDashboard), so this
-           30px-tall 10%-black band sat directly on the dashboard's top edge
-           and read as a faint gray "phantom XP bar" hovering above the band —
-           the SECOND source of the bar the v2.3.1238 boxShadow removal killed
-           in town (it only reappeared in zones with atmosphere.vignette, i.e.
-           outside town; pixel-probed and confirmed by isolating this layer).
-           The TOP vignette stays: it darkens the real top screen edge (sky
-           framing) and is nowhere near the dashboard. */
-      }
-    }
-    if (S._dayNightCache?.nightAlpha > 0) {
-      const isNight = S._dayNightCache.isNight;
-      const color = isNight ? 0x0a0a28 : 0x28140a;
-      gfx.rect(0, 0, viewW, viewH);
-      gfx.fill({ color, alpha: S._dayNightCache.nightAlpha });
-    }
-
-    // Depth darkness
-    const depth = S._currentDepth;
-    if (depth && depth !== 'shallow' && S.currentZone !== 'town') {
-      const depthAlpha = { mid: 0.1, deep: 0.2, abyss: 0.35, core: 0.5 }[depth] || 0;
-      if (depthAlpha > 0) {
-        gfx.rect(0, 0, viewW, viewH);
-        gfx.fill({ color: 0x000000, alpha: depthAlpha });
-      }
-    }
+    const atmo = zone && zone.atmosphere;
+    const dn = S._dayNightCache;
+    const nightAlpha = (dn && dn.nightAlpha > 0) ? Math.round(dn.nightAlpha * 1000) : 0;
+    const isNight = nightAlpha > 0 ? (dn.isNight ? 1 : 0) : 0;
+    const depth = (S._currentDepth && S._currentDepth !== 'shallow' && S.currentZone !== 'town') ? S._currentDepth : '';
+    const hasTint = !!(atmo && atmo.tint);
+    const hasVignette = !!(atmo && atmo.vignette);
+    const sig = (hasTint ? '1' : '0') + '|' + (hasVignette ? '1' : '0')
+      + '|' + nightAlpha + '|' + isNight + '|' + depth + '|' + viewW + '|' + viewH;
+    if (this._atmoSig === sig) return;
+    this._atmoSig = sig;
+    /* v2.3.1239: top vignette only (bottom vignette created phantom bar above dashboard). */
+    drawAtmosphereOverlay(this.atmosphereGfx, hasTint, hasVignette, nightAlpha > 0 ? dn.nightAlpha : 0, isNight, depth, viewW, viewH);
   }
 
   /* ── Projectiles (arrows, staff bolts, remote) ── */
@@ -9850,7 +9846,8 @@ export class EffectsRenderer {
        children would leak in the lootLayer (visible as a "stuck"
        slime remnant splat after pickup). */
     if (!this._knownLoot) this._knownLoot = new Set();
-    const activeLoot = new Set();
+    const activeLoot = this._activeLootSet || (this._activeLootSet = new Set());
+    activeLoot.clear();
 
     for (let i = loot.length - 1; i >= 0; i--) {
       const l = loot[i];
@@ -9897,8 +9894,11 @@ export class EffectsRenderer {
       const hR = lootHop(l, 'remnant', _la), hC = lootHop(l, 'coin', _la), hS = lootHop(l, 'shard', _la);
       /* v2.3.2773: each item's spot in the pile's circle (pileLayout), rarest
          nearest the middle; the remains are the middle */
-      const _pk = [];
-      if (Array.isArray(l.armor) && !l.armorClaimed) l.armor.forEach((a, i) => { if (a) _pk.push('armor' + i); });
+      const _pk = this._lootPkScratch || (this._lootPkScratch = []);
+      _pk.length = 0;
+      if (Array.isArray(l.armor) && !l.armorClaimed) {
+        for (let ai = 0; ai < l.armor.length; ai++) if (l.armor[ai]) _pk.push('armor' + ai);
+      }
       if (l.gem && !l.inventoryClaimed) _pk.push('gem');
       if (l.hasWeapon && !l.weaponClaimed) _pk.push('weapon');
       if (l.shard) _pk.push('shard');
@@ -10381,10 +10381,9 @@ export class EffectsRenderer {
     if (!this._printPool) this._printPool = [];
     const pool = this._printPool;
     if (!frames || !frames.length) {
-      /* No art for this zone (or it has been freed on the way out): hide the
-         pool rather than destroying it.  Hiding costs nothing and keeps a
-         zone re-entry from re-allocating the whole pool. */
-      for (let i = 0; i < pool.length; i++) if (pool[i]) pool[i].visible = false;
+      /* No art for this zone (or it has been freed on the way out): park the
+         pool at zero alpha/scale rather than destroying or toggling visible. */
+      parkPoolTail(pool, 0);
       return;
     }
     for (let i = 0; i < nPrints; i++) {
@@ -10397,7 +10396,7 @@ export class EffectsRenderer {
         this.splatLayer.addChild(sp);
         pool[i] = sp;
       }
-      if (age >= PRINT_TTL_MS) { sp.visible = false; continue; }
+      if (age >= PRINT_TTL_MS) { parkSprite(sp); continue; }
       /* ROTATION HAS A +PI/2, AND IT IS NOT OPTIONAL.
          The art is drawn with the TOES POINTING NORTH (-y) -- measured, not
          assumed: split frame 0 in half and the top is 87px of ink against the
@@ -10420,9 +10419,9 @@ export class EffectsRenderer {
          frame leaves rather than popping out. */
       const t = age / PRINT_TTL_MS;
       sp.alpha = PRINT_ALPHA * (t < 0.66 ? 1 : 1 - (t - 0.66) / 0.34);
-      sp.visible = true;
+      sp._live = true;
     }
-    for (let i = nPrints; i < pool.length; i++) if (pool[i]) pool[i].visible = false;
+    parkPoolTail(pool, nPrints);
   }
 
   /* ── Ground Splatter ── */
@@ -10432,8 +10431,9 @@ export class EffectsRenderer {
      fade over their last 2s now, so alpha changes every frame — and 80
      sprite property writes are cheaper than the full Graphics rebuild
      the early-out was guarding.  Pool never exceeds the cap (the array
-     is capped at 80 by every writer); surplus sprites hide, not destroy,
-     so a busy fight doesn't churn allocations.  TTL lockstep:
+     is capped at 80 by every writer); surplus sprites park at zero
+     alpha/scale instead of toggling visible or destroying, so a busy fight
+     doesn't churn allocations or rebuild Pixi draw lists.  TTL lockstep:
      stateCleanup.js filters at GROUND_DECAL_MS. */
   _updateGroundSplatter(S) {
     const splatters = S.groundSplatter || [];
@@ -10504,15 +10504,11 @@ export class EffectsRenderer {
       const k = Math.max(0, Math.min(1, (GROUND_DECAL_MS - age) / DECAL_FADE_MS));
       sp.alpha = 0.72 * k;
       ha.alpha = 0.30 * k;
-      if (!sp.visible) sp.visible = true;
-      if (!ha.visible) ha.visible = true;
+      sp._live = true;
+      ha._live = true;
     }
-    for (let i = splatters.length; i < pool.length; i++) {
-      if (pool[i] && !pool[i].destroyed && pool[i].visible) pool[i].visible = false;
-    }
-    for (let i = splatters.length; i < halos.length; i++) {
-      if (halos[i] && !halos[i].destroyed && halos[i].visible) halos[i].visible = false;
-    }
+    parkPoolTail(pool, splatters.length);
+    parkPoolTail(halos, splatters.length);
   }
 
   /* ── v2.3.2200: material hit-debris bursts ──
@@ -13513,31 +13509,15 @@ export class EffectsRenderer {
     /* v2.3.3666: the peers lighting a fire this frame (their light's fire,
        for campfireFx); a light not drawn this frame is let go below */
     if (!this._peerLights) this._peerLights = new Map();
-    const _litNow = new Set();
-    /* hide every pooled sprite up front; the active ones re-show below. */
+    const _litNow = this._litNowSet || (this._litNowSet = new Set());
+    _litNow.clear();
+    /* v2.3.7193: defer hiding pooled sprites until after active peers are placed
+       so an active gatherer never flips visible false -> true in the same frame. */
     for (const ent of pool.values()) {
       /* v2.3.2858: was this peer's figure drawn last frame?  (The clock below.) */
       ent._wasOn = !!ent._onNow;
       ent._onNow = false;
-      if (ent.chop) ent.chop.visible = false;
-      if (ent.cook) ent.cook.visible = false;
-      if (ent.cookInk) ent.cookInk.visible = false;   /* v2.3.2856 */
-      if (ent.fire) ent.fire.visible = false;
-      if (ent.fireInk) ent.fireInk.visible = false;   /* v2.3.2858 */
-      /* v2.3.2146: the gear rides the same pool entry, so it hides with it --
-         otherwise a peer who stops making fire leaves their shirt standing
-         there. */
-      if (ent.gear) { ent.gear.legs.visible = false; ent.gear.shirt.visible = false; ent.gear.chest.visible = false; }
-      /* v2.3.1574: the head traits ride the same pool entry, so they have to
-         drop with the figure — otherwise a peer's hat hangs in the air after
-         they stop cooking, or follows them into another zone. */
-      if (ent.traits) hideSkillTraits(ent.traits);
-      /* v2.3.3439: and a peer's farmer, which has its own (_drawPeerFarmer) */
-      if (ent.farm) {
-        for (const k of FARM_PEER_LAYERS) ent.farm[k].visible = false;
-        if (ent.farm.fig) ent.farm.fig.visible = false;   /* v2.3.3697 */
-        hideSkillTraits(ent.farm.traits);
-      }
+      ent._activeCode = null;
     }
     /* drawn-height / frame cadence -- copied from the LOCAL figures so a remote
        gatherer reads at the same size: chopper (_updateExtractionCue, 112px @
@@ -13551,7 +13531,7 @@ export class EffectsRenderer {
        _placeSkillTraitsOn('chop', …, 'east') call in _updateExtractionCue),
        cook and fire face south.  Getting this wrong puts a peer's hat on
        sideways rather than not at all, which is harder to spot. */
-    const SPEC = {
+    const SPEC = this._remoteExSpec || (this._remoteExSpec = {
       /* v2.3.1710: re-synced with the LOCAL figures, which is what this table
          has always claimed to be.  chop drifted when v2.3.1476 took the local
          chopper 112 -> 95 (owner: -15%) and never updated the copy here, so a
@@ -13616,7 +13596,7 @@ export class EffectsRenderer {
          those colours gathers in view, all of them within one 16 MB
          allowance, on the graphics chip only, released 15 s after; see
          PEER_FIG_BUDGET for the numbers and _peerFigure for the rules. */
-    };
+    });
     for (const id in others) {
       const o = others[id];
       if (!o || o._isDead) continue;
@@ -13626,7 +13606,12 @@ export class EffectsRenderer {
       if (!_farmEx && code !== 'chop' && code !== 'cook' && code !== 'fire') continue;
       if ((o.zone || o.z || 'town') !== zone) continue;
       if (_peerNotDrawn(S, id)) continue;   /* v2.3.3241: not drawn, nor is their stand-in */
-      if (_farmEx) { this._drawPeerFarmer(S, id, o, code, _farmEx, now, pool); continue; }
+      if (_farmEx) {
+        this._drawPeerFarmer(S, id, o, code, _farmEx, now, pool);
+        const _fe = pool.get(id);
+        if (_fe && _fe._onNow) _fe._activeCode = 'farm';
+        continue;
+      }
       const spec = SPEC[code];
       const ox = (o.renderX != null ? o.renderX : o.x) || 0;
       const oy = (o.renderY != null ? o.renderY : o.y) || 0;
@@ -13715,6 +13700,7 @@ export class EffectsRenderer {
         ent._fireAt = code === 'fire' ? { x: ox, y: oy } : null;
       }
       ent._onNow = true;
+      ent._activeCode = code;
       const _base = spec.from || 0;
       /* v2.3.3314: the frames of the figure drawn -- the lumberjack's are the
          twelve played (from 12, count 12) of his 24 slots */
@@ -13822,7 +13808,7 @@ export class EffectsRenderer {
           strikeAt: ent._exStart + FIRE_STRIKE_FRAME * FIRE_FRAME_MS });
         _litNow.add(String(id));
       }
-      sp.visible = true;
+      if (!sp.visible) sp.visible = true;
       /* v2.3.2856: a drawn peer's cook gets their drawings' layer over the
          shared figure, on the same frame of the matching strip (_peerCookInk).
          Its sprite goes straight above the body in the layer -- their clothes
@@ -13843,7 +13829,9 @@ export class EffectsRenderer {
           ik.texture = _cit;
           ik.scale.set(sp.scale.x, sp.scale.y);
           ik.x = sp.x; ik.y = sp.y;
-          ik.visible = true;
+          if (!ik.visible) ik.visible = true;
+        } else if (ent.cookInk && ent.cookInk.visible) {
+          ent.cookInk.visible = false;
         }
         ent._cookInk = !!_ci;    /* for remoteSkillProbe */
         sp._cookK = _fiClamped;  /* for mp-cookink, as on the local figure */
@@ -13866,7 +13854,9 @@ export class EffectsRenderer {
           ik.texture = _fkt;
           ik.scale.set(sp.scale.x, sp.scale.y);
           ik.x = sp.x; ik.y = sp.y;
-          ik.visible = true;
+          if (!ik.visible) ik.visible = true;
+        } else if (ent.fireInk && ent.fireInk.visible) {
+          ent.fireInk.visible = false;
         }
         ent._fireInk = !!_fk;    /* for remoteSkillProbe */
         sp._fireK = _fiClamped;  /* for mp-fireink, as on the local figure */
@@ -13913,7 +13903,7 @@ export class EffectsRenderer {
         }
         const _placeGear = (slot) => (spr, tex) => {
           if (!spr) return;
-          if (!tex) { spr.visible = false; return; }
+          if (!tex) { if (spr.visible) spr.visible = false; return; }
           spr.anchor.set(0.5, 1);
           spr.texture = tex;
           if (code === 'fire') {
@@ -13943,7 +13933,7 @@ export class EffectsRenderer {
             spr.x = sp.x;
             spr.y = sp.y;
           }
-          spr.visible = true;
+          if (!spr.visible) spr.visible = true;
         };
         /* fire's registration offsets were measured per BODY frame, so it keeps
            the body index; the other two index their own 12-frame strips. */
@@ -13972,7 +13962,9 @@ export class EffectsRenderer {
         if (ent.gear.legs) ent.gear.legs.tint = gearTint(_eq.legs);
         if (ent.gear.chest) ent.gear.chest.tint = gearTint(_eq.chest);
       } else if (ent.gear) {
-        ent.gear.legs.visible = false; ent.gear.shirt.visible = false; ent.gear.chest.visible = false;
+        if (ent.gear.legs.visible) ent.gear.legs.visible = false;
+        if (ent.gear.shirt.visible) ent.gear.shirt.visible = false;
+        if (ent.gear.chest.visible) ent.gear.chest.visible = false;
       }
       /* v2.3.1574 (owner: "doesn't reflect any trait items worn by them").
          The LOCAL figures composite the player's hair/beard/hat onto the
@@ -14002,7 +13994,7 @@ export class EffectsRenderer {
       };
       this._placeSkillTraitsOnFor(code, sp, fi, spec.traitDir, false, looks, ent.traits);
     }
-    /* reap sprites for peers who left the room. */
+    /* hide inactive stand-ins / parts and reap sprites for peers who left the room. */
     for (const [id, ent] of pool) {
       if (!others[id]) {
         /* chop, cook and its ink (v2.3.2856), fire and its ink (v2.3.2858);
@@ -14014,7 +14006,9 @@ export class EffectsRenderer {
         for (const sp of peerEntSprites(ent)) { if (!sp.destroyed) sp.destroy(); }
         if (ent.farm) this._destroyPeerFarmer(ent);   /* v2.3.3439 */
         pool.delete(id);
+        continue;
       }
+      hidePeerExEntry(ent, ent._onNow ? ent._activeCode : null, FARM_PEER_LAYERS, hideSkillTraits);
     }
     /* v2.3.2855: release the drawn peers' lumberjacks nobody has drawn for a
        while -- they left, stopped chopping, or changed zone (see _peerChopFrames).
@@ -14890,6 +14884,7 @@ export class EffectsRenderer {
         spx.visible = true;
         activeSlash.add(id);
       }
+      if (this._newSwing) { drawNewBroSwingPeer(this, S, id, o, elapsed / SWORD_SWING_MS, ang, active); continue; }   /* v2.3.7165: ?newbro=1 -- theirs his too (newBroSwingFx.js) */
       const sdx = Math.cos(ang), sdy = Math.sin(ang);
       const dir4 = Math.abs(sdx) >= Math.abs(sdy) ? (sdx >= 0 ? 'east' : 'west') : (sdy >= 0 ? 'south' : 'north');
       const fmap = this._swordFacing[dir4];
@@ -15113,7 +15108,8 @@ export class EffectsRenderer {
     const REMOTE_BOW_FOOT_DY = 0;
     if (!this._remoteBowSprites) this._remoteBowSprites = new Map();
     const others = (S && S.others) || {};
-    const active = new Set();
+    const active = this._remoteBowActiveSet || (this._remoteBowActiveSet = new Set());
+    active.clear();
     /* v2.3.2920: which facings can draw a peer's block pose, for
        entityRenderer's decision NEXT frame -- it hides a blocking peer's
        walking body only for a pose this renderer can draw, the S._bowArtReady
@@ -15162,7 +15158,12 @@ export class EffectsRenderer {
           ? Math.max(0, Math.min(n - 2, Math.floor((elapsed / BOW_RELEASE_MS) * (n - 1))))
           : n - 1);
       const set = this._ensureRemoteBowSet(id);
-      set.shieldLo.visible = false; set.offLo.visible = false; set.offHi.visible = false; set.shieldHi.visible = false;   /* v2.3.2920: parked, as yours are */
+      if (!_blk) {
+        if (set.shieldLo.visible) set.shieldLo.visible = false;
+        if (set.offLo.visible) set.offLo.visible = false;
+        if (set.offHi.visible) set.offHi.visible = false;
+        if (set.shieldHi.visible) set.shieldHi.visible = false;   /* v2.3.2920: parked when not blocking */
+      }
       const sp = set.body;
       const anchorY = cfg.feetY / cfg.fh;
       /* ═══ v2.3.1749: SCALE WITH THE BODY YOU ARE STANDING IN FOR ═══
@@ -15272,10 +15273,7 @@ export class EffectsRenderer {
     }
     for (const [id, set] of this._remoteBowSprites) {
       if (active.has(id)) continue;
-      set.body.visible = set.shirt.visible = set.chest.visible = set.legs.visible = set.weapon.visible = false;
-      set.jogLegs.visible = set.jogLegsGear.visible = false;
-      set.shieldLo.visible = set.offLo.visible = set.offHi.visible = set.shieldHi.visible = false;   /* v2.3.2920 */
-      hideSkillTraits(set.traits);
+      hidePeerBowSet(set, hideSkillTraits);
       if (!others[id]) {
         /* v2.3.3459: every trait (the sword set's note) */
         for (const s of [set.shieldLo, set.offLo, set.offHi, set.shieldHi, set.jogLegs, set.jogLegsGear, set.body, set.shirt, set.legs, set.chest, set.weapon, ...Object.values(set.traits)]) {   /* v2.3.2361; v2.3.2643: + eyestyle; v2.3.2682: + species */
@@ -15341,8 +15339,10 @@ export class EffectsRenderer {
         sh.x = sp.x + Math.cos(b.ang) * R;
         sh.y = sp.y - (bodyH || STANDIN_REF_BODY_H) * 0.5 + Math.sin(b.ang) * R;
       }
-      sh.visible = true;
+      if (!sh.visible) sh.visible = true;
       shield = { x: +sh.x.toFixed(1), y: +sh.y.toFixed(1), w: +Math.abs(sh.width).toFixed(1), mirror: !!b.mirror, viaHand: !!hand };
+    } else if (set.shieldLo.visible) {
+      set.shieldLo.visible = false;
     }
     /* The NEAR side, at the hand entityRenderer found on the peer's display
        (the point your own shield sits on), carried over in world units. */
@@ -15359,15 +15359,21 @@ export class EffectsRenderer {
       sh.tint = 0xffffff;
       sh.x = nr.x;
       sh.y = nr.y;
-      sh.visible = true;
+      if (!sh.visible) sh.visible = true;
       front = { x: +sh.x.toFixed(1), y: +sh.y.toFixed(1), w: +Math.abs(sh.width).toFixed(1),
         aboveBody: !!(sh.parent && sp.parent === sh.parent && sh.parent.getChildIndex(sh) > sh.parent.getChildIndex(sp)) };
+    } else if (set.shieldHi.visible) {
+      set.shieldHi.visible = false;
     }
     const probe = typeof window !== 'undefined' && !!window.__btProbe;
     const off = BLOCK_OFFHAND_ENABLED
       ? this._placeOffHandWeapon(set.offLo, set.offHi, { type: o.wpnType, gearBase: o.wpnMat || undefined },
           dir8, fmap, cfg, sp, sgn, s, bodyH || STANDIN_REF_BODY_H, probe)
       : null;
+    if (!off) {
+      if (set.offLo.visible) set.offLo.visible = false;
+      if (set.offHi.visible) set.offHi.visible = false;
+    }
     /* QA probe (mp-peerblock), armed only and null-prototype as its siblings
        (__btPeerShield): what the watcher drew for this peer's block. */
     if (probe) {
@@ -15527,6 +15533,7 @@ export class EffectsRenderer {
       spx.alpha = 0.95;
       spx.visible = true;
     }
+    if (this._newSwing) return drawNewBroSwing(this, S, (now - (S.swingTimer || now)) / SWORD_SWING_MS);   /* v2.3.7165: ?newbro=1 -- his swing, in all eight directions (newBroSwingFx.js) */
     /* entityRenderer published the active facing; resolve it to a sheet + mirror. */
     let fmap = this._swordFacing[S._swordSwingDir];
     if (!fmap) return;
@@ -15896,7 +15903,9 @@ export class EffectsRenderer {
     const hand = (over && over.hand) || off.hand;
     spr.x = sp.x + (hand[0] + dx - cfg.fw / 2) * sgn;
     spr.y = sp.y + (hand[1] + dy - cfg.feetY) * s;
-    spr.visible = true;
+    const otherSpr = behind ? hi : lo;
+    if (otherSpr && otherSpr.visible) otherSpr.visible = false;
+    if (!spr.visible) spr.visible = true;
 
     /* QA probe (mp-blockweapon): a headless run cannot read the WebGL canvas,
        and "is the sword in the back hand" is a question about a point, a side
@@ -18074,32 +18083,14 @@ export class EffectsRenderer {
     this.splatGfx.clear();
     /* v2.3.2200: tear down the decal sprite pool + in-flight debris the
        same way (removeChild-before-destroy, the v8 zombie defence). */
-    if (this._splatPool) {
-      for (const sp of this._splatPool) {
-        if (sp && !sp.destroyed) { if (sp.parent) sp.parent.removeChild(sp); sp.destroy(); }
-      }
-      this._splatPool = [];
-    }
+    if (this._splatPool) this._splatPool = destroySpritePool(this._splatPool, null);
     /* v2.3.2843: the material hit reaction's pieces (pooled; since v2.3.3152
        the pools' sprites are destroyed here too, not only hidden) */
     if (this._hitFx) this._hitFx.clear();
     /* v2.3.2760: and the cook's smoke puffs. */
-    if (this._cookSmoke) {
-      for (const p of this._cookSmoke) {
-        if (p.sp && !p.sp.destroyed) { if (p.sp.parent) p.sp.parent.removeChild(p.sp); p.sp.destroy(); }
-      }
-      this._cookSmoke = [];
-    }
+    if (this._cookSmoke) this._cookSmoke = destroySpritePool(this._cookSmoke, 'sp');
     /* v2.3.2217: and the snowball bursts. */
-    if (this._snowballBursts) {
-      for (const fx of this._snowballBursts) {
-        if (fx.sp && !fx.sp.destroyed) {
-          if (fx.sp.parent) fx.sp.parent.removeChild(fx.sp);
-          fx.sp.destroy();
-        }
-      }
-      this._snowballBursts = [];
-    }
+    if (this._snowballBursts) this._snowballBursts = destroySpritePool(this._snowballBursts, 'sp');
     this.nodeGfx.clear();
     if (this._wheelFish) this._wheelFish.clear();   /* v2.3.3012 */
     if (this._landAuras) this._landAuras.clear();   /* v2.3.3402 */
@@ -18110,8 +18101,11 @@ export class EffectsRenderer {
     if (this._wheelSigns) this._wheelSigns.clear();   /* v2.3.3062 */
     this.flashOverlay.clear();
     this.atmosphereGfx.clear();
+    this._atmoSig = null;
     for (const t of this.dmgTexts) t.destroy();
     this.dmgTexts = [];
+    this._dmgBmpPool = null;
+    this._dmgIconPool = null;
     if (this._dropLines) this._dropLines.clear();   /* v2.3.3627 */
     if (this._elemWindup) this._elemWindup.clear();   /* v2.3.3619 */
     if (this._waterAttack) this._waterAttack.clear();   /* v2.3.4355 */
@@ -18119,23 +18113,7 @@ export class EffectsRenderer {
     /* Icons live on dmg entries (dmg._pixiIcon) which are owned by
        game state, not this list. Walking the dmgLayer is the most
        reliable way to drop any orphaned icon Sprites on clear. */
-    for (let i = this.dmgLayer.children.length - 1; i >= 0; i--) {
-      const c = this.dmgLayer.children[i];
-      if (c instanceof Sprite && !c.destroyed) c.destroy();
-    }
-    for (const [, entry] of this.chatTexts) {
-      /* Entry shape changed (now { container, bg, text, ... }); destroy the
-         container which cascades to its children. */
-      if (entry && entry.container && !entry.container.destroyed) {
-        entry.container.destroy({ children: true });
-      }
-    }
-    this.chatTexts.clear();
-    /* v2.3.3391: the emotes' emoji */
-    for (const [, entry] of this._emotePops) {
-      if (entry && entry.text && !entry.text.destroyed) entry.text.destroy();
-    }
-    this._emotePops.clear();
+    clearEffectsOverlays(this.dmgLayer, this.chatTexts, this._emotePops, Sprite);
     if (this._levelText) { this._levelText.destroy(); this._levelText = null; }
   }
 }

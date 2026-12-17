@@ -263,7 +263,7 @@ import { noteMoveCaps } from '@/game/monsterMoves.js';   /* v2.3.4011 */
 import { t2OnStateSync } from '@/game/tradeSlot.js';   /* v2.3.4362: the trade window never outlives its server */
 import { rejoinClear, duelResume } from '@/game/rejoinSlots.js';   /* v2.3.4382: a rejoin clears the duel and trade the worker says again */
 import { sw, pageAddress } from '@/game/switches.js';   /* v2.3.5742: the page's one reader (card T2) */
-import { monsterById, nodeById } from './entityIndex.js';   /* v2.3.7181: O(1) lazy entity lookup */
+import { monsterById, nodeById, lootById } from './entityIndex.js';   /* v2.3.7181: O(1) lazy entity lookup */
 import { syncRpgState } from './rpgSync.js';   /* v2.3.7181: microtask-coalesced RPG state sync */
 /* v2.3.3689: what your head wears and its colours, as one string -- the
    state_sync record apply tells BroTown when it changed (the 'bt-own-look'
@@ -983,19 +983,17 @@ export function setupWebSocket(ctx) {
            the-RAF spike pattern we captured in v2.1.65). */
         var _wsType = msg.type;
         var _wsDone = function _wsDone() {
-          var _wsMs = performance.now() - _wsStart;
+          var _wsNow = performance.now();
+          var _wsMs = _wsNow - _wsStart;
+          if (_wsMs <= 5) return;
           if (!ws._slowLog) ws._slowLog = { lastT: 0, worst: 0, worstType: '' };
-          if (_wsMs > 5) {
-            if (_wsMs > ws._slowLog.worst) { ws._slowLog.worst = _wsMs; ws._slowLog.worstType = _wsType; }
-            if (window.perfTracker && window.perfTracker.recordExternal) {
-              window.perfTracker.recordExternal('ws.' + _wsType, _wsMs);
-            }
+          if (_wsMs > ws._slowLog.worst) { ws._slowLog.worst = _wsMs; ws._slowLog.worstType = _wsType; }
+          if (window.perfTracker && window.perfTracker.recordExternal) {
+            window.perfTracker.recordExternal('ws.' + _wsType, _wsMs);
           }
-          if (performance.now() - ws._slowLog.lastT > 500 && ws._slowLog.worst > 5) {
-             
+          if (window.__btPerfLog && _wsNow - ws._slowLog.lastT > 500 && ws._slowLog.worst > 5) {
             console.warn('[bt-ws-slow]', { ms: +ws._slowLog.worst.toFixed(1), type: ws._slowLog.worstType });
-             
-            ws._slowLog.lastT = performance.now();
+            ws._slowLog.lastT = _wsNow;
             ws._slowLog.worst = 0;
             ws._slowLog.worstType = '';
           }
@@ -1314,114 +1312,37 @@ export function setupWebSocket(ctx) {
                            between bumps.  This stamp gives the
                            renderer a direct "server pushed a new
                            position this recently" signal. */
+                        var _tickNow = Date.now();
                         if (md.x !== localM.x || md.y !== localM.y) {
-                          localM._lastPosChangeAt = Date.now();
+                          localM._lastPosChangeAt = _tickNow;
                         }
                         localM.x = md.x;
                         localM.y = md.y;
                       }
+                      var _mNow = Date.now();
                       localM.curHp = md.hp;
-                      /* v2.3.1735: adopt the worker's STUN clock (tick.js
-                         sends `st` only while it is live).  Absolute epoch
-                         ms, the same shape the local AI already writes for
-                         its own stuns, so the renderer's stunActive test and
-                         the star ring read one field either way.
-                         MAX, never assignment: a local block-stun
-                         (monsterCombat blockStunMs) may be running on this
-                         monster too, and letting a shorter server clock
-                         overwrite a longer local one would cut a stun the
-                         player can see short.  When `st` is absent the
-                         worker's stun has expired — but we do NOT clear,
-                         because that same absence is what a purely local
-                         stun looks like, and clearing here would delete it
-                         every tick. */
-                      if (typeof md.st === 'number' && md.st > Date.now()) {
+                      if (typeof md.st === 'number' && md.st > _mNow) {
                         localM._stunUntil = Math.max(localM._stunUntil || 0, md.st);
                       }
-                      /* v2.3.2221: the burrow phase, for JOINERS AND RESYNCS.
-                         The monster_ability events drive the animation for
-                         anyone present when it starts; this is what saves the
-                         player who arrives mid-pile, who would otherwise see
-                         an ordinary snowman shrugging off every hit — a
-                         mechanic that reads as a bug.  Only set when we do not
-                         already have the phase, so it never fights the events'
-                         finer timing. */
-                      /* v2.3.2224: a slime mid-swell, for joiners and
-                         resyncs.  Without it you can walk up to a slime
-                         standing at 0 hp with no warning at all, and the
-                         first thing you learn about the mechanic is 60
-                         damage. _burstFrom is set to NOW rather than
-                         back-dated: the swell then plays out over whatever
-                         is left of the fuse instead of snapping to full
-                         size, which is the honest read of "it is about to
-                         go off". */
-                      if (typeof md.bu === 'number' && md.bu > Date.now() && !localM._burstUntil) {
+                      if (typeof md.bu === 'number' && md.bu > _mNow && !localM._burstUntil) {
                         localM._burstUntil = md.bu;
-                        localM._burstFrom = Date.now();
+                        localM._burstFrom = _mNow;
                         localM._burstScale = localM._burstScale || 3.5;
                       }
-                      /* ═══ v2.3.2295: "IT JUST NOTICED YOU" IS A TRANSITION ═══
-                         The worker sends `tg` -- the id of the player this
-                         monster is chasing -- only while it has one. Compared
-                         against the LAST value we held, not against nothing:
-                         a monster that was already coming for you when you
-                         first laid eyes on it has not just noticed you, and
-                         flashing for it would fire the cue for the whole zone
-                         on every join. `_tgPrev` is seeded from the snapshot
-                         (state_sync / zone_monsters) precisely so that first
-                         sighting is a baseline rather than an edge.
-
-                         _aggroTs is the EXISTING field entityRenderer's notice
-                         cue reads, written by the local AI since the local-AI
-                         days. Reviving it rather than adding a parallel one
-                         means the cue works identically in a local-AI zone and
-                         a server zone -- and it is why this is three lines
-                         rather than a new renderer.
-
-                         `_aggroed` is deliberately NOT set. It drives a
-                         separate always-on threat arrow above the head, which
-                         is a different mark from the notice flash and would
-                         put a second permanent chevron over every chasing
-                         monster -- exactly the "two marks on one monster"
-                         the last four versions have been unpicking. */
                       if (md.tg !== undefined) {
                         var _tgPrev = localM._tgPrev;
                         if (md.tg === S.myId && _tgPrev !== undefined && _tgPrev !== S.myId) {
-                          localM._aggroTs = Date.now();
-                          /* v2.3.3340: and it calls -- the fire goblin's rawr, the
-                             skeleton's rattle, the slime's bounce, the snowman's
-                             snarl -- on the same edge as the "!" */
+                          localM._aggroTs = _mNow;
                           try { monsterNoticed(S, localM, localM._aggroTs); } catch (e) { /* sound only */ }
                         }
                         localM._tgPrev = md.tg;
-                        /* Keep the plain field in step with the wire too. The
-                           snapshot maps copy `tg` off the spread, so without
-                           this it would freeze at whatever the zone snapshot
-                           said and read as a stale answer to "who is this
-                           monster chasing" -- which is exactly how the first
-                           cut of mp-moncue came to see tg:null on a monster
-                           that was, at that instant, chasing the player. */
                         localM.tg = md.tg;
-                        /* ═══ AND IT CLEARS A STUCK THREAT ARROW ═══
-                           `_aggroed` drives a separate orange arrow on the
-                           monster's body (entityRenderer, `threatArrow`). In a
-                           server zone the local AI that used to clear it never
-                           runs -- but ONE writer is not behind that gate: the
-                           retaliation stamp on being hit (monsterCombat.js and
-                           projectiles.js). So every monster you have ever hit
-                           in a server zone has worn that arrow permanently,
-                           with nothing anywhere able to take it off.
-                           CLEARED HERE, NEVER SET. Setting it from `tg` would
-                           light the arrow on every chasing monster -- a fourth
-                           mark on a head that now carries three, which is the
-                           clutter the last five versions have been unpicking.
-                           This only ends a state that could not end. */
                         if (md.tg !== S.myId) localM._aggroed = false;
                       }
                       if (typeof md.ph === 'string' && md.ph && localM._burPhase !== md.ph) {
                         localM._burPhase = md.ph;
-                        localM._burFrom = localM._burFrom || Date.now();
-                        localM._burUntil = Math.max(localM._burUntil || 0, Date.now() + 400);
+                        localM._burFrom = localM._burFrom || _mNow;
+                        localM._burUntil = Math.max(localM._burUntil || 0, _mNow + 400);
                         localM._invulnerable = md.ph === 'pile';
                       }
                       /* Don't overwrite maxHp — it stays at the spawn value */
@@ -1470,7 +1391,7 @@ export function setupWebSocket(ctx) {
                             xp: 0,
                             skull: localM.type,
                             skullEmoji: '🦴',
-                            ts: Date.now(),
+                            ts: _mNow,
                             shard: _shardA,
                           });
                         }
@@ -2730,9 +2651,8 @@ export function setupWebSocket(ctx) {
               var _rjTransient = msg.payload.reason === 'dead' || msg.payload.reason === 'disconnected' ||
                 msg.payload.reason === 'no-ps' || msg.payload.reason === 'no-loot-zone';
               if ((msg.payload.reason === 'out-of-range' || _rjPermanent || _rjTransient) && msg.payload.lootId && S.groundLoot) {
-                for (var _rjI = 0; _rjI < S.groundLoot.length; _rjI++) {
-                  var _rjPile = S.groundLoot[_rjI];
-                  if (_rjPile.lootId !== msg.payload.lootId) continue;
+                var _rjPile = lootById(S.groundLoot, msg.payload.lootId);
+                if (_rjPile) {
                   /* v2.3.4364: a death pile's 'not-recipient' only ever means
                      "too early" (its minute had not ended on the worker's
                      clock): ONE more ask just after the minute, the pile
@@ -2750,37 +2670,20 @@ export function setupWebSocket(ctx) {
                     if (!_rjPile._collected) _rjPile._expired = true;
                     _rjPile._pickupPending = false;
                     _rjPile._petPickupPending = false;
-                    break;
-                  }
-                  if (_rjTransient) {
+                  } else if (_rjTransient) {
                     _rjPile._pickupPending = false;
                     _rjPile._petPickupPending = false;
                     _rjPile._pickupRetryAt = Date.now() + 1000;
-                    break;
+                  } else {
+                    /* ═══ v2.3.2545: EIGHT FAST TRIES, NOT EIGHT FOR ALL TIME ═══ */
+                    if (Date.now() - (_rjPile._lastRejectAt || 0) > 3000) _rjPile._pickupTries = 0;
+                    _rjPile._lastRejectAt = Date.now();
+                    _rjPile._pickupTries = (_rjPile._pickupTries || 0) + 1;
+                    if (_rjPile._pickupTries <= 8) {
+                      _rjPile._pickupPending = false;
+                      _rjPile._pickupRetryAt = Date.now() + 300;
+                    }
                   }
-                  /* ═══ v2.3.2545: EIGHT FAST TRIES, NOT EIGHT FOR ALL TIME ═══
-                     `_pickupTries` was never reset, so the budget was a
-                     LIFETIME one: a pile refused eight times in the second
-                     after it dropped -- which is what a stale worker-side
-                     position does, see the flushPendingMoveNow note on the
-                     loot_pickup send -- spent the whole budget before the
-                     player had finished walking to it, and every later ask,
-                     including the ones made standing directly on top of it,
-                     fell back to the 5 s watchdog for the rest of the pile's
-                     life.  That is the shape of "it just won't pick up".
-                     v2.3.2327's intent was to stop a fast SPIN against a
-                     refusal that is not changing, and a gap says that better
-                     than a total does: three quiet seconds means whatever was
-                     wrong is not the thing that is wrong now, so the next
-                     approach gets its eight tries back. */
-                  if (Date.now() - (_rjPile._lastRejectAt || 0) > 3000) _rjPile._pickupTries = 0;
-                  _rjPile._lastRejectAt = Date.now();
-                  _rjPile._pickupTries = (_rjPile._pickupTries || 0) + 1;
-                  if (_rjPile._pickupTries <= 8) {
-                    _rjPile._pickupPending = false;
-                    _rjPile._pickupRetryAt = Date.now() + 300;
-                  }
-                  break;
                 }
               }
               break;

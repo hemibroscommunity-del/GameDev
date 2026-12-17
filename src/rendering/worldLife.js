@@ -355,6 +355,12 @@ export class WorldLife {
     this._sparks = this._pool(this.layers.glows || this.layers.particles, 'spark', 48, 'add');
     this._needles = this._pool(this.layers.particles, 'needle', 40, 'normal');
     this._lootGlints = this._pool(this.layers.groundLoot, 'star', 10, 'add');
+    /* v2.3.7193: keep ore glints in layers.glows (not inside layers.entities /
+       layers.gatherNodesFront) so additive blendMode never breaks entity batches. */
+    this._oreLayer = new Container();
+    this._oreLayer.label = 'worldLife_oreGlints';
+    const _oreHost = this.layers.glows || this.layers.particles;
+    if (_oreHost) _oreHost.addChild(this._oreLayer);
     this._errs = Object.create(null);
     if (typeof window !== 'undefined') {
       const self = this;
@@ -395,7 +401,11 @@ export class WorldLife {
       const s = new Sprite(tex || Texture.EMPTY);
       s.anchor.set(0.5);
       s.blendMode = pool.blend;
-      s.visible = false;
+      /* v2.3.7193: keep pooled sprites permanently visible=true and hide with
+         alpha=0 + scale=0 so spawning/expiring never triggers structureDidChange
+         (TRAPS §218). */
+      s.alpha = 0;
+      s.scale.set(0);
       pool.holder.addChild(s);
       pool.items.push(s);
       s._life = null;
@@ -679,7 +689,7 @@ export class WorldLife {
         s.tint = Math.random() < 0.5 ? 0x2f5a2c : 0x4d7f3a;
         s.scale.set(1.6, 1.3);
       }
-      s.visible = true;
+      s.alpha = 1;
     }
   }
 
@@ -690,7 +700,7 @@ export class WorldLife {
       const L = s._life;
       if (!L) continue;
       L.age += dt;
-      if (calm || L.age >= L.life) { s._life = null; s.visible = false; continue; }
+      if (calm || L.age >= L.life) { s._life = null; s.alpha = 0; s.scale.set(0); continue; }
       /* flutter as it falls: sideways swings, a slow spin */
       L.x += (L.vx + Math.sin(L.age * 5 + L.ph) * 10) * dt;
       L.y += L.vy * dt;
@@ -1147,7 +1157,7 @@ export class WorldLife {
         const wy = host.y + (E.y - r.H) * sy;
         s._life = { x: wx, y: wy, vx: (Math.random() - 0.5) * 16, vy: -(22 + Math.random() * 26), age: 0, life: 0.7 + Math.random() * 0.8, ph: Math.random() * TAU };
         s.tint = Math.random() < 0.6 ? 0xffb347 : 0xffe28a;
-        s.visible = true;
+        s.alpha = 1;
       }
     }
   }
@@ -1159,7 +1169,7 @@ export class WorldLife {
       const L = s._life;
       if (!L) continue;
       L.age += dt;
-      if (calm || L.age >= L.life) { s._life = null; s.visible = false; continue; }
+      if (calm || L.age >= L.life) { s._life = null; s.alpha = 0; s.scale.set(0); continue; }
       L.vx += (wind.x * 0.9 - L.vx) * Math.min(1, dt * 1.2);
       L.vy *= Math.max(0, 1 - dt * 0.6);
       L.x += (L.vx + Math.sin(L.age * 9 + L.ph) * 6) * dt;
@@ -1244,16 +1254,22 @@ export class WorldLife {
            a grey coin reads as a stray spark */
         s.alpha = 0.9 * pulse * (1 - 0.6 * lamp) * (sp.alpha >= 0 ? Math.min(1, sp.alpha) : 1);
         s.tint = 0xfff1b8;
-        s.visible = true;
         probe.lootGlints++;
       }
     }
-    for (let i = used; i < items.length; i++) items[i].visible = false;
+    for (let i = used; i < items.length; i++) {
+      const s = items[i];
+      if (s.alpha !== 0) { s.alpha = 0; s.scale.set(0); }
+    }
 
-    /* ore: now and then a crystal in the vein flashes */
+    /* ore: now and then a crystal in the vein flashes.
+       v2.3.7193: parented to this._oreLayer (layers.glows) instead of
+       spr.parent (layers.entities / gatherNodesFront), eliminating +2 GPU
+       blend-mode batch breaks per visible ore vein every frame. */
     const seen = this._oreSeen || (this._oreSeen = new Set());
     seen.clear();
     const nodes = S.gatherNodes || [];
+    const oreHost = this._oreLayer;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (!n || !n.alive || n.nodeType !== 'oreVein') continue;
@@ -1262,22 +1278,16 @@ export class WorldLife {
       seen.add(spr);
       let r = this._ore.get(spr);
       if (!r) {
-        const c = new Container();
-        c.label = 'life_ore';
         const s = new Sprite(FX.star || Texture.EMPTY);
+        s.label = 'life_ore';
         s.anchor.set(0.5);
         s.blendMode = 'add';
-        /* v2.3.7180 (card PERF PR 1): keep visible=true and hide via alpha/scale
-           so periodic ore glints never trigger structureDidChange rebuilds in
-           layers.entities / layers.gatherNodesFront (TRAPS §218). */
         s.alpha = 0;
         s.scale.set(0);
-        c.addChild(s);
-        r = { c, s, per: 3.2 + hash01(n.x | 0, n.y | 0) * 2.2, off: hash01(n.y | 0, n.x | 0) };
+        if (oreHost) oreHost.addChild(s);
+        r = { s, per: 3.2 + hash01(n.x | 0, n.y | 0) * 2.2, off: hash01(n.y | 0, n.x | 0), dx: 0, dy: 0 };
         this._ore.set(spr, r);
       }
-      if (r.c.parent !== spr.parent) spr.parent.addChild(r.c);
-      r.c.x = spr.x; r.c.y = spr.y + 1;
       const ph = ((t + r.off * r.per) % r.per) / 0.55;
       if (calm || ph >= 1) { if (r.s.alpha !== 0) { r.s.alpha = 0; r.s.scale.set(0); } continue; }
       if (ph < 0.02 || r.cycle == null) {
@@ -1288,7 +1298,7 @@ export class WorldLife {
         r.dy = -Math.abs(spr.height) * (0.35 + b * 0.35) - 1;
       }
       const pulse = Math.sin(ph * Math.PI);
-      r.s.x = r.dx; r.s.y = r.dy;
+      r.s.x = spr.x + r.dx; r.s.y = spr.y + 1 + r.dy;
       r.s.scale.set(0.8 * (0.3 + 0.7 * pulse));
       r.s.rotation = ph * 0.5;
       r.s.alpha = 0.85 * pulse * (1 - 0.5 * lamp);
@@ -1297,7 +1307,7 @@ export class WorldLife {
     }
     for (const [spr, r] of this._ore) {
       if (seen.has(spr)) continue;
-      try { r.c.destroy({ children: true }); } catch (e) { /* gone */ }
+      try { r.s.destroy(); } catch (e) { /* gone */ }
       this._ore.delete(spr);
     }
   }

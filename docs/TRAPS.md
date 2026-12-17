@@ -10770,3 +10770,46 @@ Held by: tools/guards/remnant-ghost.test.mjs (tag 7112).  And v2.3.7114: the
 worker's refusal echo (quests.js `_questRefusedEcho`) now sends the bag back
 too, so a page that counts more than the worker for any reason reads the
 worker's count and its Claim closes (quest-echo.test §11).
+
+## 355. "The phone test's page never draws on this machine: wait longer, or call it a red" (v2.3.6426)
+
+**The move that looks right:** on a Claude session's cloud machine a phone
+test's page waits about two and a half minutes before the game draws, so
+`H.enterWorld` gives up and a scenario reads red. Raise the waits, retry the
+test, or read the red as the game's.
+
+**Why it is wrong:** the page is not slow, the renderer is. The cloud image
+sets `CHROMIUM_WEBGL_RENDERER=swiftshader-llvm-fast` (the owner's environment
+holds no variable: it is the image's default), and
+`/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` is a wrapper that then
+draws WebGL with `/opt/swiftshader-llvm-fast/libvk_swiftshader.so`. On EVERY
+page load that library's `swsf-build-0` thread compiles the game's shader
+programs for about 140 s while the page waits (no drawing call and no
+animation frame from about 10 s to 150 s). GitHub's runners draw with the
+browser's own `swiftshader`, so a red here was often one GitHub never saw.
+Measured on the session's machine, main 9a42541, 2026-12-16 (a debugger on
+the graphics process):
+
+- page loads with the image's default: 147 to 170 s over nine runs;
+  `H.enterWorld` returns in zone `town`, about 8 s before the Wheel arrives
+  (its 60 s wait for the clip times out silently);
+- with `CHROMIUM_WEBGL_RENDERER=swiftshader`: 22.5 to 30.4 s, returning in
+  zone `wheel`; `lavapipe-patched` the same;
+- frames a second standing in BroTown: the default 23.5 at 1x and 8.6 at 3x;
+  the browser's own 6.5 and 2.6 (the image's renderer is a real speed-up for
+  a frame-rate reading, and a real cost for everything else);
+- `node tools/qa/mp/run.mjs questline` end to end: 442 s with `swiftshader`,
+  472 s with the default, 187 of 187 passed both times (one page: about
+  even); 175 of the 492 scenarios call `newPlayer` twice or more, and each
+  extra page costs about two minutes with the default.
+
+`H.launch` now gives its browser `swiftshader` unless `BT_QA_RENDERER` is set
+(`box` = the machine's own; any other value is passed on as the renderer), so
+a session draws with the renderer GitHub's checks draw with. A reading of
+FRAME RATE (`mp-phoneframe`, `mp-heldsweep`, `mp-desksmooth`) says
+`BT_QA_RENDERER=box`, and says which renderer it was measured with: the two
+differ by 3.6 times.
+
+Held by: tools/guards/renderer-choice.test.mjs (tag 6426). Not held: the
+one-off launchers under `tools/qa/` that call `chromium.launch` themselves
+(they keep the machine's value).

@@ -352,9 +352,22 @@ function qaPixiDelay() {
   } catch (e) { return 0; }
 }
 
+function _makeCams() {
+  return {
+    life: { cx: 0, cy: 0, viewW: 0, viewH: 0 },
+    fx: { cx: 0, cy: 0, viewW: 0, viewH: 0, cssW: 0, cssH: 0 },
+  };
+}
+function _fillCam(c, cx, cy, viewW, viewH, cssW, cssH) {
+  c.cx = cx; c.cy = cy; c.viewW = viewW; c.viewH = viewH;
+  if (cssW !== undefined) { c.cssW = cssW; c.cssH = cssH; }
+  return c;
+}
+
 export async function initPixiRenderer(canvas) {
   const qaDelay = qaPixiDelay();
   if (qaDelay) await new Promise((r) => setTimeout(r, qaDelay));
+  const _cams = _makeCams();
   const { app, layers, worldContainer, screenContainer } = await createPixiApp(canvas);
   _appRef = app;
   /* v2.3.3017: QA (mp-glrestore): the picture blanked to the canvas's own
@@ -441,6 +454,7 @@ export async function initPixiRenderer(canvas) {
      Made here, with the scene, so its shared picture is on the chip before
      play (PRELOADING IS LAW); nothing is made unless `?onepic=1`. */
   const peerPics = new PeerImpostors(app.renderer, layers);
+  const _isPeerPic = (d) => peerPics.isPicture(d);
   /* v2.3.4989: the other players' name plates, drawn after all the figures of
      their layer (plateLayer.js); nothing unless `?platelayer=1` */
   const plates = new PlateLayers(layers);
@@ -821,12 +835,13 @@ export async function initPixiRenderer(canvas) {
        down this frame's props, trees and people (it bends what they placed),
        and before the lights, the depth pass and the shadows, which then see
        a sign where it swung to and a tree where it leaned. */
-    try { worldLife.update(S, { cx, cy, viewW, viewH }, now, entityRenderer, effectsRenderer); }
+    /* v2.3.7193: reuse camera scratch objects + peer picture callback at 60 Hz */
+    try { worldLife.update(S, _fillCam(_cams.life, cx, cy, viewW, viewH), now, entityRenderer, effectsRenderer); }
     catch (e) { if (!update._lifeErr) { update._lifeErr = true; console.error('[pixi-render] worldLife threw', e && e.message, e && e.stack); } }
     /* v2.3.2712: after both renderers, so the lights sit on this frame's
        positions and every corpse has been asked for (the sweep drops the
        ones that were not -- the respawned). */
-    try { worldFx.update(S, { cx, cy, viewW, viewH, cssW, cssH }, now); }
+    try { worldFx.update(S, _fillCam(_cams.fx, cx, cy, viewW, viewH, cssW, cssH), now); }
     catch (e) { if (!update._worldFxErr) { update._worldFxErr = true; console.error('[pixi-render] worldFx threw', e && e.message, e && e.stack); } }
     /* v2.3.2762: after the effects, in the camera's world rect. */
     try { ambientFx.update(S, cx, cy, viewW, viewH, now, canvas); }
@@ -871,7 +886,7 @@ export async function initPixiRenderer(canvas) {
       catch (e) { if (!update._picErr) { update._picErr = true; console.error('[pixi-render] peerPics.place threw', e && e.message, e && e.stack); } }
       applyDepthBuckets(layers.entities, layers.gatherNodesFront, _pgy, _pgx);
       /* v2.3.4989: each plate drawn by the layer its figure ended up in */
-      try { plates.update(entityRenderer.otherPlayerDisplays, (d) => peerPics.isPicture(d)); }
+      try { plates.update(entityRenderer.otherPlayerDisplays, _isPeerPic); }
       catch (e) { if (!update._plateErr) { update._plateErr = true; console.error('[pixi-render] plates.update threw', e && e.message, e && e.stack); } }
     }
     catch (e) { if (!update._depthErr) { update._depthErr = true; console.error('[pixi-render] depth sort threw', e && e.message); } }
@@ -1003,18 +1018,20 @@ export async function initPixiRenderer(canvas) {
       update._pp.monsters = (S.monsters && S.monsters.length) || 0;
     }
     if (_t5 - update._pp.lastT > 500 && update._pp.worst > 30) {
-       
-      console.warn('[bt-render-split]', {
-        totalMs:    +update._pp.worst.toFixed(1),
-        tileMs:     +update._pp.tile.toFixed(1),
-        entityMs:   +update._pp.entity.toFixed(1),
-        effectsMs:  +update._pp.effects.toFixed(1),
-        fpsMs:      +update._pp.fps.toFixed(1),
-        appRenderMs:+update._pp.render.toFixed(1),
-        monsters:   update._pp.monsters,
-        zone:       S.currentZone,
-      });
-       
+      /* v2.3.7193: gate object-retaining slow-frame console.warn behind __btPerfLog
+         so CDP / browser consoles do not retain 500 ms log objects during idle play. */
+      if (typeof window !== 'undefined' && window.__btPerfLog) {
+        console.warn('[bt-render-split]', {
+          totalMs:    +update._pp.worst.toFixed(1),
+          tileMs:     +update._pp.tile.toFixed(1),
+          entityMs:   +update._pp.entity.toFixed(1),
+          effectsMs:  +update._pp.effects.toFixed(1),
+          fpsMs:      +update._pp.fps.toFixed(1),
+          appRenderMs:+update._pp.render.toFixed(1),
+          monsters:   update._pp.monsters,
+          zone:       S.currentZone,
+        });
+      }
       update._pp.lastT = _t5;
       update._pp.worst = 0;
     }

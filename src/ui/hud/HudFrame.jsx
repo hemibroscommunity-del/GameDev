@@ -43,7 +43,9 @@ import { HUD_FRAME, HUD_FRAME_URL, FRAME_VITALS, frameStack, frameBesideLeft, fr
 import { HUD_FACE, HUD_FACE_URL, barsOutLive, barsGroup, barFillPx, groupBesideLeft, groupStack } from '@/game/topBar.js';   /* v2.3.6934 */
 import { hudShortLive, barNumText, headBox } from '@/game/topBar.js';   /* v2.3.6946 */
 import { headSizeLive, headShare } from '@/game/topBar.js';   /* v2.3.6957: the portrait 15% smaller (card OG part 36) */
-import { wheelMiniBox } from '@/ui/wheelMiniSize.js';
+import { wheelMiniBox, WHEEL_MINI_PX, PHONE_HUD_H, HUD_TOGGLE_PX, setHudLayout } from '@/ui/wheelMiniSize.js';
+import { FOLD_MINUS_URL, FOLD_PLUS_URL } from '@/ui/mobile/dash/foldArrowSwitch.js';
+import { isWheelTrialZone } from '@/game/worldTrial.js';
 import { ogVitals } from '@/game/ogHud.js';
 import { hudScale } from '@/game/bigHud.js';
 import { portraitSrc } from '@/ui/mobile/sheet/portraitStore.js';
@@ -56,12 +58,16 @@ import { bigHudOn } from '@/game/bigHud.js';
 import { usePadWidth } from '@/ui/panels/padSpot.js';
 import { canvasCssW, canvasCssH } from '@/game/renderRes.js';
 import { playVw, winVh } from '@/ui/mobile/playViewport.js';
-import { fineInput } from '@/game/deviceProfile.js';
+import { fineInput, phoneScreen } from '@/game/deviceProfile.js';   /* v2.3.7320: + phoneScreen (the cap by device) */
 import { devHold } from './devDoor.js';
 import { crispHeadOn, CRISP_HEAD_PX } from '@/game/crispHead.js';   /* v2.3.6959: the crisp head (card OG part 38) */
 import { hudFlushLive, HUD_FLUSH_ATTR } from '@/game/hudCorner.js';   /* v2.3.6950: hard in the corner (`?hudflush=0` the 8 px) */
-import { hudRingLive, ringGroup } from '@/game/topBar.js';
+import { hudRingLive, ringGroup, phoneRingGroup } from '@/game/topBar.js';
 import { RingHud } from './RingHud.jsx';
+import { sw } from '@/game/switches.js';
+/* v2.3.7320 (card HUDC PR 1; the menu review's row 75, the owner's 2026-12-16 request): the ring group capped
+   about 240 x 84 sideways and 300 x 104 on a tablet, its box kept for the cards under it (`?hudcap=0` today's) */
+import { hudCapK, cappedK, hudToggleSide, hudFoldTab, hudFrameBoxSet, hudFrameBoxClear } from '@/game/hudCap.js';
 import './hudArt.css';
 
 const F = HUD_FRAME;
@@ -81,7 +87,7 @@ function scaleNow(out) {
     : null;
   /* v2.3.6934: the room from the HUD's left to the minimap's air (bigHud.js hudScale's own sum; kept sizes, never measured) */
   const avail = worldW > 0 ? worldL + worldW - wheelMiniBox() - 16 : Infinity;
-  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short, avail };
+  return { k: big ? big.k : (short ? 0.92 : 1), big: !!big, short, avail, worldW };
 }
 
 /* QA only: what the HUD shows and where, for mp-hudframe */
@@ -165,14 +171,39 @@ export default function HudFrame({ live, rpg, hud }) {
   const hold = useMemo(() => devHold(), []);
   useEffect(() => hold.stop, [hold]);
   const out = barsOutLive();   /* v2.3.6934: the bars to the right (`?barsout=0` in the frame) */
-  const sc = scaleNow(out);
+  const ring = hudRingLive();
+  /* v2.3.7320: the cap by device (a phone's screen and a mouse are kept answers; the short window is scaleNow's),
+     the ring group's scale lowered to it before anything is laid out (the older looks keep theirs) */
+  const sc0 = scaleNow(out);
+  const cap = ring ? hudCapK({ on: !sw('hudcap'), fine: fineInput(), phone: phoneScreen(), short: sc0.short }) : { k: Infinity, kind: '' };
+  const sc = ring && cap.kind ? { ...sc0, k: cappedK(sc0.k, cap) } : sc0;
+  /* the cap LOWERED the scale (not merely "a cap exists here", the audit's finding 3): under `?bighud=0` sideways
+     (0.92) or a scale already under it, the look and its button are today's */
+  const capped = !!cap.kind && sc.k < sc0.k;
   const shortOn = hudShortLive();   /* v2.3.6946: half as long, the face on top (`?hudshort=0` v2.3.6934's) */
   /* v2.3.6957 (card OG part 36; the owner, 2026-12-02: "Shrink the portrait of character in HUD by about 15%"):
      the face's frame and the head at 0.85, the bars as they were (`?headsize=0` today's) */
   /* v2.3.7240: one footprint for the button, the status chips and QA. Keep
      geometry stable while the game changes a value or the portrait. */
-  const ring = hudRingLive();
+  const [minimized, setMinimized] = React.useState(false);
+  /* v2.3.7244: only the upright phone's full map meets the portrait.
+     Side panels, desktop and the smaller indoor map keep their own fit. */
+  const flush = hudFlushLive();
+  const joinedWidth = ring && flush && sc.big && !sc.short && sc.worldW >= 300 && sc.worldW <= 540
+    && sc.worldW < winVh() && isWheelTrialZone(live?.currentZone) ? Math.round(sc.worldW) - WHEEL_MINI_PX : 0;
+  React.useLayoutEffect(() => {
+    setHudLayout(joinedWidth, minimized);
+    document.documentElement.toggleAttribute('data-hud-minimized', minimized);
+    return () => {
+      setHudLayout(0);
+      document.documentElement.removeAttribute('data-hud-minimized');
+    };
+  }, [joinedWidth, minimized]);
   const { g, head, fk, W } = useMemo(() => {
+    if (joinedWidth) {
+      const g = phoneRingGroup(joinedWidth, PHONE_HUD_H);
+      return { g, head: g.head, fk: g.fk };
+    }
     const g0 = out ? barsGroup({ k: sc.k, avail: sc.avail, short: shortOn, head: headShare(headSizeLive()) }) : null;
     if (ring && g0) {
       const g = ringGroup(g0);
@@ -183,10 +214,19 @@ export default function HudFrame({ live, rpg, hud }) {
     const fk = g ? g.fk : sc.k;
     const head = shortOn ? headBox(fk, W) : null;
     return { g, head, fk, W };
-  }, [out, shortOn, ring, sc.k, sc.avail]);
+  }, [out, shortOn, ring, sc.k, sc.avail, joinedWidth]);
   const k = g ? g.k : sc.k;
-  const stackPx = g ? groupStack(g) : frameStack(k);
-  const besideLeft = sc.short ? (g ? groupBesideLeft(g) : frameBesideLeft(k)) : null;
+  const box = minimized ? { w: HUD_TOGGLE_PX, h: HUD_TOGGLE_PX } : g;
+  /* v2.3.7320 (the audit of PR 1): under the cap the minimize button hangs as a tab under the frame's lower-left
+     corner, its 44 px hit area from the rim under the portrait's circle down over the world (hudCap.js
+     hudFoldTab): no part of the face is the button's, so a tap on the bro opens Bro.  What it hangs below the
+     frame is counted in the stack under the HUD, --bt-hudframe-bottom and the kept box. */
+  const tab = capped && !minimized && !joinedWidth && g && g.ring
+    ? hudFoldTab({ h: g.h, faceBottom: g.ring.y + g.ring.size, k: g.k }) : null;
+  const stackPx = box ? groupStack(tab ? { ...box, h: tab.foot } : box) : frameStack(k);
+  const frameW = box ? box.w : Math.round(F.W * k * 100) / 100, frameH = box ? box.h : Math.round(F.H * k * 100) / 100;   /* v2.3.7320 */
+  const over = tab ? tab.over : 0;
+  const besideLeft = sc.short ? (box ? groupBesideLeft(box) : frameBesideLeft(k)) : null;
   useEffect(() => {
     /* the stack under the HUD moves down under it; sideways the status chips
        and the party chip stand beside it (game.css html[data-oghud="1"], the
@@ -195,19 +235,52 @@ export default function HudFrame({ live, rpg, hud }) {
     try { st = document.documentElement.style; } catch (e) { return undefined; }
     try { document.documentElement.setAttribute('data-oghud', '1'); } catch (e) { /* no page */ }
     st.setProperty('--bt-charhud-h', stackPx + 'px');
+    /* v2.3.7320: the frame's own height, for hudArt.css's --bt-hudframe-bottom (the one value a card under it reads) */
+    st.setProperty('--bt-hudframe-h', frameH + 'px');
+    st.setProperty('--bt-hudframe-over', over + 'px');   /* the minimize tab under the capped frame */
     if (besideLeft) st.setProperty('--bt-party-left', besideLeft + 'px'); else st.removeProperty('--bt-party-left');
     return () => {
-      try { st.removeProperty('--bt-charhud-h'); st.removeProperty('--bt-party-left'); document.documentElement.removeAttribute('data-oghud'); } catch (e) { /* no page */ }
+      try { st.removeProperty('--bt-charhud-h'); st.removeProperty('--bt-hudframe-h'); st.removeProperty('--bt-hudframe-over'); st.removeProperty('--bt-party-left'); document.documentElement.removeAttribute('data-oghud'); } catch (e) { /* no page */ }
     };
-  }, [stackPx, besideLeft]);
+  }, [stackPx, besideLeft, frameH, over]);
+  /* v2.3.7320: the kept box (HudFrame's own numbers, never measured), told on a change only */
+  useEffect(() => { hudFrameBoxSet({ w: frameW, h: frameH, over, minimized, kind: cap.kind }); }, [frameW, frameH, over, minimized, cap.kind]);
+  useEffect(() => () => { hudFrameBoxClear(); }, []);
   /* v2.3.6950 (card OG part 30): the HUD hard in the screen's corner, its backing
      under the notch (hudArt.css html[data-hudflush="1"]; game/hudCorner.js) */
-  const flush = hudFlushLive();
   useEffect(() => {
     if (!flush) return undefined;
     try { document.documentElement.setAttribute(HUD_FLUSH_ATTR, '1'); } catch (e) { return undefined; }
     return () => { try { document.documentElement.removeAttribute(HUD_FLUSH_ATTR); } catch (e) { /* no page */ } };
   }, [flush]);
+
+  const stop = (e) => e.stopPropagation();
+  const label = say(SAY, minimized ? 'charHud.expand' : 'charHud.minimize');
+  /* The minus occupies the left end of the place row. On the separate
+     frame it sits on the outer rim, clear of the centre of the face.
+     Keep the button outside Bro so neither a tap nor a hold reaches it. */
+  /* v2.3.7320: under the cap the group is 84 tall: the button keeps a finger's 44, not half of it (review row 75),
+     and hangs BELOW the frame as a tab (`tab`, above), the minus about 15 px on it, so it is outside Bro as this
+     rule says (the first cut's 44 inside the 84 px corner covered the face's centre: the audit) */
+  const side = minimized || joinedWidth ? HUD_TOGGLE_PX : hudToggleSide(g?.h || 72, capped);
+  const toggle = ring ? (
+    <button key="hud-fold" type="button" className="bt-hudart bt-hud-fold" data-hud-fold=""
+      data-hud-fold-tab={tab ? '1' : undefined}
+      data-charhud-box={minimized ? '1' : undefined} aria-expanded={!minimized} aria-label={label} title={label}
+      style={{ width: side, height: side, marginTop: minimized ? 0 : tab ? tab.top : g.h - side }}
+      onPointerDown={stop} onMouseDown={stop} onTouchStart={stop}
+      onClick={(e) => { stop(e); hold.stop(); setMinimized((v) => !v); }}>
+      {tab ? (
+        <span className="bt-hud-fold__tab" style={{ marginTop: Math.max(0, tab.lip - 1), padding: Math.round(3 * k * 10) / 10 + 'px ' + Math.round(6 * k * 10) / 10 + 'px' }}>
+          <img src={FOLD_MINUS_URL} alt="" draggable={false} style={{ width: tab.img, height: tab.img }} />
+        </span>
+      ) : <img src={minimized ? FOLD_PLUS_URL : FOLD_MINUS_URL} alt="" draggable={false} />}
+    </button>
+  ) : null;
+  if (minimized) {
+    publish({ minimized, w: side, h: side, stack: stackPx, beside: besideLeft, cap: cap.kind, fills: [] });
+    return <>{toggle}</>;
+  }
 
   const vit = ogVitals(rpg, toDisplayHp);
   const fills = FRAME_VITALS.map((kind, i) => {
@@ -222,7 +295,7 @@ export default function HudFrame({ live, rpg, hud }) {
   const crisp = !!head && crispHeadOn() && head.w * devRatio() >= CRISP_PX * 0.9;
   const nkey = fills.map((f) => f.cur + '/' + f.max).join(',');
   const gkey = g && !g.ring ? [g.w, g.h, g.fs, g.short ? 1 : 0, g.plate.x, g.plate.clip].join(',') : '';   /* v2.3.6957: + the plate's tuck and its round end */
-  publish({ k, ring, big: sc.big, out, flush, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
+  publish({ k, ring, big: sc.big, out, flush, cap: cap.kind, capped, capK: Number.isFinite(cap.k) ? cap.k : null, kGrown: sc0.k, toggle: side, tab: tab ? { ...tab } : null, w: g ? g.w : Math.round(F.W * k * 100) / 100, h: g ? g.h : Math.round(F.H * k * 100) / 100, stack: stackPx, beside: besideLeft,
     bars: g ? g.bars.map((b) => ({ ...b })) : null, fs: g ? g.fs : null, short: shortOn, kIn: sc.k, avail: Number.isFinite(sc.avail) ? sc.avail : null, head: head ? { x: head.x, y: head.y, w: head.w, over: head.over, crisp } : null, fk, faceW: g ? g.faceW : null, faceH: g ? g.faceH : null,
     fills: fills.map((f) => ({ kind: f.kind, cur: f.cur, max: f.max, frac: Math.round(f.frac * 1000) / 1000, w: f.w })) });
 
@@ -231,13 +304,12 @@ export default function HudFrame({ live, rpg, hud }) {
     if (hold.held()) return;   /* the release after a hold that opened the Test panel */
     try { dashboardPanelBus.open('hero'); } catch (e2) { /* the dashboard not mounted yet */ }
   };
-  const stop = (e) => e.stopPropagation();
-
-  return (
+  const frame = (
     <div
       className="bt-hudart bt-hudframe"
       style={{ '--ha-k': String(k), width: g ? g.w + 'px' : px(F.W, k), height: g ? g.h + 'px' : px(F.H, k) }}
       data-hudframe-out={out ? '1' : '0'}
+      data-hud-joined={joinedWidth ? '1' : undefined}
       data-charhud-box="1"
       data-hudframe="1"
       data-dev-door="1"
@@ -279,4 +351,5 @@ export default function HudFrame({ live, rpg, hud }) {
       )}
     </div>
   );
+  return <>{frame}{toggle}</>;
 }

@@ -106,8 +106,11 @@ export function lazyPanel(load, name, close, quiet) {
   function LazyPanel(props) {
     const [, force] = React.useState(0);
     const [failed, setFailed] = React.useState(false);
+    /* v2.3.7196. A preload can finish between this render and its effect.
+       A render that returned null still needs its completion callback. */
+    const ready = mod;
     React.useEffect(() => {
-      if (mod) return undefined;
+      if (ready) return undefined;
       let live = true, timer = 0;
       const fail = () => { if (!live) return; if (_failed.indexOf(name) < 0) _failed.push(name); setFailed(true); };
       get().then(() => { if (live) force((v) => v + 1); },
@@ -116,17 +119,19 @@ export function lazyPanel(load, name, close, quiet) {
           timer = setTimeout(() => get().then(() => { if (live) force((v) => v + 1); }, fail), LAZY_RETRY_MS);
         });
       return () => { live = false; clearTimeout(timer); };
-    }, []);
+    }, [ready]);
     /* v2.3.5593: drawn inside its guard (PanelGuard, below) */
-    if (mod) return React.createElement(PanelGuard, { name, quiet, onClose: close ? () => { try { close(props); } catch (e) { /* closed */ } } : null },
-      React.createElement(mod[name], props));
+    if (ready) return React.createElement(PanelGuard, { name, quiet, onClose: close ? () => { try { close(props); } catch (e) { /* closed */ } } : null },
+      React.createElement(ready[name], props));
     if (!failed || quiet) return null;
     return React.createElement(CantOpen, { onClose: close ? () => { try { close(props); } catch (e) { /* closed */ } } : null });
   }
   LazyPanel.displayName = 'Lazy(' + name + ')';
   _named.push(name);
-  /* the switch off: fetched now, as the page starts, as part of it */
-  if (!CODE_LAZY) get().catch(() => {});
+  /* v2.3.7196 (PERF). An enabled layout can request its script at startup.
+     Share the pending request and the retry path with the first open. */
+  LazyPanel.preload = () => get().catch(() => {});
+  if (!CODE_LAZY) LazyPanel.preload();
   return LazyPanel;
 }
 

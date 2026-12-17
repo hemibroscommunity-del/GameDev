@@ -178,7 +178,16 @@ export class LightFx {
          lantern, is a shadow of something that is not there. */
       if (light && zoneHasSky(zone, S)) {
         const sun = 1 - lightingAt(dayPhase(now)).lamp;
-        light = sun < 0.02 ? null : Object.assign({}, light, { alpha: light.alpha * sun });
+        if (sun < 0.02) {
+          light = null;
+        } else {
+          /* v2.3.7193: reuse scratch daytime light object instead of Object.assign({}, ...) at 60 Hz */
+          const dl = this._dayLight || (this._dayLight = { lx: 0, ly: 0, alpha: 0, color: 0, region: null });
+          dl.lx = light.lx; dl.ly = light.ly; dl.color = light.color;
+          dl.region = light.region || null;
+          dl.alpha = light.alpha * sun;
+          light = dl;
+        }
       }
       this.light = light;
       this.shadows.update(light ? collectCasters(S, er, fx, zone) : null, light, sunLeft(S), now);

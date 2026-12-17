@@ -306,7 +306,8 @@ async function part2({ browser, wsPort, webPort, rec }) {
   const okAt = await standAt(C, cell);
   const w0 = await nearIs(C, cell.c, (w) => w.near.step === 'dig' && w.near.why === 'shovel', 'C no shovel');
   const btn0 = await C.page.locator('[data-farm-step="dig"]').first().textContent().catch(() => null);
-  rec.ok('2a: no shovel: the button says Dig and that it needs one; no square', okAt && !!w0 && /needs a shovel/.test(btn0 || '') && (await square(C)) === -1, { okAt, near: w0 && w0.near, btn0, square: await square(C) });
+  /* v2.3.7300 (card PRM): the button's words are "Need a shovel" now (the menu review's 150) */
+  rec.ok('2a: no shovel: the button says Dig and that it needs one; no square', okAt && !!w0 && /[Nn]eeds? a shovel/.test(btn0 || '') && (await square(C)) === -1, { okAt, near: w0 && w0.near, btn0, square: await square(C) });
   await tapSel(C, '[data-farm-step="dig"]');
   await C.page.waitForTimeout(400);
   const s0 = await said(C);

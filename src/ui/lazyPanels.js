@@ -14,7 +14,6 @@ import { aceFlipBus } from './mobile/aceFlipBus.js';
 import { controlsTutorialBus } from './mobile/controlsTutorialBus.js';
 import { infoPopupBus } from './mobile/infoPopupBus.js';
 import { dailyRewardsBus } from '../game/dailyRewards.js';
-import { menus3Bus } from './menus3/menus3Wire.js';
 
 /* the old windows, BroTown.jsx */
 export const LeaderboardPanel = lazyPanel(() => import('./panels/LeaderboardPanel.jsx'), 'LeaderboardPanel', (p) => p.setShowLeaderboard(false));
@@ -26,9 +25,7 @@ export const DungeonCreatorPanel = lazyPanel(() => import('./panels/DungeonCreat
 export const EncyclopediaPanel = lazyPanel(() => import('./panels/EncyclopediaPanel.jsx'), 'EncyclopediaPanel', (p) => p.setShowEncyclopedia(false));
 export const StatScreenPanel = lazyPanel(() => import('./panels/StatScreenPanel.jsx'), 'StatScreenPanel', (p) => p.setShowStatScreen(false));
 export const TradeWindowPanel = lazyPanel(() => import('./panels/TradeWindowPanel.jsx'), 'TradeWindowPanel', (p) => p.setTrade2(null));
-/* v2.3.7199: off-by-default Menus3Panel (201 KB + 40.8 KB CSS + fixes MonsterShowcase
-   split leak), character creator NameModal (146 KB), and rarely-opened legacy panels */
-export const Menus3Panel = lazyBusPanel(menus3Bus, (b) => b.state && b.state.open, () => import('./menus3/Menus3Panel.jsx'), 'Menus3Panel', () => menus3Bus.close());
+/* v2.3.7199: character creator and rarely opened panels. Menus3Host handles the alternate dashboard. */
 export const NameModal = lazyPanel(() => import('./panels/NameModal.jsx'), 'NameModal');
 export const InfoPanel = lazyPanel(() => import('./panels/InfoPanel.jsx'), 'InfoPanel', (p) => p.setShowInfo && p.setShowInfo(false));
 export const GuildPanel = lazyPanel(() => import('./panels/GuildPanel.jsx'), 'GuildPanel', (p) => p.setShowGuildPanel(false));

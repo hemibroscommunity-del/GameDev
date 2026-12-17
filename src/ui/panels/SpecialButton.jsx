@@ -184,7 +184,7 @@ export function specialButtonLive(S, perimeterPx) {
   return false;
 }
 
-export function SpecialButton(props) {
+export const SpecialButton = React.memo(function SpecialButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef;
   var isLandscape = props.isLandscape;
@@ -358,4 +358,4 @@ export function SpecialButton(props) {
      name the machinery instead, which is what the popup did. */
   /* v2.3.4395: ON, armed for the next attack (manual combat) */
   queued ? React.createElement(SkinTag, null, 'AIM') : armed ? React.createElement(SkinTag, null, 'ON') : null);
-}
+});

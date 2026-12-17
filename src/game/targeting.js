@@ -47,6 +47,7 @@ import { tapLockOn, mcLockAllowed } from './manualCombat.js';   /* v2.3.4395: ma
 import { dropUnsettledDuel } from '@/game/duelPending.js';   /* v2.3.4361: an accept the worker never settled */
 import { latchLocked, twoButtonsLive, latchPhase } from '@/game/latch.js';   /* v2.3.6551: + latchPhase (bodyFacesLock) */ import { facesLock } from '@/game/lockFace.js';   /* v2.3.6542: the two buttons' lock is the latch's (card CT PR 3) */
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5206: the fight you picked ends at the zone door (card L) */
+import { monsterById } from '@/networking/entityIndex.js';
 
 function monPos(m) {
   const x = (typeof m.renderX === 'number' && isFinite(m.renderX)) ? m.renderX : m.x;
@@ -156,18 +157,24 @@ export function targetCandidates(S, radiusPx) {
   const out = [];
   if (!S || !S.player || !S.monsters) return out;
   const P = S.player;
+  const px = P.x, py = P.y;
   const R = radiusPx || perimeterPx(S);   /* v2.3.3595: the sword's is twice as wide */
   const R2 = R * R;
-  for (let i = 0; i < S.monsters.length; i++) {
-    const m = S.monsters[i];
+  const list = S.monsters;
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
     if (!monLive(m)) continue;
-    const p = monPos(m);
-    if (!p) continue;
-    const dx = p.x - P.x, dy = p.y - P.y;
+    const mx = (typeof m.renderX === 'number' && isFinite(m.renderX)) ? m.renderX : m.x;
+    const my = (typeof m.renderY === 'number' && isFinite(m.renderY)) ? m.renderY : m.y;
+    if (typeof mx !== 'number' || typeof my !== 'number' || !isFinite(mx) || !isFinite(my)) continue;
+    const dx = mx - px;
+    if (dx > R || dx < -R) continue;
+    const dy = my - py;
+    if (dy > R || dy < -R) continue;
     const d2 = dx * dx + dy * dy;
-    if (d2 <= R2) out.push({ m: m, d2: d2, x: p.x, y: p.y });
+    if (d2 <= R2) out.push({ m: m, d2: d2, x: mx, y: my });
   }
-  out.sort((a, b) => a.d2 - b.d2);
+  if (out.length > 1) out.sort((a, b) => a.d2 - b.d2);
   return out;
 }
 
@@ -502,11 +509,14 @@ function _updateEngagement(S) {
   if (!autoAcquires(S)) { S._engagedId = null; S._engaged = false; S._engagedGapAt = 0; return; }
   const list = (S && S.monsters) || [];
   let still = false;
-  for (let i = 0; i < list.length; i++) {
-    const m = list[i];
-    /* String() on both sides: ids are numbers in some spawn paths and strings
-       over the wire (see lockRefPresent). */
-    if (m && m.id != null && String(m.id) === S._engagedId) { still = monHoldable(m); break; }
+  const hitM = monsterById(list, S._engagedId) || monsterById(list, Number(S._engagedId));
+  if (hitM) {
+    still = monHoldable(hitM);
+  } else {
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m && m.id != null && String(m.id) === S._engagedId) { still = monHoldable(m); break; }
+    }
   }
   if (still) { S._engaged = true; S._engagedGapAt = 0; return; }
   /* Dead, or gone from the set -- which a delta tick can do for a frame, hence
@@ -546,9 +556,14 @@ function latchLock(S) {
   if (lt && id != null && lt.type === 'monster' && String(lt.id) === String(id) && lockRefPresent(S) && monHoldable(lt.ref)) return;
   let m = null;
   if (id != null && Array.isArray(S.monsters)) {
-    for (let i = 0; i < S.monsters.length; i++) {
-      const c = S.monsters[i];
-      if (c && c.id != null && String(c.id) === String(id) && monHoldable(c)) { m = c; break; }
+    const fast = monsterById(S.monsters, id) || monsterById(S.monsters, String(id));
+    if (fast && monHoldable(fast)) {
+      m = fast;
+    } else if (!fast) {
+      for (let i = 0; i < S.monsters.length; i++) {
+        const c = S.monsters[i];
+        if (c && c.id != null && String(c.id) === String(id) && monHoldable(c)) { m = c; break; }
+      }
     }
   }
   if (m) { S.lockedTarget = { type: 'monster', id: m.id, ref: m, src: 'auto', latch: true, at: Date.now() }; return; }
@@ -578,22 +593,20 @@ export function updateTargeting(S) {
   if (!tapLockOn()) {
     if (S.lockedTarget && !mcLockAllowed(S.lockedTarget)) S.lockedTarget = null;
   } else keepDuelLock(S);
-  /* v2.3.3267: your sparring clones are candidates too, for the sword, the
-     nearest first among the monsters (sparTargets.js clonesNear: the same
-     perimeter, the same {m, x, y, d2} shape, `spar: true`).  v2.3.3268: and
-     the players you chose to attack (chosenNear: `foe: true`) */
-  const monCands = targetCandidates(S);
-  const sparCands = autoAcquires(S) ? chosenNear(S, perimeterPx(S)) : [];
-  S._perimeterPx = perimeterPx(S);   /* v2.3.3595: the ring the candidates were found in (effectsRenderer's fade) */
-  const cands = sparCands.length ? monCands.concat(sparCands).sort((a, b) => a.d2 - b.d2) : monCands;
-  /* THE PERIMETER MARKS GO WITH THE RULE THEY ADVERTISE.  _targetCands is what
-     draws the carets and ground rings and what lights the attack button hot
-     (BroTown's `_cands`), and every one of those answers the question "who will
-     this take if you press it".  With a bow the answer is "nobody, until you
-     tap one", so leaving the marks up would promise an engagement that is not
-     going to happen.  The TAPPED target keeps its reticle -- that is drawn from
-     S.lockedTarget in its own block, not from this list. */
-  S._targetCands = autoAcquires(S) ? cands : [];
+  /* v2.3.7198: skip 1,920-monster targetCandidates scan on bow/staff frames where
+     autoAcquires(S) is false and S._targetCands is unconditionally cleared. */
+  const _acq = autoAcquires(S);
+  const _perim = perimeterPx(S);
+  S._perimeterPx = _perim;   /* v2.3.3595: the ring the candidates were found in (effectsRenderer's fade) */
+  let cands;
+  if (_acq) {
+    const monCands = targetCandidates(S, _perim);
+    const sparCands = chosenNear(S, _perim);
+    cands = sparCands.length ? monCands.concat(sparCands).sort((a, b) => a.d2 - b.d2) : monCands;
+  } else {
+    cands = [];
+  }
+  S._targetCands = cands;
 
   /* ═══ v2.3.2251: THE TARGET IS ALWAYS THE NEAREST, UNLESS YOU TAPPED ONE ═══
      Owner: "Change the auto targeting system to always be nearest enemy. Only

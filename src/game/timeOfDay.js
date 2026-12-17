@@ -138,7 +138,12 @@ export function lightingAt(phase) {
   const span = b.p - a.p;
   const t = span > 0 ? smooth((phase - a.p) / span) : 0;
   return {
-    mul: [0, 1, 2].map((k) => a.mul[k] + (b.mul[k] - a.mul[k]) * t),
+    /* v2.3.7193: direct 3-tuple instead of [0, 1, 2].map(...) every frame */
+    mul: [
+      a.mul[0] + (b.mul[0] - a.mul[0]) * t,
+      a.mul[1] + (b.mul[1] - a.mul[1]) * t,
+      a.mul[2] + (b.mul[2] - a.mul[2]) * t,
+    ],
     lamp: a.lamp + (b.lamp - a.lamp) * t,
     name: t < 0.5 ? a.name : b.name,
     phase,
