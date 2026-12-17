@@ -187,6 +187,7 @@ const FORMS = {
   'hudart': '0',
   'hudbars': '0',
   'hudbelow': '0',
+  'hudcap': '0',
   'hudflush': '0',
   'hudring': '0',
   'hudshort': '0',
