@@ -49,6 +49,22 @@
  * ground worker asks for the manifest at the version the page posts it
  * ({ type: 'objects' }); and every atlas of the manifest names its page as
  * its sheet does (the address the page builds is the file the sheet cuts).
+ *
+ * v2.3.6746 (card KEEP part 7): THE GUARD'S THREE HOLES, each planted by the
+ * purpose review of #2681 and green:
+ *   8. a block is held to the CODE, not only the census: a `_headers` block
+ *      keeps only a FAMILIES folder marked kept, and fails while any address
+ *      src/ can build into it skips its version (a LEFT row included: the
+ *      hats' hair masks at TRAIT_VER, which the census's phone never asks
+ *      for), or one built on a folder above a family's ('/sprites/' + kind);
+ *      read from the tree (3-4's holes) and the block's text;
+ *   9. the REAL src/game/assetUrl.js, beside the table the build writes, is
+ *      asked for every file of the page's families, each answer held to
+ *      shipped.json's sha256 for that file: runs the code;
+ *  10. an address without its leading '/' ('sfx/..', '../sprites/..'): in
+ *      src/ a hole of 3-4 like a bare one; in public/tools/ (the studios)
+ *      a list by file whose counts only fall (lib/keepToolsKnown.mjs).
+ *      Read from the tree.
  */
 import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -56,9 +72,10 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { ROOT, versionTable, pageTable, pageTableModule, pageTableRows, PAGE_FAMILIES } from '../assets/versions.mjs';
+import { ROOT, versionTable, pageTable, pageTableModule, pageTableRows, PAGE_FAMILIES, readRows, addressOf, versionOfHash } from '../assets/versions.mjs';
 import { stampValue, readAddress, topFolders, unstampable } from '../assets/stamp.mjs';
 import { keepVersions } from '../assets/keepVersions.mjs';
+import { TOOLS_KNOWN } from './lib/keepToolsKnown.mjs';
 
 /* ═══ v2.3.6743: A FAMILY A ROW (card KEEP PR 3b, the icons) ═══
    The suite takes a family: its folder (a `_headers` block and the census's
@@ -120,6 +137,11 @@ export const LEFT = [
      256-colour twin, at the twin's own version (p256.js p256Twin). */
   { file: 'entityRenderer.js', value: '/sprites/traits/headwear/', why: 'hand', holder: 'server/test/loader-retries.test.mjs 5 runs _loadHairMaskDir with TRAIT_VER' },
 ];
+
+/* v2.3.6746 (card KEEP part 7): every folder the card keeps or will keep (its
+   stop list, and the folders after it): the studios' slash-less addresses are
+   counted under all of them, so a folder kept later never raises a count */
+export const TOOL_FOLDERS = Object.freeze(['/sprites/', '/ui/', '/sfx/', '/icons/', '/world/objects/', '/world/shapes/', '/audio/', '/intro/', '/maps/']);
 
 let failed = 0;
 const check = (name, ok, detail) => {
@@ -195,6 +217,80 @@ const versionOf = (a) => table.get(a) || null;
   check('2c: PAGE_FAMILIES holds every family this suite keeps (a sub-folder by its folder\'s row: v2.3.6745)', FAMILIES.every((f) => PAGE_FAMILIES.some((p) => f.prefix.startsWith(p))), PAGE_FAMILIES);
   const committed = readFileSync(file, 'utf8');
   check('2d: the committed src/game/assetTable.js is the empty table (the build writes the real one)', /export default Object\.freeze\(Object\.create\(null\)\);\s*$/.test(committed) && !/"\/sfx\//.test(committed));
+}
+
+/* ---- 9. the real assetUrl over every row of the built table (v2.3.6746) ------- */
+/* ═══ v2.3.6746: EVERY ROW, THROUGH THE CODE THE PAGE RUNS (card KEEP part 7, hole 2) ═══
+   1 asks assetUrl for two sounds, and 2 reads the built table back with a copy
+   of its lookup (versions.mjs pageTableRows): the purpose review of #2681 took
+   the leading '/' off the lookup's key in assetUrl.js and all stayed green.
+   Here src/game/assetUrl.js, byte for byte, sits beside the table the build
+   writes (keepVersions.mjs's load, not pageTableModule called again), and is
+   asked for EVERY file of the page's families as shipped.json lists them: each
+   answer is the address with `?v=` and the first 10 characters of that row's
+   sha256 (a hand `?v=` replaced the same way; a file with a space asked for
+   written and encoded).  And a name the table does not hold, made by taking
+   the first letter off a real one ('east.png' from 'southeast.png'), comes
+   back as written: a lookup that finds a name inside another's is a wrong
+   version, not a bare address, and only every row shows it. */
+export async function rowFaults(urlSource, tableCode, rows = readRows()) {
+  const dir = mkdtempSync(join(tmpdir(), 'keep-rows-'));
+  try {
+    writeFileSync(join(dir, 'assetUrl.js'), urlSource);
+    writeFileSync(join(dir, 'assetTable.js'), tableCode);
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+    const { assetUrl } = await import(pathToFileURL(join(dir, 'assetUrl.js')).href);
+    const faults = [];
+    const shipped = new Set();
+    const want = [];
+    for (const r of rows) {
+      const a = addressOf(r.path), v = versionOfHash(r.sha256);
+      if (!a || !v || !PAGE_FAMILIES.some((p) => a.startsWith(p))) continue;
+      shipped.add(a);
+      want.push([a, v]);
+    }
+    for (const [a, v] of want) {
+      const asks = [[a, a], [a + '?v=2.3.1', a]];
+      const enc = encodeURI(a);
+      if (enc !== a) asks.push([enc, enc]);
+      for (const [ask, base] of asks) {
+        const got = assetUrl(ask);
+        if (got !== base + '?v=' + v) faults.push({ ask, got, want: base + '?v=' + v });
+      }
+      const cut = a.lastIndexOf('/') + 1;
+      const shorter = a.slice(0, cut) + a.slice(cut + 1);
+      if (a.length - cut > 2 && !shipped.has(shorter) && assetUrl(shorter) !== shorter) faults.push({ ask: shorter, got: assetUrl(shorter), want: shorter });
+    }
+    return { rows: want.length, faults };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+{
+  const tp = keepVersions({ on: true }).find((p) => p.name === 'keep-versions-table');
+  const out = tp && tp.load(join(ROOT, 'src', 'game', 'assetTable.js'));
+  const urlSrc = readFileSync(join(ROOT, 'src', 'game', 'assetUrl.js'), 'utf8');
+  const r = out ? await rowFaults(urlSrc, out.code) : { rows: 0, faults: ['no table'] };
+  check(`9: the real assetUrl, beside the table the build writes, gives every file of ${PAGE_FAMILIES.join(', ')} (${r.rows}) shipped.json's version, and a name it does not hold as written`,
+    r.rows > 1000 && r.faults.length === 0, { faults: r.faults.length, first: r.faults.slice(0, 4) });
+  /* the plants: the review's, and its kin, each in the real file's text */
+  const plants = [
+    ['the review\'s: the lookup\'s key loses its leading \'/\'', "const key = '/' + address.slice(cut) + '/';", "const key = address.slice(cut) + '/';"],
+    ['the folder looked up without its leading \'/\'', 'const files = TABLE[address.slice(0, cut)];', 'const files = TABLE[address.slice(1, cut)];'],
+    ['the version read one character late', 'files.substr(i + key.length, 10)', 'files.substr(i + key.length + 1, 10)'],
+    ['a hand v= kept, not replaced', "return i >= 0 ? base + '?v='", "return i >= 0 ? path + '?v='"],
+  ];
+  for (const [name, from, to] of plants) {
+    const p = out && urlSrc.includes(from) ? await rowFaults(urlSrc.replace(from, to), out.code) : null;
+    check(`9 plant: ${name} -> red`, !!p && p.faults.length > 0, p ? p.faults.length : 'the line is not in assetUrl.js: mend the plant');
+  }
+  /* and the table's: a folder's key written without its '/', one file's version wrong */
+  if (out) {
+    const lost = out.code.replace(/^"\/sprites\/traits\/headwear\//m, '"sprites/traits/headwear/');
+    const p1 = await rowFaults(urlSrc, lost);
+    check('9 plant: the built table writes one folder\'s key without its leading \'/\' -> red', lost !== out.code && p1.faults.length > 0, p1.faults.length);
+    const wrong = out.code.replace(/(\/[^/"]+\/)([0-9a-f]{10})/, (m, n, v) => n + (v[0] === '0' ? '1' : '0') + v.slice(1));
+    const p2 = await rowFaults(urlSrc, wrong);
+    check('9 plant: one file\'s version wrong in the built table -> red', wrong !== out.code && p2.faults.length > 0, p2.faults.length);
+  }
 }
 
 /* ---- 3 and 4: the source's /sfx strings --------------------------------------- */
@@ -298,6 +394,35 @@ function constsOf(file, code, starts) {
   }
   return { own };
 }
+/* ═══ v2.3.6746: AN ADDRESS WITH NO LEADING SLASH, AND ONE BUILT ABOVE A FAMILY (card KEEP part 7) ═══
+   The purpose review of #2681 planted 'sprites/traits/..' (no '/') and the
+   guard read nothing: its prefixes all begin with '/'.  `slashless` is the
+   family address a string asks for once its './' or '../' parts and its
+   missing '/' are read as the page's own root, or null. */
+export function slashless(s, starts) {
+  if (typeof s !== 'string' || s[0] === '/' || !s) return null;
+  const abs = '/' + s.replace(/^(?:\.\.?\/)+/, '');
+  return starts(abs) ? abs : null;
+}
+/* a string handed to a text test (url.includes('sfx/'), a.startsWith(..)),
+   an import() of a module, or new URL(x, import.meta.url): no request */
+const TEXT_TESTS = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'lastIndexOf', 'replace', 'replaceAll', 'split', 'match', 'test', 'search']);
+function asText(path) {
+  for (let k = path.length - 2; k >= 0; k--) {
+    const p = path[k];
+    if (p.type === 'ImportExpression' || (p.type === 'CallExpression' && p.callee.type === 'Import')) return true;
+    if (p.type === 'CallExpression') return TEXT_TESTS.has(calleeName(p.callee));
+    if (p.type !== 'BinaryExpression' && p.type !== 'TemplateLiteral' && p.type !== 'ParenthesizedExpression') return false;
+  }
+  return false;
+}
+/* the start of a family's folder, a whole folder at least ('/sprites/' or
+   '/sprites/tr' over '/sprites/traits/'), never the root alone: an address
+   built on it can name a family's file */
+export function aboveFamily(s, prefixes) {
+  return typeof s === 'string' && /^\/[^/]+\//.test(s) && prefixes.some((p) => p !== s && p.startsWith(s));
+}
+
 /** Every /sfx address in `code` that would reach the page without its
  *  version: [{ line, why, value }] */
 export function holes(code, alike, prefixes = FAMILIES.map((f) => f.prefix), file = null) {
@@ -347,6 +472,31 @@ export function holes(code, alike, prefixes = FAMILIES.map((f) => f.prefix), fil
     }
     const skip = parent && ((parent.type === 'ObjectProperty' || parent.type === 'Property') && parent.key === node && !parent.computed
       || parent.type === 'ImportDeclaration' || parent.type === 'ExportNamedDeclaration' || parent.type === 'ExportAllDeclaration');
+    /* v2.3.6746 (card KEEP part 7, hole 3): AN ADDRESS WITHOUT ITS LEADING
+       SLASH ('sfx/ui/x.mp3', '../sprites/traits/hair/..'): the page is at '/',
+       so it asks for the same file, and neither the build (it stamps only a
+       whole '/..' address) nor assetUrl (it returns it as written) gives it
+       its version.  A fail wherever it sits, a door's argument included. */
+    const rel = slashless(s, starts);
+    if (rel && !skip && !asText(path)) found.push({ line: node.loc ? node.loc.start.line : 0, why: 'slashless', value: s });
+    /* ...and a family's folder later in a template (`${BASE_URL}sfx/..`,
+       `${location.origin}/sfx/..`): the same request, built */
+    if (isTpl && !skip && !asText(path)) {
+      for (const q of node.quasis.slice(1)) {
+        const qs = q.value.cooked;
+        if (slashless(qs, starts)) found.push({ line: q.loc ? q.loc.start.line : 0, why: 'slashless', value: qs });
+        else if (starts(qs) && !wrapped(path, builtTop(path).i)) found.push({ line: q.loc ? q.loc.start.line : 0, why: 'built', value: qs });
+      }
+    }
+    /* v2.3.6746 (hole 1): an address BUILT on a folder above a family's
+       ('/sprites/' + kind + ..., `/sprites/${kind}/..`) can name a file of a
+       kept folder: it goes through a door like a family's own */
+    if (isTpl || (parent && parent.type === 'BinaryExpression' && parent.operator === '+' && parent.left === node && stringOf(node) != null)) {
+      if (!starts(s) && aboveFamily(s, prefixes) && !skip) {
+        const { i } = builtTop(path);
+        if (!wrapped(path, i)) found.push({ line: node.loc ? node.loc.start.line : 0, why: 'above', value: s });
+      }
+    }
     if (starts(s) && !skip) {
       const { top, i } = builtTop(path);
       const built = isTpl || top !== node;
@@ -411,6 +561,18 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     ['4q: the thumbnails at package.json\'s number (BUILD_INFO.version)', "img.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;", 'hand'],
     ['4r: the species\' address with its hand key, handed to assetUrl with a second', "const u = assetUrl(`/sprites/traits/species/${id}/${p}?v=${SPECIES_ART_VER}?v=2`);", 'twice'],
     ['4t: a loader that is no door (its argument not handed to assetUrl)', "const loadImg = (url) => loadTraitImg(url); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
+    /* v2.3.6746 (card KEEP part 7): hole 3, an address without its leading '/' (the page is at '/': the same file) */
+    ['3h: a slash-less /sfx address', "const u = 'sfx/ui/chime.mp3';", 'slashless'],
+    ['3i: a slash-less head piece with ../, handed to assetUrl (which returns it as written)', "loadImg(assetUrl(`../sprites/traits/hair/${h}/east.png`));", 'slashless'],
+    ['3j: the dev tool\'s folder, written in src/', "const dir = '../../sprites/traits/hair/wavy/'; img.src = dir + 'east.png';", 'slashless'],
+    ['3k: ./icons built on', "img.src = './icons/items/' + k + '.webp';", 'slashless'],
+    ['3l: the page\'s base joined on (BASE_URL is \'/\')', "a.src = import.meta.env.BASE_URL + 'sfx/ui/chime.mp3';", 'slashless'],
+    ['3m: the page\'s base in a template', 'a.src = `${import.meta.env.BASE_URL}sfx/ui/${n}.mp3`;', 'slashless'],
+    ['3n: the site\'s origin in a template', 'fetch(`${location.origin}/sprites/traits/hair/${h}/meta.json`);', 'built'],
+    /* hole 1's kin: an address built on a folder above a family's */
+    ['4v: an address built above a family (\'/sprites/\' + kind)', "img.src = '/sprites/' + kind + '/' + id + '/east.png';", 'above'],
+    ['4w: a template above a family (`/world/${f}/..`)', 'fetch(`/world/${f}/manifest.json`);', 'above'],
+    ['4x: a template on part of a family\'s folder (`/sprites/tr${x}`)', 'fetch(`/sprites/tr${x}/hair/a/east.png`);', 'above'],
     ['4u: a door that also uses its argument bare', "const loadImg = (url) => (url.length ? loadTraitImg(assetUrl(url)) : fetch(url)); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
   ];
   for (const [name, code, why] of plants) {
@@ -449,6 +611,14 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     "function _url(id, p, r) { const u = assetUrl(`/sprites/traits/species/${id}/${p}`); return r ? u + '&g=' + r : u; }",
     "const u = '/sprites/traits/cape/crimson/east.png';",
     "const loadImg = (url) => loadTraitImg(assetUrl(url)); loadImg(`/sprites/traits/hair/${h}/${d}.png`);",
+    /* v2.3.6746: a text test, a module, an address above a family through the door, a folder beside one */
+    "if (url.includes('sfx/ui/')) y();",
+    "const k = name.replace('sprites/traits/', '');",
+    "const m = await import('../sfx/x.js');",
+    "const u = assetUrl('/sprites/' + kind + '/' + id + '/east.png');",
+    "const u = '/sprites/player/' + id + '.png';",
+    'const u = `/world/ground/${t}.png`;',
+    "const t = 'the sfx folder';",
   ];
   const noisy = clean.map((c) => [c, P(c)]).filter(([, h]) => h.length);
   check('3-4 clean: a stamped literal, assetUrl or loadSample around a built one, a comment, a sentence, a prefix test, a key: none flagged', noisy.length === 0, noisy);
@@ -466,7 +636,11 @@ const files = [];
 })(join(ROOT, 'src'));
 const texts = new Map();
 const allText = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]));
-for (const [f, t] of allText) if (FAMILIES.some((x) => t.includes(x.prefix))) texts.set(f, t);
+/* v2.3.6746 (card KEEP part 7): a file is read when it names a family's
+   folder with or without its leading '/' ('sfx/', hole 3), or a folder above
+   one ('/sprites/', hole 1) */
+const readWhen = [...new Set(FAMILIES.flatMap((x) => [x.prefix.slice(1), ...x.prefix.split('/').slice(1, -2).map((_, k, a) => '/' + a.slice(0, k + 1).join('/') + '/')]))];
+for (const [f, t] of allText) if (readWhen.some((w) => t.includes(w))) texts.set(f, t);
 /* v2.3.6743: and a file that imports a folder const of one of them
    (xpBarArt.js's POINTS_ART_DIR, from data/pointsHeadArt.js) */
 const exportedDirs = new Set();
@@ -736,6 +910,124 @@ export function keepFaults(headers, census, folder) {
     check(`5 plant (${f.folder}): the census has no row for ${f.folder} -> red`, keepFaults(withBlock, '', f.folder).length > 0);
   }
   check('5: the `/*` block (the site\'s protection) is still the first block', [...blocks(headers).keys()][0] === '/*');
+}
+
+/* ---- 8. a block for a folder the code still builds into (v2.3.6746) ----------- */
+/* ═══ v2.3.6746: THE CODE, NOT ONLY THE CENSUS (card KEEP part 7, hole 1) ═══
+   The purpose review of #2681 planted a /sprites/traits/headwear/* block while
+   entityRenderer.js _loadHairMaskDir still built its masks at TRAIT_VER (a LEFT
+   row): green, because 5 reads the census, and the census's phone (one with the
+   colour-number twins) never asks for a mask.  So a block is held to the CODE
+   too: every address the source can build into its folder (a hole of 3-4, a
+   LEFT row INCLUDED: LEFT excuses a hole only while its folder is not kept)
+   fails it; a block keeps only a FAMILIES folder marked kept (a folder this
+   suite reads no loader for cannot be kept); and only `<folder>/*` is read. */
+/* the blocks before this card, kept by their own versions (the ground's and
+   the placings' bakes stamp their own addresses: docs/WORLD-MAP-PIPELINE.md) */
+export const OLD_BLOCKS = Object.freeze(['/*', '/assets/*', '/world/ground/*', '/world/placed/*', '/world/placed5/*', '/world/interiors/*', '/world/dungeons/*', '/world/farm/*']);
+/* an address `value` (a hole's written start) can name a file under `folder` */
+export const into = (value, folder) => {
+  if (value[0] !== '/') value = '/' + value.replace(/^(?:\.\.?\/)+/, '');   /* a slash-less one asks there too */
+  const dir = value.slice(0, value.lastIndexOf('/') + 1);
+  return value.startsWith(folder + '/') || (dir.length > 1 && (folder + '/').startsWith(dir))
+    || (!value.endsWith('/') && (folder + '/').startsWith(value));
+};
+export function blockFaults(headers, families, found) {
+  const faults = [];
+  for (const key of blocks(headers).keys()) {
+    if (OLD_BLOCKS.includes(key)) continue;
+    if (!/^\/[^*:]+\/\*$/.test(key)) { faults.push(`${key}: a block this guard cannot read (only '<folder>/*')`); continue; }
+    const folder = key.slice(0, -2);
+    const fam = families.find((f) => f.folder === folder);
+    if (!fam) faults.push(`${key}: no FAMILIES row reads its loaders`);
+    else if (!fam.kept) faults.push(`${key}: FAMILIES says ${folder} is not kept`);
+    for (const h of found) if (into(h.value, folder)) faults.push(`${key} is kept a year while ${h.file || '?'}:${h.line} builds into it without its version (${h.why}: ${h.value})`);
+  }
+  return faults;
+}
+{
+  const headers = readFileSync(join(ROOT, 'public', '_headers'), 'utf8');
+  const bf = blockFaults(headers, FAMILIES, real);
+  check(`8: every block of public/_headers keeps a FAMILIES folder marked kept, that no address of src/ (${texts.size} files, LEFT included) builds into without its version`, bf.length === 0, bf);
+  /* the plants: the purpose review's, and its kin */
+  const species = '/sprites/traits/species/*\n  Cache-Control: public, max-age=31536000, immutable\n';
+  const add = (folder) => headers.replace(species, species + '\n' + folder + '/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+  const kept = (folder) => FAMILIES.map((f) => (f.folder === folder ? { ...f, kept: true } : f));
+  /* the hats' masks' hole while it is there (a LEFT row); once their loader
+     moves to assetUrl, the same hole written by hand, so the plants stay */
+  const mask = real.filter((h) => h.value === '/sprites/traits/headwear/');
+  const withMask = mask.length ? real : [...real, { file: 'entityRenderer.js', line: 0, why: 'hand', value: '/sprites/traits/headwear/' }];
+  const plants = [
+    ['the review\'s: a /sprites/traits/headwear/* block while _loadHairMaskDir builds at TRAIT_VER', add('/sprites/traits/headwear'), FAMILIES, withMask, /builds into it/],
+    ['the same, its FAMILIES row turned kept too', add('/sprites/traits/headwear'), kept('/sprites/traits/headwear'), withMask, /builds into it/],
+    ['ONE /sprites/traits/* block (the hats\' masks under it)', add('/sprites/traits'), kept('/sprites/traits'), withMask, /builds into it/],
+    ['a /sprites/* block (no FAMILIES row reads its loaders)', add('/sprites'), FAMILIES, real, /no FAMILIES row/],
+    ['a /sprites/traits/headwear/*.png block (not a folder block)', add('/sprites/traits/headwear/*.png').replace('/sprites/traits/headwear/*.png/*', '/sprites/traits/headwear/*.png'), FAMILIES, real, /cannot read/],
+    ['a kept folder an address built above it can reach (\'/sprites/\' + kind + ...)', headers, FAMILIES, [{ file: 'x.js', line: 1, why: 'above', value: '/sprites/' }], /builds into it/],
+    ['a kept folder a hand-keyed loader builds into', headers, FAMILIES, [{ file: 'x.js', line: 1, why: 'hand', value: '/sprites/traits/hair/' }], /builds into it/],
+  ];
+  for (const [name, h, fams, found, want] of plants) {
+    const f = blockFaults(h, fams, found);
+    check(`8 plant: ${name} -> red`, f.some((x) => want.test(x)), f.slice(0, 3));
+  }
+  /* the review's plant through the real code, while the masks' hole is there:
+     entityRenderer.js read as it is, its holes run against the block */
+  if (mask.length) {
+    const er = [...texts].find(([f]) => f.endsWith(sep + 'entityRenderer.js'));
+    const found = er ? holes(er[1], alike, undefined, er[0]).map((h) => ({ file: 'entityRenderer.js', ...h })) : [];
+    check('8 plant: the headwear block, read against entityRenderer.js as it is (_loadHairMaskDir at TRAIT_VER) -> red', blockFaults(add('/sprites/traits/headwear'), kept('/sprites/traits/headwear'), found).some((x) => /entityRenderer\.js:\d+ builds into it/.test(x)), found.slice(0, 3));
+  }
+}
+
+/* ---- 10. the studios' addresses without their leading slash (v2.3.6746) -------- */
+/* ═══ v2.3.6746: THE STUDIOS, LISTED (card KEEP part 7, hole 3) ═══
+   public/tools/ holds the studios (the game's makers' pages, not the game:
+   the card leaves them out of scope).  Some ask for the game's files without
+   a leading '/' ('../../sprites/traits/hair/wavy/', bro-test/app.js): no
+   version, so once a folder is kept a year the studio shows a changed
+   picture's old self for a year on a computer that has it.  The owner's
+   reading: not a fail here, a LIST, by file, whose counts only fall
+   (lib/keepToolsKnown.mjs): over every folder the card keeps or will keep
+   (TOOL_FOLDERS), so a folder kept later never raises a count.  Read from the
+   tree: each .js and .mjs, and each inline <script> of an .html page. */
+const toolFiles = [];
+(function walk(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules') continue;
+    const full = join(dir, e.name);
+    if (e.isDirectory()) walk(full);
+    else if (/\.(?:js|mjs|html)$/.test(e.name)) toolFiles.push(full);
+  }
+})(join(ROOT, 'public', 'tools'));
+const scriptsOf = (f, text) => (f.endsWith('.html')
+  ? [...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1])).map((m) => m[2])
+  : [text]);
+export function toolCounts(entries, prefixes = TOOL_FOLDERS) {
+  const out = Object.create(null);
+  for (const [file, text] of entries) {
+    let n = 0;
+    for (const code of scriptsOf(file, text)) n += holes(code, new Set(), prefixes).filter((h) => h.why === 'slashless').length;
+    if (n) out[file] = n;
+  }
+  return out;
+}
+{
+  const entries = toolFiles.map((f) => [relative(ROOT, f).split(sep).join('/'), readFileSync(f, 'utf8')]).filter(([, t]) => TOOL_FOLDERS.some((p) => t.includes(p.slice(1))));
+  const counts = toolCounts(entries);
+  if (process.env.KEEP_HOLES) for (const [f, n] of Object.entries(counts)) console.log('studio', f, n);
+  const over = (c) => Object.keys(c).filter((f) => c[f] > (TOOLS_KNOWN[f] || 0)).map((f) => `${f}: ${c[f]} (its line ${TOOLS_KNOWN[f] || 0})`);
+  const fell = Object.keys(TOOLS_KNOWN).filter((f) => (counts[f] || 0) < TOOLS_KNOWN[f]).map((f) => `${f}: ${counts[f] || 0} (its line ${TOOLS_KNOWN[f]}: lower it)`);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const keptNow = Object.values(toolCounts(entries, FAMILIES.filter((f) => f.kept).map((f) => f.prefix))).reduce((a, b) => a + b, 0);
+  check(`10: the studios' addresses without a leading '/' under a folder the card keeps or will keep (${total} in ${Object.keys(counts).length} files of public/tools/; ${keptNow} under a folder kept today) are listed in lib/keepToolsKnown.mjs, and no count rose`, over(counts).length === 0, over(counts));
+  check('10: a count that fell is lowered in lib/keepToolsKnown.mjs (it only falls)', fell.length === 0, fell);
+  const bt = entries.find(([f]) => f === 'public/tools/bro-test/app.js');
+  const plant = (f, extra) => over(toolCounts(entries.map(([g, t]) => [g, g === f ? t + extra : t]))).length > 0;
+  check('10 plant: one more slash-less address in bro-test/app.js -> red', !!bt && plant(bt[0], "\nconst X = '../../sprites/traits/headwear/cap/east.png';\n"));
+  check('10 plant: a studio with none asks for \'sfx/ui/chime.mp3\' -> red', plant('public/tools/ground/app.js', "\nnew Audio('sfx/ui/chime.mp3');\n")
+    || plant(entries[0][0], "\nnew Audio('sfx/ui/chime.mp3');\n"));
+  const page = '<html><script type="module">\nconst a = \'../icons/items/bow.webp\';\n</script><script src="../../sfx/x.js"></script></html>';
+  check('10 plant: an inline <script> of an .html studio (a module\'s src not counted) -> red', toolCounts([['public/tools/x.html', page]])['public/tools/x.html'] === 1);
 }
 
 process.exit(failed ? 1 : 0);

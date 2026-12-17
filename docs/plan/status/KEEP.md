@@ -1,40 +1,39 @@
 card: KEEP
-branch: claude/keep-6-traits
-prs: 6740 #2385, 6741 #2388, 6742 #2389, 6743 #2392, 6744 (objects), 6745 (traits; draft)
+branch: claude/keep-7-guard
+prs: 6740 #2385, 6741 #2388, 6742 #2389, 6743 #2392, 6744 (objects), 6745 #2681, 6746 (the guard's holes; draft)
 state: ready
 
 ## Done
 
 - 6740 the census; 6741 the build's stamps; 6742 `/sfx/*` kept; 6743 the
-  icons through assetUrl (no block); 6744 `/world/objects/*` kept.
-- 6745, the traits: every trait loader asks through assetUrl (TRAIT_VER out
-  of the six colour catalogs, SPECIES_ART_VER, CAPE_ART_VER, BUILD_INFO on
-  the thumbnails; BroTown.jsx's `_thumbSrc` and `_thumbFallback` by the
-  orchestrator's leave); the page's table one string a folder (1924 files,
-  54.9 KB of script, 0.142 MB of heap in node; it was 763, 33.8 KB, 0.163);
-  `/sprites/traits/<kind>/*` kept for all eight kinds but headwear.
+  icons through assetUrl (no block); 6744 `/world/objects/*` kept; 6745 the
+  traits through assetUrl, eight trait kinds kept (not headwear).
+- 6746, the guard's three holes (#2681's purpose review): keep-sfx 8, a
+  `_headers` block held to the code (a LEFT row included, an address built
+  above a family); 9, the real assetUrl over all 1,924 rows of the built
+  table against shipped.json; 10, slash-less addresses (src/: a hole; the
+  studios: lib/keepToolsKnown.mjs, 9 in 3 files, only falls).
 
 ## Next
 
-- `/sprites/traits/headwear/*`, then ONE `/sprites/traits/*` block for the
-  eight: the hats' hair masks (entityRenderer `_loadHairMaskDir`, TRAIT_VER)
-  wait on a server-test PR (loader-retries 5 gives its sandbox `assetUrl`,
-  `_bustOn`), with the icons' (owner-icons 8g, bag-icons 2a, 5c,
-  achievements 9a, 9f) and the `/icons/*` block.
-- The folders already at 0 (`/audio/*`, `/intro/*`, `/world/shapes/*` if 0):
-  their blocks, the guard reading every address the code builds for them.
+- The hats' hair masks and the icons' last hand requests: a PR of server
+  tests' text (loader-retries 5, owner-icons 8g, bag-icons 2a and 5c,
+  achievements 9a and 9f), then ONE `/sprites/traits/*` block replacing
+  the eight, and `/icons/*`.
+- Then `/audio/*`, `/intro/*`, `/world/shapes/*`.
 - Then the look families, species' looks, npc heads, `/ui`.
 
 ## Found
 
 - traitThumbs.js warms `thumb.png`; the creator's tiles show `thumb-sw.png`
   (BroTown.jsx `_thumbSrc`): the warm-up asks for the fallback, not the tile.
-- Asked for and not shipped under /sprites/traits, every load: 42 (facings
-  a piece lacks: the beard, eye styles, the gold eyewear).
-- BUILD_INFO.version is package.json's 2.3.2324, not the build's: a key on
-  it never moves (cc-tile.png in BroTown.jsx, the welcome's cc pictures).
+- Asked for and not shipped under /sprites/traits, every load: 42.
+- BUILD_INFO.version is package.json's 2.3.2324, not the build's.
+- The studios ask for kept files with no version (bro-test/app.js 37-43:
+  a hair's and a species' folder, kept a year today; a hat's next): a
+  computer that opened them shows a changed picture's old self for a year.
+  Not mended (a dev tool, not the game); listed in keepToolsKnown.mjs.
 
 ## Needs
 
-- The orchestrator's call: the server-test PR above (since v2.3.6700 a
-  merge whose only server files are under server/test/ does not deploy).
+- The orchestrator's call: the server-test PR above.
