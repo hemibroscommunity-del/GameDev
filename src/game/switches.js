@@ -312,6 +312,7 @@ const FORMS = {
   'popupworld': '',
   'portraitgentle': '0|off|false',
   'posedoor': '0',
+  'promptlayer': '0',
   'questcards': '0',
   'questdone': '0',
   'questline': '1',
