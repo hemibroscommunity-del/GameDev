@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "566ab9b9adfabd96afeeee0c59650be76a1f86d7",
+  "tree": "484030d78dc5e43252042f5e32d638390bf34ef0",
+  "committedAt": "2026-12-17T06:14:23-08:00",
+  "subject": "v2.3.7280: the plan for the menu review's fixes (card UIF) (#2670)",
+  "files": 10608,
+  "bytes": 1287537989,
+  "listingSha256": "1759d31fb3c12f47497926eeba18eaa342f99f3b9ea926d7556d683ea2024ef4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
