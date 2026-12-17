@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "245521dc9009cab7c72f29078c64c4e59f4accc8",
+  "tree": "c62d58893535c864f903021093efc525b3f6d3da",
+  "committedAt": "2026-12-17T01:19:08Z",
+  "subject": "v2.3.6746: the keep guard holds a hand-keyed loader, a lost slash and every table row (card KEEP part 7) (#2682)",
+  "files": 10597,
+  "bytes": 1287270440,
+  "listingSha256": "b87a5a5e492751a84da6fed293849864912b929424b8601e27f23014d30df94b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
