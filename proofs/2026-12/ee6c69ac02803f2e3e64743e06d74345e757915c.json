@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "ee6c69ac02803f2e3e64743e06d74345e757915c",
+  "tree": "9bcbc01fc043a1576cc1da2e3f99f934b836e34a",
+  "committedAt": "2026-12-17T00:28:03Z",
+  "subject": "v2.3.6745: the trait pictures at their files' versions, and eight trait folders kept a year (card KEEP part 6) (#2681)",
+  "files": 10596,
+  "bytes": 1287248433,
+  "listingSha256": "bef977b3c1557b1971460c0634135f20e1612145cab1e23e443fefc15742a286",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
