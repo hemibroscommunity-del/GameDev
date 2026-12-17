@@ -51,10 +51,14 @@ export function useShellMode(active, typing) {
     return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); };
   }, [active]);
   const w = active ? playVw() : 0, h = active ? playVh() : 0;
-  const mode = shellMode({ w, h, typing: !!typing, touch: !fineInput() });
+  const touch = !fineInput();
+  const mode = shellMode({ w, h, typing: !!typing, touch });
   const kb = active && mode === 'keyboard';
   React.useEffect(() => (kb ? subscribeVisible(() => tick()) : undefined), [kb]);
-  return { mode, w, h, visTop: visibleTop(), visH: visibleHeight() };
+  /* v2.3.7340 (the audit): `mode` is the box's call; a window that knows
+     whether its right slot has anything in it asks shellMode again with
+     `split` (columns only then), from these same `w`, `h`, `touch` */
+  return { mode, w, h, touch, visTop: visibleTop(), visH: visibleHeight() };
 }
 
 /** A field's focus as a shell's `typing`: on at the focus, off a moment after
@@ -94,7 +98,11 @@ export function WindowShell({ mode, title, lead, onClose, closeLabel, a, b, foot
       <div className="bt-shell-head" data-shell-head="">
         {lead ? <span className="bt-shell-lead">{lead}</span> : null}
         <span className="bt-shell-title" data-shell-title="">{title}</span>
-        <button type="button" className="bt-chisel bt-chisel--chip bt-shell-x" data-esc="" data-key="Esc" data-shell-close=""
+        {/* v2.3.7340 (the audit): data-key-at="hang" -- without it game.css drew
+            the 16 px "Esc" cap INSIDE the 30 px ✕ on a computer (no ✕ showed);
+            a ✕ that Esc presses wears its cap to its LEFT (v2.3.3813), and
+            windowShell.css keeps the title clear of it */}
+        <button type="button" className="bt-chisel bt-chisel--chip bt-shell-x" data-esc="" data-key="Esc" data-key-at="hang" data-shell-close=""
           aria-label={closeLabel || 'Close'} onClick={onClose}>{'✕'}</button>
       </div>
       <div className="bt-shell-body" data-shell-body="">

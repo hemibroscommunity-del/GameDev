@@ -56,10 +56,16 @@ const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 
 /** Which way the shell lies.  `w`, `h`: the play box (CSS px); `typing`: a
  *  field of the shell has the focus; `touch`: the main pointer is a finger
- *  (a computer's field brings up no keyboard, so it never folds to the bar). */
+ *  (a computer's field brings up no keyboard, so it never folds to the bar).
+ *  `split`: the right slot (`b`, what to do) has something in it.
+ *  v2.3.7340 (the audit of PR 1): a sideways card with nothing to the right
+ *  of its picture was a 540 x 246 box half empty (the axe's plain card); so
+ *  `split: false` keeps it stacked, beside its tile, as it always was.  Left
+ *  out (a window that always fills both), the box alone decides. */
 export function shellMode(opts) {
   const o = opts || {};
   if (o.typing && o.touch) return 'keyboard';
+  if (o.split === false) return 'stacked';
   const w = num(o.w, 0), h = num(o.h, 0);
   if (w > h && h > 0 && h < SHELL.COLUMNS_BELOW_H) return 'columns';
   return 'stacked';

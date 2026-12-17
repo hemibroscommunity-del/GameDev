@@ -11,7 +11,8 @@
  *   1. THE MODE: columns on a phone on its side (every sideways phone from
  *      568 x 320 to 932 x 430), stacked upright, on a tablet or a computer's
  *      window with room; the bar only while typing on a touch screen, in any
- *      shape; never the bar on a computer (no keyboard comes up);
+ *      shape; never the bar on a computer (no keyboard comes up); columns
+ *      only when the right slot has something in it;
  *   2. THE SIZE: the footer holds one 44 px row; the columns are the review's
  *      540 px where the screen has them, never wider than the box; the cap
  *      keeps the whole shell (its pinned footer with it) inside the box;
@@ -49,6 +50,14 @@ check('1f a touch screen not typing: no bar', shellMode({ w: 844, h: 390, typing
 check('1g no box yet (0 x 0, or nonsense): stacked', shellMode({ w: 0, h: 0 }) === 'stacked' && shellMode({}) === 'stacked' && shellMode(null) === 'stacked'
   && shellMode({ w: NaN, h: 'x' }) === 'stacked');
 check('1h a square box: stacked', shellMode({ w: 500, h: 500 }) === 'stacked');
+/* v2.3.7340 (the audit of PR 1): columns only when the right slot has
+   something in it (the axe's plain card sideways was 540 x 246, half empty);
+   the bar still wins while typing, a split left out is the box's call */
+for (const [w, h] of SIDEWAYS) {
+  check(`1i ${w}x${h} sideways, nothing on the right: stacked`, shellMode({ w, h, split: false }) === 'stacked');
+  check(`1j ${w}x${h} sideways, a sheet on the right: columns`, shellMode({ w, h, split: true }) === 'columns');
+  check(`1k ${w}x${h} typing, nothing on the right: still the bar`, shellMode({ w, h, split: false, typing: true, touch: true }) === 'keyboard');
+}
 
 /* ── 2. the size ── */
 check('2a the footer holds one 44 px row and its padding', footerHeight('stacked') >= SHELL.ACTION_MIN && footerHeight('columns') === footerHeight('stacked'), footerHeight('stacked'));

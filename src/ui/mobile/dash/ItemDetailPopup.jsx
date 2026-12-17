@@ -47,7 +47,7 @@ import { syncShieldWorn } from '@/game/shieldWear.js'; /* v2.3.3091: the worker 
 import { playVw } from '../playViewport.js';
 import { fixedBox } from '@/ui/fixedBox.js'; /* v2.3.3470: the card layer's box -- a computer's is the game's column (TRAPS §232) */
 import { WindowShell, shellWanted, useShellMode, useShellTyping } from '@/ui/kit/WindowShell.jsx';   /* v2.3.7340: the window shell (card SHL PR 1) */
-import { SHELL, shellSize, shellPlace } from '@/game/shellLayout.js';   /* v2.3.7340: its rules: which way it lies, its size, its place */
+import { SHELL, shellMode, shellSize, shellPlace } from '@/game/shellLayout.js';   /* v2.3.7340: its rules: which way it lies, its size, its place */
 import { canInspectFish } from '@/game/fishWeigh.js'; /* v2.3.4036: Inspect weighs a fish (server fishlog.js); v2.3.4151: itemActions.js asks it */
 import {
   WEAPON_TYPES,
@@ -827,6 +827,10 @@ export const ItemDetailPopup = () => {
   const typer = useShellTyping();
   const shellActive = shellOn && !!itemDetailBus.state.open && !!itemDetailBus.state.target && !PICKER_KINDS.has(itemDetailBus.state.target.kind);
   const shell = useShellMode(shellActive, typer.typing);
+  /* v2.3.7340 (the audit): the mode the card is DRAWN in, which knows whether
+     its right slot has anything (shellMode's `split`; set where the card's
+     parts are made, below); the placing effect reads it from here */
+  const shellModeRef = useRef('stacked');
 
   useEffect(() => {
     const u1 = itemDetailBus.subscribe(() => force((v) => v + 1));
@@ -900,7 +904,7 @@ export const ItemDetailPopup = () => {
          wholly inside the box; sideways in the middle; typing, the top of
          what the keyboard leaves (shellLayout.js shellPlace) */
       if (shellActive) {
-        next = shellPlace(shell.mode, { w, h: oh || h }, box && box.w > 0 ? box.w : shell.w,
+        next = shellPlace(shellModeRef.current, { w, h: oh || h }, box && box.w > 0 ? box.w : shell.w,
           box && box.h > 0 ? box.h : shell.h, next, shell.visTop - (box ? box.y : 0));
       }
       setPos((prev) => (prev && prev.left === next.left && prev.top === next.top) ? prev : next);
@@ -912,7 +916,8 @@ export const ItemDetailPopup = () => {
     const ro = new ResizeObserver(place);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [itemDetailBus.state.open, itemDetailBus.state.target, shellActive && shell.mode, shellActive && shell.visTop]);   /* v2.3.7340: the shell's mode and the bar's top place it again */
+  }, [itemDetailBus.state.open, itemDetailBus.state.target, shellActive && shell.mode, shellActive && shell.visTop,
+    shellActive && sellOpen, shellActive && dropOpen]);   /* v2.3.7340: the shell's mode and the bar's top place it again; a sheet opening or closing turns it between stacked and columns */
 
   if (!itemDetailBus.state.open) return null;
   const target = itemDetailBus.state.target;
@@ -1675,6 +1680,18 @@ export const ItemDetailPopup = () => {
      review: "Use a 44 px field and 44 px buttons"); as it was, 36. */
   const big = shellActive;
   const step = big ? { ...stepStyle, width: SHELL.ACTION_MIN, minHeight: SHELL.ACTION_MIN } : stepStyle;
+  /* v2.3.7340 (the audit of PR 1): the right slot (`b`, what to do) has
+     something only with a sheet open or a greyed Sell or Drop's reason; with
+     nothing there the card stays stacked beside its tile, even sideways (the
+     axe's plain card was 540 x 246, nothing right of its picture) */
+  const slotB = !!((actions.drop && dropOpen) || (actions.sell && sellOpen)
+    || (actions.sell && !sellOpen && !!sellWhy) || (actions.drop && !sellOpen && !dropOpen && !!dropWhy));
+  const shellModeNow = big ? shellMode({ w: shell.w, h: shell.h, typing: typer.typing, touch: shell.touch, split: slotB }) : 'stacked';
+  shellModeRef.current = shellModeNow;
+  /* sideways the picture is 64 px and the stat line 11 px (the review's card
+     is about 540 x 210: the left column runs beside the footer, windowShell.css) */
+  const cols = shellModeNow === 'columns';
+  const artPx = cols ? 64 : 80;
   /* ═══ v2.3.2476: THE ANCHOR IS A HEADER ICON NOW ═══
       It used to be a full-width button in the action row, sitting
       among Equip / Eat / Sell as if it were the same kind of thing.
@@ -1705,7 +1722,7 @@ export const ItemDetailPopup = () => {
       }}>⚓</button>
   );
   const portrait = (
-    <div style={{ position: 'relative', width: 80, height: 80, alignSelf: 'center', ...(big ? { flex: 'none' } : null) }}>
+    <div style={{ position: 'relative', width: artPx, height: artPx, alignSelf: 'center', ...(big ? { flex: 'none' } : null) }}>
       {/* v2.3.1232: portrait sits in a recessed well (#121B20, slot radius) */}
       {/* v2.3.2815: the portrait PRESENTS the item when the card opens
           (.bt-card-art, game.css) and then lives as it does in the bag --
@@ -1749,9 +1766,9 @@ export const ItemDetailPopup = () => {
   /* v2.3.1232: stat line lives in a recessed well-soft cell, tabular numerals */
   const infoEl = info ? (
     <div style={{
-      fontSize: 12, color: resolved.infoColor || COL.text, fontVariantNumeric: 'tabular-nums',   /* v2.3.4012: a "?"'s "Rare or better" in the rare blue */
+      fontSize: cols ? 11 : 12, color: resolved.infoColor || COL.text, fontVariantNumeric: 'tabular-nums',   /* v2.3.4012: a "?"'s "Rare or better" in the rare blue */
       textAlign: 'center',
-      padding: '5px 0',
+      padding: cols ? '3px 4px' : '5px 0', ...(cols ? { lineHeight: 1.3 } : null),
       background: '#19252A',
       border: '1px solid ' + COL.divider,
       boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.035)',
@@ -1811,19 +1828,42 @@ export const ItemDetailPopup = () => {
       {words}
     </div>
   );
-  const dropQtyRow = sellMax > 1 ? (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
-      <button type="button" data-drop-less="" onClick={() => setDropQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
-        style={step}>−</button>
-      <span data-drop-qty={dropN} style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
-        {dropN}
-      </span>
-      <button type="button" data-drop-more="" onClick={() => setDropQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
-        style={step}>+</button>
-      <button type="button" data-drop-all="" onClick={() => setDropQty(sellMax)} style={{ ...step, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
-    </div>
-  ) : null;
+  /* v2.3.7340 (the audit): the two sheets' how-many rows, made once.  In the
+     shell "All" is the 44 px floor too (it was 31 x 44), and the row wraps as
+     two whole pieces -- the words, then the steppers at the right -- where the
+     218 px stacked column has no room for both ("How many" broke in two);
+     sideways the left column (47%, windowShell.css) holds it on one line. */
+  const qtyRow = (n, setQ, marks) => {
+    const m = marks || {};
+    const steppers = [
+      <button key="less" type="button" {...(m.less || {})} onClick={() => setQ((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
+        style={step}>−</button>,
+      <span key="n" {...(m.n || {})} style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
+        {n}
+      </span>,
+      <button key="more" type="button" {...(m.more || {})} onClick={() => setQ((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
+        style={step}>+</button>,
+      <button key="all" type="button" {...(m.all || {})} onClick={() => setQ(sellMax)}
+        style={{ ...step, width: 'auto', padding: '0 8px', fontSize: 11, ...(big ? { minWidth: SHELL.ACTION_MIN } : null) }}>{say(SAY, 'itemDetail.all')}</button>,
+    ];
+    if (!big) {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
+          {steppers}
+        </div>
+      );
+    }
+    return (
+      <div data-qty-row="" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 4 }}>
+        <span style={{ flex: '1 0 auto', fontSize: 12, color: COL.text, whiteSpace: 'nowrap' }}>{say(SAY, 'itemDetail.howMany')}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>{steppers}</span>
+      </div>
+    );
+  };
+  const dropQtyRow = sellMax > 1 ? qtyRow(dropN, setDropQty, {
+    less: { 'data-drop-less': '' }, more: { 'data-drop-more': '' }, all: { 'data-drop-all': '' }, n: { 'data-drop-qty': dropN },
+  }) : null;
   const dropRuleEl = (
     <div style={{ fontSize: 11, color: COL.muted, lineHeight: 1.4 }}>
       {say(SAY, 'itemDetail.dropRule')}
@@ -1844,19 +1884,7 @@ export const ItemDetailPopup = () => {
       own copy, so a nudged number buys nothing. */
   const sellShown = actions.sell && sellOpen;
   const sellN = Math.max(1, Math.min(sellMax, Math.floor(Number(sellQty)) || 1));
-  const sellQtyRow = sellMax > 1 ? (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ flex: 1, fontSize: 12, color: COL.text }}>{say(SAY, 'itemDetail.howMany')}</span>
-      <button type="button" onClick={() => setSellQty((q) => Math.max(1, (Math.floor(Number(q)) || 1) - 1))}
-        style={step}>−</button>
-      <span style={{ minWidth: 34, textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#F7F2E7', fontVariantNumeric: 'tabular-nums' }}>
-        {sellN}
-      </span>
-      <button type="button" onClick={() => setSellQty((q) => Math.min(sellMax, (Math.floor(Number(q)) || 1) + 1))}
-        style={step}>+</button>
-      <button type="button" onClick={() => setSellQty(sellMax)} style={{ ...step, width: 'auto', padding: '0 8px', fontSize: 11 }}>{say(SAY, 'itemDetail.all')}</button>
-    </div>
-  ) : null;
+  const sellQtyRow = sellMax > 1 ? qtyRow(sellN, setSellQty) : null;
   /* v2.3.7340: in the shell the field is the 44 px floor, reports its focus
      (the keyboard bar), and is marked to stay in the bar (data-shell-kbd) */
   const priceRow = (
@@ -1883,7 +1911,10 @@ export const ItemDetailPopup = () => {
       className={buttonClass('primary')} style={{ ...buttonStyle('primary'), opacity: sellBusy ? 0.5 : 1 }}>
       {say(SAY, sellBusy && !sellErr ? 'itemDetail.listing' : 'itemDetail.putUp')}
     </button>,
-    <button key="back" onClick={() => { setSellOpen(false); setSellErr(''); typer.reset(); }} {...(big ? { 'data-sell-back': '' } : null)}
+    /* v2.3.7340 (the audit's decision): Back clears the typed price -- it
+       stayed in the field, so a "7", Back, Sell again put the caret before
+       it and a "12" typed then listed the logs at 712 */
+    <button key="back" onClick={() => { setSellOpen(false); setSellErr(''); setSellPrice(''); typer.reset(); }} {...(big ? { 'data-sell-back': '' } : null)}
       className={buttonClass()} style={buttonStyle()}>{say(SAY, 'itemDetail.back')}</button>,
   ];
 
@@ -1898,7 +1929,7 @@ export const ItemDetailPopup = () => {
      world while typing puts the keyboard away and keeps the card; a tap
      inside never closes it. */
   if (shellActive) {
-    const mode = shell.mode;
+    const mode = shellModeNow;   /* v2.3.7340 (the audit): columns only with something on the right */
     const size = shellSize(mode, shell.w, shell.h, 240);
     const qtyLeft = mode === 'columns';
     const sheetQty = dropShown ? dropQtyRow : sellShown ? sellQtyRow : null;

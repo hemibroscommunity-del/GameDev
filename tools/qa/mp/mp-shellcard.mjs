@@ -15,8 +15,9 @@
  *      390 px phone (Gemini's worst case), with the field, Put it up and Back
  *      in it; the field KEPT its focus as the card turned into the bar (the
  *      same field, not a new one);
- *   3. Back in the bar answers (the sheet closes, the card stays, its own
- *      actions at its foot, Sell among them); Sell again, a price typed in the
+ *   3. a "7" typed, then Back in the bar answers (the sheet closes, the card
+ *      stays, its own actions at its foot, Sell among them); Sell again opens
+ *      an empty field (Back cleared the "7"), a price typed in the
  *      bar and Put it up pressed there: the listing is sent (the logs leave
  *      the bag, or the store's answer is on the card);
  *   4. upright (390 x 844): the card stacked, beside its tile, its price
@@ -58,6 +59,9 @@ const measure = (P) => P.page.evaluate(() => {
     put: box(card.querySelector('[data-sell-put]')),
     back: box(card.querySelector('[data-sell-back]')),
     qty: box(card.querySelector('[data-shell-a] button')),
+    all: box([...card.querySelectorAll('button')].find((b) => b.textContent.trim() === 'All' && b.getClientRects().length > 0)),
+    priceVal: (card.querySelector('[data-sell-price]') || {}).value,
+    bFull: !!card.querySelector('[data-shell-b]') && card.querySelector('[data-shell-b]').children.length > 0,
     focused: document.activeElement === card.querySelector('[data-sell-price]'),
     qtyShown: [...card.querySelectorAll('button')].some((b) => b.textContent.trim() === '+' && b.getClientRects().length > 0),
     foot: [...card.querySelectorAll('[data-shell-foot] button')].map((b) => b.textContent.trim()),
@@ -106,6 +110,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       !!m && m.price && m.price.h >= 44 && m.put.h >= 44 && m.back.h >= 44 && m.price.onTop && m.put.onTop && m.back.onTop, m && { price: m.price, put: m.put, back: m.back });
     rec.ok('1d sideways: how many on the left (its steppers 44 px), the price on the right',
       !!m && !!m.qty && m.qty.h >= 44 && m.qty.r <= m.price.l, m && { qty: m.qty, price: m.price });
+    /* v2.3.7340 (the audit): All was 31 x 44, under the floor; the card was
+       540 x 313 with ~110 px blank above the actions (the review's ~210) */
+    rec.ok('1e sideways: All at the 44 px floor both ways; the card no taller than 260 px',
+      !!m && !!m.all && m.all.w >= 44 && m.all.h >= 44 && m.card.h <= 260, m && { all: m.all, card: m.card });
 
     /* ── 2. the price field tapped: the bar ── */
     await A.page.tap('[data-item-card] [data-sell-price]');
@@ -121,14 +129,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
       !!m && m.card && m.card.h <= 44 + 12 + 2 + 18 && !m.qtyShown, m && { h: m.card && m.card.h, qtyShown: m.qtyShown });
     rec.ok('2d the field kept its focus as the card turned into the bar (the keyboard would stay up)', !!m && m.focused, m && m.focused);
 
-    /* ── 3. Back in the bar, then Sell, a price and Put it up in the bar ── */
+    /* ── 3. a price typed, Back in the bar, then Sell, a price and Put it up in the bar ── */
+    await A.page.keyboard.type('7');
+    await A.page.waitForTimeout(300);
     await A.page.tap('[data-item-card] [data-sell-back]');
     await A.page.waitForTimeout(700);
     m = await measure(A);
-    rec.ok('3a Back in the bar: the sheet closes, the card stays, its own actions at its foot (Sell among them)',
-      !!m && !m.price && m.mode === 'columns' && m.sell, m && { mode: m.mode, foot: m.foot });
+    /* v2.3.7340 (the audit): columns only with something in the right slot;
+       the plain card (nothing there) is stacked, beside its tile */
+    rec.ok('3a Back in the bar: the sheet closes, the card stays, its own actions at its foot (Sell among them); columns only with something on the right',
+      !!m && !m.price && m.mode === (m.bFull ? 'columns' : 'stacked') && m.sell, m && { mode: m.mode, bFull: m.bFull, foot: m.foot, card: m.card });
     await A.page.tap('[data-item-card] [data-shell-foot] [data-item-sell]').catch(() => {});
     await A.page.waitForSelector('[data-item-card] [data-sell-price]', { state: 'attached', timeout: 8000 }).catch(() => {});
+    m = await measure(A);
+    rec.ok('3a2 Back cleared the "7" typed before it (it once listed at 712): the field empty again', !!m && m.priceVal === '', m && m.priceVal);
     await A.page.tap('[data-item-card] [data-sell-price]');
     await A.page.waitForTimeout(400);
     await A.page.keyboard.type('12');
