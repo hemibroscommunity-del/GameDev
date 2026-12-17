@@ -74,11 +74,15 @@ export function itemActionList(target, card) {
   if (a.unequip) add('unequip', 'Unequip', 'danger');
   if (a.sell) {
     const why = (card && card.sellWhy) || '';
-    add('sell', 'Sell', undefined, { off: !!why, why });
+    add('sell', 'Sell', undefined, { off: !!why, why, attrs: { 'data-item-sell': '' } });   /* v2.3.7340: a test's handle (mp-shellcard) */
   }
   if (a.drop) {
     const why = (card && card.dropWhy) || '';
-    add('drop', 'Drop', undefined, { off: !!why, why, attrs: { 'data-item-drop': why ? 'off' : '' } });
+    /* v2.3.7340 (card SHL; the menu review's 141: "Drop and Pin look equally
+       routine"): Drop is the danger tone -- it lays the item on the ground for
+       anyone -- so the Gear tab's "⋯" list draws it red and the item card's
+       button wears the danger bevel; what it does is unchanged */
+    add('drop', 'Drop', 'danger', { off: !!why, why, attrs: { 'data-item-drop': why ? 'off' : '' } });
   }
   if (card && card.lockKey) {
     add('lock', itemIsLocked(card.lockKey) ? 'Unpin' : 'Pin', undefined, { attrs: { 'data-item-pin': '' } });
