@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b4eba10af79931b73ae3dce99feee06f7c5f76fa",
+  "tree": "50fcdb296781dd1f50685ade006a2cee0e7d7b5d",
+  "committedAt": "2026-12-17T13:17:34-08:00",
+  "subject": "v2.3.7360: the tall reading sheet on a sideways phone (Codex, Quests, Ranks, Life Skills, More) (#2678)",
+  "files": 10644,
+  "bytes": 1287998746,
+  "listingSha256": "d068e93a428de40f33a92895cb70d7476e95b9f7e18e1e43710dc629586f836c",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
