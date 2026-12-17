@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "aca82af2fc34c1aac0c5037ee41a5a0782c5c6dc",
+  "tree": "4b2b32d233bf7950129cdc7a98434888c9d637e8",
+  "committedAt": "2026-12-17T06:22:27-08:00",
+  "subject": "v2.3.7400: the world map's pin buttons move to its header, zoom gets the right edge to itself (card PIN) (#2675)",
+  "files": 10621,
+  "bytes": 1287742635,
+  "listingSha256": "08cd7dcb23604ecf1d129d94089936330c4880ea0e18884988c224144ba31e12",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
