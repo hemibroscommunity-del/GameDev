@@ -535,6 +535,9 @@
   outline:2px solid var(--ui-brass-highlight);
   outline-offset:-3px;
 }
+/* v2.3.7420 (card ACC; the audit of #2673): the Login Key card's Reveal and Copy wore the browser's
+   1 px near-black ring, unseen on slate; the game's brass ring, as the character screen's buttons */
+.bt-keycard-btn:focus-visible{outline:2px solid var(--ui-brass-highlight);outline-offset:2px}
 /* v2.3.1334: the recessed WELL — the inverse of the button, cut INTO
    the surface.  For segmented-control tracks, inputs, and trays; the
    raised chisel buttons pop against it (asset README).  9-sliced like

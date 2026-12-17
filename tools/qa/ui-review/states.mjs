@@ -1916,8 +1916,8 @@ export const STATES = [
   },
   /* v2.3.3773: Journey is its own page under More, the Character page's old records tab moved here */
   more('journey', 'Journey', 'Your journey: kills, deaths, lifetime gold and XP, duels won and the deepest zone (the Character page\'s old third tab).'),
-  /* v2.3.4172: Account -- Log out / Switch character, then the Login Key */
-  more('account', 'Account', 'Your account: Log out (or Switch character, with more than one bro on the device), then your Login Key: how to carry this character to another device.'),
+  /* v2.3.4172: Account -- Log out / Switch character, then the Login Key.  v2.3.7420 (card ACC): one row first, Reveal, Copy, Log out at its end; the key masked */
+  more('account', 'Account', 'Your account: one row first, Reveal key, Copy and, set apart at its end, Log out (or Switch character, with more than one bro on the device); then your Login Key, its eight words masked until Reveal: how to carry this character to another device.'),
   /* v2.3.4172: what the bell in the world's corner held, with a few lines in it */
   Object.assign(more('notifications', 'Notifications', 'Notifications: world chat and the game\'s news, newest first (the bell that was in the world\'s corner), with Show on screen.'), {
     run: async ({ P }) => {

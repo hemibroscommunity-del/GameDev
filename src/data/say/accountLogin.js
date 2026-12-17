@@ -14,7 +14,8 @@ export const SAY = Object.freeze({
   'accountLogin.continueAs': 'Continue as your {level} character{created}?',
   'accountLogin.level': 'Lv {lvl}',
   'accountLogin.created': ' (created {date})',
-  'accountLogin.signOutWarn': 'The character currently on this device will be signed out. Its Login Key is {key} — save it first if you ever want to come back to it.',
+  /* v2.3.7420 (card ACC): the key itself left this line (the Account page masks it; Copy is there) */
+  'accountLogin.signOutWarn': 'The character currently on this device will be signed out. Save its Login Key first (Account, Copy) if you ever want to come back to it.',
   'accountLogin.switching': 'Switching…',
   'accountLogin.continue': 'Continue',
   'accountLogin.cancel': 'Cancel',
