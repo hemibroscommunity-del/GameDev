@@ -8,6 +8,13 @@ export const SAY = Object.freeze({
   'accountKey.copied': 'Copied!',
   'accountKey.copyKey': 'Copy Login Key',
   'accountKey.copy': 'Copy',
+  /* v2.3.7420 (card ACC PR 1): the key masked until Reveal */
+  'accountKey.reveal': 'Reveal key',
+  'accountKey.hide': 'Hide key',
+  'accountKey.listHidden': 'Login Key, hidden',
+  'accountKey.listShown': 'Login Key, showing',
+  'accountKey.noteHidden': 'Hidden so no one sees it over your shoulder or in a screenshot. Copy still works.',
+  'accountKey.noteShown': 'Showing. It hides again when you leave this page.',
   /* the notes under it */
   'accountKey.onlyWay': 'This Login Key is the {only} way to get your character back on a new phone or after clearing your browser. Save it somewhere safe. There is no email recovery.',
   'accountKey.only': 'only',

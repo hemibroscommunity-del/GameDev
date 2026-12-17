@@ -100,7 +100,11 @@ async function openPage(P, id) {
   if (tapped && cur && cur !== id) { await busDo(P, 'toBar'); await P.page.waitForTimeout(400); await settle(P); tapped = await at(); }
   if (tapped && cur !== id) await P.page.touchscreen.tap(Math.round(tapped.x), Math.round(tapped.y));
   else await busDo(P, 'open', id);
-  await P.page.waitForTimeout(600);
+  await P.page.waitForFunction((key) => {
+    const st = window.__broDashPanelBus.state;
+    return st.mode === 'expanded' && st.stack[0] === key;
+  }, id, { timeout: 10000 });
+  await P.page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
   await settle(P);
 }
 /* every change of the fold, with the page then, for a reading that finds the band folded under an open page */
@@ -187,6 +191,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     }
     await P.page.setViewportSize({ width: 390, height: 844 });
     await P.page.waitForTimeout(1800);
+    await settle(P);
     b = await band(P);
     rec.ok('upright: no tall sheet (the turn shut the page, as before)', !b.tall, b);
     await openPage(P, 'encyclopedia');
@@ -231,7 +236,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const mining = await P.page.evaluate(() => { const b = document.querySelector('[data-skill="mining"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     if (mining) {
       await P.page.touchscreen.tap(Math.round(mining.x), Math.round(mining.y));
-      await P.page.waitForTimeout(900);
+      await P.page.waitForSelector('[data-skill-detail="mining"] [data-skill-head]', { state: 'visible' });
+      await settle(P);
       const det = await P.page.evaluate(() => {
         const d = document.querySelector('[data-skill-detail]');
         if (!d) return null;
@@ -269,14 +275,35 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(1200);
     b = await band(P);
     rec.ok('a hit on safe ground leaves it open', b.tall && b.mode === 'expanded', b);
-    let folded = false;
-    for (let i = 0; i < 3 && !folded; i++) {
-      await H.readState(P, (S) => { S.player.x += 4000; S.player.y += 4000; S.lastDamageTaken = Date.now(); return 1; });
-      await P.page.waitForTimeout(1200);
+    /* Move with ordinary hops. A one-frame teleport can be corrected by the
+       server before the dashboard's 200 ms beat, leaving the test in town. */
+    await busDo(P, 'toBar');
+    await H.openLands(P, wsPort);
+    const { cx, cy } = await H.wheelGeom();
+    const { WHEEL_SAFE_R } = await import('../../../server/src/wheelspawns.js');
+    const reached = await H.hopTo(P, cx, cy + WHEEL_SAFE_R + 160);
+    await openPage(P, 'encyclopedia');
+    /* Sample the real position, open state and new damage in the same
+       page turn. A sheet already closed by a monster cannot pass this. */
+    const hit = await P.page.evaluate(({ x, y, radius }) => {
+      const S = window._gameState.current;
+      const distance = Math.hypot(S.player.x - x, S.player.y - y);
+      const probe = window.__btTallSheet();
+      const open = probe.px > 0 && window.__broDashPanelBus.state.mode === 'expanded';
+      const outside = S.currentZone === 'wheel' && distance > radius;
+      const stamp = Date.now();
+      if (!open || !outside || stamp <= probe.seen) return { open, outside, distance, stamp: 0 };
+      S.lastDamageTaken = stamp;
+      return { open, outside, distance, stamp };
+    }, { x: cx, y: cy, radius: WHEEL_SAFE_R });
+    rec.ok('a new hit with the Codex open beyond the safe circle', reached && hit.stamp > 0, hit);
+    if (hit.stamp) {
+      await P.page.waitForFunction((stamp) => window.__btTallSheet().seen >= stamp &&
+        window.__broDashPanelBus.state.mode === 'bar', hit.stamp, { timeout: 10000 }).catch(() => {});
       await settle(P);
-      b = await band(P);
-      folded = !b.tall && b.mode === 'bar';
     }
+    b = await band(P);
+    const folded = hit.stamp > 0 && b.probe && b.probe.seen >= hit.stamp && !b.tall && b.mode === 'bar';
     rec.ok('a hit outside a safe place folds it (the band at its row, the controls back)', folded && !!b.side && b.side.min, b);
   } finally { await P.ctx?.close?.().catch(() => {}); }
 

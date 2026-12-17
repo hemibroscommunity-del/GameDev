@@ -12,6 +12,7 @@ import { Cache, Texture } from 'pixi.js';
 import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074 */
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { recolorHairToCanvas } from '../characterPortrait.js';
+import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
 
 export const SHIRT_COLOR_CATALOG = [
@@ -76,7 +77,10 @@ export function onShirtColorChange(fn) {
 
 /* ── in-game recolored shirt textures ── */
 const DIRS = ['east', 'north', 'northeast', 'south', 'southwest'];
-const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
+/* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
+                                   through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
+                                   meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
+                                   v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
                                    first that CHANGED art already on main: seven pairs redrawn under their existing paths, plus
@@ -98,7 +102,7 @@ const _cache = {};
 
 /* v2.3.3689: a stalled request is given up on and asked again (traitImg.js),
    so a recolour is never left in the native colour for one facing */
-const loadImg = (url) => loadTraitImg(url);
+const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -- every picture here at its file's version (card KEEP part 6) */
 
 /* ═══ v2.3.2122: THE FOURTH RECOLOUR CACHE GETS ITS CAP ═══
  * v2.3.1119 bounded the hair, beard and hat caches with this exact code and
@@ -141,7 +145,7 @@ function build(shirtId, colorId) {
   const tex = {};
   Promise.all(DIRS.map(async dir => {
     try {
-      const img = await loadImg(`/sprites/traits/shirt/${shirtId}/${dir}.png?v=${TRAIT_VER}`);
+      const img = await loadImg(`/sprites/traits/shirt/${shirtId}/${dir}.png`);
       const cv = recolorHairToCanvas(img, target);
       const t = Texture.from(cv);
       if (t && t.source) { t.source.scaleMode = 'linear'; t.source.autoGenerateMipmaps = true; keepAsImage(t.source, Cache); }   /* v2.3.3606: kept as an image of itself (keepAsImage.js) */

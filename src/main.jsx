@@ -10,6 +10,7 @@ import { applyDeskWide } from './ui/deskWide.js';
 import { applyOneBand } from './ui/oneBand.js';   /* v2.3.4072 */
 import { markLoad } from './game/loadTimes.js';   /* v2.3.5019: the load timer (the Test panel's "Loading times") */
 import { startBandSideways } from './ui/mobile/bandSideways.js';   /* v2.3.4152 */
+import { warmMenus3 } from './ui/menus3/Menus3Host.jsx';
 import { startMenus3 } from './ui/menus3/menus3Wire.js';   /* v2.3.6860: the owner's new menus (card MN step 1) */
 import { sw } from './game/switches.js';
 import './styles/game.css';
@@ -67,6 +68,7 @@ applyOneBand();
    aside while it is open (src/ui/mobile/bandSideways.js) */
 startBandSideways();
 startMenus3();   /* v2.3.6860: after the band's sideways fold; ?menus3=0 does nothing */
+warmMenus3();    /* v2.3.7196: only the selected layout, before play */
 
 createRoot(document.getElementById('root')).render(<GameApp />);
 

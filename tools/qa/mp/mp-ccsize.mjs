@@ -130,8 +130,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
      well's 485.3 -- 8px of button standing above the field and over the
      heading's box. */
   const nest = await P.page.evaluate(() => {
-    const b = document.querySelector('.bt-cc-namewrap > .bt-cc-btn');
-    const w = document.querySelector('input.bt-cc-name');
+    /* v2.3.7380: the die is the framed well's second column now
+       (.bt-cc-namewell), and the well wears the frame the field wore */
+    const b = document.querySelector('.bt-cc-namewell > .bt-cc-btn');
+    const w = document.querySelector('.bt-cc-namewell');
     const wrap = document.querySelector('.bt-cc-namewrap');
     if (!b || !w || !wrap) return null;
     const R = (el) => { const r = el.getBoundingClientRect();

@@ -953,7 +953,13 @@ export function makeGovernor(opts) {
 export const WHEN_DRAWN_TRIES = 12;
 let _drawnAt = null;
 /** The game loop: this animation frame (its timestamp) is one it draws in. */
-export function noteDrawn(ts) { _drawnAt = ts; }
+export function noteDrawn(ts) { _drawnAt = ts; if (_drawnHook) _drawnHook(ts); }   /* v2.3.6765: + its one listener */
+/* v2.3.6765: one listener told each drawn frame, its timestamp: the Test panel's
+   Loading times counts the frames behind the loading screen (loadWatch.js hands
+   it game/loadTimes.js noteFrame, and lets go when the world is in).  The pacer
+   imports nothing for it (frame-pacer.test 17b). */
+let _drawnHook = null;
+export function onDrawn(fn) { _drawnHook = typeof fn === 'function' ? fn : null; }
 /** Call fn in an animation frame the game has drawn in, after its draw:
  *  the next one that is.  `raf` for tests. */
 export function whenDrawn(fn, raf) {
