@@ -957,7 +957,7 @@ export function blockFaults(headers, families, found) {
   const kept = (folder) => FAMILIES.map((f) => (f.folder === folder ? { ...f, kept: true } : f));
   /* the hats' masks' hole while it is there (a LEFT row); once their loader
      moves to assetUrl, the same hole written by hand, so the plants stay */
-  const mask = real.filter((h) => h.value === '/sprites/traits/headwear/');
+  const mask = real.filter((h) => h.value === '/sprites/traits/headwear/' && /(?:^|[\\/])entityRenderer\.js$/.test(h.file || ''));   /* v2.3.6747: the masks' own file only */
   const withMask = mask.length ? real : [...real, { file: 'entityRenderer.js', line: 0, why: 'hand', value: '/sprites/traits/headwear/' }];
   const plants = [
     ['the review\'s: a /sprites/traits/headwear/* block while _loadHairMaskDir builds at TRAIT_VER', add('/sprites/traits/headwear'), FAMILIES, withMask, /builds into it/],
