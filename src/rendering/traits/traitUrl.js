@@ -25,3 +25,18 @@ import { traitDir } from '../newBro.js';
 export function traitFileUrl(category, id, file, bust = '') {
   return withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust);
 }
+
+/* ═══ v2.3.6747: A HAT'S HAIR MASK, AT ITS FILE'S VERSION (card KEEP part 8) ═══
+ * entityRenderer.js _loadHairMaskDir built the mask's address at TRAIT_VER, a
+ * key kept by hand: the last address into /sprites/traits/ without its file's
+ * version (a phone with the colour-number twins asked for the twin at its own
+ * version, p256.js p256Twin, which is how the census's phone never saw it;
+ * a phone or computer without them asked for the mask at the hand key).  Now
+ * the mask asks here, so /sprites/traits/ is kept a year as ONE folder
+ * (public/_headers).  A later round's bust (`&g=<round>`, past Pixi's cache of
+ * a failed load) rides after the version, built by the caller as before.
+ * server/test/loader-retries.test.mjs 5 runs this beside the loader. */
+/** '/sprites/traits/headwear/<hatId>/hairmask/<dir>.png?v=<10>', and a later round's bust after it */
+export function hairMaskUrl(hatId, dir, bust = '') {
+  return withBust(assetUrl(`/sprites/traits/headwear/${hatId}/hairmask/${dir}.png`), bust);
+}
