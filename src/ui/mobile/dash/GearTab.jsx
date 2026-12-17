@@ -577,8 +577,12 @@ const GearTab = ({ R: Rin, desk }) => {
   const linked0 = view === 'item';
 
   /* ── geometry: one square size `t` for both grids ── */
-  const wide = box.w >= WIDE_AT;
   const W = Math.max(0, box.w), H = Math.max(0, box.h);
+  /* v2.3.7245: stacking put the entire skill row below a 320 px phone's
+     dashboard. With 1 px gutters the two 34 px grids need 108 px each,
+     leaving 100 px for Info. Keep the tall side column stacked. */
+  const tight = ONE_BRO && W >= 320 && W < WIDE_AT && H < W && H >= 3 * SQ_MIN + HDR_H + 9;
+  const wide = W >= WIDE_AT || tight;
   /* v2.3.4191: the computer's weapon bar under the three is retired: since
      #1405 the weapon pill at the foot of the world (keys 1 2 3) is the one
      weapon switcher on every layout, the owner's choice */
@@ -590,11 +594,11 @@ const GearTab = ({ R: Rin, desk }) => {
      grids lie in ONE row of nine (the bag's nine in view, the nine cells in
      their order), and the card goes compact (shortCard below), so nothing is
      cut off, nothing scrolls, and the squares keep their one size. */
-  const short = wide && (H - 2 * PAD - footH - 2 * PAD - 2 - HDR_H - 3 * G) / 3 < SQ_MIN;
+  const short = wide && !tight && (H - 2 * PAD - footH - 2 * PAD - 2 - HDR_H - 3 * G) / 3 < SQ_MIN;
   /* the grids' gutters and their panels' padding: 3 px, 2 px in the
      sideways column and the short band, where every pixel is wanted */
-  const gg = wide && !short ? G : 2, pp = wide && !short ? PAD : 2;
-  const rp = wide ? PAD : 1, rg = wide ? GAP : 2;   /* the root's padding and gaps, likewise */
+  const gg = tight ? 1 : wide && !short ? G : 2, pp = tight ? 1 : wide && !short ? PAD : 2;
+  const rp = wide && !tight ? PAD : 1, rg = tight ? 1 : wide ? GAP : 2;   /* the root's padding and gaps, likewise */
   const cols = short ? 9 : BAG_COLS, rows = short ? 1 : BAG_ROWS;
   const hdr = short ? 28 : HDR_H;   /* the filter row: 26 px controls in the short band */
   const side = (x) => cols * x + (cols - 1) * gg + 2 * pp + 2;
@@ -624,8 +628,8 @@ const GearTab = ({ R: Rin, desk }) => {
     /* the bag | the card | the gear: the squares as big as the card's
        MID_MIN and the height allow (never under 34 px; a 360 px phone pays
        for its 34 px squares out of the card), the card the rest */
-    const inner = W - 2 * PAD - 2 * GAP;
-    sideH = H - 2 * PAD - footH;
+    const inner = W - 2 * rp - 2 * rg;
+    sideH = H - 2 * rp - footH;
     const tW = Math.floor((inner - MID_MIN - 2 * (2 * gg + 2 * pp + 2)) / 6);
     const tH = Math.min(Math.floor((sideH - 2 * pp - 2 - hdr - gg - 2 * gg) / 3), Math.floor((sideH - 2 * pp - 2 - EQ_HEAD - 2 * gg) / 3));
     t = Math.max(SQ_MIN, Math.min(tW, tH, 64));
@@ -673,7 +677,7 @@ const GearTab = ({ R: Rin, desk }) => {
   const fillTo = Math.max(Math.ceil((entries.length + 1) / cols), rows + 1) * cols;
 
   const panel = (extra) => ({
-    background: COL.well, border: `1px solid ${COL.borderStrong}`, borderRadius: 10,
+    background: ONE_BRO ? 'linear-gradient(#1a3045,#0f1d2c)' : COL.well, border: `1px solid ${ONE_BRO ? '#3c566e' : COL.borderStrong}`, borderRadius: 10,
     boxSizing: 'border-box', padding: PAD, minWidth: 0, minHeight: 0, position: 'relative',
     display: 'flex', flexDirection: 'column', overflow: 'hidden', ...(extra || null),
   });
@@ -1240,11 +1244,11 @@ const GearTab = ({ R: Rin, desk }) => {
       }}>
       {box.w === 0 ? null : dashInspectBus.state.id != null ? (
         /* v2.3.6926 (card OG part 5): another player's three panels in these panels' sizes; your gold, bag and points not drawn */
-        <DashInspect S={S} g={{ wide, short, sideW, sideH, broW, broH, t, gg, pp, padX, cols, rg, gap: GAP, panel }} />
+        <DashInspect S={S} g={{ wide, short, sideW, sideH, broW, broH, t, gg, pp, padX, cols, rg, gap: rg, panel }} />
       ) : (
         <>
           {wide ? (
-            <div style={{ flex: 'none', display: 'flex', gap: GAP, justifyContent: 'center', alignItems: 'flex-start' }}>
+            <div style={{ flex: 'none', display: 'flex', gap: rg, justifyContent: 'center', alignItems: 'flex-start' }}>
               {inventory}{sideMode ? null : broPane}{equipment}
             </div>
           ) : (

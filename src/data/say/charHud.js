@@ -10,6 +10,8 @@ export const SAY = Object.freeze({
   /* the whole HUD is one button: it opens Bro (say() makes "Tap" "Click" on a computer) */
   'charHud.open': 'Tap to open Bro',
   'charHud.aria': '{name}, level {n}: open Bro',
+  'charHud.minimize': 'Minimize HUD and minimap',
+  'charHud.expand': 'Expand HUD and minimap',
   /* the one-line quest tracker under the HUD, between two quests: how many
      others have work for you (the card's long "+5 more: look for..." in short) */
   'charHud.more': '+{more} more',

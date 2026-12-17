@@ -52,6 +52,9 @@ const pstate = (P) => P.page.evaluate(() => { const s = window.__btMenus3.panelS
 const rpg = (P) => H.readState(P, (S) => { const r = S.rpg || {}; return { armor: r.armor ? (r.armor.name || 'worn') : null, stashArmor: (r.armorStash || []).filter(Boolean).length, legs: (r.legsStash || []).filter(Boolean).length, weapons: (r.weaponStash || []).filter(Boolean).length, inv: Object.keys(r.inventory || {}).length, pets: (S._petBook && S._petBook.list) ? S._petBook.list.length : -1, active: S._petBook ? S._petBook.active : null }; });
 
 async function tap(P, sel, touch) {
+  /* v2.3.7420 (card ACC PR 1): Account's Log out now sits under the Login Key card, so a control further down a page is scrolled to first */
+  await P.page.evaluate((s) => { const el = document.querySelector(s); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, sel).catch(() => {});
+  await P.page.waitForTimeout(120);
   const b = await box(P, sel);
   if (!b) return false;
   const x = b.x + b.w / 2, y = b.y + b.h / 2;

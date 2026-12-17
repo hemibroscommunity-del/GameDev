@@ -47,7 +47,8 @@ export function broPagesStart(held) {
  *    a page mark, the back chip          { to }
  *    "Details" on the Overview            { to: 'combat', weapon: <the weapon in your hand> }
  *    a mastery tile                       { to: 'combat', weapon }
- *    the Combat page's picker             { weapon }
+ *    a weapon in Combat                  { weapon }
+ *    the character's shared stats         { survival: true }
  *    the Overview's progress row          { to: 'progress' }
  *  An action that names no page or weapon of ours changes nothing, and gives back the SAME state
  *  (a React state that did not change draws nothing). */
@@ -57,8 +58,11 @@ export function broPageTo(s, a) {
   const to = a.to == null ? cur.page : a.to;
   const weapon = a.weapon == null ? cur.weapon : a.weapon;
   if (!has(BRO_PAGES, to) || !has(BRO_PAGE_WEAPONS, weapon)) return cur;
-  if (to === cur.page && weapon === cur.weapon) return cur;
-  return { page: to, weapon };
+  /* v2.3.7243: Survival belongs to the character. Remember the last inspected
+     skill for the return trip. The three weapon ids still mean weapons only. */
+  const survival = a.weapon == null && (a.survival === true || (a.survival == null && !!cur.survival));
+  if (to === cur.page && weapon === cur.weapon && survival === !!cur.survival) return cur;
+  return survival ? { page: to, weapon, survival } : { page: to, weapon };
 }
 
 /** The page's shape from its box: { wide, dense }.  A box not measured yet (0) is upright and

@@ -34,6 +34,8 @@ So, for a player in armour, today:
    - The strong model, high. Runs beside part 1; its own test reads `window.__btPreloadSteps`, `__btMaskedCoverage` and `__btIntro`, which exist today, never part 1's new lines.
 3. **(6762) Only if part 2's numbers call for it: what the pictures' queue waits on.** The same seven groups end last on the phone and on the box (pet sheet, arrow blast, player death, effect strips, effects, capes, the bro badge), a single small icon among them taking the whole phase: they are the last of one queue of about 1,800 loads. Name the queue's limit on the box with a profile (`mp-phoneframe`'s tools; `mp-coldload`) and write it down; no mend in this PR.
 
+5. **(6765) The readout says what the pictures waited for** (card `LOAD-readout.md`, 2026-12-17): the renderer, the self-test and the colour pictures' wait; the frames behind the screen; each slow group's last file beside its ready; the queues at the pictures and the lift; the longest hold. Marks and words only.
+
 ## Readings chosen for you
 - Nothing a player sees changes, except a shorter loading screen on a second login and armour that is whole from the first frame.
 - Kept on the phone, not made on our side: the bake reads the player's own body (its colours decide what is arm and what is cloth), so one file per armour set would not be every player's.

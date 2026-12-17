@@ -151,7 +151,7 @@ import { warmRoom } from '@/game/buildingRooms.js';   /* v2.3.3258 */
 import { roomIdFor } from '@/data/buildingRooms.js';   /* v2.3.3258 */
 import { ClanInviteCard } from './panels/ClanInviteCard.jsx';            /* v2.3.3066: a clan invite you can take up */
 import { StoreToast } from './mobile/StoreToast.jsx';   /* v2.3.2476: "your thing sold" */
-import { Menus3Panel } from './menus3/Menus3Panel.jsx';   /* v2.3.6860 (card MN step 1) */
+import { Menus3Host } from './menus3/Menus3Host.jsx';   /* v2.3.7196 (PERF) */
 import { menus3HitTick } from './menus3/menus3Hit.js';   /* v2.3.6860 */
 import { menus3CamShift, menus3Active, menus3Go } from './menus3/menus3Wire.js';
 import { menus3StationGate } from './menus3/menus3Wire.js';   /* v2.3.6872: a station's door opens its Counter under ?menus3 (card MN step 13) */   /* v2.3.6861: the camera's shift for the open panel (card MN step 4); v2.3.6864: + the Roster's roads (step 10) */
@@ -190,6 +190,7 @@ import { checkWitnesses, noteCheckActed, EMPTIED_NEED, CANVAS_CHECK_OFF } from '
 const OWED_REBUILD_OFF = (function () { try { return sw('owedrebuild'); } catch (e) { return false; } })();   /* v2.3.5342: the page's one reader (game/switches.js) */
 import { markWorldIn, skipTutorial, worldInMs } from '@/ui/onboardingPace.js'; /* v2.3.2766: one onboarding voice at a time; v2.3.2890 + the welcome plate's Skip tutorial */
 import { BUILD_INFO } from './BuildBadge.jsx';
+import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6745: the creator's thumbnails at their files' versions (card KEEP part 6) */
 import { pushHudPopup } from './XpFlyOverlay.jsx';
 /* v2.3.6244: the door prompt's placing over the bro's head (v2.3.4303) is ui/doorPrompt.js now (card HB PR 5) */
 import { placeOverHead } from './doorPrompt.js';
@@ -2768,12 +2769,14 @@ export var BroTown = function BroTown(_ref0) {
    * onError falls back to thumb.png rather than leaving a broken tile.  All 49
    * traits have southwest art today and the generator asserts it (--check), but
    * a trait added without it should look old, not broken. */
-  var _thumbSrc = function (cat, id) { return '/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version; };
+  /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not BUILD_INFO.version (package.json's
+     hand-kept 2.3.2324, which a redrawn thumbnail never moved: a phone kept the old one); /sprites/traits/ kept a year */
+  var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png'); };
   var _thumbFallback = function (e, cat, id) {
     var el = e && e.currentTarget;
     if (!el || el.dataset.fellBack) return;
     el.dataset.fellBack = '1';
-    el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;
+    el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');
   };
   var _swatchTile = function (opt, selId, onSet, size, thumbCat, thumbItem) {
     /* The 'default' option = keep the item's original color (no recolor).
@@ -13682,7 +13685,7 @@ export var BroTown = function BroTown(_ref0) {
       color: '#D8A94D',
       marginTop: 4
     }
-  }, collectMsg.text)), React.createElement(ActiveWarBanner, { stateRef: stateRef }), React.createElement(EndedWarBanner, { stateRef: stateRef }), /*#__PURE__*/React.createElement(StoreToast, null) /* v2.3.2476 */, /*#__PURE__*/React.createElement(WorldMapOverlay, { stateRef: stateRef }) /* v2.3.2966: the Wheel's world map, opened from its minimap */, /*#__PURE__*/React.createElement(Menus3Panel, { rpgState: rpgState, stateRef: stateRef }) /* v2.3.6860: the new menus' panel (card MN step 1); v2.3.6861: the Bag reads the record (step 4) */, null /* v2.3.1333: bt-exit-fab retired — logout lives in the ZoneHeader rail chip (GameApp), now with confirmation */, showGuildPanel && rpgState && /*#__PURE__*/React.createElement(GuildPanel, { rpgState: rpgState, guildSkill: guildSkill, setGuildSkill: setGuildSkill, setRpgState: setRpgState, setShowGuildPanel: setShowGuildPanel, stateRef: stateRef }), showFeedback && /*#__PURE__*/React.createElement(FeedbackPanel, { stateRef: stateRef, feedbackTab: feedbackTab, setFeedbackTab: setFeedbackTab, feedbackCategory: feedbackCategory, setFeedbackCategory: setFeedbackCategory, feedbackTopic: feedbackTopic, setFeedbackTopic: setFeedbackTopic, feedbackText: feedbackText, setFeedbackText: setFeedbackText, feedbackSort: feedbackSort, setFeedbackSort: setFeedbackSort, feedbackTickets: feedbackTickets, setFeedbackTickets: setFeedbackTickets, feedbackSubmitCategory: feedbackSubmitCategory, setFeedbackSubmitCategory: setFeedbackSubmitCategory, feedbackSubmitTopic: feedbackSubmitTopic, setFeedbackSubmitTopic: setFeedbackSubmitTopic, setShowFeedback: setShowFeedback }), showLeaderboard && /*#__PURE__*/React.createElement(LeaderboardPanel, { stateRef: stateRef, leaderboardTab: leaderboardTab, setLeaderboardTab: setLeaderboardTab, setRpgState: setRpgState, setShowLeaderboard: setShowLeaderboard }), showEncyclopedia && /*#__PURE__*/React.createElement(EncyclopediaPanel, { encyclopediaTab: encyclopediaTab, setEncyclopediaTab: setEncyclopediaTab, setShowEncyclopedia: setShowEncyclopedia }), showPetHouse && rpgState && /*#__PURE__*/React.createElement(PetHousePanel, { rpgState: rpgState, stateRef: stateRef, petHouseTab: petHouseTab, setPetHouseTab: setPetHouseTab, petEvolve1: petEvolve1, setPetEvolve1: setPetEvolve1, petEvolve2: petEvolve2, setPetEvolve2: setPetEvolve2, setRpgState: setRpgState, setShowPetHouse: setShowPetHouse }), showFurniture && rpgState && /*#__PURE__*/React.createElement(FurniturePanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowFurniture: setShowFurniture }), showDungeonCreator && dungeonCreator && rpgState && /*#__PURE__*/React.createElement(DungeonCreatorPanel, { rpgState: rpgState, stateRef: stateRef, dungeonCreator: dungeonCreator, setDungeonCreator: setDungeonCreator, dungeonCreatorTab: dungeonCreatorTab, setDungeonCreatorTab: setDungeonCreatorTab, setRpgState: setRpgState, setShowDungeonCreator: setShowDungeonCreator }), showStatScreen && rpgState && /*#__PURE__*/React.createElement(StatScreenPanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowStatScreen: setShowStatScreen }), buildingPanel && rpgState && /*#__PURE__*/React.createElement("div", {
+  }, collectMsg.text)), React.createElement(ActiveWarBanner, { stateRef: stateRef }), React.createElement(EndedWarBanner, { stateRef: stateRef }), /*#__PURE__*/React.createElement(StoreToast, null) /* v2.3.2476 */, /*#__PURE__*/React.createElement(WorldMapOverlay, { stateRef: stateRef }) /* v2.3.2966: the Wheel's world map, opened from its minimap */, menus3Active() && /*#__PURE__*/React.createElement(Menus3Host, { rpgState: rpgState, stateRef: stateRef }) /* v2.3.6860: the new menus' panel (card MN step 1); v2.3.6861: the Bag reads the record (step 4) */, null /* v2.3.1333: bt-exit-fab retired — logout lives in the ZoneHeader rail chip (GameApp), now with confirmation */, showGuildPanel && rpgState && /*#__PURE__*/React.createElement(GuildPanel, { rpgState: rpgState, guildSkill: guildSkill, setGuildSkill: setGuildSkill, setRpgState: setRpgState, setShowGuildPanel: setShowGuildPanel, stateRef: stateRef }), showFeedback && /*#__PURE__*/React.createElement(FeedbackPanel, { stateRef: stateRef, feedbackTab: feedbackTab, setFeedbackTab: setFeedbackTab, feedbackCategory: feedbackCategory, setFeedbackCategory: setFeedbackCategory, feedbackTopic: feedbackTopic, setFeedbackTopic: setFeedbackTopic, feedbackText: feedbackText, setFeedbackText: setFeedbackText, feedbackSort: feedbackSort, setFeedbackSort: setFeedbackSort, feedbackTickets: feedbackTickets, setFeedbackTickets: setFeedbackTickets, feedbackSubmitCategory: feedbackSubmitCategory, setFeedbackSubmitCategory: setFeedbackSubmitCategory, feedbackSubmitTopic: feedbackSubmitTopic, setFeedbackSubmitTopic: setFeedbackSubmitTopic, setShowFeedback: setShowFeedback }), showLeaderboard && /*#__PURE__*/React.createElement(LeaderboardPanel, { stateRef: stateRef, leaderboardTab: leaderboardTab, setLeaderboardTab: setLeaderboardTab, setRpgState: setRpgState, setShowLeaderboard: setShowLeaderboard }), showEncyclopedia && /*#__PURE__*/React.createElement(EncyclopediaPanel, { encyclopediaTab: encyclopediaTab, setEncyclopediaTab: setEncyclopediaTab, setShowEncyclopedia: setShowEncyclopedia }), showPetHouse && rpgState && /*#__PURE__*/React.createElement(PetHousePanel, { rpgState: rpgState, stateRef: stateRef, petHouseTab: petHouseTab, setPetHouseTab: setPetHouseTab, petEvolve1: petEvolve1, setPetEvolve1: setPetEvolve1, petEvolve2: petEvolve2, setPetEvolve2: setPetEvolve2, setRpgState: setRpgState, setShowPetHouse: setShowPetHouse }), showFurniture && rpgState && /*#__PURE__*/React.createElement(FurniturePanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowFurniture: setShowFurniture }), showDungeonCreator && dungeonCreator && rpgState && /*#__PURE__*/React.createElement(DungeonCreatorPanel, { rpgState: rpgState, stateRef: stateRef, dungeonCreator: dungeonCreator, setDungeonCreator: setDungeonCreator, dungeonCreatorTab: dungeonCreatorTab, setDungeonCreatorTab: setDungeonCreatorTab, setRpgState: setRpgState, setShowDungeonCreator: setShowDungeonCreator }), showStatScreen && rpgState && /*#__PURE__*/React.createElement(StatScreenPanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowStatScreen: setShowStatScreen }), buildingPanel && rpgState && /*#__PURE__*/React.createElement("div", {
     className: "bt-inspect",
     /* v2.3.2826: the Blacksmith sits LOW with a light scrim, so the smith
        is seen working above it (game/smithing.js) -- every other building
@@ -15347,8 +15350,10 @@ export var BroTown = function BroTown(_ref0) {
     style: { display: 'block', fontSize: 10.5, fontWeight: 600, opacity: 0.9, marginTop: 1 }
   }, wheelDungeonDoorLine(stateRef.current, nearWheelDoor))),
   /* v2.3.3136: the bed you stand at on your farm, its next step as a button
-     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx */
-  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hidden: buildingPanel !== null || !!showPetHouse }),
+     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx.  v2.3.7300 (card
+     PRM): what is open, for the prompt layer to stand aside (game/promptLayer.js
+     promptHidden: a card, a trade, a window; the menu review's 183, 188, 189) */
+  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hide: { window: _anyPanelOpen, building: buildingPanel !== null, petHouse: !!showPetHouse, card: !!inspectPlayer, trade: !!(trade2 || incomingTrade || showTrade), duel: !!duelRequest } }),
   ((_stateRef$current54 = stateRef.current) === null || _stateRef$current54 === void 0 ? void 0 : _stateRef$current54._nearPetHouse) && !showPetHouse && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {

@@ -158,4 +158,3 @@ export function stepMonsterInterp(m, dtScale) {
     m.renderY += dy * lerp;
   }
 }
-

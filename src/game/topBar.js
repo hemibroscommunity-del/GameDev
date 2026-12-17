@@ -292,6 +292,18 @@ export function ringGroup(base) {
   return { k, w, h, faceW, faceH: faceW, fk: k, ring, head, bars, fs: px(13.8), short: true };
 }
 
+/* v2.3.7244: the phone's three gauges fill the space up to the map.
+   Leave the bottom row for the location. Keep the face round at every
+   width and give the gauges at least 80 px even on a 320 px phone. */
+export function phoneRingGroup(w, h) {
+  const faceW = Math.min(64, Math.max(48, w - 124));
+  const ring = { x: 8, y: 38 - faceW / 2, size: faceW, rim: 2.5 };
+  const head = { x: ring.x + ring.rim, y: ring.y + ring.rim, w: faceW - 2 * ring.rim, over: 0 };
+  const x = ring.x + faceW + 25;
+  const bars = FRAME_VITALS.map((_, i) => ({ x, y: 8 + i * 21, w: w - x - 10, h: 17 }));
+  return { k: 1, w, h, faceW, faceH: faceW, fk: 1, ring, head, bars, fs: 14.5, short: true, joined: true };
+}
+
 /* Size against the maximum so losing one digit of health never makes the
    label jump. Preserve four-digit pairs on phones. For extraordinary values
    prefer a legible current value to squeezing the label beyond the track. */

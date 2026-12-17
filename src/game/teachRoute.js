@@ -92,4 +92,3 @@ export function teachRoute4(ring, S, tracked, now, computeFn) {
   ring.push({ key, nodes, at: now, pt });
   return pt;
 }
-

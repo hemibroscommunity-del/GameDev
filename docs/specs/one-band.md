@@ -1,5 +1,58 @@
 # One dashboard on every screen (`?oneband`) (v2.3.4072; the default since v2.3.4152)
 
+## v2.3.7360: the tall reading sheet on a phone on its side (card SHT; `?tallsheet=0`)
+
+The owner, 2026-12-16 (about 14:30 UTC), answering Gemini's one question on
+the menu review ("Do you want to keep the live world visible behind
+reference menus like the Codex and More on sideways phone, or are you open
+to letting non-combat menus expand into a taller overlay?"):
+
+> I'm ok with allowing taller overlay on sideways phone
+
+This relaxes the band's third (the owner's hard lock of v2.3.1258,
+`barHeight` below) for **reading pages on a sideways phone only**. Under the
+third's 48 px button row a page had 82 px: the Codex opened with no pager in
+view, Life Skills showed 40 px of a 68 px row, More was 22 px icon strips
+with no names (the review of 2026-12-15, screens 48 to 55).
+
+- **Which pages** (`src/game/tallSheet.js`, no imports): the Codex and its
+  pages, Quests, Ranks' pages, Life Skills, Bro's reading pages, More and its
+  pages (Settings, Social, Achievements, Journey, Notifications, About, Pets,
+  Feedback, Account) are READING pages. The bag, gear, the resting row and
+  Points (`hero`) keep the band, even opened from a reading page; a page
+  nobody listed keeps it too. A page opened from a reading page (an item from
+  the Codex's drops) stays tall: the sheet does not jump mid-route.
+- **How tall**: 70% of the visible height, never under 60% nor over 75%,
+  its top under the status frame where that still leaves 60% (the frame's
+  foot kept from a ResizeObserver on `[data-hudframe]`: layout-reads way 5).
+  On an 844 x 390 phone: 273 px, 225 of page under the button row, when the
+  frame's foot is above 111 px (card HUDC caps the frame sideways); under
+  today's taller frame it stops 6 px under the frame's foot.
+- **An overlay, as asked**: the canvas keeps its size (`--dash-h` is the
+  band's, untouched); the sheet lies over the world's lower part, the world
+  visible above it. The band's button row stays at the sheet's top (its CLOSE
+  and buttons 44 px tall); a drill's Back is 44 px on it.
+- **Folding it**: a tap on the world above it (a clear catcher there, so the
+  tap never reaches the canvas: it locks or talks on a tap), CLOSE, or Esc
+  (desktopControls: back a step, then shut). A shut page folds the band
+  sideways (`bandSideways.js`), so the controls come back. **A hit taken
+  outside a safe place** folds it too: the menus3 rule (`menus3Close.js`),
+  one compare of the hurt stamp `S.lastDamageTaken` in the band's own 200 ms
+  beat (no wire, no new timer); a hit on safe ground does not.
+- `--sheet-h` is the tall sheet's height while it is up (`sheetStamp.js`),
+  so what hangs over the band clears the sheet. `html.bt-tall-sheet` is on
+  while it is drawn; the probe `window.__btTallSheet()`.
+- Every other device is unchanged: an upright phone, a tablet, a computer.
+  `?tallsheet=0` gives back the band's third exactly (its row in the switch
+  table).
+- Files: `src/game/tallSheet.js`, `src/ui/mobile/sheet/tallSheetWire.js`,
+  `src/ui/mobile/sheet/tallSheet.css`, `BottomDashboard.jsx` (the height, the
+  row at the top, Back, the catcher, the hit in the beat), `sheetStamp.js`.
+  Tests: `server/test/tall-sheet.test.mjs`, `mp-tallsheet` (the review's Codex
+  route sideways with the pager in view throughout, rotated too; More's names;
+  Life Skills' ten; the bag and Points at the third; the world tap; the hit;
+  the switch).
+
 ## v2.3.4152 (B4, second part): sideways rests folded; a wide band's content centred
 
 The owner, 2026-11-03, shown the default sideways (the controls over the
@@ -331,7 +384,8 @@ always had -- and only its size changes:
 
 - Pages other than the band's resting row (Character, Quests, Life Skills,
   Codex, More) lay themselves out from the play area's width as upright; on a
-  sideways phone they scroll inside an 82 px body. Density per page (more
+  sideways phone they scrolled inside an 82 px body until v2.3.7360 (the
+  reading pages are the tall sheet now, above). Density per page (more
   columns on a wide band, fewer rows) waits on the owner's verdict, and on
   Lane A's Gear tab, which lays itself out from the box it gets (it receives
   the same box here).
@@ -350,9 +404,9 @@ always had -- and only its size changes:
   gauge (SpecialChargePie, shown only while mana refills after a special)
   still hangs from the disc's old numbers and can sit over the minimap's
   lower edge for those seconds; it is not touchable.
-- Sideways, the pages inside an open band still scroll inside an 82 px body
-  (Character, Quests, Life Skills, Codex, More): the owner's Gear and Bro
-  redesign is where their sideways density gets decided.
+- Sideways, the fight pages inside an open band (the bag, gear, Points)
+  still have the third's 82 px body; the reading pages are the tall sheet
+  (v2.3.7360, above).
 - Dropping the old layout, if the owner never goes back to it: the side
   column, the dock and the keys strip
   (`landDockFootprint`, `landscapeSheetW`, DashColumns `stacked` / `desk`,

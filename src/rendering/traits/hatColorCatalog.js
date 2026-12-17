@@ -15,6 +15,7 @@ import { recolorHairToCanvas } from '../characterPortrait.js';
 import { headwearIsSolid } from './headwearCatalog.js';
 import { recolorEnabled, SOLID_ONLY_HAT_COLOR } from './recolorOptions.js';
 import { segmentMaterials, mainMaterial } from './traitMaterials.js'; /* v2.3.1926 */
+import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
 import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
@@ -101,7 +102,10 @@ export function onHatColorChange(fn) {
 
 /* ── in-game recolored hat textures ── */
 const DIRS = ['east', 'north', 'northeast', 'south', 'southwest'];
-const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
+/* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
+                                   through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
+                                   meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
+                                   v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
                                    first that CHANGED art already on main: seven pairs redrawn under their existing paths, plus
@@ -129,7 +133,7 @@ const _cache = {};
 
 /* v2.3.3689: a stalled request is given up on and asked again (traitImg.js),
    so a recolour is never left in the native colour for one facing */
-const loadImg = (url) => loadTraitImg(url);
+const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -- every picture here at its file's version (card KEEP part 6) */
 
 /* Mean luminance of opaque pixels across SEVERAL images (×1.15), so all of a
    hat's facings share ONE recolour reference. Keying every direction off the
@@ -173,7 +177,7 @@ export function getHatRef(hatId) {
   if (!hatId || hatId === 'none') return Promise.resolve(0);
   if (_refCache[hatId]) return Promise.resolve(_refCache[hatId]);
   return Promise.all(DIRS.map(dir =>
-    loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png?v=${TRAIT_VER}`).then(img => img).catch(() => null)
+    loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png`).then(img => img).catch(() => null)
   )).then(imgs => (_refCache[hatId] = _pooledProfile(imgs, hatId)));
 }
 
@@ -206,7 +210,7 @@ function build(hatId, colorId) {
   /* Load every facing FIRST, derive one shared reference, then recolour each
      with it -> identical tone per angle. */
   _building[key] = Promise.all(DIRS.map(dir =>
-    loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png?v=${TRAIT_VER}`).then(img => ({ dir, img })).catch(() => ({ dir, img: null }))
+    loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png`).then(img => ({ dir, img })).catch(() => ({ dir, img: null }))
   )).then(loaded => {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */

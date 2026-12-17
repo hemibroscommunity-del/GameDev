@@ -55,6 +55,8 @@ check('4b the Points tab and Character have their own words', G.guideWords('poin
 /* 5 */
 check('5a a character that never took the first quest is owed the weapon lesson again', G.guideOwedAgain(fresh).includes('weapon'));
 check('5b ...and one with no points ever, the points lesson', G.guideOwedAgain({ _quests: { tut_1: 'active' }, prog3: { pool: 0, shared: 0, alloc: {} } }).filter((x) => x !== 'swap' && x !== 'forge' && x !== 'combat').join() === 'points');   /* v2.3.4130: and swap, the first quest not handed in */
+check('5b2 saving all six flexible points never resets the first lesson',
+  !G.guideOwedAgain({ prog3: { pool: 0, shared: 0, free: 6, freeBy: { bow: 6 }, alloc: {} } }).includes('points'));
 check('5c a character with points waiting or placed is owed nothing', G.guideOwedAgain(p3(2, 1)).filter((x) => x !== 'swap' && x !== 'forge' && x !== 'combat').length === 0 && G.guideOwedAgain(p3(0, 0, { hp: 1 })).filter((x) => x !== 'swap' && x !== 'forge' && x !== 'combat').length === 0);   /* v2.3.4130: swap is owed by the first quest alone */
 
 /* 7: v2.3.4130 -- the swap lesson, at the weapon pill, only after the first

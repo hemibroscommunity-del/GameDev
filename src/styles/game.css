@@ -535,6 +535,9 @@
   outline:2px solid var(--ui-brass-highlight);
   outline-offset:-3px;
 }
+/* v2.3.7420 (card ACC; the audit of #2673): the Login Key card's Reveal and Copy wore the browser's
+   1 px near-black ring, unseen on slate; the game's brass ring, as the character screen's buttons */
+.bt-keycard-btn:focus-visible{outline:2px solid var(--ui-brass-highlight);outline-offset:2px}
 /* v2.3.1334: the recessed WELL — the inverse of the button, cut INTO
    the surface.  For segmented-control tracks, inputs, and trays; the
    raised chisel buttons pop against it (asset README).  9-sliced like
@@ -2607,6 +2610,9 @@ html[data-charhud="1"][data-questline="1"]{--bt-status-top:calc(var(--bt-hud-top
 html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
 .bt-topedge{position:fixed;top:0;left:var(--world-x,0px);width:var(--play-w,100%);height:env(safe-area-inset-top,0px);
   pointer-events:none;z-index:0}
+/* v2.3.7244: keep the status area continuous over both corner frames
+   when the browser draws the game behind the clock. Zero height elsewhere. */
+html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 .bt-notopbar{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:var(--world-x,0px);width:var(--play-w,100%);
   z-index:20;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
 .bt-notopbar__title{pointer-events:auto;touch-action:manipulation;padding:2px 10px;border-radius:10px;
@@ -3025,8 +3031,12 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
    version row, but both sit on z-index:1 above it and keep their own taps,
    and the version row is no control.  position:relative also puts Back above
    the bro's scaled stage, as v2.3.1527 put every control under him. */
+/* v2.3.7380: under the touch floor the box itself is 44 x 96 (NameModal.jsx,
+   its negative margins keep its 34 px of column), so the ring only widens
+   it; `?touchfloor=0` (no .bt-tf) keeps the 34 px box and its ring. */
 .bt-cc-back{position:relative}
 .bt-cc-back::after{content:"";position:absolute;inset:-5px -8px}
+.bt-tf .bt-cc-back::after{inset:0 -8px}
 /* v2.3.803: menu goes ROW — vertical tab rail left, drawer right
    (owner: tabs span down vertically, the container expands to the
    right).
@@ -3704,6 +3714,28 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
   box-shadow:inset 0 2px 6px rgba(3,8,16,.46),inset 0 1px 0 rgba(255,255,255,.04);
   color:#F2EDE0}
 .bt-cc-name.bt-cc-name::placeholder{color:#9FB0C2;opacity:1}
+/* ═══ v2.3.7380: THE WELL WEARS THE FRAME; THE DIE HAS ITS OWN COLUMN ═══
+   (card TCH; the review's screen 02: "Give the 50 px die its own grid
+   column".)  The frame above moves from the field to the well round it
+   (NameModal.jsx .bt-cc-namewell), and inside the well the field and the die
+   are two columns, so the field's box ends where the die's begins.  The same
+   pixels as before, by the same three numbers: the text starts 11 px inside
+   the frame's outer edge (2 of frame, 9 of padding), it stops 56 px short of
+   its right edge (2 + the die's 50 + 4) -- v2.3.2464's measured ceiling for a
+   whole "Tap to name" -- and the die's right edge is 2 px in, centred on the
+   well (align-items; it was bottom:3, (56 - 50) / 2). */
+.bt-cc-namewell{
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) 50px;align-items:center;
+  height:56px;box-sizing:border-box;
+  border:2px solid transparent;border-radius:12px;
+  background:
+    linear-gradient(180deg,#16293C 0%,#101F2F 100%) padding-box,
+    linear-gradient(180deg,#F8EAB8 0%,#DDB668 30%,#A9822F 66%,#EDD293 100%) border-box;
+  box-shadow:inset 0 2px 6px rgba(3,8,16,.46),inset 0 1px 0 rgba(255,255,255,.04)}
+.bt-cc-namewell>.bt-cc-name.bt-cc-name{
+  height:100%;min-width:0;border:0;border-radius:10px;background:none;box-shadow:none;
+  padding:0 4px 0 9px!important}
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn{justify-self:end}
 
 /* Randomize: the name well's frame at button weight. */
 .bt-cc-btn.bt-cc-randomize{
@@ -3725,12 +3757,12 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
    the 40px target is unchanged either way.  Divider as a pseudo-element
    because the button carries an inline border-radius (layout, NameModal.jsx)
    and a lone border-left would curve with it. */
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn{
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn{
   background:none;border:none;box-shadow:none;color:#F4E4B8}
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn::before{
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn::before{
   content:'';position:absolute;left:0;top:9px;bottom:9px;width:1px;
   background:rgba(216,180,110,.38)}
-.bt-cc-namewrap>.bt-cc-btn.bt-cc-btn:active{background:rgba(247,226,163,.10)}
+.bt-cc-namewell>.bt-cc-btn.bt-cc-btn:active{background:rgba(247,226,163,.10)}
 
 /* Reset stays the odd one out ON PURPOSE: it is the only destructive control
    in the column, so it keeps red ink and does NOT get the gold frame -- a
@@ -4686,6 +4718,11 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
    drawing hangs around it (PlayerPaint's ZonePicker says why). */
 .bt-zone-frame{transform:translate(-50%,-50%)}
 .bt-zone-frame img{display:block;position:absolute;pointer-events:none}
+/* v2.3.7380: the frame's top and height come as variables (PlayerPaint.jsx
+   ZonePicker) so the touch floor can end a low frame's tap box above Flip
+   (".bt-tf .bt-zone-frame--low", below Flip's own rule); here they draw
+   exactly what the inline numbers drew before. */
+.bt-zone-frame{top:var(--zcy);height:var(--zh)}
 /* A selected frame's glow spreads well past its own zone, so it has to paint
    OVER the neighbouring frame rather than under it. The hit areas no longer
    overlap; only the art does. */
@@ -4754,6 +4791,54 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
   z-index:2;
 }
 .bt-zone-flip:active{transform:translate(-50%,42%) scale(.94)}
+/* ═══ v2.3.7380: THE BODY'S ZONES END ABOVE FLIP (card TCH) ═══
+   The review's 13: "The rotation target touches the chest selection ... Move
+   Flip just off the chest hit area.  Keep it visually attached to the
+   figure."  Flip STAYS where the owner's mockup draws it, over the frame's
+   foot at the bottom centre of the pane; it is the chest's, the shirt's and
+   the legs' TAP boxes that end just above its top now (PlayerPaint.jsx
+   ZonePicker's `low` frames).  A first try hung Flip wholly under the pane,
+   and every editor's column grew by it: 23 px of scroll in the sideways
+   tattoo editor, Done 28 px further down upright (the audit of PR #2677,
+   mp-ccink).
+   THE ARITHMETIC (390x844, the pane 126 px): the face's box (44, grown about
+   its centre) ends ~59 px down the pane and the chest's (44, grown too) ran
+   from ~71 to ~115, Flip's top at 100.5 -- so the chest cannot end above
+   Flip AND stay 44 tall without meeting the face.  Two things buy it: Flip
+   hangs 55% below the pane's edge, not 42% (45% of it still over the frame's
+   foot; its top at ~105.7), and the chest's box reaches UP to stay 44 tall,
+   never past the face's foot (--zceil); 44 tall from ~61.7, 3 px clear of
+   the face.  The 6 px more overhang is mostly paid by the two lines under
+   the figure: the name's line 1.25 -> 1.05 (none of its words has a
+   descender: Front, Back, Face, Head, Chest, Arms, Shirt, Pants; it clips,
+   so that matters), the hint's 1 px margin and a tenth of its line (it does
+   not clip).  The name's own 4 px margin was never paid: it collapsed into
+   this box's 18 (the first run of this measured +6 px with it gone).  Net,
+   the column is ~2 px taller than main's -- inside the 5 px the sideways
+   tattoo editor has under its 372 (mp-ccink: 0 px of scroll).
+   On a 320 phone the pane is 103 px and face, chest and Flip cannot stack at
+   44 each: the chest's box is ~30 px tall there, between the two, rather
+   than sharing a point with either.  The frame's art frames its box, as it
+   always has (percentages of the button).
+   Flip's own numbers: its side is 26% of the pane and 44 at least, its top
+   45% of that above the pane's foot; a percentage in `top` and `height` is
+   of the pane's HEIGHT, its width (.bt-paint-pv is square).  A frame whose
+   foot is above that line, or that is 44 tall already, is as it was.
+   `?touchfloor=0` (.bt-tf off): Flip at 42% and the boxes as before. */
+.bt-tf .bt-zone-flip{transform:translate(-50%,55%)}
+.bt-tf .bt-zone-flip:active{transform:translate(-50%,55%) scale(.94)}
+.bt-tf .bt-zonepick{margin-bottom:calc(max(44px,26%) * .55)}
+.bt-tf .bt-zone-label{margin-top:0;line-height:1.05}
+.bt-tf .bt-zone-hint{margin-top:0;line-height:1.2}
+.bt-tf .bt-zone-frame--low{
+  --zf:calc(100% - .45 * max(44px, 26%) - .5px);
+  --zb:min(calc(var(--zt) + var(--zh)), var(--zf));
+  --ztop:max(var(--zceil), min(var(--zt), calc(var(--zb) - 44px)));
+  top:calc((var(--ztop) + var(--zb)) / 2);
+  height:calc(var(--zb) - var(--ztop));
+  /* ZONE_MIN_PX (inline) would grow the box about its centre, back over Flip
+     or the face: the 44 is the rule above's, reaching up */
+  min-height:0 !important}
 /* The two lines under the figure. The mockup sets them in a serif; this uses
    the panel's own family because none of the four faces the app loads
    (src/index.html) is one, and pulling a fifth over the network for one label
@@ -5391,7 +5476,10 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
 @media (max-height:690px) and (orientation:portrait){
   .bt-cc-cluster{--cc-stackgap:15px}
   .bt-cc-name{height:48px}
-  .bt-cc-namewrap>.bt-cc-btn.bt-cc-btn{width:44px!important;height:44px!important;bottom:2px!important}
+  /* v2.3.7380: the well wears the frame now (.bt-cc-namewell), so it is the
+     well that comes down to 48; the die in its column, centred by the grid */
+  .bt-cc-namewell{height:48px}
+  .bt-cc-namewell>.bt-cc-btn.bt-cc-btn{width:44px!important;height:44px!important}
   .bt-cc-actions>button{min-height:46px}
 }
 /* v2.3.1251: 320px-class widths — the five tabs and five tiles keep one
@@ -5601,6 +5689,207 @@ html[data-notopbar="1"]{--bt-hud-base:calc(8px + env(safe-area-inset-top,0px))}
   .bt-cc-panel>.bt-cc-tabs{gap:3px}
   .bt-cc-panel>.bt-cc-tabs>.bt-cc-tab{min-height:38px;gap:1px;padding-block:2px}
   .bt-cc-panel>.bt-cc-tabs .bt-cc-tab-icon{width:20px;height:20px}
+}
+/* ═══ v2.3.7380: THE CREATOR'S TOUCH FLOOR (card TCH; the review's 06, 07, 10 to 12) ═══
+   The owner, 2026-12-16, of the menu review: "I want you to begin building
+   this out".  The review measured 22 px ink cells "on all touch views", a 22 px
+   Default "between eye shapes and colors" and five 28 px shoe patterns; the
+   floor is src/game/touchFloor.js (36 upright, 32 sideways, 44 on a tablet;
+   40 for the patterns, a row aimed at often) and mp-cctouch measures it.
+   v2.3.3481 gave these invisible rings instead, because a reflow "would take
+   the card's picture (the owner's call)"; the owner's call is this review.
+
+   THE PICTURE STILL GETS ITS ROOM: the palette shows two rows of 36 and the
+   top 10 px of the third (the cue that it scrolls), 90 px where three rows of
+   22 were 76, so the upright card's picture gives up 14 px at 390x844 (at
+   390x664 the card grows instead); sideways two rows of 32 that scroll
+   sideways, and on the shortest phones (320x568; 844x340 sideways) one row
+   (below).  The rest of the sixteen are one flick away (scroll-snap), and
+   every one of them opens the editor, where the same sixteen are round too
+   (38 px at 390, ~32 sideways at 844).
+   ROUND, so the drawing colours read as a different control from the fabric
+   swatches above the card (the review's 10 and 11: "Fabric and drawing colors
+   both use squares"): a tile with a tick is what the garment is dyed, a drop
+   is what you draw with.  On every device, the computer's too; only the SIZES
+   are touch-only (the review rated the computer's rows "Polish").
+
+   All of it hangs on .bt-tf (NameModal.jsx), which `?touchfloor=0` takes
+   off: the creator as it was.
+   Three groups, the same partition as touchFloor.js touchView: an upright
+   phone, a sideways phone, a tablet (a short side of 600 or more, either way
+   round).  A computer matches none and keeps its sizes. */
+.bt-tf .bt-cc-ink-chip{border-radius:50%}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px){
+  /* Four a row at 390 (the review's "four 36 px ink cells per row"): the
+     tools' side padding 5 -> 3 and a 3 px column gap make the 168 px card's
+     palette 156 wide for 4 x 36 + 3 x 3 = 153; a 320 phone's takes three. */
+  .bt-tf .bt-cc-ink-tools{padding-left:3px;padding-right:3px}
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:36px;
+    grid-template-columns:repeat(auto-fill,var(--ink-cell));grid-auto-rows:var(--ink-cell);
+    gap:4px 3px;padding:2px;scroll-padding-top:2px;scroll-snap-type:y mandatory;
+    max-height:calc(var(--ink-cell)*2 + 4px + 10px + 4px)}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  /* Default: a 36 px row across the colours' four columns, not a 22 px pill
+     (the review's 07: "Make Default a 36 px row above the eight colors").
+     Still the light well with a word in it, never a swatch (v2.3.2035). The
+     ring of v2.3.3481 goes: the box is the target now. */
+  .bt-tf .bt-cc-colors-head{height:36px}
+  /* As wide as the four colours under it (4 swatches and 3 gaps of 5: the
+     grid, 146 at 390), not 4 px past it each side, and QUIET (the audit of
+     PR #2677: a 150 x 36 white pill was the loudest thing in the panel): the
+     36 px box is the target, the light well drawn inside it 26 px tall, near
+     the 22 it was (::before; the ring of --on moves onto it).  flex-shrink:
+     beside Eyewear's part name it gives way rather than push past. */
+  .bt-tf .bt-cc-defcolor{
+    height:36px;flex:0 1 calc(var(--cc-swatch)*4 + 15px);min-width:0;
+    background:none;border:0;box-shadow:none;isolation:isolate}
+  .bt-tf .bt-cc-defcolor.bt-cc-defcolor--on{box-shadow:none}
+  .bt-tf .bt-cc-defcolor::before{
+    content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:13px;box-sizing:border-box;
+    background:linear-gradient(180deg,#F4F5F8,#CDD2DC);border:1px solid rgba(20,30,34,.38);
+    box-shadow:0 1px 4px rgba(5,8,10,.32)}
+  .bt-tf .bt-cc-defcolor--on::before{
+    border-color:var(--ui-brass);box-shadow:0 0 0 2px var(--ui-brass),0 2px 7px rgba(5,8,10,.38)}
+  .bt-tf .bt-cc-defcolor::after{inset:0}
+  /* Shoes: equal cells, Plain first (the review's 12), THREE a row in two
+     rows of 40 -- five across the card were 28 x 40 at 390 and 22 x 40 at
+     320, no wider than before (the audit of PR #2677); three are ~52 x 40 at
+     390, ~42 x 40 at 320, the floor both ways (touchFloor.js 'both').  The
+     upright card has the room (its shoe picture was 235 px tall at 390x844).
+     The tile is a repeat, so the canvas covers its cell rather than
+     stretching: object-fit on a canvas crops, it never distorts. */
+  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(3,1fr);gap:4px}
+  .bt-tf .bt-cc-ink-pats>button{height:40px}
+  .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+}
+/* An upright phone with Safari's bars showing (390x664): the same two rows
+   and the cue as a tall one, the card GROWING to hold them over its 60 px
+   picture (the tools' 6 + 90 + 5 + 26 + 6, a 1 px rule, its border) -- one
+   row there showed 4 of the 16 where the old 22 px grid showed 12 (the audit
+   of PR #2677).  The column pays from the options' slack: Skin and Pants
+   scroll already, and on Shirt the colours give way (below). */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:760px){
+  .bt-tf .bt-cc-ink{min-height:calc(60px + 6px + 36px*2 + 18px + 5px + 26px + 6px + 1px + 2px)}
+}
+/* A short upright phone (320x568): ONE row that scrolls sideways, the next
+   cell cut at the card's edge as the cue -- 40 px tall where two rows of 22
+   were 49. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:600px){
+  /* ...and the card's floor is its real content, not 148: the picture's 60,
+     the tools at 4 px of padding (40 + 5 + 26) and its border.  On Shoes the
+     tools are two rows of patterns (40 + 4 + 40), so its floor is that. */
+  .bt-tf .bt-cc-ink{min-height:calc(60px + 4px + 36px + 4px + 5px + 26px + 4px + 2px)}
+  .bt-tf .bt-cc-ink:has(.bt-cc-ink-pats){min-height:calc(60px + 4px + 40px + 4px + 40px + 4px + 1px + 2px)}
+  .bt-tf .bt-cc-ink-tools{padding-top:4px;padding-bottom:4px}
+  .bt-tf .bt-cc-colors-head{margin-bottom:0}
+  .bt-tf .bt-cc-ink-pal{
+    grid-template-columns:none;grid-template-rows:var(--ink-cell);grid-auto-flow:column;grid-auto-columns:var(--ink-cell);
+    justify-content:start;max-height:none;overflow-x:auto;overflow-y:hidden;
+    touch-action:pan-x;overscroll-behavior-x:contain;scroll-padding-left:2px;scroll-snap-type:x mandatory}
+}
+/* Sideways the card lies on its side, its tools beside the picture, in about
+   93 px of height: one row of 32 and the cue (the review's "Page the colors if
+   they cannot fit at 32 px"), the brushes under it as before. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:32px;
+    grid-template-columns:none;grid-template-rows:var(--ink-cell);grid-auto-flow:column;grid-auto-columns:var(--ink-cell);
+    justify-content:start;gap:4px;padding:2px;max-height:none;overflow-x:auto;overflow-y:hidden;
+    touch-action:pan-x;overscroll-behavior-x:contain;scroll-padding-left:2px;scroll-snap-type:x mandatory}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  .bt-tf .bt-cc-colors-head{height:32px}
+  .bt-tf .bt-cc-defcolor{height:32px;border-radius:16px}
+  .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
+  /* As many 32 px columns as the tools hold, equal, the floor both ways:
+     three a row at 844 (two rows), two at 667 (three rows) -- three across a
+     667 card were 23 px wide (the audit of PR #2677).  The card is as tall as
+     its tools here (an auto row of the picker's grid), so it grows to hold
+     them, from the options' slack. */
+  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px}
+  .bt-tf .bt-cc-ink-pats>button{height:32px}
+  .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+}
+/* ...and where the phone is 370 or taller (844x390, 667x375), TWO rows of
+   32 that scroll sideways: one row showed 3 of the 16 at 844 and 2 at 667,
+   where the old 22 px grid showed 10 and 6, with ~55 px of empty options
+   above it on Skin (the audit of PR #2677).  Four columns at 844 (the tools
+   are 62% of the card's 233 inside its border: less their rule, a side
+   padding of 2 and the palette's own 2 + 2, 135.5 for 4 x 32 + 3 gaps of 2 =
+   134), two and the cue at 667.  The card grows by the second row, 36 px,
+   from the options' row (its minmax floor of a tile keeps a whole row of them: on
+   Shirt at 667 that row had ~48 px to spare).  Shorter phones (844x340,
+   740x360) keep the one row: their options have not got 36 px. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px) and (min-height:370px){
+  .bt-tf .bt-cc-panel>.bt-cc-ink>.bt-cc-ink-tools{padding:4px 2px}
+  .bt-tf .bt-cc-ink-pal{grid-template-rows:repeat(2,var(--ink-cell));gap:4px 2px}
+  .bt-tf .bt-cc-ink-chip::after{inset:-2px -1px 0}
+}
+/* A tablet: 44 px, two rows of eight (the review's 06 and 10), all sixteen
+   showing where the card is that wide; a narrower card scrolls as a phone's. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:600px){
+  .bt-tf .bt-cc-ink-pal{
+    --ink-cell:44px;
+    grid-template-columns:repeat(auto-fill,var(--ink-cell));grid-auto-rows:var(--ink-cell);
+    gap:4px;padding:2px;scroll-padding-top:2px;scroll-snap-type:y mandatory;
+    max-height:calc(var(--ink-cell)*2 + 4px + 10px + 4px)}
+  .bt-tf .bt-cc-ink-chip{width:var(--ink-cell);height:var(--ink-cell);scroll-snap-align:start}
+  .bt-tf .bt-cc-colors-head{height:40px}
+  .bt-tf .bt-cc-defcolor{height:40px;border-radius:20px;padding:0 24px}
+  .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
+  /* The card's 290 px cap (v2.3.2415) raised by what the palette grew, 47 px
+     (two rows of 44 where one of 22 was): at 820x1180 the picture had gone
+     from 195 to 148 under the cap with ~370 px of empty picker below it (the
+     audit of PR #2677).  Nothing else wants that room. */
+  .bt-tf .bt-cc-ink{max-height:calc(290px + 47px)}
+}
+/* ═══ v2.3.7380: THE EDITOR'S SIXTEEN, THE CARD'S SHAPE (card TCH) ═══
+   The card's drawing colours are round now (above), and the editor's are the
+   same sixteen: "the same control must look like the same control in both
+   places or the shared store is a lie" (.bt-cc-ink-chip--erase's rule).  So
+   they are round too (PlayerPaint.jsx draws them with an inline 6 px corner,
+   hence !important).  Sideways they were 29.6 px at 844x390 and 26 at 667x375
+   (eight across the tool column, gaps of 5): a 2 px column gap makes them
+   ~32 at 844 and ~28.6 at 667, the column ~5 px taller, inside the room it
+   has under Done (the left column, the preview's, is the tall one: the
+   sideways tattoo editor scrolls 0 px on main, mp-ccink holds it there).
+   32 at 667 would want 270 px of column for eight; it has 243. */
+.bt-tf .bt-paint-pal>button{border-radius:50%!important}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .bt-tf .bt-paint-pal{column-gap:2px!important}
+}
+/* ═══ v2.3.7380: THE OPTIONS KEEP A ROW (card TCH; the audit of PR #2677) ═══
+   With a shirt on, Shirt is the one tab with a live colour pad AND the
+   drawing card, and the options' wrap was the only thing in the column that
+   could shrink (`min-height:0`, v2.3.1524; the pad is fixed, the card held at
+   its floor): at 320x568 the row of shirts was 4 px tall, 0 of 2 shirts
+   whole, and on a 1366x768 laptop 5 px (main already had it: 6 px at 320,
+   5 at 1366).  So the options keep ONE whole row of tiles, always (a tile and
+   the strip's 2 + 2 of padding; Skin's tones are swatches), and on a tab with
+   a card the COLOURS give way instead, down to one row of swatches and the
+   cue.  The order is the shrink factors': the options' wrap 1000, the colours
+   1, so the options take the deficit until they freeze at their row and the
+   rest is the colours'.  (Not the colours at .001: a lone unfrozen item whose
+   factors sum to under 1 gets only that fraction of the deficit -- the flex
+   algorithm's rule -- and the first run of this pushed the card past the
+   panel's foot at 320x568 and 390x664 instead.)  Every
+   other tab, and Shirt wherever the column has the room, is as it was: a
+   floor only acts on a deficit.  Sideways the picker's grid already floors
+   the options' row (minmax(tile + 8px, 1fr)); these change nothing there. */
+.bt-tf .bt-cc-panel>.bt-cc-items,
+.bt-tf .bt-cc-items>.bt-cc-strip{min-height:calc(var(--cc-tile) + 4px)}
+.bt-tf .bt-cc-panel>.bt-cc-items--compact,
+.bt-tf .bt-cc-items--compact>.bt-cc-strip{min-height:calc(var(--cc-swatch) + 4px)}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-items{flex-shrink:1000}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-colors{flex-shrink:1;min-height:0}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-colors>.bt-cc-scroll{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink) .bt-cc-colors-row{min-height:calc(var(--cc-swatch) + 4px)}
+/* ...and on a computer the card comes down to its real floor there too: at
+   1366x768 the shirts' row wants 54.5 px, the colours free ~40 of it, and
+   the card at 170 held the rest; its picture's 60, its tools' 92.6 (two rows
+   of 22 at ten a row, the brushes, the padding) and its border are 155. */
+@media (pointer:fine){
+  .bt-tf .bt-cc-panel:has(>.bt-cc-colors:not(.bt-cc-colors--yield))>.bt-cc-ink{min-height:155px}
 }
 /* ═══ v2.3.3589: SPECIES, A WIDE BUTTON OVER THE OTHER NINE ═══
    Owner: "Yes make species it's own button."  A tenth tab in the 3-wide grid
@@ -7389,6 +7678,11 @@ html.bt-one-band:not(.bt-band-side) [data-band-box="page"]{width:100%}
    the moment it folds.  The two touch zones go too: a drag on the world does
    not start a walk under a page you are reading.  Lane D's controls are not
    edited for this: each is found by the hook it already carries. */
+/* v2.3.7196 (PERF). The dock is visible before the alternate panel loads. */
+.m3-dockbar { background: #0B141B; border: 1px solid rgba(0, 0, 0, .6); border-top-color: rgba(234, 196, 116, .35); border-radius: 10px; padding: 3px; }
+.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] { color: #141D22; border-color: var(--ui2-text-gold, #EAC474);
+  background: linear-gradient(180deg, #F0CF86, #D9A955); box-shadow: inset 0 3px 0 #FFF1C7, 0 0 8px rgba(234, 196, 116, .45); }
+.m3-dockbar .u2-raised.u2-tile.m3-dock-on[data-menus3-dock] .u2-tile-label { color: #141D22; text-decoration: none; }
 /* v2.3.6860 (card MN step 1): the new menus' panel layer (menus3/Menus3Panel.jsx):
    the play area above the band's resting row, the dock; only its box takes a tap */
 .bt-menus3-layer{position:fixed;left:0;right:0;top:0;bottom:var(--dash-h,0px);pointer-events:none;z-index:40}
@@ -8193,6 +8487,52 @@ html[data-orient="landscape"] .bt-zone-banner .bt-zone-banner__name{font-size:14
    controller the disc and the stick sit in their wells */
 html.bt-padskin.bt-band-side .bt-rjoy-zone{transform:none}
 html.bt-padskin.bt-band-side .bt-joystick-zone{margin-bottom:0!important}
+/* v2.3.7244: the stick curves away from the edge over the bottom 100 of
+   262 art pixels. Back both ends under the painted rim, below the low
+   centre rail. The border box includes both grips at every width. */
+.bt-pad-shell{
+  background:linear-gradient(transparent 60%,#202326 60%,#0A1419) border-box;
+}
+/* v2.3.7244: extend the straight leather and steel rails to the left
+   edge. Use the housing's own top and bottom strips at the same scale
+   (860 x 262 art, 110 x 221 grip). Leave the circular stick well intact. */
+.bt-pad-grip{
+  position:absolute;left:0;bottom:0;pointer-events:none;
+  overflow:hidden;
+  background:var(--pad-leather) 38% bottom/781.82% 118.55% no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
+  mask-image:radial-gradient(ellipse 80% 40% at 100% 50%,transparent 96%,black 100%),linear-gradient(to right,black 80%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
+}
+.bt-pad-grip::after{
+  content:'';position:absolute;inset:0 0 37.5%;
+  background:var(--pad-leather) 83% top/781.82% 241% no-repeat;
+}
+.bt-pad-grip::before{
+  content:'';position:absolute;top:0;bottom:0;left:0;width:19%;z-index:1;
+  background:linear-gradient(90deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
+  clip-path:polygon(0 0,100% 9.5%,100% 89%,0 100%);
+}
+/* A flat 74 px strip from the same 860 x 262 tray. Fade the join
+   before the old corner starts. Both rows share one continuous bevel. */
+.bt-pad-grip-right{
+  position:absolute;bottom:0;pointer-events:none;background:#202326;
+  -webkit-mask-image:linear-gradient(to right,transparent,black 18%);
+  mask-image:linear-gradient(to right,transparent,black 18%);
+}
+.bt-pad-grip-right::before{
+  content:'';position:absolute;inset:0;
+  border-image:var(--pad-leather) 21 141 21 645 fill / var(--rim) 0 var(--rim) 0 stretch;
+}
+.bt-pad-grip-right::after{
+  content:'';position:absolute;inset:0 0 0 auto;width:var(--rim);
+  background:linear-gradient(270deg,#2b2c2e,#525356 48%,#48494b 66%,#101113 92%,#333437);
+  clip-path:polygon(100% 0,0 var(--rim),0 calc(100% - var(--rim)),100% 100%);
+}
+@media not (pointer:fine){
+  html.bt-padskin:not(.bt-band-side-open,.bt-menus3-hide-ctl) .bt-dashboard{border-radius:0}
+}
 
 /* ═══ v2.3.3030: THE QUEST WINDOWS IN THE OWNER'S PAINTED ART ═══
    Owner: "Add these for the new quest windows" -- three sheets of frames,
