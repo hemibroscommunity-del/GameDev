@@ -396,6 +396,7 @@ const FORMS = {
   'topbar': '1',
   'topgear': '0',
   'topgold': '0',
+  'touchfloor': '0',
   'townchat': '0',
   'townparts': '0',
   'townsfolkreset': '0',
