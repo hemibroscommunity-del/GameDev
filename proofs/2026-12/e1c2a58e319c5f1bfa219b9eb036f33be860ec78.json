@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "e1c2a58e319c5f1bfa219b9eb036f33be860ec78",
+  "tree": "7edc5c569a575d13ed2617e5b25e5f30402cadef",
+  "committedAt": "2026-12-17T06:17:15-08:00",
+  "subject": "v2.3.6747: the hats' hair masks at their files' versions, and one block keeps every trait picture a year (card KEEP part 8) (#2684)",
+  "files": 10608,
+  "bytes": 1287548046,
+  "listingSha256": "e580c71ab2d0e9755b94018f725a5dbc6c89d4037e7a87c34e0c678024673ce1",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
