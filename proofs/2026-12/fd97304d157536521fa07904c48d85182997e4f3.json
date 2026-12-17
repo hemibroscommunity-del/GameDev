@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "fd97304d157536521fa07904c48d85182997e4f3",
+  "tree": "f564959c15ad8786c21c99235d328ba5e220b119",
+  "committedAt": "2026-12-17T08:29:15-08:00",
+  "subject": "v2.3.7340: one window shell, and the item card in it (card SHL PR 1) (#2676)",
+  "files": 10634,
+  "bytes": 1287883161,
+  "listingSha256": "ebb5fb955e2ea338bf77ed11336e7ec7c736650f355418697f935b4113d9ccfe",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
