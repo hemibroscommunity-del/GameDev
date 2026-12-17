@@ -37,7 +37,7 @@ const DOCK = [
 /* v2.3.6870 (card MN step 11): `people` People's dot (menus3People.js chatPeopleDot: a friend's message, the news) */
 /* v2.3.6878 (the owner, 2026-11-29: "it's difficult to tell what submenu you're looking at unless you
    look from top of dashboard down"): the dock is the FIRST of three tiers that look different -- a solid
-   dark bar, the open menu's button lit (a gold bar on its top and a warm fill: .m3-dock-on, menus3.css),
+   dark bar, the open menu's button lit (a gold bar on its top and a warm fill: .m3-dock-on, game.css),
    over the section tabs (filled) and the filter rows (flat).  Labels only: the kit draws no icon for the
    three (no new art, no text glyph; flagged to the owner). */
 function useOpenMenu() {

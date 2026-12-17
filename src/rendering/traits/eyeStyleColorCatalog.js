@@ -81,6 +81,7 @@ import { recolorHairToCanvas } from '../characterPortrait.js';
 import { EYE_COLOR_CATALOG, eyeColorTarget } from './eyeColorCatalog.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { segmentMaterials, materialIndex, mainMaterial } from './traitMaterials.js';
+import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
 import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
@@ -143,14 +144,17 @@ export function eyeStyleColorTarget(colorId, styleId) {
 /* Three facings, like the art: north and northeast ship no frame, so loading
    them would 404 twice per style per colour (the eyewear note, v2.3.2361). */
 const DIRS = ['east', 'south', 'southwest'];
-const TRAIT_VER = '2.3.3590';   /* the EIGHTH copy of this key; all move together (grep TRAIT_VER).
+/* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
+                                   through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
+                                   meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
+                                   the EIGHTH copy of this key; all move together (grep TRAIT_VER).
                                    v2.3.3590: moved for the Alien Eyes redrawn (entityRenderer.js has the note). */
 
 const _cache = {};
 
 /* v2.3.3689: a stalled request is given up on and asked again (traitImg.js),
    so a recolour is never left in the native colour for one facing */
-const loadImg = (url) => loadTraitImg(url);
+const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -- every picture here at its file's version (card KEEP part 6) */
 
 /* One shared profile across a style's facings, pooled for the reason the hat
    (v2.3.1109) and the glasses (v2.3.2424) are: keyed per facing, the chosen
@@ -211,7 +215,7 @@ export function getEyeStyleRef(id) {
   if (!id || id === 'none') return Promise.resolve(0);
   if (_refCache[id]) return Promise.resolve(_refCache[id]);
   return Promise.all(DIRS.map((dir) =>
-    loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png?v=${TRAIT_VER}`).then((img) => img).catch(() => null)
+    loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`).then((img) => img).catch(() => null)
   )).then((imgs) => (_refCache[id] = _pooledProfile(imgs, id)));
 }
 
@@ -243,7 +247,7 @@ function build(id, colorId) {
   _cache[key] = 'loading';
   const tex = {};
   _building[key] = Promise.all(DIRS.map((dir) =>
-    loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png?v=${TRAIT_VER}`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))
+    loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))
   )).then((loaded) => {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
@@ -333,7 +337,7 @@ if (typeof window !== 'undefined') {
         if (!_probeBakes[key]) {
           _probeBakes[key] = 'loading';
           const target = eyeStyleColorTarget(colorId, id);
-          Promise.all(DIRS.map((dir) => loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png?v=${TRAIT_VER}`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))))
+          Promise.all(DIRS.map((dir) => loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))))
             .then((loaded) => {
               const prof = _refCache[id] || (_refCache[id] = _pooledProfile(loaded.map((l) => l.img), id));
               const out = {};

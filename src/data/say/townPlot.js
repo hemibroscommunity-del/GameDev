@@ -5,7 +5,9 @@
 export const SAY = Object.freeze({
   /* the button */
   'townPlot.fill': 'Fill in',
-  'townPlot.needsShovel': '{step}: needs a shovel',
+  /* v2.3.7300 (card PRM; the menu review's 150): short, over the controller (was "{step}: needs a shovel",
+     157 px across the weapon wells; only Dig ever needs it: game/townPlots.js) */
+  'townPlot.needsShovel': 'Need a shovel',
   /* over the plot */
   'townPlot.yours': 'Your plot ({k} of {n})',
   'townPlot.growing': 'Growing',

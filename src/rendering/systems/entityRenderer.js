@@ -5,6 +5,7 @@
 import { feelTint } from '../../game/weaponFeel.js';   /* v2.3.4800: the sword's blade, dull right after a swing */
 import { tickSmithing } from '@/game/smithing.js';   /* v2.3.2827: the smith borrows the mining swing */
 import { sw, swHas, pageAddress } from '@/game/switches.js'   /* v2.3.5343: the page's one reader of its address (card M, PR 4) */
+import { traitFileUrl, hairMaskUrl } from '../traits/traitUrl.js';   /* v2.3.6745: a trait's file at its file's version, a retry's bust after it (card KEEP part 6); v2.3.6747: + a hat's hair mask (part 8) */
 import { Assets, Cache, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, TextStyle, Texture } from 'pixi.js';
 import { readbackFrames } from '../photoSheet.js';   /* v2.3.2987: the stat scene's roll and jog, one readback */
 import { setTextFill, drawGripHoleCached, drawHandMaskCached } from '../textFill.js';   /* v2.3.7180 (card PERF PR 1): guarded style.fill + cached grip/hand masks */
@@ -62,7 +63,7 @@ import { drawMonsterDeath, clearMonsterDeath, monsterDeathState, DEATH_LIVE, DEA
 import { slimeSplatOn } from '../slimeSplat.js';   /* v2.3.4147: a slime dies as a splat */   /* v2.3.2913: sliced / beheaded / legless deaths */
 import { getWeaponTexture, hasWeapon, weaponFitH } from '../weaponSprites.js';
 import { getAnchor, getJogForwardHand, getWeaponHandle, getHeadAnchor } from '../playerAnchors.js';
-import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, traitDir, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
+import { NEWBRO, newBroBodyAnchors, newBroBodyTops, jogFootFrames, newBroFrameAt, traitPose, newBroHeadFit, newBroDrawn, newBroKeyPose, newBroHitHead, NEWBRO_FISTS, newBroBeard, NEWBRO_BEARD, NEWBRO_BEARD_CATALOG, newBroDressed } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing, and his beard (card ART); v2.3.7166: newBroDressed, no copy of his bare body over his armour */
 import { FIST_MASKS } from '../fistMasks.js';   /* v2.3.2925: the grip hole drawn as the fist itself */
 import { getNftTextures } from '../nftAvatars.js';
 import { getHeadwear, HEADWEAR_CATALOG, headwearUnderHair, headwearBehindBeard } from '../traits/headwearCatalog.js'; /* v2.3.1764: hair over headphones; v2.3.1934: beard over a drape */
@@ -817,6 +818,18 @@ const TRAIT_NFT_ID = 'test-1';
    v2.3.1561: bumped — halo gains floatsAboveHair in meta.json.  A meta-only
    change still needs the bust, or a returning browser serves the cached
    meta and the halo goes on placing itself flat on the hair. */
+/* ═══ v2.3.6745: THE HEAD PIECES AT THEIR FILES' VERSIONS (card KEEP part 6) ═══
+   Every trait address (a head piece's picture, its meta.json, a hat's hair
+   mask, the NFT set) asks through assetUrl (src/game/assetUrl.js): its own
+   file's version, the first 10 characters of its bytes' SHA-256, so a
+   changed picture or placing is a new address by itself and
+   /sprites/traits/ can be kept a year.  TRAIT_VER below stays only for the
+   body's own files under /sprites/player/ and /sprites/player-naked/ (a
+   family of their own).  The address, with a retry's bust after its
+   version: traits/traitUrl.js traitFileUrl.
+   v2.3.6747 (card KEEP part 8): and a hat's hair mask (_loadHairMaskDir),
+   the last one that kept the key: traitUrl.js hairMaskUrl; so ONE block,
+   /sprites/traits/*, keeps the whole folder (public/_headers). */
 const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
@@ -924,7 +937,6 @@ function _ensureTraitLoaded(category, id) {
    _ensureTraitLoaded so a later round can call it, and `round` (that round's
    number) in the bust, so a later round is never answered from a cache. */
 function _fetchTraitMeta(e, category, id, attempt, round) {
-  const bust = (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '');
   const again = () => {
     if (attempt < 2) setTimeout(() => _fetchTraitMeta(e, category, id, attempt + 1, round), [2000, 6000][attempt]);
     else { e.metaGaveUp = true; _traitGaveUp(e); }   /* v2.3.3606 */
@@ -933,7 +945,7 @@ function _fetchTraitMeta(e, category, id, attempt, round) {
      the same retries (the picture's own TRAIT_LOAD_TIMEOUT_MS rule) */
   let ac = null, timer = 0;
   try { ac = new AbortController(); timer = setTimeout(() => { try { ac.abort(); } catch (er) { /* gone */ } }, 15000); } catch (er) { ac = null; }
-  fetch(`${traitDir(category, id)}/meta.json?v=${TRAIT_VER}${bust}`, ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
+  fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), ac ? { signal: ac.signal } : undefined)   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (timer) clearTimeout(timer); if (j) { e.meta = _traitMetaLean(j); return; } again(); })
     .catch(() => { if (timer) clearTimeout(timer); again(); });
@@ -961,7 +973,6 @@ function _traitMetaLean(j) {
 function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
   /* v2.3.3606: `round`, a later round's number (_ensureTraitLoaded), in the
      bust too */
-  const bust = (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '');
   /* ═══ v2.3.2776: CROPPED ═══
      Owner: "Do all of it" (the memory list).  A trait frame is the whole
      128/256 body frame with a hat, a beard or a pair of glasses in one corner:
@@ -981,7 +992,7 @@ function _loadTraitDir(e, category, id, dir, attempt, round = 0) {
      settled left its facing bald for the page (TRAPS §257).  `inflight` says
      since when each facing has been asked for (__btTraitCache). */
   (e.inflight || (e.inflight = Object.create(null)))[dir] = Date.now();
-  return loadCroppedStrip(`${traitDir(category, id)}/${dir}.png?v=${TRAIT_VER}${bust}`, 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js) */
+  return loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : '')), 1, { timeoutMs: TRAIT_LOAD_TIMEOUT_MS })   /* v2.3.7165: traitDir (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
     .then(frames => {
       const t = frames[0];
       if (e.inflight) delete e.inflight[dir];
@@ -4460,7 +4471,7 @@ function _ensureHairMaskLoaded(hatId) {
    `?retrylooks=0` (P1's switch, shared) is the game as it was. */
 const HAIR_MASK_ROUNDS = 10;
 function _loadHairMaskDir(e, hatId, dir, round) {
-  const url = `/sprites/traits/headwear/${hatId}/hairmask/${dir}.png?v=${TRAIT_VER}${round > 0 ? `&g=${round}` : ''}`;
+  const url = hairMaskUrl(hatId, dir, round > 0 ? `&g=${round}` : '');   /* v2.3.6747 (card KEEP part 8): at its file's version, TRAIT_VER gone from it (traitUrl.js); a phone with the twins asks for the 256-colour twin, at the twin's own version (p256.js p256Twin) */
   return timeLimit(Assets.load(url), (_traitRetryOn && _looksRetryOn) ? TRAIT_LOAD_TIMEOUT_MS : 0, (t) => _takeHairMask(e, dir, t, url))
     .then((t) => _takeHairMask(e, dir, t, url))
     .catch(() => {
@@ -4969,12 +4980,12 @@ let _traitLoadStarted = false;
 function _ensureTraitTextures() {
   if (_traitLoadStarted) return;
   _traitLoadStarted = true;
-  fetch(`/sprites/traits/nft/${TRAIT_NFT_ID}/meta.json?v=${TRAIT_VER}`)
+  fetch(traitFileUrl('nft', TRAIT_NFT_ID, 'meta.json'))   /* v2.3.6745: at its file's version (card KEEP part 6) */
     .then(r => r.ok ? r.json() : null)
     .then(j => { if (j) _traitMeta = j; })
     .catch(() => {});
   for (const dir of Object.keys(_traitTex)) {
-    Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)
+    Assets.load(traitFileUrl('nft', TRAIT_NFT_ID, `${dir}.png`))
       .then(t => {
         _traitTex[dir] = t;
         if (t && t.source) {

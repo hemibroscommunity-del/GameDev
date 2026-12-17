@@ -39,6 +39,7 @@ import { QUEST_REWARDS as _QR, QUEST_FIRST as _QF } from '../../../server/src/da
 import { OLD_MAP_LEGACY, oldMapRefusal, OLD_MAP_STAMP_ID, stampOn, stampOff } from './oldMap.mjs';   /* v2.3.3552: the old map is retired */
 import { TEST_LANE, laneParts, withLane as _withLane, profileLane } from '../lane.mjs';   /* v2.3.5223: every page names its lane (card O PR 3) */
 import { applyProfile } from '../profiles.mjs';
+import { rendererEnv } from './renderer.mjs';   /* v2.3.6426: the renderer a test's browser draws with (card CK-renderer) */
 import { oneBroLive, oneBroNavId, oneBroNavSel } from '../../../src/game/oneBro.js';   /* v2.3.6932: Bro's button (card OG part 12) */   /* v2.3.5860: BT_QA_PROFILE (card O2 PR 1) */
 /* v2.3.5860 (card O2 PR 1): BT_QA_PROFILE=<name> (budget-android, hotel-laptop)
    writes its knobs -- BT_QA_CPU_THROTTLE and BT_QA_SLOW -- before anything
@@ -2683,6 +2684,10 @@ export async function launch(extraArgs = []) {
     args: ['--autoplay-policy=no-user-gesture-required', '--disable-gpu', '--no-sandbox', ...extraArgs],
   };
   if (existsSync(pinned)) opts.executablePath = pinned;
+  /* v2.3.6426 (card CK-renderer): a session's cloud image draws WebGL with swiftshader-llvm-fast, which compiles
+     the game's shaders for about 140 s on EVERY page load (TRAPS §355).  The browser gets GitHub's renderer
+     unless BT_QA_RENDERER says otherwise (`box` = the machine's own); renderer.mjs says how. */
+  opts.env = rendererEnv(process.env);
   const browser = await chromium.launch(opts);
   /* v2.3.5223: every page any context of this browser opens is watched for the game's pages it loads (run.mjs) */
   try {

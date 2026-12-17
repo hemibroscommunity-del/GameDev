@@ -1,0 +1,89 @@
+/* ═══ v2.3.7340: THE WINDOW SHELL (card SHL PR 1) ═══
+   src/ui/kit/WindowShell.jsx draws one tree; this sheet lays it out in its
+   three modes (src/game/shellLayout.js): stacked, columns, keyboard.  The
+   numbers that matter (44 px actions and fields, the 8 px margin, 540 px
+   columns) are the module's SHELL; the window gives the size and the place. */
+.bt-shell, .bt-shell * { touch-action: manipulation; box-sizing: border-box; }
+.bt-shell {
+  position: absolute;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px 0;
+  min-height: 0;
+  font-family: inherit;
+}
+.bt-shell-head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0;
+}
+.bt-shell-lead { flex: 0 0 auto; display: flex; align-items: center; }
+/* v2.3.7340 (the audit): 14 px between a lead chip and the title (the 8 px
+   gap and 6 more): the ⚓'s 44 px press reaches 9 px past its 26 px face, and
+   a tap 6 px into the name pinned the item (Chromium's touch adjustment) */
+.bt-shell-lead { margin-right: 6px; }
+/* v2.3.7340 (the audit): the name whole, on two lines if it must -- never cut
+   ("Black Steel Greatsword", 161 px, had an ellipsis in the 146 px row; the
+   Gear tab's rule: the name always whole, smaller rather than cut).  One line
+   only in the bar (below), where the field and the actions need the row. */
+.bt-shell-title {
+  flex: 1 1 auto; min-width: 0;
+  font-size: 15px; font-weight: 700; color: #F7F2E7; letter-spacing: .02em;
+  line-height: 1.2; white-space: normal; overflow-wrap: break-word;
+}
+/* the ✕: 30 px drawn, a 44 px press (an invisible ring, as .bt-card-pin's) */
+.bt-shell-x {
+  position: relative; flex: 0 0 auto; width: 30px; height: 30px; min-height: 0; padding: 0;
+  font-size: 17px; font-weight: 900; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.bt-shell-x::before { content: ''; position: absolute; inset: -7px; }
+/* v2.3.7340 (the audit): under a mouse the ✕ wears its "Esc" cap to its left
+   (game.css v2.3.3813, data-key-at="hang": about 27 px wide, 2 px off); the
+   ✕ stands that much further from the title so the cap covers no name */
+@media (pointer: fine) { .bt-shell-x[data-key-at="hang"] { margin-left: 22px; } }
+/* the body: the two slots; it may scroll, the footer never does (the v2.3.2612
+   fault was the ACTIONS inside a scroller: a tap on Sell closed the card) */
+.bt-shell-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.bt-shell-a, .bt-shell-b { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bt-shell-a:empty, .bt-shell-b:empty { display: none; }
+.bt-shell-foot {
+  flex: 0 0 auto; display: flex; gap: 6px; align-items: stretch;
+  padding: 6px 0 8px;
+}
+.bt-shell-foot > button { min-height: 44px; }
+
+/* ── columns: a sideways phone; what it is left, what to do right ──
+   v2.3.7340 (the audit): a grid, the left column running down beside the
+   footer.  As two rows (the slots, then the footer under the right one) the
+   left column's height pushed the footer down: the Sell sheet was 540 x 313
+   with ~110 px blank above Put it up.  47%: "How many", its steppers and All
+   (each 44 px) on one line in the left column.  Only when the right slot has
+   something (shellMode's `split`): the plain card stays stacked. */
+.bt-shell[data-shell="columns"] {
+  display: grid; grid-template-columns: 47% minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px;
+}
+.bt-shell[data-shell="columns"] .bt-shell-head { grid-column: 1 / -1; grid-row: 1; }
+.bt-shell[data-shell="columns"] .bt-shell-body { display: contents; }
+.bt-shell[data-shell="columns"] .bt-shell-a { grid-column: 1; grid-row: 2 / 4; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.bt-shell[data-shell="columns"] .bt-shell-b { grid-column: 2; grid-row: 2; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.bt-shell[data-shell="columns"] .bt-shell-foot { grid-column: 2; grid-row: 3; }
+
+/* ── keyboard: one bar at the top of the visible part; the rest hidden, not gone ──
+   (the hiding rules are !important: a window's rows carry an inline
+   `display: flex`, which beats a sheet's rule; the first phone run drew the
+   "How many" row in the bar) */
+.bt-shell[data-shell="keyboard"] {
+  flex-direction: row; align-items: center; gap: 6px; padding: 6px;
+}
+.bt-shell[data-shell="keyboard"] .bt-shell-head { flex: 0 1 auto; min-height: 44px; max-width: 34%; }
+.bt-shell[data-shell="keyboard"] .bt-shell-lead,
+.bt-shell[data-shell="keyboard"] .bt-shell-x,
+.bt-shell[data-shell="keyboard"] .bt-shell-a { display: none !important; }
+.bt-shell[data-shell="keyboard"] .bt-shell-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-shell[data-shell="keyboard"] .bt-shell-body { flex: 1 1 auto; overflow: visible; flex-direction: row; align-items: center; }
+.bt-shell[data-shell="keyboard"] .bt-shell-b { flex: 1 1 auto; }
+.bt-shell[data-shell="keyboard"] .bt-shell-b > :not([data-shell-kbd]) { display: none !important; }
+.bt-shell[data-shell="keyboard"] [data-shell-kbd-label] { display: none !important; }
+.bt-shell[data-shell="keyboard"] .bt-shell-foot { padding: 0; }

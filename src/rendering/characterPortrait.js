@@ -56,6 +56,7 @@ import { getWeaponHandle, getAnchor } from './playerAnchors.js'; /* v2.3.1841 */
 import { hemiBustUrl } from './hemiBust.js';   /* v2.3.3999: a headshot is a Hemi Bro */
 import { playFrameMs } from './gearSheets.js';   /* v2.3.5042: in play, the figure drawn a few ms at a time */
 import { witnessCanvas } from './canvasWitness.js';   /* v2.3.5042: a body kept between draws is witnessed (TRAPS §250) */
+import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { sw } from '../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
 import { crispHeadOn } from '../game/crispHead.js';   /* v2.3.6959: the crisp head's switch (card OG part 38) */
 import { newBroMenuImage } from './newBroLook.js';   /* v2.3.7165: ?newbro=1, his colours in the menus */
@@ -101,6 +102,8 @@ const WORLD_WEAPON_PX = { greatsword: 48, sword: 26, 'sword:wood': 45, bow: 52, 
    shadow below uses, and the same rows entityRenderer's BODY_ROWS carries. */
 const FOOT_ROW = { south: 221, north: 219, east: 223, northeast: 227, southwest: 234 };
 const DEFAULT_LIT_LUM = 149;            // default lit-skin luminance (see playerSkins)
+/* v2.3.6745 (card KEEP part 6): no trait address reads TRAIT_VER any more (each asks through assetUrl, at its own
+   file's version); it stays for body-tops.json, under /sprites/player/, a family of its own. */
 const TRAIT_VER = '2.3.3590';   /* v2.3.2174: de-fringe sweep across the trait sheets (tools/sprite-defringe.py); see playerSprites VERSION 101.
                                    v2.3.2386: BUMPED FOR THE EYEWEAR REDRAW, and this is the first time it has HAD to move.
                                    Every earlier eyewear commit ADDED art -- new URLs, nothing cached to go stale.  v2.3.2379 is the
@@ -134,7 +137,8 @@ const SHIRT_ART_VER = '2.3.2769';   /* v2.3.2769: tee hugs the body's silhouette
    GEAR_ART_VER: the cape is five stills that nothing else re-bakes, so a cape
    redraw should not make every player re-download the armour art.  Bump it with
    any change under public/sprites/traits/cape/. */
-const CAPE_ART_VER = '2.3.2023';
+/* v2.3.6745 (card KEEP part 6): CAPE_ART_VER ('2.3.2023') went: a cape picture asks through assetUrl, at its
+   own file's version, so a cape redrawn is a new address by itself (and /sprites/traits/cape/ is kept a year). */
 /* The facings the cape art SPLITS across the body: a hood frame exists for
    these and for no others.  Kept as its own list rather than imported from
    capeSprites.js because that module is a Pixi Assets loader and this canvas
@@ -168,10 +172,10 @@ const CAPE_SPLIT_DIRS = ['south', 'southwest', 'east'];
  * is no longer an upscale to keep crisp.  tools/restore-trait-hires.mjs
  * recovers the art from the commit before the halving. */
 function traitUrl(cat, id, dir) {
-  return `${traitDir(cat, id)}/${dir}.png?v=${TRAIT_VER}`;   /* v2.3.7165: traitDir, his beard's own folder (newBro.js) */
+  return assetUrl(`${traitDir(cat, id)}/${dir}.png`);   /* v2.3.7165: traitDir, his beard's own folder (newBro.js); v2.3.6745: at its file's version (card KEEP part 6) */
 }
 function traitUrlHi(cat, id, dir) {
-  return `${traitDir(cat, id)}/hi/${dir}.png?v=${TRAIT_VER}`;
+  return assetUrl(`${traitDir(cat, id)}/hi/${dir}.png`);   /* v2.3.6745: a hi/ the build does not ship is asked for as written, and fails over to traitUrl */
 }
 /* Try hi-res, fall back to the shipped frame.  A missing hi/ file is an
    expected, silent outcome — not every id has one. */
@@ -208,7 +212,7 @@ function _newBroBody(DIR, skin, pants, shoes) {
 function loadMeta(cat, id) {
   const key = cat + '/' + id;
   if (_metaCache.has(key)) return _metaCache.get(key);
-  const p = fetch(`${traitDir(cat, id)}/meta.json?v=${TRAIT_VER}`)
+  const p = fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))   /* v2.3.6745: its placing at its file's version, as its picture */
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   _metaCache.set(key, p);
@@ -659,7 +663,7 @@ export async function drawCharacterPortrait(canvas, opts) {
     wantHw ? loadMeta('headwear', headwear) : null,
     /* hat's hair-clip mask (downward-filled helmet silhouette) -- present
        only for hats with clipsHair; 404 -> null -> no clipping. */
-    wantHw ? loadImage(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png?v=${TRAIT_VER}`).catch(() => null) : null,
+    wantHw ? loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => null) : null,
     /* v2.3.1109: one shared recolour reference across the hat's facings so the
        preview's hat shade is identical per angle AND matches the in-game hat. */
     (wantHw && hatColor && (!SOLID_ONLY_HAT_COLOR || headwearIsSolid(headwear))) ? getHatRef(headwear).catch(() => 0) : 0,
@@ -731,12 +735,12 @@ export async function drawCharacterPortrait(canvas, opts) {
   const [wpnImg, shieldImg, capeImg, capeHoodImg, capeHoodMaskImg] = await Promise.all([
     _wpnUrl ? loadImage(_wpnUrl).catch(() => null) : null,
     _shieldArt ? loadImage(_shieldArt.url).catch(() => null) : null,
-    _wantCape ? loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => null) : null,
-    _capeSplit ? loadImage(`/sprites/traits/cape/${_capeId}/hood/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => null) : null,
+    _wantCape ? loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`)).catch(() => null) : null,
+    _capeSplit ? loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/hood/${DIR}.png`)).catch(() => null) : null,
     /* the hood's silhouette with its face opening filled -- the shape the hair
        is clipped to, so a big style cannot burst out through the hood the way
        v2.3.2186 fixed in the world. */
-    _capeSplit ? loadImage(`/sprites/traits/cape/${_capeId}/hood/hairmask-${DIR}.png?v=${CAPE_ART_VER}`).catch(() => null) : null,
+    _capeSplit ? loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/hood/hairmask-${DIR}.png`)).catch(() => null) : null,
   ]);
   /* v2.3.5042: from here on the draw is the page's own work.  In play, a few
      ms at a time (the note above this function): `_turn` lets a frame in once
@@ -1395,10 +1399,10 @@ export function prewarmPortraitDirs(opts) {
   for (const DIR of ['east', 'north', 'south', 'northeast', 'southwest']) {
     (_nb ? _newBroBody(DIR, opts && opts.skin, opts && opts.pants, opts && opts.shoes) : loadImage(`/sprites/player/stand-${DIR}.png?v=${SPRITE_VERSION}`)).catch(() => {});   /* v2.3.7165: in the look */
     if (_cape && _cape !== 'none') {
-      loadImage(`/sprites/traits/cape/${_cape}/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => {});
+      loadImage(assetUrl(`/sprites/traits/cape/${_cape}/${DIR}.png`)).catch(() => {});
       if (CAPE_SPLIT_DIRS.includes(DIR)) {
-        loadImage(`/sprites/traits/cape/${_cape}/hood/${DIR}.png?v=${CAPE_ART_VER}`).catch(() => {});
-        loadImage(`/sprites/traits/cape/${_cape}/hood/hairmask-${DIR}.png?v=${CAPE_ART_VER}`).catch(() => {});
+        loadImage(assetUrl(`/sprites/traits/cape/${_cape}/hood/${DIR}.png`)).catch(() => {});
+        loadImage(assetUrl(`/sprites/traits/cape/${_cape}/hood/hairmask-${DIR}.png`)).catch(() => {});
       }
     }
     if (hair && hair !== 'none') loadTraitBest('hair', hair, DIR);
@@ -1407,7 +1411,7 @@ export function prewarmPortraitDirs(opts) {
     if (!_nb && eyeStyle && eyeStyle !== 'none') loadTraitBest('eyestyle', eyeStyle, DIR);   /* v2.3.2643 */
     if (headwear && headwear !== 'none') {
       loadTraitBest('headwear', headwear, DIR);
-      loadImage(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png?v=${TRAIT_VER}`).catch(() => {});
+      loadImage(assetUrl(`/sprites/traits/headwear/${headwear}/hairmask/${DIR}.png`)).catch(() => {});
     }
   }
 }

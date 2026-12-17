@@ -12,7 +12,7 @@
  *        inside the card and above the weapons, the glow behind him; no name;
  *        no heading (the owner: "Skip adding the "weapon levels" text to just
  *        enlargen the 3 primary weapon skill icons"): the three pictures
- *        with separate levels, no XP bar. A tap opens that weapon's Points;
+ *        with level badges, no XP bar. A tap opens that weapon's Points;
  *      - ELO, ATK and DEF a column at his left (the owner's next mockup, the
  *        same day: "Putting elo, attack, and def on the left hand side"): the
  *        worker's numbers for the weapon in hand, each word and number whole
@@ -28,7 +28,18 @@
  *   2. SIDEWAYS (844 x 390): Info is the bro, the three a row (the worker's),
  *      and the weapons' row; Skills is the five as squares inside the card; a
  *      door opens its page.
- * Pictures (deviceScaleFactor 1): tools/qa/out/broshow-*.png. */
+ *   3. v2.3.7281 (card UIF, lane BDG; the owner, 2026-12-16, on #2669: "I
+ *      want the change with tweaks: remove the visible separators and turn
+ *      all of the icons horizontal so there's more room for the number"):
+ *      at levels 12, 100 and 1, on the upright phone, 320 px, the sideways
+ *      left panel, a tablet, the short sideways band, a computer and a
+ *      laptop: nothing drawn between or around the three (no element, border
+ *      or ground; no room between two; no line over them), each weapon's
+ *      art lying level, its number's plate clear of the art's box, inside
+ *      the one button, never cut, the dot clear of it;
+ *   4. BEFORE: `?flatlevels=0` is #2669 (its badges, its lines), pictured
+ *      upright, sideways and on a tablet beside the after-* pictures.
+ * Pictures: tools/qa/out/broshow-*.png (and *-card.png, the card alone). */
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +50,24 @@ const OUT = path.join(ROOT, 'tools', 'qa', 'out');
 
 async function shot(P, name) {
   try { mkdirSync(OUT, { recursive: true }); await P.page.screenshot({ path: path.join(OUT, 'broshow-' + name + '.png') }); } catch (e) { /* a picture only */ }
+}
+/* v2.3.7281: the card alone, for looking at the three closely (the full screen beside it) */
+async function shotCard(P, name) {
+  await shot(P, name);
+  try { await P.page.locator('[data-onebro-card]').first().screenshot({ path: path.join(OUT, 'broshow-' + name + '-card.png') }); } catch (e) { /* a picture only */ }
+}
+/* v2.3.7281 (card UIF, lane BDG; the owner, 2026-12-16, on #2669: "I want the change with tweaks: remove the
+   visible separators and turn all of the icons horizontal so there's more room for the number"): the three
+   lying level -- each art loaded and drawn level (wider than tall but the bow, near square), its number's plate
+   clear of it and inside the one button, the number whole and at least `font` px, the dot clear of the number,
+   a tap on the number reaching the button; nothing drawn between or around them */
+const flatOk = (a, font) => !!a.seps && a.seps.flat != null && a.seps.none && a.levels.length === 3 &&
+  a.levels.every((x) => x.pic && !!x.art && x.art.h >= 6 && (x.cat === 'bow' || x.art.w > 2 * x.art.h) && x.apart && x.fits && x.dotApart && x.hit && x.font >= font && x.words === x.lv && x.inside);
+const sizes = (a) => a.levels.map((x) => `${x.cat} ${x.words}: art ${x.art ? x.art.w + 'x' + x.art.h : '-'}, number ${x.font} px in ${x.num ? x.num.w + 'x' + x.num.h : '-'}${x.dot ? ', dot' : ''}`).join('; ');
+/* levels 1, 12 and 100 on one row (the review's "Test levels 1, 12 and 100 with a point indicator") */
+async function setLevels(P, wsPort) {
+  const id = await H.readState(P, (S) => S.myId);
+  for (const [skill, level] of [['sword', 12], ['bow', 100], ['staff', 1]]) await H.devOp(wsPort, 'combat', id, { skill, level, deal: true });
 }
 const click = (P, sel) => P.page.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }, sel);
 /* v2.3.7241: the editor mounts in the dashboard after its section changes.
@@ -58,12 +87,27 @@ const look = (P) => P.page.evaluate(() => {
   const fig = q('[data-onebro-show="info"] [data-gear-figure]');
   const levels = Array.from(document.querySelectorAll('[data-onebro-levels] [data-onebro-chip]')).map((el) => {
     const im = el.querySelector('img');
-    const number = el.querySelector('[data-onebro-lvtag], img + span:not([aria-hidden])');
+    const number = el.querySelector('[data-onebro-lvtag]');
+    const chip = r(el), icon = r(im), badge = r(number), dot = r(el.querySelector('[data-onebro-dot]'));
+    /* v2.3.7281 (the owner: "turn all of the icons horizontal so there's more room for the number"): the turned
+       art's drawn box (the rotated file's own box is larger and clear) and whether the number's plate meets it */
+    const art = r(el.querySelector('[data-onebro-art]'));
+    const meet = (x, y) => !!x && !!y && x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
+    const flat = {
+      art: art ? { w: Math.round(art.width), h: Math.round(art.height) } : null,
+      apart: !!art && !!badge && !meet(art, badge),
+      num: badge ? { w: Math.round(badge.width), h: Math.round(badge.height) } : null,
+      dot: !!dot, dotApart: !dot || !meet(dot, badge),
+    };
     return {
+      ...flat,
       cat: el.getAttribute('data-onebro-chip'), lv: el.getAttribute('data-lv'), pic: !!(im && im.complete && im.naturalWidth > 0), words: el.textContent.trim(), inside: inside(el),
-      size: im ? Math.round(r(im).width) : 0, tag: !!el.querySelector('[data-onebro-lvtag]'),
-      font: number ? parseFloat(getComputedStyle(number).fontSize) : 0,
-      separate: !!(number && im && r(im).right <= r(number).left && r(number).right <= r(el).right + 1),
+      size: im ? im.offsetWidth : 0, font: number ? parseFloat(getComputedStyle(number).fontSize) : 0,
+      overlay: !!(badge && icon && badge.left < icon.right && badge.top < icon.bottom &&
+        badge.right > icon.x + icon.width / 2 && badge.bottom > icon.y + icon.height / 2),
+      hit: !!badge && document.elementFromPoint(badge.x + badge.width / 2, badge.y + badge.height / 2)?.closest('[data-onebro-chip]') === el,
+      fits: !!(badge && badge.left >= chip.left && badge.right <= chip.right && badge.top >= chip.top && badge.bottom <= chip.bottom &&
+        number.scrollWidth <= number.clientWidth + 1 && (!dot || dot.bottom < badge.top || dot.right < badge.left)),
     };
   });
   const doors = Array.from(document.querySelectorAll('[data-onebro-door]')).map((el) => {
@@ -71,7 +115,21 @@ const look = (P) => P.page.evaluate(() => {
     return { id: el.getAttribute('data-onebro-door'), pic: !!(im && im.complete && im.naturalWidth > 0), inside: inside(el), cut: el.scrollWidth > el.clientWidth + 1, h: Math.round(r(el).height) };
   });
   const tiles = Array.from(document.querySelectorAll('[data-onebro-skill]'));
+  /* v2.3.7281 (the owner: "remove the visible separators"): anything drawn between or around the three -- an
+     element in the row that is not one of the three buttons, a button's border or ground, room between two,
+     the sideways panel's line over them */
+  const row = q('[data-onebro-levels]');
+  const seps = row ? (() => {
+    const kids = Array.from(row.children);
+    const drawn = (k) => { const cs = getComputedStyle(k); return ['Left', 'Right', 'Top', 'Bottom'].some((s) => parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none') || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); };
+    const lines = kids.filter((k) => k.tagName !== 'BUTTON').length;
+    const painted = kids.filter(drawn).length;
+    const gaps = kids.slice(1).map((k, i) => Math.round(r(k).left - r(kids[i]).right));
+    const line = !!q('[data-onebro-card] [data-onebro-line]');
+    return { flat: row.getAttribute('data-onebro-flat'), lines, painted, gaps, line, none: lines === 0 && painted === 0 && gaps.every((g) => g <= 1) && !line };
+  })() : null;
   return {
+    seps,
     card: card ? card.getAttribute('data-onebro-card') : null, open: card ? card.getAttribute('data-onebro-open') : null,
     pill: !!q('[data-onebro-pill]'), tabs,
     figSize: fig ? Number(fig.getAttribute('data-size')) : null,
@@ -151,6 +209,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   try {
     if (!(await inWorld(P, rec, 'upright'))) return;
     await wearSome(P, wsPort);
+    /* v2.3.7245: exercise all three badge widths on the same row; v2.3.7281: at 12, 100 and 1 */
+    await setLevels(P, wsPort);
     await holdSlot(P, 'melee');
     await H.unfoldBand(P);
     await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
@@ -161,8 +221,11 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`the bro leaves headroom under Info (${a.figSize} of ${a.square} px), above the weapons and on his glow`,
       a.square >= 125 && a.figSize === Math.floor(a.square * .90) && a.figInside && a.figAboveRow && a.glow, a);
     rec.ok('no name on Info', !a.name, a);
-    rec.ok('three weapon pictures and separate levels, inside the card, no heading or XP bar ' + JSON.stringify(a.levels),
-      !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.size >= 20 && !x.tag && x.separate && x.font >= 11 && x.words === x.lv && x.inside) && a.bar === 0, a.levels);
+    /* v2.3.7281: the three lying level, their numbers 18 px clear of the art, nothing between (broShowFlat) */
+    rec.ok('upright 390 x 844: no line between or around the three, each weapon lying level, its number 17 px or more and clear of the art, no heading or XP bar (' + sizes(a) + ') ' + JSON.stringify(a.seps),
+      !a.head && a.levels.map((x) => x.words).join(',') === '12,100,1' && flatOk(a, 17) && a.seps.flat === 'stack' && a.bar === 0,
+      { levels: a.levels, seps: a.seps });
+    await shotCard(P, 'after-upright');
     /* v2.3.7116 (the left mockup): ELO, ATK and DEF at his left */
     let sv = await sheetOf(P);
     for (let t = 0; t < 8000 && !agrees(sv); t += 400) { await P.page.waitForTimeout(400); sv = await sheetOf(P); }
@@ -247,13 +310,48 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(600);
     a = await look(P);
     rec.ok('the pill\'s Info: the bro again', a.card === 'info' && a.square >= 125 && a.figSize === Math.floor(a.square * .90), a);
-    /* v2.3.7241: a weapon in Info opens its Points tab. Its page is in Skills. */
-    await click(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
+    /* v2.3.7245: a tap on the number itself reaches the same Points shortcut. */
+    const badge = await P.page.locator('[data-onebro-chip="bow"] [data-onebro-lvtag]').boundingBox();
+    await P.page.touchscreen.tap(badge.x + badge.width / 2, badge.y + badge.height / 2);
     await visible(P, '[data-point-training] [data-bro-popup-close="Build"]');
-    rec.ok('Bow on Info opens Bow points', await P.page.locator('[data-point-tab="bow"][aria-pressed=true]').count() === 1);
+    rec.ok('Tapping the Bow badge opens Bow points', await P.page.locator('[data-point-tab="bow"][aria-pressed=true]').count() === 1);
     await click(P, '[data-bro-popup-close="Build"]');
     await visible(P, '[data-onebro-levels] [data-onebro-chip="bow"]');
     rec.ok('closing Points returns to Info', (await look(P)).card === 'info');
+
+    /* v2.3.7245: a small phone used to stack the entire card below the screen. */
+    await P.page.setViewportSize({ width: 320, height: 568 });
+    await P.page.waitForFunction(() => {
+      const r = document.querySelector('[data-onebro-levels]')?.getBoundingClientRect();
+      return r && r.width < 110 && r.bottom <= innerHeight;
+    }, null, { timeout: 20000 });
+    const narrow = await look(P);
+    rec.ok('320 px: all three levels visible, clear of their art and tappable, no line (' + sizes(narrow) + ')',
+      flatOk(narrow, 11), { levels: narrow.levels, seps: narrow.seps });
+    await shotCard(P, 'after-320');
+
+    /* v2.3.7281: the same phone on its side -- the default left panel (mp-sidepanels' card), its line over the
+       weapons gone and its room theirs -- then a tablet's 820 x 1180 */
+    await P.page.setViewportSize({ width: 844, height: 390 });
+    await P.page.waitForTimeout(1800);
+    await H.unfoldBand(P).catch(() => {});
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await P.page.waitForSelector('[data-onebro-show="side"] [data-onebro-levels]', { timeout: 20000 }).catch(() => null);
+    await P.page.waitForTimeout(1200);
+    const side = await look(P);
+    rec.ok('sideways 844 x 390, the left panel: no line over or between the three, each lying level, its number 15 px or more clear of the art (' + sizes(side) + ') ' + JSON.stringify(side.seps),
+      flatOk(side, 15), { levels: side.levels, seps: side.seps });
+    await shotCard(P, 'after-sideways');
+    await P.page.setViewportSize({ width: 820, height: 1180 });
+    await P.page.waitForTimeout(1800);
+    await H.unfoldBand(P).catch(() => {});
+    await P.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
+    await P.page.waitForSelector('[data-onebro-show="info"] [data-onebro-levels]', { timeout: 20000 }).catch(() => null);
+    await P.page.waitForTimeout(1200);
+    const tab = await look(P);
+    rec.ok('tablet 820 x 1180: no line, each lying level, its number 17 px or more clear of the art (' + sizes(tab) + ')',
+      flatOk(tab, 17), { levels: tab.levels, seps: tab.seps });
+    await shotCard(P, 'after-tablet');
   } finally { await P.ctx?.close?.().catch(() => {}); }
 
   /* ── 2. sideways ── */
@@ -269,8 +367,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await Q.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
     await Q.page.waitForTimeout(1500);
     let a = await look(Q);
-    rec.ok('sideways: Info is the pill, the bro and the three weapons inside the card, their pictures 24 px or more, no heading ' + JSON.stringify(a.levels),
-      a.card === 'info' && a.pill && !a.head && a.levels.length === 3 && a.levels.every((x) => x.pic && x.inside && x.size >= 24 && x.words === x.lv), a);
+    /* v2.3.7281: lying level, no lines, the numbers clear of the art (broShowFlat) */
+    rec.ok('sideways band: Info is the pill, the bro and the three weapons inside the card lying level, no line, their numbers clear of the art, no heading (' + sizes(a) + ')',
+      a.card === 'info' && a.pill && !a.head && flatOk(a, 11), { levels: a.levels, seps: a.seps });
+    await shotCard(Q, 'after-sideways-band');
     let sq = await sheetOf(Q);
     for (let t = 0; t < 8000 && !agrees(sq); t += 400) { await Q.page.waitForTimeout(400); sq = await sheetOf(Q); }
     rec.ok(`sideways: ELO ${sq.elo}, ATK ${sq.atk}, DEF ${sq.def} a row over the weapons, the worker's`, agrees(sq), sq);
@@ -290,4 +390,55 @@ export async function run({ browser, wsPort, webPort, rec }) {
     a = await look(Q);
     rec.ok('sideways: back to the five', a.card === 'skills' && !a.open && a.doors.length === 5, a);
   } finally { await Q.ctx?.close?.().catch(() => {}); }
+
+  /* ── 3. v2.3.7281: a computer playing wide (1440 x 900, then a laptop's 1366 x 768) ── */
+  const D = await H.newPlayer(browser, { name: 'Broshowdesk', wsPort, webPort, world: 'wheel', viewport: { width: 1440, height: 900 }, wide: true, lookDefault: true });
+  try {
+    if (!(await inWorld(D, rec, 'computer'))) return;
+    await wearSome(D, wsPort);
+    await setLevels(D, wsPort);
+    await holdSlot(D, 'melee');
+    for (const [w, h, name] of [[1440, 900, 'desktop'], [1366, 768, 'laptop']]) {
+      await D.page.setViewportSize({ width: w, height: h });
+      await D.page.waitForTimeout(1500);
+      await H.unfoldBand(D).catch(() => {});
+      await D.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
+      await D.page.waitForSelector('[data-onebro-levels] [data-onebro-chip]', { timeout: 20000 }).catch(() => null);
+      await D.page.waitForTimeout(1200);
+      const a = await look(D);
+      rec.ok(`${name} ${w} x ${h}: no line, each weapon lying level, its number 17 px or more clear of the art (${sizes(a)})`,
+        flatOk(a, 17) && a.levels.map((x) => x.words).join(',') === '12,100,1', { levels: a.levels, seps: a.seps });
+      await shotCard(D, 'after-' + name);
+    }
+  } finally { await D.ctx?.close?.().catch(() => {}); }
+
+  /* ── 4. v2.3.7281: BEFORE, #2669 as it was (`?flatlevels=0`): the pictures for the owner, and the switch ── */
+  const B = await H.newPlayer(browser, { name: 'Broshowold', wsPort, webPort, world: 'wheel', viewport: { width: 390, height: 844 }, touch: true, lookDefault: true, query: 'flatlevels=0' });
+  try {
+    if (!(await inWorld(B, rec, 'before (?flatlevels=0)'))) return;
+    await wearSome(B, wsPort);
+    await setLevels(B, wsPort);
+    await holdSlot(B, 'melee');
+    await H.unfoldBand(B);
+    await B.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
+    await B.page.waitForSelector('[data-onebro-levels] [data-onebro-chip]', { timeout: 20000 }).catch(() => null);
+    await B.page.waitForTimeout(1500);
+    const a = await look(B);
+    rec.ok('?flatlevels=0: #2669 again, its square pictures with corner badges and the lines between (' + sizes(a) + ')',
+      !!a.seps && a.seps.flat == null && a.seps.lines === 2 && a.levels.length === 3 && a.levels.every((x) => x.pic && x.overlay && x.fits), { levels: a.levels, seps: a.seps });
+    await shotCard(B, 'before-upright');
+    await B.page.setViewportSize({ width: 844, height: 390 });
+    await B.page.waitForTimeout(1800);
+    await H.unfoldBand(B).catch(() => {});
+    await B.page.evaluate(() => { try { window.__broDashPanelBus.open('dashboard'); } catch (e) { /* none */ } });
+    await B.page.waitForSelector('[data-onebro-show="side"] [data-onebro-levels]', { timeout: 20000 }).catch(() => null);
+    await B.page.waitForTimeout(1200);
+    await shotCard(B, 'before-sideways');
+    await B.page.setViewportSize({ width: 820, height: 1180 });
+    await B.page.waitForTimeout(1800);
+    await H.unfoldBand(B).catch(() => {});
+    await B.page.evaluate(() => { try { window.__broDashPanelBus.toBar(); } catch (e) { /* none */ } });
+    await B.page.waitForTimeout(2000);
+    await shotCard(B, 'before-tablet');
+  } finally { await B.ctx?.close?.().catch(() => {}); }
 }

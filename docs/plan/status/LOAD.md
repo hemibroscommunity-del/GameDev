@@ -1,39 +1,33 @@
 card: LOAD
-branch: claude/plan-load-3b-sparelater (part 3b; part 2 on claude/plan-load-2-bakekeep)
-prs: #2386 (part 1, tag 6760: merged); #2401 (part 2, tag 6761: in the merge round); #2423 (part 3b, tag 6763: a draft, base part 2)
-state: ready (part 3b: #2423, the four checks green; the runs on the final code below)
+branch: claude/load-readout-pictures (part 5, the readout; card LOAD-readout.md)
+prs: #2386 (part 1, 6760: merged); #2401 (part 2, 6761); #2423 (part 3b, 6763); part 5 (6765): the draft PR of this branch
+state: ready (part 5: the four checks run on the PR; mp-loadtimes 9/9 on the session's test machine)
 
 ## Done
-- Part 1 (#2386, 6760, merged): the Loading times readout says what the screen waited for and why it
-  lifted ("ready" or "its 20 s limit"), the bro's six steps, the armour's frames at the lift.
-- Part 2 (#2401, 6761): the masked bakes kept on the phone's disk by the bake worker (IndexedDB from the
-  worker; `src/game/bakeKeep.js` the key and the store's rules; `?bakekeep=0`; `docs/specs/bake-keep.md`;
-  `mp-bakekeep`).
-- Part 2's mend (sitting 71): `tools/guards/bake-keep.test.mjs` 6 and 7 run the REAL worker in node (the
-  key's every input, the store's cap and version); eleven plants RED; no real fault found.
-- Part 2 on its final code (main e8ccff26): precheck 0 FAIL; bake-keep ok; membudget 12/12; bakekeep 18/19
-  (RED as before: `masks` 95 s after `loads` on this slow box).
-- Part 3b (6763, the owner's "Yes" 05:30 11-27): the loading screen no longer waits for the spare armour
-  sets; they bake after it lifts (`src/game/spareLater.js` the chain's order, `src/game/spareTime.js` the gate
-  and the pace: one job at a time, the page's share at the top of a frame), the readout lists them last
-  "after the loading screen"; `?sparelater=0` the old order. The GPU uploads moved unchanged to
-  `src/rendering/bakeUpload.js` (entityRenderer's four-lines line). `sparelater` guard all ok, 6 plants RED.
-  Final code (main 02966bcb merged), `mp-sparelater` 18/20: spare pass shut at the lift and at `done`, ran
-  after (96 jobs, 339 s here), the page's longest stretch 3.2 ms; the iron torso put on at `done`: drawn every
-  frame, no blink, 8 plain frames. RED by this box's speed: 2a `?sparelater=0`'s `done` not within 15 min (the
-  old spare bake behind the screen), 3c the new set's 322 frames not all baked within 10 min. Screen 39.8 s
-  by default, 40.8 s with `?sparelater=0` (the limit both; worn masks 5.5 min here). Not run: bakekeep, loadlift.
+- Part 1 (#2386, 6760, merged): the readout says what the screen waited for and why it lifted.
+- Part 2 (#2401, 6761): the masked bakes kept on the phone's disk (`docs/specs/bake-keep.md`).
+- Part 3b (6763): the spare armour sets bake after the loading screen (`?sparelater=0` the old order).
+- Part 5 (6765, card LOAD-readout): the readout says what the pictures waited for (`loadTimes().waits`,
+  DevPanel.jsx `loadWaitLines`): the renderer made, the self-test's verdict, the colour pictures' wait and
+  how it ended; frames behind the screen, their rate, the longest gap; the six slowest groups' last file
+  beside their ready; the queues at loading, pictures, the lift; the longest hold (long tasks, or the frame
+  gaps where the browser has none). Marks and words only. `mp-loadtimes` check 4 mended (spare sets last
+  since 6763), checks 6 to 8 new. `src/state/device.js` re-made by machine (the ledger's `_rd` row).
+
+  On the test machine (software renderer): capes' files in 1.3 s, ready 21.6 s; the twins' worker reads end
+  as their groups are ready; holds up to 7 s (30 over 200 ms); under 3 frames a second; uploads not "play".
+  Plants RED (mp-loadtimes 7, node): a timer in loadTimes.js, an awaited mark in p256.js, a new frame loop,
+  a line that throws with no long-task observer, NaN and undefined on the resume road.
 
 ## Next
-- The gatekeeper's next sitting reads #2401. Part 3 (6762) only if part 2's numbers call for it.
+- The gatekeeper's sitting (fast lane: screen only). The owner's paste from the preview.
 
-## Found (not mended: outside the mend)
-- `_tables` / `_bms` are not dropped when a sheet of numbers is replaced under the same key
-  (`maskedBakeWorker.js` onmessage `lookSheet`): the key reads the new numbers, the bake draws the old
-  (a stale picture kept under the new key, within one session). The gatekeeper's next job (debts, LOAD 71).
-- `prewarmAltWornSets` waits on `_wornPass` with no limit (`entityRenderer.js`): the debts' next job.
-- `loads` in the owner's phone paste is the "pictures ready" step; the loading-screen mark is noted at the
-  start of preloadPlayerAssets, not at IntroVideo's mount.
+## Found (not mended: outside the card)
+- The card's "loadWatch.js already sees every address a group asks" holds for files the page fetches, but
+  not for the colour-number twins (read on the strip worker) nor which group asked: so a twin is noted by
+  p256.js when its numbers come back, and a group is matched by its addresses (`GROUP_FILES`, six rows).
+- `_tables` / `_bms` not dropped when a sheet of numbers is replaced (maskedBakeWorker.js): the debts' job.
+- `prewarmAltWornSets` waits on `_wornPass` with no limit (entityRenderer.js): the debts' job.
 
 ## Needs
-- One more Loading times paste from the owner's iPhone after part 2 lands (a second login in copper).
+- One Loading times paste from the owner's iPhone, from the preview (or the live game once it lands).

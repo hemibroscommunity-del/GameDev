@@ -165,7 +165,7 @@ async function census({ browser, wsPort, webPort, rec, query, label }) {
     }
 
     const read = { label, query: query || '', secs: +secs.toFixed(1), frames: pg.frames, at: pg.at, others: pg.others, burst,
-      whereAsks: pg.toWorker.where || 0, burstRenders: pg.by.ElementBurstButton || 0, commits: pg.commits,
+      whereAsks: pg.toWorker.where || 0, burstRenders: pg.by.ElementBurstButton || 0, commits: pg.commits, reactSeen: pg.reactSeen,
       cornerAsks: corner && corner.ok ? corner.asks : null, corner,
       toWorker: pg.toWorker, fromWorker: pg.fromWorker, renders: pg.by, timers: pg.timers, socket: ws, reactErr: pg.err };
     const per = (o, d) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${(n / d).toFixed(1)} ${k}`);
@@ -193,8 +193,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
   /* ── the game as it is: held to the lines ── */
   const now = await census({ browser, wsPort, webPort, rec, query: '', label: 'as it is' });
   if (now) {
-    rec.ok('the census counted (frames drawn, React\'s hook heard, the two-cell question asked)', now.frames >= 20 && now.commits >= 1 && !now.reactErr && now.corner && now.corner.ok,
-      { frames: now.frames, commits: now.commits, reactErr: now.reactErr, corner: now.corner });
+    rec.ok('the census counted (frames drawn, React\'s hook heard, the two-cell question asked)', now.frames >= 20 && now.reactSeen && !now.reactErr && now.corner && now.corner.ok,
+      { frames: now.frames, commits: now.commits, reactSeen: now.reactSeen, reactErr: now.reactErr, corner: now.corner });
     for (const row of judgeIdle(now, IDLE_LINES)) rec.ok(row.name, row.ok, row.detail);
     /* the button's whole job, with the new way of drawing it */
     const b = now.burst || {};

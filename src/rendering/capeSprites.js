@@ -26,6 +26,7 @@ import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a cape that fa
 import { registerLookSheets, lookHas, getLookPartFrame, lookLitDrawing } from './lookPalette.js';   /* v2.3.7122 (card LIT, PR 21): the cape lit on a phone */
 import { litDeskTagCape } from './litDesk.js';   /* v2.3.7122: and on a computer */
 import { sw } from '../game/switches.js';
+import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6745: each cape still at its file's version (card KEEP part 6) */
 
 /* The five the art ships; west / northwest / southeast are the same textures
    drawn mirrored, which is the body's own rule (resolveDirection,
@@ -157,14 +158,16 @@ export async function preloadCapes(ids = CAPE_IDS) {
   let set = _sets.get(sk);
   if (!set) {
     const files = Object.create(null);
+    /* v2.3.6745 (card KEEP part 6): every still asks through assetUrl, at its own file's version
+       (it asked bare: the census's `cape` row), so /sprites/traits/cape/ is kept a year */
     for (const id of ids) {
-      for (const d of ['south', 'southwest', 'east', 'northeast', 'north']) files[`${id}|${d}`] = `/sprites/traits/cape/${id}/${d}.png`;
+      for (const d of ['south', 'southwest', 'east', 'northeast', 'north']) files[`${id}|${d}`] = assetUrl(`/sprites/traits/cape/${id}/${d}.png`);
       /* PRELOADING IS LAW (CLAUDE.md): the hood halves go up with the capes,
          in the same awaited pass. A hood that loaded on first sighting would
          pop in over a character already wearing the back half. */
       for (const d of SPLIT_DIRS) {
-        files[`${id}|${d}|hood`] = `/sprites/traits/cape/${id}/hood/${d}.png`;
-        files[`${id}|${d}|hoodmask`] = `/sprites/traits/cape/${id}/hood/hairmask-${d}.png`;
+        files[`${id}|${d}|hood`] = assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`);
+        files[`${id}|${d}|hoodmask`] = assetUrl(`/sprites/traits/cape/${id}/hood/hairmask-${d}.png`);
       }
     }
     set = loadSetLater({ files, into: _got, load: (u) => Assets.load(u), unload: (u) => Assets.unload(u),
