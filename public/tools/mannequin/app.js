@@ -132,8 +132,51 @@ const runArmourPrompts = (dir) => {
   };
 };
 
+/* v2.3.7167: step 12, his armour on his sword swing and his getting hit (the owner, told his armour
+   leaves him for each swing and flinch, standing and running the only poses it is drawn on: "Yes add
+   step 12 for swing and hit armour").  Step 11's four edits on each motion's own strip, the one the
+   game's was cut from (swing-strip-<dir>.jpg, hit-strip-<dir>.jpg: run-armour-pictures.py).  The
+   swing's sword is magenta in its strip, the colour ./newbro-swing.py keys the sword's own sheet by
+   (the game draws a sword of the worn metal in front of him), so it must come back magenta, untouched,
+   and out of the pieces alone; the armour behind it whole, as the game draws the sword over it. */
+const ACT_ARMOUR = {
+  swing: { n: 8, what: 'swinging a big two-handed sword', sword: true,
+    fit: 'the shoulder plates riding on his raised and swinging arms, the breastplate turning with his chest as he twists into the swing, the leg plates bending at his knees, the boots planted as his feet are' },
+  hit: { n: 6, what: 'getting hit, flinching back from a blow', sword: false,
+    fit: 'the shoulder plates riding on his arms as they jerk up, the breastplate following his chest as he rocks back and twists away, the leg plates bending at his knees, the boots planted or lifted as his feet are' },
+};
+const actArmourPrompts = (motion, dir) => {
+  const m = ACT_ARMOUR[motion], n = m.n, turn = HIT_TURN[dir];
+  const sword = m.sword ? ' and the sword' : '';
+  return {
+    'p-actarm': [
+      `Attached are two pictures. The first is a strip of ${n} frames of my game's hero ${m.what}, ${turn} in every frame. The second shows the steel armour he wears, seen from five directions.`,
+      `Edit the first picture: put this exact armour on him in all ${n} frames: the same breastplate and backplate, the same broad shoulder plates, the same hip plates, thigh plates, knee guards, greaves and armoured boots, in the same steel, with the same straps, rivets and painted finish. Fit it to each frame's pose so it moves with him: ${m.fit}.`,
+      'His arms stay bare below the shoulder plates, as in the second picture, and as thick and muscular as the arms in the second picture.',
+      ...(m.sword ? ['The sword stays exactly as it is in every frame: the same bright magenta blade and hilt, in the same place, held in his hands the same way. Where it passes in front of him it stays in front of the armour. Do not recolour it or redraw it.'] : []),
+      `Change nothing else: the same picture at the same size, the ${n} frames exactly where they are and in exactly the same poses, his head and face untouched, the plain white background. Only add the armour and thicken his arms.`,
+      'In every frame the top of the breastplate sits at the base of his neck, as in the second picture: never up over his chin or jaw.',
+    ].join('\n\n'),
+    'p-actchest': [
+      'Now make a copy of the armoured picture you just made with ONLY his chest armour in it: the breastplate, the backplate and the shoulder plates, each exactly where it is in each frame, on plain white.',
+      `Take away everything else: the man, his head, his arms${sword} and all the leg armour.${m.sword ? ' Where the sword was in front of the armour, paint the armour whole there, as if the sword had not been in front of it.' : ''} The same picture at the same size, nothing moved and nothing redrawn.`,
+    ].join('\n\n'),
+    'p-actlegs': [
+      'And one more copy of the armoured picture (the first one you made, with the man in it) with ONLY his leg armour in it: the hip plates, the thigh plates, the knee guards, the greaves and the armoured boots, each exactly where it is in each frame, on plain white.',
+      `Take away everything else: the man, his head, his arms${sword}, the breastplate, the backplate and the shoulder plates.${m.sword ? ' Where the sword was in front of the armour, paint the armour whole there.' : ''} The same picture at the same size, nothing moved and nothing redrawn.`,
+    ].join('\n\n'),
+    'p-actshirt': [
+      `Attached is a strip of ${n} frames of my game's hero ${m.what}, ${turn} in every frame.`,
+      `Edit this picture: dress him in a plain short-sleeved crew-neck T-shirt in all ${n} frames: light grey cotton, fitted to his build, with natural soft folds that move with him, its hem hanging just over the top of his trousers.`,
+      'Finely painted, believable cloth, not cartoonish: the folds follow his body and his arms. In the same painted style as him, with the same clean dark outline and the same light. Plain light grey all over, with no print, logo, pattern or stripes: my game recolours it to each shirt colour.',
+      `Change nothing else. The same picture at the same size, the ${n} frames exactly where they are and in exactly the same poses: his arms, his face, his skin, his trousers, his boots${m.sword ? ', the magenta sword' : ''} and the plain white background all untouched. Only add the T-shirt.`,
+    ].join('\n\n'),
+  };
+};
+
 const PROMPTS = {
   ...runArmourPrompts('south'),   /* v2.3.7165: step 11, the direction picked (pickRunArmour) */
+  ...actArmourPrompts('swing', 'south'),   /* v2.3.7167: step 12, the motion and direction picked (pickActArmour) */
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
     'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
@@ -303,6 +346,26 @@ function pickRunArmour(dir) {
   for (const b of document.querySelectorAll('[data-runarm]')) b.classList.toggle('on', b.dataset.runarm === dir);
 }
 for (const b of document.querySelectorAll('[data-runarm]')) b.addEventListener('click', () => pickRunArmour(b.dataset.runarm));
+
+// v2.3.7167: step 12's motion (the swing, getting hit) and direction: its strip
+// (the design is one picture for both), the strip's save and the four prompts' words
+const actPick = { motion: 'swing', dir: 'south' };
+function pickActArmour(motion, dir) {
+  actPick.motion = motion = motion || actPick.motion;
+  actPick.dir = dir = dir || actPick.dir;
+  for (const [id, text] of Object.entries(actArmourPrompts(motion, dir))) { PROMPTS[id] = text; $(id).textContent = text; }
+  const file = `${motion}-strip-${dir}.jpg`;
+  $('actarm-strip').src = file;
+  const a = $('actarm-strip-save');
+  a.href = file;
+  a.download = `brotown-${file}`;
+  $('actarm-frames').textContent = String(ACT_ARMOUR[motion].n);
+  $('actarm-what').textContent = motion === 'swing' ? 'sword swing' : 'getting hit';
+  for (const b of document.querySelectorAll('[data-actmotion]')) b.classList.toggle('on', b.dataset.actmotion === motion);
+  for (const b of document.querySelectorAll('[data-actdir]')) b.classList.toggle('on', b.dataset.actdir === dir);
+}
+for (const b of document.querySelectorAll('[data-actmotion]')) b.addEventListener('click', () => pickActArmour(b.dataset.actmotion, null));
+for (const b of document.querySelectorAll('[data-actdir]')) b.addEventListener('click', () => pickActArmour(null, b.dataset.actdir));
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.

@@ -222,6 +222,24 @@ when the creator opens, and would miss a canvas that came a moment later.
 `window.__btLazyCode` (`on`, `loaded()`, `named()`, `failed()`, `cards`) says
 which have come, which could not, and the cards shown and closed.
 
+### Alternate dashboard (v2.3.7196, PERF)
+
+The default dashboard keeps its Bag, quests and controls in the main script.
+It skips the alternate panel and that panel's CSS. When the selected layout
+uses Menus3, startup requests the panel as soon as `startMenus3()` resolves
+the saved preferences. The dock remains styled while the request is pending.
+Opening the menu shares that request. Closing it before the download finishes
+leaves it closed. The existing `?codelazy=0` override still loads every panel.
+
+Compared with `a3e6058`, the production entry script, vendor script and
+entry stylesheet together fell from 6,374,010 to 6,208,269 bytes. Gzipping
+the files separately saves 47,562 bytes. This measures initial assets for
+the default dashboard. The alternate dashboard still fetches its own files.
+
+Run `node tools/guards/panel-preload.test.mjs` for the first-render timing
+case. After a production build, `node tools/qa/mp/run.mjs menuload lazyfail
+menus3shell` covers a delayed download, retries, both layouts and the dock.
+
 ## 3. The page's heap (`?heaplean`)
 
 A heap snapshot of the page in BroTown (dominator tree, retained sizes) found

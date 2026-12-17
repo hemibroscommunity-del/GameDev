@@ -76,7 +76,7 @@ import { ownRow, SHARED_LANE_KEY } from '@/game/sheetDraw.js';   /* v2.3.7116: +
 import { statTapBus, statFeeds } from '@/game/statTap.js';   /* v2.3.6935: a tap on ATK or DEF lights what feeds it (card OG part 15) */
 import { StatBadges, StatColumn, StatStack, StatRows, LitPoints } from './StatBadges.jsx';   /* v2.3.7116: + StatStack, the showcase's left column */
 import { midCardWanted, midCardBox } from '@/game/midCard.js';   /* v2.3.7113: the owner's mockup (2026-12-08) */
-import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '@/game/broShow.js';
+import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW, flatLevelsWanted, broShowFlat, broShowArt, FLAT as BRO_FLAT } from '@/game/broShow.js';
 import { sideBroInfo, SIDE_PANELS } from '@/game/sidePanels.js';   /* v2.3.7117: the card standing up in the sideways phone's left panel (card OG part 43) */   /* v2.3.7116: the showcase mockup (2026-12-11) */
 import { portraitStore, portraitSrc } from '../sheet/portraitStore.js';
 import { charLevel } from './gearStats.js';
@@ -84,6 +84,7 @@ import { charLevel } from './gearStats.js';
 const FONT = 11;            /* the owner's floor for anything in the card */
 const MID_CARD_ON = midCardWanted();   /* v2.3.7113: the owner's mockup; `?midcard=0` the bro with badges, as before */
 const SHOW_ON = broShowWanted();       /* v2.3.7116: the showcase mockup; `?broshow=0` the card of v2.3.7115 */
+const FLAT_ON = flatLevelsWanted();    /* v2.3.7281: the weapons lying level, no lines; `?flatlevels=0` #2669's badges */
 const TAB_H = 20;           /* the folder tabs */
 const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
 const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
@@ -507,13 +508,60 @@ function Pill({ st, skillsDot, h }) {
   );
 }
 
-/* the three weapons: each its picture and its level, a thin upright line between them (LevelRow's hooks kept).
-   v2.3.7116 (the owner: "Skip adding the "weapon levels" text to just enlargen the 3 primary weapon skill icons"):
-   each picture as large as its third of the row (broShowLevels), its level beside it where that fits, else a tag
-   on its lower right corner */
+/* v2.3.7281 (card UIF, lane BDG; the owner, 2026-12-16, on #2669: "I want the change with tweaks: remove the
+   visible separators and turn all of the icons horizontal so there's more room for the number"): the three
+   with nothing drawn between or around them, each weapon's own art turned 45 degrees to lie level (point to
+   the right) in a short band, its level under it in #2669's gold-rimmed plate, large and clear of the art
+   (broShow.js broShowFlat, broShowArt).  The whole cell is still the one button to that weapon's Points. */
+function FlatLevels({ R, h, w }) {
+  const L = broShowFlat(w, h, ONE_BRO_CHIPS.length);
+  const stack = L.mode === 'stack';
+  const dotSize = L.plateH < 18 ? 5 : 6;
+  return (
+    <div data-onebro-chips="" data-onebro-levels="1" data-onebro-show="1" data-onebro-flat={L.mode} style={{ flex: 'none', display: 'flex', alignItems: 'center', height: h, minWidth: 0 }}>
+      {chipStates(R).map(({ cat, w: wp, s, k }) => {
+        const lvl = k ? k.lvl : 1;
+        const dot = !!(k && k.unspent > 0);
+        const a = broShowArt(cat, L.bandW, L.bandH);
+        return (
+          <button key={cat} type="button" data-onebro-chip={cat} data-lv={lvl} data-onebro-unspent={k ? k.unspent : 0}
+            {...(k && k.p3cat ? { 'data-xpbar': k.p3cat } : null)}
+            aria-label={say(SAY, dot ? 'oneBro.chipAriaPts' : 'oneBro.chipAria', { weapon: wp.label, n: lvl, pts: k ? k.unspent : 0 })}
+            onClick={stop(() => openWeaponChip(cat))}
+            style={{
+              ...btn, position: 'relative', flex: '1 1 0', minWidth: 0, height: h, padding: 0, border: 'none', background: 'transparent', borderRadius: 6,
+              display: 'flex', flexDirection: stack ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: BRO_FLAT.AIR,
+            }}>
+            {/* the band: the turned art's drawn part fills its box (a pixel of slack each side for rounding) */}
+            <span style={{ flex: 'none', width: L.bandW, height: L.bandH, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+              <span data-onebro-pic={cat} data-onebro-art={cat} style={{ position: 'relative', flex: 'none', width: a.w, height: a.h, filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }}>
+                <span style={{ position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, overflow: 'hidden' }}>
+                  {s && s.iconSrc ? <img src={s.iconSrc} alt="" draggable={false} style={{
+                    position: 'absolute', left: a.left + 1, top: a.top + 1, width: a.size, height: a.size, maxWidth: 'none', transform: 'rotate(45deg)',
+                  }} /> : null}
+                </span>
+              </span>
+            </span>
+            <span data-onebro-lvtag="" style={{
+              flex: 'none', display: 'grid', placeItems: 'center', minWidth: L.plateH, maxWidth: L.plateW, height: L.plateH,
+              padding: lvl >= 100 ? `0 ${BRO_FLAT.PAD}px` : '0 3px', boxSizing: 'border-box', borderRadius: L.plateH,
+              background: 'linear-gradient(#223448, #0A111C)', boxShadow: '0 0 0 1px #C9A360', color: SHOW.cream,
+              fontSize: L.font, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', pointerEvents: 'none',
+            }}>{lvl}</span>
+            {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 1, width: dotSize, height: dotSize, borderRadius: '50%', background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* v2.3.7281 (was v2.3.7245, #2669; `?flatlevels=0`): the three Info shortcuts share one layout at every zoom.
+   Use the clear margins in the art and keep the level off the tip. */
 function ShowLevels({ R, h, w }) {
-  const L = broShowLevels(w, h, ONE_BRO_CHIPS.length, 2, pointsTraining);
-  const pic = L.pic, font = L.font;
+  if (FLAT_ON) return <FlatLevels R={R} h={h} w={w} />;
+  const { pic, font, width, height, badgeH } = broShowLevels(w, h, ONE_BRO_CHIPS.length);
+  const dotSize = pic < 30 ? 5 : 6;
   const cells = chipStates(R);
   return (
     <div data-onebro-chips="" data-onebro-levels="1" data-onebro-show="1" style={{ flex: 'none', display: 'flex', alignItems: 'center', height: h, minWidth: 0 }}>
@@ -529,24 +577,21 @@ function ShowLevels({ R, h, w }) {
               onClick={stop(() => openWeaponChip(cat))}
               style={{
                 ...btn, position: 'relative', flex: '1 1 0', height: h, padding: 0, border: 'none', background: 'transparent', borderRadius: 6,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-              {s && s.iconSrc && L.tag ? (
-                <span data-onebro-pic={cat} style={{ position: 'relative', flex: 'none', width: pic, height: pic, pointerEvents: 'none' }}>
-                  <img src={s.iconSrc} alt="" draggable={false} style={{ display: 'block', width: pic, height: pic, objectFit: 'contain', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} />
-                  <span data-onebro-lvtag="" style={{
-                    position: 'absolute', right: -2, bottom: -1, minWidth: font + 3, height: font + 3, padding: '0 3px', boxSizing: 'border-box', borderRadius: font,
-                    background: 'rgba(6, 13, 24, 0.86)', boxShadow: `0 0 0 1px ${SHOW.line}`, color: SHOW.cream, fontSize: font, fontWeight: 900, lineHeight: `${font + 3}px`,
-                    textAlign: 'center', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-                  }}>{lvl}</span>
-                </span>
-              ) : (
-                <>
-                  {s && s.iconSrc ? <img data-onebro-pic={cat} src={s.iconSrc} alt="" draggable={false} style={{ flex: 'none', width: pic, height: pic, objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} /> : null}
-                  <span style={{ fontSize: font, fontWeight: 900, color: SHOW.cream, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', lineHeight: 1, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{lvl}</span>
-                </>
-              )}
-              {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
+              <span data-onebro-pic={cat} style={{ position: 'relative', flex: 'none', width, height, overflow: 'hidden', pointerEvents: 'none' }}>
+                {s && s.iconSrc ? <img src={s.iconSrc} alt="" draggable={false} style={{
+                  display: 'block', width: pic, height: pic, objectFit: 'contain', transform: 'scale(1.16)',
+                  filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))',
+                }} /> : null}
+                <span data-onebro-lvtag="" style={{
+                  position: 'absolute', right: width >= 32 ? 2 : 1, bottom: 1, display: 'grid', placeItems: 'center',
+                  minWidth: font + 3, height: badgeH, padding: lvl >= 100 ? '0 1px' : '0 3px', boxSizing: 'border-box', borderRadius: font,
+                  background: 'linear-gradient(#223448, #0A111C)', boxShadow: '0 0 0 1px #C9A360', color: SHOW.cream,
+                  fontSize: font, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+                }}>{lvl}</span>
+              </span>
+              {dot ? <span data-onebro-dot={cat} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 1, width: dotSize, height: dotSize, borderRadius: '50%', background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null}
             </button>
           </React.Fragment>
         );
@@ -759,13 +804,16 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
          ELO, Attack and Defense a row each, a thin line, the three weapons; while ATK or DEF is lit, its points
          in the weapons' place (src/game/sidePanels.js sideBroInfo) */
       const m = sideBroInfo(cw, bodyH);
+      /* v2.3.7281 (the owner: "remove the visible separators"): no line over the weapons; its room, and the gap
+         it took, are the weapons' (sideBroInfo's sum unchanged): 30 -> 40 px on an 844 x 390 phone */
+      const levH = FLAT_ON && m.line ? m.lev + m.line + m.gap : m.lev;
       body = (
         <div data-onebro-show="side" data-onebro-figsize={m.size} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
           <Stage figure={figure} cw={cw} m={m} />
           {bars ? bars(m.barThick, cw, m.barGap) : null}
           {row ? <StatRows row={row} h={m.rowH} gap={m.rowGap} font={m.font} long={m.long} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null}
-          {m.line ? <div aria-hidden="true" data-onebro-line="1" style={{ flex: 'none', height: SIDE_PANELS.LINE, margin: `${SIDE_PANELS.LINE_AIR}px 0`, background: SHOW.line }} /> : null}
-          {feeds ? <LitPoints feeds={feeds} h={m.lev} onOpen={openLit} /> : <ShowLevels R={R} h={m.lev} w={cw} />}
+          {m.line && !FLAT_ON ? <div aria-hidden="true" data-onebro-line="1" style={{ flex: 'none', height: SIDE_PANELS.LINE, margin: `${SIDE_PANELS.LINE_AIR}px 0`, background: SHOW.line }} /> : null}
+          {feeds ? <LitPoints feeds={feeds} h={levH} onOpen={openLit} /> : <ShowLevels R={R} h={levH} w={cw} />}
         </div>
       );
     } else if (short) {

@@ -217,7 +217,7 @@ Parties, clans, guilds, friends, chat, emotes, duels, the arena, races, boards.
 The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props.
 
 - **Files**: `server/src/`: wheelzone, wheelnear, wheelfaces, wheeltables, wheeldungeon, dungeon, dungeonreward, zonejudge, nomansland, props, eventplace
-- **Files**: `src/game/`: wheelBreak, wheelDungeons, mapFrame, wheelHome, wheelNoticeboard, wheelSize, wheelTownDoors, wheelTrial, worldTrial, worldViewport, zoneGate, zoneMechanics, zoneTransitions, veilDoor, dungeonDoor, dungeonArt, dungeonClear, dungeonWaves, noMansLand, nmlAsk, nmlExplainOnce, mapPinPlaces, mapPins, pinSlots, buildingRooms, placeSafety, plateSafety, bodyPlace, timeOfDay, season, expoAddress, onePic, bannerReach
+- **Files**: `src/game/`: wheelBreak, wheelDungeons, mapFrame, wheelHome, wheelNoticeboard, wheelSize, wheelTownDoors, wheelTrial, worldTrial, worldViewport, zoneGate, zoneMechanics, zoneTransitions, veilDoor, dungeonDoor, dungeonArt, dungeonClear, dungeonWaves, noMansLand, nmlAsk, nmlExplainOnce, mapPinPlaces, mapPins, pinSlots, mapPinBar, buildingRooms, placeSafety, plateSafety, bodyPlace, timeOfDay, season, expoAddress, onePic, bannerReach
 - **Files**: `src/game/`: hereCells
 - **Files**: `src/game/`: stallTown, stallTownPage
 - **Files**: `src/rendering/`: stallArt
@@ -412,6 +412,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: midCard
 - **Files**: `src/game/`: broShow
 - **Files**: `src/game/`: sidePanels
+- **Files**: `src/game/`: promptLayer
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide
@@ -427,6 +428,7 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: bigHud
 - **Files**: `src/game/`: ogHud
 - **Files**: `src/game/`: topBar
+- **Files**: `src/game/`: hudCap
 - **Files**: `src/game/`: crispHead
 - **Rest of**: `src/ui/`
 - **Rest of**: `src/styles/`

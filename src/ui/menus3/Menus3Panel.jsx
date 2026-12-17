@@ -17,7 +17,7 @@
  * still open today's screens (menus3Wire.js menus3Bus.section).  Nothing is
  * drawn while it is shut.  v2.3.6865 (card MN step 6): + Skills (Menus3Skills.jsx):
  * all three of Bro's sections are the panel's. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { menus3Bus, menus3Close, menus3ShapeNow } from './menus3Wire.js';
 import { panelCss } from '@/game/menus3Panel.js';
@@ -147,9 +147,7 @@ function keepScroll() {
   beforeDraw(() => { _scrollAsk = false; if (_bodyEl) menus3Bus.keep({ scroll: _bodyEl.scrollTop }); });
 }
 
-export function Menus3Panel({ rpgState, stateRef }) {
-  const [st, setSt] = useState(menus3Bus.state);
-  useEffect(() => menus3Bus.subscribe(setSt), []);
+export function Menus3Panel({ rpgState, stateRef, st }) {
   const bodyRef = useRef(null);
   const top = st.nav ? navTop(st.nav) : null;
   const pageKey = top ? top.page + '|' + (top.arg || '') + '|' + st.nav.length : '';
@@ -158,7 +156,7 @@ export function Menus3Panel({ rpgState, stateRef }) {
     const y = top ? top.scroll : 0;
     beforeDraw(() => { const el = bodyRef.current; if (el) el.scrollTop = y; });
   }, [pageKey]);   /* the page's key alone: a redraw of the same page keeps where it was scrolled */
-  if (!st.open || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
   const getS = () => (stateRef && stateRef.current) || null;
   const deep = !!(st.nav && navCanBack(st.nav));
   const shape = menus3ShapeNow();

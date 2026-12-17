@@ -189,6 +189,9 @@ export const ASSET_FAMILIES = Object.freeze([
   /* v2.3.7165: the mannequin page's step 11, his armour on his run (the owner, of his standing in steel and copper: "Yeah those look good"): his own run strips on white to edit, and the armour's design */
   fam('mannequin-run-armour-pictures', 'made', ['public/tools/mannequin/run-strip-{east,north,northeast,south,southwest}.jpg', 'public/tools/mannequin/armour-design.jpg'],
     { tool: 'tools/art/figure-render/run-armour-pictures.py', sources: 'docs/design/owner-2026-12-08-mannequin/run-<dir>-gemini.png (his run strips, on white) and gear-full4-gemini.jpg (the design, copied as it is) (CREDITS.md, the Gemini row)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
+  /* v2.3.7167: step 12, his armour on his sword swing and getting hit (the owner: "Yes add step 12 for swing and hit armour"): his own swing and hit strips on white to edit (the design is step 11's) */
+  fam('mannequin-act-armour-pictures', 'made', 'public/tools/mannequin/{swing,hit}-strip-{east,north,northeast,south,southwest}.jpg',
+    { tool: 'tools/art/figure-render/run-armour-pictures.py', sources: 'docs/design/owner-2026-12-08-mannequin/{swing,hit}-<dir>-gemini.png (his swing and hit strips, the sword magenta, on white) (CREDITS.md, the Gemini row)', draw: 'none', note: 'the tool page /tools/mannequin/ only; the game never loads them' }),
   fam('player-naked', 'supplied', 'public/sprites/player-naked/*.png',
     { draw: 'file', loader: 'src/rendering/systems/entityRenderer.js', px: 'frame 256x256', note: 'loaded behind the loading screen; nothing reads the texture' }),
   fam('player-death', 'supplied', 'public/sprites/players/death-v1.png',

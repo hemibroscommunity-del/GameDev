@@ -2168,7 +2168,7 @@ export const STATES = [
      "Digging and working a plot in town") */
   {
     id: 'town-plot-noshovel', group: 'Buildings (BroTown)', title: 'Digging in town with no shovel',
-    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Dig: needs a shovel"; a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
+    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Need a shovel" (v2.3.7300, card PRM: short, over the controller, not on it); a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
     settle: 1500,
     run: async ({ P }) => {
       const cell = await evalIn(P, () => {
@@ -2183,7 +2183,7 @@ export const STATES = [
       if (!cell) return 'no open cell named (window.__btDigCells)';
       await standAt(P, cell.x, cell.y - 40);
       await wait(P, 1200);
-      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "needs a shovel" button showed';
+      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "Need a shovel" button showed';
     },
   },
   {
@@ -2338,7 +2338,7 @@ export const STATES = [
   },
   {
     id: 'world-map-pin', group: 'Maps and chat', title: 'World map, your pins',
-    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" at the top, "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
+    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" in the map\'s header (v2.3.7400: never on the map; +, − and ◎ alone on its right edge), "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {
@@ -2356,7 +2356,7 @@ export const STATES = [
   /* v2.3.4045: the pins' three cards (ui/PinCards.jsx) */
   {
     id: 'map-pin-replace', group: 'Maps and chat', title: 'World map, replace which pin?',
-    about: 'Both pins are up and you tap open ground on the world map: a small card under the top chips asks "Replace which pin?" with Blue, Red and Cancel (and a ✕), and a white ghost pin stands where you tapped (v2.3.4045).',
+    about: 'Both pins are up and you tap open ground on the world map: the map\'s header asks "Replace which pin?" and its chips become Blue, Red and Cancel (v2.3.7400; a card over the map until then, v2.3.4045), and a white ghost pin stands where you tapped.',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {

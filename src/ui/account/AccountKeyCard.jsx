@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';   /* v2.3.7420: the mask on going to the background paints before the app switcher's snapshot */
 import { getBtPassphrase, isNewKey } from '@/networking/index.js';
-import { keyReveal, keyMaskOnPage } from '@/game/keyMask.js';   /* v2.3.7420: the key masked until Reveal (card ACC PR 1) */
+import { keyReveal, keyMaskOnPage, copyKeyFromField } from '@/game/keyMask.js';   /* v2.3.7420: the key masked until Reveal (card ACC PR 1) */
 import { dashMinBus } from '../mobile/dashMinBus.js';       /* v2.3.7420: folding the band masks it again */
 import { AccountKeyView } from './AccountKeyView.jsx';   /* v2.3.7420: what it draws, hook-free (key-mask.test draws it) */
 
@@ -56,23 +56,14 @@ export const AccountKeyCard = ({ door = null } = {}) => {
     setTimeout(() => setCopied(false), 1600);
   };
   const selectFallback = () => {
-    try {
-      const el = inputRef.current;
-      /* v2.3.7420: an eight-word key's field is EMPTY (a value there is readable from the page), so the
-         key goes in for the copy and out again after it, in this one run */
-      if (el) {
-        if (isNew) el.value = phrase;
-        el.focus(); el.select(); document.execCommand && document.execCommand('copy'); setCopied(true);
-        if (isNew) { el.blur(); el.value = ''; }
-      }
-    } catch (e) {}
+    setCopied(copyKeyFromField(inputRef.current, phrase, isNew, () => document.execCommand('copy')));
   };
 
   /* v2.3.1235: batch-1 rollout — the card still wore the retired navy
      theme.  Now on the locked Lantern Slate sheet: 11/700 uppercase module
      header, the key brass-highlight 16/700 mono in a well trough, Copy a
      44px-tall secondary button (routine/reversible — never gold; the copied
-     flash the positive token as text).  Copy/select handlers byte-identical.
+     flash the positive token as text).  A refused copy leaves the button unchanged.
      v2.3.7420: the drawing moved to AccountKeyView.jsx. */
   return (
     <AccountKeyView

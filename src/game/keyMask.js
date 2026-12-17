@@ -46,3 +46,22 @@ export function keyCells(phrase, revealed) {
   const words = String(phrase || '').split('-').filter((w) => w.length > 0);
   return words.map((w, i) => ({ n: i + 1, word: revealed ? w : null, text: revealed ? w : MASK_TEXT }));
 }
+
+/* v2.3.7420: the fallback may throw or refuse the copy. Never leave the eight
+   words in the field, or report a failed copy as a saved Login Key. */
+export function copyKeyFromField(el, phrase, masked, copy) {
+  if (!el) return false;
+  try {
+    if (masked) el.value = phrase;
+    el.focus();
+    el.select();
+    return copy() === true;
+  } catch {
+    return false;
+  } finally {
+    if (masked) {
+      el.value = '';
+      try { el.blur(); } catch { /* already cleared */ }
+    }
+  }
+}

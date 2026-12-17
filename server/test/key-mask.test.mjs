@@ -24,7 +24,7 @@
  *   4. THE CONTINUE FORM's sign-out line no longer carries the key. */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { keyReveal, keyCells, keyMaskOnPage, MASK_TEXT, MASKING_EVENTS } from '../../src/game/keyMask.js';
+import { copyKeyFromField, keyReveal, keyCells, keyMaskOnPage, MASK_TEXT, MASKING_EVENTS } from '../../src/game/keyMask.js';
 import { SAY as SAY_LOGIN } from '../../src/data/say/accountLogin.js';
 import { bundleViews, html, textOf, loadEsbuild } from '../../tools/guards/lib/jsxText.mjs';
 
@@ -33,6 +33,15 @@ function check(name, cond, detail) {
   if (cond) { passes++; return; }
   failures++;
   console.log('FAIL ' + name + (detail !== undefined ? ' -- ' + JSON.stringify(detail) : ''));
+}
+/* v2.3.7420: a denied clipboard or a selection exception must clear the hidden field too. */
+for (const mode of ['ok', 'denied', 'throws', 'select']) {
+  const field = { value: '', focus() {}, select() { if (mode === 'select') throw Error(); }, blur() {} };
+  const ok = copyKeyFromField(field, 'example', true, () => {
+    if (mode === 'throws') throw Error();
+    return mode === 'ok' && field.value === 'example';
+  });
+  check('fallback ' + mode + ': accurate result, empty field', ok === (mode === 'ok') && field.value === '');
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 

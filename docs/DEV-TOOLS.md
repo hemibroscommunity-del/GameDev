@@ -88,6 +88,20 @@ Notes for anyone extending it:
   fails a file with no lane on GitHub. `node tools/dev/name-lanes.mjs`
   writes the line where it is missing (run twice, it changes nothing).
 
+- **The browser's renderer: `BT_QA_RENDERER`** (v2.3.6426, card CK-renderer;
+  TRAPS §355). A Claude session's cloud image sets
+  `CHROMIUM_WEBGL_RENDERER=swiftshader-llvm-fast`, which compiles the game's
+  shaders for about 140 s on EVERY page load (a load is 147 to 170 s, a
+  second page the same again, and `H.enterWorld` gives up before the Wheel).
+  `H.launch` therefore gives its browser `swiftshader` (what GitHub's checks
+  draw with: 22.5 to 30.4 s a load here) unless `BT_QA_RENDERER` says
+  otherwise: `BT_QA_RENDERER=box` leaves the machine's own value alone (the
+  image's fast frames: 23.5 a second in BroTown against 6.5; use it for a
+  frame-rate reading, `phoneframe`, `heldsweep`), and any other value
+  (`lavapipe-patched`...) is passed on as the renderer. The choice is
+  `tools/qa/mp/renderer.mjs`, held by `tools/guards/renderer-choice.test.mjs`.
+  Only `H.launch` calls it: the older one-off launchers under `tools/qa/`
+  (`qa-*.mjs` and the rest) still draw with the machine's own value.
 - **A slow machine: `BT_QA_PROFILE=<name>`** (v2.3.5860-5861, card O2).
   Two profiles, made only of knobs that already exist
   (`tools/qa/profiles.mjs`): `budget-android` (the processor 4x slowed,
