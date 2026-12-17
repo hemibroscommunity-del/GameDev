@@ -189,6 +189,7 @@ import { checkWitnesses, noteCheckActed, EMPTIED_NEED, CANVAS_CHECK_OFF } from '
 const OWED_REBUILD_OFF = (function () { try { return sw('owedrebuild'); } catch (e) { return false; } })();   /* v2.3.5342: the page's one reader (game/switches.js) */
 import { markWorldIn, skipTutorial, worldInMs } from '@/ui/onboardingPace.js'; /* v2.3.2766: one onboarding voice at a time; v2.3.2890 + the welcome plate's Skip tutorial */
 import { BUILD_INFO } from './BuildBadge.jsx';
+import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6745: the creator's thumbnails at their files' versions (card KEEP part 6) */
 import { pushHudPopup } from './XpFlyOverlay.jsx';
 /* v2.3.6244: the door prompt's placing over the bro's head (v2.3.4303) is ui/doorPrompt.js now (card HB PR 5) */
 import { placeOverHead } from './doorPrompt.js';
@@ -2767,12 +2768,14 @@ export var BroTown = function BroTown(_ref0) {
    * onError falls back to thumb.png rather than leaving a broken tile.  All 49
    * traits have southwest art today and the generator asserts it (--check), but
    * a trait added without it should look old, not broken. */
-  var _thumbSrc = function (cat, id) { return '/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version; };
+  /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not BUILD_INFO.version (package.json's
+     hand-kept 2.3.2324, which a redrawn thumbnail never moved: a phone kept the old one); /sprites/traits/ kept a year */
+  var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png'); };
   var _thumbFallback = function (e, cat, id) {
     var el = e && e.currentTarget;
     if (!el || el.dataset.fellBack) return;
     el.dataset.fellBack = '1';
-    el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;
+    el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');
   };
   var _swatchTile = function (opt, selId, onSet, size, thumbCat, thumbItem) {
     /* The 'default' option = keep the item's original color (no recolor).

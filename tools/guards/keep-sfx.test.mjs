@@ -56,7 +56,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { ROOT, versionTable, pageTable, pageTableModule, PAGE_FAMILIES } from '../assets/versions.mjs';
+import { ROOT, versionTable, pageTable, pageTableModule, pageTableRows, PAGE_FAMILIES } from '../assets/versions.mjs';
 import { stampValue, readAddress, topFolders, unstampable } from '../assets/stamp.mjs';
 import { keepVersions } from '../assets/keepVersions.mjs';
 
@@ -73,6 +73,29 @@ const FAMILIES = [
   { folder: '/icons', prefix: '/icons/', kept: false },
   /* v2.3.6744 (PR 3c): the world's object sheets, their pages and manifest */
   { folder: '/world/objects', prefix: '/world/objects/', kept: true },
+  /* v2.3.6745 (card KEEP part 6): the head pieces, species, capes and the NFT
+     set.  A sub-folder is a folder for rule 2 (the orchestrator's reading):
+     the block would be /sprites/traits/*, held to the census's row for
+     /sprites/traits; it waits for the hats' hair masks (entityRenderer.js
+     _loadHairMaskDir, TRAIT_VER: LEFT, a server suite runs it), so each
+     other kind is kept on its own (/sprites/traits/<kind>/*), each held to
+     its own row, and headwear is not kept yet. */
+  { folder: '/sprites/traits', prefix: '/sprites/traits/', kept: false },
+  ...['cape', 'eyestyle', 'eyewear', 'facialhair', 'hair', 'nft', 'shirt', 'species']
+    .map((k) => ({ folder: '/sprites/traits/' + k, prefix: '/sprites/traits/' + k + '/', kept: true })),
+  { folder: '/sprites/traits/headwear', prefix: '/sprites/traits/headwear/', kept: false },
+];
+/* ═══ v2.3.6745: A FOLDER FUNCTION (card KEEP part 6) ═══
+   newBro.js traitDir(cat, id) returns a head piece's FOLDER built from parts
+   ('/sprites/traits/<cat>/<id>', his beard's own elsewhere): an address built
+   on its call (`${traitDir(c, i)}/meta.json`, traitDir(c, i) + '/x.png') is
+   built on that family, and must be handed to assetUrl; its own body is a
+   folder, not a file (3-4 F checks it holds no file's name).  A call used any
+   other way (kept in a variable first) is a 'folder' hole: the address it
+   makes is out of this guard's sight.  A function is one only by its row
+   here, so a new one is a 'built' hole until it is listed. */
+export const FOLDER_FNS = [
+  { file: 'newBro.js', name: 'traitDir', folder: '/sprites/traits/' },
 ];
 /* Built addresses another card's file holds, listed so the count can only
    fall: each names its file (by its name: tests-by-system reads suites by
@@ -91,6 +114,11 @@ export const LEFT = [
   { file: 'InventoryPanel.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
   { file: 'InventoryPanel.jsx', value: '/icons/items/', why: 'built', holder: 'server/test/bag-icons.test.mjs 5c reads the line' },
   { file: 'ItemDetailPopup.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
+  /* a hat's hair mask, at TRAIT_VER: server/test/loader-retries.test.mjs 5
+     runs _loadHairMaskDir in a sandbox with that key and reads its address
+     back (a server file is not this card's).  A phone asks for the mask's
+     256-colour twin, at the twin's own version (p256.js p256Twin). */
+  { file: 'entityRenderer.js', value: '/sprites/traits/headwear/', why: 'hand', holder: 'server/test/loader-retries.test.mjs 5 runs _loadHairMaskDir with TRAIT_VER' },
 ];
 
 let failed = 0;
@@ -156,14 +184,15 @@ const versionOf = (a) => table.get(a) || null;
   const out = tp && tp.load(file);
   const other = tp && tp.load(join(ROOT, 'src', 'game', 'assetUrl.js'));
   const rows = [];
-  if (out) for (const m of out.code.matchAll(/^("[^"\n]+"):("[0-9a-f]{10}")/gm)) rows.push([JSON.parse(m[1]), JSON.parse(m[2])]);
+  /* v2.3.6745: one string a folder (versions.mjs pageTableModule), read back to its rows */
+  if (out) rows.push(...pageTableRows(out.code));
   const want = [...table.keys()].filter((a) => PAGE_FAMILIES.some((p) => a.startsWith(p)));
   const wrong = rows.filter(([a, v]) => createHash('sha256').update(readFileSync(join(ROOT, 'public', a))).digest('hex').slice(0, 10) !== v);
   check(`2: the build writes the page's table: every file of ${PAGE_FAMILIES.join(', ')} (${want.length}), each at its bytes' version, and nothing else`,
     !!out && other === null && rows.length === want.length && rows.every(([a]) => PAGE_FAMILIES.some((p) => a.startsWith(p))) && wrong.length === 0,
     { rows: rows.length, want: want.length, wrong: wrong.slice(0, 5) });
   check('2b: the page\'s table is small (under 0.3 MB of script: the card\'s line)', !!out && Buffer.byteLength(out.code) < 0.3 * 1024 * 1024, out && Buffer.byteLength(out.code));
-  check('2c: PAGE_FAMILIES holds every family this suite keeps', FAMILIES.every((f) => PAGE_FAMILIES.includes(f.prefix)), PAGE_FAMILIES);
+  check('2c: PAGE_FAMILIES holds every family this suite keeps (a sub-folder by its folder\'s row: v2.3.6745)', FAMILIES.every((f) => PAGE_FAMILIES.some((p) => f.prefix.startsWith(p))), PAGE_FAMILIES);
   const committed = readFileSync(file, 'utf8');
   check('2d: the committed src/game/assetTable.js is the empty table (the build writes the real one)', /export default Object\.freeze\(Object\.create\(null\)\);\s*$/.test(committed) && !/"\/sfx\//.test(committed));
 }
@@ -194,7 +223,38 @@ function wrapped(path, i) {
   const parent = path[k];
   if (!parent || parent.type !== 'CallExpression') return false;
   const name = calleeName(parent.callee);
-  return (name === 'assetUrl' && parent.arguments[0] === node) || (name === 'loadSample' && parent.arguments[1] === node);
+  return (name === 'assetUrl' && parent.arguments[0] === node) || (name === 'loadSample' && parent.arguments[1] === node)
+    || (_localDoors.has(name) && parent.callee.type === 'Identifier' && parent.arguments[0] === node);
+}
+/* ═══ v2.3.6745: A LOCAL DOOR (card KEEP part 6) ═══
+   A function of the file whose one parameter goes straight to assetUrl and
+   nowhere else (the colour catalogs' `const loadImg = (url) =>
+   loadTraitImg(assetUrl(url))`: a server suite runs their builds with its
+   own loadImg, so the door is the loader, not each address).  An address
+   built as its first argument is the door's.  Read from the tree, per file. */
+let _localDoors = new Set();
+function localDoorsOf(ast) {
+  const out = new Set();
+  (function walk(n) {
+    if (!n || typeof n.type !== 'string') return;
+    if (n.type === 'VariableDeclarator' && n.id && n.id.type === 'Identifier' && n.init
+      && (n.init.type === 'ArrowFunctionExpression' || n.init.type === 'FunctionExpression')
+      && n.init.params.length === 1 && n.init.params[0].type === 'Identifier') {
+      const p = n.init.params[0].name;
+      let inDoor = 0, bare = 0;
+      (function w2(m, parent) {
+        if (!m || typeof m.type !== 'string') return;
+        if (m.type === 'Identifier' && m.name === p && m !== n.init.params[0]) {
+          if (parent && parent.type === 'CallExpression' && calleeName(parent.callee) === 'assetUrl' && parent.arguments[0] === m) inDoor++;
+          else bare++;
+        }
+        for (const k of Object.keys(m)) { if (k === 'loc') continue; const v = m[k]; if (Array.isArray(v)) v.forEach((c) => w2(c, m)); else if (v && typeof v.type === 'string') w2(v, m); }
+      })(n.init.body, null);
+      if (inDoor > 0 && bare === 0) out.add(n.id.name);
+    }
+    for (const k of Object.keys(n)) { if (k === 'loc') continue; const v = n[k]; if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v.type === 'string') walk(v); }
+  })(ast.program || ast);
+  return out;
 }
 /* v2.3.6743: a const bound to a family's folder ('/icons/ui/points/'), in
    the file or imported from a file of src/: an address built on it is built
@@ -245,11 +305,30 @@ export function holes(code, alike, prefixes = FAMILIES.map((f) => f.prefix), fil
   const found = [];
   const starts = (s) => typeof s === 'string' && prefixes.some((p) => s.startsWith(p));
   const named = constsOf(file, code, starts).own;
+  _localDoors = localDoorsOf(ast);   /* v2.3.6745 */
+  /* v2.3.6745: the folder functions bound here (imported from their file, or
+     declared in it: a plant, file null, declares its own) */
+  const base = file ? file.split(/[\\/]/).pop() : null;
+  const folderFns = new Map(), ownFolderFns = new Set();
+  for (const st of (ast.program || ast).body) {
+    if (st.type === 'ImportDeclaration' && typeof st.source.value === 'string') {
+      for (const r of FOLDER_FNS) if (st.source.value.endsWith('/' + r.file)) {
+        for (const sp of st.specifiers) if (sp.type === 'ImportSpecifier' && (sp.imported.name || sp.imported.value) === r.name && starts(r.folder)) folderFns.set(sp.local.name, r.folder);
+      }
+    }
+    const decl = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (decl && decl.type === 'VariableDeclaration') for (const d of decl.declarations) {
+      const r = FOLDER_FNS.find((x) => d.id && d.id.name === x.name && (!base || base === x.file));
+      if (r && starts(r.folder)) { folderFns.set(r.name, r.folder); ownFolderFns.add(d); }
+    }
+  }
+  const folderCall = (n) => !!n && n.type === 'CallExpression' && n.callee.type === 'Identifier' && folderFns.has(n.callee.name);
   /* the text of a built address's written parts (its hand key, if any, is in them) */
   const partsOf = (n) => n.type === 'TemplateLiteral' ? n.quasis.map((q) => q.value.cooked).join('\u0000')
     : n.type === 'BinaryExpression' ? partsOf(n.left) + '\u0000' + partsOf(n.right) : (stringOf(n) || '');
   (function walk(node, path) {
     if (!node || typeof node.type !== 'string') return;
+    if (ownFolderFns.has(node)) return;   /* v2.3.6745: a folder function's own body: a folder, no file (3-4 F) */
     path.push(node);
     const parent = path[path.length - 2];
     let s = stringOf(node);
@@ -259,6 +338,13 @@ export function holes(code, alike, prefixes = FAMILIES.map((f) => f.prefix), fil
     if (isTpl && s === '' && node.expressions[0].type === 'Identifier' && named.has(node.expressions[0].name)) s = named.get(node.expressions[0].name);
     const namedRef = node.type === 'Identifier' && named.has(node.name) && parent && parent.type === 'BinaryExpression' && parent.operator === '+' && parent.left === node;
     if (namedRef) s = named.get(node.name);
+    /* v2.3.6745: `${traitDir(c, i)}/x.png` and traitDir(c, i) + '/x.png' */
+    if (isTpl && s === '' && folderCall(node.expressions[0])) s = folderFns.get(node.expressions[0].callee.name);
+    const fnRef = folderCall(node) && parent && parent.type === 'BinaryExpression' && parent.operator === '+' && parent.left === node;
+    if (fnRef) s = folderFns.get(node.callee.name);
+    if (folderCall(node) && !fnRef && !(parent && parent.type === 'TemplateLiteral' && parent.expressions[0] === node && parent.quasis[0].value.cooked === '')) {
+      found.push({ line: node.loc ? node.loc.start.line : 0, why: 'folder', value: folderFns.get(node.callee.name) });
+    }
     const skip = parent && ((parent.type === 'ObjectProperty' || parent.type === 'Property') && parent.key === node && !parent.computed
       || parent.type === 'ImportDeclaration' || parent.type === 'ExportNamedDeclaration' || parent.type === 'ExportAllDeclaration');
     if (starts(s) && !skip) {
@@ -316,10 +402,26 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     ['4i: a built /world/objects sheet on its folder const, no assetUrl', "const BASE = '/world/objects/'; const u = BASE + a.sheet;", 'built'],
     ['4j: the farm\'s copy built with its own query, no assetUrl', "const u = '/world/objects/' + a + '.json?farm=1';", 'built'],
     ['4k: the manifest at a fresh address built in src/', "fetch('/world/objects/manifest.json?t=' + Date.now());", 'built'],
+    /* v2.3.6745: the head pieces' */
+    ['4l: a head piece built with its hand key (TRAIT_VER), no assetUrl', "loadImg(`/sprites/traits/headwear/${hatId}/${dir}.png?v=${TRAIT_VER}`);", 'hand'],
+    ['4m: a cape still built bare, no assetUrl', "files[k] = `/sprites/traits/cape/${id}/${d}.png`;", 'built'],
+    ['4n: a head piece built on traitDir, no assetUrl', "import { traitDir } from '../newBro.js'; fetch(`${traitDir(c, i)}/meta.json`);", 'built'],
+    ['4o: traitDir(..) + a file, no assetUrl', "import { traitDir } from './newBro.js'; const u = traitDir(c, i) + '/east.png';", 'built'],
+    ['4p: a folder from traitDir kept first (out of sight)', "import { traitDir } from './newBro.js'; const d = traitDir(c, i); fetch(assetUrl(d + '/meta.json'));", 'folder'],
+    ['4q: the thumbnails at package.json\'s number (BUILD_INFO.version)', "img.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;", 'hand'],
+    ['4r: the species\' address with its hand key, handed to assetUrl with a second', "const u = assetUrl(`/sprites/traits/species/${id}/${p}?v=${SPECIES_ART_VER}?v=2`);", 'twice'],
+    ['4t: a loader that is no door (its argument not handed to assetUrl)', "const loadImg = (url) => loadTraitImg(url); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
+    ['4u: a door that also uses its argument bare', "const loadImg = (url) => (url.length ? loadTraitImg(assetUrl(url)) : fetch(url)); loadImg(`/sprites/traits/hair/${h}/${d}.png`);", 'built'],
   ];
   for (const [name, code, why] of plants) {
     const h = P(code);
     check(`${name} -> red (${why})`, h.some((x) => x.why === why), h);
+  }
+  {
+    /* v2.3.6745: a folder function is one only in its own file: declared again elsewhere, its body is an address built bare */
+    const code = 'const traitDir = (c, i) => `/sprites/traits/${c}/${i}`; const u = assetUrl(`${traitDir(c, i)}/x.png`);';
+    const h = holes(code, new Set(), undefined, join(ROOT, 'src', 'rendering', 'other.js'));
+    check('4s: traitDir declared again outside newBro.js -> red (built)', h.some((x) => x.why === 'built'), h);
   }
   const clean = [
     "const u = '/sfx/ui/chime.mp3';",
@@ -340,6 +442,13 @@ const alikeOf = (code) => unstampable(code, parse(code), versionOf, folders);
     "const BASE = '/world/objects/'; const s = assetUrl(BASE + a.sheet); const i = assetUrl(BASE + (a.image || a.sheet.replace(/\\.json$/, '.png')));",
     "const OBJ_BASE = '/world/objects/'; const u = farmCopy(assetUrl(OBJ_BASE + a + '.json'));",
     "w.postMessage({ type: 'objects', manifest: assetUrl('/world/objects/manifest.json') });",
+    /* v2.3.6745: the head pieces' */
+    "loadImg(assetUrl(`/sprites/traits/headwear/${hatId}/${dir}.png`));",
+    "import { traitDir } from '../newBro.js'; fetch(withBust(assetUrl(`${traitDir(c, i)}/meta.json`), bust));",
+    "import { traitDir } from './newBro.js'; const u = assetUrl(traitDir(c, i) + '/east.png');",
+    "function _url(id, p, r) { const u = assetUrl(`/sprites/traits/species/${id}/${p}`); return r ? u + '&g=' + r : u; }",
+    "const u = '/sprites/traits/cape/crimson/east.png';",
+    "const loadImg = (url) => loadTraitImg(assetUrl(url)); loadImg(`/sprites/traits/hair/${h}/${d}.png`);",
   ];
   const noisy = clean.map((c) => [c, P(c)]).filter(([, h]) => h.length);
   check('3-4 clean: a stamped literal, assetUrl or loadSample around a built one, a comment, a sentence, a prefix test, a key: none flagged', noisy.length === 0, noisy);
@@ -402,8 +511,88 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
   check('4 break proof (icons): shards.js\'s icon with its hand key back and no assetUrl -> red (hand)',
     st.includes(shard) && holes(st.replace(shard, '`/icons/shards/${shardKey}.webp?v=2.3.4222`'), alike, undefined, sh).some((h) => h.why === 'hand'));
   const p = readFileSync(join(ROOT, 'src', 'rendering', 'p256.js'), 'utf8');
-  const door = /if \(e\.twin\.startsWith\('\/icons\/'\)\) \{\s*const own = assetUrl\(e\.twin\.split\('\?'\)\[0\]\);/;
+  /* v2.3.6745: and the head pieces' twins (the hats' hair masks), a retry's bust kept on the twin's own version */
+  const door = /if \(e\.twin\.startsWith\('\/icons\/'\) \|\| e\.twin\.startsWith\('\/sprites\/traits\/'\)\) \{\s*const own = assetUrl\(e\.twin\.split\('\?'\)\[0\]\);\s*if \(own\.indexOf\('\?'\) >= 0\) return own \+ bustsOf\(url\);/;
   check('4 door (icons): p256Twin asks for an /icons twin at its own version (assetUrl), not its original\'s query joined on', door.test(p) && !door.test(p.replace("assetUrl(e.twin.split('?')[0])", "e.twin.split('?')[0]")));
+  check('7 door (traits): p256Twin asks for a /sprites/traits twin at its own version too (the hats\' hair masks: census traits-hairmasks-twins)',
+    door.test(p) && !door.test(p.replace(" || e.twin.startsWith('/sprites/traits/')", '')));
+  /* the bust kept: bustsOf, read from the file and run */
+  const qo = /function queryOf\(url\) \{[\s\S]*?\n\}/.exec(p), bo = /function bustsOf\(url\) \{[\s\S]*?\n\}/.exec(p);
+  let busts = null;
+  try { busts = new Function(`${qo[0]}\n${bo[0]}\nreturn bustsOf;`)(); } catch { busts = null; }
+  const bc = busts ? [['/x.png?v=0123456789&g=2', '&g=2'], ['/x.png?v=0123456789', ''], ['/x.png', ''], ['/x.png?v=1&r=1&g=3', '&r=1&g=3'], ['/x.png?v=a?v=b', '']].filter(([i, o]) => busts(i) !== o) : ['no bustsOf'];
+  check('7 door (traits): bustsOf keeps a later round\'s bust and drops every v= (the twin\'s own is the version)', bc.length === 0, bc);
+}
+
+/* ---- 7. the head pieces: the real loaders, each address at its version (v2.3.6745) ---- */
+{
+  /* a file by its NAME, found among src/'s (tests-by-system: a suite never names a big file by its path) */
+  const at = (name) => files.find((f) => f.endsWith(sep + name)) || join(ROOT, 'src', name);
+  const rd = (name) => allText.get(at(name)) || '';
+  const proofs = [
+    /* [file, its door's text, the door undone, the hole it must be] */
+    ['hatColorCatalog.js', 'const loadImg = (url) => loadTraitImg(assetUrl(url));', 'const loadImg = (url) => loadTraitImg(url);', 'built'],
+    ['eyeStyleColorCatalog.js', "loadImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", "loadTraitImg(`/sprites/traits/eyestyle/${id}/${dir}.png`)", 'built'],
+    ['hairColorCatalog.js', "loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`)", "loadTraitImg(`/sprites/traits/hair/${hairId}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
+    ['entityRenderer.js', "loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : ''))", "loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}`", 'hand'],
+    ['traitUrl.js', "withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust)", "withBust(`${traitDir(category, id)}/${file}`, bust)", 'built'],
+    ['entityRenderer.js', "Assets.load(traitFileUrl('nft', TRAIT_NFT_ID, `${dir}.png`))", "Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
+    ['characterPortrait.js', "fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))", "fetch(`${traitDir(cat, id)}/meta.json`)", 'built'],
+    ['characterPortrait.js', "loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`))", "loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`)", 'hand'],
+    ['capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],
+    ['speciesArt.js', "assetUrl(`/sprites/traits/species/${id}/${path}`)", "`/sprites/traits/species/${id}/${path}?v=2.3.3603`", 'hand'],
+    ['traitThumbs.js', "assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png')", "'/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version", 'hand'],
+    /* the creator's tiles (the orchestrator allowed these two functions of BroTown.jsx, card LOAD's file) */
+    ['BroTown.jsx', "assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png')", "'/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version", 'hand'],
+    ['BroTown.jsx', "el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');", "el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png';", 'built'],
+  ];
+  for (const [r, door, undone, why] of proofs) {
+    const code = rd(r);
+    const back = code.split(door).join(undone);
+    const h = holes(back, alike, undefined, at(r));
+    check(`7 break proof: ${r}'s ${door.slice(0, 60)}... undone -> red (${why})`, code.includes(door) && h.some((x) => x.why === why), { has: code.includes(door), h: h.slice(0, 3) });
+  }
+  /* no hand key the trait loaders kept: each is gone from their code (TRAIT_VER stays in two files for /sprites/player only) */
+  const keys = [['speciesArt.js', 'SPECIES_ART_VER'], ['characterPortrait.js', 'CAPE_ART_VER'], ['traitThumbs.js', 'BUILD_INFO']];
+  for (const f of ['facialHair', 'eyewear', 'eyeStyle', 'hat', 'shirt', 'hair']) keys.push([`${f}ColorCatalog.js`, 'TRAIT_VER']);
+  const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const kept = keys.filter(([r, k]) => new RegExp('\\b' + k + '\\b').test(codeOnly(rd(r))));
+  check('7: the trait loaders\' hand keys are gone (TRAIT_VER from the six colour catalogs, SPECIES_ART_VER, CAPE_ART_VER, the thumbnails\' BUILD_INFO)', kept.length === 0, kept);
+  /* withBust (assetUrl.js), run */
+  const { withBust } = await import(pathToFileURL(join(ROOT, 'src', 'game', 'assetUrl.js')).href);
+  const bc = typeof withBust === 'function' ? [[['/a.png?v=0123456789', '&r=1'], '/a.png?v=0123456789&r=1'], [['/a.png', '&g=2'], '/a.png?g=2'], [['/a.png?v=0123456789', ''], '/a.png?v=0123456789'], [['/a.png', '&r=1&g=2'], '/a.png?r=1&g=2']]
+    .filter(([a, o]) => withBust(...a) !== o) : ['no withBust'];
+  check('7: assetUrl.js withBust joins a retry\'s bust after the version (or first, where there is none)', bc.length === 0, bc);
+  /* F: every folder function returns a folder, never a file's name (so its own body is no address) */
+  const fnFolder = (code, name) => {
+    let out = null;
+    (function walk(n) {
+      if (!n || typeof n.type !== 'string' || out) return;
+      if (n.type === 'VariableDeclarator' && n.id && n.id.name === name) {
+        const parts = [];
+        (function w2(m) {
+          if (!m || typeof m.type !== 'string') return;
+          if (m.type === 'TemplateLiteral') parts.push(m.quasis.map((q) => q.value.cooked).join('\u0000'));
+          else if (stringOf(m) != null) parts.push(stringOf(m));
+          for (const k of Object.keys(m)) { if (k === 'loc') continue; const v = m[k]; if (Array.isArray(v)) v.forEach(w2); else if (v && typeof v.type === 'string') w2(v); }
+        })(n.init);
+        out = parts;
+        return;
+      }
+      for (const k of Object.keys(n)) { if (k === 'loc') continue; const v = n[k]; if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v.type === 'string') walk(v); }
+    })(parse(code).program);
+    return out;
+  };
+  const folderOk = (code, r) => {
+    const parts = fnFolder(code, r.name);
+    return !!parts && parts.some((x) => x.startsWith(r.folder)) && parts.every((x) => !/\.[A-Za-z0-9]{2,5}$/.test(x.split('\u0000').pop()));
+  };
+  for (const r of FOLDER_FNS) {
+    const f = files.find((x) => x.endsWith(sep + r.file));
+    const code = f ? allText.get(f) : '';
+    check(`3-4 F: ${r.file} ${r.name} returns a ${r.folder} folder, never a file`, !!f && folderOk(code, r));
+    check(`3-4 F plant: ${r.name} returning a file -> red`, !folderOk(code.replace('`/sprites/traits/${cat}/${id}`', '`/sprites/traits/${cat}/${id}/east.png`'), r));
+  }
 }
 
 /* ---- 6. the objects' sheets: each page at its OWN version (v2.3.6744) ---------- */

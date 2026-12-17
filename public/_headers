@@ -143,3 +143,41 @@
 # year of immutable is safe.  Held by tools/guards/keep-sfx.test.mjs.
 /world/objects/*
   Cache-Control: public, max-age=31536000, immutable
+
+# v2.3.6745: the head pieces, species, capes and the NFT set
+# (public/sprites/traits/<kind>/), card KEEP part 6.  Every request the game
+# makes here carries its file's version (?v=, the first 10 characters of the
+# SHA-256 of its bytes): every picture, meta.json and thumbnail asks through
+# src/game/assetUrl.js (the colour catalogs' loadImg, entityRenderer.js,
+# characterPortrait.js, capeSprites.js, speciesArt.js, the creator's
+# thumbnails), a 256-colour twin at its own version (p256.js).  So a changed
+# picture is a new address and a year of immutable is safe.  A sub-folder is
+# a folder here: headwear/ waits for its hair masks' key (entityRenderer.js
+# _loadHairMaskDir, run by a server suite), and then ONE block,
+# /sprites/traits/*, replaces these.  A file asked for and not shipped (a
+# facing a piece lacks) is asked bare: once added, it is asked for at its
+# version, so its old answer is never read.  Held by
+# tools/guards/keep-sfx.test.mjs (each block to its own row of the census).
+/sprites/traits/cape/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/eyestyle/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/eyewear/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/facialhair/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/hair/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/nft/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/shirt/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sprites/traits/species/*
+  Cache-Control: public, max-age=31536000, immutable
