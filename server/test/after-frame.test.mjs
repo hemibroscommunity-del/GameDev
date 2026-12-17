@@ -83,7 +83,7 @@ const src = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   check('2d ...on whole device pixels with no glide while the game draws frames; any other lesson glides to its control as before',
     /follow = !!follow && framesRunning\(\);/.test(ga) && /const glide = follow \? 'none' : 'left \.2s ease-out, top \.2s ease-out';/.test(ga)
     && /const left = follow \? onDevicePx\(sp\.left\) : Math\.round\(sp\.left\);/.test(ga)
-    && /place\(\{ left: mr\.left[^)]*\}, '', true, true\);/.test(ga) && /place\(hit\.r, guideWords\(id, hit\.sel\)\);/.test(ga));
+    && /place\(\{ left: mr\.left[^)]*\}, '', true, true\);/.test(ga) && /const words = guideWords\(id, hit\.sel\);[\s\S]*?if \(pointsButton\) place\(hit\.r, words, false, false, true\);\s*else place\(hit\.r, words\);/.test(ga));
   /* the coach */
   check('2e the coach\'s ring is in a holder, and the holder is what moves (the ring\'s own transform is its pulse)',
     /'data-coach-follow': view\.id,/.test(qc) && /el\.style\.transform = \(dx \|\| dy\) \? 'translate3d\(' \+ dx \+ 'px,' \+ dy \+ 'px,0\)' : '';/.test(qc)

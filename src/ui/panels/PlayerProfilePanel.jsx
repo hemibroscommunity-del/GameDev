@@ -111,25 +111,10 @@ const dash = (v) => (v == null ? '–' : v);
  */
 export function PlayerProfilePanel({ getProfile, face, onPortrait, onClose, onOpen, dock, onItem }) {
   const [, setTick] = React.useState(0);
-  const sigRef = React.useRef('');
   React.useEffect(() => {
-    const id = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const cur = getProfile();
-      const s = cur ? [
-        cur.loaded ? 1 : 0, cur.level, cur.hp, cur.maxHp, cur.zone,
-        cur.equippedTitle || '', cur.homestead && cur.homestead.plotsReady,
-        cur.pet && cur.pet.name, cur.showcase && cur.showcase.rarest,
-        cur.relationship && cur.relationship.status,
-        cur.stats && cur.stats.kills, cur.stats && cur.stats.gold,
-      ].join('|') : '';
-      if (s !== sigRef.current) {
-        sigRef.current = s;
-        setTick((n) => (n + 1) % 1e6);
-      }
-    }, 1000);
+    const id = setInterval(() => setTick((n) => (n + 1) % 1e6), 1000);
     return () => clearInterval(id);
-  }, [getProfile]);
+  }, []);
 
   const p = getProfile();
   const self = p.isSelf;

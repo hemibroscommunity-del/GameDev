@@ -174,11 +174,21 @@ check('2c: the switch thrown: none of them', !nodeSeen(tree('wn-commons-4'), fal
     /if \(\(bSwipe\.harvest = !!\(Sb && !_ctxPress && pressWithoutTool\(Sb, bSwipe, \{ now: Date\.now\(\), hasTool: hasGatherTool, reach: nodeReachDist,/.test(UI)
     && UI.indexOf('pressWithoutTool(Sb, bSwipe') > UI.indexOf('if (Sb && Sb._extraction && !_ctxPress) { bSwipe.harvest = true; return; }')
     && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf("ctxTap({ kind: 'node', thing: Sb._nearNode") && UI.indexOf('pressWithoutTool(Sb, bSwipe') < UI.indexOf('THE PRESS ENGAGES BEFORE IT ATTACKS')
-    && /var _monNear = \(S\._btnFree = !_lockHeld, false\);/.test(UI) && /\{ S\._btnFree = !\(_monNear = true\); break; \}/.test(UI));
+    && /var _monNear = !!\(S\.monsters && S\.player && hasNearbyLiveMonster\(S\.monsters, S\.player\.x, S\.player\.y, DATA\.TARGET_PERIMETER_PX \|\| 220\)\);\s*S\._btnFree = !\(_lockHeld \|\| _monNear\);/.test(UI));
   const nl = readSystem('render');
   const labels = [...nl.entries()].filter(([f]) => /nodeLabels\.js$/.test(f)).map(([, t]) => t).join('');
   check('6d: the label is not held to the tool (the badge shows over a seen pine)', labels.length > 0 && !/hasGatherTool\(/.test(labels));
-  check('6e: the minimap and a quest\'s road still ask the tool', /if \(!hasGatherTool\(S\.rpg \|\| null, n\.nodeType\)\) continue;/.test(RENDER) && /!hasGatherTool\(rpg, want\)/.test([...readSystem('quests').values()].join('\n')));
+  /* v2.3.7198: the three common tool checks are cached once per minimap draw.
+     Run the real filter with each tool individually available, including a fallback. */
+  const cache = RENDER.match(/const _rpg = S\.rpg \|\| null;\s*const _canTree = hasGatherTool[^;]+;\s*const _canOre = hasGatherTool[^;]+;\s*const _canFish = hasGatherTool[^;]+;/);
+  const gate = RENDER.match(/if \(nt === 'tree' \? !_canTree[^\n]+?\) continue;/);
+  const canMark = cache && gate && new Function('S', 'hasGatherTool', 'nt',
+    cache[0] + '\n' + gate[0].replace('continue;', 'return false;') + '\nreturn true;');
+  const kinds = ['tree', 'oreVein', 'fishSpot', 'other'];
+  check('6e: the minimap and a quest\'s road still ask the tool',
+    !!canMark && kinds.every(want => kinds.every(kind =>
+      canMark({ rpg: { want } }, (rpg, node) => rpg.want === node, kind) === (kind === want))) &&
+    /!hasGatherTool\(rpg, want\)/.test([...readSystem('quests').values()].join('\n')));
   check('6f: the switch is `seenpines`, read once', /const SEEN_PINES_ON = \(\(\) => \{ try \{ return !sw\('seenpines'\); \}/.test([...readSystem('data').values()].join('\n')));
   /* v2.3.7041 (card TRE part 3): a computer's E beside a seen pine with no axe asks the same pressWithoutTool, after the
      interact chain and before the townsperson's hint; BroTown hands it the reach and the box */
