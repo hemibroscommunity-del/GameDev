@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "caffcd654e3b9a4521efeb5ffa241b583f38a903",
+  "tree": "b2b7f9cedfb610b9fe2adb02d206009eded50554",
+  "committedAt": "2026-12-17T06:21:54-08:00",
+  "subject": "v2.3.7300: the farm button stands above the controls and steps aside for cards, trades and windows (card PRM) (#2674)",
+  "files": 10617,
+  "bytes": 1287683598,
+  "listingSha256": "7b458ae85eed26c3d3ccd5e7f3c5352b4e06f4e57b88734b9763f3f3104288db",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
