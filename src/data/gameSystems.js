@@ -4542,65 +4542,43 @@ function elemCatOf(rpg, status) {
    monsters now that the worker ticks authoritative DoT and its monster_hit
    events carry the damage (the local mutation was a misprediction the next
    tick overwrote, and would now double the popups). */
+const _NO_EXPIRED = Object.freeze([]);
 export function tickStatuses(target, dt, now, rpg, opts) {
-  if (!target.statuses) return [];
-  var applyHp = !opts || opts.applyHp !== false;
-  var expired = [];
-  var emMult = rpg ? 1 + (rpg.elementalMastery || 0) * 0.0015 : 1;
-  for (var _i28 = 0, _Object$entries = Object.entries(target.statuses); _i28 < _Object$entries.length; _i28++) {
-    var _Object$entries$_i = _slicedToArray(_Object$entries[_i28], 2),
-      id = _Object$entries$_i[0],
-      status = _Object$entries$_i[1];
+  var stMap = target && target.statuses;
+  if (!stMap) return _NO_EXPIRED;
+  var expired = null;
+  for (var id in stMap) {
+    if (!Object.prototype.hasOwnProperty.call(stMap, id)) continue;
+    var status = stMap[id];
     status.remaining -= dt;
-
     /* DoT ticking */
     var def = STATUS_DEFS[id];
     if (def.tick && now - status.lastTick >= def.tick * 1000) {
       status.lastTick = now;
-      var dotDmg = 0;
-      /* v2.3.2199: the allocated `elem` stat replaces the fossil T1 power
-         for prog3 players — mirror of the server's elemAttackStat seam
-         (elemental.js).  Display/prediction only; monster_hit is truth. */
-      /* v2.3.2512: elemental power is PER WEAPON now, so the reader must say
-         which weapon applied the status.  `status.cat` is stamped where the
-         status is applied (mirror of the server's snapshot); an older status
-         with none falls back to the melee lane, the same fallback the server
-         takes for a reader that does not name one. */
-      var _elemP = (rpg && rpg.prog3)
-        ? prog3ElemPower(rpg, elemCatOf(rpg, status))
-        : ((rpg === null || rpg === void 0 ? void 0 : rpg.power) || 0);
-      if (id === 'burn') dotDmg = (5 + _elemP * 0.3) * emMult;
-      if (id === 'root') dotDmg = (3 + _elemP * 0.15) * emMult;
-      if (dotDmg > 0 && applyHp) {
-        target.curHp = (target.curHp || target.hp) - Math.round(dotDmg);
-        target._lastDotDmg = {
-          amount: Math.round(dotDmg),
-          statusId: id,
-          ts: now
-        };
+      var _elemP = (rpg && rpg.prog3) ? prog3ElemPower(rpg, elemCatOf(rpg, status)) : (rpg ? rpg.power || 0 : 0);
+      var dotDmg = (id === 'burn' ? (5 + _elemP * 0.3) : id === 'root' ? (3 + _elemP * 0.15) : 0) * (rpg ? 1 + (rpg.elementalMastery || 0) * 0.0015 : 1);
+      if (dotDmg > 0 && (!opts || opts.applyHp !== false)) {
+        var _rd = Math.round(dotDmg);
+        target.curHp = (target.curHp || target.hp) - _rd;
+        target._lastDotDmg = { amount: _rd, statusId: id, ts: now };
       }
     }
     if (status.remaining <= 0) {
-      expired.push(id);
-      delete target.statuses[id];
+      (expired || (expired = [])).push(id);
+      delete stMap[id];
     }
   }
-  return expired;
+  return expired || _NO_EXPIRED;
 }
 
 /* Get the element of the oldest status on a target (for collision detection) */
 export function getOldestStatusElement(target) {
-  if (!target.statuses) return null;
-  var oldest = null,
-    oldestTime = Infinity;
-  for (var _i29 = 0, _Object$entries2 = Object.entries(target.statuses); _i29 < _Object$entries2.length; _i29++) {
-    var _Object$entries2$_i = _slicedToArray(_Object$entries2[_i29], 2),
-      id = _Object$entries2$_i[0],
-      status = _Object$entries2$_i[1];
-    if (status.appliedAt < oldestTime) {
-      oldestTime = status.appliedAt;
-      oldest = status;
-    }
+  var stMap = target && target.statuses;
+  if (!stMap) return null;
+  var oldest = null, oldestTime = Infinity;
+  for (var id in stMap) {
+    if (!Object.prototype.hasOwnProperty.call(stMap, id)) continue;
+    if (stMap[id].appliedAt < oldestTime) { oldestTime = stMap[id].appliedAt; oldest = stMap[id]; }
   }
   return oldest ? oldest.element : null;
 }

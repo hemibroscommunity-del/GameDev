@@ -48,6 +48,9 @@ import { playIsLandscape, panelVw } from '../playViewport.js';                  
 import { deskWideActive } from '../../deskWide.js';                               /* v2.3.3687: a computer's taller column */
 import { StatCaption, STAT_CAPTION_SHORT } from './StatCaption.jsx';            /* v2.3.3324: a stat's name whole or short, never cut */
 import { showPointsReset, requestPointsReset, POINTS_RESET_CONFIRM_MS } from '../../../game/pointsReset.js'; /* v2.3.3541: the free points reset */
+import { PointsTraining } from './PointsTraining.jsx';
+import { pointsTraining } from './pointsRoute.js';
+import { isSixPointsEnabled } from '../../../data/prog3.js';
 import { BroCard } from './BroCard.jsx';                                      /* v2.3.4172: the Bro page, as the owner drew it */
 import { oneBroPointsBack } from '../dash/OneBroCard.jsx';   /* v2.3.6924 (card OG part 3) */
 import { pointsBack } from '../../../game/oneBro.js';      /* v2.3.6932: Points left by another road (card OG part 12) */
@@ -281,8 +284,39 @@ export const HeroExpanded = () => {
      now opens in the ℹ️ window (openStatInfo below), and a resting readout
      has no state to hold. */
   const setSection = (s) => { _lastSection = s; setSectionState(s); };
+  const heroSigRef = useRef('');
+  const heroStateRef = useRef(null);
   useEffect(() => {
-    const id = setInterval(() => force(v => v + 1), 400);
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const st = heroStateRef.current;
+      const rg = (st && st.rpg) || {};
+      const now = Date.now();
+      const liveClock = !!(stayRef.current || (rg._wellRestedUntil && rg._wellRestedUntil > now)
+        || (st && st._buffs && st._buffs.length));
+      if (liveClock || heroSectionBus.pending) {
+        heroSigRef.current = '';
+        force(v => v + 1);
+        return;
+      }
+      const p3 = rg.prog3 || {};
+      const pts = p3.points || {};
+      const sig = [
+        rg.level, rg.xp, rg.hp, rg.maxHp, rg.mp, rg.maxMp, rg.coins,
+        rg.activeSlot, rg.equippedTitle || '',
+        rg.weapon && rg.weapon.name, rg.rangedWeapon && rg.rangedWeapon.name, rg.staffWeapon && rg.staffWeapon.name,
+        rg.shield && rg.shield.name, rg.armor && rg.armor.name,
+        pts.sword, pts.bow, pts.staff, pts.shared,
+        p3.statPts, rg.statPoints,
+        st && st.currentZone,
+        rg.equipment ? Object.keys(rg.equipment).length : 0,
+        rg.weaponStash ? rg.weaponStash.length : 0,
+      ].join('|');
+      if (sig !== heroSigRef.current) {
+        heroSigRef.current = sig;
+        force(v => v + 1);
+      }
+    }, 400);
     return () => clearInterval(id);
   }, []);
   /* v2.3.4172: which of the card and its two windows is up (QA reads it:
@@ -317,6 +351,7 @@ export const HeroExpanded = () => {
   }
 
   const S = getState();
+  heroStateRef.current = S;
   const R = (S && S.rpg) || {};
   /* v2.3.4172: the card, or the window open over it */
   const section = KNOWN.has(sectionState) ? sectionState : 'Card';
@@ -896,6 +931,11 @@ export const HeroExpanded = () => {
           onPoints={() => setSection('Build')} />
       </div>
     );
+  }
+  /* v2.3.7241: keep the existing window for workers with the earlier two-pool rules. */
+  if (section === 'Build' && p3 && pointsTraining && isSixPointsEnabled()) {
+    return <PointsTraining R={R} S={S} requested={selCat || buildCatState}
+      onClose={() => { setSection('Card'); oneBroPointsBack(); }} />;
   }
   const popupLabel = SECTION_LABEL[section] || section;
   const popupHead = (

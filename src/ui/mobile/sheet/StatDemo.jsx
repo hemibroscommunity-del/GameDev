@@ -852,7 +852,7 @@ const liveState = () => {
    a simulation, so the stepper is how you see what a batch buys.
    `rpg` / `cat` are the character and the lane the window is about; both fall
    back to the live game state for a caller that does not pass them. */
-export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat }) => {
+export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat, once = false, renderComparison }) => {
   const has = SIM_STATS.includes(stat);
   const pts = Math.max(1, Math.floor(Number(n) || 1));
   /* v2.3.2231: the attack this scene plays, read off the weapon in the
@@ -1114,11 +1114,12 @@ export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat }) => {
         if (step.t <= 0) continue;
         timers.push(setTimeout(() => { if (alive) setLanes((prev) => patchLane(prev, step)); }, step.t));
       }
-      timers.push(setTimeout(() => { if (alive) { timers = []; run(); } }, end + 300));
+      /* v2.3.7241: the inline demo rests on the result until Replay or a new selection. */
+      if (!once) timers.push(setTimeout(() => { if (alive) { timers = []; run(); } }, end + 300));
     };
     run();
     return () => { alive = false; timers.forEach(clearTimeout); };
-  }, [prep, shotCat, attack, moves, rollMs, fx]);   /* v2.3.2979: a new window, lane or stepper count is a new fight; v2.3.2986: so is the hero's own attack arriving; v2.3.2987: and his roll and stride; v2.3.2991: and the effects round a hit */
+  }, [prep, shotCat, attack, moves, rollMs, fx, once]);   /* v2.3.2979: a new window, lane or stepper count is a new fight; v2.3.2986: so is the hero's own attack arriving; v2.3.2987: and his roll and stride; v2.3.2991: and the effects round a hit */
   const aim = React.useMemo(() => {
     if (slimeX == null) return null;
     return {
@@ -1186,6 +1187,13 @@ export const StatDemo = ({ stat, iconSrc, weapon, shield, n, rpg, cat }) => {
       </div>
     );
   };
+  /* v2.3.7242: in Points the same two fights sit between the
+     allocation and its outcome. Leave all other stat windows alone. */
+  if (renderComparison) return (
+    <div className="bt-sd" data-stat-demo={stat} data-sd-kind={prep?.kind} data-sd-lanes={lanes.length}>
+      {renderComparison(prep, lanes.map(lane))}
+    </div>
+  );
   return (
     <div className="bt-sd" data-stat-demo={stat} data-sd-kind={prep ? prep.kind : ''} data-sd-lanes={lanes.length} aria-hidden="true">
       {lanes.map(lane)}

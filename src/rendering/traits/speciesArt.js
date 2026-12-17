@@ -27,7 +27,9 @@ import { releaseCanvasSource } from '../releaseCanvasTexture.js';   /* v2.3.3074
 import { keepAsImage } from '../keepAsImage.js';   /* v2.3.3606 */
 import { skinTarget, retintSkinPixels, poseSkinTarget } from '../playerSkins.js';   /* v2.3.2861: + poseSkinTarget */
 import { SPECIES_CATALOG } from './speciesCatalog.js';
-import { sw } from '../../game/switches.js';   /* v2.3.5316: the page's one reader (card T) */
+import { sw } from '../../game/switches.js';
+import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: each species file at its file's version (card KEEP part 6) */   /* v2.3.5316: the page's one reader (card T) */
+import { newBroPose } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { registerLookSheets, lookManifest, lookHas, getLookPartFrames, lookLitDrawing } from '../lookPalette.js';   /* v2.3.6972 */
 import { litDeskTagSpecies } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 15): a computer's face piece lit */
 
@@ -36,7 +38,10 @@ import { litDeskTagSpecies } from '../litDesk.js';   /* v2.3.6974 (card LIT, PR 
    v2.3.3590: bumped for the alien's frames, re-baked with the covers that
    paint the bro's own eyes out under the collection's Alien Eyes (tools/
    species_alien.py), and its meta.json and thumbs with them. */
-const SPECIES_ART_VER = '2.3.3603';   /* v2.3.3603: the east ear's outline one pixel (tools/thin_alien_east.py) */
+/* v2.3.3603: the east ear's outline one pixel (tools/thin_alien_east.py).
+   v2.3.6745 (card KEEP part 6): SPECIES_ART_VER ('2.3.3603') went: every species file asks through
+   assetUrl (_url below), at its own file's version, so a re-baked frame or meta.json is a new address
+   by itself, and nothing is bumped by hand. */
 const DIRS = ['south', 'southwest', 'east', 'northeast', 'north'];
 
 const _art = Object.create(null);      /* id -> Promise<art|null>; rule 4: keyed by an id off a saved look */
@@ -45,7 +50,7 @@ const _builds = Object.create(null);   /* id|target -> build */
 const _canvases = Object.create(null); /* id|target -> { dir: canvas } for the portrait */
 const _speciesStats = { built: 0 };   /* v2.3.4871: QA (window.__btSpeciesArt) */
 
-function _url(id, path, round) { return `/sprites/traits/species/${id}/${path}?v=${SPECIES_ART_VER}${round ? `&g=${round}` : ''}`; }   /* v2.3.3870: + the later round's bust */
+function _url(id, path, round) { const u = assetUrl(`/sprites/traits/species/${id}/${path}`); return round ? u + (u.indexOf('?') >= 0 ? '&' : '?') + `g=${round}` : u; }   /* v2.3.3870: + the later round's bust */
 
 /* ═══ v2.3.3870: A PICTURE GIVEN UP ON IS ASKED FOR AGAIN, LATER ═══
    The owner, 2026-10-29, on a computer: "west and southwest monkey face
@@ -125,8 +130,9 @@ export function loadSpeciesArt(id) {
         jobs.push(one(`${d}.png`, 'base', d));
       }
       for (const d of (fur.base || [])) jobs.push(one(`${d}.fur.png`, 'baseFur', d));
-      for (const k of Object.keys(meta.frameOverlays || {})) jobs.push(one(`frames/${k}.png`, 'strips', k));
-      for (const k of (fur.frames || [])) jobs.push(one(`frames/${k}.fur.png`, 'stripFur', k));
+      /* v2.3.7165: ?newbro=1 -- a frame overlay of today's run is never drawn on his (entityRenderer _placeSpecies), so never loaded */
+      for (const k of Object.keys(meta.frameOverlays || {})) if (!newBroPose(k.split('-')[0])) jobs.push(one(`frames/${k}.png`, 'strips', k));
+      for (const k of (fur.frames || [])) if (!newBroPose(k.split('-')[0])) jobs.push(one(`frames/${k}.fur.png`, 'stripFur', k));
       return Promise.all(jobs).then(() => { _artReady[id] = art; _gaveUp(art); return art; });
     });
   return _art[id];

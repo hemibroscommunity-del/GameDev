@@ -37,19 +37,19 @@ export function _hideExceptDeep(display, keep) {
 /* ── v2.3.7193: hoisted key lists & pure Pixi stand-in/z-order helpers ── */
 export const _FRONT_REF_KEYS = Object.freeze([
   '_bodyHead', '_bodyTorso', '_bodyLegs',
-  '_gearLegs', '_gearShirt', '_gearChest',
+  '_gearLegs', '_gearShirt', '_gearChest', '_gearArms',
   '_gearShoulders', '_gearHead', '_shirtSprite',
 ]);
 export const _PEER_STANDIN_HIDE_KEYS = Object.freeze([
   '_headwearSprite', '_facialHairSprite', '_eyewearSprite', '_eyeStyleSprite',
   '_speciesSprite', '_hairSprite', '_shirtSprite',
-  '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead',
+  '_gearShirt', '_gearLegs', '_gearChest', '_gearArms', '_gearShoulders', '_gearHead',
   '_capeSprite', '_capeBackSprite',
 ]);
 export const _LOCAL_STANDIN_HIDE_KEYS = Object.freeze([
   '_traitFace', '_headwearSprite', '_facialHairSprite', '_eyewearSprite',
   '_eyeStyleSprite', '_speciesSprite', '_hairSprite', '_shirtSprite',
-  '_gearShirt', '_gearLegs', '_gearChest', '_gearShoulders', '_gearHead',
+  '_gearShirt', '_gearLegs', '_gearChest', '_gearArms', '_gearShoulders', '_gearHead',
   '_capeSprite', '_capeBackSprite', '_southTop', '_southLegs',
 ]);
 export function _findFrontRefIdx(display, bodyIdx) {
@@ -81,5 +81,3 @@ export function _freshSet(holder, key) {
   s.clear();
   return s;
 }
-
-

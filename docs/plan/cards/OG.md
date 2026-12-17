@@ -89,6 +89,31 @@ Written by the orchestrator (part 47, 2026-11-29), committed by its session in P
 - [x] Full-width standings, medal shields, portraits and a shortcut to an off-page rank. All Ranks opens four groups of illustrated boards. The existing Ranks data, five-place pages and player inspection are shared.
 - [x] The previous layouts are available with `?hudring=0` and `?ranktiles=0`. Coverage in hud-frame, ranks-drum and mp-ringranks. The OG block continues at 7240–7259.
 
+## Part 47, tag 7242, 2026-12-14, compact Points dashboard
+
+- [x] Four tabs and two rows in the existing band, using live allocations and a separate Body shortcut. Keep the native comparison inside the band and show it on request. Preserve the draft and use the same review and server confirmation flow.
+- [x] Coverage in point-draft, statsim, mp-pointstraining and mp-broshow. The existing pointstraining switch retains the older fallback.
+
+## Part 48, tag 7243, 2026-12-14, dashboard menus
+
+- [x] Bro Overview and Combat show the server's ELO, Attack and Defense. Overview follows the held weapon, Combat the inspected skill. Survival has its own shield and shows only the five character stats. Base DEF is the percentage.
+- [x] Group the inventory filters in the left column. Give quests room for the full title and objective, and keep the route and tracking actions. Give the wider More labels room while the daily spin comes and goes.
+- [x] Show one loot name per row and four drops per page. The item opens the exact roll and grade detail. Keep Info and Where, item links, the previous page on return, and all kill and shard rules.
+- [x] Keep the current dashboard footprint, HUD, Points and Ranks. Coverage in bro-pages, mp-bropages, mp-geartab and mp-codexgrid.
+
+## Part 49, tag 7244, 2026-12-15, screen corners
+
+- [x] Join the portrait phone HUD and minimap in a single 101 px frame. Keep the map window at its original scale and put the location and safety message in one line below the gauges.
+- [x] Extend both metal grips straight to the dashboard, including the full height of the extra button row. Keep the stick round, with the same touch positions and dashboard height.
+- [x] Let the player fold the top bar and minimap into one plus button. Keep the setting through rotation and dashboard changes. Keep location banners and music active.
+- [x] Cover the grips, HUD toggle, rotation and safety tap in mp-screencorners, the raised tray in mp-padskin and the alternate HUD in mp-hudframe.
+
+## Part 50, tag 7245, 2026-12-15, combat skill badges
+
+- [x] Give Sword, Bow and Staff the full available square under the character on Info. Put each level in a lower-right badge, keeping the unspent-points dot and the existing tap target.
+- [x] Keep the dashboard height. On 320–353 px phones, use the 34 px inventory and equipment slots with tighter gaps to keep Info on screen.
+- [x] Check the smallest and widest rows in bro-show and one-, two- and three-digit levels in mp-broshow. Tap the Bow badge and check that all three badges remain reachable at 320 px.
+
 ## What never changes
 
 On-screen only: nothing under `server/src`, `.github/`, `src/networking/`; no gold, bag, login or wire code. The parked MN PRs (#2453 `claude/mn-card`, #2460 `claude/mn-trade`) are never touched.

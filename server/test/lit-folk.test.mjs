@@ -53,7 +53,7 @@ function fnText(src, head) {
   check('§1a lit and refused: the numbers\' frame with his drawings over it (getLookMarksFrame), only where the numbers refuse him whole',
     /folk\._fmk = \(!lookTex && FOLK_MARKS\) \? getLookMarksFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, look\.eyeColor, art, look\.eyeStyle\) : null;/.test(lt)
     && /return lookTex \|\| \(folk\._fmk && folk\._fmk\.body\);/.test(lt)
-    && /const tex = folkLookTex\(folk, look, pose, dir, frameIdx, art\)\s*\|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, 'none', look\.eyeColor, art, look\.eyeStyle\);/.test(draw), lt + draw.slice(0, 200));
+    && /const tex = folkLookTex\(folk, look, pose, dir, frameIdx, art\)\s*\|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, pose, dir, frameIdx, null, 'none', look\.eyeColor, art, look\.eyeStyle, true\);/.test(draw), lt + draw.slice(0, 200));   /* v2.3.7165: + `true`, a townsperson (getBodyFrame `folk`) */
   check('§1b the drawings laid only over the numbers\' frame they belong to, hidden over the copy (D3)',
     /_placeLookMarks\(folk, !!folk\._fmk && tex === folk\._fmk\.body, folk\._fmk && folk\._fmk\.marks, tex\);/.test(draw));
   check('§1c ...placed after his size is set (the overlay copies the body\'s scale)',
@@ -71,7 +71,7 @@ function fnText(src, head) {
     /if \(FOLK_MARKS && !marksDecidable\(\)\) return whenMarksDecidable\(\)\.then\(\(\) => prewarmFolkBodies\(jobs\)\);/.test(pw)
     && pw.indexOf('whenMarksDecidable()') < pw.indexOf('return awaitBodyBuilds('), pw.slice(0, 300));
   check('§2b a refused look, lit: his drawings\' sheet and never the copy (D1)',
-    /folkPrewarmMarks\(look, j\.pose, dir, art\) \|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, j\.pose, dir, 0, null, 'none', look\.eyeColor, art, look\.eyeStyle\);/.test(pw)
+    /folkPrewarmMarks\(look, j\.pose, dir, art\) \|\| getBodyFrame\(look\.skin, look\.pants, look\.shoes, j\.pose, dir, 0, null, 'none', look\.eyeColor, art, look\.eyeStyle, true\);/.test(pw)   /* v2.3.7165: + `true` (folk) */
     && /return FOLK_MARKS && folkMarksAsk\(look\.skin, look\.pants, look\.shoes, pose, dir, look\.eyeColor, art, look\.eyeStyle\);/.test(fnText(ER, 'export function folkPrewarmMarks(')));
   const ask = fnText(SKINS, 'export function folkMarksAsk(');
   const run = (wanted) => {

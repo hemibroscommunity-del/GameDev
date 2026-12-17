@@ -47,13 +47,27 @@
  *
  *   npm run build && node tools/qa/mp/run.mjs keepcensus
  *
+ * v2.3.6747 (card KEEP part 8): AND A PHONE WITHOUT THE COLOUR-NUMBER TWINS
+ * (the 'notwins' lane, the stage of that name).  The phone above reads the
+ * 256-colour twins (p256.js): a hat's hair mask is asked for as its twin, so
+ * the mask's own address (entityRenderer.js _loadHairMaskDir, then at the
+ * hand key TRAIT_VER) was never asked here, and the census read 0 for a
+ * folder whose loader still built a hand-keyed address (#2681's purpose
+ * review).  So a second phone, `?p256=0` (the twins off: a device that draws
+ * no colour numbers asks the same), wearing a hat that clips the hair
+ * (MASK_HAT), loads into BroTown; every request it makes is counted with the
+ * rest (the tables below are both phones'), and it FAILS if its hat's five
+ * masks were not asked for as their own files (the lane proves its path).
+ * `KEEP_CENSUS_LANE=notwins` runs that lane alone (no tour, no file
+ * written): its /sprites/traits row is printed.
+ *
  * Not measured here: what a SECOND load asks of the server.  This box's
  * static server (harness.mjs serveDist) keeps only /world/ground/ as the real
  * host does; the second-load count is honest only once it reads
  * public/_headers (a later part of the card).
  */
 import * as H from './harness.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { versionTable, readRows, addressOf, classify, folderOf, KINDS, NONE } from '../../assets/versions.mjs';
@@ -71,7 +85,45 @@ const REACH_PX = 400;
 const SETTLE_MS = 4000;
 /* the folders the card keeps (its "Stop after"), first in the table */
 const KEPT_FIRST = ['/sprites', '/ui', '/sfx', '/icons', '/world/objects'];
-const STAGES = ['load', 'land', 'fight', 'home', 'windows'];
+const STAGES = ['load', 'land', 'fight', 'home', 'windows', 'notwins'];
+/* v2.3.6747: the no-twins phone's hat: one whose meta.json says clipsHair, so
+   its five hair masks are asked for (mp-longhairhat's) */
+const MASK_HAT = 'cowboy-hat';
+const MASKS_MS = 30000;
+/* v2.3.6745 (card KEEP part 6): a SUB-FOLDER is a folder for rule 2 (the
+   orchestrator's reading): a family under /sprites is kept by its own block
+   ('/sprites/traits/*') when its own count is 0, without waiting for all of
+   /sprites.  Each gets a row here, the folder whole and each folder in it
+   (/sprites/traits/cape ...), with its requests for files not shipped (a
+   bare ask for a file the build does not hold: safe under a year's keep,
+   since the file, once added, is asked for at its version). */
+const SUB_FOLDERS = ['/sprites/traits'];
+const subFoldersOf = (address) => {
+  const out = [];
+  for (const s of SUB_FOLDERS) {
+    if (!address.startsWith(s + '/')) continue;
+    out.push(s);
+    const kind = address.slice(s.length + 1).split('/')[0];
+    if (kind && address.slice(s.length + 1).includes('/')) out.push(s + '/' + kind);
+  }
+  return out;
+};
+
+/* ═══ v2.3.6747: A KEPT FOLDER WITH ONE HAND OR BARE REQUEST IS A FAIL (the card's rule 3) ═══
+   The folders public/_headers keeps a year that this card keeps (KEPT_FIRST,
+   and the sub-folders' rows: /sprites/traits/*), each read against the count:
+   its hand + bare must be 0.  The blocks before the card (the ground's, the
+   placings') keep their own versions and are not this census's. */
+function keptHoles(t) {
+  let text = '';
+  try { text = readFileSync(join(H.REPO, 'public', '_headers'), 'utf8'); } catch { /* no file: none kept */ }
+  const kept = new Set([...text.matchAll(/^(\/[^\s*]+)\/\*$/gm)].map((m) => m[1]));
+  const out = [];
+  for (const [f, e] of [...t.byFolder].filter(([f]) => KEPT_FIRST.includes(f)).concat([...t.bySub])) {
+    if (kept.has(f) && e.hand + e.bare > 0) out.push(`${f}: kept a year, ${e.hand} hand and ${e.bare} bare`);
+  }
+  return out;
+}
 
 /* the ground quiet: nothing in flight and no piece back for 5 s (mp-membudget's waitGroundQuiet) */
 async function waitGroundQuiet(P, ms = 30000) {
@@ -152,6 +204,8 @@ function tally(reqs, table, familyOf) {
   const blank = () => ({ n: 0, table: 0, hand: 0, bare: 0, files: new Set() });
   const byFolder = new Map(), byFamily = new Map(), none = new Map(), byStage = new Map();
   const handKeys = new Map(), elsewhere = new Map(), missing = new Map();
+  const bySub = new Map();   /* v2.3.6745: the sub-folders' rows */
+  const subOf = (f) => bySub.get(f) || (bySub.set(f, { ...blank(), missing: 0 }), bySub.get(f));
   for (const r of reqs) {
     /* another site (the fonts, the catalogue): not the game's to keep */
     if (!r.own) { elsewhere.set(r.host, (elsewhere.get(r.host) || 0) + 1); continue; }
@@ -165,6 +219,7 @@ function tally(reqs, table, familyOf) {
       /* a file that does not ship, answered by the page's fallback (or a 404) */
       const f = folderOf(c.address);
       if (r.missing) { const d = c.address.replace(/[^/]+$/, '*'); missing.set(d, (missing.get(d) || 0) + 1); }
+      if (r.missing) for (const s of subFoldersOf(c.address)) subOf(s).missing++;
       else none.set(f, (none.get(f) || 0) + 1);
       continue;
     }
@@ -172,6 +227,7 @@ function tally(reqs, table, familyOf) {
     const e = byFolder.get(f) || blank();
     e.n++; e[c.kind]++; e.files.add(c.address);
     byFolder.set(f, e);
+    for (const s of subFoldersOf(c.address)) { const g = subOf(s); g.n++; g[c.kind]++; g.files.add(c.address); }
     const fam = familyOf.get(c.address) || '(a sprite bot twin)';
     const g = byFamily.get(fam) || { ...blank(), folder: f };
     g.n++; g[c.kind]++; g.files.add(c.address);
@@ -187,10 +243,10 @@ function tally(reqs, table, familyOf) {
       handKeys.set(hk, (handKeys.get(hk) || 0) + 1);
     }
   }
-  return { byFolder, byFamily, none, byStage, handKeys, elsewhere, missing };
+  return { byFolder, byFamily, none, byStage, handKeys, elsewhere, missing, bySub };
 }
 
-function markdown({ t, reqs, sha, when, swings, reach }) {
+function markdown({ t, reqs, sha, when, swings, reach, masks }) {
   const order = (m) => [...m].sort((a, b) => {
     const ka = KEPT_FIRST.indexOf(a[0]), kb = KEPT_FIRST.indexOf(b[0]);
     if (ka !== kb) return (ka < 0 ? 99 : ka) - (kb < 0 ? 99 : kb);
@@ -205,7 +261,8 @@ function markdown({ t, reqs, sha, when, swings, reach }) {
     + 'Not measured on a phone; the counts are the page\'s requests, which do not depend on the device.');
   L.push('');
   L.push('**The tour:** one load (from the navigation), into BroTown; a walk to the Flame Fields\' first spawn; '
-    + `a fight there (${swings} swings, ${reach} px from the spot); home; three windows (gear, the bro's page, quests); with a bag the worker filled, the item icons' windows (Gear and its bag, the General Store, the Auction House, the Smithy, the Codex), each checked for a missing /icons picture.`);
+    + `a fight there (${swings} swings, ${reach} px from the spot); home; three windows (gear, the bro's page, quests); with a bag the worker filled, the item icons' windows (Gear and its bag, the General Store, the Auction House, the Smithy, the Codex), each checked for a missing /icons picture. `
+    + `Then (v2.3.6747, the stage \`notwins\`) a second phone without the colour-number twins (\`?p256=0\`), wearing the ${MASK_HAT} (a hat that clips the hair), loads into BroTown: its hat's hair masks asked for as their own files (${masks} of 5). Every table below counts both phones.`);
   L.push('');
   L.push('**The columns** (`tools/assets/versions.mjs classify`): **table** asks with `v=` equal to the first 10 characters of the file\'s '
     + 'SHA-256 in `tools/assets/shipped.json` (the version this card gives every file); **hand** with any other query (a hand-kept key: '
@@ -220,6 +277,17 @@ function markdown({ t, reqs, sha, when, swings, reach }) {
     L.push(`| \`${f}\` | ${e.n} | ${e.files.size} | ${e.table} | ${e.hand} | ${e.bare} | ${KEPT_FIRST.includes(f) ? 'yes' : 'only if easy'} |`);
   }
   L.push(`| **all** | **${sum('n')}** | | **${sum('table')}** | **${sum('hand')}** | **${sum('bare')}** | |`);
+  L.push('');
+  /* v2.3.6745: the sub-folders kept on their own (SUB_FOLDERS) */
+  L.push('## By sub-folder (a family kept by its own block, v2.3.6745)');
+  L.push('');
+  L.push('A sub-folder is kept a year (its own `_headers` block, `' + SUB_FOLDERS[0] + '/*` or one folder in it) only when its own hand + bare is 0. '
+    + '"Not shipped" counts the asks for a file the build does not hold (bare, the page\'s fallback answered): safe under a year\'s keep, since the file, once added, is asked for at its version.');
+  L.push('');
+  L.push('| sub-folder | requests | files | table | hand | bare | not shipped |');
+  L.push('|---|---:|---:|---:|---:|---:|---:|');
+  for (const [f, e] of [...t.bySub].sort((a, b) => (a[0] < b[0] ? -1 : 1))) L.push(`| \`${f}\` | ${e.n} | ${e.files.size} | ${e.table} | ${e.hand} | ${e.bare} | ${e.missing} |`);
+  if (!t.bySub.size) L.push('| (none) | 0 | 0 | 0 | 0 | 0 | 0 |');
   L.push('');
   L.push('## By family (the ranking for PR 3: a family a PR, biggest first)');
   L.push('');
@@ -291,23 +359,71 @@ export async function run({ browser, wsPort, webPort, rec }) {
   let stage = 'load';
   const reqs = [];
   const byReq = new Map();
-  P.ctx.on('request', (q) => {
-    const url = q.url();
-    const m = /^https?:\/\/([^/]+)/i.exec(url);
-    if (!m) return;
-    const r = { url: url.slice(m[0].length) || '/', host: m[1], own: /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(m[1]), stage };   /* the build's server and the worker's */
-    reqs.push(r);
-    byReq.set(q, r);
-  });
-  /* a file that does not ship: harness.mjs serveDist answers it with index.html (as Pages does), or a 404 */
-  P.ctx.on('response', (res) => {
-    const r = byReq.get(res.request());
-    if (!r) return;
-    const type = String(res.headers()['content-type'] || '');
-    r.status = res.status();
-    r.missing = r.status === 404 || (/text\/html/.test(type) && !/^\/(?:index\.html)?(?:\?|$)/.test(r.url));
-  });
+  /* v2.3.6747: a context's every request, at the stage it was made (both phones) */
+  const listen = (ctx) => {
+    ctx.on('request', (q) => {
+      const url = q.url();
+      const m = /^https?:\/\/([^/]+)/i.exec(url);
+      if (!m) return;
+      const r = { url: url.slice(m[0].length) || '/', host: m[1], own: /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(m[1]), stage };   /* the build's server and the worker's */
+      reqs.push(r);
+      byReq.set(q, r);
+    });
+    /* a file that does not ship: harness.mjs serveDist answers it with index.html (as Pages does), or a 404 */
+    ctx.on('response', (res) => {
+      const r = byReq.get(res.request());
+      if (!r) return;
+      const type = String(res.headers()['content-type'] || '');
+      r.status = res.status();
+      r.missing = r.status === 404 || (/text\/html/.test(type) && !/^\/(?:index\.html)?(?:\?|$)/.test(r.url));
+    });
+  };
+  /* ═══ v2.3.6747: THE PHONE WITHOUT THE TWINS (card KEEP part 8) ═══
+     `?p256=0`, wearing MASK_HAT: one load into BroTown, and the hat's five
+     hair masks asked for as their own files (the census's first phone asks
+     for their twins).  Its requests join the count. */
+  const noTwins = async () => {
+    stage = 'notwins';
+    const N = await H.newPlayer(browser, { name: 'keepcensus-nt', wsPort, webPort, viewport: PHONE, touch: true, dpr: 3, world: 'wheel', query: 'p256=0',
+      init: `try { localStorage.setItem('bt-headwear', ${JSON.stringify(MASK_HAT)}); } catch (e) {}` });
+    try {
+      listen(N.ctx);
+      await N.page.reload({ waitUntil: 'domcontentloaded' });
+      await H.enterWorld(N);
+      const in2 = await H.waitFor(N, (S) => ({ zone: S.currentZone, loading: !!S._zoneLoading }), (v) => v.zone === 'wheel' && !v.loading,
+        { timeout: 90000, label: 'the no-twins phone into the Wheel' }).catch(() => null);
+      rec.ok('the phone without the colour-number twins (?p256=0) in the world\'s BroTown', !!in2, in2);
+      const maskRe = new RegExp(`^/sprites/traits/headwear/${MASK_HAT}/hairmask/(east|north|northeast|south|southwest)\\.png(?:\\?|$)`);
+      const asked = () => new Set(reqs.filter((r) => r.stage === 'notwins' && maskRe.test(r.url)).map((r) => maskRe.exec(r.url)[1]));
+      const t0 = Date.now();
+      while (in2 && asked().size < 5 && Date.now() - t0 < MASKS_MS) await N.page.waitForTimeout(500);
+      await N.page.waitForTimeout(SETTLE_MS);
+      /* the masks' twins only (the level-up burst asks for its own .p256 frames by name, twins on or off) */
+      const twins = reqs.filter((r) => r.stage === 'notwins' && /\/hairmask\/[a-z]+\.p256\.png(?:\?|$)/.test(r.url)).length;
+      const got = asked().size;
+      rec.ok(`the no-twins phone asked for its hat's (${MASK_HAT}) five hair masks as their own files (${got} of 5; ${twins} mask twins asked)`, got === 5 && twins === 0,
+        reqs.filter((r) => r.stage === 'notwins' && /hairmask/.test(r.url)).map((r) => r.url));
+      return got;
+    } finally {
+      await N.ctx.close().catch(() => {});
+    }
+  };
+  if (process.env.KEEP_CENSUS_LANE === 'notwins') {
+    await P.ctx.close().catch(() => {});
+    const masks = await noTwins();
+    const t = tally(reqs, table, familyOf);
+    console.log(`\n    the no-twins lane alone (${masks} of 5 masks); sub-folder   requests  table   hand   bare`);
+    for (const [f, e] of [...t.bySub].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      console.log(`    ${f.padEnd(30)} ${String(e.n).padStart(9)} ${String(e.table).padStart(6)} ${String(e.hand).padStart(6)} ${String(e.bare).padStart(6)}`);
+    }
+    for (const r of reqs.filter((x) => /hairmask/.test(x.url))) console.log(`    ${r.kind || '?'}  ${r.url}`);
+    const holes = keptHoles(t);
+    rec.ok(`every folder kept a year reads 0 hand and 0 bare on the no-twins phone (the card's rule 3)`, holes.length === 0, holes);
+    return;
+  }
+  listen(P.ctx);
   let stopAlive = false;
+  let masks = 0;
   try {
     await P.page.reload({ waitUntil: 'domcontentloaded' });
     await H.enterWorld(P);
@@ -407,11 +523,16 @@ export async function run({ browser, wsPort, webPort, rec }) {
       looked.every((w) => w.bad.length === 0) && icon404.length === 0, { bad: looked.filter((w) => w.bad.length), icon404 });
     await P.page.waitForTimeout(SETTLE_MS);
     stopAlive = true;
+    /* the first phone closed first: what the second asks is its own */
+    await P.ctx.close().catch(() => {});
+    masks = await noTwins();
 
     /* ── the count ── */
     const t = tally(reqs, table, familyOf);
     const counted = [...t.byFolder.values()].reduce((s, e) => s + e.n, 0);
     rec.ok(`requests recorded (${reqs.length}; ${counted} for files of the table)`, counted > 0, { reqs: reqs.length });
+    const holes = keptHoles(t);
+    rec.ok(`every folder kept a year reads 0 hand and 0 bare, both phones (the card's rule 3)`, holes.length === 0, holes);
     console.log('\n    folder                requests  files  table   hand   bare');
     for (const [f, e] of [...t.byFolder].sort((a, b) => b[1].n - a[1].n)) {
       console.log(`    ${f.padEnd(20)} ${String(e.n).padStart(9)} ${String(e.files.size).padStart(6)} ${String(e.table).padStart(6)} ${String(e.hand).padStart(6)} ${String(e.bare).padStart(6)}`);
@@ -422,7 +543,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     if (process.env.KEEP_CENSUS_MD !== '0') {
       let sha = '?';
       try { sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: H.REPO, encoding: 'utf8' }).trim(); } catch { /* no git: '?' */ }
-      const md = markdown({ t, reqs, sha, when: new Date().toISOString().slice(0, 10), swings, reach });
+      const md = markdown({ t, reqs, sha, when: new Date().toISOString().slice(0, 10), swings, reach, masks });
       writeFileSync(join(H.REPO, 'docs/plan/census/KEEP-requests.md'), md);
       console.log('    written: docs/plan/census/KEEP-requests.md');
     }

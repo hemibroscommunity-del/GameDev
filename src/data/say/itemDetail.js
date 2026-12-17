@@ -98,6 +98,7 @@ export const SAY = Object.freeze({
   'itemDetail.unpin': 'Unpin from the top of the bag',
   'itemDetail.pin': 'Pin to the top of the bag',
   'itemDetail.closeX': 'X',
+  'itemDetail.closeAria': 'Close',   /* v2.3.7340: the window shell's ✕, read aloud (card SHL) */
   /* the drop sheet */
   'itemDetail.dropTitle': 'Drop on the ground',
   'itemDetail.howMany': 'How many',

@@ -143,3 +143,22 @@
 # year of immutable is safe.  Held by tools/guards/keep-sfx.test.mjs.
 /world/objects/*
   Cache-Control: public, max-age=31536000, immutable
+
+# v2.3.6745: the head pieces, species, capes and the NFT set
+# (public/sprites/traits/), card KEEP part 6.  Every request the game makes
+# here carries its file's version (?v=, the first 10 characters of the
+# SHA-256 of its bytes): every picture, meta.json and thumbnail asks through
+# src/game/assetUrl.js (the colour catalogs' loadImg, entityRenderer.js,
+# characterPortrait.js, capeSprites.js, speciesArt.js, the creator's
+# thumbnails), a 256-colour twin at its own version (p256.js).  So a changed
+# picture is a new address and a year of immutable is safe.  A file asked for
+# and not shipped (a facing a piece lacks) is asked bare: once added, it is
+# asked for at its version, so its old answer is never read.
+# v2.3.6747 (card KEEP part 8): the hats' hair masks too (entityRenderer.js
+# _loadHairMaskDir through src/rendering/traits/traitUrl.js hairMaskUrl, its
+# hand key gone), so this ONE block replaces part 6's eight, one a kind.
+# Held by tools/guards/keep-sfx.test.mjs (to the code, and to the census's
+# row for /sprites/traits, read on a phone with the colour-number twins and
+# one without).
+/sprites/traits/*
+  Cache-Control: public, max-age=31536000, immutable

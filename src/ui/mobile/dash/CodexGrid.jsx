@@ -83,12 +83,12 @@ const S_ROOT = { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column'
 const S_TABS = { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', flex: 'none', background: COL.wellDeep, borderBottom: `1px solid ${COL.border}` };
 const tabStyle = (on) => ({
   ...TAP, position: 'relative', height: 32, padding: '0 2px', margin: 0, border: 0, borderRight: `1px solid ${COL.divider}`,
-  borderRadius: 0, background: on ? COL.bg : 'transparent', color: on ? COL.text : COL.muted,
+  borderRadius: 0, background: on ? '#254460' : '#102132', color: on ? COL.text : '#c3d7e6',
   fontSize: 12, fontWeight: on ? 800 : 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
   boxShadow: on ? `inset 0 2px 0 ${COL.accent}` : 'none',
 });
 const S_SPLIT = { flex: 1, minHeight: 0, display: 'flex', gap: 5, padding: 5, overflow: 'hidden' };
-const S_LEFT = { width: 112, flex: 'none', display: 'flex', flexDirection: 'column', gap: 4, minHeight: 0, overflow: 'hidden' };
+const S_LEFT = { width: 'clamp(88px, 28%, 135px)', flex: 'none', display: 'flex', flexDirection: 'column', gap: 4, minHeight: 0, overflow: 'hidden' };
 const S_GRID = { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(3, minmax(0, 1fr))', gap: 4, overflow: 'hidden' };
 const tileStyle = (on, dim) => ({
   ...TAP, minHeight: 0, minWidth: 0, padding: 1, margin: 0, borderRadius: 8, position: 'relative', overflow: 'hidden',
@@ -105,9 +105,9 @@ const S_PAGER = {
   height: 28, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2,
   background: COL.wellDeep, border: `1px solid ${COL.divider}`, borderRadius: 6, padding: '0 2px',
 };
-const pagerBtn = (off) => ({ ...TAP, height: 26, width: 30, padding: 0, border: 0, background: 'transparent', color: off ? COL.disabled : COL.text, fontSize: 16, fontWeight: 900, lineHeight: 1 });
+const pagerBtn = (off) => ({ ...TAP, height: 26, width: 30, minWidth: 0, padding: 0, border: 0, background: 'transparent', color: off ? COL.disabled : COL.text, fontSize: 16, fontWeight: 900, lineHeight: 1 });
 const S_CARD = (side) => ({
-  flex: 1, minWidth: 0, minHeight: 0, overflow: side ? 'auto' : 'hidden', background: COL.wellDeep, border: `1px solid ${COL.border}`,
+  flex: 1, minWidth: 0, minHeight: 0, overflow: side ? 'auto' : 'hidden', background: 'linear-gradient(#1b3249,#102133)', border: `1px solid ${COL.border}`,
   borderRadius: 8, padding: '5px 7px', display: 'flex', flexDirection: 'column', gap: 4,
 });
 const S_HDR = { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 'none' };
@@ -159,17 +159,18 @@ function ChipPager({ p, onStep }) {
 }
 
 /* the 2 x 2 chips: each { id, name, art | kind, chance, on } */
-function ChipGrid({ p, pic, attr }) {
+function ChipGrid({ p, pic, attr, drops = false }) {
   /* one or two chips (a gathering's one yield, an item's one source) take the whole width, so a
      name is not cut for want of the empty half beside it */
   const one = p.pages === 1 && p.slots.filter(Boolean).length <= 2;
   return (
-    <div style={one ? { ...S_LOOTGRID, gridTemplateColumns: '1fr' } : S_LOOTGRID} data-cx-chips data-cx-cols={one ? 1 : 2}>
+    <div style={drops ? { ...S_LOOTGRID, gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'repeat(4,minmax(0,1fr))', gap: 2 }
+      : one ? { ...S_LOOTGRID, gridTemplateColumns: '1fr' } : S_LOOTGRID} data-cx-chips data-cx-cols={one || drops ? 1 : 2}>
       {p.slots.map((c, i) => (c ? (
-        <button key={c.id + ':' + i} type="button" style={S_LOOT} {...{ [attr]: c.id }} title={c.name} onClick={c.on} aria-label={c.name + (c.chance ? ', ' + c.chance : '')}>
+        <button key={c.id + ':' + i} type="button" style={drops ? { ...S_LOOT, background: '#21394f', borderLeft: 'none', padding: '0 4px' } : S_LOOT} {...{ [attr]: c.id }} title={c.name} onClick={c.on} aria-label={c.name + (c.chance ? ', ' + c.chance : '')}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, flex: 1 }}>
             {pic(c)}
-            <span style={S_LOOTNM}>{c.name}</span>
+            <span style={drops ? { ...S_LOOTNM, fontSize: 'clamp(11px, 4.9cqw, 14px)', lineHeight: 1.02, whiteSpace: 'normal' } : S_LOOTNM}>{c.name}</span>
           </span>
           {c.chance ? <span style={S_PCT}>{c.chance}</span> : null}
         </button>
@@ -239,7 +240,7 @@ export function CodexGrid({ getS }) {
     /* today's monster page, whole: its "‹ All" (setOpen(null)) comes back here */
     return (
       <div style={{ ...S_ROOT, overflow: 'auto', touchAction: 'pan-y', overscrollBehavior: 'contain' }} data-codex-grid="full" data-cx-full={full}>
-        <MonsterCodex open={full} setOpen={(k) => setFull(k || null)} />
+        <MonsterCodex compact open={full} setOpen={(k) => setFull(k || null)} />
       </div>
     );
   }
@@ -267,41 +268,43 @@ export function CodexGrid({ getS }) {
   };
 
   const side = room.short;
+  const compact = !side && room.h > 0 && room.h < 212;
+  const tiny = compact && room.h < 182;
   return (
     /* sideways the dashboard's panel is short: the Codex keeps its least height and scrolls inside
        the panel, as today's Codex does there (the zero-scroll rule is the upright phone's) */
     <div ref={ref} style={side ? { ...S_ROOT, overflowY: 'auto', touchAction: 'pan-y', overscrollBehavior: 'contain' } : S_ROOT} data-codex-grid={tab} data-codex-side={side ? 1 : 0}>
       <div style={S_TABS} role="tablist" aria-label={say(SAY, 'codexGrid.tabsAria')}>
         {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={t === tab} style={tabStyle(t === tab)} data-cx-tab={t} onClick={() => pickTab(t)}>{tabWord(t)}</button>
+          <button key={t} type="button" role="tab" aria-selected={t === tab} style={compact ? { ...tabStyle(t === tab), height: 26 } : tabStyle(t === tab)} data-cx-tab={t} onClick={() => pickTab(t)}>{tabWord(t)}</button>
         ))}
       </div>
-      <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : S_SPLIT}>
+      <div style={side ? { ...S_SPLIT, flex: '1 0 auto', minHeight: 168 } : compact ? { ...S_SPLIT, padding: 3, gap: 3 } : S_SPLIT}>
         <div style={S_LEFT} data-cx-left>
           <div style={S_GRID}>
             {g.slots.map((e, i) => (e ? (
               <button key={e.id} type="button" style={tileStyle(cur && cur.id === e.id, tab === 'monsters' && !e.met)} data-cx-tile={e.id}
                 aria-label={e.name} aria-pressed={!!(cur && cur.id === e.id)} onClick={() => pickEntry(e.id)}>
-                <TileArt tab={tab} e={e} px={side ? 26 : 34} />
+                <TileArt tab={tab} e={e} px={side ? 26 : compact ? Math.min(32, Math.max(17, Math.floor((room.h - 92) / 3))) : 34} />
                 {e.badge ? <span style={S_BADGE}>{e.badge}</span> : null}
                 {tab === 'folk' && e.quests ? <span style={{ position: 'absolute', top: 3, left: 3, width: 7, height: 7, borderRadius: '50%', background: COL.xp, boxShadow: `0 0 4px ${COL.xp}` }} data-cx-qdot aria-hidden="true" /> : null}
                 {tab === 'monsters' && e.fresh ? <span style={{ position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: '50%', background: COL.accent }} aria-hidden="true" /> : null}
               </button>
             ) : <div key={'spare' + i} style={S_SPARE} aria-hidden="true" />))}
           </div>
-          <div style={S_PAGER} data-cx-pager={pagerWords(g)}>
+          <div style={compact ? { ...S_PAGER, height: 23 } : S_PAGER} data-cx-pager={pagerWords(g)}>
             <button type="button" style={pagerBtn(g.page <= 0)} disabled={g.page <= 0} aria-label={say(SAY, 'codexGrid.prevPage')} onClick={() => stepGrid(-1)}>{'‹'}</button>
-            <span style={{ fontSize: 11, fontWeight: 850, color: COL.muted, fontVariantNumeric: 'tabular-nums' }}>{pagerWords(g)}</span>
+            <span style={{ fontSize: 11, fontWeight: 850, color: COL.muted, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{pagerWords(g)}</span>
             <button type="button" style={pagerBtn(g.page >= g.pages - 1)} disabled={g.page >= g.pages - 1} aria-label={say(SAY, 'codexGrid.nextPage')} onClick={() => stepGrid(1)}>{'›'}</button>
           </div>
         </div>
-        {cur ? <Card tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} /> : null}
+        {cur ? <Card compact={compact} tiny={tiny} tab={tab} e={cur} side={side} chip={chip} setChip={setChip} back={back.length > 0} backQuest={back.length > 0 && back[back.length - 1].tab === 'quest'} onBack={goBack} link={link} onFull={setFull} onFolkQuest={openFolkQuest} /> : null}
       </div>
     </div>
   );
 }
 
-function Card({ tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest }) {
+function Card({ compact, tiny, tab, e, side, chip, setChip, back, backQuest, onBack, link, onFull, onFolkQuest }) {
   const backBtn = back ? <button type="button" style={miniBtn} data-cx-back={backQuest ? 'quest' : ''} onClick={onBack}>{say(SAY, backQuest ? 'codexGrid.backQuest' : 'codexGrid.back')}</button> : null;
   const head = (art, sub, extra) => (
     <div style={S_HDR}>
@@ -343,13 +346,32 @@ function Card({ tab, e, side, chip, setChip, back, backQuest, onBack, link, onFu
       );
     }
     const p = chipPage(e.loot.map((d) => ({ ...d, on: () => link('items', d.key) })), chip);
+    /* v2.3.7243: the selected monster is already pictured on the left.
+       Spend the space on four readable loot names and their actual odds. */
+    const element = e.chips.find((c) => c.id === 'element');
+    const inlinePager = tiny && !back;
+    const pager = <ChipPager p={p} onStep={(dir) => setChip(stepPage(p.page, dir, p.pages))} />;
     return (
-      <div style={S_CARD(side)} data-cx-card={e.id} data-cx-known={1}>
-        {head(<PetPortrait pet={{ kind: e.kind, stage: 1 }} size={34} />, e.sub.join(' · '),
-          <button type="button" style={miniBtn} data-cx-full-open onClick={() => onFull(e.kind)} aria-label={say(SAY, 'codexGrid.fullPageAria')}>{say(SAY, 'codexGrid.fullPage')}</button>)}
-        {chips(e.chips)}
-        {section(say(SAY, 'codexGrid.lootTable'), p)}
-        <ChipGrid p={p} pic={itemPic} attr="data-cx-drop" />
+      <div style={{ ...S_CARD(side), padding: 4, gap: 2, containerType: 'inline-size' }} data-cx-card={e.id} data-cx-known={1}>
+        <div style={{ ...S_HDR, gap: 3 }}>
+          {backBtn}
+          <div style={{ ...S_NAME, flex: 1, minWidth: 0, fontSize: tiny ? 12 : 14 }} data-cx-name>{e.name}</div>
+          {inlinePager ? pager : null}
+          <button type="button" style={{ ...miniBtn, color: '#ffda89', padding: '0 6px', height: 26 }} data-cx-full-open
+            onClick={() => onFull(e.kind)} aria-label={say(SAY, 'codexGrid.fullPageAria')}>{say(SAY, 'codexGrid.fullPage')}</button>
+        </div>
+        {inlinePager ? null : compact ? (
+          <div style={S_SEC}>
+            <span style={{ ...S_SUB, color: '#c7ddf2' }}>{e.sub.slice(0, 2).join(' · ')}</span>
+            {pager}
+          </div>
+        ) : (
+          <>
+            <div style={{ ...S_SUB, flex: 'none', color: '#bed2e4' }}>{e.sub.join(' · ')}</div>
+            {section(element ? element.text : say(SAY, 'codexGrid.lootTable'), p)}
+          </>
+        )}
+        <ChipGrid p={p} pic={itemPic} attr="data-cx-drop" drops />
       </div>
     );
   }

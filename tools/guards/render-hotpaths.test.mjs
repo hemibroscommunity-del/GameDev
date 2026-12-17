@@ -103,3 +103,15 @@ test('timeOfDay lightingAt avoids array .map allocation and returns valid RGB mu
     assert.ok(Number.isFinite(out.lamp));
   }
 });
+
+test('armour arms stay behind the weapon and hide for both local and peer stand-ins', async () => {
+  const { _findFrontRefIdx, _hideStandInDisplay, _LOCAL_STANDIN_HIDE_KEYS, _PEER_STANDIN_HIDE_KEYS } =
+    await import('../../src/rendering/leaves/entity-render.js');
+  for (const keys of [_LOCAL_STANDIN_HIDE_KEYS, _PEER_STANDIN_HIDE_KEYS]) {
+    const display = { _gearArms: { visible: true }, getChildIndex: () => 7 };
+    assert.equal(_findFrontRefIdx(display, 2), 7);
+    _hideStandInDisplay(display, null, keys, () => {}, true);
+    assert.equal(display._gearArms.visible, false);
+    assert.equal(_findFrontRefIdx(display, 2), 2);
+  }
+});

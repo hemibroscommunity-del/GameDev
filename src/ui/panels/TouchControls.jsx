@@ -167,7 +167,7 @@ export const RKNOB_TRAVEL = 0.6;
 
    The label is the "contextual" half: BroTown stamps rLabelRef's text
    (ATTACK today; HARVEST arrives with the life-skill PR). */
-export function TouchControls(props) {
+export const TouchControls = React.memo(function TouchControls(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef,
     lZoneRef = props.lZoneRef,
@@ -713,4 +713,4 @@ export function TouchControls(props) {
         'data-cue': 'sprite', x: -15, y: -15, width: 30, height: 30,
         viewBox: '0 0 256 256', overflow: 'hidden',
       }, React.createElement('image', { href: '', x: 0, y: 0, width: 256, height: 256 })))))));
-}
+});

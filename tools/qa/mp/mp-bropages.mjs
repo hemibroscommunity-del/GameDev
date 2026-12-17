@@ -85,7 +85,9 @@ const pages = (P) => P.page.evaluate(() => {
       lv: txt(q('[data-bro-level]')),
       xpBar: !!q('.bt-bro3-you progress, .bt-bro3-you [data-xp]') || /\bXP\b/.test(txt(q('.bt-bro3-you')) || ''),
       title: q('[data-bro-title]') ? { id: q('[data-bro-title]').getAttribute('data-bro-title'), text: txt(q('[data-bro-title]')) } : null,
-      nums: [...p.querySelectorAll('[data-bro-num]')].map((e) => ({ k: e.getAttribute('data-bro-num'), v: e.getAttribute('data-v') })),
+      ratings: [...p.querySelectorAll('[data-rating]')].map((e) => txt(e.querySelector('b'))),
+      survival: !!q('[data-bro-survival][aria-pressed="true"]'),
+      nums: [...p.querySelectorAll('[data-bro-num],[data-worn-count]')].map((e) => ({ k: e.getAttribute('data-bro-num') || 'gear', v: e.getAttribute('data-v') || e.getAttribute('data-worn-count') })),
       tiles: [...p.querySelectorAll('[data-bro-skill]')].map((e) => { const b = e.getBoundingClientRect(); return { k: e.getAttribute('data-bro-skill'), held: e.hasAttribute('data-bro-held'), text: txt(e), xpbar: e.getAttribute('data-xpbar'), w: Math.round(b.width), h: Math.round(b.height), onScreen: b.top >= 0 && b.bottom <= innerHeight }; }),
       prow: !!q('[data-bro-progress]'),
       chip: q('[data-bro-pointschip]') ? { n: Number(q('[data-bro-pointschip]').getAttribute('data-bro-pointschip')), sec: q('[data-bro-pointschip]').getAttribute('data-section'),
@@ -145,14 +147,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       ov.face > 0 && ov.name === a.myName && /^LV \d+$/.test(ov.lv || '') && !ov.xpBar && !!ov.title && ov.title.id === 'none' && ov.title.text === 'No title equipped', ov);
     const held = CAT_OF[a.active] || 'sword';
     rec.ok(`...Combat overview: ${(ov.nums || []).map((x) => x.k + ' ' + x.v).join(', ')}`,
-      (ov.nums || []).map((x) => x.k).join() === 'dps,damage,def,gear' && /^\d+\/6$/.test((ov.nums.find((x) => x.k === 'gear') || {}).v || ''), ov.nums);
+      (ov.nums || []).map((x) => x.k).sort().join() === 'damage,def,dps,gear' && /^\d+\/6$/.test((ov.nums.find((x) => x.k === 'gear') || {}).v || ''), ov.nums);
     /* "Equipped" only with a weapon in that slot (the DPS a number, not broStats' dash) */
     const armed = /\d/.test((ov.nums.find((x) => x.k === 'dps') || {}).v || '');
     rec.ok(`...the three mastery tiles, the ${held} in hand lit${armed ? ' and "Equipped"' : ' (none in that hand: no "Equipped")'}, each the XP flight's landing on screen`,
       (ov.tiles || []).map((t) => t.k).join() === 'sword,bow,staff' && ov.tiles.filter((t) => t.held).map((t) => t.k).join() === held
       && ov.tiles.filter((t) => /Equipped/.test(t.text || '')).map((t) => t.k).join() === (armed ? held : '')
       && ov.tiles.every((t) => !!t.xpbar && t.w > 0 && t.onScreen), ov.tiles);
-    rec.ok('...the one progress row', ov.prow, ov.prow);
+    rec.ok('...the Progress shortcut', ov.prow, ov.prow);
     rec.ok(`...no word cut (${(ov.cut || []).join(', ')}), nothing past its edge (${ov.past}), every button touch-action: manipulation (${ov.ta} not), text ${ov.minPx} px or more`,
       (ov.cut || []).length === 0 && ov.past === 0 && ov.ta === 0 && ov.minPx >= 9, ov);
     await shot(P, 'bro-pages-overview');
@@ -165,13 +167,20 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok(`"Details" opens Combat on the weapon in hand (${cb.weapon})`, b.open === 'combat' && cb.weapon === held && cb.picks.filter((x) => x.on).map((x) => x.k).join() === held, { open: b.open, weapon: cb.weapon, picks: cb.picks });
     rec.ok(`...whole, no scroll (${cb.sh} <= ${cb.ch}); its mark lit, the Overview's the back chip`,
       whole(cb) && cb.marks.find((m) => m.on).page === 'combat' && cb.marks.find((m) => m.page === 'overview').back, cb.marks);
-    const gk = (id) => ((cb.groups || []).find((g) => g.id === id) || {}).keys || [];
-    rec.ok(`...Offense ${gk('offense').length}, Survivability ${gk('survive').length}, Mobility ${gk('move').length}: today's thirteen, none lost`,
-      gk('offense').join() === 'damage,dps,aspd,range,crit,critDmg,special,elem' && gk('survive').join() === 'def,armor,dodge,eres' && gk('move').join() === 'move'
-      && STATS.every((k) => cb.cells[k] != null), cb.groups);
-    rec.ok('...the Overview\'s numbers are its cells\'', ov.nums.filter((x) => x.k !== 'gear').every((x) => cb.cells[x.k] === x.v), { nums: ov.nums, cells: cb.cells });
+    const gk = (page, id) => ((page.groups || []).find((g) => g.id === id) || {}).keys || [];
+    rec.ok('Combat has the eight weapon stats and a separate Survival control',
+      gk(cb, 'offense').join() === 'damage,dps,aspd,range,crit,critDmg,special,elem' && !cb.survival && cb.groups.length === 1, cb.groups);
+    rec.ok('The held ratings match between Overview and Combat',
+      ov.ratings.join() === cb.ratings.join() && (!ov.ratings.length || (ov.ratings.length === 3 && ov.ratings.every(Boolean))), cb.ratings);
     rec.ok(`...no word cut (${(cb.cut || []).join(', ')}), nothing past its edge, text ${cb.minPx} px or more`, (cb.cut || []).length === 0 && cb.past === 0 && cb.ta === 0 && cb.minPx >= 9, cb);
     await shot(P, 'bro-pages-combat');
+    await touch(P, '[data-bro-survival]');
+    const body = (await pages(P)).combat;
+    rec.ok('Survival is a character view with no weapon selected', whole(body) && body.survival && !body.weapon
+      && !body.picks.some((x) => x.on) && gk(body, 'survive').join() === 'def,armor,dodge,eres' && gk(body, 'move').join() === 'move'
+      && body.groups.length === 2 && STATS.every((key) => (body.cells[key] ?? cb.cells[key]) != null), body);
+    rec.ok('Overview uses the same stats', ov.nums.filter((x) => x.k !== 'gear').every((x) => (cb.cells[x.k] ?? body.cells[x.k]) === x.v), ov.nums);
+    await shot(P, 'bro-pages-survival');
     const pickTo = held === 'bow' ? 'sword' : 'bow';
     await touch(P, `[data-bro-pick="${pickTo}"]`);
     await P.page.waitForTimeout(600);

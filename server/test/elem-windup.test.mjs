@@ -156,9 +156,22 @@ const BODY = { R: 32, H: 40, k: 1 };
 /* ── 6. the wiring ── */
 {
   const ent = R('src/rendering/systems/entityRenderer.js');
-  const wf = ent.slice(ent.indexOf('const _windupFx = () => {'), ent.indexOf("try { _windupFx(); }"));
-  check('6: the entity renderer stamps a monster it drew winding up (after the end, before the throb)',
-    /if \(now >= until\) \{[\s\S]*?return;\s*\}[\s\S]*?m\._tgSeen = now;[\s\S]*?const from = m\._tgFrom/.test(wf), wf.slice(0, 400));
+  /* v2.3.7193: exercise the same hoisted helper the draw loop invokes. */
+  const begin = ent.indexOf('function _applyMonsterWindupFx(');
+  const wf = ent.slice(begin, ent.indexOf('\n}', begin) + 2);
+  check('6: the draw loop still calls the windup helper', begin >= 0 &&
+    /try\s*\{\s*_applyMonsterWindupFx\(m, display, now, _mk\)/.test(ent));
+  const apply = new Function(wf + '\nreturn _applyMonsterWindupFx;')();
+  const m = { _tgUntil: 1000, _tgFrom: 100 };
+  let seenAtScale;
+  const display = { scale: { x: 1, set(k) { this.x = k; seenAtScale = m._tgSeen; } } };
+  apply(m, display, 500, 1);
+  check('6: a monster is stamped this frame before its throb', seenAtScale === 500 && display.scale.x > 1);
+  apply(m, display, 1000, 1);
+  check('6: an expired windup clears the throb without a new stamp',
+    m._tgSeen === 500 && !m._tgUntil && !m._tgFrom && display.scale.x === 1);
+  apply(m, display, 1010, 1);
+  check('6: an idle monster gets no windup stamp', m._tgSeen === 500);
   const fx = R('src/rendering/systems/effectsRenderer.js');
   check('6: the effects renderer makes it on the projectiles layer (over what stands: a monster south of you is drawn over the particles), draws it each frame and clears it with the zone',
     /this\._elemWindup = new ElemWindupFx\(this\.projectileLayer\)/.test(fx) && /this\._elemWindup\.update\(S, now\)/.test(fx) && /this\._elemWindup\.clear\(\)/.test(fx));

@@ -82,6 +82,7 @@ import { GESTURE_CUE_SPRITES, gestureCueFace, gestureIdle, extractionMeter01, DE
 import { isTapLock, engagedStance, bodyFacesLock } from '@/game/targeting.js';   /* v2.3.6551: bodyFacesLock, the body faces mode 5's latched lock */ /* v2.3.2251: the target is acquired automatically; a tap is the only deliberate pick.  v2.3.2260: autoAcquires dropped with the forced-live line it gated -- visibility is input-driven now, not weapon-driven */
 import { discHeld, discHoldProbe } from '@/game/controlVisibility.js'; /* v2.3.2246: the discs hide themselves unless onboarding is pointing at one */
 import { statsUpdateSig, findClosestGatherNode } from '@/networking/rpgSync.js'; /* v2.3.7181: out-of-line stats sig & distance-first gather scan */
+import { monBlockScan, monPushOut, hasNearbyLiveMonster, hasMonsterUnderRect, compactGroundLoot } from '@/game/loopScratch.js'; /* v2.3.7198: zero-alloc 60 Hz collision, monster presence, and in-place loot compaction */
 
 /* ═══ v2.3.2260: A JOYSTICK YOU HAVE JUST USED STAYS ON SCREEN ═══
  * Owner: "Regardless of which weapon is equipped, Make the joysticks both each
@@ -150,7 +151,7 @@ import { warmRoom } from '@/game/buildingRooms.js';   /* v2.3.3258 */
 import { roomIdFor } from '@/data/buildingRooms.js';   /* v2.3.3258 */
 import { ClanInviteCard } from './panels/ClanInviteCard.jsx';            /* v2.3.3066: a clan invite you can take up */
 import { StoreToast } from './mobile/StoreToast.jsx';   /* v2.3.2476: "your thing sold" */
-import { Menus3Panel } from './menus3/Menus3Panel.jsx';   /* v2.3.6860 (card MN step 1) */
+import { Menus3Host } from './menus3/Menus3Host.jsx';   /* v2.3.7196 (PERF) */
 import { menus3HitTick } from './menus3/menus3Hit.js';   /* v2.3.6860 */
 import { menus3CamShift, menus3Active, menus3Go } from './menus3/menus3Wire.js';
 import { menus3StationGate } from './menus3/menus3Wire.js';   /* v2.3.6872: a station's door opens its Counter under ?menus3 (card MN step 13) */   /* v2.3.6861: the camera's shift for the open panel (card MN step 4); v2.3.6864: + the Roster's roads (step 10) */
@@ -189,6 +190,7 @@ import { checkWitnesses, noteCheckActed, EMPTIED_NEED, CANVAS_CHECK_OFF } from '
 const OWED_REBUILD_OFF = (function () { try { return sw('owedrebuild'); } catch (e) { return false; } })();   /* v2.3.5342: the page's one reader (game/switches.js) */
 import { markWorldIn, skipTutorial, worldInMs } from '@/ui/onboardingPace.js'; /* v2.3.2766: one onboarding voice at a time; v2.3.2890 + the welcome plate's Skip tutorial */
 import { BUILD_INFO } from './BuildBadge.jsx';
+import { assetUrl } from '@/game/assetUrl.js';   /* v2.3.6745: the creator's thumbnails at their files' versions (card KEEP part 6) */
 import { pushHudPopup } from './XpFlyOverlay.jsx';
 /* v2.3.6244: the door prompt's placing over the bro's head (v2.3.4303) is ui/doorPrompt.js now (card HB PR 5) */
 import { placeOverHead } from './doorPrompt.js';
@@ -2767,12 +2769,14 @@ export var BroTown = function BroTown(_ref0) {
    * onError falls back to thumb.png rather than leaving a broken tile.  All 49
    * traits have southwest art today and the generator asserts it (--check), but
    * a trait added without it should look old, not broken. */
-  var _thumbSrc = function (cat, id) { return '/sprites/traits/' + cat + '/' + id + '/thumb-sw.png?v=' + BUILD_INFO.version; };
+  /* v2.3.6745 (card KEEP part 6): each at its file's version (assetUrl), not BUILD_INFO.version (package.json's
+     hand-kept 2.3.2324, which a redrawn thumbnail never moved: a phone kept the old one); /sprites/traits/ kept a year */
+  var _thumbSrc = function (cat, id) { return assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb-sw.png'); };
   var _thumbFallback = function (e, cat, id) {
     var el = e && e.currentTarget;
     if (!el || el.dataset.fellBack) return;
     el.dataset.fellBack = '1';
-    el.src = '/sprites/traits/' + cat + '/' + id + '/thumb.png?v=' + BUILD_INFO.version;
+    el.src = assetUrl('/sprites/traits/' + cat + '/' + id + '/thumb.png');
   };
   var _swatchTile = function (opt, selId, onSet, size, thumbCat, thumbItem) {
     /* The 'default' option = keep the item's original color (no recolor).
@@ -4899,7 +4903,7 @@ export var BroTown = function BroTown(_ref0) {
         if (!S._frameCount) S._frameCount = 0;
         S._frameCount++;
         /* the rate changed: the steady step's mean is of the old rate's frames, so it starts again */
-        if (_framePacer) { var _pe = _framePacer.read().every; if (_pe !== _paceEvery) { _paceEvery = _pe; if (_frameClock) _frameClock.reset(); } }
+        if (_framePacer) { var _pe = _framePacer.every(); if (_pe !== _paceEvery) { _paceEvery = _pe; if (_frameClock) _frameClock.reset(); } }
 
         /* ── Slow-frame diagnostic ── flags any frame whose delta from
            the previous one exceeds the 60-fps budget by a meaningful
@@ -4907,8 +4911,8 @@ export var BroTown = function BroTown(_ref0) {
            dips can be correlated with monster count, damage-number
            churn, open minigames, etc.  Throttled to one log per 500 ms
            and to the worst frame seen in that window so the console
-           isn't spammed during a sustained dip.  Toggle off at runtime
-           with `window.__btPerf = false`. */
+           isn't spammed during a sustained dip.  Toggle on at runtime
+           with `window.__btPerfLog = true`. */
         var _perfNow = performance.now();
         if (!S._perf) S._perf = { prevT: _perfNow, slowLastT: 0, worstMs: 0, worstFps: 60, slowFrameCount: 0, totalSlow: 0 };
         var _perfDelta = _perfNow - S._perf.prevT;
@@ -4957,7 +4961,7 @@ export var BroTown = function BroTown(_ref0) {
           }
           S._perf.slowFrameCount++;
         }
-        if (window.__btPerf !== false && _perfNow - S._perf.slowLastT > 500 && S._perf.worstMs > 0) {
+        if (window.__btPerfLog && window.__btPerf !== false && _perfNow - S._perf.slowLastT > 500 && S._perf.worstMs > 0) {
            
           console.warn('[bt-perf]', {
             frameMs: +S._perf.worstMs.toFixed(1),
@@ -5746,45 +5750,9 @@ export var BroTown = function BroTown(_ref0) {
            (fodder 40, fireGoblin 28, mummy/skeleton 48, snowman 19); the
            variant radius covers the visible torso without intruding on the
            45 px attack ring. */
-        var _monBody = function (_m) {
-          var _arch = _m.archetype || _m.type;
-          var _off = _arch === 'fodder' ? 40
-            : _arch === 'snowman' ? 19
-            : _arch === 'fireGoblin' ? 28
-            : _arch === 'mummy' ? 48
-            : _arch === 'skeleton' ? 60   /* v2.3.2229: 1.25x with the sprite */
-            : 0;
-          var _r = _arch === 'snowman' ? 13
-            : _arch === 'fodder' ? 8
-            : MONSTER_VARIANTS[_arch] ? 14
-            : 32;
-          /* v2.3.4862: the dunes' depth factor (v2.3.2790) is gone with the old map */
-          return { by: _m.y - _off, r: _r };
-        };
         var hsM = hs;
         var _monBlock = function (curX, curY, px, py) {
-          var ms = S.monsters;
-          if (!ms) return false;
-          for (var _mi = 0; _mi < ms.length; _mi++) {
-            var _m = ms[_mi];
-            if (!_m || !_m.alive) continue;
-            /* v2.3.2244 (post-review): a snow pile (or a slime mid-swell) is
-               not a wall.  It is intangible to your attacks by rule, and the
-               pile now hurts to TOUCH -- a body-block that held you at arm's
-               length would make that contact reachable only when he moves
-               into you, never when you move into him.  Walk over it; the
-               worker charges the touch. */
-            if (isIntangible(_m)) continue;
-            var _b = _monBody(_m);
-            var _rr = _b.r + hsM;
-            var _ndx = px - _m.x, _ndy = py - _b.by;
-            var _nd2 = _ndx * _ndx + _ndy * _ndy;
-            if (_nd2 < _rr * _rr) {
-              var _cdx = curX - _m.x, _cdy = curY - _b.by;
-              if (_nd2 < _cdx * _cdx + _cdy * _cdy) return true; /* moving deeper in */
-            }
-          }
-          return false;
+          return monBlockScan(S.monsters, curX, curY, px, py, hsM, isIntangible, MONSTER_VARIANTS);
         };
         /* v2.3.1500: resources are solid, same shape of rule as _monBlock --
            per-axis so you slide around them, and only blocking motion that
@@ -5814,8 +5782,8 @@ export var BroTown = function BroTown(_ref0) {
           }
           return false;
         };
-        if (!isSolid(nx - hs, P.y - hs) && !isSolid(nx + hs, P.y - hs) && !isSolid(nx - hs, P.y + hs) && !isSolid(nx + hs, P.y + hs) && !_monBlock(P.x, P.y, nx, P.y) && !_nodeBlock(P.x, P.y, nx, P.y) && !propFeetBlocked(P.x, P.y, nx, P.y, hs)) P.x = nx;   /* v2.3.2748: + the feet */
-        if (!isSolid(P.x - hs, ny - hs) && !isSolid(P.x + hs, ny - hs) && !isSolid(P.x - hs, ny + hs) && !isSolid(P.x + hs, ny + hs) && !_monBlock(P.x, P.y, P.x, ny) && !_nodeBlock(P.x, P.y, P.x, ny) && !propFeetBlocked(P.x, P.y, P.x, ny, hs)) P.y = ny;
+        if (nx !== P.x && !isSolid(nx - hs, P.y - hs) && !isSolid(nx + hs, P.y - hs) && !isSolid(nx - hs, P.y + hs) && !isSolid(nx + hs, P.y + hs) && !_monBlock(P.x, P.y, nx, P.y) && !_nodeBlock(P.x, P.y, nx, P.y) && !propFeetBlocked(P.x, P.y, nx, P.y, hs)) P.x = nx;   /* v2.3.2748: + the feet */
+        if (ny !== P.y && !isSolid(P.x - hs, ny - hs) && !isSolid(P.x + hs, ny - hs) && !isSolid(P.x - hs, ny + hs) && !isSolid(P.x + hs, ny + hs) && !_monBlock(P.x, P.y, P.x, ny) && !_nodeBlock(P.x, P.y, P.x, ny) && !propFeetBlocked(P.x, P.y, P.x, ny, hs)) P.y = ny;
         /* Apply ice slide */
         if (S._slideVx || S._slideVy) {
           /* v2.3.1769: _slideVx is a velocity in px per 60fps-frame (it is
@@ -5824,8 +5792,8 @@ export var BroTown = function BroTown(_ref0) {
           var _slideDt = S._dtScale || 1;
           var sx = P.x + (S._slideVx || 0) * _slideDt,
             sy = P.y + (S._slideVy || 0) * _slideDt;
-          if (!isSolid(sx - hs, P.y - hs) && !isSolid(sx + hs, P.y + hs) && !_monBlock(P.x, P.y, sx, P.y) && !_nodeBlock(P.x, P.y, sx, P.y) && !propFeetBlocked(P.x, P.y, sx, P.y, hs)) P.x = sx;
-          if (!isSolid(P.x - hs, sy - hs) && !isSolid(P.x + hs, sy + hs) && !_monBlock(P.x, P.y, P.x, sy) && !_nodeBlock(P.x, P.y, P.x, sy) && !propFeetBlocked(P.x, P.y, P.x, sy, hs)) P.y = sy;
+          if (sx !== P.x && !isSolid(sx - hs, P.y - hs) && !isSolid(sx + hs, P.y + hs) && !_monBlock(P.x, P.y, sx, P.y) && !_nodeBlock(P.x, P.y, sx, P.y) && !propFeetBlocked(P.x, P.y, sx, P.y, hs)) P.x = sx;
+          if (sy !== P.y && !isSolid(P.x - hs, sy - hs) && !isSolid(P.x + hs, sy + hs) && !_monBlock(P.x, P.y, P.x, sy) && !_nodeBlock(P.x, P.y, P.x, sy) && !propFeetBlocked(P.x, P.y, P.x, sy, hs)) P.y = sy;
         }
         /* ═══ v2.3.2996: A MUMMY'S GUST SHOVES YOU ═══
            Owner: "From desert winds mummy an air icon that blows the character
@@ -5838,8 +5806,8 @@ export var BroTown = function BroTown(_ref0) {
           var _gs = _playerDead ? (S._gust = null) : gustStep(S, Date.now());
           if (_gs) {
             var gx = P.x + _gs.x, gy = P.y + _gs.y;
-            if (!isSolid(gx - hs, P.y - hs) && !isSolid(gx + hs, P.y + hs) && !_monBlock(P.x, P.y, gx, P.y) && !_nodeBlock(P.x, P.y, gx, P.y) && !propFeetBlocked(P.x, P.y, gx, P.y, hs)) P.x = gx;
-            if (!isSolid(P.x - hs, gy - hs) && !isSolid(P.x + hs, gy + hs) && !_monBlock(P.x, P.y, P.x, gy) && !_nodeBlock(P.x, P.y, P.x, gy) && !propFeetBlocked(P.x, P.y, P.x, gy, hs)) P.y = gy;
+            if (gx !== P.x && !isSolid(gx - hs, P.y - hs) && !isSolid(gx + hs, P.y + hs) && !_monBlock(P.x, P.y, gx, P.y) && !_nodeBlock(P.x, P.y, gx, P.y) && !propFeetBlocked(P.x, P.y, gx, P.y, hs)) P.x = gx;
+            if (gy !== P.y && !isSolid(P.x - hs, gy - hs) && !isSolid(P.x + hs, gy + hs) && !_monBlock(P.x, P.y, P.x, gy) && !_nodeBlock(P.x, P.y, P.x, gy) && !propFeetBlocked(P.x, P.y, P.x, gy, hs)) P.y = gy;
           }
         }
         /* v2.3.3994: the climb's end, a face-crossing jump's landing (a miss
@@ -5870,22 +5838,8 @@ export var BroTown = function BroTown(_ref0) {
            as being shouldered aside, and stays far under the server's
            anti-teleport allowance. */
         if (S.monsters) {
-          for (var _pmi = 0; _pmi < S.monsters.length; _pmi++) {
-            var _pm = S.monsters[_pmi];
-            if (!_pm || !_pm.alive) continue;
-            var _pb = _monBody(_pm);
-            var _pdx = P.x - _pm.x, _pdy = P.y - _pb.by;
-            var _pd2 = _pdx * _pdx + _pdy * _pdy;
-            var _prr = _pb.r + hsM;
-            if (_pd2 > 0.01 && _pd2 < _prr * _prr) {
-              var _pd = Math.sqrt(_pd2);
-              var _pushX = P.x + (_pdx / _pd) * 2;
-              var _pushY = P.y + (_pdy / _pd) * 2;
-              if (!isSolid(_pushX - hs, P.y - hs) && !isSolid(_pushX + hs, P.y + hs)) P.x = _pushX;
-              if (!isSolid(P.x - hs, _pushY - hs) && !isSolid(P.x + hs, _pushY + hs)) P.y = _pushY;
-              break; /* one shove per frame is enough */
-            }
-          }
+          var _pushPt = monPushOut(S.monsters, P.x, P.y, hsM, isSolid, MONSTER_VARIANTS);
+          if (_pushPt) { P.x = _pushPt[0]; P.y = _pushPt[1]; }
         }
         var _zone = ZONES[S.currentZone];
         var ZONE_W = _zone.w * TILE,
@@ -6168,17 +6122,8 @@ export var BroTown = function BroTown(_ref0) {
           /* v2.3.7041: S._btnFree, the harvest's gate without a node (no lock, no monster near), kept for
              Attack beside a pine with no axe (game/nodeSeen.js pressWithoutTool); written with _monNear, in
              these lines, BroTown's being full (four-lines) and the _btnHarvest line pinned (context-button 6b) */
-          var _monNear = (S._btnFree = !_lockHeld, false);
-          if (S.monsters && S.player) {
-            var _mR = DATA.TARGET_PERIMETER_PX || 220;
-            for (var _mi = 0; _mi < S.monsters.length; _mi++) {
-              var _mm = S.monsters[_mi];
-              if (!_mm || !_mm.alive) continue;
-              if (typeof _mm.curHp === 'number' && _mm.curHp <= 0) continue;
-              var _mdx = _mm.x - S.player.x, _mdy = _mm.y - S.player.y;
-              if (_mdx * _mdx + _mdy * _mdy <= _mR * _mR) { S._btnFree = !(_monNear = true); break; }
-            }
-          }
+          var _monNear = !!(S.monsters && S.player && hasNearbyLiveMonster(S.monsters, S.player.x, S.player.y, DATA.TARGET_PERIMETER_PX || 220));
+          S._btnFree = !(_lockHeld || _monNear);
           S._btnHarvest = !!(S._nearNode && !_lockHeld && !_monNear);
           var _harvestCtx = S._btnHarvest && !_ctxHv;   /* v2.3.6922: _ctxHv */   /* v2.3.6550: today's condition stays S._btnHarvest (the button under the node reads it); Attack's look leaves it in mode 5 */
           /* ═══ v2.3.3105: WHEN A TAP WOULD JUMP, THE STICK SAYS SO ═══
@@ -6666,19 +6611,7 @@ export var BroTown = function BroTown(_ref0) {
               });
             }
             if (_grc) {
-              var _gsx = S._worldScaleX || 1, _gsy = S._worldScaleY || 1;
-              var _gcx = S.camera.x, _gcy = S.camera.y;
-              for (var _gi = 0; _gi < S.monsters.length; _gi++) {
-                var _gm = S.monsters[_gi];
-                if (!_gm || !_gm.alive) continue;
-                if (typeof _gm.curHp === 'number' && _gm.curHp <= 0) continue;
-                var _gwx = (typeof _gm.renderX === 'number' && isFinite(_gm.renderX)) ? _gm.renderX : _gm.x;
-                if (typeof _gwx !== 'number' || !isFinite(_gwx)) continue;
-                var _gpx = (_gwx - _gcx) * _gsx;
-                if (_gpx < _grc.l || _gpx > _grc.r) continue;
-                var _gpy = (DATA.monsterBodyY(_gm) - _gcy) * _gsy;
-                if (_gpy >= _grc.t && _gpy <= _grc.b) { _ghost = true; break; }
-              }
+              _ghost = hasMonsterUnderRect(S.monsters, _grc, S.camera.x, S.camera.y, S._worldScaleX || 1, S._worldScaleY || 1, DATA.monsterBodyY);
             }
           }
           S._discGhost = _ghost;   /* probe: __btDiscGhost, mp-joyfade / mp-btnlayout */
@@ -7261,11 +7194,12 @@ export var BroTown = function BroTown(_ref0) {
             if (petPlaceBad(S._petX, S._petY)) { S._petX = P.x - 30; S._petY = P.y + 20; }
 
             /* AUTO-LOOT — pet collects nearby ground loot */
-            /* v2.3.7181: skip when groundLoot is empty (zero per-frame array allocation) */
+            /* v2.3.7198: in-place compaction preserves S.groundLoot identity & allocates zero arrays */
             if (S.groundLoot && S.groundLoot.length) {
-              S.groundLoot = S.groundLoot.filter(function (loot) {
-                var ld = Math.sqrt(Math.pow(S._petX - loot.x, 2) + Math.pow(S._petY - loot.y, 2));
-                if (ld < PET_LOOT_RADIUS && Date.now() > (loot.ts || 0) + 500) {
+              var _petLootNow = Date.now();
+              compactGroundLoot(S.groundLoot, function (loot) {
+                var _ldx = S._petX - loot.x, _ldy = S._petY - loot.y;
+                if (_ldx * _ldx + _ldy * _ldy < PET_LOOT_RADIUS * PET_LOOT_RADIUS && _petLootNow > (loot.ts || 0) + 500) {
                   /* v2.3.1200: server-authoritative vacuum.  The self-
                      credit below was pure theatre for worker-owned
                      piles — the player_state echo stomped every coin
@@ -7286,7 +7220,7 @@ export var BroTown = function BroTown(_ref0) {
                        I am dying: it asked for my own death pile at my feet,
                        was refused 'dead' and asked again every round trip for
                        the five seconds (sweep 2026-11-03, V22 G4-15). */
-                    if (!mayAsk(loot, S.myId, Date.now(), { dying: !!S._dying })) return true;
+                    if (!mayAsk(loot, S.myId, _petLootNow, { dying: !!S._dying })) return true;
                     /* v2.3.3473: never your own drop (game/itemDrop.js) -- you
                        put it down; the pet at your heels would hand it straight
                        back.  Walking onto it still takes it back. */
@@ -7315,12 +7249,12 @@ export var BroTown = function BroTown(_ref0) {
                        watchdog; the worker settles the race for us (the
                        loser gets already-claimed / no-pile, which the
                        reject handler now drops the local pile on). */
-                    if (loot._petPickupPending && loot._petSentAt && Date.now() - loot._petSentAt > 5000) {
+                    if (loot._petPickupPending && loot._petSentAt && _petLootNow - loot._petSentAt > 5000) {
                       loot._petPickupPending = false;
                     }
                     if (!loot._petPickupPending) {
                       loot._petPickupPending = true;
-                      loot._petSentAt = Date.now();
+                      loot._petSentAt = _petLootNow;
                       if (S.channel) {
                         try { act('loot_pickup', { lootId: loot.lootId, zone: S.currentZone, viaPet: true }); } catch (e) {}   /* v2.3.5192: through the action door (actions.js) */
                       }
@@ -13751,7 +13685,7 @@ export var BroTown = function BroTown(_ref0) {
       color: '#D8A94D',
       marginTop: 4
     }
-  }, collectMsg.text)), React.createElement(ActiveWarBanner, { stateRef: stateRef }), React.createElement(EndedWarBanner, { stateRef: stateRef }), /*#__PURE__*/React.createElement(StoreToast, null) /* v2.3.2476 */, /*#__PURE__*/React.createElement(WorldMapOverlay, { stateRef: stateRef }) /* v2.3.2966: the Wheel's world map, opened from its minimap */, /*#__PURE__*/React.createElement(Menus3Panel, { rpgState: rpgState, stateRef: stateRef }) /* v2.3.6860: the new menus' panel (card MN step 1); v2.3.6861: the Bag reads the record (step 4) */, null /* v2.3.1333: bt-exit-fab retired — logout lives in the ZoneHeader rail chip (GameApp), now with confirmation */, showGuildPanel && rpgState && /*#__PURE__*/React.createElement(GuildPanel, { rpgState: rpgState, guildSkill: guildSkill, setGuildSkill: setGuildSkill, setRpgState: setRpgState, setShowGuildPanel: setShowGuildPanel, stateRef: stateRef }), showFeedback && /*#__PURE__*/React.createElement(FeedbackPanel, { stateRef: stateRef, feedbackTab: feedbackTab, setFeedbackTab: setFeedbackTab, feedbackCategory: feedbackCategory, setFeedbackCategory: setFeedbackCategory, feedbackTopic: feedbackTopic, setFeedbackTopic: setFeedbackTopic, feedbackText: feedbackText, setFeedbackText: setFeedbackText, feedbackSort: feedbackSort, setFeedbackSort: setFeedbackSort, feedbackTickets: feedbackTickets, setFeedbackTickets: setFeedbackTickets, feedbackSubmitCategory: feedbackSubmitCategory, setFeedbackSubmitCategory: setFeedbackSubmitCategory, feedbackSubmitTopic: feedbackSubmitTopic, setFeedbackSubmitTopic: setFeedbackSubmitTopic, setShowFeedback: setShowFeedback }), showLeaderboard && /*#__PURE__*/React.createElement(LeaderboardPanel, { stateRef: stateRef, leaderboardTab: leaderboardTab, setLeaderboardTab: setLeaderboardTab, setRpgState: setRpgState, setShowLeaderboard: setShowLeaderboard }), showEncyclopedia && /*#__PURE__*/React.createElement(EncyclopediaPanel, { encyclopediaTab: encyclopediaTab, setEncyclopediaTab: setEncyclopediaTab, setShowEncyclopedia: setShowEncyclopedia }), showPetHouse && rpgState && /*#__PURE__*/React.createElement(PetHousePanel, { rpgState: rpgState, stateRef: stateRef, petHouseTab: petHouseTab, setPetHouseTab: setPetHouseTab, petEvolve1: petEvolve1, setPetEvolve1: setPetEvolve1, petEvolve2: petEvolve2, setPetEvolve2: setPetEvolve2, setRpgState: setRpgState, setShowPetHouse: setShowPetHouse }), showFurniture && rpgState && /*#__PURE__*/React.createElement(FurniturePanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowFurniture: setShowFurniture }), showDungeonCreator && dungeonCreator && rpgState && /*#__PURE__*/React.createElement(DungeonCreatorPanel, { rpgState: rpgState, stateRef: stateRef, dungeonCreator: dungeonCreator, setDungeonCreator: setDungeonCreator, dungeonCreatorTab: dungeonCreatorTab, setDungeonCreatorTab: setDungeonCreatorTab, setRpgState: setRpgState, setShowDungeonCreator: setShowDungeonCreator }), showStatScreen && rpgState && /*#__PURE__*/React.createElement(StatScreenPanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowStatScreen: setShowStatScreen }), buildingPanel && rpgState && /*#__PURE__*/React.createElement("div", {
+  }, collectMsg.text)), React.createElement(ActiveWarBanner, { stateRef: stateRef }), React.createElement(EndedWarBanner, { stateRef: stateRef }), /*#__PURE__*/React.createElement(StoreToast, null) /* v2.3.2476 */, /*#__PURE__*/React.createElement(WorldMapOverlay, { stateRef: stateRef }) /* v2.3.2966: the Wheel's world map, opened from its minimap */, menus3Active() && /*#__PURE__*/React.createElement(Menus3Host, { rpgState: rpgState, stateRef: stateRef }) /* v2.3.6860: the new menus' panel (card MN step 1); v2.3.6861: the Bag reads the record (step 4) */, null /* v2.3.1333: bt-exit-fab retired — logout lives in the ZoneHeader rail chip (GameApp), now with confirmation */, showGuildPanel && rpgState && /*#__PURE__*/React.createElement(GuildPanel, { rpgState: rpgState, guildSkill: guildSkill, setGuildSkill: setGuildSkill, setRpgState: setRpgState, setShowGuildPanel: setShowGuildPanel, stateRef: stateRef }), showFeedback && /*#__PURE__*/React.createElement(FeedbackPanel, { stateRef: stateRef, feedbackTab: feedbackTab, setFeedbackTab: setFeedbackTab, feedbackCategory: feedbackCategory, setFeedbackCategory: setFeedbackCategory, feedbackTopic: feedbackTopic, setFeedbackTopic: setFeedbackTopic, feedbackText: feedbackText, setFeedbackText: setFeedbackText, feedbackSort: feedbackSort, setFeedbackSort: setFeedbackSort, feedbackTickets: feedbackTickets, setFeedbackTickets: setFeedbackTickets, feedbackSubmitCategory: feedbackSubmitCategory, setFeedbackSubmitCategory: setFeedbackSubmitCategory, feedbackSubmitTopic: feedbackSubmitTopic, setFeedbackSubmitTopic: setFeedbackSubmitTopic, setShowFeedback: setShowFeedback }), showLeaderboard && /*#__PURE__*/React.createElement(LeaderboardPanel, { stateRef: stateRef, leaderboardTab: leaderboardTab, setLeaderboardTab: setLeaderboardTab, setRpgState: setRpgState, setShowLeaderboard: setShowLeaderboard }), showEncyclopedia && /*#__PURE__*/React.createElement(EncyclopediaPanel, { encyclopediaTab: encyclopediaTab, setEncyclopediaTab: setEncyclopediaTab, setShowEncyclopedia: setShowEncyclopedia }), showPetHouse && rpgState && /*#__PURE__*/React.createElement(PetHousePanel, { rpgState: rpgState, stateRef: stateRef, petHouseTab: petHouseTab, setPetHouseTab: setPetHouseTab, petEvolve1: petEvolve1, setPetEvolve1: setPetEvolve1, petEvolve2: petEvolve2, setPetEvolve2: setPetEvolve2, setRpgState: setRpgState, setShowPetHouse: setShowPetHouse }), showFurniture && rpgState && /*#__PURE__*/React.createElement(FurniturePanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowFurniture: setShowFurniture }), showDungeonCreator && dungeonCreator && rpgState && /*#__PURE__*/React.createElement(DungeonCreatorPanel, { rpgState: rpgState, stateRef: stateRef, dungeonCreator: dungeonCreator, setDungeonCreator: setDungeonCreator, dungeonCreatorTab: dungeonCreatorTab, setDungeonCreatorTab: setDungeonCreatorTab, setRpgState: setRpgState, setShowDungeonCreator: setShowDungeonCreator }), showStatScreen && rpgState && /*#__PURE__*/React.createElement(StatScreenPanel, { rpgState: rpgState, stateRef: stateRef, setRpgState: setRpgState, setShowStatScreen: setShowStatScreen }), buildingPanel && rpgState && /*#__PURE__*/React.createElement("div", {
     className: "bt-inspect",
     /* v2.3.2826: the Blacksmith sits LOW with a light scrim, so the smith
        is seen working above it (game/smithing.js) -- every other building
@@ -15416,8 +15350,10 @@ export var BroTown = function BroTown(_ref0) {
     style: { display: 'block', fontSize: 10.5, fontWeight: 600, opacity: 0.9, marginTop: 1 }
   }, wheelDungeonDoorLine(stateRef.current, nearWheelDoor))),
   /* v2.3.3136: the bed you stand at on your farm, its next step as a button
-     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx */
-  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hidden: buildingPanel !== null || !!showPetHouse }),
+     (and the seed it plants) -- ui/mobile/FarmBedPrompt.jsx.  v2.3.7300 (card
+     PRM): what is open, for the prompt layer to stand aside (game/promptLayer.js
+     promptHidden: a card, a trade, a window; the menu review's 183, 188, 189) */
+  /*#__PURE__*/React.createElement(FarmBedPrompt, { stateRef: stateRef, hide: { window: _anyPanelOpen, building: buildingPanel !== null, petHouse: !!showPetHouse, card: !!inspectPlayer, trade: !!(trade2 || incomingTrade || showTrade), duel: !!duelRequest } }),
   ((_stateRef$current54 = stateRef.current) === null || _stateRef$current54 === void 0 ? void 0 : _stateRef$current54._nearPetHouse) && !showPetHouse && /*#__PURE__*/React.createElement("button", {
     className: "bt-interact-prompt",
     style: {

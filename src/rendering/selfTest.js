@@ -40,6 +40,7 @@
    reads its failures); the render texture's class is handed in by the
    program's file (selfDraw). */
 import { beforeDraw } from '../game/framePacer.js';
+import { noteSelfTest } from '../game/loadTimes.js';   /* v2.3.6765: the colour programs' verdict, in the Test panel's Loading times */
 import { swValue } from '../game/switches.js';   /* v2.3.5234: `?selftest`, through the page's one reader (card T, v2.3.5306) */
 
 /* the known picture: 16 x 16 colour numbers 0..3 in a pattern that tells a
@@ -391,11 +392,13 @@ export function selfCheck(name, got, want, ms = 0, tol = 2) {
   try { off = selfDiff(got, want, tol); } catch (e) { off = Infinity; }
   const f = forced(name);
   if (!got && !f) {
+    if (name === 'palette') noteSelfTest('unread');   /* v2.3.6765 */
     _res[name] = { result: 'unread', why: 'nothing read back: the program kept as today', ms: Math.round(ms * 100) / 100, off: null };
     _ms += ms;
     return true;
   }
   const pass = off === 0 && !f;
+  if (name === 'palette') noteSelfTest(f ? 'forced' : pass ? 'pass' : 'fail');   /* v2.3.6765 */
   _res[name] = { result: f ? 'forced' : pass ? 'pass' : 'fail', why: f ? 'the address (?selftest=fail)' : pass ? null : (got ? off + ' of ' + (want.length / 4) + ' pixels wrong' : 'nothing read back'), ms: Math.round(ms * 100) / 100, off: off === Infinity ? null : off };
   _ms += ms;
   return pass;
@@ -403,6 +406,7 @@ export function selfCheck(name, got, want, ms = 0, tol = 2) {
 /** A program not tested here (switched off, not built on this device): said, never in `self`. */
 export function selfSkip(name, why) {
   if (!_res[name]) _res[name] = { result: 'skipped', why: String(why || ''), ms: 0, off: null };
+  if (name === 'palette') noteSelfTest('skipped');   /* v2.3.6765 */
 }
 /** The programs that failed their test (forced included): the report's `self`. */
 export function selfFailures() {

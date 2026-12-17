@@ -167,4 +167,3 @@ export function hidePeerBowSet(set, hideSkillTraitsFn) {
   if (set.shieldHi.visible) set.shieldHi.visible = false;
   hideSkillTraitsFn(set.traits);
 }
-

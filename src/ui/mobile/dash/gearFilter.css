@@ -1,0 +1,24 @@
+/* v2.3.7243: one column, with a short-screen fallback for inventory. */
+.bt-bag-filter {
+  position: absolute; z-index: 6; container-type: size; display: flex; flex-direction: column;
+  overflow: hidden; border: 1px solid #435c72; border-radius: 7px;
+  background: #102134; color: #f7f6ed; box-shadow: 0 6px 16px #060d1566;
+}
+.bt-bag-filter button {
+  display: flex; min-width: 0; cursor: pointer; touch-action: manipulation;
+  gap: 3px; align-items: center; padding: 0 4px; background: transparent; border: 0;
+  font-family: inherit; font-size: clamp(10px,10.2cqw,13px); font-weight: 700; color: inherit;
+}
+.bt-filter-head { display: flex; justify-content: space-between; align-items: center; color: #ffda8b; font-size: 11px; font-weight: 800; }
+.bt-filter-head > span { padding-left: 6px; }
+.bt-filter-head button { min-height: clamp(20px,16cqh,36px); }
+.bt-filter-head [data-esc] { position: relative; justify-content: center; width: 24px; color: #d5e4f5; }
+.bt-filter-rows { display: grid; min-height: 0; flex: 1; overflow-y: auto; grid-auto-rows: minmax(21px,1fr); gap: 2px; padding: 0 2px 2px; }
+.bt-filter-rows button { background: #20374c; border-radius: 5px; }
+.bt-filter-rows button[data-count="0"] { color: #b3c6d6; }
+.bt-filter-rows button[aria-pressed="true"] { background: #493e2b; color: #ffda89; box-shadow: inset 0 0 0 1px #daa950; }
+.bt-filter-rows button span { text-align: left; flex: 1; }
+.bt-filter-rows b { font-variant-numeric: tabular-nums; font-size: .94em; }
+.bt-filter-rows i { color: #a9c6e3; font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1; font-style: normal; }
+.bt-bag-filter [data-gear-fill] { color: #ccdbeb; padding: 4px; font-size: 11px; text-align: center; }
+@container (width < 108px) { .bt-filter-rows i { display: none; } .bt-filter-rows button { padding: 0 2px; } }

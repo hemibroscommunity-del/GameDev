@@ -740,6 +740,7 @@ export default function BodyInk({
            v2.3.2428: and its own two sides, on the same rule as the torso. */
         pantsArt: (backSide ? A.pantsBack : A.pants) || '',
         reportGrids: true,
+        todaysBody: true,   /* v2.3.7165: ?newbro=1 -- today's body, the one the drawings are painted on (newBro.js newBroPortrait) */
         scale: Math.min(2, Math.round((typeof window !== 'undefined' && window.devicePixelRatio) || 1)),
       }, bareSkin ? { shirt: 'none', headwear: 'none' } : null,
       onShirt ? {

@@ -685,6 +685,9 @@ function WornPreview({ look, target, side, art, pat, className, label, fit, focu
            ink or not (playerDecal's `wantPantsArt` rule and its siblings), which
            is work the inspect card and the creator's ink card have no use for. */
         reportGrids: !!onZonesRef.current,
+        /* v2.3.7165: ?newbro=1 -- today's body, the one the drawings are painted
+           on (the new bro wears none: newBro.js newBroPortrait) */
+        todaysBody: true,
       });
       if (target === 'shirt') {
         opts.shirtArt = art; opts.shirtPattern = pat;
@@ -847,11 +850,29 @@ function ZonePicker({ zones, boxes, activeKey, side, onPick, onFlip, label, hint
            symmetrically: pinned at a corner, a head forced up to 44px would
            creep down and right of the head it frames. */
         const pad = (1 / ZONE_APERTURE - 1) / 2;
+        /* v2.3.7380 (card TCH; the review's 13, "Move Flip just off the chest
+           hit area"): the top and the height are CSS variables, so that under
+           the touch floor (.bt-tf, game.css "THE BODY'S ZONES END ABOVE FLIP")
+           a LOW frame -- one reaching the pane's lower 40%, where Flip hangs:
+           the chest, the shirt, the legs; never the face -- ends its tap box
+           just above Flip's top, Flip staying where the owner's mockup draws
+           it.  It stays 44 tall by reaching UP, never past `--zceil`: the foot
+           of every frame above it (the face's, grown to ZONE_MIN_PX about its
+           centre as above), so no two boxes share a point.  The art frames
+           the box as it always has (percentages of the button). */
+        const low = !!r && r.y + r.h > 0.6;
+        const above = (r && low) ? zones.filter((o) => o !== z && box[o.region]
+          && box[o.region].y + box[o.region].h / 2 < r.y + r.h / 2).map((o) => {
+          const q = box[o.region];
+          return `calc(${(q.y + q.h / 2) * 100}% + max(${q.h * 100}%, ${ZONE_MIN_PX}px) / 2)`;
+        }) : [];
         const style = r ? {
           left: ((r.x + r.w / 2) * 100) + '%',
-          top: ((r.y + r.h / 2) * 100) + '%',
+          '--zcy': ((r.y + r.h / 2) * 100) + '%',
+          '--zt': (r.y * 100) + '%',
           width: (r.w * 100) + '%',
-          height: (r.h * 100) + '%',
+          '--zh': (r.h * 100) + '%',
+          '--zceil': above.length ? (above.length > 1 ? `max(${above.join(', ')})` : above[0]) : '0%',
           minWidth: ZONE_MIN_PX, minHeight: ZONE_MIN_PX,
         } : null;
         /* Percentages of the BUTTON, so the art keeps its ratio to the zone
@@ -859,7 +880,7 @@ function ZonePicker({ zones, boxes, activeKey, side, onPick, onFlip, label, hint
         const artStyle = { left: (-pad * 100) + '%', top: (-pad * 100) + '%',
           width: ((1 + pad * 2) * 100) + '%', height: ((1 + pad * 2) * 100) + '%' };
         return (
-          <button key={z.key} type="button" className={'bt-zone-frame' + (on ? ' bt-zone-frame--on' : '')}
+          <button key={z.key} type="button" className={'bt-zone-frame' + (on ? ' bt-zone-frame--on' : '') + (low ? ' bt-zone-frame--low' : '')}
             data-zone-btn={z.key} aria-pressed={on}
             /* The frame is a picture of a box with a hole in it, so the NAME is
                the whole of what a screen reader gets -- and it says the side

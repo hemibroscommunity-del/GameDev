@@ -25,6 +25,7 @@ import { questRoutePoint } from '../game/questRoute.js';
 import { teachRouteKey, teachRouteKept } from '../game/teachRoute.js';   /* v2.3.7191: what the kept road's answer goes by, and for how long */
 import { trackedQuestId } from '../game/trackedQuest.js';               /* v2.3.7191: the road leads to the tracked quest first */
 import { sw } from '../game/switches.js';   /* v2.3.5306: the page's one reader (card T) */
+import { winVw, winVh } from './mobile/playViewport.js';   /* v2.3.7198: cached viewport dims (no layout read) */
 import { HARVEST_TIMES, ATTACK_TIMES, loadTeach, saveTeach, harvestCoachWanted, gestureWanted, killedAny, edgeArrowSpot, overAny } from '../game/deskTeachState.js';
 
 const TICK_MS = 200;
@@ -65,26 +66,39 @@ function cap(label, size) {
   return '<span style="display:inline-block;min-width:' + size + 'px;height:' + size + 'px;line-height:' + (size - 4) + 'px;padding:0 8px;box-sizing:border-box;text-align:center;'
     + 'font:800 ' + Math.round(size * 0.5) + 'px/' + (size - 4) + 'px system-ui,sans-serif;color:#FFF6D6;background:#1B2A33;border:2px solid ' + GOLD + ';border-bottom-width:4px;border-radius:9px;box-shadow:0 0 12px rgba(245,206,60,.55)">' + label + '</span>';
 }
-/* a world point on the page (CSS px): the same sum as mayorScreen.js */
+/* a world point on the page (CSS px): the same sum as mayorScreen.js.
+   v2.3.7198: calling toScreen(S) with no coords returns the hoisted projector
+   object so callers iterating 1,920 monsters or 1,259 nodes read the canvas
+   rect once instead of per entity. */
 function toScreen(S, wx, wy) {
   const cam = S && S.camera;
   const c = typeof document !== 'undefined' ? (document.querySelector('canvas.brotown-canvas') || document.querySelector('canvas')) : null;
-  if (!cam || !c || !isFinite(wx) || !isFinite(wy)) return null;
-  const cr = c.getBoundingClientRect(), sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
+  if (!cam || !c) return null;
+  const cr = c.getBoundingClientRect();
+  const sx = S._worldScaleX || 1, sy = S._worldScaleY || 1;
+  if (wx === undefined) return { left: cr.left, top: cr.top, cx: cam.x, cy: cam.y, sx, sy };
+  if (!isFinite(wx) || !isFinite(wy)) return null;
   return { x: cr.left + (wx - cam.x) * sx, y: cr.top + (wy - cam.y) * sy, sx, sy };
 }
 const px = (o) => (typeof o.renderX === 'number' && isFinite(o.renderX)) ? o.renderX : o.x;
 const py = (o) => (typeof o.renderY === 'number' && isFinite(o.renderY)) ? o.renderY : o.y;
-function liveMonsters(S) {
-  const out = [];
-  for (const m of (S && S.monsters) || []) if (m && m.alive !== false && !(m.hp != null && m.hp <= 0) && isFinite(m.x)) out.push(m);
-  return out;
-}
 function monsterRects(S) {
   const out = [];
-  for (const m of liveMonsters(S)) {
-    const p = toScreen(S, px(m), py(m) - 14);
-    if (p) out.push({ x: p.x, y: p.y, r: 38 * Math.max(0.6, p.sx), m });
+  const list = (S && S.monsters) || [];
+  if (!list.length) return out;
+  const proj = toScreen(S);
+  if (!proj) return out;
+  const vw = winVw() || 0, vh = winVh() || 0;
+  const r = 38 * Math.max(0.6, proj.sx);
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (!m || m.alive === false || (m.hp != null && m.hp <= 0) || !isFinite(m.x)) continue;
+    const mx = px(m), my = py(m) - 14;
+    if (!isFinite(mx) || !isFinite(my)) continue;
+    const sx = proj.left + (mx - proj.cx) * proj.sx;
+    const sy = proj.top + (my - proj.cy) * proj.sy;
+    if (vw > 0 && (sx < -r - 40 || sx > vw + r + 40 || sy < -r - 40 || sy > vh + r + 40)) continue;
+    out.push({ x: sx, y: sy, r, m });
   }
   return out;
 }
@@ -162,18 +176,20 @@ function resourceTick(S, now) {
   if (!kind && !_rings.length && !_edgeEl) return;
   const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
   let used = 0;
-  if (kind) {
+  const proj = kind ? toScreen(S) : null;
+  if (kind && proj) {
     for (const n of S.gatherNodes || []) {
       if (!n || !n.alive || n.nodeType !== kind) continue;
-      const p = toScreen(S, n.x, n.y);
-      if (!p || p.x < -20 || p.y < -20 || p.x > vw + 20 || p.y > vh + 20) continue;
+      const sx = proj.left + (n.x - proj.cx) * proj.sx;
+      const sy = proj.top + (n.y - proj.cy) * proj.sy;
+      if (!isFinite(sx) || !isFinite(sy) || sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
       let r = _rings[used];
       if (!r) {
         r = box('width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid ' + GOLD + ';box-shadow:0 0 14px 3px rgba(245,206,60,.55),inset 0 0 12px rgba(245,206,60,.35);z-index:9030');
         pulse(r, 'scale(.82)', 'scale(1.12)', 1100);
         _rings.push(r);
       }
-      r.style.left = Math.round(p.x) + 'px'; r.style.top = Math.round(p.y - 18 * p.sy) + 'px';
+      r.style.left = Math.round(sx) + 'px'; r.style.top = Math.round(sy - 18 * proj.sy) + 'px';
       used++;
     }
   }
@@ -181,7 +197,7 @@ function resourceTick(S, now) {
   qa.rings = used;
   /* the edge arrow: toward the nearest one, only while none of them is on the screen */
   let edge = null;
-  if (kind && used === 0 && pt) { const p = toScreen(S, pt.x, pt.y); if (p) edge = edgeArrowSpot(vw, vh, p.x, p.y, 30); }
+  if (kind && used === 0 && pt && proj) { const p = toScreen(S, pt.x, pt.y, proj); if (p) edge = edgeArrowSpot(vw, vh, p.x, p.y, 30); }
   if (!edge) { _edgeEl = gone(_edgeEl); qa.edge = false; return; }
   if (!_edgeEl) {
     _edgeEl = box('width:44px;height:44px;margin:-22px 0 0 -22px;z-index:9035');
@@ -210,10 +226,18 @@ function onMove(e) {
 }
 function attackTick(S, now, who) {
   if (!onComputer() || !((Number(_t.attack) || 0) < ATTACK_TIMES || now < _encUntil)) { _labelEl = gone(_labelEl); qa.label = ''; return; }
-  let near = null, nd = Infinity;
-  for (const m of liveMonsters(S)) {
-    const d = Math.hypot(m.x - S.player.x, m.y - S.player.y);
-    if (d < NEAR_PX && d < nd) { nd = d; near = m; }
+  let near = null, nd2 = NEAR_PX * NEAR_PX;
+  const _ms = (S && S.monsters) || [];
+  const _plx = S.player.x, _ply = S.player.y;
+  for (let i = 0; i < _ms.length; i++) {
+    const m = _ms[i];
+    if (!m || m.alive === false || (m.hp != null && m.hp <= 0) || !isFinite(m.x)) continue;
+    const dx = m.x - _plx;
+    if (dx >= NEAR_PX || dx <= -NEAR_PX) continue;
+    const dy = m.y - _ply;
+    if (dy >= NEAR_PX || dy <= -NEAR_PX) continue;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < nd2) { nd2 = d2; near = m; }
   }
   if (!near) { if (now > _encUntil + 8000) _nextEnc = 0; _labelEl = gone(_labelEl); qa.label = ''; return; }
   if (now >= _nextEnc && now >= _encUntil && (Number(_t.attack) || 0) < ATTACK_TIMES) {

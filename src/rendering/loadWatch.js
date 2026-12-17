@@ -33,7 +33,8 @@
 import { makeLoadBar, addressOf } from '../game/loadBar.js';
 import { sw } from '../game/switches.js';
 import SIZES_URL from '../game/loadSizes.js';
-import { whenMarked } from '../game/loadTimes.js';
+import { whenMarked, noteFileIn, noteFrame } from '../game/loadTimes.js';   /* v2.3.6765: + each file's arrival and the frames behind the screen, for the readout */
+import { onDrawn } from '../game/framePacer.js';   /* v2.3.6765: the game loop's own drawn frames (no loop of our own) */
 
 export const LOADBAR_ON = typeof location === 'undefined' || !sw('loadbar');
 export const loadBarOn = () => LOADBAR_ON;
@@ -74,6 +75,7 @@ function onEntries(list) {
     if (it === 'video' || it === 'audio' || it === 'navigation') continue;
     const a = addr(e.name);
     if (!a) continue;
+    noteFileIn(a, e.responseEnd);   /* v2.3.6765: when it came in (the browser's own clock, since the page began) */
     if (!b) { if (_seen && _seen.size < SEEN_CAP) _seen.add(a); continue; }
     const body = Number(e.encodedBodySize) || 0;
     const tx = e.transferSize;
@@ -98,6 +100,9 @@ try {
 /* a road in with no loading screen (BroTown.jsx: a resume, ?debug=1): the
    world is in (onboardingPace.js markWorldIn) and nothing is watched after */
 try { whenMarked('world').then(() => { if (!_bar) stopLoadWatch(); }); } catch (e) { /* no marks */ }
+/* v2.3.6765: the frames drawn while the loading screen is up, counted by the
+   load timer (game/loadTimes.js noteFrame), let go once the world is in */
+try { onDrawn(noteFrame); whenMarked('world').then(() => onDrawn(null)); } catch (e) { /* not counted */ }
 
 function wrapImg() {
   if (typeof HTMLImageElement === 'undefined') return;

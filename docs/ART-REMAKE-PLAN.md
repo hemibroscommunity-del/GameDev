@@ -83,6 +83,12 @@ Decided since (2026-12-03): a script makes each ground's second version
 Not a decision: the bro stays the size he is. Sharper costs 20 to 90 MB,
 and the phone has none to spare.
 
+**2026-12-08: a new way for the character is proposed** (phases 4 to 6):
+`docs/CHARACTER-REMAKE-PLAN.md`, a new mannequin made in Nano Banana 3,
+moved by a skeleton and rendered into the frames by a script, with today's
+way below as its last fallback. Phases 4 to 6 here stand until the owner's
+proof decides.
+
 ---
 
 ## 1. What is decided already, and what this plan does not redo

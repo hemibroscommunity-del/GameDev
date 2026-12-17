@@ -14,6 +14,7 @@ export const SAY = Object.freeze({
   'morePanel.labelSettings': 'Settings',
   'morePanel.labelAccount': 'Account',
   'morePanel.labelMap': 'Map',
+  'morePanel.alerts': 'Alerts',
   'morePanel.labelNotifications': 'Notifications',
   'morePanel.softNotifications': 'Notifi­cations',
   'morePanel.labelFeedback': 'Feedback',
