@@ -67,7 +67,7 @@
  * public/_headers (a later part of the card).
  */
 import * as H from './harness.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { versionTable, readRows, addressOf, classify, folderOf, KINDS, NONE } from '../../assets/versions.mjs';
@@ -108,6 +108,22 @@ const subFoldersOf = (address) => {
   }
   return out;
 };
+
+/* ═══ v2.3.6747: A KEPT FOLDER WITH ONE HAND OR BARE REQUEST IS A FAIL (the card's rule 3) ═══
+   The folders public/_headers keeps a year that this card keeps (KEPT_FIRST,
+   and the sub-folders' rows: /sprites/traits/*), each read against the count:
+   its hand + bare must be 0.  The blocks before the card (the ground's, the
+   placings') keep their own versions and are not this census's. */
+function keptHoles(t) {
+  let text = '';
+  try { text = readFileSync(join(H.REPO, 'public', '_headers'), 'utf8'); } catch { /* no file: none kept */ }
+  const kept = new Set([...text.matchAll(/^(\/[^\s*]+)\/\*$/gm)].map((m) => m[1]));
+  const out = [];
+  for (const [f, e] of [...t.byFolder].filter(([f]) => KEPT_FIRST.includes(f)).concat([...t.bySub])) {
+    if (kept.has(f) && e.hand + e.bare > 0) out.push(`${f}: kept a year, ${e.hand} hand and ${e.bare} bare`);
+  }
+  return out;
+}
 
 /* the ground quiet: nothing in flight and no piece back for 5 s (mp-membudget's waitGroundQuiet) */
 async function waitGroundQuiet(P, ms = 30000) {
@@ -382,9 +398,10 @@ export async function run({ browser, wsPort, webPort, rec }) {
       const t0 = Date.now();
       while (in2 && asked().size < 5 && Date.now() - t0 < MASKS_MS) await N.page.waitForTimeout(500);
       await N.page.waitForTimeout(SETTLE_MS);
-      const twins = reqs.filter((r) => r.stage === 'notwins' && /\.p256\.png(?:\?|$)/.test(r.url)).length;
+      /* the masks' twins only (the level-up burst asks for its own .p256 frames by name, twins on or off) */
+      const twins = reqs.filter((r) => r.stage === 'notwins' && /\/hairmask\/[a-z]+\.p256\.png(?:\?|$)/.test(r.url)).length;
       const got = asked().size;
-      rec.ok(`the no-twins phone asked for its hat's (${MASK_HAT}) five hair masks as their own files (${got} of 5; ${twins} twins asked)`, got === 5 && twins === 0,
+      rec.ok(`the no-twins phone asked for its hat's (${MASK_HAT}) five hair masks as their own files (${got} of 5; ${twins} mask twins asked)`, got === 5 && twins === 0,
         reqs.filter((r) => r.stage === 'notwins' && /hairmask/.test(r.url)).map((r) => r.url));
       return got;
     } finally {
@@ -400,6 +417,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
       console.log(`    ${f.padEnd(30)} ${String(e.n).padStart(9)} ${String(e.table).padStart(6)} ${String(e.hand).padStart(6)} ${String(e.bare).padStart(6)}`);
     }
     for (const r of reqs.filter((x) => /hairmask/.test(x.url))) console.log(`    ${r.kind || '?'}  ${r.url}`);
+    const holes = keptHoles(t);
+    rec.ok(`every folder kept a year reads 0 hand and 0 bare on the no-twins phone (the card's rule 3)`, holes.length === 0, holes);
     return;
   }
   listen(P.ctx);
@@ -512,6 +531,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const t = tally(reqs, table, familyOf);
     const counted = [...t.byFolder.values()].reduce((s, e) => s + e.n, 0);
     rec.ok(`requests recorded (${reqs.length}; ${counted} for files of the table)`, counted > 0, { reqs: reqs.length });
+    const holes = keptHoles(t);
+    rec.ok(`every folder kept a year reads 0 hand and 0 bare, both phones (the card's rule 3)`, holes.length === 0, holes);
     console.log('\n    folder                requests  files  table   hand   bare');
     for (const [f, e] of [...t.byFolder].sort((a, b) => b[1].n - a[1].n)) {
       console.log(`    ${f.padEnd(20)} ${String(e.n).padStart(9)} ${String(e.files.size).padStart(6)} ${String(e.table).padStart(6)} ${String(e.hand).padStart(6)} ${String(e.bare).padStart(6)}`);
