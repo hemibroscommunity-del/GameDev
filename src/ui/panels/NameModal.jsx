@@ -1729,8 +1729,11 @@ export function NameModal(props) {
          a 44 px box, 96 wide, that still takes the 34 px of column it took --
          4 px of it in the 4-6 px gap under ENTER, 6 in the version line, which
          is no control -- so not a pixel comes off the bro (TRAPS §227).  Still
-         the quiet word, for the reason above. */
-      display: 'block', margin: '-4px auto -6px', minHeight: 44, minWidth: 96, padding: 0,
+         the quiet word, for the reason above.  Behind the touch floor's
+         switch: `?touchfloor=0` gives the 34 px box back (game.css's ring
+         with it, ".bt-tf .bt-cc-back::after"). */
+      display: 'block', margin: TOUCH_FLOOR_ON ? '-4px auto -6px' : '0 auto',
+      minHeight: TOUCH_FLOOR_ON ? 44 : 34, minWidth: TOUCH_FLOOR_ON ? 96 : undefined, padding: 0,
       background: 'none', border: 'none', cursor: 'pointer',
       fontSize: 14, fontWeight: 700, color: '#8B9895',
       fontFamily: 'Source Sans 3, sans-serif',
@@ -1819,7 +1822,11 @@ export function NameModal(props) {
       src: x.img, alt: '', draggable: false, decoding: 'async'
     }) : null,
     /*#__PURE__*/React.createElement("span", { className: "bt-cc-tab-label" }, x.label));
-  })), /*#__PURE__*/React.createElement("div", { className: "bt-cc-scroll" },
+  })), /*#__PURE__*/React.createElement("div", {
+    /* v2.3.7380 (card TCH): `bt-cc-items` names the OPTIONS' wrap apart from
+       the colours' (both are .bt-cc-scroll), so the touch floor can hold it to
+       one whole row of tiles (game.css "THE OPTIONS KEEP A ROW") */
+    className: "bt-cc-scroll bt-cc-items" + (_def.compact ? " bt-cc-items--compact" : "") },
   /*#__PURE__*/React.createElement("div", {
     /* Option strip — exactly five complete tiles at rest; extra options
        scroll horizontally (sizing in .bt-cc-strip, game.css).  The whole

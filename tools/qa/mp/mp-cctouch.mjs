@@ -15,19 +15,24 @@
  *      sideways, 44 on a tablet), round, a whole row of them showing, the
  *      rest a flick away; the drawing card's picture still a picture;
  *   3  Eyes (and any colour tab): Default a row at the floor;
- *   4  Shoes: five equal pattern cells, Plain first, at the floor's height;
- *   5  the editor (tattoos, shirt, pants): the Flip button's box shares no
- *      point with a body zone's, and is 44 square;
+ *   4  Shoes: five equal pattern cells, Plain first, at the floor both ways
+ *      (three a row upright; v2.3.7380's audit: five across were 28 wide);
+ *   5  the editor (tattoos, shirt, pants): Flip where the owner's mockup
+ *      draws it, over the frame's foot, and the body zones' tap boxes ending
+ *      above it (reaching up to stay 44 tall, never into the face's) --
+ *      Flip's box shares no point with a zone's, and is 44 square; the
+ *      sixteen drawing colours round, as the card's;
  *   6  NOTHING ELSE MOVED: the character's stage is the same height on every
  *      tab, every tab keeps a whole row of options, nothing past the
  *      picker's edge, ENTER on the screen.
  *   7  `?touchfloor=0` (the switch table): the ink cells are 22 px squares
- *      again and Flip is back over the figure -- the off-ramp works.
+ *      again, the zones reach Flip again, Back is its old 34 px box -- the
+ *      off-ramp works.
  *
  * Plants (each must turn its own check red):
  *   P1 the ink cell back at 22 px                      -> 2
  *   P2 the die back inside the field (padding, not a column) -> 1
- *   P3 the Flip back at translate(-50%,42%)            -> 5
+ *   P3 the zones' cut gone (.bt-zone-frame--low's rule) -> 5
  *   P4 the palette's cap removed (all 16 rows shown, the picture squeezed)
  *                                                       -> 2's picture, 6
  */
@@ -150,9 +155,13 @@ const flipState = (P) => P.page.evaluate(() => {
   /* Done: on the screen, or the editor's panel scrolls to it (its pan-y,
      game.css .bt-paint) -- the name moving down must not strand it */
   const done = [...document.querySelectorAll('button')].find((x) => /^done$/i.test((x.innerText || '').trim()));
+  /* the editor's sixteen: round, as the card's (v2.3.7380's audit) */
+  const pal = [...document.querySelectorAll('.bt-paint-pal>button')];
+  const palRound = pal.length === 16 && pal.every((b) => parseFloat(getComputedStyle(b).borderTopLeftRadius) >= b.getBoundingClientRect().width / 2 - 1);
+  const palCell = pal.length ? Math.round(pal[1].getBoundingClientRect().width * 10) / 10 : null;
   const panel = document.querySelector('.bt-paint');
   const dr = done ? done.getBoundingClientRect() : null;
-  return { flip: R(flip), zones, onTop: !!t && (t === flip || flip.contains(t)),
+  return { flip: R(flip), zones, onTop: !!t && (t === flip || flip.contains(t)), palRound, palCell,
     label: lab ? R(lab) : null, vh: innerHeight,
     done: dr ? { y: Math.round(dr.top), b: Math.round(dr.bottom) } : null,
     reach: !!dr && (dr.bottom <= innerHeight + 0.5 || (!!panel && panel.scrollHeight > panel.clientHeight + 1)) };
@@ -227,7 +236,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
         const shorts = T.pats.map((b) => shortOf('creator.pattern', view, b)).filter(Boolean);
         const ws = T.pats.map((b) => Math.round(b.w));
         row.pats = T.pats.map(r1).join(' ');
-        rec.ok(`${S.tag} Shoes: five equal pattern cells (${row.pats}), Plain first, at the floor's height, 20 wide at least${shorts.length ? ' -- short: ' + JSON.stringify(shorts[0]) : ''}`,
+        rec.ok(`${S.tag} Shoes: five equal pattern cells (${row.pats}), Plain first, at the floor both ways${shorts.length ? ' -- short: ' + JSON.stringify(shorts[0]) : ''}`,
           T.pats.length === 5 && !shorts.length && Math.max(...ws) - Math.min(...ws) <= 1 && Math.min(...ws) >= 20 && T.patsPlainFirst, T.pats);
       }
     }
@@ -255,6 +264,14 @@ export async function run({ browser, wsPort, webPort, rec }) {
       row['flip' + lab] = `${r1(F.flip)}${hits.length ? ' over ' + hits.join(',') : ' clear'}`;
       rec.ok(`${S.tag} ${lab} editor: Flip ${r1(F.flip)} shares no point with a body zone${hits.length ? ' -- over ' + hits.join(', ') : ''}, and a tap on it lands on it`,
         !short && hits.length === 0 && F.onTop, F);
+      row['pal' + lab] = F.palCell;
+      row['zones' + lab] = F.zones.map((z) => `${z.key} ${r1(z.box)}`).join(',');
+      /* each zone a 44 px target too (mp-ccink's floor) -- save on a 320
+         phone, where the picture is 103 px and face, chest and Flip cannot
+         stack at 44 each: the chest's box sits between the two, shorter */
+      rec.ok(`${S.tag} ${lab} editor: every zone's box is 44 x 44 at least (${row['zones' + lab]})${S.w === 320 ? ' -- not held at 320' : ''}`,
+        S.w === 320 || F.zones.every((z) => z.box.w >= 43.5 && z.box.h >= 43.5), F.zones);
+      rec.ok(`${S.tag} ${lab} editor: the sixteen drawing colours are round, as the card's (${F.palCell} px)`, F.palRound, F.palCell);
       row['done' + lab] = F.done ? `${F.done.y}-${F.done.b}/${F.vh}` : 'none';
       rec.ok(`${S.tag} ${lab} editor: Done on the screen or a scroll away (${row['done' + lab]})`, F.reach, F.done);
       if (F.label) rec.ok(`${S.tag} ${lab} editor: the zone's name is under Flip, not under it (label top ${Math.round(F.label.y)}, Flip bottom ${Math.round(F.flip.y + F.flip.h)})`,
@@ -272,6 +289,8 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const P = await H.newPlayer(browser, { name: 'TouchOff', wsPort, webPort,
       viewport: { width: 390, height: 844 }, touch: true, dpr: 2, world: 'wheel', query: 'touchfloor=0' });
     await openCreator(P);
+    const N = await nameState(P);
+    rec.ok(`?touchfloor=0: Back is its old 34 px box (${r1(N.back)})`, !!N.back && Math.round(N.back.h) === 34, N.back);
     await pickTab(P, '^skin');
     await P.page.waitForTimeout(400);
     const T = await tabState(P);
@@ -281,7 +300,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(1500);
     const F = await flipState(P);
     const hits = F ? F.zones.filter((z) => overlapArea(z.box, F.flip) > 0).length : 0;
-    rec.ok(`?touchfloor=0: Flip is back over the figure (it meets ${hits} zone)`, !!F && hits > 0, F);
+    rec.ok(`?touchfloor=0: the zones reach Flip again (it meets ${hits} zone)`, !!F && hits > 0, F);
     await P.ctx.close();
   }
 }

@@ -13,7 +13,8 @@
  *   3  what a box is short of: the review's 22 px ink cell is short upright
  *      and sideways and on a tablet, 36 is not (half a pixel of rounding
  *      forgiven); a ROW's floor holds its height only (Default 87 x 22 short,
- *      120 x 36 not; a 28 x 40 shoe pattern not), a CELL's both sides;
+ *      120 x 36 not), a CELL's both sides (a 28 x 40 shoe pattern short,
+ *      52 x 40 not);
  *   4  the shared area of two boxes: the review's die inside the name field
  *      (50 x 50 in 161 x 56: all of it), two boxes that only touch (none);
  *   5  every target the phone test names is one this file knows.
@@ -78,7 +79,12 @@ const C = {
     if (!SO('creator.inkCell', 'phone', cell(22, 36))) bad.push('a 22-wide cell met the floor (a cell holds both sides)');
     if (!SO('creator.default', 'phone', cell(87, 22))) bad.push('the review\'s 87 x 22 Default met the floor');
     if (SO('creator.default', 'phone', cell(120, 36))) bad.push('a 120 x 36 Default short');
-    if (SO('creator.pattern', 'phone', cell(28, 40))) bad.push('a 28 x 40 shoe pattern short (a row of five: its height)');
+    /* v2.3.7380 (the audit of PR #2677): a pattern is a CELL -- five across
+       at 28 x 40 were no wider than before; three a row are ~52 x 40 */
+    if (!SO('creator.pattern', 'phone', cell(28, 40))) bad.push('a 28 x 40 shoe pattern met the floor (a cell holds both sides)');
+    if (SO('creator.pattern', 'phone', cell(52, 40))) bad.push('a 52 x 40 shoe pattern short');
+    if (SO('creator.pattern', 'sideways', cell(32, 32))) bad.push('a 32 x 32 shoe pattern short sideways');
+    if (!SO('creator.pattern', 'sideways', cell(23, 32))) bad.push('a 23 x 32 shoe pattern (three across a 667 card) met the floor');
     if (!SO('creator.pattern', 'phone', cell(28, 28))) bad.push('the review\'s 28 px pattern met 40');
     if (SO('creator.inkCell', 'computer', cell(22, 22))) bad.push('a computer has a floor');
     const s = SO('creator.inkCell', 'phone', cell(22, 22));

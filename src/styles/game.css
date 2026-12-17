@@ -3028,10 +3028,12 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    version row, but both sit on z-index:1 above it and keep their own taps,
    and the version row is no control.  position:relative also puts Back above
    the bro's scaled stage, as v2.3.1527 put every control under him. */
-/* v2.3.7380: the box itself is 44 x 96 now (NameModal.jsx, its negative
-   margins keep its 34 px of column), so the ring only widens it. */
+/* v2.3.7380: under the touch floor the box itself is 44 x 96 (NameModal.jsx,
+   its negative margins keep its 34 px of column), so the ring only widens
+   it; `?touchfloor=0` (no .bt-tf) keeps the 34 px box and its ring. */
 .bt-cc-back{position:relative}
-.bt-cc-back::after{content:"";position:absolute;inset:0 -8px}
+.bt-cc-back::after{content:"";position:absolute;inset:-5px -8px}
+.bt-tf .bt-cc-back::after{inset:0 -8px}
 /* v2.3.803: menu goes ROW — vertical tab rail left, drawer right
    (owner: tabs span down vertically, the container expands to the
    right).
@@ -4713,6 +4715,11 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
    drawing hangs around it (PlayerPaint's ZonePicker says why). */
 .bt-zone-frame{transform:translate(-50%,-50%)}
 .bt-zone-frame img{display:block;position:absolute;pointer-events:none}
+/* v2.3.7380: the frame's top and height come as variables (PlayerPaint.jsx
+   ZonePicker) so the touch floor can end a low frame's tap box above Flip
+   (".bt-tf .bt-zone-frame--low", below Flip's own rule); here they draw
+   exactly what the inline numbers drew before. */
+.bt-zone-frame{top:var(--zcy);height:var(--zh)}
 /* A selected frame's glow spreads well past its own zone, so it has to paint
    OVER the neighbouring frame rather than under it. The hit areas no longer
    overlap; only the art does. */
@@ -4781,21 +4788,54 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   z-index:2;
 }
 .bt-zone-flip:active{transform:translate(-50%,42%) scale(.94)}
-/* ═══ v2.3.7380: FLIP HANGS UNDER THE FIGURE, OFF THE BODY (card TCH) ═══
+/* ═══ v2.3.7380: THE BODY'S ZONES END ABOVE FLIP (card TCH) ═══
    The review's 13: "The rotation target touches the chest selection ... Move
    Flip just off the chest hit area.  Keep it visually attached to the
-   figure."  Measured in its picture at 390x844: the chest's zone ends 3 px
-   above the pane's foot and the button's top stood 19 px above that, and the
-   pants' legs reach the foot -- no place ON the pane is clear of every zone.
-   So the button's top sits on the pane's bottom edge, centred under him, and
-   the pane keeps room for the whole button below it (its width is 26% of
-   the pane, 44 at least; a margin's percentage is of the same column), so
-   the zone's name moves down by what the button no longer overlaps.  The
-   z-index of v2.3.2541 stays: nothing is under it now, but it costs nothing.
-   `?touchfloor=0` (.bt-tf off): as before.  mp-cctouch section 5. */
-.bt-tf .bt-zonepick{margin-bottom:calc(max(44px,26%) + 2px)}
-.bt-tf .bt-zone-flip{transform:translate(-50%,100%)}
-.bt-tf .bt-zone-flip:active{transform:translate(-50%,100%) scale(.94)}
+   figure."  Flip STAYS where the owner's mockup draws it, over the frame's
+   foot at the bottom centre of the pane; it is the chest's, the shirt's and
+   the legs' TAP boxes that end just above its top now (PlayerPaint.jsx
+   ZonePicker's `low` frames).  A first try hung Flip wholly under the pane,
+   and every editor's column grew by it: 23 px of scroll in the sideways
+   tattoo editor, Done 28 px further down upright (the audit of PR #2677,
+   mp-ccink).
+   THE ARITHMETIC (390x844, the pane 126 px): the face's box (44, grown about
+   its centre) ends ~59 px down the pane and the chest's (44, grown too) ran
+   from ~71 to ~115, Flip's top at 100.5 -- so the chest cannot end above
+   Flip AND stay 44 tall without meeting the face.  Two things buy it: Flip
+   hangs 55% below the pane's edge, not 42% (45% of it still over the frame's
+   foot; its top at ~105.7), and the chest's box reaches UP to stay 44 tall,
+   never past the face's foot (--zceil); 44 tall from ~61.7, 3 px clear of
+   the face.  The 6 px more overhang is mostly paid by the two lines under
+   the figure: the name's line 1.25 -> 1.05 (none of its words has a
+   descender: Front, Back, Face, Head, Chest, Arms, Shirt, Pants; it clips,
+   so that matters), the hint's 1 px margin and a tenth of its line (it does
+   not clip).  The name's own 4 px margin was never paid: it collapsed into
+   this box's 18 (the first run of this measured +6 px with it gone).  Net,
+   the column is ~2 px taller than main's -- inside the 5 px the sideways
+   tattoo editor has under its 372 (mp-ccink: 0 px of scroll).
+   On a 320 phone the pane is 103 px and face, chest and Flip cannot stack at
+   44 each: the chest's box is ~30 px tall there, between the two, rather
+   than sharing a point with either.  The frame's art frames its box, as it
+   always has (percentages of the button).
+   Flip's own numbers: its side is 26% of the pane and 44 at least, its top
+   45% of that above the pane's foot; a percentage in `top` and `height` is
+   of the pane's HEIGHT, its width (.bt-paint-pv is square).  A frame whose
+   foot is above that line, or that is 44 tall already, is as it was.
+   `?touchfloor=0` (.bt-tf off): Flip at 42% and the boxes as before. */
+.bt-tf .bt-zone-flip{transform:translate(-50%,55%)}
+.bt-tf .bt-zone-flip:active{transform:translate(-50%,55%) scale(.94)}
+.bt-tf .bt-zonepick{margin-bottom:calc(max(44px,26%) * .55)}
+.bt-tf .bt-zone-label{margin-top:0;line-height:1.05}
+.bt-tf .bt-zone-hint{margin-top:0;line-height:1.2}
+.bt-tf .bt-zone-frame--low{
+  --zf:calc(100% - .45 * max(44px, 26%) - .5px);
+  --zb:min(calc(var(--zt) + var(--zh)), var(--zf));
+  --ztop:max(var(--zceil), min(var(--zt), calc(var(--zb) - 44px)));
+  top:calc((var(--ztop) + var(--zb)) / 2);
+  height:calc(var(--zb) - var(--ztop));
+  /* ZONE_MIN_PX (inline) would grow the box about its centre, back over Flip
+     or the face: the 44 is the rule above's, reaching up */
+  min-height:0 !important}
 /* The two lines under the figure. The mockup sets them in a serif; this uses
    the panel's own family because none of the four faces the app loads
    (src/index.html) is one, and pulling a fifth over the network for one label
@@ -5658,10 +5698,12 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
 
    THE PICTURE STILL GETS ITS ROOM: the palette shows two rows of 36 and the
    top 10 px of the third (the cue that it scrolls), 90 px where three rows of
-   22 were 76, so the upright card's picture gives up 14 px at 390x844; on a
-   short phone and sideways one row that scrolls sideways (below).  The rest
-   of the sixteen are one flick away (scroll-snap), and every one of them
-   opens the editor, where all sixteen are 38 px.
+   22 were 76, so the upright card's picture gives up 14 px at 390x844 (at
+   390x664 the card grows instead); sideways two rows of 32 that scroll
+   sideways, and on the shortest phones (320x568; 844x340 sideways) one row
+   (below).  The rest of the sixteen are one flick away (scroll-snap), and
+   every one of them opens the editor, where the same sixteen are round too
+   (38 px at 390, ~32 sideways at 844).
    ROUND, so the drawing colours read as a different control from the fabric
    swatches above the card (the review's 10 and 11: "Fabric and drawing colors
    both use squares"): a tile with a tick is what the garment is dyed, a drop
@@ -5690,25 +5732,52 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
      Still the light well with a word in it, never a swatch (v2.3.2035). The
      ring of v2.3.3481 goes: the box is the target now. */
   .bt-tf .bt-cc-colors-head{height:36px}
-  .bt-tf .bt-cc-defcolor{height:36px;border-radius:18px;flex:1 1 auto;max-width:calc(var(--cc-swatch)*4 + 19px)}
+  /* As wide as the four colours under it (4 swatches and 3 gaps of 5: the
+     grid, 146 at 390), not 4 px past it each side, and QUIET (the audit of
+     PR #2677: a 150 x 36 white pill was the loudest thing in the panel): the
+     36 px box is the target, the light well drawn inside it 26 px tall, near
+     the 22 it was (::before; the ring of --on moves onto it).  flex-shrink:
+     beside Eyewear's part name it gives way rather than push past. */
+  .bt-tf .bt-cc-defcolor{
+    height:36px;flex:0 1 calc(var(--cc-swatch)*4 + 15px);min-width:0;
+    background:none;border:0;box-shadow:none;isolation:isolate}
+  .bt-tf .bt-cc-defcolor.bt-cc-defcolor--on{box-shadow:none}
+  .bt-tf .bt-cc-defcolor::before{
+    content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:13px;box-sizing:border-box;
+    background:linear-gradient(180deg,#F4F5F8,#CDD2DC);border:1px solid rgba(20,30,34,.38);
+    box-shadow:0 1px 4px rgba(5,8,10,.32)}
+  .bt-tf .bt-cc-defcolor--on::before{
+    border-color:var(--ui-brass);box-shadow:0 0 0 2px var(--ui-brass),0 2px 7px rgba(5,8,10,.38)}
   .bt-tf .bt-cc-defcolor::after{inset:0}
-  /* Shoes: five equal cells across the card, 40 px tall, Plain first (the
-     review's 12).  The tile is a repeat, so the canvas covers its cell rather
-     than stretching: object-fit on a canvas crops, it never distorts. */
+  /* Shoes: equal cells, Plain first (the review's 12), THREE a row in two
+     rows of 40 -- five across the card were 28 x 40 at 390 and 22 x 40 at
+     320, no wider than before (the audit of PR #2677); three are ~52 x 40 at
+     390, ~42 x 40 at 320, the floor both ways (touchFloor.js 'both').  The
+     upright card has the room (its shoe picture was 235 px tall at 390x844).
+     The tile is a repeat, so the canvas covers its cell rather than
+     stretching: object-fit on a canvas crops, it never distorts. */
+  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(3,1fr);gap:4px}
   .bt-tf .bt-cc-ink-pats>button{height:40px}
   .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
 }
-/* A short upright phone and a sideways one: ONE row that scrolls sideways,
-   the next cell cut at the card's edge as the cue -- 40 px tall where two rows
-   of 22 were 49, which pays for most of Default's 14 (mp-cctouch at 320x568:
-   the Shirt tab keeps its whole row of shirts). */
+/* An upright phone with Safari's bars showing (390x664): the same two rows
+   and the cue as a tall one, the card GROWING to hold them over its 60 px
+   picture (the tools' 6 + 90 + 5 + 26 + 6, a 1 px rule, its border) -- one
+   row there showed 4 of the 16 where the old 22 px grid showed 12 (the audit
+   of PR #2677).  The column pays from the options' slack: Skin and Pants
+   scroll already, and on Shirt the colours give way (below). */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:760px){
+  .bt-tf .bt-cc-ink{min-height:calc(60px + 6px + 36px*2 + 18px + 5px + 26px + 6px + 1px + 2px)}
+}
+/* A short upright phone (320x568): ONE row that scrolls sideways, the next
+   cell cut at the card's edge as the cue -- 40 px tall where two rows of 22
+   were 49. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:599px) and (max-height:600px){
   /* ...and the card's floor is its real content, not 148: the picture's 60,
-     the tools at 4 px of padding (40 + 5 + 26) and its border.  Measured at
-     320x568 on Shirt (mp-cctouch): with Default's 14 and the card held at 148
-     the shirts lost their whole row; this gives the column back 3 px more than
-     the old 22 px rows took. */
+     the tools at 4 px of padding (40 + 5 + 26) and its border.  On Shoes the
+     tools are two rows of patterns (40 + 4 + 40), so its floor is that. */
   .bt-tf .bt-cc-ink{min-height:calc(60px + 4px + 36px + 4px + 5px + 26px + 4px + 2px)}
+  .bt-tf .bt-cc-ink:has(.bt-cc-ink-pats){min-height:calc(60px + 4px + 40px + 4px + 40px + 4px + 1px + 2px)}
   .bt-tf .bt-cc-ink-tools{padding-top:4px;padding-bottom:4px}
   .bt-tf .bt-cc-colors-head{margin-bottom:0}
   .bt-tf .bt-cc-ink-pal{
@@ -5729,11 +5798,29 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   .bt-tf .bt-cc-colors-head{height:32px}
   .bt-tf .bt-cc-defcolor{height:32px;border-radius:16px}
   .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
-  /* three a row in two rows of 32: five across a 667 phone's card were 12 px
-     slivers (mp-cctouch), and two rows fit its 87 px */
-  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(3,1fr);gap:4px}
+  /* As many 32 px columns as the tools hold, equal, the floor both ways:
+     three a row at 844 (two rows), two at 667 (three rows) -- three across a
+     667 card were 23 px wide (the audit of PR #2677).  The card is as tall as
+     its tools here (an auto row of the picker's grid), so it grows to hold
+     them, from the options' slack. */
+  .bt-tf .bt-cc-ink-pats{grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px}
   .bt-tf .bt-cc-ink-pats>button{height:32px}
   .bt-tf .bt-cc-ink-pats canvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+}
+/* ...and where the phone is 370 or taller (844x390, 667x375), TWO rows of
+   32 that scroll sideways: one row showed 3 of the 16 at 844 and 2 at 667,
+   where the old 22 px grid showed 10 and 6, with ~55 px of empty options
+   above it on Skin (the audit of PR #2677).  Four columns at 844 (the tools
+   are 62% of the card's 233 inside its border: less their rule, a side
+   padding of 2 and the palette's own 2 + 2, 135.5 for 4 x 32 + 3 gaps of 2 =
+   134), two and the cue at 667.  The card grows by the second row, 36 px,
+   from the options' row (its minmax floor of a tile keeps a whole row of them: on
+   Shirt at 667 that row had ~48 px to spare).  Shorter phones (844x340,
+   740x360) keep the one row: their options have not got 36 px. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px) and (min-height:370px){
+  .bt-tf .bt-cc-panel>.bt-cc-ink>.bt-cc-ink-tools{padding:4px 2px}
+  .bt-tf .bt-cc-ink-pal{grid-template-rows:repeat(2,var(--ink-cell));gap:4px 2px}
+  .bt-tf .bt-cc-ink-chip::after{inset:-2px -1px 0}
 }
 /* A tablet: 44 px, two rows of eight (the review's 06 and 10), all sixteen
    showing where the card is that wide; a narrower card scrolls as a phone's. */
@@ -5747,6 +5834,59 @@ html[data-hudflush="1"] .bt-topedge{background:#040D15;z-index:1}
   .bt-tf .bt-cc-colors-head{height:40px}
   .bt-tf .bt-cc-defcolor{height:40px;border-radius:20px;padding:0 24px}
   .bt-tf .bt-cc-defcolor::after{inset:0 -6px}
+  /* The card's 290 px cap (v2.3.2415) raised by what the palette grew, 47 px
+     (two rows of 44 where one of 22 was): at 820x1180 the picture had gone
+     from 195 to 148 under the cap with ~370 px of empty picker below it (the
+     audit of PR #2677).  Nothing else wants that room. */
+  .bt-tf .bt-cc-ink{max-height:calc(290px + 47px)}
+}
+/* ═══ v2.3.7380: THE EDITOR'S SIXTEEN, THE CARD'S SHAPE (card TCH) ═══
+   The card's drawing colours are round now (above), and the editor's are the
+   same sixteen: "the same control must look like the same control in both
+   places or the shared store is a lie" (.bt-cc-ink-chip--erase's rule).  So
+   they are round too (PlayerPaint.jsx draws them with an inline 6 px corner,
+   hence !important).  Sideways they were 29.6 px at 844x390 and 26 at 667x375
+   (eight across the tool column, gaps of 5): a 2 px column gap makes them
+   ~32 at 844 and ~28.6 at 667, the column ~5 px taller, inside the room it
+   has under Done (the left column, the preview's, is the tall one: the
+   sideways tattoo editor scrolls 0 px on main, mp-ccink holds it there).
+   32 at 667 would want 270 px of column for eight; it has 243. */
+.bt-tf .bt-paint-pal>button{border-radius:50%!important}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .bt-tf .bt-paint-pal{column-gap:2px!important}
+}
+/* ═══ v2.3.7380: THE OPTIONS KEEP A ROW (card TCH; the audit of PR #2677) ═══
+   With a shirt on, Shirt is the one tab with a live colour pad AND the
+   drawing card, and the options' wrap was the only thing in the column that
+   could shrink (`min-height:0`, v2.3.1524; the pad is fixed, the card held at
+   its floor): at 320x568 the row of shirts was 4 px tall, 0 of 2 shirts
+   whole, and on a 1366x768 laptop 5 px (main already had it: 6 px at 320,
+   5 at 1366).  So the options keep ONE whole row of tiles, always (a tile and
+   the strip's 2 + 2 of padding; Skin's tones are swatches), and on a tab with
+   a card the COLOURS give way instead, down to one row of swatches and the
+   cue.  The order is the shrink factors': the options' wrap 1000, the colours
+   1, so the options take the deficit until they freeze at their row and the
+   rest is the colours'.  (Not the colours at .001: a lone unfrozen item whose
+   factors sum to under 1 gets only that fraction of the deficit -- the flex
+   algorithm's rule -- and the first run of this pushed the card past the
+   panel's foot at 320x568 and 390x664 instead.)  Every
+   other tab, and Shirt wherever the column has the room, is as it was: a
+   floor only acts on a deficit.  Sideways the picker's grid already floors
+   the options' row (minmax(tile + 8px, 1fr)); these change nothing there. */
+.bt-tf .bt-cc-panel>.bt-cc-items,
+.bt-tf .bt-cc-items>.bt-cc-strip{min-height:calc(var(--cc-tile) + 4px)}
+.bt-tf .bt-cc-panel>.bt-cc-items--compact,
+.bt-tf .bt-cc-items--compact>.bt-cc-strip{min-height:calc(var(--cc-swatch) + 4px)}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-items{flex-shrink:1000}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-colors{flex-shrink:1;min-height:0}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink)>.bt-cc-colors>.bt-cc-scroll{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.bt-tf .bt-cc-panel:has(>.bt-cc-ink) .bt-cc-colors-row{min-height:calc(var(--cc-swatch) + 4px)}
+/* ...and on a computer the card comes down to its real floor there too: at
+   1366x768 the shirts' row wants 54.5 px, the colours free ~40 of it, and
+   the card at 170 held the rest; its picture's 60, its tools' 92.6 (two rows
+   of 22 at ten a row, the brushes, the padding) and its border are 155. */
+@media (pointer:fine){
+  .bt-tf .bt-cc-panel:has(>.bt-cc-colors:not(.bt-cc-colors--yield))>.bt-cc-ink{min-height:155px}
 }
 /* ═══ v2.3.3589: SPECIES, A WIDE BUTTON OVER THE OTHER NINE ═══
    Owner: "Yes make species it's own button."  A tenth tab in the 3-wide grid

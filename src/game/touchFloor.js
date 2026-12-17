@@ -35,14 +35,16 @@ export function touchView({ w, h, coarse }) {
 
 /* The named targets.  `axis` says which side the floor holds: 'both' for a
    cell (its width and its height), 'h' for a row whose width is already
-   generous (Default, Back) or set by its neighbours (five shoe patterns
-   across a 160 px card: the review asked "five equal cells across the well,
-   40 px high"). */
+   generous (Default, Back).  The shoe patterns were 'h' (five across the
+   card, the review's "five equal cells across the well, 40 px high"), and
+   so 28 x 40 at 390 passed, no wider than the 28 x 28 they had been and
+   under the floor where two cells meet (the audit of PR #2677): they are
+   cells, three a row upright, as many 32 px columns as fit sideways. */
 export const TARGETS = Object.freeze({
   /* PR 7380: the creator */
   'creator.inkCell': Object.freeze({ phone: FLOOR.phone, sideways: FLOOR.sideways, tablet: FLOOR.costly, axis: 'both' }),
   'creator.default': Object.freeze({ phone: FLOOR.phone, sideways: FLOOR.sideways, tablet: FLOOR.often, axis: 'h' }),
-  'creator.pattern': Object.freeze({ phone: FLOOR.often, sideways: FLOOR.sideways, tablet: FLOOR.costly, axis: 'h' }),
+  'creator.pattern': Object.freeze({ phone: FLOOR.often, sideways: FLOOR.sideways, tablet: FLOOR.costly, axis: 'both' }),
   'creator.nameDie': Object.freeze({ phone: FLOOR.costly, sideways: FLOOR.costly, tablet: FLOOR.costly, axis: 'both' }),
   'creator.back': Object.freeze({ phone: FLOOR.costly, sideways: FLOOR.phone, tablet: FLOOR.costly, axis: 'h' }),
   'paint.flip': Object.freeze({ phone: FLOOR.costly, sideways: FLOOR.costly, tablet: FLOOR.costly, axis: 'both' }),
