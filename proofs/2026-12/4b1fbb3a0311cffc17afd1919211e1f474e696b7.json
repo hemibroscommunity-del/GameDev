@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "4b1fbb3a0311cffc17afd1919211e1f474e696b7",
+  "tree": "6fb29a5b5a828e3f35b725dd47eb111569c86875",
+  "committedAt": "2026-12-17T08:34:24-08:00",
+  "subject": "v2.3.7380: the creator's touch floor (bigger ink cells, Default, shoe patterns; Flip off the chest) (#2677)",
+  "files": 10638,
+  "bytes": 1287943662,
+  "listingSha256": "2e3fab5abd36120fdf6756d085a6d34236bd72354206daca6ce227c107353d20",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
