@@ -244,6 +244,11 @@ function queryOf(url) {
   const s = String(url || ''), q = s.indexOf('?');
   return q < 0 ? '' : s.slice(q);
 }
+/* v2.3.6745: an address's fields but its version ('?v=<10>&g=2' -> '&g=2'), for a twin asked for at its own */
+function bustsOf(url) {
+  const rest = queryOf(url).slice(1).split(/[&?]/).filter((f) => f && !/^v=/.test(f));
+  return rest.length ? '&' + rest.join('&') : '';
+}
 
 /* v2.3.5562: the picture's bundle of rows on the colour atlas: a file's own,
    but the hats' hair masks one bundle together -- each is the same two
@@ -307,10 +312,14 @@ export function p256Twin(url) {
      ITS OWN file's version (assetUrl), never its original's query joined on
      (the build had stamped both, and the census read
      'x.p256.png?v=<its own>?v=<the original's>').  The other folders' twins
-     keep the original's query until their own family's PR. */
-  if (e.twin.startsWith('/icons/')) {
+     keep the original's query until their own family's PR.
+     v2.3.6745 (card KEEP part 6): the head pieces' twins too (the hats' hair
+     masks, '/sprites/traits/'), and a retry's bust on the original (`&g=`, a
+     later round: entityRenderer.js _loadHairMaskDir) rides on the twin's own
+     version, so a later round is still never answered from a cache. */
+  if (e.twin.startsWith('/icons/') || e.twin.startsWith('/sprites/traits/')) {
     const own = assetUrl(e.twin.split('?')[0]);
-    if (own.indexOf('?') >= 0) return own;
+    if (own.indexOf('?') >= 0) return own + bustsOf(url);
   }
   return e.twin + queryOf(url);
 }

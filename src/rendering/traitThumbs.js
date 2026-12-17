@@ -12,7 +12,7 @@ import { SHIRT_CATALOG } from './traits/shirtCatalog.js';
 import { EYEWEAR_CATALOG } from './traits/eyewearCatalog.js';   /* v2.3.2361 */
 import { EYE_STYLE_CATALOG } from './traits/eyeStyleCatalog.js';   /* v2.3.2643 */
 import { SPECIES_CATALOG } from './traits/speciesCatalog.js';   /* v2.3.2682 */
-import { BUILD_INFO } from '../ui/BuildBadge.jsx';
+import { assetUrl } from '../game/assetUrl.js';   /* v2.3.6745: was BUILD_INFO.version, package.json's hand-kept 2.3.2324, which no change of a thumbnail ever moved (card KEEP part 6) */
 
 /* sprite folder -> catalog (matches the grid's spriteCat keys). */
 const THUMB_CATS = [
@@ -37,7 +37,7 @@ export function preloadTraitThumbs() {
         if (!opt || !opt.id || opt.id === 'none') continue; // 'none' renders a dashed circle, no img
         const img = new Image();
         img.decoding = 'async';
-        img.src = '/sprites/traits/' + cat + '/' + opt.id + '/thumb.png?v=' + BUILD_INFO.version;
+        img.src = assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png');   /* v2.3.6745: at its file's version, not package.json's number (card KEEP part 6) */
         _imgs.push(img);
       }
     }
