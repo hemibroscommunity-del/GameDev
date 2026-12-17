@@ -96,11 +96,14 @@ const FAMILIES = [
      /sprites/traits; it waits for the hats' hair masks (entityRenderer.js
      _loadHairMaskDir, TRAIT_VER: LEFT, a server suite runs it), so each
      other kind is kept on its own (/sprites/traits/<kind>/*), each held to
-     its own row, and headwear is not kept yet. */
-  { folder: '/sprites/traits', prefix: '/sprites/traits/', kept: false },
-  ...['cape', 'eyestyle', 'eyewear', 'facialhair', 'hair', 'nft', 'shirt', 'species']
-    .map((k) => ({ folder: '/sprites/traits/' + k, prefix: '/sprites/traits/' + k + '/', kept: true })),
-  { folder: '/sprites/traits/headwear', prefix: '/sprites/traits/headwear/', kept: false },
+     its own row, and headwear is not kept yet.
+     v2.3.6747 (card KEEP part 8): the hats' hair masks ask through assetUrl
+     (traits/traitUrl.js hairMaskUrl), so all eight kinds and headwear read 0:
+     ONE row, ONE block (/sprites/traits/*), held to the census's row for
+     /sprites/traits (both its phones: with the colour-number twins and
+     without, mp-keepcensus's 'notwins' lane, where the masks are asked for
+     as they are). */
+  { folder: '/sprites/traits', prefix: '/sprites/traits/', kept: true },
 ];
 /* ═══ v2.3.6745: A FOLDER FUNCTION (card KEEP part 6) ═══
    newBro.js traitDir(cat, id) returns a head piece's FOLDER built from parts
@@ -131,11 +134,9 @@ export const LEFT = [
   { file: 'InventoryPanel.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
   { file: 'InventoryPanel.jsx', value: '/icons/items/', why: 'built', holder: 'server/test/bag-icons.test.mjs 5c reads the line' },
   { file: 'ItemDetailPopup.jsx', value: '/icons/items/bow.webp', why: 'built', holder: 'server/test/owner-icons.test.mjs 8g reads the line' },
-  /* a hat's hair mask, at TRAIT_VER: server/test/loader-retries.test.mjs 5
-     runs _loadHairMaskDir in a sandbox with that key and reads its address
-     back (a server file is not this card's).  A phone asks for the mask's
-     256-colour twin, at the twin's own version (p256.js p256Twin). */
-  { file: 'entityRenderer.js', value: '/sprites/traits/headwear/', why: 'hand', holder: 'server/test/loader-retries.test.mjs 5 runs _loadHairMaskDir with TRAIT_VER' },
+  /* v2.3.6747 (card KEEP part 8): struck -- a hat's hair mask, at TRAIT_VER
+     (entityRenderer.js _loadHairMaskDir), asks through traitUrl.js
+     hairMaskUrl; server/test/loader-retries.test.mjs 5 runs that beside it. */
 ];
 
 /* v2.3.6746 (card KEEP part 7): every folder the card keeps or will keep (its
@@ -950,12 +951,13 @@ export function blockFaults(headers, families, found) {
   const bf = blockFaults(headers, FAMILIES, real);
   check(`8: every block of public/_headers keeps a FAMILIES folder marked kept, that no address of src/ (${texts.size} files, LEFT included) builds into without its version`, bf.length === 0, bf);
   /* the plants: the purpose review's, and its kin */
-  const species = '/sprites/traits/species/*\n  Cache-Control: public, max-age=31536000, immutable\n';
-  const add = (folder) => headers.replace(species, species + '\n' + folder + '/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+  /* v2.3.6747: a planted block goes at the end (the species' block it went
+     after is one of the eight that ONE /sprites/traits/* block replaced) */
+  const add = (folder) => headers.replace(/\n*$/, '\n\n' + folder + '/*\n  Cache-Control: public, max-age=31536000, immutable\n');
   const kept = (folder) => FAMILIES.map((f) => (f.folder === folder ? { ...f, kept: true } : f));
   /* the hats' masks' hole while it is there (a LEFT row); once their loader
      moves to assetUrl, the same hole written by hand, so the plants stay */
-  const mask = real.filter((h) => h.value === '/sprites/traits/headwear/');
+  const mask = real.filter((h) => h.value === '/sprites/traits/headwear/' && /(?:^|[\\/])entityRenderer\.js$/.test(h.file || ''));   /* v2.3.6747: the masks' own file only */
   const withMask = mask.length ? real : [...real, { file: 'entityRenderer.js', line: 0, why: 'hand', value: '/sprites/traits/headwear/' }];
   const plants = [
     ['the review\'s: a /sprites/traits/headwear/* block while _loadHairMaskDir builds at TRAIT_VER', add('/sprites/traits/headwear'), FAMILIES, withMask, /builds into it/],
@@ -972,10 +974,27 @@ export function blockFaults(headers, families, found) {
   }
   /* the review's plant through the real code, while the masks' hole is there:
      entityRenderer.js read as it is, its holes run against the block */
+  const er = [...texts].find(([f]) => f.endsWith(sep + 'entityRenderer.js'));
+  const erHoles = (text) => (text ? holes(text, alike, undefined, er[0]).map((h) => ({ file: 'entityRenderer.js', ...h })) : []);
   if (mask.length) {
-    const er = [...texts].find(([f]) => f.endsWith(sep + 'entityRenderer.js'));
-    const found = er ? holes(er[1], alike, undefined, er[0]).map((h) => ({ file: 'entityRenderer.js', ...h })) : [];
+    const found = erHoles(er && er[1]);
     check('8 plant: the headwear block, read against entityRenderer.js as it is (_loadHairMaskDir at TRAIT_VER) -> red', blockFaults(add('/sprites/traits/headwear'), kept('/sprites/traits/headwear'), found).some((x) => /entityRenderer\.js:\d+ builds into it/.test(x)), found.slice(0, 3));
+  }
+  /* ═══ v2.3.6747: THE MASKS' BREAK PROOF (card KEEP part 8) ═══
+     Once the masks ask through hairMaskUrl, the plant above has nothing to
+     read; so the loader is put BACK on its hand key, in entityRenderer.js's
+     real text, and the ONE /sprites/traits/* block as it stands must go red.
+     The line is found by its call (a missed replace is a FAIL, never a quiet
+     green). */
+  {
+    const was = "hairMaskUrl(hatId, dir, round > 0 ? `&g=${round}` : '')";
+    const back = "`/sprites/traits/headwear/${hatId}/hairmask/${dir}.png?v=${TRAIT_VER}${round > 0 ? `&g=${round}` : ''}`";
+    const text = er ? er[1] : '';
+    check('8: entityRenderer.js _loadHairMaskDir asks through traitUrl.js hairMaskUrl (no hand key)', text.split(was).length === 2 && !/hairmask\/\$\{dir\}\.png\?v=\$\{TRAIT_VER\}/.test(text));
+    const found = erHoles(text.replace(was, back));
+    const f = blockFaults(headers, FAMILIES, found);
+    check('8 plant: _loadHairMaskDir put back on TRAIT_VER, with the ONE /sprites/traits/* block in place -> red',
+      text.includes(was) && blocks(headers).has('/sprites/traits/*') && f.some((x) => /^\/sprites\/traits\/\* is kept a year while entityRenderer\.js:\d+ builds into it/.test(x)), f.slice(0, 3));
   }
 }
 
