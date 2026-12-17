@@ -298,6 +298,7 @@ const FORMS = {
   'phoneres': '0',
   'pickwood': '0',
   'picsretry': '0',
+  'pinbar': '0',
   'pixbudget': '*',
   'pixidelay': '*',
   'placing': '2',
