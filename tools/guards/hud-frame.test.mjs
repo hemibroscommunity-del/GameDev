@@ -315,5 +315,17 @@ for (const w of [300, 320, 360, 375, 390, 430, 540]) {
       b.y > 0 && b.y + b.h < 73 && (!i || b.y > g.bars[i - 1].y + b.h) &&
       M.ringNumber(1234, 4321, b.w, g.fs).text === '1234/4321'), g);
 }
+/* v2.3.7320 (card HUDC PR 1, the audit's finding 5): the REAL ring group (barsGroup then ringGroup, as HudFrame.jsx
+   lays it out) at the cap's scale is within the review's box: hud-cap.test's 2a/2b hold numbers copied from here */
+{
+  const CAP = await import(path.join(ROOT, 'src', 'game', 'hudCap.js'));
+  for (const [kind, q, avail] of [['side', { phone: true, short: true }, 604], ['tablet', { phone: false }, 1032]]) {
+    const c = CAP.hudCapK(q);
+    const box = kind === 'side' ? CAP.HUD_CAP.SIDE : CAP.HUD_CAP.TABLET;
+    const g = M.ringGroup(M.barsGroup({ k: c.k, avail, short: true, head: M.headShare(false) }));
+    check('13 ' + kind + ': the real group at the cap\'s k ' + c.k + ' is ' + g.w + ' x ' + g.h + ', within ' + box.w + ' x ' + box.h,
+      c.kind === kind && g.w <= box.w && g.h <= box.h && g.w >= box.w - 12 && g.h >= box.h - 6, { k: c.k, w: g.w, h: g.h });
+  }
+}
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);
