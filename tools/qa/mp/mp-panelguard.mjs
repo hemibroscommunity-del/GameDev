@@ -112,6 +112,12 @@ async function phoneTwo(P, rec) {
     await openFeedback(P);
     const browse = P.page.locator('[data-fb-tab="browse"]').first();
     const hasBrowse = await browse.waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false);
+    /* v2.3.7421: selecting Write must not look like sending a report. */
+    const write = P.page.locator('[data-fb-tab="submit"]').first();
+    const send = P.page.locator('[data-fb-send]').first();
+    rec.ok('Feedback opens on Write and only Send posts', hasBrowse &&
+      await write.textContent() === 'Write' && await write.getAttribute('aria-pressed') === 'true' &&
+      await browse.textContent() === 'Browse' && await send.textContent() === 'Send' && await send.isDisabled());
     if (hasBrowse) await browse.click({ force: true });
     const rows = await P.page.locator('[data-fb-row]').first().waitFor({ state: 'visible', timeout: 12000 }).then(() => true).catch(() => false);
     const nRows = await P.page.locator('[data-fb-row]').count();

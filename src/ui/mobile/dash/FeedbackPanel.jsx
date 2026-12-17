@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { FeedbackField } from '@/ui/kit/FeedbackField.jsx';   /* v2.3.7421 */
 import { COL, panelStyle } from './common.js';
 import { FEEDBACK_CATEGORIES, FEEDBACK_TOPICS } from '@/data/index.js';
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
@@ -74,8 +75,8 @@ export const FeedbackPanel = () => {
         border: `1px solid ${COL.border}`,
       }}>
         {/* v2.3.5593: data-fb-tab, the QA hook (mp-panelguard) */}
-        <button onClick={() => setTab('submit')} style={tabBtn(tab === 'submit')} data-fb-tab="submit">Submit</button>
-        <button onClick={() => setTab('browse')} style={tabBtn(tab === 'browse')} data-fb-tab="browse">Browse</button>
+        <button onClick={() => setTab('submit')} style={tabBtn(tab === 'submit')} aria-pressed={tab === 'submit'} data-fb-tab="submit">Write</button>
+        <button onClick={() => setTab('browse')} style={tabBtn(tab === 'browse')} aria-pressed={tab === 'browse'} data-fb-tab="browse">Browse</button>
       </div>
       {tab === 'submit' ? (
         <>
@@ -83,11 +84,11 @@ export const FeedbackPanel = () => {
               Under "What kind?" and the fifteen "About" chips (three to five
               rows), the box started ~230 px down a page ~159 px tall (149 on
               a laptop): every first view was chips, and nothing said where to
-              write.  The box now comes straight under Submit / Browse, then
+              write.  The box now comes straight under Write / Browse, then
               the chips, then the count and Send, which stay below them (a
               phone still scrolls to Send, as before).  Block, so the gap
               under it is its own 8 px. */}
-          <textarea
+          <FeedbackField
             value={text}
             onChange={(e) => { setText(e.target.value); if (status === 'error') setStatus('idle'); }}
             placeholder="Tell us what's working or broken…"

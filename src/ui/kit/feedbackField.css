@@ -1,0 +1,20 @@
+/* v2.3.7421: the visual viewport already accounts for any pan above the keyboard. */
+.bt-dashboard.bt-writing-feedback {
+  bottom: var(--fb-gap) !important;
+  max-height: var(--fb-height);
+}
+.bt-land-sheet.bt-writing-feedback {
+  top: auto !important;
+  bottom: var(--fb-gap) !important;
+  height: var(--fb-height);
+}
+.bt-inspect.bt-writing-feedback {
+  top: auto;
+  bottom: var(--fb-gap);
+  height: var(--fb-height);
+  padding-block: 8px;
+}
+.bt-inspect.bt-writing-feedback .bt-inspect-card {
+  max-height: 100% !important;
+  box-sizing: border-box;
+}
