@@ -35,10 +35,19 @@
  *   6. THE WEAPONS' PICTURES LARGE (the owner, the same day: "Skip adding the
  *      "weapon levels" text to just enlargen the 3 primary weapon skill
  *      icons"): no heading, its room the row's; the bro as tall as before;
- *      on the phone each picture 30 px or more, its level a tag on it; a
- *      level beside its picture only where it fits; never under 11 px. */
+ *      v2.3.7281 (was v2.3.7245, #2669; `?flatlevels=0`): each picture
+ *      fills the available square with a level badge on its corner, never
+ *      under 11 px;
+ *   7. THE WEAPONS LYING LEVEL, NO LINES (v2.3.7281, card UIF lane BDG; the
+ *      owner, 2026-12-16, on #2669: "I want the change with tweaks: remove
+ *      the visible separators and turn all of the icons horizontal so
+ *      there's more room for the number"): on by default; the cells share
+ *      the row with nothing between; the art's band and the number's plate
+ *      never meet, both inside the cell; the number larger than #2669's on
+ *      every device's row, the same size at levels 1 and 100; each art
+ *      turned level and fitted inside its band; the card draws no line. */
 import { readFileSync } from 'node:fs';
-import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW } from '../../src/game/broShow.js';
+import { broShowWanted, broShowInfo, broShowLevels, broShowList, broShowStrip, BRO_SHOW, flatLevelsWanted, broShowFlat, broShowArt, FLAT, FLAT_ART } from '../../src/game/broShow.js';
 import { sheetNum } from '../../src/game/sheetDraw.js';
 import { oneBroTo, ONE_BRO_START } from '../../src/game/oneBro.js';
 import { midCardBox } from '../../src/game/midCard.js';
@@ -162,21 +171,70 @@ check('6h no "Weapon levels" heading (the owner: "Skip adding the "weapon levels
 check('6a the row takes the heading\'s room: 22 + 13 + 2', BRO_SHOW.ROW_H === 37, BRO_SHOW.ROW_H);
 check('6b the bro as tall as with the heading (the stage unchanged)', m.stage === bodyH - 13 - 22 - 2 * 2, { stage: m.stage, bodyH });
 const lv = broShowLevels(CW, m.row, 3);
-check('6c the phone: each picture 30 px or more (18 before), its level a tag on it', lv.pic >= 30 && lv.tag && lv.font >= BRO_SHOW.FONT_MIN, lv);
-for (const [w, h] of [[122, 37], [135, 33], [98, 37], [300, 37], [60, 20], [40, 14], [0, 0]]) {
+check('6c the phone: the picture gets the full 37 px of the row', lv.pic === 37 && lv.font >= 12, lv);
+for (const [w, h] of [[122, 37], [135, 33], [132, 30], [98, 37], [76, 22], [300, 37], [60, 20], [40, 14], [152, 14], [0, 0]]) {
   const L = broShowLevels(w, h, 3);
-  check(`6d ${w}x${h}: the picture inside its cell and the row, the level never under 11 px`, L.pic <= Math.max(0, Math.min(h, L.cell)) && L.font >= BRO_SHOW.FONT_MIN && [L.cell, L.pic].every(isWhole), L);
-  if (!L.tag) check(`6e ${w}x${h}: a level beside its picture fits the cell`, L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) + 2 <= L.cell, L);
+  const cell = Math.max(0, Math.floor((w - 2) / 3));
+  check(`6d ${w}x${h}: the picture fills its square, the level never under 11 px`,
+    L.pic === Math.min(h, cell) && L.font >= BRO_SHOW.FONT_MIN && Object.values(L).every(isWhole), L);
+  check(`6e ${w}x${h}: the picture and badge share a frame inside the button`,
+    L.width >= L.pic && L.width <= cell && L.height >= L.pic && L.height <= h && L.badgeH <= Math.max(0, L.height - 2), L);
 }
-check('6f a wide row: the level beside its picture', broShowLevels(300, 37, 3).tag === false, broShowLevels(300, 37, 3));
-/* v2.3.7241: Info's direct Points shortcuts use the same 2 px gap at
-   every width. Leave room for level 99 even on a level-one character. */
-for (const [w, h, minPic] of [[122, 37, 20], [132, 30, 24]]) {
-  const L = broShowLevels(w, h, 3, 2, true);
-  check(`6f2 ${w}x${h}: the icon and level fit side by side`, !L.tag && L.pic >= minPic && L.font >= BRO_SHOW.FONT_MIN &&
-    L.pic + 2 + Math.ceil(2 * BRO_SHOW.DIGIT_PER_PX * L.font) <= L.cell, L);
-}
+const wide = broShowLevels(300, 37);
+check('6f a wide row: the corner badge still overlaps the picture', wide.width - wide.pic < wide.font, wide);
 check('6g the card draws the row at the card\'s width, upright and sideways', /<ShowLevels R=\{R\} h=\{m\.row\} w=\{cw\} \/>/.test(CARD) && /<ShowLevels R=\{R\} h=\{rowH\} w=\{Math\.max\(0, cw - fw - 6\)\} \/>/.test(CARD));
+
+/* ── 7. v2.3.7281: the weapons lying level, no lines (the owner: "remove the visible separators and turn all of
+   the icons horizontal so there's more room for the number") ── */
+check('7a on by default', flatLevelsWanted('') === true);
+check('7b ?flatlevels=0 brings #2669 back', flatLevelsWanted('?flatlevels=0') === false);
+/* the rows the five devices draw (measured 2026-12-16 at the default look): upright phone, 320 phone, the
+   sideways left panel (30 + its line's 7 and gap's 3), a narrow left panel, tablet, desktop, laptop, the
+   short sideways band, a shorter one, nothing */
+const ROWS = [[122, 37], [96, 37], [114, 40], [84, 40], [255, 37], [261, 37], [162, 37], [180, 28], [150, 18], [0, 0]];
+for (const [w, h] of ROWS) {
+  const L = broShowFlat(w, h, 3);
+  const cell = Math.floor(w / 3);
+  check(`7c ${w}x${h}: three cells share the row, nothing between`, L.cell === cell && 3 * L.cell <= w && w - 3 * L.cell < 3, L);
+  check(`7d ${w}x${h}: every number whole, the level never under 11 px`, Object.values(L).filter((v) => typeof v === 'number').every(isWhole) && L.font >= BRO_SHOW.FONT_MIN, L);
+  if (!w) continue;
+  if (L.mode === 'stack') {
+    check(`7e ${w}x${h}: stacked, the band over the plate, the two apart, inside the cell`,
+      h >= FLAT.STACK_MIN && L.bandH + FLAT.AIR + L.plateH <= h && L.bandW <= cell - 2 * FLAT.EDGE && L.plateW <= cell, L);
+  } else {
+    check(`7e ${w}x${h}: side by side, the band left of the plate, the two apart, inside the cell`,
+      h < FLAT.STACK_MIN && L.bandW + FLAT.AIR + L.plateW + 2 * FLAT.EDGE <= cell && L.bandH <= h && L.plateH <= h, L);
+  }
+  /* "100" in the plate: three digits fit at this size (the plate is sized for them, so 1 and 12 are as large) */
+  check(`7f ${w}x${h}: "100" fits its plate at the one size`, Math.ceil(3 * FLAT.DIGIT_PER_PX * L.font) + 2 * FLAT.PAD + FLAT.RIM <= L.plateW || L.font === BRO_SHOW.FONT_MIN, L);
+  for (const cat of ['sword', 'bow', 'staff']) {
+    const a = broShowArt(cat, L.bandW, L.bandH);
+    check(`7g ${w}x${h} ${cat}: the turned art inside its band`, a.w <= L.bandW && a.h <= L.bandH && [a.w, a.h, a.size, a.left, a.top].every(isWhole), { L, a });
+  }
+}
+/* more room for the number: larger than #2669's badge on every row it drew */
+/* [the row's width, its height now, its height under #2669] (the side panel's row was 30 under its line) */
+for (const [w, h, oldH] of [[122, 37, 37], [114, 40, 30], [255, 37, 37], [261, 37, 37], [162, 37, 37]]) {
+  const now = broShowFlat(w, h).font, before = broShowLevels(w, oldH).font;
+  check(`7h ${w}x${h}: the number larger than #2669's (${before} px)`, now > before, { now, before });
+}
+const ph = broShowFlat(122, 37);
+check('7i the phone: 18 px numbers, a 36 px sword lying level, its band 16 px', ph.mode === 'stack' && ph.font === 18 && broShowArt('sword', ph.bandW, ph.bandH).w === 36 && ph.bandH === 16, ph);
+/* the band is the sword's: the near-square bow never outgrows it, the staff never outlengths it */
+for (const [w, h] of [[96, 37], [255, 37]]) {
+  const L = broShowFlat(w, h), sw = broShowArt('sword', L.bandW, L.bandH);
+  check(`7j ${w}x${h}: the bow no taller than the band the sword sets, the staff no longer than the sword`,
+    broShowArt('bow', L.bandW, L.bandH).h <= sw.h + 1 && broShowArt('staff', L.bandW, L.bandH).w <= sw.w, { L, sw });
+}
+/* each file is drawn on the diagonal, point to the upper right: turned, its drawn part lies level (wider than
+   tall), the bow's near square (its arc across the arrow) */
+check('7k the sword and the staff lie level once turned', FLAT_ART.sword[0] > 2 * FLAT_ART.sword[1] && FLAT_ART.staff[0] > 3 * FLAT_ART.staff[1]);
+const FL = CARD.slice(CARD.indexOf('function FlatLevels'), CARD.indexOf('function ShowLevels'));
+check('7l the card turns each file 45 degrees, no new art', /transform: 'rotate\(45deg\)'/.test(FL) && /src=\{s\.iconSrc\}/.test(FL));
+check('7m nothing drawn between the cells (no line element, no border)', !/SHOW\.line|width: 1,|borderLeft|borderRight/.test(FL));
+check('7n the whole cell one button to its Points', /<button key=\{cat\}/.test(FL) && /onClick=\{stop\(\(\) => openWeaponChip\(cat\)\)\}/.test(FL) && (FL.match(/<button/g) || []).length === 1);
+check('7o the sideways panel draws no line over the weapons, its room the weapons\'', /m\.line && !FLAT_ON \?/.test(CARD) && /const levH = FLAT_ON && m\.line \? m\.lev \+ m\.line \+ m\.gap : m\.lev;/.test(CARD));
+check('7p ShowLevels hands over to FlatLevels while on', /if \(FLAT_ON\) return <FlatLevels R=\{R\} h=\{h\} w=\{w\} \/>;/.test(CARD));
 
 console.log(`bro-show: ${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);
