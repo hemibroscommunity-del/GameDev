@@ -83,6 +83,7 @@ import { laneKnob, pinOf, askingAs } from '../game/drawLanes.js';   /* v2.3.5228
 import { readerFor, swValue } from '../game/switches.js';   /* v2.3.5232 (card O PR 12): `?onebatch` through the page's one reader */
 import { selfDraw, selfDrop, selfQueue, selfSkip, selfPending, selfIdx, selfPalBytes, selfRgba, selfSharpWant, selfTestOn, SELF_SIZE } from './selfTest.js';   /* v2.3.5234: the self-test at the door (card O PR 14a); v2.3.5236 the sharp read's answer (14b) */
 import { swHas } from '../game/switches.js';   /* v2.3.5315: the page's one reader (card T) */
+import { markLoad } from '../game/loadTimes.js';   /* v2.3.6765: the renderer made, in the Test panel's Loading times */
 import { setLitRenderer, litNotHere, litOn, litOff, litUniforms, litHotRow, hotArt, LIT_VERT_DECL, LIT_VERT_POS, LIT_FRAG_DECL, LIT_APPLY, litBlendText } from './litShape.js';   /* v2.3.6960: lit 2D (card LIT) */
 export { isPaletteSource, drawSourceRect, paletteRegionRGBA } from './paletteDraw.js';
 
@@ -1092,6 +1093,7 @@ function programLinked(r, program) {
 /** The renderer, as it is made (pixiRenderer.js): builds the programs here,
  *  and says whether pictures are drawn as numbers. */
 export function setPaletteRenderer(r) {
+  markLoad('renderer');   /* v2.3.6765: the renderer made (the first only): the readout's 'what the pictures waited for' */
   _renderer = r || null;
   _ok = null;
   /* v2.3.3447: this prewarm must reach the palette program itself -- a
