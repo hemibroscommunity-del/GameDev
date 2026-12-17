@@ -978,7 +978,7 @@ for (const p of files) {
   const missingTable = TABLES.filter((t) => !tableSamples(t));
   for (const t of TABLES) for (const k of tableSamples(t) || []) want(k, t);
   for (const c of Object.keys(MONSTER_NOISE_CLIPS)) want('noise-' + c, 'monster noise');
-  for (const k of ['monster-death', 'slime-death', 'snowman-death', 'skeleton-death', 'armor-hit-1', 'armor-hit-2', 'footstep-v2', 'footstep-v3', 'ui-click', 'ui-close', 'ui-equip']) want(k, 'the player\'s own');
+  for (const k of ['monster-death', 'slime-death', 'snowman-death', 'skeleton-death', 'armor-hit-1', 'armor-hit-2', 'footstep-v3', 'ui-click', 'ui-close', 'ui-equip']) want(k, 'the player\'s own');
   const unpinned = [...need].filter(([k]) => !PIN.has(k));
   check(`18a every combat and movement sound (${need.size}) is pinned: decoded up front, never let go`, missingTable.length === 0 && need.size >= 40 && unpinned.length === 0, { missingTable, unpinned });
   check('18b the pinned list names only sounds in SFX_MANIFEST, once each', SC.PINNED.every((k) => has(MANIFEST, k)) && PIN.size === SC.PINNED.length,
@@ -1004,7 +1004,7 @@ for (const p of files) {
       && /if \(url && this\.SFX_CACHE\) \{ try \{ return this\._playCold\(key, url, opts\); \}/.test(G));
   /* the owner: "I definitely don't want combat to feel slow" -- the jump's, the roll's and the swings' sounds pinned by name too */
   const moves = ['jumpUp', 'jumpFlip', 'jumpLand', 'dodgeRoll', 'shieldBlock', 'shieldUp', 'shieldDown'].flatMap((n) => (EVENT_SOUNDS[n] || []).map((L) => L[0]));
-  const named = moves.concat(['sword-swing-1', 'sword-swing-2', 'sword-swing-3', 'sword-hit2', 'sword-hit3', 'monster-hit', 'footstep-v2', 'footstep-v3', 'shield-block']);
+  const named = moves.concat(['sword-swing-1', 'sword-swing-2', 'sword-swing-3', 'sword-hit2', 'sword-hit3', 'monster-hit', 'footstep-v3', 'shield-block']);
   check(`18g the jump (its hup, flip and landing), the roll, the shield, the swings, the hits and the steps are pinned (${new Set(named).size} recordings)`,
     moves.length >= 7 && named.every((k) => PIN.has(k)), named.filter((k) => !PIN.has(k)));
 

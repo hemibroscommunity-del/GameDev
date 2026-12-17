@@ -138,17 +138,17 @@ export function renderFrame(S, deps) {
           S._splitLog.worstRender = _renderEndT - _simEndT;
         }
         if (_renderEndT - S._splitLog.lastT > 500 && S._splitLog.worstTotal > 30) {
-           
-          console.warn('[bt-frame-split]', {
-            totalMs: +S._splitLog.worstTotal.toFixed(1),
-            simMs: +S._splitLog.worstSim.toFixed(1),
-            renderMs: +S._splitLog.worstRender.toFixed(1),
-            monsters: (S.monsters && S.monsters.length) || 0,
-            hitParticles: (S.hitParticles && S.hitParticles.length) || 0,
-            slimeProj: (S.slimeProjectiles && S.slimeProjectiles.length) || 0,
-            zone: S.currentZone,
-          });
-           
+          if (typeof window !== 'undefined' && window.__btPerfLog) {
+            console.warn('[bt-frame-split]', {
+              totalMs: +S._splitLog.worstTotal.toFixed(1),
+              simMs: +S._splitLog.worstSim.toFixed(1),
+              renderMs: +S._splitLog.worstRender.toFixed(1),
+              monsters: (S.monsters && S.monsters.length) || 0,
+              hitParticles: (S.hitParticles && S.hitParticles.length) || 0,
+              slimeProj: (S.slimeProjectiles && S.slimeProjectiles.length) || 0,
+              zone: S.currentZone,
+            });
+          }
           S._splitLog.lastT = _renderEndT;
           S._splitLog.worstTotal = 0;
           S._splitLog.worstSim = 0;

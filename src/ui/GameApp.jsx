@@ -1,21 +1,17 @@
 import { keptQuery } from './keepSwitches.js';   /* v2.3.3888: the address's switches kept through the door */
 import React, { useMemo, useEffect } from 'react';
 import { BroTown } from './BroTown.jsx';
-import { DebugOverlay } from './lazyPanels.js';   /* v2.3.3717: ?dev=1 only, its own script (lazyPanels.js) */
+import { DebugOverlay, ShopkeeperPanel, AceFlipPanel, ControlsTutorial, InfoPopup, DailyRewardsWindow } from './lazyPanels.js';   /* v2.3.3717; v2.3.7199: infrequent bus-driven modals lazy-loaded on first open */
 import { wheelBus } from './mobile/wheelBus.js';
 import { BottomDashboard } from './mobile/BottomDashboard.jsx';
 import { ChatBubble } from './mobile/ChatBubble.jsx';
 import { WorldChatFeed } from './mobile/WorldChatFeed.jsx'; /* v2.3.2037 */
 import { InstallHint } from './mobile/InstallHint.jsx'; /* v2.3.2159 */
-import { ShopkeeperPanel } from './panels/ShopkeeperPanel.jsx';   /* v2.3.2050 */
-import { AceFlipPanel } from './panels/AceFlipPanel.jsx';       /* v2.3.2618 */
 import { XpFlyOverlay } from './XpFlyOverlay.jsx';
-import { InventorySurface } from './mobile/InventorySurface.jsx';
 import { inventoryBus } from './mobile/inventoryBus.js';
 /* v2.3.1750: only the `inv mock` DEBUG command still seeds these — the
    automatic first-load seed is gone (see the note at its old site below). */
 import { generateMockInventory, generateMockEquipped } from './mobile/mockItems.js';
-import { InspectCard } from './mobile/InspectCard.jsx';
 import { inspectCardBus } from './mobile/inspectCardBus.js';
 import { generateMockProfile } from './mobile/mockProfile.js';
 import { setEquip, getEquip, GEAR_CATALOG, GEAR_SLOTS, gearInventoryItems } from '@/rendering/gearCatalog.js';
@@ -30,13 +26,10 @@ import { blockRingBus } from './mobile/blockRingBus.js';
    landed); the legacy wheel's "more" activation routes to the nav
    sheet's More destination instead. */
 import { dashboardPanelBus } from './mobile/dashboardPanelBus.js';
-import { ControlsTutorial } from './mobile/ControlsTutorial.jsx';
 /* v2.3.2131: the "what is this?" explainer -- one overlay behind both the
    combat-card XP popup and the hero sheet's tappable stat labels. */
-import { InfoPopup } from './mobile/InfoPopup.jsx';
 import { ChestReveal } from './mobile/ChestReveal.jsx';   /* v2.3.2820 */
 import { QuestStepNudge } from './mobile/QuestStepNudge.jsx';   /* v2.3.2820 */
-import { DailyRewardsWindow } from './mobile/DailyRewardsWindow.jsx';   /* v2.3.3140: daily quests + the season */
 import { LoginSpinWindow } from './mobile/LoginSpinWindow.jsx';   /* v2.3.4295: the login wheel */
 /* v2.3.820: MasteryNotification removed from the render (owner request) --
    import dropped to avoid an unused symbol. */

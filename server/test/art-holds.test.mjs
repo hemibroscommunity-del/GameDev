@@ -127,7 +127,9 @@ function cutBlock(src, start) {
 
   /* the renderer's own reap, cut from effectsRenderer.js */
   const ER = read('src/rendering/systems/effectsRenderer.js');
-  const at = ER.indexOf('/* reap sprites for peers who left the room. */');
+  /* v2.3.7193: bind to the actual disposal loop, independent of its comment. */
+  const at = ER.lastIndexOf('for (const [id, ent] of pool) {', ER.indexOf('for (const sp of peerEntSprites(ent))'));
+  check('3. the renderer disposes of departing peers in its pool sweep', at >= 0);
   const reap = cutBlock(ER.slice(at), 'for (const [id, ent] of pool) {');
   const run = new Function('pool', 'others', 'peerEntSprites', 'self', reap.replace(/this\./g, 'self.'));
   const pool = new Map([['bp_gone', ent]]);

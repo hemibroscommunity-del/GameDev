@@ -714,9 +714,16 @@ export function TradeWindowPanel(props) {
   const _t2ChangedAt = (trade2 && trade2.changedAt) || 0;
   useEffect(() => { setGoldAck(false); }, [_t2ChangedAt]);
   useEffect(() => {
-    const h = setInterval(() => setNowTick(Date.now()), 200);
+    const now = Date.now();
+    setNowTick(now);
+    if (!_t2ChangedAt || now - _t2ChangedAt >= T2_ACCEPT_COOLDOWN_MS) return undefined;
+    const h = setInterval(() => {
+      const t = Date.now();
+      setNowTick(t);
+      if (t - _t2ChangedAt >= T2_ACCEPT_COOLDOWN_MS) clearInterval(h);
+    }, 200);
     return () => clearInterval(h);
-  }, []);
+  }, [_t2ChangedAt]);
   const prevConfirmRef = useRef(null);
   const send = (event, payload) => {
     try { act(event, payload || {}); } catch (e) {}   /* v2.3.5190: through the action door (actions.js) */

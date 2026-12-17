@@ -149,6 +149,11 @@ export function makeDoorWarm(opts) {
     return true;
   }
 
+  /* A rejected request has settled but its picture is unavailable. */
+  function readyNames() {
+    return Object.keys(st.settled).filter((name) => !st.failed[name]);
+  }
+
   function settle(name, bad) {
     st.running--;
     if (st.settled[name] == null) st.settled[name] = now();
@@ -203,7 +208,7 @@ export function makeDoorWarm(opts) {
       if (st.tapAt == null) st.tapAt = now();
       if (st.phase === 'off' || st.phase === 'tapped') return st.phase;
       if (st.phase === 'warming') {
-        st.readyAtTap = Object.keys(st.settled).length;
+        st.readyAtTap = readyNames().length;
         st.startedAtTap = Object.keys(st.started).length;
       }
       to('tapped');
@@ -224,7 +229,7 @@ export function makeDoorWarm(opts) {
         startedAtTap: st.startedAtTap,
         readyAtTap: st.readyAtTap,
         started: Object.keys(st.started),
-        ready: Object.keys(st.settled),
+        ready: readyNames(),
         failed: Object.keys(st.failed),
       };
     },

@@ -44,6 +44,54 @@ export function loadTimesLines(L) {
     : d.headStart.toFixed(1) + ' s before the tap, ' + (d.readyAtTap || 0) + ' of ' + d.total + ' picture groups ready at the tap'));
   return out;
 }
+
+/* v2.3.6765: WHAT THE PICTURES WAITED FOR (card LOAD-readout).  The lines set
+   after "Slowest pictures", the same in the same order every time, each in
+   plain words; a mark this browser or this road never took reads "not
+   measured" (the numbers: game/loadTimes.js loadTimes().waits).  One block,
+   no outside names, so a test can read it alone (mp-loadtimes check 7). */
+export function loadWaitLines(L) {
+  const W = (L && L.waits) || {};
+  const sec = (v) => (typeof v === 'number' && isFinite(v) ? v.toFixed(1) + ' s' : 'not measured');
+  const n = (v) => (typeof v === 'number' && isFinite(v) ? String(v) : 'not measured');
+  const out = ['What the pictures waited for (s since the page began):'];
+  out.push('  The renderer was made: ' + sec(W.renderer));
+  out.push('  The colour programs\' self-test: ' + (W.selfTest ? W.selfTest + ', at ' + sec(W.selfTestAt) : 'not measured'));
+  out.push('  The colour pictures stopped waiting for it: ' + (W.palette == null ? 'not measured'
+    : (W.palette ? 'yes' : 'no: its 20 s limit') + ', at ' + sec(W.paletteAt)));
+  const F = W.frames || {};
+  out.push('Frames while the loading screen was up: ' + (typeof F.n === 'number' && F.n > 0 && typeof F.upS === 'number'
+    ? F.n + ' in ' + F.upS.toFixed(1) + ' s (' + n(F.perS) + ' a second); the longest gap between two: ' + (typeof F.gapMs === 'number' ? F.gapMs + ' ms' : 'not measured')
+    : 'not measured'));
+  out.push("The slowest pictures' last file in, and when each was ready:");
+  /* the same six as "Slowest pictures", in its order */
+  const byName = Object.create(null);
+  for (const g of (Array.isArray(W.files) ? W.files : [])) byName[g.name] = g;
+  const files = ((L && L.groups) || []).slice(0, 6).map((g) => byName[g.name]).filter((g) => g && typeof g.ready === 'number');
+  if (!files.length) out.push('  not measured');
+  for (const g of files) {
+    out.push('  ' + g.name + ': files in ' + (typeof g.filesIn === 'number' ? 'at ' + g.filesIn.toFixed(1) + ' s' : 'not measured')
+      + (typeof g.readIn === 'number' ? ', read on the worker by ' + g.readIn.toFixed(1) + ' s' : '') + ', ready at ' + g.ready.toFixed(1) + ' s');
+  }
+  out.push('  The last file of all in: ' + (typeof W.lastFile === 'number' ? 'at ' + W.lastFile.toFixed(1) + ' s (' + (W.nFiles || 0) + ' files seen)' : 'not measured'));
+  const Q = W.queues || {};
+  const queued = (q) => {
+    if (!q) return 'not measured';
+    const u = q.upload, p = q.pack, b = q.bake;
+    return 'uploads ' + (u ? u.pending + ' waiting (' + u.uploaded + ' sent, ' + u.queued + ' of them paced over frames, the longest wait ' + u.maxWaitMs + ' ms)' : 'not measured')
+      + '; colour packs ' + (p ? p.waiting + ' waiting' : 'not measured')
+      + '; bakes ' + (b ? (b.masked == null ? '--' : b.masked) + ' armour, ' + (b.body == null ? '--' : b.body) + ' body waiting' : 'not measured');
+  };
+  out.push('Still queued when the pictures were ready: ' + queued(Q.pictures));
+  out.push('Still queued when the screen lifted: ' + queued(Q.lift));
+  const play = (q) => (q && q.upload ? (q.upload.inPlay ? 'yes' : 'no') : 'not measured');
+  out.push('The uploads counted the loading screen as play: ' + play(Q.loading) + ' as it came up, ' + play(Q.pictures) + ' at the pictures, ' + play(Q.lift) + ' at the lift');
+  const H = W.holds || {};
+  out.push('Longest hold of the page while the pictures loaded: ' + (typeof H.maxMs === 'number'
+    ? H.maxMs + ' ms; ' + (H.over || 0) + ' over 200 ms (' + (H.from === 'longtask' ? "the browser's long tasks" : 'no long-task count in this browser: the gaps between frames') + ')'
+    : 'not measured'));
+  return out;
+}
 import { openSoundStudio } from '../../game/soundStudio.js';   /* v2.3.3523: every sound and where it plays */
 import { CLIENT_SAVERS, clientOffNow } from '../../game/clientOff.js';   /* v2.3.3755: the Memory savers row */
 import { expoAddressFlags, expoAddressWords } from '../../game/expoAddress.js';   /* v2.3.4158: the expo's one-Wi-Fi switch */
@@ -967,7 +1015,7 @@ export const DevPanel = ({ onClose }) => {
         </div>
         {(() => {
           const lt = loadTimes();
-          const txt = loadTimesText(lt, loadTimesLines(lt));
+          const txt = loadTimesText(lt, loadTimesLines(lt), loadWaitLines(lt));   /* v2.3.6765: + what the pictures waited for */
           return (
             <>
               <pre data-dev-load-times="" style={{ whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.45, margin: '0 0 7px', fontFamily: 'ui-monospace, Menlo, monospace', color: COL.text }}>{txt}</pre>

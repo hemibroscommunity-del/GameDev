@@ -156,7 +156,8 @@ export const AccountLoginForm = ({ immediate = false }) => {
         </div>
         {curKey && curKey !== (found && found.key) && (
           <div style={{ fontSize: 12, color: 'var(--ui-text-secondary)', lineHeight: 1.4, marginBottom: 10 }}>
-            {sayPieces(SAY, 'accountLogin.signOutWarn', { key: <span key="key" style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }}>{curKey}</span> })}
+            {/* v2.3.7420 (card ACC; the audit of #2673): no longer prints this character's whole key while the card above masks it */}
+            {say(SAY, 'accountLogin.signOutWarn')}
           </div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>

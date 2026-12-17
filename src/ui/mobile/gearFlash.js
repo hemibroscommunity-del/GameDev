@@ -84,19 +84,21 @@ export function startGearFlash(getS) {
       const S = getS && getS();
       if (S && S.__introLiftedAt && S.rpg) {
         const w = gearFlashWants(S.rpg);
-        /* ON SCREEN, not merely in the page: the band keeps the other
-           orientation's fold chip mounted and hidden (upright, the sideways
-           chip reads "min" whenever no sheet is open), so "is there a min
-           chip" was true with the band wide open, and OPEN kept the flash
-           the sword and the shield should have had */
-        const shown = (sel) => Array.from(document.querySelectorAll(sel)).some((el) => {
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0;
-        });
-        const folded = shown('[data-dash-fold="min"], [data-land-fold="min"]');
-        const tileSel = gearFlashSelectors(w, false, true);
-        const tileOnScreen = tileSel.length > 0 && tileSel.some(shown);
-        want = gearFlashSelectors(w, folded, tileOnScreen);
+        if (w.melee || w.shield || w.bow || w.staff) {
+          /* ON SCREEN, not merely in the page: the band keeps the other
+             orientation's fold chip mounted and hidden (upright, the sideways
+             chip reads "min" whenever no sheet is open), so "is there a min
+             chip" was true with the band wide open, and OPEN kept the flash
+             the sword and the shield should have had */
+          const shown = (sel) => Array.from(document.querySelectorAll(sel)).some((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          });
+          const folded = shown('[data-dash-fold="min"], [data-land-fold="min"]');
+          const tileSel = gearFlashSelectors(w, false, true);
+          const tileOnScreen = tileSel.length > 0 && tileSel.some(shown);
+          want = gearFlashSelectors(w, folded, tileOnScreen);
+        }
       }
     } catch (e) { want = []; }
     const now = [];

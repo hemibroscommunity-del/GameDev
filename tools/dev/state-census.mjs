@@ -1771,8 +1771,8 @@ const SUGGESTED = {
         _localBakeStats _maskedFails _localMisses _localEpoch _localMissKey _peerBakeStats _peerPending
         _peerRunning prewarmProgress _localBakeDir _ownedRpg _ownedAt _ownedSig _uploadedSources
         _prewarmRenderer _altPrewarmSeq _equipPrewarmTimer _equipPrewarmRunning _equipPrewarmAgain _fishTopCache
-        _FISH_GRIP_TROUSERS _hairMaskCache _lastHairDisplay _standInHairClip _monsterDisplaysRef _traitTex
-        _mannequinTex _traitMeta _traitLoadStarted _broBadgeTex _broBadgeSet _smallTexHeld _smallSet _pinTexHeld
+        _FISH_GRIP_TROUSERS _hairMaskCache _lastHairDisplay _standInHairClip _monsterDisplaysRef
+        _broBadgeTex _broBadgeSet _smallTexHeld _smallSet _pinTexHeld
         _pinSet _plateWorldScale _cueZoom
         _folkJobs _folkSheets _keepQueue _keepTimer _keepLastAsk _pumpTimer`,   /* v2.3.6202/6203/6205 (card EN): the page's, never reset */
       zone: `

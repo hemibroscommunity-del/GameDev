@@ -155,6 +155,11 @@ function rig({ on = true, order = ['a', 'b', 'c', 'd', 'e'], atOnce = 2, throwin
   check('5b. no unhandled rejection from the door', unhandled === before, { unhandled, before });
   check('5c. the loader\'s promise still rejects for the loading screen (the door changed nothing)', screenSaw === 'rejected', screenSaw);
   check('5d. the state names the failures', R.d.state().failed.join() === 'a,b', R.d.state());
+  R.go.c(); await tick();
+  R.d.tap();
+  const snapshot = R.d.state();
+  check('5e. the two failed groups never count as ready at the tap',
+    snapshot.readyAtTap === 1 && snapshot.ready.join() === 'c' && snapshot.failed.length === 2, snapshot);
 }
 
 /* ── 6 ── */

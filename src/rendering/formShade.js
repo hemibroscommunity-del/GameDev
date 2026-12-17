@@ -266,7 +266,13 @@ export function markStandIns(fx, fields, peerMaps) {
   for (let i = 0; i < peerMaps.length; i++) {
     const m = fx[peerMaps[i]];
     if (!m) continue;
-    for (const id in m) markTree(m[id], 0);
+    /* v2.3.7193: peer stand-in pools are Maps (_remoteSwordSprites, etc.);
+       `for (const id in m)` executed 0 iterations on a Map. */
+    if (typeof m.values === 'function') {
+      for (const v of m.values()) markTree(v, 0);
+    } else {
+      for (const id in m) markTree(m[id], 0);
+    }
   }
 }
 function markTree(o, depth) {

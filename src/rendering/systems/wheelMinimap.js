@@ -100,10 +100,12 @@
  * before the Wheel opened (behind its loading screen); the lines and marks
  * are drawn once from numbers.
  */
-import { Container, Graphics, Sprite, Texture, CanvasSource, Text, Assets } from 'pixi.js';
-import { wheelOverviewLands, wheelMapInfo, wheelHere, wheelObjectsInfo, wheelLocalLands } from '@/game/wheelTrial.js';
+import { Container, Graphics, Sprite, Texture, CanvasSource, ImageSource, Text, Assets } from 'pixi.js';
+import { wheelOverviewLands, watchOverviewCanvas, wheelMapInfo, wheelHere, wheelObjectsInfo, wheelLocalLands } from '@/game/wheelTrial.js';
 import { wheelTownDoors } from '@/game/wheelTownDoors.js';   /* v2.3.3146: the town's buildings */
 import { questRoutePoint } from '@/game/questRoute.js';   /* v2.3.2990: the quest's way */
+import { teachRoute4 } from '@/game/teachRoute.js';         /* v2.3.7198: 4-cell route cache (TRAPS §343) */
+import { trackedQuestId } from '@/game/trackedQuest.js';      /* v2.3.7198: cache key for tracked quest */
 import { starCue } from '@/ui/starCue.js';                 /* v2.3.3872: a new star, shown */
 import { hasGatherTool } from '@/data/lifeSkills.js';      /* v2.3.3012: a node is marked as the world draws it */
 import { peerDotAt } from '@/game/peerDot.js';             /* v2.3.3243: a player's dot where they are now */
@@ -728,7 +730,12 @@ export class WheelMinimap {
     if (!c || !c.width) return;
     /* a fresh source, as wheelGround.js makes its own (never Texture.from
        a canvas: that one is cached by the canvas and shared) */
-    const tex = new Texture({ source: new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' }) });
+    const isImg = typeof HTMLImageElement !== 'undefined' && c instanceof HTMLImageElement;
+    const src = isImg
+      ? new ImageSource({ resource: c, resolution: 1, scaleMode: 'linear' })
+      : new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' });
+    if (!isImg) watchOverviewCanvas(c, (img) => { if (!src.destroyed && src.resource === c) src.resource = img; });
+    const tex = new Texture({ source: src });
     const s = new Sprite(tex);
     s.width = map.worldW * SCALE; s.height = map.worldH * SCALE;
     /* a touch darker than the ground, so every mark on it reads --
@@ -884,6 +891,10 @@ export class WheelMinimap {
        also said "cull off-minimap nodes before tool check": that is the order
        this loop always had; nothing was moved.) */
     const _now = Date.now();
+    const _rpg = S.rpg || null;
+    const _canTree = hasGatherTool(_rpg, 'tree');
+    const _canOre = hasGatherTool(_rpg, 'oreVein');
+    const _canFish = hasGatherTool(_rpg, 'fishSpot');
     const _bigPx = S._teachNode ? NODE_PX * (1.7 + 0.4 * Math.sin(_now / 250)) : NODE_PX;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
@@ -892,7 +903,7 @@ export class WheelMinimap {
       const icon = NODE_ICON[nt];
       if (!icon) continue;
       if (Math.abs(n.x - P.x) > reach || Math.abs(n.y - P.y) > reach) continue;
-      if (!hasGatherTool(S.rpg || null, n.nodeType)) continue;
+      if (nt === 'tree' ? !_canTree : nt === 'oreVein' ? !_canOre : nt === 'fishSpot' ? !_canFish : !hasGatherTool(_rpg, nt)) continue;
       const lvl = n.gatherLvl || 1, tier = lvl >= 21 ? 21 : lvl >= 16 ? 16 : lvl >= 11 ? 11 : lvl >= 6 ? 6 : 1;   /* v2.3.3094: + 16, 21 */
       /* v2.3.4343: the resource a quest wants pulses larger (ui/deskTeach.js sets S._teachNode): the owner's player
          "couldn't identify where the other pine trees were (minimap marker not obvious enough)" */
@@ -970,35 +981,38 @@ export class WheelMinimap {
        worker sends your party wherever they are in the Wheel (presence2.js),
        so their copy is never parked; a member in another zone is on no map. */
     const partyMarks = [];
+    const rimBuf = this._rimBuf || (this._rimBuf = []);
+    rimBuf.length = 0;
     if (party && others) {
-      const now = Date.now(), at = _peerAt;
+      const at = _peerAt;
       const pbx = P.x * SCALE + this.pan.x, pby = P.y * SCALE + this.pan.y;
       const lo = QUEST_EDGE, hi = WHEEL_BOX - QUEST_EDGE, hiY = MAP_BOT - (QUEST_EDGE - FRAME);
       for (const id of party) {
         const o = Object.prototype.hasOwnProperty.call(others, id) ? others[id] : null;
         if (!o || o._away || (o.zone || o.z) !== S.currentZone || typeof o.x !== 'number') continue;
-        peerDotAt(o, now, at);
+        peerDotAt(o, _now, at);
         const c = clampToBox(pbx, pby, at.x * SCALE + this.pan.x, at.y * SCALE + this.pan.y, lo, hi, hiY);
         const px = c.edge ? PARTY_MARK.EDGE_PX : PARTY_MARK.PX;
         const mx = c.x - this.pan.x, my = c.y - this.pan.y;
         this._mark(mx / SCALE, my / SCALE, 'player', PARTY_MARK.COLOR, px);
-        partyMarks.push({ id, x: Math.round(c.x), y: Math.round(c.y), edge: c.edge, px, mx, my });
+        partyMarks.push({ id, x: Math.round(c.x), y: Math.round(c.y), edge: c.edge, px });
+        rimBuf.push(mx, my, px);
       }
     }
     /* the rims are redrawn only when a mark moved, came or went: a party
        standing still, or none at all, is no Graphics change a frame (each is a
        rebuild of the scene's draw list, docs/MEMORY-PLAN.md) */
     let rimSig = '';
-    for (const m of partyMarks) rimSig += (m.mx * 4 | 0) + ',' + (m.my * 4 | 0) + ',' + m.px + ';';
+    for (let i = 0; i < rimBuf.length; i += 3) rimSig += (rimBuf[i] * 4 | 0) + ',' + (rimBuf[i + 1] * 4 | 0) + ',' + rimBuf[i + 2] + ';';
     if (rimSig !== (this._partyRimSig || '')) {
       this.partyRims.clear();
-      for (const m of partyMarks) {
-        this.partyRims.circle(m.mx, m.my, m.px / 2 + 0.75).stroke({ width: 1.6, color: PARTY_MARK.RIM, alpha: 0.95 });
-        this.partyRims.circle(m.mx, m.my, m.px / 2 + 1.9).stroke({ width: 1, color: 0x0b161b, alpha: 0.7 });
+      for (let i = 0; i < rimBuf.length; i += 3) {
+        const rmx = rimBuf[i], rmy = rimBuf[i + 1], rpx = rimBuf[i + 2];
+        this.partyRims.circle(rmx, rmy, rpx / 2 + 0.75).stroke({ width: 1.6, color: PARTY_MARK.RIM, alpha: 0.95 });
+        this.partyRims.circle(rmx, rmy, rpx / 2 + 1.9).stroke({ width: 1, color: 0x0b161b, alpha: 0.7 });
       }
       this._partyRimSig = rimSig;
     }
-    for (const m of partyMarks) { delete m.mx; delete m.my; }
     /* ═══ v2.3.3525: THE QUEST PINS (src/game/questPins.js) ═══
        Every townsperson with a quest for you that the box shows, in the pin
        over his head -- the owner: "Make the quest icons appear on the minimap
@@ -1068,7 +1082,7 @@ export class WheelMinimap {
             const ux = dx / L, uy = dy / L;
             const x0 = P.x * SCALE + ux * ROAD_FROM, y0 = P.y * SCALE + uy * ROAD_FROM;
             pinSegs.push({ k, x0, y0, x1, y1, ux, uy, edge });
-            pinSig += k + Math.round(x0 * 100) + ',' + Math.round(y0 * 100) + ',' + Math.round(x1 * 100) + ',' + Math.round(y1 * 100) + (edge ? 'e' : '') + ';';
+            pinSig += k + Math.round(x0 * 4) + ',' + Math.round(y0 * 4) + ',' + Math.round(x1 * 4) + ',' + Math.round(y1 * 4) + (edge ? 'e' : '') + ';';
             line = { x0: Math.round(x0 + this.pan.x), y0: Math.round(y0 + this.pan.y), x1: Math.round(x1 + this.pan.x), y1: Math.round(y1 + this.pan.y), arrow: edge };
           }
         }
@@ -1094,7 +1108,7 @@ export class WheelMinimap {
     }
     /* v2.3.2990: the quest's way (above the bros and monsters: drawn last) */
     let quest = null;
-    try { quest = questRoutePoint(S.currentZone, S.rpg || null, S); } catch (e) { quest = null; }
+    try { quest = teachRoute4(this._routeRing || (this._routeRing = []), S, trackedQuestId(), _now, () => questRoutePoint(S.currentZone, _rpg, S)); } catch (e) { quest = null; }
     let questEdge = false, road = null;
     /* v2.3.3339: the road is redrawn only when it moved (roadSig below), as
        the party's rims are: cleared and drawn again every frame, it was a
@@ -1117,9 +1131,8 @@ export class WheelMinimap {
         const ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy);
         const x0 = P.x * SCALE + ux * ROAD_FROM, y0 = P.y * SCALE + uy * ROAD_FROM;
         const x1 = P.x * SCALE + dx * t, y1 = P.y * SCALE + dy * t;
-        /* to a hundredth of a px of the road's own space: the box draws it at
-           its own scale, never more than a few px a world px */
-        roadSig = Math.round(x0 * 100) + ',' + Math.round(y0 * 100) + ',' + Math.round(x1 * 100) + ',' + Math.round(y1 * 100);
+        /* v2.3.7198: quantize to 0.25 px so sub-pixel drift does not rebuild Pixi Graphics */
+        roadSig = Math.round(x0 * 4) + ',' + Math.round(y0 * 4) + ',' + Math.round(x1 * 4) + ',' + Math.round(y1 * 4);
         if (roadSig !== this._roadSig) {
           this.road.clear();
           this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_CASE, color: C_ROAD_CASE, alpha: 0.55, cap: 'round' });
@@ -1132,7 +1145,7 @@ export class WheelMinimap {
       this._starAt = { x: pbx + dx * t, y: pby + dy * t };   /* v2.3.3872: its place in the box, for the cue below */
     } else this._starAt = null;
     if (!roadSig && this._roadSig) { this.road.clear(); this._roadSig = ''; }   /* v2.3.3339: no road now */
-    for (let i = this.used; i < this.pool.length; i++) this.pool[i].visible = false;
+    for (let i = this.used; i < this.pool.length; i++) if (this.pool[i].visible) this.pool[i].visible = false;
     /* v2.3.3023: the way home -- when the town's centre is off the box, its
        badge on the box's inner edge, on the line from you to it (the quest's
        clamp, a badge's width further in), its point aimed at town; aside

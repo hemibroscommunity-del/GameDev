@@ -85,6 +85,7 @@ const READERS = {
   'effectsRenderer.js': 'the popups\' cut, the chop strip\'s crop, the bakes\' probe (NAMES_PACKED below)',
   'entityRenderer.js': 'QA probes of the masked bodies (bakes made on the device), never a p256 picture',
   'src/rendering/systems/minimapRenderer.js': 'names a texture\'s kind for the probe; reads no pixel',
+  'src/rendering/systems/wheelMinimap.js': 'swaps the wheel overview canvas for its own PNG image; reads no pixel',
   'src/rendering/traits/eyeStyleColorCatalog.js': 'a QA probe of the eye bakes, never a p256 picture',
   'src/rendering/weaponSprites.js': 'softBake: a weapon\'s own picture, never a p256 twin (v2.3.7121: isPaletteSource skips one)',
   'src/rendering/wheelGround.js': 'lets the ground\'s page copy go; reads no pixel',

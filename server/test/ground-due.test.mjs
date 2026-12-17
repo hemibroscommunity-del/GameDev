@@ -98,8 +98,8 @@ function world(opts = {}) {
   class Source { constructor(o) { this.options = o; this.resource = o.resource; } }
   const info = { chunk: { gamePx: CS, cols: 400, rows: 400, apronPx: 3, px: 384 }, worldW: 400 * CS, worldH: 400 * CS };
   const STAND_INS = {
-    Container, Sprite, Texture, Rectangle, BufferImageSource: Source, CanvasSource: Source,
-    wheelInfo: () => info, wheelStart: () => Promise.resolve(), wheelOverview: () => null, wheelStats: W.stats,
+    Container, Sprite, Texture, Rectangle, BufferImageSource: Source, CanvasSource: Source, ImageSource: Source,
+    wheelInfo: () => info, wheelStart: () => Promise.resolve(), wheelOverview: () => null, watchOverviewCanvas: () => {}, wheelStats: W.stats,
     wheelIsWarm: (i, j) => !!W.warm(i, j), wheelDropWarm() {}, wheelWarmGen: () => 0,
     /* the ground worker: a piece asked for (`again`: laid again) comes when the test settles it */
     wheelChunk: (i, j, again) => new Promise((resolve, reject) => { W.pending.push({ i, j, again: !!again, resolve, reject }); }),

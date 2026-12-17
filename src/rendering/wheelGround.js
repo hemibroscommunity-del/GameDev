@@ -39,8 +39,8 @@
  * instead of leaving one.  (v2.3.3019: three art px, for the water's swell,
  * which reads the picture up to 4 game px away; still half a game px shown.)
  */
-import { Container, Sprite, Texture, Rectangle, BufferImageSource, CanvasSource } from 'pixi.js';
-import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWarmGen, wheelOverview, wheelStats, wheelOnGot } from '../game/wheelTrial.js';   /* v2.3.3823: + wheelWarmGen */
+import { Container, Sprite, Texture, Rectangle, BufferImageSource, CanvasSource, ImageSource } from 'pixi.js';
+import { wheelInfo, wheelStart, wheelChunk, wheelIsWarm, wheelDropWarm, wheelWarmGen, wheelOverview, watchOverviewCanvas, wheelStats, wheelOnGot } from '../game/wheelTrial.js';   /* v2.3.3823: + wheelWarmGen; v2.3.7199: + watchOverviewCanvas */
 import { worldTrialLeft } from '../game/worldTrial.js';
 import { WheelWater } from './wheelWater.js';   /* v2.3.3019: the water moves */
 import { paletteOn, makePaletteSource, paletteStats } from './paletteTex.js';   /* v2.3.3190: pieces as colour numbers */
@@ -319,7 +319,12 @@ export class WheelGround {
        the texture this one destroyed */
     /* size and resolution given, or CanvasSource divides the canvas's width
        by an undefined resolution and resizes the canvas to NaN -- blank */
-    const tex = new Texture({ source: new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' }) });
+    const isImg = typeof HTMLImageElement !== 'undefined' && c instanceof HTMLImageElement;
+    const src = isImg
+      ? new ImageSource({ resource: c, resolution: 1, scaleMode: 'linear' })
+      : new CanvasSource({ resource: c, width: c.width, height: c.height, resolution: 1, scaleMode: 'linear' });
+    if (!isImg) watchOverviewCanvas(c, (img) => { if (!src.destroyed && src.resource === c) src.resource = img; });
+    const tex = new Texture({ source: src });
     const s = new Sprite(tex);
     s.x = 0; s.y = 0; s.width = info.worldW; s.height = info.worldH;
     this.pieceRoot.addChildAt(s, 0);

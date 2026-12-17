@@ -157,7 +157,7 @@ function wrapFace(anchor, size, face, skin) {
   }, skin);
 }
 
-export function AbilityButtons(props) {
+function AbilityButtons(props) {
   usePadWidth();   /* v2.3.6642: redrawn when the world's width moves (padSpot.js; card PAD part 4's rule) */
   var stateRef = props.stateRef;
   var isLandscape = props.isLandscape;
@@ -370,3 +370,5 @@ export function AbilityButtons(props) {
       : React.createElement(BashIcon, { size: iconSize, grey: grey }))));
   }));
 }
+const _AbilityButtonsMemo = React.memo(AbilityButtons);
+export { _AbilityButtonsMemo as AbilityButtons };

@@ -87,7 +87,7 @@ A sitting: the join, leaving, lingering, the rejoin and what it re-sends.
 Who a player is: ids, accounts, the device lock, login keys, the account check, the sites that may open a socket.
 
 - **Files**: `server/src/`: account, devicelock, loginkeys, verify, broverify, origin, httpauth, charname
-- **Files**: `src/game/`: tabIdentity, characterRecord, charName
+- **Files**: `src/game/`: tabIdentity, characterRecord, charName, keyMask
 - **Files**: everything under `src/ui/account/`
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#identity)
@@ -217,7 +217,7 @@ Parties, clans, guilds, friends, chat, emotes, duels, the arena, races, boards.
 The Wheel: zones and their doors, lands, dungeons, No Man's Land, the map, props.
 
 - **Files**: `server/src/`: wheelzone, wheelnear, wheelfaces, wheeltables, wheeldungeon, dungeon, dungeonreward, zonejudge, nomansland, props, eventplace
-- **Files**: `src/game/`: wheelBreak, wheelDungeons, mapFrame, wheelHome, wheelNoticeboard, wheelSize, wheelTownDoors, wheelTrial, worldTrial, worldViewport, zoneGate, zoneMechanics, zoneTransitions, veilDoor, dungeonDoor, dungeonArt, dungeonClear, dungeonWaves, noMansLand, nmlAsk, nmlExplainOnce, mapPinPlaces, mapPins, pinSlots, buildingRooms, placeSafety, plateSafety, bodyPlace, timeOfDay, season, expoAddress, onePic, bannerReach
+- **Files**: `src/game/`: wheelBreak, wheelDungeons, mapFrame, wheelHome, wheelNoticeboard, wheelSize, wheelTownDoors, wheelTrial, worldTrial, worldViewport, zoneGate, zoneMechanics, zoneTransitions, veilDoor, dungeonDoor, dungeonArt, dungeonClear, dungeonWaves, noMansLand, nmlAsk, nmlExplainOnce, mapPinPlaces, mapPins, pinSlots, mapPinBar, buildingRooms, placeSafety, plateSafety, bodyPlace, timeOfDay, season, expoAddress, onePic, bannerReach
 - **Files**: `src/game/`: hereCells
 - **Files**: `src/game/`: stallTown, stallTownPage
 - **Files**: `src/rendering/`: stallArt
@@ -275,7 +275,7 @@ Sound and music: cues, voices, ambience, the music deck, the Sound Studio.
 
 Touch and the controls on a phone.
 
-- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook
+- **Files**: `src/game/`: controlVisibility, playerActions, coachMarkSize, stickZones, sprintChoice, sight, latch, freeAttack, thumbSide, thumbGlue, thumbArc, contextButton, lockFace, bowSpecialNow, rangedStick, comboAim, aimMarks, padSkin, padHeld, stickShow, blockCue, tutorClear, gatherFace, abilityLook, loopScratch
 - **Files**: `src/ui/`: tapDismiss, swallowTapClick, tutorSpot
 - **Doors**: none named yet
 - **Switches**: [its rows in the switch table](SWITCHES.md#input)
@@ -413,6 +413,9 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: midCard
 - **Files**: `src/game/`: broShow
 - **Files**: `src/game/`: sidePanels
+- **Files**: `src/game/`: tallSheet
+- **Files**: `src/game/`: shellLayout
+- **Files**: `src/game/`: promptLayer
 - **Files**: `src/game/`: hudCorner
 - **Files**: `src/game/`: topGold
 - **Files**: `src/game/`: v17Wide
@@ -424,10 +427,12 @@ The screens: BroTown.jsx, the band and its panels, windows, banners.
 - **Files**: `src/game/`: codexView, entityInspect, lootRows, codexGrid, codexBook
 - **Files**: `src/game/`: ownPlate
 - **Files**: `src/game/`: bandLook, railLook
+- **Files**: `src/game/`: touchFloor
 - **Files**: `src/game/`: hudArt
 - **Files**: `src/game/`: bigHud
 - **Files**: `src/game/`: ogHud
 - **Files**: `src/game/`: topBar
+- **Files**: `src/game/`: hudCap
 - **Files**: `src/game/`: crispHead
 - **Rest of**: `src/ui/`
 - **Rest of**: `src/styles/`

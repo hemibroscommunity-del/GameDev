@@ -7,5 +7,7 @@
  * the files' own bytes); what is committed here is the empty table node,
  * `npm run dev` and `KEEP_STAMP=0` read, where every address is asked for as
  * written.  Read only by src/game/assetUrl.js.
+ * v2.3.6745: the build's text is a folder -> '/<file>/<its version>' for each
+ * of its files, one string a folder (versions.mjs pageTableModule).
  */
 export default Object.freeze(Object.create(null));

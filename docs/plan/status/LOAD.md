@@ -1,36 +1,39 @@
 card: LOAD
-branch: claude/load-doorwarm (part 4, LOAD-doorwarm; earlier parts on their own branches)
-prs: #2386 (part 1, 6760: merged); #2401 (part 2, 6761); #2423 (part 3b, 6763); #2679 (part 4, 6764: a draft)
-state: ready
+branch: claude/load-doorwarm
+prs: #2386 (part 1), #2401 (part 2), #2423 (part 3b), #2679 (part 4), #2683 (part 5)
+state: Part 5 merged. Part 4 remains an experiment until a new comparison meets the target or the owner accepts the smaller gain.
 
 ## Done
-- Part 1 (#2386, 6760, merged): the Loading times readout says what the screen waited for and why it lifted.
-- Part 2 (#2401, 6761): the masked bakes kept on the phone's disk (`?bakekeep=0`; `docs/specs/bake-keep.md`).
-- Part 3b (#2423, 6763): the spare armour sets bake after the loading screen (`?sparelater=0`).
-- Part 4 (#2679, 6764, the owner's "Go with your recommended" 12-16): the world's picture groups start at
-  the door (`src/game/doorWarm.js` the rule; `preloadAnimations.js` DOOR_STARTS, each door group's own loader,
-  the screen's list unchanged; `wireDoorWarm` on bootPhase 'login'/'create'; `?doorwarm=0`; the Test panel's
-  "The door's head start"). `doorwarm` guard 27 ok, plants a-h RED. Precheck 0 FAIL.
-- `mp-doorwarm` (the session's test machine, the browser's own software renderer, 30 s at the door): 7 of 8.
-  Head start 28.1 s, 13 of 13 groups ready at the tap; 210 addresses asked at the door, none twice; longest
-  hold at the door 95 ms on, 58 ms off (margin 50); the creator's tab tap 84 ms. Done-when 1 NOT MET (a base,
-  not ticked): pictures 19.8 s on, 20.9 s off (run 2: 18.6 vs 20.4); the slow groups wait for the renderer.
+- Part 1 (#2386, 6760, merged): the readout says what the screen waited for and why it lifted.
+- Part 2 (#2401, 6761): the masked bakes kept on the phone's disk (`docs/specs/bake-keep.md`).
+- Part 3b (6763): the spare armour sets bake after the loading screen (`?sparelater=0` the old order).
+- Part 4 (#2679, 6764) starts 13 groups at login. Only successful loads count as ready.
+  After 30 seconds at login the software renderer measured 19.8 s to pictures with early
+  loading, 20.9 s without it. The earlier run measured 18.6 s and 20.4 s. Neither halved the wait.
+  It requested 210 addresses ahead of time. The renderer still gates the slowest groups.
+- Part 5 (6765, card LOAD-readout): the readout says what the pictures waited for (`loadTimes().waits`,
+  DevPanel.jsx `loadWaitLines`): the renderer made, the self-test's verdict, the colour pictures' wait and
+  how it ended; frames behind the screen, their rate, the longest gap; the six slowest groups' last file
+  beside their ready; the queues at loading, pictures, the lift; the longest hold (long tasks, or the frame
+  gaps where the browser has none). Marks and words only. `mp-loadtimes` check 4 mended (spare sets last
+  since 6763), checks 6 to 8 new. `src/state/device.js` re-made by machine (the ledger's `_rd` row).
 
-## Left out of the door's warm (each named, with its reason, in `doorWarm.js` DOOR_LEFT_OUT)
-- petSheet, arrowBlast, playerDeath, capes, slime, townPlots: wait for the renderer's word on their 256-colour
-  twins; at the door they took the FULL-COLOUR original after 20 s (run 1, measured). LOAD.md LATER (v).
-- The rest: the player's own look, a rejection, a raw fetch, pixel work on the page, the renderer's, the second
-  wave, or behind a switch.
+  On the test machine (software renderer): capes' files in 1.3 s, ready 21.6 s; the twins' worker reads end
+  as their groups are ready; holds up to 7 s (30 over 200 ms); under 3 frames a second; uploads not "play".
+  Plants RED (mp-loadtimes 7, node): a timer in loadTimes.js, an awaited mark in p256.js, a new frame loop,
+  a line that throws with no long-task observer, NaN and undefined on the resume road.
 
 ## Next
-- The ready message; the gatekeeper's list.
+- Compare time to pictures and memory with early loading enabled and disabled on a phone.
+  Use the part 5 readout to identify the longest wait before moving more work to login.
+  Keep the large sheets behind the renderer's palette decision.
 
 ## Found (not mended: outside the card)
-- `mp-loadtimes` 4 is RED from part 3b (6763): it wants the spare sets before the upload; they are listed last.
-- `mp-membudget` on this machine: heap 43.5 MB over its 42 line (CI's `memory-budget` green on both heads).
-- The renderer, and with it the 256-colour decision, is made only once the door is gone (`BroTown.jsx` the
-  canvas mounts at bootPhase null; `paletteTex.js setPaletteRenderer`): the slowest picture groups cannot
-  start earlier than that without the decision being made at the door.
+- The card's "loadWatch.js already sees every address a group asks" holds for files the page fetches, but
+  not for the colour-number twins (read on the strip worker) nor which group asked: so a twin is noted by
+  p256.js when its numbers come back, and a group is matched by its addresses (`GROUP_FILES`, six rows).
+- `_tables` / `_bms` not dropped when a sheet of numbers is replaced (maskedBakeWorker.js): the debts' job.
+- `prewarmAltWornSets` waits on `_wornPass` with no limit (entityRenderer.js): the debts' job.
 
 ## Needs
-- Nothing: the orchestrator answered "SHIP as it is" (12-16); LOAD.md LATER (v) holds the gated groups.
+- One Loading times paste from the owner's iPhone, from the preview (or the live game once it lands).

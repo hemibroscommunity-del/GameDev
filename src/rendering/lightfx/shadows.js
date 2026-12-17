@@ -562,9 +562,29 @@ export class ShadowSystem {
     const s = this._piece(src && !src.destroyed ? (src._btLook ? 1 : (src._btPal ? 2 : 0)) : 0);
     if (s.texture !== tex) s.texture = tex;
     if (s.anchor.x !== ax || s.anchor.y !== ay) s.anchor.set(ax, ay);
-    this._f.copyFrom(proj).append(world);
-    s.setFromMatrix(this._f);
+    const f = this._f;
+    f.copyFrom(proj).append(world);
+    s.setFromMatrix(f);
     if (!s.visible) s.visible = true;
+    /* v2.3.7193: accumulate castIn-local AABB inline instead of running
+       this.castIn.getLocalBounds() over 100-300 sprites every frame. */
+    const fr = tex.orig || tex.frame;
+    if (fr) {
+      const fw = fr.width, fh = fr.height;
+      const x0 = -ax * fw, x1 = (1 - ax) * fw;
+      const y0 = -ay * fh, y1 = (1 - ay) * fh;
+      const a = f.a, b = f.b, c = f.c, d = f.d, tx = f.tx, ty = f.ty;
+      const px0 = a * x0 + c * y0 + tx, py0 = b * x0 + d * y0 + ty;
+      const px1 = a * x1 + c * y0 + tx, py1 = b * x1 + d * y0 + ty;
+      const px2 = a * x0 + c * y1 + tx, py2 = b * x0 + d * y1 + ty;
+      const px3 = a * x1 + c * y1 + tx, py3 = b * x1 + d * y1 + ty;
+      const mnX = Math.min(px0, px1, px2, px3), mxX = Math.max(px0, px1, px2, px3);
+      const mnY = Math.min(py0, py1, py2, py3), mxY = Math.max(py0, py1, py2, py3);
+      if (mnX < this._bMinX) this._bMinX = mnX;
+      if (mxX > this._bMaxX) this._bMaxX = mxX;
+      if (mnY < this._bMinY) this._bMinY = mnY;
+      if (mxY > this._bMaxY) this._bMaxY = mxY;
+    }
   }
 
   /* ═══ v2.3.2749: A BUILDING'S SHADOW, COLUMN BY COLUMN ═══
@@ -620,24 +640,56 @@ export class ShadowSystem {
     this.meshUsed++;
     if (m.texture !== tex) m.texture = tex;
     const v = m.vertices;
-    const fw = tex.frame.width, fh = tex.frame.height;
+    const tf = tex.frame;
+    const fw = tf.width, fh = tf.height;
     const sx = spr.scale.x, sy = spr.scale.y;
-    const yB = spr.y;                                  /* anchor (0.5, 1): the frame's bottom */
-    const yT = spr.y - fh * sy;                        /* ...and its top */
-    for (let i = 0; i <= COLS; i++) {
-      const u = i / COLS;
-      const x = spr.x + (u - 0.5) * fw * sx;           /* a mirrored prop maps mirrored */
-      const f0 = profileAtU(g, u);                     /* this TEXTURE column's base, off the art */
-      const f = floor != null && f0 < floor ? floor : f0;   /* v2.3.3028: never further back than `floor` */
-      const b = Math.min(back, f);
-      /* the ground under a pixel at y moves from f (base row) to b (frame
-         top), linearly; its height is ground - y; its shadow is ground +
-         (lx, ly) * height */
-      const r = (f - yT) > 1 ? (f - b) / (f - yT) : 0;
-      const zT = b, hT = zT - yT;
-      const zB = f + (yB - f) * r, hB = zB - yB;       /* below the base row: empty art, extrapolated */
-      v[i * 4] = x + lx * hT;     v[i * 4 + 1] = zT + ly * hT;
-      v[i * 4 + 2] = x + lx * hB; v[i * 4 + 3] = zB + ly * hB;
+    const flVal = floor != null ? floor : NaN;
+    /* v2.3.7193: cache static building/prop shadow mesh vertices & bounds
+       when neither the sprite, ground profile, nor sun vector changed. */
+    const c = m._btCache;
+    const same = c && c.spr === spr && c.tex === tex && c.g === g
+      && c.x === spr.x && c.y === spr.y && c.sx === sx && c.sy === sy
+      && c.lx === lx && c.ly === ly && c.back === back
+      && (c.fl === flVal || (Number.isNaN(c.fl) && Number.isNaN(flVal)));
+    if (!same) {
+      const yB = spr.y;                                  /* anchor (0.5, 1): the frame's bottom */
+      const yT = spr.y - fh * sy;                        /* ...and its top */
+      let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
+      for (let i = 0; i <= COLS; i++) {
+        const u = i / COLS;
+        const x = spr.x + (u - 0.5) * fw * sx;           /* a mirrored prop maps mirrored */
+        const f0 = profileAtU(g, u);                     /* this TEXTURE column's base, off the art */
+        const f = floor != null && f0 < floor ? floor : f0;   /* v2.3.3028: never further back than `floor` */
+        const b = Math.min(back, f);
+        /* the ground under a pixel at y moves from f (base row) to b (frame
+           top), linearly; its height is ground - y; its shadow is ground +
+           (lx, ly) * height */
+        const r = (f - yT) > 1 ? (f - b) / (f - yT) : 0;
+        const zT = b, hT = zT - yT;
+        const zB = f + (yB - f) * r, hB = zB - yB;       /* below the base row: empty art, extrapolated */
+        const vx0 = x + lx * hT, vy0 = zT + ly * hT;
+        const vx1 = x + lx * hB, vy1 = zB + ly * hB;
+        v[i * 4] = vx0; v[i * 4 + 1] = vy0;
+        v[i * 4 + 2] = vx1; v[i * 4 + 3] = vy1;
+        if (vx0 < mnX) mnX = vx0; if (vx0 > mxX) mxX = vx0;
+        if (vx1 < mnX) mnX = vx1; if (vx1 > mxX) mxX = vx1;
+        if (vy0 < mnY) mnY = vy0; if (vy0 > mxY) mxY = vy0;
+        if (vy1 < mnY) mnY = vy1; if (vy1 > mxY) mxY = vy1;
+      }
+      const nc = c || (m._btCache = {});
+      nc.spr = spr; nc.tex = tex; nc.g = g;
+      nc.x = spr.x; nc.y = spr.y; nc.sx = sx; nc.sy = sy;
+      nc.lx = lx; nc.ly = ly; nc.back = back; nc.fl = flVal;
+      nc.mnX = mnX; nc.mxX = mxX; nc.mnY = mnY; nc.mxY = mxY;
+      if (mnX < this._bMinX) this._bMinX = mnX;
+      if (mxX > this._bMaxX) this._bMaxX = mxX;
+      if (mnY < this._bMinY) this._bMinY = mnY;
+      if (mxY > this._bMaxY) this._bMaxY = mxY;
+    } else {
+      if (c.mnX < this._bMinX) this._bMinX = c.mnX;
+      if (c.mxX > this._bMaxX) this._bMaxX = c.mxX;
+      if (c.mnY < this._bMinY) this._bMinY = c.mnY;
+      if (c.mxY > this._bMaxY) this._bMaxY = c.mxY;
     }
     if (!m.visible) m.visible = true;
     if (pieces) this._lastPieces = this._placePieces(v, fw, fh, pieces);
@@ -708,6 +760,14 @@ export class ShadowSystem {
           castPiecePoint(T, (i / GX - ax) * tw, (j / GY - ay) * th, V, fw, fh, P, v, j * (GX + 1) + i);
         }
       }
+      /* v2.3.7193: accumulate piece vertices into inline shadow AABB */
+      for (let i = 0; i < v.length; i += 2) {
+        const vx = v[i], vy = v[i + 1];
+        if (vx < this._bMinX) this._bMinX = vx;
+        if (vx > this._bMaxX) this._bMaxX = vx;
+        if (vy < this._bMinY) this._bMinY = vy;
+        if (vy > this._bMaxY) this._bMaxY = vy;
+      }
       m.used = this._frame;
       if (!mesh.visible) mesh.visible = true;
       n++;
@@ -766,6 +826,7 @@ export class ShadowSystem {
     for (let i = 0; i < this.meshPool.length; i++) {
       const m = this.meshPool[i];
       m.visible = false;
+      m._btCache = null;
       if (m.texture !== Texture.EMPTY) m.texture = Texture.EMPTY;
     }
     this.meshUsed = 0;
@@ -796,6 +857,8 @@ export class ShadowSystem {
     this.used = 0;
     this.usedK[0] = this.usedK[1] = this.usedK[2] = 0;
     this.meshUsed = 0;
+    this._bMinX = Infinity; this._bMinY = Infinity;
+    this._bMaxX = -Infinity; this._bMaxY = -Infinity;
     this._frame++;
     const st = this.stats;
     st.casters = 0; st.pieces = 0; st.held = 0; st.self = null; st.list.length = 0; st.keys.length = 0;
@@ -841,8 +904,18 @@ export class ShadowSystem {
       /* v2.3.3000: a caster that never vanishes for a moment (the Wheel's
          objects: drawn or gone) keeps nothing to hold -- a hundred of them
          would otherwise make a hundred matrices a frame for the collector */
-      const items = cs.noHold ? null : [];
+      /* v2.3.7193: reuse player _held entry & pooled item+Matrix slots across frames */
+      let heldEntry = null, heldItems = null;
+      if (!cs.noHold) {
+        heldEntry = this._held.get(cs.key);
+        if (!heldEntry) {
+          heldEntry = { t: now, items: [], pool: [] };
+          this._held.set(cs.key, heldEntry);
+        }
+        heldItems = heldEntry.items;
+      }
       const list = cs.sprites || [];
+      let hi = 0;
       for (let i = 0; i < list.length; i++) {
         const sp = list[i];
         if (!sp || sp.destroyed || !usableTexture(sp.texture)) continue;
@@ -857,11 +930,20 @@ export class ShadowSystem {
         placed++;
         /* remembered relative to the feet, so a held shadow follows the
            figure if it moves while its body is hidden */
-        if (items) items.push({ tex: sp.texture, ax: sp.anchor.x, ay: sp.anchor.y,
-          m: new Matrix(M.a, M.b, M.c, M.d, M.tx - px, M.ty - py) });
+        if (heldItems) {
+          let slot = heldEntry.pool[hi];
+          if (!slot) slot = heldEntry.pool[hi] = { tex: null, ax: 0, ay: 0, m: new Matrix() };
+          slot.tex = sp.texture; slot.ax = sp.anchor.x; slot.ay = sp.anchor.y;
+          slot.m.set(M.a, M.b, M.c, M.d, M.tx - px, M.ty - py);
+          heldItems[hi] = slot;
+          hi++;
+        }
       }
       if (placed) {
-        if (items) this._held.set(cs.key, { t: now, items });
+        if (heldEntry) {
+          heldEntry.t = now;
+          heldItems.length = hi;
+        }
         st.casters++; st.pieces += placed; st.keys.push(cs.key);
         if (cs.key === 'self') st.self = { px, py, pieces: placed, held: false, standIns: cs.standIns || 0 };
         if (st.list.length < 16) st.list.push({ key: cs.key, px, py, pieces: placed, flat: fl ? fl.s : 0 });   /* v2.3.4511: + flat */
@@ -869,8 +951,8 @@ export class ShadowSystem {
       }
       /* nothing visible: hold the last shadow for a moment if the owner is
          still here (see HOLD_MS) */
-      const h = cs.alive ? this._held.get(cs.key) : null;
-      if (h && now - h.t < HOLD_MS) {
+      const h = (cs.present ?? cs.alive) ? (heldEntry || this._held.get(cs.key)) : null;
+      if (h && h.items.length && now - h.t < HOLD_MS) {
         for (let i = 0; i < h.items.length; i++) {
           const it = h.items[i];
           if (!usableTexture(it.tex)) continue;
@@ -956,12 +1038,13 @@ export class ShadowSystem {
          over its layer's bounds on the screen: their bounds, onto the
          picture's texels, out by the reach of the soft edge and the slide
          (the shade is nothing further out, so the picture is the same; the
-         rest of the screen costs no fill) */
-      const b = this.castIn.getLocalBounds();
+         rest of the screen costs no fill).
+         v2.3.7193: use inline AABB accumulated in _place/placeDepth/_placePieces
+         instead of CPU-walking all shadow sprites with castIn.getLocalBounds(). */
       let rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0;
-      if (b.maxX > b.minX && b.maxY > b.minY) {
+      if (this._bMaxX > this._bMinX && this._bMaxY > this._bMinY) {
         const T = this._T;
-        const ax = b.minX + lx, bx = b.maxX + lx, ay = b.minY + ly, by = b.maxY + ly;
+        const ax = this._bMinX + lx, bx = this._bMaxX + lx, ay = this._bMinY + ly, by = this._bMaxY + ly;
         const xs0 = T.a * ax + T.c * ay, xs1 = T.a * bx + T.c * ay, xs2 = T.a * ax + T.c * by, xs3 = T.a * bx + T.c * by;
         const ys0 = T.b * ax + T.d * ay, ys1 = T.b * bx + T.d * ay, ys2 = T.b * ax + T.d * by, ys3 = T.b * bx + T.d * by;
         rx0 = Math.max(0, Math.floor(Math.min(xs0, xs1, xs2, xs3) + T.tx) - SHADE_REACH);

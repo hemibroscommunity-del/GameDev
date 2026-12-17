@@ -45,7 +45,7 @@
  */
 import { extensions, ExtensionType, LoaderParserPriority, Texture, Rectangle, Cache, loadTextures } from 'pixi.js';
 import { paletteOn, makePaletteSource, isPaletteSource, makePaletteSourceOnRow, takePaletteRow, givePaletteRow } from './paletteTex.js';
-import { whenPaletteDecided } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do */
+import { whenPaletteDecided, queueSourcePack } from './p256.js';   /* v2.3.5248: the trees wait for the renderer's word, as the effects' twins do; v2.3.7199: + queueSourcePack */
 import { sw } from '../game/switches.js';
 import { litShapeUrl, noteShape, litOn } from './litShape.js';   /* v2.3.6977: + litOn (a dungeon's floor read as numbers only while lit) */
 import { isDungeonFloorPath } from './floorNumbers.js';   /* v2.3.6977: a Wheel dungeon's floor swatch (card LIT, PR 16) */   /* v2.3.6960: the trees', rocks' and farm pages' shapes (card LIT) */   /* v2.3.5315: the page's one reader (card T) */
@@ -111,8 +111,11 @@ export function paletteFileFor(url) {
   const p = pathOf(url);
   if (TWINS[p]) return { file: TWINS[p] + query, opaque: true, kind: 'ground' };
   if (LIT_FLOORS && isDungeonFloorPath(p) && litOn()) return { file: String(url), opaque: true, kind: 'floor' };   /* v2.3.6977 */
-  if (/^\/world\/farm\/[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };
-  if (TREE_NUMBERS && /^\/sprites\/trees\/wood-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };
+  /* v2.3.7199: townPlots (town farm plots) and trees (wood-*.png) are never read on
+     CPU after upload; pack their raw 1 B/px buffers via p256.js once on GPU.
+     Ore rocks stay unpacked because wheelShatter.js cutPicture reads them. */
+  if (/^\/world\/farm\/[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
+  if (TREE_NUMBERS && /^\/sprites\/trees\/wood-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture', pack: true };
   if (TREE_NUMBERS && /^\/sprites\/ore\/ore-[^/]+\.png$/.test(p)) return { file: String(url), opaque: false, kind: 'picture' };   /* v2.3.6222: the rocks, the trees' way */
   if (/^\/world\/objects\/[^/]+\.png$/.test(p) && /[?&]farm=1(&|$)/.test(query)) return { file: String(url), opaque: false, kind: 'page' };
   /* v2.3.7164 (card ART, part 14): `stall=1`, the stall town's buildings (rendering/stallArt.js), read the farm's way */
@@ -242,6 +245,7 @@ export const paletteLoadParser = {
       stats.asPictures++;
       return loadTextures.load(url, asset, loader);
     }
+    if (want.pack) queueSourcePack(src);   /* v2.3.7199: pack townPlots/trees after GPU upload */
     if (want.kind === 'ground') stats.ground++;
     else if (want.kind === 'floor') stats.floors++;   /* v2.3.6977 */
     if (src._btPal && src._btPal.litCol) stats.litCol++;   /* v2.3.6977: lit by its own colours (the farm's ground, a dungeon's floor) */

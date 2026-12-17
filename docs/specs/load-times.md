@@ -168,12 +168,118 @@ the auto-rejoin show no door: nothing starts early on those roads.
   groups ready at the tap" (`none (switched off)`, `none (no door on this
   road)`), after the armour line.
 
+## What the pictures waited for (v2.3.6765, card LOAD-readout)
+
+The owner's iPhone (the live game) read the pictures step 11.9 s on 11-26 and
+20.4 s on 12-16 ("Go with your recommended", 12-16), and the readout named only
+when each group ENDED. On the session's test machine (the browser's own
+software renderer, 2026-12-16) every group ends together at the end of one
+shared last stretch, its files in long before, and the box cannot say what
+that stretch is on a phone. So the readout gains, after "Slowest pictures",
+the same lines in the same order every time; a mark this browser or this road
+never took reads "not measured":
+
+    What the pictures waited for (s since the page began):
+      The renderer was made: 1.8 s
+      The colour programs' self-test: pass, at 2.6 s
+      The colour pictures stopped waiting for it: yes, at 10.1 s   (or: no: its 20 s limit)
+    Frames while the loading screen was up: 412 in 21.8 s (18.9 a second); the longest gap between two: 5230 ms
+    The slowest pictures' last file in, and when each was ready:
+      capes: files in at 1.0 s, read on the worker by 19.8 s, ready at 20.0 s
+      ...                                  (the six slowest; a group with no row: files not measured)
+      The last file of all in: at 6.2 s (1712 files seen)
+    Still queued when the pictures were ready: uploads 0 waiting (40 sent, 0 of them paced over frames, the longest wait 0 ms); colour packs 5 waiting; bakes 0 armour, 0 body waiting
+    Still queued when the screen lifted: ...
+    The uploads counted the loading screen as play: no as it came up, no at the pictures, no at the lift
+    Longest hold of the page while the pictures loaded: 5200 ms; 14 over 200 ms (the browser's long tasks)
+
+(the numbers above show the form only; the session's real copy is below)
+
+On the session's test machine (the browser's own software renderer, a bare
+character entering the Wheel, `mp-loadtimes`, 2026-12-17), the whole copy:
+
+      0.4 s  The game started (downloaded and running)
+      1.1 s  The loading screen came up
+     28.5 s  The pictures were ready
+     17.8 s  The world began loading
+     29.2 s  The world was loaded
+     32.5 s  The loading screen was gone
+    The loading screen was up 31.4 s
+    Why it lifted: ready
+    The bro's own steps (s since the page began):
+     28.5 s  The bro's pictures and sheets were loaded
+     28.5 s  The armour's body frames were baked
+     28.5 s  The baked frames were sent to the graphics chip
+     28.5 s  The gear sheets were sent to the graphics chip
+     28.7 s  The bro was ready
+     32.5 s  The spare armour sets were baked, after the loading screen
+    Armour frames ready when it lifted: none worn
+    Slowest pictures (s after they began):
+      27.4 s  petSheet
+      26.3 s  arrowBlast
+      26.1 s  playerDeath
+      26.0 s  fxStrips
+      25.8 s  fx
+      20.5 s  capes
+    What the pictures waited for (s since the page began):
+      The renderer was made: 2.2 s
+      The colour programs' self-test: pass, at 3.2 s
+      The colour pictures stopped waiting for it: yes, at 5.4 s
+    Frames while the loading screen was up: 82 in 29.6 s (2.8 a second); the longest gap between two: 8883 ms
+    The slowest pictures' last file in, and when each was ready:
+      petSheet: files in not measured, read on the worker by 28.5 s, ready at 28.5 s
+      arrowBlast: files in not measured, read on the worker by 27.4 s, ready at 27.4 s
+      playerDeath: files in not measured, read on the worker by 27.3 s, ready at 27.3 s
+      fxStrips: files in at 13.5 s, read on the worker by 27.1 s, ready at 27.1 s
+      fx: files in not measured, ready at 26.9 s
+      capes: files in at 1.3 s, ready at 21.6 s
+      The last file of all in: at 25.2 s (1356 files seen)
+    Still queued when the pictures were ready: uploads 0 waiting (9 sent, 0 of them paced over frames, the longest wait 0 ms); colour packs 50 waiting; bakes 0 armour, 0 body waiting
+    Still queued when the screen lifted: uploads 0 waiting (23 sent, 0 of them paced over frames, the longest wait 0 ms); colour packs 54 waiting; bakes 0 armour, 0 body waiting
+    The uploads counted the loading screen as play: no as it came up, no at the pictures, no at the lift
+    Longest hold of the page while the pictures loaded: 7047 ms; 30 over 200 ms (the browser's long tasks)
+
+Read there: capes' files were in at 1.3 s and the group ready at 21.6 s; the
+twins (pet sheet, arrow blast, player death, the effect strips) had their
+reads on the strip worker END at the moment each group was ready (an end the
+page notes when it takes the answer, so a busy page delays it too); the page
+was held up to 7 s at a time (30 holds over 200 ms) and drew under 3 frames a
+second. The uploads did not count the screen as play. Whether a phone waits on the same is what the owner's copy
+answers.
+
+| line | where it is noted |
+|---|---|
+| the renderer made | `paletteTex.js` `setPaletteRenderer`, its first call (`markLoad('renderer')`): the renderer is made and its colour programs begun |
+| the self-test | `selfTest.js` `selfCheck` / `selfSkip` for `palette` (`noteSelfTest`): pass, fail, forced, unread or skipped |
+| the colour pictures' wait | `p256.js` `whenPaletteDecided`, its first answer (`notePalette`): yes, or its 20 s limit (`_stats.undecided`) |
+| frames | `framePacer.js` `noteDrawn`'s one listener (`onDrawn`, set by `loadWatch.js` to `noteFrame`, let go at `world`): the game loop's own drawn frames, counted from the `loading` mark to the lift (or `world`), no loop of its own |
+| a group's last file | `loadWatch.js`'s observer of the browser's account (`responseEnd`, `noteFileIn`): the files the page fetched; and apart, "read on the worker by", when `p256.js`'s strip worker handed back a colour-number twin's numbers (`noteTwinRead`: the END of its read, the worker's fetch, queue and decode inside it, since the page never sees a worker's fetch). Matched to a group by `GROUP_FILES` (`loadTimes.js`: the six the owner's phone named slowest); only what came before the pictures were ready. The six listed are the same six as "Slowest pictures", in its order |
+| a group ready | `timeLoadGroups`, the same moment as "Slowest pictures", here since the page began |
+| the queues | read at `loading`, `pictures` and the lift, from the counts the page already offers: `uploadQueue.js` (`__btUploadQueue`: waiting, sent of queued, the longest wait, `inPlay`), `p256.js`'s packs waiting (`__btP256().pack`), the bake workers (`__btBakeWorker`, `__btBodyWorker`); if those ever attach under a token (grand plan 5.7), the line reads "not measured" |
+| the longest hold | a PerformanceObserver of `longtask` from the `loading` mark to the pictures, where the browser has one; else (iPhone Safari) the longest gap between two frames in that step and the gaps over 200 ms; the line says which |
+
+- Nothing waits for a mark: no timer, no `await`, no frame loop, nothing that
+  measures the page's layout (`mp-loadtimes` check 7 reads the files). The
+  loading screen awaits the same promises as before.
+- A file the page never sees is not counted: what the page's own workers fetch
+  (the colour-number sheets on `png8Worker.js`, the bakes); a twin `p256.js`
+  reads on the strip worker is its own "read on the worker by" time. A group
+  with no `GROUP_FILES` row, or `?loadbar=0` (no observer), reads "files in
+  not measured".
+- The text is held within `LOAD_TEXT_MAX` (4,000 characters), so the Copy
+  button's text pastes whole into one message.
+
 ## Tests
 
 `node tools/qa/mp/run.mjs loadtimes`: every step noted in a load's order, each
 picture group timed and none longer than the loading screen, the panel showing
 the steps (its numbers the page's own), no page errors. v2.3.6760: and the new
 lines exist and are in order (the why, the bro's six steps, the armour).
+v2.3.6765: check 4 reads the spare sets LAST since 6763 (it wanted them
+before the upload, red on main since then); 6, the new lines exist, in order,
+each measured; 7 (node), the marks never wait, and the readout holds on the
+resume road and with no long-task observer; 8, the Copy button copies the
+text whole, within `LOAD_TEXT_MAX`.
 `node tools/qa/mp/run.mjs loadlift` (card LOAD part 1): a character in the
 copper torso and greaves logging in for the FIRST time in a fresh browser reads
 "its 20 s limit" with the armour's frames part-baked; a bare one reads "ready".

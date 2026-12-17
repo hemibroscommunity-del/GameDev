@@ -846,7 +846,7 @@ export function blockLive(S) {
 
 /* v2.3.6641: when a finger last pressed Block (the mouse press after it is the same press: press, below) */
 let _shieldTouchAt = 0;
-export function ShieldButton(props) {
+export const ShieldButton = React.memo(function ShieldButton(props) {
   usePadWidth();   /* v2.3.6641: redrawn when the world's width moves (padSpot.js; card PAD part 4) */
   var stateRef = props.stateRef;
   var isLandscape = props.isLandscape;
@@ -1002,7 +1002,7 @@ export function ShieldButton(props) {
      specials' way), grey while the stamina's cooldown runs; the ring, its
      arc, the glow and the sparkles still say down / UP / cooling. */
   React.createElement(BlockFace, { size: size, grey: onCd })));
-}
+});
 
 /* v2.3.2246's note on the icon, kept with the button it was written for:
       ═══ v2.3.2246: THE ICON WAS PAINTED BLACK ON BLACK ═══

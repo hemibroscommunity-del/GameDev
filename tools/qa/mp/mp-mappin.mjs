@@ -81,6 +81,10 @@ async function device(P, label, touch, rec) {
   try {
     let s = await openMap(P);
     const mx = s.cv.l + s.cv.w / 2, my = s.cv.t + s.cv.h / 2;
+    /* v2.3.7400: step 4's spot, 90 px below the middle but 40 clear of the bottom: upright the map is 201 px tall
+       from the start now (the pin header keeps its row, card PIN), and 90 below its middle is 10 px from its
+       bottom, inside the band where a pin is drawn clamped to the edge (worldMapPins.js) */
+    const y4 = my + Math.min(90, Math.round(s.cv.h / 2) - 40);
     /* 1 */
     await dragOn(P, mx - 60, my + 40);
     await P.page.waitForTimeout(500);
@@ -103,7 +107,7 @@ async function device(P, label, touch, rec) {
         && s.chips.map((c) => c.k).join() === 'blue,red' && /Remove blue/.test(s.chips[0].text) && /Remove red/.test(s.chips[1].text), s);
     /* 4 */
     const blueAt = s.pins.blue.at, redAt = s.pins.red.at;
-    await tapAt(P, touch, mx + 60, my + 90);
+    await tapAt(P, touch, mx + 60, y4);
     s = await st(P);
     await P.page.screenshot({ path: join(OUT, `mappin-${label}-replace.png`) }).catch(() => {});
     const asked4 = s.replace;
@@ -112,12 +116,12 @@ async function device(P, label, touch, rec) {
     const c4 = await st(P);
     rec.ok(`${label} 4a. with both up a third ${touch ? 'tap' : 'click'} asks "Replace which pin?"; ${touch ? 'Cancel' : 'Esc'} changes nothing (the map stays open)`,
       asked4 && !c4.replace && c4.open && c4.pins.red && c4.pins.red.at.x === redAt.x && c4.pins.blue.at.x === blueAt.x, { asked4, c4: { replace: c4.replace, open: c4.open, pins: c4.pins } });
-    await tapAt(P, touch, mx + 60, my + 90);
+    await tapAt(P, touch, mx + 60, y4);
     await tapSel(P, touch, '[data-pin-replace-pick="red"]');
     s = await st(P);
     const r4 = s.drawn.find((d) => d.color === 'red');
     rec.ok(`${label} 4b. ...asked again, Red moves the red pin there; blue stays`,
-      !s.replace && !!r4 && near({ x: s.cv.l + r4.x, y: s.cv.t + r4.y }, mx + 60, my + 90) && s.pins.blue && s.pins.blue.at.x === blueAt.x && s.pins.red.at.x !== redAt.x, s);
+      !s.replace && !!r4 && near({ x: s.cv.l + r4.x, y: s.cv.t + r4.y }, mx + 60, y4) && s.pins.blue && s.pins.blue.at.x === blueAt.x && s.pins.red.at.x !== redAt.x, s);
     /* 5 */
     const b5 = s.drawn.find((d) => d.color === 'blue');
     if (b5) await tapAt(P, touch, s.cv.l + b5.x, s.cv.t + b5.y - 22);

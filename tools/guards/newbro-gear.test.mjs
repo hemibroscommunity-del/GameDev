@@ -134,7 +134,22 @@ if (LAYERS.includes('arms')) {
   const inGear = (fn(er, '_placeGear').match(/placeNewBroArms\(display\);/g) || []).length;
   const askers = callers(/newBroArmsFrame\(/);
   const asks = (client.get(armsFile) || '').split('newBroArmsFrame(').length - 1;
-  const hidden = /'_gearChest', '_gearArms'/.test(er) && /display\._gearChest,\s*display\._gearArms,/.test(er);
+  /* v2.3.7193: the renderer shares its ordering and hide lists. Test the
+     real calls and both stand-ins so an arm cannot linger over a hidden body. */
+  const { _findFrontRefIdx, _hideStandInDisplay, _PEER_STANDIN_HIDE_KEYS, _LOCAL_STANDIN_HIDE_KEYS } =
+    await import('../../src/rendering/leaves/entity-render.js');
+  const hidden = er.includes('_findFrontRefIdx(display, bodyIdx)') &&
+    [['PEER', _PEER_STANDIN_HIDE_KEYS], ['LOCAL', _LOCAL_STANDIN_HIDE_KEYS]].every(([who, keys]) => {
+      if (!er.includes(`_hideStandInDisplay(display, body, _${who}_STANDIN_HIDE_KEYS,`)) return false;
+      const chest = { visible: true }, arms = { visible: true };
+      const display = { _gearChest: chest, _gearArms: arms, getChildIndex: s => s === arms ? 8 : 6 };
+      if (_findFrontRefIdx(display, 3) !== 8) return false;
+      arms.visible = false;
+      if (_findFrontRefIdx(display, 3) !== 6) return false;
+      arms.visible = true;
+      _hideStandInDisplay(display, null, keys, () => {}, who === 'PEER');
+      return !chest.visible && !arms.visible && _findFrontRefIdx(display, 3) === 3;
+    });
   check(`8: his arms over his plate: their colour roles (${(FACINGS.arms || []).length * 2} pictures), asked only by placeNewBroArms at _placeGear, hidden with his plate`,
     !noRoles.length && !!gearFile && !!armsFile && calls >= 1 && calls === inGear && /newBroArmsFrame\(/.test(placer) && asks === 1
       && askers.join() === ['src/rendering/newBroGearSheets.js', armsFile].sort().join() && hidden,

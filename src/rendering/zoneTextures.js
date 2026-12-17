@@ -181,7 +181,7 @@ function _stripOfNumbers(bundle, url, fw, fh, gen, m) {
   if (!set) { set = new Set(); _crops.set(bundle, set); }
   set.add(numSrc);
   const n = m.n;
-  _stripStats.push({ bundle, url, fullBytes: (m.fileW || n * fw) * (m.fileH || fh) * 4, packedBytes: m.w * m.h * 4, numbers: true, read: true });
+  _recordStripStat({ bundle, url, fullBytes: (m.fileW || n * fw) * (m.fileH || fh) * 4, packedBytes: m.w * m.h * 4, numbers: true, read: true });
   const frames = [];
   for (let i = 0; i < n; i++) {
     let t;
@@ -493,7 +493,7 @@ function _stripFrames(bundle, url, fw, fh, img, n, packed, read, wholeCv) {
     let set = _crops.get(bundle);
     if (!set) { set = new Set(); _crops.set(bundle, set); }
     set.add(src);
-    _stripStats.push({ bundle, url, fullBytes: W * H * 4,
+    _recordStripStat({ bundle, url, fullBytes: W * H * 4,
       packedBytes, numbers: !!numSrc });
     const frames = [];
     for (let i = 0; i < n; i++) {
@@ -515,6 +515,15 @@ function _stripFrames(bundle, url, fw, fh, img, n, packed, read, wholeCv) {
     return frames;
 }
 const _stripStats = [];
+function _recordStripStat(entry) {
+  for (let i = 0; i < _stripStats.length; i++) {
+    if (_stripStats[i].url === entry.url && _stripStats[i].bundle === entry.bundle) {
+      _stripStats[i] = entry;
+      return;
+    }
+  }
+  _stripStats.push(entry);
+}
 /* QA only: mp-monstertrim sets __btTrimVerify before load and compares every
    cropped frame against the served file. */
 const _verify = (typeof window !== 'undefined' && window.__btTrimVerify) ? new Map() : null;

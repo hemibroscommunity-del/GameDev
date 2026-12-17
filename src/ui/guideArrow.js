@@ -401,9 +401,10 @@ function ensureEl() {
   return el;
 }
 function hide() {
+  const hadEl = !!_el;
   if (_el) { try { _el.remove(); } catch (e) { /* gone */ } }
   _el = null; _bob = null; _label = null; _side = null;
-  sweepStrays();
+  if (hadEl || !qa._swept) { qa._swept = true; sweepStrays(); }
   qa.lesson = null; qa.sel = null; qa.side = null; qa.rect = null; qa.target = null;
 }
 /* where the arrow's corner goes to point at r from `side` (CSS px) */
@@ -504,9 +505,9 @@ function place(r, words, fromLeft, follow, pointsButton = false) {
      housing, the arrow goes up by what the rule (game/tutorClear.js) lifts
      them, still pointing down at its target.  Only from above or the left
      (from below the words would cover the target). */
-  if (words && side !== 'below') {
+  if (words && side !== 'below' && _sheetPx >= 0) {
     const keep = _keep();
-    if (keep.length && _sheetPx >= 0) {   /* the first tick has no reading yet: the next one lifts it */
+    if (keep.length) {
       const bandTop = (winVh() || 0) - Math.max(0, _sheetPx);
       const wTop = side === 'above' ? top - 2 - WORDS_H : top + SIZE + 2;
       const got = clearOf(fromTop(wTop, WORDS_H, at, lw, bandTop), keep);
@@ -529,16 +530,11 @@ function place(r, words, fromLeft, follow, pointsButton = false) {
   qa.target = { x: Math.round(side === 'left' ? r.left : cx), y: Math.round(side === 'left' ? r.top + r.height / 2 : side === 'above' ? r.top : r.bottom), left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
 }
 
-/* v2.3.6791: the band's height (--sheet-h), read at the top of the frame
-   (tick, from beforeDraw: docs/specs/layout-reads.md way 3) once a tick, and
-   kept for place(); only while the controller is drawn (a computer has none) */
+/* v2.3.6791: the band's height (--sheet-h), read in tick() only when an arrow
+   with words is actually placed (zero getComputedStyle when hidden or idle). */
 let _sheetPx = -1;
 function tick(getS) {
   _sheetPx = -1;
-  if (_keep().length) {
-    /* the shell's own edge: --sheet-h, else --dash-h (PadHousings.jsx `bottom`) */
-    try { const cs = getComputedStyle(document.documentElement); const v = parseFloat(cs.getPropertyValue('--sheet-h')); _sheetPx = v >= 0 ? v : (parseFloat(cs.getPropertyValue('--dash-h')) || 0); } catch (e) { _sheetPx = -1; }
-  }
   const now = Date.now();
   const dt = _lastTick ? Math.min(1000, now - _lastTick) : 0;
   _lastTick = now;
@@ -581,8 +577,12 @@ function tick(getS) {
     if (_seen[id] === 0) { qa.n++; if (id === 'swap') _swapFrom = rpg.activeSlot || 'melee'; }
     _seen[id] += Math.max(1, dt);
     qa.lesson = id; qa.sel = hit.sel;
-    if (pointsButton) place(hit.r, guideWords(id, hit.sel), false, false, true);
-    else place(hit.r, guideWords(id, hit.sel));
+    const words = guideWords(id, hit.sel);
+    if (words) {
+      try { const cs = getComputedStyle(document.documentElement); const v = parseFloat(cs.getPropertyValue('--sheet-h')); _sheetPx = v >= 0 ? v : (parseFloat(cs.getPropertyValue('--dash-h')) || 0); } catch (e) { _sheetPx = -1; }
+    }
+    if (pointsButton) place(hit.r, words, false, false, true);
+    else place(hit.r, words);
     return;
   }
   hide();

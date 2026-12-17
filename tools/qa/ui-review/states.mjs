@@ -1916,8 +1916,8 @@ export const STATES = [
   },
   /* v2.3.3773: Journey is its own page under More, the Character page's old records tab moved here */
   more('journey', 'Journey', 'Your journey: kills, deaths, lifetime gold and XP, duels won and the deepest zone (the Character page\'s old third tab).'),
-  /* v2.3.4172: Account -- Log out / Switch character, then the Login Key */
-  more('account', 'Account', 'Your account: Log out (or Switch character, with more than one bro on the device), then your Login Key: how to carry this character to another device.'),
+  /* v2.3.4172: Account -- Log out / Switch character, then the Login Key.  v2.3.7420 (card ACC): one row first, Reveal, Copy, Log out at its end; the key masked */
+  more('account', 'Account', 'Your account: one row first, Reveal key, Copy and, set apart at its end, Log out (or Switch character, with more than one bro on the device); then your Login Key, its eight words masked until Reveal: how to carry this character to another device.'),
   /* v2.3.4172: what the bell in the world's corner held, with a few lines in it */
   Object.assign(more('notifications', 'Notifications', 'Notifications: world chat and the game\'s news, newest first (the bell that was in the world\'s corner), with Show on screen.'), {
     run: async ({ P }) => {
@@ -1954,7 +1954,7 @@ export const STATES = [
        the 'sell' option for now"), so the card's sell sheet is opened the
        way the Gear tab's Drop opens its own sheet: itemDetailBus with a flow */
     id: 'item-card', group: 'Dashboard', title: 'An item card',
-    about: 'The item card on its sell sheet: the item\'s picture and name over the Auction House\'s price sheet (how many, your price, Put it up / Back). The Gear tab offers no Sell (v2.3.4191); the card keeps its own.',
+    about: 'The item card on its sell sheet, in the window shell (v2.3.7340, card SHL): the pin, the item\'s name and the ✕ on top; the picture, its numbers and (sideways) how many on the left; the Auction House\'s price (a 44 px field) and its terms; Put it up / Back pinned at the foot, 44 px. Upright one column beside its tile; sideways two columns in the middle of the screen; typing the price on a touch screen, one bar at the top. The Gear tab offers no Sell (v2.3.4191); the card keeps its own.',
     run: async ({ P, view }) => {
       const e0 = await openGear(P, view);
       if (e0) return e0;
@@ -2168,7 +2168,7 @@ export const STATES = [
      "Digging and working a plot in town") */
   {
     id: 'town-plot-noshovel', group: 'Buildings (BroTown)', title: 'Digging in town with no shovel',
-    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Dig: needs a shovel"; a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
+    about: 'On open grass in BroTown with no shovel in the bag: no square on the ground, and the farm\'s button says "Need a shovel" (v2.3.7300, card PRM: short, over the controller, not on it); a press says where to get one (Farmer Bro gives one, the Feed & Seed sells one).',
     settle: 1500,
     run: async ({ P }) => {
       const cell = await evalIn(P, () => {
@@ -2183,7 +2183,7 @@ export const STATES = [
       if (!cell) return 'no open cell named (window.__btDigCells)';
       await standAt(P, cell.x, cell.y - 40);
       await wait(P, 1200);
-      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "needs a shovel" button showed';
+      if (!(await has(P, '[data-farm-step="dig"][data-town-why="shovel"]'))) return 'no "Need a shovel" button showed';
     },
   },
   {
@@ -2338,7 +2338,7 @@ export const STATES = [
   },
   {
     id: 'world-map-pin', group: 'Maps and chat', title: 'World map, your pins',
-    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" at the top, "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
+    about: 'The world map with both your pins up (a tap on open ground drops one, blue then red; a tap on one lifts it): the blue and the red pin on the map, a dashed line from you to each in its colour, "Remove blue" and "Remove red" in the map\'s header (v2.3.7400: never on the map; +, − and ◎ alone on its right edge), "your pins" in the key; the minimap shows them too, with a solid line to each (v2.3.3879, v2.3.4045).',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {
@@ -2356,7 +2356,7 @@ export const STATES = [
   /* v2.3.4045: the pins' three cards (ui/PinCards.jsx) */
   {
     id: 'map-pin-replace', group: 'Maps and chat', title: 'World map, replace which pin?',
-    about: 'Both pins are up and you tap open ground on the world map: a small card under the top chips asks "Replace which pin?" with Blue, Red and Cancel (and a ✕), and a white ghost pin stands where you tapped (v2.3.4045).',
+    about: 'Both pins are up and you tap open ground on the world map: the map\'s header asks "Replace which pin?" and its chips become Blue, Red and Cancel (v2.3.7400; a card over the map until then, v2.3.4045), and a white ghost pin stands where you tapped.',
     settle: 1600,
     run: async ({ P }) => {
       const ok = await evalIn(P, () => {

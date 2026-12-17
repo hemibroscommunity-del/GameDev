@@ -41,6 +41,7 @@ import { playVw, playVh } from './playViewport.js';
 import { AFTER_PAINT } from '../afterPaint.js';   /* v2.3.6281: the inset kept (card HB2 PR 2) */
 import { expandedSheetHeight, drillSheetHeight, bandFootprint } from './sheet/sheetGeometry.js'; /* v2.3.2255: barHeight is reached through bandFootprint now, so the fold cannot be forgotten */
 import { oneBandActive } from '../oneBand.js';   /* v2.3.4072 */
+import { tallSheetNow } from './sheet/tallSheetWire.js';   /* v2.3.7360: the tall reading sheet sideways (card SHT) */
 
 /* Why the "has it changed?" test reads the DOM rather than a remembered
    value: a module-local memo would be asserting that this function is the
@@ -135,7 +136,9 @@ export function stampSheetH() {
        band height there (v2.3.2168), so adding it again would double it. */
     ? bandFootprint(vw, vh, dashMinBus.min, false, inset).dashH
     : (mode === 'expanded'
-      ? inset + (dashboardPanelBus.state.stack.length > 1 ? drillSheetHeight(vw, vh) : expandedSheetHeight(vw, vh))
+      /* v2.3.7360 (card SHT; the owner, 2026-12-16: "I'm ok with allowing taller overlay on sideways phone"): a
+         reading page on a phone on its side is the tall sheet, and what hangs over the band clears it the same */
+      ? inset + (tallSheetNow() || (dashboardPanelBus.state.stack.length > 1 ? drillSheetHeight(vw, vh) : expandedSheetHeight(vw, vh)))
       : bandFootprint(vw, vh, dashMinBus.min, false, inset).dashH);
   const root = document.documentElement;
   if (root.dataset.btSheet !== mode) root.dataset.btSheet = mode;

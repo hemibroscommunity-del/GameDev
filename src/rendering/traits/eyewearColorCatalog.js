@@ -55,6 +55,7 @@ import { recolorHairToCanvas } from '../characterPortrait.js';
 import { HAT_COLOR_CATALOG } from './hatColorCatalog.js';
 import { recolorEnabled } from './recolorOptions.js';
 import { segmentMaterials, mainMaterial } from './traitMaterials.js';
+import { assetUrl } from '../../game/assetUrl.js';   /* v2.3.6745: a trait picture at its file's version (card KEEP part 6) */
 import { loadTraitImg } from './traitImg.js';   /* v2.3.3689: a stalled picture is asked for again */
 import { headLookTextures, headLookReady, headLookAsDrawn } from './headLook.js';   /* v2.3.3753: drawn from the shared numbers; v2.3.6968: + as drawn, lit */
 import { litDeskTagFacing } from '../litDesk.js';   /* v2.3.6968 (card LIT, PR 9) */
@@ -147,7 +148,10 @@ const DIRS = ['east', 'northeast', 'south', 'southwest'];
 const OMITS = Object.create(null);   /* rule 4: id-keyed map */
 OMITS['golden-monocle'] = ['northeast'];
 const dirsFor = (id) => (OMITS[id] ? DIRS.filter((d) => OMITS[id].indexOf(d) < 0) : DIRS);
-const TRAIT_VER = '2.3.3590';   /* the SIXTH copy of this key; all move together (grep TRAIT_VER).
+/* v2.3.6745 (card KEEP part 6): TRAIT_VER ('2.3.3590') went.  Every trait picture here is asked for
+                                   through assetUrl (src/game/assetUrl.js), at its own file's version, so a changed picture or
+                                   meta.json is a new address by itself, and /sprites/traits/ can be kept a year.  What the key was:
+                                   the SIXTH copy of this key; all move together (grep TRAIT_VER).
                                    v2.3.3587: moved with them, for the two gold pieces redrawn in the
                                    collection's design (entityRenderer.js has the note). */
 
@@ -155,7 +159,7 @@ const _cache = {};
 
 /* v2.3.3689: a stalled request is given up on and asked again (traitImg.js),
    so a recolour is never left in the native colour for one facing */
-const loadImg = (url) => loadTraitImg(url);
+const loadImg = (url) => loadTraitImg(assetUrl(url));   /* v2.3.6745: the door -- every picture here at its file's version (card KEEP part 6) */
 
 /* One shared recolour reference across a pair's facings, for the same reason
    the hat one is pooled (v2.3.1109): keyed per facing, the chosen colour lands
@@ -187,7 +191,7 @@ export function getEyewearRef(id) {
   if (!id || id === 'none') return Promise.resolve(0);
   if (_refCache[id]) return Promise.resolve(_refCache[id]);
   return Promise.all(dirsFor(id).map((dir) =>
-    loadImg(`/sprites/traits/eyewear/${id}/${dir}.png?v=${TRAIT_VER}`).then((img) => img).catch(() => null)
+    loadImg(`/sprites/traits/eyewear/${id}/${dir}.png`).then((img) => img).catch(() => null)
   )).then((imgs) => (_refCache[id] = _pooledProfile(imgs, id)));
 }
 
@@ -219,7 +223,7 @@ function build(id, colorId) {
   _cache[key] = 'loading';
   const tex = {};
   _building[key] = Promise.all(dirsFor(id).map((dir) =>
-    loadImg(`/sprites/traits/eyewear/${id}/${dir}.png?v=${TRAIT_VER}`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))
+    loadImg(`/sprites/traits/eyewear/${id}/${dir}.png`).then((img) => ({ dir, img })).catch(() => ({ dir, img: null }))
   )).then((loaded) => {
     /* v2.3.4368: the shared reference in a try too (a throw here sank every
        facing); without one each facing is recoloured on its own, as hair is */
