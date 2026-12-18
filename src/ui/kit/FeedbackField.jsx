@@ -3,7 +3,7 @@
 import React from 'react';
 import { subscribeVisible, visibleTop, visibleHeight } from './visibleViewport.js';
 import { winVh } from '../mobile/playViewport.js';
-import { sw } from '@/game/switches.js';
+import { followFeedbackField, feedbackGap } from '@/game/feedbackFit.js';
 import './feedbackField.css';
 
 export function FeedbackField(props) {
@@ -12,7 +12,7 @@ export function FeedbackField(props) {
   const blurTimer = React.useRef(null);
   React.useEffect(() => () => clearTimeout(blurTimer.current), []);
   React.useEffect(() => {
-    if (!editing || sw('feedbackfit')) return;
+    if (!followFeedbackField(editing)) return;
     const el = field.current;
     const box = el.closest('.bt-dashboard, .bt-land-sheet, .bt-inspect');
     if (!box) return;
@@ -22,9 +22,9 @@ export function FeedbackField(props) {
       box.style.removeProperty('--fb-height');
     };
     const place = () => {
-      const height = visibleHeight(), full = winVh();
-      if (!height || full - height <= 100) { clear(); return; }
-      const gap = Math.max(0, full - visibleTop() - height);
+      const height = visibleHeight();
+      const gap = feedbackGap(winVh(), height, visibleTop());
+      if (gap === null) { clear(); return; }
       box.style.setProperty('--fb-gap', gap + 'px');
       box.style.setProperty('--fb-height', height + 'px');
       box.classList.add('bt-writing-feedback');
