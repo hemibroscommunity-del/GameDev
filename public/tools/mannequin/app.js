@@ -275,6 +275,7 @@ for (const [id, text] of Object.entries(PROMPTS)) $(id).textContent = text;
 // long-press copies it (an older iPhone without the clipboard API).
 async function copy(id, btn) {
   const text = PROMPTS[id];
+  clearCopyResults();
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { ok = false; }
   if (!ok) {
@@ -282,11 +283,54 @@ async function copy(id, btn) {
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
   }
-  const was = btn.textContent;
+  const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
   btn.textContent = ok ? 'Copied' : 'Selected: copy it';
   setTimeout(() => { btn.textContent = was; }, 1600);
 }
 for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', () => copy(b.dataset.copy, b));
+
+// v2.3.7168: the clipboard takes PNG. Always copy the original dimensions.
+async function picturePng(img, src) {
+  await img.decode();
+  if (img.src !== src || !img.naturalWidth) throw new Error('Reference changed');
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob || img.src !== src) throw new Error('No current picture');
+    return blob;
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+function clearCopyResults() {
+  for (const status of document.querySelectorAll('.copy-result')) status.textContent = '';
+}
+
+async function copyPicture(btn) {
+  const img = $(btn.dataset.picture), src = img.src;
+  const status = btn.closest('figure').querySelector('.copy-result');
+  const name = img.id.endsWith('-strip') ? 'Picture 1' : 'Picture 2';
+  clearCopyResults();
+  btn.disabled = true;
+  status.textContent = 'Copying…';
+  try {
+    if (!navigator.clipboard?.write || !window.ClipboardItem) throw new Error('Clipboard unavailable');
+    // Start the write in the tap for Safari. Only the PNG waits for decoding.
+    const png = picturePng(img, src);
+    png.catch(() => {}); // a blocked clipboard can reject before it takes the promise
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    if (img.src === src && status.textContent) status.textContent = name + ' copied. Paste it into Gemini.';
+  } catch (_) {
+    if (img.src === src && status.textContent) status.textContent = 'Couldn’t copy. Tap Save and attach the file in Gemini.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+for (const b of document.querySelectorAll('[data-picture]')) b.addEventListener('click', () => copyPicture(b));
 
 // v2.3.7165: step 7's direction: its two pictures, their saves and its words
 function pickHit(dir) {
@@ -338,6 +382,7 @@ for (const b of document.querySelectorAll('[data-roll]')) b.addEventListener('cl
 // every direction), the strip's save and the four prompts' words
 function pickRunArmour(dir) {
   for (const [id, text] of Object.entries(runArmourPrompts(dir))) { PROMPTS[id] = text; $(id).textContent = text; }
+  clearCopyResults();
   $('runarm-strip').src = `run-strip-${dir}.jpg`;
   const a = $('runarm-strip-save');
   a.href = `run-strip-${dir}.jpg`;
@@ -355,6 +400,7 @@ function pickActArmour(motion, dir) {
   actPick.dir = dir = dir || actPick.dir;
   for (const [id, text] of Object.entries(actArmourPrompts(motion, dir))) { PROMPTS[id] = text; $(id).textContent = text; }
   const file = `${motion}-strip-${dir}.jpg`;
+  clearCopyResults();
   $('actarm-strip').src = file;
   const a = $('actarm-strip-save');
   a.href = file;

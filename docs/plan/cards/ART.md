@@ -1508,3 +1508,20 @@ the owner: *"Yes add step 12 for swing and hit armour"*.
   Laying them in needs `newbro-gear.py` to learn the swing (its frames are
   wider than his standing's, the sword's layer) and the hit (six frames),
   and `newBroGearFrame` to draw them on those poses.
+
+### Copying the references for Gemini (v2.3.7168)
+
+Steps 11 and 12 of the [mannequin tool](https://brotown.net/tools/mannequin/#act-armour)
+have Copy and Save controls under each picture. Select a motion and direction,
+then paste picture 1, picture 2 and prompt A into Gemini in order. Paste each
+before copying the next. For B and C, stay in the same chat. For D, start
+a new chat with picture 1 only.
+
+The browser copies the full strip as a PNG at its original dimensions. Save
+keeps the original JPEG and filename when image copying is unavailable.
+Changing direction clears the old confirmation. The page does not send
+pictures to Gemini or change any game assets.
+
+Run `node tools/qa/art/mannequin-copy.mjs` from the repository root to
+check the three motions, five directions, four prompts, both references
+and the Save fallback in Chromium.
