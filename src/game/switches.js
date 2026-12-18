@@ -131,6 +131,7 @@ const FORMS = {
   'farmearly': '1',
   'farmtools': '*',
   'farmworker': '0',
+  'feedbackfit': '0',
   'figround': '1',
   'fill': '0',
   'firelegless': '0',

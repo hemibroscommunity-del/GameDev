@@ -1,4 +1,5 @@
 import React from 'react';
+import { FeedbackField } from '@/ui/kit/FeedbackField.jsx';   /* v2.3.7421 */
 import { BT_AUDIO, FEEDBACK_CATEGORIES, FEEDBACK_TOPICS } from '@/data/index.js';
 import { _asyncToGenerator, _objectSpread, _regenerator, _slicedToArray } from '@/lib/babelHelpers.js';
 
@@ -16,7 +17,7 @@ import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests lea
    cache and every handler are unchanged. Segmented 36px tabs, 32px
    filter pills with brass-fill selection (kills the stray #8880ff
    accent), 44px ticket rows with a proper vote rail, #121B20 input
-   well, and a single brass Submit primary. */
+   well, and a single brass Send primary. */
 
 /* v2.3.1232: Lantern Slate style tokens — local, no shared module. */
 var LS_CARD = {
@@ -138,12 +139,13 @@ export function FeedbackPanel(props) {
       background: '#121B20',
       boxShadow: 'inset 0 2px 4px rgba(0,0,0,.44)'
     }
-  }, [['browse', 'Browse'], ['submit', 'Submit']].map(function (_ref33) {
+  }, [['browse', 'Browse'], ['submit', 'Write']].map(function (_ref33) {
     var _ref34 = _slicedToArray(_ref33, 2),
       id = _ref34[0],
       label = _ref34[1];
     return /*#__PURE__*/React.createElement("button", {
       key: id,
+      'data-fb-tab': id, 'aria-pressed': feedbackTab === id,
       onClick: function onClick() {
         return setFeedbackTab(id);
       },
@@ -528,7 +530,8 @@ export function FeedbackPanel(props) {
       marginBottom: 6,
       fontVariantNumeric: 'tabular-nums'
     })
-  }, "Description (", feedbackText.length, "/100)"), /*#__PURE__*/React.createElement("textarea", {
+  }, "Description (", feedbackText.length, "/100)"), /*#__PURE__*/React.createElement(FeedbackField, {
+    'data-fb-text': '',
     value: feedbackText,
     onChange: function onChange(e) {
       return setFeedbackText(e.target.value.slice(0, 100));
@@ -552,6 +555,7 @@ export function FeedbackPanel(props) {
       marginBottom: 12
     }
   }), /*#__PURE__*/React.createElement("button", {
+    'data-fb-send': '',
     onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
       var S, res, d, _t6;
       return _regenerator().w(function (_context7) {
@@ -616,5 +620,5 @@ export function FeedbackPanel(props) {
       color: feedbackText.trim() ? '#20170D' : '#687575',
       cursor: feedbackText.trim() ? 'pointer' : 'not-allowed'
     }
-  }, "Submit Feedback"))));
+  }, "Send"))));
 }

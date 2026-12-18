@@ -1,7 +1,7 @@
 card: ACC
-branch: claude/acc-key-feedback
-prs: #2673 (PR 1, 7420, draft: the audit's fixes in, ready for its re-check); PR 2 (7421, waits for the re-check)
-state: ready
+branch: codex/feedback-keyboard-7421
+prs: #2673 (7420, merged), Feedback (7421, in review)
+state: in review
 
 ## Done (PR 1, tag 7420)
 
@@ -12,9 +12,10 @@ state: ready
 - `tools/qa/mp/mp-keymask.mjs` (the default look, the new frame, a computer, the new menus; the first view read before any scroll; a rejoin when the key is slow); `mp-menus3bag.mjs`'s tap scrolls to a control first.
 - `docs/UI-DESIGN-NOTES.md`: the More section's Account lines (v2.3.4172's marked superseded); `states.mjs` `more-account`.
 
-## Next
+## Feedback (7421)
 
-- PR 2 (7421): Feedback "Submit" tab -> "Write", final action "Send", both panels. Not started: the orchestrator said stop after PR 1 until the audit.
+- Both panels use Write, Browse and Send. Editing a draft tracks the visible part of the screen while the phone keyboard is up. Switching tabs preserves the text. Use `?feedbackfit=0` to turn off repositioning.
+- Tested both forms with an offline board and simulated keyboard sizes. A physical Safari keyboard remains to be checked.
 
 ## Needs from other lanes
 
