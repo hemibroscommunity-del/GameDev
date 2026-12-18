@@ -22,6 +22,7 @@ import { ELEMENTS } from '@/data/elements.js';
 import { cueAt } from '@/game/eventSounds.js';
 import { movesCapOn, volleyBalls, MOVE_KINDS } from '@/game/monsterMoves.js';
 import { resetOn } from '@/game/resetOn.js';   /* v2.3.5207: the balls and the warnings stay in their place (card L) */
+import { monsterById } from './entityIndex.js';
 
 /* ═══ v2.3.5207: A PLACE'S HAZARDS STAY IN IT (card L) ═══
    Three lists filled from the worker's events (here, and gameEvents.js's
@@ -41,9 +42,7 @@ function leavePlaceHazards(S) {
 resetOn('zone', leavePlaceHazards, 'wire');
 
 function monsterOf(S, id) {
-  const list = (S && S.monsters) || [];
-  for (let i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
-  return null;
+  return (S && S.monsters) ? monsterById(S.monsters, id) : null;
 }
 
 /** A move's warning colour: its monster's element's (ELEMENTS), else `dflt`. */

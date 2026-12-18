@@ -1174,12 +1174,12 @@ html[data-jump-clear="narrow"]:not([data-orient="landscape"]) .bt-interact-promp
 /* v2.3.911: build-skill dashboard cell pulses while it has an unspent Tier-2
    point waiting to be allocated.  Brightness pulse reads even where the cell's
    overflow clips a glow; the purple box-shadow adds the halo where it shows. */
-@keyframes bt-build-flash{0%,100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(216,168,95,0)}50%{filter:brightness(1.5);box-shadow:0 0 8px 2px rgba(216,168,95,.7)}}
+@keyframes bt-build-flash{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.82}}
 /* v2.3.1285: one-shot arrival pulse for a fresh pickup landing in the
    Bag compact recent row (spec: brief, subtle, then settle — no
    continuous animation).  Class is dropped after the first render
    cycle; reduced-motion callers never attach it. */
-@keyframes bt-arrive-pulse{0%{box-shadow:0 0 0 0 rgba(216,168,95,.75);filter:brightness(1.45)}100%{box-shadow:0 0 0 6px rgba(216,168,95,0);filter:brightness(1)}}
+@keyframes bt-arrive-pulse{0%{transform:scale(1.07);opacity:.85}100%{transform:scale(1);opacity:1}}
 .bt-arrive-pulse{animation:bt-arrive-pulse 480ms ease-out 1;border-radius:8px}
 .bt-build-flash{animation:bt-build-flash 1.2s ease-in-out infinite}
 /* ═══ v2.3.3004: POINTS WAITING — THE CHARACTER TAB AND THE POINTS TAB GLOW ═══
@@ -2514,8 +2514,8 @@ html[data-xp-inbound] .bt-xp-gain{animation-play-state:paused;visibility:hidden}
    as it is now)"), so it is the number that pulses; the picture stays still */
 html[data-xp-land="a"] .bt-xp-bar__num{animation:bt-xp-land-a 420ms cubic-bezier(.2,.8,.2,1) 1}
 html[data-xp-land="b"] .bt-xp-bar__num{animation:bt-xp-land-b 420ms cubic-bezier(.2,.8,.2,1) 1}
-@keyframes bt-xp-land-a{0%{transform:scale(1)}35%{transform:scale(1.35);filter:brightness(1.5)}100%{transform:scale(1)}}
-@keyframes bt-xp-land-b{0%{transform:scale(1)}35%{transform:scale(1.35);filter:brightness(1.5)}100%{transform:scale(1)}}
+@keyframes bt-xp-land-a{0%{transform:scale(1);opacity:1}35%{transform:scale(1.35);opacity:.85}100%{transform:scale(1);opacity:1}}
+@keyframes bt-xp-land-b{0%{transform:scale(1);opacity:1}35%{transform:scale(1.35);opacity:.85}100%{transform:scale(1);opacity:1}}
 /* v2.3.3992: small (0.6), a pop past its size (1.15), settled (1), then up
    and gone */
 @keyframes bt-xp-gain{
@@ -6008,8 +6008,8 @@ body.bt-intro-up .bt-zone-loading{visibility:hidden}
 .bt-intro__loadlabel{font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;letter-spacing:.22em;color:rgba(232,234,248,.92);text-shadow:0 1px 3px #000;margin-bottom:9px}
 .bt-intro__track{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
 .bt-intro__fill{height:100%;border-radius:3px;background:#D8A85F;transition:width .15s linear}
-.bt-intro__fill--indet{position:absolute;top:0;left:-35%;width:35%;animation:bt-intro-indet 1.2s ease-in-out infinite}
-@keyframes bt-intro-indet{0%{left:-35%}100%{left:100%}}
+.bt-intro__fill--indet{position:absolute;top:0;left:0;width:35%;will-change:transform;animation:bt-intro-indet 1.2s ease-in-out infinite}
+@keyframes bt-intro-indet{0%{transform:translateX(-100%)}100%{transform:translateX(286%)}}
 
 /* v2.3.1219: Mayor Bro welcome greeting — a compact tap-to-play dialogue
    window anchored over the DASHBOARD area at the bottom (owner feedback),
@@ -7077,9 +7077,10 @@ html.bt-calm .bt-card-art,html.bt-calm .bt-purse-flip,html.bt-calm .bt-purse-bum
   .bt-login-btn--key{animation:btLoginBreathe 3.8s ease-in-out infinite}
 }
 @keyframes btLoginBreathe{
-  0%,100%{filter:drop-shadow(0 3px 8px rgba(3,6,10,.5))}
-  50%    {filter:drop-shadow(0 3px 8px rgba(3,6,10,.5)) drop-shadow(0 0 9px rgba(242,193,78,.30))}
+  0%,100%{transform:scale(1);opacity:1}
+  50%    {transform:scale(1.018);opacity:.93}
 }
+.bt-login-btn--key{filter:drop-shadow(0 3px 8px rgba(3,6,10,.5))}
 .bt-login-btn--new{filter:drop-shadow(0 3px 8px rgba(3,6,10,.5))}
 /* The label lives in the art; this keeps the accessible name and the QA
    hooks without painting anything. */

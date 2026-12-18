@@ -19,6 +19,8 @@
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+/* v2.3.7198: the refusal handler now looks up the actual pile by id. */
+import { lootById } from '../../src/networking/entityIndex.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -158,7 +160,7 @@ function runReject(pile, reason, now) {
     const body = rjSrc.replace("case 'loot_pickup_rejected':", '').replace(/\bbreak;/g, 'return;');
     vm.runInNewContext('(function () {' + body + '})', {
       msg: { payload: { lootId: pile.lootId, reason } }, S, console: { log() {} },
-      notRecipientRetry: A.notRecipientRetry || (() => false),
+      lootById, notRecipientRetry: A.notRecipientRetry || (() => false),
       Date: { now: () => now },
     })();
   } catch (e) { return { error: String(e).slice(0, 200) }; }
@@ -182,7 +184,7 @@ const gl = src('src/game/groundLoot.js');
 const bt = src('src/ui/BroTown.jsx');
 const petBlock = cut(bt, '/* AUTO-LOOT — pet collects nearby ground loot */', 'return true; /* keep pile until the loot_credit despawns it */');
 check('5a the pet vacuum asks mayAsk, with the player\'s dying (it asked through the five seconds of dying)',
-  !!petBlock && /mayAsk\(loot, S\.myId, Date\.now\(\), \{ dying: !!S\._dying \}\)/.test(petBlock));
+  !!petBlock && /var _petLootNow = Date\.now\(\);[\s\S]*?mayAsk\(loot, S\.myId, _petLootNow, \{ dying: !!S\._dying \}\)/.test(petBlock));
 check('5b ...and keeps no copy of the recipient gate', !!petBlock && !/_petFFA/.test(petBlock) && !/recipients\.includes/.test(petBlock));
 check('5c the hand asks mayAsk before it sends', /mayAsk\(loot, S\.myId, Date\.now\(\), \{ dying: !!S\._dying \}\)/.test(gl)
   && gl.indexOf('mayAsk(loot, S.myId') < gl.indexOf("act('loot_pickup'"));   /* v2.3.5188: the send goes through the action door (act) */

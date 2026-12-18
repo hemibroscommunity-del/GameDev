@@ -310,7 +310,7 @@ const strips = {};
     && /&& now >= m\._shootAnimStart \+ _atkLate\s*&& now < m\._shootAnimEnd \+ attackRecoverMs\(_atkRec, variant\.attackFrameMs\)/.test(er)
     && /idleStripFrame\(now, ifc, variant\.idleFrameMs,/.test(er));
   check('3k a special\'s warning plays the attack strip for a look that asks (telegraphAttack), for the warning\'s length',
-    /if \(_tgV && _tgV\.telegraphAttack\) \{\s*_tgm\._shootAnimStart = Date\.now\(\);\s*_tgm\._shootAnimEnd = Date\.now\(\) \+ Math\.max\(80, Math\.min\(3000, Number\(payload\.ms\) \|\| 800\)\);/.test(ge));
+    /var _tgNow = Date\.now\(\);[\s\S]*?if \(_tgV && _tgV\.telegraphAttack\) \{\s*_tgm\._shootAnimStart = _tgNow;\s*_tgm\._shootAnimEnd = _tgNow \+ Math\.max\(80, Math\.min\(3000, Number\(payload\.ms\) \|\| 800\)\);/.test(ge));
 }
 
 /* ── 4. what players read, and where a shot goes ── */

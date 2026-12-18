@@ -61,6 +61,8 @@ import { isWheelTrialZone } from '@/game/worldTrial.js';
 import { hudMinimized } from '@/ui/wheelMiniSize.js';
 import { WheelMinimap } from './wheelMinimap.js';   /* v2.3.2966: the Wheel's own, bigger box */
 import { PARTY_MARK, partyIdsOf } from '@/game/partyMarks.js';   /* v2.3.3277: your party, in its blue */
+import { teachRoute4 } from '@/game/teachRoute.js';
+import { trackedQuestId } from '@/game/trackedQuest.js';
 
 /* Box size in CSS px.
    v2.3.1781: 104, ~27% of a 390px phone's width.
@@ -1035,10 +1037,12 @@ export class MinimapRenderer {
        on its end.  When the spot is off the box, the road runs to the box's
        edge on the line toward it.  No star waits there: this box's star
        marks portals only (v2.3.1817, mp-minimap), unlike the Wheel's. */
-    this.road.clear();
     let questRoad = null;
     let questTo = null;
-    try { questTo = questRoutePoint(zoneId, S.rpg || null, S); } catch (e) { questTo = null; }
+    try {
+      questTo = teachRoute4(this._routeRing || (this._routeRing = []), S, trackedQuestId(), Date.now(), () => questRoutePoint(zoneId, S.rpg || null, S));
+    } catch (e) { questTo = null; }
+    let roadSig = '';
     if (questTo) {
       const pbx = P.x * SCALE + this.pan.x, pby = P.y * SCALE + this.pan.y;
       const dx = questTo.x * SCALE + this.pan.x - pbx, dy = questTo.y * SCALE + this.pan.y - pby;
@@ -1053,12 +1057,18 @@ export class MinimapRenderer {
       if (L > ROAD_MIN) {
         const x0 = P.x * SCALE + (dx / D) * ROAD_FROM, y0 = P.y * SCALE + (dy / D) * ROAD_FROM;
         const x1 = P.x * SCALE + dx * t, y1 = P.y * SCALE + dy * t;
-        this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_CASE, color: C_ROAD_CASE, alpha: 0.55, cap: 'round' });
-        this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_W, color: C_QUEST_STAR, alpha: 0.95, cap: 'round' });
+        roadSig = Math.round(x0 * 4) + ',' + Math.round(y0 * 4) + ',' + Math.round(x1 * 4) + ',' + Math.round(y1 * 4);
+        if (roadSig !== this._roadSig) {
+          this.road.clear();
+          this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_CASE, color: C_ROAD_CASE, alpha: 0.55, cap: 'round' });
+          this.road.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: ROAD_W, color: C_QUEST_STAR, alpha: 0.95, cap: 'round' });
+          this._roadSig = roadSig;
+        }
         len = Math.round(L - ROAD_FROM);
       }
       questRoad = { to: { x: Math.round(questTo.x), y: Math.round(questTo.y), npc: questTo.npc || null, zoneId: questTo.zoneId || null }, edge: t < 1, len };
     }
+    if (!roadSig && this._roadSig) { this.road.clear(); this._roadSig = ''; }
 
     /* '❗' = he has work for you, '❓' = you can hand it in.  Read straight off
        npc._questMarker, which is what the in-world badge over his head reads
@@ -1079,7 +1089,7 @@ export class MinimapRenderer {
 
     /* Retire the tail of the pool rather than destroying it — monster counts
        swing every tick and churning Sprites would allocate all combat. */
-    for (let i = this._used; i < this._pool.length; i++) this._pool[i].visible = false;
+    for (let i = this._used; i < this._pool.length; i++) if (this._pool[i].visible) this._pool[i].visible = false;
 
     /* You: a chevron pointing where you face, so the map answers "which way
        am I pointed" as well as "where am I" — the two questions you open a
@@ -1099,7 +1109,7 @@ export class MinimapRenderer {
          renderer's old minimap alive for the rest of the page (TRAPS §139) */
       if (!this._iconDumpFn) this._iconDumpFn = () => this._dumpIcons();
       window.__btIconDump = this._iconDumpFn;
-      window.__btMinimap = {
+      if (window.__btProbe) window.__btMinimap = {
         /* v2.3.1817: what the quest star is pointing at (null = nothing
            starred).  A scenario cannot read a WebGL canvas, and "is there a
            star" is not the claim worth testing — "is it on the RIGHT portal"

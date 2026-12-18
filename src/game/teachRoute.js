@@ -69,3 +69,26 @@ export function teachRouteKept(c, key, nodes, now) {
   const age = now - c.at;
   return age >= 0 && age < TEACH_ROUTE_LIFE_MS;
 }
+
+/** v2.3.7198: 4-cell ring cache (TRAPS §343, mirroring hereCells.js) for 60 Hz
+ *  minimap callers of questRoutePoint. Holds up to 4 recent keys so sub-pixel
+ *  shifts between passes or cell corners stay O(1) while expiring after
+ *  TEACH_ROUTE_LIFE_MS (1 s) or any quest/bag/node change. */
+export function teachRoute4(ring, S, tracked, now, computeFn) {
+  const key = teachRouteKey(S, tracked);
+  const nodes = S ? S.gatherNodes : null;
+  for (let i = 0; i < ring.length; i++) {
+    const e = ring[i];
+    if (e.key === key && e.nodes === nodes) {
+      const age = now - e.at;
+      if (age >= 0 && age < TEACH_ROUTE_LIFE_MS) return e.pt;
+      e.pt = computeFn();
+      e.at = now;
+      return e.pt;
+    }
+  }
+  const pt = computeFn();
+  if (ring.length >= 4) ring.shift();
+  ring.push({ key, nodes, at: now, pt });
+  return pt;
+}

@@ -20,6 +20,7 @@
  */
 
 import { useFrameSamples } from '../game/framePacer.js';   /* v2.3.5222: the governor's split, handed in (below) */
+import { sw } from '../game/switches.js';   /* v2.3.7198: use central switch reader instead of window.location.search */
 import { busyIn } from './busyBeat.js';
 
 const RING_SIZE = 600;            // ~10 s @ 60 fps
@@ -129,11 +130,10 @@ const initTimerHooks = () => {
   };
 };
 
-/* Hook timers at module load so setInterval / setTimeout calls that
-   happen BEFORE BroTown's useEffect runs perfTracker.init() are also
-   wrapped.  Many React components register their setInterval in
-   useEffect on first mount, which can fire before our init. */
-initTimerHooks();
+/* Hook timers only when perf or debug diagnostics are active (?perf / ?debug)
+   so production sessions avoid wrapping every setTimeout/setInterval with closure +
+   arguments-slice + dual performance.now() overhead. */
+if (sw('perf') || sw('debug')) initTimerHooks();
 
 export const perfTracker = {
   init: initLongTaskObserver,
@@ -177,13 +177,10 @@ export const perfTracker = {
       longFrames.push(sample);
       if (longFrames.length > LONG_FRAME_BUFFER) longFrames.shift();
       /* Surface the worst spike per 500 ms window into the console
-         with full stage attribution.  This is the data needed to
-         answer "which sub-stage is slow" — sim vs tile vs entity vs
-         effects vs fps vs app.render.  Throttled identically to
-         [bt-perf] / [bt-frame-split] so it doesn't spam. */
+         with full stage attribution when window.__btPerfLog is enabled. */
       if (!spikeWorst || ms > spikeWorst.totalMs) spikeWorst = sample;
       const tNow = sample.t || performance.now();
-      if (tNow - spikeLastT > 500 && spikeWorst) {
+      if (typeof window !== 'undefined' && window.__btPerfLog && tNow - spikeLastT > 500 && spikeWorst) {
          
         const _interval = +spikeWorst.totalMs.toFixed(1);
         const _work     = +(spikeWorst.workMs || 0).toFixed(1);
