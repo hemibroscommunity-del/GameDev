@@ -235,7 +235,7 @@ export function openPlaceInfo(S, lvl) {
    note; mp-nmlfoe 10): the plate's tap gives way -- its foot trimmed to above
    the control, or its right edge to the control's left, or, with too little
    left to aim at, no tap there (the plate still says it). */
-const THUMBS = ['[data-ricon]', '[data-sprint]', '[data-quickeat]', '.bt-special-btn', '.bt-ability-btn', '.bt-burst-btn'];
+const THUMBS = ['[data-alerts-bell]', '[data-ricon]', '[data-sprint]', '[data-quickeat]', '.bt-special-btn', '.bt-ability-btn', '.bt-burst-btn'];
 function clearOfThumbs(p) {
   let l = p.left, t = p.top, r = p.left + p.width, b = p.top + p.height;
   try {
@@ -244,7 +244,10 @@ function clearOfThumbs(p) {
       const q = n && n.getBoundingClientRect();
       if (!q || !(q.width > 0 && q.height > 0)) continue;
       if (q.right <= l || q.left >= r || q.bottom <= t || q.top >= b) continue;
-      if (q.top - t >= 14) b = q.top;
+      /* The sideways bell can meet the left end of the danger plate.
+         Keep its remaining tap area clear of the map and bell. */
+      if (sel === '[data-alerts-bell]' && q.left <= l && r - q.right >= 40) l = q.right;
+      else if (q.top - t >= 14) b = q.top;
       else if (q.left - l >= 40) r = q.left;
       else return null;
     }
