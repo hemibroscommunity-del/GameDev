@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "91bcb8bcb5e510a33bcc816bfaebe08fa042a4b0",
+  "tree": "068b0c6c84b6eb232d5fcb96e4db106ff498b3b3",
+  "committedAt": "2026-12-18T15:03:06-08:00",
+  "subject": "Keep map prompts, quests and Nearby players clear of the HUD (v2.3.7321) (#2690)",
+  "files": 10657,
+  "bytes": 1288077540,
+  "listingSha256": "3115ccc1001045d36e91d0645a081a6be8137310288db73816b1694d3d34b2c6",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
