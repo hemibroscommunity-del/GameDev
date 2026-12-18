@@ -250,3 +250,19 @@ html[data-hud-minimized] :is([data-world-map-open], [data-plate-tap], [data-aler
   line-height: 1;
   letter-spacing: 0;
 }
+
+/* v2.3.7321. Respect the frame and its hanging tab in the play column.
+   Keep the close button separate from the first name in an empty or full list. */
+.bt-plist{display:flex;flex-direction:column;overflow:hidden}
+.bt-plist-rows{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.bt-plist .bt-plist-item{box-sizing:border-box;width:100%;min-height:44px;text-align:left;font:inherit;
+  background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);touch-action:pan-y}
+.bt-plist .bt-plist-item:active{background:rgba(216,168,95,.25)}
+body:has(.bt-hudframe,.bt-hud-fold) .bt-plist{
+  --list-y:calc(var(--bt-hudframe-bottom) + 8px);
+  top:var(--list-y);box-sizing:border-box;
+  max-height:min(260px,max(96px,calc(100% - var(--list-y) - 8px)))}
+.bt-plist > .bt-inspect-close{top:0;right:0;width:44px;height:44px;padding:0;
+  border:8px solid transparent;background-clip:padding-box;box-sizing:border-box}
+.bt-plist > .bt-inspect-close::after{display:none}
+.bt-quest-plate[data-hud-quest] > .bt-qw-banner--accepted{--qb:var(--bt-quest-width)}

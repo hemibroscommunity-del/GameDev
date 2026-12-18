@@ -135,12 +135,12 @@ export function PinAskCard({ stateRef, mapOpen }) {
         const pin = pinOf(S, cur.color);
         const gone = !pin || (cur.kind === 'arrive' && (pin.asked || pinDistance(S, cur.color, P, resolve) > PIN.LEAVE_PX));
         if (gone || mapRef.current || otherCardUp()) { pinAskClose(); at = null; return; }
-        const nx = cardPlace();
+        const nx = cardPlace(true);
         if (!at || nx.top !== at.top || nx.left !== at.left || nx.w !== at.w) { at = nx; setPlace(nx); }
         return;
       }
       if (!hit || mapRef.current || S._zoneLoading || pinsFighting(S, now) || otherCardUp()) return;
-      at = cardPlace();
+      at = cardPlace(true);
       setPlace(at);
       pinAskOpen('arrive', hit);
     };
@@ -148,9 +148,9 @@ export function PinAskCard({ stateRef, mapOpen }) {
     return () => clearInterval(t);
   }, [stateRef]);
   /* a card opened from outside the clock (the minimap's tap) is placed now */
-  useEffect(() => { if (ask) setPlace(cardPlace()); }, [ask]);
+  useEffect(() => { if (ask) setPlace(cardPlace(true)); }, [ask]);
   if (!ask || !mapPinsOn() || typeof document === 'undefined') return null;
-  const pl = place || cardPlace();
+  const pl = place || cardPlace(true);
   const name = PIN_NAME[ask.color].toLowerCase();
   const S = () => stateRef && stateRef.current;
   const remove = () => { const s = S(); if (s) liftPin(s, ask.color); pinAskClose(); };

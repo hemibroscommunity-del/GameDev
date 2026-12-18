@@ -133,3 +133,38 @@ function _tell() {
   const b = hudFrameBox();
   for (const fn of Array.from(_subs)) { try { fn(b); } catch (e) { /* one listener never stops the rest */ } }
 }
+
+/* v2.3.7321. The frame, minimap and cards all use CSS pixels. A phone's
+   sideways bell hangs just left of the map. The 8 px inset also covers
+   the older non-flush placement of the frame. Only the capped layouts
+   use this rule. A short gap puts the card under the left frame. */
+export function hudCardSlot(hud, play, mini, width, { bell = 0, minWidth = width, below = false, flush = false } = {}) {
+  if (!hud?.on || !hud.kind || !play || !mini || !(play.width > 0) || !(width > 0)) return null;
+  const edge = 8;
+  const x = Math.ceil(play.left);
+  const top = Math.ceil(Math.max(play.top, mini.top));
+  const offset = flush ? 0 : edge;
+  const start = x + Math.ceil(hud.w) + offset + edge;
+  const end = Math.floor(mini.left) - edge - (hud.kind === 'side' ? bell : 0);
+  const gap = end - start;
+  if (!below && gap >= minWidth) {
+    const w = Math.min(gap, width);
+    return { left: start + Math.floor((gap - w) / 2), top: top + edge, w, at: 'beside' };
+  }
+  const w = Math.min(width, Math.floor(play.width) - 2 * edge);
+  /* Alongside the hanging tab when that still clears the character,
+     under its lower edge otherwise. Keep the map's own hit area clear. */
+  const tabEnd = offset + HUD_CAP.TOGGLE + edge;
+  const besideTab = hud.over > 0 && tabEnd + width <= Math.min(play.width / 2 - 36, end - x);
+  const under = x + (besideTab ? tabEnd : edge);
+  const beside = under + w <= end;
+  const bottom = Math.ceil(hud.h + (besideTab ? 0 : hud.over)) + offset;
+  /* The optional 8 px frame inset leaves four pixels of air above
+     the card on a short phone, so Remove stays above the controls. */
+  const clearance = !flush && hud.kind === 'side' && !besideTab ? 4 : edge;
+  return {
+    left: beside ? under : x + Math.floor((play.width - w) / 2),
+    top: top + clearance + (beside ? bottom : Math.max(bottom, Math.ceil(mini.h || 0))),
+    w, at: beside ? 'beside' : 'below',
+  };
+}

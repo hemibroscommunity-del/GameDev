@@ -61,6 +61,9 @@
  */
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { hudFrameBox, hudCardSlot } from '@/game/hudCap.js';
+import { hudFlushLive } from '@/game/hudCorner.js';
+import { BELL } from '@/game/ogHud.js';
 import { Z_ABOVE_DASH_PROMPT } from '@/ui/zLayers.js';
 import { NML_RED, nmlHere, nmlCanAttack, nmlLockedOut } from '@/game/noMansLand.js';   /* v2.3.3770: + the lock */
 import { nmlAskCurrent, nmlAskSubscribe, nmlAskAnswer, nmlAskClose, nmlAskMs, nmlHitBack } from '@/game/nmlAsk.js';
@@ -125,12 +128,24 @@ function frameRect() {
 /** Where the window goes on the screen: beside the minimap if the strip of
  *  the play area to its left holds it, else under it, centred on the play
  *  area; with no minimap, near the top. */
-export function cardPlace() {
+export function cardPlace(avoidFrame = false) {
   const f = frameRect();
   const w = Math.max(200, Math.min(NML_ASK_W, Math.round(f.width) - 32));
   let m = null;
   try { m = window.__btWheelMini || null; } catch (e) { m = null; }
   if (m && typeof m.left === 'number' && typeof m.top === 'number') {
+    if (avoidFrame) {
+      const hud = hudFrameBox();
+      const options = { bell: BELL.SIZE + BELL.GAP, flush: hudFlushLive() };
+      const gap = hudCardSlot(hud, f, m, w, options);
+      if (gap) {
+        /* A leftward dodge of the player's head must also clear the
+           portrait. In that case use the space below the left frame. */
+        const slot = clearOfYou(gap, f);
+        const below = slot.offYou && slot.left < f.left + hud.w + 16;
+        return clearOfTopCards(below ? hudCardSlot(hud, f, m, w, { ...options, below }) : slot);
+      }
+    }
     const room = m.left - f.left;
     if (room - 16 >= w) return clearOfTopCards(clearOfYou({ top: Math.round(m.top), left: Math.round(f.left + (room - w) / 2), w, at: 'beside' }, f));
     return clearOfTopCards({ top: Math.round(m.top + (m.h || wheelMiniBox()) + 8), left: Math.round(f.left + (f.width - w) / 2), w, at: 'below' });
@@ -193,7 +208,7 @@ export default function NmlAskCard({ stateRef }) {
   useEffect(() => {
     if (!ask) return undefined;
     let until = Date.now() + nmlAskMs();
-    let at = cardPlace();
+    let at = cardPlace(true);
     setPlace(at);
     const t = setInterval(() => {
       const S = stateRef && stateRef.current;
@@ -210,7 +225,7 @@ export default function NmlAskCard({ stateRef }) {
       try { b = nmlHitBack(S, ask.id, now); } catch (e) { b = false; }
       setLiveBack((cur) => (cur && cur.ask === ask && cur.v === b ? cur : { ask, v: b }));
       /* the minimap or the screen moved (a turn of the phone, the band) */
-      const nx = cardPlace();
+      const nx = cardPlace(true);
       if (!samePlace(nx, at)) { at = nx; setPlace(nx); }
     }, 250);
     return () => clearInterval(t);
@@ -218,7 +233,7 @@ export default function NmlAskCard({ stateRef }) {
   if (!ask) return null;
   const S = stateRef && stateRef.current;
   const trades = nmlAskTrades(S, ask);   /* v2.3.4988 */
-  const pl = place || cardPlace();
+  const pl = place || cardPlace(true);
   const hasParty = !!(S && S._serverCaps && S._serverCaps.party);
   /* the game's own taps never reach the world from here */
   const stop = (e) => { e.stopPropagation(); };

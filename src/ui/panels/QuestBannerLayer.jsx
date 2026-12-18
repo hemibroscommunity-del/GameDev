@@ -1,6 +1,51 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { QuestBanner } from './questArt.jsx';
+import { hudFrameBox, onHudFrameBox, hudCardSlot } from '@/game/hudCap.js';
+import { hudFlushLive } from '@/game/hudCorner.js';
+import { BELL } from '@/game/ogHud.js';
+import { playVw, winVw } from '../mobile/playViewport.js';
+
+/* v2.3.7321. Use the published minimap edge and the cached play width.
+   Leave the plate's 1.04 ending scale in the gap. No measurements while
+   it animates. A frame change or rotation can move an open banner. */
+function acceptedSlot() {
+  const hud = hudFrameBox();
+  const mini = typeof window !== 'undefined' && window.__btWheelMini;
+  if (!hud.on || !hud.kind || !mini || !mini.w) return null;
+  const right = mini.left + mini.w;
+  const left = Math.max(0, right - playVw(), winVw() - right);
+  const play = { left, top: 0, width: right - left };
+  const slot = hudCardSlot(hud, play, mini, hud.kind === 'side' ? 374 : 395,
+    { bell: BELL.SIZE + BELL.GAP, minWidth: 280, flush: hudFlushLive() });
+  if (!slot) return null;
+  return {
+    left: slot.left + slot.w / 2, top: slot.top + slot.w * 78 / 720,
+    '--bt-quest-width': Math.floor(slot.w / 1.04) + 'px',
+    transform: 'translate(-50%,-50%)',
+  };
+}
+
+function useAcceptedSlot(active) {
+  const [slot, setSlot] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!active) return undefined;
+    let pending = 0;
+    const refresh = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => setSlot(acceptedSlot()));
+    };
+    setSlot(acceptedSlot());
+    const off = onHudFrameBox(refresh);
+    window.addEventListener('resize', refresh);
+    return () => {
+      cancelAnimationFrame(pending);
+      window.removeEventListener('resize', refresh);
+      off();
+    };
+  }, [active]);
+  return active ? slot : null;
+}
 
 /* ═══ v2.3.3030: THE QUEST BANNER, IN THE OWNER'S GREEN BANNERS, OVER EVERYTHING ═══
  *
@@ -32,6 +77,7 @@ import { QuestBanner } from './questArt.jsx';
  * next tap is usually a button underneath it. */
 export function QuestBannerLayer(props) {
   var m = props.msg;
+  const slot = useAcceptedSlot(!!m && m.kind === 'accepted');
   if (!m || typeof document === 'undefined') return null;
   var compact = !!m.compact;
   var kind = m.kind === 'completed' || m.kind === 'reward' ? m.kind : 'accepted';
@@ -43,12 +89,14 @@ export function QuestBannerLayer(props) {
   }, React.createElement('div', {
     className: 'bt-quest-plate bt-qw-plate' + (compact ? ' bt-qw-plate--top' : ''),
     key: m.ts,
+    'data-hud-quest': slot ? '' : undefined,
     style: {
       /* the plate is placed by its CENTRE (the rise keyframe translates it
          -50%,-50%), its height in game.css (.bt-qw-plate): the smaller one
          just under the top bar, the others a quarter of the way down, above
          a centred card's middle -- and both higher on a sideways phone */
       position: 'absolute', left: '50%',
+      ...slot,
       '--qm-out': (props.holdMs - 500) + 'ms',
     },
   }, React.createElement(QuestBanner, {

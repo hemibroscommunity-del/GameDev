@@ -1,7 +1,7 @@
 card: HUDC
-branch: claude/hudc-hud-cap
-prs: #2671 (PR 1, 7320, the cap: draft; the audit's fixes in, waits on its re-check)
-state: ready
+branch: codex/hud-card-placement-7321
+prs: #2671 (7320, merged), HUD cards (7321)
+state: in review
 
 ## Done
 
@@ -19,11 +19,8 @@ state: ready
   call): the review treats it on its own (rows 179, 180) and a smaller map
   is harder to tap and read; `wheelMiniSize.js` untouched (UI-DESIGN-NOTES).
 
-## Next
-
-- PR 2 (7321): the cards under the frame (179, 180, 182, 185, 35) read
-  `--bt-hudframe-bottom` / `hudFrameBox()`. Waits on the audit's re-check
-  of PR 1 and the orchestrator's go-ahead.
+- PR 2 (7321) uses the published frame and minimap boxes to place pin and No man's land prompts and the accepted quest banner. The nearby player list uses the frame bottom and keeps Close outside its scrolling names. The danger plate keeps clear of the bell.
+- Run `node tools/qa/hud-cards.mjs` from the root. The offline browser test uses measured fixture sizes, including both landscape widths at 844 × 390, both frame insets at 667 × 375, phone portrait and tablets. Recheck on physical devices with a safe area.
 
 ## Found
 

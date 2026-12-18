@@ -17,7 +17,8 @@ export function PlayerListPanel(props) {
     setInspectPlayer = props.setInspectPlayer,
     setShowPlayerList = props.setShowPlayerList;
   return React.createElement("div", {
-    className: "bt-plist"
+    className: "bt-plist",
+    onPointerDown: e => e.stopPropagation()
   }, /* v2.3.3481: the 2026-10-19 UI review -- the list had NO way to close.
        Only picking a row shut it, so "Find a party" or "Duel a player" with
        nobody near left "No other players nearby" up until a reload, and
@@ -25,13 +26,14 @@ export function PlayerListPanel(props) {
        which kept Mayor Bro's dialogue from opening.  The game's usual ✕
        (its 44 px ring, and Esc on a computer) closes it the way a pick does. */
   /*#__PURE__*/React.createElement("button", {
+    type: "button",
     className: "bt-inspect-close",
     "aria-label": "Close",
     "data-esc": "",
     onClick: function onClick() {
       setShowPlayerList(false);
     }
-  }, "✕"), playerList.length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "✕"), React.createElement("div", { className: "bt-plist-rows" }, playerList.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: '16px 10px',
       textAlign: 'center',
@@ -39,16 +41,13 @@ export function PlayerListPanel(props) {
       color: '#96A2A0'
     }
   }, "No other players nearby"), playerList.map(function (p) {
-    return /*#__PURE__*/React.createElement("div", {
-      key: p.id,
+    /* The short list scrolls independently of Close. Starting a swipe
+       over a name must leave the selection alone. */
+    return /*#__PURE__*/React.createElement("button", {
+      key: p.id, type: "button",
       className: "bt-plist-item",
-      onTouchStart: function onTouchStart(e) {
-        e.preventDefault();
-        setInspectPlayer(p);
-        setShowPlayerList(false);
-      },
-      onMouseDown: function onMouseDown(e) {
-        e.preventDefault();
+      onClick: function onClick(e) {
+        e.stopPropagation();
         setInspectPlayer(p);
         setShowPlayerList(false);
       }
@@ -70,7 +69,7 @@ export function PlayerListPanel(props) {
     }, p.name), broCountOf(p.brn) > 0 && /*#__PURE__*/React.createElement("div", {
       className: "bt-plist-sub"
     }, "✓ ", broCountOf(p.brn), " Hemi Bro", broCountOf(p.brn) === 1 ? '' : 's')));
-  }));
+  })));
 }
 /* v2.3.3255: the sub-line was "Bro #<ID> · Rank #<rank>", reading `p.bro` as
    the Hemi Bro catalogue's object -- which no peer ever had (the join relay
