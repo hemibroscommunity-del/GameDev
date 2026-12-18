@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { COL, panelStyle } from './common.js';
 import { AccountKeyCard } from '../../account/AccountKeyCard.jsx';
 import { AccountLoginForm } from '../../account/AccountLoginForm.jsx';
@@ -55,7 +56,7 @@ function leaveTheWorld(many) {
 const LogoutConfirm = ({ many, onCancel }) => (
   <div
     data-account-confirm={many ? 'switch' : 'logout'}
-    onPointerDown={(e) => { e.stopPropagation(); onCancel(); }}
+    onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); onCancel(); }}
     style={{
       position: 'fixed', inset: 0, zIndex: 9500,
       background: 'rgba(5, 9, 12, 0.55)',
@@ -63,6 +64,9 @@ const LogoutConfirm = ({ many, onCancel }) => (
     }}
   >
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={say(SAY, many ? 'accountPanel.askSwitch' : 'accountPanel.askLeave')}
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         width: 'min(280px, calc(100vw - 48px))',
@@ -84,7 +88,7 @@ const LogoutConfirm = ({ many, onCancel }) => (
           type="button"
           data-esc=""
           className="bt-chisel bt-chisel--chip"
-          style={{ flex: 1, minHeight: 40, fontSize: 13, fontWeight: 700, color: COL.text2, touchAction: 'manipulation' }}
+          style={{ flex: 1, minHeight: 44, fontSize: 13, fontWeight: 700, color: COL.text2, touchAction: 'manipulation' }}
           onPointerUp={(e) => { e.stopPropagation(); swallowTapClick(e); onCancel(); }}
           onClick={(e) => { if (e.detail === 0) onCancel(); }}
         >
@@ -96,7 +100,7 @@ const LogoutConfirm = ({ many, onCancel }) => (
           data-account-leave={many ? 'switch' : 'logout'}
           /* v2.3.2421's rule: the destroy red only when it reads as an exit */
           className={many ? 'bt-chisel bt-chisel--chip' : 'bt-chisel bt-chisel--danger'}
-          style={{ flex: 1, minHeight: 40, fontSize: 13, fontWeight: 800, color: many ? COL.text : undefined, touchAction: 'manipulation' }}
+          style={{ flex: 1, minHeight: 44, fontSize: 13, fontWeight: 800, color: many ? COL.text : undefined, touchAction: 'manipulation' }}
           onClick={() => leaveTheWorld(many)}
         >
           {say(SAY, many ? 'accountPanel.goSwitch' : 'accountPanel.goLogout')}
@@ -145,7 +149,11 @@ export const AccountPanel = ({ alwaysLogout = false } = {}) => {
       } />
       <div style={{ height: 1, background: COL.divider, margin: '14px 0 16px' }} />
       <AccountLoginForm />
-      {confirming ? <LogoutConfirm many={many} onCancel={() => setConfirming(false)} /> : null}
+      {/* v2.3.7422: the scroll fade in panelStyle masks even fixed children.
+          Keep the entire prompt, including its backdrop, outside the dashboard. */}
+      {confirming ? createPortal(
+        <LogoutConfirm many={many} onCancel={() => setConfirming(false)} />, document.body
+      ) : null}
     </div>
   );
 };

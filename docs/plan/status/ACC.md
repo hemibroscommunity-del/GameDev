@@ -1,6 +1,6 @@
 card: ACC
-branch: codex/feedback-keyboard-7421
-prs: #2673 (7420, merged), Feedback (7421, in review)
+branch: codex/account-logout-7422
+prs: #2673 (7420, merged), #2686 (7421, merged), Log out (7422)
 state: in review
 
 ## Done (PR 1, tag 7420)
@@ -16,6 +16,11 @@ state: in review
 
 - Both panels use Write, Browse and Send. Editing a draft tracks the visible part of the screen while the phone keyboard is up. Switching tabs preserves the text. Use `?feedbackfit=0` to turn off repositioning.
 - Tested both forms with an offline board and simulated keyboard sizes. A physical Safari keyboard remains to be checked.
+
+## Log out (7422)
+
+- Reproduced the missing confirmation at 390 × 844. The scroll mask clipped the buttons even though they had full layout boxes. Both menus now render the confirmation above the dashboard with two 44 px buttons.
+- `node tools/qa/account-logout.mjs` checks the Account controls offline, including Cancel, backdrop dismissal, the login address after reload, and the saved character list request. Key storage and login are unchanged.
 
 ## Needs from other lanes
 
