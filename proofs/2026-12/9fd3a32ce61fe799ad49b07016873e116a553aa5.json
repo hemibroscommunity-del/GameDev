@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "9fd3a32ce61fe799ad49b07016873e116a553aa5",
+  "tree": "3b286de5b1d34599a09715d91c5a9020781ca30a",
+  "committedAt": "2026-12-18T02:26:57-08:00",
+  "subject": "v2.3.7199: Reduce client memory and defer idle panels while retaining game art (#2666)",
+  "files": 10650,
+  "bytes": 1288039363,
+  "listingSha256": "f6a70c9a61e12f5361b0c1f521bc3196a3d8efb1da40ca521a4e26302e147dd4",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}

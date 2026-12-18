@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "af6cb7ae114283bd84842e91e192834ca2ecff67",
+  "tree": "1d09b17a58639f6796c48b006973b1aefb2a8e1a",
+  "committedAt": "2026-12-18T02:26:23-08:00",
+  "subject": "v2.3.7193: Faster 60 Hz rendering, shadows, GPU batching & pooling (#2661)",
+  "files": 10647,
+  "bytes": 1288026318,
+  "listingSha256": "135af71ad0fe7ae55bd6bac7377e9f6ecd718e14dc6ead2729f52b2b11dfda9b",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
