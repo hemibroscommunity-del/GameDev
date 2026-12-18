@@ -2003,6 +2003,19 @@ button.bt-pin-drop{color:inherit;margin:0}
   .bt-pin-cmd .is-long{display:none}
   .bt-pin-cmd .is-short{display:inline}
 }
+
+/* v2.3.7381. Self and other players share this corner. Keep the artwork
+   at 30/34 px and the whole 44 px button inside the card. */
+.bt-pin > .bt-inspect-close[data-profile-close]{
+  top:3px;right:3px;width:44px;height:44px;box-sizing:border-box;display:grid;place-items:center}
+.bt-pin > [data-profile-close]::after{display:none}
+[data-onebro-card] :is([data-onebro-tab],[data-onebro-door],[data-onebro-back],[data-onebro-points]):focus-visible{
+  outline:2px solid var(--ui-accent,#dfb55f);outline-offset:-2px}
+@media (hover:hover){
+  [data-onebro-card] :is([data-onebro-tab][aria-selected="false"],[data-onebro-door]):hover{
+    box-shadow:inset 0 0 0 1px rgba(238,242,235,.45)}
+}
+
 /* ═══ v2.3.4172: THE BRO PAGE, AS THE OWNER DREW IT (sheet/BroCard.jsx) ═══
    Three panels -- you, the weapon's combat stats, the doors -- in the Inspect
    card's palette (#1C2F3C tiles, #3B5366 edges, #A0BACE ink, gold for what is
