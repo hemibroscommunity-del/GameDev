@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "be787af5c4be479799467e3e0ec5922b5e76af43",
+  "tree": "5b746a64d8f6bb1084bb4a859447e14cc24806f8",
+  "committedAt": "2026-12-18T02:25:43-08:00",
+  "subject": "v2.3.7198: Client loop, UI, minimap, and wire hot-path optimizations (#2663)",
+  "files": 10646,
+  "bytes": 1288000848,
+  "listingSha256": "edadd1a391df4e6eff432c74a6a51f6795a654fc2f554ed696405a8390276505",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
