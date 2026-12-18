@@ -70,7 +70,7 @@ import { COMBAT_SKILLS, unspentPointsTotal } from './sheet/heroModel.js'; /* v2.
    purse (see the row below).  The component's other branch has no caller in
    src/ either -- that predates this change -- so the file is now reference
    material rather than live code, and it says so at its top. */
-import { HeroExpanded } from './sheet/HeroExpanded.jsx';        /* v2.3.1286 */
+/* v2.3.7199: HeroExpanded (+ StatDemo, 118 KB) lazy-loaded via lazyPanels.js */
 import { deskWideActive, DESK_SHEET_W } from '../deskWide.js';  /* v2.3.3687: a computer plays the sideways layout */
 import { DeskKeysList, BandKeys } from '../panels/KeyboardHintsPanel.jsx';   /* v2.3.3687: the controls at the screen's far edge */
 import { InventoryPanel }              from './dash/InventoryPanel.jsx';
@@ -86,7 +86,7 @@ import { MorePanel }         from './dash/MorePanel.jsx';
 import { PetsPanel, PetsFramePage } from './dash/PetsPanel.jsx'; /* v2.3.3120; v2.3.6696: Pets' frame pages */
 import { petsPageTitle }     from './dash/petsPageOpen.js';   /* v2.3.6696 (card UI2-pets) */
 /* v2.3.3717: the pages opened now and then, each its own script, loaded when first opened with `?codelazy` (ui/lazyPanels.js) */
-import { DashAchievementsPanel as AchievementsPanel, DashAchievementsHead as AchievementsHead, DashEncyclopediaPanel as EncyclopediaPanel,
+import { DashHeroExpanded as HeroExpanded, DashAchievementsPanel as AchievementsPanel, DashAchievementsHead as AchievementsHead, DashEncyclopediaPanel as EncyclopediaPanel,
   DashLeaderboardPanel as LeaderboardPanel, DashClanPanel as ClanPanel, DashFeedbackPanel as FeedbackPanel, DashSettingsPanel as SettingsPanel } from '../lazyPanels.js'; /* v2.3.3527: achievements */
 import { DashCodexDoorPage as CodexDoorPage } from '../lazyPanels.js';   /* v2.3.6693: the Codex's frame pages (card UI2-codex) */
 import { codexPageTitle } from './dash/codexPageOpen.js';

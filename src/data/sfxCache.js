@@ -66,8 +66,8 @@ export const PINNED = [
   'boss-roar', 'explosion', 'tree-fall', 'catch-splash', 'lure-drop', 'pan-sizzle', 'mine-strike', 'wood-chop', 'axe-chop',
   'cook-success', 'ore-crack',   /* a hit's and a status's layers (HIT_VOICES, ELEM_SOUNDS) */
   'hurt-1', 'hurt-2', 'heartbeat',
-  /* moving */
-  'footstep-v2', 'footstep-v3', 'jump-hup', 'jump-land', 'jump-flip', 'sprint-grunt', 'sprint-breath',
+  /* moving (v2.3.7199: retired fallback footstep-v2 unpinned; footstep-v3 is active) */
+  'footstep-v3', 'jump-hup', 'jump-land', 'jump-flip', 'sprint-grunt', 'sprint-breath',
   'swim-splash', 'fish-on-hook',
   /* the taps (and a townsperson's hum, every tap on one: 47 times in
      mp-questline) */

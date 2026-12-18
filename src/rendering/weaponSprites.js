@@ -9,7 +9,8 @@
  * Texture and reused by all weapon sprites in the renderer.
  */
 
-import { Assets, Texture } from 'pixi.js';
+import { Assets, Texture, Cache } from 'pixi.js';
+import { keepAsImage } from './keepAsImage.js';   /* v2.3.7199: swap soft-baked blade canvas to compressed <img> */
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a weapon picture that failed once is asked for again */
 import { pageAddress } from '../game/switches.js';   /* v2.3.5317: the page's one read of its address (card T) */
 import { BLADE_DETAIL, bladeSoftK } from '../game/bladeSoft.js';   /* v2.3.7121: the blade's softness, shared with its twin's bake */
@@ -154,8 +155,10 @@ function softBake(tex, k) {
   const octx = out.getContext('2d');
   octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
   octx.drawImage(sm, 0, 0, w, h);
+  sm.width = 0; sm.height = 0;   /* v2.3.7199: release intermediate scratch canvas immediately */
   const soft = Texture.from(out);
   soft.label = 'blade-soft';
+  keepAsImage(soft.source, Cache);   /* v2.3.7199: free 2D canvas backing store once encoded */
   return soft;
 }
 function softenBlades() {

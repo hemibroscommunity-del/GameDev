@@ -26,7 +26,7 @@ const THUMB_CATS = [
 ];
 
 let _warmed = false;
-const _imgs = []; // hold refs so the prefetch isn't GC'd mid-flight
+const _imgs = []; // hold in-flight refs so prefetch isn't GC'd mid-flight, then release on settle
 
 export function preloadTraitThumbs() {
   if (_warmed) return;
@@ -37,8 +37,10 @@ export function preloadTraitThumbs() {
         if (!opt || !opt.id || opt.id === 'none') continue; // 'none' renders a dashed circle, no img
         const img = new Image();
         img.decoding = 'async';
-        img.src = assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png');   /* v2.3.6745: at its file's version, not package.json's number (card KEEP part 6) */
+        const idx = _imgs.length;
         _imgs.push(img);
+        img.onload = img.onerror = () => { _imgs[idx] = null; };
+        img.src = assetUrl('/sprites/traits/' + cat + '/' + opt.id + '/thumb.png');   /* v2.3.6745: at its file's version, not package.json's number (card KEEP part 6) */
       }
     }
   } catch (e) { /* warm-only; ignore */ }

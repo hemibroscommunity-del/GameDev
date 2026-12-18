@@ -401,6 +401,10 @@ function onMessage(m, resolveInit, rejectInit) {
     _grid = lazyGrid(m.walk.cols, m.walk.rows, m.walk.block, wheelSwimOn(), m.rises || null);
     _overview = overviewCanvas(m.overview);
     _overviewLands = landsCanvas(m.overview, m.overviewLands);
+    /* v2.3.7199: swap both 0.79 MB 2D canvases (-1.58 MB) to compressed PNG
+       <img> once encoded, updating any Pixi source created before toBlob settles. */
+    _shrinkOverview(_overview, (img) => { _overview = img; });
+    _shrinkOverview(_overviewLands, (img) => { _overviewLands = img; });
     /* v2.3.3717: `?heaplean` -- the overview's pixels let go once both
        canvases are made from them (each copies them): nothing reads them
        after (the land ids are kept: wheelLocalLands).  ~1 MB of the page's
@@ -646,8 +650,8 @@ export function wheelStop() {
   _rowsMade = null;
   noteWheelBuilt(0);   /* v2.3.3315 */
   if (_local) { _local.canvas.width = _local.canvas.height = 0; _local = null; }
-  if (_overview) { _overview.width = _overview.height = 0; _overview = null; }
-  if (_overviewLands) { _overviewLands.width = _overviewLands.height = 0; _overviewLands = null; }
+  _releaseOverview(_overview); _overview = null;
+  _releaseOverview(_overviewLands); _overviewLands = null;
   for (const p of _pending.values()) p.reject(new Error('stopped'));
   _pending.clear();
   _warm.clear();
@@ -815,4 +819,46 @@ function overviewCanvas(ov) {
   const g = c.getContext('2d');
   g.putImageData(new ImageData(new Uint8ClampedArray(ov.data.buffer), ov.w, ov.h), 0, 0);
   return c;
+}
+/* v2.3.7199: swap an overview 2D canvas into a compressed PNG <img> so neither
+   0.79 MB backing store stays in browser canvas memory (-1.58 MB canvases). */
+function _releaseOverview(o) {
+  if (!o) return;
+  if (o.__btBlobUrl) {
+    try { URL.revokeObjectURL(o.__btBlobUrl); } catch (e) { /* gone */ }
+    o.__btBlobUrl = null;
+  }
+  if (o.__btSwap) o.__btSwap = null;
+  if (typeof o.getContext === 'function') { o.width = 0; o.height = 0; }
+}
+export function watchOverviewCanvas(cv, fn) {
+  if (!cv || typeof cv.toBlob !== 'function' || typeof fn !== 'function') return;
+  if (cv.__btImg) { fn(cv.__btImg); return; }
+  if (!cv.__btSwap) cv.__btSwap = [];
+  cv.__btSwap.push(fn);
+}
+function _shrinkOverview(cv, setRef) {
+  if (!cv || typeof cv.toBlob !== 'function' || typeof URL === 'undefined' || typeof Image === 'undefined') return;
+  const w = cv.width, h = cv.height;
+  if (!(w > 0 && h > 0)) return;
+  try {
+    cv.toBlob((blob) => {
+      if (!blob || !cv.width || !cv.height) return;
+      let url = null;
+      try { url = URL.createObjectURL(blob); } catch (e) { return; }
+      const img = new Image();
+      img.onload = () => {
+        if (!cv.width || !cv.height) { try { URL.revokeObjectURL(url); } catch (e) { /* stopped */ } return; }
+        img.width = w; img.height = h; img.__btBlobUrl = url;
+        cv.__btImg = img;
+        setRef(img);
+        const fns = cv.__btSwap;
+        cv.__btSwap = null;
+        if (fns) for (const fn of fns) { try { fn(img); } catch (e) { /* gone */ } }
+        cv.width = 0; cv.height = 0;
+      };
+      img.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) { /* gone */ } };
+      img.src = url;
+    }, 'image/png');
+  } catch (e) { /* keep canvas fallback */ }
 }

@@ -47,8 +47,10 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?foldgentle` | page | switch | v2.3.5045 | 2026-11-14 | =0, off, false | logic |  | no | A sound is folded to mono in one go again, not in turns between frames. |
 | `?nobeds` | page | switch | v2.3.3462 | 2026-10-18 | present | logic |  | no | No ambient sound beds (sea, crowd, fire). |
 | `?noforge` | page | switch | v2.3.3434 | 2026-10-18 | present | logic |  | no | No forge sounds in the town. |
+| `?sfx24k` | page | switch | v2.3.7199 | 2026-12-15 | =0 | memory |  | no | All sound effects decode at the audio context rate again instead of decoding low-rate non-music SFX at 24 kHz (sfxDiet.js SFX_24K_ON, gameDisplay.js _lowRate). |
 | `?sfxahead` | page | switch | v2.3.5006 | 2026-11-13 | =0, off | memory |  | no | The four level sounds are pinned again, not loaded a level ahead. |
 | `sfxcache` | both | switch | v2.3.3714 | 2026-10-28 | off_sfxcache: true; ?sfxcache=0, off | memory |  | no | Sounds are held whole again, not only while needed. |
+| `?sfxmono` | page | switch | v2.3.7199 | 2026-12-15 | =0 | memory |  | no | Stereo sound effects stay stereo unless nearly identical across channels, and pinned combat-slice files and the wind-dunes ambient loop keep their full un-trimmed durations (sfxDiet.js SFX_MONO_ON). |
 | `?sounds` | page | lever | v2.3.3523 |  | present | none |  | no | Opens the Sound Studio once the world is up. |
 | `voicecap` | both | switch | v2.3.3727 | 2026-10-28 | off_voicecap: true; ?voicecap=0, off | memory |  | no | A crowd of one sound plays every voice again, not a few. |
 
@@ -376,6 +378,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?nopalette` | page | switch | v2.3.3190 | 2026-10-12 | present | memory |  | no | No colour-number pictures: every picture held whole. |
 | `?onebatch` | page | switch | v2.3.3447 | 2026-11-13 (v2.3.5016) | =0 or =1 | chip |  | softRenderer, onWindows, onMac (v2.3.5228: the program's overrides, drawLanes.js) in src/game/deviceProfile.js | The three sprite programs (=0), or the one program (=1), whatever the device. |
 | `picnumbers` | both | switch | v2.3.3715 | 2026-10-28 | off_picnumbers: true; ?picnumbers=0 | memory |  | no | Monster strips are held as pictures again, not as colour numbers. |
+| `?plotpack` | page | switch | v2.3.7199 | 2026-12-15 | =0 | memory |  | no | The town-plot and tree palette sheets keep their uncompressed index buffers in memory after graphics-chip upload instead of packing them into deflated PNGs on the worker (p256.js queueSourcePack, paletteLoad.js). |
 | `?poolkeep` | page | switch | v2.3.3152 | 2026-10-12 | present | memory |  | no | The texture pool is not trimmed when idle. |
 | `?textkeep` | page | switch | v2.3.3633 | 2026-10-27 | present | memory |  | no | A Text that is gone keeps its texture. |
 | `?treenumbers` | page | switch | v2.3.5248 | 2026-11-14 | =0 | memory |  | no | The trees are held as pictures again, not as colour numbers. |
@@ -523,6 +526,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 | `?deathstrip` | page | switch | v2.3.5567 | 2026-11-17 | =0 | memory |  | no | The death strip (drawn when the bones' explosion has no corpse) is drawn from its full-colour picture, as before, not from its 256-colour twin. |
 | `?deathzones` | page | switch | v2.3.3954 | 2026-11-03 | =0 | logic |  | no | No death zones' effects. |
 | `?depthbuf` | page | switch | v2.3.3072 | 2026-10-06 | present | chip |  | no | The depth buffer is kept, to compare. |
+| `?dmgfont2x` | page | switch | v2.3.7199 | 2026-12-15 | =0 | memory |  | no | Bakes the damage BitmapFonts at 3x density (128 px digits, 80 px words on 1024 px page) instead of 2x (80 px / 50 px on 512 px pages). |
 | `?dmgscale` | page | value | v2.3.3033 |  | a number | logic |  | no | Scales the damage numbers. |
 | `?dmgwords` | page | switch | v2.3.5008 | 2026-11-13 | =0 | logic |  | no | Damage numbers are not shortened to words (K, M). |
 | `?elemicons` | page | switch | v2.3.5258 | 2026-11-15 | =0 | memory |  | no | The eight element marks drawn after a hit's number are drawn from their full-colour pictures, as before, not from their 256-colour twins. |

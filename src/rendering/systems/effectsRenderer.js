@@ -430,7 +430,7 @@ import { _STAND_IN_TRAIT_KEYS } from '../tables/look.js';   /* v2.3.5346: the lo
 import { HARD_DOT_R } from '../tables/monsters.js';   /* v2.3.5346: the monsters system's hand-tuned tables, moved verbatim (card M) */
 import { EMOTE_POP_PX } from '../tables/social.js';   /* v2.3.5346: the social system's hand-tuned tables, moved verbatim (card M) */
 import { LOOT_SCALE, LOOT_Z, DROP_GROW, BEAM_H_PX, BEAM_W_PX, BEAM_TEX_W, BEAM_TEX_H, BEAM_HALO_W, MOTE_PX, LOOT_BEAMS_BY_RANK, BEAM_SLOTS, RARE_KINDS, POP_H, POP_BOUNCE_H, HOP_KEYS } from '../tables/economy.js';   /* v2.3.5346: the economy system's hand-tuned tables, moved verbatim (card M) */
-import { _swingBehind, _projSrcPx, readDmgScale, _mixHex, DMG_BMP_FONT, DMG_WORD_FONT, DMG_WORDS_ON, _installOneDmgFont, _dmgFontNames, _dmgSig, _dmgFontsNow } from '../leaves/effects-combat.js';   /* v2.3.6220: the combat system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + _dmgFontsNow */
+import { _swingBehind, _projSrcPx, readDmgScale, _mixHex, DMG_BMP_FONT, DMG_WORD_FONT, DMG_WORDS_ON, DMG_FONT_2X, _installOneDmgFont, _dmgFontNames, _dmgSig, _dmgFontsNow } from '../leaves/effects-combat.js';   /* v2.3.6220: the combat system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + _dmgFontsNow */   /* v2.3.7199: + DMG_FONT_2X */
 import { _hexTint, LOOT_POP, _hash, landAgeOf, applySquash, pileLayout, MOTE_TEX, makeBeamTexture, makeMoteTexture } from '../leaves/effects-economy.js';   /* v2.3.6220: the economy system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + pileLayout */   /* v2.3.6223: + MOTE_TEX, makeBeamTexture, makeMoteTexture */
 import { _localBuild, _peerBuild, _standInSheet, _probeStandInSkin, _dressedKeyOf, _shirtLookOf, _standInColourKey, _twinWouldDiffer, LEGS_LOOK_OFF, _standInLook, _legsLookHas, _peerStandInColours, _localStandInColourKey } from '../leaves/effects-look.js';   /* v2.3.6220: the look system's leaves, moved verbatim (card FX) */   /* v2.3.6221: + LEGS_LOOK_OFF, _standInLook, _legsLookHas, _peerStandInColours, _localStandInColourKey */
 import { _peerNotDrawn, clearIfDrawn, parkSprite, parkPoolTail, countLivePool, destroySpritePool, clearEffectsOverlays, acquireDmgBmp, acquireDmgIcon, drawAtmosphereOverlay, hidePeerExEntry, hidePeerBowSet } from '../leaves/effects-render.js';   /* v2.3.6220: the render system's leaves, moved verbatim (card FX) */
@@ -2011,11 +2011,14 @@ const DMG_STYLE_EMOJI = new TextStyle({
    to 400 x 400 as the bake grows, 11 of them against 6).  160 would be
    11.3 MB and 200 8.8 MB, for density nothing is drawn at.  The outline keeps
    its 14/100 ratio. */
-const DMG_BMP_BAKE_PX = 128;
+/* v2.3.7199: Owner-Approved 2x bake (80 px digits on 1x512, 50 px words on 1x512,
+   both dividing cleanly into 512 px layout units: 512/0.8=640, 512/0.5=1024).
+   Drops GPU cost from 9.3 MB to 2.7 MB; ?dmgfont2x=0 reverts to 3x (128 / 80 on 1024). */
+const DMG_BMP_BAKE_PX = DMG_FONT_2X ? 80 : 128;
 let _dmgBmpReady = false;
 /* v2.3.6220: DMG_WORD_FONT (read by a leaf there) moved verbatim to ../leaves/effects-combat.js (card FX) */
-const DMG_WORD_BAKE_PX = 80;
-const DMG_WORD_PAGE_PX = 1024;
+const DMG_WORD_BAKE_PX = DMG_FONT_2X ? 50 : 80;
+const DMG_WORD_PAGE_PX = DMG_FONT_2X ? 512 : 1024;
 /* v2.3.5008: the space round each glyph (pixi's default is 4).  At 4 the
    words' page put another glyph's ink inside a 'B' and a 'k' (two faint dots
    under "Blocked!" at a phone's size), as the one font at 128 does today for
@@ -2032,7 +2035,7 @@ const DMG_DIGIT_CHARS = [['0', '9'], '+-. !'];
 function _installDmgFont(family) {
   if (!DMG_WORDS_ON) return [_installOneDmgFont(DMG_BMP_FONT, DMG_BMP_BAKE_PX, DMG_ALL_CHARS, family)];
   return [_installOneDmgFont(DMG_BMP_FONT, DMG_BMP_BAKE_PX, DMG_DIGIT_CHARS, family),
-    _installOneDmgFont(DMG_WORD_FONT, DMG_WORD_BAKE_PX, DMG_ALL_CHARS, family, DMG_WORD_PAGE_PX, DMG_WORD_PAD)];
+    _installOneDmgFont(DMG_WORD_FONT, DMG_WORD_BAKE_PX, DMG_ALL_CHARS, family, DMG_WORD_PAGE_PX, DMG_FONT_2X ? 8 : DMG_WORD_PAD)];
 }
 /* v2.3.6220: _dmgFontNames moved verbatim to ../leaves/effects-combat.js (card FX) */
 /* v2.3.6221: _dmgFontsNow moved verbatim to ../leaves/effects-combat.js (card FX) */
@@ -2057,7 +2060,7 @@ if (typeof window !== 'undefined') {
     const fonts = _dmgFontsNow();
     const pages = [];
     for (const f of fonts) if (f && f.pages) for (const p of f.pages) pages.push(p.texture);
-    return { first: _dmgFontSig, now: _dmgSig(fonts), pages, words: DMG_WORDS_ON,
+    return { first: _dmgFontSig, now: _dmgSig(fonts), pages, words: DMG_WORDS_ON, bake2x: DMG_FONT_2X,
       fonts: fonts.map((f) => (f && f.pages ? f.pages.length : 0)) };
   };
 }

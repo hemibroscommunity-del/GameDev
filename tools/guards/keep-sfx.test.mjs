@@ -711,7 +711,7 @@ check('3-4 LEFT only falls: every row still names a built address in its file (s
     ['hairColorCatalog.js', "loadImg(`/sprites/traits/hair/${hairId}/${dir}.png`)", "loadTraitImg(`/sprites/traits/hair/${hairId}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
     ['entityRenderer.js', "loadCroppedStrip(traitFileUrl(category, id, `${dir}.png`, (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : ''))", "loadCroppedStrip(`/sprites/traits/${category}/${id}/${dir}.png?v=${TRAIT_VER}`", 'hand'],
     ['traitUrl.js', "withBust(assetUrl(`${traitDir(category, id)}/${file}`), bust)", "withBust(`${traitDir(category, id)}/${file}`, bust)", 'built'],
-    ['entityRenderer.js', "Assets.load(traitFileUrl('nft', TRAIT_NFT_ID, `${dir}.png`))", "Assets.load(`/sprites/traits/nft/${TRAIT_NFT_ID}/${dir}.png?v=${TRAIT_VER}`)", 'hand'],
+    ['entityRenderer.js', "fetch(traitFileUrl(category, id, 'meta.json', (attempt > 0 ? `&r=${attempt}` : '') + (round > 0 ? `&g=${round}` : ''))", "fetch(`/sprites/traits/${category}/${id}/meta.json?v=${TRAIT_VER}`", 'hand'],
     ['characterPortrait.js', "fetch(assetUrl(`${traitDir(cat, id)}/meta.json`))", "fetch(`${traitDir(cat, id)}/meta.json`)", 'built'],
     ['characterPortrait.js', "loadImage(assetUrl(`/sprites/traits/cape/${_capeId}/${DIR}.png`))", "loadImage(`/sprites/traits/cape/${_capeId}/${DIR}.png?v=${CAPE_ART_VER}`)", 'hand'],
     ['capeSprites.js', "assetUrl(`/sprites/traits/cape/${id}/hood/${d}.png`)", "`/sprites/traits/cape/${id}/hood/${d}.png`", 'built'],

@@ -144,6 +144,9 @@ export const DMG_BMP_FONT = 'bt-dmg-digits';
    `?dmgwords=0`: the one font of 67 at 128, as before. */
 export const DMG_WORD_FONT = 'bt-dmg-words';
 export const DMG_WORDS_ON = !(typeof location !== 'undefined' && sw('dmgwords'));   /* v2.3.5343: the reader cannot throw */
+/* v2.3.7199: Owner-Approved 2x damage BitmapFont bake (80 px digits on 1x512,
+   50 px words on 1x512 = 2.7 MB GPU vs 9.3 MB at 3x); ?dmgfont2x=0 reverts to 3x. */
+export const DMG_FONT_2X = !(typeof location !== 'undefined' && sw('dmgfont2x'));
 export function _installOneDmgFont(name, bakePx, chars, family, pagePx, padding) {
   /* v2.3.5008: a page size of its own -- pixi reads it from its defaults
      only (BitmapFont.install passes none), so set for this install alone */

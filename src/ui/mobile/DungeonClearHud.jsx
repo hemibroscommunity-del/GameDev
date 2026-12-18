@@ -52,17 +52,25 @@ const BTN = {
 const SKILL_ICON = { sword: '/icons/ui/combat-melee.webp', bow: '/icons/ui/combat-bow.webp', staff: '/icons/ui/combat-magic.webp' };
 const nameOf = (k) => (k === 'rare_gem' ? 'Rare Gem' : ((shardByKey(k) || {}).label || null));
 const iconOf = (l) => (l.skill ? SKILL_ICON[l.skill] : (l.key === 'gold' ? coinArtFor(l.n) : thumbFor(l.key))   /* v2.3.3734: the pile for the gold */);
-/* Warm (and hold) the few small pictures the chest's row may show, so the row
-   never waits on one: the gold, the three weapons, the Rare Gem and the
-   lands' shards.  The chest's own strip is on the loading screen already. */
+/* v2.3.7199: warm dungeon-clear icons lazily when a dungeon is actually cleared
+   instead of at startup boot, and release Image refs once settled. */
 const _held = [];
-try {
-  if (typeof Image !== 'undefined') {
+function warmClearIcons() {
+  if (_held.length || typeof Image === 'undefined') return;
+  try {
     const urls = [...Object.values(SKILL_ICON), thumbFor('rare_gem'), ...Object.values(ZONE_SHARDS).map((z) => thumbFor(z.key))];
     if (BOSS_CHEST_ART) urls.push(dungeonArtUrl(BOSS_CHEST_ART.url));   /* v2.3.3566 */
-    for (const u of urls) { if (!u) continue; const img = new Image(); img.decoding = 'async'; img.src = u; _held.push(img); }
-  }
-} catch (e) { /* a warm-up never breaks the card */ }
+    for (const u of urls) {
+      if (!u) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      const idx = _held.length;
+      _held.push(img);
+      img.onload = img.onerror = () => { _held[idx] = null; };
+      img.src = u;
+    }
+  } catch (e) { /* a warm-up never breaks the card */ }
+}
 /* the lid lifts after the clear's fanfare (cue 'dungeonClear') has had its
    moment -- the same moment the chest in the arena opens (rendering/
    arenaWorld.js CHEST_OPEN_MS = these two) */
@@ -133,6 +141,7 @@ export default function DungeonClearHud({ stateRef }) {
   const [, setTick] = useState(0);
   const S = stateRef && stateRef.current;
   const v = dungeonClearView(S, Date.now());
+  if (v) warmClearIcons();
   useEffect(() => dungeonClearBus.sub(() => setTick((n) => n + 1)), []);
   const live = !!v;
   useEffect(() => {

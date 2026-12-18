@@ -7,25 +7,7 @@ import { aceFlipBus } from '@/ui/mobile/aceFlipBus.js'; /* v2.3.2618 */
 import { uiBusyBus } from './mobile/uiBusyBus.js'; /* v2.3.2085: tell chrome outside this tree to stand aside */
 import { zoneHomes /* v2.3.3012: the Wheel's fishing spots are in real water */ } from '@/data/zones.js'; /* v2.3.1574: the one copy of the vista perspective curve; v2.3.2745: + the dunes' depth */
 import { ExtractionSwipeLayer } from './ExtractionSwipeLayer.jsx';
-/* v2.3.855: first UI-panel extraction — the info/online-count popup. */
-import { InfoPanel } from './panels/InfoPanel.jsx';
-/* v2.3.856: leaderboard panel extraction. */
-/* v2.3.857: guild panel extraction. */
-import { GuildPanel } from './panels/GuildPanel.jsx';
-/* v2.3.858: feedback panel extraction. */
-/* v2.3.859: clan panel extraction. */
-/* v2.3.860: social panel extraction. */
-import { SocialPanel } from './panels/SocialPanel.jsx';
-/* v2.3.861: pet house panel extraction. */
-/* v2.3.862: furniture panel extraction. */
-/* v2.3.863: dungeon creator panel extraction. */
-/* v2.3.864: encyclopedia panel extraction. */
-/* v2.3.865: skills panel extraction. */
-import { SkillsPanel } from './panels/SkillsPanel.jsx';
-/* v2.3.866: shop panel extraction. */
-/* v2.3.869: stat screen panel extraction. */
-/* v2.3.870: quest panel extraction (logic already in @/game/quests.js). */
-import { QuestPanel } from './panels/QuestPanel.jsx';
+/* v2.3.7199: infrequent/legacy panels + NameModal lazy-loaded via lazyPanels.js */
 import RaceHud from './mobile/RaceHud.jsx'; /* v2.3.3525: Lil Bro's race on the screen */
 import DungeonClearHud from './mobile/DungeonClearHud.jsx'; /* v2.3.3556: after a dungeon's clear, 30 s to pick up the loot */
 import { raceTick, raceHeld, raceDriveNpc } from '@/game/race.js'; /* v2.3.3525: Lil Bro's race (server/src/race.js judges it) */
@@ -39,21 +21,16 @@ import { restOn, requestRest, wellRestedLeft } from '@/game/rest.js'; /* v2.3.35
 import { QuestBannerLayer } from './panels/QuestBannerLayer.jsx'; /* v2.3.3030: the quest banners in the owner's art */
 import { QuestDonePop } from './panels/QuestDonePop.jsx'; /* v2.3.6953: a quest's tasks done, the card that stays (card OG part 33) */
 import { FishCatchPop } from './panels/FishCatchPop.jsx'; /* v2.3.6958: a catch's weight, in the quest card's form (card OG part 37) */
-import { InventoryPanel } from './panels/InventoryPanel.jsx';
-import { TradePanel } from './panels/TradePanel.jsx';
 import { PartyHUD } from './panels/PartyHUD.jsx';
-import { IncomingTradePanel } from './panels/IncomingTradePanel.jsx';
-import { PlayerListPanel } from './panels/PlayerListPanel.jsx';
-import { EmotePanel } from './panels/EmotePanel.jsx';
-/* v2.3.3717: the windows opened now and then, each its own script, loaded when first opened with `?codelazy` (lazyPanels.js) */
+/* v2.3.3717 / v2.3.7199: windows opened now and then, each its own script, loaded when first opened with `?codelazy` (lazyPanels.js) */
 import { LeaderboardPanel, FeedbackPanel, ClanPanel, PetHousePanel, FurniturePanel, DungeonCreatorPanel, EncyclopediaPanel, StatScreenPanel, TradeWindowPanel, InspectPlayerPanel, ExchangePanel, GamblePanel, PartyPanel,
+  NameModal, InfoPanel, GuildPanel, SocialPanel, SkillsPanel, QuestPanel, InventoryPanel, TradePanel, IncomingTradePanel, PlayerListPanel, EmotePanel, WheelHallPanel, SaloonPanel, DuelRequestPanel, ThreatIncomingPanel, ClanInviteCard,
   /* the buildings' windows: v2.3.2826 the Blacksmith; v2.3.3259 the Gem Cutter and the Enchanter, one window (GemcutPanel, EnchantPanel); v2.3.3258 the Land Office's, in the card like the others; v2.3.2476 the auction house */
   SmithyPanel, WoodworkPanel, GemWorksPanel, FarmPanel, BankPanel, CookPanel, VendorPanel, LandOfficePanel, StorePanel } from './lazyPanels.js';
 import { nmlCanAttack, nmlHere, nmlLockedOut } from '../game/noMansLand.js'; /* v2.3.3058: aim at a player in No man's land; v2.3.3253: + where you stand */
 import { sparCanAttack, sparAim } from '../game/spar.js'; /* v2.3.3265: aim at your sparring clones */
 import { isLiveFoe } from '../game/sparTargets.js'; /* v2.3.3268: a player you chose to attack is aimed at by a tap, no second window */
 import { profileRelayFields } from './panels/playerProfile.js'; /* v2.3.2926: the Inspect card's relay fields */
-import { NameModal } from './panels/NameModal.jsx';
 /* v2.3.1814: the login door that now sits in front of the creator.
    getBtPassphrase is already imported further down with the other
    networking helpers — only checkAccountLogin is new here. */
@@ -135,8 +112,6 @@ export const GHOST_PAD = 18;
 import { raiseShieldToggle, dropShield, shieldAimAngle, shieldTargetAngle /* v2.3.3847 */ } from '@/game/shieldToggle.js'; /* v2.3.2242 */
 import { blockFlashFrame } from './panels/blockFlash.js'; /* v2.3.6947: the Block button's flash (card OG part 27) */
 import { deskPointerAngle, shieldFollowsPointerAlways } from '@/game/deskShield.js'; /* v2.3.3847: the toggled guard follows the pointer */
-import { DuelRequestPanel } from './panels/DuelRequestPanel.jsx';
-import { ThreatIncomingPanel } from './panels/ThreatIncomingPanel.jsx';
 import { ChatPanel } from './panels/ChatPanel.jsx';
 import { ActiveWarBanner, EndedWarBanner } from './panels/WarBanner.jsx';
 /* v2.3.1205: named z-index registry — see src/ui/zLayers.js for the
@@ -144,12 +119,9 @@ import { ActiveWarBanner, EndedWarBanner } from './panels/WarBanner.jsx';
 import { Z_ABOVE_DASH_PROMPT } from './zLayers.js';
 import { deskWideActive, deskBigActive } from './deskWide.js';   /* v2.3.3769: a computer's building windows are a computer's size; v2.3.4152: deskBigActive, the band on a computer (v2.3.4890: deskBandActive no longer read here) */
 import { RevealOverlay } from './reveal/RevealOverlay.jsx'; /* v2.3.1925 */
-/* v2.3.872: buildingPanel sub-panels (decomposed individually). */
-import { WheelHallPanel, SaloonPanel } from './panels/buildings/WheelHallPanel.jsx';   /* v2.3.3066: the Wheel's halls; v2.3.3258: + the Saloon's own window (parties) */
 import { BuildingRoom } from './panels/buildings/BuildingRoom.jsx';   /* v2.3.3258: the inside of each building, behind its window's menu */
 import { warmRoom } from '@/game/buildingRooms.js';   /* v2.3.3258 */
 import { roomIdFor } from '@/data/buildingRooms.js';   /* v2.3.3258 */
-import { ClanInviteCard } from './panels/ClanInviteCard.jsx';            /* v2.3.3066: a clan invite you can take up */
 import { StoreToast } from './mobile/StoreToast.jsx';   /* v2.3.2476: "your thing sold" */
 import { Menus3Host } from './menus3/Menus3Host.jsx';   /* v2.3.7196 (PERF) */
 import { menus3HitTick } from './menus3/menus3Hit.js';   /* v2.3.6860 */
@@ -176,10 +148,7 @@ import { CLAN_WAR_REWARDS, PET_LOOT_RADIUS, TOWN_W, TOWN_H, calcDisplayHeal,
   gatherSkillForNodeType /* v2.3.3018: which skill's picture the attack disc shows at a resource */ } from '@/data/index.js';
 import { IntroVideo } from './IntroVideo.jsx';
 import { waitForWheelArrival } from '@/game/wheelHome.js';   /* v2.3.3025: the loading screen waits for the way in */
-/* v2.3.1593: mayorWelcomeSeen dropped — its only caller was the greeting
-   trigger the owner asked to remove.  MayorGreeting itself stays imported
-   because the (now unreachable) render branch below still references it. */
-import { MayorGreeting } from './MayorGreeting.jsx';
+/* v2.3.7199: unreachable MayorGreeting import removed (trigger gone since v2.3.1593). */
 /* v2.3.2121: the first-join welcome + "find Mayor Bro" objective.  A banner,
    NOT the greeting video above — see welcomeBanner.js for why those are
    different asks. */
@@ -547,7 +516,7 @@ const {
   EMOTES, TEXT_EMOTES, MKT_CATEGORIES,
   PET_EVOLUTION_TIERS, FURNITURE_RECIPES,
   DUNGEON_TERRAIN_PACKS, DUNGEON_MONSTER_PACKS,
-  MASKS, MINIGAME_REWARDS,
+  MINIGAME_REWARDS,
   QUEST_CHAINS, QUEST_STATUS, REPUTATION,
   CLAN_COLORS, CLAN_CREATE_COST, CLAN_MAX_MEMBERS, CLAN_LOGO_SIZE, CLAN_TAG_MAX, CLAN_NAME_MAX,
   createMonster, createDefaultRpg, createDefaultLifeSkills, migrateLifeSkills,
@@ -564,7 +533,7 @@ const {
   applyStatus, tickStatuses, getOldestStatusElement,
   lookupCollision, resolveCollision, getEffectiveness,
   getTileColor, generateZoneMap, spawnMonstersForZone, spawnGatherNodes, createGatherNode,
-  drawMask, getStatVisuals, createDefaultClan,
+  getStatVisuals, createDefaultClan,
   awardSkillXp, addLifeSkillXp, addResource, getResource, skillXpRequired,
   createPet,
   rollReforgeBonus, hardenChance,
@@ -614,7 +583,6 @@ const {
 } = DATA;
 
 import { _regenerator, _regeneratorDefine2, _asyncToGenerator, _typeof, _slicedToArray, _toConsumableArray, _objectSpread, _defineProperty, _toPropertyKey, _toPrimitive, ownKeys, _arrayWithHoles, _iterableToArrayLimit, _unsupportedIterableToArray, _arrayLikeToArray, _nonIterableRest, _arrayWithoutHoles, _iterableToArray, _nonIterableSpread, _createForOfIteratorHelper, asyncGeneratorStep } from '@/lib/babelHelpers.js';
-import { SpriteHpBar } from './SpriteHpBar.jsx'; /* v2.3.1273: owner's HP-bar art (desktop HUD row) */
 import { navSlotSize, bandFootprint, DASH_GAP, LAND_FOLD_CHIP_W, deskFoldStripW, bandBlockFor } from './mobile/sheet/sheetGeometry.js'; /* v2.3.1283; v2.3.1290 bar-height canvas; v2.3.1325 slot-derived bar; v2.3.1560 two-row band; v2.3.1635 three-row band; v2.3.1636 columns row; v2.3.2156 one footprint for resize + watchdog */
 import { ctlLandscape, bandSideways } from './mobile/bandSideways.js'; /* v2.3.4152: the controls' sideways geometry over a folded band; v2.3.7117: + bandSideways, the side panels' */
 import { sidePanelsBus, sidePanelsBox, sidePanelsWanted } from '@/game/sidePanels.js'; /* v2.3.7117: a phone on its side, the band open: two side panels (card OG part 43) */
@@ -12816,8 +12784,6 @@ export var BroTown = function BroTown(_ref0) {
       markWorldIn();   /* v2.3.2766: the onboarding referee's clock starts here */
       setShowIntro(false);
     }
-  }), showMayorGreeting && /*#__PURE__*/React.createElement(MayorGreeting, {
-    onComplete: function onComplete() { return setShowMayorGreeting(false); }
   }),
   /* v2.3.1239: owner feedback — first-join tutorial OPT-IN prompt.  One small
      unobtrusive Lantern Slate card above the dashboard, shown only to a
