@@ -856,9 +856,9 @@ Sources: src/game/questCards.js; src/ui/mobile/dash/QuestCards.jsx, QuestsPanel.
 
 ## The one Bro tab: Info and Skills (v2.3.6924, card OG part 3)
 
-**Bro controls (v2.3.7381).** Info and Skills are 32 px tall upright, 36 px in the phone side panel, 40 px on tablets and 26 px with a mouse. The five Skills rows use up to 38 px sideways and 40 px on tablets. The whole Character heading goes back. Points stays below the stats unless the card is too short for all five values. Then Back and Points share the top row. The optional 52 px strip keeps its icons. Use `?touchfloor=0` for the earlier controls.
-
 Screens: one-bro, one-bro-skills, one-bro-worn, one-bro-lit, one-bro-character
+
+**Bro controls (v2.3.7381).** Info and Skills are 32 px tall upright, 36 px in the phone side panel, 40 px on tablets and 26 px with a mouse. The five Skills rows use up to 38 px sideways and 40 px on tablets. The whole Character heading goes back. Points stays below the stats unless the card is too short for all five values. Then Back and Points share the top row. The optional 52 px strip keeps its icons. Use `?touchfloor=0` for the earlier controls.
 
 **What it is for:** The owner, 2026-12-01, of a prototype they uploaded: *"I really like the system prototyped here where "bro" is consolidated into one menu and "inspect" players just changes the dashboard instead of a new overlay menu. I like the concept of ATK and DEF and ELO. Also the tab to change views to life skills. The 3 primary skills beneath the character are also good. I don't want everything exactly as this prototype has it (like tapping an item worn shows % of attack total and I don't want that)."*; then *"Build it"*. This is step 1 of the orchestrator's three: Gear and Bro become ONE tab, "Bro" (inspecting inside the dashboard and ATK / DEF / ELO are later steps).
 

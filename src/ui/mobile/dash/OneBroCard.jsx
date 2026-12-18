@@ -58,6 +58,7 @@
  * under it, as before). */
 import React from 'react';
 import { sw } from '@/game/switches.js';
+import { fineInput } from '@/game/deviceProfile.js';
 import { touchView } from '@/game/touchFloor.js';
 import { winVw, winVh } from '../playViewport.js';
 import { COL } from './common.js';
@@ -93,7 +94,6 @@ const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
 /* v2.3.7381. The regular side panel has the room for a full switch.
    The optional 52 px strip keeps its one row of five icons. */
 const TOUCH_ON = !sw('touchfloor');
-const pointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)');
 const cardTargets = {
   phone:    { tab: 32, row: 27, action: 34 },
   sideways: { tab: 36, row: 38, action: 40 },
@@ -833,7 +833,7 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
   try { unseen = hasUnseenLevelUps(R || {}); } catch (e) { unseen = false; }
   const skillsDot = SHOW_ON ? unseen && !gridShown && st.tab !== 'skills' : unseen && st.tab !== 'skills';
   const fit = TOUCH_ON && SHOW_ON && !short
-    ? cardTargets[touchView({ w: winVw(), h: winVh(), coarse: pointer && pointer.matches })] : null;
+    ? cardTargets[touchView({ w: winVw(), h: winVh(), coarse: !fineInput() })] : null;
   const tabH = fit ? fit.tab : SHOW_ON ? (short ? BRO_SHOW.PILL_H_SHORT : BRO_SHOW.PILL_H) : (short ? 16 : TAB_H);
   /* GearTab reserves 5 px below the border and padding for item details.
      Its unselected card has only the scroll wrapper's 1 px top inset. */

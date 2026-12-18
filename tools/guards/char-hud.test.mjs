@@ -527,8 +527,8 @@ plantSrc('hudHasBar not asking charHudOn()', zhSrc, 'const hudHasBar = charHudOn
 check('10 plant red: a second portrait bake under src/ui/hud/',
   portraitImports([...hudFiles(), ['src/ui/hud/Face.jsx', "import { portraitDataUrl } from '@/rendering/characterPortrait.js';\n"]]).length === 1);
 plantSrc('the line without nowrap', qcSrc, "whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };", "overflow: 'hidden', textOverflow: 'ellipsis' };", lineNoWrap);
-plantSrc('the party chip still at top: 92 under the HUD', phSrc, "position: 'absolute', top: 'var(--bt-party-top, 92px)', left: 'var(--bt-party-left, 8px)', zIndex: 16, height: 32,",
-  "position: 'absolute', top: 92, left: 'var(--bt-party-left, 8px)', zIndex: 16, height: 32,", (s) => { const t = partyTops(s); return t.n92 === 0 && t.nVar === 3; });
+plantSrc('the party chip still at top: 92 under the HUD', phSrc, "position: 'absolute', top: 'var(--bt-party-top, 92px)', left: 'var(--bt-party-left, 8px)', zIndex: 16, height:",
+  "position: 'absolute', top: 92, left: 'var(--bt-party-left, 8px)', zIndex: 16, height:", (s) => { const t = partyTops(s); return t.n92 === 0 && t.nVar === 3; });
 plantSrc('a face that acts on pointerup', hudSrc, '      onClick={open}\n', '      onPointerUp={open}\n      onClick={open}\n',
   (s) => { const p = hudPress(s); return p.click && p.hero && p.stopDown && p.stopMouse && p.up.length === 0; });
 plantSrc('a face that does not stop the press (a click on a computer swings)', hudSrc, '      onMouseDown={stop}\n', '',
