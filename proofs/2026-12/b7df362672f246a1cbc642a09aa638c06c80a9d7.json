@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "b7df362672f246a1cbc642a09aa638c06c80a9d7",
+  "tree": "27519c0d07fe904b557b942f4770f6613ce7bda8",
+  "committedAt": "2026-12-18T02:39:16-08:00",
+  "subject": "v2.3.7168: Copy full-size sprite strips and armor references for Gemini (#2687)",
+  "files": 10651,
+  "bytes": 1288048352,
+  "listingSha256": "8d5c7efc5caa5c594ba5022fc4b369a36a30d83962da381534a2d8e82650da89",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
