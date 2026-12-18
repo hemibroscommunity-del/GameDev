@@ -12,6 +12,10 @@ export const SAY = Object.freeze({
   'partyHud.partyHead': 'PARTY',
   'partyHud.fold': 'Fold the party list',
   'partyHud.leave': 'Leave party',
+  'partyHud.leaveAsk': 'Leave?',
+  'partyHud.memberActions': 'Actions for {name}',
+  'partyHud.kickNamed': 'Kick {name}?',
+  'partyHud.cancel': 'Cancel',
   /* a member's row */
   'partyHud.level': 'Lv{lv}',
   'partyHud.kick': 'Kick',

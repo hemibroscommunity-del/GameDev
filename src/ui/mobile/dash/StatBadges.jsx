@@ -162,17 +162,20 @@ export function StatColumn({ row, w, h, font, onTap, lit }) {
  * `data-lit`, `data-stat-column`). */
 const STACK_TONE = Object.freeze({ elo: '#B4C6DA', atk: '#F2A56E', def: '#8CC8F2' });
 const STACK_WORD = Object.freeze({ elo: 'ELO', atk: 'ATK', def: 'DEF' });
-function StackRow({ kind, n, onTap, lit, aria, font }) {
+function StackRow({ kind, n, onTap, lit, aria, font, compact }) {
   const style = {
     position: 'relative', flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0, margin: 0,
     padding: '1px 1px', borderRadius: 7, boxSizing: 'border-box', width: '100%',
     background: lit ? 'rgba(255, 214, 107, 0.12)' : 'transparent', border: `1px solid ${lit ? LIT : 'transparent'}`,
     boxShadow: lit ? '0 0 8px 1px rgba(255, 214, 107, 0.55)' : 'none',
     color: '#F3EBD8', lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', touchAction: 'manipulation',
+    /* On the shortest upright card, reclaim four pixels per stat to
+       keep Defense clear of the sword while retaining the 11 px type. */
+    ...(compact && { padding: '0 1px', borderBlockWidth: 0, lineHeight: 1 }),
   };
   const body = (
     <>
-      <span style={{ fontSize: FONT, fontWeight: 900, letterSpacing: '.04em', color: STACK_TONE[kind], lineHeight: 1.15, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{STACK_WORD[kind]}</span>
+      <span style={{ fontSize: FONT, fontWeight: 900, letterSpacing: '.04em', color: STACK_TONE[kind], lineHeight: compact ? 1 : 1.15, textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{STACK_WORD[kind]}</span>
       <span style={{ fontSize: font, fontWeight: 900, lineHeight: 1.05, textShadow: '0 1px 2px rgba(0, 0, 0, 0.75)' }}>{sheetNum(n)}</span>
     </>
   );
@@ -191,16 +194,16 @@ function StackRow({ kind, n, onTap, lit, aria, font }) {
  *   row    sheetDraw's row      w, h   the column's box (broShowInfo's col and stage)
  *   font   the numbers' size    onTap  (kind) => ... for ATK and DEF; lit 'atk' | 'def' | null
  */
-export function StatStack({ row, w, h, font, onTap, lit }) {
+export function StatStack({ row, w, h, font, onTap, lit, compact }) {
   if (!row) return null;
   const aria = (kind, n) => say(SHEET, kind === 'atk' ? 'sheetDraw.atkAria' : 'sheetDraw.defAria', { n: sheetNum(n) });
   return (
     <div data-stat-badges={row.style} data-stat-column="1" data-stat-stack="1" style={{
       flex: 'none', width: w, height: h, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', alignItems: 'stretch',
     }}>
-      <StackRow kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
-      <StackRow kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
-      <StackRow kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
+      <StackRow compact={compact} kind="elo" n={row.elo} font={font} aria={say(SHEET, 'sheetDraw.eloAria', { n: sheetNum(row.elo) })} />
+      <StackRow compact={compact} kind="atk" n={row.atk} font={font} onTap={onTap} lit={lit === 'atk'} aria={aria('atk', row.atk)} />
+      <StackRow compact={compact} kind="def" n={row.def} font={font} onTap={onTap} lit={lit === 'def'} aria={aria('def', row.def)} />
     </div>
   );
 }

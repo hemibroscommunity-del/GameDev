@@ -1,4 +1,5 @@
 import React from 'react';
+import { sw } from '@/game/switches.js';
 import { PetPortrait } from '@/ui/petPortrait.jsx';   /* v2.3.3120 */
 import { PET_RARITY, compactCount } from './playerProfile.js';
 import { GHOST_SRC } from '../mobile/sheet/equipModel.js';
@@ -135,7 +136,7 @@ export function PlayerProfilePanel({ getProfile, face, onPortrait, onClose, onOp
       data-loaded={p.loaded ? '1' : '0'}
       onClick={(e) => e.stopPropagation()}
     >
-      <button className="bt-inspect-close" aria-label={say(SAY, 'playerProfile.close')} onClick={onClose}>
+      <button type="button" data-profile-close={sw('touchfloor') ? undefined : ''} className="bt-inspect-close" aria-label={say(SAY, 'playerProfile.close')} onClick={onClose}>
         <img src="/icons/ui/soc-close.webp" alt="" draggable={false} />
       </button>
 

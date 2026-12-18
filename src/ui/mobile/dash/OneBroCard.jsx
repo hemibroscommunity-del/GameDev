@@ -57,6 +57,9 @@
  * ten tiles, a page).  `?broshow=0` the card of v2.3.7115 (and `?midcard=0`
  * under it, as before). */
 import React from 'react';
+import { sw } from '@/game/switches.js';
+import { touchView } from '@/game/touchFloor.js';
+import { winVw, winVh } from '../playViewport.js';
 import { COL } from './common.js';
 import { WEAPON_SKILLS, combatSkillState } from './combatSkill.js';
 import { BRO_WEAPONS, broWeaponStats } from '../sheet/broStats.js';
@@ -87,6 +90,17 @@ const SHOW_ON = broShowWanted();       /* v2.3.7116: the showcase mockup; `?bros
 const FLAT_ON = flatLevelsWanted();    /* v2.3.7281: the weapons lying level, no lines; `?flatlevels=0` #2669's badges */
 const TAB_H = 20;           /* the folder tabs */
 const XP_FILL = '#8AA9F9';  /* SkillTiles' XP blue */
+/* v2.3.7381. The regular side panel has the room for a full switch.
+   The optional 52 px strip keeps its one row of five icons. */
+const TOUCH_ON = !sw('touchfloor');
+const pointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)');
+const cardTargets = {
+  phone:    { tab: 32, row: 27, action: 34 },
+  sideways: { tab: 36, row: 38, action: 40 },
+  tablet:   { tab: 40, row: 40, action: 40 },
+  computer: { tab: 26, row: 32, action: 28 },
+};
+
 const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US');
 const stop = (fn) => (e) => { e.stopPropagation(); fn(e); };
 const btn = {
@@ -479,7 +493,7 @@ const SHOW = Object.freeze({
 });
 
 /* ── Info | Skills as one pill, the open half lit gold (the folder tabs' hooks kept: data-onebro-tab, the dot) ── */
-function Pill({ st, skillsDot, h }) {
+function Pill({ st, skillsDot, h, roomy }) {
   const half = (id, word, dot) => {
     const on = st.tab === id;
     return (
@@ -499,8 +513,9 @@ function Pill({ st, skillsDot, h }) {
   };
   return (
     <div role="tablist" data-onebro-tabs="" data-onebro-pill="1" style={{
-      position: 'relative', zIndex: 2, flex: 'none', display: 'flex', height: h, boxSizing: 'border-box', padding: 1,
-      borderRadius: h, background: SHOW.track, border: `1px solid ${SHOW.trackEdge}`, boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.55)',
+      position: 'relative', zIndex: 2, flex: 'none', display: 'flex', height: h, boxSizing: 'border-box', padding: roomy ? 0 : 1,
+      borderRadius: h, background: SHOW.track, border: roomy ? 'none' : `1px solid ${SHOW.trackEdge}`,
+      boxShadow: (roomy ? `inset 0 0 0 1px ${SHOW.trackEdge}, ` : '') + 'inset 0 1px 3px rgba(0, 0, 0, 0.55)',
     }}>
       {half('info', say(SAY, 'oneBro.info'), false)}
       {half('skills', say(SAY, 'oneBro.skills'), skillsDot)}
@@ -651,7 +666,7 @@ function listDoors(R, S, face, lifeDot) {
       go: { open: { kind: 'weapon', cat: id, tab: 'skills' } } };
   });
 }
-function SkillList({ R, S, h, short, w, lifeDot }) {
+function SkillList({ R, S, h, short, w, lifeDot, fit }) {
   const face = usePortrait(S);
   const doors = listDoors(R, S, face, lifeDot);
   const dotEl = (d) => (d.dot ? <span data-onebro-dot={d.id} aria-hidden="true" style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 7, background: COL.danger, boxShadow: '0 0 0 1px rgba(0,0,0,.5)' }} /> : null);
@@ -673,6 +688,12 @@ function SkillList({ R, S, h, short, w, lifeDot }) {
     );
   }
   const L = broShowList(h, doors.length);
+  const narrow = fit && w < 118;
+  if (fit) {
+    const available = Math.floor((h - (doors.length - 1) * BRO_SHOW.LIST_LINE) / doors.length);
+    L.rowH = Math.min(fit.row, available);
+    L.icon = Math.max(0, Math.min(narrow ? 18 : 26, L.rowH - 5));
+  }
   return (
     <div data-onebro-list="rows" data-onebro-rowh={L.rowH} style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       {doors.map((d, i) => (
@@ -680,13 +701,13 @@ function SkillList({ R, S, h, short, w, lifeDot }) {
           {i > 0 ? <span aria-hidden="true" style={{ flex: 'none', height: BRO_SHOW.LIST_LINE, background: `linear-gradient(90deg, rgba(158, 184, 212, 0), ${SHOW.line} 20%, ${SHOW.line} 80%, rgba(158, 184, 212, 0))` }} /> : null}
           <button type="button" data-onebro-door={d.id} aria-label={d.aria}
             onClick={stop(() => oneBroBus.go(d.go))}
-            style={{ ...btn, position: 'relative', flex: 'none', height: L.rowH, width: '100%', padding: '0 2px', border: 'none', background: 'transparent', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+            style={{ ...btn, position: 'relative', flex: 'none', height: L.rowH, width: '100%', padding: '0 2px', border: 'none', background: 'transparent', borderRadius: 6, display: 'flex', alignItems: 'center', gap: narrow ? 2 : 5 }}>
             <span style={{ flex: 'none', width: L.icon, height: L.icon, borderRadius: d.face ? 6 : 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {d.pic ? <img src={d.pic} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: d.face ? 'cover' : 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))' }} /> : null}
             </span>
-            <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: 12, fontWeight: 900, color: SHOW.cream, lineHeight: 1.1, overflowWrap: 'anywhere', textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{d.word}</span>
-            {d.lv != null ? <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{say(SAY, 'oneBro.lv', { n: d.lv })}</span> : null}
-            <span aria-hidden="true" style={{ flex: 'none', fontSize: 14, fontWeight: 900, color: SHOW.cream, lineHeight: 1 }}>{'›'}</span>
+            <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: narrow ? FONT : 12, fontWeight: 900, color: SHOW.cream, lineHeight: 1.1, overflowWrap: 'anywhere', textShadow: '0 1px 2px rgba(0, 0, 0, 0.7)' }}>{d.word}</span>
+            {d.lv != null ? <span style={{ flex: 'none', fontSize: FONT, fontWeight: 900, color: COL.accent, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{narrow ? d.lv : say(SAY, 'oneBro.lv', { n: d.lv })}</span> : null}
+            {!narrow && <span aria-hidden="true" style={{ flex: 'none', fontSize: 14, fontWeight: 900, color: SHOW.cream, lineHeight: 1 }}>{'›'}</span>}
             {dotEl(d)}
           </button>
         </React.Fragment>
@@ -699,22 +720,39 @@ function SkillList({ R, S, h, short, w, lifeDot }) {
    speed) and the shared lane's Points.  (ELO, ATK and DEF were here for an hour of v2.3.7116; the owner's next
    mockup put them back on Info, at the bro's left.) ── */
 const BODY_ROWS = Object.freeze(['def', 'armor', 'dodge', 'eres', 'move']);
-function CharacterPage({ R, short, row }) {
+function CharacterPage({ R, short, row, fit, w, h }) {
+  /* Keep all five values visible on phones with a short dashboard.
+     Below 5 x 13 px plus the two buttons, share a row for the actions. */
+  const dense = fit && h < 2 * fit.action + 84;
+  const together = fit && h < 2 * fit.action + 68;
   const held = (row && row.cat) || 'sword';
   const stats = broWeaponStats(R, held);
   const lv = say(SAY, 'oneBro.lv', { n: charLevel(R) });
   const points = (
     <button type="button" data-onebro-points="shared" data-section="Build"
-      onClick={stop(() => openPoints(SHARED_LANE_KEY))} style={actBtn(short)}>
+      onClick={stop(() => openPoints(SHARED_LANE_KEY))} style={{ ...actBtn(short), ...(fit && { height: fit.action }), ...(together && { flex: 1, padding: 0, fontSize: FONT }) }}>
       {say(SAY, 'oneBro.points')} {'›'}
     </button>
   );
   const rows = stats.rows.filter((r) => BODY_ROWS.indexOf(r.key) >= 0).map((r) => (
-    <div key={r.key} data-bro-stat={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 4, fontSize: FONT, lineHeight: 1.3, borderBottom: `1px solid ${COL.divider}` }}>
+    <div key={r.key} data-bro-stat={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: dense ? 2 : 4, fontSize: FONT, lineHeight: dense ? 1.09 : 1.3, borderBottom: `1px solid ${COL.divider}` }}>
       <span style={{ minWidth: 0, color: COL.muted, fontWeight: 700, overflowWrap: 'anywhere' }}>{r.info}</span>
       <b style={{ flex: 'none', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{r.value}</b>
     </div>
   ));
+  if (together) {
+    return (
+      <div data-onebro-page="character" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div data-onebro-head="" style={{ flex: 'none', display: 'flex', gap: 3 }}>
+          <button type="button" data-esc="" data-onebro-back="" aria-label={say(SAY, 'oneBro.back')}
+            onClick={stop(() => oneBroBus.go({ back: true }))}
+            style={{ ...actBtn(false), width: fit.action, height: fit.action, padding: 0, fontSize: 17 }}>{'‹'}</button>
+          {points}
+        </div>
+        <div data-onebro-stats="" style={scroller}>{rows}</div>
+      </div>
+    );
+  }
   if (short) {
     return (
       <div data-onebro-page="character" data-onebro-short="" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
@@ -724,8 +762,16 @@ function CharacterPage({ R, short, row }) {
     );
   }
   return (
-    <div data-onebro-page="character" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
-      <Head title={say(SAY, 'oneBro.character')} right={lv} />
+    <div data-onebro-page="character" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: dense ? 1 : 3, minHeight: 0 }}>
+      {fit ? (
+        <button type="button" data-onebro-head="" data-esc="" data-onebro-back="" aria-label={say(SAY, 'oneBro.back')}
+          onClick={stop(() => oneBroBus.go({ back: true }))}
+          style={{ ...actBtn(false), height: fit.action, display: 'flex', alignItems: 'center', gap: 4, padding: '0 4px', whiteSpace: 'normal', fontSize: w < 118 ? FONT : 12 }}>
+          <span aria-hidden="true" style={{ fontSize: 17 }}>‹</span>
+          <span data-onebro-title="" style={{ flex: 1, minWidth: 0, textAlign: 'left', overflowWrap: 'anywhere' }}>{say(SAY, 'oneBro.character')}</span>
+          <span style={{ fontSize: FONT, color: COL.accent, whiteSpace: 'nowrap' }}>{w < 105 ? charLevel(R) : lv}</span>
+        </button>
+      ) : <Head title={say(SAY, 'oneBro.character')} right={lv} />}
       <div data-onebro-stats="" style={scroller}>{rows}</div>
       {points}
     </div>
@@ -786,8 +832,12 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
   let unseen = false;
   try { unseen = hasUnseenLevelUps(R || {}); } catch (e) { unseen = false; }
   const skillsDot = SHOW_ON ? unseen && !gridShown && st.tab !== 'skills' : unseen && st.tab !== 'skills';
-  const tabH = SHOW_ON ? (short ? BRO_SHOW.PILL_H_SHORT : BRO_SHOW.PILL_H) : (short ? 16 : TAB_H);
-  const bodyH = Math.max(20, ch - tabH - 2);
+  const fit = TOUCH_ON && SHOW_ON && !short
+    ? cardTargets[touchView({ w: winVw(), h: winVh(), coarse: pointer && pointer.matches })] : null;
+  const tabH = fit ? fit.tab : SHOW_ON ? (short ? BRO_SHOW.PILL_H_SHORT : BRO_SHOW.PILL_H) : (short ? 16 : TAB_H);
+  /* GearTab reserves 5 px below the border and padding for item details.
+     Its unselected card has only the scroll wrapper's 1 px top inset. */
+  const bodyH = Math.max(20, ch + (fit && !side ? 4 : 0) - tabH - 2);
   let body;
   if (SHOW_ON) {
     /* v2.3.7116 (card OG part 42): the owner's showcase mockup (src/game/broShow.js) */
@@ -795,9 +845,9 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
     if (st.page && st.page.kind === 'weapon') body = <WeaponPage R={R} cat={st.page.cat} short={short} />;
     else if (st.page && st.page.kind === 'life') body = <LifePage R={R} skill={st.page.key} short={short} />;
     else if (st.page && st.page.kind === 'character') {
-      body = <CharacterPage R={R} short={short} row={row} />;
+      body = <CharacterPage R={R} short={short} row={row} fit={fit} w={cw} h={bodyH} />;
     } else if (st.page && st.page.kind === 'lifeskills') body = <LifeSkillsPage R={R} fresh={fresh} w={cw} h={pageH} short={short} />;
-    else if (st.tab === 'skills') body = <SkillList R={R} S={S} h={bodyH} w={cw} short={short} lifeDot={unseen} />;
+    else if (st.tab === 'skills') body = <SkillList R={R} S={S} h={bodyH} w={cw} short={short} lifeDot={unseen} fit={fit} />;
     else if (side) {
       /* v2.3.7117 (card OG part 43; the owner's sideways mockups: "Make landscape look like this"): the card
          standing up in the left bar -- the bro on his glow, his HP, MP and EN bars (GearTab's own, handed in),
@@ -835,7 +885,7 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
       /* v2.3.7116 (the owner's next mockup, "Putting elo, attack, and def on the left hand side"): the three a
          column at the bro's left, a word over its number; while one is lit, its points in the weapons' place */
       const m = broShowInfo(cw, bodyH, !!row);
-      const column = row ? <StatStack row={row} w={m.col} h={m.stage} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null;
+      const column = row ? <StatStack row={row} w={m.col} h={m.stage} compact={!!fit && m.stage < 86} font={m.font} onTap={tapStat} lit={feeds ? lit.kind : null} /> : null;
       body = (
         <div data-onebro-show="info" data-onebro-figsize={m.size} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: m.gap }}>
           <Stage figure={figure} cw={cw} m={m} column={column} />
@@ -893,7 +943,7 @@ export function OneBroCard({ R, S, figure, nameLine, cw, ch, short, side, bars }
   return (
     <div data-onebro-card={st.tab} data-onebro-open={st.page ? st.page.kind : ''} style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
       {/* v2.3.6936: sideways a page's back arrow is its way out, and the folder tabs give their 16 px to it */}
-      {short && st.page ? null : SHOW_ON ? <Pill st={st} skillsDot={skillsDot} h={tabH} /> : <Tabs st={st} skillsDot={skillsDot} h={tabH} />}
+      {short && st.page ? null : SHOW_ON ? <Pill st={st} skillsDot={skillsDot} h={tabH} roomy={!!fit} /> : <Tabs st={st} skillsDot={skillsDot} h={tabH} />}
       <div style={{ flex: 1, minHeight: 0 }}>{body}</div>
     </div>
   );

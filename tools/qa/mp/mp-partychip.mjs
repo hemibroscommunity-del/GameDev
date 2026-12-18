@@ -7,13 +7,13 @@
  * one party: the leader on an upright phone (390 x 844), a friend on a
  * computer (1280 x 800, the wide layout players get), a friend on a phone.
  *   1. folded by default: the chip, "3/3"-style count, a pip a friend, no rows;
- *      small (32 px tall), under the top-left readouts, clear of the thumb
+ *      small (40 px tall), under the top-left readouts, clear of the thumb
  *      controls;
  *   2. a tap opens the list (the rows, the ✖), a tap on its head folds it,
  *      and the device remembers the choice;
  *   3. a friend drops under a quarter of their health: the list opens by
  *      itself, then folds again;
- *   4. the leader's kick is two taps: the first says "Kick?" and kicks nobody;
+ *   4. the leader's kick is two taps: the first shows the selected name and kicks nobody;
  *   5. sideways (844 x 390): the chip small and clear; the computer: the chip
  *      in the world's corner, a click opens it;
  *   6. no page errors.
@@ -49,6 +49,7 @@ const hud = (P) => P.page.evaluate(() => {
     text: chip ? chip.textContent.replace(/\s+/g, ' ').trim() : null,
     rows: document.querySelectorAll('[data-party-row]').length,
     pips: [...document.querySelectorAll('[data-party-pip]')].map((p) => p.getAttribute('data-party-pip')),
+    picks: document.querySelectorAll('[data-party-pick]').length,
     kick: [...document.querySelectorAll('[data-party-kick]')].map((k) => ({ armed: k.getAttribute('data-party-kick'), text: k.textContent.trim() })),
     leave: !!document.querySelector('[data-party-leave]'),
     stored: (() => { try { return localStorage.getItem('bt_party_list'); } catch (e) { return 'err'; } })(),
@@ -126,7 +127,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     /* ── 1. folded by default ── */
     const h1 = await hud(A);
     rec.ok(`1. folded by default: the chip "${h1.text}", ${h1.box && h1.box.h} px tall, a pip a friend (${h1.pips.join(', ')}), no rows`,
-      h1.state === 'folded' && h1.rows === 0 && !h1.leave && h1.pips.length === 2 && /3\/\d+/.test(h1.text || '') && !!h1.box && h1.box.h <= 36 && h1.box.w <= 140, h1);
+      h1.state === 'folded' && h1.rows === 0 && !h1.leave && h1.pips.length === 2 && /3\/\d+/.test(h1.text || '') && !!h1.box && h1.box.h === 40 && h1.box.w <= 140, h1);
     rec.ok('1. ...under the top-left readouts and clear of every thumb control', !!h1.box && h1.box.t >= 80 && !overlaps(h1.box, h1.thumbs) && !overlaps(h1.box, h1.tops),
       { box: h1.box, thumbs: h1.thumbs.length, tops: h1.tops });
     const hB = await hud(B);
@@ -195,12 +196,13 @@ export async function run({ browser, wsPort, webPort, rec }) {
 
     /* ── 4. the kick is two taps ── */
     await tapAt(A, '[data-party-chip="folded"]');
-    const kickSel = `[data-party-row][data-party-id="${ids.C}"] button[title="Kick"]`;   /* the phone friend: the computer's checks come after */
-    const nKick = (await hud(A)).kick.length;
+    const kickSel = `[data-party-row][data-party-id="${ids.C}"] [data-party-pick]`;   /* the phone friend: the computer's checks come after */
+    const nKick = (await hud(A)).picks;
+    const expectedName = await A.page.evaluate(id => window._gameState.current._party.members.find(m => m.id === id).name, ids.C);
     await tapAt(A, kickSel);
     const h4a = await hud(A);
     rec.ok(`4. the leader's first tap on a kick says "${(h4a.kick.find((k) => k.armed === 'armed') || {}).text}" and kicks nobody (${h4a.n} in the party)`,
-      nKick === 2 && h4a.kick.some((k) => k.armed === 'armed' && k.text === 'Kick?') && h4a.n === 3, { nKick, h4a });
+      nKick === 2 && h4a.kick.some((k) => k.armed === 'armed' && k.text === 'Kick ' + expectedName + '?') && h4a.n === 3, { nKick, h4a });
     const kicked = () => H.waitFor(A, (S) => (S._party && S._party.members ? S._party.members.length : 0), (n) => n === 2,
       { timeout: 8000, label: 'the kick' }).catch(() => null);
     const tapped = await tapAt(A, '[data-party-kick="armed"]');
@@ -218,7 +220,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
     const h5 = await hud(A);
     await shot(A, 'sideways-folded');
     rec.ok(`5. sideways (844 x 390): the chip ${h5.box && h5.box.w} x ${h5.box && h5.box.h}, clear of every thumb control`,
-      h5.state === 'folded' && !!h5.box && h5.box.h <= 36 && h5.box.b <= SIDE.height * 0.4 && !overlaps(h5.box, h5.thumbs), h5);
+      h5.state === 'folded' && !!h5.box && h5.box.h === 40 && h5.box.b <= SIDE.height * 0.4 && !overlaps(h5.box, h5.thumbs), h5);
     await tapAt(A, '[data-party-chip="folded"]');
     await shot(A, 'sideways-open');
     await tapAt(A, '[data-party-fold]');
