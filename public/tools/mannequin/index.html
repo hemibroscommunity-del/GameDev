@@ -64,6 +64,14 @@
   .pics figcaption { font-size:12px; color:var(--mut); margin-top:4px; max-width:240px; line-height:1.35; }
   .px { image-rendering:pixelated; }
   .done { color:var(--ok); font-weight:600; }
+  /* v2.3.7168: put Copy and Save beside their picture, even on a narrow phone. */
+  .refs figure { width:100%; min-width:0; }
+  .refs img { max-height:250px; }
+  .refs figcaption { max-width:none; font-size:14px; }
+  .refs .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .refs .btn { padding:0 10px; }
+  .refs .btn:disabled { opacity:.68; }
+  .copy-result { min-height:1.5em; font-size:14px; }
   .send li b { color:var(--brass); }
 </style>
 </head>
@@ -411,35 +419,41 @@
     <button class="btn" data-runarm="northeast">Up-right</button>
     <button class="btn" data-runarm="north">Away</button>
   </div>
-  <p><b>Save both</b> (picture 2 is the same for every direction):</p>
-  <div class="pics">
+  <p>Paste <b>picture 1</b> into Gemini, then <b>picture 2</b>, then <b>prompt A</b>. Paste each one before copying the next.</p>
+  <div class="pics refs">
     <figure>
       <img id="runarm-strip" src="run-strip-south.jpg" alt="His run, this direction">
       <figcaption>1. His run this direction (<span id="runarm-frames">8</span> frames): your own run picture.</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="runarm-strip">Copy picture 1</button>
+        <a class="btn" id="runarm-strip-save" href="run-strip-south.jpg" download="brotown-run-strip-south.jpg" aria-label="Save picture 1">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
     </figure>
     <figure>
-      <img src="armour-design.jpg" alt="His armour, five directions">
-      <figcaption>2. The armour: your bulked-up set, as he wears it standing.</figcaption>
+      <img id="runarm-design" src="armour-design.jpg" alt="His armour, five directions">
+      <figcaption>2. His armour. Use the same design for every direction.</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="runarm-design">Copy picture 2</button>
+        <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
     </figure>
-  </div>
-  <div class="row">
-    <a class="btn" id="runarm-strip-save" href="run-strip-south.jpg" download="brotown-run-strip-south.jpg">Save picture 1</a>
-    <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg">Save picture 2</a>
   </div>
   <h3>A. The armour on him (a new chat, both pictures attached)</h3>
   <div class="prompt" id="p-runarm"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runarm">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-runarm">Copy prompt A</button></div>
   <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
   <p class="mut">Nothing to attach.</p>
   <div class="prompt" id="p-runchest"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runchest">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-runchest">Copy prompt B</button></div>
   <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
   <p class="mut">Nothing to attach.</p>
   <div class="prompt" id="p-runlegs"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runlegs">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-runlegs">Copy prompt C</button></div>
   <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
   <div class="prompt" id="p-runshirt"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runshirt">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-runshirt">Copy prompt D</button></div>
   <h3>A good one</h3>
   <ul class="mut">
     <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's.</li>
@@ -466,35 +480,41 @@
     <button class="btn" data-actdir="northeast">Up-right</button>
     <button class="btn" data-actdir="north">Away</button>
   </div>
-  <p><b>Save both</b> (picture 2 is step 11's, the same for every direction and both motions):</p>
-  <div class="pics">
+  <p>Paste <b>picture 1</b> into Gemini, then <b>picture 2</b>, then <b>prompt A</b>. Paste each one before copying the next.</p>
+  <div class="pics refs">
     <figure>
       <img id="actarm-strip" src="swing-strip-south.jpg" alt="His swing or getting hit, this direction">
       <figcaption>1. His <span id="actarm-what">sword swing</span> this direction (<span id="actarm-frames">8</span> frames): your own picture.</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="actarm-strip">Copy picture 1</button>
+        <a class="btn" id="actarm-strip-save" href="swing-strip-south.jpg" download="brotown-swing-strip-south.jpg" aria-label="Save picture 1">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
     </figure>
     <figure>
-      <img src="armour-design.jpg" alt="His armour, five directions">
-      <figcaption>2. The armour: your bulked-up set, as he wears it standing.</figcaption>
+      <img id="actarm-design" src="armour-design.jpg" alt="His armour, five directions">
+      <figcaption>2. His armour. Use the same design for every direction.</figcaption>
+      <div class="row">
+        <button type="button" class="btn brass" data-picture="actarm-design">Copy picture 2</button>
+        <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
+      </div>
+      <div class="copy-result" role="status"></div>
     </figure>
-  </div>
-  <div class="row">
-    <a class="btn" id="actarm-strip-save" href="swing-strip-south.jpg" download="brotown-swing-strip-south.jpg">Save picture 1</a>
-    <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg">Save picture 2</a>
   </div>
   <h3>A. The armour on him (a new chat, both pictures attached)</h3>
   <div class="prompt" id="p-actarm"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actarm">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-actarm">Copy prompt A</button></div>
   <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
   <p class="mut">Nothing to attach.</p>
   <div class="prompt" id="p-actchest"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actchest">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-actchest">Copy prompt B</button></div>
   <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
   <p class="mut">Nothing to attach.</p>
   <div class="prompt" id="p-actlegs"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actlegs">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-actlegs">Copy prompt C</button></div>
   <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
   <div class="prompt" id="p-actshirt"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actshirt">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-actshirt">Copy prompt D</button></div>
   <h3>A good one</h3>
   <ul class="mut">
     <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's. On the swing, the sword still bright pink and in his hands, untouched.</li>
