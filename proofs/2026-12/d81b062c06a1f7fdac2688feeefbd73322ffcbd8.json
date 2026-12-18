@@ -1,0 +1,12 @@
+{
+  "format": "brotown-provenance/1",
+  "repo": "hemibroscommunity-del/GameDev",
+  "commit": "d81b062c06a1f7fdac2688feeefbd73322ffcbd8",
+  "tree": "fdb8268b57a3bce735018154047a85a70f3d2261",
+  "committedAt": "2026-12-18T14:35:55-08:00",
+  "subject": "Keep the Log out confirmation visible above the dashboard (v2.3.7422) (#2688)",
+  "files": 10656,
+  "bytes": 1288061416,
+  "listingSha256": "3be84b95b5b0f97bfa6fd60a69a4880c7abd50eca5bde2d9ebea08a4b54168f8",
+  "howToCheck": "docs/specs/provenance.md -- node tools/provenance/listing.mjs --verify <this file>"
+}
