@@ -54,7 +54,14 @@ function dressOf(tint, pattern, art) {
     const o = e * 4;
     if (row[o] | row[o + 1] | row[o + 2] | row[o + 3]) entries.push([e, [row[o], row[o + 1], row[o + 2], row[o + 3]]]);
   }
-  d = { key, entries };
+  d = {
+    key,
+    entries,
+    /* v2.3.7193: pre-built opts objects eliminate 1 object alloc per player per frame */
+    optPlain: { key, mirror: false, asDrawn: true },
+    optDressed: { key, mirror: false, asDrawn: false },
+    optDressedM: { key, mirror: true, asDrawn: false },
+  };
   if (_dress.size >= DRESS_CAP) _dress.delete(_dress.keys().next().value);
   _dress.set(key, d);
   return d;
@@ -89,7 +96,8 @@ export function getLookShirtFrame(item, pose, dir, frameIdx, look) {
   const sheet = pose + '-' + dir;
   if (!lookHas('shirt', sheet)) return null;
   const d = dressOf(look.tint || null, look.pattern || null, look.art || null);
-  return getLookPartFrame('shirt', sheet, frameIdx, d.entries, { key: d.key, mirror: dressed && !!look.mirror, asDrawn: !dressed });
+  const opt = !dressed ? d.optPlain : (look.mirror ? d.optDressedM : d.optDressed);
+  return getLookPartFrame('shirt', sheet, frameIdx, d.entries, opt);
 }
 
 /* ═══ v2.3.5981: THE TEE'S RGBA STANDING AND JOGGING IS NOT SENT TO THE CHIP ═══

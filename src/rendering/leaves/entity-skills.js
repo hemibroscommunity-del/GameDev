@@ -95,16 +95,16 @@ export function hideStandInCape(sprites) {
 export function hideSkillTraits(sprites) {
   if (!sprites) return;
   hideStandInCape(sprites);                                  /* v2.3.2190 */
-  if (sprites.hat) sprites.hat.visible = false;
-  if (sprites.beard) sprites.beard.visible = false;
-  if (sprites.eyewear) sprites.eyewear.visible = false;   /* v2.3.2361 */
-  if (sprites.eyestyle) sprites.eyestyle.visible = false;   /* v2.3.2643 */
-  if (sprites.species) sprites.species.visible = false;   /* v2.3.2682 */
-  if (sprites.hair) sprites.hair.visible = false;
+  if (sprites.hat && sprites.hat.visible) sprites.hat.visible = false;
+  if (sprites.beard && sprites.beard.visible) sprites.beard.visible = false;
+  if (sprites.eyewear && sprites.eyewear.visible) sprites.eyewear.visible = false;   /* v2.3.2361 */
+  if (sprites.eyestyle && sprites.eyestyle.visible) sprites.eyestyle.visible = false;   /* v2.3.2643 */
+  if (sprites.species && sprites.species.visible) sprites.species.visible = false;   /* v2.3.2682 */
+  if (sprites.hair && sprites.hair.visible) sprites.hair.visible = false;
   /* v2.3.1776: drop the clip with them.  A hair sprite that is hidden while
      still holding a mask keeps Pixi doing the stencil work for something
      nobody can see, and the next pose to reuse this set would inherit the
      previous hat's silhouette. */
   if (sprites.hair && sprites.hair.mask) clipHair(sprites.hair, null);   /* v2.3.3459 */
-  if (sprites.hairMask) sprites.hairMask.visible = false;
+  if (sprites.hairMask && sprites.hairMask.visible) sprites.hairMask.visible = false;
 }

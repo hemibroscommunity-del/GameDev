@@ -157,18 +157,21 @@ vec2 cpt(vec2 c, float t)
    value round a point are circles (Apollonius), so the cells come out ROUND,
    as the light on a bottom does, not the straight-sided cells of the usual
    cellular noise (F2 - F1), a honeycomb again */
-float cellEdge(vec2 p, float t)
+/* v2.3.7193: squared-distance ratio (f1^2 / f2^2) removes all 9 sqrt() calls
+   per water pixel — callers compare against 0.81 (0.90^2) and 0.64 (0.80^2). */
+float cellEdgeSq(vec2 p, float t)
 {
     vec2 c = floor(p);
-    float f1 = 9.0;
-    float f2 = 9.0;
+    float f1 = 81.0;
+    float f2 = 81.0;
     for (int j = -1; j <= 1; j++) {
         for (int i = -1; i <= 1; i++) {
-            float d = distance(p, cpt(c + vec2(float(i), float(j)), t));
-            if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) { f2 = d; }
+            vec2 dv = p - cpt(c + vec2(float(i), float(j)), t);
+            float d2 = dot(dv, dv);
+            if (d2 < f1) { f2 = f1; f1 = d2; } else if (d2 < f2) { f2 = d2; }
         }
     }
-    return f1 / max(f2, 1e-4);
+    return f1 / max(f2, 1e-8);
 }
 /* how far from the drawn shore, in game px (ground.js: R = output px x 12,
    two output px a game px), at a world point near this fragment */
@@ -260,8 +263,8 @@ void main(void)
         if (brk > 0.0) {
             vec2 bend = vec2(vn(p * 0.45 + vec2(t * 0.05, 0.0)), vn(p * 0.45 + vec2(19.19, 7.73 - t * 0.04))) * 2.0 - 1.0;
             vec2 wob = vec2(vn(p * 2.1 + vec2(t * 0.21 + 5.1, 0.0)), vn(p * 2.1 + vec2(11.3, -t * 0.17))) * 2.0 - 1.0;
-            float q = cellEdge(p + 0.30 * bend + 0.07 * wob, t);
-            float web = step(0.90, q) + 0.45 * step(0.80, q) * step(q, 0.90);
+            float q2 = cellEdgeSq(p + 0.30 * bend + 0.07 * wob, t);
+            float web = step(0.81, q2) + 0.45 * step(0.64, q2) * step(q2, 0.81);
             col = mix(col, vec3(0.86, 0.98, 1.0), clamp(web * brk * cg, 0.0, 0.9));
         }
     }

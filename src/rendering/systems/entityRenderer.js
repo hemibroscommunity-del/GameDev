@@ -178,7 +178,7 @@ export { getMonsterSize } from '../leaves/entity-monsters.js';   /* v2.3.6200: e
 import { _idleYield, _idleYieldSoon, _nextFrameP, _prewarmMasks, prewarmDirs } from '../leaves/entity-preload.js';
 import { spareLaterOn, spareTime, spareSetsRan, laterBreath, laterJob } from '@/game/spareTime.js';
 import { uploadBakedTexturesOf, uploadGearTextures } from '../bakeUpload.js';   /* v2.3.6763: the uploads, moved */   /* v2.3.6763: the spare sets after the screen */   /* v2.3.6200: its leaves (card EN) */
-import { _hideExceptDeep, drawnAsContent } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
+import { _hideExceptDeep, drawnAsContent, _PEER_STANDIN_HIDE_KEYS, _LOCAL_STANDIN_HIDE_KEYS, _findFrontRefIdx, _hideStandInDisplay, _freshSet } from '../leaves/entity-render.js';   /* v2.3.6200: its leaves (card EN) */
 import { _placeStandaloneTrait, hideStandInCape } from '../leaves/entity-skills.js';   /* v2.3.6200: its leaves (card EN) */
 import { _chatBubbleUp } from '../leaves/entity-social.js';   /* v2.3.6200: its leaves (card EN) */
 import { CAPTURE_SHEET, NPC_BRO_MULT, NPC_SCALE_MULT, _drawQuestBadge, _folkBodyPx, folkSheetsStep, FOLK_MARKS, folkLookTex, folkPrewarmMarks, npcDirFromDelta, npcFigureHeight, npcFigureSize, npcSpriteScale, npcStandFrame, npcWalkCell } from '../leaves/entity-townsfolk.js';   /* v2.3.6200: its leaves (card EN) */
@@ -3280,6 +3280,58 @@ function _peerMaskedFrame(display, bodyTex, worn, dilate, poseInfo, mirror) {
 /* v2.3.4878: the two slots a peer's armour is masked by, in their old order
    (chest, then legs: the order of the worn keys every cache is keyed by) */
 const _PEER_WORN_SLOTS = Object.freeze(['chest', 'legs']);
+function _hasOwnKeys(obj) {
+  if (!obj) return false;
+  for (const k in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) return true;
+  }
+  return false;
+}
+function _applyMonsterSpawnFx(m, display, now, mk) {
+  const at = m._spawnFxAt || 0;
+  display._spawnAt = at;   /* published for spawnFxProbe */
+  if (!at) return;
+  const t = (now - at) / SPAWN_FX_MS;
+  if (t >= 1) {
+    m._spawnFxAt = 0;
+    display._spawnAt = 0;
+    if (display.filters) display.filters = null;
+    if (display.alpha !== 1) display.alpha = 1;
+    if (display._hpUi && !display._hpUi.visible && m.alive) display._hpUi.visible = true;
+    return;
+  }
+  if (!display.filters) display.filters = [SPAWN_WHITE_FILTER];
+  /* Ease-out growth: quick off the mark, settling into full size, so it
+     reads as arriving rather than as inflating at a constant rate. */
+  const e = 1 - Math.pow(1 - t, 2);
+  const k = mk * (0.12 + 0.88 * e);
+  display.scale.set(k);
+  /* The white leaves over the last third — before that it is a
+     silhouette, after it the real monster. */
+  display.alpha = t < 0.66 ? 0.55 + 0.45 * (t / 0.66) : 1;
+  if (t > 0.66 && display.filters) display.filters = null;
+  /* No HP bar over something that has not finished arriving. */
+  if (display._hpUi && display._hpUi.visible) display._hpUi.visible = false;
+}
+function _applyMonsterWindupFx(m, display, now, mk) {
+  const until = m._tgUntil || 0;
+  if (!until) return;
+  if (now >= until) {
+    m._tgUntil = 0; m._tgFrom = 0;
+    if (display.scale.x !== mk) display.scale.set(mk);
+    return;
+  }
+  /* v2.3.3619: drawn this frame, so its element's wind-up may be too
+     (rendering/elemWindup.js draws only a monster stamped this frame:
+     never one far off screen, or whose look is not loaded) */
+  m._tgSeen = now;
+  const from = m._tgFrom || (until - 800);
+  const t = Math.max(0, Math.min(1, (now - from) / Math.max(1, until - from)));
+  /* Throb faster and wider as it winds up — the last beat before the
+     hit is the loudest, which is the one worth reading. */
+  const beat = 0.5 + 0.5 * Math.sin(now / (52 - 26 * t));
+  display.scale.set(mk * (1 + (0.05 + 0.09 * t) * beat));
+}
 function _peerPrewarmIfChanged(display, sig, bodyFor, gearIds) {
   if (display._peerPrewarmSig === sig) return;
   display._peerPrewarmSig = sig;
@@ -7755,7 +7807,7 @@ export class EntityRenderer {
 
   _updateMonsters(S, now) {
     const monsters = S.monsters || [];
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_monActiveIds');
     /* v2.3.2989: in the Wheel its monsters' looks load as you walk toward
        them (wheelMonsterArt.js): which are wanted, loaded and let go is
        decided here, before any monster is drawn */
@@ -8343,33 +8395,7 @@ export class EntityRenderer {
        * Filters are not free (each filtered object renders to its own target),
        * so this holds for SPAWN_FX_MS and then detaches — and `filters = null`
        * is set once on the finishing frame, not every frame after it. */
-      const _spawnFx = () => {
-        const at = m._spawnFxAt || 0;
-        display._spawnAt = at;   /* published for spawnFxProbe */
-        if (!at) return;
-        const t = (now - at) / SPAWN_FX_MS;
-        if (t >= 1) {
-          m._spawnFxAt = 0;
-          display._spawnAt = 0;
-          if (display.filters) display.filters = null;
-          if (display.alpha !== 1) display.alpha = 1;
-          if (display._hpUi && !display._hpUi.visible && m.alive) display._hpUi.visible = true;
-          return;
-        }
-        if (!display.filters) display.filters = [SPAWN_WHITE_FILTER];
-        /* Ease-out growth: quick off the mark, settling into full size, so it
-           reads as arriving rather than as inflating at a constant rate. */
-        const e = 1 - Math.pow(1 - t, 2);
-        const k = _mk * (0.12 + 0.88 * e);
-        display.scale.set(k);
-        /* The white leaves over the last third — before that it is a
-           silhouette, after it the real monster. */
-        display.alpha = t < 0.66 ? 0.55 + 0.45 * (t / 0.66) : 1;
-        if (t > 0.66 && display.filters) display.filters = null;
-        /* No HP bar over something that has not finished arriving. */
-        if (display._hpUi && display._hpUi.visible) display._hpUi.visible = false;
-      };
-      try { _spawnFx(); } catch (e) { /* an FX must never take the frame down */ }
+      try { _applyMonsterSpawnFx(m, display, now, _mk); } catch (e) { /* an FX must never take the frame down */ }
 
       /* ═══ v2.3.1811: A MONSTER WINDING UP LOADS UP ═══
          Owner: "add monster attack animations or just having you add
@@ -8388,26 +8414,7 @@ export class EntityRenderer {
          Written AFTER _spawnFx and restoring MONSTER_SIZE_MULT on the way
          out, so the two can never fight over display.scale: spawn wins while
          it is arriving, this wins after, and neither leaves it stranded. */
-      const _windupFx = () => {
-        const until = m._tgUntil || 0;
-        if (!until) return;
-        if (now >= until) {
-          m._tgUntil = 0; m._tgFrom = 0;
-          if (display.scale.x !== _mk) display.scale.set(_mk);
-          return;
-        }
-        /* v2.3.3619: drawn this frame, so its element's wind-up may be too
-           (rendering/elemWindup.js draws only a monster stamped this frame:
-           never one far off screen, or whose look is not loaded) */
-        m._tgSeen = now;
-        const from = m._tgFrom || (until - 800);
-        const t = Math.max(0, Math.min(1, (now - from) / Math.max(1, until - from)));
-        /* Throb faster and wider as it winds up — the last beat before the
-           hit is the loudest, which is the one worth reading. */
-        const beat = 0.5 + 0.5 * Math.sin(now / (52 - 26 * t));
-        display.scale.set(_mk * (1 + (0.05 + 0.09 * t) * beat));
-      };
-      try { _windupFx(); } catch (e) { /* an FX must never take the frame down */ }
+      try { _applyMonsterWindupFx(m, display, now, _mk); } catch (e) { /* an FX must never take the frame down */ }
       /* ═══ v2.3.3556: A HUGE BOSS NEVER HIDES YOU ═══
          Twice your height, a boss you walk behind (north of its feet, inside
          its drawn body) would cover you whole -- so it goes see-through
@@ -9320,19 +9327,27 @@ export class EntityRenderer {
         display._mLastFrac = hpPct;
         const fx = display._hpBarFx;
         if (fx) {
-          fx.clear();
-          const inL = -MONSTER_HPBAR_W / 2 + MONSTER_HPBAR_W * HPBAR_IN_X;
-          const inW = MONSTER_HPBAR_W * HPBAR_IN_W;
-          const inT = barY - MONSTER_HPBAR_H / 2 + MONSTER_HPBAR_H * HPBAR_IN_Y;
-          const inH = MONSTER_HPBAR_H * HPBAR_IN_H;
-          if (display._mGhost > hpPct + 0.001) {
-            fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
-            fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
-          }
+          const hasGhost = display._mGhost > hpPct + 0.001;
           const fl = (display._mFlashUntil || 0) - now;
-          if (fl > 0 && hpPct > 0) {
-            fx.rect(inL, inT, inW * hpPct, inH);
-            fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+          const hasFlash = fl > 0 && hpPct > 0;
+          if (hasGhost || hasFlash) {
+            fx.clear();
+            const inL = -MONSTER_HPBAR_W / 2 + MONSTER_HPBAR_W * HPBAR_IN_X;
+            const inW = MONSTER_HPBAR_W * HPBAR_IN_W;
+            const inT = barY - MONSTER_HPBAR_H / 2 + MONSTER_HPBAR_H * HPBAR_IN_Y;
+            const inH = MONSTER_HPBAR_H * HPBAR_IN_H;
+            if (hasGhost) {
+              fx.rect(inL + inW * hpPct, inT, inW * (display._mGhost - hpPct), inH);
+              fx.fill({ color: HP_GHOST_WHITE, alpha: 0.92 });
+            }
+            if (hasFlash) {
+              fx.rect(inL, inT, inW * hpPct, inH);
+              fx.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) });
+            }
+            fx._fxDirty = true;
+          } else if (fx._fxDirty) {
+            fx.clear();
+            fx._fxDirty = false;
           }
         }
         /* ═══ v2.3.3558: WHERE A SPLITTING BOSS WILL BURST ═══
@@ -9470,7 +9485,10 @@ export class EntityRenderer {
         display._hpHeart.alpha = 0;
         display._hpText.alpha = 0;
         if (display._hpBarFill) display._hpBarFill.alpha = 0;
-        if (display._hpBarFx) { display._hpBarFx.clear(); display._hpBarFx.alpha = 0; }
+        if (display._hpBarFx) {
+          if (display._hpBarFx._fxDirty) { display._hpBarFx.clear(); display._hpBarFx._fxDirty = false; }
+          display._hpBarFx.alpha = 0;
+        }
         /* v2.3.2573: parked, not merely transparent -- the same argument the
            player's plate makes for itself a few hundred lines down.  An
            alpha-0 Pixi node is still measured, still uploaded and still walked
@@ -9761,9 +9779,9 @@ export class EntityRenderer {
          (statuses, aggro alert, threat arrow, stun, stuck arrows) here.
          Skip the entire pass when nothing relevant has changed since last
          frame — most monsters most frames have no dynamic content. */
-      const statuses = m.statuses || {};
-      const statusKeys = Object.keys(statuses);
-      const numStatuses = statusKeys.length;
+      const statuses = m.statuses;
+      const statusKeys = _hasOwnKeys(statuses) ? Object.keys(statuses) : null;
+      const numStatuses = statusKeys ? statusKeys.length : 0;
       /* v2.3.2295: 600 -> 1100ms. Owner: "when they notice you put a BRIEF
          exclamation point over their head". 600ms of a fading 4px dot on a
          phone held at arm's length is not a cue, it is a flicker -- and until
@@ -10151,7 +10169,7 @@ export class EntityRenderer {
     /* v2.3.1917: QA probe (tools/qa/mp/mp-duel.mjs).  Reports the LAST peer
        considered this frame, which in a duel is the opponent — enough to
        assert the bar armed, tracked a real fraction, and hid again. */
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
       window.__btPeerHpBar = { shown: show, hp, maxHp, frac: +frac.toFixed(3), sinceHitMs: now - seen, dead: !!other._isDead,
         /* v2.3.2572: the number this bar DRAWS, so mp-hpscale can hold it
            against the player's own and the monster's. */
@@ -10260,7 +10278,7 @@ export class EntityRenderer {
 
   _updateOtherPlayers(S, now) {
     const others = S.others || {};
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_peerActiveIds');
     /* v2.3.2921: each drawn peer's standing-body geometry, for their attack
        stand-ins -- see the note where it is filled.  A Map on S rather than a
        field on the peer object, for two reasons.  Peer objects take relayed
@@ -10452,7 +10470,7 @@ export class EntityRenderer {
          grass and the no-art CONTROL starts counting green off the town, which
          is TRAPS §34 and the exact bug the tight box exists for.  A crop needs
          a better ANCHOR, not a bigger box. */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         const _pd = (window.__btPeersDrawn && window.__btPeersDrawn._m) || null;
         if (_pd) {
           const _pb2 = display._spriteBody;
@@ -10991,6 +11009,20 @@ export class EntityRenderer {
             frameIdx = Math.max(0, Math.min(fc - 1, Math.floor(t * fc)));
           }
         }
+        /* v2.3.1011 / v2.3.7193: check stand-in state BEFORE placing the normal
+           body/gear/traits so a swinging/shooting/blocking peer never flips
+           spriteBody/gear/traits visible true -> false in the same frame. */
+        const _sw = other._swingWpn;
+        const _melee = !_sw || _sw === 'sword' || _sw === 'greatsword';
+        const _oStandIn = (_melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS)
+          || !!(other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS)
+          || _oBlockPose;
+        if (_oStandIn) {
+          display._animPose = pose;
+          display._animDir = dir;
+          display._animFrame = frameIdx;
+          useSprite = true;
+        } else {
         /* v2.3.389: remote players render in their own skin tone.
            v2.3.399: + their pants / shoes colors.
            v2.3.497: + their baked shirt (torso-fill). */
@@ -11252,6 +11284,7 @@ export class EntityRenderer {
         if (display._speciesSprite) display._speciesSprite.visible = false;   /* v2.3.2682 */
         if (display._shirtSprite) display._shirtSprite.visible = false;
           if (display._hairSprite) display._hairSprite.visible = false;
+        }
         }
       } else {
         display._spriteBody.visible = false;
@@ -11540,15 +11573,7 @@ export class EntityRenderer {
            anchoring there buried the blade under the torso, the armour and the
            shirt.  Asked of the layers rather than hard-coded, so a gear slot
            added later joins the list instead of ending up over the blade. */
-        let frontRefIdx = bodyIdx;
-        for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest, display._gearArms,   /* v2.3.7165: + his arms over his plate */
-                          display._gearShoulders, display._gearHead, display._shirtSprite]) {
-          if (_r && _r.visible) {
-            const _i = display.getChildIndex(_r);
-            if (_i > frontRefIdx) frontRefIdx = _i;
-          }
-        }
+        const frontRefIdx = _findFrontRefIdx(display, bodyIdx);
         const targetIdx = inFront
           ? (wcIdx > frontRefIdx ? frontRefIdx : frontRefIdx - 1) + 1
           : (wcIdx > bodyIdx ? bodyIdx : Math.max(0, bodyIdx - 1));
@@ -11589,21 +11614,7 @@ export class EntityRenderer {
         const _meleeSwing = _melee && !other._swingBash && other._swingTs && (now - other._swingTs) < SWORD_SWING_MS;
         const _bowDraw = other._bowShotAt && (now - other._bowShotAt) < BOW_SHOT_MS;
         if (_meleeSwing || _bowDraw || _oBlockPose) {
-          if (display._spriteBody) display._spriteBody.visible = false;
-          if (body) body.visible = false;
-          _hideBodyRegions(display);
-          for (const _k of ['_headwearSprite', '_facialHairSprite', '_eyewearSprite', '_eyeStyleSprite', '_speciesSprite', '_hairSprite', '_shirtSprite',   /* v2.3.2361: + eyewear; v2.3.2643: + the eye style; v2.3.2682: + the species */
-            '_gearShirt', '_gearLegs', '_gearChest', '_gearArms', '_gearShoulders', '_gearHead']) {   /* v2.3.7165: + his arms over his plate */
-            if (display[_k]) display[_k].visible = false;
-          }
-          /* v2.3.2304: ...and the cape, for the reason spelled out on the
-             local twin of this block. Same defect, both paths -- which is the
-             fourth time a fix has had to land twice in this file because the
-             local and remote renders are parallel implementations. */
-          if (display._capeSprite) display._capeSprite.visible = false;
-          if (display._capeBackSprite) display._capeBackSprite.visible = false;
-          if (display._capeHoodMask) display._capeHoodMask._btReady = false;
-          if (display._weaponContainer) display._weaponContainer.visible = false;
+          _hideStandInDisplay(display, body, _PEER_STANDIN_HIDE_KEYS, _hideBodyRegions, true);
         }
       }
 
@@ -11635,7 +11646,6 @@ export class EntityRenderer {
           _shS.rotation = 0;
           _shS.tint = 0xffffff;
           _shS.alpha = 0.95;
-          _shS.visible = true;
           _orderPeerHeldShield(display, facingIdx);
           /* In the block pose this display is under the pose's own layer (see
              effectsRenderer's shieldHi), so the same shield, at the same
@@ -11648,17 +11658,19 @@ export class EntityRenderer {
               x: display.x + _shS.x * _dsx, y: display.y + _shS.y * _dsy,
               w: HELD_SHIELD_PX * Math.abs(_dsx), h: HELD_SHIELD_PX * Math.abs(_dsy),
             };
-            _shS.visible = false;
+            if (_shS.visible) _shS.visible = false;
+          } else if (!_shS.visible) {
+            _shS.visible = true;
           }
           const _armT = (!_oBlockPose && S._peerArmTex) ? S._peerArmTex.get(id) : null;
           if (_armT && _armT.facing === facing && _armT.tex && _armT.tex.source && !_armT.tex.source.destroyed) {
             _armOn = !!_placeBlockArm(display, facing, _hBodyH, bobY,
               { tex: _armT.tex, chest: (other.equip && other.equip.chest) || null });
           }
-        } else if (_shS) {
+        } else if (_shS && _shS.visible) {
           _shS.visible = false;
         }
-        if (!_armOn && display._blockArmGroup) display._blockArmGroup.visible = false;
+        if (!_armOn && display._blockArmGroup && display._blockArmGroup.visible) display._blockArmGroup.visible = false;
         /* QA probe (mp-peerblock), armed only and null-prototype as
            __btPeerShield: what this screen drew in the peer's hands. */
         if (window.__btProbe) {
@@ -11956,25 +11968,28 @@ export class EntityRenderer {
        This reports the figure the renderer really drew -- its world footY
        and its drawn width/height, exactly the three numbers _npcDrawn
        carries -- so a crop can be derived instead of estimated. */
-    if (typeof window !== 'undefined') {
-      const _pb = display._spriteBody;
-      window.__btPlayerDrawn = () => ({
-        x: display.x,
-        footY: display.y,
-        width: _pb && _pb.texture ? Math.abs(_pb.texture.width * _pb.scale.x) : 0,
-        height: _pb && _pb.texture ? Math.abs(_pb.texture.height * _pb.scale.y) : 0,
-        /* ═══ v2.3.2124: THE NUMBER THAT WAS MISSING ═══
-           width/height above read the BODY sprite's own scale, and the zone's
-           perspective shrink is applied to the CONTAINER -- so on a vista map
-           this probe reported an unchanged 115x115 while the figure on screen
-           was at 55% and falling to 3% toward the rim.  That gap cost two
-           wrong measurements and a wrong answer to the owner about whether
-           the character shrinks outside town (it does, on the World View, by
-           design since v2.3.859).  The container scale is the one number that
-           settles it, so it is published. */
-        scale: display.scale && typeof display.scale.y === 'number' ? display.scale.y : null,
-        visible: display.visible,
-      });
+    if (typeof window !== 'undefined' && this._playerProbeDisplay !== display) {
+      this._playerProbeDisplay = display;
+      window.__btPlayerDrawn = () => {
+        const _pb = display._spriteBody;
+        return {
+          x: display.x,
+          footY: display.y,
+          width: _pb && _pb.texture ? Math.abs(_pb.texture.width * _pb.scale.x) : 0,
+          height: _pb && _pb.texture ? Math.abs(_pb.texture.height * _pb.scale.y) : 0,
+          /* ═══ v2.3.2124: THE NUMBER THAT WAS MISSING ═══
+             width/height above read the BODY sprite's own scale, and the zone's
+             perspective shrink is applied to the CONTAINER -- so on a vista map
+             this probe reported an unchanged 115x115 while the figure on screen
+             was at 55% and falling to 3% toward the rim.  That gap cost two
+             wrong measurements and a wrong answer to the owner about whether
+             the character shrinks outside town (it does, on the World View, by
+             design since v2.3.859).  The container scale is the one number that
+             settles it, so it is published. */
+          scale: display.scale && typeof display.scale.y === 'number' ? display.scale.y : null,
+          visible: display.visible,
+        };
+      };
       /* ═══ v2.3.2262: THE PLATE AS THE SCREEN SEES IT ═══
          The owner's request is about legibility, which is a SCREEN size --
          and the plate's own height is in world units, so reading it off the
@@ -12212,7 +12227,7 @@ export class EntityRenderer {
          A probe that survives the thing it describes is worse than no probe:
          it is what a test believes.  Stamped here so the reading matches the
          screen.  (Same trap as __btSouthBlockWeapon, v2.3.1871.) */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btBackShield = { on: false, dead: true, behind: false, front: false };
       }
       return;
@@ -13021,6 +13036,15 @@ export class EntityRenderer {
       /* v2.3.2854: fishing keeps the drawings -- getFishFrame stamps them onto
          the raw sheet without the recolour above (playerSkins), baked behind
          the loading screen by preloadBodyAll. */
+      let _pubAnim = false;
+      if (_swordSwing || _bowShot) {
+        display._spritePathRendered = true;
+        display._animPose = pose;
+        display._animDir = dir;
+        display._animFrame = frameIdx;
+        _localBakeDir = dir;
+        _pubAnim = true;
+      } else {
       /* v2.3.3716: the look palette (on; `?lookpalette=0` off) -- the stand and jog frames from the shared
          colour numbers and this look's row (lookPalette.js), where the frame is
          drawn as it is: not under chest or leg armour (masked from the body's
@@ -13054,9 +13078,7 @@ export class EntityRenderer {
         display._animDir = dir;
         display._animFrame = frameIdx;
         _localBakeDir = dir;   /* v2.3.2904: the prewarm bakes the way you face first */
-        /* v2.3.1072: publish the live jog frame so the bow stand-in can composite
-           animated legs under its torso (jogging-legs-during-attack). */
-        S._bodyAnimFrame = frameIdx; S._bodyAnimDir = dir; S._bodyMoving = (pose === 'jog'); S._bodyAnimMirror = mirror;
+        _pubAnim = true;
         /* The v2.3.576 window.__btHideArmor debug toggle was retired in
            v2.3.678 (armour visibility is governed by the equip slots); its
            reads were removed in the v2.3.688 cleanup. */
@@ -13330,6 +13352,12 @@ export class EntityRenderer {
         if (display._shirtSprite) display._shirtSprite.visible = false;
         if (display._hairSprite) display._hairSprite.visible = false;
       }
+      }
+      /* v2.3.1072: publish the live jog frame so the bow stand-in can composite
+         animated legs under its torso (jogging-legs-during-attack). */
+      if (_pubAnim) {
+        S._bodyAnimFrame = frameIdx; S._bodyAnimDir = dir; S._bodyMoving = (pose === 'jog'); S._bodyAnimMirror = mirror;
+      }
     } else {
       display._spriteBody.visible = false;
       body.visible = true;
@@ -13341,39 +13369,8 @@ export class EntityRenderer {
        here.  v2.3.925: same for the bow-shoot stand-in.  _spritePathRendered
        stays true so the NFT / procedural fallbacks below don't draw a body. */
     if (_swordSwing || _bowShot) {
-      display._spriteBody.visible = false;
-      body.visible = false;
-      _hideBodyRegions(display);
       display._spritePathRendered = true;
-      if (display._traitFace) display._traitFace.visible = false;
-      if (display._headwearSprite) display._headwearSprite.visible = false;
-      if (display._facialHairSprite) display._facialHairSprite.visible = false;
-      if (display._eyewearSprite) display._eyewearSprite.visible = false;   /* v2.3.2361 */
-      if (display._eyeStyleSprite) display._eyeStyleSprite.visible = false;   /* v2.3.2643 */
-      if (display._speciesSprite) display._speciesSprite.visible = false;   /* v2.3.2682 */
-      if (display._hairSprite) display._hairSprite.visible = false;
-      if (display._shirtSprite) display._shirtSprite.visible = false;
-      /* Hide the worn gear too -- otherwise the equipped armour stands in
-         place while the (shirtless) swing stand-in plays above it. */
-      for (const _g of [display._gearShirt, display._gearLegs, display._gearChest,
-                        display._gearArms,   /* v2.3.7165: his arms over his plate */
-                        display._gearShoulders, display._gearHead]) {
-        if (_g) _g.visible = false;
-      }
-      /* ═══ v2.3.2304: THE CAPE GOES WITH THE BODY ═══
-         _placeCape bails on `!sb.visible`, and its own header says that is
-         what holds the line -- but the CALL ORDER defeats it: _placeCape runs
-         earlier in the pass than this hide block, so it has already drawn
-         against a body that was still visible. And `pose` never reads 'swing'
-         during a sword swing (the ladder yields stand/jog/hit), so the
-         hidden-pose list never fires either. The result was two capes: the
-         worn one hanging over a hidden body while the stand-in drew its own.
-         The hood mask is cleared with them -- leaving it set clips the hair to
-         a hood that is not on screen, which is a bald patch rather than a
-         cosmetic slip. */
-      if (display._capeSprite) display._capeSprite.visible = false;
-      if (display._capeBackSprite) display._capeBackSprite.visible = false;
-      if (display._capeHoodMask) display._capeHoodMask._btReady = false;
+      _hideStandInDisplay(display, body, _LOCAL_STANDIN_HIDE_KEYS, _hideBodyRegions, false);
       /* Publish the avatar's foot world-Y so the stand-in (effectsRenderer)
          plants its feet exactly where the real body's feet were, instead of
          floating up.  The body is anchored frame-centre (256-frame, feet row
@@ -14132,7 +14129,7 @@ export class EntityRenderer {
              different fixes -- so each input is published rather than the
              verdict alone.  mp-teeshield reads it; nothing in the game does.
              House style: __btWeapon, __btSouthBlockBody, __btStandInCape. */
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && window.__btProbe) {
             window.__btArmCapsule = {
               on: !!useArmCapsule,
               hasSprites: !!(handArm && armMask),
@@ -14409,15 +14406,7 @@ export class EntityRenderer {
            sit above the weapon by build order and should stay there (v2.3.378
            records a swinging arm clipping the hair; a blade over the scalp is
            the same defect). */
-        let frontRefIdx = bodyIdx;
-        for (const _r of [display._bodyHead, display._bodyTorso, display._bodyLegs,
-                          display._gearLegs, display._gearShirt, display._gearChest, display._gearArms,   /* v2.3.7165: + his arms over his plate */
-                          display._gearShoulders, display._gearHead, display._shirtSprite]) {
-          if (_r && _r.visible) {
-            const _i = display.getChildIndex(_r);
-            if (_i > frontRefIdx) frontRefIdx = _i;
-          }
-        }
+        const frontRefIdx = _findFrontRefIdx(display, bodyIdx);
         /* Pixi setChildIndex removes the child, then inserts at the
            given index in the post-removal array.  When weaponContainer
            is currently AFTER the reference, removing it leaves the
@@ -14737,7 +14726,7 @@ export class EntityRenderer {
              caret's tip landed.  None of the three can be read off a
              screenshot — you cannot count arms in a 110px crop — so the test
              reads the facts instead.  See tools/qa/mp/mp-blockstance.mjs. */
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && window.__btProbe) {
             const _g = display._blockCaretGfx;
             window.__btBlockPose = {
               pose: pose,
@@ -14848,12 +14837,12 @@ export class EntityRenderer {
           ? backShieldPlacement(backFacing, pose === 'jog', bobY)
           : null;
         if (!place) {
-          _shLo.visible = false;
-          _shHi.visible = false;
+          if (_shLo.visible) _shLo.visible = false;
+          if (_shHi.visible) _shHi.visible = false;
         } else {
           const shown = place.behind ? _shLo : _shHi;
           const hidden = place.behind ? _shHi : _shLo;
-          hidden.visible = false;
+          if (hidden.visible) hidden.visible = false;
           applyBackShield(shown, place, BACK_SHIELD_PX);
           shown.x = place.dx;
           shown.y = place.dy;
@@ -14861,7 +14850,7 @@ export class EntityRenderer {
         const backFrame = place && place.frame;
         /* QA probe — a headless run cannot read the WebGL canvas, so the
            z-order assertions in mp-backshield read this. */
-        try {
+        if (typeof window !== 'undefined' && window.__btProbe) try {
           window.__btBackShield = {
             on: !!(_shLo.visible || _shHi.visible),
             facingIdx: SECTORS.indexOf(facing), pose,
@@ -15440,7 +15429,7 @@ export class EntityRenderer {
     /* only against a worker that says it shows them (caps.petshow); its
        `petshow: false` takes every one away at once */
     const others = (S._serverCaps && S._serverCaps.petshow) ? (S.others || {}) : {};
-    const seen = new Set();
+    const seen = _freshSet(this, '_peerPetSeen');
     const dt = this._peerPetLastNow ? Math.max(0, Math.min(100, now - this._peerPetLastNow)) : 16;
     this._peerPetLastNow = now;
     const ease = 1 - Math.exp(-dt / 160);
@@ -15542,12 +15531,8 @@ export class EntityRenderer {
     const props = propsForZone(S.currentZone);
     this._propFrameNo = (this._propFrameNo || 0) + 1;   /* v2.3.2748: settleProfile's one-per-frame budget */
 
-    /* id -> prop, so the probe below can ask for a footprint by the same id
-       the display map is keyed on. */
-    const _propById = Object.create(null);
-    for (const _p of props) _propById[_p.id] = _p;
     if (!this.propDisplays) this.propDisplays = new Map();
-    const live = new Set();
+    const live = _freshSet(this, '_propLiveIds');
     for (const p of props) {
       live.add(p.id);
       let spr = this.propDisplays.get(p.id);
@@ -15640,7 +15625,11 @@ export class EntityRenderer {
         spr.texture = Texture.EMPTY;
       }
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
+      /* id -> prop, so the probe below can ask for a footprint by the same id
+         the display map is keyed on. */
+      const _propById = Object.create(null);
+      for (const _p of props) _propById[_p.id] = _p;
       _propsDrawn.length = 0;
       for (const [id, spr] of this.propDisplays) {
         if (!spr.visible) continue;
@@ -15707,7 +15696,7 @@ export class EntityRenderer {
     if (!this.foregroundLayer) return;
     const list = foregroundForZone(S.currentZone);
     if (!this.fgDisplays) this.fgDisplays = new Map();
-    const live = new Set();
+    const live = _freshSet(this, '_fgLiveIds');
     for (const f of list) {
       live.add(f.id);
       let spr = this.fgDisplays.get(f.id);
@@ -15739,7 +15728,7 @@ export class EntityRenderer {
     for (const [id, spr] of this.fgDisplays) {
       if (!live.has(id)) { spr.visible = false; spr.texture = Texture.EMPTY; }
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.__btProbe) {
       _fgDrawn.length = 0;
       for (const [id, spr] of this.fgDisplays) {
         if (!spr.visible) continue;
@@ -15858,7 +15847,7 @@ export class EntityRenderer {
 
   _updateNPCs(S, now) {
     const npcs = S.npcs || [];
-    const activeIds = new Set();
+    const activeIds = _freshSet(this, '_npcActiveIds');
     let _folkNearest = Infinity;   /* v2.3.6202: past the view's half-diagonal, the nearest townsperson (_folkSheetsStep) */
 
     for (const npc of npcs) {
@@ -16224,7 +16213,7 @@ export class EntityRenderer {
            screen, and the only honest way to check it is to read the live
            sprite: the asset could be any size and the renderer's own
            normalisation is exactly what the test needs to exercise. */
-        if (typeof window !== 'undefined' && drawn) {
+        if (typeof window !== 'undefined' && window.__btProbe && drawn) {
           _npcDrawn[npc.id] = {
             id: npc.id, name: npc.name, x: npc.x, y: npc.y,
             /* v2.3.3809: drawn live, his figure's body as drawn */
@@ -16833,21 +16822,27 @@ export class EntityRenderer {
         }
       }
       /* ghost + flash rectangles over the fill's inset region. */
-      ring.clear();
-      if (hpNewAlpha > 0.02) {
+      const _hasRingGhost = hpNewAlpha > 0.02 && ring._ghostFrac > hpFrac + 0.001;
+      const _ringFl = hpNewAlpha > 0.02 ? ((ring._flashUntil || 0) - now) : 0;
+      const _hasRingFlash = _ringFl > 0 && hpFrac > 0;
+      if (_hasRingGhost || _hasRingFlash) {
+        ring.clear();
         const inL = cx - PLAYER_HPBAR_W / 2 + PLAYER_HPBAR_W * HPBAR_IN_X;
         const inW = PLAYER_HPBAR_W * HPBAR_IN_W;
         const inT = cy - PLAYER_HPBAR_H / 2 + PLAYER_HPBAR_H * HPBAR_IN_Y;
         const inH = PLAYER_HPBAR_H * HPBAR_IN_H;
-        if (ring._ghostFrac > hpFrac + 0.001) {
+        if (_hasRingGhost) {
           ring.rect(inL + inW * hpFrac, inT, inW * (ring._ghostFrac - hpFrac), inH);
           ring.fill({ color: HP_GHOST_WHITE, alpha: 0.92 * hpNewAlpha });
         }
-        const fl = (ring._flashUntil || 0) - now;
-        if (fl > 0 && hpFrac > 0) {
+        if (_hasRingFlash) {
           ring.rect(inL, inT, inW * hpFrac, inH);
-          ring.fill({ color: 0xffffff, alpha: 0.85 * (fl / HPBAR_FLASH_MS) * hpNewAlpha });
+          ring.fill({ color: 0xffffff, alpha: 0.85 * (_ringFl / HPBAR_FLASH_MS) * hpNewAlpha });
         }
+        ring._fxDirty = true;
+      } else if (ring._fxDirty) {
+        ring.clear();
+        ring._fxDirty = false;
       }
       heartText.x = cx; heartText.y = cy;
       /* v2.3.1472 (owner: "a small 100 beneath the character hp bar and
@@ -16858,7 +16853,7 @@ export class EntityRenderer {
          object (rather than deleted) so the pooled-Text layout above
          and the fade bookkeeping stay untouched. */
       maxText.alpha = 0;
-      maxText.visible = false;
+      if (maxText.visible) maxText.visible = false;
       /* ═══ v2.3.2572: YOUR OWN HP NUMBER JOINS THE DISPLAY SCALE (§5.8 D1) ═══
          Owner: "character HP bar should read based on the new HP display
          (lower) ... same with other combat numbers."
@@ -16885,7 +16880,7 @@ export class EntityRenderer {
          Read off the Text node, not off the expression that fed it: "the call
          site was changed" and "the screen changed" are different claims, and
          the second is the one the owner is making. */
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && window.__btProbe) {
         window.__btHpReads = {
           rawHp: Math.ceil(hpCur), rawMaxHp: Math.ceil(hpMax),
           drawn: heartText.text,
