@@ -50,6 +50,10 @@ try {
     });
     assert(same, file + ' copied at original size with matching content');
   }
+  // v2.3.7170: step 12 starts on the roomier Getting hit reference.
+  assert.equal(await page.locator('#actarm-strip').getAttribute('src'), 'hit-grid-south.jpg');
+  assert.equal(await page.locator('[data-actmotion="hit"]').getAttribute('aria-pressed'), 'true');
+  const directions = { south: 'facing the viewer', southwest: "viewer\'s left", east: 'in profile', northeast: 'up and to the right', north: 'his back to the viewer' };
   for (const motion of ['swing', 'hit', 'run']) {
     const run = motion === 'run', key = run ? 'run' : 'act';
     const card = page.locator('#' + key + '-armour');
@@ -57,7 +61,35 @@ try {
     for (const dir of ['south', 'southwest', 'east', 'northeast', 'north']) {
       await card.locator('[' + (run ? 'data-runarm' : 'data-actdir') + '="' + dir + '"]').tap();
       assert.equal(await card.locator('.copy-result').first().textContent(), '');
-      await checkPicture(key + 'arm-strip', motion + '-strip-' + dir + '.jpg');
+      const file = motion + (motion === 'hit' ? '-grid-' : '-strip-') + dir + '.jpg';
+      await checkPicture(key + 'arm-strip', file);
+      assert.equal(await card.locator('#' + key + 'arm-strip-save').getAttribute('download'), 'brotown-' + file);
+      if (motion === 'hit') {
+        const geometry = await page.locator('#actarm-strip').evaluate(img => {
+          const cv = document.createElement('canvas');
+          cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+          const ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          const cells = [];
+          for (let i = 0; i < 6; i++) {
+            const a = ctx.getImageData(i % 3 * 800, (i < 3 ? 0 : 1200), 800, 1200).data;
+            let margin = 800, top = 1200, foot = 0, count = 0;
+            for (let p = 0; p < a.length; p += 4) {
+              if (Math.min(a[p], a[p + 1], a[p + 2]) > 110) continue;
+              const x = (p / 4) % 800, y = Math.floor(p / 3200);
+              margin = Math.min(margin, x, 799 - x);
+              top = Math.min(top, y); foot = y; count++;
+            }
+            cells.push({ margin, top, foot, count });
+          }
+          const size = [cv.width, cv.height];
+          cv.width = cv.height = 0;
+          return { cells, size };
+        });
+        assert.deepEqual(geometry.size, [2400, 2400]);
+        assert(geometry.cells.every(c => c.count > 20000 && c.margin >= 126 && c.top >= 100 && c.foot < 1100), JSON.stringify(geometry));
+        assert(Math.max(...geometry.cells.map(c => c.foot)) - Math.min(...geometry.cells.map(c => c.foot)) <= 3);
+      }
       if (dir === 'south') await checkPicture(key + 'arm-design', 'armour-design.jpg');
       const prompts = await card.locator('[data-copy]').all();
       assert.equal(prompts.length, 4);
@@ -65,6 +97,12 @@ try {
         const id = await btn.getAttribute('data-copy');
         const prompt = await page.locator('#' + id).textContent();
         assert(prompt.length > 70);
+        if (motion === 'hit') {
+          assert(prompt.includes(directions[dir]));
+          assert.match(prompt, /3 columns and 2 rows/);
+          assert.match(prompt, /Frames 1 to 3.*top row.*Frames 4 to 6.*bottom row/);
+          assert.doesNotMatch(prompt, /one row|sword|magenta/i);
+        } else assert.doesNotMatch(prompt, /3 columns and 2 rows/);
         await btn.tap();
         await page.waitForFunction(id => document.querySelector('[data-copy="' + id + '"]').textContent === 'Copied', id);
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt);
@@ -76,7 +114,7 @@ try {
   await page.locator('[data-picture="actarm-strip"]').tap();
   const fig = page.locator('#actarm-strip').locator('..');
   assert.match(await fig.locator('.copy-result').textContent(), /Tap Save/);
-  assert.equal(await fig.locator('a[download]').getAttribute('href'), 'hit-strip-north.jpg');
+  assert.equal(await fig.locator('a[download]').getAttribute('href'), 'hit-grid-north.jpg');
   for (const width of [320, 390, 844, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     assert(await page.evaluate(() => [...document.querySelectorAll('.refs .btn')].every(b => {

@@ -67,6 +67,14 @@
   /* v2.3.7168: put Copy and Save beside their picture, even on a narrow phone. */
   .refs figure { width:100%; min-width:0; }
   .refs img { max-height:250px; }
+  #actarm-strip { width:100%; height:auto; max-height:none; }
+  #actarm-motions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #actarm-motions .btn, #actarm-dirs .btn { padding:0 10px; font-size:15px; }
+  #actarm-dirs { gap:6px; }
+  #actarm-dirs .btn { flex:auto; }
+  #act-armour .btn.on { background:var(--brass); color:#1b140a; }
+  #act-armour .prompt + .row .btn { width:100%; }
+  #actarm-hit-help, #actarm-swing-help { color:#F3D9A2; }
   .refs figcaption { max-width:none; font-size:14px; }
   .refs .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
   .refs .btn { padding:0 10px; }
@@ -80,7 +88,7 @@
 <header>
   <h1>The new mannequin</h1>
   <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><b>Now: <a href="#act-armour">step 12, his armour on his sword swing and getting hit</a></b> (the swing facing you first, as a test). Steps 1 to 8, 10 and 11 are done: his run, his standing, his beard, his getting hit, his sword swing and his armour standing and running are in the game. Step 9, his dodge roll, is still to do.</p>
+  <p class="sub"><a href="#act-armour"><b>Step 12. Hit reaction armour</b></a> has roomier sheets for all five directions. The sword swing references are in the same step.</p>
 </header>
 
 <div class="card">
@@ -464,14 +472,12 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
 </div>
 
-<!-- v2.3.7167: step 12, his armour on his sword swing and getting hit (the owner: "Yes add step 12 for swing and hit armour"); its words in ./app.js actArmourPrompts, one motion and direction at a time; its pictures by tools/art/figure-render/run-armour-pictures.py -->
+<!-- v2.3.7170: Step 12 uses padded hit grids and the original sword strips. -->
 <div class="card" id="act-armour">
-  <h2><span class="num">12</span>His armour, swinging and getting hit</h2>
-  <p>His armour is only drawn standing and running, so in a fight it comes off him for every swing and every flinch. This step is step 11 again, on his sword swing and his getting hit. <b>Start with the swing facing you as a test</b>: send me its four pictures, and once it looks right in the game, do the rest the same way.</p>
-  <p class="mut">Gemini edits your own swing or hit picture, the one the game's was cut from, so the armour lands on each frame exactly. On the swing, the sword stays bright pink: that is how I tell the sword from him. The game draws the sword in the metal you carry.</p>
+  <h2><span class="num">12</span>Armour in combat</h2>
   <div class="row" id="actarm-motions">
-    <button class="btn on" data-actmotion="swing">Sword swing</button>
-    <button class="btn" data-actmotion="hit">Getting hit</button>
+    <button class="btn on" data-actmotion="hit">Getting hit</button>
+    <button class="btn" data-actmotion="swing">Sword swing</button>
   </div>
   <div class="row" id="actarm-dirs">
     <button class="btn on" data-actdir="south">Facing you</button>
@@ -480,14 +486,16 @@
     <button class="btn" data-actdir="northeast">Up-right</button>
     <button class="btn" data-actdir="north">Away</button>
   </div>
-  <p>Paste <b>picture 1</b> into Gemini, then <b>picture 2</b>, then <b>prompt A</b>. Paste each one before copying the next.</p>
+  <p id="actarm-hit-help">Keep the full square. Read left to right, frames 1–3 on top and 4–6 below. The white space gives the shoulder plates and boots room to extend.</p>
+  <p id="actarm-swing-help" hidden>Keep all eight frames in one row. Leave the sword bright pink so the game can separate it from the armour.</p>
+  <p>In a new Gemini chat, paste <b>picture 1</b>, then <b>picture 2</b>, then <b>prompt A</b>. Paste each before copying the next.</p>
   <div class="pics refs">
     <figure>
-      <img id="actarm-strip" src="swing-strip-south.jpg" alt="His swing or getting hit, this direction">
-      <figcaption>1. His <span id="actarm-what">sword swing</span> this direction (<span id="actarm-frames">8</span> frames): your own picture.</figcaption>
+      <img id="actarm-strip" src="hit-grid-south.jpg" alt="Six hit poses in two rows, facing you">
+      <figcaption>1. <span id="actarm-what">Hit reaction</span> · <span id="actarm-frames">6</span> frames · <span id="actarm-layout">3 columns, 2 rows</span></figcaption>
       <div class="row">
         <button type="button" class="btn brass" data-picture="actarm-strip">Copy picture 1</button>
-        <a class="btn" id="actarm-strip-save" href="swing-strip-south.jpg" download="brotown-swing-strip-south.jpg" aria-label="Save picture 1">Save</a>
+        <a class="btn" id="actarm-strip-save" href="hit-grid-south.jpg" download="brotown-hit-grid-south.jpg" aria-label="Save picture 1">Save</a>
       </div>
       <div class="copy-result" role="status"></div>
     </figure>
@@ -515,14 +523,8 @@
   <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
   <div class="prompt" id="p-actshirt"></div>
   <div class="row"><button class="btn brass" data-copy="p-actshirt">Copy prompt D</button></div>
-  <h3>A good one</h3>
-  <ul class="mut">
-    <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's. On the swing, the sword still bright pink and in his hands, untouched.</li>
-    <li>B and C: the same size as A, each piece exactly where it was in A, on white, with no sword. B has no leg armour; C has no chest or shoulder plates.</li>
-    <li>D: a plain light grey T-shirt, with nothing else changed (the swing's sword still pink).</li>
-    <li>The armour looks the same in every frame (the same plates, not redesigned frame to frame).</li>
-  </ul>
-  <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2", "keep the sword bright pink exactly as it was"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
+  <h3>Before sending</h3>
+  <p class="mut">Check that every image keeps the same canvas and frame order as picture 1. B and C should line up with A when overlaid. Keep every piece in place, including the boots. Send all four images with the direction and letter.</p>
 </div>
 
 <div class="card send">
@@ -547,6 +549,6 @@
 
 <p class="mut" style="margin-top:18px">The plan: <code>docs/CHARACTER-REMAKE-PLAN.md</code>, part 5.</p>
 </div>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=7170"></script>
 </body>
 </html>
