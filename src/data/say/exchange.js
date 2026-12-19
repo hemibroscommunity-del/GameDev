@@ -9,6 +9,7 @@ export const SAY = Object.freeze({
   'exchange.tabBuy': 'Buy',
   'exchange.tabSell': 'Sell',
   'exchange.tabOrders': 'My Orders',
+  'exchange.refresh': 'Refresh orders',
   /* the kind of gear, and the filters */
   'exchange.category': 'Category',
   'exchange.type': 'Type',

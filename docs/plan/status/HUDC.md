@@ -1,7 +1,7 @@
 card: HUDC
 branch: codex/hud-card-placement-7321
-prs: #2671 (7320, merged), HUD cards (7321)
-state: in review
+prs: #2671 (7320, merged), #2690 (7321, merged)
+state: done
 
 ## Done
 

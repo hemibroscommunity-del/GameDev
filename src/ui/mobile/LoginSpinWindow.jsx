@@ -1,3 +1,4 @@
+import { useRoomShell } from '@/ui/kit/WindowShell.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { getState } from './dash/common.js';
 import { useModalGuard } from './modalGuardBus.js';
@@ -307,6 +308,7 @@ export const LoginSpinWindow = () => {
   /* the X: while a pot is held it is NO (collect); while the wheel turns it waits */
   const xClose = () => { if (stage === 'ask') { collect(); return; } if (stage === 'done' || stage === 'dlost' || stage === 'ready' || stage === 'error' || stage === 'loading') close(); };
 
+  const mode = useRoomShell(bus.open);
   if (!bus.open) return null;
   const safe = spinSafeNow();
   const dStage = stage === 'ask' || stage === 'ddrum' || stage === 'dwaiting' || stage === 'dspinning' || stage === 'dwon' || stage === 'dlost';
@@ -318,12 +320,12 @@ export const LoginSpinWindow = () => {
   };
   const gold = { fontSize: 28, fontWeight: 900, color: '#ffd23a', textShadow: '0 2px 0 #5a2d00' };
   return (
-    <div data-login-spin={stage} style={{
+    <div data-login-spin={stage} data-wheel-layout={mode} style={{
       position: 'fixed', inset: 0, zIndex: Z, background: 'rgba(8,10,16,.82)', touchAction: 'manipulation',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: 'calc(env(safe-area-inset-top, 0px) + 8px) 10px calc(env(safe-area-inset-bottom, 0px) + 8px)', boxSizing: 'border-box',
     }}>
-      <div style={{
+      <div className={dStage ? "bt-wheel-round" : "bt-wheel-main"} style={{
         position: 'relative', width: '100%', maxWidth: 'min(94vw, 560px)', maxHeight: '100%', display: 'flex', flexDirection: 'column',
         alignItems: 'center', gap: 6, fontFamily: 'Baloo 2, Source Sans 3, sans-serif',
       }}>
@@ -339,7 +341,7 @@ export const LoginSpinWindow = () => {
             background: '#23252f', border: '5px solid #e8b52a', borderRadius: 22, boxShadow: '0 0 0 2px #7a4d00, 0 10px 30px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.45)',
           }}>
             <img src={LOGIN_SPIN_ART.dPlate} alt={say(SAY, 'loginSpin.doubleArt')} draggable={false} style={{ width: '104%', marginTop: -26, display: 'block' }} />
-            <div ref={partyEl} style={{ position: 'relative', width: 'min(86%, 46vh, 400px)', aspectRatio: '1 / 1', marginTop: -10 }}>
+            <div ref={partyEl} className="bt-wheel-art" style={{ position: 'relative', width: 'min(86%, 46vh, 400px)', aspectRatio: '1 / 1', marginTop: -10 }}>
               {/* the lit and plain wheels turn together; the lit one fades in and out over the plain one, so the lights dim and brighten */}
               <div ref={dWheelEl} data-login-double-wheel="1" style={{ position: 'absolute', inset: 0, willChange: 'transform', transform: 'rotate(' + dDeg.current + 'deg)', filter: stage === 'dwon' ? 'drop-shadow(0 0 16px #ffd23a)' : 'none' }}>
                 <img className="btls-plain" src={LOGIN_SPIN_ART.dWheelPlain} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
@@ -378,7 +380,7 @@ export const LoginSpinWindow = () => {
         ) : (
           <>
             <img src={LOGIN_SPIN_ART.title} alt={say(SAY, 'loginSpin.titleArt')} draggable={false} style={{ width: '88%', maxHeight: '14vh', objectFit: 'contain', display: 'block' }} />
-            <div ref={partyEl} style={{ position: 'relative', width: 'min(94%, 58vh, 520px)', aspectRatio: '1 / 1', flex: '0 1 auto' }}>
+            <div ref={partyEl} className="bt-wheel-art" style={{ position: 'relative', width: 'min(94%, 58vh, 520px)', aspectRatio: '1 / 1', flex: '0 1 auto' }}>
               {(stage === 'landed' || stage === 'done') && fx === 'win' && !reduced() ? <div aria-hidden="true" style={{ position: 'absolute', inset: '-22%', borderRadius: '50%', background: 'repeating-conic-gradient(rgba(255,226,120,.55) 0 7deg, transparent 7deg 22deg)', WebkitMaskImage: 'radial-gradient(circle, #000 25%, transparent 70%)', maskImage: 'radial-gradient(circle, #000 25%, transparent 70%)', animation: 'btlsRays 7s linear infinite', pointerEvents: 'none' }} /> : null}
               {/* the lit and plain wheels turn together; the lit one fades in and out over the plain one, so the lights dim and brighten */}
               <div ref={wheelEl} data-login-spin-wheel="1" style={{ position: 'absolute', inset: 0, willChange: 'transform', transform: 'rotate(' + mDeg.current + 'deg)', animation: stage === 'landed' ? 'btlsGlow .6s ease-in-out 3' : 'none' }}>

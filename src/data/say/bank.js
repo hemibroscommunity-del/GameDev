@@ -25,6 +25,7 @@ export const SAY = Object.freeze({
   'bank.amount': 'Amount',
   'bank.amountLabel': '{label} amount',
   'bank.ok': 'OK',
+  'bank.done': 'Done',
   'bank.putIn': 'Put in',
   'bank.takeOut': 'Take out',
   /* the vault: what it is for, or why it is shut */

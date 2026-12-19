@@ -1,3 +1,4 @@
+import { useRoomShell } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor, COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
 import { BT_AUDIO, GAMBLE_MIN_BET, JACKPOT_MIN_DEPOSIT, createDefaultCompStats } from '@/data/index.js';
@@ -85,6 +86,7 @@ export function GamblePanel(props) {
      (the InspectPlayerPanel pattern): the fade shows ONLY while more
      content exists below the fold, so the Gambling Stats rows are
      visibly reachable by scrolling on short phones. */
+  const mode = useRoomShell();
   var _sf = React.useState(false);
   var showFade = _sf[0],
     setShowFade = _sf[1];
@@ -95,8 +97,8 @@ export function GamblePanel(props) {
   }, []);
   React.useEffect(function () {
     measureFade();
-  }, [rpgState, measureFade]);
-  return React.createElement("div", { style: _objectSpread(_objectSpread({}, LS_WRAP), {}, { display: 'flex', flexDirection: 'column', maxHeight: '100%' }) /* v2.3.1235: state-correction §10 — flex column: fixed header + ONE scroll body */ },
+  }, [rpgState, measureFade, mode]);
+  return React.createElement("div", { "data-town": mode, "data-den": "", style: _objectSpread(_objectSpread({}, LS_WRAP), {}, { display: 'flex', flexDirection: 'column', maxHeight: '100%' }) /* v2.3.1235: state-correction §10 — flex column: fixed header + ONE scroll body */ },
     /* v2.3.3140: the free daily spin leads the window (DailySpin.jsx) --
        the day's reward lives here now, not in a window at login */
     /* v2.3.3481: the 2026-10-19 UI review -- the subtitle promised coin
@@ -110,6 +112,7 @@ export function GamblePanel(props) {
       style: _objectSpread(_objectSpread({}, LS_BODY), {}, { overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, paddingBottom: 12 })
     },
       React.createElement(DailySpin, null) /* v2.3.3140: renders nothing against a worker without caps.dailyspin */,
+      React.createElement("div", { className: "bt-den-paid" },
       React.createElement("div", {
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }
       }, React.createElement("span", {
@@ -356,7 +359,7 @@ export function GamblePanel(props) {
           fontWeight: 700,
           textAlign: 'right'
         }
-      }, say(SAY, 'gamble.statGold', { gold: (((_rpgState$_compStats7 = rpgState._compStats) === null || _rpgState$_compStats7 === void 0 ? void 0 : _rpgState$_compStats7.totalGambleWon) || 0) - (((_rpgState$_compStats8 = rpgState._compStats) === null || _rpgState$_compStats8 === void 0 ? void 0 : _rpgState$_compStats8.totalGambleLost) || 0) })))),
+      }, say(SAY, 'gamble.statGold', { gold: (((_rpgState$_compStats7 = rpgState._compStats) === null || _rpgState$_compStats7 === void 0 ? void 0 : _rpgState$_compStats7.totalGambleWon) || 0) - (((_rpgState$_compStats8 = rpgState._compStats) === null || _rpgState$_compStats8 === void 0 ? void 0 : _rpgState$_compStats8.totalGambleLost) || 0) }))))),
       React.createElement("div", {
         /* v2.3.1235: state-correction §10 — sticky 24px bottom fade
            (last child of the scroll body); the gradient resolves to

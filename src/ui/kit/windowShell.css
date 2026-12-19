@@ -218,3 +218,306 @@
     [data-craft-shell="columns"] [data-farm-row] { padding-block: 4px !important; gap: 4px !important; }
   }
 }
+
+/* v2.3.7342. Town rooms already own their backdrop, sign and Close.
+   Keep the card inside the space left by the HUD and dashboard. */
+.bt-market-picks { display: contents; }
+@supports selector(:has(*)) {
+  .bt-inspect-card:has(> [data-town]) {
+    display: flex; flex-direction: column;
+    overflow: hidden !important; mask-image: none !important; -webkit-mask-image: none !important;
+  }
+  .bt-inspect-card:has(> [data-town]) > .bt-inspect-closebar {
+    position: absolute; right: 20px; top: 20px;
+  }
+  .bt-inspect-card:has(> [data-town="columns"]) {
+    width: min(700px, calc(100% - 20px)) !important;
+  }
+  .bt-inspect-card:has(> [data-town="stacked"]) {
+    width: min(476px, calc(100% - 20px)) !important;
+  }
+  .bt-inspect-card > [data-town] {
+    min-width: 0; min-height: 0; overflow: hidden;
+  }
+  [data-town] :is(.bt-bank-info, .bt-bank-actions, .bt-market-picks, .bt-market-book) {
+    min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
+    overscroll-behavior: contain; scrollbar-width: thin; overflow-wrap: anywhere;
+  }
+  @media (max-height: 730px) {
+    .bt-inspect-card[data-room]:has(> [data-town="stacked"]) { --room-stage: clamp(44px, 50vh - 228px, 134px); }
+  }
+
+  /* All of a balance moves on one tap of All. Separate those three
+     immediate actions from a typed amount and the brass OK. */
+  [data-town][data-bank-vault] { display: flex; flex-direction: column; }
+  [data-town] .bt-bank-actions { padding: 0 12px 12px; }
+  [data-town] .bt-bank-info { display: block; flex: none; }
+  [data-town] .bt-bank-funds { display: flex; flex-direction: column; padding: 8px 12px 0 !important; }
+  [data-town] .bt-bank-balances { margin-bottom: 5px !important; }
+  [data-town] [data-bank-row] > :first-child { font-size: 13px !important; color: #f4f0e7 !important; font-weight: 700; }
+  [data-town] [data-bank-row] > :last-child { min-width: 0; gap: 5px !important; }
+  [data-town] [data-bank-row] :is(button,input) {
+    box-sizing: border-box; min-width: 44px !important; min-height: 44px !important; padding: 0 6px !important;
+  }
+  [data-town] [data-bank-typed] { font-size: 16px !important; text-align: right; }
+  [data-town] [data-bank-chip="all"] { margin-right: 6px; }
+  [data-town] .bt-bank-cash { padding: 7px !important; }
+  [data-town] .bt-bank-cash > :first-child { margin-top: 0 !important; }
+  [data-town="stacked"][data-bank-vault] { overflow-y: auto !important; }
+  [data-town="stacked"] .bt-bank-actions { overflow: visible; flex: none; padding-top: 2px; }
+  [data-town="stacked"] .bt-bank-info > :first-child { padding-block: 7px !important; }
+  [data-town="stacked"] .bt-bank-terms { font-size: 12px !important; line-height: 1.25 !important; margin-bottom: 6px !important; }
+  @media (max-width: 359px) {
+    [data-town="stacked"] .bt-bank-actions { padding-inline: 5px; }
+    [data-town] [data-bank-row] > :last-child { gap: 3px !important; }
+    [data-town] [data-bank-typed] { padding-inline: 2px !important; }
+  }
+  [data-town="columns"][data-bank-vault] {
+    display: grid; grid-template: minmax(0,1fr) / minmax(0, 31%) minmax(0,1fr);
+  }
+  [data-town="columns"] .bt-bank-info { background: #23353b; }
+  [data-town="columns"] .bt-bank-info > :first-child { padding: 5px 10px !important; }
+  [data-town="columns"] .bt-bank-funds { padding: 6px 8px !important; }
+  [data-town="columns"] .bt-bank-balances > div {
+    flex-direction: column; align-items: stretch !important; gap: 4px !important;
+  }
+  [data-town="columns"] .bt-bank-balances > div > span {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  }
+  [data-town="columns"] .bt-bank-actions { padding: 8px 54px 10px 8px; }
+  [data-town="columns"] [data-bank-row] {
+    display: grid; align-items: center; grid-template-columns: 61px minmax(0,1fr); gap: 4px;
+  }
+  [data-town="columns"] [data-bank-row] > :first-child { margin-bottom: 0 !important; }
+  @media (max-width: 690px), (max-height: 350px) {
+    [data-town="columns"][data-bank-vault] { grid-template-columns: minmax(0,27%) minmax(0,1fr); }
+    [data-town="columns"] .bt-bank-actions { padding: 5px 49px 4px 4px; }
+    [data-town="columns"] [data-bank-row] { grid-template-columns: 48px minmax(0,1fr); }
+    [data-town="columns"] [data-bank-row] > :last-child { gap: 3px !important; }
+    [data-town="columns"] .bt-bank-cash { padding: 4px !important; }
+    [data-town="columns"] .bt-bank-gold-label { display: none; }
+    [data-town="columns"] .bt-bank-funds { padding: 6px 4px !important; }
+    [data-town="columns"] .bt-bank-balances { padding: 4px !important; }
+    [data-town="columns"] .bt-bank-balances span { font-size: 12px !important; }
+  }
+
+  /* Keep the quoted amount in the order button, directly below the
+     editable price. Filters, the stash and the order book can scroll. */
+  [data-town][data-market] {
+    display: grid; grid-template-columns: minmax(0,1fr); padding: 0 !important;
+    grid-template-rows: minmax(0,1fr) minmax(52px,.44fr) auto auto;
+    height: 670px;
+  }
+  [data-town] .bt-market-picks { display: flex; flex-direction: column; padding: 8px 10px; }
+  [data-town] .bt-market-picks > * { flex: none; }
+  [data-town] .bt-market-picks button { overflow-wrap: normal; }
+  [data-town] .bt-market-options { flex-wrap: wrap; }
+  [data-town] .bt-market-stock { order: -1; }
+  [data-town] [data-market-stock] { max-width: 100%; overflow-wrap: anywhere; }
+  [data-town] .bt-market-title { order: -3; min-height: 36px; }
+  [data-town] .bt-market-tabs { order: -2; margin-bottom: 6px !important; }
+  [data-town] .bt-market-wallet { order: -1; }
+  [data-town] [data-market-auction] { order: 1; }
+  [data-town] .bt-market-book { padding: 5px 12px; background: #19282d; border-top: 1px solid #34484e; }
+  [data-town] .bt-market-price { padding: 6px 12px; margin: 0 !important; background: #263940; }
+  [data-town] .bt-market-price > :first-child { max-width: 100px; color: #c6d3cf !important; }
+  [data-town] [data-market-input] { box-sizing: border-box; min-width: 74px; padding: 0 5px !important; }
+  [data-town] [data-market-place] { width: auto !important; margin: 0 10px 8px !important; }
+  [data-town][data-market="orders"] { grid-template-rows: auto minmax(0,1fr); }
+  [data-town="columns"][data-market] {
+    grid-template-columns: minmax(0,42%) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto auto;
+  }
+  [data-town="columns"] .bt-market-picks { grid-area: 1 / 1 / -1 / 2; background: #23353b; }
+  [data-town="columns"] .bt-market-book { grid-area: 1 / 2; padding-right: 54px; border: 0; }
+  [data-town="columns"] .bt-market-price { grid-area: 2 / 2; }
+  [data-town="columns"] [data-market-place] { grid-area: 3 / 2; }
+  [data-town="columns"][data-market="orders"] .bt-market-book { grid-row: 1 / -1; }
+  @media (max-height: 379px) {
+    [data-town="columns"][data-market] {
+      grid-template-columns: minmax(0,39%) minmax(0,30%) minmax(0,1fr);
+      grid-template-rows: minmax(0,1fr) auto;
+    }
+    [data-town="columns"] .bt-market-book { grid-column: 2 / -1; }
+    [data-town="columns"] .bt-market-price { padding: 5px; gap: 3px !important; }
+    [data-town="columns"] .bt-market-price > :is(img, span) { display: none; }
+    [data-town="columns"] .bt-market-price > :first-child { letter-spacing: 0 !important; }
+    [data-town="columns"] [data-market-place] { grid-area: 2 / 3; margin: 5px !important; padding: 2px !important; }
+  }
+  /* iOS can pan while the numeric keyboard opens. Keep the focused field
+     in the tree and put its row at the visual viewport's current top. */
+  .bt-inspect-card:has(> [data-town="keyboard"]) {
+    position: absolute; inset: 0 0 auto; margin: auto; padding: 0; width: min(656px, 98%) !important;
+    border: 0; background: transparent !important; overflow: visible !important;
+  }
+  .bt-inspect-card:has(> [data-town="keyboard"]) > :is(.bt-room,.bt-inspect-closebar) { display: none; }
+  .bt-inspect-card[data-building-panel] > [data-town="keyboard"] {
+    position: absolute; inset: var(--town-top) 0 auto; margin: 0 !important;
+    display: flex !important; flex-direction: row; height: auto; background: #1e2e34 !important;
+    align-items: center; padding: 6px !important; gap: 5px;
+  }
+  [data-town="keyboard"] :is(.bt-bank-info,.bt-market-picks,.bt-market-book,[data-bank-chip]),
+  [data-town="keyboard"] .bt-bank-actions > :not(:has([data-town-current])),
+  [data-town="keyboard"] :is(.bt-bank-cash,[data-bank-pick]) > :not([data-town-current]),
+  [data-town="keyboard"] .bt-market-price > :is(img,span) { display: none !important; }
+  [data-town="keyboard"] :is(.bt-bank-actions,.bt-bank-cash,[data-bank-pick]) { display: contents; }
+  [data-town="keyboard"] [data-bank-pick] .bt-bank-item-name {
+    display: block !important; flex: 0 1 auto; max-width: min(28%, calc(100% - 250px)); white-space: nowrap;
+    text-overflow: ellipsis; overflow: hidden;
+  }
+  [data-town="keyboard"] :is([data-town-current],.bt-market-price) {
+    flex: 1; min-width: 0; display: flex; align-items: center; margin: 0 !important; padding: 0 !important; gap: 5px;
+  }
+  [data-town="keyboard"] [data-town-current] > :last-child { flex: 1; }
+  [data-town="keyboard"] [data-bank-typed] { padding-inline: 3px !important; }
+  [data-town="keyboard"] .bt-market-price > :first-child { max-width: 90px; letter-spacing: 0 !important; }
+  [data-town="keyboard"] [data-market-place] { margin: 0 !important; max-width: 38%; padding: 0 4px !important; }
+  [data-town="keyboard"] [data-town-done] {
+    flex: none; min-height: 44px; min-width: 48px; border: 1px solid #697c80; background: #293b41;
+    color: #f4f0e7; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 8px;
+  }
+  [data-town="stacked"] .bt-market-book { grid-row: 2; }
+  [data-town="stacked"] .bt-market-picks { grid-row: 1; }
+  [data-town] .bt-market-wallet > span:first-of-type { white-space: nowrap; flex: none; }
+  @media (max-height: 730px) {
+    [data-town="stacked"] .bt-bank-gold-label { display: none; }
+    [data-town="stacked"] .bt-bank-info > :first-child { padding-block: 3px !important; }
+    [data-town="stacked"] .bt-bank-funds { padding: 4px 6px 0 !important; }
+    [data-town="stacked"] .bt-bank-balances { padding: 4px !important; }
+    [data-town="stacked"] .bt-bank-balances > div { gap: 3px !important; }
+  }
+  @media (max-height: 610px) {
+    .bt-inspect-card[data-room]:has(> [data-town="stacked"]) { --room-stage: 46px; }
+  }
+}
+
+/* Keep the original order and one live wheel when switching orientations. */
+.bt-arena-join, .bt-den-paid, .bt-ace-stage, .bt-ace-stake { display: contents; }
+@supports selector(:has(*)) {
+  [data-town][data-arena-state] { overflow-y: auto; touch-action: pan-y; }
+  [data-town] .bt-arena-join { display: grid; }
+  [data-town] .bt-arena-rules { order: 1; line-height: 1.4 !important; font-size: 13px !important; }
+  [data-town="columns"][data-arena-state] { padding: 10px 54px 10px 12px !important; }
+  [data-town="columns"] .bt-arena-join {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 43%); column-gap: 14px; align-items: start;
+  }
+  [data-town="columns"] .bt-arena-title { grid-area: 1 / 1; }
+  [data-town="columns"] .bt-arena-fee { grid-area: 1 / 2; }
+  [data-town="columns"] [data-arena-enter] { grid-area: 2 / 2; }
+  [data-town="columns"] [data-arena-short] { grid-area: 3 / 2; }
+  [data-town="columns"] .bt-arena-rules { grid-area: 2 / 1 / 5; }
+
+  /* The Den has two different games. Only split when the worker offers
+     the daily one. Its action and the separate paid odds stay together
+     with their own section, even on a 320px-tall phone. */
+  [data-town="columns"][data-den] { max-height: none !important; }
+  [data-town="columns"][data-den] > :first-child { padding: 5px 54px 5px 10px !important; }
+  [data-town="columns"][data-den] .ls-scrollbody:has(> [data-daily-spin]) {
+    display: grid; grid-template: minmax(0,1fr) / minmax(0,51%) minmax(0,1fr);
+    padding: 0 !important; overflow: hidden !important;
+  }
+  [data-town="columns"] .ls-scrollbody:has(> [data-daily-spin]) > [aria-hidden] { display: none; }
+  [data-town="columns"] [data-daily-spin],
+  [data-town="columns"] [data-daily-spin] + .bt-den-paid {
+    display: block; padding: 8px 10px !important; margin: 0 !important; min-height: 0;
+    overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
+  }
+  [data-town="columns"] [data-daily-spin] {
+    background: #23353b; display: flex; flex-direction: column;
+  }
+  [data-town="columns"] [data-daily-spin] > * { flex: none; }
+  [data-town="columns"] [data-daily-spin] > :first-child { order: -2; }
+  [data-town="columns"] [data-daily-spin] > :is([data-spin-btn],:has(> [data-spin-take])) { order: -1; }
+  [data-town="columns"] [data-daily-spin] + .bt-den-paid { padding-right: 16px !important; }
+  [data-town="columns"] [data-daily-spin] > :has([data-spin-wheel]) > :first-child { zoom: .65; }
+  @media (max-height: 350px) {
+    [data-town="columns"][data-den] > :first-child { padding-block: 2px !important; }
+    [data-town="columns"] [data-daily-spin] { padding: 4px 6px !important; }
+    [data-town="columns"] [data-spin-double] { font-size: 12px !important; letter-spacing: 0 !important; }
+    [data-town="columns"] [data-daily-spin] > :has(> [data-spin-take]) { margin-top: 4px !important; }
+    [data-town="columns"] [data-daily-spin] + .bt-den-paid > :first-child { margin-right: 34px; }
+  }
+  @media (max-height: 650px) {
+    [data-town="stacked"][data-den] > :first-child { padding-block: 5px !important; }
+    [data-town="stacked"][data-den] .ls-scrollbody { padding-top: 7px !important; }
+    [data-town="stacked"] [data-daily-spin] > :has([data-spin-wheel]) > :first-child { zoom: .77; }
+  }
+  [data-town="columns"] [data-daily-spin] + .bt-den-paid > :first-child { margin-bottom: 5px !important; }
+
+  /* The daily summary and No man's land rules are reading windows. */
+  [data-reward-layout] [data-daily-close],
+  [data-infopopup-card]:has([data-town-rules]) [data-infopopup-close] { min-height: 44px; }
+  [data-reward-layout="columns"] [data-daily-card]:has([data-daily-spinrow]) { max-width: 650px !important; }
+  [data-reward-layout="columns"] .bt-reward-today:has([data-daily-spinrow]) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px;
+  }
+  [data-reward-layout="columns"] [data-daily-spinrow] { grid-area: 1 / 2 / 3; margin-top: 0 !important; }
+  [data-reward-layout="columns"] .bt-reward-today > :nth-child(n+4) { grid-column: 1 / -1; }
+  [data-infopopup-card]:has([data-town-rules]) [data-infopopup-x] {
+    top: 0 !important; right: 0 !important; width: 44px !important; height: 44px !important;
+  }
+  [data-infopopup-card]:has([data-town-rules]) [data-infopopup-title] { padding-right: 36px !important; }
+  @media (orientation: landscape) and (max-height: 599px) and (min-width: 500px) {
+    [data-infopopup-card]:has([data-town-rules]) { max-width: 650px !important; }
+    [data-town-rules] { display: grid; grid-template-columns: 34% minmax(0,1fr); gap: 12px; }
+    [data-town-rules] > :first-child { padding-right: 10px; border-right: 1px solid #405258; }
+  }
+}
+
+/* Whole wheels, including the pointers. The round has its own plate,
+   risk message and choices. Both layouts retain the existing refs. */
+[data-wheel-layout] [data-login-spin-close] { z-index: 2; }
+[data-wheel-layout] :is([data-login-yes],[data-login-no]) { min-height: 44px; }
+[data-wheel-layout="columns"] :is(.bt-wheel-main,.bt-wheel-round) { max-width: 720px !important; }
+[data-wheel-layout="columns"] :is(.bt-wheel-main,[data-login-double]) {
+  display: grid !important; grid-template-columns: minmax(0,46%) minmax(0,1fr);
+  align-content: center; justify-items: center; padding: 12px !important; box-sizing: border-box;
+}
+[data-wheel-layout="columns"] .bt-wheel-art {
+  grid-column: 1; grid-row: 1 / span 5; width: min(100%, 76vh) !important; margin: 0 !important;
+}
+[data-wheel-layout="stacked"] .bt-wheel-main > img { max-width: calc(100% - 90px); }
+[data-wheel-layout="stacked"] [data-login-double] > img { width: calc(100% - 68px) !important; margin-top: -8px !important; }
+[data-wheel-layout="columns"] .bt-wheel-main > img { align-self: end; margin: 0 !important; }
+[data-wheel-layout="columns"] .bt-wheel-main > :last-child { align-self: start; text-align: center; }
+[data-wheel-layout="columns"] .bt-wheel-main .bt-wheel-art { grid-row: 1 / span 2; }
+[data-wheel-layout="columns"] [data-login-double] { text-align: center; max-height: 100%; overflow-y: auto;
+  grid-template-rows: 1fr auto auto auto 1fr; align-content: start; }
+[data-wheel-layout="columns"] [data-login-double] > img {
+  width: 80% !important; object-fit: contain; max-height: 14vh; margin: 0 !important; align-self: end;
+}
+[data-wheel-layout="columns"] [data-login-double] > :last-child { grid-row: 5; grid-column: 2; align-self: start; }
+[data-wheel-layout="columns"] [data-login-fifty] { grid-row: 4; grid-column: 2; }
+[data-wheel-layout="columns"] :is([data-login-yes],[data-login-no]) img { max-height: 16vh; object-fit: contain; }
+
+/* Ace's gold tab. Keep the stake, both outcomes and Flip on the same side.
+   The coin still travels the whole arc of its original frame. */
+[data-ace-layout] :is(.bt-ace-chips button,[data-ace-go],[data-ace-tab]) { min-height: 44px; }
+@media (max-height: 640px) {
+  [data-ace-layout="stacked"] .bt-ace-coinwell { height: 72px !important; }
+  [data-ace-layout="stacked"] .bt-ace-coin { flex: none; transform: scale(.52); }
+  [data-ace-layout="stacked"] .bt-ace-stage > :first-child { font-size: 13px !important; margin-bottom: 6px !important; }
+  [data-ace-layout="stacked"] .bt-ace-gold { padding: 8px 10px !important; }
+}
+[data-ace-layout="columns"] > div { max-width: 714px !important; }
+[data-ace-layout="columns"] > div > :first-child { padding: 4px 10px !important; }
+[data-ace-layout="columns"] > div > :first-child > img { width: 44px !important; height: 44px !important; }
+[data-ace-layout="columns"] .bt-ace-gold {
+  display: grid; grid-template-columns: minmax(0,41%) minmax(0,1fr); gap: 12px;
+  padding: 8px 12px 12px !important; touch-action: pan-y;
+}
+[data-ace-layout="columns"] :is(.bt-ace-stage,.bt-ace-stake) { display: block; }
+[data-ace-layout="columns"] .bt-ace-stage > :first-child {
+  font-size: 13px !important; line-height: 1.35 !important; margin-bottom: 6px !important;
+}
+[data-ace-layout="columns"] .bt-ace-stake > * { margin-bottom: 6px !important; }
+[data-ace-layout] .bt-ace-chips button { padding-inline: 3px !important; }
+[data-ace-layout="columns"] [data-ace-go] { padding-block: 8px !important; }
+[data-ace-layout="columns"] .bt-ace-stake > :nth-child(3) > div { padding: 5px !important; }
+
+@media (max-height: 350px) {
+  [data-ace-layout="columns"] .bt-ace-gold { padding-block: 4px !important; }
+  [data-ace-layout="columns"] .bt-ace-chips button { padding-block: 2px !important; line-height: 1.1; }
+  [data-ace-layout="columns"] .bt-ace-stake > * { margin-bottom: 3px !important; }
+  [data-ace-layout="columns"] .bt-ace-stake > :nth-child(3) > div { padding-block: 2px !important; }
+}

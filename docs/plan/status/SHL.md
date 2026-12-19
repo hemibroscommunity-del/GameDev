@@ -1,7 +1,7 @@
 card: SHL
-branch: codex/crafting-windows-7341
-prs: #2676 (7340, merged), crafting windows (7341)
-state: in review
+branch: codex/town-windows-7342
+prs: #2676 (7340, merged), #2691 (7341, merged), town windows (7342)
+state: ready
 
 ## Done
 - PR 1 (tag 7340): the window shell (`src/game/shellLayout.js` + suite `shell-layout`, `src/ui/kit/WindowShell.jsx` + `windowShell.css`, the kept visible-viewport reader `src/ui/kit/visibleViewport.js`, a new approved way in the layout guard and its line in `docs/specs/layout-reads.md`); the item card (137) in it: stacked upright beside its tile, two columns sideways, the keyboard bar while typing the price on a touch screen; 44 px field, steppers and actions; Drop the danger tone (141, `itemActions.js`); `?shell=0`; phone test `mp-shellcard`.
@@ -10,9 +10,11 @@ state: in review
 
 - PR 2 (7341) uses the window shell's mode in the existing building card. It keeps the room, the dashboard clearance and one Close. Gem Works, Forge, Woodworker, Cookhouse and Feed & Seed share the landscape layout. The room sign stays on short portrait phones. The shell switch also covers these windows.
 - Run `node tools/qa/craft-windows.mjs` from the root. It uses the real panels inside a copy of the building card with an offline player and a recording transport. A physical Safari pass is still useful for the safe area, rotation and swiping.
+- PR 3 (7342) covers Bank, Marketplace, Gambling Den, Daily Rewards, the login wheel, Arena sign-up, Ace’s Gold tab and the No man’s land rules. The room keeps one Close. Typing on touch screens keeps the original amount field mounted above the keyboard. Done dismisses the keyboard. The original controls still send transfers and orders.
+- Run `node tools/qa/town-windows.mjs` from the root. The offline fixture exercises the real components at phone, tablet and desktop sizes. It checks touch targets before scrolling, a panned visual viewport, both Marketplace sides, a selected stack, a single recorded withdrawal, both wheel choices and `?shell=0`. It never contacts a game server.
 
 ## Next
-- PR 3 (7342) covers the other town windows. Check the bank and store first on a short landscape phone.
+- Check on physical iPhone Safari with the keyboard open, including rotation. Gear’s More menu still belongs to SHT (below).
 
 ## Found
 - `tools/qa/ui-review/states.mjs` `item-card` has two `after:` keys (the second wins; the card is never closed after the shot).

@@ -1,3 +1,4 @@
+import { useTownEditor } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor, COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
 import { BLACKSMITH_TIERS, ELEMENTS, MKT_CATEGORIES, MKT_TIERS, MKT_WOOD_TIERS, WEAPON_TYPES, WOODWORKING_TIERS, estimateMktPrice } from '@/data/index.js';
@@ -10,6 +11,69 @@ import { cue } from '@/game/eventSounds.js';   /* v2.3.3434: the market's moment
 import { act } from '@/game/actions.js';   /* v2.3.5191: the page's requests leave through the action door (card K PR 7) */
 import { SAY } from '@/data/say/exchange.js';   /* v2.3.6356: its words, in the one table (docs/specs/player-words.md, W1) */
 import { say } from '@/game/say.js';
+// v2.3.7342. Sell still uses the same stash index. Put the shelf with
+// the other choices so it cannot push the price or submit button away.
+function marketShelf({
+  rpgState, mktSellItem, setMktSellItem, setMktCategory, setMktSubtype,
+  setMktTier, setMktElement1, setMktElement2,
+}) {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: 'bt-market-stock',
+    style: {
+      fontSize: 11,
+      fontWeight: 700 /* v2.3.1235: batch-3 rollout — 11/700 .14em muted headers */,
+      textTransform: 'uppercase',
+      letterSpacing: '.14em',
+      color: '#8D9B98',
+      marginBottom: 4
+    }
+  }, say(SAY, 'exchange.selectItem')), /*#__PURE__*/React.createElement("div", {
+    className: 'bt-market-stock',
+    style: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 3,
+      marginBottom: 6
+    }
+  }, (rpgState.weaponStash || []).map(function (sw, i) {
+    var _WEAPON_TYPES$sw$type;
+    if (sw && sw.unrevealed) return null; /* v2.3.4012: a "?" is revealed before it is sold (game/revealBag.js) */
+    var sel = mktSellItem === i;
+    return /*#__PURE__*/React.createElement("button", {
+      key: i, 'data-market-stock': i, 'aria-pressed': sel,
+      onClick: function onClick() {
+        setMktSellItem(i);
+        setMktCategory('weapon');
+        setMktSubtype(sw.type);
+        if (sw.gearBase) setMktTier(sw.gearBase);
+        setMktElement1(sw.element1 || null);
+        setMktElement2(sw.element2 || null);
+      },
+      /* v2.3.1235: batch-3 rollout — stash chips adopt the corrected
+         chip recipe (brass-soft fill + brass edge when selected, line
+         border + secondary text idle) and the 44px hitbox floor. */
+      style: {
+        minHeight: 44,
+        padding: '4px 10px',
+        borderRadius: 8,
+        fontSize: 12,
+        fontWeight: 600,
+        border: '1px solid ' + (sel ? '#D8AA58' : 'rgba(229,237,233,.20)'),
+        background: sel ? 'rgba(216,170,88,.15)' : 'transparent',
+        color: sel ? '#D8AA58' : '#B6C1BE',
+        cursor: 'pointer',
+        fontFamily: 'inherit'
+      }
+    }, ((_WEAPON_TYPES$sw$type = WEAPON_TYPES[sw.type]) === null || _WEAPON_TYPES$sw$type === void 0 ? void 0 : _WEAPON_TYPES$sw$type.emoji) || '⚔️', " ", sw.name);
+  }), (!rpgState.weaponStash || rpgState.weaponStash.length === 0) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: '#8D9B98',
+      fontStyle: 'italic'
+    }
+  }, say(SAY, 'exchange.stashEmpty'))));
+}
+
 /* === ExchangePanel — buildingPanel === 'exchange' sub-panel === */
 /* v2.3.876: extracted verbatim from the buildingPanel === 'exchange'
    clause in BroTown.jsx (the player marketplace: buy/sell orders,
@@ -20,7 +84,17 @@ import { say } from '@/game/say.js';
    (byte-identical to BroTown's local var); async/regenerator + spread/
    slice babel helpers imported; hoisted optional-chaining temps declared
    locally. encodeURIComponent and fetch are browser globals. */
+// The order panel also renders without a document. In that case the price
+// field has no visual viewport or keyboard, and keeps its native controls.
+const usePriceEditor = typeof document === 'undefined'
+  ? () => ({ bind: () => ({}), done: () => null })
+  : useTownEditor;
+
 export function ExchangePanel(props) {
+  /* v2.3.7342. Keep the quoted price with the original Place button
+     while browsing a long list. No change to the order or its guard. */
+  const editor = usePriceEditor();
+  const priceField = editor.bind('price');
   var rpgState = props.rpgState,
     stateRef = props.stateRef,
     setRpgState = props.setRpgState,
@@ -105,9 +179,11 @@ export function ExchangePanel(props) {
     marginBottom: 4
   };
   var LS_DIV235 = '1px solid rgba(229,237,233,.11)';
+  const stock = mktMode === 'sell' && marketShelf(props);
   return React.createElement("div", {
+    'data-town': editor.mode, 'data-market': mktMode,
     style: {
-      margin: -20,
+      ...editor.style, margin: -20,
       /* v2.3.1235: Checkpoint B — +16px bottom breathing room so the last
          order-book row never ends flush against the modal edge. */
       padding: '16px 14px 32px',
@@ -116,7 +192,8 @@ export function ExchangePanel(props) {
       textAlign: 'left',
       fontFamily: "'Source Sans 3',sans-serif"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { className: 'bt-market-picks' },
+  /*#__PURE__*/React.createElement("div", { className: 'bt-market-title',
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -152,7 +229,7 @@ export function ExchangePanel(props) {
      setter actually being passed, so it cannot appear as a button that does
      nothing. */
   (storeEnabled() && setBuildingPanel) ? /*#__PURE__*/React.createElement("button", {
-    type: 'button',
+    type: 'button', 'data-market-auction': '',
     onClick: function onClick() { setBuildingPanel('store'); },
     /* v2.3.3481: the 2026-10-19 UI review -- a way to another window wore
        brass, which Lantern Slate keeps for selection and the one main action
@@ -172,7 +249,7 @@ export function ExchangePanel(props) {
      /*#__PURE__*/React.createElement("span", {
        style: { fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0, color: '#B6C1BE' }
      }, say(SAY, 'exchange.auctionHint'))) : null,
-  /*#__PURE__*/React.createElement("div", {
+  /*#__PURE__*/React.createElement("div", { className: 'bt-market-wallet',
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -208,7 +285,7 @@ export function ExchangePanel(props) {
      say this is an order book: orders rest per KIND of gear (tier, type,
      elements), buy and sell alike last 24h (market.js ORDER_EXPIRY), and an
      expired or cancelled one is refunded through the mail (_creditPlayer). */
-  say(SAY, 'exchange.walletHint'))), /*#__PURE__*/React.createElement("div", {
+  say(SAY, 'exchange.walletHint'))), /*#__PURE__*/React.createElement("div", { className: 'bt-market-tabs',
     style: {
       display: 'flex',
       gap: 2,
@@ -225,7 +302,7 @@ export function ExchangePanel(props) {
       label = _ref120[1];
     /* v2.3.1232: segmented tab — active #2B3940 + 2px brass bottom edge */
     return /*#__PURE__*/React.createElement("button", {
-      key: id,
+      key: id, 'data-market-tab': id, 'aria-pressed': mktMode === id,
       onClick: function onClick() {
         return setMktMode(id);
       },
@@ -255,6 +332,7 @@ export function ExchangePanel(props) {
       marginBottom: 4
     }
   }, say(SAY, 'exchange.category')), /*#__PURE__*/React.createElement("div", {
+    className: 'bt-market-options',
     style: {
       display: 'flex',
       gap: 4,
@@ -298,6 +376,7 @@ export function ExchangePanel(props) {
       marginBottom: 4
     }
   }, say(SAY, 'exchange.type')), /*#__PURE__*/React.createElement("div", {
+    className: 'bt-market-options',
     style: {
       display: 'flex',
       gap: 4,
@@ -506,7 +585,9 @@ export function ExchangePanel(props) {
       cursor: 'pointer',
       fontFamily: 'inherit'
     }
-  }, say(SAY, 'exchange.done'))), /*#__PURE__*/React.createElement("div", {
+  }, say(SAY, 'exchange.done'))), editor.mode && stock)),
+  mktMode !== 'orders' && React.createElement(React.Fragment, null,
+  /*#__PURE__*/React.createElement("div", { className: 'bt-market-price',
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -530,6 +611,8 @@ export function ExchangePanel(props) {
      game's own formula of the kind's value (estimateMktPrice), not market
      history, so it says "value". */
   say(SAY, mktMode === 'buy' ? 'exchange.maxPay' : 'exchange.askPrice')), /*#__PURE__*/React.createElement("input", {
+    ...priceField, 'data-market-input': '', inputMode: editor.mode ? 'numeric' : undefined,
+    'aria-label': say(SAY, mktMode === 'buy' ? 'exchange.maxPay' : 'exchange.askPrice'),
     type: "number",
     min: 1,
     max: 99999,
@@ -575,59 +658,8 @@ export function ExchangePanel(props) {
       fontVariantNumeric: 'tabular-nums',
       marginLeft: 'auto'
     }
-  }, say(SAY, 'exchange.estimate', { gold: estimateMktPrice(mktTier, mktSubtype) }))), mktMode === 'sell' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      fontWeight: 700 /* v2.3.1235: batch-3 rollout — 11/700 .14em muted headers */,
-      textTransform: 'uppercase',
-      letterSpacing: '.14em',
-      color: '#8D9B98',
-      marginBottom: 4
-    }
-  }, say(SAY, 'exchange.selectItem')), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: 3,
-      marginBottom: 6
-    }
-  }, (rpgState.weaponStash || []).map(function (sw, i) {
-    var _WEAPON_TYPES$sw$type;
-    if (sw && sw.unrevealed) return null; /* v2.3.4012: a "?" is revealed before it is sold (game/revealBag.js) */
-    var sel = mktSellItem === i;
-    return /*#__PURE__*/React.createElement("button", {
-      key: i,
-      onClick: function onClick() {
-        setMktSellItem(i);
-        setMktCategory('weapon');
-        setMktSubtype(sw.type);
-        if (sw.gearBase) setMktTier(sw.gearBase);
-        setMktElement1(sw.element1 || null);
-        setMktElement2(sw.element2 || null);
-      },
-      /* v2.3.1235: batch-3 rollout — stash chips adopt the corrected
-         chip recipe (brass-soft fill + brass edge when selected, line
-         border + secondary text idle) and the 44px hitbox floor. */
-      style: {
-        minHeight: 44,
-        padding: '4px 10px',
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 600,
-        border: '1px solid ' + (sel ? '#D8AA58' : 'rgba(229,237,233,.20)'),
-        background: sel ? 'rgba(216,170,88,.15)' : 'transparent',
-        color: sel ? '#D8AA58' : '#B6C1BE',
-        cursor: 'pointer',
-        fontFamily: 'inherit'
-      }
-    }, ((_WEAPON_TYPES$sw$type = WEAPON_TYPES[sw.type]) === null || _WEAPON_TYPES$sw$type === void 0 ? void 0 : _WEAPON_TYPES$sw$type.emoji) || '⚔️', " ", sw.name);
-  }), (!rpgState.weaponStash || rpgState.weaponStash.length === 0) && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      color: '#8D9B98',
-      fontStyle: 'italic'
-    }
-  }, say(SAY, 'exchange.stashEmpty')))), /*#__PURE__*/React.createElement("button", {
+  }, say(SAY, 'exchange.estimate', { gold: estimateMktPrice(mktTier, mktSubtype) }))), !editor.mode && stock, /*#__PURE__*/React.createElement("button", {
+    'data-market-place': mktMode, onMouseDown: editor.keepFocus,
     /* v2.3.4369: the sweep's V8a P1-7.  ONE tap at a time (claimPlace: a
        second tap while the first is unanswered does nothing, as the item
        card's sellInFlight has done since v2.3.2507), and a sell's pick is
@@ -803,7 +835,7 @@ export function ExchangePanel(props) {
       marginBottom: 10,
       fontFamily: 'inherit'
     }
-  }, say(SAY, mktMode === 'buy' ? 'exchange.placeBuy' : 'exchange.placeSell', { price: mktPrice }))), function (_BLACKSMITH_TIERS$mkt2, _WOODWORKING_TIERS$mk2, _WEAPON_TYPES$mktSubt) {
+  }, say(SAY, mktMode === 'buy' ? 'exchange.placeBuy' : 'exchange.placeSell', { price: mktPrice }))), editor.done(say(SAY, 'exchange.done')), function (_BLACKSMITH_TIERS$mkt2, _WOODWORKING_TIERS$mk2, _WEAPON_TYPES$mktSubt) {
     var S = stateRef.current;
     var orders = mktOrders || [];
     var filtered = mktMode === 'orders' ? orders.filter(function (o) {
@@ -837,7 +869,7 @@ export function ExchangePanel(props) {
         if (d.ok) setMktOrders(d.orders);
       }).catch(function () {});
     }
-    return /*#__PURE__*/React.createElement("div", null, mktMode !== 'orders' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    return /*#__PURE__*/React.createElement("div", { className: 'bt-market-book' }, mktMode !== 'orders' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: 'flex',
         alignItems: 'center',
@@ -854,6 +886,7 @@ export function ExchangePanel(props) {
         flex: 1
       }
     }, say(SAY, 'exchange.orderBook', { tier: ((_BLACKSMITH_TIERS$mkt2 = BLACKSMITH_TIERS[mktTier]) === null || _BLACKSMITH_TIERS$mkt2 === void 0 ? void 0 : _BLACKSMITH_TIERS$mkt2.label) || ((_WOODWORKING_TIERS$mk2 = WOODWORKING_TIERS[mktTier === null || mktTier === void 0 ? void 0 : mktTier.replace('ww_', '')]) === null || _WOODWORKING_TIERS$mk2 === void 0 ? void 0 : _WOODWORKING_TIERS$mk2.label) || mktTier, type: ((_WEAPON_TYPES$mktSubt = WEAPON_TYPES[mktSubtype]) === null || _WEAPON_TYPES$mktSubt === void 0 ? void 0 : _WEAPON_TYPES$mktSubt.label) || mktSubtype })), /*#__PURE__*/React.createElement("button", {
+      'data-market-refresh': '', 'aria-label': say(SAY, 'exchange.refresh'),
       onClick: function onClick() {
         S._mktLastRefresh = null; /* force refresh */
         act('http:/api/market/orders', {}, { query: 'category=' + mktCategory + '&subtype=' + mktSubtype + '&tier=' + mktTier + '&room=' + _mktRoom() }).then(function (r) {   /* v2.3.5191: through the action door (actions.js) */
@@ -1035,6 +1068,7 @@ export function ExchangePanel(props) {
         flex: 1
       }
     }, say(SAY, 'exchange.activeOrders', { count: filtered.length })), /*#__PURE__*/React.createElement("button", {
+      'data-market-refresh': '', 'aria-label': say(SAY, 'exchange.refresh'),
       onClick: function onClick() {
         S._mktLastRefresh = null;
         act('http:/api/market/my', {}, { query: 'playerId=' + encodeURIComponent(S.myId) + '&room=' + _mktRoom() }).then(function (r) {   /* v2.3.5191: through the action door (actions.js) */
