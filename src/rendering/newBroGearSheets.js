@@ -17,10 +17,9 @@
  * body's own transform, the slots' order, the shirt hidden under a plate as
  * the owner chose for today's) and coloured as today's are: the metal and
  * the shirt's colour a multiply over the piece (the sprite's tint: the plates
- * are a grey, the tee a grey tint base).  His run, getting hit and swing
- * wear none yet, as before (their edits are the next step, if the owner
- * likes these).  A shirt's pattern or print is not on his tee yet: its
- * colour only.
+ * are a grey, the tee a grey tint base). His swing uses its own stand-in
+ * and equipment loader in newBroSwingFx.js (v2.3.7169). Getting hit still
+ * has no gear. His tee supports colour only, without a print or pattern.
  *
  * v2.3.7165: HIS RUN WEARS THEM TOO (the owner, of the standing: "Yeah those
  * look good", then offered the run or the roll next: "Run").  The mannequin

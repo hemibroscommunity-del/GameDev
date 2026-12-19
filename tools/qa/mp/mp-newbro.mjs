@@ -65,9 +65,10 @@
  *      a picture of each (sword-<dir>.png, menu-<dir>.png).
  *  11. v2.3.7165, his SWORD SWING (the owner: "I want it in all 8
  *      directions"; the mannequin page's step 8, the owner's five Gemini
- *      strips, tools/art/figure-render/newbro-swing.py): its ten sheets
+ *      strips, tools/art/figure-render/newbro-swing.py): its body and sword
  *      fetched (public/sprites/newbro/swing-<dir>.png and -sword.png) and
- *      today's swing NOT (its body, torso and blade strips, their colour
+ *      the 15 matching equipment strips (v2.3.7169). Exclude the original
+ *      swing (its body, torso and blade strips, their colour
  *      numbers, the swing's armour and shirt); the greatsword in hand, facing
  *      each of the EIGHT ways and swinging (the page's clock held on each of
  *      its 8 frames, 300 ms): the figure drawn is his, from the facing's own
@@ -260,15 +261,21 @@ export async function run({ browser, wsPort, webPort, rec }) {
           return T;
         }, deg * Math.PI / 180);
         const frames = [];
+        const plate = swings.length % 2 === 0;
         for (let i = 0; i < 8; i++) {
-          await P.page.evaluate((t) => { Date.now = () => t; }, T + Math.round((i + 0.5) * 300 / 8));
+          await P.page.evaluate(({ t, plate }) => {
+            Date.now = () => t;
+            window.__btSetGear('shirt', 'tshirt');
+            window.__btSetGear('legs', 'steelgreaves');
+            window.__btSetGear('chest', plate ? 'steelplate' : 'none');
+          }, { t: T + Math.round((i + 0.5) * 300 / 8), plate });
           await P.page.waitForTimeout(450);
           frames.push(await P.page.evaluate(() => (window.__btNewBroSwing ? { ...window.__btNewBroSwing } : null)));
           await shoot(P, `swing-${dir}-${i}.png`);
         }
         await P.page.evaluate(() => { Date.now = window.__nbNow; const S = window._gameState.current; S._aimAngle = null; S.isSwinging = false; });
         await P.page.waitForTimeout(400);
-        swings.push({ dir, frames });
+        swings.push({ dir, frames, plate });
       }
     }
     /* v2.3.7165: his armour and tee standing, each set and facing; and running, his run's pieces where they are cut (12) */
@@ -453,7 +460,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     } else {
       const want = SWING_FACINGS.flatMap((d) => [`/sprites/newbro/swing-${d}.png`, `/sprites/newbro/swing-${d}-sword.png`]);
       rec.ok(`11. his swing's sheets fetched (${want.filter((u) => got.includes(u)).length} of 10)`, want.every((u) => got.includes(u)), want.filter((u) => !got.includes(u)));
-      const oldSwing = got.filter((u) => /\/sprites\/player\/sword-[a-z]+(-body|-torso|-weapon|-armored)?\.(png|webp)$/.test(u) || /\/look\/standin\/sword-/.test(u) || /\/look\/weapons\/swing-/.test(u) || /\/look\/gear\/[a-z]+-swing-/.test(u) || /\/gear\/[^?]*\/swing-/.test(u));
+      const gear = SWING_FACINGS.flatMap(d => ['shirt', 'legs', 'chest'].map(slot => `/sprites/newbro/gear/${slot}/swing-${d}.png`));
+      rec.ok('11. all 15 painted swing equipment sheets loaded', gear.length === 15 && gear.every(u => got.includes(u)), gear.filter(u => !got.includes(u)));
+      const missed = swings.flatMap(({ dir, frames, plate }) => frames.flatMap((f, i) =>
+        f && f.legs && f.chest === plate && f.shirt === !plate ? [] : [dir + '/' + i]));
+      rec.ok('11. greaves and either plate or tee stay on throughout all eight swings', !missed.length, missed);
+      const oldSwing = got.filter((u) => /\/sprites\/player\/sword-[a-z]+(-body|-torso|-weapon|-armored)?\.(png|webp)$/.test(u) || /\/look\/standin\/sword-/.test(u) || /\/look\/weapons\/swing-/.test(u) || /\/look\/gear\/[a-z]+-swing-/.test(u) || (!u.startsWith('/sprites/newbro/gear/') && /\/gear\/[^?]*\/swing-/.test(u)));
       rec.ok(`11. today's swing not fetched (${oldSwing.length} of its sheets)`, oldSwing.length === 0, oldSwing.slice(0, 12));
       const drawn = swings.map((w) => {
         const row = SWING8.find((r) => r[0] === w.dir);

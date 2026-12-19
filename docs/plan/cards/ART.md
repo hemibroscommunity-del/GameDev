@@ -1525,3 +1525,28 @@ pictures to Gemini or change any game assets.
 Run `node tools/qa/art/mannequin-copy.mjs` from the repository root to
 check the three motions, five directions, four prompts, both references
 and the Save fallback in Chromium.
+
+### Step 12 sword equipment (v2.3.7169)
+
+The five sword directions are complete. Each has eight poses. The three
+mirrors use the same frame as the body, including when a cut plays in
+reverse. Preview with `?newbro=1&tryon=steel`. Getting hit still uses
+its own six-frame strips and needs a separate A–D set for each direction.
+
+- The 20 source JPEGs live in `docs/design/owner-2026-12-08-mannequin/`
+  as `swing-<direction>-arm-{a,chest,legs,shirt}-gemini.jpg`. A shows
+  where the chin and arms pass in front of the plates. B and C provide
+  the two metal pieces, and D supplies the tintable shirt. The four
+  additional bare reference strips matched the mannequin inputs.
+- Run `node tools/art/figure-render/newbro-swing-gear.mjs` with Node 22+
+  and ImageMagick 7 to rebuild the 15 indexed sheets. Append `--check`
+  for a byte comparison. The per-pose registration matches the existing
+  swing body. Recheck those anchors if the base strips change.
+- `newBroSwingFx.js` loads the equipment with the painted swing and
+  reuses the effects renderer's sprites for both local and remote
+  players. A chest plate hides the shirt. Greaves are independent.
+  The blade retains the weapon tint and passes behind the gear on
+  the far side of the body.
+- Run `node tools/guards/newbro-gear.test.mjs` for coverage and palette
+  checks. After a build, `node tools/qa/mp/run.mjs newbro` captures
+  the eight directions under `test-results/newbro/`.

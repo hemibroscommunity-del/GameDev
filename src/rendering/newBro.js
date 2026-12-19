@@ -385,8 +385,8 @@ export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length
    swing is drawn there instead (./newBroSwingFx.js), for you and for the
    other players this page draws, on the same terms as his run, standing and
    getting hit: today's swing never loaded beside it (its body, torso and
-   blade strips), nothing fitted to today's swing drawn over him (no shirt,
-   armour, recolour, jogging legs, cape, eye style), his own beard.  In all
+   blade strips). His own armour and shirt (v2.3.7169), look and beard
+   travel with him, with no jogging legs, cape or eye style. In all
    eight directions: the five drawn and three mirrors (west running right's,
    north-west north-east's, south-east south-west's), by the swing's own
    8-way facing, where today's chose one of three sheets by the aim's main
