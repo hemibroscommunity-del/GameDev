@@ -4,17 +4,14 @@
    A supplies the depth mask for B and C. The shirt comes from D. Leave
    the skin and weapon to the existing recolourable body and blade.
    Nothing here runs in the client. */
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { FACINGS, SHEET } from '../../../src/rendering/newBroSwing.js';
 import { ROLES } from '../../../src/rendering/newBroRoles.js';
 import { decodePng8 } from '../../../src/rendering/png8Decode.js';
 import { labelMask } from '../../../public/tools/style/process.js';
-import { reduce256 } from '../../../public/tools/style/quant256.js';
-import { encodeIndexedPng } from '../../../public/tools/world/core/png8.js';
+import { source, sample, writePiece } from './newbro-gear-io.mjs';
 
 const ART = 'public/sprites/newbro';
-const SRC = 'docs/design/owner-2026-12-08-mannequin';
 /* Registration against swing-strip-<dir>.jpg. Total width, height, scale
    from newbro-swing.py, then the source (x,y) mapping to (mid,foot+0.5)
    of each finished cell. The figures aren't equally spaced. In the south
@@ -26,50 +23,6 @@ const FIT = {
   northeast: [4096, 1024, .1486, [[223,962.25],[742.5,964.25],[1246.25,963.25],[1765,962.25],[2276,963.25],[2847.25,963.25],[3304.5,962.25],[3803.5,962.25]]],
   north: [4454, 928, .1755, [[288.5,878.5],[843.75,881.75],[1396,883.5],[1964,884.5],[2528.5,875.75],[3082,874.75],[3625,875.75],[4184.5,878.5]]],
 };
-
-function source(dir, kind) {
-  const file = SRC + '/swing-' + dir + '-arm-' + kind + '-gemini.jpg';
-  const bytes = execFileSync('magick', [file, '-depth', '8', 'ppm:-'], { maxBuffer: 24 << 20 });
-  const match = /^P6\s+(\d+)\s+(\d+)\s+255\n/.exec(bytes.toString('ascii', 0, 64));
-  if (!match) throw Error('Bad JPEG decode for ' + file);
-  const w = +match[1], h = +match[2], data = bytes.subarray(match[0].length);
-  const [width, height, k] = FIT[dir];
-  if (data.length !== w * h * 3 || Math.abs(w * height / width - h) > 1) throw Error('Check aspect ratio of ' + file);
-  return { data, w, h, sx: w / width, sy: h / height, k };
-}
-
-/* Area sample each file in its own coordinates. A and D are sometimes
-   half the resolution of the separate pieces. Reject white paper and
-   magenta before averaging so neither colour bleeds into equipment. */
-function sample(im, cx, cy, mode) {
-  const { data, w, h, sx, sy, k } = im;
-  const x0 = (cx - .5 / k) * sx, x1 = (cx + .5 / k) * sx;
-  const y0 = (cy - .5 / k) * sy, y1 = (cy + .5 / k) * sy;
-  let sum = 0, red = 0, green = 0, blue = 0;
-  for (let y = Math.max(0, Math.floor(y0)); y < y1 && y < h; y++) {
-    const dy = Math.min(y + 1, y1) - Math.max(y, y0);
-    for (let x = Math.max(0, Math.floor(x0)); x < x1 && x < w; x++) {
-      const p = 3 * (y * w + x), r = data[p], g = data[p + 1], b = data[p + 2];
-      const weight = dy * (Math.min(x + 1, x1) - Math.max(x, x0));
-      if (mode === 'skin') {
-        if (r - g > 25 && r - b > 36) sum += weight;
-        continue;
-      }
-      if (Math.min(r, g, b) > 235) continue;
-      if (mode === 'shirt' && (Math.max(r, g, b) - Math.min(r, g, b) > 32 || r - g > 16)) continue;
-      sum += weight;
-      red += r * weight; green += g * weight; blue += b * weight;
-    }
-  }
-  const cover = sum / ((x1 - x0) * (y1 - y0));
-  if (mode === 'skin') return cover;
-  if (cover < .43) return null;
-  if (mode === 'shirt') {
-    const v = Math.min(255, Math.round((red + 2 * green + blue) / (4 * sum) * 1.18));
-    return [v, v, v];
-  }
-  return [red / sum, green / sum, blue / sum];
-}
 
 function cell(dir, i, src, body) {
   const { w, h, n, mid, foot } = SHEET[dir];
@@ -127,22 +80,7 @@ for (const dir of FACINGS) {
   const { w, h, n } = SHEET[dir];
   const body = await decodePng8(readFileSync(ART + '/swing-' + dir + '.png'));
   if (!body || body.w !== w * n || body.h !== h || FIT[dir][3].length !== n) throw Error('Check registration for ' + dir);
-  const src = Object.fromEntries(['a', 'chest', 'legs', 'shirt'].map(kind => [kind, source(dir, kind)]));
+  const src = Object.fromEntries(['a', 'chest', 'legs', 'shirt'].map(kind => [kind, source('swing', dir, kind, FIT[dir])]));
   const cells = Array.from({ length: n }, (_, i) => cell(dir, i, src, body));
-  for (const layer of ['chest', 'legs', 'shirt']) {
-    const rgba = new Uint8ClampedArray(w * n * h * 4);
-    cells.forEach((c, i) => {
-      if (c[layer].filter(Boolean).length < 180) throw Error('Missing ' + layer + ' at ' + dir + ' frame ' + i);
-      c[layer].forEach((rgb, q) => {
-        if (rgb) rgba.set([...rgb, 255], 4 * (Math.floor(q / w) * w * n + i * w + q % w));
-      });
-    });
-    const { idx, pal } = reduce256(rgba, w * n, h);
-    const bytes = await encodeIndexedPng(idx, pal, w * n, h);
-    const file = ART + '/gear/' + layer + '/swing-' + dir + '.png';
-    if (process.argv.includes('--check')) {
-      if (!readFileSync(file).equals(bytes)) throw Error('Stale ' + file);
-    } else writeFileSync(file, bytes);
-    console.log(file, bytes.length);
-  }
+  for (const layer of ['chest', 'legs', 'shirt']) await writePiece('swing', layer, dir, cells, w, h);
 }

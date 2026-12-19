@@ -1526,12 +1526,12 @@ Run `node tools/qa/art/mannequin-copy.mjs` from the repository root to
 check the three motions, five directions, four prompts, both references
 and the Save fallback in Chromium.
 
-### Step 12 sword equipment (v2.3.7169)
+### Step 12 sword and hit equipment (v2.3.7169)
 
 The five sword directions are complete. Each has eight poses. The three
 mirrors use the same frame as the body, including when a cut plays in
-reverse. Preview with `?newbro=1&tryon=steel`. Getting hit still uses
-its own six-frame strips and needs a separate A–D set for each direction.
+reverse. Preview with `?newbro=1&tryon=steel`. The hit set has six poses
+in each of the same five directions and uses the same three mirrors.
 
 - The 20 source JPEGs live in `docs/design/owner-2026-12-08-mannequin/`
   as `swing-<direction>-arm-{a,chest,legs,shirt}-gemini.jpg`. A shows
@@ -1550,3 +1550,19 @@ its own six-frame strips and needs a separate A–D set for each direction.
 - Run `node tools/guards/newbro-gear.test.mjs` for coverage and palette
   checks. After a build, `node tools/qa/mp/run.mjs newbro` captures
   the eight directions under `test-results/newbro/`.
+
+The 20 hit originals sit beside the sword originals as
+`hit-<direction>-arm-{a,chest,legs,shirt}-gemini.jpg`. Each 3×2 grid reads
+left to right across the top row, then the bottom row. Northeast uses the
+owner's corrected armor set and the matching northeast shirt.
+
+- `node tools/art/figure-render/newbro-hit-gear.mjs` maps all four passes
+  together onto the six existing hit frames. Use `--check` to compare
+  all 20 indexed sheets without writing them. Recheck registration against
+  the body if the sources change.
+- The exposed arms in A keep fingers in front of the plate. The first
+  two south poses bring the wider armored fists back to the body's wrists.
+  Regenerate the skin palette metadata after a rebuild with
+  `python3 tools/art/figure-render/newbro-roles.py --only gear/arms/hit-`.
+- Chest armor hides the shirt. The greaves remain independent. All pieces
+  follow the body's frame, mirror and scale throughout the 250 ms reaction.

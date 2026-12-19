@@ -393,6 +393,7 @@ export async function run({ browser, wsPort, webPort, rec }) {
       /* the world's, behind the loading screen; the menus', those it drew (its pieces load as drawn, as today's) */
       const want = Object.entries(GEAR_FACINGS).flatMap(([l, ds]) => ds.map((d) => `/sprites/newbro/gear/${l}/${d}.png`))
         .concat(Object.entries(GEAR_RUN || {}).flatMap(([l, ds]) => ds.map((d) => `/sprites/newbro/gear/${l}/run-${d}.png`)))   /* v2.3.7165: his run's, behind the loading screen too */
+        .concat(HIT_FACINGS.flatMap(d => ['arms', 'chest', 'legs', 'shirt'].map(l => `/sprites/newbro/gear/${l}/hit-${d}.png`)))
         .concat(menuGear.flatMap((m) => (m.chest ? ['legs', 'chest'].concat(GEAR_FACINGS.arms ? ['arms'] : []) : ['shirt', 'legs']).map((l) => `/sprites/newbro/gear/${l}/hi/${m.dir}.png`)));
       rec.ok(`12. his armour's and tee's pictures fetched (${want.filter((u) => got.includes(u)).length} of ${want.length}: the world's standing and running, the menus' drawn)`, want.every((u) => got.includes(u)), want.filter((u) => !got.includes(u)));
       const oldBelt = got.filter((u) => /\/gear\/belt\//.test(u));
