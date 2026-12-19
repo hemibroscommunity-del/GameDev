@@ -85,12 +85,20 @@ const BOW_TURNS = {
   northwest: 'NORTHWEST, aiming diagonally up and left. We see his back in three-quarter view with the bow on the left',
   north: 'NORTH, aiming straight away toward the top of the picture. Show his back and the back of his head. Keep the near-edge-on bow at screen right as shown',
 };
+const BOW_ARMOR_VIEW = {
+  east: "EAST, aiming toward the right edge. Keep his face in right profile and his chest open toward the viewer as drawn.",
+  south: "SOUTH, aiming directly toward the viewer. Keep the foreshortened grip in front of his chest and the bow nearly edge-on.",
+  southwest: "SOUTHWEST, aiming diagonally down and left. We see his front in three-quarter view with the bow on the left.",
+  northwest: "NORTHWEST, aiming diagonally up and left. We see his back in three-quarter view with the bow on the left.",
+  north: "NORTH, aiming straight away toward the top of the picture. Show his back and the back of his head. Keep the near-edge-on bow at screen right as shown.",
+};
+
 function bowPrompts(dir) {
   const aim = BOW_TURNS[dir] + '.';
   const grid = 'One wide 3:1 sheet with three equal square cells in one row. Use 3072 × 1024 pixels if possible. Preserve the margins and the scale, centre and foot line within each cell. Leave white space above and below both bow tips and around the shoulders. Pure white background, no visible grid, lettering, shadows, trails or effects.';
-  const lock = 'Keep the exact canvas size and all three poses at their original coordinates on white. Retain the blank margins. Never crop, rearrange, resize or centre individual pieces.';
+  const lock = 'Keep the exact canvas size in a 3:1 ratio, with three equal square cells in one row. Keep all three poses at their original coordinates on white. Retain the blank margins. Never crop, rearrange, resize or centre individual pieces.';
   const hands = 'Keep the bald head, eyes, hands, finger positions, bow, grip and string exactly as drawn. Keep the correct overlap wherever a forearm or the bow crosses his body. No arrow, quiver or helmet.';
-  const isolate = 'Start from picture A, the complete armoured bow shot. ' + aim + ' Remove the hero, head, bare arms, hands, bow, cyan grip and every strand of string. Complete the metal hidden behind them. Preserve the original outlines, colours, rivets and joints.';
+  const isolate = 'Use the attached full steel result from A as your only source. ' + BOW_ARMOR_VIEW[dir] + ' Remove the hero, head, bare arms, hands, bow, cyan grip and every strand of string. Complete the metal hidden behind them. Preserve the original outlines, colours, rivets and joints.';
   return {
     // The old North release reads as a hand crossing the back of his head.
     // Keep the guide's scale and grip. Give the drawing hand a single path.
@@ -109,7 +117,7 @@ function bowPrompts(dir) {
       'Same bald, shirtless man, olive cargo trousers and dark boots throughout. No armour, jewellery, quiver or extra gear. ' + grid,
     ].join('\n\n'),
     'p-bowarm': [
-      'Edit picture 1, my approved three-frame bow shot. Picture 2 is the armour design. ' + aim,
+      'Edit picture 1, my approved three-frame bow shot. Picture 2 is the armour design. ' + BOW_ARMOR_VIEW[dir],
       'Add matching thick steel breastplate and backplate, broad shoulder plates, layered hip and thigh plates, knee guards, greaves and steel boots in all three poses. Follow the shoulder rotation and leave the muscular forearms bare. Let the thick armour extend naturally into the white space. Keep the collar below the jaw and the drawing hand clear of the shoulder plate.',
       hands, lock,
     ].join('\n\n'),
@@ -122,7 +130,7 @@ function bowPrompts(dir) {
       isolate, lock,
     ].join('\n\n'),
     'p-bowshirt': [
-      'Edit the approved unarmoured three-frame bow shot. ' + aim,
+      'Edit the approved unarmoured three-frame bow shot. ' + BOW_ARMOR_VIEW[dir],
       'Add only a fitted light grey short-sleeved crew-neck T-shirt with natural folds as his arms draw and release. Preserve his build, skin, trousers, boots and the painted outline. No logos, patterns or armour.',
       hands, lock,
     ].join('\n\n'),
@@ -255,8 +263,6 @@ const actArmourPrompts = (motion, dir) => {
 };
 
 const PROMPTS = {
-  ...runArmourPrompts('south'),   /* v2.3.7165: step 11, the direction picked (pickRunArmour) */
-  ...actArmourPrompts('hit', 'south'),   /* v2.3.7167: step 12, the motion and direction picked (pickActArmour) */
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
     'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
@@ -359,6 +365,7 @@ async function copy(id, btn) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { ok = false; }
   if (!ok) {
+    if (id === 'p-gear') showPrompt(true);
     const details = $(id).closest('details');
     if (details) details.open = true;
     const r = document.createRange(); r.selectNodeContents($(id));
@@ -367,7 +374,7 @@ async function copy(id, btn) {
   }
   if (text !== PROMPTS[id]) return;
   const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
-  btn.textContent = ok ? 'Copied' : 'Selected: copy it';
+  btn.textContent = ok ? 'Copied' : 'Copy selection';
   clearTimeout(btn.copyTimer);
   btn.copyTimer = setTimeout(() => { btn.textContent = was; }, 1600);
 }
@@ -422,6 +429,8 @@ for (const b of document.querySelectorAll('[data-picture]')) b.addEventListener(
 
 // v2.3.7165: step 7's direction: its two pictures, their saves and its words
 function pickHit(dir) {
+  syncDirection('hit', dir);
+  clearCopyResults();
   PROMPTS['p-hit'] = hitPrompt(dir);
   $('p-hit').textContent = PROMPTS['p-hit'];
   for (const k of ['look', 'guide']) {
@@ -437,6 +446,8 @@ for (const b of document.querySelectorAll('[data-hit]')) b.addEventListener('cli
 // v2.3.7165: step 8's direction: its two pictures (the look is step 7's,
 // saved under this direction's swing name), their saves and its words
 function pickSwing(dir) {
+  syncDirection('swing', dir);
+  clearCopyResults();
   PROMPTS['p-swing'] = swingPrompt(dir);
   $('p-swing').textContent = PROMPTS['p-swing'];
   const pics = { look: `hit-look-${dir}.png`, guide: `swing-guide-${dir}.png` };
@@ -451,6 +462,7 @@ function pickSwing(dir) {
 for (const b of document.querySelectorAll('[data-swing]')) b.addEventListener('click', () => pickSwing(b.dataset.swing));
 
 function pickBow(dir) {
+  syncDirection('bow', dir);
   clearCopyResults();
   for (const btn of document.querySelectorAll('[data-bow]')) {
     const selected = btn.dataset.bow === dir;
@@ -466,18 +478,15 @@ function pickBow(dir) {
     save.download = 'brotown-bow-' + key + '-' + dir + '.png';
   }
   $('bow-aim').textContent = BOW_TURNS[dir] + '.';
-  for (const [id, value] of Object.entries(bowPrompts(dir))) {
-    PROMPTS[id] = value;
-    $(id).textContent = value;
-  }
+  $('p-bow').textContent = PROMPTS['p-bow'] = bowPrompts(dir)['p-bow'];
+  $('dress-bow').href = '#bow-armor/' + dir;
 }
 for (const btn of document.querySelectorAll('[data-bow]')) btn.addEventListener('click', () => pickBow(btn.dataset.bow));
-const initialShot = new URLSearchParams(window.location.search).get('shot');
-pickBow(Object.hasOwn(BOW_TURNS, initialShot) ? initialShot : 'east');
-
 // v2.3.7165: step 9's direction: its two pictures (the look is step 7's,
 // saved under this direction's roll name), their saves and its words
 function pickRoll(dir) {
+  syncDirection('roll', dir);
+  clearCopyResults();
   PROMPTS['p-roll'] = rollPrompt(dir);
   $('p-roll').textContent = PROMPTS['p-roll'];
   const pics = { look: `hit-look-${dir}.png`, guide: `roll-guide-${dir}.png` };
@@ -490,51 +499,6 @@ function pickRoll(dir) {
   for (const b of document.querySelectorAll('[data-roll]')) b.classList.toggle('on', b.dataset.roll === dir);
 }
 for (const b of document.querySelectorAll('[data-roll]')) b.addEventListener('click', () => pickRoll(b.dataset.roll));
-
-// v2.3.7165: step 11's direction: its run strip (the design is one picture for
-// every direction), the strip's save and the four prompts' words
-function pickRunArmour(dir) {
-  for (const [id, text] of Object.entries(runArmourPrompts(dir))) { PROMPTS[id] = text; $(id).textContent = text; }
-  clearCopyResults();
-  $('runarm-strip').src = `run-strip-${dir}.jpg`;
-  const a = $('runarm-strip-save');
-  a.href = `run-strip-${dir}.jpg`;
-  a.download = `brotown-run-strip-${dir}.jpg`;
-  $('runarm-frames').textContent = String(RUN_FRAMES[dir]);
-  for (const b of document.querySelectorAll('[data-runarm]')) b.classList.toggle('on', b.dataset.runarm === dir);
-}
-for (const b of document.querySelectorAll('[data-runarm]')) b.addEventListener('click', () => pickRunArmour(b.dataset.runarm));
-
-// v2.3.7167: step 12's motion (the swing, getting hit) and direction: its strip
-// (the design is one picture for both), the strip's save and the four prompts' words
-const actPick = { motion: 'hit', dir: 'south' };
-function pickActArmour(motion, dir) {
-  actPick.motion = motion = motion || actPick.motion;
-  actPick.dir = dir = dir || actPick.dir;
-  for (const [id, text] of Object.entries(actArmourPrompts(motion, dir))) { PROMPTS[id] = text; $(id).textContent = text; }
-  const hit = motion === 'hit';
-  const file = hit ? `hit-grid-${dir}.jpg` : `swing-strip-${dir}.jpg`;
-  clearCopyResults();
-  $('actarm-strip').src = file;
-  const a = $('actarm-strip-save');
-  a.href = file;
-  a.download = `brotown-${file}`;
-  $('actarm-frames').textContent = String(ACT_ARMOUR[motion].n);
-  $('actarm-what').textContent = hit ? 'Hit reaction' : 'Sword swing';
-  $('actarm-layout').textContent = hit ? '3 columns, 2 rows' : '1 row';
-  $('actarm-strip').alt = (hit ? 'Six hit poses in two rows, ' : 'Eight sword poses in one row, ') + HIT_TURN[dir];
-  $('actarm-hit-help').hidden = !hit;
-  $('actarm-swing-help').hidden = hit;
-  for (const b of document.querySelectorAll('[data-actmotion], [data-actdir]')) {
-    const selected = b.dataset.actmotion === motion || b.dataset.actdir === dir;
-    b.classList.toggle('on', selected);
-    b.setAttribute('aria-pressed', String(selected));
-  }
-}
-for (const b of document.querySelectorAll('[data-actmotion]')) b.addEventListener('click', () => pickActArmour(b.dataset.actmotion, null));
-for (const b of document.querySelectorAll('[data-actdir]')) b.addEventListener('click', () => pickActArmour(null, b.dataset.actdir));
-
-pickActArmour('hit', 'south');
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
@@ -560,7 +524,7 @@ function makeRun() {
   img.onerror = () => { $('run-wait').textContent = 'Could not read the game\'s run picture.'; };
   img.src = '/sprites/player/jog-south.png';
 }
-makeRun();
+// Load this comparison strip only if the run test is opened.
 
 // His other side: the chosen side picture mirrored left to right, here.
 $('side-in').addEventListener('change', (e) => {
@@ -583,3 +547,322 @@ $('side-in').addEventListener('change', (e) => {
   };
   img.src = url;
 });
+
+// v2.3.7170 · Art Studio. Each animation has its own direction, output and checklist.
+const work = {
+  'bow-armor':   { title: 'Bow armor',   base: 'bow',   sheet: 'Bow shot',     key: 'bow', prompts: bowPrompts },
+  'hit-armor':   { title: 'Hit armor',   base: 'hit',   sheet: 'Hit reaction', key: 'act', prompts: dir => actArmourPrompts('hit', dir) },
+  'sword-armor': { title: 'Sword armor', base: 'swing', sheet: 'Sword swing',  key: 'act', prompts: dir => actArmourPrompts('swing', dir) },
+  'run-armor':   { title: 'Run armor',   base: 'run',   sheet: 'Run',          key: 'run', prompts: runArmourPrompts },
+};
+const passes = [
+  { letter: 'A', key: 'arm',   name: 'Full steel' },
+  { letter: 'B', key: 'chest', name: 'Chest' },
+  { letter: 'C', key: 'legs',  name: 'Legs' },
+  { letter: 'D', key: 'shirt', name: 'T-shirt' },
+];
+const directionsFor = key => Object.keys(key === 'bow-armor' ? BOW_TURNS : RUN_FRAMES);
+const names = { east: 'E', north: 'N', south: 'S', southwest: 'SW', northwest: 'NW', northeast: 'NE' };
+const titleCase = str => str[0].toUpperCase() + str.slice(1);
+const fixes = {
+  southwest: ['Optional · Check the fingertips in frame 1', "In the LEFT frame only, bring the reaching fingertips the last tiny distance to the middle of the straight magenta string. Curl them lightly around it at grip height. Preserve the hand on the cyan grip, both bow tips, the middle full draw and the right release."],
+  northwest: ['Check the ready hand in frame 1', "Edit only the LEFT frame of this three-frame northwest bow shot. The string is at rest, so the drawing hand must be forward. Move the drawing hand away from the back of the neck. Reach toward the bow, lower the drawing elbow and let the drawing fingers curl around the midpoint of the straight magenta string at grip height. The string is behind the extended bow arm in this rear three-quarter view, so the fingers may be partly hidden. Show the change in elbow position even if the hand is hidden. Keep the other fist exactly where it holds the cyan grip. Preserve the middle full draw and right release frames unchanged."],
+  north: ['Check the release hand in frame 3', "Edit only the RIGHT frame of this north-facing shot. It shows the instant AFTER the string has left his fingers. Keep the bow at screen right, the gripping fist closed around the cyan handle and the bow arm extended away from the camera. The other hand has just released the string. Starting from its position at full draw in the middle frame, slide those fingers back beside his screen-right ear. Open and relax them, with the elbow still high and pointing out to screen right. There must be a visible gap between those fingertips and the cyan grip. The one magenta string is straight again. The drawing hand stays on the same side of his head. Preserve the left and middle frames unchanged."],
+};
+const keyName = 'brotown.mannequin.armor.v1';
+const tasks = new Map([...$('tasks').querySelectorAll('a')].map(a => [a.hash.slice(1), a]));
+const positions = new Map();
+const completed = new Set();
+let task, dir, index;
+const uid = (name, d, step) => name + '/' + d + '/' + step;
+function noStorage() { $('storage-note').textContent = 'Progress lasts until you reload.'; }
+try {
+  const saved = JSON.parse(localStorage.getItem(keyName)) || {};
+  for (const name of Object.keys(work)) {
+    const list = directionsFor(name);
+    const pos = saved.positions?.[name];
+    if (list.includes(pos?.dir) && Number.isInteger(pos.index) && passes[pos.index]) positions.set(name, pos);
+    for (const d of list) passes.forEach((_, i) => {
+      const key = uid(name, d, i);
+      if (Array.isArray(saved.done) && saved.done.includes(key)) completed.add(key);
+    });
+  }
+} catch { noStorage(); }
+
+function remember() {
+  positions.set(task, { dir, index });
+  try {
+    localStorage.setItem(keyName, JSON.stringify({ positions: Object.fromEntries(positions), done: [...completed] }));
+  } catch { noStorage(); }
+}
+
+function firstOpen(d) {
+  const i = passes.findIndex((_, j) => !completed.has(uid(task, d, j)));
+  return i === -1 ? 0 : i;
+}
+function showPrompt(open) {
+  $('read-gear').setAttribute('aria-expanded', String(open));
+  $('read-gear').textContent = open ? 'Hide prompt' : 'Read prompt';
+  $('p-gear').hidden = !open;
+}
+$('read-gear').onclick = () => showPrompt($('p-gear').hidden);
+
+function createChoices() {
+  $('directions').replaceChildren(...directionsFor(task).map(d => {
+    const b = document.createElement('button');
+    const face = d === 'northwest' ? 'bow-look-northwest.png' : 'hit-look-' + d + '.png';
+    b.dataset.dir = d;
+    b.setAttribute('aria-label', titleCase(d));
+    b.innerHTML = '<span class="face"><img alt="" src="' + face + '"></span>' +
+      '<span class="long">' + titleCase(d) + '</span><span class="short">' + names[d] + '</span>';
+    b.onclick = () => { if (dir !== d) select(d, firstOpen(d)); };
+    return b;
+  }));
+  $('passes').replaceChildren(...passes.map(({ letter, name }, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = '<b>' + letter + '</b>' + name;
+    b.onclick = () => select(dir, i);
+    return b;
+  }));
+}
+
+// Store only completion and selection. Picked pictures stay in this tab, scoped
+// by direction. The bare shot is shared by A/D and the steel result by B/C.
+const pictures = new Map();
+const slotKey = () => uid(task, dir, index === 1 || index === 2 ? 'steel' : 'base');
+$('pick').onclick = $('replace').onclick = () => $('local-image').click();
+$('local-image').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const key = slotKey();
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); }
+  catch {
+    URL.revokeObjectURL(url);
+    if (key === slotKey()) $('file-error').textContent = 'Couldn’t read this picture. Try a PNG or JPEG.';
+    return;
+  }
+  if (pictures.has(key)) URL.revokeObjectURL(pictures.get(key).url);
+  pictures.set(key, { url, name: file.name, ratio: img.naturalWidth / img.naturalHeight });
+  if (key === slotKey()) showReferences();
+};
+$('restore').onclick = () => {
+  const key = slotKey();
+  if (pictures.has(key)) URL.revokeObjectURL(pictures.get(key).url);
+  pictures.delete(key);
+  showReferences();
+};
+function baseImage(job) {
+  if (job.base === 'bow') return 'bow-shot-' + dir + '.jpg';
+  return job.base + (job.base === 'hit' ? '-grid-' : '-strip-') + dir + '.jpg';
+}
+function showReferences() {
+  clearCopyResults();
+  const job = work[task], bow = job.base === 'bow', steel = index === 1 || index === 2;
+  const local = pictures.get(slotKey());
+  const stock = steel ? '' : baseImage(job);
+  const src = local?.url || stock;
+  const label = steel ? 'Full steel from A' : job.sheet;
+  const img = $('ref-img-1'), file = $('ref-save-1');
+  $('ref-title-1').textContent = label;
+  $('ref-2').hidden = index !== 0;
+  $('ref-1').hidden = !bow && steel;
+  $('ref-1').querySelector('.image').hidden = !src;
+  $('ref-1').querySelector('.actions').hidden = !src;
+  $('pick').hidden = !!src;
+  $('pick-label').textContent = steel ? 'Choose result A' : 'Choose ' + titleCase(dir) + ' shot';
+  if (src) {
+    img.src = file.href = src;
+    img.alt = label + ' · ' + titleCase(dir);
+    file.download = local?.name || 'brotown-' + stock;
+  } else {
+    img.removeAttribute('src');
+    file.removeAttribute('href');
+  }
+  $('file-options').hidden = !bow;
+  $('replace').hidden = !src;
+  $('replace').textContent = steel ? 'Change A' : 'Change shot';
+  $('restore').hidden = !local;
+  $('restore').textContent = stock ? 'Use original' : 'Remove';
+  $('file-hint').textContent = local ? 'Local image · this tab only' : !src ? 'Choose here or attach directly in Gemini.' : '';
+  $('file-error').textContent = bow && local && Math.abs(local.ratio - 3) > .04 ?
+    'Check this image. A bow sheet needs three square frames in one row.' : '';
+  const fix = bow && !steel && fixes[dir];
+  $('tip').hidden = !fix;
+  $('tip').open = false;
+  if (fix) {
+    $('tip-title').textContent = fix[0];
+    $('p-fix').textContent = PROMPTS['p-fix'] = fix[1] + ' Keep the exact canvas size, scale, three square cells and white margins. No arrow or additional marks.';
+  }
+  const instructions = [
+    'Start a new Gemini chat. Paste image 1, then image 2, then the prompt.',
+    bow ? 'Start a new Gemini chat. Attach only the full steel sheet you saved in A. Then paste the chest prompt.' :
+      'Stay in the chat where you made A. Paste the chest prompt without adding images.',
+    bow ? 'Start a new Gemini chat. Reuse the full steel sheet from A. Paste the legs prompt.' :
+      'Stay in the same chat. The legs prompt uses the full steel sheet from A. No new images needed.',
+    'Start a new Gemini chat. Attach only the original unarmored ' + job.sheet.toLowerCase() + ' sheet, then paste the prompt.',
+  ];
+  $('instruction').textContent = instructions[index];
+  const reviews = [
+    bow ? 'Keep the bow, string and hands in place in all three frames. Save the full sheet for B and C.' :
+      'Check the collar sits below the jaw and each pose fits its space. Keep this chat for B and C.',
+    'Only the torso and shoulder plates should remain. Check the collar and the empty space below the waist.',
+    'Keep the hip plates, greaves and boots. Check each foot stays in place and the upper half is empty.',
+    'Check the shirt is plain light gray and the head, hands, pants and boots match the base sheet.',
+  ];
+  $('review').textContent = reviews[index];
+}
+
+function nextStep() {
+  const dirs = directionsFor(task);
+  const total = dirs.length * passes.length;
+  const start = dirs.indexOf(dir) * passes.length + index;
+  for (let delta = 1; delta < total; delta++) {
+    const pos = (start + delta) % total, d = dirs[Math.floor(pos / passes.length)], i = pos % passes.length;
+    if (!completed.has(uid(task, d, i))) return { d, i };
+  }
+  return null;
+}
+function renderProgress() {
+  const isDone = (d, i) => completed.has(uid(task, d, i));
+  let count = 0;
+  for (const btn of $('directions').children) {
+    const d = btn.dataset.dir;
+    const n = passes.filter((_, i) => isDone(d, i)).length;
+    count += n;
+    btn.setAttribute('aria-pressed', String(d === dir));
+    btn.setAttribute('aria-label', titleCase(d) + ', ' + n + ' of 4 done');
+    btn.classList.toggle('complete', n === passes.length);
+  }
+  [...$('passes').children].forEach((btn, i) => {
+    btn.setAttribute('aria-pressed', String(i === index));
+    btn.classList.toggle('complete', isDone(dir, i));
+    btn.setAttribute('aria-label', passes[i].letter + ' ' + passes[i].name + (isDone(dir, i) ? ', done' : ''));
+  });
+  $('count').textContent = count + ' of 20 done';
+  $('gear').querySelector('progress').value = count;
+  const checked = isDone(dir, index);
+  $('done').setAttribute('aria-pressed', String(checked));
+  $('done-label').textContent = checked ? 'Done' : 'Mark done';
+  const next = nextStep(), roll = task === 'bow-armor';
+  $('next').hidden = !next && !checked;
+  $('next').querySelector('span').textContent = next ?
+    (dir === next.d ? 'Next · ' : titleCase(next.d) + ' · ') + passes[next.i].name :
+    roll ? 'Dodge roll' : 'What to send';
+}
+$('done').onclick = () => {
+  const id = uid(task, dir, index);
+  if (completed.has(id)) completed.delete(id);
+  else completed.add(id);
+  remember();
+  renderProgress();
+};
+$('next').onclick = () => {
+  const next = nextStep();
+  if (!next) location.hash = task === 'bow-armor' ? 'roll' : 'send';
+  else {
+    select(next.d, next.i);
+    $('passes').children[index].focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+};
+
+// Preserve explicit direction links across reloads without adding a browser
+// history entry for every change. Leave the plain task link free to resume.
+function syncDirection(name, d) {
+  const url = new URL(location.href);
+  const legacy = name.startsWith('bow') && url.searchParams.has('shot');
+  if (!legacy && !url.hash.includes('/')) return;
+  if (legacy) url.searchParams.delete('shot');
+  url.hash = name + '/' + d;
+  if (url.href !== location.href) history.replaceState(null, '', url);
+}
+function select(d, i) {
+  syncDirection(task, d);
+  dir = d;
+  index = i;
+  remember();
+  const job = work[task], pass = passes[i];
+  $('job-name').textContent = job.title;
+  $('job').textContent = titleCase(dir) + ' · ' + pass.name;
+  const text = job.prompts(dir)['p-' + job.key + pass.key];
+  $('p-gear').textContent = PROMPTS['p-gear'] = text;
+  $('base-link').href = '#' + job.base + (job.base === 'run' ? '' : '/' + dir);
+  $('base-link').textContent = 'Open ' + job.sheet.toLowerCase() + (job.base === 'run' ? ' test' : ' base poses');
+  showPrompt(false);
+  showReferences();
+  $('copy-gear').textContent = $('copy-gear').dataset.label = 'Copy prompt ' + pass.letter;
+  renderProgress();
+}
+
+// Keep the old bookmarks working. A task with no direction resumes its checklist.
+const aliases = { 'bow-gear': 'bow-armor', 'act-armour': 'hit-armor', 'run-armour': 'run-armor', 'armour-again': 'armour' };
+function menu(open) {
+  $('menu').setAttribute('aria-expanded', String(open));
+  $('tasks').classList.toggle('open', open);
+}
+$('menu').onclick = () => menu(!$('tasks').classList.contains('open'));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('tasks').classList.contains('open')) {
+    menu(false);
+    $('menu').focus();
+  }
+});
+document.addEventListener('click', e => {
+  if (!$('tasks').contains(e.target) && !$('menu').contains(e.target)) menu(false);
+});
+$('tasks').addEventListener('click', e => {
+  if (e.target.closest('a')) menu(false);
+});
+let loadedRun = false;
+function route() {
+  menu(false);
+  clearCopyResults();
+  const [raw, requested] = location.hash.slice(1).split('/');
+  const key = Object.hasOwn(aliases, raw) ? aliases[raw] : raw;
+  task = tasks.has(key) ? key : 'bow-armor';
+  const link = tasks.get(task);
+  document.title = link.textContent.trim() + ' · Bro Town Art Studio';
+  for (const a of tasks.values()) {
+    if (link === a) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (link.closest('details')) link.closest('details').open = true;
+  const armor = Object.hasOwn(work, task);
+  for (const page of $('workspace').children) page.hidden = page.id !== (armor ? 'gear' : task);
+  const shot = requested || (['bow', 'bow-gear', 'bow-armor'].includes(raw) && new URLSearchParams(location.search).get('shot'));
+  if (armor) {
+    const saved = positions.get(task), dirs = directionsFor(task);
+    const d = dirs.includes(shot) ? shot : saved?.dir || dirs[0];
+    createChoices();
+    select(d, saved?.dir === d ? saved.index : firstOpen(d));
+  } else if (task === 'bow') {
+    pickBow(Object.hasOwn(BOW_TURNS, shot) ? shot : positions.get('bow-armor')?.dir || 'east');
+  } else if (task === 'run' && !loadedRun) {
+    loadedRun = true;
+    makeRun();
+  } else if (Object.hasOwn(RUN_FRAMES, requested)) {
+    if (task === 'hit') pickHit(requested);
+    if (task === 'swing') pickSwing(requested);
+    if (task === 'roll') pickRoll(requested);
+  }
+  if (raw === 'armour-again') $('armour-again').scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => {
+  route();
+  $('workspace').focus({ preventScroll: true });
+});
+for (const btn of document.querySelectorAll('[data-enlarge]')) {
+  btn.onclick = () => {
+    const img = $(btn.dataset.enlarge);
+    $('large-img').src = img.src;
+    $('large-img').alt = img.alt;
+    $('lightbox').showModal();
+  };
+}
+$('lightbox').onclick = e => { if (e.target === $('lightbox')) $('lightbox').close(); };
+route();

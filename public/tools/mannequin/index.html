@@ -24,114 +24,155 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>BroTown - The New Mannequin</title>
-<style>
-  :root { --bg:#121B20; --card:#1C272D; --line:rgba(238,242,235,.16); --ink:#F7F2E7;
-          --mut:#9AA6A3; --brass:#D8A85F; --ok:#8FCB8A; }
-  * { box-sizing:border-box; touch-action:manipulation; }
-  [hidden] { display:none !important; }
-  html { -webkit-text-size-adjust:100%; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:560px; margin:0 auto; padding:0 16px 48px; }
-  header { padding:14px 0 6px; }
-  h1 { font-size:22px; margin:0; }
-  h2 { font-size:17px; margin:0 0 6px; }
-  h3 { font-size:15px; margin:14px 0 4px; }
-  .sub, .mut { color:var(--mut); }
-  .sub { margin:2px 0 0; }
-  .mut { font-size:13px; }
-  a { color:#F3D9A2; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
-  .card p { margin:6px 0; }
-  .card ol, .card ul { margin:6px 0; padding-left:22px; }
-  .card li { margin:3px 0; }
-  .num { display:inline-block; min-width:26px; height:26px; border-radius:13px; background:var(--brass);
-         color:#1b140a; font-weight:800; text-align:center; line-height:26px; margin-right:6px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .btn { min-height:48px; padding:0 16px; border-radius:12px; border:1px solid var(--line);
-         background:#26343B; color:var(--ink); font:600 16px system-ui,-apple-system,sans-serif;
-         display:inline-flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
-  .btn.brass { background:var(--brass); color:#1b140a; border-color:transparent; }
-  .btn.on { border-color:var(--brass); color:var(--brass); }   /* v2.3.7165: step 7's direction picked */
-  .prompt { white-space:pre-wrap; background:#0E1519; border:1px solid var(--line); border-radius:10px;
-            padding:10px; font:13px/1.45 ui-monospace,Menlo,Consolas,monospace; margin-top:8px;
-            -webkit-user-select:text; user-select:text; }
-  .pics { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
-  .pics figure { margin:0; }
-  .pics img, .pics canvas { display:block; max-height:180px; max-width:100%; border-radius:8px;
-            background:repeating-conic-gradient(#2a3a41 0 25%, #22303a 0 50%) 0 0/16px 16px; }
-  .pics figcaption { font-size:12px; color:var(--mut); margin-top:4px; max-width:240px; line-height:1.35; }
-  .px { image-rendering:pixelated; }
-  .done { color:var(--ok); font-weight:600; }
-  /* v2.3.7168: put Copy and Save beside their picture, even on a narrow phone. */
-  .refs figure { width:100%; min-width:0; }
-  .refs img { max-height:250px; }
-  #actarm-strip { width:100%; height:auto; max-height:none; }
-  #actarm-motions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  #actarm-motions .btn, #actarm-dirs .btn { padding:0 10px; font-size:15px; }
-  #actarm-dirs { gap:6px; }
-  #actarm-dirs .btn { flex:auto; }
-  #act-armour .btn.on { background:var(--brass); color:#1b140a; }
-  #act-armour .prompt + .row .btn { width:100%; }
-  #actarm-hit-help, #actarm-swing-help { color:#F3D9A2; }
-  .refs figcaption { max-width:none; font-size:14px; }
-  .refs .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
-  .refs .btn { padding:0 10px; }
-  .refs .btn:disabled { opacity:.68; }
-  .copy-result { min-height:1.5em; font-size:14px; }
-  .send li b { color:var(--brass); }
-  #bow .num { padding:0 5px; }
-  #bow-dirs { gap:6px; }
-  #bow-dirs .btn { flex:auto; padding:0 10px; font-size:15px; }
-  #bow-dirs .on { background:var(--brass); color:#1b140a; }
-  #bow-aim { color:#F3D9A2; font-size:15px; }
-  #bow-refs { display:grid; grid-template-columns:1fr; gap:4px; }
-  #bow-refs figure { display:grid; align-items:end; }
-  #bow-refs img { margin:auto; background:white; }
-  #bow-look { height:111px; }
-  #bow-guide { width:100%; height:auto; }
-  #bow [data-copy] { width:100%; }
-  #bow summary { padding:12px 0; cursor:pointer; color:var(--brass); font-weight:600; }
-  #bow-gear { border-top:1px solid var(--line); margin-top:14px; }
-  @media (max-width:540px) {
-    #bow-dirs .btn { flex:1 0 28%; min-width:0; padding:0 2px; font-size:clamp(13px,3.8vw,15px); }
-  }
-  @media (min-width:720px) {
-    #bow-refs { grid-template-columns:1fr 2fr; gap:14px; }
-    #bow-look { height:155px; }
-  }
-</style>
+<title>Bro Town · Art Studio</title>
+<link rel="stylesheet" href="./studio.css?v=7170-studio">
 </head>
 <body>
-<div class="wrap">
+<!-- v2.3.7170 · Select a task, then work one direction and one output at a time. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-bow" viewBox="0 0 24 24"><path d="M3 3C5 10 14 19 21 21M3 3 4 20 21 21M3 21 20 4M15 4h5v5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6ZM12 6v12"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M6 15 18 3l4-1-1 5L9 18M4 13l7 7M7 17l-4 4M2 20l2 2"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path d="M3 10l3-4 7 1 4 5 4-1M13 7l-4 6 6 2-1 6M9 13l-3 5-4-1M17 3a1.5 1.5 0 1 0 0 .01"/></symbol>
+  <symbol id="i-hit" viewBox="0 0 24 24"><path d="M13 2 9 8 3 5l3 6-4 5 7-1 2 7 4-7 7 1-5-5 3-7-6 4Z"/></symbol>
+  <symbol id="i-roll" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.4 8.4 0 1 1 2 7M12 8a4 4 0 1 1-3 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 7v13h18V7M7 8l5-5 5 5M12 3v12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 8h12v13H9zM15 5V3H3v13h3"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M17 17l4 4M10 7v6m-3-3h6M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+</svg>
 <header>
-  <h1>The new mannequin</h1>
-  <p class="sub">The proof's first part: your bro, made new in Nano Banana 3, then as a 3D figure the game can move. About two evenings. Nothing in the game changes.</p>
-  <p class="sub"><a href="#bow"><b>Next up · Bow shot</b></a> Start with East, then work through the other four shots before the dodge roll.</p>
-  <p class="sub"><a href="#act-armour"><b>Step 12. Hit reaction armour</b></a> has roomier sheets for all five directions. The sword swing references are in the same step.</p>
+  <div class="bar">
+    <div class="brand"><span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>Bro Town <em>Art Studio</em></div>
+    <button class="btn" id="menu" aria-controls="tasks" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>All tasks</button>
+  </div>
 </header>
+<div class="layout">
+  <nav id="tasks" aria-label="Art tasks">
+      <div class="group"><p>Armor & clothing</p>
+        <a href="#bow-armor"><svg class="icon" aria-hidden="true"><use href="#i-bow"/></svg>Bow armor</a>
+        <a href="#hit-armor"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Hit armor</a>
+        <a href="#sword-armor"><svg class="icon" aria-hidden="true"><use href="#i-sword"/></svg>Sword armor</a>
+        <a href="#run-armor"><svg class="icon" aria-hidden="true"><use href="#i-run"/></svg>Run armor</a>
+      </div>
+      <div class="group"><p>Base animations</p>
+        <a href="#bow"><svg class="icon" aria-hidden="true"><use href="#i-bow"/></svg>Bow shot</a>
+        <a href="#hit"><svg class="icon" aria-hidden="true"><use href="#i-hit"/></svg>Hit reaction</a>
+        <a href="#swing"><svg class="icon" aria-hidden="true"><use href="#i-sword"/></svg>Sword swing</a>
+        <a href="#roll"><svg class="icon" aria-hidden="true"><use href="#i-roll"/></svg>Dodge roll</a>
+      </div>
+      <details class="group"><summary>Character setup</summary>
+        <a href="#intro">Getting started</a>
+        <a href="#front">Front view</a>
+        <a href="#views">Side & back</a>
+        <a href="#figure">3D figure</a>
+        <a href="#run">Run test</a>
+        <a href="#stand">Standing poses</a>
+        <a href="#beard">Beard</a>
+        <a href="#armour">Standing armor test</a>
+      </details>
+      <div class="group"><p>Handoff</p>
+        <a href="#send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>What to send</a>
+      </div>
+  </nav>
+  <main id="workspace" tabindex="-1">
+    <section id="gear" aria-labelledby="job-name">
+      <div class="heading">
+        <h1 id="job-name">Bow armor</h1>
+        <div class="progress"><span id="count" aria-live="polite"></span><progress max="20" value="0" aria-label="Saved outputs"></progress></div>
+      </div>
+      <div class="choices">
+        <div class="caption">Direction</div>
+        <div class="directions" role="group" aria-label="Direction" id="directions"></div>
+        <div class="caption">Output</div>
+        <div class="passes" role="group" aria-label="Output" id="passes"></div>
+      </div>
+      <section class="work" aria-labelledby="job">
+        <h2 id="job" aria-live="polite"></h2>
+        <p id="instruction"></p>
+        <div class="references">
+              <figure id="ref-1">
+                <figcaption><b>1</b><span id="ref-title-1"></span></figcaption>
+                <button class="image" data-enlarge="ref-img-1" aria-label="Enlarge image 1">
+                  <img id="ref-img-1" alt="">
+                  <svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg>
+                </button>
+                <button class="pick" id="pick" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span id="pick-label">Choose image</span></button>
+                <input type="file" id="local-image" accept="image/*" hidden>
+                <div class="actions">
+                  <button class="btn" data-picture="ref-img-1" data-number="1" aria-label="Copy image 1"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+                  <a class="btn" id="ref-save-1" aria-label="Save image 1"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save</a>
+                </div>
+                <div class="copy-result" role="status"></div>
+              </figure>
+              <figure id="ref-2">
+                <figcaption><b>2</b><span id="ref-title-2">Steel design</span></figcaption>
+                <button class="image" data-enlarge="ref-img-2" aria-label="Enlarge image 2">
+                  <img id="ref-img-2" alt="Steel design" src="armour-design.jpg">
+                  <svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg>
+                </button>
+                <div class="actions">
+                  <button class="btn" data-picture="ref-img-2" data-number="2" aria-label="Copy image 2"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+                  <a class="btn" id="ref-save-2" aria-label="Save image 2" download="brotown-steel-design.jpg" href="armour-design.jpg"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save</a>
+                </div>
+                <div class="copy-result" role="status"></div>
+              </figure>
+        </div>
+        <div id="file-options">
+          <button class="plain" id="replace">Change image</button>
+          <button class="plain" id="restore">Reset</button>
+          <span id="file-hint"></span>
+        </div>
+        <p role="status" id="file-error"></p>
+        <details id="tip" hidden>
+          <summary id="tip-title"></summary>
+          <p>To fix the pose first, send only the original shot with this prompt. Use the corrected shot for both A and D.</p>
+          <button class="btn" data-copy="p-fix">Copy repair prompt</button>
+          <details><summary>Read repair prompt</summary><div class="prompt" id="p-fix"></div></details>
+        </details>
+        <div class="prompt-bar">
+          <button class="btn brass" id="copy-gear" data-copy="p-gear">Copy prompt A</button>
+          <button class="btn" id="read-gear" aria-expanded="false" aria-controls="p-gear">Read prompt</button>
+        </div>
+        <div class="prompt" id="p-gear" hidden></div>
+        <p class="check" id="review"></p>
+        <div class="finish">
+          <button id="done" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span id="done-label">Mark done</span></button>
+          <button id="next" class="btn"><span></span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+      </section>
+      <div class="meta">
+        <span id="storage-note">Progress stays on this device.</span>
+        <a href="#send">What to send</a>
+      </div>
+      <a class="onward btn" href="#bow" id="base-link">Open bow shot</a>
+    </section>
 
-<div class="card">
+<div hidden class="card" id="intro">
   <h2>How this works</h2>
   <p>You make <b>four pictures</b> of him in Nano Banana 3 (front, side, back, and a run), and <b>a 3D figure</b> from them in a web tool. Then you send them to me. A session turns the 3D figure into his run in the game's own frames, and you see both runs side by side on your phone.</p>
   <p class="mut">Every picture: a new Nano Banana 3 chat is fine, but keep the same chat for steps 1 and 2 if you can (it keeps him the same). If Nano Banana 3 cannot make a see-through background, a plain light grey one is fine.</p>
 </div>
 
-<div class="card">
+<div hidden class="card" id="front">
   <h2><span class="num">1</span>His front</h2>
   <p><b>Attach these two:</b> your painted style key (the one you attach in the Ground Studio), and your painted bro below.</p>
   <div class="pics">
     <figure>
-      <img id="bro-img" src="painted-bro.png" alt="Your painted bro, standing">
+      <img id="bro-img" src="painted-bro.png" loading="lazy" alt="Your painted bro, standing">
       <figcaption>Your painted bro (2 December), the starting look.</figcaption>
     </figure>
   </div>
   <div class="row">
     <a class="btn" id="bro-save" href="painted-bro.png" download="brotown-painted-bro.png">Save your painted bro</a>
   </div>
-  <div class="prompt" id="p-front"></div>
-  <div class="row"><button class="btn brass" data-copy="p-front">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-front">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-front"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>His whole body, head to boots, facing you straight on.</li>
@@ -142,15 +183,15 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("the arms further from his body", "no outline"). Keep the best one: it is the picture everything else is matched to.</p>
 </div>
 
-<div class="card">
+<div hidden class="card" id="views">
   <h2><span class="num">2</span>His side and his back</h2>
   <p><b>Attach:</b> your front picture from step 1. Two pictures:</p>
   <h3>His side</h3>
-  <div class="prompt" id="p-side"></div>
-  <div class="row"><button class="btn brass" data-copy="p-side">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-side">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-side"></div></details>
   <h3>His back</h3>
-  <div class="prompt" id="p-back"></div>
-  <div class="row"><button class="btn brass" data-copy="p-back">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-back">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-back"></div></details>
   <h3>His other side, made here</h3>
   <p class="mut">The 3D tool may ask for both sides. Choose your side picture and this page flips it for the other side (he is the same both ways).</p>
   <div class="row">
@@ -165,7 +206,7 @@
   </div>
 </div>
 
-<div class="card">
+<div hidden class="card" id="figure">
   <h2><span class="num">3</span>The 3D figure</h2>
   <p>In a web tool that makes a 3D model from pictures. Try <b>two</b> of them; we keep the better one. The two most often recommended are <b>Meshy</b> (meshy.ai) and <b>Tripo</b> (tripo3d.ai); both have a free start. Their buttons get renamed often, so look for the words below.</p>
   <ol>
@@ -179,8 +220,8 @@
   <p class="mut"><b>Before paying for anything:</b> check that its licence lets you use the model in a game you sell. That is your call, not mine.</p>
 </div>
 
-<div class="card">
-  <h2><span class="num">4</span>His run, drawn straight (for comparison)</h2>
+<div hidden class="card" id="run">
+  <h2><span class="num">4</span>Run test</h2>
   <p>The other way to make his frames: Nano Banana 3 draws them itself, with today's run as the guide. You see both on your phone and keep the better.</p>
   <p><b>Attach these three:</b> your front picture from step 1, your painted style key, and today's run below.</p>
   <div class="pics">
@@ -193,23 +234,23 @@
     <a class="btn" id="run-save" download="brotown-run-today-south.png" hidden>Save today's run</a>
     <span class="mut" id="run-wait">Reading the game's run...</span>
   </div>
-  <div class="prompt" id="p-run"></div>
-  <div class="row"><button class="btn brass" data-copy="p-run">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-run">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-run"></div></details>
   <p class="mut">A good one: 8 frames in one row, the same man in every frame, each in the pose of the same frame of today's run.</p>
 </div>
 
-<div class="card" id="stand">
+<div hidden class="card" id="stand">
   <!-- v2.3.7165: step 5 (the owner: "yes let's do standing next"); its words in ./app.js p-stand -->
-  <h2><span class="num">5</span>His standing pose</h2>
+  <h2><span class="num">5</span>Standing poses</h2>
   <p>Drawn straight, as his run was: <b>one picture</b>, him standing still in the game's five directions, in one row. The game shows standing as one still pose a direction, as today.</p>
   <p><b>Attach these two</b> (save each, then attach it in Gemini):</p>
   <div class="pics">
     <figure>
-      <img src="his-run-look.png" alt="Him running, five directions">
+      <img src="his-run-look.png" loading="lazy" alt="Him running, five directions">
       <figcaption>1. How he looks: one frame from each of your five run strips.</figcaption>
     </figure>
     <figure>
-      <img class="px" src="stand-guide.png" alt="Today's standing pose, five directions">
+      <img class="px" src="stand-guide.png" loading="lazy" alt="Today's standing pose, five directions">
       <figcaption>2. The pose and the turn: today's standing figure in the game's five directions.</figcaption>
     </figure>
   </div>
@@ -217,8 +258,8 @@
     <a class="btn" href="his-run-look.png" download="brotown-his-look.png">Save picture 1</a>
     <a class="btn" href="stand-guide.png" download="brotown-standing-guide.png">Save picture 2</a>
   </div>
-  <div class="prompt" id="p-stand"></div>
-  <div class="row"><button class="btn brass" data-copy="p-stand">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-stand">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-stand"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>Five figures in one row, left to right: facing you, three-quarters to the left, profile to the right, three-quarters away to the right, his back.</li>
@@ -228,22 +269,22 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("the third one should face right", "the same skin as the first"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
-<div class="card" id="beard">
+<div hidden class="card" id="beard">
   <!-- v2.3.7165: step 6 (the owner: "Beard needs replaced to fit new character and be occluded in frame 4 and 5"); its words in ./app.js p-beard -->
   <h2><span class="num">6</span>His beard</h2>
   <p>Not drawn from scratch: Gemini <b>edits your standing picture</b>, adding a beard and changing nothing else. I cut the beard out as the difference between the two, so it fits his face exactly, and from behind only the bits you would really see come through.</p>
   <p><b>Attach this one</b> (save it, then attach it in Gemini):</p>
   <div class="pics">
     <figure>
-      <img src="his-standing.png" alt="Him standing, five directions">
+      <img src="his-standing.png" loading="lazy" alt="Him standing, five directions">
       <figcaption>Your standing picture, on white.</figcaption>
     </figure>
   </div>
   <div class="row">
     <a class="btn" href="his-standing.png" download="brotown-his-standing.png">Save the picture</a>
   </div>
-  <div class="prompt" id="p-beard"></div>
-  <div class="row"><button class="btn brass" data-copy="p-beard">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-beard">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-beard"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>The same five figures, the same size and in the same places; only a beard added.</li>
@@ -253,9 +294,9 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("shorter", "keep his face exactly as it was").</p>
 </div>
 
-<div class="card" id="hit">
+<div hidden class="card" id="hit">
   <!-- v2.3.7165: step 7, his getting hit (the next motion after his standing); its words in ./app.js p-hit, one direction at a time -->
-  <h2><span class="num">7</span>Getting hit</h2>
+  <h2>Hit reaction</h2>
   <p>The next motion, drawn as his run was: <b>one picture for each direction</b>, 6 frames in a row, him flinching from a blow. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
   <div class="row" id="hit-dirs">
     <button class="btn on" data-hit="south">Facing you</button>
@@ -266,11 +307,11 @@
   </div>
   <div class="pics">
     <figure>
-      <img id="hit-look" src="hit-look-south.png" alt="Him, this way round">
+      <img id="hit-look" src="hit-look-south.png" loading="lazy" alt="Him, this way round">
       <figcaption>1. How he looks this way round: your standing figure.</figcaption>
     </figure>
     <figure>
-      <img id="hit-guide" class="px" src="hit-guide-south.png" alt="Today's getting hit, this way round">
+      <img id="hit-guide" class="px" src="hit-guide-south.png" loading="lazy" alt="Today's getting hit, this way round">
       <figcaption>2. The motion: today's 6 frames of getting hit this way round.</figcaption>
     </figure>
   </div>
@@ -278,8 +319,8 @@
     <a class="btn" id="hit-look-save" href="hit-look-south.png" download="brotown-hit-look-south.png">Save picture 1</a>
     <a class="btn" id="hit-guide-save" href="hit-guide-south.png" download="brotown-hit-guide-south.png">Save picture 2</a>
   </div>
-  <div class="prompt" id="p-hit"></div>
-  <div class="row"><button class="btn brass" data-copy="p-hit">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-hit">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-hit"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>6 frames in one row, the same man in each, turned the way picture 1 is.</li>
@@ -289,9 +330,9 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("he should face right like picture 1", "the same skin as picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
-<div class="card" id="swing">
+<div hidden class="card" id="swing">
   <!-- v2.3.7165: step 8, his sword swing (the fight's most-seen motion); its words in ./app.js p-swing, one direction at a time -->
-  <h2><span class="num">8</span>Sword swing</h2>
+  <h2>Sword swing</h2>
   <p>The next motion, drawn as getting hit was: <b>one picture for each direction</b>, 8 frames in a row, him swinging a big sword. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
   <p class="mut">Picture 2 is one swing on a plain figure, filmed from all five directions, so he swings the same way whichever way he faces (today's three directions were three different swings). Its right arm and leg are blue, its left orange, so Gemini can't mix up which arm leads.</p>
   <p class="mut">The sword comes back bright pink on purpose, as in picture 2: I cut it out by that colour, and the game paints it in each sword's metal (iron, copper, ...), as it does today.</p>
@@ -304,11 +345,11 @@
   </div>
   <div class="pics">
     <figure>
-      <img id="swing-look" src="hit-look-south.png" alt="Him, this way round">
+      <img id="swing-look" src="hit-look-south.png" loading="lazy" alt="Him, this way round">
       <figcaption>1. How he looks this way round: your standing figure.</figcaption>
     </figure>
     <figure>
-      <img id="swing-guide" src="swing-guide-south.png" alt="The swing on a plain figure, this way round">
+      <img id="swing-guide" src="swing-guide-south.png" loading="lazy" alt="The swing on a plain figure, this way round">
       <figcaption>2. The motion: the swing on a plain figure, this way round (its right arm and leg blue).</figcaption>
     </figure>
   </div>
@@ -316,8 +357,8 @@
     <a class="btn" id="swing-look-save" href="hit-look-south.png" download="brotown-swing-look-south.png">Save picture 1</a>
     <a class="btn" id="swing-guide-save" href="swing-guide-south.png" download="brotown-swing-guide-south.png">Save picture 2</a>
   </div>
-  <div class="prompt" id="p-swing"></div>
-  <div class="row"><button class="btn brass" data-copy="p-swing">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-swing">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-swing"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>8 frames in one row, the same man in each, turned the way picture 1 is.</li>
@@ -329,9 +370,9 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("paint the whole sword magenta, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
-<section class="card" id="bow">
-  <h2><span class="num">8B</span>Bow shot</h2>
-  <p><b>Start with East.</b> Attach pictures 1 and 2 in a new Gemini chat and paste the shot prompt. Check the three poses before dressing him.</p>
+<section hidden class="card" id="bow">
+  <h2>Bow shot</h2>
+  <p>Attach pictures 1 and 2 in a new Gemini chat and paste the shot prompt. Check the three poses before dressing him.</p>
   <div class="row" id="bow-dirs" role="group" aria-label="Shot direction">
     <button class="btn on" data-bow="east">East</button>
     <button class="btn" data-bow="south">South</button>
@@ -342,7 +383,7 @@
   <p id="bow-aim" aria-live="polite"></p>
   <div class="pics refs" id="bow-refs">
     <figure>
-      <img id="bow-look" src="hit-look-east.png" alt="Painted hero &middot; match his look">
+      <img id="bow-look" src="hit-look-east.png" loading="lazy" alt="Painted hero &middot; match his look">
       <figcaption>1. Painted hero &middot; match his look</figcaption>
       <div class="row">
         <button type="button" class="btn brass" data-picture="bow-look" data-number="1">Copy picture 1</button>
@@ -351,7 +392,7 @@
       <div class="copy-result" role="status"></div>
     </figure>
     <figure>
-      <img id="bow-guide" src="bow-guide-east.png" alt="Ready &middot; full draw &middot; release">
+      <img id="bow-guide" src="bow-guide-east.png" loading="lazy" alt="Ready &middot; full draw &middot; release">
       <figcaption>2. Ready &middot; full draw &middot; release</figcaption>
       <div class="row">
         <button type="button" class="btn brass" data-picture="bow-guide" data-number="2">Copy picture 2</button>
@@ -363,43 +404,13 @@
     <div class="row"><button class="btn brass" data-copy="p-bow">Copy shot prompt</button></div>
     <details><summary>Read shot prompt</summary><div class="prompt" id="p-bow"></div></details>
   <p class="mut">Check that his fingers hold the cyan grip, the pink string reaches his cheek in frame 2 and snaps straight in frame 3. The game adds the arrow. Keep all three cells and the white margins.</p>
-  <details id="bow-gear">
-    <summary>After the shot looks right &middot; Armour and T-shirt</summary>
-    <p>Keep the same direction selected. Save the accepted painted shot before you start. It replaces the standing reference for these steps.</p>
-    <h3>A. Full steel</h3>
-    <p>In a fresh chat attach the approved shot first, then this armour design.</p>
-    <div class="pics refs">
-    <figure>
-      <img id="bow-design" src="armour-design.jpg" alt="Steel design for A only">
-      <figcaption>2. Steel design for A only</figcaption>
-      <div class="row">
-        <button type="button" class="btn brass" data-picture="bow-design" data-number="2">Copy picture 2</button>
-        <a class="btn" id="bow-design-save" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
-      </div>
-      <div class="copy-result" role="status"></div>
-    </figure>
-    </div>
-    <div class="row"><button class="btn brass" data-copy="p-bowarm">Copy prompt A</button></div>
-    <details><summary>Read prompt A</summary><div class="prompt" id="p-bowarm"></div></details>
-    <h3>B. Chest and shoulders</h3>
-    <p>Use the full steel result from A as the only reference.</p>
-    <div class="row"><button class="btn brass" data-copy="p-bowchest">Copy prompt B</button></div>
-    <details><summary>Read prompt B</summary><div class="prompt" id="p-bowchest"></div></details>
-    <h3>C. Greaves and boots</h3>
-    <p>Start again from A in a fresh chat. Attach the full steel result.</p>
-    <div class="row"><button class="btn brass" data-copy="p-bowlegs">Copy prompt C</button></div>
-    <details><summary>Read prompt C</summary><div class="prompt" id="p-bowlegs"></div></details>
-    <h3>D. T-shirt</h3>
-    <p>Open a fresh chat with only the approved unarmoured shot.</p>
-    <div class="row"><button class="btn brass" data-copy="p-bowshirt">Copy prompt D</button></div>
-    <details><summary>Read prompt D</summary><div class="prompt" id="p-bowshirt"></div></details>
-  </details>
+  <a class="btn onward" href="#bow-armor" id="dress-bow">Dress this shot <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></a>
   <p class="mut">The game mirrors east to west, southwest to southeast and northwest to northeast. Five painted shots cover all eight directions.</p>
 </section>
 
-<div class="card" id="roll">
+<div hidden class="card" id="roll">
   <!-- v2.3.7165: step 9, his dodge roll (the owner: "Go recommended", 2026-12-10); its words in ./app.js p-roll, one direction at a time -->
-  <h2><span class="num">9</span>Dodge roll</h2>
+  <h2>Dodge roll</h2>
   <p>After the bow shot, draw a forward roll. Make <b>one picture for each direction</b> with 8 frames in a row. Pick a direction, save its two pictures, attach both in Gemini with the words below (they change with the direction). Then the next direction.</p>
   <p class="mut">Picture 2 is one roll on the same plain figure, filmed from all five directions: a crouch, the dive onto his hands, over his shoulders and back, up onto his feet, and standing again. He rolls on the spot: the game moves him along. No sword: the game hides it while he rolls.</p>
   <div class="row" id="roll-dirs">
@@ -411,11 +422,11 @@
   </div>
   <div class="pics">
     <figure>
-      <img id="roll-look" src="hit-look-south.png" alt="Him, this way round">
+      <img id="roll-look" src="hit-look-south.png" loading="lazy" alt="Him, this way round">
       <figcaption>1. How he looks this way round: your standing figure.</figcaption>
     </figure>
     <figure>
-      <img id="roll-guide" src="roll-guide-south.png" alt="The roll on a plain figure, this way round">
+      <img id="roll-guide" src="roll-guide-south.png" loading="lazy" alt="The roll on a plain figure, this way round">
       <figcaption>2. The motion: the roll on a plain figure, this way round (its right arm and leg blue).</figcaption>
     </figure>
   </div>
@@ -423,8 +434,8 @@
     <a class="btn" id="roll-look-save" href="hit-look-south.png" download="brotown-roll-look-south.png">Save picture 1</a>
     <a class="btn" id="roll-guide-save" href="roll-guide-south.png" download="brotown-roll-guide-south.png">Save picture 2</a>
   </div>
-  <div class="prompt" id="p-roll"></div>
-  <div class="row"><button class="btn brass" data-copy="p-roll">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-roll">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-roll"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>8 frames in one row, the same man in each, turned the way picture 1 is.</li>
@@ -436,15 +447,15 @@
   <p class="mut">Not quite right? Say what to change in the same chat ("he should be upside down in frame 3, like picture 2", "he should face right like picture 1"). Labels or a white background are fine: I cut them away.</p>
 </div>
 
-<div class="card" id="armour">
+<div hidden class="card" id="armour">
   <!-- v2.3.7165: step 10, his armour and shirt, a test on his standing (the owner: "Armor first"; "This is an opportunity to much improve the armor (and shirt) I don't want it looking like a badly drawn cartoon"); its words in ./app.js p-legs, p-chest, p-shirt -->
-  <h2><span class="num">10</span>His armour and shirt (a test)</h2>
+  <h2>Standing armor test</h2>
   <p>New armour and a new shirt, <b>designed to look as good as he does</b>, not today's pieces redrawn. As with his beard, Gemini <b>edits your standing picture</b>, so they fit him exactly, and I cut each one out as the difference. The game then draws them on him, copper as today (I make the copper from the steel, so later metals are the same drawing).</p>
   <p class="mut">A test on his standing first: if they come out well, each motion (his run, getting hit, the swing, the roll) gets the same edits, with this picture attached so the armour stays the same design.</p>
   <p><b>Attach this one</b> (save it, then attach it in Gemini):</p>
   <div class="pics">
     <figure>
-      <img src="his-standing.png" alt="Him standing, five directions">
+      <img src="his-standing.png" loading="lazy" alt="Him standing, five directions">
       <figcaption>Your standing picture, on white.</figcaption>
     </figure>
   </div>
@@ -452,15 +463,15 @@
     <a class="btn" href="his-standing.png" download="brotown-armour-his-standing.png">Save the picture</a>
   </div>
   <h3>A. His leg armour (a new chat)</h3>
-  <div class="prompt" id="p-legs"></div>
-  <div class="row"><button class="btn brass" data-copy="p-legs">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-legs">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-legs"></div></details>
   <h3>B. His chest armour (the SAME chat, right after A)</h3>
   <p class="mut">In the same chat so it matches the legs. Nothing to attach: it edits A's picture.</p>
-  <div class="prompt" id="p-chest"></div>
-  <div class="row"><button class="btn brass" data-copy="p-chest">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-chest">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-chest"></div></details>
   <h3>C. His shirt (a NEW chat, the same picture attached)</h3>
-  <div class="prompt" id="p-shirt"></div>
-  <div class="row"><button class="btn brass" data-copy="p-shirt">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-shirt">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-shirt"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>The same five figures, the same size and in the same places; only the armour or the shirt added.</li>
@@ -476,11 +487,11 @@
   <p><b>Save both</b>:</p>
   <div class="pics">
     <figure>
-      <img src="armour-legs-now.jpg" alt="His leg armour, five directions">
+      <img src="armour-legs-now.jpg" loading="lazy" alt="His leg armour, five directions">
       <figcaption>1. His leg armour now (your picture A).</figcaption>
     </figure>
     <figure>
-      <img src="armour-full-now.jpg" alt="His full armour, five directions">
+      <img src="armour-full-now.jpg" loading="lazy" alt="His full armour, five directions">
       <figcaption>2. His full armour now (your picture B).</figcaption>
     </figure>
   </div>
@@ -489,12 +500,12 @@
     <a class="btn" href="armour-full-now.jpg" download="brotown-armour-full-now.jpg">Save picture 2</a>
   </div>
   <h3>A2. Bigger leg armour (a new chat, picture 1 attached)</h3>
-  <div class="prompt" id="p-legs2"></div>
-  <div class="row"><button class="btn brass" data-copy="p-legs2">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-legs2">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-legs2"></div></details>
   <h3>B2. Bigger chest armour (the SAME chat, right after A2, picture 2 attached)</h3>
   <p class="mut">Picture 2 only shows the design: Gemini edits the picture it just made in A2.</p>
-  <div class="prompt" id="p-chest2"></div>
-  <div class="row"><button class="btn brass" data-copy="p-chest2">Copy</button></div>
+  <div class="row"><button class="btn brass" data-copy="p-chest2">Copy prompt</button></div>
+  <details><summary>Read prompt</summary><div class="prompt" id="p-chest2"></div></details>
   <h3>A good one</h3>
   <ul class="mut">
     <li>Clearly bigger than before: plates that stand out past his body, broad shoulders.</li>
@@ -504,141 +515,30 @@
   </ul>
 </div>
 
-<!-- v2.3.7165: step 11, his armour on his run (the owner, of his standing in steel and copper: "Yeah those look good"); its words in ./app.js runArmourPrompts, one direction at a time; its pictures by tools/art/figure-render/run-armour-pictures.py -->
-<div class="card" id="run-armour">
-  <h2><span class="num">11</span>His armour, running</h2>
-  <p>You liked the armour standing, so now the same armour on his run. <b>Start with "Facing you" as a test</b>: if it comes out well, do the other four directions the same way.</p>
-  <p class="mut">Gemini edits your own run picture, the one the game's run was cut from, so the armour lands on each frame exactly. Then, in the same chat, it gives the chest armour alone and the leg armour alone, as you did for his standing. I cut each piece from those, and the game draws them on his run.</p>
-  <div class="row" id="runarm-dirs">
-    <button class="btn on" data-runarm="south">Facing you</button>
-    <button class="btn" data-runarm="southwest">Down-left</button>
-    <button class="btn" data-runarm="east">Right</button>
-    <button class="btn" data-runarm="northeast">Up-right</button>
-    <button class="btn" data-runarm="north">Away</button>
-  </div>
-  <p>Paste <b>picture 1</b> into Gemini, then <b>picture 2</b>, then <b>prompt A</b>. Paste each one before copying the next.</p>
-  <div class="pics refs">
-    <figure>
-      <img id="runarm-strip" src="run-strip-south.jpg" alt="His run, this direction">
-      <figcaption>1. His run this direction (<span id="runarm-frames">8</span> frames): your own run picture.</figcaption>
-      <div class="row">
-        <button type="button" class="btn brass" data-picture="runarm-strip">Copy picture 1</button>
-        <a class="btn" id="runarm-strip-save" href="run-strip-south.jpg" download="brotown-run-strip-south.jpg" aria-label="Save picture 1">Save</a>
-      </div>
-      <div class="copy-result" role="status"></div>
-    </figure>
-    <figure>
-      <img id="runarm-design" src="armour-design.jpg" alt="His armour, five directions">
-      <figcaption>2. His armour. Use the same design for every direction.</figcaption>
-      <div class="row">
-        <button type="button" class="btn brass" data-picture="runarm-design">Copy picture 2</button>
-        <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
-      </div>
-      <div class="copy-result" role="status"></div>
-    </figure>
-  </div>
-  <h3>A. The armour on him (a new chat, both pictures attached)</h3>
-  <div class="prompt" id="p-runarm"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runarm">Copy prompt A</button></div>
-  <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
-  <p class="mut">Nothing to attach.</p>
-  <div class="prompt" id="p-runchest"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runchest">Copy prompt B</button></div>
-  <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
-  <p class="mut">Nothing to attach.</p>
-  <div class="prompt" id="p-runlegs"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runlegs">Copy prompt C</button></div>
-  <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
-  <div class="prompt" id="p-runshirt"></div>
-  <div class="row"><button class="btn brass" data-copy="p-runshirt">Copy prompt D</button></div>
-  <h3>A good one</h3>
-  <ul class="mut">
-    <li>A: the same frames, in the same places and the same poses as picture 1, with picture 2's armour on him in every frame, and his arms as thick as picture 2's.</li>
-    <li>B and C: the same size as A, each piece exactly where it was in A, on white. B has no leg armour; C has no chest or shoulder plates.</li>
-    <li>D: a plain light grey T-shirt, with nothing else changed.</li>
-    <li>The armour looks the same in every frame (the same plates, not redesigned frame to frame).</li>
-  </ul>
-  <p class="mut">Not quite right? Say what to change in the same chat ("keep frame 3's pose exactly as it was", "the same shoulder plates as picture 2"). For B or C: "put the armour back exactly where it was in your armoured picture".</p>
-</div>
 
-<!-- v2.3.7170: Step 12 uses padded hit grids and the original sword strips. -->
-<div class="card" id="act-armour">
-  <h2><span class="num">12</span>Armour in combat</h2>
-  <div class="row" id="actarm-motions">
-    <button class="btn on" data-actmotion="hit">Getting hit</button>
-    <button class="btn" data-actmotion="swing">Sword swing</button>
-  </div>
-  <div class="row" id="actarm-dirs">
-    <button class="btn on" data-actdir="south">Facing you</button>
-    <button class="btn" data-actdir="southwest">Down-left</button>
-    <button class="btn" data-actdir="east">Right</button>
-    <button class="btn" data-actdir="northeast">Up-right</button>
-    <button class="btn" data-actdir="north">Away</button>
-  </div>
-  <p id="actarm-hit-help">Keep the full square. Read left to right, frames 1–3 on top and 4–6 below. The white space gives the shoulder plates and boots room to extend.</p>
-  <p id="actarm-swing-help" hidden>Keep all eight frames in one row. Leave the sword bright pink so the game can separate it from the armour.</p>
-  <p>In a new Gemini chat, paste <b>picture 1</b>, then <b>picture 2</b>, then <b>prompt A</b>. Paste each before copying the next.</p>
-  <div class="pics refs">
-    <figure>
-      <img id="actarm-strip" src="hit-grid-south.jpg" alt="Six hit poses in two rows, facing you">
-      <figcaption>1. <span id="actarm-what">Hit reaction</span> · <span id="actarm-frames">6</span> frames · <span id="actarm-layout">3 columns, 2 rows</span></figcaption>
-      <div class="row">
-        <button type="button" class="btn brass" data-picture="actarm-strip">Copy picture 1</button>
-        <a class="btn" id="actarm-strip-save" href="hit-grid-south.jpg" download="brotown-hit-grid-south.jpg" aria-label="Save picture 1">Save</a>
-      </div>
-      <div class="copy-result" role="status"></div>
-    </figure>
-    <figure>
-      <img id="actarm-design" src="armour-design.jpg" alt="His armour, five directions">
-      <figcaption>2. His armour. Use the same design for every direction.</figcaption>
-      <div class="row">
-        <button type="button" class="btn brass" data-picture="actarm-design">Copy picture 2</button>
-        <a class="btn" href="armour-design.jpg" download="brotown-armour-design.jpg" aria-label="Save picture 2">Save</a>
-      </div>
-      <div class="copy-result" role="status"></div>
-    </figure>
-  </div>
-  <h3>A. The armour on him (a new chat, both pictures attached)</h3>
-  <div class="prompt" id="p-actarm"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actarm">Copy prompt A</button></div>
-  <h3>B. The chest armour alone (the SAME chat, right after A)</h3>
-  <p class="mut">Nothing to attach.</p>
-  <div class="prompt" id="p-actchest"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actchest">Copy prompt B</button></div>
-  <h3>C. The leg armour alone (the SAME chat, right after B)</h3>
-  <p class="mut">Nothing to attach.</p>
-  <div class="prompt" id="p-actlegs"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actlegs">Copy prompt C</button></div>
-  <h3>D. His T-shirt (a NEW chat, picture 1 only)</h3>
-  <div class="prompt" id="p-actshirt"></div>
-  <div class="row"><button class="btn brass" data-copy="p-actshirt">Copy prompt D</button></div>
-  <h3>Before sending</h3>
-  <p class="mut">Check that every image keeps the same canvas and frame order as picture 1. B and C should line up with A when overlaid. Keep every piece in place, including the boots. Send all four images with the direction and letter.</p>
+<section id="send" class="card" hidden>
+  <h2>What to send</h2>
+  <p>Send the original, uncropped sheets in chat. Group them by animation and direction. One direction at a time is fine.</p>
+  <h3>Armor &amp; clothing</h3>
+  <ol type="A">
+    <li>Full steel on the character</li>
+    <li>Chest and shoulders only</li>
+    <li>Leg armor and boots only</li>
+    <li>T-shirt on the unarmored character</li>
+  </ol>
+  <p>For bow armor, send East, South, Southwest, Northwest and North. Each sheet should keep all three frames in one row. Include the new base shot if you corrected a pose.</p>
+  <p>For hits, swings and runs, use Northeast in place of Northwest. Keep the original grid and margins on every layer.</p>
+  <h3>Base animations</h3>
+  <p>Send one sheet per direction for each bow shot, hit reaction, sword swing or dodge roll.</p>
+  <h3>Character setup</h3>
+  <p>Send front, side, back, run, standing and beard pictures plus each 3D file (GLB or FBX) with its tool name. For the standing armor test, label legs A, dressed B and shirt C. Label the second set A2 and B2.</p>
+</section>
+  </main>
 </div>
-
-<div class="card send">
-  <h2>What to send me</h2>
-  <p>Attach them in our chat, any order:</p>
-  <ul>
-    <li><b>Step 1</b>: his front.</li>
-    <li><b>Step 2</b>: his side and his back.</li>
-    <li><b>Step 3</b>: the 3D file from each tool you tried (GLB or FBX), and which tool made which.</li>
-    <li><b>Step 4</b>: his run.</li>
-    <li><b>Step 5</b>: his standing pose (one picture, five directions).</li>
-    <li><b>Step 6</b>: Gemini's picture with his beard added (the whole picture, as it gave it back).</li>
-    <li><b>Step 7</b>: his getting hit, one picture for each direction (say which direction each is).</li>
-    <li><b>Step 8</b>: his sword swing, one picture for each direction (say which direction each is).</li>
-    <li><b>Step 8B</b> Send the three-frame bow shot for each direction, starting with East. Keep A, B, C and D together for each approved shot.</li>
-    <li><b>Step 9</b>: his dodge roll, one picture for each direction (say which direction each is).</li>
-    <li><b>Step 10</b>: Gemini's three pictures, A (the legs), B (legs and chest) and C (the shirt), each whole as it gave it back (say which is which). The second try: A2 and B2.</li>
-    <li><b>Step 11</b>: for each direction you did, Gemini's four pictures, A (the armour on him), B (the chest armour alone), C (the leg armour alone) and D (the T-shirt), each whole as it gave it back (say the direction, and which is which).</li>
-    <li><b>Step 12</b>: the same four, A, B, C and D, for each motion and direction you did (say the motion, the direction, and which is which).</li>
-  </ul>
-  <p class="mut">Send what you have; it doesn't need to be all at once. Then I build the render, and both runs go into the game behind a switch for you to see.</p>
-</div>
-
-<p class="mut" style="margin-top:18px">The plan: <code>docs/CHARACTER-REMAKE-PLAN.md</code>, part 5.</p>
-</div>
-<script type="module" src="./app.js?v=7170-bow-north"></script>
+<dialog id="lightbox">
+  <form method="dialog"><button class="btn" aria-label="Close preview"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+  <img id="large-img" alt="">
+</dialog>
+<script type="module" src="./app.js?v=7170-studio"></script>
 </body>
 </html>
