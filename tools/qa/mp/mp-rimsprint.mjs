@@ -159,7 +159,7 @@ async function runStamina({ browser, wsPort, webPort, rec }) {
   mkdirSync(OUT, { recursive: true });
   try {
     for (const [label, viewport] of SCREENS) {
-      const P = await H.newPlayer(browser, { name: 'Rim' + label.replace(/\D/g, ''), wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel' });
+      const P = await H.newPlayer(browser, { name: 'Rim' + label.replace(/\D/g, ''), wsPort, webPort, viewport, touch: true, dpr: 2, world: 'wheel', query: 'sprint=push' });
       players.push(P);
       P.page.on('pageerror', (e) => errs.push(label + ': ' + String((e && e.message) || e).slice(0, 200)));
       await H.enterWorld(P);

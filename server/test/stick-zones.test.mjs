@@ -96,6 +96,8 @@
  * prints the writes as the guard reads them (to take a row out).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { setSprintChoice } from '../../src/game/sprintChoice.js';
+setSprintChoice('push'); // Exercise the optional full-push setting in the rim tests.
 import { STICK_ZONES, STICK_PHASES, stickRead, stickTravel, facing8, stickSwipe, stickTap, stickRelease, turnShare, stickPhase, stickTo, stickDrive, stickFrame, turnRingRadius, stickAnalog, stickLift, STICK_DEAD_PX } from '../../src/game/stickZones.js';
 import { rimPast, rimSprintOn, rimSprintLive, rimSprinting, rimSprint } from '../../src/game/stickZones.js';   /* v2.3.6545: the rim's sprint (card CT item 6) */
 import { fullPushOn, stickFrom, stickRoom, stickReach } from '../../src/game/stickZones.js';   /* v2.3.6647: the full push, reachable from anywhere (card PAD part 12) */
@@ -730,7 +732,9 @@ Object.defineProperty(globalThis, 'location', { value: { search: '?fullpush=0' }
     const U = mk(); set(U); push(U, 1.3);
     delete U._shieldUp; delete U._dying; delete U._wheelSwim; delete U.autoAttack; delete U.isSwinging; delete U._bashDash; U.rpg.hp = 50;
     const b = push(U, 1.35);
-    check('10f. ' + what + ', then clear with the thumb still out: the push was kept, it sprints', b.rim === 'start' && rimSprinting(U));
+    check('10f. ' + what + ', unblocking a held thumb cannot start a sprint', b.rim === null && !rimSprinting(U));
+    push(U, 0.5);
+    check('10f. ' + what + ', deliberate fresh push still works', push(U, 1.35).rim === 'start' && rimSprinting(U));
   }
   const H1 = mk(); H1.rpg.hp = 1;
   check('10f. at 1 hp it sprints', push(H1, 1.3).rim === 'start');
@@ -1063,14 +1067,14 @@ if (_fpLoc) Object.defineProperty(globalThis, 'location', _fpLoc); else delete g
   const fakeLs = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
   /* 13a. the choice: the address for its visit, else the phone's, else push */
   const L = fakeLs();
-  check('13a. three ways, push the default', C.SPRINT_CHOICES.join() === 'push,tap,button' && C.SPRINT_DEFAULT === 'push' && C.sprintChoice('', L) === 'push');
-  check('13a. stored: tap kept, push stored as nothing, nonsense is push', C.setSprintChoice('tap', L) === 'tap' && C.sprintChoice('', L) === 'tap'
+  check('13a. three ways, tap then push by default', C.SPRINT_CHOICES.join() === 'push,tap,button' && C.SPRINT_DEFAULT === 'tap' && C.sprintChoice('', L) === 'tap');
+  check('13a. explicit push or button saved, tap clears, invalid falls back to tap', C.setSprintChoice('push', L) === 'push' && C.sprintChoice('', L) === 'push'
     && C.setSprintChoice('button', L) === 'button' && C.sprintStored(L) === 'button'
-    && C.setSprintChoice('push', L) === 'push' && !L.m.has(C.SPRINT_KEY) && C.setSprintChoice('zzz', L) === 'push' && (L.setItem(C.SPRINT_KEY, 'zzz'), C.sprintStored(L) === 'push'));
+    && C.setSprintChoice('tap', L) === 'tap' && !L.m.has(C.SPRINT_KEY) && C.setSprintChoice('zzz', L) === 'tap' && (L.setItem(C.SPRINT_KEY, 'zzz'), C.sprintStored(L) === 'tap'));
   C.setSprintChoice('tap', L);
   check('13a. the address wins for the visit: ?sprint=, ?rimsprint=0 reads button, ?fullpush=0 says nothing', C.sprintChoice('?sprint=button', L) === 'button' && C.sprintChoice('?sprint=PUSH', L) === 'push'
     && C.sprintChoice('?rimsprint=0', L) === 'button' && C.sprintChoice('?sprint=tap&rimsprint=0', L) === 'tap' && C.sprintChoice('?fullpush=0', L) === 'tap' && C.sprintChoice('?sprint=nope', L) === 'tap'
-    && C.sprintFromAddress('') === null && C.sprintFromAddress('?rimsprint=1') === null && L.m.get(C.SPRINT_KEY) === 'tap');
+    && C.sprintFromAddress('') === null && C.sprintFromAddress('?rimsprint=1') === null && !L.m.has(C.SPRINT_KEY));
   check('13a. the table: 250 ms and 50 px to land, 350 ms to push', TAP_PUSH.LAND_MS === 250 && TAP_PUSH.LAND_PX === 50 && TAP_PUSH.PUSH_MS === 350);
 
   setManualCombat(4);

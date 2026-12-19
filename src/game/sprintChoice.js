@@ -7,9 +7,9 @@
  * choice in Settings: "Go on both".  So the phone keeps ONE choice, three
  * ways:
  *
- *   push    FULL PUSH (the default; today's, unchanged): the thumb at the
+ *   push    FULL PUSH (opt-in): the thumb at the
  *           stick's reach sprints (stickZones.js rimSprint, v2.3.6647)
- *   tap     TAP, THEN PUSH: a quick tap on the left stick, then a new touch
+ *   tap     TAP, THEN PUSH (default): a quick tap on the left stick, then a new touch
  *           that pushes at once, sprints while it is held; a plain push,
  *           however far, only walks (stickZones.js tapPushLand, TAP_PUSH)
  *   button  BUTTON: the round Sprint button by the stick, tap on and off
@@ -23,7 +23,7 @@
  * WHO WINS.  The address wins for that visit and stores nothing:
  * `?sprint=push|tap|button`, else `?rimsprint=0` (the button, as it always
  * gave), else the phone's stored choice (localStorage `bt_sprint`), else
- * push.  `?fullpush=0` stays a sub-switch of push (yesterday's 1.25 line):
+ * tap then push.  `?fullpush=0` stays a sub-switch of push (yesterday's 1.25 line):
  * it says nothing about which choice.
  *
  * One import, the page's switch reader (itself of no imports), by a relative
@@ -36,7 +36,7 @@ export const SPRINT_KEY = 'bt_sprint';
    of help) are the Settings page's table (src/data/say/settingsPanel.js,
    'settingsPanel.sprint*'; dash/settingsParts.jsx sprintOptions) */
 export const SPRINT_CHOICES = Object.freeze(['push', 'tap', 'button']);
-export const SPRINT_DEFAULT = 'push';
+export const SPRINT_DEFAULT = 'tap';
 
 const _valid = (id) => SPRINT_CHOICES.indexOf(id) >= 0;
 

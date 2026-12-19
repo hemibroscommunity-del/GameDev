@@ -12454,7 +12454,7 @@ export class EntityRenderer {
        same predicate or the sprite faces the target while the movement code
        does not.  A bare lock is automatic now — see targeting.engagedStance. */
     const lockFacing = bodyFacesLock(S);   /* v2.3.6551: the same rule as _lkFace (game/lockFace.js) */
-    const aimAttackActive = S._aimAngle != null && (lockFacing || S._backpedaling || (!isMoving && S.autoAttack));
+    const aimAttackActive = S._aimAngle != null && ((S._swordPress && S._swordPress.angle != null) || lockFacing || S._backpedaling || (!isMoving && S.autoAttack));
     /* useAimDirection drives the slowed + reverse jog animation —
        still want it true during a swing window so the legs stay in
        sync with the attack-locked body. */

@@ -1,3 +1,4 @@
+import { swordAngle, swordNearest, swordSweep } from './swordStick.js';
 /* ═══ MONSTER AI + COMBAT — the per-monster simulation + player melee ═══ */
 /* v2.3.811: moved verbatim from the game loop in src/ui/BroTown.jsx
    (REBUILD-PLAN Phase 8, slice 3; behavior-frozen). This is the single
@@ -1407,7 +1408,7 @@ export function updateMonsterCombat(S, deps) {
              perimeter while you were walking past.  engagedStance is the
              intent test; the AIM POINT below still comes from the bare lock,
              because that is the target either way. */
-          if (_lkRef && (S.autoAttack || (_lkMon && bodyFacesLock(S)))) {
+          if (_lkRef && swordAngle(S, Date.now()) == null && (S.autoAttack || swordNearest(S, Date.now()) || (_lkMon && bodyFacesLock(S)))) {
             var _lkPt = lockAimPoint(_lkRef);
             if (_lkPt) {
               S._aimAngle = Math.atan2(_lkPt.y - P.y, _lkPt.x - P.x);
@@ -2025,8 +2026,10 @@ export function updateMonsterCombat(S, deps) {
              would never blink because both hits are individually legal. */
           var _abilFx = S._abilitySwingUntil && Date.now() < S._abilitySwingUntil;
           if (S.isSwinging && !_abilFx && Date.now() - S.swingTimer < 400) {
-            var baseAngle;
-            if (S.lockedTarget && S.lockedTarget.ref) {
+            var baseAngle = swordSweep(S, Date.now());
+            if (baseAngle != null) {
+              S._aimAngle = baseAngle;
+            } else if (S.lockedTarget && S.lockedTarget.ref) {
               var _lt2 = S.lockedTarget.ref;
               var tx = _lt2.x || _lt2.renderX || P.x;
               var ty = _lt2.y || _lt2.renderY || P.y;

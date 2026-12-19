@@ -8,7 +8,7 @@
  * BroTown on a phone, upright 390 x 844 (and sideways 844 x 390 for the new
  * gesture), a bow in the second slot so two taps have somewhere to swap:
  *
- *   p. FULL PUSH (no choice made): two quick taps on the stick swap the
+ *   p. FULL PUSH (explicit choice): two quick taps on the stick swap the
  *      weapon and start no sprint; a tap then a short push walks and sprints
  *      nothing; a full push sprints (how 'rim');
  *   s. SETTINGS: the Sprint row on a touch screen, three chips, Full push
@@ -47,7 +47,14 @@ const SPR = (P) => H.readState(P, (S) => {
 
 export async function run({ browser, wsPort, webPort, rec }) {
   const errs = [];
-  const P = await H.newPlayer(browser, { name: 'SprChoice', wsPort, webPort, viewport: { width: 390, height: 844 }, touch: true, dpr: 2, world: 'wheel' });
+  const P = await H.newPlayer(browser, { name: 'SprChoice', wsPort, webPort, viewport: { width: 390, height: 844 }, touch: true, dpr: 2, world: 'wheel',
+    // Playwright runs the init script again on reload. Keep the player's new choice.
+    init: () => {
+      if (!sessionStorage.getItem('sprintChoiceSeeded')) {
+        localStorage.setItem('bt_sprint', 'push');
+        sessionStorage.setItem('sprintChoiceSeeded', '1');
+      }
+    } });
   P.page.on('pageerror', (e) => errs.push(String((e && e.message) || e).slice(0, 200)));
   /* a gesture played IN the page, its gaps on the page's own clock: this box handles a CDP touch
      a frame or more late (TRAPS 200), and the swap's 220 ms and the push's 250 ms are a person's
@@ -107,12 +114,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     rec.ok('the left disc and its zone are drawn (guard)', !!D && D.w > 40, D);
     if (!D) return;
 
-    /* ── p. Full push, the default ── */
+    /* ── p. Full push, saved explicitly ── */
     let v0 = await SPR(P);
     await twoTaps(D.x, D.y);
     await P.page.waitForTimeout(400);
     let v = await SPR(P);
-    rec.ok(`p1. Full push (no choice stored: ${v0.stored}): two quick taps swap the weapon (${v0.slot} -> ${v.slot}) and start no sprint`, v0.stored == null && v.slot !== v0.slot && !v.on, { v0, v });
+    rec.ok(`p1. Full push (saved choice: ${v0.stored}): two quick taps swap the weapon (${v0.slot} -> ${v.slot}) and start no sprint`, v0.stored === 'push' && v.slot !== v0.slot && !v.on, { v0, v });
     await settle();
     await tapPush(D.x, D.y, 20, W);
     v = await SPR(P);
@@ -141,9 +148,12 @@ export async function run({ browser, wsPort, webPort, rec }) {
     await P.page.waitForTimeout(400);
     r = await row();
     v = await SPR(P);
-    rec.ok('s2. a tap on "Tap, then push" picks it, its line of help under it, kept on the phone', r.sel === 'tap' && /Tap the stick, then push at once/.test(r.text) && v.stored === 'tap', { r, stored: v.stored });
+    rec.ok('s2. a tap on "Tap, then push" picks it, its line of help under it, kept on the phone', r.sel === 'tap' && /Tap the stick, then push at once/.test(r.text) && v.stored == null, { r, stored: v.stored });
+    // Hold the breathing Continue button still while Playwright re-enters the game.
+    await P.page.emulateMedia({ reducedMotion: 'reduce' });
     await P.page.reload();
     await H.enterWorld(P);
+    await P.page.emulateMedia({ reducedMotion: 'no-preference' });
     const in1 = await inWheel();
     rec.ok('in the Wheel again after a reload (guard)', !!in1, in1);
     if (!in1) return;
