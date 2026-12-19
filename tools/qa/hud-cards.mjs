@@ -53,7 +53,7 @@ const fixture = `
   };
 `;
 const ui = await build({
-  stdin:{resolveDir:process.cwd(),loader:'jsx',contents:fixture}, bundle:true,write:false,
+  stdin:{resolveDir:process.cwd(),loader:'jsx',contents:fixture}, bundle:true,write:false,outdir:'unused',
   alias:{'@':process.cwd()+'/src'}, define:{'process.env.NODE_ENV':'"production"'},
   plugins:[{name:'local',setup(b){
     b.onResolve({filter:/\/game\/nmlAsk\.js$/},()=>({path:'ask',namespace:'local'}));
@@ -63,7 +63,10 @@ const ui = await build({
         nmlAskClose=()=>{},nmlAskAnswer=(_,answer)=>window.events.push(answer);`}));
   }}],
 });
-const css = ['src/styles/game.css','src/ui/hud/hudArt.css'].map(file=>readFileSync(file,'utf8')).join('\n');
+// The No Man’s Land rules also pull in the shared window styles.
+const script = ui.outputFiles.find(f=>f.path.endsWith('.js')).text;
+const css = ['src/styles/game.css','src/ui/hud/hudArt.css'].map(file=>readFileSync(file,'utf8')).join('\n')
+  + '\n' + (ui.outputFiles.find(f=>f.path.endsWith('.css'))?.text || '');
 const browser = await chromium.launch({ headless: true });
 const overlaps = (a,b)=>a.x<b.x+b.width && a.x+a.width>b.x && a.y<b.y+b.height && a.y+a.height>b.y;
 try {
@@ -95,7 +98,7 @@ try {
         <div id="mini" style="position:fixed;top:0;left:${mapX}px;width:${mw}px;height:${mh}px;background:#315e4d"></div>
         <script>window.__btWheelMini={left:${mapX},top:0,w:${mw},h:${mh}}</script>
         <script src="/fixture.js"></script></body></html>`});
-      if (url.pathname === '/fixture.js') return r.fulfill({contentType:'application/javascript',body:ui.outputFiles[0].text});
+      if (url.pathname === '/fixture.js') return r.fulfill({contentType:'application/javascript',body:script});
       return r.abort();
     });
     await page.goto('http://localhost/'+(flush?'':'?hudflush=0'));
