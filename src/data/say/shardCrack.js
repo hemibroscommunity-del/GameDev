@@ -11,6 +11,8 @@ export const SAY = Object.freeze({
   'shardCrack.foundOne': 'a {name}!',
   'shardCrack.foundNone': 'no gem this time',
   /* what the tab does */
+  'shardCrack.shortIntro': 'Combine {per} matching raw gems to make a gem for your gear.',
+  'shardCrack.one': 'Crack 1',
   'shardCrack.intro': 'Crack a land\'s shards: some hold its raw gem. {per} raw gems make one elemental gem to set into your gear.',
   'shardCrack.eachShard': 'Each shard: {chance}%{next}.',
   'shardCrack.nextStep': ' ({pct}% at Gem Cutting {lvl})',

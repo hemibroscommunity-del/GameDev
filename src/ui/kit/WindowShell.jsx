@@ -61,6 +61,15 @@ export function useShellMode(active, typing) {
   return { mode, w, h, touch, visTop: visibleTop(), visH: visibleHeight() };
 }
 
+/* v2.3.7341. The building card already owns its room, sticky Close and
+   dashboard clearance. Use the same mode as the item window in that card,
+   without nesting another dialog. Keep one tree when the phone rotates. */
+export function useCraftShell(enabled = true) {
+  const active = enabled && shellWanted();
+  const { mode } = useShellMode(active, false);
+  return active ? mode : undefined;
+}
+
 /** A field's focus as a shell's `typing`: on at the focus, off a moment after
  *  the blur (a tap on the bar's own button moves no focus, but a tap that
  *  does is answered by the button before the bar folds back). */

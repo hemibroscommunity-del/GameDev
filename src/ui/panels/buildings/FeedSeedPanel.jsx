@@ -1,5 +1,6 @@
 import { coinArtFor, COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
+import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import { BT_AUDIO, LIFE_SKILL_XP } from '@/data/index.js';
 import { FARM, FARM_CROP_ORDER, FARM_LOOK, farmGrowMs, farmYieldShown, farmTimeLeft,
   farmSeedIcon, farmCropIcon, FARM_COMPOST_ICON } from '@/data/farmCrops.js';   /* v2.3.3281: the owner's bag icons */
@@ -201,9 +202,11 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
     else if (d.op === 'order') status = { text: say(SAY, 'feedSeed.delivered', { gold: d.gold, xp: d.xp }), color: C.good };   /* v2.3.3134 */
   }
 
+  const craftShell = useCraftShell(!closed);
   return (
-    <div data-farm="1" style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
+    <div data-farm="1" data-craft-shell={craftShell} style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
       display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+      <div className="bt-craft-notes">
       {/* header: the farmer you are */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 44px 10px 14px' }}>
         <Icon src="/icons/ui/skill-farming.webp?v=2.3.1224" size={30} />
@@ -220,7 +223,7 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
       {/* v2.3.4323, the owner: "don't like the feed and seed store menu. Layout is confusing. Visit farm button should be
           larger and have a farm icon": the way to your farm is the window's big button at the top, its picture beside its
           words; under it, your plots' status; then what you can buy and what you can deliver, each under its heading */}
-      <div style={{ margin: '0 12px 10px' }}>
+      <div data-craft-travel="" style={{ margin: '0 12px 10px' }}>
         <button data-farm-visit="1" onClick={visit} style={{ ...btn(true), width: '100%', minHeight: 60,
           border: `2px solid ${C.brass}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
           fontSize: 17, fontWeight: 900, letterSpacing: '.04em', textTransform: 'uppercase', touchAction: 'manipulation' }}>
@@ -237,7 +240,7 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
         ) : null}
       </div>
       {/* tabs */}
-      {!closed && <div style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well }}>
+      {!closed && <div data-craft-tabs="" style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well }}>
         {[{ id: 'seeds', label: say(SAY, 'feedSeed.tabBuy'), g: FARM_LOOK.seed }]
           .concat(ordersOn ? [{ id: 'orders', label: say(SAY, 'feedSeed.tabDeliver'), g: '\uD83D\uDCDC' }] : []).map((t) => (
           <button key={t.id} data-farm-tab={t.id} onClick={() => setTab(t.id)}
@@ -250,9 +253,10 @@ export function FeedSeedPanel({ rpgState, stateRef, setBuildingPanel, closed }) 
         ))}
       </div>}
 
-      <div style={{ padding: '0 12px 12px' }}>
+      </div>
+      <div data-craft-list="" style={{ padding: '0 12px 12px' }}>
         {!closed && (
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute, margin: '0 0 6px' }}>
+          <div data-craft-heading={tab} style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute, margin: '0 0 6px' }}>
             {say(SAY, tab === 'orders' ? 'feedSeed.canDeliver' : 'feedSeed.canBuy')}
           </div>
         )}

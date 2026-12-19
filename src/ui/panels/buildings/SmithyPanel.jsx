@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import {
   AMULET_TIERS, BLACKSMITH_TIERS, BT_AUDIO, LIFE_SKILL_XP, NUGGETS_PER_BAR,
   SMELT_RECIPES, smeltRecipe /* v2.3.3981: one ore a bar, with caps.onetoone */, WEAPON_STASH_MAX, gemExtractCost, /* v2.3.3524: getGearStatReq moved into data/forgeLadder.js forgeStatReq */
@@ -167,8 +168,9 @@ export function SmithyPanel({ rpgState, stateRef }) {
   const need = LIFE_SKILL_XP(lvl);
   const pct = Math.max(0, Math.min(1, (smith.xp || 0) / need));
 
+  const craftShell = useCraftShell();
   return (
-    <div data-smithy="1" style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
+    <div data-smithy="1" data-craft-shell={craftShell} style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
       display: 'flex', flexDirection: 'column', maxHeight: '100%', textAlign: 'left' }}>
       {/* header: who you are at this bench */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 44px 10px 14px', flex: 'none' }}>
@@ -184,7 +186,7 @@ export function SmithyPanel({ rpgState, stateRef }) {
         </div>
       </div>
       {/* tabs */}
-      <div style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well, flex: 'none' }}>
+      <div data-craft-tabs="" style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well, flex: 'none' }}>
         {tabs.map((t) => (
           <button key={t.id} data-smithy-tab={t.id} data-on={tab === t.id ? '1' : '0'} onClick={() => setTab(t.id)}
             style={{ flex: 1, minHeight: 48, border: 'none', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
@@ -195,7 +197,7 @@ export function SmithyPanel({ rpgState, stateRef }) {
           </button>
         ))}
       </div>
-      <div className="ls-scrollbody" style={{ overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, padding: '0 12px 12px' }}>
+      <div data-craft-list="" className="ls-scrollbody" style={{ overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, padding: '0 12px 12px' }}>
         {tab === 'smelt' && <SmeltTab {...{ S, inv, lvl, ask, busy }} />}
         {tab === 'forge' && <ForgeTab {...{ S, R, inv, coins, lvl, ask, busy }} />}
         {tab === 'armor' && <ArmorTab {...{ S, inv, lvl, ask, busy }} />}

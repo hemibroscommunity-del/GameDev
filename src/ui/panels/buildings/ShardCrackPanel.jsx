@@ -129,7 +129,7 @@ export function useCrackSounds(crackRes) {
   }, [crackRes && crackRes.seq]);
 }
 
-export function ShardCrackPanel({ rpgState, stateRef }) {
+export function ShardCrackPanel({ rpgState, stateRef, craftShell }) {
   const S = (stateRef && stateRef.current) || {};
   const R = rpgState || {};
   const inv = R.inventory || {};
@@ -166,15 +166,18 @@ export function ShardCrackPanel({ rpgState, stateRef }) {
 
   return (
     <div style={WRAP} data-shard-crack>
-      <Header lvl={lvl} chance={chance} />
-      <div style={BODY}>
-        <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.5 }}>
-          {say(SAY, 'shardCrack.intro', { per: RAW_PER_GEM })}
+      <div className="bt-craft-notes">
+        <Header lvl={lvl} chance={chance} />
+        <div style={{ padding: '12px 14px 0' }}>
+          <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.5 }}>
+            {say(SAY, craftShell ? 'shardCrack.shortIntro' : 'shardCrack.intro', { per: RAW_PER_GEM })}
+          </div>
+          <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>
+            {say(SAY, 'shardCrack.eachShard', { chance, next: next ? say(SAY, 'shardCrack.nextStep', { pct: next.pct, lvl: next.minLvl }) : '' })}
+          </div>
         </div>
-        <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>
-          {say(SAY, 'shardCrack.eachShard', { chance, next: next ? say(SAY, 'shardCrack.nextStep', { pct: next.pct, lvl: next.minLvl }) : '' })}
-        </div>
-
+      </div>
+      <div data-craft-list="" style={{ ...BODY, paddingTop: 0 }}>
         <div style={MOD}>{say(SAY, 'shardCrack.shards')}</div>
         {shardRows.length ? shardRows.map((r) => {
           const all = Math.min(r.have, SHARD_CRACK_MAX);
@@ -188,7 +191,7 @@ export function ShardCrackPanel({ rpgState, stateRef }) {
                   {say(SAY, 'shardCrack.shardRow', { have: r.have, chance, element: gemElementName(r.element) })}
                 </div>
               </div>
-              <Btn on={!busy && r.have > 0} data-crack-one={r.land} onClick={() => askShardCrack(S, r.land, 1)}>{say(SAY, 'shardCrack.crack')}</Btn>
+              <Btn on={!busy && r.have > 0} data-crack-one={r.land} onClick={() => askShardCrack(S, r.land, 1)}>{say(SAY, craftShell ? 'shardCrack.one' : 'shardCrack.crack')}</Btn>
               {all > 1 ? <Btn on={!busy} primary data-crack-all={r.land} onClick={() => askShardCrack(S, r.land, all)}>{say(SAY, 'shardCrack.all', { count: all })}</Btn> : null}
             </div>
             {crackRes && crackRes.land === r.land ? <Reveal res={crackRes} /> : null}
