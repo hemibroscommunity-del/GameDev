@@ -784,7 +784,7 @@ const GearTab = ({ R: Rin, desk }) => {
         </div>
       )}
       {/* the menu: down over the bag panel only (v2.3.6688: its own file, shared with the two panels) */}
-      {st.menu && <GearFilterMenu fid={fid} allEntries={allEntries} counts={counts} weaponsHeld={weaponsHeld} box={{ left: pp + padX, right: pp + padX, top: pp + hdr, bottom: pp }} />}
+      {st.menu && <GearFilterMenu fid={fid} allEntries={allEntries} counts={counts} weaponsHeld={weaponsHeld} box={short ? { inset: 0 } : { left: pp + padX, right: pp + padX, top: pp + hdr, bottom: pp }} />}
     </div>
   );
 
@@ -852,7 +852,7 @@ const GearTab = ({ R: Rin, desk }) => {
     <button type="button" data-gear-act="more" aria-label="More actions" aria-expanded={st.more}
       onClick={(e) => { e.stopPropagation(); gearTabBus.setMore(!st.more); }}
       style={{
-        flex: 'none', width: short ? 30 : 40, minHeight: short ? 22 : 32, padding: 0, borderRadius: 9,
+        flex: 'none', width: short ? 36 : 44, minHeight: short ? 36 : 40, marginLeft: 6, padding: 0, borderRadius: 9,
         border: `1px solid ${COL.borderStrong}`, background: st.more ? COL.raised : COL.wellSoft, color: COL.text,
         fontFamily: 'inherit', fontSize: 16, fontWeight: 900, lineHeight: 1, cursor: 'pointer', touchAction: 'manipulation',
       }}>{'⋯'}</button>
@@ -1198,6 +1198,7 @@ const GearTab = ({ R: Rin, desk }) => {
           onPointerUp={(e) => e.stopPropagation()}
           style={{
             position: 'absolute', inset: 0, zIndex: 3, boxSizing: 'border-box', padding: short ? 3 : 6,
+            overflow: 'auto', overscrollBehavior: 'contain', touchAction: short ? 'pan-x' : 'pan-y',
             background: COL.wellDeep, borderRadius: 10, border: `1px solid ${GEAR_SEL_BLUE}`,
             display: 'flex', flexDirection: short ? 'row' : 'column', alignItems: short ? 'center' : 'stretch', gap: short ? 4 : 5,
           }}>
@@ -1206,7 +1207,7 @@ const GearTab = ({ R: Rin, desk }) => {
             <button type="button" data-esc="" data-gear-act="more-close" aria-label="Close"
               onClick={(e) => { e.stopPropagation(); gearTabBus.setMore(false); }}
               style={{
-                flex: 'none', width: short ? 24 : 28, height: short ? 22 : 26, padding: 0, borderRadius: 7,
+                flex: 'none', width: short ? 36 : 40, height: short ? 36 : 40, padding: 0, borderRadius: 7,
                 border: `1px solid ${COL.borderStrong}`, background: COL.wellSoft, color: COL.text,
                 fontFamily: 'inherit', fontSize: 13, fontWeight: 900, lineHeight: 1, cursor: 'pointer', touchAction: 'manipulation',
               }}>{'✕'}</button>
@@ -1216,7 +1217,8 @@ const GearTab = ({ R: Rin, desk }) => {
               title={a.off && a.why ? a.why : undefined}
               onClick={(e) => { e.stopPropagation(); if (a.off) return; gearTabBus.setMore(false); morePress(a); }}
               style={{
-                flex: short ? 1 : 'none', minWidth: 0, minHeight: short ? 22 : 30, boxSizing: 'border-box', padding: '0 8px', borderRadius: 8,
+                flex: short ? '1 0 auto' : 'none', minWidth: 0, minHeight: short ? 36 : 44, marginTop: !short && a.id === 'drop' ? 8 : 0,
+                marginLeft: short && a.id === 'drop' ? 8 : 0, boxSizing: 'border-box', padding: '0 8px', borderRadius: 8,
                 border: `1px solid ${a.tone === 'danger' ? COL.danger : COL.borderStrong}`, background: COL.wellSoft,
                 color: a.off ? COL.muted : a.tone === 'danger' ? COL.danger : COL.text, opacity: a.off ? 0.6 : 1,
                 fontFamily: 'inherit', fontSize: short ? 12 : 13, fontWeight: 800, textAlign: short ? 'center' : 'left',

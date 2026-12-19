@@ -87,7 +87,7 @@ export const JourneyPanel = () => {
             the only arrangement in which "Lifetime Gold" and "Deepest Zone"
             fit whole.  Portrait keeps the 3x2 grid v2.3.1311c measured
             against its own no-scroll budget. */}
-        <div style={{ display: 'grid', gridTemplateColumns: landPane ? '1fr' : 'repeat(3, 1fr)', gap: 5 }}>
+        <div data-journey-records="" style={{ display: 'grid', gridTemplateColumns: landPane ? '1fr' : 'repeat(3, 1fr)', gap: 5 }}>
           {(ui2FrameOn() ? careerCards(R) : [
             /* v2.3.1323 (owner icon sheet): each record card gets its
                icon — same magenta-key pipeline as the stat sheet.

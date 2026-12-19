@@ -35,7 +35,7 @@ const Toggle = ({ label, value, onChange }) => (
     borderBottom: `1px solid ${COL.divider}`,
   }}>
     <span style={{ fontSize: 13.5, color: COL.text }}>{label}</span>
-    <button
+    <button type="button" role="switch" aria-label={label} aria-checked={!!value}
       onClick={onChange}
       style={{
         width: 56, height: 44,
@@ -80,7 +80,7 @@ const Toggle = ({ label, value, onChange }) => (
    via accent-color (LANTERN-SLATE-SPEC: brass is the active state).  0..100
    on screen, 0..1 in storage and on BT_AUDIO.setLevels. */
 const VolumeRow = ({ label, value, onChange, disabled, hook }) => (
-  <div style={{
+  <label data-volume-row={hook} style={{
     display: 'flex', alignItems: 'center', gap: 10,
     minHeight: 44, padding: '0 8px',
     borderBottom: `1px solid ${COL.divider}`,
@@ -90,13 +90,13 @@ const VolumeRow = ({ label, value, onChange, disabled, hook }) => (
     <input type="range" min={0} max={100} step={5}
       value={Math.round(value * 100)}
       disabled={disabled}
-      data-vol={hook}
+      data-vol={hook} aria-label={label} aria-valuetext={Math.round(value * 100) + '%'}
       onChange={(e) => onChange(Number(e.target.value) / 100)}
-      style={{ flex: 1, minWidth: 0, height: 44, accentColor: COL.accent, touchAction: 'manipulation' }} />
+      style={{ flex: 1, minWidth: 0, height: 44, margin: 0, accentColor: COL.accent, touchAction: 'pan-y' }} />
     <span style={{ fontSize: 12, fontWeight: 700, color: COL.text2, flex: '0 0 34px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
       {Math.round(value * 100)}%
     </span>
-  </div>
+  </label>
 );
 export const SettingsPanel = () => {
   const [, force] = useState(0);
@@ -116,10 +116,12 @@ export const SettingsPanel = () => {
   if (restart.showing) return <RestartScreen r={restart} />;
 
   return (
-    <div style={panelStyle}>
+    <div style={panelStyle} data-settings-panel="">
+      <div data-sound-settings="">
       <Toggle label={say(SAY, 'settingsPanel.audio')} value={audio} onChange={toggleAudio} />
       <VolumeRow label={say(SAY, 'settingsPanel.music')} hook="music" value={musicVol} disabled={!audio} onChange={(v) => setVol('music', v)} />
       <VolumeRow label={say(SAY, 'settingsPanel.effects')} hook="sfx" value={sfxVol} disabled={!audio} onChange={(v) => setVol('sfx', v)} />
+      </div>
       {DEV_MODE && <Toggle label="Debug overlay (D)" value={debug} onChange={toggleDebug} />}
       {/* ═══ v2.3.2141: THE QUEST PATH ═══
           Owner: "Add an option to turn off the path guide for the quest.

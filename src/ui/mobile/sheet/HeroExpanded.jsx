@@ -41,6 +41,7 @@ import { potHead } from '@/game/sixPoints.js';   /* v2.3.6982 (card PTS PR 3): t
 import { SAY as SAY_SIX } from '@/data/say/sixPoints.js';
 import { useScrollTap } from './scrollTap.js';                                  /* v2.3.2326: a tap the scroller confiscated is still a tap */
 import { itemDetailBus } from '../dash/itemDetailBus.js';                        /* v2.3.1653 */
+import { tallSheetChanged } from './tallSheetWire.js';
 import { heroSectionBus } from './heroSectionBus.js';                            /* v2.3.1668 */
 import { POINTS_ART_DIR, POINTS_ART_V, POINTS_DIGIT_H, POINTS_DIGIT_W } from '../../../data/pointsHeadArt.js'; /* v2.3.3559: the owner's Points-tab art (GENERATED); v2.3.3691: not its frames */
 import { DASH_GAP, HERO_TAB_H } from './sheetGeometry.js';                      /* v2.3.1653; v2.3.1657 tabs */
@@ -324,6 +325,12 @@ export const HeroExpanded = () => {
   /* v2.3.4172: the card, or the window open over it */
   const section = KNOWN.has(sectionState) ? sectionState : 'Card';
   heroSectionBus.shown = section;
+  // Changing sections does not push a new dashboard page.
+  useEffect(() => {
+    if (section !== 'Overview') return undefined;
+    tallSheetChanged();
+    return tallSheetChanged;
+  }, [section]);
   /* v2.3.6932 (card OG part 12): Points left by any road but its x (a rail tab, Close, the page shut, the card's
      other window) drops where its x would have returned to, so Points opened later on this page closes back here */
   useEffect(() => (section === 'Build' ? () => { pointsBack.go({ left: true }); } : undefined), [section]);
@@ -649,8 +656,8 @@ export const HeroExpanded = () => {
     <div data-pillgroup="vitals" style={{ display: 'flex', flexDirection: 'column', gap: deskCol ? 6 : 3, flex: 'none' }}>
       {/* v2.3.2520: HP is scaled (§5.8 D2); EN and MP are NOT. */}
       {vitalPill('hp', toDisplayHp(R.hp || 0), toDisplayHp(R.maxHp || 100))}
-      {vitalPill('stamina', R.stamina || 0, R.maxStamina || 100)}
       {vitalPill('mana', R.mana || 0, R.maxMana || 100)}
+      {vitalPill('stamina', R.stamina || 0, R.maxStamina || 100)}
     </div>
   );
 
@@ -1045,7 +1052,7 @@ export const HeroExpanded = () => {
               in one column), its rows two to a line; its header shuts it and
               the row comes back */}
           {famOpen && !deskCol && families.filter((f) => f.key === famOpen).map((f) => famPill(f, true))}
-          <div style={{ display: famOpen && !deskCol ? 'none' : 'flex', alignItems: 'flex-start', justifyContent: deskCol ? 'center' : undefined, gap: landPane ? (deskCol ? 10 : 6) : 8, flexWrap: landPane ? 'wrap' : undefined, rowGap: landPane ? (deskCol ? 12 : 8) : undefined }}>
+          <div data-equipment-body="" style={{ display: famOpen && !deskCol ? 'none' : 'flex', alignItems: 'flex-start', justifyContent: deskCol ? 'center' : undefined, gap: landPane ? (deskCol ? 10 : 6) : 8, flexWrap: landPane ? 'wrap' : undefined, rowGap: landPane ? (deskCol ? 12 : 8) : undefined }}>
             {/* ═══ v2.3.3053: TWO COLUMNS THAT RUN ON DOWN ═══
                 Upright, the character and the gear head a LEFT column with
                 PLAYER's pills under them, and the vitals head a RIGHT column
@@ -1097,7 +1104,7 @@ export const HeroExpanded = () => {
               />
             </div>
 
-            <div style={{
+            <div data-equipment-slots="" style={{
               flex: 'none', width: 2 * EQ_W + DASH_GAP,
               display: 'flex', flexWrap: 'wrap', gap: DASH_GAP,
             }}>
@@ -1121,7 +1128,7 @@ export const HeroExpanded = () => {
 
                 The vitals come back the moment you tap the slot closed.  The
                 whole-character stats below are unchanged. */}
-            <div style={{
+            <div data-equipment-detail="" style={{
               /* v2.3.2172: sideways this whole column wraps to its own
                  full-width line under the figure (flex-basis 100%), auto
                  height — the card and the vitals size to their content
@@ -1391,7 +1398,7 @@ export const HeroExpanded = () => {
               pane's full width -- two abreast, each would be ~95px and
               "Attack Speed" alone wants ~70 of it. */}
           {landPane && (
-            <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 10 }}>
+            <div data-equipment-stats="" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 10 }}>
               {offenseBlock()}
               {playerBlock()}
             </div>

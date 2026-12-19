@@ -360,6 +360,7 @@ export const QuestCards = ({ getS }) => {
     const acts = cardActions(page, cxGrid ? !!aim : true);
     card = (
       <div key={page.id} data-quest-card={page.id} data-journal-focus={page.id} data-journal-status={page.status} style={cardBox}>
+        <div data-quest-details="" style={{ display: 'contents' }}>
         {speech && line ? (
           <div data-quest-speech="" role="dialog" style={{
             position: 'absolute', top: 48, left: 6, right: 6, zIndex: 2, display: 'flex', alignItems: 'flex-start', gap: 4,
@@ -423,6 +424,7 @@ export const QuestCards = ({ getS }) => {
             {tiles.map(chip)}
           </div>
         ) : null}
+        </div>
         {/* the footer: Gold Road (where the map can show it) and Codex */}
         <div data-quest-foot="" style={{ flex: 'none', display: 'flex', gap: 5 }}>
           {acts.includes('road') ? (

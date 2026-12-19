@@ -350,6 +350,7 @@ export const AchievementsPanel = () => {
   const toggle = (id) => setOpen((cur) => (cur === id ? null : id));
   return (
     <div data-achv-panel="1" style={box}>
+      <div data-achv-controls="" style={{ display: 'contents' }}>
       {/* no header row to ride (a root page): the summary is the page's own
           first lines, as it was */}
       {drilled() ? null : <div style={{ marginBottom: 2 }}><Summary S={S} /></div>}
@@ -363,6 +364,7 @@ export const AchievementsPanel = () => {
             <span style={narrow ? { ...chip(f.id === filter), width: '100%', boxSizing: 'border-box', padding: '0 6px' } : chip(f.id === filter)}>{f.label}</span>
           </button>
         ))}
+      </div>
       </div>
       <div data-achv-list={filter}>
         {rows.map((r) => <Row key={r.def.id} r={r} S={S} now={now} wait={wait} open={open === r.def.id} onToggle={toggle} />)}

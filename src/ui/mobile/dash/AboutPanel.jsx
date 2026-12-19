@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { COL, panelStyle } from './common.js';
 import { dashboardPanelBus } from '../dashboardPanelBus.js';
 import { reportOn, setReportOn } from '../../../debug/report.js';   /* v2.3.5122: the smoothness report's switch */
@@ -29,11 +29,11 @@ import { say, sayPieces } from '@/game/say.js';
  * CREDITS.md does -- the owner: "Yes you can credit Hemi bros as source of
  * portrait art. No terms." */
 
-const Section = ({ title, children }) => (
-  <div style={{ marginBottom: 14 }}>
-    <div style={{ fontSize: 13, fontWeight: 800, color: COL.accent, margin: '0 0 6px' }}>{title}</div>
-    <div style={{ fontSize: 13, color: COL.text2, lineHeight: 1.5 }}>{children}</div>
-  </div>
+const Section = ({ title, anchor, children }) => (
+  <section ref={anchor} data-about-section="" tabIndex={-1} style={{ marginBottom: 14 }}>
+    <h3 style={{ fontSize: 15, fontWeight: 800, color: COL.accent, margin: '0 0 6px' }}>{title}</h3>
+    <div style={{ fontSize: 14, color: COL.text, lineHeight: 1.5 }}>{children}</div>
+  </section>
 );
 const Li = ({ children }) => <li style={{ marginBottom: 4 }}>{children}</li>;
 const ul = { margin: 0, paddingLeft: 18 };
@@ -58,45 +58,67 @@ const SmoothRow = () => {
   );
 };
 
-export const AboutPanel = () => (
-  <div style={panelStyle} data-about="">
-    <Section title={say(SAY, 'aboutPanel.gameTitle')}>
-      {say(SAY, 'aboutPanel.gameBody')}
-    </Section>
+export const AboutPanel = () => {
+  const sections = useRef({});
+  const headings = {
+    game: say(SAY, 'aboutPanel.gameTitle'),
+    keep: say(SAY, 'aboutPanel.keepTitle'),
+    rules: say(SAY, 'aboutPanel.rulesTitle'),
+    credits: say(SAY, 'aboutPanel.creditsTitle'),
+  };
+  const topic = id => ({ title: headings[id], anchor: el => { sections.current[id] = el; } });
+  return (
+    <div style={panelStyle} data-about="">
+      <nav data-about-links="" style={{ display: 'none' }}>
+        {Object.entries(headings).map(([id, label]) => (
+          <button key={id} type="button" onClick={(e) => {
+            e.stopPropagation();
+            const section = sections.current[id];
+            section?.focus({ preventScroll: true });
+            section?.scrollIntoView({ block: 'start' });
+          }}>{label}</button>
+        ))}
+      </nav>
+      <div data-about-article="">
+        <Section {...topic('game')}>
+          {say(SAY, 'aboutPanel.gameBody')}
+        </Section>
 
-    <Section title={say(SAY, 'aboutPanel.keepTitle')}>
-      <ul style={ul}>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepCharacter', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepCharacterWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepKey', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepKeyWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepDevice', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepDeviceWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepCrash', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepCrashWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepFeedback', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepFeedbackWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepChat', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepChatWhat')}</b> })}</Li>
-        <Li>{sayPieces(SAY, 'aboutPanel.keepWallet', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepWalletWhat')}</b> })}</Li>
-        <SmoothRow />
-      </ul>
-      <div style={{ marginTop: 6 }}>
-        {say(SAY, 'aboutPanel.keepNot')}
+        <Section {...topic('keep')}>
+          <ul style={ul}>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepCharacter', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepCharacterWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepKey', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepKeyWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepDevice', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepDeviceWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepCrash', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepCrashWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepFeedback', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepFeedbackWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepChat', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepChatWhat')}</b> })}</Li>
+            <Li>{sayPieces(SAY, 'aboutPanel.keepWallet', { what: <b key="what" style={{ color: COL.text }}>{say(SAY, 'aboutPanel.keepWalletWhat')}</b> })}</Li>
+            <SmoothRow />
+          </ul>
+          <div style={{ marginTop: 6 }}>
+            {say(SAY, 'aboutPanel.keepNot')}
+          </div>
+        </Section>
+
+        <Section {...topic('rules')}>
+          <ul style={ul}>
+            <Li>{say(SAY, 'aboutPanel.ruleDecent')}</Li>
+            <Li>{say(SAY, 'aboutPanel.ruleCheat')}</Li>
+            <Li>{say(SAY, 'aboutPanel.ruleKey')}</Li>
+            <Li>{say(SAY, 'aboutPanel.ruleAge')}</Li>
+            <Li>{say(SAY, 'aboutPanel.ruleAsIs')}</Li>
+          </ul>
+        </Section>
+
+        <Section {...topic('credits')}>
+          {say(SAY, 'aboutPanel.credits')}
+        </Section>
+
+        <button onClick={() => dashboardPanelBus.push('feedback')} className="button-primary"
+          style={{ minHeight: 44, padding: '0 18px', fontSize: 13, touchAction: 'manipulation', width: '100%' }}>
+          {say(SAY, 'aboutPanel.feedback')}
+        </button>
       </div>
-    </Section>
-
-    <Section title={say(SAY, 'aboutPanel.rulesTitle')}>
-      <ul style={ul}>
-        <Li>{say(SAY, 'aboutPanel.ruleDecent')}</Li>
-        <Li>{say(SAY, 'aboutPanel.ruleCheat')}</Li>
-        <Li>{say(SAY, 'aboutPanel.ruleKey')}</Li>
-        <Li>{say(SAY, 'aboutPanel.ruleAge')}</Li>
-        <Li>{say(SAY, 'aboutPanel.ruleAsIs')}</Li>
-      </ul>
-    </Section>
-
-    <Section title={say(SAY, 'aboutPanel.creditsTitle')}>
-      {say(SAY, 'aboutPanel.credits')}
-    </Section>
-
-    <button onClick={() => dashboardPanelBus.push('feedback')} className="button-primary"
-      style={{ minHeight: 44, padding: '0 18px', fontSize: 13, touchAction: 'manipulation', width: '100%' }}>
-      {say(SAY, 'aboutPanel.feedback')}
-    </button>
-  </div>
-);
+    </div>
+  );
+};

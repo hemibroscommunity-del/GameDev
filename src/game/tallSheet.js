@@ -82,13 +82,17 @@ export function pageWantsTall(top, root) {
  *  o.side      a phone on its side over the one band (bandSideways())
  *  o.open      a page is open (the bus's mode 'expanded')
  *  o.top, o.root   the stack's ends (pageWantsTall)
+ *  o.heroSection   the Bro window, when the top page is hero
  *  o.vh        the visible height, px
  *  o.hudBottom the status frame's foot from the screen's top, px (0: unknown)
  *  o.inset     the home indicator's inset the band adds under its height, px */
 export function tallSheetPx(o) {
   const a = o || {};
   if (!a.on || !a.side || !a.open) return 0;
-  if (!pageWantsTall(a.top, a.root)) return 0;
+  // v2.3.7361. Equipment shares the hero page with Points. Only its
+  // Overview window reads as a sheet, never the card or the Build section.
+  const equipment = a.top === 'hero' && a.heroSection === 'Overview';
+  if (!equipment && !pageWantsTall(a.top, a.root)) return 0;
   const vh = Number(a.vh) || 0;
   if (!(vh > 0)) return 0;
   const lo = Math.round(vh * TALL_MIN_SHARE);

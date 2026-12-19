@@ -189,6 +189,7 @@ export const SocialPanel = () => {
 
   return (
     <div data-dash-social="" style={{ ...panelStyle, paddingBottom: 24 }}>
+      <div data-social-controls="" style={{ display: 'contents' }}>
       {/* Header: online count · Add Friend · ••• (Blocked overflow). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span style={{ flex: 1, fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: COL.text2 }}>
@@ -201,7 +202,7 @@ export const SocialPanel = () => {
             className={'bt-chisel bt-chisel--chip' + (showAdd ? ' bt-chisel--on' : '')}
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
-              minHeight: 38, padding: '0 6px',
+              minHeight: 44, padding: '0 6px',
               color: showAdd ? COL.text : COL.text2,
               fontSize: 12, fontWeight: 700, fontFamily: 'inherit',
             }}
@@ -212,7 +213,7 @@ export const SocialPanel = () => {
           aria-label={say(SAY, showBlocked ? 'socialDash.backLabel' : 'socialDash.blockedLabel')}
           className="bt-chisel bt-chisel--chip"
           style={{
-            width: 44, height: 38,
+            width: 44, height: 44,
             color: COL.text2,
             fontSize: showBlocked ? 13 : 17,
             fontWeight: 700,
@@ -252,7 +253,7 @@ export const SocialPanel = () => {
           requests are a server system.  Rendered only when the server
           claims caps.friends (an old worker has no request flow). */}
       {capsFriends && !showBlocked && (
-        <div className="bt-well" style={{
+        <div className="bt-well" data-social-tabs="" style={{
           display: 'flex', gap: 2, marginBottom: 8,
         }}>
           {[
@@ -264,7 +265,7 @@ export const SocialPanel = () => {
               aria-pressed={tab === t.id}
               className="bt-chisel bt-chisel--chip"
               style={{
-                flex: 1, minHeight: 34,
+                flex: 1, minHeight: 44,
                 color: tab === t.id ? COL.text : COL.text2,
                 fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
                 position: 'relative',
@@ -282,6 +283,8 @@ export const SocialPanel = () => {
         </div>
       )}
 
+      </div>
+      <div data-social-rows="" style={{ display: 'contents' }}>
       {/* Requests tab body. */}
       {capsFriends && !showBlocked && tab === 'requests' && (
         reqIn.length === 0 && reqOut.length === 0 ? (
@@ -520,6 +523,7 @@ export const SocialPanel = () => {
           }}>{b.name || b}</div>
         ))
       )}
+      </div>
     </div>
   );
 };
