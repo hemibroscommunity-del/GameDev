@@ -119,6 +119,7 @@ const FORMS = {
   'dmgfont2x': '0',
   'dmgscale': '*',
   'dmgwords': '0',
+  'doorwarm': '0',
   'drawgate': '0',
   'droplines': '0',
   'dtsmooth': '0|off|false',

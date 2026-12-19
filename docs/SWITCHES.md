@@ -30,6 +30,7 @@ How many there are: `node tools/guards/switches.test.mjs` prints the count, and 
 |---|---|---|---|---|---|---|---|---|---|
 | `?bakekeep` | page | switch | v2.3.6761 | 2026-11-26 | =0 | logic |  | no | The armour's masked frames are baked again at every login, not kept on the phone's disk. |
 | `?bodyworker` | page | switch | v2.3.4930 | 2026-11-12 | =0 | logic |  | no | Bodies are baked on the page, not on the bake worker. |
+| `?doorwarm` | page | switch | v2.3.6764 | 2026-12-16 | =0 | logic |  | no | The world's pictures start only at the tap into the game again, behind the loading screen, as before (none on the login screen or in the creator). |
 | `?figround` | page | switch | v2.3.2922 | 2026-09-24 | =1 | chip |  | no | The old per-sprite pixel snap comes back. |
 | `?garmentspecks` | page | switch | v2.3.3658 | 2026-10-27 | =0 | logic |  | no | A garment's specks are drawn the old way (and the body bake goes back to the page). |
 | `?newbro` | page | switch | v2.3.7165 | off | =1 | memory |  | no | Turns on the proof of the character remake (card ART; docs/CHARACTER-REMAKE-PLAN.md part 5): the new bro's run, built in 3D from the owner's own views of the new mannequin and rendered in the five facings (tools/art/figure-render/), IN PLACE of today's run for every figure the page draws, today's run never loaded beside it (src/rendering/newBro.js).  No recolour, no armour or shirt over him while he runs; hair, hats and a weapon ride his frames.  Off by default until the owner has seen it. |
