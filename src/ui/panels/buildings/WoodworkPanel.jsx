@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import { LIFE_SKILL_XP, WEAPON_STASH_MAX, WOODWORKING_TIERS, getGearStatReq, getEquipReqLabel, STAT_LABELS } from '@/data/index.js';
 import { thumbFor } from '@/ui/mobile/dash/InventoryPanel.jsx';
 import { pushDmgPopup } from '@/game/combatHelpers.js';
@@ -125,8 +126,9 @@ export function WoodworkPanel({ rpgState, stateRef }) {
   const need = LIFE_SKILL_XP(lvl);
   const pct = Math.max(0, Math.min(1, (ww.xp || 0) / need));
 
+  const craftShell = useCraftShell();
   return (
-    <div data-woodwork="1" style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
+    <div data-woodwork="1" data-craft-shell={craftShell} style={{ margin: -20, background: C.sheet, borderRadius: 14, fontFamily: "'Source Sans 3',sans-serif",
       display: 'flex', flexDirection: 'column', maxHeight: '100%', textAlign: 'left' }}>
       {/* header: who you are at this bench */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 44px 10px 14px', flex: 'none' }}>
@@ -142,7 +144,7 @@ export function WoodworkPanel({ rpgState, stateRef }) {
         </div>
       </div>
       {/* tabs */}
-      <div data-ww-tabs={tabs.length} style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well, flex: 'none' }}>
+      <div data-craft-tabs="" data-ww-tabs={tabs.length} style={{ display: 'flex', gap: 3, margin: '0 12px 10px', padding: 3, borderRadius: 10, background: C.well, flex: 'none' }}>
         {tabs.map((t) => (
           <button key={t.id} data-ww-type={t.id} onClick={() => setTab(t.id)}
             style={{ flex: 1, minHeight: 48, border: 'none', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
@@ -153,7 +155,7 @@ export function WoodworkPanel({ rpgState, stateRef }) {
           </button>
         ))}
       </div>
-      <div className="ls-scrollbody" style={{ overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, padding: '0 12px 12px' }}>
+      <div data-craft-list="" className="ls-scrollbody" style={{ overflowY: 'auto', touchAction: 'pan-y', flex: '1 1 auto', minHeight: 0, padding: '0 12px 12px' }}>
         {(tab === 'bow' || tab === 'staff') && <CraftTab {...{ S, R, inv, coins, lvl, ask, busy, type: tab }} />}
         {tab === 'hardwood' && <HardenedWoodTab rpgState={R} stateRef={stateRef} />}
         {tab === 'upgrade' && <UpgradeTab {...{ S, R, coins, lvl, ask, busy }} />}

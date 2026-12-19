@@ -134,18 +134,11 @@ export function EnchantPanel(props) {
     }, WEAPON_GEM_WAIT_MS + 50);
     return function () { clearTimeout(t); };
   }, [wgWait && wgWait.at]);
-  return React.createElement("div", { style: LS_WRAP },
-    lsHeader('enchant', '✨', say(SAY, 'enchant.title'), say(SAY, 'enchant.level', { lvl: (((_rpgState$lifeSkills1 = rpgState.lifeSkills) === null || _rpgState$lifeSkills1 === void 0 || (_rpgState$lifeSkills1 = _rpgState$lifeSkills1.enchanting) === null || _rpgState$lifeSkills1 === void 0 ? void 0 : _rpgState$lifeSkills1.level) || 1) })),
-    React.createElement("div", {
-      /* v2.3.1235: state-correction §10 — internal scroll body; scrollbar
-         hidden by .ls-scrollbody (game.css), reachability signalled by
-         the sticky bottom fade (last child). */
-      className: "ls-scrollbody",
-      ref: scrollBodyRef,
-      onScroll: measureFade,
-      style: LS_BODY
-    },
-      React.createElement("div", { style: { fontSize: 12, color: LS.txt2, marginBottom: 12, lineHeight: 1.5 } },
+  /* v2.3.7341. One note for a completely empty pouch. A player carrying a
+     gem still sees each item's own restriction (including duplicates). */
+  const emptyPouch = props.craftShell && !Object.keys(ELEMENTS).some(e => polOf(e) > 0);
+  const columns = props.craftShell === 'columns';
+  const help = React.createElement("div", { style: { fontSize: 12, color: LS.txt2, marginBottom: 12, lineHeight: 1.5 } },
         say(SAY, 'enchant.intro'),
         /* v2.3.3516: the 400 Enchanting XP is for gems you MADE (the worker's
            lifeSkills.gemsUnpaid, weapongem.js "THE XP, ONCE A GEM"): said
@@ -153,7 +146,23 @@ export function EnchantPanel(props) {
         xpOwed === null ? null : React.createElement("div", { "data-gem-xp-owed": xpOwed, style: { fontSize: 11, color: LS.txt3, marginTop: 4 } },
           xpOwed > 0
             ? say(SAY, 'enchant.xpOwed', { owed: xpOwed })
-            : say(SAY, 'enchant.xpHow'))),
+            : say(SAY, 'enchant.xpHow')));
+  return React.createElement("div", { style: LS_WRAP, 'data-set-gems': '' },
+    React.createElement("div", { className: 'bt-craft-notes' },
+      lsHeader('enchant', '✨', say(SAY, 'enchant.title'), say(SAY, 'enchant.level', { lvl: (((_rpgState$lifeSkills1 = rpgState.lifeSkills) === null || _rpgState$lifeSkills1 === void 0 || (_rpgState$lifeSkills1 = _rpgState$lifeSkills1.enchanting) === null || _rpgState$lifeSkills1 === void 0 ? void 0 : _rpgState$lifeSkills1.level) || 1) })),
+      columns ? help : null),
+    React.createElement("div", {
+      /* v2.3.1235: state-correction §10 — internal scroll body; scrollbar
+         hidden by .ls-scrollbody (game.css), reachability signalled by
+         the sticky bottom fade (last child). */
+      'data-craft-list': '',
+      className: "ls-scrollbody",
+      ref: scrollBodyRef,
+      onScroll: measureFade,
+      style: LS_BODY
+    },
+      columns ? null : help,
+      emptyPouch && React.createElement("div", { 'data-empty-pouch': '', style: { color: LS.txt1, marginBottom: 8, fontSize: 13, fontWeight: 700 } }, say(SAY, 'enchant.noGems')),
       [{
         label: say(SAY, 'enchant.melee'),
         key: 'weapon',
@@ -201,7 +210,7 @@ export function EnchantPanel(props) {
         });
         var slotPickable = !!(wpn && openSlots > 0 && (!wpn.element1 || wpn.element1 && !wpn.element2 && canAddSecond));
         return /*#__PURE__*/React.createElement("div", {
-          key: label,
+          key: label, 'data-craft-gear': key,
           style: {
             marginBottom: 12,
             paddingBottom: 12,
@@ -376,7 +385,7 @@ export function EnchantPanel(props) {
            Enchanting Lv20 (the slots line above names the requirement) →
            disabled "Locked"; no item / no slots / all slots filled →
            disabled "No open gem slot". */
-        slotPickable && !hasAnyPolished && /*#__PURE__*/React.createElement("button", {
+        slotPickable && !hasAnyPolished && !emptyPouch && /*#__PURE__*/React.createElement("button", {
           disabled: true,
           style: LS_DISBTN
         }, say(SAY, 'enchant.noGems')), !slotPickable && /*#__PURE__*/React.createElement("button", {
@@ -523,7 +532,7 @@ export function EnchantPanel(props) {
       })), /* v2.3.1235: state-correction §6 — explicit control when the
          amulet pill picker would render nothing (empty polished-gem
          pouch for the amulet-slottable elements). */
-      !Object.keys(ELEMENTS).some(function (e) {
+      !emptyPouch && !Object.keys(ELEMENTS).some(function (e) {
         return AMULET_GEM_STATS[e] && polOf(e) > 0;
       }) && /*#__PURE__*/React.createElement("button", {
         disabled: true,
@@ -641,7 +650,7 @@ export function EnchantPanel(props) {
       }, shieldGemReasonText(sgLast.reason)), /* v2.3.1235: state-correction §6 — explicit control when the
          shield pill picker would render nothing (empty polished-gem
          pouch for the shield-slottable elements). */
-      !Object.keys(ELEMENTS).some(function (e) {
+      !emptyPouch && !Object.keys(ELEMENTS).some(function (e) {
         return SHIELD_GEM_STATS[e] && polOf(e) > 0;
       }) && /*#__PURE__*/React.createElement("button", {
         disabled: true,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import { GemcutPanel } from './GemcutPanel.jsx';
 import { EnchantPanel } from './EnchantPanel.jsx';
 import { shardCrackOnServer } from '@/game/shardCrack.js'; /* v2.3.3516: the tabs' lines */
@@ -58,9 +59,11 @@ var TABS_CRACK = [
 
 export function GemWorksPanel(props) {
   var tab = props.tab === 'enchant' ? 'enchant' : 'gemcut';
-  var inner = { rpgState: props.rpgState, stateRef: props.stateRef, setRpgState: props.setRpgState };
-  return React.createElement("div", { style: LS_WRAP, "data-gem-works": tab },
-    React.createElement("div", { role: 'tablist', className: 'bt-gw-tabs', style: TABS_BAR }, (shardCrackOnServer(props.stateRef && props.stateRef.current) ? TABS_CRACK : TABS).map(function (t) {
+  const shards = shardCrackOnServer(props.stateRef && props.stateRef.current);
+  const craftShell = useCraftShell(shards || tab === 'enchant');
+  var inner = { craftShell, rpgState: props.rpgState, stateRef: props.stateRef, setRpgState: props.setRpgState };
+  return React.createElement("div", { style: LS_WRAP, "data-gem-works": tab, "data-craft-shell": craftShell },
+    React.createElement("div", { role: 'tablist', className: 'bt-gw-tabs', style: TABS_BAR }, (shards ? TABS_CRACK : TABS).map(function (t) {
       var on = t.key === tab;
       return React.createElement("button", {
         key: t.key, type: 'button', role: 'tab', 'aria-selected': on ? 'true' : 'false', 'data-gem-tab': t.key,

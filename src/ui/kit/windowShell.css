@@ -87,3 +87,134 @@
 .bt-shell[data-shell="keyboard"] .bt-shell-b > :not([data-shell-kbd]) { display: none !important; }
 .bt-shell[data-shell="keyboard"] [data-shell-kbd-label] { display: none !important; }
 .bt-shell[data-shell="keyboard"] .bt-shell-foot { padding: 0; }
+
+/* v2.3.7341. The building card already has a room behind its panel and
+   reserves the HUD and dashboard. Only the two-column shell changes where
+   it scrolls. Keep Close in the card, outside either scrolling pane.
+   The older panel styles (and the width on the card) are inline. */
+.bt-craft-notes { display: contents; }
+[data-craft-shell] [data-crack-row]:focus-within,
+[data-craft-shell] [data-raw-row]:focus-within { background: rgba(216,170,88,.09); }
+[data-craft-shell] [data-crack-all] { min-width: 70px !important; }
+[data-craft-shell] [data-craft-gear] { margin-bottom: 8px !important; padding-bottom: 8px !important; }
+[data-craft-shell] [data-craft-gear] > :is(:first-child,:nth-child(2)) {
+  display: inline-block; margin: 0 8px 4px 0 !important; overflow-wrap: anywhere;
+}
+@media (min-width: 700px) {
+  [data-craft-shell="stacked"] [data-smelt-row] > :last-child,
+  [data-craft-shell="stacked"] [data-farm-row] > :last-child { flex-direction: row !important; }
+}
+
+@supports selector(:has(*)) {
+  .bt-inspect-card:has(> [data-craft-shell]) > .bt-inspect-closebar { top: 0; }
+  @media (min-width:700px) {
+    .bt-inspect-card:has(> [data-craft-shell="stacked"]) {
+      width: min(470px, calc(100% - 24px)) !important;
+    }
+  }
+  .bt-inspect-card:has(> [data-craft-shell="columns"]) {
+    display: flex; flex-direction: column; width: min(684px, calc(100% - 20px)) !important;
+    overflow: hidden !important; -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  .bt-inspect-card:has(> [data-craft-shell="columns"]) > .bt-inspect-closebar {
+    position: absolute; right: 20px; top: 20px;
+  }
+  [data-craft-shell="columns"] {
+    display: grid !important; grid-template-columns: minmax(192px,34%) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr); min-height: 0; max-height: none !important;
+    overflow: hidden; padding: 0 !important;
+  }
+  [data-craft-shell="columns"] :is(.bt-craft-notes, [data-craft-list]) {
+    display: block; min-width: 0; min-height: 0; overflow-y: auto; touch-action: pan-y;
+    overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  [data-craft-shell="columns"] .bt-craft-notes { background: #23353b; }
+  [data-craft-shell="columns"] [data-craft-list] {
+    grid-column: 2; grid-row: 1 / -1;
+    padding: 9px 54px 12px 12px !important; margin: 0 !important;
+  }
+
+  /* The two tabs keep their place as the cutter and setter trade places. */
+  [data-craft-shell="columns"][data-gem-works] { grid-template-rows: auto minmax(0,1fr); }
+  [data-craft-shell="columns"][data-gem-works] .bt-gw-tabs { grid-row: 1; grid-column: 1; padding: 6px !important; }
+  [data-craft-shell="columns"] [data-gem-tab] { padding: 4px 1px !important; }
+  [data-craft-shell="columns"] :is(.bt-gw-body, [data-shard-crack], [data-set-gems]) { display: contents !important; }
+  [data-craft-shell="columns"][data-gem-works] .bt-craft-notes {
+    grid-column: 1; grid-row: 2;
+  }
+  [data-craft-shell="columns"][data-gem-works] .bt-craft-notes > :first-child {
+    padding: 6px 10px !important;
+  }
+  [data-craft-shell="columns"][data-gem-works] .bt-craft-notes > :last-child { padding: 5px 10px 9px !important; }
+  [data-craft-shell="columns"] [data-shard-crack] [data-craft-list] > :first-child { margin-top: 0 !important; }
+
+  /* Six bench tabs can fit beside the skill. The entire second row belongs
+     to the recipes so the icon, cost and both actions stay together. */
+  [data-craft-shell="columns"]:is([data-smithy],[data-woodwork]) {
+    grid-template-columns: minmax(160px,26%) minmax(0,1fr); grid-template-rows: auto minmax(0,1fr);
+  }
+  [data-craft-shell="columns"]:is([data-smithy],[data-woodwork]) > :first-child { padding: 6px 9px !important; }
+  [data-craft-shell="columns"] > [data-craft-tabs] { margin: 6px 54px 6px 0 !important; }
+  [data-craft-shell="columns"] > [data-craft-tabs] button { min-width: 0; }
+  [data-craft-shell="columns"]:is([data-smithy],[data-woodwork]) > [data-craft-list] {
+    grid-column: 1 / -1; grid-row: 2; padding: 0 10px 8px !important;
+  }
+  [data-craft-shell="columns"] [data-smelt-row] > :last-child { flex-direction: row !important; }
+  [data-craft-shell="columns"] [data-ww-holding] { margin-bottom: 4px !important; }
+
+  [data-building-panel="cook"] [data-craft-shell="columns"] .bt-craft-notes { padding: 10px 12px; }
+  [data-craft-shell="columns"][data-farm] .bt-craft-notes { display: flex; flex-direction: column; }
+  [data-craft-shell="columns"][data-farm] .bt-craft-notes > * { flex: none; }
+  [data-craft-shell="columns"][data-farm] .bt-craft-notes > :first-child { padding: 6px 10px !important; }
+  [data-craft-shell="columns"][data-farm] :is([data-craft-tabs],[data-craft-travel]) { margin: 0 7px 7px !important; }
+  [data-craft-shell="columns"] [data-craft-travel] { order: 1; }
+  [data-craft-shell="columns"] [data-farm-visit] { font-size: 14px !important; min-height: 50px !important; }
+  [data-craft-shell="columns"] [data-farm-row] > :last-child { flex-direction: row !important; }
+
+  /* Keep the sign and Close above the first decision on a short upright phone. */
+  @media (min-height:461px) and (max-height:740px) {
+    .bt-inspect-card[data-room]:not([data-room="blacksmith"]):has(> [data-craft-shell="stacked"]) {
+      --room-stage: clamp(56px, calc(50vh - 228px), 148px);
+    }
+    [data-craft-shell="stacked"][data-gem-works] .bt-gw-tabs { padding-block: 6px; }
+    [data-craft-shell="stacked"][data-gem-works] .bt-craft-notes > :first-child { padding-block: 5px !important; }
+    [data-craft-shell="stacked"] [data-shard-crack] .bt-craft-notes > :last-child { padding-top: 4px !important; }
+    [data-craft-shell="stacked"] [data-shard-crack] [data-craft-list] > :first-child { margin-top: 5px !important; }
+    [data-craft-shell="stacked"][data-farm] .bt-craft-notes > :first-child { padding-block: 5px !important; }
+    [data-craft-shell="stacked"][data-farm] .bt-craft-notes {
+      display: grid; grid-template-columns: 41% minmax(0,1fr); gap: 5px; padding: 0 8px 6px;
+    }
+    [data-craft-shell="stacked"][data-farm] .bt-craft-notes > :first-child { grid-column: 1 / -1; }
+    [data-craft-shell="stacked"][data-farm] :is([data-craft-tabs],[data-craft-travel]) { margin: 0 !important; }
+    [data-craft-shell="stacked"] [data-farm-visit] { gap: 3px !important; font-size: 12px !important; padding: 2px !important; min-height: 52px !important; }
+    [data-craft-shell="stacked"] [data-farm-visit] img { width: 28px !important; height: 28px !important; }
+    [data-craft-shell="stacked"] [data-farm-tab] { flex-direction: column; gap: 1px !important; }
+    [data-craft-shell="stacked"] [data-farm-row] { padding-block: 4px !important; }
+    [data-craft-shell="stacked"] [data-ww-row] { padding: 5px !important; gap: 5px !important; }
+    [data-craft-shell="stacked"] [data-ww-row] > :nth-child(2) > :last-child { gap: 2px !important; }
+    [data-craft-shell="stacked"] [data-crack-row] { gap: 5px !important; }
+    [data-craft-shell="stacked"] [data-crack-row] button { padding: 0 6px !important; min-width: 60px !important; }
+    [data-craft-shell="stacked"] [data-set-gems] [data-craft-list] { padding-top: 6px !important; }
+  }
+  @media (max-height:620px) {
+    [data-craft-shell="stacked"] [data-gem-tab] > div { display: none; }
+    [data-craft-shell="stacked"] [data-craft-heading="seeds"] { display: none; }
+    [data-craft-shell="stacked"] [data-farm-row] > :last-child { gap: 4px !important; }
+    [data-craft-shell="stacked"] [data-set-gems] [data-craft-list] > :first-child { margin-bottom: 6px !important; }
+    [data-craft-shell="stacked"] [data-ww-tabs] { margin-bottom: 4px !important; }
+  }
+  @media (max-height:360px) {
+    [data-craft-shell="columns"] > [data-craft-tabs] { margin-block: 1px !important; padding: 1px !important; }
+    [data-craft-shell="columns"] > [data-craft-tabs] button { min-height: 44px !important; }
+    [data-craft-shell="columns"] [data-ww-row] { padding-block: 4px !important; }
+    [data-craft-shell="columns"] [data-ww-holding] { margin-bottom: 0 !important; }
+    [data-craft-shell="columns"] [data-gem-tab] > div { display: none; }
+    [data-craft-shell="columns"][data-farm] .bt-craft-notes > :first-child { padding: 1px 8px !important; line-height: 1.05; }
+    [data-craft-shell="columns"][data-farm] :is([data-craft-tabs],[data-craft-travel]) { margin-bottom: 2px !important; padding: 0 !important; }
+    [data-craft-shell="columns"] [data-farm-visit] { min-height: 44px !important; font-size: 12px !important; padding: 0 !important; gap: 3px !important; }
+    [data-craft-shell="columns"][data-farm] [data-craft-list] { padding: 6px 8px !important; }
+    [data-craft-shell="columns"] [data-craft-heading="seeds"] { display: none; }
+    [data-craft-shell="columns"] [data-farm-shop] > :first-child { margin-right: 44px; margin-bottom: 0 !important; }
+    [data-craft-shell="columns"] [data-farm-row] { padding-block: 4px !important; gap: 4px !important; }
+  }
+}

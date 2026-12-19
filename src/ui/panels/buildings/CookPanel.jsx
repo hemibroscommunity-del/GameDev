@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCraftShell } from '@/ui/kit/WindowShell.jsx';
 import { deskWords } from '@/game/deskWords.js';   /* v2.3.3615: "tap" reads "click" on a computer */
 import { BT_AUDIO, COOKING_RECIPES, addLifeSkillXp, calcDisplayHeal, toDisplayDamage, dishFor } from '@/data/index.js'; /* v2.3.2520: the display damage scale; v2.3.3130: dishFor; v2.3.3481: createDefaultCompStats, getCookingSweetSpot and getFishTierLevel went with the fish game */
 import { _objectSpread, _slicedToArray } from '@/lib/babelHelpers.js';
@@ -84,7 +85,9 @@ export function CookPanel(props) {
     marginBottom: 10
   };
   var LS_DIV = '1px solid rgba(229,237,233,.11)'; /* v2.3.1235: batch-3 rollout — hairline token */
+  const craftShell = useCraftShell();
   return React.createElement("div", {
+    'data-craft-shell': craftShell,
     style: {
       margin: -20,
       /* v2.3.1235: batch-3 rollout — sheet token, 14px panel radius, and
@@ -96,7 +99,8 @@ export function CookPanel(props) {
       textAlign: 'left',
       fontFamily: "'Source Sans 3',sans-serif"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { className: "bt-craft-notes" },
+  /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -130,7 +134,7 @@ export function CookPanel(props) {
       color: '#8D9B98',
       marginBottom: 12
     }
-  }, "Cooking Lv", ((_rpgState$lifeSkills14 = rpgState.lifeSkills) === null || _rpgState$lifeSkills14 === void 0 || (_rpgState$lifeSkills14 = _rpgState$lifeSkills14.cooking) === null || _rpgState$lifeSkills14 === void 0 ? void 0 : _rpgState$lifeSkills14.level) || 1, " \xB7 Cook what your farm grows into meals and brews." /* v2.3.3481: was "Cook fish for healing. Prepare herb recipes for combat buffs." -- no fish are cooked here now (below) */),
+  }, "Cooking Lv", ((_rpgState$lifeSkills14 = rpgState.lifeSkills) === null || _rpgState$lifeSkills14 === void 0 || (_rpgState$lifeSkills14 = _rpgState$lifeSkills14.cooking) === null || _rpgState$lifeSkills14 === void 0 ? void 0 : _rpgState$lifeSkills14.level) || 1, craftShell ? null : " \xB7 Cook what your farm grows into meals and brews." /* v2.3.3481: was "Cook fish for healing. Prepare herb recipes for combat buffs." -- no fish are cooked here now (below) */),
   /* ═══ v2.3.3481: NO FISH ARE COOKED HERE ═══
      The owner: "Remove cookhouse fish game".  This window's timing bar took
      the raw fish out of the bag and put a cooked one in on the phone alone:
@@ -276,7 +280,8 @@ export function CookPanel(props) {
       color: '#8D9B98',
       marginBottom: 8
     }
-  }, _mealsOn() ? "Cook farmed herbs into meals and brews to carry. One meal and one brew can run at once." : "Combine farmed herbs into combat buff meals. No timing needed — just ingredients."), /*#__PURE__*/React.createElement("div", {
+  }, _mealsOn() ? "Cook farmed herbs into meals and brews to carry. One meal and one brew can run at once." : "Combine farmed herbs into combat buff meals. No timing needed — just ingredients.")), /*#__PURE__*/React.createElement("div", {
+    "data-craft-list": "",
     style: LS_WELL
   }, COOKING_RECIPES.map(function (recipe, ri) {
     var _rpgState$lifeSkills17;
