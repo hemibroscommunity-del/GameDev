@@ -1,3 +1,4 @@
+import { useTownEditor } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor, COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React, { useEffect, useState } from 'react';
 import { SAY } from '@/data/say/bank.js';   /* v2.3.6348: its words, in the one table (docs/specs/player-words.md, W1) */
@@ -181,14 +182,15 @@ function Tile(props) {
 /* One row of amounts: the chips act at once, the box and its button act on
    what is typed.  `max` is what there is to move. */
 function AmountRow(props) {
-  const { label, max, act, busy, testid } = props;
+  const { label, max, act, busy, testid, editor } = props;
   const [typed, setTyped] = useState('');
   const go = (n) => { if (!busy && n >= 1 && n <= max) act(n); };
   const off = (n) => busy || !(n >= 1 && n <= max);
   const typedN = bankAmount(typed, max);
+  const field = editor.bind(testid);
   /* the label over its row, so the chips, the box and OK keep to one line in
      the phone's 360 px window (beside them, OK wrapped onto a line of its own) */
-  return React.createElement("div", { "data-bank-row": testid, style: { marginTop: 8 } },
+  return React.createElement("div", { "data-bank-row": testid, "data-town-current": editor.editing === testid ? '' : undefined, style: { marginTop: 8 } },
     React.createElement("div", { style: { fontSize: 12, color: LS.txt2, marginBottom: 4 } }, label),
     React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
     BANK_CHIPS.map((c) => React.createElement("button", {
@@ -197,16 +199,19 @@ function AmountRow(props) {
     React.createElement("button", { type: 'button', "data-bank-chip": 'all', onClick: () => go(max), disabled: off(max),
       style: { ...BTN, ...(off(max) ? BTN_OFF : null) } }, say(SAY, 'bank.all')),
     React.createElement("input", {
-      type: 'text', inputMode: 'numeric', pattern: '[0-9]*', placeholder: say(SAY, 'bank.amount'), value: typed,
-      "data-bank-typed": testid, "aria-label": say(SAY, 'bank.amountLabel', { label }),
+      type: 'text', inputMode: 'numeric', pattern: '[0-9]*', placeholder: editor.editing === testid ? '' : say(SAY, 'bank.amount'), value: typed,
+      ...field, "data-bank-typed": testid, "aria-label": say(SAY, 'bank.amountLabel', { label }),
       onChange: (e) => setTyped(e.target.value.replace(/[^0-9]/g, '').slice(0, 10)),
       onKeyDown: (e) => { if (e.key === 'Enter' && typedN) { go(typedN); setTyped(''); } },
       style: INPUT }),
-    React.createElement("button", { type: 'button', "data-bank-go": testid, onClick: () => { go(typedN); setTyped(''); }, disabled: off(typedN),
+    React.createElement("button", { type: 'button', "data-bank-go": testid, onMouseDown: editor.keepFocus, onClick: () => { go(typedN); setTyped(''); }, disabled: off(typedN),
       style: { ...BTN_MAIN, ...(off(typedN) ? BTN_OFF : null) } }, say(SAY, 'bank.ok'))));
 }
 
 function BankVault(props) {
+  /* v2.3.7342. Keep the two directions next to their amounts and the
+     balances separate from the list. The chips are still immediate. */
+  const editor = useTownEditor();
   const S = props.stateRef && props.stateRef.current;
   const rpg = props.rpgState || {};
   const [, force] = useState(0);
@@ -241,30 +246,51 @@ function BankVault(props) {
   const well = { borderRadius: 8, background: LS.wellSoft, border: '1px solid ' + LS.wellBorder, padding: 8 };
   const closed = b && (!b.on || !b.ok);
   const failed = !!(b && b.failed);
-  return React.createElement("div", { style: LS_WRAP, "data-bank-vault": b ? (failed ? 'failed' : closed ? 'closed' : 'open') : 'loading' },
-    lsHeader('bank', '🏦', say(SAY, 'bank.title'), say(SAY, 'bank.subtitle')),
-    React.createElement("div", { style: LS_BODY },
-      React.createElement("div", { style: { fontSize: 12, color: LS.txt2, marginBottom: 10, lineHeight: 1.5 } },
+  const terms = React.createElement("div", { className: 'bt-bank-terms', style: { fontSize: 12, color: LS.txt2, marginBottom: 10, lineHeight: 1.5 } },
         failed ? say(SAY, 'bank.failed')
           : closed ? say(SAY, 'bank.closed')
           /* v2.3.3785: what goes in and why, plainly (the orchestrator, for the
              owner: so nobody is surprised that a sword stays in the bag) */
-          : say(SAY, 'bank.intro')),
-      /* ── gold ── */
-      React.createElement("div", { style: LS_MOD }, say(SAY, 'bank.gold')),
-      React.createElement("div", { style: { ...well, marginBottom: 12 } },
-        React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 } },
-          React.createElement("span", { style: { fontSize: 13, color: LS.txt2 } }, say(SAY, 'bank.onYou'), lsGold(coins.toLocaleString('en-US'), 15, coins)),
-          React.createElement("span", { "data-bank-gold": b && !failed ? b.gold : '', style: { fontSize: 13, color: LS.txt2 } }, say(SAY, 'bank.inVault'), lsGold(b && !failed ? b.gold.toLocaleString('en-US') : '…', 15, b && !failed ? b.gold : 0))),
-        b && !closed ? React.createElement(AmountRow, { label: say(SAY, 'bank.putIn'), max: coins, busy, testid: 'gold-in', act: (n) => move('in', 'gold', null, n) }) : null,
-        b && !closed ? React.createElement(AmountRow, { label: say(SAY, 'bank.takeOut'), max: b.gold, busy, testid: 'gold-out', act: (n) => move('out', 'gold', null, n) }) : null),
+          : say(SAY, 'bank.intro'));
+  const choice = React.useRef(null);
+  const shellActive = !!editor.mode;
+  useEffect(() => {
+    // A long list may have scrolled the selected amount above the viewport.
+    if (shellActive && sel) choice.current?.scrollIntoView({ block: 'nearest' });
+  }, [sel, shellActive]);
+  const amounts = b && !closed && (
+    <>
+      <AmountRow editor={editor} label={say(SAY, 'bank.putIn')} max={coins} busy={busy}
+        testid="gold-in" act={(n) => move('in', 'gold', null, n)} />
+      <AmountRow editor={editor} label={say(SAY, 'bank.takeOut')} max={b.gold} busy={busy}
+        testid="gold-out" act={(n) => move('out', 'gold', null, n)} />
+    </>
+  );
+  const header = lsHeader('bank', '🏦', say(SAY, 'bank.title'), say(SAY, 'bank.subtitle'));
+  const balances = (
+    <>
+      <div className="bt-bank-gold-label" style={LS_MOD}>{say(SAY, 'bank.gold')}</div>
+      <div className="bt-bank-balances" style={{ ...well, marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 13, color: LS.txt2 }}>
+            {say(SAY, 'bank.onYou')}{lsGold(coins.toLocaleString('en-US'), 15, coins)}
+          </span>
+          <span data-bank-gold={b && !failed ? b.gold : ''} style={{ fontSize: 13, color: LS.txt2 }}>
+            {say(SAY, 'bank.inVault')}{lsGold(b && !failed ? b.gold.toLocaleString('en-US') : '…', 15, b && !failed ? b.gold : 0)}
+          </span>
+        </div>
+        {!editor.mode && amounts}
+      </div>
+    </>
+  );
+  const items = React.createElement(React.Fragment, null,
       /* ── the line for the last move ── */
       words ? React.createElement("div", { "data-bank-last": words.ok ? 'ok' : 'no', style: { fontSize: 12, fontWeight: 600, color: words.ok ? '#7FC9A0' : '#E0A070', margin: '-4px 0 10px' } }, words.text) : null,
       /* ── a stack chosen: how many ── */
-      sel && selN > 0 && b && !closed ? React.createElement("div", { "data-bank-pick": sel.side, style: { ...well, marginBottom: 12, border: '1px solid ' + LS.brass } },
-        React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: LS.txt1 } },
+      sel && selN > 0 && b && !closed ? React.createElement("div", { "data-bank-pick": sel.side, ref: choice, style: { ...well, marginBottom: 12, border: '1px solid ' + LS.brass } },
+        React.createElement("div", { className: 'bt-bank-item-name', style: { fontSize: 13, fontWeight: 700, color: LS.txt1 } },
           itemName(sel.key), React.createElement("span", { style: { color: LS.txt3, fontWeight: 600 } }, say(SAY, 'bank.pickCount', { count: selN }))),
-        React.createElement(AmountRow, { label: say(SAY, sel.side === 'bag' ? 'bank.putIn' : 'bank.takeOut'), max: selN, busy, testid: 'item-' + sel.side,
+        React.createElement(AmountRow, { editor, key: editor.mode ? sel.side + sel.key : null, label: say(SAY, sel.side === 'bag' ? 'bank.putIn' : 'bank.takeOut'), max: selN, busy, testid: 'item-' + sel.side,
           act: (n) => { move(sel.side === 'bag' ? 'in' : 'out', 'item', sel.key, n); setSel(null); } })) : null,
       /* ── the vault ── */
       React.createElement("div", { style: LS_MOD }, say(SAY, 'bank.vaultHead'), React.createElement("span", { style: { letterSpacing: 0, textTransform: 'none' } }, b && !failed ? say(SAY, 'bank.vaultSlots', { used: vault.length, slots: b.slots }) : '')),
@@ -280,7 +306,28 @@ function BankVault(props) {
           key: it.key, ikey: it.key, n: it.n, side: 'bag', dim: closed || busy || noBank.has(it.key),
           sel: !!(sel && sel.side === 'bag' && sel.key === it.key), onTap: () => tap('bag', it.key, it.n) })))
           : React.createElement("div", { style: { fontSize: 12, color: LS.txt3 } }, say(SAY, 'bank.bagEmpty')),
-        noBank.size ? React.createElement("div", { style: { fontSize: 11, color: LS.txt3, marginTop: 6 } }, say(SAY, 'bank.toolsStay')) : null)));
+        noBank.size ? React.createElement("div", { style: { fontSize: 11, color: LS.txt3, marginTop: 6 } }, say(SAY, 'bank.toolsStay')) : null));
+  return (
+    <div data-town={editor.mode} style={{ ...LS_WRAP, ...editor.style }}
+      data-bank-vault={b ? (failed ? 'failed' : closed ? 'closed' : 'open') : 'loading'}>
+      {editor.mode ? (
+        <>
+          <div className="bt-bank-info">
+            {header}
+            <div className="bt-bank-funds" style={LS_BODY}>{balances}</div>
+          </div>
+          <div className="bt-bank-actions">
+            {amounts && <div className="bt-bank-cash" style={{ ...well, marginBottom: 12 }}>{amounts}</div>}
+            {terms}
+            {items}
+          </div>
+          {editor.done(say(SAY, 'bank.done'))}
+        </>
+      ) : (
+        <>{header}<div style={LS_BODY}>{terms}{balances}{items}</div></>
+      )}
+    </div>
+  );
 }
 
 export function BankPanel(props) {

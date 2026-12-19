@@ -1,7 +1,7 @@
 card: TCH
 branch: codex/bro-party-touch-7381
-prs: #2677 (7380, merged), Bro, Party and Inspect (7381)
-state: in review
+prs: #2677 (7380, merged), #2689 (7381, merged)
+state: done
 
 - **Done**
   - PR 1 (7380), the creator: the floor module `src/game/touchFloor.js` and its suite `touch-floor`; ink cells 36 upright / 32 sideways / 44 tablet, round, scrolling; Default a 36 px box as wide as its four colours, the well quiet inside it; shoe patterns equal cells at the floor both ways (three a row upright); the name field and the die two columns of one framed well; Back a 44 px box in its old 34 px of column; `?touchfloor=0` (switch table row); phone test `mp-cctouch` (six screens; section 7 plays the switch thrown); `mp-ccsize` follows the die into the well.

@@ -1,3 +1,4 @@
+import { useRoomShell } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor, COIN_ONE } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
 import { aceFlipBus } from '@/ui/mobile/aceFlipBus.js';
@@ -251,6 +252,7 @@ export function AceFlipPanel() {
   var boardRows = (aceFlipBus.board.wins || []).concat(aceFlipBus.board.losses || []);
   var faces = useBoardFaces(boardRows);
 
+  const mode = useRoomShell(aceFlipBus.open);
   if (!aceFlipBus.open) return null;
 
   var S = typeof window !== 'undefined' && window._gameState ? window._gameState.current : null;
@@ -338,7 +340,7 @@ export function AceFlipPanel() {
   var tab = function (id, label) {
     var on = aceFlipBus.mode === id;
     return React.createElement('button', {
-      key: id,
+      key: id, 'data-ace-tab': id, 'aria-pressed': on,
       onClick: function () {
         aceFlipBus.setMode(id);
         /* Ask for a fresh board when the Records tab is opened: it arrives on
@@ -420,6 +422,7 @@ export function AceFlipPanel() {
 
   return React.createElement('div', {
     onClick: close,
+    'data-ace-layout': mode,
     'data-ace-flip': '',   /* v2.3.3407: the minimap's open button stands aside under it (game.css) */
     style: { position: 'fixed', inset: 0, zIndex: 4000, background: 'rgba(8,14,17,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 },
   }, React.createElement('div', {
@@ -509,7 +512,8 @@ export function AceFlipPanel() {
         },
       }, aceFlipBus.pending ? say(SAY, 'aceFlip.flipping') : (stagedTotal > 0 ? say(SAY, 'aceFlip.itemsGo', { total: stagedTotal }) : say(SAY, 'aceFlip.stakeSomething'))))
 
-    : React.createElement('div', { style: { padding: '13px 14px 15px', flex: '1 1 auto', minHeight: 0, overflowY: 'auto' } },
+    : React.createElement('div', { className: 'bt-ace-gold', style: { padding: '13px 14px 15px', flex: '1 1 auto', minHeight: 0, overflowY: 'auto' } },
+      React.createElement('div', { className: 'bt-ace-stage' },
       React.createElement('div', { style: { fontSize: 15, color: LS.txt2, lineHeight: 1.5, marginBottom: 12 } },
         aceFlipBus.note
           ? aceFlipBus.note
@@ -540,9 +544,10 @@ export function AceFlipPanel() {
 
       res && !aceFlipBus.pending
         ? verdict(res.won, say(SAY, res.won ? 'aceFlip.goldWon' : 'aceFlip.goldLost', { amount: Math.abs(res.delta || 0) }))
-        : null,
+        : null),
 
       /* ── stake ── */
+      React.createElement('div', { className: 'bt-ace-stake' },
       React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 } },
         React.createElement('span', { style: { fontSize: 12.5, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: LS.txt3 } }, say(SAY, 'aceFlip.yourStake')),
         /* v2.3.3481: the 2026-10-19 UI review -- "Bag 2550" beside the top
@@ -556,7 +561,7 @@ export function AceFlipPanel() {
          out of order.  Filtering under the minimum, de-duplicating and sorting
          gives an honest ascending ladder at every bag size, and collapses to a
          single Max chip on the smallest one that can play at all. */
-      React.createElement('div', { style: { display: 'flex', gap: 6, marginBottom: 9 } },
+      React.createElement('div', { className: 'bt-ace-chips', style: { display: 'flex', gap: 6, marginBottom: 9 } },
         [ACE_FLIP_MIN_STAKE, Math.floor(maxStake / 4), Math.floor(maxStake / 2), maxStake]
           .filter(function (v) { return v >= ACE_FLIP_MIN_STAKE && v <= maxStake; })
           .filter(function (v, i, arr) { return arr.indexOf(v) === i; })
@@ -579,11 +584,11 @@ export function AceFlipPanel() {
         style: { fontSize: 14, color: LS.lose, textAlign: 'center', padding: '10px 0' },
       }, sayPieces(SAY, 'aceFlip.needGold', { gold: React.createElement(React.Fragment, { key: 'gold' }, gold(ACE_FLIP_MIN_STAKE * ACE_FLIP_RISK_MULT, 14, LS.lose)) }))
         : React.createElement('button', {
-          onClick: send, disabled: !canFlip,
+          'data-ace-go': '', onClick: send, disabled: !canFlip,
           style: {
             width: '100%', padding: '13px 0', borderRadius: 11, border: 'none', cursor: canFlip ? 'pointer' : 'default',
             background: canFlip ? LS.brass : 'rgba(216,170,88,.18)', color: canFlip ? LS.onBrass : LS.dis,
             fontSize: 16, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase',
           },
-        }, aceFlipBus.pending ? say(SAY, 'aceFlip.flipping') : (stake < ACE_FLIP_MIN_STAKE ? say(SAY, 'aceFlip.pickStake') : say(SAY, 'aceFlip.flipFor', { risk: risk }))))));
+        }, aceFlipBus.pending ? say(SAY, 'aceFlip.flipping') : (stake < ACE_FLIP_MIN_STAKE ? say(SAY, 'aceFlip.pickStake') : say(SAY, 'aceFlip.flipFor', { risk: risk })))))));
 }

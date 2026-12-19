@@ -1,3 +1,4 @@
+import { useRoomShell } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React from 'react';
 import { ARENA_BET_MAX, ARENA_BET_MIN, ARENA_CHAMPION_REWARD, ARENA_ENTRY_FEE, ARENA_POLL_INTERVAL, BT_AUDIO } from '@/data/index.js';
@@ -120,7 +121,11 @@ export function PartyPanel(props) {
      all), or absent (a worker from before them, which paid 500 every crown,
      v2.3.3481). */
   var achvCaps = stateRef.current && stateRef.current._serverCaps ? stateRef.current._serverCaps.achievements : undefined;
+  // v2.3.7342. Only split sign-up. A live tournament keeps its whole board.
+  const canEnter = (!arenaStatus || !arenaStatus.status || arenaStatus.status === 'none');
+  const mode = useRoomShell(canEnter && !arenaTournament);
   return React.createElement("div", {
+    'data-town': mode,
     /* v2.3.3713: where this player stands, the worker's word (gladiator.js
        _arenaStatusFor) -- what mp-arena reads */
     "data-arena-state": arenaStatus && arenaStatus.status || 'none',
@@ -136,7 +141,9 @@ export function PartyPanel(props) {
       textAlign: 'left',
       fontFamily: "'Source Sans 3',sans-serif"
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, React.createElement("div", { className: "bt-arena-join" },
+  /*#__PURE__*/React.createElement("div", {
+    className: "bt-arena-title",
     style: {
       display: 'flex',
       alignItems: 'center',
@@ -171,6 +178,7 @@ export function PartyPanel(props) {
       color: '#F4F0E7'
     }
   }, say(SAY, 'partyPanel.title'))), /*#__PURE__*/React.createElement("div", {
+    className: "bt-arena-fee",
     /* v2.3.1235: batch-3 rollout — 11px floor on the meta row; the gold
        amount is a key number (16/700 tabular brass). */
     style: {
@@ -233,7 +241,8 @@ export function PartyPanel(props) {
      A missing status now means "not in a tournament" = the Enter
      region. Old Arena-DO workers always sent an explicit status, so
      their queued/fighting/eliminated flows are unchanged. */
-  (!arenaStatus || !arenaStatus.status || arenaStatus.status === 'none') && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+  canEnter && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "bt-arena-rules",
     style: {
       fontSize: 11,
       color: '#8D9B98',
@@ -265,6 +274,7 @@ export function PartyPanel(props) {
     : arenaPaysAp && achvCaps !== false
     ? say(SAY, 'partyPanel.prizeAp', { ap: ARENA_CHAMPION_REWARD.ap })
     : say(SAY, 'partyPanel.prizeGold')), /*#__PURE__*/React.createElement("button", {
+    "data-arena-enter": "",
     onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
       var S, R, res, data, _t7;
       return _regenerator().w(function (_context8) {
@@ -363,13 +373,14 @@ export function PartyPanel(props) {
       marginBottom: 8
     }
   }, say(SAY, 'partyPanel.enter', { fee: ARENA_ENTRY_FEE })), rpgState.coins < ARENA_ENTRY_FEE && /*#__PURE__*/React.createElement("div", {
+    "data-arena-short": "",
     style: {
       fontSize: 12,
       color: '#D8635D',
       textAlign: 'center',
       marginBottom: 8
     }
-  }, say(SAY, 'partyPanel.needMore', { gold: ARENA_ENTRY_FEE - rpgState.coins }))), (arenaStatus === null || arenaStatus === void 0 ? void 0 : arenaStatus.status) === 'queued' && /*#__PURE__*/React.createElement("div", {
+  }, say(SAY, 'partyPanel.needMore', { gold: ARENA_ENTRY_FEE - rpgState.coins })))), (arenaStatus === null || arenaStatus === void 0 ? void 0 : arenaStatus.status) === 'queued' && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: 10,
       borderRadius: 8,

@@ -1,3 +1,4 @@
+import { useRoomShell } from '@/ui/kit/WindowShell.jsx';
 import { coinArtFor } from '@/game/coinArt.js';   /* v2.3.3734: the owner's coin piles */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { COL } from './dash/common.js';
@@ -151,7 +152,7 @@ function TodayTab({ st }) {
   /* the wheel's top prize as it pays today (the worker's `spin.prizes`) */
   const jackpot = Array.isArray(sp.prizes) && sp.prizes.length ? sp.prizes[sp.prizes.length - 1].c : 0;
   return (
-    <div>
+    <div className="bt-reward-today">
       {/* the streak */}
       <div data-daily-streak={sk.n || 1} style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px', borderRadius: 10,
@@ -357,6 +358,7 @@ export const DailyRewardsWindow = () => {
     return () => { clearInterval(id); window.removeEventListener('keydown', onKey); };
   }, [win.open, win.seq]);
 
+  const mode = useRoomShell(win.open);
   if (!win.open) return null;
   const close = () => dailyRewardsBus.closeWindow();
   /* v2.3.3400: the spin or the quests.  v2.3.3400: the season is its own
@@ -385,7 +387,7 @@ export const DailyRewardsWindow = () => {
   );
 
   return (
-    <div data-daily-rewards={tab} {...tapDismiss(close)}
+    <div data-daily-rewards={tab} data-reward-layout={mode} {...tapDismiss(close)}
       style={{
         ...TAP_DISMISS_STYLE,
         position: 'fixed', inset: 0, zIndex: Z, background: SCRIM,

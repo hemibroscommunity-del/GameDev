@@ -1,7 +1,7 @@
 card: ACC
 branch: codex/account-logout-7422
-prs: #2673 (7420, merged), #2686 (7421, merged), Log out (7422)
-state: in review
+prs: #2673 (7420, merged), #2686 (7421, merged), #2688 (7422, merged)
+state: done
 
 ## Done (PR 1, tag 7420)
 

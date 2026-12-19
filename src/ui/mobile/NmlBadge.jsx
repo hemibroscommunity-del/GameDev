@@ -1,3 +1,4 @@
+import { shellWanted } from '@/ui/kit/WindowShell.jsx';
 /* ═══ v2.3.3107: NO MAN'S LAND, OVER THE MIDDLE OF THE DASHBOARD ═══
  *
  * The owner: "make the skull level (no mans land) appear above the center of
@@ -168,27 +169,31 @@ export function openNmlInfo(S, lvl, opts) {
   infoPopupBus.open({
     title: nmlSteps(S) ? say(SAY, 'nmlBadge.titleSteps', { ring: n, lv: n + 5 * (nmlFirst(S) - 1) }) : say(SAY, 'nmlBadge.title', { ring: n, levels: nmlLevels(n, nmlFirst(S)) }),   /* v2.3.3767: the number IS the monster level (caps.nmlsteps) */
     body: (
-      <div data-nml-info={n} data-place-info={plain.st.kind}>
-        {lead && <div data-nml-lead="" style={{ marginBottom: 8, fontWeight: 800, color: NML_RED }}>{lead}</div>}
-        {/* v2.3.3974: the plain words, your numbers in them */}
-        <div data-place-lead="" style={{ marginBottom: 6, fontWeight: 800, color: plain.st.kind === 'outlaw' ? NML_RED : '#F2D58C' }}>{plain.lead}</div>
-        {plain.more && <div data-place-risk="" style={{ marginBottom: 10 }}>{plain.more}</div>}
-        <div style={{ marginBottom: 6, fontWeight: 700, opacity: 0.85 }}>{say(SAY, 'nmlBadge.rules')}</div>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          <Line>{sayPieces(SAY, 'nmlBadge.who', { label: <b key="label">{say(SAY, 'nmlBadge.whoLabel')}</b>, within: lv(n) })}</Line>
-          {/* v2.3.3253: attacking is a choice (game/nmlAsk.js); v2.3.3316: a
-              swing at them asks too, as a shot through them does */}
-          <Line>{sayPieces(SAY, 'nmlBadge.how', { label: <b key="label">{say(SAY, 'nmlBadge.howLabel')}</b>, attack: <b key="attack">{say(SAY, 'nmlBadge.attack')}</b> })}</Line>
-          {/* v2.3.3530: the skulls come with the window's Attack (nomansland.js _handleNmlAttack) */}
-          <Line>{sayPieces(SAY, 'nmlBadge.first', { label: <b key="label">{say(SAY, 'nmlBadge.firstLabel')}</b>,
-            outlaw: <span key="outlaw" style={{ color: NML_RED, fontWeight: 800 }}>{say(SAY, 'nmlBadge.outlawWord')}</span>,
-            everything: <b key="everything">{say(SAY, 'nmlBadge.everything')}</b> })}</Line>
-          {/* v2.3.3528/3530: hitting back goes through the window too, and gives no red skull */}
-          <Line>{sayPieces(SAY, 'nmlBadge.attacked', { label: <b key="label">{say(SAY, 'nmlBadge.attackedLabel')}</b>,
-            skull: <b key="skull">{say(SAY, 'nmlBadge.whiteSkull')}</b>, attack: <b key="attack">{say(SAY, 'nmlBadge.attack')}</b> })}</Line>
-          <Line>{sayPieces(SAY, 'nmlBadge.safe', { label: <b key="label">{say(SAY, 'nmlBadge.safeLabel')}</b> })}</Line>
-        </ul>
-        <div style={{ marginTop: 6 }}>{say(SAY, 'nmlBadge.leave')}</div>
+      <div data-nml-info={n} data-town-rules={shellWanted() ? "" : undefined} data-place-info={plain.st.kind}>
+        <div>
+          {lead && <div data-nml-lead="" style={{ marginBottom: 8, fontWeight: 800, color: NML_RED }}>{lead}</div>}
+          {/* v2.3.3974: the plain words, your numbers in them */}
+          <div data-place-lead="" style={{ marginBottom: 6, fontWeight: 800, color: plain.st.kind === 'outlaw' ? NML_RED : '#F2D58C' }}>{plain.lead}</div>
+          {plain.more && <div data-place-risk="" style={{ marginBottom: 10 }}>{plain.more}</div>}
+        </div>
+        <div>
+          <div style={{ marginBottom: 6, fontWeight: 700, opacity: 0.85 }}>{say(SAY, 'nmlBadge.rules')}</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <Line>{sayPieces(SAY, 'nmlBadge.who', { label: <b key="label">{say(SAY, 'nmlBadge.whoLabel')}</b>, within: lv(n) })}</Line>
+            {/* v2.3.3253: attacking is a choice (game/nmlAsk.js); v2.3.3316: a
+                swing at them asks too, as a shot through them does */}
+            <Line>{sayPieces(SAY, 'nmlBadge.how', { label: <b key="label">{say(SAY, 'nmlBadge.howLabel')}</b>, attack: <b key="attack">{say(SAY, 'nmlBadge.attack')}</b> })}</Line>
+            {/* v2.3.3530: the skulls come with the window's Attack (nomansland.js _handleNmlAttack) */}
+            <Line>{sayPieces(SAY, 'nmlBadge.first', { label: <b key="label">{say(SAY, 'nmlBadge.firstLabel')}</b>,
+              outlaw: <span key="outlaw" style={{ color: NML_RED, fontWeight: 800 }}>{say(SAY, 'nmlBadge.outlawWord')}</span>,
+              everything: <b key="everything">{say(SAY, 'nmlBadge.everything')}</b> })}</Line>
+            {/* v2.3.3528/3530: hitting back goes through the window too, and gives no red skull */}
+            <Line>{sayPieces(SAY, 'nmlBadge.attacked', { label: <b key="label">{say(SAY, 'nmlBadge.attackedLabel')}</b>,
+              skull: <b key="skull">{say(SAY, 'nmlBadge.whiteSkull')}</b>, attack: <b key="attack">{say(SAY, 'nmlBadge.attack')}</b> })}</Line>
+            <Line>{sayPieces(SAY, 'nmlBadge.safe', { label: <b key="label">{say(SAY, 'nmlBadge.safeLabel')}</b> })}</Line>
+          </ul>
+          <div style={{ marginTop: 6 }}>{say(SAY, 'nmlBadge.leave')}</div>
+        </div>
       </div>
     ),
     note: skull
