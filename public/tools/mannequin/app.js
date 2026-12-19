@@ -76,8 +76,61 @@ const swingPrompt = (dir) => [
   'All 8 frames the same size as each other, his boots on one level line, evenly spaced, his whole body and the whole sword in each frame. Nothing else in the picture: no motion blur, no swoosh or trail behind the sword, no sparks, no words, no labels, no numbers, no ground and no shadow. A transparent background (plain white if transparent is not possible).',
 ].join('\n\n');
 
+// v2.3.7170: the painted bow shot comes before the roll. The existing bow
+// sheets are drawn northwest, unlike the northeast sword and hit sheets.
+const BOW_TURNS = {
+  east: 'EAST, aiming straight at the right edge. His chest opens toward us as in the guide. Turn his head to the right in profile, looking along the shot, even where the old sprite looks at us',
+  south: 'SOUTH, aiming directly toward the viewer. Keep the foreshortened grip in front of his chest and the bow nearly edge-on',
+  southwest: 'SOUTHWEST, aiming diagonally down and left. We see his front in three-quarter view with the bow on the left',
+  northwest: 'NORTHWEST, aiming diagonally up and left. We see his back in three-quarter view with the bow on the left',
+  north: 'NORTH, aiming straight away toward the top of the picture. Show his back and the back of his head. Keep the near-edge-on bow at screen right as shown',
+};
+function bowPrompts(dir) {
+  const aim = BOW_TURNS[dir] + '.';
+  const grid = 'One wide 3:1 sheet with three equal square cells in one row. Use 3072 × 1024 pixels if possible. Preserve the margins and the scale, centre and foot line within each cell. Leave white space above and below both bow tips and around the shoulders. Pure white background, no visible grid, lettering, shadows, trails or effects.';
+  const lock = 'Keep the exact canvas size and all three poses at their original coordinates on white. Retain the blank margins. Never crop, rearrange, resize or centre individual pieces.';
+  const hands = 'Keep the bald head, eyes, hands, finger positions, bow, grip and string exactly as drawn. Keep the correct overlap wherever a forearm or the bow crosses his body. No arrow, quiver or helmet.';
+  const isolate = 'Start from picture A, the complete armoured bow shot. ' + aim + ' Remove the hero, head, bare arms, hands, bow, cyan grip and every strand of string. Complete the metal hidden behind them. Preserve the original outlines, colours, rivets and joints.';
+  return {
+    // The old North release reads as a hand crossing the back of his head.
+    // Keep the guide's scale and grip. Give the drawing hand a single path.
+    'p-bow': dir === 'north' ? [
+      'Paint ONE archer firing ONE shot NORTH in three successive frames. Picture 1 defines the hero and painted finish. Picture 2 defines the grid, scale, foot line and position of the bow. Correct the arm poses using the instructions below, even where the small pixel guide is ambiguous.',
+      'Fixed camera slightly above and directly behind him. His target is straight ahead at 12 o’clock, away from us. We see his back and the back of his bald head. Keep his gaze, shoulders, feet and camera steady. The target is off the top of the sheet.',
+      'Keep the vertical bow nearly edge-on, just to screen right of his head. The same fist holds the cyan grip in the same place in all three cells. This arm reaches away into the scene and looks short from behind. Show depth with overlap. Only the other hand draws the string.',
+      '1. READY. The drawing fingers touch the middle of the resting string near the grip. The drawing elbow is low. The string runs straight between the two bow tips.\n2. FULL DRAW. The drawing elbow comes back toward the camera and rises to shoulder height. The fingers anchor at the jaw beside the ear. The bow bends. Two taut string segments connect the tips to those fingers, making a narrow V in this view. Hide the parts blocked by his head or arm.\n3. RELEASE. The bow springs back and the string is straight again, clear of the fingers. The drawing fingers open and slide a short distance along the SAME cheek toward the ear. The elbow stays up. The hand never crosses the back of his head. Keep the grip fist closed and the bow arm extended.',
+      'One bright magenta bow with a single thin magenta string and a visible cyan grip. Reserve those colours for the weapon. No arrow or projectile in any frame. The game adds the arrow. No side view, turning, hand swap, extra limbs or duplicate strings.',
+      'Same shirtless bald man, olive cargo trousers, dark boots, clean dark outlines and soft even light. No armour, jewellery or quiver. ' + grid,
+    ].join('\n\n') : [
+      'Paint my game hero firing one bow shot. Picture 1 defines the man, his proportions, colours and painted finish. Picture 2 gives the three poses, camera, hand positions and framing. Replace the pixel figure with the painted man. Use smooth, clean dark outlines, clear painted shapes and soft, even light.',
+      aim + ' Keep the same camera slightly above him, stance, size and shooting direction across all three frames. Match the foot positions in picture 2.',
+      '1. Ready. Extend the bow arm and touch the resting string with the other hand.\n2. Full draw. Keep the bow arm extended. Pull the string back to the cheek with the other hand. Both taut segments meet at the fingers.\n3. Release. The hand follows through behind the cheek. The string has snapped straight between the tips. Keep the bow hand on the same grip.',
+      'Match the guide’s hand assignment in every frame. Paint the entire curved bow and its thin continuous string bright magenta, with a cyan grip visible between his fingers. Keep those colours exclusive to the weapon. No arrow or projectile in any frame. The game draws it separately.',
+      'Same bald, shirtless man, olive cargo trousers and dark boots throughout. No armour, jewellery, quiver or extra gear. ' + grid,
+    ].join('\n\n'),
+    'p-bowarm': [
+      'Edit picture 1, my approved three-frame bow shot. Picture 2 is the armour design. ' + aim,
+      'Add matching thick steel breastplate and backplate, broad shoulder plates, layered hip and thigh plates, knee guards, greaves and steel boots in all three poses. Follow the shoulder rotation and leave the muscular forearms bare. Let the thick armour extend naturally into the white space. Keep the collar below the jaw and the drawing hand clear of the shoulder plate.',
+      hands, lock,
+    ].join('\n\n'),
+    'p-bowchest': [
+      'Make B. Keep only the steel chest, back, collar and shoulder plates in each of the three frames. Remove all hip plates, legs and boots. Leave the lower area empty.',
+      isolate, lock,
+    ].join('\n\n'),
+    'p-bowlegs': [
+      'Make C. Keep only the hip and thigh plates, knee guards, greaves and armoured boots in each frame. Remove all torso and shoulder armour. Keep the waist, bent knees and feet exactly in place.',
+      isolate, lock,
+    ].join('\n\n'),
+    'p-bowshirt': [
+      'Edit the approved unarmoured three-frame bow shot. ' + aim,
+      'Add only a fitted light grey short-sleeved crew-neck T-shirt with natural folds as his arms draw and release. Preserve his build, skin, trousers, boots and the painted outline. No logos, patterns or armour.',
+      hands, lock,
+    ].join('\n\n'),
+  };
+}
+
 /* v2.3.7165: step 9, his dodge roll (the owner: "Go recommended",
-   2026-12-10, the roll picked over the bow shot), one direction at a time,
+   2026-12-10, now follows the bow shot), one direction at a time,
    as his swing: his own standing figure that way round (step 7's
    hit-look-<dir>.png, saved under a roll name) and ONE forward roll on the
    spot, keyed once on the plain figure and filmed from that direction
@@ -132,20 +185,47 @@ const runArmourPrompts = (dir) => {
   };
 };
 
-/* v2.3.7167: step 12, his armour on his sword swing and his getting hit (the owner, told his armour
-   leaves him for each swing and flinch, standing and running the only poses it is drawn on: "Yes add
-   step 12 for swing and hit armour").  Step 11's four edits on each motion's own strip, the one the
-   game's was cut from (swing-strip-<dir>.jpg, hit-strip-<dir>.jpg: run-armour-pictures.py).  The
-   swing's sword is magenta in its strip, the colour ./newbro-swing.py keys the sword's own sheet by
-   (the game draws a sword of the worn metal in front of him), so it must come back magenta, untouched,
-   and out of the pieces alone; the armour behind it whole, as the game draws the sword over it. */
+/* v2.3.7170: Step 12's original hit poses have more room for armour.
+   hit-armour-grid.mjs translates each pose at native size. Give each
+   follow-up the geometry too so Gemini keeps the empty parts of the page. */
 const ACT_ARMOUR = {
   swing: { n: 8, what: 'swinging a big two-handed sword', sword: true,
     fit: 'the shoulder plates riding on his raised and swinging arms, the breastplate turning with his chest as he twists into the swing, the leg plates bending at his knees, the boots planted as his feet are' },
-  hit: { n: 6, what: 'getting hit, flinching back from a blow', sword: false,
-    fit: 'the shoulder plates riding on his arms as they jerk up, the breastplate following his chest as he rocks back and twists away, the leg plates bending at his knees, the boots planted or lifted as his feet are' },
+  hit: { n: 6 },
 };
+const hitArmourPrompts = dir => {
+  const layout = 'Keep the entire 2400 x 2400 square canvas with 3 columns and 2 rows. Frames 1 to 3 run left to right across the top row. Frames 4 to 6 run left to right across the bottom row. Each position is 800 x 1200 pixels. Preserve the exact scale and placement of every pose, including all the empty space. Keep a pure white background with no grid lines, numbers, labels, shadows or effects.';
+  const separate = 'Leave generous white space all around each silhouette. Keep every piece inside its own position. Never merge neighbouring frames or rearrange them into a strip.';
+  const facing = HIT_TURN[dir].replace(': ', ', ');
+  const pose = `The same hero is getting hit in six successive poses, ${facing}. Keep his head, shoulders, hips, hands, knees and feet exactly where they are in each pose. Preserve every change in lean, crouch and foot lift.`;
+  const parts = `Use the full armoured result from A, with the man in it, ${facing}. Preserve all six sets in their original positions, including the empty areas left by the removed body. Do not enlarge or centre the isolated pieces. Keep their outlines, lighting, perspective and detail.`;
+  return {
+    'p-actarm': [
+      'Edit picture 1 only. Use picture 2 as the steel armour design reference. ' + pose,
+      'Dress him in the full set in every pose. Match the thick breastplate and backplate, broad shoulder plates, layered hip and thigh plates, knee guards, greaves and armoured boots. Keep the steel finish, straps, rivets and painted shading consistent. Let the plates extend into the white space around him at full thickness. Do not squeeze them to his original outline.',
+      'Keep the collar below his chin, follow the turn of his torso and bend the plates with his knees. Keep his face and bare head unchanged. Keep the arms below the shoulder plates bare and muscular as in picture 2. Let arms that cross his chest overlap the armour naturally.',
+      layout, separate,
+    ].join('\n\n'),
+    'p-actchest': [
+      'Make picture B with ONLY the breastplate, backplate and both shoulder plates from each pose. ' + parts,
+      'Remove the man, head, arms, hip plates, leg armour and boots. Complete any chest armour hidden behind his arms. Leave the entire lower body area empty.',
+      layout, separate,
+    ].join('\n\n'),
+    'p-actlegs': [
+      'Make picture C with ONLY the hip plates, thigh plates, knee guards, greaves and armoured boots. ' + parts,
+      'Remove the man, head, arms, chest armour and shoulder plates. Retain the exact waistline, bent knees, lifted feet and boot angles from A. Leave the entire upper body area empty.',
+      layout, separate,
+    ].join('\n\n'),
+    'p-actshirt': [
+      'Edit the attached original picture. ' + pose,
+      'Add only a fitted, plain light grey short-sleeved crew-neck T-shirt to each pose. Give the cotton natural folds and let the hem sit just over his trousers. Match the painted shading and clean dark outline. Keep his skin, face, trousers and boots unchanged. No armour, graphics, patterns or logos.',
+      layout, separate,
+    ].join('\n\n'),
+  };
+};
+
 const actArmourPrompts = (motion, dir) => {
+  if (motion === 'hit') return hitArmourPrompts(dir);
   const m = ACT_ARMOUR[motion], n = m.n, turn = HIT_TURN[dir];
   const sword = m.sword ? ' and the sword' : '';
   return {
@@ -176,7 +256,7 @@ const actArmourPrompts = (motion, dir) => {
 
 const PROMPTS = {
   ...runArmourPrompts('south'),   /* v2.3.7165: step 11, the direction picked (pickRunArmour) */
-  ...actArmourPrompts('swing', 'south'),   /* v2.3.7167: step 12, the motion and direction picked (pickActArmour) */
+  ...actArmourPrompts('hit', 'south'),   /* v2.3.7167: step 12, the motion and direction picked (pickActArmour) */
   'p-front': [
     'Attached are the painted style key for my game, and my game\'s hero: a bald, shirtless man in olive trousers and grey boots.',
     'Paint this same man as a character design sheet for building a 3D model: a full-length FRONT view, seen at eye level, standing in a relaxed A pose: arms straight and held a little away from his sides (about 30 degrees), palms facing his legs, feet a shoulder\'s width apart, looking straight ahead.',
@@ -279,13 +359,17 @@ async function copy(id, btn) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { ok = false; }
   if (!ok) {
+    const details = $(id).closest('details');
+    if (details) details.open = true;
     const r = document.createRange(); r.selectNodeContents($(id));
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
   }
+  if (text !== PROMPTS[id]) return;
   const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
   btn.textContent = ok ? 'Copied' : 'Selected: copy it';
-  setTimeout(() => { btn.textContent = was; }, 1600);
+  clearTimeout(btn.copyTimer);
+  btn.copyTimer = setTimeout(() => { btn.textContent = was; }, 1600);
 }
 for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', () => copy(b.dataset.copy, b));
 
@@ -308,12 +392,16 @@ async function picturePng(img, src) {
 
 function clearCopyResults() {
   for (const status of document.querySelectorAll('.copy-result')) status.textContent = '';
+  for (const btn of document.querySelectorAll('[data-copy][data-label]')) {
+    clearTimeout(btn.copyTimer);
+    btn.textContent = btn.dataset.label;
+  }
 }
 
 async function copyPicture(btn) {
   const img = $(btn.dataset.picture), src = img.src;
   const status = btn.closest('figure').querySelector('.copy-result');
-  const name = img.id.endsWith('-strip') ? 'Picture 1' : 'Picture 2';
+  const name = 'Picture ' + (btn.dataset.number || (img.id.endsWith('-strip') ? 1 : 2));
   clearCopyResults();
   btn.disabled = true;
   status.textContent = 'Copying…';
@@ -362,6 +450,31 @@ function pickSwing(dir) {
 }
 for (const b of document.querySelectorAll('[data-swing]')) b.addEventListener('click', () => pickSwing(b.dataset.swing));
 
+function pickBow(dir) {
+  clearCopyResults();
+  for (const btn of document.querySelectorAll('[data-bow]')) {
+    const selected = btn.dataset.bow === dir;
+    btn.classList.toggle('on', selected);
+    btn.setAttribute('aria-pressed', String(selected));
+  }
+  const look = dir === 'northwest' ? 'bow-look-northwest.png' : 'hit-look-' + dir + '.png';
+  for (const [key, file] of Object.entries({ look, guide: 'bow-guide-' + dir + '.png' })) {
+    const img = $('bow-' + key), save = $('bow-' + key + '-save');
+    img.src = file;
+    img.alt = (key === 'look' ? 'Painted hero facing ' : 'Ready, full draw and release aiming ') + dir;
+    save.href = file;
+    save.download = 'brotown-bow-' + key + '-' + dir + '.png';
+  }
+  $('bow-aim').textContent = BOW_TURNS[dir] + '.';
+  for (const [id, value] of Object.entries(bowPrompts(dir))) {
+    PROMPTS[id] = value;
+    $(id).textContent = value;
+  }
+}
+for (const btn of document.querySelectorAll('[data-bow]')) btn.addEventListener('click', () => pickBow(btn.dataset.bow));
+const initialShot = new URLSearchParams(window.location.search).get('shot');
+pickBow(Object.hasOwn(BOW_TURNS, initialShot) ? initialShot : 'east');
+
 // v2.3.7165: step 9's direction: its two pictures (the look is step 7's,
 // saved under this direction's roll name), their saves and its words
 function pickRoll(dir) {
@@ -394,24 +507,34 @@ for (const b of document.querySelectorAll('[data-runarm]')) b.addEventListener('
 
 // v2.3.7167: step 12's motion (the swing, getting hit) and direction: its strip
 // (the design is one picture for both), the strip's save and the four prompts' words
-const actPick = { motion: 'swing', dir: 'south' };
+const actPick = { motion: 'hit', dir: 'south' };
 function pickActArmour(motion, dir) {
   actPick.motion = motion = motion || actPick.motion;
   actPick.dir = dir = dir || actPick.dir;
   for (const [id, text] of Object.entries(actArmourPrompts(motion, dir))) { PROMPTS[id] = text; $(id).textContent = text; }
-  const file = `${motion}-strip-${dir}.jpg`;
+  const hit = motion === 'hit';
+  const file = hit ? `hit-grid-${dir}.jpg` : `swing-strip-${dir}.jpg`;
   clearCopyResults();
   $('actarm-strip').src = file;
   const a = $('actarm-strip-save');
   a.href = file;
   a.download = `brotown-${file}`;
   $('actarm-frames').textContent = String(ACT_ARMOUR[motion].n);
-  $('actarm-what').textContent = motion === 'swing' ? 'sword swing' : 'getting hit';
-  for (const b of document.querySelectorAll('[data-actmotion]')) b.classList.toggle('on', b.dataset.actmotion === motion);
-  for (const b of document.querySelectorAll('[data-actdir]')) b.classList.toggle('on', b.dataset.actdir === dir);
+  $('actarm-what').textContent = hit ? 'Hit reaction' : 'Sword swing';
+  $('actarm-layout').textContent = hit ? '3 columns, 2 rows' : '1 row';
+  $('actarm-strip').alt = (hit ? 'Six hit poses in two rows, ' : 'Eight sword poses in one row, ') + HIT_TURN[dir];
+  $('actarm-hit-help').hidden = !hit;
+  $('actarm-swing-help').hidden = hit;
+  for (const b of document.querySelectorAll('[data-actmotion], [data-actdir]')) {
+    const selected = b.dataset.actmotion === motion || b.dataset.actdir === dir;
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  }
 }
 for (const b of document.querySelectorAll('[data-actmotion]')) b.addEventListener('click', () => pickActArmour(b.dataset.actmotion, null));
 for (const b of document.querySelectorAll('[data-actdir]')) b.addEventListener('click', () => pickActArmour(null, b.dataset.actdir));
+
+pickActArmour('hit', 'south');
 
 // Today's run facing south, from the game's own file: 8 of its frames, evenly
 // picked, each 128 px cell drawn 4x with hard pixels on a see-through strip.
