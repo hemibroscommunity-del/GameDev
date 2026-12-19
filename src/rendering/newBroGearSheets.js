@@ -17,10 +17,9 @@
  * body's own transform, the slots' order, the shirt hidden under a plate as
  * the owner chose for today's) and coloured as today's are: the metal and
  * the shirt's colour a multiply over the piece (the sprite's tint: the plates
- * are a grey, the tee a grey tint base).  His run, getting hit and swing
- * wear none yet, as before (their edits are the next step, if the owner
- * likes these).  A shirt's pattern or print is not on his tee yet: its
- * colour only.
+ * are a grey, the tee a grey tint base). His swing uses its own stand-in
+ * and equipment loader in newBroSwingFx.js (v2.3.7169). His six hit poses
+ * use the same loader and skin treatment as his run. His tee supports colour only, without a print or pattern.
  *
  * v2.3.7165: HIS RUN WEARS THEM TOO (the owner, of the standing: "Yeah those
  * look good", then offered the run or the roll next: "Run").  The mannequin
@@ -39,6 +38,7 @@
  * loads or draws.
  */
 import { NEWBRO } from './newBro.js';
+import { FACINGS as HIT_FACINGS } from './newBroHit.js';
 import { LAYERS, FACINGS, RUN_FACINGS } from './newBroGear.js';
 import { framesOf, SPRITE_VERSION } from './playerSprites.js';
 import { loadWebpOrPng } from './webpImage.js';
@@ -82,16 +82,15 @@ function pieceOf(url) {
   });
 }
 
-/* his run's piece made into his run's frames (framesOf's jog steps, as his run
-   sheet is cut), each marked as his piece and its frame */
-function runOf(url) {
-  const m = /\/gear\/([a-z]+)\/run-([a-z]+)\.png/.exec(url);
+/* Cut run and hit layers with the same frame geometry as the body. */
+function motionOf(url) {
+  const m = /\/gear\/([a-z]+)\/(run|hit)-([a-z]+)\.png/.exec(url);
   return loadWebpOrPng(url).then((img) => {
-    const out = m ? framesOf(img, 'jog', m[2]) : null;
+    const out = m ? framesOf(img, m[2] === 'run' ? 'jog' : 'hit', m[3]) : null;
     if (!out || !out.length) return null;
     out.forEach((t, i) => {
       delete t._btNewBro;
-      t._btNewBroGear = m[1] + '-run-' + m[2] + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
+      t._btNewBroGear = m[1] + '-' + m[2] + '-' + m[3] + '-' + i;   /* QA: the piece and its frame (mp-newbro) */
     });
     return out;
   });
@@ -107,22 +106,28 @@ export function loadNewBroGear() {
     const files = Object.create(null);
     for (const layer of LAYERS) for (const dir of FACINGS[layer] || []) files[layer + '-' + dir] = `${newBroGearUrl(layer, dir)}?v=${SPRITE_VERSION}`;
     for (const layer of LAYERS) for (const dir of RUN_FACINGS[layer] || []) files[layer + '-run-' + dir] = `${newBroGearRunUrl(layer, dir)}?v=${SPRITE_VERSION}`;
-    _set = loadSetLater({ files, into: _got, load: (url) => (url.indexOf('/run-') >= 0 ? runOf(url) : pieceOf(url)) });
+    for (const layer of LAYERS) for (const dir of HIT_FACINGS) files[layer + '-hit-' + dir] = '/sprites/newbro/gear/' + layer + '/hit-' + dir + '.png?v=' + SPRITE_VERSION;
+    _set = loadSetLater({ files, into: _got, load: (url) => (/\/(run|hit)-/.test(url) ? motionOf(url) : pieceOf(url)) });
   }
   return _set.start();   /* the same promise each call: every first try settled */
 }
 
 /** His piece's frame for a worn gear slot (an item the game ships art for,
  *  gearArtSafe), on his standing in a source facing, or (v2.3.7165) on his
- *  run's frame `frameIdx`; null otherwise (and a piece not in yet asked for
+ *  run or hit frame `frameIdx`; null otherwise (and a piece not in yet asked for
  *  again, its round come). */
 export function newBroGearFrame(slot, item, pose, dir, frameIdx) {
   if (!item || item === 'none') return null;
-  const run = pose === 'jog';
-  if (run ? !newBroGearRunHas(slot, dir) : (pose !== 'stand' || !newBroGearHas(slot, dir))) return null;
+  const run = pose === 'jog', hit = pose === 'hit';
+  if (hit) {
+    if (!NEWBRO || !SLOT_LAYER[slot] || !HIT_FACINGS.includes(dir)) return null;
+  } else if (run ? !newBroGearRunHas(slot, dir) : (pose !== 'stand' || !newBroGearHas(slot, dir))) return null;
   if (!gearArtSafe(slot, item)) return null;
-  const got = _got[SLOT_LAYER[slot] + (run ? '-run-' : '-') + dir] || null;
-  const t = run ? (got && got.length ? got[(((frameIdx | 0) % got.length) + got.length) % got.length] : null) : got;
+  const key = (hit ? 'hit-' : run ? 'run-' : '') + dir;
+  // Keep the original hands visible until the plate and its forearms are both ready.
+  const ready = !hit || slot !== 'chest' || _got['arms-' + key];
+  const got = (ready && _got[SLOT_LAYER[slot] + '-' + key]) || null;
+  const t = (run || hit) && got ? got[(((frameIdx | 0) % got.length) + got.length) % got.length] : got;
   if (t) _stats.drawn++;
   else if (_set) { _stats.asked++; _set.ensure(); }
   return t;
@@ -145,11 +150,12 @@ export const newBroArmsHas = (dir) => !!(NEWBRO && FACINGS.arms && FACINGS.arms.
  *  v2.3.7165: on his run, `dir` is the plate's run frame (`run-<dir>-<i>`, its
  *  mark's tail: leaves/entity-look.js placeNewBroArms), the arms its frame. */
 export function newBroArmsFrame(dir, look) {
-  const run = /^run-([a-z]+)-(\d+)$/.exec(dir);
-  if (run) {
-    if (!(NEWBRO && RUN_FACINGS.arms && RUN_FACINGS.arms.includes(run[1]))) return null;
-    const own = _got['arms-run-' + run[1]];
-    const r = (look && getNewBroLookArms(look, 'run-' + run[1], +run[2])) || (own && own[+run[2]]) || null;
+  const motion = /^(run|hit)-([a-z]+)-(\d+)$/.exec(dir);
+  if (motion) {
+    const dirs = motion[1] === 'hit' ? HIT_FACINGS : RUN_FACINGS.arms;
+    if (!(NEWBRO && dirs && dirs.includes(motion[2]))) return null;
+    const key = motion[1] + '-' + motion[2], i = +motion[3];
+    const r = (look && getNewBroLookArms(look, key, i)) || _got['arms-' + key]?.[i] || null;
     if (!r && _set) _set.ensure();
     return r;
   }
@@ -160,5 +166,5 @@ export function newBroArmsFrame(dir, look) {
 }
 
 if (typeof window !== 'undefined' && NEWBRO) {
-  window.__btNewBroGear = () => ({ layers: LAYERS, facings: FACINGS, runFacings: RUN_FACINGS, held: Object.keys(_got), ..._stats });
+  window.__btNewBroGear = () => ({ layers: LAYERS, facings: FACINGS, runFacings: RUN_FACINGS, hitFacings: HIT_FACINGS, held: Object.keys(_got), ..._stats });
 }

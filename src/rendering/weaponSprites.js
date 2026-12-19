@@ -9,6 +9,7 @@
  * Texture and reused by all weapon sprites in the renderer.
  */
 
+import { NEWBRO } from './newBro.js';
 import { Assets, Texture, Cache } from 'pixi.js';
 import { keepAsImage } from './keepAsImage.js';   /* v2.3.7199: swap soft-baked blade canvas to compressed <img> */
 import { loadSetLater } from './loadSetLater.js';   /* v2.3.4452: a weapon picture that failed once is asked for again */
@@ -266,7 +267,10 @@ export function weaponFitH(type, gearBase, dir, fallbackH) {
      loaded, else the bare/gearBase one -- so the height matches the art. */
   const d = dir && SHEETS[`${type}-${dir}`];
   const entry = (d && d.tex) ? d : SHEETS[keyFor(type, gearBase)];
-  return ((entry && entry.fitH) || fallbackH) / ((entry && entry.lenMul) || 1);
+  /* v2.3.7169: shorten the painted Bro's greatsword around the same
+     hand anchor. Keep the texture bake and the weapon's reach unchanged. */
+  const fit = ((entry && entry.fitH) || fallbackH) / ((entry && entry.lenMul) || 1);
+  return NEWBRO && type === 'greatsword' ? fit / 0.9 : fit;
 }
 
 export function hasWeapon(type, gearBase, dir) {

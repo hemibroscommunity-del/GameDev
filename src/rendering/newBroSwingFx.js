@@ -6,9 +6,10 @@
  * yours, _updateRemoteSwordSwings for the other players'), into the same
  * sprites, the real body hidden for the swing as it is today
  * (entityRenderer).  Its own file so the effects gain a call, not a copy of
- * the stand-in's composite: his swing is two sheets a facing, his body and
- * the sword, and none of today's layers (shirt, armour, jogging legs, seam
- * nudges) go over him.
+ * the stand-in's composite. v2.3.7169: body, blade and three optional
+ * equipment sheets per facing, all on the painted swing's own cells.
+ * The blade always clears the body. It passes under the equipment where
+ * the arm is reaching behind it.
  *
  *   - FACING: the swing's own 8-way facing (its live angle, the one today's
  *     sheet is chosen by; else the facing drawn), five drawn and three
@@ -39,9 +40,13 @@
  * No import from the renderers (four-lines rule 3): they hand in what this
  * needs.  QA: window.__btNewBroSwing (the last swing drawn), mp-newbro.
  */
-import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroBeard } from './newBro.js';
+import { NEWBRO_SWING, NEWBRO_SWING_FACINGS, newBroSwingFacing, newBroSwingSheet, newBroSwingSweep, newBroSwingFront, newBroSwingUrls, newBroSwingKey, newBroSize, newBroBeard } from './newBro.js';
 import { _STAND_IN_TRAIT_KEYS } from './tables/look.js';
 import { clipBoxOrSelf } from './hairClip.js';
+import { getEquip } from './gearCatalog.js';
+import { gearArtSafe, gearTint } from './gearVariants.js';
+import { getShirt } from './traits/shirtCatalog.js';
+import { getShirtColor, shirtFill } from './traits/shirtColorCatalog.js';
 import { weaponTint } from './traits/materialTints.js';
 import { swordCutDir } from '../game/swordFeel.js';
 import { getHair } from './traits/hairCatalog.js';
@@ -69,23 +74,28 @@ function swingFacing(S) {
 /* facing you or away, a cut the other way is the mirrored figure (it still faces the same way) */
 const FLIPS = Object.freeze({ south: true, north: true });
 
-/** Load his five swing facings, body and sword, behind the loading screen
+/** Load the five swing facings, including gear, behind the loading screen
  *  (the preload law: each load joins `preload`, the effects' list the
  *  loading screen waits on).  `load(url)` the effects' image loader (WebP
  *  first), `slice(img, fw, fh, n, key)` their stand-in slicer (cropped),
  *  its frames owned by the renderer `r` (freed with it: r._own).
- *  { body, sword }: a source facing's frames in each, as each arrives;
+ *  Each slot holds one set of frames per source facing, shared by all players,
  *  null with the switch off. */
 export function loadNewBroSwing(r, load, slice, preload, ver) {
   if (!NEWBRO_SWING) return null;
-  const art = { body: Object.create(null), sword: Object.create(null), r, slice, ver, looks: new Map() };
+  const art = { r, slice, ver, looks: new Map() };
+  const slots = ['body', 'sword', 'legs', 'chest', 'shirt'];
+  for (const slot of slots) art[slot] = Object.create(null);
   for (const src of NEWBRO_SWING_FACINGS) {
     const sh = newBroSwingSheet(src);
-    newBroSwingUrls(src).forEach((url, i) => {
+    const [body, sword] = newBroSwingUrls(src);
+    for (const slot of slots) {
+      const url = slot === 'body' ? body : slot === 'sword' ? sword : '/sprites/newbro/gear/' + slot + '/swing-' + src + '.png';
+      const key = 'newswing-' + src + (slot === 'body' ? '' : '-' + slot);
       preload.push(load(url + '?v=' + ver).then((img) => {
-        if (!r._destroyed) (i ? art.sword : art.body)[src] = r._own(slice(img, sh.w, sh.h, sh.n, 'newswing-' + src + (i ? '-sword' : '')));
-      }).catch((err) => console.warn('[newbro swing ' + src + '] load failed', err)));
-    });
+        if (!r._destroyed) art[slot][src] = r._own(slice(img, sh.w, sh.h, sh.n, key));
+      }).catch((err) => console.warn('[' + key + '] load failed', err)));
+    }
   }
   /* v2.3.7165: his body in a player's look, as his run's (./newBroLook.js):
      each look newBroLook.js holds, and yours behind the loading screen */
@@ -145,23 +155,46 @@ function pick(art, facing, p, cut) {
   return { src, mirror, back, fi: back ? n - 1 - f0 : f0 };
 }
 
-/* his body and the sword at frame `at` on two sprites, planted at (x, footY), his standing `bodyH` tall */
-function place(art, at, body, sword, x, footY, bodyH, look) {
-  const sh = newBroSwingSheet(at.src);
-  const s = 2 * bodyH / sh.standH;   /* the sheet's px are two of the 256 frame's units */
-  const pairs = [[body, (look && look.body[at.src]) || art.body[at.src]], [sword, art.sword[at.src]]];   /* v2.3.7165: his body in the look, when in */
-  for (const [sp, frames] of pairs) {
-    if (!sp) continue;
-    const tex = frames && frames[at.fi];
-    if (!tex) { sp.visible = false; continue; }
+/* All pieces share the body's untrimmed frame, feet and cut direction.
+   Only the body has per-look textures. Metal and tee colours use Pixi tint. */
+function place(art, at, set, x, footY, bodyH, look, eq, shirt, color) {
+  const { src, fi } = at;
+  const sh = newBroSwingSheet(src);
+  const s = 2 * bodyH / sh.standH;
+  function put(sp, frames, tint) {
+    if (!sp) return;
+    const tex = frames && frames[fi];
+    sp.visible = !!tex;
+    if (!tex) return;
     sp.texture = tex;
+    if (tint != null) sp.tint = tint;
     sp.anchor.set(sh.mid / sh.w, sh.foot / sh.h);
     sp.scale.set(at.mirror ? -s : s, s);
     sp.x = x;
     sp.y = footY;
-    sp.visible = true;
   }
+  put(set.body, look?.body[src] || art.body[src]);
+  put(set.weapon, art.sword[src]);
+  const legs = gearArtSafe('legs', eq.legs);
+  const chest = gearArtSafe('chest', eq.chest);
+  const tee = !chest && gearArtSafe('shirt', eq.shirt);
+  const rgb = tee && shirtFill(shirt, color);
+  put(set.legs, legs && art.legs[src], legs && gearTint(eq.legs));
+  put(set.chest, chest && art.chest[src], chest && gearTint(eq.chest));
+  put(set.shirt, tee && art.shirt[src], rgb ? (rgb[0] << 16) | (rgb[1] << 8) | rgb[2] : 0xffffff);
   return s;
+}
+
+/* The local pool starts with the plate under the greaves. Match the
+   peer pool once so both the plate and the tee overlap the waistband.
+   On a far-side cut the blade belongs between the body and first piece,
+   since the base has transparent openings for the visible blade. */
+function orderGear(r, { weapon, legs, chest }, top, { src, fi }) {
+  const layer = weapon?.parent;
+  if (!layer) return;
+  if (layer.getChildIndex(chest) < layer.getChildIndex(legs)) layer.swapChildren(chest, legs);
+  const behind = src === 'north' || (src === 'northeast' && fi >= 4) || (src === 'east' && fi === 5);
+  r._orderSwingWeapon(weapon, legs, top, behind);
 }
 
 /* the sword over his head pieces (`over`) or back just above `home` (the
@@ -199,15 +232,20 @@ function hisLooks(l) {
 export function drawNewBroSwing(r, S, p) {
   const at = pick(r._newSwing, newBroSwingFacing(swingFacing(S), S._swordSwingDir), p, swordCutDir(S));
   if (!at) return;
-  const bodyH = (S._swordBodyH != null) ? S._swordBodyH : 84;
+  /* His movement and cut may face different ways. Undo only the stance
+     correction already present in bodyH before sizing the whole cut. */
+  const bodyH = (S._swordBodyH != null ? S._swordBodyH / newBroSize('stand', S._renderFacing) : 84)
+    * newBroSize('swing', at.src);
   const footY = (S._swordFootY != null) ? S._swordFootY : S.player.y;
   const sp = r.swordSprite, wsp = r.swordWeaponSprite;
   const sT = skinTarget(getSkin()), pT = pantsTarget(getPants()), bT = shoesTarget(getShoes());
   const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);   /* v2.3.7165: yours */
-  const s = place(r._newSwing, at, sp, wsp, S.player.x, footY, bodyH, look);
+  const set = { body: sp, weapon: wsp, legs: r.swordLegsSprite, chest: r.swordChestSprite, shirt: r.swordShirtSprite };
+  const eq = { legs: getEquip('legs'), chest: getEquip('chest'), shirt: r._shirtId() };
+  const s = place(r._newSwing, at, set, S.player.x, footY, bodyH, look, eq, getShirt(), getShirtColor());
   const w = S.rpg && S.rpg.weapon;
   if (wsp) wsp.tint = weaponTint(w && w.type, w && w.gearBase);
-  r._orderSwingWeapon(wsp, sp, r.swordShirtSprite, false);
+  orderGear(r, set, set.shirt, at);
   r._placeStandInShield(S, r.swordShieldLo, r.swordShieldHi, footY, bodyH);
   r._seatStandInTraits(r.nodeLayer);
   r._placeSkillTraitsOnFor(newBroSwingKey(at.src), sp, at.fi, at.src, at.mirror, hisLooks({
@@ -219,6 +257,7 @@ export function drawNewBroSwing(r, S, p) {
   if (typeof window !== 'undefined') {
     window.__btNewBroSwing = {
       facing: swingFacing(S) || null, sheet: at.src, mirror: at.mirror, back: at.back, frame: at.fi, scale: s,
+      chest: !!set.chest?.visible, legs: !!set.legs?.visible, shirt: !!set.shirt?.visible,
       body: !!(sp && sp.visible), sword: !!(wsp && wsp.visible), x: sp ? sp.x : null, footY,
       hat: !!(r.skillTraits && r.skillTraits.hat && r.skillTraits.hat.visible), beard: !!(r.skillTraits && r.skillTraits.beard && r.skillTraits.beard.visible),
       swordAbove: !!(wsp && sp && wsp.parent && wsp.parent === sp.parent && wsp.parent.getChildIndex(wsp) > wsp.parent.getChildIndex(sp)),
@@ -239,11 +278,16 @@ export function drawNewBroSwingPeer(r, S, id, o, p, ang, active) {
   const at = pick(r._newSwing, newBroSwingFacing(sector(ang), null), p, 0);   /* the relay carries no cut: as drawn, as today's */
   if (!at) return false;
   const set = r._ensureRemoteSwordSet(id);
-  set.shirt.visible = set.chest.visible = set.legs.visible = set.jogLegs.visible = set.jogLegsGear.visible = false;
+  set.jogLegs.visible = set.jogLegsGear.visible = false;
   const sT = skinTarget(o.skin), pT = pantsTarget(o.pants), bT = shoesTarget(o.shoes);
-  place(r._newSwing, at, set.body, set.weapon, (o.renderX != null) ? o.renderX : o.x, g.footY, g.bodyH, lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT));   /* v2.3.7165: in their look */
+  const look = lookOf(r._newSwing, newBroLookKey(sT, pT, bT), sT, pT, bT);
+  const eq = o.equip || {};
+  const shirt = eq.shirt !== undefined ? eq.shirt : (o.shirt && o.shirt !== 'none' ? 'tshirt' : 'none');
+  const bodyH = g.bodyH / newBroSize('stand', g.dir) * newBroSize('swing', at.src);
+  place(r._newSwing, at, set, o.renderX ?? o.x, g.footY, bodyH, look,
+    { legs: eq.legs, chest: eq.chest, shirt }, o.shirt || 'tshirt', o.shirtColor);
   set.weapon.tint = weaponTint(o.wpnType, o.wpnMat);
-  r._orderSwingWeapon(set.weapon, set.body, set.chest, false);
+  orderGear(r, set, set.chest, at);
   r._placeSkillTraitsOnFor(newBroSwingKey(at.src), set.body, at.fi, at.src, at.mirror, hisLooks({
     hair: o.hair, hairColor: o.hairColor, facialhair: o.facialhair, eyewear: o.eyewear, eyewearColor: o.eyewearColor,
     species: o.species, skin: o.skin, headwear: o.headwear, hatColor: o.hatColor,

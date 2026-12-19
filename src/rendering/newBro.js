@@ -209,16 +209,23 @@ export function newBroFrameAt(dir, t, fc, even) {
    BODY_DIR_SCALE.jog, BODY_ROWS.jog, NECK_ROWS.jog, JOG_FOOT_FRAMES), asked
    where they are read (leaves/entity-look.js bodyRows, bodyDirScale,
    figureSwimLine; entityRenderer's footfalls): the tables themselves stay
-   today's, untouched.  One scale for every facing: his figure is the same
-   height in each, where today's art needed one a facing. */
-/** His size, every facing. */
+   today's, untouched. */
 export const NEWBRO_SCALE = RUN.SCALE;
+
+/* v2.3.7169: the side view needs a little more mass in motion. Its swing
+   was also shorter than the other cuts. Apply once to the complete figure. */
+export function newBroSize(pose, dir) {
+  if (srcDir(dir) !== 'east') return 1;
+  if (pose === 'swing') return 1.13;
+  if (pose === 'jog') return 1.06;
+  return (pose === 'stand' || pose === 'hit') ? 1.04 : 1;
+}
 /** His crown and feet rows for a drawn pose and facing (256 units: his
  *  run's, the cycle's median; standing, his one frame's). */
 export const newBroRows = (pose, dir) => (pose === 'stand'
   ? (STAND.ROWS[srcDir(dir)] || STAND.ROWS.south)
   : pose === 'hit' ? (HIT.ROWS[srcDir(dir)] || HIT.ROWS.south)   /* v2.3.7165: his getting hit's */
-    : (RUN.ROWS[dir] || RUN.ROWS.south));
+    : (RUN.ROWS[srcDir(dir)] || RUN.ROWS.south));
 /** His neck rows by facing, for a drawn pose (the swim's waterline). */
 export const newBroNeckRows = (pose) => (pose === 'stand' ? STAND.NECK_ROWS : pose === 'hit' ? HIT.NECK_ROWS : RUN.NECK_ROWS);
 /** The run's frames a boot lands on, in a facing: his with the switch on,
@@ -385,8 +392,8 @@ export const NEWBRO_BEARD_CATALOG = Object.freeze(NEWBRO && BEARD_FACINGS.length
    swing is drawn there instead (./newBroSwingFx.js), for you and for the
    other players this page draws, on the same terms as his run, standing and
    getting hit: today's swing never loaded beside it (its body, torso and
-   blade strips), nothing fitted to today's swing drawn over him (no shirt,
-   armour, recolour, jogging legs, cape, eye style), his own beard.  In all
+   blade strips). His own armour and shirt (v2.3.7169), look and beard
+   travel with him, with no jogging legs, cape or eye style. In all
    eight directions: the five drawn and three mirrors (west running right's,
    north-west north-east's, south-east south-west's), by the swing's own
    8-way facing, where today's chose one of three sheets by the aim's main

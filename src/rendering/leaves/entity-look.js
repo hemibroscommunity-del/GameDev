@@ -13,7 +13,7 @@ import { BODY_CELL_MID, BODY_DIR_SCALE, BODY_ROWS, FULLSET_CROWN, JOG_EW_HAT_TUN
 import { artHasInk, sanitizeShirtArt } from '../traits/playerArt.js';
 import { gearArt, gearMaterial, gearTint } from '../gearVariants.js';
 import { gearDrawFrame, gearDrawFramePhased } from '../gearWalkFrame.js';
-import { NEWBRO, newBroPose, newBroRows, NEWBRO_SCALE, newBroNeckRows } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
+import { NEWBRO, newBroPose, newBroRows, newBroSize, NEWBRO_SCALE, newBroNeckRows } from '../newBro.js';   /* v2.3.7165: ?newbro=1, the new bro's run and standing (card ART) */
 import { getEquip } from '../gearCatalog.js';
 import { getEyeColor } from '../traits/eyeColorCatalog.js';
 import { getEyeStyle } from '../traits/eyeStyleCatalog.js';
@@ -48,18 +48,6 @@ export function _traitState(e, dir) {
     e.gaveUp && e.gaveUp[dir] ? 'gave-up' : '', e.retryAt ? `retry in ${Math.max(0, Math.round((e.retryAt - now) / 1000))}s` : '',
     e.retries ? `round ${e.retries}` : '', e.meta ? '' : (e.metaGaveUp ? 'meta gave up' : 'no meta')].filter(Boolean).join(', ');
 }
-export function _jogPlantCrossed(contacts, prev, cur, fc, backward, gapMs, cycMs) {
-  if (prev === cur) return false;
-  if (prev == null || !(fc > 0) || !(gapMs >= 0 && gapMs < cycMs)) return contacts.indexOf(cur) !== -1;
-  const d = backward ? ((prev - cur) % fc + fc) % fc : ((cur - prev) % fc + fc) % fc;
-  const step = backward ? -1 : 1;
-  let f = prev;
-  for (let k = 0; k < d; k++) {
-    f = ((f + step) % fc + fc) % fc;
-    if (contacts.indexOf(f) !== -1) return true;
-  }
-  return false;
-}
 /* South is the fallback because it is the pair the old constants encoded, so
    an unknown facing lands exactly where it used to rather than somewhere new. */
 export function bodyRows(pose, dir) {
@@ -68,7 +56,7 @@ export function bodyRows(pose, dir) {
   return m[dir] || m.south;
 }
 export function bodyDirScale(pose, dir) {
-  if (newBroPose(pose)) return NEWBRO_SCALE;   /* v2.3.7165: ?newbro=1 -- one size, every facing, running, standing and (first: today's 0.88 is its art's) getting hit */
+  if (newBroPose(pose)) return NEWBRO_SCALE * newBroSize(pose, dir);
   if (pose === 'hit') return dir === 'east' ? 0.88 : 1.0;
   const m = BODY_DIR_SCALE[pose];
   return (m && m[dir]) || 1.0;
@@ -630,6 +618,13 @@ export function _shirtLook(front, back, patternStr, tint) {
 function _borrowsTodayStand(display) {
   const p = display && display._animPose;
   return NEWBRO && !newBroPose(p);
+}
+/* Keep each painted pose's ground contact fixed while enlarging the profile.
+   Build height already pivots around the scaled foot offset in _applyBuildScale. */
+export function profileLift(pose, dir) {
+  if (!newBroPose(pose)) return 0;
+  return (newBroRows(pose, dir).feet - BODY_CELL_MID) * LOCAL_BODY_SCALE
+    * NEWBRO_SCALE * (newBroSize(pose, dir) - 1) * PLAYER_SIZE_MULT;
 }
 export function _feetOffsetUnits(display) {
   const pose = (display && display._animPose) === 'jog' ? 'jog' : 'stand';

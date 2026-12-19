@@ -51,6 +51,9 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { LAYERS, FACINGS, RUN_FACINGS } from '../../src/rendering/newBroGear.js';
+import { SHEET as SWING } from '../../src/rendering/newBroSwing.js';
+import { ROLES } from '../../src/rendering/newBroRoles.js';
+import { decodePng8 } from '../../src/rendering/png8Decode.js';
 import { readSystem } from './lib/filesOf.mjs';
 
 let failed = 0;
@@ -175,6 +178,55 @@ const runTee = runFiles.filter((f) => f.l === 'shirt' && existsSync(root(f.path)
 const runRoles = (RUN.arms || []).map((d) => `gear/arms/run-${d}`).filter((k) => !src('src/rendering/newBroRoles.js').includes(`'${k}':`));
 check(`9: his run's pieces (${runFiles.length} strips): each facing one of his five, a palette picture his run strip's size, the tee a tint base, the arms' roles`,
   !runOdd.length && !runBad.length && !runTee.length && !runRoles.length, { runOdd, runBad, runTee, runRoles });
+
+/* v2.3.7169: the swing has its own cell bounds and an independent blade.
+   Verify the swing and hit layers after decoding them with the game's PNG8 reader. */
+async function checkMotion(motion, cells, layers, frameCount) {
+  const bad = [];
+  for (const dir of FIVE) {
+    const { w, h, n } = cells(dir);
+    const key = motion + '-' + dir;
+    const body = await decodePng8(readFileSync(root('public/sprites/newbro/' + key + '.png')));
+    const roles = ROLES[key].roles;
+    for (const slot of layers) {
+      const path = 'public/sprites/newbro/gear/' + slot + '/' + key + '.png';
+      const art = existsSync(root(path)) && await decodePng8(readFileSync(root(path)));
+      if (!art || !body || art.w !== w * n || art.h !== h || n !== frameCount || body.w !== art.w || body.h !== art.h) {
+        bad.push(path);
+        continue;
+      }
+      const armRoles = ROLES['gear/arms/' + key]?.roles;
+      const skin = Array(n).fill(0);
+      const counts = Array(n).fill(0);
+      let leaks = 0, badAlpha = 0, wrongColour = 0, brightest = 0;
+      for (let p = 0; p < art.idx.length; p++) {
+        const k = art.idx[p], a = art.alpha[k];
+        if (!a) {
+          const bi = body.idx[p];
+          if (slot === 'legs' && body.alpha[bi] && [2, 3].includes(+roles[bi])) leaks++;
+          continue;
+        }
+        if (a !== 255) badAlpha++;
+        const frame = Math.floor((p % art.w) / w);
+        counts[frame]++;
+        if (slot === 'arms' && +armRoles?.[k] === 1) skin[frame]++;
+        const r = art.rgb[3 * k], g = art.rgb[3 * k + 1], b = art.rgb[3 * k + 2];
+        if ((r > g + 45 && b > g + 45) || (slot === 'shirt' && (r !== g || b !== g))) wrongColour++;
+        brightest = Math.max(brightest, g);
+      }
+      if (badAlpha || wrongColour || leaks || (slot === 'shirt' && brightest < 230)
+        || counts.some(n => n < (slot === 'arms' ? 40 : 180) || n > w * h / 3)
+        || (slot === 'arms' && skin.some(n => n < 25)))
+        bad.push({ path, counts, leaks, badAlpha, wrongColour, brightest, skin });
+    }
+  }
+  return bad;
+}
+const swingBad = await checkMotion('swing', dir => SWING[dir], ['legs', 'chest', 'shirt'], 8);
+check('10: all five swing directions have 8 matching frames per layer, hard alpha, a neutral tee, no blade key or exposed trouser and boot colours', !swingBad.length, swingBad);
+
+const hitBad = await checkMotion('hit', () => ({ w: 128, h: 128, n: 6 }), ['legs', 'chest', 'shirt', 'arms'], 6);
+check('11: all 30 flinches have matching chest, greaves, tintable shirt and skin-coloured arms with no trouser or boot leaks', !hitBad.length, hitBad);
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');
