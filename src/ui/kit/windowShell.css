@@ -209,10 +209,11 @@
     [data-craft-shell="columns"] [data-ww-row] { padding-block: 4px !important; }
     [data-craft-shell="columns"] [data-ww-holding] { margin-bottom: 0 !important; }
     [data-craft-shell="columns"] [data-gem-tab] > div { display: none; }
-    [data-craft-shell="columns"][data-farm] .bt-craft-notes > :first-child { padding: 1px 8px !important; }
+    [data-craft-shell="columns"][data-farm] .bt-craft-notes > :first-child { padding: 1px 8px !important; line-height: 1.05; }
     [data-craft-shell="columns"][data-farm] :is([data-craft-tabs],[data-craft-travel]) { margin-bottom: 2px !important; padding: 0 !important; }
     [data-craft-shell="columns"] [data-farm-visit] { min-height: 44px !important; font-size: 12px !important; padding: 0 !important; gap: 3px !important; }
     [data-craft-shell="columns"][data-farm] [data-craft-list] { padding: 6px 8px !important; }
+    [data-craft-shell="columns"] [data-craft-heading="seeds"] { display: none; }
     [data-craft-shell="columns"] [data-farm-shop] > :first-child { margin-right: 44px; margin-bottom: 0 !important; }
     [data-craft-shell="columns"] [data-farm-row] { padding-block: 4px !important; gap: 4px !important; }
   }
